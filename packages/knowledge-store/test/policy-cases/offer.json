@@ -1,0 +1,745 @@
+[
+  {
+    "name": "open tool on an open endpoint",
+    "input": {
+      "action": {
+        "kind": "offer",
+        "tool": "t",
+        "capability": {
+          "visibility": "both",
+          "reads": false,
+          "writes": false,
+          "worktree": false,
+          "network": false,
+          "human_only": false,
+          "no_write_only": false
+        }
+      },
+      "subject": {
+        "endpoint": {
+          "actor": "human",
+          "profile": "read_write",
+          "space_resolved": true,
+          "space_filtering": false,
+          "space_egress": false
+        }
+      }
+    },
+    "expect": {
+      "allow": true
+    }
+  },
+  {
+    "name": "people-only tool, agent endpoint",
+    "input": {
+      "action": {
+        "kind": "offer",
+        "tool": "t",
+        "capability": {
+          "visibility": "both",
+          "reads": false,
+          "writes": false,
+          "worktree": false,
+          "network": false,
+          "human_only": true,
+          "no_write_only": false
+        }
+      },
+      "subject": {
+        "endpoint": {
+          "actor": "agent",
+          "profile": "read_write",
+          "space_resolved": true,
+          "space_filtering": false,
+          "space_egress": false
+        }
+      }
+    },
+    "expect": {
+      "allow": false,
+      "reason": "tool_not_offered"
+    }
+  },
+  {
+    "name": "people-only tool, human endpoint",
+    "input": {
+      "action": {
+        "kind": "offer",
+        "tool": "t",
+        "capability": {
+          "visibility": "both",
+          "reads": false,
+          "writes": false,
+          "worktree": false,
+          "network": false,
+          "human_only": true,
+          "no_write_only": false
+        }
+      },
+      "subject": {
+        "endpoint": {
+          "actor": "human",
+          "profile": "read_write",
+          "space_resolved": true,
+          "space_filtering": false,
+          "space_egress": false
+        }
+      }
+    },
+    "expect": {
+      "allow": true
+    }
+  },
+  {
+    "name": "app-only tool, agent",
+    "input": {
+      "action": {
+        "kind": "offer",
+        "tool": "t",
+        "capability": {
+          "visibility": "app",
+          "reads": false,
+          "writes": false,
+          "worktree": false,
+          "network": false,
+          "human_only": false,
+          "no_write_only": false
+        }
+      },
+      "subject": {
+        "endpoint": {
+          "actor": "agent",
+          "profile": "read_write",
+          "space_resolved": true,
+          "space_filtering": false,
+          "space_egress": false
+        }
+      }
+    },
+    "expect": {
+      "allow": false,
+      "reason": "tool_not_offered"
+    }
+  },
+  {
+    "name": "model-only tool, human",
+    "input": {
+      "action": {
+        "kind": "offer",
+        "tool": "t",
+        "capability": {
+          "visibility": "model",
+          "reads": false,
+          "writes": false,
+          "worktree": false,
+          "network": false,
+          "human_only": false,
+          "no_write_only": false
+        }
+      },
+      "subject": {
+        "endpoint": {
+          "actor": "human",
+          "profile": "read_write",
+          "space_resolved": true,
+          "space_filtering": false,
+          "space_egress": false
+        }
+      }
+    },
+    "expect": {
+      "allow": false,
+      "reason": "tool_not_offered"
+    }
+  },
+  {
+    "name": "writing tool, read-only endpoint",
+    "input": {
+      "action": {
+        "kind": "offer",
+        "tool": "t",
+        "capability": {
+          "visibility": "both",
+          "reads": false,
+          "writes": true,
+          "worktree": false,
+          "network": false,
+          "human_only": false,
+          "no_write_only": false
+        }
+      },
+      "subject": {
+        "endpoint": {
+          "actor": "human",
+          "profile": "read_only",
+          "space_resolved": true,
+          "space_filtering": false,
+          "space_egress": false
+        }
+      }
+    },
+    "expect": {
+      "allow": false,
+      "reason": "tool_not_offered"
+    }
+  },
+  {
+    "name": "reading tool, write-only endpoint",
+    "input": {
+      "action": {
+        "kind": "offer",
+        "tool": "t",
+        "capability": {
+          "visibility": "both",
+          "reads": true,
+          "writes": false,
+          "worktree": false,
+          "network": false,
+          "human_only": false,
+          "no_write_only": false
+        }
+      },
+      "subject": {
+        "endpoint": {
+          "actor": "human",
+          "profile": "write_only",
+          "space_resolved": true,
+          "space_filtering": false,
+          "space_egress": false
+        }
+      }
+    },
+    "expect": {
+      "allow": false,
+      "reason": "tool_not_offered"
+    }
+  },
+  {
+    "name": "overwriting tool, write-only endpoint",
+    "input": {
+      "action": {
+        "kind": "offer",
+        "tool": "t",
+        "capability": {
+          "visibility": "both",
+          "reads": false,
+          "writes": true,
+          "worktree": false,
+          "network": false,
+          "human_only": false,
+          "no_write_only": true
+        }
+      },
+      "subject": {
+        "endpoint": {
+          "actor": "human",
+          "profile": "write_only",
+          "space_resolved": true,
+          "space_filtering": false,
+          "space_egress": false
+        }
+      }
+    },
+    "expect": {
+      "allow": false,
+      "reason": "tool_not_offered"
+    }
+  },
+  {
+    "name": "adding tool, write-only endpoint",
+    "input": {
+      "action": {
+        "kind": "offer",
+        "tool": "t",
+        "capability": {
+          "visibility": "both",
+          "reads": false,
+          "writes": true,
+          "worktree": false,
+          "network": false,
+          "human_only": false,
+          "no_write_only": false
+        }
+      },
+      "subject": {
+        "endpoint": {
+          "actor": "human",
+          "profile": "write_only",
+          "space_resolved": true,
+          "space_filtering": false,
+          "space_egress": false
+        }
+      }
+    },
+    "expect": {
+      "allow": true
+    }
+  },
+  {
+    "name": "worktree tool, filtering space",
+    "input": {
+      "action": {
+        "kind": "offer",
+        "tool": "t",
+        "capability": {
+          "visibility": "both",
+          "reads": true,
+          "writes": false,
+          "worktree": true,
+          "network": false,
+          "human_only": false,
+          "no_write_only": false
+        }
+      },
+      "subject": {
+        "endpoint": {
+          "actor": "human",
+          "profile": "read_write",
+          "space_resolved": true,
+          "space_filtering": true,
+          "space_egress": false
+        }
+      }
+    },
+    "expect": {
+      "allow": false,
+      "reason": "tool_not_offered"
+    }
+  },
+  {
+    "name": "worktree tool, no space resolved (fail-closed)",
+    "input": {
+      "action": {
+        "kind": "offer",
+        "tool": "t",
+        "capability": {
+          "visibility": "both",
+          "reads": true,
+          "writes": false,
+          "worktree": true,
+          "network": false,
+          "human_only": false,
+          "no_write_only": false
+        }
+      },
+      "subject": {
+        "endpoint": {
+          "actor": "human",
+          "profile": "read_write",
+          "space_resolved": false,
+          "space_filtering": false,
+          "space_egress": false
+        }
+      }
+    },
+    "expect": {
+      "allow": false,
+      "reason": "tool_not_offered"
+    }
+  },
+  {
+    "name": "worktree tool, closed space",
+    "input": {
+      "action": {
+        "kind": "offer",
+        "tool": "t",
+        "capability": {
+          "visibility": "both",
+          "reads": true,
+          "writes": false,
+          "worktree": true,
+          "network": false,
+          "human_only": false,
+          "no_write_only": false
+        }
+      },
+      "subject": {
+        "endpoint": {
+          "actor": "human",
+          "profile": "read_write",
+          "space_resolved": true,
+          "space_filtering": false,
+          "space_egress": false
+        }
+      }
+    },
+    "expect": {
+      "allow": true
+    }
+  },
+  {
+    "name": "network tool without egress",
+    "input": {
+      "action": {
+        "kind": "offer",
+        "tool": "t",
+        "capability": {
+          "visibility": "both",
+          "reads": false,
+          "writes": false,
+          "worktree": false,
+          "network": true,
+          "human_only": false,
+          "no_write_only": false
+        }
+      },
+      "subject": {
+        "endpoint": {
+          "actor": "human",
+          "profile": "read_write",
+          "space_resolved": true,
+          "space_filtering": false,
+          "space_egress": false
+        }
+      }
+    },
+    "expect": {
+      "allow": false,
+      "reason": "tool_not_offered"
+    }
+  },
+  {
+    "name": "network tool with egress",
+    "input": {
+      "action": {
+        "kind": "offer",
+        "tool": "t",
+        "capability": {
+          "visibility": "both",
+          "reads": false,
+          "writes": false,
+          "worktree": false,
+          "network": true,
+          "human_only": false,
+          "no_write_only": false
+        }
+      },
+      "subject": {
+        "endpoint": {
+          "actor": "human",
+          "profile": "read_write",
+          "space_resolved": true,
+          "space_filtering": false,
+          "space_egress": true
+        }
+      }
+    },
+    "expect": {
+      "allow": true
+    }
+  },
+  {
+    "name": "filtering space: a tool without an entry is not offered (Schritt 11)",
+    "input": {
+      "action": {
+        "kind": "offer",
+        "tool": "t",
+        "capability": {
+          "visibility": "both",
+          "reads": false,
+          "writes": false,
+          "worktree": false,
+          "network": false,
+          "human_only": false,
+          "no_write_only": false
+        }
+      },
+      "subject": {
+        "endpoint": {
+          "actor": "human",
+          "profile": "read_write",
+          "space_resolved": true,
+          "space_filtering": true,
+          "space_egress": false
+        }
+      }
+    },
+    "expect": {
+      "allow": false,
+      "reason": "tool_not_offered"
+    }
+  },
+  {
+    "name": "filtering space: in_filtering no is not offered",
+    "input": {
+      "action": {
+        "kind": "offer",
+        "tool": "t",
+        "capability": {
+          "visibility": "both",
+          "reads": false,
+          "writes": false,
+          "worktree": false,
+          "network": false,
+          "human_only": false,
+          "no_write_only": false,
+          "in_filtering": "no"
+        }
+      },
+      "subject": {
+        "endpoint": {
+          "actor": "human",
+          "profile": "read_write",
+          "space_resolved": true,
+          "space_filtering": true,
+          "space_egress": false
+        }
+      }
+    },
+    "expect": {
+      "allow": false,
+      "reason": "tool_not_offered"
+    }
+  },
+  {
+    "name": "no space resolved: in_filtering no is not offered (fail-closed)",
+    "input": {
+      "action": {
+        "kind": "offer",
+        "tool": "t",
+        "capability": {
+          "visibility": "both",
+          "reads": false,
+          "writes": false,
+          "worktree": false,
+          "network": false,
+          "human_only": false,
+          "no_write_only": false,
+          "in_filtering": "no"
+        }
+      },
+      "subject": {
+        "endpoint": {
+          "actor": "human",
+          "profile": "read_write",
+          "space_resolved": false,
+          "space_filtering": false,
+          "space_egress": false
+        }
+      }
+    },
+    "expect": {
+      "allow": false,
+      "reason": "tool_not_offered"
+    }
+  },
+  {
+    "name": "filtering space: in_filtering both is offered",
+    "input": {
+      "action": {
+        "kind": "offer",
+        "tool": "t",
+        "capability": {
+          "visibility": "both",
+          "reads": false,
+          "writes": false,
+          "worktree": false,
+          "network": false,
+          "human_only": false,
+          "no_write_only": false,
+          "in_filtering": "both"
+        }
+      },
+      "subject": {
+        "endpoint": {
+          "actor": "human",
+          "profile": "read_write",
+          "space_resolved": true,
+          "space_filtering": true,
+          "space_egress": false
+        }
+      }
+    },
+    "expect": {
+      "allow": true
+    }
+  },
+  {
+    "name": "filtering space: in_filtering both is offered under write_only",
+    "input": {
+      "action": {
+        "kind": "offer",
+        "tool": "t",
+        "capability": {
+          "visibility": "both",
+          "reads": false,
+          "writes": false,
+          "worktree": false,
+          "network": false,
+          "human_only": false,
+          "no_write_only": false,
+          "in_filtering": "both"
+        }
+      },
+      "subject": {
+        "endpoint": {
+          "actor": "human",
+          "profile": "write_only",
+          "space_resolved": true,
+          "space_filtering": true,
+          "space_egress": false
+        }
+      }
+    },
+    "expect": {
+      "allow": true
+    }
+  },
+  {
+    "name": "filtering space: in_filtering read_write is offered when reading",
+    "input": {
+      "action": {
+        "kind": "offer",
+        "tool": "t",
+        "capability": {
+          "visibility": "both",
+          "reads": false,
+          "writes": false,
+          "worktree": false,
+          "network": false,
+          "human_only": false,
+          "no_write_only": false,
+          "in_filtering": "read_write"
+        }
+      },
+      "subject": {
+        "endpoint": {
+          "actor": "human",
+          "profile": "read_write",
+          "space_resolved": true,
+          "space_filtering": true,
+          "space_egress": false
+        }
+      }
+    },
+    "expect": {
+      "allow": true
+    }
+  },
+  {
+    "name": "filtering space: in_filtering read_write is not offered under write_only",
+    "input": {
+      "action": {
+        "kind": "offer",
+        "tool": "t",
+        "capability": {
+          "visibility": "both",
+          "reads": false,
+          "writes": false,
+          "worktree": false,
+          "network": false,
+          "human_only": false,
+          "no_write_only": false,
+          "in_filtering": "read_write"
+        }
+      },
+      "subject": {
+        "endpoint": {
+          "actor": "human",
+          "profile": "write_only",
+          "space_resolved": true,
+          "space_filtering": true,
+          "space_egress": false
+        }
+      }
+    },
+    "expect": {
+      "allow": false,
+      "reason": "tool_not_offered"
+    }
+  },
+  {
+    "name": "filtering space: in_filtering only is offered",
+    "input": {
+      "action": {
+        "kind": "offer",
+        "tool": "t",
+        "capability": {
+          "visibility": "both",
+          "reads": false,
+          "writes": false,
+          "worktree": false,
+          "network": false,
+          "human_only": false,
+          "no_write_only": false,
+          "in_filtering": "only"
+        }
+      },
+      "subject": {
+        "endpoint": {
+          "actor": "human",
+          "profile": "read_write",
+          "space_resolved": true,
+          "space_filtering": true,
+          "space_egress": false
+        }
+      }
+    },
+    "expect": {
+      "allow": true
+    }
+  },
+  {
+    "name": "open space: in_filtering only is not offered",
+    "input": {
+      "action": {
+        "kind": "offer",
+        "tool": "t",
+        "capability": {
+          "visibility": "both",
+          "reads": false,
+          "writes": false,
+          "worktree": false,
+          "network": false,
+          "human_only": false,
+          "no_write_only": false,
+          "in_filtering": "only"
+        }
+      },
+      "subject": {
+        "endpoint": {
+          "actor": "human",
+          "profile": "read_write",
+          "space_resolved": true,
+          "space_filtering": false,
+          "space_egress": false
+        }
+      }
+    },
+    "expect": {
+      "allow": false,
+      "reason": "tool_not_offered"
+    }
+  },
+  {
+    "name": "open space: in_filtering no is offered",
+    "input": {
+      "action": {
+        "kind": "offer",
+        "tool": "t",
+        "capability": {
+          "visibility": "both",
+          "reads": false,
+          "writes": false,
+          "worktree": false,
+          "network": false,
+          "human_only": false,
+          "no_write_only": false,
+          "in_filtering": "no"
+        }
+      },
+      "subject": {
+        "endpoint": {
+          "actor": "human",
+          "profile": "read_write",
+          "space_resolved": true,
+          "space_filtering": false,
+          "space_egress": false
+        }
+      }
+    },
+    "expect": {
+      "allow": true
+    }
+  }
+]

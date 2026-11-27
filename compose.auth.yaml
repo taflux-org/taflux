@@ -1,0 +1,70 @@
+# taflux — Identity Provider (IdP) zum Ausprobieren: Keycloak und Rauthy
+#
+# NUR FUER ENTWICKLUNG UND VERSUCHE. Im Betrieb bringt der Kunde seinen
+# eigenen IdP mit; diese Datei gehoert nicht dazu (entschieden 2026-11-17:
+# eigene Datei, damit compose.yaml frei davon bleibt).
+#
+# Einzeln starten (ohne die uebrigen taflux-Dienste):
+#
+#   docker compose -f compose.auth.yaml --profile keycloak up
+#   docker compose -f compose.auth.yaml --profile rauthy up
+#
+# Anleitung, Personen, Passwort und der Versuch zu Block 4:
+# docker/auth/README.md.
+#
+# Beide sind nur von diesem Rechner aus erreichbar (127.0.0.1). Die
+# Adressen sind feste localhost-Adressen, damit Browser, Skript und ein
+# taflux, das direkt auf dem Mac laeuft, denselben Aussteller (issuer) sehen.
+# Fuer taflux in Containern kommt das mit Block 7.
+
+services:
+  keycloak:
+    profiles: [keycloak]
+    image: quay.io/keycloak/keycloak:26.6.4
+    # start-dev: ohne TLS, Daten im Container (H2). Beim ersten Start wird
+    # der Realm «taflux» mit zehn Personen und acht Gruppen eingelesen
+    # (aus docker/dev/personen.yaml abgeleitet).
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+      # Der Aussteller in jedem Token: http://localhost:8180/realms/taflux
+      KC_HOSTNAME: http://localhost:8180
+      KC_HEALTH_ENABLED: "true"
+    volumes:
+      - ./docker/auth/keycloak:/opt/keycloak/data/import:ro
+    ports: ["127.0.0.1:8180:8080"]
+
+  rauthy:
+    profiles: [rauthy]
+    image: ghcr.io/sebadob/rauthy:0.37.2
+    # LOCAL_TEST: die mitgelieferte, unsichere Demo-Einstellung von Rauthy,
+    # nur fuer localhost. HTTPS mit selbst signiertem Zertifikat.
+    #
+    # NUR FUER DEMO UND ENTWICKLUNG, nie im Betrieb: Die BOOTSTRAP_-Werte
+    # wirken nur beim allerersten Start (leere Datenbank, nach `down -v`).
+    #  - Admin admin@localhost mit festem Passwort (Rauthy: "for testing only").
+    #  - API-Schluessel `taflux_demo` fuer docker/auth/rauthy/fill-demo.mjs,
+    #    Rechte read/create/update/delete auf Clients, Groups, Users,
+    #    Secrets, Scopes; laeuft 2100 ab. Der Wert ist Base64 von:
+    #    {"name":"taflux_demo","exp":4102444800,"access":[{"group":"Clients",
+    #    "access_rights":["read","create","update","delete"]}, … Groups,
+    #    Users, Secrets, Scopes …]}
+    #  - Geheimnis dazu: mindestens 64 Zeichen, nur Buchstaben und Ziffern.
+    environment:
+      LOCAL_TEST: "true"
+      # Selbstregistrierung von Clients (DCR): Rauthy laesst je IP-Adresse
+      # nur eine Registrierung pro Stunde zu (Vorgabe '1h', sonst HTTP 429).
+      # Fuer Versuche auf 10 Sekunden gesenkt. Wirkt bei jedem Start, nicht
+      # nur beim ersten. Im Betrieb Vorgabe lassen oder DYN_CLIENT_REG_TOKEN
+      # setzen.
+      DYN_CLIENT_RATE_LIMIT_REG: "10s"
+      BOOTSTRAP_ADMIN_PASSWORD_PLAIN: "Test-1234!!!!!"
+      BOOTSTRAP_API_KEY: "eyJuYW1lIjoidGFmbHV4X2RlbW8iLCJleHAiOjQxMDI0NDQ4MDAsImFjY2VzcyI6W3siZ3JvdXAiOiJDbGllbnRzIiwiYWNjZXNzX3JpZ2h0cyI6WyJyZWFkIiwiY3JlYXRlIiwidXBkYXRlIiwiZGVsZXRlIl19LHsiZ3JvdXAiOiJHcm91cHMiLCJhY2Nlc3NfcmlnaHRzIjpbInJlYWQiLCJjcmVhdGUiLCJ1cGRhdGUiLCJkZWxldGUiXX0seyJncm91cCI6IlVzZXJzIiwiYWNjZXNzX3JpZ2h0cyI6WyJyZWFkIiwiY3JlYXRlIiwidXBkYXRlIiwiZGVsZXRlIl19LHsiZ3JvdXAiOiJTZWNyZXRzIiwiYWNjZXNzX3JpZ2h0cyI6WyJyZWFkIiwiY3JlYXRlIiwidXBkYXRlIiwiZGVsZXRlIl19LHsiZ3JvdXAiOiJTY29wZXMiLCJhY2Nlc3NfcmlnaHRzIjpbInJlYWQiLCJjcmVhdGUiLCJ1cGRhdGUiLCJkZWxldGUiXX1dfQ=="
+      BOOTSTRAP_API_KEY_SECRET: "tafluxDemoNurLokalNieImBetrieb0123456789abcdefghijklmnopqrstuvwxyzABCD"
+    volumes:
+      - rauthy-data:/app/data
+    ports: ["127.0.0.1:8443:8443"]
+
+volumes:
+  rauthy-data:

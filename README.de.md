@@ -1,0 +1,64 @@
+# taflux
+
+[English](README.md)
+
+taflux ist eine Wissensbasis für KI-Agenten, die weiss, was noch gilt, was
+ein Mensch geprüft hat und was die Cloud nie sehen darf. Das Wissen liegt
+als Markdown in git. Agenten lesen und schreiben es über das Model Context
+Protocol (MCP); Menschen prüfen und bestätigen es in einem Editor im
+Browser, ohne git zu kennen.
+
+- **Von einem Menschen bestätigt.** Ein Agent darf schreiben, aber nur eine
+  benannte Person kann einen Abschnitt bestätigen. Jede Bestätigung hält
+  fest, wer bestätigt hat und wann.
+- **Vertraulich je Abschnitt.** Jeder Abschnitt hat eine Einstufung. Ein
+  Cloud-Agent bekommt nur, was sein Trust Space (Vertrauensraum) zulässt;
+  der Rest kommt nie in seinen Index.
+- **Ein offenes Format.** Jede Datei ist ein gültiges Konzept im Open
+  Knowledge Format (OKF) v0.2. Ein Export entfernt, was der Empfänger nicht
+  sehen darf; er übersetzt nichts.
+
+**Stand:** früh; noch nirgends im Betrieb.
+
+## Ausprobieren
+
+Beide Wege laufen auf einem Mac mit Docker. Zuerst
+[`00-vorbereitung.md`](docs/getting-started-demo/00-vorbereitung.md) (was zu installieren
+ist, die Modelle für die Suche).
+
+### Eine Person: Modus für eine einzelne Person
+
+Eine Person, kein Identity Provider: taflux nimmt die Person aus seiner
+Konfiguration als angemeldet. Nur für eine Vorführung oder einen Test
+([`SECURITY.md`](SECURITY.md)). Anleitung:
+[`02-einzelperson.md`](docs/getting-started-demo/02-einzelperson.md).
+
+### Ein Team: die grosse Demo mit Anmeldung
+
+Die grosse Demo «Ingenieurbüro»: zehn Personen, rund 180 Notizen, fünf
+Kundenprojekte. Die Personen melden sich bei einem Identity Provider
+(Rauthy) mit OpenID Connect (OIDC) an. Anleitung:
+[`05-demo-szenarien.md`](docs/getting-started-demo/05-demo-szenarien.md).
+
+Entwicklung von Hand: [`INSTALL.md`](INSTALL.md). Alle Tests:
+[`TEST.md`](TEST.md).
+
+## Dokumentation
+
+| Dokument | Beantwortet |
+| --- | --- |
+| [`INSTALL.md`](INSTALL.md) | Für die **Entwicklung** einrichten: bauen, Server von Hand starten, Editor über Vite |
+| [`TEST.md`](TEST.md) | Vollständig **testen**: die fünf Prüfungen und die Tests gegen PostgreSQL in einem eigenen Container |
+| [`docs/getting-started-demo/`](docs/getting-started-demo/README.md) | **Vorführen**: vier Aufbauten mit Docker, von einer Entwicklerin bis zum KMU mit Keycloak, je mit Sicherung in einen Ordner und nach S3 |
+| [`docs/betrieb-container.md`](docs/betrieb-container.md) | **Betrieb** mit Docker Compose: Aufbau (Eingänge über rpxy), erster Start, Prüfungen, Sichern und Wiederherstellen |
+| [`docs/betriebshandbuch.md`](docs/betriebshandbuch.md) | Was der **Betreiber** entscheiden muss und was der Code nicht zusichert |
+| [`docs/adr/`](docs/adr/) | Architekturentscheide, z. B. [ADR 0002](docs/adr/0002-eingang-rpxy.md): rpxy als Eingang |
+| [`docs/taflux-konzept_verbessert.md`](docs/taflux-konzept_verbessert.md) | Warum es so gebaut ist |
+| [`docs/glossary.md`](docs/glossary.md) | Begriffe |
+| [`SECURITY.md`](SECURITY.md) | Wie man eine Schwachstelle meldet, und die **bekannten Grenzen** (Englisch) |
+| [`docs/entwurf/`](docs/entwurf/) | Entwürfe und Bauvorlagen, eine Datei je Vorhaben |
+
+## Lizenz
+
+Apache License 2.0 ([`LICENSE`](LICENSE),
+[ADR 0052](docs/adr/0052-apache-2-0-fuer-das-ganze-repository.md)).

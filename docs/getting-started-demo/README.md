@@ -1,0 +1,50 @@
+# taflux vorführen: vier Aufbauten
+
+Vier Anleitungen, von klein nach gross. Jede läuft auf einem Mac mit
+Docker und zeigt einen Einsatz von taflux, inklusive Sicherung in einen
+Ordner (zum Beispiel eine externe Festplatte) und in S3 (verschlüsselt,
+zum Beispiel bei Infomaniak).
+
+| Datei | Für wen | Anmeldung | Wissen | Cloud-Agent | Quarantäne |
+| --- | --- | --- | --- | --- | --- |
+| [01-entwicklung.md](01-entwicklung.md) | Entwicklerin, Entwickler | Dev-Login (Person aus einer Liste) | Demo «Ingenieurbüro» | – | – |
+| [02-einzelperson.md](02-einzelperson.md) | eine Person allein | Modus «Einzelperson» (ADR 0016), ohne IdP | leer, dann Beispiel-Markdown importiert und wieder gelöscht | ja | – |
+| [03-mini-firma-rauthy.md](03-mini-firma-rauthy.md) | Firma mit drei Personen | Rauthy (Identity Provider, IdP) | leer, zwei Bundles | nein | nein |
+| [04-kmu-keycloak.md](04-kmu-keycloak.md) | KMU mit eigener IT | Keycloak (steht für den IdP, den die Firma schon hat) | Demo «Ingenieurbüro», zehn Personen | ja | ja (Kundenportal) |
+| [05-demo-szenarien.md](05-demo-szenarien.md) | wer die grosse Demo vorführt | Rauthy | grosse Demo «Ingenieurbüro», Szenarien Schritt für Schritt | – | – |
+
+**Zuerst immer [00-vorbereitung.md](00-vorbereitung.md):** Schritt 0
+(keine Ports belegt, keine Container laufen), was auf dem Mac installiert
+sein muss, die Modelle für die Suche und das Einrichten von S3.
+
+**Getrennte Daten je Aufbau.** Jede Anleitung hat ihre eigene
+Umgebungsdatei (`.env.einzelperson`, `.env.mini`, `.env.kmu`), ihren
+eigenen Compose-Projektnamen (`-p`) und ihren eigenen Ordner unter
+`daten/`. So stören sich die Aufbauten nicht, und man kann zwischen ihnen
+wechseln. Gleichzeitig laufen können sie nicht: Alle brauchen die Ports
+8848 bis 8850.
+
+**Stand 2026-11-18.** Die Anleitungen und die Compose-Dateien
+`compose.idp.yaml`, `compose.rauthy.yaml`, `compose.keycloak.yaml` und
+`compose.portal.yaml` sind geschrieben, aber noch nie mit Docker
+gestartet worden (Docker läuft in der Umgebung nicht, in der sie
+entstanden sind). Ohne Docker durchgelaufen sind: Anleitung 01 bis auf
+S3, und die Abläufe von 02 und 04 mit Servern von Hand (gleiche
+Wissensbasis, gleiche Werkzeuge). Was ein Test ohne Docker an den
+Compose-Dateien prüfen kann, prüft
+`packages/mcp-server/test/compose-idp.test.ts`. Abschnitte, die besonders
+unsicher sind, tragen den Hinweis **Noch nie gelaufen**.
+
+**Hilfsmittel in diesem Ordner:**
+
+| Datei | wozu |
+| --- | --- |
+| `neue-wissensbasis.sh` | legt eine leere Wissensbasis an (git, vier Schema-Dateien) — 02, 03 |
+| `beispiel-markdown/` | vier erfundene Notizen eines Beratungsbüros zum Importieren — 02, 03 |
+| `mcp-aufruf.mjs` | ruft ein Werkzeug eines Endpunkts auf, wie ein Agent — 02, 04 |
+| `portal-notiz.mjs` | liefert eine Notiz ab wie ein Kundenportal (Quarantäne) — 04 |
+
+**https kommt später.** Alle Adressen sind `http://localhost…` oder
+`http://….localhost…`. Chrome behandelt beide als sicher. Andere Browser
+(Safari, Firefox) lösen Namen wie `rauthy.localhost` zum Teil nicht auf:
+Für die Anleitungen 03 und 04 **Chrome** nehmen.

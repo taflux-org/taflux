@@ -1,0 +1,8 @@
+// For editors. They pick the nearest tsconfig.json, and ../tsconfig.json
+// covers src/ only: in e2e/ the CSS import of the harness then had no
+// declaration (TS2882). This is the type check's project, with the
+// declaration (src/vite-env.d.ts). `pnpm typecheck` itself is unchanged.
+{
+  "extends": "../tsconfig.typecheck.json",
+  "include": ["**/*.ts", "**/*.tsx", "../src/vite-env.d.ts"]
+}

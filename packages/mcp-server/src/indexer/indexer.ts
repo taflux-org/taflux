@@ -1,0 +1,1299 @@
+import pg from "pg";
+import {
+  addressableView,
+  noteStateOf,
+  parseDocument,
+  parseTrustSpaces,
+  mostClosedSpace,
+  isFilteringSpace,
+  cloudAccessOf,
+  spaceAdmits,
+  TRUST_SPACES_PATH,
+  type ClassifyInput,
+  type EdgeEntry,
+  type IndexEntry,
+  type ParsedDocument,
+  type Ref,
+  type EmbedderPort,
+  type QueryHit,
+  type TrustSpace,
+  type TrustSpacePolicy,
+  type WithheldCount,
+} from "@taflux/knowledge-store";
+import {
+  PostgresVecIndex,
+  type FtsSettings,
+  CachingEmbedder,
+  entriesForNote,
+  edgesForNote,
+  PostgresCatalog,
+  CATALOG_LAYOUT,
+  type CatalogNote,
+  type NoteRows,
+} from "@taflux/retrieval";
+
+import type { SystemGit, ChangedPath } from "../git-adapter.js";
+import { loadBundleMap } from "../bundle-registry.js";
+import { isKnowledgeFile, readView } from "../operations/notes.js";
+import {
+  sectionLocator,
+  classifyOp,
+  structureEffect,
+} from "../operations/search-index.js";
+import {
+  precedenceFor,
+  type PrecedenceTerms,
+} from "../operations/precedence.js";
+import type { AuditPort } from "../audit.js";
+import { GitTreeFileSystem } from "./git-tree-fs.js";
+import { metaFilesOf } from "./meta-files.js";
+import { cloudRowRefusal, guardFilters } from "./cloud-guard.js";
+import { catalogNoteFor, termsOfNote } from "./catalog-rows.js";
+
+/**
+ * The index service (indexer), decided 2026-11-14 (entwurf §7a), built
+ * 2026-11-16.
+ *
+ * WHO: one process in the most closed area. It reads the knowledge files of
+ * the repository — all of them, the secret ones included — and is the only
+ * one that writes the search databases.
+ *
+ * WHAT it reads: the committed state (`git show <commit>:<path>`), never the
+ * working tree, so a write that is still in progress or was rolled back
+ * never reaches a database.
+ *
+ * WHEN: after a writer announces a commit (collected for 2 s), every 10
+ * seconds on its own (changes past taflux: `git pull`, a commit in a
+ * terminal, an announcement lost while the indexer was down; until
+ * 2026-11-20 every five minutes), on start, and when a person presses
+ * «neu einlesen».
+ *
+ * WHAT it writes, and WHERE: into each trust space's database exactly the
+ * sections that space admits (`spaceAdmits`, used unchanged), plus the
+ * marker "read up to commit X". Per database, the marker and the rows move
+ * in one transaction (`applyChanges`).
+ *
+ * What it answers: the three questions an endpoint of a filtering space
+ * cannot answer without the closed index — how many matching sections its
+ * space withholds, which exceptions or contradictions of its hits are
+ * hidden, and (`/classify`) which level a request touches. It answers with
+ * numbers and levels only; the ids of withheld sections go into the audit
+ * log here, in the closed area, and never to the caller.
+ */
+
+export interface IndexerSpaceConfig {
+  /** The space's name in schema/trust-spaces.md. */
+  name: string;
+  /** Connection string with a role that may write this database. */
+  url: string;
+}
+
+export interface IndexerOptions {
+  git: SystemGit;
+  embedder: EmbedderPort;
+  spaces: IndexerSpaceConfig[];
+  audit: AuditPort;
+  /** Vector layout, as for every index of this deployment. */
+  coarseDimension?: number;
+  oversample?: number;
+  /** The word search's settings, as for every index of this deployment. */
+  fts?: FtsSettings;
+  /** Logs one line per pass; default console.error. */
+  log?: (line: string) => void;
+  /**
+   * TESTS ONLY: the first filter admits every section to every space, as a
+   * bug in it would. Proves that Absicherung 1 still keeps the database of
+   * a filtering space clean (entwurf §2.11). Never set in production; no
+   * setting reaches it.
+   */
+  breakFirstFilterForTest?: boolean;
+}
+
+/** What one pass did, per space. */
+export interface PassReport {
+  commit: string;
+  spaces: {
+    space: string;
+    mode: "unchanged" | "incremental" | "full" | "write_only";
+    /** write_only only: whether rows left from read_write were removed. */
+    wrote?: boolean;
+    notes: number;
+    removed: number;
+    sections: number;
+    /**
+     * Rows the first filter let through and Absicherung 1 refused. Zero
+     * unless the first filter has a fault; each one is also a log line.
+     */
+    refused?: number;
+  }[];
+  /** Vectors asked for, and how many of them the model had to compute. */
+  vectors: { asked: number; computed: number };
+  /**
+   * Nothing was read from git or written to a database in this pass:
+   * every space at the commit already (a write_only space with nothing
+   * left to remove counts as such), the directory too and already compared
+   * with git. Such a pass writes no log line (Aufgabe B, 2026-11-23).
+   */
+  idle: boolean;
+}
+
+interface Target {
+  config: IndexerSpaceConfig;
+  index: PostgresVecIndex;
+}
+
+// Paths whose change alters what every note maps to: `changesStructure`,
+// in operations/search-index.ts since 2026-11-19 (shared with the SQLite
+// catch-up in tools/context.ts).
+
+export class Indexer {
+  private readonly targets: Target[];
+  private catalog:
+    | { url: string; store: PostgresCatalog; compared: boolean }
+    | undefined;
+  private readonly embedder: CachingEmbedder;
+  private readonly log: (line: string) => void;
+  /** One pass at a time; a request during a pass is served by the next. */
+  private running: Promise<PassReport> | undefined;
+  private forceFull = new Set<string>();
+  /**
+   * «Neu einlesen» reads the directory again too (decided 2026-11-21):
+   * the comparison with git finds a file that differs, not rows that are
+   * wrong for a file that does not (for example review facts worked out
+   * by older code). Taken by the next directory pass.
+   */
+  private catalogFull = false;
+  private policyAt: { commit: string; policy: TrustSpacePolicy } | undefined;
+
+  private readonly lockPool: pg.Pool;
+
+  constructor(private readonly opts: IndexerOptions) {
+    if (opts.spaces.length === 0) {
+      throw new Error("the index service needs at least one space database");
+    }
+    this.lockPool = new pg.Pool({ connectionString: opts.spaces[0]!.url, max: 1 });
+    // A lost idle connection must not end the process (as PostgresVecIndex).
+    this.lockPool.on("error", () => undefined);
+    this.log = opts.log ?? ((l) => console.error(`[taflux-indexer] ${l}`));
+    // The vector cache lives in the most closed space's database; which one
+    // that is, the policy says. Until the policy is read, the first
+    // configured space is assumed and checked on the first pass.
+    this.embedder = new CachingEmbedder(opts.embedder, opts.spaces[0]!.url);
+    this.targets = opts.spaces.map((config) => ({
+      config,
+      index: new PostgresVecIndex({
+        url: config.url,
+        embedder: this.embedder,
+        // Every space hides edges whose far end it does not hold: in a
+        // filtering space that end may be a section it does not admit, in
+        // the closed one a quarantined section. A full rebuild left such
+        // edges out; the indexer keeps them stored (so they return when the
+        // far end does) and the read hides them.
+        hideEdgesToMissing: true,
+        ...(opts.coarseDimension !== undefined
+          ? { coarseDimension: opts.coarseDimension }
+          : {}),
+        ...(opts.oversample !== undefined
+          ? { oversample: opts.oversample }
+          : {}),
+        ...(opts.fts ? { fts: opts.fts } : {}),
+      }),
+    }));
+  }
+
+  /**
+   * Brings every database up to HEAD. Calls during a pass do not start a
+   * second one in parallel; they mark that another pass is due and get its
+   * result.
+   */
+  async sync(opts: { full?: boolean } = {}): Promise<PassReport> {
+    // A call during a pass waits for it and then makes its own: the running
+    // pass may have started before the commit this call is about.
+    while (this.running) await this.running.catch(() => undefined);
+    // «Read everything» is marked only now, for this call's own pass. Until
+    // 2026-11-23 it was marked before waiting: a pass already running took
+    // the mark (it reads it per space), and this call's pass then found
+    // nothing to do and reported 0 notes. Seen when the pass after a commit
+    // began to run while the write answered (ADR 0039); possible before
+    // with the service's 10 s check.
+    if (opts.full) {
+      for (const t of this.targets) this.forceFull.add(t.config.name);
+      this.catalogFull = true;
+    }
+    this.running = this.pass();
+    try {
+      return await this.running;
+    } finally {
+      this.running = undefined;
+    }
+  }
+
+  /**
+   * One pass at a time per database, across processes (decided 2026-11-20,
+   * Entscheid 20): the editor and the local agent may each run an index
+   * service in their own process on the same database. Without this, two
+   * passes could read the marker at the same time and write the same notes
+   * twice, or the later one could set the marker back. A session-level
+   * advisory lock on the most closed database (the first configured; see
+   * `checkSpaces`), held for the whole pass. Within one process `sync`
+   * already queues.
+   */
+  private async pass(): Promise<PassReport> {
+    const lock = await this.lockPool.connect();
+    try {
+      await lock.query("SELECT pg_advisory_lock(hashtext('taflux-indexer'))");
+      return await this.passLocked();
+    } finally {
+      await lock
+        .query("SELECT pg_advisory_unlock(hashtext('taflux-indexer'))")
+        .catch(() => undefined);
+      lock.release();
+    }
+  }
+
+  private async passLocked(): Promise<PassReport> {
+    const head = await this.opts.git.head();
+    if (!head) throw new Error("the repository has no commit yet");
+    const tree = new GitTreeFileSystem(this.opts.git, head);
+    // Parses of an earlier pass are not kept (memory): only within one.
+    this.parsed = new Map();
+    this.gitMemo = new Map();
+    const policy = await this.policy(tree, head);
+    this.checkSpaces(policy);
+    const report: PassReport = {
+      commit: head,
+      spaces: [],
+      vectors: { asked: 0, computed: 0 },
+      idle: false,
+    };
+    // The most closed space first: it fills the vector cache, the others
+    // then find every vector there.
+    const closed = mostClosedSpace(policy).name;
+    this.closedUrl = this.targets.find((t) => t.config.name === closed)?.config.url;
+    const ordered = [...this.targets].sort(
+      (a, b) =>
+        Number(b.config.name === closed) - Number(a.config.name === closed),
+    );
+    for (const t of ordered) {
+      const space = policy.spaces.find((s) => s.name === t.config.name)!;
+      const r = await this.passFor(t, space, tree, head);
+      report.spaces.push(r);
+      report.vectors.asked += this.embedder.lastStats.asked;
+      report.vectors.computed += this.embedder.lastStats.computed;
+      this.embedder.lastStats = { asked: 0, computed: 0 };
+    }
+    // The directory (Teil C, Schritt 6) in the most closed space's database.
+    const closedTarget = this.targets.find((t) => t.config.name === closed);
+    let catalogIdle = true;
+    if (closedTarget) {
+      try {
+        catalogIdle = !(await this.catalogPass(closedTarget.config.url, tree, head));
+      } catch (err) {
+        // The search index is written; the directory catches up next pass.
+        catalogIdle = false;
+        this.log(`catalog: pass failed: ${(err as Error).message}`);
+      }
+    }
+    report.idle =
+      catalogIdle &&
+      report.vectors.asked === 0 &&
+      report.spaces.every((s) => s.mode === "unchanged" || (s.mode === "write_only" && !s.wrote));
+    // One line per pass that read or wrote something; none for a pass that
+    // only found the databases at the commit. Until 2026-11-23 every pass
+    // wrote its line, also with nothing to do: with a check every 10 s
+    // (service.ts) 8 640 identical lines a day, among which a line that
+    // mattered was hard to find. A failure still writes its own line
+    // (service.ts «pass failed», «catalog: pass failed» above).
+    if (!report.idle) this.log(
+      `commit ${head.slice(0, 12)}: ` +
+        report.spaces
+          .map(
+            (s) =>
+              `${s.space} ${s.mode} (${s.notes} note(s), ${s.removed} removed)`,
+          )
+          .join(", ") +
+        `; vectors computed ${report.vectors.computed} of ${report.vectors.asked}`,
+    );
+    return report;
+  }
+
+  private async passFor(
+    t: Target,
+    space: TrustSpace,
+    tree: GitTreeFileSystem,
+    head: string,
+  ): Promise<PassReport["spaces"][number]> {
+    const marker = await t.index.indexedCommit();
+    // `cloud_access: write_only` (the default; Entscheid 13, Schritt 11):
+    // the endpoint of this space reads no database, so nothing is written
+    // into it, and what a switch from read_write left there is removed —
+    // sections, edges and metadata, in one transaction.
+    if (isFilteringSpace(space) && cloudAccessOf(space) === "write_only") {
+      let wrote = false;
+      if (marker !== head || (await t.index.storedSections()).length > 0) {
+        wrote = true;
+        await t.index.applyChanges({
+          notes: [],
+          removed: [],
+          commit: head,
+          replaceAll: true,
+          metaFiles: [],
+          pruneEdgesToMissing: true,
+          termUsage: [],
+        });
+      }
+      this.forceFull.delete(t.config.name);
+      return {
+        space: space.name,
+        mode: "write_only",
+        wrote,
+        notes: 0,
+        removed: 0,
+        sections: 0,
+      };
+    }
+    const full =
+      this.forceFull.has(t.config.name) ||
+      marker === null ||
+      !(await this.hasCommit(marker));
+    let changes: ChangedPath[] = [];
+    if (!full) {
+      if (marker === head) {
+        return {
+          space: space.name,
+          mode: "unchanged",
+          notes: 0,
+          removed: 0,
+          sections: 0,
+        };
+      }
+      changes = await this.diffSince(marker, head);
+    }
+    // What the changed paths ask of the search index (ADR 0028,
+    // 2026-11-22): the vocabulary, roles and repo settings do not change a
+    // single row of it, only the metadata copy; before, every file under
+    // `schema/` read everything again (10 s at 2 000 notes).
+    const effects = changes.flatMap((c) =>
+      c.from !== undefined ? [structureEffect(c.path), structureEffect(c.from)] : [structureEffect(c.path)],
+    );
+    const structural = full || effects.includes("full");
+    const metaChanged = effects.some((e) => e !== "none");
+
+    const bundles = await this.once(tree, "bundles", () => loadBundleMap(tree));
+    // Edge targets are written as `bnd_…:sec-…`: in which file is that
+    // section at `head`? A full pass reads every note anyway and finds
+    // out from them (all at once, one git call). A small pass asks the
+    // directory where each section was at the commit it has read, and
+    // corrects that by the notes changed since (Schritt 10, 2026-11-22:
+    // reading and parsing every note was 1.4 of the 1.6 s a small pass took
+    // at 1 000 notes). Without a usable directory, every note as before.
+    const locate = await this.once(tree, "locate", async () => {
+      const quick = structural ? undefined : await this.locatorFromDirectory(tree, head, bundles);
+      if (quick) return quick;
+      await tree.prefetch((await tree.listFiles(".")).filter(isKnowledgeFile));
+      return sectionLocator(tree, bundles, undefined, this.parseOnce);
+    });
+
+    const all = (await tree.listFiles(".")).filter(isKnowledgeFile);
+    let toRead: string[];
+    let removed: string[];
+    let edgeFiles: string[] | undefined;
+    if (structural) {
+      toRead = all;
+      removed = [];
+    } else {
+      toRead = changes
+        .filter((c) => c.status !== "D" && isKnowledgeFile(c.path))
+        .map((c) => c.path);
+      removed = changes.flatMap((c) =>
+        c.status === "D" && isKnowledgeFile(c.path)
+          ? [c.path]
+          : c.status === "R" && c.from && isKnowledgeFile(c.from)
+            ? [c.from]
+            : [],
+      );
+      // A note added, removed or renamed changes where `bnd_…:sec-…`
+      // points, so the edges of every note are computed again; an edit
+      // changes only the edges of the edited note.
+      if (
+        changes.some(
+          (c) =>
+            c.status !== "M" &&
+            (isKnowledgeFile(c.path) || (c.from && isKnowledgeFile(c.from))),
+        )
+      ) {
+        edgeFiles = all;
+      }
+    }
+
+    const notes: NoteRows[] = [];
+    const texts = new Map<string, string>();
+    for (const rel of toRead) {
+      const md = await tree.readFile(rel);
+      if (md === null) continue;
+      texts.set(rel, md);
+      notes.push(this.rowsFor(rel, md, bundles, space, locate));
+    }
+
+    // A filtering space (Absicherung 1, Entscheid 22; entwurf §2.11):
+    //  - every row passes a second, independently written check before it
+    //    goes in (`cloudRowRefusal`); a refused row is left out and logged;
+    //  - no edge may name a section the database does not hold: deleted in
+    //    the same transaction (`pruneEdgesToMissing`). Until 2026-11-20
+    //    such edges were stored and only hidden on reading, so the
+    //    database held ids of sections the space does not admit;
+    //  - since such edges are now gone, a section the space admits for the
+    //    first time brings back the edges pointing at it only if every
+    //    note's edges are computed again: done then (costly — every note
+    //    is read; with the directory of part C only the notes pointing at
+    //    it).
+    const filtering = guardFilters(space);
+    let refused = 0;
+    if (filtering) {
+      for (const n of notes) {
+        n.entries = n.entries.filter((e) => {
+          const why = cloudRowRefusal(space, e);
+          if (why) {
+            refused += 1;
+            this.log(
+              `Absicherung 1: ${space.name}: ${n.file}#${e.section_id} not written (${why})`,
+            );
+          }
+          return why === null;
+        });
+      }
+      if (!structural && !edgeFiles) {
+        const held = new Set(
+          (await t.index.storedSections()).map(
+            (r) => `${r.file}\u0000${r.section_id}`,
+          ),
+        );
+        const newcomer = notes.some((n) =>
+          n.entries.some((e) => !held.has(`${n.file}\u0000${e.section_id}`)),
+        );
+        if (newcomer) edgeFiles = all;
+      }
+    }
+    let edges: EdgeEntry[] | undefined;
+    if (edgeFiles) {
+      edges = [];
+      const done = new Set(notes.map((n) => n.file));
+      for (const n of notes) edges.push(...n.edges);
+      for (const rel of edgeFiles) {
+        if (done.has(rel)) continue;
+        const md = await tree.readFile(rel);
+        if (md === null) continue;
+        edges.push(...this.rowsFor(rel, md, bundles, space, locate).edges);
+      }
+    }
+
+    // The metadata files (`meta_files`, docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-4e06a1b) change only with a structural path; written then,
+    // and once into a database that has none yet (one filled before
+    // 2026-11-20). Same transaction as the sections: both from `head`.
+    // Only for an endpoint without the folder (ADR 0031): every space but
+    // the most closed one, whose endpoints have the folder (decided
+    // 2026-11-22, ADR 0034; until then every database had the copy). A copy
+    // left there from before is emptied once.
+    const metaFiles = this.isMostClosed(t.config.name)
+      ? (await t.index.metaFiles()).length > 0
+        ? []
+        : undefined
+      : structural || metaChanged || (await t.index.metaFiles()).length === 0
+        ? await this.metaFilesAt(tree, head)
+        : undefined;
+    // The term counts of a filtering space (`term_usage`, docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-30dad5a Frage 7, §9.4), only over what it admits.
+    const termUsage = isFilteringSpace(space)
+      ? await this.termUsageFor(t, space, {
+          structural,
+          marker,
+          tree,
+          changes,
+          notes,
+          texts,
+          bundles,
+          locate,
+        })
+      : undefined;
+    await t.index.applyChanges({
+      notes,
+      removed,
+      commit: head,
+      ...(structural ? { replaceAll: true } : {}),
+      ...(edgeFiles ? { edgeFiles, edges: edges ?? [] } : {}),
+      ...(metaFiles ? { metaFiles } : {}),
+      ...(filtering ? { pruneEdgesToMissing: true } : {}),
+      ...(termUsage ? { termUsage } : {}),
+    });
+    this.forceFull.delete(t.config.name);
+    return {
+      space: space.name,
+      mode: structural ? "full" : "incremental",
+      notes: notes.length,
+      removed: removed.length,
+      sections: notes.reduce((n, x) => n + x.entries.length, 0),
+      ...(filtering ? { refused } : {}),
+    };
+  }
+
+  /**
+   * The term counts of a filtering space after this pass (§6 Frage 7):
+   * every term of a section the space admits (and written, after
+   * Absicherung 1), and the note's own type and tags when at least one of
+   * its sections is admitted — never a term of a note the space does not
+   * see at all. After a full pass counted from every note; otherwise the
+   * stored counts, less what the changed notes held at the marker, plus
+   * what they hold now. Without stored counts (a database from before
+   * 2026-11-21) every note is counted once.
+   */
+  private async termUsageFor(
+    t: Target,
+    space: TrustSpace,
+    p: {
+      structural: boolean;
+      marker: string | null;
+      tree: GitTreeFileSystem;
+      changes: ChangedPath[];
+      notes: NoteRows[];
+      texts: Map<string, string>;
+      bundles: Awaited<ReturnType<typeof loadBundleMap>>;
+      locate: Awaited<ReturnType<typeof sectionLocator>>;
+    },
+  ): Promise<{ kind: string; term: string; count: number }[]> {
+    const counts = new Map<string, number>();
+    const key = (kind: string, term: string) => `${kind}\u0000${term}`;
+    const add = (rows: NoteRows, md: string, sign: 1 | -1): void => {
+      const admitted = new Set(
+        rows.entries
+          .filter((e) => !guardFilters(space) || cloudRowRefusal(space, e) === null)
+          .map((e) => e.section_id),
+      );
+      if (admitted.size === 0) return;
+      const doc = readView(md);
+      for (const u of termsOfNote(doc, noteStateOf(doc))) {
+        if (u.section_id !== null && !admitted.has(u.section_id)) continue;
+        const k = key(u.kind, u.term);
+        counts.set(k, (counts.get(k) ?? 0) + sign);
+      }
+    };
+    const stored = p.structural ? undefined : await t.index.termUsage();
+    const noneStored =
+      !stored ||
+      (stored.counts.length === 0 && (await t.index.storedSections()).length > 0);
+    if (p.structural || noneStored || p.marker === null) {
+      const tree = p.tree;
+      for (const rel of (await tree.listFiles(".")).filter(isKnowledgeFile)) {
+        const md = p.texts.get(rel) ?? (await tree.readFile(rel));
+        if (md === null) continue;
+        add(this.rowsFor(rel, md, p.bundles, space, p.locate), md, 1);
+      }
+    } else {
+      for (const u of stored!.counts) counts.set(key(u.kind, u.term), u.count);
+      const before = new GitTreeFileSystem(this.opts.git, p.marker);
+      const old = new Set<string>();
+      for (const c of p.changes) {
+        if (c.status !== "A" && isKnowledgeFile(c.from ?? c.path)) old.add(c.from ?? c.path);
+      }
+      for (const rel of old) {
+        const md = await before.readFile(rel);
+        if (md === null) continue;
+        add(this.rowsFor(rel, md, p.bundles, space, p.locate), md, -1);
+      }
+      for (const n of p.notes) add(n, p.texts.get(n.file)!, 1);
+    }
+    return [...counts]
+      .filter(([, n]) => n > 0)
+      .map(([k, count]) => {
+        const [kind, term] = k.split("\u0000") as [string, string];
+        return { kind, term, count };
+      });
+  }
+
+  /** The metadata files at `commit`, read once per pass for every space. */
+  private async metaFilesAt(
+    tree: GitTreeFileSystem,
+    commit: string,
+  ): Promise<{ path: string; content: string }[]> {
+    if (this.metaAt?.commit !== commit) {
+      this.metaAt = { commit, files: await metaFilesOf(tree) };
+    }
+    return this.metaAt.files;
+  }
+
+  private metaAt:
+    | { commit: string; files: { path: string; content: string }[] }
+    | undefined;
+
+  /** One note's sections and edges as `space` admits them. */
+  /**
+   * What every space of one pass computes the same from the same commit,
+   * once per pass (Schritt 10, 2026-11-21): the bundle map, where each
+   * section lives (a read of every note), each note parsed. Before, each
+   * space did it again: at 1000 notes 6.7 s per space for parsing alone.
+   * Kept only for the tree (commit) it was made for.
+   */
+  private memo: { tree: GitTreeFileSystem; values: Map<string, Promise<unknown>> } | undefined;
+  private once<T>(tree: GitTreeFileSystem, key: string, make: () => Promise<T>): Promise<T> {
+    if (this.memo?.tree !== tree) this.memo = { tree, values: new Map() };
+    let p = this.memo.values.get(key) as Promise<T> | undefined;
+    if (!p) {
+      p = make();
+      this.memo.values.set(key, p);
+      // A failed computation is not kept: the next asks again.
+      p.catch(() => this.memo?.values.delete(key));
+    }
+    return p;
+  }
+  /**
+   * git answers that do not change within a pass, asked once per pass
+   * (2026-11-23): both spaces, the section locator and the directory each
+   * asked whether the marker is a commit and what changed since, the same
+   * marker and HEAD each time — eight git processes where two do. A commit
+   * and the difference between two commits never change; the memo is
+   * dropped at the start of every pass anyway (memory).
+   */
+  private gitMemo = new Map<string, Promise<unknown>>();
+  private memoGit<T>(key: string, ask: () => Promise<T>): Promise<T> {
+    let p = this.gitMemo.get(key) as Promise<T> | undefined;
+    if (!p) {
+      p = ask();
+      this.gitMemo.set(key, p);
+      p.catch(() => this.gitMemo.delete(key));
+    }
+    return p;
+  }
+  private hasCommit(sha: string): Promise<boolean> {
+    return this.memoGit(`has\u0000${sha}`, () => this.opts.git.hasCommit(sha));
+  }
+  private diffSince(from: string, to: string): Promise<ChangedPath[]> {
+    return this.memoGit(`diff\u0000${from}\u0000${to}`, () => this.opts.git.diffNameStatus(from, to));
+  }
+
+  /**
+   * `sectionLocator` for `head` from the directory: each section's file at
+   * the directory's marker, with the notes changed since read from git.
+   * The same answer as reading every note: for an id in several files the
+   * last in path order wins, as there. Undefined when the directory cannot
+   * answer (none yet, other format, marker not in this history).
+   */
+  private async locatorFromDirectory(
+    tree: GitTreeFileSystem,
+    head: string,
+    bundles: Awaited<ReturnType<typeof loadBundleMap>>,
+  ): Promise<((ref: Ref) => string | undefined) | undefined> {
+    const url = this.closedUrl;
+    if (!url) return undefined;
+    const store = this.catalog?.url === url ? this.catalog.store : new PostgresCatalog(url, { readOnly: true });
+    try {
+      const marker = await store.indexedCommit();
+      if (!marker || (await store.layout()) !== CATALOG_LAYOUT) return undefined;
+      if (marker !== head && !(await this.hasCommit(marker))) return undefined;
+      const changes = marker === head ? [] : await this.diffSince(marker, head);
+      const stale = new Set(changes.flatMap((c) => (c.from ? [c.path, c.from] : [c.path])));
+      const pairs: [string, string][] = [];
+      for (const r of await store.sectionPlaces()) {
+        if (!stale.has(r.path)) pairs.push([`${r.bundle_id}:${r.section_id}`, r.path]);
+      }
+      const fresh = changes.filter((c) => c.status !== "D" && isKnowledgeFile(c.path)).map((c) => c.path);
+      await tree.prefetch(fresh);
+      for (const rel of fresh) {
+        const text = await tree.readFile(rel);
+        const bundle = bundles.bundleOf(rel);
+        if (text === null || !bundle) continue;
+        for (const s of this.parseOnce(rel, text).sections) {
+          if (s.id) pairs.push([`${bundle.bundle_id}:${s.id}`, rel]);
+        }
+      }
+      // In path order, the last one wins (as `sectionLocator` over the
+      // sorted file list).
+      pairs.sort((a, b) => (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0));
+      const where = new Map<string, string>(pairs);
+      return (ref) =>
+        ref.file || (ref.bundleId ? where.get(`${ref.bundleId}:${ref.sectionId}`) : undefined);
+    } catch {
+      return undefined;
+    } finally {
+      if (store !== this.catalog?.store) await store.close();
+    }
+  }
+  /** The most closed space's database: the directory lives there. */
+  private closedUrl: string | undefined;
+  private isMostClosed(name: string): boolean {
+    return this.targets.find((t) => t.config.url === this.closedUrl)?.config.name === name;
+  }
+
+  private parsed = new Map<string, { md: string; parsed: ParsedDocument }>();
+  /** Each text parsed once per pass (`parseDocument`), whoever asks. */
+  private parseOnce = (rel: string, md: string): ParsedDocument => {
+    let hit = this.parsed.get(rel);
+    if (!hit || hit.md !== md) {
+      hit = { md, parsed: parseDocument(md) };
+      this.parsed.set(rel, hit);
+    }
+    return hit.parsed;
+  };
+
+  private rowsFor(
+    rel: string,
+    md: string,
+    bundles: Awaited<ReturnType<typeof loadBundleMap>>,
+    space: TrustSpace,
+    locate: Awaited<ReturnType<typeof sectionLocator>>,
+  ): NoteRows {
+    // Parsed once per text: the same note for every space. The parse is
+    // not changed by what is made from it (entriesForNote, edgesForNote
+    // read it).
+    const parsed = this.parseOnce(rel, md);
+    // As readView(md) and noteStateOf(parseDocument(md)) give them.
+    const doc = addressableView(parsed);
+    const note = noteStateOf(parsed);
+    const own = bundles.bundleOf(rel);
+    const bundle = own
+      ? { path: own.path, bundle_id: own.bundle_id }
+      : undefined;
+    // `breakFirstFilterForTest`: as if the first filter admitted all.
+    const entries = entriesForNote(
+      rel,
+      doc,
+      note,
+      bundle,
+      this.opts.breakFirstFilterForTest ? undefined : space,
+    );
+    const edges = edgesForNote(
+      rel,
+      doc,
+      note,
+      locate,
+      new Set(entries.map((e) => e.section_id)),
+      own?.path,
+    );
+    return { file: rel, entries, edges };
+  }
+
+  /** The trust-space policy as committed at `commit`. */
+  private async policy(
+    tree: GitTreeFileSystem,
+    commit: string,
+  ): Promise<TrustSpacePolicy> {
+    if (this.policyAt?.commit !== commit) {
+      this.policyAt = {
+        commit,
+        policy: parseTrustSpaces(await tree.readFile(TRUST_SPACES_PATH)),
+      };
+    }
+    return this.policyAt.policy;
+  }
+
+  /**
+   * Fail loud on a configuration that would fill the wrong database: a
+   * configured space the policy does not know (a typo would otherwise get
+   * an index of its own), and a vector cache outside the most closed space.
+   */
+  private checkSpaces(policy: TrustSpacePolicy): void {
+    for (const t of this.targets) {
+      if (!policy.spaces.some((s) => s.name === t.config.name)) {
+        throw new Error(
+          `space "${t.config.name}" is configured for the index service but ` +
+            `not declared in ${TRUST_SPACES_PATH}`,
+        );
+      }
+    }
+    const closed = mostClosedSpace(policy).name;
+    if (this.opts.spaces[0]!.name !== closed) {
+      throw new Error(
+        `the first configured space must be the most closed one ("${closed}"): ` +
+          `its database holds the vector cache`,
+      );
+    }
+  }
+
+  /**
+   * The writing index of one space, for `CountAnswerer` (it writes the
+   * counts into that space's database). Throws for an unknown space.
+   */
+  spaceIndex(name: string): PostgresVecIndex {
+    return this.target(name).index;
+  }
+
+  private target(name: string): Target {
+    const t = this.targets.find((x) => x.config.name === name);
+    if (!t) throw new Error(`no database configured for space "${name}"`);
+    return t;
+  }
+
+  /**
+   * The policy the databases were last filled with: that of the last pass.
+   * Why not HEAD (until 2026-11-20): the counts and classify answer from
+   * the databases, so the policy must be the one of the same commit, not
+   * a newer one the next pass has not read yet. And it spares one git
+   * process per search of a filtering endpoint and per classify request.
+   * Before the first pass: HEAD.
+   */
+  private async currentPolicy(): Promise<TrustSpacePolicy> {
+    if (this.policyAt) return this.policyAt.policy;
+    const head = await this.opts.git.head();
+    if (!head) throw new Error("the repository has no commit yet");
+    return this.policy(new GitTreeFileSystem(this.opts.git, head), head);
+  }
+
+  private async closedTarget(): Promise<{
+    policy: TrustSpacePolicy;
+    t: Target;
+  }> {
+    const policy = await this.currentPolicy();
+    return { policy, t: this.target(mostClosedSpace(policy).name) };
+  }
+
+  /**
+   * How many sections matching `query` the space `spaceName` does not admit
+   * — the same rule its database was filled with. Only the count leaves;
+   * the ids go into the audit log here. Moved from the endpoint
+   * (`tools/context.ts`, `withheldFor`), where a filtering endpoint built a
+   * complete closed index in its own memory for this.
+   */
+  async withheld(
+    spaceName: string,
+    query: string,
+    limit: number | undefined,
+    deliveryId: string,
+  ): Promise<WithheldCount> {
+    const unknown: WithheldCount = { withheld: 0, checked: false };
+    try {
+      const { policy, t } = await this.closedTarget();
+      const mine = policy.spaces.find((s) => s.name === spaceName);
+      if (!mine || !isFilteringSpace(mine)) return unknown;
+      let ids: string[] = [];
+      const result = await t.index.countWithheld(
+        { text: query, ...(limit === undefined ? {} : { limit }) },
+        (section) =>
+          spaceAdmits(mine, section) && section.trust_admits_cloud === true,
+        (found) => {
+          ids = found;
+        },
+      );
+      await this.recordOmission(deliveryId, mine, "confidentiality", ids);
+      return result;
+    } catch {
+      return unknown;
+    }
+  }
+
+  /**
+   * Exceptions and contradictions of `hits` whose other side the space does
+   * not admit; only the count leaves. Same comparison as before
+   * (`tools/context.ts`): what the space's database shows against what the
+   * closed one shows.
+   */
+  async hiddenPrecedence(
+    spaceName: string,
+    hits: readonly QueryHit[],
+    terms: PrecedenceTerms,
+    deliveryId: string,
+  ): Promise<WithheldCount> {
+    try {
+      const { policy, t: closed } = await this.closedTarget();
+      const mine = policy.spaces.find((s) => s.name === spaceName);
+      // An unknown space cannot be compared: not checked.
+      if (!mine) return { withheld: 0, checked: false };
+      if (!isFilteringSpace(mine) || hits.length === 0) {
+        return { withheld: 0, checked: true };
+      }
+      const own = this.target(spaceName);
+      // Only hits the space holds (2026-11-20): the hits come from the
+      // filtering endpoint, a side trusted less. A hit it does not hold
+      // would make the count an oracle on a section it does not admit
+      // (how many exceptions or contradictions a secret section has).
+      const held: QueryHit[] = [];
+      for (const h of hits) {
+        if (await own.index.holdsSection(h.file, h.section_id)) held.push(h);
+      }
+      hits = held;
+      if (hits.length === 0) return { withheld: 0, checked: true };
+      const seen = await precedenceFor(own.index, hits, terms);
+      const all = await precedenceFor(closed.index, hits, terms);
+      const hidden: string[] = [];
+      for (const [hit, entries] of all) {
+        const visible = new Set((seen.get(hit) ?? []).map((e) => e.other));
+        for (const e of entries) {
+          if (!visible.has(e.other)) hidden.push(e.other.split("#")[1]!);
+        }
+      }
+      await this.recordOmission(deliveryId, mine, "contradiction", hidden);
+      return { withheld: hidden.length, checked: true };
+    } catch {
+      // Not checked; the endpoint writes the log line for it (it names no
+      // section), so it is written once, also when this service is down.
+      return { withheld: 0, checked: false };
+    }
+  }
+
+  /** `classify` against the most closed database; fails closed. */
+  async classify(input: ClassifyInput) {
+    const { policy, t } = await this.closedTarget();
+    return classifyOp(t.index, policy, input);
+  }
+
+  /**
+   * Absicherung 2 (decided 2026-11-19, built 2026-11-20; docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-191c58d): the nightly comparison.
+   *
+   * WHO: the index service, in the closed area; the cloud container takes
+   * no part and never sees git. WHAT: every row of every filtering space's
+   * database is compared with its file in git, at the commit the database
+   * was filled from: the section must exist there, and by the state the
+   * FILE gives it (not the row) it must pass Absicherung 1
+   * (`cloudRowRefusal`). A row that fails is deleted with every edge
+   * touching it, and logged. Catches a fault of the first filter that
+   * Absicherung 1 also missed (L1, at most a day), and a wrong level a
+   * human has corrected in the file since (L2, the night after the
+   * correction), should an incremental pass ever have missed it.
+   *
+   * One pass or comparison at a time, across processes (the same lock as
+   * a pass).
+   */
+  /**
+   * Consistency check (decided 2026-11-21): reports, repairs nothing; the
+   * repair is «Neu einlesen» (`sync({ full: true })`). Compares, at the
+   * commit each one has read:
+   *  - the search index of every space with what a full pass would write
+   *    (rows without their vector, whether a vector is there, edges);
+   *  - the directory with the rows worked out anew from every note;
+   *  - and counts section ids that appear twice in a note (an error in
+   *    the knowledge base; the directory keeps the first, the search index
+   *    the last).
+   * Numbers only in the answer; the notes concerned go to the log.
+   */
+  async checkConsistency(): Promise<ConsistencyReport> {
+    while (this.running) await this.running.catch(() => undefined);
+    const lock = await this.lockPool.connect();
+    try {
+      await lock.query("SELECT pg_advisory_lock(hashtext('taflux-indexer'))");
+      return await this.checkLocked();
+    } finally {
+      await lock
+        .query("SELECT pg_advisory_unlock(hashtext('taflux-indexer'))")
+        .catch(() => undefined);
+      lock.release();
+    }
+  }
+
+  private async checkLocked(): Promise<ConsistencyReport> {
+    const head = await this.opts.git.head();
+    if (!head) throw new Error("the repository has no commit yet");
+    const policy = await this.policy(new GitTreeFileSystem(this.opts.git, head), head);
+    const report: ConsistencyReport = { spaces: [], directory: null, doubled_ids: 0 };
+    for (const t of this.targets) {
+      const space = policy.spaces.find((x) => x.name === t.config.name);
+      const commit = await t.index.indexedCommit();
+      if (!space || !commit) continue;
+      const tree = new GitTreeFileSystem(this.opts.git, commit);
+      // What a full pass would write, without writing: the pass itself,
+      // against a stand-in for the database that only takes the rows.
+      let expected: Parameters<PostgresVecIndex["applyChanges"]>[0] | undefined;
+      const standIn = {
+        config: t.config,
+        index: {
+          indexedCommit: async () => null,
+          storedSections: async () => [],
+          metaFiles: async () => [],
+          applyChanges: async (c: Parameters<PostgresVecIndex["applyChanges"]>[0]) => {
+            expected = c;
+            return { edgesPruned: 0 };
+          },
+        } as unknown as PostgresVecIndex,
+      };
+      const wasFull = this.forceFull.has(t.config.name);
+      await this.passFor(standIn, space, tree, commit);
+      if (wasFull) this.forceFull.add(t.config.name);
+      const want = expected ?? { notes: [], removed: [], commit };
+      const found = await t.index.differingFiles(want);
+      for (const f of found.files) this.log(`consistency: ${space.name}: ${f} differs from git at ${commit}`);
+      report.spaces.push({ space: space.name, commit, rows: found.rows, differing_notes: found.files.length });
+    }
+    // The directory, in the most closed space's database.
+    const closed = this.targets.find((t) => t.config.name === mostClosedSpace(policy).name);
+    if (closed) {
+      const store = new PostgresCatalog(closed.config.url);
+      try {
+        const commit = await store.indexedCommit();
+        if (commit) {
+          const tree = new GitTreeFileSystem(this.opts.git, commit);
+          const blobs = await this.opts.git.blobsAt(commit);
+          const bundles = await loadBundleMap(tree);
+          const knowledge = [...blobs.keys()].filter(isKnowledgeFile);
+          await tree.prefetch(knowledge);
+          const notes: CatalogNote[] = [];
+          for (const p of knowledge) {
+            const md = await tree.readFile(p);
+            const blob = blobs.get(p);
+            if (md === null || !blob) continue;
+            const own = bundles.bundleOf(p);
+            notes.push(
+              catalogNoteFor(
+                p,
+                md,
+                blob,
+                own ? { path: own.path, bundle_id: own.bundle_id, scope: own.scope ?? "shared" } : null,
+                (line) => {
+                  report.doubled_ids += 1;
+                  this.log(`consistency: ${line}`);
+                },
+              ),
+            );
+          }
+          const differ = await store.differingNotes(notes, commit);
+          for (const f of differ) this.log(`consistency: directory: ${f} differs from git at ${commit}`);
+          report.directory = { commit, notes: notes.length, differing_notes: differ.length };
+        }
+      } finally {
+        await store.close();
+      }
+    }
+    return report;
+  }
+
+  async reconcile(): Promise<
+    { space: string; checked: number; deleted: number; edges: number }[]
+  > {
+    while (this.running) await this.running.catch(() => undefined);
+    const lock = await this.lockPool.connect();
+    try {
+      await lock.query("SELECT pg_advisory_lock(hashtext('taflux-indexer'))");
+      return await this.reconcileLocked();
+    } finally {
+      await lock
+        .query("SELECT pg_advisory_unlock(hashtext('taflux-indexer'))")
+        .catch(() => undefined);
+      lock.release();
+    }
+  }
+
+  private async reconcileLocked(): Promise<
+    { space: string; checked: number; deleted: number; edges: number }[]
+  > {
+    const policy = await this.currentPolicy();
+    const out: { space: string; checked: number; deleted: number; edges: number }[] = [];
+    for (const t of this.targets) {
+      const space = policy.spaces.find((x) => x.name === t.config.name);
+      if (!space || !guardFilters(space)) continue;
+      const commit = await t.index.indexedCommit();
+      if (!commit) continue;
+      const tree = new GitTreeFileSystem(this.opts.git, commit);
+      const bundles = await loadBundleMap(tree);
+      const rows = await t.index.storedSections();
+      const bad: { file: string; section_id: string }[] = [];
+      const byFile = new Map<string, string[]>();
+      for (const r of rows) {
+        byFile.set(r.file, [...(byFile.get(r.file) ?? []), r.section_id]);
+      }
+      for (const [file, ids] of byFile) {
+        const md = await tree.readFile(file);
+        // Unfiltered on purpose: the state as the file gives it, judged by
+        // the second check alone, not by the filter under suspicion.
+        const own = md === null ? undefined : bundles.bundleOf(file);
+        const derived =
+          md === null
+            ? new Map<string, IndexEntry>()
+            : new Map(
+                entriesForNote(
+                  file,
+                  readView(md),
+                  noteStateOf(parseDocument(md)),
+                  own ? { path: own.path, bundle_id: own.bundle_id } : undefined,
+                ).map((e) => [e.section_id, e]),
+              );
+        for (const id of ids) {
+          const d = derived.get(id);
+          const why =
+            md === null
+              ? "file not in git"
+              : d === undefined
+                ? "section not in the file"
+                : cloudRowRefusal(space, d);
+          if (why) {
+            bad.push({ file, section_id: id });
+            this.log(
+              `Absicherung 2: ${space.name}: ${file}#${id} deleted (${why})`,
+            );
+          }
+        }
+      }
+      const purged = await t.index.purgeSections(bad);
+      out.push({
+        space: space.name,
+        checked: rows.length,
+        deleted: purged.sections,
+        edges: purged.edges,
+      });
+    }
+    return out;
+  }
+
+  /** «Vektoren neu berechnen»: forget the cached vectors, then a full pass. */
+  async reembed(): Promise<{ forgotten: number; report: PassReport }> {
+    const forgotten = await this.embedder.forgetModel();
+    const report = await this.sync({ full: true });
+    return { forgotten, report };
+  }
+
+  /** Marker per space, for `/status`. */
+  async status(): Promise<{
+    head: string | null;
+    spaces: { space: string; indexed_commit: string | null }[];
+  }> {
+    const head = await this.opts.git.head();
+    const spaces = [];
+    for (const t of this.targets) {
+      spaces.push({
+        space: t.config.name,
+        indexed_commit: await t.index.indexedCommit(),
+      });
+    }
+    return { head, spaces };
+  }
+
+  private async recordOmission(
+    deliveryId: string,
+    space: TrustSpace,
+    reason: "confidentiality" | "contradiction",
+    sectionIds: string[],
+  ): Promise<void> {
+    if (!sectionIds.length) return;
+    await this.opts.audit.append({
+      kind: "omission",
+      delivery_id: deliveryId,
+      at: new Date().toISOString(),
+      space: space.name,
+      reason,
+      checked: true,
+      withheld: sectionIds.length,
+      section_ids: sectionIds,
+    });
+  }
+
+  /**
+   * The directory (docs/entwurf/cloud-endpunkt-und-verzeichnis.md Teil C, §9;
+   * Schritt 6, 2026-11-20): every note of the main repository with every
+   * section, also those in quarantine, in the most closed space only
+   * (Entscheid 27). Own marker (`catalog.repos.indexed_commit`); a
+   * structural change or a missing marker reads everything. After an
+   * incremental pass, and on the first pass of this process, the blobs in
+   * the directory are compared with `git ls-tree` and every file that
+   * differs is read again (§8, Regel 3).
+   */
+  private async catalogPass(
+    url: string,
+    tree: GitTreeFileSystem,
+    head: string,
+  ): Promise<boolean> {
+    // Returns whether the directory was read or written (PassReport.idle).
+    if (this.catalog?.url !== url) {
+      await this.catalog?.store.close();
+      this.catalog = { url, store: new PostgresCatalog(url), compared: false };
+    }
+    const store = this.catalog.store;
+    await store.ensure();
+    const marker = await store.indexedCommit();
+    let full =
+      this.catalogFull ||
+      marker === null ||
+      (await store.layout()) !== CATALOG_LAYOUT ||
+      !(await this.hasCommit(marker));
+    let changes: ChangedPath[] = [];
+    if (!full && marker !== head) {
+      changes = await this.diffSince(marker!, head);
+      // Only what changes every note (ADR 0033, 0034): the vocabulary,
+      // roles and repo settings change no row of the directory.
+      full = changes.some((c) =>
+        [c.path, ...(c.from !== undefined ? [c.from] : [])].some((p) => {
+          return structureEffect(p) === "full";
+        }),
+      );
+    }
+    const blobs = await this.opts.git.blobsAt(head);
+    const bundles = await loadBundleMap(tree);
+    const build = async (paths: string[]): Promise<CatalogNote[]> => {
+      const out: CatalogNote[] = [];
+      await tree.prefetch(paths);
+      for (const p of paths) {
+        const md = await tree.readFile(p);
+        const blob = blobs.get(p);
+        if (md === null || !blob) continue;
+        const own = bundles.bundleOf(p);
+        out.push(
+          catalogNoteFor(
+            p,
+            md,
+            blob,
+            own ? { path: own.path, bundle_id: own.bundle_id, scope: own.scope ?? "shared" } : null,
+            (l) => this.log(l),
+            this.parseOnce(p, md),
+          ),
+        );
+      }
+      return out;
+    };
+    const knowledge = [...blobs.keys()].filter(isKnowledgeFile);
+    if (full) {
+      const built = await build(knowledge);
+      await store.apply({
+        commit: head,
+        replaceAll: true,
+        removed: [],
+        notes: built,
+      });
+      // Only once written: a failed pass leaves the request standing.
+      this.catalogFull = false;
+      this.catalog.compared = true;
+      return true;
+    }
+    if (marker !== head) {
+      const toRead = changes
+        .filter((c) => c.status !== "D" && isKnowledgeFile(c.path))
+        .map((c) => c.path);
+      const removed = changes.flatMap((c) =>
+        c.status === "D" && isKnowledgeFile(c.path)
+          ? [c.path]
+          : c.status === "R" && c.from && isKnowledgeFile(c.from)
+            ? [c.from]
+            : [],
+      );
+      await store.apply({
+        commit: head,
+        removed,
+        notes: await build(toRead),
+      });
+    } else if (this.catalog.compared) {
+      return false;
+    }
+    // Regel 3: the directory against git.
+    const held = await store.blobs();
+    const differ = knowledge.filter((p) => held.get(p) !== blobs.get(p));
+    const extra = [...held.keys()].filter((p) => !blobs.has(p));
+    if (differ.length || extra.length) {
+      this.log(
+        `catalog: ${differ.length + extra.length} note(s) differed from git; read again`,
+      );
+      await store.apply({
+        commit: head,
+        removed: extra,
+        notes: await build(differ),
+      });
+    }
+    this.catalog.compared = true;
+    return true;
+  }
+
+  async close(): Promise<void> {
+    await this.catalog?.store.close();
+    for (const t of this.targets) await t.index.close();
+    await this.embedder.close();
+    await this.lockPool.end();
+  }
+}
+
+export interface ConsistencyReport {
+  spaces: { space: string; commit: string; rows: number; differing_notes: number }[];
+  directory: { commit: string; notes: number; differing_notes: number } | null;
+  /** Section ids that appear twice in a note (in the directory's pass). */
+  doubled_ids: number;
+}
+

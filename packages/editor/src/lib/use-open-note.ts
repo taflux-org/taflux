@@ -1,0 +1,148 @@
+import { useEffect, useRef, useState } from "react";
+
+import type { Adapter, NoteView, ReviewItem } from "./adapter.js";
+import type { EdgeBrief, MentionBrief } from "./corpus.js";
+
+/**
+ * The open note and what other notes store about it, from the server
+ * (Teil C, Schritt 10, Stufe 4, decided 2026-11-21): `note_context`.
+ *
+ * Until Stufe 4 the editor took the open note from the notes it had loaded
+ * at start, and found the edges and links pointing INTO it by going through
+ * all of them (`edgeBriefs`, `incomingMentions`, `contradictedSectionIds`):
+ * an edge is stored only at the note it starts from. Now one call per
+ * note opened brings the note (read from its file, as `read_note`) with
+ * those; a test holds them equal to the old way on the demo.
+ *
+ * A note named only by a section id (the address `#/note/sec-…` after a
+ * reload, a link into another bundle `bnd_…:sec-…`) is asked for by that
+ * id; the server finds the file. The address carries no file on purpose
+ * (route.ts: paths stay out of the browser history).
+ */
+
+export interface OpenNote {
+  file: string;
+  note: NoteView & { title: string };
+  edges: Map<string, EdgeBrief[]>;
+  mentions: Map<string, MentionBrief[]>;
+  contradicted: Set<string>;
+  outsideBundles: boolean;
+  /**
+   * This note's entries of the review list, with the cut-off asked for
+   * (Schritt 10: before, the editor had the whole list from the start).
+   */
+  review: ReviewItem[];
+  /** The file differs from the last commit (changed past taflux). */
+  uncommitted: boolean;
+}
+
+export type OpenNoteState =
+  | { status: "idle" }
+  | { status: "loading"; previous: OpenNote | null }
+  | { status: "ok"; open: OpenNote }
+  | { status: "missing" };
+
+interface Context {
+  file: string;
+  title: string;
+  outside_bundles?: true;
+  edges: Record<string, EdgeBrief[]>;
+  mentions: Record<string, MentionBrief[]>;
+  contradicted: string[];
+  review?: ReviewItem[];
+  uncommitted?: true;
+}
+
+function toOpen(sc: NoteView & Context): OpenNote {
+  return {
+    file: sc.file,
+    note: {
+      file: sc.file,
+      frontmatter: sc.frontmatter,
+      sections: sc.sections,
+      title: sc.title,
+      ...(sc.unaddressed ? { unaddressed: sc.unaddressed } : {}),
+      ...(sc.defaults ? { defaults: sc.defaults } : {}),
+      ...(sc.precedence_hidden ? { precedence_hidden: sc.precedence_hidden } : {}),
+      ...(sc.contradicted_hidden?.length
+        ? {
+            contradicted_hidden: sc.contradicted_hidden,
+            admin_groups: sc.admin_groups ?? [],
+          }
+        : {}),
+    } as NoteView & { title: string },
+    edges: new Map(Object.entries(sc.edges ?? {})),
+    mentions: new Map(Object.entries(sc.mentions ?? {})),
+    contradicted: new Set(sc.contradicted ?? []),
+    outsideBundles: sc.outside_bundles === true,
+    review: sc.review ?? [],
+    uncommitted: sc.uncommitted === true,
+  };
+}
+
+/** Asks for a note by file or by section id; null when there is none. */
+export async function fetchNote(
+  adapter: Adapter,
+  want: { file: string } | { section_id: string },
+  /** The review cut-off for `review` (ISO); without it, none. */
+  since?: string,
+): Promise<OpenNote | null> {
+  try {
+    const res = await adapter.callTool("note_context", since ? { ...want, since } : want);
+    if (res.isError || !res.structuredContent) return null;
+    return toOpen(res.structuredContent as unknown as NoteView & Context);
+  } catch {
+    return null;
+  }
+}
+
+export function useOpenNote(
+  adapter: Adapter,
+  sel: { file: string; id: string } | null,
+  /** Changes after every write and reload: ask again. */
+  reload: number,
+  /** The review cut-off (ISO), for the note's waiting sections. */
+  since: string,
+): OpenNoteState {
+  const [state, setState] = useState<OpenNoteState>({ status: "idle" });
+  const last = useRef<{ open: OpenNote; reload: number; since: string } | null>(null);
+  const file = sel?.file ?? "";
+  const id = sel?.id ?? "";
+  useEffect(() => {
+    if (!file && !id) {
+      setState({ status: "idle" });
+      return;
+    }
+    const have = last.current;
+    // The note in hand still answers: same file, or (no file given) it
+    // holds the section; and nothing changed since.
+    if (
+      have &&
+      have.reload === reload &&
+      have.since === since &&
+      (file ? have.open.file === file : have.open.note.sections.some((x) => x.id === id))
+    ) {
+      setState({ status: "ok", open: have.open });
+      return;
+    }
+    let cancelled = false;
+    setState({ status: "loading", previous: have?.open ?? null });
+    void (async () => {
+      // By file when known; if the file is gone (moved, deleted), by the
+      // section id, as the editor looked the id up before.
+      let open = file ? await fetchNote(adapter, { file }, since) : null;
+      if (!open && id) open = await fetchNote(adapter, { section_id: id }, since);
+      if (cancelled) return;
+      if (!open) {
+        setState({ status: "missing" });
+        return;
+      }
+      last.current = { open, reload, since };
+      setState({ status: "ok", open });
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [adapter, file, id, reload, since]);
+  return state;
+}

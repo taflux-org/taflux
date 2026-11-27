@@ -1,0 +1,43 @@
+{
+  "name": "taflux",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.11 <23"
+  },
+  "packageManager": "pnpm@9.15.9",
+  "scripts": {
+    "build": "pnpm -r run build",
+    "typecheck": "pnpm -r run typecheck",
+    "test": "pnpm -r run test",
+    "lint": "eslint .",
+    "i18n:gen": "pnpm --filter @taflux/editor i18n:gen",
+    "check": "pnpm typecheck && pnpm test",
+    "demo": "pnpm build && node packages/mcp-server/dist/bin/taflux.js demo init demo --force",
+    "demo:clean": "node -e \"require('fs').rmSync('demo',{recursive:true,force:true})\"",
+    "demo:ingenieurbuero": "pnpm build && node packages/mcp-server/dist/bin/taflux.js demo init demo-ingenieurbuero --force --scenario ingenieurbuero",
+    "test:leak": "node packages/mcp-server/scripts/test-leak.mjs"
+  },
+  "pnpm": {
+    "overrides": {
+      "remark-frontmatter>mdast-util-frontmatter": "^2.0.1",
+      "remark-frontmatter>micromark-extension-frontmatter": "^2.0.0",
+      "remark-frontmatter>@types/mdast": "^4.0.4",
+      "remark-frontmatter>unified": "^11.0.5",
+      "mdast-util-frontmatter>@types/mdast": "^4.0.4"
+    }
+  },
+  "devDependencies": {
+    "@typescript/native": "npm:typescript@^7.0.2",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "@typescript-eslint/eslint-plugin": "^8.18.0",
+    "@typescript-eslint/parser": "^8.18.0",
+    "eslint": "^9.0.0",
+    "prettier": "^3.3.0",
+    "tsup": "^8.3.0",
+    "typescript-eslint": "^8.18.0",
+    "vitest": "^2.1.0"
+  }
+}

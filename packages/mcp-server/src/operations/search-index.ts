@@ -1,0 +1,432 @@
+import {
+  REPO_CONFIG_PATH,
+  type ParsedDocument,
+  BundleMap,
+  parseDocument,
+  type Ref,
+  parseTrustSpaces,
+  mostClosedSpace,
+  spaceForClassification,
+  TRUST_SPACES_PATH,
+  type FileSystemPort,
+  type Classification,
+  type TrustSpace,
+  type TrustSpacePolicy,
+  type ClassifyInput,
+  spaceAllowsExternalReranker,
+  type ReadableBundles,
+} from "@taflux/knowledge-store";
+import {
+  HashingEmbedder,
+  OllamaEmbedder,
+  LlamaServerEmbedder,
+  HttpReranker,
+  DEFAULT_RERANK_FTS_TOP,
+  DEFAULT_RERANK_VEC_TOP,
+  DEFAULT_RERANK_WHEN,
+  DEFAULT_RERANK_MAX_CHARS,
+  RERANK_WHEN_VALUES,
+  normalizeFts,
+  type FtsSettings,
+  type RerankSettings,
+  type RerankWhen,
+} from "@taflux/retrieval";
+import type {
+  IndexPort,
+  EmbedderPort,
+  QueryResult,
+} from "@taflux/knowledge-store";
+import { isKnowledgeFile } from "./notes.js";
+import { DEFAULT_MEANING_LAYOUT, type MeaningLayout } from "./find-sections.js";
+
+/**
+ * Search and the derived index: `search_knowledge`, the embedder and
+ * vector settings, the section locator, and `classify`.
+ */
+
+export async function searchKnowledgeOp(
+  index: IndexPort,
+  query: string,
+  mode: "permissive" | "strict",
+  limit: number,
+  /** What the asking principal may read (`readableBundlesFor`). */
+  bundles: ReadableBundles,
+): Promise<QueryResult> {
+  return index.query(query, { bundles, mode, limit });
+}
+
+/**
+ * Resolves `bnd_…:sec-…` to the file holding it, by one scan of the tree. An
+ * edge stores no path (E7), so whoever needs one asks the tree.
+ */
+export async function sectionLocator(
+  fs: FileSystemPort,
+  bundles: BundleMap,
+  pending?: ReadonlyMap<string, string>,
+  /** How a text is parsed; the index service passes its pass's cache. */
+  parse: (rel: string, text: string) => ParsedDocument = (_rel, text) => parseDocument(text),
+): Promise<(ref: Ref) => string | undefined> {
+  const where = new Map<string, string>();
+  const files = new Set(await fs.listFiles("."));
+  for (const p of pending?.keys() ?? []) files.add(p);
+  for (const rel of files) {
+    if (!isKnowledgeFile(rel)) continue;
+    const text = pending?.get(rel) ?? (await fs.readFile(rel));
+    if (text === null) continue;
+    const bundle = bundles.bundleOf(rel);
+    if (!bundle) continue;
+    for (const s of parse(rel, text).sections) {
+      if (s.id) where.set(`${bundle.bundle_id}:${s.id}`, rel);
+    }
+  }
+  return (ref) =>
+    ref.file ||
+    (ref.bundleId ? where.get(`${ref.bundleId}:${ref.sectionId}`) : undefined);
+}
+
+// `reindexNote` stood here until 2026-11-20: every write path put its own
+// change into its own index after the commit. Since then only the index
+// service writes an index (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69);
+// the write paths announce the commit, nothing more (git-adapter
+// `onCommit`).
+
+/**
+ * The embedder this process is configured for (`TAFLUX_EMBEDDER`):
+ *
+ *  - `ollama` (default, also when unset): nomic-embed-text via OLLAMA_HOST.
+ *  - `llama`: an OpenAI-compatible embeddings endpoint, written for
+ *    llama-server with Qwen3-Embedding behind the model bridge. Needs
+ *    TAFLUX_EMBED_URL (full endpoint), TAFLUX_EMBED_DIMENSION; optional
+ *    TAFLUX_EMBED_MODEL, TAFLUX_EMBED_TRUNCATABLE=true (model trained for
+ *    shortened vectors, MRL), TAFLUX_EMBED_QUERY_INSTRUCTION,
+ *    TAFLUX_EMBED_API_KEY (sent as bearer token; llama-server `--api-key`).
+ *  - `hashing`: deterministic, offline, not semantic (tests).
+ *
+ * Any other value throws. Before 2026-11-15 an unknown value meant Ollama;
+ * with two real embedders a typo would otherwise pick the wrong model and
+ * fill the index with vectors nobody asked for.
+ */
+export function buildEmbedder(
+  env: NodeJS.ProcessEnv = process.env,
+): EmbedderPort {
+  const kind = env["TAFLUX_EMBEDDER"] ?? "ollama";
+  if (kind === "hashing") return new HashingEmbedder(256);
+  if (kind === "ollama") return new OllamaEmbedder();
+  if (kind === "llama") {
+    const url = required(env, "TAFLUX_EMBED_URL", "TAFLUX_EMBEDDER=llama");
+    const dimension = positiveInt(
+      required(env, "TAFLUX_EMBED_DIMENSION", "TAFLUX_EMBEDDER=llama"),
+      "TAFLUX_EMBED_DIMENSION",
+    );
+    const instruction = env["TAFLUX_EMBED_QUERY_INSTRUCTION"];
+    const apiKey = env["TAFLUX_EMBED_API_KEY"];
+    return new LlamaServerEmbedder({
+      url,
+      model: env["TAFLUX_EMBED_MODEL"] ?? "qwen3-embedding-4b",
+      dimension,
+      truncatable: flag(env, "TAFLUX_EMBED_TRUNCATABLE"),
+      ...(instruction !== undefined ? { queryInstruction: instruction } : {}),
+      ...(apiKey ? { apiKey } : {}),
+    });
+  }
+  throw new Error(
+    `Unknown TAFLUX_EMBEDDER "${kind}" — use "ollama" (default), "llama" or "hashing"`,
+  );
+}
+
+/** The vector layout of every index this process builds. */
+export interface VectorTuning {
+  /** TAFLUX_VECTOR_COARSE_DIMENSION: shortened search vector (MRL). */
+  coarseDimension?: number;
+  /** TAFLUX_VECTOR_OVERSAMPLE: coarse candidates per wanted one. */
+  oversample?: number;
+  /**
+   * TAFLUX_FTS_STOPWORDS, TAFLUX_FTS_STEMMER, TAFLUX_FTS_EXTRA_STOPWORDS:
+   * how the word search splits words (FtsSettings). Every index of one
+   * deployment must get the same, or the endpoints refuse the indexer's
+   * databases as built for another layout.
+   */
+  fts?: FtsSettings;
+}
+
+/**
+ * Applies to the own index AND to the auxiliary in-memory indexes of other
+ * spaces: they hold the same vectors, and in the auxiliary ones memory is
+ * what the shortening saves (Übergabe 2026-11-15 §5a).
+ */
+export function configuredVectorTuning(
+  env: NodeJS.ProcessEnv = process.env,
+): VectorTuning {
+  const out: VectorTuning = {};
+  const coarse = env["TAFLUX_VECTOR_COARSE_DIMENSION"];
+  if (coarse !== undefined && coarse !== "") {
+    out.coarseDimension = positiveInt(coarse, "TAFLUX_VECTOR_COARSE_DIMENSION");
+  }
+  const over = env["TAFLUX_VECTOR_OVERSAMPLE"];
+  if (over !== undefined && over !== "") {
+    out.oversample = positiveInt(over, "TAFLUX_VECTOR_OVERSAMPLE");
+  }
+  const fts = configuredFts(env);
+  if (fts) out.fts = fts;
+  return out;
+}
+
+/**
+ * The word search's settings from the environment
+ * (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4, §8.3c):
+ * comma lists; unset, empty or `none`: every word counts, as before
+ * 2026-11-26. An unknown language stops the start (normalizeFts).
+ */
+export function configuredFts(env: NodeJS.ProcessEnv = process.env): FtsSettings | undefined {
+  const list = (name: string): string[] => {
+    const v = (env[name] ?? "").trim();
+    if (v === "" || v.toLowerCase() === "none") return [];
+    return v.split(",").map((x) => x.trim()).filter(Boolean);
+  };
+  const stemmer = (env["TAFLUX_FTS_STEMMER"] ?? "").trim();
+  try {
+    return normalizeFts({
+      stopwords: list("TAFLUX_FTS_STOPWORDS"),
+      ...(stemmer && stemmer.toLowerCase() !== "none" ? { stemmer } : {}),
+      extraStopwords: list("TAFLUX_FTS_EXTRA_STOPWORDS"),
+    });
+  } catch (err) {
+    throw new Error(`TAFLUX_FTS_STOPWORDS / TAFLUX_FTS_STEMMER: ${(err as Error).message}`);
+  }
+}
+
+/**
+ * The reranker for the search of an endpoint serving `space`, or none
+ * (`TAFLUX_RERANKER` unset or `none`).
+ *
+ *  - `local`: a service on this machine, e.g. llama-server `--reranking`
+ *    behind the model bridge.
+ *  - `external`: a provider outside (Cohere-format API). Refused unless the space says
+ *    `reranker: external` in schema/trust-spaces.md — the reranker reads
+ *    the full text of every candidate.
+ *
+ * Both need TAFLUX_RERANK_URL (full endpoint); optional TAFLUX_RERANK_MODEL
+ * (default qwen3-reranker-4b, ADR 0045), TAFLUX_RERANK_FTS_TOP (default 3) and
+ * TAFLUX_RERANK_VEC_TOP (default 5) for the head it reads,
+ * TAFLUX_RERANK_WHEN (`always`, `different-hits` default,
+ * `different-order`), TAFLUX_RERANK_MAX_CHARS (default 4000),
+ * TAFLUX_RERANK_API_KEY (bearer token — the provider's key, or the key of
+ * the local llama-server, `--api-key`). See ADR 0041.
+ *
+ * `local` and `external` are the operator's declaration, not something the
+ * server can verify from a URL. What keeps a "local" one local in Compose
+ * is the internal network: the taflux containers have no route outside,
+ * and the only way to the models is the bridge to this machine.
+ */
+export function rerankSettingsFor(
+  space: TrustSpace | undefined,
+  env: NodeJS.ProcessEnv = process.env,
+): RerankSettings | undefined {
+  const kind = env["TAFLUX_RERANKER"] ?? "none";
+  if (kind === "none" || kind === "") return undefined;
+  if (kind !== "local" && kind !== "external") {
+    throw new Error(
+      `Unknown TAFLUX_RERANKER "${kind}" — use "none" (default), "local" or "external"`,
+    );
+  }
+  // Fail-closed: no space known, or no explicit consent, means no external
+  // reranker. Checked here, before any search, rather than inside the
+  // reranker, so a refused configuration never sends a single text.
+  if (kind === "external" && !spaceAllowsExternalReranker(space)) {
+    throw new Error(
+      `TAFLUX_RERANKER=external is not allowed for trust space "${space?.name ?? "(none)"}": ` +
+        "set `reranker: external` for that space in schema/trust-spaces.md, or use a local reranker",
+    );
+  }
+  const apiKey = env["TAFLUX_RERANK_API_KEY"];
+  const reranker = new HttpReranker({
+    url: required(env, "TAFLUX_RERANK_URL", `TAFLUX_RERANKER=${kind}`),
+    model: env["TAFLUX_RERANK_MODEL"] ?? "qwen3-reranker-4b",
+    location: kind,
+    ...(apiKey ? { apiKey } : {}),
+  });
+  const ftsTop = env["TAFLUX_RERANK_FTS_TOP"];
+  const vecTop = env["TAFLUX_RERANK_VEC_TOP"];
+  const maxChars = env["TAFLUX_RERANK_MAX_CHARS"];
+  return {
+    reranker,
+    ftsTop: ftsTop
+      ? positiveInt(ftsTop, "TAFLUX_RERANK_FTS_TOP")
+      : DEFAULT_RERANK_FTS_TOP,
+    vecTop: vecTop
+      ? positiveInt(vecTop, "TAFLUX_RERANK_VEC_TOP")
+      : DEFAULT_RERANK_VEC_TOP,
+    when: rerankWhen(env),
+    maxChars: maxChars
+      ? positiveInt(maxChars, "TAFLUX_RERANK_MAX_CHARS")
+      : DEFAULT_RERANK_MAX_CHARS,
+    // A failing reranker keeps the fused order; the operator learns it here.
+    onError: (err) =>
+      console.error(
+        `[taflux] reranker failed, search kept its order: ${(err as Error).message ?? String(err)}`,
+      ),
+  };
+}
+
+function rerankWhen(env: NodeJS.ProcessEnv): RerankWhen {
+  const v = env["TAFLUX_RERANK_WHEN"];
+  if (v === undefined || v === "") return DEFAULT_RERANK_WHEN;
+  if (!(RERANK_WHEN_VALUES as readonly string[]).includes(v)) {
+    throw new Error(
+      `Unknown TAFLUX_RERANK_WHEN "${v}" — use ${RERANK_WHEN_VALUES.map((w) => `"${w}"`).join(", ")}`,
+    );
+  }
+  return v as RerankWhen;
+}
+
+/**
+ * Whether the editor's search ranked by meaning uses the reranker
+ * (`TAFLUX_EDITOR_SEARCH_RERANK`, `off` by default, or `on`). Only
+ * `find_sections` with `ranking: "meaning"` reads it; agents' searches keep
+ * the reranker as configured. Off by default since 2026-11-26: the test
+ * searches showed little gain for a person scanning the list, at 1–2 s per
+ * search with the 4B (docs/adr/0045-reranker-4b-nur-fuer-agenten.md).
+ * Unknown values stop the server (fail closed: a typo must not switch it).
+ */
+export function editorSearchRerank(env: NodeJS.ProcessEnv = process.env): boolean {
+  const v = (env["TAFLUX_EDITOR_SEARCH_RERANK"] ?? "").toLowerCase();
+  if (v === "on") return true;
+  if (v === "" || v === "off") return false;
+  throw new Error(
+    `Unknown TAFLUX_EDITOR_SEARCH_RERANK "${env["TAFLUX_EDITOR_SEARCH_RERANK"]}" — use "off" (default) or "on"`,
+  );
+}
+
+/**
+ * How the editor's mixed list is cut (TAFLUX_MEANING_FETCH, _SHOWN,
+ * _MIN_COSINE; docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4).
+ * Fail closed: a value that is not a number in range stops the start, so a
+ * typo cannot silently show every section by meaning.
+ */
+export function meaningLayout(env: NodeJS.ProcessEnv = process.env): MeaningLayout {
+  const num = (name: string, fallback: number, ok: (n: number) => boolean, what: string): number => {
+    const v = (env[name] ?? "").trim();
+    if (v === "") return fallback;
+    const n = Number(v);
+    if (!Number.isFinite(n) || !ok(n)) throw new Error(`${name} "${v}" — use ${what}`);
+    return n;
+  };
+  const int = (n: number): boolean => Number.isInteger(n) && n >= 1 && n <= 50;
+  const fetch = num("TAFLUX_MEANING_FETCH", DEFAULT_MEANING_LAYOUT.fetch, int, "a whole number from 1 to 50");
+  const shown = num("TAFLUX_MEANING_SHOWN", DEFAULT_MEANING_LAYOUT.shown, (n) => int(n) && n <= fetch, `a whole number from 1 to TAFLUX_MEANING_FETCH (${fetch})`);
+  const minCosine = num("TAFLUX_MEANING_MIN_COSINE", DEFAULT_MEANING_LAYOUT.minCosine, (n) => n >= -1 && n <= 1, "a number from -1 to 1, e.g. 0.35");
+  return { fetch, shown, minCosine };
+}
+
+function required(env: NodeJS.ProcessEnv, key: string, because: string): string {
+  const v = env[key];
+  if (v === undefined || v === "") throw new Error(`${because} needs ${key}`);
+  return v;
+}
+
+function positiveInt(value: string, key: string): number {
+  const n = Number(value);
+  if (!Number.isInteger(n) || n < 1) {
+    throw new Error(`${key} must be a positive integer, got "${value}"`);
+  }
+  return n;
+}
+
+/** `true`/`1`/`yes` is on; anything else, including absent, is off. */
+function flag(env: NodeJS.ProcessEnv, key: string): boolean {
+  const v = (env[key] ?? "").toLowerCase();
+  return v === "true" || v === "1" || v === "yes";
+}
+
+// `IndexBackend`, `configuredIndexBackend` and `buildIndexFromBundle` stood
+// here until 2026-11-20: they let a process choose SQLite (the default) or
+// PostgreSQL and build its own index from the folder. Replaced by
+// `indexer/wiring.ts`: every endpoint opens its own space's PostgreSQL
+// database read-only, and the index service fills it.
+
+/** The curated space policy; the default policy if the file is missing. */
+export async function loadTrustSpaces(
+  fs: FileSystemPort,
+): Promise<TrustSpacePolicy> {
+  return parseTrustSpaces(await fs.readFile(TRUST_SPACES_PATH));
+}
+
+// `rebuildIndexOp` (rebuild an index from the working tree) stood here
+// until 2026-11-20. «Neu einlesen» is now a full pass of the index service
+// (`Indexer.sync({ full: true })`), which reads the committed state.
+
+export interface ClassifyResult {
+  classification: Classification;
+  space: string;
+  /** True when the answer was reached by falling closed, not by a match. */
+  fail_closed: boolean;
+}
+
+/**
+ * `classify` (§Der classify-Endpunkt): the classification a request touches
+ * and the space that follows from it. Fail-closed throughout: any error yields
+ * the most closed space. Uses only the index and the policy, so other gates
+ * can call it too.
+ */
+export async function classifyOp(
+  index: IndexPort,
+  policy: TrustSpacePolicy,
+  input: ClassifyInput,
+): Promise<ClassifyResult> {
+  const closed = mostClosedSpace(policy);
+  const failClosed: ClassifyResult = {
+    classification: "secret",
+    space: closed.name,
+    fail_closed: true,
+  };
+  if (!index.classify) return failClosed;
+  let match;
+  try {
+    match = await index.classify(input);
+  } catch {
+    return failClosed;
+  }
+  const space = match.fail_closed
+    ? closed
+    : spaceForClassification(policy, match.classification);
+  return {
+    classification: match.classification,
+    space: space.name,
+    fail_closed: match.fail_closed,
+  };
+}
+
+/**
+ * Paths whose change can alter what every note maps to (schema, bundle
+ * manifests, trust spaces): read everything again. Shared by the index
+ * service and, since 2026-11-19, by a process that catches its SQLite index
+ * up with commits of other processes.
+ */
+/**
+ * What a change to a path asks of the index service (decided 2026-11-22,
+ * ADR 0033, 0034), finer than `changesStructure`:
+ *  - `full`: read everything again (bundle manifests, trust spaces, and
+ *    every other file under `schema/`, to be safe);
+ *  - `meta`: the vocabulary, roles and repo settings. No row of the search
+ *    index (`docs`, `edges`) or of the directory (`catalog.*`) depends on
+ *    them; only the copy of these files for an endpoint without the folder
+ *    (`meta_files`) is written again;
+ *  - `none`: anything else (a note: read as a change of that note).
+ * The consistency check (ADR 0027) holds the search index and the directory
+ * equal to what a full pass would write; a dependency missed here shows
+ * there.
+ */
+export function structureEffect(path: string): "full" | "meta" | "none" {
+  if (path === "schema/vocabulary.md" || path === "schema/roles.md" || path === REPO_CONFIG_PATH) {
+    return "meta";
+  }
+  return changesStructure(path) ? "full" : "none";
+}
+
+export function changesStructure(path: string): boolean {
+  return (
+    path.startsWith("schema/") ||
+    /(^|\/)\.taflux\.yaml$/.test(path) ||
+    path === TRUST_SPACES_PATH
+  );
+}

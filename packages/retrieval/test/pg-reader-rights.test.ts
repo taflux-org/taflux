@@ -1,0 +1,206 @@
+import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import pg from "pg";
+
+import { testPgUrl } from "../src/testing.js";
+import { READER_RIGHTS_SQL, revokeReaderSql } from "../src/postgres-index.js";
+import { CachingEmbedder } from "../src/embedding-cache.js";
+import { HashingEmbedder } from "../src/embedder.js";
+
+/**
+ * The reading role reads the parent tables only (ADR 0022, decided
+ * 2026-11-19): `docs`, `edges`, `taflux_meta`, and since 2026-11-20
+ * `meta_files` — no partition of `docs`, not the embedding cache.
+ *
+ * Why it matters: PostgreSQL checks the rights of the table a query names.
+ * With a right on a partition the reading role could read it directly,
+ * past every rule on `docs`. Until 2026-11-19 docker/postgres/roles.sh
+ * granted SELECT on every table, present and future (default privileges).
+ *
+ * Runs against a real PostgreSQL, with `TAFLUX_TEST_PG_URL` (TEST.md), as a
+ * user that may create roles and databases. Since 2026-11-20 (Entscheid 17)
+ * it fails without one; until then it was skipped.
+ * Needs no extension: the tables here are plain stand-ins with the same
+ * names and the same partitioning as the index.
+ *
+ * Both halves in one test: the premise (the old default privileges DO let
+ * the reader into a partition) and the rule (after READER_RIGHTS_SQL it may
+ * read `docs`, and nothing else).
+ */
+
+const URL = testPgUrl();
+const OWNER = "taflux_rr_owner";
+// The reading role is named like its database, as in roles.sh.
+const READER = "taflux_rr_reader";
+const PW = "taflux-rr-test";
+
+function urlFor(user: string, db: string): string {
+  const u = new globalThis.URL(URL!);
+  u.username = user;
+  u.password = PW;
+  u.pathname = `/${db}`;
+  return u.toString();
+}
+
+async function as<T>(
+  user: string,
+  fn: (c: pg.Client) => Promise<T>,
+): Promise<T> {
+  const c = new pg.Client({ connectionString: urlFor(user, READER) });
+  await c.connect();
+  try {
+    return await fn(c);
+  } finally {
+    await c.end();
+  }
+}
+
+const canRead = (user: string, table: string): Promise<boolean> =>
+  as(user, async (c) => {
+    try {
+      await c.query(`SELECT * FROM ${table}`);
+      return true;
+    } catch (err) {
+      if (/permission denied/.test(String(err))) return false;
+      throw err;
+    }
+  });
+
+describe("reading role: parent tables only (PostgreSQL)", () => {
+  let admin: pg.Client;
+
+  beforeAll(async () => {
+    admin = new pg.Client({ connectionString: URL });
+    await admin.connect();
+    await admin.query(`DROP DATABASE IF EXISTS ${READER}`);
+    for (const r of [READER, OWNER]) {
+      await admin.query(`DROP ROLE IF EXISTS ${r}`);
+      await admin.query(`CREATE ROLE ${r} LOGIN PASSWORD '${PW}'`);
+    }
+    await admin.query(`CREATE DATABASE ${READER} OWNER ${OWNER}`);
+    // As roles.sh did until 2026-11-19: the schema belongs to the owner,
+    // and every table the owner creates is readable by the reader.
+    const db = new pg.Client({
+      connectionString: (() => {
+        const u = new globalThis.URL(URL!);
+        u.pathname = `/${READER}`;
+        return u.toString();
+      })(),
+    });
+    await db.connect();
+    await db.query(`ALTER SCHEMA public OWNER TO ${OWNER}`);
+    await db.query(`GRANT USAGE ON SCHEMA public TO ${READER}`);
+    await db.query(
+      `ALTER DEFAULT PRIVILEGES FOR ROLE ${OWNER} IN SCHEMA public
+         GRANT SELECT ON TABLES TO ${READER}`,
+    );
+    await db.end();
+    await as(OWNER, async (c) => {
+      await c.query(
+        "CREATE TABLE docs (bundle_id text, body text) PARTITION BY LIST (bundle_id)",
+      );
+      await c.query(
+        "CREATE TABLE docs_b_one PARTITION OF docs FOR VALUES IN ('bnd_one')",
+      );
+      await c.query("CREATE TABLE edges (src text)");
+      await c.query("CREATE TABLE taflux_meta (v int)");
+      // Since 2026-11-20 (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-4e06a1b).
+      await c.query("CREATE TABLE meta_files (path text)");
+      await c.query("CREATE TABLE delivery_omissions (delivery_id text)");
+      await c.query("CREATE TABLE term_usage (kind text)");
+      await c.query("CREATE TABLE embeddings (h text)");
+      await c.query("INSERT INTO docs VALUES ('bnd_one', 'text')");
+    });
+  });
+
+  afterAll(async () => {
+    await admin.query(`DROP DATABASE IF EXISTS ${READER}`);
+    await admin.query(`DROP ROLE IF EXISTS ${READER}`);
+    await admin.query(`DROP ROLE IF EXISTS ${OWNER}`);
+    await admin.end();
+  });
+
+  it("before: the old default privileges let the reader into a partition (the premise)", async () => {
+    expect(await canRead(READER, "docs_b_one")).toBe(true);
+    expect(await canRead(READER, "embeddings")).toBe(true);
+  });
+
+  it("after READER_RIGHTS_SQL: docs, edges, taflux_meta, meta_files yes; partition and cache no", async () => {
+    await as(OWNER, (c) => c.query(READER_RIGHTS_SQL));
+    expect(await canRead(READER, "docs")).toBe(true);
+    expect(await canRead(READER, "edges")).toBe(true);
+    expect(await canRead(READER, "taflux_meta")).toBe(true);
+    // The metadata of an endpoint without the folder (2026-11-20).
+    expect(await canRead(READER, "meta_files")).toBe(true);
+    // The counts the index service writes for it (Entscheid 24).
+    expect(await canRead(READER, "delivery_omissions")).toBe(true);
+    expect(await canRead(READER, "term_usage")).toBe(true);
+    expect(await canRead(READER, "docs_b_one")).toBe(false);
+    expect(await canRead(READER, "embeddings")).toBe(false);
+    // Through the parent the reader still gets the rows.
+    const rows = await as(READER, (c) => c.query("SELECT body FROM docs"));
+    expect(rows.rows).toEqual([{ body: "text" }]);
+  });
+
+  it("a partition created later is closed by revokeReaderSql, despite old default privileges", async () => {
+    await as(OWNER, async (c) => {
+      await c.query(
+        "CREATE TABLE docs_b_two PARTITION OF docs FOR VALUES IN ('bnd_two')",
+      );
+      await c.query(revokeReaderSql("docs_b_two"));
+    });
+    expect(await canRead(READER, "docs_b_two")).toBe(false);
+  });
+
+  // Decided 2026-11-20 (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-96d76fc): the
+  // vector cache moves into its own schema `cache`, so the derived index can
+  // be thrown away without it. Two halves in one test: the old cache is
+  // MOVED, not lost (the useful side), and the reader cannot reach the new
+  // place, not even through the default privileges above (the safe side).
+  it("the vector cache moves to schema cache, keeps its rows, and the reader cannot reach it", async () => {
+    // pgvector is not a trusted extension: the superuser creates it, as
+    // docker/postgres/init-spaces.sh does in the deployment.
+    const su = new pg.Client({
+      connectionString: (() => {
+        const u = new globalThis.URL(URL);
+        u.pathname = `/${READER}`;
+        return u.toString();
+      })(),
+    });
+    await su.connect();
+    await su.query("CREATE EXTENSION IF NOT EXISTS vector");
+    await su.end();
+    await as(OWNER, async (c) => {
+      await c.query("DROP TABLE IF EXISTS embeddings");
+      await c.query(`CREATE TABLE embeddings (
+        input_hash text NOT NULL, model text NOT NULL,
+        prep_version integer NOT NULL, vector halfvec NOT NULL,
+        PRIMARY KEY (input_hash, model, prep_version))`);
+      await c.query(
+        "INSERT INTO embeddings VALUES ('old', 'm/3', 1, '[1,2,3]')",
+      );
+    });
+    // The premise: the old place was readable under the old privileges.
+    expect(await canRead(READER, "embeddings")).toBe(true);
+
+    const cache = new CachingEmbedder(
+      new HashingEmbedder(8),
+      urlFor(OWNER, READER),
+    );
+    await cache.embed(["a section text"]);
+    await cache.close();
+
+    const rows = await as(OWNER, (c) =>
+      c.query(
+        "SELECT input_hash FROM cache.embeddings ORDER BY input_hash",
+      ),
+    );
+    // The row from before is still there, next to the new one.
+    expect(rows.rows.map((r) => r.input_hash)).toContain("old");
+    expect(rows.rows).toHaveLength(2);
+    const gone = await as(OWNER, (c) =>
+      c.query("SELECT to_regclass('public.embeddings') AS t"),
+    );
+    expect(gone.rows[0].t).toBeNull();
+    expect(await canRead(READER, "cache.embeddings")).toBe(false);
+  });
+});

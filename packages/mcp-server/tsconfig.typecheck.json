@@ -1,0 +1,13 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    // Types from the source of the sibling packages, not from their dist:
+    // a stale dist otherwise hides or invents type errors.
+    "paths": {
+      "@taflux/knowledge-store": ["../knowledge-store/src/index.ts"],
+      "@taflux/retrieval": ["../retrieval/src/index.ts"]
+    }
+  },
+  "include": ["src/**/*.ts", "test/**/*.ts"]
+}

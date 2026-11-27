@@ -1,0 +1,76 @@
+# taflux — PostgreSQL fuer Entwicklung und Tests (entschieden 2026-11-20,
+# docs/entwurf/cloud-endpunkt-und-verzeichnis.md §1.3, Entscheide 4 und 17).
+#
+# Warum es diese Datei gibt: SQLite faellt ganz weg. Tests, Entwicklung und
+# Betrieb laufen nur noch mit PostgreSQL aus demselben Abbild
+# (docker/postgres). Ohne laufende Datenbank scheitern die Tests mit einer
+# Meldung, statt still etwas zu ueberspringen.
+#
+# WER startet es: die Entwicklerin, einmal zu Beginn der Arbeit:
+#
+#   docker compose -f compose.dev.yaml up -d --wait
+#   export TAFLUX_TEST_PG_URL=postgres://postgres:test@127.0.0.1:55432/taflux_test
+#
+# WAS es ist: ein PostgreSQL mit pgvector, pg_search und pg_trgm, nur an
+# 127.0.0.1:55432 (5432 ist oft schon belegt). Kein Volume: Die Tests legen
+# ihre Datenbanken selbst an und loeschen sie wieder; was hier liegt, ist
+# Wegwerfware. Nie im Betrieb verwenden (Passwoerter `test`).
+#
+# Nicht zu verwechseln mit compose.yaml: Dort hat PostgreSQL mit Absicht
+# keinen Port nach aussen.
+
+name: taflux-dev
+
+services:
+  postgres:
+    build:
+      context: ./docker/postgres
+      args:
+        PG_TAG: "18-trixie"
+        PG_MAJOR: "18"
+    # Derselbe Name wie in TEST.md: ein Abbild, das schon mit
+    # `docker build -t taflux-pg-test docker/postgres` gebaut wurde, wird
+    # wiederverwendet statt neu gebaut (pg_search braucht 10 bis 30 Minuten).
+    image: taflux-pg-test
+    container_name: taflux-pg-test
+    ports:
+      - "127.0.0.1:55432:5432"
+    environment:
+      POSTGRES_PASSWORD: test
+      POSTGRES_DB: taflux_test
+      # Die Startskripte des Abbilds verlangen diese Passwoerter; die Tests
+      # brauchen sie nicht.
+      TAFLUX_PG_INDEXER_PASSWORD: test
+      TAFLUX_PG_CLOSED_PASSWORD: test
+      TAFLUX_PG_CLOUD_PASSWORD: test
+      BACKUP_CIPHER_PASS: test
+    command:
+      - postgres
+      # pg_search muss beim Start geladen werden, sonst scheitert
+      # CREATE EXTENSION pg_search.
+      - -c
+      - shared_preload_libraries=pg_search
+      # Jeder Test legt eine eigene Datenbank an; mehrere Testdateien laufen
+      # nebeneinander. 100 Verbindungen (Vorgabe) reichen dafuer knapp nicht,
+      # wenn jede Datenbank einen eigenen Pool oeffnet. 400 reichten im
+      # Docker-Bau auf dem Mac nicht mehr (2026-11-20, «too many clients»):
+      # dort laufen so viele Testdateien nebeneinander, wie der Rechner
+      # Kerne hat, jede mit rund 45 Verbindungen. Darum 1000.
+      - -c
+      - max_connections=1000
+      # Wegwerfdaten: Haltbarkeit gegen Stromausfall ist hier wertlos und
+      # kostet bei jedem CREATE DATABASE Zeit.
+      - -c
+      - fsync=off
+      - -c
+      - synchronous_commit=off
+      - -c
+      - full_page_writes=off
+    healthcheck:
+      # -h 127.0.0.1: Waehrend der Einrichtung beim ersten Start hoert die
+      # Datenbank nur innen; erst danach ist sie fuer die Tests erreichbar.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+      start_period: 5s

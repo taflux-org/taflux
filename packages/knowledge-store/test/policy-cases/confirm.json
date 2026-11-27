@@ -1,0 +1,202 @@
+[
+  {
+    "name": "without four eyes everyone confirms, also the author",
+    "input": {
+      "action": {
+        "kind": "confirm",
+        "tool": "confirm_section",
+        "same_step": false
+      },
+      "subject": {
+        "person_names": [
+          "human:martin",
+          "pseudo:aa"
+        ]
+      },
+      "resource": {
+        "file": "normen/a.md",
+        "section": "sec-aaaaaa",
+        "four_eyes": false,
+        "author": {
+          "known": true,
+          "by": "human:martin"
+        }
+      }
+    },
+    "expect": {
+      "allow": true
+    }
+  },
+  {
+    "name": "without four eyes save and confirm in one step",
+    "input": {
+      "action": {
+        "kind": "confirm",
+        "tool": "confirm_section",
+        "same_step": true
+      },
+      "subject": {
+        "person_names": [
+          "human:martin",
+          "pseudo:aa"
+        ]
+      },
+      "resource": {
+        "file": "normen/a.md",
+        "section": "sec-aaaaaa",
+        "four_eyes": false,
+        "author": {
+          "known": true,
+          "by": "human:anna"
+        }
+      }
+    },
+    "expect": {
+      "allow": true
+    }
+  },
+  {
+    "name": "another person confirms",
+    "input": {
+      "action": {
+        "kind": "confirm",
+        "tool": "confirm_section",
+        "same_step": false
+      },
+      "subject": {
+        "person_names": [
+          "human:martin",
+          "pseudo:aa"
+        ]
+      },
+      "resource": {
+        "file": "normen/a.md",
+        "section": "sec-aaaaaa",
+        "four_eyes": true,
+        "author": {
+          "known": true,
+          "by": "human:anna"
+        }
+      }
+    },
+    "expect": {
+      "allow": true
+    }
+  },
+  {
+    "name": "the author may not",
+    "input": {
+      "action": {
+        "kind": "confirm",
+        "tool": "confirm_section",
+        "same_step": false
+      },
+      "subject": {
+        "person_names": [
+          "human:martin",
+          "pseudo:aa"
+        ]
+      },
+      "resource": {
+        "file": "normen/a.md",
+        "section": "sec-aaaaaa",
+        "four_eyes": true,
+        "author": {
+          "known": true,
+          "by": "human:martin"
+        }
+      }
+    },
+    "expect": {
+      "allow": false,
+      "reason": "four_eyes_self"
+    }
+  },
+  {
+    "name": "the author under her pseudonym may not",
+    "input": {
+      "action": {
+        "kind": "confirm",
+        "tool": "confirm_section",
+        "same_step": false
+      },
+      "subject": {
+        "person_names": [
+          "human:martin",
+          "pseudo:aa"
+        ]
+      },
+      "resource": {
+        "file": "normen/a.md",
+        "section": "sec-aaaaaa",
+        "four_eyes": true,
+        "author": {
+          "known": true,
+          "by": "pseudo:aa"
+        }
+      }
+    },
+    "expect": {
+      "allow": false,
+      "reason": "four_eyes_self"
+    }
+  },
+  {
+    "name": "author unknown: nobody may",
+    "input": {
+      "action": {
+        "kind": "confirm",
+        "tool": "confirm_section",
+        "same_step": false
+      },
+      "subject": {
+        "person_names": [
+          "human:martin",
+          "pseudo:aa"
+        ]
+      },
+      "resource": {
+        "file": "normen/a.md",
+        "section": "sec-aaaaaa",
+        "four_eyes": true,
+        "author": {
+          "known": false,
+          "why": "changed past taflux"
+        }
+      }
+    },
+    "expect": {
+      "allow": false,
+      "reason": "four_eyes_unknown"
+    }
+  },
+  {
+    "name": "save and confirm in one step",
+    "input": {
+      "action": {
+        "kind": "confirm",
+        "tool": "confirm_section",
+        "same_step": true
+      },
+      "subject": {
+        "person_names": [
+          "human:martin",
+          "pseudo:aa"
+        ]
+      },
+      "resource": {
+        "file": "normen/a.md",
+        "section": "sec-aaaaaa",
+        "four_eyes": true,
+        "author": {
+          "known": true,
+          "by": "human:anna"
+        }
+      }
+    },
+    "expect": {
+      "allow": false,
+      "reason": "four_eyes_same_step"
+    }
+  }
+]

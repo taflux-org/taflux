@@ -1,0 +1,60 @@
+# taflux — Endpunkt fuer ein Programm, das nur abliefert (Quarantaene)
+#
+# Ergaenzt compose.yaml (und compose.idp.yaml, wenn mit Anmeldung):
+#
+#   docker compose -f compose.yaml -f compose.idp.yaml -f compose.keycloak.yaml \
+#     -f compose.portal.yaml up -d
+#
+# Ein Kundenportal (hier erfunden: `kundenportal`) legt Notizen ab, ohne
+# etwas lesen zu koennen. Jede Notiz landet in Quarantaene im allgemeinen
+# Eingang: blind geschrieben, in keinem Index, fuer kein Modell sichtbar,
+# bis ein Mensch sie im Editor freigibt oder verwirft
+# (docs/glossary.md, «Quarantaene»; docs/entwurf/eingang-je-bundle.md).
+# Anleitung: docs/getting-started-demo/04-kmu-keycloak.md.
+#
+# STAND 2026-11-18: geschrieben, noch nie gestartet.
+
+services:
+  taflux-portal:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+      # Die Pruefstufe des Dockerfiles laeuft auf dem PostgreSQL-Abbild
+      # (seit 2026-11-20): Compose baut es zuerst.
+      additional_contexts: { pg: "service:postgres" }
+    environment:
+      TAFLUX_ACTOR: agent
+      # write-only: nur create_section, jede Notiz in Quarantaene. Ohne
+      # Client-Kennung startet taflux unter diesem Profil nicht (server.ts):
+      # Sie steht in jeder Quarantaene und zaehlt fuer die Obergrenze je
+      # Programm (quarantine_quota_per_client in schema/repo.md).
+      TAFLUX_PROFILE: write-only
+      TAFLUX_CLIENT_ID: ${TAFLUX_PORTAL_CLIENT_ID:-kundenportal}
+      # Fuer den Link zur Notiz, den der Endpunkt nach dem Ablegen nennt.
+      TAFLUX_EDITOR_BASE_URL: ${TAFLUX_EDITOR_PUBLIC_URL:-http://localhost:8848}
+      TAFLUX_GIT_AUTHOR_NAME: ${TAFLUX_PORTAL_AUTHOR_NAME:-taflux-kundenportal}
+      TAFLUX_GIT_AUTHOR_EMAIL: ${TAFLUX_PORTAL_AUTHOR_EMAIL:-kundenportal@taflux.invalid}
+      TAFLUX_TRANSPORT: http
+      TAFLUX_HTTP_PORT: "8848"
+      # Den Index braucht er nicht zum Lesen; er meldet seine Commits dem
+      # Indexdienst wie jeder Endpunkt. Darum kein TAFLUX_PG_URL: Ein
+      # Endpunkt, der nur schreibt, bekommt keine Zugangsdaten einer
+      # Suchdatenbank (indexer/wiring.ts, seit 2026-11-20).
+      TAFLUX_EMBEDDER: hashing
+      TAFLUX_INDEXER_URL: http://taflux-indexer:8850
+      TAFLUX_INDEXER_TOKEN: ${TAFLUX_INDEXER_TOKEN:?in .env setzen}
+    volumes: ["${TAFLUX_BUNDLE_DIR:-./bundle}:/bundle"]
+    networks: [taflux]
+    depends_on:
+      taflux-indexer: { condition: service_started }
+    restart: unless-stopped
+
+  gateway-portal:
+    image: ghcr.io/junkurihara/rust-rpxy:0.14.0
+    environment: { LOG_LEVEL: info }
+    volumes: ["./docker/rpxy/portal.toml:/etc/rpxy.toml:ro"]
+    networks: [taflux, edge]
+    ports: ["127.0.0.1:8851:8080"]
+    depends_on: [taflux-portal]
+    restart: unless-stopped

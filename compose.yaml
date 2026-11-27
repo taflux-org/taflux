@@ -1,0 +1,622 @@
+# taflux — ein Arbeitsbaum, mehrere Endpunkte
+#
+#   docker compose up --build
+#   podman-compose up --build          (oder: podman compose up --build)
+#
+# Alle Dienste teilen sich **dieselbe Wissensbasis**. Das ist der Aufbau, den der
+# Code vorsieht: ein `TAFLUX_BUNDLE_ROOT`, daraus je Vertrauensraum ein Index.
+# Sie unterscheiden sich allein in `TAFLUX_TRUST_SPACE` und `TAFLUX_ACTOR`.
+#
+# WAS DAS BEDEUTET, UND WAS NICHT
+#
+# Der Cloud-Endpunkt ist SCHREIBBAR, und das ist der Zweck der Uebung: Eine
+# oeffentliche KI recherchiert, fasst zusammen und legt das Ergebnis als
+# Abschnitt ab. Der lokale Endpunkt und der Editor sehen es ungefiltert.
+# Umgekehrt sieht der Cloud-Endpunkt nur, was sein Raum zulaesst.
+#
+# Er hat dabei die vollen Dateien auf der Platte — die Trennung wirkt ueber den
+# Index und ueber die Werkzeugliste, nicht ueber das Dateisystem. Das ist eine
+# bekannte, bewusst in Kauf genommene Grenze: siehe docs/betrieb-container.md,
+# §7 «Kein Weg nach draussen».
+#
+# Anleitung (Aufbau, Inbetriebnahme, Sichern): docs/betrieb-container.md.
+
+# Suche (entschieden 2026-11-15): Qwen3-Embedding-4B fuer die Vektoren,
+# davon die ersten 256 Stellen im Suchindex (MRL) und die vollen 2560 zum
+# Nachbewerten; Qwen3-Reranker-4B ordnet in der Suche der Agenten den Kopf
+# der Treffer neu: die besten 3 der Wortsuche und die besten 5 der Vektoren,
+# und nur, wenn sich die beiden nicht einig sind (ADR 0041, Modell seit
+# 2026-11-26 ADR 0045). Die drei Werte lassen sich in .env aendern. Die
+# Suche im Editor laeuft ohne Reranker (ADR 0045). Beide Modelle laufen
+# direkt auf dem Mac (llama-server, Grafikeinheit) und sind nur ueber den
+# Dienst `models` erreichbar. Gilt fuer
+# alle drei Endpunkte.
+x-search-env: &search-env
+  TAFLUX_EMBEDDER: llama
+  TAFLUX_EMBED_URL: http://models:8080/v1/embeddings
+  TAFLUX_EMBED_MODEL: qwen3-embedding-4b
+  TAFLUX_EMBED_DIMENSION: "2560"
+  TAFLUX_EMBED_TRUNCATABLE: "true"
+  TAFLUX_VECTOR_COARSE_DIMENSION: "256"
+  # Fuellwoerter und Stamm der Wortsuche (Entwurf suche-nach-bedeutung-im-
+  # editor §8.3c, gemessen mit den Pruef-Suchen 2026-11-26). Muss fuer
+  # Indexdienst und Endpunkte gleich sein; eine Aenderung baut den Suchindex
+  # neu auf (die Vektoren kommen aus dem Cache). Vorgabe fuer deutsche Texte;
+  # Texte in mehreren Sprachen: siehe .env.example. `none` schaltet ab (leer
+  # nimmt hier die Vorgabe).
+  TAFLUX_FTS_STOPWORDS: ${TAFLUX_FTS_STOPWORDS:-German}
+  TAFLUX_FTS_STEMMER: ${TAFLUX_FTS_STEMMER:-German}
+  TAFLUX_FTS_EXTRA_STOPWORDS: ${TAFLUX_FTS_EXTRA_STOPWORDS:-wer,wann,warum,wieso,weshalb,woher,wohin,beim,ans,aufs,durchs,fürs,übers,ums,vors,unterm,hinterm,dass}
+  # Derselbe Schluessel fuer beide llama-server (--api-key-file auf dem Mac).
+  # Ohne ihn koennte jeder Container auf dem Mac die Modelle benutzen:
+  # host.docker.internal erreicht auch Dienste an 127.0.0.1 (geprueft
+  # 2026-11-15).
+  TAFLUX_EMBED_API_KEY: ${TAFLUX_MODEL_API_KEY:?in .env setzen}
+  # Lokal: Die Texte verlassen den Rechner nicht. `external` (Cohere u. a.)
+  # verlangt `reranker: external` beim Raum in schema/trust-spaces.md und
+  # einen eigenen Weg nach draussen; beides gibt es hier noch nicht.
+  # In .env mit TAFLUX_RERANKER=none ganz abschaltbar (ADR 0045).
+  TAFLUX_RERANKER: ${TAFLUX_RERANKER:-local}
+  TAFLUX_RERANK_URL: http://models:8080/v1/rerank
+  TAFLUX_RERANK_MODEL: qwen3-reranker-4b
+  TAFLUX_RERANK_FTS_TOP: ${TAFLUX_RERANK_FTS_TOP:-3}
+  TAFLUX_RERANK_VEC_TOP: ${TAFLUX_RERANK_VEC_TOP:-5}
+  TAFLUX_RERANK_WHEN: ${TAFLUX_RERANK_WHEN:-different-hits}
+  TAFLUX_RERANK_API_KEY: ${TAFLUX_MODEL_API_KEY:?in .env setzen}
+
+# Indexdienst (entschieden 2026-11-14, gebaut 2026-11-16): Er allein liest
+# die Notizen und schreibt die Suchdatenbanken; die drei Endpunkte suchen
+# nur. Jeder Endpunkt meldet ihm seine Commits und fragt ihn nach den
+# Zaehlungen, fuer die man den geschlossenen Index braucht (Antwort: nur
+# Zahlen). Der Schluessel haelt einen Container, der nur suchen soll, davon
+# ab, ganze Neueinlesungen auszuloesen.
+# Die Person, in deren Auftrag die Agenten-Endpunkte handeln (ADR 0051):
+# ohne Angabe dieselbe wie im Editor (Modus fuer eine einzelne Person),
+# sonst ein eigener System-User aus TAFLUX_AGENT_PERSON_* in .env, zum
+# Beispiel `claude-agent` mit der Gruppe `agenten`. Ohne Person startet ein
+# Agenten-Endpunkt nicht, ausser im Profil write-only. Mit compose.idp.yaml
+# leer: dort kommt die Person aus dem Token des IdP.
+x-agent-person: &agent-person
+  TAFLUX_SINGLE_PERSON_ID: ${TAFLUX_AGENT_PERSON_ID:-${TAFLUX_SINGLE_PERSON_ID:-}}
+  TAFLUX_SINGLE_PERSON_NAME: ${TAFLUX_AGENT_PERSON_NAME:-${TAFLUX_SINGLE_PERSON_NAME:-}}
+  TAFLUX_SINGLE_PERSON_GROUPS: ${TAFLUX_AGENT_PERSON_GROUPS:-${TAFLUX_SINGLE_PERSON_GROUPS:-}}
+
+x-indexer-client: &indexer-client
+  TAFLUX_INDEXER_URL: http://taflux-indexer:8850
+  TAFLUX_INDEXER_TOKEN: ${TAFLUX_INDEXER_TOKEN:?in .env setzen}
+
+services:
+  # ---- Editor-Backend, menschlich authentifiziert ---------------------------
+  taflux-editor:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+      # Die Pruefstufe des Dockerfiles laeuft auf dem PostgreSQL-Abbild
+      # (seit 2026-11-20): Compose baut es zuerst.
+      additional_contexts: { pg: "service:postgres" }
+    environment:
+      # Kein TAFLUX_TRUST_SPACE: fehlend heisst geschlossenster Raum. Ein Mensch
+      # darf alles sehen, was sein Bundle hergibt — das Editor-Backend gehoert
+      # per Definition dorthin.
+      TAFLUX_ACTOR: human
+      # Pflicht: Jede Aenderung ist ein Git-Commit, und der braucht einen
+      # Autor. Beim Editor ist das der Mensch, der ihn bedient — deshalb aus
+      # .env, ohne Vorgabe.
+      TAFLUX_GIT_AUTHOR_NAME: ${TAFLUX_GIT_AUTHOR_NAME:?in .env setzen}
+      TAFLUX_GIT_AUTHOR_EMAIL: ${TAFLUX_GIT_AUTHOR_EMAIL:?in .env setzen}
+      TAFLUX_PROFILE: read-write
+      TAFLUX_TRANSPORT: http
+      TAFLUX_HTTP_PORT: "8848"
+      # Reranker in der Suche des Editors nach Bedeutung (Enter im Suchfeld):
+      # off (Vorgabe seit 2026-11-26, ADR 0045) oder on. Die Suche der
+      # Agenten betrifft das nicht.
+      TAFLUX_EDITOR_SEARCH_RERANK: ${TAFLUX_EDITOR_SEARCH_RERANK:-off}
+      # Die gemischte Liste der Suche im Editor (ohne Reranker; Entwurf
+      # suche-nach-bedeutung-im-editor §8.3c): je Suche geholt, je Block
+      # sicher gezeigt, Untergrenze des Kosinus fuer Treffer nur nach
+      # Bedeutung (gemessen mit den Pruef-Suchen 2026-11-26).
+      TAFLUX_MEANING_FETCH: ${TAFLUX_MEANING_FETCH:-6}
+      TAFLUX_MEANING_SHOWN: ${TAFLUX_MEANING_SHOWN:-3}
+      TAFLUX_MEANING_MIN_COSINE: ${TAFLUX_MEANING_MIN_COSINE:-0.35}
+      # Suche wie alle Dienste, dazu der Weg zum Indexdienst. Eine Liste,
+      # weil YAML den Schluessel `<<` je Abschnitt nur einmal erlaubt.
+      <<: [*search-env, *indexer-client]
+      # Der Suchindex liegt in Postgres (pgvector, pg_search), geschrieben
+      # nur vom Indexdienst. Seit 2026-11-20 gibt es keinen Weg zurueck auf
+      # SQLite mehr (docs/entwurf/cloud-endpunkt-und-verzeichnis.md §1.3); bis dahin
+      # stand hier, wie man ihn geht. Editor und lokaler Agent
+      # teilen die Datenbank des geschlossensten Raums; das ist derselbe
+      # Index, aus demselben Baum gebaut.
+      # Lesend: Die Rolle taflux_closed darf diese Datenbank nur lesen;
+      # geschrieben wird sie vom Indexdienst.
+      TAFLUX_INDEX: postgres
+      TAFLUX_PG_URL: postgres://taflux_closed:${TAFLUX_PG_CLOSED_PASSWORD:?in .env setzen}@postgres:5432/taflux_closed
+      # Modus «Einzelperson» (ADR 0016): eine Person allein, ohne IdP; nur
+      # fuer eine Demo oder einen Test, im Betrieb ein IdP (SECURITY.md).
+      # Alle drei in .env setzen. Ohne sie und ohne compose.idp.yaml startet
+      # taflux nicht (ADR 0051; bis dahin lief es ohne Anmeldung). Mit
+      # compose.idp.yaml leer lassen; zusammen startet taflux nicht.
+      TAFLUX_SINGLE_PERSON_ID: ${TAFLUX_SINGLE_PERSON_ID:-}
+      TAFLUX_SINGLE_PERSON_NAME: ${TAFLUX_SINGLE_PERSON_NAME:-}
+      TAFLUX_SINGLE_PERSON_GROUPS: ${TAFLUX_SINGLE_PERSON_GROUPS:-}
+      # Rollierender Pruefzyklus (2026-11-19): nur dieser Dienst, nie zwei.
+      # Einmal taeglich oeffnet er ueberfaellige Abschnitte wieder, hoechstens
+      # TAFLUX_REVIEW_CYCLE_CAP offene je Bundle. Die Uhrzeit gilt in der
+      # Zeitzone des Containers (ohne TZ: UTC, also 04:00 Schweizer Winterzeit).
+      TAFLUX_REVIEW_CYCLE: ${TAFLUX_REVIEW_CYCLE:-on}
+      TAFLUX_REVIEW_CYCLE_AT: ${TAFLUX_REVIEW_CYCLE_AT:-03:00}
+      TAFLUX_REVIEW_CYCLE_CAP: ${TAFLUX_REVIEW_CYCLE_CAP:-10}
+      # Neue Notizen aus dem Eingangs-Repo von cloud uebernehmen (Schritt 8):
+      # alle 10 s mit `git fetch` in eine eigene Kopie, gelesen nur dort,
+      # weiter in Quarantaene. Das Eingangs-Repo ist nur lesend eingehaengt.
+      TAFLUX_INBOX_SOURCES: cloud=/inbox-cloud
+      TAFLUX_INBOX_COPY_DIR: /inbox-copy
+    volumes:
+      - "${TAFLUX_BUNDLE_DIR:-./bundle}:/bundle"
+      - inbox-cloud:/inbox-cloud:ro
+      - inbox-copy:/inbox-copy
+    networks: [taflux]
+    depends_on:
+      postgres: { condition: service_healthy }
+      taflux-indexer: { condition: service_started }
+    # Keine ports-Zeile: Das Netz `taflux` ist intern, Docker gibt dort keine
+    # Ports frei. Der Weg von aussen fuehrt ueber gateway-editor (rpxy).
+    healthcheck: &hc
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:8848/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    restart: unless-stopped
+
+  # ---- Lokaler Agent: voller Bestand ----------------------------------------
+  taflux-local:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+      # Die Pruefstufe des Dockerfiles laeuft auf dem PostgreSQL-Abbild
+      # (seit 2026-11-20): Compose baut es zuerst.
+      additional_contexts: { pg: "service:postgres" }
+    environment:
+      TAFLUX_ACTOR: agent
+      # Eigene Autorenkennung je Endpunkt: so zeigt die Git-Historie, ob ein
+      # Abschnitt vom lokalen Agenten, vom Cloud-Agenten oder vom Editor kommt.
+      TAFLUX_GIT_AUTHOR_NAME: ${TAFLUX_LOCAL_AUTHOR_NAME:-taflux-local-agent}
+      TAFLUX_GIT_AUTHOR_EMAIL: ${TAFLUX_LOCAL_AUTHOR_EMAIL:-local-agent@taflux.invalid}
+      TAFLUX_PROFILE: read-write
+      TAFLUX_TRANSPORT: http
+      TAFLUX_HTTP_PORT: "8848"
+      # Suche wie alle Dienste, dazu der Weg zum Indexdienst. Eine Liste,
+      # weil YAML den Schluessel `<<` je Abschnitt nur einmal erlaubt.
+      <<: [*search-env, *indexer-client, *agent-person]
+      TAFLUX_INDEX: postgres
+      TAFLUX_PG_URL: postgres://taflux_closed:${TAFLUX_PG_CLOSED_PASSWORD:?in .env setzen}@postgres:5432/taflux_closed
+    volumes: ["${TAFLUX_BUNDLE_DIR:-./bundle}:/bundle"]
+    networks: [taflux]
+    depends_on:
+      postgres: { condition: service_healthy }
+      taflux-indexer: { condition: service_started }
+    healthcheck: *hc
+    restart: unless-stopped
+
+  # ---- Cloud-Agent: gefilterter Bestand, schreibbar -------------------------
+  taflux-cloud:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+      # Die Pruefstufe des Dockerfiles laeuft auf dem PostgreSQL-Abbild
+      # (seit 2026-11-20): Compose baut es zuerst.
+      additional_contexts: { pg: "service:postgres" }
+    environment:
+      TAFLUX_TRUST_SPACE: cloud
+      TAFLUX_ACTOR: agent
+      TAFLUX_GIT_AUTHOR_NAME: ${TAFLUX_CLOUD_AUTHOR_NAME:-taflux-cloud-agent}
+      TAFLUX_GIT_AUTHOR_EMAIL: ${TAFLUX_CLOUD_AUTHOR_EMAIL:-cloud-agent@taflux.invalid}
+      # Seit 2026-11-20 (Schritt 11, Entscheid 13) ohne den Ordner der
+      # Wissensbasis: nur sein Eingangs-Repo (/inbox) und sein eigener
+      # Ordner (/state, Protokolle und Zaehlanfragen). Das Abbild setzt
+      # TAFLUX_BUNDLE_ROOT=/bundle; leer gesetzt, sonst startet er nicht.
+      TAFLUX_BUNDLE_ROOT: ""
+      TAFLUX_STATE_DIR: /state
+      # write-only (Voreinstellung): Er schreibt nur, neue Notizen und
+      # Vorschlaege in Quarantaene, und liest keine Datenbank. read-write
+      # nur zusammen mit `cloud_access: read_write` beim Raum in
+      # schema/trust-spaces.md und TAFLUX_CLOUD_PG_URL in .env; passt das
+      # nicht zusammen, startet er nicht. Bis 2026-11-20 stand hier
+      # read-write, mit dem ganzen Ordner eingehaengt.
+      TAFLUX_PROFILE: ${TAFLUX_CLOUD_PROFILE:-write-only}
+      TAFLUX_TRANSPORT: http
+      TAFLUX_HTTP_PORT: "8848"
+      # Suche wie alle Dienste, aber KEIN Weg zum Indexdienst (seit
+      # 2026-11-20, Entscheide 15 und 24): Der Cloud-Endpunkt ruft niemanden
+      # im geschlossenen Bereich auf; mit TAFLUX_INDEXER_URL startet er nicht.
+      <<: [*search-env, *agent-person]
+      # Eigene Datenbank, eigene Zugangsdaten, nur lesend, nur bei
+      # read-write: Der Cloud-Endpunkt kann den geschlossensten Index auf
+      # Datenbank-Ebene nicht lesen. Die Zahl der Abschnitte, die sein Raum
+      # zurueckhaelt, schreibt er als Anfrage in sein Protokoll
+      # (/state/.taflux/audit/count-requests.jsonl); der Indexdienst liest
+      # sie von innen, zaehlt und schreibt nur die Zahl in diese Datenbank.
+      # Der Endpunkt wartet hoechstens 2 s darauf. Bis 2026-11-20 fragte er
+      # den Indexdienst ueber HTTP (seit 2026-11-16), davor baute er einen
+      # vollstaendigen geschlossenen Index im eigenen Speicher.
+      TAFLUX_INDEX: postgres
+      # Seit 2026-11-20 (Schritt 13) auf einem eigenen Server im Netz dmz:
+      # Den PostgreSQL mit taflux_closed erreicht der Cloud-Endpunkt nicht
+      # einmal mehr ueber das Netz. Leer bei write-only (Voreinstellung);
+      # bei read-write in .env:
+      #   TAFLUX_CLOUD_PG_URL=postgres://taflux_cloud:<passwort>@postgres-cloud:5432/taflux_cloud
+      TAFLUX_PG_URL: ${TAFLUX_CLOUD_PG_URL:-}
+      # Eingangs-Repo (Schritt 8, seit 2026-11-20): create_section schreibt
+      # jede neue Notiz in Quarantaene dorthin, nie ins Haupt-Repo. Der
+      # Editor uebernimmt sie von innen; danach bittet der Indexdienst um
+      # das Loeschen (POST /inbox/remove, mit diesem Schluessel).
+      TAFLUX_INBOX_DIR: /inbox
+      TAFLUX_INBOX_TOKEN: ${TAFLUX_INBOX_TOKEN:?in .env setzen}
+    volumes:
+      - inbox-cloud:/inbox
+      - cloud-state:/state
+    # Nur im Netz dmz (Schritt 13): kein Weg zum Editor, zum lokalen
+    # Endpunkt, zum Indexdienst oder zum PostgreSQL mit taflux_closed.
+    # Pruefen: docker/check-separation.sh.
+    networks: [dmz]
+    depends_on:
+      postgres-cloud: { condition: service_healthy }
+    healthcheck: *hc
+    restart: unless-stopped
+
+  # ---- Indexdienst: liest die Notizen, schreibt die Suchdatenbanken -------
+  # Gehoert in den geschlossensten Bereich: Er liest alle Notizen, auch die
+  # geheimen, und hat Schreibrechte auf beide Datenbanken. Er liest den
+  # committeten Stand (git), nicht den Arbeitsbaum; nach jeder Meldung eines
+  # Endpunkts ca. 2 s spaeter, sonst alle 10 Sekunden von selbst. Kein Port
+  # nach aussen; nur die Endpunkte im Netz `taflux` erreichen ihn.
+  taflux-indexer:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+      # Die Pruefstufe des Dockerfiles laeuft auf dem PostgreSQL-Abbild
+      # (seit 2026-11-20): Compose baut es zuerst.
+      additional_contexts: { pg: "service:postgres" }
+    command: ["node", "packages/mcp-server/dist/bin/indexer.js"]
+    environment:
+      <<: *search-env
+      # Nur auf der festen Adresse im Netz taflux (innen), seit 2026-11-20
+      # (Schritt 13). Mit 0.0.0.0 hoerte er auch im Netz dmz, also fuer den
+      # Cloud-Endpunkt.
+      TAFLUX_INDEXER_HOST: ${TAFLUX_INDEXER_INSIDE_IP:-172.30.10.10}
+      TAFLUX_INDEXER_PORT: "8850"
+      TAFLUX_INDEXER_TOKEN: ${TAFLUX_INDEXER_TOKEN:?in .env setzen}
+      # Raeume wie in schema/trust-spaces.md, der geschlossenste zuerst
+      # (seine Datenbank haelt den Vektor-Zwischenspeicher).
+      TAFLUX_INDEXER_SPACES: local,cloud
+      TAFLUX_PG_URL_LOCAL: postgres://taflux_indexer:${TAFLUX_PG_INDEXER_PASSWORD:?in .env setzen}@postgres:5432/taflux_closed
+      TAFLUX_PG_URL_CLOUD: postgres://taflux_indexer:${TAFLUX_PG_INDEXER_PASSWORD:?in .env setzen}@postgres-cloud:5432/taflux_cloud
+      # Die Zaehlanfragen des Cloud-Endpunkts (Entscheid 24): hier gelesen,
+      # beantwortet mit der Zahl in der Datenbank taflux_cloud.
+      TAFLUX_COUNT_REQUESTS_CLOUD: /cloud-state/.taflux/audit/count-requests.jsonl
+      # Vom Editor uebernommene Dateien im Eingangs-Repo von cloud loeschen
+      # lassen (Schritt 8): Aufruf von innen nach aussen, nur der Status
+      # der Antwort zaehlt.
+      TAFLUX_INBOX_REMOVE_CLOUD: http://taflux-cloud:8848/inbox/remove
+      TAFLUX_INBOX_TOKEN_CLOUD: ${TAFLUX_INBOX_TOKEN:?in .env setzen}
+    # Schreibbar eingehaengt, aber nur fuer das Betriebsprotokoll
+    # (.taflux/audit): Die IDs zurueckgehaltener Abschnitte schreibt jetzt
+    # der Indexdienst dorthin, im geschlossenen Bereich. Eine Notiz
+    # schreibt er nie; er liest sie ueber git.
+    volumes:
+      - "${TAFLUX_BUNDLE_DIR:-./bundle}:/bundle"
+      # Der Ordner des Cloud-Endpunkts, nur lesend: dort stehen seine
+      # Zaehlanfragen (seit 2026-11-20, Schritt 11).
+      - cloud-state:/cloud-state:ro
+    # An beiden Netzen: innen hoert er (feste Adresse, siehe oben), in dmz
+    # schreibt er nur in den PostgreSQL mit taflux_cloud. Er ist der einzige
+    # taflux-Dienst an beiden Netzen und baut von innen nach aussen auf.
+    networks:
+      taflux:
+        ipv4_address: ${TAFLUX_INDEXER_INSIDE_IP:-172.30.10.10}
+      dmz: {}
+    depends_on:
+      postgres: { condition: service_healthy }
+      postgres-cloud: { condition: service_healthy }
+    restart: unless-stopped
+
+  # ---- Eingaenge: rpxy, die einzigen Dienste mit Ports ----------------------
+  # Das Netz `taflux` ist intern: kein Internet, und Docker gibt dort auch
+  # keine Ports frei. Ein Eingang haengt zusaetzlich am Netz `edge` und reicht
+  # von dort hinein. rpxy hoert pro Container auf genau einen HTTP-Port, daher
+  # ein Eingang je Endpunkt (Entscheidung: docs/adr/0002-eingang-rpxy.md):
+  #   127.0.0.1:8848  gateway-editor  Oberflaeche + /mcp -> taflux-editor
+  #   127.0.0.1:8849  gateway-local   /mcp, /classify    -> taflux-local
+  #   127.0.0.1:8850  gateway-cloud   /mcp               -> taflux-cloud
+  # Postgres und die Modell-Bruecke sind von aussen nicht erreichbar, mit
+  # Absicht.
+  # Nur am Loopback: Ein Dienst, der Geheimes ausliefert, gehoert nicht ins
+  # LAN, weil jemand eine ports-Zeile abgeschrieben hat.
+  gateway-editor:
+    image: &rpxy ghcr.io/junkurihara/rust-rpxy:0.14.0
+    environment: &rpxy-env { LOG_LEVEL: info }
+    volumes: ["./docker/rpxy/editor.toml:/etc/rpxy.toml:ro"]
+    networks: [taflux, edge]
+    ports: ["127.0.0.1:8848:8080"]
+    depends_on: [taflux-editor, editor-ui]
+    restart: unless-stopped
+
+  gateway-local:
+    image: *rpxy
+    environment: *rpxy-env
+    volumes: ["./docker/rpxy/local.toml:/etc/rpxy.toml:ro"]
+    networks: [taflux, edge]
+    ports: ["127.0.0.1:8849:8080"]
+    depends_on: [taflux-local]
+    restart: unless-stopped
+
+  gateway-cloud:
+    image: *rpxy
+    environment: *rpxy-env
+    volumes: ["./docker/rpxy/cloud.toml:/etc/rpxy.toml:ro"]
+    networks: [dmz, edge]
+    ports: ["127.0.0.1:8850:8080"]
+    depends_on: [taflux-cloud]
+    restart: unless-stopped
+
+  # ---- Editor-Oberflaeche ---------------------------------------------------
+  # Nur Dateien (HTML, JavaScript, CSS), ausgeliefert von static-web-server.
+  # Kein Zugriff auf die Wissensbasis, kein Port nach aussen; der Browser
+  # erreicht sie ueber gateway-editor. Gebaut aus der Stufe `editor-ui` im
+  # Dockerfile, also nur aus einem Stand mit gruenen Tests.
+  editor-ui:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: editor-ui
+      # Die Pruefstufe des Dockerfiles laeuft auf dem PostgreSQL-Abbild
+      # (seit 2026-11-20): Compose baut es zuerst.
+      additional_contexts: { pg: "service:postgres" }
+    networks: [taflux]
+    restart: unless-stopped
+
+  # ---- Modell-Bruecke: der einzige Weg zu den Modellen auf dem Mac ----------
+  # Reicht /v1/embeddings und /v1/rerank an die beiden llama-server auf dem
+  # Mac weiter (host.docker.internal:8081 und :8082). Haengt am internen Netz
+  # (dort fragen die taflux-Dienste) und an `edge` (von dort erreicht er den
+  # Mac). Kein Port nach aussen. Konfiguration: docker/rpxy/models.toml.
+  models:
+    image: *rpxy
+    environment: *rpxy-env
+    volumes: ["./docker/rpxy/models.toml:/etc/rpxy.toml:ro"]
+    # Auch im Netz dmz: Der Cloud-Endpunkt braucht die Vektoren der Anfrage.
+    # Die Bruecke reicht nur die zwei Pfade an den Mac weiter, keinen Weg
+    # zwischen den Netzen.
+    networks: [taflux, dmz, edge]
+    # host.docker.internal stellen OrbStack und Docker Desktop selbst bereit.
+    # Kein `extra_hosts: host-gateway`: Das wuerde den Namen auf das Gateway
+    # der Docker-Maschine umbiegen, und ob dort Dienste erreichbar sind, die
+    # auf dem Mac nur an 127.0.0.1 lauschen, ist eine andere Frage. Unter
+    # Linux-Docker (ohne Mac) waere die Zeile noetig.
+    restart: unless-stopped
+
+  # ---- Suchindex: PostgreSQL 18 mit pgvector und pg_search ------------------
+  # Der Index ist abgeleitet und jederzeit neu baubar; die Quelle der
+  # Wahrheit bleibt ./bundle. Jeder Dienst baut seinen Index beim ersten
+  # Zugriff, der ihn braucht (nicht beim Start) — Postgres macht ihn zentral
+  # und teilbar, nicht persistent-autoritativ.
+  #
+  # PostgreSQL 18 statt 19 (2026-11-15): pg_search (BM25) gibt es bis 18.
+  # pg_search steht unter AGPL-3.0; Lizenz und Quellcode liegen im Abbild,
+  # die Adresse des eigenen Spiegels kommt aus .env (siehe
+  # docker/postgres/Dockerfile).
+  postgres:
+    build:
+      context: ./docker/postgres
+      args:
+        PG_TAG: "18-trixie"
+        PG_MAJOR: "18"
+        PG_SEARCH_SOURCE_MIRROR: ${PG_SEARCH_SOURCE_MIRROR:-BITTE-EINTRAGEN (PG_SEARCH_SOURCE_MIRROR in .env)}
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_SUPER_PASSWORD:?in .env setzen}
+      TAFLUX_PG_INDEXER_PASSWORD: ${TAFLUX_PG_INDEXER_PASSWORD:?in .env setzen}
+      TAFLUX_PG_CLOSED_PASSWORD: ${TAFLUX_PG_CLOSED_PASSWORD:?in .env setzen}
+      # Seit 2026-11-20 (Schritt 13) nur noch die geschlossene Datenbank;
+      # taflux_cloud liegt in postgres-cloud. Eine bestehende Installation
+      # hat hier noch eine alte taflux_cloud: Sie wird nicht mehr
+      # geschrieben und kann geloescht werden (docs/betrieb-container.md).
+      TAFLUX_PG_DATABASES: taflux_closed
+      BACKUP_CIPHER_PASS: ${BACKUP_CIPHER_PASS:?in .env setzen}
+    # WAL-Archivierung von Anfang an: ohne sie gaebe es nur die Sicherungs-
+    # zeitpunkte, mit ihr jeden Zeitpunkt dazwischen (Point-in-Time).
+    # archive_timeout sorgt dafuer, dass auch eine stille Stunde ihr WAL
+    # abliefert. Bis der Backup-Dienst die Stanza angelegt hat, meldet
+    # archive_command Fehler ins Log; das WAL wartet solange im pg_wal.
+    command:
+      - postgres
+      # pg_search muss beim Start geladen werden, sonst scheitert
+      # CREATE EXTENSION pg_search.
+      - -c
+      - shared_preload_libraries=pg_search
+      - -c
+      - archive_mode=on
+      - -c
+      - archive_command=pgbackrest --stanza=taflux archive-push %p
+      - -c
+      - archive_timeout=300
+    volumes:
+      # Ab postgres:18 ist PGDATA versioniert (/var/lib/postgresql/18/docker)
+      # und das Volume haengt am Elternverzeichnis.
+      - pgdata:/var/lib/postgresql
+      - pgsocket:/var/run/postgresql
+      - ${TAFLUX_BACKUP_DIR:-./backups}:/backups
+    networks: [taflux]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    restart: unless-stopped
+
+  # ---- Suchdatenbank des Cloud-Endpunkts, im Netz dmz ----------------------
+  # Seit 2026-11-20 (Schritt 13, Entscheid 16): ein eigener Server, damit der
+  # Cloud-Endpunkt den Server mit taflux_closed nicht erreicht. Dasselbe
+  # Abbild, nur mit taflux_cloud. Ohne Sicherung und ohne WAL-Archiv: Der
+  # Inhalt ist abgeleitet; der Indexdienst baut ihn neu.
+  postgres-cloud:
+    build:
+      context: ./docker/postgres
+      args:
+        PG_TAG: "18-trixie"
+        PG_MAJOR: "18"
+        PG_SEARCH_SOURCE_MIRROR: ${PG_SEARCH_SOURCE_MIRROR:-BITTE-EINTRAGEN (PG_SEARCH_SOURCE_MIRROR in .env)}
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_SUPER_PASSWORD:?in .env setzen}
+      TAFLUX_PG_INDEXER_PASSWORD: ${TAFLUX_PG_INDEXER_PASSWORD:?in .env setzen}
+      TAFLUX_PG_CLOUD_PASSWORD: ${TAFLUX_PG_CLOUD_PASSWORD:?in .env setzen}
+      TAFLUX_PG_DATABASES: taflux_cloud
+      # Nur weil der Einstiegspunkt die pgBackRest-Konfiguration schreibt;
+      # benutzt wird sie hier nicht (kein archive_mode).
+      BACKUP_CIPHER_PASS: ${BACKUP_CIPHER_PASS:?in .env setzen}
+    command: ["postgres", "-c", "shared_preload_libraries=pg_search"]
+    volumes:
+      - pgdata-cloud:/var/lib/postgresql
+    networks: [dmz]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    restart: unless-stopped
+
+  # ---- Verfall der Quarantaene (2026-11-27) ---------------------------------
+  # Einmal taeglich loescht taflux-expire-quarantine, was blind geschrieben
+  # wurde und zu lange in Quarantaene lag (Frist: quarantine_expiry_days in
+  # schema/repo.md). Bis 2026-11-27 rief das Programm im Compose niemand
+  # auf: Der Verfall war zugesagt, geschah aber nicht.
+  # Ein eigener Dienst statt eines Zeitgebers im Server (entschieden
+  # 2026-11-27): Die Sperre ueber Prozesse hinweg ist gebaut
+  # (.taflux/write.lock, ADR 0006), und der Server bleibt einfach.
+  # Ohne Netz: Den Commit meldet er dem Indexdienst nicht; der liest ihn
+  # bei seiner Kontrolle alle 10 s (ADR 0028).
+  # Uhrzeit in UTC (die Zeitzone des Containers), fern der anderen Laeufe:
+  # Sicherung :17, 02:37, 03:07; Pruefzyklus 03:00; Abgleich 03:30.
+  quarantine-expiry:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+      additional_contexts: { pg: "service:postgres" }
+    environment:
+      TAFLUX_GIT_AUTHOR_NAME: ${TAFLUX_EXPIRY_AUTHOR_NAME:-taflux-quarantine-expiry}
+      TAFLUX_GIT_AUTHOR_EMAIL: ${TAFLUX_EXPIRY_AUTHOR_EMAIL:-quarantine-expiry@taflux.invalid}
+      TAFLUX_QUARANTINE_EXPIRY_AT: ${TAFLUX_QUARANTINE_EXPIRY_AT:-04:43}
+    # Wartet bis zur naechsten Uhrzeit TAFLUX_QUARANTINE_EXPIRY_AT, laeuft,
+    # wartet wieder. Scheitert ein Lauf (zum Beispiel weil die Sperre
+    # 30 s belegt blieb), steht es im Protokoll, und der naechste Tag
+    # versucht es wieder. $$ ist ein $ fuer die Shell im Container.
+    command:
+      - bash
+      - -c
+      - |
+        set -u
+        while true; do
+          now=$$(date +%s)
+          next=$$(date -d "today $$TAFLUX_QUARANTINE_EXPIRY_AT" +%s) || exit 1
+          if [ "$$next" -le "$$now" ]; then
+            next=$$(date -d "tomorrow $$TAFLUX_QUARANTINE_EXPIRY_AT" +%s)
+          fi
+          echo "[quarantine-expiry] naechster Lauf: $$(date -u -d @$$next '+%F %T') UTC"
+          sleep $$((next - now))
+          node packages/mcp-server/dist/bin/expire-quarantine.js --root /bundle --commit \
+            || echo "[quarantine-expiry] Lauf gescheitert (Exit $$?); naechster Versuch morgen"
+        done
+    volumes: ["${TAFLUX_BUNDLE_DIR:-./bundle}:/bundle"]
+    network_mode: none
+    restart: unless-stopped
+
+  # ---- Sicherung: pgBackRest + restic, verschluesselt -----------------------
+  # Stuendlich inkrementell, taeglich differenziell, woechentlich voll
+  # (pgBackRest, AES-256-CBC); das Bundle bei jedem Lauf als
+  # restic-Schnappschuss. Ziel ./backups (Dateisystem; anderer Ordner, z. B.
+  # eine externe Festplatte: TAFLUX_BACKUP_DIR in .env) oder S3 — bei S3
+  # gehen Bundle UND das pgBackRest-Repo per restic offsite. Einstellungen
+  # in .env (BACKUP_TARGET, RESTIC_REPOSITORY, AWS_*). Wiederherstellung:
+  # docs/betrieb-container.md, Abschnitt «Sichern und Wiederherstellen».
+  backup:
+    build:
+      context: ./docker
+      dockerfile: backup/Dockerfile
+      args: { PG_TAG: "18-trixie" }
+    environment:
+      BACKUP_TARGET: ${BACKUP_TARGET:-posix}
+      BACKUP_CIPHER_PASS: ${BACKUP_CIPHER_PASS:?in .env setzen}
+      RESTIC_PASSWORD: ${RESTIC_PASSWORD:?in .env setzen}
+      RESTIC_REPOSITORY: ${RESTIC_REPOSITORY:-}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-}
+      PG1_PATH: /var/lib/postgresql/18/docker
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - pgsocket:/var/run/postgresql
+      - ${TAFLUX_BACKUP_DIR:-./backups}:/backups
+      - ${TAFLUX_BUNDLE_DIR:-./bundle}:/bundle:ro
+    networks: [taflux, backup-egress]
+    depends_on: { postgres: { condition: service_healthy } }
+    restart: unless-stopped
+
+networks:
+  # Einziger Weg nach draussen, und nur fuer den Backup-Dienst: die
+  # Offsite-Kopie nach S3. Die taflux-Dienste und Postgres haengen NICHT
+  # daran. Bei BACKUP_TARGET=posix bleibt das Netz ungenutzt.
+  backup-egress: {}
+  # Fuer die Eingaenge (gateway-*): ueber dieses Netz gibt Docker die Ports
+  # am Loopback frei. Ausserdem die Modell-Bruecke (models), die von hier
+  # den Mac erreicht. Kein taflux-Dienst haengt daran.
+  edge: {}
+  taflux:
+    # Kein Gateway. taflux selbst hat nichts nach draussen zu sagen: Es kennt
+    # kein Web-Werkzeug, und die Modelle erreicht es nur ueber die
+    # Modell-Bruecke (models), die im selben Netz haengt.
+    #
+    # Der Agenten-Host, der ein Cloud-Modell benutzt, ist NICHT Teil dieser
+    # Datei — er braucht Internet und verbindet sich von aussen auf die
+    # Loopback-Ports. Die Grenze verlaeuft dort, nicht hier.
+    #
+    # Seit 2026-11-20 (Schritt 13) ist dies das Netz «inside» des Entwurfs
+    # (docs/entwurf/cloud-endpunkt-und-verzeichnis.md §2.12). Der Name bleibt
+    # `taflux`, damit die Ergaenzungsdateien (compose.idp.yaml u. a.)
+    # weiter passen. Feste Adressen, damit der Indexdienst nur hier hoert.
+    internal: true
+    ipam:
+      config:
+        - subnet: ${TAFLUX_INSIDE_SUBNET:-172.30.10.0/24}
+  # Der Cloud-Endpunkt und seine Datenbank (Schritt 13). Ebenfalls ohne Weg
+  # nach draussen. Wer hier haengt, erreicht nichts im Netz taflux; der
+  # Indexdienst haengt an beiden und baut von innen auf.
+  dmz:
+    internal: true
+
+volumes:
+  pgdata:
+  # Datenbank taflux_cloud (postgres-cloud). Abgeleitet, ohne Sicherung.
+  pgdata-cloud:
+  # Eingangs-Repo von cloud (Schritt 8): der Cloud-Endpunkt schreibt, der
+  # Editor liest nur. Ohne Sicherung: Der Editor uebernimmt jede Datei nach
+  # Sekunden ins Haupt-Repo, das gesichert wird.
+  inbox-cloud:
+  # Die Kopie des Editors davon (git fetch). Abgeleitet.
+  inbox-copy:
+  # Der eigene Ordner des Cloud-Endpunkts (Schritt 11): Protokolle und
+  # Zaehlanfragen. Der Indexdienst liest ihn nur.
+  cloud-state:
+  # Der Unix-Socket, ueber den der Backup-Dienst die Datenbank anspricht —
+  # pgBackRest arbeitet dort wie ein lokaler Nachbar, ohne TCP-Passwort.
+  pgsocket:

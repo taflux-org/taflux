@@ -1,0 +1,208 @@
+import {
+  parseDocument,
+  normalizeIds,
+  listSections,
+  upsertSectionState,
+  assertCreateInvariants,
+  termsOf,
+  planImport,
+  importedSectionState,
+  IMPORT_FALLBACK_TYPE,
+  isViewPath,
+  isSchemaPath,
+  WriteRuleError,
+  type FileSystemPort,
+  type GitPort,
+  type GitAuthor,
+  type NoteState,
+  type Classification,
+  type Actor,
+} from "@taflux/knowledge-store";
+import { loadBundleMap } from "../bundle-registry.js";
+import type { IndexPort } from "@taflux/knowledge-store";
+import { type ReviewFlag } from "./create-section.js";
+import { resolvePlacement } from "./inbox.js";
+import { finalizeWrite, loadVocabulary } from "./write-path.js";
+
+export interface ImportResult {
+  file: string;
+  title: string;
+  type: string;
+  commit: string;
+  sections: { section_id: string; title: string; level: number }[];
+  /** Present when the source's type was not curated and the placeholder ran. */
+  review_flag?: ReviewFlag;
+  /** Source tags that are not curated; not written, shown for a decision. */
+  dropped_tags?: string[];
+  /** True when loose text before the first heading was given a note. */
+  wrapped_preamble?: boolean;
+  /** Set when the requested path was taken and a free one was chosen. */
+  renamed_from?: string;
+}
+
+/**
+ * The first free path of `name.md`, `name-2.md` … `name-10.md`. More
+ * collisions suggest the same file being imported repeatedly, which is refused.
+ */
+async function freePath(fs: FileSystemPort, wanted: string): Promise<string> {
+  if ((await fs.readFile(wanted)) === null) return wanted;
+  const stem = wanted.replace(/\.md$/i, "");
+  for (let n = 2; n <= 10; n++) {
+    const candidate = `${stem}-${n}.md`;
+    if ((await fs.readFile(candidate)) === null) return candidate;
+  }
+  throw new WriteRuleError(
+    `import: "${wanted}" and nine variants of it already exist. Pick a different ` +
+      `destination — this looks like the same file arriving again.`,
+    { reason: "import_no_free_name", params: { file: String(wanted) } },
+  );
+}
+
+/**
+ * `import_note`: imports a markdown file as notes, one per heading, all
+ * unconfirmed and human_only (see `planImport`). Human-only, since it creates
+ * governance state for unread text.
+ *
+ * Never overwrites: a taken path is replaced by the next free one, and the note
+ * waits in the inbox of its target bundle, like a created one (without a
+ * target: in the general inbox).
+ */
+export async function importNoteOp(
+  fs: FileSystemPort,
+  git: GitPort,
+  author: GitAuthor,
+  index: IndexPort | undefined,
+  actor: Actor,
+  args: {
+    file: string;
+    markdown: string;
+    classification: Classification;
+    type?: string;
+    title?: string;
+    /** A stable id of the source document; never a path (see `planImport`). */
+    document_id?: string;
+    /** The source's own revision label, when it has one. */
+    revision?: string;
+    /**
+     * The bundle this note is meant for: it waits in that bundle's inbox.
+     * Without it, in the general inbox.
+     */
+    target_bundle?: string;
+  },
+): Promise<ImportResult> {
+  if (actor !== "human") {
+    throw new WriteRuleError(
+      `only a human may import: an import seeds the governance state of text ` +
+        `nobody here has reviewed yet`,
+      { reason: "import_human_only" },
+    );
+  }
+  if (!/\.md$/i.test(args.file)) {
+    throw new WriteRuleError(`import: the destination must be a .md path`, {
+      reason: "import_not_md",
+    });
+  }
+  if (isViewPath(args.file) || isSchemaPath(args.file)) {
+    throw new WriteRuleError(
+      `import: "${args.file}" is a reserved path (_views/** is generated, ` +
+        `schema/** is curated by hand)`,
+      { reason: "import_reserved_path", params: { file: String(args.file) } },
+    );
+  }
+  const vocab = await loadVocabulary(fs);
+  const bundles = await loadBundleMap(fs);
+  // Without a target an import goes to the general inbox
+  // (docs/entwurf/eingang-je-bundle.md).
+  const placement = await resolvePlacement(
+    fs,
+    args.file,
+    args.target_bundle,
+    bundles,
+    { allowGeneral: true },
+  );
+  const file = await freePath(fs, placement.file);
+
+  const plan = planImport({
+    markdown: args.markdown,
+    vocabulary: vocab,
+    ...(args.document_id ? { documentId: args.document_id } : {}),
+    ...(args.revision ? { revision: args.revision } : {}),
+    ...(args.type ? { type: args.type } : {}),
+    ...(args.title ? { fallbackTitle: args.title } : {}),
+  });
+
+  // Let the placeholder type pass the gate in this write.
+  if (plan.usedFallbackType && !vocab.types.has(IMPORT_FALLBACK_TYPE)) {
+    vocab.types.set(IMPORT_FALLBACK_TYPE, {
+      type: IMPORT_FALLBACK_TYPE,
+      default_tier: "informational",
+    });
+  }
+
+  // Import deliberately assigns ids to foreign text (hence no parseForWrite);
+  // it arrives as `origin: import`, unconfirmed.
+  const { doc } = normalizeIds(parseDocument(plan.markdown), file);
+  let note: NoteState = {
+    sections: [],
+    sources: [plan.provenance],
+    ...(placement.proposed_location
+      ? { proposed_location: placement.proposed_location }
+      : {}),
+  };
+  for (const section of listSections(doc)) {
+    const state = importedSectionState({
+      id: section.id,
+      type: plan.type,
+      classification: args.classification,
+      tier: plan.tier ?? "informational",
+      sourceId: plan.provenance.id,
+    });
+    assertCreateInvariants(state);
+    note = upsertSectionState(note, state);
+  }
+
+  const { commit } = await finalizeWrite(
+    fs,
+    git,
+    author,
+    vocab,
+    file,
+    doc,
+    note,
+    `taflux: import ${file} (${listSections(doc).length} notes)`,
+    [],
+    bundles,
+    { actor, previous: null },
+  );
+
+
+  const result: ImportResult = {
+    file,
+    title: plan.title,
+    type: plan.type,
+    commit,
+    sections: listSections(doc).map((s) => ({
+      section_id: s.id,
+      title: s.title,
+      level: s.depth,
+    })),
+  };
+  if (plan.usedFallbackType) {
+    result.review_flag = {
+      reason: "unknown_type",
+      action:
+        `The source did not state a curated type, so every note was imported as ` +
+        `"${IMPORT_FALLBACK_TYPE}" at the lowest tier. Re-type them before they ` +
+        `carry any weight.`,
+      known_types: termsOf(vocab, "type").filter(
+        (t) => t !== IMPORT_FALLBACK_TYPE,
+      ),
+    };
+  }
+  if (plan.droppedTags.length) result.dropped_tags = plan.droppedTags;
+  if (plan.wrappedPreamble) result.wrapped_preamble = true;
+  // Against the placed path, not the requested one: an import into a
+  // bundle always lands in its inbox, and that alone is no clash.
+  if (file !== placement.file) result.renamed_from = placement.file;
+  return result;
+}

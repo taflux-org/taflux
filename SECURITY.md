@@ -1,0 +1,68 @@
+# Security
+
+## Reporting a vulnerability
+
+Please do not open a public issue for a security problem. Report it
+privately on GitHub (*Security* → *Report a vulnerability*) or write to
+**security@taflux.ch**, with a description and, if you can, the steps to
+reproduce it. We answer within a week.
+
+## Known limitations
+
+taflux decides who may read and change knowledge, and which trust space
+(local or cloud) may receive which section. These limits are known and
+documented on purpose, so nobody mistakes them for guarantees.
+
+- **Only the taflux server may write to the git repository.** Roles per
+  bundle, the four-eyes rule and the record of who last changed a section
+  (`last_change`) are enforced by the server. Anyone who commits to the
+  repository directly, past taflux, bypasses them. Restrict write access to
+  the repository to the server's account.
+- **The four-eyes rule (`four_eyes`) covers confirming a section and
+  approving an exception.** It does not cover confirming an edge between
+  two sections or retiring a rule: one person may do these alone.
+- **`everyone` means every known person.** Since ADR 0051 taflux runs only
+  with a known person: signed in at an identity provider (OIDC), Dev-Login
+  in development, or single-person mode. The one exception is the
+  write-only endpoint (for example a customer portal): it reads nothing,
+  and what it writes waits in quarantine until a person releases it.
+- **Use single-person mode for a demo or a test only.** In this mode
+  (`TAFLUX_SINGLE_PERSON_*`) nobody signs in: whoever reaches a port of
+  taflux works as the person named in the server's configuration. An agent
+  endpoint acts on her behalf and reads everything she may read; it never
+  confirms. The ports listen on `127.0.0.1` only. For a team, or for any
+  setup reachable from another machine, sign in at an identity provider
+  with OIDC (`compose.idp.yaml`, [`INSTALL.md`](INSTALL.md)). An agent
+  endpoint that should see less than the person gets a person of its own,
+  a system user such as `claude-agent` with its own group
+  (`TAFLUX_AGENT_PERSON_*` in `.env.example`).
+- **Classification of a request is advisory.** The check that suggests a
+  profile before a session (`/classify`) helps the agent host choose; it is
+  not a security boundary. The boundary is the trust space: what a space
+  does not admit never enters its index.
+- **Omission figures are estimates.** When a search leaves sections out,
+  taflux reports how many it found by a relevance check; there may be more.
+  An export reports how many sections it left out and why
+  (`taflux.omitted`), which tells its reader that something was left out.
+- **A delivery that was never checked for omissions shows 0 omissions.**
+  The list of deliveries (`list_deliveries`), and after a restart also
+  `get_delivery_status`, cannot tell "checked, nothing left out" from
+  "never checked". Do not read 0 as "nothing was left out".
+- **The audit log keeps request texts and has no retention period.** Lines
+  about deliveries are kept indefinitely; writing them is best effort (a
+  failed write does not stop a delivery). Treat the log directory as being
+  as sensitive as the knowledge base.
+- **Blind-written text in quarantine expires only when the expiry runs.**
+  With Docker Compose the service `quarantine-expiry` runs it once a day
+  (`TAFLUX_QUARANTINE_EXPIRY_AT`; [`betrieb-container.md`](docs/betrieb-container.md),
+  «Laufender Betrieb», «Verfall der Quarantäne»). Without Docker Compose,
+  schedule `taflux-expire-quarantine --root <knowledge base> --commit`
+  yourself, for example daily with cron.
+- **The development and demo setups have no TLS, and some sign in only by
+  Dev-Login or single-person mode.** Their ports listen on `127.0.0.1`
+  only. The index service uses one shared
+  token for all endpoints. Do not expose these setups beyond the machine or
+  an internal network.
+- **Restoring from backup has not been rehearsed.** The procedures for
+  restic and pgBackRest are described in [`betrieb-container.md`](docs/betrieb-container.md); test a
+  restore before you rely on it.

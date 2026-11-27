@@ -1,0 +1,111 @@
+import { describe, it, expect, afterEach } from "vitest";
+import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
+
+import { App } from "../src/App.js";
+import type { Adapter } from "../src/lib/adapter.js";
+import { searchBox } from "./helpers.js";
+
+/**
+ * The editor's mixed list (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4,
+ * §8.3c, 2026-11-26): the server sends the whole list with `compact` (the
+ * first view) and `meaning_rows` (the rows that came by meaning only). The
+ * list shows the first view, the hits by words, then under their own
+ * heading the ones by meaning; «Show all» shows the rest, in the same two
+ * blocks. Before, one list held both, mixed, with «28 matches».
+ */
+
+function row(id: string, title: string) {
+  return {
+    file: `bundles/acme/${id}.md`,
+    noteTitle: `Notiz ${title}`,
+    folder: "acme",
+    id,
+    title,
+    depth: 1,
+    body: "Text.",
+    state: { id, validity: "current", tier: "informational", classification: "internal", curation: "human_only" },
+    derived: { trust: "confirmed" },
+  };
+}
+
+// Server order: block 1 (w1, w2), block 2 (m1), then the rest: w3, m2.
+const ROWS = [row("sec-aa0001", "Wort eins"), row("sec-aa0002", "Wort zwei"), row("sec-bb0001", "Bedeutung eins"), row("sec-aa0003", "Wort drei"), row("sec-bb0002", "Bedeutung zwei")];
+const BY_MEANING = ["bundles/acme/sec-bb0001.md#sec-bb0001", "bundles/acme/sec-bb0002.md#sec-bb0002"];
+
+function adapter(page: { rows: ReturnType<typeof row>[]; meaning: string[]; compact: number }): Adapter {
+  const ok = (structuredContent: Record<string, unknown>) => ({ content: [], structuredContent });
+  return {
+    callTool: async (name, args) => {
+      switch (name) {
+        case "find_sections": {
+          if (args["ranking"] !== "meaning") {
+            return ok({ rows: [], total: 0, offset: 0, limit: 100, precedence: {}, indexed_commit: "c" });
+          }
+          return ok({
+            rows: page.rows,
+            total: page.rows.length,
+            offset: 0,
+            limit: 100,
+            precedence: {},
+            indexed_commit: "c",
+            ranked_by_meaning: true,
+            meaning_rows: page.meaning,
+            compact: page.compact,
+          });
+        }
+        case "directory_overview":
+          return ok({ notes: 5, folders: [{ folder: "acme", notes: 5 }], kinds: [], unaddressed: [], recent: [], review: { waiting: 0, withheld_imports: 0, inbox: 0 } });
+        case "list_review_queue":
+          return ok({ items: [], withheld_imports: 0, inbox: [] });
+        case "list_quarantine":
+          return ok({ items: [] });
+        default:
+          return ok({});
+      }
+    },
+  };
+}
+
+afterEach(() => {
+  cleanup();
+  window.history.replaceState(null, "", "/");
+});
+
+async function search(a: Adapter, text: string): Promise<void> {
+  render(<App adapter={a} initialLocale="en-US" />);
+  fireEvent.click(await screen.findByRole("button", { name: /^All notes/ }));
+  fireEvent.change(searchBox(), { target: { value: text } });
+  fireEvent.keyDown(searchBox(), { key: "Enter" });
+}
+
+const titles = () => Array.from(document.querySelectorAll(".rrow h4")).map((h) => h.textContent);
+
+describe("the mixed list", () => {
+  it("shows the first view in two blocks, counts them apart, and shows the rest on request", async () => {
+    await search(adapter({ rows: ROWS, meaning: BY_MEANING, compact: 3 }), "wort");
+    await waitFor(() => expect(titles()).toEqual(["Wort eins", "Wort zwei", "Bedeutung eins"]));
+    // The heading stands between the blocks.
+    const heading = screen.getByRole("heading", { name: "Similar by meaning" });
+    const rowsAfter = Array.from(document.querySelectorAll(".rrow")).filter(
+      (r) => heading.compareDocumentPosition(r) & Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(rowsAfter.map((r) => r.querySelector("h4")?.textContent)).toEqual(["Bedeutung eins"]);
+    // Counted apart, from the whole list.
+    expect(screen.getByText(/3 matches · 2 similar by meaning/)).toBeTruthy();
+    // The rest: words stay with words, meaning with meaning.
+    fireEvent.click(screen.getByRole("button", { name: "Show all (2 more)" }));
+    await waitFor(() =>
+      expect(titles()).toEqual(["Wort eins", "Wort zwei", "Wort drei", "Bedeutung eins", "Bedeutung zwei"]),
+    );
+    expect(screen.queryByRole("button", { name: /^Show all/ })).toBeNull();
+  });
+
+  it("nothing by words is no empty list when something came by meaning", async () => {
+    const only = [row("sec-bb0001", "Bedeutung eins")];
+    await search(adapter({ rows: only, meaning: [BY_MEANING[0]!], compact: 1 }), "urlaub");
+    await waitFor(() => expect(titles()).toEqual(["Bedeutung eins"]));
+    expect(screen.getByRole("heading", { name: "Similar by meaning" })).toBeTruthy();
+    expect(document.querySelector(".empty-list")).toBeNull();
+    expect(screen.getByText(/0 matches · 1 similar by meaning/)).toBeTruthy();
+  });
+});

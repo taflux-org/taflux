@@ -1,0 +1,70 @@
+import { Menu } from "@ark-ui/react/menu";
+import { Icon } from "../lib/icons.js";
+
+/**
+ * The «…» menu for rare and destructive actions, so they do not sit next to
+ * the frequent ones at the same size.
+ *
+ * Built on Ark's menu (headless): arrow keys, Home/End and typeahead move
+ * through the entries, Escape and a click outside close it, and focus returns
+ * to the «…» button. The look stays in styles.css (`.more`, `.moremenu`).
+ */
+export interface MoreItem {
+  label: string;
+  run: () => void;
+  danger?: boolean;
+}
+
+export function MoreMenu(props: {
+  items: MoreItem[];
+  title: string;
+  /** Opens upwards (default), because the menu sits at the foot of a card. */
+  up?: boolean;
+}): JSX.Element {
+  const up = props.up !== false;
+  return (
+    <span className="more-wrap">
+      <Menu.Root
+        lazyMount
+        unmountOnExit
+        positioning={{
+          placement: up ? "top-start" : "bottom-start",
+          gutter: 6,
+        }}
+      >
+        <Menu.Trigger
+          className="more"
+          title={props.title}
+          aria-label={props.title}
+        >
+          <Icon name="dots" size={18} />
+        </Menu.Trigger>
+        <Menu.Positioner>
+          <Menu.Content className={`moremenu${up ? "" : " down"}`}>
+            {props.items.map((it) => (
+              <Menu.Item
+                key={it.label}
+                value={it.label}
+                asChild
+                {...(it.danger ? { "data-danger": "" } : {})}
+              >
+                <button
+                  type="button"
+                  className={it.danger ? "danger" : ""}
+                  // The action hangs on the element's own click, not on
+                  // Ark's `onSelect`: Ark selects the *highlighted* entry,
+                  // and a click that comes without pointer events (screen
+                  // readers, scripts) would otherwise run nothing or the
+                  // wrong entry. Enter on an entry is a real click too.
+                  onClick={it.run}
+                >
+                  {it.label}
+                </button>
+              </Menu.Item>
+            ))}
+          </Menu.Content>
+        </Menu.Positioner>
+      </Menu.Root>
+    </span>
+  );
+}

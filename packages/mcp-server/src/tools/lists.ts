@@ -1,0 +1,332 @@
+import { z } from "zod";
+
+import { loadVocabulary } from "../operations/write-path.js";
+import {
+  FIND_PAGE_SIZE,
+  findSectionsOp,
+  overviewOp,
+} from "../operations/find-sections.js";
+import { listInboxOp } from "../operations/review-queue.js";
+import {
+  EDGE_PROPOSALS_MAX,
+  listEdgeProposalsOp,
+} from "../operations/edge-proposals.js";
+import { loadBundleMap } from "../bundle-registry.js";
+import { editorSearchRerank, meaningLayout } from "../operations/search-index.js";
+import { readableBundlesFor } from "@taflux/knowledge-store";
+import { askerOf, type ToolContext } from "./context.js";
+import { ok, fail, safeIndex, type RegisterTool } from "./result.js";
+
+const values = z.array(z.string()).optional();
+
+/** The editor's lists from the directory (Schritt 10). */
+export function registerListTools(reg: RegisterTool, ctx: ToolContext): void {
+  // Read once, at start: an unknown value stops the server, rather than
+  // every search by meaning failing later.
+  const rerankInEditor = editorSearchRerank();
+  // Read at start, like the reranker switch: a bad value stops the server.
+  const layout = meaningLayout();
+  registerOverviewListTool(reg, ctx);
+  registerInboxTool(reg, ctx);
+  registerEdgeProposalsTool(reg, ctx);
+  reg(
+    "find_sections",
+    {
+      title: "The editor's lists, one page at a time",
+      description:
+        "For the editor only. The sections of the bundles you may read " +
+        "that match the words (each a part of title, text or id, case " +
+        "ignored) and every filter, in one of the editor's views, " +
+        `${FIND_PAGE_SIZE} rows per page, with the total. Read from the ` +
+        "directory, never by reading every file; before the index service " +
+        "has read the knowledge base the call is refused " +
+        "(directory_unavailable). With `commit` (one of your own writes) it " +
+        "waits up to five seconds for the directory to read it; `behind` " +
+        "says the list may lack the newest changes. Read-only.",
+      inputSchema: {
+        words: z.array(z.string()).optional(),
+        target_words: z
+          .array(z.string())
+          .optional()
+          .describe(
+            "For choosing an edge's target: each word a part of the " +
+              "section's title, its note's title, its folder or its id (not " +
+              "the text).",
+          ),
+        except: z
+          .object({ file: z.string(), section_id: z.string() })
+          .optional()
+          .describe("Leave this section out (the edge's own end)."),
+        filters: z
+          .object({
+            kind: values,
+            classification: values,
+            validity: values,
+            bindingness: values,
+            maintenance: values,
+            reviewed: values,
+            folder: values,
+            reason: values,
+            confirmed: values,
+            arrived: values,
+          })
+          .optional(),
+        view: z.enum(["all", "current", "review", "quarantine"]).optional(),
+        offset: z.number().int().min(0).optional(),
+        limit: z.number().int().positive().max(FIND_PAGE_SIZE).optional(),
+        since: z.string().optional(),
+        commit: z.string().optional(),
+        fresh: z
+          .boolean()
+          .optional()
+          .describe(
+            "Right after your own write: wait (up to five seconds) for the " +
+              "newest commit, which holds it.",
+          ),
+        locale: z.string().optional(),
+        ranking: z
+          .enum(["meaning"])
+          .optional()
+          .describe(
+            "With words, in the views all and current: rank by meaning " +
+              "(full text, vectors, the reranker where the space allows it), " +
+              "the literal hits after them; one page. Every filter applies " +
+              "before ranking. Says ranked_by_meaning, or meaning_unavailable " +
+              "when it fell back to the literal list. Writes no delivery line.",
+          ),
+        sections: z
+          .array(z.object({ file: z.string(), section_id: z.string() }))
+          .max(FIND_PAGE_SIZE)
+          .optional()
+          .describe(
+            "Only these sections, for the review view: which entries of a " +
+              "review run still wait, without the whole list.",
+          ),
+      },
+    },
+    async (args) => {
+      try {
+        const vocab = await loadVocabulary(ctx.fs).catch(() => undefined);
+        const result = await findSectionsOp(
+          {
+            fs: ctx.fs,
+            ...(ctx.directory ? { directory: ctx.directory } : {}),
+            who: askerOf(ctx),
+            ...(vocab ? { vocab } : {}),
+            // The search by meaning of this endpoint's own space, for the
+            // editor's search field (entwurf suche-nach-bedeutung-im-editor).
+            // No delivery line: a person reading in the editor is not a
+            // delivery to a model (§3.3).
+            // The mixed list (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4)
+            // when the editor's search runs without reranker, the default
+            // (ADR 0045); with TAFLUX_EDITOR_SEARCH_RERANK=on the ranked list
+            // with the reranker below, as before.
+            ...(rerankInEditor
+              ? {}
+              : {
+                  meaningLayout: layout,
+                  meaningArms: async (
+                    words: string,
+                    o: {
+                      anyValidity: boolean;
+                      strict: boolean;
+                      only?: readonly { file: string; section_id: string }[];
+                    },
+                  ) => {
+                    const index = await ctx.getIndex();
+                    if (!index.meaningArms) throw new Error("index without meaningArms");
+                    const bundles = readableBundlesFor(await loadBundleMap(ctx.fs), askerOf(ctx));
+                    return index.meaningArms(words, {
+                      bundles,
+                      strict: o.strict,
+                      anyValidity: o.anyValidity,
+                      ...(o.only ? { only: o.only } : {}),
+                    });
+                  },
+                }),
+            meaning: async (words, o) => {
+              const index = await ctx.getIndex();
+              const bundles = readableBundlesFor(await loadBundleMap(ctx.fs), askerOf(ctx));
+              const res = await index.query(words, {
+                bundles,
+                mode: o.strict ? "strict" : "permissive",
+                limit: o.limit,
+                anyValidity: o.anyValidity,
+                ...(o.only ? { only: o.only } : {}),
+                // TAFLUX_EDITOR_SEARCH_RERANK=off: the fused order (ADR 0041).
+                ...(rerankInEditor ? {} : { rerank: false }),
+              });
+              return res.hits.map((h) => ({ file: h.file, section_id: h.section_id }));
+            },
+          },
+          {
+            ...(args.words ? { words: args.words } : {}),
+            ...(args.target_words ? { targetWords: args.target_words } : {}),
+            ...(args.except ? { except: args.except } : {}),
+            ...(args.filters ? { filters: stripUndefined(args.filters) } : {}),
+            ...(args.view ? { view: args.view } : {}),
+            ...(args.offset !== undefined ? { offset: args.offset } : {}),
+            ...(args.limit !== undefined ? { limit: args.limit } : {}),
+            ...(args.since ? { since: args.since } : {}),
+            ...(args.commit ? { commit: args.commit } : {}),
+            ...(args.fresh ? { fresh: true } : {}),
+            ...(args.locale ? { locale: args.locale } : {}),
+            ...(args.sections ? { sections: args.sections } : {}),
+            ...(args.ranking ? { ranking: args.ranking } : {}),
+          },
+        );
+        const text =
+          `${result.total} section(s); rows ${result.offset + 1}–` +
+          `${result.offset + result.rows.length}` +
+          (result.behind ? " (directory not yet up to date)" : "") +
+          "\n" +
+          result.rows.map((r) => `- ${r.file}#${r.id} — ${r.title}`).join("\n");
+        return ok(text, { ...result });
+      } catch (err) {
+        return fail(err);
+      }
+    },
+  );
+}
+
+/** The counts and short lists of the start page and the search field. */
+export function registerOverviewListTool(reg: RegisterTool, ctx: ToolContext): void {
+  reg(
+    "directory_overview",
+    {
+      title: "Counts for the editor's start page",
+      description:
+        "For the editor only. Over the bundles you may read: the number of " +
+        "notes, notes per folder, the sections' own types, the notes with " +
+        "text written past taflux, the three sections confirmed last, and " +
+        "how many sections wait for review, imports are held back and " +
+        "notes lie in an inbox. " +
+        "Read from the directory; refused (directory_unavailable) before the " +
+        "index service has read the knowledge base. Read-only.",
+      inputSchema: {
+        fresh: z
+          .boolean()
+          .optional()
+          .describe(
+            "Right after your own write: wait (up to five seconds) for the " +
+              "newest commit, which holds it.",
+          ),
+        since: z
+          .string()
+          .optional()
+          .describe("ISO date: the review counts as list_review_queue with this since."),
+      },
+    },
+    async (args) => {
+      try {
+        const vocab = await loadVocabulary(ctx.fs).catch(() => undefined);
+        const result = await overviewOp(
+          {
+            fs: ctx.fs,
+            ...(ctx.directory ? { directory: ctx.directory } : {}),
+            who: askerOf(ctx),
+            ...(vocab ? { vocab } : {}),
+          },
+          {
+            ...(args.fresh ? { fresh: true } : {}),
+            ...(args.since ? { since: args.since } : {}),
+          },
+        );
+        return ok(
+          `${result.notes} note(s) in ${result.folders.length} folder(s)` +
+            `; ${result.review.waiting} section(s) waiting for review` +
+            (result.behind ? " (directory not yet up to date)" : ""),
+          { ...result },
+        );
+      } catch (err) {
+        return fail(err);
+      }
+    },
+  );
+}
+
+/**
+ * The notes in an inbox (Aufgabe C, decided 2026-11-23): for the editor's
+ * bundle tree and the window «Einordnen», which until then asked
+ * `list_review_queue` and used only its `inbox`. People only, like the
+ * other lists of the editor: agents keep learning of the inbox through
+ * `list_review_queue`, unchanged.
+ */
+export function registerInboxTool(reg: RegisterTool, ctx: ToolContext): void {
+  reg(
+    "list_inbox",
+    {
+      title: "The notes waiting in an inbox",
+      description:
+        "For the editor only. The notes in the general inbox and in each " +
+        "bundle's own, in the bundles you may read: file, title and the " +
+        "place the writer proposed. The same entries as `inbox` of " +
+        "list_review_queue, without working out the review list. Read-only.",
+      inputSchema: {},
+    },
+    async () => {
+      try {
+        const map = await loadBundleMap(ctx.fs);
+        const readable = [...readableBundlesFor(map, askerOf(ctx)).ids, ""];
+        const inbox = await listInboxOp(ctx.fs, readable, ctx.directory);
+        return ok(`${inbox.length} note(s) in the inbox.`, { inbox });
+      } catch (err) {
+        return fail(err);
+      }
+    },
+  );
+}
+
+/**
+ * The open edges the asker may decide (C5, decided 2026-11-26,
+ * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0): for the
+ * editor's line «Verknüpfungen zu bestätigen» and its window. People only,
+ * like the editor's other lists: an agent cannot decide an edge.
+ */
+export function registerEdgeProposalsTool(reg: RegisterTool, ctx: ToolContext): void {
+  reg(
+    "list_edge_proposals",
+    {
+      title: "The proposed edges you may decide",
+      description:
+        "For the editor only. The open edges (proposals of a relation with a " +
+        "role, wishes to remove a confirmed edge, and confirmations that " +
+        "lapsed because a text changed: state lapsed) stored in files where you hold the role " +
+        "confirmer, whose far end you may read: both sections with title, " +
+        "the relation and the note. `total` counts all of them; `limit` " +
+        `(at most ${EDGE_PROPOSALS_MAX}) and \`offset\` give one page. ` +
+        "Decide one with settle_relation. Read-only.",
+      inputSchema: {
+        limit: z.number().int().min(1).max(EDGE_PROPOSALS_MAX).optional(),
+        offset: z.number().int().min(0).optional(),
+      },
+    },
+    async (args) => {
+      try {
+        const map = await loadBundleMap(ctx.fs);
+        const readable = [...readableBundlesFor(map, askerOf(ctx)).ids, ""];
+        const result = await listEdgeProposalsOp(
+          ctx.fs,
+          ctx.actor,
+          {
+            readable,
+            ...(args.limit !== undefined ? { limit: args.limit } : {}),
+            ...(args.offset !== undefined ? { offset: args.offset } : {}),
+          },
+          { index: await safeIndex(ctx), directory: ctx.directory },
+        );
+        return ok(`${result.total} edge(s) wait for your decision.`, { ...result });
+      } catch (err) {
+        return fail(err);
+      }
+    },
+  );
+}
+
+function stripUndefined<T extends Record<string, unknown>>(o: T): {
+  [K in keyof T]: Exclude<T[K], undefined>;
+} {
+  return Object.fromEntries(
+    Object.entries(o).filter(([, v]) => v !== undefined),
+  ) as { [K in keyof T]: Exclude<T[K], undefined> };
+}

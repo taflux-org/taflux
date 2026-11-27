@@ -1,0 +1,19 @@
+packages:
+  - "packages/*"
+
+# pnpm 10 reads `overrides` from HERE; pnpm 9 reads `pnpm.overrides` from
+# package.json and ignores this key. Both copies are kept deliberately so the
+# workspace installs identically under either version — dropping the old one
+# would break anyone still on 9, dropping the new one leaves 10 users silently
+# without the pinned transitive versions.
+overrides:
+  "remark-frontmatter>mdast-util-frontmatter": "^2.0.1"
+  "remark-frontmatter>micromark-extension-frontmatter": "^2.0.0"
+  "remark-frontmatter>@types/mdast": "^4.0.4"
+  "remark-frontmatter>unified": "^11.0.5"
+  "mdast-util-frontmatter>@types/mdast": "^4.0.4"
+
+# Packages whose install script may run. Until 2026-11-20 also better-sqlite3
+# (native build); SQLite is gone.
+onlyBuiltDependencies:
+  - esbuild

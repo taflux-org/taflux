@@ -1,0 +1,342 @@
+/**
+ * Demo «Ingenieurbüro», large size (docs/entwurf/demo-ausbau.md): the same
+ * firm, persons and topics as the small size (fixture-ingenieurbuero.ts),
+ * with projects under speaking names, local and shared bundles (ADR 0036)
+ * and far more text per note.
+ *
+ * The text is not here: one Markdown file per note under
+ * `packages/mcp-server/demo/gross/` (content.ts reads them). Edges,
+ * contradictions and the other steps beyond the notes are in
+ * story-gross.ts. This file holds what both need: bundles, groups,
+ * persons, schema.
+ *
+ * The small size stays as it is: the tests build it, and several of them
+ * rely on its paths and on Thomas Wyss confirming his own fire rules
+ * (no four-eyes there; docs/entwurf/demo-ausbau.md#tfx-b9aaa0d, point 5).
+ */
+import type { Scenario } from "./scenario.js";
+import { KGI_SCAFFOLD } from "./fixture-ingenieurbuero.js";
+import {
+  assembleSteps,
+  contentSteps,
+  DemoContentError,
+  grossContentDir,
+  readDemoContent,
+} from "./content.js";
+import { GROSS_STORY } from "./story-gross.js";
+
+/**
+ * Persons as in the small size; the project groups carry the speaking
+ * names (docs/entwurf/demo-ausbau.md#tfx-b9aaa0d, point 2). `docker/dev/personen.yaml`
+ * lists both names per person, so one sign-in serves both sizes.
+ */
+export const GROSS_PEOPLE: Scenario["people"] = {
+  "andrea.keller": {
+    name: "Andrea Keller",
+    groups: ["geschaeftsleitung", "team-sonnenhalde"],
+  },
+  "martin.graf": { name: "Martin Graf", groups: ["geschaeftsleitung"] },
+  "lukas.meier": {
+    name: "Lukas Meier",
+    groups: ["team-rietli", "team-bahnhofplatz-west"],
+  },
+  "sandra.huber": {
+    name: "Sandra Huber",
+    groups: ["team-sonnenhalde", "team-rietli"],
+  },
+  "reto.brunner": {
+    name: "Reto Brunner",
+    groups: ["team-bahnhofplatz-west", "team-bahnhofplatz-ost", "team-shed"],
+  },
+  "nina.frei": {
+    name: "Nina Frei",
+    groups: ["team-sonnenhalde", "team-shed", "team-holzbau"],
+  },
+  "fabian.roth": {
+    name: "Fabian Roth",
+    groups: ["team-bahnhofplatz-ost", "team-shed", "team-holzbau"],
+  },
+  "claudia.baumann": {
+    name: "Claudia Baumann",
+    groups: ["team-rietli", "team-bahnhofplatz-west"],
+  },
+  // In team-rietli as the fire-safety specialist of the project (decided
+  // 2026-11-25, docs/entwurf/demo-ausbau.md#tfx-b86f4b1): resolving needs
+  // both roles in both bundles, and before, nobody could resolve Rietli
+  // against Brandschutz (scenario 11).
+  "thomas.wyss": {
+    name: "Thomas Wyss",
+    groups: ["sicherheit", "team-bahnhofplatz-ost", "team-holzbau", "team-rietli"],
+  },
+  "petra.schmid": { name: "Petra Schmid", groups: ["administration"] },
+};
+
+export const GROSS_GROUPS = [
+  "geschaeftsleitung",
+  "administration",
+  "sicherheit",
+  "team-sonnenhalde",
+  "team-rietli",
+  "team-bahnhofplatz-west",
+  "team-bahnhofplatz-ost",
+  "team-shed",
+  "team-holzbau",
+] as const;
+
+export interface GrossBundle {
+  readonly path: string;
+  readonly id: string;
+  readonly readers: readonly string[];
+  readonly maintainers: readonly string[];
+  readonly confirmers?: readonly string[];
+  /** ADR 0036: `shared` holds across bundles, `local` only in its own. */
+  readonly scope: "local" | "shared";
+  /**
+   * The day the bundle became `local`; before it, its manifest names no
+   * scope and it holds across bundles, as every bundle did before ADR 0036.
+   * Gives scenario 12 a contradiction from that time between two projects.
+   */
+  readonly localFrom?: string;
+  readonly four_eyes?: boolean;
+}
+
+/**
+ * The bundles of docs/entwurf/demo-ausbau.md#tfx-eb3c562. `geschaeftsleitung` is shared though
+ * only the management reads it: its decisions bind everyone, and that is
+ * what makes the hidden contradiction of scenario 11 possible.
+ */
+export const GROSS_BUNDLES = {
+  grundlagen: {
+    path: "grundlagen",
+    id: "bnd_1c0001",
+    readers: ["everyone"],
+    maintainers: ["geschaeftsleitung"],
+    scope: "shared",
+  },
+  normen: {
+    path: "normen",
+    id: "bnd_1c0002",
+    readers: ["everyone"],
+    maintainers: ["geschaeftsleitung"],
+    confirmers: ["geschaeftsleitung", "sicherheit"],
+    scope: "shared",
+  },
+  vorlagen: {
+    path: "vorlagen",
+    id: "bnd_1c0003",
+    readers: ["everyone"],
+    maintainers: ["administration"],
+    scope: "shared",
+  },
+  // Four eyes (scenario 15, ADR 0020): whoever changed a section last
+  // cannot confirm it; Andrea Keller confirms what Thomas Wyss wrote.
+  brandschutz: {
+    path: "brandschutz",
+    id: "bnd_1c0004",
+    readers: ["everyone"],
+    maintainers: ["sicherheit"],
+    confirmers: ["sicherheit", "geschaeftsleitung"],
+    scope: "shared",
+    four_eyes: true,
+  },
+  // The management maintains Arbeitssicherheit too (decided 2026-11-25,
+  // docs/entwurf/demo-ausbau.md#tfx-b86f4b1): without, nobody could resolve
+  // its decision against «Nie allein auf eine Baustelle» (scenario 11).
+  arbeitssicherheit: {
+    path: "arbeitssicherheit",
+    id: "bnd_1c0005",
+    readers: ["everyone"],
+    maintainers: ["sicherheit", "geschaeftsleitung"],
+    confirmers: ["sicherheit", "geschaeftsleitung"],
+    scope: "shared",
+  },
+  it: {
+    path: "it",
+    id: "bnd_1c0006",
+    readers: ["everyone"],
+    maintainers: ["administration"],
+    scope: "shared",
+  },
+  inbox: {
+    path: "inbox",
+    id: "bnd_1c0007",
+    readers: ["administration", "geschaeftsleitung"],
+    maintainers: ["administration"],
+    scope: "local",
+  },
+  geschaeftsleitung: {
+    path: "geschaeftsleitung",
+    id: "bnd_1c0008",
+    readers: ["geschaeftsleitung"],
+    maintainers: ["geschaeftsleitung"],
+    scope: "shared",
+  },
+  personal: {
+    path: "personal",
+    id: "bnd_1c0009",
+    readers: ["geschaeftsleitung"],
+    maintainers: ["geschaeftsleitung"],
+    scope: "local",
+  },
+  finanzen: {
+    path: "finanzen",
+    id: "bnd_1c000a",
+    readers: ["geschaeftsleitung", "administration"],
+    maintainers: ["geschaeftsleitung"],
+    scope: "local",
+  },
+  administration: {
+    path: "administration",
+    id: "bnd_1c000b",
+    readers: ["administration", "geschaeftsleitung"],
+    maintainers: ["administration"],
+    scope: "local",
+  },
+  akquise: {
+    path: "akquise",
+    id: "bnd_1c000c",
+    readers: ["geschaeftsleitung", "administration"],
+    maintainers: ["geschaeftsleitung"],
+    scope: "local",
+  },
+  sonnenhalde: {
+    path: "projekte/sonnenhalde",
+    id: "bnd_1c00a1",
+    readers: ["team-sonnenhalde"],
+    maintainers: ["team-sonnenhalde"],
+    scope: "local",
+    localFrom: "2025-06-02",
+  },
+  rietli: {
+    path: "projekte/rietli",
+    id: "bnd_1c00b1",
+    readers: ["team-rietli"],
+    maintainers: ["team-rietli"],
+    scope: "local",
+    localFrom: "2025-06-02",
+  },
+  bahnhofplatzWest: {
+    path: "projekte/bahnhofplatz-west",
+    id: "bnd_1c00c1",
+    readers: ["team-bahnhofplatz-west"],
+    maintainers: ["team-bahnhofplatz-west"],
+    scope: "local",
+    localFrom: "2025-06-02",
+  },
+  // West and Ost share a garage: West's team reads Ost (scenario 3).
+  bahnhofplatzOst: {
+    path: "projekte/bahnhofplatz-ost",
+    id: "bnd_1c00d1",
+    readers: ["team-bahnhofplatz-ost", "team-bahnhofplatz-west"],
+    maintainers: ["team-bahnhofplatz-ost"],
+    scope: "local",
+    localFrom: "2025-06-02",
+  },
+  shed: {
+    path: "projekte/shed-frauenfeld",
+    id: "bnd_1c00e1",
+    readers: ["team-shed"],
+    maintainers: ["team-shed"],
+    scope: "local",
+    localFrom: "2025-06-02",
+  },
+  holzbau: {
+    path: "projekte/holzbau-brandschutz",
+    id: "bnd_1c00f1",
+    readers: ["everyone"],
+    maintainers: ["team-holzbau"],
+    confirmers: ["team-holzbau", "sicherheit"],
+    scope: "shared",
+  },
+} as const satisfies Record<string, GrossBundle>;
+
+/** The manifest as it is on the day the demo starts (see `localFrom`). */
+export function grossManifest(b: GrossBundle): string {
+  const lines = [`bundle_id: ${b.id}`, "readers:"];
+  for (const r of b.readers) lines.push(`  - ${r}`);
+  lines.push("maintainers:");
+  for (const m of b.maintainers) lines.push(`  - ${m}`);
+  if (b.confirmers?.length) {
+    lines.push("confirmers:");
+    for (const c of b.confirmers) lines.push(`  - ${c}`);
+  }
+  if (b.four_eyes) lines.push("four_eyes: true");
+  if (!b.localFrom) lines.push(`scope: ${b.scope}`);
+  return `${lines.join("\n")}\n`;
+}
+
+/** Schema as in the small size, except the groups and the repo text. */
+export const GROSS_SCAFFOLD: Record<string, string> = {
+  ".gitignore": ".taflux/\n",
+  "schema/repo.md": `---
+type: schema
+company: Keller Graf Ingenieure AG
+admins: [administration]
+quarantine_expiry_days: 14
+quarantine_quota_per_client: 50
+git_author: name
+---
+
+# Repository
+
+Demo «Ingenieurbüro» von taflux, grosse Fassung (\`taflux demo init\`).
+Alle Namen und Inhalte sind erfunden. In git stehen die Personen mit Namen
+(\`git_author: name\`), damit man in der Vorführung sieht, wer was
+geschrieben hat.
+`,
+  "schema/vocabulary.md": KGI_SCAFFOLD["schema/vocabulary.md"]!,
+  "schema/trust-spaces.md": KGI_SCAFFOLD["schema/trust-spaces.md"]!,
+  "schema/roles.md": `---
+type: schema
+groups:
+${GROSS_GROUPS.map((g) => `  ${g}: []`).join("\n")}
+---
+
+# Gruppen
+
+Die Gruppen heissen gleich wie beim Identity Provider (Rauthy, Keycloak).
+Mitglieder stehen hier keine: Wer in welcher Gruppe ist, sagt die Anmeldung.
+\`everyone\` ist eingebaut: jede angemeldete Person.
+`,
+  ...Object.fromEntries(
+    Object.values(GROSS_BUNDLES).map((b) => [
+      `${b.path}/.taflux.yaml`,
+      grossManifest(b),
+    ]),
+  ),
+};
+
+/**
+ * The large scenario: text from `demo/gross/` (content.ts), story from
+ * story-gross.ts, in the order of their days. Read anew on each call, so
+ * an edit to a text file shows in the next build without a rebuild of
+ * the package.
+ */
+export function grossScenario(dir: string = grossContentDir()): Scenario {
+  const notes = readDemoContent(dir);
+  const bundles: GrossBundle[] = Object.values(GROSS_BUNDLES);
+  for (const n of notes) {
+    if (!bundles.some((b) => n.file.startsWith(`${b.path}/`))) {
+      throw new DemoContentError(`${n.file}: lies in no bundle of the demo`);
+    }
+  }
+  return {
+    name: "ingenieurbuero",
+    bundles: GROSS_BUNDLES,
+    scaffold: GROSS_SCAFFOLD,
+    steps: assembleSteps(contentSteps(notes, GROSS_PEOPLE), [
+      ...GROSS_STORY,
+      ...bundles
+        .filter((b): b is GrossBundle & { localFrom: string } => !!b.localFrom)
+        .map((b) => ({
+          at: `${b.localFrom}T07:00:00Z`,
+          step: { kind: "scope" as const, bundle: b.path, scope: b.scope },
+        })),
+    ]),
+    author: { name: "taflux demo", email: "demo@taflux.invalid" },
+    seed: "taflux-demo-ingenieurbuero-gross/1",
+    start: "2024-01-08T08:00:00Z",
+    blindClient: "demo-blindwriter",
+    people: GROSS_PEOPLE,
+  };
+}

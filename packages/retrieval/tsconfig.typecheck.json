@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    // Types from the source of knowledge-store, not from its dist: a stale
+    // dist otherwise hides or invents type errors.
+    "paths": {
+      "@taflux/knowledge-store": ["../knowledge-store/src/index.ts"]
+    }
+  },
+  "include": ["src/**/*.ts", "test/**/*.ts"]
+}

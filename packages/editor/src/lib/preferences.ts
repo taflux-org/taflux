@@ -1,0 +1,131 @@
+import { isLocale, type Locale } from "./i18n.js";
+
+/**
+ * Per-browser preferences kept in `localStorage` (concept A6): interface
+ * language, the canonical-values switch, and how long answers of the search
+ * by meaning are kept.
+ *
+ * Recent searches are NOT among them since 2026-10-03: they live in
+ * `sessionStorage` and end with the tab. A search can itself be confidential
+ * («Kündigung Müller»), and on a shared computer it must not outlast the
+ * session (entwurf-seitenmodell.md §3.3; the same reason keeps search text
+ * out of URLs and window titles). They used to sit in `localStorage` here,
+ * against that reason; a list left there by an older editor is removed.
+ *
+ * Every access is guarded: storage may be unavailable, and a preference must
+ * never stop the editor from opening.
+ */
+
+const STORAGE_KEYS = {
+  locale: "taflux.locale",
+  showCanonical: "taflux.canon",
+  recentSearches: "taflux.recent",
+  searchCacheMinutes: "taflux.searchCacheMinutes",
+} as const;
+
+const MAX_RECENT_SEARCHES = 8;
+
+function read(key: string): string | null {
+  try {
+    if (typeof window === "undefined") return null;
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function write(key: string, value: string): void {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    // A preference that cannot be saved is simply not remembered.
+  }
+}
+
+function readSession(key: string): string | null {
+  try {
+    if (typeof window === "undefined") return null;
+    return window.sessionStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeSession(key: string, value: string): void {
+  try {
+    window.sessionStorage.setItem(key, value);
+  } catch {
+    // Not remembered for this tab either; the search itself still works.
+  }
+}
+
+/**
+ * An unknown stored value reads as "nothing stored", so the app falls back to
+ * its default. It used to be cast unchecked, and a value from a newer or
+ * hand-edited browser (`fr-FR`) made `makeI18n` throw on the first render.
+ */
+export function loadLocale(): Locale | null {
+  const stored = read(STORAGE_KEYS.locale);
+  return isLocale(stored) ? stored : null;
+}
+
+export function saveLocale(locale: Locale): void {
+  write(STORAGE_KEYS.locale, locale);
+}
+
+export function loadShowCanonical(): boolean {
+  return read(STORAGE_KEYS.showCanonical) === "1";
+}
+
+export function saveShowCanonical(showCanonical: boolean): void {
+  write(STORAGE_KEYS.showCanonical, showCanonical ? "1" : "0");
+}
+
+/**
+ * How long an answer of the search by meaning is kept (search-cache.ts), in
+ * minutes; 0 keeps nothing. Only the duration is stored, never a search.
+ */
+export const DEFAULT_SEARCH_CACHE_MINUTES = 60;
+export const MAX_SEARCH_CACHE_MINUTES = 1440;
+
+export function loadSearchCacheMinutes(): number {
+  const stored = read(STORAGE_KEYS.searchCacheMinutes);
+  if (stored === null || !/^\d+$/.test(stored)) return DEFAULT_SEARCH_CACHE_MINUTES;
+  return Math.min(Number(stored), MAX_SEARCH_CACHE_MINUTES);
+}
+
+export function saveSearchCacheMinutes(minutes: number): void {
+  const m = Math.max(0, Math.min(Math.floor(minutes), MAX_SEARCH_CACHE_MINUTES));
+  write(STORAGE_KEYS.searchCacheMinutes, String(m));
+}
+
+export function loadRecentSearches(): string[] {
+  // The lasting copy of an older editor: dropped, not taken over. Taking it
+  // over would carry old searches into the session they were meant to end
+  // before.
+  try {
+    window.localStorage.removeItem(STORAGE_KEYS.recentSearches);
+  } catch {
+    // Unreadable storage holds nothing to remove that we could reach.
+  }
+  try {
+    const parsed = JSON.parse(
+      readSession(STORAGE_KEYS.recentSearches) ?? "[]",
+    ) as unknown;
+    return Array.isArray(parsed)
+      ? parsed.filter((x): x is string => typeof x === "string")
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Moves `search` to the front of `recent`, saves and returns the new list. */
+export function addRecentSearch(recent: string[], search: string): string[] {
+  const next = [search, ...recent.filter((r) => r !== search)].slice(
+    0,
+    MAX_RECENT_SEARCHES,
+  );
+  writeSession(STORAGE_KEYS.recentSearches, JSON.stringify(next));
+  return next;
+}

@@ -1,0 +1,210 @@
+import {
+  normalizeIds,
+  listSections,
+  getSection,
+  replaceSectionBody,
+  noteStateOf,
+  getSectionState,
+  upsertSectionState,
+  confirmSection,
+  assertNoHeadingInBody,
+  assertActorMayWriteBody,
+  nowIso,
+  SectionNotFoundError,
+  SectionChangedError,
+  sameSectionText,
+  type FileSystemPort,
+  type GitPort,
+  type GitAuthor,
+  type NoteState,
+  type SectionState,
+  type Actor,
+} from "@taflux/knowledge-store";
+import { loadBundleMap } from "../bundle-registry.js";
+import { parseForWrite, derivedOf, type SectionDerived } from "./notes.js";
+import { confirmingPerson } from "./section-state.js";
+import {
+  assertNoOpenContradiction,
+  mayReadForRefusal,
+  openContradictions,
+} from "./contradictions.js";
+import { NoteStore } from "../relations-sync.js";
+import { finalizeWrite, loadVocabulary } from "./write-path.js";
+import { assertNotSaveAndConfirm } from "./four-eyes.js";
+
+export interface WriteResult {
+  /** The section state after the write. */
+  state?: SectionState;
+  /** Trust and the other §3.2 values after the write. */
+  derived?: SectionDerived;
+  file: string;
+  section_id: string;
+  commit: string;
+  body: string;
+  assigned_ids: string[];
+}
+
+/**
+ * `write_section` (§6.4): replaces a section body in one commit — text and
+ * header together (§4). `verified` stays untouched: its old hash no longer
+ * matches the new text, so the section shows "confirmed, but not this
+ * version" and leaves the cloud index by itself. That is intended
+ * («Erneutes Bestätigen muss Arbeit bleiben»).
+ *
+ *  - An agent rewrite records `previous: <commit>` — the commit that holds the
+ *    text it replaced, for the comparison view — unless one is already
+ *    recorded (the first replaced text is the last one a human saw).
+ *  - A human save clears `previous`: the person has seen the current text.
+ *  - The editor's "Save + Mark reviewed" (`confirm`) confirms the new text in
+ *    the same commit, through the same library act as `confirm_section`.
+ *  - `baseBody`, when given, is the text the writer started from. If the
+ *    stored body no longer matches it, nothing is written
+ *    (`SectionChangedError`, ADR 0019): someone else saved in between, and
+ *    this save would replace their text without anyone noticing. Checked
+ *    while the write lock is held (the tool runs under it), so no third save
+ *    can slip in between the check and the commit. Optional, so agents and
+ *    scripts written before it keep working; the editor always sends it.
+ */
+export async function writeSection(
+  fs: FileSystemPort,
+  git: GitPort,
+  author: GitAuthor,
+  file: string,
+  sectionId: string,
+  body: string,
+  actor: Actor = "agent",
+  /** Set by the editor's "Save + Mark reviewed": confirms in the same act. */
+  confirm = false,
+  /** The body the writer started from; see the function comment. */
+  baseBody?: string,
+): Promise<WriteResult> {
+  const md = await fs.readFile(file);
+  if (md === null) {
+    throw new SectionNotFoundError(file, sectionId, []);
+  }
+
+  const parsed = parseForWrite(md, file);
+  const previous = noteStateOf(parsed);
+  const { doc: normalized, assigned } = normalizeIds(parsed, file);
+
+  if (!getSection(normalized, sectionId)) {
+    throw new SectionNotFoundError(
+      file,
+      sectionId,
+      listSections(normalized).map((s) => s.id),
+    );
+  }
+
+  const previousBody = getSection(normalized, sectionId)?.body ?? "";
+  // Before any other rule: a refused stale save must not depend on whether
+  // the new text would otherwise have passed.
+  if (baseBody !== undefined && !sameSectionText(baseBody, previousBody)) {
+    throw new SectionChangedError(file, sectionId);
+  }
+
+  // A heading would become a second section on the next parse; callers use
+  // promote_heading instead.
+  assertNoHeadingInBody(file, sectionId, body);
+
+  const edited = replaceSectionBody(normalized, sectionId, body);
+  const newBody = getSection(edited, sectionId)?.body ?? body;
+
+  const vocab = await loadVocabulary(fs);
+  const bundles = await loadBundleMap(fs);
+  // Four-eyes (ADR 0019): the save makes this person the author, so the
+  // same step cannot confirm. Refused before anything is written.
+  if (confirm && actor === "human") assertNotSaveAndConfirm(bundles, file);
+  const state = getSectionState(previous, sectionId);
+  assertActorMayWriteBody(file, sectionId, state, actor);
+
+  let note: NoteState = previous;
+  if (state) {
+    const next: SectionState = { ...state };
+    if (actor === "human") {
+      delete next.previous;
+    } else if (
+      previousBody.trim() !== newBody.trim() &&
+      next.previous === undefined &&
+      git.head
+    ) {
+      const head = await git.head();
+      if (head) next.previous = head;
+    }
+    note = upsertSectionState(note, next);
+  }
+
+  let confirming = false;
+  if (confirm && actor === "human" && state) {
+    const operator = await confirmingPerson();
+    // The same rule as confirm_section: no confirmation while a
+    // contradiction to a current section is open.
+    const store = new NoteStore(fs);
+    store.seed(file, edited, note);
+    assertNoOpenContradiction(
+      file,
+      sectionId,
+      await openContradictions(
+        fs,
+        store,
+        bundles,
+        undefined,
+        vocab,
+        file,
+        sectionId,
+        await mayReadForRefusal(fs, actor),
+      ),
+    );
+    note = confirmSection(note, sectionId, actor, {
+      by: operator,
+      at: nowIso(),
+      body: newBody,
+      // The editor shows the level next to the save button; saving with
+      // "mark reviewed" settles it as shown, as it did before.
+      seenClassification: state.classification,
+      selfFile: file,
+    });
+    confirming = true;
+  }
+
+  const { commit, doc: written } = await finalizeWrite(
+    fs,
+    git,
+    author,
+    vocab,
+    file,
+    edited,
+    note,
+    `taflux: write_section ${file}#${sectionId}`,
+    [],
+    bundles,
+    {
+      actor,
+      previous,
+      savedSection: sectionId,
+      ...(confirming ? { confirming: true } : {}),
+    },
+  );
+
+  const writtenNote = noteStateOf(written);
+  const writtenState = getSectionState(writtenNote, sectionId);
+  const writtenBody = getSection(written, sectionId)?.body ?? newBody;
+  return {
+    file,
+    section_id: sectionId,
+    commit,
+    body: writtenBody,
+    assigned_ids: assigned,
+    ...(writtenState
+      ? {
+          state: writtenState,
+          derived: derivedOf(
+            writtenState,
+            writtenBody,
+            writtenNote,
+            written.frontmatter["type"] as string | undefined,
+            vocab,
+          ),
+        }
+      : {}),
+  };
+}

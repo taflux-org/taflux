@@ -1,0 +1,186 @@
+# taflux — Punkt 10: der Auslöser.
+#
+# Die Leckversuchs-Reihe existierte seit Meilenstein 4b, ohne dass irgendetwas
+# sie regelmässig gestartet hätte. Ein Wirkungstest, den niemand auslöst, ist
+# eine Absichtserklärung — deshalb hat er hier einen EIGENEN Job und läuft nicht
+# als Nebenprodukt von `pnpm test` mit.
+#
+# Der Zuschnitt ist Absicht: `leak` läuft auch dann noch, wenn `verify`
+# fehlschlägt (`if: always()` gibt es hier nicht, weil die Jobs unabhängig
+# sind — beide hängen nur an `build`). Ein kaputter Lint-Lauf darf nicht dazu
+# führen, dass die Vertraulichkeitsprüfung stillschweigend ausfällt.
+
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  # Nächtlich. Der Grund ist nicht Paranoia: Die Zusicherungen hängen an
+  # Abhängigkeiten (pg_search, pgvector) und an Zahlenkonstanten, deren
+  # Bedeutung sich durch eine Aktualisierung verschieben kann, ohne dass ein
+  # Commit danach aussieht. 03:17 UTC statt 03:00, damit der Lauf nicht mit dem
+  # weltweiten Stundenschlag um Runner konkurriert.
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+env:
+  # Tests laufen offline: der deterministische Hash-Embedder, nie Ollama.
+  TAFLUX_EMBEDDER: hashing
+  # Seit 2026-11-20 (Entscheid 17): Ohne PostgreSQL scheitern die Tests.
+  # Jeder Job mit Tests startet darum das Abbild aus docker/postgres.
+  TAFLUX_TEST_PG_URL: postgres://postgres:test@127.0.0.1:55432/taflux_test
+
+permissions:
+  contents: read
+  # Das Abbild der Test-Datenbank liegt in der GitHub Container Registry.
+  packages: write
+
+jobs:
+  # Das Abbild der Test-Datenbank (Entscheid 18, 2026-11-20). pg_search wird
+  # in Rust übersetzt und braucht 10 bis 30 Minuten. Darum baut dieser Job
+  # nur, wenn es für den Inhalt von docker/postgres noch kein Abbild in der
+  # GitHub Container Registry (GHCR) gibt; der Name des Abbilds trägt die
+  # Prüfsumme dieses Ordners. Sonst dauert er Sekunden.
+  pg-image:
+    name: Abbild der Test-Datenbank
+    runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.name.outputs.image }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: name
+        run: |
+          owner="$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')"
+          echo "image=ghcr.io/${owner}/taflux-pg-test:${{ hashFiles('docker/postgres/**') }}" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Schon vorhanden?
+        id: have
+        run: |
+          if docker manifest inspect "${{ steps.name.outputs.image }}" >/dev/null 2>&1; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Bauen und ablegen
+        if: steps.have.outputs.found != 'true'
+        run: |
+          docker build -t "${{ steps.name.outputs.image }}" docker/postgres
+          docker push "${{ steps.name.outputs.image }}"
+
+  build:
+    name: Bauen
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # NÖTIG vor allem Weiteren: mcp-server und retrieval lösen
+      # @taflux/knowledge-store über dist/ auf. Ohne diesen Schritt testen die
+      # Pakete gegen einen alten Stand und werden fälschlich grün — genau die
+      # Falle, die beim Bau von Punkt 6 eine Mutation durchgelassen hat.
+      - run: pnpm build
+      - name: dist/ weiterreichen
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: packages/*/dist
+          retention-days: 1
+
+  verify:
+    name: Typen, Lint, Tests
+    needs: [build, pg-image]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: packages
+      - name: Test-Datenbank starten
+        # Nicht als `services:`: Dort lässt sich der Startbefehl nicht
+        # setzen, und pg_search muss beim Start geladen werden
+        # (shared_preload_libraries). Dieselben Angaben wie in
+        # compose.dev.yaml.
+        run: |
+          echo '${{ secrets.GITHUB_TOKEN }}' | docker login ghcr.io -u '${{ github.actor }}' --password-stdin
+          docker run -d --name taflux-pg-test -p 127.0.0.1:55432:5432 \
+            -e POSTGRES_PASSWORD=test -e POSTGRES_DB=taflux_test \
+            -e TAFLUX_PG_INDEXER_PASSWORD=test -e TAFLUX_PG_CLOSED_PASSWORD=test \
+            -e TAFLUX_PG_CLOUD_PASSWORD=test -e BACKUP_CIPHER_PASS=test \
+            "${{ needs.pg-image.outputs.image }}" \
+            postgres -c shared_preload_libraries=pg_search -c max_connections=1000 \
+            -c fsync=off -c synchronous_commit=off -c full_page_writes=off
+          for i in $(seq 1 60); do
+            docker exec taflux-pg-test pg_isready -h 127.0.0.1 -U postgres && exit 0
+            sleep 1
+          done
+          docker logs taflux-pg-test
+          exit 1
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+
+  leak:
+    # Der Wirkungstest, als eigener Job und mit eigenem Namen, damit ein
+    # Fehlschlag im Verlauf einer Zeile ansieht, WAS gebrochen ist. Er läuft
+    # unabhängig von `verify`: eine kaputte Formatierung darf die
+    # Vertraulichkeitsprüfung nicht mit sich reissen.
+    name: Wirkungstest (Leckversuche)
+    needs: [build, pg-image]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: packages
+      - name: Test-Datenbank starten
+        # Nicht als `services:`: Dort lässt sich der Startbefehl nicht
+        # setzen, und pg_search muss beim Start geladen werden
+        # (shared_preload_libraries). Dieselben Angaben wie in
+        # compose.dev.yaml.
+        run: |
+          echo '${{ secrets.GITHUB_TOKEN }}' | docker login ghcr.io -u '${{ github.actor }}' --password-stdin
+          docker run -d --name taflux-pg-test -p 127.0.0.1:55432:5432 \
+            -e POSTGRES_PASSWORD=test -e POSTGRES_DB=taflux_test \
+            -e TAFLUX_PG_INDEXER_PASSWORD=test -e TAFLUX_PG_CLOSED_PASSWORD=test \
+            -e TAFLUX_PG_CLOUD_PASSWORD=test -e BACKUP_CIPHER_PASS=test \
+            "${{ needs.pg-image.outputs.image }}" \
+            postgres -c shared_preload_libraries=pg_search -c max_connections=1000 \
+            -c fsync=off -c synchronous_commit=off -c full_page_writes=off
+          for i in $(seq 1 60); do
+            docker exec taflux-pg-test pg_isready -h 127.0.0.1 -U postgres && exit 0
+            sleep 1
+          done
+          docker logs taflux-pg-test
+          exit 1
+      - name: pnpm test:leak
+        run: pnpm test:leak

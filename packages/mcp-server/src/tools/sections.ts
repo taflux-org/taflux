@@ -1,0 +1,653 @@
+import { z } from "zod";
+import {
+  createSectionOp,
+  setSectionStateOp,
+  deleteSectionOp,
+  promoteHeadingsOp,
+  setHeadingOp,
+  type TypeDecision,
+} from "../operations.js";
+import type { ToolContext } from "./context.js";
+import { applyProposalOp, proposeChangeOp } from "../inbox/proposals.js";
+import {
+  ok,
+  fail,
+  WRITE_RULES_NOTE,
+  safeIndex,
+  quarantineFor,
+  type RegisterTool,
+} from "./result.js";
+
+/**
+ * Creating sections, changing their state, deleting them and promoting
+ * headings.
+ */
+export function registerSectionTools(
+  reg: RegisterTool,
+  ctx: ToolContext,
+): void {
+  reg(
+    "propose_change",
+    {
+      title: "Propose a change to a section",
+      description:
+        "Propose a new text for an existing section. Nothing in the section " +
+        "changes: the proposal waits, in quarantine, until a person takes it " +
+        "over or discards it in the editor. Give the section as the search " +
+        "hit names it (`file`, `section_id`), the full new text (`body`), " +
+        "the text you saw (`base_body`, from the hit; if the section has " +
+        "changed since, the person sees that), and why (`reason`).",
+      inputSchema: {
+        file: z.string(),
+        section_id: z.string(),
+        body: z.string(),
+        base_body: z.string(),
+        reason: z.string().optional(),
+      },
+    },
+    async (args) => {
+      try {
+        const q = quarantineFor(ctx);
+        if (!ctx.inbox || !q) {
+          // Fail closed: without an inbox repository there is nowhere for
+          // a proposal to wait. Elsewhere write_section is the way.
+          throw new Error(
+            "propose_change needs an inbox repository (TAFLUX_INBOX_DIR); " +
+              "at this endpoint use write_section.",
+          );
+        }
+        const result = await proposeChangeOp(
+          ctx.inbox.repo.fs,
+          ctx.inbox.repo.git,
+          ctx.author,
+          {
+            file: args.file,
+            section_id: args.section_id,
+            body: args.body,
+            base_body: args.base_body,
+            ...(args.reason ? { reason: args.reason } : {}),
+          },
+          q,
+        );
+        return ok(
+          `Proposed a change to ${args.file}#${args.section_id}. It waits ` +
+            `for a person, who takes it over or discards it: ` +
+            `${result.quarantine.editor_url}`,
+          { quarantine: result.quarantine },
+        );
+      } catch (err) {
+        return fail(err);
+      }
+    },
+  );
+
+  reg(
+    "apply_proposal",
+    {
+      title: "Take over a proposal",
+      description:
+        "Writes the text of a proposal (a quarantined note with " +
+        "proposal_for) into the section it names and removes the proposal. " +
+        "Refused when the section changed since the proposal was made. " +
+        "`target_file` must be the file the proposal names.",
+      inputSchema: { file: z.string(), target_file: z.string() },
+    },
+    async (args) => {
+      try {
+        const result = await applyProposalOp(
+          ctx.fs,
+          ctx.git,
+          ctx.author,
+          args.file,
+          ctx.actor,
+          args.target_file,
+        );
+        return ok(
+          `Took over the proposal into ${result.target} (commit ` +
+            `${result.commit}); ${result.removed} removed. The section is ` +
+            `unconfirmed now, like after every change.`,
+          { ...result },
+        );
+      } catch (err) {
+        return fail(err);
+      }
+    },
+  );
+
+  reg(
+    "create_section",
+    {
+      title: "Create a section",
+      description:
+        "Create a new section (heading + body) in a note and commit it. New " +
+        "sections are ALWAYS unconfirmed and curation: human_only; validity " +
+        "defaults to current; tier defaults from the type vocabulary; the " +
+        "classification is taken over from the anchor section (else the note's " +
+        "highest level, else internal) — you may only raise it. " +
+        WRITE_RULES_NOTE,
+      inputSchema: {
+        file: z
+          .string()
+          .min(1)
+          .describe(
+            "Repo-relative path to the target note, ending in .md " +
+              "(e.g. internal/tmp/summary.md). Created if it does not exist.",
+          ),
+        title: z
+          .string()
+          .min(1)
+          .describe(
+            "The section heading text. May contain any characters incl. " +
+              "':' — it is stored safely, no manual escaping needed.",
+          ),
+        body: z
+          .string()
+          .min(1)
+          .describe(
+            "REQUIRED. The full markdown content of the section — the actual " +
+              "text to store, not a summary of it. Must be non-empty; a " +
+              "section with no body is rejected.",
+          ),
+        note_title: z
+          .string()
+          .optional()
+          .describe(
+            "REQUIRED when this call creates the note (the file does not " +
+              "exist yet); without effect on an existing note. The title of " +
+              "the whole document — what this file is about — not the " +
+              "heading of its first section: never repeat `title` here (a " +
+              'title equal to it is not stored). Give an empty text "" ' +
+              "when the path already says enough. One line, at most 200 " +
+              "characters. The title is shown wherever the note is listed, " +
+              "also to readers who may not see every section: put nothing in " +
+              "it that the least visible section must not show.",
+          ),
+        after_section_id: z
+          .string()
+          .optional()
+          .describe(
+            "Optional id of an existing section to insert after (behind its " +
+              "subsections); appended at the end when omitted.",
+          ),
+        placement: z
+          .enum(["sibling", "child"])
+          .optional()
+          .describe(
+            'With after_section_id: "sibling" (default) gives the new section ' +
+              'the anchor\'s heading level, "child" makes it a subsection one ' +
+              "level deeper. The level is derived, never passed as a number.",
+          ),
+        type: z
+          .string()
+          .optional()
+          .describe(
+            "Section type; should be one of the curated vocabulary types " +
+              "(e.g. guideline, principle). If omitted, the section is created " +
+              'with the placeholder type "unknown_type" and flagged for human ' +
+              "re-typing (human_only, informational tier).",
+          ),
+        classification: z
+          .enum(["public", "internal", "confidential", "secret"])
+          .optional()
+          .describe(
+            "Sensitivity level (axis 0). Optional: taken over from the anchor " +
+              "section, else the note's highest level, else internal. A lower " +
+              "value than that is raised to it (an agent may only raise).",
+          ),
+        target_bundle: z
+          .string()
+          .optional()
+          .describe(
+            "The bundle (or a folder in one) this note is MEANT for. " +
+              "REQUIRED for a new file: choose one with readable: true from " +
+              "list_bundles, and not the general_inbox. The new file waits " +
+              "in that bundle's inbox (<bundle>/inbox/), readable by that " +
+              "bundle's readers, carrying this as proposed_location; a human " +
+              "files it, because the folder decides who may read the note. " +
+              "Ignored when the file already exists: adding a section to a " +
+              "filed note is not an act of placement.",
+          ),
+        validity: z
+          .enum(["current", "superseded", "retired"])
+          .optional()
+          .describe("Lifecycle (axis 1, `validity`); defaults to current."),
+        tier: z
+          .enum(["binding", "recommended", "informational"])
+          .optional()
+          .describe(
+            "Authority weight (axis 4); defaults from the type vocabulary.",
+          ),
+        type_decision: z
+          .object({
+            kind: z.enum(["use_existing", "synonym_of", "create_new"]),
+            term: z.string().optional(),
+            description: z.string().optional(),
+            default_tier: z
+              .enum(["binding", "recommended", "informational"])
+              .optional(),
+            default_review_interval: z.string().optional(),
+            curation_cap: z
+              .enum(["human_only", "human_on_doubt", "ai_curated"])
+              .optional(),
+          })
+          .optional()
+          .describe(
+            "Second half of the vocabulary protocol. When `type` is unknown " +
+              "the first call writes NOTHING and returns vocabulary_proposal " +
+              "with the closest curated terms; come back with the human's " +
+              "answer here: use_existing (pick `term`), synonym_of (file the " +
+              "written type under `term`) or create_new. The last two change " +
+              "the curated vocabulary and are human-only.",
+          ),
+      },
+    },
+    async (args) => {
+      try {
+        // With an inbox repository (Schritt 8) the note goes there, never
+        // into the main repository.
+        const result = await createSectionOp(
+          ctx.inbox ? ctx.inbox.repo.fs : ctx.fs,
+          ctx.inbox ? ctx.inbox.repo.git : ctx.git,
+          ctx.author,
+          await safeIndex(ctx),
+          {
+            file: args.file,
+            title: args.title,
+            body: args.body,
+            ...(args.after_section_id
+              ? { after_section_id: args.after_section_id }
+              : {}),
+            ...(args.placement ? { placement: args.placement } : {}),
+            ...(args.note_title !== undefined
+              ? { note_title: args.note_title }
+              : {}),
+            ...(args.type ? { type: args.type } : {}),
+            classification: args.classification,
+            ...(args.validity ? { validity: args.validity } : {}),
+            ...(args.tier ? { tier: args.tier } : {}),
+            ...(args.type_decision
+              ? { type_decision: args.type_decision as TypeDecision }
+              : {}),
+            ...(args.target_bundle
+              ? { target_bundle: args.target_bundle }
+              : {}),
+          },
+          ctx.actor,
+          ctx.embedder,
+          quarantineFor(ctx),
+          ctx.person,
+        );
+        const text =
+          `Created ${result.file}#${result.section_id} in commit ${result.commit}. ` +
+          (result.placement?.ignored_target
+            ? `target_bundle "${result.placement.ignored_target}" was NOT ` +
+              `applied: the section joined a note that is already filed. ` +
+              `Moving a filed note is a separate, human act. `
+            : result.placement
+              ? `It waits in an inbox (${result.file})` +
+                (result.placement.proposed_location
+                  ? ` for "${result.placement.proposed_location}"`
+                  : "") +
+                `; a human files it. `
+              : "") +
+          (result.note_title?.dropped
+            ? `The note's title was NOT stored: it equalled the section ` +
+              `heading. The note has no title; set one that names the ` +
+              `whole document with set_note_title if the path does not ` +
+              `say enough. `
+            : "") +
+          `state: ${JSON.stringify(result.state)}` +
+          (result.review_flag
+            ? ` — REVIEW NEEDED: ${result.review_flag.reason}. ${result.review_flag.action}`
+            : "") +
+          // The near-duplicate warning goes into the text as well, because
+          // agents read the text rather than structuredContent.
+          (result.staleness_proposal
+            ? ` — POSSIBLE DUPLICATE: ${result.staleness_proposal.reason}. ` +
+              `If you meant to replace it, do NOT create a second note: ` +
+              `set the old section to superseded with superseded_by, or ` +
+              `write into the existing file instead.`
+            : "") +
+          // The blind-write receipt: a link and the client id, both generated
+          // by the server. It never contains the text, its classification or
+          // index details (the section is quarantined and unindexed).
+          (result.quarantine
+            ? ` — QUARANTINED pending human review. Open the editor to ` +
+              `free, commit, or discard it: ${result.quarantine.editor_url}` +
+              (ctx.inbox
+                ? `. It waits in this endpoint's inbox; when the knowledge ` +
+                  `base takes it in, its file name and section id may ` +
+                  `change. The link stays valid.`
+                : "")
+            : "");
+        if (result.quarantine) {
+          // §3.6: log the section entering quarantine with its producing
+          // client; the matching exit line comes from free, commit or expire.
+          await ctx.audit?.append({
+            kind: "quarantine",
+            at: new Date().toISOString(),
+            transition: "enter",
+            file: result.file,
+            section_id: result.section_id,
+            client: result.quarantine.client_id,
+          });
+        }
+        return ok(text, {
+          file: result.file,
+          section_id: result.section_id,
+          commit: result.commit,
+          state: result.state,
+          derived: result.derived,
+          body: result.body,
+          ...(result.staleness_proposal
+            ? { staleness_proposal: result.staleness_proposal }
+            : {}),
+          ...(result.review_flag ? { review_flag: result.review_flag } : {}),
+          ...(result.placement ? { placement: result.placement } : {}),
+          ...(result.note_title ? { note_title: result.note_title } : {}),
+          ...(result.quarantine ? { quarantine: result.quarantine } : {}),
+        });
+      } catch (err) {
+        return fail(err);
+      }
+    },
+  );
+
+  reg(
+    "set_section_state",
+    {
+      title: "Set section governance state",
+      description:
+        "Change a section's governance axes (classification, validity, " +
+        "retention, tier, curation, superseded_by, owner, review_interval, type) " +
+        "— never its body, never a confirmation. The agent may NOT lower " +
+        "classification, drive current→superseded/retired (propose only), " +
+        "reactivate non-current content, or move curation toward autonomy; " +
+        "those are human-only. Into 'superseded' requires a valid superseded_by " +
+        "(sec-… in the same file or bnd_…:sec-…). Any other key is rejected. " +
+        WRITE_RULES_NOTE,
+      inputSchema: {
+        file: z.string(),
+        section_id: z.string(),
+        // `.strict()`: an unknown key is an error, not silently dropped — a
+        // caller sending `verified` must learn that it was refused, not
+        // believe it was stored (Pflichtfall 10). `verified`,
+        // `classification_confirmed_at`, `reopened`, `frame` and `quarantine`
+        // record human acts or server runs and are in no schema.
+        patch: z
+          .object({
+            classification: z
+              .enum(["public", "internal", "confidential", "secret"])
+              .optional(),
+            validity: z.enum(["current", "superseded", "retired"]).optional(),
+            retention: z.enum(["lesson", "history", "reference"]).optional(),
+            tier: z
+              .enum(["binding", "recommended", "informational"])
+              .optional(),
+            curation: z
+              .enum(["human_only", "human_on_doubt", "ai_curated"])
+              .optional(),
+            superseded_by: z.string().optional(),
+            owner: z.string().optional(),
+            review_interval: z.string().optional(),
+            // `scope` until 2026-11-27 (ADR 0036): where a rule holds is
+            // set at its bundle only since ADR 0049, point 2
+            // (set_bundle_roles). Strict: a call that still sends it is
+            // refused, never silently ignored.
+            type: z
+              .string()
+              .optional()
+              .describe(
+                "The section's curated type. A synonym is accepted and stored " +
+                  "under its primary term; an unknown term returns " +
+                  "vocabulary_proposal and writes nothing.",
+              ),
+          })
+          .strict(),
+        reason: z
+          .string()
+          .optional()
+          .describe(
+            "Why. Recorded on the proposal a raised classification now " +
+              "produces, and shown to whoever answers it.",
+          ),
+        base: z
+          .record(z.string().nullable())
+          .optional()
+          .describe(
+            "The values you read for the keys you change (null: unset). If " +
+              "one of them differs now, nothing is written; error " +
+              "section_changed.",
+          ),
+      },
+    },
+    async (args) => {
+      try {
+        const result = await setSectionStateOp(
+          ctx.fs,
+          ctx.git,
+          ctx.author,
+          await safeIndex(ctx),
+          ctx.actor, // server-set; the client can never choose its actor
+          {
+            file: args.file,
+            section_id: args.section_id,
+            patch: args.patch,
+            ...(args.reason === undefined ? {} : { reason: args.reason }),
+            ...(args.base === undefined ? {} : { base: args.base }),
+          },
+          ctx.embedder,
+        );
+        const text =
+          `Set state on ${result.file}#${result.section_id} in commit ${result.commit}. ` +
+          `state: ${JSON.stringify(result.state)}`;
+        return ok(text, {
+          file: result.file,
+          section_id: result.section_id,
+          commit: result.commit,
+          state: result.state,
+          derived: result.derived,
+        });
+      } catch (err) {
+        return fail(err);
+      }
+    },
+  );
+
+  reg(
+    "delete_section",
+    {
+      title: "Delete a section",
+      description:
+        "Remove a section from the current and all future versions (Git history " +
+        "is preserved). Refuses when another section's superseded_by still points " +
+        "at the target, listing the referrers — resolve those first. " +
+        WRITE_RULES_NOTE,
+      inputSchema: { file: z.string(), section_id: z.string() },
+    },
+    async (args) => {
+      try {
+        const result = await deleteSectionOp(
+          ctx.fs,
+          ctx.git,
+          ctx.author,
+          await safeIndex(ctx),
+          { file: args.file, section_id: args.section_id },
+          ctx.actor,
+        );
+        const text = `Deleted ${result.file}#${result.section_id} in commit ${result.commit}.`;
+        return ok(text, {
+          file: result.file,
+          section_id: result.section_id,
+          commit: result.commit,
+          removed_from_index: result.removed_from_index,
+        });
+      } catch (err) {
+        return fail(err);
+      }
+    },
+  );
+
+  // split_section was removed: splitting means writing a heading, which
+  // promote_heading already covers with the same rules for humans and agents.
+
+  reg(
+    "promote_heading",
+    {
+      title: "Promote headings in a body into notes of their own",
+      description:
+        "A section body may not contain markdown headings: a section IS a " +
+        "heading plus its text, so a heading inside a body is a second note in " +
+        "disguise. This tool takes such a body, truncates the parent at the " +
+        "first heading and creates the remaining heading(s) as sections in the " +
+        "SAME commit — which is why nothing is duplicated. A heading deeper " +
+        "than the parent becomes its child; an equal or shallower one becomes " +
+        "its sibling. The parent keeps its id, so every edge and every " +
+        "superseded_by pointing at it stays valid. " +
+        WRITE_RULES_NOTE,
+      inputSchema: {
+        file: z.string(),
+        section_id: z.string(),
+        body: z.string(),
+        base_body: z
+          .string()
+          .optional()
+          .describe(
+            "The section body as you read it, before your change. If given " +
+              "and the stored body differs (someone saved in between), " +
+              "nothing is written and the error is section_changed.",
+          ),
+      },
+    },
+    async (args) => {
+      try {
+        const result = await promoteHeadingsOp(
+          ctx.fs,
+          ctx.git,
+          ctx.author,
+          await safeIndex(ctx),
+          ctx.actor,
+          {
+            file: args.file,
+            section_id: args.section_id,
+            body: args.body,
+            ...(args.base_body !== undefined
+              ? { base_body: args.base_body }
+              : {}),
+          },
+        );
+        const text =
+          `Promoted ${result.promoted.length} heading(s) out of ` +
+          `${result.file}#${result.section_id}: ` +
+          result.promoted
+            .map((p) => `${p.section_id} (h${p.level}) "${p.title}"`)
+            .join(", ") +
+          ` in commit ${result.commit}.`;
+        return ok(text, { ...result });
+      } catch (err) {
+        return fail(err);
+      }
+    },
+  );
+
+  reg(
+    "set_heading",
+    {
+      title: "Change a section's heading (title and/or level)",
+      description:
+        "Renames a section and/or changes its heading level. The id stays, so " +
+        "every edge and superseded_by stays valid. A level change moves the " +
+        "section's subsections along (they keep their parent), but can give " +
+        "LATER sections a new parent. So call it first WITHOUT confirm: the " +
+        "result is a preview listing the moved headings, every section whose " +
+        "parent changes and whether review is reopened; nothing is written. " +
+        "Then call again with confirm: true to write it in one commit. A " +
+        "changed title or level reopens the section for review if it was " +
+        "confirmed. " +
+        WRITE_RULES_NOTE,
+      inputSchema: {
+        file: z.string(),
+        section_id: z.string(),
+        title: z
+          .string()
+          .optional()
+          .describe("New heading text, one line; inline Markdown allowed."),
+        level: z
+          .number()
+          .int()
+          .min(1)
+          .max(6)
+          .optional()
+          .describe("New heading level 1–6; the subsections move along."),
+        confirm: z
+          .boolean()
+          .optional()
+          .describe("true writes; absent or false only previews."),
+        base_title: z
+          .string()
+          .optional()
+          .describe(
+            "The title as you read it. If given and the stored title " +
+              "differs, nothing happens and the error is section_changed.",
+          ),
+        base_level: z
+          .number()
+          .int()
+          .min(1)
+          .max(6)
+          .optional()
+          .describe(
+            "The heading level as you read it; checked like base_title.",
+          ),
+      },
+    },
+    async (args) => {
+      try {
+        const result = await setHeadingOp(
+          ctx.fs,
+          ctx.git,
+          ctx.author,
+          await safeIndex(ctx),
+          ctx.actor,
+          {
+            file: args.file,
+            section_id: args.section_id,
+            ...(args.title !== undefined ? { title: args.title } : {}),
+            ...(args.level !== undefined ? { level: args.level } : {}),
+            ...(args.confirm !== undefined ? { confirm: args.confirm } : {}),
+            ...(args.base_title !== undefined
+              ? { base_title: args.base_title }
+              : {}),
+            ...(args.base_level !== undefined
+              ? { base_level: args.base_level }
+              : {}),
+          },
+        );
+        const parts: string[] = [];
+        if (result.title) {
+          parts.push(`title "${result.title.from}" -> "${result.title.to}"`);
+        }
+        for (const l of result.levels) {
+          parts.push(`${l.section_id} h${l.from} -> h${l.to}`);
+        }
+        for (const p of result.parents) {
+          parts.push(
+            `${p.section_id} parent ${p.from?.section_id ?? "(none)"} -> ` +
+              `${p.to?.section_id ?? "(none)"}`,
+          );
+        }
+        if (result.reopens.length > 0) {
+          parts.push(`reopens review of ${result.reopens.join(", ")}`);
+        }
+        const text = result.preview
+          ? `Preview, nothing written: ${parts.join("; ")}. Call again with ` +
+            `confirm: true to write it.`
+          : `Changed ${result.file}#${result.section_id}: ${parts.join("; ")} ` +
+            `in commit ${result.commit}.`;
+        return ok(text, { ...result });
+      } catch (err) {
+        return fail(err);
+      }
+    },
+  );
+}

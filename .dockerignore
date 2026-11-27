@@ -1,0 +1,26 @@
+# Was NICHT in den Docker-Bau-Kontext gehört.
+#
+# Wichtigster Eintrag: node_modules. Stufe 2 des Dockerfile kopiert den
+# ganzen Ordner (`COPY . .`); ohne diese Datei überschreiben die nativen
+# Module des Hosts (macOS, arm64) die Linux-Installation aus Stufe 1 —
+# sichtbar als «invalid ELF header» bei better-sqlite3 (gefunden
+# 2026-11-15). dist/ wird in Stufe 2 ohnehin neu gebaut.
+node_modules
+**/node_modules
+**/dist
+
+# Wissen, Geheimnisse und Sicherungen gehören nie ins Abbild.
+bundle
+backups
+.env
+
+# Rest: nur Ballast im Kontext.
+.git
+.idea
+.DS_Store
+**/.DS_Store
+*.tgz
+test-results
+playwright-report
+**/test-results
+**/playwright-report

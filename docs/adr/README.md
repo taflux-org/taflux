@@ -1,0 +1,153 @@
+# Architecture Decision Records (ADR)
+
+Ein Architecture Decision Record (ADR) hält **einen** ArchitekturEntscheid 
+fest: warum er nötig war, was entschieden wurde, was verworfen
+wurde und was der Entscheid mit sich bringt. Jeder Entscheid bekommt eine
+nummerierte Datei.
+
+Die Form geht auf Michael Nygard zurück («Documenting Architecture
+Decisions», 2011). Seine Vorlage hat die Abschnitte Title, Status, Context,
+Decision und Consequences. Wir ergänzen drei Teile, die in vielen
+Weiterentwicklungen der Vorlage üblich sind: **Out of Scope** (als
+Unterabschnitt von Context), **Considered Options** und **References**.
+
+## Regeln
+
+- **Ein ADR beschreibt einen Entscheid, keinen Umsetzungsstand.** Was gebaut
+  ist, was noch fehlt und was später kommt, steht nicht im ADR, weil es mit
+  der Zeit falsch wird. Es gehört:
+  - zu einem Meilenstein → in dessen Entwurf, Abschnitt «Eingänge aus
+    anderen Entscheiden» (z. B. [`entwurf/meilenstein-5.md`](../entwurf/meilenstein-5.md));
+  - zu keinem Meilenstein → in `docs/uebergabe/todo.md`;
+  - zum Betrieb → in [`betrieb-container.md`](../betrieb-container.md) bzw. `INSTALL.md`.
+- **Ein ADR wird nicht umgeschrieben.** Ändert sich der Entscheid, ersetzt
+  ihn ein neuer ADR, und der alte bekommt den Status «Superseded by ADR
+  nnnn». Nur Form und Sprache dürfen nachgebessert werden, nicht der
+  Inhalt des Entscheids.
+- **Sprache:** einfaches Deutsch, Fachbegriffe englisch, wie in der IT
+  üblich; Begriff zuerst, Abkürzung in Klammern dahinter, und im selben Satz
+  ihren Zweck oder Nutzen ([`arbeitsweise.md`, «Verständlich schreiben»](../arbeitsweise.md#tfx-2c8a278)).
+
+## Vorlage
+
+```markdown
+# ADR nnnn — Titel: der Entscheid in einem Satz
+
+## Status
+
+Accepted, 2026-11-16.
+
+## Context
+
+Welches Problem, welche Einflussfaktoren/ Spannungsfelder/ 
+Anforderungen / Zielkonflikte (forces) und welche Rahmenbedingungen führen
+zu diesem Entscheid? Wertneutral: noch keine Lösung, nur die Lage.
+
+### Out of Scope
+
+Was dieser Entscheid ausdrücklich nicht regelt. Ein Satz je Punkt, so
+formuliert, dass er wahr bleibt, auch wenn das Ausgeschlossene später gebaut
+wird («Leserkreise je Person regelt dieser Entscheid nicht.»), nicht als
+Plan («kommt mit Meilenstein 5»).
+
+## Decision
+
+Was entschieden ist, in der Form «Wir …» bzw. als Liste. Mit der Begründung
+(rationale) dort, wo sie nicht aus dem Context folgt.
+
+## Considered Options
+
+Die verworfenen Alternativen, je mit dem Grund, warum nicht.
+
+## Consequences
+
+Was der Entscheid mit sich bringt, solange er gilt: was dadurch leichter
+wird, was schwerer, welche Kosten bewusst getragen werden (trade-offs), und
+wann er neu zu entscheiden wäre (revisit triggers). Keine Pläne, kein
+Umsetzungsstand.
+
+## References
+
+Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
+```
+
+### Was in jeden Abschnitt gehört
+
+| Abschnitt | Inhalt |
+|---|---|
+| **Title** | Nummer und der Entscheid in einem Satz, nicht nur das Thema («Eingang über rpxy statt Caddy», nicht «Eingang»). |
+| **Status** | Proposed, Accepted, Deprecated, Superseded by ADR nnnn — mit Datum des Entscheids. |
+| **Context** | Die Lage vor dem Entscheid: das Problem, worauf es ankommt, Rahmenbedingungen, Messungen. |
+| **Out of Scope** | Was der Entscheid nicht regelt, als dauerhaft wahre Abgrenzung. |
+| **Decision** | Der Entscheid selbst, mit Begründung. |
+| **Considered Options** | Was erwogen und verworfen wurde, und warum. |
+| **Consequences** | Vor- und Nachteile, die der Entscheid mit sich bringt; wann neu zu entscheiden. |
+| **References** | Code, Entwürfe, Tests, Quellen. |
+
+## Liste
+
+| Nr. | Title | Status |
+|---|---|---|
+| [0001](0001-mehrsprachigkeit-ohne-i18n-bibliothek.md) | Mehrsprachigkeit des Editors ohne i18n-Bibliothek | Accepted |
+| [0002](0002-eingang-rpxy.md) | Eingang über rpxy statt Caddy | Accepted |
+| [0003](0003-suchindex-in-postgres-je-raum-eine-datenbank.md) | Suchindex in PostgreSQL, abgeleitet aus git, eine Datenbank je Trust Space | Accepted; Punkte 4–5 superseded by 0030 |
+| [0004](0004-hybride-suche-pg-search-und-pgvector.md) | Hybrid Search: Full-Text Search mit pg_search (BM25), Vector Search mit pgvector | Accepted |
+| [0005](0005-vektoren-qwen3-mrl-halfvec-reranker.md) | Embeddings mit Qwen3-Embedding-4B, Two-Pass Retrieval (MRL, halfvec), Reranking mit Qwen3-Reranker-4B | Accepted |
+| [0006](0006-schreiben-nacheinander-sperre-je-repository.md) | Schreibvorgänge nacheinander: ein Write Lock je Repository, Dateien atomar ersetzen | Accepted |
+| [0007](0007-indexdienst-ein-schreiber-endpunkte-lesen.md) | Ein Index-Service schreibt die Suchdatenbanken, die Endpunkte lesen nur | Accepted |
+| [0008](0008-partitionierung-nach-bundle.md) | Suchtabelle partitioniert nach Bundle | Accepted |
+| [0009](0009-suche-nur-in-lesbaren-bundles.md) | Die Suche bekommt die lesbaren Bundles als Pflichtangabe und filtert vor dem Ranking | Accepted; Punkt 5 superseded by 0017, Punkt 6 by 0022 |
+| [0010](0010-leserkreis-an-der-werkzeuggrenze.md) | Leserkreis an der Werkzeuggrenze: Eingaben, die Wissen bezeichnen, werden vor dem Werkzeug geprüft | Accepted |
+| [0011](0011-anmeldung-beim-idp-agent-im-auftrag.md) | Anmeldung beim IdP des Kunden; ein Agent handelt immer im Auftrag einer Person | Accepted; Punkt 9 superseded by 0017 |
+| [0012](0012-agenten-tokens-des-idp-direkt-pruefen.md) | Agenten: taflux prüft die Tokens des IdP selbst; welche Empfänger gelten | Accepted |
+| [0013](0013-eingang-je-bundle.md) | Eingang je Bundle: eine neue Notiz nennt ihr Ziel und wartet im Eingang dieses Bundles | Accepted |
+| [0014](0014-rollen-je-bundle.md) | Rollen je Bundle: reader, maintainer, confirmer, admin | Accepted; Punkt 7 teils abgelöst durch 0051 |
+| [0015](0015-gesperrte-bundles-unsichtbar.md) | Übersichten verraten nichts Gesperrtes: gesperrte Bundles unsichtbar, Protokoll der Auslieferungen nur für admins | Accepted; Includes superseded by 0017 |
+| [0016](0016-einzelperson-ohne-idp.md) | Einzelperson: eine Person allein arbeitet ohne Identity Provider, festgelegt in der Konfiguration des Servers | Accepted; mit PostgreSQL seit 0030; in Teilen abgelöst durch 0051 |
+| [0017](0017-keine-includes-kanten-ueber-bundle-grenzen.md) | Keine Includes mehr: Bundles stehen nebeneinander, Kanten dürfen in jedes Bundle zeigen | Accepted |
+| [0018](0018-kante-verfeinert-ausnahme-nur-aus-widerspruch.md) | Kante «verfeinert» für Präzisierungen; «ausnahme_von» entsteht nur beim Auflösen eines Widerspruchs | Accepted |
+| [0019](0019-schreiben-im-team-direkt-auf-main.md) | Schreiben im Team: taflux committet direkt auf `main`, Pull Requests nur für Änderungen von aussen, Speichern prüft «inzwischen geändert» | Accepted |
+| [0020](0020-vier-augen-prinzip-zuletzt-geaendert-von.md) | Vier-Augen-Prinzip: taflux hält im Header fest, wer einen Abschnitt zuletzt geändert hat (`last_change`, mit Prüfsumme), und lehnt sonst die Bestätigung ab | Accepted |
+| [0021](0021-eine-entscheidungsstelle-authorize.md) | Eine Entscheidungsstelle: `authorize()` entscheidet über Berechtigungen, eine reine Funktion; Ablehnungen ins Audit-Log | Accepted |
+| [0022](0022-row-level-security-zurueckgestellt.md) | Row-Level Security zurückgestellt; stattdessen Stolperdraht-Test, Kommentare und engere Rechte der Leserollen; Restrisiko bewusst getragen | Accepted; neu entschieden in 0032 |
+| [0023](0023-pruefzyklus-im-editor-server-index-ohne-takt.md) | Der Server des Editors startet den Prüfzyklus täglich, mit einer Obergrenze je Bundle; der Suchindex braucht keinen festen Takt | Accepted; Punkte 9–12 superseded by 0030 |
+| [0024](0024-editor-listen-vom-server-aus-dem-verzeichnis.md) | Die Listen des Editors kommen seitenweise vom Server, aus dem Verzeichnis; beim Start lädt der Editor keine Notiz und keine ganze Liste | Accepted |
+| [0025](0025-verzeichnis-und-suchindex-zwischenspeicher-wahrheit-in-git.md) | Verzeichnis und Suchindex sind Zwischenspeicher aus git: Marker, Abgleich, Formatnummer; jederzeit aus git neu aufzubauen | Accepted |
+| [0026](0026-alles-oder-nichts-nicht-committete-aenderungen-bleiben-unberuehrt.md) | Ein Schreibvorgang ist alles oder nichts, und er schreibt nicht über eine Datei, die an taflux vorbei geändert und nicht committet ist | Accepted |
+| [0027](0027-konsistenz-check-meldet-repariert-nicht.md) | Ein Konsistenz-Check vergleicht Suchindex und Verzeichnis mit git; er meldet nur Zahlen und repariert nichts, von Hand und einmal im Monat | Accepted |
+| [0028](0028-kleiner-lauf-und-neu-einlesen-des-indexdienstes.md) | Der Indexdienst schreibt nach einem Commit nur die geänderten Notizen; alles neu nur bei leerer Datenbank, Strukturänderung, neuer Formatnummer oder auf Anfrage | Accepted; Punkt 2 (schema/) superseded by 0033 |
+| [0029](0029-leistungsziel-jeder-schritt-unter-100-ms.md) | Leistungsziel: jeder Schritt im Editor unter 100 ms bei 2 000 Notizen; gerechnet wird in der Datenbank | Accepted; Punkt 1 für die Prüf-Ansicht mit mehr als 1 000 wartenden Abschnitten superseded by 0035 |
+| [0030](0030-ein-indexdienst-fuer-jeden-betrieb-sqlite-entfernt.md) | Ein Indexdienst für jeden Betrieb: jede Installation hat PostgreSQL, SQLite ist entfernt | Accepted |
+| [0031](0031-cloud-endpunkt-ohne-geschlossenen-bestand.md) | Der Cloud-Endpunkt hält keinen geschlossenen Bestand: nur schreiben als Voreinstellung, lesen nur aus einer gefilterten Datenbank, Verbindungen nur von innen nach aussen | Accepted |
+| [0032](0032-row-level-security-weiter-zurueckgestellt.md) | Row-Level Security bleibt zurückgestellt, auch nachdem Editor und Cloud aus der Datenbank lesen | Accepted |
+| [0033](0033-neu-einlesen-nur-wo-eine-aenderung-wirkt.md) | Eine Änderung an Vokabular, Rollen oder Einstellungen liest nur neu ein, was davon abhängt; Neu-Einlesen wird nicht aufgeschoben | Accepted; Punkt 1 (Vokabular) superseded by 0034 |
+| [0034](0034-vokabular-wirkt-nur-auf-die-metadaten-kopie.md) | Eine Änderung an Vokabular, Rollen oder Einstellungen schreibt nur die Metadaten-Kopie für die Cloud neu; das Abschnittsverzeichnis speichert nur eigene Prüfintervalle | Accepted |
+| [0035](0035-leistung-bei-grossem-bestand.md) | Die Prüf-Ansicht darf bei mehr als 1 000 wartenden Abschnitten bis 1 s brauchen (3 s annehmbar); Listen holen zuerst die Seite, die Gesamtzahl bleibt genau, die Wortsuche vergleicht mit einer gespeicherten Spalte | Accepted |
+| [0036](0036-widersprueche-ueber-bundle-grenzen.md) | Eine Verweigerung nennt nichts aus einem unlesbaren Bundle; Regeln können nur im eigenen Bundle gelten (`scope`); «beide gelten, je für sich» als vierter Ausgang beim Auflösen | Accepted; Punkt 1 (für eine übergreifende Regel gegen eine lokale) und Punkt 2 (Geltung am Abschnitt) superseded by 0049 |
+| [0037](0037-verborgene-widersprueche-sichtbar-machen.md) | Verborgene Kanten nicht mehr in der Trefferliste; die geöffnete Notiz warnt vor «Bestätigen» und graut den Knopf aus; Liste «Widersprüche» für den Admin (`list_open_contradictions`) | Accepted |
+| [0038](0038-pruefzyklus-ueber-das-abschnittsverzeichnis.md) | Der Prüfzyklus liest nur die Dateien, die das Abschnittsverzeichnis als möglicherweise fällig nennt; neue Spalte `last_valid_at`, Format 7 | Accepted |
+| [0039](0039-schreiben-wartet-nicht-auf-den-indexdienst.md) | Ein Schreibaufruf wartet nicht auf den Lauf des Indexdienstes; der nächste Lesevorgang im selben Prozess wartet (`settled`); ein Lauf fragt git seltener | Accepted |
+| [0040](0040-suche-nach-bedeutung-im-editor.md) | Das Suchfeld des Editors sucht nach Bedeutung; Filter wirken vor der Rangfolge; Suchen im Editor ist keine Auslieferung | Accepted |
+| [0041](0041-reranker-kopf-aus-beiden-armen.md) | Suche nach Bedeutung im Editor erst nach Enter; der Reranker liest einen kleinen Kopf aus beiden Armen, und nur wenn nötig | Accepted |
+| [0042](0042-abgeleitete-dateien-aus-auszuegen.md) | `index.md` und Verweisliste aus Auszügen je Notiz, gespeichert unter dem Hash des Inhalts | Accepted |
+| [0043](0043-im-suchpanel-waehlt-nur-die-tastatur.md) | Im Suchpanel wählt nur die Tastatur eine Zeile aus; die Maus zeigt nur, nach einer echten Bewegung | Accepted |
+| [0044](0044-jede-relation-hat-eine-gegenrichtung.md) | Jede Relation im Vokabular hat den Pflichtnamen `reverse` für die Gegenrichtung; am Ziel steht er statt «← Begriff» | Accepted |
+| [0045](0045-reranker-4b-nur-fuer-agenten.md) | Der Reranker ist Qwen3-Reranker-4B und liest nur in der Suche der Agenten; die Suche im Editor läuft ohne ihn | Accepted |
+| [0046](0046-kanten-ueber-bundle-grenzen-nennen-schreiben-bestaetigen.md) | Kanten über Bundle-Grenzen: unlesbare Stellen werden gezählt, fremde Dateien nicht geschrieben, eine Kante bestätigt nur, wer beide Enden sieht | Accepted; Punkt 3 teilweise superseded by 0048 |
+| [0047](0047-ausnahme-ueber-bundle-grenzen-antrag-und-genehmigung.md) | Ausnahme über Bundle-Grenzen: Antrag im Projekt, Genehmigung bei den Verantwortlichen der Regel, beide an den Hash der zwei Texte gebunden | Accepted; Punkt 8 geändert durch 0050 |
+| [0048](0048-kante-oeffnet-keinen-abschnitt-vorschlag-urteil-an-texte-gebunden.md) | Eine Kante öffnet keinen Abschnitt wieder: `set_relation` schreibt einen Vorschlag, nur `settle_relation` urteilt, und eine Bestätigung gilt für genau die zwei Texte | Accepted; Punkt 4 geändert durch 0050 |
+| [0049](0049-projektregel-blockiert-keine-firmenregel-geltung-nur-am-bundle.md) | Eine Regel, die nur in ihrem Bundle gilt, blockiert keine übergreifende Regel; die Geltung steht nur noch am Bundle | Accepted |
+| [0050](0050-ausnahme-durch-aufloesen-bei-vier-augen-nur-antrag.md) | Wer einen Widerspruch als Ausnahme zu einer Regel in einem Bundle mit Vier-Augen-Prinzip auflöst, schreibt nur den Antrag; genehmigen muss eine andere Person | Accepted |
+| [0051](0051-immer-eine-bekannte-person.md) | taflux läuft nur mit einer bekannten Person: angemeldet oder im Modus für eine einzelne Person; ein Agent handelt immer im Auftrag einer Person | Accepted |
+| [0052](0052-apache-2-0-fuer-das-ganze-repository.md) | taflux steht vollständig unter der Apache License 2.0; das gestufte Lizenzmodell entfällt | Accepted |
+
+## Quellen zur Form
+
+- Michael Nygard: *Documenting Architecture Decisions*, 15.11.2011 —
+  <https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions>
+- Martin Fowler: *Architecture Decision Record* —
+  <https://martinfowler.com/bliki/ArchitectureDecisionRecord.html>
+- Sammlung von Vorlagen (u. a. Nygard, MADR mit «Considered Options»):
+  <https://adr.github.io/adr-templates/>
+- Wikipedia, *Architectural decision* (Abschnitt zu Decision Records):
+  <https://en.wikipedia.org/wiki/Architectural_decision>

@@ -1,0 +1,64 @@
+# taflux
+
+[Deutsch](README.de.md)
+
+taflux is a knowledge base for AI agents that knows what still holds, what
+a person has checked, and what must never reach the cloud. Knowledge lives
+as Markdown in git. Agents read and write it over the Model Context
+Protocol (MCP); people review and confirm it in a web editor, without
+needing git.
+
+- **Confirmed by a person.** An agent may write, but only a named person
+  can confirm a section. Each confirmation records who confirmed it, and
+  when.
+- **Confidential per section.** Every section carries a classification.
+  A cloud agent gets only what its trust space admits; the rest never
+  enters its index.
+- **An open format.** Every file is a valid Open Knowledge Format (OKF)
+  v0.2 concept. An export filters what the receiver may not see; it does
+  not translate.
+
+**Status:** early; not yet used in production. Most documentation is in
+German.
+
+## Try it
+
+Both ways run on a Mac with Docker. Start with
+[`00-vorbereitung.md`](docs/getting-started-demo/00-vorbereitung.md) (what to install, the
+models for search).
+
+### One person: single-person mode
+
+One person, no identity provider: taflux takes the person named in its
+configuration as signed in. For a demo or a test only
+([`SECURITY.md`](SECURITY.md)). Guide:
+[`02-einzelperson.md`](docs/getting-started-demo/02-einzelperson.md).
+
+### A team: the large demo with sign-in
+
+The large demo «Ingenieurbüro»: ten people, about 180 notes, five client
+projects. People sign in at an identity provider (Rauthy) with OpenID
+Connect (OIDC). Guide:
+[`05-demo-szenarien.md`](docs/getting-started-demo/05-demo-szenarien.md).
+
+Development by hand: [`INSTALL.md`](INSTALL.md). All tests:
+[`TEST.md`](TEST.md).
+
+## Documentation
+
+| Document | Answers |
+| --- | --- |
+| [`INSTALL.md`](INSTALL.md) | Set it up for **development**: build, start servers by hand, editor via Vite (German) |
+| [`TEST.md`](TEST.md) | **Test** it completely: the five checks, and the tests against PostgreSQL in a container of their own (German) |
+| [`docs/getting-started-demo/`](docs/getting-started-demo/README.md) | **Demonstrate** it: four Docker setups from one developer to an SME with Keycloak, each with backup to a folder and to S3 (German) |
+| [`docs/betrieb-container.md`](docs/betrieb-container.md) | Run it in **production** with Docker Compose: layout (rpxy gateways), first start, checks, backup and restore (German) |
+| [`docs/betriebshandbuch.md`](docs/betriebshandbuch.md) | What the **operator** must decide, and what the code does not guarantee (German) |
+| [`docs/adr/`](docs/adr/) | Architecture decisions, e.g. [ADR 0002](docs/adr/0002-eingang-rpxy.md): rpxy as the gateway (German) |
+| [`docs/taflux-konzept_verbessert.md`](docs/taflux-konzept_verbessert.md) | Why it is built this way (German) |
+| [`docs/glossary.md`](docs/glossary.md) | Terms (German) |
+| [`SECURITY.md`](SECURITY.md) | How to report a vulnerability, and the **known limitations** |
+| [`docs/entwurf/`](docs/entwurf/) | Designs and build plans, one per undertaking (German) |
+
+## License
+
+Apache License 2.0 ([`LICENSE`](LICENSE)).

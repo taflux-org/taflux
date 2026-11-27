@@ -1,0 +1,56 @@
+# taflux — Rauthy (Anleitung 03, Mini-Firma) als Identity Provider (IdP) im Compose-Betrieb.
+#
+# Nur zusammen mit compose.yaml und compose.idp.yaml:
+#
+#   docker compose -f compose.yaml -f compose.idp.yaml -f compose.rauthy.yaml up -d
+#
+# Warum der Name auf .localhost endet und der Port innen und aussen gleich
+# ist: Kopf von compose.idp.yaml.
+#
+# STAND 2026-11-18: geschrieben, noch nie gestartet.
+
+services:
+  # ---- Rauthy (Mini-Firma) -------------------------------------------------
+  # Eigene Schluessel aus .env, NICHT die Testeinstellung LOCAL_TEST aus
+  # compose.auth.yaml. Die BOOTSTRAP_-Werte wirken nur beim allerersten
+  # Start (leere Datenbank).
+  rauthy:
+    image: ghcr.io/sebadob/rauthy:0.37.2
+    environment:
+      LISTEN_SCHEME: http
+      PUB_URL: rauthy.localhost:8080
+      RP_ID: rauthy.localhost
+      RP_ORIGIN: http://rauthy.localhost:8080
+      # Eine einzelne Instanz (Hiqlite, die eingebaute Datenbank).
+      HQL_NODE_ID: "1"
+      HQL_SECRET_RAFT: ${RAUTHY_SECRET_RAFT:?in .env setzen (16+ Zeichen)}
+      HQL_SECRET_API: ${RAUTHY_SECRET_API:?in .env setzen (16+ Zeichen, anders als RAUTHY_SECRET_RAFT)}
+      # Verschluesselung gespeicherter Geheimnisse. Format <kennung>/<schluessel>,
+      # erzeugen mit: echo "$(openssl rand -hex 4)/$(openssl rand -base64 32)"
+      ENC_KEYS: ${RAUTHY_ENC_KEY:?in .env setzen}
+      ENC_KEY_ACTIVE: ${RAUTHY_ENC_KEY_ID:?in .env setzen (der Teil vor dem /)}
+      # Rauthy verlangt sonst fuer die Verwaltung einen zweiten Faktor
+      # (Passkey). Fuer die Vorfuehrung aus; im echten Betrieb an lassen.
+      ADMIN_FORCE_MFA: "false"
+      BOOTSTRAP_ADMIN_EMAIL: ${RAUTHY_ADMIN_EMAIL:-admin@localhost}
+      BOOTSTRAP_ADMIN_PASSWORD_PLAIN: ${RAUTHY_ADMIN_PASSWORD:?in .env setzen}
+      # API-Schluessel fuer docker/auth/rauthy/fill-demo.mjs: Name
+      # `taflux_demo`, Rechte auf Clients, Groups, Users, Secrets, Scopes
+      # (derselbe Inhalt wie in compose.auth.yaml); das Geheimnis aus .env.
+      BOOTSTRAP_API_KEY: "eyJuYW1lIjoidGFmbHV4X2RlbW8iLCJleHAiOjQxMDI0NDQ4MDAsImFjY2VzcyI6W3siZ3JvdXAiOiJDbGllbnRzIiwiYWNjZXNzX3JpZ2h0cyI6WyJyZWFkIiwiY3JlYXRlIiwidXBkYXRlIiwiZGVsZXRlIl19LHsiZ3JvdXAiOiJHcm91cHMiLCJhY2Nlc3NfcmlnaHRzIjpbInJlYWQiLCJjcmVhdGUiLCJ1cGRhdGUiLCJkZWxldGUiXX0seyJncm91cCI6IlVzZXJzIiwiYWNjZXNzX3JpZ2h0cyI6WyJyZWFkIiwiY3JlYXRlIiwidXBkYXRlIiwiZGVsZXRlIl19LHsiZ3JvdXAiOiJTZWNyZXRzIiwiYWNjZXNzX3JpZ2h0cyI6WyJyZWFkIiwiY3JlYXRlIiwidXBkYXRlIiwiZGVsZXRlIl19LHsiZ3JvdXAiOiJTY29wZXMiLCJhY2Nlc3NfcmlnaHRzIjpbInJlYWQiLCJjcmVhdGUiLCJ1cGRhdGUiLCJkZWxldGUiXX1dfQ=="
+      BOOTSTRAP_API_KEY_SECRET: ${RAUTHY_API_KEY_SECRET:?in .env setzen (64+ Zeichen, nur Buchstaben und Ziffern)}
+    volumes:
+      - rauthy-data:/app/data
+    networks:
+      taflux:
+        aliases: [rauthy.localhost]
+      # Auch im Netz dmz (seit 2026-11-20): Der Cloud-Endpunkt prueft die
+      # Tokens seiner Aufrufer gegen den IdP.
+      dmz:
+        aliases: [rauthy.localhost]
+      edge: {}
+    ports: ["127.0.0.1:8080:8080"]
+    restart: unless-stopped
+
+volumes:
+  rauthy-data:

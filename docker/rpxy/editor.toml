@@ -1,0 +1,31 @@
+# taflux — Eingang zum Editor, auf dem Rechner unter 127.0.0.1:8848.
+#
+# Wer fragt: der Browser des Menschen, der den Editor benutzt.
+# Wohin es geht:
+#   /mcp     an das Editor-Backend (taflux-editor, Akteur human)
+#   /health  ebenfalls dorthin, damit «laeuft das Backend?» hier pruefbar ist
+#   /auth    ebenfalls dorthin: Anmeldung (ADR 0011). Ohne Anmeldung
+#            antwortet /auth/me nur «mode: none».
+#   alles andere an die Oberflaeche (editor-ui: HTML, JavaScript, CSS)
+#
+# Ohne TLS: Der Port ist nur am Loopback des Rechners erreichbar. Was TLS hier
+# bringen wuerde und wann es dazukommt: docs/adr/0002-eingang-rpxy.md.
+# rpxy hoert pro Container auf genau einen HTTP-Port; deshalb ein Eingang je
+# Endpunkt (docs/betrieb-container.md §1).
+
+# Innerhalb des Containers. Nicht 80: rpxy laeuft dort nicht als root.
+listen_port = 8080
+
+# Anfragen an 127.0.0.1:8848 tragen keinen bekannten Hostnamen und landen
+# hier. rpxy setzt dabei den Host-Header auf server_name; taflux prueft den
+# Host-Header nicht (packages/mcp-server/src/http.ts).
+default_app = "editor"
+
+[apps.editor]
+server_name = "localhost"
+reverse_proxy = [
+  { path = "/mcp", upstream = [{ location = "taflux-editor:8848" }] },
+  { path = "/health", upstream = [{ location = "taflux-editor:8848" }] },
+  { path = "/auth", upstream = [{ location = "taflux-editor:8848" }] },
+  { upstream = [{ location = "editor-ui:80" }] },
+]

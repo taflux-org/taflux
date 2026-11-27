@@ -1,0 +1,33 @@
+# taflux — Modell-Bruecke: der einzige Weg aus dem Netz `taflux` zu den
+# Modellen auf dem Mac (entschieden 2026-11-15).
+#
+# Warum es sie gibt: Container auf dem Mac (auch unter OrbStack) haben keinen
+# Zugriff auf die Grafikeinheit (Metal). Die beiden Modelle laufen darum
+# nicht im Container, sondern direkt auf dem Mac, je ein llama-server, nur an
+# 127.0.0.1:
+#   127.0.0.1:8081  Qwen3-Embedding-4B   (llama-server --embedding)
+#   127.0.0.1:8082  Qwen3-Reranker-4B    (llama-server --reranking)
+# Die taflux-Dienste haengen nur am internen Netz und kommen dort nicht hin.
+# Dieser Container haengt an beiden Netzen und reicht genau zwei Pfade weiter,
+# sonst nichts:
+#   /v1/embeddings  an den Embedding-Server
+#   /v1/rerank      an den Reranker
+#
+# Wer fragt: taflux-editor, taflux-local, taflux-cloud und seit 2026-11-16
+# der Indexdienst taflux-indexer (TAFLUX_EMBED_URL, TAFLUX_RERANK_URL in
+# compose.yaml). Kein Port nach aussen.
+#
+# host.docker.internal ist unter OrbStack und Docker Desktop der Mac selbst.
+# Ob ein Dienst erreichbar ist, der auf dem Mac nur an 127.0.0.1 lauscht,
+# muss einmal geprueft werden (docs/betrieb-container.md, Abschnitt
+# «Modelle auf dem Mac»).
+
+listen_port = 8080
+default_app = "models"
+
+[apps.models]
+server_name = "models"
+reverse_proxy = [
+  { path = "/v1/embeddings", upstream = [{ location = "host.docker.internal:8081" }] },
+  { path = "/v1/rerank", upstream = [{ location = "host.docker.internal:8082" }] },
+]

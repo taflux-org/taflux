@@ -1,0 +1,16 @@
+# taflux — Eingang fuer das Kundenportal, auf dem Rechner unter
+# 127.0.0.1:8851 (compose.portal.yaml).
+#
+# Wer fragt: ein Programm, das Notizen nur abliefert (hier ein erfundenes
+# Kundenportal). Wohin es geht: alles an taflux-portal, einen Endpunkt mit
+# dem Profil write-only. Er kann nur neue Abschnitte anlegen, die in
+# Quarantaene landen (blind geschrieben, in keinem Index), und nichts lesen.
+#
+# Ohne TLS: nur am Loopback (docs/adr/0002-eingang-rpxy.md).
+
+listen_port = 8080
+default_app = "portal"
+
+[apps.portal]
+server_name = "localhost"
+reverse_proxy = [{ upstream = [{ location = "taflux-portal:8848" }] }]

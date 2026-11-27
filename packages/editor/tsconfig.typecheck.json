@@ -1,0 +1,22 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    // Types from the source of knowledge-store, not from its dist: a stale
+    // dist otherwise hides or invents type errors.
+    "paths": {
+      "@taflux/knowledge-store": ["../knowledge-store/src/index.ts"]
+    },
+    // Only checked, never emitted: the root covers the sibling packages.
+    "rootDir": ".."
+  },
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "test/**/*.ts",
+    "test/**/*.tsx",
+    "e2e/**/*.ts",
+    "e2e/**/*.tsx",
+    "playwright.config.ts"
+  ]
+}

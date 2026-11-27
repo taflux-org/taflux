@@ -1,0 +1,4221 @@
+/*
+ * taflux editor — «Konzept 18».
+ *
+ * Colour encodes three things only: the primary action (accent), something
+ * that is not right (warn), and nothing else. The axes are facts and are set
+ * as text; they never were warnings. (The previous stylesheet gave every axis
+ * its own hue; that made six colours compete with the one that means "act".)
+ *
+ * The fonts are named, not fetched. The editor runs in the closed space next
+ * to the knowledge base, and a request to a font CDN from there would be a
+ * request that names the host and the time a person opened the editor. Where
+ * Newsreader / IBM Plex are installed they are used; otherwise the stacks fall
+ * back to system faces.
+ */
+
+:root {
+  --paper: #f6f4ee;
+  --raised: #fffefa;
+  --edge: #e4ded1;
+  --edge-2: #d0c8b6;
+  --ink: #23201a;
+  --ink-soft: #57503f;
+  --ink-mute: #8b8271;
+  --accent: #2f6f6a;
+  --accent-soft: #2f6f6a14;
+  --warn: #a6452f;
+  --hl: #f3e2b9;
+  --hover: #f1eee3;
+  /* The results behind an open search panel (2026-11-14): blurred and
+     dimmed, so the panel reads as the one thing in front. 0px and 1 turn
+     either off. */
+  --search-backdrop-blur: 3px;
+  --search-backdrop-dim: 0.86;
+  --serif: "Newsreader", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+kbd {
+  font: 500 11px var(--mono);
+  border: 1px solid var(--edge-2);
+  border-radius: 4px;
+  padding: 0 5px;
+  background: var(--paper);
+}
+code {
+  font-family: var(--mono);
+  font-size: 0.9em;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* ---- header ------------------------------------------------------------ */
+.qbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--edge);
+  background: var(--paper);
+  position: relative;
+  z-index: 40;
+}
+.qact {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+/* The way home (2026-11-13: set apart from the bar, like the start page's
+   name in small): larger, a little tighter, with room around it that shows
+   it is a button when pointed at. */
+.brand {
+  font-family: var(--serif);
+  font-size: 23px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  line-height: 1;
+  padding: 6px 10px 7px;
+  border: none;
+  border-radius: 9px;
+  background: none;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.brand:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.brand:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.brand i,
+.homebrand i {
+  color: var(--accent);
+  font-style: normal;
+}
+.iconbtn {
+  border: none;
+  background: none;
+  color: var(--ink-mute);
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  padding: 0;
+}
+.iconbtn:hover {
+  background: #e7e3d6;
+  color: var(--ink);
+}
+.iconbtn.on {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.iconbtn.lang {
+  width: auto;
+  padding: 0 8px;
+  font: 500 11.5px var(--mono);
+}
+.avatar {
+  width: 29px;
+  height: 29px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  display: grid;
+  place-items: center;
+  flex: none;
+  padding: 0;
+}
+
+/* The results page: view and search in the bar's own row (2026-11-13; was
+   a second row below it). The middle column is as wide as the list below,
+   so field and rows line up; the brand stands just left of it, the buttons
+   at the right edge. */
+.qbar.with-search {
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, 860px) minmax(
+      max-content,
+      1fr
+    );
+  gap: 14px;
+  padding: 10px 14px;
+}
+.qbar.with-search .brand {
+  justify-self: end;
+}
+.qbar2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 0 16px;
+}
+@media (max-width: 760px) {
+  /* Narrow: brand and buttons in one row, view and search below. */
+  .qbar.with-search {
+    grid-template-columns: auto 1fr;
+    row-gap: 8px;
+  }
+  .qbar.with-search .brand {
+    justify-self: start;
+  }
+  .qbar.with-search .qbar2 {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    padding: 0;
+  }
+}
+.viewcell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: none;
+}
+.searchcell {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  flex: 1;
+}
+.searchcell .sw {
+  max-width: none;
+  flex: 1;
+}
+.viewbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--edge-2);
+  background: var(--paper);
+  padding: 5px 10px 5px 12px;
+  border-radius: 8px;
+  font: 500 14.5px var(--sans);
+  color: var(--accent);
+}
+.viewbtn:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.viewbtn svg {
+  color: var(--ink-mute);
+}
+.viewmenu,
+.moremenu {
+  position: absolute;
+  background: var(--raised);
+  border: 1px solid var(--edge-2);
+  border-radius: 10px;
+  box-shadow: 0 14px 38px #23201a26;
+  padding: 5px;
+  min-width: 212px;
+}
+.viewmenu {
+  top: 38px;
+  left: 0;
+  z-index: 30;
+}
+.viewmenu button,
+.moremenu button {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: none;
+  padding: 6px 9px;
+  border-radius: 7px;
+  font-size: 13.5px;
+  color: var(--ink-soft);
+}
+.viewmenu button:hover,
+.moremenu button:hover {
+  background: #f2eee2;
+}
+.viewmenu button.on {
+  color: var(--accent);
+  font-weight: 500;
+}
+.viewmenu .n {
+  margin-left: auto;
+  font-size: 11.5px;
+  color: var(--ink-mute);
+}
+.moremenu {
+  left: 0;
+  bottom: calc(100% + 6px);
+  z-index: 20;
+}
+.moremenu.down {
+  bottom: auto;
+  top: calc(100% + 6px);
+}
+/* Ark places the menus (via its positioner), so the offsets above only
+   apply to nothing any more; the box itself stays as it was. */
+[data-scope="menu"][data-part="content"].viewmenu,
+[data-scope="menu"][data-part="content"].moremenu {
+  position: static;
+  top: auto;
+  bottom: auto;
+  left: auto;
+}
+[data-scope="menu"][data-part="content"]:focus {
+  outline: none;
+}
+[data-scope="menu"][data-part="item"][data-highlighted] {
+  background: #f2eee2;
+}
+.moremenu button.danger {
+  color: var(--warn);
+}
+.more-wrap {
+  position: relative;
+  display: inline-flex;
+}
+/* A real button with a frame, as tall as the ones next to it. It used to be
+   a bare, muted «…» and was easy to miss. It stays secondary (no fill), so
+   the rare and destructive actions behind it do not compete with Save. */
+.more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  min-width: 34px;
+  padding: 5px 9px;
+  border: 1px solid var(--edge-2);
+  border-radius: 7px;
+  background: var(--raised);
+  color: var(--ink-soft);
+  font-size: 13px;
+  line-height: 1.5;
+}
+/* One text line high, so the frame matches the buttons beside it. */
+.more svg {
+  display: block;
+  height: 1.5em;
+}
+.more:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.more[data-state="open"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* ---- search ------------------------------------------------------------ */
+.sw {
+  position: relative;
+  min-width: 0;
+  max-width: 820px;
+}
+.sbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  background: var(--raised);
+  border: 1px solid var(--edge-2);
+  border-radius: 9px;
+  padding: 0 10px;
+  color: var(--ink-mute);
+}
+.sbox.focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.sbox input {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: none;
+  min-width: 0;
+  font-size: 13.5px;
+  padding: 0;
+  color: var(--ink);
+}
+.sbox .iconbtn {
+  width: 22px;
+  height: 22px;
+}
+.sw.big .sbox {
+  height: 54px;
+  border-radius: 14px;
+  padding: 6px 14px;
+}
+.sw.big input {
+  font-size: 16px;
+}
+.smode {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  flex: none;
+}
+.pop {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  background: var(--raised);
+  border: 1px solid var(--edge-2);
+  border-radius: 11px;
+  box-shadow: 0 16px 46px #23201a26;
+  z-index: 60;
+  overflow: hidden;
+}
+.pbody {
+  padding: 10px 14px 12px;
+  max-height: 62vh;
+  overflow: auto;
+}
+.pbody.muted {
+  color: var(--ink-mute);
+  font-size: 13px;
+}
+.psec {
+  font-size: 11.5px;
+  color: var(--ink-mute);
+  margin: 10px 2px 6px;
+}
+.psec:first-child {
+  margin-top: 0;
+}
+.pcols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px;
+  gap: 18px;
+}
+.pcols > div {
+  min-width: 0;
+}
+.metagrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+.mf {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.mf label {
+  font-size: 11px;
+  color: var(--ink-mute);
+}
+.mf select,
+.mf input {
+  border: 1px solid var(--edge-2);
+  background: var(--paper);
+  border-radius: 7px;
+  padding: 5px 7px;
+  font-size: 13px;
+}
+.mf.locked select {
+  background: #efece2;
+  color: var(--ink-mute);
+}
+.ptree {
+  max-height: 240px;
+  overflow: auto;
+}
+.fbtn {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  width: 100%;
+  border: none;
+  background: none;
+  text-align: left;
+  padding: 4px 7px;
+  border-radius: 7px;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+.fbtn:hover {
+  background: #f0ece0;
+}
+.fbtn.on {
+  color: var(--ink);
+  font-weight: 500;
+  background: #ece8db;
+}
+.fbtn .n {
+  margin-left: auto;
+  font-size: 11.5px;
+  color: var(--ink-mute);
+}
+.recent,
+.prev {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: none;
+  padding: 5px 8px;
+  border-radius: 7px;
+}
+.recent {
+  font-size: 13px;
+  color: var(--ink-soft);
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+/* One mark in the list at a time (ADR 0043). `.cur` is the row chosen with
+   ↑/↓, the one Enter runs; `.hov` is the row the mouse points at after a real
+   move, drawn fainter because Enter does not run it. A real move takes the
+   keys' choice away, and ↑/↓ take the mouse's mark away, so the two never
+   show together. No :hover: it would light a row under a resting pointer. */
+.recent.cur,
+.prev.cur {
+  background: #f2eee2;
+}
+.recent.hov,
+.prev.hov,
+.sug.hov {
+  background: #f8f6ef;
+}
+.prev .t {
+  font-family: var(--serif);
+  font-size: 14.5px;
+  display: block;
+}
+.prev .p {
+  font: 400 10.5px var(--mono);
+  color: var(--ink-mute);
+  display: block;
+}
+.hintline {
+  font-size: 11.5px;
+  color: var(--ink-mute);
+  margin-top: 12px;
+}
+.hintline.first {
+  margin-top: 0;
+}
+.hintline.warn,
+.hint.warn {
+  color: var(--warn);
+}
+.runrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+.helprow {
+  margin-left: auto;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+  border: none;
+  background: none;
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+}
+.helprow:hover {
+  color: var(--accent);
+}
+.advnote {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12.5px;
+  color: var(--ink-mute);
+  padding: 2px 2px 10px;
+}
+.psplit {
+  border: none;
+  border-top: 1px solid var(--edge);
+  margin: 14px 0 4px;
+}
+.sugcols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 230px;
+}
+.sugcols > .treecol {
+  border-left: 1px solid var(--edge);
+  padding: 8px 12px 10px;
+}
+.sug {
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: none;
+  padding: 6px 10px;
+  font-size: 13.5px;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.sug.cur {
+  background: #f0ece0;
+}
+.sug .k {
+  font-family: var(--mono);
+  font-size: 12.5px;
+}
+.sug .colon {
+  opacity: 0.5;
+}
+.sug em {
+  font-style: normal;
+  background: var(--hl);
+  border-radius: 2px;
+}
+.sug .r {
+  margin-left: auto;
+  font-size: 11.5px;
+  color: var(--ink-mute);
+}
+.sug .t {
+  font-family: var(--serif);
+  font-size: 15px;
+}
+.sug .p {
+  font: 400 10.5px var(--mono);
+  color: var(--ink-mute);
+}
+.sugsec {
+  font-size: 11px;
+  color: var(--ink-mute);
+  padding: 8px 10px 3px;
+  border-top: 1px solid var(--edge);
+  background: #faf8f1;
+}
+.sugsec:first-child {
+  border-top: none;
+}
+/* Each heading now opens its own ARIA group, so it is always a first child;
+   the rule between «Filters» and «Best matches» comes back here. */
+[role="group"] + [role="group"] > .sugsec {
+  border-top: 1px solid var(--edge);
+}
+.pfoot {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 7px 12px;
+  border-top: 1px solid var(--edge);
+  font-size: 11px;
+  color: var(--ink-mute);
+  background: #faf8f1;
+}
+.helpgrid {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 5px 14px;
+  font-size: 13px;
+  margin: 4px 0 2px;
+}
+.helpgrid dt {
+  color: var(--ink-soft);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.helpgrid dd {
+  margin: 0;
+  color: var(--ink-mute);
+  font-family: var(--mono);
+  font-size: 11.5px;
+}
+
+/* ---- start page -------------------------------------------------------- */
+.home {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: var(--raised);
+}
+.homeinner {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 8vh 26px 60px;
+}
+.homebrand {
+  font-family: var(--serif);
+  font-size: 44px;
+  letter-spacing: -0.01em;
+  margin: 0 0 42px;
+}
+.ctxpick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ctxopt {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--edge-2);
+  background: var(--paper);
+  border-radius: 9px;
+  padding: 7px 13px;
+  font-size: 13.5px;
+  color: var(--ink-soft);
+}
+.ctxopt:hover {
+  border-color: var(--ink-mute);
+}
+.ctxopt.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 500;
+}
+.ctxopt .n {
+  font-size: 11.5px;
+  color: var(--ink-mute);
+}
+.ctxopt.on .n {
+  color: var(--accent);
+}
+.homesearch {
+  margin: 12px 0 0;
+}
+.homesearch .sw {
+  max-width: none;
+}
+/* What comes after the search no longer belongs to it — hence a clear gap. */
+.stacks {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 46px 0 0;
+}
+.stackbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--edge-2);
+  border-left: 3px solid var(--accent);
+  border-radius: 10px;
+  background: var(--paper);
+  font-size: 13.5px;
+  color: var(--ink-soft);
+}
+.stackbar b {
+  font-weight: 500;
+  color: var(--ink);
+}
+.stackbar button {
+  margin-left: auto;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: #fff;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 13px;
+  flex: none;
+}
+.stackbar.quiet {
+  border-left-color: var(--edge-2);
+}
+.stackbar.quiet button {
+  background: var(--raised);
+  color: var(--ink-soft);
+  border-color: var(--edge-2);
+}
+.dsec {
+  font-size: 11px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink-mute);
+  margin: 30px 0 8px;
+}
+
+/* ---- working body: list + detail -------------------------------------- */
+/* One page at a time since milestone 4d: the results page (`.results`) or
+   a note, entry or file (`.page`). The two-column grid of list and note is
+   gone, and with it its rules for wide and narrow screens — on a phone the
+   narrow one capped the list at 40% of the height (2026-10-03). */
+.workbody {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.rlist {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+/* The list does not answer the field yet: other text typed and not sent,
+   or a search on its way (docs/entwurf/suche-nach-bedeutung-im-editor.md
+   #tfx-341cf45). Blurred like the list behind an open search panel. */
+.rlist.waiting > :not(.searching) {
+  filter: blur(var(--search-backdrop-blur))
+    brightness(var(--search-backdrop-dim));
+  pointer-events: none;
+  user-select: none;
+  transition: filter 0.15s ease;
+}
+/* Behind an open search panel the whole page is blurred already. */
+body:has(.sbox.focus) .rlist.waiting > :not(.searching) {
+  filter: none;
+}
+.rlist > .searching {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 13px;
+  font-size: 13px;
+  color: var(--ink);
+}
+.spinner {
+  width: 14px;
+  height: 14px;
+  box-sizing: border-box;
+  border: 2px solid var(--edge);
+  border-top-color: var(--ink-mute);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+    border-top-color: var(--edge);
+  }
+  .rlist.waiting > :not(.searching) {
+    filter: opacity(0.45);
+    transition: none;
+  }
+}
+.ctx {
+  padding: 6px 13px 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--ink-mute);
+  flex-wrap: wrap;
+}
+.ctx.note {
+  border-bottom: 1px solid var(--edge);
+}
+.tok {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 6px;
+  padding: 1px 5px 1px 8px;
+  font-size: 11.5px;
+  background: #eef1ee;
+  border: 1px solid #cfdad6;
+  color: #28524e;
+  font-family: var(--mono);
+}
+.tok button {
+  border: none;
+  background: none;
+  padding: 0 2px;
+  opacity: 0.6;
+}
+.tok button:hover {
+  opacity: 1;
+}
+.rows {
+  overflow: auto;
+  flex: 1;
+  padding-bottom: 26px;
+}
+.rrow {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: none;
+  border-bottom: 1px solid var(--edge);
+  background: none;
+  padding: 8px 13px;
+}
+.rrow:hover {
+  background: var(--hover);
+}
+/* The mixed list's second block (entwurf suche-nach-bedeutung-im-editor
+   §8.3c): a quiet heading over the rows that came by meaning only. */
+.rsimilar {
+  margin: 14px 13px 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--edge);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-mute);
+  text-transform: none;
+}
+/* «Load more» under the list (Schritt 10): the next 100 rows. */
+.loadmore {
+  display: block;
+  margin: 12px 13px;
+  padding: 6px 12px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  background: none;
+  color: var(--accent);
+  font-size: 13px;
+}
+.loadmore:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+.loadmore:disabled {
+  color: var(--ink-mute);
+}
+.rrow.on {
+  background: var(--raised);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.rowhead {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.rowhead h4 {
+  flex: 1;
+  min-width: 0;
+  font: 400 15.5px var(--serif);
+  margin: 0 0 1px;
+}
+.rrow .s {
+  font-size: 12.5px;
+  color: var(--ink-mute);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: block;
+}
+/* Indented by the number of visible ancestors, not by heading level. */
+.rrow.lv1 {
+  padding-left: 29px;
+}
+.rrow.lv2 {
+  padding-left: 45px;
+}
+.rrow.lv1 h4,
+.rrow.lv2 h4 {
+  font-size: 14.5px;
+  color: var(--ink-soft);
+}
+.marker {
+  font-size: 11.5px;
+  color: var(--ink-mute);
+  white-space: nowrap;
+  flex: none;
+}
+.marker.flag {
+  color: var(--warn);
+}
+.grpwrap {
+  margin-top: 22px;
+}
+.grpwrap:first-child {
+  margin-top: 6px;
+}
+.grpwrap .rrow:last-child {
+  border-bottom: none;
+}
+/* The lines on precedence under a row (2026-11-19): part of the row, so
+   the row's line moves below them. */
+.rrow:has(+ .prec) {
+  border-bottom: none;
+  padding-bottom: 2px;
+}
+.prec {
+  padding: 0 13px 8px;
+  border-bottom: 1px solid var(--edge);
+  font-size: 12.5px;
+  color: var(--ink-mute);
+}
+.prec.lv1 {
+  padding-left: 29px;
+}
+.prec.lv2 {
+  padding-left: 45px;
+}
+.grpwrap .prec:last-child {
+  border-bottom: none;
+}
+.prec .pl {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.prec .linkish {
+  color: var(--ink-soft, var(--ink-mute));
+  font-family: inherit;
+}
+.prec .linkish:hover {
+  color: var(--accent);
+}
+/* The group head is a rubric, not an entry. */
+.grp {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: var(--paper);
+  padding: 5px 13px 7px;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  font-size: 11px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink-mute);
+}
+.grp::before,
+.grp::after {
+  content: "";
+  height: 1px;
+  background: var(--edge-2);
+  flex: 1;
+}
+.grp::before {
+  max-width: 14px;
+  flex: none;
+  width: 14px;
+}
+.grp:hover {
+  color: var(--ink-soft);
+}
+.grp b {
+  font-weight: 600;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* No title of its own (2026-11-13): said, quieter. */
+.grp b.untitled {
+  font-weight: 500;
+  font-style: italic;
+  color: var(--ink-mute);
+}
+.grp .gp {
+  font: 400 10.5px var(--mono);
+  letter-spacing: 0;
+  text-transform: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 45%;
+}
+.empty-list {
+  padding: 22px 16px;
+  color: var(--ink-mute);
+  font-size: 13px;
+}
+
+/* The results page (milestone 4d): the list alone, over the whole width.
+   The column of rows is capped so lines stay readable; the scroll bar stays
+   at the window edge, because the scrolling box is the full-width list. */
+.workbody.results .rlist {
+  flex: 1;
+}
+/* The page itself as light as the start page (2026-11-13; was --paper,
+   the same grey as the bar above). */
+/* The search panel open: the list behind it steps back. Clicks there only
+   close the panel (the field's outside-click), they open nothing. */
+.workbody.results {
+  transition: filter 0.15s ease;
+}
+body:has(.sbox.focus) .workbody.results {
+  filter: blur(var(--search-backdrop-blur))
+    brightness(var(--search-backdrop-dim));
+  pointer-events: none;
+  user-select: none;
+}
+.workbody.results {
+  background: var(--raised);
+}
+/* The sticky group heads take the page's colour, or they stand out as bands. */
+.workbody.results .grp {
+  background: var(--raised);
+}
+.workbody.results .rlist > .ctx,
+.workbody.results .rows > * {
+  box-sizing: border-box;
+  max-width: 860px;
+  margin-left: auto;
+  margin-right: auto;
+}
+.workbody.results .rows {
+  padding-left: 16px;
+  padding-right: 16px;
+}
+.workbody.results > .detail {
+  flex: 1;
+}
+
+/* Named for screen readers, not drawn: the page's heading (§7). */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.detail {
+  overflow: auto;
+  min-width: 0;
+  background: var(--raised);
+}
+/* Inside a note's section card: the card has the padding already. */
+.detail.compact {
+  background: none;
+}
+.detail.compact .dwrap {
+  padding: 4px 0 0;
+}
+.dhead {
+  padding: 14px 30px 10px;
+  border-bottom: 1px solid var(--edge);
+  position: sticky;
+  top: 0;
+  background: var(--raised);
+  z-index: 5;
+}
+.dhead > div {
+  max-width: 1212px;
+  margin: 0 auto;
+}
+/* The note title stays above every section heading (h1 is 25px). */
+.dhead h1 {
+  font: 400 30px var(--serif);
+  margin: 0 0 2px;
+}
+.dhead .p {
+  font: 400 10.5px var(--mono);
+  color: var(--ink-mute);
+}
+.note-file {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+/* The move was refused for references: why, and superseding instead. */
+.mv-refused .warn {
+  color: var(--warn);
+}
+.mv-supersede {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-left: 2px solid var(--edge-2);
+  background: #fbf9f3;
+}
+.mv-sup-facts {
+  margin: 4px 0;
+  padding-left: 18px;
+}
+.mv-sup-text {
+  margin: 6px 0;
+}
+.mv-sup-sec {
+  margin-top: 6px;
+}
+.mv-sup-body {
+  max-height: 9em;
+  overflow: auto;
+  white-space: pre-wrap;
+  font-family: var(--serif);
+  font-size: 13.5px;
+}
+.note-file .dialog {
+  flex-basis: 100%;
+  font-family: var(--sans);
+  font-size: 13px;
+}
+/* 2026-11-13: more room between the head and the note (was 14px). */
+.dwrap {
+  padding: 28px 34px 70px;
+  max-width: 1280px;
+  margin: 0 auto;
+  width: 100%;
+}
+.blank {
+  max-width: 560px;
+  margin: 48px auto 0;
+  padding: 0 26px;
+}
+.blank h2 {
+  font: 400 22px var(--serif);
+  margin: 0 0 6px;
+}
+.blank p {
+  color: var(--ink-mute);
+  font-size: 13.5px;
+  margin: 0 0 6px;
+}
+
+/* The last section ends without its dashed line: the solid line below it
+   ends the note, one line is enough (2026-11-13). */
+.sec-wrap:has(+ .hairline) > .nsec {
+  border-bottom: none;
+}
+/* Exactly one section is in work; the others are rendered text. */
+.nsec {
+  padding: 12px 0 8px;
+  border-bottom: 1px dashed var(--edge);
+  /* Room for the sticky head of a note page, measured (`--head-h`, set by
+     use-head-height.ts, 2026-11-13), plus a little air. Fixed values before
+     (120px, 168px, 150px) were right for one head and wrong for the next. */
+  scroll-margin-top: calc(var(--head-h, 110px) + 16px);
+}
+/* A resting section carries the floating «Edit» button, placed in the card
+   next to a click in its text. */
+.nsec.resting {
+  position: relative;
+}
+.float-edit {
+  position: absolute;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: var(--raised);
+  color: var(--accent);
+  font-size: 13px;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px #23201a26;
+  cursor: pointer;
+}
+/* Tinted, never see-through: the button lies over text, and --accent-soft
+   alone is 8 % opaque — the text shone through and the border struck it. */
+.float-edit:hover {
+  background:
+    linear-gradient(var(--accent-soft), var(--accent-soft)), var(--raised);
+}
+.nsec.focus {
+  background: var(--accent-soft);
+  border-radius: 9px;
+  padding: 12px 12px 10px;
+  margin: 0 -12px;
+  border-bottom: none;
+}
+.shead {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+/* Heading editor: the pen sits right of the title; its box takes the full
+   width below, like the other inline boxes. */
+.shead .heading-edit {
+  align-self: center;
+  width: 26px;
+  height: 26px;
+}
+.shead .heading-editor {
+  flex-basis: 100%;
+}
+.heading-editor-fields {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.he-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-mute);
+}
+.he-field.he-title {
+  flex: 1 1 18rem;
+}
+.he-field .search-box {
+  margin: 0;
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: 14px;
+  color: var(--ink);
+}
+.he-field select {
+  border: 1px solid var(--edge-2);
+  border-radius: 7px;
+  padding: 6px 9px;
+  background: var(--raised);
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+.heading-preview {
+  font-size: 13px;
+  color: var(--ink-soft);
+  margin: 4px 0 8px;
+}
+.heading-preview ul {
+  margin: 2px 0 6px;
+  padding-left: 1.2em;
+}
+.shead h2 {
+  font: 400 19px var(--serif);
+  margin: 0;
+}
+/* Section headings by level (NotePanel `headingLevel`): absolute sizes, h1
+   clearly largest, from h4 on body size (16.5px) in bold. */
+.shead h2.lvl-1 {
+  font-size: 25px;
+}
+.shead h2.lvl-2 {
+  font-size: 21px;
+}
+.shead h2.lvl-3 {
+  font-size: 18px;
+}
+.shead h2.lvl-4 {
+  font-size: 16.5px;
+  font-weight: 600;
+}
+.nsec:not(.focus) .shead h2 {
+  cursor: pointer;
+}
+.nsec:not(.focus) .shead h2:hover {
+  color: var(--accent);
+}
+.editmark {
+  border: none;
+  background: none;
+  color: var(--ink-mute);
+  padding: 2px 5px;
+  border-radius: 6px;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.nsec:hover .editmark,
+.editmark:focus-visible {
+  opacity: 1;
+}
+.editmark:hover {
+  color: var(--accent);
+  background: #f0ece0;
+}
+/* Our own tooltip (lib/ui/Tooltips.tsx), shown after 500 ms. */
+.tip {
+  position: fixed;
+  transform: translateX(-50%);
+  z-index: 100;
+  max-width: 260px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #2d2a24;
+  color: #fbf8f0;
+  font-size: 12px;
+  line-height: 1.35;
+  pointer-events: none;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+}
+
+/* Only the deviation is named; if all is normal, nothing stands here. */
+.dev {
+  font-size: 12px;
+  color: var(--ink-mute);
+  margin-top: 3px;
+}
+.dev .w {
+  color: var(--warn);
+}
+
+/* ---- Reading: details and review blocks (2026-11-11) ----------------------
+   A waiting section carries a short label in its line; opened, it is a
+   review block with «Confirm» and «Edit». The label replaces «Review»
+   beside the pen, so it keeps that button's colours: something waits. */
+.dev .rtag {
+  display: inline-block;
+  padding: 0 7px;
+  border: 1px solid #e3c9b4;
+  border-radius: 999px;
+  background: #fbf3ec;
+  color: #a5521e;
+  line-height: 18px;
+}
+.dev .rdone {
+  color: var(--accent);
+}
+/* The red «!» of an open contradiction, wherever the section appears. */
+.contra {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: -2px;
+  color: var(--warn);
+}
+.dev .contra {
+  margin-right: 4px;
+}
+.btn .contra {
+  margin-right: 6px;
+  color: inherit;
+}
+/* Alone in the line (nothing to report): flush with the heading, not
+   indented by the gap meant for what stands before it (2026-11-13). */
+.dev .dtoggle:first-child {
+  margin-left: 0;
+}
+.dev .dtoggle {
+  margin-left: 8px;
+  font-size: 12px;
+}
+/* No line at the left (2026-11-13): inside a review block it stood beside
+   the block's own stripe, a second frame for nothing. */
+.rdetails {
+  margin: 8px 0 4px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: #fbf9f3;
+  font-size: 12.5px;
+}
+.rmeta {
+  color: var(--ink-soft);
+  line-height: 1.6;
+}
+.rmeta .same {
+  color: var(--ink-mute);
+}
+.rcontext {
+  margin-top: 6px;
+}
+.rcontext .rel-group {
+  margin-top: 6px;
+}
+/* An open review block: a quiet frame, so the eye finds where to decide. */
+.nsec.rblock {
+  padding-left: 12px;
+  border-left: 3px solid #e3c9b4;
+}
+.rb-act {
+  margin-top: 10px;
+}
+.nsec .shead h2:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* A heading the page put the focus on (a page's title, a run's entry; both
+   get `tabindex="-1"` for it) shows no outline: it is not a control, the
+   focus is there for a screen reader to announce where one landed, and the
+   card's flash shows the eye (2026-11-13). Before, the browser drew its
+   focus ring around it after Enter in the search — read as a stray frame. */
+h1[tabindex="-1"]:focus,
+.nsec .shead h2[tabindex="-1"]:focus {
+  outline: none;
+}
+/* The top of a note being read: base values, then once why sections wait. */
+.nsummary {
+  margin: 0 0 10px;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+.nbase {
+  color: var(--ink-mute);
+}
+.nwait {
+  margin-top: 4px;
+  color: #a5521e;
+}
+.nwait > svg {
+  vertical-align: -2px;
+  margin-right: 5px;
+}
+.nwait .linkish {
+  font-size: 12.5px;
+}
+.nwhy {
+  margin: 4px 0 0 20px;
+  padding: 0;
+  color: var(--ink-soft);
+}
+.nsec .m {
+  font-size: 11.5px;
+  color: var(--ink-mute);
+  margin-top: 3px;
+}
+.secbody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+.seccol {
+  max-width: 100ch;
+  min-width: 0;
+}
+.secmeta {
+  min-width: 0;
+}
+@media (min-width: 1280px) {
+  .secbody {
+    grid-template-columns: minmax(0, 1fr) clamp(250px, 20%, 310px);
+    column-gap: 40px;
+    align-items: start;
+  }
+  .secmeta .axes {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    margin: 0 0 10px;
+  }
+  .secmeta .axis {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 5px 0;
+    border-bottom: 1px solid var(--edge);
+    flex-wrap: wrap;
+  }
+  .secmeta .axis select,
+  .secmeta .axis-type-input {
+    max-width: 170px;
+  }
+}
+/* A fixed size: scaling only the prose would tip it against labels and lists. */
+.prose {
+  font-family: var(--serif);
+  font-size: 16.5px;
+  line-height: 1.66;
+  margin: 9px 0 10px;
+  color: #332f27;
+}
+.prose p {
+  margin: 0 0 0.7em;
+  white-space: pre-wrap;
+}
+.prose p:last-child {
+  margin-bottom: 0;
+}
+.prose ul,
+.prose ol {
+  margin: 0 0 0.7em;
+  padding-left: 1.3em;
+}
+.prose a {
+  color: var(--accent);
+}
+.prose blockquote {
+  margin: 0 0 0.7em;
+  padding-left: 12px;
+  border-left: 3px solid var(--edge-2);
+  color: var(--ink-soft);
+}
+.prose hr {
+  border: none;
+  border-top: 1px solid var(--edge);
+  margin: 1em 0;
+}
+/* GFM task lists: the checkbox replaces the bullet. Display only. */
+.prose .task-list {
+  list-style: none;
+  padding-left: 0.2em;
+}
+.prose .task-item {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5em;
+}
+.prose .task-item input {
+  flex: none;
+  margin: 0;
+  accent-color: var(--accent);
+  transform: translateY(0.1em);
+  cursor: default;
+}
+.prose .task-item[data-checked="true"] > span {
+  color: var(--ink-mute);
+}
+/* GFM tables: scroll sideways instead of overflowing the card. */
+.prose-table {
+  overflow-x: auto;
+  margin: 0 0 0.9em;
+}
+.prose table {
+  border-collapse: collapse;
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+.prose th,
+.prose td {
+  border: 1px solid var(--edge);
+  padding: 5px 9px;
+  vertical-align: top;
+  text-align: left;
+}
+.prose th {
+  background: var(--paper);
+  font-weight: 600;
+}
+.prose td code,
+.prose th code {
+  white-space: nowrap;
+}
+.prose-raw {
+  white-space: pre-wrap;
+  font-family: var(--mono);
+  font-size: 12.5px;
+}
+.prose-image-alt {
+  color: var(--ink-mute);
+}
+.prose-code {
+  font: 12.5px/1.5 var(--mono);
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  padding: 8px 10px;
+  overflow: auto;
+}
+/* In work: the text is the input — no frame, no mode switch. */
+.milkdown-host {
+  margin: 9px 0 10px;
+}
+/* Task items in the editor: a real checkbox in the bullet's place. */
+.milkdown-host li.task-item {
+  list-style: none;
+  display: flex;
+  align-items: baseline;
+  gap: 0.5em;
+  margin-left: -1.2em;
+}
+.milkdown-host li.task-item::before,
+.milkdown-host li.task-item::marker {
+  content: none;
+}
+.milkdown-host .task-box {
+  flex: none;
+  user-select: none;
+}
+.milkdown-host .task-box input {
+  margin: 0;
+  accent-color: var(--accent);
+  transform: translateY(0.1em);
+  cursor: pointer;
+}
+.milkdown-host .task-content {
+  flex: 1;
+  min-width: 0;
+}
+.milkdown-host li.task-item[data-checked="true"] > .task-content {
+  color: var(--ink-mute);
+}
+/* Tables in the editor: the same grid as in the resting view, plus the
+   cell selection prosemirror-tables draws. */
+.milkdown-host .tableWrapper,
+.milkdown-host table {
+  overflow-x: auto;
+}
+.milkdown-host table {
+  border-collapse: collapse;
+  margin: 0 0 0.9em;
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+.milkdown-host th,
+.milkdown-host td {
+  border: 1px solid var(--edge-2);
+  padding: 5px 9px;
+  min-width: 4em;
+  vertical-align: top;
+  position: relative;
+}
+.milkdown-host th {
+  background: var(--paper);
+  font-weight: 600;
+}
+.milkdown-host th p,
+.milkdown-host td p {
+  margin: 0;
+}
+.milkdown-host .selectedCell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--accent-soft);
+  pointer-events: none;
+}
+.tb-menu button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.tb-menu [role="menuitemradio"][aria-checked="true"] {
+  color: var(--accent);
+  font-weight: 500;
+}
+.tb-sep {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--edge);
+  border: none;
+}
+/* ---- editor toolbar ----------------------------------------------------- */
+/* Quiet until used: icon buttons without frames, one hairline below. Pressed
+   formats take the accent, like every other «this is on» in the editor. */
+.md-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+  padding: 2px 0 6px;
+  margin-top: 6px;
+  border-bottom: 1px solid var(--edge);
+}
+.tb-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+}
+.tb-group + .tb-group {
+  padding-left: 10px;
+  border-left: 1px solid var(--edge);
+}
+.tb-group.tb-end {
+  margin-left: auto;
+}
+.tb-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 30px;
+  height: 28px;
+  padding: 0 6px;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink-soft);
+  font-size: 12.5px;
+}
+.tb-btn:hover:not(:disabled) {
+  background: #f0ece0;
+  color: var(--ink);
+}
+.tb-btn[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: #2f6f6a33;
+  color: var(--accent);
+}
+.tb-btn:disabled {
+  opacity: 0.35;
+}
+.tb-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.tb-btn[data-state="open"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.milkdown-host .milkdown,
+.milkdown-host .editor {
+  background: transparent !important;
+}
+.milkdown-host .editor {
+  font: 400 16.5px/1.66 var(--serif) !important;
+  color: var(--ink);
+  outline: none;
+  padding: 0 !important;
+  min-height: 2em;
+}
+.milkdown-host .editor:focus {
+  background: #fffdf7 !important;
+  box-shadow: 0 0 0 7px #fffdf7;
+  border-radius: 2px;
+}
+.callout {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  background: var(--paper);
+  padding: 9px 11px;
+  margin: 9px 0 2px;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+.callout svg {
+  flex: none;
+  color: var(--warn);
+  margin-top: 1px;
+}
+.callout b {
+  font-weight: 500;
+  color: var(--ink);
+}
+.callout-reason {
+  font: 400 11px var(--mono);
+  color: var(--ink-mute);
+}
+.banner {
+  border: 1px solid var(--edge-2);
+  background: #f2eee2;
+  border-radius: 9px;
+  padding: 9px 12px;
+  margin-bottom: 12px;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+.banner.q {
+  background: #f8ece5;
+  border-color: #dcc3b7;
+  color: #7d4530;
+}
+/* Quarantined text: one text node, pre-wrap, never rendered. */
+/* A proposal to an existing section: today and the proposal side by side
+   (Schritt 9, 2026-11-20). */
+.proposal-sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+@media (max-width: 720px) {
+  .proposal-sides { grid-template-columns: 1fr; }
+}
+
+.quarantine-body {
+  font: 400 16px/1.66 var(--serif);
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin: 9px 0 6px;
+  color: #332f27;
+}
+.hint {
+  font-size: 12.5px;
+  color: var(--ink-mute);
+  max-width: 72ch;
+}
+
+/* ---- axes -------------------------------------------------------------- */
+.axes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  align-items: flex-end;
+  margin: 14px 0 10px;
+}
+.axis {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.axis > label {
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-mute);
+}
+.axis select,
+.axis-type-input {
+  border: 1px solid var(--edge-2);
+  color: var(--ink-soft);
+  border-radius: 7px;
+  padding: 4px 9px;
+  background: var(--raised);
+  font-size: 13px;
+}
+.axis select:hover {
+  border-color: var(--ink-mute);
+}
+.axis-type-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.axis-type-input {
+  min-width: 9rem;
+}
+.axis-type-set {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+.trust-chip {
+  color: var(--ink-soft);
+  padding: 4px 2px;
+  font-size: 13px;
+}
+.trust-unconfirmed,
+.trust-blocked {
+  color: var(--warn);
+}
+.trust-actions {
+  margin-top: 4px;
+}
+.axis .dialog {
+  flex-basis: 100%;
+}
+/* Typed but not written yet: leaving the field keeps the draft, so it has to
+   look unfinished. */
+.axis-type-input[data-dirty] {
+  border-color: var(--warn);
+}
+.axis-type-hint {
+  font-size: 11.5px;
+  color: var(--warn);
+}
+.curate-similar ul {
+  list-style: none;
+  margin: 6px 0 8px;
+  padding: 0;
+}
+.curate-similar li {
+  margin: 3px 0;
+}
+
+/* ---- term combobox (Ark UI, headless) ---------------------------------- */
+/* Ark only sets data-scope/data-part/data-state; the look lives here. The
+   list sits next to the field (no portal) and is positioned by Ark. */
+.term-combobox,
+[data-scope="combobox"][data-part="control"] {
+  display: inline-flex;
+  min-width: 0;
+}
+[data-scope="combobox"][data-part="content"] {
+  background: var(--raised);
+  border: 1px solid var(--edge-2);
+  border-radius: 9px;
+  box-shadow: 0 12px 34px #23201a26;
+  padding: 4px;
+  min-width: var(--reference-width);
+  width: max-content;
+  max-width: min(24rem, 90vw);
+  max-height: 260px;
+  overflow: auto;
+  z-index: 30;
+}
+[data-scope="combobox"][data-part="content"]:focus {
+  outline: none;
+}
+[data-scope="combobox"][data-part="item"] {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+[data-scope="combobox"][data-part="item"][data-highlighted] {
+  background: #f2eee2;
+  color: var(--ink);
+}
+/* The trailing «not curated – review» entry: a way to the decision, not a
+   value, so it is set apart from the terms. */
+[data-scope="combobox"][data-part="item"][data-unknown] {
+  color: var(--warn);
+  font-size: 12.5px;
+  white-space: normal;
+}
+[data-scope="combobox"][data-part="item"][data-unknown]:not(:first-child) {
+  margin-top: 3px;
+  border-top: 1px solid var(--edge);
+  border-radius: 0 0 6px 6px;
+}
+/* In a box the field spans the width, like the plain input it replaced. */
+.dialog .term-combobox,
+.dialog .term-combobox [data-part="control"] {
+  display: flex;
+  width: 100%;
+}
+/* As a drop-down (the type of a new section): the chevron sits inside the
+   field's right edge and opens the full list. */
+[data-scope="combobox"][data-part="control"]:has(.term-combobox-trigger) {
+  position: relative;
+}
+[data-scope="combobox"][data-part="control"]:has(.term-combobox-trigger) input {
+  padding-right: 32px;
+}
+.term-combobox-trigger {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  background: none;
+  color: var(--ink-mute);
+  cursor: pointer;
+  border-radius: 5px;
+}
+.term-combobox-trigger:hover {
+  color: var(--ink);
+  background: #f2eee2;
+}
+.term-combobox-note {
+  margin-left: auto;
+  padding-left: 12px;
+  font-size: 11.5px;
+  color: var(--ink-mute);
+  white-space: nowrap;
+}
+.term-combobox-empty {
+  padding: 4px 8px;
+  font-size: 12.5px;
+  color: var(--ink-mute);
+}
+/* The hint alone is not a choice: clicks go through it (TermCombobox). */
+.term-combobox-positioner.only-hint,
+.term-combobox-positioner.only-hint * {
+  pointer-events: none !important;
+}
+
+/* ---- related ------------------------------------------------------------ */
+/* Collapsed, only what asks for action shows. */
+.related {
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  background: var(--paper);
+  margin: 8px 0 6px;
+  overflow: hidden;
+}
+.related.plain {
+  border-color: transparent;
+  background: none;
+  margin-left: -11px;
+}
+.relhead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  border: none;
+  background: none;
+  padding: 8px 11px;
+  text-align: left;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+  flex-wrap: wrap;
+}
+.relhead:hover {
+  background: #f0ece0;
+}
+.relhead .rc {
+  color: var(--warn);
+}
+.chev {
+  display: inline-flex;
+  transition: transform 0.15s;
+}
+.chev.open {
+  transform: rotate(90deg);
+}
+.rel-badge {
+  border: 1px solid #dcb8ad;
+  color: var(--warn);
+  border-radius: 999px;
+  padding: 0 8px;
+  font-size: 11.5px;
+}
+.relbody {
+  border-top: 1px solid var(--edge);
+  padding: 4px 0 8px;
+  background: var(--raised);
+}
+.relbody .rel-group {
+  padding: 4px 11px 0;
+  margin-bottom: 8px;
+}
+.relrow-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.relrow-wrap.warn {
+  background: #fdf6f3;
+}
+.relrow-wrap.warn .k {
+  color: var(--warn);
+}
+.relrow {
+  display: grid;
+  grid-template-columns: 120px 1fr auto;
+  gap: 10px;
+  padding: 6px 4px;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: none;
+  border-top: 1px solid var(--edge);
+  font-size: 13px;
+  align-items: baseline;
+}
+.relrow:hover:not(:disabled) {
+  background: #f2eee2;
+}
+.relrow .k {
+  font-size: 11.5px;
+  color: var(--ink-mute);
+}
+.relrow .t {
+  font-family: var(--serif);
+  font-size: 15px;
+}
+.relrow .sub {
+  display: block;
+  font: 400 10.5px var(--mono);
+  color: var(--ink-mute);
+}
+.origin {
+  font: 400 10.5px var(--mono);
+  color: var(--ink-mute);
+}
+.relfoot {
+  padding: 6px 11px 0;
+}
+.rel-add {
+  padding: 8px 11px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.rel-add label,
+.rel-note-edit label {
+  font-size: 12px;
+  color: var(--ink-soft);
+  margin-top: 4px;
+}
+/* The note of an edge: under the target, quiet, in the reading face. */
+.rel-note {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  font-style: italic;
+  color: var(--ink-soft);
+  white-space: normal;
+}
+.rel-note::before {
+  content: "– ";
+}
+/* ---- note page: levels and reading ------------------------------------ */
+/* No indent and no guide line per level: the heading sizes say the level
+   (reverted 2026-11-13; from 2026-11-09 a subsection was indented with a
+   line, which read as one more frame beside the review block's stripe). */
+/* The outline beside the path; its box opens below the button. */
+.tocwrap {
+  position: relative;
+  display: inline-flex;
+}
+.tocwrap .tocbtn {
+  padding: 2px 9px;
+  font-size: 12px;
+  border-radius: 6px;
+}
+.tocwrap .toc {
+  left: 0;
+  right: auto;
+  /* Not the path's small grey monospace it sits beside. */
+  font: 400 13px var(--sans);
+  color: var(--ink);
+}
+/* Wide screens: the outline as a column beside the note, staying in view. */
+.dwrap.has-side {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  column-gap: 28px;
+  max-width: 1560px;
+}
+.dwrap.has-side > * {
+  grid-column: 2;
+}
+.dwrap.has-side > .toc-side {
+  grid-column: 1;
+  grid-row: 1 / span 999;
+  align-self: start;
+  position: sticky;
+  /* Below the measured head, by the note's own top padding: so it starts
+     level with the note's first line and stays there (2026-11-13; with a
+     fixed 110/158px it began lower than the note, which looked unfinished). */
+  top: calc(var(--head-h, 110px) + 28px);
+  max-height: calc(100vh - var(--head-h, 110px) - 48px);
+  overflow: auto;
+  padding: 0 0 12px;
+  border-right: 1px solid var(--edge);
+}
+.toc-side ul {
+  list-style: none;
+  margin: 0;
+  padding: 0 8px 0 0;
+}
+.toc-side .psec {
+  padding: 0 8px 6px;
+}
+/* With the column there, the button beside the path is not needed. */
+@media (min-width: 1400px) {
+  .tocwrap {
+    display: none;
+  }
+}
+
+/* Where the section in work sits: note › parent › … */
+.crumbs {
+  font-size: 12px;
+  color: var(--ink-mute);
+  margin: 0 0 2px;
+}
+/* A quiet ×: the way out with words sits beside Save (2026-11-14). */
+.shead .sec-close {
+  margin-left: auto;
+  order: 9;
+  align-self: flex-start;
+  width: 28px;
+  height: 28px;
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-mute);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.shead .sec-close:hover {
+  color: var(--ink);
+  background: var(--hover);
+}
+.shead .sec-close:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Who wins an exception: plain, under the address. */
+.rel-wins {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--ink);
+}
+.rel-note-count,
+.rel-term-desc {
+  font-size: 11.5px;
+}
+.rel-note-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 4px 10px 124px;
+}
+.rel-matches {
+  display: flex;
+  flex-direction: column;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.rel-matches .relrow {
+  grid-template-columns: 1fr;
+}
+.rel-picked .t {
+  font-family: var(--serif);
+  font-size: 15px;
+}
+.rel-picked .sub {
+  font: 400 10.5px var(--mono);
+  color: var(--ink-mute);
+}
+.rel-resolve-option {
+  display: block;
+  font-size: 13px;
+  line-height: 1.45;
+  padding: 2px 0;
+}
+.rel-resolve-option.disabled {
+  color: var(--ink-mute);
+}
+.rel-resolve .warn {
+  color: var(--warn);
+}
+@media (max-width: 640px) {
+  .rel-note-edit {
+    padding-left: 4px;
+  }
+}
+
+/* ---- actions and buttons ---------------------------------------------- */
+.act {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 14px 0 2px;
+  align-items: center;
+  position: relative;
+}
+.btn {
+  border: 1px solid var(--edge-2);
+  background: var(--raised);
+  color: var(--ink-soft);
+  border-radius: 7px;
+  padding: 5px 12px;
+  font-size: 13px;
+}
+.btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.btn-primary,
+.btn.btn-primary {
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: #fff;
+  border-radius: 7px;
+  padding: 5px 12px;
+  font-size: 13px;
+}
+.btn-primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+  color: #fff;
+}
+.btn-secondary {
+  background: var(--raised);
+  color: var(--ink-soft);
+  border-color: var(--edge-2);
+}
+.btn-danger,
+.btn.btn-danger {
+  background: var(--raised);
+  color: var(--warn);
+  border: 1px solid #dcb8ad;
+  border-radius: 7px;
+  padding: 5px 12px;
+  font-size: 13px;
+}
+.btn-tiny {
+  border: 1px solid var(--edge-2);
+  background: var(--raised);
+  color: var(--ink-soft);
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 12px;
+}
+.btn-tiny:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.btn-tiny.active {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+.btn-tiny.danger {
+  color: var(--warn);
+  border-color: #dcb8ad;
+}
+.btn-small {
+  padding: 1px 8px;
+  font-size: 12px;
+}
+.btn-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.inline-confirm,
+.inline-form {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.inline-form .search-box {
+  margin: 0;
+  min-width: 200px;
+}
+.linkish {
+  border: none;
+  background: none;
+  color: var(--accent);
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  font-size: inherit;
+}
+
+/* The edges in the line under a resting section's title. */
+.edgeline .linkish {
+  color: var(--ink-soft, var(--ink-mute));
+  font-family: inherit;
+}
+.edgeline .linkish:hover {
+  color: var(--accent);
+}
+
+/* ---- floating messages ------------------------------------------------- */
+.recall {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--raised);
+  border: 1px solid var(--edge-2);
+  border-left: 3px solid var(--accent);
+  border-radius: 10px;
+  padding: 9px 10px 9px 14px;
+  box-shadow: 0 10px 30px #23201a1f;
+  font-size: 13.5px;
+  color: var(--ink-soft);
+}
+.statusline {
+  position: fixed;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: var(--paper);
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  box-shadow: 0 6px 20px #23201a26;
+  z-index: 90;
+}
+.statusline.err {
+  background: var(--warn);
+}
+
+/* ---- settings modal ---------------------------------------------------- */
+.scrim {
+  position: fixed;
+  inset: 0;
+  background: #23201a3a;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 26px;
+}
+.modal {
+  width: min(1000px, 96vw);
+  height: min(680px, 90vh);
+  background: var(--raised);
+  border: 1px solid var(--edge-2);
+  border-radius: 14px;
+  box-shadow: 0 26px 80px #23201a33;
+  display: grid;
+  grid-template-columns: 252px minmax(0, 1fr);
+  overflow: hidden;
+}
+.mnav {
+  border-right: 1px solid var(--edge);
+  background: #f4f1e8;
+  padding: 12px 10px;
+  overflow: auto;
+  position: relative;
+}
+.msearch {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--edge-2);
+  background: var(--raised);
+  border-radius: 8px;
+  padding: 5px 8px;
+  margin-bottom: 10px;
+  color: var(--ink-mute);
+}
+.msearch input {
+  border: none;
+  outline: none;
+  background: none;
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--ink);
+}
+.mdrop {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: 46px;
+  background: var(--raised);
+  border: 1px solid var(--edge-2);
+  border-radius: 9px;
+  box-shadow: 0 12px 34px #23201a26;
+  z-index: 5;
+  padding: 5px;
+  max-height: 320px;
+  overflow: auto;
+}
+.mgroup {
+  font-size: 11px;
+  color: var(--ink-mute);
+  margin: 12px 8px 4px;
+}
+.mgroup-inline {
+  color: var(--ink-mute);
+  font-size: 11.5px;
+}
+.mitem {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  border: none;
+  background: none;
+  text-align: left;
+  padding: 6px 9px;
+  border-radius: 7px;
+  font-size: 13.5px;
+  color: var(--ink-soft);
+}
+.mitem:hover {
+  background: #e9e5d8;
+}
+.mitem.on {
+  background: var(--raised);
+  color: var(--ink);
+  font-weight: 500;
+  box-shadow: inset 0 0 0 1px var(--edge-2);
+}
+.mbody {
+  padding: 20px 24px;
+  overflow: auto;
+}
+.mhead {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.mhead > div {
+  flex: 1;
+}
+.mbody h2 {
+  font: 400 22px var(--serif);
+  margin: 0 0 3px;
+}
+.mbody .lead {
+  color: var(--ink-mute);
+  font-size: 13px;
+  margin: 0 0 18px;
+}
+.setting {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--edge);
+  flex-wrap: wrap;
+}
+.setting .txt {
+  flex: 1;
+  min-width: 240px;
+}
+.setting .txt b {
+  font-weight: 500;
+}
+.setting .txt p {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--ink-mute);
+}
+.setting select {
+  border: 1px solid var(--edge-2);
+  border-radius: 7px;
+  padding: 6px 9px;
+  background: var(--paper);
+}
+.toggle {
+  width: 42px;
+  height: 24px;
+  border-radius: 14px;
+  border: 1px solid var(--edge-2);
+  background: #e6e1d4;
+  position: relative;
+  flex: none;
+  padding: 0;
+}
+.toggle.on {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.toggle span {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  transition: left 0.15s;
+}
+.toggle.on span {
+  left: 21px;
+}
+.mbody table,
+table.deliveries {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+.mbody th {
+  text-align: left;
+  font-weight: 500;
+  font-size: 11.5px;
+  color: var(--ink-mute);
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--edge);
+  background: #f7f4ec;
+}
+.mbody td {
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--edge);
+}
+/* The static preview must not look live. */
+.mock table {
+  opacity: 0.6;
+}
+.mock .banner {
+  border-style: dashed;
+}
+table.deliveries td.query {
+  max-width: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+table.deliveries tr.flagged td {
+  font-weight: 600;
+}
+
+/* ---- retained panels (bundles, vocabulary, merge, dialogs) ------------ */
+.eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-mute);
+  margin: 14px 0 6px;
+}
+.meta {
+  color: var(--ink-mute);
+  font-size: 12.5px;
+}
+.rel-hint {
+  font-size: 12.5px;
+  color: var(--ink-mute);
+  margin: 0 0 6px;
+  line-height: 1.45;
+}
+.rel-group {
+  margin-bottom: 14px;
+}
+.rel-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  padding: 6px 8px;
+  border-radius: 7px;
+}
+button.rel-item:hover {
+  background: var(--hover);
+}
+.rel-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.rel-row .rel-item {
+  flex: 1;
+}
+.rel-name {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-soft);
+  margin-right: 4px;
+}
+.rel-pending {
+  border-left: 3px solid var(--warn);
+  padding-left: 8px;
+}
+.search-box {
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--edge-2);
+  border-radius: 7px;
+  background: var(--raised);
+  margin-bottom: 8px;
+}
+.note-item {
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  padding: 7px 8px;
+  border-radius: 7px;
+  display: block;
+}
+.note-item:hover {
+  background: var(--hover);
+}
+.note-item .file,
+.file {
+  color: var(--ink-mute);
+  font: 400 11px var(--mono);
+}
+.dialog,
+.heading-dialog,
+.review-box,
+.vocab-dialog,
+.create-section {
+  border: 1px solid var(--edge-2);
+  border-radius: 9px;
+  padding: 10px 12px;
+  margin: 10px 0;
+  background: var(--paper);
+}
+.heading-dialog,
+.review-box,
+.vocab-dialog {
+  border-left: 3px solid var(--warn);
+}
+/* ---- the section dialog (CreateSection) ---------------------------------
+   Labels are always visible: a prefilled field shows no placeholder, which is
+   how the type field ended up with no name at all. Same label look as the
+   heading editor (.he-field). */
+.create-section {
+  padding: 14px 16px 16px;
+  margin: 14px 0;
+}
+.create-section .cs-head {
+  margin-top: 0;
+}
+.cs-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 14px;
+  margin-bottom: 10px;
+}
+.cs-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+.cs-field:first-child {
+  flex: 2 1 20rem;
+}
+.cs-label {
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-mute);
+}
+.cs-field .search-box {
+  margin: 0;
+}
+.cs-where {
+  margin: 0 0 2px;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+.create-section .btn-row {
+  margin-top: 12px;
+}
+.cs-draft .milkdown-host,
+.cs-draft .md-editor {
+  background: var(--raised);
+  border-radius: 7px;
+}
+.cs-draft .md-editor {
+  border: 1px solid var(--edge-2);
+  margin-top: 8px;
+}
+/* The text inside the frame keeps off its edges, and the focus glow of the
+   unframed editor (a 7px shadow) is not drawn here: it painted over the
+   frame's left and right border (found 2026-11-13). */
+.cs-draft .milkdown-host {
+  padding: 0 12px;
+}
+.cs-draft .milkdown-host .editor:focus {
+  box-shadow: none;
+  background: transparent !important;
+}
+/* A type the vocabulary does not know, caught before the text. */
+.cs-type-unknown {
+  margin: 10px 0 2px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #fbf3ec;
+  border: 1px solid #ecd6c4;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+.cs-type-unknown p {
+  margin: 0;
+}
+.cs-type-unknown .btn-row {
+  margin-top: 8px;
+}
+.cs-draft-title {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-bottom: 4px;
+}
+.cs-draft-title strong {
+  font-size: 15px;
+}
+.cs-edit {
+  font-size: 12.5px;
+}
+.cs-problem {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  color: var(--warn);
+}
+
+/* Unsaved text and a way out: asked as a modal, so the page stays where the
+   person clicked (an inline box had to scroll itself into view). */
+.leave-modal {
+  width: min(460px, 92vw);
+  background: var(--raised);
+  border: 1px solid var(--edge-2);
+  border-left: 3px solid var(--warn);
+  border-radius: 12px;
+  box-shadow: 0 26px 80px #23201a33;
+  padding: 18px 20px 16px;
+}
+.leave-modal-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+  margin: 0 0 6px;
+}
+.leave-modal .btn-row {
+  margin-top: 14px;
+}
+.btn.leave-discard {
+  color: var(--warn);
+}
+
+/* Adding a section, visible in the action bar of the section in work. */
+.act-add {
+  display: inline-flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* Said when a heading is typed: what to do instead, right where it happened. */
+.md-hint {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin: 6px 0;
+  padding: 7px 10px;
+  border: 1px solid var(--edge-2);
+  border-left: 3px solid var(--accent);
+  border-radius: 7px;
+  background: var(--accent-soft);
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+.md-hint-text {
+  flex: 1 1 16rem;
+}
+.md-hint-actions {
+  display: inline-flex;
+  gap: 6px;
+}
+.md-hint-close {
+  border: 0;
+  background: transparent;
+  color: var(--ink-mute);
+  font-size: 16px;
+  line-height: 1;
+  padding: 0 2px;
+}
+.md-hint-close:hover {
+  color: var(--ink);
+}
+
+.review-box .eyebrow {
+  margin-top: 0;
+}
+.dialog-title {
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+/* Room between a hint and the field below it: the focused field's ring is
+   drawn outside its box and otherwise covered the hint's last line. */
+.dialog > .meta {
+  margin-bottom: 8px;
+  line-height: 1.45;
+}
+/* The buttons of a box: one height, set apart from the field above and the
+   note below (2026-11-09: «Abbrechen» was smaller than the primary button,
+   and the note sat right under the buttons). */
+.dialog .dialog-actions {
+  margin: 12px 0 0;
+  gap: 8px;
+}
+.dialog .dialog-actions .btn-primary,
+.dialog .dialog-actions .btn-tiny {
+  padding: 5px 12px;
+  font-size: 13px;
+  line-height: 1.3;
+  border-radius: 7px;
+}
+.dialog .dialog-actions + .meta {
+  margin-top: 10px;
+}
+/* File defaults: each field on its own line, its label above it with room
+   for the focus ring; the select styled like the inputs. */
+.fd-form > label {
+  display: block;
+  margin: 10px 0 6px;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+.fd-form > .search-box {
+  margin-bottom: 0;
+}
+/* The defaults below the note's title, as a group of their own. */
+.fd-form > .fd-sub {
+  margin: 16px 0 2px;
+  padding-top: 12px;
+  border-top: 1px solid var(--edge);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-mute);
+}
+.fd-form > select {
+  display: block;
+  padding: 6px 9px;
+  border: 1px solid var(--edge-2);
+  border-radius: 7px;
+  background: var(--raised);
+  color: var(--ink);
+  font-size: 14px;
+}
+.dialog-actions,
+.inbox-actions,
+.vocab-actions,
+.merge-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.heading-list {
+  margin: 4px 0 8px 1.1rem;
+  padding: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.proposed-changes {
+  border: 1px solid var(--edge-2);
+  border-left: 3px solid var(--accent);
+  border-radius: 9px;
+  padding: 9px 12px;
+  margin: 9px 0;
+  background: var(--paper);
+  font-size: 13px;
+}
+.proposed-changes ul {
+  margin: 6px 0;
+  padding-left: 1.1rem;
+}
+.previous-body {
+  border: 1px dashed var(--edge-2);
+  border-radius: 9px;
+  padding: 8px 12px;
+  margin: 9px 0;
+  background: var(--paper);
+}
+.previous-body > summary {
+  cursor: pointer;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+.previous-body pre {
+  white-space: pre-wrap;
+  font: 13px/1.5 var(--serif);
+  margin: 8px 0;
+}
+/* Both versions of a section side by side after a refused save (ADR 0019):
+   the stored one left, as in the merge view's order old → new. */
+.changed-compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.changed-compare pre {
+  white-space: pre-wrap;
+  font: 13px/1.5 var(--serif);
+  margin: 4px 0 8px;
+}
+.hairline {
+  border: 0;
+  border-top: 1px solid var(--edge);
+  margin: 18px 0;
+}
+.bundle-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.reset-box {
+  border-left: 3px solid var(--warn);
+}
+.revert-help {
+  border: 1px solid var(--edge-2);
+  border-radius: 7px;
+  padding: 8px 10px;
+  margin-top: 6px;
+  background: var(--paper);
+}
+.revert-help pre {
+  white-space: pre-wrap;
+  font: 12px/1.5 var(--mono);
+  background: #0000000a;
+  padding: 6px 8px;
+  border-radius: 4px;
+}
+.ns-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 3px 0;
+  font-size: 13px;
+}
+.ns-row.plain {
+  opacity: 0.62;
+}
+.ns-mark {
+  color: var(--accent);
+  font-size: 10px;
+}
+.ns-mark.plain {
+  color: var(--ink-mute);
+}
+.ns-path {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ns-count {
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: #0000000f;
+}
+.ns-readers {
+  font-size: 11px;
+  color: var(--ink-mute);
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.folder-note {
+  font-style: italic;
+}
+.folder-kind {
+  border: none;
+  padding: 0;
+  margin: 8px 0;
+}
+.folder-kind legend {
+  font-weight: 600;
+  padding: 0 0 6px;
+}
+.folder-kind label {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 6px 0;
+  font-size: 13px;
+}
+.tree-warnings {
+  border-left: 3px solid var(--warn);
+  padding-left: 8px;
+  margin: 8px 0;
+  font-size: 12.5px;
+}
+.tree-warnings.clean {
+  border-left-color: var(--accent);
+  color: var(--ink-mute);
+}
+/* The inbox fill level is permanent, never a badge that appears on trouble. */
+.inbox-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+}
+.inbox-count {
+  font-variant-numeric: tabular-nums;
+  min-width: 20px;
+  text-align: center;
+  padding: 1px 7px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 11px;
+}
+.inbox-item {
+  padding: 4px 0 8px;
+  border-bottom: 1px solid var(--edge);
+}
+.vocab-row {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--edge);
+}
+.vocab-term {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.vocab-kinds {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.vocab-add {
+  margin-bottom: 10px;
+}
+.bundle-picker {
+  display: block;
+  margin: 8px 0;
+}
+.usage-site {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: #00000008;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 6px 8px;
+  margin: 3px 0;
+  font-size: 12px;
+  word-break: break-all;
+}
+.usage-site:hover {
+  border-color: var(--accent);
+}
+.syn-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.syn {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: #0000000d;
+  border-radius: 10px;
+  padding: 1px 4px 1px 8px;
+}
+.syn-drop {
+  border: none;
+  background: transparent;
+  font-size: 13px;
+  line-height: 1;
+  padding: 2px 4px;
+  color: var(--ink-mute);
+  border-radius: 8px;
+}
+.syn-drop:hover:not(:disabled) {
+  background: #a6452f26;
+  color: var(--warn);
+}
+.merge-view {
+  border: 1px solid var(--edge-2);
+  border-radius: 9px;
+  padding: 12px;
+  margin: 10px 0;
+  background: var(--paper);
+}
+.merge-hint {
+  font-size: 13px;
+  color: var(--ink-mute);
+  margin-bottom: 10px;
+}
+.merge-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 12px;
+}
+@media (max-width: 900px) {
+  .merge-cols {
+    grid-template-columns: 1fr;
+  }
+}
+.merge-block {
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  padding: 6px 8px;
+  margin-bottom: 6px;
+  background: var(--raised);
+}
+.merge-block.same {
+  opacity: 0.5;
+}
+.merge-block pre {
+  white-space: pre-wrap;
+  margin: 0 0 6px;
+  font-size: 12px;
+}
+.merge-result {
+  width: 100%;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.panel-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.empty {
+  color: var(--ink-mute);
+  font-family: var(--serif);
+  font-size: 16px;
+  padding: 40px 0;
+  text-align: center;
+}
+
+/* ---- text written past taflux (no stored id) --------------------------- */
+.unaddressed-note {
+  border: 1px dashed #dcc3b7;
+  border-radius: 9px;
+  background: #fbf4f0;
+  padding: 8px 12px;
+  margin: 10px 0 14px;
+}
+.unaddressed-note > summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: #7d4530;
+}
+.unaddressed-note[open] > summary {
+  margin-bottom: 10px;
+}
+.unaddressed-section {
+  border-top: 1px solid var(--edge);
+  padding-top: 8px;
+  margin-top: 8px;
+}
+.unaddressed-title {
+  font: 400 17px var(--serif);
+}
+
+/* A page of its own (milestone 4d, step 3): a note, a quarantine entry or an
+   unaddressed file, without the list beside it. The link back sits above,
+   where the search bar was. */
+.workbody.page > .detail {
+  flex: 1;
+  min-height: 0;
+}
+.pageback {
+  padding: 8px 30px;
+  border-bottom: 1px solid var(--edge);
+  background: var(--raised);
+}
+.backlink {
+  font-size: 13px;
+}
+.pageback {
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.pageback-note {
+  font-size: 12.5px;
+  color: var(--ink-mute);
+}
+
+/* Escape leaves the text and focuses this box (MarkdownField): visible, so
+   one sees where the focus went, but quieter than a control's ring. */
+.md-host:focus {
+  outline: 1px dashed var(--edge);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+/* §4.3: the match bar under the link back. */
+.hitbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 30px;
+  border-bottom: 1px solid var(--edge);
+  background: var(--raised);
+  font-size: 13px;
+}
+.hitbar .hitq {
+  color: var(--ink-mute);
+}
+.hitbar .hitnav {
+  display: inline-flex;
+  gap: 2px;
+}
+.hitbar .hitclose {
+  margin-left: auto;
+}
+/* A section the page moved to (flash.ts): a stripe at its left edge in the
+   accent colour lights up and fades — for every way there (2026-11-13).
+   Until then a ring around the whole card, for the outline and the match
+   bar only. The accent, not red: red marks a contradiction here. */
+.nsec.hitflash {
+  position: relative;
+}
+.nsec.hitflash::before {
+  content: "";
+  position: absolute;
+  left: -12px;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+  opacity: 0;
+  animation: hitflash 1.4s ease-out;
+  pointer-events: none;
+}
+/* The card in work and the review block are padded: the stripe sits at
+   their own left edge, inside. */
+.nsec.focus.hitflash::before {
+  left: 0;
+}
+/* An open review block has a stripe already: that one lights up and
+   returns to its colour, rather than a second one beside it. */
+.nsec.rblock.hitflash::before {
+  content: none;
+}
+.nsec.rblock.hitflash {
+  animation: hitflash-border 1.4s ease-out;
+}
+@keyframes hitflash {
+  0%,
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes hitflash-border {
+  0%,
+  35% {
+    border-left-color: var(--accent);
+  }
+  100% {
+    border-left-color: #e3c9b4;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* No fading: the stripe simply stands while the class is set. */
+  .nsec.hitflash::before {
+    animation: none;
+    opacity: 1;
+  }
+  .nsec.rblock.hitflash {
+    animation: none;
+    border-left-color: var(--accent);
+  }
+}
+
+/* Idea A: the views in the search panel, a row each. */
+.prev.viewrow,
+.prev.actionrow {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.prev.viewrow .n,
+.prev.actionrow .n {
+  font-size: 11.5px;
+  color: var(--accent);
+  font-weight: 600;
+}
+.prev.viewrow .p {
+  margin-left: auto;
+}
+.prev.viewrow.shown .t {
+  font-weight: 600;
+}
+
+/* §4.4: the closing message of a review or quarantine run, above its list. */
+.endnote {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 860px;
+  margin: 12px auto 0;
+  padding: 8px 14px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--raised);
+  font-size: 13.5px;
+  box-sizing: border-box;
+  width: calc(100% - 32px);
+}
+.endnote .iconbtn {
+  margin-left: auto;
+}
+
+/* The match count above the list (2026-10-03), where its width moves
+   nothing. Same column as the rows. */
+.rcount {
+  max-width: 860px;
+  width: calc(100% - 32px);
+  box-sizing: border-box;
+  margin: 10px auto 0;
+  padding: 0 13px;
+  font-size: 12.5px;
+  color: var(--ink-mute);
+}
+
+/* Command mode: air between the groups (views, tasks, settings), as in the
+   plain panel (2026-10-03). */
+.cmdlist [role="group"] + [role="group"] {
+  margin-top: 12px;
+}
+
+/* §4.5: the table of contents — its button sits right in the sticky note
+   header (decided 2026-10-03), and the box opens below it. Not modal: no
+   backdrop, the page stays usable. */
+.dhead-in {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+.dhead-main {
+  flex: 1;
+  min-width: 0;
+}
+.dhead-aside {
+  position: relative;
+  flex-shrink: 0;
+  margin-top: 6px;
+}
+.tocbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--edge-2);
+  border-radius: 999px;
+  background: var(--raised);
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+.tocbtn[aria-expanded="true"] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.toc {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  width: min(360px, calc(100vw - 44px));
+  max-height: 60vh;
+  overflow: auto;
+  padding: 10px 8px 12px;
+  border: 1px solid var(--edge-2);
+  border-radius: 12px;
+  background: var(--raised);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+  z-index: 30;
+}
+.toc .psec {
+  padding: 0 8px 6px;
+}
+.toc ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tocrow {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: none;
+  padding: 5px 8px;
+  border-radius: 7px;
+  font-family: var(--serif);
+  font-size: 14px;
+}
+.tocrow:hover,
+.tocrow:focus-visible {
+  background: #f2eee2;
+}
+.tocrow.on .t {
+  font-weight: 600;
+}
+.tocrow .dot {
+  color: var(--accent);
+  font-weight: 700;
+}
+/* The marks of a row in fixed slots at the right, so they line up. */
+.tocrow .marks {
+  margin-left: auto;
+  display: inline-flex;
+  gap: 4px;
+  align-self: center;
+}
+.tocrow .mark {
+  display: inline-flex;
+  justify-content: center;
+  width: 16px;
+  color: var(--ink-mute);
+}
+.tocrow .mark.warn {
+  color: #a5521e;
+}
+.tocrow.on {
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.toc-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 8px 8px 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--edge);
+  font-size: 11.5px;
+  color: var(--ink-mute);
+}
+.toc-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.toc-legend .warn {
+  color: #a5521e;
+}
+/* An open contradiction: red, not the waiting orange (decided 2026-11-09). */
+.tocrow .mark.contra,
+.toc-legend .warn.contra {
+  color: var(--warn);
+}
+.tocrow .tag {
+  margin-left: auto;
+  font-family: var(--sans, inherit);
+  font-size: 11px;
+  color: var(--ink-mute);
+  white-space: nowrap;
+}
+.tocrow .tag + .tag {
+  margin-left: 6px;
+}
+.tocrow .tag.warn {
+  color: #a5521e;
+}
+
+/* ---- Variant E (2026-10-03): one group at the top of the note ----------
+   App bar and the one line, sticky together at the top of the note's
+   scrolling area. `useQuickReturn` shifts the group up by the app bar's
+   height on scrolling down and back on scrolling up. */
+.notehead {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  background: var(--raised);
+}
+/* The file's lines in the row of the link back (2026-11-13): path with
+   «Move…» above, title with «Defaults…» below. */
+.nb-file {
+  grid-area: file;
+  min-width: 0;
+}
+.nb-file .note-file {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  font: 400 10.5px var(--mono);
+  color: var(--ink-mute);
+}
+.note-file .nf-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-width: 0;
+}
+/* The file's own title, small after the path (2026-11-13): it names the
+   document without competing with the section headings below. */
+/* No title of its own: said, quietly (2026-11-13). */
+.note-file .nf-title.untitled {
+  font-style: italic;
+  color: var(--ink-mute);
+}
+.note-file .nf-title {
+  margin: 0;
+  font: 400 15px/1.3 var(--serif);
+  color: var(--ink-soft);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* One row: back · file · run · outline. Its inner box is as wide as the
+   note below, with the same side padding, so the file's lines start where
+   the text starts when the outline stands beside it (`has-side`). */
+.notebar {
+  container-type: inline-size;
+  padding: 8px 0;
+  background: var(--raised);
+  border-bottom: 1px solid var(--edge);
+}
+.nb-in {
+  display: grid;
+  align-items: center;
+  column-gap: 28px;
+  row-gap: 6px;
+  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+  grid-template-areas: "back file run toc act";
+  min-height: 40px;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 34px;
+  box-sizing: border-box;
+}
+.notebar.has-side .nb-in {
+  grid-template-columns: 230px minmax(0, 1fr) auto auto auto;
+  max-width: 1560px;
+}
+/* Neither a way back nor the brand (the harness): without the outline
+   column the file's lines start where the text starts. */
+.notebar:not(.has-side) .nb-in.no-back {
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  grid-template-areas: "file run toc act";
+}
+/* B2 (2026-11-13): the app's buttons at the row's end, the brand where the
+   way back would be. No app bar above a note any more. */
+.nb-act {
+  grid-area: act;
+}
+.nb-act .qact {
+  margin-left: 0;
+}
+.nb-home .brand {
+  font-size: 21px;
+  padding: 5px 8px 6px;
+  margin-left: -8px;
+}
+.nb-run + .nb-act,
+.nb-toc + .nb-act {
+  padding-left: 14px;
+  border-left: 1px solid var(--edge);
+}
+/* Buttons in the file's lines in the interface's face, not the path's
+   monospace (2026-11-13). */
+.note-file button {
+  font-family: var(--sans);
+  font-size: 12px;
+}
+.nb-back {
+  grid-area: back;
+  min-width: 0;
+}
+.nb-back .backlink {
+  font-size: 13.5px;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nb-run {
+  grid-area: run;
+}
+/* The outline button at the right end of the head's row (2026-11-13): as
+   tall as the run's buttons beside it, so it reads as one of them. */
+.nb-toc .tocbtn {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 9px;
+  color: var(--ink);
+}
+/* A sign at the row's right end, its name in the tooltip and for screen
+   readers (2026-11-13). */
+.nb-toc .tb-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+.nb-toc {
+  grid-area: toc;
+  position: relative;
+}
+/* The run and match bars as part of the line: no box of their own. */
+.hitbar.inbar {
+  border: none;
+  padding: 0;
+  background: none;
+  gap: 8px;
+  white-space: nowrap;
+}
+.hitbar.inbar .pos-short {
+  display: none;
+}
+/* Narrow: words become signs, the full names stay for screen readers. */
+@container (max-width: 560px) {
+  .nb-back .nb-label,
+  .nb-toc .tb-label,
+  .hitbar.inbar .pos-full {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+  .hitbar.inbar .pos-short {
+    display: inline;
+  }
+  .hitbar.inbar .hitq {
+    display: none;
+  }
+  .nb-back .backlink {
+    display: inline-grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--edge-2);
+    border-radius: 8px;
+    text-decoration: none;
+  }
+  .nb-toc .tocbtn {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    justify-content: center;
+  }
+}
+@media (max-width: 600px) {
+  .nb-in {
+    padding: 0 12px;
+    column-gap: 10px;
+  }
+}
+/* Narrow: the file's lines move below the link back and the run. */
+@container (max-width: 720px) {
+  .nb-in,
+  .notebar:not(.has-side) .nb-in.no-back {
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+    grid-template-areas:
+      "back run toc act"
+      "file file file file";
+  }
+}
+
+/* The link bar: shown while the cursor is in a link (2026-11-09). */
+.md-link {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  margin: 6px 0 2px;
+  padding: 5px 8px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--raised);
+  font-size: 12.5px;
+}
+.md-link-label {
+  color: var(--ink-mute);
+}
+.md-link-href {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.md-link-form {
+  display: flex;
+  gap: 6px;
+  flex: 1;
+  min-width: 220px;
+}
+.md-link-form input {
+  flex: 1;
+  font: inherit;
+  padding: 2px 6px;
+  border: 1px solid var(--edge-2);
+  border-radius: 6px;
+}
+
+/* Asking before an incoming edge is removed at its owner. */
+.rel-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin: 4px 0 8px;
+  padding: 6px 10px;
+  border-left: 2px solid var(--warn);
+  font-size: 12.5px;
+}
+.rel-ask span {
+  flex: 1 1 260px;
+}
+
+/* ---- Boxes of the note page as modal windows (2026-11-13) --------------
+   ActionModal.tsx. The box inside keeps its markup; here it loses its own
+   frame, the window is the frame. */
+.action-modal {
+  width: min(620px, 94vw);
+  max-height: 88vh;
+  overflow: auto;
+  background: var(--raised);
+  border: 1px solid var(--edge-2);
+  border-radius: 12px;
+  box-shadow: 0 26px 80px #23201a33;
+  padding: 18px 20px 16px;
+  font-size: 14px;
+}
+.action-modal.wide {
+  width: min(860px, 96vw);
+}
+.action-modal > .dialog,
+.action-modal > .create-section,
+.action-modal > .edge-form {
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  margin: 0;
+  background: none;
+}
+.action-modal .dialog-title {
+  font-size: 15px;
+}
+/* The edge forms were indented under their edge in the list (124px to the
+   target column); in the window there is no column to line up with. */
+.action-modal .rel-note-edit,
+.action-modal .rel-add {
+  padding: 0;
+}
+/* What the window is about: the section, where a new one lands. */
+.action-modal .am-context {
+  margin: -2px 0 10px;
+  font-size: 12.5px;
+  color: var(--ink-mute);
+}
+
+/* «Einordnen»: the inbox, one note at a time (2026-11-14). The note on top,
+   then where it may go, each with who reads it there. */
+.inbox-filing .if-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.inbox-filing .if-pos {
+  margin-left: auto;
+}
+.inbox-filing .if-note {
+  border: 1px solid var(--edge);
+  border-left: 3px solid var(--edge-2);
+  border-radius: 8px;
+  background: var(--paper);
+  padding: 10px 14px;
+  margin: 6px 0 14px;
+}
+.inbox-filing .if-note-title {
+  font-family: var(--serif);
+  font-size: 18px;
+  line-height: 1.3;
+}
+.inbox-filing .if-note-title .untitled {
+  color: var(--ink-mute);
+}
+.inbox-filing .if-note-path {
+  margin-top: 2px;
+  font-size: 12.5px;
+}
+.inbox-filing .if-note-text {
+  margin: 8px 0 0;
+  color: var(--ink-soft);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.inbox-filing .if-where {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.inbox-filing .if-where legend {
+  font-weight: 600;
+  padding: 0;
+}
+.inbox-filing .if-why {
+  margin: 0 0 8px;
+}
+.inbox-filing .if-opt {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "radio path tag"
+    ". readers readers";
+  column-gap: 10px;
+  align-items: center;
+  padding: 7px 12px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  margin-bottom: 6px;
+  cursor: pointer;
+  background: var(--raised);
+}
+.inbox-filing .if-opt:hover {
+  background: var(--hover);
+}
+.inbox-filing .if-opt.on {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  background: var(--accent-soft);
+}
+.inbox-filing .if-opt.folder {
+  margin-left: 24px;
+}
+.inbox-filing .if-opt > input[type="radio"] {
+  grid-area: radio;
+  accent-color: var(--accent);
+  margin: 0;
+}
+.inbox-filing .if-opt-path {
+  grid-area: path;
+  font-family: var(--mono);
+  font-size: 13px;
+}
+.inbox-filing .if-mark {
+  color: var(--ink-mute);
+  margin-right: 6px;
+  font-family: var(--sans);
+}
+.inbox-filing .if-proposed {
+  grid-area: tag;
+  font-size: 11.5px;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  padding: 0 8px;
+}
+.inbox-filing .if-readers {
+  grid-area: readers;
+  font-size: 12.5px;
+  color: var(--ink-mute);
+}
+.inbox-filing .if-changes {
+  color: var(--warn);
+}
+.inbox-filing .if-opt.other .if-opt-path {
+  font-family: var(--sans);
+}
+.inbox-filing .if-opt.other {
+  grid-template-areas: "radio path tag";
+  grid-template-columns: auto auto minmax(0, 1fr);
+}
+.inbox-filing .if-other-field {
+  grid-area: tag;
+  margin: 0;
+}
+.inbox-filing .dialog-actions {
+  margin-top: 12px;
+}
+.inbox-filing .if-close {
+  margin-left: auto;
+}
+.inbox-filing .if-foot {
+  margin: 10px 0 0;
+  font-size: 12px;
+}
+.inbox-filing .if-empty {
+  margin: 8px 0 14px;
+}
+
+/* The language menu in the bar (2026-11-14): each language in itself, its
+   code at the end, the one in use marked. */
+.langmenu {
+  min-width: 220px;
+}
+.langmenu .n {
+  font-family: var(--mono);
+}
+
+/* Dev-Login (ADR 0011): pick a person; only with TAFLUX_DEV_LOGIN=1. */
+.devlogin {
+  max-width: 560px;
+  margin: 10vh auto 0;
+  padding: 0 20px;
+}
+.devlogin h1 {
+  font-family: var(--serif);
+  font-size: 44px;
+  font-weight: normal;
+  letter-spacing: -0.01em;
+  margin: 0 0 18px;
+}
+.devlogin h1 i {
+  color: var(--accent);
+  font-style: normal;
+}
+.devlogin h2 {
+  font-size: 17px;
+  margin: 26px 0 12px;
+}
+.devlogin-note {
+  color: var(--ink-mute);
+  font-size: 13px;
+}
+.devlogin-people {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+.devlogin-people button {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  border: 1px solid var(--edge-2);
+  background: var(--paper);
+  border-radius: 9px;
+  padding: 9px 14px;
+  font-size: 14px;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.devlogin-people button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+.devlogin-groups {
+  color: var(--ink-mute);
+  font-size: 12.5px;
+}
+
+/* Roles per bundle in the settings (ADR 0014). */
+.bundle-roles table {
+  width: 100%;
+}
+.bundle-roles td,
+.bundle-roles th {
+  vertical-align: top;
+}
+.roles-edit {
+  margin-top: 12px;
+}
+.roles-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 8px 0;
+}
+
+/* The two buttons of the review cycle in the settings (2026-11-19). */
+.cycle-actions {
+  display: flex;
+  gap: 8px;
+  flex: none;
+}
+
+/* ADR 0037 (2026-11-23): before «Confirm», an open contradiction with a
+   section this person may not read; the same orange as «Waits for review». */
+.blocked-hidden {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: #a5521e;
+}
+/* Under «Details»: edges to sections this person may not read. */
+.hidden-edges {
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: var(--ink-mute);
+}
+/* The admin's list «Contradictions» (ADR 0037). */
+.open-contradictions {
+  margin-top: 18px;
+}
+.open-contradictions .oc-sub {
+  margin-top: 12px;
+}
+.oc-list,
+.oc-hints {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+.oc-list > li {
+  margin: 6px 0;
+}
+.oc-items {
+  margin-top: 4px;
+  font-size: 12.5px;
+}
+
+/* A superseded section (2026-11-25): the title greyed, not struck through;
+   the tag names the successor. */
+.nsec h2.superseded {
+  color: var(--ink-mute);
+}
+
+/* «Verknüpfungen zu bestätigen» (C5, 2026-11-26): one box per link, as
+   the note box of «Einordnen»; the two titles first, the buttons below. */
+.edge-proposals .ep-list,
+.exception-requests .ep-list,
+.lapsed-exceptions .ep-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+.edge-proposals .ep-item,
+.exception-requests .ep-item,
+.lapsed-exceptions .ep-item {
+  border: 1px solid var(--edge);
+  border-left: 3px solid var(--edge-2);
+  border-radius: 8px;
+  background: var(--paper);
+  padding: 8px 12px;
+  margin: 0 0 8px;
+}
+.edge-proposals .ep-rel,
+.exception-requests .ep-rel,
+.lapsed-exceptions .ep-rel {
+  font-style: italic;
+}
+.edge-proposals .ep-note,
+.edge-proposals .ep-removal {
+  margin-top: 2px;
+  font-size: 12.5px;
+}
+.edge-proposals .ep-actions,
+.exception-requests .ep-actions,
+.lapsed-exceptions .ep-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+.edge-proposals .if-empty,
+.exception-requests .if-empty,
+.lapsed-exceptions .if-empty {
+  margin: 10px 0;
+}
+
+/* Exceptions across bundles (ADR 0047, E3b, 2026-11-27): the two sections
+   of a request side by side in words, each text as written; the status of
+   an exception under its edge, marked where the rule holds again. */
+.exception-requests .exr-side {
+  margin-top: 6px;
+}
+.exception-requests .exr-text {
+  white-space: pre-wrap;
+  font-size: 13px;
+  margin-top: 2px;
+}
+.exception-requests .exr-why,
+.exception-requests .exr-rejected {
+  margin-top: 4px;
+  font-size: 12.5px;
+}
+.exception-requests .exr-reject {
+  margin-top: 6px;
+}
+.rel-exc {
+  display: block;
+}
+.rel-exc-lapsed,
+.rel-exc-rejected {
+  color: var(--warn, var(--ink));
+}
+.relfoot .exc-blocked,
+.relfoot .exc-secret {
+  margin-left: 8px;
+  font-size: 12px;
+}

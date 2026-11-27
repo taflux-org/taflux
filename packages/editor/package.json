@@ -1,0 +1,48 @@
+{
+  "name": "@taflux/editor",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "node scripts/gen-i18n-types.mjs --check && tsc --noEmit -p tsconfig.typecheck.json",
+    "test": "node scripts/gen-i18n-types.mjs --check && vitest run",
+    "i18n:gen": "node scripts/gen-i18n-types.mjs",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@ark-ui/react": "^5.39.2",
+    "@milkdown/core": "^7.5.0",
+    "@milkdown/plugin-history": "^7.22.1",
+    "@milkdown/preset-commonmark": "^7.5.0",
+    "@milkdown/preset-gfm": "^7.5.0",
+    "@milkdown/prose": "^7.22.1",
+    "@milkdown/react": "^7.5.0",
+    "@milkdown/theme-nord": "^7.5.0",
+    "@milkdown/utils": "^7.5.0",
+    "@modelcontextprotocol/sdk": "^1.18.0",
+    "@taflux/knowledge-store": "workspace:*",
+    "react": "^18.3.0",
+    "react-dom": "^18.3.0",
+    "remark-gfm": "^4.0.1",
+    "remark-parse": "^11.0.0",
+    "unified": "^11.0.5"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.63.0",
+    "@testing-library/react": "^16.0.0",
+    "@testing-library/user-event": "^14.6.7",
+    "@types/mdast": "^4.0.4",
+    "@types/node": "^22.9.0",
+    "@types/react": "^18.3.0",
+    "@types/react-dom": "^18.3.0",
+    "@vitejs/plugin-react": "^4.3.0",
+    "jsdom": "^25.0.0",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "vite": "^5.4.0",
+    "vitest": "^2.1.0"
+  }
+}

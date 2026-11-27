@@ -1,0 +1,17 @@
+# taflux — Eingang zum Cloud-Agenten, auf dem Rechner unter 127.0.0.1:8850.
+#
+# Wer fragt: ein MCP-Client, der mit einem Cloud-Modell spricht (Endpunkt
+# /mcp). Die Einstufung (POST /classify) fragt der Agenten-Host seit
+# 2026-11-20 am lokalen Eingang (8849); hier antwortet sie immer mit dem
+# geschlossensten Raum.
+# Wohin es geht: alles an taflux-cloud (Akteur agent, Raum cloud, gefiltert).
+# Zu TLS und warum ein Eingang je Endpunkt: siehe editor.toml.
+
+listen_port = 8080
+default_app = "cloud"
+
+[apps.cloud]
+server_name = "localhost"
+reverse_proxy = [
+  { upstream = [{ location = "taflux-cloud:8848" }] },
+]

@@ -1,0 +1,99 @@
+# taflux — Anmeldung über einen Identity Provider (IdP) im Compose-Betrieb
+#
+# Ergaenzt compose.yaml; wird zusammen damit gestartet, dazu genau eine
+# Datei mit dem IdP:
+#
+#   docker compose -f compose.yaml -f compose.idp.yaml -f compose.rauthy.yaml up -d
+#   docker compose -f compose.yaml -f compose.idp.yaml -f compose.keycloak.yaml up -d
+#
+# Eine Datei je IdP statt Profilen: Compose prueft die Pflichtwerte
+# (${...:?}) aller Dienste einer Datei, auch die eines abgeschalteten
+# Profils. Mit Profilen muesste .env.mini auch die Keycloak-Werte tragen.
+#
+# Anleitungen: docs/getting-started-demo/ (03 Mini-Firma mit Rauthy,
+# 04 KMU mit Keycloak). Entscheid zur Anmeldung: ADR 0011, ADR 0012.
+#
+# STAND 2026-11-18: geschrieben, noch nie gestartet. Erst nach einem
+# gelungenen Durchgang durch die Anleitungen gilt diese Datei als geprueft.
+#
+# WARUM DIE ADRESSEN AUF .localhost ENDEN
+#
+# Browser und Editor-Backend muessen den IdP unter DERSELBEN Adresse
+# erreichen: Die Adresse steht als Aussteller (issuer) in jedem Token, und
+# taflux prueft sie. `localhost` taugt dafuer nicht: Im Container ist das der
+# Container selbst. Darum heissen die IdP hier `rauthy.localhost` und
+# `keycloak.localhost`:
+#  - Chrome loest jeden Namen auf `.localhost` selbst zu 127.0.0.1 auf und
+#    behandelt ihn als sichere Adresse, auch ueber http. Dort kommt der
+#    Browser ueber den freigegebenen Port an.
+#  - Im Docker-Netz `taflux` ist derselbe Name ein Alias des IdP-Containers.
+#  - Der IdP lauscht im Container auf demselben Port wie aussen, damit
+#    Name UND Port auf beiden Seiten gleich sind.
+# Ohne TLS: nur am Loopback. https kommt spaeter (Entscheid 2026-11-18).
+#
+# Der IdP haengt am Netz `taflux` (dort fragen ihn die Endpunkte), an `dmz`
+# (dort fragt ihn der Cloud-Endpunkt, seit 2026-11-20) und an `edge` (dort
+# gibt Docker den Port frei). Die taflux-Dienste selbst bleiben
+# ohne Weg nach draussen.
+
+x-oidc-agent: &oidc-agent
+  TAFLUX_AUTH: oidc
+  # Die Person kommt aus dem Token des IdP; der Modus fuer eine einzelne
+  # Person aus compose.yaml (x-agent-person) bleibt leer, sonst startet der
+  # Endpunkt nicht (ADR 0016, ADR 0051).
+  TAFLUX_SINGLE_PERSON_ID: ""
+  TAFLUX_SINGLE_PERSON_NAME: ""
+  TAFLUX_SINGLE_PERSON_GROUPS: ""
+  TAFLUX_OIDC_DISCOVERY_URL: ${TAFLUX_OIDC_DISCOVERY_URL:?in .env setzen}
+  TAFLUX_OIDC_GROUPS_CLAIM: ${TAFLUX_OIDC_GROUPS_CLAIM:-groups}
+
+services:
+  # ---- Editor-Backend: Anmeldeseite des IdP --------------------------------
+  taflux-editor:
+    environment:
+      TAFLUX_AUTH: oidc
+      TAFLUX_OIDC_DISCOVERY_URL: ${TAFLUX_OIDC_DISCOVERY_URL:?in .env setzen}
+      TAFLUX_OIDC_CLIENT_ID: ${TAFLUX_OIDC_CLIENT_ID:-taflux-editor}
+      TAFLUX_OIDC_CLIENT_SECRET: ${TAFLUX_OIDC_CLIENT_SECRET:?in .env setzen}
+      # Rauthy gibt die Gruppen nur mit dem Scope `groups` heraus.
+      TAFLUX_OIDC_SCOPES: ${TAFLUX_OIDC_SCOPES:-openid profile email groups}
+      TAFLUX_OIDC_GROUPS_CLAIM: ${TAFLUX_OIDC_GROUPS_CLAIM:-groups}
+      # Die Adresse, unter der der Browser den Editor sieht (gateway-editor).
+      # Auch die Ruecksprungadresse beim IdP haengt daran:
+      # http://localhost:8848/auth/callback/idp
+      TAFLUX_PUBLIC_URL: ${TAFLUX_EDITOR_PUBLIC_URL:-http://localhost:8848}
+      # Fest aus .env, nicht bei jedem Start neu: sonst ist nach jedem
+      # Neustart jede Person abgemeldet.
+      TAFLUX_AUTH_SECRET: ${TAFLUX_AUTH_SECRET:?in .env setzen (32+ Zeichen)}
+      # Die Anmeldedaten (Sitzungen, Kopie der Person aus dem IdP) liegen in
+      # der eigenen Datenbank taflux_auth, ausserhalb der Wissensbasis und
+      # der Suchdatenbanken (docs/entwurf/anmeldung.md §5). Verlust ist harmlos:
+      # Jede Person meldet sich neu an. Bis 2026-11-20 eine SQLite-Datei im
+      # Ordner /state (TAFLUX_STATE_DIR); SQLite ist entfernt.
+      TAFLUX_AUTH_DB_URL: postgres://taflux_auth:${TAFLUX_PG_AUTH_PASSWORD:?in .env setzen}@postgres:5432/taflux_auth
+      # Einzelperson und IdP schliessen sich aus (ADR 0016): leer lassen.
+      TAFLUX_SINGLE_PERSON_ID: ""
+      TAFLUX_SINGLE_PERSON_NAME: ""
+      TAFLUX_SINGLE_PERSON_GROUPS: ""
+    volumes:
+      - ${TAFLUX_BUNDLE_DIR:-./bundle}:/bundle
+
+  # Die Datenbank taflux_auth legt roles.sh an, wenn dieses Passwort
+  # gesetzt ist (beim ersten Start; bei einer bestehenden Datenbank von
+  # Hand: docker compose exec -T postgres bash /usr/local/bin/taflux-roles.sh).
+  postgres:
+    environment:
+      TAFLUX_PG_AUTH_PASSWORD: ${TAFLUX_PG_AUTH_PASSWORD:?in .env setzen}
+
+  # ---- Agenten-Endpunkte: Tokens des IdP (ADR 0012) ------------------------
+  # Der IdP muss den Endpunkt als Empfaenger ins Token schreiben
+  # (Keycloak: Audience Mapper; Rauthy: default_aud).
+  taflux-local:
+    environment:
+      <<: *oidc-agent
+      TAFLUX_PUBLIC_URL: ${TAFLUX_LOCAL_PUBLIC_URL:-http://localhost:8849}
+
+  taflux-cloud:
+    environment:
+      <<: *oidc-agent
+      TAFLUX_PUBLIC_URL: ${TAFLUX_CLOUD_PUBLIC_URL:-http://localhost:8850}

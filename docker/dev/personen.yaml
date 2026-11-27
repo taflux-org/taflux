@@ -1,0 +1,49 @@
+# Personen für Dev-Login und die Vorführung mit Rauthy
+# (ADR 0011; docs/entwurf/anmeldung.md §6; docs/entwurf/demo-ingenieurbuero.md).
+#
+# Nur für Entwicklung, Tests und Vorführung. Mit echtem Identity Provider
+# (TAFLUX_AUTH=oidc) wird diese Datei nicht gelesen. Alle Namen sind erfunden.
+#
+# Gelesen bei jeder Anfrage: Eine Änderung an den Gruppen gilt sofort.
+# Die Gruppen müssen in schema/roles.md des Wissens-Repositorys stehen
+# (ohne Mitglieder), sonst nimmt create_bundle sie nicht an.
+#
+# Jede Person trägt die Gruppen beider Grössen der Demo: `projekt-a` …
+# `projekt-e` für die kleine, `team-…` für die grosse
+# (docs/entwurf/demo-ausbau.md, §11 Punkt 2). So gilt eine Anmeldung für
+# beide, ohne Umschalten.
+#
+# Dieselben Personen und Gruppen stehen im Keycloak-Realm zum Ausprobieren
+# (docker/auth/keycloak/taflux-realm.json). Beide zusammen ändern; der Test
+# mcp-server/test/idp-realm.test.ts prüft, dass sie übereinstimmen.
+personen:
+  - id: andrea.keller
+    name: Andrea Keller
+    gruppen: [geschaeftsleitung, projekt-a, team-sonnenhalde]
+  - id: martin.graf
+    name: Martin Graf
+    gruppen: [geschaeftsleitung]
+  - id: lukas.meier
+    name: Lukas Meier
+    gruppen: [projekt-b, projekt-c, team-rietli, team-bahnhofplatz-west]
+  - id: sandra.huber
+    name: Sandra Huber
+    gruppen: [projekt-a, projekt-b, team-sonnenhalde, team-rietli]
+  - id: reto.brunner
+    name: Reto Brunner
+    gruppen: [projekt-c, projekt-d, projekt-e, team-bahnhofplatz-west, team-bahnhofplatz-ost, team-shed]
+  - id: nina.frei
+    name: Nina Frei
+    gruppen: [projekt-a, projekt-e, team-sonnenhalde, team-shed, team-holzbau]
+  - id: fabian.roth
+    name: Fabian Roth
+    gruppen: [projekt-d, projekt-e, team-bahnhofplatz-ost, team-shed, team-holzbau]
+  - id: claudia.baumann
+    name: Claudia Baumann
+    gruppen: [projekt-b, projekt-c, team-rietli, team-bahnhofplatz-west]
+  - id: thomas.wyss
+    name: Thomas Wyss
+    gruppen: [sicherheit, projekt-d, team-bahnhofplatz-ost, team-holzbau, team-rietli]
+  - id: petra.schmid
+    name: Petra Schmid
+    gruppen: [administration]

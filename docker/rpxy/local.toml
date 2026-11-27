@@ -1,0 +1,14 @@
+# taflux — Eingang zum lokalen Agenten, auf dem Rechner unter 127.0.0.1:8849.
+#
+# Wer fragt: ein MCP-Client mit einem Modell im Haus (Endpunkt /mcp).
+# Wohin es geht: alles an taflux-local (Akteur agent, geschlossenster Raum).
+# Zu TLS und warum ein Eingang je Endpunkt: siehe editor.toml.
+
+listen_port = 8080
+default_app = "local"
+
+[apps.local]
+server_name = "localhost"
+reverse_proxy = [
+  { upstream = [{ location = "taflux-local:8848" }] },
+]

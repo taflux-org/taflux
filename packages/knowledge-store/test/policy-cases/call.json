@@ -1,0 +1,1226 @@
+[
+  {
+    "name": "reading an open bundle",
+    "input": {
+      "action": {
+        "kind": "call",
+        "tool": "t",
+        "capability": {
+          "visibility": "both",
+          "reads": true,
+          "writes": false,
+          "worktree": false,
+          "network": false,
+          "human_only": false,
+          "no_write_only": false
+        },
+        "role": {
+          "need": "none"
+        }
+      },
+      "subject": {
+        "endpoint": {
+          "actor": "human",
+          "profile": "read_write",
+          "space_resolved": true,
+          "space_filtering": false,
+          "space_egress": false
+        },
+        "reader": {
+          "id": "anna",
+          "groups": [
+            "sicherheit"
+          ]
+        },
+        "person": {
+          "id": "anna",
+          "groups": [
+            "sicherheit"
+          ]
+        }
+      },
+      "resource": {
+        "reads": [
+          {
+            "input": "file",
+            "value": "normen/a.md",
+            "bundle": {
+              "id": "bnd_open",
+              "path": "normen",
+              "readers": [
+                "everyone"
+              ],
+              "maintainers": [
+                "sicherheit"
+              ],
+              "confirmers": [
+                "sicherheit",
+                "gl"
+              ]
+            }
+          }
+        ],
+        "acts_in": [],
+        "bundles_exist": true,
+        "admins": []
+      }
+    },
+    "expect": {
+      "allow": true
+    }
+  },
+  {
+    "name": "reading a bundle outside the circle",
+    "input": {
+      "action": {
+        "kind": "call",
+        "tool": "t",
+        "capability": {
+          "visibility": "both",
+          "reads": true,
+          "writes": false,
+          "worktree": false,
+          "network": false,
+          "human_only": false,
+          "no_write_only": false
+        },
+        "role": {
+          "need": "none"
+        }
+      },
+      "subject": {
+        "endpoint": {
+          "actor": "human",
+          "profile": "read_write",
+          "space_resolved": true,
+          "space_filtering": false,
+          "space_egress": false
+        },
+        "reader": {
+          "id": "anna",
+          "groups": [
+            "sicherheit"
+          ]
+        },
+        "person": {
+          "id": "anna",
+          "groups": [
+            "sicherheit"
+          ]
+        }
+      },
+      "resource": {
+        "reads": [
+          {
+            "input": "file",
+            "value": "personal/l.md",
+            "bundle": {
+              "id": "bnd_pers",
+              "path": "personal",
+              "readers": [
+                "gl"
+              ],
+              "maintainers": [
+                "gl"
+              ],
+              "confirmers": [
+                "gl"
+              ]
+            }
+          }
+        ],
+        "acts_in": [],
+        "bundles_exist": true,
+        "admins": []
+      }
+    },
+    "expect": {
+      "allow": false,
+      "reason": "bundle_not_readable",
+      "params": {
+        "path": "personal/l.md"
+      }
+    }
+  },
+  {
+    "name": "without a known person a call is refused, before any role (ADR 0051; until then it passed, with no roles)",
+    "input": {
+      "action": {
+        "kind": "call",
+        "tool": "t",
+        "capability": {
+          "visibility": "both",
+          "reads": false,
+          "writes": true,
+          "worktree": false,
+          "network": false,
+          "human_only": false,
+          "no_write_only": false
+        },
+        "role": {
+          "need": "bundle",
+          "role": "maintainer"
+        }
+      },
+      "subject": {
+        "endpoint": {
+          "actor": "human",
+          "profile": "read_write",
+          "space_resolved": true,
+          "space_filtering": false,
+          "space_egress": false
+        },
+        "reader": {
+          "id": "human",
+          "groups": [
+            "menschen"
+          ]
+        }
+      },
+      "resource": {
+        "reads": [],
+        "acts_in": [
+          {
+            "input": "file",
+            "value": "personal/l.md",
+            "bundle": {
+              "id": "bnd_pers",
+              "path": "personal",
+              "readers": [
+                "gl"
+              ],
+              "maintainers": [
+                "gl"
+              ],
+              "confirmers": [
+                "gl"
+              ]
+            }
+          }
+        ],
+        "bundles_exist": true,
+        "admins": []
+      }
+    },
+    "expect": {
+      "allow": false,
+      "reason": "person_unknown"
+    }
+  },
+  {
+    "name": "the write-only endpoint is the one exception: without a person it may drop a note (ADR 0051)",
+    "input": {
+      "action": {
+        "kind": "call",
+        "tool": "t",
+        "capability": {
+          "visibility": "both",
+          "reads": false,
+          "writes": true,
+          "worktree": false,
+          "network": false,
+          "human_only": false,
+          "no_write_only": false
+        },
+        "role": {
+          "need": "bundle",
+          "role": "maintainer"
+        }
+      },
+      "subject": {
+        "endpoint": {
+          "actor": "agent",
+          "profile": "write_only",
+          "space_resolved": true,
+          "space_filtering": false,
+          "space_egress": false
+        },
+        "reader": {
+          "id": "agent",
+          "groups": []
+        }
+      },
+      "resource": {
+        "reads": [],
+        "acts_in": [
+          {
+            "input": "file",
+            "value": "personal/l.md",
+            "bundle": {
+              "id": "bnd_pers",
+              "path": "personal",
+              "readers": [
+                "gl"
+              ],
+              "maintainers": [
+                "gl"
+              ],
+              "confirmers": [
+                "gl"
+              ]
+            }
+          }
+        ],
+        "bundles_exist": true,
+        "admins": []
+      }
+    },
+    "expect": {
+      "allow": true
+    }
+  },
+  {
+    "name": "signed in, tool without a role rule: refused",
+    "input": {
+      "action": {
+        "kind": "call",
+        "tool": "t",
+        "capability": {
+          "visibility": "both",
+          "reads": true,
+          "writes": false,
+          "worktree": false,
+          "network": false,
+          "human_only": false,
+          "no_write_only": false
+        }
+      },
+      "subject": {
+        "endpoint": {
+          "actor": "human",
+          "profile": "read_write",
+          "space_resolved": true,
+          "space_filtering": false,
+          "space_egress": false
+        },
+        "reader": {
+          "id": "anna",
+          "groups": [
+            "sicherheit"
+          ]
+        },
+        "person": {
+          "id": "anna",
+          "groups": [
+            "sicherheit"
+          ]
+        }
+      },
+      "resource": {
+        "reads": [],
+        "acts_in": [],
+        "bundles_exist": true,
+        "admins": []
+      }
+    },
+    "expect": {
+      "allow": false,
+      "reason": "role_missing_admin"
+    }
+  },
+  {
+    "name": "maintainer writes in her bundle",
+    "input": {
+      "action": {
+        "kind": "call",
+        "tool": "t",
+        "capability": {
+          "visibility": "both",
+          "reads": false,
+          "writes": true,
+          "worktree": false,
+          "network": false,
+          "human_only": false,
+          "no_write_only": false
+        },
+        "role": {
+          "need": "bundle",
+          "role": "maintainer"
+        }
+      },
+      "subject": {
+        "endpoint": {
+          "actor": "human",
+          "profile": "read_write",
+          "space_resolved": true,
+          "space_filtering": false,
+          "space_egress": false
+        },
+        "reader": {
+          "id": "anna",
+          "groups": [
+            "sicherheit"
+          ]
+        },
+        "person": {
+          "id": "anna",
+          "groups": [
+            "sicherheit"
+          ]
+        }
+      },
+      "resource": {
+        "reads": [],
+        "acts_in": [
+          {
+            "input": "file",
+            "value": "normen/a.md",
+            "bundle": {
+              "id": "bnd_open",
+              "path": "normen",
+              "readers": [
+                "everyone"
+              ],
+              "maintainers": [
+                "sicherheit"
+              ],
+              "confirmers": [
+                "sicherheit",
+                "gl"
+              ]
+            }
+          }
+        ],
+        "bundles_exist": true,
+        "admins": []
+      }
+    },
+    "expect": {
+      "allow": true
+    }
+  },
+  {
+    "name": "not maintainer there",
+    "input": {
+      "action": {
+        "kind": "call",
+        "tool": "t",
+        "capability": {
+          "visibility": "both",
+          "reads": false,
+          "writes": true,
+          "worktree": false,
+          "network": false,
+          "human_only": false,
+          "no_write_only": false
+        },
+        "role": {
+          "need": "bundle",
+          "role": "maintainer"
+        }
+      },
+      "subject": {
+        "endpoint": {
+          "actor": "human",
+          "profile": "read_write",
+          "space_resolved": true,
+          "space_filtering": false,
+          "space_egress": false
+        },
+        "reader": {
+          "id": "martin",
+          "groups": [
+            "gl"
+          ]
+        },
+        "person": {
+          "id": "martin",
+          "groups": [
+            "gl"
+          ]
+        }
+      },
+      "resource": {
+        "reads": [],
+        "acts_in": [
+          {
+            "input": "file",
+            "value": "normen/a.md",
+            "bundle": {
+              "id": "bnd_open",
+              "path": "normen",
+              "readers": [
+                "everyone"
+              ],
+              "maintainers": [
+                "sicherheit"
+              ],
+              "confirmers": [
+                "sicherheit",
+                "gl"
+              ]
+            }
+          }
+        ],
+        "bundles_exist": true,
+        "admins": []
+      }
+    },
+    "expect": {
+      "allow": false,
+      "reason": "role_missing_maintainer",
+      "params": {
+        "path": "normen/a.md"
+      }
+    }
+  },
+  {
+    "name": "confirmer confirms",
+    "input": {
+      "action": {
+        "kind": "call",
+        "tool": "t",
+        "capability": {
+          "visibility": "both",
+          "reads": true,
+          "writes": false,
+          "worktree": false,
+          "network": false,
+          "human_only": false,
+          "no_write_only": false
+        },
+        "role": {
+          "need": "bundle",
+          "role": "confirmer"
+        }
+      },
+      "subject": {
+        "endpoint": {
+          "actor": "human",
+          "profile": "read_write",
+          "space_resolved": true,
+          "space_filtering": false,
+          "space_egress": false
+        },
+        "reader": {
+          "id": "martin",
+          "groups": [
+            "gl"
+          ]
+        },
+        "person": {
+          "id": "martin",
+          "groups": [
+            "gl"
+          ]
+        }
+      },
+      "resource": {
+        "reads": [],
+        "acts_in": [
+          {
+            "input": "file",
+            "value": "normen/a.md",
+            "bundle": {
+              "id": "bnd_open",
+              "path": "normen",
+              "readers": [
+                "everyone"
+              ],
+              "maintainers": [
+                "sicherheit"
+              ],
+              "confirmers": [
+                "sicherheit",
+                "gl"
+              ]
+            }
+          }
+        ],
+        "bundles_exist": true,
+        "admins": []
+      }
+    },
+    "expect": {
+      "allow": true
+    }
+  },
+  {
+    "name": "both roles needed, one missing",
+    "input": {
+      "action": {
+        "kind": "call",
+        "tool": "t",
+        "capability": {
+          "visibility": "both",
+          "reads": true,
+          "writes": false,
+          "worktree": false,
+          "network": false,
+          "human_only": false,
+          "no_write_only": false
+        },
+        "role": {
+          "need": "bundle",
+          "role": "both"
+        }
+      },
+      "subject": {
+        "endpoint": {
+          "actor": "human",
+          "profile": "read_write",
+          "space_resolved": true,
+          "space_filtering": false,
+          "space_egress": false
+        },
+        "reader": {
+          "id": "martin",
+          "groups": [
+            "gl"
+          ]
+        },
+        "person": {
+          "id": "martin",
+          "groups": [
+            "gl"
+          ]
+        }
+      },
+      "resource": {
+        "reads": [],
+        "acts_in": [
+          {
+            "input": "file",
+            "value": "normen/a.md",
+            "bundle": {
+              "id": "bnd_open",
+              "path": "normen",
+              "readers": [
+                "everyone"
+              ],
+              "maintainers": [
+                "sicherheit"
+              ],
+              "confirmers": [
+                "sicherheit",
+                "gl"
+              ]
+            }
+          }
+        ],
+        "bundles_exist": true,
+        "admins": []
+      }
+    },
+    "expect": {
+      "allow": false,
+      "reason": "role_missing_maintainer",
+      "params": {
+        "path": "normen/a.md"
+      }
+    }
+  },
+  {
+    "name": "either role suffices",
+    "input": {
+      "action": {
+        "kind": "call",
+        "tool": "t",
+        "capability": {
+          "visibility": "both",
+          "reads": true,
+          "writes": false,
+          "worktree": false,
+          "network": false,
+          "human_only": false,
+          "no_write_only": false
+        },
+        "role": {
+          "need": "bundle",
+          "role": "either"
+        }
+      },
+      "subject": {
+        "endpoint": {
+          "actor": "human",
+          "profile": "read_write",
+          "space_resolved": true,
+          "space_filtering": false,
+          "space_egress": false
+        },
+        "reader": {
+          "id": "martin",
+          "groups": [
+            "gl"
+          ]
+        },
+        "person": {
+          "id": "martin",
+          "groups": [
+            "gl"
+          ]
+        }
+      },
+      "resource": {
+        "reads": [],
+        "acts_in": [
+          {
+            "input": "file",
+            "value": "normen/a.md",
+            "bundle": {
+              "id": "bnd_open",
+              "path": "normen",
+              "readers": [
+                "everyone"
+              ],
+              "maintainers": [
+                "sicherheit"
+              ],
+              "confirmers": [
+                "sicherheit",
+                "gl"
+              ]
+            }
+          }
+        ],
+        "bundles_exist": true,
+        "admins": []
+      }
+    },
+    "expect": {
+      "allow": true
+    }
+  },
+  {
+    "name": "save and confirm: confirmer needed too",
+    "input": {
+      "action": {
+        "kind": "call",
+        "tool": "t",
+        "capability": {
+          "visibility": "both",
+          "reads": false,
+          "writes": true,
+          "worktree": false,
+          "network": false,
+          "human_only": false,
+          "no_write_only": false
+        },
+        "role": {
+          "need": "bundle",
+          "role": "maintainer",
+          "confirming": true
+        }
+      },
+      "subject": {
+        "endpoint": {
+          "actor": "human",
+          "profile": "read_write",
+          "space_resolved": true,
+          "space_filtering": false,
+          "space_egress": false
+        },
+        "reader": {
+          "id": "x",
+          "groups": [
+            "gl"
+          ]
+        },
+        "person": {
+          "id": "x",
+          "groups": [
+            "gl"
+          ]
+        }
+      },
+      "resource": {
+        "reads": [],
+        "acts_in": [
+          {
+            "input": "file",
+            "value": "personal/x.md",
+            "bundle": {
+              "id": "bnd_pers",
+              "path": "personal",
+              "readers": [
+                "gl"
+              ],
+              "maintainers": [
+                "gl"
+              ],
+              "confirmers": [
+                "gl"
+              ]
+            }
+          }
+        ],
+        "bundles_exist": true,
+        "admins": []
+      }
+    },
+    "expect": {
+      "allow": true
+    }
+  },
+  {
+    "name": "save and confirm without confirmer role",
+    "input": {
+      "action": {
+        "kind": "call",
+        "tool": "t",
+        "capability": {
+          "visibility": "both",
+          "reads": false,
+          "writes": true,
+          "worktree": false,
+          "network": false,
+          "human_only": false,
+          "no_write_only": false
+        },
+        "role": {
+          "need": "bundle",
+          "role": "maintainer",
+          "confirming": true
+        }
+      },
+      "subject": {
+        "endpoint": {
+          "actor": "human",
+          "profile": "read_write",
+          "space_resolved": true,
+          "space_filtering": false,
+          "space_egress": false
+        },
+        "reader": {
+          "id": "anna",
+          "groups": [
+            "sicherheit"
+          ]
+        },
+        "person": {
+          "id": "anna",
+          "groups": [
+            "sicherheit"
+          ]
+        }
+      },
+      "resource": {
+        "reads": [],
+        "acts_in": [
+          {
+            "input": "file",
+            "value": "normen/a.md",
+            "bundle": {
+              "id": "bnd_n2",
+              "path": "n2",
+              "readers": [
+                "everyone"
+              ],
+              "maintainers": [
+                "sicherheit"
+              ],
+              "confirmers": [
+                "gl"
+              ]
+            }
+          }
+        ],
+        "bundles_exist": true,
+        "admins": []
+      }
+    },
+    "expect": {
+      "allow": false,
+      "reason": "role_missing_confirmer",
+      "params": {
+        "path": "normen/a.md"
+      }
+    }
+  },
+  {
+    "name": "confirmation counts only for its inputs",
+    "input": {
+      "action": {
+        "kind": "call",
+        "tool": "t",
+        "capability": {
+          "visibility": "both",
+          "reads": false,
+          "writes": true,
+          "worktree": false,
+          "network": false,
+          "human_only": false,
+          "no_write_only": false
+        },
+        "role": {
+          "need": "bundle",
+          "role": "maintainer",
+          "confirming": true,
+          "confirm_inputs": [
+            "to"
+          ]
+        }
+      },
+      "subject": {
+        "endpoint": {
+          "actor": "human",
+          "profile": "read_write",
+          "space_resolved": true,
+          "space_filtering": false,
+          "space_egress": false
+        },
+        "reader": {
+          "id": "anna",
+          "groups": [
+            "sicherheit"
+          ]
+        },
+        "person": {
+          "id": "anna",
+          "groups": [
+            "sicherheit"
+          ]
+        }
+      },
+      "resource": {
+        "reads": [],
+        "acts_in": [
+          {
+            "input": "from",
+            "value": "normen/a.md",
+            "bundle": {
+              "id": "bnd_n3",
+              "path": "n3",
+              "readers": [
+                "everyone"
+              ],
+              "maintainers": [
+                "sicherheit"
+              ],
+              "confirmers": [
+                "gl"
+              ]
+            }
+          },
+          {
+            "input": "to",
+            "value": "normen/b",
+            "bundle": {
+              "id": "bnd_open",
+              "path": "normen",
+              "readers": [
+                "everyone"
+              ],
+              "maintainers": [
+                "sicherheit"
+              ],
+              "confirmers": [
+                "sicherheit",
+                "gl"
+              ]
+            }
+          }
+        ],
+        "bundles_exist": true,
+        "admins": []
+      }
+    },
+    "expect": {
+      "allow": true
+    }
+  },
+  {
+    "name": "admin tool, admin",
+    "input": {
+      "action": {
+        "kind": "call",
+        "tool": "t",
+        "capability": {
+          "visibility": "both",
+          "reads": true,
+          "writes": false,
+          "worktree": false,
+          "network": false,
+          "human_only": false,
+          "no_write_only": false
+        },
+        "role": {
+          "need": "admin"
+        }
+      },
+      "subject": {
+        "endpoint": {
+          "actor": "human",
+          "profile": "read_write",
+          "space_resolved": true,
+          "space_filtering": false,
+          "space_egress": false
+        },
+        "reader": {
+          "id": "anna",
+          "groups": [
+            "sicherheit"
+          ]
+        },
+        "person": {
+          "id": "anna",
+          "groups": [
+            "sicherheit"
+          ]
+        }
+      },
+      "resource": {
+        "reads": [],
+        "acts_in": [],
+        "bundles_exist": true,
+        "admins": [
+          "sicherheit"
+        ]
+      }
+    },
+    "expect": {
+      "allow": true
+    }
+  },
+  {
+    "name": "admin tool, not admin",
+    "input": {
+      "action": {
+        "kind": "call",
+        "tool": "t",
+        "capability": {
+          "visibility": "both",
+          "reads": true,
+          "writes": false,
+          "worktree": false,
+          "network": false,
+          "human_only": false,
+          "no_write_only": false
+        },
+        "role": {
+          "need": "admin"
+        }
+      },
+      "subject": {
+        "endpoint": {
+          "actor": "human",
+          "profile": "read_write",
+          "space_resolved": true,
+          "space_filtering": false,
+          "space_egress": false
+        },
+        "reader": {
+          "id": "anna",
+          "groups": [
+            "sicherheit"
+          ]
+        },
+        "person": {
+          "id": "anna",
+          "groups": [
+            "sicherheit"
+          ]
+        }
+      },
+      "resource": {
+        "reads": [],
+        "acts_in": [],
+        "bundles_exist": true,
+        "admins": [
+          "gl"
+        ]
+      }
+    },
+    "expect": {
+      "allow": false,
+      "reason": "role_missing_admin"
+    }
+  },
+  {
+    "name": "repository without bundles: no roles to give",
+    "input": {
+      "action": {
+        "kind": "call",
+        "tool": "t",
+        "capability": {
+          "visibility": "both",
+          "reads": false,
+          "writes": true,
+          "worktree": false,
+          "network": false,
+          "human_only": false,
+          "no_write_only": false
+        },
+        "role": {
+          "need": "bundle",
+          "role": "maintainer"
+        }
+      },
+      "subject": {
+        "endpoint": {
+          "actor": "human",
+          "profile": "read_write",
+          "space_resolved": true,
+          "space_filtering": false,
+          "space_egress": false
+        },
+        "reader": {
+          "id": "anna",
+          "groups": [
+            "sicherheit"
+          ]
+        },
+        "person": {
+          "id": "anna",
+          "groups": [
+            "sicherheit"
+          ]
+        }
+      },
+      "resource": {
+        "reads": [],
+        "acts_in": [],
+        "bundles_exist": false,
+        "admins": []
+      }
+    },
+    "expect": {
+      "allow": true
+    }
+  },
+  {
+    "name": "not offered comes first",
+    "input": {
+      "action": {
+        "kind": "call",
+        "tool": "t",
+        "capability": {
+          "visibility": "both",
+          "reads": false,
+          "writes": true,
+          "worktree": false,
+          "network": false,
+          "human_only": false,
+          "no_write_only": false
+        },
+        "role": {
+          "need": "bundle",
+          "role": "maintainer"
+        }
+      },
+      "subject": {
+        "endpoint": {
+          "actor": "human",
+          "profile": "read_only",
+          "space_resolved": true,
+          "space_filtering": false,
+          "space_egress": false
+        },
+        "reader": {
+          "id": "anna",
+          "groups": [
+            "sicherheit"
+          ]
+        },
+        "person": {
+          "id": "anna",
+          "groups": [
+            "sicherheit"
+          ]
+        }
+      },
+      "resource": {
+        "reads": [],
+        "acts_in": [],
+        "bundles_exist": true,
+        "admins": []
+      }
+    },
+    "expect": {
+      "allow": false,
+      "reason": "tool_not_offered"
+    }
+  },
+  {
+    "name": "reader circle before role",
+    "input": {
+      "action": {
+        "kind": "call",
+        "tool": "t",
+        "capability": {
+          "visibility": "both",
+          "reads": false,
+          "writes": true,
+          "worktree": false,
+          "network": false,
+          "human_only": false,
+          "no_write_only": false
+        },
+        "role": {
+          "need": "bundle",
+          "role": "maintainer"
+        }
+      },
+      "subject": {
+        "endpoint": {
+          "actor": "human",
+          "profile": "read_write",
+          "space_resolved": true,
+          "space_filtering": false,
+          "space_egress": false
+        },
+        "reader": {
+          "id": "martin",
+          "groups": [
+            "gl"
+          ]
+        },
+        "person": {
+          "id": "martin",
+          "groups": [
+            "gl"
+          ]
+        }
+      },
+      "resource": {
+        "reads": [
+          {
+            "input": "file",
+            "value": "normen/a.md",
+            "bundle": {
+              "id": "bnd_s",
+              "path": "s",
+              "readers": [
+                "sicherheit"
+              ],
+              "maintainers": [
+                "sicherheit"
+              ],
+              "confirmers": [
+                "sicherheit"
+              ]
+            }
+          }
+        ],
+        "acts_in": [
+          {
+            "input": "file",
+            "value": "normen/a.md",
+            "bundle": {
+              "id": "bnd_s",
+              "path": "s",
+              "readers": [
+                "sicherheit"
+              ],
+              "maintainers": [
+                "sicherheit"
+              ],
+              "confirmers": [
+                "sicherheit"
+              ]
+            }
+          }
+        ],
+        "bundles_exist": true,
+        "admins": []
+      }
+    },
+    "expect": {
+      "allow": false,
+      "reason": "bundle_not_readable",
+      "params": {
+        "path": "normen/a.md"
+      }
+    }
+  }
+]

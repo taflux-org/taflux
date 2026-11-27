@@ -1,0 +1,438 @@
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import {
+  freshTestDatabase,
+  type TestDatabase,
+} from "@taflux/retrieval/testing";
+
+import { confirmedBy, makeBundle, noteText, type Bundle, actorAsPerson } from "./helpers.js";
+import { buildServer, readConfig } from "../src/server.js";
+import { createHttpApp } from "../src/http.js";
+import { Indexer } from "../src/indexer/indexer.js";
+import { SystemGit } from "../src/git-adapter.js";
+import { NullAuditLog } from "../src/audit.js";
+import { buildEmbedder, configuredVectorTuning } from "../src/operations.js";
+import {
+  DbMetaFileSystem,
+  EmptyFileSystem,
+  assertCloudAccessMatches,
+} from "../src/inbox/cloud-endpoint.js";
+
+/**
+ * The endpoint of a filtering trust space without the folder of the
+ * knowledge base (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-68df271, #tfx-9ebd009, #tfx-ccf96e4,
+ * §2.9, §2.10; Schritt 11, built 2026-11-20).
+ *
+ *  - It starts only with its inbox and its state folder, never with the
+ *    folder of the knowledge base, and not with a foreign note in its inbox.
+ *  - write_only (the default): no database; it offers writing only.
+ *  - read_write: its database, and from it the metadata; it offers the
+ *    reading tools too, and they answer from there.
+ *  - Neither has a path to a file of the main repository.
+ */
+
+const SECRET_TEXT = "Die Pauschale der Geschäftsleitung beträgt 900 Franken.";
+const OPEN_TEXT = "Reisekosten werden gegen Beleg erstattet.";
+const NOTE = noteText({
+  title: "Spesen",
+  body:
+    `## Regel {#sec-a10001}\n\n${OPEN_TEXT}\n\n` +
+    `## Pauschale {#sec-b20002}\n\n${SECRET_TEXT}`,
+  sections: [
+    {
+      id: "sec-a10001",
+      classification: "public",
+      classification_confirmed_at: "2026-05-01T09:00:00Z",
+      verified: [confirmedBy(OPEN_TEXT)],
+    },
+    {
+      id: "sec-b20002",
+      classification: "secret",
+      classification_confirmed_at: "2026-05-01T09:00:00Z",
+      verified: [confirmedBy(SECRET_TEXT)],
+    },
+  ],
+});
+
+const policy = (access: string) => `---
+type: schema
+trust_spaces:
+  - name: local
+    max_classification: secret
+  - name: cloud
+    max_classification: internal
+${access}---
+
+## Trust spaces
+`;
+
+const AUTHOR = { name: "t", email: "t@taflux.test" };
+
+let scratch: string;
+let stateDir: string;
+let inboxDir: string;
+
+beforeEach(async () => {
+  scratch = await mkdtemp(join(tmpdir(), "taflux-folderless-"));
+  stateDir = join(scratch, "state");
+  inboxDir = join(scratch, "inbox");
+  await mkdir(stateDir, { recursive: true });
+});
+
+afterEach(async () => {
+  await rm(scratch, { recursive: true, force: true });
+});
+
+async function connect(profile: string, env: Record<string, string> = {}) {
+  const saved = { ...process.env };
+  Object.assign(process.env, env);
+  try {
+    const asker = await actorAsPerson(stateDir, "agent");
+    const server = buildServer({
+      ...(profile === "write-only" ? {} : { currentPerson: () => asker }),
+      bundleRoot: stateDir,
+      stateDir,
+      author: AUTHOR,
+      actor: "agent",
+      trustSpace: "cloud",
+      profile,
+      inboxDir,
+    });
+    const [ct, st] = InMemoryTransport.createLinkedPair();
+    const client = new Client({ name: "folderless", version: "0.0.0" });
+    await Promise.all([server.connect(st), client.connect(ct)]);
+    return {
+      client,
+      close: async () => {
+        await client.close();
+        await server.close();
+      },
+    };
+  } finally {
+    process.env = saved;
+  }
+}
+
+describe("start refusals (§2.8, §2.10)", () => {
+  const env = (extra: Record<string, string>) => ({
+    TAFLUX_GIT_AUTHOR_NAME: "t",
+    TAFLUX_GIT_AUTHOR_EMAIL: "t@taflux.test",
+    TAFLUX_TRUST_SPACE: "cloud",
+    TAFLUX_INBOX_DIR: inboxDir,
+    TAFLUX_STATE_DIR: stateDir,
+    TAFLUX_PROFILE: "write-only",
+    ...extra,
+  });
+
+  it("starts with only its inbox and its state folder", () => {
+    const c = readConfig(env({}));
+    expect(c.stateDir).toBe(stateDir);
+    expect(c.bundleRoot).toBe(stateDir);
+  });
+
+  it("refuses the folder of the knowledge base", () => {
+    expect(() => readConfig(env({ TAFLUX_BUNDLE_ROOT: "/bundle" }))).toThrow(
+      /TAFLUX_BUNDLE_ROOT is set/,
+    );
+  });
+
+  it("refuses a state or inbox folder that holds the knowledge base", async () => {
+    await mkdir(join(stateDir, "schema"), { recursive: true });
+    expect(() => readConfig(env({}))).toThrow(/schema\/ or a bundle manifest/);
+    await rm(join(stateDir, "schema"), { recursive: true });
+    await mkdir(join(inboxDir, "projekte"), { recursive: true });
+    await writeFile(join(inboxDir, "projekte", ".taflux.yaml"), "bundle_id: x\n");
+    expect(() => readConfig(env({}))).toThrow(/schema\/ or a bundle manifest/);
+  });
+
+  it("refuses a note in its inbox that a cloud endpoint did not write", async () => {
+    await mkdir(join(inboxDir, "inbox"), { recursive: true });
+    await writeFile(join(inboxDir, "inbox", "spesen.md"), NOTE);
+    expect(() => readConfig(env({}))).toThrow(/not in quarantine/);
+  });
+
+  it("refuses a database under write_only, and none under read_write", () => {
+    expect(() =>
+      readConfig(env({ TAFLUX_PG_URL: "postgres://x@y/z" })),
+    ).toThrow(/TAFLUX_PG_URL is set under the profile write-only/);
+    expect(() => readConfig(env({ TAFLUX_PROFILE: "read-write" }))).toThrow(
+      /TAFLUX_PG_URL is not set/,
+    );
+  });
+
+  it("refuses without a state folder", () => {
+    const e = env({});
+    delete (e as Record<string, string | undefined>)["TAFLUX_STATE_DIR"];
+    expect(() => readConfig(e)).toThrow(/TAFLUX_STATE_DIR is not set/);
+  });
+});
+
+describe("write_only (the default)", () => {
+  it("offers writing only, and /classify is not answered here", async () => {
+    const c = await connect("write-only");
+    try {
+      const names = (await c.client.listTools()).tools.map((t) => t.name).sort();
+      expect(names).toEqual(["create_section", "propose_change"]);
+    } finally {
+      await c.close();
+    }
+    const app = createHttpApp({
+      bundleRoot: stateDir,
+      stateDir,
+      author: AUTHOR,
+      actor: "agent",
+      trustSpace: "cloud",
+      profile: "write-only",
+      inboxDir,
+      inboxToken: "0123456789abcdef0123",
+    });
+    const server = await new Promise<import("node:http").Server>((r) => {
+      const s = app.listen(0, "127.0.0.1", () => r(s));
+    });
+    try {
+      const addr = server.address();
+      const port = typeof addr === "object" && addr ? addr.port : 0;
+      const res = await fetch(`http://127.0.0.1:${port}/classify`, {
+        method: "POST",
+        body: JSON.stringify({ text: "Pauschale" }),
+      });
+      expect(res.status).toBe(503);
+    } finally {
+      await new Promise<void>((r) => server.close(() => r()));
+    }
+  });
+});
+
+describe("read_write", () => {
+  let bundle: Bundle;
+  let local: TestDatabase;
+  let cloud: TestDatabase;
+
+  beforeEach(async () => {
+    bundle = await makeBundle();
+    await bundle.write("schema/trust-spaces.md", policy("    cloud_access: read_write\n"));
+    await bundle.write("richtlinien/spesen.md", NOTE);
+    await bundle.git(["add", "-A"]);
+    await bundle.git(["commit", "-q", "-m", "seed"]);
+    local = await freshTestDatabase("f_local");
+    cloud = await freshTestDatabase("f_cloud");
+    const indexer = new Indexer({
+      git: new SystemGit(bundle.root),
+      // The same embedder the endpoint builds from the environment.
+      embedder: buildEmbedder(),
+      // …and the same index settings it reads from the environment.
+      ...configuredVectorTuning(),
+      spaces: [
+        { name: "local", url: local.url },
+        { name: "cloud", url: cloud.url },
+      ],
+      audit: new NullAuditLog(),
+      log: () => undefined,
+    });
+    try {
+      await indexer.sync();
+    } finally {
+      await indexer.close();
+    }
+  });
+
+  afterEach(async () => {
+    await local.drop();
+    await cloud.drop();
+    await bundle.cleanup();
+  });
+
+  it("starts only when the database says read_write", async () => {
+    const meta = new DbMetaFileSystem(cloud.url);
+    try {
+      await expect(assertCloudAccessMatches(meta, "cloud")).resolves.toBeUndefined();
+    } finally {
+      await meta.close();
+    }
+    await expect(
+      assertCloudAccessMatches(new EmptyFileSystem(), "cloud"),
+    ).rejects.toThrow(/holds no trust spaces/);
+  });
+
+  it("reads metadata and sections from its database, and nothing else", async () => {
+    const c = await connect("read-write", { TAFLUX_PG_URL: cloud.url });
+    try {
+      const names = (await c.client.listTools()).tools.map((t) => t.name).sort();
+      expect(names).toEqual([
+        "create_section",
+        "list_bundles",
+        "list_vocabulary",
+        "propose_change",
+        "propose_vocabulary_term",
+        "search_knowledge",
+      ]);
+      const vocab = (await c.client.callTool({
+        name: "list_vocabulary",
+        arguments: {},
+      })) as { isError?: boolean };
+      expect(vocab.isError).not.toBe(true);
+      const hits = (await c.client.callTool({
+        name: "search_knowledge",
+        arguments: { query: "Reisekosten Beleg Pauschale Franken" },
+      })) as { isError?: boolean; content?: { text?: string }[] };
+      expect(hits.isError, JSON.stringify(hits)).not.toBe(true);
+      const text = JSON.stringify(hits);
+      expect(text).toContain("Beleg");
+      expect(text).not.toContain("900 Franken");
+
+      // A write naming a file of the main repository lands in the inbox;
+      // the main repository is not reachable from here.
+      const before = await bundle.git(["rev-parse", "HEAD"]);
+      const res = (await c.client.callTool({
+        name: "create_section",
+        arguments: {
+          file: "richtlinien/spesen.md",
+          title: "Neu",
+          body: "Text.",
+          note_title: "Neu",
+        },
+      })) as { isError?: boolean; structuredContent?: { file?: string } };
+      expect(res.isError, JSON.stringify(res)).not.toBe(true);
+      expect(await bundle.git(["rev-parse", "HEAD"])).toBe(before);
+    } finally {
+      await c.close();
+    }
+  });
+});
+
+/**
+ * The term counts at the endpoint without the folder (Teil C, Schritt 7,
+ * 2026-11-21; entwurf §6 Frage 7, §9.4): counted by the index service
+ * only over what the space admits, into `term_usage` of its database.
+ * Until then `list_vocabulary` there showed 0 for every term.
+ */
+describe("read_write: term counts from term_usage", () => {
+  const LOHN = noteText({
+    type: "principle",
+    title: "Lohn",
+    body: `## Lohnband {#sec-c30003}\n\n${SECRET_TEXT}`,
+    sections: [
+      {
+        id: "sec-c30003",
+        classification: "secret",
+        classification_confirmed_at: "2026-05-01T09:00:00Z",
+        verified: [confirmedBy(SECRET_TEXT)],
+      },
+    ],
+  }).replace(/^type: principle$/m, "type: principle\ntags: [security]");
+  const spesen = (secretClass: string) =>
+    noteText({
+      title: "Spesen",
+      body:
+        `## Regel {#sec-a10001}\n\n${OPEN_TEXT}\n\n` +
+        `## Pauschale {#sec-b20002}\n\n${SECRET_TEXT}`,
+      sections: [
+        {
+          id: "sec-a10001",
+          classification: "public",
+          classification_confirmed_at: "2026-05-01T09:00:00Z",
+          verified: [confirmedBy(OPEN_TEXT)],
+        },
+        {
+          id: "sec-b20002",
+          type: "principle",
+          classification: secretClass as "secret",
+          classification_confirmed_at: "2026-05-01T09:00:00Z",
+          verified: [confirmedBy(SECRET_TEXT)],
+        },
+      ],
+    });
+
+  let bundle: Bundle;
+  let local: TestDatabase;
+  let cloud: TestDatabase;
+  let indexer: Indexer;
+
+  beforeEach(async () => {
+    bundle = await makeBundle();
+    await bundle.write("schema/trust-spaces.md", policy("    cloud_access: read_write\n"));
+    await bundle.write("richtlinien/spesen.md", spesen("secret"));
+    await bundle.write("richtlinien/lohn.md", LOHN);
+    await bundle.git(["add", "-A"]);
+    await bundle.git(["commit", "-q", "-m", "seed"]);
+    local = await freshTestDatabase("t_local");
+    cloud = await freshTestDatabase("t_cloud");
+    indexer = new Indexer({
+      git: new SystemGit(bundle.root),
+      embedder: buildEmbedder(),
+      // …and the same index settings it reads from the environment.
+      ...configuredVectorTuning(),
+      spaces: [
+        { name: "local", url: local.url },
+        { name: "cloud", url: cloud.url },
+      ],
+      audit: new NullAuditLog(),
+      log: () => undefined,
+    });
+    await indexer.sync();
+  });
+
+  afterEach(async () => {
+    await indexer.close();
+    await local.drop();
+    await cloud.drop();
+    await bundle.cleanup();
+  });
+
+  const usage = async (): Promise<Record<string, number>> => {
+    const c = await connect("read-write", { TAFLUX_PG_URL: cloud.url });
+    try {
+      const res = (await c.client.callTool({
+        name: "list_vocabulary",
+        arguments: {},
+      })) as {
+        structuredContent?: { terms?: { kind: string; term: string; usage: number }[] };
+      };
+      return Object.fromEntries(
+        (res.structuredContent?.terms ?? []).map((t) => [`${t.kind}:${t.term}`, t.usage]),
+      );
+    } finally {
+      await c.close();
+    }
+  };
+
+  it("counts only what the space admits, and follows each commit", async () => {
+    // Admitted: spesen.md (one public section) with its type guideline.
+    // Not admitted: the secret section's type, and lohn.md entirely.
+    let u = await usage();
+    expect(u["type:guideline"]).toBe(1);
+    expect(u["type:principle"]).toBe(0);
+    expect(u["tag:security"]).toBe(0);
+
+    // A commit: the secret section becomes internal (admitted now), and
+    // lohn.md goes away. Counted again only for the changed notes.
+    await bundle.write("richtlinien/spesen.md", spesen("internal"));
+    await bundle.git(["rm", "-q", "richtlinien/lohn.md"]);
+    await bundle.git(["add", "-A"]);
+    await bundle.git(["commit", "-q", "-m", "change"]);
+    const pass = await indexer.sync();
+    expect(pass.spaces.find((s) => s.space === "cloud")?.mode).toBe("incremental");
+    u = await usage();
+    expect(u["type:guideline"]).toBe(1);
+    expect(u["type:principle"]).toBe(1);
+    expect(u["tag:security"]).toBe(0);
+
+    // The same numbers as a full count.
+    await indexer.sync({ full: true });
+    expect(await usage()).toEqual(u);
+
+    // A note that was counted goes away: its terms are taken off.
+    await bundle.git(["rm", "-q", "richtlinien/spesen.md"]);
+    await bundle.git(["commit", "-q", "-m", "gone"]);
+    expect(
+      (await indexer.sync()).spaces.find((s) => s.space === "cloud")?.mode,
+    ).toBe("incremental");
+    u = await usage();
+    expect(u["type:guideline"]).toBe(0);
+    expect(u["type:principle"]).toBe(0);
+  });
+});

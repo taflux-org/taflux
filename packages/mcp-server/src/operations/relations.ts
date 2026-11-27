@@ -1,0 +1,1087 @@
+import {
+  normalizeIds,
+  listSections,
+  getSection,
+  noteStateOf,
+  getSectionState,
+  upsertSectionState,
+  canonicalizeTerm,
+  termsOf,
+  pendingEdges,
+  addEdge,
+  removeEdge,
+  settleEdge,
+  exceptionHolds,
+  setEdgeNote,
+  normalizeEdgeNote,
+  formatRef,
+  formatTo,
+  parseRef,
+  refOfEdge,
+  edgesOfSection,
+  isDerivedRelation,
+  isKnownTerm,
+  relationRole,
+  contradictionInForce,
+  contradictionBlocks,
+  ruleScopeOf,
+  termForRole,
+  suggestPrecedence,
+  bindsConfirmation,
+  edgeConfirmationStatus,
+  rejectedFor,
+  classificationRank,
+  proposeClassificationRaise,
+  type RejectedEdge,
+  type ApprovalStamp,
+  type PrecedenceHint,
+  type RelationRole,
+  SectionNotFoundError,
+  WriteRuleError,
+  ReferenceError_,
+  type FileSystemPort,
+  type GitPort,
+  type GitAuthor,
+  type NoteState,
+  type ParsedDocument,
+  type Validity,
+  type Actor,
+  type Edge,
+  type EdgeState,
+  type Ref,
+  type SectionState,
+} from "@taflux/knowledge-store";
+import { NoteStore, reopenForEdge } from "../relations-sync.js";
+import { assertPairConsistent } from "./contradictions.js";
+import { edgeExceptionStatus } from "./exceptions.js";
+import { loadBundleMap } from "../bundle-registry.js";
+import {
+  assertAgentGivesReason,
+  assertNotRejected,
+  assertProposalRoom,
+  assertProposerMayConfirm,
+  assertScopeAdmits,
+} from "./relation-guards.js";
+import { farEnd, fingerprintIn } from "./fingerprints.js";
+import { verifierActor } from "../attribution.js";
+import { nowIso } from "@taflux/knowledge-store";
+import { resolveRef, type ResolutionStage } from "../ref-resolver.js";
+import type { IndexPort } from "@taflux/knowledge-store";
+import { parseForWrite, readNote, type NoteView } from "./notes.js";
+import { finalizeWrite, loadVocabulary } from "./write-path.js";
+
+/**
+ * Relation operations: `set_relation`, `delete_relation`, `list_relations`.
+ *
+ * A typed edge is stored once, at its owning section (`edges`). Changing an
+ * edge reopens no section (ADR 0048, point 1;
+ * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-421d5af): the edge has a
+ * state of its own, `set_relation` and `delete_relation` write, and only
+ * `settle_relation` judges. Until 2026-11-27 every change reopened both
+ * ends, also in another bundle, and took them out of the cloud index.
+ *
+ * An edge may carry a note (why the two belong together). Changing only the
+ * note reopens nothing unless the caller asks (`set_relation_note`,
+ * `reopen`): whoever writes a note has usually just read both sections.
+ */
+
+export interface RelationWriteResult {
+  file: string;
+  section_id: string;
+  rel: string;
+  target: string;
+  /** Empty when nothing changed (the same note again). */
+  commit: string;
+  edges: Edge[];
+  /** Whether both ends were reopened for review. */
+  reopened: boolean;
+  /** set_relation only: the edge was there already, nothing was written. */
+  exists?: boolean;
+}
+
+async function loadForRelationWrite(
+  fs: FileSystemPort,
+  file: string,
+  sectionId: string,
+): Promise<{ doc: ParsedDocument; note: NoteState }> {
+  const md = await fs.readFile(file);
+  if (md === null) throw new SectionNotFoundError(file, sectionId, []);
+  const { doc } = normalizeIds(parseForWrite(md, file), file);
+  if (!getSection(doc, sectionId)) {
+    throw new SectionNotFoundError(
+      file,
+      sectionId,
+      listSections(doc).map((s) => s.id),
+    );
+  }
+  return { doc, note: noteStateOf(doc) };
+}
+
+/**
+ * `set_relation`: creates a curated edge, optionally with a note. Derived
+ * edges (structure, mentions) are refused: they are computed from the text.
+ * Every edge set here is `proposed`, a person's too (ADR 0048, point 2).
+ *
+ * Setting an edge that already exists with a different note is refused and
+ * points to `set_relation_note`: changing a note has its own question
+ * (review both ends again?), which a repeated `set_relation` would skip.
+ */
+export async function setRelationOp(
+  fs: FileSystemPort,
+  git: GitPort,
+  author: GitAuthor,
+  index: IndexPort | undefined,
+  actor: Actor,
+  args: {
+    file: string;
+    section_id: string;
+    rel: string;
+    target: string;
+    note?: string;
+  },
+): Promise<RelationWriteResult> {
+  const vocab = await loadVocabulary(fs);
+  const bundles = await loadBundleMap(fs);
+  // Checked first: a refused note should not cost a target lookup.
+  const note =
+    args.note === undefined ? undefined : normalizeEdgeNote(args.note);
+
+  if (isDerivedRelation(args.rel)) {
+    throw new WriteRuleError(
+      `"${args.rel}" is a derived relation: structural edges follow the heading ` +
+        `levels and mention edges follow the body text. Edit the text or promote ` +
+        `a heading instead of setting this edge by hand.`,
+      { reason: "relation_derived", params: { rel: String(args.rel) } },
+    );
+  }
+  if (!isKnownTerm(vocab, "relation", args.rel)) {
+    throw new WriteRuleError(
+      `relation "${args.rel}" is not in the curated relation vocabulary. ` +
+        `Curated relations: ${termsOf(vocab, "relation").join(", ") || "(none yet)"}. ` +
+        `Add it with add_vocabulary_term first.`,
+      {
+        reason: "relation_unknown",
+        params: {
+          rel: String(args.rel),
+          known: termsOf(vocab, "relation").join(", ") || "—",
+        },
+      },
+    );
+  }
+  const canonicalRel = canonicalizeTerm(vocab, "relation", args.rel)!;
+  // An exception arises only from resolving a contradiction (ADR 0018). Set
+  // directly, it invited stating «this rule is more precise» as «this rule
+  // wins over that one»: the exception carries precedence, and it vetoes
+  // automatic upkeep. Naming the disagreement first (a contradiction) and
+  // deciding it (resolve_contradiction) keeps an exception a decision. Edges
+  // set before 2026-11-18 stay; the gate cannot tell how an edge came about.
+  if (relationRole(vocab, canonicalRel) === "exception") {
+    const contradiction = termForRole(vocab, "contradiction") ?? "—";
+    const refinement = termForRole(vocab, "refinement") ?? "—";
+    throw new WriteRuleError(
+      `"${canonicalRel}" is not set directly: an exception arises only from ` +
+        `resolving a contradiction. If this rule states the other more ` +
+        `precisely and both hold, use "${refinement}". If they disagree, set ` +
+        `"${contradiction}" and resolve it (resolve_contradiction, outcome ` +
+        `exception).`,
+      {
+        reason: "exception_by_resolving",
+        params: { rel: canonicalRel, contradiction, refinement },
+      },
+    );
+  }
+
+  // «Both hold, each for itself» (ADR 0036) arises only from resolving a
+  // contradiction, as an exception does (ADR 0018): that a person saw both
+  // texts and decided so is then always on record. Set directly, it would
+  // say «no conflict» without anyone having looked at the conflict.
+  if (relationRole(vocab, canonicalRel) === "parallel") {
+    const contradiction = termForRole(vocab, "contradiction") ?? "—";
+    throw new WriteRuleError(
+      `"${canonicalRel}" is not set directly: it arises only from resolving ` +
+        `a contradiction (resolve_contradiction, outcome parallel). Set ` +
+        `"${contradiction}" first.`,
+      {
+        reason: "parallel_by_resolving",
+        params: { rel: canonicalRel, contradiction },
+      },
+    );
+  }
+
+  const parsed = parseRef(
+    args.target,
+    args.file,
+    (await loadBundleMap(fs)).bundlePathOf(args.file) ?? undefined,
+  );
+  if (!parsed) {
+    throw new WriteRuleError(
+      `"${args.target}" is not a valid reference (expected bnd_xxxxxx:sec-xxxxxx, ` +
+        `sec-xxxxxx or note.md#sec-xxxxxx)`,
+      { reason: "reference_invalid", params: { target: String(args.target) } },
+    );
+  }
+  // Resolve where the far end lives; the stored form is the bundle id.
+  const resolved = await resolveRef({ fs, bundles, index }, parsed);
+  const targetFile = resolved.file ?? parsed.file;
+  const targetBundle = parsed.bundleId
+    ? bundles.byId(parsed.bundleId)
+    : targetFile
+      ? bundles.bundleOf(targetFile)
+      : undefined;
+  const ref: Ref = {
+    ...(targetBundle ? { bundleId: targetBundle.bundle_id } : {}),
+    file: targetFile,
+    sectionId: parsed.sectionId,
+  };
+  if (ref.file === args.file && ref.sectionId === args.section_id) {
+    throw new WriteRuleError(`a section may not link to itself`, {
+      reason: "relation_self",
+    });
+  }
+
+  // Until 2026-11-18 an edge could only point into the own bundle or an
+  // included one (BundleMap.mayReference). Retired with the inclusions
+  // (ADR 0017): an edge may point into any bundle. Whoever sets it must read
+  // both ends, which the reader circle checks before this runs (ADR 0010).
+  await assertTargetExists(fs, resolved, ref);
+  if (targetFile) {
+    await assertPairConsistent(
+      fs,
+      bundles,
+      index,
+      vocab,
+      canonicalRel,
+      args.file,
+      args.section_id,
+      targetFile,
+      parsed.sectionId,
+    );
+  }
+
+  const { doc, note: current } = await loadForRelationWrite(
+    fs,
+    args.file,
+    args.section_id,
+  );
+  const state = getSectionState(current, args.section_id);
+  if (!state) {
+    throw new WriteRuleError(`section "${args.section_id}" has no state line`, {
+      reason: "section_without_state",
+      params: { section: String(args.section_id) },
+    });
+  }
+  // A contradiction between two rules that each hold only in their own
+  // bundle is none (ADR 0036): recorded, it would read as a conflict that
+  // nobody has to resolve. Both ends are readable here (ADR 0010), so the
+  // refusal may name the other.
+  if (relationRole(vocab, canonicalRel) === "contradiction" && targetFile) {
+    if (
+      !contradictionInForce(
+        {
+          bundleId: bundles.bundleOf(args.file)?.bundle_id,
+          scope: ruleScopeOf(bundles, args.file),
+        },
+        {
+          bundleId: bundles.bundleOf(targetFile)?.bundle_id,
+          scope: ruleScopeOf(bundles, targetFile),
+        },
+      )
+    ) {
+      throw new WriteRuleError(
+        `${args.file}#${args.section_id} and ${targetFile}#${parsed.sectionId} ` +
+          `each hold only in their own bundle (scope local), so they do not ` +
+          `contradict each other: both apply, each where it is meant to. If one ` +
+          `is meant to hold beyond its bundle, set its scope to shared first.`,
+        {
+          reason: "contradiction_between_local",
+          params: { other: `${targetFile}#${parsed.sectionId}` },
+        },
+      );
+    }
+  }
+  // Teil D (relation-guards.ts): which edges may arise at all.
+  if (targetFile) {
+    assertScopeAdmits(
+      bundles,
+      canonicalRel,
+      relationRole(vocab, canonicalRel),
+      { file: args.file, sectionId: args.section_id },
+      { file: targetFile, sectionId: parsed.sectionId },
+    );
+  }
+  await assertProposerMayConfirm(fs, actor, args.file);
+  const to = formatTo(ref, args.file);
+  // Any edge of this type to this target, also a removal wish: setting it
+  // again writes nothing (ADR 0048, point 2). Until 2026-11-27 setting a
+  // proposal again confirmed it (C4), and setting a removal wish again kept
+  // the edge; both are decisions, made with settle_relation now.
+  const existing = (state.edges ?? []).find(
+    (e) => e.type === canonicalRel && e.to === to,
+  );
+  if (existing) {
+    if (args.note !== undefined && existing.note !== note) {
+      throw new WriteRuleError(
+        `the edge ${canonicalRel} → ${to} exists already; change its note ` +
+          `with set_relation_note`,
+        { reason: "relation_exists", params: { rel: canonicalRel, target: to } },
+      );
+    }
+    return {
+      file: args.file,
+      section_id: args.section_id,
+      rel: canonicalRel,
+      target: to,
+      commit: "",
+      edges: state.edges ?? [],
+      reopened: false,
+      exists: true,
+    };
+  }
+  const role = relationRole(vocab, canonicalRel);
+  // ADR 0048, point 7: an agent says why, and leaves room for a person.
+  assertAgentGivesReason(actor, canonicalRel, role, note);
+  assertProposalRoom(actor, state.edges);
+  // ADR 0048, point 5: a person rejected this edge for these two texts.
+  const far = targetFile ? await farEnd(fs, { bundles, index }, ref) : undefined;
+  const own = fingerprintIn(doc, current, args.section_id);
+  const rejected = rejectedFor(state.rejected_edges, canonicalRel, to, {
+    s: own,
+    t: far?.fingerprint,
+  });
+  assertNotRejected(actor, rejected !== undefined, canonicalRel, to);
+
+  // Writing is not judging (ADR 0048, point 2): every edge set here is a
+  // proposal, a person's too, and a person who may confirm at its owner
+  // decides it with settle_relation (in the editor in the same click).
+  // Until 2026-11-27 a person with confirmer set it confirmed at once
+  // (ADR 0046, C3), so two paths wrote a confirmation in her name.
+  const edges = addEdge(state.edges, canonicalRel, to, "proposed", note);
+  let next: SectionState = { ...state, edges };
+  // A person setting the edge anyway clears her own earlier rejection.
+  if (rejected) {
+    const rest = (state.rejected_edges ?? []).filter((r) => r !== rejected);
+    if (rest.length > 0) next.rejected_edges = rest;
+    else delete next.rejected_edges;
+  }
+  // ADR 0048, point 6: the newer or more precise text is less confidential
+  // than the one it supersedes or refines. It may carry what the other
+  // keeps: its level is asked, and the pending raise applies at once
+  // (fail-closed). Only the owner's own file is written.
+  if ((role === "supersedes" || role === "refinement") && far) {
+    const ownLevel = classificationRank(state.classification) ?? classificationRank("secret")!;
+    const farLevel = classificationRank(far.classification) ?? classificationRank("secret")!;
+    if (ownLevel < farLevel) {
+      next = proposeClassificationRaise(
+        next,
+        far.classification,
+        `${canonicalRel} → ${to}: ${far.classification}`,
+        nowIso(),
+      );
+    }
+  }
+  const withEdge = upsertSectionState(current, next);
+
+  return writeEdgeChange(fs, git, author, index, vocab, bundles, actor, {
+    file: args.file,
+    doc,
+    previous: current,
+    next: withEdge,
+    sectionId: args.section_id,
+    far: ref,
+    rel: canonicalRel,
+    to,
+    reopen: false,
+    message: `taflux: set_relation ${args.file}#${args.section_id} -${canonicalRel}-> ${formatRef(ref)}`,
+  });
+}
+
+/** Writes an edge change and, unless told not to, reopens both ends, in one commit. */
+async function writeEdgeChange(
+  fs: FileSystemPort,
+  git: GitPort,
+  author: GitAuthor,
+  index: IndexPort | undefined,
+  vocab: Awaited<ReturnType<typeof loadVocabulary>>,
+  bundles: Awaited<ReturnType<typeof loadBundleMap>>,
+  actor: Actor,
+  w: {
+    file: string;
+    doc: ParsedDocument;
+    previous: NoteState;
+    next: NoteState;
+    sectionId: string;
+    far: Ref;
+    rel: string;
+    to: string;
+    /**
+     * Only for a note change the person asked to review again
+     * (set_relation_note, `reopen`). Since 2026-11-27 no other edge change
+     * reopens a section (ADR 0048, point 1).
+     */
+    reopen: boolean;
+    message: string;
+    /** settle_relation: the write may carry a confirmation or a rejected edge (ADR 0048). */
+    settling?: boolean;
+  },
+): Promise<RelationWriteResult> {
+  const store = new NoteStore(fs);
+  store.seed(w.file, w.doc, w.next);
+  // Both ends: a confirmation covers the edges of a section too.
+  if (w.reopen) {
+    await reopenForEdge(store, w.file, w.sectionId);
+    if (w.far.file) await reopenForEdge(store, w.far.file, w.far.sectionId);
+  }
+  const selfNote = store.current(w.file)!;
+  const extras = await store.extras(w.file, vocab, bundles, actor, {
+    ...(w.settling ? { settling: true } : {}),
+  });
+
+  const { commit } = await finalizeWrite(
+    fs,
+    git,
+    author,
+    vocab,
+    w.file,
+    w.doc,
+    selfNote,
+    w.message,
+    extras,
+    bundles,
+    // Reopening is a server act on its own behalf; the edge write itself is
+    // the actor's.
+    { actor, previous: w.previous, ...(w.settling ? { settling: true } : {}) },
+  );
+  return {
+    file: w.file,
+    section_id: w.sectionId,
+    rel: w.rel,
+    target: w.to,
+    commit,
+    edges: getSectionState(selfNote, w.sectionId)?.edges ?? [],
+    reopened: w.reopen,
+  };
+}
+
+/** Refuses an edge whose far end does not exist. */
+async function assertTargetExists(
+  fs: FileSystemPort,
+  resolved: Awaited<ReturnType<typeof resolveRef>>,
+  ref: Ref,
+): Promise<void> {
+  if (resolved.stage !== "dangling") return;
+  if (ref.file && (await fs.readFile(ref.file)) === null) {
+    throw new ReferenceError_(
+      `the target note "${ref.file}" does not exist; create it before linking to it`,
+      { reason: "target_note_missing", params: { file: String(ref.file) } },
+    );
+  }
+  throw new ReferenceError_(
+    `"${ref.sectionId}" is not a section in ${ref.file || formatRef(ref)}. ` +
+      `Section ids are minted, never guessed — check the id with read_note.`,
+    {
+      reason: "target_section_missing",
+      params: {
+        section: String(ref.sectionId),
+        file: String(ref.file || formatRef(ref)),
+        known: "",
+      },
+    },
+  );
+}
+
+/**
+ * `delete_relation`: a proposal goes at once; a confirmed edge becomes a
+ * removal wish (`removed`) until a person who may confirm at its owner
+ * settles it (settle_relation): a removed edge shrinks the responsibility
+ * hull, so removing it is a judgement. This holds for every caller since
+ * 2026-11-27 (ADR 0048, point 2); until then a person removed a confirmed
+ * edge at once, also without the role confirmer, and both ends reopened.
+ * Nothing is reopened now (point 1).
+ */
+export async function deleteRelationOp(
+  fs: FileSystemPort,
+  git: GitPort,
+  author: GitAuthor,
+  index: IndexPort | undefined,
+  actor: Actor,
+  args: { file: string; section_id: string; rel: string; target: string },
+): Promise<RelationWriteResult> {
+  const vocab = await loadVocabulary(fs);
+  const bundles = await loadBundleMap(fs);
+  const { doc, note } = await loadForRelationWrite(
+    fs,
+    args.file,
+    args.section_id,
+  );
+  const state = getSectionState(note, args.section_id);
+  if (!state) {
+    throw new SectionNotFoundError(args.file, args.section_id, []);
+  }
+  if (isDerivedRelation(args.rel)) {
+    throw new WriteRuleError(
+      `"${args.rel}" is a derived relation and cannot be deleted directly: ` +
+        `remove the link from the body text, or change the heading structure.`,
+      { reason: "edge_derived", params: { rel: String(args.rel) } },
+    );
+  }
+  const to = await storedTarget(fs, index, bundles, args.file, args.target);
+  const existing = (state.edges ?? []).find(
+    (e) => e.type === args.rel && e.to === to,
+  );
+  const edges = removeEdge(state.edges, args.rel, to, false);
+  // A removal wish asked for again: nothing to write.
+  if (JSON.stringify(edges) === JSON.stringify(state.edges ?? [])) {
+    return {
+      file: args.file,
+      section_id: args.section_id,
+      rel: args.rel,
+      target: to,
+      commit: "",
+      edges,
+      reopened: false,
+    };
+  }
+  const next = upsertSectionState(note, {
+    ...state,
+    ...(edges.length > 0 ? { edges } : { edges: undefined }),
+  });
+  if (edges.length === 0) delete getSectionState(next, args.section_id)!.edges;
+  const ref = existing ? refOfEdge(existing, args.file) : null;
+  let far: Ref = { file: "", sectionId: "" };
+  if (ref) {
+    const resolved = await resolveRef({ fs, bundles, index }, ref);
+    far = { ...ref, file: resolved.file ?? ref.file };
+  }
+  return writeEdgeChange(fs, git, author, index, vocab, bundles, actor, {
+    file: args.file,
+    doc,
+    previous: note,
+    next,
+    sectionId: args.section_id,
+    far,
+    rel: args.rel,
+    to,
+    reopen: false,
+    message: `taflux: delete_relation ${args.file}#${args.section_id} -${args.rel}-> ${to}`,
+  });
+}
+
+/**
+ * `settle_relation`: a person decides an open edge this section owns — a
+ * proposal, a confirmation that has lapsed, or a wish to remove a
+ * confirmed edge (decided 2026-11-26,
+ * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0; since
+ * 2026-11-27 the only judgement on an edge besides resolving a
+ * contradiction, ADR 0048, point 2).
+ *
+ * The role is `confirmer` at the owner, checked at the tool boundary
+ * (roles.ts); both ends readable, checked there too.
+ *
+ * No section is reopened, and only the owner's file is written: the text
+ * of neither end changes, and the decision is itself the person's look at
+ * the edge. A confirmed edge whose confirmation still holds is refused
+ * (`settleEdge`, fail-closed).
+ *
+ * ADR 0048, point 4: confirming an edge whose role binds a confirmation
+ * (refinement, supersedes, contradiction, parallel) stamps it with the
+ * person and the fingerprints of both texts; it lapses when either
+ * changes. Point 5: rejecting a proposal or a lapsed confirmation keeps the
+ * rejection at the owner, with both fingerprints, so an agent does not
+ * propose it again for the same texts. Without a known person (neither
+ * signed in nor single-person mode) there is nobody to name: the edge is
+ * decided without a stamp, as before.
+ */
+export async function settleRelationOp(
+  fs: FileSystemPort,
+  git: GitPort,
+  author: GitAuthor,
+  index: IndexPort | undefined,
+  actor: Actor,
+  args: {
+    file: string;
+    section_id: string;
+    rel: string;
+    target: string;
+    decision: "confirm" | "reject";
+  },
+): Promise<RelationWriteResult> {
+  // Dead guard: the tool is human-only in the capability table. It stays
+  // for any other way in, since a decision here vouches for an edge.
+  if (actor !== "human") {
+    throw new WriteRuleError(
+      "deciding a proposed edge is done by a person only",
+      { reason: "edge_settle_human_only" },
+    );
+  }
+  const vocab = await loadVocabulary(fs);
+  const bundles = await loadBundleMap(fs);
+  const { doc, note } = await loadForRelationWrite(fs, args.file, args.section_id);
+  const state = getSectionState(note, args.section_id);
+  if (!state) {
+    throw new SectionNotFoundError(args.file, args.section_id, []);
+  }
+  const to = await storedTarget(fs, index, bundles, args.file, args.target);
+  const edge = (state.edges ?? []).find((e) => e.type === args.rel && e.to === to);
+  const ref = edge ? refOfEdge(edge, args.file) : null;
+  const far = ref ? await farEnd(fs, { bundles, index }, ref) : undefined;
+  const own = fingerprintIn(doc, note, args.section_id);
+  const status = edge
+    ? edgeConfirmationStatus(edge, { s: own, t: far?.fingerprint })
+    : undefined;
+  const by = verifierActor();
+  const stamp: ApprovalStamp | undefined =
+    by && own && far ? { by, at: nowIso(), s: own, t: far.fingerprint } : undefined;
+  const edges = settleEdge(state.edges, args.rel, to, args.decision, {
+    lapsed: status === "lapsed",
+    ...(stamp && bindsConfirmation(vocab, args.rel) ? { confirmation: stamp } : {}),
+  });
+  const next: SectionState = { ...state };
+  if (edges.length > 0) next.edges = edges;
+  else delete next.edges;
+  // A proposal or a lapsed confirmation turned down is kept as such; a
+  // removal wish granted is no rejection of the edge.
+  if (
+    args.decision === "reject" &&
+    stamp &&
+    edge &&
+    (edge.state === "proposed" || status === "lapsed")
+  ) {
+    const kept: RejectedEdge = { type: args.rel, to, ...stamp };
+    next.rejected_edges = [
+      ...(state.rejected_edges ?? []).filter((r) => !(r.type === args.rel && r.to === to)),
+      kept,
+    ];
+  }
+  return writeEdgeChange(fs, git, author, index, vocab, bundles, actor, {
+    file: args.file,
+    doc,
+    previous: note,
+    next: upsertSectionState(note, next),
+    sectionId: args.section_id,
+    far: { file: "", sectionId: "" },
+    rel: args.rel,
+    to,
+    reopen: false,
+    settling: true,
+    message: `taflux: settle_relation ${args.decision} ${args.file}#${args.section_id} -${args.rel}-> ${to}`,
+  });
+}
+
+/**
+ * The stored form of a target as a caller may spell it (`sec-…`,
+ * `bnd_…:sec-…`, `note.md#sec-…`), so an edge is found however it is named.
+ * Falls back to the input when it cannot be resolved.
+ */
+async function storedTarget(
+  fs: FileSystemPort,
+  index: IndexPort | undefined,
+  bundles: Awaited<ReturnType<typeof loadBundleMap>>,
+  file: string,
+  target: string,
+): Promise<string> {
+  const parsed = parseRef(target, file, bundles.bundlePathOf(file) ?? undefined);
+  if (!parsed) return target;
+  const resolved = await resolveRef({ fs, bundles, index }, parsed);
+  const far = resolved.file ?? parsed.file;
+  const bundle = parsed.bundleId
+    ? bundles.byId(parsed.bundleId)
+    : far
+      ? bundles.bundleOf(far)
+      : undefined;
+  try {
+    return formatTo(
+      {
+        ...(bundle ? { bundleId: bundle.bundle_id } : {}),
+        file: far,
+        sectionId: parsed.sectionId,
+      },
+      file,
+    );
+  } catch {
+    return target;
+  }
+}
+
+/**
+ * `set_relation_note`: sets, changes or removes (`null`, empty) the note of
+ * an edge this section owns. The edge's state stays: a note neither confirms
+ * a proposal nor withdraws a confirmation. A confirmed edge's note is changed
+ * by a person only (it explains a link a person vouched for); an agent may
+ * change the note of a proposal.
+ *
+ * `reopen` decides whether both ends must be reviewed again. The editor asks
+ * the person when one end is confirmed; the usual answer is no, since whoever
+ * writes the note has just read both sections. The note is not part of the
+ * text hash, so without `reopen` a confirmation stays as it is.
+ */
+export async function setRelationNoteOp(
+  fs: FileSystemPort,
+  git: GitPort,
+  author: GitAuthor,
+  index: IndexPort | undefined,
+  actor: Actor,
+  args: {
+    file: string;
+    section_id: string;
+    rel: string;
+    target: string;
+    note: string | null;
+    reopen: boolean;
+  },
+): Promise<RelationWriteResult> {
+  const vocab = await loadVocabulary(fs);
+  const bundles = await loadBundleMap(fs);
+  const { doc, note: current } = await loadForRelationWrite(
+    fs,
+    args.file,
+    args.section_id,
+  );
+  const state = getSectionState(current, args.section_id);
+  if (!state) {
+    throw new SectionNotFoundError(args.file, args.section_id, []);
+  }
+  const rel = canonicalizeTerm(vocab, "relation", args.rel) ?? args.rel;
+  const to = await storedTarget(fs, index, bundles, args.file, args.target);
+  const { edges, changed } = setEdgeNote(
+    state.edges,
+    rel,
+    to,
+    args.note,
+    actor,
+  );
+  if (!changed) {
+    return {
+      file: args.file,
+      section_id: args.section_id,
+      rel,
+      target: to,
+      commit: "",
+      edges,
+      reopened: false,
+    };
+  }
+  const next = upsertSectionState(current, { ...state, edges });
+  const edge = edges.find((e) => e.type === rel && e.to === to)!;
+  const ref = refOfEdge(edge, args.file);
+  let far: Ref = { file: "", sectionId: "" };
+  if (ref) {
+    const resolved = await resolveRef({ fs, bundles, index }, ref);
+    far = { ...ref, file: resolved.file ?? ref.file };
+  }
+  return writeEdgeChange(fs, git, author, index, vocab, bundles, actor, {
+    file: args.file,
+    doc,
+    previous: current,
+    next,
+    sectionId: args.section_id,
+    far,
+    rel,
+    to,
+    reopen: args.reopen,
+    message:
+      `taflux: set_relation_note ${args.file}#${args.section_id} ` +
+      `-${rel}-> ${to}${args.reopen ? " (review again)" : ""}`,
+  });
+}
+
+export interface RelationView {
+  rel: string;
+  /** The stored form for typed edges; `file#sec` for computed ones. */
+  target: string;
+  file: string;
+  section_id: string;
+  /** `structure` | `text` | `stored` | `incoming`. */
+  origin: string;
+  /** Typed edges only. */
+  state?: EdgeState;
+  /**
+   * Own typed edges whose role binds a confirmation (ADR 0048, point 4):
+   * whether the person's confirmation still holds for both texts. Absent
+   * for a proposal and for an edge confirmed without a block.
+   */
+  confirmation?: "confirmed" | "lapsed";
+  /** True for an edge another section owns and points at this one. */
+  incoming?: boolean;
+  /** Typed edges: why the two sections belong together. */
+  note?: string;
+  /** What the code reads into the edge type (vocabulary `role`). */
+  role?: RelationRole;
+  /** Incoming typed edges: the name read from this end (ADR 0044). */
+  reverse?: string;
+  /**
+   * Contradictions only, false when it is none (ADR 0036): both rules hold
+   * only in their own bundle, and the bundles differ. It blocks nothing; it
+   * can be resolved as `parallel` or dropped. Absent: it counts.
+   */
+  in_force?: false;
+  /**
+   * Contradictions only, false when it is in force but does not block this
+   * section (ADR 0049): this rule holds beyond its bundle, the other only in
+   * its own. Absent: it blocks (or is not in force).
+   */
+  blocks?: false;
+  /**
+   * Contradictions only: what resolving could look like. `suggestion` names
+   * what the structure can tell (a binding rule, one bundle, or no order);
+   * since inclusions are retired (ADR 0017) it never names a winner. Every
+   * outcome is allowed, except exception and supersession for a
+   * contradiction that is not in force (`in_force: false`, since
+   * 2026-11-27): there both flags are false on both sides.
+   */
+  resolve?: {
+    suggestion: { winner: "this" | "other" | null; hint: PrecedenceHint };
+    exception_this_wins: boolean;
+    exception_other_wins: boolean;
+    supersede_this_wins: boolean;
+    supersede_other_wins: boolean;
+  };
+  title?: string;
+  validity?: Validity;
+  trust?: string;
+  /** True when the far note or section cannot be resolved. */
+  dangling: boolean;
+  /** How the far end was found. */
+  resolved_via?: ResolutionStage;
+  /**
+   * An exception across bundles with a request (ADR 0047), at the section
+   * that asked: whether it holds now, and with `rejected` the reason given
+   * there (E3a, 2026-11-27,
+   * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7, Entscheid 10).
+   * Absent for an exception without a block (it holds, as before).
+   */
+  exception?: {
+    status: "requested" | "approved" | "lapsed" | "rejected";
+    rejected_note?: string;
+  };
+}
+
+export interface RelationsView {
+  file: string;
+  section_id: string;
+  /** Edges grouped by relation name, structural first, in a stable order. */
+  relations: RelationView[];
+  /** The subset a human must look at before confirming this section. */
+  pending: RelationView[];
+}
+
+/**
+ * `list_relations`: every edge of a section — structural and mentions
+ * computed from the text, typed edges it owns, and (with an index) typed
+ * edges other sections own that point here — with the far ends resolved.
+ */
+export async function listRelationsOp(
+  fs: FileSystemPort,
+  args: { file: string; section_id: string },
+  ctx: { index?: IndexPort | undefined } = {},
+): Promise<RelationsView> {
+  const bundles = await loadBundleMap(fs);
+  const md = await fs.readFile(args.file);
+  if (md === null) {
+    throw new SectionNotFoundError(args.file, args.section_id, []);
+  }
+  const note = await readNote(fs, args.file);
+  const doc = normalizeIds(parseForWrite(md, args.file), args.file).doc;
+  const state = getSectionState(noteStateOf(doc), args.section_id);
+  const edges = edgesOfSection(
+    doc,
+    state,
+    args.file,
+    args.section_id,
+    undefined,
+    bundles.bundlePathOf(args.file) ?? undefined,
+  );
+
+  const noteState = noteStateOf(doc);
+  // The status of an exception with a request, from both texts as they
+  // are now (ADR 0047). Only the section's own edges: the far end's
+  // fingerprint is read here, never shown.
+  const exceptionAt = async (
+    rel: string,
+    sectionId: string,
+  ): Promise<RelationView["exception"]> => {
+    const stored = (state?.edges ?? []).find(
+      (x) => x.type === rel && refOfEdge(x, args.file)?.sectionId === sectionId,
+    );
+    if (!stored?.approval) return undefined;
+    const st = await edgeExceptionStatus(
+      fs,
+      { bundles, index: ctx.index },
+      { file: args.file, doc, note: noteState, sectionId: args.section_id },
+      stored,
+    );
+    if (st.status === "legacy") return undefined;
+    return {
+      status: st.status,
+      ...(st.status === "rejected" && stored.approval.rejected
+        ? { rejected_note: stored.approval.rejected.note }
+        : {}),
+    };
+  };
+
+  // Resolve each far end once; a note is read at most once per call.
+  const noteCache = new Map<string, NoteView | null>([[args.file, note]]);
+  const read = async (file: string): Promise<NoteView | null> => {
+    if (!noteCache.has(file)) noteCache.set(file, await readNote(fs, file));
+    return noteCache.get(file) ?? null;
+  };
+
+  const views: RelationView[] = [];
+  for (const e of edges) {
+    const outcome = await resolveRef({ fs, bundles, index: ctx.index }, e.ref);
+    const farFile = outcome.file ?? e.ref.file;
+    const far = farFile ? await read(farFile) : null;
+    const section = far?.sections.find((s) => s.id === e.ref.sectionId);
+    views.push({
+      rel: e.rel,
+      target:
+        e.origin === "stored"
+          ? ((state?.edges ?? []).find(
+              (x) =>
+                x.type === e.rel &&
+                refOfEdge(x, args.file)?.sectionId === e.ref.sectionId,
+            )?.to ?? formatRef(e.ref))
+          : `${farFile || e.ref.bundleId}#${e.ref.sectionId}`,
+      file: farFile,
+      section_id: e.ref.sectionId,
+      origin: e.origin,
+      ...(e.state ? { state: e.state } : {}),
+      ...(e.note !== undefined ? { note: e.note } : {}),
+      dangling: !section,
+      resolved_via: outcome.stage,
+      ...(section
+        ? {
+            title: section.title,
+            validity: section.state.validity,
+            trust: section.derived.trust,
+          }
+        : {}),
+    });
+    if (e.origin === "stored" && e.approval) {
+      const exception = await exceptionAt(e.rel, e.ref.sectionId);
+      if (exception) views[views.length - 1]!.exception = exception;
+    }
+    if (e.origin === "stored" && e.confirmation) {
+      // The far end's fingerprint is read here, never shown.
+      const farFp = (await farEnd(fs, { bundles, index: ctx.index }, e.ref))?.fingerprint;
+      const st = edgeConfirmationStatus(
+        { state: e.state ?? "confirmed", confirmation: e.confirmation },
+        { s: fingerprintIn(doc, noteState, args.section_id), t: farFp },
+      );
+      if (st === "confirmed" || st === "lapsed") views[views.length - 1]!.confirmation = st;
+    }
+  }
+
+  // Incoming typed edges and mentions, from the index (the far end stores
+  // nothing). A mention is shown as `mentioned_by`: before taflux-okf/1 that
+  // was a stored mirror at this end; the index answers it now.
+  if (ctx.index?.backlinks) {
+    for (const b of await ctx.index.backlinks(args.file, args.section_id)) {
+      const mention = b.origin === "text" && b.rel === "mentions";
+      if (b.origin !== "stored" && !mention) continue;
+      // An exception at the rule only while it holds (ADR 0047; decided
+      // 2026-11-26, Entscheid 4): requested, lapsed or rejected, the rule
+      // holds unchanged and nothing of the exception is shown here.
+      if (b.exception !== undefined && !exceptionHolds(b.exception)) continue;
+      views.push({
+        rel: mention ? "mentioned_by" : b.rel,
+        target: `${b.file}#${b.section_id}`,
+        file: b.file,
+        section_id: b.section_id,
+        origin: "incoming",
+        incoming: true,
+        ...(b.state ? { state: b.state as EdgeState } : {}),
+        ...(b.note !== undefined ? { note: b.note } : {}),
+        dangling: b.dangling,
+        ...(b.title ? { title: b.title } : {}),
+        ...(b.validity ? { validity: b.validity } : {}),
+        ...(b.trust ? { trust: b.trust } : {}),
+      });
+    }
+  }
+
+  // Roles, and for contradictions what resolving could look like.
+  const vocab = await loadVocabulary(fs);
+  const selfBundle = bundles.bundlePathOf(args.file);
+  const selfTier = note?.sections.find((s) => s.id === args.section_id)?.state
+    .tier;
+  for (const v of views) {
+    // An edge another section owns is named as read from here (ADR 0044):
+    // «gilt mit Ausnahme von» at the rule, not «ausnahme von».
+    if (v.incoming) {
+      const reverse = vocab.relations.get(v.rel)?.reverse;
+      if (reverse) v.reverse = reverse;
+    }
+    const role = relationRole(vocab, v.rel);
+    if (!role) continue;
+    v.role = role;
+    if (role !== "contradiction" || v.dangling) continue;
+    const selfSection = note?.sections.find((s) => s.id === args.section_id);
+    const farNote = await read(v.file);
+    const farSection = farNote?.sections.find((s) => s.id === v.section_id);
+    const selfEnd = { bundleId: note?.bundle_id, scope: selfSection?.derived.scope ?? "shared" };
+    const farEnd = { bundleId: farNote?.bundle_id, scope: farSection?.derived.scope ?? "shared" };
+    if (!contradictionInForce(selfEnd, farEnd)) {
+      v.in_force = false;
+    } else if (!contradictionBlocks(selfEnd, farEnd)) {
+      // ADR 0049: a local rule of another bundle; it blocks only there.
+      v.blocks = false;
+    }
+    const farBundle = bundles.bundlePathOf(v.file);
+    const farTier = (await read(v.file))?.sections.find(
+      (s) => s.id === v.section_id,
+    )?.state.tier;
+    const suggested = suggestPrecedence(
+      { bundle: selfBundle ?? "", ...(selfTier ? { tier: selfTier } : {}) },
+      { bundle: farBundle ?? "", ...(farTier ? { tier: farTier } : {}) },
+    );
+    // Not in force: an exception or a replacement would mean nothing
+    // between the two (resolve_contradiction refuses it,
+    // assertResolveScopeAdmits); only parallel and drop are offered.
+    // Until 2026-11-27 every outcome was offered here too.
+    const scoped = v.in_force !== false;
+    v.resolve = {
+      suggestion: { winner: suggested.winner, hint: suggested.hint },
+      exception_this_wins: scoped,
+      exception_other_wins: scoped,
+      supersede_this_wins: scoped,
+      supersede_other_wins: scoped,
+    };
+  }
+
+  // Structural relations first, in this order; then by name and title.
+  const order = ["parent", "child", "prev", "next", "sibling"];
+  const rank = (rel: string): number => {
+    const i = order.indexOf(rel);
+    return i < 0 ? order.length : i;
+  };
+  views.sort((a, b) => {
+    if (rank(a.rel) !== rank(b.rel)) return rank(a.rel) - rank(b.rel);
+    if (a.rel !== b.rel) return a.rel.localeCompare(b.rel);
+    return (a.title ?? a.target).localeCompare(b.title ?? b.target);
+  });
+
+  return {
+    file: args.file,
+    section_id: args.section_id,
+    relations: views,
+    // A lapsed confirmation waits for a person as a proposal does (ADR 0048).
+    pending: views.filter(
+      (v) =>
+        !v.incoming &&
+        v.state !== undefined &&
+        (v.state !== "confirmed" || v.confirmation === "lapsed"),
+    ),
+  };
+}
+
+/** The pending edge changes for one section, as stored (no far-end lookup). */
+export async function pendingRelationsOp(
+  fs: FileSystemPort,
+  file: string,
+  sectionId: string,
+): Promise<Edge[]> {
+  const md = await fs.readFile(file);
+  if (md === null) return [];
+  const note = noteStateOf(parseForWrite(md, file));
+  return pendingEdges(getSectionState(note, sectionId));
+}

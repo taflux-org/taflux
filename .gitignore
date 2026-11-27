@@ -1,0 +1,37 @@
+node_modules/
+dist/
+.idea/
+*.tsbuildinfo
+*.tgz
+.DS_Store
+# `pnpm demo` builds a throwaway demo repository here.
+/demo/
+# `pnpm demo:ingenieurbuero` builds the second demo here.
+/demo-ingenieurbuero/
+# `taflux demo init demo-gross --size gross` (docs/entwurf/demo-ausbau.md).
+/demo-gross/
+# Compose: Geheimnisse und lokale Sicherungen bleiben draussen.
+/backups/
+# Die Wissensbasis ist ein eigenes Git-Repository (compose: ./bundle).
+/bundle/
+# Die Umgebungsdateien der Vorfuehrungen (docs/getting-started-demo/) tragen
+# Passwoerter; die Vorlage .env.example bleibt eingecheckt.
+# Anmeldedaten des Editors (compose.idp.yaml) und die Daten der Vorfuehrungen.
+/state/
+/daten/
+# Die Geschichte der Meilensteine aus dem alten README: privat, nicht
+# veroeffentlicht (kommt ins private Repository).
+/HISTORY.md
+# Privat, nie in git (Plan 2026-11-27, Teil C2): Umgebungsdateien mit
+# Passwoertern (die Vorlage .env.example bleibt eingecheckt), Uebergaben
+# (eigenes privates Repository), Dateien der IDE, alte Lieferungen.
+/.env
+/.env.*
+!/.env.example
+/docs/uebergabe/
+/HISTORY.md
+/.gitignore_KOPIE
+/Claude outputs/
+/.pg_search-source.tar.gz
+# Projektdateien der IDE (IntelliJ, WebStorm)
+*.iml

@@ -1,0 +1,278 @@
+import { describe, it, expect } from "vitest";
+import {
+  runCommitGate,
+  assertOkfMinimum,
+  assertDomainVocabulary,
+  parseDocument,
+  parseVocabulary,
+  serializeDocument,
+  noteStateOf,
+  confirmSection,
+  appendProcessVerification,
+  withHeader,
+  composeHeader,
+  WriteRuleError,
+  type NoteState,
+} from "../src/index.js";
+import { noteDoc, sec, humanOk } from "./helpers.js";
+
+const VOCAB = parseVocabulary(
+  `---\ntype: schema\nvocabulary:\n  types:\n    - type: guideline\n    - type: value\n  tags: [security]\n  relations:\n    - { term: betrifft, reverse: betrifft }\n---\n`,
+);
+
+describe("OKF minimum (G-okf-minimum)", () => {
+  it("rejects a knowledge file without a type", () => {
+    const doc = parseDocument(`---\ntitle: X\n---\n\n## A {#sec-a}\n`);
+    expect(() => assertOkfMinimum("a.md", doc)).toThrow(WriteRuleError);
+  });
+
+  it("requires reserved types on _views/** and schema/**", () => {
+    const wrongView = parseDocument(`---\ntype: guideline\n---\n`);
+    expect(() => assertOkfMinimum("_views/by-type/x.md", wrongView)).toThrow();
+    const view = parseDocument(`---\ntype: view\n---\n`);
+    expect(() => assertOkfMinimum("_views/by-type/x.md", view)).not.toThrow();
+    const schema = parseDocument(`---\ntype: schema\n---\n`);
+    expect(() =>
+      assertOkfMinimum("schema/vocabulary.md", schema),
+    ).not.toThrow();
+  });
+});
+
+describe("domain vocabulary (G-domain-vocab)", () => {
+  it("rejects a type outside the vocabulary; skips reserved paths", () => {
+    const bad = parseDocument(`---\ntype: made-up\n---\n`);
+    expect(() => assertDomainVocabulary("k.md", bad, VOCAB)).toThrow();
+    // reserved paths skipped entirely
+    const view = parseDocument(`---\ntype: view\n---\n`);
+    expect(() =>
+      assertDomainVocabulary("_views/by-type/x.md", view, VOCAB),
+    ).not.toThrow();
+  });
+
+  it("rejects a tag outside the vocabulary", () => {
+    const bad = parseDocument(`---\ntype: guideline\ntags: [nope]\n---\n`);
+    expect(() => assertDomainVocabulary("k.md", bad, VOCAB)).toThrow();
+    const good = parseDocument(`---\ntype: guideline\ntags: [security]\n---\n`);
+    expect(() => assertDomainVocabulary("k.md", good, VOCAB)).not.toThrow();
+  });
+});
+
+// Was "full gate (G-aggregate-gate)": the frontmatter aggregate had to match
+// the sidecar. The same statement now covers the whole header (§5 steps
+// 4–7); Pflichtfall 2 lists the rejections.
+describe("full gate (§5)", () => {
+  const body = "## A {#sec-aaaaaa}\n\nbody";
+  const note: NoteState = {
+    sections: [sec({ id: "sec-aaaaaa", verified: [humanOk("body")] })],
+  };
+  const good = () => noteDoc({ body, note });
+  const src = () => serializeDocument(good());
+  const gate = (
+    text: string,
+    extra: Parameters<typeof runCommitGate>[3] = {},
+  ) => runCommitGate("k.md", parseDocument(text), VOCAB, extra);
+
+  it("passes a header the serialiser wrote", () => {
+    expect(() => gate(src())).not.toThrow();
+  });
+
+  it("a person's review request names the person, and only a request does", () => {
+    const reopened = (r: Record<string, unknown>) =>
+      serializeDocument(
+        noteDoc({
+          body,
+          note: {
+            sections: [
+              sec({
+                id: "sec-aaaaaa",
+                verified: [humanOk("body")],
+                reopened: r as never,
+              }),
+            ],
+          },
+        }),
+      );
+    const at = "2026-11-09T10:00:00Z";
+    const request = reopened({ at, reason: "request", by: "human:eva" });
+    expect(request).toContain(
+      "reopened: { at: 2026-11-09T10:00:00Z, reason: request, by: human:eva }",
+    );
+    expect(() => gate(request)).not.toThrow();
+    expect(() => gate(reopened({ at, reason: "request" }))).toThrow(
+      /reopened.by is set exactly when/,
+    );
+    expect(() =>
+      gate(reopened({ at, reason: "interval", by: "human:eva" })),
+    ).toThrow(/reopened.by is set exactly when/);
+    expect(() =>
+      gate(reopened({ at, reason: "request", by: "process:x" })),
+    ).toThrow(/human: actor/);
+  });
+
+  it("Pflichtfall 2: rejects a multi-line section entry", () => {
+    const multi = src().replace(
+      /    - \{ id: sec-aaaaaa, (.*) \}\n/,
+      (_m, rest: string) =>
+        "    - id: sec-aaaaaa\n" +
+        rest
+          .split(/, (?![^[]*\])/)
+          .map((kv: string) => `      ${kv}`)
+          .join("\n") +
+        "\n",
+    );
+    expect(multi).toContain("    - id: sec-aaaaaa\n");
+    expect(() => gate(multi)).toThrow(/canonical form/);
+  });
+
+  it("Pflichtfall 2: rejects a heading without its line", () => {
+    const missing = src() + "\n## B {#sec-bbbbbb}\n\nmore\n";
+    expect(() => gate(missing)).toThrow(/heading \{#sec-bbbbbb\} has no line/);
+  });
+
+  it("Pflichtfall 2: rejects a line without its heading", () => {
+    const orphan = src().replace("## A {#sec-aaaaaa}\n\nbody\n", "");
+    expect(() => gate(orphan)).toThrow(/no heading carries that id/);
+  });
+
+  it("Pflichtfall 2: rejects any *.meta.yaml in the tree", () => {
+    expect(() => gate(src(), { treeFiles: ["k.md", "k.meta.yaml"] })).toThrow(
+      /sidecar files are not part of/,
+    );
+    // The reserved facts file is not a sidecar (§2.5).
+    expect(() =>
+      gate(src(), { treeFiles: ["k.md", "k.facts.yaml"] }),
+    ).not.toThrow();
+  });
+
+  it("Pflichtfall 2: rejects `status: current` (the wrong value range)", () => {
+    // A section line with the old axis name and an OKF status with a section
+    // value: both are refused.
+    const oldName = src().replace("validity: current", "status: current");
+    expect(() => gate(oldName)).toThrow(WriteRuleError);
+    const fileLevel = src().replace("status: stable", "status: current");
+    expect(() => gate(fileLevel)).toThrow(/derived fields/);
+  });
+
+  it("Pflichtfall 2: rejects a file-level `verified` that differs from the recomputation", () => {
+    const forged = src().replace(
+      "verified:\n  - { by: human:eva, at: 2026-09-12T10:00:00Z }",
+      "verified:\n  - { by: human:eva, at: 2026-01-01T00:00:00Z }",
+    );
+    expect(forged).not.toBe(src());
+    expect(() => gate(forged)).toThrow(/derived fields .* verified/);
+  });
+
+  it("Pflichtfall 2: rejects a hand-added human entry (authorship)", () => {
+    const before = noteStateOf(parseDocument(src()));
+    const unconfirmed: NoteState = { sections: [sec({ id: "sec-aaaaaa" })] };
+    const doc = noteDoc({ body, note: unconfirmed });
+    const handEdited = noteDoc({ body, note }); // gains a human entry
+    // Not a confirmation: refused, for a human editor save and for an agent.
+    for (const actor of ["human", "agent"] as const) {
+      expect(() =>
+        runCommitGate("k.md", handEdited, VOCAB, {
+          previous: noteStateOf(doc),
+          authorship: { actor },
+        }),
+      ).toThrow(/outside a confirmation/);
+    }
+    // The confirmation path is allowed to add exactly that.
+    expect(() =>
+      runCommitGate("k.md", handEdited, VOCAB, {
+        previous: noteStateOf(doc),
+        authorship: { actor: "human", confirming: true },
+      }),
+    ).not.toThrow();
+    expect(before.sections).toHaveLength(1);
+  });
+
+  it("authorship: process entries only in an internal run; verified is append-only", () => {
+    const base = noteStateOf(good());
+    const withProcess = appendProcessVerification(base, "sec-aaaaaa", {
+      by: "process:taflux-renewal",
+      at: "2026-10-01T00:00:00Z",
+      body: "body",
+    });
+    const doc = noteDoc({ body, note: withProcess });
+    expect(() =>
+      runCommitGate("k.md", doc, VOCAB, {
+        previous: base,
+        authorship: { actor: "human" },
+      }),
+    ).toThrow(/outside an internal run/);
+    expect(() =>
+      runCommitGate("k.md", doc, VOCAB, {
+        previous: base,
+        authorship: { actor: "agent", internalRun: true },
+      }),
+    ).not.toThrow();
+    // Dropping an entry rewrites who vouched for what.
+    const dropped = noteDoc({
+      body,
+      note: { sections: [sec({ id: "sec-aaaaaa" })] },
+    });
+    expect(() =>
+      runCommitGate("k.md", dropped, VOCAB, {
+        previous: base,
+        authorship: { actor: "human" },
+      }),
+    ).toThrow(/append-only/);
+  });
+
+  it("confirmSection's output passes the gate as a confirmation", () => {
+    const start: NoteState = { sections: [sec({ id: "sec-aaaaaa" })] };
+    const doc = noteDoc({ body, note: start });
+    const confirmed = confirmSection(start, "sec-aaaaaa", "human", {
+      by: "human:eva",
+      at: "2026-10-01T00:00:00Z",
+      body: "body",
+      seenClassification: "internal",
+    });
+    const next = withHeader(
+      doc,
+      composeHeader(doc, confirmed, VOCAB, {
+        by: "human:eva",
+        at: "2026-10-01T00:00:00Z",
+      }),
+    );
+    expect(() =>
+      runCommitGate("k.md", next, VOCAB, {
+        previous: start,
+        authorship: { actor: "human", confirming: true },
+      }),
+    ).not.toThrow();
+  });
+
+  it("refuses an unknown edge type and a derived one stored by hand", () => {
+    const withEdge = (type: string) =>
+      noteDoc({
+        body: body + "\n\n## B {#sec-bbbbbb}\n\nb",
+        note: {
+          sections: [
+            sec({
+              id: "sec-aaaaaa",
+              edges: [{ type, to: "sec-bbbbbb", state: "confirmed" }],
+            }),
+            sec({ id: "sec-bbbbbb" }),
+          ],
+        },
+      });
+    expect(() =>
+      runCommitGate("k.md", withEdge("betrifft"), VOCAB),
+    ).not.toThrow();
+    expect(() => runCommitGate("k.md", withEdge("erfunden"), VOCAB)).toThrow(
+      /relation "erfunden"/,
+    );
+    expect(() => runCommitGate("k.md", withEdge("next"), VOCAB)).toThrow(
+      /computed on read/,
+    );
+  });
+
+  it("refuses taflux.omitted in the repository (it belongs to the export)", () => {
+    const text = src().replace(
+      "  classification: internal\n  sections:",
+      "  classification: internal\n  omitted: { count: 1, reasons: [retired] }\n  sections:",
+    );
+    expect(() => gate(text)).toThrow(/written by the export only/);
+  });
+});

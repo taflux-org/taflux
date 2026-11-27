@@ -1,0 +1,41 @@
+# taflux — Keycloak (Anleitung 04, KMU) als Identity Provider (IdP) im Compose-Betrieb.
+#
+# Nur zusammen mit compose.yaml und compose.idp.yaml:
+#
+#   docker compose -f compose.yaml -f compose.idp.yaml -f compose.keycloak.yaml up -d
+#
+# Warum der Name auf .localhost endet und der Port innen und aussen gleich
+# ist: Kopf von compose.idp.yaml.
+#
+# STAND 2026-11-18: geschrieben, noch nie gestartet.
+
+services:
+  # ---- Keycloak (KMU: steht fuer den IdP, den der Kunde schon hat) ---------
+  # start-dev: ohne TLS. Das Realm «taflux» mit den zehn Personen der Demo
+  # wird beim ersten Start eingelesen (docker/auth/keycloak); danach liegt
+  # es im Volume keycloak-data.
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.6.4
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?in .env setzen}
+      KC_HOSTNAME: http://keycloak.localhost:8180
+      KC_HTTP_PORT: "8180"
+      KC_HEALTH_ENABLED: "true"
+    volumes:
+      - keycloak-data:/opt/keycloak/data
+      - ./docker/auth/keycloak:/opt/keycloak/data/import:ro
+    networks:
+      taflux:
+        aliases: [keycloak.localhost]
+      # Auch im Netz dmz (seit 2026-11-20): Der Cloud-Endpunkt prueft die
+      # Tokens seiner Aufrufer gegen den IdP.
+      dmz:
+        aliases: [keycloak.localhost]
+      edge: {}
+    ports: ["127.0.0.1:8180:8180"]
+    restart: unless-stopped
+
+volumes:
+  keycloak-data:

@@ -1,0 +1,2136 @@
+import { createHash } from "node:crypto";
+
+import pg from "pg";
+
+import type {
+  Classification,
+  ClassifyInput,
+  ClassifyMatch,
+  EdgeEntry,
+  EdgeHit,
+  EmbedderPort,
+  IndexEntry,
+  IndexPort,
+  OmissionSubject,
+  QueryHit,
+  QueryOptions,
+  QueryResult,
+  MeaningArms,
+  MeaningArmsOptions,
+  SectionLocation,
+  Validity,
+  Tier,
+  TocEntry,
+  Trust,
+  WithheldCount,
+} from "@taflux/knowledge-store";
+import { CLASSIFICATION_ORDER, exceptionStatusIndexed } from "@taflux/knowledge-store";
+
+import {
+  rerankHead,
+  rerankWanted,
+  type RerankSettings,
+  type RerankWhen,
+} from "./reranker.js";
+import { fuseAndRank } from "./rrf.js";
+import {
+  coarseOf,
+  isTwoPass,
+  normalize,
+  vectorLayout,
+  type VectorLayout,
+} from "./vectors.js";
+
+/**
+ * The IndexPort implementation on PostgreSQL with pgvector. Same contract and
+ * the same shape as `SqliteVecIndex` (§5.6): the index is derived from the
+ * git tree and can always be rebuilt; it is never the source of truth.
+ *
+ * Differences to the SQLite file, on purpose:
+ *  - One `docs` table carries text and embedding; there are no separate
+ *    `fts`/`vec` tables.
+ *  - Text ranking is BM25 from the pg_search extension (ParadeDB,
+ *    AGPL-3.0; since 2026-11-15, before: `ts_rank`, which is no BM25), with
+ *    title and id boosted 5:1 over the body like FTS5's weights. pg_search
+ *    splits words by the Unicode rules, so umlauts stay part of a word —
+ *    the SQLite twin drops them. The two backends need not rank alike
+ *    (decided 2026-11-15); each must stay correct on its own, and RRF
+ *    fuses ranks only, so the fused score keeps its meaning
+ *    (`touchedRows` relies on that).
+ *  - Vectors are stored as `halfvec` (16-bit numbers, half the space). The
+ *    search index (HNSW) covers only the first `coarse` numbers
+ *    (`subvector`), and the candidates are re-ordered by the full vector in
+ *    the same statement (see vectors.ts for why).
+ *  - Several processes may share one database (editor backend and local
+ *    agent both serve the most closed space). Writes are idempotent
+ *    upserts; `rebuild` serialises itself with an advisory lock so two
+ *    boots cannot interleave their deletes and inserts.
+ *  - Since 2026-11-16 (schema 3) the `docs` table is partitioned by bundle
+ *    (Postgres partitioning, `PARTITION BY LIST (bundle_id)`): one
+ *    partition per bundle, created when the bundle's first section
+ *    arrives. The BM25 and HNSW indexes are declared once on the parent
+ *    table; Postgres creates them on every partition, also on later ones
+ *    (tried with pg_search 0.26.6, community edition, 2026-11-16). A query
+ *    that names bundles (`bundle_id = ANY(…)`) only visits their
+ *    partitions (partition pruning).
+ *
+ * EVERY QUERY THAT READS SECTIONS KEEPS TO THE READABLE BUNDLES (ADR 0009,
+ * ADR 0022). The database does not check this for us: Row-Level Security,
+ * which would make PostgreSQL itself refuse rows of other bundles, is
+ * deferred (ADR 0022, docs/further_dev/rls.md). So a new query here that
+ * reads `docs` without `bundle_id = ANY(…)` would show a person sections
+ * of bundles in her trust space she may not read — the search hits, their
+ * full text, titles of related sections. What stays safe even then: the
+ * other trust space (its own database, ADR 0003) and reading notes by path
+ * (files, checked by `authorize()`, ADR 0021). The tripwire
+ * `test/bundle-filter-tripwire.test.ts` reads every source file of every
+ * package and fails on such a query, here or anywhere else, unless its
+ * method is on its list with a reason why nothing unreadable reaches the
+ * caller through it. Until 2026-11-19 this paragraph said that readers per
+ * person (RLS) would follow with milestone 5.
+ *  - With an index service (indexer) the endpoints open this index
+ *    read-only (`readOnly`): they search, the indexer writes. Their write
+ *    calls are then no-ops, see `upsert`.
+ */
+
+const KEY_SEP = "\u0000";
+
+function keyOf(file: string, section_id: string): string {
+  return `${file}${KEY_SEP}${section_id}`;
+}
+
+/** Score multipliers by tier (§5.6 step 4); never by usage frequency. */
+const TIER_WEIGHT: Record<Tier, number> = {
+  binding: 1.3,
+  recommended: 1.1,
+  informational: 1.0,
+};
+
+interface RawEdgeRow {
+  file: string;
+  section_id: string;
+  rel: string;
+  origin: string;
+  state: string | null;
+  note: string | null;
+  /** ADR 0047: the stored approval (`indexedApproval`), or null. */
+  approval: string | null;
+}
+
+interface DocRow {
+  id: string | number;
+  file: string;
+  section_id: string;
+  title: string;
+  body: string;
+  summary: string;
+  type: string | null;
+  classification: string;
+  classification_confirmed: boolean;
+  trust_admits_cloud: boolean;
+  validity: string;
+  trust: string;
+  tier: string | null;
+  bundle: string | null;
+  bundle_id: string | null;
+  depth: number;
+}
+
+export interface PostgresVecIndexOptions {
+  /** A libpq connection string, e.g. postgres://user:pw@host:5432/db. */
+  url: string;
+  embedder: EmbedderPort;
+  /** RRF candidate pool size per arm before fusion. */
+  poolSize?: number;
+  /** Below this best fused score, the result is flagged as a weak match. */
+  weakMatchThreshold?: number;
+  /** Length of the shortened search vector (MRL); see SqliteVecIndexOptions. */
+  coarseDimension?: number;
+  /** Candidates of the coarse pass per wanted one (default 4). */
+  oversample?: number;
+  /** Second stage for `query` only; see `rerankHead`. */
+  rerank?: RerankSettings;
+  /**
+   * How the word search (BM25) splits title and body into words. Unset:
+   * every word counts, as before 2026-11-26. Part of the stored layout: a
+   * database built with other settings is rebuilt, like one for another
+   * embedder (the vectors come back from the cache).
+   */
+  fts?: FtsSettings;
+  /**
+   * Open without creating or changing anything: the role may only read.
+   * An endpoint behind an index service (indexer) opens its database so.
+   * The schema must already be there and match, or every call fails with
+   * a message naming the indexer.
+   */
+  readOnly?: boolean;
+  /**
+   * Leave out edges whose far end this database does not hold. Set for a
+   * filtering space: there a far end may be a section the space does not
+   * admit, and listing the edge would name its id. The indexer keeps such
+   * edges stored, so they come back when the section becomes admitted;
+   * hiding them at read time keeps incremental reads correct. The most
+   * closed space shows them as dangling instead, as before.
+   *
+   * Since 2026-11-20 both ends: an edge is listed only when the section
+   * asked about is held as well (see `backlinks`).
+   */
+  hideEdgesToMissing?: boolean;
+}
+
+/**
+ * One candidate of a search as the measuring aid sees it
+ * (`PostgresVecIndex.explainQuery`), in the order the search returned.
+ */
+export interface QueryExplainCandidate {
+  file: string;
+  section_id: string;
+  title: string;
+  bundle_id: string | null;
+  /** Place in the text arm (BM25), from 1; absent: not found by words. */
+  ftsRank?: number;
+  /** Place in the vector arm, from 1; absent: not among its nearest. */
+  vecRank?: number;
+  /**
+   * Cosine of request and section in the vector arm (1 is the same
+   * direction). With a shortened search vector, the full vector's cosine
+   * for the candidates it re-ordered; absent with `vecRank`.
+   */
+  cosine?: number;
+  /** The fused value (RRF) before the tier weight. */
+  fused: number;
+  /** The fused value times the tier weight: the order before the reranker. */
+  weighted: number;
+  /** The reranker's raw score; only for sections in the head it read. */
+  rerank?: number;
+}
+
+/** What `explainQuery` reports beside the answer. */
+export interface QueryExplain {
+  /** Every candidate after the filters, in the returned order. */
+  candidates: QueryExplainCandidate[];
+  /** How many keys each arm returned before the filters. */
+  ftsCount: number;
+  vecCount: number;
+  /**
+   * Absent when the search had no reranker (none configured, or
+   * `rerank: false`) or fewer than two candidates. `wanted`: the `when` in force for this search asked
+   * for it; `wantedBySetting`: the index's own `when` would have;
+   * `read`: the reranker answered; `head`: how many it was sent.
+   */
+  rerank?: {
+    wanted: boolean;
+    wantedBySetting: boolean;
+    read: boolean;
+    head: number;
+    error?: string;
+  };
+  /**
+   * The request's average cosine to every section the vector arm could
+   * have found (after the same conditions and bundles), for a measure
+   * adjusted to the request: a request near everything (a general word)
+   * gets a high mean, one near nothing a low one. Absent without a vector
+   * (empty request) or without sections.
+   */
+  meanCosine?: number;
+  /**
+   * Milliseconds: embedding the request, each arm, the reranker, the mean
+   * (a full scan, measuring aid only; not in `vec`), all.
+   */
+  ms: { embed: number; fts: number; vec: number; rerank: number; mean: number; total: number };
+}
+
+/**
+ * Settings of the word search (docs/entwurf/suche-nach-bedeutung-im-editor.md
+ * §8.3c). Stopwords (Füllwörter) are dropped when the text is indexed and
+ * when it is searched, for every language listed at once: the texts mix
+ * the four languages of the editor, and the request's language is not the
+ * interface's. A stemmer cuts words to their stem; it applies to one
+ * language only, wrong for text in another.
+ */
+export interface FtsSettings {
+  /** pg_search names, e.g. ["German", "English", "Italian", "French"]. */
+  stopwords?: readonly string[];
+  /** One pg_search name, e.g. "German"; unset: no stemming. */
+  stemmer?: string;
+  /**
+   * Words taken out of the request only, before the word search (not out
+   * of the index): pg_search offers no own list, and its German one keeps
+   * «wer». Compared without case.
+   */
+  extraStopwords?: readonly string[];
+}
+
+/** The languages pg_search 0.26 knows for stopwords and stemmers. */
+export const FTS_LANGUAGES = [
+  "Czech", "Danish", "Dutch", "English", "Finnish", "French", "German",
+  "Hungarian", "Italian", "Norwegian", "Polish", "Portuguese", "Russian",
+  "Spanish", "Swedish",
+] as const;
+
+/**
+ * Checks the settings and gives them in pg_search's spelling. Fail closed:
+ * an unknown language stops the index instead of silently searching every
+ * word (a typo would otherwise go unnoticed until the results look odd).
+ */
+export function normalizeFts(fts: FtsSettings | undefined): FtsSettings | undefined {
+  if (!fts) return undefined;
+  const known = (l: string): string => {
+    const hit = FTS_LANGUAGES.find((k) => k.toLowerCase() === l.trim().toLowerCase());
+    if (!hit) {
+      throw new Error(`Unknown language "${l}" for the word search; known: ${FTS_LANGUAGES.join(", ")}`);
+    }
+    return hit;
+  };
+  const stopwords = (fts.stopwords ?? []).filter((l) => l.trim() !== "").map(known);
+  const stemmer = fts.stemmer?.trim() ? known(fts.stemmer) : undefined;
+  const extra = (fts.extraStopwords ?? []).map((w) => w.trim().toLowerCase()).filter(Boolean);
+  if (!stopwords.length && !stemmer && !extra.length) return undefined;
+  return {
+    ...(stopwords.length ? { stopwords } : {}),
+    ...(stemmer ? { stemmer } : {}),
+    ...(extra.length ? { extraStopwords: extra } : {}),
+  };
+}
+
+/** The tokenizer cast of the BM25 index for a text column, or none. */
+function ftsTokenizer(fts: FtsSettings | undefined): string {
+  const args: string[] = [];
+  if (fts?.stopwords?.length) args.push(`'stopwords_language=${fts.stopwords.join(",")}'`);
+  if (fts?.stemmer) args.push(`'stemmer=${fts.stemmer}'`);
+  return args.length ? `::pdb.simple(${args.join(", ")})` : "";
+}
+
+/** The database is behind or built for another layout; see `readOnly`. */
+export class IndexNotReadyError extends Error {
+  constructor(detail: string) {
+    super(
+      `the search index in this database is not ready (${detail}). ` +
+        "It is written by the index service (taflux-indexer); check that it " +
+        "runs and has finished its first pass.",
+    );
+    this.name = "IndexNotReadyError";
+  }
+}
+
+/** One note's complete set of sections and edges, for `applyChanges`. */
+export interface NoteRows {
+  file: string;
+  entries: IndexEntry[];
+  edges: EdgeEntry[];
+}
+
+export class PostgresVecIndex implements IndexPort {
+  private readonly pool: pg.Pool;
+  private readonly embedder: EmbedderPort;
+  private readonly poolSize: number;
+  private readonly weakMatchThreshold: number;
+  private readonly layout: VectorLayout;
+  private readonly fts: FtsSettings | undefined;
+  private readonly rerank: RerankSettings | undefined;
+  private readonly ready: Promise<void>;
+  private readonly readOnly: boolean;
+  private readonly hideEdgesToMissing: boolean;
+  /** Partitions known to exist, so each is created once per process. */
+  private readonly partitions = new Set<string>();
+
+  constructor(opts: PostgresVecIndexOptions) {
+    this.embedder = opts.embedder;
+    this.poolSize = opts.poolSize ?? 50;
+    this.weakMatchThreshold = opts.weakMatchThreshold ?? 0.02;
+    this.layout = vectorLayout(
+      this.embedder,
+      opts.coarseDimension,
+      opts.oversample,
+    );
+    this.rerank = opts.rerank;
+    this.fts = normalizeFts(opts.fts);
+    this.readOnly = opts.readOnly ?? false;
+    this.hideEdgesToMissing = opts.hideEdgesToMissing ?? false;
+    this.pool = new pg.Pool({ connectionString: opts.url, max: 4 });
+    // An idle connection that the server closes (restart, failover, a
+    // dropped database) is reported on the pool. Without a listener Node
+    // treats that as an uncaught error and ends the whole endpoint; with
+    // it, the pool drops the connection and the next query opens a new one.
+    this.pool.on("error", (err) => {
+      console.error(`[taflux] postgres connection lost: ${err.message}`);
+    });
+    // Every public method awaits `ready`, so a failed schema init surfaces
+    // on first use and the caller's retry logic (lazy index) applies.
+    this.ready = this.initSchema();
+    this.ready.catch(() => {
+      /* surfaced per call; an unhandled-rejection crash helps nobody */
+    });
+  }
+
+  /**
+   * Schema version of the tables. A database written by an older version or
+   * for another embedder dimension is dropped and rebuilt — the index is
+   * derived and `CREATE TABLE IF NOT EXISTS` alone would keep old columns
+   * and fail on the first write (same reasoning as the SQLite file).
+   */
+  // 4 since 2026-11-26 (ADR 0047): `docs.fingerprint`, `edges.approval`.
+  private static readonly SCHEMA_VERSION = 4;
+
+  /**
+   * What the stored vectors depend on beyond their length, and how the word
+   * search splits words. The word search is named only when set, so a
+   * database built before 2026-11-26 keeps its key and is not rebuilt.
+   * `extraStopwords` acts on the request only and is left out.
+   */
+  private layoutKey(): string {
+    const index = this.fts && (this.fts.stopwords || this.fts.stemmer)
+      ? {
+          fts: {
+            ...(this.fts.stopwords ? { stopwords: this.fts.stopwords } : {}),
+            ...(this.fts.stemmer ? { stemmer: this.fts.stemmer } : {}),
+          },
+        }
+      : {};
+    return JSON.stringify({
+      coarse: this.layout.coarse,
+      embedder: this.embedder.identity ?? "unnamed",
+      ...index,
+    });
+  }
+
+  private async initSchema(): Promise<void> {
+    if (this.readOnly) return this.checkSchema();
+    const dim = this.layout.full;
+    const coarse = this.layout.coarse;
+    const client = await this.pool.connect();
+    try {
+      await client.query("BEGIN");
+      // Serialise against a second process booting at the same time.
+      await client.query(
+        "SELECT pg_advisory_xact_lock(hashtext('taflux_index_schema'))",
+      );
+      // pg_search needs pgvector installed first (it fails with "required
+      // extension vector is not installed" otherwise, seen 2026-11-16).
+      await client.query("CREATE EXTENSION IF NOT EXISTS vector");
+      // Created by the superuser in docker/postgres/init-spaces.sh; here only
+      // checked. Missing, this fails loudly on first use — there is no
+      // quiet fallback to another text search.
+      await client.query("CREATE EXTENSION IF NOT EXISTS pg_search");
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS taflux_meta (
+          only_row boolean PRIMARY KEY DEFAULT true CHECK (only_row),
+          version integer NOT NULL,
+          dimension integer NOT NULL
+        )`);
+      await client.query(
+        "ALTER TABLE taflux_meta ADD COLUMN IF NOT EXISTS layout text",
+      );
+      // "Read up to commit X" (entwurf §5): written in the same transaction
+      // as the rows it describes, so marker and content never disagree.
+      await client.query(
+        "ALTER TABLE taflux_meta ADD COLUMN IF NOT EXISTS indexed_commit text",
+      );
+      const meta = await client.query(
+        "SELECT version, dimension, layout FROM taflux_meta",
+      );
+      const row = meta.rows[0] as
+        | { version: number; dimension: number; layout: string | null }
+        | undefined;
+      if (
+        row &&
+        (row.version !== PostgresVecIndex.SCHEMA_VERSION ||
+          row.dimension !== dim ||
+          row.layout !== this.layoutKey())
+      ) {
+        // CASCADE takes the partitions with the parent table.
+        await client.query("DROP TABLE IF EXISTS docs CASCADE");
+        await client.query("DROP TABLE IF EXISTS edges");
+        await client.query("DROP TABLE IF EXISTS meta_files");
+        await client.query("DROP TABLE IF EXISTS term_usage");
+        await client.query("DELETE FROM taflux_meta");
+      }
+      await client.query(
+        `INSERT INTO taflux_meta (version, dimension, layout) VALUES ($1, $2, $3)
+         ON CONFLICT (only_row) DO UPDATE
+           SET version = excluded.version, dimension = excluded.dimension,
+               layout = excluded.layout`,
+        [PostgresVecIndex.SCHEMA_VERSION, dim, this.layoutKey()],
+      );
+      // `bundle_id` is the partition key and therefore part of every unique
+      // key; a section outside any bundle carries '' (its own partition),
+      // because a key column cannot be NULL.
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS docs (
+          id bigserial,
+          file text NOT NULL,
+          section_id text NOT NULL,
+          title text NOT NULL,
+          body text NOT NULL,
+          summary text NOT NULL,
+          type text,
+          classification text NOT NULL,
+          classification_confirmed boolean NOT NULL DEFAULT false,
+          validity text NOT NULL,
+          trust text NOT NULL,
+          trust_admits_cloud boolean NOT NULL DEFAULT false,
+          tier text,
+          bundle text,
+          bundle_id text NOT NULL DEFAULT '',
+          depth integer NOT NULL,
+          fingerprint text NOT NULL DEFAULT '',
+          embedding halfvec(${dim}) NOT NULL,
+          PRIMARY KEY (bundle_id, file, section_id)
+        ) PARTITION BY LIST (bundle_id)`);
+      await client.query(
+        "CREATE INDEX IF NOT EXISTS docs_section_id ON docs (section_id)",
+      );
+      await client.query(
+        "CREATE INDEX IF NOT EXISTS docs_file ON docs (file)",
+      );
+      // BM25 over title, id and body, declared on the parent: Postgres
+      // creates it on every partition. One pg_search index per table is the
+      // limit. `key_field` is gone: since pg_search 0.26 it is a no-op and
+      // warned on every partition. The filter columns (validity, trust) stay
+      // out of it: Postgres applies them after the index all the same,
+      // which is correct and at this size not slower.
+      // With stopwords or a stemmer (FtsSettings) title and body go in
+      // through pg_search's tokenizer; a search on them uses it too.
+      const tok = ftsTokenizer(this.fts);
+      await client.query(
+        tok
+          ? `CREATE INDEX IF NOT EXISTS docs_bm25 ON docs
+               USING bm25 (id, (title${tok}), section_id, (body${tok}))`
+          : `CREATE INDEX IF NOT EXISTS docs_bm25 ON docs
+               USING bm25 (id, title, section_id, body)`,
+      );
+      // HNSW over the cosine distance of the first `coarse` numbers. The
+      // query must repeat this expression exactly (coarseExpr), or Postgres
+      // cannot use the index. pgvector indexes halfvec up to 4000 numbers.
+      await client.query(
+        `CREATE INDEX IF NOT EXISTS docs_embedding ON docs
+           USING hnsw ((${coarseExpr(coarse)}) halfvec_cosine_ops)`,
+      );
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS edges (
+          src_file text NOT NULL,
+          src_id text NOT NULL,
+          rel text NOT NULL,
+          dst_file text NOT NULL,
+          dst_id text NOT NULL,
+          origin text NOT NULL,
+          state text,
+          note text,
+          approval text,
+          UNIQUE (src_file, src_id, rel, dst_file, dst_id)
+        )`);
+      await client.query(
+        "CREATE INDEX IF NOT EXISTS edges_dst ON edges (dst_file, dst_id)",
+      );
+      await client.query(
+        "CREATE INDEX IF NOT EXISTS edges_src ON edges (src_file, src_id)",
+      );
+      // The metadata an endpoint without the folder needs (decided
+      // 2026-11-20, docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-4e06a1b): a fixed
+      // list of files, written by the index service in the same transaction
+      // as the sections, so both stem from the same commit.
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS meta_files (
+          path text PRIMARY KEY,
+          content text NOT NULL,
+          commit text NOT NULL
+        )`);
+      // How often each term is used, counted ONLY over the sections this
+      // trust space admits (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-30dad5a,
+      // Frage 7; §9.4). Here and not in the directory: a count over the
+      // whole base would tell a filtering space how often a term stands in
+      // bundles it may not see. Written by the index service in the same
+      // transaction as the sections; a missing row means 0.
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS term_usage (
+          kind text NOT NULL,
+          term text NOT NULL,
+          count integer NOT NULL CHECK (count > 0),
+          PRIMARY KEY (kind, term)
+        )`);
+      // What a filtering endpoint withheld, counted afterwards by the index
+      // service (decided 2026-11-20, Entscheid 24): numbers only, never a
+      // section id. The endpoint may not call inward; it waits for its row
+      // here, in its own database, which the service writes from inside.
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS delivery_omissions (
+          delivery_id text NOT NULL,
+          kind text NOT NULL,
+          withheld integer NOT NULL CHECK (withheld >= 0),
+          checked boolean NOT NULL,
+          at timestamptz NOT NULL DEFAULT now(),
+          PRIMARY KEY (delivery_id, kind)
+        )`);
+      const parts = await client.query(
+        `SELECT c.relname FROM pg_inherits i
+           JOIN pg_class c ON c.oid = i.inhrelid
+           JOIN pg_class p ON p.oid = i.inhparent
+          WHERE p.relname = 'docs'`,
+      );
+      for (const r of parts.rows as { relname: string }[]) {
+        this.partitions.add(r.relname);
+      }
+      // The reading role of this database: SELECT on the parent tables
+      // only (ADR 0022). Also on every start, so an installation set up
+      // before 2026-11-19 loses the rights on partitions and on the
+      // embedding cache that its default privileges had granted.
+      await client.query(READER_RIGHTS_SQL);
+      await client.query("COMMIT");
+    } catch (err) {
+      await client.query("ROLLBACK").catch(() => undefined);
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
+  /**
+   * Read-only open: the schema must be the one this code expects. Checked
+   * before the first search, so an endpoint whose indexer has not run, or
+   * runs with another embedder, says so instead of returning nothing.
+   */
+  private async checkSchema(): Promise<void> {
+    let row:
+      | { version: number; dimension: number; layout: string | null }
+      | undefined;
+    try {
+      const meta = await this.pool.query(
+        "SELECT version, dimension, layout FROM taflux_meta",
+      );
+      row = meta.rows[0] as typeof row;
+    } catch {
+      throw new IndexNotReadyError("no taflux_meta table");
+    }
+    if (!row) throw new IndexNotReadyError("empty taflux_meta");
+    if (row.version !== PostgresVecIndex.SCHEMA_VERSION) {
+      throw new IndexNotReadyError(
+        `schema ${row.version}, this code reads ${PostgresVecIndex.SCHEMA_VERSION}`,
+      );
+    }
+    if (row.dimension !== this.layout.full || row.layout !== this.layoutKey()) {
+      throw new IndexNotReadyError(
+        "built for another embedder or vector layout than this endpoint uses",
+      );
+    }
+  }
+
+  /**
+   * Creates the partition of each bundle that has none yet. Inside the
+   * caller's transaction. The partition's name is derived from the bundle
+   * id by a hash, so no bundle id ever becomes part of an SQL identifier;
+   * the id itself goes in as a quoted literal (DDL takes no parameters).
+   */
+  private async ensurePartitions(
+    client: pg.PoolClient,
+    bundleIds: Iterable<string>,
+  ): Promise<void> {
+    for (const id of new Set(bundleIds)) {
+      const name = partitionName(id);
+      if (this.partitions.has(name)) continue;
+      await client.query(
+        "SELECT pg_advisory_xact_lock(hashtext('taflux_index_partitions'))",
+      );
+      await client.query(
+        `CREATE TABLE IF NOT EXISTS ${name} PARTITION OF docs
+           FOR VALUES IN (${client.escapeLiteral(id)})`,
+      );
+      // A partition is read through `docs` only (ADR 0022): an installation
+      // whose default privileges still grant on new tables would otherwise
+      // let the reading role query it directly.
+      await client.query(revokeReaderSql(name));
+      this.partitions.add(name);
+    }
+  }
+
+  /**
+   * Writes sections. On a read-only index (endpoint behind an indexer) this
+   * and the other write calls are no-ops: the write tools still call them
+   * after their commit (`reindexNote`), but here the indexer owns the
+   * database, and the endpoint's role could not write anyway. The commit
+   * itself announces the change to the indexer (git-adapter `onCommit`).
+   */
+  async upsert(entries: IndexEntry[]): Promise<void> {
+    await this.ready;
+    if (this.readOnly || entries.length === 0) return;
+    const vectors = await this.embedEntries(entries);
+    const client = await this.pool.connect();
+    try {
+      await client.query("BEGIN");
+      await this.insertRows(client, entries, vectors);
+      await client.query("COMMIT");
+    } catch (err) {
+      await client.query("ROLLBACK").catch(() => undefined);
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
+  /** The embedder input of a section; part of the embedding cache key. */
+  private embedEntries(entries: IndexEntry[]): Promise<number[][]> {
+    if (entries.length === 0) return Promise.resolve([]);
+    return this.embedder.embed(
+      entries.map((e) => sectionEmbeddingInput(e)),
+      "document",
+    );
+  }
+
+  private async insertRows(
+    client: pg.PoolClient,
+    entries: IndexEntry[],
+    vectors: number[][],
+  ): Promise<void> {
+    await this.ensurePartitions(
+      client,
+      entries.map((e) => e.bundle_id ?? ""),
+    );
+    await upsertMany(
+      client,
+      "docs",
+      DOC_COLS,
+      ["bundle_id", "file", "section_id"],
+      entries.map((e, i) => [...docValues(e), toVectorLiteral(normalize(vectors[i]!))]),
+    );
+  }
+
+  async remove(keys: { file: string; section_id: string }[]): Promise<void> {
+    await this.ready;
+    if (this.readOnly || keys.length === 0) return;
+    const client = await this.pool.connect();
+    try {
+      await client.query("BEGIN");
+      for (const k of keys) {
+        await client.query(
+          "DELETE FROM docs WHERE file=$1 AND section_id=$2",
+          [k.file, k.section_id],
+        );
+      }
+      await client.query("COMMIT");
+    } catch (err) {
+      await client.query("ROLLBACK").catch(() => undefined);
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
+  /** The commit this database was last brought up to, or null. */
+  async indexedCommit(): Promise<string | null> {
+    await this.ready;
+    const res = await this.pool.query(
+      "SELECT indexed_commit FROM taflux_meta",
+    );
+    const row = res.rows[0] as { indexed_commit: string | null } | undefined;
+    return row?.indexed_commit ?? null;
+  }
+
+  /**
+   * The indexer's one write: for every note in `notes` its sections and
+   * edges are replaced as a whole (so a section deleted from a note
+   * disappears), every file in `removed` loses its sections and edges, and
+   * the marker moves to `commit` — all in one transaction. A reader sees
+   * the database before or after a commit's changes, never half of them,
+   * and the marker never claims a commit whose rows are missing.
+   *
+   * `replaceAll` empties the database first (full pass after a schema
+   * change, or «neu einlesen» for everything).
+   */
+  async applyChanges(change: {
+    notes: NoteRows[];
+    removed: string[];
+    commit: string;
+    replaceAll?: boolean;
+    /** Edges are recomputed for these source files only (the rest stay). */
+    edgeFiles?: string[];
+    edges?: EdgeEntry[];
+    /**
+     * When given, replaces every row of `meta_files` (entwurf §2.4). The
+     * caller decides which files go in; this method writes what it gets.
+     */
+    metaFiles?: { path: string; content: string }[];
+    /**
+     * Deletes, in the same transaction, every edge one of whose ends this
+     * database does not hold (Absicherung 1 for edges, decided 2026-11-20,
+     * Entscheid 22). Set for a filtering space: such an edge would name a
+     * section the space does not admit. Returns how many it deleted.
+     */
+    pruneEdgesToMissing?: boolean;
+    /**
+     * When given, replaces every row of `term_usage` (§6, Frage 7). The
+     * caller counts; a count of 0 or less is not stored.
+     */
+    termUsage?: { kind: string; term: string; count: number }[];
+  }): Promise<{ edgesPruned: number }> {
+    await this.ready;
+    if (this.readOnly) throw new Error("this index was opened read-only");
+    const entries = change.notes.flatMap((n) => n.entries);
+    // Embeddings first, outside the transaction: they may take seconds
+    // (model call) and must not hold row locks meanwhile.
+    const vectors = await this.embedEntries(entries);
+    const client = await this.pool.connect();
+    try {
+      await client.query("BEGIN");
+      await client.query(
+        "SELECT pg_advisory_xact_lock(hashtext('taflux_index_rebuild'))",
+      );
+      if (change.replaceAll) {
+        await client.query("DELETE FROM docs");
+        await client.query("DELETE FROM edges");
+      }
+      const touched = [
+        ...new Set([...change.removed, ...change.notes.map((n) => n.file)]),
+      ];
+      if (touched.length) {
+        await client.query("DELETE FROM docs WHERE file = ANY($1)", [touched]);
+        await client.query("DELETE FROM edges WHERE src_file = ANY($1)", [
+          touched,
+        ]);
+      }
+      await this.insertRows(client, entries, vectors);
+      const edgeOwners = change.edgeFiles ?? change.notes.map((n) => n.file);
+      if (edgeOwners.length) {
+        await client.query("DELETE FROM edges WHERE src_file = ANY($1)", [
+          edgeOwners,
+        ]);
+      }
+      const edges = change.edges ?? change.notes.flatMap((n) => n.edges);
+      await upsertMany(
+        client,
+        "edges",
+        EDGE_COLS,
+        ["src_file", "src_id", "rel", "dst_file", "dst_id"],
+        edges.map(edgeValues),
+      );
+      let edgesPruned = 0;
+      if (change.pruneEdgesToMissing) {
+        const res = await client.query(
+          `DELETE FROM edges e
+            WHERE NOT EXISTS (SELECT 1 FROM docs d
+                               WHERE d.file = e.src_file AND d.section_id = e.src_id)
+               OR NOT EXISTS (SELECT 1 FROM docs d
+                               WHERE d.file = e.dst_file AND d.section_id = e.dst_id)`,
+        );
+        edgesPruned = res.rowCount ?? 0;
+      }
+      if (change.metaFiles) {
+        await client.query("DELETE FROM meta_files");
+        for (const m of change.metaFiles) {
+          await client.query(
+            "INSERT INTO meta_files (path, content, commit) VALUES ($1, $2, $3)",
+            [m.path, m.content, change.commit],
+          );
+        }
+      }
+      if (change.termUsage) {
+        await client.query("DELETE FROM term_usage");
+        for (const u of change.termUsage) {
+          if (u.count <= 0) continue;
+          await client.query(
+            "INSERT INTO term_usage (kind, term, count) VALUES ($1, $2, $3)",
+            [u.kind, u.term, u.count],
+          );
+        }
+      }
+      await client.query("UPDATE taflux_meta SET indexed_commit = $1", [
+        change.commit,
+      ]);
+      await client.query("COMMIT");
+      return { edgesPruned };
+    } catch (err) {
+      await client.query("ROLLBACK").catch(() => undefined);
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
+  /**
+   * Every stored section as file and id, with what admission looks at. For
+   * the index service: which sections a filtering space holds before a
+   * pass, and the nightly comparison with git (Absicherung 2). Not for
+   * endpoints: it reads every bundle (see the tripwire's list).
+   */
+  /**
+   * Consistency check (2026-11-21): the files whose rows or edges here
+   * differ from what this change would write (a full pass worked out anew
+   * from git, not applied). Rows compared without the vector, but each
+   * must have one. Read-only.
+   */
+  async differingFiles(change: {
+    notes: { file: string; entries: IndexEntry[]; edges: EdgeEntry[] }[];
+    edges?: EdgeEntry[];
+    pruneEdgesToMissing?: boolean;
+  }): Promise<{ rows: number; files: string[] }> {
+    await this.ready;
+    const entries = change.notes.flatMap((n) => n.entries);
+    const want = new Map<string, string>();
+    for (const e of entries) {
+      want.set(JSON.stringify([e.bundle_id ?? "", e.file, e.section_id]), JSON.stringify(docValues(e)));
+    }
+    let edges = (change.edges ?? change.notes.flatMap((n) => n.edges)).map(edgeValues);
+    if (change.pruneEdgesToMissing) {
+      const held = new Set(entries.map((e) => JSON.stringify([e.file, e.section_id])));
+      edges = edges.filter(
+        (v) => held.has(JSON.stringify([v[0], v[1]])) && held.has(JSON.stringify([v[3], v[4]])),
+      );
+    }
+    const cols = DOC_COLS.filter((c) => c !== "embedding");
+    const rows = await this.pool.query<Record<string, unknown>>(
+      `SELECT ${cols.join(", ")}, embedding IS NOT NULL AS has_vector FROM docs`,
+    );
+    const differ = new Set<string>();
+    const seen = new Set<string>();
+    for (const r of rows.rows) {
+      const key = JSON.stringify([r["bundle_id"], r["file"], r["section_id"]]);
+      seen.add(key);
+      if (want.get(key) !== JSON.stringify(cols.map((c) => r[c])) || r["has_vector"] !== true) {
+        differ.add(String(r["file"]));
+      }
+    }
+    for (const [key] of want) if (!seen.has(key)) differ.add(JSON.parse(key)[1]);
+    const stored = await this.pool.query<Record<string, unknown>>(`SELECT ${EDGE_COLS.join(", ")} FROM edges`);
+    const have = new Set(stored.rows.map((r) => JSON.stringify(EDGE_COLS.map((c) => r[c]))));
+    const wanted = new Set(edges.map((v) => JSON.stringify(v)));
+    for (const k of have) if (!wanted.has(k)) differ.add(JSON.parse(k)[0]);
+    for (const k of wanted) if (!have.has(k)) differ.add(JSON.parse(k)[0]);
+    return { rows: rows.rows.length, files: [...differ].sort() };
+  }
+
+  async storedSections(): Promise<
+    {
+      file: string;
+      section_id: string;
+      classification: string;
+      classification_confirmed: boolean;
+      trust_admits_cloud: boolean;
+    }[]
+  > {
+    await this.ready;
+    const res = await this.pool.query(
+      `SELECT file, section_id, classification, classification_confirmed,
+              trust_admits_cloud
+         FROM docs ORDER BY file, section_id`,
+    );
+    return res.rows as {
+      file: string;
+      section_id: string;
+      classification: string;
+      classification_confirmed: boolean;
+      trust_admits_cloud: boolean;
+    }[];
+  }
+
+  /**
+   * Deletes the given sections and every edge touching them (Absicherung 2,
+   * nightly). Returns the numbers deleted.
+   */
+  async purgeSections(
+    keys: { file: string; section_id: string }[],
+  ): Promise<{ sections: number; edges: number }> {
+    await this.ready;
+    if (this.readOnly) throw new Error("this index was opened read-only");
+    const client = await this.pool.connect();
+    try {
+      await client.query("BEGIN");
+      let sections = 0;
+      for (const k of keys) {
+        const r = await client.query(
+          "DELETE FROM docs WHERE file = $1 AND section_id = $2",
+          [k.file, k.section_id],
+        );
+        sections += r.rowCount ?? 0;
+      }
+      const e = await client.query(
+        `DELETE FROM edges e
+          WHERE NOT EXISTS (SELECT 1 FROM docs d
+                             WHERE d.file = e.src_file AND d.section_id = e.src_id)
+             OR NOT EXISTS (SELECT 1 FROM docs d
+                             WHERE d.file = e.dst_file AND d.section_id = e.dst_id)`,
+      );
+      await client.query("COMMIT");
+      return { sections, edges: e.rowCount ?? 0 };
+    } catch (err) {
+      await client.query("ROLLBACK").catch(() => undefined);
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
+  /**
+   * Replaces the edges owned by `files` (their source end), so re-indexing one
+   * note never deletes another note's edges.
+   */
+  async upsertEdges(files: string[], edges: EdgeEntry[]): Promise<void> {
+    await this.ready;
+    if (this.readOnly) return;
+    const client = await this.pool.connect();
+    try {
+      await client.query("BEGIN");
+      for (const f of files) {
+        await client.query("DELETE FROM edges WHERE src_file = $1", [f]);
+      }
+      for (const e of edges) await insertEdge(client, e);
+      await client.query("COMMIT");
+    } catch (err) {
+      await client.query("ROLLBACK").catch(() => undefined);
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
+  /**
+   * Where a section id lives now, used to repair stale path hints. Ids are
+   * unique, but should a duplicate appear, the first by path is returned.
+   */
+  async lookupSection(sectionId: string): Promise<SectionLocation | undefined> {
+    await this.ready;
+    const res = await this.pool.query(
+      `SELECT section_id, bundle_id, file, title, validity, trust
+         FROM docs WHERE section_id = $1 ORDER BY file LIMIT 1`,
+      [sectionId],
+    );
+    const row = res.rows[0] as
+      | {
+          section_id: string;
+          bundle_id: string | null;
+          file: string;
+          title: string;
+          validity: string;
+          trust: string;
+        }
+      | undefined;
+    if (!row) return undefined;
+    return {
+      section_id: row.section_id,
+      ...(row.bundle_id ? { bundle_id: row.bundle_id } : {}),
+      file: row.file,
+      title: row.title,
+      validity: row.validity as SectionLocation["validity"],
+      trust: row.trust as SectionLocation["trust"],
+    };
+  }
+
+  /**
+   * With `hideEdgesToMissing` BOTH ends must be held, the asked one too
+   * (decided 2026-11-20). Until then only the far end was checked: asked
+   * for the id of a quarantined section — which this database does not
+   * hold — `backlinks` listed every edge pointing at it, so the stored edge
+   * confirmed that the section exists and who refers to it (E5-a §3.1).
+   * Found when quarantine-fullindex.test.ts moved from SQLite, which never
+   * stored such an edge, to the index service, which does.
+   */
+  async backlinks(file: string, sectionId: string): Promise<EdgeHit[]> {
+    await this.ready;
+    const res = await this.pool.query(
+      `SELECT src_file AS file, src_id AS section_id, rel, origin, state, note, approval
+         FROM edges e WHERE dst_file = $1 AND dst_id = $2
+          ${this.hideEdgesToMissing ? HELD_FAR_END("e.src_file", "e.src_id") : ""}
+          ${this.hideEdgesToMissing ? HELD_FAR_END("e.dst_file", "e.dst_id") : ""}
+        ORDER BY rel, src_file, src_id`,
+      [file, sectionId],
+    );
+    // The asked section is the target (T) of every edge here.
+    return this.resolveEdges(res.rows as RawEdgeRow[], { file, sectionId, is: "t" });
+  }
+
+  async outlinks(file: string, sectionId: string): Promise<EdgeHit[]> {
+    await this.ready;
+    const res = await this.pool.query(
+      `SELECT dst_file AS file, dst_id AS section_id, rel, origin, state, note, approval
+         FROM edges e WHERE src_file = $1 AND src_id = $2
+          ${this.hideEdgesToMissing ? HELD_FAR_END("e.dst_file", "e.dst_id") : ""}
+          ${this.hideEdgesToMissing ? HELD_FAR_END("e.src_file", "e.src_id") : ""}
+        ORDER BY rel, dst_file, dst_id`,
+      [file, sectionId],
+    );
+    // The asked section owns every edge here (S).
+    return this.resolveEdges(res.rows as RawEdgeRow[], { file, sectionId, is: "s" });
+  }
+
+  /**
+   * Adds title and state from `docs`, or marks the far end as dangling.
+   * ADR 0047 (E2, 2026-11-27): also the fingerprints of both ends, read
+   * here and nowhere else, so that `backlinks` and `outlinks` stay off the
+   * tripwire's list (bundle-filter-tripwire.test.ts). A fingerprint is a
+   * hash; it leaves this method only as the status of the exception.
+   */
+  private async resolveEdges(
+    rows: RawEdgeRow[],
+    asked: { file: string; sectionId: string; is: "s" | "t" },
+  ): Promise<EdgeHit[]> {
+    const out: EdgeHit[] = [];
+    let askedFp: string | null | undefined;
+    if (rows.some((r) => r.approval)) {
+      const own = await this.pool.query(
+        "SELECT fingerprint FROM docs WHERE file = $1 AND section_id = $2 LIMIT 1",
+        [asked.file, asked.sectionId],
+      );
+      askedFp = (own.rows[0] as { fingerprint: string | null } | undefined)?.fingerprint ?? null;
+    }
+    for (const r of rows) {
+      const res = await this.pool.query(
+        "SELECT title, validity, trust, fingerprint FROM docs WHERE file = $1 AND section_id = $2",
+        [r.file, r.section_id],
+      );
+      const row = res.rows[0] as
+        | { title: string; validity: string; trust: string; fingerprint: string | null }
+        | undefined;
+      const hit: EdgeHit = {
+        file: r.file,
+        section_id: r.section_id,
+        rel: r.rel,
+        origin: r.origin,
+        dangling: row === undefined,
+      };
+      if (r.state) hit.state = r.state;
+      if (r.note) hit.note = r.note;
+      // ADR 0047: whether the exception holds for the texts as stored now.
+      // An end this index does not hold has no fingerprint: no approval
+      // matches, so the rule holds (fail-closed).
+      if (r.approval) {
+        const farFp = row?.fingerprint ?? null;
+        const nearFp = askedFp ?? null;
+        hit.exception = exceptionStatusIndexed(
+          r.approval,
+          asked.is === "s" ? { s: nearFp, t: farFp } : { s: farFp, t: nearFp },
+        );
+      }
+      if (row) {
+        hit.title = row.title;
+        hit.validity = row.validity as Validity;
+        hit.trust = row.trust as Trust;
+      }
+      out.push(hit);
+    }
+    return out;
+  }
+
+  async rebuild(all: IndexEntry[]): Promise<void> {
+    await this.ready;
+    if (this.readOnly) {
+      throw new Error(
+        "this index was opened read-only; a rebuild is the index service's " +
+          "job (taflux-indexer, «neu einlesen»)",
+      );
+    }
+    // Two processes sharing this database (editor backend and local agent)
+    // may both boot and rebuild. The advisory lock makes one wait, so the
+    // second cannot delete the rows the first is inserting.
+    const client = await this.pool.connect();
+    try {
+      await client.query("BEGIN");
+      await client.query(
+        "SELECT pg_advisory_xact_lock(hashtext('taflux_index_rebuild'))",
+      );
+      await client.query("DELETE FROM docs");
+      await client.query("DELETE FROM edges");
+      await client.query("COMMIT");
+    } catch (err) {
+      await client.query("ROLLBACK").catch(() => undefined);
+      throw err;
+    } finally {
+      client.release();
+    }
+    await this.upsert(all);
+  }
+
+  /**
+   * Hybrid search (§5.6): filters first, then a text and a vector rank list
+   * fused by RRF, weighted by tier, and delivered in stages. Mirrors the
+   * SQLite implementation step by step.
+   */
+  async query(q: string, opts: QueryOptions): Promise<QueryResult> {
+    return (await this.runQuery(q, opts)).result;
+  }
+
+  /**
+   * The two arms of `query`, each in its own order, for the editor's mixed
+   * list (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4): the
+   * same conditions as `query` (readable bundles, validity, `strict`,
+   * `only`), no fusion, no reranker. Each arm up to `poolSize` sections.
+   */
+  async meaningArms(q: string, opts: MeaningArmsOptions): Promise<MeaningArms> {
+    await this.ready;
+    const bundles = [...new Set(opts.bundles.ids)];
+    if (bundles.length === 0 || (opts.only && opts.only.length === 0)) {
+      return { fts: [], vec: [] };
+    }
+    const mode = opts.strict ? "strict" : "permissive";
+    const validity = opts.anyValidity ? "TRUE" : "validity = 'current'";
+    const fts = await this.ftsRankList(q, mode, bundles, validity, opts.only);
+    const dist = new Map<string, number>();
+    const vec = await this.vecRankList(q, mode, bundles, validity, opts.only, {
+      dist,
+      ms: { embed: 0, mean: 0 },
+    });
+    const split = (key: string): { file: string; section_id: string } => {
+      const at = key.lastIndexOf(KEY_SEP);
+      return { file: key.slice(0, at), section_id: key.slice(at + KEY_SEP.length) };
+    };
+    return {
+      fts: fts.map(split),
+      // A key without a distance cannot occur (both come from one row);
+      // were it missing, cosine 0 puts it below any bound (fail closed).
+      vec: vec.map((k) => ({ ...split(k), cosine: 1 - (dist.get(k) ?? 1) })),
+    };
+  }
+
+  /**
+   * The measuring aid for the test searches (`pnpm test:search-quality`,
+   * docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-a866f80): the same
+   * search as `query`, with the numbers behind its order. Not on IndexPort
+   * on purpose: no tool and no endpoint holds this class, only the index's
+   * port, so nothing a caller sends can ask for these numbers. They name
+   * sections a search ranked, not only the delivered ones.
+   *
+   * `rerankWhen` replaces the index's own `when` for this search only, so
+   * a measurement can read the reranker's score on every request; the
+   * observation still says whether the index's own setting would have
+   * read the head (`rerank.wantedBySetting`).
+   */
+  async explainQuery(
+    q: string,
+    opts: QueryOptions,
+    how: { rerankWhen?: RerankWhen } = {},
+  ): Promise<{ result: QueryResult; explain: QueryExplain }> {
+    const explain: QueryExplain = {
+      candidates: [],
+      ftsCount: 0,
+      vecCount: 0,
+      ms: { embed: 0, fts: 0, vec: 0, rerank: 0, mean: 0, total: 0 },
+    };
+    const result = (await this.runQuery(q, opts, { explain, ...how })).result;
+    return { result, explain };
+  }
+
+  private async runQuery(
+    q: string,
+    opts: QueryOptions,
+    probe?: { explain: QueryExplain; rerankWhen?: RerankWhen },
+  ): Promise<{ result: QueryResult }> {
+    const started = performance.now();
+    await this.ready;
+    const mode = opts.mode ?? "permissive";
+    const limit = opts.limit ?? 10;
+    const readable = new Set(opts.bundles.ids);
+    // Nothing readable: nothing to find (see SQLite twin).
+    if (readable.size === 0) {
+      return { result: { hits: [], toc: [], trust_signal: "weak_match" } };
+    }
+    const bundles = [...readable];
+
+    // Both arms keep to the readable bundles inside their SQL, before
+    // ranking. `bundle_id` is the partition key, so Postgres only visits the
+    // partitions of these bundles (runtime partition pruning): sections of
+    // other bundles are never candidates, not candidates removed afterwards.
+    // The editor's filters (`only`) and its view «All» (`anyValidity`):
+    // inside both arms too, before ranking (entwurf
+    // suche-nach-bedeutung-im-editor §3.2).
+    const only = opts.only;
+    if (only && only.length === 0) {
+      return { result: { hits: [], toc: [], trust_signal: "weak_match" } };
+    }
+    const onlyKeys = only ? new Set(only.map((o) => keyOf(o.file, o.section_id))) : undefined;
+    const validity = opts.anyValidity ? "TRUE" : "validity = 'current'";
+    const ex = probe?.explain;
+    const tFts = performance.now();
+    const ftsKeys = await this.ftsRankList(q, mode, bundles, validity, only);
+    const tVec = performance.now();
+    const dist = ex ? new Map<string, number>() : undefined;
+    const mean: { cosine?: number } = {};
+    const vecKeys = await this.vecRankList(
+      q,
+      mode,
+      bundles,
+      validity,
+      only,
+      ex ? { dist, ms: ex.ms, mean } : undefined,
+    );
+    if (ex) {
+      ex.ms.fts = tVec - tFts;
+      // vecRankList put the embedding and the mean's time in; the arm is
+      // the rest.
+      ex.ms.vec = performance.now() - tVec - ex.ms.embed - ex.ms.mean;
+      if (mean.cosine !== undefined) ex.meanCosine = mean.cosine;
+      ex.ftsCount = ftsKeys.length;
+      ex.vecCount = vecKeys.length;
+    }
+    const fused = fuseAndRank([{ keys: ftsKeys }, { keys: vecKeys }]);
+
+    const candidates: { row: DocRow; score: number }[] = [];
+    for (const { key, score } of fused) {
+      const row = await this.rowByKey(key);
+      if (!row) continue;
+      if (!opts.anyValidity && row.validity !== "current") continue;
+      if (onlyKeys && !onlyKeys.has(key)) continue;
+      if (mode === "strict" && row.trust !== "confirmed") continue;
+      // Second line behind the SQL condition (see SQLite twin).
+      if (!readable.has(row.bundle_id ?? "")) continue;
+      candidates.push({ row, score });
+    }
+    const fusedOf = ex ? new Map(candidates.map((c) => [c, c.score])) : undefined;
+
+    for (const c of candidates) {
+      const tierWeight = c.row.tier
+        ? (TIER_WEIGHT[c.row.tier as Tier] ?? 1)
+        : 1;
+      c.score *= tierWeight;
+    }
+    candidates.sort((a, b) => b.score - a.score);
+
+    // Weak match on the fused score, before any reranker (see SQLite twin).
+    const bestScore = candidates[0]?.score ?? 0;
+    const settings =
+      opts.rerank === false || !this.rerank
+        ? undefined
+        : probe?.rerankWhen
+          ? { ...this.rerank, when: probe.rerankWhen }
+          : this.rerank;
+    const rerankScore = new Map<{ row: DocRow; score: number }, number>();
+    const tRerank = performance.now();
+    const ordered = await rerankHead(
+      q,
+      candidates,
+      (c) => `${c.row.title}\n\n${c.row.body}`,
+      (c) => (c.row.tier ? (TIER_WEIGHT[c.row.tier as Tier] ?? 1) : 1),
+      settings,
+      {
+        keyOf: (c) => keyOf(c.row.file, c.row.section_id),
+        fts: ftsKeys,
+        vec: vecKeys,
+      },
+      ex && settings && this.rerank
+        ? (o) => {
+            o.head.forEach((c, i) => {
+              if (o.scores) rerankScore.set(c, o.scores[i]!);
+            });
+            ex.rerank = {
+              wanted: o.wanted,
+              wantedBySetting: rerankWanted(this.rerank!.when, o.fts, o.vec),
+              read: o.scores !== undefined,
+              head: o.head.length,
+              ...(o.error !== undefined
+                ? { error: (o.error as Error).message ?? String(o.error) }
+                : {}),
+            };
+          }
+        : undefined,
+    );
+    const top = ordered.slice(0, limit);
+    const trust_signal =
+      top.length === 0 || bestScore < this.weakMatchThreshold
+        ? ("weak_match" as const)
+        : undefined;
+
+    if (ex) {
+      ex.ms.rerank = performance.now() - tRerank;
+      const ftsRank = new Map(ftsKeys.map((k, i) => [k, i + 1]));
+      const vecRank = new Map(vecKeys.map((k, i) => [k, i + 1]));
+      ex.candidates = ordered.map((c) => {
+        const key = keyOf(c.row.file, c.row.section_id);
+        const d = dist!.get(key);
+        const r = rerankScore.get(c);
+        return {
+          file: c.row.file,
+          section_id: c.row.section_id,
+          title: c.row.title,
+          bundle_id: c.row.bundle_id,
+          ...(ftsRank.has(key) ? { ftsRank: ftsRank.get(key)! } : {}),
+          ...(vecRank.has(key) ? { vecRank: vecRank.get(key)! } : {}),
+          ...(d !== undefined ? { cosine: 1 - d } : {}),
+          fused: fusedOf!.get(c)!,
+          weighted: c.score,
+          ...(r !== undefined ? { rerank: r } : {}),
+        };
+      });
+    }
+
+    const { hits, toc } = await this.stage(top);
+    if (ex) ex.ms.total = performance.now() - started;
+    return { result: trust_signal ? { hits, toc, trust_signal } : { hits, toc } };
+  }
+
+  /** Text arm: BM25, title and id boosted over body; keys, best first. */
+  private async ftsRankList(
+    q: string,
+    mode: string,
+    bundles: readonly string[],
+    validity = "validity = 'current'",
+    only?: readonly { file: string; section_id: string }[],
+  ): Promise<string[]> {
+    return this.bm25Keys(
+      q,
+      `${validity} AND ${trustCondition(mode)}`,
+      this.poolSize,
+      bundles,
+      only,
+    );
+  }
+
+  /**
+   * The request's words as the word search should see them. With stopwords
+   * AND a stemmer, pg_search stems before it drops stopwords: «für» becomes
+   * «fur», «allen» «all», «welche» «welch», and none of them is dropped any
+   * more (seen 2026-11-26: of the 231 words of the German list, 80 stems
+   * survive). The request is therefore cut with the stopwords alone first,
+   * by pg_search itself (same list, nothing kept in this code); the index
+   * then stems what is left. The texts in the index keep those stems, but a
+   * request without them cannot match them. Without a stemmer the index's
+   * own tokenizer already drops them, and nothing is done here.
+   */
+  private async searchWords(text: string): Promise<string> {
+    if (!this.fts?.stemmer || !this.fts.stopwords?.length || !hasWord(text)) return text;
+    const res = await this.pool.query(
+      `SELECT array_to_string($1::text::pdb.simple('stopwords_language=${this.fts.stopwords.join(",")}')::text[], ' ') AS t`,
+      [text],
+    );
+    return (res.rows[0] as { t: string | null } | undefined)?.t ?? "";
+  }
+
+  /**
+   * BM25 keys for `text` under an SQL condition (a constant string from
+   * this file, never user input). The request goes in as a parameter and
+   * `|||` reads it as plain words, so no search syntax can be injected.
+   * Each parameter is cast explicitly: `|||` has several right-hand types,
+   * and an untyped parameter would make the operator ambiguous.
+   */
+  private async bm25Keys(
+    text: string,
+    condition: string,
+    limit: number,
+    /**
+     * The readable bundle ids; absent only for the counts that run against
+     * the most closed index (`classify`, `countWithheld`), which count per
+     * trust space by decision of 2026-11-16, not per person.
+     */
+    bundles?: readonly string[],
+    /** Only these sections (the editor's filters); see QueryOptions.only. */
+    only?: readonly { file: string; section_id: string }[],
+  ): Promise<string[]> {
+    text = await this.searchWords(withoutExtraStopwords(text, this.fts?.extraStopwords));
+    if (!hasWord(text)) return [];
+    // Added as its own condition, not as `$n IS NULL OR …`: an OR keeps the
+    // planner from pruning partitions.
+    // `only` (the editor's filters) after the bundles: its two arrays take
+    // the next parameter numbers.
+    const params: unknown[] = bundles ? [text, text, limit, [...bundles]] : [text, text, limit];
+    const onlyAt = params.length + 1;
+    if (only) params.push(only.map((o) => o.file), only.map((o) => o.section_id));
+    const res = await this.pool.query(
+      `SELECT file, section_id
+         FROM docs
+        WHERE (title ||| $1::pdb.boost(5)
+               OR section_id ||| $1::pdb.boost(5)
+               OR body ||| $2::text)
+          AND ${condition}
+          ${bundles ? "AND bundle_id = ANY($4::text[])" : ""}
+          ${only ? "AND (file, section_id) IN (SELECT * FROM unnest($" + onlyAt + "::text[], $" + (onlyAt + 1) + "::text[]))" : ""}
+        ORDER BY pdb.score(id) DESC, id
+        LIMIT $3`,
+      params,
+    );
+    return (res.rows as { file: string; section_id: string }[]).map((r) =>
+      keyOf(r.file, r.section_id),
+    );
+  }
+
+  /** Vector arm: cosine KNN with the same pre-filters; keys, best first. */
+  private async vecRankList(
+    q: string,
+    mode: string,
+    bundles: readonly string[],
+    validity = "validity = 'current'",
+    only?: readonly { file: string; section_id: string }[],
+    /** The measuring aid only: cosine distances and the embedding time. */
+    probe?: {
+      dist?: Map<string, number>;
+      ms: { embed: number; mean: number };
+      mean?: { cosine?: number };
+    },
+  ): Promise<string[]> {
+    const t0 = performance.now();
+    const [qvec] = await this.embedder.embed([q], "query");
+    if (probe) probe.ms.embed = performance.now() - t0;
+    if (!qvec) return [];
+    const condition = `${validity} AND ${trustCondition(mode)}`;
+    const keys = only
+      ? await this.exactVectorKeys(qvec, condition, this.poolSize, bundles, only, probe?.dist)
+      : await this.vectorKeys(qvec, condition, this.poolSize, bundles, probe?.dist);
+    if (probe?.mean) {
+      // The measuring aid only: how similar the request is to every
+      // section it could find, on average. A full scan, so never on the
+      // path of a search; `explainQuery` reports its time apart.
+      const tm = performance.now();
+      const res = await this.pool.query(
+        `SELECT avg(1 - (embedding <=> $1::halfvec(${this.layout.full})))::float8 AS mean
+           FROM docs
+          WHERE ${condition}
+            AND bundle_id = ANY($2::text[])`,
+        [toVectorLiteral(normalize(qvec)), [...bundles]],
+      );
+      const m = (res.rows[0] as { mean: number | null } | undefined)?.mean;
+      if (m !== null && m !== undefined) probe.mean.cosine = Number(m);
+      probe.ms.mean = performance.now() - tm;
+    }
+    return keys;
+  }
+
+  /**
+   * Nearest sections among `only`, by the full vector, without the HNSW
+   * index: the index would first take the nearest sections of all and
+   * filter afterwards, so a small folder could come back empty although it
+   * holds matching sections. MATERIALIZED keeps the planner from using it.
+   * `condition` is a constant from this file.
+   */
+  private async exactVectorKeys(
+    qvec: number[],
+    condition: string,
+    limit: number,
+    bundles: readonly string[],
+    only: readonly { file: string; section_id: string }[],
+    /** Filled with each key's cosine distance (the measuring aid only). */
+    dist?: Map<string, number>,
+  ): Promise<string[]> {
+    const res = await this.pool.query(
+      `WITH allowed AS MATERIALIZED (
+         SELECT file, section_id, embedding, id
+           FROM docs
+          WHERE ${condition}
+            AND bundle_id = ANY($3::text[])
+            AND (file, section_id) IN (SELECT * FROM unnest($4::text[], $5::text[]))
+       )
+       SELECT file, section_id${dist ? `, (embedding <=> $1::halfvec(${this.layout.full}))::float8 AS dist` : ""} FROM allowed
+        ORDER BY embedding <=> $1::halfvec(${this.layout.full}), id
+        LIMIT $2`,
+      [
+        toVectorLiteral(normalize(qvec)),
+        limit,
+        [...bundles],
+        only.map((o) => o.file),
+        only.map((o) => o.section_id),
+      ],
+    );
+    return keysOf(res.rows as DistRow[], dist);
+  }
+
+  /**
+   * Nearest sections by the coarse vector (HNSW), then, with a shortened
+   * layout, the `oversample`-fold candidates re-ordered by the full vector
+   * in the outer query. `condition` is a constant from this file.
+   */
+  private async vectorKeys(
+    qvec: number[],
+    condition: string,
+    limit: number,
+    /** The readable bundle ids; absent only for the counts (see bm25Keys). */
+    bundles?: readonly string[],
+    /** Filled with each key's cosine distance (the measuring aid only). */
+    dist?: Map<string, number>,
+  ): Promise<string[]> {
+    const c = this.layout.coarse;
+    const coarseQ = toVectorLiteral(coarseOf(qvec, c));
+    // The bundle list is always the last parameter; its number depends on
+    // the query form. Its own condition, not an OR (see bm25Keys).
+    const bundleCondition = (n: number): string =>
+      bundles ? `AND bundle_id = ANY($${n}::text[])` : "";
+    const bundleParam = bundles ? [[...bundles]] : [];
+    const res = isTwoPass(this.layout)
+      ? await this.pool.query(
+          `SELECT file, section_id${dist ? `, (embedding <=> $3::halfvec(${this.layout.full}))::float8 AS dist` : ""} FROM (
+             SELECT file, section_id, embedding, id
+               FROM docs
+              WHERE ${condition}
+                ${bundleCondition(5)}
+              ORDER BY ${coarseExpr(c)} <=> $1::halfvec(${c})
+              LIMIT $2
+           ) candidates
+           ORDER BY embedding <=> $3::halfvec(${this.layout.full}), id
+           LIMIT $4`,
+          [
+            coarseQ,
+            limit * this.layout.oversample,
+            toVectorLiteral(normalize(qvec)),
+            limit,
+            ...bundleParam,
+          ],
+        )
+      : await this.pool.query(
+          `SELECT file, section_id${dist ? `, (${coarseExpr(c)} <=> $1::halfvec(${c}))::float8 AS dist` : ""}
+             FROM docs
+            WHERE ${condition}
+              ${bundleCondition(3)}
+            ORDER BY ${coarseExpr(c)} <=> $1::halfvec(${c})
+            LIMIT $2`,
+          [coarseQ, limit, ...bundleParam],
+        );
+    return keysOf(res.rows as DistRow[], dist);
+  }
+
+  private async rowByKey(key: string): Promise<DocRow | undefined> {
+    const [file, section_id] = key.split(KEY_SEP);
+    const res = await this.pool.query(
+      "SELECT * FROM docs WHERE file=$1 AND section_id=$2",
+      [file, section_id],
+    );
+    return res.rows[0] as DocRow | undefined;
+  }
+
+  /**
+   * Staged delivery (§5.6 step 5): full bodies for the best three hits, title
+   * lines for the rest, and each source document's table of contents once.
+   */
+  private async stage(ranked: { row: DocRow; score: number }[]): Promise<{
+    hits: QueryHit[];
+    toc: TocEntry[];
+  }> {
+    const fullTextCount = Math.min(ranked.length, 3);
+
+    const hits: QueryHit[] = ranked.map((c, i) => {
+      const hit: QueryHit = {
+        file: c.row.file,
+        section_id: c.row.section_id,
+        title: c.row.title,
+        depth: c.row.depth,
+        summary: c.row.summary,
+        state: {
+          classification: c.row
+            .classification as QueryHit["state"]["classification"],
+          validity: c.row.validity as QueryHit["state"]["validity"],
+          trust: c.row.trust as QueryHit["state"]["trust"],
+          ...(c.row.tier ? { tier: c.row.tier as Tier } : {}),
+        },
+        score: round(c.score),
+      };
+      if (i < fullTextCount) hit.body = c.row.body;
+      return hit;
+    });
+
+    const files = [...new Set(ranked.map((c) => c.row.file))];
+    const toc: TocEntry[] = [];
+    for (const file of files) {
+      const res = await this.pool.query(
+        "SELECT section_id, title, depth FROM docs WHERE file=$1 ORDER BY id",
+        [file],
+      );
+      toc.push({
+        file,
+        sections: res.rows as {
+          section_id: string;
+          title: string;
+          depth: number;
+        }[],
+      });
+    }
+    return { hits, toc };
+  }
+
+  /**
+   * The highest classification a request touches, read from the index only.
+   * Same contract as the SQLite implementation: no validity or trust filter,
+   * only a level and a count, and every error falls closed to `secret`.
+   * Must only run against the most closed space's index.
+   */
+  async classify(input: ClassifyInput): Promise<ClassifyMatch> {
+    const closed: ClassifyMatch = {
+      classification: "secret",
+      matched: 0,
+      fail_closed: true,
+    };
+    const ids = input.section_ids ?? [];
+    const text = (input.text ?? "").trim();
+    if (ids.length === 0 && text === "") return closed;
+
+    const levels: string[] = [];
+    let matched = 0;
+
+    try {
+      await this.ready;
+      if (ids.length > 0) {
+        const res = await this.pool.query(
+          "SELECT section_id, classification FROM docs WHERE section_id = ANY($1)",
+          [ids],
+        );
+        const rows = res.rows as {
+          section_id: string;
+          classification: string;
+        }[];
+        // An unknown id may be a section this index cannot see.
+        const found = new Set(rows.map((r) => r.section_id));
+        if (ids.some((id: string) => !found.has(id))) return closed;
+        for (const r of rows) levels.push(r.classification);
+        matched += rows.length;
+      }
+
+      if (text !== "") {
+        const limit = input.limit ?? 20;
+        const rows = await this.touchedRows(text, limit);
+        if (rows === undefined) return closed;
+        for (const row of rows) {
+          levels.push(row.classification);
+          matched++;
+        }
+      }
+    } catch {
+      return closed;
+    }
+
+    if (levels.length === 0) {
+      // Touching no section is an answer, not a failure.
+      return { classification: "public", matched: 0, fail_closed: false };
+    }
+
+    let best = 0;
+    for (const level of levels) {
+      const rank = CLASSIFICATION_ORDER.indexOf(level as Classification);
+      if (rank < 0) return closed;
+      if (rank > best) best = rank;
+    }
+    return {
+      classification: CLASSIFICATION_ORDER[best] as Classification,
+      matched,
+      fail_closed: false,
+    };
+  }
+
+  /**
+   * The sections a free-text request touches, shared by `classify` and
+   * `countWithheld` so both use the same cut (see the SQLite twin for why
+   * the cut reuses `weakMatchThreshold`). `undefined` if the request could
+   * not be evaluated (no embedding); callers must fall closed.
+   */
+  private async touchedRows(
+    text: string,
+    limit: number,
+  ): Promise<DocRow[] | undefined> {
+    const ftsKeys = await this.classifyFtsKeys(text, limit);
+    const [qvec] = await this.embedder.embed([text], "query");
+    if (!qvec) return undefined;
+    const vecKeys = await this.classifyVecKeys(qvec, limit);
+    const fused = fuseAndRank([{ keys: ftsKeys }, { keys: vecKeys }]);
+    const out: DocRow[] = [];
+    for (const { key, score } of fused) {
+      if (score < this.weakMatchThreshold) continue;
+      const row = await this.rowByKey(key);
+      if (row) out.push(row);
+    }
+    return out;
+  }
+
+  /**
+   * The omission checker: how many sections the request touches that the
+   * space does not admit. Same contract as the SQLite twin — only a count,
+   * ids go to the sink and never into the result.
+   */
+  async countWithheld(
+    input: ClassifyInput,
+    admits: (section: OmissionSubject) => boolean,
+    onWithheld?: (sectionIds: string[]) => void,
+  ): Promise<WithheldCount> {
+    // "Could not tell" is not zero: zero would claim completeness.
+    const unknown: WithheldCount = { withheld: 0, checked: false };
+    const text = (input.text ?? "").trim();
+    if (text === "") return unknown;
+    try {
+      await this.ready;
+      const rows = await this.touchedRows(text, input.limit ?? 20);
+      if (rows === undefined) return unknown;
+      const ids: string[] = [];
+      for (const row of rows) {
+        const admitted = admits({
+          classification: row.classification,
+          classification_confirmed: row.classification_confirmed === true,
+          trust: row.trust,
+          trust_admits_cloud: row.trust_admits_cloud === true,
+          validity: row.validity,
+        });
+        if (!admitted) ids.push(row.section_id);
+      }
+      if (ids.length && onWithheld) onWithheld(ids);
+      return { withheld: ids.length, checked: true };
+    } catch {
+      return unknown;
+    }
+  }
+
+  /** Text arm for `classify`, without validity or trust filter. */
+  private async classifyFtsKeys(text: string, limit: number): Promise<string[]> {
+    return this.bm25Keys(text, "true", limit);
+  }
+
+  /**
+   * Vector arm for `classify`, without validity or trust filter; re-scored
+   * like the search arm, so "touched" rests on the full vector.
+   */
+  private async classifyVecKeys(
+    qvec: number[],
+    limit: number,
+  ): Promise<string[]> {
+    return this.vectorKeys(qvec, "true", limit);
+  }
+
+  /**
+   * The metadata files of this database (`meta_files`, entwurf §2.4), for
+   * an endpoint that reads them instead of the folder. Empty until the
+   * index service has written them.
+   */
+  async metaFiles(): Promise<{ path: string; content: string; commit: string }[]> {
+    await this.ready;
+    const res = await this.pool.query(
+      "SELECT path, content, commit FROM meta_files ORDER BY path",
+    );
+    return res.rows as { path: string; content: string; commit: string }[];
+  }
+
+  /**
+   * The term counts of this trust space (`term_usage`, §6 Frage 7) and the
+   * commit they stem from (`indexed_commit`, same transaction). A term
+   * without a row is used 0 times. Counts, never a place.
+   */
+  async termUsage(): Promise<{
+    commit: string | null;
+    counts: { kind: string; term: string; count: number }[];
+  }> {
+    await this.ready;
+    const client = await this.pool.connect();
+    try {
+      await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
+      const meta = await client.query<{ indexed_commit: string | null }>(
+        "SELECT indexed_commit FROM taflux_meta",
+      );
+      const res = await client.query<{ kind: string; term: string; count: number }>(
+        "SELECT kind, term, count FROM term_usage ORDER BY kind, term",
+      );
+      await client.query("COMMIT");
+      return { commit: meta.rows[0]?.indexed_commit ?? null, counts: res.rows };
+    } catch (err) {
+      await client.query("ROLLBACK").catch(() => undefined);
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
+  /**
+   * The index service writes what a filtering endpoint withheld from one
+   * delivery (Entscheid 24): a count, never an id. Written once; a second
+   * answer for the same delivery and kind is ignored.
+   */
+  async writeOmissionCount(row: {
+    delivery_id: string;
+    kind: "confidentiality" | "contradiction";
+    withheld: number;
+    checked: boolean;
+  }): Promise<void> {
+    await this.ready;
+    if (this.readOnly) throw new Error("this index was opened read-only");
+    await this.pool.query(
+      `INSERT INTO delivery_omissions (delivery_id, kind, withheld, checked)
+       VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING`,
+      [row.delivery_id, row.kind, row.withheld, row.checked],
+    );
+  }
+
+  /** The count the index service wrote for a delivery, or undefined. */
+  async omissionCount(
+    deliveryId: string,
+    kind: "confidentiality" | "contradiction",
+  ): Promise<{ withheld: number; checked: boolean } | undefined> {
+    await this.ready;
+    const res = await this.pool.query(
+      `SELECT withheld, checked FROM delivery_omissions
+        WHERE delivery_id = $1 AND kind = $2`,
+      [deliveryId, kind],
+    );
+    return res.rows[0] as { withheld: number; checked: boolean } | undefined;
+  }
+
+  /**
+   * Whether this database holds a section. For the index service: a hit a
+   * filtering endpoint sends for the hidden-precedence count must be one
+   * its space holds (2026-11-20); any other would make the count an oracle
+   * on sections the space does not admit.
+   */
+  async holdsSection(file: string, sectionId: string): Promise<boolean> {
+    await this.ready;
+    const res = await this.pool.query(
+      "SELECT 1 FROM docs WHERE file = $1 AND section_id = $2 LIMIT 1",
+      [file, sectionId],
+    );
+    return (res.rowCount ?? 0) > 0;
+  }
+
+  /** Idempotent: a second call does nothing (pg throws on a second end). */
+  async close(): Promise<void> {
+    if (this.closed) return;
+    this.closed = true;
+    await this.pool.end();
+  }
+
+  private closed = false;
+}
+
+/**
+ * The trust filter of a query mode, same meaning as the SQLite twin:
+ * `strict` serves only sections a human confirmed in their current text.
+ */
+function trustCondition(mode: string): string {
+  return mode === "strict" ? "trust = 'confirmed'" : "trust <> ''";
+}
+
+/** The first sentence of a body, cut to 15 words. */
+function oneLineSummary(body: string): string {
+  const flat = body.replace(/\s+/g, " ").trim();
+  const firstSentence = flat.split(/(?<=[.!?])\s/)[0] ?? flat;
+  const words = firstSentence.split(" ").slice(0, 15).join(" ");
+  return words.length < firstSentence.length ? words + "…" : words;
+}
+
+/**
+ * The request without the operator's own stopwords (FtsSettings), word by
+ * word, punctuation around a word ignored. «Wer bezahlt?» with «wer» gives
+ * «bezahlt?».
+ */
+function withoutExtraStopwords(text: string, extra: readonly string[] | undefined): string {
+  if (!extra?.length) return text;
+  const drop = new Set(extra);
+  return text
+    .split(/\s+/)
+    .filter((w) => !drop.has(w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "").toLowerCase()))
+    .join(" ");
+}
+
+/** Whether a request has anything BM25 could match: a letter or a digit. */
+function hasWord(q: string): boolean {
+  return /[\p{L}\p{N}]/u.test(q);
+}
+
+/**
+ * The coarse vector as an SQL expression over the stored one. Index and
+ * queries must use exactly this text, or the planner does not match them.
+ */
+/** A row of a vector query; `dist` only when the measuring aid asked. */
+type DistRow = { file: string; section_id: string; dist?: number };
+
+/** The keys in order; with `dist`, each key's cosine distance noted too. */
+function keysOf(rows: DistRow[], dist?: Map<string, number>): string[] {
+  return rows.map((r) => {
+    const key = keyOf(r.file, r.section_id);
+    if (dist && r.dist !== undefined) dist.set(key, Number(r.dist));
+    return key;
+  });
+}
+
+function coarseExpr(coarse: number): string {
+  return `(subvector(embedding, 1, ${coarse})::halfvec(${coarse}))`;
+}
+
+/** pgvector's input form, also for halfvec: '[0.1,0.2,…]'. */
+function toVectorLiteral(vec: number[]): string {
+  return `[${vec.join(",")}]`;
+}
+
+function round(n: number): number {
+  return Math.round(n * 1e6) / 1e6;
+}
+
+/**
+ * The text a section's vector is computed from. Its exact form is part of
+ * the embedding cache key (`EMBEDDING_PREP_VERSION`): change one, raise the
+ * other, or the cache hands out vectors of the old form.
+ */
+export function sectionEmbeddingInput(e: { title: string; body: string }): string {
+  return `${e.title}\n\n${e.body}`;
+}
+
+/** Version of `sectionEmbeddingInput`; see there. */
+export const EMBEDDING_PREP_VERSION = 1;
+
+/** SQL condition: the far end of an edge is a section this database holds. */
+/**
+ * The rights of the reading role (ADR 0022, decided 2026-11-19).
+ *
+ * WHO: the role named like the database (`taflux_closed` reads the database
+ * `taflux_closed`, `taflux_cloud` reads `taflux_cloud`; docker/postgres/
+ * roles.sh). WHAT: SELECT on `docs`, `edges`, `taflux_meta` and, since
+ * 2026-11-20, `meta_files` (the metadata an endpoint without the folder
+ * reads, docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-4e06a1b) and, since
+ * 2026-11-21, `term_usage` (counts only, §6 Frage 7), nothing else — no
+ * partition, not the embedding cache, which only the index service reads.
+ *
+ * Why the parent only: PostgreSQL checks the rights of the table a query
+ * names. A query through `docs` needs no right on the partitions; a right
+ * on a partition would let a query read it directly, past every rule on
+ * `docs` (tried 2026-11-19 with PostgreSQL 16). Until then roles.sh gave
+ * the reading role SELECT on every table, present and future.
+ *
+ * Without such a role (tests as superuser, a single process that owns its
+ * tables) nothing happens. Run by the owner (the index service).
+ */
+export const READER_RIGHTS_SQL = `
+DO $taflux$
+DECLARE reader text := current_database();
+BEGIN
+  IF reader <> current_user
+     AND EXISTS (SELECT FROM pg_roles WHERE rolname = reader) THEN
+    EXECUTE format('REVOKE ALL ON ALL TABLES IN SCHEMA public FROM %I', reader);
+    EXECUTE format('GRANT SELECT ON docs, edges, taflux_meta, meta_files, term_usage, delivery_omissions TO %I', reader);
+  END IF;
+END
+$taflux$`;
+
+/**
+ * Takes every right on one table from the reading role (see above). The
+ * name may carry a schema (`cache.embeddings`); each part is quoted on its
+ * own, since `%I` of the whole would look for a table named with a dot.
+ */
+export function revokeReaderSql(table: string): string {
+  const parts = table.split(".");
+  const target = parts.map(() => "%I").join(".");
+  const args = parts.map((p) => pgString(p)).join(", ");
+  return `
+DO $taflux$
+DECLARE reader text := current_database();
+BEGIN
+  IF reader <> current_user
+     AND EXISTS (SELECT FROM pg_roles WHERE rolname = reader) THEN
+    EXECUTE format('REVOKE ALL ON ${target} FROM %I', ${args}, reader);
+  END IF;
+END
+$taflux$`;
+}
+
+/**
+ * Takes every right on a schema from the reading role, USAGE included:
+ * without USAGE no table in it is reachable, whatever its own rights say
+ * (2026-11-20, schema `cache`).
+ */
+export function revokeReaderSchemaSql(schema: string): string {
+  return `
+DO $taflux$
+DECLARE reader text := current_database();
+BEGIN
+  IF reader <> current_user
+     AND EXISTS (SELECT FROM pg_roles WHERE rolname = reader) THEN
+    EXECUTE format('REVOKE ALL ON SCHEMA %I FROM %I', ${pgString(schema)}, reader);
+  END IF;
+END
+$taflux$`;
+}
+
+/** A string literal for SQL; the names here come from `partitionName`. */
+function pgString(v: string): string {
+  return `'${v.replace(/'/g, "''")}'`;
+}
+
+function HELD_FAR_END(fileCol: string, idCol: string): string {
+  return `AND EXISTS (SELECT 1 FROM docs d WHERE d.file = ${fileCol} AND d.section_id = ${idCol})`;
+}
+
+async function insertEdge(client: pg.PoolClient, e: EdgeEntry): Promise<void> {
+  await client.query(
+    `INSERT INTO edges (${EDGE_COLS.join(", ")})
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+     ON CONFLICT (src_file, src_id, rel, dst_file, dst_id) DO UPDATE SET
+       origin=excluded.origin, state=excluded.state, note=excluded.note,
+       approval=excluded.approval`,
+    edgeValues(e),
+  );
+}
+
+/** A row of `docs` in the order of DOC_COLS, without the vector. */
+function docValues(e: IndexEntry): unknown[] {
+  return [
+    e.file,
+    e.section_id,
+    e.title,
+    e.body,
+    e.summary ?? oneLineSummary(e.body),
+    e.type ?? null,
+    e.classification,
+    e.classification_confirmed ?? false,
+    e.validity,
+    e.trust,
+    e.trust_admits_cloud ?? false,
+    e.tier ?? null,
+    e.bundle ?? null,
+    e.bundle_id ?? "",
+    e.depth,
+    e.fingerprint ?? "",
+  ];
+}
+
+/** An edge in the order of EDGE_COLS. */
+function edgeValues(e: EdgeEntry): unknown[] {
+  return [
+    e.src_file,
+    e.src_id,
+    e.rel,
+    e.dst_file,
+    e.dst_id,
+    e.origin,
+    e.state ?? null,
+    e.note ?? null,
+    e.approval ?? null,
+  ];
+}
+
+const DOC_COLS = [
+  "file", "section_id", "title", "body", "summary", "type",
+  "classification", "classification_confirmed", "validity", "trust",
+  "trust_admits_cloud", "tier", "bundle", "bundle_id", "depth", "fingerprint", "embedding",
+] as const;
+const EDGE_COLS = [
+  "src_file", "src_id", "rel", "dst_file", "dst_id", "origin", "state", "note", "approval",
+] as const;
+
+/**
+ * Writes many rows per statement (Schritt 10, 2026-11-21), with the same
+ * outcome as one statement per row in the given order: a row whose key
+ * comes again later is replaced by the later one (one row at a time did
+ * that with ON CONFLICT DO UPDATE; within one statement PostgreSQL would
+ * refuse a key twice). An existing row is updated in every non-key
+ * column, as before.
+ */
+async function upsertMany(
+  client: pg.PoolClient,
+  table: string,
+  cols: readonly string[],
+  key: readonly string[],
+  rows: readonly unknown[][],
+): Promise<void> {
+  const at = key.map((k) => cols.indexOf(k));
+  const last = new Map<string, unknown[]>();
+  for (const r of rows) {
+    const k = JSON.stringify(at.map((i) => r[i]));
+    last.delete(k);
+    last.set(k, r);
+  }
+  const unique = [...last.values()];
+  const update = cols.filter((c) => !key.includes(c)).map((c) => `${c}=excluded.${c}`);
+  const per = Math.max(1, Math.floor(30_000 / cols.length));
+  for (let i = 0; i < unique.length; i += per) {
+    const chunk = unique.slice(i, i + per);
+    const params: unknown[] = [];
+    const tuples = chunk.map((r) => {
+      const base = params.length;
+      params.push(...r);
+      return `(${r.map((_, k) => `$${base + k + 1}`).join(",")})`;
+    });
+    await client.query(
+      `INSERT INTO ${table} (${cols.join(", ")}) VALUES ${tuples.join(", ")}
+       ON CONFLICT (${key.join(", ")}) DO UPDATE SET ${update.join(", ")}`,
+      params,
+    );
+  }
+}
+
+/**
+ * The partition table of a bundle: `docs_b_` and 16 hex digits of a hash
+ * of the id. Not the id itself — an identifier built from data would need
+ * quoting everywhere and could collide with Postgres' 63-byte limit.
+ */
+function partitionName(bundleId: string): string {
+  return `docs_b_${createHash("sha256").update(bundleId).digest("hex").slice(0, 16)}`;
+}

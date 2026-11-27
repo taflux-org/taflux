@@ -1,0 +1,1276 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>taflux — Konzept 2 (v2)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f6f4ee; --raised:#fffefa; --edge:#e4ded1; --edge-2:#d0c8b6;
+  --ink:#23201a; --ink-soft:#57503f; --ink-mute:#8b8271;
+  --accent:#2f6f6a; --accent-soft:#2f6f6a14; --warn:#a6452f; --hl:#f3e2b9;
+  --ax-kind:#1f5ba8; --ax-class:#6b4fa0; --ax-valid:#2f6f6a; --ax-tier:#35507e;
+  --ax-cure:#7a6a58; --ax-trust:#b5762a; --ax-trust-ok:#3f7d3a; --ax-trust-no:#9a9486;
+  --serif:"Newsreader",Georgia,serif; --sans:"IBM Plex Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body,#root{height:100%;margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.5}
+button{font:inherit;color:inherit;cursor:pointer}
+input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.app{display:flex;flex-direction:column;height:100%}
+
+/* ---- Kopfzeile ---- */
+.qbar{display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid var(--edge);background:#f1eee5;position:relative;z-index:40}
+.brand{font-family:var(--serif);font-size:19px;padding-right:2px}
+.brand i{color:var(--accent);font-style:normal}
+.iconbtn{border:none;background:none;color:var(--ink-mute);width:30px;height:30px;border-radius:7px;display:grid;place-items:center;flex:none}
+.iconbtn:hover{background:#e7e3d6;color:var(--ink)}
+.iconbtn.on{color:var(--accent);background:var(--accent-soft)}
+.avatar{width:29px;height:29px;border-radius:50%;background:var(--accent);color:#fff;border:none;font-size:11px;font-weight:600;flex:none}
+
+/* ---- Suche ---- */
+.sw{flex:1;position:relative;min-width:0}
+.sbox{display:flex;align-items:center;gap:8px;background:var(--raised);border:1px solid var(--edge-2);border-radius:9px;padding:0 10px;height:38px}
+.sbox.focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.sbox input{flex:1;border:none;outline:none;background:none;min-width:0;font-size:13.5px;line-height:20px;height:20px;padding:0}
+.sbox .iconbtn{width:22px;height:22px}
+.sctx{font-size:11.5px;color:var(--accent);background:var(--accent-soft);border:1px solid #bcd3d0;border-radius:20px;padding:2px 9px;white-space:nowrap;display:inline-flex;gap:5px;align-items:center}
+.sctx:hover{background:#dbe8e6}
+.ctxmenu{position:absolute;top:calc(100% + 6px);left:38px;background:var(--raised);border:1px solid var(--edge-2);border-radius:10px;box-shadow:0 14px 38px #23201a26;padding:5px;z-index:70;min-width:210px}
+.ctxmenu button{display:flex;gap:8px;align-items:center;width:100%;text-align:left;border:none;background:none;padding:6px 9px;border-radius:7px;font-size:13.5px;color:var(--ink-soft)}
+.ctxmenu button:hover{background:#f2eee2}
+.ctxmenu button.on{color:var(--accent);font-weight:500}
+.ctxmenu .n{margin-left:auto;font:400 11px var(--mono);color:var(--ink-mute)}
+.pop{position:absolute;top:calc(100% + 6px);left:0;right:0;background:var(--raised);border:1px solid var(--edge-2);border-radius:11px;box-shadow:0 16px 46px #23201a26;z-index:60;overflow:hidden}
+.ctxrow{display:flex;gap:6px;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid var(--edge);background:#faf8f1}
+.ctxbtn{border:1px solid var(--edge-2);background:var(--raised);border-radius:20px;padding:3px 11px;font-size:12.5px;color:var(--ink-soft);display:inline-flex;gap:6px;align-items:center}
+.ctxbtn .n{font:500 11px var(--mono);color:var(--ink-mute)}
+.ctxbtn:hover{border-color:var(--accent);color:var(--accent)}
+.ctxbtn.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.ctxbtn.on .n{color:#ffffffb0}
+.pbody{padding:10px 12px 12px;max-height:60vh;overflow:auto}
+.psec{font-size:11.5px;color:var(--ink-mute);margin:10px 2px 6px}
+.psec:first-child{margin-top:0}
+.metagrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(178px,1fr));gap:8px}
+.mf{display:flex;flex-direction:column;gap:3px}
+.mf label{font-size:11px;color:var(--ink-mute)}
+.mf select,.mf input{border:1px solid var(--edge-2);background:var(--paper);border-radius:7px;padding:5px 7px;font-size:13px}
+.mf.locked select,.mf.locked input{background:#efece2;color:var(--ink-mute)}
+.recent{display:block;width:100%;text-align:left;border:none;background:none;padding:5px 8px;border-radius:7px;font-size:13px;color:var(--ink-soft)}
+.recent:hover{background:#f2eee2}
+.prev{display:block;width:100%;text-align:left;border:none;background:none;padding:6px 8px;border-radius:7px}
+.prev:hover{background:#f2eee2}
+.prev .t{font-family:var(--serif);font-size:14.5px}
+.prev .p{font:400 10.5px var(--mono);color:var(--ink-mute);display:block}
+.hintline{font-size:11.5px;color:var(--ink-mute);margin-top:12px}
+
+/* Vorschlagsliste */
+.sug{display:block;width:100%;text-align:left;border:none;background:none;padding:6px 10px;font-size:13.5px;display:flex;align-items:baseline;gap:10px}
+.sug:hover,.sug.cur{background:#f0ece0}
+.sug .k{font-family:var(--mono);font-size:12.5px}
+.sug em{font-style:normal;background:var(--hl);border-radius:2px}
+.sug .r{margin-left:auto;font-size:11.5px;color:var(--ink-mute)}
+.sug .t{font-family:var(--serif);font-size:15px}
+.sug .p{font:400 10.5px var(--mono);color:var(--ink-mute)}
+.sugsec{font-size:11px;color:var(--ink-mute);padding:8px 10px 3px;border-top:1px solid var(--edge);background:#faf8f1}
+.sugsec:first-child{border-top:none}
+.pfoot{display:flex;gap:16px;padding:7px 12px;border-top:1px solid var(--edge);font-size:11px;color:var(--ink-mute);background:#faf8f1}
+
+/* ---- Körper ---- */
+.body{flex:1;min-height:0;display:grid}
+.body.c3{grid-template-columns:var(--fold,208px) 380px minmax(0,1fr)}
+.body.c3.nofold{grid-template-columns:380px minmax(0,1fr)}
+.body.c2{grid-template-columns:var(--fold,208px) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.body.c2.nofold{grid-template-columns:minmax(0,1fr)}
+.stack{display:grid;grid-template-rows:minmax(120px,38%) minmax(0,1fr);min-height:0}
+.folders{border-right:1px solid var(--edge);padding:12px 9px;overflow:auto;background:linear-gradient(180deg,#f4f1e8,#f1eee4)}
+.fh{font-size:11.5px;color:var(--ink-mute);margin:4px 8px 6px;display:flex;align-items:center;gap:6px}
+.fbtn{display:flex;gap:7px;align-items:center;width:100%;border:none;background:none;text-align:left;padding:5px 8px;border-radius:7px;font-size:13.5px;color:var(--ink-soft)}
+.fbtn:hover{background:#e9e5d8}
+.fbtn.on{background:var(--raised);color:var(--ink);box-shadow:inset 0 0 0 1px var(--edge-2);font-weight:500}
+.fbtn .n{margin-left:auto;font:400 11px var(--mono);color:var(--ink-mute)}
+.fnote{padding-left:28px;font-family:var(--serif);font-size:14.5px}
+
+/* Trefferliste */
+.list{border-right:1px solid var(--edge);display:flex;flex-direction:column;min-height:0;min-width:0;background:var(--paper)}
+.body.c2 .list{border-right:none;border-bottom:1px solid var(--edge-2)}
+.ctx{padding:8px 13px;border-bottom:1px solid var(--edge);display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--ink-mute);flex-wrap:wrap;background:#f4f1e8}
+.ctx b{color:var(--ink);font-weight:500}
+.tok{display:inline-flex;align-items:center;gap:5px;border-radius:6px;padding:1px 5px 1px 8px;font-size:11.5px;background:#eef1ee;border:1px solid #cfdad6;color:#28524e;font-family:var(--mono)}
+.tok button{border:none;background:none;padding:0 2px;opacity:.6}
+.tok button:hover{opacity:1}
+.rows{overflow:auto;flex:1;padding-bottom:26px}
+.row{display:block;width:100%;text-align:left;border:none;border-bottom:1px solid var(--edge);background:none;padding:7px 13px}
+.row:hover{background:#f1eee3}
+.row.on{background:var(--raised);box-shadow:inset 3px 0 0 var(--accent)}
+.rowhead{display:flex;align-items:baseline;gap:10px}
+.rowhead h4{flex:1;min-width:0}
+.rowhead .dot{flex:none}
+.row h4{font:400 15.5px var(--serif);margin:0 0 1px}
+.row .p{font:400 10.5px var(--mono);color:var(--ink-mute);display:block;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Eine Gruppe ist ein Block: Luft davor, eine durchgehende Kante an der linken
+   Seite, und ein Kopf, der klebt, solange man in der Gruppe scrollt. */
+.grpwrap{margin-top:18px;background:var(--raised);border-bottom:3px double var(--edge-2)}
+.grpwrap:first-child{margin-top:0}
+.grpwrap .row:last-child{border-bottom:none}
+.grp{display:flex;align-items:baseline;gap:8px;width:100%;text-align:left;border:none;border-bottom:1px solid var(--edge-2);
+  background:#eae6da;padding:7px 13px;position:sticky;top:0;z-index:1;font-size:12px;color:var(--ink-mute)}
+.grp:hover{background:#e3dfd0}
+.grp b{font-family:var(--serif);font-weight:500;font-size:14px;color:var(--ink-soft)}
+.grp .gp{font:400 10.5px var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grp .gn{margin-left:auto;font:400 11px var(--mono)}
+.row.sub{padding-left:32px;background:#f8f6f0}
+.row.sub h4{font-size:14.5px;color:var(--ink-soft)}
+.row.sub .p{opacity:.8}
+.row .s{font-size:12.5px;color:var(--ink-soft);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.dots{display:flex;gap:4px;margin-top:4px;flex-wrap:wrap}
+.dot{font-size:10.5px;border:1px solid;border-radius:20px;padding:0 7px;line-height:16px;background:var(--raised)}
+.flag{color:var(--warn);border-color:#dcb8ad;background:#fbf1ee}
+.empty{padding:22px 16px;color:var(--ink-mute);font-size:13px}
+
+/* Notiz */
+.detail{overflow:auto;min-width:0;background:var(--raised)}
+.dhead{padding:14px 26px 10px;border-bottom:1px solid var(--edge);position:sticky;top:0;background:var(--raised);z-index:5;display:flex;align-items:flex-start;gap:12px}
+.dhead h1{font:400 23px var(--serif);margin:0 0 2px}
+.dhead .p{font:400 10.5px var(--mono);color:var(--ink-mute)}
+.dwrap{padding:14px 26px 70px;max-width:780px}
+.sec{padding:12px 0 8px;border-bottom:1px dashed var(--edge)}
+.sec h2{font:400 19px var(--serif);margin:0}
+.sec .m{font:400 10.5px var(--mono);color:var(--ink-mute);margin-top:2px}
+.prose{font-family:var(--serif);font-size:16.5px;line-height:1.6;white-space:pre-wrap;margin:9px 0 10px;color:#332f27}
+.editor{width:100%;font-family:var(--serif);font-size:16.5px;line-height:1.6;border:1px solid var(--accent);border-radius:9px;padding:10px 12px;background:#fffdf6;resize:vertical;min-height:150px;box-shadow:0 0 0 3px var(--accent-soft)}
+.banner{border:1px solid var(--edge-2);background:#f2eee2;border-radius:9px;padding:9px 12px;margin-bottom:12px;font-size:12.5px;color:var(--ink-soft);display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.banner.q{background:#f8ece5;border-color:#dcc3b7;color:#7d4530}
+
+/* Achsen (englische Begriffe wie im Editor) */
+.axes{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;margin:4px 0 10px}
+.axis{display:flex;flex-direction:column;gap:3px}
+.axis label{font-size:10.5px;letter-spacing:.04em;color:var(--ink-mute)}
+.axis select{border:1px solid;border-radius:20px;padding:4px 9px;background:var(--raised);font-size:13px}
+.kindrow{display:flex;gap:5px;align-items:center}
+.kindrow input{border:1.5px solid var(--ax-kind);border-radius:7px;padding:4px 9px;background:var(--raised);font-size:13px;min-width:150px;color:var(--ax-kind)}
+.setbtn{border:1px solid var(--ax-kind);background:var(--ax-kind);color:#fff;border-radius:6px;padding:3px 9px;font-size:12px}
+.trustchip{border:1px solid var(--ax-trust-no);color:var(--ink-mute);border-radius:20px;padding:4px 12px;font-size:13px;background:var(--raised)}
+.trustchip.confirmed{border-color:var(--ax-trust-ok);color:var(--ax-trust-ok)}
+.trustchip.blocked{border-color:var(--warn);color:var(--warn)}
+.curate{border:1px solid var(--edge-2);background:#faf7ee;border-radius:9px;padding:10px 12px;margin-top:8px;font-size:12.5px;color:var(--ink-soft);max-width:560px}
+
+/* Zusammenhang */
+/* Der Prüfgrund sitzt im selben Rahmen wie der Zusammenhang, ist aber nie
+   zugeklappt: er sagt, warum dieser Abschnitt überhaupt vorliegt. */
+.callout{display:flex;gap:9px;align-items:flex-start;border:1px solid var(--edge);border-radius:9px;
+  background:var(--paper);padding:9px 11px;margin:9px 0 2px;font-size:13px;color:var(--ink-soft)}
+.callout svg{flex:none;color:var(--ax-trust);margin-top:1px}
+.callout b{font-weight:500;color:var(--ink)}
+.rel{border:1px solid var(--edge);border-radius:9px;background:var(--paper);margin:8px 0 6px;overflow:hidden}
+.relhead{display:flex;align-items:center;gap:8px;width:100%;border:none;background:none;padding:8px 11px;text-align:left;font-size:12.5px;color:var(--ink-soft)}
+.relhead:hover{background:#f0ece0}
+.relcount{display:inline-flex;gap:5px;margin-left:auto;flex-wrap:wrap}
+.rc{font-size:11px;border-radius:5px;padding:1px 6px;background:#ebe7da;color:var(--ink-soft)}
+.rc.warn{background:#f7e3dc;color:var(--warn)}
+.relrow{display:grid;grid-template-columns:130px 1fr auto;gap:10px;padding:8px 11px;border-top:1px solid var(--edge);width:100%;text-align:left;background:none;border-left:none;border-right:none;border-bottom:none;font-size:13px;align-items:baseline}
+.relrow:hover{background:#f2eee2}
+.relrow .k{font-size:11.5px;color:var(--ink-mute)}
+.relrow .t{font-family:var(--serif);font-size:15px}
+.relrow .sub{display:block;font-size:11.5px;color:var(--ink-mute)}
+.origin{font:400 10.5px var(--mono);color:var(--ink-mute)}
+
+.act{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 2px}
+.btn{border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:7px;padding:5px 12px;font-size:13px}
+.btn.sec{background:var(--raised);color:var(--ink-soft);border-color:var(--edge-2)}
+.btn.danger{background:var(--raised);color:var(--warn);border-color:#dcb8ad}
+.hint{font-size:12.5px;color:var(--ink-mute);max-width:64ch}
+.blank{max-width:520px;margin:48px auto 0;padding:0 26px;text-align:left}
+.blank h2{font:400 22px var(--serif);margin:0 0 6px}
+.blank p{color:var(--ink-mute);font-size:13.5px;margin:0 0 6px}
+.blank kbd{font:500 11px var(--mono);border:1px solid var(--edge-2);border-radius:4px;padding:0 5px;background:var(--paper)}
+
+/* Einstellungen als Modal */
+.scrim{position:fixed;inset:0;background:#23201a3a;z-index:80;display:grid;place-items:center;padding:26px}
+.modal{width:min(1000px,96vw);height:min(660px,88vh);background:var(--raised);border:1px solid var(--edge-2);border-radius:14px;box-shadow:0 26px 80px #23201a33;display:grid;grid-template-columns:252px minmax(0,1fr);overflow:hidden}
+.mnav{border-right:1px solid var(--edge);background:#f4f1e8;padding:12px 10px;overflow:auto;position:relative}
+.msearch{display:flex;align-items:center;gap:7px;border:1px solid var(--edge-2);background:var(--raised);border-radius:8px;padding:5px 8px;margin-bottom:10px}
+.msearch input{border:none;outline:none;background:none;flex:1;min-width:0;font-size:13px}
+.mdrop{position:absolute;left:10px;right:10px;top:46px;background:var(--raised);border:1px solid var(--edge-2);border-radius:9px;box-shadow:0 12px 34px #23201a26;z-index:5;padding:5px;max-height:320px;overflow:auto}
+.mgroup{font-size:11px;color:var(--ink-mute);margin:12px 8px 4px}
+.mitem{display:flex;gap:8px;align-items:center;width:100%;border:none;background:none;text-align:left;padding:6px 9px;border-radius:7px;font-size:13.5px;color:var(--ink-soft)}
+.mitem:hover{background:#e9e5d8}
+.mitem.on{background:var(--raised);color:var(--ink);font-weight:500;box-shadow:inset 0 0 0 1px var(--edge-2)}
+.mitem em{font-style:normal;background:var(--hl);border-radius:2px}
+.mbody{padding:20px 24px;overflow:auto}
+.mbody h2{font:400 22px var(--serif);margin:0 0 3px}
+.mbody .lead{color:var(--ink-mute);font-size:13px;margin:0 0 18px}
+.setting{display:flex;gap:14px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--edge)}
+.setting .txt{flex:1}
+.setting .txt b{font-weight:500}
+.setting .txt p{margin:2px 0 0;font-size:12.5px;color:var(--ink-mute)}
+.toggle{width:42px;height:24px;border-radius:14px;border:1px solid var(--edge-2);background:#e6e1d4;position:relative;flex:none}
+.toggle.on{background:var(--accent);border-color:var(--accent)}
+.toggle span{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}
+.toggle.on span{left:21px}
+table{width:100%;border-collapse:collapse;font-size:13.5px;border:1px solid var(--edge);border-radius:9px;overflow:hidden}
+th{text-align:left;font-weight:500;font-size:11.5px;color:var(--ink-mute);padding:7px 10px;border-bottom:1px solid var(--edge);background:#f7f4ec}
+td{padding:7px 10px;border-bottom:1px solid var(--edge)}
+tr:last-child td{border-bottom:none}
+
+@media(max-width:1000px){.body.c3{grid-template-columns:var(--fold,180px) 300px minmax(0,1fr)}}
+@media(max-width:800px){.body.c3,.body.c2{grid-template-columns:minmax(0,1fr)}.folders,.list{display:none}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.26.4/babel.min.js"></script>
+<script type="text/plain" id="app-src">
+/* =====================================================================
+   Demo-Daten — Achsen in denselben englischen Ausprägungen wie AxesPanel.tsx
+   ===================================================================== */
+
+/* =====================================================================
+   Sprachen — Konzept
+   ---------------------------------------------------------------------
+   1. Gespeichert wird kanonisch englisch. Die Achsenwerte (internal,
+      superseded, human_on_doubt …) sind Daten und wandern unverändert in
+      die Sidecar-Datei, in den Export und in jeden Audit-Eintrag. Eine
+      Übersetzung existiert nur als Anzeige.
+   2. "kind" ist die Ausnahme: ein kuratierter Vokabularbegriff des Kunden.
+      Er wird nie übersetzt, weder angezeigt noch im Filter.
+   3. Der Inhalt der Abschnitte wird ebenfalls nicht übersetzt. Ein Bundle
+      ist in der Sprache geschrieben, in der es geschrieben wurde.
+   4. Die Abfragesprache hat je Locale Aliasse. Getippt werden darf beides,
+      normalisiert wird auf die kanonische Form; vorgeschlagen wird die
+      Form der eingestellten Sprache.
+   5. Wer die Originalform sehen will, schaltet sie in den Einstellungen
+      ein — dann zeigt auch de-CH die englischen Werte.
+   ===================================================================== */
+let LOC="de-CH";      // aktuelle Locale (wird beim Rendern aus dem Zustand gesetzt)
+let CANON=false;      // Achsenwerte in der Originalform anzeigen
+
+const S={
+"de-CH":{
+ "app.folders":"Ordner","app.all":"alle","app.settings":"Einstellungen",
+ "app.foldersHide":"Ordner ausblenden","app.foldersShow":"Ordner einblenden",
+ "app.twoCols":"Zwei Spalten","app.threeCols":"Drei Spalten","app.hide":"Ausblenden",
+ "app.folderHint":"Ordner sind nur ein Weg zum Text. Wer etwas sehen darf, entscheidet das Bundle.",
+ "ctx.all":"Alle Notizen","ctx.current":"Aktuelle Notizen","ctx.review":"Zur Prüfung","ctx.quarantine":"Quarantäne",
+ "search.placeholder":"Suchen — Wort, Abschnitts-ID oder Filter, z. B. aktu für gültigkeit:aktuell",
+ "search.clear":"Leeren","sug.filters":"Filter","sug.key":"Filter-Schlüssel","sug.value":"Wert",
+ "sug.best":"Beste Treffer","sug.nothing":n=>`Kein Filter und kein Abschnitt passt auf „${n}".`,
+ "foot.select":"↑↓ wählen","foot.apply":"⏎ übernehmen","foot.cmdk":"⌘K öffnet und schliesst",
+ "foot.hit":"Bei einem Treffer: öffnen, der Filter bleibt",
+ "panel.narrow":"Eingrenzen","panel.createdSince":"erstellt seit","panel.recent":"Zuletzt gesucht",
+ "panel.axes":"Achsen","panel.any":"alle","panel.confirmedBefore":"bestätigt vor",
+ "panel.quarNote":"Quarantäne kennt keine Achsen: der Text ist noch in keinem Index und hat noch keinen Zustand.",
+ "panel.reviewNote":"Geprüft steht in diesem Kontext fest auf offen — was bestätigt ist, wartet nicht.",
+ "panel.inContext":"In diesem Kontext","panel.inContextN":(n,tot)=>tot>5?`In diesem Kontext — erste 5 von ${tot}`:`In diesem Kontext — ${n}`,
+ "panel.inContextEmpty":"Nichts, was auf die aktuelle Eingrenzung passt.",
+ "ax.kind":"ART","ax.visibility":"SICHTBARKEIT","ax.validity":"GÜLTIGKEIT","ax.bindingness":"VERBINDLICHKEIT",
+ "ax.maintenance":"PFLEGE","ax.reviewed":"GEPRÜFT","ax.lastReviewed":"ZULETZT GEPRÜFT","ax.never":"nie",
+ "ax.reopen":"Wieder zur Prüfung","ax.cancel":"Abbrechen",
+ "ax.curate":x=>`„${x}" ist kein kuratierter Typ. Das Vokabular wächst nur durch eine menschliche Entscheidung — das hier ist diese Entscheidung.`,
+ "ax.curateBtn":x=>`„${x}" kuratieren und verwenden`,
+ "rel.title":"Zusammenhang","rel.none":"nichts verbunden","rel.add":"Kante hinzufügen",
+ "det.created":"erstellt","det.reviewCallout":"Liegt zur Prüfung vor.",
+ "det.editStart":"Text korrigieren","det.editStop":"Bearbeiten beenden","det.save":"Speichern",
+ "det.confirm":"Bestätigen","det.delete":"Abschnitt löschen","det.noFile":"noch in keiner Datei",
+ "quar.banner":by=>`Blind geschrieben von ${by}. In keinem Index, in keiner Suche, bis jemand hier entscheidet.`,
+ "quar.release":"Freigeben","quar.releaseConfirm":"Freigeben und bestätigen","quar.discard":"Verwerfen",
+ "quar.by":"blind geschrieben von","quar.noIndex":"in keinem Index",
+ "list.sections":"Abschnitte","list.inNotes":n=>`in ${n} ${n===1?"Notiz":"Notizen"}`,
+ "list.inQuarantine":"in Quarantäne",
+ "list.emptyQuar":"Nichts in Quarantäne, das auf diese Eingrenzung passt.",
+ "list.empty":"Kein Abschnitt passt. Entferne einen Filter oben oder wechsle den Kontext.",
+ "blank.review":"Keine Notiz mehr im Prüfstapel.","blank.reviewSub":"Alles, was vorlag, ist gelesen und bestätigt.",
+ "blank.quar":"Keine Dokumente mehr in Quarantäne.","blank.quarSub":"Alles Blindgeschriebene ist freigegeben oder verworfen.",
+ "blank.none":"Kein Abschnitt passt auf diese Eingrenzung.","blank.noneSub":"Entferne einen Filter, oder wechsle den Kontext.",
+ "blank.hintA":"Mit ","blank.hintB":" suchen, oder links im Ordnerbaum weitergehen.",
+ "blank.toReview":n=>`Zur Prüfung (${n})`,
+ "set.search":"Einstellungen durchsuchen",
+ "set.g.base":"Wissensbasis","set.g.vocab":"Vokabular","set.g.ops":"Betrieb","set.g.account":"Konto",
+ "set.bundles":"Bundles","set.index":"Import und Index","set.delivery":"Auslieferung",
+ "set.kinds":"Kinds","set.relations":"Relationen","set.people":"Menschen und Rollen",
+ "set.review":"Prüfrhythmus","set.features":"Funktionen","set.profile":"Profil","set.language":"Sprache und Region",
+ "set.lead.bundles":"Was existiert und wer es lesen darf.",
+ "set.lead.index":"Der Index ist abgeleitet und jederzeit neu baubar.",
+ "set.lead.delivery":"Je Vertrauensraum ein Export, nie ein kanonischer.",
+ "set.lead.kinds":"Das kuratierte Vokabular für die Achse KIND. Diese Begriffe werden nie übersetzt.",
+ "set.lead.relations":"Die geschlossene Liste der Kantentypen.",
+ "set.lead.people":"Identität kommt vom Verzeichnisdienst; hier steht nur die Bundle-Zuordnung.",
+ "set.lead.review":"Aus Intervall und letzter Bestätigung rechnet der Export stale_after.",
+ "set.lead.features":"Was diese Installation anbietet.","set.lead.profile":"Dein Konto.",
+ "set.lead.language":"Sprache der Oberfläche. Der Inhalt der Abschnitte wird nicht übersetzt.",
+ "set.th.bundle":"Bundle","set.th.sections":"Abschnitte","set.th.readers":"Leserkreis","set.th.index":"Index",
+ "set.th.term":"Begriff","set.th.used":"verwendet","set.th.interval":"Prüfintervall","set.th.edge":"Kante",
+ "set.th.origin":"Herkunft","set.th.person":"Person","set.th.role":"Rolle","set.th.kind":"Kind",
+ "set.export":"Exportieren","set.newBundle":"Bundle anlegen","set.import":"Importieren","set.rebuild":"Neu bauen",
+ "set.reset":"Zurücksetzen","set.rename":"Umbenennen","set.addTerm":"Begriff aufnehmen","set.merge":"Zusammenführen",
+ "set.importT":"Notizen importieren","set.importP":"Importiertes wird nie als bestätigt gelesen — es wartet, bis das Retrieval es vorlegt.",
+ "set.rebuildT":"Index neu bauen","set.rebuildP":"Verwirft den abgeleiteten Index und baut ihn deterministisch aus den Dateien neu.",
+ "set.resetT":"Wissensbestand zurücksetzen","set.resetP":"Löscht den Arbeitsstand dieser Installation. Git behält die Historie.",
+ "set.deliveryP":"Die Faltung nimmt das schwächste Glied: eine Datei ist so geprüft wie ihr schwächster Abschnitt. Ohne eingetragenen Prüfer wird gar nicht exportiert.",
+ "set.quarT":"Quarantäne verwenden",
+ "set.quarP":"Blind geschriebener Text wartet, bis ein Mensch ihn liest. Aus: Geschriebenes geht sofort in den Index — unbestätigt, aber auffindbar.",
+ "set.semT":"Semantische Suche","set.semP":"Immer an. Wort- und Bedeutungstreffer werden zusammengeführt; schwache Treffer werden als solche gemeldet.",
+ "set.canonT":"Achsenwerte in der Originalform","set.canonP":"Zeigt internal statt intern und superseded statt abgelöst — dieselbe Form, die in der Datei und im Export steht.",
+ "set.langT":"Sprache","set.signedIn":"Angemeldet über Entra ID · Repo-Owner","set.reviewMark":"Prüfvermerk",
+ "set.manage":"Beim Anbieter verwalten","set.signout":"Abmelden",
+ "set.structure":"aus der Struktur abgeleitet","set.set":"gesetzt","set.aiRole":"KI — schreibt nur unbestätigt",
+ "set.serviceAcct":"Dienstkonto","set.allBundles":"alle","idx.current":"aktuell","idx.stale":"veraltet",
+ "readers.all":"alle Mitarbeitenden","readers.legal":"Gruppe recht@",
+},
+"en-US":{
+ "app.folders":"Folders","app.all":"all","app.settings":"Settings",
+ "app.foldersHide":"Hide folders","app.foldersShow":"Show folders",
+ "app.twoCols":"Two columns","app.threeCols":"Three columns","app.hide":"Hide",
+ "app.folderHint":"Folders are just a way to the text. Who may see it is decided by the bundle.",
+ "ctx.all":"All notes","ctx.current":"Current notes","ctx.review":"To review","ctx.quarantine":"Quarantine",
+ "search.placeholder":"Search — a word, a section id, or a filter, e.g. curre for validity:current",
+ "search.clear":"Clear","sug.filters":"Filters","sug.key":"Filter key","sug.value":"Value",
+ "sug.best":"Best matches","sug.nothing":n=>`No filter and no section matches “${n}”.`,
+ "foot.select":"↑↓ select","foot.apply":"⏎ apply","foot.cmdk":"⌘K opens and closes",
+ "foot.hit":"On a match: open it, the filter stays",
+ "panel.narrow":"Narrow down","panel.createdSince":"created since","panel.recent":"Recent searches",
+ "panel.axes":"Axes","panel.any":"any","panel.confirmedBefore":"confirmed before",
+ "panel.quarNote":"Quarantine has no axes: the text is in no index and carries no state yet.",
+ "panel.reviewNote":"Reviewed is pinned to unconfirmed in this context — what is confirmed is not waiting.",
+ "panel.inContext":"In this context","panel.inContextN":(n,tot)=>tot>5?`In this context — first 5 of ${tot}`:`In this context — ${n}`,
+ "panel.inContextEmpty":"Nothing matches the current narrowing.",
+ "ax.kind":"KIND","ax.visibility":"VISIBILITY","ax.validity":"VALID","ax.bindingness":"BINDINGNESS",
+ "ax.maintenance":"MAINTENANCE","ax.reviewed":"REVIEWED","ax.lastReviewed":"LAST REVIEWED","ax.never":"never",
+ "ax.reopen":"Reopen for review","ax.cancel":"Cancel",
+ "ax.curate":x=>`“${x}” is not a curated type. The vocabulary grows only by a human's decision — this is that decision.`,
+ "ax.curateBtn":x=>`Curate “${x}” and use it`,
+ "rel.title":"Related","rel.none":"nothing linked","rel.add":"Add edge",
+ "det.created":"created","det.reviewCallout":"Waiting for review.",
+ "det.editStart":"Correct the text","det.editStop":"Stop editing","det.save":"Save",
+ "det.confirm":"Confirm","det.delete":"Delete section","det.noFile":"in no file yet",
+ "quar.banner":by=>`Written blind by ${by}. In no index and in no search until somebody decides here.`,
+ "quar.release":"Release","quar.releaseConfirm":"Release and confirm","quar.discard":"Discard",
+ "quar.by":"written blind by","quar.noIndex":"in no index",
+ "list.sections":"sections","list.inNotes":n=>`in ${n} ${n===1?"note":"notes"}`,
+ "list.inQuarantine":"in quarantine",
+ "list.emptyQuar":"Nothing in quarantine matches this narrowing.",
+ "list.empty":"No section matches. Remove a filter above, or switch context.",
+ "blank.review":"Nothing left in the review stack.","blank.reviewSub":"Everything that was waiting has been read and confirmed.",
+ "blank.quar":"Nothing left in quarantine.","blank.quarSub":"Everything written blind has been released or discarded.",
+ "blank.none":"No section matches this narrowing.","blank.noneSub":"Remove a filter, or switch context.",
+ "blank.hintA":"Search with ","blank.hintB":", or keep going in the folder tree on the left.",
+ "blank.toReview":n=>`To review (${n})`,
+ "set.search":"Search settings",
+ "set.g.base":"Knowledge base","set.g.vocab":"Vocabulary","set.g.ops":"Operations","set.g.account":"Account",
+ "set.bundles":"Bundles","set.index":"Import and index","set.delivery":"Delivery",
+ "set.kinds":"Kinds","set.relations":"Relations","set.people":"People and roles",
+ "set.review":"Review cadence","set.features":"Features","set.profile":"Profile","set.language":"Language and region",
+ "set.lead.bundles":"What exists, and who may read it.",
+ "set.lead.index":"The index is derived and can be rebuilt at any time.",
+ "set.lead.delivery":"One export per trust space, never a canonical one.",
+ "set.lead.kinds":"The curated vocabulary for the KIND axis. These terms are never translated.",
+ "set.lead.relations":"The closed list of edge types.",
+ "set.lead.people":"Identity comes from the directory; only the bundle assignment lives here.",
+ "set.lead.review":"From the interval and the last confirmation the export computes stale_after.",
+ "set.lead.features":"What this installation offers.","set.lead.profile":"Your account.",
+ "set.lead.language":"The language of the interface. Section content is not translated.",
+ "set.th.bundle":"Bundle","set.th.sections":"Sections","set.th.readers":"Readers","set.th.index":"Index",
+ "set.th.term":"Term","set.th.used":"used","set.th.interval":"Review interval","set.th.edge":"Edge",
+ "set.th.origin":"Origin","set.th.person":"Person","set.th.role":"Role","set.th.kind":"Kind",
+ "set.export":"Export","set.newBundle":"Create bundle","set.import":"Import","set.rebuild":"Rebuild",
+ "set.reset":"Reset","set.rename":"Rename","set.addTerm":"Add term","set.merge":"Merge",
+ "set.importT":"Import notes","set.importP":"Imported text is never read as confirmed — it waits until retrieval puts it in front of somebody.",
+ "set.rebuildT":"Rebuild the index","set.rebuildP":"Discards the derived index and builds it again deterministically from the files.",
+ "set.resetT":"Reset the knowledge base","set.resetP":"Clears the working state of this installation. Git keeps the history.",
+ "set.deliveryP":"The fold takes the weakest link: a file is as reviewed as its weakest section. Without a named reviewer nothing is exported at all.",
+ "set.quarT":"Use quarantine",
+ "set.quarP":"Text written blind waits until a human reads it. Off: what is written goes straight into the index — unconfirmed, but findable.",
+ "set.semT":"Semantic search","set.semP":"Always on. Word and meaning matches are merged; weak matches are reported as such.",
+ "set.canonT":"Axis values in their original form","set.canonP":"Shows internal instead of intern and superseded instead of abgelöst — the form that stands in the file and in the export.",
+ "set.langT":"Language","set.signedIn":"Signed in through Entra ID · repo owner","set.reviewMark":"Review attribution",
+ "set.manage":"Manage at the provider","set.signout":"Sign out",
+ "set.structure":"derived from the structure","set.set":"set","set.aiRole":"AI — writes unconfirmed only",
+ "set.serviceAcct":"Service account","set.allBundles":"all","idx.current":"current","idx.stale":"stale",
+ "readers.all":"everyone at the company","readers.legal":"group legal@",
+}};
+function t(k,...a){ const d=S[LOC]||S["en-US"]; const v=(k in d)?d[k]:S["en-US"][k]; 
+  return typeof v==="function"?v(...a):(v===undefined?k:v); }
+function fdate(iso){ return iso?new Date(iso+"T00:00:00").toLocaleDateString(LOC):t("ax.never"); }
+
+/* Anzeigeform der Achsenwerte. kind bleibt immer, wie es kuratiert wurde. */
+const VALUE_DE={public:"öffentlich",internal:"intern",confidential:"vertraulich",secret:"geheim",
+ current:"aktuell",superseded:"abgelöst",retired:"stillgelegt",
+ binding:"verbindlich",recommended:"empfohlen",informational:"informativ",
+ human_only:"nur_mensch",human_on_doubt:"mensch_im_zweifel",ai_curated:"ki_gepflegt",
+ unconfirmed:"offen",confirmed:"bestätigt",blocked:"gesperrt"};
+const KEY_DE={kind:"art",visibility:"sichtbarkeit",validity:"gültigkeit",bindingness:"verbindlichkeit",
+ maintenance:"pflege",reviewed:"geprüft",folder:"ordner",created:"erstellt",confirmed:"bestätigt"};
+
+/* Aliasse für die Eingabe: beide Sprachen werden akzeptiert. */
+const KEY_ALIAS={sichtbarkeit:"visibility","gültigkeit":"validity",gueltigkeit:"validity",
+ verbindlichkeit:"bindingness",pflege:"maintenance","geprüft":"reviewed",geprueft:"reviewed",
+ art:"kind",ordner:"folder",erstellt:"created","bestätigt":"confirmed",bestaetigt:"confirmed"};
+const VALUE_ALIAS={"öffentlich":"public",oeffentlich:"public",intern:"internal",vertraulich:"confidential",
+ geheim:"secret",aktuell:"current","abgelöst":"superseded",abgeloest:"superseded",stillgelegt:"retired",
+ verbindlich:"binding",empfohlen:"recommended",informativ:"informational",
+ nur_mensch:"human_only",mensch_im_zweifel:"human_on_doubt",ki_gepflegt:"ai_curated",
+ offen:"unconfirmed","bestätigt":"confirmed",bestaetigt:"confirmed",gesperrt:"blocked"};
+
+const isDE = ()=>LOC==="de-CH" && !CANON;
+function vlabel(key,v){ if(key==="kind"||!v) return v; return isDE()&&VALUE_DE[v]?VALUE_DE[v]:pretty(v); }
+function klabel(k){ return (LOC==="de-CH"&&!CANON&&KEY_DE[k])?KEY_DE[k]:k; }
+function knorm(k){ k=String(k).toLowerCase(); return KEY_ALIAS[k]||k; }
+function vnorm(v){ const s=String(v).toLowerCase(); return VALUE_ALIAS[s]||v; }
+
+const KINDS = ["guideline","policy","runbook","note","decision","unknown_type"];
+const AX = {
+  kind:        {label:"KIND",        hue:"var(--ax-kind)",  values:KINDS},
+  visibility:  {label:"VISIBILITY",  hue:"var(--ax-class)", values:["public","internal","confidential","secret"]},
+  validity:    {label:"VALID",       hue:"var(--ax-valid)", values:["current","superseded","retired"]},
+  bindingness: {label:"BINDINGNESS", hue:"var(--ax-tier)",  values:["binding","recommended","informational"]},
+  maintenance: {label:"MAINTENANCE", hue:"var(--ax-cure)",  values:["human_only","human_on_doubt","ai_curated"]},
+  reviewed:    {label:"REVIEWED",    hue:"var(--ax-trust)", values:["unconfirmed","confirmed","blocked"]},
+};
+const METAKEYS = ["kind","visibility","validity","bindingness","maintenance","reviewed"];
+const pretty = v => String(v).replace(/_/g," ");
+
+const REL_LABEL = {parent:"parent",child:"child",next:"next",sibling:"sibling",supersedes:"supersedes",
+  superseded_by:"superseded by",depends_on:"depends on",contradicts:"contradicts",mentions:"mentions",similar:"similar"};
+
+const BUNDLES = [
+  {id:"test-company", title:"Test Company", sections:8, index:"current", readers:"readers.all"},
+  {id:"firmenweit",   title:"Firmenweit",   sections:84, index:"current", readers:"readers.all"},
+  {id:"legal",        title:"Recht",        sections:26, index:"stale",   readers:"readers.legal"},
+];
+const B="bundles/test-company";
+const NOTES=[
+ {file:B+"/steuern/research/finanzamt_master_summary.md",title:"Finanzamt",folder:"steuern/research",bundle:"test-company",sections:[
+  {id:"sec-d1a95a",title:"Zusammenfassung: Finanzamt",depth:1,
+   body:"Das Finanzamt ist die zentrale deutsche Steuerbehörde für die Erhebung und Verwaltung von Einkommen-, Körperschaft- und Umsatzsteuer. Über ELSTER laufen die Verfahren zunehmend digital; das Rechtsstaatsprinzip sichert dabei Fairness und Rechtsweg.\n\nFür die Unternehmensbesteuerung zählen vor allem Körperschaftsteuer auf Gewinne juristischer Personen, die kommunale Gewerbesteuer und die Umsatzsteuer als indirekte Steuer auf Transaktionen.",
+   state:{kind:"guideline",visibility:"confidential",validity:"current",bindingness:"informational",maintenance:"human_only",reviewed:"unconfirmed",last_reviewed:"2026-09-03",created:"2026-09-01"},
+   relations:[{rel:"child",target:"sec-c0a62d",origin:"structure"},
+              {rel:"supersedes",target:"sec-5912df",origin:"human",note:"ersetzt die Fassung von 2024"},
+              {rel:"depends_on",target:"sec-a71b30",origin:"agent"},
+              {rel:"similar",target:"sec-4c8e11",origin:"structure"}]},
+  {id:"sec-c0a62d",title:"ELSTER-Zugang und Zertifikat",depth:2,
+   body:"Der Zugang läuft über das Organisationszertifikat, das im Tresor der Buchhaltung liegt. Es ist an die Steuernummer gebunden und läuft jährlich ab; die Erneuerung beantragt die Buchhaltung sechs Wochen vorher.",
+   state:{kind:"runbook",visibility:"internal",validity:"current",bindingness:"binding",maintenance:"human_on_doubt",reviewed:"confirmed",last_reviewed:"2026-08-21",created:"2026-03-11"},
+   relations:[{rel:"parent",target:"sec-d1a95a",origin:"structure"},
+              {rel:"contradicts",target:"sec-9f2c04",origin:"agent",note:"Fristangabe weicht ab: sechs vs. vier Wochen"}]},
+  {id:"sec-5912df",title:"Details zu Unternehmenssteuern",depth:2,
+   body:"Körperschaftsteuersatz, Solidaritätszuschlag und Gewerbesteuerhebesatz der Gemeinde. Diese Fassung stammt aus dem Import von 2024 und wurde nach der ersten Prüfung wieder geöffnet.",
+   state:{kind:"unknown_type",visibility:"internal",validity:"superseded",bindingness:"informational",maintenance:"human_only",reviewed:"unconfirmed",last_reviewed:"2026-09-10",created:"2024-11-02"},
+   relations:[{rel:"superseded_by",target:"sec-d1a95a",origin:"human"},{rel:"parent",target:"sec-d1a95a",origin:"structure"}]}]},
+ {file:B+"/steuern/research/todo.md",title:"taflux — offene Punkte",folder:"steuern/research",bundle:"test-company",sections:[
+  {id:"sec-a71b30",title:"Offene Punkte Steuern 2026",depth:1,
+   body:"Gewerbesteuerhebesatz der neuen Betriebsstätte ist noch nicht bestätigt. Rückfrage bei der Gemeinde läuft seit dem 2. September.",
+   state:{kind:"note",visibility:"internal",validity:"current",bindingness:"informational",maintenance:"human_only",reviewed:"unconfirmed",last_reviewed:null,created:"2026-09-02"},
+   relations:[{rel:"mentions",target:"sec-d1a95a",origin:"agent"}]}]},
+ {file:B+"/finanzen/spesenreglement.md",title:"Spesenreglement",folder:"finanzen",bundle:"test-company",sections:[
+  {id:"sec-sp001",title:"Spesenreglement",depth:1,
+   body:"Gilt für alle Mitarbeitenden und für alle Auslagen, die im Auftrag der Firma entstehen. Erstattet wird gegen Beleg; die Sätze unten sind abschliessend.",
+   state:{kind:"policy",visibility:"internal",validity:"current",bindingness:"binding",maintenance:"human_on_doubt",reviewed:"confirmed",last_reviewed:"2026-05-14",created:"2025-01-20"},
+   relations:[]},
+  {id:"sec-4c8e11",title:"Kilometerpauschale PKW",depth:2,
+   body:"Für Fahrten mit dem privaten PKW werden 0,70 CHF je Kilometer vergütet. Die Fahrt wird mit Datum, Zweck und Strecke im Spesenformular erfasst.",
+   state:{kind:"policy",visibility:"internal",validity:"current",bindingness:"binding",maintenance:"human_on_doubt",reviewed:"confirmed",last_reviewed:"2026-05-14",created:"2025-01-20"},
+   relations:[{rel:"sibling",target:"sec-9f2c04",origin:"structure"},{rel:"similar",target:"sec-d1a95a",origin:"structure"}]},
+  {id:"sec-9f2c04",title:"Verkehrsmittel und Bahnfahrten",depth:2,
+   body:"Bahnfahrten werden zum Halbtax 2. Klasse vergütet. Ein Kilometersatz für die Bahn existiert nicht — der Satz gilt ausschliesslich für den PKW.",
+   state:{kind:"policy",visibility:"internal",validity:"superseded",bindingness:"recommended",maintenance:"human_only",reviewed:"unconfirmed",last_reviewed:"2026-02-02",created:"2025-01-20"},
+   relations:[{rel:"sibling",target:"sec-4c8e11",origin:"structure"},{rel:"contradicts",target:"sec-c0a62d",origin:"agent",note:"Fristangabe weicht ab"}]}]},
+ {file:B+"/betrieb/onboarding.md",title:"Onboarding neuer Mitarbeitender",folder:"betrieb",bundle:"test-company",sections:[
+  {id:"sec-77aa12",title:"Erster Tag",depth:1,
+   body:"Gerät ausgeben, Konto im Verzeichnisdienst anlegen, Bundle-Leserechte gemäss Team-Zuordnung setzen. Die Zuordnung bestätigt die Teamleitung schriftlich.",
+   state:{kind:"runbook",visibility:"internal",validity:"current",bindingness:"binding",maintenance:"human_on_doubt",reviewed:"confirmed",last_reviewed:"2026-07-30",created:"2026-07-01"},
+   relations:[{rel:"depends_on",target:"sec-4c8e11",origin:"human"}]}]},
+];
+/* Strukturkanten (parent, child, sibling, next) werden aus den Überschriften-
+   ebenen abgeleitet — nicht von Hand gepflegt, sonst fehlen sie irgendwo. */
+NOTES.forEach(n=>{
+  const secs=n.sections;
+  secs.forEach((s,i)=>{
+    const own=(s.relations||[]).filter(r=>r.origin!=="structure");
+    const st=[];
+    for(let j=i-1;j>=0;j--){ if(secs[j].depth<s.depth){ st.push({rel:"parent",target:secs[j].id,origin:"structure"}); break; } }
+    for(let j=i+1;j<secs.length;j++){ if(secs[j].depth<=s.depth) break;
+      if(secs[j].depth===s.depth+1) st.push({rel:"child",target:secs[j].id,origin:"structure"}); }
+    for(let j=i-1;j>=0;j--){ if(secs[j].depth<s.depth) break;
+      if(secs[j].depth===s.depth){ st.push({rel:"sibling",target:secs[j].id,origin:"structure"}); break; } }
+    for(let j=i+1;j<secs.length;j++){ if(secs[j].depth<s.depth) break;
+      if(secs[j].depth===s.depth){ st.push({rel:"next",target:secs[j].id,origin:"structure"}); break; } }
+    s.relations=st.concat(own);
+  });
+});
+const IDX={}; NOTES.forEach(n=>n.sections.forEach(s=>IDX[s.id]={...s,file:n.file,noteTitle:n.title,bundle:n.bundle}));
+const REVIEW_REASON={
+ "sec-a71b30":{"de-CH":"Noch nie gelesen.","en-US":"Never read."},
+ "sec-5912df":{"de-CH":"Nach einer Prüfung wieder geöffnet.","en-US":"Reopened after a review."},
+ "sec-9f2c04":{"de-CH":"Bestätigung älter als die Frist für policy (12 Monate).","en-US":"Confirmation older than the interval for policy (12 months)."},
+ "sec-d1a95a":{"de-CH":"Ein Agent schlägt vor: sichtbarkeit vertraulich → intern.","en-US":"An agent proposes: visibility confidential → internal."}};
+const reason=(id)=>{ const r=REVIEW_REASON[id]; return r?(r[LOC]||r["en-US"]):""; };
+const QUARANTINE=[
+ {id:"q-1",title:"Neue Hebesätze 2027",by:"learn-agent (blind)",bundle:"test-company",created:"2026-09-14",visibility:"internal",
+  body:"Die Gemeinde hat den Hebesatz zum 1.1.2027 auf 410 % angehoben. Quelle: Telefonat Buchhaltung."},
+ {id:"q-2",title:"Reisekosten Ausland",by:"chat-import",bundle:"test-company",created:"2026-08-29",visibility:"internal",
+  body:"Pauschalen für Übernachtungen im Ausland richten sich nach der Liste des Finanzministeriums."},
+];
+const RECENT=["hebesatz","reviewed:unconfirmed validity:current","spesen bahn","bindingness:binding","elster zertifikat"];
+const FOLDERS=[{path:"steuern",children:["steuern/research"]},{path:"finanzen",children:[]},{path:"betrieb",children:[]}];
+const VOCAB=[{term:"guideline",kind:"type",uses:12,interval:"24 Monate"},{term:"policy",kind:"type",uses:31,interval:"12 Monate"},
+ {term:"runbook",kind:"type",uses:18,interval:"6 Monate"},{term:"note",kind:"type",uses:44,interval:"—"},
+ {term:"decision",kind:"type",uses:5,interval:"24 Monate"},{term:"unknown_type",kind:"type",uses:1,interval:"—",warn:true}];
+
+/* =====================================================================
+   App
+   ===================================================================== */
+const {useState,useMemo,useRef,useEffect} = React;
+const Ico=({d,size=16})=>(<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">{d}</svg>);
+const I={
+ search:<><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></>,
+ gear:<><circle cx="12" cy="12" r="3"/><path d="M4.5 12c0-.6.1-1.1.2-1.6L3.1 9.2l1.8-3.1 1.9.7c.7-.6 1.6-1.1 2.5-1.4l.3-2h3.6l.3 2c.9.3 1.8.8 2.5 1.4l1.9-.7 1.8 3.1-1.6 1.2c.1.5.2 1 .2 1.6s-.1 1.1-.2 1.6l1.6 1.2-1.8 3.1-1.9-.7c-.7.6-1.6 1.1-2.5 1.4l-.3 2H9.6l-.3-2a7.6 7.6 0 0 1-2.5-1.4l-1.9.7-1.8-3.1 1.6-1.2c-.1-.5-.2-1-.2-1.6z"/></>,
+ panel:<><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></>,
+ cols3:<><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/></>,
+ cols2:<><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M9 12h12"/></>,
+ folder:<path d="M3 7h6l2 2h10v10H3z"/>,
+ chev:<path d="M9 6l6 6-6 6"/>,
+ warn:<><path d="M12 4.5 2.8 20h18.4z"/><path d="M12 10v4.5"/><path d="M12 17.4h.01"/></>,
+ x:<path d="M6 6l12 12M18 6L6 18"/>,
+};
+
+/* ---- Abfrage-Sprache ------------------------------------------------- */
+const FILTER_KEYS = {
+  kind:KINDS, visibility:AX.visibility.values, validity:AX.validity.values,
+  bindingness:AX.bindingness.values, maintenance:AX.maintenance.values, reviewed:AX.reviewed.values,
+  folder:["steuern","steuern/research","finanzen","betrieb"],
+};
+/* Ein Wort trifft Titel, Text und die Abschnitts-ID. Die ID ist adressierbar,
+   also muss sie auch suchbar sein — in allen drei Schreibweisen, in denen sie
+   irgendwo auftaucht: d1a95a, sec-d1a95a, #sec-d1a95a. */
+function hay(s){ return ((s.title||"")+" "+(s.body||"")+" "+(s.id||"")+" #"+(s.id||"")).toLowerCase(); }
+function hit(s,t){ return hay(s).includes(String(t).replace(/^#/,"").toLowerCase()); }
+function parseQuery(q){
+  const filters={}, terms=[];
+  q.split(/\s+/).filter(Boolean).forEach(w=>{
+    const i=w.indexOf(":");
+    if(i>0){ const k=knorm(w.slice(0,i)), v=vnorm(w.slice(i+1));
+      if(FILTER_KEYS[k]||k==="created"||k==="confirmed"){ (filters[k]=filters[k]||[]).push(v); return; } }
+    terms.push(w.toLowerCase());
+  });
+  return {filters,terms};
+}
+/* Geschrieben wird in der Sprache der Oberfläche, gelesen wird kanonisch. */
+function setFilter(q,key,val){
+  const parts=q.split(/\s+/).filter(Boolean).filter(w=>{
+    const i=w.indexOf(":"); return i<=0 || knorm(w.slice(0,i))!==key;
+  });
+  if(val) parts.push(klabel(key)+":"+vlabel(key,val));
+  return parts.join(" ")+(val?" ":"");
+}
+function getFilter(q,key){
+  const w=q.split(/\s+/).find(x=>{ const i=x.indexOf(":"); return i>0 && knorm(x.slice(0,i))===key; });
+  if(!w) return "";
+  const raw=w.slice(w.indexOf(":")+1);
+  return (key==="created"||key==="confirmed")?raw:vnorm(raw);
+}
+const CONTEXTS={
+  all:      {key:"ctx.all", def:()=>""},
+  current:  {key:"ctx.current", def:()=>setFilter(setFilter("","reviewed","confirmed"),"validity","current")},
+  review:   {key:"ctx.review", def:()=>setFilter("","reviewed","unconfirmed")},
+  quarantine:{key:"ctx.quarantine", def:()=>""},
+};
+const ctxLabel=(k)=>t(CONTEXTS[k].key);
+const ctxDef=(k)=>CONTEXTS[k].def();
+
+/* ---- Suchfeld mit Vervollständigung ---------------------------------- */
+function mark(text,frag){
+  if(!frag) return text;
+  const i=text.toLowerCase().indexOf(frag.toLowerCase());
+  if(i<0) return text;
+  return <>{text.slice(0,i)}<em>{text.slice(i,i+frag.length)}</em>{text.slice(i+frag.length)}</>;
+}
+function Preview({items,onPick}){
+  if(!items||!items.length) return <><div className="psec">{t("panel.inContext")}</div>
+    <p className="hintline" style={{marginTop:0}}>{t("panel.inContextEmpty")}</p></>;
+  return (<>
+    <div className="psec">{t("panel.inContextN",Math.min(items.length,5),items.length)}</div>
+    {items.slice(0,5).map(it=>(
+      <button key={it.id} className="prev" onClick={()=>onPick(it)}>
+        <span className="t">{it.title}</span>
+        <span className="p">{it.quarantine?it.by+" · "+t("det.created")+" "+fdate(it.created)
+          :it.file.replace("bundles/test-company/","")+"#"+it.id}</span>
+      </button>))}
+  </>);
+}
+function SearchField({q,setQ,ctx,setCtx,counts,onOpen,preview,onPick}){
+  const [open,setOpen]=useState(false);
+  const [menu,setMenu]=useState(false);
+  const [cur,setCur]=useState(-1);   // -1 = nichts vorgewählt
+  const wrap=useRef(null), inp=useRef(null);
+  useEffect(()=>{
+    const h=e=>{ if(wrap.current&&!wrap.current.contains(e.target)){ setOpen(false); setMenu(false); } };
+    const k=e=>{
+      if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"){
+        e.preventDefault();
+        setOpen(o=>{ if(!o && inp.current) setTimeout(()=>inp.current.focus(),0); return !o; });
+      }
+    };
+    document.addEventListener("mousedown",h); document.addEventListener("keydown",k);
+    return()=>{document.removeEventListener("mousedown",h);document.removeEventListener("keydown",k);};
+  },[]);
+  const token = q.split(/\s+/).pop()||"";
+  const suggesting = token.replace(/:.*/,"").length>=1 || token.includes(":");
+
+  const suggestions = useMemo(()=>{
+    if(!suggesting) return [];
+    const out=[];
+    const ci=token.indexOf(":");
+    // Vorgeschlagen wird die Form der eingestellten Sprache; getippt werden
+    // darf jede, weil knorm/vnorm beide auf dieselbe kanonische Form bringen.
+    const disp=k=>klabel(k), dispv=(k,v)=>vlabel(k,v);
+    if(ci>0){
+      const k=knorm(token.slice(0,ci)), frag=token.slice(ci+1).toLowerCase();
+      (FILTER_KEYS[k]||[]).filter(v=>dispv(k,v).toLowerCase().includes(frag)||v.toLowerCase().includes(frag))
+        .forEach(v=>out.push({type:"pair",key:k,val:v,frag}));
+    } else {
+      const f=token.toLowerCase();
+      Object.keys(FILTER_KEYS).filter(k=>disp(k).includes(f)||k.includes(f))
+        .forEach(k=>out.push({type:"key",key:k,frag:f}));
+      Object.entries(FILTER_KEYS).forEach(([k,vs])=>vs.forEach(v=>{
+        const pair=(disp(k)+":"+dispv(k,v)).toLowerCase();
+        if(pair.includes(f) && !disp(k).includes(f)) out.push({type:"pair",key:k,val:v,frag:f});
+      }));
+    }
+    return out.slice(0,8);
+  },[token,suggesting]);
+
+  /* Die besten Treffer kommen aus derselben Menge wie die Liste links:
+     Kontext und gesetzte Filter gelten hier genauso. */
+  const results = useMemo(()=>{
+    if(!suggesting) return [];
+    const words=q.split(/\s+/).filter(w=>w&&!w.includes(":")).map(w=>w.toLowerCase());
+    if(!words.length) return [];
+    return (preview||[]).slice(0,5);
+  },[q,suggesting,preview]);
+
+  const items=[...suggestions.map(s=>({kind:"sug",s})),...results.map(r=>({kind:"res",r}))];
+  useEffect(()=>{setCur(-1);},[token,q]);
+
+  function apply(it){
+    if(it.kind==="sug"){
+      const parts=q.split(/\s+/); parts.pop();
+      const add = it.s.type==="key" ? klabel(it.s.key)+":" : klabel(it.s.key)+":"+vlabel(it.s.key,it.s.val)+" ";
+      setQ((parts.join(" ")+(parts.length?" ":"")+add));
+      inp.current && inp.current.focus();
+    } else {
+      // Treffer öffnen, Eingabe unverändert lassen
+      onPick(it.r); setOpen(false);
+    }
+  }
+  function onKey(e){
+    if(!open) return;
+    if(e.key==="ArrowDown"){e.preventDefault();setCur(c=>Math.min(c+1,items.length-1));}
+    // Vom ersten Eintrag aus führt ArrowUp zurück ins Feld: nichts gewählt,
+    // und Enter bestätigt dann die Eingabe statt einen Vorschlag zu übernehmen.
+    else if(e.key==="ArrowUp"){e.preventDefault();setCur(c=>Math.max(c-1,-1));}
+    else if(e.key==="Enter"){
+      // Vorschlag übernehmen, sonst das Panel schliessen
+      if(cur>=0 && items[cur]){ e.preventDefault(); apply(items[cur]); } else setOpen(false);
+    }
+    else if(e.key==="Escape"){setOpen(false);setMenu(false);}
+  }
+  /* Aus dem Panel heraus bleibt das Panel offen; aus dem Schnellumschalter
+     heraus nicht — und dann darf auch nicht fokussiert werden, weil der Fokus
+     das Panel wieder öffnet. */
+  const pickCtx=(k,keepOpen=true)=>{
+    setCtx(k); setQ(ctxDef(k)?ctxDef(k):"");
+    setOpen(keepOpen);
+    if(keepOpen && inp.current) inp.current.focus();
+  };
+
+  return (
+    <div className="sw" ref={wrap}>
+      <div className={"sbox"+(open?" focus":"")}>
+        <Ico d={I.search} size={15}/>
+        <button className="sctx" onClick={()=>setMenu(m=>!m)} aria-haspopup="true" aria-expanded={menu}>
+          {ctxLabel(ctx)}<Ico d={I.chev} size={11} style={{transform:"rotate(90deg)"}}/></button>
+        <input ref={inp} value={q} placeholder={t("search.placeholder")}
+               onChange={e=>{setQ(e.target.value);setOpen(true);}} onFocus={()=>setOpen(true)} onKeyDown={onKey}/>
+        {q && <button className="iconbtn" onClick={()=>setQ("")} aria-label={t("search.clear")}><Ico d={I.x} size={14}/></button>}
+      </div>
+
+      {menu && (
+        <div className="ctxmenu">
+          {Object.keys(CONTEXTS).filter(k=>k!=="quarantine"||counts.quarantineOn).map(k=>(
+            <button key={k} className={ctx===k?"on":""} onClick={()=>{pickCtx(k,false);setMenu(false);}}>
+              {ctxLabel(k)}
+              {k==="review" && <span className="n">{counts.review}</span>}
+              {k==="quarantine" && <span className="n">{counts.quarantine}</span>}
+            </button>))}
+        </div>)}
+
+      {open && suggesting && (
+        <div className="pop">
+          {suggestions.length>0 && <div className="sugsec">{t("sug.filters")}</div>}
+          {items.filter(i=>i.kind==="sug").map((it,i)=>(
+            <button key={"s"+i} className={"sug"+(cur===i?" cur":"")} onMouseEnter={()=>setCur(i)} onClick={()=>apply(it)}>
+              <span className="k">{it.s.type==="key"
+                ? <>{mark(klabel(it.s.key),it.s.frag)}<span style={{opacity:.5}}>:</span></>
+                : <>{klabel(it.s.key)}:{mark(vlabel(it.s.key,it.s.val),it.s.frag)}</>}</span>
+              <span className="r">{it.s.type==="key"?t("sug.key"):t("sug.value")}</span>
+            </button>))}
+          {results.length>0 && <div className="sugsec">{t("sug.best")} — {ctxLabel(ctx)}</div>}
+          {items.map((it,i)=>it.kind!=="res"?null:(
+            <button key={"r"+i} className={"sug"+(cur===i?" cur":"")} onMouseEnter={()=>setCur(i)} onClick={()=>apply(it)}>
+              <span><span className="t">{it.r.title}</span>
+                <span className="p"> {it.r.quarantine?it.r.by+" · erstellt "+it.r.created
+                  :it.r.file.replace("bundles/test-company/","")+"#"+it.r.id}</span></span>
+              <span className="r">{it.r.quarantine?t("list.inQuarantine")
+                :vlabel("reviewed",it.r.state.reviewed)+" · "+vlabel("validity",it.r.state.validity)}</span>
+            </button>))}
+          {!items.length && <div className="pbody" style={{color:"var(--ink-mute)",fontSize:13}}>
+            {t("sug.nothing",token)}</div>}
+          <div className="pfoot"><span>{t("foot.select")}</span><span>{t("foot.apply")}</span><span>{t("foot.cmdk")}</span><span>{t("foot.hit")}</span></div>
+        </div>)}
+
+      {open && !suggesting && (
+        <div className="pop">
+          <div className="ctxrow">
+            {Object.keys(CONTEXTS).filter(k=>k!=="quarantine"||counts.quarantineOn).map(k=>(
+              <button key={k} className={"ctxbtn"+(ctx===k?" on":"")} onClick={()=>pickCtx(k)}>
+                {ctxLabel(k)}
+                {k==="review" && <span className="n">{counts.review}</span>}
+                {k==="quarantine" && <span className="n">{counts.quarantine}</span>}
+              </button>))}
+          </div>
+          <div className="pbody">
+            {ctx==="quarantine" ? (
+              <>
+                <div className="psec">{t("panel.narrow")}</div>
+                <div className="metagrid">
+                  <div className="mf"><label>{t("panel.createdSince")}</label>
+                    <input type="date" value={getFilter(q,"created")} onChange={e=>setQ(setFilter(q,"created",e.target.value))}/></div>
+                </div>
+                <div className="psec">{t("panel.recent")}</div>
+                {RECENT.slice(0,5).map((r,i)=><button key={i} className="recent" onClick={()=>setQ(r+" ")}><Ico d={I.search} size={12}/> {r}</button>)}
+                <Preview items={preview} onPick={(it)=>{onPick(it);setOpen(false);}}/>
+                <p className="hintline">{t("panel.quarNote")}</p>
+              </>
+            ) : (
+              <>
+                <div className="psec">{t("panel.axes")}</div>
+                <div className="metagrid">
+                  {METAKEYS.map(k=>{
+                    const locked = ctx==="review" && k==="reviewed";
+                    return (
+                      <div key={k} className={"mf"+(locked?" locked":"")}>
+                        <label>{klabel(k)}</label>
+                        <select disabled={locked} value={locked?"unconfirmed":getFilter(q,k)}
+                                onChange={e=>setQ(setFilter(q,k,e.target.value))}>
+                          <option value="">{t("panel.any")}</option>
+                          {AX[k].values.map(v=><option key={v} value={v}>{vlabel(k,v)}</option>)}
+                        </select>
+                      </div>);})}
+                  {ctx==="review" && (
+                    <div className="mf"><label>{t("panel.confirmedBefore")}</label>
+                      <input type="date" value={getFilter(q,"confirmed")||"2026-06-16"}
+                             onChange={e=>setQ(setFilter(q,"confirmed",e.target.value))}/></div>)}
+                </div>
+                {ctx==="review" && <p className="hintline">{t("panel.reviewNote")}</p>}
+                <div className="psec">{t("panel.recent")}</div>
+                {RECENT.slice(0,5).map((r,i)=><button key={i} className="recent" onClick={()=>setQ(r+" ")}><Ico d={I.search} size={12}/> {r}</button>)}
+                <Preview items={preview} onPick={(it)=>{onPick(it);setOpen(false);}}/>
+              </>)}
+          </div>
+        </div>)}
+    </div>);
+}
+
+/* ---- Achsen am Abschnitt (englisch, wie im Editor) -------------------- */
+function Axes({state,onChange}){
+  const [draft,setDraft]=useState(state.kind||"");
+  const [unknown,setUnknown]=useState(null);
+  useEffect(()=>setDraft(state.kind||""),[state.kind]);
+  const dirty = draft.trim()!=="" && draft.trim()!==(state.kind||"");
+  const commit=()=>{ const n=draft.trim(); if(!n||n===state.kind) return;
+    if(!KINDS.includes(n)){ setUnknown(n); return; } onChange("kind",n); };
+  const sel=(k)=>(
+    <div className="axis" key={k}>
+      <label>{t("ax."+k)}</label>
+      <select value={state[k]} style={{borderColor:AX[k].hue,color:AX[k].hue}}
+              onChange={e=>onChange(k,e.target.value)}>
+        {AX[k].values.map(v=><option key={v} value={v}>{vlabel(k,v)}</option>)}
+      </select>
+    </div>);
+  return (
+    <>
+      <div className="axes">
+        <div className="axis">
+          <label>{t("ax.kind")}</label>
+          <span className="kindrow">
+            <input list="kinds" value={draft} onChange={e=>setDraft(e.target.value)}
+                   onBlur={commit} onKeyDown={e=>{if(e.key==="Enter")commit();if(e.key==="Escape")setDraft(state.kind||"");}}/>
+            {dirty && <button className="setbtn" onClick={commit}>Set</button>}
+          </span>
+          <datalist id="kinds">{KINDS.map(k=><option key={k} value={k}/>)}</datalist>
+        </div>
+        {["visibility","validity","bindingness","maintenance"].map(sel)}
+        <div className="axis">
+          <label>{t("ax.reviewed")}</label>
+          <span className={"trustchip "+state.reviewed}>{vlabel("reviewed",state.reviewed)}</span>
+        </div>
+        {state.reviewed==="confirmed" && (
+          <div className="axis"><label>&nbsp;</label>
+            <button className="btn sec" onClick={()=>onChange("reviewed","unconfirmed")}>{t("ax.reopen")}</button></div>)}
+        <div className="axis"><label>{t("ax.lastReviewed")}</label>
+          <span className="trustchip" style={{borderColor:"var(--edge-2)"}}>{fdate(state.last_reviewed)}</span></div>
+      </div>
+      {unknown && (
+        <div className="curate">
+          {t("ax.curate",unknown)}
+          <div className="act">
+            <button className="btn" onClick={()=>{KINDS.push(unknown);onChange("kind",unknown);setUnknown(null);}}>{t("ax.curateBtn",unknown)}</button>
+            <button className="btn sec" onClick={()=>{setUnknown(null);setDraft(state.kind||"");}}>{t("ax.cancel")}</button>
+          </div>
+        </div>)}
+    </>);
+}
+
+/* ---- Zusammenhang ---------------------------------------------------- */
+function Zusammenhang({sec,onJump}){
+  const [open,setOpen]=useState(false);
+  const rels=sec.relations||[];
+  const by={}; rels.forEach(r=>by[r.rel]=(by[r.rel]||0)+1);
+  const warn=r=>r.rel==="contradicts"||r.rel==="superseded_by";
+  return (
+    <div className="rel">
+      <button className="relhead" onClick={()=>setOpen(o=>!o)} aria-expanded={open}>
+        <span style={{transform:open?"rotate(90deg)":"none",display:"inline-block",transition:"transform .15s"}}><Ico d={I.chev} size={12}/></span>
+        {t("rel.title")}
+        <span className="relcount">{Object.entries(by).map(([k,n])=>
+          <span key={k} className={"rc"+(k==="contradicts"||k==="superseded_by"?" warn":"")}>{REL_LABEL[k]} {n}</span>)}
+          {!rels.length && <span className="rc">{t("rel.none")}</span>}</span>
+      </button>
+      {open && rels.map((r,i)=>{
+        const tg=IDX[r.target]||{};
+        return (
+          <button key={i} className="relrow" onClick={()=>onJump(tg.file,r.target)} style={warn(r)?{background:"#fdf6f3"}:null}>
+            <span className="k" style={warn(r)?{color:"var(--warn)"}:null}>{REL_LABEL[r.rel]}</span>
+            <span><span className="t">{tg.title||r.target}</span>
+              <span className="sub">{tg.noteTitle} · {vlabel("validity",(tg.state||{}).validity)} / {vlabel("reviewed",(tg.state||{}).reviewed)}{r.note?" · "+r.note:""}</span></span>
+            <span className="origin">{r.origin}</span>
+          </button>);})}
+      {open && <div style={{padding:"8px 11px",borderTop:"1px solid var(--edge)"}}><button className="btn sec">{t("rel.add")}</button></div>}
+    </div>);
+}
+
+/* ---- Notizspalte ----------------------------------------------------- */
+/* Leergelaufen ist kein Fehler, sondern das Ende eines Stapels: sagen, was
+   erreicht ist, und die drei Wege anbieten, die von hier aus sinnvoll sind. */
+function Blank({ctx,reviewCount,goCtx}){
+  const title = ctx==="review" ? t("blank.review") : ctx==="quarantine" ? t("blank.quar") : t("blank.none");
+  const sub   = ctx==="review" ? t("blank.reviewSub") : ctx==="quarantine" ? t("blank.quarSub") : t("blank.noneSub");
+  return (
+    <div className="detail"><div className="blank">
+      <h2>{title}</h2>
+      <p>{sub}</p>
+      <p>{t("blank.hintA")}<kbd>⌘K</kbd>{t("blank.hintB")}</p>
+      <div className="act" style={{marginTop:16}}>
+        {reviewCount>0 && <button className="btn" onClick={()=>goCtx("review")}>{t("blank.toReview",reviewCount)}</button>}
+        <button className="btn sec" onClick={()=>goCtx("all")}>{ctxLabel("all")}</button>
+        <button className="btn sec" onClick={()=>goCtx("current")}>{ctxLabel("current")}</button>
+      </div>
+    </div></div>);
+}
+
+function Detail({item,ctx,onJump,setState,setBody,onConfirm,onRelease,onDiscard,reviewCount,goCtx}){
+  const [editing,setEditing]=useState(null);
+  if(!item) return <Blank ctx={ctx} reviewCount={reviewCount} goCtx={goCtx}/>;
+
+  if(item.quarantine){
+    const q=item.q;
+    return (
+      <div className="detail">
+        <div className="dhead"><div><h1>{q.title}</h1><div className="p">{t("det.noFile")} · {q.bundle} · {t("det.created")} {fdate(q.created)}</div></div></div>
+        <div className="dwrap">
+          <div className="banner q">{t("quar.banner",q.by)}</div>
+          <div className="prose">{q.body}</div>
+          <div className="act">
+            <button className="btn" onClick={onRelease}>{t("quar.release")}</button>
+            <button className="btn sec" onClick={onRelease}>{t("quar.releaseConfirm")}</button>
+            <button className="btn danger" onClick={onDiscard}>{t("quar.discard")}</button>
+          </div>
+        </div>
+      </div>);
+  }
+
+  const note=item.note;
+  return (
+    <div className="detail">
+      <div className="dhead"><div style={{minWidth:0}}><h1>{note.title}</h1><div className="p">{note.file}</div></div></div>
+      <div className="dwrap">
+        {note.sections.map(s=>(
+          <section key={s.id} id={"d-"+s.id} className="sec"
+                   style={item.focus===s.id?{background:"var(--accent-soft)",borderRadius:9,padding:"12px 12px 8px",margin:"0 -12px"}:null}>
+            <h2>{s.title}</h2>
+            <div className="m">{s.state.kind} · h{s.depth} · #{s.id} · {t("det.created")} {fdate(s.state.created)}</div>
+            {s.state.reviewed!=="confirmed" && REVIEW_REASON[s.id] && (
+              <div className="callout"><Ico d={I.warn} size={17}/>
+                <span><b>{t("det.reviewCallout")}</b> {reason(s.id)}</span></div>)}
+            {editing===s.id
+              ? <textarea className="editor" value={s.body} onChange={e=>setBody(note.file,s.id,e.target.value)}/>
+              : <div className="prose">{s.body}</div>}
+            <Axes state={s.state} onChange={(k,v)=>setState(note.file,s.id,k,v)}/>
+            <Zusammenhang sec={s} onJump={onJump}/>
+            <div className="act">
+              {editing===s.id
+                ? <button className="btn sec" onClick={()=>setEditing(null)}>{t("det.editStop")}</button>
+                : <button className="btn sec" onClick={()=>setEditing(s.id)}>{t("det.editStart")}</button>}
+              {s.state.reviewed==="confirmed"
+                ? <button className="btn sec">{t("det.save")}</button>
+                : <button className="btn" onClick={()=>onConfirm(note.file,s.id)}>{t("det.confirm")}</button>}
+              <button className="btn danger">{t("det.delete")}</button>
+            </div>
+          </section>))}
+      </div>
+    </div>);
+}
+
+/* ---- Einstellungen (Verwaltung + Einstellungen in einem) -------------- */
+const SETTINGS=()=>[
+ {group:t("set.g.base"), items:[
+   {id:"bundles",label:t("set.bundles"),kw:"bundle anlegen export leserkreis create"},
+   {id:"index",label:t("set.index"),kw:"import rebuild index neu bauen zurücksetzen reset"},
+   {id:"delivery",label:t("set.delivery"),kw:"export okf faltung stale_after prüfvermerk delivery"}]},
+ {group:t("set.g.vocab"), items:[
+   {id:"kinds",label:t("set.kinds"),kw:"typ type guideline policy runbook kuratieren curate"},
+   {id:"relations",label:t("set.relations"),kw:"kante edge widerspricht beruht auf relation"}]},
+ {group:t("set.g.ops"), items:[
+   {id:"people",label:t("set.people"),kw:"nutzer benutzer rolle contributor owner gruppe people role"},
+   {id:"review",label:t("set.review"),kw:"intervall frist review monate cadence"},
+   {id:"features",label:t("set.features"),kw:"quarantäne abschalten funktion feature quarantine"}]},
+ {group:t("set.g.account"), items:[
+   {id:"language",label:t("set.language"),kw:"sprache language locale deutsch english region"},
+   {id:"profile",label:t("set.profile"),kw:"passwort name abmelden konto account"}]},
+];
+function SettingsModal({close,quarantineOn,setQuarantineOn,loc,setLocale,canon,setCanon}){
+  const [cat,setCat]=useState("bundles");
+  const [q,setQ]=useState("");
+  const all=SETTINGS().flatMap(g=>g.items.map(i=>({...i,group:g.group})));
+  const matches=q.length>=2?all.filter(i=>(i.label+" "+i.kw+" "+i.group).toLowerCase().includes(q.toLowerCase())):[];
+  const label=(all.find(i=>i.id===cat)||{}).label;
+  return (
+    <div className="scrim" onMouseDown={e=>{if(e.target===e.currentTarget)close();}}>
+      <div className="modal" onMouseDown={e=>e.stopPropagation()}>
+        <nav className="mnav">
+          <div className="msearch"><Ico d={I.search} size={14}/>
+            <input placeholder={t("set.search")} value={q} onChange={e=>setQ(e.target.value)}/>
+            {q && <button className="iconbtn" style={{width:22,height:22}} onClick={()=>setQ("")}><Ico d={I.x} size={13}/></button>}</div>
+          {matches.length>0 && (
+            <div className="mdrop">
+              {matches.map(m=>(
+                <button key={m.id} className="mitem" onClick={()=>{setCat(m.id);setQ("");}}>
+                  <span>{mark(m.label,q)}<span style={{color:"var(--ink-mute)",fontSize:11.5}}> · {m.group}</span></span>
+                </button>))}
+            </div>)}
+          {SETTINGS().map(g=>(
+            <div key={g.group}>
+              <div className="mgroup">{g.group}</div>
+              {g.items.map(i=>(
+                <button key={i.id} className={"mitem"+(cat===i.id?" on":"")} onClick={()=>setCat(i.id)}>{i.label}</button>))}
+            </div>))}
+        </nav>
+        <div className="mbody">
+          <div style={{display:"flex",alignItems:"flex-start"}}>
+            <div style={{flex:1}}><h2>{label}</h2>
+              <p className="lead">{t("set.lead."+cat)}</p></div>
+            <button className="iconbtn" onClick={close}><Ico d={I.x}/></button>
+          </div>
+
+          {cat==="bundles" && <>
+            <table><thead><tr><th>{t("set.th.bundle")}</th><th>{t("set.th.sections")}</th><th>{t("set.th.readers")}</th><th>{t("set.th.index")}</th><th></th></tr></thead>
+              <tbody>{BUNDLES.map(b=><tr key={b.id}>
+                <td>{b.title}<div style={{font:"400 11px var(--mono)",color:"var(--ink-mute)"}}>{b.id}</div></td>
+                <td>{b.sections}</td><td>{t(b.readers)}</td>
+                <td style={{color:b.index==="current"?"var(--ax-trust-ok)":"var(--warn)"}}>{b.index==="current"?t("idx.current"):t("idx.stale")}</td>
+                <td><button className="btn sec">{t("set.export")}</button></td></tr>)}</tbody></table>
+            <div className="act"><button className="btn">{t("set.newBundle")}</button></div></>}
+
+          {cat==="index" && <>
+            <div className="setting"><div className="txt"><b>{t("set.importT")}</b>
+              <p>{t("set.importP")}</p></div>
+              <button className="btn sec">{t("set.import")}</button></div>
+            <div className="setting"><div className="txt"><b>{t("set.rebuildT")}</b>
+              <p>{t("set.rebuildP")}</p></div>
+              <button className="btn sec">{t("set.rebuild")}</button></div>
+            <div className="setting"><div className="txt"><b>{t("set.resetT")}</b>
+              <p>{t("set.resetP")}</p></div>
+              <button className="btn danger">{t("set.reset")}</button></div></>}
+
+          {cat==="delivery" && <p className="hint">{t("set.deliveryP")}</p>}
+
+          {cat==="kinds" && <>
+            <table><thead><tr><th>{t("set.th.term")}</th><th>{t("set.th.used")}</th><th>{t("set.th.interval")}</th><th></th></tr></thead>
+              <tbody>{VOCAB.map(v=><tr key={v.term}>
+                <td style={{color:v.warn?"var(--warn)":"inherit"}}>{v.term}{v.warn?(LOC==="de-CH"?" — nicht kuratiert":" — not curated"):""}</td>
+                <td>{v.uses}</td><td>{v.interval}</td>
+                <td><button className="btn sec">{t("set.rename")}</button></td></tr>)}</tbody></table>
+            <div className="act"><button className="btn">{t("set.addTerm")}</button><button className="btn sec">{t("set.merge")}</button></div></>}
+
+          {cat==="relations" && <table><thead><tr><th>{t("set.th.edge")}</th><th>{t("set.th.origin")}</th></tr></thead><tbody>
+            {Object.keys(REL_LABEL).map(k=><tr key={k}><td>{REL_LABEL[k]}</td>
+              <td>{["parent","child","next","sibling"].includes(k)?t("set.structure"):t("set.set")}</td></tr>)}</tbody></table>}
+
+          {cat==="people" && <table><thead><tr><th>{t("set.th.person")}</th><th>{t("set.th.origin")}</th><th>{t("set.th.role")}</th><th>Bundles</th></tr></thead><tbody>
+            <tr><td>Alice Bergmann</td><td>Entra ID</td><td>Repo owner</td><td>{t("set.allBundles")}</td></tr>
+            <tr><td>Bob Keller</td><td>Entra ID</td><td>Contributor</td><td>test-company</td></tr>
+            <tr><td>learn-agent</td><td>{t("set.serviceAcct")}</td><td>{t("set.aiRole")}</td><td>test-company</td></tr>
+          </tbody></table>}
+
+          {cat==="review" && <table><thead><tr><th>{t("set.th.kind")}</th><th>{t("set.th.interval")}</th></tr></thead><tbody>
+            {VOCAB.map(v=><tr key={v.term}><td>{v.term}</td><td>{v.interval}</td></tr>)}</tbody></table>}
+
+          {cat==="features" && <>
+            <div className="setting">
+              <div className="txt"><b>{t("set.quarT")}</b><p>{t("set.quarP")}</p></div>
+              <button className={"toggle"+(quarantineOn?" on":"")} onClick={()=>setQuarantineOn(!quarantineOn)}
+                      aria-pressed={quarantineOn} aria-label={t("set.quarT")}><span/></button>
+            </div>
+            <div className="setting"><div className="txt"><b>{t("set.semT")}</b><p>{t("set.semP")}</p></div>
+              <button className="toggle on" disabled aria-disabled="true"><span/></button></div></>}
+
+          {cat==="language" && <>
+            <div className="setting">
+              <div className="txt"><b>{t("set.langT")}</b><p>{t("set.lead.language")}</p></div>
+              <select value={loc} onChange={e=>setLocale(e.target.value)}
+                      style={{border:"1px solid var(--edge-2)",borderRadius:7,padding:"6px 9px",background:"var(--paper)"}}>
+                <option value="de-CH">Deutsch (Schweiz)</option>
+                <option value="en-US">English (United States)</option>
+              </select>
+            </div>
+            <div className="setting">
+              <div className="txt"><b>{t("set.canonT")}</b><p>{t("set.canonP")}</p></div>
+              <button className={"toggle"+(canon?" on":"")} onClick={()=>setCanon(!canon)}
+                      aria-pressed={canon} aria-label={t("set.canonT")}><span/></button>
+            </div></>}
+
+          {cat==="profile" && <>
+            <div className="setting"><div className="txt"><b>Alice Bergmann</b><p>{t("set.signedIn")}</p></div></div>
+            <div className="setting"><div className="txt"><b>{t("set.reviewMark")}</b><p>human:alice@test-company</p></div></div>
+            <div className="act"><button className="btn sec">{t("set.manage")}</button><button className="btn sec">{t("set.signout")}</button></div></>}
+        </div>
+      </div>
+    </div>);
+}
+
+/* ---- App ------------------------------------------------------------- */
+function App(){
+  const [notes,setNotes]=useState(NOTES);
+  const [quarantine,setQuar]=useState(QUARANTINE);
+  const [ctx,setCtx]=useState("review");
+  const [q,setQ]=useState(()=>ctxDef("review"));
+  const [foldersOn,setFoldersOn]=useState(true);
+  const [layout,setLayout]=useState("c3");
+  const [sel,setSel]=useState({file:NOTES[0].file,id:"sec-d1a95a"});
+  const [selQ,setSelQ]=useState(null);
+  const [settings,setSettings]=useState(false);
+  const [quarantineOn,setQuarantineOn]=useState(true);
+  const [loc,setLoc]=useState("de-CH");
+  const [canon,setCanon]=useState(false);
+  /* Die Locale wird vor dem Rendern der Kinder gesetzt: t(), vlabel() und
+     fdate() sind damit in einem Renderdurchlauf überall gleich. */
+  LOC=loc; CANON=canon;
+  /* Sprachwechsel schreibt die Abfrage in der neuen Sprache neu — sie bliebe
+     sonst in der alten stehen (lesbar, aber inkonsistent zur Vorschlagsliste). */
+  const switchLocale=(l)=>{
+    const p=parseQuery(q); LOC=l;
+    let nq=p.terms.join(" ");
+    Object.entries(p.filters).forEach(([k,vs])=>vs.forEach(v=>{ nq=setFilter(nq,k,v); }));
+    setLoc(l); setQ(nq.trim()+(nq.trim()?" ":""));
+  };
+
+  useEffect(()=>{ if(!quarantineOn&&ctx==="quarantine"){setCtx("all");setQ("");} },[quarantineOn]);
+
+  const setState=(f,id,k,v)=>setNotes(ns=>ns.map(n=>n.file!==f?n:{...n,sections:n.sections.map(s=>s.id!==id?s:{...s,state:{...s.state,[k]:v}})}));
+  const setBody=(f,id,b)=>setNotes(ns=>ns.map(n=>n.file!==f?n:{...n,sections:n.sections.map(s=>s.id!==id?s:{...s,body:b})}));
+  /* Bestätigen heisst im Prüfstapel: diesen Abschnitt schliessen und den
+     nächsten vorlegen. Welcher der nächste ist, wird VOR der Änderung aus der
+     damaligen Reihenfolge bestimmt — danach ist die Zeile weg. */
+  const confirmSec=(f,id)=>{
+    const i=rows.findIndex(r=>r.id===id);
+    const nxt = i>=0 ? (rows[i+1]||rows[i-1]||null) : null;
+    setState(f,id,"reviewed","confirmed");
+    setState(f,id,"last_reviewed",new Date().toISOString().slice(0,10));
+    if(nxt && nxt.id!==id) setTimeout(()=>jump(nxt.file,nxt.id),0);
+  };
+  const jump=(f,id)=>{ setSelQ(null); setSel({file:f,id});
+    setTimeout(()=>{
+      const d=document.getElementById("d-"+id); if(d) d.scrollIntoView({behavior:"smooth",block:"center"});
+      const r=document.getElementById("row-"+id); if(r) r.scrollIntoView({behavior:"smooth",block:"nearest"});
+    },60); };
+
+  /* Der Ordner ist kein eigener Zustand — er ist der Filter folder: im Suchfeld.
+     Ein Klick im Baum schreibt ihn, ein × in der Leiste löscht ihn, und was
+     jemand tippt, markiert den Baum. Eine Wahrheit, zwei Anzeigen. */
+  const {filters,terms}=useMemo(()=>parseQuery(q),[q]);
+  const folder=getFilter(q,"folder");
+  const setFolder=(p)=>setQ(setFilter(q,"folder",p));
+  const reviewIds=Object.keys(REVIEW_REASON);
+
+  const rows=useMemo(()=>{
+    let secs=notes.flatMap(n=>n.sections.map(s=>({...s,file:n.file,noteTitle:n.title,folder:n.folder,bundle:n.bundle})));
+    if(ctx==="review") secs=secs.filter(s=>reviewIds.includes(s.id));
+    Object.entries(filters).forEach(([k,vals])=>{
+      if(METAKEYS.includes(k)) secs=secs.filter(s=>vals.includes(s.state[k]));
+      else if(k==="folder") secs=secs.filter(s=>vals.some(v=>s.folder===v||s.folder.startsWith(v+"/")));
+      else if(k==="confirmed") secs=secs.filter(s=>!s.state.last_reviewed||s.state.last_reviewed<vals[0]);
+    });
+    if(terms.length) secs=secs.filter(s=>terms.every(t=>hit(s,t)));
+    return secs;
+  },[notes,ctx,q]);
+
+  const qrows=useMemo(()=>{
+    let list=quarantine;
+    if(filters.created) list=list.filter(x=>x.created>=filters.created[0]);
+    if(terms.length) list=list.filter(x=>terms.every(t=>hit(x,t)));
+    return list;
+  },[quarantine,q]);
+
+  const note=notes.find(n=>n.file===sel.file)||notes[0];
+  const item = ctx==="quarantine"
+    ? (qrows.length===0 ? null
+       : (selQ&&qrows.some(x=>x.id===selQ) ? {quarantine:true,q:qrows.find(x=>x.id===selQ)} : {quarantine:true,q:qrows[0]}))
+    : (rows.length===0 ? null : {note,focus:sel.id});
+
+  /* Nach Notiz gruppiert: der Gruppenkopf nennt die Datei auch dann, wenn von
+     ihr nur ein Unterabschnitt im Filter steht. Erst dadurch stimmt die
+     Einrückung innerhalb der Gruppe wieder. */
+  const groups=useMemo(()=>{
+    const out=[],by={};
+    rows.forEach(s=>{
+      if(!by[s.file]){ by[s.file]={file:s.file,title:s.noteTitle,sections:[]}; out.push(by[s.file]); }
+      by[s.file].sections.push(s);
+    });
+    return out;
+  },[rows]);
+  /* Ein Treffer aus dem Panel öffnet die Notiz und lässt die Eingabe stehen —
+     die Liste links zeigt weiterhin dieselbe Auswahl, und man sieht, wo man
+     gelandet ist. */
+  const pickPreview=(it)=>{
+    if(it.quarantine) setSelQ(it.id); else jump(it.file,it.id);
+  };
+  const pendingReview = notes.flatMap(n=>n.sections)
+    .filter(s=>reviewIds.includes(s.id)&&s.state.reviewed==="unconfirmed").length;
+  const goCtx=(k)=>{ setCtx(k); setQ(ctxDef(k)?ctxDef(k):""); };
+  const counts={review:pendingReview,quarantine:quarantine.length,quarantineOn};
+  const activeTokens=q.split(/\s+/).filter(w=>w.includes(":"));
+
+  const listPane=(
+    <div className="list">
+      <div className="ctx">
+        <b>{ctx==="quarantine"?qrows.length:rows.length}</b>
+        {ctx==="quarantine"?t("list.inQuarantine"):t("list.sections")}
+        {ctx!=="quarantine" && <span>{t("list.inNotes",groups.length)}</span>}
+        <span>· {ctxLabel(ctx)}</span>
+        {activeTokens.map((t,i)=>(
+          <span key={i} className="tok">{t}
+            <button onClick={()=>setQ(q.split(/\s+/).filter(w=>w!==t).join(" ")+" ")}>×</button></span>))}
+      </div>
+      <div className="rows">
+        {ctx==="quarantine" ? (qrows.length?qrows.map(x=>(
+          <button key={x.id} className={"row"+((selQ||qrows[0].id)===x.id?" on":"")} onClick={()=>setSelQ(x.id)}>
+            <h4>{x.title}</h4><span className="p">{t("quar.by")} {x.by} · {fdate(x.created)}</span>
+            <span className="s">{x.body}</span>
+            <span className="dots"><span className="dot flag">{t("quar.noIndex")}</span>
+              <span className="dot" style={{borderColor:"var(--ax-class)",color:"var(--ax-class)"}}>{vlabel("visibility",x.visibility)}</span></span>
+          </button>)):<div className="empty">{t("list.emptyQuar")}</div>)
+        : (rows.length?groups.map(g=>(
+          <div key={g.file} className="grpwrap">
+            <button className="grp" onClick={()=>jump(g.file,g.sections[0].id)}>
+              <b>{g.title}</b><span className="gp">{g.file.replace("bundles/test-company/","")}</span>
+              <span className="gn">{g.sections.length}</span>
+            </button>
+            {g.sections.map(s=>{
+          const contra=(s.relations||[]).some(r=>r.rel==="contradicts");
+          return (
+            <button key={s.id} id={"row-"+s.id} className={"row"+(s.depth>1?" sub":"")+(sel.id===s.id?" on":"")} onClick={()=>jump(s.file,s.id)}>
+              <span className="rowhead">
+                <h4>{s.title}</h4>
+                {contra && <span className="dot flag">contradicts</span>}
+                <span className="dot" style={{borderColor:"var(--ax-kind)",color:"var(--ax-kind)"}}>{s.state.kind}</span>
+              </span>
+              <span className="s">{ctx==="review"&&reason(s.id)?reason(s.id):s.body}</span>
+            </button>);})}
+          </div>)):<div className="empty">{t("list.empty")}</div>)}
+      </div>
+    </div>);
+
+  const detailPane=(
+    <Detail item={item} ctx={ctx} onJump={jump} setState={setState} setBody={setBody} onConfirm={confirmSec}
+            reviewCount={pendingReview} goCtx={goCtx}
+            onRelease={()=>{ const cur=(selQ||(qrows[0]||{}).id); setQuar(qs=>qs.filter(x=>x.id!==cur)); setSelQ(null); }}
+            onDiscard={()=>{ const cur=(selQ||(qrows[0]||{}).id); setQuar(qs=>qs.filter(x=>x.id!==cur)); setSelQ(null); }}/>);
+
+  return (
+    <div className="app">
+      <div className="qbar">
+        <div className="brand">taflux<i>.</i></div>
+        <button className={"iconbtn"+(foldersOn?" on":"")} title={foldersOn?t("app.foldersHide"):t("app.foldersShow")}
+                onClick={()=>setFoldersOn(v=>!v)}><Ico d={I.panel}/></button>
+        <SearchField q={q} setQ={setQ} ctx={ctx} setCtx={setCtx} counts={counts} onOpen={jump}
+                     preview={ctx==="quarantine"?qrows.map(x=>({...x,quarantine:true})):rows} onPick={pickPreview}/>
+        <button className="iconbtn" title={layout==="c3"?t("app.twoCols"):t("app.threeCols")}
+                onClick={()=>setLayout(l=>l==="c3"?"c2":"c3")}><Ico d={layout==="c3"?I.cols2:I.cols3}/></button>
+        <button className={"iconbtn"+(settings?" on":"")} title={t("app.settings")} onClick={()=>setSettings(true)}><Ico d={I.gear}/></button>
+        <button className="iconbtn" style={{width:"auto",padding:"0 8px",fontSize:11.5,fontFamily:"var(--mono)"}}
+                title={t("set.language")} onClick={()=>switchLocale(loc==="de-CH"?"en-US":"de-CH")}>{loc==="de-CH"?"DE":"EN"}</button>
+        <button className="avatar" title="Alice Bergmann" onClick={()=>setSettings(true)}>AB</button>
+      </div>
+
+      <div className={"body "+layout+(foldersOn?"":" nofold")}>
+        {foldersOn && (
+          <nav className="folders">
+            <div className="fh">{t("app.folders")}
+              <button className="iconbtn" style={{width:22,height:22,marginLeft:"auto"}} title={t("app.hide")}
+                      onClick={()=>setFoldersOn(false)}><Ico d={I.x} size={13}/></button></div>
+            <button className={"fbtn"+(folder===""?" on":"")} onClick={()=>setFolder("")}>
+              <Ico d={I.folder} size={13}/>{t("app.all")}<span className="n">{Object.keys(IDX).length}</span></button>
+            {FOLDERS.map(f=>(
+              <div key={f.path}>
+                <button className={"fbtn"+(folder===f.path?" on":"")} onClick={()=>setFolder(f.path)}>
+                  <Ico d={I.folder} size={13}/>{f.path}
+                  <span className="n">{notes.filter(n=>n.folder===f.path||n.folder.startsWith(f.path+"/")).length}</span></button>
+                {f.children.map(c=>(
+                  <button key={c} className={"fbtn"+(folder===c?" on":"")} style={{paddingLeft:26}} onClick={()=>setFolder(c)}>
+                    <Ico d={I.folder} size={13}/>{c.split("/").pop()}
+                    <span className="n">{notes.filter(n=>n.folder===c).length}</span></button>))}
+              </div>))}
+            <p className="hint" style={{margin:"16px 8px",fontSize:12}}>{t("app.folderHint")}</p>
+          </nav>)}
+
+        {layout==="c3" ? <>{listPane}{detailPane}</> : <div className="stack">{listPane}{detailPane}</div>}
+      </div>
+
+      {settings && <SettingsModal close={()=>setSettings(false)} quarantineOn={quarantineOn} setQuarantineOn={setQuarantineOn}
+                     loc={loc} setLocale={switchLocale} canon={canon} setCanon={setCanon}/>}
+    </div>);
+}
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+<script>
+  (function(){
+    var src = document.getElementById("app-src").textContent;
+    try{
+      var out = Babel.transform(src, {presets:[["react",{runtime:"classic"}]]}).code;
+      new Function(out)();
+    }catch(e){
+      document.getElementById("root").innerHTML =
+        '<pre style="padding:24px;font:13px monospace;color:#a6452f;white-space:pre-wrap">'+e.message+'</pre>';
+      throw e;
+    }
+  })();
+</script>
+</body>
+</html>
