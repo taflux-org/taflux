@@ -2,6 +2,9 @@
 
 [Deutsch](README.de.md)
 
+**Governed knowledge for AI. Guarded by need-to-know.**\
+Agents write. People confirm. Every agent sees only what it's cleared for.
+
 taflux is a knowledge base for AI agents that knows what still holds, what
 a person has checked, and what must never reach the cloud. Knowledge lives
 as Markdown in git. Agents read and write it over the Model Context
@@ -17,6 +20,19 @@ needing git.
 - **An open format.** Every file is a valid Open Knowledge Format (OKF)
   v0.2 concept. An export filters what the receiver may not see; it does
   not translate.
+
+## How it compares
+
+| | Obsidian | Notion | taflux |
+| --- | --- | --- | --- |
+| **For** | one person's notes | a team's workspace | a company's knowledge, for people and agents |
+| **Where it lives** | Markdown files on your disk | Notion's cloud | Markdown in git, on your own server |
+| **Agents** | through community plugins | official MCP server | MCP built in; agents write, people confirm |
+| **What a note knows about itself** | – | page history | per section: still valid?, confirmed by whom and when, how confidential |
+| **Links** | links and a graph | relations between databases | typed links with consequences: a contradiction blocks confirming until someone resolves it |
+| **Review** | – | page permissions | roles per bundle, four-eyes rule |
+| **Strengths** | fast, plugins, offline | polished, easy for everyone | trust and confidentiality per section |
+| **Weaknesses** | no review, no roles | your data is in someone else's cloud | early; plainer editor; you run it yourself |
 
 **Status:** early; not yet used in production. Most documentation is in
 German.

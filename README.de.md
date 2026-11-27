@@ -2,6 +2,9 @@
 
 [English](README.md)
 
+**Geprüftes Wissen für KI. Geschützt nach Need-to-know.**\
+Agenten schreiben. Menschen bestätigen. Jeder Agent sieht nur, wofür er freigegeben ist.
+
 taflux ist eine Wissensbasis für KI-Agenten, die weiss, was noch gilt, was
 ein Mensch geprüft hat und was die Cloud nie sehen darf. Das Wissen liegt
 als Markdown in git. Agenten lesen und schreiben es über das Model Context
@@ -17,6 +20,19 @@ Browser, ohne git zu kennen.
 - **Ein offenes Format.** Jede Datei ist ein gültiges Konzept im Open
   Knowledge Format (OKF) v0.2. Ein Export entfernt, was der Empfänger nicht
   sehen darf; er übersetzt nichts.
+
+## Im Vergleich
+
+| | Obsidian | Notion | taflux |
+| --- | --- | --- | --- |
+| **Für** | die Notizen einer Person | den Arbeitsbereich eines Teams | das Wissen einer Firma, für Menschen und Agenten |
+| **Wo es liegt** | Markdown-Dateien auf deinem Rechner | in der Cloud von Notion | Markdown in git, auf deinem eigenen Server |
+| **Agenten** | über Plugins der Community | offizieller MCP-Server | MCP eingebaut; Agenten schreiben, Menschen bestätigen |
+| **Was eine Notiz über sich weiss** | – | Versionen der Seite | je Abschnitt: gilt es noch?, von wem und wann bestätigt, wie vertraulich |
+| **Verknüpfungen** | Links und ein Graph | Relationen zwischen Datenbanken | Kanten mit Bedeutung und Folgen: Ein Widerspruch hält das Bestätigen an, bis jemand ihn auflöst |
+| **Prüfung** | – | Rechte je Seite | Rollen je Bundle, Vier-Augen-Prinzip |
+| **Stärken** | schnell, Plugins, offline | ausgereift, für alle einfach | Vertrauen und Vertraulichkeit je Abschnitt |
+| **Schwächen** | keine Prüfung, keine Rollen | die Daten liegen in fremder Cloud | früh; schlichterer Editor; du betreibst es selbst |
 
 **Stand:** früh; noch nirgends im Betrieb.
 
