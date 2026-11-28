@@ -93,6 +93,26 @@ export function entriesForNote(
 }
 
 /**
+ * One edge of a note before its far end is located: everything of the edge
+ * row except the file of the far end, and the far end's address as written
+ * (`ref`). Depends only on the note's text, its path, its bundle and the
+ * space (which sections it admits) — not on any other note. That is what
+ * lets the index service keep it under the note's git blob hash
+ * (`cache.note_edges`, ADR 0053) and locate the far ends again when another
+ * note is added, moved or removed, without reading this note.
+ */
+export interface UnresolvedEdge {
+  src_file: string;
+  src_id: string;
+  rel: string;
+  ref: Ref;
+  origin: string;
+  state?: string;
+  note?: string;
+  approval?: string;
+}
+
+/**
  * The edge rows of one note: structural edges and mentions computed from the
  * text, and the typed edges it owns. Each edge is emitted once, from its
  * owner; `backlinks` answers the other direction by querying `dst`.
@@ -100,6 +120,10 @@ export function entriesForNote(
  * `locate` resolves a `bnd_…:sec-…` reference to the file that holds it;
  * edges it cannot resolve are left out (they are dangling, and the listing
  * reports them as such).
+ *
+ * Since 2026-11-28 (ADR 0053) in two steps, `unresolvedEdgesForNote` and
+ * `resolveEdges`, so the index service can keep the first per note; the
+ * result is the same as before.
  */
 export function edgesForNote(
   file: string,
@@ -115,7 +139,21 @@ export function edgesForNote(
   /** The root of the file's bundle, for `/path.md#sec-…` links. */
   bundleRoot?: string,
 ): EdgeEntry[] {
-  const out: EdgeEntry[] = [];
+  return resolveEdges(
+    unresolvedEdgesForNote(file, doc, note, admitted, bundleRoot),
+    locate,
+  );
+}
+
+/** The first step of `edgesForNote`: every edge, its far end not located. */
+export function unresolvedEdgesForNote(
+  file: string,
+  doc: ParsedDocument,
+  note: NoteState,
+  admitted?: ReadonlySet<string>,
+  bundleRoot?: string,
+): UnresolvedEdge[] {
+  const out: UnresolvedEdge[] = [];
   const structural = deriveStructuralEdges(doc, file);
   for (const section of listSections(doc)) {
     if (!section.id) continue;
@@ -132,14 +170,15 @@ export function edgesForNote(
       structural,
       bundleRoot,
     )) {
-      const dst = e.ref.file || locate(e.ref);
-      if (!dst) continue;
-      const edge: EdgeEntry = {
+      const edge: UnresolvedEdge = {
         src_file: file,
         src_id: section.id,
         rel: e.rel,
-        dst_file: dst,
-        dst_id: e.ref.sectionId,
+        ref: {
+          ...(e.ref.bundleId !== undefined ? { bundleId: e.ref.bundleId } : {}),
+          file: e.ref.file,
+          sectionId: e.ref.sectionId,
+        },
         origin: e.origin,
       };
       if (e.state) edge.state = e.state;
@@ -148,6 +187,34 @@ export function edgesForNote(
       if (approval !== null) edge.approval = approval;
       out.push(edge);
     }
+  }
+  return out;
+}
+
+/**
+ * The second step of `edgesForNote`: each far end located (`locate`), an
+ * edge whose far end is nowhere left out (dangling).
+ */
+export function resolveEdges(
+  edges: readonly UnresolvedEdge[],
+  locate: (ref: Ref) => string | undefined,
+): EdgeEntry[] {
+  const out: EdgeEntry[] = [];
+  for (const e of edges) {
+    const dst = e.ref.file || locate(e.ref);
+    if (!dst) continue;
+    const edge: EdgeEntry = {
+      src_file: e.src_file,
+      src_id: e.src_id,
+      rel: e.rel,
+      dst_file: dst,
+      dst_id: e.ref.sectionId,
+      origin: e.origin,
+    };
+    if (e.state) edge.state = e.state;
+    if (e.note !== undefined) edge.note = e.note;
+    if (e.approval !== undefined) edge.approval = e.approval;
+    out.push(edge);
   }
   return out;
 }

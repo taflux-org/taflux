@@ -4,6 +4,7 @@ import pg from "pg";
 import { testPgUrl } from "../src/testing.js";
 import { READER_RIGHTS_SQL, revokeReaderSql } from "../src/postgres-index.js";
 import { CachingEmbedder } from "../src/embedding-cache.js";
+import { EdgeCache } from "../src/edge-cache.js";
 import { HashingEmbedder } from "../src/embedder.js";
 
 /**
@@ -202,5 +203,33 @@ describe("reading role: parent tables only (PostgreSQL)", () => {
     );
     expect(gone.rows[0].t).toBeNull();
     expect(await canRead(READER, "cache.embeddings")).toBe(false);
+  });
+
+  // ADR 0053: the edges of every note, beside the vector cache. Both sides:
+  // the index service's role keeps and finds an entry (the useful side),
+  // the reading role cannot reach the table (the safe side; ADR 0022).
+  it("the edge cache lies in schema cache: the owner keeps and finds an entry, the reader cannot reach it", async () => {
+    const cache = new EdgeCache(urlFor(OWNER, READER));
+    try {
+      const edges = [
+        {
+          src_file: "a/n.md",
+          src_id: "sec-aaaaaa",
+          rel: "betrifft",
+          ref: { bundleId: "bnd_aaaaaa", file: "", sectionId: "sec-bbbbbb" },
+          origin: "stored",
+          state: "confirmed",
+        },
+      ];
+      await cache.put("local", "ctx", [{ blob: "b1", path: "a/n.md", edges }]);
+      const found = await cache.get("local", "ctx", [{ blob: "b1", path: "a/n.md" }]);
+      expect(found.get("a/n.md")).toEqual(edges);
+      // Another text, another structure: not found.
+      expect((await cache.get("local", "ctx", [{ blob: "b2", path: "a/n.md" }])).size).toBe(0);
+      expect((await cache.get("local", "other", [{ blob: "b1", path: "a/n.md" }])).size).toBe(0);
+    } finally {
+      await cache.close();
+    }
+    expect(await canRead(READER, "cache.note_edges")).toBe(false);
   });
 });

@@ -78,13 +78,7 @@ export class CachingEmbedder implements EmbedderPort {
 
   private async init(): Promise<void> {
     await this.pool.query("CREATE EXTENSION IF NOT EXISTS vector");
-    await this.pool.query("CREATE SCHEMA IF NOT EXISTS cache");
-    // Fail-closed toward the reading role: a new schema grants nothing to
-    // PUBLIC, and this says so explicitly, so that a later default privilege
-    // cannot open it. Without USAGE on the schema the reader cannot reach
-    // any table in it, whatever rights a table carries.
-    await this.pool.query("REVOKE ALL ON SCHEMA cache FROM PUBLIC");
-    await this.pool.query(revokeReaderSchemaSql("cache"));
+    await ensureCacheSchema(this.pool);
     // Move a cache from before 2026-11-20 (public.embeddings) instead of
     // starting empty: thrown away, it would cost every vector again.
     await this.pool.query(`
@@ -172,6 +166,38 @@ export class CachingEmbedder implements EmbedderPort {
       [this.modelKey()],
     );
     return res.rowCount ?? 0;
+  }
+}
+
+/**
+ * The schema `cache`, closed to the reading role. Used by the vector cache
+ * and the edge cache (ADR 0053), whose pools start at the same moment in
+ * one index service. `CREATE SCHEMA IF NOT EXISTS` is not safe against a
+ * second session doing the same: the loser fails with a unique violation
+ * (seen 2026-11-28 in the tests, after the edge cache came; the vector
+ * cache's start then failed for good, and with it every pass). So both
+ * take the same advisory lock for the transaction: the second waits, then
+ * finds the schema there.
+ *
+ * Fail-closed toward the reading role: a new schema grants nothing to
+ * PUBLIC, and this says so explicitly, so that a later default privilege
+ * cannot open it. Without USAGE on the schema the reader cannot reach any
+ * table in it, whatever rights a table carries.
+ */
+export async function ensureCacheSchema(pool: pg.Pool): Promise<void> {
+  const c = await pool.connect();
+  try {
+    await c.query("BEGIN");
+    await c.query("SELECT pg_advisory_xact_lock(hashtext('taflux-cache-schema'))");
+    await c.query("CREATE SCHEMA IF NOT EXISTS cache");
+    await c.query("REVOKE ALL ON SCHEMA cache FROM PUBLIC");
+    await c.query(revokeReaderSchemaSql("cache"));
+    await c.query("COMMIT");
+  } catch (err) {
+    await c.query("ROLLBACK").catch(() => undefined);
+    throw err;
+  } finally {
+    c.release();
   }
 }
 

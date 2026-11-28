@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import pg from "pg";
 import {
   addressableView,
@@ -25,11 +27,14 @@ import {
   type FtsSettings,
   CachingEmbedder,
   entriesForNote,
-  edgesForNote,
+  unresolvedEdgesForNote,
+  resolveEdges,
+  EdgeCache,
   PostgresCatalog,
   CATALOG_LAYOUT,
   type CatalogNote,
   type NoteRows,
+  type UnresolvedEdge,
 } from "@taflux/retrieval";
 
 import type { SystemGit, ChangedPath } from "../git-adapter.js";
@@ -152,6 +157,12 @@ export class Indexer {
     | { url: string; store: PostgresCatalog; compared: boolean }
     | undefined;
   private readonly embedder: CachingEmbedder;
+  /**
+   * The edges of every note under its blob hash (ADR 0053), in the same
+   * database as the vector cache: the first configured space, which
+   * `checkSpaces` holds to be the most closed one.
+   */
+  private readonly edgeCache: EdgeCache;
   private readonly log: (line: string) => void;
   /** One pass at a time; a request during a pass is served by the next. */
   private running: Promise<PassReport> | undefined;
@@ -179,6 +190,7 @@ export class Indexer {
     // that is, the policy says. Until the policy is read, the first
     // configured space is assumed and checked on the first pass.
     this.embedder = new CachingEmbedder(opts.embedder, opts.spaces[0]!.url);
+    this.edgeCache = new EdgeCache(opts.spaces[0]!.url);
     this.targets = opts.spaces.map((config) => ({
       config,
       index: new PostgresVecIndex({
@@ -322,7 +334,13 @@ export class Indexer {
     space: TrustSpace,
     tree: GitTreeFileSystem,
     head: string,
+    /**
+     * `useCache: false`: neither read nor write `cache.note_edges`. For the
+     * consistency check, which reports and changes nothing (ADR 0027).
+     */
+    opts: { useCache?: boolean } = {},
   ): Promise<PassReport["spaces"][number]> {
+    const useCache = opts.useCache !== false;
     const marker = await t.index.indexedCommit();
     // `cloud_access: write_only` (the default; Entscheid 13, Schritt 11):
     // the endpoint of this space reads no database, so nothing is written
@@ -426,13 +444,23 @@ export class Indexer {
       }
     }
 
+    // The blob hash of every file at this commit (one `git ls-tree`), and
+    // the structure the edges depend on: the key of `cache.note_edges`
+    // (ADR 0053).
+    const blobs = await this.once(tree, "blobs", () => this.opts.git.blobsAt(head));
+    const context = await this.once(tree, "edgeContext", async () => edgeContextOf(blobs));
+    /** What this pass worked out from a note's text, for the cache. */
+    const computed: { blob: string; path: string; edges: UnresolvedEdge[] }[] = [];
     const notes: NoteRows[] = [];
     const texts = new Map<string, string>();
     for (const rel of toRead) {
       const md = await tree.readFile(rel);
       if (md === null) continue;
       texts.set(rel, md);
-      notes.push(this.rowsFor(rel, md, bundles, space, locate));
+      const r = this.rowsAndRefsFor(rel, md, bundles, space, locate);
+      notes.push(r.rows);
+      const blob = blobs.get(rel);
+      if (blob) computed.push({ blob, path: rel, edges: r.refs });
     }
 
     // A filtering space (Absicherung 1, Entscheid 22; entwurf §2.11):
@@ -474,16 +502,37 @@ export class Indexer {
         if (newcomer) edgeFiles = all;
       }
     }
+    // The edges of every note again (a note added, moved or removed, or a
+    // section a filtering space admits for the first time). Until
+    // 2026-11-28 every note was read and parsed here, each with its own
+    // `git show`: 95 s per new note at 10 000 notes. Now an unchanged note's
+    // edges come from `cache.note_edges` and only their far ends are located
+    // again; what the cache lacks is read with one git process and stored
+    // (ADR 0053). Still every note's edges, not only those pointing at the
+    // changed note: an edge whose far end did not exist was never stored
+    // (`resolveEdges`), and only the notes themselves know it.
     let edges: EdgeEntry[] | undefined;
     if (edgeFiles) {
       edges = [];
       const done = new Set(notes.map((n) => n.file));
       for (const n of notes) edges.push(...n.edges);
-      for (const rel of edgeFiles) {
-        if (done.has(rel)) continue;
+      const rest = edgeFiles.filter((rel) => !done.has(rel));
+      const cached = useCache
+        ? await this.cachedEdges(space.name, context, rest, blobs)
+        : new Map<string, UnresolvedEdge[]>();
+      await tree.prefetch(rest.filter((rel) => !cached.has(rel)));
+      for (const rel of rest) {
+        const hit = cached.get(rel);
+        if (hit) {
+          edges.push(...resolveEdges(hit, locate));
+          continue;
+        }
         const md = await tree.readFile(rel);
         if (md === null) continue;
-        edges.push(...this.rowsFor(rel, md, bundles, space, locate).edges);
+        const r = this.rowsAndRefsFor(rel, md, bundles, space, locate);
+        edges.push(...r.rows.edges);
+        const blob = blobs.get(rel);
+        if (blob) computed.push({ blob, path: rel, edges: r.refs });
       }
     }
 
@@ -524,6 +573,14 @@ export class Indexer {
       ...(filtering ? { pruneEdgesToMissing: true } : {}),
       ...(termUsage ? { termUsage } : {}),
     });
+    if (useCache) {
+      await this.storeEdges(
+        space.name,
+        context,
+        computed,
+        structural ? [...blobs].filter(([p]) => isKnowledgeFile(p)) : undefined,
+      );
+    }
     this.forceFull.delete(t.config.name);
     return {
       space: space.name,
@@ -739,9 +796,25 @@ export class Indexer {
     space: TrustSpace,
     locate: Awaited<ReturnType<typeof sectionLocator>>,
   ): NoteRows {
+    return this.rowsAndRefsFor(rel, md, bundles, space, locate).rows;
+  }
+
+  /**
+   * One note's rows as `space` admits them, and its edges before their far
+   * ends are located (`refs`, what `cache.note_edges` keeps; ADR 0053). The
+   * edges of the rows are `resolveEdges(refs, locate)`, the same as
+   * `edgesForNote` gives: one way to work them out, cached or not.
+   */
+  private rowsAndRefsFor(
+    rel: string,
+    md: string,
+    bundles: Awaited<ReturnType<typeof loadBundleMap>>,
+    space: TrustSpace,
+    locate: Awaited<ReturnType<typeof sectionLocator>>,
+  ): { rows: NoteRows; refs: UnresolvedEdge[] } {
     // Parsed once per text: the same note for every space. The parse is
-    // not changed by what is made from it (entriesForNote, edgesForNote
-    // read it).
+    // not changed by what is made from it (entriesForNote,
+    // unresolvedEdgesForNote read it).
     const parsed = this.parseOnce(rel, md);
     // As readView(md) and noteStateOf(parseDocument(md)) give them.
     const doc = addressableView(parsed);
@@ -758,15 +831,62 @@ export class Indexer {
       bundle,
       this.opts.breakFirstFilterForTest ? undefined : space,
     );
-    const edges = edgesForNote(
+    const refs = unresolvedEdgesForNote(
       rel,
       doc,
       note,
-      locate,
       new Set(entries.map((e) => e.section_id)),
       own?.path,
     );
-    return { file: rel, entries, edges };
+    return { rows: { file: rel, entries, edges: resolveEdges(refs, locate) }, refs };
+  }
+
+  /**
+   * The cached edges of these notes (ADR 0053). A failure of the cache is
+   * no failure of the pass: then every note is read, as before the cache.
+   */
+  private async cachedEdges(
+    space: string,
+    context: string,
+    paths: readonly string[],
+    blobs: ReadonlyMap<string, string>,
+  ): Promise<Map<string, UnresolvedEdge[]>> {
+    const keys = paths.flatMap((path) => {
+      const blob = blobs.get(path);
+      return blob ? [{ blob, path }] : [];
+    });
+    try {
+      return await this.edgeCache.get(space, context, keys);
+    } catch (err) {
+      this.log(`edge cache: not read, every note read instead: ${(err as Error).message}`);
+      return new Map();
+    }
+  }
+
+  /**
+   * Stores what this pass worked out from the notes (ADR 0053), over what
+   * was there; after a full pass (`keep`: every note at the commit) also
+   * removes what no note needs any more. Only after the rows are written:
+   * an entry never runs ahead of the database. A failure only costs time
+   * in a later pass.
+   */
+  private async storeEdges(
+    space: string,
+    context: string,
+    computed: { blob: string; path: string; edges: UnresolvedEdge[] }[],
+    keep: [string, string][] | undefined,
+  ): Promise<void> {
+    try {
+      await this.edgeCache.put(space, context, computed);
+      if (keep) {
+        await this.edgeCache.prune(
+          context,
+          keep.map(([path, blob]) => ({ blob, path })),
+        );
+      }
+    } catch (err) {
+      this.log(`edge cache: not written: ${(err as Error).message}`);
+    }
   }
 
   /** The trust-space policy as committed at `commit`. */
@@ -1001,7 +1121,9 @@ export class Indexer {
         } as unknown as PostgresVecIndex,
       };
       const wasFull = this.forceFull.has(t.config.name);
-      await this.passFor(standIn, space, tree, commit);
+      // Without the edge cache (ADR 0053): the check works everything out
+      // from the notes, and it writes nothing, not even the cache.
+      await this.passFor(standIn, space, tree, commit, { useCache: false });
       if (wasFull) this.forceFull.add(t.config.name);
       const want = expected ?? { notes: [], removed: [], commit };
       const found = await t.index.differingFiles(want);
@@ -1286,8 +1408,27 @@ export class Indexer {
     await this.catalog?.store.close();
     for (const t of this.targets) await t.index.close();
     await this.embedder.close();
+    await this.edgeCache.close();
     await this.lockPool.end();
   }
+}
+
+/**
+ * The structure the edges of a note depend on, as one hash (the `context`
+ * of `cache.note_edges`, ADR 0053): every path whose change reaches more
+ * than its own file — manifests, `schema/`, the trust spaces
+ * (`structureEffect`, "full" and "meta") — with its blob hash. After any
+ * change there no entry made before is read. "meta" (vocabulary, roles,
+ * repo settings) is in it although the edges do not read those files
+ * today: if one day they do, a forgotten format number cannot make old
+ * entries count. It costs one slow pass after such a change.
+ */
+export function edgeContextOf(blobs: ReadonlyMap<string, string>): string {
+  const parts = [...blobs]
+    .filter(([path]) => structureEffect(path) !== "none")
+    .map(([path, blob]) => `${path}\u0000${blob}`)
+    .sort();
+  return createHash("sha256").update(parts.join("\n")).digest("hex");
 }
 
 export interface ConsistencyReport {

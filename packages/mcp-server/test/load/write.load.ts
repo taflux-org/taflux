@@ -169,7 +169,10 @@ async function buildStock(notes: number, label: string): Promise<string> {
     `bundle_id: ${BULK_ID}\nreaders:\n  - everyone\nmaintainers:\n  - sicherheit\nconfirmers:\n  - sicherheit\n`,
     { flag: "wx" },
   );
-  const at = new Date(Date.now() - 86_400_000).toISOString();
+  // Whole seconds: the header schema takes an instant like
+  // 2026-09-12T10:00:00Z, without milliseconds; with them every write into
+  // such a note was refused (header_schema), seen 2026-11-28.
+  const at = new Date(Date.now() - 86_400_000).toISOString().replace(/\.\d{3}Z$/, "Z");
   for (let n = 0; n < notes; n++) {
     writeFileSync(
       join(root, BULK, `notiz-${String(n).padStart(5, "0")}.md`),

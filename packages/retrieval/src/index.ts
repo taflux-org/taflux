@@ -70,4 +70,11 @@ export {
   RRF_K,
   type RankedList,
 } from "./rrf.js";
-export { entriesForNote, edgesForNote } from "./entries.js";
+export {
+  entriesForNote,
+  edgesForNote,
+  unresolvedEdgesForNote,
+  resolveEdges,
+  type UnresolvedEdge,
+} from "./entries.js";
+export { EdgeCache, EDGE_CACHE_FORMAT } from "./edge-cache.js";
