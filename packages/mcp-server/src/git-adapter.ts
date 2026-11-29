@@ -334,15 +334,46 @@ export class SystemGit implements GitPort {
    * (Schritt 10, 2026-11-21: one `git show` per file cost the first pass
    * over 1000 notes 2 s, the batch 0.17 s). Null for a path the commit
    * lacks, as `show` gives it. Reads history only.
+   *
+   * From `SHOW_MANY_BY_BLOB` paths on, each file is named to git by its blob
+   * id, looked up first with one `git ls-tree` (`blobsAt`), not as
+   * `<commit>:<path>`. Measured 2026-11-29: named by path, 10 000 files in
+   * one folder took 5.3 s and 100 000 took 512 s — the time grew with the
+   * square of the folder's size, most likely because git looks each path up
+   * in the folder's tree again. `git ls-tree` over 100 000 files takes
+   * 0.07 s; below the threshold the lookups cost less than that.
    */
   async showMany(sha: string, paths: readonly string[]): Promise<Map<string, string | null>> {
     const out = new Map<string, string | null>();
     if (!/^[0-9a-f]{7,64}$/.test(sha) || paths.length === 0) return out;
     // A path with a line break cannot be named on the batch's input: read
-    // it alone.
+    // it alone. Each path is tested itself (until 2026-11-29 every path was
+    // looked up in the list of all others with `includes`, which also grew
+    // with the square of the number of paths).
     const plain = paths.filter((p) => !/[\n\r]/.test(p));
-    for (const p of paths) if (!plain.includes(p)) out.set(p, await this.show(sha, p));
+    for (const p of paths) if (/[\n\r]/.test(p)) out.set(p, await this.show(sha, p));
     if (plain.length === 0) return out;
+    // What to ask git for, and for which path each answer is.
+    const asked: string[] = [];
+    const input: string[] = [];
+    if (plain.length >= SHOW_MANY_BY_BLOB) {
+      const blobs = await this.blobsAt(sha);
+      for (const p of plain) {
+        const oid = blobs.get(p);
+        // Not a file of the commit (or not a blob): null, as `show` gives it.
+        if (oid === undefined) out.set(p, null);
+        else {
+          asked.push(p);
+          input.push(oid);
+        }
+      }
+    } else {
+      for (const p of plain) {
+        asked.push(p);
+        input.push(`${sha}:${p}`);
+      }
+    }
+    if (asked.length === 0) return out;
     const stdout = await new Promise<Buffer>((resolve, reject) => {
       const child = spawn("git", ["-C", this.root, "cat-file", "--batch"], {
         env: { ...process.env, GIT_PAGER: "cat", GIT_TERMINAL_PROMPT: "0" },
@@ -361,12 +392,12 @@ export class SystemGit implements GitPort {
       // EPIPE. The exit code above reports it; without this handler the
       // stream's error would end the process.
       child.stdin.on("error", () => undefined);
-      child.stdin.end(plain.map((p) => `${sha}:${p}\n`).join(""));
+      child.stdin.end(input.map((x) => `${x}\n`).join(""));
     });
     // Per input line: "<oid> <type> <size>\n<content>\n", or
     // "<input> missing\n" (also "ambiguous").
     let at = 0;
-    for (const p of plain) {
+    for (const p of asked) {
       const nl = stdout.indexOf(0x0a, at);
       if (nl < 0) throw new Error("git cat-file: answer cut short");
       const head = stdout.subarray(at, nl).toString("utf8");
@@ -452,6 +483,12 @@ export class SystemGit implements GitPort {
 }
 
 /** Commit shas reach git as arguments; only hex is accepted. */
+/**
+ * From this many paths on, `showMany` names files by blob id (see there).
+ * Exported for the test that reads on both sides of it.
+ */
+export const SHOW_MANY_BY_BLOB = 50;
+
 function assertSha(sha: string): void {
   if (!/^[0-9a-f]{7,64}$/.test(sha)) {
     throw new Error(`not a commit sha: "${sha}"`);
