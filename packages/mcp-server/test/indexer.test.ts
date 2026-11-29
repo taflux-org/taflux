@@ -251,7 +251,13 @@ describe("index service (TAFLUX_TEST_PG_URL)", () => {
     const scanned = text.match(/ on (docs_b_[0-9a-f]{16})/g) ?? [];
     expect(new Set(scanned).size).toBe(1);
     expect(text).toMatch(/docs_b_[0-9a-f]{16}_id_title_section_id_body_idx/);
-    expect(text).toContain("paradedb");
+    // Through pg_search, in either of its two plans: an index scan with its
+    // operator (`::paradedb.searchqueryinput`), or its own scan
+    // (`Custom Scan (ParadeDB Base Scan)`). Until 2026-11-29 this asked for
+    // the lower-case word, which only the first has; since the indexes of an
+    // empty database are built after loading (ADR 0058) the planner takes
+    // the second for the first pass of this test.
+    expect(text).toMatch(/paradedb/i);
   });
 
   it("after a write only the changed note is read, and the unchanged sections need no new vectors", async () => {

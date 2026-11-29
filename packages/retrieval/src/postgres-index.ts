@@ -793,6 +793,16 @@ export class PostgresVecIndex implements IndexPort {
       await client.query(
         "SELECT pg_advisory_xact_lock(hashtext('taflux_index_rebuild'))",
       );
+      // An empty database (set up, a new space; ADR 0058): load without
+      // the four costly indexes and build them once at the end, in this
+      // transaction. Kept up row by row they cost most of the load: at
+      // 10 000 notes 11.8 s, without them 3.0 s plus 1.3 s to build them
+      // (2026-11-29). Only when empty: dropping an index locks the table,
+      // so every search waits until the commit — with nothing to find
+      // that holds no one up; a database with content keeps answering from
+      // its old rows during a full pass, as before.
+      const rebuildIndexes =
+        change.replaceAll && (await isEmptyIndex(client)) ? await dropBulkIndexes(client) : [];
       if (change.replaceAll) {
         await client.query("DELETE FROM docs");
         await client.query("DELETE FROM edges");
@@ -860,6 +870,11 @@ export class PostgresVecIndex implements IndexPort {
             [u.kind, u.term, u.count],
           );
         }
+      }
+      if (rebuildIndexes.length) {
+        // For this transaction only; HNSW builds in memory when it fits.
+        await client.query(`SET LOCAL maintenance_work_mem = '${BULK_INDEX_BUILD_MEMORY}'`);
+        for (const def of rebuildIndexes) await client.query(def);
       }
       await client.query("UPDATE taflux_meta SET indexed_commit = $1", [
         change.commit,
@@ -2154,6 +2169,41 @@ async function upsertMany(
       params,
     );
   }
+}
+
+/**
+ * The indexes an empty database is loaded without (ADR 0058): BM25, HNSW
+ * and the two edge indexes. The primary key and the unique key of the
+ * edges stay (the upserts need them), so do the small btree indexes.
+ */
+export const BULK_INDEXES = ["docs_bm25", "docs_embedding", "edges_dst", "edges_src"] as const;
+
+/** `maintenance_work_mem` while they are built (measured with it, 2026-11-29). */
+export const BULK_INDEX_BUILD_MEMORY = "1GB";
+
+/** No commit read yet and no row in `docs`: set up, or a new space. */
+async function isEmptyIndex(client: pg.PoolClient): Promise<boolean> {
+  const meta = await client.query<{ indexed_commit: string | null }>("SELECT indexed_commit FROM taflux_meta");
+  if (meta.rows[0]?.indexed_commit) return false;
+  const any = await client.query("SELECT 1 FROM docs LIMIT 1");
+  return any.rowCount === 0;
+}
+
+/**
+ * Drops `BULK_INDEXES` and returns the statements that make them again,
+ * exactly as they were (`pg_get_indexdef`; on the partitioned `docs` it
+ * names the parent `ON ONLY`, which would leave the partitions without).
+ */
+async function dropBulkIndexes(client: pg.PoolClient): Promise<string[]> {
+  const out: string[] = [];
+  for (const name of BULK_INDEXES) {
+    const r = await client.query<{ d: string | null }>("SELECT pg_get_indexdef(to_regclass($1)) AS d", [name]);
+    const def = r.rows[0]?.d;
+    if (!def) continue;
+    out.push(def.replace(" ON ONLY ", " ON "));
+    await client.query(`DROP INDEX ${name}`);
+  }
+  return out;
 }
 
 /**

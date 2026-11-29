@@ -85,7 +85,20 @@ anderen finden sie dort und berechnen keinen zweimal.
   Dienstes. Beide schrieben dieselben Zeilen (Prüfsumme je Tabelle).
 - Die Zeilen aller Räume sind zur selben Zeit im Speicher (vorher die
   eines Raums nach dem anderen); darum die Grenze von 25 000 Notizen.
-  Wer sie anhebt, misst zuerst, woraus der Speicher eines Laufs besteht.
+- Nachgemessen am 2026-11-29, woraus der Speicher eines vollen Laufs
+  besteht (Demo plus 10 000 Notizen, zwei Räume, nach erzwungenem
+  Aufräumen, also was der Lauf wirklich hält): Die Worker (ADR 0056)
+  kosten fest etwa 600 MB. Gerechnet und gehalten, vor dem Schreiben,
+  sind es etwa 250–290 MB, beim Schreiben kurz etwa 250 MB mehr (vor
+  allem das Verzeichnis); beides wächst mit der Zahl der Notizen. Die
+  Ergebnisse der Worker bleiben für den ganzen Lauf, auch wenn die Räume
+  nacheinander schreiben: Der Mehrverbrauch von 790 MB oben war vermutlich
+  nicht aufgeräumter Müll der gleichzeitigen Schreibbefehle, nicht das
+  Halten der Zeilen. Die Grenze von 25 000 Notizen ist darum vorsichtig,
+  aber nicht genau begründet. Hochgerechnet (nicht gemessen) hielte ein
+  Lauf bei 100 000 Notizen 5–6 GB, mit und ohne gleichzeitiges Schreiben;
+  das liegt über der Voreinstellung von Node. Abhilfe dann: Node mehr
+  Speicher geben (`--max-old-space-size`) oder in Portionen schreiben.
 - Nach einem gescheiterten Raum sind die anderen auf dem neuen Stand, der
   gescheiterte auf dem alten, bis zum nächsten Lauf.
 - Neu zu entscheiden, wenn ein Raum seine Zeilen in Portionen innerhalb

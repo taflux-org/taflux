@@ -133,6 +133,11 @@ const ALLOWED: Record<string, Record<string, string>> = {
       "holds before a pass, and the nightly comparison with git " +
       "(Absicherung 2). It runs in the closed area and returns to no " +
       "endpoint; no tool calls it",
+    isEmptyIndex:
+      "whether `docs` holds any row at all, for the index service's write " +
+      "only (ADR 0058, 2026-11-29): it decides whether an empty database " +
+      "is loaded without its costly indexes; a yes or no that leaves " +
+      "`applyChanges` as nothing, never a row, and no tool calls it",
     applyChanges:
       "the index service's one write; its only read of docs is an EXISTS " +
       "test in the DELETE of edges whose ends are missing (Absicherung 1 " +
