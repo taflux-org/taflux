@@ -396,7 +396,12 @@ Diese Stellen nur nach ausdrücklicher Rückfrage beim Nutzer ändern:
   - Erledigtes **löschst** du aus `todo.md` (nicht durchstreichen) und
     übernimmst es in die Übergabe des Chats, mit einem Satz, was der Befund
     war und womit er erledigt ist (Datei, Test, ADR).
-  - Neues, das beim Bauen aufgefallen ist, nimmst du auf.
+  - Neues, das beim Bauen aufgefallen ist, nimmst du **nicht** auf. Ist es
+    dringend und wichtig, behebst du es im selben Auftrag; sonst nennst du
+    es im Bericht und lässt es fallen. Anlass (2026-11-29): Die Liste wuchs
+    mit jedem Auftrag, ohne dass ihre Punkte je an die Reihe kamen. Eine
+    Idee, die später wieder wichtig werden kann, gehört nach
+    `docs/further_dev/`, nicht nach `todo.md`.
   - Das Erledigte bis zum 2026-11-23 steht in
     `docs/uebergabe/erledigt-bis-2026-11-23.md`.
 

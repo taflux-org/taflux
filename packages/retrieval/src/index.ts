@@ -77,4 +77,4 @@ export {
   resolveEdges,
   type UnresolvedEdge,
 } from "./entries.js";
-export { EdgeCache, EDGE_CACHE_FORMAT } from "./edge-cache.js";
+export { EdgeCache, EDGE_CACHE_FORMAT, type EdgeCacheKey, type EdgeCacheRow } from "./edge-cache.js";

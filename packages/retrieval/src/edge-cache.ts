@@ -24,11 +24,21 @@ import { revokeReaderSql } from "./postgres-index.js";
  */
 export const EDGE_CACHE_FORMAT = 1;
 
-/** One cached entry: a note's edges in one space, its far ends not located. */
-export interface EdgeCacheRow {
+/** The key of one note's entry, besides space and format. */
+export interface EdgeCacheKey {
   /** The git blob hash of the note's text (`git ls-tree`). */
   blob: string;
   path: string;
+  /**
+   * A hash over the structure this note's edges depend on: `schema/`, the
+   * trust spaces and the manifest of the note's own bundle (ADR 0055).
+   * Worked out by the caller, per note.
+   */
+  context: string;
+}
+
+/** One cached entry: a note's edges in one space, its far ends not located. */
+export interface EdgeCacheRow extends EdgeCacheKey {
   edges: UnresolvedEdge[];
 }
 
@@ -56,9 +66,12 @@ export interface EdgeCacheRow {
  *  - `blob, path`: the same text at the same place gives the same edges;
  *    the path counts, because edges name their own file and the bundle
  *    follows from it;
- *  - `context`: a hash over the structure the edges depend on (manifests,
- *    `schema/`, trust spaces) — after a change there, no entry made before
- *    is read;
+ *  - `context`: a hash over the structure the note's edges depend on
+ *    (`schema/`, trust spaces, the manifest of the note's own bundle) —
+ *    after a change there, no entry made before is read. Per note since
+ *    2026-11-29 (ADR 0055): until then one hash over every manifest, so a
+ *    change to one bundle's manifest left no entry of any note usable, and
+ *    the pass for that bundle would have parsed every other note;
  *  - `format`: `EDGE_CACHE_FORMAT`, for a change of the code;
  *  - `space`: which sections a space admits decides which edges it gets.
  *
@@ -102,8 +115,7 @@ export class EdgeCache {
   /** The cached edges of these notes, by path; a note not found is absent. */
   async get(
     space: string,
-    context: string,
-    notes: readonly { blob: string; path: string }[],
+    notes: readonly EdgeCacheKey[],
   ): Promise<Map<string, UnresolvedEdge[]>> {
     await this.ready;
     const out = new Map<string, UnresolvedEdge[]>();
@@ -111,15 +123,15 @@ export class EdgeCache {
     const res = await this.pool.query(
       `SELECT c.path, c.edges
          FROM cache.note_edges c
-         JOIN unnest($4::text[], $5::text[]) AS k(blob, path)
-           ON k.blob = c.blob AND k.path = c.path
-        WHERE c.format = $1 AND c.space = $2 AND c.context = $3`,
+         JOIN unnest($3::text[], $4::text[], $5::text[]) AS k(blob, path, context)
+           ON k.blob = c.blob AND k.path = c.path AND k.context = c.context
+        WHERE c.format = $1 AND c.space = $2`,
       [
         EDGE_CACHE_FORMAT,
         space,
-        context,
         notes.map((n) => n.blob),
         notes.map((n) => n.path),
+        notes.map((n) => n.context),
       ],
     );
     for (const r of res.rows as { path: string; edges: UnresolvedEdge[] }[]) {
@@ -133,27 +145,28 @@ export class EdgeCache {
    * writes what it worked out from the notes over what was there, so a
    * wrong entry does not outlive it.
    */
-  async put(space: string, context: string, rows: readonly EdgeCacheRow[]): Promise<void> {
+  async put(space: string, rows: readonly EdgeCacheRow[]): Promise<void> {
     await this.ready;
     // One row per key: a second one in the same statement is an error of
     // ON CONFLICT DO UPDATE.
     const unique = new Map<string, EdgeCacheRow>();
-    for (const r of rows) unique.set(`${r.blob}\u0000${r.path}`, r);
+    for (const r of rows) unique.set(`${r.blob}\u0000${r.path}\u0000${r.context}`, r);
     const all = [...unique.values()];
     for (let i = 0; i < all.length; i += 1000) {
       const part = all.slice(i, i + 1000);
       await this.pool.query(
         `INSERT INTO cache.note_edges (blob, path, context, format, space, edges)
-         SELECT k.blob, k.path, $1, $2, $3, k.edges::jsonb
-           FROM unnest($4::text[], $5::text[], $6::text[]) AS k(blob, path, edges)
+         SELECT k.blob, k.path, k.context, $1, $2, k.edges::jsonb
+           FROM unnest($3::text[], $4::text[], $5::text[], $6::text[])
+                AS k(blob, path, context, edges)
          ON CONFLICT (blob, path, context, format, space)
          DO UPDATE SET edges = EXCLUDED.edges`,
         [
-          context,
           EDGE_CACHE_FORMAT,
           space,
           part.map((r) => r.blob),
           part.map((r) => r.path),
+          part.map((r) => r.context),
           part.map((r) => JSON.stringify(r.edges)),
         ],
       );
@@ -166,16 +179,20 @@ export class EdgeCache {
    * format. Without it every saved version of every note would stay.
    * Returns how many rows went.
    */
-  async prune(context: string, keep: readonly { blob: string; path: string }[]): Promise<number> {
+  async prune(keep: readonly EdgeCacheKey[]): Promise<number> {
     await this.ready;
     const res = await this.pool.query(
       `DELETE FROM cache.note_edges c
         WHERE c.format <> $1
-           OR c.context <> $2
            OR NOT EXISTS (
-                SELECT 1 FROM unnest($3::text[], $4::text[]) AS k(blob, path)
-                 WHERE k.blob = c.blob AND k.path = c.path)`,
-      [EDGE_CACHE_FORMAT, context, keep.map((n) => n.blob), keep.map((n) => n.path)],
+                SELECT 1 FROM unnest($2::text[], $3::text[], $4::text[]) AS k(blob, path, context)
+                 WHERE k.blob = c.blob AND k.path = c.path AND k.context = c.context)`,
+      [
+        EDGE_CACHE_FORMAT,
+        keep.map((n) => n.blob),
+        keep.map((n) => n.path),
+        keep.map((n) => n.context),
+      ],
     );
     return res.rowCount ?? 0;
   }

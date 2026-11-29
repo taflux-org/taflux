@@ -133,6 +133,23 @@ fremden Manifesten.
   Kanten-Cache aller anderen Notizen (bei 1,8 Mio. Kanten 1,16 s gemessen,
   ADR 0053) und das Schreiben der Kanten nach X. Auch eine Änderung nur der
   Leser liest X neu, obwohl sich dabei keine Zeile ändert.
+- Gemessen am 2026-11-29 (Throwaway Test, Mac des Nutzers, ein Raum, Demo
+  plus 10 000 Notizen im Bundle `bestand/`):
+
+  | Manifest-Änderung | Lauf | aus git gelesen |
+  | --- | --- | --- |
+  | Leser von `brandschutz/` (3 Notizen) | 0,42 s | 3 Notizen |
+  | neues Bundle in einem leeren Ordner | 0,19 s | keine |
+  | neue `bundle_id` für `brandschutz/` | 0,39 s | 3 Notizen |
+  | Leser von `bestand/` (10 000 Notizen) | 36,8 s | 10 000 Notizen |
+  | zum Vergleich: voller Lauf, wie vorher bei jeder Manifest-Änderung | 36,2 s | 10 041 Notizen |
+
+  Bei einem grossen Bundle kostet der Lauf für das Bundle also so viel wie
+  ein voller Lauf. Die erste Messung ergab dort 140,8 s: Ein kleiner Lauf
+  las jede geänderte Notiz mit einem eigenen `git show` (91 s) und parste
+  sie für die IDs zweimal (17 s). Seither liest er sie mit einem
+  git-Prozess, wie der volle Lauf. Das betraf jeden Commit, der Tausende
+  Notizen ändert, nicht nur diesen Entscheid.
 - Nach einer Manifest-Änderung bleibt der Kanten-Cache der anderen Bundles
   gültig. Vorher las der nächste Lauf nach einer neuen Notiz irgendwo
   wieder alle Notizen.

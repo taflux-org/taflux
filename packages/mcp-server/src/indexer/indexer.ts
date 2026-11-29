@@ -11,6 +11,9 @@ import {
   cloudAccessOf,
   spaceAdmits,
   TRUST_SPACES_PATH,
+  bundleTreeFindings,
+  manifestPathFor,
+  type BundleMap,
   type ClassifyInput,
   type EdgeEntry,
   type IndexEntry,
@@ -30,6 +33,7 @@ import {
   unresolvedEdgesForNote,
   resolveEdges,
   EdgeCache,
+  type EdgeCacheKey,
   PostgresCatalog,
   CATALOG_LAYOUT,
   type CatalogNote,
@@ -394,10 +398,41 @@ export class Indexer {
     const effects = changes.flatMap((c) =>
       c.from !== undefined ? [structureEffect(c.path), structureEffect(c.from)] : [structureEffect(c.path)],
     );
-    const structural = full || effects.includes("full");
+    let structural = full || effects.includes("full");
     const metaChanged = effects.some((e) => e !== "none");
 
     const bundles = await this.once(tree, "bundles", () => loadBundleMap(tree));
+    // The blob hash of every file at this commit (one `git ls-tree`), and
+    // the structure the edges depend on: the key of `cache.note_edges`
+    // (ADR 0053, per note since ADR 0055).
+    const blobs = await this.once(tree, "blobs", () => this.opts.git.blobsAt(head));
+    const structure = await this.once(tree, "edgeContext", async () => edgeContextOf(blobs));
+    // The context depends on the note's folder only (its bundle): one hash
+    // per folder, not per note (100 000 notes in one folder).
+    const contextOfDir = new Map<string, string>();
+    const keyOf = (path: string): EdgeCacheKey | undefined => {
+      const blob = blobs.get(path);
+      if (!blob) return undefined;
+      const dir = path.slice(0, Math.max(0, path.lastIndexOf("/")));
+      let context = contextOfDir.get(dir);
+      if (context === undefined) {
+        context = noteEdgeContext(structure, path, bundles, blobs);
+        contextOfDir.set(dir, context);
+      }
+      return { blob, path, context };
+    };
+
+    // A changed manifest (ADR 0055): the pass for that bundle. Every note
+    // whose bundle differs from the read commit's (its path or its
+    // manifest) counts as changed, and so does every id in it. Undefined:
+    // a manifest was unreadable or a note was in several bundles, before or
+    // after; then everything, as before 2026-11-29.
+    let moved: string[] = [];
+    if (!structural && effects.includes("bundle")) {
+      const found = await this.notesWhoseBundleChanged(tree, marker!, bundles, blobs);
+      if (found === undefined) structural = true;
+      else moved = found;
+    }
     // Edge targets are written as `bnd_…:sec-…`: in which file is that
     // section at `head`? A full pass reads every note anyway and finds
     // out from them (all at once, one git call). A small pass asks the
@@ -422,6 +457,13 @@ export class Indexer {
       toRead = changes
         .filter((c) => c.status !== "D" && isKnowledgeFile(c.path))
         .map((c) => c.path);
+      // The notes of a bundle whose manifest changed, as modified notes
+      // (ADR 0055): for the pass before the commit (term counts) and the
+      // ids whose place changed.
+      const named = new Set(changes.flatMap((c) => (c.from ? [c.path, c.from] : [c.path])));
+      const rebundled = moved.filter((rel) => !named.has(rel));
+      toRead.push(...rebundled);
+      changes = [...changes, ...rebundled.map((rel): ChangedPath => ({ status: "M", path: rel }))];
       removed = changes.flatMap((c) =>
         c.status === "D" && isKnowledgeFile(c.path)
           ? [c.path]
@@ -431,23 +473,24 @@ export class Indexer {
       );
     }
 
-    // The blob hash of every file at this commit (one `git ls-tree`), and
-    // the structure the edges depend on: the key of `cache.note_edges`
-    // (ADR 0053).
-    const blobs = await this.once(tree, "blobs", () => this.opts.git.blobsAt(head));
-    const context = await this.once(tree, "edgeContext", async () => edgeContextOf(blobs));
     /** What this pass worked out from a note's text, for the cache. */
-    const computed: { blob: string; path: string; edges: UnresolvedEdge[] }[] = [];
+    const computed: (EdgeCacheKey & { edges: UnresolvedEdge[] })[] = [];
     const notes: NoteRows[] = [];
     const texts = new Map<string, string>();
+    // With one git process for all (a full pass has them from `locate`
+    // already). Until 2026-11-29 a small pass read each with its own
+    // `git show`: unnoticed with a few changed notes, 91 of 140 s for the
+    // pass for a bundle of 10 000 notes (ADR 0055), and the same for any
+    // commit that changes thousands of notes.
+    await tree.prefetch(toRead);
     for (const rel of toRead) {
       const md = await tree.readFile(rel);
       if (md === null) continue;
       texts.set(rel, md);
       const r = this.rowsAndRefsFor(rel, md, bundles, space, locate);
       notes.push(r.rows);
-      const blob = blobs.get(rel);
-      if (blob) computed.push({ blob, path: rel, edges: r.refs });
+      const key = keyOf(rel);
+      if (key) computed.push({ ...key, edges: r.refs });
     }
 
     // A filtering space (Absicherung 1, Entscheid 22; entwurf §2.11):
@@ -492,13 +535,13 @@ export class Indexer {
     // until the next such pass (ADR 0054, Context).
     const changedIds = structural
       ? new Set<string>()
-      : await this.idsWhosePlaceChanged(t, tree, marker!, changes, notes, texts, filtering);
+      : await this.idsWhosePlaceChanged(t, tree, marker!, changes, notes, texts, filtering, new Set(moved));
     let retarget: { ids: string[]; edges: EdgeEntry[] } | undefined;
     if (changedIds.size > 0) {
       const own = new Set([...notes.map((n) => n.file), ...removed]);
       const rest = all.filter((rel) => !own.has(rel));
       const cached = useCache
-        ? await this.cachedEdges(space.name, context, rest, blobs)
+        ? await this.cachedEdges(space.name, rest.flatMap((rel) => keyOf(rel) ?? []))
         : new Map<string, UnresolvedEdge[]>();
       await tree.prefetch(rest.filter((rel) => !cached.has(rel)));
       const pointing: UnresolvedEdge[] = [];
@@ -508,8 +551,8 @@ export class Indexer {
           const md = await tree.readFile(rel);
           if (md === null) continue;
           refs = this.rowsAndRefsFor(rel, md, bundles, space, locate).refs;
-          const blob = blobs.get(rel);
-          if (blob) computed.push({ blob, path: rel, edges: refs });
+          const key = keyOf(rel);
+          if (key) computed.push({ ...key, edges: refs });
         }
         for (const e of refs) if (changedIds.has(e.ref.sectionId)) pointing.push(e);
       }
@@ -556,9 +599,8 @@ export class Indexer {
     if (useCache) {
       await this.storeEdges(
         space.name,
-        context,
         computed,
-        structural ? [...blobs].filter(([p]) => isKnowledgeFile(p)) : undefined,
+        structural ? [...blobs.keys()].filter(isKnowledgeFile).flatMap((p) => keyOf(p) ?? []) : undefined,
       );
     }
     this.forceFull.delete(t.config.name);
@@ -630,6 +672,8 @@ export class Indexer {
       for (const c of p.changes) {
         if (c.status !== "A" && isKnowledgeFile(c.from ?? c.path)) old.add(c.from ?? c.path);
       }
+      // With one git process, as the notes at `head` (see `passFor`).
+      await before.prefetch([...old]);
       for (const rel of old) {
         const md = await before.readFile(rel);
         if (md === null) continue;
@@ -726,11 +770,29 @@ export class Indexer {
       if (marker !== head && !(await this.hasCommit(marker))) return undefined;
       const changes = marker === head ? [] : await this.diffSince(marker, head);
       const stale = new Set(changes.flatMap((c) => (c.from ? [c.path, c.from] : [c.path])));
+      // A section the directory holds under another bundle id than its
+      // file has now: the manifest changed (ADR 0055). The note is read
+      // again like a changed one. One look-up per folder.
+      const idOfDir = new Map<string, string | undefined>();
+      const idNow = (path: string) => {
+        const dir = path.slice(0, Math.max(0, path.lastIndexOf("/")));
+        if (!idOfDir.has(dir)) idOfDir.set(dir, bundles.bundleOf(path)?.bundle_id);
+        return idOfDir.get(dir);
+      };
+      const rebundled = new Set<string>();
       const pairs: [string, string][] = [];
       for (const r of await store.sectionPlaces()) {
-        if (!stale.has(r.path)) pairs.push([`${r.bundle_id}:${r.section_id}`, r.path]);
+        if (stale.has(r.path)) continue;
+        if (idNow(r.path) !== r.bundle_id) {
+          rebundled.add(r.path);
+          continue;
+        }
+        pairs.push([`${r.bundle_id}:${r.section_id}`, r.path]);
       }
-      const fresh = changes.filter((c) => c.status !== "D" && isKnowledgeFile(c.path)).map((c) => c.path);
+      const fresh = [
+        ...changes.filter((c) => c.status !== "D" && isKnowledgeFile(c.path)).map((c) => c.path),
+        ...rebundled,
+      ];
       await tree.prefetch(fresh);
       for (const rel of fresh) {
         const text = await tree.readFile(rel);
@@ -775,8 +837,10 @@ export class Indexer {
    * renamed (before and after), the ids that came into or went out of a
    * modified note, and in a filtering space the ids it admits for the first
    * time. An id that stays in the same note keeps its place: edges to it
-   * are not touched. Reads the changed notes as they were at `marker`, with
-   * one git process.
+   * are not touched, unless the note's bundle changed (`whole`, ADR 0055):
+   * its address `bnd_…:sec-…` names the bundle, so a new `bundle_id` moves
+   * every id of the note without moving it in the file. Reads the changed
+   * notes as they were at `marker`, with one git process.
    */
   private async idsWhosePlaceChanged(
     t: Target,
@@ -786,14 +850,15 @@ export class Indexer {
     notes: NoteRows[],
     texts: Map<string, string>,
     filtering: boolean,
+    whole: ReadonlySet<string>,
   ): Promise<Set<string>> {
     const out = new Set<string>();
+    const idsIn = (doc: ParsedDocument): Set<string> =>
+      new Set(doc.sections.flatMap((x) => (x.id ? [x.id] : [])));
+    // The text before the commit: parsed on its own (`parseOnce` keeps one
+    // text per path, the one at `head`).
     const idsOf = (md: string | null | undefined): Set<string> =>
-      new Set(
-        md === null || md === undefined
-          ? []
-          : parseDocument(md).sections.flatMap((x) => (x.id ? [x.id] : [])),
-      );
+      md === null || md === undefined ? new Set() : idsIn(parseDocument(md));
     const before = new GitTreeFileSystem(this.opts.git, marker);
     const knowledge = changes.filter(
       (c) => isKnowledgeFile(c.path) || (c.from !== undefined && isKnowledgeFile(c.from)),
@@ -802,11 +867,15 @@ export class Indexer {
       knowledge.filter((c) => c.status !== "A").map((c) => c.from ?? c.path),
     );
     for (const c of knowledge) {
-      const was =
-        c.status === "A" ? new Set<string>() : idsOf(await before.readFile(c.from ?? c.path));
-      const now =
-        c.status === "D" ? new Set<string>() : idsOf(texts.get(c.path) ?? (await tree.readFile(c.path)));
-      if (c.status === "M") {
+      const nowText = c.status === "D" ? null : (texts.get(c.path) ?? (await tree.readFile(c.path)));
+      // The text at `head` parsed once per pass, as for its rows.
+      const now = nowText === null ? new Set<string>() : idsIn(this.parseOnce(c.path, nowText));
+      const wasText = c.status === "A" ? null : await before.readFile(c.from ?? c.path);
+      // Unchanged text (a note of a bundle whose manifest changed, ADR
+      // 0055): the same ids, without a second parse — 16 s of the pass for
+      // a bundle of 10 000 notes.
+      const was = wasText !== null && wasText === nowText ? now : idsOf(wasText);
+      if (c.status === "M" && !whole.has(c.path)) {
         for (const id of was) if (!now.has(id)) out.add(id);
         for (const id of now) if (!was.has(id)) out.add(id);
       } else {
@@ -828,6 +897,51 @@ export class Indexer {
       }
     }
     return out;
+  }
+
+  /**
+   * The knowledge files at the commit of `tree` whose bundle is not the one
+   * they had at `marker`: another bundle path, or the same with a changed
+   * manifest (ADR 0055). Which field of the manifest changed does not
+   * matter (decided 2026-11-29: a list of which field changes which row
+   * was not worth it). Undefined — read everything — when a manifest at
+   * `marker` cannot be read, or when at either commit a bundle lies in
+   * another or a file is in several bundles: the pass for one bundle
+   * relies on every note belonging to at most one, before and after.
+   * Once per pass and marker.
+   */
+  private notesWhoseBundleChanged(
+    tree: GitTreeFileSystem,
+    marker: string,
+    bundles: BundleMap,
+    blobs: ReadonlyMap<string, string>,
+  ): Promise<string[] | undefined> {
+    return this.once(tree, `moved\u0000${marker}`, async () => {
+      let before: BundleMap;
+      let beforeBlobs: Map<string, string>;
+      try {
+        before = await loadBundleMap(new GitTreeFileSystem(this.opts.git, marker));
+        beforeBlobs = await this.opts.git.blobsAt(marker);
+      } catch (err) {
+        this.log(`bundle pass: manifests at ${marker.slice(0, 12)} not readable, reading everything: ${(err as Error).message}`);
+        return undefined;
+      }
+      const sound = (map: BundleMap, files: ReadonlyMap<string, string>) =>
+        !bundleTreeFindings([...map.bundlePaths()], [...files.keys()].filter(isKnowledgeFile)).some(
+          (f) => f.reason === "tree_nested" || f.reason === "tree_several_bundles",
+        );
+      if (!sound(before, beforeBlobs) || !sound(bundles, blobs)) {
+        this.log("bundle pass: a bundle in another or a note in several bundles, reading everything");
+        return undefined;
+      }
+      const bundleKey = (map: BundleMap, files: ReadonlyMap<string, string>, rel: string) => {
+        const own = map.bundleOf(rel);
+        return own ? `${own.path}\u0000${files.get(manifestPathFor(own.path)) ?? ""}` : "";
+      };
+      return [...blobs.keys()].filter(
+        (rel) => isKnowledgeFile(rel) && bundleKey(before, beforeBlobs, rel) !== bundleKey(bundles, blobs, rel),
+      );
+    });
   }
 
   private rowsFor(
@@ -888,16 +1002,10 @@ export class Indexer {
    */
   private async cachedEdges(
     space: string,
-    context: string,
-    paths: readonly string[],
-    blobs: ReadonlyMap<string, string>,
+    keys: readonly EdgeCacheKey[],
   ): Promise<Map<string, UnresolvedEdge[]>> {
-    const keys = paths.flatMap((path) => {
-      const blob = blobs.get(path);
-      return blob ? [{ blob, path }] : [];
-    });
     try {
-      return await this.edgeCache.get(space, context, keys);
+      return await this.edgeCache.get(space, keys);
     } catch (err) {
       this.log(`edge cache: not read, every note read instead: ${(err as Error).message}`);
       return new Map();
@@ -913,18 +1021,12 @@ export class Indexer {
    */
   private async storeEdges(
     space: string,
-    context: string,
-    computed: { blob: string; path: string; edges: UnresolvedEdge[] }[],
-    keep: [string, string][] | undefined,
+    computed: (EdgeCacheKey & { edges: UnresolvedEdge[] })[],
+    keep: EdgeCacheKey[] | undefined,
   ): Promise<void> {
     try {
-      await this.edgeCache.put(space, context, computed);
-      if (keep) {
-        await this.edgeCache.prune(
-          context,
-          keep.map(([path, blob]) => ({ blob, path })),
-        );
-      }
+      await this.edgeCache.put(space, computed);
+      if (keep) await this.edgeCache.prune(keep);
     } catch (err) {
       this.log(`edge cache: not written: ${(err as Error).message}`);
     }
@@ -1376,8 +1478,15 @@ export class Indexer {
         }),
       );
     }
-    const blobs = await this.opts.git.blobsAt(head);
-    const bundles = await loadBundleMap(tree);
+    const blobs = await this.once(tree, "blobs", () => this.opts.git.blobsAt(head));
+    const bundles = await this.once(tree, "bundles", () => loadBundleMap(tree));
+    // A changed manifest: the notes of that bundle, as in `passFor` (ADR 0055).
+    let moved: string[] = [];
+    if (!full && marker !== head && changes.some((c) => [c.path, ...(c.from ? [c.from] : [])].some((p) => structureEffect(p) === "bundle"))) {
+      const found = await this.notesWhoseBundleChanged(tree, marker!, bundles, blobs);
+      if (found === undefined) full = true;
+      else moved = found;
+    }
     const build = async (paths: string[]): Promise<CatalogNote[]> => {
       const out: CatalogNote[] = [];
       await tree.prefetch(paths);
@@ -1414,9 +1523,12 @@ export class Indexer {
       return true;
     }
     if (marker !== head) {
-      const toRead = changes
-        .filter((c) => c.status !== "D" && isKnowledgeFile(c.path))
-        .map((c) => c.path);
+      const toRead = [
+        ...new Set([
+          ...changes.filter((c) => c.status !== "D" && isKnowledgeFile(c.path)).map((c) => c.path),
+          ...moved,
+        ]),
+      ];
       const removed = changes.flatMap((c) =>
         c.status === "D" && isKnowledgeFile(c.path)
           ? [c.path]
@@ -1460,21 +1572,47 @@ export class Indexer {
 }
 
 /**
- * The structure the edges of a note depend on, as one hash (the `context`
- * of `cache.note_edges`, ADR 0053): every path whose change reaches more
- * than its own file — manifests, `schema/`, the trust spaces
- * (`structureEffect`, "full" and "meta") — with its blob hash. After any
- * change there no entry made before is read. "meta" (vocabulary, roles,
- * repo settings) is in it although the edges do not read those files
- * today: if one day they do, a forgotten format number cannot make old
- * entries count. It costs one slow pass after such a change.
+ * The structure the edges of every note depend on, as one hash (ADR 0053):
+ * every path under `schema/` and the trust spaces (`structureEffect`,
+ * "full" and "meta") with its blob hash. "meta" (vocabulary, roles, repo
+ * settings) is in it although the edges do not read those files today: if
+ * one day they do, a forgotten format number cannot make old entries
+ * count. It costs one slow pass after such a change. The manifests are not
+ * in it since 2026-11-29 (ADR 0055): a note's edges depend on its own
+ * bundle only, which `noteEdgeContext` adds. Until then a change to one
+ * manifest made every entry useless.
  */
 export function edgeContextOf(blobs: ReadonlyMap<string, string>): string {
   const parts = [...blobs]
-    .filter(([path]) => structureEffect(path) !== "none")
+    .filter(([path]) => {
+      const e = structureEffect(path);
+      return e === "full" || e === "meta";
+    })
     .map(([path, blob]) => `${path}\u0000${blob}`)
     .sort();
   return createHash("sha256").update(parts.join("\n")).digest("hex");
+}
+
+/**
+ * The `context` of one note's entry in `cache.note_edges` (ADR 0055): the
+ * structure of every note (`edgeContextOf`) and the manifest of the note's
+ * own bundle, its path and blob hash. The whole manifest, though the edges
+ * read only the bundle's path (`bundleRoot`) today: if one day they read
+ * another field, no old entry can count. A note in no bundle: the
+ * structure and nothing else.
+ */
+export function noteEdgeContext(
+  structure: string,
+  path: string,
+  bundles: BundleMap,
+  blobs: ReadonlyMap<string, string>,
+): string {
+  const own = bundles.bundleOf(path);
+  if (!own) return structure;
+  const manifest = manifestPathFor(own.path);
+  return createHash("sha256")
+    .update(`${structure}\u0000${manifest}\u0000${blobs.get(manifest) ?? ""}`)
+    .digest("hex");
 }
 
 export interface ConsistencyReport {

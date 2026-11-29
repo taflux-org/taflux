@@ -221,12 +221,23 @@ describe("reading role: parent tables only (PostgreSQL)", () => {
           state: "confirmed",
         },
       ];
-      await cache.put("local", "ctx", [{ blob: "b1", path: "a/n.md", edges }]);
-      const found = await cache.get("local", "ctx", [{ blob: "b1", path: "a/n.md" }]);
+      await cache.put("local", [
+        { blob: "b1", path: "a/n.md", context: "ctx", edges },
+        { blob: "b1", path: "c/m.md", context: "ctx-c", edges: [] },
+      ]);
+      const found = await cache.get("local", [{ blob: "b1", path: "a/n.md", context: "ctx" }]);
       expect(found.get("a/n.md")).toEqual(edges);
       // Another text, another structure: not found.
-      expect((await cache.get("local", "ctx", [{ blob: "b2", path: "a/n.md" }])).size).toBe(0);
-      expect((await cache.get("local", "other", [{ blob: "b1", path: "a/n.md" }])).size).toBe(0);
+      expect((await cache.get("local", [{ blob: "b2", path: "a/n.md", context: "ctx" }])).size).toBe(0);
+      expect((await cache.get("local", [{ blob: "b1", path: "a/n.md", context: "other" }])).size).toBe(0);
+      // The structure is per note (ADR 0055): one query, each note with its
+      // own context, each found only under its own.
+      const both = await cache.get("local", [
+        { blob: "b1", path: "a/n.md", context: "ctx" },
+        { blob: "b1", path: "c/m.md", context: "ctx-c" },
+      ]);
+      expect([...both.keys()].sort()).toEqual(["a/n.md", "c/m.md"]);
+      expect((await cache.get("local", [{ blob: "b1", path: "c/m.md", context: "ctx" }])).size).toBe(0);
     } finally {
       await cache.close();
     }
