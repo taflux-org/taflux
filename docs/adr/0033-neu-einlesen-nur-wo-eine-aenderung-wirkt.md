@@ -5,7 +5,9 @@
 Accepted, 2026-11-22. Supersedes ADR 0028, Punkt 2 (soweit er jede
 Änderung unter `schema/` betrifft). Punkt 1, Zeile `schema/vocabulary.md`,
 superseded by ADR 0034 (am selben Tag: eine Änderung am Vokabular schreibt
-nur noch die Metadaten-Kopie).
+nur noch die Metadaten-Kopie). Punkt 1, Zeile Bundle-Manifest, superseded by
+[ADR 0055](0055-voller-lauf-je-bundle-bei-einer-manifest-aenderung.md)
+(2026-11-29: eine Änderung an einem Manifest liest nur dieses Bundle neu).
 
 ## Context
 

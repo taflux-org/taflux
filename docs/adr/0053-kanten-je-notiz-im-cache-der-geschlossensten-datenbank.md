@@ -5,7 +5,10 @@
 Accepted, 2026-11-28, vom Nutzer so entschieden (Gespräch vom 2026-11-26
 bis 2026-11-28). Punkt 4 im Teil «Weiterhin die Kanten **aller**
 Notizen» superseded by [ADR 0054](0054-nur-kanten-auf-abschnitte-mit-neuem-ort-neu-schreiben.md),
-soweit es das Schreiben betrifft.
+soweit es das Schreiben betrifft. Punkt 3 superseded by
+[ADR 0055](0055-voller-lauf-je-bundle-bei-einer-manifest-aenderung.md),
+soweit er die Manifeste in den Hash über die Struktur nimmt (2026-11-29:
+zum Schlüssel gehört nur noch das Manifest des eigenen Bundles).
 
 ## Context
 
