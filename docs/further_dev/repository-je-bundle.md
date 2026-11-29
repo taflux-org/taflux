@@ -92,25 +92,71 @@ liegt schon je Bundle ([ADR 0013](../adr/0013-eingang-je-bundle.md)).
 ## Was vorher hilft, ohne das Repository zu teilen
 
 Diese Schritte nehmen einen Teil des Nutzens vorweg und wären bei einer
-späteren Teilung ohnehin nötig:
+späteren Teilung ohnehin nötig. Sie helfen nur, wenn ein grosser Bestand
+auf mehrere Bundles verteilt ist, etwa ein Archiv-Bundle neben dem
+laufenden. Einem einzelnen Bundle mit 100 000 Notizen helfen sie nicht.
+Geordnet danach, wie oft sie wirken (Stand 2026-11-29, mit dem Nutzer
+besprochen):
 
-1. **Der volle Lauf nur für das betroffene Bundle.** Ändert sich das
-   Manifest eines Bundles, liest der Indexdienst heute alles neu
-   (`changesStructure`, [ADR 0028](../adr/0028-kleiner-lauf-und-neu-einlesen-des-indexdienstes.md),
-   [ADR 0033](../adr/0033-neu-einlesen-nur-wo-eine-aenderung-wirkt.md)). Nötig wäre
-   nur dieses Bundle und die Kanten, die hinein- oder hinausführen.
-2. **Kanten zuerst im Bundle, dann über die Grenze** (Vorschlag des Nutzers,
-   2026-11-29). Kanten über Bundle-Grenzen sind selten, gerade in grossen
-   Bundles. Ändert eine ID in Bundle X ihren Ort, genügten die Einträge des
-   Kanten-Caches von X und eine kleine Tabelle der Kanten aus anderen
-   Bundles nach X, mit der Ziel-ID als Spalte. Heute liest der Lauf den
-   Cache des ganzen Repositorys
-   ([ADR 0053](../adr/0053-kanten-je-notiz-im-cache-der-geschlossensten-datenbank.md),
-   ADR 0054).
-3. **Die Arbeit jedes Schreibvorgangs auf das Bundle beschränken:** nur die
-   Dateien des Bundles auflisten (falls die Prüfung vor dem Commit das
-   zulässt) und `git ls-tree` nur über den Ordner des Bundles
-   (`blobsUnder` liest heute das ganze Repository und filtert danach).
+1. **Die Arbeit jedes Schreibvorgangs auf das Bundle beschränken.**
+   Wirkt bei jedem Schreiben. Nur die Dateien des Bundles auflisten und
+   `git ls-tree` nur über den Ordner des Bundles (`blobsUnder` liest heute
+   das ganze Repository und filtert danach). Gewinn bei 100 000 Notizen
+   in anderen Bundles: `listFiles` (0,35–0,65 s) und `sectionPlaces`
+   (0,33 s) richteten sich nach dem Bundle. Der Commit selbst (0,49 s)
+   bleibt. Offen: ob die Prüfung vor dem Commit nur das Bundle sehen darf.
+2. **Kanten zuerst im Bundle, dann über die Grenze** (Vorschlag des
+   Nutzers). Wirkt bei jedem Schreiben, das einen Ort ändert: neue,
+   verschobene und gelöschte Notizen. Kanten über Bundle-Grenzen sind
+   selten, gerade in grossen Bundles. Ändert eine ID in Bundle X ihren Ort,
+   genügten die Einträge des Kanten-Caches von X und eine kleine Tabelle
+   der Kanten aus anderen Bundles nach X, mit der Ziel-ID als Spalte.
+   Heute liest der Lauf den Cache des ganzen Repositorys (1,16 s bei
+   1,8 Mio. Kanten;
+   [ADR 0053](../adr/0053-kanten-je-notiz-im-cache-der-geschlossensten-datenbank.md),
+   [ADR 0054](../adr/0054-nur-kanten-auf-abschnitte-mit-neuem-ort-neu-schreiben.md)).
+3. **Der volle Lauf je Bundle.** Wirkt selten, dann aber stark: Heute
+   liest der Indexdienst bei jedem Anlass alles neu, bei 100 000 Notizen
+   über Minuten, in denen die Suche den alten Stand zeigt. Mit einem
+   Lauf je Bundle kostete es nur noch das eine Bundle. Anlässe:
+   - Das Manifest eines Bundles ändert sich, auch beim Anlegen eines
+     neuen Bundles (`changesStructure`,
+     [ADR 0028](../adr/0028-kleiner-lauf-und-neu-einlesen-des-indexdienstes.md),
+     [ADR 0033](../adr/0033-neu-einlesen-nur-wo-eine-aenderung-wirkt.md)).
+   - **«Neu einlesen» für Bundle X** (Vorschlag des Nutzers): wenn der
+     Konsistenz-Check Abweichungen nur in X findet. Dafür müsste er die
+     betroffenen Bundles nennen.
+   - **«Vektoren neu berechnen» für Bundle X** (Vorschlag des Nutzers).
+     Der Vektor-Cache ist nach dem Hash des Texts geordnet, nicht nach
+     Bundle: Vergessen werden die Vektoren der Texte von X. Steht derselbe
+     Text auch anderswo, wird sein Vektor ebenfalls neu berechnet, mit
+     demselben Ergebnis. Ein Wechsel des Modells betrifft ohnehin alles,
+     denn das Modell ist Teil des Schlüssels.
+
+   Was ein Lauf für Bundle X tun muss: in jedem Raum die Zeilen von X neu
+   schreiben (die Partition von X in der Suchtabelle, die
+   Verzeichniszeilen und die Einträge des Kanten-Caches von X); Kanten aus
+   X gehen mit diesen Zeilen mit. Kanten aus anderen Bundles nach X setzt
+   er neu, wo eine ID ihren Ort gewechselt hat, wie der kleine Lauf seit
+   ADR 0054. Bei «Neu einlesen» gilt dabei jede ID von X als geändert,
+   denn misstraut wird auch den Orten.
+
+   **Zusatz: die Tree-id je Bundle.** In git hat jeder Ordner eine
+   Tree-id, einen Hash über alles darin; ändert sich eine Datei im Bundle,
+   ändert sich die id, auch bei einer Änderung an taflux vorbei. Merkt
+   sich der Indexdienst je Bundle und Raum die Tree-id, für die er die
+   Zeilen zuletzt vollständig geschrieben hat, kann ein abgebrochener
+   Lauf dort weitermachen, wo er stand. Die Tree-ids aller Bundles liefert
+   ein `git ls-tree` (bei 10 000 Dateien 15 ms). Eine Einstellung
+   «archiviert» oder ein Datum der letzten Speicherung braucht es dafür
+   nicht. Die Tree-id wird in derselben Transaktion gespeichert wie die
+   Zeilen. Zum Schlüssel gehört, was von ausserhalb wirkt, wie beim
+   Kanten-Cache: `schema/`, die Vertrauensräume und die Formatnummern.
+
+   Der volle Lauf über alle Bundles bliebe für eine leere Datenbank, eine
+   Änderung unter `schema/` (ausser `vocabulary.md` und `roles.md`) oder
+   an den Vertrauensräumen, eine Formatänderung und «Neu einlesen» für
+   alles.
 
 ## Offene Fragen
 
