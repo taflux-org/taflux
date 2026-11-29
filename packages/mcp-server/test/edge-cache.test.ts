@@ -287,6 +287,9 @@ describe("edge cache of the index service (ADR 0053)", () => {
   // REISEN made its rows vanish. Now it takes only the edges pointing at a
   // section whose place changed, so the wrong entry carries one such edge:
   // the same three facts, at the place where the pass reads the cache.
+  // Since ADR 0059 (2026-11-29) the pass reads the cache only for the notes
+  // the directory names as pointing at such a section: the wrong link is
+  // planted there too, as a wrong entry would have been written with it.
   it("a wrong entry: the small pass takes it, the consistency check finds it, «Neu einlesen» repairs rows and entry", async () => {
     const w = watchedGit();
     const indexer = newIndexer(w.git);
@@ -311,6 +314,12 @@ describe("edge cache of the index service (ADR 0053)", () => {
                   'ref', jsonb_build_object('bundleId', $3::text, 'file', '', 'sectionId', $4::text),
                   'origin', 'stored', 'state', 'confirmed'))
           WHERE path = $1 AND space = 'local'`,
+        [REISEN, first!.id, BRANDSCHUTZ_ID, NEW_ID],
+      );
+      await query(
+        dbs.local,
+        `INSERT INTO catalog.links (note_id, src_section_id, src_bundle_id, kind, rel, origin, dst_bundle_id, dst_section_id)
+         SELECT note_id, $2, bundle_id, 'edge', 'betrifft', 'stored', $3, $4 FROM catalog.notes WHERE path = $1`,
         [REISEN, first!.id, BRANDSCHUTZ_ID, NEW_ID],
       );
 

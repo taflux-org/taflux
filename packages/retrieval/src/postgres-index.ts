@@ -525,6 +525,13 @@ export class PostgresVecIndex implements IndexPort {
       await client.query(
         "CREATE INDEX IF NOT EXISTS edges_src ON edges (src_file, src_id)",
       );
+      // The edges pointing at an id wherever it is (ADR 0059): a small pass
+      // that moves an id deletes and rewrites them (`retarget`). Without it
+      // every edge was read: about 50 ms at 100 000 notes, ten times that at
+      // the planned 1 000 000.
+      await client.query(
+        "CREATE INDEX IF NOT EXISTS edges_dst_id ON edges (dst_id)",
+      );
       // The metadata an endpoint without the folder needs (decided
       // 2026-11-20, docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-4e06a1b): a fixed
       // list of files, written by the index service in the same transaction
@@ -843,14 +850,17 @@ export class PostgresVecIndex implements IndexPort {
       );
       let edgesPruned = 0;
       if (change.pruneEdgesToMissing) {
-        const res = await client.query(
-          `DELETE FROM edges e
-            WHERE NOT EXISTS (SELECT 1 FROM docs d
-                               WHERE d.file = e.src_file AND d.section_id = e.src_id)
-               OR NOT EXISTS (SELECT 1 FROM docs d
-                               WHERE d.file = e.dst_file AND d.section_id = e.dst_id)`,
+        // Only rows of `docs` of the touched files changed, and only the
+        // edges written here are new: an edge can lose an end only if it
+        // starts or ends in a touched file, or was written anew to a moved
+        // id (ADR 0059). Until 2026-11-29 every edge was checked, in every
+        // small pass of a filtering space: about 0.6 s at 100 000 notes.
+        edgesPruned = await pruneEdgesToMissing(
+          client,
+          change.replaceAll
+            ? undefined
+            : { files: [...new Set([...touched, ...edgeOwners])], ids: change.retarget?.ids ?? [] },
         );
-        edgesPruned = res.rowCount ?? 0;
       }
       if (change.metaFiles) {
         await client.query("DELETE FROM meta_files");
@@ -965,6 +975,32 @@ export class PostgresVecIndex implements IndexPort {
     }[];
   }
 
+  /** Whether this database holds any section (ADR 0059: not all of them). */
+  async hasSections(): Promise<boolean> {
+    await this.ready;
+    const res = await this.pool.query("SELECT 1 FROM docs LIMIT 1");
+    return (res.rowCount ?? 0) > 0;
+  }
+
+  /**
+   * File and id of the stored sections of these files, in these bundles
+   * (`''` for a note outside any bundle): `storedSections` for the notes of
+   * a small pass (ADR 0059). PostgreSQL reads only those bundles' tables.
+   */
+  async storedSectionsOf(
+    bundleIds: readonly string[],
+    files: readonly string[],
+  ): Promise<{ file: string; section_id: string }[]> {
+    await this.ready;
+    if (files.length === 0) return [];
+    const res = await this.pool.query<{ file: string; section_id: string }>(
+      `SELECT file, section_id FROM docs
+        WHERE bundle_id = ANY($1) AND file = ANY($2)`,
+      [[...bundleIds], [...files]],
+    );
+    return res.rows;
+  }
+
   /**
    * Deletes the given sections and every edge touching them (Absicherung 2,
    * nightly). Returns the numbers deleted.
@@ -985,15 +1021,9 @@ export class PostgresVecIndex implements IndexPort {
         );
         sections += r.rowCount ?? 0;
       }
-      const e = await client.query(
-        `DELETE FROM edges e
-          WHERE NOT EXISTS (SELECT 1 FROM docs d
-                             WHERE d.file = e.src_file AND d.section_id = e.src_id)
-             OR NOT EXISTS (SELECT 1 FROM docs d
-                             WHERE d.file = e.dst_file AND d.section_id = e.dst_id)`,
-      );
+      const edges = await pruneEdgesToMissing(client);
       await client.query("COMMIT");
-      return { sections, edges: e.rowCount ?? 0 };
+      return { sections, edges };
     } catch (err) {
       await client.query("ROLLBACK").catch(() => undefined);
       throw err;
@@ -2176,7 +2206,7 @@ async function upsertMany(
  * and the two edge indexes. The primary key and the unique key of the
  * edges stay (the upserts need them), so do the small btree indexes.
  */
-export const BULK_INDEXES = ["docs_bm25", "docs_embedding", "edges_dst", "edges_src"] as const;
+export const BULK_INDEXES = ["docs_bm25", "docs_embedding", "edges_dst", "edges_src", "edges_dst_id"] as const;
 
 /** `maintenance_work_mem` while they are built (measured with it, 2026-11-29). */
 export const BULK_INDEX_BUILD_MEMORY = "1GB";
@@ -2213,4 +2243,47 @@ async function dropBulkIndexes(client: pg.PoolClient): Promise<string[]> {
  */
 function partitionName(bundleId: string): string {
   return `docs_b_${createHash("sha256").update(bundleId).digest("hex").slice(0, 16)}`;
+}
+
+/**
+ * Deletes the edges whose source or target section is not in `docs`;
+ * returns how many. With `scope`, only among the edges that start or end
+ * in one of `files` or point at one of `ids` (ADR 0059). Two statements, not one with `OR`: with `OR` Postgres
+ * cannot turn the `NOT EXISTS` into an anti join and runs a sub-query per
+ * edge, which looks into every bundle partition of `docs`, so the cost
+ * grows with edges times bundles. Measured 2026-11-29 at 100 000 notes in
+ * 100 bundles: about 5 min with `OR`, 1.1 s plus 0.8 s as two anti joins.
+ */
+async function pruneEdgesToMissing(
+  client: pg.PoolClient,
+  scope?: { files: readonly string[]; ids: readonly string[] },
+): Promise<number> {
+  if (scope) {
+    if (scope.files.length === 0 && scope.ids.length === 0) return 0;
+    // Few candidates, each found by an index; then each end checked.
+    const r = await client.query(
+      `WITH c AS (
+         SELECT ctid FROM edges WHERE src_file = ANY($1)
+         UNION SELECT ctid FROM edges WHERE dst_file = ANY($1)
+         UNION SELECT ctid FROM edges WHERE dst_id = ANY($2))
+       DELETE FROM edges e USING c
+        WHERE e.ctid = c.ctid
+          AND NOT (EXISTS (SELECT 1 FROM docs d
+                            WHERE d.file = e.src_file AND d.section_id = e.src_id)
+                   AND EXISTS (SELECT 1 FROM docs d
+                                WHERE d.file = e.dst_file AND d.section_id = e.dst_id))`,
+      [[...scope.files], [...scope.ids]],
+    );
+    return r.rowCount ?? 0;
+  }
+  let n = 0;
+  for (const [file, id] of [["src_file", "src_id"], ["dst_file", "dst_id"]] as const) {
+    const r = await client.query(
+      `DELETE FROM edges e
+        WHERE NOT EXISTS (SELECT 1 FROM docs d
+                           WHERE d.file = e.${file} AND d.section_id = e.${id})`,
+    );
+    n += r.rowCount ?? 0;
+  }
+  return n;
 }

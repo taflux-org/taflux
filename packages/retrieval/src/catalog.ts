@@ -777,6 +777,26 @@ export class PostgresCatalog {
     return res.rows.map((r) => r.path);
   }
 
+  /**
+   * Paths of the notes that may hold an edge to one of these sections: those
+   * that point at one (`catalog.links`), and those holding a section with
+   * that id, whose headings give edges to it (structure; an id in several
+   * notes). For the index service's small pass (ADR 0059): only these
+   * notes' edges are rewritten when an id moves. Paths only.
+   */
+  async pathsWithEdgesTo(sectionIds: readonly string[]): Promise<string[]> {
+    if (sectionIds.length === 0) return [];
+    const res = await this.pool.query<{ path: string }>(
+      `SELECT n.path FROM catalog.links l JOIN catalog.notes n USING (note_id)
+        WHERE l.dst_section_id = ANY($1)
+       UNION
+       SELECT n.path FROM catalog.sections s JOIN catalog.notes n USING (note_id)
+        WHERE s.section_id = ANY($1)`,
+      [[...sectionIds]],
+    );
+    return res.rows.map((r) => r.path);
+  }
+
   /** Every section id of the repository, ids only (to keep new ids unique). */
   async sectionIds(except: string[]): Promise<string[]> {
     const res = await this.pool.query<{ section_id: string }>(
@@ -1192,6 +1212,24 @@ export class PostgresCatalog {
    * targets written as `bnd_…:sec-…` with it in a small pass, instead of
    * reading and parsing every note. Index service only; no person asks.
    */
+  /**
+   * `sectionPlaces` for these ids only (ADR 0059): the index service's
+   * small pass asks for the far ends its edges name, not for every section.
+   */
+  async sectionPlacesOf(
+    sectionIds: readonly string[],
+  ): Promise<{ bundle_id: string; section_id: string; path: string }[]> {
+    if (sectionIds.length === 0) return [];
+    const res = await this.pool.query<{ bundle_id: string; section_id: string; path: string }>(
+      `SELECT s.bundle_id, s.section_id, n.path
+         FROM catalog.sections s JOIN catalog.notes n USING (note_id)
+        WHERE s.bundle_id <> ''
+          AND s.section_id = ANY($1)`,
+      [[...sectionIds]],
+    );
+    return res.rows;
+  }
+
   async sectionPlaces(): Promise<{ bundle_id: string; section_id: string; path: string }[]> {
     const res = await this.pool.query<{ bundle_id: string; section_id: string; path: string }>(
       `SELECT s.bundle_id, s.section_id, n.path

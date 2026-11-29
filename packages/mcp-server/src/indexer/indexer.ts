@@ -176,6 +176,15 @@ interface Target {
 // What a changed path asks of a pass (everything, one bundle, the metadata
 // copy, or that note): `structureEffect` in operations/search-index.ts.
 
+/**
+ * Where the far end of an edge is: its file at the pass's commit. With
+ * `prepare` (from the directory, ADR 0059) it knows only what it was asked
+ * to prepare; every caller prepares the edges it then resolves.
+ */
+type Locator = ((ref: Ref) => string | undefined) & {
+  prepare?: (edges: readonly UnresolvedEdge[]) => Promise<void>;
+};
+
 export class Indexer {
   private readonly targets: Target[];
   private catalog:
@@ -403,7 +412,7 @@ export class Indexer {
     // sections, edges and metadata, in one transaction.
     if (isFilteringSpace(space) && cloudAccessOf(space) === "write_only") {
       let wrote = false;
-      if (marker !== head || (await t.index.storedSections()).length > 0) {
+      if (marker !== head || (await t.index.hasSections())) {
         wrote = true;
       }
       const write = async (): Promise<void> => {
@@ -497,7 +506,7 @@ export class Indexer {
     // corrects that by the notes changed since (Schritt 10, 2026-11-22:
     // reading and parsing every note was 1.4 of the 1.6 s a small pass took
     // at 1 000 notes). Without a usable directory, every note as before.
-    const locate = await this.once(tree, "locate", async () => {
+    const locate = await this.once(tree, "locate", async (): Promise<Locator> => {
       const quick = structural ? undefined : await this.locatorFromDirectory(tree, head, bundles);
       if (quick) return quick;
       const every = (await tree.listFiles(".")).filter(isKnowledgeFile);
@@ -543,14 +552,22 @@ export class Indexer {
     // commit that changes thousands of notes.
     await tree.prefetch(toRead);
     await this.workOut(tree, toRead, blobs, bundles);
+    const refsOf: UnresolvedEdge[][] = [];
     for (const rel of toRead) {
       const md = await tree.readFile(rel);
       if (md === null) continue;
       texts.set(rel, md);
       const r = this.rowsAndRefsFor(rel, md, bundles, space, locate);
       notes.push(r.rows);
+      refsOf.push(r.refs);
       const key = keyOf(rel);
       if (key) computed.push({ ...key, edges: r.refs });
+    }
+    // From the directory, the far ends are looked up once they are known
+    // (ADR 0059), then the edges resolved again.
+    if (locate.prepare) {
+      await locate.prepare(refsOf.flat());
+      notes.forEach((n, i) => (n.edges = resolveEdges(refsOf[i]!, locate)));
     }
 
     // A filtering space (Absicherung 1, Entscheid 22; entwurf §2.11):
@@ -599,7 +616,14 @@ export class Indexer {
     let retarget: { ids: string[]; edges: EdgeEntry[] } | undefined;
     if (changedIds.size > 0) {
       const own = new Set([...notes.map((n) => n.file), ...removed]);
-      const rest = all.filter((rel) => !own.has(rel));
+      // Only the notes that may hold an edge to one of these ids, from the
+      // directory at this space's marker (ADR 0059): every other note is
+      // unchanged since then and points at none of them. Until 2026-11-29
+      // every note's edges were read: 1.3 s of a write at 100 000 notes.
+      const narrowed = await this.notesWithEdgesTo(marker!, [...changedIds]);
+      const rest = narrowed
+        ? narrowed.filter((rel) => !own.has(rel) && blobs.has(rel) && isKnowledgeFile(rel))
+        : all.filter((rel) => !own.has(rel));
       const cached = useCache
         ? await this.cachedEdges(space.name, rest.flatMap((rel) => keyOf(rel) ?? []))
         : new Map<string, UnresolvedEdge[]>();
@@ -616,6 +640,7 @@ export class Indexer {
         }
         for (const e of refs) if (changedIds.has(e.ref.sectionId)) pointing.push(e);
       }
+      await locate.prepare?.(pointing);
       retarget = { ids: [...changedIds], edges: resolveEdges(pointing, locate) };
     }
 
@@ -706,7 +731,7 @@ export class Indexer {
       notes: NoteRows[];
       texts: Map<string, string>;
       bundles: Awaited<ReturnType<typeof loadBundleMap>>;
-      locate: Awaited<ReturnType<typeof sectionLocator>>;
+      locate: Locator;
     },
   ): Promise<{ kind: string; term: string; count: number }[]> {
     const counts = new Map<string, number>();
@@ -735,7 +760,7 @@ export class Indexer {
     const stored = p.structural ? undefined : await t.index.termUsage();
     const noneStored =
       !stored ||
-      (stored.counts.length === 0 && (await t.index.storedSections()).length > 0);
+      (stored.counts.length === 0 && (await t.index.hasSections()));
     if (p.structural || noneStored || p.marker === null) {
       const tree = p.tree;
       for (const rel of (await tree.listFiles(".")).filter(isKnowledgeFile)) {
@@ -833,46 +858,45 @@ export class Indexer {
    * The same answer as reading every note: for an id in several files the
    * last in path order wins, as there. Undefined when the directory cannot
    * answer (none yet, other format, marker not in this history).
+   *
+   * It looks up only the far ends it is asked to `prepare` (ADR 0059):
+   * until 2026-11-29 it read the place of every section of the directory,
+   * 0.5 s of a write at 100 000 notes.
    */
   private async locatorFromDirectory(
     tree: GitTreeFileSystem,
     head: string,
     bundles: Awaited<ReturnType<typeof loadBundleMap>>,
-  ): Promise<((ref: Ref) => string | undefined) | undefined> {
+  ): Promise<Locator | undefined> {
     const url = this.closedUrl;
     if (!url) return undefined;
-    const store = this.catalog?.url === url ? this.catalog.store : new PostgresCatalog(url, { readOnly: true });
+    const store = this.directoryStore(url);
+    let changes: ChangedPath[];
     try {
       const marker = await store.indexedCommit();
       if (!marker || (await store.layout()) !== CATALOG_LAYOUT) return undefined;
       if (marker !== head && !(await this.hasCommit(marker))) return undefined;
-      const changes = marker === head ? [] : await this.diffSince(marker, head);
-      const stale = new Set(changes.flatMap((c) => (c.from ? [c.path, c.from] : [c.path])));
-      // A section the directory holds under another bundle id than its
-      // file has now: the manifest changed (ADR 0055). The note is read
-      // again like a changed one. One look-up per folder.
-      const idOfDir = new Map<string, string | undefined>();
-      const idNow = (path: string) => {
-        const dir = path.slice(0, Math.max(0, path.lastIndexOf("/")));
-        if (!idOfDir.has(dir)) idOfDir.set(dir, bundles.bundleOf(path)?.bundle_id);
-        return idOfDir.get(dir);
-      };
-      const rebundled = new Set<string>();
-      const pairs: [string, string][] = [];
-      for (const r of await store.sectionPlaces()) {
-        if (stale.has(r.path)) continue;
-        if (idNow(r.path) !== r.bundle_id) {
-          rebundled.add(r.path);
-          continue;
-        }
-        pairs.push([`${r.bundle_id}:${r.section_id}`, r.path]);
-      }
-      const fresh = [
-        ...changes.filter((c) => c.status !== "D" && isKnowledgeFile(c.path)).map((c) => c.path),
-        ...rebundled,
-      ];
-      await tree.prefetch(fresh);
-      for (const rel of fresh) {
+      changes = marker === head ? [] : await this.diffSince(marker, head);
+    } catch {
+      return undefined;
+    }
+    const stale = new Set(changes.flatMap((c) => (c.from ? [c.path, c.from] : [c.path])));
+    // A section the directory holds under another bundle id than its
+    // file has now: the manifest changed (ADR 0055). The note is read
+    // again like a changed one. One look-up per folder.
+    const idOfDir = new Map<string, string | undefined>();
+    const idNow = (path: string) => {
+      const dir = path.slice(0, Math.max(0, path.lastIndexOf("/")));
+      if (!idOfDir.has(dir)) idOfDir.set(dir, bundles.bundleOf(path)?.bundle_id);
+      return idOfDir.get(dir);
+    };
+    const pairs: [string, string][] = [];
+    const read = new Set<string>();
+    const readFresh = async (rels: readonly string[]): Promise<void> => {
+      const todo = rels.filter((r) => !read.has(r));
+      for (const r of todo) read.add(r);
+      await tree.prefetch(todo);
+      for (const rel of todo) {
         const text = await tree.readFile(rel);
         const bundle = bundles.bundleOf(rel);
         if (text === null || !bundle) continue;
@@ -880,17 +904,70 @@ export class Indexer {
           if (s.id) pairs.push([`${bundle.bundle_id}:${s.id}`, rel]);
         }
       }
-      // In path order, the last one wins (as `sectionLocator` over the
-      // sorted file list).
+    };
+    let where = new Map<string, string>();
+    // In path order, the last one wins (as `sectionLocator` over the
+    // sorted file list).
+    const settle = () => {
       pairs.sort((a, b) => (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0));
-      const where = new Map<string, string>(pairs);
-      return (ref) =>
-        ref.file || (ref.bundleId ? where.get(`${ref.bundleId}:${ref.sectionId}`) : undefined);
+      where = new Map(pairs);
+    };
+    await readFresh(changes.filter((c) => c.status !== "D" && isKnowledgeFile(c.path)).map((c) => c.path));
+    settle();
+    const asked = new Set<string>();
+    const locate: Locator = (ref) =>
+      ref.file || (ref.bundleId ? where.get(`${ref.bundleId}:${ref.sectionId}`) : undefined);
+    locate.prepare = async (edges) => {
+      const ids = [
+        ...new Set(
+          edges.flatMap((e) =>
+            !e.ref.file && e.ref.bundleId && !asked.has(e.ref.sectionId) ? [e.ref.sectionId] : [],
+          ),
+        ),
+      ];
+      if (ids.length === 0) return;
+      for (const id of ids) asked.add(id);
+      const rebundled: string[] = [];
+      for (const r of await store.sectionPlacesOf(ids)) {
+        if (stale.has(r.path) || read.has(r.path)) continue;
+        if (idNow(r.path) !== r.bundle_id) {
+          rebundled.push(r.path);
+          continue;
+        }
+        pairs.push([`${r.bundle_id}:${r.section_id}`, r.path]);
+      }
+      await readFresh(rebundled);
+      settle();
+    };
+    return locate;
+  }
+
+  /**
+   * The notes that may hold an edge to one of these ids, from the directory
+   * (ADR 0059), when it is at `marker`; undefined when it cannot answer:
+   * then every note, as before.
+   */
+  private async notesWithEdgesTo(marker: string, ids: readonly string[]): Promise<string[] | undefined> {
+    const url = this.closedUrl;
+    if (!url) return undefined;
+    const store = this.directoryStore(url);
+    try {
+      if ((await store.indexedCommit()) !== marker || (await store.layout()) !== CATALOG_LAYOUT) {
+        return undefined;
+      }
+      return await store.pathsWithEdgesTo(ids);
     } catch {
       return undefined;
-    } finally {
-      if (store !== this.catalog?.store) await store.close();
     }
+  }
+
+  /** The directory's store, kept for the next passes (as `catalogPass`). */
+  private directoryStore(url: string): PostgresCatalog {
+    if (this.catalog?.url !== url) {
+      void this.catalog?.store.close();
+      this.catalog = { url, store: new PostgresCatalog(url), compared: false };
+    }
+    return this.catalog.store;
   }
   /** The most closed space's database: the directory lives there. */
   private closedUrl: string | undefined;
@@ -971,8 +1048,15 @@ export class Indexer {
       // A section this space admits for the first time: edges pointing at
       // it were pruned while it was not admitted (Absicherung 1) and must
       // come back. Until 2026-11-28 this rewrote every note's edges.
+      // Only the rows of these notes (ADR 0059; until 2026-11-29 every row
+      // of the space, 0.3 s at 100 000 notes).
       const held = new Set(
-        (await t.index.storedSections()).map((r) => `${r.file}\u0000${r.section_id}`),
+        (
+          await t.index.storedSectionsOf(
+            [...new Set(notes.flatMap((n) => n.entries.map((e) => e.bundle_id ?? "")))],
+            notes.map((n) => n.file),
+          )
+        ).map((r) => `${r.file}\u0000${r.section_id}`),
       );
       for (const n of notes) {
         for (const e of n.entries) {
@@ -1033,7 +1117,7 @@ export class Indexer {
     md: string,
     bundles: Awaited<ReturnType<typeof loadBundleMap>>,
     space: TrustSpace,
-    locate: Awaited<ReturnType<typeof sectionLocator>>,
+    locate: Locator,
   ): NoteRows {
     return this.rowsAndRefsFor(rel, md, bundles, space, locate).rows;
   }
@@ -1049,7 +1133,7 @@ export class Indexer {
     md: string,
     bundles: Awaited<ReturnType<typeof loadBundleMap>>,
     space: TrustSpace,
-    locate: Awaited<ReturnType<typeof sectionLocator>>,
+    locate: Locator,
   ): { rows: NoteRows; refs: UnresolvedEdge[] } {
     // Worked out in a worker (ADR 0056), or here: the same function
     // (`entriesAndRefs`). The parse is once per text for every space; it
@@ -1399,6 +1483,8 @@ export class Indexer {
         index: {
           indexedCommit: async () => null,
           storedSections: async () => [],
+          storedSectionsOf: async () => [],
+          hasSections: async () => false,
           metaFiles: async () => [],
           applyChanges: async (c: Parameters<PostgresVecIndex["applyChanges"]>[0]) => {
             expected = c;

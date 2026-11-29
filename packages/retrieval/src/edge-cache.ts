@@ -181,20 +181,22 @@ export class EdgeCache {
    */
   async prune(keep: readonly EdgeCacheKey[]): Promise<number> {
     await this.ready;
-    const res = await this.pool.query(
+    // Two statements, not one with OR. With `format <> $1 OR NOT EXISTS
+    // (… unnest …)` Postgres keeps the entries to keep in a hash table only
+    // while it fits into work_mem (4 MB by default); above that it compares
+    // every row with every entry. Measured 2026-11-29: 0.2–0.3 s at 50 000
+    // entries, aborted after 60 s at 100 000, and a full pass at 100 000
+    // notes stood still here for minutes. Without OR it is a hash anti
+    // join, which spills to disk when it must: 0.3 s at 100 000.
+    const old = await this.pool.query("DELETE FROM cache.note_edges WHERE format <> $1", [EDGE_CACHE_FORMAT]);
+    const gone = await this.pool.query(
       `DELETE FROM cache.note_edges c
-        WHERE c.format <> $1
-           OR NOT EXISTS (
-                SELECT 1 FROM unnest($2::text[], $3::text[], $4::text[]) AS k(blob, path, context)
+        WHERE NOT EXISTS (
+                SELECT 1 FROM unnest($1::text[], $2::text[], $3::text[]) AS k(blob, path, context)
                  WHERE k.blob = c.blob AND k.path = c.path AND k.context = c.context)`,
-      [
-        EDGE_CACHE_FORMAT,
-        keep.map((n) => n.blob),
-        keep.map((n) => n.path),
-        keep.map((n) => n.context),
-      ],
+      [keep.map((n) => n.blob), keep.map((n) => n.path), keep.map((n) => n.context)],
     );
-    return res.rowCount ?? 0;
+    return (old.rowCount ?? 0) + (gone.rowCount ?? 0);
   }
 
   async close(): Promise<void> {
