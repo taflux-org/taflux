@@ -123,7 +123,22 @@ export interface IndexerOptions {
    * fewer notes than this are worked out in this process (500).
    */
   noteWorkers?: { script?: URL | null; count?: number; threshold?: number };
+  /**
+   * Up to this many notes in the repository the spaces write at the same
+   * time (ADR 0057); above it one after another, as before. Default
+   * `PARALLEL_WRITE_NOTES`; a test sets 0 for the old way.
+   */
+  parallelWriteNotes?: number;
 }
+
+/**
+ * Up to this many notes the spaces write at the same time (ADR 0057). The
+ * rows of every space are held until they write: measured 2026-11-29, 790
+ * MB more at 10 000 notes and two spaces. Above it, each space works out
+ * and writes its rows before the next, as before; writing in portions
+ * within the one transaction could lift this bound.
+ */
+export const PARALLEL_WRITE_NOTES = 25_000;
 
 /** What one pass did, per space. */
 export interface PassReport {
@@ -305,9 +320,18 @@ export class Indexer {
       (a, b) =>
         Number(b.config.name === closed) - Number(a.config.name === closed),
     );
+    // First every space works out its rows and vectors, one after another
+    // (the vectors in that order); then every space writes, and the
+    // directory with them, at the same time (ADR 0057). Each space writes
+    // its own database in one transaction, as before; until 2026-11-29 one
+    // after another, while the machine waited: 26 of 29 s of a full pass
+    // at 10 000 notes and two spaces were writing.
+    const writes: (() => Promise<void>)[] = [];
+    const notesInRepo = (await tree.listFiles(".")).filter(isKnowledgeFile).length;
+    const together = notesInRepo <= (this.opts.parallelWriteNotes ?? PARALLEL_WRITE_NOTES);
     for (const t of ordered) {
       const space = policy.spaces.find((s) => s.name === t.config.name)!;
-      const r = await this.passFor(t, space, tree, head);
+      const r = await this.passFor(t, space, tree, head, together ? { defer: (w) => writes.push(w) } : {});
       report.spaces.push(r);
       report.vectors.asked += this.embedder.lastStats.asked;
       report.vectors.computed += this.embedder.lastStats.computed;
@@ -315,16 +339,26 @@ export class Indexer {
     }
     // The directory (Teil C, Schritt 6) in the most closed space's database.
     const closedTarget = this.targets.find((t) => t.config.name === closed);
-    let catalogIdle = true;
-    if (closedTarget) {
-      try {
-        catalogIdle = !(await this.catalogPass(closedTarget.config.url, tree, head));
-      } catch (err) {
-        // The search index is written; the directory catches up next pass.
-        catalogIdle = false;
-        this.log(`catalog: pass failed: ${(err as Error).message}`);
-      }
-    }
+    const catalog: Promise<boolean> = closedTarget
+      ? this.catalogPass(closedTarget.config.url, tree, head).then(
+          (wrote) => !wrote,
+          (err) => {
+            // The search index is written; the directory catches up next pass.
+            this.log(`catalog: pass failed: ${(err as Error).message}`);
+            return false;
+          },
+        )
+      : Promise.resolve(true);
+    // A space that fails does not stop the others: they finish their
+    // transactions, and the pass then fails with the first error; the next
+    // pass reads that space again (its marker stayed). Before ADR 0057 the
+    // spaces before it were written and those after it were not.
+    const written = await Promise.allSettled(writes.map((w) => w()));
+    const catalogIdle = await catalog;
+    // The writes looked the vectors up in the cache once more: not counted.
+    this.embedder.lastStats = { asked: 0, computed: 0 };
+    const failed = written.find((w): w is PromiseRejectedResult => w.status === "rejected");
+    if (failed) throw failed.reason;
     report.idle =
       catalogIdle &&
       report.vectors.asked === 0 &&
@@ -356,8 +390,10 @@ export class Indexer {
     /**
      * `useCache: false`: neither read nor write `cache.note_edges`. For the
      * consistency check, which reports and changes nothing (ADR 0027).
+     * `defer`: the writing is handed over instead of done, after the vectors
+     * are worked out (ADR 0057); without it this pass writes itself.
      */
-    opts: { useCache?: boolean } = {},
+    opts: { useCache?: boolean; defer?: (write: () => Promise<void>) => void } = {},
   ): Promise<PassReport["spaces"][number]> {
     const useCache = opts.useCache !== false;
     const marker = await t.index.indexedCommit();
@@ -369,17 +405,23 @@ export class Indexer {
       let wrote = false;
       if (marker !== head || (await t.index.storedSections()).length > 0) {
         wrote = true;
-        await t.index.applyChanges({
-          notes: [],
-          removed: [],
-          commit: head,
-          replaceAll: true,
-          metaFiles: [],
-          pruneEdgesToMissing: true,
-          termUsage: [],
-        });
       }
-      this.forceFull.delete(t.config.name);
+      const write = async (): Promise<void> => {
+        if (wrote) {
+          await t.index.applyChanges({
+            notes: [],
+            removed: [],
+            commit: head,
+            replaceAll: true,
+            metaFiles: [],
+            pruneEdgesToMissing: true,
+            termUsage: [],
+          });
+        }
+        this.forceFull.delete(t.config.name);
+      };
+      if (opts.defer) opts.defer(write);
+      else await write();
       return {
         space: space.name,
         mode: "write_only",
@@ -604,24 +646,35 @@ export class Indexer {
           locate,
         })
       : undefined;
-    await t.index.applyChanges({
-      notes,
-      removed,
-      commit: head,
-      ...(structural ? { replaceAll: true } : {}),
-      ...(retarget ? { retarget } : {}),
-      ...(metaFiles ? { metaFiles } : {}),
-      ...(filtering ? { pruneEdgesToMissing: true } : {}),
-      ...(termUsage ? { termUsage } : {}),
-    });
-    if (useCache) {
-      await this.storeEdges(
-        space.name,
-        computed,
-        structural ? [...blobs.keys()].filter(isKnowledgeFile).flatMap((p) => keyOf(p) ?? []) : undefined,
-      );
+    const write = async (): Promise<void> => {
+      await t.index.applyChanges({
+        notes,
+        removed,
+        commit: head,
+        ...(structural ? { replaceAll: true } : {}),
+        ...(retarget ? { retarget } : {}),
+        ...(metaFiles ? { metaFiles } : {}),
+        ...(filtering ? { pruneEdgesToMissing: true } : {}),
+        ...(termUsage ? { termUsage } : {}),
+      });
+      if (useCache) {
+        await this.storeEdges(
+          space.name,
+          computed,
+          structural ? [...blobs.keys()].filter(isKnowledgeFile).flatMap((p) => keyOf(p) ?? []) : undefined,
+        );
+      }
+      this.forceFull.delete(t.config.name);
+    };
+    if (opts.defer) {
+      // The vectors now, in the order of the spaces (the most closed first
+      // fills the cache), so that spaces writing at the same time never
+      // compute one twice.
+      await t.index.warmVectors(notes.flatMap((n) => n.entries));
+      opts.defer(write);
+    } else {
+      await write();
     }
-    this.forceFull.delete(t.config.name);
     return {
       space: space.name,
       mode: structural ? "full" : "incremental",

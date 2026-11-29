@@ -666,6 +666,20 @@ export class PostgresVecIndex implements IndexPort {
     }
   }
 
+  /**
+   * Works out the vectors of these entries and leaves them to the embedder
+   * (its cache, `CachingEmbedder`), without writing anything (ADR 0057).
+   * For the index service: every space works out its vectors one after
+   * another, the most closed first, before the spaces write at the same
+   * time; `applyChanges` then finds each vector in the cache. The vectors
+   * are not kept here: with a real model, those of every space at once
+   * would be gigabytes.
+   */
+  async warmVectors(entries: IndexEntry[]): Promise<void> {
+    await this.ready;
+    await this.embedEntries(entries);
+  }
+
   /** The embedder input of a section; part of the embedding cache key. */
   private embedEntries(entries: IndexEntry[]): Promise<number[][]> {
     if (entries.length === 0) return Promise.resolve([]);
