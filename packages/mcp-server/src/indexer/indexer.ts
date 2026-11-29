@@ -2,7 +2,6 @@ import { createHash } from "node:crypto";
 
 import pg from "pg";
 import {
-  addressableView,
   noteStateOf,
   parseDocument,
   parseTrustSpaces,
@@ -30,7 +29,6 @@ import {
   type FtsSettings,
   CachingEmbedder,
   entriesForNote,
-  unresolvedEdgesForNote,
   resolveEdges,
   EdgeCache,
   type EdgeCacheKey,
@@ -57,7 +55,9 @@ import type { AuditPort } from "../audit.js";
 import { GitTreeFileSystem } from "./git-tree-fs.js";
 import { metaFilesOf } from "./meta-files.js";
 import { cloudRowRefusal, guardFilters } from "./cloud-guard.js";
-import { catalogNoteFor, termsOfNote } from "./catalog-rows.js";
+import { catalogNoteFor } from "./catalog-rows.js";
+import { entriesAndRefs, termsOfParsed, type NoteJob, type NoteResult } from "./note-work.js";
+import { NOTE_WORKER_THRESHOLD, NotePool, noteWorkerCount, noteWorkerScript } from "./note-pool.js";
 
 /**
  * The index service (indexer), decided 2026-11-14 (entwurf §7a), built
@@ -116,6 +116,13 @@ export interface IndexerOptions {
    * setting reaches it.
    */
   breakFirstFilterForTest?: boolean;
+  /**
+   * Worker threads for the work per note (ADR 0056). Absent: as many as
+   * `noteWorkerCount` says, from the built worker file beside this code
+   * (none under vitest). `script: null` or `count: 0`: none. `threshold`:
+   * fewer notes than this are worked out in this process (500).
+   */
+  noteWorkers?: { script?: URL | null; count?: number; threshold?: number };
 }
 
 /** What one pass did, per space. */
@@ -151,9 +158,8 @@ interface Target {
   index: PostgresVecIndex;
 }
 
-// Paths whose change alters what every note maps to: `changesStructure`,
-// in operations/search-index.ts since 2026-11-19 (shared with the SQLite
-// catch-up in tools/context.ts).
+// What a changed path asks of a pass (everything, one bundle, the metadata
+// copy, or that note): `structureEffect` in operations/search-index.ts.
 
 export class Indexer {
   private readonly targets: Target[];
@@ -186,6 +192,9 @@ export class Indexer {
     if (opts.spaces.length === 0) {
       throw new Error("the index service needs at least one space database");
     }
+    const script = opts.noteWorkers?.script === undefined ? noteWorkerScript() : opts.noteWorkers.script;
+    const count = opts.noteWorkers?.count ?? noteWorkerCount();
+    this.notePool = script && count > 0 ? new NotePool(script, count) : undefined;
     this.lockPool = new pg.Pool({ connectionString: opts.spaces[0]!.url, max: 1 });
     // A lost idle connection must not end the process (as PostgresVecIndex).
     this.lockPool.on("error", () => undefined);
@@ -273,9 +282,15 @@ export class Indexer {
     const tree = new GitTreeFileSystem(this.opts.git, head);
     // Parses of an earlier pass are not kept (memory): only within one.
     this.parsed = new Map();
+    this.computed = new Map();
+    this.notePoolFailed = false;
     this.gitMemo = new Map();
     const policy = await this.policy(tree, head);
     this.checkSpaces(policy);
+    // The spaces whose rows a pass works out (not those that only write).
+    this.passSpaces = policy.spaces.filter(
+      (s) => !(isFilteringSpace(s) && cloudAccessOf(s) === "write_only"),
+    );
     const report: PassReport = {
       commit: head,
       spaces: [],
@@ -443,8 +458,10 @@ export class Indexer {
     const locate = await this.once(tree, "locate", async () => {
       const quick = structural ? undefined : await this.locatorFromDirectory(tree, head, bundles);
       if (quick) return quick;
-      await tree.prefetch((await tree.listFiles(".")).filter(isKnowledgeFile));
-      return sectionLocator(tree, bundles, undefined, this.parseOnce);
+      const every = (await tree.listFiles(".")).filter(isKnowledgeFile);
+      await tree.prefetch(every);
+      await this.workOut(tree, every, blobs, bundles);
+      return sectionLocator(tree, bundles, undefined, this.idsOnly);
     });
 
     const all = (await tree.listFiles(".")).filter(isKnowledgeFile);
@@ -483,6 +500,7 @@ export class Indexer {
     // pass for a bundle of 10 000 notes (ADR 0055), and the same for any
     // commit that changes thousands of notes.
     await tree.prefetch(toRead);
+    await this.workOut(tree, toRead, blobs, bundles);
     for (const rel of toRead) {
       const md = await tree.readFile(rel);
       if (md === null) continue;
@@ -647,8 +665,15 @@ export class Indexer {
           .map((e) => e.section_id),
       );
       if (admitted.size === 0) return;
-      const doc = readView(md);
-      for (const u of termsOfNote(doc, noteStateOf(doc))) {
+      // From a worker when one worked the text out (ADR 0056), else from the
+      // parse the pass holds for this text. Until 2026-11-29 every note of
+      // a full pass was parsed here a second time (`readView`); a text
+      // before the commit (sign -1) still is, it is not held.
+      const held = this.parsed.get(rows.file);
+      const terms =
+        this.computedFor(rows.file, md)?.terms ??
+        termsOfParsed(held && held.md === md ? held.parsed : parseDocument(md));
+      for (const u of terms) {
         if (u.section_id !== null && !admitted.has(u.section_id)) continue;
         const k = key(u.kind, u.term);
         counts.set(k, (counts.get(k) ?? 0) + sign);
@@ -869,7 +894,13 @@ export class Indexer {
     for (const c of knowledge) {
       const nowText = c.status === "D" ? null : (texts.get(c.path) ?? (await tree.readFile(c.path)));
       // The text at `head` parsed once per pass, as for its rows.
-      const now = nowText === null ? new Set<string>() : idsIn(this.parseOnce(c.path, nowText));
+      const done = nowText === null ? undefined : this.computedFor(c.path, nowText);
+      const now =
+        nowText === null
+          ? new Set<string>()
+          : done
+            ? new Set(done.ids)
+            : idsIn(this.parseOnce(c.path, nowText));
       const wasText = c.status === "A" ? null : await before.readFile(c.from ?? c.path);
       // Unchanged text (a note of a bundle whose manifest changed, ADR
       // 0055): the same ids, without a second parse — 16 s of the pass for
@@ -967,34 +998,93 @@ export class Indexer {
     space: TrustSpace,
     locate: Awaited<ReturnType<typeof sectionLocator>>,
   ): { rows: NoteRows; refs: UnresolvedEdge[] } {
-    // Parsed once per text: the same note for every space. The parse is
-    // not changed by what is made from it (entriesForNote,
-    // unresolvedEdgesForNote read it).
-    const parsed = this.parseOnce(rel, md);
-    // As readView(md) and noteStateOf(parseDocument(md)) give them.
-    const doc = addressableView(parsed);
-    const note = noteStateOf(parsed);
-    const own = bundles.bundleOf(rel);
-    const bundle = own
-      ? { path: own.path, bundle_id: own.bundle_id }
-      : undefined;
-    // `breakFirstFilterForTest`: as if the first filter admitted all.
-    const entries = entriesForNote(
-      rel,
-      doc,
-      note,
-      bundle,
-      this.opts.breakFirstFilterForTest ? undefined : space,
-    );
-    const refs = unresolvedEdgesForNote(
-      rel,
-      doc,
-      note,
-      new Set(entries.map((e) => e.section_id)),
-      own?.path,
-    );
+    // Worked out in a worker (ADR 0056), or here: the same function
+    // (`entriesAndRefs`). The parse is once per text for every space; it
+    // is not changed by what is made from it.
+    const done = this.computedFor(rel, md)?.spaces[space.name];
+    let entries: IndexEntry[];
+    let refs: UnresolvedEdge[];
+    if (done) {
+      ({ entries, refs } = done);
+    } else {
+      const own = bundles.bundleOf(rel);
+      ({ entries, refs } = entriesAndRefs(
+        rel,
+        this.parseOnce(rel, md),
+        own ? { path: own.path, bundle_id: own.bundle_id, scope: own.scope ?? "shared" } : undefined,
+        // `breakFirstFilterForTest`: as if the first filter admitted all.
+        this.opts.breakFirstFilterForTest ? undefined : space,
+      ));
+    }
     return { rows: { file: rel, entries, edges: resolveEdges(refs, locate) }, refs };
   }
+
+  /**
+   * Works these notes out in the worker threads (ADR 0056), when there are
+   * at least as many not yet worked out as the threshold and a pool: for
+   * every space of the pass, and the directory's row. What a worker could
+   * not work out, and everything below the threshold, is worked out where
+   * it is needed, as before. A failing pool is no failure of the pass.
+   */
+  private async workOut(
+    tree: GitTreeFileSystem,
+    rels: readonly string[],
+    blobs: ReadonlyMap<string, string>,
+    bundles: BundleMap,
+  ): Promise<void> {
+    if (!this.notePool || this.notePoolFailed) return;
+    const todo = [...new Set(rels)].filter((r) => isKnowledgeFile(r) && !this.computed.has(r));
+    if (todo.length < (this.opts.noteWorkers?.threshold ?? NOTE_WORKER_THRESHOLD)) return;
+    await tree.prefetch(todo);
+    const jobs: NoteJob[] = [];
+    for (const rel of todo) {
+      const md = await tree.readFile(rel);
+      if (md === null) continue;
+      const own = bundles.bundleOf(rel);
+      const blob = blobs.get(rel);
+      jobs.push({
+        rel,
+        md,
+        ...(blob ? { blob } : {}),
+        ...(own ? { bundle: { path: own.path, bundle_id: own.bundle_id, scope: own.scope ?? "shared" } } : {}),
+      });
+    }
+    let results: NoteResult[];
+    try {
+      results = await this.notePool.run(jobs, {
+        spaces: this.passSpaces,
+        breakFirstFilter: this.opts.breakFirstFilterForTest === true,
+      });
+    } catch (err) {
+      // Not again in this pass: the next pass starts the workers anew.
+      this.notePoolFailed = true;
+      this.log(`note workers failed, working the notes out here: ${(err as Error).message}`);
+      return;
+    }
+    for (let i = 0; i < jobs.length; i++) {
+      const r = results[i];
+      if (r && !r.error) this.computed.set(jobs[i]!.rel, { md: jobs[i]!.md, result: r });
+    }
+  }
+
+  /** What a worker worked out for this text, if it did (ADR 0056). */
+  private computedFor(rel: string, md: string): NoteResult | undefined {
+    const hit = this.computed.get(rel);
+    return hit && hit.md === md ? hit.result : undefined;
+  }
+
+  /** For `sectionLocator`: the section ids, from a worker when there. */
+  private idsOnly = (rel: string, md: string): ParsedDocument => {
+    const done = this.computedFor(rel, md);
+    return done
+      ? ({ sections: done.ids.map((id) => ({ id })) } as unknown as ParsedDocument)
+      : this.parseOnce(rel, md);
+  };
+
+  private computed = new Map<string, { md: string; result: NoteResult }>();
+  private notePoolFailed = false;
+  private passSpaces: TrustSpace[] = [];
+  private readonly notePool: NotePool | undefined;
 
   /**
    * The cached edges of these notes (ADR 0053). A failure of the cache is
@@ -1490,10 +1580,17 @@ export class Indexer {
     const build = async (paths: string[]): Promise<CatalogNote[]> => {
       const out: CatalogNote[] = [];
       await tree.prefetch(paths);
+      await this.workOut(tree, paths, blobs, bundles);
       for (const p of paths) {
         const md = await tree.readFile(p);
         const blob = blobs.get(p);
         if (md === null || !blob) continue;
+        const done = this.computedFor(p, md);
+        if (done?.catalog && done.catalog.blob === blob) {
+          for (const l of done.log) this.log(l);
+          out.push(done.catalog);
+          continue;
+        }
         const own = bundles.bundleOf(p);
         out.push(
           catalogNoteFor(
@@ -1563,6 +1660,7 @@ export class Indexer {
   }
 
   async close(): Promise<void> {
+    await this.notePool?.close();
     await this.catalog?.store.close();
     for (const t of this.targets) await t.index.close();
     await this.embedder.close();
