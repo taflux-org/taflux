@@ -131,15 +131,23 @@ export class CachingEmbedder implements EmbedderPort {
         unique.map((h) => textOf.get(h)!),
         kind,
       );
-      for (let j = 0; j < unique.length; j++) {
-        const h = unique[j]!;
-        const v = vectors[j]!;
-        found.set(h, v);
+      for (let j = 0; j < unique.length; j++) found.set(unique[j]!, vectors[j]!);
+      // In groups of EMBEDDING_CACHE_INSERT_BATCH, one statement each. Until
+      // 2026-11-29 one INSERT per vector: the first pass over 10 000 notes
+      // (40 000 sections) sent 40 000 statements, 5.8 s of its 41 s.
+      for (let j = 0; j < unique.length; j += EMBEDDING_CACHE_INSERT_BATCH) {
+        const part = unique.slice(j, j + EMBEDDING_CACHE_INSERT_BATCH);
         await this.pool.query(
           `INSERT INTO cache.embeddings (input_hash, model, prep_version, vector)
-           VALUES ($1, $2, $3, $4::halfvec)
+           SELECT k.h, $1::text, $2::integer, k.v::halfvec
+             FROM unnest($3::text[], $4::text[]) AS k(h, v)
            ON CONFLICT DO NOTHING`,
-          [h, this.modelKey(), EMBEDDING_PREP_VERSION, `[${v.join(",")}]`],
+          [
+            this.modelKey(),
+            EMBEDDING_PREP_VERSION,
+            part,
+            part.map((h) => `[${found.get(h)!.join(",")}]`),
+          ],
         );
       }
     }
@@ -200,6 +208,13 @@ export async function ensureCacheSchema(pool: pg.Pool): Promise<void> {
     c.release();
   }
 }
+
+/**
+ * Vectors per INSERT when the cache stores new ones. A vector of 4096
+ * dimensions is about 40 KB as text; 200 of them keep a statement near
+ * 8 MB.
+ */
+const EMBEDDING_CACHE_INSERT_BATCH = 200;
 
 function inputHash(text: string): string {
   return createHash("sha256").update(text, "utf8").digest("hex");
