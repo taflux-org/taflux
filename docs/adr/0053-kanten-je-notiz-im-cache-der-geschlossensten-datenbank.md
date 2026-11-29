@@ -3,7 +3,9 @@
 ## Status
 
 Accepted, 2026-11-28, vom Nutzer so entschieden (Gespräch vom 2026-11-26
-bis 2026-11-28).
+bis 2026-11-28). Punkt 4 im Teil «Weiterhin die Kanten **aller**
+Notizen» superseded by [ADR 0054](0054-nur-kanten-auf-abschnitte-mit-neuem-ort-neu-schreiben.md),
+soweit es das Schreiben betrifft.
 
 ## Context
 

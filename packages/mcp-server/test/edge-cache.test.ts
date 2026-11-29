@@ -42,6 +42,9 @@ import { noteText } from "./helpers.js";
  * - a wrong entry is taken by the small pass, found by the consistency
  *   check (which never reads the cache) and repaired by «Neu einlesen»,
  *   entry included;
+ * - after each kind of change the edge rows equal those of a full pass,
+ *   while the small pass writes only the edges pointing at a section whose
+ *   place changed (ADR 0054);
  * - after a full pass only the entries of the current texts remain.
  *
  * Every test gets two fresh databases, one per trust space of the demo
@@ -150,17 +153,6 @@ const edgesOf = async (url: string) =>
       "SELECT (to_jsonb(e) - 'id')::text AS r FROM edges e ORDER BY 1",
     )
   ).map((x) => x.r);
-
-const edgeCount = async (url: string, srcFile: string) =>
-  Number(
-    (
-      await query<{ n: string }>(
-        url,
-        "SELECT count(*)::text AS n FROM edges WHERE src_file = $1",
-        [srcFile],
-      )
-    )[0]!.n,
-  );
 
 const newNote = (id: string, title: string, sections: Parameters<typeof noteText>[0]["sections"]) =>
   noteText({ title, body: `## ${title} {#${id}}\n\nText.`, sections });
@@ -290,39 +282,150 @@ describe("edge cache of the index service (ADR 0053)", () => {
     }
   });
 
+  // Rewritten 2026-11-28 (ADR 0054): until then the small pass after a new
+  // note took every note's edges from the cache, and an emptied entry of
+  // REISEN made its rows vanish. Now it takes only the edges pointing at a
+  // section whose place changed, so the wrong entry carries one such edge:
+  // the same three facts, at the place where the pass reads the cache.
   it("a wrong entry: the small pass takes it, the consistency check finds it, «Neu einlesen» repairs rows and entry", async () => {
     const w = watchedGit();
     const indexer = newIndexer(w.git);
+    const bogus = () =>
+      query(dbs.local, "SELECT 1 FROM edges WHERE src_file = $1 AND dst_id = $2", [REISEN, NEW_ID]);
     try {
       await indexer.sync();
-      const before = await edgeCount(dbs.local, REISEN);
-      // The premise: the note has edges, so an empty entry is wrong.
-      expect(before).toBeGreaterThan(0);
+      const [first] = await query<{ id: string }>(
+        dbs.local,
+        "SELECT src_id AS id FROM edges WHERE src_file = $1 LIMIT 1",
+        [REISEN],
+      );
+      // The premise: the note has a section with edges.
+      expect(first?.id).toBeDefined();
+      // A wrong entry: an edge from REISEN to the note about to be added,
+      // which REISEN does not have.
       await query(
         dbs.local,
-        "UPDATE cache.note_edges SET edges = '[]'::jsonb WHERE path = $1 AND space = 'local'",
-        [REISEN],
+        `UPDATE cache.note_edges
+            SET edges = edges || jsonb_build_array(jsonb_build_object(
+                  'src_file', $1::text, 'src_id', $2::text, 'rel', 'betrifft',
+                  'ref', jsonb_build_object('bundleId', $3::text, 'file', '', 'sectionId', $4::text),
+                  'origin', 'stored', 'state', 'confirmed'))
+          WHERE path = $1 AND space = 'local'`,
+        [REISEN, first!.id, BRANDSCHUTZ_ID, NEW_ID],
       );
 
       writeFileSync(join(root, NEW), newNote(NEW_ID, "Neu", [{ id: NEW_ID }]));
       commit("new");
       await indexer.sync();
       // The small pass trusts the cache: that is what makes it fast.
-      expect(await edgeCount(dbs.local, REISEN)).toBe(0);
+      expect(await bogus()).toHaveLength(1);
 
       // The check works everything out from the notes.
       const check = await indexer.checkConsistency();
       expect(check.spaces.find((s) => s.space === "local")?.differing_notes).toBeGreaterThan(0);
 
       await indexer.sync({ full: true });
-      expect(await edgeCount(dbs.local, REISEN)).toBe(before);
-      const entry = await query<{ n: number }>(
+      expect(await bogus()).toEqual([]);
+      const entry = await query<{ e: string }>(
         dbs.local,
-        "SELECT jsonb_array_length(edges) AS n FROM cache.note_edges WHERE path = $1 AND space = 'local'",
+        "SELECT edges::text AS e FROM cache.note_edges WHERE path = $1 AND space = 'local'",
         [REISEN],
       );
       expect(entry).toHaveLength(1);
-      expect(entry[0]!.n).toBeGreaterThan(0);
+      expect(entry[0]!.e).not.toContain(NEW_ID);
+    } finally {
+      await indexer.close();
+    }
+  });
+
+  // ADR 0054: after every kind of change the edge rows are what a full
+  // pass writes (rule 1), now also after an edit that moves or removes a
+  // section id. Until 2026-11-28 such an edit left the rows of other notes
+  // pointing at the old place until the next pass with a new, moved or
+  // removed note; steps 2 and 3 would have been red then.
+  it("after each kind of change the edges equal a full pass: text, id moved, id removed, note added, renamed, removed", async () => {
+    const X = "brandschutz/x-retarget.md";
+    const Y = "brandschutz/y-retarget.md";
+    const Y2 = "brandschutz/y-umbenannt.md";
+    const Z = "brandschutz/z-retarget.md";
+    const W = "brandschutz/w-retarget.md";
+    const [XA, XB, YA, ZA, WA, XC] = [
+      "sec-d0d0d0d0", "sec-d0d0d0d1", "sec-d0d0d0d2", "sec-d0d0d0d3", "sec-d0d0d0d4", "sec-d0d0d0d5",
+    ];
+    const note = (title: string, parts: [string, string][]) =>
+      noteText({
+        title,
+        body: parts.map(([id, text]) => `## ${id} {#${id}}\n\n${text}`).join("\n\n"),
+        sections: parts.map(([id]) => ({ id })),
+      });
+    writeFileSync(join(root, X), note("X", [[XA, "A."], [XB, "B."]]));
+    writeFileSync(join(root, Y), note("Y", [[YA, "Y."]]));
+    writeFileSync(
+      join(root, Z),
+      noteText({
+        title: "Z",
+        body: `## Z {#${ZA}}\n\nZ.`,
+        sections: [
+          {
+            id: ZA,
+            edges: [XA, XB, WA].map((id) => ({
+              type: "betrifft",
+              to: `${BRANDSCHUTZ_ID}:${id}`,
+              state: "confirmed" as const,
+            })),
+          },
+        ],
+      }),
+    );
+    commit("retarget-setup");
+    const indexer = newIndexer(new SystemGit(root));
+    const dstOf = async (id: string) =>
+      (
+        await query<{ f: string }>(
+          dbs.local,
+          "SELECT dst_file AS f FROM edges WHERE src_id = $1 AND dst_id = $2",
+          [ZA, id],
+        )
+      ).map((r) => r.f);
+    const step = async (label: string) => {
+      commit(label.replace(/\W+/g, "-"));
+      const r = await indexer.sync();
+      expect(r.spaces.map((x) => x.mode), label).not.toContain("full");
+      const check = await indexer.checkConsistency();
+      expect(
+        check.spaces.map((x) => `${x.space}: ${x.differing_notes}`),
+        label,
+      ).toEqual(check.spaces.map((x) => `${x.space}: 0`));
+    };
+    try {
+      await indexer.sync();
+      expect(await dstOf(XA)).toEqual([X]);
+      expect(await dstOf(WA)).toEqual([]);
+
+      writeFileSync(join(root, X), note("X", [[XA, "A, geändert."], [XB, "B."]]));
+      await step("1 text changed");
+      expect(await dstOf(XA)).toEqual([X]);
+
+      writeFileSync(join(root, X), note("X", [[XB, "B."]]));
+      writeFileSync(join(root, Y), note("Y", [[YA, "Y."], [XA, "A, jetzt in Y."]]));
+      await step("2 id moved to another note");
+      expect(await dstOf(XA)).toEqual([Y]);
+
+      writeFileSync(join(root, X), note("X", [[XC, "C."]]));
+      await step("3 id removed");
+      expect(await dstOf(XB)).toEqual([]);
+
+      writeFileSync(join(root, W), note("W", [[WA, "W."]]));
+      await step("4 note added");
+      expect(await dstOf(WA)).toEqual([W]);
+
+      git(`mv ${Y} ${Y2}`);
+      await step("5 note renamed");
+      expect(await dstOf(XA)).toEqual([Y2]);
+
+      git(`rm -q ${W}`);
+      await step("6 note removed");
+      expect(await dstOf(WA)).toEqual([]);
     } finally {
       await indexer.close();
     }

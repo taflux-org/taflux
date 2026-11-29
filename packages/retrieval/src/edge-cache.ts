@@ -43,13 +43,14 @@ export interface EdgeCacheRow {
  * beside `cache.embeddings`, in the schema `cache` the reading role cannot
  * reach (ADR 0022).
  *
- * WHEN it is read: only by a small pass that must work out the edges of
- * every note again, because a note was added, moved or removed (the far
- * end of `bnd_…:sec-…` may now be another file, or be there for the first
- * time). Until 2026-11-28 such a pass read and parsed every note, each with
- * its own `git show`: 95 s per new note at 10 000 notes (ADR 0053, Context).
- * A full pass and the consistency check never read it (fail-safe: a wrong
- * entry cannot hide from them).
+ * WHEN it is read: only by a small pass in which the place of a section id
+ * changed (a note added, moved or removed, an id that came into or went out
+ * of a note, a section a filtering space admits for the first time): the
+ * edges of the other notes that point at such an id are taken from here and
+ * written anew (ADR 0054). Until 2026-11-28 such a pass read and parsed
+ * every note, each with its own `git show`: 95 s per new note at 10 000
+ * notes (ADR 0053, Context). A full pass and the consistency check never
+ * read it (fail-safe: a wrong entry cannot hide from them).
  *
  * The key, and why each part:
  *  - `blob, path`: the same text at the same place gives the same edges;

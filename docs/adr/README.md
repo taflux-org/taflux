@@ -140,7 +140,8 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0050](0050-ausnahme-durch-aufloesen-bei-vier-augen-nur-antrag.md) | Wer einen Widerspruch als Ausnahme zu einer Regel in einem Bundle mit Vier-Augen-Prinzip auflöst, schreibt nur den Antrag; genehmigen muss eine andere Person | Accepted |
 | [0051](0051-immer-eine-bekannte-person.md) | taflux läuft nur mit einer bekannten Person: angemeldet oder im Modus für eine einzelne Person; ein Agent handelt immer im Auftrag einer Person | Accepted |
 | [0052](0052-apache-2-0-fuer-das-ganze-repository.md) | taflux steht vollständig unter der Apache License 2.0; das gestufte Lizenzmodell entfällt | Accepted |
-| [0053](0053-kanten-je-notiz-im-cache-der-geschlossensten-datenbank.md) | Der Indexdienst hält die Kanten jeder Notiz unter dem Git-Hash ihres Inhalts in einer Tabelle der geschlossensten Datenbank; nach einer neuen, verschobenen oder gelöschten Notiz liest er nur noch die geänderten Notizen | Accepted |
+| [0053](0053-kanten-je-notiz-im-cache-der-geschlossensten-datenbank.md) | Der Indexdienst hält die Kanten jeder Notiz unter dem Git-Hash ihres Inhalts in einer Tabelle der geschlossensten Datenbank; nach einer neuen, verschobenen oder gelöschten Notiz liest er nur noch die geänderten Notizen | Accepted; Punkt 4 teils abgelöst durch 0054 |
+| [0054](0054-nur-kanten-auf-abschnitte-mit-neuem-ort-neu-schreiben.md) | Ein kleiner Lauf schreibt von anderen Notizen nur die Kanten neu, die auf einen Abschnitt zeigen, dessen Ort sich geändert hat; das gilt bei jedem Lauf | Accepted |
 
 ## Quellen zur Form
 

@@ -740,9 +740,15 @@ export class PostgresVecIndex implements IndexPort {
     removed: string[];
     commit: string;
     replaceAll?: boolean;
-    /** Edges are recomputed for these source files only (the rest stay). */
-    edgeFiles?: string[];
     edges?: EdgeEntry[];
+    /**
+     * The edges of other notes that point at a section whose place changed
+     * (ADR 0054): every row whose far end is one of `ids` is deleted and
+     * `edges` written instead, besides the notes' own edges. Until
+     * 2026-11-28 the caller passed every note as `edgeFiles` instead, and
+     * every edge of the database was deleted and written again.
+     */
+    retarget?: { ids: string[]; edges: EdgeEntry[] };
     /**
      * When given, replaces every row of `meta_files` (entwurf §2.4). The
      * caller decides which files go in; this method writes what it gets.
@@ -787,13 +793,23 @@ export class PostgresVecIndex implements IndexPort {
         ]);
       }
       await this.insertRows(client, entries, vectors);
-      const edgeOwners = change.edgeFiles ?? change.notes.map((n) => n.file);
+      const edgeOwners = change.notes.map((n) => n.file);
       if (edgeOwners.length) {
         await client.query("DELETE FROM edges WHERE src_file = ANY($1)", [
           edgeOwners,
         ]);
       }
-      const edges = change.edges ?? change.notes.flatMap((n) => n.edges);
+      if (change.retarget && change.retarget.ids.length) {
+        // Also rows of the changed notes themselves: they are written again
+        // below with the notes' edges.
+        await client.query("DELETE FROM edges WHERE dst_id = ANY($1)", [
+          change.retarget.ids,
+        ]);
+      }
+      const edges = [
+        ...(change.edges ?? change.notes.flatMap((n) => n.edges)),
+        ...(change.retarget?.edges ?? []),
+      ];
       await upsertMany(
         client,
         "edges",

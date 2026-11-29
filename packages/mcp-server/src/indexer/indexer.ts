@@ -415,7 +415,6 @@ export class Indexer {
     const all = (await tree.listFiles(".")).filter(isKnowledgeFile);
     let toRead: string[];
     let removed: string[];
-    let edgeFiles: string[] | undefined;
     if (structural) {
       toRead = all;
       removed = [];
@@ -430,18 +429,6 @@ export class Indexer {
             ? [c.from]
             : [],
       );
-      // A note added, removed or renamed changes where `bnd_…:sec-…`
-      // points, so the edges of every note are computed again; an edit
-      // changes only the edges of the edited note.
-      if (
-        changes.some(
-          (c) =>
-            c.status !== "M" &&
-            (isKnowledgeFile(c.path) || (c.from && isKnowledgeFile(c.from))),
-        )
-      ) {
-        edgeFiles = all;
-      }
     }
 
     // The blob hash of every file at this commit (one `git ls-tree`), and
@@ -490,50 +477,43 @@ export class Indexer {
           return why === null;
         });
       }
-      if (!structural && !edgeFiles) {
-        const held = new Set(
-          (await t.index.storedSections()).map(
-            (r) => `${r.file}\u0000${r.section_id}`,
-          ),
-        );
-        const newcomer = notes.some((n) =>
-          n.entries.some((e) => !held.has(`${n.file}\u0000${e.section_id}`)),
-        );
-        if (newcomer) edgeFiles = all;
-      }
     }
-    // The edges of every note again (a note added, moved or removed, or a
-    // section a filtering space admits for the first time). Until
-    // 2026-11-28 every note was read and parsed here, each with its own
-    // `git show`: 95 s per new note at 10 000 notes. Now an unchanged note's
-    // edges come from `cache.note_edges` and only their far ends are located
-    // again; what the cache lacks is read with one git process and stored
-    // (ADR 0053). Still every note's edges, not only those pointing at the
-    // changed note: an edge whose far end did not exist was never stored
-    // (`resolveEdges`), and only the notes themselves know it.
-    let edges: EdgeEntry[] | undefined;
-    if (edgeFiles) {
-      edges = [];
-      const done = new Set(notes.map((n) => n.file));
-      for (const n of notes) edges.push(...n.edges);
-      const rest = edgeFiles.filter((rel) => !done.has(rel));
+    // The edges of other notes whose far end may now be elsewhere (ADR 0054,
+    // decided 2026-11-28). The far end of `bnd_…:sec-…` is found by the
+    // section id, so only edges pointing at an id whose place changed can
+    // change: an id of a note added, removed or renamed, an id that came
+    // into or went out of a note, and in a filtering space an id it admits
+    // for the first time (its edges were pruned while it was not admitted).
+    // Their rows are written anew from the cache (ADR 0053); every other row
+    // stays as it is. Until 2026-11-28 a note added, removed or renamed (or
+    // a newcomer) had every note's edges deleted and written again — 180 000
+    // rows, 6.7 of 8 s at 10 000 notes — and an edit that moved or removed
+    // an id rewrote none of them, so rows pointing at the old place stayed
+    // until the next such pass (ADR 0054, Context).
+    const changedIds = structural
+      ? new Set<string>()
+      : await this.idsWhosePlaceChanged(t, tree, marker!, changes, notes, texts, filtering);
+    let retarget: { ids: string[]; edges: EdgeEntry[] } | undefined;
+    if (changedIds.size > 0) {
+      const own = new Set([...notes.map((n) => n.file), ...removed]);
+      const rest = all.filter((rel) => !own.has(rel));
       const cached = useCache
         ? await this.cachedEdges(space.name, context, rest, blobs)
         : new Map<string, UnresolvedEdge[]>();
       await tree.prefetch(rest.filter((rel) => !cached.has(rel)));
+      const pointing: UnresolvedEdge[] = [];
       for (const rel of rest) {
-        const hit = cached.get(rel);
-        if (hit) {
-          edges.push(...resolveEdges(hit, locate));
-          continue;
+        let refs = cached.get(rel);
+        if (!refs) {
+          const md = await tree.readFile(rel);
+          if (md === null) continue;
+          refs = this.rowsAndRefsFor(rel, md, bundles, space, locate).refs;
+          const blob = blobs.get(rel);
+          if (blob) computed.push({ blob, path: rel, edges: refs });
         }
-        const md = await tree.readFile(rel);
-        if (md === null) continue;
-        const r = this.rowsAndRefsFor(rel, md, bundles, space, locate);
-        edges.push(...r.rows.edges);
-        const blob = blobs.get(rel);
-        if (blob) computed.push({ blob, path: rel, edges: r.refs });
+        for (const e of refs) if (changedIds.has(e.ref.sectionId)) pointing.push(e);
       }
+      retarget = { ids: [...changedIds], edges: resolveEdges(pointing, locate) };
     }
 
     // The metadata files (`meta_files`, docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-4e06a1b) change only with a structural path; written then,
@@ -568,7 +548,7 @@ export class Indexer {
       removed,
       commit: head,
       ...(structural ? { replaceAll: true } : {}),
-      ...(edgeFiles ? { edgeFiles, edges: edges ?? [] } : {}),
+      ...(retarget ? { retarget } : {}),
       ...(metaFiles ? { metaFiles } : {}),
       ...(filtering ? { pruneEdgesToMissing: true } : {}),
       ...(termUsage ? { termUsage } : {}),
@@ -788,6 +768,67 @@ export class Indexer {
     }
     return hit.parsed;
   };
+
+  /**
+   * The section ids whose place may have changed between `marker` and the
+   * commit of `tree` (ADR 0054): every id of a note added, removed or
+   * renamed (before and after), the ids that came into or went out of a
+   * modified note, and in a filtering space the ids it admits for the first
+   * time. An id that stays in the same note keeps its place: edges to it
+   * are not touched. Reads the changed notes as they were at `marker`, with
+   * one git process.
+   */
+  private async idsWhosePlaceChanged(
+    t: Target,
+    tree: GitTreeFileSystem,
+    marker: string,
+    changes: ChangedPath[],
+    notes: NoteRows[],
+    texts: Map<string, string>,
+    filtering: boolean,
+  ): Promise<Set<string>> {
+    const out = new Set<string>();
+    const idsOf = (md: string | null | undefined): Set<string> =>
+      new Set(
+        md === null || md === undefined
+          ? []
+          : parseDocument(md).sections.flatMap((x) => (x.id ? [x.id] : [])),
+      );
+    const before = new GitTreeFileSystem(this.opts.git, marker);
+    const knowledge = changes.filter(
+      (c) => isKnowledgeFile(c.path) || (c.from !== undefined && isKnowledgeFile(c.from)),
+    );
+    await before.prefetch(
+      knowledge.filter((c) => c.status !== "A").map((c) => c.from ?? c.path),
+    );
+    for (const c of knowledge) {
+      const was =
+        c.status === "A" ? new Set<string>() : idsOf(await before.readFile(c.from ?? c.path));
+      const now =
+        c.status === "D" ? new Set<string>() : idsOf(texts.get(c.path) ?? (await tree.readFile(c.path)));
+      if (c.status === "M") {
+        for (const id of was) if (!now.has(id)) out.add(id);
+        for (const id of now) if (!was.has(id)) out.add(id);
+      } else {
+        for (const id of was) out.add(id);
+        for (const id of now) out.add(id);
+      }
+    }
+    if (filtering) {
+      // A section this space admits for the first time: edges pointing at
+      // it were pruned while it was not admitted (Absicherung 1) and must
+      // come back. Until 2026-11-28 this rewrote every note's edges.
+      const held = new Set(
+        (await t.index.storedSections()).map((r) => `${r.file}\u0000${r.section_id}`),
+      );
+      for (const n of notes) {
+        for (const e of n.entries) {
+          if (!held.has(`${n.file}\u0000${e.section_id}`)) out.add(e.section_id);
+        }
+      }
+    }
+    return out;
+  }
 
   private rowsFor(
     rel: string,

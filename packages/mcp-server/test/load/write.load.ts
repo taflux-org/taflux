@@ -304,7 +304,10 @@ async function untilDirectory(c: Client): Promise<number> {
 async function untilSearch(c: Client, word: string, sectionId: string): Promise<number> {
   const t0 = performance.now();
   for (;;) {
-    const r = await call(c, "search_knowledge", { query: word, limit: 5 });
+    // 50, the most the tool gives: among 40 000 sections of nearly the same
+    // Lorem ipsum, five other hits could rank as high as the one with the
+    // word (seen 2026-11-29: not found in 10 minutes with 5).
+    const r = await call(c, "search_knowledge", { query: word, limit: 50 });
     const hits = (r.sc["hits"] ?? []) as { section_id: string }[];
     if (r.ok && hits.some((h) => h.section_id === sectionId)) {
       return performance.now() - t0;
