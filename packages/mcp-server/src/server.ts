@@ -716,10 +716,9 @@ export async function assertBundleRootIsRepo(
 async function main(): Promise<void> {
   const config = readConfig();
   if (config.stateDir === undefined) {
-    await assertBundleRootIsRepo(
-      new SystemGit(new BundleFileSystem(config.bundleRoot).rootPath),
-      config.bundleRoot,
-    );
+    const repo = new SystemGit(new BundleFileSystem(config.bundleRoot).rootPath);
+    await assertBundleRootIsRepo(repo, config.bundleRoot);
+    await repo.tuneForManyFiles({ fsmonitor: process.env["TAFLUX_GIT_FSMONITOR"]?.trim() === "true" });
   } else if (resolveProfile(config.profile).mode !== "write_only") {
     // read_write (§2.10): the profile must match cloud_access as the
     // database has it from schema/trust-spaces.md.

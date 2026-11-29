@@ -261,7 +261,7 @@ export async function finalizeWrite(
 
   runCommitGate(file, finalDoc, vocab, {
     ...(bundles ? { bundles } : {}),
-    treeFiles: await fs.listFiles("."),
+    treeFiles: await sidecarCandidates(fs, bundles, [file, ...extras.map((e) => e.path)]),
     previous: meta.previous,
     authorship: {
       actor: meta.actor,
@@ -362,4 +362,27 @@ export async function regenerateDerivedFiles(
     ...(pending ? { pending, onlyPending: true } : { touched: touchedPaths }),
     ...(git ? { git } : {}),
   });
+}
+
+/**
+ * The files the commit gate looks at for sidecar files (`.meta.yaml`,
+ * stage 1): those in the bundles this write changes (ADR 0060, decided
+ * 2026-11-29). Until then every file of the folder was listed on every
+ * write: 0.18 s at 100 000 notes. A sidecar elsewhere is not this write's
+ * doing; the consistency check reads every file. A written file outside
+ * any bundle, or a write without a bundle map, lists its own folder.
+ */
+async function sidecarCandidates(
+  fs: FileSystemPort,
+  bundles: BundleMap | undefined,
+  written: readonly string[],
+): Promise<string[]> {
+  const folders = new Set<string>();
+  for (const rel of written) {
+    const own = bundles?.bundleOf(rel);
+    folders.add(own ? own.path || "." : rel.includes("/") ? rel.slice(0, rel.lastIndexOf("/")) : ".");
+  }
+  const out = new Set<string>();
+  for (const f of folders) for (const rel of await fs.listFiles(f)) out.add(rel);
+  return [...out];
 }

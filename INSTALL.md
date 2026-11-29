@@ -46,6 +46,13 @@ taflux weigert sich zu starten, wenn dieser Ordner kein Git-Repository ist —
 jeder Schreibvorgang endet in einem Commit, gegen ein gewoehnliches Verzeichnis
 kann das nicht funktionieren.
 
+Beim Start setzt taflux im Repository `feature.manyFiles=true`, wenn dort
+kein eigener Wert steht (ADR 0060): git ist damit bei vielen Dateien
+schneller. Auf macOS zusaetzlich `TAFLUX_GIT_FSMONITOR=true` setzen: dann
+auch `core.fsmonitor=true`, ein Dienst von git, der sich merkt, welche
+Dateien sich geaendert haben (gemessen bei 100 000 Dateien: git je
+Schreibvorgang 120 statt 330 ms). Unter Linux gibt es ihn nicht.
+
 **Zum Ausprobieren statt einer leeren Basis: die Demo-Daten.** Im Projekt:
 
     pnpm demo           # baut und erzeugt ./demo neu (Git-Repo mit Historie)
@@ -187,7 +194,9 @@ Klient kann sich seine Rolle nicht selbst aussuchen.
 ### Rollen je Bundle (mit Anmeldung, ADR 0014)
 
 Mit Anmeldung (Dev-Login oder IdP) gilt je Bundle, was im Manifest
-`.taflux.yaml` steht. Alle Rollen sind Gruppen aus dem IdP:
+`.taflux.yaml` steht, und zwar am letzten Commit (ADR 0060): Ein Manifest
+oder `schema/roles.md`, von Hand geaendert, gilt erst, wenn es committet
+ist. Alle Rollen sind Gruppen aus dem IdP:
 
 - `readers`: duerfen lesen.
 - `maintainers`: duerfen aendern (schreiben, loeschen, umbauen, ablegen,

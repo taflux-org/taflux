@@ -314,6 +314,32 @@ export class SystemGit implements GitPort {
     }
   }
 
+  /**
+   * The settings of git for a large working tree (ADR 0060, measured
+   * 2026-11-29 with 100 000 files on macOS): `feature.manyFiles` (index
+   * format 4, untracked cache) and, when asked for, `core.fsmonitor` (a
+   * daemon of git that remembers which files changed; macOS and Windows
+   * only). status + add + commit 330 ms without, 280 ms with manyFiles,
+   * 120 ms with both. Set only where the repository has no value of its
+   * own: an operator's choice stays. Never `core.splitIndex`: with
+   * fsmonitor git 2.43 and 2.54 crash. A failure is logged, not fatal.
+   */
+  async tuneForManyFiles(opts: { fsmonitor: boolean }): Promise<void> {
+    const wanted: [string, string][] = [["feature.manyFiles", "true"]];
+    if (opts.fsmonitor) wanted.push(["core.fsmonitor", "true"]);
+    for (const [key, value] of wanted) {
+      try {
+        await this.git(["config", "--local", "--get", key]);
+      } catch {
+        try {
+          await this.git(["config", "--local", key, value]);
+        } catch (err) {
+          process.stderr.write(`[taflux] git config ${key} not set: ${(err as Error).message}\n`);
+        }
+      }
+    }
+  }
+
   /** The current HEAD sha, or null in a repository without commits. */
   async head(): Promise<string | null> {
     // Once per read-only call (per-call.ts); a writer asks every time.

@@ -1341,6 +1341,9 @@ describe("the tree's shape is reported on read and refused on write", () => {
       ".taflux.yaml",
       "bundle_id: bnd_aa0011\nreaders: [everyone]\n",
     );
+    // A manifest counts from its commit (ADR 0060).
+    await bundle.git(["add", "-A"]);
+    await bundle.git(["commit", "-q", "-m", "root manifest"]);
     const { client, close } = await connectAs(bundle.root, "human");
     try {
       const res = await client.callTool({
@@ -1388,6 +1391,9 @@ describe("the tree's shape is reported on read and refused on write", () => {
       ".taflux.yaml",
       "bundle_id: bnd_aa0011\nreaders: [everyone]\n",
     );
+    // A manifest counts from its commit (ADR 0060).
+    await bundle.git(["add", "-A"]);
+    await bundle.git(["commit", "-q", "-m", "root manifest"]);
     const { client, close } = await connectAs(bundle.root, "human");
     try {
       const res = await client.callTool({
