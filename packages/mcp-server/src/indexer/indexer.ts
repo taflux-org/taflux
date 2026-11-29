@@ -1247,6 +1247,11 @@ export class Indexer {
       for (const r of rows) {
         byFile.set(r.file, [...(byFile.get(r.file) ?? []), r.section_id]);
       }
+      // Every file at once (`git cat-file --batch`, by blob id). Until
+      // 2026-11-29 one `git show <commit>:<path>` per file: a process each,
+      // and each looks the path up in the tree again, which in one large
+      // folder grows faster than linearly (see showMany).
+      await tree.prefetch([...byFile.keys()]);
       for (const [file, ids] of byFile) {
         const md = await tree.readFile(file);
         // Unfiltered on purpose: the state as the file gives it, judged by
