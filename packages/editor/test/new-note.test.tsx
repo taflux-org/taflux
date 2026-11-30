@@ -154,9 +154,12 @@ describe("a new note in the editor", () => {
   });
 
   it("makes a file name from the title", () => {
+    // Umlauts as ae, oe, ue since 2026-11-30 (ADR 0063); before, the dots
+    // were dropped: `grosse-gewicht-ubersicht.md`.
     expect(fileNameFor("Grösse & Gewicht: Übersicht")).toBe(
-      "grosse-gewicht-ubersicht.md",
+      "groesse-gewicht-uebersicht.md",
     );
+    expect(fileNameFor("Café crème")).toBe("cafe-creme.md");
     expect(fileNameFor("Straße")).toBe("strasse.md");
     expect(fileNameFor("!!!")).toBe("notiz.md");
   });

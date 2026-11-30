@@ -1,5 +1,6 @@
 import { useCallback, useId, useState } from "react";
-import { errorText, type Adapter } from "../lib/adapter.js";
+import { errorReason, errorText, type Adapter } from "../lib/adapter.js";
+import { suggestFileName } from "../lib/names.js";
 import { useI18n } from "../lib/i18n.js";
 import { ActionModal } from "../lib/ui/ActionModal.js";
 import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
@@ -29,18 +30,12 @@ export interface NewNoteProps {
   onToast: (message: string, isError?: boolean) => void;
 }
 
-/** A file name from the note's title (or heading); the server adds the folder. */
+/**
+ * A file name from the note's title (or heading); the server adds the
+ * folder. Follows the rule for new names (ADR 0063, lib/names.ts).
+ */
 export function fileNameFor(text: string): string {
-  const base = text
-    .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/ß/g, "ss")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 60)
-    .replace(/-+$/g, "");
-  return `${base || "notiz"}.md`;
+  return suggestFileName(text);
 }
 
 const LEVELS = ["public", "internal", "confidential", "secret"] as const;
@@ -87,15 +82,29 @@ export function NewNote(props: NewNoteProps): JSX.Element {
     setBusy(true);
     setRefusal(null);
     try {
-      const res = await adapter.callTool("create_section", {
-        file: fileNameFor(noteTitle.trim() || heading.trim()),
-        target_bundle: target,
-        // "" is the decision «no title of its own» (create_section).
-        note_title: noteTitle.trim(),
-        title: heading.trim(),
-        body: body.trim(),
-        classification,
-      });
+      const write = (file: string) =>
+        adapter.callTool("create_section", {
+          file,
+          target_bundle: target,
+          // "" is the decision «no title of its own» (create_section).
+          note_title: noteTitle.trim(),
+          title: heading.trim(),
+          body: body.trim(),
+          classification,
+        });
+      let res = await write(fileNameFor(noteTitle.trim() || heading.trim()));
+      // The name is taken in the bundle's inbox (ADR 0063): this window
+      // asks for no file name, so it takes the free one the server names,
+      // once. Before 2026-11-30 the section went into the waiting note.
+      if (res.isError && errorReason(res) === "inbox_name_taken") {
+        const error = res.structuredContent?.["error"] as
+          | { params?: { suggestion?: unknown } }
+          | undefined;
+        const suggestion = error?.params?.suggestion;
+        if (typeof suggestion === "string" && suggestion !== "") {
+          res = await write(suggestion);
+        }
+      }
       if (res.isError) {
         setRefusal(serverMessage(res, t("nn.failed")));
         return;

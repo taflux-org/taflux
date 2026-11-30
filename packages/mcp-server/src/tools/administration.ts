@@ -42,7 +42,11 @@ export function registerAdministrationTools(
       inputSchema: {
         file: z
           .string()
-          .describe("Destination path inside the bundle, ending in .md"),
+          .describe(
+            "Destination path inside the bundle, ending in .md. Its name " +
+              "uses only a-z, 0-9, - and _, starts and ends with a letter " +
+              "or digit, at most 60 characters (ADR 0063).",
+          ),
         markdown: z.string().describe("The full text of the incoming file"),
         classification: z.enum([
           "public",
@@ -458,7 +462,14 @@ export function registerAdministrationTools(
         "above. Bundles stand side by side; notes may point into any " +
         "other bundle. Human-only.",
       inputSchema: {
-        path: z.string().describe("Folder path, e.g. projekte/alpha"),
+        path: z
+          .string()
+          .describe(
+            "Folder path, e.g. projekte/alpha. A folder that does not " +
+              "exist yet uses only a-z, 0-9, - and _ in its name, starting " +
+              "and ending with a letter or digit, at most 60 characters " +
+              "(ADR 0063).",
+          ),
         readers: z
           .array(z.string())
           .optional()
@@ -566,7 +577,12 @@ export function registerAdministrationTools(
           .describe("Current path, usually in an inbox (<bundle>/inbox/)"),
         to: z
           .string()
-          .describe("Destination NAMESPACE, e.g. internal/guidelines"),
+          .describe(
+            "Destination NAMESPACE, e.g. internal/guidelines. A folder " +
+              "that does not exist yet is created; its name uses only " +
+              "a-z, 0-9, - and _, starts and ends with a letter or digit, " +
+              "at most 60 characters (ADR 0063).",
+          ),
         base_fingerprint: z
           .string()
           .optional()
@@ -623,7 +639,13 @@ export function registerAdministrationTools(
         "Human-only.",
       inputSchema: {
         from: z.string().describe("Path of the note to supersede"),
-        to: z.string().describe("Destination NAMESPACE, e.g. bundles/internal"),
+        to: z
+          .string()
+          .describe(
+            "Destination NAMESPACE, e.g. bundles/internal. A new folder's " +
+              "name uses only a-z, 0-9, - and _, starts and ends with a " +
+              "letter or digit, at most 60 characters (ADR 0063).",
+          ),
         dry_run: z
           .boolean()
           .optional()

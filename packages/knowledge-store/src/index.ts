@@ -368,6 +368,14 @@ export {
   type Principal,
 } from "./bundles.js";
 export {
+  NAME_MAX,
+  isAllowedName,
+  isAllowedFileName,
+  suggestName,
+  suggestFileName,
+} from "./names.js";
+
+export {
   ERROR_REASONS,
   TREE_FINDING_REASONS,
   REVIEW_REASONS,

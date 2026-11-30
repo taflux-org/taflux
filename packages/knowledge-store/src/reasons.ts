@@ -295,6 +295,10 @@ export const ERROR_REASONS = {
   roles_no_maintainer: ["path"],
   role_not_reader_maintainer: ["group", "path"],
   role_not_reader_confirmer: ["group", "path"],
+  // Names of new files and folders (ADR 0063).
+  file_name_invalid: ["name", "suggestion"],
+  folder_name_invalid: ["name", "suggestion"],
+  inbox_name_taken: ["file", "suggestion"],
   // Writing
   placement_child_needs_after: [],
   quarantine_quota: ["client", "open", "limit"],

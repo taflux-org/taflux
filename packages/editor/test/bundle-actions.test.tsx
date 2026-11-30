@@ -44,7 +44,9 @@ describe("the import form", () => {
     expect(suggestPath("Onboarding Guide.md")).toBe(
       "internal/imported/onboarding-guide.md",
     );
-    expect(suggestPath("Übersicht!.md")).toBe("internal/imported/bersicht.md");
+    // «Ü» as «ue» (ADR 0063); before 2026-11-30 the letter was dropped:
+    // `bersicht.md`.
+    expect(suggestPath("Übersicht!.md")).toBe("internal/imported/uebersicht.md");
 
     renderActions();
     fireEvent.change(screen.getByLabelText("Markdown file"), {

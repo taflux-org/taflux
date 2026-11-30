@@ -150,6 +150,7 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0060](0060-bundle-karte-am-letzten-commit-und-git-fuer-viele-dateien.md) | Manifeste und Rollen gelten am letzten Commit; der Schreibvorgang listet nur sein Bundle; git für viele Dateien | Accepted |
 | [0061](0061-den-baum-eines-commits-einmal-listen.md) | Den Baum eines Commits einmal je Lauf listen; ein Schreibvorgang listet nur den Ordner seines Bundles | Accepted |
 | [0062](0062-commit-ohne-den-index-von-git.md) | taflux committet ohne den Index von git und hält dabei dessen Sperre selbst | Accepted |
+| [0063](0063-regel-fuer-neue-namen.md) | Neue Datei- und Ordnernamen folgen einer Regel; ein belegter Name im Eingang wird abgelehnt | Accepted |
 
 ## Quellen zur Form
 

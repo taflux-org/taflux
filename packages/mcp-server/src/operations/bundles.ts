@@ -1,4 +1,5 @@
 import { inboxRoot } from "./inbox.js";
+import { assertNewFolderNames } from "./names.js";
 import { personIsAdmin } from "../roles.js";
 import {
   type RuleScope,
@@ -300,6 +301,9 @@ export async function createBundleOp(
       params: { path: ns },
     });
   }
+  // The folder may exist (it becomes a bundle) or come into being here;
+  // its new parts must follow the rule for new names (ADR 0063).
+  await assertNewFolderNames(fs, ns);
 
   // Bundles do not nest: an inner bundle's index.md would become a plain
   // subdirectory index of the outer one (OKF §8 forbids frontmatter there),

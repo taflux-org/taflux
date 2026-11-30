@@ -1058,6 +1058,9 @@ export type Key =
   | "nn.noBundles"
   | "srv.target_required"
   | "srv.target_unknown"
+  | "srv.file_name_invalid"
+  | "srv.folder_name_invalid"
+  | "srv.inbox_name_taken"
   | "srv.target_inbox_taken"
   | "srv.role_missing_maintainer"
   | "srv.role_missing_confirmer"
@@ -1694,6 +1697,18 @@ export interface ParamMap {
   };
   "nn.created": { file: string | number };
   "srv.target_unknown": { target: string | number };
+  "srv.file_name_invalid": {
+    name: string | number;
+    suggestion: string | number;
+  };
+  "srv.folder_name_invalid": {
+    name: string | number;
+    suggestion: string | number;
+  };
+  "srv.inbox_name_taken": {
+    file: string | number;
+    suggestion: string | number;
+  };
   "srv.target_inbox_taken": {
     folder: string | number;
     target: string | number;

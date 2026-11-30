@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { errorText, type Adapter } from "../lib/adapter.js";
+import { isAllowedFileName, suggestFileName, suggestName } from "../lib/names.js";
 import { BundlePicker, GENERAL_INBOX } from "./BundlePicker.js";
 import { useIsAdmin, useMayChangeAnywhere } from "../lib/bundle-rights.js";
 import { useI18n } from "../lib/i18n.js";
@@ -209,14 +210,15 @@ git commit -m "Revert the last 2 commits"`}
   );
 }
 
-/** Suggests a bundle path for a file name; the user can correct it. */
+/**
+ * Suggests a bundle path for a file name; the user can correct it. The
+ * name follows the rule for new names (ADR 0063): «Übersicht» is
+ * `uebersicht`; until 2026-11-30 the letter was dropped (`bersicht`).
+ */
 export function suggestPath(filename: string): string {
-  const base = filename
-    .replace(/\.[^.]+$/, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-  return `internal/imported/${base || "untitled"}.md`;
+  const stem = filename.replace(/\.[^.]+$/, "");
+  const base = /[\p{L}\p{N}]/u.test(stem) ? suggestName(stem) : "untitled";
+  return `internal/imported/${base}.md`;
 }
 
 function ImportForm(props: {
@@ -249,6 +251,16 @@ function ImportForm(props: {
     }
     if (!path.trim()) {
       props.onToast(t("ba.needPath"), true);
+      return;
+    }
+    // Checked here as on the server (ADR 0063), so the allowed name shows
+    // before anything is sent.
+    const name = path.trim().replace(/^.*\//, "");
+    if (!isAllowedFileName(name)) {
+      props.onToast(
+        t("srv.file_name_invalid", { name, suggestion: suggestFileName(name) }),
+        true,
+      );
       return;
     }
     setBusy(true);
