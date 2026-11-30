@@ -840,6 +840,27 @@ export class SystemGit implements GitPort {
     return parseLsTree(stdout);
   }
 
+  /**
+   * Like `treeAt`, but only for these paths: files by their path, folders
+   * with everything below them (ADR 0066). One `git ls-tree` per 500 paths;
+   * `--literal-pathspecs`, so `*` or `[` in a name is no pattern. For a
+   * small pass, which needs a few files and folders of a commit, not every
+   * one of its files.
+   */
+  async treeAtPaths(sha: string, paths: readonly string[]): Promise<{ paths: string[]; blobs: Map<string, string> }> {
+    assertSha(sha);
+    const out = { paths: [] as string[], blobs: new Map<string, string>() };
+    const plain = [...new Set(paths)].filter((p) => p !== "" && !/[\n\r]/.test(p));
+    for (let i = 0; i < plain.length; i += TREE_PATHS_PER_CALL) {
+      const part = plain.slice(i, i + TREE_PATHS_PER_CALL);
+      const { stdout } = await this.git(["--literal-pathspecs", "ls-tree", "-r", "-z", sha, "--", ...part]);
+      const got = parseLsTree(stdout);
+      out.paths.push(...got.paths);
+      for (const [k, v] of got.blobs) out.blobs.set(k, v);
+    }
+    return out;
+  }
+
   /** True if `sha` names a commit this repository has. Read-only. */
   async hasCommit(sha: string): Promise<boolean> {
     if (!/^[0-9a-f]{7,64}$/.test(sha)) return false;
@@ -1286,6 +1307,9 @@ function parseLsTree(stdout: string): { paths: string[]; blobs: Map<string, stri
  * Exported for the test that reads on both sides of it.
  */
 export const SHOW_MANY_BY_BLOB = 50;
+
+/** Paths per `git ls-tree` in `treeAtPaths`: well below the argument limit. */
+const TREE_PATHS_PER_CALL = 500;
 
 function assertSha(sha: string): void {
   if (!/^[0-9a-f]{7,64}$/.test(sha)) {

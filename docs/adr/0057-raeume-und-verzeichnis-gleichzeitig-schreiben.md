@@ -6,6 +6,8 @@ Accepted, 2026-11-29, vom Nutzer so entschieden (Gespräch vom 2026-11-29),
 unter Bedingungen, die vor der Messung festgelegt wurden: Es bleibt nur,
 wenn es den vollen Lauf um mindestens 23 % verkürzt und höchstens 1 000 MB
 mehr Speicher braucht. Gemessen: 39 % und 790 MB (Consequences).
+Punkt 3 superseded by [ADR 0066](0066-kleiner-lauf-ohne-den-ganzen-baum.md),
+2026-11-30: Die Grenze zählt die Notizen, die ein Lauf liest.
 
 ## Context
 

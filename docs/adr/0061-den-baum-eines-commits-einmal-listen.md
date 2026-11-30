@@ -6,6 +6,9 @@ Accepted, 2026-11-30, vom Nutzer so entschieden (Stelle 1, Teil 3
 «Indexdienst», Gespräch vom 2026-11-29). Grenze, vor der Messung
 festgelegt: «gross − klein» sinkt um mindestens 0,15 s je Schreibvorgang
 (Antwort und Lauf des Indexdienstes danach). Gemessen: siehe Consequences.
+Punkt 1 für den kleinen Lauf superseded by
+[ADR 0066](0066-kleiner-lauf-ohne-den-ganzen-baum.md), 2026-11-30: Er
+liest nur die Dateien und Ordner, die er braucht.
 
 ## Context
 

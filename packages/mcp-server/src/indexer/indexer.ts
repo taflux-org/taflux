@@ -127,17 +127,18 @@ export interface IndexerOptions {
    */
   noteWorkers?: { script?: URL | null; count?: number; threshold?: number };
   /**
-   * Up to this many notes in the repository the spaces write at the same
-   * time (ADR 0057); above it one after another, as before. Default
+   * Up to this many notes read by a pass the spaces write at the same time
+   * (ADR 0057; counted per pass since ADR 0066); above it one after another,
+   * as before. Default
    * `PARALLEL_WRITE_NOTES`; a test sets 0 for the old way.
    */
   parallelWriteNotes?: number;
 }
 
 /**
- * Up to this many notes the spaces write at the same time (ADR 0057). The
- * rows of every space are held until they write: measured 2026-11-29, 790
- * MB more at 10 000 notes and two spaces. Above it, each space works out
+ * Up to this many notes read by a pass the spaces write at the same time
+ * (ADR 0057, ADR 0066). The rows of every space are held until they write:
+ * measured 2026-11-29, 790 MB more at 10 000 notes and two spaces. Above it, each space works out
  * and writes its rows before the next, as before; writing in portions
  * within the one transaction could lift this bound.
  */
@@ -169,6 +170,11 @@ export interface PassReport {
    * with git. Such a pass writes no log line (Aufgabe B, 2026-11-23).
    */
   idle: boolean;
+  /**
+   * Whether the spaces wrote at the same time (ADR 0057): up to
+   * PARALLEL_WRITE_NOTES notes read by the pass (ADR 0066).
+   */
+  together?: boolean;
 }
 
 interface Target {
@@ -377,8 +383,14 @@ export class Indexer {
     // after another, while the machine waited: 26 of 29 s of a full pass
     // at 10 000 notes and two spaces were writing.
     const writes: (() => Promise<void>)[] = [];
-    const notesInRepo = (await tree.listFiles(".")).filter(isKnowledgeFile).length;
-    const together = notesInRepo <= (this.opts.parallelWriteNotes ?? PARALLEL_WRITE_NOTES);
+    // The spaces write at the same time up to PARALLEL_WRITE_NOTES notes
+    // read by this pass (ADR 0066; ADR 0057 counted every note of the
+    // repository): the rows held until the writing are those of the notes
+    // the pass reads. A small pass so writes at the same time without
+    // listing every file of the commit.
+    const together =
+      (await this.notesThisPassReads(tree, head)) <= (this.opts.parallelWriteNotes ?? PARALLEL_WRITE_NOTES);
+    report.together = together;
     for (const t of ordered) {
       const space = policy.spaces.find((s) => s.name === t.config.name)!;
       const r = await this.passFor(t, space, tree, head, together ? { defer: (w) => writes.push(w) } : {});
@@ -491,10 +503,14 @@ export class Indexer {
       reread.size === 0
         ? []
         : await (async () => {
-            const b = await this.once(tree, "bundles", () => loadBundleMap(tree));
-            return (await tree.listFiles(".")).filter(
-              (p) => isKnowledgeFile(p) && reread.has(b.bundleOf(p)?.bundle_id ?? ""),
-            );
+            const b = await this.bundlesAt(tree);
+            // Each bundle's own folder (ADR 0066); the notes outside every
+            // bundle, or a bundle at the root, need the whole list.
+            const dirs = [...reread].map((id) => b.all().find((x) => x.bundle_id === id)?.path ?? "");
+            const listed = dirs.some((d) => d === "")
+              ? await tree.listFiles(".")
+              : (await Promise.all(dirs.map((d) => tree.listFiles(d)))).flat();
+            return listed.filter((p) => isKnowledgeFile(p) && reread.has(b.bundleOf(p)?.bundle_id ?? ""));
           })();
     let changes: ChangedPath[] = [];
     if (!full) {
@@ -519,13 +535,33 @@ export class Indexer {
     let structural = full || effects.includes("full");
     const metaChanged = effects.some((e) => e !== "none");
 
-    const bundles = await this.once(tree, "bundles", () => loadBundleMap(tree));
-    // The blob hash of every file at this commit (the one `git ls-tree` of
-    // this pass, shared with the paths and the reads: `GitTreeFileSystem`), and
-    // the structure the edges depend on: the key of `cache.note_edges`
-    // (ADR 0053, per note since ADR 0055).
-    const blobs = await tree.blobs();
-    const structure = await this.once(tree, "edgeContext", async () => edgeContextOf(blobs));
+    const bundles = await this.bundlesAt(tree);
+    // The blob hashes the pass needs, and the structure the edges depend on:
+    // the key of `cache.note_edges` (ADR 0053, per note since ADR 0055).
+    // A full pass, or one after a changed manifest, takes every file of the
+    // commit (one `git ls-tree`, shared with the paths and the reads). A
+    // small pass asks only for the notes it reads, their manifests and
+    // `schema/` (ADR 0066): until then it listed every file of the commit,
+    // which grew with them (+22 ms per pass at 100 000 notes).
+    const whole = structural || effects.includes("bundle");
+    const blobs = new Map<string, string>(whole ? await tree.blobs() : []);
+    const need = async (paths: readonly string[]): Promise<void> => {
+      if (whole) return;
+      const ask = new Set<string>();
+      for (const p of paths) {
+        if (!blobs.has(p)) ask.add(p);
+        const own = bundles.bundleOf(p);
+        if (own) {
+          const m = manifestPathFor(own.path);
+          if (!blobs.has(m)) ask.add(m);
+        }
+      }
+      if (ask.size > 0) for (const [k, v] of await tree.blobsOf([...ask])) blobs.set(k, v);
+    };
+    const structure = await this.once(tree, "edgeContext", async () =>
+      // Only paths under `schema/` count (`edgeContextOf`): the same hash.
+      edgeContextOf(whole ? blobs : await tree.blobsOf(await tree.listFiles("schema"))),
+    );
     // The context depends on the note's folder only (its bundle): one hash
     // per folder, not per note (100 000 notes in one folder).
     const contextOfDir = new Map<string, string>();
@@ -564,15 +600,18 @@ export class Indexer {
       if (quick) return quick;
       const every = (await tree.listFiles(".")).filter(isKnowledgeFile);
       await tree.prefetch(every);
+      await need(every);
       await this.workOut(tree, every, blobs, bundles);
       return sectionLocator(tree, bundles, undefined, this.idsOnly);
     });
 
-    const all = (await tree.listFiles(".")).filter(isKnowledgeFile);
+    // Every note of the commit, only where it is needed (ADR 0066): a full
+    // pass, and edges when the directory cannot name the notes to read.
+    const allNotes = async (): Promise<string[]> => (await tree.listFiles(".")).filter(isKnowledgeFile);
     let toRead: string[];
     let removed: string[];
     if (structural) {
-      toRead = all;
+      toRead = await allNotes();
       removed = [];
     } else {
       toRead = changes
@@ -608,6 +647,7 @@ export class Indexer {
     // pass for a bundle of 10 000 notes (ADR 0055), and the same for any
     // commit that changes thousands of notes.
     await tree.prefetch(toRead);
+    await need(toRead);
     await this.workOut(tree, toRead, blobs, bundles);
     const refsOf: UnresolvedEdge[][] = [];
     for (const rel of toRead) {
@@ -678,9 +718,11 @@ export class Indexer {
       // unchanged since then and points at none of them. Until 2026-11-29
       // every note's edges were read: 1.3 s of a write at 100 000 notes.
       const narrowed = await this.notesWithEdgesTo(marker!, [...changedIds]);
+      if (narrowed) await need(narrowed);
       const rest = narrowed
         ? narrowed.filter((rel) => !own.has(rel) && blobs.has(rel) && isKnowledgeFile(rel))
-        : all.filter((rel) => !own.has(rel));
+        : (await allNotes()).filter((rel) => !own.has(rel));
+      if (!narrowed) await need(rest);
       const cached = useCache
         ? await this.cachedEdges(space.name, rest.flatMap((rel) => keyOf(rel) ?? []))
         : new Map<string, UnresolvedEdge[]>();
@@ -917,6 +959,67 @@ export class Indexer {
   }
   private diffSince(from: string, to: string): Promise<ChangedPath[]> {
     return this.memoGit(`diff\u0000${from}\u0000${to}`, () => this.opts.git.diffNameStatus(from, to));
+  }
+
+  /**
+   * The bundle map at a commit (ADR 0066): the one of the last commit it
+   * was read for, if no manifest and not `schema/roles.md` changed between
+   * the two (`git diff`); else read from the commit's manifests, which needs
+   * the list of every file. The server keeps its map the same way
+   * (`committedBundleMap`, ADR 0060). Once per view of a commit.
+   */
+  private keptBundles: { commit: string; map: Promise<BundleMap> } | undefined;
+  private bundlesAt(tree: GitTreeFileSystem): Promise<BundleMap> {
+    return this.once(tree, "bundles", async () => {
+      const kept = this.keptBundles;
+      if (kept?.commit === tree.sha) return kept.map;
+      if (kept) {
+        try {
+          const changes = await this.diffSince(kept.commit, tree.sha);
+          const touches = changes.some((c) =>
+            [c.path, c.from].some((p) => p !== undefined && (MAP_FILE_RE.test(p) || p === "schema/roles.md")),
+          );
+          if (!touches) {
+            const map = await kept.map;
+            this.keptBundles = { commit: tree.sha, map: Promise.resolve(map) };
+            return map;
+          }
+        } catch {
+          // A commit git does not know: read it.
+        }
+      }
+      const map = loadBundleMap(tree);
+      this.keptBundles = { commit: tree.sha, map };
+      map.catch(() => {
+        if (this.keptBundles?.map === map) this.keptBundles = undefined;
+      });
+      return map;
+    });
+  }
+
+  /**
+   * How many notes this pass reads, at most over the spaces (ADR 0066): the
+   * notes changed since a space's marker; every note of the commit for a
+   * full pass, a pass after a changed manifest or «Bundle neu einlesen»,
+   * which list every file anyway. Decides whether the spaces write at the
+   * same time (ADR 0057).
+   */
+  private async notesThisPassReads(tree: GitTreeFileSystem, head: string): Promise<number> {
+    const every = async (): Promise<number> => (await tree.listFiles(".")).filter(isKnowledgeFile).length;
+    if (this.rereadNow.bundles.size > 0) return every();
+    let most = 0;
+    for (const t of this.targets) {
+      const marker = await t.index.indexedCommit();
+      if (this.forceFull.has(t.config.name) || marker === null || !(await this.hasCommit(marker))) return every();
+      if (marker === head) continue;
+      const changes = await this.diffSince(marker, head);
+      const effects = changes.flatMap((c) =>
+        c.from !== undefined ? [structureEffect(c.path), structureEffect(c.from)] : [structureEffect(c.path)],
+      );
+      if (effects.includes("full") || effects.includes("bundle")) return every();
+      most = Math.max(most, changes.filter((c) => c.status !== "D" && isKnowledgeFile(c.path)).length);
+    }
+    return most;
   }
 
   /**
@@ -1701,11 +1804,14 @@ export class Indexer {
       throw new TafluxBundleUnknown(bundleId);
     }
     const unitAt = async (tree: GitTreeFileSystem) => {
-      const bundles = await loadBundleMap(tree);
-      const files = (await tree.listFiles(".")).filter(
+      const bundles = await this.bundlesAt(tree);
+      const own = outside ? undefined : bundles.all().find((b) => b.bundle_id === bundleId);
+      // The bundle's own folder (ADR 0066); the notes outside every bundle,
+      // or a bundle at the root, need every file of the commit.
+      const listed = own && own.path !== "" ? await tree.listFiles(own.path) : await tree.listFiles(".");
+      const files = listed.filter(
         (p) => isKnowledgeFile(p) && (bundles.bundleOf(p)?.bundle_id ?? "") === bundleId,
       );
-      const own = outside ? undefined : bundles.all().find((b) => b.bundle_id === bundleId);
       return { bundles, files, prefix: own ? own.path : null };
     };
     const scopeOf = (files: string[], prefix: string | null) => ({
@@ -1781,7 +1887,7 @@ export class Indexer {
       if (commit && (await store.layout()) === CATALOG_LAYOUT) {
         const tree = new GitTreeFileSystem(this.opts.git, commit);
         const { bundles, files } = await unitAt(tree);
-        const blobs = await tree.blobs();
+        const blobs = await tree.blobsOf(files);
         await tree.prefetch(files);
         const notes: CatalogNote[] = [];
         for (const p of files) {
@@ -1815,6 +1921,7 @@ export class Indexer {
           // written anew with its own bundle, not dropped: otherwise it would
           // be missing from the directory until that bundle's check.
           const own = new Set(files);
+          for (const [k, v] of await tree.blobsOf(differ.filter((p) => !own.has(p)))) blobs.set(k, v);
           const elsewhere = differ.filter((p) => !own.has(p) && blobs.has(p) && isKnowledgeFile(p));
           await tree.prefetch(elsewhere);
           const moved: CatalogNote[] = [];
@@ -2036,17 +2143,39 @@ export class Indexer {
         }),
       );
     }
-    const blobs = await tree.blobs();
-    const bundles = await this.once(tree, "bundles", () => loadBundleMap(tree));
+    const bundles = await this.bundlesAt(tree);
+    const bundleChanged =
+      !full &&
+      marker !== head &&
+      changes.some((c) => [c.path, ...(c.from ? [c.from] : [])].some((p) => structureEffect(p) === "bundle"));
+    // Every file's blob for a full pass, the first comparison of this process
+    // and a changed manifest; else only those of the notes this pass reads
+    // and compares (ADR 0066), without listing every file of the commit.
+    const whole = full || !this.catalog.compared || bundleChanged;
+    const blobs = new Map<string, string>(whole ? await tree.blobs() : []);
+    const need = async (paths: readonly string[]): Promise<void> => {
+      if (whole) return;
+      const ask = paths.filter((p) => !blobs.has(p));
+      if (ask.length > 0) for (const [k, v] of await tree.blobsOf(ask)) blobs.set(k, v);
+    };
+    /** The notes of these bundles at `head`: their folders, or every file for `''` or a root bundle. */
+    const notesOf = async (ids: ReadonlySet<string>): Promise<string[]> => {
+      const dirs = [...ids].map((id) => bundles.all().find((b) => b.bundle_id === id)?.path ?? "");
+      const listed = whole || dirs.some((d) => d === "")
+        ? await tree.listFiles(".")
+        : (await Promise.all(dirs.map((d) => tree.listFiles(d)))).flat();
+      return listed.filter((p) => isKnowledgeFile(p) && ids.has(bundles.bundleOf(p)?.bundle_id ?? ""));
+    };
     // A changed manifest: the notes of that bundle, as in `passFor` (ADR 0055).
     let moved: string[] = [];
-    if (!full && marker !== head && changes.some((c) => [c.path, ...(c.from ? [c.from] : [])].some((p) => structureEffect(p) === "bundle"))) {
+    if (bundleChanged) {
       const found = await this.notesWhoseBundleChanged(tree, marker!, bundles, blobs);
       if (found === undefined) full = true;
       else moved = found;
     }
     const build = async (paths: string[]): Promise<CatalogNote[]> => {
       const out: CatalogNote[] = [];
+      await need(paths);
       await tree.prefetch(paths);
       await this.workOut(tree, paths, blobs, bundles);
       for (const p of paths) {
@@ -2073,9 +2202,8 @@ export class Indexer {
       }
       return out;
     };
-    const knowledge = [...blobs.keys()].filter(isKnowledgeFile);
     if (full) {
-      const built = await build(knowledge);
+      const built = await build([...blobs.keys()].filter(isKnowledgeFile));
       await store.apply({
         commit: head,
         replaceAll: true,
@@ -2089,8 +2217,7 @@ export class Indexer {
     }
     // «Bundle neu einlesen» (ADR 0064): its notes again, in the directory too.
     const reread = this.rereadNow.bundles;
-    const again =
-      reread.size === 0 ? [] : knowledge.filter((p) => reread.has(bundles.bundleOf(p)?.bundle_id ?? ""));
+    const again = reread.size === 0 ? [] : await notesOf(reread);
     if (marker === head && again.length > 0) {
       await store.apply({ commit: head, removed: [], notes: await build(again) });
     }
@@ -2130,10 +2257,11 @@ export class Indexer {
           ].map((p) => bundles.bundleOf(p)?.bundle_id ?? ""),
         )
       : undefined;
-    const inScope = (p: string): boolean =>
-      wrote === undefined || wrote.has(bundles.bundleOf(p)?.bundle_id ?? "");
+    const compare =
+      wrote === undefined ? [...blobs.keys()].filter(isKnowledgeFile) : await notesOf(wrote);
     const held = wrote === undefined ? await store.blobs() : await store.blobsOf([...wrote]);
-    const differ = knowledge.filter((p) => inScope(p) && held.get(p) !== blobs.get(p));
+    await need([...compare, ...held.keys()]);
+    const differ = compare.filter((p) => held.get(p) !== blobs.get(p));
     const extra = [...held.keys()].filter((p) => !blobs.has(p));
     if (differ.length || extra.length) {
       this.log(
@@ -2170,6 +2298,9 @@ export class Indexer {
  * bundle only, which `noteEdgeContext` adds. Until then a change to one
  * manifest made every entry useless.
  */
+/** A bundle manifest, wherever it lies (the bundle map reads them). */
+const MAP_FILE_RE = /(^|\/)\.taflux\.yaml$/;
+
 export function edgeContextOf(blobs: ReadonlyMap<string, string>): string {
   const parts = [...blobs]
     .filter(([path]) => {
