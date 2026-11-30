@@ -118,13 +118,8 @@ const ALLOWED: Record<string, Record<string, string>> = {
       "2026-11-27 (ADR 0047, E2) also the fingerprint of both ends, a " +
       "hash that leaves the method only as the status of an exception " +
       "(docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7)",
-    rowByKey:
-      "fetches a row by a key that a filtered arm produced; `query` checks " +
-      "the bundle of every row a second time; the counts (`touchedRows`) " +
-      "run in the index service per trust space (ADR 0007, 0009 point 8)",
-    stage:
-      "table of contents of a file that is already a hit, so already " +
-      "inside a readable bundle",
+    // `rowsByKeys` and `stage` are not on the list: they name the bundles
+    // of the hits themselves (ADR 0069).
     classify:
       "classification per trust space, run by the index service; returns a " +
       "level, never a section (ADR 0007, point 7)",
