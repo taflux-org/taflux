@@ -1330,14 +1330,24 @@ export class PostgresVecIndex implements IndexPort {
       );
       askedFp = (own.rows[0] as { fingerprint: string | null } | undefined)?.fingerprint ?? null;
     }
-    for (const r of rows) {
+    // Every far end in one statement, not one per edge (ADR 0069): each
+    // statement searches every partition, because `edges` does not know the
+    // far end's bundle; one per edge cost that once per edge.
+    type Far = { file: string; section_id: string; title: string; validity: string; trust: string; fingerprint: string | null };
+    const far = new Map<string, Far>();
+    if (rows.length > 0) {
       const res = await this.pool.query(
-        "SELECT title, validity, trust, fingerprint FROM docs WHERE file = $1 AND section_id = $2",
-        [r.file, r.section_id],
+        `SELECT file, section_id, title, validity, trust, fingerprint FROM docs
+          WHERE (file, section_id) IN (SELECT * FROM unnest($1::text[], $2::text[]))`,
+        [rows.map((r) => r.file), rows.map((r) => r.section_id)],
       );
-      const row = res.rows[0] as
-        | { title: string; validity: string; trust: string; fingerprint: string | null }
-        | undefined;
+      for (const f of res.rows as Far[]) {
+        const key = keyOf(f.file, f.section_id);
+        if (!far.has(key)) far.set(key, f);
+      }
+    }
+    for (const r of rows) {
+      const row = far.get(keyOf(r.file, r.section_id));
       const hit: EdgeHit = {
         file: r.file,
         section_id: r.section_id,
@@ -1497,7 +1507,10 @@ export class PostgresVecIndex implements IndexPort {
     const validity = opts.anyValidity ? "TRUE" : "validity = 'current'";
     const ex = probe?.explain;
     const tFts = performance.now();
-    const ftsKeys = await this.ftsRankList(q, mode, bundles, validity, only);
+    // The bundle of every key, from the arms' own rows: `rowsByKeys` reads
+    // the candidates in their partitions only.
+    const bundleOf = new Map<string, string>();
+    const ftsKeys = await this.ftsRankList(q, mode, bundles, validity, only, bundleOf);
     const tVec = performance.now();
     const dist = ex ? new Map<string, number>() : undefined;
     const mean: { cosine?: number } = {};
@@ -1508,6 +1521,7 @@ export class PostgresVecIndex implements IndexPort {
       validity,
       only,
       ex ? { dist, ms: ex.ms, mean } : undefined,
+      bundleOf,
     );
     if (ex) {
       ex.ms.fts = tVec - tFts;
@@ -1520,9 +1534,13 @@ export class PostgresVecIndex implements IndexPort {
     }
     const fused = fuseAndRank([{ keys: ftsKeys }, { keys: vecKeys }]);
 
+    // All candidates in one statement, in their bundles' partitions only
+    // (ADR 0069): a statement per candidate without its bundle searches
+    // every partition each time, with 1 000 bundles about 5 s per search.
+    const rows = await this.rowsByKeys(fused.map((f) => f.key), bundleOf);
     const candidates: { row: DocRow; score: number }[] = [];
     for (const { key, score } of fused) {
-      const row = await this.rowByKey(key);
+      const row = rows.get(key);
       if (!row) continue;
       if (!opts.anyValidity && row.validity !== "current") continue;
       if (onlyKeys && !onlyKeys.has(key)) continue;
@@ -1620,6 +1638,8 @@ export class PostgresVecIndex implements IndexPort {
     bundles: readonly string[],
     validity = "validity = 'current'",
     only?: readonly { file: string; section_id: string }[],
+    /** Filled with each key's bundle, for `rowsByKeys`. */
+    bundleOf?: Map<string, string>,
   ): Promise<string[]> {
     return this.bm25Keys(
       q,
@@ -1627,6 +1647,7 @@ export class PostgresVecIndex implements IndexPort {
       this.poolSize,
       bundles,
       only,
+      bundleOf,
     );
   }
 
@@ -1669,6 +1690,8 @@ export class PostgresVecIndex implements IndexPort {
     bundles?: readonly string[],
     /** Only these sections (the editor's filters); see QueryOptions.only. */
     only?: readonly { file: string; section_id: string }[],
+    /** Filled with each key's bundle, for `rowsByKeys`. */
+    bundleOf?: Map<string, string>,
   ): Promise<string[]> {
     text = await this.searchWords(withoutExtraStopwords(text, this.fts?.extraStopwords));
     if (!hasWord(text)) return [];
@@ -1680,7 +1703,7 @@ export class PostgresVecIndex implements IndexPort {
     const onlyAt = params.length + 1;
     if (only) params.push(only.map((o) => o.file), only.map((o) => o.section_id));
     const res = await this.pool.query(
-      `SELECT file, section_id
+      `SELECT file, section_id, bundle_id
          FROM docs
         WHERE (title ||| $1::pdb.boost(5)
                OR section_id ||| $1::pdb.boost(5)
@@ -1692,9 +1715,7 @@ export class PostgresVecIndex implements IndexPort {
         LIMIT $3`,
       params,
     );
-    return (res.rows as { file: string; section_id: string }[]).map((r) =>
-      keyOf(r.file, r.section_id),
-    );
+    return keysOf(res.rows as DistRow[], undefined, bundleOf);
   }
 
   /** Vector arm: cosine KNN with the same pre-filters; keys, best first. */
@@ -1710,6 +1731,8 @@ export class PostgresVecIndex implements IndexPort {
       ms: { embed: number; mean: number };
       mean?: { cosine?: number };
     },
+    /** Filled with each key's bundle, for `rowsByKeys`. */
+    bundleOf?: Map<string, string>,
   ): Promise<string[]> {
     const t0 = performance.now();
     const [qvec] = await this.embedder.embed([q], "query");
@@ -1717,8 +1740,8 @@ export class PostgresVecIndex implements IndexPort {
     if (!qvec) return [];
     const condition = `${validity} AND ${trustCondition(mode)}`;
     const keys = only
-      ? await this.exactVectorKeys(qvec, condition, this.poolSize, bundles, only, probe?.dist)
-      : await this.vectorKeys(qvec, condition, this.poolSize, bundles, probe?.dist);
+      ? await this.exactVectorKeys(qvec, condition, this.poolSize, bundles, only, probe?.dist, bundleOf)
+      : await this.vectorKeys(qvec, condition, this.poolSize, bundles, probe?.dist, bundleOf);
     if (probe?.mean) {
       // The measuring aid only: how similar the request is to every
       // section it could find, on average. A full scan, so never on the
@@ -1753,16 +1776,18 @@ export class PostgresVecIndex implements IndexPort {
     only: readonly { file: string; section_id: string }[],
     /** Filled with each key's cosine distance (the measuring aid only). */
     dist?: Map<string, number>,
+    /** Filled with each key's bundle, for `rowsByKeys`. */
+    bundleOf?: Map<string, string>,
   ): Promise<string[]> {
     const res = await this.pool.query(
       `WITH allowed AS MATERIALIZED (
-         SELECT file, section_id, embedding, id
+         SELECT file, section_id, bundle_id, embedding, id
            FROM docs
           WHERE ${condition}
             AND bundle_id = ANY($3::text[])
             AND (file, section_id) IN (SELECT * FROM unnest($4::text[], $5::text[]))
        )
-       SELECT file, section_id${dist ? `, (embedding <=> $1::halfvec(${this.layout.full}))::float8 AS dist` : ""} FROM allowed
+       SELECT file, section_id, bundle_id${dist ? `, (embedding <=> $1::halfvec(${this.layout.full}))::float8 AS dist` : ""} FROM allowed
         ORDER BY embedding <=> $1::halfvec(${this.layout.full}), id
         LIMIT $2`,
       [
@@ -1773,7 +1798,7 @@ export class PostgresVecIndex implements IndexPort {
         only.map((o) => o.section_id),
       ],
     );
-    return keysOf(res.rows as DistRow[], dist);
+    return keysOf(res.rows as DistRow[], dist, bundleOf);
   }
 
   /**
@@ -1789,6 +1814,8 @@ export class PostgresVecIndex implements IndexPort {
     bundles?: readonly string[],
     /** Filled with each key's cosine distance (the measuring aid only). */
     dist?: Map<string, number>,
+    /** Filled with each key's bundle, for `rowsByKeys`. */
+    bundleOf?: Map<string, string>,
   ): Promise<string[]> {
     const c = this.layout.coarse;
     const coarseQ = toVectorLiteral(coarseOf(qvec, c));
@@ -1799,8 +1826,8 @@ export class PostgresVecIndex implements IndexPort {
     const bundleParam = bundles ? [[...bundles]] : [];
     const res = isTwoPass(this.layout)
       ? await this.pool.query(
-          `SELECT file, section_id${dist ? `, (embedding <=> $3::halfvec(${this.layout.full}))::float8 AS dist` : ""} FROM (
-             SELECT file, section_id, embedding, id
+          `SELECT file, section_id, bundle_id${dist ? `, (embedding <=> $3::halfvec(${this.layout.full}))::float8 AS dist` : ""} FROM (
+             SELECT file, section_id, bundle_id, embedding, id
                FROM docs
               WHERE ${condition}
                 ${bundleCondition(5)}
@@ -1818,7 +1845,7 @@ export class PostgresVecIndex implements IndexPort {
           ],
         )
       : await this.pool.query(
-          `SELECT file, section_id${dist ? `, (${coarseExpr(c)} <=> $1::halfvec(${c}))::float8 AS dist` : ""}
+          `SELECT file, section_id, bundle_id${dist ? `, (${coarseExpr(c)} <=> $1::halfvec(${c}))::float8 AS dist` : ""}
              FROM docs
             WHERE ${condition}
               ${bundleCondition(3)}
@@ -1826,16 +1853,46 @@ export class PostgresVecIndex implements IndexPort {
             LIMIT $2`,
           [coarseQ, limit, ...bundleParam],
         );
-    return keysOf(res.rows as DistRow[], dist);
+    return keysOf(res.rows as DistRow[], dist, bundleOf);
   }
 
-  private async rowByKey(key: string): Promise<DocRow | undefined> {
-    const [file, section_id] = key.split(KEY_SEP);
+  /**
+   * The rows of the given keys, read in one statement and only in the
+   * partitions of their bundles (`bundleOf`, filled by the arms), so a
+   * search reads a few dozen partitions, whether the asker may read 10
+   * bundles or 1 000 (ADR 0069).
+   * The callers keep their own order (the ranking), not the database's.
+   * `query` checks the bundle of every row a second time.
+   */
+  private async rowsByKeys(
+    keys: readonly string[],
+    bundleOf: ReadonlyMap<string, string>,
+  ): Promise<Map<string, DocRow>> {
+    const out = new Map<string, DocRow>();
+    // A key whose bundle the arms did not name is not read: a row comes
+    // only from a partition an arm found it in (fail-closed; cannot happen
+    // today, every arm row carries its bundle_id, NOT NULL in docs).
+    const known = keys.filter((k) => bundleOf.has(k));
+    if (known.length === 0) return out;
+    const files: string[] = [];
+    const ids: string[] = [];
+    for (const k of known) {
+      const [file, section_id] = k.split(KEY_SEP);
+      files.push(file!);
+      ids.push(section_id!);
+    }
+    const bundles = [...new Set(known.map((k) => bundleOf.get(k)!))];
     const res = await this.pool.query(
-      "SELECT * FROM docs WHERE file=$1 AND section_id=$2",
-      [file, section_id],
+      `SELECT * FROM docs
+        WHERE bundle_id = ANY($1::text[])
+          AND (file, section_id) IN (SELECT * FROM unnest($2::text[], $3::text[]))`,
+      [bundles, files, ids],
     );
-    return res.rows[0] as DocRow | undefined;
+    for (const row of res.rows as DocRow[]) {
+      const key = keyOf(row.file, row.section_id);
+      if (!out.has(key)) out.set(key, row);
+    }
+    return out;
   }
 
   /**
@@ -1868,22 +1925,25 @@ export class PostgresVecIndex implements IndexPort {
       return hit;
     });
 
+    // One statement for the table of contents of every hit file, in the
+    // hits' bundles only (ADR 0069): a statement per file without the
+    // bundle searches every partition.
     const files = [...new Set(ranked.map((c) => c.row.file))];
-    const toc: TocEntry[] = [];
-    for (const file of files) {
+    const sectionsOf = new Map<string, { section_id: string; title: string; depth: number }[]>(
+      files.map((f) => [f, []]),
+    );
+    if (files.length > 0) {
       const res = await this.pool.query(
-        "SELECT section_id, title, depth FROM docs WHERE file=$1 ORDER BY id",
-        [file],
+        `SELECT file, section_id, title, depth FROM docs
+          WHERE bundle_id = ANY($1::text[]) AND file = ANY($2::text[])
+          ORDER BY file, id`,
+        [[...new Set(ranked.map((c) => c.row.bundle_id ?? ""))], files],
       );
-      toc.push({
-        file,
-        sections: res.rows as {
-          section_id: string;
-          title: string;
-          depth: number;
-        }[],
-      });
+      for (const r of res.rows as { file: string; section_id: string; title: string; depth: number }[]) {
+        sectionsOf.get(r.file)?.push({ section_id: r.section_id, title: r.title, depth: r.depth });
+      }
     }
+    const toc: TocEntry[] = files.map((file) => ({ file, sections: sectionsOf.get(file)! }));
     return { hits, toc };
   }
 
@@ -1965,15 +2025,18 @@ export class PostgresVecIndex implements IndexPort {
     text: string,
     limit: number,
   ): Promise<DocRow[] | undefined> {
-    const ftsKeys = await this.classifyFtsKeys(text, limit);
+    const bundleOf = new Map<string, string>();
+    const ftsKeys = await this.classifyFtsKeys(text, limit, bundleOf);
     const [qvec] = await this.embedder.embed([text], "query");
     if (!qvec) return undefined;
-    const vecKeys = await this.classifyVecKeys(qvec, limit);
-    const fused = fuseAndRank([{ keys: ftsKeys }, { keys: vecKeys }]);
+    const vecKeys = await this.classifyVecKeys(qvec, limit, bundleOf);
+    const fused = fuseAndRank([{ keys: ftsKeys }, { keys: vecKeys }]).filter(
+      ({ score }) => score >= this.weakMatchThreshold,
+    );
+    const rows = await this.rowsByKeys(fused.map((f) => f.key), bundleOf);
     const out: DocRow[] = [];
-    for (const { key, score } of fused) {
-      if (score < this.weakMatchThreshold) continue;
-      const row = await this.rowByKey(key);
+    for (const { key } of fused) {
+      const row = rows.get(key);
       if (row) out.push(row);
     }
     return out;
@@ -2016,8 +2079,12 @@ export class PostgresVecIndex implements IndexPort {
   }
 
   /** Text arm for `classify`, without validity or trust filter. */
-  private async classifyFtsKeys(text: string, limit: number): Promise<string[]> {
-    return this.bm25Keys(text, "true", limit);
+  private async classifyFtsKeys(
+    text: string,
+    limit: number,
+    bundleOf?: Map<string, string>,
+  ): Promise<string[]> {
+    return this.bm25Keys(text, "true", limit, undefined, undefined, bundleOf);
   }
 
   /**
@@ -2027,8 +2094,9 @@ export class PostgresVecIndex implements IndexPort {
   private async classifyVecKeys(
     qvec: number[],
     limit: number,
+    bundleOf?: Map<string, string>,
   ): Promise<string[]> {
-    return this.vectorKeys(qvec, "true", limit);
+    return this.vectorKeys(qvec, "true", limit, undefined, undefined, bundleOf);
   }
 
   /**
@@ -2171,14 +2239,25 @@ function hasWord(q: string): boolean {
  * The coarse vector as an SQL expression over the stored one. Index and
  * queries must use exactly this text, or the planner does not match them.
  */
-/** A row of a vector query; `dist` only when the measuring aid asked. */
-type DistRow = { file: string; section_id: string; dist?: number };
+/**
+ * A row of an arm's query; `dist` only when the measuring aid asked;
+ * `bundle_id` so `rowsByKeys` reads only the candidates' partitions.
+ */
+type DistRow = { file: string; section_id: string; bundle_id?: string; dist?: number };
 
-/** The keys in order; with `dist`, each key's cosine distance noted too. */
-function keysOf(rows: DistRow[], dist?: Map<string, number>): string[] {
+/**
+ * The keys in order; with `dist`, each key's cosine distance noted too,
+ * with `bundleOf` each key's bundle.
+ */
+function keysOf(
+  rows: DistRow[],
+  dist?: Map<string, number>,
+  bundleOf?: Map<string, string>,
+): string[] {
   return rows.map((r) => {
     const key = keyOf(r.file, r.section_id);
     if (dist && r.dist !== undefined) dist.set(key, Number(r.dist));
+    if (bundleOf && r.bundle_id !== undefined) bundleOf.set(key, r.bundle_id);
     return key;
   });
 }

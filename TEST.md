@@ -131,6 +131,86 @@ Geprüft wird nur, dass jeder Aufruf gelingt; die Zeiten werden ausgegeben,
 nicht geprüft, weil sie vom Rechner abhängen. Aussagekräftig ist der
 Vergleich: klein gegen gross, vorher gegen nachher.
 
+### 1.3 Messen: Planungsgrösse 1 000 000 Notizen
+
+Einmal gemessen am 2026-11-30; Ergebnisse und Befunde in ADR 0068, die
+Änderung an der Suche, die daraus folgte, in ADR 0069. Die Werkzeuge waren
+Wegwerf-Tests unter vitest (`wegwerf-million.test.ts`,
+`wegwerf-schreiben-bundles.test.ts`) und sind nicht im Repository. Hier
+steht, was sie taten, damit man die Messung nachbauen kann.
+
+Bedarf: etwa 46 GB frei für Docker und `/tmp` (Datenbanken 38 GB,
+Repository etwa 8 GB), gut eine Stunde für den Aufbau. Lange Läufe mit
+`caffeinate -ims`, damit der Mac nicht einschläft. Vor jeder Messung die
+Grenzen festlegen (für diese Messung: ADR 0068, «Decision»).
+
+**1. Bestand bauen.** Ein Repository mit `B` Bundles (`bestand-000`,
+`bestand-001`, …; Bundle-ID `bnd_` und `0xb00000 + i` hexadezimal) und je
+`P` Notizen, Vorgabe 1 000 × 1 000. Jede Notiz hat den Typ `guideline`,
+den Titel «Bestand n» und vier Abschnitte «Teil 1» bis «Teil 4» mit dem
+Text `Lorem ipsum <n> <k> dolor sit amet, consectetur adipiscing elit.`;
+jeder Abschnitt ist eingestuft und bestätigt, mit dem Hash seines Texts.
+Die Dateien werden direkt geschrieben, nicht über den Schreibweg; danach
+die Verzeichnisse der Bundles neu erzeugen (`regenerateBundleIndexes`,
+`regenerateReferrerRegisters`) und alles mit einem `git add` und einem
+`git commit` übernehmen. Im Repository `gc.auto=0`,
+`maintenance.auto=false` und `feature.manyFiles=true`. Fortschritt alle
+50 000 Notizen in eine Datei schreiben (`appendFileSync`): Solange der
+Aufbau synchron läuft, gibt vitest `console.log` nicht weiter.
+
+**2. Erster Lauf des Indexdienstes.** Je Vertrauensraum eine frische
+Datenbank aus der Vorlage der Tests (`TEST_TEMPLATE_DB`), dann ein voller
+Lauf (`Indexer`, mit den Workern aus `dist/` wie im Betrieb,
+`HashingEmbedder(256)` statt des echten Modells). Gemessen: Dauer (Fortschritt
+je 50 000 Notizen über `catalogPass` und `fullPassInPortions`), Spitze des
+Speichers (RSS des Prozesses; die Worker sind Threads und zählen mit),
+Grösse jeder Datenbank (`pg_database_size`) und ihrer grössten Tabellen.
+Repository und Datenbanken bleiben stehen
+(`TAFLUX_MEASURE_KEEP=<Ordner>`, Datenbanken `taflux_keep_<B>x<P>_*`), damit
+Schritt 3 und 4 den Bestand nicht neu bauen. Ein späterer Lauf kopiert sie
+(`CREATE DATABASE … TEMPLATE … STRATEGY FILE_COPY`).
+
+**3. git auf der Kommandozeile**, im behaltenen Repository, je mit `time`:
+`git status`, `git gc`, nochmals `git status`, `git clone` in einen
+anderen Ordner, `git checkout` dort, `du -sh .git`.
+
+**4. Schreiben und Suchen.** Zwei Bestände mit gleich vielen Bundles: in
+«klein» hat `bestand-000` `P` Notizen und jedes andere Bundle 10, in
+«gross» jedes Bundle `P`. Der Server läuft im selben Prozess
+(`connectAs` aus `helpers.ts`, Indexdienst aus `test-harness.ts`). Je
+Runde in `bestand-000` und in einem zweiten Bundle: Abschnitt ändern
+(`write_section`), Abschnitt anlegen (`create_section`), Kante in ein
+anderes Bundle (`set_relation`), neue Notiz (`create_section`), Notiz
+ablegen (`file_note`). Danach je Runde vier Suchen: `search_knowledge` über
+alle Bundles mit einem Wort, das überall steht, mit «Entrauchung» und mit
+«Lorem ipsum 7001» (beide selten), und `PostgresVecIndex.query` nur in
+einem Bundle. Vier Runden, ausgewiesen der Median. Je Schreibvorgang zwei
+Zeiten: bis die Antwort kommt («Antwort») und bis der Indexdienst den Commit
+eingelesen hat («Lauf»). Für die Teile umhüllt das Werkzeug jede Methode
+von `PostgresVecIndex`, `PostgresCatalog` und `EdgeCache`, die git-Befehle
+und `pg.Client.prototype.query` mit einer Zeitmessung und zählt die Zeit
+je Phase (Antwort, Lauf, Suche). Die Spalte «gross − klein» zeigt, was mit
+der Zahl aller Notizen wächst.
+
+So liefen die Messungen auf dem Mac (die Dateien gibt es nicht mehr):
+
+```bash
+export TAFLUX_TEST_PG_URL=postgres://postgres:test@127.0.0.1:55432/taflux_test
+# Schritt 1 und 2, 1 000 × 1 000 (Aufbau und voller Lauf gut eine Stunde)
+caffeinate -ims bash -c 'pnpm build && NODE_OPTIONS=--max-old-space-size=8192 \
+  TAFLUX_MEASURE_KEEP=/tmp/taflux-messung-behalten \
+  pnpm --filter @taflux/mcp-server exec vitest run test/wegwerf-million.test.ts'
+# Schritt 4, mit dem behaltenen Bestand (mit TAFLUX_MEASURE_BUNDLES=100 etwa 80 s)
+caffeinate -ims bash -c 'pnpm build && NODE_OPTIONS=--max-old-space-size=8192 \
+  TAFLUX_MEASURE_KEEP=/tmp/taflux-messung-behalten \
+  TAFLUX_MEASURE_BUNDLES=1000 TAFLUX_MEASURE_PER_BUNDLE=1000 \
+  pnpm --filter @taflux/mcp-server exec vitest run test/wegwerf-schreiben-bundles.test.ts'
+```
+
+**Aufräumen:** den Ordner von `TAFLUX_MEASURE_KEEP`, die Datenbanken
+`taflux_keep_*` und, falls ein Lauf abbrach, `taflux_w_*`
+(`DROP DATABASE … WITH (FORCE)`).
+
 ## 2. PostgreSQL ist Pflicht
 
 Die Tests brauchen einen laufenden PostgreSQL
