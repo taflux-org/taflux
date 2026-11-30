@@ -40,6 +40,7 @@ Lesen.
 | --- | --- | --- |
 | Fehler in taflux | `ops_tree_refused` | git hat einen Baum abgelehnt, den taflux gebaut hat |
 | Fehler in taflux | `ops_check_differs` | die Prüfung fand Suchindex oder Abschnittsverzeichnis anders als git |
+| Fehler in taflux | `ops_full_pass_stopped` | ein voller Lauf begann nicht, weil das Abschnittsverzeichnis nicht geschrieben werden konnte (ADR 0067, seit 2026-11-30) |
 | Hinweis | `ops_commit_hook`, `ops_commit_gpgsign`, `ops_commit_cleanup`, `ops_commit_encoding`, `ops_git_unchecked_trees`, `ops_object_format` | ein Commit lief über den Index von git, mit dem Grund |
 | Hinweis | `ops_path_not_nfc`, `ops_name_case_only` | ein Pfad nicht in NFC; ein neuer Name nur in Gross- und Kleinschreibung verschieden |
 | Wissensbestand | `ops_doubled_id` | eine Abschnitts-Id doppelt in einer Notiz |

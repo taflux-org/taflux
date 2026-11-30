@@ -196,7 +196,7 @@ Stand: 2026-11-30, nach Commit `6b89a2b`; die einfachen Inkonsistenzen sind am s
 | Index neu bauen | Neubau                         | Rebuild index | `rebuild_index` | `ba.rebuild`, Meldung danach `ba.reindexed` «Index neu gebaut» (I-21) |
 | Neu einlesen |                                | Read again | reindex | `bm.reindex`: ein Bundle; ADR 0028, 0033, 0064 (I-21) |
 | Vektoren neu berechnen |                                | Compute vectors anew | `recompute_vectors` | `bm.reembed` |
-| Kleiner Lauf / voller Lauf | Lauf                           | small / full pass | `pass`, `runs`, `bundle-pass` | ADR 0028, 0054, 0059, 0066 |
+| Kleiner Lauf / voller Lauf | Lauf                           | small / full pass | `pass`, `runs`, `bundle-pass` | ADR 0028, 0054, 0059, 0066; voller Lauf in Portionen (`FULL_PASS_PORTION`): ADR 0067 |
 | Indexdienst |                                | Indexer | `indexer` | ADR 0007 (I-22) |
 | Konsistenzprüfung |                                | Consistency check | `check_consistency` | ganze Wissensbasis, von Hand; ADR 0027 (I-22) |
 | Rollierende Konsistenzprüfung | Prüfung je Bundle             | Rolling check | `check_bundle`, `rolling-check`, `bundle_checks` | ein Bundle nach dem anderen; `bm.*`, `.env` `TAFLUX_INDEXER_CHECK_CYCLE_DAYS`; ADR 0064 |

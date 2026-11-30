@@ -866,6 +866,7 @@
     "one": "Die rollierende Prüfung fand in «{bundle}» {count} Notiz, die von git abweicht. Das Abschnittsverzeichnis wurde neu eingelesen; den Suchindex repariert «Neu einlesen» unter «Prüfen…» beim Bundle.",
     "other": "Die rollierende Prüfung fand in «{bundle}» {count} Notizen, die von git abweichen. Das Abschnittsverzeichnis wurde neu eingelesen; den Suchindex repariert «Neu einlesen» unter «Prüfen…» beim Bundle."
   },
+  "ops.ops_full_pass_stopped": "Ein voller Lauf des Indexdienstes brach ab, weil das Abschnittsverzeichnis nicht geschrieben werden konnte. Die Suche zeigt den alten Stand; der nächste Lauf versucht es wieder. Bleibt die Meldung, steht der Grund im Betriebsprotokoll des Indexdienstes.",
   "ops.ops_commit_hook": "Commits laufen über den Index von git, weil der Commit-Hook «{hook}» eingerichtet ist. Ein Commit dauert dann bei 100 000 Dateien etwa 188 statt 90 ms.",
   "ops.ops_commit_gpgsign": "Commits laufen über den Index von git, weil commit.gpgSign gesetzt ist. Ein Commit dauert dann bei 100 000 Dateien etwa 188 statt 90 ms.",
   "ops.ops_commit_cleanup": "Commits laufen über den Index von git, weil commit.cleanup «{value}» ist. Ein Commit dauert dann bei 100 000 Dateien etwa 188 statt 90 ms.",

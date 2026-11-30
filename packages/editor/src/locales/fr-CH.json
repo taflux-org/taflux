@@ -866,6 +866,7 @@
     "one": "La vérification tournante a trouvé dans « {bundle} » {count} note qui diffère de git. Le répertoire a été relu ; l’index de recherche se répare avec « Relire » sous « Vérifier… » du bundle.",
     "other": "La vérification tournante a trouvé dans « {bundle} » {count} notes qui diffèrent de git. Le répertoire a été relu ; l’index de recherche se répare avec « Relire » sous « Vérifier… » du bundle."
   },
+  "ops.ops_full_pass_stopped": "Un passage complet du service d’index s’est arrêté, car le répertoire n’a pas pu être écrit. La recherche montre l’ancien état ; le prochain passage réessaie. Si ce message reste, la raison figure dans le journal du service d’index.",
   "ops.ops_commit_hook": "Les commits passent par l’index de git, car le hook de commit « {hook} » est installé. Un commit prend alors environ 188 au lieu de 90 ms pour 100 000 fichiers.",
   "ops.ops_commit_gpgsign": "Les commits passent par l’index de git, car commit.gpgSign est défini. Un commit prend alors environ 188 au lieu de 90 ms pour 100 000 fichiers.",
   "ops.ops_commit_cleanup": "Les commits passent par l’index de git, car commit.cleanup vaut « {value} ». Un commit prend alors environ 188 au lieu de 90 ms pour 100 000 fichiers.",

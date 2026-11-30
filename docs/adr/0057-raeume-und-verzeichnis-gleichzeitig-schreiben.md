@@ -8,6 +8,9 @@ wenn es den vollen Lauf um mindestens 23 % verkürzt und höchstens 1 000 MB
 mehr Speicher braucht. Gemessen: 39 % und 790 MB (Consequences).
 Punkt 3 superseded by [ADR 0066](0066-kleiner-lauf-ohne-den-ganzen-baum.md),
 2026-11-30: Die Grenze zählt die Notizen, die ein Lauf liest.
+Punkte 1 und 3 für den vollen Lauf superseded by
+[ADR 0067](0067-voller-lauf-in-portionen.md), 2026-11-30: Zuerst das
+Verzeichnis, dann jede Portion in die offene Transaktion jedes Raums.
 
 ## Context
 

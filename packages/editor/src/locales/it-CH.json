@@ -866,6 +866,7 @@
     "one": "La verifica a rotazione ha trovato in «{bundle}» {count} nota che differisce da git. L’elenco è stato riletto; l’indice di ricerca si ripara con «Rileggere» sotto «Verificare…» del bundle.",
     "other": "La verifica a rotazione ha trovato in «{bundle}» {count} note che differiscono da git. L’elenco è stato riletto; l’indice di ricerca si ripara con «Rileggere» sotto «Verificare…» del bundle."
   },
+  "ops.ops_full_pass_stopped": "Un passaggio completo del servizio d’indice si è interrotto perché non è stato possibile scrivere l’elenco. La ricerca mostra lo stato precedente; il passaggio successivo riprova. Se il messaggio rimane, il motivo è nel registro del servizio d’indice.",
   "ops.ops_commit_hook": "I commit passano dall’indice di git, perché è installato l’hook di commit «{hook}». Un commit richiede allora circa 188 invece di 90 ms con 100 000 file.",
   "ops.ops_commit_gpgsign": "I commit passano dall’indice di git, perché commit.gpgSign è impostato. Un commit richiede allora circa 188 invece di 90 ms con 100 000 file.",
   "ops.ops_commit_cleanup": "I commit passano dall’indice di git, perché commit.cleanup vale «{value}». Un commit richiede allora circa 188 invece di 90 ms con 100 000 file.",

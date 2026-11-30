@@ -866,6 +866,7 @@
     "one": "The rolling check found {count} note in “{bundle}” differing from git. The directory was read again; the search index is repaired by “Read again” in the bundle's “Check…”.",
     "other": "The rolling check found {count} notes in “{bundle}” differing from git. The directory was read again; the search index is repaired by “Read again” in the bundle's “Check…”."
   },
+  "ops.ops_full_pass_stopped": "A full pass of the index service stopped because the directory could not be written. Search shows the old state; the next pass tries again. If this notice stays, the reason is in the index service's log.",
   "ops.ops_commit_hook": "Commits go through git's index because the commit hook “{hook}” is installed. At 100 000 files a commit then takes about 188 instead of 90 ms.",
   "ops.ops_commit_gpgsign": "Commits go through git's index because commit.gpgSign is set. At 100 000 files a commit then takes about 188 instead of 90 ms.",
   "ops.ops_commit_cleanup": "Commits go through git's index because commit.cleanup is “{value}”. At 100 000 files a commit then takes about 188 instead of 90 ms.",

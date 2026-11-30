@@ -338,6 +338,7 @@ export const TREE_FINDING_REASONS = {
 export const OPERATIONAL_NOTICES = {
   ops_tree_refused: { severity: "error", params: [] },
   ops_check_differs: { severity: "error", params: ["bundle", "count"] },
+  ops_full_pass_stopped: { severity: "error", params: [] },
   ops_commit_hook: { severity: "hint", params: ["hook"] },
   ops_commit_gpgsign: { severity: "hint", params: [] },
   ops_commit_cleanup: { severity: "hint", params: ["value"] },

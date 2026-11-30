@@ -424,6 +424,16 @@ export interface CatalogChange {
   notes: CatalogNote[];
 }
 
+/** A full pass of the directory written in portions (`PostgresCatalog.beginFullWrite`, ADR 0067). */
+export interface CatalogFullWrite {
+  /** One portion of notes, read at `commit`. */
+  add(notes: readonly CatalogNote[], commit: string): Promise<void>;
+  /** Moves the marker to `commit` and commits; closed afterwards. */
+  finish(commit: string): Promise<void>;
+  /** ROLLBACK; nothing of the pass stays. Does nothing once closed. */
+  abort(): Promise<void>;
+}
+
 /** What `findSections` filters by (Schritt 10). Words come folded (`foldWord`). */
 export interface CatalogFind {
   readable: readonly string[];
@@ -683,59 +693,121 @@ export class PostgresCatalog {
     await this.ensure();
     const client = await this.pool.connect();
     try {
-      await client.query("BEGIN");
-      await client.query(
-        "SELECT pg_advisory_xact_lock(hashtext('taflux_catalog_write'))",
-      );
-      if (change.replaceAll) {
-        await client.query("DELETE FROM catalog.notes WHERE repo_id = $1", [
-          CATALOG_REPO_MAIN,
-        ]);
-      }
+      await this.beginWrite(client, change.replaceAll === true);
       const gone = [
         ...new Set([...change.removed, ...change.notes.map((n) => n.path)]),
       ];
-      if (gone.length) {
+      // After `replaceAll` nothing is left to delete (ADR 0067).
+      if (gone.length && !change.replaceAll) {
         await client.query(
           "DELETE FROM catalog.notes WHERE repo_id = $1 AND path = ANY($2)",
           [CATALOG_REPO_MAIN, gone],
         );
       }
       await insertNotes(client, change.notes, change.commit);
-      await client.query(
-        "UPDATE catalog.repos SET indexed_commit = $2, layout = $3 WHERE repo_id = $1",
-        [CATALOG_REPO_MAIN, change.commit, CATALOG_LAYOUT],
-      );
-      await client.query("COMMIT");
+      await this.finishWrite(client, change.commit);
     } catch (err) {
       await client.query("ROLLBACK").catch(() => undefined);
       throw err;
     } finally {
       client.release();
     }
-    // After many new rows the planner's numbers are stale until autovacuum
-    // runs (minutes): measured 2026-11-21 at 2000 notes, the review view
-    // took 1.7 s instead of 0.06 s for its join. ANALYZE takes about
-    // 0.15 s there. A failure does not undo the pass: only slower.
     if (change.replaceAll || change.notes.length + change.removed.length >= ANALYZE_AFTER) {
-      await this.pool
-        .query("ANALYZE catalog.notes, catalog.sections, catalog.links, catalog.section_terms")
-        .catch(() => undefined);
-      // New rows of a GIN index (the word search, `sections_words*`) wait
-      // in the index's pending list until a VACUUM moves them into the
-      // index proper; ANALYZE does not. Until then the planner prices the
-      // index as dear and reads every row instead: measured 2026-11-22 at
-      // 2 000 notes, a rare word took 30–40 ms instead of 0.2 ms, for as
-      // long as autovacuum had not come by. `gin_clean_pending_list` does
-      // only that move (no VACUUM of the table). Same rule as ANALYZE: a
-      // failure leaves the search slower, never wrong.
-      await this.pool
-        .query(
-          `SELECT gin_clean_pending_list('catalog.sections_words'::regclass),
-                  gin_clean_pending_list('catalog.sections_words_stored'::regclass)`,
-        )
-        .catch(() => undefined);
+      await this.afterManyRows();
     }
+  }
+
+  /**
+   * A full pass in portions (ADR 0067), as `apply({ replaceAll: true })`
+   * in one transaction, but the caller hands the notes portion by portion
+   * and holds only one. After an error in `add`, `abort` rolls back.
+   */
+  async beginFullWrite(): Promise<CatalogFullWrite> {
+    await this.ensure();
+    const client = await this.pool.connect();
+    try {
+      await this.beginWrite(client, true);
+    } catch (err) {
+      await client.query("ROLLBACK").catch(() => undefined);
+      client.release();
+      throw err;
+    }
+    let open = true;
+    const end = (): void => {
+      if (open) {
+        open = false;
+        client.release();
+      }
+    };
+    return {
+      add: async (notes, commit) => {
+        if (!open) throw new Error("this full write is closed");
+        await insertNotes(client, notes, commit);
+      },
+      finish: async (commit) => {
+        if (!open) throw new Error("this full write is closed");
+        try {
+          await this.finishWrite(client, commit);
+        } catch (err) {
+          await client.query("ROLLBACK").catch(() => undefined);
+          throw err;
+        } finally {
+          end();
+        }
+        await this.afterManyRows();
+      },
+      abort: async () => {
+        if (!open) return;
+        await client.query("ROLLBACK").catch(() => undefined);
+        end();
+      },
+    };
+  }
+
+  private async beginWrite(client: pg.PoolClient, replaceAll: boolean): Promise<void> {
+    await client.query("BEGIN");
+    await client.query(
+      "SELECT pg_advisory_xact_lock(hashtext('taflux_catalog_write'))",
+    );
+    if (replaceAll) {
+      await client.query("DELETE FROM catalog.notes WHERE repo_id = $1", [
+        CATALOG_REPO_MAIN,
+      ]);
+    }
+  }
+
+  private async finishWrite(client: pg.PoolClient, commit: string): Promise<void> {
+    await client.query(
+      "UPDATE catalog.repos SET indexed_commit = $2, layout = $3 WHERE repo_id = $1",
+      [CATALOG_REPO_MAIN, commit, CATALOG_LAYOUT],
+    );
+    await client.query("COMMIT");
+  }
+
+  /**
+   * After many new rows the planner's numbers are stale until autovacuum
+   * runs (minutes): measured 2026-11-21 at 2000 notes, the review view
+   * took 1.7 s instead of 0.06 s for its join. ANALYZE takes about
+   * 0.15 s there. A failure does not undo the pass: only slower.
+   */
+  private async afterManyRows(): Promise<void> {
+    await this.pool
+      .query("ANALYZE catalog.notes, catalog.sections, catalog.links, catalog.section_terms")
+      .catch(() => undefined);
+    // New rows of a GIN index (the word search, `sections_words*`) wait
+    // in the index's pending list until a VACUUM moves them into the
+    // index proper; ANALYZE does not. Until then the planner prices the
+    // index as dear and reads every row instead: measured 2026-11-22 at
+    // 2 000 notes, a rare word took 30–40 ms instead of 0.2 ms, for as
+    // long as autovacuum had not come by. `gin_clean_pending_list` does
+    // only that move (no VACUUM of the table). Same rule as ANALYZE: a
+    // failure leaves the search slower, never wrong.
+    await this.pool
+      .query(
+        `SELECT gin_clean_pending_list('catalog.sections_words'::regclass),
+                gin_clean_pending_list('catalog.sections_words_stored'::regclass)`,
+      )
+      .catch(() => undefined);
   }
 
   /**

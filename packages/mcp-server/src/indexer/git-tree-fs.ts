@@ -76,6 +76,14 @@ export class GitTreeFileSystem implements FileSystemPort {
     await got;
   }
 
+  /**
+   * Drops the texts of these files from the cache (ADR 0067): a full pass
+   * reads in portions and lets each go; a later `readFile` asks git again.
+   */
+  forget(paths: readonly string[]): void {
+    for (const p of paths) this.cache.delete(normalise(p));
+  }
+
   async writeFile(): Promise<void> {
     throw new Error("the committed tree is read-only");
   }

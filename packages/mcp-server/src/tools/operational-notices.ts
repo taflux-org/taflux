@@ -27,6 +27,7 @@ import { SERVER_VERSION } from "../version.js";
 const REPORT_TEXT: Record<OperationalNoticeReason, string> = {
   ops_tree_refused: "git refused a tree taflux built; this repository commits through git's index until the server restarts",
   ops_check_differs: "the rolling check found the search index or the directory differing from git",
+  ops_full_pass_stopped: "a full pass of the index service stopped because the directory could not be written; the search shows the old state until a pass succeeds",
   ops_commit_hook: "commits go through git's index because a commit hook is installed",
   ops_commit_gpgsign: "commits go through git's index because commit.gpgSign is set",
   ops_commit_cleanup: "commits go through git's index because commit.cleanup has its own value",

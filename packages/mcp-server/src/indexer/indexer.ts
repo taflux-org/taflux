@@ -38,6 +38,7 @@ import {
   type BundleCheck,
   sectionEmbeddingInput,
   type NoteRows,
+  type FullWrite,
   type UnresolvedEdge,
 } from "@taflux/retrieval";
 
@@ -133,16 +134,55 @@ export interface IndexerOptions {
    * `PARALLEL_WRITE_NOTES`; a test sets 0 for the old way.
    */
   parallelWriteNotes?: number;
+  /**
+   * Notes per portion of a full pass (ADR 0067); default
+   * `FULL_PASS_PORTION`. A test sets fewer to see several portions.
+   */
+  portionNotes?: number;
 }
 
 /**
  * Up to this many notes read by a pass the spaces write at the same time
  * (ADR 0057, ADR 0066). The rows of every space are held until they write:
  * measured 2026-11-29, 790 MB more at 10 000 notes and two spaces. Above it, each space works out
- * and writes its rows before the next, as before; writing in portions
- * within the one transaction could lift this bound.
+ * and writes its rows before the next, as before. Not for a full pass:
+ * since ADR 0067 it writes in portions, every space at the same time; the
+ * bound holds for a small pass that reads many notes (a changed manifest,
+ * «Neu einlesen»).
  */
 export const PARALLEL_WRITE_NOTES = 25_000;
+
+/**
+ * Notes per portion of a full pass (ADR 0067): read, worked out and
+ * written, then let go. A full pass held every note until ADR 0067: 5.7 GB
+ * at 100 000 notes, above what Node allows without being told.
+ */
+export const FULL_PASS_PORTION = 2_000;
+
+/**
+ * The directory's database refused a write (`catalogPass`), as against git
+ * not being readable. Only this stops a full pass with an operational
+ * notice (ADR 0067, point 5): a repository that cannot be read is not the
+ * directory's fault, and its folder may be on its way out (found
+ * 2026-11-30: a test deleting its repository while a pass ran got the
+ * notice written into it).
+ */
+export class DirectoryWriteError extends Error {
+  constructor(cause: unknown) {
+    super((cause as Error)?.message ?? String(cause), { cause });
+    this.name = "DirectoryWriteError";
+  }
+}
+
+/** A write to the directory's database; its failure as `DirectoryWriteError`. */
+function directoryWrite<T>(p: Promise<T>): Promise<T> {
+  return p.catch((err: unknown) => {
+    throw err instanceof DirectoryWriteError ? err : new DirectoryWriteError(err);
+  });
+}
+
+/** `passFor` with `portioned`: this space needs a full pass (ADR 0067). */
+const NEEDS_FULL: unique symbol = Symbol("needs a full pass");
 
 /** What one pass did, per space. */
 export interface PassReport {
@@ -391,9 +431,19 @@ export class Indexer {
     const together =
       (await this.notesThisPassReads(tree, head)) <= (this.opts.parallelWriteNotes ?? PARALLEL_WRITE_NOTES);
     report.together = together;
+    // Spaces that need a full pass go in portions, after the others
+    // (ADR 0067).
+    const full: { t: Target; space: TrustSpace }[] = [];
     for (const t of ordered) {
       const space = policy.spaces.find((s) => s.name === t.config.name)!;
-      const r = await this.passFor(t, space, tree, head, together ? { defer: (w) => writes.push(w) } : {});
+      const r = await this.passFor(t, space, tree, head, {
+        ...(together ? { defer: (w: () => Promise<void>) => writes.push(w) } : {}),
+        portioned: true,
+      });
+      if (r === NEEDS_FULL) {
+        full.push({ t, space });
+        continue;
+      }
       report.spaces.push(r);
       report.vectors.asked += this.embedder.lastStats.asked;
       report.vectors.computed += this.embedder.lastStats.computed;
@@ -401,16 +451,38 @@ export class Indexer {
     }
     // The directory (Teil C, Schritt 6) in the most closed space's database.
     const closedTarget = this.targets.find((t) => t.config.name === closed);
-    const catalog: Promise<boolean> = closedTarget
-      ? this.catalogPass(closedTarget.config.url, tree, head).then(
-          (wrote) => !wrote,
-          (err) => {
-            // The search index is written; the directory catches up next pass.
-            this.log(`catalog: pass failed: ${(err as Error).message}`);
-            return false;
-          },
-        )
-      : Promise.resolve(true);
+    let catalog: Promise<boolean>;
+    if (full.length > 0) {
+      // A full pass finds the far ends of the edges in the directory
+      // (ADR 0067): it is brought to the commit first, and the pass stops
+      // if that fails. The spaces keep their old rows; the next pass tries
+      // again.
+      let wrote = false;
+      try {
+        if (closedTarget) wrote = await this.catalogPass(closedTarget.config.url, tree, head);
+      } catch (err) {
+        this.log(`catalog: pass failed, full pass not started: ${(err as Error).message}`);
+        if (err instanceof DirectoryWriteError) {
+          operationalNoticesFor(this.opts.git.root).note("ops_full_pass_stopped");
+        }
+        throw err;
+      }
+      catalog = Promise.resolve(!wrote);
+      report.spaces.push(...(await this.fullPassInPortions(full, tree, head, report.vectors)));
+      const at = (name: string) => ordered.findIndex((t) => t.config.name === name);
+      report.spaces.sort((a, b) => at(a.space) - at(b.space));
+    } else {
+      catalog = closedTarget
+        ? this.catalogPass(closedTarget.config.url, tree, head).then(
+            (wrote) => !wrote,
+            (err) => {
+              // The search index is written; the directory catches up next pass.
+              this.log(`catalog: pass failed: ${(err as Error).message}`);
+              return false;
+            },
+          )
+        : Promise.resolve(true);
+    }
     // A space that fails does not stop the others: they finish their
     // transactions, and the pass then fails with the first error; the next
     // pass reads that space again (its marker stayed). Before ADR 0057 the
@@ -454,9 +526,16 @@ export class Indexer {
      * consistency check, which reports and changes nothing (ADR 0027).
      * `defer`: the writing is handed over instead of done, after the vectors
      * are worked out (ADR 0057); without it this pass writes itself.
+     * `portioned`: a full pass is not done here but answered `NEEDS_FULL`;
+     * the service then does it in portions (ADR 0067). Without it (the
+     * consistency check, which the tests compare with) every note at once.
      */
-    opts: { useCache?: boolean; defer?: (write: () => Promise<void>) => void } = {},
-  ): Promise<PassReport["spaces"][number]> {
+    opts: {
+      useCache?: boolean;
+      defer?: (write: () => Promise<void>) => void;
+      portioned?: boolean;
+    } = {},
+  ): Promise<PassReport["spaces"][number] | typeof NEEDS_FULL> {
     const useCache = opts.useCache !== false;
     const marker = await t.index.indexedCommit();
     // `cloud_access: write_only` (the default; Entscheid 13, Schritt 11):
@@ -588,6 +667,7 @@ export class Indexer {
       if (found === undefined) structural = true;
       else moved = found;
     }
+    if (structural && opts.portioned) return NEEDS_FULL;
     // Edge targets are written as `bnd_…:sec-…`: in which file is that
     // section at `head`? A full pass reads every note anyway and finds
     // out from them (all at once, one git call). A small pass asks the
@@ -820,6 +900,187 @@ export class Indexer {
   }
 
   /**
+   * A full pass in portions (ADR 0067), for every space that needs one, at
+   * once: each portion of notes is read from git and worked out once (the
+   * workers work it out for every space), written into each space's open
+   * transaction, and let go. The far ends of the edges come from the
+   * directory, which `passTaken` brought to `head` first, as in a small
+   * pass (ADR 0059): every note at once (`sectionLocator`) is what held
+   * the memory. Each space commits at the end; until then a reader sees
+   * its old rows, as before. A space whose writing fails rolls back and
+   * stops neither the others (ADR 0057) nor the pass; the pass then fails
+   * with its error, and the next pass reads that space again. If reading
+   * or working out fails, every space rolls back.
+   */
+  private async fullPassInPortions(
+    full: readonly { t: Target; space: TrustSpace }[],
+    tree: GitTreeFileSystem,
+    head: string,
+    vectors: PassReport["vectors"],
+  ): Promise<PassReport["spaces"]> {
+    const bundles = await this.bundlesAt(tree);
+    const blobs = await tree.blobs();
+    const structure = edgeContextOf(blobs);
+    const contextOfDir = new Map<string, string>();
+    const keyOf = (path: string): EdgeCacheKey | undefined => {
+      const blob = blobs.get(path);
+      if (!blob) return undefined;
+      const dir = path.slice(0, Math.max(0, path.lastIndexOf("/")));
+      let context = contextOfDir.get(dir);
+      if (context === undefined) {
+        context = noteEdgeContext(structure, path, bundles, blobs);
+        contextOfDir.set(dir, context);
+      }
+      return { blob, path, context };
+    };
+    const all = (await tree.listFiles(".")).filter(isKnowledgeFile);
+    const size = Math.max(1, this.opts.portionNotes ?? FULL_PASS_PORTION);
+    const forget = this.rereadNow.forget;
+    const per = full.map(({ t, space }) => ({
+      t,
+      space,
+      filtering: guardFilters(space),
+      counter: isFilteringSpace(space) ? this.termCounter(space) : undefined,
+      report: { space: space.name, mode: "full" as const, notes: 0, removed: 0, sections: 0, refused: 0 },
+      writer: undefined as FullWrite | undefined,
+      failed: undefined as { error: unknown } | undefined,
+    }));
+    const live = () => per.filter((x) => !x.failed);
+    /** A space's write failed: rolled back, left out from now on. */
+    const fail = async (x: (typeof per)[number], error: unknown): Promise<void> => {
+      x.failed = { error };
+      this.log(`full pass: ${x.space.name}: writing failed, rolled back: ${(error as Error).message}`);
+      await x.writer?.abort();
+    };
+    try {
+      for (const x of per) {
+        try {
+          x.writer = await x.t.index.beginFullWrite();
+        } catch (err) {
+          await fail(x, err);
+        }
+      }
+      for (let i = 0; i < all.length && live().length > 0; i += size) {
+        const part = all.slice(i, i + size);
+        await tree.prefetch(part);
+        await this.workOut(tree, part, blobs, bundles);
+        // A new one per portion: it keeps what it looked up.
+        const locate = await this.locatorFromDirectory(tree, head, bundles);
+        if (!locate?.prepare) {
+          throw new Error("full pass: the directory cannot name the far ends of the edges");
+        }
+        const texts = new Map<string, string>();
+        for (const rel of part) {
+          const md = await tree.readFile(rel);
+          if (md !== null) texts.set(rel, md);
+        }
+        const rowsOf = new Map<string, NoteRows[]>();
+        for (const x of live()) {
+          const notes: NoteRows[] = [];
+          const refsOf: UnresolvedEdge[][] = [];
+          const computed: (EdgeCacheKey & { edges: UnresolvedEdge[] })[] = [];
+          for (const [rel, md] of texts) {
+            const r = this.rowsAndRefsFor(rel, md, bundles, x.space, locate);
+            notes.push(r.rows);
+            refsOf.push(r.refs);
+            const key = keyOf(rel);
+            if (key) computed.push({ ...key, edges: r.refs });
+          }
+          await locate.prepare(refsOf.flat());
+          notes.forEach((n, k) => (n.edges = resolveEdges(refsOf[k]!, locate)));
+          // Counted before Absicherung 1 takes rows out: the counter admits
+          // on its own, as `termUsageFor`.
+          for (const n of notes) x.counter?.add(n, texts.get(n.file)!, 1);
+          if (x.filtering) {
+            for (const n of notes) {
+              n.entries = n.entries.filter((e) => {
+                const why = cloudRowRefusal(x.space, e);
+                if (why) {
+                  x.report.refused += 1;
+                  this.log(`Absicherung 1: ${x.space.name}: ${n.file}#${e.section_id} not written (${why})`);
+                }
+                return why === null;
+              });
+            }
+          }
+          rowsOf.set(x.space.name, notes);
+          x.report.notes += notes.length;
+          x.report.sections += notes.reduce((n, y) => n + y.entries.length, 0);
+          // The cache before the rows commit: an entry follows from its key
+          // (blob, path, context) alone, so it is right whatever happens to
+          // the transaction (ADR 0067).
+          await this.storeEdges(x.space.name, computed, undefined);
+        }
+        // «Vektoren neu berechnen» for a bundle (ADR 0064), in the first
+        // space (the most closed), as `passFor`.
+        if (forget.size > 0) {
+          const inputs = (rowsOf.get(live()[0]?.space.name ?? "") ?? [])
+            .filter((n) => forget.has(bundles.bundleOf(n.file)?.bundle_id ?? ""))
+            .flatMap((n) => n.entries.map((e) => sectionEmbeddingInput(e)));
+          this.forgottenVectors += await this.embedder.forgetInputs(inputs);
+        }
+        // The vectors in the order of the spaces (the most closed first fills
+        // the cache), then every space writes at the same time (ADR 0057).
+        // `lastStats` holds the last call only: read after each.
+        for (const x of live()) {
+          await x.t.index.warmVectors(rowsOf.get(x.space.name)!.flatMap((n) => n.entries));
+          vectors.asked += this.embedder.lastStats.asked;
+          vectors.computed += this.embedder.lastStats.computed;
+          this.embedder.lastStats = { asked: 0, computed: 0 };
+        }
+        const writing = live();
+        const added = await Promise.allSettled(writing.map((x) => x.writer!.add(rowsOf.get(x.space.name)!)));
+        for (let k = 0; k < writing.length; k++) {
+          const a = added[k]!;
+          if (a.status === "rejected") await fail(writing[k]!, a.reason);
+        }
+        this.embedder.lastStats = { asked: 0, computed: 0 };
+        // Let the portion go.
+        tree.forget(part);
+        for (const rel of part) {
+          this.computed.delete(rel);
+          this.parsed.delete(rel);
+        }
+      }
+      if (forget.size > 0) this.rereadNow.forget = new Set();
+      const finishing = live();
+      const finished = await Promise.allSettled(
+        finishing.map(async (x) => {
+          const metaFiles = this.isMostClosed(x.t.config.name)
+            ? (await x.t.index.metaFiles()).length > 0
+              ? []
+              : undefined
+            : await this.metaFilesAt(tree, head);
+          await x.writer!.finish({
+            commit: head,
+            ...(metaFiles ? { metaFiles } : {}),
+            ...(x.filtering ? { pruneEdgesToMissing: true } : {}),
+            ...(x.counter ? { termUsage: x.counter.result() } : {}),
+          });
+        }),
+      );
+      for (let k = 0; k < finishing.length; k++) {
+        const f = finished[k]!;
+        if (f.status === "rejected") await fail(finishing[k]!, f.reason);
+      }
+    } catch (err) {
+      await Promise.all(per.map((x) => x.writer?.abort()));
+      throw err;
+    }
+    const keep = all.flatMap((p) => keyOf(p) ?? []);
+    for (const x of live()) {
+      await this.storeEdges(x.space.name, [], keep);
+      this.forceFull.delete(x.t.config.name);
+    }
+    const failed = per.find((x) => x.failed);
+    if (failed) throw failed.failed!.error;
+    return per.map((x) => {
+      const { refused, ...rest } = x.report;
+      return x.filtering ? { ...rest, refused } : rest;
+    });
+  }
+
+  /**
    * The term counts of a filtering space after this pass (§6 Frage 7):
    * every term of a section the space admits (and written, after
    * Absicherung 1), and the note's own type and tags when at least one of
@@ -843,6 +1104,48 @@ export class Indexer {
       locate: Locator;
     },
   ): Promise<{ kind: string; term: string; count: number }[]> {
+    const counter = this.termCounter(space);
+    const add = counter.add;
+    const stored = p.structural ? undefined : await t.index.termUsage();
+    const noneStored =
+      !stored ||
+      (stored.counts.length === 0 && (await t.index.hasSections()));
+    if (p.structural || noneStored || p.marker === null) {
+      const tree = p.tree;
+      for (const rel of (await tree.listFiles(".")).filter(isKnowledgeFile)) {
+        const md = p.texts.get(rel) ?? (await tree.readFile(rel));
+        if (md === null) continue;
+        add(this.rowsFor(rel, md, p.bundles, space, p.locate), md, 1);
+      }
+    } else {
+      for (const u of stored!.counts) counter.set(u.kind, u.term, u.count);
+      const before = new GitTreeFileSystem(this.opts.git, p.marker);
+      const old = new Set<string>();
+      for (const c of p.changes) {
+        if (c.status !== "A" && isKnowledgeFile(c.from ?? c.path)) old.add(c.from ?? c.path);
+      }
+      // With one git process, as the notes at `head` (see `passFor`).
+      await before.prefetch([...old]);
+      for (const rel of old) {
+        const md = await before.readFile(rel);
+        if (md === null) continue;
+        add(this.rowsFor(rel, md, p.bundles, space, p.locate), md, -1);
+      }
+      for (const n of p.notes) add(n, p.texts.get(n.file)!, 1);
+    }
+    return counter.result();
+  }
+
+  /**
+   * Counts terms as a filtering space admits them (§6 Frage 7): `add` one
+   * note's rows with its text, +1 or −1; `result` the counts above 0. For
+   * `termUsageFor` and, portion by portion, a full pass (ADR 0067).
+   */
+  private termCounter(space: TrustSpace): {
+    add: (rows: NoteRows, md: string, sign: 1 | -1) => void;
+    set: (kind: string, term: string, count: number) => void;
+    result: () => { kind: string; term: string; count: number }[];
+  } {
     const counts = new Map<string, number>();
     const key = (kind: string, term: string) => `${kind}\u0000${term}`;
     const add = (rows: NoteRows, md: string, sign: 1 | -1): void => {
@@ -866,39 +1169,17 @@ export class Indexer {
         counts.set(k, (counts.get(k) ?? 0) + sign);
       }
     };
-    const stored = p.structural ? undefined : await t.index.termUsage();
-    const noneStored =
-      !stored ||
-      (stored.counts.length === 0 && (await t.index.hasSections()));
-    if (p.structural || noneStored || p.marker === null) {
-      const tree = p.tree;
-      for (const rel of (await tree.listFiles(".")).filter(isKnowledgeFile)) {
-        const md = p.texts.get(rel) ?? (await tree.readFile(rel));
-        if (md === null) continue;
-        add(this.rowsFor(rel, md, p.bundles, space, p.locate), md, 1);
-      }
-    } else {
-      for (const u of stored!.counts) counts.set(key(u.kind, u.term), u.count);
-      const before = new GitTreeFileSystem(this.opts.git, p.marker);
-      const old = new Set<string>();
-      for (const c of p.changes) {
-        if (c.status !== "A" && isKnowledgeFile(c.from ?? c.path)) old.add(c.from ?? c.path);
-      }
-      // With one git process, as the notes at `head` (see `passFor`).
-      await before.prefetch([...old]);
-      for (const rel of old) {
-        const md = await before.readFile(rel);
-        if (md === null) continue;
-        add(this.rowsFor(rel, md, p.bundles, space, p.locate), md, -1);
-      }
-      for (const n of p.notes) add(n, p.texts.get(n.file)!, 1);
-    }
-    return [...counts]
-      .filter(([, n]) => n > 0)
-      .map(([k, count]) => {
-        const [kind, term] = k.split("\u0000") as [string, string];
-        return { kind, term, count };
-      });
+    return {
+      add,
+      set: (kind, term, count) => counts.set(key(kind, term), count),
+      result: () =>
+        [...counts]
+          .filter(([, n]) => n > 0)
+          .map(([k, count]) => {
+            const [kind, term] = k.split("\u0000") as [string, string];
+            return { kind, term, count };
+          }),
+    };
   }
 
   /** The metadata files at `commit`, read once per pass for every space. */
@@ -2125,7 +2406,7 @@ export class Indexer {
       this.catalog = { url, store: new PostgresCatalog(url), compared: false };
     }
     const store = this.catalog.store;
-    await store.ensure();
+    await directoryWrite(store.ensure());
     const marker = await store.indexedCommit();
     let full =
       this.catalogFull ||
@@ -2203,13 +2484,27 @@ export class Indexer {
       return out;
     };
     if (full) {
-      const built = await build([...blobs.keys()].filter(isKnowledgeFile));
-      await store.apply({
-        commit: head,
-        replaceAll: true,
-        removed: [],
-        notes: built,
-      });
+      // In portions, in one transaction (ADR 0067): each portion is read,
+      // worked out, written and let go. Until then every note at once.
+      const all = [...blobs.keys()].filter(isKnowledgeFile);
+      const size = Math.max(1, this.opts.portionNotes ?? FULL_PASS_PORTION);
+      const writer = await directoryWrite(store.beginFullWrite());
+      try {
+        for (let i = 0; i < all.length; i += size) {
+          const part = all.slice(i, i + size);
+          const notes = await build(part);
+          await directoryWrite(writer.add(notes, head));
+          tree.forget(part);
+          for (const p of part) {
+            this.computed.delete(p);
+            this.parsed.delete(p);
+          }
+        }
+        await directoryWrite(writer.finish(head));
+      } catch (err) {
+        await writer.abort();
+        throw err;
+      }
       // Only once written: a failed pass leaves the request standing.
       this.catalogFull = false;
       this.catalog.compared = true;
@@ -2219,7 +2514,8 @@ export class Indexer {
     const reread = this.rereadNow.bundles;
     const again = reread.size === 0 ? [] : await notesOf(reread);
     if (marker === head && again.length > 0) {
-      await store.apply({ commit: head, removed: [], notes: await build(again) });
+      const notes = await build(again);
+      await directoryWrite(store.apply({ commit: head, removed: [], notes }));
     }
     if (marker !== head) {
       const toRead = [
@@ -2236,11 +2532,8 @@ export class Indexer {
             ? [c.from]
             : [],
       );
-      await store.apply({
-        commit: head,
-        removed,
-        notes: await build(toRead),
-      });
+      const notes = await build(toRead);
+      await directoryWrite(store.apply({ commit: head, removed, notes }));
     } else if (this.catalog.compared) {
       return again.length > 0;
     }
@@ -2267,11 +2560,8 @@ export class Indexer {
       this.log(
         `catalog: ${differ.length + extra.length} note(s) differed from git; read again`,
       );
-      await store.apply({
-        commit: head,
-        removed: extra,
-        notes: await build(differ),
-      });
+      const notes = await build(differ);
+      await directoryWrite(store.apply({ commit: head, removed: extra, notes }));
     }
     this.catalog.compared = true;
     return true;

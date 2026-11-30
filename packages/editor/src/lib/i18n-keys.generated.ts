@@ -751,6 +751,7 @@ export type Key =
   | "ops.sev.knowledge"
   | "ops.ops_tree_refused"
   | "ops.ops_check_differs"
+  | "ops.ops_full_pass_stopped"
   | "ops.ops_commit_hook"
   | "ops.ops_commit_gpgsign"
   | "ops.ops_commit_cleanup"

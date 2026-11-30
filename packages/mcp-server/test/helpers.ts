@@ -110,6 +110,13 @@ export async function makeBundle(): Promise<Bundle> {
   // supplies its own author via -c and must not depend on this.
   await git(["config", "user.name", "Seed"]);
   await git(["config", "user.email", "seed@example.test"]);
+  // git's housekeeping in the background (`git maintenance run --auto`,
+  // started after a commit since ADR 0062, not awaited) may still write
+  // into .git/objects while the test deletes the folder: «ENOTEMPTY» in
+  // the cleanup (m4-namespaces.test.ts, 2026-11-30). Off, as in
+  // `copyKgiRepo` below.
+  await git(["config", "gc.auto", "0"]);
+  await git(["config", "maintenance.auto", "false"]);
 
   await mkdir(join(root, "internal", "guidelines"), { recursive: true });
   await writeFile(

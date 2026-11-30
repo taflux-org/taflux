@@ -28,7 +28,15 @@ import { Indexer } from "../src/indexer/indexer.js";
  * And the bound (`PARALLEL_WRITE_NOTES`): below it the spaces write at the
  * same time, above it one after another, as before — the rows of every
  * space are held until they write, which costs memory with large
- * repositories.
+ * repositories. Since ADR 0067 the bound holds for every pass but a full
+ * one: a full pass writes in portions, every space at the same time.
+ *
+ * Rewritten 2026-11-30 (ADR 0067): the first pass into empty databases is
+ * a full pass and no longer calls `applyChanges`. The failing space now
+ * fails where both ways write its sections (`insertRows`), in the second
+ * portion, so a space that had written part of its rows is shown to roll
+ * back; the bound is shown with «Neu einlesen» for every bundle (a small
+ * pass that reads every note) instead of «Index neu bauen».
  */
 
 const PG_URL = testPgUrl();
@@ -39,7 +47,7 @@ let dbs: { local: string; cloud: string };
 let admin: pg.Client;
 const created: string[] = [];
 
-function newIndexer(parallelWriteNotes?: number): Indexer {
+function newIndexer(parallelWriteNotes?: number, portionNotes?: number): Indexer {
   return new Indexer({
     git: new SystemGit(root),
     embedder: new HashingEmbedder(256),
@@ -50,6 +58,7 @@ function newIndexer(parallelWriteNotes?: number): Indexer {
     audit: new NullAuditLog(),
     log: () => undefined,
     ...(parallelWriteNotes !== undefined ? { parallelWriteNotes } : {}),
+    ...(portionNotes !== undefined ? { portionNotes } : {}),
   });
 }
 
@@ -127,23 +136,30 @@ describe("spaces and directory write at the same time (ADR 0057)", () => {
   });
 
   it("a space that fails to write stops neither the other space nor the directory; the next pass writes it", async () => {
-    const indexer = newIndexer();
+    // Portions of 3 notes (ADR 0067): the failure comes after a portion was written.
+    const indexer = newIndexer(undefined, 3);
     const head = execSync("git rev-parse HEAD", { cwd: root, encoding: "utf8" }).trim();
     const marker = (url: string) => markerIn(url, "taflux_meta");
-    // The most closed space (written first before ADR 0057) fails.
-    const apply = PostgresVecIndex.prototype.applyChanges;
-    PostgresVecIndex.prototype.applyChanges = function (this: PostgresVecIndex, ...a: Parameters<typeof apply>) {
+    // The most closed space (written first before ADR 0057) fails, in its
+    // second portion.
+    const proto = PostgresVecIndex.prototype as unknown as { insertRows: (...a: unknown[]) => Promise<void> };
+    const insert = proto.insertRows;
+    let localCalls = 0;
+    proto.insertRows = function (this: PostgresVecIndex, ...a: unknown[]) {
       if ((this as unknown as { pool: { options: { connectionString: string } } }).pool.options.connectionString === dbs.local) {
-        return Promise.reject(new Error("local: write refused (test)"));
+        localCalls += 1;
+        if (localCalls === 2) return Promise.reject(new Error("local: write refused (test)"));
       }
-      return apply.apply(this, a);
+      return insert.apply(this, a);
     };
     try {
       await expect(indexer.sync()).rejects.toThrow("local: write refused (test)");
     } finally {
-      PostgresVecIndex.prototype.applyChanges = apply;
+      proto.insertRows = insert;
     }
     expect(await marker(dbs.local)).toBeNull();
+    // Rolled back: not even the first portion stayed.
+    expect(await query(dbs.local, "SELECT count(*)::int AS n FROM docs")).toEqual([{ n: 0 }]);
     expect(await marker(dbs.cloud)).toBe(head);
     expect(await markerIn(dbs.local, "catalog.repos")).toBe(head);
     try {
@@ -161,18 +177,24 @@ describe("spaces and directory write at the same time (ADR 0057)", () => {
     const at = (times: { db: string; from: number; to: number }[], db: string) => times.find((x) => x.db === db)!;
     const together = newIndexer();
     let times: Awaited<ReturnType<typeof writeTimes>>;
+    let bundles: string[];
     try {
-      times = await writeTimes(() => together.sync());
+      // The first pass is a full one, in portions (ADR 0067).
+      await together.sync();
+      // «Neu einlesen» for every bundle: a small pass that reads every note.
+      bundles = (await together.checkUnits()).map((u) => u.bundle_id).filter((b) => b !== "");
+      expect(bundles.length).toBeGreaterThan(0);
+      times = await writeTimes(() => together.sync({ bundles }));
     } finally {
       await together.close();
     }
     // The demo is below the bound: cloud begins before local has ended.
     expect(at(times, "cloud").from).toBeLessThan(at(times, "local").to);
 
-    // «Neu einlesen» writes both spaces again, now with the bound at 0.
+    // The same, now with the bound at 0.
     const apart = newIndexer(0);
     try {
-      times = await writeTimes(() => apart.sync({ full: true }));
+      times = await writeTimes(() => apart.sync({ bundles }));
       // Above the bound: local has ended before cloud begins.
       expect(at(times, "local").to).toBeLessThanOrEqual(at(times, "cloud").from);
       const check = await apart.checkConsistency();
