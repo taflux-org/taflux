@@ -131,7 +131,23 @@ Hochgerechnet auf 1 000 000 Notizen (linear, nicht gemessen) wären es um
 - Hängt ein voller Lauf vom Verzeichnis ab, scheitert er mit ihm. Bisher
   schrieben die Räume weiter, wenn das Verzeichnis scheiterte; für den
   kleinen Lauf bleibt das so.
-- Gemessen nach dem Bau: folgt.
+- Gemessen nach dem Bau am 2026-11-30 (dasselbe Wegwerf-Werkzeug, mit
+  Workern, 100 077 Notizen, zwei Räume):
+
+  | | vorher | nachher |
+  |---|---|---|
+  | Dauer | 388 s | 269 s |
+  | Speicher, Spitze RSS | 5,6 GB | 1,7 GB |
+  | Speicher, Spitze Heap | 5,7 GB | 0,8 GB |
+
+  Die Spitze liegt 0,2 GB über dem Ziel von 1,5 GB; der Nutzer nimmt sie
+  an. Der grössere Teil ist ausserhalb des Heaps (RSS 1,7 GB, Heap 0,8 GB),
+  vor allem die Worker, die fest etwa 600 MB kosten (ADR 0057). Ob der
+  Speicher wirklich nicht mehr mit der Zahl der Notizen wächst, zeigt
+  erst ein zweiter Bestand anderer Grösse (nicht gemessen). Die Zeit geht
+  jetzt vor allem in `INSERT INTO docs` (128 s, beide Räume), `INSERT INTO
+  edges` (90 s), das Verzeichnis (69 s) und die Worker (58 s; zweimal
+  gerechnet, wie erwartet etwa doppelt so lang wie vorher).
 
 ## References
 
