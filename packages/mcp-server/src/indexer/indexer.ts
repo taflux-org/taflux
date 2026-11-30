@@ -35,6 +35,8 @@ import {
   PostgresCatalog,
   CATALOG_LAYOUT,
   type CatalogNote,
+  type BundleCheck,
+  sectionEmbeddingInput,
   type NoteRows,
   type UnresolvedEdge,
 } from "@taflux/retrieval";
@@ -201,6 +203,13 @@ export class Indexer {
   /** One pass at a time; a request during a pass is served by the next. */
   private running: Promise<PassReport> | undefined;
   private forceFull = new Set<string>();
+  /** Bundle ids to read again in the next pass (ADR 0064), and whose vectors to forget. */
+  private reread = new Set<string>();
+  private forgetVectorsOf = new Set<string>();
+  /** Taken by the running pass from `reread`; given back if it fails. */
+  /** Vectors forgotten by the last pass with `forgetVectors` (ADR 0064). */
+  forgottenVectors = 0;
+  private rereadNow: { bundles: Set<string>; forget: Set<string> } = { bundles: new Set(), forget: new Set() };
   /**
    * «Neu einlesen» reads the directory again too (decided 2026-11-21):
    * the comparison with git finds a file that differs, not rows that are
@@ -255,7 +264,18 @@ export class Indexer {
    * second one in parallel; they mark that another pass is due and get its
    * result.
    */
-  async sync(opts: { full?: boolean } = {}): Promise<PassReport> {
+  async sync(
+    opts: {
+      full?: boolean;
+      /**
+       * «Bundle neu einlesen» (ADR 0064): every note of these bundles is read
+       * again in the next pass, as if changed; nothing else.
+       */
+      bundles?: readonly string[];
+      /** With `bundles`: forget their cached vectors first («Vektoren neu berechnen»). */
+      forgetVectors?: boolean;
+    } = {},
+  ): Promise<PassReport> {
     // A call during a pass waits for it and then makes its own: the running
     // pass may have started before the commit this call is about.
     while (this.running) await this.running.catch(() => undefined);
@@ -268,6 +288,10 @@ export class Indexer {
     if (opts.full) {
       for (const t of this.targets) this.forceFull.add(t.config.name);
       this.catalogFull = true;
+    }
+    for (const b of opts.bundles ?? []) {
+      this.reread.add(b);
+      if (opts.forgetVectors) this.forgetVectorsOf.add(b);
     }
     this.running = this.pass();
     try {
@@ -301,6 +325,22 @@ export class Indexer {
   }
 
   private async passLocked(): Promise<PassReport> {
+    this.rereadNow = { bundles: this.reread, forget: this.forgetVectorsOf };
+    this.reread = new Set();
+    this.forgetVectorsOf = new Set();
+    try {
+      return await this.passTaken();
+    } catch (err) {
+      // The request stands for the next pass.
+      for (const b of this.rereadNow.bundles) this.reread.add(b);
+      for (const b of this.rereadNow.forget) this.forgetVectorsOf.add(b);
+      throw err;
+    } finally {
+      this.rereadNow = { bundles: new Set(), forget: new Set() };
+    }
+  }
+
+  private async passTaken(): Promise<PassReport> {
     const head = await this.opts.git.head();
     if (!head) throw new Error("the repository has no commit yet");
     const tree = new GitTreeFileSystem(this.opts.git, head);
@@ -444,9 +484,20 @@ export class Indexer {
       this.forceFull.has(t.config.name) ||
       marker === null ||
       !(await this.hasCommit(marker));
+    // «Bundle neu einlesen» (ADR 0064): its notes, read as if changed.
+    const reread = this.rereadNow.bundles;
+    const rereadFiles =
+      reread.size === 0
+        ? []
+        : await (async () => {
+            const b = await this.once(tree, "bundles", () => loadBundleMap(tree));
+            return (await tree.listFiles(".")).filter(
+              (p) => isKnowledgeFile(p) && reread.has(b.bundleOf(p)?.bundle_id ?? ""),
+            );
+          })();
     let changes: ChangedPath[] = [];
     if (!full) {
-      if (marker === head) {
+      if (marker === head && rereadFiles.length === 0) {
         return {
           space: space.name,
           mode: "unchanged",
@@ -455,7 +506,7 @@ export class Indexer {
           sections: 0,
         };
       }
-      changes = await this.diffSince(marker, head);
+      changes = marker === head ? [] : await this.diffSince(marker, head);
     }
     // What the changed paths ask of the search index (ADR 0028,
     // 2026-11-22): the vocabulary, roles and repo settings do not change a
@@ -533,6 +584,10 @@ export class Indexer {
       const rebundled = moved.filter((rel) => !named.has(rel));
       toRead.push(...rebundled);
       changes = [...changes, ...rebundled.map((rel): ChangedPath => ({ status: "M", path: rel }))];
+      // Read again on request (ADR 0064): as modified, their ids stay where they are.
+      const again = rereadFiles.filter((rel) => !named.has(rel) && !rebundled.includes(rel));
+      toRead.push(...again);
+      changes = [...changes, ...again.map((rel): ChangedPath => ({ status: "M", path: rel }))];
       removed = changes.flatMap((c) =>
         c.status === "D" && isKnowledgeFile(c.path)
           ? [c.path]
@@ -672,6 +727,16 @@ export class Indexer {
           locate,
         })
       : undefined;
+    // «Vektoren neu berechnen» for a bundle (ADR 0064): once per pass, in
+    // the first space (the most closed); the others then find the new ones.
+    const forget = this.rereadNow.forget;
+    if (forget.size > 0) {
+      const inputs = notes
+        .filter((n) => forget.has(bundles.bundleOf(n.file)?.bundle_id ?? ""))
+        .flatMap((n) => n.entries.map((e) => sectionEmbeddingInput(e)));
+      this.forgottenVectors += await this.embedder.forgetInputs(inputs);
+      this.rereadNow.forget = new Set();
+    }
     const write = async (): Promise<void> => {
       await t.index.applyChanges({
         notes,
@@ -1547,6 +1612,248 @@ export class Indexer {
     return report;
   }
 
+  /**
+   * The units of the rolling check at HEAD (ADR 0064): every bundle, and
+   * `''` for the notes outside every bundle and for rows left from a bundle
+   * that is gone. In path order.
+   */
+  async checkUnits(): Promise<CheckUnit[]> {
+    const head = await this.opts.git.head();
+    if (!head) return [];
+    const bundles = await loadBundleMap(new GitTreeFileSystem(this.opts.git, head));
+    return [
+      ...bundles
+        .all()
+        .map((b) => ({ bundle_id: b.bundle_id, path: b.path }))
+        .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0)),
+      { bundle_id: "", path: "" },
+    ];
+  }
+
+  /** The last check of every unit, from the directory's database. */
+  async bundleChecks(): Promise<BundleCheck[]> {
+    const head = await this.opts.git.head();
+    if (!head) return [];
+    const policy = await this.policy(new GitTreeFileSystem(this.opts.git, head), head);
+    const closed = mostClosedSpace(policy).name;
+    const url = this.targets.find((t) => t.config.name === closed)?.config.url;
+    return url ? this.directoryStore(url).bundleChecks() : [];
+  }
+
+  /**
+   * The unit to check next (ADR 0064): one never checked first, in path
+   * order, else the one checked longest ago. Undefined without commits.
+   */
+  async nextCheckUnit(): Promise<{ unit: CheckUnit; units: number } | undefined> {
+    const units = await this.checkUnits();
+    if (units.length === 0) return undefined;
+    const last = new Map((await this.bundleChecks()).map((c) => [c.bundle_id, c.checked_at]));
+    const never = units.find((u) => !last.has(u.bundle_id));
+    if (never) return { unit: never, units: units.length };
+    const oldest = [...units].sort((a, b) => (last.get(a.bundle_id)! < last.get(b.bundle_id)! ? -1 : 1))[0]!;
+    return { unit: oldest, units: units.length };
+  }
+
+  /**
+   * Checks one bundle (ADR 0064, docs/entwurf/rollierende-konsistenzpruefung.md):
+   * worked out anew from git, at the commit each database has read, and
+   * compared with
+   *  - in every space: the bundle's rows and the edges that start in it
+   *    (the far ends looked up in the directory, not in every note);
+   *  - the directory's notes of the bundle; those that differ are read
+   *    again, as the comparison with git after every pass did for all
+   *    notes until ADR 0064 (Regel 3, ADR 0025);
+   *  - and counts section ids that appear twice in a note.
+   * The search index is not repaired (ADR 0027): «Bundle neu einlesen».
+   * Numbers in the answer; the notes concerned go to the log. Holds the
+   * pass's lock, so no pass writes while it compares.
+   */
+  async checkBundle(bundleId: string): Promise<BundleCheckReport> {
+    while (this.running) await this.running.catch(() => undefined);
+    const lock = await this.lockPool.connect();
+    try {
+      await lock.query("SELECT pg_advisory_lock(hashtext('taflux-indexer'))");
+      return await this.checkBundleLocked(bundleId);
+    } finally {
+      await lock
+        .query("SELECT pg_advisory_unlock(hashtext('taflux-indexer'))")
+        .catch(() => undefined);
+      lock.release();
+    }
+  }
+
+  private async checkBundleLocked(bundleId: string): Promise<BundleCheckReport> {
+    const head = await this.opts.git.head();
+    if (!head) throw new Error("the repository has no commit yet");
+    const policy = await this.policy(new GitTreeFileSystem(this.opts.git, head), head);
+    this.checkSpaces(policy);
+    // Parses and git answers of the last pass are not reused (memory).
+    this.parsed = new Map();
+    this.computed = new Map();
+    this.gitMemo = new Map();
+    const closed = mostClosedSpace(policy).name;
+    this.closedUrl = this.targets.find((t) => t.config.name === closed)?.config.url;
+    const headBundles = await loadBundleMap(new GitTreeFileSystem(this.opts.git, head));
+    const knownIds = headBundles.all().map((b) => b.bundle_id);
+    const outside = bundleId === "";
+    if (!outside && !knownIds.includes(bundleId)) {
+      throw new TafluxBundleUnknown(bundleId);
+    }
+    const unitAt = async (tree: GitTreeFileSystem) => {
+      const bundles = await loadBundleMap(tree);
+      const files = (await tree.listFiles(".")).filter(
+        (p) => isKnowledgeFile(p) && (bundles.bundleOf(p)?.bundle_id ?? "") === bundleId,
+      );
+      const own = outside ? undefined : bundles.all().find((b) => b.bundle_id === bundleId);
+      return { bundles, files, prefix: own ? own.path : null };
+    };
+    const scopeOf = (files: string[], prefix: string | null) => ({
+      bundleIds: [bundleId],
+      ...(outside ? { notIn: knownIds } : {}),
+      prefix,
+      files,
+    });
+    const report: BundleCheckReport = {
+      bundle_id: bundleId,
+      path: outside ? "" : headBundles.all().find((b) => b.bundle_id === bundleId)!.path,
+      commit: head,
+      spaces: [],
+      directory: null,
+      doubled_ids: 0,
+    };
+    for (const t of this.targets) {
+      const space = policy.spaces.find((x) => x.name === t.config.name);
+      const commit = await t.index.indexedCommit();
+      if (!space || !commit) continue;
+      const tree = new GitTreeFileSystem(this.opts.git, commit);
+      const { bundles, files, prefix } = await unitAt(tree);
+      // A space that holds nothing (write_only): every row there differs.
+      const writeOnly = isFilteringSpace(space) && cloudAccessOf(space) === "write_only";
+      const filtering = writeOnly || guardFilters(space);
+      const notes: NoteRows[] = [];
+      if (!writeOnly) {
+        const locate =
+          (await this.locatorFromDirectory(tree, commit, bundles)) ??
+          (await (async (): Promise<Locator> => {
+            const every = (await tree.listFiles(".")).filter(isKnowledgeFile);
+            await tree.prefetch(every);
+            return sectionLocator(tree, bundles, undefined, this.idsOnly);
+          })());
+        await tree.prefetch(files);
+        const refsOf: UnresolvedEdge[][] = [];
+        for (const rel of files) {
+          const md = await tree.readFile(rel);
+          if (md === null) continue;
+          const r = this.rowsAndRefsFor(rel, md, bundles, space, locate);
+          notes.push(r.rows);
+          refsOf.push(r.refs);
+        }
+        if (locate.prepare) {
+          await locate.prepare(refsOf.flat());
+          notes.forEach((n, i) => (n.edges = resolveEdges(refsOf[i]!, locate)));
+        }
+        if (guardFilters(space)) {
+          for (const n of notes) n.entries = n.entries.filter((e) => cloudRowRefusal(space, e) === null);
+        }
+      }
+      const mine = new Set(files);
+      const elsewhere = filtering
+        ? notes.flatMap((n) =>
+            n.edges
+              .filter((e) => !mine.has(e.dst_file))
+              .map((e) => ({ bundle_id: bundles.bundleOf(e.dst_file)?.bundle_id ?? "", file: e.dst_file, section_id: e.dst_id })),
+          )
+        : [];
+      const found = await t.index.differingFilesOf(
+        scopeOf(files, prefix),
+        { notes, ...(filtering ? { pruneEdgesToMissing: true } : {}) },
+        elsewhere,
+      );
+      for (const f of found.files) this.log(`consistency: ${space.name}: ${f} differs from git at ${commit}`);
+      report.spaces.push({ space: space.name, commit, rows: found.rows, differing_notes: found.files.length });
+    }
+    // The directory, in the most closed space's database; what differs is
+    // read again (ADR 0064, decision 2).
+    if (this.closedUrl) {
+      const store = this.directoryStore(this.closedUrl);
+      const commit = await store.indexedCommit();
+      if (commit && (await store.layout()) === CATALOG_LAYOUT) {
+        const tree = new GitTreeFileSystem(this.opts.git, commit);
+        const { bundles, files } = await unitAt(tree);
+        const blobs = await tree.blobs();
+        await tree.prefetch(files);
+        const notes: CatalogNote[] = [];
+        for (const p of files) {
+          const md = await tree.readFile(p);
+          const blob = blobs.get(p);
+          if (md === null || !blob) continue;
+          const own = bundles.bundleOf(p);
+          notes.push(
+            catalogNoteFor(
+              p,
+              md,
+              blob,
+              own ? { path: own.path, bundle_id: own.bundle_id, scope: own.scope ?? "shared" } : null,
+              (line) => {
+                report.doubled_ids += 1;
+                this.log(`consistency: ${line}`);
+              },
+            ),
+          );
+        }
+        const differ = await store.differingNotesOf(notes, commit, {
+          bundleIds: [bundleId],
+          ...(outside ? { notIn: knownIds } : {}),
+          paths: files,
+        });
+        let repaired = 0;
+        if (differ.length > 0) {
+          for (const f of differ) this.log(`consistency: directory: ${f} differs from git at ${commit}; read again`);
+          const wrong = new Set(differ);
+          // A note stored under this bundle that git puts in another one is
+          // written anew with its own bundle, not dropped: otherwise it would
+          // be missing from the directory until that bundle's check.
+          const own = new Set(files);
+          const elsewhere = differ.filter((p) => !own.has(p) && blobs.has(p) && isKnowledgeFile(p));
+          await tree.prefetch(elsewhere);
+          const moved: CatalogNote[] = [];
+          for (const p of elsewhere) {
+            const md = await tree.readFile(p);
+            if (md === null) continue;
+            const b = bundles.bundleOf(p);
+            moved.push(
+              catalogNoteFor(
+                p,
+                md,
+                blobs.get(p)!,
+                b ? { path: b.path, bundle_id: b.bundle_id, scope: b.scope ?? "shared" } : null,
+                (line) => this.log(`consistency: ${line}`),
+              ),
+            );
+          }
+          await store.apply({
+            commit,
+            removed: differ.filter((p) => !blobs.has(p) || !isKnowledgeFile(p)),
+            notes: [...notes.filter((n) => wrong.has(n.path)), ...moved],
+          });
+          repaired = differ.length;
+        }
+        report.directory = { commit, notes: notes.length, differing_notes: differ.length, repaired };
+      }
+      await store.recordBundleCheck({
+        bundle_id: bundleId,
+        path: report.path,
+        checked_at: new Date().toISOString(),
+        commit: head,
+        differing:
+          report.spaces.reduce((n, x) => n + x.differing_notes, 0) + (report.directory?.differing_notes ?? 0),
+        repaired: report.directory?.repaired ?? 0,
+        doubled: report.doubled_ids,
+      });
+    }
+    return report;
+  }
+
   async reconcile(): Promise<
     { space: string; checked: number; deleted: number; edges: number }[]
   > {
@@ -1629,8 +1936,17 @@ export class Indexer {
     return out;
   }
 
-  /** «Vektoren neu berechnen»: forget the cached vectors, then a full pass. */
-  async reembed(): Promise<{ forgotten: number; report: PassReport }> {
+  /**
+   * «Vektoren neu berechnen»: forget the cached vectors, then a full pass.
+   * With a bundle id (ADR 0064): only the vectors of that bundle's sections,
+   * then its notes are read again.
+   */
+  async reembed(bundleId?: string): Promise<{ forgotten: number; report: PassReport }> {
+    if (bundleId !== undefined) {
+      this.forgottenVectors = 0;
+      const report = await this.sync({ bundles: [bundleId], forgetVectors: true });
+      return { forgotten: this.forgottenVectors, report };
+    }
     const forgotten = await this.embedder.forgetModel();
     const report = await this.sync({ full: true });
     return { forgotten, report };
@@ -1761,11 +2077,19 @@ export class Indexer {
       this.catalog.compared = true;
       return true;
     }
+    // «Bundle neu einlesen» (ADR 0064): its notes again, in the directory too.
+    const reread = this.rereadNow.bundles;
+    const again =
+      reread.size === 0 ? [] : knowledge.filter((p) => reread.has(bundles.bundleOf(p)?.bundle_id ?? ""));
+    if (marker === head && again.length > 0) {
+      await store.apply({ commit: head, removed: [], notes: await build(again) });
+    }
     if (marker !== head) {
       const toRead = [
         ...new Set([
           ...changes.filter((c) => c.status !== "D" && isKnowledgeFile(c.path)).map((c) => c.path),
           ...moved,
+          ...again,
         ]),
       ];
       const removed = changes.flatMap((c) =>
@@ -1781,11 +2105,25 @@ export class Indexer {
         notes: await build(toRead),
       });
     } else if (this.catalog.compared) {
-      return false;
+      return again.length > 0;
     }
-    // Regel 3: the directory against git.
-    const held = await store.blobs();
-    const differ = knowledge.filter((p) => held.get(p) !== blobs.get(p));
+    // Regel 3: the directory against git. On the first pass of this process
+    // every note; after that only the notes of the bundles this pass wrote
+    // (ADR 0064): every other bundle is compared by its own check, at least
+    // once per cycle. Until ADR 0064 every note after every pass, which grew
+    // with the stock (about 0.55 s per pass at 1 000 000 notes, estimated).
+    const wrote = this.catalog.compared
+      ? new Set(
+          [
+            ...changes.flatMap((c) => (c.from !== undefined ? [c.path, c.from] : [c.path])),
+            ...moved,
+          ].map((p) => bundles.bundleOf(p)?.bundle_id ?? ""),
+        )
+      : undefined;
+    const inScope = (p: string): boolean =>
+      wrote === undefined || wrote.has(bundles.bundleOf(p)?.bundle_id ?? "");
+    const held = wrote === undefined ? await store.blobs() : await store.blobsOf([...wrote]);
+    const differ = knowledge.filter((p) => inScope(p) && held.get(p) !== blobs.get(p));
     const extra = [...held.keys()].filter((p) => !blobs.has(p));
     if (differ.length || extra.length) {
       this.log(
@@ -1853,6 +2191,30 @@ export function noteEdgeContext(
   return createHash("sha256")
     .update(`${structure}\u0000${manifest}\u0000${blobs.get(manifest) ?? ""}`)
     .digest("hex");
+}
+
+/** One unit of the rolling check (ADR 0064); `''`: outside every bundle. */
+export interface CheckUnit {
+  bundle_id: string;
+  path: string;
+}
+
+/** What the check of one bundle found (ADR 0064). Numbers only. */
+export interface BundleCheckReport {
+  bundle_id: string;
+  path: string;
+  commit: string;
+  spaces: { space: string; commit: string; rows: number; differing_notes: number }[];
+  directory: { commit: string; notes: number; differing_notes: number; repaired: number } | null;
+  doubled_ids: number;
+}
+
+/** A bundle id the check was asked for that is no bundle at HEAD. */
+export class TafluxBundleUnknown extends Error {
+  constructor(readonly bundleId: string) {
+    super(`no bundle ${bundleId} at HEAD`);
+    this.name = "TafluxBundleUnknown";
+  }
 }
 
 export interface ConsistencyReport {

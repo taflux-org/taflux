@@ -126,6 +126,14 @@ export class DeferredCountService implements IndexService {
     return this.reindex();
   }
 
+  checkBundle(): Promise<unknown> {
+    return this.check();
+  }
+
+  bundleChecks(): Promise<unknown> {
+    return this.check();
+  }
+
   check(): Promise<unknown> {
     return Promise.reject(
       new Error(

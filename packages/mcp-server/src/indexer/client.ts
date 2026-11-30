@@ -44,6 +44,17 @@ export class IndexerClient implements IndexService {
     return res.json();
   }
 
+  private async get(path: string, timeoutMs = this.timeoutMs): Promise<unknown> {
+    const res = await fetch(new URL(path, this.url), {
+      headers: { authorization: `Bearer ${this.token}` },
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (!res.ok) {
+      throw new Error(`index service ${path}: HTTP ${res.status}`);
+    }
+    return res.json();
+  }
+
   /**
    * The service fills the database on its own; an endpoint whose database
    * is not filled yet says so on its first search (IndexNotReadyError).
@@ -68,17 +79,26 @@ export class IndexerClient implements IndexService {
   }
 
   /** «Neu einlesen»; waits for the pass (minutes on a large stock). */
-  reindex(): Promise<unknown> {
-    return this.post("/reindex", {}, 30 * 60_000);
+  reindex(bundleId?: string): Promise<unknown> {
+    return this.post("/reindex", bundleId === undefined ? {} : { bundle_id: bundleId }, 30 * 60_000);
   }
 
   /** «Vektoren neu berechnen»; waits for the pass. */
-  reembed(): Promise<unknown> {
-    return this.post("/reembed", {}, 6 * 60 * 60_000);
+  reembed(bundleId?: string): Promise<unknown> {
+    return this.post("/reembed", bundleId === undefined ? {} : { bundle_id: bundleId }, 6 * 60 * 60_000);
   }
 
+  /** Starts a round over every bundle (ADR 0064); answers at once. */
   check(): Promise<unknown> {
-    return this.post("/check", {}, 30 * 60_000);
+    return this.post("/check", {}, 60_000);
+  }
+
+  checkBundle(bundleId: string): Promise<unknown> {
+    return this.post("/check-bundle", { bundle_id: bundleId }, 30 * 60_000);
+  }
+
+  bundleChecks(): Promise<unknown> {
+    return this.get("/checks", 10_000);
   }
 
   async withheld(

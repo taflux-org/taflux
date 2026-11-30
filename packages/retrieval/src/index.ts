@@ -19,6 +19,7 @@ export {
   CATALOG_REPO_MAIN,
   CATALOG_LAYOUT,
   type CatalogNote,
+  type BundleCheck,
   type CatalogSection,
   type CatalogLink,
   type CatalogTerm,

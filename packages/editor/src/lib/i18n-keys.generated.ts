@@ -212,9 +212,28 @@ export type Key =
   | "ba.check"
   | "ba.checking"
   | "ba.checkTitle"
-  | "ba.checkOk"
-  | "ba.checkFound"
   | "ba.checkFailed"
+  | "ba.checkStarted"
+  | "ba.checkOff"
+  | "bm.open"
+  | "bm.openTitle"
+  | "bm.title"
+  | "bm.never"
+  | "bm.lastOk"
+  | "bm.last"
+  | "bm.differ"
+  | "bm.repaired"
+  | "bm.doubled"
+  | "bm.check"
+  | "bm.reindex"
+  | "bm.reindexTitle"
+  | "bm.reembed"
+  | "bm.reembedTitle"
+  | "bm.busy"
+  | "bm.close"
+  | "bm.reindexed"
+  | "bm.reembedded"
+  | "bm.failed"
   | "ba.rebuildFailed"
   | "ba.reindexed"
   | "ba.notesN"
@@ -868,6 +887,7 @@ export type Key =
   | "srv.readers_empty"
   | "srv.group_undeclared"
   | "srv.bundle_not_readable"
+  | "srv.bundle_unknown"
   | "srv.directory_unavailable"
   | "srv.file_outside_bundles"
   | "srv.file_target_exists"
@@ -1334,7 +1354,15 @@ export interface ParamMap {
   "bp.waits": { readers: string | number };
   "bp.readBy": { readers: string | number };
   "del.onlyOmissions": { n: string | number; total: string | number };
-  "ba.checkFound": { notes: string | number; ids: string | number };
+  "ba.checkStarted": { count: number };
+  "bm.title": { path: string | number };
+  "bm.lastOk": { date: string | number };
+  "bm.last": { date: string | number };
+  "bm.differ": { count: number };
+  "bm.repaired": { count: number };
+  "bm.doubled": { count: number };
+  "bm.reindexed": { path: string | number };
+  "bm.reembedded": { count: number; path: string | number };
   "ba.reindexed": { notes: string | number; sections: string | number };
   "ba.notesN": { count: number };
   "ba.sectionsN": { count: number };
@@ -1560,6 +1588,7 @@ export interface ParamMap {
   "srv.readers_empty": { bundle: string | number };
   "srv.group_undeclared": { group: string | number };
   "srv.bundle_not_readable": { path: string | number };
+  "srv.bundle_unknown": { path: string | number };
   "srv.file_outside_bundles": { folder: string | number };
   "srv.file_target_exists": { file: string | number };
   "srv.file_referenced": {

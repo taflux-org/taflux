@@ -2,7 +2,9 @@
 
 ## Status
 
-Accepted, 2026-11-21.
+Accepted, 2026-11-21. Punkt 3 (einmal im Monat; der Knopf wartet auf das
+Ergebnis) und für das Abschnittsverzeichnis Punkt 4 superseded by
+[ADR 0064](0064-rollierende-konsistenzpruefung-je-bundle.md), 2026-11-30.
 
 ## Context
 

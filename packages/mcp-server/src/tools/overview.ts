@@ -4,6 +4,7 @@ import {
   listBundlesOp,
   listReviewQueueOp,
   listVocabularyOp,
+  type BundleCheckShown,
 } from "../operations.js";
 import { askerOf, type ToolContext } from "./context.js";
 import { ok, fail, type RegisterTool } from "./result.js";
@@ -81,6 +82,33 @@ export function registerOverviewTools(
           reader.mayReadBundle,
           ctx.person,
         );
+        // The last check of each bundle (ADR 0064), for admins only: numbers
+        // about the operation, not about content. Where the index service
+        // cannot be asked (a filtering endpoint, or it is down), none.
+        const checks = new Map<string, BundleCheckShown>();
+        if (result.admin && ctx.indexer) {
+          try {
+            const got = (await ctx.indexer.bundleChecks()) as { checks?: (BundleCheckShown & { bundle_id: string })[] };
+            for (const c of got.checks ?? []) {
+              checks.set(c.bundle_id, {
+                checked_at: c.checked_at,
+                differing: c.differing,
+                repaired: c.repaired,
+                doubled: c.doubled,
+              });
+            }
+          } catch {
+            // Not checked is not «nothing found»: the field is left out.
+          }
+        }
+        if (checks.size > 0) {
+          for (const b of result.bundles) {
+            const c = checks.get(b.bundle_id);
+            if (c) b.check = c;
+          }
+          const outside = checks.get("");
+          if (outside) result.outside_check = outside;
+        }
         const text = result.bundles.length
           ? result.bundles
               .map(
@@ -93,6 +121,10 @@ export function registerOverviewTools(
                   (b.readable
                     ? ` · you may ${b.may_change ? "" : "not "}change, ` +
                       `${b.may_confirm ? "" : "not "}confirm`
+                    : "") +
+                  (checks.get(b.bundle_id)
+                    ? ` · checked ${checks.get(b.bundle_id)!.checked_at.slice(0, 10)}: ` +
+                      `${checks.get(b.bundle_id)!.differing} note(s) differed`
                     : ""),
               )
               .join("\n")

@@ -7,7 +7,14 @@ import express, {
 
 import type { QueryHit } from "@taflux/knowledge-store";
 
-import type { Indexer } from "./indexer.js";
+import { TafluxBundleUnknown, type Indexer } from "./indexer.js";
+import { DEFAULT_CHECK_CYCLE_DAYS, startRollingCheck } from "./rolling-check.js";
+
+/** `{ bundle_id }` of a request body: a bundle id or `''`; else undefined. */
+function bundleIdOf(body: unknown): string | undefined {
+  const id = (body as Record<string, unknown> | undefined)?.["bundle_id"];
+  return typeof id === "string" && (id === "" || /^bnd_[0-9a-f]+$/.test(id)) ? id : undefined;
+}
 
 /**
  * The index service's interface, reachable only in the internal network
@@ -15,11 +22,15 @@ import type { Indexer } from "./indexer.js";
  *
  *   POST /changed     a writer committed; read in 2 s (collected)
  *   POST /reindex     «neu einlesen»: everything again; vectors only where
- *                     the model input changed (vector cache)
+ *                     the model input changed (vector cache); with
+ *                     { bundle_id } one bundle (ADR 0064)
  *   POST /reembed     «Vektoren neu berechnen»: forget the cached vectors of
- *                     the current model, then read everything
- *   POST /check       «Konsistenz prüfen»: numbers only, repairs nothing;
- *                     also once a month (the 1st, at the nightly time)
+ *                     the current model, then read everything; with
+ *                     { bundle_id } only that bundle's (ADR 0064)
+ *   POST /check       «Konsistenz prüfen»: starts a round over every bundle
+ *                     now and answers at once (ADR 0064)
+ *   POST /check-bundle { bundle_id } the check of one bundle; numbers only
+ *   GET  /checks      when each bundle was last checked, with numbers
  *   POST /withheld    { space, query, limit?, delivery_id } → a count
  *   POST /precedence  { space, hits, terms, delivery_id } → a count
  *   POST /classify    { text?, section_ids? } → level and space
@@ -49,6 +60,12 @@ export interface ServiceOptions {
    * half an hour after the daily review cycle (03:00).
    */
   reconcileAt?: string;
+  /**
+   * The rolling check (ADR 0064): one round over every bundle takes this
+   * many days, the bundles spread evenly over it; 0 switches it off
+   * (tests). Default 7.
+   */
+  checkCycleDays?: number;
   log?: (line: string) => void;
 }
 
@@ -98,20 +115,9 @@ export function createIndexerService(opts: ServiceOptions): RunningService {
       next.setHours(Number(at[1]), Number(at[2]), 0, 0);
       if (next <= now) next.setDate(next.getDate() + 1);
       nightly = setTimeout(() => {
-        // Once a month, the consistency check too (decided 2026-11-21).
-        if (new Date().getDate() === 1) {
-          indexer
-            .checkConsistency()
-            .then((r) =>
-              log(
-                `monthly consistency check: ${r.spaces
-                  .map((x) => `${x.space} ${x.differing_notes} note(s) differ`)
-                  .join("; ")}; directory ${r.directory?.differing_notes ?? "-"} note(s) differ; ` +
-                  `${r.doubled_ids} doubled id(s)`,
-              ),
-            )
-            .catch((err) => log(`monthly consistency check failed: ${String(err)}`));
-        }
+        // The monthly consistency check over every note (decided
+        // 2026-11-21) is gone since ADR 0064: the rolling check below
+        // checks every bundle once per cycle.
         indexer
           .reconcile()
           .then((r) =>
@@ -130,6 +136,10 @@ export function createIndexerService(opts: ServiceOptions): RunningService {
   } else if (opts.reconcileAt !== "off") {
     log(`reconcileAt "${opts.reconcileAt}" unreadable: use HH:MM or off`);
   }
+
+  // The rolling check (ADR 0064, rolling-check.ts).
+  const cycleDays = opts.checkCycleDays ?? DEFAULT_CHECK_CYCLE_DAYS;
+  const rolling = startRollingCheck(indexer, { cycleDays, log });
 
   // One check at a time: a first pass over a large stock takes minutes,
   // and without this every 10 s another pass would queue behind it.
@@ -166,26 +176,52 @@ export function createIndexerService(opts: ServiceOptions): RunningService {
     res.status(202).json({ scheduled: true });
   });
 
-  app.post("/reindex", async (_req, res) => {
+  app.post("/reindex", async (req, res) => {
     try {
-      const report = await indexer.sync({ full: true });
+      const id = bundleIdOf(req.body);
+      const report = await indexer.sync(id === undefined ? { full: true } : { bundles: [id] });
       res.json(report);
     } catch (err) {
       res.status(500).json({ error: String((err as Error).message ?? err) });
     }
   });
 
+  // «Konsistenz prüfen»: a round over every bundle now (ADR 0064). Until
+  // then the answer came after a check over every note at once, which at
+  // 1 000 bundles would take more than an hour.
   app.post("/check", async (_req, res) => {
     try {
-      res.json(await indexer.checkConsistency());
+      const bundles = await rolling.startRound();
+      res.status(202).json({ started: cycleDays > 0, bundles });
     } catch (err) {
       res.status(500).json({ error: String((err as Error).message ?? err) });
     }
   });
 
-  app.post("/reembed", async (_req, res) => {
+  app.post("/check-bundle", async (req, res) => {
+    const id = bundleIdOf(req.body);
+    if (id === undefined) {
+      res.status(400).json({ error: "bundle_id required" });
+      return;
+    }
     try {
-      res.json(await indexer.reembed());
+      res.json(await indexer.checkBundle(id));
+    } catch (err) {
+      res.status(err instanceof TafluxBundleUnknown ? 404 : 500).json({ error: String((err as Error).message ?? err) });
+    }
+  });
+
+  app.get("/checks", async (_req, res) => {
+    try {
+      res.json({ checks: await indexer.bundleChecks() });
+    } catch (err) {
+      res.status(500).json({ error: String((err as Error).message ?? err) });
+    }
+  });
+
+  app.post("/reembed", async (req, res) => {
+    try {
+      res.json(await indexer.reembed(bundleIdOf(req.body)));
     } catch (err) {
       res.status(500).json({ error: String((err as Error).message ?? err) });
     }
@@ -262,6 +298,7 @@ export function createIndexerService(opts: ServiceOptions): RunningService {
   return {
     app,
     stop: () => {
+      rolling.stop();
       if (nightly) clearTimeout(nightly);
       if (timer) clearTimeout(timer);
       if (poll) clearInterval(poll);

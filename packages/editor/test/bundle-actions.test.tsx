@@ -216,16 +216,15 @@ describe("the reset form", () => {
   });
 });
 
-describe("checking consistency (2026-11-21)", () => {
-  it("calls check_consistency and says what it found; it repairs nothing", async () => {
+describe("checking consistency (2026-11-21; a round over every bundle since ADR 0064)", () => {
+  // Until ADR 0064 the button waited for a check over every note and showed
+  // its numbers here. Now it starts a round and says so at once; the
+  // results appear per bundle (bundle-maintenance.test.tsx). Both sides:
+  // started, and switched off in the index service.
+  it("calls check_consistency and says that the round has started", async () => {
     const toasts: [string, boolean | undefined][] = [];
     const { adapter, calls } = fakeAdapter(() => ({
-      structuredContent: {
-        consistent: false,
-        spaces: [{ space: "local", rows: 9, differing_notes: 2 }],
-        directory: { notes: 4, differing_notes: 1 },
-        doubled_ids: 1,
-      },
+      structuredContent: { started: true, bundles: 12 },
     }));
     render(
       <BundleActions adapter={adapter} onChanged={() => {}} onToast={(m, e) => toasts.push([m, e])} />,
@@ -233,7 +232,23 @@ describe("checking consistency (2026-11-21)", () => {
     fireEvent.click(screen.getByText("Check consistency"));
     await waitFor(() => expect(toasts).toHaveLength(1));
     expect(calls.filter((c) => c.name !== "list_bundles").map((c) => c.name)).toEqual(["check_consistency"]);
-    expect(toasts[0]![0]).toMatch(/^3 note\(s\) differ from git, 1 section id\(s\) doubled/);
+    expect(toasts[0]![0]).toBe(
+      "The check of 12 bundles has started, one after another. The results appear beside each bundle.",
+    );
+    expect(toasts[0]![1]).toBe(false);
+  });
+
+  it("says when the rolling check is switched off and nothing started", async () => {
+    const toasts: [string, boolean | undefined][] = [];
+    const { adapter } = fakeAdapter(() => ({
+      structuredContent: { started: false, bundles: 12 },
+    }));
+    render(
+      <BundleActions adapter={adapter} onChanged={() => {}} onToast={(m, e) => toasts.push([m, e])} />,
+    );
+    fireEvent.click(screen.getByText("Check consistency"));
+    await waitFor(() => expect(toasts).toHaveLength(1));
+    expect(toasts[0]![0]).toMatch(/switched off/);
     expect(toasts[0]![1]).toBe(true);
   });
 });

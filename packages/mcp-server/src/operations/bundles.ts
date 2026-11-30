@@ -36,9 +36,22 @@ import {
 } from "../bundle-registry.js";
 import { isKnowledgeFile } from "./notes.js";
 
+/** The last check of a bundle (ADR 0064), as list_bundles shows it to admins. */
+export interface BundleCheckShown {
+  checked_at: string;
+  /** Notes that differed from git, over the spaces and the directory. */
+  differing: number;
+  /** Of them, directory notes read again. */
+  repaired: number;
+  /** Section ids twice in a note. */
+  doubled: number;
+}
+
 export interface BundleNode {
   path: string;
   bundle_id: string;
+  /** Admins only (ADR 0064); absent where never checked or not known here. */
+  check?: BundleCheckShown;
   /** Reader groups in effect here, inherited when this node declares none. */
   readers: string[];
   /** True when the groups are this node's own declaration, not inherited. */
@@ -83,6 +96,8 @@ export interface BundleNode {
 
 export interface ListBundlesResult {
   bundles: BundleNode[];
+  /** Admins only (ADR 0064): the check of the notes outside every bundle. */
+  outside_check?: BundleCheckShown;
   /** Ordinary folders: navigation for people, never a permission boundary. */
   plain_folders: string[];
   groups: string[];

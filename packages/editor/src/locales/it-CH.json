@@ -239,10 +239,44 @@
   "ba.rebuildTitle": "Ricostruisce l’indice di ricerca dai file su disco. Necessario se l’albero è stato modificato fuori da taflux (git revert, checkout): altrimenti l’indice descrive ancora il vecchio stato.",
   "ba.check": "Verificare la coerenza",
   "ba.checking": "Verifica in corso…",
-  "ba.checkTitle": "Confronta l’indice di ricerca e l’elenco con le note in git e conta gli id di sezione doppi. Segnala soltanto, non ripara nulla.",
-  "ba.checkOk": "Tutto corrisponde a git.",
-  "ba.checkFound": "{notes} nota/e diverse da git, {ids} id di sezione doppi. «Ricostruire l’indice» ripara l’indice di ricerca e l’elenco; un id doppio si corregge nella nota. Quali note: vedere il registro del servizio d’indice.",
+  "ba.checkTitle": "Verifica ogni bundle rispetto alle note in git, uno dopo l’altro, in background: indice di ricerca, collegamenti ed elenco, oltre agli id di sezione doppi. Il risultato appare poi accanto a ogni bundle. Le voci divergenti dell’elenco vengono rilette; l’indice di ricerca non viene riparato.",
   "ba.checkFailed": "La verifica non è riuscita.",
+  "ba.checkStarted": {
+    "one": "La verifica di {count} bundle è iniziata. Il risultato appare poi accanto al bundle.",
+    "other": "La verifica di {count} bundle è iniziata, uno dopo l’altro. I risultati appaiono poi accanto a ogni bundle."
+  },
+  "ba.checkOff": "La verifica a rotazione è disattivata nel servizio d’indice; non è stato avviato nulla.",
+  "bm.open": "Verificare…",
+  "bm.openTitle": "Verificare questo bundle rispetto a git, rileggerlo o ricalcolarne i vettori",
+  "bm.title": "Verificare e riparare «{path}»",
+  "bm.never": "Mai verificato.",
+  "bm.lastOk": "Ultima verifica {date}: tutto corrisponde a git.",
+  "bm.last": "Ultima verifica {date}:",
+  "bm.differ": {
+    "one": "{count} nota differiva da git",
+    "other": "{count} note differivano da git"
+  },
+  "bm.repaired": {
+    "one": "di cui {count} riletta nell’elenco",
+    "other": "di cui {count} rilette nell’elenco"
+  },
+  "bm.doubled": {
+    "one": "{count} id di sezione doppio in una nota",
+    "other": "{count} id di sezione doppi in una nota"
+  },
+  "bm.check": "Verificare ora",
+  "bm.reindex": "Rileggere",
+  "bm.reindexTitle": "Rilegge ogni nota di questo bundle nell’indice di ricerca e nell’elenco.",
+  "bm.reembed": "Ricalcolare i vettori",
+  "bm.reembedTitle": "Richiede al modello il vettore di ogni sezione di questo bundle. Richiede tempo con molte sezioni.",
+  "bm.busy": "In corso…",
+  "bm.close": "Chiudere",
+  "bm.reindexed": "«{path}» riletto.",
+  "bm.reembedded": {
+    "one": "«{path}»: {count} vettore ricalcolato.",
+    "other": "«{path}»: {count} vettori ricalcolati."
+  },
+  "bm.failed": "Il servizio d’indice non ha potuto farlo.",
   "ba.rebuildFailed": "la ricostruzione è stata rifiutata",
   "ba.reindexed": "Reindicizzate {notes} · {sections}",
   "ba.notesN": {
@@ -980,6 +1014,7 @@
   "srv.readers_empty": "I lettori di «{bundle}» devono indicare almeno un gruppo. «everyone» va bene, ma va indicato.",
   "srv.group_undeclared": "Il gruppo «{group}» non è dichiarato, e un gruppo non dichiarato non contiene nessuno. Prima dichiaralo — un errore di battitura deve escludere, mai far entrare.",
   "srv.bundle_not_readable": "Non puoi leggere «{path}»: non si trova in nessun bundle della cui cerchia di lettori fai parte.",
+  "srv.bundle_unknown": "«{path}» non è un bundle.",
   "srv.directory_unavailable": "L’elenco non è ancora pronto: il server non ha ancora letto la base di conoscenza nella sua directory. L’editor riprova tra poco.",
   "srv.file_outside_bundles": "«{folder}» non è in alcun bundle — creane prima uno.",
   "srv.file_target_exists": "«{file}» esiste già; archiviare non sovrascrive mai una nota.",

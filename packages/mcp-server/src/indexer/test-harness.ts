@@ -161,20 +161,42 @@ class HarnessService implements IndexService {
     await this.queue.settled();
   }
 
-  async reindex(): Promise<unknown> {
+  async reindex(bundleId?: string): Promise<unknown> {
     await this.ready();
-    return this.indexer!.sync({ full: true });
+    return this.indexer!.sync(bundleId === undefined ? { full: true } : { bundles: [bundleId] });
   }
 
-  async reembed(): Promise<unknown> {
+  async reembed(bundleId?: string): Promise<unknown> {
     await this.ready();
-    return this.indexer!.reembed();
+    return this.indexer!.reembed(bundleId);
   }
 
+  /**
+   * A round over every bundle (ADR 0064). In tests it runs to its end
+   * before the answer, so a test reads its results without waiting.
+   */
   async check(): Promise<unknown> {
     await this.ready();
     await this.settled();
-    return this.indexer!.checkConsistency();
+    const units = await this.indexer!.checkUnits();
+    for (const u of units) await this.indexer!.checkBundle(u.bundle_id);
+    return { started: true, bundles: units.length };
+  }
+
+  async checkBundle(bundleId: string): Promise<unknown> {
+    await this.ready();
+    await this.settled();
+    return this.indexer!.checkBundle(bundleId);
+  }
+
+  /**
+   * Without starting the first pass: list_bundles asks for it, and a test
+   * that only lists bundles must not fill databases for it.
+   */
+  async bundleChecks(): Promise<unknown> {
+    if (!this.first) return { checks: [] };
+    await this.first.catch(() => undefined);
+    return { checks: this.indexer ? await this.indexer.bundleChecks() : [] };
   }
 
   async withheld(

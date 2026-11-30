@@ -239,10 +239,44 @@
   "ba.rebuildTitle": "Reconstruit l’index de recherche à partir des fichiers sur le disque. Nécessaire si l’arbre a été modifié en dehors de taflux (git revert, checkout) : sinon l’index décrit encore l’ancien état.",
   "ba.check": "Vérifier la cohérence",
   "ba.checking": "Vérification…",
-  "ba.checkTitle": "Compare l’index de recherche et le répertoire avec les notes dans git et compte les identifiants de section en double. Signale seulement, ne répare rien.",
-  "ba.checkOk": "Tout correspond à git.",
-  "ba.checkFound": "{notes} note(s) diffèrent de git, {ids} identifiant(s) de section en double. «Reconstruire l’index» répare l’index de recherche et le répertoire ; un identifiant en double se corrige dans la note. Quelles notes : voir le journal du service d’index.",
+  "ba.checkTitle": "Vérifie chaque bundle par rapport aux notes dans git, l’un après l’autre, en arrière-plan : index de recherche, liens et répertoire, ainsi que les identifiants de section en double. Le résultat s’affiche ensuite à côté de chaque bundle. Les entrées divergentes du répertoire sont relues ; l’index de recherche n’est pas réparé.",
   "ba.checkFailed": "La vérification a échoué.",
+  "ba.checkStarted": {
+    "one": "La vérification de {count} bundle a commencé. Le résultat s’affiche ensuite à côté du bundle.",
+    "other": "La vérification de {count} bundles a commencé, l’un après l’autre. Les résultats s’affichent ensuite à côté de chaque bundle."
+  },
+  "ba.checkOff": "La vérification tournante est désactivée dans le service d’index ; rien n’a été lancé.",
+  "bm.open": "Vérifier…",
+  "bm.openTitle": "Vérifier ce bundle par rapport à git, le relire ou recalculer ses vecteurs",
+  "bm.title": "Vérifier et réparer « {path} »",
+  "bm.never": "Jamais vérifié.",
+  "bm.lastOk": "Dernière vérification {date} : tout correspond à git.",
+  "bm.last": "Dernière vérification {date} :",
+  "bm.differ": {
+    "one": "{count} note différait de git",
+    "other": "{count} notes différaient de git"
+  },
+  "bm.repaired": {
+    "one": "dont {count} relue dans le répertoire",
+    "other": "dont {count} relues dans le répertoire"
+  },
+  "bm.doubled": {
+    "one": "{count} identifiant de section en double dans une note",
+    "other": "{count} identifiants de section en double dans une note"
+  },
+  "bm.check": "Vérifier maintenant",
+  "bm.reindex": "Relire",
+  "bm.reindexTitle": "Relit chaque note de ce bundle dans l’index de recherche et le répertoire.",
+  "bm.reembed": "Recalculer les vecteurs",
+  "bm.reembedTitle": "Redemande au modèle le vecteur de chaque section de ce bundle. Prend du temps s’il y a beaucoup de sections.",
+  "bm.busy": "En cours…",
+  "bm.close": "Fermer",
+  "bm.reindexed": "« {path} » relu.",
+  "bm.reembedded": {
+    "one": "« {path} » : {count} vecteur recalculé.",
+    "other": "« {path} » : {count} vecteurs recalculés."
+  },
+  "bm.failed": "Le service d’index n’a pas pu le faire.",
   "ba.rebuildFailed": "la reconstruction a été refusée",
   "ba.reindexed": "Réindexé {notes} · {sections}",
   "ba.notesN": {
@@ -980,6 +1014,7 @@
   "srv.readers_empty": "Les lecteurs de « {bundle} » doivent nommer au moins un groupe. « everyone » est une bonne réponse, mais il faut la donner.",
   "srv.group_undeclared": "Le groupe « {group} » n’est pas déclaré, et un groupe non déclaré ne contient personne. Le déclarer d’abord — une faute de frappe doit exclure, jamais laisser entrer.",
   "srv.bundle_not_readable": "Tu ne peux pas lire « {path} » : il ne se trouve dans aucun bundle dont tu fais partie du cercle de lecteurs.",
+  "srv.bundle_unknown": "« {path} » n’est pas un bundle.",
   "srv.directory_unavailable": "La liste n’est pas encore prête : le serveur n’a pas encore lu la base de connaissances dans son répertoire. L’éditeur réessaie dans un instant.",
   "srv.file_outside_bundles": "« {folder} » n’est dans aucun bundle — en créer d’abord un.",
   "srv.file_target_exists": "« {file} » existe déjà ; classer n’écrase jamais une note.",

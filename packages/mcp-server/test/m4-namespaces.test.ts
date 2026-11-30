@@ -940,8 +940,11 @@ describe("M4 — the actor filter, not a second protocol", () => {
     // docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0; 52 before);
     // request_exception, list_exception_requests and decide_exception,
     // human only (ADR 0047, 2026-11-26; 54 before); list_lapsed_exceptions,
-    // human only (E3a, 2026-11-27; 57 before).
-    expect(humanTools).toHaveLength(58);
+    // human only (E3a, 2026-11-27; 57 before); check_bundle and
+    // recompute_vectors, human only (ADR 0064, 2026-11-30; 58 before).
+    expect(humanTools).toHaveLength(60);
+    expect(agentTools).not.toContain("check_bundle");
+    expect(agentTools).not.toContain("recompute_vectors");
     expect(agentTools).not.toContain("list_lapsed_exceptions");
     expect(agentTools).not.toContain("request_exception");
     expect(agentTools).not.toContain("list_exception_requests");

@@ -142,8 +142,9 @@ describe("the CI assurances", () => {
     // (2026-11-23, Aufgabe C); 55 since list_edge_proposals and
     // settle_relation (2026-11-26, C5); 58 since request_exception,
     // list_exception_requests and decide_exception (ADR 0047); 59 since
-    // list_lapsed_exceptions (E3a, 2026-11-27).
-    expect(names).toHaveLength(59);
+    // list_lapsed_exceptions (E3a, 2026-11-27); 61 since check_bundle and
+    // recompute_vectors (ADR 0064, 2026-11-30).
+    expect(names).toHaveLength(61);
   });
 });
 

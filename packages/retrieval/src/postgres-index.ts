@@ -951,6 +951,77 @@ export class PostgresVecIndex implements IndexPort {
     return { rows: rows.rows.length, files: [...differ].sort() };
   }
 
+  /**
+   * `differingFiles` for one bundle (ADR 0064): the stored rows of the
+   * bundles in `scope.bundleIds` (and, with `scope.notIn`, of every bundle id
+   * not in that list: rows left from a bundle that no longer exists), and
+   * the edges that start in `scope.prefix/` or in one of `scope.files`,
+   * against the rows a pass would write for them. With
+   * `pruneEdgesToMissing` an edge counts only if both ends are held: an end
+   * in this bundle by the expected rows, an end elsewhere by this database
+   * (`elsewhere`, with its bundle id), whose own check judges that row.
+   */
+  async differingFilesOf(
+    scope: { bundleIds: readonly string[]; notIn?: readonly string[]; prefix: string | null; files: readonly string[] },
+    change: {
+      notes: { file: string; entries: IndexEntry[]; edges: EdgeEntry[] }[];
+      pruneEdgesToMissing?: boolean;
+    },
+    elsewhere: readonly { bundle_id: string; file: string; section_id: string }[] = [],
+  ): Promise<{ rows: number; files: string[] }> {
+    await this.ready;
+    const entries = change.notes.flatMap((n) => n.entries);
+    const want = new Map<string, string>();
+    for (const e of entries) {
+      want.set(JSON.stringify([e.bundle_id ?? "", e.file, e.section_id]), JSON.stringify(docValues(e)));
+    }
+    let edges = change.notes.flatMap((n) => n.edges).map(edgeValues);
+    if (change.pruneEdgesToMissing) {
+      const held = new Set(entries.map((e) => JSON.stringify([e.file, e.section_id])));
+      if (elsewhere.length > 0) {
+        const there = await this.pool.query<{ file: string; section_id: string }>(
+          `SELECT d.file, d.section_id FROM docs d
+             JOIN unnest($1::text[], $2::text[], $3::text[]) AS w(bundle_id, file, section_id)
+               ON d.bundle_id = w.bundle_id AND d.file = w.file AND d.section_id = w.section_id
+            WHERE d.bundle_id = ANY($1)`,
+          [elsewhere.map((x) => x.bundle_id), elsewhere.map((x) => x.file), elsewhere.map((x) => x.section_id)],
+        );
+        for (const r of there.rows) held.add(JSON.stringify([r.file, r.section_id]));
+      }
+      edges = edges.filter(
+        (v) => held.has(JSON.stringify([v[0], v[1]])) && held.has(JSON.stringify([v[3], v[4]])),
+      );
+    }
+    const cols = DOC_COLS.filter((c) => c !== "embedding");
+    const rows = await this.pool.query<Record<string, unknown>>(
+      `SELECT ${cols.join(", ")}, embedding IS NOT NULL AS has_vector FROM docs
+        WHERE bundle_id = ANY($1) OR ($2::text[] IS NOT NULL AND NOT (bundle_id = ANY($2)))`,
+      [[...scope.bundleIds], scope.notIn ? [...scope.notIn] : null],
+    );
+    const differ = new Set<string>();
+    const seen = new Set<string>();
+    const files = new Set(scope.files);
+    for (const r of rows.rows) {
+      const key = JSON.stringify([r["bundle_id"], r["file"], r["section_id"]]);
+      seen.add(key);
+      files.add(String(r["file"]));
+      if (want.get(key) !== JSON.stringify(cols.map((c) => r[c])) || r["has_vector"] !== true) {
+        differ.add(String(r["file"]));
+      }
+    }
+    for (const [key] of want) if (!seen.has(key)) differ.add(JSON.parse(key)[1]);
+    const stored = await this.pool.query<Record<string, unknown>>(
+      `SELECT ${EDGE_COLS.join(", ")} FROM edges
+        WHERE src_file = ANY($1) OR ($2::text IS NOT NULL AND starts_with(src_file, $2))`,
+      [[...files], scope.prefix === null || scope.prefix === "" ? null : `${scope.prefix}/`],
+    );
+    const have = new Set(stored.rows.map((r) => JSON.stringify(EDGE_COLS.map((c) => r[c]))));
+    const wanted = new Set(edges.map((v) => JSON.stringify(v)));
+    for (const k of have) if (!wanted.has(k)) differ.add(JSON.parse(k)[0]);
+    for (const k of wanted) if (!have.has(k)) differ.add(JSON.parse(k)[0]);
+    return { rows: rows.rows.length, files: [...differ].sort() };
+  }
+
   async storedSections(): Promise<
     {
       file: string;

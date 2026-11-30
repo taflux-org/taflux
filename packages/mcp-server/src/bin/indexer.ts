@@ -6,6 +6,7 @@ import { FileAuditLog } from "../audit.js";
 import { buildEmbedder, configuredVectorTuning } from "../operations.js";
 import { Indexer, type IndexerSpaceConfig } from "../indexer/indexer.js";
 import { createIndexerService } from "../indexer/service.js";
+import { checkCycleDaysFromEnv } from "../indexer/rolling-check.js";
 import { CountAnswerer } from "../indexer/deferred-counts.js";
 import { InboxRemover, removerTargetsFromEnv } from "../inbox/remover.js";
 
@@ -101,10 +102,13 @@ export async function main(): Promise<void> {
     ...tuning,
   });
   const reconcileAt = process.env["TAFLUX_INDEXER_RECONCILE_AT"]?.trim();
+  // The rolling check (ADR 0064): days per round over every bundle; 0 off.
+  const checkCycleDays = checkCycleDaysFromEnv();
   const service = createIndexerService({
     indexer,
     token,
     ...(reconcileAt ? { reconcileAt } : {}),
+    checkCycleDays,
   });
   // The first pass before listening: an endpoint that asks earlier would
   // only learn that the index is not ready.

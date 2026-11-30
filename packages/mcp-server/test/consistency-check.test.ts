@@ -18,7 +18,11 @@ import { loadVocabulary } from "../src/operations/write-path.js";
 /**
  * «Konsistenz prüfen» (decided 2026-11-21): compares the search index of
  * every trust space and the directory with what the notes in git give,
- * counts doubled section ids, reports numbers and repairs nothing.
+ * counts doubled section ids, reports numbers. Since ADR 0064 per bundle
+ * (`check_bundle`, summed over every bundle here) and a round over every
+ * bundle (`check_consistency`); the directory's differing notes are read
+ * again by the check, the search index is not repaired (until ADR 0064 the
+ * check repaired nothing, and «neu einlesen» repaired both).
  *
  * It is also the check that writing the search index many rows at a time
  * (`upsertMany`, Schritt 10) writes what one row at a time wrote: after a
@@ -39,13 +43,62 @@ type Report = {
   doubled_ids: number;
 };
 
-async function check(): Promise<Report> {
-  const res = (await client.callTool({ name: "check_consistency", arguments: {} })) as {
+type BundleReport = {
+  consistent: boolean;
+  path: string;
+  spaces: { space: string; rows: number; differing_notes: number }[];
+  directory: { notes: number; differing_notes: number; repaired: number } | null;
+  doubled_ids: number;
+};
+
+/** Every bundle's paths, as list_bundles names them. */
+async function bundlePaths(): Promise<string[]> {
+  const res = (await client.callTool({ name: "list_bundles", arguments: {} })) as {
+    structuredContent?: { bundles: { path: string }[] };
+  };
+  return res.structuredContent!.bundles.map((b) => b.path);
+}
+
+/** One bundle's check (ADR 0064). */
+async function checkOne(path: string): Promise<BundleReport> {
+  const res = (await client.callTool({ name: "check_bundle", arguments: { bundle: path } })) as {
     isError?: boolean;
-    structuredContent?: Report;
+    structuredContent?: BundleReport;
   };
   expect(res.isError, JSON.stringify(res).slice(0, 400)).not.toBe(true);
   return res.structuredContent!;
+}
+
+/**
+ * The check of every bundle, summed per space and for the directory: what
+ * the check over every note answered until ADR 0064. `repaired` and the
+ * bundles with a difference besides.
+ */
+async function check(): Promise<Report & { repaired: number; differ: string[] }> {
+  const out: Report & { repaired: number; differ: string[] } = {
+    consistent: true,
+    spaces: [],
+    directory: { notes: 0, differing_notes: 0 },
+    doubled_ids: 0,
+    repaired: 0,
+    differ: [],
+  };
+  for (const path of await bundlePaths()) {
+    const r = await checkOne(path);
+    for (const s of r.spaces) {
+      const sum = out.spaces.find((x) => x.space === s.space) ?? { space: s.space, rows: 0, differing_notes: 0 };
+      if (!out.spaces.includes(sum)) out.spaces.push(sum);
+      sum.rows += s.rows;
+      sum.differing_notes += s.differing_notes;
+    }
+    out.directory!.notes += r.directory?.notes ?? 0;
+    out.directory!.differing_notes += r.directory?.differing_notes ?? 0;
+    out.repaired += r.directory?.repaired ?? 0;
+    out.doubled_ids += r.doubled_ids;
+    out.consistent &&= r.consistent;
+    if (r.spaces.some((x) => x.differing_notes > 0)) out.differ.push(path);
+  }
+  return out;
 }
 
 beforeAll(async () => {
@@ -93,7 +146,28 @@ describe("the consistency check", () => {
     expect(r.consistent).toBe(false);
   }, 300_000);
 
-  it("names a row changed by hand in each space and in the directory; «neu einlesen» repairs", async () => {
+  it("starts a round over every bundle; each bundle's result appears in list_bundles", async () => {
+    const res = (await client.callTool({ name: "check_consistency", arguments: {} })) as {
+      isError?: boolean;
+      structuredContent?: { started: boolean; bundles: number };
+    };
+    expect(res.isError).not.toBe(true);
+    const paths = await bundlePaths();
+    // Every bundle, and the unit of the notes outside every bundle.
+    expect(res.structuredContent).toEqual({ started: true, bundles: paths.length + 1 });
+    const listed = (await client.callTool({ name: "list_bundles", arguments: {} })) as {
+      structuredContent?: {
+        bundles: { path: string; check?: { checked_at: string; differing: number; doubled: number } }[];
+        outside_check?: { differing: number };
+      };
+    };
+    const bundles = listed.structuredContent!.bundles;
+    for (const b of bundles) expect(b.check, b.path).toBeDefined();
+    expect(bundles.filter((b) => b.check!.doubled > 0).map((b) => b.path)).toEqual(["grundlagen"]);
+    expect(listed.structuredContent!.outside_check?.differing).toBe(0);
+  }, 300_000);
+
+  it("names a row changed by hand in each space and in the directory; the directory is read again, «Bundle neu einlesen» repairs the rest", async () => {
     const before = await check();
     for (const s of before.spaces.filter((x) => x.rows > 0)) {
       await testIndexHarness()!.settled(root);
@@ -121,8 +195,18 @@ describe("the consistency check", () => {
     const found = await check();
     for (const s of found.spaces.filter((x) => x.rows > 0)) expect(s.differing_notes, s.space).toBe(1);
     expect(found.directory?.differing_notes).toBe(1);
+    expect(found.repaired).toBe(1);
 
-    await client.callTool({ name: "rebuild_index", arguments: {} });
+    // The directory was read again by the check (ADR 0064); the search
+    // index still differs until its bundle is read again.
+    const second = await check();
+    expect(second.directory?.differing_notes).toBe(0);
+    for (const s of second.spaces.filter((x) => x.rows > 0)) expect(s.differing_notes, s.space).toBe(1);
+
+    for (const path of second.differ) {
+      const res = (await client.callTool({ name: "rebuild_index", arguments: { bundle: path } })) as { isError?: boolean };
+      expect(res.isError, path).not.toBe(true);
+    }
     const after = await check();
     for (const s of after.spaces) expect(s.differing_notes, s.space).toBe(0);
     expect(after.directory?.differing_notes).toBe(0);

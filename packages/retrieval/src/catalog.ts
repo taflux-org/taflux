@@ -284,13 +284,26 @@ CREATE TABLE IF NOT EXISTS catalog.section_terms (
 CREATE INDEX IF NOT EXISTS section_terms_term
   ON catalog.section_terms (kind, term, bundle_id);
 CREATE INDEX IF NOT EXISTS section_terms_note ON catalog.section_terms (note_id);
+-- The rolling check per bundle (ADR 0064): when each bundle was last
+-- checked, at which commit, and what was found. Numbers only. '' is the
+-- unit of notes outside every bundle and rows of bundles that are gone.
+CREATE TABLE IF NOT EXISTS catalog.bundle_checks (
+  bundle_id  text PRIMARY KEY,
+  path       text NOT NULL,
+  checked_at timestamptz NOT NULL,
+  commit     text NOT NULL,
+  differing  integer NOT NULL,
+  repaired   integer NOT NULL,
+  doubled    integer NOT NULL
+);
 INSERT INTO catalog.repos (repo_id, kind) VALUES ('${CATALOG_REPO_MAIN}', 'main')
   ON CONFLICT (repo_id) DO NOTHING;
 `;
 
 /**
  * The reader of the database (named like it, as in READER_RIGHTS_SQL)
- * reads the five tables of the directory, by name (ADR 0022).
+ * reads the five tables of the directory and the results of the check per
+ * bundle (ADR 0064), by name (ADR 0022).
  */
 export const CATALOG_READER_RIGHTS_SQL = `
 DO $taflux$
@@ -300,10 +313,25 @@ BEGIN
      AND EXISTS (SELECT FROM pg_roles WHERE rolname = reader) THEN
     EXECUTE format('GRANT USAGE ON SCHEMA catalog TO %I', reader);
     EXECUTE format('REVOKE ALL ON ALL TABLES IN SCHEMA catalog FROM %I', reader);
-    EXECUTE format('GRANT SELECT ON catalog.repos, catalog.notes, catalog.sections, catalog.links, catalog.section_terms TO %I', reader);
+    EXECUTE format('GRANT SELECT ON catalog.repos, catalog.notes, catalog.sections, catalog.links, catalog.section_terms, catalog.bundle_checks TO %I', reader);
   END IF;
 END
 $taflux$`;
+
+/** The last check of one bundle (ADR 0064). */
+export interface BundleCheck {
+  bundle_id: string;
+  path: string;
+  /** ISO time. */
+  checked_at: string;
+  commit: string;
+  /** Notes that differ from git, summed over the spaces and the directory. */
+  differing: number;
+  /** Of them, notes of the directory read again (ADR 0064, decision 2). */
+  repaired: number;
+  /** Section ids that appear twice in a note. */
+  doubled: number;
+}
 
 /** One section as the index service writes it. Empty is `null`. */
 export interface CatalogSection {
@@ -735,6 +763,51 @@ export class PostgresCatalog {
       [CATALOG_REPO_MAIN],
     );
     return new Map(res.rows.map((r) => [r.path, r.blob]));
+  }
+
+  /**
+   * `blobs` for the notes of some bundles: the comparison with git after a
+   * small pass, for the bundles it wrote (Regel 3 since ADR 0064). The
+   * index service only.
+   */
+  async blobsOf(bundleIds: readonly string[]): Promise<Map<string, string>> {
+    const res = await this.pool.query<{ path: string; blob: string }>(
+      "SELECT path, blob FROM catalog.notes WHERE repo_id = $1 AND bundle_id = ANY($2)",
+      [CATALOG_REPO_MAIN, [...bundleIds]],
+    );
+    return new Map(res.rows.map((r) => [r.path, r.blob]));
+  }
+
+  /** Records the check of one bundle (ADR 0064); the index service only. */
+  async recordBundleCheck(c: BundleCheck): Promise<void> {
+    await this.ensure();
+    await this.pool.query(
+      `INSERT INTO catalog.bundle_checks (bundle_id, path, checked_at, commit, differing, repaired, doubled)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
+       ON CONFLICT (bundle_id) DO UPDATE SET path = EXCLUDED.path, checked_at = EXCLUDED.checked_at,
+         commit = EXCLUDED.commit, differing = EXCLUDED.differing, repaired = EXCLUDED.repaired,
+         doubled = EXCLUDED.doubled`,
+      [c.bundle_id, c.path, c.checked_at, c.commit, c.differing, c.repaired, c.doubled],
+    );
+  }
+
+  /**
+   * The last check of these bundles (ADR 0064). Numbers and a date per
+   * bundle id; the server shows them to admins only.
+   */
+  async bundleChecks(bundleIds?: readonly string[]): Promise<BundleCheck[]> {
+    try {
+      const res = await this.pool.query<BundleCheck & { checked_at: Date }>(
+        `SELECT bundle_id, path, checked_at, commit, differing, repaired, doubled
+           FROM catalog.bundle_checks
+          WHERE $1::text[] IS NULL OR bundle_id = ANY($1)`,
+        [bundleIds ? [...bundleIds] : null],
+      );
+      return res.rows.map((r) => ({ ...r, checked_at: new Date(r.checked_at).toISOString() }));
+    } catch {
+      // A database from before ADR 0064 has no table yet: nothing checked.
+      return [];
+    }
   }
 
   /**
@@ -1276,6 +1349,56 @@ export class PostgresCatalog {
       );
       const res = await client.query<{ path: string }>(
         `SELECT DISTINCT path FROM (${parts.join(" UNION ")}) a ORDER BY 1`,
+      );
+      return res.rows.map((r) => r.path);
+    } finally {
+      await client.query("ROLLBACK").catch(() => undefined);
+      client.release();
+    }
+  }
+
+  /**
+   * `differingNotes` for one bundle (ADR 0064): the notes worked out anew
+   * for it against the directory's notes of `scope.bundleIds` and of
+   * `scope.paths` (a note stored under another bundle id is found there
+   * too); with `scope.notIn`, also every note whose bundle id is not in
+   * that list (left from a bundle that is gone). The index service only.
+   */
+  async differingNotesOf(
+    notes: readonly CatalogNote[],
+    commit: string,
+    scope: { bundleIds: readonly string[]; notIn?: readonly string[]; paths: readonly string[] },
+  ): Promise<string[]> {
+    await this.ensure();
+    const client = await this.pool.connect();
+    try {
+      await client.query("BEGIN");
+      for (const t of ["notes", "sections", "links", "section_terms"]) {
+        await client.query(
+          `CREATE TEMP TABLE ${t} (LIKE catalog.${t} INCLUDING DEFAULTS INCLUDING IDENTITY) ON COMMIT DROP`,
+        );
+      }
+      await insertNotes(client, notes, commit, "pg_temp");
+      // The scope is written into each query, not shared: the tripwire test
+      // (bundle-filter-tripwire.test.ts) reads every query by itself.
+      const cmp = (sel: (schema: string) => string): string =>
+        `(${sel("catalog")} EXCEPT ${sel("pg_temp")}) UNION (${sel("pg_temp")} EXCEPT ${sel("catalog")})`;
+      const noteCols = "n.path, n.bundle_id, n.title, n.own_title, n.unaddressed, n.type, n.proposal_for, n.blob";
+      const sectionCols = ["bundle_id", ...SECTION_COLS].map((c) => `s.${c}`).join(", ");
+      const notesOf = (x: string): string =>
+        `SELECT ${noteCols} FROM ${x}.notes n WHERE n.repo_id = '${CATALOG_REPO_MAIN}' AND (n.bundle_id = ANY($1) OR n.path = ANY($2) OR ($3::text[] IS NOT NULL AND NOT (n.bundle_id = ANY($3))))`;
+      const sectionsOf = (x: string): string =>
+        `SELECT n.path, ${sectionCols} FROM ${x}.sections s JOIN ${x}.notes n USING (note_id) WHERE (n.bundle_id = ANY($1) OR n.path = ANY($2) OR ($3::text[] IS NOT NULL AND NOT (n.bundle_id = ANY($3))))`;
+      const linksOf = (x: string): string =>
+        `SELECT n.path, l.src_section_id, l.src_bundle_id, l.kind, l.rel, l.state, l.origin, l.dst_bundle_id, l.dst_section_id, l.note, l.ord, l.approval FROM ${x}.links l JOIN ${x}.notes n USING (note_id) WHERE (n.bundle_id = ANY($1) OR n.path = ANY($2) OR ($3::text[] IS NOT NULL AND NOT (n.bundle_id = ANY($3))))`;
+      const termsOf = (x: string): string =>
+        `SELECT n.path, t.section_id, t.bundle_id, t.kind, t.term FROM ${x}.section_terms t JOIN ${x}.notes n USING (note_id) WHERE (n.bundle_id = ANY($1) OR n.path = ANY($2) OR ($3::text[] IS NOT NULL AND NOT (n.bundle_id = ANY($3))))`;
+      const parts = [notesOf, sectionsOf, linksOf, termsOf].map(
+        (sel, k) => `SELECT path FROM (${cmp(sel)}) p${k}`,
+      );
+      const res = await client.query<{ path: string }>(
+        `SELECT DISTINCT path FROM (${parts.join(" UNION ")}) a ORDER BY 1`,
+        [[...scope.bundleIds], [...scope.paths], scope.notIn ? [...scope.notIn] : null],
       );
       return res.rows.map((r) => r.path);
     } finally {

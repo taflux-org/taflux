@@ -227,6 +227,8 @@ export const ROLE_RULES: Readonly<Record<string, RoleRule>> = {
   run_review_cycle: { need: "admin" },
   rebuild_index: { need: "admin" },
   check_consistency: { need: "admin" },
+  check_bundle: { need: "admin" },
+  recompute_vectors: { need: "admin" },
   // Names groups and bundles of the whole repository (ADR 0037).
   list_open_contradictions: { need: "admin" },
   rebuild_derived: { need: "admin" },

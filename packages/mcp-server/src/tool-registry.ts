@@ -531,6 +531,10 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
   ),
   cap("rebuild_index", { args: [], output: "structure" }, { human_only: true }),
   cap("check_consistency", { args: [], output: "structure" }, { human_only: true }),
+  // The check per bundle and its vectors anew (ADR 0064): admins only
+  // (roles.ts); numbers, no knowledge, so an admin need not read the bundle.
+  cap("check_bundle", { args: [], output: "structure" }, { human_only: true }),
+  cap("recompute_vectors", { args: [], output: "structure" }, { human_only: true }),
   // The admin's list of open contradictions (ADR 0037): counts per pair of
   // bundles and the groups that may resolve them, repository-wide; of each
   // end only what the asker may read. Human only: an agent never learns

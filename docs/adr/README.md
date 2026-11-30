@@ -112,9 +112,9 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0022](0022-row-level-security-zurueckgestellt.md) | Row-Level Security zurückgestellt; stattdessen Stolperdraht-Test, Kommentare und engere Rechte der Leserollen; Restrisiko bewusst getragen | Accepted; neu entschieden in 0032 |
 | [0023](0023-pruefzyklus-im-editor-server-index-ohne-takt.md) | Der Server des Editors startet den Prüfzyklus täglich, mit einer Obergrenze je Bundle; der Suchindex braucht keinen festen Takt | Accepted; Punkte 9–12 superseded by 0030 |
 | [0024](0024-editor-listen-vom-server-aus-dem-verzeichnis.md) | Die Listen des Editors kommen seitenweise vom Server, aus dem Verzeichnis; beim Start lädt der Editor keine Notiz und keine ganze Liste | Accepted |
-| [0025](0025-verzeichnis-und-suchindex-zwischenspeicher-wahrheit-in-git.md) | Verzeichnis und Suchindex sind Zwischenspeicher aus git: Marker, Abgleich, Formatnummer; jederzeit aus git neu aufzubauen | Accepted |
+| [0025](0025-verzeichnis-und-suchindex-zwischenspeicher-wahrheit-in-git.md) | Verzeichnis und Suchindex sind Zwischenspeicher aus git: Marker, Abgleich, Formatnummer; jederzeit aus git neu aufzubauen | Accepted; Punkt 2 superseded by 0064 |
 | [0026](0026-alles-oder-nichts-nicht-committete-aenderungen-bleiben-unberuehrt.md) | Ein Schreibvorgang ist alles oder nichts, und er schreibt nicht über eine Datei, die an taflux vorbei geändert und nicht committet ist | Accepted |
-| [0027](0027-konsistenz-check-meldet-repariert-nicht.md) | Ein Konsistenz-Check vergleicht Suchindex und Verzeichnis mit git; er meldet nur Zahlen und repariert nichts, von Hand und einmal im Monat | Accepted |
+| [0027](0027-konsistenz-check-meldet-repariert-nicht.md) | Ein Konsistenz-Check vergleicht Suchindex und Verzeichnis mit git; er meldet nur Zahlen und repariert nichts, von Hand und einmal im Monat | Accepted; Punkt 3 und Punkt 4 (Verzeichnis) superseded by 0064 |
 | [0028](0028-kleiner-lauf-und-neu-einlesen-des-indexdienstes.md) | Der Indexdienst schreibt nach einem Commit nur die geänderten Notizen; alles neu nur bei leerer Datenbank, Strukturänderung, neuer Formatnummer oder auf Anfrage | Accepted; Punkt 2 (schema/) superseded by 0033 |
 | [0029](0029-leistungsziel-jeder-schritt-unter-100-ms.md) | Leistungsziel: jeder Schritt im Editor unter 100 ms bei 2 000 Notizen; gerechnet wird in der Datenbank | Accepted; Punkt 1 für die Prüf-Ansicht mit mehr als 1 000 wartenden Abschnitten superseded by 0035 |
 | [0030](0030-ein-indexdienst-fuer-jeden-betrieb-sqlite-entfernt.md) | Ein Indexdienst für jeden Betrieb: jede Installation hat PostgreSQL, SQLite ist entfernt | Accepted |
@@ -151,6 +151,7 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0061](0061-den-baum-eines-commits-einmal-listen.md) | Den Baum eines Commits einmal je Lauf listen; ein Schreibvorgang listet nur den Ordner seines Bundles | Accepted |
 | [0062](0062-commit-ohne-den-index-von-git.md) | taflux committet ohne den Index von git und hält dabei dessen Sperre selbst | Accepted |
 | [0063](0063-regel-fuer-neue-namen.md) | Neue Datei- und Ordnernamen folgen einer Regel; ein belegter Name im Eingang wird abgelehnt | Accepted |
+| [0064](0064-rollierende-konsistenzpruefung-je-bundle.md) | Die Konsistenzprüfung läuft rollierend je Bundle; Regel 3 vergleicht nach einem kleinen Lauf nur die geschriebenen Bundles | Accepted |
 
 ## Quellen zur Form
 

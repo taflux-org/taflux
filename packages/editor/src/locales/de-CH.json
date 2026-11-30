@@ -239,10 +239,44 @@
   "ba.rebuildTitle": "Baut den Suchindex aus den Dateien auf der Platte neu. Nötig, wenn der Baum ausserhalb von taflux geändert wurde (git revert, checkout): sonst beschreibt der Index weiter den alten Stand.",
   "ba.check": "Konsistenz prüfen",
   "ba.checking": "Wird geprüft…",
-  "ba.checkTitle": "Vergleicht Suchindex und Abschnittsverzeichnis mit den Notizen in git und zählt doppelte Abschnitts-Ids. Meldet nur, repariert nichts.",
-  "ba.checkOk": "Alles stimmt mit git überein.",
-  "ba.checkFound": "{notes} Notiz(en) weichen von git ab, {ids} Abschnitts-Id(s) doppelt. «Index neu bauen» repariert Suchindex und Abschnittsverzeichnis; eine doppelte Id wird in der Notiz behoben. Welche Notizen es sind, steht im Protokoll des Index-Dienstes.",
+  "ba.checkTitle": "Prüft jedes Bundle gegen die Notizen in git, eines nach dem anderen, im Hintergrund: Suchindex, Kanten und Abschnittsverzeichnis, dazu doppelte Abschnitts-Ids. Das Ergebnis steht danach bei jedem Bundle. Abweichende Einträge im Abschnittsverzeichnis werden neu eingelesen; der Suchindex wird nicht repariert.",
   "ba.checkFailed": "Die Prüfung ist fehlgeschlagen.",
+  "ba.checkStarted": {
+    "one": "Die Prüfung von {count} Bundle hat begonnen. Das Ergebnis steht danach beim Bundle.",
+    "other": "Die Prüfung von {count} Bundles hat begonnen, eines nach dem anderen. Die Ergebnisse stehen danach bei jedem Bundle."
+  },
+  "ba.checkOff": "Die rollierende Prüfung ist im Index-Dienst ausgeschaltet; nichts wurde gestartet.",
+  "bm.open": "Prüfen…",
+  "bm.openTitle": "Dieses Bundle gegen git prüfen, neu einlesen oder seine Vektoren neu berechnen",
+  "bm.title": "«{path}» prüfen und reparieren",
+  "bm.never": "Noch nie geprüft.",
+  "bm.lastOk": "Zuletzt geprüft {date}: Alles stimmt mit git überein.",
+  "bm.last": "Zuletzt geprüft {date}:",
+  "bm.differ": {
+    "one": "{count} Notiz wich von git ab",
+    "other": "{count} Notizen wichen von git ab"
+  },
+  "bm.repaired": {
+    "one": "davon {count} im Abschnittsverzeichnis neu eingelesen",
+    "other": "davon {count} im Abschnittsverzeichnis neu eingelesen"
+  },
+  "bm.doubled": {
+    "one": "{count} Abschnitts-Id doppelt in einer Notiz",
+    "other": "{count} Abschnitts-Ids doppelt in einer Notiz"
+  },
+  "bm.check": "Jetzt prüfen",
+  "bm.reindex": "Neu einlesen",
+  "bm.reindexTitle": "Liest jede Notiz dieses Bundles neu in den Suchindex und das Abschnittsverzeichnis ein.",
+  "bm.reembed": "Vektoren neu berechnen",
+  "bm.reembedTitle": "Fragt das Modell für jeden Abschnitt dieses Bundles nochmals nach dem Vektor. Dauert bei vielen Abschnitten lange.",
+  "bm.busy": "Wird ausgeführt…",
+  "bm.close": "Schliessen",
+  "bm.reindexed": "«{path}» neu eingelesen.",
+  "bm.reembedded": {
+    "one": "«{path}»: {count} Vektor neu berechnet.",
+    "other": "«{path}»: {count} Vektoren neu berechnet."
+  },
+  "bm.failed": "Der Index-Dienst konnte es nicht ausführen.",
   "ba.rebuildFailed": "der Neubau wurde abgelehnt",
   "ba.reindexed": "{notes} · {sections} neu indexiert",
   "ba.notesN": {
@@ -980,6 +1014,7 @@
   "srv.readers_empty": "Die Leser von «{bundle}» müssen mindestens eine Gruppe nennen. «everyone» ist eine gute Antwort, aber sie muss gegeben werden.",
   "srv.group_undeclared": "Die Gruppe «{group}» ist nicht deklariert, und eine undeklarierte Gruppe enthält niemanden. Zuerst deklarieren — ein Tippfehler muss aussperren, nie hereinlassen.",
   "srv.bundle_not_readable": "«{path}» darfst du nicht lesen: Es liegt in keinem Bundle, zu dessen Leserkreis du gehörst.",
+  "srv.bundle_unknown": "«{path}» ist kein Bundle.",
   "srv.directory_unavailable": "Die Liste ist noch nicht bereit: Der Server hat die Wissensbasis noch nicht in sein Abschnittsverzeichnis eingelesen. Der Editor fragt gleich noch einmal.",
   "srv.file_outside_bundles": "«{folder}» liegt in keinem Bundle — zuerst eines anlegen.",
   "srv.file_target_exists": "«{file}» gibt es schon; Einordnen überschreibt nie eine Notiz.",

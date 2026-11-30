@@ -167,6 +167,21 @@ export class CachingEmbedder implements EmbedderPort {
     if (this.ownsPool) await this.pool.end();
   }
 
+  /**
+   * «Vektoren neu berechnen» for one bundle (ADR 0064): forgets the cached
+   * vectors of these model inputs only, so the next pass over the bundle
+   * asks the model again for them and for no other text.
+   */
+  async forgetInputs(texts: readonly string[]): Promise<number> {
+    await this.ready;
+    if (texts.length === 0) return 0;
+    const res = await this.pool.query(
+      "DELETE FROM cache.embeddings WHERE model = $1 AND input_hash = ANY($2)",
+      [this.modelKey(), [...new Set(texts.map(inputHash))]],
+    );
+    return res.rowCount ?? 0;
+  }
+
   async forgetModel(): Promise<number> {
     await this.ready;
     const res = await this.pool.query(

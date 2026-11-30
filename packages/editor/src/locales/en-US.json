@@ -239,10 +239,44 @@
   "ba.rebuildTitle": "Rebuild the search index from the files on disk. Needed after you change the tree outside taflux (git revert, checkout): the index would otherwise still describe the old tree.",
   "ba.check": "Check consistency",
   "ba.checking": "Checking…",
-  "ba.checkTitle": "Compares the search index and the directory with the notes in git and counts doubled section ids. Reports only, repairs nothing.",
-  "ba.checkOk": "Everything matches git.",
-  "ba.checkFound": "{notes} note(s) differ from git, {ids} section id(s) doubled. «Rebuild index» repairs the search index and the directory; a doubled id is fixed in the note. Which notes: see the index service's log.",
+  "ba.checkTitle": "Checks every bundle against the notes in git, one after another, in the background: search index, edges and directory, and doubled section ids. The result appears beside each bundle. Differing directory entries are read again; the search index is not repaired.",
   "ba.checkFailed": "The check failed.",
+  "ba.checkStarted": {
+    "one": "The check of {count} bundle has started. The result appears beside it.",
+    "other": "The check of {count} bundles has started, one after another. The results appear beside each bundle."
+  },
+  "ba.checkOff": "The rolling check is switched off in the index service; nothing started.",
+  "bm.open": "Check…",
+  "bm.openTitle": "Check this bundle against git, read it again or compute its vectors anew",
+  "bm.title": "Check and repair «{path}»",
+  "bm.never": "Not checked yet.",
+  "bm.lastOk": "Last checked {date}: everything matches git.",
+  "bm.last": "Last checked {date}:",
+  "bm.differ": {
+    "one": "{count} note differed from git",
+    "other": "{count} notes differed from git"
+  },
+  "bm.repaired": {
+    "one": "{count} of them read again in the directory",
+    "other": "{count} of them read again in the directory"
+  },
+  "bm.doubled": {
+    "one": "{count} section id twice in a note",
+    "other": "{count} section ids twice in a note"
+  },
+  "bm.check": "Check now",
+  "bm.reindex": "Read again",
+  "bm.reindexTitle": "Reads every note of this bundle again into the search index and the directory.",
+  "bm.reembed": "Compute vectors anew",
+  "bm.reembedTitle": "Asks the model again for the vector of every section of this bundle. Takes long with many sections.",
+  "bm.busy": "Working…",
+  "bm.close": "Close",
+  "bm.reindexed": "«{path}» read again.",
+  "bm.reembedded": {
+    "one": "«{path}»: {count} vector computed anew.",
+    "other": "«{path}»: {count} vectors computed anew."
+  },
+  "bm.failed": "The index service could not do it.",
   "ba.rebuildFailed": "the rebuild was rejected",
   "ba.reindexed": "Reindexed {notes} · {sections}",
   "ba.notesN": {
@@ -980,6 +1014,7 @@
   "srv.readers_empty": "The readers of \"{bundle}\" must name at least one group. \"everyone\" is a fine answer, but it has to be given.",
   "srv.group_undeclared": "The group \"{group}\" is not declared, and an undeclared group contains nobody. Declare it first — a typo must lock people out, never let them in.",
   "srv.bundle_not_readable": "You may not read \"{path}\": it lies in no bundle whose reader circle includes you.",
+  "srv.bundle_unknown": "“{path}” is not a bundle.",
   "srv.directory_unavailable": "The list is not ready yet: the server has not yet read the knowledge base into its directory. The editor will ask again shortly.",
   "srv.file_outside_bundles": "\"{folder}\" is not inside any bundle — create one first.",
   "srv.file_target_exists": "\"{file}\" already exists; filing never overwrites a note.",

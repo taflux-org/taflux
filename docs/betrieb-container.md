@@ -385,15 +385,22 @@ und der Editor las die Dateien selbst.) Danach:
 Abschnittsverzeichnis. Der Indexdienst baut beide beim nächsten Start aus `./bundle`
 neu. Die Modelle liegen auf dem Mac und bleiben.
 
-**Prüfen und reparieren** (ADR 0025, 0027): «Konsistenz prüfen» in den
-Einstellungen des Editors (Werkzeug `check_consistency`, Rolle admin)
-vergleicht Suchindex und Abschnittsverzeichnis mit den Notizen in git und meldet nur
-Zahlen; welche Notizen abweichen, steht im Protokoll des Indexdienstes
-(`docker compose logs taflux-indexer | grep consistency`). Der Indexdienst
-prüft so auch selbst einmal im Monat (am 1., zur Zeit des nächtlichen
-Abgleichs, `TAFLUX_INDEXER_RECONCILE_AT`, Vorgabe 03:30). Repariert wird
-mit «Index neu bauen» (`rebuild_index`): es liest Suchindex und
-Abschnittsverzeichnis ganz neu aus git.
+**Prüfen und reparieren** (ADR 0025, 0027, 0064): Der Indexdienst prüft
+von selbst jedes Bundle einmal je Umlauf gegen die Notizen in git
+(Vorgabe: ein Umlauf in 7 Tagen, gleichmässig verteilt;
+`TAFLUX_INDEXER_CHECK_CYCLE_DAYS`, 0 schaltet ab). Er vergleicht Suchindex
+und Abschnittsverzeichnis des Bundles und zählt doppelte Abschnitts-Ids.
+Abweichende Einträge im Abschnittsverzeichnis liest er gleich neu ein; den
+Suchindex repariert er nicht. Welche Notizen abweichen, steht im Protokoll
+des Indexdienstes (`docker compose logs taflux-indexer | grep consistency`).
+Im Editor sieht ein Admin bei jedem Bundle unter «Prüfen…», wann es zuletzt
+geprüft wurde und was gefunden wurde; dort kann er es jetzt prüfen, neu
+einlesen (`rebuild_index` mit `bundle`) oder seine Vektoren neu berechnen
+(`recompute_vectors`). «Konsistenz prüfen» in den Einstellungen
+(`check_consistency`) startet einen Umlauf über alle Bundles sofort.
+«Index neu bauen» (`rebuild_index` ohne `bundle`) liest Suchindex und
+Abschnittsverzeichnis ganz neu aus git. Bis 2026-11-30 prüfte der
+Indexdienst einmal im Monat alles auf einmal.
 
 **Verfall der Quarantäne** (seit 2026-11-27). Was ein Endpunkt blind
 geschrieben hat (Profil `write-only`), liegt in Quarantäne, bis ein Mensch

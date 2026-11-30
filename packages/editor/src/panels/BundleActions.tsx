@@ -42,7 +42,12 @@ export function BundleActions(props: BundleActionsProps): JSX.Element {
   const mayImport = useMayChangeAnywhere(props.adapter);
 
   const [checking, setChecking] = useState(false);
-  /** «Konsistenz prüfen» (2026-11-21): numbers only, repairs nothing. */
+  /**
+   * «Konsistenz prüfen»: since ADR 0064 it starts a round over every bundle
+   * and answers at once; the results appear beside each bundle in the tree
+   * (BundleMaintenance.tsx). Until then it answered after a check over every
+   * note, with the numbers in a toast.
+   */
   async function check(): Promise<void> {
     setChecking(true);
     try {
@@ -51,18 +56,10 @@ export function BundleActions(props: BundleActionsProps): JSX.Element {
         props.onToast(serverMessage(res, t("ba.checkFailed")), true);
         return;
       }
-      const r = (res.structuredContent ?? {}) as {
-        consistent?: boolean;
-        spaces?: { differing_notes: number }[];
-        directory?: { differing_notes: number } | null;
-        doubled_ids?: number;
-      };
-      const notes =
-        (r.spaces ?? []).reduce((n, x) => n + x.differing_notes, 0) +
-        (r.directory?.differing_notes ?? 0);
+      const r = (res.structuredContent ?? {}) as { started?: boolean; bundles?: number };
       props.onToast(
-        r.consistent ? t("ba.checkOk") : t("ba.checkFound", { notes, ids: r.doubled_ids ?? 0 }),
-        !r.consistent,
+        r.started ? t("ba.checkStarted", { count: Number(r.bundles ?? 0) }) : t("ba.checkOff"),
+        r.started !== true,
       );
     } catch (e) {
       props.onToast(errorText(e), true);

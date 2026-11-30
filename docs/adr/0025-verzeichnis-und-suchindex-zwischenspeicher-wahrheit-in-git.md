@@ -2,7 +2,10 @@
 
 ## Status
 
-Accepted, 2026-11-21.
+Accepted, 2026-11-21. Punkt 2 (Vergleich aller Dateien nach jedem kleinen
+Lauf) superseded by
+[ADR 0064](0064-rollierende-konsistenzpruefung-je-bundle.md), 2026-11-30:
+nach einem kleinen Lauf nur die geschriebenen Bundles.
 
 ## Context
 

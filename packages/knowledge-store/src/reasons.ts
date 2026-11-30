@@ -190,6 +190,8 @@ export const ERROR_REASONS = {
   // lies in no bundle the asker may read. Names the path only — names and
   // existence are not a leak in the threat model (docs/entwurf/meilenstein-5.md#tfx-f2b74b4).
   bundle_not_readable: ["path"],
+  // The check per bundle and «neu einlesen» per bundle (ADR 0064).
+  bundle_unknown: ["path"],
   // The editor's lists come from the directory (Schritt 10, Entscheid 32):
   // before the index service's first pass, or without its database, the
   // list is refused; the editor says so and asks again later.
