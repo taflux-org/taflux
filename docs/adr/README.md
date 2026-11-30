@@ -120,7 +120,7 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0030](0030-ein-indexdienst-fuer-jeden-betrieb-sqlite-entfernt.md) | Ein Indexdienst für jeden Betrieb: jede Installation hat PostgreSQL, SQLite ist entfernt | Accepted |
 | [0031](0031-cloud-endpunkt-ohne-geschlossenen-bestand.md) | Der Cloud-Endpunkt hält keinen geschlossenen Bestand: nur schreiben als Voreinstellung, lesen nur aus einer gefilterten Datenbank, Verbindungen nur von innen nach aussen | Accepted |
 | [0032](0032-row-level-security-weiter-zurueckgestellt.md) | Row-Level Security bleibt zurückgestellt, auch nachdem Editor und Cloud aus der Datenbank lesen | Accepted |
-| [0033](0033-neu-einlesen-nur-wo-eine-aenderung-wirkt.md) | Eine Änderung an Vokabular, Rollen oder Einstellungen liest nur neu ein, was davon abhängt; Neu-Einlesen wird nicht aufgeschoben | Accepted; Punkt 1 (Vokabular) superseded by 0034 |
+| [0033](0033-neu-einlesen-nur-wo-eine-aenderung-wirkt.md) | Eine Änderung an Vokabular, Rollen oder Einstellungen liest nur neu ein, was davon abhängt; Neu-Einlesen wird nicht aufgeschoben | Accepted; Punkt 1 (Vokabular) superseded by 0034, Punkt 1 (Bundle-Manifest) by 0055 |
 | [0034](0034-vokabular-wirkt-nur-auf-die-metadaten-kopie.md) | Eine Änderung an Vokabular, Rollen oder Einstellungen schreibt nur die Metadaten-Kopie für die Cloud neu; das Abschnittsverzeichnis speichert nur eigene Prüfintervalle | Accepted |
 | [0035](0035-leistung-bei-grossem-bestand.md) | Die Prüf-Ansicht darf bei mehr als 1 000 wartenden Abschnitten bis 1 s brauchen (3 s annehmbar); Listen holen zuerst die Seite, die Gesamtzahl bleibt genau, die Wortsuche vergleicht mit einer gespeicherten Spalte | Accepted |
 | [0036](0036-widersprueche-ueber-bundle-grenzen.md) | Eine Verweigerung nennt nichts aus einem unlesbaren Bundle; Regeln können nur im eigenen Bundle gelten (`scope`); «beide gelten, je für sich» als vierter Ausgang beim Auflösen | Accepted; Punkt 1 (für eine übergreifende Regel gegen eine lokale) und Punkt 2 (Geltung am Abschnitt) superseded by 0049 |
@@ -140,8 +140,15 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0050](0050-ausnahme-durch-aufloesen-bei-vier-augen-nur-antrag.md) | Wer einen Widerspruch als Ausnahme zu einer Regel in einem Bundle mit Vier-Augen-Prinzip auflöst, schreibt nur den Antrag; genehmigen muss eine andere Person | Accepted |
 | [0051](0051-immer-eine-bekannte-person.md) | taflux läuft nur mit einer bekannten Person: angemeldet oder im Modus für eine einzelne Person; ein Agent handelt immer im Auftrag einer Person | Accepted |
 | [0052](0052-apache-2-0-fuer-das-ganze-repository.md) | taflux steht vollständig unter der Apache License 2.0; das gestufte Lizenzmodell entfällt | Accepted |
-| [0053](0053-kanten-je-notiz-im-cache-der-geschlossensten-datenbank.md) | Der Indexdienst hält die Kanten jeder Notiz unter dem Git-Hash ihres Inhalts in einer Tabelle der geschlossensten Datenbank; nach einer neuen, verschobenen oder gelöschten Notiz liest er nur noch die geänderten Notizen | Accepted; Punkt 4 teils abgelöst durch 0054 |
+| [0053](0053-kanten-je-notiz-im-cache-der-geschlossensten-datenbank.md) | Der Indexdienst hält die Kanten jeder Notiz unter dem Git-Hash ihres Inhalts in einer Tabelle der geschlossensten Datenbank; nach einer neuen, verschobenen oder gelöschten Notiz liest er nur noch die geänderten Notizen | Accepted; Punkt 4 teils abgelöst durch 0054, Punkt 3 teils durch 0055 |
 | [0054](0054-nur-kanten-auf-abschnitte-mit-neuem-ort-neu-schreiben.md) | Ein kleiner Lauf schreibt von anderen Notizen nur die Kanten neu, die auf einen Abschnitt zeigen, dessen Ort sich geändert hat; das gilt bei jedem Lauf | Accepted |
+| [0055](0055-voller-lauf-je-bundle-bei-einer-manifest-aenderung.md) | Ändert sich das Manifest eines Bundles, liest der Indexdienst nur dieses Bundle neu; der Kanten-Cache hängt nur noch am Manifest des eigenen Bundles | Accepted |
+| [0056](0056-worker-threads-fuer-die-arbeit-je-notiz.md) | Der Indexdienst rechnet die Arbeit je Notiz ab 500 Notizen in Worker-Threads und parst eine Notiz für die Begriffe nicht ein zweites Mal | Accepted |
+| [0057](0057-raeume-und-verzeichnis-gleichzeitig-schreiben.md) | Der Indexdienst schreibt die Räume und das Verzeichnis gleichzeitig; ein Raum, der scheitert, hält die anderen nicht auf | Accepted |
+| [0058](0058-indizes-nach-dem-laden-bei-leerer-datenbank.md) | In eine leere Datenbank lädt der Indexdienst ohne die teuren Indizes und baut sie am Ende derselben Transaktion | Accepted |
+| [0059](0059-kleiner-lauf-nur-ueber-die-betroffenen-notizen.md) | Der kleine Lauf fragt nur nach den Notizen und Abschnitten, die ein Schreibvorgang betrifft | Accepted |
+| [0060](0060-bundle-karte-am-letzten-commit-und-git-fuer-viele-dateien.md) | Manifeste und Rollen gelten am letzten Commit; der Schreibvorgang listet nur sein Bundle; git für viele Dateien | Accepted |
+| [0061](0061-den-baum-eines-commits-einmal-listen.md) | Den Baum eines Commits einmal je Lauf listen; ein Schreibvorgang listet nur den Ordner seines Bundles | Accepted |
 
 ## Quellen zur Form
 

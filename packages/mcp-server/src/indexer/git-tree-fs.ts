@@ -14,7 +14,20 @@ import type { SystemGit } from "../git-adapter.js";
  * Writing is refused: the indexer never writes knowledge, only the index.
  */
 export class GitTreeFileSystem implements FileSystemPort {
-  private paths: Promise<string[]> | undefined;
+  /**
+   * The commit's tree, listed once (`SystemGit.treeAt`) for the paths
+   * (`listFiles`), the blob ids (`blobs`) and every `prefetch`. A commit
+   * never changes, so the list cannot go stale. It lives as long as this
+   * view, one pass of the index service; its memory grows with the number
+   * of files and is freed with the view.
+   */
+  private tree: Promise<{ paths: string[]; blobs: Map<string, string> }> | undefined;
+  /**
+   * The paths sorted, once per view. `listFiles` is called several times
+   * in every pass (count, notes, manifests, bundle map); until 2026-11-29
+   * each call sorted the whole list again (100 000 paths at 100 000 notes).
+   */
+  private sorted: string[] | undefined;
   private readonly cache = new Map<string, Promise<string | null>>();
 
   constructor(
@@ -41,7 +54,7 @@ export class GitTreeFileSystem implements FileSystemPort {
   async prefetch(paths: readonly string[]): Promise<void> {
     const want = [...new Set(paths.map(normalise))].filter((p) => !this.cache.has(p));
     if (want.length === 0) return;
-    const got = this.git.showMany(this.sha, want);
+    const got = this.git.showMany(this.sha, want, () => this.blobs());
     for (const p of want) {
       const one = got.then((m) => m.get(p) ?? null);
       // Marked as handled: if the batch fails (the folder is gone, git
@@ -62,11 +75,29 @@ export class GitTreeFileSystem implements FileSystemPort {
    * paths, sorted — the same contract as BundleFileSystem.listFiles.
    */
   async listFiles(globOrDir: string): Promise<string[]> {
-    if (!this.paths) this.paths = this.git.listTree(this.sha);
-    const all = await this.paths;
+    const { paths } = await this.listed();
+    this.sorted ??= [...paths].sort();
     const dir = normalise(globOrDir.replace(/\/?\*\*.*$/, ""));
     const prefix = dir === "" || dir === "." ? "" : `${dir}/`;
-    return all.filter((p) => p.startsWith(prefix)).sort();
+    // A new array each time: a caller may change what it gets.
+    return prefix === "" ? [...this.sorted] : this.sorted.filter((p) => p.startsWith(prefix));
+  }
+
+  /** Path → blob id of every file of the commit (`git ls-tree`). */
+  async blobs(): Promise<ReadonlyMap<string, string>> {
+    return (await this.listed()).blobs;
+  }
+
+  private listed(): Promise<{ paths: string[]; blobs: Map<string, string> }> {
+    if (!this.tree) {
+      const p = this.git.treeAt(this.sha);
+      // A failed listing is asked again next time, not kept.
+      p.catch(() => {
+        if (this.tree === p) this.tree = undefined;
+      });
+      this.tree = p;
+    }
+    return this.tree;
   }
 }
 

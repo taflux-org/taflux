@@ -468,10 +468,11 @@ export class Indexer {
     const metaChanged = effects.some((e) => e !== "none");
 
     const bundles = await this.once(tree, "bundles", () => loadBundleMap(tree));
-    // The blob hash of every file at this commit (one `git ls-tree`), and
+    // The blob hash of every file at this commit (the one `git ls-tree` of
+    // this pass, shared with the paths and the reads: `GitTreeFileSystem`), and
     // the structure the edges depend on: the key of `cache.note_edges`
     // (ADR 0053, per note since ADR 0055).
-    const blobs = await this.once(tree, "blobs", () => this.opts.git.blobsAt(head));
+    const blobs = await tree.blobs();
     const structure = await this.once(tree, "edgeContext", async () => edgeContextOf(blobs));
     // The context depends on the note's folder only (its bundle): one hash
     // per folder, not per note (100 000 notes in one folder).
@@ -1086,10 +1087,12 @@ export class Indexer {
   ): Promise<string[] | undefined> {
     return this.once(tree, `moved\u0000${marker}`, async () => {
       let before: BundleMap;
-      let beforeBlobs: Map<string, string>;
+      let beforeBlobs: ReadonlyMap<string, string>;
       try {
-        before = await loadBundleMap(new GitTreeFileSystem(this.opts.git, marker));
-        beforeBlobs = await this.opts.git.blobsAt(marker);
+        // One `git ls-tree` of the read commit for its manifests and blobs.
+        const beforeTree = new GitTreeFileSystem(this.opts.git, marker);
+        before = await loadBundleMap(beforeTree);
+        beforeBlobs = await beforeTree.blobs();
       } catch (err) {
         this.log(`bundle pass: manifests at ${marker.slice(0, 12)} not readable, reading everything: ${(err as Error).message}`);
         return undefined;
@@ -1510,7 +1513,7 @@ export class Indexer {
         const commit = await store.indexedCommit();
         if (commit) {
           const tree = new GitTreeFileSystem(this.opts.git, commit);
-          const blobs = await this.opts.git.blobsAt(commit);
+          const blobs = await tree.blobs();
           const bundles = await loadBundleMap(tree);
           const knowledge = [...blobs.keys()].filter(isKnowledgeFile);
           await tree.prefetch(knowledge);
@@ -1707,7 +1710,7 @@ export class Indexer {
         }),
       );
     }
-    const blobs = await this.once(tree, "blobs", () => this.opts.git.blobsAt(head));
+    const blobs = await tree.blobs();
     const bundles = await this.once(tree, "bundles", () => loadBundleMap(tree));
     // A changed manifest: the notes of that bundle, as in `passFor` (ADR 0055).
     let moved: string[] = [];

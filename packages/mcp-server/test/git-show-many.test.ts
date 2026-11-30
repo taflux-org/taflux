@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { makeBundle, type Bundle } from "./helpers.js";
 import { SHOW_MANY_BY_BLOB, SystemGit } from "../src/git-adapter.js";
 import { GitTreeFileSystem } from "../src/indexer/git-tree-fs.js";
+import { gitBlobHash } from "../src/note-summaries.js";
 
 /**
  * Many files at one commit with one `git cat-file --batch` (Schritt 10,
@@ -111,4 +112,90 @@ describe("showMany", () => {
     expect(many.size).toBe(paths.length);
     expect(many.get("gross/notiz-11999.md")).toBe("Notiz 11999.\n");
   }, 120_000);
+});
+
+/**
+ * The tree of a commit is listed once per view (2026-11-29): a small pass
+ * of the index service listed it two to three times (paths, blobs, and
+ * again in every `showMany` of 50 paths or more), at 100 000 notes 0.03 s
+ * each. And a write lists only its bundle's folder (`blobsUnder`), not the
+ * whole tree. Both must give what the whole listing gave before.
+ */
+describe("one listing of the tree", () => {
+  /** The git subcommands this SystemGit starts through its `git` helper. */
+  function counted(git: SystemGit): string[][] {
+    const calls: string[][] = [];
+    const g = git as unknown as { git: (args: string[], env?: Record<string, string>) => Promise<unknown> };
+    const orig = g.git.bind(git);
+    g.git = (args, env) => {
+      calls.push(args);
+      return orig(args, env);
+    };
+    return calls;
+  }
+
+  it("a view of a commit lists its tree once for paths, blobs and reads, and gives what the separate listings give", async () => {
+    bundle = await makeBundle();
+    await mkdir(join(bundle.root, "viele"), { recursive: true });
+    for (let i = 0; i < SHOW_MANY_BY_BLOB + 5; i++) await writeFile(join(bundle.root, "viele", `n-${i}.md`), `Notiz ${i}.\n`, "utf8");
+    await bundle.git(["add", "-A"]);
+    await bundle.git(["commit", "-q", "-m", "viele"]);
+    const git = new SystemGit(bundle.root);
+    const sha = (await git.head())!;
+    const paths = await git.listTree(sha);
+    const blobs = await git.blobsAt(sha);
+
+    const calls = counted(git);
+    const tree = new GitTreeFileSystem(git, sha);
+    expect(await tree.listFiles(".")).toEqual([...paths].sort());
+    expect(await tree.listFiles("viele")).toEqual(paths.filter((p) => p.startsWith("viele/")).sort());
+    expect([...(await tree.blobs())].sort()).toEqual([...blobs].sort());
+    const many = paths.filter((p) => p.startsWith("viele/"));
+    expect(many.length).toBeGreaterThanOrEqual(SHOW_MANY_BY_BLOB);
+    await tree.prefetch(many);
+    expect(await tree.readFile("viele/n-3.md")).toBe("Notiz 3.\n");
+    expect(calls.filter((a) => a[0] === "ls-tree")).toHaveLength(1);
+
+    // Without a view, showMany still lists the tree itself.
+    calls.length = 0;
+    const direct = await git.showMany(sha, many);
+    expect(direct.get("viele/n-3.md")).toBe("Notiz 3.\n");
+    expect(calls.filter((a) => a[0] === "ls-tree")).toHaveLength(1);
+  });
+
+  it("blobsUnder lists only the folder, takes its name literally, and gives what the whole listing filtered gave", async () => {
+    bundle = await makeBundle();
+    const files = ["a/z.md", "a*/x.md", "ab/y.md", "a b/w.md", "räume/é.md", "a/tief/t.md", "oben.md", "a/mit\ttab.md", "a/mit leer.md"];
+    for (const p of files) {
+      await mkdir(join(bundle.root, p, ".."), { recursive: true });
+      await writeFile(join(bundle.root, p), `${p}\n`, "utf8");
+    }
+    await bundle.git(["add", "-A"]);
+    await bundle.git(["commit", "-q", "-m", "ordner"]);
+    const git = new SystemGit(bundle.root);
+    const all = await git.blobsAt((await git.head())!);
+    // The listing read without a regular expression (2026-11-30): each
+    // path whole, with its own blob id, also with a tab or a space in it.
+    for (const p of files) expect(all.get(p), p).toBe(gitBlobHash(`${p}\n`));
+    // What blobsUnder gave until 2026-11-29: the whole tree, filtered.
+    const before = (prefix: string) =>
+      [...all]
+        .filter(([path]) => prefix === "" || path.startsWith(`${prefix}/`))
+        .map(([path, blob]) => ({ path, blob }))
+        .sort((x, y) => x.path.localeCompare(y.path));
+    const now = async (prefix: string) =>
+      (await git.blobsUnder(prefix)).sort((x, y) => x.path.localeCompare(y.path));
+    for (const prefix of ["a", "a*", "ab", "a b", "räume", "a/tief", "fehlt", ""]) {
+      expect(await now(prefix), prefix).toEqual(before(prefix));
+    }
+    expect((await now("a")).map((x) => x.path).sort()).toEqual(["a/mit\ttab.md", "a/mit leer.md", "a/tief/t.md", "a/z.md"].sort());
+    expect((await now("a*")).map((x) => x.path)).toEqual(["a*/x.md"]);
+    expect(await now("a/")).toEqual(await now("a"));
+
+    // The folder is named to git: git lists that tree only.
+    const calls = counted(git);
+    await git.blobsUnder("a");
+    const listing = calls.find((a) => a[0] === "ls-tree")!;
+    expect(listing.slice(-2)).toEqual(["--", "a"]);
+  });
 });

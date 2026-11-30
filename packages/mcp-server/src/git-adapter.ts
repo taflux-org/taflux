@@ -227,15 +227,7 @@ export class SystemGit implements GitPort {
 
   /** Every file path in the tree of a commit. Read-only. */
   async listTree(sha: string): Promise<string[]> {
-    assertSha(sha);
-    const { stdout } = await this.git([
-      "ls-tree",
-      "-r",
-      "-z",
-      "--name-only",
-      sha,
-    ]);
-    return stdout.split("\0").filter((x) => x !== "");
+    return (await this.treeAt(sha)).paths;
   }
 
   /**
@@ -244,14 +236,22 @@ export class SystemGit implements GitPort {
    * For the directory's comparison with git (§8, Regel 3). Read-only.
    */
   async blobsAt(sha: string): Promise<Map<string, string>> {
+    return (await this.treeAt(sha)).blobs;
+  }
+
+  /**
+   * Both of the above from ONE `git ls-tree -r`: every path (`paths`, as
+   * `--name-only` lists them, submodules included) and the blob id of each
+   * file (`blobs`). For a caller that needs both of the same commit
+   * (`GitTreeFileSystem`): until 2026-11-29 a small pass of the index
+   * service listed the whole tree two to three times — once for the
+   * paths, once for the blobs, once more inside every `showMany` of 50
+   * paths or more — 0.03 s each at 100 000 notes. Read-only.
+   */
+  async treeAt(sha: string): Promise<{ paths: string[]; blobs: Map<string, string> }> {
     assertSha(sha);
     const { stdout } = await this.git(["ls-tree", "-r", "-z", sha]);
-    const out = new Map<string, string>();
-    for (const entry of stdout.split("\0")) {
-      const m = /^\d+ blob ([0-9a-f]{40,64})\t(.+)$/s.exec(entry);
-      if (m) out.set(m[2]!, m[1]!);
-    }
-    return out;
+    return parseLsTree(stdout);
   }
 
   /** True if `sha` names a commit this repository has. Read-only. */
@@ -369,7 +369,15 @@ export class SystemGit implements GitPort {
    * in the folder's tree again. `git ls-tree` over 100 000 files takes
    * 0.07 s; below the threshold the lookups cost less than that.
    */
-  async showMany(sha: string, paths: readonly string[]): Promise<Map<string, string | null>> {
+  async showMany(
+    sha: string,
+    paths: readonly string[],
+    /**
+     * The blob ids of `sha`, where the caller has them already
+     * (`GitTreeFileSystem`); without it `showMany` asks git itself.
+     */
+    blobsOf?: () => Promise<ReadonlyMap<string, string>>,
+  ): Promise<Map<string, string | null>> {
     const out = new Map<string, string | null>();
     if (!/^[0-9a-f]{7,64}$/.test(sha) || paths.length === 0) return out;
     // A path with a line break cannot be named on the batch's input: read
@@ -383,7 +391,7 @@ export class SystemGit implements GitPort {
     const asked: string[] = [];
     const input: string[] = [];
     if (plain.length >= SHOW_MANY_BY_BLOB) {
-      const blobs = await this.blobsAt(sha);
+      const blobs = blobsOf ? await blobsOf() : await this.blobsAt(sha);
       for (const p of plain) {
         const oid = blobs.get(p);
         // Not a file of the commit (or not a blob): null, as `show` gives it.
@@ -443,17 +451,28 @@ export class SystemGit implements GitPort {
 
   /**
    * Path and blob hash of every file under `prefix` at HEAD
-   * (GitPort.blobsUnder). One process for the whole folder, reading no
-   * file (`blobsAt` above: 0.08 s at 250 000 files). Empty without commits.
+   * (GitPort.blobsUnder). One process for the folder, reading no file.
+   * git lists only the folder's tree (the path after `--`), so the time
+   * grows with the folder, not with the repository: until 2026-11-29 the
+   * whole tree was listed and filtered here, 0.05 s of every write at
+   * 100 000 notes for a bundle of 1 000. The path is taken literally
+   * (`GIT_LITERAL_PATHSPECS`): a folder named `a*` must not list `ab/`.
+   * The filter below stays, so nothing outside the folder can come back
+   * whatever git matches. Empty without commits.
    */
   async blobsUnder(prefix: string): Promise<{ path: string; blob: string }[]> {
     const head = await this.readHead();
     if (head === null) return [];
+    assertSha(head);
     const p = prefix.replace(/\/+$/, "");
-    const all = await this.blobsAt(head);
+    const whole = p === "" || p === ".";
+    const { stdout } = await this.git(
+      ["ls-tree", "-r", "-z", "--full-tree", head, ...(whole ? [] : ["--", p])],
+      { GIT_LITERAL_PATHSPECS: "1" },
+    );
     const out: { path: string; blob: string }[] = [];
-    for (const [path, blob] of all) {
-      if (p === "" || p === "." || path.startsWith(`${p}/`)) out.push({ path, blob });
+    for (const [path, blob] of parseLsTree(stdout).blobs) {
+      if (whole || path.startsWith(`${p}/`)) out.push({ path, blob });
     }
     return out;
   }
@@ -506,6 +525,41 @@ export class SystemGit implements GitPort {
       return false;
     }
   }
+}
+
+/**
+ * The output of `git ls-tree -r -z`: every path, and the blob id of each
+ * file (a submodule is a path without a blob). Each entry is
+ * `<mode> <type> <id>\t<path>`; the path is everything after the first
+ * tab (the fields before it have none) and may hold any character.
+ *
+ * Read with `indexOf`, not with a regular expression per entry: measured
+ * 2026-11-30 at 100 000 files with a throwaway script, 31 ms with one,
+ * 12 ms without, the same result. git gives the ids
+ * itself, so only the type and the length of an id are checked: a sha-1
+ * id has 40 characters, a sha-256 id 64.
+ */
+function parseLsTree(stdout: string): { paths: string[]; blobs: Map<string, string> } {
+  const paths: string[] = [];
+  const blobs = new Map<string, string>();
+  let start = 0;
+  while (start < stdout.length) {
+    let end = stdout.indexOf("\0", start);
+    if (end < 0) end = stdout.length;
+    const tab = stdout.indexOf("\t", start);
+    if (tab > start && tab < end - 1) {
+      const path = stdout.slice(tab + 1, end);
+      paths.push(path);
+      const typeAt = stdout.indexOf(" ", start) + 1;
+      const idAt = stdout.indexOf(" ", typeAt) + 1;
+      const id = stdout.slice(idAt, tab);
+      if (typeAt > 0 && idAt > typeAt && stdout.startsWith("blob ", typeAt) && (id.length === 40 || id.length === 64)) {
+        blobs.set(path, id);
+      }
+    }
+    start = end + 1;
+  }
+  return { paths, blobs };
 }
 
 /** Commit shas reach git as arguments; only hex is accepted. */
