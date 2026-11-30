@@ -13,9 +13,9 @@ import { fakeAdapter } from "./helpers.js";
  * with the reason, for everyone else. Whether it waits is asked of the
  * server (list_inbox), not read off the path.
  *
- * The English label is «File this note…», not «File…»: that is the label
- * of the file's settings (`fd.open`) beside it; the first draft had both
- * (found by the first test below, 2026-11-27).
+ * The English label is «File this note…»; beside it stands «File
+ * settings…» (`fd.open`, «File…» until 2026-11-30). The first draft had
+ * «File…» twice (found by the first test below, 2026-11-27).
  */
 
 afterEach(cleanup);

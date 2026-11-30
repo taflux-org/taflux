@@ -92,7 +92,7 @@ Was es schon gab:
    berechnen alles aus den Notizen und überschreiben jeden Eintrag mit
    demselben Schlüssel. Danach entfernen sie jeden Eintrag, den keine Datei
    des Repositorys mehr braucht (anderer Inhalt, andere Struktur, anderes
-   Format). Der Konsistenz-Check (ADR 0027) liest und schreibt den Cache
+   Format). Die Konsistenzprüfung (ADR 0027) liest und schreibt den Cache
    nicht.
 6. **Die Formatnummer wird erhöht, wenn sich ändert, was ein Eintrag für
    dieselbe Notiz ergäbe**: das Parsen, die Zulassung der Abschnitte
@@ -146,8 +146,8 @@ Was es schon gab:
   Programms. Ändert ein Update, was ein Eintrag für dieselbe Notiz ergäbe,
   und wird die Formatnummer dabei nicht erhöht, liefern die Einträge
   unveränderter Notizen die alten Kanten, bis die Notiz sich ändert oder
-  jemand «Neu einlesen» drückt. Der Konsistenz-Check findet solche Zeilen,
-  weil er ohne Cache rechnet. Gegen das Vergessen hält ein
+  jemand «Neu einlesen» drückt. Die Konsistenzprüfung findet solche Zeilen,
+  weil sie ohne Cache rechnet. Gegen das Vergessen hält ein
   Stolperdraht-Test (ein Test, der rot wird, sobald jemand diese
   Entscheidung unbemerkt ändert) in `mcp-server/test/edge-cache.test.ts`
   je Formatnummer eine Prüfsumme über die Einträge der ganzen Demo fest.

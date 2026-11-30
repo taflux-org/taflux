@@ -69,7 +69,7 @@ Lauf scheitert. Das gilt vor und nach diesem Entscheid.
    ohne neue Abhängigkeit.
 7. **Tests:** Die automatischen Tests rechnen im Hauptprozess. Ein einziger
    Stolperdraht-Test startet die Worker aus `dist/` mit der Demo und prüft,
-   dass der Konsistenz-Check danach keine Abweichung findet. Die gründliche
+   dass die Konsistenzprüfung danach keine Abweichung findet. Die gründliche
    Prüfung (mehrere tausend Notizen, Zeilen mit und ohne Worker gleich)
    macht ein Throwaway Test vor dem Commit (Nutzer, 2026-11-29: in CI nur
    das Minimum).

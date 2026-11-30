@@ -394,7 +394,7 @@ describe("vocabulary management", () => {
     // Each synonym is now its own element with a remove control beside it.
     expect(screen.getByLabelText("Remove the synonym richtlinie")).toBeTruthy();
     // The per-type defaults were in the data but never in the interface.
-    expect(screen.getByText(/default tier recommended/)).toBeTruthy();
+    expect(screen.getByText(/default bindingness recommended/)).toBeTruthy();
     expect(screen.getByText(/review every 3M/)).toBeTruthy();
   });
 

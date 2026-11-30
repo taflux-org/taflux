@@ -35,8 +35,8 @@ alten Datei in `edges` stehen. Ein voller Lauf schreibt sie mit der neuen
 Datei oder gar nicht. Beim Lesen blendet der Index Kanten aus, deren Ziel er
 nicht hat; bei einem verschobenen Abschnitt fehlte darum die Kante bei
 seinem neuen Ort. Solche Zeilen standen bis zum nächsten Lauf mit einer
-neuen, verschobenen oder gelöschten Notiz in der Tabelle, und der
-Konsistenz-Check (ADR 0027) meldete sie als Abweichung. Die Regel, dass
+neuen, verschobenen oder gelöschten Notiz in der Tabelle, und die
+Konsistenzprüfung (ADR 0027) meldete sie als Abweichung. Die Regel, dass
 die kleinen Läufe dasselbe schreiben wie ein voller Lauf (Regel 1), galt
 darum nicht nach jedem Lauf.
 
@@ -123,10 +123,10 @@ darum nicht nach jedem Lauf.
 - **Abwägung, bewusst getragen:** Die Bestimmung der IDs ist eine zweite
   Stelle, an der der Ort eines Abschnitts zählt, neben `locate`. Übersieht
   sie einen Fall, stimmen Zeilen nicht, bis jemand «Neu einlesen» drückt;
-  der Konsistenz-Check findet sie. Der Stolperdraht-Test
+  die Konsistenzprüfung findet sie. Der Stolperdraht-Test
   `mcp-server/test/edge-cache.test.ts` («after each kind of change the edges
-  equal a full pass») prüft nach jeder Art von Änderung einzeln, dass der
-  Konsistenz-Check keine Abweichung findet: Text geändert, ID in eine
+  equal a full pass») prüft nach jeder Art von Änderung einzeln, dass die
+  Konsistenzprüfung keine Abweichung findet: Text geändert, ID in eine
   andere Notiz verschoben, ID entfernt, Notiz neu, umbenannt, gelöscht.
 - Neu zu entscheiden, wenn der Ort eines Abschnitts von etwas anderem
   abhängt als davon, in welcher Datei seine ID steht.

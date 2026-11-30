@@ -57,7 +57,7 @@ anderen finden sie dort und berechnen keinen zweimal.
    rechnet und schreibt jeder Raum wie vorher, bevor der nächste beginnt.
    Die Zahl folgt aus der Messung (790 MB mehr bei 10 000 Notizen) und der
    Speichergrenze von Node.
-4. Der Konsistenz-Check rechnet wie vorher ohne zu schreiben.
+4. Die Konsistenzprüfung rechnet wie vorher, ohne zu schreiben.
 
 ## Considered Options
 

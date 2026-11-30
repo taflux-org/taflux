@@ -240,12 +240,12 @@ describe("a note without a title of its own", () => {
           : adapter.callTool(name, args),
   };
 
-  it("its head says «untitled», with «File…» beside it", async () => {
+  it("its head says «untitled», with «File settings…» beside it", async () => {
     window.history.replaceState(null, "", "/#/note/sec-aa0002");
     render(<App adapter={withFindSections(untitledAdapter)} initialLocale="en-US" />);
     const h1 = await screen.findByText("untitled", { selector: "h1" });
     expect(h1.className).toMatch(/untitled/);
-    expect(h1.parentElement!.textContent).toContain("File…");
+    expect(h1.parentElement!.textContent).toContain("File settings…");
   });
 
   it("the list's group head says «untitled» and names the file", async () => {

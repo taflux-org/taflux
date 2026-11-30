@@ -47,8 +47,8 @@ Indexdienst läuft, regelt dieser Entscheid nicht.
 2. Ein Neu-Einlesen wird nie aufgeschoben: kein Pausieren, keine Frage
    «jetzt oder heute Nacht», kein Neu-Einlesen nur auf Anfrage oder nach
    Plan.
-3. Ob eine Abhängigkeit übersehen wurde, zeigt der Konsistenz-Check (ADR
-   0027): er rechnet Suchindex und Verzeichnis aus git und vergleicht.
+3. Ob eine Abhängigkeit übersehen wurde, zeigt die Konsistenzprüfung (ADR
+   0027): Sie rechnet Suchindex und Verzeichnis aus git und vergleicht.
 
 ## Considered Options
 

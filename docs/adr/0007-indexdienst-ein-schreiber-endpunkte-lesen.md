@@ -1,4 +1,4 @@
-# ADR 0007 — Ein Index-Service schreibt die Suchdatenbanken, die Endpunkte lesen nur
+# ADR 0007 — Ein Indexdienst schreibt die Suchdatenbanken, die Endpunkte lesen nur
 
 ## Status
 
@@ -26,11 +26,11 @@ eigenen Änderung in seine Datenbank. Daraus folgten drei Probleme:
 - Zugriffsrechte je Person (Row-Level Security nach Leserkreis) regelt
   dieser Entscheid nicht.
 - Der Betrieb ohne Postgres (Entwicklung, Tests): Dort gibt es keinen
-  Index-Service; jeder Prozess baut seinen SQLite-Index selbst (ADR 0003).
+  Indexdienst; jeder Prozess baut seinen SQLite-Index selbst (ADR 0003).
 
 ## Decision
 
-1. **Ein Index-Service (`taflux-indexer`) im geschlossensten Bereich** liest
+1. **Ein Indexdienst (`taflux-indexer`) im geschlossensten Bereich** liest
    die Notizen und schreibt als einziger die Suchdatenbanken. Er füllt jede
    Datenbank mit genau dem, was ihr Trust Space zulässt (`spaceAdmits`,
    unverändert verwendet).
@@ -38,11 +38,11 @@ eigenen Änderung in seine Datenbank. Daraus folgten drei Probleme:
    nicht den Arbeitsordner. Ein Schreibvorgang, der noch läuft oder
    zurückgenommen wurde, erreicht nie eine Datenbank.
 3. **Die Endpunkte lesen nur.** Ihre Datenbankrolle darf nur lesen
-   (`taflux_closed`, `taflux_cloud`); der Index-Service hat eine eigene Rolle
+   (`taflux_closed`, `taflux_cloud`); der Indexdienst hat eine eigene Rolle
    (`taflux_indexer`), der beide Datenbanken gehören.
 4. **Wann er liest:**
    - Nach jedem Commit meldet der schreibende Endpunkt «geändert», aus
-     `SystemGit.commit` und ohne auf Antwort zu warten. Der Index-Service
+     `SystemGit.commit` und ohne auf Antwort zu warten. Der Indexdienst
      sammelt 2 Sekunden lang (Debounce) und liest dann.
    - Zusätzlich prüft er alle 5 Minuten selbst (für `git pull`, Commits im
      Terminal, verlorene Meldungen), beim Start und auf «neu einlesen».
@@ -59,10 +59,10 @@ eigenen Änderung in seine Datenbank. Daraus folgten drei Probleme:
    zweite Datenbank bekommt alle Vektoren aus dem Cache. «Vektoren neu
    berechnen» leert ihn für das aktuelle Modell.
 7. **Zählungen, die den geschlossenen Index brauchen, beantwortet der
-   Index-Service:** zurückgehaltene Abschnitte, verborgene Ausnahmen und
+   Indexdienst:** zurückgehaltene Abschnitte, verborgene Ausnahmen und
    Widersprüche, `classify`. Der Endpunkt schickt nur die Anfrage; zurück
    kommen **nur eine Zahl bzw. eine Stufe**. Die Abschnitts-IDs schreibt der
-   Index-Service selbst ins Betriebsprotokoll (audit log), im geschlossenen
+   Indexdienst selbst ins Betriebsprotokoll (audit log), im geschlossenen
    Bereich.
 8. **Fehler zeigen sich als «nicht geprüft», nie als «nichts gefunden»:**
    Kann eine Zählung nicht laufen, meldet sie `checked: false`. Für die
@@ -97,16 +97,16 @@ wie «nichts verborgen».
 ## Consequences
 
 - Ein gerade gespeicherter Text erscheint in der Suche erst, wenn der
-  Index-Service ihn eingelesen hat: meist nach wenigen Sekunden, bei neuem
+  Indexdienst ihn eingelesen hat: meist nach wenigen Sekunden, bei neuem
   Text so lange, wie das Modell für den Vektor braucht. Dafür sehen alle
   Endpunkte neue Texte ohne Neustart.
 - Verweise, deren anderes Ende in einer Datenbank fehlt, werden beim Lesen
   ausgeblendet statt als «ins Leere» angezeigt; sonst sähe ein Trust Space
   die ID eines Abschnitts, den er nicht zulässt. Gespeichert bleiben sie,
   damit sie wieder erscheinen, sobald das andere Ende da ist.
-- Fällt der Index-Service aus, suchen die Endpunkte im zuletzt eingelesenen
+- Fällt der Indexdienst aus, suchen die Endpunkte im zuletzt eingelesenen
   Stand weiter; die Zählungen melden «nicht geprüft».
-- Der Index-Service hält alle Notizen und Schreibrechte auf alle
+- Der Indexdienst hält alle Notizen und Schreibrechte auf alle
   Suchdatenbanken; er gehört darum in den geschlossensten Bereich und hat
   keinen Port nach aussen.
 - Ein Schlüssel für alle Endpunkte: Ein Endpunkt, der nur suchen soll,

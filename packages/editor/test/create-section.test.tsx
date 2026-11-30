@@ -101,7 +101,7 @@ describe("the section dialog", () => {
     ).toBeTruthy();
     expect(
       screen.getByText(
-        "Confidentiality: confidential, taken from “Zusammenfassung”.",
+        "Classification: confidential, taken from “Zusammenfassung”.",
       ),
     ).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Title"), {

@@ -15,8 +15,9 @@ import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
  *
  * - The body is shown before any action; it is in no index, so this is the
  *   only place it can be read.
- * - **Three exits, three tools** («Befreien ≠ Bestätigen»): `free_section`
- *   moves it into the normal review cycle, unconfirmed; `confirm_section`
+ * - **Three exits, three tools** («Befreien ≠ Bestätigen»; in the
+ *   interface «Freigeben» / «Release»): `free_section` moves it into the
+ *   normal review cycle, unconfirmed; `confirm_section`
  *   confirms it; `delete_section` discards it (git history keeps it), after a
  *   second click.
  * - **Releasing is the primary action (E-UX3)**, not releasing and confirming:

@@ -20,7 +20,7 @@ dem Mac (auch unter OrbStack) haben keinen Zugriff auf die Grafikeinheit
 
 - Die Full-Text Search und die Zusammenführung mit Reciprocal Rank Fusion
   (RRF): ADR 0004.
-- Wer die Vektoren berechnet und speichert (Index-Service, Embedding
+- Wer die Vektoren berechnet und speichert (Indexdienst, Embedding
   Cache): ADR 0007.
 - Ein bestimmter externer Reranker-Anbieter: Dieser Entscheid baut nur den
   Schalter, der einen erlaubt.
@@ -86,7 +86,7 @@ zusätzliche Stufe vor dem groben Durchgang möglich.
 
 ## Consequences
 
-- Fällt der Embedding-Server auf dem Mac aus, kann weder der Index-Service
+- Fällt der Embedding-Server auf dem Mac aus, kann weder der Indexdienst
   einlesen noch ein Endpunkt suchen; die Modell-Brücke meldet dann HTTP 502
   (beobachtet 2026-11-16).
 - Die Modelle laufen ausserhalb von Compose und müssen von Hand gestartet

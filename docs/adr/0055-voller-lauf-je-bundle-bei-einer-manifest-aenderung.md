@@ -44,7 +44,7 @@ fremden Manifesten.
 ### Out of Scope
 
 - «Neu einlesen» und «Vektoren neu berechnen» für ein einzelnes Bundle
-  regelt dieser Entscheid nicht, auch nicht, ob der Konsistenz-Check die
+  regelt dieser Entscheid nicht, auch nicht, ob die Konsistenzprüfung die
   betroffenen Bundles nennt.
 - Eine Tree-id je Bundle, mit der ein abgebrochener Lauf weitermachen
   könnte, regelt er nicht
@@ -87,8 +87,8 @@ fremden Manifesten.
    die Einträge der Notizen von X ihre Gültigkeit. Die Formatnummer
    (`EDGE_CACHE_FORMAT`) bleibt: Der Inhalt eines Eintrags ändert sich
    nicht.
-4. **Ob ein Lauf für ein Bundle etwas übersehen hat, zeigt der
-   Konsistenz-Check** (ADR 0027). Er rechnet aus git, was ein voller Lauf
+4. **Ob ein Lauf für ein Bundle etwas übersehen hat, zeigt die
+   Konsistenzprüfung** (ADR 0027). Sie rechnet aus git, was ein voller Lauf
    schreiben würde, und vergleicht. Seine Arbeitsweise ändert sich nicht.
 
 ## Considered Options
@@ -167,10 +167,10 @@ fremden Manifesten.
 - **Abwägung, bewusst getragen:** Welche Notizen als geändert gelten,
   bestimmt jetzt auch der Vergleich der Bundle-Zuordnung, nicht nur der
   Vergleich der Commits in git. Übersieht er eine Notiz, stimmen Zeilen
-  nicht, bis jemand «Neu einlesen» drückt; der Konsistenz-Check findet
+  nicht, bis jemand «Neu einlesen» drückt; die Konsistenzprüfung findet
   sie. Ein Stolperdraht-Test prüft für jede Art von Manifest-Änderung
-  (neu, gelöscht, verschoben, neue `bundle_id`, nur Leser) beides: dass der
-  Konsistenz-Check danach keine Abweichung findet, und dass der Lauf nur
+  (neu, gelöscht, verschoben, neue `bundle_id`, nur Leser) beides: dass die
+  Konsistenzprüfung danach keine Abweichung findet, und dass der Lauf nur
   die Notizen von X gelesen hat.
 - Neu zu entscheiden, wenn Bundles ineinander liegen dürfen, oder wenn
   Manifest-Änderungen an grossen Bundles häufig werden (dann die

@@ -94,7 +94,7 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0004](0004-hybride-suche-pg-search-und-pgvector.md) | Hybrid Search: Full-Text Search mit pg_search (BM25), Vector Search mit pgvector | Accepted |
 | [0005](0005-vektoren-qwen3-mrl-halfvec-reranker.md) | Embeddings mit Qwen3-Embedding-4B, Two-Pass Retrieval (MRL, halfvec), Reranking mit Qwen3-Reranker-4B | Accepted |
 | [0006](0006-schreiben-nacheinander-sperre-je-repository.md) | Schreibvorgänge nacheinander: ein Write Lock je Repository, Dateien atomar ersetzen | Accepted |
-| [0007](0007-indexdienst-ein-schreiber-endpunkte-lesen.md) | Ein Index-Service schreibt die Suchdatenbanken, die Endpunkte lesen nur | Accepted |
+| [0007](0007-indexdienst-ein-schreiber-endpunkte-lesen.md) | Ein Indexdienst schreibt die Suchdatenbanken, die Endpunkte lesen nur | Accepted |
 | [0008](0008-partitionierung-nach-bundle.md) | Suchtabelle partitioniert nach Bundle | Accepted |
 | [0009](0009-suche-nur-in-lesbaren-bundles.md) | Die Suche bekommt die lesbaren Bundles als Pflichtangabe und filtert vor dem Ranking | Accepted; Punkt 5 superseded by 0017, Punkt 6 by 0022 |
 | [0010](0010-leserkreis-an-der-werkzeuggrenze.md) | Leserkreis an der Werkzeuggrenze: Eingaben, die Wissen bezeichnen, werden vor dem Werkzeug geprüft | Accepted |
@@ -114,7 +114,7 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0024](0024-editor-listen-vom-server-aus-dem-verzeichnis.md) | Die Listen des Editors kommen seitenweise vom Server, aus dem Verzeichnis; beim Start lädt der Editor keine Notiz und keine ganze Liste | Accepted |
 | [0025](0025-verzeichnis-und-suchindex-zwischenspeicher-wahrheit-in-git.md) | Verzeichnis und Suchindex sind Zwischenspeicher aus git: Marker, Abgleich, Formatnummer; jederzeit aus git neu aufzubauen | Accepted; Punkt 2 superseded by 0064 |
 | [0026](0026-alles-oder-nichts-nicht-committete-aenderungen-bleiben-unberuehrt.md) | Ein Schreibvorgang ist alles oder nichts, und er schreibt nicht über eine Datei, die an taflux vorbei geändert und nicht committet ist | Accepted |
-| [0027](0027-konsistenz-check-meldet-repariert-nicht.md) | Ein Konsistenz-Check vergleicht Suchindex und Verzeichnis mit git; er meldet nur Zahlen und repariert nichts, von Hand und einmal im Monat | Accepted; Punkt 3 und Punkt 4 (Verzeichnis) superseded by 0064 |
+| [0027](0027-konsistenz-check-meldet-repariert-nicht.md) | Eine Konsistenzprüfung vergleicht Suchindex und Verzeichnis mit git; sie meldet nur Zahlen und repariert nichts, von Hand und einmal im Monat | Accepted; Punkt 3 und Punkt 4 (Verzeichnis) superseded by 0064 |
 | [0028](0028-kleiner-lauf-und-neu-einlesen-des-indexdienstes.md) | Der Indexdienst schreibt nach einem Commit nur die geänderten Notizen; alles neu nur bei leerer Datenbank, Strukturänderung, neuer Formatnummer oder auf Anfrage | Accepted; Punkt 2 (schema/) superseded by 0033 |
 | [0029](0029-leistungsziel-jeder-schritt-unter-100-ms.md) | Leistungsziel: jeder Schritt im Editor unter 100 ms bei 2 000 Notizen; gerechnet wird in der Datenbank | Accepted; Punkt 1 für die Prüf-Ansicht mit mehr als 1 000 wartenden Abschnitten superseded by 0035 |
 | [0030](0030-ein-indexdienst-fuer-jeden-betrieb-sqlite-entfernt.md) | Ein Indexdienst für jeden Betrieb: jede Installation hat PostgreSQL, SQLite ist entfernt | Accepted |

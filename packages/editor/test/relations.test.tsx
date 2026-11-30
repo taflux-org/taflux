@@ -118,7 +118,7 @@ describe("a heading in the body is a question, not a silent save", () => {
     }));
     fireEvent.click(screen.getByText("Save section"));
     await screen.findByText(/contains a heading/i);
-    fireEvent.click(screen.getByText("Create as new note"));
+    fireEvent.click(screen.getByText("Create as new section"));
 
     await waitFor(() => expect(calls).toHaveLength(1));
     expect(calls[0]!.name).toBe("promote_heading");
@@ -190,10 +190,10 @@ describe("saving and vouching are two acts, with two buttons", () => {
 
   it("offers the second button only while the note is unconfirmed", () => {
     renderField(false);
-    expect(screen.getByText("Save + Mark reviewed")).toBeTruthy();
+    expect(screen.getByText("Save + confirm")).toBeTruthy();
     cleanup();
     renderField(true);
-    expect(screen.queryByText("Save + Mark reviewed")).toBeNull();
+    expect(screen.queryByText("Save + confirm")).toBeNull();
   });
 
   it("a plain save never confirms", async () => {
@@ -205,7 +205,7 @@ describe("saving and vouching are two acts, with two buttons", () => {
 
   it("the second button saves and confirms in one call", async () => {
     const { calls } = renderField(false);
-    fireEvent.click(screen.getByText("Save + Mark reviewed"));
+    fireEvent.click(screen.getByText("Save + confirm"));
     await waitFor(() => expect(calls).toHaveLength(1));
     expect(calls[0]!.name).toBe("write_section");
     expect(calls[0]!.args["confirm"]).toBe(true);
@@ -213,7 +213,7 @@ describe("saving and vouching are two acts, with two buttons", () => {
 
   it("a heading still stops both buttons", async () => {
     const { calls } = renderField(false, "Intro.\n\n## New\n\nBody.\n");
-    fireEvent.click(screen.getByText("Save + Mark reviewed"));
+    fireEvent.click(screen.getByText("Save + confirm"));
     await screen.findByText(/contains a heading/i);
     expect(calls).toHaveLength(0);
   });
@@ -1349,7 +1349,7 @@ describe("collapsed, the related block does not ask the index (concept A5)", () 
   });
 });
 
-describe("one Mark reviewed button, and it shows what it confirms", () => {
+describe("one Confirm button, and it shows what it confirms", () => {
   afterEach(() => cleanup());
 
   it("lists the pending edges before confirming, then sets trust in one call", async () => {
