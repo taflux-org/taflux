@@ -17,7 +17,6 @@ import { sec, humanOk, noteDoc } from "./helpers.js";
 /**
  * File defaults (`taflux.defaults`): owner, review interval and the ceiling
  * for machine care, for every section of a file without its own value.
- * Before 2026-11-09 the block was read but nothing could write it.
  */
 
 const VOCAB = parseVocabulary(

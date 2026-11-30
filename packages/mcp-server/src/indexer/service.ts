@@ -18,7 +18,7 @@ function bundleIdOf(body: unknown): string | undefined {
 
 /**
  * The index service's interface, reachable only in the internal network
- * (Compose network `taflux`, no published port). Decided 2026-11-16:
+ * (Compose network `taflux`, no published port):
  *
  *   POST /changed     a writer committed; read in 2 s (collected)
  *   POST /reindex     «neu einlesen»: everything again; vectors only where
@@ -82,13 +82,12 @@ export function createIndexerService(opts: ServiceOptions): RunningService {
   const log =
     opts.log ?? ((l: string) => console.error(`[taflux-indexer] ${l}`));
   const debounceMs = opts.debounceMs ?? 2_000;
-  // Every 10 s (decided 2026-11-20, docs/entwurf/cloud-endpunkt-und-verzeichnis.md
+  // Every 10 s (docs/entwurf/cloud-endpunkt-und-verzeichnis.md
   // §6, question 8): a check is one question to git for the newest commit
   // (measured 0.00 s at 250 000 files) and one marker read per database.
   // Commits that announce nothing — a commit in a terminal, `git pull`, the
   // inbox repository of a cloud endpoint, which may not call inward
-  // (§2.12) — then reach the databases within about 10 s. Until 2026-11-20:
-  // every 5 minutes.
+  // (§2.12) — then reach the databases within about 10 s.
   const pollMs = opts.pollMs ?? POLL_EVERY_MS;
   const expected = Buffer.from(opts.token, "utf8");
 
@@ -104,7 +103,7 @@ export function createIndexerService(opts: ServiceOptions): RunningService {
     }, delay);
   };
   // Absicherung 2, once a night (docs/entwurf/cloud-endpunkt-und-verzeichnis.md
-  // §2.11, built 2026-11-20). A timer for the next occurrence, then again
+  // §2.11). A timer for the next occurrence, then again
   // every day; the timers do not keep the process alive.
   let nightly: NodeJS.Timeout | undefined;
   const at = /^(\d{1,2}):(\d{2})$/.exec(opts.reconcileAt ?? "03:30");
@@ -115,9 +114,8 @@ export function createIndexerService(opts: ServiceOptions): RunningService {
       next.setHours(Number(at[1]), Number(at[2]), 0, 0);
       if (next <= now) next.setDate(next.getDate() + 1);
       nightly = setTimeout(() => {
-        // The monthly consistency check over every note (decided
-        // 2026-11-21) is gone since ADR 0064: the rolling check below
-        // checks every bundle once per cycle.
+        // No monthly consistency check over every note (ADR 0064): the
+        // rolling check below checks every bundle once per cycle.
         indexer
           .reconcile()
           .then((r) =>
@@ -186,9 +184,9 @@ export function createIndexerService(opts: ServiceOptions): RunningService {
     }
   });
 
-  // «Konsistenz prüfen»: a round over every bundle now (ADR 0064). Until
-  // then the answer came after a check over every note at once, which at
-  // 1 000 bundles would take more than an hour.
+  // «Konsistenz prüfen»: a round over every bundle now (ADR 0064). A check
+  // over every note at once before answering would take more than an hour
+  // at 1 000 bundles.
   app.post("/check", async (_req, res) => {
     try {
       const bundles = await rolling.startRound();

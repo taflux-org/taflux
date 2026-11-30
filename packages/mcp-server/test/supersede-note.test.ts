@@ -21,18 +21,14 @@ import { supersedeNoteOp } from "../src/operations/supersede-note.js";
 import { KGI_ALL } from "./helpers.js";
 
 /**
- * Superseding a note by a copy (decided 2026-11-09, built 2026-11-11):
+ * Superseding a note by a copy:
  * where a move is refused because readers of notes pointing at it could not
  * follow into the destination, the note is created anew there and the old
  * one kept, in one commit — with a successor pointer, or as a placeholder
  * without content when the destination has a narrower reader circle.
- * Until 2026-11-18 a third outcome, `retired` without pointer, stood for a
- * bundle that did not include the destination; inclusions are retired
- * (ADR 0017).
  *
  * Against the demo tree «Ingenieurbüro» (built once per run,
- * kgi-tree.global-setup.ts; until 2026-11-18 the older demo,
- * `docs/example-repo`):
+ * kgi-tree.global-setup.ts):
  *  - `normen` and `brandschutz` are read by everyone; `projekte/projekt-a`
  *    and `projekte/projekt-c` by their project; `personal`
  *    (geschaeftsleitung) is narrower than all.
@@ -224,7 +220,7 @@ describe("supersede_note: the destination has a narrower reader circle", () => {
     expect(r["mode"]).toBe("placeholder");
     expect(r["to"]).toBe("personal/fluchtwege-norm.md");
     // Every referring bundle is wider than `personal`: every reference stays
-    // with the old note (until 2026-11-18: «no bundle includes it»).
+    // with the old note.
     expect(r["retargeted"]).toBe(0);
     const kept = (r["kept"] as string[]).join(" ");
     expect(kept).toContain(RULE);
@@ -281,9 +277,8 @@ describe("supersede_note: the destination has a narrower reader circle", () => {
     await h.close();
   }, 30_000);
 
-  // Until 2026-11-18 (same day) an outgoing edge whose far end not every
-  // reader of the destination could read was dropped (`edges_dropped`).
-  // It leads away from the copy and says nothing about where the note
+  // An outgoing edge whose far end not every reader of the destination
+  // can read leads away from the copy and says nothing about where the note
   // went, so it comes along like any edge (ADR 0017).
   it("outgoing edges come along even where not every reader of the destination may read the far end", async () => {
     const h = await human();
@@ -351,9 +346,7 @@ describe("supersede_note: nobody loses access", () => {
     // «supersedes» back to the old note in projekt-b, though not every
     // reader of brandschutz may read projekt-b: it leads away from the copy
     // and says nothing about where the note went; whoever may not read
-    // projekt-b sees that there is an edge, not where (ADR 0017). Until
-    // 2026-11-18 (first because brandschutz did not include projekt-b, then
-    // the same day because not every reader could follow) it was not set.
+    // projekt-b sees that there is an edge, not where (ADR 0017).
     expect(res.structuredContent!["supersedes_edge"]).toBe(true);
     expect(copy).toMatch(
       new RegExp(`type: ersetzt, to: bnd_1c00b1:${INTERN_BAHN}`),
@@ -364,12 +357,8 @@ describe("supersede_note: nobody loses access", () => {
     await h.close();
   }, 30_000);
 
-  // Until 2026-11-18: «normen → brandschutz, which normen may not point at —
-  // retired, without pointer; references of who includes brandschutz
-  // follow». normen did not include brandschutz, so the old note was retired
-  // without pointer, and project C (which did not include brandschutz) kept
-  // the old address. Inclusions are retired (ADR 0017): both bundles are
-  // read by everyone, so the move goes through, and superseding gives a
+  // Both bundles are read by everyone (ADR 0017), so the move goes through,
+  // and superseding gives a
   // pointer; every reference follows, project C's too.
   it("normen → brandschutz, both read by everyone: superseded with pointer; every reference follows", async () => {
     const h = await human();

@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest";
 import { parseRepoConfig, serializeRepoConfig } from "../src/index.js";
 
 /**
- * Accountability settings in schema/repo.md (decided 2026-11-17): who
+ * Accountability settings in schema/repo.md: who
  * stands in git, whether the audit log names the person, and for how long.
  * Unknown values fall back to the defaults, like the quarantine settings.
  */
@@ -56,7 +56,7 @@ describe("accountability settings in schema/repo.md", () => {
   });
 });
 
-describe("admins and the old operator (ADR 0014, 2026-11-18)", () => {
+describe("admins and the old operator (ADR 0014)", () => {
   const md = (front: string): string =>
     `---\ntype: schema\n${front}---\n\n## Repository\n`;
   it("reads admins as groups; an operator line is no longer read", () => {

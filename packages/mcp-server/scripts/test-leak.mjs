@@ -4,21 +4,16 @@
  * repository a test builds gets an index service with a fresh database per
  * trust space, as in the deployment (test/index-harness.setup.ts).
  *
- * History: until 2026-11-19 against SQLite only; from 2026-11-19 a second
- * run against PostgreSQL when TAFLUX_TEST_PG_URL was set (one file after
- * the other, all endpoints rebuilding one shared database), skipped
- * without it. Since 2026-11-20 (docs/entwurf/cloud-endpunkt-und-verzeichnis.md
- * §1.3, Entscheide 4 and 17) one run, PostgreSQL only, and without the
- * variable it fails: SQLite is gone, and a skipped half looked like a
- * passed one.
+ * One run, PostgreSQL only (docs/entwurf/cloud-endpunkt-und-verzeichnis.md
+ * §1.3, Entscheide 4 and 17); without TAFLUX_TEST_PG_URL it fails, because
+ * a skipped run looks like a passed one.
  */
 import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /**
- * The leak test files. Until 2026-11-19 they stood in the `test:leak` line
- * of the root package.json; the Dockerfile and the CI run `pnpm test:leak`.
+ * The leak test files. The Dockerfile and the CI run `pnpm test:leak`.
  */
 const LEAK_FILES = [
   "m4b-leak-attempts",
@@ -27,15 +22,15 @@ const LEAK_FILES = [
   "m4b-profiles",
   "m4b-delivery",
   "m4b-reranker",
-  // Since 2026-11-20 (Teil B of docs/entwurf/cloud-endpunkt-und-verzeichnis.md):
+  // Teil B of docs/entwurf/cloud-endpunkt-und-verzeichnis.md:
   // the database of a filtering space holds nothing it does not admit,
   // the inbox repository runs nothing inside, and the endpoint without the
   // folder has no path to the main repository.
   "cloud-guards",
   "inbox-repo",
   "cloud-folderless",
-  // Since 2026-11-26 (docs/entwurf/kanten-ueber-bundle-grenzen.md, Teile A
-  // and B): moving and superseding name nothing of a bundle the person may
+  // docs/entwurf/kanten-ueber-bundle-grenzen.md, Teile A and B: moving and
+  // superseding name nothing of a bundle the person may
   // not read, and never write a file she may not change.
   "bundle-edges-leak",
   // Confirming reads and writes nothing in a bundle the person may not
@@ -43,7 +38,7 @@ const LEAK_FILES = [
   "edge-confirmation",
   // The list of open edges names only edges whose owner file the person
   // may confirm in and whose far end she may read; deciding one needs
-  // confirmer at the owner (C5, settle_relation, 2026-11-26).
+  // confirmer at the owner (C5, settle_relation).
   "edge-proposals",
   // A request for an exception shows the one section to whoever may
   // approve it and nothing else of its bundle; only the approval paths
@@ -63,10 +58,9 @@ function run(label, extraArgs, env) {
   return r.status ?? 1;
 }
 
-// Decided 2026-11-20 (Entscheid 17): without PostgreSQL the leak attempts
-// FAIL, before anything runs. Until then the PostgreSQL half printed
-// "SKIPPED" and exited 0 — a CI job and a local run without a database
-// were green although half of the attempts never ran.
+// Entscheid 17: without PostgreSQL the leak attempts FAIL, before anything
+// runs. A skipped run that exits 0 would make a CI job and a local run
+// without a database green although the attempts never ran.
 const url = process.env.TAFLUX_TEST_PG_URL?.trim();
 if (!url) {
   console.error(

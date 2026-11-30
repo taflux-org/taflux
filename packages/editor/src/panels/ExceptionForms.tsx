@@ -7,8 +7,7 @@ import { useI18n } from "../lib/i18n.js";
 import { NoteInput } from "./EdgeForms.js";
 
 /**
- * «Ausnahme beantragen…» under «Zusammenhang» (ADR 0047; E3b, decided
- * 2026-11-26 and 2026-11-27,
+ * «Ausnahme beantragen…» under «Zusammenhang» (ADR 0047; E3b,
  * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7, Entscheide 5,
  * 12 to 14).
  *

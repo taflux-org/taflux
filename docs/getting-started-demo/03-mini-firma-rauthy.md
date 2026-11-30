@@ -17,7 +17,7 @@ die acht Demo-Gruppen und legt die zwei Gruppen der Mini-Firma an. Genau
 so sieht es aus, wenn eine Firma ihre Personen und Gruppen selbst
 pflegt.
 
-> **Noch nie gelaufen** (Stand 2026-11-18): Rauthy im Compose
+> **Noch nie gelaufen**: Rauthy im Compose
 > (`compose.rauthy.yaml`), die Anmeldung des Editors daran, die Namen der
 > Knöpfe in der Verwaltung von Rauthy. Besonders unsicher: ob der
 > Editor-Container Rauthy unter `rauthy.localhost` erreicht. Wo es hakt:

@@ -72,14 +72,14 @@ export interface TrustSpace {
    */
   disclosure?: ModelDisclosure;
   /**
-   * Where this space's search may send candidate texts for re-ordering
-   * (decided 2026-11-15). Absent means `local`. See
+   * Where this space's search may send candidate texts for re-ordering.
+   * Absent means `local`. See
    * `spaceAllowsExternalReranker`.
    */
   reranker?: RerankerConsent;
   /**
-   * What the endpoint of a filtering space may do (Entscheid 13, Schritt 11,
-   * 2026-11-20): `write_only` (absent or unreadable) — it only writes into
+   * What the endpoint of a filtering space may do (Entscheid 13, Schritt 11):
+   * `write_only` (absent or unreadable) — it only writes into
    * its inbox repository and has no database; `read_write` — it also reads
    * its database of admitted sections. See `cloudAccessOf`.
    */
@@ -247,7 +247,7 @@ export function hasPendingClassificationProposal(
 
 /**
  * The `spaceAdmits` input for a stored section, with pending proposals folded
- * in (keeping `spaceAdmits` itself unchanged, todo.md §A). Both effects are
+ * in (keeping `spaceAdmits` itself unchanged). Both effects are
  * fail-closed: the level is `effectiveClassification`, and a pending level
  * proposal counts as unconfirmed, so filtering spaces omit the section until a
  * person answers in the most closed space.

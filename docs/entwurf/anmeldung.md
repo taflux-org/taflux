@@ -1,6 +1,6 @@
 # Anmeldung und Personen — Bauplan
 
-*Entwurf 2026-11-17; die Fragen in §8 sind am selben Tag nach den
+*Entwurf; die Fragen in §8 sind nach den
 Empfehlungen entschieden. Gehört zu Meilenstein 5, Schritt 3. Die
 Grundsätze stehen in ADR 0011; dieser Plan sagt, **wie** sie gebaut
 werden.*
@@ -30,12 +30,12 @@ die Tokens für Agenten und die Vorführung mit Rauthy.
 
 | # | Block | Stand |
 | --- | --- | --- |
-| 1 | Personen-Modell | gebaut 2026-11-17 |
-| 2 | Person in jeder Anfrage, an die MCP-Sitzung gebunden | gebaut 2026-11-17 |
-| 3 | Dev-Login | gebaut 2026-11-17 (Anleitung: `INSTALL.md`, «Anmelden mit Dev-Login») |
-| 4 | Versuch mit Tokens von Keycloak und Rauthy (Entra ID später) | Keycloak und Rauthy gelaufen 2026-11-17 (Ergebnisse unten). Werkzeug: `compose.auth.yaml`, `docker/auth/versuch/versuch.mjs`, Anleitung `docker/auth/README.md` |
-| 5 | Anmeldung im Editor mit better-auth (OIDC) | gebaut 2026-11-17 (Anleitung: `INSTALL.md`, «Anmelden über einen Identity Provider») |
-| 6 | Tokens für Agenten | Weg A gebaut 2026-11-17: taflux prüft die Tokens des IdP selbst. Weg B (better-auth als Anmeldeserver für Apps) später |
+| 1 | Personen-Modell | gebaut |
+| 2 | Person in jeder Anfrage, an die MCP-Sitzung gebunden | gebaut |
+| 3 | Dev-Login | gebaut (Anleitung: `INSTALL.md`, «Anmelden mit Dev-Login») |
+| 4 | Versuch mit Tokens von Keycloak und Rauthy (Entra ID später) | Keycloak und Rauthy gelaufen (Ergebnisse unten). Werkzeug: `compose.auth.yaml`, `docker/auth/versuch/versuch.mjs`, Anleitung `docker/auth/README.md` |
+| 5 | Anmeldung im Editor mit better-auth (OIDC) | gebaut (Anleitung: `INSTALL.md`, «Anmelden über einen Identity Provider») |
+| 6 | Tokens für Agenten | Weg A gebaut: taflux prüft die Tokens des IdP selbst. Weg B (better-auth als Anmeldeserver für Apps) später |
 | 7 | Vorführung | offen |
 
 Was beim Bau dazukam:
@@ -50,9 +50,7 @@ Was beim Bau dazukam:
   Mitgliedern, rechnet die Prüfung wie bisher. Folge auch ohne Anmeldung:
   Eine nicht erklärte Gruppe (Tippfehler) wird jetzt abgewiesen statt
   durchgelassen. Damit ist ADR 0011, Punkt 9 (Includes nach Gruppennamen)
-  für alle diese Prüfungen erfüllt, nicht nur für Includes. *Nachtrag
-  2026-11-18:* Includes und die Verweisregel zwischen Bundles sind
-  entfallen (ADR 0017); der Vergleich nach Gruppennamen gilt weiter beim
+  für alle diese Prüfungen erfüllt. Der Vergleich nach Gruppennamen gilt beim
   Ablegen, beim Ablösen und für die Zeiger, die taflux selbst schreibt.
 - **Die Gruppen müssen in `schema/roles.md` stehen**, auch mit Anmeldung,
   dann ohne Mitglieder (`projekt-a: []`). Das ist die heutige Regel («eine
@@ -66,10 +64,9 @@ Was beim Bau dazukam:
   für Tokens eines echten IdP.
 - **Ein Agent bekommt sein Token** mit `taflux dev-token <id>`; eine Seite
   dafür im Editor gibt es nicht.
-- ~~Der Autor in git ist noch der des Endpunkts~~ und ~~das Protokoll
-  trägt die Person nicht~~: beides gebaut, siehe «Nachvollziehbarkeit».
+- Der Autor in git und das Protokoll nennen die Person, siehe «Nachvollziehbarkeit».
 
-Was von Block 6 gebaut ist (gilt für beide Wege, Entscheid 2026-11-17):
+Was von Block 6 gebaut ist (gilt für beide Wege):
 
 - **Die Person ist Autorin in git** (wie genau, sagt die Einstellung
   `git_author`, siehe «Nachvollziehbarkeit»). Der Endpunkt
@@ -89,7 +86,7 @@ Was von Block 6 gebaut ist (gilt für beide Wege, Entscheid 2026-11-17):
   Ergebnis von Block 4 steht dort der IdP des Kunden oder taflux selbst.
   Mit Weg A ist es ohne weitere Angabe der IdP.
 
-### Ergebnis des Versuchs mit Keycloak (Block 4, 2026-11-17)
+### Ergebnis des Versuchs mit Keycloak (Block 4)
 
 Keycloak 26.6.4, Realm aus `docker/auth/keycloak/taflux-realm.json`
 (eingelesen wie geschrieben), Skript `docker/auth/versuch/versuch.mjs`:
@@ -103,7 +100,7 @@ Keycloak 26.6.4, Realm aus `docker/auth/keycloak/taflux-realm.json`
 
 Folgen:
 
-- **Weg A gewählt** (Nutzer 2026-11-17): taflux prüft die Tokens selbst
+- **Weg A gewählt**: taflux prüft die Tokens selbst
   (`mcp-server/src/auth/agent-tokens.ts`). Weg B später, sobald eine App
   sich selbst anmelden muss.
 - **Jede MCP-App trägt ein Administrator beim IdP ein**, mit ihrer
@@ -113,7 +110,7 @@ Folgen:
   am Client oder an einem Client Scope). Ohne ihn weist taflux jedes
   Token ab: Ein Token für einen anderen Dienst soll hier nicht gelten.
 
-### Ergebnis des Versuchs mit Rauthy (Block 4, 2026-11-17)
+### Ergebnis des Versuchs mit Rauthy (Block 4)
 
 Rauthy 0.37.2 mit der Demo-Einstellung `LOCAL_TEST`. Von Hand angelegt:
 Gruppe `projekt-a`, Person `andrea@ingenieurbuero.test` darin, Client
@@ -131,7 +128,7 @@ Weiter beobachtet:
 
 - **Der Aussteller endet mit einem Schrägstrich** (`https://localhost:8443/auth/v1/`),
   die Discovery-Adresse davor nicht. taflux startete deshalb mit Rauthy
-  nicht; behoben 2026-11-17 (`agent-tokens.ts`: ein Schrägstrich am Ende
+  nicht; behoben (`agent-tokens.ts`: ein Schrägstrich am Ende
   ist der einzige erlaubte Unterschied, das Token muss den Aussteller
   genau so tragen, wie Rauthy ihn nennt).
 - **Tokens gelten 1800 s** (Vorgabe von Rauthy); entschieden sind 600 s,
@@ -144,14 +141,14 @@ Weiter beobachtet:
   Einstellung `disable_refresh_token_nbf`, Vorgabe `false`), und das
   Skript erneuert sofort. Für den Editor wichtig: Er erneuert alle
   10 Minuten, um frische Gruppen zu holen.
-- **Editor gegen Rauthy (2026-11-17):** Anmelden klappt (Andrea mit
+- **Editor gegen Rauthy:** Anmelden klappt (Andrea mit
   Gruppen `user`, `projekt-a`). Erneuern nach 60 s
   (`TAFLUX_OIDC_GROUPS_MAX_AGE_SECONDS=60`) scheitert; Rauthy meldet
   «Token is not valid yet». Damit ist die Vermutung oben bestätigt: Das
   Refresh Token gilt erst ab einem späteren Zeitpunkt (`nbf`). taflux
   meldet die Person dann ab (gewollt, ohne frische Gruppen keine
   Anmeldung).
-- **Ab wann das Refresh Token gilt** (`versuch.mjs`, 2026-11-17): Access
+- **Ab wann das Refresh Token gilt** (`versuch.mjs`): Access
   Token 1800 s; Refresh Token `nbf` 1740 s, `exp` 174540 s nach
   Ausstellung. Es gilt also erst in der letzten Minute des Access Tokens
   (Lebensdauer − 60 s; abgeleitet aus dieser einen Messung) und dann
@@ -162,18 +159,18 @@ Weiter beobachtet:
   taflux nach 10 Minuten, und Rauthy erlaubt es ab 540 s. Ohne Änderung
   an taflux. Apps (Agenten) erneuern selbst kurz vor Ablauf; für sie
   ändert das nichts.
-- **Bestätigt (2026-11-17):** Lebensdauer beim Client `taflux-editor`
+- **Bestätigt:** Lebensdauer beim Client `taflux-editor`
   120 s, Gruppenalter in taflux 90 s: Nach über 120 s zeigt `/auth/me`
   die Person mit ihren Gruppen wieder; taflux hat bei Rauthy erneuert.
   **Block 5 geht damit mit Keycloak (Anmelden) und Rauthy (Anmelden und
   Erneuern).** Erneuern mit Keycloak im Editor ist nur im Skript geprüft.
 
 Folge: Streng geprüft geht Weg A mit Rauthy nicht, weil der Empfänger
-nicht taflux ist. **Entschieden 2026-11-17 (ADR 0012):** Der Betreiber
+nicht taflux ist. **Entschieden (ADR 0012):** Der Betreiber
 kann Apps freigeben (`TAFLUX_OIDC_ACCEPTED_AUDIENCES`), mit der Regel
-«ein eigener Client je App, nur für taflux». Gebaut am selben Tag.
+«ein eigener Client je App, nur für taflux». Gebaut.
 
-**Zweiter Versuch mit Rauthy (2026-11-17, abends), Ergebnis:** Rauthy
+**Zweiter Versuch mit Rauthy (abends), Ergebnis:** Rauthy
 **kann** taflux als Empfänger eintragen. Rauthy gefüllt mit
 `docker/auth/rauthy/fill-demo.mjs`; am Client `taflux-versuch` ist
 `default_aud` = `http://localhost:8849/mcp` gesetzt. Token für
@@ -190,7 +187,7 @@ kann Apps freigeben (`TAFLUX_OIDC_ACCEPTED_AUDIENCES`), mit der Regel
   10 s gesenkt, `DYN_CLIENT_RATE_LIMIT_REG`).
 
 Folge: Der Regelfall von ADR 0012 (Empfänger = dieser Endpunkt) geht
-auch mit Rauthy. **Entschieden 2026-11-17: die Ausnahme
+auch mit Rauthy. **Entschieden: die Ausnahme
 `TAFLUX_OIDC_ACCEPTED_AUDIENCES` ist entfernt** (ADR 0012, Status).
 Gesetzt verhindert sie den Start.
 
@@ -214,7 +211,7 @@ echte Keycloak noch nicht von einer App aus versucht.
 
 ## Nachvollziehbarkeit: was über Personen festgehalten wird
 
-Entschieden 2026-11-17 (Nutzer: Varianten b bis e; Empfehlung angenommen).
+Entschieden (Nutzer: Varianten b bis e; Empfehlung angenommen).
 Einstellbar in `schema/repo.md` und im Editor (Einstellungen →
 «Nachvollziehbarkeit»; Werkzeuge `get_accountability`,
 `set_accountability`, nur für Menschen):
@@ -278,9 +275,9 @@ Was beim Bau von Block 5 dazukam (Abweichungen vom Plan unten):
 - **Gruppen müssen im ID-Token stehen**, im Feld `groups` (anderes Feld:
   `TAFLUX_OIDC_GROUPS_CLAIM`). Keycloak schickt Gruppen mit
   Schrägstrich vorne (`/projekt-a`); taflux nimmt ihn weg.
-- **Abmelden beim IdP** (nachgebaut 2026-11-17): Vorher endete nur die
-  Sitzung in taflux; beim IdP blieb man angemeldet und kam beim nächsten
-  Klick ohne Passwort wieder hinein. Jetzt schickt «Abmelden» den Browser
+- **Abmelden beim IdP:** Endete nur die Sitzung in taflux, bliebe man beim
+  IdP angemeldet und käme beim nächsten Klick ohne Passwort wieder hinein.
+  Darum schickt «Abmelden» den Browser
   über `POST /auth/end-session` zum `end_session_endpoint` des IdP (OIDC
   RP-Initiated Logout 1.0, mit `id_token_hint`). Und: Agenten-Endpunkte
   starten mit `TAFLUX_AUTH=oidc` nicht; sie brauchen Block 6.
@@ -328,7 +325,7 @@ Was beim Bau von Block 5 dazukam (Abweichungen vom Plan unten):
    **bei jeder Anfrage**, nicht nur beim Aufbau der Sitzung.
 
 **Eine Person verbindet einen Agenten** (ADR 0011,
-[`entwurf/agent-im-auftrag.md`](agent-im-auftrag.md)).
+[`graveyard/entwurf/agent-im-auftrag.md`](../graveyard/entwurf/agent-im-auftrag.md)).
 
 1. Die App (z. B. Claude Desktop) meldet die Person einmal an und bekommt ein
    Access Token (10 Minuten) und ein Refresh Token.
@@ -359,7 +356,7 @@ Was beim Bau von Block 5 dazukam (Abweichungen vom Plan unten):
 | Wer fragt | der Akteur (`human` / `agent`) | eine Person, als `human` oder `agent` |
 | Gruppen | `schema/roles.md`, Mitglieder sind Akteure | aus dem Token oder dem Dev-Login; `schema/roles.md` übersetzt nur Gruppennamen |
 | `everyone` | `human` und `agent` | jede angemeldete Person |
-| Includes geprüft nach (bis 2026-11-18, ADR 0017) | Mitgliedern der Gruppen | Gruppennamen (ADR 0011) |
+| Includes geprüft nach (ADR 0017) | Mitgliedern der Gruppen | Gruppennamen (ADR 0011) |
 | eingeschaltet durch | nichts (Vorgabe) | `TAFLUX_AUTH=oidc` oder `TAFLUX_DEV_LOGIN=1` |
 
 Ohne Anmeldung bleibt alles wie heute. Das ist der Einzelplatz und die
@@ -376,8 +373,6 @@ Grundlage der bestehenden Tests (§8, Frage 1).
   `schema/roles.md` kommen. So rechnen beide Betriebsarten mit derselben
   Funktion.
 - `everyone` gilt mit Anmeldung für jede angemeldete Person.
-- Prüfung der Includes nach Gruppennamen in der Betriebsart mit Anmeldung
-  (gebaut; seit 2026-11-18 mit den Includes entfallen, ADR 0017).
 - **Tests:** Tabellentests für `readableBundlesFor` mit Personen; die
   bestehenden Tests ohne Anmeldung bleiben unverändert grün. Der Fall
   «unbekannter Name liest nichts» (`readable-bundles.test.ts`) wird bewusst
@@ -455,7 +450,7 @@ Anmeldeserver für die Apps. Vermerk im Commit: Person als Autorin,
 
 better-auth braucht Tabellen für Personen (Kopie aus dem IdP), Sessions und
 verknüpfte Konten. Sie gehören **nicht** ins Repository mit dem Wissen
-(git) und nicht in die Datenbanken der Trust Spaces (ADR 0003): Sie sind
+(git) und nicht in die Datenbanken der Vertrauensräume (ADR 0003): Sie sind
 kein abgeleitetes Wissen und lassen sich nicht aus git neu bauen.
 
 *Vorschlag:* eine eigene Datenbank `taflux_auth` im selben PostgreSQL wie
@@ -499,13 +494,13 @@ exportiert oder verteilt wird (§8, Frage 5).
   kommen.
 
 <a id="tfx-b0a0562"></a>
-## 8. Entscheide (2026-11-17, nach den Empfehlungen)
+## 8. Entscheide (nach den Empfehlungen)
 
 1. **Bleibt die Betriebsart ohne Anmeldung?** Für den Einzelplatz (taflux
    Core) und für die bestehenden Tests. *Empfehlung:* ja, als Vorgabe;
    mit Anmeldung nur, wenn eingeschaltet.
-   *Abgelöst durch [ADR 0051](../adr/0051-immer-eine-bekannte-person.md)
-   (2026-11-27): Ohne Anmeldung oder Modus für eine einzelne Person
+   *Abgelöst durch [ADR 0051](../adr/0051-immer-eine-bekannte-person.md):
+   Ohne Anmeldung oder Modus für eine einzelne Person
    startet taflux nicht mehr.*
 2. **Person bei jeder Anfrage prüfen und an die MCP-Sitzung binden** (§2),
    eine fremde Person auf derselben Sitzung abweisen. *Empfehlung:* ja.
@@ -513,8 +508,8 @@ exportiert oder verteilt wird (§8, Frage 5).
    Anmeldung tragen. *Empfehlung:* stdio läuft immer ohne Anmeldung. Wer
    taflux lokal startet, hat ohnehin die Dateien vor sich; der Leserkreis
    schützt dort nichts. Mit Anmeldung sprechen Agenten über HTTP.
-   *Abgelöst durch [ADR 0051](../adr/0051-immer-eine-bekannte-person.md)
-   (2026-11-27): stdio nimmt den Modus für eine einzelne Person an und
+   *Abgelöst durch [ADR 0051](../adr/0051-immer-eine-bekannte-person.md):
+   stdio nimmt den Modus für eine einzelne Person an und
    startet ohne ihn nicht; Dev-Login oder OIDC über stdio verweigern den
    Start.*
 4. **Anmeldedaten in einer eigenen Datenbank `taflux_auth`** (Postgres im

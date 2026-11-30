@@ -108,7 +108,7 @@ ausdrückliche Angabe ist lesbarer und prüfbar.
   lesen darf. Neu zu entscheiden mit den Rollen: Dann sollten sie eine Rolle
   verlangen (Kuration oder Repo-Owner), nicht nur «Mensch».
 - Ob Dateien ausserhalb jedes Bundles nur für Menschen lesbar sein sollen,
-  ist offen (`docs/uebergabe/todo.md` §S).
+  ist offen.
 
 ## References
 

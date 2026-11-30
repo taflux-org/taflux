@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
 /**
- * The four-eyes principle in the editor (ADR 0019, 2026-11-18): where it
+ * The four-eyes principle in the editor (ADR 0019): where it
  * holds, «Save and confirm» in one step is not offered — whoever saves is
  * the author, and another person confirms. The buttons appear only with
  * unsaved text, which jsdom cannot produce, hence a browser test.

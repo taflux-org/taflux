@@ -108,7 +108,7 @@ export function registerDeliveryTools(
           { delivery_id: args.delivery_id, known: false },
         );
       }
-      // Counted later (Entscheid 24, 2026-11-20): a filtering endpoint waits
+      // Counted later (Entscheid 24): a filtering endpoint waits
       // at most 2 s for the index service's count; when it came later, it
       // is in the endpoint's own database now. Taken over into the record.
       if (!record.count.checked && ctx.indexer?.answered) {

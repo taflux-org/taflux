@@ -8,13 +8,12 @@ import { cachedSearch, clearSearchCache, keepSearch } from "./search-cache.js";
 
 /**
  * The result list and the review list from the server (Teil C, Schritt 10,
- * Stufe 2, 2026-11-21): `find_sections`, one page of 100 rows at a time
+ * Stufe 2): `find_sections`, one page of 100 rows at a time
  * (Entscheid 31), the total from the server.
  *
- * Until Schritt 10 both lists were worked out in the browser from every
- * note, read at start (`rowsOf`, `reviewRows`, `applyQuery`). The server
- * now answers the same query from its directory; a test holds both equal
- * on the demo (test/find-sections.integration.test.ts).
+ * The server answers the query from its directory; a test holds its
+ * answer equal to the reference in the browser (`rowsOf`, `reviewRows`,
+ * `applyQuery`) on the demo (test/find-sections.integration.test.ts).
  *
  * - A new query starts again at the first page. An answer to an older
  *   query that arrives late is dropped, so typing fast never shows the

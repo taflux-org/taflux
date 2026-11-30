@@ -1,33 +1,30 @@
 # Entwurf: Cloud-Endpunkt ohne geschlossenen Bestand, ein Indexdienst für jeden Betrieb, Abschnittsverzeichnis für Server und Editor
 
-> **Begriff (seit 2026-11-22):** Was hier **Abschnittsverzeichnis** heisst
+> **Begriff:** Was hier **Abschnittsverzeichnis** heisst
 > (im Code `catalog`, Tabellen `catalog.notes`, `catalog.sections`,
-> `catalog.links`, `catalog.section_terms`), hiess bis 2026-11-23 auch in
+> `catalog.links`, `catalog.section_terms`), hiess auch in
 > diesem Entwurf «Verzeichnis»; das klang nach Ordner im Dateisystem. Der
 > Dateiname dieses Entwurfs bleibt, damit die Verweise darauf stimmen.
 
-*Entwurf vom 2026-11-19, Fassung 3 am selben Tag. Fassung 4 vom 2026-11-20:
+*Entwurf, Fassung 3. Fassung 4:
 «Variante A/B» umbenannt in `write_only`/`read_write`; SQLite fällt ganz
 weg (§1.3). Nichts davon ist gebaut.
-**Stand 2026-11-21 (Abend):** gebaut und auf dem Mac des Nutzers sind die
+**Stand:** gebaut und auf dem Mac des Nutzers sind die
 Schritte 1 bis 13 (§7). Schritt 10 (Editor ohne Laden beim Start) ist in
-§3.8 beschrieben, Entscheide 30 bis 37. *Stand 2026-11-22:* Schritt 14
+§3.8 beschrieben, Entscheide 30 bis 37. *Stand:* Schritt 14
 (Doku ganz nachführen) ist erledigt: ADR 0024 bis 0032; alle Schritte
-von §7 sind gebaut.
-Nachgesehen im Code an diesem Tag. Ersetzt das Vorhaben «Notizen aus der
-Datenbank lesen» (`todo.md` §R, [`entwurf/datenbank-und-skalierung.md`](datenbank-und-skalierung.md) §5 und
+von §7 sind gebaut. Ersetzt das Vorhaben «Notizen aus der
+Datenbank lesen» ([`entwurf/datenbank-und-skalierung.md`](datenbank-und-skalierung.md) §5 und
 §10c, letzter Punkt).*
 
-*Ausgangspunkt ist die Besprechung vom 2026-11-19. Der Nutzer hat zwei Ziele
+*Ausgangspunkt ist die Besprechung. Der Nutzer hat zwei Ziele
 genannt: Sicherheit (oberste Priorität) und Grösse. Seine Ideen: Der
 Cloud-Endpunkt schreibt nur neue Dateien in einen eigenen Bereich, bekommt
 keine Werkzeuge zur Verwaltung mehr, nur einen Link zum Editor, und liest die
-Metadaten, ohne sie schreiben zu dürfen. Weiter hat er verlangt: SQLite für
-Tests und Entwicklung zu behalten; den
+Metadaten, ohne sie schreiben zu dürfen. Weiter hat er verlangt: den
 Editor, der beim Start jede Notiz lädt, jetzt mitdenken; alles gemeinsam
 umsetzen; nach dem Bau Doku, Meilenstein-5-Entwurf und Konzept ganz
-nachführen. Am 2026-11-20 hat er den Wunsch, SQLite zu behalten,
-zurückgenommen: SQLite fällt ganz weg (§1.3).*
+nachführen. SQLite fällt ganz weg (§1.3).*
 
 ## Für den Chat, der das baut
 
@@ -35,8 +32,7 @@ zurückgenommen: SQLite fällt ganz weg (§1.3).*
 2. Dann diesen Entwurf ganz, dann ADR 0003, 0007, 0009, 0010, 0019, 0020,
    0021, 0022, 0023.
 3. **Vor dem Bau** dem Nutzer die Entscheide in §0.2 vorlegen, soweit er
-   sie noch nicht bestätigt hat. Erst danach bauen. (Stand 2026-11-21:
-   alle bestätigt; für Schritt 10 gelten die Entscheide 30 bis 32 und
+   sie noch nicht bestätigt hat. Erst danach bauen. (Alle sind bestätigt; für Schritt 10 gelten die Entscheide 30 bis 32 und
    §3.8. Was dort nicht steht, wird vorgelegt.) Die Regeln in §8 und
    die Tabellen in §9 gelten für jeden Schritt; die Messung in §10 begründet,
    warum das Abschnittsverzeichnis nötig ist.
@@ -54,49 +50,49 @@ zurückgenommen: SQLite fällt ganz weg (§1.3).*
 | --- | --- | --- |
 | A | **Ein Indexdienst für jeden Betrieb** | Nur der Indexdienst schreibt Suchdatenbanken. Kein Endpunkt baut oder ändert einen Index. SQLite fällt ganz weg: Tests, Entwicklung und Betrieb laufen nur mit PostgreSQL. In Tests läuft derselbe Indexdienst im Testprozess. |
 | B | **Cloud-Endpunkt ohne geschlossenen Bestand** | Der Cloud-Container bekommt den Ordner mit den Notizen nicht mehr. Er hat nur: bei `read_write` seine Datenbank (nur lesen, darin auch die Metadaten), ein eigenes Eingangs-Repo (lesen und schreiben), ein Volume für seine Protokolle. Bestehende Abschnitte ändert der Cloud-Agent nur über einen Vorschlag, den ein Mensch im Editor übernimmt. |
-| C | **Abschnittsverzeichnis für Server und Editor** | In der Datenbank des geschlossenen Trust Space steht ein Abschnittsverzeichnis aller Abschnitte, mit Zustand, Kanten, Begriffen und Text. Der Indexdienst schreibt es. Die Abläufe des Servers fragen es, statt alle Dateien zu lesen; der Editor fragt den Server seitenweise, statt beim Start jede Notiz zu laden. |
+| C | **Abschnittsverzeichnis für Server und Editor** | In der Datenbank des geschlossenen Vertrauensraums steht ein Abschnittsverzeichnis aller Abschnitte, mit Zustand, Kanten, Begriffen und Text. Der Indexdienst schreibt es. Die Abläufe des Servers fragen es, statt alle Dateien zu lesen; der Editor fragt den Server seitenweise, statt beim Start jede Notiz zu laden. |
 
 ### 0.2 Entscheide
 
 | # | Entscheid | Stand |
 | --- | --- | --- |
-| 1 | Cloud-Agent ändert bestehende Abschnitte nur über einen Vorschlag | entschieden 2026-11-19 |
-| 2 | Eingangsbereich als eigenes git-Repo, von Anfang an | entschieden 2026-11-19 |
-| 3 | Alles gemeinsam umsetzen, Doku danach ganz nachführen | entschieden 2026-11-19 |
-| 4 | SQLite fällt ganz weg, beim Suchindex und bei der Anmeldung; Tests, Entwicklung und Betrieb nur mit PostgreSQL (§1.3). Ersetzt «SQLite bleibt für Tests, Entwicklung und eine Person allein» | entschieden 2026-11-20 |
-| 5 | Metadaten als Tabelle in der Datenbank jedes Trust Space, vom Indexdienst geschrieben (§2.4) | Empfehlung, vom Nutzer angenommen; gebaut in Schritt 5 |
-| 6 | Abschnittsverzeichnis in der Datenbank des geschlossenen Trust Space, nicht im Arbeitsspeicher (§3) | Empfehlung, vom Nutzer angenommen; gebaut in Schritt 6 |
+| 1 | Cloud-Agent ändert bestehende Abschnitte nur über einen Vorschlag | entschieden |
+| 2 | Eingangsbereich als eigenes git-Repo, von Anfang an | entschieden |
+| 3 | Alles gemeinsam umsetzen, Doku danach ganz nachführen | entschieden |
+| 4 | SQLite fällt ganz weg, beim Suchindex und bei der Anmeldung; Tests, Entwicklung und Betrieb nur mit PostgreSQL (§1.3). Ersetzt «SQLite bleibt für Tests, Entwicklung und eine Person allein» | entschieden |
+| 5 | Metadaten als Tabelle in der Datenbank jedes Vertrauensraums, vom Indexdienst geschrieben (§2.4) | Empfehlung, vom Nutzer angenommen; gebaut in Schritt 5 |
+| 6 | Abschnittsverzeichnis in der Datenbank des geschlossenen Vertrauensraums, nicht im Arbeitsspeicher (§3) | Empfehlung, vom Nutzer angenommen; gebaut in Schritt 6 |
 | 7 | Die offenen Fragen in §6 | Empfehlungen, vom Nutzer angenommen; Frage 7 gebaut in Schritt 7, Frage 6 gilt für Schritt 10 |
-| 8 | git ist die einzige Wahrheit; die Datenbank ist nur Zwischenspeicher und Schicht für die Grösse, mit festen Regeln (§8) | Ziel des Nutzers 2026-11-19; Regeln **Empfehlung**, zu bestätigen |
-| 9 | Zwischenspeicher der Vektoren in eigenem Schema `cache`, damit er das Wegwerfen des Index überlebt (§9.3) | Idee des Nutzers 2026-11-19; **Empfehlung** |
-| 10 | Text nur einmal in der Datenbank: zurückgestellt, [`further_dev/text-nur-einmal-in-der-datenbank.md`](../further_dev/text-nur-einmal-in-der-datenbank.md) | entschieden 2026-11-19 |
+| 8 | git ist die einzige Wahrheit; die Datenbank ist nur Zwischenspeicher und Schicht für die Grösse, mit festen Regeln (§8) | Ziel des Nutzers; Regeln **Empfehlung**, zu bestätigen |
+| 9 | Zwischenspeicher der Vektoren in eigenem Schema `cache`, damit er das Wegwerfen des Index überlebt (§9.3) | Idee des Nutzers; **Empfehlung** |
+| 10 | Text nur einmal in der Datenbank: zurückgestellt, [`further_dev/text-nur-einmal-in-der-datenbank.md`](../further_dev/text-nur-einmal-in-der-datenbank.md) | entschieden |
 | 11 | Tabellen, Spalten und Fremdschlüssel nach §9; als SQL in §9.5 | **Empfehlung**, Grundlage für die weitere Diskussion |
-| 12 | Zählung der Begriffe: Die Anzeige darf einige Sekunden alt sein und sagt das; ein Entscheid (Begriff entfernen, umbenennen, zusammenlegen) zählt im Moment des Entscheids genau. Ein Klick auf die Zahl zeigt die Stellen. Keine Notiz je Begriff, keine Grössenklassen (§9.4) | Ideen des Nutzers 2026-11-19; entschieden 2026-11-19 |
-| 13 | Zugriff der Cloud einstellbar: `write_only` (nur schreiben, Voreinstellung) oder `read_write` (lesen und schreiben auf gefiltertem Bestand) (§2.10) | entschieden 2026-11-19 |
-| 14 | Bei `read_write`: Text der zugelassenen Abschnitte in der Datenbank `cloud`, mit Absicherung 1 (zweite Prüfung beim Schreiben) und 2 (Abgleich jede Nacht), beide im Indexdienst (§2.11) | entschieden 2026-11-19 |
-| 15 | Nur Verbindungen von innen nach aussen; eigener PostgreSQL-Server für die Datenbank `cloud` (§2.12) | entschieden 2026-11-19 |
+| 12 | Zählung der Begriffe: Die Anzeige darf einige Sekunden alt sein und sagt das; ein Entscheid (Begriff entfernen, umbenennen, zusammenlegen) zählt im Moment des Entscheids genau. Ein Klick auf die Zahl zeigt die Stellen. Keine Notiz je Begriff, keine Grössenklassen (§9.4) | Ideen des Nutzers; entschieden |
+| 13 | Zugriff der Cloud einstellbar: `write_only` (nur schreiben, Voreinstellung) oder `read_write` (lesen und schreiben auf gefiltertem Bestand) (§2.10) | entschieden |
+| 14 | Bei `read_write`: Text der zugelassenen Abschnitte in der Datenbank `cloud`, mit Absicherung 1 (zweite Prüfung beim Schreiben) und 2 (Abgleich jede Nacht), beide im Indexdienst (§2.11) | entschieden |
+| 15 | Nur Verbindungen von innen nach aussen; eigener PostgreSQL-Server für die Datenbank `cloud` (§2.12) | entschieden |
 | 16 | Getrennte Docker-Netze («DMZ zum Testen») schon jetzt im Compose (§2.12) | **Empfehlung**; der Nutzer stellt es zur Disposition, Verschieben ist möglich |
-| 17 | Ohne PostgreSQL scheitern die Tests mit klarer Meldung; kein Ausweichen auf SQLite, kein stilles Überspringen. Für die Entwicklung startet `compose.dev.yaml` den PostgreSQL (§1.3) | entschieden 2026-11-20 |
-| 18 | CI: Abbild `docker/postgres` in der GitHub Container Registry (GHCR); neu gebaut nur, wenn sich `docker/postgres` ändert (§1.3) | entschieden 2026-11-20 |
-| 19 | Eine Person allein ohne Docker: entfällt. Der Modus «Einzelperson» (ADR 0016, ohne Identity Provider) bleibt (§1.3) | entschieden 2026-11-20 |
-| 20 | Ohne Compose läuft der Indexdienst im Prozess des Servers (`TAFLUX_INDEXER=inprocess`): nur im geschlossensten Trust Space, nur mit dessen Datenbank; eine Sperre in PostgreSQL lässt einen Durchgang zugleich zu (§1.4) | entschieden 2026-11-20 |
-| 21 | Die Prüfstufe des Dockerfiles läuft auf dem PostgreSQL-Abbild und startet PostgreSQL selbst; ein Abbild entsteht weiterhin nur nach bestandenen Tests und Leckversuchen (§1.4) | entschieden 2026-11-20 |
-| 22 | Kanten zu nicht zugelassenen Abschnitten kommen nicht in die Datenbank `cloud`: Absicherung 1 prüft auch jede Kante vor dem Schreiben, Absicherung 2 gleicht auch die Kanten ab; dazu ein Test, der eine solche Kante erzwingt. Gebaut in Schritt 12 (§1.4, Befund 3) | entschieden 2026-11-20 |
-| 23 | Die befreite Datei entfernt der Cloud-Endpunkt aus dem Eingangs-Repo, auf Aufruf des Servers des Editors (innen → aussen, eigene Route mit Token). Im geschlossenen Bereich führt nie jemand git im Eingangs-Repo aus; gelesen wird es nur mit `git fetch` in eine eigene Kopie (§2.5) | entschieden 2026-11-20 |
-| 24 | Zählung ohne Aufruf nach innen: Der Cloud-Endpunkt schreibt jede Anfrage in sein Protokoll (aussen); der Indexdienst liest es von innen, zählt, schreibt die Kennungen ins Audit-Log innen und nur die Zahlen in die Datenbank `cloud`; der Cloud-Endpunkt wartet höchstens 2 s darauf, sonst ein fester Hinweis, abrufbar später mit `get_delivery_status`. `disclosure` (L0–L2) behält seine Bedeutung (§2.12) | entschieden 2026-11-20 (Vorschlag des Nutzers, ausgearbeitet) |
-| 25 | Ändert Entscheid 23: Den Aufruf zum Löschen macht der **Indexdienst**, nicht der Server des Editors. Er sieht die Kennung der Datei im Commit des Haupt-Repos und ruft den Cloud-Endpunkt mit Token auf (innen → aussen). Grund: Der Editor hängt nur im Netz innen (Schritt 13); am Netz `dmz` wäre er für den Cloud-Container erreichbar, im Ein-Personen-Modus mit den Rechten der Person | entschieden 2026-11-20 |
-| 26 | Der Server des Editors übernimmt jede neue Datei aus dem Eingangs-Repo **selbst** ins Haupt-Repo, weiter in Quarantäne. Befreien, Bestätigen, Verwerfen, Obergrenze, Verfall und Link mit Token laufen wie beim Nur-Schreib-Endpunkt. Folge: Auch eine verworfene Notiz steht in der git-Geschichte des Haupt-Repos | entschieden 2026-11-20 |
-| 27 | Das Abschnittsverzeichnis (Teil C) liest **nur das Haupt-Repo**, nicht das Eingangs-Repo: Nach Entscheid 26 steht jede Datei aus der Cloud nach etwa 10 s ohnehin im Haupt-Repo. `catalog.repos` und `repo_id` bleiben, mit dem einzigen Wert `main`, für «ein Repo je Bundle» später. Der Indexdienst liest so nie, was die Cloud geschrieben hat, bevor es im Haupt-Repo steht | entschieden 2026-11-20 |
-| 28 | Teil C wird **nach jedem Schritt** (6, 7, 10) zurückgeschrieben, jeweils nach allen fünf Prüfungen | entschieden 2026-11-20 |
-| 29 | `proposal_for` bleibt `datei#sec-…` (so gebaut in Schritt 9; der Cloud-Endpunkt kennt bei `write_only` keine Bundles). §9.2 ist entsprechend zu lesen; das Abschnittsverzeichnis speichert den Wert, wie er in der Notiz steht | entschieden 2026-11-20 |
-| 30 | Schritt 10 in fünf Stufen (§3.8); zurückgeschrieben wird **einmal**, am Ende von Schritt 10, nach allen Prüfungen. Ändert Entscheid 28 für Schritt 10. Gebaut von einem neuen Chat | entschieden 2026-11-21 |
-| 31 | Die Listen des Editors kommen seitenweise vom Server, je 100 Zeilen; die nächsten zeigt ein Knopf «Weitere laden» (sichtbar neu). Die Gesamtzahl kommt vom Server | entschieden 2026-11-21 |
-| 32 | Ist das Abschnittsverzeichnis nicht brauchbar (noch kein erster Durchgang, Datenbank weg), meldet `find_sections` einen Fehler; der Editor zeigt einen Hinweis und versucht es später wieder. Anders als die Abläufe des Servers in Schritt 7 liest das Werkzeug dann **nicht** alle Dateien | entschieden 2026-11-21 |
-| 33 | Wortsuche über das Abschnittsverzeichnis mit ausdrücklicher ICU-Collation (`und-x-icu`) und NFC auf beiden Seiten; deutsche und französische Sonderzeichen müssen in jeder Schreibweise gefunden werden. Fehlende Einstufung und Verbindlichkeit zeigt der Editor wie der Server (`secret`, `informational`); «zuletzt bestätigt» ist das späteste Datum (Befunde §3.8) | entschieden 2026-11-21 |
-| 34 | Was nicht in git committet ist, steht in keiner Liste des Editors (Regel §8); bisher zeigte `list_notes` auch Dateien, die nur auf der Platte lagen. Eine geöffnete Notiz liest der Server weiterhin von der Platte | entschieden 2026-11-21 |
-| 35 | Kanten und Erwähnungen der offenen Notiz über ein neues Werkzeug `note_context` (nur für Menschen; nimmt Datei **oder** Abschnitts-Id, liefert die Notiz wie `read_note` und dazu, was andere Notizen über sie speichern), eine Anfrage je Öffnen; `read_note` bleibt unverändert | entschieden 2026-11-21 |
-| 36 | Kantenziel wählen über `find_sections` mit eigener Suche (`target_words`), genau nach der bisherigen Regel `findTargets`: Titel des Abschnitts, Titel der Notiz, Ordnerpfad, Id; nicht der Text | entschieden 2026-11-21 |
-| 37 | Ein Prüfdurchgang, der das Ende der geladenen Einträge erreicht, lädt die nächsten nach und geht weiter | entschieden 2026-11-21 |
+| 17 | Ohne PostgreSQL scheitern die Tests mit klarer Meldung; kein Ausweichen auf SQLite, kein stilles Überspringen. Für die Entwicklung startet `compose.dev.yaml` den PostgreSQL (§1.3) | entschieden |
+| 18 | CI: Abbild `docker/postgres` in der GitHub Container Registry (GHCR); neu gebaut nur, wenn sich `docker/postgres` ändert (§1.3) | entschieden |
+| 19 | Eine Person allein ohne Docker: entfällt. Der Modus «Einzelperson» (ADR 0016, ohne Identity Provider) bleibt (§1.3) | entschieden |
+| 20 | Ohne Compose läuft der Indexdienst im Prozess des Servers (`TAFLUX_INDEXER=inprocess`): nur im geschlossensten Vertrauensraum, nur mit dessen Datenbank; eine Sperre in PostgreSQL lässt einen Durchgang zugleich zu (§1.4) | entschieden |
+| 21 | Die Prüfstufe des Dockerfiles läuft auf dem PostgreSQL-Abbild und startet PostgreSQL selbst; ein Abbild entsteht weiterhin nur nach bestandenen Tests und Leckversuchen (§1.4) | entschieden |
+| 22 | Kanten zu nicht zugelassenen Abschnitten kommen nicht in die Datenbank `cloud`: Absicherung 1 prüft auch jede Kante vor dem Schreiben, Absicherung 2 gleicht auch die Kanten ab; dazu ein Test, der eine solche Kante erzwingt. Gebaut in Schritt 12 (§1.4, Befund 3) | entschieden |
+| 23 | Die befreite Datei entfernt der Cloud-Endpunkt aus dem Eingangs-Repo, auf Aufruf des Servers des Editors (innen → aussen, eigene Route mit Token). Im geschlossenen Bereich führt nie jemand git im Eingangs-Repo aus; gelesen wird es nur mit `git fetch` in eine eigene Kopie (§2.5) | entschieden |
+| 24 | Zählung ohne Aufruf nach innen: Der Cloud-Endpunkt schreibt jede Anfrage in sein Protokoll (aussen); der Indexdienst liest es von innen, zählt, schreibt die Kennungen ins Audit-Log innen und nur die Zahlen in die Datenbank `cloud`; der Cloud-Endpunkt wartet höchstens 2 s darauf, sonst ein fester Hinweis, abrufbar später mit `get_delivery_status`. `disclosure` (L0–L2) behält seine Bedeutung (§2.12) | entschieden (Vorschlag des Nutzers, ausgearbeitet) |
+| 25 | Ändert Entscheid 23: Den Aufruf zum Löschen macht der **Indexdienst**, nicht der Server des Editors. Er sieht die Kennung der Datei im Commit des Haupt-Repos und ruft den Cloud-Endpunkt mit Token auf (innen → aussen). Grund: Der Editor hängt nur im Netz innen (Schritt 13); am Netz `dmz` wäre er für den Cloud-Container erreichbar, im Ein-Personen-Modus mit den Rechten der Person | entschieden |
+| 26 | Der Server des Editors übernimmt jede neue Datei aus dem Eingangs-Repo **selbst** ins Haupt-Repo, weiter in Quarantäne. Befreien, Bestätigen, Verwerfen, Obergrenze, Verfall und Link mit Token laufen wie beim Nur-Schreib-Endpunkt. Folge: Auch eine verworfene Notiz steht in der git-Geschichte des Haupt-Repos | entschieden |
+| 27 | Das Abschnittsverzeichnis (Teil C) liest **nur das Haupt-Repo**, nicht das Eingangs-Repo: Nach Entscheid 26 steht jede Datei aus der Cloud nach etwa 10 s ohnehin im Haupt-Repo. `catalog.repos` und `repo_id` bleiben, mit dem einzigen Wert `main`, für «ein Repo je Bundle» später. Der Indexdienst liest so nie, was die Cloud geschrieben hat, bevor es im Haupt-Repo steht | entschieden |
+| 28 | Teil C wird **nach jedem Schritt** (6, 7, 10) zurückgeschrieben, jeweils nach allen fünf Prüfungen | entschieden |
+| 29 | `proposal_for` bleibt `datei#sec-…` (so gebaut in Schritt 9; der Cloud-Endpunkt kennt bei `write_only` keine Bundles). §9.2 ist entsprechend zu lesen; das Abschnittsverzeichnis speichert den Wert, wie er in der Notiz steht | entschieden |
+| 30 | Schritt 10 in fünf Stufen (§3.8); zurückgeschrieben wird **einmal**, am Ende von Schritt 10, nach allen Prüfungen. Ändert Entscheid 28 für Schritt 10. Gebaut von einem neuen Chat | entschieden |
+| 31 | Die Listen des Editors kommen seitenweise vom Server, je 100 Zeilen; die nächsten zeigt ein Knopf «Weitere laden» (sichtbar neu). Die Gesamtzahl kommt vom Server | entschieden |
+| 32 | Ist das Abschnittsverzeichnis nicht brauchbar (noch kein erster Durchgang, Datenbank weg), meldet `find_sections` einen Fehler; der Editor zeigt einen Hinweis und versucht es später wieder. Anders als die Abläufe des Servers in Schritt 7 liest das Werkzeug dann **nicht** alle Dateien | entschieden |
+| 33 | Wortsuche über das Abschnittsverzeichnis mit ausdrücklicher ICU-Collation (`und-x-icu`) und NFC auf beiden Seiten; deutsche und französische Sonderzeichen müssen in jeder Schreibweise gefunden werden. Fehlende Einstufung und Verbindlichkeit zeigt der Editor wie der Server (`secret`, `informational`); «zuletzt bestätigt» ist das späteste Datum (Befunde §3.8) | entschieden |
+| 34 | Was nicht in git committet ist, steht in keiner Liste des Editors (Regel §8). Eine geöffnete Notiz liest der Server weiterhin von der Platte | entschieden |
+| 35 | Kanten und Erwähnungen der offenen Notiz über ein neues Werkzeug `note_context` (nur für Menschen; nimmt Datei **oder** Abschnitts-Id, liefert die Notiz wie `read_note` und dazu, was andere Notizen über sie speichern), eine Anfrage je Öffnen; `read_note` bleibt unverändert | entschieden |
+| 36 | Kantenziel wählen über `find_sections` mit eigener Suche (`target_words`), genau nach der bisherigen Regel `findTargets`: Titel des Abschnitts, Titel der Notiz, Ordnerpfad, Id; nicht der Text | entschieden |
+| 37 | Ein Prüfdurchgang, der das Ende der geladenen Einträge erreicht, lädt die nächsten nach und geht weiter | entschieden |
 
 ## 1. Teil A: Ein Indexdienst für jeden Betrieb
 
@@ -104,7 +100,7 @@ zurückgenommen: SQLite fällt ganz weg (§1.3).*
 
 - **Mit PostgreSQL** (Vorgabe im Compose): Der Indexdienst
   (`mcp-server/src/indexer/`) liest jeden Commit und schreibt die
-  Datenbanken aller Trust Spaces. Die Endpunkte lesen nur (ADR 0007).
+  Datenbanken aller Vertrauensräume. Die Endpunkte lesen nur (ADR 0007).
 - **Mit SQLite** (Tests, Entwicklung, eine Person allein): Jeder Endpunkt
   baut seinen Index selbst, aus dem ganzen Ordner
   (`buildIndexFromBundle`, `mcp-server/src/tools/context.ts`). Er trägt
@@ -131,7 +127,7 @@ bauen. Darum der Befund.
 <a id="tfx-23ede69"></a>
 ### 1.3 Entscheid: (c) SQLite ganz entfernen
 
-*Entschieden 2026-11-20 (Entscheid 4). Fassung 3 empfahl (b): SQLite
+*Entschieden (Entscheid 4). Fassung 3 empfahl (b): SQLite
 behalten, aber nur noch der Indexdienst schreibt.*
 
 **Warum:**
@@ -180,7 +176,7 @@ behalten, aber nur noch der Indexdienst schreibt.*
 3. **Der Indexdienst kann im Testprozess laufen.** Nach einem Commit läuft
    der Durchgang dann sofort und vollständig, bevor das Schreiben antwortet.
    So finden Tests eine Änderung gleich nach dem Schreiben, wie heute.
-   Mittel. *Nachgeführt 2026-11-23 (ADR 0039):* Das Schreiben wartet nicht
+   Mittel. *Nachgeführt (ADR 0039):* Das Schreiben wartet nicht
    mehr auf den Durchgang; der nächste Lesevorgang wartet auf ihn. Tests
    finden ihre Änderung weiterhin beim nächsten Lesen.
 4. **Weg damit:** `retrieval/src/sqlite-index.ts` (967 Zeilen), die
@@ -192,7 +188,7 @@ behalten, aber nur noch der Indexdienst schreibt.*
    Fassung 3, nicht neu gezählt) heute SQLite im Arbeitsspeicher nutzen.
 5. **CI mit PostgreSQL**, Abbild aus GHCR. Klein bis mittel.
 
-**Gemessen am 2026-11-20** in der Arbeitsumgebung (2 Kerne, Abbild
+**Gemessen** in der Arbeitsumgebung (2 Kerne, Abbild
 `taflux-pg-test:amd64` aus `docker/postgres`: PostgreSQL 18.7, pgvector
 0.8.7, `pg_search` 0.26.6, `pg_trgm` 1.6). Vorlage mit drei Erweiterungen,
 zwei Tabellen und einem BM25-Index; je 30 Durchgänge, jeweils mit dem Start
@@ -211,7 +207,7 @@ Hälfte. Wie viel der ganze Testlauf langsamer wird, zeigt erst der Umbau.
 **Grösse insgesamt:** gross. Danach ist ADR 0023 in den Punkten 9 bis 11
 überholt; der Prüfzyklus (Punkte 1 bis 7) bleibt.
 
-### 1.4 Beim Bau von Teil A entschieden und gefunden (2026-11-20)
+### 1.4 Beim Bau von Teil A entschieden und gefunden
 
 **Entscheid 20: Wo der Indexdienst ohne Compose läuft.** Der lokale Agent
 über stdio und das Editor-Backend beim Entwickeln brauchen einen Index,
@@ -220,15 +216,15 @@ Servers, mit derselben Klasse `Indexer` wie im Container
 (`indexer/in-process.ts`, Verdrahtung in `indexer/wiring.ts`). Zwei
 Gegenmittel:
 
-- Der Server startet damit nur im geschlossensten Trust Space und bekommt
+- Der Server startet damit nur im geschlossensten Vertrauensraum und bekommt
   nur dessen Datenbank. Grund: Der Prozess hat ein Schreibkonto. Dürfte er
-  auch die Datenbank eines filternden Trust Space schreiben, könnte ein
+  auch die Datenbank eines filternden Vertrauensraums schreiben, könnte ein
   übernommener lokaler Prozess geheime Abschnitte dorthin schreiben, wo die
-  Cloud liest. Mit einem filternden Trust Space gibt es nur den getrennten
+  Cloud liest. Mit einem filternden Vertrauensraum gibt es nur den getrennten
   Container.
 - Laufen Editor und lokaler Agent zugleich, hat jeder einen Indexdienst auf
   derselben Datenbank. Eine Sperre in PostgreSQL (Advisory Lock auf der
-  Datenbank des geschlossensten Trust Space) lässt immer nur einen
+  Datenbank des geschlossensten Vertrauensraums) lässt immer nur einen
   Durchgang zu, auch im Container.
 
 Verworfen: immer der Dienst aus Compose. Er hätte für stdio einen Port auf
@@ -247,7 +243,7 @@ Tests. Verworfen: die Tests aus dem Bau nehmen (bricht die Regel).
 **Befunde beim Bau, und was jetzt gilt:**
 
 1. *`backlinks` zeigte Kanten zu einem Abschnitt in Quarantäne.* Was
-   passiert ist: Der Indexdienst speichert seit 2026-11-16 Kanten auch dann,
+   passiert ist: Der Indexdienst speichert Kanten auch dann,
    wenn ein Ende nicht in der Datenbank liegt, und blendet sie beim Lesen
    aus. Geprüft wurde dabei nur das andere Ende. Fragte jemand mit der
    Kennung eines Abschnitts in Quarantäne nach `backlinks`, bekam er alle
@@ -257,26 +253,25 @@ Tests. Verworfen: die Tests aus dem Bau nehmen (bricht die Regel).
    nur gelesen, wenn beide Enden in der Datenbank liegen
    (`postgres-index.ts`, `backlinks`, `outlinks`). Gebaut nach
    [`arbeitsweise.md`, «Nachfragen statt raten»](../arbeitsweise.md#tfx-937a6aa), Ausnahme «sichere Variante».
-2. *«Neu einlesen» am Cloud-Endpunkt nannte die Grösse jedes Trust Space.*
-   Was passiert ist: Hinter dem Indexdienst (seit 2026-11-16) gab
-   `rebuild_index` an jedem Endpunkt die Zahl der Abschnitte aller Trust
-   Spaces zurück, auch des geschlossenen, und die Zahl der Vektoren über
+2. *«Neu einlesen» am Cloud-Endpunkt nannte die Grösse jedes Vertrauensraums.*
+   Was passiert ist: Hinter dem Indexdienst gab
+   `rebuild_index` an jedem Endpunkt die Zahl der Abschnitte aller Vertrauensräume zurück, auch des geschlossenen, und die Zahl der Vektoren über
    alle. Wer es merkt: ein Mensch am Cloud-Endpunkt. Was jetzt gilt: Ein
-   filternder Endpunkt erfährt nur die Zahl seines eigenen Trust Space.
+   filternder Endpunkt erfährt nur die Zahl seines eigenen Vertrauensraums.
 3. *Die Datenbank `cloud` enthält Kanten zu Abschnitten, die sie nicht
    zulässt.* Was passiert ist: Aus demselben Grund wie in Befund 1
    speichert der Indexdienst in der Datenbank `cloud` auch Kanten, deren
    Ziel ein nicht zugelassener Abschnitt ist: dessen Kennung, Datei und die
    Art der Kante, kein Text. Gelesen wird so eine Kante nie (Befund 1).
    Wer es merkt: wer die Datenbank `cloud` direkt liest, etwa nach einem
-   Einbruch. In der Demo «Ingenieurbüro» gibt es keine solche Kante
-   (gemessen 2026-11-20); ein Test, der eine erzwingt, fehlt. Was jetzt
-   gilt: unverändert bis Schritt 12. **Entschieden 2026-11-20
+   Einbruch. In der Demo «Ingenieurbüro» gibt es keine solche Kante;
+   ein Test, der eine erzwingt, fehlt. Was jetzt
+   gilt: unverändert bis Schritt 12. **Entschieden
    (Entscheid 22):** in Schritt 12 beheben. Absicherung 1 prüft dann auch
    jede Kante vor dem Schreiben in die Datenbank `cloud`, Absicherung 2
    gleicht auch die Kanten ab, und ein Test erzwingt eine solche Kante.
 4. *Der Indexdienst fragte git bei jeder Zählung und jedem `classify`.*
-   Jetzt nimmt er die Regeln der Trust Spaces aus dem letzten Durchgang,
+   Jetzt nimmt er die Regeln der Vertrauensräume aus dem letzten Durchgang,
    also vom selben Commit wie die Zeilen in den Datenbanken.
 5. *`compose.portal.yaml` hätte nicht gestartet.* Der Endpunkt, der nur
    schreibt, hatte `TAFLUX_INDEXER_URL` ohne `TAFLUX_INDEX=postgres`; der
@@ -294,7 +289,7 @@ Tests. Verworfen: die Tests aus dem Bau nehmen (bricht die Regel).
 ### 2.1 Lage heute
 
 **Was der Cloud-Endpunkt anbietet** (abgefragt mit `offers()`,
-`tool-registry.ts`, Trust Space `cloud`):
+`tool-registry.ts`, Vertrauensraum `cloud`):
 
 | Wer | Werkzeuge |
 | --- | --- |
@@ -328,8 +323,8 @@ jedem geheimen Abschnitt, der git-Geschichte in `.git` und dem Audit-Log in
 
 | Ort | Inhalt | Zugriff | wer füllt es |
 | --- | --- | --- | --- |
-| Datenbank des Trust Space `cloud` (PostgreSQL `taflux_cloud`) | zugelassene Abschnitte, Kanten, Metadaten (§2.4) | nur lesen | Indexdienst |
-| `/inbox` | Eingangs-Repo des Trust Space `cloud` | lesen und schreiben | Cloud-Endpunkt |
+| Datenbank des Vertrauensraums `cloud` (PostgreSQL `taflux_cloud`) | zugelassene Abschnitte, Kanten, Metadaten (§2.4) | nur lesen | Indexdienst |
+| `/inbox` | Eingangs-Repo des Vertrauensraums `cloud` | lesen und schreiben | Cloud-Endpunkt |
 | `/state` | eigene Protokolle | lesen und schreiben | Cloud-Endpunkt |
 
 Nicht mehr eingehängt: `/bundle`.
@@ -355,20 +350,20 @@ nur die schreibenden Werkzeuge und die eigenen Auslieferungen (§2.10).
 | Werkzeuge zur Verwaltung | entfallen | stattdessen ein Link zum Editor in der Beschreibung des Endpunkts und in jeder Ablehnung (`editorBaseUrl`, `http.ts`, Zeile 65) |
 
 Die Regel kommt an die eine Stelle, die über Werkzeuge entscheidet
-(`offers()` in `tool-registry.ts`): In einem filternden Trust Space keine
+(`offers()` in `tool-registry.ts`): In einem filternden Vertrauensraum keine
 Werkzeuge, die bestehende Dateien ändern, und keine Werkzeuge zur
 Verwaltung. **Sicherheitskritisch** ([`arbeitsweise.md`, «Sicherheitskritische Stellen»](../arbeitsweise.md#tfx-4f13e81)).
 
 <a id="tfx-4e06a1b"></a>
-### 2.4 Metadaten: als Tabelle in der Datenbank des Trust Space
+### 2.4 Metadaten: als Tabelle in der Datenbank des Vertrauensraums
 
 *Befund aus Fassung 1:* Der Cloud-Endpunkt braucht mehr Metadaten als
-Vokabular und Trust Spaces, nämlich auch Manifeste und Rollen, sonst kann er
+Vokabular und Vertrauensräume, nämlich auch Manifeste und Rollen, sonst kann er
 die lesbaren Bundles einer Person nicht bestimmen. Fassung 1 schlug eine
 Kopie in einen eigenen Ordner vor.
 
 **Empfehlung jetzt: eine Tabelle `meta_files` (Pfad, Inhalt) in der
-Datenbank jedes Trust Space,** geschrieben vom Indexdienst in derselben
+Datenbank jedes Vertrauensraums,** geschrieben vom Indexdienst in derselben
 Transaktion wie die Abschnitte.
 
 - **Ein Weg nach aussen statt zwei:** Der Cloud-Container bekommt alles
@@ -406,7 +401,7 @@ Inhalte.
 <a id="tfx-8e619be"></a>
 ### 2.5 Das Eingangs-Repo
 
-- **Ein eigenes git-Repo je filternden Trust Space,** heute eines:
+- **Ein eigenes git-Repo je filternden Vertrauensraum,** heute eines:
   `inbox-cloud`. Grund: Zum Committen braucht ein Server den Ordner `.git`,
   und darin steckt die Geschichte aller Dateien des Repos. Ein Bundle im
   Haupt-Repo würde den Cloud-Container nicht vom geschlossenen Bestand
@@ -442,7 +437,7 @@ Inhalte.
   2. Commit im Eingangs-Repo: Datei entfernen, mit dem Commit aus Schritt 1
      in der Meldung.
 
-  *Entschieden 2026-11-20 (Entscheid 23):* Schritt 2 macht nicht der
+  *Entschieden (Entscheid 23):* Schritt 2 macht nicht der
   Server des Editors, sondern der Cloud-Endpunkt. Der Server des Editors
   ruft ihn dafür auf (Richtung innen → aussen, §2.12), über eine eigene
   Route mit Token; der Cloud-Endpunkt löscht die Datei und committet in
@@ -451,7 +446,7 @@ Inhalte.
   Einstellungen und Hooks, die die Cloud schreiben kann. Das widersprach
   dem Punkt oben («nicht direkt mit git bearbeiten»).
 
-  *Geändert 2026-11-20 (Entscheide 25 und 26):* Den Aufruf macht der
+  *Geändert (Entscheide 25 und 26):* Den Aufruf macht der
   Indexdienst, und Schritt 1 macht der Server des Editors von selbst, mit
   der Notiz weiter in Quarantäne (§2.13).
 
@@ -495,7 +490,7 @@ ansieht; das zentrale Audit (Meilenstein 5, Schritt 7) sammelt sie später.
 <a id="tfx-ccf96e4"></a>
 ### 2.8 Start nur ohne geschlossenen Bestand
 
-Ein Server in einem filternden Trust Space startet nicht,
+Ein Server in einem filternden Vertrauensraum startet nicht,
 
 - wenn er einen Ordner mit Haupt-Repo bekommt (erkennbar an einem Manifest
   eines Bundles oder an `schema/`), oder
@@ -524,10 +519,8 @@ geschlossenen Bestand in den Container zu holen. **Sicherheitskritisch.**
 
 ### 2.10 Zugriff der Cloud einstellbar: `write_only` und `read_write`
 
-*Entschieden 2026-11-19 (Entscheid 13).* Die zwei Möglichkeiten heissen
+*Entschieden (Entscheid 13).* Die zwei Möglichkeiten heissen
 wie die Werte des Felds `cloud_access` in `schema/trust-spaces.md` (unten).
-Bis 2026-11-20 hiessen sie «Variante A» und «Variante B»; umbenannt, weil
-«B» auch Teil B dieses Entwurfs bezeichnet.
 
 | | `write_only`: nur schreiben (**Voreinstellung**) | `read_write`: lesen und schreiben |
 | --- | --- | --- |
@@ -559,7 +552,7 @@ Zeile 168).
 
 **Wo die Einstellung steht** (zwei Stellen, die zusammenpassen müssen):
 
-1. In `schema/trust-spaces.md`, je Trust Space: `cloud_access: write_only`
+1. In `schema/trust-spaces.md`, je Vertrauensraum: `cloud_access: write_only`
    oder `read_write`; fehlt das Feld, gilt `write_only`. In git, unter dem
    Vier-Augen-Prinzip. Der Indexdienst schreibt die Datenbank `cloud` nur
    bei `read_write`; beim Wechsel auf `write_only` leert er sie.
@@ -576,12 +569,12 @@ Zeile 168).
 <a id="tfx-191c58d"></a>
 ### 2.11 `read_write`: Absicherungen
 
-*Entschieden 2026-11-19 (Entscheid 14).* Bei `read_write` steht der Text der
+*Entschieden (Entscheid 14).* Bei `read_write` steht der Text der
 zugelassenen Abschnitte in der Datenbank `cloud`. Ohne Text kann der
 Cloud-Agent nichts lesen; ohne Verbindung in den geschlossenen Bereich
 gibt es keine andere Quelle.
 
-**Drei Arten von Leck, an einem Beispiel.** Der Trust Space `cloud` lässt
+**Drei Arten von Leck, an einem Beispiel.** Der Vertrauensraum `cloud` lässt
 nur «öffentlich» und «intern» zu, und nur mit bestätigter Stufe.
 Abschnitt B, «Lohnband Senior: 120 000–140 000», ist vertraulich.
 
@@ -598,7 +591,7 @@ teilweise zurückgewinnen (§9.3).
 **Absicherung 1: zweite Prüfung beim Schreiben.** Unmittelbar bevor eine
 Zeile in die Datenbank `cloud` geht, prüft eine zweite, getrennt
 geschriebene Funktion nur: Stufe bestätigt? Stufe zugelassen? Bundle im
-Trust Space? Wenn nein: nicht schreiben, Meldung im Betriebsprotokoll. Ein
+Vertrauensraum? Wenn nein: nicht schreiben, Meldung im Betriebsprotokoll. Ein
 Fehler müsste in beiden Funktionen zugleich stecken. Die zweite Funktion
 ruft `spaceAdmits` (`knowledge-store/src/trust-spaces.ts`, Zeile 171)
 bewusst **nicht** auf.
@@ -615,7 +608,7 @@ haben.
 <a id="tfx-9a4acd9"></a>
 ### 2.12 Verbindungen nur von innen nach aussen
 
-*Entschieden 2026-11-19 (Entscheid 15).* Ziel: Den Cloud-Endpunkt samt
+*Entschieden (Entscheid 15).* Ziel: Den Cloud-Endpunkt samt
 seiner Datenbank später in eine DMZ (eigenes Netz zwischen Internet und
 geschlossenem Bereich) stellen zu können, ohne Umbau.
 
@@ -637,7 +630,7 @@ geschlossenem Bereich) stellen zu können, ohne Umbau.
 - **Der Indexdienst schreibt von innen in die Datenbank `cloud`.**
 - **Der Cloud-Container ruft niemanden im geschlossenen Bereich auf.**
   Neue Commits im Eingangs-Repo findet der Indexdienst durch Nachschauen
-  (§6, Frage 8). *Zurückgehaltene Abschnitte, entschieden 2026-11-20
+  (§6, Frage 8). *Zurückgehaltene Abschnitte, entschieden
   (Entscheid 24, Vorschlag des Nutzers, ausgearbeitet):*
   1. Der Cloud-Endpunkt beantwortet die Suche und schreibt die Anfrage in
      sein eigenes Protokoll (aussen; heute im Ordner der Protokolle, ab
@@ -686,7 +679,7 @@ echten Betrieb; das ist Sache des Betriebs und wird in
 Netze lässt sich «der Cloud-Container erreicht nichts im Innern» nicht
 prüfen; mit ihnen beweist es ein Test.
 
-### 2.13 Beim Bau von Teil B entschieden und gefunden (2026-11-20)
+### 2.13 Beim Bau von Teil B entschieden und gefunden
 
 **Schritt 5 (`meta_files`), gebaut.** Die Tabelle steht in jeder
 Datenbank; der Indexdienst schreibt sie in derselben Transaktion wie die
@@ -694,7 +687,7 @@ Abschnitte, bei jeder Änderung an `schema/` oder an einem Manifest und
 einmal in eine Datenbank, die noch keine hat. Die Liste steht in
 `indexer/meta-files.ts`. Die Leserollen lesen sie (`READER_RIGHTS_SQL`).
 `MetaFileSystem` liest nur aus dieser Tabelle; Vokabular, Bundles, Rollen
-und Trust Spaces ergeben damit dasselbe wie aus dem Ordner (Test).
+und Vertrauensräume ergeben damit dasselbe wie aus dem Ordner (Test).
 *Noch nicht:* Der Cloud-Endpunkt liest seine Metadaten weiter aus dem
 Ordner. Er bekommt `MetaFileSystem` in Schritt 11, wenn er den Ordner
 verliert; vorher hätte er zwei Quellen für dieselben Angaben.
@@ -703,15 +696,15 @@ verliert; vorher hätte er zwei Quellen für dieselben Angaben.
 Eingangs-Repo ab und schliesst Befund 3 aus §1.4 (Entscheid 22).
 
 - *Absicherung 1* (`indexer/cloud-guard.ts`): Jede Zeile für die Datenbank
-  eines filternden Trust Space geht vorher durch eine zweite, getrennt
+  eines filternden Vertrauensraums geht vorher durch eine zweite, getrennt
   geschriebene Prüfung, ohne `spaceAdmits`. Eine abgewiesene Zeile wird
   nicht geschrieben und steht im Betriebsprotokoll. Kanten, deren eines
   Ende die Datenbank nicht hält, werden in derselben Transaktion
   gelöscht.
-- *Abweichung vom Entwurf:* Die Prüfung «Bundle im Trust Space?» gibt es
-  nicht, weil ein Trust Space keine Bundles nennt, nur eine höchste Stufe.
+- *Abweichung vom Entwurf:* Die Prüfung «Bundle im Vertrauensraum?» gibt es
+  nicht, weil ein Vertrauensraum keine Bundles nennt, nur eine höchste Stufe.
   An ihrer Stelle prüft Absicherung 1 die zweite Regel jedes filternden
-  Trust Space: Ein Mensch hat den Text bestätigt (`trust_admits_cloud`).
+  Vertrauensraums: Ein Mensch hat den Text bestätigt (`trust_admits_cloud`).
 - *Kanten kommen zurück:* Lässt die Cloud einen Abschnitt neu zu, werden
   die Kanten aller Notizen neu berechnet, damit auch Kanten aus
   unveränderten Notizen wieder auf ihn zeigen. Das liest jede Notiz; mit
@@ -734,11 +727,10 @@ siehe §2.5.
 
 - *Cloud-Endpunkt* (`inbox/inbox-repo.ts`, `TAFLUX_INBOX_DIR`):
   `create_section` schreibt jede neue Notiz in Quarantäne ins Eingangs-Repo
-  (`git init` beim ersten Start), Absender ist der Name des Trust Space.
+  (`git init` beim ersten Start), Absender ist der Name des Vertrauensraums.
   Eine wartende Notiz wird nicht ergänzt (`inbox_note_exists`).
   Metadaten liest er aus dem Haupt-Repo (ab Schritt 11 aus `meta_files`)
-  und schreibt sie nie. Nur am Agenten-Endpunkt eines filternden Trust
-  Space, sonst startet er nicht.
+  und schreibt sie nie. Nur am Agenten-Endpunkt eines filternden Vertrauensraums, sonst startet er nicht.
 - *Route* `POST /inbox/remove` (nur mit `TAFLUX_INBOX_TOKEN`, sonst kein
   Start): löscht die Datei und committet mit
   `Taflux-Main-Commit: <commit>`. Nur die übernommene Fassung (Prüfung
@@ -794,7 +786,7 @@ siehe §2.5.
 **Schritt 11 (Cloud-Endpunkt ohne Ordner), gebaut.**
 
 - *Werkzeuge* (`policy.ts`, `offer`; Liste in `tool-registry.ts`,
-  Feld `in_filtering`): In einem filternden oder ungeklärten Trust Space
+  Feld `in_filtering`): In einem filternden oder ungeklärten Vertrauensraum
   gilt eine Erlaubnisliste. Ein Werkzeug ohne Eintrag wird dort nicht
   angeboten, auch ein künftiges. Mit `write_only`: `create_section`,
   `propose_change`. Mit `read_write` dazu `search_knowledge`,
@@ -805,12 +797,12 @@ siehe §2.5.
   `policy-cases/offer.json`.
 - *`cloud_access`* in `schema/trust-spaces.md` (`cloudAccessOf`): fehlt
   das Feld oder ist es unleserlich, gilt `write_only`. Der Indexdienst
-  schreibt dann nichts in die Datenbank des Trust Space und leert sie
+  schreibt dann nichts in die Datenbank des Vertrauensraums und leert sie
   (Abschnitte, Kanten, `meta_files`) beim Wechsel.
 - *Ohne Ordner* (`inbox/cloud-endpoint.ts`): erkannt an
   `TAFLUX_INBOX_DIR`. Er braucht `TAFLUX_STATE_DIR` (Protokolle,
   Zählanfragen). Metadaten liest er bei `read_write` aus `meta_files`
-  (höchstens 5 s alt), bei `write_only` gar keine. Sein Trust Space gilt
+  (höchstens 5 s alt), bei `write_only` gar keine. Sein Vertrauensraum gilt
   ohne Lesen als filternd.
 - *Startsperre* (§2.8, §2.10), vor dem Öffnen des Ports, zusammen mit
   den Fehlermeldungen: `TAFLUX_BUNDLE_ROOT` gesetzt; Eingangs- oder
@@ -820,9 +812,9 @@ siehe §2.5.
   während die Datenbank nicht `cloud_access: read_write` sagt (oder noch
   leer ist).
 - *`/classify`* ohne Ordner: Antwort 503, der Cloud-Endpunkt kennt nicht
-  einmal den Namen des geschlossensten Trust Space. Ein Gate fragt den
+  einmal den Namen des geschlossensten Vertrauensraums. Ein Gate fragt den
   lokalen Endpunkt; ein gescheiterter Aufruf heisst «geschlossenster
-  Trust Space» (Betriebshandbuch §4a).
+  Vertrauensraum» (Betriebshandbuch §4a).
 - *Compose:* `taflux-cloud` ohne `/bundle`, mit Volume `cloud-state`
   (`/state`); der Indexdienst hängt es nur lesend ein und liest dort die
   Zählanfragen. Voreinstellung `write-only`; `read-write` über
@@ -838,7 +830,7 @@ siehe §2.5.
   Werkzeug; eine Ausnahme dafür hätte die Regel aufgeweicht, ohne etwas
   zu zeigen.
 - *Demo «Ingenieurbüro»:* `cloud_access: read_write`, damit sie die Suche
-  in der Cloud weiter zeigt. Die Tests mit einem Trust Space `cloud`
+  in der Cloud weiter zeigt. Die Tests mit einem Vertrauensraum `cloud`
   setzen es ebenso.
 - *Beim Testen gefunden:* Der Leser der Metadaten (`DbMetaFileSystem`)
   hatte keinen Fehler-Empfänger an seinen Verbindungen. Schliesst der
@@ -851,22 +843,21 @@ siehe §2.5.
 §2.12.
 
 - *Cloud-Endpunkt* (`indexer/deferred-counts.ts`, `DeferredCountService`):
-  Ein filternder Trust Space bekommt diesen Dienst statt eines Wegs zum
+  Ein filternder Vertrauensraum bekommt diesen Dienst statt eines Wegs zum
   Indexdienst. Er hängt eine Zeile an `.taflux/audit/count-requests.jsonl`
   und schaut alle 0,5 s in `delivery_omissions` seiner eigenen Datenbank,
-  höchstens 2 s lang. Die Zeile nennt Lieferung, Art, Trust Space,
+  höchstens 2 s lang. Die Zeile nennt Lieferung, Art, Vertrauensraum,
   Anfrage und die Treffer der Lieferung, nie eine zurückgehaltene
   Kennung.
 - *Startsperre:* Mit `TAFLUX_INDEXER_URL` oder `TAFLUX_INDEXER=inprocess`
-  startet der Endpunkt eines filternden Trust Space nicht. In
+  startet der Endpunkt eines filternden Vertrauensraums nicht. In
   `compose.yaml` hat `taflux-cloud` diese Angaben nicht mehr und hängt
   nicht mehr vom Indexdienst ab.
-- *Indexdienst* (`CountAnswerer` in `bin/indexer.ts`): liest je Trust
-  Space die Datei aus `TAFLUX_COUNT_REQUESTS_<NAME>` ab der zuletzt
+- *Indexdienst* (`CountAnswerer` in `bin/indexer.ts`): liest je Vertrauensraum die Datei aus `TAFLUX_COUNT_REQUESTS_<NAME>` ab der zuletzt
   gelesenen Stelle (höchstens 1 MB je Runde), prüft jede Zeile auf Form
   und Grösse, zählt und schreibt nur die Zahl.
 - *Nicht mehr am Cloud-Endpunkt:* «neu einlesen» (`rebuild_index`) wird
-  abgewiesen, ohne einen Trust Space oder eine Zahl zu nennen.
+  abgewiesen, ohne einen Vertrauensraum oder eine Zahl zu nennen.
   `/classify` antwortet immer mit der geschlossensten Stufe und
   `fail_closed: true`; ein Gate fragt den lokalen Endpunkt.
 - *Nachholen:* `get_delivery_status` zeigt eine Zahl, die erst nach der
@@ -952,7 +943,7 @@ keinen Index, `operations/search-index.ts`, Zeilen 442–447), Prüfintervall,
 Datum der Bestätigung, Grund der Wiedereröffnung, verwendete Begriffe,
 Reihenfolge der Abschnitte, Kopf der Notiz.
 
-### 3.2 Empfehlung: Abschnittsverzeichnis in der Datenbank des geschlossenen Trust Space
+### 3.2 Empfehlung: Abschnittsverzeichnis in der Datenbank des geschlossenen Vertrauensraums
 
 Fassung 1 schlug vor, das Abschnittsverzeichnis zuerst im Arbeitsspeicher jedes
 Servers zu führen. Mit dem Editor ändert sich das: Er braucht für Suche und
@@ -960,10 +951,10 @@ Listen den **Text** aller Abschnitte. Im Arbeitsspeicher wären das bei
 250 000 Notizen mit je 6 Abschnitten von rund 1 KB etwa 1,5 GB je Server.
 
 **Empfehlung:** Das Abschnittsverzeichnis sind Tabellen in der Datenbank des
-geschlossenen Trust Space, geschrieben vom Indexdienst beim selben Durchgang
+geschlossenen Vertrauensraums, geschrieben vom Indexdienst beim selben Durchgang
 wie der Suchindex (Teil A).
 
-- **Nur im geschlossenen Trust Space.** Der Cloud-Endpunkt braucht kein
+- **Nur im geschlossenen Vertrauensraum.** Der Cloud-Endpunkt braucht kein
   Abschnittsverzeichnis; seine Grenze je Agent zählt er im kleinen Eingangs-Repo
   (§2.5).
 - **Getrennt vom Suchindex** (`docs`), weil es auch enthält, was nicht
@@ -998,8 +989,7 @@ rechnet die Abfrage ([`entwurf/datenbank-und-skalierung.md`](datenbank-und-skali
 
 **Wortsuche im Editor:** Der Editor sucht heute Wörter als Teil des Texts
 («Bahn» findet «Bahnreisen»). Dafür bekommt das Abschnittsverzeichnis einen Index über
-Buchstabenfolgen (trigram) mit der Erweiterung `pg_trgm`. Geprüft am
-2026-11-20: `pg_trgm` 1.6 ist im Abbild `docker/postgres` enthalten und
+Buchstabenfolgen (trigram) mit der Erweiterung `pg_trgm`. Geprüft: `pg_trgm` 1.6 ist im Abbild `docker/postgres` enthalten und
 lässt sich anlegen.
 
 <a id="tfx-f3ec6f1"></a>
@@ -1065,7 +1055,7 @@ ersten Anzeige im Editor. Erwartung: Prüfliste, Quarantäne-Zählung,
 `list_notes` und erste Anzeige im Editor hängen danach nicht mehr von der
 Zahl der Notizen ab.
 
-### 3.7 Beim Bau von Teil C entschieden und gefunden (2026-11-20)
+### 3.7 Beim Bau von Teil C entschieden und gefunden
 
 Entscheide 27 bis 29 (Tabelle oben): nur das Haupt-Repo im Abschnittsverzeichnis,
 zurückschreiben nach jedem Schritt, `proposal_for` als `datei#sec-…`.
@@ -1075,7 +1065,7 @@ zurückschreiben nach jedem Schritt, `proposal_for` als `datei#sec-…`.
 - *Schema* (`retrieval/src/catalog.ts`, `CATALOG_SCHEMA_SQL`): wie §9.5,
   Schema `catalog` mit `repos`, `notes`, `sections`, `links`,
   `section_terms`, Wortsuche über `pg_trgm`. Nur in der Datenbank des
-  geschlossensten Trust Space; in `repos` nur `main` (Entscheid 27).
+  geschlossensten Vertrauensraums; in `repos` nur `main` (Entscheid 27).
   `term_usage` kommt mit Schritt 7 (Tabelle §7).
 - *Schreiben* (`indexer/indexer.ts`, `catalogPass`; Zeilen aus
   `indexer/catalog-rows.ts`): im selben Durchgang wie der Suchindex, aber
@@ -1114,7 +1104,7 @@ zurückschreiben nach jedem Schritt, `proposal_for` als `datei#sec-…`.
   Geschrieben wird Zeile für Zeile; bei einem grossen Bestand ist der erste
   Durchgang darum langsam. Messen mit Schritt 7 (§3.6), dann bündeln.
 
-**Schritt 7, erster Teil (Abläufe auf das Abschnittsverzeichnis), gebaut 2026-11-21.**
+**Schritt 7, erster Teil (Abläufe auf das Abschnittsverzeichnis), gebaut.**
 
 - *Grundsatz* (`mcp-server/src/directory.ts`): Das Abschnittsverzeichnis sagt,
   *welche* Dateien ein Ablauf lesen muss; gelesen und entschieden wird an
@@ -1129,7 +1119,7 @@ zurückschreiben nach jedem Schritt, `proposal_for` als `datei#sec-…`.
   bei der Übernahme aus dem Eingangs-Repo); Prüfliste; Zählung der Begriffe
   (`list_vocabulary`, «Begriff entfernen nur bei 0»).
 - *Prüfliste:* braucht zwei Spalten mehr als §9.5, `has_proposals` und
-  `origin` (entschieden vom Nutzer 2026-11-21). Neue Fassung der Zeilen
+  `origin` (entschieden vom Nutzer). Neue Fassung der Zeilen
   (`CATALOG_LAYOUT` 2): Ein Abschnittsverzeichnis aus Schritt 6 wird beim ersten
   Durchgang ganz neu gelesen.
 - *Begriffe, Abweichung von §9.4:* gezählt **genau** aus
@@ -1139,7 +1129,7 @@ zurückschreiben nach jedem Schritt, `proposal_for` als `datei#sec-…`.
   genau der bisherigen Zählung in den Dateien; ein Test hält beide auf der
   Demo gleich, auch wenn das Abschnittsverzeichnis hinterherhinkt.
 - *Noch nicht umgestellt im ersten Teil:* siehe zweiter Teil unten.
-- *Messung* (`test:load`, 2 Kerne, 2026-11-21; «vorher» ist der Stand
+- *Messung* (`test:load`, 2 Kerne; «vorher» ist der Stand
   nach Schritt 6, in einer Kopie gemessen; p50, ein bzw. acht gleichzeitige
   Aufrufe):
 
@@ -1155,14 +1145,14 @@ zurückschreiben nach jedem Schritt, `proposal_for` als `datei#sec-…`.
   Die Prüfliste hängt danach nicht mehr von der Grösse des Bestands ab.
   `list_notes` ist nicht umgestellt; der Unterschied dort ist Streuung
   zwischen zwei Läufen. Schreiben ist unverändert langsam beim grossen
-  Bestand; das liegt nicht am Abschnittsverzeichnis (todo.md).
+  Bestand; das liegt nicht am Abschnittsverzeichnis.
 - *Tests:* `test/directory.test.ts` (nur genannte Dateien werden
   geöffnet; genau trotz Commit von Hand; ohne Abschnittsverzeichnis wie bisher;
   Prüfliste gleich wie über alle Dateien; Zählung gleich wie über alle
   Dateien). Gegenprobe: Ohne die seit dem Merker geänderten Dateien schlug
   der Test an.
 
-**Schritt 7, zweiter Teil, gebaut 2026-11-21.**
+**Schritt 7, zweiter Teil, gebaut.**
 
 - *Umgestellt* (Grundsatz wie im ersten Teil: das Abschnittsverzeichnis nennt die
   Dateien, dazu die seit dem Merker geänderten; ohne Abschnittsverzeichnis alle):
@@ -1181,12 +1171,11 @@ zurückschreiben nach jedem Schritt, `proposal_for` als `datei#sec-…`.
   - Tiefe Abläufe finden das Abschnittsverzeichnis über ihr Dateisystem
     (`registerDirectory`, `filesToRead`), damit nicht jeder Aufrufer es
     weiterreichen muss.
-- *`term_usage` für filternde Trust Spaces* (§6 Frage 7, §9.4): Der
-  Indexdienst schreibt die Tabelle in die Datenbank jedes filternden Trust
-  Space, in derselben Transaktion wie die Abschnitte. Gezählt wird jeder
+- *`term_usage` für filternde Vertrauensräume* (§6 Frage 7, §9.4): Der
+  Indexdienst schreibt die Tabelle in die Datenbank jedes filternden Vertrauensraums, in derselben Transaktion wie die Abschnitte. Gezählt wird jeder
   Begriff eines zugelassenen Abschnitts, dazu Typ und Tags der Notiz, wenn
   mindestens einer ihrer Abschnitte zugelassen ist; eine Notiz, die der
-  Trust Space gar nicht sieht, zählt nie. Bei jedem Commit nur die
+  Vertrauensraum gar nicht sieht, zählt nie. Bei jedem Commit nur die
   geänderten Notizen: ihr Anteil beim Merker wird abgezogen, der neue
   dazugezählt. Bei einem vollen Durchgang (Änderung an `schema/`, an einem
   Manifest) wird alles neu gezählt, ebenso einmal in einer Datenbank ohne
@@ -1198,10 +1187,10 @@ zurückschreiben nach jedem Schritt, `proposal_for` als `datei#sec-…`.
     und die Manifeste. Da gibt es nichts zu sparen.
   - Prüfzyklus (`run_review_cycle`): läuft im Hintergrund und braucht fast
     jede bestätigte Notiz. Umstellen hiesse, die Regel «fällig» im
-    Abschnittsverzeichnis nachzubauen; dafür ist der Gewinn zu klein (todo.md).
+    Abschnittsverzeichnis nachzubauen; dafür ist der Gewinn zu klein.
   - `list_notes` seitenweise: braucht einen Titel je Datei, den das
     Abschnittsverzeichnis heute anders bildet, und ändert die Schnittstelle des
-    Werkzeugs. Eigener Schritt, wenn eine Messung es verlangt (todo.md).
+    Werkzeugs. Eigener Schritt, wenn eine Messung es verlangt.
 - *Tests:* `test/directory.test.ts` (Umbenennen und Zusammenlegen ergeben
   mit und ohne Abschnittsverzeichnis dieselben Stellen, für jeden Begriff der Demo;
   jede Notiz, die auf einen Abschnitt zeigt, wird gelesen; die Ids sind
@@ -1213,7 +1202,7 @@ zurückschreiben nach jedem Schritt, `proposal_for` als `datei#sec-…`.
   Mal schlug ein Test an.
 
 <a id="tfx-7e36fe2"></a>
-### 3.8 Schritt 10: vorbereitet und gebaut 2026-11-21
+### 3.8 Schritt 10: vorbereitet und gebaut
 
 Entscheide 30 bis 32 (Tabelle oben). Für das Warten auf den eigenen Commit
 gilt §6 Frage 6: höchstens 5 Sekunden, danach die Antwort mit dem Stand,
@@ -1248,7 +1237,7 @@ zurückgeschrieben wird erst nach Stufe 5 (Entscheid 30).
    Antwort). Messen nach §3.6: Lasttest und Zeit bis zur ersten Anzeige,
    klein und mit 20 000 Notizen.
 
-**Was heute am geladenen Bestand hängt** (gezählt 2026-11-21): `App.tsx`
+**Was heute am geladenen Bestand hängt** (gezählt beim Bau): `App.tsx`
 ruft `rowsOf`, `reviewRows`, `folderTree`, `unaddressedNotes`,
 `edgeBriefs`, `incomingMentions`, `contradictedSectionIds` und
 `precedenceBriefs` auf und sucht an rund 15 weiteren Stellen in
@@ -1275,7 +1264,7 @@ Besitzer einer Kante). Dazu `NotePanel.tsx`, `ResultList.tsx`,
   Liste. Steht die Liste nicht nach Zeit geordnet, ist das nicht dasselbe.
   Für den Filter `confirmed` ist der Wert aus `derive.ts` massgebend.
 
-**Gebaut 2026-11-21 (alle fünf Stufen; Entscheide 33 bis 37).**
+**Gebaut (alle fünf Stufen; Entscheide 33 bis 37).**
 
 - *Grundsatz:* Jedes neue Werkzeug liefert, was der Editor vorher im
   Browser aus allen Notizen rechnete. Ein Test lässt beide Wege auf der
@@ -1335,7 +1324,7 @@ Besitzer einer Kante). Dazu `NotePanel.tsx`, `ResultList.tsx`,
   bei einer Notiz ohne eigenen Titel «ohne Titel» wie die übrigen Listen
   (vorher nur den Pfad).
 - *Messung* (§3.6; `mcp-server/test/load/editor-start.load.ts`, Server
-  im Testprozess, 2 Kerne, 2026-11-21). «Vorher» ist, was der Editor beim
+  im Testprozess, 2 Kerne). «Vorher» ist, was der Editor beim
   Start tat: `list_notes`, dann `read_note` für jede Notiz, acht
   gleichzeitig. «Nachher» ist, was er jetzt für die erste Anzeige fragt:
   eine Seite `find_sections` und `directory_overview`, gleichzeitig.
@@ -1349,15 +1338,15 @@ Besitzer einer Kante). Dazu `NotePanel.tsx`, `ResultList.tsx`,
   Die erste Anzeige hängt danach kaum noch von der Grösse ab. Eine Notiz
   öffnen (`note_context`) dauert bei 20 000 Notizen 0,5 s. Der erste
   Durchgang des Indexdienstes über 20 000 Notizen dauerte 641 s (Zeile für
-  Zeile geschrieben, todo.md).
+  Zeile geschrieben).
 - *Befund aus der Messung, nicht behoben:* Die Prüfliste
   (`find_sections` Ansicht `review`, ebenso `list_review_queue`, das der
   Editor beim Start für die Zahl der wartenden Abschnitte fragt) braucht
   bei 20 000 Notizen 77 s, bei 2 000 Notizen 8,7 s. Grund: Sie liest jede
   Datei, die das Abschnittsverzeichnis als Kandidaten nennt (Schritt 7), und im
-  erzeugten Bestand ist jeder Abschnitt unbestätigt. Siehe todo.md.
-- *Nachtrag 2026-11-21: jeder Schritt unter 100 ms bei 2 000 Notizen*
-  (Ziel und Entscheide mit dem Nutzer, 2026-11-21). Gemessen mit
+  erzeugten Bestand ist jeder Abschnitt unbestätigt.
+- *Jeder Schritt unter 100 ms bei 2 000 Notizen*
+  (Ziel und Entscheide mit dem Nutzer). Gemessen mit
   `editor-start.load.ts`, jeder Schritt dreimal, bei 200, 1 000 und
   2 000 Notizen (mehr bringt keine neue Erkenntnis).
   - *Prüfgründe im Abschnittsverzeichnis* (`CATALOG_LAYOUT` 4, Spalte
@@ -1398,8 +1387,7 @@ Besitzer einer Kante). Dazu `NotePanel.tsx`, `ResultList.tsx`,
     Prüfgründe für jeden Fall fest (`review-facts-layout.test.ts`); ändert
     sich ihre Berechnung, schlägt er fehl und verlangt ein höheres
     `CATALOG_LAYOUT`.
-  - *Datei an taflux vorbei geändert, nicht committet* (entschieden
-    2026-11-21): `note_context` meldet `uncommitted`, der Editor zeigt es
+  - *Datei an taflux vorbei geändert, nicht committet*: `note_context` meldet `uncommitted`, der Editor zeigt es
     oben in der Notiz. Jeder schreibende Aufruf prüft vor dem ersten
     Schreiben oder Löschen jeder Datei mit `git status`, ob sie dem letzten
     Commit entspricht (`withWriteScope`, fs-adapter.ts). Sonst wird nichts
@@ -1420,7 +1408,7 @@ Besitzer einer Kante). Dazu `NotePanel.tsx`, `ResultList.tsx`,
     | `list_review_queue` ganz | 85–101 ms |
 
     Bei 200 Notizen liegt alles bei 20–68 ms, bei 1 000 bei 39–71 ms.
-  - *Erster Durchgang des Indexdienstes* (2026-11-21): 53 s → 17 s bei
+  - *Erster Durchgang des Indexdienstes*: 53 s → 17 s bei
     2 000 Notizen (200: 6,6 s → 2,6 s; 1 000: 27 s → 10 s). Gebaut: alle
     Notizen eines Commits mit einem `git cat-file --batch` statt einem
     `git show` je Datei (`showMany`, `GitTreeFileSystem.prefetch`); jede
@@ -1431,13 +1419,12 @@ Besitzer einer Kante). Dazu `NotePanel.tsx`, `ResultList.tsx`,
     dem Nutzer: bündeln ab Faktor 1,5; gemessen 1,7: 17 s → 10 s bei
     2 000 Notizen; 200 Notizen 1,8 s, 1 000 Notizen 5,0 s). Ein kleiner
     Lauf (eine Notiz geändert) brauchte bei 2 000 Notizen 3,0 s, weil er
-    für die Kantenziele `bnd_…:sec-…` jede Notiz las und zerlegte; seit
-    2026-11-22 nimmt er den Ort jedes Abschnitts aus dem Abschnittsverzeichnis,
+    für die Kantenziele `bnd_…:sec-…` jede Notiz las und zerlegte; nimmt er den Ort jedes Abschnitts aus dem Abschnittsverzeichnis,
     berichtigt durch die seither geänderten Notizen: 0,23 s
     (`locatorFromDirectory`, Test in `consistency-check.test.ts` mit
     Gegenproben). Bei gleichem Schlüssel gilt wie Zeile für Zeile die
     spätere Zeile.
-  - *Konsistenz-Check* (entschieden 2026-11-21, `check_consistency`,
+  - *Konsistenz-Check* (`check_consistency`,
     Knopf «Konsistenz prüfen» in den Einstellungen, einmal im Monat
     automatisch): vergleicht Suchindex jedes Raums und Abschnittsverzeichnis mit dem,
     was ein ganzer Lauf aus git schreiben würde, und zählt doppelte
@@ -1486,8 +1473,8 @@ Besitzer einer Kante). Dazu `NotePanel.tsx`, `ResultList.tsx`,
    verfällt nach `quarantine_expiry_days` wie jede Quarantäne.
 4. **Agenten im geschlossenen Bereich** (lokaler Agent): unverändert?
    *Empfehlung:* ja. Die Grenze, um die es hier geht, ist die zum
-   filternden Trust Space.
-5. **Eine Person allein ohne Docker?** *Entschieden 2026-11-20:* entfällt.
+   filternden Vertrauensraum.
+5. **Eine Person allein ohne Docker?** *Entschieden:* entfällt.
    Ohne SQLite braucht jeder Betrieb einen PostgreSQL, also Docker (§1.3).
    Der Modus «Einzelperson» bleibt. Fassung 3 empfahl, den Indexdienst dafür
    im Server des Editors laufen zu lassen.
@@ -1495,15 +1482,15 @@ Besitzer einer Kante). Dazu `NotePanel.tsx`, `ResultList.tsx`,
    *Empfehlung:* höchstens 5 Sekunden; danach antwortet der Server mit dem
    Stand, den er hat, und sagt dazu, dass er noch nicht nachgeführt ist.
 7. **Zählung der Begriffe am Cloud-Endpunkt:** `list_vocabulary` liefert
-   heute die Verwendung über alle Dateien. *Empfehlung:* je Trust Space
+   heute die Verwendung über alle Dateien. *Empfehlung:* je Vertrauensraum
    gezählt, nur über das, was er zulässt, vom Indexdienst in
    `term_usage` geschrieben (§9.1). Wie bei «zurückgehalten» zählt jeder
-   Trust Space für sich (entschieden 2026-11-16, ADR 0007).
+   Vertrauensraum für sich (ADR 0007).
 8. **Nachschau des Indexdienstes:** alle 10 Sekunden statt alle 5 Minuten?
    *Empfehlung:* ja. Sie ist eine Frage an git nach dem neuesten Commit
    (gemessen 0,00 s bei 250 000 Dateien, §10). Commits von aussen erscheinen
    dann nach höchstens etwa 10 Sekunden.
-9. **SQLite ganz entfernen** (§1.2 c)? *Entschieden 2026-11-20:* ja, jetzt,
+9. **SQLite ganz entfernen** (§1.2 c)? *Entschieden:* ja, jetzt,
    mit Teil A (§1.3). Fassung 3 empfahl, erst nach Teil A zu entscheiden.
 
 ## 7. Reihenfolge des Baus
@@ -1518,7 +1505,7 @@ ausdrücklicher Bestätigung ([`arbeitsweise.md`, «Sicherheitskritische Stellen
 | 2 | Zwischenspeicher der Vektoren in eigenes Schema `cache` (§9.3); Test «neu aufgebaut = Stück für Stück eingelesen» (§8, Regel 1) | A | klein |
 | 3 | Indexdienst im Testprozess; Nachschau alle 10 Sekunden | A | mittel |
 | 4 | SQLite entfernen: `sqlite-index.ts`, SQLite-Fälle der Vertragstests, `auth.sqlite`, Pakete; Selbstbau, `reindexNote` in Schreibwegen, Fragen an git und `ownCommit` entfernen; Tests auf PostgreSQL umstellen | A | gross |
-| 5 | `meta_files` in jeder Datenbank, mit Liste und Test; Dateisystem aus `meta_files` für filternde Trust Spaces; Leserechte ergänzen (**sicherheitskritisch**: Offenlegung, ADR 0022) | B | klein bis mittel |
+| 5 | `meta_files` in jeder Datenbank, mit Liste und Test; Dateisystem aus `meta_files` für filternde Vertrauensräume; Leserechte ergänzen (**sicherheitskritisch**: Offenlegung, ADR 0022) | B | klein bis mittel |
 | 6 | Abschnittsverzeichnis-Tabellen nach §9.2, vom Indexdienst geschrieben; Abfragen mit lesbaren Bundles als Pflichtangabe; Stolperdraht-Test auf die Tabellen des Abschnittsverzeichnisses erweitert; Prüflauf auf Abweichungen (§8, Regel 3) (**sicherheitskritisch**: Leserkreis) | C | mittel bis gross |
 | 7 | Abläufe des Servers auf das Abschnittsverzeichnis umstellen (§3.4); Zählung der Begriffe aus `term_usage` mit Stand, Entscheide genau (§9.4); Messung | C | mittel |
 | 8 | Eingangs-Repo; `create_section` dorthin; Befreien über zwei Repos; Indexdienst liest das Eingangs-Repo | B | mittel |
@@ -1527,24 +1514,24 @@ ausdrücklicher Bestätigung ([`arbeitsweise.md`, «Sicherheitskritische Stellen
 | 11 | Cloud-Endpunkt beschneiden (§2.3), `write_only` als Voreinstellung, Einstellung in `trust-spaces.md` und am Container, eigene Protokolle in `/state`, Container ohne `/bundle`, Start verweigern (§2.8, §2.10); Eingangs-Repo nur über `git fetch` (§2.5); Leckversuche (**sicherheitskritisch**: Werkzeuge, Zulassung, Grenze) | B | mittel |
 | 12 | `read_write`: Absicherung 1 und 2 im Indexdienst, für Abschnitte und für Kanten (Entscheid 22); Test mit absichtlich falschem Filter und Test, der eine Kante zu einem nicht zugelassenen Abschnitt erzwingt (§2.11, §1.4 Befund 3) (**sicherheitskritisch**: Offenlegung) | B | klein bis mittel |
 | 13 | Nur Verbindungen von innen nach aussen: eigener PostgreSQL-Server `cloud`, kein Aufruf des Cloud-Containers nach innen, Netze `inside` und `dmz`, Prüfskript (§2.12) | B | klein |
-| 14 | Doku ganz nachführen: neuer ADR für Teile A bis C (ersetzt ADR 0023 Punkte 9–11; Status dort nachtragen), ADR 0022 (Anlass zum Neuentscheid), ADR 0016 (Einzelperson braucht jetzt PostgreSQL, also Docker), [`entwurf/pruefzyklus-und-indextakt.md`](pruefzyklus-und-indextakt.md) (§2.3 «Betrieb mit SQLite» entfällt), Meilenstein-5-Entwurf, Konzept, `todo.md`, `betrieb-container.md`, `INSTALL.md`, `TEST.md`, [`entwurf/datenbank-und-skalierung.md`](datenbank-und-skalierung.md) (§5, §10c) | alle | mittel |
+| 14 | Doku ganz nachführen: neuer ADR für Teile A bis C (ersetzt ADR 0023 Punkte 9–11; Status dort nachtragen), ADR 0022 (Anlass zum Neuentscheid), ADR 0016 (Einzelperson braucht jetzt PostgreSQL, also Docker), [`graveyard/entwurf/pruefzyklus-und-indextakt.md`](../graveyard/entwurf/pruefzyklus-und-indextakt.md) (§2.3 «Betrieb mit SQLite» entfällt), Meilenstein-5-Entwurf, Konzept, `betrieb-container.md`, `INSTALL.md`, `TEST.md`, [`entwurf/datenbank-und-skalierung.md`](datenbank-und-skalierung.md) (§5, §10c) | alle | mittel |
 
 Bis Schritt 11 gebaut ist, liegt im Cloud-Container weiter der ganze
-Bestand. Das steht als offenes Risiko in `todo.md` §R.
+Bestand. Das ist ein offenes Risiko.
 
-**Stand 2026-11-21 (Abend):** gebaut sind 1 bis 13. Offen: 14.
+**Stand:** gebaut sind 1 bis 13. Offen: 14.
 
 <a id="tfx-be51de3"></a>
 ## 8. Regeln: git ist die Wahrheit, die Datenbank nur Zwischenspeicher
 
-Der Nutzer hat am 2026-11-19 festgehalten: Inhalte in git und in
+Der Nutzer hat festgehalten: Inhalte in git und in
 PostgreSQL doppelt zu halten, ist als Zwischenspeicher und als Schicht für
 die Grösse in Ordnung, nicht als zweite Wahrheit. Daraus folgen fünf
 Regeln. Sie gelten für jede Tabelle in §9.
 
 1. **Nur git ist die Wahrheit.** Alles in der Datenbank ist abgeleitet und
    darf jederzeit gelöscht werden. Ein Test beweist: Neu aufgebaut ergibt
-   dieselben Zeilen wie Stück für Stück eingelesen. *Befund 2026-11-19:*
+   dieselben Zeilen wie Stück für Stück eingelesen. *Befund:*
    `indexer.test.ts` prüft beide Wege einzeln, aber nicht ihre Gleichheit.
 2. **Nichts steht nur in der Datenbank.** Keine Eingabe einer Person, keine
    Einstellung, kein Protokoll. Wer etwas speichern will, schreibt eine
@@ -1586,9 +1573,9 @@ Repository» (ADR 0014, Punkt 8).
 
 | Schema | in welcher Datenbank | Tabellen | wer liest |
 | --- | --- | --- | --- |
-| `public` | jede (je Trust Space) | `taflux_meta`, `docs` (je Bundle eine Partition), `edges`, **neu** `meta_files`, **neu** `term_usage` | Leserolle dieses Trust Space |
-| `catalog` | nur geschlossener Trust Space | **neu** `repos`, `notes`, `sections`, `links`, `section_terms` | Leserolle des geschlossenen Trust Space |
-| `cache` | nur geschlossener Trust Space | `embeddings` (heute in `public`, wird verschoben) | nur der Indexdienst |
+| `public` | jede (je Vertrauensraum) | `taflux_meta`, `docs` (je Bundle eine Partition), `edges`, **neu** `meta_files`, **neu** `term_usage` | Leserolle dieses Vertrauensraums |
+| `catalog` | nur geschlossener Vertrauensraum | **neu** `repos`, `notes`, `sections`, `links`, `section_terms` | Leserolle des geschlossenen Vertrauensraums |
+| `cache` | nur geschlossener Vertrauensraum | `embeddings` (heute in `public`, wird verschoben) | nur der Indexdienst |
 
 Schreiben darf in jeder Datenbank nur der Indexdienst. Die Leserollen
 bekommen ihre Rechte nach `READER_RIGHTS_SQL` (ADR 0022); die Liste dort
@@ -1623,8 +1610,7 @@ Stolperdraht-Test (ADR 0022) und die Rechte nicht umgebaut werden müssen.
 | `content` | text, nicht leer | Inhalt; bei `schema/repo.md` neu erzeugt, nur zwei Felder |
 | `commit` | text, nicht leer | Commit, aus dem der Inhalt stammt |
 
-`term_usage` — Verwendung der Begriffe, gezählt über das, was dieser Trust
-Space zulässt (§6, Frage 7)
+`term_usage` — Verwendung der Begriffe, gezählt über das, was dieser Vertrauensraum zulässt (§6, Frage 7)
 
 | Spalte | Typ | Bedeutung |
 | --- | --- | --- |
@@ -1633,7 +1619,7 @@ Space zulässt (§6, Frage 7)
 | `count` | integer, ≥ 0 | Zahl der Verwendungen |
 | | | **Schlüssel** (`kind`, `term`) |
 
-**Neu im geschlossenen Trust Space (`catalog`):**
+**Neu im geschlossenen Vertrauensraum (`catalog`):**
 
 `catalog.repos` — die gelesenen git-Repos
 
@@ -1641,7 +1627,7 @@ Space zulässt (§6, Frage 7)
 | --- | --- | --- |
 | `repo_id` | text, **Schlüssel** | `main` oder `inbox-<trust space>`; später je Bundle eines (Repo pro Bundle) |
 | `kind` | text, `main` oder `inbox` | Art |
-| `trust_space` | text, leer bei `main` | zu welchem Trust Space ein Eingangs-Repo gehört |
+| `trust_space` | text, leer bei `main` | zu welchem Vertrauensraum ein Eingangs-Repo gehört |
 | `indexed_commit` | text, leer bis zum ersten Durchgang | Merker für dieses Repo |
 
 `catalog.notes` — je Datei eine Zeile
@@ -1710,10 +1696,10 @@ beantwortet «wer zeigt hierher».
 <a id="tfx-96d76fc"></a>
 ### 9.3 Zwischenspeicher der Vektoren
 
-*Idee des Nutzers 2026-11-19:* ein Zwischenspeicher der Vektoren mit einer
+*Idee des Nutzers:* ein Zwischenspeicher der Vektoren mit einer
 Prüfsumme als Schlüssel, damit neues Einlesen schneller geht.
 
-**Den gibt es schon,** seit dem 2026-11-16 (`retrieval/src/embedding-cache.ts`,
+**Den gibt es schon** (`retrieval/src/embedding-cache.ts`,
 Tabelle `embeddings`): Schlüssel ist die Prüfsumme genau des Texts, der ans
 Modell geht, dazu Modell und Version der Aufbereitung. Er überlebt heute
 schon einen Umbau des Index: Ändert sich die Version des Schemas, löscht der
@@ -1724,12 +1710,12 @@ Code `docs` und `edges`, nicht `embeddings` (`postgres-index.ts`, Zeilen
 wegwerfen («Schema `public` und `catalog` löschen»), ohne die Vektoren zu
 verlieren. Kein Widerspruch. Zwei Bedingungen:
 
-- **Nur im geschlossenen Trust Space.** Die Vektoren stammen auch aus
+- **Nur im geschlossenen Vertrauensraum.** Die Vektoren stammen auch aus
   geheimem Text, und aus Vektoren lässt sich Text teilweise zurückgewinnen.
   Keine Leserolle bekommt Rechte darauf (heute schon so, ADR 0022).
   Was das heisst, steht unten unter «Was ein Vektor verrät».
 
-**Was ein Vektor verrät** (Frage des Nutzers 2026-11-19: «nur Zuordnung zu
+**Was ein Vektor verrät** (Frage des Nutzers: «nur Zuordnung zu
 einer ID, kein Leck?»). Eine Zeile des Zwischenspeichers hat drei Teile:
 
 | Teil | verrät | Warum |
@@ -1738,12 +1724,12 @@ einer ID, kein Leck?»). Eine Zeile des Zwischenspeichers hat drei Teile:
 | Modell, Version | nichts | |
 | Vektor (z. B. 1024 Zahlen) | **Bedeutung, teils Wortlaut** | Der Vektor ist kein Zufallswert wie eine ID, sondern beschreibt den Inhalt. Morris u. a., «Text Embeddings Reveal (Almost) As Much As Text» (EMNLP 2023, Verfahren Vec2Text), gewinnen kurze Texte aus Vektoren weitgehend zurück, auch Namen aus Krankenakten. Kurze Texte sind leichter, gröbere Zahlen schwerer. |
 
-**Folgerung:** Im geschlossenen Trust Space ist das Risiko nicht grösser als
+**Folgerung:** Im geschlossenen Vertrauensraum ist das Risiko nicht grösser als
 heute, denn wer diese Datenbank lesen darf, darf auch den Text lesen. Die
-Regel «nur im geschlossenen Trust Space» verbietet nur eines: einen
+Regel «nur im geschlossenen Vertrauensraum» verbietet nur eines: einen
 gemeinsamen Zwischenspeicher in eine Datenbank zu legen, die auch ein
-filternder Trust Space liest. Dort stünden Vektoren von Abschnitten, deren
-Text er nicht sehen darf. Der Index des Trust Space `cloud` hat seine eigenen
+filternder Vertrauensraum liest. Dort stünden Vektoren von Abschnitten, deren
+Text er nicht sehen darf. Der Index des Vertrauensraums `cloud` hat seine eigenen
 Vektoren nur für zugelassene Abschnitte (Spalte in `docs`), wie heute.
 - **Gegen den Verlust des ganzen Servers** hilft nur die Sicherung
   (pgBackRest). Ein eigenes Schema schützt vor dem Wegwerfen des Index,
@@ -1751,7 +1737,7 @@ Vektoren nur für zugelassene Abschnitte (Spalte in `docs`), wie heute.
 
 ### 9.4 Zählung der Begriffe
 
-*Ideen des Nutzers 2026-11-19:* (1) Stehen die Begriffe im Kopf der Datei,
+*Ideen des Nutzers:* (1) Stehen die Begriffe im Kopf der Datei,
 muss `git grep` den Text nicht lesen. (2) `list_vocabulary` gibt nur
 Grössenklassen zurück («mehr als 10», «mehr als 100», «mehr als 1000»); ein
 Klick auf die Zahl sucht diesen Begriff. (3) Je Begriff eine Notiz, deren
@@ -1765,7 +1751,7 @@ Zählung liest nur den Kopf (`mcp-server/src/operations/vocabulary.ts`,
 `countVocabularyUsage`, Zeile 203). Der künstliche Bestand der Messung in
 §10 ist gleich gebaut.
 
-**Spart es etwas, nur den Kopf zu lesen?** Gemessen am 2026-11-19, neuer
+**Spart es etwas, nur den Kopf zu lesen?** Gemessen, neuer
 künstlicher Bestand wie in §10 (250 000 Dateien, 3,9 GB, Kopf etwa 1 KB,
 Text etwa 6 KB), 2 Kerne:
 
@@ -1819,8 +1805,8 @@ Aufruf umsonst über alle Dateien gezählt.
   sie alle neu, die Geschichte wird unübersichtlich, und wer gleichzeitig die
   Beschreibung eines Begriffs ändert, bekommt «inzwischen geändert».
   (c) **Leck:** Eine Zahl über den ganzen Bestand in einer Notiz verrät einem
-  filternden Trust Space, wie oft ein Begriff in Bundles steht, die er nicht
-  sehen darf («Lohnband: 37»). Darum zählt `term_usage` je Trust Space
+  filternden Vertrauensraum, wie oft ein Begriff in Bundles steht, die er nicht
+  sehen darf («Lohnband: 37»). Darum zählt `term_usage` je Vertrauensraum
   (§6, Frage 7).
 - **Bis das Abschnittsverzeichnis gebaut ist** (Schritte 6 und 7 in §7) zählt
   `list_vocabulary` wie heute. Ein neuer Parameter «ohne Zahl» würde die drei
@@ -1831,7 +1817,7 @@ Aufruf umsonst über alle Dateien gezählt.
 
 ### 9.5 Schema als SQL, mit Kommentaren
 
-*Verlangt vom Nutzer 2026-11-19, als Grundlage für die weitere Diskussion.*
+*Verlangt vom Nutzer, als Grundlage für die weitere Diskussion.*
 Das ist ein **Vorschlag**, kein gebauter Code. Geschrieben für PostgreSQL. Bestehende Tabellen sind nur so
 weit gezeigt, wie es zum Verständnis nötig ist; ihre Definition bleibt im
 Code (`retrieval/src/postgres-index.ts`, Zeilen 256–350;
@@ -1866,7 +1852,7 @@ Spalte `bundle_id` der Quelle. Wo §9.2 und §9.5 sich unterscheiden, gilt
 
 ```sql
 -- =====================================================================
--- Schema public: in JEDER Datenbank (eine je Trust Space).
+-- Schema public: in JEDER Datenbank (eine je Vertrauensraum).
 -- Bestehend: taflux_meta, docs (je Bundle eine Partition), edges.
 -- Neu: meta_files, term_usage.
 -- =====================================================================
@@ -1886,9 +1872,9 @@ CREATE TABLE meta_files (
 );
 
 -- Neu. Verwendung der Begriffe, gezählt NUR über die Abschnitte, die dieser
--- Trust Space zulässt (§6, Frage 7; §9.4). Darum hier und nicht im
+-- Vertrauensraum zulässt (§6, Frage 7; §9.4). Darum hier und nicht im
 -- Abschnittsverzeichnis: Eine Zahl über den ganzen Bestand verriete einem filternden
--- Trust Space, wie oft ein Begriff in Bundles steht, die er nicht sehen darf.
+-- Vertrauensraum, wie oft ein Begriff in Bundles steht, die er nicht sehen darf.
 -- Der Indexdienst ändert die Zahlen bei jedem Commit nur um die Begriffe der
 -- geänderten Abschnitte. Fehlt eine Zeile, ist die Zahl 0.
 CREATE TABLE term_usage (
@@ -1902,18 +1888,18 @@ CREATE TABLE term_usage (
 );
 
 -- =====================================================================
--- Schema catalog: NUR in der Datenbank des geschlossenen Trust Space.
+-- Schema catalog: NUR in der Datenbank des geschlossenen Vertrauensraums.
 -- Das Abschnittsverzeichnis aller Abschnitte, für die Abläufe des Servers (§3.4)
 -- und den Editor (§3.5). Inhalt ist vollständig aus git ableitbar (§8).
 -- =====================================================================
 CREATE SCHEMA catalog;
 
--- Die gelesenen git-Repos. Heute 'main' und je Trust Space mit Agent ein
+-- Die gelesenen git-Repos. Heute 'main' und je Vertrauensraum mit Agent ein
 -- Eingangs-Repo; später vielleicht ein Repo je Bundle.
 CREATE TABLE catalog.repos (
   repo_id        text PRIMARY KEY,           -- 'main', 'inbox-cloud', …
   kind           text NOT NULL,              -- 'main' oder 'inbox'
-  trust_space    text,                       -- bei 'inbox': zu welchem Trust Space;
+  trust_space    text,                       -- bei 'inbox': zu welchem Vertrauensraum;
                                              -- bei 'main': NULL
   indexed_commit text                        -- Merker für dieses Repo; NULL bis
                                              -- zum ersten Durchgang
@@ -1969,7 +1955,7 @@ CREATE TABLE catalog.sections (
   tier           text NOT NULL,              -- 'binding' | 'recommended' | 'informational'
   classification text NOT NULL,              -- 'public' | 'internal' | 'confidential' | 'secret'
   classification_confirmed_at timestamptz,   -- NULL: Stufe noch geraten;
-                                             -- filternde Trust Spaces lassen
+                                             -- filternde Vertrauensräume lassen
                                              -- den Abschnitt dann weg
   curation       text NOT NULL,              -- 'human_only' | 'human_on_doubt' | 'ai_curated'
   owner          text,                       -- Rolle oder Team; NULL: aus defaults
@@ -2055,7 +2041,7 @@ CREATE INDEX section_terms_term ON catalog.section_terms (kind, term, bundle_id)
 CREATE INDEX section_terms_note ON catalog.section_terms (note_id);
 
 -- =====================================================================
--- Schema cache: NUR in der Datenbank des geschlossenen Trust Space.
+-- Schema cache: NUR in der Datenbank des geschlossenen Vertrauensraums.
 -- Überlebt das Löschen von public und catalog (§9.3).
 -- =====================================================================
 CREATE SCHEMA cache;
@@ -2081,19 +2067,19 @@ CREATE TABLE cache.embeddings (
 REVOKE ALL ON ALL TABLES IN SCHEMA public  FROM <reader>;
 GRANT  SELECT ON docs, edges, taflux_meta, meta_files, term_usage TO <reader>;
 
--- nur im geschlossenen Trust Space:
+-- nur im geschlossenen Vertrauensraum:
 GRANT  USAGE  ON SCHEMA catalog TO <reader>;
 GRANT  SELECT ON catalog.repos, catalog.notes, catalog.sections,
                  catalog.links, catalog.section_terms TO <reader>;
 REVOKE ALL    ON SCHEMA cache FROM <reader>;  -- nur der Indexdienst
 ```
 
-*Geprüft am 2026-11-19:* Das SQL läuft ohne Fehler auf PostgreSQL 16 mit
+*Geprüft:* Das SQL läuft ohne Fehler auf PostgreSQL 16 mit
 pgvector 0.8 und `pg_trgm` in der Arbeitsumgebung (die bestehenden Tabellen
 als Platzhalter). Eine Probe bestätigt das Mitlöschen: Repo gelöscht →
 Notiz und Abschnitt weg.
 
-*Geprüft am 2026-11-20 im Abbild `docker/postgres`* (PostgreSQL 18.7,
+*Geprüft im Abbild `docker/postgres`* (PostgreSQL 18.7,
 pgvector 0.8.7, `pg_trgm` 1.6; bestehende Tabellen wieder als Platzhalter,
 `<reader>` als Rolle `taflux_reader`): Das SQL läuft ohne Fehler. Die
 Wortsuche findet «Bahnreisen» mit «Bahn». Repo gelöscht → Notiz und
@@ -2116,7 +2102,7 @@ Abschnitt weg. Die Leserolle liest `catalog.sections` und `meta_files`; auf
    nicht am Anfang. Die Indizes beginnen mit `bundle_id`; aufteilen erst,
    wenn eine Messung es verlangt.
 2. **Text doppelt** (`docs.body` und `catalog.sections.body`, im
-   geschlossenen Trust Space): bewusst, zurückgestellt in
+   geschlossenen Vertrauensraum): bewusst, zurückgestellt in
    [`further_dev/text-nur-einmal-in-der-datenbank.md`](../further_dev/text-nur-einmal-in-der-datenbank.md).
 3. **Geschichte** (alle Bestätigungen, alle Wiedereröffnungen): nur das
    jeweils letzte Ereignis steht im Abschnittsverzeichnis. *Empfehlung:* so lassen;
@@ -2130,7 +2116,7 @@ Abschnitt weg. Die Leserolle liest `catalog.sections` und `meta_files`; auf
 <a id="tfx-15f5023"></a>
 ## 10. Messung: `git grep` bei 250 000 Dateien
 
-*Gemessen am 2026-11-19 in der Arbeitsumgebung (2 Kerne, Linux, git 2.43).
+*Gemessen in der Arbeitsumgebung (2 Kerne, Linux, git 2.43).
 Künstlicher Bestand: 100 Bundles zu 2 500 Notizen, je 6 Abschnitte mit
 150 Wörtern, Kopf mit Typ und Tags, ein Verweis je Abschnitt; 250 000
 Dateien, 2,3 GB Text, ein Commit, `feature.manyFiles`. «Kalt» heisst: der

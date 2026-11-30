@@ -27,7 +27,7 @@ import { loadVocabulary } from "./write-path.js";
 
 /**
  * One open edge waiting for a person who may decide it
- * (`list_edge_proposals`, C5, decided 2026-11-26,
+ * (`list_edge_proposals`, C5,
  * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0).
  */
 export interface EdgeProposal {

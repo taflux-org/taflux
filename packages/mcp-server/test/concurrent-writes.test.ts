@@ -31,13 +31,12 @@ import { main as expireMain } from "../src/bin/expire-quarantine.js";
 
 import { KGI_ALL } from "./helpers.js";
 /**
- * Concurrent writes (Übergabe 2026-11-09, §2.1 and §3.1).
+ * Concurrent writes.
  *
- * A load test found that writes were not ordered at all: parallel
- * `write_section` calls failed in git, left files changed but uncommitted,
- * answered "ok" for text that was then missing from the note, and once left
- * a note with 0 bytes on disk while git held it intact. Since then every
- * writing tool runs as the only writer of the repository — a queue in the
+ * Unordered, parallel `write_section` calls fail in git, leave files
+ * changed but uncommitted, answer "ok" for text that is then missing from
+ * the note, and can leave a note with 0 bytes on disk while git holds it
+ * intact. So every writing tool runs as the only writer of the repository — a queue in the
  * process plus a lock file for the other processes — and files are replaced
  * atomically.
  *
@@ -46,8 +45,7 @@ import { KGI_ALL } from "./helpers.js";
  * only made the errors go away (e.g. by swallowing them) fails here.
  *
  * Against a copy of the demo tree «Ingenieurbüro» (built once per run,
- * kgi-tree.global-setup.ts; until 2026-11-18 the older demo,
- * `docs/example-repo`), as the human channel without sign-in (so only the
+ * kgi-tree.global-setup.ts), as the human channel without sign-in (so only the
  * bundles readable by everyone), with the hashing embedder (no network).
  * beforeEach gives the smoke-extraction note two more sections, so it has
  * four.
@@ -143,7 +141,7 @@ async function human(): Promise<Endpoint> {
 /**
  * A server in its own process, as the editor and agent endpoints run.
  *
- * Since 2026-11-20 it brings its own index service (`TAFLUX_INDEXER=
+ * It brings its own index service (`TAFLUX_INDEXER=
  * inprocess`) on the same database as the index service of this test
  * process: two writers of one database, as the editor and the local agent
  * without Compose. The lock in the database (Indexer, advisory lock) lets

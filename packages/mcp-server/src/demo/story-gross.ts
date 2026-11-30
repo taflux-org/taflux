@@ -86,7 +86,7 @@ export const GROSS_STORY: DatedStep[] = [
   // Scenario 11 (second half): Rietli (local) allows 40 m against the rule
   // of Brandschutz (shared). A contradiction between a local and a shared
   // rule stays in force (ADR 0036): open, it blocks the confirmation of
-  // Rietli's rule, not that of Brandschutz (ADR 0049, since 2026-11-27).
+  // Rietli's rule, not that of Brandschutz (ADR 0049).
   {
     at: "2026-09-07",
     step: {

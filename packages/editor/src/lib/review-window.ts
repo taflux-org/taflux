@@ -1,7 +1,6 @@
 /**
- * Which review blocks stand open while a note is read (decided 2026-11-09,
- * «Fenster offener Prüfblöcke», docs/uebergabe/2026-11-09.md#tfx-8a92c52). Pure, so the
- * rules are tested without a page.
+ * Which review blocks stand open while a note is read («Fenster offener
+ * Prüfblöcke»). Pure, so the rules are tested without a page.
  *
  * A review block is a waiting section shown with what there is to check and
  * «Confirm». Opening every waiting section would turn a note with forty new

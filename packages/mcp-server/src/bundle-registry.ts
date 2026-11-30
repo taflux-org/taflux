@@ -89,19 +89,16 @@ export async function loadRoleRegistry(
  * Whether a pointer that taflux writes BY ITSELF into a file of bundle
  * `from` may name bundle `to`: every reader of `from` can follow it.
  *
- * WHO decides matters here (ADR 0017, 2026-11-18). An edge a person sets on
+ * WHO decides matters here (ADR 0017). An edge a person sets on
  * purpose may point into any bundle; whoever may not read the far end sees
  * that it is there, not where. A reference in ANOTHER note that taflux
  * rewrites as a side effect, when a note moves or is superseded, is
  * different: when the note goes to a narrower bundle, such a reference in a
  * wider bundle would say where it went, which the placeholder exists to
- * hide (supersede_note, decided 2026-11-09, point 3). So those references
+ * hide (supersede_note, point 3). So those references
  * are rewritten only where every reader can follow; the rest keeps the old
  * address. Edges that lead AWAY from the copy (its own edges, «supersedes»
- * back) say nothing about where it went and are copied like any edge
- * (until 2026-11-18, same day, they were held to this rule too). Until 2026-11-18 this was half
- * of `BundleMap.mayReference`, whose other half (the target must be an
- * included bundle) went with the inclusions.
+ * back) say nothing about where it went and are copied like any edge.
  */
 export function everyReaderCanFollow(
   bundles: BundleMap,
@@ -115,8 +112,8 @@ export function everyReaderCanFollow(
 }
 
 /**
- * One read of the bundle map per call of a READ-ONLY tool (Schritt 10,
- * decided 2026-11-21). Reading it lists every file of the folder on disk
+ * One read of the bundle map per call of a READ-ONLY tool (Schritt 10). Reading
+ * it lists every file of the folder on disk
  * to find the manifests; a call did that up to four times (boundary check,
  * reader check, the tool, the hidden-precedence count), 11 ms each at 2000
  * notes and ten times that at 20 000.
@@ -140,16 +137,16 @@ export async function loadBundleMap(fs: FileSystemPort): Promise<BundleMap> {
 
 /**
  * The bundle map of the working tree's repository at its last commit
- * (ADR 0060, decided 2026-11-29): the manifests and `schema/roles.md` as
+ * (ADR 0060): the manifests and `schema/roles.md` as
  * committed, not as on disk. A manifest or the roles changed by hand take
  * effect with their commit, as a note changed by hand is not written over
- * until committed (uncommitted guard, 2026-11-21).
+ * until committed (uncommitted guard).
  *
  * Kept per repository and commit: for a new commit only what changed since
  * the kept one is asked of git (`git diff --name-only`), and the map is
- * read again only when a manifest or the roles are among it. Until
- * 2026-11-29 every write searched the whole folder for manifests (`find`),
- * several times: 0.3 s at 100 000 notes.
+ * read again only when a manifest or the roles are among it. Searching the
+ * whole folder for manifests (`find`) on every write would cost 0.3 s at
+ * 100 000 notes.
  *
  * Undefined, and the disk read as before, when the folder is not the top of
  * a repository with a commit (a test folder, a folder inside a repository).
@@ -191,7 +188,7 @@ async function readBundleMap(fs: FileSystemPort): Promise<BundleMap> {
     : await fs.listFiles(".");
   // A view of one commit (the index service's `GitTreeFileSystem`) reads
   // every manifest and the roles with one git process instead of one each
-  // (2026-11-23: 17 of the 31 git processes of a small pass at the demo).
+  // (17 of the 31 git processes of a small pass at the demo).
   // The texts are the same `readFile` gives; other file systems have no
   // `prefetch`.
   const prefetch = (fs as { prefetch?: (paths: readonly string[]) => Promise<void> }).prefetch;

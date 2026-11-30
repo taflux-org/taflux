@@ -5,11 +5,9 @@ import { useI18n } from "../lib/i18n.js";
 /**
  * Picks the bundle a new note is meant for.
  *
- * Since 2026-11-17 (docs/entwurf/eingang-je-bundle.md) the note waits in
- * that bundle's own inbox, read by that bundle's readers, until a human
+ * The note waits in that bundle's own inbox (ADR 0013), read by that bundle's readers, until a human
  * files it. Offered are only the bundles the signed-in person may read: a
- * note in another would be hidden from its own author. And since 2026-11-18
- * only those where the person may change (role maintainer, ADR 0014).
+ * note in another would be hidden from its own author. And only those where the person may change (role maintainer, ADR 0014).
  *
  * The general inbox, with its narrow reader circle, is offered only where
  * the server takes a note without a target (`allowGeneral`: the import). A

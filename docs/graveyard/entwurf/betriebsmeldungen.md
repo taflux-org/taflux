@@ -1,15 +1,15 @@
 # Entwurf: Betriebsmeldungen mit Bericht für die Entwickler
 
-*Entwurf vom 2026-11-30, Schritt 4 der Arbeit an der Skalierung. Am selben
+*Entwurf, Schritt 4 der Arbeit an der Skalierung. Am selben
 Tag nach den sieben Empfehlungen entschieden, mit einer Änderung des
 Nutzers: kein Knopf für einen Issue-Tracker; der Admin meldet sich selbst
 bei den Entwicklern. Der Entscheid steht in
-[ADR 0065](../adr/0065-betriebsmeldungen-mit-bericht.md).*
+[ADR 0065](../../adr/0065-betriebsmeldungen-mit-bericht.md).*
 
 <a id="tfx-4a93b20"></a>
 ## 1. Wozu
 
-Was im Betrieb schiefgeht oder langsamer läuft, stand bis 2026-11-30 nur
+Was im Betrieb schiefgeht oder langsamer läuft, stand nur
 im Protokoll der Container: dass ein Repository über den Index von git
 committet (ADR 0062) und was die rollierende Konsistenzprüfung fand
 (ADR 0064). Ein Admin sah es nur, wenn er die Protokolle las.
@@ -40,7 +40,7 @@ Lesen.
 | --- | --- | --- |
 | Fehler in taflux | `ops_tree_refused` | git hat einen Baum abgelehnt, den taflux gebaut hat |
 | Fehler in taflux | `ops_check_differs` | die Prüfung fand Suchindex oder Abschnittsverzeichnis anders als git |
-| Fehler in taflux | `ops_full_pass_stopped` | ein voller Lauf begann nicht, weil das Abschnittsverzeichnis nicht geschrieben werden konnte (ADR 0067, seit 2026-11-30) |
+| Fehler in taflux | `ops_full_pass_stopped` | ein voller Lauf begann nicht, weil das Abschnittsverzeichnis nicht geschrieben werden konnte (ADR 0067) |
 | Hinweis | `ops_commit_hook`, `ops_commit_gpgsign`, `ops_commit_cleanup`, `ops_commit_encoding`, `ops_git_unchecked_trees`, `ops_object_format` | ein Commit lief über den Index von git, mit dem Grund |
 | Hinweis | `ops_path_not_nfc`, `ops_name_case_only` | ein Pfad nicht in NFC; ein neuer Name nur in Gross- und Kleinschreibung verschieden |
 | Wissensbestand | `ops_doubled_id` | eine Abschnitts-Id doppelt in einer Notiz |

@@ -17,7 +17,7 @@ Was die Vorführung zeigt:
   freigibt;
 - Sichern: (a) in einen Ordner, (b) verschlüsselt nach S3.
 
-> **Noch nie gelaufen** (Stand 2026-11-18): Keycloak im Compose
+> **Noch nie gelaufen**: Keycloak im Compose
 > (`compose.keycloak.yaml`), die Anmeldung von Editor und Agenten daran,
 > der Endpunkt des Kundenportals im Compose. Ohne Docker geprüft: der
 > Endpunkt «nur schreiben» mit `portal-notiz.mjs` (die Notiz landet in
@@ -215,8 +215,8 @@ Bestätigen.
 
 Nach 14 Tagen unentschieden verfällt eine Notiz in Quarantäne
 (`quarantine_expiry_days` in `schema/repo.md`). Das erledigt das Programm
-`expire-quarantine`; im Compose läuft es **noch nicht** von selbst
-(`docs/uebergabe/todo.md`).
+`expire-quarantine`; im Compose läuft es einmal täglich als eigener
+Dienst (`compose.yaml`, «Verfall der Quarantaene»).
 
 ## 7. Sichern
 

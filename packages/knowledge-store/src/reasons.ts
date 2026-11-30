@@ -20,7 +20,7 @@ export const ERROR_REASONS = {
   heading_level_subtree: ["section", "title", "level"],
   heading_title_invalid: [],
   heading_unchanged: [],
-  // A note's own title (2026-11-13).
+  // A note's own title.
   note_title_invalid: [],
   note_title_required: ["file"],
   nothing_to_adopt: ["file"],
@@ -63,7 +63,7 @@ export const ERROR_REASONS = {
   import_no_free_name: ["file"],
   reset_phrase_wrong: ["phrase"],
   // Another write to the same repository held the write lock for longer
-  // than this one was willing to wait (Übergabe 2026-11-09, §3.1).
+  // than this one was willing to wait.
   write_busy: ["seconds"],
   // The section changed between reading and saving (ADR 0019): someone else
   // saved it in the meantime, and this save would have overwritten that.
@@ -78,8 +78,7 @@ export const ERROR_REASONS = {
   four_eyes_self: ["section", "file"],
   four_eyes_unknown: ["section", "file"],
   // A file on disk differs from the last commit: changed past taflux and
-  // not committed. taflux writes nothing there until that is settled
-  // (decided 2026-11-21).
+  // not committed. taflux writes nothing there until that is settled.
   uncommitted_change: ["file"],
   four_eyes_same_step: [],
   // The decision point (ADR 0021). A tool not offered is never registered,
@@ -105,18 +104,18 @@ export const ERROR_REASONS = {
   relation_self: [],
   // Contradictions and precedence (docs/entwurf/vorrang.md).
   contradiction_open: ["other"],
-  // Since 2026-11-23 (ADR 0036): the other end lies in a bundle the asker
+  // ADR 0036: the other end lies in a bundle the asker
   // may not read. No parameters: a refusal names nothing of that bundle.
   contradiction_open_hidden: [],
   // ADR 0036: a contradiction between two rules that each hold only in
   // their own bundle is none; set_relation refuses to record one.
   contradiction_between_local: ["other"],
-  // Since 2026-11-26 (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-4062a47):
-  // no exception, refinement or replacement between two rules that each
-  // hold only in their own bundle; an agent proposes only what the person it
+  // docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-4062a47: no exception,
+  // refinement or replacement between two rules that each hold only in
+  // their own bundle; an agent proposes only what the person it
   // acts for could confirm.
   relation_between_local: ["rel", "other"],
-  // Since 2026-11-27 (Block 4): resolving a contradiction between two such
+  // Block 4: resolving a contradiction between two such
   // rules as an exception or a replacement; its own text, because the one
   // of set_relation («leave them unconnected») does not fit resolving.
   resolve_between_local: ["rel", "other"],
@@ -146,7 +145,7 @@ export const ERROR_REASONS = {
   target_section_missing: ["section", "file", "known"],
   target_without_state: ["file", "section"],
   edge_missing: ["rel", "target"],
-  // settle_relation (2026-11-26, docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0):
+  // settle_relation (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0):
   // only an open edge (proposal, removal wish) is decided there; and only
   // by a person.
   edge_not_open: ["rel", "target"],
@@ -186,7 +185,7 @@ export const ERROR_REASONS = {
   group_undeclared: ["group"],
   // `include_not_bundle`, `include_self`, `include_wider`: inclusions are
   // retired (ADR 0017).
-  // The reader circle at the tool boundary (2026-11-17): the addressed file
+  // The reader circle at the tool boundary: the addressed file
   // lies in no bundle the asker may read. Names the path only — names and
   // existence are not a leak in the threat model (docs/entwurf/meilenstein-5.md#tfx-f2b74b4).
   bundle_not_readable: ["path"],
@@ -200,18 +199,17 @@ export const ERROR_REASONS = {
   directory_unavailable: [],
   file_outside_bundles: ["folder"],
   file_target_exists: ["file"],
-  // A move refused for references it cannot rewrite. Since 2026-11-26
-  // (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-db682d2) places in
+  // A move refused for references it cannot rewrite
+  // (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-db682d2): places in
   // bundles the asker may not read are counted (`hidden`), never named:
   // all readable, some hidden, all hidden.
   file_referenced: ["file", "count", "refs", "folder"],
   file_referenced_partly_hidden: ["file", "count", "refs", "hidden", "folder"],
   file_referenced_hidden: ["file", "count", "hidden", "folder"],
-  // Superseding a note by a copy elsewhere (supersede_note, 2026-11-11).
+  // Superseding a note by a copy elsewhere (supersede_note).
   supersede_quarantined: ["file"],
   supersede_placeholder_invalid: [],
-  // The remaining human-visible server messages (2026-11-14). Until here
-  // these were thrown with an English text only; the editor fell back to it.
+  // The remaining human-visible server messages.
   // Vocabulary file and curated terms
   vocab_no_frontmatter: ["term"],
   vocab_no_block: [],
@@ -284,11 +282,11 @@ export const ERROR_REASONS = {
   // Tools that need something this installation cannot do
   reset_cannot_delete: [],
   inbox_cannot_delete: [],
-  // Eingang je Bundle (docs/entwurf/eingang-je-bundle.md, 2026-11-17).
+  // Eingang je Bundle (ADR 0013).
   target_required: [],
   target_unknown: ["target"],
   target_inbox_taken: ["target", "folder"],
-  // Rollen je Bundle (ADR 0014, 2026-11-18).
+  // Rollen je Bundle (ADR 0014).
   role_missing_maintainer: ["path"],
   role_missing_confirmer: ["path"],
   role_missing_admin: [],
@@ -306,7 +304,7 @@ export const ERROR_REASONS = {
   // Writing
   placement_child_needs_after: [],
   quarantine_quota: ["client", "open", "limit"],
-  // The inbox repository of a filtering trust space (2026-11-20).
+  // The inbox repository of a filtering trust space.
   inbox_meta_write: ["file"],
   inbox_note_exists: ["file"],
   not_a_proposal: ["file"],
@@ -325,7 +323,7 @@ export const TREE_FINDING_REASONS = {
 } as const satisfies Record<string, readonly string[]>;
 
 /**
- * Operational notices (ADR 0065, docs/entwurf/betriebsmeldungen.md): what the
+ * Operational notices (ADR 0065): what the
  * server and the index service report to the admins, with how serious it is
  * and the values each carries. A new event is a new entry here, with a text
  * `ops.<id>` in every language of the editor (a test there holds the
@@ -379,7 +377,7 @@ type Detail<T extends Record<string, readonly string[]>> = {
 /**
  * What a `TafluxError` may carry besides its code and English message. A
  * tree-shape finding may travel as an error detail too: the write path
- * refuses with the same sentence the read path reports (2026-11-14).
+ * refuses with the same sentence the read path reports.
  */
 export type ErrorDetail =
   | Detail<typeof ERROR_REASONS>

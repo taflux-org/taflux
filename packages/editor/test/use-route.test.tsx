@@ -90,7 +90,7 @@ function mount(initial: PageState): Harness {
 /** History traversal is asynchronous in jsdom, as in browsers. */
 async function back(): Promise<void> {
   // Waits for the move itself, not for a fixed time: with 20 ms the test
-  // failed under load (2026-10-03), when the traversal came later.
+  // failed under load, when the traversal came later.
   await act(async () => {
     const moved = new Promise<void>((resolve) =>
       window.addEventListener("popstate", () => setTimeout(resolve, 0), {

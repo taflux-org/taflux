@@ -1,6 +1,6 @@
 # Vier-Augen-Prinzip für Kanten
 
-Stand 2026-11-27: nicht gebaut, nicht entschieden. Aufgefallen beim
+Stand: nicht gebaut, nicht entschieden. Aufgefallen beim
 Entscheid zu ADR 0048 ([`adr/0048-kante-oeffnet-keinen-abschnitt-vorschlag-urteil-an-texte-gebunden.md`](../adr/0048-kante-oeffnet-keinen-abschnitt-vorschlag-urteil-an-texte-gebunden.md)).
 
 ## Das Problem

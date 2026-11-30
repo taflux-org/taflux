@@ -28,7 +28,7 @@ export interface BundleNode {
   notes?: number;
   notes_in_subtree?: number;
   depth: number;
-  /** The signed-in person may read it (server since 2026-11-17). */
+  /** The signed-in person may read it (from the server). */
   readable?: boolean;
   /** The general inbox: no target for a new note, no filing destination. */
   general_inbox?: boolean;
@@ -82,8 +82,7 @@ type TreeRow =
 /**
  * Bundles and the plain folders inside them as one list, folders indented
  * under their bundle (the same shape as the folder tree in the search
- * panel). Before, the folders stood in their own flat list below, and the
- * same hierarchy read as two unrelated lists. Folders outside every bundle
+ * panel), so one hierarchy does not read as two unrelated lists. Folders outside every bundle
  * (the `bundles/` container itself, `inbox`) are returned separately: they
  * have no bundle to stand under.
  */
@@ -138,9 +137,8 @@ export function BundleTree(props: BundleTreeProps): JSX.Element {
     try {
       const [tree, queue] = await Promise.all([
         adapter.callTool("list_bundles", {}),
-        // Only the inbox (list_inbox, 2026-11-23): until then
-        // list_review_queue, which works out the whole review list for it
-        // (1.1–1.3 s at 20 000 notes).
+        // Only the inbox (list_inbox), not list_review_queue, which works out
+        // the whole review list for it (1.1–1.3 s at 20 000 notes).
         adapter.callTool("list_inbox", {}),
       ]);
       if (!tree.isError) {
@@ -194,10 +192,10 @@ export function BundleTree(props: BundleTreeProps): JSX.Element {
           </button>
         </div>
       )}
-      {/* A new bundle beside the others (found 2026-11-18 while writing the
-          demo guides): «+ folder» beside a bundle makes a folder INSIDE it,
-          and a bundle there is refused (bundles do not nest), so once one
-          bundle existed there was no way to add a second. */}
+      {/* A new bundle beside the others: «+ folder» beside a bundle makes a
+          folder INSIDE it, and a bundle there is refused (bundles do not
+          nest), so without this there would be no way to add a second
+          bundle. */}
       {bundles.length > 0 && (
         <div className="btn-row">
           <button
@@ -317,9 +315,8 @@ export function BundleTree(props: BundleTreeProps): JSX.Element {
       )}
 
       {/* Filing happens in the filing window (InboxFiling.tsx), the same
-          way as from the start page — before, this list had its own buttons
-          («File into …», «elsewhere…») and was a second, barer way to do
-          the same act (decided 2026-11-14). Here the waiting notes are
+          way as from the start page; no second, barer way to do the same
+          act. Here the waiting notes are
           listed to be seen and opened; the one button leads to the window. */}
       <div className="eyebrow inbox-head">
         {t("bt.inbox")} <span className="inbox-count">{inbox.length}</span>
@@ -446,7 +443,7 @@ function NewFolderDialog(props: {
   const [readers, setReaders] = useState("");
   // Required since ADR 0014: without a group that may change it, the new
   // bundle would be locked from the start, and the server refuses it
-  // (found 2026-11-18: the field was missing, so «Create» always failed).
+  // (without the field «Create» always fails).
   const [maintainers, setMaintainers] = useState("");
   const [busy, setBusy] = useState(false);
   const list = (text: string): string[] =>

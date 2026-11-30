@@ -12,9 +12,8 @@ import { BundlePicker } from "../src/panels/BundlePicker.js";
 import { fakeAdapter } from "./helpers.js";
 
 /**
- * «Neue Notiz» (2026-11-17, docs/entwurf/eingang-je-bundle.md). Before, the
- * editor could not begin a note at all. Now it can, and it always asks for
- * the bundle first: the note waits in that bundle's inbox, read by its
+ * «Neue Notiz» (ADR 0013). It always asks for the
+ * bundle first: the note waits in that bundle's inbox, read by its
  * readers. Offered are only bundles the person may read, never the general
  * inbox.
  */
@@ -154,8 +153,8 @@ describe("a new note in the editor", () => {
   });
 
   it("makes a file name from the title", () => {
-    // Umlauts as ae, oe, ue since 2026-11-30 (ADR 0063); before, the dots
-    // were dropped: `grosse-gewicht-ubersicht.md`.
+    // Umlauts as ae, oe, ue (ADR 0063), not dropped
+    // (`grosse-gewicht-ubersicht.md`).
     expect(fileNameFor("Grösse & Gewicht: Übersicht")).toBe(
       "groesse-gewicht-uebersicht.md",
     );

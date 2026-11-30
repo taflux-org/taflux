@@ -1,6 +1,6 @@
 # Ein git-Repository je Bundle (oder je Leserkreis)
 
-Stand 2026-11-29: Idee, nicht entschieden, nicht gebaut. Anlass waren die
+Stand: Idee, nicht entschieden, nicht gebaut. Anlass waren die
 Messungen der Schreibdauer bei sehr grossen Beständen (unten). Diese Notiz
 hält fest, warum es sich lohnen könnte, was es kosten würde und welche
 Schritte schon vorher helfen, ohne das Repository zu teilen.
@@ -37,7 +37,7 @@ Server und für eine spätere Zusammenarbeit über Forgejo
 
 ### 2. Was mit der Grösse wächst, wüchse mit dem Bundle, nicht mit allem
 
-Gemessen am 2026-11-29 mit Throwaway Tests: die Demo «Ingenieurbüro» plus
+Gemessen mit Throwaway Tests: die Demo «Ingenieurbüro» plus
 ein Bundle mit 100 000 Notizen zu je vier Abschnitten, ein Suchraum, auf
 dem Mac des Nutzers.
 
@@ -73,7 +73,7 @@ Sie ersetzen die Teilung nicht.
   Wiederaufnahme nach einem Abbruch.
 - **Verschieben in ein anderes Bundle** würde Löschen in einem Repository
   und Anlegen in einem anderen; die Geschichte der Notiz bliebe im alten.
-- **Gemeinsame Dateien:** `schema/` (Vokabular, Rollen, Trust Spaces,
+- **Gemeinsame Dateien:** `schema/` (Vokabular, Rollen, Vertrauensräume,
   `repo.md`) gilt heute für alle Bundles. Es bräuchte ein eigenes Repository
   dafür, und jede Änderung dort beträfe alle anderen.
 - **Bundles in Bundles** (ein Bundle als Unterordner eines anderen) liessen
@@ -95,7 +95,7 @@ Diese Schritte nehmen einen Teil des Nutzens vorweg und wären bei einer
 späteren Teilung ohnehin nötig. Sie helfen nur, wenn ein grosser Bestand
 auf mehrere Bundles verteilt ist, etwa ein Archiv-Bundle neben dem
 laufenden. Einem einzelnen Bundle mit 100 000 Notizen helfen sie nicht.
-Geordnet danach, wie oft sie wirken (Stand 2026-11-29, mit dem Nutzer
+Geordnet danach, wie oft sie wirken (mit dem Nutzer
 besprochen):
 
 1. **Die Arbeit jedes Schreibvorgangs auf das Bundle beschränken.**

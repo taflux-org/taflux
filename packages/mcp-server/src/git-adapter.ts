@@ -63,17 +63,14 @@ export interface SystemGitOptions {
   /**
    * Called after every commit this adapter made, with the new HEAD. Used to
    * tell the index service (indexer) that there is something to read
-   * (decided 2026-11-16: the writer announces its commit, the indexer
+   * (the writer announces its commit, the indexer
    * collects for 2 s and reads). Must not throw. It is awaited, but returns
-   * at once (since 2026-11-23, ADR 0039): an index service in this process
+   * at once (ADR 0039): an index service in this process
    * starts its pass and the next read waits for it; the HTTP client sends
-   * the request. From 2026-11-20 to 2026-11-23 a service in this process
-   * read the commit before the write answered. A failure only means the
+   * the request. A failure only means the
    * indexer finds the commit on its own check, every 10 s.
    *
-   * `parent` is the commit before it (absent for the first commit). From
-   * 2026-11-19 to 2026-11-20 a SQLite index used it to tell its own
-   * process's commits from those of others (`ownCommit`, removed).
+   * `parent` is the commit before it (absent for the first commit).
    */
   onCommit?: (sha: string, parent?: string) => void | Promise<void>;
   /**
@@ -139,7 +136,7 @@ export class SystemGit implements GitPort {
     const key = `${this.root}\u0000${kind}`;
     if (loggedWithIndex.has(key)) return;
     loggedWithIndex.add(key);
-    process.stderr.write(`[taflux] git: ${this.root} commits through git's index (${reason}), as before ADR 0062\n`);
+    process.stderr.write(`[taflux] git: ${this.root} commits through git's index (${reason}), the slower way (ADR 0062)\n`);
   }
 
   /**
@@ -485,8 +482,8 @@ export class SystemGit implements GitPort {
     // The folders above a change anew, deepest first; the others stay as
     // they are; a folder left empty disappears. taflux builds each tree
     // object itself (`treeObject`) and hands all of them to one `git
-    // hash-object -t tree`, which checks the format before it writes. Until
-    // 2026-11-30 `git mktree`, one process per folder and about 15 µs per
+    // hash-object -t tree`, which checks the format before it writes.
+    // `git mktree` would cost one process per folder and about 15 µs per
     // entry (1 000 entries 22 ms, 10 000 152 ms; built here and written
     // with hash-object 8 and 14 ms, the same ids).
     const need = new Set<string>([""]);
@@ -644,9 +641,9 @@ export class SystemGit implements GitPort {
   }
 
   /**
-   * The commit through git's index, as before ADR 0062: `git add`, `git
+   * The commit through git's index: `git add`, `git
    * status`, `git commit -- <paths>`. Used where the commit without the
-   * index does not apply (see `commit`).
+   * index (ADR 0062) does not apply (see `commit`).
    */
   private async commitWithIndex(
     paths: string[],
@@ -695,7 +692,7 @@ export class SystemGit implements GitPort {
         // Set here as well, not only via -c: git takes GIT_AUTHOR_* from the
         // environment over user.name, so an inherited GIT_AUTHOR_NAME (a
         // shell, a CI job, the demo's isolated git) would otherwise replace
-        // the signed-in person (found 2026-11-17 with the demo).
+        // the signed-in person.
         GIT_AUTHOR_NAME: author.name,
         GIT_AUTHOR_EMAIL: author.email,
         GIT_COMMITTER_NAME: (author.committer ?? author).name,
@@ -704,7 +701,7 @@ export class SystemGit implements GitPort {
     );
 
     // 3. Resolve the new HEAD sha, and its parent in the same call (one git
-    // process, as before 2026-11-19 with `rev-parse HEAD` alone).
+    // process, as `rev-parse HEAD` alone would take).
     const { stdout } = await this.git(["log", "-1", "--format=%H %P", "HEAD"]);
     const [sha = "", parent] = stdout.trim().split(/\s+/);
     return this.announce(sha, parent);
@@ -829,10 +826,9 @@ export class SystemGit implements GitPort {
    * Both of the above from ONE `git ls-tree -r`: every path (`paths`, as
    * `--name-only` lists them, submodules included) and the blob id of each
    * file (`blobs`). For a caller that needs both of the same commit
-   * (`GitTreeFileSystem`): until 2026-11-29 a small pass of the index
-   * service listed the whole tree two to three times — once for the
-   * paths, once for the blobs, once more inside every `showMany` of 50
-   * paths or more — 0.03 s each at 100 000 notes. Read-only.
+   * (`GitTreeFileSystem`): listing the whole tree separately for the
+   * paths, for the blobs and inside every `showMany` of 50 paths or more
+   * would cost 0.03 s each at 100 000 notes. Read-only.
    */
   async treeAt(sha: string): Promise<{ paths: string[]; blobs: Map<string, string> }> {
     assertSha(sha);
@@ -923,7 +919,7 @@ export class SystemGit implements GitPort {
 
   /**
    * The settings of git for a large working tree (ADR 0060, measured
-   * 2026-11-29 with 100 000 files on macOS): `feature.manyFiles` (index
+   * with 100 000 files on macOS): `feature.manyFiles` (index
    * format 4, untracked cache) and, when asked for, `core.fsmonitor` (a
    * daemon of git that remembers which files changed; macOS and Windows
    * only). status + add + commit 330 ms without, 280 ms with manyFiles,
@@ -964,13 +960,13 @@ export class SystemGit implements GitPort {
 
   /**
    * The texts of many files at one commit with one `git cat-file --batch`
-   * (Schritt 10, 2026-11-21: one `git show` per file cost the first pass
+   * (Schritt 10: one `git show` per file cost the first pass
    * over 1000 notes 2 s, the batch 0.17 s). Null for a path the commit
    * lacks, as `show` gives it. Reads history only.
    *
    * From `SHOW_MANY_BY_BLOB` paths on, each file is named to git by its blob
    * id, looked up first with one `git ls-tree` (`blobsAt`), not as
-   * `<commit>:<path>`. Measured 2026-11-29: named by path, 10 000 files in
+   * `<commit>:<path>`. Measured: named by path, 10 000 files in
    * one folder took 5.3 s and 100 000 took 512 s — the time grew with the
    * square of the folder's size, most likely because git looks each path up
    * in the folder's tree again. `git ls-tree` over 100 000 files takes
@@ -988,9 +984,9 @@ export class SystemGit implements GitPort {
     const out = new Map<string, string | null>();
     if (!/^[0-9a-f]{7,64}$/.test(sha) || paths.length === 0) return out;
     // A path with a line break cannot be named on the batch's input: read
-    // it alone. Each path is tested itself (until 2026-11-29 every path was
-    // looked up in the list of all others with `includes`, which also grew
-    // with the square of the number of paths).
+    // it alone. Each path is tested itself (looking every path up in the
+    // list of all others with `includes` would grow with the square of the
+    // number of paths).
     const plain = paths.filter((p) => !/[\n\r]/.test(p));
     for (const p of paths) if (/[\n\r]/.test(p)) out.set(p, await this.show(sha, p));
     if (plain.length === 0) return out;
@@ -1060,8 +1056,8 @@ export class SystemGit implements GitPort {
    * Path and blob hash of every file under `prefix` at HEAD
    * (GitPort.blobsUnder). One process for the folder, reading no file.
    * git lists only the folder's tree (the path after `--`), so the time
-   * grows with the folder, not with the repository: until 2026-11-29 the
-   * whole tree was listed and filtered here, 0.05 s of every write at
+   * grows with the folder, not with the repository: listing and filtering
+   * the whole tree here would cost 0.05 s of every write at
    * 100 000 notes for a bundle of 1 000. The path is taken literally
    * (`GIT_LITERAL_PATHSPECS`): a folder named `a*` must not list `ab/`.
    * The filter below stays, so nothing outside the folder can come back
@@ -1273,7 +1269,7 @@ export function cleanMessage(text: string): string {
  * tab (the fields before it have none) and may hold any character.
  *
  * Read with `indexOf`, not with a regular expression per entry: measured
- * 2026-11-30 at 100 000 files with a throwaway script, 31 ms with one,
+ * at 100 000 files with a throwaway script, 31 ms with one,
  * 12 ms without, the same result. git gives the ids
  * itself, so only the type and the length of an id are checked: a sha-1
  * id has 40 characters, a sha-256 id 64.

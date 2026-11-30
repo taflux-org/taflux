@@ -118,7 +118,7 @@ describe("structural relations are computed from the heading levels", () => {
   });
 
   // Was: "mirrors the level of each heading into the meta file". The level
-  // mirror is gone (E7: the heading is the only place a level lives); the
+  // mirror is gone (ADR 0068, point 7: the heading is the only place a level lives); the
   // inverse: structure is never stored, so a header can't contradict it.
   it("is never stored: the header has no structural edge and no level", () => {
     const n = noteDoc({
@@ -166,7 +166,7 @@ describe("mentions follow the body text", () => {
 });
 
 // Was: "every edge is stored at both ends" (mirrors). An edge is stored once,
-// at its owner (E7); the far end learns about it from the index. The
+// at its owner (ADR 0068, point 7); the far end learns about it from the index. The
 // statements that remain: the owner holds it, the far end holds nothing, and
 // a listing of the owner shows it next to the computed ones.
 describe("a typed edge is stored once, at its owner", () => {
@@ -250,7 +250,7 @@ describe("edges carry no trust of their own; the section settles them", () => {
 });
 
 describe("settle_relation decides an open edge, and only an open one", () => {
-  // docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0 (2026-11-26):
+  // docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0:
   // whoever may confirm decides proposals and removal wishes; what already
   // holds she may not change this way (that is set_relation/delete_relation,
   // role maintainer).
@@ -585,7 +585,7 @@ describe("import: text arrives, and nothing is invented to let it in", () => {
     );
   });
 
-  it("stores no title that only repeats the first heading (2026-11-14)", () => {
+  it("stores no title that only repeats the first heading", () => {
     const fromHeading = planImport({
       markdown: "---\ntype: guideline\n---\n\n# Reisen\n\nText.\n",
       vocabulary: vocab,

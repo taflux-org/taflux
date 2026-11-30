@@ -62,7 +62,7 @@ Worauf es zusätzlich ankommt:
   Entscheid nicht (Notiz: [`further_dev/suchraum-herkunft.md`](../further_dev/suchraum-herkunft.md)).
 - Welche Kantentypen es gibt und wie eine Ausnahme entsteht, regelt
   ADR 0018.
-- Was ein Trust Space einem Modell zeigt (Klassifizierung, Offenlegung),
+- Was ein Vertrauensraum einem Modell zeigt (Klassifizierung, Offenlegung),
   regelt dieser Entscheid nicht.
 
 ## Decision
@@ -83,7 +83,7 @@ Worauf es zusätzlich ankommt:
    Verfeinerung (`precedence_hidden`; im Editor seit 2026-11-23 nicht mehr
    in der Trefferliste, sondern unter «Details» der geöffneten Notiz,
    ADR 0037). Gezählt wird nur, was der
-   Leserkreis weglässt; was ein Trust Space nicht zulässt, liegt gar nicht
+   Leserkreis weglässt; was ein Vertrauensraum nicht zulässt, liegt gar nicht
    im Index des Endpunkts und wird weiterhin nur ins Protokoll
    geschrieben.
 4. **Vorrang ohne Bundle-Ordnung.** Beim Auflösen eines Widerspruchs

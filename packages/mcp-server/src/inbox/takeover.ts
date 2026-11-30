@@ -43,7 +43,7 @@ const run = promisify(execFile);
 /**
  * Takes new files from the inbox repository of a filtering trust space into
  * the main repository (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-8e619be,
- * Schritt 8; decided 2026-11-20: the editor backend takes every new file
+ * Schritt 8: the editor backend takes every new file
  * over itself, still in quarantine). From there on everything runs as for
  * a write-only endpoint today: no index holds it, a human frees, confirms
  * or discards it in the editor, the quota per client and the expiry apply,

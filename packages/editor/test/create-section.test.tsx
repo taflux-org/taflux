@@ -154,9 +154,8 @@ describe("the section dialog", () => {
     expect(args).not.toHaveProperty("placement");
   });
 
-  // Since 2026-11-13: a type the vocabulary does not know is caught before
-  // the text. Before, it came up only at «Create section», as the vocabulary
-  // question after the text was written.
+  // A type the vocabulary does not know is caught before the text, not only
+  // at «Create section» after the text was written.
   it("an unknown type is caught at «Continue to text», and can be changed or kept", async () => {
     const fake = fakeAdapter((name) =>
       name === "list_vocabulary"
@@ -355,11 +354,9 @@ describe("adding a section in the note", () => {
     expect(screen.queryByText("+ Subsection")).toBeNull();
   });
 
-  // Until 2026-11-13: «opens the dialog where the section will land: behind
-  // the anchor's subsections» — the box stood in the note, A1 (child of A)
-  // before it and B after. Since then it is a modal window over the page
-  // (at the user's request), so its place says nothing; the window says
-  // where in words instead, and that is what is asserted.
+  // The dialog is a modal window over the page, so its place says nothing;
+  // the window says in words where the section will land, and that is what
+  // is asserted.
   it("opens a modal window that says where the section will land", async () => {
     renderNote({ active: "sec-aaa111" });
     fireEvent.click(screen.getByText("+ Subsection"));

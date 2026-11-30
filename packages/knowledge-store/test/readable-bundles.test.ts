@@ -13,7 +13,7 @@ import {
 } from "../src/index.js";
 
 /**
- * Which bundles a search may draw from (Meilenstein 5, 2026-11-16).
+ * Which bundles a search may draw from (Meilenstein 5).
  *
  * Before: `readers` in each manifest was checked when a reference or an
  * inclusion was committed, but no search consulted it — `visibleSearchSpace`
@@ -29,7 +29,7 @@ function bundle(path: string, readers: string[]): BundleInfo {
   };
 }
 
-// As in the older demo (removed 2026-11-18): `menschen` holds only the editor.
+// `menschen` holds only the editor.
 const ROLES = new RoleRegistry({
   team: ["agent", "human"],
   menschen: ["human"],
@@ -56,11 +56,8 @@ describe("readableBundlesFor: the reader circle, per principal", () => {
         "bnd_bundles_personal",
       ],
     ],
-    // Until 2026-11-17 an unknown name read nothing: `everyone` meant every
-    // *known* principal (agent, human). Since persons exist (ADR 0011),
-    // `everyone` means everyone who asks; a name without groups reads
-    // exactly what is for `everyone`. Changed on purpose, as announced in
-    // the earlier version of this row.
+    // `everyone` means everyone who asks (ADR 0011); a name without groups
+    // reads exactly what is for `everyone`.
     ["someone-else", ["bnd_bundles_foundation"]],
   ])("%s reads %j", (principal, expected) => {
     expect(readableBundlesFor(MAP, principal).ids).toEqual(expected);
@@ -169,10 +166,8 @@ describe("persons (ADR 0011): the reader circle by a person's groups", () => {
   });
 });
 
-// Until 2026-11-18 this block checked inclusions through
-// `assertInclusionsLegal`. Inclusions are retired (ADR 0017); the comparison
-// by group name it relied on (`covers`) stays, for the repository scope
-// warning, and is asserted directly here.
+// The comparison by group name (`covers`), for the repository scope
+// warning, asserted directly.
 describe("reader circles compared by group name, with sign-in (ADR 0011, point 9)", () => {
   // With sign-in, schema/roles.md declares the groups without members: the
   // identity provider knows who is in them, taflux does not.
@@ -194,9 +189,9 @@ describe("reader circles compared by group name, with sign-in (ADR 0011, point 9
   });
 
   it("refuses a target that leaves a reader group out, although nobody's members are known", () => {
-    // Before 2026-11-17, `covers` compared members only: groups without
-    // members expanded to nobody, and this inclusion passed. Every check
-    // built on `covers` would have let everything through with sign-in.
+    // Comparing members only, groups without members would expand to
+    // nobody and this would pass: every check built on `covers` would let
+    // everything through with sign-in.
     expect(SIGNED_IN.covers(of("c"), of("a"))).toBe(false);
     expect(SIGNED_IN.covers(["projekt-d"], ["projekt-c"])).toBe(false);
     expect(SIGNED_IN.uncovered(["projekt-d"], ["projekt-c"])).toEqual([

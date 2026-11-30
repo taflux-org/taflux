@@ -126,7 +126,7 @@ describe("§3.1: Back leads to where one decided to go", () => {
       "push",
     ],
     ["search text or filter changed", "refine", all, all, false, "replace"],
-    // Not in §3.1 as written; decided 2026-10-03.
+    // Not in §3.1 as written.
     [
       "another context on the results page",
       "switch-context",
@@ -186,8 +186,7 @@ describe("§3.1: Back leads to where one decided to go", () => {
       true,
       "replace",
     ],
-    // Until step 7 a hit opened beside the note, in the same note, was a
-    // replace; the list no longer stands beside the note. The one way left
+    // The list does not stand beside the note. The one way
     // from a note to a section by «open-hit» is the settings' «open note»
     // link: a deliberate move, so Back returns from it.
     [

@@ -13,9 +13,9 @@ import { auditPathFor } from "../src/audit.js";
 import { KGI_ALL } from "./helpers.js";
 
 /**
- * Precedence between two rules (docs/entwurf/vorrang.md, decided 2026-11-09), on
+ * Precedence between two rules (docs/entwurf/vorrang.md), on
  * the demo tree «Ingenieurbüro» (built once per run,
- * kgi-tree.global-setup.ts; until 2026-11-18 the older demo):
+ * kgi-tree.global-setup.ts):
  *
  *  - no confirmation while a contradiction to a current section is open;
  *  - resolve_contradiction turns it into an exception, a supersession, or
@@ -26,13 +26,11 @@ import { KGI_ALL } from "./helpers.js";
  *    (ADR 0017).
  *
  * The demo's open case: project B's escape route (40 m with sprinklers)
- * contradicts the rule in `brandschutz` (35 m). Set up in beforeEach, as
- * the older demo had it: project B's note is confidential, the rule is a
- * recommendation, and project A decided an exception to the rule
- * («Entscheid Projektleitung A») — since 2026-11-18 by naming the
- * contradiction and resolving it, the only way to an exception. Until
- * 2026-11-18 project B and A included `brandschutz`, and that decided which
- * outcomes were allowed; inclusions are retired (ADR 0017).
+ * contradicts the rule in `brandschutz` (35 m). Set up in beforeEach:
+ * project B's note is confidential, the rule is a recommendation, and
+ * project A decided an exception to the rule («Entscheid Projektleitung A»)
+ * by naming the contradiction and resolving it, the only way to an
+ * exception.
  */
 
 const INTERN = "projekte/projekt-b/fluchtwege.md";
@@ -96,8 +94,7 @@ beforeEach(async () => {
         patch: { classification: "confidential" },
       },
     ],
-    // Until 2026-11-18 set directly as `ausnahme_von`; an exception now
-    // arises only from resolving a contradiction (ADR 0018).
+    // An exception arises only from resolving a contradiction (ADR 0018).
     [
       "set_relation",
       {
@@ -184,9 +181,8 @@ describe("no confirmation while a contradiction is open", () => {
     }
     // The refusals wrote nothing.
     expect([await readFile(join(root, INTERN), "utf8"), await readFile(join(root, REISEN), "utf8")]).toEqual(before);
-    // Until 2026-11-27 this read «unconfirmed»: project B's contradiction
-    // had reopened the rule in brandschutz. Since ADR 0048 (point 1) an
-    // edge reopens nothing, so the rule keeps what it had; the open
+    // An edge reopens nothing (ADR 0048, point 1), so the rule keeps what
+    // it had; the open
     // contradiction only blocks a new confirmation of either side. That
     // an edge leaves a confirmed rule confirmed: edge-review.test.ts.
     expect(await trustOf(REISEN, LANGE)).toBe(trustBefore);
@@ -238,8 +234,7 @@ describe("an agent's suspicion counts too (decision 2)", () => {
 
 describe("list_vocabulary passes the roles on", () => {
   it("so a client can tell contradictions and exceptions apart", async () => {
-    // Missing before 2026-11-09: the editor then never marked the demo's
-    // contradiction (found by the user in the review list).
+    // Without the roles the editor cannot mark the demo's contradiction.
     const r = await call("human", "list_vocabulary", {});
     const roles = Object.fromEntries(
       (r.structuredContent!["terms"] as any[])
@@ -250,20 +245,16 @@ describe("list_vocabulary passes the roles on", () => {
       widerspricht: "contradiction",
       ausnahme_von: "exception",
       ersetzt: "supersedes",
-      // Since 2026-11-18 (ADR 0018).
+      // ADR 0018.
       verfeinert: "refinement",
-      // Since 2026-11-23 (ADR 0036): «both hold, each for itself».
+      // ADR 0036: «both hold, each for itself».
       anders_geregelt_in: "parallel",
     });
   });
 });
 
 describe("list_relations says what resolving could look like", () => {
-  // Until 2026-11-18: «suggests the including bundle, and offers only what
-  // the bundle rules allow». Project B included brandschutz, so B was
-  // suggested as the winner and only B could be the exception; brandschutz
-  // could not name B's rule as its successor. Inclusions are retired
-  // (ADR 0017): no winner is suggested, every outcome is allowed.
+  // No winner is suggested, every outcome is allowed (ADR 0017).
   it("suggests no winner, names what the structure can tell, and offers every outcome", async () => {
     const r = await call("human", "list_relations", {
       file: INTERN,
@@ -309,8 +300,6 @@ describe("resolve_contradiction", () => {
     // Across bundles (Projekt B → brandschutz) the exception carries its
     // request and approval by the person who resolved, bound to both texts
     // (ADR 0047, point 8; docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7).
-    // Until 2026-11-26 the edge ended after its note: it held for good, also
-    // after either text changed.
     expect(text).toContain(
       `edges: [{ type: ausnahme_von, to: ${BRANDSCHUTZ}:${LANGE}, state: confirmed, note: Entscheid GL vom 12.11.2026, approval: { requested: { by: human:test.alle, `,
     );
@@ -330,10 +319,7 @@ describe("resolve_contradiction", () => {
     expect(await trustOf(REISEN, LANGE)).toBe("confirmed");
   });
 
-  // Until 2026-11-18: «refuses an exception from the general to the
-  // specific» (`exception_direction`): an exception could only point from
-  // the including bundle into the included one. Inclusions are retired
-  // (ADR 0017); the exception edge itself says which rule is the exception.
+  // The exception edge itself says which rule is the exception (ADR 0017).
   it("an exception may point either way: the edge says which rule is the exception", async () => {
     const r = await call("human", "resolve_contradiction", {
       file: INTERN,
@@ -363,8 +349,8 @@ describe("resolve_contradiction", () => {
         `id: ${INTERN_ID}, [^\\n]*validity: superseded, superseded_by: ${BRANDSCHUTZ}:${LANGE}, retention: history`,
       ),
     );
-    // Until 2026-11-18 brandschutz could not point into project B, so no
-    // supersession edge was written there. Since ADR 0017 it is.
+    // brandschutz may point into project B (ADR 0017): the supersession
+    // edge is written there.
     expect(await readFile(join(root, REISEN), "utf8")).toMatch(
       /type: ersetzt, to: bnd_1c00b1:sec-18d2af/,
     );
@@ -418,8 +404,7 @@ describe("set_relation keeps a pair open or decided, across files", () => {
     expect(reason(r)).toBe("pair_conflict");
   });
 
-  // Until 2026-11-18 the circle was built with two direct `ausnahme_von`
-  // edges. An exception now arises only from resolving (ADR 0018), and two
+  // An exception arises only from resolving (ADR 0018), and two
   // sections cannot be both open and decided, so the circle needs three.
   it("refuses a circle of exceptions between two files", async () => {
     const SPESEN = "brandschutz/brandabschnitte.md";
@@ -640,12 +625,10 @@ describe("search hits say who wins", () => {
   });
 });
 
-describe("a far side the asker may not read is left out (reader circle, 2026-11-16)", () => {
+describe("a far side the asker may not read is left out (reader circle)", () => {
   it("an agent for a person who may not read project B sees no contradiction from there; one who may, does", async () => {
-    // Before 2026-11-16 the hint named the far side's address, title and
-    // note to everyone, whatever the far bundle's `readers` said. Until
-    // 2026-11-18 this narrowed a bundle of the older demo to people only;
-    // with sign-in the reader is a person, here one outside project B.
+    // The hint must not name the far side's address, title and note to
+    // everyone, whatever the far bundle's `readers` say.
     const query = { query: QUERY, limit: 20 };
     const agent = await call(
       "agent",
@@ -670,7 +653,7 @@ describe("a far side the asker may not read is left out (reader circle, 2026-11-
         other: `${ALPHA}#${ANREISE}`,
       }),
     ]);
-    // Since 2026-11-18 (ADR 0017): that there is more is said, by kind and
+    // ADR 0017: that there is more is said, by kind and
     // number only.
     expect(lange.precedence_hidden).toEqual([{ kind: "contradicts", count: 1 }]);
 
@@ -710,7 +693,7 @@ describe("an edge into a bundle the asker may not read is counted, not named (AD
     expect(seen).not.toContain("Shed-Dach");
   });
 
-  it("read_note: counted per section on request, for the editor's result list (2026-11-19)", async () => {
+  it("read_note: counted per section on request, for the editor's result list", async () => {
     // The editor builds its result list from read_note, not from the
     // search; it knows the edges between notes it may read, not the one
     // that comes FROM project E. Kind and count only, as in the search.

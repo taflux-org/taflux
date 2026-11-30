@@ -101,7 +101,7 @@ export type AuditEntry =
     }
   | {
       /**
-       * One run of the rolling review cycle (2026-11-19, review-cycle.ts),
+       * One run of the rolling review cycle (review-cycle.ts),
        * also a run that reopened nothing. Bundle paths and numbers only.
        */
       kind: "review_cycle";
@@ -201,7 +201,7 @@ export class FileAuditLog implements AuditPort {
 }
 
 /**
- * Who changed what (decided 2026-11-17): only when `schema/repo.md` says
+ * Who changed what: only when `schema/repo.md` says
  * `audit_person: changes`, only for writes, never for searches.
  *
  * Kept apart from the log above, in `.taflux/audit/person/<date>.jsonl`, for

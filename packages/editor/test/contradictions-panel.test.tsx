@@ -6,7 +6,7 @@ import { I18nProvider } from "../src/lib/i18n.js";
 import { fakeAdapter } from "./helpers.js";
 
 /**
- * The admin's list «Contradictions» (ADR 0037, 2026-11-23), under «Index
+ * The admin's list «Contradictions» (ADR 0037), under «Index
  * and import» → «?». What the server answers (`list_open_contradictions`)
  * is shown as it comes: the pairs nobody can resolve first, with what would
  * let a group, then those a group can resolve; an end the admin may not

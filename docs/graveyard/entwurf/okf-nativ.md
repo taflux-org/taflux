@@ -1,6 +1,6 @@
 # Bauvorlage: OKF-nativer Header
 
-*Arbeitsanweisung für den Umbau von Sidecar-Datei auf OKF v0.2-Frontmatter mit `taflux:`-Erweiterung. Grundlage: Entscheidungen vom 2026-11-03. Es gibt keinen Bestand; es wird nichts migriert.*
+*Arbeitsanweisung für den Umbau von Sidecar-Datei auf OKF v0.2-Frontmatter mit `taflux:`-Erweiterung. Grundlage: Entscheidungen. Es gibt keinen Bestand; es wird nichts migriert.*
 
 DAFÜR: npm kommando zum Löschen und Aufbau von Demo Daten - wie Du das machst - obliegt Deiner Verantwortung.
 - mindestens 5 maximal 10 Dateien mit je einem bis max. 10 Absätzen. Maximale Hierarchietiefe der Absätze ist drei.
@@ -103,7 +103,7 @@ Eine Zeile je Überschrift mit Abschnitts-ID, in **fester Schlüsselreihenfolge*
 | 16 | `ai_review` | nein | `{ status, checked_at, evidence, chain }` (M6) |
 | 17 | `frame` | nein | Autonomie-Rahmen `{ features, hash }` (M6) |
 | 18 | `proposed_changes` | nein | `[{ key, from, to, reason, at }]` |
-| 19 | `edges` | nein | `[{ type, to, state }]`, `type` aus dem geschlossenen Kantenvokabular. *Nachtrag 2026-11-09: zusätzlich `note?` (eine Zeile, höchstens 200 Zeichen), siehe Konzept «Typisierte Kanten».* |
+| 19 | `edges` | nein | `[{ type, to, state }]`, `type` aus dem geschlossenen Kantenvokabular, dazu `note?` (eine Zeile, höchstens 200 Zeichen), siehe Konzept «Typisierte Kanten». |
 
 Die Reihenfolge der Zeilen folgt der Reihenfolge der Überschriften in der Datei.
 
@@ -193,7 +193,7 @@ In dieser Reihenfolge; jeder Fehlschlag lehnt ab.
 5. Kanonische Form (§2.4): Round-Trip byte-gleich.
 6. Ableitungen (§3.3): abgeleitete Felder gleich Neuberechnung.
 7. Autorenschaft (§4).
-8. Bundle-Regeln wie bisher (Sichtbarkeit, Inklusion, Verweise). *Inklusion und die Verweisregel sind seit 2026-11-18 entfallen (ADR 0017).*
+8. Bundle-Regeln (Sichtbarkeit, Verweise; ADR 0017).
 
 <a id="tfx-984f3ca"></a>
 ## 6. Export: Filtern statt Übersetzen
@@ -230,7 +230,7 @@ taflux demo init --from <git-url>  # klont das veröffentlichte Demo-Repository
   - je ein Kantentyp, davon eine `ausnahme_von` über Dateigrenzen;
   - Recherche-Quelle mit `researched_at`/`query`; importierter Abschnitt mit `origin: import` und Herkunftszeiger;
   - eine Datei mit *machine-confirmed*-Abschnitt (als Fixture, auch wenn M6 noch nicht läuft);
-  - eine Inklusion `alpha → foundation` und eine widersprüchliche Regel zwischen zwei gleichrangig eingeschlossenen Bundles. *(Inklusionen seit 2026-11-18 entfallen, ADR 0017; die alte Demo seit 2026-11-18 ersetzt.)*
+  - eine Inklusion `alpha → foundation` und eine widersprüchliche Regel zwischen zwei gleichrangig eingeschlossenen Bundles. *(Inklusionen entfallen, ADR 0017; die alte Demo ersetzt.)*
 - Am Ende druckt der Befehl drei Beispielaufrufe (`grep`, `taflux export`, MCP-Suche), die zeigen, was das Demo vorführt.
 
 ## 8. Pflichtfälle (Tests)
@@ -284,12 +284,12 @@ Betroffene Stellen:
 
 *Vor dem Bau beim Code-Lesen zu klären und in diese Vorlage nachzutragen: (a) die bestehende Text-Normalisierung für den Hash, (b) wie der Bestätigungsvorgang heute als solcher markiert wird, (c) welche Panels Sidecar-Felder direkt lesen.*
 
-### Antworten aus dem Code-Lesen (2026-11-08)
+### Antworten aus dem Code-Lesen
 
 **(a) Text-Normalisierung für den Hash.** Dieselbe wie der frühere Bestätigungsanker (`confirmation.ts`, `reviewed_body_hash`): Zeilenenden CRLF → LF, dann `trim()`, SHA-256 über den Abschnittstext ohne Überschrift. `B` wird jetzt mit Präfix `sha256:` geschrieben (`derive.ts`, `bodyHash`). Folge: Zeilenenden und Leerzeilen am Rand entwerten keine Bestätigung, jede andere Änderung schon. Die Überschrift gehört nicht zu `B`; eine geänderte Überschrift wiedereröffnet den Abschnitt (`reopened.reason: heading` — ein sechster Grund neben den fünf aus §2.3).
 
-**Nachtrag 2026-11-09 (Linkadressen).** Neue Bestätigungen speichern nicht mehr `B`, sondern `anchorHash`: `B` über den Text, in dem jedes Linkziel auf einen Abschnitt (`](…sec-…)`) auf die Abschnitts-ID gekürzt ist. Abschnitts-IDs sind eindeutig, also bleibt der Inhalt gleich gebunden; nur die Adresse (Datei, Bundle) zählt nicht mehr. Grund: Verschieben schreibt Links in anderen Notizen auf die neue Adresse um, ohne deren Prüfung aufzuheben. Ein Eintrag zählt, wenn sein Hash `B` oder `anchorHash` des Textes ist; ältere Einträge (genaues `B`) bleiben gültig, `verified` bleibt append-only.
+**Linkadressen.** Bestätigungen speichern nicht `B`, sondern `anchorHash`: `B` über den Text, in dem jedes Linkziel auf einen Abschnitt (`](…sec-…)`) auf die Abschnitts-ID gekürzt ist. Abschnitts-IDs sind eindeutig, also bleibt der Inhalt gleich gebunden; nur die Adresse (Datei, Bundle) zählt nicht mehr. Grund: Verschieben schreibt Links in anderen Notizen auf die neue Adresse um, ohne deren Prüfung aufzuheben. Ein Eintrag zählt, wenn sein Hash `B` oder `anchorHash` des Textes ist; ältere Einträge (genaues `B`) bleiben gültig, `verified` bleibt append-only.
 
-**(b) Wie der Bestätigungsvorgang als solcher markiert wird.** Heute über die Prozessgrenze, nicht über ein Token: Das Editor-Backend läuft als `actor: human`, der MCP-Prozess der Agenten als `agent`; `confirm_section` ist app-only und verlangt einen benannten `operator` in `schema/repo.md`. Beim Umbau beibehalten und dem Gate bekannt gemacht: Die Schreibpfade übergeben `Authorship { actor, confirming, internalRun }` im selben Prozess an `runCommitGate`; neue `human:`-Einträge und `classification_confirmed_at` sind nur bei `confirming`, `process:`-Einträge nur bei `internalRun` zulässig, und keiner darf entfernt oder geändert werden. Ein Review-Token gibt es noch nicht. **Für den nächsten Meilenstein (Team-Funktionen, Authentisierung) als Todo vermerkt** (`todo.md` K): Mit Authentisierung muss die Markierung über die Prozessgrenze reisen, gebunden an Person, Abschnitt und Fassungs-Hash.
+**(b) Wie der Bestätigungsvorgang als solcher markiert wird.** Heute über die Prozessgrenze, nicht über ein Token: Das Editor-Backend läuft als `actor: human`, der MCP-Prozess der Agenten als `agent`; `confirm_section` ist app-only und verlangt einen benannten `operator` in `schema/repo.md`. Beim Umbau beibehalten und dem Gate bekannt gemacht: Die Schreibpfade übergeben `Authorship { actor, confirming, internalRun }` im selben Prozess an `runCommitGate`; neue `human:`-Einträge und `classification_confirmed_at` sind nur bei `confirming`, `process:`-Einträge nur bei `internalRun` zulässig, und keiner darf entfernt oder geändert werden. Ein Review-Token gibt es noch nicht. **Für den nächsten Meilenstein (Team-Funktionen, Authentisierung) als Todo vermerkt**: Mit Authentisierung muss die Markierung über die Prozessgrenze reisen, gebunden an Person, Abschnitt und Fassungs-Hash.
 
 **(c) Welche Panels Sidecar-Felder direkt lasen.** Der Editor las sie nicht aus Dateien, sondern als `state` aus `structuredContent` von `read_note`, `list_review_queue` und `search_knowledge` — aber feldgenau: `AxesPanel` (`trust`, `status`, `last_reviewed`, «Wieder zur Prüfung» als `trust`-Patch), `NotePanel` (`trust` für den Bestätigen-Knopf, `previous_body`, `relations[].change/note` für ausstehende Kanten, Bestätigen als `set_section_state { trust: confirmed }`), `RelationsPanel` (`status`, `mirror`, `change`, `note`), `ResultList` (`relations` für die Widerspruchsmarke, `status`, `trust`), `App` und `query.ts` (`last_reviewed`, `trust` als Achse «Geprüft»). Umgestellt auf `state.validity`, `derived.trust`/`derived.last_reviewed`, `previous_body` auf Abschnittsebene, `edges` mit `state` und `confirm_section` mit `seen_classification`. Die Widerspruchsmarke wird über den ganzen Bestand gerechnet, weil die Kante nur noch bei ihrem Eigentümer steht; «Erwähnt von» liefert der Server aus dem Index.

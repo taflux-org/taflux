@@ -17,7 +17,7 @@ import { KGI_ALL, connectAs, makeBundle, type Bundle } from "./helpers.js";
 
 /**
  * The write does not wait for the index service's pass; the next read does
- * (ADR 0039, 2026-11-23). And a pass asks git less (same day).
+ * (ADR 0039). And a pass asks git less (same day).
  *
  * Tripwires: they fail when a write waits for its pass again, when a read
  * no longer waits for it, or when a small pass reads the bundle manifests
@@ -214,8 +214,7 @@ describe("git processes of a small pass (the demo)", () => {
       })) as { isError?: boolean };
       expect(r.isError, JSON.stringify(r)).toBeFalsy();
       await testIndexHarness()!.settled(root);
-      // Until 2026-11-23: 18 (16 manifests and the roles, one process
-      // each), 4 and 4 (two spaces, the section locator, the directory).
+
       expect(count.manifests).toBe(0);
       expect(count.diff).toBe(1);
       expect(count.hasCommit).toBeLessThanOrEqual(1);

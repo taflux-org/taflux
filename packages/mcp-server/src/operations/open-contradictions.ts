@@ -16,7 +16,7 @@ import type { Directory } from "../directory.js";
 import { loadVocabulary } from "./write-path.js";
 
 /**
- * The admin's list «Contradictions» (ADR 0037, decided 2026-11-23): how
+ * The admin's list «Contradictions» (ADR 0037): how
  * many open contradictions stand between which bundles, which groups can
  * resolve them, and, where none can, what would let one.
  *

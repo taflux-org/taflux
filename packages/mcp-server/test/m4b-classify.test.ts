@@ -48,8 +48,7 @@ async function listen(trustSpace?: string): Promise<void> {
   });
   // Only 127.0.0.1, the address the requests go to. Listening on every
   // address, macOS can hand out a port another program holds on 127.0.0.1;
-  // the request then reached that program (an HTTP/2 answer, seen
-  // 2026-11-26 in `pnpm test:leak`).
+  // the request then reaches that program (an HTTP/2 answer).
   await new Promise<void>((resolve) => {
     httpServer = app.listen(0, "127.0.0.1", () => {
       const addr = httpServer.address();
@@ -115,8 +114,7 @@ describe("POST /classify", () => {
     ).toBe("local");
   });
 
-  // Until 2026-11-20 the cloud endpoint answered too, by asking the index
-  // service. It may no longer call into the closed area (Entscheid 24), and
+  // The cloud endpoint may not call into the closed area (Entscheid 24), and
   // its own index has already omitted the secret sections: it cannot see
   // what it is being asked about and would answer `public` with total
   // confidence. So it answers the most closed space, every time; a gate
@@ -214,8 +212,8 @@ describe("classify touches no Git", () => {
     );
     await chmod(`${bin}/git`, 0o755);
 
-    // The index service reads git to fill the databases (since 2026-11-20
-    // in the test process too); that happens before the first request,
+    // The index service reads git to fill the databases; that happens before
+    // the first request,
     // as in the deployment, where it runs in its own container. The claim
     // is about the request: answering it invokes no git.
     await listen("local");

@@ -1,11 +1,10 @@
 # Bauplan: Eingang je Bundle (Variante c)
 
 Der Entscheid steht in ADR 0013
-([`adr/0013-eingang-je-bundle.md`](../adr/0013-eingang-je-bundle.md)); hier die Einzelheiten.
+([`adr/0013-eingang-je-bundle.md`](../../adr/0013-eingang-je-bundle.md)); hier die Einzelheiten.
 
-Stand 2026-11-17. Entschieden vom Nutzer am selben Tag («Eingang (c)»,
-«Ja bauen!»). Vorgeschichte: `docs/uebergabe/todo.md`, Eintrag zum Eingang; der
-alte Eingang war ein einziges Bundle `inbox`, das alle neuen Notizen
+Entschieden vom Nutzer («Eingang (c)»,
+«Ja bauen!»). Vorgeschichte: Der alte Eingang war ein einziges Bundle `inbox`, das alle neuen Notizen
 aufnahm.
 
 ## Warum
@@ -66,7 +65,7 @@ Einordnen ohnehin lesen dürfen.
 - Gibt es kein Bundle namens `inbox`, ist der allgemeine Eingang wie
   bisher ein Ordner `inbox` im ersten Bundle (mit dessen Leserkreis).
   Das ist die alte Rückfallregel; sie bleibt, bis jemand sie anders
-  entscheidet (`docs/uebergabe/todo.md`).
+  entscheidet.
 - Der Name `inbox` für den Ordner ist damit in jedem Bundle reserviert.
 
 ## Wo im Code

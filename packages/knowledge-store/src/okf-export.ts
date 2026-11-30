@@ -29,7 +29,7 @@ import {
 import { withSections } from "./note-state.js";
 
 /**
- * Export of a bundle as OKF v0.2 (docs/entwurf/okf-nativ.md#tfx-984f3ca): FILTERING, not
+ * Export of a bundle as OKF v0.2 (ADR 0068, point 12): FILTERING, not
  * translating.
  *
  * Every file in the repository already is an OKF concept with honest native
@@ -183,8 +183,8 @@ export function exportNote(
   );
   // `last_change` names who changed a section last (ADR 0020). It serves
   // the four-eyes check inside taflux and nothing outside; it would hand a
-  // person's name (or pseudonym) to every receiver. Decided 2026-11-18: it
-  // never leaves the house. So a note that carries one is not passed
+  // person's name (or pseudonym) to every receiver. So it never leaves the
+  // house. So a note that carries one is not passed
   // through byte for byte, even in an open export.
   const namesAuthors = note.sections.some((s) => s.last_change !== undefined);
   // ADR 0047 (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7): an

@@ -103,7 +103,7 @@ describe("the fingerprint covers title, text and classification", () => {
   });
 });
 
-describe("the OKF export leaves last_change out (decided 2026-11-18)", () => {
+describe("the OKF export leaves last_change out", () => {
   // It names a person (or a pseudonym) and serves only the four-eyes check
   // inside taflux. Before, an open export was byte-identical with the
   // repository for every note; now for every note without the field, and

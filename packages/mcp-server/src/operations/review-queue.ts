@@ -74,7 +74,7 @@ export interface ReviewQueueResult {
  */
 /**
  * What the review list needs of one section, taken from its file header
- * (Schritt 10, 2026-11-21). The index service stores it in the directory
+ * (Schritt 10). The index service stores it in the directory
  * (`catalog.sections.review`) for every current section outside quarantine,
  * so the list is built without reading the files; for a file changed since
  * the directory's marker it is taken from the file as before. Texts are
@@ -105,7 +105,7 @@ export function reviewFactsOfFile(md: string): Map<string, ReviewFacts> {
 
 /**
  * The same from a file parsed already (`parseDocument`), for the index
- * service, which parses each note once (Schritt 10, 2026-11-21).
+ * service, which parses each note once (Schritt 10).
  */
 export function reviewFactsOfParsed(parsed: ParsedDocument): Map<string, ReviewFacts> {
   const doc = addressableView(parsed);
@@ -233,16 +233,16 @@ export async function listReviewQueueOp(
     readable?: string[];
     /**
      * The bundles whose items the asker may see ('' for files outside
-     * every bundle); absent: every item. Applied before `limit` (Aufgabe C,
-     * 2026-11-23): until then the tool cut the list first and dropped the
-     * unreadable items after, so `limit: 20` could return fewer than 20
-     * items although more were waiting. The count of held-back imports
+     * every bundle); absent: every item. Applied before `limit`: cutting
+     * the list first and dropping the unreadable items after would let
+     * `limit: 20` return fewer than 20 items although more are waiting.
+     * The count of held-back imports
      * stays over `readable`.
      */
     readableItems?: string[];
   } = {},
   /**
-   * Since Schritt 7 (2026-11-21): only the files with a section for the
+   * Since Schritt 7: only the files with a section for the
    * list (directory) and the notes waiting in an inbox (by name, no read),
    * plus every file changed since the directory's marker. Without it,
    * every file, as before.
@@ -278,7 +278,7 @@ export async function listReviewQueueOp(
   const mayList = (rel: string): boolean =>
     !itemsIn || itemsIn.has(bundles.bundleOf(rel)?.bundle_id ?? "");
 
-  // With a limit, the page from the database (Aufgabe C, 2026-11-23): the
+  // With a limit, the page from the database (Aufgabe C): the
   // first `limit` items in the list's order, cut there, plus the items of
   // the files changed since the directory's marker, read from disk and
   // sorted in below. Measured at 20 000 notes (60 000 sections waiting),
@@ -343,7 +343,7 @@ export async function listReviewQueueOp(
     if (!isKnowledgeFile(rel)) continue;
     const md = await fs.readFile(rel);
     if (md === null) continue;
-    // Every inbox: the general one and each bundle's own (2026-11-17).
+    // Every inbox: the general one and each bundle's own.
     if (isInboxFile(rel, bundles)) {
       const note = noteStateOf(parseDocument(md));
       inbox.push({
@@ -385,8 +385,8 @@ export async function listReviewQueueOp(
 }
 
 /**
- * The notes waiting in an inbox, for the editor (`list_inbox`, Aufgabe C,
- * decided 2026-11-23): the bundle tree and the window «Einordnen» showed
+ * The notes waiting in an inbox, for the editor (`list_inbox`, Aufgabe C): the
+ * bundle tree and the window «Einordnen» showed
  * only `inbox` of `list_review_queue`, and for it the server worked out
  * every waiting section (1.1–1.3 s at 20 000 notes, 60 000 waiting). Here
  * only the inbox notes are read: with a usable directory its candidates

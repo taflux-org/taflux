@@ -1,10 +1,9 @@
 # Entwurf: Demo «Ingenieurbüro» realistisch ausbauen
 
-**Stand:** Entwurf 2026-11-24, vom Nutzer freigegeben, Bau begonnen (§11). Anforderungen
+**Stand:** Entwurf, vom Nutzer freigegeben, Bau begonnen (§11). Anforderungen
 (§2) und Entscheide (§5, §10) vom Nutzer; §6–§9 von Claude entworfen und
-vom Nutzer übernommen. Vorrang (Nutzer, 2026-11-24): kommt zusammen mit den Prüf-Suchen
-und der Untergrenze als Nächstes, vor «Top 10 dringend» in
-`docs/uebergabe/todo.md`.
+vom Nutzer übernommen. Vorrang: kommt zusammen mit den Prüf-Suchen
+und der Untergrenze als Nächstes, vor den übrigen offenen Punkten.
 
 <a id="tfx-1b7e2c4"></a>
 ## 1. Anlass
@@ -13,7 +12,7 @@ Die Demo «Ingenieurbüro» (`taflux demo init --scenario ingenieurbuero`,
 [demo-ingenieurbuero.md](demo-ingenieurbuero.md),
 `packages/mcp-server/src/demo/fixture-ingenieurbuero.ts`) hat rund 40
 Notizen mit zusammen 43 Abschnitten, fast jede Notiz einen Abschnitt mit
-ein bis zwei Sätzen. Der Nutzer (2026-11-24): «Mit der heutigen Demo kann
+ein bis zwei Sätzen. Der Nutzer: «Mit der heutigen Demo kann
 ich kaum etwas zeigen, 40 Mini-Notizen, da denkt mein Gegenüber, es ist
 nicht mal annähernd ein MVP vorhanden.»
 
@@ -23,7 +22,7 @@ Reranker und Untergrenze prüfen kann
 §8, Zahlen erst nach Messung).
 
 <a id="tfx-4d09a6e"></a>
-## 2. Anforderungen (Nutzer, 2026-11-24)
+## 2. Anforderungen
 
 - **30 bis 400 Dateien**; 400 ist die obere Grenze. Nicht viel mehr
   Dateien, sondern **mehr Inhalt je Datei**.
@@ -59,7 +58,7 @@ Der Bau läuft über die normalen Schreibwege (`generate.ts`). Bei rund
 das ist zu messen.
 
 <a id="tfx-2e9b7f0"></a>
-## 5. Entscheide (Nutzer, 2026-11-24)
+## 5. Entscheide
 
 Alle Empfehlungen übernommen, dazu ein Auftrag (§6–§9):
 
@@ -164,8 +163,7 @@ Bild, das man zeigt:
     du nicht lesen darfst. Auflösen kann das jemand, der beide Abschnitte
     lesen darf.» Andrea Keller (GL) löst auf, als Ausnahme: Der Beschluss
     hat Vorrang, wo er gilt. Dazu der Fall «Länge der Fluchtwege» gegen
-    Schulanlage Rietli (lokal gegen übergreifend: blockiert seit
-    2026-11-27 nur die Regel von Rietli, die Brandschutz-Regel lässt sich
+    Schulanlage Rietli (lokal gegen übergreifend: blockiert nur die Regel von Rietli, die Brandschutz-Regel lässt sich
     bestätigen, [ADR 0049](../adr/0049-projektregel-blockiert-keine-firmenregel-geltung-nur-am-bundle.md)). Lukas
     Meier sieht, dass er nicht auflösen darf und was ihm fehlt; Thomas
     Wyss (Brandschutz-Fachmann im Team Rietli) löst als Ausnahme auf:
@@ -242,7 +240,7 @@ Entscheidung, Erfahrung. Klassifizierung gemischt (`public`, `internal`,
 - Mindestens 2 Einträge im Eingang bzw. in der Quarantäne.
 
 <a id="tfx-38f54e2"></a>
-## 10. Entschieden (Nutzer, 2026-11-24, alle nach Empfehlung)
+## 10. Entschieden (alle nach Empfehlung)
 
 1. **Sprechende Pfade und Gruppen** in der grossen Grösse (§6):
    `projekte/sonnenhalde`, `team-sonnenhalde` usw. Die kleine Grösse
@@ -257,7 +255,7 @@ Entscheidung, Erfahrung. Klassifizierung gemischt (`public`, `internal`,
    Nach jeder Lieferung prüft der Nutzer den Text.
 
 <a id="tfx-b9aaa0d"></a>
-## 11. Entschieden zum Bau (Nutzer, 2026-11-24, alle nach Empfehlung)
+## 11. Entschieden zum Bau (alle nach Empfehlung)
 
 1. **Ablage des Texts.** Eine Markdown-Datei je Notiz unter
    `packages/mcp-server/demo/gross/<bundle>/<datei>.md`, gleicher Pfad
@@ -295,7 +293,7 @@ Entscheidung, Erfahrung. Klassifizierung gemischt (`public`, `internal`,
    seine Brandschutz-Regeln selbst bestätigt.
 
 <a id="tfx-ae346ec"></a>
-## 12. Entschieden: Demo mit Rauthy und Keycloak (Nutzer, 2026-11-24)
+## 12. Entschieden: Demo mit Rauthy und Keycloak
 
 **Anlass:** Beim Ausprobieren von Szenario 15 mit Rauthy konnte Thomas
 Wyss seinen eigenen Abschnitt bestätigen. Der Generator schreibt die
@@ -325,11 +323,11 @@ Dev-Login.
    Der Text kommt in Teilen zur Prüfung (zuerst die Projekte, dann der
    Rest), zurückgeschrieben wird am Ende. Zum Schluss führt der Nutzer die
    Szenarien mit Rauthy vor.
-3. **Die Befunde vom Ausprobieren** stehen in `docs/uebergabe/todo.md`
-   (Abschnitt Z); der veraltete Startbefehl in `docker/auth/README.md`
+3. **Die Befunde vom Ausprobieren** stehen in der Liste der offenen
+   Punkte; der veraltete Startbefehl in `docker/auth/README.md`
    wird mit `c31` behoben.
 
-**Beim Bau festgestellt (2026-11-24), vom Entwurf abweichend:**
+**Beim Bau festgestellt, vom Entwurf abweichend:**
 
 - **Szenario 16 im Bundle `administration`, nicht `akquise`.** Ablegen
   heisst in das Bundle schreiben; `akquise` pflegt die Geschäftsleitung,
@@ -348,7 +346,7 @@ Dev-Login.
   Was ein Agent bekommt und was ausgelassen wurde, entsteht erst, wenn ein
   Agent sucht.
 
-**Text, entschieden 2026-11-25 (Nutzer):** im Mittel 2,5 bis 4 Abschnitte
+**Text, entschieden (Nutzer):** im Mittel 2,5 bis 4 Abschnitte
 je Datei, mindestens ein Fünftel der Dateien mit mehr als 4, mindestens
 drei Dateien mit mehr als 7 Abschnitten auf zwei Ebenen. Gebaut: 184
 Dateien, 526 Abschnitte (Mittel 2,86), 46 Dateien (25 %) mit mehr als 4,
@@ -360,10 +358,10 @@ Geprüft in `packages/mcp-server/test/demo-content.test.ts`.
 Notiz parste. Seit ADR 0042 sind es rund 7 Minuten (1 616 Commits). Der
 Rest kommt daher, dass der Generator ohne Suchindex läuft und beim
 Bestätigen alle Notizen nach eingehenden Kanten durchsucht; der Server im
-Betrieb startet nur mit Suchindex. So belassen (Nutzer, 2026-11-25).
+Betrieb startet nur mit Suchindex. So belassen.
 
 <a id="tfx-b86f4b1"></a>
-## 13. Entschieden: Wer die Widersprüche der Demo auflösen kann (Nutzer, 2026-11-25)
+## 13. Entschieden: Wer die Widersprüche der Demo auflösen kann
 
 **Anlass:** Der Nutzer versuchte Szenario 11 mit Rauthy. Die Zeile oben
 in der Notiz sagte Andrea Keller «Lesen, dann „Bestätigen“», und es war

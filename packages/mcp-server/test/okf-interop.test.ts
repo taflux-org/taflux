@@ -55,7 +55,7 @@ async function walk(
     // macOS writes `.DS_Store` into folders opened in the Finder, again and
     // again; on a local disk there is no supported way to stop it. Not
     // content: git ignores it (.gitignore), so the tree compared here skips
-    // it too (2026-11-11; before, the test failed on a Mac with it there).
+    // it too (before, the test failed on a Mac with it there).
     if (e.name === ".DS_Store") continue;
     const abs = join(dir, e.name);
     if (e.isDirectory()) await walk(root, abs, out);
@@ -107,7 +107,7 @@ describe("G-okf-interop-ci (fixture-bound)", () => {
     }
     const locate = (ref: Ref) => idToFile.get(ref.sectionId);
 
-    // Until 2026-11-20 SQLite in memory; the index the deployment runs since.
+    // The index the deployment runs.
     const db = await freshTestDatabase("okf");
     const index = new PostgresVecIndex({
       embedder: new HashingEmbedder(256),

@@ -49,10 +49,10 @@ wenn sie sich anmeldet.
 - Dass die Werkzeuge zum Verschieben (`file_referenced`) und Ablösen
   (`supersede_note`, Felder `kept` und `reopened`) Pfade verweisender Stellen
   nennen, auch aus unlesbaren Bundles. Gleiche Regel wie Punkt 1, eigenes
-  Paket (`docs/uebergabe/todo.md`).
+  Paket.
 - Dass Bestätigen Vorschläge in Dateien erledigt, die die Person nicht lesen
   darf (`settleIncomingProposals`): eine Frage des Schreibens, nicht des
-  Nennens (`docs/uebergabe/todo.md`).
+  Nennens.
 
 ## Decision
 

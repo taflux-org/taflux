@@ -26,11 +26,10 @@ Indexdienstes arbeiteten über alle Notizen:
   dauern, und der Knopf wartete so lange auf die Antwort.
 - Regel 3 (ADR 0025, Punkt 2) verglich nach jedem kleinen Lauf die
   Prüfsumme jeder Datei im Abschnittsverzeichnis mit git: etwa 80 ms mehr je
-  Lauf bei 100 000 Notizen, geschätzt 0,55 s bei 1 000 000 (Übergabe vom
-  2026-11-30).
+  Lauf bei 100 000 Notizen, geschätzt 0,55 s bei 1 000 000.
 
 Die Einzelheiten stehen im Entwurf
-[`rollierende-konsistenzpruefung.md`](../entwurf/rollierende-konsistenzpruefung.md).
+[`graveyard/entwurf/rollierende-konsistenzpruefung.md`](../graveyard/entwurf/rollierende-konsistenzpruefung.md).
 
 ### Out of Scope
 
@@ -43,7 +42,7 @@ Die Einzelheiten stehen im Entwurf
 ## Decision
 
 1. **Prüfung je Bundle.** Der Indexdienst prüft ein Bundle B, indem er aus
-   git neu berechnet und vergleicht: in jedem Trust Space die Zeilen von B
+   git neu berechnet und vergleicht: in jedem Vertrauensraum die Zeilen von B
    und die Kanten, die in B beginnen (die Ziele der Kanten aus dem
    Abschnittsverzeichnis), im Abschnittsverzeichnis die Einträge der Notizen
    von B, dazu zählt er doppelte Abschnitts-Ids. Jeder Raum wird an dem

@@ -59,20 +59,20 @@ export interface BundleNode {
   /** Notes belonging to this bundle, not to a nested one. */
   /**
    * Notes in the bundle. Absent where the asker may not read it (an admin
-   * sees the bundle, not what is in it; 2026-11-18).
+   * sees the bundle, not what is in it).
    */
   notes?: number;
   /** Notes in the whole subtree, nested bundles included. */
   notes_in_subtree?: number;
   depth: number;
   /**
-   * The asker may read it (2026-11-17): a new note may name it as its
+   * The asker may read it: a new note may name it as its
    * target. Without sign-in, as the endpoint's actor.
    */
   readable: boolean;
   /**
    * The general inbox: only imports and quarantined notes without a target
-   * land here; not a target for a new note (docs/entwurf/eingang-je-bundle.md).
+   * land here; not a target for a new note (ADR 0013, point 3).
    */
   general_inbox: boolean;
   /** Groups that may change knowledge here (ADR 0014). */
@@ -150,7 +150,7 @@ export async function listBundlesOp(
     }
   }
 
-  // Who sees what (decided 2026-11-18): someone who is no admin sees only
+  // Who sees what: someone who is no admin sees only
   // the bundles they may read — not even the name of another. An admin
   // sees every bundle with path, readers and roles, to manage them, but
   // not what is inside one they may not read: no note counts, no folders.
@@ -618,9 +618,7 @@ export async function setBundleRolesOp(
 
   assertReadersDeclared(path, readers, map.roles);
   assertRolesSound(path, readers, maintainers, confirmers, map.roles);
-  // Until 2026-11-18 a narrower reader circle was refused here when a bundle
-  // included this one and some of its readers would lose sight. Inclusions
-  // are retired (ADR 0017): narrowing is always allowed, and an edge into
+  // Narrowing the reader circle is always allowed (ADR 0017): an edge into
   // this bundle is then hidden from whoever lost sight, who sees only that
   // it is there.
 

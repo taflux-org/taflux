@@ -37,8 +37,8 @@ siehe `docs/betriebshandbuch.md`, «Bekannte Grenzen».
 
 ## Was NICHT hierher gehört
 
-Der Posten *«Bundle-Export je Vertrauensraum»* in `docs/todo.md` meint etwas
-anderes und ist weiterhin **offen**: `exportBundleToOkf` — der
+Der offene Posten *«Bundle-Export je Vertrauensraum»* meint etwas
+anderes: `exportBundleToOkf` — der
 OKF-Austauschexport, das Artefakt, das man jemandem übergibt — braucht einen
 Raumparameter. Das ist Verdrahtung an bestehendem Code, kein neues Modul, und
 dieser geparkte Code erledigt es nicht.

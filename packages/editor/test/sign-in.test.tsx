@@ -74,7 +74,7 @@ describe("readSignIn: what the backend says at start", () => {
       () => json(200, { mode: "oidc", person: ANNA }),
       { mode: "oidc", person: ANNA },
     ],
-    // Single-person mode (ADR 0016, 2026-11-18): always signed in.
+    // Single-person mode (ADR 0016): always signed in.
     [
       "single person",
       () => json(200, { mode: "single", person: ANNA }),

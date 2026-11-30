@@ -13,7 +13,7 @@ import { listSections } from "./markdown.js";
 import { isSectionId } from "./ids.js";
 
 /**
- * Edges between sections (§M3, docs/entwurf/okf-nativ.md E7).
+ * Edges between sections (§M3, ADR 0068, point 7).
  *
  * Three kinds, one of them stored:
  *
@@ -116,7 +116,7 @@ export function parseRef(
 ): Ref | null {
   if (isSectionId(target)) return { file: selfFile, sectionId: target };
   if (target.startsWith("/")) {
-    // OKF §6.1: absolute = bundle-relative (since 2026-11-09).
+    // OKF §6.1: absolute = bundle-relative.
     const hash = target.lastIndexOf("#");
     if (hash < 0) return null;
     const sectionId = target.slice(hash + 1);
@@ -277,10 +277,8 @@ export function setEdgeNote(
  * shrinks the responsibility hull of autonomous maintenance, so a person
  * who may confirm settles it (settle_relation).
  *
- * Since 2026-11-27 (ADR 0048, point 2) this holds for a person too:
- * `delete_relation` writes, it does not judge. Until then a person removed
- * a confirmed edge at once, also one with the role maintainer but without
- * confirmer.
+ * This holds for a person too (ADR 0048, point 2):
+ * `delete_relation` writes, it does not judge.
  */
 export function removeEdge(
   edges: readonly Edge[] | undefined,
@@ -309,8 +307,8 @@ export function removeEdge(
  * `confirm` makes it confirmed (a removal wish: the edge stays); `reject`
  * drops it (a removal wish: the edge goes). A confirmed edge is refused
  * (`edge_not_open`): this path is for whoever may confirm, who may not
- * change what already holds (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0,
- * decided 2026-11-26).
+ * change what already holds
+ * (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0).
  */
 export function settleEdge(
   edges: readonly Edge[] | undefined,
@@ -370,10 +368,9 @@ export function settleEdgesOnReview(
   selfFile: string,
   isConfirmed: (ref: Ref) => boolean,
   /**
-   * Which edges a confirmation of the section settles on the way. Since
-   * 2026-11-27 only edges without a role (ADR 0048, point 3); the others
-   * stay as they are and wait for settle_relation. Without it: all, as
-   * before.
+   * Which edges a confirmation of the section settles on the way: only
+   * edges without a role (ADR 0048, point 3); the others stay as they are
+   * and wait for settle_relation. Without it: all.
    */
   settles: (e: Edge) => boolean = () => true,
 ): Edge[] | undefined {
@@ -544,7 +541,7 @@ export function edgesOfSection(
 }
 
 /**
- * The href taflux writes for a link in a section body (2026-11-09):
+ * The href taflux writes for a link in a section body:
  *   `#sec-…`            same file
  *   `/path.md#sec-…`    same bundle — OKF's bundle-relative form (§6.1), so
  *                       other OKF readers can follow it

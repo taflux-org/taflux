@@ -72,9 +72,9 @@ function focusLost(doc: Document): boolean {
  * (~20 ms) after its list closes (`setFinalFocus` in the combobox machine,
  * scheduled through `raf`). That restore runs *after* this hook has focused
  * the safe choice, so the person is silently moved off «Cancel» while the
- * confirmation is open. Measured 2026-10-04 with a focus log in jsdom; the
- * cause was confirmed 2026-11-14 by the call stack of the late `focus()`
- * (combobox.machine `setFinalFocus` → `focusInputEl`).
+ * confirmation is open (measured with a focus log in jsdom; the call stack
+ * of the late `focus()`: combobox.machine `setFinalFocus` →
+ * `focusInputEl`).
  *
  * The rule: until the person acts (pointer or key), focus that leaves the
  * box without their doing is taken back. The first pointerdown or keydown
@@ -114,9 +114,9 @@ export const RETURN_FOCUS_WINDOW_MS = 300;
  * a modal window (ActionModal, an Ark dialog), focus can still sit in the
  * window's content at that moment; the window unmounts a little later and
  * drops focus to the page, with nobody to bring it back. Keyboard users
- * then stand at the top of the page. Seen 2026-11-26: «Move…» → «Cancel»
- * lost focus 11 times in 120 within the editor's full test run, and when
- * it came back it was within 5 ms, so waiting longer in the test would not
+ * then stand at the top of the page. «Move…» → «Cancel» lost focus 11
+ * times in 120 within the editor's full test run, and when it came back
+ * it was within 5 ms, so waiting longer in the test would not
  * have helped (the test «MoveNote: Cancel also brings focus back»).
  *
  * The rule, the same as on open: until the person acts (pointer or key),
@@ -127,8 +127,7 @@ function holdReturnFocus(pick: () => HTMLElement | null): void {
   // The page this box closed on. Its timers run up to
   // RETURN_FOCUS_WINDOW_MS later; by then the page may be gone (in the
   // tests: jsdom torn down after the last test of a file, so the global
-  // `document` no longer exists — seen 2026-11-27 in m4-panels.test.tsx as
-  // «document is not defined»). A gone page has no focus to bring back.
+  // `document` does not exist: «document is not defined»). A gone page has no focus to bring back.
   const doc = document;
   const timers: number[] = [];
   const restore = () => {

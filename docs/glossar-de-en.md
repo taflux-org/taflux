@@ -10,7 +10,6 @@ Spalten: **Deutsch** = Wort in `de-CH.json` bzw. in den ADRs; **Englisch** = Wor
 Schlüssel wie `vp.title` sind i18n-Schlüssel. ⚠ markiert eine Inkonsistenz, die noch offen ist (Liste am Ende,
 mit Stand je Eintrag).
 
-Stand: 2026-11-30, nach Commit `6b89a2b`; die einfachen Inkonsistenzen sind am selben Tag aufgelöst.
 
 ## 1. Struktur der Wissensbasis
 
@@ -23,7 +22,7 @@ Stand: 2026-11-30, nach Commit `6b89a2b`; die einfachen Inkonsistenzen sind am s
 | Manifest | Bundle-Manifest | Manifest | `.taflux.yaml`, `BundleManifest` | ADR 0055, 0060 |
 | Behälter | | Container | | Ordner ohne Manifest und ohne Notiz (`glossary.md` → Bundle) |
 | Ordner | | Folder | `folder` | Suchschlüssel `ordner`/`folder` (`KEY_LABEL`) |
-| Notiz | | Note | `note`, `NoteHeader` | Markdown-Datei; `page.note`, `nn.title`. ⚠ «Notiz» heisst auch der Freitext an einer Kante (I-1) |
+| Notiz | | Note | `note`, `NoteHeader` | Markdown-Datei; `page.note`, `nn.title`. Der Freitext an einer Kante heisst «Bemerkung» (E-1) |
 | Abschnitt | | Section | `section`, `sec-…` | `tb.sectionShort`, `new.head`; Kernobjekt aller Achsen |
 | Unterabschnitt | | Subsection | | `new.headChild`, `sec.addChild` |
 | Überschrift | | Heading | `set_heading`, `promote_heading` | `he.label` |
@@ -61,11 +60,11 @@ Stand: 2026-11-30, nach Commit `6b89a2b`; die einfachen Inkonsistenzen sind am s
 | nur Mensch | `nur_mensch` | human only | `human_only` | Anzeigeform mit `_`, wird getippt (`docs/i18n.md` Fall C) |
 | Mensch im Zweifel | `mensch_im_zweifel` | human on doubt | `human_on_doubt` | |
 | KI-gepflegt | `ki_gepflegt` | AI curated | `ai_curated` | |
-| Aufbewahrung | | Retention | `retention`, `Retention` | ⚠ Werte `lesson`/`history`/`reference` ohne Anzeigeform in `VALUE_LABEL` (I-9); `srv.retention_while_current` |
+| Aufbewahrung | | Retention | `retention`, `Retention` | Werte `lesson`/`history`/`reference` vorerst ohne Anzeigeform in `VALUE_LABEL` (E-5); `srv.retention_while_current` |
 | Vertrauen / Bestätigungsstand | Vertrauensgrad | Trust | `trust`, `Trust` | Abgeleitet, nicht gespeichert (`types.ts` Achse 3) |
 | bestätigt | | confirmed | `confirmed` | |
 | bestätigt, andere Fassung | `bestätigt_andere_fassung` | confirmed, other text | `confirmed_other_text` | Bestätigungsanker passt nicht mehr zum Text |
-| nicht bestätigt | offen (alt) | unconfirmed | `unconfirmed` | `del.unconfirmed` (I-4); «offen» bis 2026-11-25 (`VALUE_EXTRA_ALIASES`) |
+| nicht bestätigt | offen (alt) | unconfirmed | `unconfirmed` | `del.unconfirmed` (I-4); alte Form «offen» findet weiter (`VALUE_EXTRA_ALIASES`) |
 | Geltung | Geltung der Regeln | Rules hold | `scope`, `RuleScope` | `roles.th.scope`; ADR 0036, 0049 |
 | gilt nur in diesem Bundle | lokal | only in this bundle | `local` | `roles.scopeLocal` |
 | gilt übergreifend | | beyond this bundle | `shared` | `roles.scopeShared` |
@@ -75,13 +74,13 @@ Stand: 2026-11-30, nach Commit `6b89a2b`; die einfachen Inkonsistenzen sind am s
 
 | Deutsch | Alternative (deutsch) | Englisch | Englisch (Alternative) | Beschreibung / Verweise / ADR |
 | --- | --- | --- | --- | --- |
-| Kante | Relation ⚠, Verknüpfung ⚠ | Relation | Edge, Link ⚠, `edge` | `sec.edgesLabel` «Edges», `rel.add` «Add relation»→«Kante», `ep.title` «Links to confirm»→«Verknüpfungen» (I-3). ADR 0017, 0046, 0048, 0053 |
+| Kante | | Edge | `edge`, Werkzeuge `*_relation` | `sec.edgesLabel` «Kanten», `ep.title` «Kanten zu bestätigen». «Relation» nur für die Sorte im Vokabular, «Link» nur für Hyperlinks (E-2). ADR 0017, 0046, 0048, 0053 |
 | Kuratierte Kanten | | Curated edges | `set_relation` | `rel.curated` |
 | Kantentyp | Art der Kante | Kind of edge | relation term | `rel.type`; Vokabularsorte `relation` |
 | Relation (Vokabular) | Relationen | Relation | `relation` | `KIND_LABEL`, `set.relations` |
 | Gegenrichtung | | Reverse name | `reverse` | `vp.reverseLabel`; ADR 0044 |
 | Kantenvorschlag | Vorschlag | Proposal | `proposed`, `EdgeState` | `sec.edgeProposed`; ADR 0048 |
-| Verknüpfung bestätigen | | Confirm link | `settle_relation` | `rel.confirmEdge`, `ep.*`; ADR 0048 |
+| Kante bestätigen | | Confirm edge | `settle_relation` | `rel.confirmEdge`, `ep.*`; ADR 0048 |
 | ins Leere | | dangling | | `rel.dangling` |
 | eingehend | | incoming | inward | `rel.incoming`, `rel.inward` «Eingehende Erwähnungen» |
 | Erwähnungen | Verweise | Mentions | links, `referrers` | `rel.mentions`; Code `resolve_referrers`, `move-references` |
@@ -94,7 +93,7 @@ Stand: 2026-11-30, nach Commit `6b89a2b`; die einfachen Inkonsistenzen sind am s
 | anders_geregelt_in | anders geregelt | ruled differently | `parallel` | ADR 0036; `prec.parallel`, `hid.parallel` |
 | Vorrang | gilt dort vor | precedence | `precedence`, `takes precedence` | `prec.*`, `hidden-precedence` |
 | Widerspruch auflösen | Auflösen | Resolve | `resolve_contradiction` | `rel.resolveTitle` |
-| Notiz zur Kante | | Note on the relation | `set_relation_note` | `rel.noteEditHead` ⚠ «Notiz» = Freitext, nicht Datei (I-1) |
+| Bemerkung zur Kante | | Remark on the edge | `set_relation_note` | `rel.noteEditHead`; fr «Remarque», it «Osservazione» (E-1) |
 | Kanten-Cache | | Edge cache | `edge-cache` | ADR 0053, 0055 |
 | Bundle-Grenze | | bundle boundary | cross-bundle | ADR 0036, 0046, 0047 |
 
@@ -110,7 +109,7 @@ Stand: 2026-11-30, nach Commit `6b89a2b`; die einfachen Inkonsistenzen sind am s
 | Geprüft | | Reviewed | `reviewed` | Suchschlüssel `geprüft` |
 | Prüfdurchgang | | Review run | session | `session.region`, `proc.review` |
 | Prüfstapel | | Review stack | | `toast.recall` |
-| Prüfwarteschlange | Wiedervorlage | Review queue | `list_review_queue` | Nur in Doku; UI kennt das Wort nicht (I-13) |
+| Prüfwarteschlange | | Review queue | `list_review_queue` | Nur in Doku; UI kennt das Wort nicht (E-3) |
 | Prüfgrund | | Reason for review | `reason`, `ReviewReason` | `panel.reason`; `REVIEW_REASONS` → `rq.<kennung>` |
 | Prüfzyklus | Rollierender Prüfzyklus | Review cycle | `run_review_cycle` | `set.cycle.title`; ADR 0023, 0038; `.env` `TAFLUX_REVIEW_CYCLE*` |
 | Prüfrhythmus | | Review cadence | | `set.review`: Name der Einstellungsgruppe; das Feld darin heisst Prüfintervall (I-14) |
@@ -201,7 +200,7 @@ Stand: 2026-11-30, nach Commit `6b89a2b`; die einfachen Inkonsistenzen sind am s
 | Konsistenzprüfung |                                | Consistency check | `check_consistency` | ganze Wissensbasis, von Hand; ADR 0027 (I-22) |
 | Rollierende Konsistenzprüfung | Prüfung je Bundle             | Rolling check | `check_bundle`, `rolling-check`, `bundle_checks` | ein Bundle nach dem anderen; `bm.*`, `.env` `TAFLUX_INDEXER_CHECK_CYCLE_DAYS`; ADR 0064 |
 | Reranker |                                | Reranker | `reranker` | ADR 0005, 0041, 0045; `.env` `TAFLUX_RERANK*` |
-| Vertrauensraum | Raum, Trust Space ⚠           | Trust space | `TrustSpace`, `trust-spaces.md` | ADRs schreiben «Trust Space» (58×), `glossary.md` «Vertrauensraum»; UI `del.space` «Raum» (I-23) |
+| Vertrauensraum | Raum | Trust space | `TrustSpace`, `trust-spaces.md` | ADRs und `glossary.md` «Vertrauensraum»; UI `del.space` «Raum» (E-4) |
 | Geschlossenster Raum |                                | most closed space | `local`, most closed database | `glossary.md`; Code-Kommentare «most closed» |
 | Filternder Raum |                                | filtering space | `isFilteringSpace` | |
 | Cloud-Endpunkt |                                | Cloud endpoint | `cloud-endpoint` | ADR 0031; `.env` `TAFLUX_CLOUD_PROFILE` |
@@ -248,25 +247,25 @@ Stand: 2026-11-30, nach Commit `6b89a2b`; die einfachen Inkonsistenzen sind am s
 
 ## Inkonsistenzen
 
-Stand je Eintrag: **aufgelöst** = geändert am 2026-11-30; **festgehalten** = keine Inkonsistenz, der
-Unterschied ist gewollt und oben beschrieben; **entschieden** = der Entscheid steht im Abschnitt
-«Auflösen der Inkonsistenzen», Texte, Code und Kommentare sind noch nicht angepasst.
+Stand je Eintrag: **aufgelöst** = Texte, Code und Kommentare sind angepasst; **festgehalten** = keine
+Inkonsistenz, der Unterschied ist gewollt und oben beschrieben. Die Entscheide zu E-1 bis E-5 stehen im
+Abschnitt «Auflösen der Inkonsistenzen».
 
 | Nr. | Fundstelle | Befund | Stand |
 | --- | --- | --- | --- |
-| I-1 | `md.promote`, `rel.inwardHint`, `rel.note*` | EN «Create as new **note**», «**notes** that link here», obwohl Abschnitte gemeint sind. Zudem heisst «Notiz» die Datei und der Freitext an einer Kante. | aufgelöst: «Create as new section», «sections that link here». **Entschieden** (E-1): Freitext an der Kante |
+| I-1 | `md.promote`, `rel.inwardHint`, `rel.note*` | EN «Create as new **note**», «**notes** that link here», obwohl Abschnitte gemeint sind. Zudem heisst «Notiz» die Datei und der Freitext an einer Kante. | aufgelöst: «Create as new section», «sections that link here». Freitext an der Kante: «Bemerkung» (E-1) |
 | I-2 | `set.th.kind` | de-CH, fr-CH, it-CH zeigten «Kind» unübersetzt. | aufgelöst: «Art», «Type», «Tipo» wie `AXIS_LABEL` |
-| I-3 | `rel.*`, `sec.edgesLabel`, `ep.*`, `md.link` | Ein Begriff, mehrere Wörter: Relation / Edge / Link / Kante / Verknüpfung; «Link» ist zugleich Hyperlink. | **entschieden** (E-2) |
+| I-3 | `rel.*`, `sec.edgesLabel`, `ep.*`, `md.link` | Ein Begriff, mehrere Wörter: Relation / Edge / Link / Kante / Verknüpfung; «Link» ist zugleich Hyperlink. | aufgelöst (E-2) |
 | I-4 | `del.unconfirmed` | «Ungeprüft», der Wert heisst sonst «nicht bestätigt». | aufgelöst: «Nicht bestätigt», «Non confirmé», «Non confermato» |
 | I-5 | `new.defaultLevel`, `new.inherits` | «Vertraulichkeit», die Achse heisst «Klassifizierung». | aufgelöst, in allen vier Sprachen |
 | I-6 | `AXIS_LABEL.validity` (en) | «Valid» statt «Validity». | aufgelöst |
 | I-7 | `vp.defaultTier`, `types.ts` | EN «tier» / Code `Tier`, Oberfläche «Bindingness». | aufgelöst: «default bindingness», Kommentar in `types.ts` |
 | I-8 | `fd.cap`, `fd.capAt`, `srv.defaults_cap_invalid` | EN «care», die Achse heisst «Maintenance». | aufgelöst: «maintenance»; Code bleibt `curation` |
-| I-9 | `VALUE_LABEL`, `set.acc.keepT` | Achse `retention` (`lesson`/`history`/`reference`) ohne Anzeigeform; «Aufbewahrung» auch für die Monate im Protokoll. | aufgelöst: «Aufbewahrungsdauer in Monaten». **Entschieden** (E-5): Anzeigeform der drei Werte |
+| I-9 | `VALUE_LABEL`, `set.acc.keepT` | Achse `retention` (`lesson`/`history`/`reference`) ohne Anzeigeform; «Aufbewahrung» auch für die Monate im Protokoll. | aufgelöst: «Aufbewahrungsdauer in Monaten». Anzeigeform der drei Werte: festgehalten (E-5) |
 | I-10 | `VALUE_LABEL["fr-CH"]` | `contradiction` fehlte. | aufgelöst |
 | I-11 | `sec.confirmed`, `md.saveConfirm` | EN «Mark reviewed» neben «Confirm». | aufgelöst: «Confirmed», «Save + confirm» |
 | I-12 | `ops.sev.knowledge` | «Wissensbestand» neben «Wissensbasis». | aufgelöst: «Wissensbasis» |
-| I-13 | `glossary.md` | «Prüfwarteschlange» und «Wiedervorlage» für dieselbe Sache; Oberfläche: «Zur Prüfung», «Prüfstapel». | **entschieden** (E-3) |
+| I-13 | `glossary.md` | «Prüfwarteschlange» und «Wiedervorlage» für dieselbe Sache; Oberfläche: «Zur Prüfung», «Prüfstapel». | aufgelöst (E-3) |
 | I-14 | `set.review`, `fd.interval` | «Prüfrhythmus» neben «Prüfintervall». | festgehalten: Gruppe und Feld |
 | I-15 | `VALUE_LABEL.stale` | de «vor_stichtag», it «scaduto» (abgelaufen), fr «périmé». | aufgelöst: `prima_del_riferimento`, `avant_la_référence`; alte Formen finden weiter |
 | I-16 | `exc.reason`, `panel.reason` | EN «Reason» für Begründung und Prüfgrund. | aufgelöst: «Justification (required)» |
@@ -276,7 +275,7 @@ Unterschied ist gewollt und oben beschrieben; **entschieden** = der Entscheid st
 | I-20 | `cat.asked`, `VALUE_LABEL.asked` | «Maschine» neben «Agent». | aufgelöst: «Agent»; alte Formen finden weiter |
 | I-21 | `ba.reindexed`, `bm.reindex`, `ba.rebuild` | «neu indexiert», «neu eingelesen», «neu gebaut» für ähnliche Vorgänge. | aufgelöst: `ba.reindexed` ist die Meldung nach «Index neu bauen» und heisst jetzt so |
 | I-22 | ADR 0005–0007, 0025–0028, 0033, 0053–0057 | «Index-Service», «Konsistenz-Check» statt «Indexdienst», «Konsistenzprüfung». | aufgelöst in den ADRs und `adr/README.md`; Konzept und ältere Entwürfe nicht geändert |
-| I-23 | ADRs vs. `glossary.md` vs. Oberfläche | «Trust Space» (ADRs) / «Vertrauensraum» (Glossar) / «Raum» (Oberfläche). | **entschieden** (E-4) |
+| I-23 | ADRs vs. `glossary.md` vs. Oberfläche | «Trust Space» (ADRs) / «Vertrauensraum» (Glossar) / «Raum» (Oberfläche). | aufgelöst (E-4) |
 | I-24 | `.env.example` vs. `trust-spaces.ts` | `read-write`/`write-only` (Profil) vs. `read_write`/`write_only` (`cloud_access`). | festgehalten: zwei Einstellungen; vereinheitlichen würde bestehende `.env` brechen |
 | I-25 | `free_section`, `QuarantinePanel.tsx` | Werkzeug «free», Kommentar «Befreien», Oberfläche «Release/Freigeben». | aufgelöst: Kommentare nennen das Wort der Oberfläche |
 | I-26 | Test-Dateinamen | `wegwerf-pruefen-bundle`, `wegwerf-schreiben-bundles` deutsch zwischen englischen Namen; `m4b-*` nach Meilensteinen benannt. | festgehalten: «wegwerf» verlangt `arbeitsweise.md`, die Dateien werden nicht committet; `m4b-*` ist Geschichte |
@@ -284,8 +283,7 @@ Unterschied ist gewollt und oben beschrieben; **entschieden** = der Entscheid st
 
 ## Auflösen der Inkonsistenzen
 
-Entschieden am 2026-11-30. Texte, Code und Kommentare werden später angepasst; bis dahin gilt hier
-der Entscheid, nicht der heutige Text.
+E-1 bis E-4 sind in Texten, Tests und ADRs umgesetzt; E-5 hält fest, dass vorerst nichts zu tun ist.
 
 | Nr. | zu | Entscheid |
 | --- | --- | --- |

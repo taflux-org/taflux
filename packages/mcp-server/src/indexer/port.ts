@@ -8,8 +8,8 @@ import type { PrecedenceTerms } from "../operations/precedence.js";
 import type { ClassifyResult } from "../operations/search-index.js";
 
 /**
- * What an endpoint needs of the index service, wherever it runs (decided
- * 2026-11-20, docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69 and Entscheid 20):
+ * What an endpoint needs of the index service, wherever it runs
+ * (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69 and Entscheid 20):
  *
  *  - in its own container, reached over HTTP (`IndexerClient`,
  *    `TAFLUX_INDEXER_URL`) — every deployment with a filtering trust space;
@@ -19,10 +19,7 @@ import type { ClassifyResult } from "../operations/search-index.js";
  *  - in the test process (`indexer/test-harness.ts`).
  *
  * In every case the index service is the only writer of the search
- * databases; the endpoint opens its own space's database read-only. Until
- * 2026-11-20 an endpoint without an index service built and wrote its own
- * index (SQLite in memory, or its PostgreSQL database), a second way to
- * write an index next to the service's.
+ * databases; the endpoint opens its own space's database read-only.
  *
  * Every question fails closed on the endpoint's side: a count that could
  * not be established is "not checked", never zero; a classify that failed
@@ -36,11 +33,9 @@ export interface IndexService {
    */
   ready(): Promise<void>;
   /**
-   * This process committed `sha`. Never waits for the pass (since
-   * 2026-11-23, ADR 0039): over HTTP the request is sent and not awaited;
-   * in this process the pass is started and runs while the write answers.
-   * Until then, in this process, the write answered only once its change
-   * was searchable.
+   * This process committed `sha`. Never waits for the pass (ADR 0039):
+   * over HTTP the request is sent and not awaited; in this process the
+   * pass is started and runs while the write answers.
    */
   changed(sha: string): void | Promise<void>;
   /**
@@ -59,7 +54,7 @@ export interface IndexService {
   /** «Vektoren neu berechnen»; with a bundle id, that bundle's only (ADR 0064). */
   reembed(bundleId?: string): Promise<unknown>;
   /**
-   * «Konsistenz prüfen»: since ADR 0064 a round over every bundle, started
+   * «Konsistenz prüfen»: a round over every bundle (ADR 0064), started
    * now; answers `{ started, bundles }` without waiting for it.
    */
   check(): Promise<unknown>;

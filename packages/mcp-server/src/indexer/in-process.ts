@@ -12,18 +12,17 @@ import { PassQueue } from "./pass-queue.js";
 import { startRollingCheck, type RollingCheck } from "./rolling-check.js";
 
 /**
- * The index service in the endpoint's own process (decided 2026-11-20,
- * Entscheid 20 of docs/entwurf/cloud-endpunkt-und-verzeichnis.md).
+ * The index service in the endpoint's own process (Entscheid 20 of
+ * docs/entwurf/cloud-endpunkt-und-verzeichnis.md).
  *
  * WHO: an endpoint of the most closed trust space without Compose — the
  * local agent over stdio, the editor while developing — and every test.
  * WHAT: the same `Indexer` the container runs, called directly instead of
  * over HTTP. WHEN: a first pass before the first read (`ready`), then one
- * pass after every commit of this process, before the write answers
- * (`changed`), and the service's own check every 10 s for commits of other
- * processes (`startPolling`). Since 2026-11-23 (ADR 0039) the pass after a
- * commit runs while the write answers; every read of the index waits for
- * it (`settled`). Until then the write answered only after it.
+ * pass after every commit of this process (`changed`), and the service's
+ * own check every 10 s for commits of other processes (`startPolling`).
+ * The pass after a commit runs while the write answers (ADR 0039); every
+ * read of the index waits for it (`settled`).
  *
  * Why only there: the process holds a database role that may write. In the
  * most closed space it can read every file anyway; the only database it

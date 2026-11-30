@@ -146,7 +146,7 @@ describe("§9.5 invariants & boundaries", () => {
       "set_heading",
       "set_note_title",
       "set_relation",
-      // Since the edge note (2026-11-09): an agent gives the reason for its
+      // Since the edge note: an agent gives the reason for its
       // proposal and may revise it.
       "set_relation_note",
       "set_section_state",
@@ -188,8 +188,8 @@ describe("§9.5 invariants & boundaries", () => {
     const axesOf = (line: string): string =>
       line
         .replace(/, previous: [0-9a-f]+/, "")
-        // Who changed it last (ADR 0020) is no judgement axis. Since ADR 0051
-        // every server has a person, so a write records her here.
+        // Who changed it last (ADR 0020) is no judgement axis. Every server
+        // has a person (ADR 0051), so a write records her here.
         .replace(/, last_change: \{[^}]*\}/, "")
         .replace(/ \}$/, "");
     expect(axesOf(lineOf(after))).toBe(axesOf(lineOf(before)));
@@ -215,9 +215,8 @@ describe("§9.5 invariants & boundaries", () => {
       name: "write_section",
       arguments: { file: FILE, section_id: "sec-b1e8d4", body: "Authored." },
     });
-    // Since ADR 0051 every server has a person: she is the author, and the
+    // Every server has a person (ADR 0051): she is the author, and the
     // configured endpoint identity is the committer (auth/git-author.ts).
-    // Until then, without a person, the endpoint was the author.
     const committerName = (await bundle.git(["log", "-1", "--format=%cn"])).trim();
     const committerEmail = (
       await bundle.git(["log", "-1", "--format=%ce"])
@@ -273,9 +272,9 @@ describe("§9.5 invariants & boundaries", () => {
   });
 
   it("reading neither shows the smuggled heading nor invents an id for it", async () => {
-    // The read half. read_note used to normalise ids in memory with a random
-    // salt: the smuggled heading appeared under a fresh id on every read, and
-    // an agent could cite an address that existed nowhere.
+    // The read half. Normalising ids in memory with a random salt would
+    // show the smuggled heading under a fresh id on every read, and an
+    // agent could cite an address that exists nowhere.
     const path = "internal/guidelines/auth-service.md";
     const { writeFile } = await import("node:fs/promises");
     const { join } = await import("node:path");

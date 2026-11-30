@@ -1,7 +1,7 @@
 # Zustand einer Kante beim Lesen berechnen statt speichern
 
-Stand 2026-11-27: nicht entschieden, nichts gebaut. Festgehalten auf Wunsch
-des Nutzers (2026-11-27), mit dem Hinweis: Eine Lösung muss skalieren. Der
+Stand: nicht entschieden, nichts gebaut. Festgehalten auf Wunsch
+des Nutzers, mit dem Hinweis: Eine Lösung muss skalieren. Der
 Zustand einer Kante wird sehr oft gelesen. Ein Cache wäre abzuwägen, und
 zuerst, ob sich der Umbau überhaupt lohnt.
 
@@ -42,7 +42,7 @@ Ende.
 ## Was «berechnen statt speichern» bedeuten würde
 
 Der Zustand stünde nicht mehr in der Datei, sondern ergäbe sich bei jedem
-Lesen aus dem Zustand beider Enden. Die Idee (`todo.md`, 2026-11-26): Dann
+Lesen aus dem Zustand beider Enden. Die Idee: Dann
 schriebe beim Bestätigen niemand in fremde Dateien. Seit ADR 0048 ist
 dieser Anlass weitgehend erledigt: Kein Bestätigen schreibt mehr in eine
 fremde Datei, und keine Kante öffnet einen Abschnitt wieder.
@@ -67,8 +67,7 @@ Was es kosten würde:
   erloschenen Kanten jede Datei mit einer an Texte gebundenen bestätigten
   Kante und deren anderes Ende (`edge-proposals.ts`, nach
   `confirmedEdgePaths`). Das ist bei wenigen Kanten billig, aber noch nicht
-  gemessen (`todo.md`, «`list_edge_proposals` bei vielen offenen
-  Verknüpfungen messen»). Ein berechneter Zustand für **alle** Kanten
+  gemessen. Ein berechneter Zustand für **alle** Kanten
   machte diese Kosten zur Regel.
 
 **Ein Cache** (der berechnete Zustand je Kante, gespeichert unter den
@@ -78,7 +77,7 @@ des Inhalts) würde das Lesen billig halten. Er muss aber bei jeder
 liegt oft in einer anderen Datei, einem anderen Bundle oder einem anderen
 Index.
 
-## Die offene Frage aus `todo.md`, beantwortet
+## Die offene Frage, beantwortet
 
 Gefragt war: Fällt eine Kante auf `proposed` zurück, wenn ihr Ziel die
 Bestätigung verliert? **Nein.** `edgeConfirmationStatus` vergleicht nur die

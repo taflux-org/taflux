@@ -45,7 +45,7 @@ async function confirm(
 }
 
 // Was: "typed edges live in the meta file, at both ends". An edge is stored
-// once, at its owner, in the note's header (E7); structure and mentions are
+// once, at its owner, in the note's header (ADR 0068, point 7); structure and mentions are
 // computed from the text on read. The statements that remain are what
 // list_relations shows and what a write commits.
 describe("M3 — typed edges: stored once at the owner, the rest computed", () => {
@@ -140,8 +140,8 @@ describe("M3 — typed edges: stored once at the owner, the rest computed", () =
     const parent = (await bundle.git(["rev-parse", "HEAD~1"])).trim();
     expect(parent).toBe(before); // exactly one commit
 
-    // A proposal since 2026-11-27, a person's too (ADR 0048, point 2);
-    // until then `confirmed`. Stored once, at the owner, as before.
+    // A proposal, a person's too (ADR 0048, point 2). Stored once, at the
+    // owner.
     const owner = await sectionOf(bundle, AUTH, "sec-a01f22");
     expect(owner.state!.edges).toEqual([
       { type: "see_also", to: "sec-b1e8d4", state: "proposed" },
@@ -185,12 +185,8 @@ describe("M3 — typed edges: stored once at the owner, the rest computed", () =
     await close();
   });
 
-  // Was: "removes an edge logically, and the review carries it out at both
-  // ends". A human's removal is immediate now; the logical removal remains
-  // for an agent's, which shrinks the hull and so waits for a human.
-  // Was: "an agent's removal is logical until a human confirms; a human's
-  // is immediate". Since 2026-11-27 (ADR 0048, point 2) writing is not
-  // judging: a person's delete_relation of a confirmed edge is a removal
+  // Writing is not judging (ADR 0048, point 2): a person's
+  // delete_relation of a confirmed edge is a removal
   // wish too, and settle_relation carries it out.
   it("a removal of a confirmed edge is logical until a person decides it, an agent's and a person's", async () => {
     const human = await connectAs(bundle.root, "human", { person: CONFIRMER });
@@ -356,10 +352,8 @@ describe("M3 — an edge needs two real ends, and it costs a confirmation", () =
     await close();
   });
 
-  // Was: "attaching an edge drops trust at both ends" (trust: unconfirmed),
-  // then (until 2026-11-27) "attaching an edge reopens both ends"
-  // (`reopened: { reason: edge }`). Since ADR 0048 an edge has its own
-  // state and its own judgement (settle_relation): setting it writes a
+  // An edge has its own state and its own judgement (ADR 0048;
+  // settle_relation): setting it writes a
   // proposal and leaves both sections as they were, so a vouched-for text
   // stays in the cloud index (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-421d5af).
   it("attaching an edge reopens no section: it waits as a proposal, a person's too", async () => {
@@ -448,9 +442,9 @@ describe("M3 — an edge needs two real ends, and it costs a confirmation", () =
     await human.close();
   });
 
-  // The far end is made unconfirmed on purpose (request_review): until
-  // 2026-11-27 the edge itself did that. The statement stays: confirming
-  // one end does not vouch for the other.
+  // The far end is made unconfirmed on purpose (request_review): the edge
+  // itself does not do that. Confirming one end does not vouch for the
+  // other.
   it("an agent's proposal without a role clears once both ends are reviewed, in either order", async () => {
     const reviewer = await connectAs(bundle.root, "human", { person: CONFIRMER });
     const asked = await reviewer.client.callTool({

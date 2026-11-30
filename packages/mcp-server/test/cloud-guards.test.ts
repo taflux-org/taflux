@@ -16,18 +16,18 @@ import { readView } from "../src/operations/notes.js";
 
 /**
  * The two safeguards for the database of a filtering trust space (step 12
- * of docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-191c58d; decided 2026-11-19,
- * edges added by Entscheid 22 on 2026-11-20).
+ * of docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-191c58d,
+ * edges added by Entscheid 22).
  *
  *  - Absicherung 1: a second, independently written check right before a
  *    row goes into the database (`cloudRowRefusal`), and no edge one of
  *    whose ends the database does not hold.
  *  - Absicherung 2: the nightly comparison of every row with git.
  *
- * The fixture forces what the demo lacks (measured 2026-11-20): an edge
- * from a section the cloud admits to one it does not. Until 2026-11-20 the
- * index service stored such an edge in the cloud database and only hid it
- * when reading, so the database named the secret section's id.
+ * The fixture forces what the demo lacks: an edge
+ * from a section the cloud admits to one it does not. Stored and only
+ * hidden when reading, such an edge would name the secret section's id in
+ * the cloud database.
  */
 
 const FILE = "richtlinien/spesen.md";
@@ -342,7 +342,7 @@ describe("Absicherung 2: the nightly comparison with git", () => {
   });
 });
 
-describe("cloud_access: write_only (Schritt 11, 2026-11-20)", () => {
+describe("cloud_access: write_only (Schritt 11)", () => {
   it("nothing goes into the database of a write-only space, and a switch empties it", async () => {
     const indexer = newIndexer();
     try {
@@ -371,7 +371,7 @@ describe("cloud_access: write_only (Schritt 11, 2026-11-20)", () => {
       await commit("internal", "more");
       const more = await indexer.sync();
       expect(await sectionIds(cloud.url)).toEqual([]);
-      // Aufgabe B (2026-11-23): a new commit moves the write-only space's
+      // Aufgabe B: a new commit moves the write-only space's
       // commit marker (a write, so the pass logs its line); a pass with
       // nothing to do counts it as idle and writes no line.
       expect(more.spaces.find((s) => s.mode === "write_only")?.wrote).toBe(true);

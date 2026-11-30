@@ -343,8 +343,7 @@ describe("the editor backend with Dev-Login", () => {
 });
 
 /**
- * Who stands in git (ADR 0011, point 2; docs/entwurf/agent-im-auftrag.md#tfx-1399cc1,
- * question 1). Before: every commit of an endpoint had the endpoint's
+ * Who stands in git (ADR 0011, point 2). Before: every commit of an endpoint had the endpoint's
  * author (`TAFLUX_GIT_AUTHOR_*`, here "t"). Now, with sign-in, the person
  * is the author, the endpoint the committer, and trailers say how she
  * worked. Without sign-in nothing changes.
@@ -356,7 +355,7 @@ describe("git: the person as author", () => {
       arguments: {
         note_title: "",
         file,
-        // A new note names its bundle (docs/entwurf/eingang-je-bundle.md).
+        // A new note names its bundle (ADR 0013).
         target_bundle: file.replace(/\/[^/]*$/, ""),
         title: "Neu",
         body: "Text.",
@@ -373,7 +372,7 @@ describe("git: the person as author", () => {
       ])
     ).trim();
 
-  /** `git_author` in schema/repo.md (decided 2026-11-17). */
+  /** `git_author` in schema/repo.md. */
   const setGitAuthor = async (mode: string): Promise<void> => {
     await bundle.write(
       "schema/repo.md",
@@ -382,8 +381,8 @@ describe("git: the person as author", () => {
     await bundle.git(["commit", "-qam", `git_author ${mode}`]);
   };
 
-  // Before 2026-11-17 the person's name was always the author. Now the
-  // default is her id (pseudonym); the name only with `git_author: name`.
+  // The default author is her id (pseudonym); the name only with
+  // `git_author: name`.
   it("default (pseudonym): an agent on Anna's behalf; her id as author, endpoint committer, trailers", async () => {
     await listen("agent");
     const anna = await connect(bearer("anna"), "Claude Desktop");
@@ -502,7 +501,7 @@ describe("the 401 names the sign-in server", () => {
 });
 
 /**
- * Who a note names (decided 2026-11-17). Before: `generated.by` and every
+ * Who a note names. Before: `generated.by` and every
  * confirmation named the one operator from schema/repo.md (here
  * human:mmuster), whoever was signed in. Now, with sign-in: the person
  * herself; `generated.by` follows `git_author` (`role`: human:unnamed); a
@@ -529,7 +528,7 @@ describe("the signed-in person in the note and in the person log", () => {
       arguments: {
         note_title: "",
         file,
-        // A new note names its bundle (docs/entwurf/eingang-je-bundle.md).
+        // A new note names its bundle (ADR 0013).
         target_bundle: file.replace(/\/[^/]*$/, ""),
         title: "Neu",
         body: "Text.",
@@ -570,7 +569,7 @@ describe("the signed-in person in the note and in the person log", () => {
     const { file, id } = await createIn(anna.client, "a/neu.md");
     expect(await header(file)).toContain("human:unnamed");
     expect(await header(file)).not.toContain("human:anna");
-    // Since 2026-11-18 every save records who changed a section last
+    // Every save records who changed a section last
     // (`last_change`, ADR 0019). Under this setting as a pseudonym: the
     // four-eyes check can compare, and still no name is in the repository.
     expect(await header(file)).toMatch(/last_change: \{ by: "?pseudo:[0-9a-f]{16}/);

@@ -52,8 +52,8 @@ describe("the CI assurances", () => {
   });
 
   it("describing a vocabulary term writes, so the reading profile does not offer it", () => {
-    // Found 2026-11-18: it commits to schema/vocabulary.md but was not
-    // marked as writing, so the assurance above could not see it.
+    // It commits to schema/vocabulary.md: not marked as writing, the
+    // assurance above could not see it.
     const offered = toolsFor(
       shape({ profile: PROFILES.read_only, actor: "human" }),
     );
@@ -130,20 +130,20 @@ describe("the CI assurances", () => {
     expect(new Set(names).size).toBe(names.length);
     // Every registered tool must be classified exactly once; the count catches
     // a tool that was registered but never added to the capability table.
-    // 38 since request_review and set_file_defaults (2026-11-09); 39 since
+    // 38 since request_review and set_file_defaults; 39 since
     // set_relation_note (the same day); 40 since resolve_contradiction; 41
-    // since supersede_note (2026-11-11); 42 since set_note_title (2026-11-13);
-    // 44 since get_accountability and set_accountability (2026-11-17); 45
-    // since run_review_cycle (2026-11-19); 47 since propose_change and
-    // apply_proposal (2026-11-20, Schritt 9); 49 since find_sections and
-    // directory_overview (2026-11-21, Schritt 10); 50 since note_context
+    // since supersede_note; 42 since set_note_title;
+    // 44 since get_accountability and set_accountability; 45
+    // since run_review_cycle; 47 since propose_change and
+    // apply_proposal (Schritt 9); 49 since find_sections and
+    // directory_overview (Schritt 10); 50 since note_context
     // (Stufe 4, same day); 51 since check_consistency (same day); 52 since
-    // list_open_contradictions (2026-11-23, ADR 0037); 53 since list_inbox
-    // (2026-11-23, Aufgabe C); 55 since list_edge_proposals and
-    // settle_relation (2026-11-26, C5); 58 since request_exception,
+    // list_open_contradictions (ADR 0037); 53 since list_inbox
+    // (Aufgabe C); 55 since list_edge_proposals and
+    // settle_relation (C5); 58 since request_exception,
     // list_exception_requests and decide_exception (ADR 0047); 59 since
-    // list_lapsed_exceptions (E3a, 2026-11-27); 61 since check_bundle and
-    // recompute_vectors (ADR 0064, 2026-11-30); 63 since
+    // list_lapsed_exceptions (E3a); 61 since check_bundle and
+    // recompute_vectors (ADR 0064); 63 since
     // list_operational_notices and mark_operational_notice_done (ADR 0065, same day).
     expect(names).toHaveLength(63);
   });

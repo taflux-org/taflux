@@ -11,10 +11,10 @@ import { markOperationalNoticeDone, readOperationalNotices, type OperationalNoti
 import { SERVER_VERSION } from "../version.js";
 
 /**
- * Operational notices for the admins (ADR 0065, docs/entwurf/betriebsmeldungen.md):
+ * Operational notices for the admins (ADR 0065):
  * what the server and the index service noticed, summed per notice, and a
  * report for the developers that the admin reads and passes on himself —
- * by e-mail, phone or however he reaches them (decided 2026-11-30). The
+ * by e-mail, phone or however he reaches them. The
  * server sends nothing anywhere.
  *
  * Paths: a notice may name a file (a path not in NFC, say). It is shown only

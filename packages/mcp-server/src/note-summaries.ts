@@ -4,9 +4,9 @@
  *
  * A bundle's `index.md` holds one line per note (title, description), its
  * referrer register the outgoing edges of its sections. Both depend on each
- * file's content alone. Until 2026-11-25 every write parsed every note of
- * the repository (three times) to build them: at 10 000 notes about 50 s
- * per write. Here each content is parsed once; the summary is kept under
+ * file's content alone. Parsing every note of the repository on every
+ * write would cost about 50 s per write at 10 000 notes. Here each content
+ * is parsed once; the summary is kept under
  * its git blob hash, the same hash `git ls-tree` gives without reading the
  * file. The same hash means the same content, so a summary never goes
  * stale and is never changed, only added.

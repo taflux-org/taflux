@@ -118,7 +118,7 @@ export function planImport(opts: ImportOptions): ImportPlan {
 
   // Provenance goes into `sources` with the header the write path composes.
   // The title is stored only where it says more than the first heading
-  // (2026-11-14, the rule of `create_section`): taken from the h1, or
+  // (the rule of `create_section`): taken from the h1, or
   // wrapped around the preamble as its heading, it would only repeat it on
   // every listing. A frontmatter title of its own is kept as the source has
   // it; the result still reports `title`.

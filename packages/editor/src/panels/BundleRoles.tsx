@@ -4,7 +4,7 @@ import { useI18n } from "../lib/i18n.js";
 import { forgetBundleRights } from "../lib/bundle-rights.js";
 
 /**
- * Roles per bundle (ADR 0014, decided 2026-11-18), in the settings under
+ * Roles per bundle (ADR 0014), in the settings under
  * «Menschen und Rollen».
  *
  * Every person sees who may read, change and confirm in each bundle they
@@ -16,8 +16,7 @@ import { forgetBundleRights } from "../lib/bundle-rights.js";
  * commas. «Bestätigen» left empty means: the groups that may change also
  * confirm (the default). The four-eyes principle is switched per bundle in
  * the same dialog (ADR 0019): who changed a section last may not confirm
- * it. Until 2026-11-18 the setting was shown disabled, stored without
- * effect.
+ * it.
  */
 
 interface RolesRow {

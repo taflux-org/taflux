@@ -13,7 +13,7 @@ import {
 } from "../src/index.js";
 
 /**
- * Links between sections (2026-11-09): the OKF bundle-relative form
+ * Links between sections: the OKF bundle-relative form
  * `/path.md#sec-…`, the href taflux writes, rewriting on a move, and a
  * confirmation that survives a rewritten address.
  */

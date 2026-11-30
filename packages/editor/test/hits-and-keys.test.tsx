@@ -18,7 +18,7 @@ afterEach(() => {
 });
 
 /**
- * Milestone 4d, step 4 and what came before it (2026-10-03):
+ * Milestone 4d, step 4 and what came before it:
  * - §10.2: a search sent with exactly one hit opens that note;
  * - §4.3: the match bar;
  * - the arrow keys reach the preview of the full search panel;
@@ -136,7 +136,7 @@ async function send(q: string): Promise<void> {
 const hitBar = () =>
   screen.queryByRole("region", { name: "Matches in this note" });
 
-describe("Enter searches, also with one hit (decided 2026-11-24)", () => {
+describe("Enter searches, also with one hit", () => {
   it("one hit sent: the list shows it, the note stays shut", async () => {
     await startOn("All notes");
     await send("finanzamt");
@@ -216,8 +216,7 @@ describe("§4.3: the match bar", () => {
     expect(hitBar()!.textContent).toContain("Match 2 of 2");
     expect(window.location.hash).toBe("#/note/sec-aa0002");
     expect(window.history.length).toBe(length);
-    // Nothing is in work: a note opened from a hit shows for reading since
-    // 2026-11-09 (before, the opened section stayed in work here).
+    // Nothing is in work: a note opened from a hit shows for reading.
     expect(document.querySelector(".nsec.focus")).toBeNull();
     expect(
       document.querySelector("#sec-card-sec-aa0004")!.className,
@@ -342,7 +341,7 @@ describe("⌘K on a page without a search field", () => {
   });
 });
 
-describe("command mode: «/» in the search field (decided 2026-10-03)", () => {
+describe("command mode: «/» in the search field", () => {
   // Replaces idea A (views at the top of every panel): the views moved here,
   // so the plain panel is short enough to show its preview.
   async function slash(
@@ -407,8 +406,7 @@ describe("command mode: «/» in the search field (decided 2026-10-03)", () => {
   });
 
   it("recent searches are not commands: «/» does not list them", async () => {
-    // For a short while they were; removed 2026-10-03. They stay in the
-    // plain panel, next to what is in this view.
+    // They stay in the plain panel, next to what is in this view.
     window.sessionStorage.setItem(
       "taflux.recent",
       JSON.stringify(["pauschale"]),
@@ -432,8 +430,8 @@ describe("command mode: «/» in the search field (decided 2026-10-03)", () => {
     expect(searchBox().value).toBe("");
   });
 
-  // Ten since «Nachvollziehbarkeit» (accountability, 2026-11-17); twelve
-  // since «Betriebsmeldungen» (operational notices, ADR 0065, 2026-11-30).
+  // Ten since «Nachvollziehbarkeit» (accountability); twelve
+  // since «Betriebsmeldungen» (operational notices, ADR 0065).
   it("all twelve settings are found by «/settings»", async () => {
     await slash("/settings");
     expect(document.querySelectorAll(".actionrow")).toHaveLength(12);

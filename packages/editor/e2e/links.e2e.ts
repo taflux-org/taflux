@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
 /**
- * Links in the section text (2026-11-09). Milkdown shows a link as
+ * Links in the section text. Milkdown shows a link as
  * underlined text and offers no way to change or take it out; the link bar
  * appears while the cursor is in a link. What is checked is the Markdown
  * that reaches `write_section`.

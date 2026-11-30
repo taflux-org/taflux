@@ -10,12 +10,12 @@ import { fakeAdapter, type RecordedCall } from "./helpers.js";
 afterEach(() => cleanup());
 
 /**
- * «Changed in the meantime» in the editor (ADR 0019, 2026-11-18).
+ * «Changed in the meantime» in the editor (ADR 0019).
  *
  * Every save sends the stored text the editing started from (`base_body`).
  * The server refuses when someone else saved the section in between
  * (`section_changed`); the field then shows both versions instead of a
- * toast. Before, the later save silently replaced the earlier one.
+ * toast, so the later save does not silently replace the earlier one.
  *
  * The text comes from the `readBody` test seam (jsdom has no Milkdown), so
  * the field never counts as dirty here: what changes while text is unsaved

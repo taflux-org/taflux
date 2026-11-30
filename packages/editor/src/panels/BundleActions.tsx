@@ -35,18 +35,17 @@ export function BundleActions(props: BundleActionsProps): JSX.Element {
   const [busy, setBusy] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
   // Rebuilding and resetting need the role admin, importing the role
-  // maintainer somewhere (ADR 0014): greyed out otherwise, with the reason
-  // (decided 2026-11-18). The server refuses them anyway.
+  // maintainer somewhere (ADR 0014): greyed out otherwise, with the reason.
+  // The server refuses them anyway.
   const isAdmin = useIsAdmin(props.adapter);
   const admin = isAdmin !== false;
   const mayImport = useMayChangeAnywhere(props.adapter);
 
   const [checking, setChecking] = useState(false);
   /**
-   * «Konsistenz prüfen»: since ADR 0064 it starts a round over every bundle
+   * «Konsistenz prüfen»: it starts a round (ADR 0064) over every bundle
    * and answers at once; the results appear beside each bundle in the tree
-   * (BundleMaintenance.tsx). Until then it answered after a check over every
-   * note, with the numbers in a toast.
+   * (BundleMaintenance.tsx).
    */
   async function check(): Promise<void> {
     setChecking(true);
@@ -141,7 +140,7 @@ export function BundleActions(props: BundleActionsProps): JSX.Element {
           {showHelp && (
             <>
               <RevertHelp />
-              {/* ADR 0037 (2026-11-23): where the admin sees which
+              {/* ADR 0037: where the admin sees which
                   contradictions stand and who can resolve them. */}
               <ContradictionsPanel
                 adapter={props.adapter}
@@ -210,7 +209,7 @@ git commit -m "Revert the last 2 commits"`}
 /**
  * Suggests a bundle path for a file name; the user can correct it. The
  * name follows the rule for new names (ADR 0063): «Übersicht» is
- * `uebersicht`; until 2026-11-30 the letter was dropped (`bersicht`).
+ * `uebersicht`, not `bersicht`.
  */
 export function suggestPath(filename: string): string {
   const stem = filename.replace(/\.[^.]+$/, "");

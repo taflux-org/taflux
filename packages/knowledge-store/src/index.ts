@@ -449,7 +449,7 @@ export {
   isOwner,
 } from "./file-defaults.js";
 
-// The decision point for permissions (ADR 0021, docs/entwurf/authorize.md).
+// The decision point for permissions (ADR 0021).
 export {
   authorize,
   POLICY_REASONS,

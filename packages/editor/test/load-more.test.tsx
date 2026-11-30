@@ -7,7 +7,7 @@ import { searchBox } from "./helpers.js";
 
 /**
  * The lists come from the server one page at a time (Teil C, Schritt 10,
- * Stufe 2, 2026-11-21; Entscheid 31: 100 rows, a button «Load more», the
+ * Stufe 2; Entscheid 31: 100 rows, a button «Load more», the
  * total from the server; Entscheid 32: without a usable directory the list
  * says so and asks again).
  */

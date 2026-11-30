@@ -22,8 +22,9 @@ import { COUNT_REQUESTS_FILE, DeferredCountService } from "./deferred-counts.js"
 import type { IndexService } from "./port.js";
 
 /**
- * How an endpoint reaches its index (decided 2026-11-20,
- * docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69, Entscheide 4 and 20). Exactly
+ * How an endpoint reaches its index
+ * (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69, Entscheide 4 and 20).
+ * Exactly
  * one of three ways; anything else refuses to start:
  *
  *  1. `TAFLUX_INDEXER_URL` + `TAFLUX_INDEXER_TOKEN`: the index service in
@@ -35,10 +36,7 @@ import type { IndexService } from "./port.js";
  *     database this process gets.
  *  3. Tests: `setTestIndexWiring` (indexer/test-harness.ts).
  *
- * Until 2026-11-20 there was a fourth: no setting at all, and the endpoint
- * built its own index (SQLite in memory by default, `TAFLUX_INDEX=sqlite`).
- * That is gone: SQLite is no longer part of taflux, and no endpoint writes
- * an index itself.
+ * There is no fourth: no endpoint writes an index itself.
  */
 export interface IndexWiring {
   service: IndexService;
@@ -53,7 +51,7 @@ export interface IndexWiring {
   /**
    * Told about every index an endpoint opens on `ownUrl`, so that whoever
    * drops the database can close the endpoint's connections first. Only
-   * the test harness sets it (2026-11-20): it drops the databases of a
+   * the test harness sets it: it drops the databases of a
    * test file at its end, and an open connection then ended with a «postgres
    * connection lost» line in the output.
    */
@@ -122,8 +120,8 @@ function buildWiring(input: WiringInput): IndexWiring {
   const env = input.env ?? process.env;
   const leftover = env["TAFLUX_INDEX"]?.trim();
   if (leftover && leftover !== "postgres") {
-    // A configuration from before 2026-11-20 must not start with a silent
-    // change of storage: say what replaced it.
+    // An old configuration (`TAFLUX_INDEX=sqlite`) must not start with a
+    // silent change of storage: say what replaced it.
     throw new Error(
       `TAFLUX_INDEX=${leftover} is no longer supported: taflux keeps its ` +
         "index in PostgreSQL only (since 2026-11-20). Remove TAFLUX_INDEX " +
@@ -140,8 +138,8 @@ function buildWiring(input: WiringInput): IndexWiring {
     );
   }
   // A filtering trust space (the cloud) may not call into the closed area
-  // (decided 2026-11-19, Entscheid 15; counts since 2026-11-20 the
-  // deferred way, Entscheid 24). Checked first, so neither an index
+  // (Entscheid 15; counts the deferred way, Entscheid 24). Checked first,
+  // so neither an index
   // service in this process nor a client of the one inside can be set up.
   const policy = parseTrustSpaces(readPolicy(input.rootPath));
   const mine = input.forceFiltering

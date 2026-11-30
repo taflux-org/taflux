@@ -17,8 +17,8 @@ import { isKnowledgeFile } from "../src/operations/notes.js";
 import { confirmedBy, noteText, copyKgiRepo, KGI_ALL } from "./helpers.js";
 
 /**
- * The review cycle reads only the files the directory names (Aufgabe D,
- * decided 2026-11-23): those with a section that may be overdue, by the
+ * The review cycle reads only the files the directory names (Aufgabe D): those
+ * with a section that may be overdue, by the
  * latest confirmation that counts for its text (`last_valid_at`, layout 7),
  * and those with a section the cycle reopened. It must pick what reading
  * every file picks: on the demo «Ingenieurbüro» plus hand-written cases

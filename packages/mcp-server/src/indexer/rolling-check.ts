@@ -1,7 +1,7 @@
 import type { Indexer } from "./indexer.js";
 
 /**
- * The rolling check (ADR 0064, docs/entwurf/rollierende-konsistenzpruefung.md): one
+ * The rolling check (ADR 0064): one
  * bundle at a time, the one never checked or checked longest ago, spread so
  * that a round over every bundle takes the cycle (default 7 days; at 1 000
  * bundles one about every 10 minutes). A round started by hand

@@ -4,7 +4,7 @@ import { VALUE_ALIAS, makeI18n } from "../src/lib/i18n.js";
 import { deviationsOf, valueHint } from "../src/panels/NotePanel.js";
 
 /**
- * The line under a section's title (2026-11-25): «offen» said nothing of
+ * The line under a section's title: «offen» said nothing of
  * what was open, had no tooltip, and stood red even at a superseded section
  * nobody is to review any more.
  */

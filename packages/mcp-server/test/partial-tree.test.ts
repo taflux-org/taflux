@@ -14,9 +14,7 @@ import { Indexer } from "../src/indexer/indexer.js";
 import { GitTreeFileSystem, WHOLE_LIST_FROM } from "../src/indexer/git-tree-fs.js";
 
 /**
- * A small pass without the list of every file (ADR 0066). Until then every
- * pass of the index service listed every file of the commit (`git ls-tree
- * -r`), which grew with the stock. Both sides:
+ * A small pass without the list of every file (ADR 0066). Both sides:
  *  - what the view of a commit answers path by path and folder by folder is
  *    what the whole list answers;
  *  - a small pass lists no whole commit, and the consistency check over

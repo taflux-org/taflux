@@ -20,7 +20,7 @@ Reciprocal Rank Fusion (RRF) kombiniert die beiden Ergebnislisten mithilfe
 der jeweiligen Ranks (Platzierungen) zu einem einzigen Ranking
 (Reihenfolge), mit der Konstante k = 60. Auf diesem Ranking beruht auch, ob
 ein Abschnitt von einer Frage «berührt» ist (`classify`) und wie viele
-Abschnitte ein Trust Space zurückhält. Die Suche entscheidet damit über die
+Abschnitte ein Vertrauensraum zurückhält. Die Suche entscheidet damit über die
 Disclosure (was ein Modell erfährt) mit, nicht nur über die Bequemlichkeit.
 
 Bis 2026-11-15 lief die Full-Text Search in Postgres über das eingebaute

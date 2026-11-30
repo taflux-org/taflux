@@ -12,7 +12,7 @@ nur noch die Metadaten-Kopie). Punkt 1, Zeile Bundle-Manifest, superseded by
 ## Context
 
 Nach ADR 0028 las der Indexdienst alles neu ein, sobald sich eine Datei
-unter `schema/`, ein Bundle-Manifest oder die Datei der Trust Spaces
+unter `schema/`, ein Bundle-Manifest oder die Datei der Vertrauensräume
 änderte: bei 2 000 Notizen etwa 10 s, in denen neue Änderungen nicht in
 Listen und Suche erscheinen. Wer längere Zeit das Vokabular pflegt, löst
 das bei jedem Speichern aus.
@@ -28,7 +28,7 @@ Nachgesehen im Code (2026-11-22):
   (`default_review_interval`) bestimmt `review_interval` und was daraus
   folgt.
 - Die Kopie der Metadaten für einen Endpunkt ohne Ordner (`meta_files`)
-  enthält den Text von Vokabular, Rollen, Einstellungen, Trust Spaces und
+  enthält den Text von Vokabular, Rollen, Einstellungen, Vertrauensräumen und
   Manifesten.
 
 ### Out of Scope
@@ -39,7 +39,7 @@ Indexdienst läuft, regelt dieser Entscheid nicht.
 ## Decision
 
 1. Was eine geänderte Datei auslöst:
-   - Bundle-Manifest, Datei der Trust Spaces, jede andere Datei unter
+   - Bundle-Manifest, Datei der Vertrauensräume, jede andere Datei unter
      `schema/`: alles neu, wie bisher;
    - `schema/vocabulary.md`: das Verzeichnis ganz neu und die Kopie der
      Metadaten; der Suchindex macht einen kleinen Lauf;
@@ -55,7 +55,7 @@ Indexdienst läuft, regelt dieser Entscheid nicht.
 - **Neu-Einlesen steuern** (pausieren, beim Speichern fragen «jetzt oder
   heute Nacht», nur von Hand oder periodisch, den Text dafür aus der
   Datenbank). Verworfen vom Nutzer: solange aufgeschoben ist, zeigen Suche
-  und Listen einen veralteten Stand; bei den Trust Spaces bliebe, was ein
+  und Listen einen veralteten Stand; bei den Vertrauensräumen bliebe, was ein
   Raum nicht mehr zulassen darf, bis zum Neu-Einlesen in seiner Datenbank.
 - **Jede Änderung unter `schema/` liest alles neu (bisher).** Verworfen:
   schreibt den ganzen Suchindex neu, ohne dass sich eine Zeile ändert.
@@ -66,7 +66,7 @@ Indexdienst läuft, regelt dieser Entscheid nicht.
   Vokabular braucht bei 200 Notizen 0,7 s, bei 2 000 Notizen 4,7 s statt
   eines ganzen Laufs (9–10 s); der Suchindex bleibt dabei unberührt, die
   Suche also sofort aktuell. Rollen und Einstellungen: ein kleiner Lauf.
-- Eine Änderung an Manifesten oder Trust Spaces kostet weiter einen ganzen
+- Eine Änderung an Manifesten oder Vertrauensräumen kostet weiter einen ganzen
   Lauf; das ändert in der Regel nur ein admin, selten.
 - Neu zu entscheiden, wenn der Suchindex das Vokabular verwendet (dann
   gehört `vocabulary.md` wieder zu «alles neu»), oder wenn ein ganzer Lauf

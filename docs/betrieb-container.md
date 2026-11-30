@@ -22,13 +22,7 @@ Ohne diese Angaben und ohne `compose.idp.yaml` startet taflux nicht
 eines eigenen System-Users (`TAFLUX_AGENT_PERSON_*` in `.env`;
 [`INSTALL.md`](../INSTALL.md), «Ein System-User fuer den Agenten»).
 
-> **Stand 2026-11-15, abends.** Eingänge, Oberfläche, Postgres und Sicherung
-> liefen (vom Nutzer geprüft). Danach wurde die Suche umgebaut: PostgreSQL 18
-> mit pg_search statt 19, Qwen3-Modelle auf dem Mac über die Modell-Brücke
-> statt Ollama im Container (§1, §2 Schritte 0 und 3). **Dieser neue Stand
-> ist noch nie gestartet worden** — weder das Postgres-Abbild mit pg_search
-> noch die Modell-Brücke. **Nicht geübt:** die Wiederherstellung der
-> Datenbank (§5).
+> **Nicht geübt:** die Wiederherstellung der Datenbank (§5).
 
 ---
 
@@ -79,12 +73,12 @@ nicht umkonfiguriert werden muss.
 | `editor-ui` | liefert die Dateien der Editor-Oberfläche aus (static-web-server); kein Zugriff auf die Wissensbasis | `taflux` |
 | `taflux-editor`, `-local` | je ein Endpunkt, gleicher Arbeitsbaum `/bundle`; suchen in ihrer Datenbank, schreiben sie nicht | `taflux` |
 | `taflux-cloud` | Endpunkt des Raums `cloud`, ohne den Ordner der Wissensbasis: schreibt in sein Eingangs-Repo (`inbox-cloud`), Protokolle in `cloud-state`; bei `read_write` sucht er in `taflux_cloud`. Ruft niemanden innen auf (§9) | `dmz` |
-| `taflux-indexer` | Indexdienst: liest die Notizen (committeter Stand, über git) und schreibt als einziger die Suchdatenbanken; beantwortet die Zählungen, für die man den geschlossenen Index braucht (seit 2026-11-16; für `cloud` über dessen Protokoll seit 2026-11-20). Hört nur auf seiner festen Adresse innen | `taflux`, `dmz` |
+| `taflux-indexer` | Indexdienst: liest die Notizen (committeter Stand, über git) und schreibt als einziger die Suchdatenbanken; beantwortet die Zählungen, für die man den geschlossenen Index braucht (für `cloud` über dessen Protokoll). Hört nur auf seiner festen Adresse innen | `taflux`, `dmz` |
 | `postgres` | Suchindex: PostgreSQL 18 mit pgvector (Vektoren) und pg_search (Volltext, BM25); Datenbank `taflux_closed`, partitioniert nach Bundle; Rolle `taflux_indexer` schreibt, Rolle `taflux_closed` liest nur | `taflux` |
-| `postgres-cloud` | dasselbe Abbild, nur Datenbank `taflux_cloud` (seit 2026-11-20); ohne Sicherung, der Inhalt ist abgeleitet | `dmz` |
+| `postgres-cloud` | dasselbe Abbild, nur Datenbank `taflux_cloud`; ohne Sicherung, der Inhalt ist abgeleitet | `dmz` |
 | `models` | Modell-Brücke (rpxy): reicht `/v1/embeddings` und `/v1/rerank` an die zwei llama-server auf dem Mac weiter, sonst nichts | `taflux`, `dmz`, `edge` |
 | `backup` | pgBackRest (Datenbank) und restic (Bundle), verschlüsselt | `taflux`, `backup-egress` |
-| `quarantine-expiry` | löscht einmal täglich, was blind geschrieben wurde und zu lange in Quarantäne lag (`taflux-expire-quarantine`, seit 2026-11-27); gleicher Arbeitsbaum `/bundle` | keines |
+| `quarantine-expiry` | löscht einmal täglich, was blind geschrieben wurde und zu lange in Quarantäne lag (`taflux-expire-quarantine`); gleicher Arbeitsbaum `/bundle` | keines |
 
 Woher die Abbilder kommen (ein Abbild ist das fertige Paket, aus dem Docker
 einen Container startet):
@@ -186,7 +180,7 @@ Qwen in 8 Bit):
 **Reranker selbst umwandeln.** Von Qwen gibt es kein GGUF des Rerankers, und
 manche fremden Umwandlungen liefern für alle Texte Werte nahe null. Sicher
 ist die eigene Umwandlung mit dem Skript von llama.cpp, das den
-Bewertungskopf des Rerankers mitnimmt. Vorgabe ist seit 2026-11-26
+Bewertungskopf des Rerankers mitnimmt. Vorgabe ist
 Qwen3-Reranker-4B (rund 8 GB Download, rund 4,3 GB Ergebnis). In den
 Prüf-Suchen verschlechterte er keinen Treffer; der zuvor vorgegebene 0.6B
 tat das bei einem von 18 und bewertete bei einzelnen Wörtern richtige
@@ -202,7 +196,7 @@ Treffer schlechter als Anfragen, zu denen nichts passt
       --outfile Qwen3-Reranker-4B-Q8_0.gguf Qwen3-Reranker-4B-src
     deactivate
 
-Der 4B braucht für einen Text rund 0,14 s (gemessen 2026-11-24 auf dem Mac
+Der 4B braucht für einen Text rund 0,14 s (gemessen auf dem Mac
 des Betreibers), die Texte einer Suche nacheinander; eine Suche mit
 Reranker dauert damit rund 1–2 s. Reicht der Arbeitsspeicher nicht, geht
 dasselbe mit `Qwen3-Reranker-0.6B` (rund 1,2 GB Download, 0,6 GB Ergebnis;
@@ -211,8 +205,7 @@ aus: `TAFLUX_RERANKER=none` in `.env`.
 
 **Schlüssel anlegen, einmalig.** Ohne Schlüssel kann jedes Programm, das
 den Port erreicht, die Modelle benutzen: jeder Container auf dem Mac
-(`host.docker.internal` erreicht auch Dienste an `127.0.0.1`, geprüft
-2026-11-15) und über einen Trick mit dem Namensdienst (DNS-Rebinding) auch
+(`host.docker.internal` erreicht auch Dienste an `127.0.0.1`) und über einen Trick mit dem Namensdienst (DNS-Rebinding) auch
 eine Webseite im Browser. Der Schlüssel liegt in einer Datei, die nur du
 lesen kannst:
 
@@ -260,7 +253,7 @@ mehrere GB mehr. Auf einem Rechner, der auch sonst arbeitet, ist das zu
 viel; darum ist es nicht die Vorgabe. Taflux selbst ändert sich dafür
 nicht: Es schickt alle Texte einer Suche in einer Anfrage.
 
-**Dateien prüfen, bevor man startet** (gefunden 2026-11-22: ein Download
+**Dateien prüfen, bevor man startet** (ein Download
 vom 19. November war nach 2,3 MB abgebrochen, der Reranker fehlte ganz;
 `llama-server` meldet dann «string length … exceeds remaining file size»,
 und der Indexdienst scheitert mit «Embedding service failed (502)»):
@@ -269,7 +262,7 @@ und der Indexdienst scheitert mit «Embedding service failed (502)»):
     head -c 4 ~/models/qwen3/Qwen3-Embedding-4B-Q8_0.gguf; echo
 
 Erwartet: das Embedding rund 4,28 GB (4 279 660 224 Bytes), der selbst
-umgewandelte Reranker 4B rund 4,28 GB (am 2026-11-22 4 279 675 680 Bytes;
+umgewandelte Reranker 4B rund 4,28 GB (4 279 675 680 Bytes;
 je nach Version von llama.cpp leicht anders; der 0.6B rund 0,6 GB), und jede
 Datei beginnt mit `GGUF`. Einen abgebrochenen Download
 setzt man fort, ohne eine Fehlerseite in die Datei zu schreiben:
@@ -305,8 +298,7 @@ unpassenden einen tiefen. Stehen beide nahe 0, ist die Modelldatei kaputt:
       -d '{"query":"Wie lang ist die Kündigungsfrist?","documents":["Die Kündigungsfrist beträgt drei Monate.","Der Kantinenplan hängt im Flur."]}'
 
 **Prüfen, ob die Container den Mac erreichen.** Unter OrbStack erreicht ein
-Container Dienste, die auf dem Mac nur an `127.0.0.1` lauschen (geprüft
-2026-11-15). Dieser Befehl fragt von einem Wegwerf-Container aus; die
+Container Dienste, die auf dem Mac nur an `127.0.0.1` lauschen. Dieser Befehl fragt von einem Wegwerf-Container aus; die
 Antwort ist `{"status":"ok"}` (`/health` braucht keinen Schlüssel):
 
     docker run --rm curlimages/curl -s http://host.docker.internal:8081/health
@@ -356,7 +348,7 @@ Die Grenze nach draussen (§7) — der taflux-Dienst darf kein Internet haben:
     docker compose exec taflux-editor node -e \
       "fetch('https://example.com').then(()=>console.log('FEHLER: hat Internet')).catch(()=>console.log('ok: kein Internet'))"
 
-Die Trennung der Netze (seit 2026-11-20): Aus dem Cloud-Container scheitern
+Die Trennung der Netze: Aus dem Cloud-Container scheitern
 die Verbindungen zum PostgreSQL mit `taflux_closed`, zum Indexdienst und zu
 den Endpunkten innen; die eigene Datenbank erreicht er. Jede Zeile beginnt
 mit `ok`, das Skript endet mit 0:
@@ -369,8 +361,7 @@ Suchindex und Abschnittsverzeichnis liegen in Postgres. Der Indexdienst füllt b
 bei seinem Start, bevor er Anfragen annimmt, und danach nach jedem Commit
 (ADR 0028). Die Listen des Editors kommen aus dem Abschnittsverzeichnis (ADR 0024);
 bis der erste Lauf fertig ist, sagt der Editor «Die Liste ist noch nicht
-bereit». (Bis 2026-11-21 baute sich der Index erst beim ersten Zugriff,
-und der Editor las die Dateien selbst.) Danach:
+bereit». Danach:
 
     docker compose exec postgres \
       psql -U taflux_closed -d taflux_closed -c "SELECT count(*) FROM docs"
@@ -399,8 +390,7 @@ einlesen (`rebuild_index` mit `bundle`) oder seine Vektoren neu berechnen
 (`recompute_vectors`). «Konsistenz prüfen» in den Einstellungen
 (`check_consistency`) startet einen Umlauf über alle Bundles sofort.
 «Index neu bauen» (`rebuild_index` ohne `bundle`) liest Suchindex und
-Abschnittsverzeichnis ganz neu aus git. Bis 2026-11-30 prüfte der
-Indexdienst einmal im Monat alles auf einmal.
+Abschnittsverzeichnis ganz neu aus git.
 
 **Betriebsmeldungen** (ADR 0065): Was Server und Indexdienst im Betrieb
 bemerken — ein Commit über den Index von git und warum, ein Fund der
@@ -409,7 +399,7 @@ und im Editor für Admins unter Einstellungen → «Betriebsmeldungen», mit ein
 Zahl am Zahnrad. Dort steht auch ein Bericht für die Entwickler zum Kopieren
 oder Herunterladen; taflux sendet nichts selbst.
 
-**Verfall der Quarantäne** (seit 2026-11-27). Was ein Endpunkt blind
+**Verfall der Quarantäne**. Was ein Endpunkt blind
 geschrieben hat (Profil `write-only`), liegt in Quarantäne, bis ein Mensch
 es freigibt oder bestätigt. Was länger liegt als `quarantine_expiry_days`
 in `schema/repo.md`, löscht der Dienst `quarantine-expiry` einmal täglich
@@ -421,8 +411,7 @@ steht im Protokoll:
 
     docker compose logs quarantine-expiry
 
-Bis 2026-11-27 lief der Verfall im Compose nicht von selbst; das Programm
-musste jemand von Hand aufrufen. Von Hand geht es weiter, zum Beispiel um
+Von Hand geht es auch, zum Beispiel um
 zuerst nur zu sehen, was wegfiele (ohne `--commit` löscht es nichts):
 
     docker compose run --rm quarantine-expiry \
@@ -432,59 +421,6 @@ zuerst nur zu sehen, was wegfiele (ohne `--commit` löscht es nichts):
 taflux schreibt nicht darüber. Der Editor sagt es oben in der Notiz;
 jedes Speichern in diese Datei wird abgelehnt (`uncommitted_change`), bis
 die Änderung von Hand committet oder verworfen ist.
-
-**Nachrüsten nach dem Update vom 2026-11-26: Füllwörter in der Wortsuche**
-([`entwurf/suche-nach-bedeutung-im-editor.md`](entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4),
-§8.3c). Die Wortsuche lässt seither Füllwörter weg («für», «vom», «wer»)
-und kürzt Wörter auf ihren Stamm, eingestellt für deutsche Texte
-(`TAFLUX_FTS_STOPWORDS`, `TAFLUX_FTS_STEMMER`, `TAFLUX_FTS_EXTRA_STOPWORDS`,
-Vorgaben in `compose.yaml`). Beim ersten Start nach dem Update baut der
-Indexdienst den Suchindex einmal neu auf; die Vektoren kommen aus dem
-Cache, das Embedding-Modell rechnet nichts neu. Bis er fertig ist,
-melden die Endpunkte, der Index sei nicht bereit. Wer Texte in mehreren
-Sprachen hat, stellt in `.env` die Füllwörter aller Sprachen ein und den
-Stamm ab (Beispiel in `.env.example`); jede Änderung von
-`TAFLUX_FTS_STOPWORDS` oder `TAFLUX_FTS_STEMMER` baut den Suchindex
-wieder neu auf.
-
-**Nachrüsten nach dem Update vom 2026-11-23** (ADR 0038): Das
-Abschnittsverzeichnis hat das Format 7 (neue Spalte `last_valid_at` für den
-Prüfzyklus). Nach dem Neubau liest der Indexdienst es von selbst einmal
-ganz neu ein, bei 20 000 Notizen rund 2 Minuten; bis dahin sagt der Editor
-«Die Liste ist noch nicht bereit». Danach in den Einstellungen «Konsistenz
-prüfen».
-
-    docker compose up --build -d
-    docker compose restart taflux-indexer
-
-**Nachrüsten nach dem Update vom 2026-11-22:** Neu bauen und die Rollen
-einmal neu setzen, damit die Leserollen die leere Datenbank `postgres`
-nicht mehr verbinden können (`REVOKE CONNECT … FROM PUBLIC`):
-
-    docker compose up --build -d
-    docker compose exec -T postgres bash /usr/local/bin/taflux-roles.sh
-    docker compose restart taflux-indexer
-
-Das Abschnittsverzeichnis hat ein neues Format (`CATALOG_LAYOUT` 5, seit
-2026-11-22; ADR 0034); der Indexdienst
-liest es beim Neustart von selbst ganz neu ein. Bis dahin sagt der Editor
-«Die Liste ist noch nicht bereit».
-
-**Nachrüsten nach dem Update vom 2026-11-19** (ADR 0022, Rechte der
-Leserollen): Erst neu bauen, damit das Abbild von `postgres` das neue
-Skript enthält, dann einmal die Rollen neu setzen:
-
-    docker compose up --build -d
-    docker compose exec -T postgres bash /usr/local/bin/taflux-roles.sh
-    docker compose restart taflux-indexer
-
-Erwartet: Das Skript endet ohne Fehler. Es verwirft den Suchindex; der
-Indexdienst baut ihn beim Neustart neu und gibt den Leserollen dabei nur
-noch `SELECT` auf `docs`, `edges` und `taflux_meta`, nicht mehr auf die
-Partitionen von `docs` und nicht auf den Vektor-Zwischenspeicher. Ohne
-diesen Schritt nimmt der Indexdienst die überflüssigen Rechte bei seinem
-nächsten Start ebenfalls weg; das Skript sorgt zusätzlich dafür, dass neue
-Tabellen sie gar nicht erst bekommen.
 
 Meldungen, die harmlos sind:
 
@@ -630,8 +566,7 @@ nicht» verläuft dort, nicht zwischen den taflux-Diensten.
 **Die Eingänge sind eigene Dienste (rpxy).** Ein internes Netz hat keine
 Verbindung zum Rechner — in beide Richtungen. Docker gibt deshalb für einen
 Container, der *nur* an internen Netzen hängt, auch keine Ports frei; eine
-`ports:`-Zeile am taflux-Dienst bliebe wirkungslos (beobachtet 2026-11-15:
-`docker compose ps` zeigte nur `5432/tcp`). Darum hängen genau die drei
+`ports:`-Zeile am taflux-Dienst bliebe wirkungslos (`docker compose ps` zeigte nur `5432/tcp`). Darum hängen genau die drei
 Eingänge (`gateway-editor`, `gateway-local`, `gateway-cloud`) zusätzlich am
 Netz `edge` und reichen HTTP hinein. Die taflux-Dienste, die Oberfläche und
 Postgres bleiben ohne Gateway. rpxy baut von sich aus keine
@@ -639,7 +574,7 @@ Verbindung nach draussen auf, solange keine Zertifikatsbeschaffung (ACME)
 konfiguriert ist — in `docker/rpxy/` ist keine. Begründung der Wahl:
 [ADR 0002](adr/0002-eingang-rpxy.md).
 
-**Zwei Netze innen und aussen (seit 2026-11-20).** Der Cloud-Endpunkt und
+**Zwei Netze innen und aussen.** Der Cloud-Endpunkt und
 seine Datenbank `postgres-cloud` hängen am Netz `dmz`, alles andere am Netz
 `taflux` («innen»). Nur der Indexdienst hängt an beiden: Er hört auf seiner
 festen Adresse innen (`TAFLUX_INDEXER_INSIDE_IP`, Vorgabe `172.30.10.10` im
@@ -649,7 +584,7 @@ aussen in `taflux_cloud`. Die Modell-Brücke und, mit Anmeldung, der IdP
 hängen ebenfalls an beiden; sie reichen nur ihre eigenen Anfragen weiter.
 Prüfen: §3, `docker/check-separation.sh`.
 
-**Eingangs-Repo (seit 2026-11-20).** Was der Cloud-Endpunkt mit
+**Eingangs-Repo.** Was der Cloud-Endpunkt mit
 `create_section` anlegt, landet in Quarantäne in seinem eigenen git-Repo
 (Volume `inbox-cloud`), nicht im Haupt-Repo. Der Server des Editors hängt
 dieses Volume nur lesend ein, holt es alle 10 s mit `git fetch` in eine
@@ -690,7 +625,7 @@ FROM node:22-bookworm-slim AS runtime
 COPY --from=verify /app/node_modules ./node_modules
 ```
 
-Seit 2026-11-20 brauchen die Tests PostgreSQL (SQLite ist entfernt). Die
+Die Tests brauchen PostgreSQL. Die
 Stufe `verify` baut darum auf dem PostgreSQL-Abbild aus `docker/postgres`
 auf (benannter Baukontext `pg`), und `docker/verify-with-pg.sh` startet
 PostgreSQL im selben Schritt wie die Tests. Compose baut das
@@ -726,8 +661,8 @@ Commit danach aussieht.
 
 ## 9. Der Cloud-Dienst schreibt, in sein Eingangs-Repo
 
-Seit 2026-11-20 (Entwurf [`entwurf/cloud-endpunkt-und-verzeichnis.md`](entwurf/cloud-endpunkt-und-verzeichnis.md),
-Schritte 8 bis 11):
+Aus [`entwurf/cloud-endpunkt-und-verzeichnis.md`](entwurf/cloud-endpunkt-und-verzeichnis.md),
+Schritte 8 bis 11:
 
 ```yaml
   taflux-cloud:
@@ -772,7 +707,7 @@ lässt nur Bestätigtes zu.
 geschlossenster Raum (der Raum, der alles enthält). Der Vorgabewert ist
 fail-closed (bei Unklarheit die engere Antwort), und ihn hinzuschreiben hiesse, ihn einem
 Tippfehler auszusetzen. Der Cloud-Dienst setzt ihn notwendigerweise. Er gilt
-ohnehin als filternder Raum (seit 2026-11-20, er hat kein `schema/` zum
+ohnehin als filternder Raum (er hat kein `schema/` zum
 Nachsehen); ein Tippfehler im Namen schadet dort nicht.
 
 **Ports nur an `127.0.0.1`, und nur am Eingang.** Ein Dienst, der Geheimes
@@ -784,9 +719,9 @@ wirkt»).
 **Postgres hat keinen Port nach aussen.** Weder im Betrieb noch zum Entwickeln:
 Ein von Hand gestarteter Server (INSTALL.md) nimmt das Postgres aus
 `compose.dev.yaml` (nur an `127.0.0.1:55432`) oder ein eigenes, nicht das aus
-dem Compose. Bis 2026-11-20 ging auch SQLite; das ist entfernt. Ein Hostport 5432 hätte auf dem
-Entwicklungsrechner ohnehin mit einem dort laufenden Postgres kollidiert, und
-eine URL auf `127.0.0.1:5432` landete dann still dort (2026-11-15).
+dem Compose. Ein Hostport 5432 kollidierte auf dem
+Entwicklungsrechner mit einem dort laufenden Postgres, und
+eine URL auf `127.0.0.1:5432` landete dann still dort.
 
 **Git-Autor je Dienst.** Jede Änderung ist ein Commit. Der Editor schreibt als
 der Mensch aus `.env` (`TAFLUX_GIT_AUTHOR_NAME/EMAIL`, ohne Vorgabe), die
@@ -837,17 +772,15 @@ faul noch nicht gebauten Index als «krank».
   ist aber genauso schutzbedürftig wie die Anfragen darin.
 - **Keine Ressourcengrenzen** (`mem_limit`, `cpus`). Bewusst weggelassen, weil
   sinnvolle Werte von der Bestandsgrösse abhängen.
-- ~~**Drei Prozesse, drei Indizes, ein Schreibvorgang.**~~ *Erledigt
-  2026-11-19:* Mit PostgreSQL (Vorgabe im Compose) liest der Indexdienst
+- **Ein Indexdienst für alle Räume:** Der Indexdienst liest
   jeden Commit und aktualisiert alle Räume, etwa 2 Sekunden später; die
-  Endpunkte schreiben in keinen Index. Seit 2026-11-20 gibt es nur noch
-  diesen Weg (SQLite ist entfernt); ohne Compose läuft der Indexdienst im
+  Endpunkte schreiben in keinen Index. Ohne Compose läuft der Indexdienst im
   Prozess des Servers (`TAFLUX_INDEXER=inprocess`, nur im geschlossensten
-  Trust Space). Commits, die niemand meldet, liest er nach höchstens etwa
+  Vertrauensraum). Commits, die niemand meldet, liest er nach höchstens etwa
   10 Sekunden. Einen Takt für
   `rebuild_index` braucht es nicht mehr
-  ([`entwurf/pruefzyklus-und-indextakt.md`](entwurf/pruefzyklus-und-indextakt.md) §2).
-- **Rollierender Prüfzyklus** (seit 2026-11-19): Der Dienst `taflux-editor`
+  ([`graveyard/entwurf/pruefzyklus-und-indextakt.md`](graveyard/entwurf/pruefzyklus-und-indextakt.md) §2).
+- **Rollierender Prüfzyklus**: Der Dienst `taflux-editor`
   öffnet einmal täglich überfällige Abschnitte wieder, höchstens
   `TAFLUX_REVIEW_CYCLE_CAP` (Vorgabe 10) offene je Bundle. Uhrzeit
   `TAFLUX_REVIEW_CYCLE_AT` (Vorgabe 03:00) in der Zeitzone des Containers,

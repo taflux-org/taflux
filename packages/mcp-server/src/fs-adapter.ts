@@ -68,13 +68,12 @@ export class BundleFileSystem implements FileSystemPort {
    * Replaces the file atomically: the text goes into a temporary file next
    * to it, which is then renamed over the target.
    *
-   * Before (Übergabe 2026-11-09, §2.1) this was a plain `fs.writeFile`,
-   * which first empties the file and then fills it. A reader in between —
-   * readers take no lock — saw an empty note; when that reader was a write
-   * taking its rollback snapshot, a failed commit later wrote the empty
-   * text back, and a note stood on disk with 0 bytes while git held it
-   * intact. `rename` within one directory is atomic, so every reader now
-   * sees the old text or the new one, never a part.
+   * A plain `fs.writeFile` first empties the file and then fills it. A
+   * reader in between — readers take no lock — would see an empty note;
+   * when that reader is a write taking its rollback snapshot, a failed
+   * commit later writes the empty text back, and a note stands on disk with
+   * 0 bytes while git holds it intact. `rename` within one directory is
+   * atomic, so every reader sees the old text or the new one, never a part.
    *
    * The temporary name starts with a dot and ends in `.tmp`, so a reader
    * listing the tree in that moment does not take it for a note (only
@@ -142,7 +141,7 @@ export class BundleFileSystem implements FileSystemPort {
    * manifests: a bundle may sit at any depth, so a depth limit would
    * leave a bundle unseen and its files counted to the bundle above).
    *
-   * Through the system's `find` since 2026-11-22: it reads the same
+   * Through the system's `find`: it reads the same
    * folders as `walk` below, but outside JavaScript. Measured with 20 000
    * files in 500 folders: 10 ms instead of 31 ms; called on every read
    * (bundle-registry.ts). Considered and not taken: `find -maxdepth`
@@ -251,8 +250,8 @@ function isEnoent(err: unknown): boolean {
 }
 
 /**
- * Writes of one tool call that may change the knowledge base (decided
- * 2026-11-21): before taflux first writes or deletes a file in the call,
+ * Writes of one tool call that may change the knowledge base: before taflux
+ * first writes or deletes a file in the call,
  * the file on disk must be what the last commit holds. A file changed past
  * taflux and not committed would otherwise be committed with the write,
  * under the asker's name, without anyone having seen the change. Refused

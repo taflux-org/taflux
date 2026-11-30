@@ -1,22 +1,22 @@
 #!/bin/bash
-# Legt eine leere Wissensbasis für taflux an: ein git-Repository mit den
-# vier Schema-Dateien und einem ersten Commit. Für die Anleitungen
-# 02-einzelperson.md und 03-mini-firma-rauthy.md.
+# Creates an empty knowledge base for taflux: a git repository with the
+# four schema files and a first commit. For the guides 02-einzelperson.md
+# and 03-mini-firma-rauthy.md.
 #
-# Aufruf im Projektordner:
+# Run in the project folder:
 #   bash docs/getting-started-demo/neue-wissensbasis.sh <ordner> <firma> <admin-gruppe> [<gruppe> ...]
-# Beispiel:
+# Example:
 #   bash docs/getting-started-demo/neue-wissensbasis.sh daten/einzelperson/bundle \
 #     "Beratung Brunner" inhaber
 #
-# Was entsteht:
+# What it creates:
 #   schema/repo.md          admins: [<admin-gruppe>]
-#   schema/roles.md         alle genannten Gruppen, ohne Mitglieder
-#   schema/trust-spaces.md  zwei Räume: local (alles), cloud (bis internal,
-#                           nur Bestätigtes)
-#   schema/vocabulary.md    drei Typen: policy, guideline, concept
+#   schema/roles.md         every group named, without members
+#   schema/trust-spaces.md  two spaces: local (everything), cloud (up to
+#                           internal, confirmed only)
+#   schema/vocabulary.md    three types: policy, guideline, concept
 #
-# Der Ordner darf noch nicht bestehen. Den Commit schreibt «taflux setup».
+# The folder must not exist yet. The commit is written by «taflux setup».
 set -euo pipefail
 
 if [ $# -lt 3 ]; then
@@ -62,7 +62,7 @@ EOF
   echo "---"
   echo "type: schema"
   echo "groups:"
-  # Jede Gruppe nur einmal, auch wenn die Admin-Gruppe nochmals genannt ist.
+  # Every group only once, also when the admin group is named again.
   printf '%s\n' "${gruppen[@]}" | awk '!seen[$0]++ { print "  " $0 ": []" }'
   echo "---"
   echo

@@ -11,8 +11,7 @@ import { FileDefaults } from "../src/panels/FileDefaults.js";
 import { fakeAdapter } from "./helpers.js";
 
 /**
- * The defaults of a file in the editor (new 2026-11-09; before, nothing
- * could set them). Owner, review interval and ceiling for machine care, for
+ * The defaults of a file in the editor. Owner, review interval and ceiling for machine care, for
  * sections without their own value.
  */
 
@@ -35,9 +34,8 @@ function box(defaults?: Record<string, string>) {
 }
 
 describe("file defaults in the editor", () => {
-  // Until 2026-11-13: «shows what is set next to the button, without
-  // opening». In the note's head the unlabelled «team-platform» read as a
-  // stray word; it is in the window only, with its label.
+  // In the note's head the unlabelled «team-platform» would read as a stray
+  // word; it is in the window only, with its label.
   it("shows nothing of what is set beside the button", () => {
     box({ owner: "team-platform", review_interval: "6M" });
     expect(screen.queryByText(/team-platform/)).toBeNull();
@@ -50,7 +48,7 @@ describe("file defaults in the editor", () => {
       review_interval: "6M",
     });
     fireEvent.click(screen.getByText("File settings…"));
-    // A modal window since 2026-11-13: it is there one render later.
+    // A modal window: it is there one render later.
     fireEvent.change(await screen.findByLabelText("Review interval"), {
       target: { value: "3M" },
     });
@@ -87,9 +85,7 @@ describe("file defaults in the editor", () => {
   });
 });
 
-// Since 2026-11-13 the window («File settings…», before «File…» and
-// «Defaults…») holds the note's
-// own title too, set through set_note_title.
+// The window («File settings…») holds the note's own title too, set through set_note_title.
 describe("the note's title in the «File settings…» window", () => {
   function titled(
     noteTitle: string | undefined,
@@ -123,7 +119,7 @@ describe("the note's title in the «File settings…» window", () => {
     expect(calls).toEqual([
       {
         name: "set_note_title",
-        // Since 2026-11-18 also the title as it was when the window opened
+        // Also the title as it was when the window opened
         // (ADR 0019): not a change, the base the server checks against.
         args: {
           file: "bundles/a/x.md",

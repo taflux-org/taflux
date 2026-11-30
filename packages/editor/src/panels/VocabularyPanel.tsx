@@ -58,7 +58,7 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
   );
   const [busy, setBusy] = useState(false);
   // Changing the vocabulary is the admin's (ADR 0014): the buttons are
-  // greyed out for everyone else, with the reason (decided 2026-11-18).
+  // greyed out for everyone else, with the reason.
   const admin = useIsAdmin(adapter) !== false;
   const locked = busy || !admin;
   const lockTitle = admin ? {} : { title: t("set.adminOnly") };

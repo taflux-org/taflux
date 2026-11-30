@@ -34,10 +34,6 @@ import { noteDoc, sec, humanOk } from "./helpers.js";
  * `confirmation`, the rejected edges kept at the owner, their form and who
  * may write them (commit gate), the export, and what a confirmation of a
  * section settles on the way.
- *
- * Until 2026-11-27 a person's edge was confirmed at once and held for
- * good, whatever later happened to either text; every edge change reopened
- * both sections instead.
  */
 
 const VOCAB = parseVocabulary(

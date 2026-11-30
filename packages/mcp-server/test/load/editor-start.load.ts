@@ -12,7 +12,7 @@ import { installTestIndexHarness } from "../../src/indexer/test-harness.js";
 
 /**
  * Time to the editor's first display, before and after Schritt 10
- * (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-3aff65d, measured 2026-11-21).
+ * (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-3aff65d).
  *
  * Before: the editor read every note at start (`list_notes`, then
  * `read_note` per file, eight at a time) and showed the list only then.
@@ -129,7 +129,7 @@ describe(`the editor's first display (${N} notes)`, () => {
         execFileSync("git", ["-C", root, "-c", "user.name=m", "-c", "user.email=m@example.test", "commit", "-q", "-m", "one"], { env });
         const service = (harness as unknown as { serviceFor(r: string): { changed(): void; settled(): Promise<void> } }).serviceFor(root);
         await time("small pass: one note changed", async () => { service.changed(); await service.settled(); });
-        // A change to the vocabulary (ADR 0028, 2026-11-22): the directory
+        // A change to the vocabulary (ADR 0028): the directory
         // and the metadata copy again, not the search index.
         const vocabPath = join(root, "schema", "vocabulary.md");
         writeFileSync(vocabPath, readFileSync(vocabPath, "utf8").replace("default_review_interval: 6M", "default_review_interval: 3M"));

@@ -63,8 +63,8 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
         const listed = await listNotes(ctx.fs, args.prefix, {
           human: ctx.actor === "human",
         });
-        // And only from bundles the asker may read (reader circle,
-        // 2026-11-17): the list carries titles.
+        // And only from bundles the asker may read (reader circle): the list
+        // carries titles.
         const reader = await readerView(ctx.fs, askerOf(ctx));
         const notes = listed.filter((n) => reader.mayReadFile(n.file));
         const text = notes.length
@@ -125,13 +125,13 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
         }
         const note = await withPreviousBodies(read, ctx.git);
         // «Zuletzt geändert von» from git, instead of a list of changes in
-        // the file (decided 2026-11-17). Only on request: the editor reads
+        // the file. Only on request: the editor reads
         // every note at start and asks for this only for the open one.
         const last = args.last_change
           ? await ctx.git.lastChange?.(note.file)
           : undefined;
         // The editor's result list says «… more in a bundle you may not
-        // read» under a hit (decided 2026-11-18, built 2026-11-19). The
+        // read» under a hit. The
         // editor knows the edges between notes it may read, not those that
         // come FROM a note it may not read; those only the index knows.
         // Same count as `precedence_hidden` in search_knowledge.
@@ -247,10 +247,10 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
           candidates,
           (f) => reader.mayReadFile(f),
         );
-        // Changed past taflux and not committed (decided 2026-11-21): the
+        // Changed past taflux and not committed: the
         // editor says so; every write to the file is refused until then
         // (fs-adapter.ts, `withWriteScope`). Unknown without the git check.
-        // The directory first (2026-11-22, no git process when it can
+        // The directory first (no git process when it can
         // prove the file is the committed one), git otherwise.
         const uncommitted =
           (await committedPerDirectory(deps, file, md)) === true
@@ -434,10 +434,8 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
         const readableIds = new Set(readable.ids);
         const mayRead = (file: string): boolean =>
           readableIds.has(bundleMap.bundleOf(file)?.bundle_id ?? "");
-        // Until 2026-11-18 the search named included bundles the asker may
-        // not read (`unreadable_includes`). Inclusions are retired
-        // (ADR 0017): the search reaches every readable bundle and nothing
-        // else, so there is no gap of that kind to name. Edges into
+        // The search reaches every readable bundle and nothing else
+        // (ADR 0017), so there is no gap of that kind to name. Edges into
         // unreadable bundles are counted per hit instead
         // (`precedence_hidden`).
         const found = await searchKnowledgeOp(
@@ -537,7 +535,7 @@ async function hiddenPrecedenceOf(
     for (const [key, list] of hidden) out[key.slice(key.lastIndexOf("#") + 1)] = list;
     return out;
   };
-  // From the directory when it is usable (Schritt 10, 2026-11-21): one
+  // From the directory when it is usable (Schritt 10): one
   // query for the note. Otherwise from the search index as before.
   const lists = await ctx.directory?.lists?.();
   if (lists) {

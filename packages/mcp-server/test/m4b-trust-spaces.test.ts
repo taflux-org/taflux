@@ -265,11 +265,8 @@ describe("the space is server-set and fail-closed", () => {
 });
 
 describe("rebuild_index across spaces", () => {
-  // Since 2026-11-20 every rebuild is a full pass of the index service,
-  // which reads every space; the endpoint only asks for it. Until then the
-  // most closed endpoint rebuilt every space itself and reported per space
-  // how many sections it left out (`omitted`); the pass reports how many it
-  // holds, and the difference says the same.
+  // Every rebuild is a full pass of the index service,
+  // which reads every space; the endpoint only asks for it.
   it("rebuilds every configured space from the most closed endpoint", async () => {
     const conn = await connectInSpace(bundle.root, "local", "human");
     try {
@@ -292,16 +289,14 @@ describe("rebuild_index across spaces", () => {
     }
   });
 
-  // What held until 2026-11-20: a filtered endpoint rebuilt only its own
-  // index; then, behind the index service, it was told its own space only
-  // (the size of a more closed space is itself something it must not
-  // learn). Since Entscheid 24 it calls nothing in the closed area at all:
+  // A filtered endpoint calls nothing in the closed area (Entscheid 24):
   // «neu einlesen» is refused there, and the refusal names no space and no
-  // count.
+  // count (the size of a more closed space is itself something it must
+  // not learn).
   it("a filtered endpoint cannot start a pass and learns nothing", async () => {
     const conn = await connectInSpace(bundle.root, "cloud", "human");
     try {
-      // Since Schritt 11 (2026-11-20) not even offered: administration is
+      // Since Schritt 11 not even offered: administration is
       // done in the editor. Before, it was offered and refused.
       const names = (await conn.client.listTools()).tools.map((t) => t.name);
       expect(names).not.toContain("rebuild_index");

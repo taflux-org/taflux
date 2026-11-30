@@ -5,10 +5,10 @@ import { EditorState, type Transaction } from "@milkdown/prose/state";
 import { toggleTaskAtCursor } from "../src/lib/editor/taskList.js";
 
 /**
- * Mod-Enter ticks the task the person sees the cursor in (2026-11-27,
- * docs/uebergabe/todo.md). Before, it went by ProseMirror's own
- * selection, which after a click can still be the old one: a probe ticked
- * «first» after a click into «second» in 3 of 10 runs.
+ * Mod-Enter ticks the task the person sees the cursor in, not by
+ * ProseMirror's own selection, which after a click can still be the old
+ * one: a probe ticked «first» after a click into «second» in 3 of 10
+ * runs.
  *
  * Both sides in one place: the browser's cursor wins over a stale
  * selection, and without a cursor from the browser the editor's own

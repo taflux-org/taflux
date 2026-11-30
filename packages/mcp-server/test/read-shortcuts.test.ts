@@ -9,7 +9,7 @@ import { withBundleMapOnce } from "../src/bundle-registry.js";
 import { committedPerDirectory } from "../src/operations/note-context.js";
 
 /**
- * Three shortcuts on the read path (2026-11-22, measured at 20 000 notes:
+ * Three shortcuts on the read path (measured at 20 000 notes:
  * opening one note took 112–198 ms, 19–21 ms of it in the database).
  * Each test asserts that the shortcut answers as the long way did.
  */

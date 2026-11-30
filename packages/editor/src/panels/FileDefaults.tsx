@@ -14,7 +14,7 @@ import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
  * changes when every section without its own comes up for review again.
  * Only changed fields are sent; an emptied field removes the default.
  *
- * Since 2026-11-13 the window («File…», before «Defaults…») also holds the
+ * The window («File…») also holds the
  * note's own title (`set_note_title`): the one place for what belongs to the
  * file rather than to a section. An emptied title removes it; a title equal
  * to the first heading is not stored, and the window says so.
@@ -141,14 +141,13 @@ export function FileDefaults(props: FileDefaultsProps): JSX.Element {
       >
         {t("fd.open")}
       </button>
-      {/* Until 2026-11-13 what is set stood here beside the button
-          («reisebuero · review every 6M»), unlabelled; in the head it read
-          as a stray word. It is in the window, with its label. */}
+      {/* What is set is not shown beside the button («reisebuero · review
+          every 6M»): unlabelled, in the head it would read as a stray word.
+          It is in the window, with its label. */}
     </>
   );
 
-  // A modal window since 2026-11-13 (ActionModal.tsx); before, the box
-  // replaced the button in the line.
+  // A modal window (ActionModal.tsx).
   return (
     <>
       {opener}

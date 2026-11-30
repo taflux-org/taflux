@@ -67,7 +67,7 @@ export async function loadRelationTerms(
 /**
  * The relation names that mean a contradiction: the term with
  * `role: contradiction`; without one, every term with the synonym
- * `contradicts` (how it was marked before roles, 2026-11-09).
+ * `contradicts` (how it was marked before roles).
  */
 export function contradictionTypes(terms: readonly RelationTerm[]): string[] {
   const byRole = terms.filter((t) => t.role === "contradiction");
@@ -114,7 +114,7 @@ export function exceptionTypes(terms: readonly RelationTerm[]): string[] {
 /**
  * The relation names that mean a supersession (`role: supersedes`): the
  * edge points from the new section to the old one. Read from the other end
- * it says «superseded by», not «supersedes» (2026-11-25: «← ersetzt» at the
+ * it says «superseded by», not «supersedes» («← ersetzt» at the
  * old section read as if it replaced the new one).
  */
 export function supersedeTypes(terms: readonly RelationTerm[]): string[] {
@@ -125,7 +125,7 @@ export function supersedeTypes(terms: readonly RelationTerm[]): string[] {
 /**
  * The relation names that mean a refinement (`role: refinement`, ADR 0018):
  * one section states the other more precisely, both hold. For the lines
- * under a hit in the result list (2026-11-19).
+ * under a hit in the result list.
  */
 export function refinementTypes(terms: readonly RelationTerm[]): string[] {
   const byRole = terms.filter((t) => t.role === "refinement");
@@ -144,8 +144,7 @@ export function parallelTypes(terms: readonly RelationTerm[]): string[] {
 /**
  * How the edge form finds the sections a new edge may point at, as the
  * person types (Schritt 10, Stufe 4): the app asks the server
- * (`find_sections`, `target_words`). Until then the form got every section
- * of the notes loaded at start and searched them itself (`findTargets`).
+ * (`find_sections`, `target_words`).
  */
 export type TargetSearch = (
   query: string,
@@ -169,9 +168,7 @@ export interface TargetCandidate {
 /**
  * The sections matching what the person typed, by section title, note
  * title or folder; words may come in any order. The section itself is left
- * out. Until 2026-11-18 also what the bundle rules would refuse (an edge only
- * into an included bundle); inclusions are retired (ADR 0017), and the
- * candidates are what the person may read.
+ * out.
  */
 export function findTargets(
   query: string,
@@ -179,8 +176,8 @@ export function findTargets(
   self: { file: string; id: string },
   limit = 8,
 ): TargetCandidate[] {
-  // Folded like the server's search (NFC, then lower case; since
-  // 2026-11-21): the server answers the same question for the editor now
+  // Folded like the server's search (NFC, then lower case): the
+  // server answers the same question for the editor
   // (`find_sections`, `target_words`), and a test holds both equal.
   const words = foldText(query).split(/\s+/).filter(Boolean);
   if (words.length === 0) return [];

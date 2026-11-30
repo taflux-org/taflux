@@ -1,6 +1,6 @@
 # Erweiterung: Tippfehler in der Suche korrigieren («Meintest du …»)
 
-*Notiz 2026-11-26, nicht eingeplant. Entstanden, als «Meintest du …» aus
+*Notiz, nicht eingeplant. Entstanden, als «Meintest du …» aus
 den Titeln der Treffer verworfen wurde: Block 2 «Ähnliche Abschnitte»
 zeigt dieselben Titel schon, und ein Klick öffnet den Abschnitt direkt.*
 

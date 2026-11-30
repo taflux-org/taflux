@@ -121,9 +121,8 @@ export interface UnresolvedEdge {
  * edges it cannot resolve are left out (they are dangling, and the listing
  * reports them as such).
  *
- * Since 2026-11-28 (ADR 0053) in two steps, `unresolvedEdgesForNote` and
- * `resolveEdges`, so the index service can keep the first per note; the
- * result is the same as before.
+ * In two steps (ADR 0053), `unresolvedEdgesForNote` and `resolveEdges`,
+ * so the index service can keep the first per note.
  */
 export function edgesForNote(
   file: string,

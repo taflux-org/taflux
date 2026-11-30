@@ -10,16 +10,13 @@ import { buildServer } from "../src/server.js";
 import { KGI_ALL } from "./helpers.js";
 
 /**
- * Moving a note takes its references along (decided 2026-11-09). Before, any
+ * Moving a note takes its references along. Before, any
  * edge or link pointing at a note refused the move. Now every one in another
  * file gets the new address in the same commit; the move is refused only
- * where a rewritten referring file would not pass its gate. Until
- * 2026-11-18 also where its bundle did not include the new place;
- * inclusions are retired (ADR 0017), a reference may point into any bundle.
+ * where a rewritten referring file would not pass its gate.
  *
  * Against the demo tree «Ingenieurbüro» (built once per run,
- * kgi-tree.global-setup.ts; until 2026-11-18 the older demo,
- * `docs/example-repo`).
+ * kgi-tree.global-setup.ts).
  *
  * Added for these tests (beforeEach): a note `normen/querverweis.md` with a
  * bundle-relative link to the fire norm (`/brandschutznorm.md#…`), and an
@@ -182,9 +179,7 @@ describe("a move takes the references along", () => {
     await h.close();
   }, 30_000);
 
-  // Kept from before 2026-11-18, with a new reason. Then: the referring
-  // bundles (`brandschutz`, `normen`) did not include project A. Inclusions
-  // are retired (ADR 0017), but the move is still refused: project A is
+  // The move is refused: project A is
   // narrower than both, and a reference rewritten there would tell their
   // readers where the norm went (everyReaderCanFollow; the same promise as
   // supersede_note's placeholder). A person may still set such an edge on
@@ -208,11 +203,9 @@ describe("a move takes the references along", () => {
     await h.close();
   }, 30_000);
 
-  // Until 2026-11-18: «refuses when only a LINK may not point at the new
-  // place (2026-11-11)» — `normen` did not include `brandschutz`, so its
-  // link could not follow. Links are checked like edges, and both may point
-  // anywhere now (ADR 0017); the link is rewritten, not left behind.
-  it("a LINK follows like an edge (2026-11-11, ADR 0017)", async () => {
+  // Links are checked like edges, and both may point anywhere (ADR 0017);
+  // the link is rewritten, not left behind.
+  it("a LINK follows like an edge (ADR 0017)", async () => {
     const h = await human();
     const res = await h.call("file_note", {
       from: REISEN,

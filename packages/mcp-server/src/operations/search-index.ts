@@ -57,7 +57,7 @@ export async function searchKnowledgeOp(
 
 /**
  * Resolves `bnd_…:sec-…` to the file holding it, by one scan of the tree. An
- * edge stores no path (E7), so whoever needs one asks the tree.
+ * edge stores no path (ADR 0068, point 7), so whoever needs one asks the tree.
  */
 export async function sectionLocator(
   fs: FileSystemPort,
@@ -84,9 +84,8 @@ export async function sectionLocator(
     (ref.bundleId ? where.get(`${ref.bundleId}:${ref.sectionId}`) : undefined);
 }
 
-// `reindexNote` stood here until 2026-11-20: every write path put its own
-// change into its own index after the commit. Since then only the index
-// service writes an index (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69);
+// Only the index service writes an index
+// (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69);
 // the write paths announce the commit, nothing more (git-adapter
 // `onCommit`).
 
@@ -102,8 +101,8 @@ export async function sectionLocator(
  *    TAFLUX_EMBED_API_KEY (sent as bearer token; llama-server `--api-key`).
  *  - `hashing`: deterministic, offline, not semantic (tests).
  *
- * Any other value throws. Before 2026-11-15 an unknown value meant Ollama;
- * with two real embedders a typo would otherwise pick the wrong model and
+ * Any other value throws: with two real embedders a typo would otherwise
+ * pick the wrong model and
  * fill the index with vectors nobody asked for.
  */
 export function buildEmbedder(
@@ -152,7 +151,7 @@ export interface VectorTuning {
 /**
  * Applies to the own index AND to the auxiliary in-memory indexes of other
  * spaces: they hold the same vectors, and in the auxiliary ones memory is
- * what the shortening saves (Übergabe 2026-11-15 §5a).
+ * what the shortening saves.
  */
 export function configuredVectorTuning(
   env: NodeJS.ProcessEnv = process.env,
@@ -174,8 +173,8 @@ export function configuredVectorTuning(
 /**
  * The word search's settings from the environment
  * (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4, §8.3c):
- * comma lists; unset, empty or `none`: every word counts, as before
- * 2026-11-26. An unknown language stops the start (normalizeFts).
+ * comma lists; unset, empty or `none`: every word counts. An unknown
+ * language stops the start (normalizeFts).
  */
 export function configuredFts(env: NodeJS.ProcessEnv = process.env): FtsSettings | undefined {
   const list = (name: string): string[] => {
@@ -283,7 +282,7 @@ function rerankWhen(env: NodeJS.ProcessEnv): RerankWhen {
  * Whether the editor's search ranked by meaning uses the reranker
  * (`TAFLUX_EDITOR_SEARCH_RERANK`, `off` by default, or `on`). Only
  * `find_sections` with `ranking: "meaning"` reads it; agents' searches keep
- * the reranker as configured. Off by default since 2026-11-26: the test
+ * the reranker as configured. Off by default: the test
  * searches showed little gain for a person scanning the list, at 1–2 s per
  * search with the 4B (docs/adr/0045-reranker-4b-nur-fuer-agenten.md).
  * Unknown values stop the server (fail closed: a typo must not switch it).
@@ -338,11 +337,8 @@ function flag(env: NodeJS.ProcessEnv, key: string): boolean {
   return v === "true" || v === "1" || v === "yes";
 }
 
-// `IndexBackend`, `configuredIndexBackend` and `buildIndexFromBundle` stood
-// here until 2026-11-20: they let a process choose SQLite (the default) or
-// PostgreSQL and build its own index from the folder. Replaced by
-// `indexer/wiring.ts`: every endpoint opens its own space's PostgreSQL
-// database read-only, and the index service fills it.
+// Every endpoint opens its own space's PostgreSQL database read-only, and
+// the index service fills it (`indexer/wiring.ts`).
 
 /** The curated space policy; the default policy if the file is missing. */
 export async function loadTrustSpaces(
@@ -351,8 +347,7 @@ export async function loadTrustSpaces(
   return parseTrustSpaces(await fs.readFile(TRUST_SPACES_PATH));
 }
 
-// `rebuildIndexOp` (rebuild an index from the working tree) stood here
-// until 2026-11-20. «Neu einlesen» is now a full pass of the index service
+// «Neu einlesen» is a full pass of the index service
 // (`Indexer.sync({ full: true })`), which reads the committed state.
 
 export interface ClassifyResult {
@@ -397,15 +392,15 @@ export async function classifyOp(
 }
 
 /**
- * What a change to a path asks of the index service (decided 2026-11-22,
- * ADR 0033, 0034; `bundle` since 2026-11-29, ADR 0055), finer than
+ * What a change to a path asks of the index service (ADR 0033, 0034;
+ * `bundle`: ADR 0055), finer than
  * `changesStructure`:
  *  - `full`: read everything again (trust spaces, and every file under
  *    `schema/` not named below, to be safe);
  *  - `bundle`: a bundle manifest (`.taflux.yaml`). The pass for that bundle:
- *    its notes and the edges of other notes pointing into it. Until
- *    2026-11-29 `full` (631 s at 100 000 notes, also for a new bundle in an
- *    empty folder);
+ *    its notes and the edges of other notes pointing into it (`full` would
+ *    take 631 s at 100 000 notes, also for a new bundle in an empty
+ *    folder);
  *  - `meta`: the vocabulary, roles and repo settings. No row of the search
  *    index (`docs`, `edges`) or of the directory (`catalog.*`) depends on
  *    them; only the copy of these files for an endpoint without the folder

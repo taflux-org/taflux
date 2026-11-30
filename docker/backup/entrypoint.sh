@@ -1,15 +1,14 @@
 #!/bin/bash
-# Richtet den Backup-Dienst ein und laesst dann cron laufen.
+# Sets up the backup service and then runs cron.
 #
-# Rhythmus (entschieden 2026-11-14): woechentlich voll, taeglich
-# differenziell, stuendlich inkrementell (pgBackRest); das Bundle geht bei
-# jedem Lauf als restic-Schnappschuss mit (restic dedupliziert, jeder
-# Schnappschuss ist logisch vollstaendig). Beides verschluesselt:
-# pgBackRest mit AES-256-CBC im Repo, restic immer.
+# Rhythm: weekly full, daily differential, hourly incremental
+# (pgBackRest); the bundle goes along with every run as a restic snapshot
+# (restic deduplicates, every snapshot is logically complete). Both
+# encrypted: pgBackRest with AES-256-CBC in the repo, restic always.
 #
-# Ziel: BACKUP_TARGET=posix legt alles unter /backups ab (Dateisystem);
-# BACKUP_TARGET=s3 schiebt zusaetzlich Bundle UND das pgBackRest-Repo per
-# restic nach S3 — nur dieser Container haengt am Egress-Netz.
+# Target: BACKUP_TARGET=posix puts everything under /backups (file system);
+# BACKUP_TARGET=s3 also pushes the bundle AND the pgBackRest repo to S3 with
+# restic — only this container is on the egress network.
 set -euo pipefail
 
 : "${RESTIC_PASSWORD:?RESTIC_PASSWORD fehlt (siehe .env)}"
@@ -35,13 +34,13 @@ esac
 mkdir -p /backups/pgbackrest
 chown -R postgres:postgres /backups
 
-# Eine Datei traegt die Umgebung der Laeufe: cron startet ohne sie, und
-# `su` gibt sie nicht zuverlaessig weiter, also liest jede postgres-Shell
-# sie selbst (siehe run_pg in taflux-backup.sh).
+# One file carries the runs' environment: cron starts without it, and `su`
+# does not pass it on reliably, so every postgres shell reads it itself
+# (see run_pg in taflux-backup.sh).
 ENVFILE=/etc/taflux-backup-env
-# Jeder Wert shell-sicher quotiert (%q): Die Datei wird mit `source` gelesen,
-# und ein Passwort mit ; & | $ oder Leerzeichen wuerde sonst als Befehl
-# ausgefuehrt bzw. abgeschnitten («N: command not found», 2026-11-15).
+# Every value shell-quoted (%q): the file is read with `source`, and a
+# password with ; & | $ or spaces would otherwise be run as a command or
+# cut off («N: command not found»).
 put() { printf '%s=%q\n' "$1" "$2"; }
 {
   put BACKUP_TARGET "$BACKUP_TARGET"
@@ -49,8 +48,8 @@ put() { printf '%s=%q\n' "$1" "$2"; }
   put RESTIC_PASSWORD "$RESTIC_PASSWORD"
   [ "${AWS_ACCESS_KEY_ID:-}" ] && put AWS_ACCESS_KEY_ID "$AWS_ACCESS_KEY_ID"
   [ "${AWS_SECRET_ACCESS_KEY:-}" ] && put AWS_SECRET_ACCESS_KEY "$AWS_SECRET_ACCESS_KEY"
-  # Nur falls der S3-Anbieter eine Region verlangt (restic liest sie aus
-  # dieser Variable); ohne sie fragt restic den Anbieter selbst.
+  # Only if the S3 provider requires a region (restic reads it from this
+  # variable); without it restic asks the provider itself.
   [ "${AWS_DEFAULT_REGION:-}" ] && put AWS_DEFAULT_REGION "$AWS_DEFAULT_REGION"
   put RESTIC_KEEP_HOURLY "${RESTIC_KEEP_HOURLY:-48}"
   put RESTIC_KEEP_DAILY "${RESTIC_KEEP_DAILY:-14}"
@@ -64,9 +63,9 @@ run_pg() {
   su -s /bin/bash postgres -c "set -a; source $ENVFILE; set +a; $*"
 }
 
-# Auf die Datenbank warten, dann die Stanza anlegen (idempotent). Bis die
-# Stanza existiert, schlaegt archive_command im postgres-Container fehl und
-# WAL sammelt sich dort an — das holt der erste erfolgreiche Lauf nach.
+# Wait for the database, then create the stanza (idempotent). Until the
+# stanza exists, archive_command fails in the postgres container and WAL
+# piles up there — the first successful run catches up.
 for i in $(seq 1 60); do
   if run_pg "pg_isready -h /var/run/postgresql -q"; then break; fi
   sleep 2
@@ -74,18 +73,18 @@ done
 run_pg "pgbackrest --stanza=taflux stanza-create" \
   || echo "stanza-create: besteht vermutlich schon, weiter"
 
-# restic-Repo anlegen, wenn es noch keines ist.
+# Create the restic repo if there is none yet.
 run_pg "restic cat config >/dev/null 2>&1" || run_pg "restic init"
 
-# Erste Vollsicherung sofort, damit nie ein Zeitraum ohne Grundlage besteht.
+# First full backup at once, so there is never a period without a base.
 /usr/local/bin/taflux-backup.sh full \
   || echo "Erste Vollsicherung fehlgeschlagen; cron versucht es weiter"
 
-# Die Minuten sind mit Absicht nicht :00 — Sicherungen sollen nicht mit
-# allem anderen zusammenfallen, das zur vollen Stunde laeuft.
+# The minutes are deliberately not :00 — backups should not coincide with
+# everything else that runs on the hour.
 cat > /etc/cron.d/taflux-backup <<'CRON'
 SHELL=/bin/bash
-# Stuendlich inkrementell, taeglich differenziell, woechentlich (So) voll.
+# Hourly incremental, daily differential, weekly (Sunday) full.
 17 * * * *  root  /usr/local/bin/taflux-backup.sh incr >/proc/1/fd/1 2>&1
 37 2 * * *  root  /usr/local/bin/taflux-backup.sh diff >/proc/1/fd/1 2>&1
 7  3 * * 0  root  /usr/local/bin/taflux-backup.sh full >/proc/1/fd/1 2>&1

@@ -5,7 +5,7 @@ import {
 } from "@taflux/knowledge-store";
 
 /**
- * Absicherung 1 (decided 2026-11-19, built 2026-11-20; docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-191c58d): a second check, written apart from the
+ * Absicherung 1 (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-191c58d): a second check, written apart from the
  * first, right before a row goes into the database of a filtering trust
  * space.
  *
@@ -19,10 +19,10 @@ import {
  * those functions cannot pass through here as well. The only thing shared
  * is the order of the levels (data, not logic).
  *
- * The rule, as the user decided it (2026-11-19): the level is confirmed by
+ * The rule, as the user decided it: the level is confirmed by
  * a human; the level is at most the space's ceiling; and — in place of
  * «bundle in the trust space», which taflux has no notion of (a trust space
- * names a ceiling, not bundles; finding 2026-11-20) — a human confirmed the
+ * names a ceiling, not bundles) — a human confirmed the
  * text the row carries (`trust_admits_cloud`), the second rule every
  * filtering space applies.
  *

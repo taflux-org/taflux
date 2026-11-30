@@ -395,9 +395,9 @@ export function registerSectionTools(
             superseded_by: z.string().optional(),
             owner: z.string().optional(),
             review_interval: z.string().optional(),
-            // `scope` until 2026-11-27 (ADR 0036): where a rule holds is
-            // set at its bundle only since ADR 0049, point 2
-            // (set_bundle_roles). Strict: a call that still sends it is
+            // No `scope`: where a rule holds is set at its bundle only
+            // (ADR 0049, point 2; set_bundle_roles). Strict: a call that
+            // sends it is
             // refused, never silently ignored.
             type: z
               .string()

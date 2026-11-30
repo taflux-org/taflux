@@ -129,7 +129,7 @@ Mit den Qwen3-Modellen auf dem Mac (wie im Compose-Betrieb,
 ### Wo der Suchindex liegt
 
 Der Suchindex ist aus dem Wissensbaum abgeleitet und jederzeit neu baubar;
-er ist nie die Quelle der Wahrheit. Seit 2026-11-20 liegt er immer in
+er ist nie die Quelle der Wahrheit. Er liegt immer in
 PostgreSQL (mit den Erweiterungen pgvector, pg_search und pg_trgm, Abbild
 `docker/postgres`), und nur der **Indexdienst** schreibt ihn
 ([`entwurf/cloud-endpunkt-und-verzeichnis.md`](docs/entwurf/cloud-endpunkt-und-verzeichnis.md) §1.3). Bis dahin baute
@@ -208,8 +208,7 @@ Ports nehmen.
     :8850  TAFLUX_TRUST_SPACE=cloud    -> agent   Cloud-Agent, gefilterter Raum (§5)
 
 Dieselbe Belegung wie im Compose-Betrieb, damit ein Client nicht
-umkonfiguriert werden muss. Den Cloud-Endpunkt (:8850) gibt es seit
-2026-11-20 nur mit dem Indexdienst im eigenen Container (Compose): Mit
+umkonfiguriert werden muss. Den Cloud-Endpunkt (:8850) gibt es nur mit dem Indexdienst im eigenen Container (Compose): Mit
 `TAFLUX_INDEXER=inprocess` startet ein filternder Trust Space nicht. Der Endpunkt fuer MCP-Clients ist jeweils `/mcp`.
 
 Der Akteur haengt am Endpunkt, nicht an einer Einstellung im Client. Ein
@@ -397,9 +396,7 @@ Umgebungsvariablen des Editor-Backends:
     # wo die Anmeldedaten liegen (eigene Datenbank, nicht die Suchdatenbank):
     TAFLUX_AUTH_DB_URL=postgres://taflux_auth:...@db/taflux_auth
 
-Bis 2026-11-20 ging statt `TAFLUX_AUTH_DB_URL` auch `TAFLUX_STATE_DIR`
-(dann lag eine Datei `auth.sqlite` darin). SQLite ist entfernt; mit
-`TAFLUX_STATE_DIR` allein startet das Editor-Backend nicht mehr und sagt,
+Mit `TAFLUX_STATE_DIR` allein startet das Editor-Backend nicht mehr und sagt,
 was fehlt. Im Compose legt `docker/postgres/roles.sh` die Datenbank
 `taflux_auth` an, wenn `TAFLUX_PG_AUTH_PASSWORD` gesetzt ist.
 
@@ -431,7 +428,7 @@ Was dabei gilt:
 - Die Gruppen muessen in `schema/roles.md` der Wissensbasis stehen (ohne
   Mitglieder), wie beim Dev-Login.
 - «Abmelden» beendet die Sitzung in taflux **und beim IdP** (OIDC
-  RP-Initiated Logout, seit 2026-11-17): Der Browser geht zur
+  RP-Initiated Logout): Der Browser geht zur
   Abmeldeseite des IdP (`end_session_endpoint`) und von dort zurück zum
   Editor. Dafür beim Client des Editors die Rücksprungadresse
   eintragen, `<TAFLUX_PUBLIC_URL>/` (Keycloak: «Valid post logout
@@ -457,7 +454,7 @@ Einstellbar im Editor (Einstellungen → «Nachvollziehbarkeit») oder in
   einem Agenten `Taflux-Client: <App>`.
 - `audit_person: changes`: Jede Änderung kommt mit der Kennung der Person
   in `.taflux/audit/person/<Tag>.jsonl` (nicht in git). Ebenso jede
-  Ablehnung durch die Entscheidungsstelle (seit 2026-11-18, ADR 0021), mit
+  Ablehnung durch die Entscheidungsstelle (ADR 0021), mit
   Werkzeug und Grund, ohne Pfad. Suchen nie. Nach
   `audit_person_retention_months` löscht taflux die Dateien.
 - Jede Ablehnung durch die Entscheidungsstelle steht ausserdem, immer und
@@ -495,12 +492,12 @@ Was beim IdP eingestellt sein muss:
 
 - **Die App ist als Client eingetragen**, mit ihrer
   Rückleitungs-Adresse. Keycloak nimmt Apps in der Grundeinstellung
-  nicht selbst auf (Versuch 2026-11-17).
+  nicht selbst auf (ausprobiert).
 - **Der Empfänger (`aud`) ist fest eingestellt**: genau
   `<TAFLUX_PUBLIC_URL>/mcp`, z. B. `http://localhost:8849/mcp`. Bei
   Keycloak ein «Audience Mapper» am Client, bei Rauthy das Feld
-  `default_aud` am Client (Versuch 2026-11-17). Keycloak übernimmt die
-  Angabe `resource` der App nicht (Versuch 2026-11-17); ohne diese
+  `default_aud` am Client. Keycloak übernimmt die
+  Angabe `resource` der App nicht; ohne diese
   Einstellung weist taflux jedes Token ab.
 - **Die Gruppen stehen im Access Token**, Feld `groups`.
 - **Tokens gelten kurz**, 10 Minuten (ADR 0011).
@@ -635,8 +632,7 @@ Review.
     curl -s localhost:8849/classify -d '{"text":"Kuendigungsfrist Sonderfall"}'
     {"classification":"secret","space":"local","fail_closed":false}
 
-Gefragt wird der lokale Endpunkt (8849). Der Cloud-Endpunkt (8850) antwortet
-seit 2026-11-20 immer mit dem geschlossensten Raum und `fail_closed: true`:
+Gefragt wird der lokale Endpunkt (8849). Der Cloud-Endpunkt (8850) antwortet immer mit dem geschlossensten Raum und `fail_closed: true`:
 Er kennt die geheimen Abschnitte nicht und ruft niemanden im geschlossenen
 Bereich auf (docs/entwurf/cloud-endpunkt-und-verzeichnis.md, Entscheid 24).
 

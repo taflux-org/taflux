@@ -1,8 +1,8 @@
 import type { QueryExplainCandidate } from "@taflux/retrieval";
 
 /**
- * The requests of the test searches (Übergabe 2026-11-26 §2.1, point 3;
- * decided 2026-11-26: a list of right sections per request, the place of
+ * The requests of the test searches (a list of right sections per request,
+ * the place of
  * the best of them counts). Checked against the text in
  * `demo/gross/` when written; a change to that text can move a section,
  * and then the table shows «–» for it.
@@ -49,7 +49,7 @@ export const QUERIES: readonly QualityQuery[] = [
   { kind: "wörtlich", text: "Asbest", expected: [{ file: "arbeitssicherheit/gefahrstoffe.md", title: "Asbest" }] },
   { kind: "wörtlich", text: "BS-1 2024", expected: [{ file: "normen/brandschutznorm.md", title: "Rauch- und Wärmeabzug" }] },
   // The known case (entwurf suche-nach-bedeutung-im-editor §8.1). Unpaid
-  // leave and the leave balance answer «Urlaub» too (decided 2026-11-26);
+  // leave and the leave balance answer «Urlaub» too;
   // the holiday entitlement's own place stays visible beside them.
   {
     kind: "anderes Wort",
@@ -73,7 +73,7 @@ export const QUERIES: readonly QualityQuery[] = [
   },
   { kind: "anderes Wort", text: "von zu Hause arbeiten", expected: [{ file: "personal/homeoffice.md" }] },
   // The standard and the sprinkler rule answer the length too; the width
-  // does not (decided 2026-11-26).
+  // does not.
   {
     kind: "Frage",
     text: "Wie lang darf ein Fluchtweg sein?",
@@ -90,8 +90,8 @@ export const QUERIES: readonly QualityQuery[] = [
   },
   { kind: "Frage", text: "Wann stellen wir Rechnung?", expected: [{ file: "finanzen/rechnungsstellung.md", title: "Wann wir abrechnen" }] },
   // The four-eyes rule is about calculations; plans have their own section,
-  // and «Ausführung» says every plan is checked before it leaves (added
-  // 2026-11-26). «Wer prüft» in pruefung-statik.md is about calculations:
+  // and «Ausführung» says every plan is checked before it leaves. «Wer
+  // prüft» in pruefung-statik.md is about calculations:
   // not right.
   {
     kind: "Frage",
@@ -118,7 +118,7 @@ export const QUERIES: readonly QualityQuery[] = [
     kind: "mehrere Bundles",
     text: "Fluchtweglänge 2. UG",
     // The management's risk list names the same 40 m in the 2nd basement
-    // of Rietli (added 2026-11-26).
+    // of Rietli.
     expected: [
       { file: "projekte/rietli/fluchtwege.md", title: "Fluchtweglänge im 2. UG" },
       { file: "geschaeftsleitung/risiken.md", title: "Fluchtwege Rietli" },
@@ -130,7 +130,7 @@ export const QUERIES: readonly QualityQuery[] = [
   { kind: "nichts passt", text: "Aktienkurs", expected: [] },
   // Must not find «Ferien».
   { kind: "ähnlich, falsch", text: "Ferienwohnung am Meer mieten", expected: [] },
-  // 19–25, added after the first run (decided 2026-11-26). «Gehalt» stands
+  // 19–25, added after the first run. «Gehalt» stands
   // nowhere in loehne.md; «krankgeschrieben» nowhere in the demo.
   { kind: "anderes Wort", text: "Gehalt", expected: [{ file: "personal/loehne.md" }] },
   { kind: "anderes Wort", text: "krankgeschrieben", expected: [KRANKHEIT] },
@@ -143,7 +143,7 @@ export const QUERIES: readonly QualityQuery[] = [
   { kind: "ähnlich, falsch", text: "Feuerwerk am Nationalfeiertag", expected: [] },
   // Must not find «Ferien».
   { kind: "ähnlich, falsch", text: "Ferien in Italien buchen", expected: [] },
-  // 26–30, added 2026-11-26 before the bound on the cosine counts
+  // 26–30, for the bound on the cosine
   // (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-5d3e8b1): each
   // sounds like a topic of the demo (working hours, training, invoices,
   // illness, escape routes) but asks something the demo does not answer.
@@ -151,7 +151,7 @@ export const QUERIES: readonly QualityQuery[] = [
   { kind: "ähnlich, falsch", text: "Kurs für die Hundeschule", expected: [] },
   // Meant as wrong, but the words carry the meaning of the hit: splitting
   // an invoice («Teilzahlungen bei Phasen»), and escape routes in a large
-  // room («Fluchtwege in Hallen»). Counted apart since 2026-11-26, so they
+  // room («Fluchtwege in Hallen»). Counted apart, so they
   // do not decide a bound for wrong hits.
   { kind: "mehrdeutig", text: "Rechnung beim Abendessen aufteilen", expected: [] },
   { kind: "ähnlich, falsch", text: "Krankenkasse wechseln", expected: [] },

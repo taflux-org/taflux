@@ -6,15 +6,13 @@ import type {
 } from "@taflux/knowledge-store";
 
 /**
- * Who stands in git for a write (ADR 0011, point 2; docs/entwurf/agent-im-auftrag.md
- * §7, question 1, decided 2026-11-17).
+ * Who stands in git for a write (ADR 0011, point 2).
  *
  * Without sign-in nothing changes: the endpoint's author
  * (`TAFLUX_GIT_AUTHOR_*`) writes, as before.
  *
  * With sign-in:
- *  - Author: the person, as `git_author` in `schema/repo.md` says
- *    (decided 2026-11-17):
+ *  - Author: the person, as `git_author` in `schema/repo.md` says:
  *      - `name`: her name and e-mail address;
  *      - `pseudonym` (default): her id from the sign-in (at Keycloak a long
  *        random number); only who may look into the IdP can tell who it is,

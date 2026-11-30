@@ -7,11 +7,11 @@ import { searchBox } from "./helpers.js";
 
 /**
  * The editor's mixed list (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4,
- * §8.3c, 2026-11-26): the server sends the whole list with `compact` (the
+ * §8.3c): the server sends the whole list with `compact` (the
  * first view) and `meaning_rows` (the rows that came by meaning only). The
  * list shows the first view, the hits by words, then under their own
  * heading the ones by meaning; «Show all» shows the rest, in the same two
- * blocks. Before, one list held both, mixed, with «28 matches».
+ * blocks.
  */
 
 function row(id: string, title: string) {

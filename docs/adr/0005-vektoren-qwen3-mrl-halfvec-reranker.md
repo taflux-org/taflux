@@ -55,7 +55,7 @@ dem Mac (auch unter OrbStack) haben keinen Zugriff auf die Grafikeinheit
    Abschnitt als «berührt» gilt und ob ein Treffer als schwach markiert
    wird, entscheidet weiterhin das Ranking aus RRF (ADR 0004); der Reranker
    hat keinen Einfluss auf die Disclosure.
-5. **Ein externer Reranker ist nur erlaubt, wo der Trust Space es
+5. **Ein externer Reranker ist nur erlaubt, wo der Vertrauensraum es
    ausdrücklich sagt** (`reranker: external` in `schema/trust-spaces.md`).
    Fehlt die Angabe oder ist sie unlesbar, gilt «lokal» (fail closed): Ein
    externer Reranker liest den vollen Text jedes Treffers.

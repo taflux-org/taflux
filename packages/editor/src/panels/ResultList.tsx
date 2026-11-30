@@ -21,7 +21,7 @@ import type { Context } from "../lib/query.js";
  * - In the review view the subline is the review category (E-UX2).
  * - Under a row, one short line per kind of precedence: an exception, an
  *   open contradiction, a more precise rule, and how many more lie where the
- *   person may not read (decided 2026-11-18, built 2026-11-19). Whoever
+ *   person may not read. Whoever
  *   finds the general rule learns here that it is not the last word.
  */
 export interface ResultListProps {
@@ -258,7 +258,7 @@ function SectionRows(props: ResultListProps): JSX.Element {
    */
   const markerOf = (row: Row): { warn: boolean; text: string } | null => {
     // Blind-written and in no index: before anything else, it waits for a
-    // person (found 2026-11-09: it showed as «open» like any other text).
+    // person (it showed as «open» like any other text).
     if (row.state.quarantine) return { warn: true, text: t("ctx.quarantine") };
     // Worked out over the whole corpus (`rowsOf`): the edge is stored only
     // at its owner, and either end is contradicted.
@@ -293,7 +293,7 @@ function SectionRows(props: ResultListProps): JSX.Element {
               title={g.file}
             >
               {/* No title of its own: said, with the file's name beside
-                  it to tell the note apart (2026-11-13). */}
+                  it to tell the note apart. */}
               {g.untitled ? (
                 <>
                   <b className="untitled">{t("note.untitled")}</b>

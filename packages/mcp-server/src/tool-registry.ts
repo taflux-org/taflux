@@ -139,7 +139,7 @@ export interface ToolCapability {
    * How the tool meets the reader circle (`readers` in each bundle
    * manifest). A required argument of `cap`, without a default: a new tool
    * that does not say how it touches bundles does not compile, instead of
-   * reading every bundle in silence (decided 2026-11-17, variant A).
+   * reading every bundle in silence (variant A).
    */
   readerCircle: ReaderCircle;
 }
@@ -157,11 +157,10 @@ export type ReaderCircleArgKind = "file" | "bundle" | "ref";
 
 /**
  * The reader circle at the tool boundary
- * (docs/graveyard/entwurf-meilenstein-5-v1.md §5, Schritt 3; variant A of
- * 2026-11-17).
+ * (docs/graveyard/entwurf-meilenstein-5-v1.md §5, Schritt 3; variant A).
  *
- * Before 2026-11-17 only the search kept to `readers`; every tool that
- * opens a file by its path read or wrote any bundle. The check sits in
+ * Every tool that opens a file by its path keeps to `readers`, not only
+ * the search. The check sits in
  * front of the tool (tools.ts, `registerTools`), not inside each one, so a
  * tool cannot forget it, and this table says per tool what is checked.
  */
@@ -176,7 +175,7 @@ export interface ReaderCircle {
    *  - `structure`: no section text or title — names, paths, ids, counts.
    *  - `repo_wide`: curation over every file (vocabulary, derived files,
    *    references, reset). Human-only by this table; the reader circle does
-   *    not apply, recorded in docs/uebergabe/todo.md §S.
+   *    not apply.
    *  - `beyond_reader_circle`: on purpose, text of a section in a bundle the
    *    asker may not read: the request for an exception, to whoever may
    *    approve it (ADR 0047, point 4). Human-only; every showing is
@@ -228,7 +227,7 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
     { reads: true, worktree: true },
   ),
   // The editor's lists, from the directory of the most closed space
-  // (Schritt 10, 2026-11-21). People only: it returns text of every
+  // (Schritt 10). People only: it returns text of every
   // readable section, also in quarantine, which no search serves an agent.
   // Never in a filtering space (in_filtering "no"): the directory lives in
   // the closed database only. `worktree`: the review view reads the files
@@ -253,7 +252,7 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
     { args: [], output: "filtered" },
     { reads: true, worktree: true, human_only: true },
   ),
-  // The notes in an inbox (Aufgabe C, 2026-11-23): titles and proposed
+  // The notes in an inbox (Aufgabe C): titles and proposed
   // places of the readable bundles' inbox notes, so `filtered`. People
   // only, as the editor's other lists; agents have list_review_queue.
   // `worktree`: it reads the inbox notes and the files changed since the
@@ -264,7 +263,7 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
     { reads: true, worktree: true, human_only: true },
   ),
 
-  // The open edges the asker may decide (C5, 2026-11-26): titles of both
+  // The open edges the asker may decide (C5): titles of both
   // ends and the note, filtered to files where the asker holds confirmer
   // and far ends she may read, so `filtered`. People only: an agent cannot
   // decide an edge. `worktree`: it reads the files the directory names.
@@ -297,7 +296,7 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
     { args: [], output: "beyond_reader_circle" },
     { reads: true, worktree: true, human_only: true },
   ),
-  // The project's exceptions that no longer hold (E3a, 2026-11-27): titles
+  // The project's exceptions that no longer hold (E3a): titles
   // of sections in files where the asker holds confirmer, the rule's title
   // only where she may read it, so `filtered`. People only, as the
   // editor's other lists.
@@ -378,7 +377,7 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
     // In a filtering space it writes into the inbox repository only.
     { writes: true, in_filtering: "both" },
   ),
-  // A proposal to an existing section (Schritt 9, 2026-11-20): written into
+  // A proposal to an existing section (Schritt 9): written into
   // the inbox repository, never into the section. Offered in a filtering
   // space only (Schritt 11); without an inbox repository it refuses.
   // Returns nothing of the section.
@@ -424,7 +423,7 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
     { args: [{ name: "file", kind: "file" }], output: "addressed" },
     { reads: true, writes: true, worktree: true },
   ),
-  // The title of a whole note (2026-11-13). Both channels, like a heading;
+  // The title of a whole note. Both channels, like a heading;
   // it echoes only the caller's title, but changes existing knowledge, so
   // not for blind writers.
   cap(
@@ -443,8 +442,8 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
     },
     { reads: true, writes: true, worktree: true },
   ),
-  // A person decides an open edge (2026-11-26,
-  // docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0): both ends
+  // A person decides an open edge
+  // (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0): both ends
   // checked as for set_relation; human only, like confirm_section.
   cap(
     "settle_relation",
@@ -503,7 +502,7 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
     { args: [], output: "repo_wide" },
     { reads: true, worktree: true, human_only: true },
   ),
-  // The rolling review cycle, started by hand (2026-11-19): writes
+  // The rolling review cycle, started by hand: writes
   // `reopened` into notes of every bundle, so it is offered only where
   // writing is.
   cap(
@@ -511,7 +510,7 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
     { args: [], output: "repo_wide" },
     { reads: true, writes: true, worktree: true, human_only: true },
   ),
-  // Writes schema/vocabulary.md and commits (found 2026-11-18: it was not
+  // Writes schema/vocabulary.md and commits (it was not
   // marked as writing, so a read-only endpoint offered it).
   cap(
     "describe_vocabulary_term",
@@ -573,7 +572,7 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
     { args: [], output: "structure" },
     { writes: true, human_only: true },
   ),
-  // Accountability settings (decided 2026-11-17): every person may read
+  // Accountability settings: every person may read
   // them in the editor — they say what is recorded about her; only admins
   // change them (roles.ts, ADR 0014); agents neither.
   cap(
@@ -588,8 +587,6 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
   ),
   cap(
     "create_bundle",
-    // Until 2026-11-18 `includes` was checked here as a bundle input; the
-    // argument went with the inclusions (ADR 0017).
     { args: [], output: "structure" },
     {
       reads: true,
@@ -614,7 +611,7 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
       human_only: true,
     },
   ),
-  // Where a move is refused: copy, retire the old note (2026-11-11).
+  // Where a move is refused: copy, retire the old note.
   cap(
     "supersede_note",
     {
@@ -799,8 +796,7 @@ export function offersCapability(
   shape: EndpointShape,
   t: ToolCapability,
 ): boolean {
-  // Decided by `authorize()` since 2026-11-18 (ADR 0021); the rules moved
-  // there unchanged (policy.ts, `offer`).
+  // Decided by `authorize()` (ADR 0021; policy.ts, `offer`).
   return authorize({
     action: { kind: "offer", tool: t.name, capability: policyCapability(t) },
     subject: { endpoint: policyEndpoint(shape) },

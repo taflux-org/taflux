@@ -267,7 +267,7 @@ export function AxesPanel(props: AxesPanelProps): JSX.Element {
         <select
           id={`class-${state.id}`}
           // A value is missing only in a file written by hand; shown as the
-          // server applies it (`axisValue`, query.ts, since 2026-11-21).
+          // server applies it (`axisValue`, query.ts).
           value={state.classification ?? "secret"}
           disabled={busy}
           onChange={(e) =>
@@ -338,9 +338,8 @@ export function AxesPanel(props: AxesPanelProps): JSX.Element {
         </select>
       </div>
 
-      {/* From 2026-11-23 to 2026-11-27 a choice «Holds» stood here, the
-          section's own scope (ADR 0036). Since ADR 0049, point 2, where a
-          rule holds is set at its bundle only (BundleRoles.tsx). */}
+      {/* No choice «Holds»: where a rule holds is set at its bundle only
+          (ADR 0049, point 2; BundleRoles.tsx). */}
 
       <div className="axis axis-trust">
         <label>{axisLabel("reviewed")}</label>

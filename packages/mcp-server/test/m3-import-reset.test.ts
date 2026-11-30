@@ -381,7 +381,7 @@ describe("M3 — import: text arrives, nobody has read it yet", () => {
       "HEAD",
     ]);
     expect(files).toContain("inbox/onboarding.md");
-    // One file: there is no sidecar to commit beside it (E1).
+    // One file: there is no sidecar to commit beside it (ADR 0068, point 1).
     expect(files).not.toContain("meta.yaml");
     await close();
   });

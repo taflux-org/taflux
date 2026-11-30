@@ -87,7 +87,6 @@ let index: PostgresVecIndex;
 
 /**
  * The docs table straight out of the database, past the index's code.
- * Until 2026-11-20 the same out of the SQLite file.
  */
 function rowsOnDisk(
   of: PostgresVecIndex,

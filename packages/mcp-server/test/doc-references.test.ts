@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 
 /**
- * References from the code into the documents (decided 2026-11-23): a
+ * References from the code into the documents: a
  * comment names a document by its path from the repository root and a
  * place in it by a stable anchor, `docs/entwurf/vorrang.md#tfx-1e284a9`.
  * The anchor stands in the document as `<a id="tfx-1e284a9"></a>` before a
@@ -45,11 +45,11 @@ for (const d of docs) {
 }
 
 // Every file of the repository that can hold a reference: code, tests,
-// documents, Compose and Docker files (since 2026-11-23; before, only
-// packages/ was read, and a path in the Dockerfile stayed old). Read: the
+// documents, Compose and Docker files (reading only packages/ would leave
+// an old path in the Dockerfile unnoticed). Read: the
 // files directly in the project folder and the folders git holds
 // (`TOP_DIRS`), not every folder on the disk: a folder of one's own beside
-// them (found 2026-11-23: «Claude outputs/» on the Mac, with old copies of
+// them («Claude outputs/» on the Mac, with old copies of
 // documents) is not the repository, and git is not at hand in the Docker
 // build (.dockerignore). A new folder at the top that git holds must be
 // added to TOP_DIRS. Left out as well: the graveyard (kept as it was),

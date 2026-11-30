@@ -137,7 +137,7 @@ describe("a new note's name follows the rule (ADR 0063)", () => {
     const waiting = `${BUNDLE_ROOT}/inbox/summary.md`;
     const before = await bundle.read(waiting);
 
-    // Before 2026-11-30 this section went into the first agent's note.
+    // This section must not go into the first agent's note.
     const second = await create("internal/tmp/summary.md", "Zweiter");
     expect(second.isError).toBe(true);
     expect(errorOf(second)).toEqual({

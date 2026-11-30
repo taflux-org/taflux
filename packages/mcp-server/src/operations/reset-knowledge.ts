@@ -84,7 +84,7 @@ export async function resetKnowledgeOp(
     );
   }
 
-  // The index is not emptied here: since 2026-11-20 no endpoint writes an
+  // The index is not emptied here: no endpoint writes an
   // index. The index service reads the reset commit and removes the rows
   // of every deleted note (in this process before `commit` returned; over
   // HTTP about 2 s later). `index_cleared` keeps its meaning for callers:

@@ -130,7 +130,7 @@ describe("the line «Waiting for review» at the top of the note", () => {
   });
 
   // Both halves: the blocked one is named, and the hint by role stays for
-  // the one that can be confirmed (the case the demo showed, 2026-11-25).
+  // the one that can be confirmed (the case the demo showed).
   it("a blocked and a confirmable section wait: both", () => {
     const s = blockedSummary(sections, new Set(["a", "b"]), new Set(["b"]), t);
     expect(s.line).toContain("“Fluchtweglänge im 2. UG” can be confirmed only once");

@@ -1,8 +1,8 @@
 # Entwurf: Der volle Lauf in Portionen
 
-*Entwurf vom 2026-11-30, Stelle 3 der Arbeit an der Skalierung. Die sechs
-Punkte am 2026-11-30 nach den Empfehlungen entschieden. Der Entscheid steht
-in [ADR 0067](../adr/0067-voller-lauf-in-portionen.md).*
+*Entwurf, Stelle 3 der Arbeit an der Skalierung. Die sechs
+Punkte nach den Empfehlungen entschieden. Der Entscheid steht
+in [ADR 0067](../../adr/0067-voller-lauf-in-portionen.md).*
 
 ## 1. Ausgangslage
 
@@ -11,7 +11,7 @@ bauen», nach einer geänderten Datei der Vertrauensräume oder unter
 `schema/` (ausser Vokabular, Rollen und Einstellungen des Repositorys) und
 in eine neue, leere Datenbank. Er hielt bis zum Schluss alles im Speicher.
 
-Drei Messungen am 2026-11-30 mit dem Wegwerf-Werkzeug
+Drei Messungen mit dem Wegwerf-Werkzeug
 `wegwerf-voller-lauf.test.ts` (100 077 Notizen in 100 Bundles, zwei Räume,
 Kopien der behaltenen Datenbanken, Vektoren aus dem Cache):
 

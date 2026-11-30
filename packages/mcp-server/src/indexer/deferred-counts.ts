@@ -17,7 +17,7 @@ import type { IndexService } from "./port.js";
 
 /**
  * Counting what a filtering endpoint withheld, without a call inward
- * (decided 2026-11-20, Entscheid 24; docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-9a4acd9; the user's proposal, worked out).
+ * (Entscheid 24; docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-9a4acd9; the user's proposal, worked out).
  *
  * WHO does WHAT, WHEN, WHERE:
  *  1. The endpoint of a filtering space (the cloud) answers a search and
@@ -32,9 +32,9 @@ import type { IndexService } from "./port.js";
  *     allows, as before. Not found: «not checked»; a human sees the number
  *     later with `get_delivery_status`.
  *
- * Until 2026-11-20 the endpoint asked the index service over HTTP for each
- * count — a call from the cloud into the closed area, which Entscheid 15
- * rules out.
+ * The endpoint does not ask the index service over HTTP for each count:
+ * that would be a call from the cloud into the closed area, which
+ * Entscheid 15 rules out.
  */
 
 export const COUNT_REQUESTS_FILE = "count-requests.jsonl";

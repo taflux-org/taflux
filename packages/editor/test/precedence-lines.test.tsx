@@ -19,11 +19,7 @@ afterEach(() => {
 });
 
 /**
- * The lines on precedence under a hit in the result list (decided
- * 2026-11-18, built 2026-11-19). Until then the list showed one marker
- * («exception», «contradiction») and said nothing of where the other side
- * is, of a more precise rule, or of edges into bundles the person may not
- * read; the search told only the model.
+ * The lines on precedence under a hit in the result list.
  */
 
 const derived = {
@@ -132,8 +128,7 @@ function corpus(): Corpus {
 }
 
 describe("precedenceBriefs: the lines under each section", () => {
-  // Until 2026-11-23 also «and counts what the server held back»: the list
-  // no longer counts edges to unreadable sections (ADR 0037).
+  // The list does not count edges to unreadable sections (ADR 0037).
   it("names both ends of an exception and a refinement, and counts nothing the server held back", () => {
     const b = precedenceBriefs(corpus());
     expect(b.get(RULE)).toEqual({
@@ -235,9 +230,8 @@ describe("the result list shows them under the hit", () => {
     };
   }
 
-  // Until 2026-11-23 «…, the hidden ones as a number»: since ADR 0037 the
-  // list says nothing of edges to sections the person may not read; the
-  // open note says it, under «Details» and before «Confirm».
+  // The list says nothing of edges to sections the person may not read
+  // (ADR 0037); the open note says it, under «Details» and before «Confirm».
   it("one line per kind, the title opens the other side, nothing on the hidden ones", async () => {
     render(<App adapter={withFindSections(adapter())} initialLocale="de-CH" />);
     await screen.findByTestId("inbox-line");
@@ -296,10 +290,9 @@ describe("ruled differently in another bundle (ADR 0036)", () => {
     expect(kinds(two("shared", "anders_geregelt_in"))).toEqual(["parallel"]);
   });
 
-  // ADR 0049 (2026-11-27): between a local rule (A) and a shared rule of
+  // ADR 0049: between a local rule (A) and a shared rule of
   // another bundle (B), only A is blocked and marked; B reads «applies
-  // here, open only in the bundle of A». Until then both read
-  // «contradiction open» and both were marked. Both sides in one test.
+  // here, open only in the bundle of A». Both sides in one test.
   it("marks only the local side; the shared side reads contradicted_locally", () => {
     const c = two("shared");
     expect(kinds(c)).toEqual(["contradicts"]);

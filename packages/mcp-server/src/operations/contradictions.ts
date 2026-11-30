@@ -41,7 +41,7 @@ import { contradictionKindOf, type ContradictionKind } from "./precedence.js";
 import { assertResolveScopeAdmits } from "./relation-guards.js";
 
 /**
- * Open contradictions (docs/entwurf/vorrang.md, decided 2026-11-09): a live
+ * Open contradictions (docs/entwurf/vorrang.md): a live
  * contradiction edge — proposed or confirmed, not removed — between two
  * CURRENT sections. While one stands, neither end may be confirmed: a person
  * would vouch for two texts that cannot both be right, and an agent reading
@@ -62,7 +62,7 @@ export interface OpenContradiction {
   /** Only when the asker may read the other end. */
   note?: string;
   /**
-   * Whether the asker may read the other end (2026-11-23). When not, the
+   * Whether the asker may read the other end. When not, the
    * contradiction still counts, but nothing of the other end may reach the
    * asker: no title, no note, no file, no section id
    * (`assertNoOpenContradiction`).
@@ -87,9 +87,8 @@ export async function mayReadForRefusal(
 
 /**
  * `contradictionKind` for `precedenceFor`: what a contradiction is at `a`,
- * from both ends' bundles (ADR 0036, ADR 0049). Until 2026-11-27 it read
- * each section's own scope from its file (`inForceReader`); since ADR
- * 0049, point 2, only the bundle counts, and no file is read.
+ * from both ends' bundles (ADR 0036, ADR 0049). Only the bundle counts
+ * (ADR 0049, point 2), and no file is read.
  */
 export function contradictionKindReader(
   bundles: BundleMap,
@@ -118,11 +117,9 @@ export async function openContradictions(
   file: string,
   sectionId: string,
   /**
-   * Whether the asker may read a file (`mayReadForRefusal`). Since
-   * 2026-11-23: until then every contradiction carried the other end's
-   * title, and the refusal named it, also from a bundle the asker may not
-   * read (found with the demo: Thomas Wyss was told the title of a section
-   * of Projekt B).
+   * Whether the asker may read a file (`mayReadForRefusal`). Without it
+   * the refusal would name the other end's title, also from a bundle the
+   * asker may not read.
    */
   mayRead: (file: string) => boolean,
 ): Promise<OpenContradiction[]> {
@@ -142,7 +139,7 @@ export async function openContradictions(
   // bundle is none (ADR 0036): it blocks nothing. One from a rule of
   // another bundle that holds only there blocks a rule that holds beyond
   // its bundle no more (ADR 0049, `contradictionBlocks`); it blocks the
-  // other side. Until 2026-11-27 it blocked both.
+  // other side only.
   const here = {
     bundleId: bundles.bundleOf(file)?.bundle_id,
     scope: ruleScopeOf(bundles, file),
@@ -215,7 +212,7 @@ export async function openContradictions(
 
 /**
  * The sections of one note that an open contradiction with a section the
- * asker may not read keeps from being confirmed (ADR 0037, 2026-11-23):
+ * asker may not read keeps from being confirmed (ADR 0037):
  * the editor says so before «Confirm», and greys the button out. Same
  * check as the refusal (`openContradictions`), so the two cannot disagree;
  * nothing of the other end is returned, only this note's section ids.
@@ -251,7 +248,7 @@ export async function sectionsBlockedByHidden(
 /**
  * Refuses a confirmation while a contradiction is open (decision 1).
  *
- * Since 2026-11-23 (ADR 0036): a contradiction whose other end the asker
+ * A contradiction (ADR 0036) whose other end the asker
  * may not read still refuses, but the refusal names nothing of that end
  * (reason `contradiction_open_hidden`, no parameters, no file, section id
  * or title in the text). Confirming anyway would vouch for a text another
@@ -313,15 +310,12 @@ interface End {
  *  - `exception`: the winner gets an exception edge to the loser. This is
  *    the only way an exception edge comes about (ADR 0018): an exception
  *    states that two rules disagree and which one wins where it applies,
- *    so the disagreement is named first, as a contradiction. Until
- *    2026-11-18 the winner also had to be allowed to point at the loser
- *    (same bundle, or its bundle including the loser's), so an exception
- *    pointed from the specific to the general; the edge itself says which
- *    is the exception now, and inclusions are retired (ADR 0017).
+ *    so the disagreement is named first, as a contradiction. The edge
+ *    itself says which is the exception.
  *  - `supersede`: the loser becomes `superseded` with the winner as
  *    successor; the winner gets a supersession edge.
  *  - `drop`: the edge was wrong and goes.
- *  - `parallel` (since 2026-11-23, ADR 0036): both hold, each where it is
+ *  - `parallel` (ADR 0036): both hold, each where it is
  *    meant to (two projects, each with its binding style guide). The
  *    contradiction edge becomes an edge of the role `parallel`, at the
  *    same owner and in the same direction, with the note. No winner, no
@@ -329,7 +323,7 @@ interface End {
  *    an edge comes about (set_relation refuses it, like an exception).
  *
  * Nothing is reopened (ADR 0048, point 1): whoever resolves has seen both
- * texts and decided; until 2026-11-27 both ends went back for review. The
+ * texts and decided. The
  * edge that records the decision (parallel, supersedes) carries her
  * confirmation, bound to both texts; an exception carries a request and
  * an approval by her, within a bundle too (ADR 0048, point 4); with four
@@ -534,13 +528,13 @@ export async function resolveContradictionOp(
       // it lapses when either text changes, as one asked for. Without a
       // person (neither signed in nor single-person mode, ADR 0016) there
       // is nobody to name: refused (fail-closed), with the way to a
-      // person (decided 2026-11-26,
-      // docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7). Within a
+      // person (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7).
+      // Within a
       // bundle nothing changes (ADR 0018).
-      // Since 2026-11-27 within a bundle too (ADR 0048, point 4): until
-      // then such an exception held for good, whatever later happened to
-      // either text. Without a person, within a bundle it is written
-      // without a block, as before (ADR 0018).
+      // Within a bundle too (ADR 0048, point 4): without a block such an
+      // exception would hold for good, whatever later happened to either
+      // text. Without a person, within a bundle it is written without a
+      // block (ADR 0018).
       // With four eyes in the rule's bundle (the loser's) only the request:
       // someone else approves it with decide_exception (ADR 0050). Without
       // a person there it is refused (fail-closed): an exception without a

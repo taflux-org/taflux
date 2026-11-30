@@ -126,7 +126,7 @@ describe("a public model files knowledge, and it lands", () => {
       const names = (await cloud.client.listTools()).tools.map((t) => t.name);
       expect(names).toContain("create_section");
       expect(names).toContain("search_knowledge");
-      // Since 2026-11-20 (Schritt 11, docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-9ebd009): an existing section is not changed from the
+      // Schritt 11, docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-9ebd009: an existing section is not changed from the
       // cloud; the agent proposes a change, a person takes it over.
       expect(names).not.toContain("write_section");
       expect(names).toContain("propose_change");

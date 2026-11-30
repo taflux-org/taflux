@@ -14,13 +14,11 @@ import { DeferredCountService } from "../src/indexer/deferred-counts.js";
 /**
  * How an endpoint reaches its index: the start rules (indexer/wiring.ts).
  *
- * What held until 2026-11-20 (`configuredIndexBackend`): SQLite was the
- * default, `TAFLUX_INDEX=postgres` with `TAFLUX_PG_URL` switched to
- * PostgreSQL, and a typo never changed the storage. Decided 2026-11-20
- * (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69, Entscheide 4 and 20):
- * SQLite is gone, and no endpoint writes an index itself. The old default is
- * asserted the other way round below, not deleted: a configuration from
- * before must not start quietly with another storage.
+ * No endpoint writes an index itself
+ * (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69, Entscheide 4 and 20).
+ * An old configuration (`TAFLUX_INDEX`, `TAFLUX_PG_URL`) is asserted the
+ * other way round below, not deleted: it must not start quietly with
+ * another storage.
  *
  * The rule that stays: half a configuration refuses to start, it never
  * falls back to something else.
@@ -152,7 +150,7 @@ describe("the index wiring refuses what it cannot do safely", () => {
     expect(w.ownUrl).toBe(PG);
   });
 
-  // Entscheid 24 (2026-11-20): the endpoint of a filtering space calls
+  // Entscheid 24: the endpoint of a filtering space calls
   // nobody in the closed area. With the address of the index service it
   // refuses to start, so a copied compose line cannot open that way again.
   it("an endpoint of a filtering space refuses the address of the index service", () => {

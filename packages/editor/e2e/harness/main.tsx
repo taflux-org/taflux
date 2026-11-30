@@ -5,8 +5,8 @@ import { NotePanel } from "../../src/panels/NotePanel.js";
 import { App } from "../../src/App.js";
 import { I18nProvider } from "../../src/lib/i18n.js";
 import type { Adapter } from "../../src/lib/adapter.js";
-// The app's lists come from `find_sections` since Schritt 10 (2026-11-21);
-// this harness's adapter answers it with the browser's old way, which a
+// The app's lists come from `find_sections` (Schritt 10);
+// this harness's adapter answers it with the browser's reference, which a
 // test holds equal to the server (test/find-sections.integration.test.ts).
 import { withFindSections } from "../../test/support/reference-lists.js";
 import "../../src/styles.css";
@@ -131,8 +131,8 @@ const noteAdapter: Adapter = {
   callTool: async (name, args) => {
     window.__calls.push({ name, args });
     if (name === "write_section") {
-      // As the server does since 2026-11-18 (ADR 0019): a save from a text
-      // that is no longer the stored one writes nothing. Exact comparison
+      // As the server does (ADR 0019): a save from a text that is not the
+      // stored one writes nothing. Exact comparison
       // here; the server compares as taflux writes Markdown.
       const current = stored.find((x) => x.id === args["section_id"]);
       if (
@@ -272,7 +272,7 @@ const appNotes: AppNote[] = [
         derived: UNCONFIRMED,
       },
       // One level below «Bahnfahrten», for the indent and the place in the
-      // note (2026-11-09).
+      // note.
       {
         id: "sec-a00004",
         title: "Lange Strecken",
@@ -291,7 +291,7 @@ const appNotes: AppNote[] = [
         id: "sec-b00001",
         title: "Finanzamt",
         depth: 1,
-        // A link to a section in another note (2026-11-09: followed in the
+        // A link to a section in another note (followed in the
         // reading view instead of opened as a page).
         body: "Das Finanzamt erhebt Steuern, auch auf das [Kilometergeld](bnd_a1b2c3:sec-a00002).",
         state: appState("sec-b00001"),
@@ -325,7 +325,7 @@ const appNotes: AppNote[] = [
     };
   }),
 ];
-// Variant E (2026-10-03): a note with a long title, and enough sections to
+// Variant E: a note with a long title, and enough sections to
 // scroll, for the one line that stays and the app bar that glides.
 appNotes.push({
   file: "bundles/acme/steuern/pflichten.md",
@@ -354,7 +354,7 @@ const appReview = [
   },
   { file: appNotes[1]!.file, section_id: "sec-b00002", title: "Fristen" },
 ];
-// `&wait=many` (2026-11-11): every section of the long note waits too, for
+// `&wait=many`: every section of the long note waits too, for
 // the window of open review blocks (five open, the rest closed). Not by
 // default: the review run's tests count two entries.
 const pflichten = appNotes[appNotes.length - 1]!;
@@ -513,7 +513,7 @@ const appAdapter: Adapter = {
         }
         return ok({ commit: "abcdef1234567", derived: CONFIRMED });
       // Moving into `bundles/geheim` is refused for references, as the
-      // server refuses it (2026-11-11: superseding is offered instead).
+      // server refuses it (superseding is offered instead).
       case "file_note":
         if (args["to"] === "bundles/geheim") {
           return {

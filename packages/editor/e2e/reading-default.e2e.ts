@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
 /**
- * Reading is where a note rests (decided 2026-11-13): editing only on a
+ * Reading is where a note rests: editing only on a
  * button, and every way out of it — «Save», «Save and confirm», «Discard
  * changes», opening the details of another section — leads back to reading,
  * with the details closed again. Also from that day: the mark after a jump
@@ -71,7 +71,7 @@ test("«Save» stores the text and goes back to reading, details closed", async 
   expect(writes).toBe(1);
 });
 
-// «Discard changes» until 2026-11-14; now «Cancel and close», beside Save.
+// «Cancel and close», beside Save.
 test("«Cancel and close» goes back to reading, without the text and without a question", async ({
   page,
 }) => {
@@ -211,7 +211,7 @@ test("the results page: brand, view and search in one row; the page as light as 
   const brand = await bar.locator(".brand").boundingBox();
   const view = await bar.locator(".viewbtn").boundingBox();
   const field = await searchBox(page).boundingBox();
-  // One row (2026-11-13; view and search had a row of their own below).
+  // One row (view and search had a row of their own below).
   const mid = (b: { y: number; height: number }) => b.y + b.height / 2;
   expect(Math.abs(mid(brand!) - mid(view!))).toBeLessThan(6);
   expect(Math.abs(mid(view!) - mid(field!))).toBeLessThan(6);

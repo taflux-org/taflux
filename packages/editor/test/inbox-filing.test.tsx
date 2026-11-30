@@ -11,7 +11,7 @@ import { InboxFiling } from "../src/panels/InboxFiling.js";
 import { fakeAdapter } from "./helpers.js";
 
 /**
- * «File» from the start page (2026-11-14): the inbox in a window, one note at
+ * «File» from the start page: the inbox in a window, one note at
  * a time, each destination with who reads it there.
  */
 
@@ -29,7 +29,7 @@ const BUNDLES = [
   notes: 1,
   notes_in_subtree: 1,
   depth: 0,
-  // As the server says since 2026-11-17.
+  // As the server says.
   readable: b.path !== "bundles/geheim",
   general_inbox: b.path === "bundles/inbox",
 }));
@@ -80,7 +80,7 @@ function box(opts: { refuse?: boolean; inbox?: unknown[] } = {}) {
       onFiled={() => filed.push(1)}
       onOpenNote={(f) => opened.push(f)}
       onToast={(m) => toasts.push(m)}
-      // Asked from the server since Schritt 10 (Stufe 4): a promise.
+      // Asked from the server (Schritt 10, Stufe 4): a promise.
       previewOf={async (file) =>
         file.endsWith("a.md")
           ? { title: "Hinweis A", heading: "Kosten", text: "Ohne Beleg." }

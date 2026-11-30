@@ -1,8 +1,8 @@
-# ADR 0003 — Suchindex in PostgreSQL, abgeleitet aus git, eine Datenbank je Trust Space
+# ADR 0003 — Suchindex in PostgreSQL, abgeleitet aus git, eine Datenbank je Vertrauensraum
 
 ## Status
 
-Accepted. Grundsatz 2026-11-11; eine Datenbank je Trust Space 2026-11-14;
+Accepted. Grundsatz 2026-11-11; eine Datenbank je Vertrauensraum 2026-11-14;
 PostgreSQL 18 statt 19 2026-11-15. Punkte 4 und 5 superseded by ADR 0030
 (SQLite entfernt, 2026-11-20).
 
@@ -20,10 +20,10 @@ Jahre (100 Personen, rund 1,5 Mio. Abschnitte) zeigten: So wird jeder Start
 und jede Abfrage über den ganzen Bestand mit der Zeit langsamer, und jeder
 Prozess hält den ganzen Bestand im Speicher.
 
-taflux trennt ausserdem **Trust Spaces (Vertrauensräume)**, z. B. `local`
+taflux trennt ausserdem **Vertrauensräume** (englisch im Code: trust spaces), z. B. `local`
 (geschlossen, alles) und `cloud` (nur, was nicht zu geheim und von einem
 Menschen bestätigt ist). Ein Endpunkt für ein Cloud-Modell darf nie sehen,
-was sein Trust Space nicht zulässt.
+was sein Vertrauensraum nicht zulässt.
 
 ### Out of Scope
 
@@ -40,8 +40,8 @@ was sein Trust Space nicht zulässt.
    data).** Er lässt sich jederzeit aus dem Repository neu bauen; dabei geht
    nichts verloren. Darum darf er bei einem Wechsel von Schema, Modell oder
    Vektor-Aufbau verworfen und neu gebaut werden.
-2. **Eine Datenbank je Trust Space, mit eigenen Zugangsdaten**
-   (`taflux_closed`, `taflux_cloud`). Vorher war ein Schema je Trust Space in
+2. **Eine Datenbank je Vertrauensraum, mit eigenen Zugangsdaten**
+   (`taflux_closed`, `taflux_cloud`). Vorher war ein Schema je Vertrauensraum in
    einer gemeinsamen Datenbank vorgesehen. Mit eigener Datenbank kann der
    Cloud-Endpunkt die geschlossene Datenbank schon auf Verbindungsebene
    nicht erreichen, nicht nur dank Rechtevergabe.
@@ -63,9 +63,9 @@ was sein Trust Space nicht zulässt.
 Speicher jedes Prozesses wachsen mit dem Bestand, und Prozesse teilen keinen
 gemeinsamen Stand.
 
-**Ein Schema je Trust Space in einer Datenbank.** Trennt nur über Rechte; ein
-Fehler in der Rechtevergabe öffnet den geschlossenen Trust Space. Bei zwei
-Trust Spaces bringt die eigene Datenbank die härtere Grenze fast ohne
+**Ein Schema je Vertrauensraum in einer Datenbank.** Trennt nur über Rechte; ein
+Fehler in der Rechtevergabe öffnet den geschlossenen Vertrauensraum. Bei zwei
+Vertrauensräumen bringt die eigene Datenbank die härtere Grenze fast ohne
 Mehraufwand.
 
 **Postgres als Source of Truth statt git.** Die Nachvollziehbarkeit (wer hat
@@ -88,8 +88,8 @@ verfügbar, und pg_search unterstützt es nicht.
 - Zwei Umsetzungen des Index (SQLite, Postgres) müssen gepflegt und getestet
   werden. Eine Reihenfolge, die in einer Umsetzung richtig ist, kann in der
   anderen anders ausfallen.
-- Weitere Trust Spaces bedeuten weitere Datenbanken mit eigenen
-  Zugangsdaten. Bei vielen Trust Spaces wäre neu abzuwägen, ob Schemas
+- Weitere Vertrauensräume bedeuten weitere Datenbanken mit eigenen
+  Zugangsdaten. Bei vielen Vertrauensräumen wäre neu abzuwägen, ob Schemas
   genügen.
 
 ## References

@@ -16,9 +16,8 @@ import {
 import { WriteLock } from "../src/write-lock.js";
 
 /**
- * Who starts the rolling review cycle, and when (decided 2026-11-19,
- * docs/entwurf/pruefzyklus-und-indextakt.md#tfx-02c21e4). Until then nothing did:
- * `reviewCycleOp` ran only when the demo was generated. Which sections a run
+ * Who starts the rolling review cycle, and when
+ * (ADR 0023, points 1 to 7). Which sections a run
  * picks (at most `cap` open per bundle) is tested with `selectDue` in
  * knowledge-store (derive.test.ts).
  */

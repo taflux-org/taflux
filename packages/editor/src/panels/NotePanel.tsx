@@ -100,9 +100,8 @@ import { QuarantineDetail } from "./QuarantinePanel.js";
  *   for the stored text.
  * - **Adding a section** goes through one dialog (`CreateSection`), reached
  *   from visible buttons in the action bar, the toolbar's «Section» menu and
- *   the hint shown when a heading is typed. It used to sit behind «…» and
- *   only knew «after». Splitting a body by a typed heading is no longer the
- *   way in; a pasted heading still meets the promote step on save.
+ *   the hint shown when a heading is typed. Splitting a body by a typed
+ *   heading is not the way in; a pasted heading still meets the promote step on save.
  * - **Deleting asks first** and shows the server's refusal in full.
  * - **Confirming is the signed-in person's** (ADR 0014): without the role
  *   confirmer the buttons are off and say why.
@@ -113,13 +112,13 @@ export interface NotePanelProps {
   /** The section in work. `null`: the note is only read. */
   activeSectionId: string | null;
   /**
-   * Hands the section in work back, so the note is only read (decided
-   * 2026-11-09). Absent where a section is always in work (review).
+   * Hands the section in work back, so the note is only read. Absent where a
+   * section is always in work (review).
    */
   onStopEditing?: () => void;
   /**
    * Back to reading without asking: for when the text was just saved or
-   * discarded, so there is nothing to ask about (2026-11-13). Not guarded:
+   * discarded, so there is nothing to ask about. Not guarded:
    * the leave guard learns of the save only after a render, and would ask
    * about text that is already stored.
    */
@@ -133,7 +132,7 @@ export interface NotePanelProps {
   reviewRows?: Record<string, Row>;
   /**
    * Sections waiting for review (any reason). Read, they show as review
-   * blocks (2026-11-11; before, «Review» beside the pen took them into
+   * blocks (before, «Review» beside the pen took them into
    * work, where «Confirm» stood).
    */
   waitingIds?: ReadonlySet<string>;
@@ -151,7 +150,7 @@ export interface NotePanelProps {
   /** In the review view the primary button reads «Confirm and continue». */
   reviewing?: boolean;
   /**
-   * A review run is on and this is its current entry (decided 2026-11-09):
+   * A review run is on and this is its current entry:
    * only it stands open as a review block, so «Review 2 of 7» means one
    * thing; the window of open blocks is off. It gets the focus and is
    * brought wholly into view.
@@ -162,19 +161,18 @@ export interface NotePanelProps {
   onJump?: (file: string, sectionId: string) => void;
   /**
    * The host's sticky head, placed at the top of the note's scrolling area
-   * (decided 2026-10-03, variant E: app bar, link back, run and contents in
+   * (variant E: app bar, link back, run and contents in
    * one group). The host gets the panel's file line (path, title, outline,
    * «Move…», «Defaults…») and puts it inside the group, so it stays in view
-   * with the rest (2026-11-13: until then it scrolled away, and the outline
-   * was out of reach further down). The panel only lays it out; it knows
-   * nothing of what else is in the group (§6). Without it (the harness, MCP
-   * Apps) the head is as before: title large, path below, sticky itself.
+   * with the rest, and the outline is in reach. The panel only lays it out;
+   * it knows nothing of what else is in the group (§6). Without it (the
+   * harness, MCP Apps) the head is title large, path below, sticky itself.
    */
   stickyHead?: (fileLine: ReactNode) => ReactNode;
   /** `ids`: old section id → new one, when the note was superseded. */
   onMoved?: (to: string, ids?: Record<string, string>) => void;
   /**
-   * «File…» for a note that waits in an inbox (2026-11-27): the host opens
+   * «File…» for a note that waits in an inbox: the host opens
    * its filing window at this note. Without it (tests, the harness, MCP
    * Apps) the panel does not ask whether the note waits in an inbox.
    */
@@ -190,12 +188,12 @@ export interface NotePanelProps {
   readNewSectionBody?: () => string;
   /**
    * Finds the sections a new edge may point at, as the person types (the
-   * server, Schritt 10, Stufe 4; until then a list of every section).
+   * server, Schritt 10, Stufe 4).
    */
   searchTargets?: TargetSearch;
   /**
    * The outline button with its box, placed beside the path, «Move…» and
-   * «Defaults…» (decided 2026-11-09), and the same outline as a column for
+   * «Defaults…», and the same outline as a column for
    * wide screens. The host builds both; the panel only places them.
    */
   toc?: ReactNode;
@@ -221,8 +219,8 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
   const { t } = useI18n();
   const { guard } = useLeaveGuard();
   /**
-   * What the person may do in this note's bundle (ADR 0014, decided
-   * 2026-11-18): without the role maintainer, nothing that changes is
+   * What the person may do in this note's bundle (ADR 0014): without the role
+   * maintainer, nothing that changes is
    * offered — no section in work, no «New section», «Move…», «File…» —
    * and the page is a reading page. Without the role confirmer «Confirm»
    * is greyed out (ConfirmSection.tsx). The server checks every call.
@@ -290,7 +288,7 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
     };
   }, [floating]);
 
-  // ---- reading: details, review blocks and their window (§6, 2026-11-11) ---
+  // ---- reading: details, review blocks and their window (§6) ---
   const base = useMemo(() => baseValuesOf(note.sections), [note.sections]);
   /**
    * Confirmed here and not yet gone from the reloaded queue. Until the
@@ -406,7 +404,7 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
   }, [runId]);
 
   /**
-   * Reading is where a note rests (2026-11-13): when a section leaves work —
+   * Reading is where a note rests: when a section leaves work —
    * saved, discarded, closed, or another section taken — its details and
    * its review block close again, so the page looks as before «Edit». Not
    * the current entry of a review run: its open block is the run's step.
@@ -524,9 +522,8 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
       }
     : undefined;
 
-  // A modal window since 2026-11-13 (ActionModal.tsx). Before, the box
-  // stood in the note where the section would appear (behind the anchor's
-  // subsections). The window says where instead («after X», «below X»), so
+  // A modal window (ActionModal.tsx). The window says where the section
+  // will appear («after X», «below X»), so
   // nothing is lost by it standing over the page. Escape does not close it:
   // in its second step it holds the new text.
   const dialog = (
@@ -564,12 +561,10 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
 
   /**
    * The file's own title (frontmatter `title`), small, below the path, with
-   * «File…» where it is changed (2026-11-13). Without one it says so —
+   * «File…» where it is changed. Without one it says so —
    * «untitled», quiet — rather than leaving a gap or falling back on the
    * file name: the user decided a missing title is shown, so one can see it
-   * is missing and set it. Before (also 2026-11-13) the line was left out
-   * then; earlier still the title stood large in the line at the top, where
-   * it read as the heading of the section below.
+   * is missing and set it.
    */
   const ownTitle =
     typeof frontmatterTitle === "string" && frontmatterTitle.trim()
@@ -660,9 +655,8 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
             {t("note.uncommitted")}
           </div>
         )}
-        {/* A note that waits in an inbox says so (2026-11-27). Before, only
-            its path (…/inbox/…) told a person who came by search; the way
-            to file it was the start page. Everyone who reads it sees the
+        {/* A note that waits in an inbox says so, not only by its path
+            (…/inbox/…) to a person who came by search. Everyone who reads it sees the
             hint; «File…» is greyed out, with the reason, for whoever may
             not change it here (filing needs maintainer at both places; the
             window offers only destinations where she may change). */}
@@ -724,20 +718,18 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
         {note.sections.map((s, index) => (
           <div
             key={s.id}
-            // No indentation and no guide line per level (reverted
-            // 2026-11-13). From 2026-11-09 a subsection was indented with a
-            // line, so «Lange Strecken» (h3) sat visibly under «Bahn» (h2).
-            // It did not hold: next to the review block's own stripe the
-            // lines read as one more frame, and the indent shifted the text
-            // of deeper sections for no gain — the heading sizes already say
+            // No indentation and no guide line per level: next to the
+            // review block's own stripe the lines would read as one more
+            // frame, and the indent would shift the text of deeper sections
+            // for no gain — the heading sizes already say
             // the level, and the outline shows the tree (concept §Editor).
             className="sec-wrap"
           >
             {s.state.quarantine ? (
               // Blind-written text: shown and decided on as in the
               // quarantine list, wherever the note is opened from — never
-              // rendered as Markdown, never edited in place (found
-              // 2026-11-09: it showed as an ordinary open section with
+              // rendered as Markdown, never edited in place (it showed as an
+              // ordinary open section with
               // «Bestätigen», and nothing said it was in quarantine).
               <section className="nsec focus" id={`sec-card-${s.id}`}>
                 <div className="shead">
@@ -818,8 +810,8 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
                 adminGroups={note.admin_groups ?? []}
                 hiddenEdges={note.precedence_hidden?.[s.id] ?? []}
                 expanded={expandedOf(s.id)}
-                // Opening details ends the work on another section first
-                // (2026-11-13): one section at a time is open in any way,
+                // Opening details ends the work on another section first:
+                // one section at a time is open in any way,
                 // and unsaved text there is asked about as on every way out.
                 onToggle={() =>
                   props.activeSectionId !== null && props.onFinishEditing
@@ -908,7 +900,7 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
 }
 
 /**
- * «Zuletzt geändert von» (decided 2026-11-17): read from git, not kept in
+ * «Zuletzt geändert von»: read from git, not kept in
  * the file. The name is git's author as the setting `git_author` was at
  * that commit: a name, a pseudonym (the person's id) or only a role. Asked
  * when the note is shown and after each change to it; nothing while it
@@ -1039,7 +1031,7 @@ const HINTED_VALUES = new Set([
 ]);
 
 /**
- * What a value of an axis means, for its tooltip (2026-11-25): «offen» in
+ * What a value of an axis means, for its tooltip: «offen» in
  * the line under a title said nothing, and nothing explained it.
  */
 export function valueHint(
@@ -1059,9 +1051,8 @@ export function valueHint(
 
 /**
  * What a section being read shows in its one line: where it differs from
- * the note's base values (decided 2026-11-09, «Grundwerte»). Before, it was
- * measured against fixed defaults (internal, current); now against what most
- * sections of this note have, so a note that is all «confidential» does not
+ * the note's base values («Grundwerte»): what most sections of this note
+ * have, not fixed defaults, so a note that is all «confidential» does not
  * say «confidential» at every section.
  *
  * Trust is named only for a section that does not wait for review: a
@@ -1105,7 +1096,7 @@ export function deviationsOf(
   }
   // A superseded section is not to be reviewed any more: its label
   // «Superseded by …» says what matters, a red «not confirmed» beside it
-  // asked for work nobody should do (2026-11-25).
+  // asked for work nobody should do.
   if (
     section.derived.trust !== "confirmed" &&
     !waiting &&
@@ -1144,7 +1135,7 @@ function visibleArea(el: HTMLElement): { top: number; bottom: number } {
 
 /**
  * Puts the focus on a section's heading and its whole card in view (rule 6
- * of the window, decided 2026-11-09): heading, line, metadata, proposals,
+ * of the window): heading, line, metadata, proposals,
  * text and buttons, so one can decide on it. Taller than the window: its
  * heading at the top, below the line that stays (`scroll-margin-top`).
  * Already wholly in view: no scrolling, unless `always` (a run's step,
@@ -1177,8 +1168,8 @@ function revealBlock(id: string, opts: { always?: boolean } = {}): void {
 }
 
 /**
- * What the person can do about waiting sections, by role (decided
- * 2026-11-18): «read, then Confirm; to correct, Edit» only for whoever has
+ * What the person can do about waiting sections, by role: «read, then Confirm;
+ * to correct, Edit» only for whoever has
  * both roles. The others are told what is theirs, and who does the rest.
  */
 function howto(rights: Rights, t: ReturnType<typeof useI18n>["t"]): string {
@@ -1197,7 +1188,7 @@ function howto(rights: Rights, t: ReturnType<typeof useI18n>["t"]): string {
   });
 }
 
-/** Where «understood» is kept: for the tab's session (decided 2026-11-11). */
+/** Where «understood» is kept: for the tab's session. */
 const HELP_SEEN_KEY = "taflux.reviewHelpSeen";
 
 function helpSeen(): boolean {
@@ -1210,13 +1201,11 @@ function helpSeen(): boolean {
 
 /**
  * The top of a note being read: its base values, and — when something waits
- * — once for the whole note why, with counts (decided 2026-11-09). Before,
- * every waiting section carried a callout with the reason in a sentence;
- * twenty waiting sections said it twenty times. Now a section carries only
- * its label; the sentence stands here, the reasons behind «▸».
+ * — once for the whole note why, with counts, not twenty times for twenty
+ * waiting sections. A section carries only its label; the sentence stands here, the reasons behind «▸».
  *
  * «Understood» shortens the line to the counts, for the session of this tab
- * (decided 2026-11-11: «für die Sitzung»; the counts still help).
+ * («für die Sitzung»; the counts still help).
  */
 function NoteSummary(props: {
   base: BaseValues;
@@ -1369,17 +1358,14 @@ const DRAG_PX = 4;
  * The click is left alone entirely when it selects text, drags, double-clicks
  * (selecting a word) or lands on a link or a button.
  *
- * **Details and the review block (decided 2026-11-09, built 2026-11-11).**
+ * **Details and the review block.**
  * Under the title stands one line: where the section differs from the
  * note's base values, its edges, and — if it waits — a short label. «Details
  * ▸» opens, read-only, its metadata and a light context from the loaded
  * corpus (no server call). For a waiting section the same opening is its
  * review block: the context plus what an agent proposes, the text an agent
- * replaced, and «Confirm» and «Edit». Before, a waiting section had «Review»
- * beside the pen, which took it into work, where «Confirm» stood at the
- * bottom (three steps). That button is gone: the reason it was not
- * «Confirm» right here — proposals and contradictions were only shown in
- * work — is gone with the block, which shows them.
+ * replaced, and «Confirm» and «Edit»: one step, not three through the
+ * section in work.
  *
  * Metadata are only shown here, never changed, the classification neither;
  * changing them is work («Edit»). Correcting is part of reviewing, so «Edit»
@@ -1405,7 +1391,7 @@ function RestingSection(props: {
   /**
    * What this person lacks to resolve that contradiction, in both bundles
    * (lib/contradiction-hint.ts); null: she may. Absent: unknown, then only
-   * the rights here count, as before 2026-11-25.
+   * the rights here count.
    */
   resolveLacks?: string | null;
   /** Beside the section: which one it contradicts, and what she can do. */
@@ -1456,7 +1442,7 @@ function RestingSection(props: {
   const text = useRef<HTMLDivElement>(null);
   const pressed = useRef<{ x: number; y: number } | null>(null);
   const detailsId = useId();
-  /** «Resolve…» is open, as a window over the page (2026-11-13). */
+  /** «Resolve…» is open, as a window over the page. */
   const [resolving, setResolving] = useState(false);
 
   // Only an open review block asks for its edges (proposals): with five to
@@ -1513,9 +1499,8 @@ function RestingSection(props: {
   const pending = relations.view?.pending ?? [];
   const proposals = section.state.proposed_changes ?? [];
   /**
-   * Superseded (decided 2026-11-25): said at the section, with its
-   * successor, and the title greyed. Until then only «Details» said it
-   * («Validity: superseded»). Not struck through: an old version is read
+   * Superseded: said at the section, with its
+   * successor, and the title greyed. Not struck through: an old version is read
    * to compare, and must stay readable.
    */
   const superseded = section.state.validity === "superseded";
@@ -1546,7 +1531,7 @@ function RestingSection(props: {
           <button
             className="editmark"
             // A tooltip of our own after 500 ms; the browser's `title`
-            // waited up to two seconds (2026-11-09).
+            // waited up to two seconds.
             data-tip={t("sec.take")}
             aria-label={t("sec.take")}
             onClick={props.onTake}
@@ -1690,8 +1675,7 @@ function RestingSection(props: {
             // refuses at both ends); the way out is to resolve it, which
             // needs both roles in BOTH bundles (ADR 0014, roles.ts): hidden
             // without maintainer here, greyed out with the reason otherwise
-            // (what is missing, and where; since 2026-11-25 also the other
-            // end's bundle, before only this one's).
+            // (what is missing, and where, in both bundles).
             mayChange ? (
               <button
                 className="btn btn-primary"
@@ -1772,10 +1756,8 @@ function RestingSection(props: {
 }
 
 /**
- * «Resolve…» from the reading view, as a modal window over the page
- * (decided 2026-11-13). Until then the button took the section into work
- * and opened the form in its context block (2026-11-11), so resolving
- * meant editing. The form is the same one (EdgeForms.tsx); this only finds
+ * «Resolve…» from the reading view, as a modal window over the page. The form
+ * is the same one (EdgeForms.tsx); this only finds
  * the first open contradiction, as the context block does: by role, or by a
  * contradiction type of the vocabulary.
  *
@@ -1844,12 +1826,12 @@ function ResolveFromReading(props: {
 }
 
 /**
- * The red «!» in a triangle of an open contradiction (decided 2026-11-09):
+ * The red «!» in a triangle of an open contradiction:
  * in the line under the title (also closed), before «Resolve…» and in the
  * outline. The word is there for a screen reader and in the tooltip.
  */
 /**
- * Before «Confirm» (ADR 0037, 2026-11-23): an open contradiction with a
+ * Before «Confirm» (ADR 0037): an open contradiction with a
  * section this person may not read. Names nothing of the other end (the
  * server sends nothing of it); whom to ask is the admin group, who sees in
  * «Contradictions» who can resolve it.
@@ -1884,8 +1866,7 @@ const HIDDEN_KIND_LABEL = {
 
 /**
  * Under «Details» (ADR 0037): how many edges lead to sections this person
- * may not read, by kind. Until 2026-11-23 the result list said it under
- * every hit; there it was noise, here it is read.
+ * may not read, by kind.
  */
 function HiddenEdgesLine(props: { hidden: readonly HiddenPrecedence[] }): JSX.Element | null {
   const { t } = useI18n();
@@ -1979,8 +1960,8 @@ function MetaLines(props: {
       </div>
       <div>
         {t("fd.owner")}: {owner ?? "—"} ·{" "}
-        {/* Whether a person confirmed this text (2026-11-25): «last
-            reviewed» alone read as if it were. */}
+        {/* Whether a person confirmed this text: «last reviewed» alone
+            reads as if it were. */}
         <span data-axis="reviewed">
           {axisLabel("reviewed")}:{" "}
           <span {...hintTitle(trustHint)}>
@@ -2018,7 +1999,7 @@ function LightContext(props: {
     state: e.proposed ? "proposed" : "confirmed",
     // The name read from here (ADR 0044): without it the label fell back
     // to «← ausnahme von» under «Details» while the line above said «gilt
-    // mit Ausnahme von» (user, 2026-11-25).
+    // mit Ausnahme von».
     ...(e.dir === "in" ? { incoming: true, reverse: e.name } : {}),
     ...(e.note ? { note: e.note } : {}),
     ...(e.role ? { role: e.role } : {}),
@@ -2057,8 +2038,8 @@ function LightContext(props: {
 const EDGE_LINE_MAX = 3;
 
 /**
- * The curated edges of a resting section, in the line under its title
- * (2026-11-09): «Zusammenhang» lives in the section in work, but whether a
+ * The curated edges of a resting section, in the line under its title:
+ * «Zusammenhang» lives in the section in work, but whether a
  * rule has an exception or a contradiction matters while reading. Outgoing
  * as «type title», incoming as «← type title»; a title jumps there.
  */
@@ -2082,8 +2063,8 @@ function EdgeLine(props: {
           {i ? ", " : ""}
           {/* Read from this section (ADR 0044): an incoming edge goes by
               the vocabulary's `reverse` («gilt mit Ausnahme von», «abgelöst
-              durch»). Was «← ausnahme von» and, briefly, «← hat Ausnahme»;
-              neither was understood (user, 2026-11-25). */}
+              durch»), not «← ausnahme von» or «← hat Ausnahme», which are not
+              understood. */}
           {e.name}{" "}
           {e.title && props.onJump ? (
             <>
@@ -2412,19 +2393,17 @@ function SectionWork(props: {
 
   /**
    * Saving and discarding end the work: the section goes back to reading
-   * (2026-11-13, the reading view is where a note rests). Before, both kept
-   * it in work. Only when the save stored the text: a refusal, or the
+   * (the reading view is where a note rests). Only when the save stored the text: a refusal, or the
    * question about a heading in the body, leaves the person with it.
    */
   const finish = (ok: boolean): void => {
     if (ok) props.onFinished?.();
   };
   /**
-   * The way out sits beside the primary button, always (2026-11-14): with
+   * The way out sits beside the primary button, always: with
    * unsaved text «Cancel and close» (back to the saved text and to
-   * reading, no question — decided 2026-11-13), without it «Close». Before,
-   * the only «Close» stood top right, far from Save, and the way back was
-   * read as missing. Top right stays a quiet ×. In review (no way back to
+   * reading, no question), without it «Close»: a «Close» only top right, far
+   * from Save, reads as a missing way back. Top right stays a quiet ×. In review (no way back to
    * reading) discarding keeps the section in work, so ⌘Z brings it back.
    */
   const exit = props.onStopEditing;
@@ -2588,8 +2567,7 @@ function SectionWork(props: {
                   </li>
                 ))}
               </ul>
-              {/* Only `classification` proposals can be answered so far
-                  (todo.md §G). */}
+              {/* Only `classification` proposals can be answered so far. */}
               <p className="rel-hint">{t("ask.otherHint")}</p>
             </div>
           )}

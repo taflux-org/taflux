@@ -71,7 +71,7 @@ export function splitSection(
     validity: original?.validity === "retired" ? "retired" : "current",
     tier: original?.tier ?? "informational",
     // Without a stored state the section counts as closed (`stateOrClosed`:
-    // secret), so the new part does too; «internal» until 2026-11-22.
+    // secret), so the new part does too.
     classification: original?.classification ?? "secret",
     curation: original?.curation ?? "human_only",
   };

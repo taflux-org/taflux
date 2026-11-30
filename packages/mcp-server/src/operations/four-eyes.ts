@@ -12,7 +12,7 @@ import {
 import { pseudonymOf } from "../attribution.js";
 
 /**
- * The four-eyes principle (ADR 0019, decided 2026-11-18): in a bundle with
+ * The four-eyes principle (ADR 0019): in a bundle with
  * `four_eyes: true`, a section may not be confirmed by the person who last
  * changed its content (text, title or classification). Confirming then
  * means a second person has checked it.
@@ -27,14 +27,13 @@ import { pseudonymOf } from "../attribution.js";
  * Otherwise someone changed the section past taflux, nobody is known as the
  * author, and the confirmation is refused (fail-closed) until someone saves
  * the section through taflux and so becomes its author. A missing entry is
- * refused the same way: decided 2026-11-18, there is no "older than the
- * rule" — there are no productive data, and demos are generated anew.
+ * refused the same way: there is no "older than the rule".
  *
  * Checked before the confirmation is composed, like the open-contradiction
  * rule: a refused confirmation writes nothing.
  *
- * Since 2026-11-18 (ADR 0021) this file gathers the facts (who changed it,
- * is that sure) and `authorize()` decides; until then it decided itself.
+ * This file gathers the facts (who changed it, is that sure) and
+ * `authorize()` decides (ADR 0021).
  */
 export async function assertFourEyes(
   git: GitPort,
@@ -111,7 +110,7 @@ export function assertNotSaveAndConfirm(
   );
 }
 
-/** A refusal as the error it was before 2026-11-18, same text. */
+/** A refusal as an error with a fixed text. */
 function refuseUnless(d: Decision): void {
   if (d.allow) return;
   const file = d.params["file"] ?? "";

@@ -166,4 +166,4 @@ Worauf es ankommt:
   `packages/mcp-server/test/compose-idp.test.ts`
 - ADR 0011, ADR 0014, ADR 0016, ADR 0050
 - [`entwurf/anmeldung.md`](../entwurf/anmeldung.md#tfx-b0a0562),
-  [`entwurf/agent-im-auftrag.md`](../entwurf/agent-im-auftrag.md)
+  [`graveyard/entwurf/agent-im-auftrag.md`](../graveyard/entwurf/agent-im-auftrag.md)

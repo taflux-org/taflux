@@ -314,7 +314,7 @@ describe("text written past taflux (no stored id)", () => {
   });
 });
 
-describe("the quarantine detail and the roles (ADR 0014, 2026-11-18)", () => {
+describe("the quarantine detail and the roles (ADR 0014)", () => {
   it("without the role maintainer nothing is offered, and the hint names who decides", async () => {
     const adapter: Adapter = {
       callTool: async (name) =>
@@ -361,7 +361,7 @@ describe("the quarantine detail and the roles (ADR 0014, 2026-11-18)", () => {
 });
 
 /**
- * Schritt 9 (2026-11-20): a proposal to an existing section shows today's
+ * Schritt 9: a proposal to an existing section shows today's
  * text and the proposal side by side; «Übernehmen» calls apply_proposal
  * with the target file (the server checks the person's rights on it), and
  * is not offered when the section changed since the proposal.
@@ -386,7 +386,7 @@ describe("a proposal in quarantine", () => {
     expect(screen.getByText(/Neue Laufzeit laut Doku/)).toBeTruthy();
     expect(screen.queryByText("Freigeben")).toBeNull();
     // Its own heading says nothing; and nothing is freed or filed here
-    // (both seen on the Mac, 2026-11-20).
+    // (both seen on the Mac).
     expect(screen.getByText("Vorschlag zu einem Abschnitt")).toBeTruthy();
     expect(screen.queryByText(/verschieben nichts/)).toBeNull();
     await waitFor(() => expect(screen.getByText("Übernehmen")).toBeTruthy());

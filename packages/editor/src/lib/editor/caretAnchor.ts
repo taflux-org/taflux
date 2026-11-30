@@ -13,7 +13,7 @@
  * 57 of 59 words found, against 39 of 59 by counting characters alone. The
  * two misses were an image's alt text, which the reading view shows as text
  * and the editor does not have at all; there the cursor goes to the nearest
- * place that can be found (best effort, agreed 2026-10-01).
+ * place that can be found (best effort).
  *
  * Whitespace is collapsed on both sides before comparing: the reading view
  * keeps a soft line break as "\n", the editor shows a space.

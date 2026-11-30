@@ -54,7 +54,7 @@ berechneten Vektoren); `TAFLUX_QUALITY_FRESH=1` legt sie neu an.
 
 ### 1.1 Messen: jeder Schritt im Editor unter 100 ms
 
-Seit 2026-11-21 gilt für den Editor ein Leistungsziel (ADR 0029): jeder
+Für den Editor gilt ein Leistungsziel (ADR 0029): jeder
 Aufruf eines Schritts antwortet bei 2 000 Notizen unter 100 ms. Gemessen
 wird bei 200, 1 000 und 2 000 Notizen, jeder Schritt dreimal; mehr Notizen
 bringen keine neue Erkenntnis. Ursachen sucht man zuerst bei 200 Notizen.
@@ -74,11 +74,11 @@ Indexdienstes, einen kleinen Lauf (eine Notiz geändert) und jeden Schritt.
 Auf Wunsch zusätzlich bei 20 000 Notizen (`TAFLUX_MEASURE_NOTES=20000`,
 rund drei Minuten, davon zwei für den ersten Lauf des Indexdienstes). Dort
 gilt für die Prüf-Ansicht die Grenze aus ADR 0035: unter 1 s, unter 3 s
-annehmbar. Die Messung vom 2026-11-22 steht in ADR 0035.
+annehmbar. Die Messung steht in ADR 0035.
 
 ### 1.2 Messen: Schreiben bei grossem Bestand
 
-Seit 2026-11-26 misst `mcp-server/test/load/write.load.ts`, wie lange ein
+`mcp-server/test/load/write.load.ts` misst, wie lange ein
 Schreibvorgang dauert, wenn ein Bundle sehr viele Notizen hat (Anlass:
 ADR 0042, «Schreiben bis 10 000 Dateien in einem Bundle»; Messungen in
 ADR 0053 und ADR 0054). Der Test läuft nur, wenn `TAFLUX_LOAD_WRITE_NOTES`
@@ -90,7 +90,7 @@ TAFLUX_LOAD_WRITE_NOTES=10000 TAFLUX_LOAD_WRITE_ROUNDS=2 caffeinate -i \
   --config vitest.load.config.ts test/load/write.load.ts
 ```
 
-Bei 10 000 Notizen und zwei Runden rund 3 Minuten (2026-11-29: 156 s),
+Bei 10 000 Notizen und zwei Runden rund 3 Minuten (156 s),
 davon rund 1 Minute für den Aufbau des grossen Bestands und 40 s für den
 ersten Lauf des Indexdienstes.
 
@@ -123,8 +123,7 @@ Median und Höchstwert:
   nicht mehr als fehlend meldet, also bis der Indexdienst ihn ins
   Verzeichnis eingelesen hat;
 - **search**: von der Antwort, bis `search_knowledge` das neue Wort findet;
-  nur bei Schritten, die Text schreiben. Seit 2026-11-29 mit 50 Treffern
-  statt 5 (mit 5 fiel der gesuchte Abschnitt unter 40 000 fast gleichen
+  nur bei Schritten, die Text schreiben. Mit 50 Treffern, nicht 5 (mit 5 fiele der gesuchte Abschnitt unter 40 000 fast gleichen
   einmal heraus); die Spalte enthält damit auch die teurere Suche und ist
   mit Läufen davor nicht vergleichbar.
 
@@ -134,7 +133,7 @@ Vergleich: klein gegen gross, vorher gegen nachher.
 
 ## 2. PostgreSQL ist Pflicht
 
-Seit 2026-11-20 brauchen die Tests einen laufenden PostgreSQL
+Die Tests brauchen einen laufenden PostgreSQL
 ([`entwurf/cloud-endpunkt-und-verzeichnis.md`](docs/entwurf/cloud-endpunkt-und-verzeichnis.md), Entscheide 4 und 17). Ohne
 die Umgebungsvariable `TAFLUX_TEST_PG_URL`, oder wenn unter der Adresse
 keine Datenbank antwortet, **scheitert** der Lauf gleich am Anfang mit einer
@@ -170,7 +169,7 @@ Indexdienst mit einer frischen Datenbank je Trust Space
 `test/index-harness.setup.ts`). Nach jedem Commit eines Servers beginnt er
 einzulesen; das Schreiben antwortet, ohne darauf zu warten. Jeder
 Lesevorgang über einen Server wartet zuerst, bis dieses Einlesen fertig ist
-(ADR 0039, seit 2026-11-23). Ein Test, der eine Datenbank selbst öffnet
+(ADR 0039). Ein Test, der eine Datenbank selbst öffnet
 (`databaseUrlFor`), wartet vorher mit `await testIndexHarness()!.settled(root)`.
 Er liest den **committeten** Stand: Eine Datei, die ein Test nur in den
 Ordner schreibt, ohne zu committen, ist erst nach dem Commit im Index.
@@ -207,7 +206,7 @@ Platzhalter, nur für diesen Container, nie im Betrieb.
 
 ### 3.3 Alle Prüfungen
 
-Am einfachsten mit dem Skript (seit 2026-11-26). Es startet auch die
+Am einfachsten mit dem Skript. Es startet auch die
 Test-Datenbank (§3.2) und setzt die Variable:
 
 ```bash
@@ -240,8 +239,7 @@ pnpm --filter @taflux/retrieval test
 pnpm --filter @taflux/mcp-server exec vitest run test/indexer.test.ts
 ```
 
-`pnpm test:leak` zeigt einen Lauf («PostgreSQL»). Bis 2026-11-20 waren es
-zwei, «SQLite» und «PostgreSQL».
+`pnpm test:leak` zeigt einen Lauf («PostgreSQL»).
 
 ### 3.4 Aufräumen
 
@@ -275,7 +273,7 @@ Das Abbild bleibt für den nächsten Lauf. Entfernen mit
 ## 6. Prüfung im Docker-Bau
 
 Das Dockerfile führt in der Stufe `verify` alle Tests und die Leckversuche
-aus; ohne Erfolg entsteht kein Abbild. Seit 2026-11-20 läuft diese Stufe
+aus; ohne Erfolg entsteht kein Abbild. Diese Stufe läuft
 auf dem PostgreSQL-Abbild aus `docker/postgres` (benannter Baukontext
 `pg`), und `docker/verify-with-pg.sh` startet PostgreSQL im selben Schritt
 wie die Tests. Compose baut das PostgreSQL-Abbild dafür zuerst

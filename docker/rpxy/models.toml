@@ -1,5 +1,5 @@
 # taflux — Modell-Bruecke: der einzige Weg aus dem Netz `taflux` zu den
-# Modellen auf dem Mac (entschieden 2026-11-15).
+# Modellen auf dem Mac.
 #
 # Warum es sie gibt: Container auf dem Mac (auch unter OrbStack) haben keinen
 # Zugriff auf die Grafikeinheit (Metal). Die beiden Modelle laufen darum
@@ -13,7 +13,7 @@
 #   /v1/embeddings  an den Embedding-Server
 #   /v1/rerank      an den Reranker
 #
-# Wer fragt: taflux-editor, taflux-local, taflux-cloud und seit 2026-11-16
+# Wer fragt: taflux-editor, taflux-local, taflux-cloud und
 # der Indexdienst taflux-indexer (TAFLUX_EMBED_URL, TAFLUX_RERANK_URL in
 # compose.yaml). Kein Port nach aussen.
 #

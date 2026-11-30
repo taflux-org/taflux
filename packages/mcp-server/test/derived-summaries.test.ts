@@ -35,9 +35,8 @@ import { copyKgiRepo } from "./helpers.js";
 
 /**
  * The generated files of a bundle from per-note summaries kept under the
- * content hash (docs/adr/0042-abgeleitete-dateien-aus-auszuegen.md). Until
- * 2026-11-25 every write parsed every note of the repository to build
- * them. What these tests hold:
+ * content hash (docs/adr/0042-abgeleitete-dateien-aus-auszuegen.md). What
+ * these tests hold:
  *
  * - the result is byte for byte what the reading of every note gave
  *   (a reference implementation of that reading is below);
@@ -50,7 +49,7 @@ import { copyKgiRepo } from "./helpers.js";
 const git = (cwd: string, ...args: string[]) =>
   execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 
-/** The reading before 2026-11-25: every note of the repository, parsed. */
+/** The reference: every note of the repository, parsed. */
 async function reference(root: string) {
   const fs = new BundleFileSystem(root);
   const bundles = await loadBundleMap(fs);

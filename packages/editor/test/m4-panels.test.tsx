@@ -56,8 +56,7 @@ const TREE = {
   groups: ["everyone"],
 };
 
-// What list_inbox answers (since 2026-11-23; before, the inbox came in
-// list_review_queue's answer).
+// What list_inbox answers.
 const INBOX = {
   inbox: [
     {
@@ -234,9 +233,8 @@ describe("the bundle tree tells bundlePaths from ordinary folders", () => {
     fireEvent.change(screen.getByLabelText("Reader groups"), {
       target: { value: "curators, legal" },
     });
-    // Since ADR 0014 a bundle needs groups that may change it; without
-    // them «Create» stays off (found 2026-11-18: it was missing, and the
-    // server refused every new bundle).
+    // A bundle needs groups that may change it (ADR 0014); without them
+    // «Create» stays off (the server refuses such a bundle).
     expect((screen.getByText("Create") as HTMLButtonElement).disabled).toBe(
       true,
     );
@@ -323,12 +321,8 @@ describe("an empty tree offers the one act that can start it", () => {
 });
 
 describe("the inbox is a waiting room, not a collecting basin", () => {
-  // Until 2026-11-14 this list filed notes itself: «File into …» called
-  // `file_note` per entry, a note without a proposal said so, and a refusal
-  // surfaced as a toast. That made two different paths for the same act
-  // once the filing window existed. Decided 2026-11-14: filing happens in
-  // the window only. Those three statements now live in
-  // inbox-filing.test.tsx («files in one click…», «shows the note and
+  // Filing happens in the window only, so there are not two paths for the
+  // same act. Filing is tested in inbox-filing.test.tsx («files in one click…», «shows the note and
   // preselects its proposal…», «says a refusal in the window…»); here the
   // list informs and hands over.
   it("shows its fill level permanently and hands filing to the window", async () => {
@@ -448,7 +442,6 @@ describe("vocabulary management", () => {
     fireEvent.click(screen.getByText("Show what changes"));
 
     // The preview is not politeness: a merge rewrites many notes at once.
-    // Was "2 site(s)" before the texts moved to JSON with real plurals.
     await waitFor(() => screen.getByText(/2 sites will be rewritten/));
     const first = calls.find((c) => c.name === "merge_vocabulary_terms")!;
     expect(first.args["confirm"]).toBe(false);
@@ -564,9 +557,7 @@ describe("confirming is the signed-in person's (ADR 0014)", () => {
     ],
   };
 
-  // Until 2026-11-18 a refusal for want of an «operator» turned into the
-  // question «Who is reviewing?». The operator is gone: the server takes
-  // the signed-in person, and the editor greys out «Confirm» where the
+  // The server takes the signed-in person, and the editor greys out «Confirm» where the
   // person lacks the role confirmer.
   function rolesAdapter(mayConfirm: boolean | undefined) {
     return fakeAdapter((name) => {
@@ -1338,7 +1329,7 @@ describe("a synonym can be acted on, renamed, described", () => {
       target: { value: "richtlinie" },
     });
     fireEvent.click(screen.getByText("Show what changes"));
-    // Was "1 site(s)"; the singular is now its own form.
+    // The singular is its own form.
     await waitFor(() => screen.getByText(/1 site will be rewritten/));
 
     fireEvent.click(screen.getByText("Rename 1 site"));

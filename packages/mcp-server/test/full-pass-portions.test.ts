@@ -14,9 +14,9 @@ import { Indexer } from "../src/indexer/indexer.js";
 import { operationalNoticesFor, readOperationalNotices } from "../src/operational-notices.js";
 
 /**
- * A full pass in portions (ADR 0067, decided 2026-11-30). Until then a full
- * pass held every note at once: 5.7 GB at 100 000 notes, more than Node
- * allows without being told. Now the directory is brought to the commit
+ * A full pass in portions (ADR 0067). Holding every note at once would
+ * take 5.7 GB at 100 000 notes, more than Node allows without being told.
+ * The directory is brought to the commit
  * first; then each portion of notes is read, worked out, written into each
  * space's open transaction and let go, and the far ends of the edges come
  * from the directory, as in a small pass (ADR 0059).

@@ -24,11 +24,11 @@ kann. Das Cloud-Gateway (Meilenstein 5, Schritt 7) soll seine Regeln aus
 dieser Stelle nehmen.
 
 Entwurf mit der Aufstellung, wo heute entschieden wird:
-[`entwurf/authorize.md`](../entwurf/authorize.md).
+[`graveyard/entwurf/authorize.md`](../graveyard/entwurf/authorize.md).
 
 ### Out of Scope
 
-- Ob ein Abschnitt in einen Trust Space darf (`spaceAdmits`): Das
+- Ob ein Abschnitt in einen Vertrauensraum darf (`spaceAdmits`): Das
   entscheidet je Abschnitt nach dem Inhalt, nicht je Handlung.
 - Die Regeln der Zustandsübergänge (`assertStateTransition`): Das sind
   Schreibregeln über den Inhalt.
@@ -103,7 +103,7 @@ Entwurf mit der Aufstellung, wo heute entschieden wird:
 
 ## References
 
-- [`entwurf/authorize.md`](../entwurf/authorize.md) (Entwurf, Entscheide, Vorgehen)
+- [`graveyard/entwurf/authorize.md`](../graveyard/entwurf/authorize.md) (Entwurf, Entscheide, Vorgehen)
 - [`graveyard/entwurf-meilenstein-5-v1.md`](../graveyard/entwurf-meilenstein-5-v1.md), §4.3 und §4.3a
 - ADR 0010 (Leserkreis an der Werkzeuggrenze), ADR 0014 (Rollen je Bundle),
   ADR 0020 (Vier-Augen-Prinzip)

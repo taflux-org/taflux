@@ -94,8 +94,8 @@ describe("a note is set together with the edge", () => {
       note: `  ${NOTE}  `,
     });
     expect(r.isError).toBeFalsy();
-    // A proposal since 2026-11-27, a person's too (ADR 0048, point 2);
-    // until then `state: confirmed`. The note is stored the same way.
+    // A proposal, a person's too (ADR 0048, point 2). The note is stored
+    // the same way.
     expect(await bundle.read(AUTH)).toContain(
       `edges: [{ type: see_also, to: ${B}, state: proposed, note: ${NOTE} }]`,
     );
@@ -183,7 +183,7 @@ describe("a note is set together with the edge", () => {
   });
 
   it("setting an edge that exists as it is succeeds and writes nothing", async () => {
-    // Before 2026-11-09 this came back as the error `nothing_to_commit`.
+    // Not the error `nothing_to_commit`.
     await call("human", "set_relation", {
       file: AUTH,
       section_id: A,

@@ -16,7 +16,7 @@ selten und brauchen keinen Schutz im laufenden Betrieb, aber jemand soll
 sie erfahren.
 
 Es gibt schon einen nächtlichen Abgleich (Absicherung 2, entwurf §2.11). Er
-prüft nur, ob ein filternder Trust Space etwas hält, das er nicht halten
+prüft nur, ob ein filternder Vertrauensraum etwas hält, das er nicht halten
 darf, und löscht es.
 
 Rahmen: Antworten des Indexdienstes enthalten nur Zahlen und Stufen, nie
@@ -33,7 +33,7 @@ regelt er nicht.
 
 1. Der Indexdienst vergleicht auf Anfrage, je an dem Commit, den jeder
    gelesen hat:
-   - den Suchindex jedes Trust Space mit dem, was ein ganzer Lauf aus git
+   - den Suchindex jedes Vertrauensraums mit dem, was ein ganzer Lauf aus git
      schreiben würde (er rechnet den Lauf, ohne zu schreiben): jede Zeile
      ohne ihren Vektor, ob ein Vektor da ist, jede Kante;
    - das Verzeichnis mit den Zeilen, die er aus jeder Notiz neu berechnet,

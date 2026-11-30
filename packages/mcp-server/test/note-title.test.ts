@@ -2,11 +2,9 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { makeBundle, connectAs, REPO_MD, type Bundle } from "./helpers.js";
 
 /**
- * The title of a note (decided 2026-11-13): decided by the caller when a
+ * The title of a note: decided by the caller when a
  * note is created (`create_section` with `note_title`), changed with
- * `set_note_title`, and never the same as the note's first heading. Until
- * then a new file silently took its first heading as its title, and the
- * page said it twice («Stand» above «Stand»).
+ * `set_note_title`, and never the same as the note's first heading.
  *
  * Fixture: internal/guidelines/auth-service.md, titled «Auth Service», first
  * heading «Overview».

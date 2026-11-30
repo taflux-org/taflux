@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 /**
  * Short tooltips for elements marked `data-tip`, shown after a fixed
- * 500 ms (decided 2026-11-09). The browser's own tooltip (`title`) waits as
+ * 500 ms. The browser's own tooltip (`title`) waits as
  * long as the system says — felt «up to two seconds» on macOS — and cannot be
  * tuned. The label for screen readers stays on the element (`aria-label`
  * or visible text); this is only the visual hint for the mouse.
@@ -10,7 +10,7 @@ import { useEffect, useState } from "react";
  * One layer for the whole app: it follows the pointer over `[data-tip]` and
  * goes away on leaving, pressing, scrolling or any key.
  *
- * Every other `title` in the app is taken over too (2026-11-09: «alle
+ * Every other `title` in the app is taken over too («alle
  * Tooltips»): on the first hover the text moves from `title` to `data-tip`,
  * before the browser's own tooltip can show. An element whose name came
  * only from its `title` gets it as `aria-label`, so nothing goes silent.

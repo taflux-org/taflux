@@ -180,7 +180,7 @@ describe("the text of the large demo", () => {
     }
   });
 
-  // Decided with the user on 2026-11-25 (docs/entwurf/demo-ausbau.md#tfx-ae346ec):
+  // docs/entwurf/demo-ausbau.md#tfx-ae346ec:
   // on average 2.5 to 4 sections per file, at least a fifth of the files
   // with more than 4, at least three with more than 7 on two levels.
   it("has long notes too: the mean, the share above 4, three above 7 on two levels", () => {
@@ -245,8 +245,8 @@ describe("the bundles of the two sizes", () => {
       .filter(([, text]) => text.includes("four_eyes: true"))
       .map(([path]) => path);
     expect(fourEyes).toEqual(["brandschutz/.taflux.yaml"]);
-    // The projects become local on 2025-06-02 (scenario 12); until then
-    // their manifests name no scope.
+    // The projects become local on 2025-06-02 (scenario 12); the scaffold's
+    // manifests name no scope.
     expect(GROSS_SCAFFOLD["projekte/rietli/.taflux.yaml"]).not.toContain("scope:");
     expect(GROSS_BUNDLES.rietli.localFrom).toBe("2025-06-02");
     expect(GROSS_SCAFFOLD["personal/.taflux.yaml"]).toContain("scope: local");

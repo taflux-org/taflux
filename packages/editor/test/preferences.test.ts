@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { addRecentSearch, loadRecentSearches } from "../src/lib/preferences.js";
 
 /**
- * Recent searches end with the tab (decided 2026-10-03): `sessionStorage`,
+ * Recent searches end with the tab: `sessionStorage`,
  * never `localStorage`. A search can be confidential, and on a shared
  * computer it must not outlast the session (entwurf-seitenmodell.md §3.3).
  */

@@ -31,13 +31,11 @@ export interface PrecedenceEntry {
    * hold, each where it is meant to, no precedence (ADR 0036): the edge
    * of that role, or a contradiction between two rules that each hold
    * only in their own bundle (`contradictionInForce`).
-   * `contradicted_locally` (ADR 0049, 2026-11-27) — at a rule that holds
+   * `contradicted_locally` (ADR 0049) — at a rule that holds
    * beyond its bundle (`shared`): a rule of another bundle that holds only
    * there (`local`) contradicts it. This rule applies everywhere else
    * (`wins: this`); in that bundle the question is open, and there the
-   * other side carries `contradicts`. Until 2026-11-27 both sides carried
-   * `contradicts`, and an agent outside that bundle was told not to pick
-   * the rule that holds for it.
+   * other side carries `contradicts`.
    *
    * ADR 0047 (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-331d651): an
    * exception across bundles that does not hold is named only at the
@@ -118,7 +116,7 @@ const NOT_HOLDING: Record<
 /**
  * What an exception edge gives, seen from its owner (`out`) or its target
  * (`in`): the kind, or nothing. Without a status (no approval block) it
- * holds, as before ADR 0047.
+ * holds.
  */
 export function exceptionKind(
   dir: "out" | "in",
@@ -140,7 +138,7 @@ const live = (e: EdgeHit): boolean =>
 
 /**
  * What `precedenceFor` needs of a hit. A search hit fits; so does a section
- * of a note read whole (`read_note`, since 2026-11-19, for the hidden counts
+ * of a note read whole (`read_note`, for the hidden counts
  * in the editor's result list).
  */
 export type PrecedenceSubject = Pick<QueryHit, "file" | "section_id"> & {
@@ -166,8 +164,7 @@ export async function precedenceFor(
    * What a contradiction between the hit (`a`) and the far side (`b`) is
    * at the hit (`contradictionKindReader`): `contradicts`, `parallel` when
    * it counts as none (ADR 0036), `contradicted_locally` when it blocks
-   * only the far side (ADR 0049). Absent: every one is `contradicts`, as
-   * before 2026-11-23.
+   * only the far side (ADR 0049). Absent: every one is `contradicts`.
    */
   contradictionKind: (
     a: { file: string; section_id: string },
@@ -273,7 +270,7 @@ export function renderPrecedenceHidden(hidden: readonly PrecedenceHidden[]): str
 }
 
 /**
- * `precedence_hidden` from the directory (Schritt 10, decided 2026-11-21):
+ * `precedence_hidden` from the directory (Schritt 10):
  * the same counts as `precedenceFor` with `hidden`, for many sections in
  * one query instead of two index queries per section. A test holds both
  * equal (test/hidden-precedence.test.ts). `readableIds` without '' (a file

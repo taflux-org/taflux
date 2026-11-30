@@ -5,7 +5,7 @@ const run = promisify(execFile);
 
 /**
  * The index service's half of a takeover (Schritt 8; Entscheid 23 as
- * changed on 2026-11-20, variant 1): it reads the main repository anyway,
+ * changed, variant 1): it reads the main repository anyway,
  * finds the commits with `Taflux-Inbox: <name>:<path> <blob>`, and asks
  * the endpoint of that trust space to remove the file from its inbox
  * repository (POST /inbox/remove). Connections go from inside out only

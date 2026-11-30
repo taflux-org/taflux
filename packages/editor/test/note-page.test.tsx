@@ -129,14 +129,14 @@ async function openFromResults(
   fireEvent.click(await screen.findByText(hit, { selector: "h4" }));
   await waitFor(() => expect(window.location.hash).toMatch(/^#\/note\//));
   // The note page comes with the note (note_context), a moment after the
-  // address: since Schritt 10 the note's review entries come with it too.
+  // address; the note's review entries come with it too (Schritt 10).
   await screen.findByRole("navigation", { name: "Back" });
 }
 
 /**
  * A search with exactly one hit, sent with Enter, then its one row opened.
- * Enter alone no longer opens it (decided 2026-11-24,
- * docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-341cf45).
+ * Enter alone does not open it
+ * (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-341cf45).
  */
 async function searchOpensNote(view: string, q: string): Promise<void> {
   render(<App adapter={withFindSections(adapter)} initialLocale="en-US" />);
@@ -148,7 +148,7 @@ async function searchOpensNote(view: string, q: string): Promise<void> {
   fireEvent.click(document.querySelector(".rlist .rrow h4")!);
   await waitFor(() => expect(window.location.hash).toMatch(/^#\/note\//));
   // The note page comes with the note (note_context), a moment after the
-  // address: since Schritt 10 the note's review entries come with it too.
+  // address; the note's review entries come with it too (Schritt 10).
   await screen.findByRole("navigation", { name: "Back" });
 }
 
@@ -185,15 +185,13 @@ describe("§4.1: the link back", () => {
     expect(searchBox().value).toBe("kilo");
   });
 
-  // Until 2026-11-13: «after a deep link: names the start page and goes
-  // there» — a link «← Start» beside the brand, which leads home too. Now
-  // the brand is the one way home.
+  // After a deep link the brand is the one way home.
   it("after a deep link: no link back; the brand goes to the start page", async () => {
     window.history.replaceState(null, "", "/#/note/sec-aa0002");
     render(<App adapter={withFindSections(adapter)} initialLocale="en-US" />);
     await screen.findByText("Spesenreglement", { selector: "h1" });
     expect(document.querySelector(".notebar .backlink")).toBeNull();
-    // B2 (2026-11-13): no app bar above a note; the brand stands where the
+    // B2: no app bar above a note; the brand stands where the
     // way back would be.
     expect(document.querySelector(".notehead .qbar")).toBeNull();
     fireEvent.click(
@@ -218,7 +216,7 @@ describe("the window title of a note page", () => {
   });
 });
 
-// Since 2026-11-13: a note without a title of its own says so — in its
+// A note without a title of its own says so — in its
 // head and in the lists — instead of showing its file name as if it were a
 // title.
 describe("a note without a title of its own", () => {
@@ -261,7 +259,7 @@ describe("a note without a title of its own", () => {
   });
 });
 
-describe("a note changed past taflux, not committed (2026-11-21)", () => {
+describe("a note changed past taflux, not committed", () => {
   it("says so at the top; a committed note does not", async () => {
     // The server names it (`note_context` `uncommitted`) and refuses every
     // write to the file until the change is committed or discarded.

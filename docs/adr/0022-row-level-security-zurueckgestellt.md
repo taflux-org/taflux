@@ -29,7 +29,7 @@ Beim Entwurf ([`further_dev/rls.md`](../further_dev/rls.md)) zeigte sich:
     ohne sie lässt sich der Code nicht bauen (ADR 0009).
   - Notizen liest taflux aus Dateien, geprüft vor jedem Werkzeug
     (ADR 0010, ADR 0021). Dort hilft RLS nicht.
-  - Die Trust Spaces sind durch eigene Datenbanken getrennt (ADR 0003).
+  - Die Vertrauensräume sind durch eigene Datenbanken getrennt (ADR 0003).
 - Gefunden beim Entwurf: Die Leserollen durften jede Partition von `docs`
   direkt lesen und den Vektor-Zwischenspeicher (Embedding Cache) ebenso
   (`docker/postgres/roles.sh`, `SELECT` auf alle Tabellen, auch künftige).
@@ -37,7 +37,7 @@ Beim Entwurf ([`further_dev/rls.md`](../further_dev/rls.md)) zeigte sich:
 
 ### Out of Scope
 
-- Das Lesen von Notizen aus der Datenbank statt aus Dateien (`todo.md` §R).
+- Das Lesen von Notizen aus der Datenbank statt aus Dateien.
   Kommt es, ist dieser Entscheid neu zu treffen (siehe Consequences).
 
 ## Decision
@@ -86,7 +86,7 @@ neues Werkzeug, etwa «ähnliche Abschnitte finden». Sie schreibt dafür in
 `postgres-index.ts` eine neue Abfrage an die Tabelle `docs` und vergisst
 die Bedingung mit der Liste der lesbaren Bundles. Petra öffnet einen
 Abschnitt über Spesen und lässt sich ähnliche Abschnitte zeigen. Die neue
-Abfrage sucht nun in *allen* Bundles des Trust Space. Petra bekommt
+Abfrage sucht nun in *allen* Bundles des Vertrauensraums. Petra bekommt
 «Lohnbänder» angezeigt, mit Titel und, je nach Werkzeug, mit Text.
 
 Mit RLS wäre an dieser Stelle nichts passiert: Die Datenbank selbst hätte
@@ -94,8 +94,8 @@ die Zeilen aus `personal` zurückgehalten, auch ohne Bedingung in der
 Abfrage. Ohne RLS ist die Bedingung in der Abfrage die einzige Sicherung.
 
 **Wer betroffen wäre:** eine Person, oder ein Agent in ihrem Auftrag, an
-einem Endpunkt desselben Trust Space. Sie sähe Abschnitte aus Bundles
-dieses Trust Space, die sie nicht lesen darf.
+einem Endpunkt desselben Vertrauensraums. Sie sähe Abschnitte aus Bundles
+dieses Vertrauensraums, die sie nicht lesen darf.
 
 **Was sie sehen könnte:** alles, was über die fehlerhafte Abfrage
 ausgeliefert wird. Bei der Suche wären das die Treffer mit dem vollen Text
@@ -167,11 +167,11 @@ Datei wäre durchgegangen; das stand als Lücke in der Tabelle unten.*
 Das Restrisiko ist darum: Jemand schreibt eine neue Abfrage ohne
 Bedingung, setzt sie mit einer falschen Begründung auf die Liste, und bei
 der Durchsicht fällt es niemandem auf. Dann sähe eine Person Abschnitte
-ihres eigenen Trust Space, die sie nicht lesen darf, wie oben im Beispiel.
+ihres eigenen Vertrauensraums, die sie nicht lesen darf, wie oben im Beispiel.
 
 ### Was dabei nicht betroffen wäre
 
-- **Der andere Trust Space:** Jeder hat seine eigene Datenbank mit eigenen
+- **Der andere Vertrauensraum:** Jeder hat seine eigene Datenbank mit eigenen
   Zugangsdaten (ADR 0003). Der Cloud-Endpunkt erreicht die geschlossene
   Datenbank nicht. Was nicht in den Raum `cloud` darf, liegt dort gar
   nicht. Ein Fehler wie im Beispiel bringt also nichts aus dem
@@ -204,14 +204,14 @@ ihres eigenen Trust Space, die sie nicht lesen darf, wie oben im Beispiel.
   Eintrag mit Begründung in der Liste des Tests.
 - **Was wir bewusst in Kauf nehmen:** Die Datenbank prüft den Filter nicht
   nach. Ein Fehler, der am Test vorbeikommt, zeigt einer Person
-  Suchtreffer aus Bundles ihres Trust Space, die sie nicht lesen darf (siehe
+  Suchtreffer aus Bundles ihres Vertrauensraums, die sie nicht lesen darf (siehe
   oben). Das passt zum Bedrohungsmodell im Konzept: «sensibel, nicht
   hochsensibel».
 - **Bestehende Installationen** führen `roles.sh` einmal neu aus
   ([`betrieb-container.md`](../betrieb-container.md), §4 «Laufender Betrieb»).
 - **Neu entscheiden, wenn:**
   - ein Endpunkt Notizen aus der Datenbank liest statt aus Dateien
-    (`todo.md` §R, Voraussetzung für das Cloud-Gateway in Schritt 7). Dann
+    (Voraussetzung für das Cloud-Gateway in Schritt 7). Dann
     wird die Datenbank der Hauptweg zum Wissen, und die zweite Sicherung
     trägt mehr;
   - ein Kunde RLS ausdrücklich verlangt.

@@ -1,8 +1,8 @@
 # taflux — Identity Provider (IdP) zum Ausprobieren: Keycloak und Rauthy
 #
 # NUR FUER ENTWICKLUNG UND VERSUCHE. Im Betrieb bringt der Kunde seinen
-# eigenen IdP mit; diese Datei gehoert nicht dazu (entschieden 2026-11-17:
-# eigene Datei, damit compose.yaml frei davon bleibt).
+# eigenen IdP mit; diese Datei gehoert nicht dazu (eigene Datei, damit
+# compose.yaml frei davon bleibt).
 #
 # Einzeln starten (ohne die uebrigen taflux-Dienste):
 #

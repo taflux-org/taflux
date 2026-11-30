@@ -230,7 +230,7 @@ export async function listVocabularyOp(
 /**
  * How often each term is used across the tree, keyed by `usageKey`.
  *
- * Since Schritt 7 (2026-11-21): with the directory, its counts for every
+ * Since Schritt 7: with the directory, its counts for every
  * file unchanged since its marker, and the files changed since then
  * counted here. Exact, so «remove only when unused» still holds; without
  * the directory, every file is read as before.

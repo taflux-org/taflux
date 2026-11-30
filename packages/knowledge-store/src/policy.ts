@@ -1,6 +1,5 @@
 /**
- * The decision point for permissions: `authorize()` (docs/entwurf/authorize.md,
- * decided 2026-11-18, ADR 0021).
+ * The decision point for permissions: `authorize()` (ADR 0021).
  *
  * WHO calls it: the MCP server, before every tool call (tools.ts), when it
  * decides which tools an endpoint offers (tool-registry.ts), and when a
@@ -15,7 +14,7 @@
  * carried before (`bundle_not_readable`, `role_missing_*`, `four_eyes_*`),
  * so no message and no translation changed with it.
  *
- * Outside on purpose (decided 2026-11-18): whether a SECTION may enter a
+ * Outside on purpose: whether a SECTION may enter a
  * trust space (`spaceAdmits`, trust-spaces.ts) and the rules of state
  * transitions (`assertStateTransition`). They judge content per section,
  * not an action, and are security surfaces of their own
@@ -23,7 +22,7 @@
  *
  * The input and output are shaped as OPA expects them (subject / action /
  * resource in, a decision out), so the same table could run against a Rego
- * version later. No OPA at runtime (decided 2026-11-18).
+ * version later. No OPA at runtime.
  *
  * Deny by default: a call without a role rule is refused for a signed-in
  * person, an unknown action kind is refused.
@@ -56,7 +55,7 @@ export interface PolicyCapability {
   human_only: boolean;
   no_write_only: boolean;
   /**
-   * Where a filtering trust space offers the tool (Schritt 11, 2026-11-20,
+   * Where a filtering trust space offers the tool (Schritt 11,
    * docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-9ebd009 and §2.10). An allowlist:
    * a tool without an entry is not offered there, so a new tool stays out
    * of the cloud until someone decides otherwise.
@@ -225,9 +224,7 @@ export function authorize(input: PolicyInput): Decision {
 }
 
 /**
- * Whether the endpoint offers the tool. Until 2026-11-18 this was
- * `offersCapability` in tool-registry.ts, unchanged in substance: a tool not
- * offered is not even registered, so a client cannot call it.
+ * Whether the endpoint offers the tool. A tool not offered is not even registered, so a client cannot call it.
  */
 function offer(input: OfferInput): Decision {
   const t = input.action.capability;
@@ -248,7 +245,7 @@ function offer(input: OfferInput): Decision {
   if (t.worktree && (!e.space_resolved || e.space_filtering)) {
     return no("reads the working tree in a filtering space");
   }
-  // Since 2026-11-20 (Schritt 11): a filtering space offers only what its
+  // Schritt 11: a filtering space offers only what its
   // allowlist entry says; no tool that changes an existing file and no
   // administration. Fail-closed for an unresolved space as well.
   const filtering = !e.space_resolved || e.space_filtering;
@@ -336,14 +333,9 @@ function call(input: CallInput): Decision {
  * A call without a known person is refused (fail-closed, ADR 0051,
  * docs/adr/0051-immer-eine-bekannte-person.md), except at the write-only
  * endpoint. A step of its own before the roles, so a test reaches it
- * alone (arbeitsweise.md, «Umgang mit Tests»).
- *
- * Until ADR 0051 a call without a person was allowed, with no roles at all
- * (ADR 0014, point 7: «whoever starts taflux has the files anyway»), so
- * whoever reached such an endpoint could change, delete and restructure
- * everything. Since ADR 0051 no endpoint but the write-only one starts
- * without a person (server.ts, assertKnownPerson), so today no caller gets
- * here without one: a guard for a new way in.
+ * alone (arbeitsweise.md, «Umgang mit Tests»). No endpoint but the
+ * write-only one starts without a person (server.ts, assertKnownPerson), so
+ * no caller gets here without one: a guard for a new way in.
  *
  * The write-only endpoint (a program such as a customer portal) keeps
  * running without a person: it reads nothing, and what it writes waits in

@@ -16,7 +16,7 @@ import { I18nProvider } from "../src/lib/i18n.js";
 afterEach(() => cleanup());
 
 /**
- * The settings and the roles (ADR 0014, decided 2026-11-18): the settings
+ * The settings and the roles (ADR 0014): the settings
  * are also an overview, so what the person may not do stays visible and is
  * greyed out, with the reason. Only what would tell something about
  * bundles the person may not read is left out — and that the server

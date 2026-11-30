@@ -63,7 +63,7 @@ describe("built dist/server.js boots as a program (main-guard regression)", () =
       execFileSync("git", ["init", "-q"], { cwd: bundle });
       execFileSync("git", ["config", "user.email", "a@b.c"], { cwd: bundle });
       execFileSync("git", ["config", "user.name", "a"], { cwd: bundle });
-      // Since 2026-11-20 a server starts only with an index service; here
+      // A server starts only with an index service; here
       // the one in its own process, on a fresh database.
       db = await freshTestDatabase("smoke");
 

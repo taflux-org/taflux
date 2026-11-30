@@ -1,6 +1,6 @@
 /**
  * The passes an index service in this process owes after commits
- * (decided 2026-11-23, ADR 0039): a commit asks for a pass and does not
+ * (ADR 0039): a commit asks for a pass and does not
  * wait for it; whoever reads next waits until it is done (`settled`).
  *
  * WHO uses it: `InProcessIndexService` (the local agent, the editor while

@@ -10,9 +10,8 @@ import { useBundleRights } from "../lib/bundle-rights.js";
 
 /**
  * Confirming a section, shared by the section in work and the review block
- * of the reading view (2026-11-11). One piece, not a copy: both places must
- * send the same thing and refuse the same way. Before, all of it lived inside the section in work, the only place
- * one could confirm.
+ * of the reading view. One piece, not a copy: both places must
+ * send the same thing and refuse the same way.
  */
 
 /**
@@ -87,8 +86,7 @@ export interface Confirmer {
  * and, because the level was seen, `classification_confirmed_at`, so a
  * client cannot get them wrong. The server attributes it to the signed-in
  * person; without sign-in, or without the role confirmer, it refuses and
- * the refusal is shown (ADR 0014; until 2026-11-18 the person was asked for
- * an «operator» name here).
+ * the refusal is shown (ADR 0014).
  */
 export function useConfirmSection(opts: {
   adapter: Adapter;

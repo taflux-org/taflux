@@ -14,8 +14,6 @@
  *   4. Narrowing D's readers: Claudia no longer finds D's notes, and the
  *      edge from C's «Lüftung» to D's «Entrauchung» is left out for her,
  *      counted by type (ADR 0017); Reto Brunner (C and D) still sees it.
- *      Until 2026-11-18 C included D and the search named the gap
- *      (`unreadable_includes`); inclusions are retired.
  *   8. Precedence (ADR 0018): D's smoke extraction contradicts the general
  *      rule, and the contradiction is resolved as an exception; E's roof
  *      rule states the general fall protection more precisely (a
@@ -129,7 +127,7 @@ export const KGI_BUNDLES = {
     path: "inbox",
     id: "bnd_1c0007",
     // The general inbox: only imports and quarantined notes without a
-    // target (docs/entwurf/eingang-je-bundle.md). Narrow on purpose.
+    // target (ADR 0013, point 3). Narrow on purpose.
     readers: ["administration", "geschaeftsleitung"],
     maintainers: ["administration"],
   },
@@ -176,7 +174,7 @@ export const KGI_BUNDLES = {
     maintainers: ["projekt-b"],
   },
   // C and D share a garage: `projekt-c` stands in D's readers (entwurf §5).
-  // Until 2026-11-18 C also included D; inclusions are retired (ADR 0017).
+
   projektC: {
     path: "projekte/projekt-c",
     id: "bnd_1c00c1",
@@ -380,7 +378,7 @@ function section(
 /**
  * A person confirms as in the editor: with the level on screen
  * (`seen_classification`), so the classification counts as confirmed too.
- * Without it (until 2026-11-18) nothing was admitted to the filtering space
+ * Without it nothing would be admitted to the filtering space
  * `cloud` — it only takes sections whose level a person has seen.
  */
 const confirm = (key: string, by: string): Step => ({
@@ -879,7 +877,7 @@ export const KGI_STEPS: Step[] = [
       "Auffangsicherung an der Lebenslinie, auch unter 2 m Absturzhöhe.",
   ),
 
-  // --- Zusammenhänge über Bundle-Grenzen -----------------------------------
+  // --- Edges across bundle boundaries -------------------------------------
   { kind: "clock", at: "2026-03-30T08:00:00Z" },
   {
     kind: "relate",
@@ -905,7 +903,6 @@ export const KGI_STEPS: Step[] = [
   // Project D deviates from the rule: air in and out across a corner, not
   // opposite. A real disagreement, so it is named as a contradiction and
   // resolved as an exception (ADR 0018: an exception arises only that way).
-  // Until 2026-11-18 the exception edge was set directly.
   {
     kind: "relate",
     as: "human",
@@ -914,10 +911,10 @@ export const KGI_STEPS: Step[] = [
     to: "bs.entrauchung",
     note: "Zu- und Abluft übereck statt gegenüber.",
   },
-  // By a person since 2026-11-26: across bundles an exception names who
+  // By a person: across bundles an exception names who
   // asked and approved (ADR 0047, docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7,
   // Entscheid 7). Thomas Wyss maintains and confirms in brandschutz
-  // (sicherheit) and in Projekt D (projekt-d). Until then the demo author.
+  // (sicherheit) and in Projekt D (projekt-d).
   {
     kind: "resolve",
     by: "thomas.wyss",
@@ -929,8 +926,8 @@ export const KGI_STEPS: Step[] = [
   },
   // Project E is stricter than the general rule, without contradicting it:
   // the rule itself asks for fall arrest where side protection is not
-  // possible. A refinement, both hold (ADR 0018). Until 2026-11-18 this was
-  // an exception edge, which made E's rule win over the general one.
+  // possible. A refinement, both hold (ADR 0018). An exception edge would
+  // make E's rule win over the general one.
   {
     kind: "relate",
     as: "human",
@@ -948,7 +945,7 @@ export const KGI_STEPS: Step[] = [
     to: "pd.entrauchung",
   },
 
-  // --- Bestätigungen --------------------------------------------------------
+  // --- Confirmations -----------------------------------------------------
   { kind: "clock", at: "2026-04-01T08:00:00Z" },
   confirm("gl.leitbild", "andrea.keller"),
   confirm("gl.ablauf", "martin.graf"),
@@ -980,7 +977,7 @@ export const KGI_STEPS: Step[] = [
     note: "Sprinkler im 2. UG; mit der Feuerpolizei noch nicht abgesprochen.",
   },
 
-  // --- Agent im Auftrag (scenario 5) ---------------------------------------
+  // --- Agent on behalf of a person (scenario 5) ---------------------------
   { kind: "clock", at: "2026-04-02T09:00:00Z" },
   {
     kind: "note",

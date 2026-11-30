@@ -23,7 +23,7 @@ import { WriteRuleError } from "./ports.js";
 import { parseDocument, serializeDocument } from "./markdown.js";
 
 /**
- * The `taflux-okf/1` header (docs/entwurf/okf-nativ.md#tfx-56131bb): reading it into a model and
+ * The `taflux-okf/1` header (ADR 0068, points 1 to 4 and 14): reading it into a model and
  * writing it back in ONE canonical form.
  *
  * Canonical means deterministic: the same data gives byte-identical text, so
@@ -70,8 +70,7 @@ export const TAFLUX_KEYS = [
 ] as const;
 
 /**
- * Section-line keys in canonical order (§2.3), with three additions agreed on
- * 2026-11-08: `type` after `id` (the section owns its type), `quarantine`
+ * Section-line keys in canonical order (§2.3), with three additions: `type` after `id` (the section owns its type), `quarantine`
  * after `curation`, and `previous` last.
  */
 export const SECTION_KEYS = [

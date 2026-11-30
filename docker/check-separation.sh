@@ -1,23 +1,23 @@
 #!/bin/bash
-# Prueft die Trennung der Netze (docs/entwurf/cloud-endpunkt-und-verzeichnis.md,
-# Schritt 13, Entscheid 16): Aus dem Cloud-Container muessen die
-# Verbindungen zum PostgreSQL mit taflux_closed, zum Indexdienst und zum
-# Server des Editors scheitern. Zur Gegenprobe muss die eigene Datenbank
-# (postgres-cloud) erreichbar sein; sonst hiesse «scheitert» nur, dass der
-# Container gar nichts erreicht.
+# Checks the separation of the networks
+# (docs/entwurf/cloud-endpunkt-und-verzeichnis.md, Schritt 13, Entscheid 16):
+# from the cloud container, the connections to the PostgreSQL with
+# taflux_closed, to the index service and to the editor's server must
+# fail. As the counter-check, its own database (postgres-cloud) must be
+# reachable; otherwise «fails» would only mean the container reaches
+# nothing at all.
 #
-# Aufruf bei laufendem Stack, aus dem Ordner mit compose.yaml:
+# Run with the stack up, from the folder with compose.yaml:
 #   bash docker/check-separation.sh
 #   bash docker/check-separation.sh -f compose.yaml -f compose.idp.yaml …
-# Die Argumente gehen an `docker compose` (welche Dateien).
+# The arguments go to `docker compose` (which files).
 #
-# Geprueft wird mit node im Container (das Laufzeit-Abbild hat weder nc
-# noch curl): eine TCP-Verbindung, 3 Sekunden Zeit. Ein Name, den der
-# Container nicht aufloesen kann, zaehlt als gescheitert; das ist die
-# Trennung.
+# Checked with node in the container (the runtime image has neither nc nor
+# curl): a TCP connection, 3 seconds. A name the container cannot resolve
+# counts as failed; that is the separation.
 #
-# Ende 0: alles wie erwartet. Ende 1: mindestens eine Verbindung, die
-# scheitern muesste, ging durch, oder die Gegenprobe scheiterte.
+# Exit 0: everything as expected. Exit 1: at least one connection that
+# should fail went through, or the counter-check failed.
 set -uo pipefail
 
 compose=(docker compose "$@")
@@ -36,8 +36,8 @@ probe() {
 }
 
 # Without a running container every connection «fails», and the check
-# would report a separation it never tested (seen 2026-11-20 after a failed
-# build). So first: is the cloud container running at all?
+# would report a separation it never tested (seen after a failed build).
+# So first: is the cloud container running at all?
 if ! "${compose[@]}" exec -T "$from" true >/dev/null 2>&1; then
   echo "FEHLER  $from laeuft nicht: erst den Stack starten (docker compose up -d)"
   exit 1

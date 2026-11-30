@@ -6,9 +6,8 @@ import { makeBundle } from "./helpers.js";
 import { startHttpServer } from "../src/http.js";
 
 /**
- * Before 2026-11-17 the server printed «listening on :8848» before the
- * port was open; a taken port then crashed after that message. Now the
- * start waits for the port and names a taken one.
+ * The start waits for the port and names a taken one, rather than print
+ * «listening on :8848» and then crash on a taken port.
  */
 describe("opening the port", () => {
   it("resolves once open; a taken port is named, with how to find who has it", async () => {

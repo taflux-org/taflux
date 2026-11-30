@@ -10,16 +10,16 @@ import { reviewCycleOp, type ReviewCycleResult } from "./operations/runs.js";
 import type { WriteLock } from "./write-lock.js";
 
 /**
- * The rolling review cycle as a running thing (decided 2026-11-19,
- * docs/entwurf/pruefzyklus-und-indextakt.md#tfx-02c21e4): who starts it, when, and
+ * The rolling review cycle as a running thing
+ * (ADR 0023, points 1 to 7): who starts it, when,
+ * and
  * what the audit log keeps of it. The selection itself — oldest overdue
  * first, at most `cap` open per bundle — is `selectDue`.
  *
  * Started by the editor's server, once a day, under the same write lock as
  * every save of a person (ADR 0006). Not by a cron service of its own (one
  * more process with write access to the folder), not by the index service
- * (it only reads, ADR 0007). Until 2026-11-19 nothing started it at all:
- * `reviewCycleOp` ran only when the demo was generated.
+ * (it only reads, ADR 0007).
  */
 
 export interface ReviewCycleSettings {

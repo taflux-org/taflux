@@ -18,8 +18,7 @@ import { buildServer } from "../src/server.js";
 import { KGI_ALL } from "./helpers.js";
 /**
  * The reading rule for section ids, end to end against the demo tree
- * «Ingenieurbüro» (built once per run, kgi-tree.global-setup.ts; until
- * 2026-11-18 the older demo, `docs/example-repo`).
+ * «Ingenieurbüro» (built once per run, kgi-tree.global-setup.ts).
  *
  * The case is the one measured before the rule existed: a heading appended by
  * hand to a confirmed bundle file,

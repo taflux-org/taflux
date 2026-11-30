@@ -4,7 +4,7 @@ import type { Adapter } from "./adapter.js";
 
 /**
  * The two numbers of the start page for exceptions across bundles
- * (ADR 0047; E3b, decided 2026-11-27,
+ * (ADR 0047; E3b,
  * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7, Entscheide 2,
  * 3 and 16):
  *

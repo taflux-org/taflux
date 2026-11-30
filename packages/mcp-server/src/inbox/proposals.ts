@@ -28,7 +28,7 @@ import { writeSection } from "../operations/write-section.js";
 
 /**
  * Proposals to existing sections (docs/entwurf/cloud-endpunkt-und-verzeichnis.md
- * §2.6, Schritt 9, 2026-11-20).
+ * §2.6, Schritt 9).
  *
  * At the cloud endpoint `propose_change` writes a note of its own into the
  * inbox repository: the new text as its one section, in quarantine, and in

@@ -13,7 +13,7 @@
 # Anleitungen: docs/getting-started-demo/ (03 Mini-Firma mit Rauthy,
 # 04 KMU mit Keycloak). Entscheid zur Anmeldung: ADR 0011, ADR 0012.
 #
-# STAND 2026-11-18: geschrieben, noch nie gestartet. Erst nach einem
+# STAND: geschrieben, noch nie gestartet. Erst nach einem
 # gelungenen Durchgang durch die Anleitungen gilt diese Datei als geprueft.
 #
 # WARUM DIE ADRESSEN AUF .localhost ENDEN
@@ -29,10 +29,10 @@
 #  - Im Docker-Netz `taflux` ist derselbe Name ein Alias des IdP-Containers.
 #  - Der IdP lauscht im Container auf demselben Port wie aussen, damit
 #    Name UND Port auf beiden Seiten gleich sind.
-# Ohne TLS: nur am Loopback. https kommt spaeter (Entscheid 2026-11-18).
+# Ohne TLS: nur am Loopback. https kommt spaeter.
 #
 # Der IdP haengt am Netz `taflux` (dort fragen ihn die Endpunkte), an `dmz`
-# (dort fragt ihn der Cloud-Endpunkt, seit 2026-11-20) und an `edge` (dort
+# (dort fragt ihn der Cloud-Endpunkt) und an `edge` (dort
 # gibt Docker den Port frei). Die taflux-Dienste selbst bleiben
 # ohne Weg nach draussen.
 
@@ -68,8 +68,7 @@ services:
       # Die Anmeldedaten (Sitzungen, Kopie der Person aus dem IdP) liegen in
       # der eigenen Datenbank taflux_auth, ausserhalb der Wissensbasis und
       # der Suchdatenbanken (docs/entwurf/anmeldung.md §5). Verlust ist harmlos:
-      # Jede Person meldet sich neu an. Bis 2026-11-20 eine SQLite-Datei im
-      # Ordner /state (TAFLUX_STATE_DIR); SQLite ist entfernt.
+      # Jede Person meldet sich neu an.
       TAFLUX_AUTH_DB_URL: postgres://taflux_auth:${TAFLUX_PG_AUTH_PASSWORD:?in .env setzen}@postgres:5432/taflux_auth
       # Einzelperson und IdP schliessen sich aus (ADR 0016): leer lassen.
       TAFLUX_SINGLE_PERSON_ID: ""

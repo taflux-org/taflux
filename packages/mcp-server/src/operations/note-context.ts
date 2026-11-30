@@ -16,14 +16,13 @@ import { roleTypes } from "./find-sections.js";
 import { titleOf, type NoteView } from "./notes.js";
 
 /**
- * `note_context` (Teil C, Schritt 10, Stufe 4; decided with the user
- * 2026-11-21): what the editor shows around an open note that is stored in
+ * `note_context` (Teil C, Schritt 10, Stufe 4): what the editor shows
+ * around an open note that is stored in
  * OTHER notes. An edge is stored once, at the note it starts from, and a
- * link in a text only in that text; until Stufe 4 the editor found the
- * edges and mentions pointing INTO a note by going through every note it
- * had loaded at start (`edgeBriefs`, `incomingMentions`,
- * `contradictedSectionIds`, editor corpus.ts). Now the directory names
- * them. A test in the editor holds both equal on the demo, note by note.
+ * link in a text only in that text; the directory names the edges and
+ * mentions pointing INTO a note, so the editor need not go through every
+ * note. A test in the editor holds both ways equal on the demo, note by
+ * note.
  *
  * The note itself is read from the file, as `read_note` reads it (the file
  * is the truth, §8 Regel 4); the tool handler does that and passes it in.
@@ -110,9 +109,8 @@ export async function fileOfSection(
 /**
  * True when the directory proves that `md`, the file as read from disk, is
  * the committed one; undefined when it cannot tell (the caller then asks
- * git, as before). Since 2026-11-22: opening a note asked `git status` for
- * the file, a git process that took 16–33 ms at 20 000 notes and grows
- * with the repository.
+ * git). Asking `git status` for the file on every opening would cost a git
+ * process of 16–33 ms at 20 000 notes, growing with the repository.
  *
  * The proof: the directory has read the newest commit (marker = HEAD),
  * and git's checksum of these bytes ("blob <length>\0<bytes>", SHA-1)

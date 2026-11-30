@@ -1,7 +1,7 @@
 import pg from "pg";
 
 /**
- * The directory of the most closed trust space (docs/entwurf/cloud-endpunkt-und-verzeichnis.md Teil C, §3, §9.2, §9.5; Schritt 6, 2026-11-20).
+ * The directory of the most closed trust space (docs/entwurf/cloud-endpunkt-und-verzeichnis.md Teil C, §3, §9.2, §9.5; Schritt 6).
  *
  * Every note and every section of the main repository, also what no search
  * may find (sections in quarantine), for the lists of the server and the
@@ -22,19 +22,18 @@ export const CATALOG_REPO_MAIN = "main";
 /**
  * Raised when what the index service writes into a row changes; a
  * directory written with another value is read anew (2: has_proposals and
- * origin, 2026-11-21; 3: Schritt 10, 2026-11-21: `verified_at` is the
+ * origin; 3: Schritt 10: `verified_at` is the
  * latest human confirmation by time, as `derive.ts` takes it, not the last
  * line of the list; the note title is the one `list_notes` gives, with
  * `own_title`; 4: the review facts per section, `review`, so the review
- * list needs no file, 2026-11-21; 5: `review_interval` is the section's
- * or note's own, never the vocabulary's default, 2026-11-22, ADR 0034;
- * 6: `scope`, where a section's rule holds, its own or its bundle's,
- * 2026-11-23, ADR 0036; 7: `last_valid_at`, the latest confirmation that
+ * list needs no file; 5: `review_interval` is the section's
+ * or note's own, never the vocabulary's default, ADR 0034;
+ * 6: `scope`, where a section's rule holds, its own or its bundle's, ADR 0036;
+ * 7: `last_valid_at`, the latest confirmation that
  * counts for the current text, by a person or an internal run, for the
- * review cycle, 2026-11-23, Aufgabe D; 8: `links.approval`, an exception's
- * approval as `indexedApproval` stores it, 2026-11-26, ADR 0047; 9:
- * `scope` is the bundle's only, a section's own no longer counts,
- * 2026-11-27, ADR 0049).
+ * review cycle, Aufgabe D; 8: `links.approval`, an exception's
+ * approval as `indexedApproval` stores it, ADR 0047; 9:
+ * `scope` is the bundle's only, a section's own no longer counts, ADR 0049).
  */
 export const CATALOG_LAYOUT = 9;
 
@@ -57,11 +56,10 @@ const WAITING_ALWAYS = `COALESCE(review IS NOT NULL
  * classification confirmed before it or never. Compared as text, as
  * review-queue.ts compares (`<` on the header's strings).
  *
- * Since 2026-11-22 the first part is the stored column `waits`, with a
+ * The first part is the stored column `waits`, with a
  * partial index (an index over only the rows that wait), and the part
  * that depends on `since` has an index of its own: PostgreSQL reads only
- * the waiting rows. Until then one condition over `review` that no index
- * could serve: every query checked every section. Measured at 1 million
+ * the waiting rows. Measured at 1 million
  * sections with 1 000 waiting: the review view 5.2–5.8 s, its counts
  * 0.6–0.7 s. A partial index on the condition itself was tried first: the
  * planner took `review IS NOT NULL` out of it, no longer matched the
@@ -82,7 +80,7 @@ const ANALYZE_AFTER = 200;
 
 /**
  * The text a word search looks in, and how both sides are made comparable
- * (Schritt 10, decided 2026-11-21 with the user: German and French special
+ * (Schritt 10: German and French special
  * characters must match without fail).
  *
  * - `normalize(…, NFC)`: «é» may be stored as one character or as «e» plus
@@ -97,7 +95,7 @@ const ANALYZE_AFTER = 200;
  *
  * The caller folds each word the same way in JavaScript
  * (`word.normalize("NFC").toLowerCase()`), and the editor its own text
- * (`wordHits`); a test holds the three equal. Since 2026-11-22 the folded
+ * (`wordHits`); a test holds the three equal. The folded
  * text is the stored column `catalog.sections.words`, which PostgreSQL
  * computes with exactly this expression when a row is written (schema
  * below); the search compares with the column.
@@ -643,7 +641,7 @@ export class PostgresCatalog {
     // serves the editor's lists, which ask several things at once after a
     // write (list, counts, open note, review list): with two connections
     // they waited for each other, up to eight seconds in a test
-    // (2026-11-21, Schritt 10). Eight, as the search index's reader has.
+    // (Schritt 10). Eight, as the search index's reader has.
     this.pool = new pg.Pool({ connectionString: url, max: opts.readOnly ? 8 : 2 });
     // An idle connection the server closes must not end the process.
     this.pool.on("error", () => undefined);
@@ -786,8 +784,8 @@ export class PostgresCatalog {
 
   /**
    * After many new rows the planner's numbers are stale until autovacuum
-   * runs (minutes): measured 2026-11-21 at 2000 notes, the review view
-   * took 1.7 s instead of 0.06 s for its join. ANALYZE takes about
+   * runs (minutes): measured at 2000 notes, the review view
+   * takes 1.7 s instead of 0.06 s for its join. ANALYZE takes about
    * 0.15 s there. A failure does not undo the pass: only slower.
    */
   private async afterManyRows(): Promise<void> {
@@ -797,8 +795,8 @@ export class PostgresCatalog {
     // New rows of a GIN index (the word search, `sections_words*`) wait
     // in the index's pending list until a VACUUM moves them into the
     // index proper; ANALYZE does not. Until then the planner prices the
-    // index as dear and reads every row instead: measured 2026-11-22 at
-    // 2 000 notes, a rare word took 30–40 ms instead of 0.2 ms, for as
+    // index as dear and reads every row instead: measured at 2 000 notes,
+    // a rare word takes 30–40 ms instead of 0.2 ms, for as
     // long as autovacuum had not come by. `gin_clean_pending_list` does
     // only that move (no VACUUM of the table). Same rule as ANALYZE: a
     // failure leaves the search slower, never wrong.
@@ -813,7 +811,7 @@ export class PostgresCatalog {
   /**
    * The blob (git's checksum of the file) of one note at the commit the
    * directory has read, or null; for a note the asker may read only
-   * (2026-11-22: opening a note tells whether the file on disk is the
+   * (opening a note tells whether the file on disk is the
    * committed one without starting git, see note-context.ts).
    */
   async blobOf(path: string, readable: string[]): Promise<string | null> {
@@ -955,8 +953,8 @@ export class PostgresCatalog {
 
   /** The layout the rows were written with; null before the first pass. */
   /**
-   * Whether the schema has the stored columns `words` and `waits`
-   * (2026-11-22). They come with the index service's next pass, which adds
+   * Whether the schema has the stored columns `words` and `waits`.
+   * They come with the index service's next pass, which adds
    * them (`ensure`); a server started before that would fail every word
    * search and every review query with "column does not exist". Its
    * readers ask this and, until then, treat the directory as unavailable,
@@ -1031,8 +1029,8 @@ export class PostgresCatalog {
   }
 
   /**
-   * One page of `list_review_queue` in the database (Aufgabe C,
-   * 2026-11-23): the waiting sections of `readable` in the list's order,
+   * One page of `list_review_queue` in the database (Aufgabe C): the waiting
+   * sections of `readable` in the list's order,
    * cut to `limit`, and how many imports not yet surfaced wait in
    * `importsIn` (the list's `withheld_imports`). Sections of `exclude` (the
    * files changed or removed since the directory's marker) are left out:
@@ -1042,9 +1040,9 @@ export class PostgresCatalog {
    * then by the tier the header gives (binding, recommended, anything else
    * as informational), then file and section id in the ICU root order,
    * which is the order of JavaScript's `localeCompare` (both ICU, no
-   * tailoring; a test holds the two equal). Until then the list read the
-   * stored facts of every waiting section, made an item of each and cut
-   * at the end: 1.6–6.7 s at 20 000 notes (60 000 sections waiting) for
+   * tailoring; a test holds the two equal). Reading the stored facts of
+   * every waiting section, making an item of each and cutting at the end
+   * would take 1.6–6.7 s at 20 000 notes (60 000 sections waiting) for
    * 20 items.
    */
   async reviewQueuePage(q: {
@@ -1100,7 +1098,7 @@ export class PostgresCatalog {
   }
 
   /**
-   * The files the review cycle has to read (Aufgabe D, 2026-11-23): those
+   * The files the review cycle has to read (Aufgabe D): those
    * with a section that may be overdue, the latest confirmation that
    * counts for its text at or before `cutoff`, and those with a section
    * the cycle reopened (`selectDue` counts them per bundle). Paths only:
@@ -1196,7 +1194,7 @@ export class PostgresCatalog {
 
   /**
    * Paths of the notes in these bundles that store an edge with an
-   * approval block (`list_lapsed_exceptions`, ADR 0047; E3a, 2026-11-27).
+   * approval block (`list_lapsed_exceptions`, ADR 0047; E3a).
    * Paths only: the caller reads those files, checks the roles there and
    * works out from both texts whether the exception still holds.
    */
@@ -1215,7 +1213,7 @@ export class PostgresCatalog {
   /**
    * Paths of the notes that store an exception (`rel`) into one of these
    * bundles, from another bundle (`list_exception_requests`, ADR 0047) or,
-   * since 2026-11-27, from the same one (ADR 0048, point 4).
+   * from the same one (ADR 0048, point 4).
    * Also notes in bundles the asker may not read: the request is the one
    * place where the server shows such a section (ADR 0047, point 4). Paths
    * only, never shown: the caller reads those files and decides there what
@@ -1353,7 +1351,7 @@ export class PostgresCatalog {
    */
   /**
    * Where each section lives: bundle, id and file of every section in a
-   * bundle (Schritt 10, 2026-11-22). The index service resolves edge
+   * bundle (Schritt 10). The index service resolves edge
    * targets written as `bnd_…:sec-…` with it in a small pass, instead of
    * reading and parsing every note. Index service only; no person asks.
    */
@@ -1385,7 +1383,7 @@ export class PostgresCatalog {
   }
 
   /**
-   * Consistency check (2026-11-21): the notes whose rows differ from these
+   * Consistency check: the notes whose rows differ from these
    * (worked out anew from the files in git). The rows are written into
    * temporary copies of the tables, in a transaction that is rolled back,
    * and compared column by column in SQL, so the same types compare (no
@@ -1600,17 +1598,13 @@ export class PostgresCatalog {
         WHERE ${where.join("\n          AND ")}`;
     let sql: string;
     if (ro) {
-      // The review view (Schritt 10), rewritten 2026-11-23 (Aufgabe A,
-      // measured at 20 000 notes, 60 000 sections waiting): every waiting
-      // section is read ONCE, with its note. A note's urgency (the first
-      // category among all its waiting rows, before any filter) and the
-      // count of the rows that pass the filters are window functions over
-      // that one read; then the page. Until then three passes over the
-      // waiting rows: `r`/`u` for the urgency, the page joined `r` and `u`
-      // back to the sections, the count joined them once more; the
-      // planner guessed 3 rows for those joins instead of 60 000 and looked
-      // up each row's note one by one, twice. 307–469 ms then, 122–132 ms
-      // so; at 2 000 notes 31–39 ms then, 12–15 ms so. Not faster: the
+      // The review view (Schritt 10, measured at 20 000 notes, 60 000
+      // sections waiting): every waiting section is read ONCE, with its
+      // note. A note's urgency (the first category among all its waiting
+      // rows, before any filter) and the count of the rows that pass the
+      // filters are window functions over that one read; then the page.
+      // 122–132 ms, against 307–469 ms with three passes over the waiting
+      // rows; at 2 000 notes 12–15 ms against 31–39 ms. Not faster: the
       // urgency of a note is known only when all its rows are, so every
       // waiting row is read and the page sorted from all of them.
       //
@@ -1670,13 +1664,10 @@ export class PostgresCatalog {
          ${from}
         ${page}`;
     } else {
-      // The page first, then its columns (2026-11-22, measured at 2 000
+      // The page first, then its columns (measured at 2 000
       // and 20 000 notes). `hit` chooses the page's rows by the order's
       // keys alone; the text, the type and whether a contradiction touches
-      // a row are computed for those rows only. Until then the query
-      // carried `count(*) OVER ()`: a window over every matching row, so
-      // PostgreSQL built every row with all its columns before it kept a
-      // page (22 ms at 2 000 notes, about 300 ms at 20 000). The count is
+      // a row are computed for those rows only. The count is
       // its own subquery over the same rows; counting alone is cheap. The
       // contradiction sets (`contra`, `excep`) still come from every live
       // link: a row on the page is marked even when the section it
@@ -1721,7 +1712,7 @@ export class PostgresCatalog {
    * readable base (Schritt 10, Stufe 3): how many notes, how many per
    * folder (the editor builds the tree from it, `folderTree`), the
    * sections' own types (`kinds`), and the notes holding text written past
-   * taflux. Until then counted in the browser over every note loaded.
+   * taflux.
    */
   async overview(readable: readonly string[]): Promise<CatalogOverview> {
     if (readable.length === 0) {
@@ -1791,10 +1782,10 @@ export class PostgresCatalog {
 
   /**
    * The precedence edges of these sections whose far end lies in a bundle
-   * the asker may NOT read (Schritt 10, decided 2026-11-21): what
-   * `read_note` reports as `precedence_hidden`. Until then counted from the
-   * search index with two queries per section (`precedenceFor`); for a
-   * page of 100 rows about 1.5 s at 2000 notes.
+   * the asker may NOT read (Schritt 10): what
+   * `read_note` reports as `precedence_hidden`. Counted from the search
+   * index with two queries per section, a page of 100 rows would take
+   * about 1.5 s at 2000 notes.
    *
    * Only kinds and far files come back, no title or text of the far end:
    * the caller counts. The far end must exist and be current (`live` in
@@ -2048,7 +2039,7 @@ function escapeLike(s: string): string {
 
 /**
  * Writes notes with their sections, links and terms, many rows per
- * statement (Schritt 10, 2026-11-21: row by row the first pass over 2000
+ * statement (Schritt 10: row by row the first pass over 2000
  * notes spent 4.8 s here, bundled 0.6 s). Same rows as one by one: a
  * doubled section id keeps the first (the index service reports it).
  */

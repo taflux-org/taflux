@@ -151,7 +151,7 @@ Hochgerechnet auf 1 000 000 Notizen (linear, nicht gemessen) wären es um
 
 ## References
 
-- Entwurf: [`voller-lauf-in-portionen.md`](../entwurf/voller-lauf-in-portionen.md)
+- Entwurf: [`graveyard/entwurf/voller-lauf-in-portionen.md`](../graveyard/entwurf/voller-lauf-in-portionen.md)
 - `packages/mcp-server/src/indexer/indexer.ts`: `passTaken`,
   `fullPassInPortions`, `catalogPass`, `termCounter`, `FULL_PASS_PORTION`;
   `git-tree-fs.ts` (`forget`)

@@ -16,10 +16,9 @@ import { isKnowledgeFile } from "../src/operations/notes.js";
 import { noteText } from "./helpers.js";
 
 /**
- * The pass for one bundle after a changed manifest (ADR 0055, decided
- * 2026-11-29). Until then any change to any `.taflux.yaml` made the index
- * service read every note of every bundle again: 631 s at 100 000 notes,
- * also for a new bundle in an empty folder.
+ * The pass for one bundle after a changed manifest (ADR 0055). Reading
+ * every note of every bundle again would take 631 s at 100 000 notes, also
+ * for a new bundle in an empty folder.
  *
  * Both sides, after each kind of manifest change:
  *  - the useful side: the pass reads from git only the notes of the bundle
@@ -34,9 +33,8 @@ import { noteText } from "./helpers.js";
  * note it starts in is not read.
  *
  * And the pass reads the notes with one git process (`showMany`), never one
- * `git show` per note: until 2026-11-29 a small pass read each changed note
- * on its own, 91 of 140 s for a bundle of 10 000 notes (wegwerf
- * measurement); `idsWhosePlaceChanged` and the term counts of a filtering
+ * `git show` per note (that would take 91 of 140 s for a bundle of 10 000
+ * notes); `idsWhosePlaceChanged` and the term counts of a filtering
  * space read the texts before the commit the same way.
  *
  * A bundle inside another (committed past taflux) still reads everything:

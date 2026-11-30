@@ -28,7 +28,7 @@ Weg zur Bestätigung.
 Was das Wiedereröffnen kostete:
 
 - Ein wieder geöffneter Abschnitt gilt als unbestätigt und verschwindet aus
-  jedem Trust Space mit Filter, auch aus dem Index für die Cloud (ADR 0023).
+  jedem Vertrauensraum mit Filter, auch aus dem Index für die Cloud (ADR 0023).
 - Es traf beide Enden, auch das Ende in einem anderen Bundle. Ein Agent,
   der für eine Person handelt, die `brandschutz` nur lesen darf, schlug eine
   Kante auf eine bestätigte Firmenregel vor; der Server schrieb in die
@@ -130,7 +130,7 @@ Nach ADR 0046 überschnitten sich zwei Werkzeuge: `set_relation` (Rolle
    Besitzer (der neuere oder genauere Text) tiefer eingestuft als das Ziel,
    legt der Server am Besitzer einen Vorschlag zur Einstufung an, auf die
    Stufe des Ziels und mit Begründung. Der Abschnitt verlässt damit sofort
-   jeden Trust Space mit Filter; sein Text bleibt bestätigt, und ein Mensch
+   jeden Vertrauensraum mit Filter; sein Text bleibt bestätigt, und ein Mensch
    entscheidet nur über die Stufe. Geschrieben wird nur die eigene Datei.
    Das gilt für jeden, der die Kante setzt.
 

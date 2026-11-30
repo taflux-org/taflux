@@ -13,10 +13,7 @@ import {
  *
  * A person picks the type from the curated vocabulary (with what it means),
  * finds the target by title instead of typing `bnd_…:sec-…`, and may say in
- * one line why the two belong together. Before 2026-11-09 the type was free
- * text preset to `see_also`, a term the demo vocabulary does not have, so
- * every edge left at the preset was refused; the target had to be typed as
- * an address; and there was no note.
+ * one line why the two belong together.
  */
 
 /** One line; the counter shows what is left. */
@@ -69,8 +66,8 @@ export function AddRelation(props: {
   mayConfirm?: boolean;
 }): JSX.Element {
   const { t, serverMessage } = useI18n();
-  // An exception arises only from resolving a contradiction (ADR 0018,
-  // 2026-11-18): its type is not offered here, the server refuses it too.
+  // An exception arises only from resolving a contradiction (ADR 0018): its
+  // type is not offered here, the server refuses it too.
   // A more precise rule that does not contradict is a refinement.
   const terms = props.terms.filter((x) => x.role !== "exception");
   const [rel, setRel] = useState(terms[0]?.term ?? "");
@@ -79,7 +76,7 @@ export function AddRelation(props: {
   const [typed, setTyped] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
-  // «Resolve as an exception right away» (user decision 2026-11-18): the
+  // «Resolve as an exception right away»: the
   // exception still arises only from a contradiction (ADR 0018), set and
   // resolved in two calls, so both stay in the history. Offered only with
   // the contradiction type and where the vocabulary has an exception type.
@@ -334,7 +331,7 @@ export function AddRelation(props: {
  * Changing the note of an edge this section owns.
  *
  * When one of the two sections is confirmed, saving asks whether both must
- * be reviewed again (user decision 2026-11-09). «No» is the first answer:
+ * be reviewed again. «No» is the first answer:
  * whoever writes the note has usually just read both sections, and the note
  * is not part of the confirmed text.
  */
@@ -508,15 +505,13 @@ export function ResolveContradiction(props: {
       label: t("rel.resolveSupersedeOther", { self, other }),
       allowed: r?.supersede_other_wins ?? true,
     },
-    // Since 2026-11-23 (ADR 0036): both hold, each where it is meant to.
+    // ADR 0036: both hold, each where it is meant to.
     { value: "parallel", label: t("rel.resolveParallel", { self, other }), allowed: true },
     { value: "drop", label: t("rel.resolveDrop"), allowed: true },
   ];
 
   const hint = r?.suggestion.hint;
-  // Until 2026-11-18 a hint «includes» named the winner the bundle
-  // structure suggested; inclusions are retired (ADR 0017), the server
-  // suggests no winner any more.
+  // The server suggests no winner from the bundle structure (ADR 0017).
   const hintText =
     hint === "binding"
       ? t("rel.resolveHintBinding")

@@ -254,8 +254,7 @@ describe("a machine rewrite keeps the version it replaced", () => {
 });
 
 describe("the relations panel reads the header and edits through MCP", () => {
-  // Before taflux-okf/1: a stored `mentioned_by` mirror (`mirror: true`) and
-  // an agent edge with `change: "added"`. Now the server computes the inward
+  // The server computes the inward
   // mention from the index, a typed edge carries `state`, and edges owned by
   // other sections come back as `incoming`.
   const relations = [
@@ -285,7 +284,7 @@ describe("the relations panel reads the header and edits through MCP", () => {
       section_id: "sec-888888",
       origin: "stored" as const,
       state: "proposed" as const,
-      // An agent's proposal says why (the edge note, 2026-11-09).
+      // An agent's proposal says why (the edge note).
       note: "Beide nennen dieselben Schlüssel.",
       title: "Key rotation",
       dangling: false,
@@ -359,17 +358,17 @@ describe("the relations panel reads the header and edits through MCP", () => {
     expect(screen.getAllByText("Remove")).toHaveLength(1);
   });
 
-  it("offers «Confirm link» on a proposed edge this end owns, and confirms it through settle_relation (C4)", async () => {
+  it("offers «Confirm edge» on a proposed edge this end owns, and confirms it through settle_relation (C4)", async () => {
     // docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-cb5d03b: confirmed only
     // by someone who reads both ends and may confirm here. The confirmed
     // incoming «Deploy» gets no button, nor does anything this end does
-    // not own. Through settle_relation since 2026-11-26
-    // (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0): before,
-    // set_relation, which needs maintainer and reopened both sections.
+    // not own. Through settle_relation
+    // (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0), not
+    // set_relation, which needs maintainer.
     const { calls } = renderPanel();
     await screen.findByText("Curated edges");
-    expect(screen.getAllByText("Confirm link")).toHaveLength(1);
-    fireEvent.click(screen.getByText("Confirm link"));
+    expect(screen.getAllByText("Confirm edge")).toHaveLength(1);
+    fireEvent.click(screen.getByText("Confirm edge"));
     await waitFor(() =>
       expect(calls.some((c) => c.name === "settle_relation")).toBe(true),
     );
@@ -401,8 +400,7 @@ describe("the relations panel reads the header and edits through MCP", () => {
     );
   });
 
-  it("orders the groups: curated, inward mentions, mentions, similar, structure (2026-11-09)", async () => {
-    // Before 2026-11-09: structure, mentions, inward, curated, similar.
+  it("orders the groups: curated, inward mentions, mentions, similar, structure", async () => {
     renderPanel();
     await screen.findByText("Curated edges");
     const heads = [...document.querySelectorAll(".relbody .eyebrow")].map(
@@ -447,9 +445,7 @@ describe("the relations panel reads the header and edits through MCP", () => {
     expect(calls.some((c) => c.name === "delete_relation")).toBe(false);
   });
 
-  // Until 2026-11-27 the question said «Both sections then go back to
-  // review» and «is removed there» for everyone. Since ADR 0048 no edge
-  // reopens a section, and a confirmed edge is only marked for removal
+  // No edge reopens a section (ADR 0048), and a confirmed edge is only marked for removal
   // unless the person may confirm at its owner. Both sides in one test: the
   // promise of a removal where it happens, the waiting wish where it does
   // not (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-421d5af).
@@ -538,10 +534,8 @@ describe("the relations panel reads the header and edits through MCP", () => {
     );
   });
 
-  // Was: «adds an edge through set_relation» with the type typed by hand,
-  // preset to `see_also`, and the target typed as an address. Typing the
-  // address is still the way when the host passes no sections to pick from
-  // (the harness, MCP Apps); the type now comes from the vocabulary.
+  // Typing the address is the way when the host passes no sections to pick
+  // from (the harness, MCP Apps); the type comes from the vocabulary.
   it("adds an edge through set_relation, the target typed when there is no list", async () => {
     const { calls } = renderPanel();
     await screen.findByText("Curated edges");
@@ -616,8 +610,7 @@ describe("a person sets an edge: type from the vocabulary, target by title, a no
   ): ReturnType<typeof fakeAdapter> {
     const made = fakeAdapter((name) => {
       if (name === "list_vocabulary") return { structuredContent: { terms } };
-      // Until 2026-11-18 the form asked list_bundles for the inclusions, to
-      // leave out what the bundle rules refused (ADR 0017).
+      // The form does not ask list_bundles (ADR 0017).
       if (name === "list_relations")
         return { structuredContent: { relations, pending: [] } };
       return { structuredContent: { hits: [], commit: "abc" } };
@@ -678,10 +671,8 @@ describe("a person sets an edge: type from the vocabulary, target by title, a no
     ).toBeTruthy();
   });
 
-  // Until 2026-11-18 the target list also left out what the bundle rules
-  // refused: «Anreise» lay in alpha, which internal did not include.
-  // Inclusions are retired (ADR 0017); an edge may point into any bundle the
-  // person may read, so «Anreise» is offered.
+  // An edge may point into any bundle the person may read (ADR 0017), so
+  // «Anreise» in alpha is offered.
   it("finds the target by title, leaves out itself, offers other bundles too, and sends the note", async () => {
     const { calls } = renderWith();
     fireEvent.click(await screen.findByText("+ Add relation"));
@@ -818,19 +809,19 @@ describe("a person sets an edge: type from the vocabulary, target by title, a no
     expect(
       screen.getByText("Ansatz im Kundenvertrag vereinbart."),
     ).toBeTruthy();
-    expect(screen.getAllByText("Note…")).toHaveLength(1);
+    expect(screen.getAllByText("Remark…")).toHaveLength(1);
     // `widerspricht` has the synonym `contradicts`: it counts as one.
     await screen.findByText(/1 contradiction/);
   });
 
-  it("saves a changed note without asking when neither end is confirmed", async () => {
+  it("saves a changed remark without asking when neither end is confirmed", async () => {
     const { calls } = renderWith([contradiction]);
-    fireEvent.click(await screen.findByText("Note…"));
+    fireEvent.click(await screen.findByText("Remark…"));
     const input = screen.getByDisplayValue(
       "Klärung mit der Geschäftsleitung offen.",
     );
     fireEvent.change(input, { target: { value: "Geklärt: gilt intern." } });
-    fireEvent.click(screen.getByText("Save note"));
+    fireEvent.click(screen.getByText("Save remark"));
     await waitFor(() =>
       expect(calls.some((c) => c.name === "set_relation_note")).toBe(true),
     );
@@ -847,13 +838,13 @@ describe("a person sets an edge: type from the vocabulary, target by title, a no
 
   it("asks whether both need a new review when one end is confirmed; «No» is the first answer", async () => {
     const { calls } = renderWith([contradiction], { trust: "confirmed" });
-    fireEvent.click(await screen.findByText("Note…"));
+    fireEvent.click(await screen.findByText("Remark…"));
     fireEvent.change(
       screen.getByDisplayValue("Klärung mit der Geschäftsleitung offen."),
       { target: { value: "Geklärt." } },
     );
-    fireEvent.click(screen.getByText("Save note"));
-    await screen.findByText(/reviewed again because of the changed note/);
+    fireEvent.click(screen.getByText("Save remark"));
+    await screen.findByText(/reviewed again because of the changed remark/);
     // Nothing written while the question is open.
     expect(calls.some((c) => c.name === "set_relation_note")).toBe(false);
     const answers = screen
@@ -874,12 +865,12 @@ describe("a person sets an edge: type from the vocabulary, target by title, a no
 
   it("«Yes» sends both back for review; emptying the note removes it", async () => {
     const { calls } = renderWith([{ ...contradiction, trust: "confirmed" }]);
-    fireEvent.click(await screen.findByText("Note…"));
+    fireEvent.click(await screen.findByText("Remark…"));
     fireEvent.change(
       screen.getByDisplayValue("Klärung mit der Geschäftsleitung offen."),
       { target: { value: "" } },
     );
-    fireEvent.click(screen.getByText("Save note"));
+    fireEvent.click(screen.getByText("Save remark"));
     fireEvent.click(await screen.findByText("Yes, send both for review"));
     await waitFor(() =>
       expect(calls.some((c) => c.name === "set_relation_note")).toBe(true),
@@ -889,11 +880,11 @@ describe("a person sets an edge: type from the vocabulary, target by title, a no
     ).toMatchObject({ note: null, reopen: true });
   });
 
-  it("an unchanged note writes nothing", async () => {
+  it("an unchanged remark writes nothing", async () => {
     const { calls } = renderWith([contradiction], { trust: "confirmed" });
-    fireEvent.click(await screen.findByText("Note…"));
-    fireEvent.click(screen.getByText("Save note"));
-    await waitFor(() => expect(screen.queryByText("Save note")).toBeNull());
+    fireEvent.click(await screen.findByText("Remark…"));
+    fireEvent.click(screen.getByText("Save remark"));
+    await waitFor(() => expect(screen.queryByText("Save remark")).toBeNull());
     expect(calls.some((c) => c.name === "set_relation_note")).toBe(false);
   });
 });
@@ -926,9 +917,8 @@ describe("a contradiction is resolved where it is shown (docs/entwurf/vorrang.md
     note: "Klärung offen.",
     title: "Lange Strecken",
     dangling: false,
-    // The server's answer since 2026-11-18 (ADR 0017): no winner suggested,
-    // every outcome allowed. Until then: winner «this», hint «includes»,
-    // and two outcomes refused.
+    // The server's answer (ADR 0017): no winner suggested,
+    // every outcome allowed.
     resolve: {
       suggestion: { winner: null, hint: "unordered" as const },
       exception_this_wins: true,
@@ -959,16 +949,14 @@ describe("a contradiction is resolved where it is shown (docs/entwurf/vorrang.md
     return made;
   }
 
-  // Until 2026-11-18: «preselects the suggestion, explains it, and disables
-  // what the bundle rules refuse». The server suggests no winner any more
-  // (ADR 0017): nothing is preselected, the person decides.
+  // The server suggests no winner (ADR 0017): nothing is preselected, the person decides.
   it("preselects nothing, says there is no order, and offers every outcome", async () => {
     renderWith([contradiction]);
     fireEvent.click(await screen.findByText("Resolve…"));
     expect(screen.getByText(/have no order between them/)).toBeTruthy();
     const radios = screen.getAllByRole("radio") as HTMLInputElement[];
-    // Six since 2026-11-23: «both hold, each for itself» (ADR 0036) joined
-    // exception (two ways), supersede (two ways) and «the edge was wrong».
+    // Six: exception (two ways), supersede (two ways), «both hold, each for
+    // itself» (ADR 0036) and «the edge was wrong».
     expect(radios.length).toBe(6);
     for (const r of radios) {
       expect(r.checked).toBe(false);
@@ -982,7 +970,7 @@ describe("a contradiction is resolved where it is shown (docs/entwurf/vorrang.md
 
   // A dead guard, kept tested (docs/arbeitsweise.md#tfx-277dd97): the
   // server allows every
-  // outcome since 2026-11-18, but an answer that refuses one still disables
+  // outcome, but an answer that refuses one still disables
   // it, so a server that brings a rule back is not overridden by the editor.
   it("still disables an outcome the server says is not possible", async () => {
     renderWith([
@@ -1011,7 +999,7 @@ describe("a contradiction is resolved where it is shown (docs/entwurf/vorrang.md
     expect([...select.options].map((o) => o.value)).toEqual(["widerspricht"]);
   });
 
-  // «Resolve as an exception right away» (2026-11-18): still a
+  // «Resolve as an exception right away»: still a
   // contradiction first, then resolved, two calls (ADR 0018).
   it("with «widerspricht», offers to resolve as an exception right away, and sends both calls in order", async () => {
     const { calls } = renderWith([]);
@@ -1029,7 +1017,7 @@ describe("a contradiction is resolved where it is shown (docs/entwurf/vorrang.md
     fireEvent.change(screen.getByLabelText("Target"), {
       target: { value: "bundles/foundation/reisen.md#sec-85877d" },
     });
-    fireEvent.change(screen.getByLabelText("Note (optional)"), {
+    fireEvent.change(screen.getByLabelText("Remark (optional)"), {
       target: { value: "Entscheid GL" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Add relation" }));
@@ -1131,7 +1119,7 @@ describe("a contradiction is resolved where it is shown (docs/entwurf/vorrang.md
     ).toBeTruthy();
   });
 
-  // Since 2026-11-23 (ADR 0036): a contradiction among the edges left out
+  // ADR 0036: a contradiction among the edges left out
   // may block confirming, and the person cannot see it here. Both halves:
   // with a contradiction type among them the panel says who can resolve
   // it; with none it says nothing of the kind.
@@ -1222,7 +1210,7 @@ describe("a contradiction is resolved where it is shown (docs/entwurf/vorrang.md
     expect(screen.getByText("Resolve…")).toBeTruthy();
   });
 
-  // ADR 0049 (2026-11-27): at a shared rule, contradicted by a local rule
+  // ADR 0049: at a shared rule, contradicted by a local rule
   // of another bundle. Both halves: not counted here, the panel says why,
   // and it can still be resolved from here; one that blocks is counted.
   it("a contradiction that blocks only the other side: not counted, says why, still resolvable", async () => {
@@ -1278,13 +1266,10 @@ describe("a contradiction is resolved where it is shown (docs/entwurf/vorrang.md
         dangling: false,
       },
     ]);
-    // Was: «applies where it is meant to» / «an exception to this, applies
-    // there», with the incoming edge labelled «ausnahme von» like the
-    // outgoing one — read as «this is an exception to Anreise», backwards
-    // (user, 2026-11-09). Now the winner is named, and an incoming edge is
-    // marked as belonging to the other section. Since ADR 0044 it goes by
-    // the vocabulary's name for that end («← has exception» before, which
-    // nobody understood, 2026-11-25).
+    // The winner is named, and an incoming edge is marked as belonging to
+    // the other section, by the vocabulary's name for that end (ADR 0044):
+    // labelled «ausnahme von» like the outgoing one it would read as «this
+    // is an exception to Anreise», backwards.
     await screen.findByText("«Bahn erste Klasse» applies where it is meant to");
     expect(
       screen.getByText("«Anreise» applies where it is meant to"),
@@ -1401,8 +1386,7 @@ describe("one Confirm button, and it shows what it confirms", () => {
     await waitFor(() =>
       expect(calls.some((c) => c.name === "confirm_section")).toBe(true),
     );
-    // Before taflux-okf/1: a `set_section_state` patch of exactly
-    // `{ trust: "confirmed" }`. Now `confirm_section` with the level on
+    // `confirm_section` with the level on
     // screen (entwurf E8) and nothing else: the `verified` entry, its time
     // and hash, and `classification_confirmed_at` are the server's to write.
     const args = calls.find((c) => c.name === "confirm_section")!.args;
@@ -1430,11 +1414,9 @@ describe("one Confirm button, and it shows what it confirms", () => {
 });
 
 /**
- * These two cases used to open the dialog from the note («+ New note», a
- * plain textarea) and click «Create note». The dialog now takes its text from
- * the Markdown editor in a second step, and Milkdown does not run in jsdom, so
- * they render the dialog directly with its `readBody` seam. What they assert
- * is unchanged: an unknown type writes nothing, shows the near misses, and the
+ * The dialog takes its text from the Markdown editor in a second step, and
+ * Milkdown does not run in jsdom, so these two cases render the dialog
+ * directly with its `readBody` seam. They assert: an unknown type writes nothing, shows the near misses, and the
  * second call carries the person's answer.
  */
 function renderCreate(adapter: Parameters<typeof CreateSection>[0]["adapter"]) {
@@ -1528,8 +1510,7 @@ describe("an unknown type asks before it is invented", () => {
     fillAndCreate("Rotation runbook", "runbook");
 
     await screen.findByText(/Nothing curated looks like it/);
-    // Was "as a new type": English appended the raw kind; it now names it
-    // in brackets like German does (decided with the IT/FR translation).
+    // English names the kind in brackets like German does.
     fireEvent.click(screen.getByText(/Add .*runbook.* as a new term \(type\)/));
     await waitFor(() =>
       expect(calls.filter((c) => c.name === "create_section").length).toBe(2),

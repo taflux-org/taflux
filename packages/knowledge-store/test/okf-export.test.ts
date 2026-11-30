@@ -73,7 +73,7 @@ describe("the actor convention (OKF §7)", () => {
     expect(() => assertActor("human:")).toThrow();
   });
 
-  it("is no field of a manifest, nor since 2026-11-18 of the repo config", () => {
+  it("is no field of a manifest, nor of the repo config", () => {
     // Confirming needs a signed-in person (ADR 0014); the operator under
     // whose name every confirmation was recorded is gone.
     const text = serializeRepoConfig({ company: "Acme Retail AG" });

@@ -17,7 +17,7 @@ afterEach(() => {
 });
 
 /**
- * The cache of the search by meaning in the settings (decided 2026-11-24):
+ * The cache of the search by meaning in the settings:
  * where it is and when it is dropped, «Clear now», and how long an answer
  * counts (default one hour, 0 off).
  */

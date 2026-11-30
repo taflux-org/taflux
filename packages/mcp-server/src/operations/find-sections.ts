@@ -334,11 +334,11 @@ export interface FindDeps {
 }
 
 /**
- * How the mixed list is cut (§8.3c, decided 2026-11-26): `fetch` sections
+ * How the mixed list is cut (§8.3c): `fetch` sections
  * per arm count for the first view, `shown` of each block are always in it,
  * and a section found by meaning only needs a cosine of at least
  * `minCosine` (0,35: below it lay only requests nothing answers, «Pizza
- * bestellen», Prüf-Suchen 2026-11-26).
+ * bestellen», Prüf-Suchen).
  */
 export interface MeaningLayout {
   fetch: number;
@@ -619,7 +619,7 @@ async function mixedByMeaning(
  *  4. the rows of that order from the directory, one page.
  * Differs from the draft in one point: the literal hits are not fused into
  * the ranking but follow it. The directory gives them in path order, not
- * by relevance; fused, that order would have counted as one (2026-11-23).
+ * by relevance; fused, that order would have counted as one.
  */
 async function rankedByMeaning(
   store: PostgresCatalog,
@@ -899,7 +899,7 @@ async function reviewPageInDb(
  * is no contradiction (ADR 0036) and reads as «ruled differently».
  *
  * Edges to sections the person may not read are not counted here any
- * more (decided 2026-11-23, ADR 0037): the open note says it, under
+ * more (ADR 0037): the open note says it, under
  * «Details» and before «Confirm».
  */
 async function precedenceOf(
@@ -961,7 +961,7 @@ async function precedenceOf(
       const dst = { bundleId: e.dst_bundle || undefined, scope: e.dst_scope === "local" ? "local" as const : "shared" as const };
       // Each end for itself (ADR 0049): a shared rule contradicted by a
       // local rule of another bundle is `contradicted_locally`, the local
-      // one `contradicts`. Until 2026-11-27 both ends had the same kind.
+      // one `contradicts`.
       add(e.src_id, contradictionKindOf(src, dst), there);
       add(e.dst_id, contradictionKindOf(dst, src), here);
     } else if (refinement.has(e.rel)) {
@@ -1000,9 +1000,9 @@ export interface OverviewResult {
   /** The three sections confirmed last, newest first. */
   recent: FoundRow[];
   /**
-   * The review counts of the start page (Schritt 10, decided 2026-11-21;
-   * until then the editor loaded the whole list with `list_review_queue`
-   * at start and after every save): the sections waiting, without held-
+   * The review counts of the start page (Schritt 10), so the editor need
+   * not load the whole list with `list_review_queue` at start and after
+   * every save: the sections waiting, without held-
    * back imports (as the list's items), the imports held back (over every
    * bundle, as `list_review_queue` counts them: a number, no text), and
    * the notes in an inbox. With `since` as the list's.

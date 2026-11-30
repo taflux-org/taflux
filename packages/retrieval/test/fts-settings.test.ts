@@ -9,8 +9,8 @@ import { pgIndex, pgIndexOn } from "./pg-index.js";
 /**
  * The word search's stopwords (Füllwörter) and stemmer
  * (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4, §8.3c).
- * Before 2026-11-26 every word counted: «Wer bezahlt meine Weiterbildung?»
- * ranked «Wer prüft» first because of «wer», and «vom» matched everywhere.
+ * If every word counted, «Wer bezahlt meine Weiterbildung?» would rank
+ * «Wer prüft» first because of «wer», and «vom» would match everywhere.
  */
 
 const UNBUNDLED = readableBundlesFor(new BundleMap([]), "agent");
@@ -66,7 +66,7 @@ describe("stopwords in the word search", () => {
   });
 
   it("extra stopwords leave the request only; without them «wer» still counts", async () => {
-    // pg_search's German list keeps «wer» (seen 2026-11-26).
+    // pg_search's German list keeps «wer».
     const sw = await pgIndex({ embedder: new HashingEmbedder(16), fts: { stopwords: FOUR } });
     await sw.rebuild(corpus);
     expect(await wordHits(sw, "Wer bezahlt meine Weiterbildung?")).toContain("sec-c");
@@ -95,7 +95,7 @@ describe("stopwords in the word search", () => {
 describe("stopwords and a stemmer together", () => {
   it("drop the stopwords of the request although the stemmer changes them first", async () => {
     // pg_search stems before it drops stopwords: «für» → «fur», «allen» →
-    // «all», and they stayed (2026-11-26, «Kurs für die Hundeschule» found
+    // «all», and they stayed («Kurs für die Hundeschule» found
     // «Wasser für den Sprinkler»). The request is cut with the stopwords
     // alone first (PostgresVecIndex.searchWords).
     const texts = [

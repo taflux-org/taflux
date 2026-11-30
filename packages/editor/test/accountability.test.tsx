@@ -13,7 +13,7 @@ import { fakeAdapter } from "./helpers.js";
 afterEach(() => cleanup());
 
 /**
- * «Accountability» in the settings (decided 2026-11-17): what is recorded
+ * «Accountability» in the settings: what is recorded
  * about persons. Shows the current values, sends only after a change, and
  * the retention field is off while nothing is recorded.
  */

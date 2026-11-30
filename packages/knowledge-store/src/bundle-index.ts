@@ -126,9 +126,8 @@ export function generateBundleIndex(
     lines.push(``);
   }
 
-  // Until 2026-11-18 an «Included bundles» list stood here; inclusions are
-  // retired (ADR 0017). An index.md generated then still carries it, and
-  // `rebuild_derived` writes it anew without.
+  // No «Included bundles» list (ADR 0017). An older index.md that still
+  // carries one is written anew without by `rebuild_derived`.
 
   const views = (input.views ?? []).filter((v) => isWithinPath(ns, v)).sort();
   if (views.length > 0) {

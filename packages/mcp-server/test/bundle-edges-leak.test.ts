@@ -10,7 +10,7 @@ import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
 
 /**
  * Moving and superseding a note across bundles (docs/entwurf/kanten-ueber-bundle-grenzen.md,
- * Teil A #tfx-db682d2 and Teil B #tfx-a031d5c, decided 2026-11-26).
+ * Teil A #tfx-db682d2 and Teil B #tfx-a031d5c).
  *
  * Set up per test: a note `grundlagen/querbezug.md` (everyone reads it, the
  * management maintains it), and an edge «betrifft» to it from Projekt B
@@ -20,11 +20,9 @@ import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
  * `geschaeftsleitung`, and may not read Projekt B.
  *
  *  - Teil A: a refusal or result names nothing of Projekt B; such places
- *    are counted. Until then `file_referenced` and `kept` named them as
- *    `path#section`.
- *  - Teil B: moving never writes a file the person may not change. Until
- *    then a move to a bundle Projekt B's readers can follow rewrote the
- *    edge in Projekt B's file, under Martin's name.
+ *    are counted.
+ *  - Teil B: moving never writes a file the person may not change, such as
+ *    the edge in Projekt B's file, under Martin's name.
  */
 const NOTE = "grundlagen/querbezug.md";
 const REFERRER = "projekte/projekt-b/fluchtwege.md";
@@ -130,8 +128,8 @@ describe("moving a note named places in bundles the person may not read (Teil A)
 
 describe("moving never writes a file the person may not change (Teil B)", () => {
   it("refuses a move that would rewrite Projekt B's file, and leaves it untouched", async () => {
-    // `normen`: everyone reads it, so Projekt B's readers could follow; until
-    // 2026-11-26 the edge in Projekt B was rewritten under Martin's name.
+    // `normen`: everyone reads it, so Projekt B's readers could follow;
+    // still the edge in Projekt B must not be rewritten under Martin's name.
     const before = await readFile(join(root, REFERRER), "utf8");
     const commit = head();
     const r = await as(martin, "file_note", { from: NOTE, to: "normen" });

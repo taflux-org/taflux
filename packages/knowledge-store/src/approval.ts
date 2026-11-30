@@ -230,10 +230,7 @@ export function assertApprovalAuthorship(
   },
 ): void {
   // A stamp found before, in this note or in one the write copies, is
-  // carried, not written (2026-11-27, ADR 0048). Until then a move of a
-  // rule rewrote the target of an exception in another file, and a
-  // supersession copied the exception into a new file: both looked like a
-  // new approval and were refused.
+  // carried, not written (ADR 0048).
   const carried = approvalStampsIn([previous, ...(who.carried ?? [])]);
   for (const c of approvalChanges(previous, next)) {
     if (c.stamp && carried.has(JSON.stringify(c.stamp))) continue;

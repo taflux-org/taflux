@@ -1,9 +1,9 @@
 # Erweiterung: Stemmer und Füllwörter je Sprache des Bundles
 
-*Notiz 2026-11-26, nicht eingeplant. Entstanden aus der Diskussion nach den
+*Notiz, nicht eingeplant. Entstanden aus der Diskussion nach den
 Füllwörtern in der Wortsuche (ADR 0045,
 [`entwurf/suche-nach-bedeutung-im-editor.md`](../entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4),
-§8.3c). Die zwei Entscheide unten hat der Nutzer am selben Tag getroffen.*
+§8.3c). Die zwei Entscheide unten hat der Nutzer getroffen.*
 
 ## Was heute gilt
 
@@ -22,7 +22,7 @@ Die Suche nach Bedeutung braucht nichts davon. Das Modell
 (Qwen3-Embedding) kennt viele Sprachen; eine deutsche Frage findet auch
 einen französischen Abschnitt.
 
-## Entscheide des Nutzers (2026-11-26)
+## Entscheide des Nutzers
 
 1. **Die Vorgabe-Sprache steht in `.env`.** Sie gilt für jedes Bundle, das
    keine eigene Sprache nennt.

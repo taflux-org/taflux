@@ -14,23 +14,21 @@ import {
  * Unsaved text is never dropped by moving on.
  *
  * The section in work keeps its text in the editor; when it is unmounted, the
- * text is gone. That happened on every way out of the section: another
- * section's heading, the list, search, the review queue, switching views,
- * moving the note — and, most visibly, after «+ Section after», when the new
- * section was opened. Nothing asked.
+ * text is gone. Every way out of the section can do that: another section's
+ * heading, the list, search, the review queue, switching views, moving the
+ * note, and «+ Section after», which opens the new section.
  *
- * Now there is one guard, and every way out goes through it. The section in
+ * So there is one guard, and every way out goes through it. The section in
  * work registers itself while it has unsaved changes; `guard(go)` runs `go`
  * at once when nothing is unsaved and otherwise asks first: Save, Discard or
  * Cancel. Save leaves only after the save succeeded — a refused save, or a
  * body that turns out to hold a heading, keeps the person with their text.
  *
- * A guard at each caller would miss the next caller; that is how the gap came
- * about in the first place. Closing the tab is covered by `beforeunload`.
+ * A guard at each caller would miss the next caller. Closing the tab is covered by `beforeunload`.
  *
  * The question is a modal (`LeaveQuestion`), not a box beside the section.
- * It used to sit inline above the section's actions and scroll itself into
- * view — so a click on a section far below threw the page back up to the one
+ * Inline above the section's actions it would scroll itself into view — a
+ * click on a section far below would throw the page back up to the one
  * being left. A modal needs no scrolling: the page stays where the person
  * clicked. Scrolling back happens only where it is the point: «Keep editing»
  * and a save that did not go through both return to the text (`reveal`).

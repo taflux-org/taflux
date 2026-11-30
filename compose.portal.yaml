@@ -9,10 +9,10 @@
 # etwas lesen zu koennen. Jede Notiz landet in Quarantaene im allgemeinen
 # Eingang: blind geschrieben, in keinem Index, fuer kein Modell sichtbar,
 # bis ein Mensch sie im Editor freigibt oder verwirft
-# (docs/glossary.md, «Quarantaene»; docs/entwurf/eingang-je-bundle.md).
+# (docs/glossary.md, «Quarantaene»; ADR 0013).
 # Anleitung: docs/getting-started-demo/04-kmu-keycloak.md.
 #
-# STAND 2026-11-18: geschrieben, noch nie gestartet.
+# STAND: geschrieben, noch nie gestartet.
 
 services:
   taflux-portal:
@@ -20,8 +20,8 @@ services:
       context: .
       dockerfile: Dockerfile
       target: runtime
-      # Die Pruefstufe des Dockerfiles laeuft auf dem PostgreSQL-Abbild
-      # (seit 2026-11-20): Compose baut es zuerst.
+      # Die Pruefstufe des Dockerfiles laeuft auf dem PostgreSQL-Abbild:
+      # Compose baut es zuerst.
       additional_contexts: { pg: "service:postgres" }
     environment:
       TAFLUX_ACTOR: agent
@@ -40,7 +40,7 @@ services:
       # Den Index braucht er nicht zum Lesen; er meldet seine Commits dem
       # Indexdienst wie jeder Endpunkt. Darum kein TAFLUX_PG_URL: Ein
       # Endpunkt, der nur schreibt, bekommt keine Zugangsdaten einer
-      # Suchdatenbank (indexer/wiring.ts, seit 2026-11-20).
+      # Suchdatenbank (indexer/wiring.ts).
       TAFLUX_EMBEDDER: hashing
       TAFLUX_INDEXER_URL: http://taflux-indexer:8850
       TAFLUX_INDEXER_TOKEN: ${TAFLUX_INDEXER_TOKEN:?in .env setzen}

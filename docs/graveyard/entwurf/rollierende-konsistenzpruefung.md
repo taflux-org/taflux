@@ -1,9 +1,8 @@
 # Entwurf: Rollierende Konsistenzprüfung je Bundle
 
-*Entwurf vom 2026-11-30, Stelle 2 der Arbeit an der Skalierung. Die Richtung
-ist mit dem Nutzer am 2026-11-29 vereinbart, die fünf offenen Punkte am
-2026-11-30 nach den Empfehlungen entschieden. Der Entscheid steht in
-[ADR 0064](../adr/0064-rollierende-konsistenzpruefung-je-bundle.md).*
+*Entwurf, Stelle 2 der Arbeit an der Skalierung. Die Richtung
+ist mit dem Nutzer vereinbart, die fünf offenen Punkte nach den Empfehlungen entschieden. Der Entscheid steht in
+[ADR 0064](../../adr/0064-rollierende-konsistenzpruefung-je-bundle.md).*
 
 Nicht zu verwechseln mit dem rollierenden **Prüfzyklus** des Konzepts
 (ADR 0023): Der öffnet veraltete Abschnitte wieder, damit ein Mensch sie
@@ -12,10 +11,10 @@ Zwischenspeicher des Indexdienstes (Suchindex und Abschnittsverzeichnis)
 mit git.
 
 <a id="tfx-caf724e"></a>
-## 1. Ausgangslage (nachgesehen am 2026-11-30)
+## 1. Ausgangslage
 
 - **Monatliche Konsistenzprüfung** (ADR 0027): Am 1. des Monats rechnete der
-  Indexdienst für jeden Trust Space einen ganzen Lauf über alle Notizen,
+  Indexdienst für jeden Vertrauensraum einen ganzen Lauf über alle Notizen,
   ohne zu schreiben, und verglich ihn mit dem Suchindex; dann berechnete er
   das Abschnittsverzeichnis aus jeder Notiz neu und verglich es. Bei
   100 000 Notizen brauchte das bis 6,1 GB Speicher. Der Knopf «Konsistenz
@@ -37,7 +36,7 @@ benutzen denselben Takt (`indexer/rolling-check.ts`).
 
 **Was eine Prüfung von Bundle B liest und vergleicht:**
 
-1. Für jeden Trust Space liest der Indexdienst die Notizen von B an dem
+1. Für jeden Vertrauensraum liest der Indexdienst die Notizen von B an dem
    Commit, den dieser Raum gelesen hat, und berechnet daraus die Zeilen von
    B und die Kanten, die in B beginnen. Die Ziele der Kanten schlägt er im
    Abschnittsverzeichnis nach, nicht in allen Notizen. Dann vergleicht er

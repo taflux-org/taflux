@@ -7,13 +7,13 @@ import { BundleFileSystem } from "../src/fs-adapter.js";
 import { loadBundleMap, withBundleMapOnce } from "../src/bundle-registry.js";
 
 /**
- * The bundle map. Since ADR 0060 (decided 2026-11-29) the map of a
- * repository is its last commit's: a manifest (or `schema/roles.md`)
+ * The bundle map. The map of a repository is its last commit's (ADR 0060):
+ * a manifest (or `schema/roles.md`)
  * changed by hand takes effect with its commit. It is kept per commit, and
  * a commit without a manifest or the roles among its changes keeps it; the
  * disk is not searched for manifests. A folder that is not the top of a
  * repository with a commit is read from disk, once per call of a read-only
- * tool (Schritt 10, decided 2026-11-21), anew on every other call.
+ * tool (Schritt 10), anew on every other call.
  */
 let bundle: Bundle | undefined;
 let plain: string | undefined;

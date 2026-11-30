@@ -116,7 +116,7 @@ export async function importNoteOp(
   const vocab = await loadVocabulary(fs);
   const bundles = await loadBundleMap(fs);
   // Without a target an import goes to the general inbox
-  // (docs/entwurf/eingang-je-bundle.md).
+  // (ADR 0013, point 3).
   const placement = await resolvePlacement(
     fs,
     args.file,

@@ -3,13 +3,10 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 /**
- * A box of the note page shown as a modal window (decided 2026-11-13):
+ * A box of the note page shown as a modal window:
  * editing a heading, adding, changing or resolving an edge, a new section,
- * moving a file, its defaults.
- *
- * Until then these boxes opened in the flow below their button
- * (`useInlinePanel`), deliberately without an overlay so the page stayed
- * usable. That did not hold on a long note: the box pushed the text down,
+ * moving a file, its defaults. That did not hold on a long note: the box pushed
+ * the text down,
  * opened far from where one looked, and the page under it changed while one
  * typed. A modal stands in one place, over the page, and is plainly a step
  * of its own. The price — the note is not readable beside it — is paid back
@@ -52,7 +49,7 @@ export function ActionModal(props: {
    * leads straight here: «+ Section after», «Move…» with unsaved text), the
    * window waits until the question is gone. Ark stacks a window opened over
    * another as its child and closes it with its parent — the window shut
-   * again at once (found 2026-11-13).
+   * again at once.
    */
   const questionUp =
     props.open &&

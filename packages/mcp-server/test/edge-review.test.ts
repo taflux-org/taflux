@@ -12,12 +12,10 @@ import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
  * confirmation holds for exactly the two texts she saw (ADR 0048,
  * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-421d5af).
  *
- * Until 2026-11-27 an agent acting for someone who only reads
- * `brandschutz` proposed an edge onto a confirmed company rule, and the
- * server wrote into the rule's file and reopened it, which took it out of
- * the cloud index; rejecting the proposal left both sections unconfirmed
- * (shown by a throwaway test that day). A person's edge was confirmed at
- * once and held for good.
+ * An agent acting for someone who only reads `brandschutz` proposes an
+ * edge onto a confirmed company rule: the rule is not reopened and stays
+ * in the cloud index, and rejecting the proposal leaves both sections
+ * confirmed.
  *
  * Set up per test, in the demo «Ingenieurbüro»: T and U, two rules in
  * `brandschutz`, confirmed by Martin Graf; S, a section in Projekt B,

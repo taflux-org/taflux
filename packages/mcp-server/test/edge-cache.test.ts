@@ -24,10 +24,10 @@ import { isKnowledgeFile } from "../src/operations/notes.js";
 import { noteText } from "./helpers.js";
 
 /**
- * The edges of every note in `cache.note_edges` (ADR 0053, decided
- * 2026-11-28). Until then a small pass after a new, moved or removed note
- * read and parsed every note of the repository again, each with its own
- * `git show` (95 s per new note at 10 000 notes). What these tests hold:
+ * The edges of every note in `cache.note_edges` (ADR 0053). Without it a
+ * small pass after a new, moved or removed note would read and parse every
+ * note of the repository again (95 s per new note at 10 000 notes). What
+ * these tests hold:
  *
  * - after a new note the pass reads that note only, and the edges it
  *   writes are the ones a full pass writes, for the whole demo;
@@ -234,7 +234,7 @@ describe("edge cache of the index service (ADR 0053)", () => {
       expect(
         small.spaces.filter((s) => s.mode !== "write_only").map((s) => s.mode),
       ).not.toContain("full");
-      // The fast side: no other note was read. Until 2026-11-28 every one.
+      // The fast side: no other note was read.
       expect(w.read()).toEqual([NEW]);
       const stepwise = { local: await edgesOf(dbs.local), cloud: await edgesOf(dbs.cloud) };
       expect(stepwise.local.length).toBeGreaterThan(0);
@@ -282,13 +282,11 @@ describe("edge cache of the index service (ADR 0053)", () => {
     }
   });
 
-  // Rewritten 2026-11-28 (ADR 0054): until then the small pass after a new
-  // note took every note's edges from the cache, and an emptied entry of
-  // REISEN made its rows vanish. Now it takes only the edges pointing at a
-  // section whose place changed, so the wrong entry carries one such edge:
-  // the same three facts, at the place where the pass reads the cache.
-  // Since ADR 0059 (2026-11-29) the pass reads the cache only for the notes
-  // the directory names as pointing at such a section: the wrong link is
+  // The small pass takes only the edges pointing at a section whose place
+  // changed (ADR 0054), so the wrong entry carries one such edge: three
+  // facts, at the place where the pass reads the cache. The pass reads the
+  // cache only for the notes the directory names as pointing at such a
+  // section (ADR 0059): the wrong link is
   // planted there too, as a wrong entry would have been written with it.
   it("a wrong entry: the small pass takes it, the consistency check finds it, «Neu einlesen» repairs rows and entry", async () => {
     const w = watchedGit();
@@ -349,9 +347,8 @@ describe("edge cache of the index service (ADR 0053)", () => {
 
   // ADR 0054: after every kind of change the edge rows are what a full
   // pass writes (rule 1), now also after an edit that moves or removes a
-  // section id. Until 2026-11-28 such an edit left the rows of other notes
-  // pointing at the old place until the next pass with a new, moved or
-  // removed note; steps 2 and 3 would have been red then.
+  // section id: no row of another note keeps pointing at the old place
+  // (steps 2 and 3).
   it("after each kind of change the edges equal a full pass: text, id moved, id removed, note added, renamed, removed", async () => {
     const X = "brandschutz/x-retarget.md";
     const Y = "brandschutz/y-retarget.md";

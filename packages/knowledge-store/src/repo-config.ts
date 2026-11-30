@@ -11,9 +11,7 @@ import { parseDocument } from "./markdown.js";
  *   ---
  *
  * The file lives under `schema/` with the other repo-wide, hand-curated
- * documents. Until 2026-11-18 it also named an `operator`, under whose name
- * every confirmation was recorded without sign-in; removed (ADR 0014):
- * confirming needs a signed-in person.
+ * documents.
  *
  * `company` is a display name only; no folder name is derived from it.
  */
@@ -45,8 +43,8 @@ export interface RepoConfig {
    */
   quarantine_quota_per_client?: number;
   /**
-   * Who stands as author in git when a person is signed in (decided
-   * 2026-11-17): `name` (name and e-mail address), `pseudonym` (the stable
+   * Who stands as author in git when a person is signed in: `name` (name and
+   * e-mail address), `pseudonym` (the stable
    * id from the sign-in, readable only with access to the IdP), `role`
    * (only «taflux human» or «taflux agent»). Default `pseudonym`.
    */

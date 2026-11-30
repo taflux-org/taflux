@@ -10,8 +10,8 @@ import { findSectionsOp, OWN_COMMIT_WAIT_MS } from "../src/operations/find-secti
 import { testIndexHarness } from "../src/indexer/test-harness.js";
 
 /**
- * `find_sections` and the directory under it (Teil C, Schritt 10,
- * 2026-11-21). The rows themselves are held equal to the editor's old
+ * `find_sections` and the directory under it (Teil C, Schritt 10). The rows
+ * themselves are held equal to the editor's old
  * browser lists in editor/test/find-sections.integration.test.ts; here:
  *
  *  - without a usable directory the list is refused, never read from every
@@ -19,8 +19,7 @@ import { testIndexHarness } from "../src/indexer/test-harness.js";
  *  - a list waits for a commit of the asker's own, at most five seconds,
  *    and says when it is behind (§6 Frage 6);
  *  - «last confirmed» is the latest human confirmation by time, as
- *    derive.ts has it, also in a list out of order (Befund 3 of the
- *    Übergabe, decided 2026-11-21).
+ *    derive.ts has it, also in a list out of order.
  */
 
 const TEXT = "Der Text dieser Regel.";

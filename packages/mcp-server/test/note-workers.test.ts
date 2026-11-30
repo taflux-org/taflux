@@ -14,8 +14,8 @@ import { Indexer } from "../src/indexer/indexer.js";
 import { NotePool } from "../src/indexer/note-pool.js";
 
 /**
- * The work per note in worker threads (ADR 0056, decided 2026-11-29), the
- * minimum for CI (user, 2026-11-29; the thorough comparison with thousands
+ * The work per note in worker threads (ADR 0056), the
+ * minimum for CI (the thorough comparison with thousands
  * of notes was a throwaway test). The workers come from the built file
  * (`dist/indexer/note-worker.js`, made by `pnpm build`); every other test
  * works the notes out in the test process.

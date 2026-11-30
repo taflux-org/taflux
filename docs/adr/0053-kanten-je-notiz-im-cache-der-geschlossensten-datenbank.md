@@ -77,7 +77,7 @@ Was es schon gab:
 3. **Der Schlüssel:** der Git-Hash des Inhalts (`git ls-tree`, ohne die
    Datei zu lesen), der Pfad, ein Hash über alle Dateien, deren Änderung
    mehr als die eigene Datei betrifft (Manifeste, `schema/`, die
-   Trust Spaces; `edgeContextOf`), eine Formatnummer
+   Vertrauensräume; `edgeContextOf`), eine Formatnummer
    (`EDGE_CACHE_FORMAT`) und der Name des Raums. Gleicher Schlüssel heisst
    gleiche Kanten.
 4. **Wer liest:** nur der kleine Lauf, der die Kanten aller Notizen neu
@@ -154,9 +154,9 @@ Was es schon gab:
   Ändert der Code, was ein Eintrag enthält, wird er rot; die Abhilfe ist
   eine neue Formatnummer, nicht eine neue Prüfsumme unter der alten. Eine
   Änderung, die bei den Notizen der Demo nichts ändert, sieht er nicht.
-- Nach einer Änderung an Manifesten, `schema/` oder den Trust Spaces gilt
+- Nach einer Änderung an Manifesten, `schema/` oder den Vertrauensräumen gilt
   kein alter Eintrag mehr; die Struktur ist Teil des Schlüssels. Für die
-  Manifeste und die Trust Spaces folgt ohnehin ein voller Lauf. Für das
+  Manifeste und die Vertrauensräume folgt ohnehin ein voller Lauf. Für das
   Vokabular, die Rollen und `schema/repo.md` nicht (ADR 0028, ADR 0033):
   Dort liest der nächste Lauf nach einer neuen Notiz alle Notizen einmal,
   mit einem git-Prozess. Das ist gewollt: Liest der Code der Kanten eines

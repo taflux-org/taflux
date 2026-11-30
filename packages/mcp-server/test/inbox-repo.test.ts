@@ -27,7 +27,7 @@ import { InboxRemover } from "../src/inbox/remover.js";
 const run = promisify(execFile);
 
 /**
- * The inbox repository of a filtering trust space (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-8e619be, Schritt 8, built 2026-11-20):
+ * The inbox repository of a filtering trust space (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-8e619be, Schritt 8):
  *  - the cloud endpoint writes new notes there, in quarantine, never into
  *    the main repository;
  *  - the editor backend takes each new file over into the main repository,

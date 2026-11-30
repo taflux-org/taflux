@@ -1,6 +1,6 @@
 # Erweiterung: Suche nur in einem Projekt (Herkunft des Suchraums)
 
-*Notiz 2026-11-18, nicht eingeplant. Hält fest, was aus dem gestrichenen
+*Notiz, nicht eingeplant. Hält fest, was aus dem gestrichenen
 Punkt `SearchSpace` (`graveyard/entwurf-meilenstein-5-v1.md`, §7.1) werden könnte.
 Bezug: ADR 0009, Konzept «Suchraum je Anfrage» (`taflux-konzept_verbessert.md`,
 Zeile 2545).*

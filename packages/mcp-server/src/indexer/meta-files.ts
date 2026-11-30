@@ -12,7 +12,7 @@ import { SCHEMA_VOCAB_PATH } from "../operations/write-path.js";
 
 /**
  * The metadata files an endpoint without the folder needs, for `meta_files`
- * in every database (decided 2026-11-20, docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-4e06a1b).
+ * in every database (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-4e06a1b).
  *
  * WHO reads them: an endpoint of a filtering trust space, once it has no
  * folder (step 11 of the entwurf): to check and propose terms

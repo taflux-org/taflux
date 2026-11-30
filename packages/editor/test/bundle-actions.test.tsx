@@ -44,8 +44,7 @@ describe("the import form", () => {
     expect(suggestPath("Onboarding Guide.md")).toBe(
       "internal/imported/onboarding-guide.md",
     );
-    // «Ü» as «ue» (ADR 0063); before 2026-11-30 the letter was dropped:
-    // `bersicht.md`.
+    // «Ü» as «ue» (ADR 0063), not dropped (`bersicht.md`).
     expect(suggestPath("Übersicht!.md")).toBe("internal/imported/uebersicht.md");
 
     renderActions();
@@ -216,9 +215,8 @@ describe("the reset form", () => {
   });
 });
 
-describe("checking consistency (2026-11-21; a round over every bundle since ADR 0064)", () => {
-  // Until ADR 0064 the button waited for a check over every note and showed
-  // its numbers here. Now it starts a round and says so at once; the
+describe("checking consistency (a round over every bundle, ADR 0064)", () => {
+  // The button starts a round (ADR 0064) and says so at once; the
   // results appear per bundle (bundle-maintenance.test.tsx). Both sides:
   // started, and switched off in the index service.
   it("calls check_consistency and says that the round has started", async () => {

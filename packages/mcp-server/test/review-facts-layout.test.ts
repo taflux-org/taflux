@@ -6,7 +6,7 @@ import { confirmedBy, noteText } from "./helpers.js";
 
 /**
  * The directory stores the review facts of every section (layout 4,
- * Schritt 10, 2026-11-21). They are worked out by `reviewFactsOfFile`. If
+ * Schritt 10). They are worked out by `reviewFactsOfFile`. If
  * that changes what it gives for a file, the rows already stored are wrong
  * and nothing notices: the comparison with git sees the same files. Only
  * a new `CATALOG_LAYOUT` makes the index service read every file again.
@@ -16,12 +16,12 @@ import { confirmedBy, noteText } from "./helpers.js";
  * `CATALOG_LAYOUT` (retrieval catalog.ts) and write the new facts and the
  * new layout here. («Neu einlesen» also repairs an existing directory.)
  *
- * Layout 7 (2026-11-23, ADR 0038) added a column (`last_valid_at`) for the
+ * Layout 7 (ADR 0038) added a column (`last_valid_at`) for the
  * review cycle; the facts below did not change with it (6 before).
- * Layout 8 (2026-11-27, ADR 0047, E2) added a column (`links.approval`)
+ * Layout 8 (ADR 0047, E2) added a column (`links.approval`)
  * for the approval of an exception; the facts did not change with it
  * either (7 before; docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7).
- * Layout 9 (2026-11-27, ADR 0049): `scope` is the bundle's only, a
+ * Layout 9 (ADR 0049): `scope` is the bundle's only, a
  * section's own no longer counts; the facts did not change with it (8
  * before).
  */

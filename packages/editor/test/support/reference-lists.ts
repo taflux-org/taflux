@@ -15,7 +15,7 @@ import { findTargets } from "../../src/lib/edges.js";
 
 /**
  * `find_sections` for the editor's tests that talk to a fake adapter
- * (Teil C, Schritt 10, 2026-11-21).
+ * (Teil C, Schritt 10).
  *
  * The editor now asks the server for its lists. The many tests that give
  * the app a small fake adapter (`list_notes`, `read_note`, …) would each

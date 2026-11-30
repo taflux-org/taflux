@@ -337,7 +337,7 @@ async function walk(
     // macOS writes `.DS_Store` into folders opened in the Finder, again and
     // again; on a local disk there is no supported way to stop it. Not
     // content: git ignores it (.gitignore), so the tree compared here skips
-    // it too (2026-11-11; before, the test failed on a Mac with it there).
+    // it too (before, the test failed on a Mac with it there).
     if (e.name === ".DS_Store") continue;
     const abs = join(dir, e.name);
     if (e.isDirectory()) await walk(root, abs, out);
@@ -377,7 +377,7 @@ describe("Pflichtfall 11 — taflux export through the CLI", () => {
     }
   });
 
-  it("leaves a bundle's own inbox out: those notes are not filed yet (2026-11-17)", async () => {
+  it("leaves a bundle's own inbox out: those notes are not filed yet", async () => {
     await bundle.write("internal/inbox/wartet.md", await bundle.read(AUTH));
     expect(
       await exportMain([
@@ -465,8 +465,8 @@ describe("taflux export without inclusions (ADR 0017)", () => {
     await rm(tree, { recursive: true, force: true });
   });
 
-  // Until 2026-11-18 `--with-includes` also wrote the included bundles.
-  // Refused now, so a script that still passes it notices that the
+  // `--with-includes` is refused, so a script that still passes it
+  // notices that the
   // delivery would differ from what it asked for.
   it("refuses --with-includes, names why, and writes nothing", async () => {
     const err = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
@@ -489,8 +489,8 @@ describe("taflux export without inclusions (ADR 0017)", () => {
     expect(await walk(out)).toEqual([]);
   });
 
-  // Until 2026-11-18 the warning named the included bundles. Now it names
-  // the bundles the exported notes' edges point into: their links break in
+  // The warning names the bundles the exported notes' edges point into:
+  // their links break in
   // the delivery, which OKF §6.1 allows, and the omission stays deliberate.
   it("names the bundles that edges of the exported notes point into", async () => {
     const lines: string[] = [];
@@ -517,10 +517,8 @@ describe("taflux export without inclusions (ADR 0017)", () => {
 });
 
 describe("taflux demo init is deterministic", () => {
-  // Until 2026-11-18 the output was also compared with a checked-in copy,
-  // `docs/example-repo` (the older demo). That demo was removed with the
-  // roles (ADR 0014); the one demo, «Ingenieurbüro», is built in tests and
-  // must come out the same every time.
+  // The demo «Ingenieurbüro» is built in tests and must come out the same
+  // every time.
   it("builds byte-identical trees (and commits) twice", async () => {
     const a = await mkdtemp(join(tmpdir(), "taflux-demo-a-"));
     const b = await mkdtemp(join(tmpdir(), "taflux-demo-b-"));

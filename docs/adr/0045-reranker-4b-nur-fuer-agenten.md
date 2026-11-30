@@ -96,7 +96,7 @@ auf dem Mac statt rund 6 GB.
 ## References
 
 - Messungen: Tabellen der Prüf-Suchen vom 2026-11-26 (Lauf 2 mit 0.6B,
-  Lauf 4 mit 4B; in den Übergaben, nicht im Repository).
+  Lauf 4 mit 4B; nicht im Repository).
 - Prüfskript: `packages/mcp-server/test/quality/`.
 - Schalter: `packages/mcp-server/src/operations/search-index.ts`
   (`editorSearchRerank`, `rerankSettingsFor`); Test:

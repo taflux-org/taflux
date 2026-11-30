@@ -23,9 +23,9 @@ Was die Vorführung zeigt:
 Beispiel-Person: **Reto Brunner**, Kennung `reto`, Gruppe `inhaber`,
 Firma «Beratung Brunner» (erfunden).
 
-> **Noch nie gelaufen** (Stand 2026-11-18): der ganze Ablauf mit Docker.
+> **Noch nie gelaufen**: der ganze Ablauf mit Docker.
 > Der Ablauf ohne Docker (gleiche Wissensbasis, gleiche Werkzeuge, Server
-> von Hand) ist am 2026-11-18 durchgelaufen. Wo es hakt: bitte die
+> von Hand) ist durchgelaufen. Wo es hakt: bitte die
 > Meldung notieren, dann wird die Anleitung berichtigt.
 
 ## Schritt 0

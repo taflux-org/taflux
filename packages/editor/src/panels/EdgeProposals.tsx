@@ -6,11 +6,8 @@ import { ActionModal } from "../lib/ui/ActionModal.js";
 import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
 
 /**
- * «Verknüpfungen zu bestätigen» from the start page (C5, decided
- * 2026-11-26, docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0).
- *
- * Until then a proposed link on a confirmed section stood in no list: one
- * found it only by opening the note and looking under «Zusammenhang». Not
+ * «Kanten zu bestätigen» from the start page (C5,
+ * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0). Not
  * in the view «Zu prüfen»: that view and its run confirm the TEXT of a
  * section, and a link there would put two acts behind one button.
  *

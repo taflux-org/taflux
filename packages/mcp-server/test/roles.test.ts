@@ -13,7 +13,7 @@ import { toolsWithoutRoleRule } from "../src/roles.js";
 import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
 
 /**
- * Roles per bundle (ADR 0014, decided 2026-11-18), on the demo
+ * Roles per bundle (ADR 0014), on the demo
  * «Ingenieurbüro»:
  *
  *  - reader: only reads; maintainer: changes; confirmer: confirms (without
@@ -377,7 +377,7 @@ describe("list_bundles says what the person may do", () => {
   });
 });
 
-describe("list_bundles names nothing the person may not read (2026-11-18)", () => {
+describe("list_bundles names nothing the person may not read", () => {
   // `personal` is read by the management only. A note waiting in its inbox
   // makes a folder inside it (`personal/inbox`).
   async function seedPersonalInbox(): Promise<void> {
@@ -440,7 +440,7 @@ describe("list_bundles names nothing the person may not read (2026-11-18)", () =
   });
 });
 
-describe("the log of deliveries is for admins (2026-11-18)", () => {
+describe("the log of deliveries is for admins", () => {
   it("holds everyone's search queries: refused to someone who is no admin", async () => {
     const thomas = await call(THOMAS, "list_deliveries", {});
     expect(reason(thomas)).toBe("role_missing_admin");
@@ -449,9 +449,9 @@ describe("the log of deliveries is for admins (2026-11-18)", () => {
   });
 });
 
-describe("resolving the references of every bundle is for admins (2026-11-19)", () => {
-  // Until 2026-11-19 any signed-in person could run it: it only reads, but
-  // it reads the referrer register of every bundle and names broken
+describe("resolving the references of every bundle is for admins", () => {
+  // It only reads, but it reads the referrer register of every bundle and
+  // names broken
   // references with file and section, also where she may not read.
   it("is refused to someone who is no admin, and runs for the admin", async () => {
     const thomas = await call(THOMAS, "resolve_referrers", {});
@@ -461,7 +461,7 @@ describe("resolving the references of every bundle is for admins (2026-11-19)", 
   });
 });
 
-describe("the rolling review cycle by hand is for admins (2026-11-19)", () => {
+describe("the rolling review cycle by hand is for admins", () => {
   // It reopens sections in every bundle: one person's call takes knowledge
   // out of the cloud index across the whole repository.
   it("is refused to someone who is no admin; for the admin, dry_run writes nothing", async () => {

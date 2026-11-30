@@ -24,7 +24,7 @@ const baseCreate: SectionState = {
 
 describe("§9.3 write rules (safety)", () => {
   // Was: "create forces trust: unconfirmed; confirmed and blocked are
-  // rejected". Trust is derived from `verified` now (docs/entwurf/okf-nativ.md E6),
+  // rejected". Trust is derived from `verified` now (ADR 0068, point 6),
   // so "born confirmed" means "born with a verified entry" or "born with a
   // settled level"; both are refused.
   it("W-create-trust: nothing is born confirmed (no verified, no level stamp)", () => {

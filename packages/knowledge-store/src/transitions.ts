@@ -340,7 +340,7 @@ function withProposal(
 /**
  * Patch keys `applyStateChange` refuses from every actor. They record a human
  * act or a server run and are written only by dedicated server paths
- * (docs/entwurf/okf-nativ.md#tfx-97255df): `verified` by `confirm_section` and internal runs,
+ * (ADR 0068, point 16): `verified` by `confirm_section` and internal runs,
  * `reopened` by the review runs, `frame`/`ai_review` by milestone 6,
  * `quarantine` only at a blind write's creation, `previous` only by an agent
  * body write, `last_change` by the write path on every change of content

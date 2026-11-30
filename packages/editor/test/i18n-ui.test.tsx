@@ -38,8 +38,7 @@ function languageButton(): HTMLElement {
 }
 
 describe("the language switch in the header", () => {
-  // A menu since 2026-11-14; until then the button stepped DE → IT → FR →
-  // EN → DE, so reaching one language meant passing the others.
+  // A menu, so reaching one language does not mean passing the others.
   it("is a menu: the national languages, then English, each named in itself", async () => {
     const { adapter } = emptyBackend();
     render(<App adapter={withFindSections(adapter)} initialLocale="de-CH" />);
@@ -101,7 +100,7 @@ describe("the stored language", () => {
   });
 
   it("falls back to the default for a value it does not know", async () => {
-    // This used to be cast unchecked, and makeI18n threw on the first render.
+    // Cast unchecked, makeI18n would throw on the first render.
     window.localStorage.setItem("taflux.locale", "fr-FR");
     expect(loadLocale()).toBeNull();
     const { adapter } = emptyBackend();

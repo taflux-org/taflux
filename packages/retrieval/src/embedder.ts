@@ -120,8 +120,8 @@ export interface LlamaServerEmbedderOptions {
    * Sent as `Authorization: Bearer …` when set. llama-server checks it with
    * `--api-key`/`--api-key-file`; without it, any process that reaches the
    * port can use the model — including any container on the Mac, since
-   * `host.docker.internal` reaches services bound to 127.0.0.1 (checked
-   * 2026-11-15), and a web page via DNS rebinding.
+   * `host.docker.internal` reaches services bound to 127.0.0.1, and a
+   * web page via DNS rebinding.
    */
   apiKey?: string;
 }
@@ -133,9 +133,8 @@ export interface LlamaServerEmbedderOptions {
  *  - Search requests get `Instruct: <task>\nQuery:<text>` in front (the
  *    model card's template, no space after `Query:`); sections get nothing.
  *  - Every vector is normalized here, whatever the server does. Both indexes
- *    compare by cosine, which does not need it, but the SQLite file has
- *    compared by straight-line distance before (finding 2026-11-15), and a
- *    normalized vector gives the same order under both measures.
+ *    compare by cosine, which does not need it, but a normalized vector gives
+ *    the same order under cosine and straight-line distance.
  *  - A vector of the wrong length is an error, not a warning: the index
  *    tables are sized by `dimension`, and a model swapped behind the same
  *    URL would otherwise surface as a database error far from its cause.

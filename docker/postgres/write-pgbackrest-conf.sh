@@ -1,13 +1,12 @@
 #!/bin/bash
-# Erzeugt /etc/pgbackrest/pgbackrest.conf aus der Umgebung. Laeuft in BEIDEN
-# Containern (postgres: archive-push; backup: stanza, Sicherungen, Verfall),
-# damit nie zwei abweichende Repo-Konfigurationen entstehen.
+# Creates /etc/pgbackrest/pgbackrest.conf from the environment. Runs in BOTH
+# containers (postgres: archive-push; backup: stanza, backups, expiry), so
+# there are never two differing repo configurations.
 #
-# Das Repo liegt IMMER als Dateien auf dem gemeinsamen /backups-Volume
-# (verschluesselt mit AES-256-CBC). S3 ist die Offsite-Kopie und wird vom
-# Backup-Dienst mit restic dorthin gespiegelt — so braucht der
-# postgres-Container nie Netz nach draussen (das taflux-Netz hat mit
-# Absicht kein Gateway).
+# The repo ALWAYS lies as files on the shared /backups volume (encrypted
+# with AES-256-CBC). S3 is the offsite copy, mirrored there by the backup
+# service with restic — so the postgres container never needs a network to
+# the outside (the taflux network deliberately has no gateway).
 set -euo pipefail
 
 : "${BACKUP_CIPHER_PASS:?BACKUP_CIPHER_PASS fehlt (Passphrase der Backup-Verschluesselung, siehe .env)}"

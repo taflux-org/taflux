@@ -4,10 +4,10 @@ import { edgeBriefs, type Corpus } from "../src/lib/corpus.js";
 import { edgeName, reverseNames, supersedeTypes } from "../src/lib/edges.js";
 
 /**
- * A supersession read from the old section (decided 2026-11-25): the edge
+ * A supersession read from the old section: the edge
  * points from the new section to the old one, and at the old one it is
- * «abgelöst durch», not «← ersetzt». Since ADR 0044 the name of each end
- * comes from the vocabulary (`reverse`), not from the role.
+ * «abgelöst durch», not «← ersetzt». The name of each end comes from the
+ * vocabulary (`reverse`, ADR 0044), not from the role.
  */
 describe("a supersession, read from both ends", () => {
   it("the term with role supersedes is found", () => {
@@ -58,7 +58,7 @@ describe("a supersession, read from both ends", () => {
 
 /**
  * Every edge's name from both ends (ADR 0044). «← hat Ausnahme» at the rule
- * was not understood (user, 2026-11-25); «gilt mit Ausnahme von» is. A
+ * was not understood; «gilt mit Ausnahme von» is. A
  * symmetric term names itself at both ends.
  */
 describe("the name of an edge, read from each end", () => {

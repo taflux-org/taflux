@@ -16,13 +16,10 @@ import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
 /**
  * The open edges a person may decide, and deciding them
  * (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0, C5 and
- * `settle_relation`, decided 2026-11-26).
+ * `settle_relation`).
  *
- * Until then a proposed edge on a confirmed section stood in no list, and
- * the button «Verknüpfung bestätigen» called set_relation, which needs the
- * role maintainer and reopened both ends: a person who may confirm but not
- * change was refused, and one who could sent two unchanged sections back
- * for review.
+ * A person who may confirm but not change is not refused, and nobody sends
+ * two unchanged sections back for review.
  *
  * Set up once, in the demo «Ingenieurbüro»:
  *  - T and U, two rules in `brandschutz` (everyone reads it; sicherheit
@@ -32,10 +29,9 @@ import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
  *    S → T (P2), «betrifft»; and a removal wish on the confirmed edge
  *    U → T (R, «betrifft»).
  *
- * Since 2026-11-27 (ADR 0048, point 3) a proposal without a role (P2) is
- * not listed: it only widens the search and is decided under
- * «Zusammenhang». Until then P2 stood in the list too; the edges with a
- * role took over its statements. A removal wish is listed for every
+ * A proposal without a role (P2) is not listed (ADR 0048, point 3): it
+ * only widens the search and is decided under «Zusammenhang». A removal
+ * wish is listed for every
  * class.
  *  - T confirmed by Martin Graf: P1 and P3 stay proposals (U unconfirmed,
  *    S unreadable for him).
