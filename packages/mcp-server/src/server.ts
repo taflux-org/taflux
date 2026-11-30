@@ -60,8 +60,9 @@ import {
   type ProtectedResource,
 } from "./auth/protected-resource.js";
 
+import { SERVER_VERSION } from "./version.js";
+
 const SERVER_NAME = "taflux";
-const SERVER_VERSION = "0.2.0";
 
 export interface Config {
   /**

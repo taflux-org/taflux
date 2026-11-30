@@ -192,6 +192,8 @@ export const ERROR_REASONS = {
   bundle_not_readable: ["path"],
   // The check per bundle and «neu einlesen» per bundle (ADR 0064).
   bundle_unknown: ["path"],
+  // Operational notices (ADR 0065).
+  operational_notice_unknown: ["reason"],
   // The editor's lists come from the directory (Schritt 10, Entscheid 32):
   // before the index service's first pass, or without its database, the
   // list is refused; the editor says so and asks again later.
@@ -321,6 +323,37 @@ export const TREE_FINDING_REASONS = {
   tree_several_bundles: ["file", "count", "owners"],
   tree_root_manifest: ["manifest", "dir"],
 } as const satisfies Record<string, readonly string[]>;
+
+/**
+ * Operational notices (ADR 0065, docs/entwurf/betriebsmeldungen.md): what the
+ * server and the index service report to the admins, with how serious it is
+ * and the values each carries. A new event is a new entry here, with a text
+ * `ops.<id>` in every language of the editor (a test there holds the
+ * placeholders equal to these values).
+ *
+ *  - `error`: an error in taflux; it should never happen.
+ *  - `hint`: taflux works, but slower or with more effort than it could.
+ *  - `knowledge`: an error in the knowledge base itself, made past taflux.
+ */
+export const OPERATIONAL_NOTICES = {
+  ops_tree_refused: { severity: "error", params: [] },
+  ops_check_differs: { severity: "error", params: ["bundle", "count"] },
+  ops_commit_hook: { severity: "hint", params: ["hook"] },
+  ops_commit_gpgsign: { severity: "hint", params: [] },
+  ops_commit_cleanup: { severity: "hint", params: ["value"] },
+  ops_commit_encoding: { severity: "hint", params: ["value"] },
+  ops_git_unchecked_trees: { severity: "hint", params: [] },
+  ops_object_format: { severity: "hint", params: ["value"] },
+  ops_path_not_nfc: { severity: "hint", params: [] },
+  ops_name_case_only: { severity: "hint", params: [] },
+  ops_doubled_id: { severity: "knowledge", params: ["bundle", "count"] },
+} as const satisfies Record<
+  string,
+  { severity: "error" | "hint" | "knowledge"; params: readonly string[] }
+>;
+
+export type OperationalNoticeReason = keyof typeof OPERATIONAL_NOTICES;
+export type OperationalNoticeSeverity = (typeof OPERATIONAL_NOTICES)[OperationalNoticeReason]["severity"];
 
 /** Why an item is in the review queue (`list_review_queue` → `reason_code`). */
 export const REVIEW_REASONS = [

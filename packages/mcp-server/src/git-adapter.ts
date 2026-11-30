@@ -7,6 +7,7 @@ import { isAbsolute, join } from "node:path";
 import { promisify } from "node:util";
 
 import { oncePerCall } from "./per-call.js";
+import { operationalNoticesFor } from "./operational-notices.js";
 
 import type { GitPort, GitAuthor, LastChange } from "@taflux/knowledge-store";
 import { TafluxError, nowIso } from "@taflux/knowledge-store";
@@ -257,6 +258,7 @@ export class SystemGit implements GitPort {
     const because = await this.commitWithIndexBecause();
     if (because) {
       this.logWithIndex(because);
+      noteOperationalWithIndex(this.root, because);
       return undefined;
     }
     const setup = await this.commitSetup();
@@ -332,6 +334,7 @@ export class SystemGit implements GitPort {
         // written so far has nothing pointing to it.
         treesRefused.add(this.root);
         this.logWithIndex(err.message);
+        operationalNoticesFor(this.root).note("ops_tree_refused");
         return undefined;
       }
       throw err;
@@ -436,6 +439,7 @@ export class SystemGit implements GitPort {
       // hold two entries for one file.
       if (p !== p.normalize("NFC")) {
         this.logWithIndex(`a path not in Unicode form NFC, first: ${p}`, "nfc");
+        operationalNoticesFor(this.root).note("ops_path_not_nfc", {}, p);
         return undefined;
       }
       if (!old && setup.ignoreCase) {
@@ -443,6 +447,7 @@ export class SystemGit implements GitPort {
         for (const name of listed.get(parentOf(p))?.keys() ?? []) {
           if (name.toLowerCase() !== lower) continue;
           this.logWithIndex(`a new name that differs from «${name}» only in case, first: ${p}`, "case");
+          operationalNoticesFor(this.root).note("ops_name_case_only", {}, p);
           return undefined;
         }
       }
@@ -1158,6 +1163,23 @@ interface CommitSetup {
 
 /** Read once per repository and process (settings of git). */
 const commitSetups = new Map<string, Promise<CommitSetup>>();
+/**
+ * The operational notice (ADR 0065) for a reason to commit through git's
+ * index, from `commitWithIndexBecause`. Every such commit counts; the
+ * operations log above keeps its one line per reason. «Asked for» (the
+ * server's own setting) is no notice.
+ */
+function noteOperationalWithIndex(root: string, because: string): void {
+  const n = operationalNoticesFor(root);
+  if (because === "git refused a tree taflux built") n.note("ops_tree_refused");
+  else if (because === "git does not check the trees taflux builds") n.note("ops_git_unchecked_trees");
+  else if (because === "commit.gpgSign") n.note("ops_commit_gpgsign");
+  else if (because.startsWith("commit.cleanup=")) n.note("ops_commit_cleanup", { value: because.slice(15) });
+  else if (because.startsWith("i18n.commitEncoding=")) n.note("ops_commit_encoding", { value: because.slice(20) });
+  else if (because.startsWith("object format ")) n.note("ops_object_format", { value: because.slice(14) });
+  else if (because.startsWith("hook ")) n.note("ops_commit_hook", { hook: because.slice(5) });
+}
+
 /** What `logWithIndex` has written already. */
 const loggedWithIndex = new Set<string>();
 /** Repositories whose housekeeping is running now. */

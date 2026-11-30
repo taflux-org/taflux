@@ -744,6 +744,36 @@ export type Key =
   | "set.people"
   | "set.accountability"
   | "set.lead.accountability"
+  | "set.operational_notices"
+  | "set.lead.operational_notices"
+  | "ops.sev.error"
+  | "ops.sev.hint"
+  | "ops.sev.knowledge"
+  | "ops.ops_tree_refused"
+  | "ops.ops_check_differs"
+  | "ops.ops_commit_hook"
+  | "ops.ops_commit_gpgsign"
+  | "ops.ops_commit_cleanup"
+  | "ops.ops_commit_encoding"
+  | "ops.ops_git_unchecked_trees"
+  | "ops.ops_object_format"
+  | "ops.ops_path_not_nfc"
+  | "ops.ops_name_case_only"
+  | "ops.ops_doubled_id"
+  | "ops.seen"
+  | "ops.doneAt"
+  | "ops.markDone"
+  | "ops.report"
+  | "ops.reportHint"
+  | "ops.withPaths"
+  | "ops.copy"
+  | "ops.copied"
+  | "ops.download"
+  | "ops.none"
+  | "ops.loading"
+  | "ops.failed"
+  | "ops.openCount"
+  | "srv.operational_notice_unknown"
   | "set.acc.gitT"
   | "set.acc.failed"
   | "set.acc.gitP"
@@ -1472,6 +1502,16 @@ export interface ParamMap {
   "quar.proposalTitle": { target: string | number };
   "quar.proposalFor": { target: string | number };
   "quar.proposalReason": { reason: string | number };
+  "ops.ops_check_differs": { count: number; bundle: string | number };
+  "ops.ops_commit_hook": { hook: string | number };
+  "ops.ops_commit_cleanup": { value: string | number };
+  "ops.ops_commit_encoding": { value: string | number };
+  "ops.ops_object_format": { value: string | number };
+  "ops.ops_doubled_id": { count: number; bundle: string | number };
+  "ops.seen": { count: number; first: string | number; last: string | number };
+  "ops.doneAt": { date: string | number };
+  "ops.openCount": { count: number };
+  "srv.operational_notice_unknown": { reason: string | number };
   "set.cycle.would": {
     count: number;
     due: string | number;

@@ -455,6 +455,15 @@ und WOHIN schreibt, in getrennten Sätzen.
   alles: Antworten, Berichte, Fragen, Dokumente in `docs/`, `todo.md`. Der
   Unterschied zu den Bildern oben: Ein Fachbegriff lässt sich ausserhalb
   dieses Projekts nachschlagen, ein Bild aus dem Code nicht.
+- **Präzise sein.** Ein Name, im Code wie im Text, bezeichnet genau eine
+  Sache. Ist ein Begriff in taflux schon belegt, bekommt das Neue einen
+  eigenen, genaueren Namen, und der Bericht nennt ihn mit dem, was er
+  bezeichnet. Anlass (2026-11-30): Die Betriebsmeldungen hiessen im Code
+  zuerst «notices», und der Bericht sprach von «OpenNotices»; «notice» war
+  im Editor schon die kurze Meldung über einen verworfenen Entwurf
+  (`onNotice` in `AxesPanel.tsx`), und «OpenNotices» stand nirgends erklärt.
+  Seither heissen sie «OperationalNotice», die Zahl der offenen
+  `useOpenOperationalNotices`.
 - **Keine mehrdeutigen Wörter.** Ein deutsches Wort mit mehreren Bedeutungen
   wird ersetzt durch eines, das nur eine hat. «Folgen» kann heissen:
   Konsequenzen, das Nachfolgende, gehorchen, eine Serie; schreib

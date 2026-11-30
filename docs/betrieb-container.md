@@ -402,6 +402,13 @@ einlesen (`rebuild_index` mit `bundle`) oder seine Vektoren neu berechnen
 Abschnittsverzeichnis ganz neu aus git. Bis 2026-11-30 prüfte der
 Indexdienst einmal im Monat alles auf einmal.
 
+**Betriebsmeldungen** (ADR 0065): Was Server und Indexdienst im Betrieb
+bemerken — ein Commit über den Index von git und warum, ein Fund der
+Prüfung, eine doppelte Abschnitts-Id —, steht in `./bundle/.taflux/meldungen/`
+und im Editor für Admins unter Einstellungen → «Betriebsmeldungen», mit einer
+Zahl am Zahnrad. Dort steht auch ein Bericht für die Entwickler zum Kopieren
+oder Herunterladen; taflux sendet nichts selbst.
+
 **Verfall der Quarantäne** (seit 2026-11-27). Was ein Endpunkt blind
 geschrieben hat (Profil `write-only`), liegt in Quarantäne, bis ein Mensch
 es freigibt oder bestätigt. Was länger liegt als `quarantine_expiry_days`

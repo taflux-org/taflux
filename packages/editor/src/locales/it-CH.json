@@ -856,6 +856,48 @@
   "set.people": "Ruoli per bundle",
   "set.accountability": "Tracciabilità",
   "set.lead.accountability": "Ciò che taflux registra sulle persone che hanno effettuato l’accesso. Vale per tutto ciò che viene scritto da ora in poi; le voci precedenti restano come sono.",
+  "set.operational_notices": "Messaggi d’esercizio",
+  "set.lead.operational_notices": "Ciò che il server e il servizio d’indice hanno notato negli ultimi 90 giorni, e un rapporto per gli sviluppatori che inoltri tu stesso.",
+  "ops.sev.error": "Errore in taflux",
+  "ops.sev.hint": "Indicazione",
+  "ops.sev.knowledge": "Base di conoscenza",
+  "ops.ops_tree_refused": "git ha rifiutato un albero costruito da taflux. Fino al riavvio del server, questo repository fa i commit tramite l’indice di git. Un commit richiede allora circa 188 invece di 90 ms con 100 000 file.",
+  "ops.ops_check_differs": {
+    "one": "La verifica a rotazione ha trovato in «{bundle}» {count} nota che differisce da git. L’elenco è stato riletto; l’indice di ricerca si ripara con «Rileggere» sotto «Verificare…» del bundle.",
+    "other": "La verifica a rotazione ha trovato in «{bundle}» {count} note che differiscono da git. L’elenco è stato riletto; l’indice di ricerca si ripara con «Rileggere» sotto «Verificare…» del bundle."
+  },
+  "ops.ops_commit_hook": "I commit passano dall’indice di git, perché è installato l’hook di commit «{hook}». Un commit richiede allora circa 188 invece di 90 ms con 100 000 file.",
+  "ops.ops_commit_gpgsign": "I commit passano dall’indice di git, perché commit.gpgSign è impostato. Un commit richiede allora circa 188 invece di 90 ms con 100 000 file.",
+  "ops.ops_commit_cleanup": "I commit passano dall’indice di git, perché commit.cleanup vale «{value}». Un commit richiede allora circa 188 invece di 90 ms con 100 000 file.",
+  "ops.ops_commit_encoding": "I commit passano dall’indice di git, perché i18n.commitEncoding vale «{value}». Un commit richiede allora circa 188 invece di 90 ms con 100 000 file.",
+  "ops.ops_git_unchecked_trees": "I commit passano dall’indice di git, perché questo git non verifica gli alberi costruiti da taflux. Un commit richiede allora circa 188 invece di 90 ms con 100 000 file.",
+  "ops.ops_object_format": "I commit passano dall’indice di git, a causa del formato degli oggetti «{value}». Un commit richiede allora circa 188 invece di 90 ms con 100 000 file.",
+  "ops.ops_path_not_nfc": "Un percorso non è nella forma Unicode NFC: ogni commit al suo interno passa dall’indice di git. Un commit richiede allora circa 188 invece di 90 ms con 100 000 file.",
+  "ops.ops_name_case_only": "Un nuovo nome differiva da uno esistente solo per maiuscole e minuscole; il commit è passato dall’indice di git.",
+  "ops.ops_doubled_id": {
+    "one": "In «{bundle}» {count} id di sezione compare due volte in una nota. Da correggere nella nota; fino ad allora la ricerca tiene la sezione successiva, l’elenco la prima.",
+    "other": "In «{bundle}» {count} id di sezione compaiono due volte in una nota. Da correggere nella nota; fino ad allora la ricerca tiene la sezione successiva, l’elenco la prima."
+  },
+  "ops.seen": {
+    "one": "{count} volta, prima {first}, ultima {last}",
+    "other": "{count} volte, prima {first}, ultima {last}"
+  },
+  "ops.doneAt": "sbrigato il {date}",
+  "ops.markDone": "Sbrigato",
+  "ops.report": "Rapporto per gli sviluppatori",
+  "ops.reportHint": "Da qui non viene inviato nulla. Copia o scarica il rapporto e inoltralo tu stesso, per e-mail, telefono o come raggiungi gli sviluppatori.",
+  "ops.withPaths": "Includere i percorsi che posso leggere",
+  "ops.copy": "Copiare",
+  "ops.copied": "Rapporto copiato.",
+  "ops.download": "Scaricare",
+  "ops.none": "Nessun messaggio d’esercizio negli ultimi 90 giorni.",
+  "ops.loading": "Caricamento…",
+  "ops.failed": "Non è stato possibile leggere i messaggi.",
+  "ops.openCount": {
+    "one": "{count} messaggio d’esercizio aperto",
+    "other": "{count} messaggi d’esercizio aperti"
+  },
+  "srv.operational_notice_unknown": "«{reason}» non è un messaggio d’esercizio.",
   "set.acc.gitT": "Chi figura come autore in git",
   "set.acc.failed": "Salvataggio non riuscito.",
   "set.acc.gitP": "Ogni modifica è un commit in git. Vi rimane per sempre.",

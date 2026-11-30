@@ -941,8 +941,12 @@ describe("M4 — the actor filter, not a second protocol", () => {
     // request_exception, list_exception_requests and decide_exception,
     // human only (ADR 0047, 2026-11-26; 54 before); list_lapsed_exceptions,
     // human only (E3a, 2026-11-27; 57 before); check_bundle and
-    // recompute_vectors, human only (ADR 0064, 2026-11-30; 58 before).
-    expect(humanTools).toHaveLength(60);
+    // recompute_vectors, human only (ADR 0064, 2026-11-30; 58 before);
+    // list_operational_notices and mark_operational_notice_done, human only (ADR 0065,
+    // same day; 60 before).
+    expect(humanTools).toHaveLength(62);
+    expect(agentTools).not.toContain("list_operational_notices");
+    expect(agentTools).not.toContain("mark_operational_notice_done");
     expect(agentTools).not.toContain("check_bundle");
     expect(agentTools).not.toContain("recompute_vectors");
     expect(agentTools).not.toContain("list_lapsed_exceptions");

@@ -55,6 +55,7 @@ import {
 } from "../operations/precedence.js";
 import type { AuditPort } from "../audit.js";
 import { GitTreeFileSystem } from "./git-tree-fs.js";
+import { operationalNoticesFor } from "../operational-notices.js";
 import { metaFilesOf } from "./meta-files.js";
 import { cloudRowRefusal, guardFilters } from "./cloud-guard.js";
 import { catalogNoteFor } from "./catalog-rows.js";
@@ -1850,6 +1851,15 @@ export class Indexer {
         repaired: report.directory?.repaired ?? 0,
         doubled: report.doubled_ids,
       });
+    }
+    // Operational notices for the admins (ADR 0065): a cache that differs
+    // from git is an error in taflux; a doubled id is one in the knowledge.
+    const differs =
+      report.spaces.reduce((n, x) => n + x.differing_notes, 0) + (report.directory?.differing_notes ?? 0);
+    const where = report.path || "(outside bundles)";
+    if (differs > 0) operationalNoticesFor(this.opts.git.root).note("ops_check_differs", { bundle: where, count: differs });
+    if (report.doubled_ids > 0) {
+      operationalNoticesFor(this.opts.git.root).note("ops_doubled_id", { bundle: where, count: report.doubled_ids });
     }
     return report;
   }

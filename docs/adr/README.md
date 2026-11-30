@@ -152,6 +152,7 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0062](0062-commit-ohne-den-index-von-git.md) | taflux committet ohne den Index von git und hält dabei dessen Sperre selbst | Accepted |
 | [0063](0063-regel-fuer-neue-namen.md) | Neue Datei- und Ordnernamen folgen einer Regel; ein belegter Name im Eingang wird abgelehnt | Accepted |
 | [0064](0064-rollierende-konsistenzpruefung-je-bundle.md) | Die Konsistenzprüfung läuft rollierend je Bundle; Regel 3 vergleicht nach einem kleinen Lauf nur die geschriebenen Bundles | Accepted |
+| [0065](0065-betriebsmeldungen-mit-bericht.md) | Betriebsmeldungen für Admins mit einem Bericht, den der Admin selbst weitergibt | Accepted |
 
 ## Quellen zur Form
 

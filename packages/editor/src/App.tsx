@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LeaveGuardProvider, useLeaveGuardState } from "./lib/leave-guard.js";
 import { Menu } from "@ark-ui/react/menu";
 import type { Adapter, NoteView, UnaddressedSection } from "./lib/adapter.js";
+import { useOpenOperationalNotices } from "./lib/operational-notices.js";
 import {
   corpusNoteOf,
   folderTree,
@@ -307,6 +308,7 @@ function Shell(props: {
   /** «Neue Notiz»: the window that asks for the bundle first (NewNote.tsx). */
   const [newNote, setNewNote] = useState(false);
   const mayChangeAnywhere = useMayChangeAnywhere(props.adapter);
+  const openOperationalNotices = useOpenOperationalNotices(props.adapter);
   const [recallOff, setRecallOff] = useState(false);
   const [toast, setToast] = useState<Toast | null>(null);
   const [recent, setRecent] = useState(loadRecentSearches);
@@ -1777,6 +1779,12 @@ function Shell(props: {
         onClick={() => setSettings("bundles")}
       >
         <Icon name="gear" />
+        {/* Open operational notices, admins only (ADR 0065). */}
+        {openOperationalNotices !== undefined && openOperationalNotices > 0 && (
+          <span className="opnotice-count" aria-label={t("ops.openCount", { count: openOperationalNotices })}>
+            {openOperationalNotices}
+          </span>
+        )}
       </button>
       {/* A menu since 2026-11-14; before, the button stepped to the next
           language, so reaching one meant clicking through the others. The

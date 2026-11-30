@@ -856,6 +856,48 @@
   "set.people": "Rollen je Bundle",
   "set.accountability": "Nachvollziehbarkeit",
   "set.lead.accountability": "Was taflux über Personen festhält, wenn sie angemeldet sind. Gilt für alles, was ab jetzt geschrieben wird; ältere Einträge bleiben, wie sie sind.",
+  "set.operational_notices": "Betriebsmeldungen",
+  "set.lead.operational_notices": "Was Server und Index-Dienst in den letzten 90 Tagen bemerkt haben, und ein Bericht für die Entwickler, den du selbst weitergibst.",
+  "ops.sev.error": "Fehler in taflux",
+  "ops.sev.hint": "Hinweis",
+  "ops.sev.knowledge": "Wissensbestand",
+  "ops.ops_tree_refused": "git hat einen Baum abgelehnt, den taflux gebaut hat. Bis zum Neustart des Servers committet dieses Repository über den Index von git. Ein Commit dauert dann bei 100 000 Dateien etwa 188 statt 90 ms.",
+  "ops.ops_check_differs": {
+    "one": "Die rollierende Prüfung fand in «{bundle}» {count} Notiz, die von git abweicht. Das Abschnittsverzeichnis wurde neu eingelesen; den Suchindex repariert «Neu einlesen» unter «Prüfen…» beim Bundle.",
+    "other": "Die rollierende Prüfung fand in «{bundle}» {count} Notizen, die von git abweichen. Das Abschnittsverzeichnis wurde neu eingelesen; den Suchindex repariert «Neu einlesen» unter «Prüfen…» beim Bundle."
+  },
+  "ops.ops_commit_hook": "Commits laufen über den Index von git, weil der Commit-Hook «{hook}» eingerichtet ist. Ein Commit dauert dann bei 100 000 Dateien etwa 188 statt 90 ms.",
+  "ops.ops_commit_gpgsign": "Commits laufen über den Index von git, weil commit.gpgSign gesetzt ist. Ein Commit dauert dann bei 100 000 Dateien etwa 188 statt 90 ms.",
+  "ops.ops_commit_cleanup": "Commits laufen über den Index von git, weil commit.cleanup «{value}» ist. Ein Commit dauert dann bei 100 000 Dateien etwa 188 statt 90 ms.",
+  "ops.ops_commit_encoding": "Commits laufen über den Index von git, weil i18n.commitEncoding «{value}» ist. Ein Commit dauert dann bei 100 000 Dateien etwa 188 statt 90 ms.",
+  "ops.ops_git_unchecked_trees": "Commits laufen über den Index von git, weil dieses git die Bäume nicht prüft, die taflux baut. Ein Commit dauert dann bei 100 000 Dateien etwa 188 statt 90 ms.",
+  "ops.ops_object_format": "Commits laufen über den Index von git, wegen des Objektformats «{value}». Ein Commit dauert dann bei 100 000 Dateien etwa 188 statt 90 ms.",
+  "ops.ops_path_not_nfc": "Ein Pfad steht nicht in der Unicode-Form NFC: Jeder Commit darunter läuft über den Index von git. Ein Commit dauert dann bei 100 000 Dateien etwa 188 statt 90 ms.",
+  "ops.ops_name_case_only": "Ein neuer Name unterschied sich von einem bestehenden nur in der Gross- und Kleinschreibung; der Commit lief über den Index von git.",
+  "ops.ops_doubled_id": {
+    "one": "In «{bundle}» steht {count} Abschnitts-Id doppelt in einer Notiz. In der Notiz beheben; bis dahin behält die Suche den späteren Abschnitt, das Abschnittsverzeichnis den ersten.",
+    "other": "In «{bundle}» stehen {count} Abschnitts-Ids doppelt in einer Notiz. In der Notiz beheben; bis dahin behält die Suche den späteren Abschnitt, das Abschnittsverzeichnis den ersten."
+  },
+  "ops.seen": {
+    "one": "{count}-mal, zuerst {first}, zuletzt {last}",
+    "other": "{count}-mal, zuerst {first}, zuletzt {last}"
+  },
+  "ops.doneAt": "erledigt am {date}",
+  "ops.markDone": "Erledigt",
+  "ops.report": "Bericht für die Entwickler",
+  "ops.reportHint": "Von hier wird nichts gesendet. Kopiere den Bericht oder lade ihn herunter und gib ihn selbst weiter, per E-Mail, Telefon oder wie du die Entwickler erreichst.",
+  "ops.withPaths": "Pfade mitgeben, die ich lesen darf",
+  "ops.copy": "Kopieren",
+  "ops.copied": "Bericht kopiert.",
+  "ops.download": "Herunterladen",
+  "ops.none": "Keine Betriebsmeldungen in den letzten 90 Tagen.",
+  "ops.loading": "Wird geladen…",
+  "ops.failed": "Die Meldungen konnten nicht gelesen werden.",
+  "ops.openCount": {
+    "one": "{count} offene Betriebsmeldung",
+    "other": "{count} offene Betriebsmeldungen"
+  },
+  "srv.operational_notice_unknown": "«{reason}» ist keine Betriebsmeldung.",
   "set.acc.gitT": "Wer in git als Autor steht",
   "set.acc.failed": "Speichern ging nicht.",
   "set.acc.gitP": "Jede Änderung ist ein Commit in git. Dort bleibt sie für immer.",

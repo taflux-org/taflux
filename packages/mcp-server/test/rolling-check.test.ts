@@ -13,6 +13,7 @@ import { NullAuditLog } from "../src/audit.js";
 import { Indexer, type BundleCheckReport } from "../src/indexer/indexer.js";
 import { checkCycleDaysFromEnv, startRollingCheck } from "../src/indexer/rolling-check.js";
 import { BundleFileSystem } from "../src/fs-adapter.js";
+import { operationalNoticesFor, readOperationalNotices } from "../src/operational-notices.js";
 import { loadBundleMap } from "../src/bundle-registry.js";
 
 /**
@@ -133,6 +134,10 @@ describe("the rolling check per bundle (ADR 0064)", () => {
       expect(reports.reduce((n, r) => n + (r.directory?.notes ?? 0), 0)).toBe(whole.directory!.notes);
       expect(reports.reduce((n, r) => n + r.doubled_ids, 0)).toBe(whole.doubled_ids);
 
+      // No notice while everything matches (ADR 0065).
+      await operationalNoticesFor(root).flush();
+      expect((await readOperationalNotices(root)).map((n) => n.reason)).not.toContain("ops_check_differs");
+
       // By hand: a row of X in the search index, a section of X in the directory.
       const x = await idOf(X);
       const y = await idOf(Y);
@@ -156,6 +161,11 @@ describe("the rolling check per bundle (ADR 0064)", () => {
       expect(differing(found, "local")).toBe(1);
       expect(differing(found, "cloud")).toBe(0);
       expect(found.directory).toMatchObject({ differing_notes: 1, repaired: 1 });
+      // The admins learn of it as an error in taflux (ADR 0065).
+      await operationalNoticesFor(root).flush();
+      const notice = (await readOperationalNotices(root)).find((n) => n.reason === "ops_check_differs");
+      expect(notice).toMatchObject({ severity: "error", open: true });
+      expect(notice!.examples[0]!.params).toEqual({ bundle: X, count: 2 });
       const other = await indexer.checkBundle(y);
       expect(differing(other, "local")).toBe(0);
       expect(other.directory?.differing_notes).toBe(0);

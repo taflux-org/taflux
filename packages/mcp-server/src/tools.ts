@@ -19,6 +19,7 @@ import { registerExceptionTools } from "./tools/exceptions.js";
 import { registerRelationTools } from "./tools/relations.js";
 import { registerOverviewTools } from "./tools/overview.js";
 import { registerAdministrationTools } from "./tools/administration.js";
+import { registerOperationalNoticeTools } from "./tools/operational-notices.js";
 import { registerVocabularyTools } from "./tools/vocabulary.js";
 import { fail } from "./tools/result.js";
 import { notReadableError } from "./reader-circle.js";
@@ -240,6 +241,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
   registerExceptionTools(reg, ctx);
   registerOverviewTools(reg, ctx);
   registerAdministrationTools(reg, ctx);
+  registerOperationalNoticeTools(reg, ctx);
   registerVocabularyTools(reg, ctx);
 }
 

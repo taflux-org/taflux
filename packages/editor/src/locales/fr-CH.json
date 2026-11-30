@@ -856,6 +856,48 @@
   "set.people": "Rôles par bundle",
   "set.accountability": "Traçabilité",
   "set.lead.accountability": "Ce que taflux enregistre sur les personnes connectées. S’applique à tout ce qui est écrit dès maintenant ; les entrées plus anciennes restent telles quelles.",
+  "set.operational_notices": "Messages d’exploitation",
+  "set.lead.operational_notices": "Ce que le serveur et le service d’index ont remarqué ces 90 derniers jours, et un rapport pour les développeurs que tu transmets toi-même.",
+  "ops.sev.error": "Erreur dans taflux",
+  "ops.sev.hint": "Indication",
+  "ops.sev.knowledge": "Base de connaissances",
+  "ops.ops_tree_refused": "git a refusé un arbre construit par taflux. Jusqu’au redémarrage du serveur, ce dépôt fait ses commits par l’index de git. Un commit prend alors environ 188 au lieu de 90 ms pour 100 000 fichiers.",
+  "ops.ops_check_differs": {
+    "one": "La vérification tournante a trouvé dans « {bundle} » {count} note qui diffère de git. Le répertoire a été relu ; l’index de recherche se répare avec « Relire » sous « Vérifier… » du bundle.",
+    "other": "La vérification tournante a trouvé dans « {bundle} » {count} notes qui diffèrent de git. Le répertoire a été relu ; l’index de recherche se répare avec « Relire » sous « Vérifier… » du bundle."
+  },
+  "ops.ops_commit_hook": "Les commits passent par l’index de git, car le hook de commit « {hook} » est installé. Un commit prend alors environ 188 au lieu de 90 ms pour 100 000 fichiers.",
+  "ops.ops_commit_gpgsign": "Les commits passent par l’index de git, car commit.gpgSign est défini. Un commit prend alors environ 188 au lieu de 90 ms pour 100 000 fichiers.",
+  "ops.ops_commit_cleanup": "Les commits passent par l’index de git, car commit.cleanup vaut « {value} ». Un commit prend alors environ 188 au lieu de 90 ms pour 100 000 fichiers.",
+  "ops.ops_commit_encoding": "Les commits passent par l’index de git, car i18n.commitEncoding vaut « {value} ». Un commit prend alors environ 188 au lieu de 90 ms pour 100 000 fichiers.",
+  "ops.ops_git_unchecked_trees": "Les commits passent par l’index de git, car ce git ne vérifie pas les arbres construits par taflux. Un commit prend alors environ 188 au lieu de 90 ms pour 100 000 fichiers.",
+  "ops.ops_object_format": "Les commits passent par l’index de git, à cause du format d’objet « {value} ». Un commit prend alors environ 188 au lieu de 90 ms pour 100 000 fichiers.",
+  "ops.ops_path_not_nfc": "Un chemin n’est pas sous la forme Unicode NFC : chaque commit en dessous passe par l’index de git. Un commit prend alors environ 188 au lieu de 90 ms pour 100 000 fichiers.",
+  "ops.ops_name_case_only": "Un nouveau nom ne différait d’un nom existant que par les majuscules et minuscules ; le commit est passé par l’index de git.",
+  "ops.ops_doubled_id": {
+    "one": "Dans « {bundle} », {count} identifiant de section figure deux fois dans une note. À corriger dans la note ; d’ici là, la recherche garde la section postérieure, le répertoire la première.",
+    "other": "Dans « {bundle} », {count} identifiants de section figurent deux fois dans une note. À corriger dans la note ; d’ici là, la recherche garde la section postérieure, le répertoire la première."
+  },
+  "ops.seen": {
+    "one": "{count} fois, d’abord {first}, en dernier {last}",
+    "other": "{count} fois, d’abord {first}, en dernier {last}"
+  },
+  "ops.doneAt": "réglé le {date}",
+  "ops.markDone": "Réglé",
+  "ops.report": "Rapport pour les développeurs",
+  "ops.reportHint": "Rien n’est envoyé d’ici. Copie ou télécharge le rapport et transmets-le toi-même, par e-mail, téléphone ou par le moyen qui te permet de joindre les développeurs.",
+  "ops.withPaths": "Joindre les chemins que j’ai le droit de lire",
+  "ops.copy": "Copier",
+  "ops.copied": "Rapport copié.",
+  "ops.download": "Télécharger",
+  "ops.none": "Aucun message d’exploitation ces 90 derniers jours.",
+  "ops.loading": "Chargement…",
+  "ops.failed": "Les messages n’ont pas pu être lus.",
+  "ops.openCount": {
+    "one": "{count} message d’exploitation ouvert",
+    "other": "{count} messages d’exploitation ouverts"
+  },
+  "srv.operational_notice_unknown": "« {reason} » n’est pas un message d’exploitation.",
   "set.acc.gitT": "Qui figure comme auteur dans git",
   "set.acc.failed": "L’enregistrement a échoué.",
   "set.acc.gitP": "Chaque modification est un commit dans git. Elle y reste pour toujours.",

@@ -856,6 +856,48 @@
   "set.people": "Roles per bundle",
   "set.accountability": "Accountability",
   "set.lead.accountability": "What taflux records about persons when they are signed in. Applies to everything written from now on; older entries stay as they are.",
+  "set.operational_notices": "Operational notices",
+  "set.lead.operational_notices": "What the server and the index service noticed in the last 90 days, and a report for the developers that you pass on yourself.",
+  "ops.sev.error": "Error in taflux",
+  "ops.sev.hint": "Hint",
+  "ops.sev.knowledge": "Knowledge base",
+  "ops.ops_tree_refused": "git refused a tree taflux built. Until the server restarts, this repository commits through git's index. At 100 000 files a commit then takes about 188 instead of 90 ms.",
+  "ops.ops_check_differs": {
+    "one": "The rolling check found {count} note in “{bundle}” differing from git. The directory was read again; the search index is repaired by “Read again” in the bundle's “Check…”.",
+    "other": "The rolling check found {count} notes in “{bundle}” differing from git. The directory was read again; the search index is repaired by “Read again” in the bundle's “Check…”."
+  },
+  "ops.ops_commit_hook": "Commits go through git's index because the commit hook “{hook}” is installed. At 100 000 files a commit then takes about 188 instead of 90 ms.",
+  "ops.ops_commit_gpgsign": "Commits go through git's index because commit.gpgSign is set. At 100 000 files a commit then takes about 188 instead of 90 ms.",
+  "ops.ops_commit_cleanup": "Commits go through git's index because commit.cleanup is “{value}”. At 100 000 files a commit then takes about 188 instead of 90 ms.",
+  "ops.ops_commit_encoding": "Commits go through git's index because i18n.commitEncoding is “{value}”. At 100 000 files a commit then takes about 188 instead of 90 ms.",
+  "ops.ops_git_unchecked_trees": "Commits go through git's index because this git does not check the trees taflux builds. At 100 000 files a commit then takes about 188 instead of 90 ms.",
+  "ops.ops_object_format": "Commits go through git's index because of the object format “{value}”. At 100 000 files a commit then takes about 188 instead of 90 ms.",
+  "ops.ops_path_not_nfc": "A path is not in Unicode form NFC: every commit below it goes through git's index. At 100 000 files a commit then takes about 188 instead of 90 ms.",
+  "ops.ops_name_case_only": "A new name differed from an existing one only in upper and lower case; the commit went through git's index.",
+  "ops.ops_doubled_id": {
+    "one": "In “{bundle}” {count} section id appears twice in a note. Fix it in the note; until then the search keeps the later section, the directory the first.",
+    "other": "In “{bundle}” {count} section ids appear twice in a note. Fix them in the note; until then the search keeps the later section, the directory the first."
+  },
+  "ops.seen": {
+    "one": "{count} time, first {first}, last {last}",
+    "other": "{count} times, first {first}, last {last}"
+  },
+  "ops.doneAt": "marked done {date}",
+  "ops.markDone": "Done",
+  "ops.report": "Report for the developers",
+  "ops.reportHint": "Nothing is sent from here. Copy or download the report and pass it on yourself, by e-mail, phone or however you reach the developers.",
+  "ops.withPaths": "Include the paths I may read",
+  "ops.copy": "Copy",
+  "ops.copied": "Report copied.",
+  "ops.download": "Download",
+  "ops.none": "No operational notices in the last 90 days.",
+  "ops.loading": "Loading…",
+  "ops.failed": "The notices could not be read.",
+  "ops.openCount": {
+    "one": "{count} open operational notice",
+    "other": "{count} open operational notices"
+  },
+  "srv.operational_notice_unknown": "“{reason}” is no operational notice.",
   "set.acc.gitT": "Who stands as author in git",
   "set.acc.failed": "Could not save.",
   "set.acc.gitP": "Every change is a commit in git. It stays there for good.",
