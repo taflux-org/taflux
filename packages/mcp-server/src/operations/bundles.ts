@@ -1,4 +1,5 @@
 import { inboxRoot } from "./inbox.js";
+import { assertNewFolderNames } from "./names.js";
 import { personIsAdmin } from "../roles.js";
 import {
   type RuleScope,
@@ -35,9 +36,22 @@ import {
 } from "../bundle-registry.js";
 import { isKnowledgeFile } from "./notes.js";
 
+/** The last check of a bundle (ADR 0064), as list_bundles shows it to admins. */
+export interface BundleCheckShown {
+  checked_at: string;
+  /** Notes that differed from git, over the spaces and the directory. */
+  differing: number;
+  /** Of them, directory notes read again. */
+  repaired: number;
+  /** Section ids twice in a note. */
+  doubled: number;
+}
+
 export interface BundleNode {
   path: string;
   bundle_id: string;
+  /** Admins only (ADR 0064); absent where never checked or not known here. */
+  check?: BundleCheckShown;
   /** Reader groups in effect here, inherited when this node declares none. */
   readers: string[];
   /** True when the groups are this node's own declaration, not inherited. */
@@ -82,6 +96,8 @@ export interface BundleNode {
 
 export interface ListBundlesResult {
   bundles: BundleNode[];
+  /** Admins only (ADR 0064): the check of the notes outside every bundle. */
+  outside_check?: BundleCheckShown;
   /** Ordinary folders: navigation for people, never a permission boundary. */
   plain_folders: string[];
   groups: string[];
@@ -300,6 +316,9 @@ export async function createBundleOp(
       params: { path: ns },
     });
   }
+  // The folder may exist (it becomes a bundle) or come into being here;
+  // its new parts must follow the rule for new names (ADR 0063).
+  await assertNewFolderNames(fs, ns);
 
   // Bundles do not nest: an inner bundle's index.md would become a plain
   // subdirectory index of the outer one (OKF §8 forbids frontmatter there),

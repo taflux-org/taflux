@@ -78,13 +78,7 @@ export class CachingEmbedder implements EmbedderPort {
 
   private async init(): Promise<void> {
     await this.pool.query("CREATE EXTENSION IF NOT EXISTS vector");
-    await this.pool.query("CREATE SCHEMA IF NOT EXISTS cache");
-    // Fail-closed toward the reading role: a new schema grants nothing to
-    // PUBLIC, and this says so explicitly, so that a later default privilege
-    // cannot open it. Without USAGE on the schema the reader cannot reach
-    // any table in it, whatever rights a table carries.
-    await this.pool.query("REVOKE ALL ON SCHEMA cache FROM PUBLIC");
-    await this.pool.query(revokeReaderSchemaSql("cache"));
+    await ensureCacheSchema(this.pool);
     // Move a cache from before 2026-11-20 (public.embeddings) instead of
     // starting empty: thrown away, it would cost every vector again.
     await this.pool.query(`
@@ -137,15 +131,23 @@ export class CachingEmbedder implements EmbedderPort {
         unique.map((h) => textOf.get(h)!),
         kind,
       );
-      for (let j = 0; j < unique.length; j++) {
-        const h = unique[j]!;
-        const v = vectors[j]!;
-        found.set(h, v);
+      for (let j = 0; j < unique.length; j++) found.set(unique[j]!, vectors[j]!);
+      // In groups of EMBEDDING_CACHE_INSERT_BATCH, one statement each. Until
+      // 2026-11-29 one INSERT per vector: the first pass over 10 000 notes
+      // (40 000 sections) sent 40 000 statements, 5.8 s of its 41 s.
+      for (let j = 0; j < unique.length; j += EMBEDDING_CACHE_INSERT_BATCH) {
+        const part = unique.slice(j, j + EMBEDDING_CACHE_INSERT_BATCH);
         await this.pool.query(
           `INSERT INTO cache.embeddings (input_hash, model, prep_version, vector)
-           VALUES ($1, $2, $3, $4::halfvec)
+           SELECT k.h, $1::text, $2::integer, k.v::halfvec
+             FROM unnest($3::text[], $4::text[]) AS k(h, v)
            ON CONFLICT DO NOTHING`,
-          [h, this.modelKey(), EMBEDDING_PREP_VERSION, `[${v.join(",")}]`],
+          [
+            this.modelKey(),
+            EMBEDDING_PREP_VERSION,
+            part,
+            part.map((h) => `[${found.get(h)!.join(",")}]`),
+          ],
         );
       }
     }
@@ -165,6 +167,21 @@ export class CachingEmbedder implements EmbedderPort {
     if (this.ownsPool) await this.pool.end();
   }
 
+  /**
+   * «Vektoren neu berechnen» for one bundle (ADR 0064): forgets the cached
+   * vectors of these model inputs only, so the next pass over the bundle
+   * asks the model again for them and for no other text.
+   */
+  async forgetInputs(texts: readonly string[]): Promise<number> {
+    await this.ready;
+    if (texts.length === 0) return 0;
+    const res = await this.pool.query(
+      "DELETE FROM cache.embeddings WHERE model = $1 AND input_hash = ANY($2)",
+      [this.modelKey(), [...new Set(texts.map(inputHash))]],
+    );
+    return res.rowCount ?? 0;
+  }
+
   async forgetModel(): Promise<number> {
     await this.ready;
     const res = await this.pool.query(
@@ -174,6 +191,45 @@ export class CachingEmbedder implements EmbedderPort {
     return res.rowCount ?? 0;
   }
 }
+
+/**
+ * The schema `cache`, closed to the reading role. Used by the vector cache
+ * and the edge cache (ADR 0053), whose pools start at the same moment in
+ * one index service. `CREATE SCHEMA IF NOT EXISTS` is not safe against a
+ * second session doing the same: the loser fails with a unique violation
+ * (seen 2026-11-28 in the tests, after the edge cache came; the vector
+ * cache's start then failed for good, and with it every pass). So both
+ * take the same advisory lock for the transaction: the second waits, then
+ * finds the schema there.
+ *
+ * Fail-closed toward the reading role: a new schema grants nothing to
+ * PUBLIC, and this says so explicitly, so that a later default privilege
+ * cannot open it. Without USAGE on the schema the reader cannot reach any
+ * table in it, whatever rights a table carries.
+ */
+export async function ensureCacheSchema(pool: pg.Pool): Promise<void> {
+  const c = await pool.connect();
+  try {
+    await c.query("BEGIN");
+    await c.query("SELECT pg_advisory_xact_lock(hashtext('taflux-cache-schema'))");
+    await c.query("CREATE SCHEMA IF NOT EXISTS cache");
+    await c.query("REVOKE ALL ON SCHEMA cache FROM PUBLIC");
+    await c.query(revokeReaderSchemaSql("cache"));
+    await c.query("COMMIT");
+  } catch (err) {
+    await c.query("ROLLBACK").catch(() => undefined);
+    throw err;
+  } finally {
+    c.release();
+  }
+}
+
+/**
+ * Vectors per INSERT when the cache stores new ones. A vector of 4096
+ * dimensions is about 40 KB as text; 200 of them keep a statement near
+ * 8 MB.
+ */
+const EMBEDDING_CACHE_INSERT_BATCH = 200;
 
 function inputHash(text: string): string {
   return createHash("sha256").update(text, "utf8").digest("hex");

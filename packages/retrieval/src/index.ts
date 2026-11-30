@@ -5,6 +5,7 @@ export {
   EMBEDDING_PREP_VERSION,
   type PostgresVecIndexOptions,
   type NoteRows,
+  type FullWrite,
   type QueryExplain,
   type FtsSettings,
   FTS_LANGUAGES,
@@ -19,10 +20,12 @@ export {
   CATALOG_REPO_MAIN,
   CATALOG_LAYOUT,
   type CatalogNote,
+  type BundleCheck,
   type CatalogSection,
   type CatalogLink,
   type CatalogTerm,
   type CatalogChange,
+  type CatalogFullWrite,
   type CatalogSectionRow,
   type CatalogFind,
   type CatalogFindRow,
@@ -70,4 +73,11 @@ export {
   RRF_K,
   type RankedList,
 } from "./rrf.js";
-export { entriesForNote, edgesForNote } from "./entries.js";
+export {
+  entriesForNote,
+  edgesForNote,
+  unresolvedEdgesForNote,
+  resolveEdges,
+  type UnresolvedEdge,
+} from "./entries.js";
+export { EdgeCache, EDGE_CACHE_FORMAT, type EdgeCacheKey, type EdgeCacheRow } from "./edge-cache.js";

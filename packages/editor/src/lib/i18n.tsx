@@ -185,7 +185,7 @@ const VALUE_LABEL: Record<Locale, Record<string, string>> = {
     unconfirmed: "nicht_bestätigt",
     confirmed: "bestätigt",
     confirmed_other_text: "bestätigt_andere_fassung",
-    asked: "maschine_fragt",
+    asked: "agent_fragt",
     never: "nie_geprüft",
     outdated: "andere_fassung",
     stale: "vor_stichtag",
@@ -209,10 +209,10 @@ const VALUE_LABEL: Record<Locale, Record<string, string>> = {
     unconfirmed: "non_confermato",
     confirmed: "confermato",
     confirmed_other_text: "confermato_altra_versione",
-    asked: "macchina_chiede",
+    asked: "agente_chiede",
     never: "mai_verificato",
     outdated: "altra_versione",
-    stale: "scaduto",
+    stale: "prima_del_riferimento",
     withdrawn: "ritirato",
     contradiction: "contraddizione",
   },
@@ -233,11 +233,12 @@ const VALUE_LABEL: Record<Locale, Record<string, string>> = {
     unconfirmed: "non_confirmé",
     confirmed: "confirmé",
     confirmed_other_text: "confirmé_autre_version",
-    asked: "machine_demande",
+    asked: "agent_demande",
     never: "jamais_vérifié",
     outdated: "autre_version",
-    stale: "périmé",
+    stale: "avant_la_référence",
     withdrawn: "retiré",
+    contradiction: "contradiction",
   },
 };
 
@@ -318,7 +319,7 @@ const AXIS_LABEL: Record<Locale, Record<string, string>> = {
   "en-US": {
     kind: "Kind",
     classification: "Classification",
-    validity: "Valid",
+    validity: "Validity",
     bindingness: "Bindingness",
     maintenance: "Maintenance",
     reviewed: "Reviewed",
@@ -435,6 +436,12 @@ export const KEY_ALIASES = buildAliases({
  */
 const VALUE_EXTRA_ALIASES: Record<string, readonly string[]> = {
   unconfirmed: ["offen", "aperto", "ouvert"],
+  // Until 2026-11-30 «Maschine» where the rest of the interface says
+  // «Agent» (glossar-de-en.md, I-20); the old forms still find it.
+  asked: ["maschine_fragt", "macchina_chiede", "machine_demande"],
+  // Until 2026-11-30 «expired» in Italian and French, but `stale` means
+  // confirmed before the cut-off date (glossar-de-en.md, I-15).
+  stale: ["scaduto", "périmé"],
 };
 
 export const VALUE_ALIASES = buildAliases({

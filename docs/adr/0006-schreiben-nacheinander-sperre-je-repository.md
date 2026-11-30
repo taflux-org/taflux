@@ -20,7 +20,7 @@ Schreibvorgängen:
 
 Geschrieben wird von mehreren Prozessen: Agent-Server, Editor-Server und der
 Ablauf der Quarantäne (`taflux-expire-quarantine`), im Compose-Verbund in
-getrennten Containern auf demselben Ordner. Der Index-Service (ADR 0007)
+getrennten Containern auf demselben Ordner. Der Indexdienst (ADR 0007)
 liest nur, was als Commit ankommt; verlöre das Schreiben Änderungen, käme
 das nie in der Suche an, ohne dass es jemand merkt.
 

@@ -20,6 +20,13 @@ export interface FileSystemPort {
    * about 10 ms per call at 2000 notes). Without it, `listFiles` is used.
    */
   listNamed?(name: string): Promise<string[]>;
+  /**
+   * Optional: the names of the folders directly in a folder, spelled as on
+   * disk ([] when it does not exist). Lets a new folder name be told from
+   * an existing one without listing every file below (ADR 0063). Without
+   * it, `listFiles` is used.
+   */
+  listDirs?(dir: string): Promise<string[]>;
 }
 
 export interface GitPort {

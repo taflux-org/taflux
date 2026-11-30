@@ -198,7 +198,7 @@ describe("the review view shows every queue row, grouped by document", () => {
     }
     expect(document.querySelectorAll(".grp").length).toBe(ALL.length);
     for (const label of [
-      "A machine is asking",
+      "An agent is asking",
       "Never reviewed",
       "Reviewed, but not this version",
       "Not confirmed since the cut-off",

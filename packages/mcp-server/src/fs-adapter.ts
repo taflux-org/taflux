@@ -182,6 +182,31 @@ export class BundleFileSystem implements FileSystemPort {
       .sort();
   }
 
+  /**
+   * The folders directly in `dir`, as `readdir` spells them: on macOS a
+   * path in other upper and lower case reaches the same folder, so only
+   * the names read here tell `Projekte` from `projekte` (ADR 0063). Same
+   * rules as `walk`: `.git` and `node_modules` left out, symbolic links
+   * not listed.
+   */
+  async listDirs(dir: string): Promise<string[]> {
+    const abs = this.confine(dir === "" ? "." : dir);
+    let entries;
+    try {
+      entries = await readdir(abs, { withFileTypes: true });
+    } catch (err) {
+      if (isEnoent(err)) return [];
+      throw err;
+    }
+    return entries
+      .filter(
+        (e) =>
+          e.isDirectory() && e.name !== ".git" && e.name !== "node_modules",
+      )
+      .map((e) => e.name)
+      .sort();
+  }
+
   private async walk(absDir: string, out: string[], only?: string): Promise<void> {
     let entries;
     try {

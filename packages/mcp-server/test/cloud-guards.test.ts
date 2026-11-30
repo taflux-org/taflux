@@ -99,7 +99,9 @@ let local: TestDatabase;
 let cloud: TestDatabase;
 let lines: string[];
 
-function newIndexer(opts: { breakFirstFilterForTest?: boolean } = {}): Indexer {
+function newIndexer(
+  opts: { breakFirstFilterForTest?: boolean; git?: SystemGit } = {},
+): Indexer {
   return new Indexer({
     git: new SystemGit(bundle.root),
     embedder: new HashingEmbedder(64),
@@ -292,6 +294,34 @@ describe("Absicherung 2: the nightly comparison with git", () => {
       expect(await sectionIds(local.url)).toEqual(
       expect.arrayContaining([OPEN, SECRET]),
     );
+    } finally {
+      await indexer.close();
+    }
+  });
+
+  it("reads the files with one batch, not one git show each", async () => {
+    const git = new SystemGit(bundle.root);
+    const indexer = newIndexer({ git });
+    try {
+      await indexer.sync();
+      const shown: string[] = [];
+      const batched: string[] = [];
+      const show = git.show.bind(git);
+      const showMany = git.showMany.bind(git);
+      git.show = async (sha: string, path: string) => {
+        shown.push(path);
+        return show(sha, path);
+      };
+      git.showMany = async (sha: string, paths: readonly string[]) => {
+        batched.push(...paths);
+        return showMany(sha, paths);
+      };
+      expect(await indexer.reconcile()).toEqual([
+        { space: "cloud", checked: 2, deleted: 0, edges: 0 },
+      ]);
+      expect(shown).not.toContain(FILE);
+      expect(shown).not.toContain(OTHER_FILE);
+      expect(batched).toEqual(expect.arrayContaining([FILE, OTHER_FILE]));
     } finally {
       await indexer.close();
     }

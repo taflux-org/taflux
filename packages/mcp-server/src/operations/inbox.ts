@@ -26,6 +26,7 @@ import { filesToRead } from "../directory.js";
 import { everyReaderCanFollow, loadBundleMap } from "../bundle-registry.js";
 import { isKnowledgeFile, parseForWrite, readView } from "./notes.js";
 import { actingRights, splitByReadable } from "./acting-rights.js";
+import { assertNewFileName, assertNewFolderNames } from "./names.js";
 import {
   composeExtraNote,
   loadVocabulary,
@@ -120,6 +121,10 @@ export async function resolvePlacement(
       ...(contradicts ? { ignored_target: wanted } : {}),
     };
   }
+
+  // A new note: its name must follow the rule for new names (ADR 0063).
+  // Only the name counts; the folder is the inbox, chosen below.
+  assertNewFileName(requestedFile);
 
   const general = inboxRoot(bundles);
   const target =
@@ -256,6 +261,9 @@ export async function fileNoteOp(
       { reason: "file_outside_bundles", params: { folder: String(toNs) } },
     );
   }
+  // A folder that does not exist yet comes into being here: its name must
+  // follow the rule for new names (ADR 0063). The note keeps its own name.
+  await assertNewFolderNames(fs, toNs);
 
   // The repo root has an empty path; joining it with a slash would produce
   // an absolute path.

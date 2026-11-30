@@ -79,7 +79,8 @@ export function registerConfirmationTools(
     },
   );
 
-  // The "free" exit from quarantine (Befreien ≠ Bestätigen): the section enters
+  // The "free" exit from quarantine (Befreien ≠ Bestätigen; the interface says
+  // «Release» / «Freigeben», glossar-de-en.md, I-25): the section enters
   // the ordinary review cycle unconfirmed. A separate tool from confirm_section
   // because freeing vouches for nothing, while confirming vouches fully.
   reg(

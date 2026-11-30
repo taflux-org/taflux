@@ -16,6 +16,7 @@ import { Indexer } from "./indexer.js";
 import { InProcessIndexService } from "./in-process.js";
 import { indexerClientFromEnv } from "./client.js";
 import { POLL_EVERY_MS } from "./service.js";
+import { checkCycleDaysFromEnv } from "./rolling-check.js";
 import { AUDIT_DIR } from "../audit.js";
 import { COUNT_REQUESTS_FILE, DeferredCountService } from "./deferred-counts.js";
 import type { IndexService } from "./port.js";
@@ -230,6 +231,7 @@ function buildWiring(input: WiringInput): IndexWiring {
   });
   const service = new InProcessIndexService(indexer);
   service.startPolling(POLL_EVERY_MS);
+  service.startRollingCheck(checkCycleDaysFromEnv());
   return { service, ownUrl: url, close: () => service.close() };
 }
 

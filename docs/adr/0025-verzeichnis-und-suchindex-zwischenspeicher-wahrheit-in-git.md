@@ -2,7 +2,10 @@
 
 ## Status
 
-Accepted, 2026-11-21.
+Accepted, 2026-11-21. Punkt 2 (Vergleich aller Dateien nach jedem kleinen
+Lauf) superseded by
+[ADR 0064](0064-rollierende-konsistenzpruefung-je-bundle.md), 2026-11-30:
+nach einem kleinen Lauf nur die geschriebenen Bundles.
 
 ## Context
 
@@ -24,7 +27,7 @@ Wie ein Zwischenspeicher falsch werden kann:
 
 ### Out of Scope
 
-Schreiben in git regelt ADR 0026. Den Konsistenz-Check regelt ADR 0027.
+Schreiben in git regelt ADR 0026. Die Konsistenzprüfung regelt ADR 0027.
 
 ## Decision
 
@@ -65,7 +68,7 @@ Schreiben in git regelt ADR 0026. Den Konsistenz-Check regelt ADR 0027.
 - Ein Fehler im Zwischenspeicher zeigt höchstens den Stand eines älteren
   Commits, nie erfundenen Inhalt, und ist mit «Index neu bauen» behoben.
 - Wer die Berechnung ändert und die Formatnummer nicht erhöht, wird vom
-  Test angehalten; der Konsistenz-Check (ADR 0027) findet es im Betrieb.
+  Test angehalten; die Konsistenzprüfung (ADR 0027) findet es im Betrieb.
 - Eine neue Formatnummer kostet ein ganzes Neu-Einlesen (ADR 0028).
 - Neu zu entscheiden, wenn der Text der Notizen in der Datenbank zur
   Wahrheit werden soll ([`further_dev/text-nur-einmal-in-der-datenbank.md`](../further_dev/text-nur-einmal-in-der-datenbank.md)).

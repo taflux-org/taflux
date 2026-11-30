@@ -131,7 +131,12 @@ export function registerSectionTools(
           .min(1)
           .describe(
             "Repo-relative path to the target note, ending in .md " +
-              "(e.g. internal/tmp/summary.md). Created if it does not exist.",
+              "(e.g. internal/tmp/summary.md). Created if it does not exist; " +
+              "then only its name counts (the folder is the inbox of " +
+              "target_bundle), and a new name uses only a-z, 0-9, - and _, " +
+              "starts and ends with a letter or digit, at most 60 " +
+              "characters, then .md (ADR 0063). Existing notes keep their " +
+              "names.",
           ),
         title: z
           .string()

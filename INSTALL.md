@@ -46,6 +46,37 @@ taflux weigert sich zu starten, wenn dieser Ordner kein Git-Repository ist —
 jeder Schreibvorgang endet in einem Commit, gegen ein gewoehnliches Verzeichnis
 kann das nicht funktionieren.
 
+Beim Start setzt taflux im Repository `feature.manyFiles=true`, wenn dort
+kein eigener Wert steht (ADR 0060): git ist damit bei vielen Dateien
+schneller. Auf macOS zusaetzlich `TAFLUX_GIT_FSMONITOR=true` setzen: dann
+auch `core.fsmonitor=true`, ein Dienst von git, der sich merkt, welche
+Dateien sich geaendert haben (gemessen bei 100 000 Dateien: git je
+Schreibvorgang 120 statt 330 ms). Unter Linux gibt es ihn nicht.
+
+taflux committet ohne den Index von git (ADR 0062): Es baut den Commit aus
+den geaenderten Ordnern und traegt danach nur die geaenderten Dateien in den
+Index ein. Das braucht bei vielen Dateien weniger Zeit als `git commit`.
+Waehrend eines Commits haelt taflux die Sperrdatei `.git/index.lock`, wie
+`git commit` es tut: Ein Commit von Hand genau in diesem Moment scheitert mit
+«index.lock: File exists» und gelingt beim naechsten Versuch. Hat das
+Repository einen Hook fuer Commits (`pre-commit`, `prepare-commit-msg`,
+`commit-msg`, `post-commit`), `commit.gpgSign` oder einen eigenen Wert fuer
+`commit.cleanup`, committet taflux wie bisher mit `git commit` und schreibt
+den Grund einmal ins Betriebsprotokoll («commits through git's index»).
+Eine solche Einstellung gilt ab dem naechsten Start; ein Hook ab dem
+naechsten Commit.
+
+Stuerzt taflux mitten in einem Commit ab (wie `git commit` in diesem Moment),
+bleibt `.git/index.lock` liegen, und Schreibvorgaenge scheitern mit «index.lock:
+File exists». Nichts Committetes geht verloren. Reparatur, wenn kein taflux
+und kein git mehr laeuft:
+
+    rm .git/index.lock
+    git reset -q      # Index = letzter Commit; die Dateien bleiben, wie sie sind
+    git status        # was hier steht, wurde nicht mehr committet
+
+Eine solche Datei von Hand committen oder mit `git restore <datei>` verwerfen.
+
 **Zum Ausprobieren statt einer leeren Basis: die Demo-Daten.** Im Projekt:
 
     pnpm demo           # baut und erzeugt ./demo neu (Git-Repo mit Historie)
@@ -187,7 +218,9 @@ Klient kann sich seine Rolle nicht selbst aussuchen.
 ### Rollen je Bundle (mit Anmeldung, ADR 0014)
 
 Mit Anmeldung (Dev-Login oder IdP) gilt je Bundle, was im Manifest
-`.taflux.yaml` steht. Alle Rollen sind Gruppen aus dem IdP:
+`.taflux.yaml` steht, und zwar am letzten Commit (ADR 0060): Ein Manifest
+oder `schema/roles.md`, von Hand geaendert, gilt erst, wenn es committet
+ist. Alle Rollen sind Gruppen aus dem IdP:
 
 - `readers`: duerfen lesen.
 - `maintainers`: duerfen aendern (schreiben, loeschen, umbauen, ablegen,

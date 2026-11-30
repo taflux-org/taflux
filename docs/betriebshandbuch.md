@@ -407,7 +407,7 @@ Ein Sonderfall bleibt: Ändert ein Mensch die Stufe auf einem Abschnitt, der noc
 nie bestätigt war, entsteht der Zeitstempel ebenfalls. Beim **Anlegen** eines
 Abschnitts dagegen nicht — anlegen ist keine Entscheidung über eine bestehende
 Stufe, und andernfalls wäre jede frisch geschriebene Notiz sofort cloud-fähig. Ändert sich der **Text** nach der Bestätigung,
-passt der mitgeschriebene Anker (`reviewed_body_hash`) nicht mehr, und der
+passt der mitgeschriebene Anker (`hash` im Eintrag unter `verified`) nicht mehr, und der
 Abschnitt gilt als *bestätigt, aber nicht für diese Fassung*.
 
 Zwei Folgen davon im Betrieb:

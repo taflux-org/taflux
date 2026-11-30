@@ -168,8 +168,9 @@ einzigen zusätzlichen Anfrage ausrechnen.
 
 ## Bestaetigungsanker
 
-Das Feld `reviewed_body_hash`, ein sha256 über den Text, wie er im Moment der
-Bestätigung stand.
+Das Feld `hash` im Eintrag unter `verified` (`VerifiedEntry`: `by`, `at`, `hash`), ein
+sha256 über den Text, wie er im Moment der Bestätigung stand (`anchorHash`). Bis
+zum Format taflux-okf/1 hiess es `reviewed_body_hash`.
 
 `last_reviewed` sagt, **wann** bestätigt wurde. Es sagt nicht, **was**. Ein im
 März bestätigter und im Juni geänderter Abschnitt trüge sonst eine
@@ -444,8 +445,8 @@ Grund, warum eine Umstellung von einem Raum auf zwei ohne Vorkehrung am ersten
 Tag einen leeren Cloud-Index ergibt — siehe Betriebshandbuch, Migrationsmodus.
 
 Geschrieben wird er nur auf dem menschlichen Pfad — und dort **vom Server**, nie
-aus einem Aufruf entgegengenommen. Dasselbe gilt für `last_reviewed` und
-[`reviewed_body_hash`](#bestaetigungsanker): Alle drei halten fest, dass ein
+aus einem Aufruf entgegengenommen. Dasselbe gilt für den Eintrag unter
+[`verified`](#bestaetigungsanker), aus dem `last_reviewed` abgeleitet wird: Beide halten fest, dass ein
 Mensch etwas getan hat, und ein Wert, den ein Aufrufer wählen kann, ist ein Wert,
 den ein Aufrufer falsch setzen kann. `confirm_section` setzt allein die Stufe,
 ohne den Inhalt neu zu prüfen; es ist der Weg, einen Anhebungsvorschlag zu

@@ -5,7 +5,9 @@
 Accepted, 2026-11-22. Supersedes ADR 0028, Punkt 2 (soweit er jede
 Änderung unter `schema/` betrifft). Punkt 1, Zeile `schema/vocabulary.md`,
 superseded by ADR 0034 (am selben Tag: eine Änderung am Vokabular schreibt
-nur noch die Metadaten-Kopie).
+nur noch die Metadaten-Kopie). Punkt 1, Zeile Bundle-Manifest, superseded by
+[ADR 0055](0055-voller-lauf-je-bundle-bei-einer-manifest-aenderung.md)
+(2026-11-29: eine Änderung an einem Manifest liest nur dieses Bundle neu).
 
 ## Context
 
@@ -45,8 +47,8 @@ Indexdienst läuft, regelt dieser Entscheid nicht.
 2. Ein Neu-Einlesen wird nie aufgeschoben: kein Pausieren, keine Frage
    «jetzt oder heute Nacht», kein Neu-Einlesen nur auf Anfrage oder nach
    Plan.
-3. Ob eine Abhängigkeit übersehen wurde, zeigt der Konsistenz-Check (ADR
-   0027): er rechnet Suchindex und Verzeichnis aus git und vergleicht.
+3. Ob eine Abhängigkeit übersehen wurde, zeigt die Konsistenzprüfung (ADR
+   0027): Sie rechnet Suchindex und Verzeichnis aus git und vergleicht.
 
 ## Considered Options
 

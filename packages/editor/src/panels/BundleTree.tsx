@@ -2,6 +2,8 @@ import { useCallback, useEffect, useId, useState } from "react";
 import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
 import { errorText, type Adapter } from "../lib/adapter.js";
 import { useI18n, type I18n } from "../lib/i18n.js";
+import { newFolderNameProblem } from "../lib/names.js";
+import { BundleMaintenance, type BundleCheckShown } from "./BundleMaintenance.js";
 import { useIsAdmin } from "../lib/bundle-rights.js";
 
 /**
@@ -30,6 +32,8 @@ export interface BundleNode {
   readable?: boolean;
   /** The general inbox: no target for a new note, no filing destination. */
   general_inbox?: boolean;
+  /** The last check of the bundle (ADR 0064); admins only, absent if never. */
+  check?: BundleCheckShown;
 }
 
 export interface InboxEntry {
@@ -124,7 +128,11 @@ export function BundleTree(props: BundleTreeProps): JSX.Element {
   const [inbox, setInbox] = useState<InboxEntry[]>([]);
   const [creatingUnder, setCreatingUnder] = useState<string | null>(null);
   // A new bundle is the admin's (ADR 0014): greyed out for everyone else.
-  const admin = useIsAdmin(adapter) !== false;
+  const isAdmin = useIsAdmin(adapter);
+  const admin = isAdmin !== false;
+  // «Prüfen…» per bundle (ADR 0064): shown to admins only, not greyed out
+  // for others: the numbers are about the operation.
+  const [maintaining, setMaintaining] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -241,6 +249,15 @@ export function BundleTree(props: BundleTreeProps): JSX.Element {
             >
               {t("bt.addFolder")}
             </button>
+            {isAdmin === true && (
+              <button
+                className="btn-tiny"
+                title={t("bm.openTitle")}
+                onClick={() => setMaintaining(row.path)}
+              >
+                {t("bm.open")}
+              </button>
+            )}
           </div>
         ) : (
           <div
@@ -271,6 +288,17 @@ export function BundleTree(props: BundleTreeProps): JSX.Element {
             </div>
           ))}
         </>
+      )}
+
+      {maintaining !== null && (
+        <BundleMaintenance
+          adapter={adapter}
+          path={maintaining}
+          check={bundles.find((b) => b.path === maintaining)?.check}
+          onClose={() => setMaintaining(null)}
+          onDone={load}
+          onToast={onToast}
+        />
       )}
 
       {creatingUnder !== null && (
@@ -431,6 +459,14 @@ function NewFolderDialog(props: {
 
   const submit = async (): Promise<void> => {
     if (!name.trim()) return;
+    // The name typed here is a new folder: it follows the rule for new
+    // names (ADR 0063), also for a plain folder, which a later note would
+    // otherwise be refused into.
+    const problem = newFolderNameProblem(name.trim(), []);
+    if (problem) {
+      props.onToast(t("srv.folder_name_invalid", problem), true);
+      return;
+    }
     if (kind === "plain") {
       // A plain folder comes into existence with its first note.
       props.onToast(t("bt.plainCreated", { path: fullPath }));

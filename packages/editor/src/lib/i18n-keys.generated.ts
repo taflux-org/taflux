@@ -212,9 +212,28 @@ export type Key =
   | "ba.check"
   | "ba.checking"
   | "ba.checkTitle"
-  | "ba.checkOk"
-  | "ba.checkFound"
   | "ba.checkFailed"
+  | "ba.checkStarted"
+  | "ba.checkOff"
+  | "bm.open"
+  | "bm.openTitle"
+  | "bm.title"
+  | "bm.never"
+  | "bm.lastOk"
+  | "bm.last"
+  | "bm.differ"
+  | "bm.repaired"
+  | "bm.doubled"
+  | "bm.check"
+  | "bm.reindex"
+  | "bm.reindexTitle"
+  | "bm.reembed"
+  | "bm.reembedTitle"
+  | "bm.busy"
+  | "bm.close"
+  | "bm.reindexed"
+  | "bm.reembedded"
+  | "bm.failed"
   | "ba.rebuildFailed"
   | "ba.reindexed"
   | "ba.notesN"
@@ -725,6 +744,37 @@ export type Key =
   | "set.people"
   | "set.accountability"
   | "set.lead.accountability"
+  | "set.operational_notices"
+  | "set.lead.operational_notices"
+  | "ops.sev.error"
+  | "ops.sev.hint"
+  | "ops.sev.knowledge"
+  | "ops.ops_tree_refused"
+  | "ops.ops_check_differs"
+  | "ops.ops_full_pass_stopped"
+  | "ops.ops_commit_hook"
+  | "ops.ops_commit_gpgsign"
+  | "ops.ops_commit_cleanup"
+  | "ops.ops_commit_encoding"
+  | "ops.ops_git_unchecked_trees"
+  | "ops.ops_object_format"
+  | "ops.ops_path_not_nfc"
+  | "ops.ops_name_case_only"
+  | "ops.ops_doubled_id"
+  | "ops.seen"
+  | "ops.doneAt"
+  | "ops.markDone"
+  | "ops.report"
+  | "ops.reportHint"
+  | "ops.withPaths"
+  | "ops.copy"
+  | "ops.copied"
+  | "ops.download"
+  | "ops.none"
+  | "ops.loading"
+  | "ops.failed"
+  | "ops.openCount"
+  | "srv.operational_notice_unknown"
   | "set.acc.gitT"
   | "set.acc.failed"
   | "set.acc.gitP"
@@ -868,6 +918,7 @@ export type Key =
   | "srv.readers_empty"
   | "srv.group_undeclared"
   | "srv.bundle_not_readable"
+  | "srv.bundle_unknown"
   | "srv.directory_unavailable"
   | "srv.file_outside_bundles"
   | "srv.file_target_exists"
@@ -1058,6 +1109,9 @@ export type Key =
   | "nn.noBundles"
   | "srv.target_required"
   | "srv.target_unknown"
+  | "srv.file_name_invalid"
+  | "srv.folder_name_invalid"
+  | "srv.inbox_name_taken"
   | "srv.target_inbox_taken"
   | "srv.role_missing_maintainer"
   | "srv.role_missing_confirmer"
@@ -1331,7 +1385,15 @@ export interface ParamMap {
   "bp.waits": { readers: string | number };
   "bp.readBy": { readers: string | number };
   "del.onlyOmissions": { n: string | number; total: string | number };
-  "ba.checkFound": { notes: string | number; ids: string | number };
+  "ba.checkStarted": { count: number };
+  "bm.title": { path: string | number };
+  "bm.lastOk": { date: string | number };
+  "bm.last": { date: string | number };
+  "bm.differ": { count: number };
+  "bm.repaired": { count: number };
+  "bm.doubled": { count: number };
+  "bm.reindexed": { path: string | number };
+  "bm.reembedded": { count: number; path: string | number };
   "ba.reindexed": { notes: string | number; sections: string | number };
   "ba.notesN": { count: number };
   "ba.sectionsN": { count: number };
@@ -1441,6 +1503,16 @@ export interface ParamMap {
   "quar.proposalTitle": { target: string | number };
   "quar.proposalFor": { target: string | number };
   "quar.proposalReason": { reason: string | number };
+  "ops.ops_check_differs": { count: number; bundle: string | number };
+  "ops.ops_commit_hook": { hook: string | number };
+  "ops.ops_commit_cleanup": { value: string | number };
+  "ops.ops_commit_encoding": { value: string | number };
+  "ops.ops_object_format": { value: string | number };
+  "ops.ops_doubled_id": { count: number; bundle: string | number };
+  "ops.seen": { count: number; first: string | number; last: string | number };
+  "ops.doneAt": { date: string | number };
+  "ops.openCount": { count: number };
+  "srv.operational_notice_unknown": { reason: string | number };
   "set.cycle.would": {
     count: number;
     due: string | number;
@@ -1557,6 +1629,7 @@ export interface ParamMap {
   "srv.readers_empty": { bundle: string | number };
   "srv.group_undeclared": { group: string | number };
   "srv.bundle_not_readable": { path: string | number };
+  "srv.bundle_unknown": { path: string | number };
   "srv.file_outside_bundles": { folder: string | number };
   "srv.file_target_exists": { file: string | number };
   "srv.file_referenced": {
@@ -1694,6 +1767,18 @@ export interface ParamMap {
   };
   "nn.created": { file: string | number };
   "srv.target_unknown": { target: string | number };
+  "srv.file_name_invalid": {
+    name: string | number;
+    suggestion: string | number;
+  };
+  "srv.folder_name_invalid": {
+    name: string | number;
+    suggestion: string | number;
+  };
+  "srv.inbox_name_taken": {
+    file: string | number;
+    suggestion: string | number;
+  };
   "srv.target_inbox_taken": {
     folder: string | number;
     target: string | number;

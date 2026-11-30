@@ -44,6 +44,7 @@ import type {
   QueryResult,
 } from "@taflux/knowledge-store";
 import { resolvePlacement } from "./inbox.js";
+import { freeNameBeside } from "./names.js";
 import { proposerMayConfirm, scopeAdmits } from "./relation-guards.js";
 import {
   derivedOf,
@@ -478,6 +479,22 @@ export async function createSectionOp(
       `${targetFile} is already waiting for a person to review it; put the ` +
         "section in a new note.",
       { reason: "inbox_note_exists", params: { file: targetFile } },
+    );
+  }
+  // A new note whose name is taken in the inbox: before 2026-11-30 the
+  // section went into the waiting note, someone else's text, without a
+  // word (ADR 0063). Refused, with a free name; the editor takes it.
+  if (!isNew && placement.routed) {
+    const suggestion = (await freeNameBeside(fs, targetFile)).replace(
+      /^.*\//,
+      "",
+    );
+    throw new WriteRuleError(
+      `a note ${targetFile} is already waiting in the inbox, and this call ` +
+        `creates a new note. For a new note give another name, for example ` +
+        `"${suggestion}". To add a section to the waiting note, give its ` +
+        `path as file: "${targetFile}".`,
+      { reason: "inbox_name_taken", params: { file: targetFile, suggestion } },
     );
   }
   let newTitle: { title?: string; dropped?: "same_as_heading" } | undefined;

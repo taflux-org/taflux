@@ -22,6 +22,8 @@ import {
   MAX_SEARCH_CACHE_MINUTES,
   saveSearchCacheMinutes,
 } from "../lib/preferences.js";
+import { OperationalNoticesPanel } from "./OperationalNoticesPanel.js";
+import { useOpenOperationalNotices } from "../lib/operational-notices.js";
 
 /**
  * Settings and administration in one modal with its own search. The search
@@ -46,6 +48,7 @@ export type SettingsCategory =
   | "people"
   | "review"
   | "accountability"
+  | "operational_notices"
   | "language"
   | "find"
   | "profile";
@@ -96,6 +99,10 @@ const GROUPS: { group: Key; items: { id: SettingsCategory; kw: string }[] }[] =
         {
           id: "accountability",
           kw: "nachvollziehbarkeit git autor pseudonym protokoll audit person datenschutz frist",
+        },
+        {
+          id: "operational_notices",
+          kw: "betriebsmeldungen meldung fehler hinweis bericht entwickler notice notices report error hint rapport segnalazione",
         },
       ],
     },
@@ -151,6 +158,7 @@ export function SettingsModal(props: SettingsModalProps): JSX.Element {
   // Undefined while asked: the log of deliveries is not even asked for
   // before the answer is in.
   const admin = useIsAdmin(props.adapter);
+  const openOperationalNotices = useOpenOperationalNotices(props.adapter);
   const [cat, setCat] = useState<SettingsCategory>(props.initial ?? "bundles");
   const [q, setQ] = useState("");
   const searchInput = useRef<HTMLInputElement | null>(null);
@@ -236,6 +244,11 @@ export function SettingsModal(props: SettingsModalProps): JSX.Element {
                     onClick={() => setCat(i.id)}
                   >
                     {t(`set.${i.id}` as Key)}
+                    {i.id === "operational_notices" && openOperationalNotices !== undefined && openOperationalNotices > 0 && (
+                      <span className="opnotice-count" aria-label={t("ops.openCount", { count: openOperationalNotices })}>
+                        {openOperationalNotices}
+                      </span>
+                    )}
                   </button>
                 ))}
               </div>
@@ -277,6 +290,15 @@ export function SettingsModal(props: SettingsModalProps): JSX.Element {
                 onOpenRoles={() => setCat("people")}
               />
             )}
+            {cat === "operational_notices" &&
+              admin !== undefined &&
+              (admin ? (
+                <OperationalNoticesPanel adapter={props.adapter} onToast={props.onToast} />
+              ) : (
+                // About the operation, not about content: admins only
+                // (ADR 0065); the server refuses it too.
+                <p className="hint">{t("set.adminOnly")}</p>
+              ))}
             {cat === "delivery" &&
               admin !== undefined &&
               (admin ? (

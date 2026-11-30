@@ -396,7 +396,12 @@ Diese Stellen nur nach ausdrücklicher Rückfrage beim Nutzer ändern:
   - Erledigtes **löschst** du aus `todo.md` (nicht durchstreichen) und
     übernimmst es in die Übergabe des Chats, mit einem Satz, was der Befund
     war und womit er erledigt ist (Datei, Test, ADR).
-  - Neues, das beim Bauen aufgefallen ist, nimmst du auf.
+  - Neues, das beim Bauen aufgefallen ist, nimmst du **nicht** auf. Ist es
+    dringend und wichtig, behebst du es im selben Auftrag; sonst nennst du
+    es im Bericht und lässt es fallen. Anlass (2026-11-29): Die Liste wuchs
+    mit jedem Auftrag, ohne dass ihre Punkte je an die Reihe kamen. Eine
+    Idee, die später wieder wichtig werden kann, gehört nach
+    `docs/further_dev/`, nicht nach `todo.md`.
   - Das Erledigte bis zum 2026-11-23 steht in
     `docs/uebergabe/erledigt-bis-2026-11-23.md`.
 
@@ -450,6 +455,15 @@ und WOHIN schreibt, in getrennten Sätzen.
   alles: Antworten, Berichte, Fragen, Dokumente in `docs/`, `todo.md`. Der
   Unterschied zu den Bildern oben: Ein Fachbegriff lässt sich ausserhalb
   dieses Projekts nachschlagen, ein Bild aus dem Code nicht.
+- **Präzise sein.** Ein Name, im Code wie im Text, bezeichnet genau eine
+  Sache. Ist ein Begriff in taflux schon belegt, bekommt das Neue einen
+  eigenen, genaueren Namen, und der Bericht nennt ihn mit dem, was er
+  bezeichnet. Anlass (2026-11-30): Die Betriebsmeldungen hiessen im Code
+  zuerst «notices», und der Bericht sprach von «OpenNotices»; «notice» war
+  im Editor schon die kurze Meldung über einen verworfenen Entwurf
+  (`onNotice` in `AxesPanel.tsx`), und «OpenNotices» stand nirgends erklärt.
+  Seither heissen sie «OperationalNotice», die Zahl der offenen
+  `useOpenOperationalNotices`.
 - **Keine mehrdeutigen Wörter.** Ein deutsches Wort mit mehreren Bedeutungen
   wird ersetzt durch eines, das nur eine hat. «Folgen» kann heissen:
   Konsequenzen, das Nachfolgende, gehorchen, eine Serie; schreib

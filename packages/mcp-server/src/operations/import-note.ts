@@ -22,6 +22,7 @@ import { loadBundleMap } from "../bundle-registry.js";
 import type { IndexPort } from "@taflux/knowledge-store";
 import { type ReviewFlag } from "./create-section.js";
 import { resolvePlacement } from "./inbox.js";
+import { assertNewFileName, numberedName } from "./names.js";
 import { finalizeWrite, loadVocabulary } from "./write-path.js";
 
 export interface ImportResult {
@@ -46,9 +47,9 @@ export interface ImportResult {
  */
 async function freePath(fs: FileSystemPort, wanted: string): Promise<string> {
   if ((await fs.readFile(wanted)) === null) return wanted;
-  const stem = wanted.replace(/\.md$/i, "");
   for (let n = 2; n <= 10; n++) {
-    const candidate = `${stem}-${n}.md`;
+    // Shortened where needed, so the variant still follows ADR 0063.
+    const candidate = numberedName(wanted, n);
     if ((await fs.readFile(candidate)) === null) return candidate;
   }
   throw new WriteRuleError(
@@ -102,6 +103,9 @@ export async function importNoteOp(
       reason: "import_not_md",
     });
   }
+  // An import always makes a new file (it never overwrites), so its name
+  // follows the rule for new names (ADR 0063), also where the path exists.
+  assertNewFileName(args.file);
   if (isViewPath(args.file) || isSchemaPath(args.file)) {
     throw new WriteRuleError(
       `import: "${args.file}" is a reserved path (_views/** is generated, ` +

@@ -66,8 +66,8 @@ regelt dieser Entscheid nicht.
 - Kleiner Lauf (eine Notiz geändert): 3,0 s → 0,23 s bei 2 000 Notizen
   (200: 0,5 s → 0,19 s). Vorher las und zerlegte er jede Notiz, um
   Kantenziele aufzulösen.
-- Ob das Verzeichnis die Kantenziele richtig liefert, prüft der
-  Konsistenz-Check mit: er rechnet die Kanten aus allen Notizen.
+- Ob das Verzeichnis die Kantenziele richtig liefert, prüft die
+  Konsistenzprüfung mit: Sie rechnet die Kanten aus allen Notizen.
 - Wer zwei Stunden das Vokabular pflegt, löst viele ganze Läufe aus.
   Mögliche Antworten, noch nicht entschieden: Neu-Einlesen pausieren;
   beim Speichern fragen «jetzt oder heute Nacht» (einmal gewählt, nicht

@@ -94,7 +94,7 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0004](0004-hybride-suche-pg-search-und-pgvector.md) | Hybrid Search: Full-Text Search mit pg_search (BM25), Vector Search mit pgvector | Accepted |
 | [0005](0005-vektoren-qwen3-mrl-halfvec-reranker.md) | Embeddings mit Qwen3-Embedding-4B, Two-Pass Retrieval (MRL, halfvec), Reranking mit Qwen3-Reranker-4B | Accepted |
 | [0006](0006-schreiben-nacheinander-sperre-je-repository.md) | Schreibvorgänge nacheinander: ein Write Lock je Repository, Dateien atomar ersetzen | Accepted |
-| [0007](0007-indexdienst-ein-schreiber-endpunkte-lesen.md) | Ein Index-Service schreibt die Suchdatenbanken, die Endpunkte lesen nur | Accepted |
+| [0007](0007-indexdienst-ein-schreiber-endpunkte-lesen.md) | Ein Indexdienst schreibt die Suchdatenbanken, die Endpunkte lesen nur | Accepted |
 | [0008](0008-partitionierung-nach-bundle.md) | Suchtabelle partitioniert nach Bundle | Accepted |
 | [0009](0009-suche-nur-in-lesbaren-bundles.md) | Die Suche bekommt die lesbaren Bundles als Pflichtangabe und filtert vor dem Ranking | Accepted; Punkt 5 superseded by 0017, Punkt 6 by 0022 |
 | [0010](0010-leserkreis-an-der-werkzeuggrenze.md) | Leserkreis an der Werkzeuggrenze: Eingaben, die Wissen bezeichnen, werden vor dem Werkzeug geprüft | Accepted |
@@ -112,15 +112,15 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0022](0022-row-level-security-zurueckgestellt.md) | Row-Level Security zurückgestellt; stattdessen Stolperdraht-Test, Kommentare und engere Rechte der Leserollen; Restrisiko bewusst getragen | Accepted; neu entschieden in 0032 |
 | [0023](0023-pruefzyklus-im-editor-server-index-ohne-takt.md) | Der Server des Editors startet den Prüfzyklus täglich, mit einer Obergrenze je Bundle; der Suchindex braucht keinen festen Takt | Accepted; Punkte 9–12 superseded by 0030 |
 | [0024](0024-editor-listen-vom-server-aus-dem-verzeichnis.md) | Die Listen des Editors kommen seitenweise vom Server, aus dem Verzeichnis; beim Start lädt der Editor keine Notiz und keine ganze Liste | Accepted |
-| [0025](0025-verzeichnis-und-suchindex-zwischenspeicher-wahrheit-in-git.md) | Verzeichnis und Suchindex sind Zwischenspeicher aus git: Marker, Abgleich, Formatnummer; jederzeit aus git neu aufzubauen | Accepted |
+| [0025](0025-verzeichnis-und-suchindex-zwischenspeicher-wahrheit-in-git.md) | Verzeichnis und Suchindex sind Zwischenspeicher aus git: Marker, Abgleich, Formatnummer; jederzeit aus git neu aufzubauen | Accepted; Punkt 2 superseded by 0064 |
 | [0026](0026-alles-oder-nichts-nicht-committete-aenderungen-bleiben-unberuehrt.md) | Ein Schreibvorgang ist alles oder nichts, und er schreibt nicht über eine Datei, die an taflux vorbei geändert und nicht committet ist | Accepted |
-| [0027](0027-konsistenz-check-meldet-repariert-nicht.md) | Ein Konsistenz-Check vergleicht Suchindex und Verzeichnis mit git; er meldet nur Zahlen und repariert nichts, von Hand und einmal im Monat | Accepted |
+| [0027](0027-konsistenz-check-meldet-repariert-nicht.md) | Eine Konsistenzprüfung vergleicht Suchindex und Verzeichnis mit git; sie meldet nur Zahlen und repariert nichts, von Hand und einmal im Monat | Accepted; Punkt 3 und Punkt 4 (Verzeichnis) superseded by 0064 |
 | [0028](0028-kleiner-lauf-und-neu-einlesen-des-indexdienstes.md) | Der Indexdienst schreibt nach einem Commit nur die geänderten Notizen; alles neu nur bei leerer Datenbank, Strukturänderung, neuer Formatnummer oder auf Anfrage | Accepted; Punkt 2 (schema/) superseded by 0033 |
 | [0029](0029-leistungsziel-jeder-schritt-unter-100-ms.md) | Leistungsziel: jeder Schritt im Editor unter 100 ms bei 2 000 Notizen; gerechnet wird in der Datenbank | Accepted; Punkt 1 für die Prüf-Ansicht mit mehr als 1 000 wartenden Abschnitten superseded by 0035 |
 | [0030](0030-ein-indexdienst-fuer-jeden-betrieb-sqlite-entfernt.md) | Ein Indexdienst für jeden Betrieb: jede Installation hat PostgreSQL, SQLite ist entfernt | Accepted |
 | [0031](0031-cloud-endpunkt-ohne-geschlossenen-bestand.md) | Der Cloud-Endpunkt hält keinen geschlossenen Bestand: nur schreiben als Voreinstellung, lesen nur aus einer gefilterten Datenbank, Verbindungen nur von innen nach aussen | Accepted |
 | [0032](0032-row-level-security-weiter-zurueckgestellt.md) | Row-Level Security bleibt zurückgestellt, auch nachdem Editor und Cloud aus der Datenbank lesen | Accepted |
-| [0033](0033-neu-einlesen-nur-wo-eine-aenderung-wirkt.md) | Eine Änderung an Vokabular, Rollen oder Einstellungen liest nur neu ein, was davon abhängt; Neu-Einlesen wird nicht aufgeschoben | Accepted; Punkt 1 (Vokabular) superseded by 0034 |
+| [0033](0033-neu-einlesen-nur-wo-eine-aenderung-wirkt.md) | Eine Änderung an Vokabular, Rollen oder Einstellungen liest nur neu ein, was davon abhängt; Neu-Einlesen wird nicht aufgeschoben | Accepted; Punkt 1 (Vokabular) superseded by 0034, Punkt 1 (Bundle-Manifest) by 0055 |
 | [0034](0034-vokabular-wirkt-nur-auf-die-metadaten-kopie.md) | Eine Änderung an Vokabular, Rollen oder Einstellungen schreibt nur die Metadaten-Kopie für die Cloud neu; das Abschnittsverzeichnis speichert nur eigene Prüfintervalle | Accepted |
 | [0035](0035-leistung-bei-grossem-bestand.md) | Die Prüf-Ansicht darf bei mehr als 1 000 wartenden Abschnitten bis 1 s brauchen (3 s annehmbar); Listen holen zuerst die Seite, die Gesamtzahl bleibt genau, die Wortsuche vergleicht mit einer gespeicherten Spalte | Accepted |
 | [0036](0036-widersprueche-ueber-bundle-grenzen.md) | Eine Verweigerung nennt nichts aus einem unlesbaren Bundle; Regeln können nur im eigenen Bundle gelten (`scope`); «beide gelten, je für sich» als vierter Ausgang beim Auflösen | Accepted; Punkt 1 (für eine übergreifende Regel gegen eine lokale) und Punkt 2 (Geltung am Abschnitt) superseded by 0049 |
@@ -140,6 +140,21 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0050](0050-ausnahme-durch-aufloesen-bei-vier-augen-nur-antrag.md) | Wer einen Widerspruch als Ausnahme zu einer Regel in einem Bundle mit Vier-Augen-Prinzip auflöst, schreibt nur den Antrag; genehmigen muss eine andere Person | Accepted |
 | [0051](0051-immer-eine-bekannte-person.md) | taflux läuft nur mit einer bekannten Person: angemeldet oder im Modus für eine einzelne Person; ein Agent handelt immer im Auftrag einer Person | Accepted |
 | [0052](0052-apache-2-0-fuer-das-ganze-repository.md) | taflux steht vollständig unter der Apache License 2.0; das gestufte Lizenzmodell entfällt | Accepted |
+| [0053](0053-kanten-je-notiz-im-cache-der-geschlossensten-datenbank.md) | Der Indexdienst hält die Kanten jeder Notiz unter dem Git-Hash ihres Inhalts in einer Tabelle der geschlossensten Datenbank; nach einer neuen, verschobenen oder gelöschten Notiz liest er nur noch die geänderten Notizen | Accepted; Punkt 4 teils abgelöst durch 0054, Punkt 3 teils durch 0055 |
+| [0054](0054-nur-kanten-auf-abschnitte-mit-neuem-ort-neu-schreiben.md) | Ein kleiner Lauf schreibt von anderen Notizen nur die Kanten neu, die auf einen Abschnitt zeigen, dessen Ort sich geändert hat; das gilt bei jedem Lauf | Accepted |
+| [0055](0055-voller-lauf-je-bundle-bei-einer-manifest-aenderung.md) | Ändert sich das Manifest eines Bundles, liest der Indexdienst nur dieses Bundle neu; der Kanten-Cache hängt nur noch am Manifest des eigenen Bundles | Accepted |
+| [0056](0056-worker-threads-fuer-die-arbeit-je-notiz.md) | Der Indexdienst rechnet die Arbeit je Notiz ab 500 Notizen in Worker-Threads und parst eine Notiz für die Begriffe nicht ein zweites Mal | Accepted |
+| [0057](0057-raeume-und-verzeichnis-gleichzeitig-schreiben.md) | Der Indexdienst schreibt die Räume und das Verzeichnis gleichzeitig; ein Raum, der scheitert, hält die anderen nicht auf | Accepted; Punkt 3 superseded by 0066; Punkte 1 und 3 für den vollen Lauf superseded by 0067 |
+| [0058](0058-indizes-nach-dem-laden-bei-leerer-datenbank.md) | In eine leere Datenbank lädt der Indexdienst ohne die teuren Indizes und baut sie am Ende derselben Transaktion | Accepted |
+| [0059](0059-kleiner-lauf-nur-ueber-die-betroffenen-notizen.md) | Der kleine Lauf fragt nur nach den Notizen und Abschnitten, die ein Schreibvorgang betrifft | Accepted |
+| [0060](0060-bundle-karte-am-letzten-commit-und-git-fuer-viele-dateien.md) | Manifeste und Rollen gelten am letzten Commit; der Schreibvorgang listet nur sein Bundle; git für viele Dateien | Accepted |
+| [0061](0061-den-baum-eines-commits-einmal-listen.md) | Den Baum eines Commits einmal je Lauf listen; ein Schreibvorgang listet nur den Ordner seines Bundles | Accepted; Punkt 1 für den kleinen Lauf superseded by 0066 |
+| [0062](0062-commit-ohne-den-index-von-git.md) | taflux committet ohne den Index von git und hält dabei dessen Sperre selbst | Accepted |
+| [0063](0063-regel-fuer-neue-namen.md) | Neue Datei- und Ordnernamen folgen einer Regel; ein belegter Name im Eingang wird abgelehnt | Accepted |
+| [0064](0064-rollierende-konsistenzpruefung-je-bundle.md) | Die Konsistenzprüfung läuft rollierend je Bundle; Regel 3 vergleicht nach einem kleinen Lauf nur die geschriebenen Bundles | Accepted |
+| [0065](0065-betriebsmeldungen-mit-bericht.md) | Betriebsmeldungen für Admins mit einem Bericht, den der Admin selbst weitergibt | Accepted |
+| [0066](0066-kleiner-lauf-ohne-den-ganzen-baum.md) | Ein kleiner Lauf liest nur die Dateien und Ordner, die er braucht, nicht den ganzen Baum des Commits | Accepted |
+| [0067](0067-voller-lauf-in-portionen.md) | Ein voller Lauf schreibt in Portionen: zuerst das Verzeichnis, dann jede Portion in die offene Transaktion jedes Raums | Accepted |
 
 ## Quellen zur Form
 

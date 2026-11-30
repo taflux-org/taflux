@@ -284,13 +284,26 @@ CREATE TABLE IF NOT EXISTS catalog.section_terms (
 CREATE INDEX IF NOT EXISTS section_terms_term
   ON catalog.section_terms (kind, term, bundle_id);
 CREATE INDEX IF NOT EXISTS section_terms_note ON catalog.section_terms (note_id);
+-- The rolling check per bundle (ADR 0064): when each bundle was last
+-- checked, at which commit, and what was found. Numbers only. '' is the
+-- unit of notes outside every bundle and rows of bundles that are gone.
+CREATE TABLE IF NOT EXISTS catalog.bundle_checks (
+  bundle_id  text PRIMARY KEY,
+  path       text NOT NULL,
+  checked_at timestamptz NOT NULL,
+  commit     text NOT NULL,
+  differing  integer NOT NULL,
+  repaired   integer NOT NULL,
+  doubled    integer NOT NULL
+);
 INSERT INTO catalog.repos (repo_id, kind) VALUES ('${CATALOG_REPO_MAIN}', 'main')
   ON CONFLICT (repo_id) DO NOTHING;
 `;
 
 /**
  * The reader of the database (named like it, as in READER_RIGHTS_SQL)
- * reads the five tables of the directory, by name (ADR 0022).
+ * reads the five tables of the directory and the results of the check per
+ * bundle (ADR 0064), by name (ADR 0022).
  */
 export const CATALOG_READER_RIGHTS_SQL = `
 DO $taflux$
@@ -300,10 +313,25 @@ BEGIN
      AND EXISTS (SELECT FROM pg_roles WHERE rolname = reader) THEN
     EXECUTE format('GRANT USAGE ON SCHEMA catalog TO %I', reader);
     EXECUTE format('REVOKE ALL ON ALL TABLES IN SCHEMA catalog FROM %I', reader);
-    EXECUTE format('GRANT SELECT ON catalog.repos, catalog.notes, catalog.sections, catalog.links, catalog.section_terms TO %I', reader);
+    EXECUTE format('GRANT SELECT ON catalog.repos, catalog.notes, catalog.sections, catalog.links, catalog.section_terms, catalog.bundle_checks TO %I', reader);
   END IF;
 END
 $taflux$`;
+
+/** The last check of one bundle (ADR 0064). */
+export interface BundleCheck {
+  bundle_id: string;
+  path: string;
+  /** ISO time. */
+  checked_at: string;
+  commit: string;
+  /** Notes that differ from git, summed over the spaces and the directory. */
+  differing: number;
+  /** Of them, notes of the directory read again (ADR 0064, decision 2). */
+  repaired: number;
+  /** Section ids that appear twice in a note. */
+  doubled: number;
+}
 
 /** One section as the index service writes it. Empty is `null`. */
 export interface CatalogSection {
@@ -394,6 +422,16 @@ export interface CatalogChange {
   removed: string[];
   /** Notes written anew (replacing their earlier rows). */
   notes: CatalogNote[];
+}
+
+/** A full pass of the directory written in portions (`PostgresCatalog.beginFullWrite`, ADR 0067). */
+export interface CatalogFullWrite {
+  /** One portion of notes, read at `commit`. */
+  add(notes: readonly CatalogNote[], commit: string): Promise<void>;
+  /** Moves the marker to `commit` and commits; closed afterwards. */
+  finish(commit: string): Promise<void>;
+  /** ROLLBACK; nothing of the pass stays. Does nothing once closed. */
+  abort(): Promise<void>;
 }
 
 /** What `findSections` filters by (Schritt 10). Words come folded (`foldWord`). */
@@ -655,59 +693,121 @@ export class PostgresCatalog {
     await this.ensure();
     const client = await this.pool.connect();
     try {
-      await client.query("BEGIN");
-      await client.query(
-        "SELECT pg_advisory_xact_lock(hashtext('taflux_catalog_write'))",
-      );
-      if (change.replaceAll) {
-        await client.query("DELETE FROM catalog.notes WHERE repo_id = $1", [
-          CATALOG_REPO_MAIN,
-        ]);
-      }
+      await this.beginWrite(client, change.replaceAll === true);
       const gone = [
         ...new Set([...change.removed, ...change.notes.map((n) => n.path)]),
       ];
-      if (gone.length) {
+      // After `replaceAll` nothing is left to delete (ADR 0067).
+      if (gone.length && !change.replaceAll) {
         await client.query(
           "DELETE FROM catalog.notes WHERE repo_id = $1 AND path = ANY($2)",
           [CATALOG_REPO_MAIN, gone],
         );
       }
       await insertNotes(client, change.notes, change.commit);
-      await client.query(
-        "UPDATE catalog.repos SET indexed_commit = $2, layout = $3 WHERE repo_id = $1",
-        [CATALOG_REPO_MAIN, change.commit, CATALOG_LAYOUT],
-      );
-      await client.query("COMMIT");
+      await this.finishWrite(client, change.commit);
     } catch (err) {
       await client.query("ROLLBACK").catch(() => undefined);
       throw err;
     } finally {
       client.release();
     }
-    // After many new rows the planner's numbers are stale until autovacuum
-    // runs (minutes): measured 2026-11-21 at 2000 notes, the review view
-    // took 1.7 s instead of 0.06 s for its join. ANALYZE takes about
-    // 0.15 s there. A failure does not undo the pass: only slower.
     if (change.replaceAll || change.notes.length + change.removed.length >= ANALYZE_AFTER) {
-      await this.pool
-        .query("ANALYZE catalog.notes, catalog.sections, catalog.links, catalog.section_terms")
-        .catch(() => undefined);
-      // New rows of a GIN index (the word search, `sections_words*`) wait
-      // in the index's pending list until a VACUUM moves them into the
-      // index proper; ANALYZE does not. Until then the planner prices the
-      // index as dear and reads every row instead: measured 2026-11-22 at
-      // 2 000 notes, a rare word took 30–40 ms instead of 0.2 ms, for as
-      // long as autovacuum had not come by. `gin_clean_pending_list` does
-      // only that move (no VACUUM of the table). Same rule as ANALYZE: a
-      // failure leaves the search slower, never wrong.
-      await this.pool
-        .query(
-          `SELECT gin_clean_pending_list('catalog.sections_words'::regclass),
-                  gin_clean_pending_list('catalog.sections_words_stored'::regclass)`,
-        )
-        .catch(() => undefined);
+      await this.afterManyRows();
     }
+  }
+
+  /**
+   * A full pass in portions (ADR 0067), as `apply({ replaceAll: true })`
+   * in one transaction, but the caller hands the notes portion by portion
+   * and holds only one. After an error in `add`, `abort` rolls back.
+   */
+  async beginFullWrite(): Promise<CatalogFullWrite> {
+    await this.ensure();
+    const client = await this.pool.connect();
+    try {
+      await this.beginWrite(client, true);
+    } catch (err) {
+      await client.query("ROLLBACK").catch(() => undefined);
+      client.release();
+      throw err;
+    }
+    let open = true;
+    const end = (): void => {
+      if (open) {
+        open = false;
+        client.release();
+      }
+    };
+    return {
+      add: async (notes, commit) => {
+        if (!open) throw new Error("this full write is closed");
+        await insertNotes(client, notes, commit);
+      },
+      finish: async (commit) => {
+        if (!open) throw new Error("this full write is closed");
+        try {
+          await this.finishWrite(client, commit);
+        } catch (err) {
+          await client.query("ROLLBACK").catch(() => undefined);
+          throw err;
+        } finally {
+          end();
+        }
+        await this.afterManyRows();
+      },
+      abort: async () => {
+        if (!open) return;
+        await client.query("ROLLBACK").catch(() => undefined);
+        end();
+      },
+    };
+  }
+
+  private async beginWrite(client: pg.PoolClient, replaceAll: boolean): Promise<void> {
+    await client.query("BEGIN");
+    await client.query(
+      "SELECT pg_advisory_xact_lock(hashtext('taflux_catalog_write'))",
+    );
+    if (replaceAll) {
+      await client.query("DELETE FROM catalog.notes WHERE repo_id = $1", [
+        CATALOG_REPO_MAIN,
+      ]);
+    }
+  }
+
+  private async finishWrite(client: pg.PoolClient, commit: string): Promise<void> {
+    await client.query(
+      "UPDATE catalog.repos SET indexed_commit = $2, layout = $3 WHERE repo_id = $1",
+      [CATALOG_REPO_MAIN, commit, CATALOG_LAYOUT],
+    );
+    await client.query("COMMIT");
+  }
+
+  /**
+   * After many new rows the planner's numbers are stale until autovacuum
+   * runs (minutes): measured 2026-11-21 at 2000 notes, the review view
+   * took 1.7 s instead of 0.06 s for its join. ANALYZE takes about
+   * 0.15 s there. A failure does not undo the pass: only slower.
+   */
+  private async afterManyRows(): Promise<void> {
+    await this.pool
+      .query("ANALYZE catalog.notes, catalog.sections, catalog.links, catalog.section_terms")
+      .catch(() => undefined);
+    // New rows of a GIN index (the word search, `sections_words*`) wait
+    // in the index's pending list until a VACUUM moves them into the
+    // index proper; ANALYZE does not. Until then the planner prices the
+    // index as dear and reads every row instead: measured 2026-11-22 at
+    // 2 000 notes, a rare word took 30–40 ms instead of 0.2 ms, for as
+    // long as autovacuum had not come by. `gin_clean_pending_list` does
+    // only that move (no VACUUM of the table). Same rule as ANALYZE: a
+    // failure leaves the search slower, never wrong.
+    await this.pool
+      .query(
+        `SELECT gin_clean_pending_list('catalog.sections_words'::regclass),
+                gin_clean_pending_list('catalog.sections_words_stored'::regclass)`,
+      )
+      .catch(() => undefined);
   }
 
   /**
@@ -735,6 +835,51 @@ export class PostgresCatalog {
       [CATALOG_REPO_MAIN],
     );
     return new Map(res.rows.map((r) => [r.path, r.blob]));
+  }
+
+  /**
+   * `blobs` for the notes of some bundles: the comparison with git after a
+   * small pass, for the bundles it wrote (Regel 3 since ADR 0064). The
+   * index service only.
+   */
+  async blobsOf(bundleIds: readonly string[]): Promise<Map<string, string>> {
+    const res = await this.pool.query<{ path: string; blob: string }>(
+      "SELECT path, blob FROM catalog.notes WHERE repo_id = $1 AND bundle_id = ANY($2)",
+      [CATALOG_REPO_MAIN, [...bundleIds]],
+    );
+    return new Map(res.rows.map((r) => [r.path, r.blob]));
+  }
+
+  /** Records the check of one bundle (ADR 0064); the index service only. */
+  async recordBundleCheck(c: BundleCheck): Promise<void> {
+    await this.ensure();
+    await this.pool.query(
+      `INSERT INTO catalog.bundle_checks (bundle_id, path, checked_at, commit, differing, repaired, doubled)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
+       ON CONFLICT (bundle_id) DO UPDATE SET path = EXCLUDED.path, checked_at = EXCLUDED.checked_at,
+         commit = EXCLUDED.commit, differing = EXCLUDED.differing, repaired = EXCLUDED.repaired,
+         doubled = EXCLUDED.doubled`,
+      [c.bundle_id, c.path, c.checked_at, c.commit, c.differing, c.repaired, c.doubled],
+    );
+  }
+
+  /**
+   * The last check of these bundles (ADR 0064). Numbers and a date per
+   * bundle id; the server shows them to admins only.
+   */
+  async bundleChecks(bundleIds?: readonly string[]): Promise<BundleCheck[]> {
+    try {
+      const res = await this.pool.query<BundleCheck & { checked_at: Date }>(
+        `SELECT bundle_id, path, checked_at, commit, differing, repaired, doubled
+           FROM catalog.bundle_checks
+          WHERE $1::text[] IS NULL OR bundle_id = ANY($1)`,
+        [bundleIds ? [...bundleIds] : null],
+      );
+      return res.rows.map((r) => ({ ...r, checked_at: new Date(r.checked_at).toISOString() }));
+    } catch {
+      // A database from before ADR 0064 has no table yet: nothing checked.
+      return [];
+    }
   }
 
   /**
@@ -773,6 +918,26 @@ export class PostgresCatalog {
          FROM catalog.links l JOIN catalog.notes n USING (note_id)
         WHERE l.dst_section_id = ANY($1) ORDER BY n.path`,
       [sectionIds],
+    );
+    return res.rows.map((r) => r.path);
+  }
+
+  /**
+   * Paths of the notes that may hold an edge to one of these sections: those
+   * that point at one (`catalog.links`), and those holding a section with
+   * that id, whose headings give edges to it (structure; an id in several
+   * notes). For the index service's small pass (ADR 0059): only these
+   * notes' edges are rewritten when an id moves. Paths only.
+   */
+  async pathsWithEdgesTo(sectionIds: readonly string[]): Promise<string[]> {
+    if (sectionIds.length === 0) return [];
+    const res = await this.pool.query<{ path: string }>(
+      `SELECT n.path FROM catalog.links l JOIN catalog.notes n USING (note_id)
+        WHERE l.dst_section_id = ANY($1)
+       UNION
+       SELECT n.path FROM catalog.sections s JOIN catalog.notes n USING (note_id)
+        WHERE s.section_id = ANY($1)`,
+      [[...sectionIds]],
     );
     return res.rows.map((r) => r.path);
   }
@@ -1192,6 +1357,24 @@ export class PostgresCatalog {
    * targets written as `bnd_…:sec-…` with it in a small pass, instead of
    * reading and parsing every note. Index service only; no person asks.
    */
+  /**
+   * `sectionPlaces` for these ids only (ADR 0059): the index service's
+   * small pass asks for the far ends its edges name, not for every section.
+   */
+  async sectionPlacesOf(
+    sectionIds: readonly string[],
+  ): Promise<{ bundle_id: string; section_id: string; path: string }[]> {
+    if (sectionIds.length === 0) return [];
+    const res = await this.pool.query<{ bundle_id: string; section_id: string; path: string }>(
+      `SELECT s.bundle_id, s.section_id, n.path
+         FROM catalog.sections s JOIN catalog.notes n USING (note_id)
+        WHERE s.bundle_id <> ''
+          AND s.section_id = ANY($1)`,
+      [[...sectionIds]],
+    );
+    return res.rows;
+  }
+
   async sectionPlaces(): Promise<{ bundle_id: string; section_id: string; path: string }[]> {
     const res = await this.pool.query<{ bundle_id: string; section_id: string; path: string }>(
       `SELECT s.bundle_id, s.section_id, n.path
@@ -1238,6 +1421,56 @@ export class PostgresCatalog {
       );
       const res = await client.query<{ path: string }>(
         `SELECT DISTINCT path FROM (${parts.join(" UNION ")}) a ORDER BY 1`,
+      );
+      return res.rows.map((r) => r.path);
+    } finally {
+      await client.query("ROLLBACK").catch(() => undefined);
+      client.release();
+    }
+  }
+
+  /**
+   * `differingNotes` for one bundle (ADR 0064): the notes worked out anew
+   * for it against the directory's notes of `scope.bundleIds` and of
+   * `scope.paths` (a note stored under another bundle id is found there
+   * too); with `scope.notIn`, also every note whose bundle id is not in
+   * that list (left from a bundle that is gone). The index service only.
+   */
+  async differingNotesOf(
+    notes: readonly CatalogNote[],
+    commit: string,
+    scope: { bundleIds: readonly string[]; notIn?: readonly string[]; paths: readonly string[] },
+  ): Promise<string[]> {
+    await this.ensure();
+    const client = await this.pool.connect();
+    try {
+      await client.query("BEGIN");
+      for (const t of ["notes", "sections", "links", "section_terms"]) {
+        await client.query(
+          `CREATE TEMP TABLE ${t} (LIKE catalog.${t} INCLUDING DEFAULTS INCLUDING IDENTITY) ON COMMIT DROP`,
+        );
+      }
+      await insertNotes(client, notes, commit, "pg_temp");
+      // The scope is written into each query, not shared: the tripwire test
+      // (bundle-filter-tripwire.test.ts) reads every query by itself.
+      const cmp = (sel: (schema: string) => string): string =>
+        `(${sel("catalog")} EXCEPT ${sel("pg_temp")}) UNION (${sel("pg_temp")} EXCEPT ${sel("catalog")})`;
+      const noteCols = "n.path, n.bundle_id, n.title, n.own_title, n.unaddressed, n.type, n.proposal_for, n.blob";
+      const sectionCols = ["bundle_id", ...SECTION_COLS].map((c) => `s.${c}`).join(", ");
+      const notesOf = (x: string): string =>
+        `SELECT ${noteCols} FROM ${x}.notes n WHERE n.repo_id = '${CATALOG_REPO_MAIN}' AND (n.bundle_id = ANY($1) OR n.path = ANY($2) OR ($3::text[] IS NOT NULL AND NOT (n.bundle_id = ANY($3))))`;
+      const sectionsOf = (x: string): string =>
+        `SELECT n.path, ${sectionCols} FROM ${x}.sections s JOIN ${x}.notes n USING (note_id) WHERE (n.bundle_id = ANY($1) OR n.path = ANY($2) OR ($3::text[] IS NOT NULL AND NOT (n.bundle_id = ANY($3))))`;
+      const linksOf = (x: string): string =>
+        `SELECT n.path, l.src_section_id, l.src_bundle_id, l.kind, l.rel, l.state, l.origin, l.dst_bundle_id, l.dst_section_id, l.note, l.ord, l.approval FROM ${x}.links l JOIN ${x}.notes n USING (note_id) WHERE (n.bundle_id = ANY($1) OR n.path = ANY($2) OR ($3::text[] IS NOT NULL AND NOT (n.bundle_id = ANY($3))))`;
+      const termsOf = (x: string): string =>
+        `SELECT n.path, t.section_id, t.bundle_id, t.kind, t.term FROM ${x}.section_terms t JOIN ${x}.notes n USING (note_id) WHERE (n.bundle_id = ANY($1) OR n.path = ANY($2) OR ($3::text[] IS NOT NULL AND NOT (n.bundle_id = ANY($3))))`;
+      const parts = [notesOf, sectionsOf, linksOf, termsOf].map(
+        (sel, k) => `SELECT path FROM (${cmp(sel)}) p${k}`,
+      );
+      const res = await client.query<{ path: string }>(
+        `SELECT DISTINCT path FROM (${parts.join(" UNION ")}) a ORDER BY 1`,
+        [[...scope.bundleIds], [...scope.paths], scope.notIn ? [...scope.notIn] : null],
       );
       return res.rows.map((r) => r.path);
     } finally {

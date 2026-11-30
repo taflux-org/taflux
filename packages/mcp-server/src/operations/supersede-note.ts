@@ -29,6 +29,7 @@ import { directoryOf } from "../directory.js";
 import { loadBundleMap } from "../bundle-registry.js";
 import { isKnowledgeFile, parseForWrite, readView } from "./notes.js";
 import { retargetIncoming } from "./inbox.js";
+import { assertNewFolderNames } from "./names.js";
 import { actingRights, splitByReadable } from "./acting-rights.js";
 import {
   confirmingPerson,
@@ -230,6 +231,8 @@ export async function supersedeNoteOp(
       { reason: "file_outside_bundles", params: { folder: String(toNs) } },
     );
   }
+  // A new folder must follow the rule for new names (ADR 0063).
+  await assertNewFolderNames(fs, toNs);
   const basename = args.from.replace(/^.*\//, "");
   const destination = toNs === "" ? basename : `${toNs}/${basename}`;
   if ((await fs.readFile(destination)) !== null) {

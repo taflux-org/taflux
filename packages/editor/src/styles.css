@@ -3137,6 +3137,44 @@ button.rel-item:hover {
   color: #fff;
   font-size: 11px;
 }
+/* Open operational notices (ADR 0065): beside the gear and the settings item. */
+.opnotice-count {
+  font-variant-numeric: tabular-nums;
+  min-width: 16px;
+  margin-left: 4px;
+  padding: 0 5px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 10px;
+  line-height: 16px;
+  text-align: center;
+}
+.opnotice {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--edge);
+}
+.opnotice.done {
+  opacity: 0.6;
+}
+.opnotice-head {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.opnotice-sev {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.opnotice-sev.error {
+  color: var(--danger, #b42318);
+}
+.opnotice-report {
+  width: 100%;
+  font-family: var(--mono, monospace);
+  font-size: 12px;
+}
 .inbox-item {
   padding: 4px 0 8px;
   border-bottom: 1px solid var(--edge);

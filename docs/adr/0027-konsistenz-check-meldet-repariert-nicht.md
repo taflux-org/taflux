@@ -1,8 +1,10 @@
-# ADR 0027 — Ein Konsistenz-Check vergleicht Suchindex und Verzeichnis mit git; er meldet nur Zahlen und repariert nichts, von Hand und einmal im Monat
+# ADR 0027 — Eine Konsistenzprüfung vergleicht Suchindex und Verzeichnis mit git; sie meldet nur Zahlen und repariert nichts, von Hand und einmal im Monat
 
 ## Status
 
-Accepted, 2026-11-21.
+Accepted, 2026-11-21. Punkt 3 (einmal im Monat; der Knopf wartet auf das
+Ergebnis) und für das Abschnittsverzeichnis Punkt 4 superseded by
+[ADR 0064](0064-rollierende-konsistenzpruefung-je-bundle.md), 2026-11-30.
 
 ## Context
 

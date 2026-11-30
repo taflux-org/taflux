@@ -8,6 +8,7 @@ import {
 } from "react";
 import { errorText, type Adapter } from "../lib/adapter.js";
 import { useI18n } from "../lib/i18n.js";
+import { newFolderNameProblem } from "../lib/names.js";
 import { ActionModal } from "../lib/ui/ActionModal.js";
 import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
 import { bundleOf } from "./BundleTree.js";
@@ -182,6 +183,16 @@ export function InboxFiling(props: InboxFilingProps): JSX.Element {
 
   const file = async (): Promise<void> => {
     if (!entry || !target) return;
+    // A typed folder that does not exist yet follows the rule for new
+    // names (ADR 0063); said here, before anything is sent.
+    const problem = newFolderNameProblem(target, [
+      ...bundles.map((b) => b.path),
+      ...folders,
+    ]);
+    if (problem) {
+      setRefusal(t("srv.folder_name_invalid", problem));
+      return;
+    }
     setBusy(true);
     setRefusal(null);
     try {

@@ -191,7 +191,7 @@ test("the boxes of the note page are modal windows: heading, new section, defaul
   await created.getByRole("button", { name: "Cancel" }).click();
   await expect(created).toHaveCount(0);
 
-  await page.getByRole("button", { name: "File…" }).click();
+  await page.getByRole("button", { name: "File settings…" }).click();
   const defaults = page.getByRole("dialog", {
     name: "This file: title and defaults",
   });
@@ -238,7 +238,7 @@ test("the note's end: one line, not a dashed and a solid one; the head's buttons
   ).toBe("none");
   await expect(page.locator(".dwrap hr.hairline")).toHaveCount(1);
   const font = await page
-    .getByRole("button", { name: "File…" })
+    .getByRole("button", { name: "File settings…" })
     .evaluate((el) => getComputedStyle(el).fontFamily);
   expect(font).not.toMatch(/mono/i);
 });

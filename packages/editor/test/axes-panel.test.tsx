@@ -102,7 +102,7 @@ describe("AxesPanel writes through set_section_state (E-editor-writes-through-mc
       />,
     );
     expect(screen.getByText("unconfirmed")).toBeTruthy();
-    expect(screen.queryByText("Mark reviewed")).toBeNull();
+    expect(screen.queryByText("Confirmed")).toBeNull();
   });
 
   it("surfaces a rejected change through onError (agent-only guard visible to user)", async () => {

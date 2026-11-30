@@ -120,6 +120,7 @@ export {
 } from "./operations/reset-knowledge.js";
 export {
   type BundleNode,
+  type BundleCheckShown,
   type ListBundlesResult,
   listBundlesOp,
   type CreateBundleResult,

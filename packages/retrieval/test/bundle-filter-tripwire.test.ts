@@ -70,6 +70,10 @@ const ALLOWED: Record<string, Record<string, string>> = {
       "(2026-11-22): it resolves edge targets `bnd_…:sec-…` in a small pass " +
       "as it did by reading every note; no tool calls it and no endpoint " +
       "gets its rows",
+    sectionPlacesOf:
+      "as sectionPlaces, for the ids an index service's small pass needs " +
+      "(ADR 0059, 2026-11-29): bundle, id and file, never a title or text; " +
+      "no tool calls it and no endpoint gets its rows",
     differingNotes:
       "the consistency check (decided 2026-11-21): every note of the " +
       "directory compared with its rows worked out anew from git, in the " +
@@ -82,6 +86,10 @@ const ALLOWED: Record<string, Record<string, string>> = {
     pathsLinkingTo:
       "paths only: moving a note or listing contradictions reads exactly " +
       "the notes that point at it; reader checks stay where they were",
+    pathsWithEdgesTo:
+      "paths only, for the index service (ADR 0059, 2026-11-29): the notes " +
+      "whose edges a small pass rewrites when an id moves; no tool calls " +
+      "it and no endpoint gets its rows",
     sectionIds:
       "ids only, never a title or text: a new id must be unique in the " +
       "whole base (supersede), as reading every file gave before",
@@ -133,17 +141,26 @@ const ALLOWED: Record<string, Record<string, string>> = {
       "holds before a pass, and the nightly comparison with git " +
       "(Absicherung 2). It runs in the closed area and returns to no " +
       "endpoint; no tool calls it",
-    applyChanges:
-      "the index service's one write; its only read of docs is an EXISTS " +
-      "test in the DELETE of edges whose ends are missing (Absicherung 1 " +
-      "for edges, 2026-11-20), which returns no row",
+    hasSections:
+      "whether `docs` holds any row at all (ADR 0059, 2026-11-29), for the " +
+      "index service only: whether a space that must hold nothing still " +
+      "holds rows, and whether term counts were ever stored; a yes or no, " +
+      "never a row, and no tool calls it",
+    isEmptyIndex:
+      "whether `docs` holds any row at all, for the index service's write " +
+      "only (ADR 0058, 2026-11-29): it decides whether an empty database " +
+      "is loaded without its costly indexes; a yes or no that leaves " +
+      "`applyChanges` as nothing, never a row, and no tool calls it",
+    pruneEdgesToMissing:
+      "the DELETE of edges whose ends are missing, with EXISTS tests on " +
+      "docs that return no row (Absicherung 1 for edges, 2026-11-20; " +
+      "Absicherung 2); called only from the index service's writes " +
+      "applyChanges and purgeSections (until 2026-11-29 the statement was " +
+      "in each of them)",
     holdsSection:
       "whether one section is held, for the index service checking a hit a " +
       "filtering endpoint sent (Entscheid 24, 2026-11-20); returns a yes " +
       "or no, never a row, and only to the service",
-    purgeSections:
-      "a DELETE of edges whose ends are missing, with EXISTS tests that " +
-      "return no row (Absicherung 2); called by the index service only",
     differingFiles:
       "the consistency check (decided 2026-11-21): every row compared with " +
       "what a pass over git would write, in the index service; it returns " +

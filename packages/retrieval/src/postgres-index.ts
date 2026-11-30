@@ -320,6 +320,21 @@ export interface NoteRows {
   edges: EdgeEntry[];
 }
 
+/** A full pass written in portions (`PostgresVecIndex.beginFullWrite`, ADR 0067). */
+export interface FullWrite {
+  /** One portion of notes: their sections (with vectors) and edges. */
+  add(notes: NoteRows[]): Promise<void>;
+  /** The rest of the pass and COMMIT; the write is closed afterwards. */
+  finish(change: {
+    commit: string;
+    pruneEdgesToMissing?: boolean;
+    metaFiles?: { path: string; content: string }[];
+    termUsage?: { kind: string; term: string; count: number }[];
+  }): Promise<{ edgesPruned: number }>;
+  /** ROLLBACK; nothing of the pass stays. Does nothing once closed. */
+  abort(): Promise<void>;
+}
+
 export class PostgresVecIndex implements IndexPort {
   private readonly pool: pg.Pool;
   private readonly embedder: EmbedderPort;
@@ -525,6 +540,13 @@ export class PostgresVecIndex implements IndexPort {
       await client.query(
         "CREATE INDEX IF NOT EXISTS edges_src ON edges (src_file, src_id)",
       );
+      // The edges pointing at an id wherever it is (ADR 0059): a small pass
+      // that moves an id deletes and rewrites them (`retarget`). Without it
+      // every edge was read: about 50 ms at 100 000 notes, ten times that at
+      // the planned 1 000 000.
+      await client.query(
+        "CREATE INDEX IF NOT EXISTS edges_dst_id ON edges (dst_id)",
+      );
       // The metadata an endpoint without the folder needs (decided
       // 2026-11-20, docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-4e06a1b): a fixed
       // list of files, written by the index service in the same transaction
@@ -577,7 +599,7 @@ export class PostgresVecIndex implements IndexPort {
       await client.query(READER_RIGHTS_SQL);
       await client.query("COMMIT");
     } catch (err) {
-      await client.query("ROLLBACK").catch(() => undefined);
+      await this.rollback(client);
       throw err;
     } finally {
       client.release();
@@ -620,6 +642,19 @@ export class PostgresVecIndex implements IndexPort {
    * id by a hash, so no bundle id ever becomes part of an SQL identifier;
    * the id itself goes in as a quoted literal (DDL takes no parameters).
    */
+  /**
+   * ROLLBACK, and the partitions this process knows are forgotten: one made
+   * in the transaction rolled back is gone again, and `ensurePartitions`
+   * would otherwise not make it anew ("no partition of relation docs found
+   * for row" in the next write; found 2026-11-30 with a full pass in
+   * portions, ADR 0067, whose rollback comes after it made partitions).
+   * The next write makes each partition again with `IF NOT EXISTS`.
+   */
+  private async rollback(client: pg.PoolClient): Promise<void> {
+    await client.query("ROLLBACK").catch(() => undefined);
+    this.partitions.clear();
+  }
+
   private async ensurePartitions(
     client: pg.PoolClient,
     bundleIds: Iterable<string>,
@@ -659,11 +694,25 @@ export class PostgresVecIndex implements IndexPort {
       await this.insertRows(client, entries, vectors);
       await client.query("COMMIT");
     } catch (err) {
-      await client.query("ROLLBACK").catch(() => undefined);
+      await this.rollback(client);
       throw err;
     } finally {
       client.release();
     }
+  }
+
+  /**
+   * Works out the vectors of these entries and leaves them to the embedder
+   * (its cache, `CachingEmbedder`), without writing anything (ADR 0057).
+   * For the index service: every space works out its vectors one after
+   * another, the most closed first, before the spaces write at the same
+   * time; `applyChanges` then finds each vector in the cache. The vectors
+   * are not kept here: with a real model, those of every space at once
+   * would be gigabytes.
+   */
+  async warmVectors(entries: IndexEntry[]): Promise<void> {
+    await this.ready;
+    await this.embedEntries(entries);
   }
 
   /** The embedder input of a section; part of the embedding cache key. */
@@ -707,7 +756,7 @@ export class PostgresVecIndex implements IndexPort {
       }
       await client.query("COMMIT");
     } catch (err) {
-      await client.query("ROLLBACK").catch(() => undefined);
+      await this.rollback(client);
       throw err;
     } finally {
       client.release();
@@ -740,9 +789,15 @@ export class PostgresVecIndex implements IndexPort {
     removed: string[];
     commit: string;
     replaceAll?: boolean;
-    /** Edges are recomputed for these source files only (the rest stay). */
-    edgeFiles?: string[];
     edges?: EdgeEntry[];
+    /**
+     * The edges of other notes that point at a section whose place changed
+     * (ADR 0054): every row whose far end is one of `ids` is deleted and
+     * `edges` written instead, besides the notes' own edges. Until
+     * 2026-11-28 the caller passed every note as `edgeFiles` instead, and
+     * every edge of the database was deleted and written again.
+     */
+    retarget?: { ids: string[]; edges: EdgeEntry[] };
     /**
      * When given, replaces every row of `meta_files` (entwurf §2.4). The
      * caller decides which files go in; this method writes what it gets.
@@ -769,31 +824,37 @@ export class PostgresVecIndex implements IndexPort {
     const vectors = await this.embedEntries(entries);
     const client = await this.pool.connect();
     try {
-      await client.query("BEGIN");
-      await client.query(
-        "SELECT pg_advisory_xact_lock(hashtext('taflux_index_rebuild'))",
-      );
-      if (change.replaceAll) {
-        await client.query("DELETE FROM docs");
-        await client.query("DELETE FROM edges");
-      }
+      const rebuildIndexes = await this.beginWrite(client, change.replaceAll === true);
       const touched = [
         ...new Set([...change.removed, ...change.notes.map((n) => n.file)]),
       ];
-      if (touched.length) {
+      // After `replaceAll` the tables are empty: nothing of the touched
+      // files is left to delete. Until ADR 0067 these deletes ran anyway,
+      // over every note of a full pass: 17 s per space at 100 000 notes.
+      if (touched.length && !change.replaceAll) {
         await client.query("DELETE FROM docs WHERE file = ANY($1)", [touched]);
         await client.query("DELETE FROM edges WHERE src_file = ANY($1)", [
           touched,
         ]);
       }
       await this.insertRows(client, entries, vectors);
-      const edgeOwners = change.edgeFiles ?? change.notes.map((n) => n.file);
-      if (edgeOwners.length) {
+      const edgeOwners = change.notes.map((n) => n.file);
+      if (edgeOwners.length && !change.replaceAll) {
         await client.query("DELETE FROM edges WHERE src_file = ANY($1)", [
           edgeOwners,
         ]);
       }
-      const edges = change.edges ?? change.notes.flatMap((n) => n.edges);
+      if (change.retarget && change.retarget.ids.length) {
+        // Also rows of the changed notes themselves: they are written again
+        // below with the notes' edges.
+        await client.query("DELETE FROM edges WHERE dst_id = ANY($1)", [
+          change.retarget.ids,
+        ]);
+      }
+      const edges = [
+        ...(change.edges ?? change.notes.flatMap((n) => n.edges)),
+        ...(change.retarget?.edges ?? []),
+      ];
       await upsertMany(
         client,
         "edges",
@@ -801,47 +862,163 @@ export class PostgresVecIndex implements IndexPort {
         ["src_file", "src_id", "rel", "dst_file", "dst_id"],
         edges.map(edgeValues),
       );
-      let edgesPruned = 0;
-      if (change.pruneEdgesToMissing) {
-        const res = await client.query(
-          `DELETE FROM edges e
-            WHERE NOT EXISTS (SELECT 1 FROM docs d
-                               WHERE d.file = e.src_file AND d.section_id = e.src_id)
-               OR NOT EXISTS (SELECT 1 FROM docs d
-                               WHERE d.file = e.dst_file AND d.section_id = e.dst_id)`,
-        );
-        edgesPruned = res.rowCount ?? 0;
-      }
-      if (change.metaFiles) {
-        await client.query("DELETE FROM meta_files");
-        for (const m of change.metaFiles) {
-          await client.query(
-            "INSERT INTO meta_files (path, content, commit) VALUES ($1, $2, $3)",
-            [m.path, m.content, change.commit],
-          );
-        }
-      }
-      if (change.termUsage) {
-        await client.query("DELETE FROM term_usage");
-        for (const u of change.termUsage) {
-          if (u.count <= 0) continue;
-          await client.query(
-            "INSERT INTO term_usage (kind, term, count) VALUES ($1, $2, $3)",
-            [u.kind, u.term, u.count],
-          );
-        }
-      }
-      await client.query("UPDATE taflux_meta SET indexed_commit = $1", [
-        change.commit,
-      ]);
-      await client.query("COMMIT");
-      return { edgesPruned };
+      return await this.finishWrite(client, {
+        ...change,
+        // Only rows of `docs` of the touched files changed, and only the
+        // edges written here are new: an edge can lose an end only if it
+        // starts or ends in a touched file, or was written anew to a moved
+        // id (ADR 0059). Until 2026-11-29 every edge was checked, in every
+        // small pass of a filtering space: about 0.6 s at 100 000 notes.
+        pruneScope: change.replaceAll
+          ? undefined
+          : { files: [...new Set([...touched, ...edgeOwners])], ids: change.retarget?.ids ?? [] },
+      }, rebuildIndexes);
     } catch (err) {
-      await client.query("ROLLBACK").catch(() => undefined);
+      await this.rollback(client);
       throw err;
     } finally {
       client.release();
     }
+  }
+
+  /**
+   * A full pass in portions (ADR 0067): one transaction that empties the
+   * tables, takes the notes portion by portion (`add`) and moves the marker
+   * at the end (`finish`), so a reader sees the old rows until the commit,
+   * as with `applyChanges({ replaceAll: true })`. The caller holds only one
+   * portion: until ADR 0067 a full pass handed every note at once (5.7 GB
+   * at 100 000 notes). After an error in `add`, `abort` rolls back.
+   */
+  async beginFullWrite(): Promise<FullWrite> {
+    await this.ready;
+    if (this.readOnly) throw new Error("this index was opened read-only");
+    const client = await this.pool.connect();
+    let rebuildIndexes: string[];
+    try {
+      rebuildIndexes = await this.beginWrite(client, true);
+    } catch (err) {
+      await this.rollback(client);
+      client.release();
+      throw err;
+    }
+    let open = true;
+    const end = (): void => {
+      if (open) {
+        open = false;
+        client.release();
+      }
+    };
+    return {
+      add: async (notes) => {
+        if (!open) throw new Error("this full write is closed");
+        const entries = notes.flatMap((n) => n.entries);
+        // Inside the transaction: it is open for the whole pass anyway.
+        const vectors = await this.embedEntries(entries);
+        await this.insertRows(client, entries, vectors);
+        await upsertMany(
+          client,
+          "edges",
+          EDGE_COLS,
+          ["src_file", "src_id", "rel", "dst_file", "dst_id"],
+          notes.flatMap((n) => n.edges).map(edgeValues),
+        );
+      },
+      finish: async (p) => {
+        if (!open) throw new Error("this full write is closed");
+        try {
+          return await this.finishWrite(client, { ...p, pruneScope: undefined }, rebuildIndexes);
+        } catch (err) {
+          await this.rollback(client);
+          throw err;
+        } finally {
+          end();
+        }
+      },
+      abort: async () => {
+        if (!open) return;
+        await this.rollback(client);
+        end();
+      },
+    };
+  }
+
+  /**
+   * Opens the write transaction of `applyChanges` and `beginFullWrite`.
+   * With `replaceAll` the tables are emptied; returns the indexes to build
+   * again at the end (an empty database, ADR 0058), else none.
+   */
+  private async beginWrite(client: pg.PoolClient, replaceAll: boolean): Promise<string[]> {
+    await client.query("BEGIN");
+    await client.query(
+      "SELECT pg_advisory_xact_lock(hashtext('taflux_index_rebuild'))",
+    );
+    // An empty database (set up, a new space; ADR 0058): load without
+    // the four costly indexes and build them once at the end, in this
+    // transaction. Kept up row by row they cost most of the load: at
+    // 10 000 notes 11.8 s, without them 3.0 s plus 1.3 s to build them
+    // (2026-11-29). Only when empty: dropping an index locks the table,
+    // so every search waits until the commit — with nothing to find
+    // that holds no one up; a database with content keeps answering from
+    // its old rows during a full pass, as before (kept so by ADR 0067).
+    const rebuildIndexes =
+      replaceAll && (await isEmptyIndex(client)) ? await dropBulkIndexes(client) : [];
+    if (replaceAll) {
+      await client.query("DELETE FROM docs");
+      await client.query("DELETE FROM edges");
+    }
+    return rebuildIndexes;
+  }
+
+  /**
+   * The end of a write transaction: edges without both ends (a filtering
+   * space), the metadata copy, the term counts, the indexes of an empty
+   * database, the marker, COMMIT.
+   */
+  private async finishWrite(
+    client: pg.PoolClient,
+    change: {
+      commit: string;
+      pruneEdgesToMissing?: boolean;
+      /** Where an edge can have lost an end; undefined: every edge. */
+      pruneScope: { files: string[]; ids: string[] } | undefined;
+      metaFiles?: { path: string; content: string }[];
+      termUsage?: { kind: string; term: string; count: number }[];
+    },
+    rebuildIndexes: readonly string[],
+  ): Promise<{ edgesPruned: number }> {
+    let edgesPruned = 0;
+    if (change.pruneEdgesToMissing) {
+      edgesPruned = await pruneEdgesToMissing(client, change.pruneScope);
+    }
+    if (change.metaFiles) {
+      await client.query("DELETE FROM meta_files");
+      for (const m of change.metaFiles) {
+        await client.query(
+          "INSERT INTO meta_files (path, content, commit) VALUES ($1, $2, $3)",
+          [m.path, m.content, change.commit],
+        );
+      }
+    }
+    if (change.termUsage) {
+      await client.query("DELETE FROM term_usage");
+      for (const u of change.termUsage) {
+        if (u.count <= 0) continue;
+        await client.query(
+          "INSERT INTO term_usage (kind, term, count) VALUES ($1, $2, $3)",
+          [u.kind, u.term, u.count],
+        );
+      }
+    }
+    if (rebuildIndexes.length) {
+      // For this transaction only; HNSW builds in memory when it fits.
+      await client.query(`SET LOCAL maintenance_work_mem = '${BULK_INDEX_BUILD_MEMORY}'`);
+      for (const def of rebuildIndexes) await client.query(def);
+    }
+    await client.query("UPDATE taflux_meta SET indexed_commit = $1", [
+      change.commit,
+    ]);
+    await client.query("COMMIT");
+    return { edgesPruned };
   }
 
   /**
@@ -896,6 +1073,77 @@ export class PostgresVecIndex implements IndexPort {
     return { rows: rows.rows.length, files: [...differ].sort() };
   }
 
+  /**
+   * `differingFiles` for one bundle (ADR 0064): the stored rows of the
+   * bundles in `scope.bundleIds` (and, with `scope.notIn`, of every bundle id
+   * not in that list: rows left from a bundle that no longer exists), and
+   * the edges that start in `scope.prefix/` or in one of `scope.files`,
+   * against the rows a pass would write for them. With
+   * `pruneEdgesToMissing` an edge counts only if both ends are held: an end
+   * in this bundle by the expected rows, an end elsewhere by this database
+   * (`elsewhere`, with its bundle id), whose own check judges that row.
+   */
+  async differingFilesOf(
+    scope: { bundleIds: readonly string[]; notIn?: readonly string[]; prefix: string | null; files: readonly string[] },
+    change: {
+      notes: { file: string; entries: IndexEntry[]; edges: EdgeEntry[] }[];
+      pruneEdgesToMissing?: boolean;
+    },
+    elsewhere: readonly { bundle_id: string; file: string; section_id: string }[] = [],
+  ): Promise<{ rows: number; files: string[] }> {
+    await this.ready;
+    const entries = change.notes.flatMap((n) => n.entries);
+    const want = new Map<string, string>();
+    for (const e of entries) {
+      want.set(JSON.stringify([e.bundle_id ?? "", e.file, e.section_id]), JSON.stringify(docValues(e)));
+    }
+    let edges = change.notes.flatMap((n) => n.edges).map(edgeValues);
+    if (change.pruneEdgesToMissing) {
+      const held = new Set(entries.map((e) => JSON.stringify([e.file, e.section_id])));
+      if (elsewhere.length > 0) {
+        const there = await this.pool.query<{ file: string; section_id: string }>(
+          `SELECT d.file, d.section_id FROM docs d
+             JOIN unnest($1::text[], $2::text[], $3::text[]) AS w(bundle_id, file, section_id)
+               ON d.bundle_id = w.bundle_id AND d.file = w.file AND d.section_id = w.section_id
+            WHERE d.bundle_id = ANY($1)`,
+          [elsewhere.map((x) => x.bundle_id), elsewhere.map((x) => x.file), elsewhere.map((x) => x.section_id)],
+        );
+        for (const r of there.rows) held.add(JSON.stringify([r.file, r.section_id]));
+      }
+      edges = edges.filter(
+        (v) => held.has(JSON.stringify([v[0], v[1]])) && held.has(JSON.stringify([v[3], v[4]])),
+      );
+    }
+    const cols = DOC_COLS.filter((c) => c !== "embedding");
+    const rows = await this.pool.query<Record<string, unknown>>(
+      `SELECT ${cols.join(", ")}, embedding IS NOT NULL AS has_vector FROM docs
+        WHERE bundle_id = ANY($1) OR ($2::text[] IS NOT NULL AND NOT (bundle_id = ANY($2)))`,
+      [[...scope.bundleIds], scope.notIn ? [...scope.notIn] : null],
+    );
+    const differ = new Set<string>();
+    const seen = new Set<string>();
+    const files = new Set(scope.files);
+    for (const r of rows.rows) {
+      const key = JSON.stringify([r["bundle_id"], r["file"], r["section_id"]]);
+      seen.add(key);
+      files.add(String(r["file"]));
+      if (want.get(key) !== JSON.stringify(cols.map((c) => r[c])) || r["has_vector"] !== true) {
+        differ.add(String(r["file"]));
+      }
+    }
+    for (const [key] of want) if (!seen.has(key)) differ.add(JSON.parse(key)[1]);
+    const stored = await this.pool.query<Record<string, unknown>>(
+      `SELECT ${EDGE_COLS.join(", ")} FROM edges
+        WHERE src_file = ANY($1) OR ($2::text IS NOT NULL AND starts_with(src_file, $2))`,
+      [[...files], scope.prefix === null || scope.prefix === "" ? null : `${scope.prefix}/`],
+    );
+    const have = new Set(stored.rows.map((r) => JSON.stringify(EDGE_COLS.map((c) => r[c]))));
+    const wanted = new Set(edges.map((v) => JSON.stringify(v)));
+    for (const k of have) if (!wanted.has(k)) differ.add(JSON.parse(k)[0]);
+    for (const k of wanted) if (!have.has(k)) differ.add(JSON.parse(k)[0]);
+    return { rows: rows.rows.length, files: [...differ].sort() };
+  }
+
   async storedSections(): Promise<
     {
       file: string;
@@ -920,6 +1168,32 @@ export class PostgresVecIndex implements IndexPort {
     }[];
   }
 
+  /** Whether this database holds any section (ADR 0059: not all of them). */
+  async hasSections(): Promise<boolean> {
+    await this.ready;
+    const res = await this.pool.query("SELECT 1 FROM docs LIMIT 1");
+    return (res.rowCount ?? 0) > 0;
+  }
+
+  /**
+   * File and id of the stored sections of these files, in these bundles
+   * (`''` for a note outside any bundle): `storedSections` for the notes of
+   * a small pass (ADR 0059). PostgreSQL reads only those bundles' tables.
+   */
+  async storedSectionsOf(
+    bundleIds: readonly string[],
+    files: readonly string[],
+  ): Promise<{ file: string; section_id: string }[]> {
+    await this.ready;
+    if (files.length === 0) return [];
+    const res = await this.pool.query<{ file: string; section_id: string }>(
+      `SELECT file, section_id FROM docs
+        WHERE bundle_id = ANY($1) AND file = ANY($2)`,
+      [[...bundleIds], [...files]],
+    );
+    return res.rows;
+  }
+
   /**
    * Deletes the given sections and every edge touching them (Absicherung 2,
    * nightly). Returns the numbers deleted.
@@ -940,17 +1214,11 @@ export class PostgresVecIndex implements IndexPort {
         );
         sections += r.rowCount ?? 0;
       }
-      const e = await client.query(
-        `DELETE FROM edges e
-          WHERE NOT EXISTS (SELECT 1 FROM docs d
-                             WHERE d.file = e.src_file AND d.section_id = e.src_id)
-             OR NOT EXISTS (SELECT 1 FROM docs d
-                             WHERE d.file = e.dst_file AND d.section_id = e.dst_id)`,
-      );
+      const edges = await pruneEdgesToMissing(client);
       await client.query("COMMIT");
-      return { sections, edges: e.rowCount ?? 0 };
+      return { sections, edges };
     } catch (err) {
-      await client.query("ROLLBACK").catch(() => undefined);
+      await this.rollback(client);
       throw err;
     } finally {
       client.release();
@@ -973,7 +1241,7 @@ export class PostgresVecIndex implements IndexPort {
       for (const e of edges) await insertEdge(client, e);
       await client.query("COMMIT");
     } catch (err) {
-      await client.query("ROLLBACK").catch(() => undefined);
+      await this.rollback(client);
       throw err;
     } finally {
       client.release();
@@ -1128,7 +1396,7 @@ export class PostgresVecIndex implements IndexPort {
       await client.query("DELETE FROM edges");
       await client.query("COMMIT");
     } catch (err) {
-      await client.query("ROLLBACK").catch(() => undefined);
+      await this.rollback(client);
       throw err;
     } finally {
       client.release();
@@ -1805,7 +2073,7 @@ export class PostgresVecIndex implements IndexPort {
       await client.query("COMMIT");
       return { commit: meta.rows[0]?.indexed_commit ?? null, counts: res.rows };
     } catch (err) {
-      await client.query("ROLLBACK").catch(() => undefined);
+      await this.rollback(client);
       throw err;
     } finally {
       client.release();
@@ -2127,10 +2395,88 @@ async function upsertMany(
 }
 
 /**
+ * The indexes an empty database is loaded without (ADR 0058): BM25, HNSW
+ * and the two edge indexes. The primary key and the unique key of the
+ * edges stay (the upserts need them), so do the small btree indexes.
+ */
+export const BULK_INDEXES = ["docs_bm25", "docs_embedding", "edges_dst", "edges_src", "edges_dst_id"] as const;
+
+/** `maintenance_work_mem` while they are built (measured with it, 2026-11-29). */
+export const BULK_INDEX_BUILD_MEMORY = "1GB";
+
+/** No commit read yet and no row in `docs`: set up, or a new space. */
+async function isEmptyIndex(client: pg.PoolClient): Promise<boolean> {
+  const meta = await client.query<{ indexed_commit: string | null }>("SELECT indexed_commit FROM taflux_meta");
+  if (meta.rows[0]?.indexed_commit) return false;
+  const any = await client.query("SELECT 1 FROM docs LIMIT 1");
+  return any.rowCount === 0;
+}
+
+/**
+ * Drops `BULK_INDEXES` and returns the statements that make them again,
+ * exactly as they were (`pg_get_indexdef`; on the partitioned `docs` it
+ * names the parent `ON ONLY`, which would leave the partitions without).
+ */
+async function dropBulkIndexes(client: pg.PoolClient): Promise<string[]> {
+  const out: string[] = [];
+  for (const name of BULK_INDEXES) {
+    const r = await client.query<{ d: string | null }>("SELECT pg_get_indexdef(to_regclass($1)) AS d", [name]);
+    const def = r.rows[0]?.d;
+    if (!def) continue;
+    out.push(def.replace(" ON ONLY ", " ON "));
+    await client.query(`DROP INDEX ${name}`);
+  }
+  return out;
+}
+
+/**
  * The partition table of a bundle: `docs_b_` and 16 hex digits of a hash
  * of the id. Not the id itself — an identifier built from data would need
  * quoting everywhere and could collide with Postgres' 63-byte limit.
  */
 function partitionName(bundleId: string): string {
   return `docs_b_${createHash("sha256").update(bundleId).digest("hex").slice(0, 16)}`;
+}
+
+/**
+ * Deletes the edges whose source or target section is not in `docs`;
+ * returns how many. With `scope`, only among the edges that start or end
+ * in one of `files` or point at one of `ids` (ADR 0059). Two statements, not one with `OR`: with `OR` Postgres
+ * cannot turn the `NOT EXISTS` into an anti join and runs a sub-query per
+ * edge, which looks into every bundle partition of `docs`, so the cost
+ * grows with edges times bundles. Measured 2026-11-29 at 100 000 notes in
+ * 100 bundles: about 5 min with `OR`, 1.1 s plus 0.8 s as two anti joins.
+ */
+async function pruneEdgesToMissing(
+  client: pg.PoolClient,
+  scope?: { files: readonly string[]; ids: readonly string[] },
+): Promise<number> {
+  if (scope) {
+    if (scope.files.length === 0 && scope.ids.length === 0) return 0;
+    // Few candidates, each found by an index; then each end checked.
+    const r = await client.query(
+      `WITH c AS (
+         SELECT ctid FROM edges WHERE src_file = ANY($1)
+         UNION SELECT ctid FROM edges WHERE dst_file = ANY($1)
+         UNION SELECT ctid FROM edges WHERE dst_id = ANY($2))
+       DELETE FROM edges e USING c
+        WHERE e.ctid = c.ctid
+          AND NOT (EXISTS (SELECT 1 FROM docs d
+                            WHERE d.file = e.src_file AND d.section_id = e.src_id)
+                   AND EXISTS (SELECT 1 FROM docs d
+                                WHERE d.file = e.dst_file AND d.section_id = e.dst_id))`,
+      [[...scope.files], [...scope.ids]],
+    );
+    return r.rowCount ?? 0;
+  }
+  let n = 0;
+  for (const [file, id] of [["src_file", "src_id"], ["dst_file", "dst_id"]] as const) {
+    const r = await client.query(
+      `DELETE FROM edges e
+        WHERE NOT EXISTS (SELECT 1 FROM docs d
+                           WHERE d.file = e.${file} AND d.section_id = e.${id})`,
+    );
+    n += r.rowCount ?? 0;
+  }
+  return n;
 }

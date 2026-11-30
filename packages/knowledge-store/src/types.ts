@@ -21,6 +21,10 @@ export type Classification = "public" | "internal" | "confidential" | "secret";
  */
 export type Validity = "current" | "superseded" | "retired";
 export type Retention = "lesson" | "history" | "reference";
+/**
+ * Axis «Bindingness» / «Verbindlichkeit» in the interface; `tier` and `Tier`
+ * only in the code and the header key (glossar-de-en.md, I-7).
+ */
 export type Tier = "binding" | "recommended" | "informational";
 export type Curation = "human_only" | "human_on_doubt" | "ai_curated";
 

@@ -1020,7 +1020,7 @@ test("E: the file's title stands small below the path, in the row of the link ba
   await expect(title).toHaveText("Spesenreglement");
   await expect(title).toBeVisible();
   // Below the path, in the file's second line (2026-11-13; it stood after
-  // the path in one line before), beside «File…».
+  // the path in one line before), beside «File settings…».
   const path = await page.locator(".notehead .nf-path").boundingBox();
   const box = await title.boundingBox();
   expect(box!.y).toBeGreaterThan(path!.y + path!.height - 1);

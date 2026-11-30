@@ -9,6 +9,7 @@ import type { ClassifyResult } from "../operations/search-index.js";
 import type { Indexer } from "./indexer.js";
 import type { IndexService } from "./port.js";
 import { PassQueue } from "./pass-queue.js";
+import { startRollingCheck, type RollingCheck } from "./rolling-check.js";
 
 /**
  * The index service in the endpoint's own process (decided 2026-11-20,
@@ -35,6 +36,7 @@ export class InProcessIndexService implements IndexService {
   private first: Promise<void> | undefined;
   private timer: NodeJS.Timeout | undefined;
   private readonly queue: PassQueue;
+  private rolling: RollingCheck | undefined;
 
   constructor(private readonly indexer: Indexer) {
     this.queue = new PassQueue(() => this.indexer.sync());
@@ -65,17 +67,44 @@ export class InProcessIndexService implements IndexService {
     return this.queue.settled();
   }
 
-  reindex(): Promise<unknown> {
-    return this.indexer.sync({ full: true });
+  reindex(bundleId?: string): Promise<unknown> {
+    return this.indexer.sync(bundleId === undefined ? { full: true } : { bundles: [bundleId] });
   }
 
-  reembed(): Promise<unknown> {
-    return this.indexer.reembed();
+  reembed(bundleId?: string): Promise<unknown> {
+    return this.indexer.reembed(bundleId);
   }
 
+  /** A round over every bundle now (ADR 0064), in the background. */
   async check(): Promise<unknown> {
     await this.settled();
-    return this.indexer.checkConsistency();
+    if (!this.rolling) {
+      // Rolling check switched off: the round runs once, unawaited.
+      const units = await this.indexer.checkUnits();
+      void (async () => {
+        for (const u of units) await this.indexer.checkBundle(u.bundle_id).catch(() => undefined);
+      })();
+      return { started: true, bundles: units.length };
+    }
+    return { started: true, bundles: await this.rolling.startRound() };
+  }
+
+  async checkBundle(bundleId: string): Promise<unknown> {
+    await this.settled();
+    return this.indexer.checkBundle(bundleId);
+  }
+
+  bundleChecks(): Promise<unknown> {
+    return this.indexer.bundleChecks().then((checks) => ({ checks }));
+  }
+
+  /** The rolling check in this process (ADR 0064); 0 days: off. */
+  startRollingCheck(cycleDays: number): void {
+    if (this.rolling || cycleDays <= 0) return;
+    this.rolling = startRollingCheck(this.indexer, {
+      cycleDays,
+      log: (l) => console.error(`[taflux-indexer] ${l}`),
+    });
   }
 
   async withheld(
@@ -129,6 +158,7 @@ export class InProcessIndexService implements IndexService {
   }
 
   async close(): Promise<void> {
+    this.rolling?.stop();
     if (this.timer) clearInterval(this.timer);
     this.timer = undefined;
     // A pass still running would write into a closed pool.

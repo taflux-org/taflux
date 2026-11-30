@@ -51,12 +51,22 @@ export interface IndexService {
    * needs its own commit asks for it (`find_sections` `commit`/`fresh`).
    */
   settled(): Promise<void>;
-  /** «Neu einlesen»: everything again; vectors only where the input changed. */
-  reindex(): Promise<unknown>;
-  /** «Vektoren neu berechnen». */
-  reembed(): Promise<unknown>;
-  /** «Konsistenz prüfen» (2026-11-21): numbers only, repairs nothing. */
+  /**
+   * «Neu einlesen»: everything again; vectors only where the input changed.
+   * With a bundle id, that bundle's notes only (ADR 0064).
+   */
+  reindex(bundleId?: string): Promise<unknown>;
+  /** «Vektoren neu berechnen»; with a bundle id, that bundle's only (ADR 0064). */
+  reembed(bundleId?: string): Promise<unknown>;
+  /**
+   * «Konsistenz prüfen»: since ADR 0064 a round over every bundle, started
+   * now; answers `{ started, bundles }` without waiting for it.
+   */
   check(): Promise<unknown>;
+  /** The check of one bundle (ADR 0064); `''`: the notes outside every bundle. */
+  checkBundle(bundleId: string): Promise<unknown>;
+  /** When each bundle was last checked, with numbers (ADR 0064). */
+  bundleChecks(): Promise<unknown>;
   withheld(
     space: string,
     query: string,

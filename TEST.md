@@ -76,6 +76,62 @@ rund drei Minuten, davon zwei für den ersten Lauf des Indexdienstes). Dort
 gilt für die Prüf-Ansicht die Grenze aus ADR 0035: unter 1 s, unter 3 s
 annehmbar. Die Messung vom 2026-11-22 steht in ADR 0035.
 
+### 1.2 Messen: Schreiben bei grossem Bestand
+
+Seit 2026-11-26 misst `mcp-server/test/load/write.load.ts`, wie lange ein
+Schreibvorgang dauert, wenn ein Bundle sehr viele Notizen hat (Anlass:
+ADR 0042, «Schreiben bis 10 000 Dateien in einem Bundle»; Messungen in
+ADR 0053 und ADR 0054). Der Test läuft nur, wenn `TAFLUX_LOAD_WRITE_NOTES`
+gesetzt ist; ohne die Variable überspringt ihn auch `test:load`.
+
+```bash
+TAFLUX_LOAD_WRITE_NOTES=10000 TAFLUX_LOAD_WRITE_ROUNDS=2 caffeinate -i \
+  pnpm --filter @taflux/mcp-server exec vitest run \
+  --config vitest.load.config.ts test/load/write.load.ts
+```
+
+Bei 10 000 Notizen und zwei Runden rund 3 Minuten (2026-11-29: 156 s),
+davon rund 1 Minute für den Aufbau des grossen Bestands und 40 s für den
+ersten Lauf des Indexdienstes.
+
+**Was er tut.** Er baut zwei Bestände, jeder mit eigenem Server über HTTP
+und eigenem Indexdienst im selben Prozess (`TAFLUX_INDEXER=inprocess`):
+die Demo «Ingenieurbüro» plus ein Bundle `bestand/` mit wenigen Notizen
+(klein) und dieselbe Demo plus `bestand/` mit vielen Notizen (gross). Jede
+Notiz in `bestand/` hat vier bestätigte Abschnitte mit Lorem ipsum; sie
+werden als Dateien geschrieben und einmal committet, nicht über den
+Schreibweg. Der Server läuft im Modus für eine einzelne Person (ADR 0016),
+weil Bestätigen eine Person braucht. In beiden Bundles (`brandschutz/` aus
+der Demo und `bestand/`) läuft je Runde dieselbe Folge: Abschnitt anlegen,
+Text ändern, bestätigen, verknüpfen, Titel der Notiz ändern, neue Notiz
+anlegen (sie wartet im Eingang), diese Notiz ablegen.
+
+| Variable | Vorgabe | Bedeutung |
+| --- | --- | --- |
+| `TAFLUX_LOAD_WRITE_NOTES` | – (Test übersprungen) | Notizen in `bestand/` im grossen Bestand |
+| `TAFLUX_LOAD_WRITE_SMALL` | 20 | Notizen in `bestand/` im kleinen Bestand |
+| `TAFLUX_LOAD_WRITE_ROUNDS` | 6 | Runden je Bundle; 2 genügen meist |
+
+**Was die Ausgabe zeigt.** Zuerst je Bestand die Dauer des Aufbaus und des
+ersten Laufs des Indexdienstes. Dann eine Zeile je Bestand, Bundle und
+Schritt, mit drei Zeiten in ms; die erste Runde steht getrennt, weil sie
+einmalige Arbeit eines frisch gestarteten Servers enthält, die übrigen als
+Median und Höchstwert:
+
+- **answer**: bis der Schreibaufruf antwortet (der Commit ist gemacht);
+- **directory**: von der Antwort, bis `find_sections` den neuen Commit
+  nicht mehr als fehlend meldet, also bis der Indexdienst ihn ins
+  Verzeichnis eingelesen hat;
+- **search**: von der Antwort, bis `search_knowledge` das neue Wort findet;
+  nur bei Schritten, die Text schreiben. Seit 2026-11-29 mit 50 Treffern
+  statt 5 (mit 5 fiel der gesuchte Abschnitt unter 40 000 fast gleichen
+  einmal heraus); die Spalte enthält damit auch die teurere Suche und ist
+  mit Läufen davor nicht vergleichbar.
+
+Geprüft wird nur, dass jeder Aufruf gelingt; die Zeiten werden ausgegeben,
+nicht geprüft, weil sie vom Rechner abhängen. Aussagekräftig ist der
+Vergleich: klein gegen gross, vorher gegen nachher.
+
 ## 2. PostgreSQL ist Pflicht
 
 Seit 2026-11-20 brauchen die Tests einen laufenden PostgreSQL

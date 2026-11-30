@@ -13,6 +13,8 @@ export default defineConfig({
     environment: "node",
     globalSetup: ["test/pg.global-setup.ts"],
     setupFiles: ["test/index-harness.setup.ts"],
+    // As vitest.config.ts: the index services close first.
+    sequence: { hooks: "list" },
     testTimeout: 120_000,
     hookTimeout: 2_400_000,
     env: {

@@ -397,16 +397,15 @@ export async function classifyOp(
 }
 
 /**
- * Paths whose change can alter what every note maps to (schema, bundle
- * manifests, trust spaces): read everything again. Shared by the index
- * service and, since 2026-11-19, by a process that catches its SQLite index
- * up with commits of other processes.
- */
-/**
  * What a change to a path asks of the index service (decided 2026-11-22,
- * ADR 0033, 0034), finer than `changesStructure`:
- *  - `full`: read everything again (bundle manifests, trust spaces, and
- *    every other file under `schema/`, to be safe);
+ * ADR 0033, 0034; `bundle` since 2026-11-29, ADR 0055), finer than
+ * `changesStructure`:
+ *  - `full`: read everything again (trust spaces, and every file under
+ *    `schema/` not named below, to be safe);
+ *  - `bundle`: a bundle manifest (`.taflux.yaml`). The pass for that bundle:
+ *    its notes and the edges of other notes pointing into it. Until
+ *    2026-11-29 `full` (631 s at 100 000 notes, also for a new bundle in an
+ *    empty folder);
  *  - `meta`: the vocabulary, roles and repo settings. No row of the search
  *    index (`docs`, `edges`) or of the directory (`catalog.*`) depends on
  *    them; only the copy of these files for an endpoint without the folder
@@ -416,17 +415,25 @@ export async function classifyOp(
  * equal to what a full pass would write; a dependency missed here shows
  * there.
  */
-export function structureEffect(path: string): "full" | "meta" | "none" {
+export function structureEffect(path: string): "full" | "bundle" | "meta" | "none" {
   if (path === "schema/vocabulary.md" || path === "schema/roles.md" || path === REPO_CONFIG_PATH) {
     return "meta";
   }
-  return changesStructure(path) ? "full" : "none";
+  if (!changesStructure(path)) return "none";
+  return !path.startsWith("schema/") && MANIFEST_PATH_RE.test(path) ? "bundle" : "full";
 }
 
+const MANIFEST_PATH_RE = /(^|\/)\.taflux\.yaml$/;
+
+/**
+ * Paths whose change can reach beyond their own file (schema, bundle
+ * manifests, trust spaces). What each asks of the index service:
+ * `structureEffect`.
+ */
 export function changesStructure(path: string): boolean {
   return (
     path.startsWith("schema/") ||
-    /(^|\/)\.taflux\.yaml$/.test(path) ||
+    MANIFEST_PATH_RE.test(path) ||
     path === TRUST_SPACES_PATH
   );
 }

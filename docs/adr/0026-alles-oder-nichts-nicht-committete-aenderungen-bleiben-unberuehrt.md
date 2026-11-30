@@ -45,7 +45,7 @@ regelt dieser Entscheid nicht. Was der Indexdienst schreibt, regelt ADR
    committet ist und dass hier nichts gespeichert wird, bis die Änderung
    committet oder verworfen ist.
 4. **Ein Lauf zur Zeit.** Der Indexdienst hält während eines Laufs, eines
-   Abgleichs und des Konsistenz-Checks eine Advisory Lock in PostgreSQL;
+   Abgleichs und der Konsistenzprüfung eine Advisory Lock in PostgreSQL;
    Zeilen und Marker schreibt er in einer Transaktion (ADR 0025).
 
 ## Considered Options

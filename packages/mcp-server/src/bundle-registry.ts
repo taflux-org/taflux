@@ -1,4 +1,10 @@
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { parseDocument as parseYamlDoc } from "yaml";
+
+import { BundleFileSystem } from "./fs-adapter.js";
+import { SystemGit, headFromDotGit } from "./git-adapter.js";
+import { GitTreeFileSystem } from "./indexer/git-tree-fs.js";
 
 import { oncePerCall, withReadOnlyCall } from "./per-call.js";
 import {
@@ -35,8 +41,9 @@ import {
 
 /**
  * The bundle tree as the server sees it, derived from the files: a folder is a
- * bundle exactly when it has a manifest. The map is rebuilt per operation, not
- * cached, because the tree can change underneath a running server.
+ * bundle exactly when it has a manifest. For the working tree of a repository
+ * the manifests at its last commit (ADR 0060), kept per commit; otherwise
+ * read per operation.
  */
 
 const MANIFEST_RE = /(^|\/)\.taflux\.yaml$/;
@@ -125,7 +132,56 @@ export function withBundleMapOnce<T>(f: () => Promise<T>): Promise<T> {
 }
 
 export async function loadBundleMap(fs: FileSystemPort): Promise<BundleMap> {
-  return oncePerCall(fs, "bundleMap", () => readBundleMap(fs));
+  return oncePerCall(fs, "bundleMap", async () =>
+    (fs instanceof BundleFileSystem ? await committedBundleMap(fs.rootPath) : undefined) ??
+    readBundleMap(fs),
+  );
+}
+
+/**
+ * The bundle map of the working tree's repository at its last commit
+ * (ADR 0060, decided 2026-11-29): the manifests and `schema/roles.md` as
+ * committed, not as on disk. A manifest or the roles changed by hand take
+ * effect with their commit, as a note changed by hand is not written over
+ * until committed (uncommitted guard, 2026-11-21).
+ *
+ * Kept per repository and commit: for a new commit only what changed since
+ * the kept one is asked of git (`git diff --name-only`), and the map is
+ * read again only when a manifest or the roles are among it. Until
+ * 2026-11-29 every write searched the whole folder for manifests (`find`),
+ * several times: 0.3 s at 100 000 notes.
+ *
+ * Undefined, and the disk read as before, when the folder is not the top of
+ * a repository with a commit (a test folder, a folder inside a repository).
+ */
+const committedMaps = new Map<string, { commit: string; map: Promise<BundleMap> }>();
+const execFileP = promisify(execFile);
+
+async function committedBundleMap(root: string): Promise<BundleMap | undefined> {
+  const head = await headFromDotGit(root);
+  if (!head) return undefined;
+  const kept = committedMaps.get(root);
+  if (kept?.commit === head) return kept.map;
+  let map: Promise<BundleMap> | undefined;
+  if (kept) {
+    try {
+      const { stdout } = await execFileP("git", ["-C", root, "diff", "--name-only", "--no-renames", "-z", kept.commit, head], {
+        maxBuffer: 256 * 1024 * 1024,
+      });
+      const changed = stdout.split("\0").filter((p) => p !== "");
+      if (!changed.some((p) => MANIFEST_RE.test(p) || p === SCHEMA_ROLES_PATH)) map = kept.map;
+    } catch {
+      map = undefined; // the kept commit is gone (history rewritten): read anew
+    }
+  }
+  map ??= readBundleMap(new GitTreeFileSystem(new SystemGit(root), head));
+  const entry = { commit: head, map };
+  committedMaps.set(root, entry);
+  // A failed read is not kept.
+  map.catch(() => {
+    if (committedMaps.get(root) === entry) committedMaps.delete(root);
+  });
+  return map;
 }
 
 async function readBundleMap(fs: FileSystemPort): Promise<BundleMap> {

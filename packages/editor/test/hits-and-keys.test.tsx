@@ -432,10 +432,11 @@ describe("command mode: «/» in the search field (decided 2026-10-03)", () => {
     expect(searchBox().value).toBe("");
   });
 
-  // Ten since «Nachvollziehbarkeit» (accountability, 2026-11-17).
-  it("all eleven settings are found by «/settings»", async () => {
+  // Ten since «Nachvollziehbarkeit» (accountability, 2026-11-17); twelve
+  // since «Betriebsmeldungen» (operational notices, ADR 0065, 2026-11-30).
+  it("all twelve settings are found by «/settings»", async () => {
     await slash("/settings");
-    expect(document.querySelectorAll(".actionrow")).toHaveLength(11);
+    expect(document.querySelectorAll(".actionrow")).toHaveLength(12);
   });
 
   it("from a note: ⌘K, «/qu», Enter — to quarantine without the mouse", async () => {

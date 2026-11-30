@@ -22,7 +22,7 @@ afterEach(() => {
  * A note as the roles see it (ADR 0014, decided 2026-11-18): what the
  * person may not do is not offered. Without the role maintainer the note is
  * a reading page — no section in work, no pen, no «Edit», no «New section»,
- * «Move…», «File…», «New note» — and «Confirm» is greyed out without the
+ * «Move…», «File settings…», «New note» — and «Confirm» is greyed out without the
  * role confirmer. The hint above the sections says what is the person's to
  * do, and who does the rest.
  */

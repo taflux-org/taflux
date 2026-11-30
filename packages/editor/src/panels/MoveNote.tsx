@@ -8,6 +8,7 @@ import {
 } from "react";
 import { errorReason, type Adapter } from "../lib/adapter.js";
 import { useI18n } from "../lib/i18n.js";
+import { newFolderNameProblem } from "../lib/names.js";
 import { TermCombobox } from "../lib/ui/TermCombobox.js";
 import { ActionModal } from "../lib/ui/ActionModal.js";
 import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
@@ -163,6 +164,16 @@ export function MoveNote(props: MoveNoteProps): JSX.Element {
     const to = destination.trim().replace(/^\/+|\/+$/g, "");
     if (to === currentFolder) {
       onToast(t("mv.alreadyThere"), true);
+      return;
+    }
+    // A new folder follows the rule for new names (ADR 0063); said before
+    // anything is sent. Folders listed here pass as they are.
+    const problem = newFolderNameProblem(
+      to,
+      known.map((d) => d.path),
+    );
+    if (problem) {
+      onToast(t("srv.folder_name_invalid", problem), true);
       return;
     }
     setBusy(true);

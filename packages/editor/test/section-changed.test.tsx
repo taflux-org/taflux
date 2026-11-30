@@ -212,9 +212,9 @@ describe("turning a heading in the text into a section (promote_heading)", () =>
     await act(async () => {
       await actions.save();
     });
-    // The heading question first; then «Create as new note».
+    // The heading question first; then «Create as new section».
     await act(async () => {
-      fireEvent.click(screen.getByText("Create as new note"));
+      fireEvent.click(screen.getByText("Create as new section"));
     });
     const promote = fake.calls.find((c) => c.name === "promote_heading")!;
     expect(promote.args["base_body"]).toBe("Text.");

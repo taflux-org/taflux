@@ -11,7 +11,7 @@
     "taflux-indexer": "./dist/bin/indexer.js"
   },
   "scripts": {
-    "build": "tsup src/server.ts src/bin/taflux.ts src/bin/export-okf.ts src/bin/expire-quarantine.ts src/bin/indexer.ts --format esm --clean --sourcemap --no-splitting",
+    "build": "tsup src/server.ts src/bin/taflux.ts src/bin/export-okf.ts src/bin/expire-quarantine.ts src/bin/indexer.ts src/indexer/note-worker.ts --format esm --clean --sourcemap --no-splitting",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit -p tsconfig.typecheck.json",
     "test": "vitest run",

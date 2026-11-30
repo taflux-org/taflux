@@ -62,7 +62,7 @@ describe("the accountability settings", () => {
       (screen.getByLabelText("Person in the log") as HTMLSelectElement).value,
     ).toBe("never");
     expect(
-      (screen.getByLabelText("Kept for months") as HTMLInputElement).disabled,
+      (screen.getByLabelText("Kept for how many months") as HTMLInputElement).disabled,
     ).toBe(true);
     expect(
       (screen.getByRole("button", { name: "Save" }) as HTMLButtonElement)
@@ -76,7 +76,7 @@ describe("the accountability settings", () => {
       "Person in the log",
     )) as HTMLSelectElement;
     fireEvent.change(audit, { target: { value: "changes" } });
-    const keep = screen.getByLabelText("Kept for months") as HTMLInputElement;
+    const keep = screen.getByLabelText("Kept for how many months") as HTMLInputElement;
     expect(keep.disabled).toBe(false);
     fireEvent.change(keep, { target: { value: "6" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));

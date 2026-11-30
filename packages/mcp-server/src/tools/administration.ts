@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { RESET_CONFIRMATION, isFilteringSpace } from "@taflux/knowledge-store";
+import {
+  RESET_CONFIRMATION,
+  WriteRuleError,
+  isFilteringSpace,
+  normalizeBundlePath,
+} from "@taflux/knowledge-store";
+import { loadBundleMap } from "../bundle-registry.js";
 import {
   importNoteOp,
   createBundleOp,
@@ -27,6 +33,19 @@ export function registerAdministrationTools(
   reg: RegisterTool,
   ctx: ToolContext,
 ): void {
+  /** A bundle by its path at the working tree, or refused (ADR 0064). */
+  const bundleAt = async (path: string): Promise<{ bundle_id: string; path: string }> => {
+    const ns = normalizeBundlePath(path);
+    const found = (await loadBundleMap(ctx.fs)).byPath(ns);
+    if (!found) {
+      throw new WriteRuleError(`"${ns}" is not a bundle; list_bundles names them`, {
+        reason: "bundle_unknown",
+        params: { path: ns },
+      });
+    }
+    return { bundle_id: found.bundle_id, path: found.path };
+  };
+
   reg(
     "import_note",
     {
@@ -42,7 +61,11 @@ export function registerAdministrationTools(
       inputSchema: {
         file: z
           .string()
-          .describe("Destination path inside the bundle, ending in .md"),
+          .describe(
+            "Destination path inside the bundle, ending in .md. Its name " +
+              "uses only a-z, 0-9, - and _, starts and ends with a letter " +
+              "or digit, at most 60 characters (ADR 0063).",
+          ),
         markdown: z.string().describe("The full text of the incoming file"),
         classification: z.enum([
           "public",
@@ -124,13 +147,16 @@ export function registerAdministrationTools(
   reg(
     "check_consistency",
     {
-      title: "Check the derived data against git",
+      title: "Check every bundle against git, starting now",
       description:
-        "Compares the search index of every trust space and the directory " +
-        "with what the committed notes give, and counts section ids that " +
-        "appear twice in a note. Reports numbers only and repairs nothing; " +
-        "rebuild_index repairs. The notes concerned are named in the index " +
-        "service's log. Human-only.",
+        "Starts a round of the rolling check over every bundle now and " +
+        "answers at once (ADR 0064): each bundle's search index rows, its " +
+        "edges and its directory entries are compared with what the " +
+        "committed notes give, one bundle after another. Results appear per " +
+        "bundle in list_bundles (`check`, admins only). The directory's " +
+        "differing notes are read again; the search index is not repaired " +
+        "(rebuild_index with `bundle`). The notes concerned are named in " +
+        "the index service's log. Human-only.",
       inputSchema: {},
     },
     async () => {
@@ -138,23 +164,94 @@ export function registerAdministrationTools(
         if (!ctx.indexer) {
           throw new Error("no index service configured for this endpoint");
         }
-        const report = (await ctx.indexer.check()) as {
-          spaces: { space: string; commit: string; rows: number; differing_notes: number }[];
-          directory: { commit: string; notes: number; differing_notes: number } | null;
+        const r = (await ctx.indexer.check()) as { started: boolean; bundles: number };
+        return ok(
+          r.started
+            ? `Started the check of every bundle (${r.bundles}, one after another). ` +
+                "list_bundles shows each bundle's result once it is checked."
+            : "The rolling check is switched off in the index service; nothing started.",
+          { ...r },
+        );
+      } catch (err) {
+        return fail(err);
+      }
+    },
+  );
+
+  reg(
+    "check_bundle",
+    {
+      title: "Check one bundle against git",
+      description:
+        "The check of one bundle now (ADR 0064): its rows in every trust " +
+        "space's search index, the edges that start in it and its directory " +
+        "entries, compared with what the committed notes give; section ids " +
+        "that appear twice in a note are counted. Numbers only. Differing " +
+        "directory entries are read again; the search index is not " +
+        "repaired (rebuild_index with `bundle`). Human-only.",
+      inputSchema: {
+        bundle: z.string().describe("Path of the bundle, as list_bundles names it"),
+      },
+    },
+    async (args) => {
+      try {
+        if (!ctx.indexer) {
+          throw new Error("no index service configured for this endpoint");
+        }
+        const b = await bundleAt(args.bundle);
+        const r = (await ctx.indexer.checkBundle(b.bundle_id)) as {
+          spaces: { space: string; rows: number; differing_notes: number }[];
+          directory: { notes: number; differing_notes: number; repaired: number } | null;
           doubled_ids: number;
         };
         const differs =
-          report.spaces.reduce((n, x) => n + x.differing_notes, 0) +
-          (report.directory?.differing_notes ?? 0);
+          r.spaces.reduce((n, x) => n + x.differing_notes, 0) + (r.directory?.differing_notes ?? 0);
+        const consistent = differs === 0 && r.doubled_ids === 0;
         return ok(
-          (differs === 0 && report.doubled_ids === 0
-            ? "Consistent: search index and directory match git."
-            : `${differs} note(s) differ from git; ${report.doubled_ids} section id(s) appear twice. ` +
-              "rebuild_index repairs the derived data; a doubled id is fixed in the note.") +
+          (consistent
+            ? `${b.path}: search index and directory match git.`
+            : `${b.path}: ${differs} note(s) differ from git; ${r.doubled_ids} section id(s) appear twice.` +
+              (r.directory?.repaired ? ` ${r.directory.repaired} directory note(s) were read again.` : "") +
+              " rebuild_index with this bundle repairs the search index; a doubled id is fixed in the note.") +
             "\n" +
-            report.spaces.map((x) => `- ${x.space}: ${x.differing_notes} of ${x.rows} row(s)' notes differ`).join("\n") +
-            (report.directory ? `\n- directory: ${report.directory.differing_notes} of ${report.directory.notes} note(s) differ` : ""),
-          { ...report, consistent: differs === 0 && report.doubled_ids === 0 },
+            r.spaces.map((x) => `- ${x.space}: ${x.differing_notes} of the notes of ${x.rows} row(s) differ`).join("\n") +
+            (r.directory ? `\n- directory: ${r.directory.differing_notes} of ${r.directory.notes} note(s) differed` : ""),
+          { ...r, path: b.path, consistent },
+        );
+      } catch (err) {
+        return fail(err);
+      }
+    },
+  );
+
+  reg(
+    "recompute_vectors",
+    {
+      title: "Compute one bundle's vectors anew",
+      description:
+        "«Vektoren neu berechnen» for one bundle (ADR 0064): forgets the " +
+        "cached vectors of its sections and reads its notes again, so the " +
+        "model is asked for each of them once more; no other bundle is " +
+        "touched. For a model whose output changed under the same name. " +
+        "Changes no note and makes no commit. Human-only.",
+      inputSchema: {
+        bundle: z.string().describe("Path of the bundle, as list_bundles names it"),
+      },
+    },
+    async (args) => {
+      try {
+        if (!ctx.indexer) {
+          throw new Error("no index service configured for this endpoint");
+        }
+        const b = await bundleAt(args.bundle);
+        const r = (await ctx.indexer.reembed(b.bundle_id)) as {
+          forgotten: number;
+          report: { vectors: { asked: number; computed: number } };
+        };
+        return ok(
+          `${b.path}: ${r.forgotten} cached vector(s) forgotten; ` +
+            `${r.report.vectors.computed} computed anew.`,
+          { path: b.path, forgotten: r.forgotten, computed: r.report.vectors.computed },
         );
       } catch (err) {
         return fail(err);
@@ -216,10 +313,16 @@ export function registerAdministrationTools(
         "checkout while debugging — because an index describing the old tree " +
         "answers confidently about text that is no longer there. Embeddings are " +
         "deterministic, so a rebuild reproduces them exactly. Changes no note " +
-        "and makes no commit. Human-only.",
-      inputSchema: {},
+        "and makes no commit. With `bundle`, only that bundle's notes are " +
+        "read again (ADR 0064). Human-only.",
+      inputSchema: {
+        bundle: z
+          .string()
+          .optional()
+          .describe("Path of one bundle, as list_bundles names it; omitted: everything"),
+      },
     },
-    async () => {
+    async (args) => {
       try {
         // The endpoint writes no index (since 2026-11-20 none does): «neu
         // einlesen» asks the index service, which reads everything again
@@ -228,7 +331,8 @@ export function registerAdministrationTools(
         if (!ctx.indexer) {
           throw new Error("no index service configured for this endpoint");
         }
-        const report = (await ctx.indexer.reindex()) as {
+        const one = args.bundle === undefined ? undefined : await bundleAt(args.bundle);
+        const report = (await ctx.indexer.reindex(one?.bundle_id)) as {
           commit: string;
           spaces: { space: string; notes: number; sections: number }[];
           vectors: { asked: number; computed: number };
@@ -458,7 +562,14 @@ export function registerAdministrationTools(
         "above. Bundles stand side by side; notes may point into any " +
         "other bundle. Human-only.",
       inputSchema: {
-        path: z.string().describe("Folder path, e.g. projekte/alpha"),
+        path: z
+          .string()
+          .describe(
+            "Folder path, e.g. projekte/alpha. A folder that does not " +
+              "exist yet uses only a-z, 0-9, - and _ in its name, starting " +
+              "and ending with a letter or digit, at most 60 characters " +
+              "(ADR 0063).",
+          ),
         readers: z
           .array(z.string())
           .optional()
@@ -566,7 +677,12 @@ export function registerAdministrationTools(
           .describe("Current path, usually in an inbox (<bundle>/inbox/)"),
         to: z
           .string()
-          .describe("Destination NAMESPACE, e.g. internal/guidelines"),
+          .describe(
+            "Destination NAMESPACE, e.g. internal/guidelines. A folder " +
+              "that does not exist yet is created; its name uses only " +
+              "a-z, 0-9, - and _, starts and ends with a letter or digit, " +
+              "at most 60 characters (ADR 0063).",
+          ),
         base_fingerprint: z
           .string()
           .optional()
@@ -623,7 +739,13 @@ export function registerAdministrationTools(
         "Human-only.",
       inputSchema: {
         from: z.string().describe("Path of the note to supersede"),
-        to: z.string().describe("Destination NAMESPACE, e.g. bundles/internal"),
+        to: z
+          .string()
+          .describe(
+            "Destination NAMESPACE, e.g. bundles/internal. A new folder's " +
+              "name uses only a-z, 0-9, - and _, starts and ends with a " +
+              "letter or digit, at most 60 characters (ADR 0063).",
+          ),
         dry_run: z
           .boolean()
           .optional()
