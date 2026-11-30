@@ -52,7 +52,7 @@ import { RequestException } from "./ExceptionForms.js";
  *
  * The similarity lookup only runs while the block is open (concept A5), since
  * each `search_knowledge` call is logged as a delivery. Whether editor reads
- * should count as deliveries is open (`todo.md` §D).
+ * should count as deliveries is open.
  */
 export interface RelationsPanelProps {
   adapter: Adapter;
@@ -75,8 +75,8 @@ export interface RelationsPanelProps {
   /**
    * Opens the block and brings it into view; `resolve` also opens «Resolve…»
    * at the first open contradiction. Sent once when the section is taken
-   * into work from the reading view by «Whole context…» or «Resolve…»
-   * (2026-11-11): the resolve form lives here, so the way there must land
+   * into work from the reading view by «Whole context…» or «Resolve…»:
+   * the resolve form lives here, so the way there must land
    * here, not at the top of the section.
    */
   request?: "open" | "resolve";
@@ -201,8 +201,7 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
   // Confirming an edge (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-cb5d03b,
   // C4): a person who may confirm where the edge is stored decides the
   // proposal with settle_relation (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0).
-  // Until then the button set the edge again with set_relation, which
-  // needs maintainer and reopened both sections. She reads both ends, or
+  // She reads both ends, or
   // the server would not have listed it to her. Offered only where she may
   // confirm: elsewhere the server refuses.
   const rights = useBundleRights(props.adapter, note.file);
@@ -285,7 +284,7 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
 
   /**
    * Removes an edge that another section holds and that points here
-   * (2026-11-09: «im Notfall» — otherwise such an edge could only be removed
+   * («im Notfall» — otherwise such an edge could only be removed
    * over there). The same tool and rules as at the owner: a proposal goes
    * at once, a confirmed edge where the person may confirm there too
    * (ADR 0048, point 2); nothing is reopened.
@@ -433,7 +432,7 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
             </div>
           )}
 
-          {/* Order decided 2026-11-09: what people curated first, then
+          {/* Order: what people curated first, then
               who points here, then this text's own mentions, the index's
               guesses, and the structure from the headings last. */}
           <RelationGroup
@@ -449,8 +448,7 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
             onEditNote={(r) => setEditing(edgeKey(r))}
             isContradiction={isContraEdge}
             onResolve={(r) => setEditing(`resolve\u0000${edgeKey(r)}`)}
-            // The forms open as modal windows since 2026-11-13
-            // (ActionModal.tsx); before, under their edge in the list. The
+            // The forms open as modal windows (ActionModal.tsx). The
             // window names the edge, since the list is behind it.
             renderEditor={(r) =>
               editing === `resolve\u0000${edgeKey(r)}` ? (
@@ -506,8 +504,7 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
               ) : null
             }
           />
-          {/* Since 2026-11-18 (ADR 0017) an edge may point into any
-              bundle. What the person may not read is left out by the
+          {/* An edge may point into any bundle (ADR 0017). What the person may not read is left out by the
               server; that there is more is said here, by type and number,
               so the list is not taken for complete. */}
           {(view?.not_readable?.length ?? 0) > 0 && (
@@ -516,7 +513,7 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
                 count: view!.not_readable!.reduce((n, x) => n + x.count, 0),
                 types: view!.not_readable!.map((x) => x.rel).join(", "),
               })}
-              {/* Since 2026-11-23 (ADR 0036): a contradiction among them
+              {/* ADR 0036: a contradiction among them
                   may block confirming this section, and the person cannot
                   see it here. Says who can resolve it, nothing of the
                   other end (the server names nothing of it either). */}
@@ -585,8 +582,7 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
             </ActionModal>
           )}
 
-          {/* A modal window since 2026-11-13; before, the form opened below
-              the button, which then read «Cancel». */}
+          {/* A modal window. */}
           <ActionModal
             open={adding}
             onClose={() => setAdding(false)}
@@ -721,10 +717,10 @@ export function RelationGroup(props: {
    * The edge's name, read from this section. An outgoing edge reads as
    * written («ausnahme von» Lange Strecken). An incoming one goes by the
    * vocabulary's name for that end (ADR 0044): «gilt mit Ausnahme von»
-   * Anreise. «ausnahme von» there read as «this is an exception to
-   * Anreise» (user, 2026-11-09), «← hat Ausnahme» was not understood
-   * (2026-11-25). «← term» is left only for an edge whose term the
-   * vocabulary no longer has.
+   * Anreise. «ausnahme von» there would read as «this is an exception to
+   * Anreise».
+   * «← term» is left only for an edge whose term the
+   * vocabulary does not have.
    */
   const label = (r: RelationView): string => {
     const name = r.rel.replace(/_/g, " ");
@@ -805,8 +801,7 @@ export function RelationGroup(props: {
                 )}
               </span>
               {/* The stored value (stored, incoming, …) is English; shown in
-                the person's language (2026-11-25: «incoming» stood in the
-                German view). */}
+                the person's language. */}
               <span className="origin">
                 {t(`rel.origin.${r.origin}` as "rel.origin.stored")}
               </span>

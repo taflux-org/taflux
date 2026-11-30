@@ -9,13 +9,13 @@ import { test, expect, type Page } from "@playwright/test";
  * «Spesenreglement» (Kilometerpauschale relates to «Finanzamt»), «Finanzamt»,
  * and 40 filler notes. Two sections wait for review, in different notes.
  *
- * Since variant E (2026-10-03) a note page's title and its contents button
- * sit in the one line that stays (`.notebar`), no longer in the note's own
- * head (`.dhead`, now only path and «Move…»); the tests look for them there.
+ * A note page's title and its contents button sit in the one line that
+ * stays (`.notebar`, variant E), not in the note's own head (`.dhead`, only
+ * path and «Move…»); the tests look for them there.
  *
- * Since 2026-11-09 a note opens for reading: nothing is in work until the pen,
- * the heading or «Edit» takes a section (`take`). The outline button
- * («Outline», was «Contents» in the note's line) sits beside the path.
+ * A note opens for reading: nothing is in work until the pen, the heading
+ * or «Edit» takes a section (`take`). The outline button («Outline») sits
+ * beside the path.
  */
 
 const searchBox = (page: Page) => page.locator('.sbox input[role="combobox"]');
@@ -82,7 +82,7 @@ test("search → hit → note → Back: text and list are back; Forward opens th
   await search(page, "pauschale");
   await row(page, "Kilometerpauschale").click();
   await expect(page).toHaveURL(/#\/note\/sec-a00002$/);
-  // Opened for reading (until 2026-11-09 the hit was taken into work).
+  // Opened for reading.
   await expect(card(page, "sec-a00002")).toBeVisible();
   await expect(page.locator(".nsec.focus")).toHaveCount(0);
 
@@ -165,7 +165,7 @@ test("a relation into another note → Back → the previous note, at the previo
   await expect(page).toHaveURL(/#\/note\/sec-a00002$/);
   await expect(page.locator(".notehead h1")).toHaveText("Spesenreglement");
   // At the previous section, for reading: Back restores the place, not the
-  // work (until 2026-11-09 the section was in work again).
+  // work.
   await expect(card(page, "sec-a00002")).toBeInViewport();
   await expect(page.locator(".nsec.focus")).toHaveCount(0);
 });
@@ -183,7 +183,7 @@ test("an edge: its note is shown, and a new one is set by type, title and note",
   ).toBeVisible();
 
   await c.getByRole("button", { name: "+ Add relation" }).click();
-  // A modal window since 2026-11-13; before, the form opened in the block.
+  // A modal window.
   const w = page.getByRole("dialog", { name: "New relation" });
   await w.getByLabel("Kind of edge").selectOption("widerspricht");
   await expect(w.getByText(/zur selben Frage Verschiedenes/)).toBeVisible();
@@ -204,7 +204,7 @@ test("a contradiction is resolved from the related block", async ({ page }) => {
   const c = card(page, "sec-a00003");
   await c.getByRole("button", { name: /Related/ }).click();
   await c.getByRole("button", { name: "Resolve…" }).click();
-  // A modal window since 2026-11-13; before, the form opened in the list.
+  // A modal window.
   const w = page.getByRole("dialog", { name: "Resolve the contradiction" });
   await expect(w.getByText(/Only the content can decide/)).toBeVisible();
   await w
@@ -267,12 +267,11 @@ test("a reload restores the note page, and Back still leads to the results", asy
   await row(page, "Kilometerpauschale").click();
   await expect(page).toHaveURL(/#\/note\/sec-a00002$/);
   await page.reload();
-  // For reading, as before the reload (2026-11-09: no longer in work).
+  // For reading, as before the reload (not in work).
   await expect(card(page, "sec-a00002")).toBeVisible();
   await expect(page.locator(".nsec.focus")).toHaveCount(0);
-  // The search survives the reload. Until step 3 this was read off the search
-  // field beside the note; the note page has none now (§4.6), and the link
-  // back names the search instead.
+  // The search survives the reload. The note page has no search field
+  // (§4.6); the link back names the search.
   await expect(backLink(page)).toHaveText(
     "← Results for “pauschale” (2 matches)",
   );
@@ -286,7 +285,7 @@ test("a deep link in a new tab opens the note; an unknown id says so, calmly", a
 }) => {
   const tab = await context.newPage();
   await tab.goto("/?view=app#/note/sec-b00002");
-  // For reading (until 2026-11-09 the linked section was in work).
+  // For reading.
   await expect(card(tab, "sec-b00002")).toBeInViewport();
   await expect(tab.locator(".nsec.focus")).toHaveCount(0);
   await expect(tab.locator(".notehead h1")).toHaveText("Finanzamt");
@@ -431,9 +430,8 @@ test("review: «Confirm and continue» goes to the next entry in another note; B
     .click();
   await searchBox(page).press("Enter");
   await expect(page).toHaveURL(/#\/list\/review$/);
-  // The first entry of the stack: «Fristen». Until step 5 this test opened
-  // the last one and «Confirm» stepped back to the one before; a run now ends
-  // at its last entry (§4.4), so the test starts where the run starts.
+  // The first entry of the stack: «Fristen». A run ends at its last entry
+  // (§4.4), so the test starts where the run starts.
   await row(page, "Fristen").click();
   await expect(page).toHaveURL(/#\/note\/sec-b00002$/);
   const before = await historyLength(page);
@@ -607,7 +605,7 @@ test("the match bar: ↓ scrolls to the next hit and marks it, without taking it
 test("a search with one hit, sent: the list shows it; the panel opens it", async ({
   page,
 }) => {
-  // Enter always searches (decided 2026-11-24, ADR 0041); a hit opens by
+  // Enter always searches (ADR 0041); a hit opens by
   // choosing it in the search panel.
   await openApp(page);
   await page.getByRole("button", { name: "All notes" }).click();
@@ -702,9 +700,9 @@ test("hover, then ↓: one row is lit, not two", async ({ page }) => {
 
 // ---- the mouse chooses nothing for Enter (ADR 0043) -------------------------------
 // Only ↑/↓ choose the row Enter runs. A real mouse move only points at a
-// row and takes the keys' choice away. Before (until 2026-11-25) the mouse
-// chose like the keys (onMouseEnter); a row that appeared under a resting
-// pointer was then taken by Enter — «/rev» + Enter started the review run.
+// row and takes the keys' choice away. If the mouse chose like the keys
+// (onMouseEnter), a row that appears under a resting pointer would be taken
+// by Enter — «/rev» + Enter would start the review run.
 
 const panelRows = (page: Page) => page.locator('[role="listbox"] [role="option"]');
 const chosen = (page: Page) =>
@@ -734,7 +732,7 @@ test("a resting mouse chooses nothing: a row that appears under it is not Enter'
   // that depends on timing: it reports the pointer once more, at the same
   // place, now over the new row. Sent here directly, so the test does not
   // depend on that moment. (A second page.mouse.move to the same place sends
-  // nothing of the kind: measured 2026-11-25, 8 of 8 green on the old code.)
+  // nothing of the kind: 8 of 8 green with the mouse choosing.)
   await page.evaluate(
     ([px, py]) => {
       const el = document.elementFromPoint(px!, py!)!;
@@ -785,7 +783,7 @@ test("command mode: Enter's row is marked; after a real mouse move Enter runs no
   const before = page.url();
   await page.keyboard.press("Enter");
   // Nothing ran: the panel and the text are still there, the page the same.
-  // (Before ADR 0043, Enter started the review run here.)
+  // (If the mouse chose, Enter would start the review run here.)
   await expect(view).toBeVisible();
   await expect(searchBox(page)).toHaveValue("/rev");
   await expect(page).toHaveURL(before);
@@ -820,7 +818,7 @@ test("review run: → moves on without confirming; confirming the last ends at t
   await expect(page.getByTestId("run-end")).toHaveText("1 reviewed, 1 skipped");
 });
 
-test("the search field does not move while one types (2026-10-03)", async ({
+test("the search field does not move while one types", async ({
   page,
 }) => {
   // Measured on the visible frame: the input inside it narrows by the «×»
@@ -860,10 +858,8 @@ test("contents: Alt+I opens it, unsaved text is marked •, a click scrolls and 
   await expect(editor(page)).toContainText("Entwurf.");
 });
 
-// Until 2026-11-13: «the button sits beside the path and «Move…»» (decided
-// 2026-11-09, where the user looked for it then). The user did not find it
-// there on a small screen; it moved to the right end of the head's row,
-// where the run's buttons are.
+// The button sits at the right end of the head's row, where the run's
+// buttons are: beside the path the user did not find it on a small screen.
 test("outline: the button sits at the right end of the head, and covers nothing", async ({
   page,
 }) => {
@@ -897,7 +893,7 @@ test("outline: the button sits at the right end of the head, and covers nothing"
 
 // ---- step 7: clean-up ---------------------------------------------------------------
 
-test("on a narrow screen the results list fills the page (2026-10-03)", async ({
+test("on a narrow screen the results list fills the page", async ({
   page,
 }) => {
   // A rule from the old layout (list above the note on small screens) capped
@@ -923,7 +919,7 @@ test("contents: Escape closes it, nothing taken into work (§8)", async ({
   await expect(toc).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(toc).toHaveCount(0);
-  // Still for reading (until 2026-11-09 the opened hit was in work).
+  // Still for reading.
   await expect(page.locator(".nsec.focus")).toHaveCount(0);
   await expect(page).toHaveURL(/#\/note\/sec-a00002$/);
 });
@@ -944,7 +940,7 @@ test("⌘K with unsaved text: the leave question first, the text stays on «Keep
   await expect(editor(page)).toContainText("Entwurf.");
 });
 
-// ---- variant E: one line stays, the app bar glides (2026-10-03) ----------------
+// ---- variant E: one line stays, the app bar glides ----------------
 
 const LONG = "#/note/sec-e00001";
 /** Waits until the note's scrolling area has stopped moving. */
@@ -963,8 +959,8 @@ const scroller = (page: Page) => page.locator(".workbody.page .detail");
 async function shown(page: Page): Promise<{ bar: number; top: number }> {
   return page.evaluate(() => {
     const sc = document.querySelector(".workbody.page .detail")!;
-    // The head of a note page; since B2 (2026-11-13) one row without an app
-    // bar above it (until then the app bar, `.notehead .qbar`).
+    // The head of a note page; since B2 one row without an app
+    // bar above it.
     const bar = document.querySelector(".notehead")!.getBoundingClientRect();
     const top = sc.getBoundingClientRect().top;
     return {
@@ -974,12 +970,9 @@ async function shown(page: Page): Promise<{ bar: number; top: number }> {
   });
 }
 
-// Until 2026-11-13 (variant E, 2026-10-03/04): «the app bar scrolls away,
-// the one line stays», «scrolling up brings the app bar back before the
-// top», «Tab into the hidden app bar brings it back». Reverted at the
-// user's request: the app bar stays, so the gap under the head no longer
-// depends on how one got there. Asserted the other way round.
-// B2 (2026-11-13): no app bar above a note; its buttons stand at the end
+// The app bar does not scroll away, so the gap under the head does not
+// depend on how one got there. Asserted the other way round.
+// B2: no app bar above a note; its buttons stand at the end
 // of the head's one row, and the head stays.
 test("E: on a note page the head stays while scrolling: one row, the app's buttons at its end", async ({
   page,
@@ -1004,11 +997,8 @@ test("E: on a note page the head stays while scrolling: one row, the app's butto
   expect(Math.abs(headH - head!.height)).toBeLessThan(2);
 });
 
-// Until 2026-11-13: «a long title takes a line of its own and is cut, whole
-// in the tooltip» and «a short title stays in the line, without a
-// tooltip» — the note's title stood large in the one line at the top. At
-// the user's request it went there; it now stands small after the path, in
-// the file line that stays with the group, and wraps rather than being cut.
+// The note's title stands small after the path, in the file line that
+// stays with the group, and wraps rather than being cut.
 test("E: the file's title stands small below the path, in the row of the link back", async ({
   page,
 }) => {
@@ -1019,7 +1009,7 @@ test("E: the file's title stands small below the path, in the row of the link ba
   const title = page.locator(".notehead .nb-file .note-file h1.nf-title");
   await expect(title).toHaveText("Spesenreglement");
   await expect(title).toBeVisible();
-  // Below the path, in the file's second line (2026-11-13; it stood after
+  // Below the path, in the file's second line (it stood after
   // the path in one line before), beside «File settings…».
   const path = await page.locator(".notehead .nf-path").boundingBox();
   const box = await title.boundingBox();
@@ -1047,7 +1037,7 @@ test("E: a long title wraps on a narrow screen, whole; opened from the start, no
   );
   const box = await title.boundingBox();
   expect(box!.x + box!.width).toBeLessThanOrEqual(390);
-  // Opened from the start: no «← Start» (2026-11-13), the brand leads home.
+  // Opened from the start: no «← Start», the brand leads home.
   await expect(page.locator(".notebar .backlink")).toHaveCount(0);
   await expect(page.locator(".notehead .nb-home .brand")).toBeVisible();
 });
@@ -1072,10 +1062,7 @@ test("E: the results page keeps its app bar above, outside any note", async ({
   await expect(page.locator(".notehead")).toHaveCount(0);
 });
 
-// Until 2026-11-13: «a jump upwards leaves the hidden app bar hidden», «a
-// jump takes the first line away at once», «a jump to the very top leaves
-// the first line away» (2026-10-04). With the app bar staying they have
-// nothing left to say; one rule stands in their place.
+// The app bar stays; one rule covers every jump.
 test("E: a jump leaves the app bar where it is", async ({ page }) => {
   await page.goto(`/?view=app${LONG}`);
   await settledArea(page);
@@ -1091,7 +1078,7 @@ test("E: a jump leaves the app bar where it is", async ({ page }) => {
   await expect(card(page, "sec-e00007")).toBeInViewport();
 });
 
-test("E: the navigation buttons stay at the same height, jump after jump (2026-10-04)", async ({
+test("E: the navigation buttons stay at the same height, jump after jump", async ({
   page,
 }) => {
   // Match bar: open a note with two hits, then ↓ ↑ ↓.
@@ -1109,12 +1096,12 @@ test("E: the navigation buttons stay at the same height, jump after jump (2026-1
     await button.click();
     await settledArea(page);
     expect(await at()).toBe(first);
-    // The app bar stays (2026-11-13; it was away after a jump before).
+    // The app bar stays (it was away after a jump before).
     expect((await shown(page)).bar).toBeGreaterThan(40);
   }
 });
 
-test("E: in a review run ‹ › keep the buttons at the same height (2026-10-04)", async ({
+test("E: in a review run ‹ › keep the buttons at the same height", async ({
   page,
 }) => {
   await openApp(page);
@@ -1141,7 +1128,7 @@ test("E: in a review run ‹ › keep the buttons at the same height (2026-10-04
   expect((await shown(page)).bar).toBeGreaterThan(40);
 });
 
-// ---- reading, levels, outline (2026-11-09) ------------------------------------
+// ---- reading, levels, outline ------------------------------------
 
 test("reading: a note opens with nothing in work; the pen takes a section, «Close» gives it back", async ({
   page,
@@ -1179,7 +1166,7 @@ test("reading: Escape leaves the text first, a second Escape gives the section b
 });
 
 // «Close» beside Save is there only without unsaved text; with it, the way
-// out there is «Cancel and close». The quiet × top right asks (2026-11-14).
+// out there is «Cancel and close». The quiet × top right asks.
 test("reading: with unsaved text, the × asks first", async ({ page }) => {
   await search(page, "");
   await dirtyIn(page, "Kilometerpauschale", "sec-a00002");
@@ -1196,10 +1183,9 @@ test("reading: with unsaved text, the × asks first", async ({ page }) => {
   await expect(editor(page)).toContainText("Entwurf.");
 });
 
-// Until 2026-11-11: «review: the section opens in work, without «Close»».
-// A run now opens its entry for reading, as the one open review block, with
-// the focus on its heading (docs/uebergabe/2026-11-09.md#tfx-fb460ad); «Edit» leads to work,
-// and from there «Close» back, as anywhere.
+// A run opens its entry for reading, as the one open review block, with
+// the focus on its heading; «Edit» leads to work, and from there «Close»
+// back, as anywhere.
 test("review: the entry opens for reading, as the one open review block; «Edit» takes it into work", async ({
   page,
 }) => {
@@ -1224,9 +1210,9 @@ test("review: the entry opens for reading, as the one open review block; «Edit�
   await expect(page.locator(".nsec.focus")).toHaveCount(0);
 });
 
-// Until 2026-11-13: «a section one level down is indented, with a guide
-// line» (2026-11-09). Reverted at the user's request; the heading sizes say
-// the level. Asserted the other way round so it does not come back unnoticed.
+// A section one level down is not indented and has no guide line; the
+// heading sizes say the level. Asserted the other way round so an indent
+// does not come back unnoticed.
 test("levels: a section one level down is not indented and has no guide line", async ({
   page,
 }) => {
@@ -1259,7 +1245,7 @@ test("outline: on a wide screen it is a column beside the note; a click scrolls 
   const column = await side.boundingBox();
   const text = await card(page, "sec-e00001").boundingBox();
   expect(column!.x + column!.width).toBeLessThanOrEqual(text!.x);
-  // It starts level with the note's first line (2026-11-13; it began lower
+  // It starts level with the note's first line (it began lower
   // before, at a fixed distance from the top), and the head's file lines
   // start where the text starts.
   const label = await side.locator(".psec").boundingBox();
@@ -1282,11 +1268,10 @@ test("outline: below 1400 px there is no column, only the button, at the head's 
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`/?view=app${LONG}`);
-  // Since 2026-11-13 at the right end of the head's row, as tall as the
-  // run's buttons (before small, beside the path).
+  // At the right end of the head's row, as tall as the run's buttons.
   const button = page.locator(".notehead .nb-toc .tocbtn");
   await expect(button).toBeVisible();
-  // Right before the app's buttons (B2, 2026-11-13: they joined the row's
+  // Right before the app's buttons (B2: they joined the row's
   // end; before, the outline button was the last in the row).
   const box = await button.boundingBox();
   const act = await page.locator(".notehead .nb-act").boundingBox();
@@ -1296,7 +1281,7 @@ test("outline: below 1400 px there is no column, only the button, at the head's 
   await expect(page.locator(".toc-side")).toHaveCount(0);
 });
 
-test("outline: opened far down with Alt+I, the note stays where it was (2026-11-09)", async ({
+test("outline: opened far down with Alt+I, the note stays where it was", async ({
   page,
 }) => {
   // The button sits beside the path and scrolls away; the box must not pull
@@ -1315,9 +1300,7 @@ test("outline: opened far down with Alt+I, the note stays where it was (2026-11-
   expect((await shown(page)).top).toBe(before);
 });
 
-// Until 2026-11-11: «reading: a section waiting for review offers «Review»;
-// it opens with «Confirm»» — three steps. Now one: the waiting section is an
-// open review block, «Confirm» in it.
+// One step: the waiting section is an open review block, «Confirm» in it.
 test("reading: one click on «Confirm» in the review block confirms, without taking the section into work", async ({
   page,
 }) => {
@@ -1362,7 +1345,7 @@ test("the pen's tooltip comes after half a second", async ({ page }) => {
   });
 });
 
-test("every tooltip comes after half a second, also those set as `title` (2026-11-09)", async ({
+test("every tooltip comes after half a second, also those set as `title`", async ({
   page,
 }) => {
   await search(page, "");

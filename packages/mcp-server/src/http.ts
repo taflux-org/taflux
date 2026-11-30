@@ -63,9 +63,8 @@ export interface HttpServerConfig {
   /** The capability profile; absent means read-write. */
   profile?: string;
   /**
-   * The write-only endpoint's client id (`TAFLUX_CLIENT_ID`). Until
-   * 2026-11-18 it was not passed on over HTTP: a write-only endpoint started,
-   * then failed on its first request (found while writing the demo guides).
+   * The write-only endpoint's client id (`TAFLUX_CLIENT_ID`). Without it
+   * over HTTP a write-only endpoint starts, then fails on its first request.
    */
   clientId?: string;
   /** Prefix for the quarantine editor link (`TAFLUX_EDITOR_BASE_URL`). */
@@ -168,7 +167,7 @@ export function createHttpApp(config: HttpServerConfig): express.Express {
 
   /**
    * Who asks, from the request: the person, `undefined` without sign-in
-   * (since ADR 0051 only at the write-only endpoint), or
+   * (only at the write-only endpoint, ADR 0051), or
    * `null` when sign-in is on and the request is not signed in. A list of
    * persons that cannot be read counts as not signed in (fail-closed).
    */
@@ -336,8 +335,7 @@ export function registerClassifyRoute(
 
       try {
         // The closed database is asked at the index service; no endpoint
-        // builds a closed index for this any more (since 2026-11-16 behind
-        // a service, since 2026-11-20 everywhere).
+        // builds a closed index for this.
         const answer = await indexer.classify({
           ...(text !== undefined ? { text } : {}),
           ...(ids && ids.length ? { section_ids: ids } : {}),
@@ -376,8 +374,7 @@ function parseClassifyRequest(
 
 /**
  * Opens the port. Resolves once it is really open; rejects when it is
- * taken or refused, so the caller says so instead of «listening» (before
- * 2026-11-17 the message came first and the error after it).
+ * taken or refused, so the caller says so instead of «listening».
  */
 export function startHttpServer(config: HttpServerConfig): Promise<{
   close: () => void;
@@ -499,7 +496,7 @@ function registerSinglePersonRoutes(
 }
 
 /**
- * Without a person: since ADR 0051 only the write-only endpoint, which no
+ * Without a person: only the write-only endpoint (ADR 0051), which no
  * editor talks to. Kept so `/auth/me` answers there rather than 404.
  */
 function registerNoSignInRoutes(app: express.Express): void {
@@ -601,8 +598,8 @@ function devCookie(req: Request, value: string, maxAge: number): string {
 }
 
 /**
- * `POST /inbox/remove` (Schritt 8, Entscheid 23 with the change of
- * 2026-11-20): the index service, from inside, asks this endpoint to
+ * `POST /inbox/remove` (Schritt 8, Entscheid 23 as changed): the index
+ * service, from inside, asks this endpoint to
  * remove a file of its inbox repository that the editor backend has taken
  * into the main repository. The endpoint commits the removal in its own
  * repository; nobody inside runs git there.

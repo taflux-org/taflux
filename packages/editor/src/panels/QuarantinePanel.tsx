@@ -156,9 +156,9 @@ export function QuarantineDetail(props: QuarantineDetailProps): JSX.Element {
           </div>
         )}
         <p className="hint">{t("quar.plain")}</p>
-        {/* «Wohin?» — neither exit moves the note (question 2026-11-09).
+        {/* «Wohin?» — neither exit moves the note.
             Not for a proposal: it is taken over or discarded, never freed
-            or filed (found on the Mac, 2026-11-20). */}
+            or filed. */}
         {!isProposal && (
           <p className="hint">{t("quar.stays", { folder: folder || "/" })}</p>
         )}

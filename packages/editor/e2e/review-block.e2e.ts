@@ -1,8 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
 /**
- * Reviewing while reading (decided 2026-11-09, docs/uebergabe/2026-11-09.md#tfx-5efa8fa,
- * built 2026-11-11): what jsdom cannot show — where things are on screen
+ * Reviewing while reading: what jsdom cannot show — where things are on screen
  * after a confirmation, and that a block opening above does not move the
  * text one reads.
  *
@@ -60,8 +59,7 @@ async function placeOf(
     const sc = document
       .querySelector(".workbody.page .detail")!
       .getBoundingClientRect();
-    // The whole sticky group: since 2026-11-13 the file line stays in it
-    // too (was `.notebar`, the one line alone).
+    // The whole sticky group: the file line stays in it too.
     const head = document.querySelector(".notehead")!.getBoundingClientRect();
     return {
       top: el.top,
@@ -189,9 +187,8 @@ test("an open contradiction: red «!» in the line and in the outline, «Resolve
   ).toBeVisible();
   await page.keyboard.press("Escape");
   await c.getByRole("button", { name: /Resolve…/ }).click();
-  // Until 2026-11-13 «Resolve…» took the section into work and opened the
-  // form in its context block. Now the form is a modal window over the
-  // page, and the section stays read.
+  // The form of «Resolve…» is a modal window over the page, and the
+  // section stays read.
   const win = page.getByRole("dialog", { name: "Resolve the contradiction" });
   await expect(win).toBeVisible();
   await expect(c).not.toHaveClass(/focus/);
@@ -202,7 +199,7 @@ test("an open contradiction: red «!» in the line and in the outline, «Resolve
   await expect(c).not.toHaveClass(/focus/);
 });
 
-// ---- superseding instead of moving (2026-11-11) ------------------------------
+// ---- superseding instead of moving ------------------------------
 
 test("a move refused for references offers superseding, with the text, inside the box", async ({
   page,

@@ -118,7 +118,7 @@ async function listen(groupsMaxAgeMs?: number): Promise<void> {
     publicUrl: base,
     trustedOrigins: [],
     secret: SECRET,
-    // Until 2026-11-20 a SQLite file in `dir`; PostgreSQL only since.
+    // PostgreSQL only.
     database: { kind: "postgres", url: authDb.url },
     ...(groupsMaxAgeMs !== undefined ? { groupsMaxAgeMs } : {}),
   });
@@ -230,10 +230,10 @@ describe("configuration", () => {
     });
   });
 
-  // Decided 2026-11-20 (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69): the
-  // sign-in data lives in PostgreSQL only. Until then TAFLUX_STATE_DIR alone
-  // was enough and put it into a SQLite file there. Such a configuration
-  // now refuses to start and names what replaced it, instead of starting
+  // The sign-in data lives in PostgreSQL only
+  // (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69). A
+  // configuration with TAFLUX_STATE_DIR alone refuses to start and names
+  // what replaced it, instead of starting
   // with a sign-in database nobody configured.
   it("refuses TAFLUX_STATE_DIR without TAFLUX_AUTH_DB_URL, and says why", () => {
     const { TAFLUX_AUTH_DB_URL: _db, ...old } = full;
@@ -256,7 +256,7 @@ describe("configuration", () => {
       // Over HTTP: over stdio OIDC refuses to start (ADR 0051).
       TAFLUX_TRANSPORT: "http",
     };
-    // Until Block 6 (way A, 2026-11-17) an agent endpoint refused to start
+    // Until Block 6 (way A) an agent endpoint refused to start
     // here. Now it checks the IdP's tokens and needs no editor sign-in.
     const agent = readConfig({ ...env, TAFLUX_ACTOR: "agent" });
     expect(agent.oidc).toBeUndefined();

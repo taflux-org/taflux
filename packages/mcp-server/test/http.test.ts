@@ -62,9 +62,9 @@ describe("Streamable HTTP transport (E-editor-writes-through-mcp foundation)", (
     const names = tools.map((t) => t.name).sort();
     expect(names).toContain("search_knowledge");
     expect(names).toContain("set_section_state");
-    // 17 before set_relation_note (2026-11-09).
-    // 18 before set_note_title (2026-11-13).
-    // propose_change only in a filtering space (Schritt 11, 2026-11-20).
+    // 17 before set_relation_note.
+    // 18 before set_note_title.
+    // propose_change only in a filtering space (Schritt 11).
     expect(names).toHaveLength(19);
     await close();
   });

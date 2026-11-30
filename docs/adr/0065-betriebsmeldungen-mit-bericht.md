@@ -12,7 +12,7 @@ Rückfälle auf `git commit` (ADR 0062) und Funde der rollierenden
 Konsistenzprüfung (ADR 0064) standen nur im Protokoll der Container. Ein
 Admin erfuhr nicht davon, und die Entwickler erfuhren nur davon, wenn er
 die Protokolle las und weitergab. Einzelheiten im Entwurf
-[`betriebsmeldungen.md`](../entwurf/betriebsmeldungen.md).
+[`graveyard/entwurf/betriebsmeldungen.md`](../graveyard/entwurf/betriebsmeldungen.md).
 
 ### Out of Scope
 

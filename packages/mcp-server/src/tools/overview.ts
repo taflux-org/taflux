@@ -181,13 +181,13 @@ export function registerOverviewTools(
             // number, no text).
             readable: all,
             // The items only from bundles the asker may read, before the
-            // limit (Aufgabe C, 2026-11-23); '' (outside every bundle) is
+            // limit (Aufgabe C); '' (outside every bundle) is
             // readable, as `mayReadFile` says.
             readableItems: all.filter((id) => id === "" || reader.mayReadBundle(id)),
           },
           ctx.directory,
         );
-        // Only what the asker may read (reader circle, 2026-11-17). The
+        // Only what the asker may read (reader circle). The
         // items are filtered in the list already (above); this second
         // filter stays, so a later change there cannot show an item of an
         // unreadable bundle. The count of held-back imports stays as it

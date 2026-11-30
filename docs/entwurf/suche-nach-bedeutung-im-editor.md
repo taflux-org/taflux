@@ -1,14 +1,14 @@
 # Entwurf: Suche nach Bedeutung im Editor
 
-**Stand:** Vorgelegt und vom Nutzer freigegeben 2026-11-23 (alle fünf
+**Stand:** Vorgelegt und vom Nutzer freigegeben (alle fünf
 Punkte in §4 nach Empfehlung; Hauptbedingung: Filter auf Ordner und andere
-Merkmale wirken weiter). Gebaut am selben Tag, Entscheid in
+Merkmale wirken weiter). Gebaut, Entscheid in
 [ADR 0040](../adr/0040-suche-nach-bedeutung-im-editor.md), dort auch die
 zwei Abweichungen von diesem Entwurf. Messen vor dem Bau (§5): vom Nutzer
 gestrichen, «wenn zu langsam, optimieren wir später».
 Anlass: Der Nutzer will, dass das Suchfeld des Editors wieder nach
 Bedeutung sucht (Volltext, Vektoren, Reranker), nicht nur nach
-Buchstabenfolgen. Offener Punkt in `docs/uebergabe/todo.md`, Abschnitt I:
+Buchstabenfolgen. Offener Punkt war:
 «Die Suche im Editor ist wörtlich, nicht semantisch. Folge aus E-UX1.
 Korrigieren!»
 
@@ -24,7 +24,7 @@ Korrigieren!»
 - **Die Suche nach Bedeutung gibt es.** `PostgresVecIndex.query`
   (`retrieval/src/postgres-index.ts`): BM25 über `pg_search` und Vektoren,
   zusammengeführt (`fuseAndRank`), danach auf Wunsch der Reranker
-  (`rerankHead`), mit der Einwilligung des Trust Space
+  (`rerankHead`), mit der Einwilligung des Vertrauensraums
   (`rerankSettingsFor`). Sie filtert vor der Rangfolge auf die lesbaren
   Bundles (`QueryOptions.bundles`, Pflicht). Agenten erreichen sie über
   `search_knowledge`; im Editor nutzt sie nur «Ähnlich (Index)» im
@@ -71,7 +71,7 @@ Zeilenformat bleiben die bestehenden. Der Editor ändert nur, was er schickt.
 3. Wörtliche Treffer aus dem Verzeichnis (heutige Suche mit `words`) als
    dritte Liste in dieselbe Zusammenführung (`fuseAndRank`). So findet
    «brand» weiter «Brandschutz», auch wo BM25 zusammengesetzte Wörter nicht
-   trennt (offener Punkt in `todo.md`, Abschnitt R).
+   trennt (ein offener Punkt).
 4. Nur Abschnitte aus der erlaubten Menge (Schritt 1); Reihenfolge nach der
    Zusammenführung, danach der Reranker, wenn der Space ihn erlaubt.
 5. Antwort im heutigen Zeilenformat von `find_sections`, eine Seite
@@ -81,7 +81,7 @@ Zeilenformat bleiben die bestehenden. Der Editor ändert nur, was er schickt.
 **3.3 Keine Zeile `delivery`.** Der Weg schreibt nichts ins Audit-Log. Eine
 Auslieferung ist, was ein Modell erreicht; ein Mensch, der in seinem Editor
 liest, ist keine. Das entscheidet zugleich die offene Frage «Editor-
-Lesezugriffe zählen als Auslieferung» (`todo.md`, Abschnitt I) für das
+Lesezugriffe zählen als Auslieferung» für das
 Suchfeld.
 
 **3.4 Wann gesucht wird.** Nicht bei jedem Tastendruck: Jede Anfrage
@@ -128,7 +128,7 @@ nur mit Einwilligung des Space, wie bei `search_knowledge`.
 - **Umfang:** `retrieval` (Option für abgelöste Abschnitte, Einmischen
   einer dritten Liste), `mcp-server` (`find_sections`), `editor` (Anfrage,
   Verzögerung, Hinweiszeile in vier Sprachen), Tests. Geschätzt ein bis
-  zwei Tage. Für die Veröffentlichung am 2026-11-30 nicht nötig.
+  zwei Tage. Für die Veröffentlichung nicht nötig.
 
 <a id="tfx-dbad1a2"></a>
 ## 6. Tests (geplant)
@@ -146,7 +146,7 @@ nur mit Einwilligung des Space, wie bei `search_knowledge`.
 <a id="tfx-9b94837"></a>
 ## 7. Stufe 2: schneller, nur nach Enter, Reranker nur bei Uneinigkeit
 
-**Stand:** gebaut 2026-11-24, mit den Entscheiden des Nutzers vom selben
+**Stand:** gebaut, mit den Entscheiden des Nutzers vom selben
 Tag ([ADR 0041](../adr/0041-reranker-kopf-aus-beiden-armen.md)).
 Abweichungen vom Plan: §7.10.
 
@@ -154,7 +154,7 @@ Abweichungen vom Plan: §7.10.
 ### 7.1 Anlass: gemessen
 
 Die Suche nach Bedeutung (Stufe 1, `c27`) dauerte im Editor im Mittel rund
-7 s. Gemessen 2026-11-24 auf dem Mac des Nutzers, direkt an den
+7 s. Gemessen auf dem Mac des Nutzers, direkt an den
 Modell-Servern, warm, je 1 Lauf:
 
 | Schritt | Zeit |
@@ -170,7 +170,7 @@ laufende wurde nicht abgebrochen. Ziel des Nutzers: mindestens Faktor 10
 schneller.
 
 <a id="tfx-d8e30c2"></a>
-### 7.2 Entscheide (Nutzer, 2026-11-24)
+### 7.2 Entscheide
 
 1. **Nach Bedeutung erst nach Enter. Kein Schalter** dafür: Eine Suche
    nach Bedeutung beim Tippen trifft selten, was der Nutzer erwartet.
@@ -220,7 +220,7 @@ schneller.
 | Ansichten «Prüfung», «Quarantäne» | wörtlich | bei Enter wörtlich, ohne Spinner |
 | Suche nach Bedeutung nicht verfügbar | – | wörtliche Treffer und der Hinweis aus Stufe 1 |
 
-**Ein Treffer öffnet die Notiz: entschieden A** (Nutzer, 2026-11-24).
+**Ein Treffer öffnet die Notiz: entschieden A**.
 Bisher öffnete Enter bei genau einem Treffer die Notiz. Der Nutzer will
 auch bei einem einzigen wörtlichen Treffer die Suche nach Bedeutung
 auslösen können. Zwei Wege, die beides erlauben:
@@ -378,7 +378,7 @@ wahrscheinlich. `always` ist am langsamsten, aber nie mehr als 8 Texte.
 
 ### 7.8 Demo ausbauen (eigenes Vorhaben, danach)
 
-Weitergeführt in [demo-ausbau.md](demo-ausbau.md) (2026-11-24, mit den
+Weitergeführt in [demo-ausbau.md](demo-ausbau.md) (mit den
 korrigierten Zahlen: 30–400 Dateien, mehr Inhalt je Datei).
 
 Der Nutzer will die Demo «Ingenieurbüro» realistischer machen, damit man
@@ -402,18 +402,18 @@ Danach die Prüf-Suchen: 15–20 Anfragen mit dem erwarteten ersten Treffer,
 als Test gegen die Demo mit echtem Modell (nicht in der normalen
 Testreihe, ohne Modell nicht lauffähig).
 
-### 7.9 Entschieden (Nutzer, 2026-11-24)
+### 7.9 Entschieden
 
 1. **Ein Treffer öffnet** (§7.3): A, Enter sucht immer, Pfeil + Enter
    öffnet.
 2. **`TAFLUX_RERANK_WHEN`**: Vorgabe `different-hits` (Empfehlung; vom
    Nutzer nicht anders bestimmt).
 
-### 7.10 Abweichungen vom Plan (beim Bau, 2026-11-24)
+### 7.10 Abweichungen vom Plan (beim Bau)
 
 - **Zwischenspeicher ohne Stand des Suchindex im Schlüssel.** Den Stand
   (`indexed_commit`) erführe der Editor erst mit einer neuen Anfrage, und
-  dann wäre nichts gespart. Stattdessen (Nutzer, 2026-11-24): eine Dauer,
+  dann wäre nichts gespart. Stattdessen: eine Dauer,
   einstellbar unter Einstellungen › Suche (Vorgabe 60 Minuten, 0 schaltet
   ihn aus, gespeichert je Browser), dort auch «Jetzt leeren» mit
   Erklärung; dazu leert jedes `reload` den Speicher (nach jedem eigenen
@@ -443,11 +443,11 @@ Testreihe, ohne Modell nicht lauffähig).
 <a id="tfx-62415f1"></a>
 ## 8. Stufe 3: Untergrenze für Treffer nach Bedeutung
 
-**Stand:** Plan, 2026-11-24, vom Nutzer freigegeben (alle Empfehlungen
+**Stand:** Plan, vom Nutzer freigegeben (alle Empfehlungen
 übernommen). Nicht gebaut. Die Zahlen (Grenze, Kappe) erst mit der grossen
 Demo und den Prüf-Suchen festlegen (§7.8,
 [demo-ausbau.md](demo-ausbau.md)). Hohe Wichtigkeit: Die Suche ist das
-Erste, was man im Editor zeigt. Vorrang (Nutzer, 2026-11-24): kommt nach
+Erste, was man im Editor zeigt. Vorrang: kommt nach
 Demo und Prüf-Suchen als Nächstes, vor den übrigen Punkten der
 Veröffentlichung.
 
@@ -470,7 +470,7 @@ dem Besten» versagt gerade dann, wenn nichts passt: dann ist schon der
 Beste Rauschen.
 
 <a id="tfx-a866f80"></a>
-### 8.3 Entscheid (Nutzer, 2026-11-24)
+### 8.3 Entscheid
 
 1. **Anzeige statt Wegwerfen (immer).** Wörtliche Treffer stehen immer in
    der Liste. Treffer nur nach Bedeutung stehen darunter, unter einem
@@ -478,7 +478,7 @@ Beste Rauschen.
    als «Treffer»: «3 Treffer, dazu 5 ähnliche» statt «28 Treffer».
 2. **Reranker an: sein Wert ist die Grenze.** Der Reranker beantwortet
    eine Ja/Nein-Frage («passt dieser Text?»); seine Werte liegen weit
-   auseinander (Messung 2026-11-24 mit 0.6B: 0,99994 für den passenden
+   auseinander (Messung mit 0.6B: 0,99994 für den passenden
    Text, rund 0,00005 für die anderen). Ein Treffer nur nach Bedeutung
    bleibt, wenn er im Kopf steht und sein Wert über einer Grenze liegt
    (in `.env` einstellbar). Ausserhalb des Kopfs kommen keine reinen
@@ -492,7 +492,7 @@ Beste Rauschen.
    nicht geraten.
 
 <a id="tfx-5d3e8b1"></a>
-### 8.3a Entscheid nach der Messung (Nutzer, 2026-11-26)
+### 8.3a Entscheid nach der Messung
 
 Ersetzt in §8.3 die Punkte 2 und 3; Punkt 1 (Anzeige statt Wegwerfen)
 bleibt. Gemessen mit den Prüf-Suchen (§8.6) gegen die grosse Demo, 25
@@ -533,7 +533,7 @@ Qwen3-Reranker-4B.
 4. Die Regel mit dem Knick entfällt.
 
 <a id="tfx-b41c7e2"></a>
-### 8.3b Entscheid nach Lauf 5 (Nutzer, 2026-11-26)
+### 8.3b Entscheid nach Lauf 5
 
 Ersetzt §8.3a Punkt 2 (Grenze 0,40). Die fünf Anfragen 26–30 zeigten:
 Was nur nach einem Thema klingt, bekommt einen höheren Kosinus (bis
@@ -556,14 +556,14 @@ entkalken», «Wetter morgen» bis 0,316.
    `meanCosine`, das Prüfskript eine eigene Tabelle. Zeigt die Messung,
    dass es trennt, wird es in `.env` wählbar, mit eigener Grenze; die
    Vorgabe bleibt der Kosinus.
-   **Gemessen am 2026-11-26 (Lauf 6): Es trennt nicht besser.** Die
+   **Gemessen (Lauf 6): Es trennt nicht besser.** Die
    richtigen Treffer nur nach Bedeutung lagen beim Kosinus minus Mittel
    aller bei 0,230–0,309, «nichts passt» bis 0,182, «ähnlich, falsch» bis
    0,268. Gegen das völlig Unpassende ist der Abstand etwa so gross wie beim
    einfachen Kosinus (0,415 gegen 0,316); gegen «ähnlich, falsch» trennt
    keines der Masse. Minus Mittel der 10 nächsten lagen die richtigen
-   Treffer unter dem Rauschen (0,046–0,079 gegen bis 0,117). Entschieden
-   (Nutzer, 2026-11-26): beim einfachen Kosinus bleiben, das bereinigte
+   Treffer unter dem Rauschen (0,046–0,079 gegen bis 0,117). Entschieden:
+   beim einfachen Kosinus bleiben, das bereinigte
    Mass nicht wählbar machen; die Spalten im Prüfskript bleiben für spätere
    Messungen mit echten Anfragen. Fragen in ganzen Sätzen sind allen
    Abschnitten ähnlicher (Mittel aller 0,20–0,33 gegen 0,15–0,19 bei
@@ -577,7 +577,7 @@ entkalken», «Wetter morgen» bis 0,316.
    es noch nicht, und sie werden je nach Anwender verschieden sein.
 
 <a id="tfx-96b59f4"></a>
-### 8.3c Gemischte Anzeige und Füllwörter (Nutzer, 2026-11-26)
+### 8.3c Gemischte Anzeige und Füllwörter
 
 Ersetzt §8.3 Punkt 1 («ein Strich in einer Liste») und in §8.3b Punkt 2
 die Höchstzahl K. Anlass: Bei einem häufigen Wort («Projekt», 171
@@ -614,7 +614,7 @@ Einstellungen in `.env`: `TAFLUX_FTS_STOPWORDS`, `TAFLUX_FTS_STEMMER`,
 `TAFLUX_MEANING_FETCH` (6), `TAFLUX_MEANING_SHOWN` (3),
 `TAFLUX_MEANING_MIN_COSINE` (0,35).
 
-**Gemessen (Läufe 7–9, 2026-11-26, Tabelle «Anzeige im Editor»):** Ohne
+**Gemessen (Läufe 7–9, Tabelle «Anzeige im Editor»):** Ohne
 Füllwörter standen bei Fragen in Block 1 Abschnitte, die nur über
 Füllwörter kamen («Wer prüft» bei «Wer bezahlt meine Weiterbildung?»);
 die Antwort stand bei 1 von 6 Fragen ganz oben. Mit Füllwörtern und Stamm
@@ -626,13 +626,13 @@ zuerst nur mit den Füllwörtern gekürzt wird
 (`PostgresVecIndex.searchWords`). Die deutsche Liste von pg_search enthält
 keine Fragewörter («wer», «wann»), keine Zusammenziehungen («beim»,
 «aufs») und «daß» statt «dass»; diese stehen in den eigenen Füllwörtern.
-**Entschieden (Nutzer, 2026-11-26):** Vorgabe im Betrieb Füllwörter und
+**Entschieden:** Vorgabe im Betrieb Füllwörter und
 Stamm Deutsch, mit diesen eigenen Füllwörtern (`compose.yaml`); für Texte
 in mehreren Sprachen Füllwörter aller Sprachen ohne Stamm
 (`.env.example`). Offen zur Diskussion: eine vollständigere Liste und ein
 Stamm je Sprache des Textes.
 
-**Gebaut am 2026-11-26:** Der Server holt die beiden Suchen getrennt
+**Gebaut:** Der Server holt die beiden Suchen getrennt
 (`IndexPort.meaningArms`), ordnet sie nach der Regel oben (`mixedOrder`,
 `packages/mcp-server/src/operations/find-sections.ts`) und sagt in der
 Antwort von `find_sections`, welche Zeilen nur nach Bedeutung kamen
@@ -666,8 +666,7 @@ Auslieferung an Agenten hat eigene Regeln zu Auslassungen).
 - Wo die Grenze sitzt: in `rankedByMeaning`
   (`mcp-server/src/operations/find-sections.ts`) oder in `query` mit einer
   neuen Option. Der Kosinuswert muss dafür bis zur Antwort durchgereicht
-  werden (heute geht nur die Reihenfolge weiter; bis 2026-11-26 stand hier
-  der Wert des Rerankers, §8.3a).
+  werden (heute geht nur die Reihenfolge weiter, §8.3a).
 - Ein reiner Treffer nach Bedeutung muss als solcher erkennbar sein (Feld
   in der Antwort von `find_sections`), damit der Editor den Strich setzen
   kann.
@@ -677,9 +676,9 @@ Auslieferung an Agenten hat eigene Regeln zu Auslassungen).
   weiter (Hauptbedingung aus Stufe 1).
 
 <a id="tfx-763abe9"></a>
-### 8.6 Prüf-Suchen: wie die Zahlen gemessen werden (Nutzer, 2026-11-26)
+### 8.6 Prüf-Suchen: wie die Zahlen gemessen werden
 
-Gebaut am 2026-11-26. Entschieden vom Nutzer, alle Empfehlungen
+Gebaut. Entschieden vom Nutzer, alle Empfehlungen
 übernommen:
 
 1. **Messhilfe im Suchindex.** `PostgresVecIndex.explainQuery`

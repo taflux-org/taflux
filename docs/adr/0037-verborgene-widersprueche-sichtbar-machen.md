@@ -137,7 +137,7 @@ Ausprobieren drei Dinge, die nicht passten:
   bekannt. Die Bedingung zum Geltungsbereich aus ADR 0036 erklärt es
   wahrscheinlich nicht: Sie wird nur bei `scope = 'local'` geprüft, und im
   Testbestand ist kein Abschnitt lokal. Zwei Läufe mit gleichem Code
-  streuten stärker (445–489 und 647–929 ms). In `todo.md` eingetragen.
+  streuten stärker (445–489 und 647–929 ms).
 
 ## References
 

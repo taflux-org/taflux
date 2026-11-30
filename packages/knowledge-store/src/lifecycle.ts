@@ -17,7 +17,7 @@ import { headerOf } from "./header.js";
 import { assertActor } from "./bundles.js";
 
 /**
- * The writes to trust-bearing fields (docs/entwurf/okf-nativ.md#tfx-97255df). None of them goes
+ * The writes to trust-bearing fields (ADR 0068, point 16). None of them goes
  * through `applyStateChange`, which refuses these fields from every actor:
  * each is a dedicated act with its own preconditions, so a new state patch
  * path can never reach them by accident.
@@ -109,7 +109,7 @@ export function confirmSection(
   next.verified = [
     ...(prev.verified ?? []),
     // Link addresses left out (anchorHash): a move of a linked note must
-    // not undo the review of this text (2026-11-09).
+    // not undo the review of this text.
     { by: opts.by, at, hash: anchorHash(opts.body) },
   ];
   const levelSeen =
@@ -262,14 +262,11 @@ export interface DueBundle {
  * The rolling review cycle (§3.2): which sections are overdue at `now`, and
  * which of them this run reopens.
  *
- * `cap` is the upper bound of the OPEN cycle backlog per bundle (decided
- * 2026-11-19, docs/entwurf/pruefzyklus-und-indextakt.md#tfx-def55e5): a run reopens,
+ * `cap` is the upper bound of the OPEN cycle backlog per bundle
+ * (ADR 0023, point 3): a run reopens,
  * oldest `stale_after` first, only as many as keep each bundle at or below
- * `cap` sections that the cycle reopened and nobody has confirmed since.
- * Until 2026-11-19 `cap` was the number per run, whatever was still open:
- * run daily without anyone reviewing, the cycle would have emptied the
- * cloud index bit by bit — the very failure the concept's feedback rule is
- * there to prevent. Per bundle, because each bundle has its own confirmers
+ * `cap` sections that the cycle reopened and nobody has confirmed since. Per
+ * bundle, because each bundle has its own confirmers
  * (ADR 0014): a team that does not review pauses its own cycle, not every
  * other team's. Only what the cycle opened counts: new and imported
  * sections tie the cycle to writing, not to reviewing.

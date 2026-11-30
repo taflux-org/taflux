@@ -19,17 +19,14 @@ afterEach(() => cleanup());
 
 /**
  * Phase 3b: the inline boxes stay inline (no overlay, same markup), but are
- * no longer announced as dialogs, and behave alike: focus goes in on open,
- * Escape cancels, focus comes back on close. Since 2026-11-13 the boxes of
- * the note page («Move…», «Defaults…», heading, edges, new section) stand
+ * not announced as dialogs, and behave alike: focus goes in on open,
+ * Escape cancels, focus comes back on close. The boxes of the note page («Move…», «Defaults…», heading, edges, new section) stand
  * in a modal window around that same box; the behaviour inside is the same.
  */
 
 describe("an inline box is a named group, not a dialog", () => {
-  // Until 2026-11-13: «MoveNote's box» — a named group in the flow, and no
-  // dialog anywhere (phase 3b). Since then the boxes of the note page open
-  // in a modal window (ActionModal.tsx, at the user's request): the box is
-  // still the named group with its own behaviour, now inside a modal
+  // The boxes of the note page open in a modal window (ActionModal.tsx):
+  // the box is the named group with its own behaviour, inside a modal
   // dialog of the same name. The boxes elsewhere (settings) stay inline.
   it("MoveNote's box: a named group inside a modal window of the same name", async () => {
     const { adapter } = fakeAdapter(() => ({ structuredContent: {} }));
@@ -233,8 +230,8 @@ describe("the hook does not fight the person", () => {
   // Like a modal window that keeps its content a moment after closing
   // (ActionModal, an Ark dialog): when the hook closes, focus is still
   // inside, so it is not lost yet; the content goes 30 ms later and focus
-  // falls to the page. Until 2026-11-26 it stayed there
-  // (useInlinePanel.ts, holdReturnFocus).
+  // falls to the page; it must not stay there (useInlinePanel.ts,
+  // holdReturnFocus).
   function Lingering() {
     const [open, setOpen] = useState(false);
     const [shown, setShown] = useState(false);

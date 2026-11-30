@@ -25,10 +25,7 @@ import {
 
 /**
  * `precedence_hidden` from the directory gives the counts the search index
- * gave (Schritt 10, decided 2026-11-21). Until then `read_note` and the
- * editor's lists counted them with two index queries per section
- * (`precedenceFor`); now one query in the directory for many sections
- * (`hiddenFromDirectory`). Both are run here on the demo «Ingenieurbüro»
+ * gave (Schritt 10). Both are run here on the demo «Ingenieurbüro»
  * for every note and every person of the scenario (each with other
  * bundles readable), and must agree. And it must mean something: the demo
  * has hidden edges for some of them.
@@ -41,7 +38,7 @@ beforeAll(async () => {
   dir = await mkdtemp(join(tmpdir(), "taflux-hidden-"));
   root = join(dir, "repo");
   await copyKgiRepo(root);
-  // What the demo lacks (Gegenprobe 2026-11-21): edges from an open bundle
+  // What the demo lacks (Gegenprobe): edges from an open bundle
   // into a closed one, to a current section (counts) and to an archived
   // one (does not: the search never serves the archive as current).
   const vocab = await loadVocabulary(new BundleFileSystem(root));

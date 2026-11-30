@@ -36,7 +36,7 @@ export interface PromoteHeadingResult {
  * `promote_heading`: turns the headings in a submitted body into sections of
  * their own, in one commit, so no text is duplicated (see `promoteHeadings`).
  * The parent keeps its id. New sections take over its type, classification
- * and tier (written out, E11) but start unconfirmed and human_only.
+ * and tier (written out, ADR 0068, point 11) but start unconfirmed and human_only.
  */
 export async function promoteHeadingsOp(
   fs: FileSystemPort,

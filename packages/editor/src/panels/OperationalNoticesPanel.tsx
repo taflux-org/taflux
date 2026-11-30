@@ -8,7 +8,7 @@ import { refreshOpenOperationalNotices } from "../lib/operational-notices.js";
  * server and the index service noticed, newest first within errors, hints
  * and errors in the knowledge base; «erledigt» per notice; and the report
  * for the developers, which the admin copies or downloads and passes on
- * himself (e-mail, phone): nothing is sent from here (decided 2026-11-30).
+ * himself (e-mail, phone): nothing is sent from here.
  */
 
 interface Example {

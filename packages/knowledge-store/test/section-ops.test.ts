@@ -94,7 +94,7 @@ describe("splitSection (O-split-id-ownership, O-split-lossless)", () => {
     // new id minted and present
     expect(res.newId).toMatch(/^sec-[0-9a-f]{6}/);
     expect(getSection(res.doc, res.newId)).toBeDefined();
-    // the new line copies the axes (E11: written out) but carries no
+    // the new line copies the axes (ADR 0068, point 11: written out) but carries no
     // confirmation: `verified` is not copied, so it derives as unconfirmed
     const newState = getSectionState(res.note, res.newId)!;
     expect(newState.verified).toBeUndefined();
@@ -108,7 +108,7 @@ describe("splitSection (O-split-id-ownership, O-split-lossless)", () => {
     );
   });
 
-  it("a part of a section without a stored state is secret, as the section counts (2026-11-22)", () => {
+  it("a part of a section without a stored state is secret, as the section counts", () => {
     const { doc, sidecar } = load();
     const bare = { ...sidecar, sections: sidecar.sections.filter((x) => x.id !== "sec-a01f22") };
     const res = splitSection(doc, bare, "sec-a01f22", {

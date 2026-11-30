@@ -38,7 +38,7 @@ afterAll(async () => {
 
 interface Found {
   files: string[];
-  /** Until 2026-11-18 the search named unreadable inclusions here. */
+  /** Unreadable inclusions the search names; none since ADR 0017. */
   unreadable: unknown;
   hits: {
     file: string;
@@ -134,8 +134,7 @@ describe("the demo «Ingenieurbüro»", () => {
     expect(files.filter((f) => f.startsWith("projekte/"))).toEqual([]);
   });
 
-  // Until 2026-11-18: «C includes it and `projekt-c` reads it». Inclusions
-  // are retired (ADR 0017); reading is all that counts, and always was.
+  // Reading is all that counts (ADR 0017).
   it("3 – Claudia Baumann (B, C) finds Projekt D: `projekt-c` reads it", async () => {
     const { files, unreadable } = await searchAs(
       "claudia.baumann",
@@ -211,9 +210,8 @@ describe("the demo «Ingenieurbüro»", () => {
   });
 
   // Last: it changes the repository.
-  // Until 2026-11-18 C included D, and after narrowing D the search named
-  // the gap (`unreadable_includes`). Inclusions are retired (ADR 0017): the
-  // gap shows at the edge from C's «Lüftung» to D's «Entrauchung», counted
+  // The gap shows at the edge from C's «Lüftung» to D's «Entrauchung»
+  // (ADR 0017), counted
   // by type for whoever may not read D.
   it("4 – narrowing Projekt D's readers: Claudia sees the edge counted, not named; Reto sees it", async () => {
     const manifest = join(root, "projekte/projekt-d/.taflux.yaml");
@@ -225,7 +223,7 @@ describe("the demo «Ingenieurbüro»", () => {
       "-C",
       root,
       // The repository of the demo has no identity of its own; the Docker
-      // build has no global one (failed there on 2026-11-20).
+      // build has no global one.
       "-c",
       "user.name=t",
       "-c",

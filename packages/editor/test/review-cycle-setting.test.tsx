@@ -14,10 +14,8 @@ import { I18nProvider } from "../src/lib/i18n.js";
 afterEach(() => cleanup());
 
 /**
- * The rolling review cycle in the settings («Prüfrhythmus», 2026-11-19,
- * ADR 0023). Until then the tool `run_review_cycle` existed, but nobody
- * could use it: it is offered to the editor's server only, and the editor
- * had no place for it. Now an admin sees a preview and can run it.
+ * The rolling review cycle in the settings («Prüfrhythmus»,
+ * ADR 0023). Now an admin sees a preview and can run it.
  */
 
 function open(admin: boolean, wouldReopen: number) {

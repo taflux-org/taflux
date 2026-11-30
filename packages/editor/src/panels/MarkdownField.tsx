@@ -40,8 +40,8 @@ import type { CaretRequest } from "../lib/editor/caretAnchor.js";
  * ADR 0019). If someone else saved the section in between, the server
  * writes nothing (`section_changed`) and this field shows both versions:
  * the person keeps theirs (saving it replaces the other, now knowingly),
- * takes the stored one, or edits on. Until 2026-11-18 the later save
- * simply won (see `heldResetKey.ts`, «The price, named»).
+ * takes the stored one, or edits on (see `heldResetKey.ts`, «The price,
+ * named»).
  */
 
 /** Actions and state exposed to a host-rendered action bar. */

@@ -9,8 +9,8 @@ import { connectAs, copyKgiRepo, KGI_ALL } from "./helpers.js";
 import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
 
 /**
- * Where a rule holds (scope) and «both hold, each for itself» (ADR 0036,
- * 2026-11-23). Two project teams may each have their own binding rule for
+ * Where a rule holds (scope) and «both hold, each for itself» (ADR 0036). Two
+ * project teams may each have their own binding rule for
  * the same question; that the two disagree is no conflict, and taflux must
  * not make it one that nobody can resolve.
  *
@@ -87,7 +87,7 @@ describe("A: a contradiction between two local rules of different bundles is non
     expect(edge.role).toBe("contradiction");
     expect(edge.in_force).toBe(false);
     // The result list says «ruled differently», not «contradiction open»
-    // (2026-11-23, ADR 0037: until then the list had no such line).
+    // (ADR 0037).
     expect(await listKinds(ANREISE)).toEqual(["parallel"]);
 
     // Projekt B's rules hold beyond it again: the contradiction counts.
@@ -97,8 +97,7 @@ describe("A: a contradiction between two local rules of different bundles is non
     expect(reason(blocked)).toBe("contradiction_open");
   });
 
-  // Until 2026-11-27 the second half set the section's own scope to
-  // shared (ADR 0036); since ADR 0049, point 2, only the bundle decides.
+  // Only the bundle decides (ADR 0049, point 2).
   it("refuses to record a new one; once one bundle holds beyond itself it may be recorded", async () => {
     ok(await bundleOf("projekte/projekt-a"), "scope a");
     ok(await bundleOf("projekte/projekt-b"), "scope b");
@@ -110,13 +109,13 @@ describe("A: a contradiction between two local rules of different bundles is non
     ok(await call("human", "set_relation", { file: ALPHA, section_id: ANREISE, rel: "widerspricht", target: `bnd_1c00b1:${B_SECTION}` }), "set after");
   });
 
-  // Block 4, point 1 (2026-11-27): until then resolve_contradiction wrote
-  // an exception or a replacement between two such rules, and
-  // list_relations offered both. Both sides in one test
+  // Block 4, point 1: resolve_contradiction writes no exception and no
+  // replacement between two such rules, and list_relations offers
+  // neither. Both sides in one test
   // (docs/arbeitsweise.md#tfx-277dd97): refused while both are local,
   // allowed once one holds beyond its bundle.
   it("cannot be resolved as an exception or a replacement while both are local", async () => {
-    // Recorded while both were shared (as before ADR 0036), then both
+    // Recorded while both are shared, then both
     // bundles become local.
     ok(await call("human", "set_relation", { file: ALPHA, section_id: ANREISE, rel: "widerspricht", target: `bnd_1c00b1:${B_SECTION}` }), "set");
     ok(await bundleOf("projekte/projekt-a"), "scope a");
@@ -177,7 +176,7 @@ describe("A: a contradiction between two local rules of different bundles is non
     expect(after).not.toContain(`type: widerspricht, to: bnd_1c00b1:${B_SECTION}`);
   });
 
-  // ADR 0049, point 2 (2026-11-27): where a rule holds is set at its bundle
+  // ADR 0049, point 2: where a rule holds is set at its bundle
   // only. Tested the other way round (docs/arbeitsweise.md#tfx-277dd97):
   // set_section_state refuses `scope` for a person and an agent alike (until
   // then a person could set it, an agent not: `scope_human_only`); and a
@@ -191,8 +190,7 @@ describe("A: a contradiction between two local rules of different bundles is non
     expect(await readFile(join(root, ALPHA), "utf8")).not.toContain("scope: local");
 
     // Projekt B local; Projekt A's section says «local» of its own in its
-    // file, its bundle says nothing (shared). Until 2026-11-27 the two
-    // counted as two local rules, and a contradiction between them was none.
+    // file, its bundle says nothing (shared).
     ok(await bundleOf("projekte/projekt-b"), "scope b");
     const text = await readFile(join(root, ALPHA), "utf8");
     const withOwn = text.replace("- { id: sec-62ede7,", "- { id: sec-62ede7, scope: local,");
@@ -218,11 +216,10 @@ describe("A: a contradiction between two local rules of different bundles is non
     ok(await call("human", "set_relation", { file: ALPHA, section_id: ANREISE, rel: "widerspricht", target: `bnd_1c00b1:${B_SECTION}` }), "set");
   });
 
-  // ADR 0049, point 1 (2026-11-27): a contradiction between a rule that
+  // ADR 0049, point 1: a contradiction between a rule that
   // holds beyond its bundle (Brandschutz, shared) and one of another bundle
   // that holds only there (Projekt B, local) blocks only the local one.
-  // Until then it blocked both (docs/entwurf/vorrang.md, Entscheid 1), and
-  // Thomas Wyss, who cannot read Projekt B, could not confirm the rule.
+  // Thomas Wyss, who cannot read Projekt B, can confirm the rule.
   // Both sides in one test (docs/arbeitsweise.md#tfx-277dd97).
   it("between a shared and a local rule of different bundles, blocks only the local one", async () => {
     const thomas: Person = { id: "thomas.wyss", name: KGI_PEOPLE["thomas.wyss"]!.name, groups: [...KGI_PEOPLE["thomas.wyss"]!.groups] };

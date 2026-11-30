@@ -10,7 +10,7 @@ import { whoMayResolve } from "../src/operations/open-contradictions.js";
 
 /**
  * Where a contradiction with a section the asker may not read is said
- * (ADR 0037, decided 2026-11-23):
+ * (ADR 0037):
  *
  *  - not in the result list any more (`find_sections` counts nothing);
  *  - in the open note (`note_context`): which sections it blocks, and the

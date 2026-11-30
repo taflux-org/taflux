@@ -3,8 +3,7 @@ import { defineConfig } from "vitest/config";
 /**
  * The load test (`pnpm --filter @taflux/mcp-server test:load`). Not part of
  * `pnpm test`: it takes minutes, and its numbers depend on the machine. It
- * is there to measure before and after a change to the read or write path
- * (Übergabe 2026-11-09, §2 and §5).
+ * is there to measure before and after a change to the read or write path.
  */
 export default defineConfig({
   test: {

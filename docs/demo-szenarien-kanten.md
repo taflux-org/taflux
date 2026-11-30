@@ -1,10 +1,10 @@
 # Kanten mit Notiz — die drei Szenarien im Demo
 
-Stand 2026-11-09. Diese Datei beschreibt, was das Demo (`taflux demo init`,
+Diese Datei beschreibt, was das Demo (`taflux demo init`,
 erzeugt aus `packages/mcp-server/src/demo/fixture.ts`) zu Kanten mit Notiz
 zeigt: Zusammenhang, Grund und Nutzen. Szenario 4 zeigt einen aufgelösten
 Widerspruch. Am Schluss steht der Grundsatz «kein bekannter Widerspruch im
-bestätigten Wissen» und wie er seit dem 2026-11-09 sichergestellt ist.
+bestätigten Wissen» und wie er sichergestellt ist.
 
 Begriffe:
 
@@ -23,8 +23,7 @@ Fahrten über drei Stunden gilt die 2. Klasse. Die interne Regel «Bahn erste
 Klasse» (Bundle `internal`, nur fürs Team) sagt: Über drei Stunden fährt man
 erste Klasse, damit man unterwegs arbeiten kann. Bisher stand das nirgends
 ausdrücklich. Man merkte es nur, wenn man beide Texte zufällig nebeneinander
-las, etwa im Projekt Alpha, das beide Bundles einschloss (Includes sind
-seit 2026-11-18 entfallen, ADR 0017).
+las, etwa im Projekt Alpha, das beide Bundles einschloss (Includes sind entfallen, ADR 0017).
 
 Im Februar legt eine Person bei der internen Regel eine Kante
 «widerspricht» zur Grundregel an. Dazu schreibt sie die Notiz: «Intern gilt
@@ -37,10 +36,7 @@ daran erinnert, dass die Frage noch nicht entschieden ist.
 Erreicht wird zweierlei. Ein bekannter Widerspruch wird sichtbar, statt im
 Kopf einzelner Leute zu bleiben. Und die Notiz sagt, wie der Stand ist:
 offen, bei der Geschäftsleitung. Ohne sie wüsste der nächste Leser nicht, ob
-der Widerspruch ein Versehen oder eine bewusste Ausnahme ist. Für das
-Szenario schloss `internal` `foundation` ein: Eine Kante durfte nur in
-ein eingeschlossenes Bundle zeigen (bestätigt 2026-11-09). Seit 2026-11-18
-darf eine Kante in jedes Bundle zeigen (ADR 0017).
+der Widerspruch ein Versehen oder eine bewusste Ausnahme ist. Eine Kante darf in jedes Bundle zeigen (ADR 0017).
 
 Solange der Widerspruch offen ist, lässt sich keine der beiden Regeln
 bestätigen; im Demo sind beide unbestätigt. In der Prüfliste stehen sie
@@ -114,7 +110,7 @@ dasselbe als Hinweis im Suchtreffer. Erreicht wird, dass eine bewusste
 Abweichung als solche erkennbar ist und nicht als Fehler. Die Entscheidung
 und ihr Grund stehen an der Stelle, an der man sie braucht.
 
-## 5. Eine Notiz zieht in einen kleineren Leserkreis (2026-11-11)
+## 5. Eine Notiz zieht in einen kleineren Leserkreis
 
 Nicht über Kanten, aber über Verweise: Die Notiz «Auslandeinsätze»
 (`bundles/internal/auslandeinsatz.md`) enthält mit «Gesundheitsabklärung»
@@ -140,7 +136,7 @@ sie «ausser Kraft» ohne Hinweis stehen.
 
 ## Grundsatz: kein bekannter Widerspruch im bestätigten Wissen
 
-**Stand 2026-11-09: gebaut**, nach [`entwurf/vorrang.md`](entwurf/vorrang.md).
+**Stand: gebaut**, nach [`entwurf/vorrang.md`](entwurf/vorrang.md).
 
 - Ein Abschnitt lässt sich nicht bestätigen, solange eine «widerspricht»-Kante
   ihn mit einem gültigen Abschnitt verbindet, egal an welchem Ende sie steht
@@ -155,9 +151,9 @@ sie «ausser Kraft» ohne Hinweis stehen.
 
 Was davor galt, steht unten als Befund.
 
-## Befund vor dem Bau (2026-11-09)
+## Befund vor dem Bau
 
-**Grundsatz (Vorschlag des Nutzers, 2026-11-09):** Eine KI kommt mit
+**Grundsatz (Vorschlag des Nutzers):** Eine KI kommt mit
 Widersprüchen schlecht zurecht. Im aktuell gültigen, bestätigten Wissen soll
 es deshalb keine Widersprüche geben. Ein Widerspruch zu Archivwissen
 (abgelöst oder stillgelegt) ist in Ordnung.
@@ -184,5 +180,3 @@ es deshalb keine Widersprüche geben. Ein Widerspruch zu Archivwissen
   hat.
 - **Nicht markierte Widersprüche** findet niemand. Garantieren lässt sich
   nur: kein *bekannter* Widerspruch im bestätigten Wissen.
-
-Die Entscheidungen dazu stehen in `todo.md`, Abschnitt L.

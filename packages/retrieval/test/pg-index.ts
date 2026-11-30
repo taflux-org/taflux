@@ -8,12 +8,10 @@ import {
 import { freshTestDatabase, type TestDatabase } from "../src/testing.js";
 
 /**
- * A PostgreSQL index on a fresh database of its own, for one test.
- *
- * Until 2026-11-20 these tests built `SqliteVecIndex` in memory: the index
- * the deployment never used. SQLite is gone (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69, Entscheid 4); every test here now runs against the
- * index the deployment runs. Indexes are closed and databases dropped after
- * the file.
+ * A PostgreSQL index on a fresh database of its own, for one test: every
+ * test here runs against the index the deployment runs
+ * (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69, Entscheid 4).
+ * Indexes are closed and databases dropped after the file.
  */
 const indexes: PostgresVecIndex[] = [];
 /** Indexes opened inside the running test (and its beforeEach). */

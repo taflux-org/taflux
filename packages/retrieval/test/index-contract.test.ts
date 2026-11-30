@@ -18,21 +18,19 @@ const UNBUNDLED = readableBundlesFor(new BundleMap([]), "agent");
 
 /**
  * The IndexPort contract, run against every backend. The SQLite file is the
- * reference implementation; the Postgres implementation (2026-11-14) must
+ * reference implementation; the Postgres implementation must
  * answer the contract's questions the same way — what is found, what is
  * filtered, what a count says.
  *
- * What changed 2026-11-15: until then both backends were meant to rank
- * alike. Since Postgres ranks text with BM25 from pg_search and the user
- * decided that the two need not be compatible (an index is rebuilt on a
- * switch anyway), the ranking itself may differ; the contract below never
- * asserted an exact order between unrelated hits and still holds for both.
+ * The ranking itself may differ between implementations (Postgres ranks
+ * text with BM25 from pg_search); the contract below asserts no exact order
+ * between unrelated hits.
  * It runs once with the full vector and once with the shortened (MRL)
  * layout, so the two-pass search keeps the contract too.
  *
- * The Postgres half needs `TAFLUX_TEST_PG_URL` (TEST.md). Since 2026-11-20
- * (Entscheid 17) it fails without it instead of being skipped: a skipped
- * half was a green run that proved nothing about the deployment's index.
+ * The Postgres half needs `TAFLUX_TEST_PG_URL` (TEST.md). It fails without it
+ * (Entscheid 17) instead of being skipped: a skipped half would be a green
+ * run that proved nothing about the deployment's index.
  */
 
 const PG_URL = testPgUrl();
@@ -112,9 +110,7 @@ function contract(name: string, make: () => IndexPort | Promise<IndexPort>) {
       ]);
     });
 
-    // Reader circles (Meilenstein 5, 2026-11-16). Until then `query` had no
-    // bundle option and returned sections from every bundle, whatever the
-    // manifest's `readers` said. Two bundles: "open" readable by everyone,
+    // Reader circles (Meilenstein 5). Two bundles: "open" readable by everyone,
     // "curated" only by the group `curators` (= the editor's `human`).
     describe("only readable bundles are searched", () => {
       const map = new BundleMap(
@@ -341,9 +337,9 @@ function contract(name: string, make: () => IndexPort | Promise<IndexPort>) {
   });
 }
 
-// Until 2026-11-20 the contract ran twice, against SQLite and PostgreSQL,
-// so the two stayed interchangeable. SQLite is gone (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69, Entscheid 4); the contract stays, as the
-// statement of what the one index promises its callers.
+// The contract is the statement of what the one index promises its
+// callers (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69,
+// Entscheid 4).
 
 describe("postgres (TAFLUX_TEST_PG_URL)", () => {
   contract(
@@ -380,7 +376,7 @@ describe("postgres (TAFLUX_TEST_PG_URL)", () => {
     await second.close();
   });
 
-  it("BM25 keeps umlauts inside a word (pg_search; the SQLite index split them, until 2026-11-20)", async () => {
+  it("BM25 keeps umlauts inside a word (pg_search)", async () => {
     const index = new PostgresVecIndex({
       embedder: new HashingEmbedder(64),
       url: PG_URL!,

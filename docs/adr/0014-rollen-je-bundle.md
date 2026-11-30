@@ -66,7 +66,7 @@ setzen. Es war also ein behaupteter Name, kein geprüfter.
 2. **taflux prüft die Rolle vor jeder Handlung**, so wie es heute schon
    den Leserkreis prüft (ADR 0010). Eine Tabelle legt für jedes Werkzeug
    fest, welche Rolle in welchem Bundle es braucht
-   ([`entwurf/rollen.md`](../entwurf/rollen.md), «Welche Handlung welche Rolle braucht»).
+   ([`graveyard/entwurf/rollen.md`](../graveyard/entwurf/rollen.md), «Welche Handlung welche Rolle braucht»).
 3. **Bestätigen ändert nie Text.** Es setzt nur die Angaben der
    Bestätigung (wer, wann). Wer in einem Schritt schreibt und bestätigt,
    braucht beide Rollen, maintainer und confirmer.
@@ -122,7 +122,7 @@ setzen. Es war also ein behaupteter Name, kein geprüfter.
 
 ## References
 
-- Bauplan mit der Tabelle der Handlungen: [`entwurf/rollen.md`](../entwurf/rollen.md)
+- Bauplan mit der Tabelle der Handlungen: [`graveyard/entwurf/rollen.md`](../graveyard/entwurf/rollen.md)
 - [`entwurf/demo-ingenieurbuero.md`](../entwurf/demo-ingenieurbuero.md), §8 «Entscheide», Punkt 3 «Wer
   bestätigen darf»
 - [`graveyard/entwurf-meilenstein-5-v1.md`](../graveyard/entwurf-meilenstein-5-v1.md), §5 «Schritt 4 — Rollen und

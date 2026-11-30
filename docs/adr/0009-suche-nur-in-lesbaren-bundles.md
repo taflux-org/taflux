@@ -9,6 +9,9 @@ die Suche nennt keine nicht lesbaren Includes, sondern zählt Kanten in
 Bundles, die der Fragende nicht lesen darf.
 Punkt 6 superseded by ADR 0022 (2026-11-19): Row-Level Security ist
 zurückgestellt.
+SQLite superseded by ADR 0030 (2026-11-20): Die Suche läuft nur noch in
+PostgreSQL; `packages/retrieval/src/sqlite-index.ts` und die Contract Tests
+für SQLite gibt es nicht mehr.
 
 ## Context
 
@@ -44,8 +47,8 @@ Worauf es dabei ankommt:
   (ADR 0011).
 - Den Leserkreis bei Werkzeugen, die Dateien über ihren Pfad öffnen, regelt
   dieser Entscheid nicht (ADR 0010).
-- Was ein Trust Space zurückhält (Klassifikation, Offenlegung), regelt
-  dieser Entscheid nicht; das bleibt je Trust Space.
+- Was ein Vertrauensraum zurückhält (Klassifikation, Offenlegung), regelt
+  dieser Entscheid nicht; das bleibt je Vertrauensraum.
 
 ## Decision
 
@@ -74,13 +77,13 @@ Worauf es dabei ankommt:
 7. **Abschnitte ausserhalb jedes Bundles** findet die Suche nur in einem
    Baum ohne jedes Bundle. Sobald es ein Bundle gibt, nicht mehr: Sie haben
    keinen Leserkreis, und ihr Platz ist ein Bundle.
-8. **Die Zahl «zurückgehalten»** zählt weiter nur, was der Trust Space
+8. **Die Zahl «zurückgehalten»** zählt weiter nur, was der Vertrauensraum
    zurückhält. Was eine Person nicht lesen darf, liegt nicht in ihrem
    Suchraum und wird nicht gezählt.
 
 ## Considered Options
 
-**Getrennte Indexe je Leserkreis.** So trennt taflux die Trust Spaces. Für
+**Getrennte Indexe je Leserkreis.** So trennt taflux die Vertrauensräume. Für
 Leserkreise wären es so viele Indexe wie Kombinationen von Gruppen; jede
 Änderung am Leserkreis hiesse Neuaufbau.
 
@@ -103,8 +106,8 @@ Suchraums für ihn fehlt.
 ## Consequences
 
 - Eine Änderung am Leserkreis gilt ab der nächsten Suche, ohne Neuaufbau.
-- Jede Suche liest die Manifeste neu. Das kostet bei grossen Beständen Zeit
-  (`docs/uebergabe/todo.md`, Abschnitt Q). Ein Zwischenspeicher wäre nur zulässig,
+- Jede Suche liest die Manifeste neu. Das kostet bei grossen Beständen Zeit.
+  Ein Zwischenspeicher wäre nur zulässig,
   wenn er bei jeder Änderung an einem Manifest verworfen wird.
 - Rechnet `readableBundlesFor` falsch, gehorchen Index und Datenbank. Gegen
   einen vergessenen Filter schützen Typ und RLS, gegen einen Rechenfehler

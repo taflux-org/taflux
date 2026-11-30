@@ -28,8 +28,7 @@ import { BundleMap, readableBundlesFor } from "@taflux/knowledge-store";
 const UNBUNDLED = readableBundlesFor(new BundleMap([]), "agent");
 
 /**
- * The search stages added 2026-11-15 (Übergabe «Betrieb und Suche», Teil B):
- * cosine in the SQLite file, the shortened (MRL) search vector with exact
+ * The search stages: the shortened (MRL) search vector with exact
  * re-scoring, the request instruction of Qwen3-Embedding, and the reranker
  * that orders hits but never decides what counts as touched.
  */
@@ -88,7 +87,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("the index compares by angle, not by length (finding 2026-11-15)", () => {
+describe("the index compares by angle, not by length", () => {
   it("a long vector pointing the right way beats a short one pointing elsewhere", async () => {
     // Before: vec0 without `distance_metric` measured straight-line distance
     // (L2). A = [10, 1] points almost exactly along the request [1, 0] but
@@ -219,9 +218,7 @@ describe("shortened search vector with exact re-scoring (MRL)", () => {
       await first.rebuild([entry({ section_id: "sec-old", title: "travel" })]);
       await first.close();
       // Same database, now shortened: the old 64-number rows cannot serve a
-      // 32-number search. Before 2026-11-15 the table kept its old width
-      // (CREATE … IF NOT EXISTS) and failed on the first write. (Until
-      // 2026-11-20 the same with a SQLite file.)
+      // 32-number search.
       index = pgIndexOn(first, {
         embedder: new HashingEmbedder(64, { truncatable: true }),
         coarseDimension: 32,
@@ -268,7 +265,7 @@ describe("requests and sections are embedded differently", () => {
 
   it("sends the API key as bearer token when set, and no header without one", async () => {
     // The local llama-server is reachable from every container on the Mac
-    // (host.docker.internal reaches 127.0.0.1, checked 2026-11-15); the key
+    // (host.docker.internal reaches 127.0.0.1); the key
     // is what keeps the others out. Both halves: with a key it goes along,
     // without one no empty header is sent.
     const seen: (string | undefined)[] = [];
@@ -529,7 +526,7 @@ describe("the head the reranker reads: both arms, and when (ADR 0041)", () => {
   }
 
   it("only one arm with hits counts as different hits: every value reads", async () => {
-    // «Urlaub»: no literal hit, the vectors alone (corrected 2026-11-24).
+    // «Urlaub»: no literal hit, the vectors alone.
     for (const [fts, vec] of [
       [[], ["a", "b"]],
       [["a", "b"], []],
@@ -550,7 +547,7 @@ describe("the head the reranker reads: both arms, and when (ADR 0041)", () => {
   });
 });
 
-describe("the measuring aid: explainQuery (Prüf-Suchen, Übergabe 2026-11-26)", () => {
+describe("the measuring aid: explainQuery (Prüf-Suchen)", () => {
   /** Scores a text 0.9 when it holds `prefer`, else 0.1; counts calls. */
   function preferring(prefer: string) {
     const r = {

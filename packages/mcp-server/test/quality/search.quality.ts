@@ -46,16 +46,16 @@ import { QUERIES, isExpected, type QualityQuery } from "./queries.js";
  * with the real models (embedding and reranker on the machine, as in
  * INSTALL.md) into a database of its own, `taflux_quality`, on the server
  * of TAFLUX_TEST_PG_URL, and asks each request of `queries.ts` twice:
- * without the reranker and with it reading every time (decided 2026-11-26:
- * the bound needs its score also where the operator's setting would not
+ * without the reranker and with it reading every time (the bound needs its
+ * score also where the operator's setting would not
  * have asked; a column says whether it would have).
  *
- * The database stays between runs (decided 2026-11-26): it holds the
+ * The database stays between runs: it holds the
  * vectors already computed (`CachingEmbedder`), so a second run does not
  * ask the model for 526 sections again. TAFLUX_QUALITY_FRESH=1 drops it.
  * The demo database and `taflux_test` are never touched.
  *
- * Not red or green yet, on purpose (decided 2026-11-24): it prints a table
+ * Not red or green yet, on purpose: it prints a table
  * to the terminal and writes the same table, with the details per request,
  * to /tmp/suchqualitaet.md. Not part of `pnpm test` (real models, minutes).
  */
@@ -76,7 +76,7 @@ function dbName(): string {
 const DB_NAME = dbName();
 /**
  * Fixed `/tmp`, not `os.tmpdir()`: on macOS that is a folder under
- * /var/folders, and the table was not where TEST.md says (2026-11-26).
+ * /var/folders, and the table was not where TEST.md says.
  */
 const TMP = "/tmp";
 const OUT_FILE = join(TMP, "suchqualitaet.md");
@@ -129,8 +129,7 @@ function modelEnv(): NodeJS.ProcessEnv {
  * extensions already in it), unless it is there. Not an empty database
  * whose extensions the index creates: the index service opens its index
  * and its vector cache on the same database at once, and two
- * `CREATE EXTENSION` at the same time fail with «duplicate key» (seen
- * 2026-11-26).
+ * `CREATE EXTENSION` at the same time fail with «duplicate key».
  */
 async function prepareDatabase(fresh: boolean): Promise<string> {
   const admin = testPgUrl();
@@ -259,8 +258,7 @@ function row(q: QualityQuery, n: number, off: Measured, on: Measured): string[] 
 }
 
 /**
- * The measures adjusted to the request (decided 2026-11-26,
- * docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-b41c7e2): a
+ * The measures adjusted to the request (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-b41c7e2): a
  * section's cosine minus how near the request is to everything. «alle»: minus the request's mean cosine
  * over all sections (`meanCosine`); «10»: minus the mean of the 10 nearest
  * (the request-side term of CSLS, cross-domain similarity local scaling).
@@ -301,8 +299,8 @@ function adjustedRow(q: QualityQuery, n: number, off: Measured): string[] {
 }
 
 /**
- * The list as the editor would show it (decided 2026-11-26,
- * docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4, §8.3c), from
+ * The list as the editor would show it
+ * (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4, §8.3c), from
  * the search without reranker. N per arm fetched; block 1: the S best of
  * the word search always, and every section both arms found among their N,
  * ordered by rank in the word search plus rank in the vector search (N + 1

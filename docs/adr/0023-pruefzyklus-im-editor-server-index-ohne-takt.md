@@ -16,7 +16,7 @@ Abschnitte zur Prüfung. Ein Abschnitt ist überfällig, wenn seine
 letzte Bestätigung älter ist als sein Prüfintervall (`stale_after` liegt in
 der Vergangenheit). Der Lauf öffnet ihn wieder zur Prüfung
 (`reopened.reason: interval`). Dann gilt er als unbestätigt: Er verschwindet
-aus jedem filternden Trust Space, zum Beispiel aus dem Index für die Cloud,
+aus jedem filternden Vertrauensraum, zum Beispiel aus dem Index für die Cloud,
 bis eine Person ihn wieder bestätigt.
 
 Wie viele Abschnitte ein Lauf öffnet, hängt davon ab, wie viele noch offen
@@ -29,7 +29,7 @@ Wie oft soll `rebuild_index` laufen:
 
 - **Mit PostgreSQL** (Vorgabe im Compose) ist das seit ADR 0007 gelöst: Der
   Indexdienst liest jeden Commit ein und aktualisiert die Datenbanken aller
-  Trust Spaces.
+  Vertrauensräume.
 - **Mit SQLite** (Entwicklung, Tests) hat jedes laufende taflux-Programm
   seinen eigenen Index. Es baut ihn beim Start und schreibt danach nur die
   Änderungen hinein, die es selbst macht (inkrementell).
@@ -103,7 +103,7 @@ Wie oft soll `rebuild_index` laufen:
    - Ist er neu, fragt der Server git, welche Dateien sich seither geändert
      haben, und liest diese Notizen in seinen Index ein.
    - Wurde eine Notiz gelöscht oder umbenannt, oder haben sich Schema,
-     Manifeste oder Trust Spaces geändert, baut er den Index ganz neu auf.
+     Manifeste oder Vertrauensräume geändert, baut er den Index ganz neu auf.
      Das ist selten und immer richtig.
    - Im Beispiel findet der Agent den neuen Text von Andrea spätestens
      2 Sekunden nach ihrem Speichern.
@@ -130,7 +130,7 @@ Wie oft soll `rebuild_index` laufen:
     dem Commit, den der Index zuletzt gelesen hat, gilt er als gelesen. Hat
     dazwischen ein anderer Prozess committet, gilt das nicht; dann liest der
     Server beide ein, die eigene Notiz also ausnahmsweise doppelt.
-12. **Zwei Trust Spaces beim Kunden nur mit PostgreSQL und Indexdienst.**
+12. **Zwei Vertrauensräume beim Kunden nur mit PostgreSQL und Indexdienst.**
     SQLite bleibt für Entwicklung, Tests und die Einzelperson (ADR 0016).
 
 ## Considered Options
@@ -153,7 +153,7 @@ Wie oft soll `rebuild_index` laufen:
 
 - **Was besser wird:**
   - Überfällige Abschnitte kommen von selbst zur Prüfung.
-  - Ein filternder Trust Space (zum Beispiel die Cloud) verliert nur
+  - Ein filternder Vertrauensraum (zum Beispiel die Cloud) verliert nur
     wenige Abschnitte, und nur vorübergehend: je Bundle höchstens so viele,
     wie die Obergrenze erlaubt (Vorgabe 10), bis jemand sie wieder
     bestätigt.
@@ -181,7 +181,7 @@ Wie oft soll `rebuild_index` laufen:
 
 ## References
 
-- [`entwurf/pruefzyklus-und-indextakt.md`](../entwurf/pruefzyklus-und-indextakt.md) (Entwurf, Beispiele)
+- [`graveyard/entwurf/pruefzyklus-und-indextakt.md`](../graveyard/entwurf/pruefzyklus-und-indextakt.md) (Entwurf, Beispiele)
 - `packages/knowledge-store/src/lifecycle.ts` (`selectDue`),
   `packages/mcp-server/src/review-cycle.ts`,
   `packages/mcp-server/src/operations/runs.ts` (`reviewCycleOp`),

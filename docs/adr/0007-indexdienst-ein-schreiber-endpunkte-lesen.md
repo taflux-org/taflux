@@ -15,7 +15,7 @@ eigenen Änderung in seine Datenbank. Daraus folgten drei Probleme:
 - **Der Cloud-Agent sah neue Texte erst nach einem Neustart**, weil er seinen
   Index nur beim Start baute.
 - **Der Cloud-Agent hielt den ganzen geheimen Bestand im Arbeitsspeicher.**
-  Um zu zählen, wie viele passende Abschnitte sein Trust Space zurückhält,
+  Um zu zählen, wie viele passende Abschnitte sein Vertrauensraum zurückhält,
   baute er einen vollständigen geschlossenen Index in seinem eigenen Prozess
   — ein Prozess mit Weg nach draussen hatte alles.
 
@@ -32,7 +32,7 @@ eigenen Änderung in seine Datenbank. Daraus folgten drei Probleme:
 
 1. **Ein Indexdienst (`taflux-indexer`) im geschlossensten Bereich** liest
    die Notizen und schreibt als einziger die Suchdatenbanken. Er füllt jede
-   Datenbank mit genau dem, was ihr Trust Space zulässt (`spaceAdmits`,
+   Datenbank mit genau dem, was ihr Vertrauensraum zulässt (`spaceAdmits`,
    unverändert verwendet).
 2. **Er liest den committeten Stand über git** (`git show`, `git ls-tree`),
    nicht den Arbeitsordner. Ein Schreibvorgang, der noch läuft oder
@@ -101,7 +101,7 @@ wie «nichts verborgen».
   Text so lange, wie das Modell für den Vektor braucht. Dafür sehen alle
   Endpunkte neue Texte ohne Neustart.
 - Verweise, deren anderes Ende in einer Datenbank fehlt, werden beim Lesen
-  ausgeblendet statt als «ins Leere» angezeigt; sonst sähe ein Trust Space
+  ausgeblendet statt als «ins Leere» angezeigt; sonst sähe ein Vertrauensraum
   die ID eines Abschnitts, den er nicht zulässt. Gespeichert bleiben sie,
   damit sie wieder erscheinen, sobald das andere Ende da ist.
 - Fällt der Indexdienst aus, suchen die Endpunkte im zuletzt eingelesenen

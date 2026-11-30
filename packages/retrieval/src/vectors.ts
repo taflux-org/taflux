@@ -3,7 +3,7 @@
  * ("coarse") vector for the first search pass and the exact re-scoring of
  * its candidates with the full vector.
  *
- * Why two passes (docs/entwurf/datenbank-und-skalierung.md, Übergabe 2026-11-15):
+ * Why two passes (docs/entwurf/datenbank-und-skalierung.md):
  * Qwen3-Embedding-4B writes 2560 numbers per section. Searching all of them
  * costs memory and time on every request — in SQLite, which compares the
  * request with every stored vector, linearly. The model is trained so that

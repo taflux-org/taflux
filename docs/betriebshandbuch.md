@@ -74,9 +74,9 @@ Cloud-Endpunkt, der nur lesen könnte, wäre die halbe Anwendung.
 **Der Cloud-Endpunkt schreibt deshalb.** Eine öffentliche KI recherchiert,
 fasst zusammen und legt das Ergebnis ab: `create_section` für eine neue
 Notiz, `propose_change` für einen Vorschlag zu einem bestehenden Abschnitt.
-Seit 2026-11-20 landet beides in Quarantäne in seinem eigenen Eingangs-Repo;
+Beides landet in Quarantäne in seinem eigenen Eingangs-Repo;
 ein Mensch übernimmt oder verwirft es im Editor. Den Ordner der Wissensbasis
-hat der Cloud-Endpunkt nicht mehr, und kein
+hat der Cloud-Endpunkt nicht, und kein
 [Arbeitsbaum-Werkzeug](glossary.md#arbeitsbaum-werkzeug). Ob er auch suchen
 darf, sagt `cloud_access` beim Raum (Voreinstellung `write_only`: nur
 schreiben; Betrieb im Container: `betrieb-container.md` §9).
@@ -293,7 +293,7 @@ Fällt der Aufruf aus, ist die richtige Antwort der geschlossenste Raum, nicht
 «weitermachen wie bisher».
 
 **Wo fragen:** am lokalen Endpunkt (Eingang 8849). Der Cloud-Endpunkt
-antwortet seit 2026-11-20 immer mit dem geschlossensten Raum und
+antwortet immer mit dem geschlossensten Raum und
 `fail_closed: true`: Er kennt die geheimen Abschnitte nicht und ruft
 niemanden im geschlossenen Bereich auf.
 
@@ -422,7 +422,7 @@ Zwei Folgen davon im Betrieb:
   denn `verified[].at` behauptet, eine benannte Person habe *diesen* Text
   geprüft.
 
-**Wiedervorlage:** `list_review_queue` nimmt `since:` — ein ISO-Datum — und
+**Prüfwarteschlange:** `list_review_queue` nimmt `since:` — ein ISO-Datum — und
 listet zusätzlich alles, was seitdem nicht bestätigt wurde. Damit lässt sich eine
 quartalsweise Nachprüfung fahren oder ein Stichtag setzen, ab dem eine geänderte
 Klassifizierungsrichtlinie gilt. Ohne diesen Parameter kann die Warteschlange nur
@@ -450,9 +450,8 @@ die Stufe und beides räumt den Vorschlag ab. Wer die vorgeschlagene Stufe
 Das Repository ist ein gewöhnliches Git-Repository, und wer Schreibrechte hat,
 kann Dateien darin von Hand ändern oder einen Branch hineinmergen. Eine
 Überschrift, die so hineinkommt, trägt keine Abschnitts-ID. taflux behandelt sie
-seit der Leseregel für Abschnitts-IDs so (die Vorlage
-`leseregel-abschnitts-ids.md` ist verloren, siehe `todo.md`; was die Regel
-festlegt, steht in der folgenden Liste):
+nach der Leseregel für Abschnitts-IDs so (was die Regel festlegt, steht in
+der folgenden Liste):
 
 - **Kein Agent sieht sie** — nicht im Index, nicht über `read_note`, nicht in
   `list_notes`. Sie wird auch nicht exportiert: Eine Datei mit solchem Text
@@ -851,7 +850,7 @@ und Hosenträger, damit ein Bundle die Anfragetexte nicht versehentlich versioni
    Betriebsentscheidung. Siehe [4b](#4b-wo-landet-was-ich-ablege).
 3. **Inkrementelle Schreibvorgänge aktualisieren nur den eigenen Index.** Siehe
    5.3. Offene Betriebsfrage.
-4. *Behoben 2026-11-20:* Am Cloud-Endpunkt gibt es `write_section` nicht
+4. *Behoben:* Am Cloud-Endpunkt gibt es `write_section` nicht
    mehr; er schlägt nur noch vor (`propose_change`), ein Mensch übernimmt.
    Bisher: **Ein Schreiber in einem gefilterten Raum kann einen Abschnitt
    überschreiben, den er nicht sehen kann.** Die **Vertraulichkeit** hält — `write_section` gibt
@@ -900,7 +899,7 @@ Die Suche im Editor läuft ohne ihn (`TAFLUX_EDITOR_SEARCH_RERANK`, Vorgabe
 gleichzeitig (`llama-server --parallel`) ist beschrieben, aber nicht die
 Vorgabe: Es braucht mehr Speicher, als ein lokaler Rechner nebenbei hat.
 
-**Stand 2026-11-15:** Bau, Tests und Start sind geprüft, ebenso die Eingänge
+**Stand:** Bau, Tests und Start sind geprüft, ebenso die Eingänge
 und dass die taflux-Dienste kein Internet haben. Nicht geübt ist die
 Wiederherstellung der Datenbank; siehe den Kasten in betrieb-container.md.
 

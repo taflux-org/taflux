@@ -54,8 +54,8 @@ export interface ExtraWrite {
  * Correct only because every caller runs inside the repository's write lock
  * (`write-lock.ts`, taken around every writing tool and the expiry run).
  * Without it the snapshot could be read while another write was changing
- * the file, and the rollback restored that foreign, possibly empty, text
- * (Übergabe 2026-11-09, §2.1: a note left with 0 bytes on disk).
+ * the file, and the rollback would restore that foreign, possibly empty,
+ * text (a note left with 0 bytes on disk).
  */
 export async function snapshotPaths(
   fs: FileSystemPort,
@@ -366,9 +366,9 @@ export async function regenerateDerivedFiles(
 
 /**
  * The files the commit gate looks at for sidecar files (`.meta.yaml`,
- * stage 1): those in the bundles this write changes (ADR 0060, decided
- * 2026-11-29). Until then every file of the folder was listed on every
- * write: 0.18 s at 100 000 notes. A sidecar elsewhere is not this write's
+ * stage 1): those in the bundles this write changes (ADR 0060). Listing
+ * every file of the folder on every write would cost 0.18 s at 100 000
+ * notes. A sidecar elsewhere is not this write's
  * doing; the consistency check reads every file. A written file outside
  * any bundle, or a write without a bundle map, lists its own folder.
  */

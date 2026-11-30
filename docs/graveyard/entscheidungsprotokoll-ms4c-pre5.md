@@ -2,7 +2,7 @@
 
 Hält die Entscheidungen fest, die bei der Abarbeitung von
 *«Was VOR Meilenstein 5 erledigt sein muss»* (`taflux-ms4c-uebergabe.md` §3)
-getroffen werden. Zweck wie in [`arbeitsweise.md`, «Nachfragen statt raten»](arbeitsweise.md#tfx-937a6aa) und [`arbeitsweise.md`, «Kommentare im Code»](arbeitsweise.md#tfx-4917fc7): Eine Entwurfs­ent­scheidung
+getroffen werden. Zweck wie in [`arbeitsweise.md`, «Nachfragen statt raten»](../arbeitsweise.md#tfx-937a6aa) und [`arbeitsweise.md`, «Kommentare im Code»](../arbeitsweise.md#tfx-4917fc7): Eine Entwurfs­ent­scheidung
 gehört vorgelegt und begründet, nicht im Nebenbei gebaut — und wenn sie fällt,
 gehört festgehalten, **was** entschieden wurde und **warum die verworfene
 Alternative verworfen wurde**, damit sie nicht in einem halben Jahr erneut
@@ -17,9 +17,9 @@ lint sauber. Stimmt mit `taflux-ms4c-uebergabe.md` §1 überein.
 
 ---
 
-## E1 — Wer darf einen Stapellauf fahren? (Übergabe §3.1 Punkt 1, `todo.md` §B.1)
+## E1 — Wer darf einen Stapellauf fahren? (Übergabe §3.1 Punkt 1)
 
-**Status: ENTSCHIEDEN (2026-09-09) — Variante (b), eigener `bin/`-Einstiegspunkt.**
+**Status: ENTSCHIEDEN — Variante (b), eigener `bin/`-Einstiegspunkt.**
 
 Betreiberentscheidung: (b) gewählt. Zusätzliche Vorgabe: Es wird **jetzt ein
 allgemeines Script** gebaut; kundenspezifische Anforderungen werden später
@@ -35,14 +35,14 @@ Antworten des Betreibers auf die Unterfragen zum Migrationsmodus:
   daher **alle beim Lauf vorhandenen Abschnitte** an — kein Datumsfilter auf dem
   Input. *Offen bis Bau (siehe E2):* ob «alle» auch bereits von einem Menschen
   bestätigte einschliesst oder nur die ohne `classification_confirmed_at`.
-  **Entschieden (2026-09-09):** Der Lauf fasst **nur Abschnitte ohne
+  **Entschieden:** Der Lauf fasst **nur Abschnitte ohne
   `classification_confirmed_at`** an — genau die, die heute aus jedem
   filternden Raum fallen. Bereits von einem Menschen bestätigte Abschnitte
   (echtes `human:`-`verified` + Anker) bleiben **unberührt**; sie mit
   `process:migration` zu überschreiben wäre ein Rückschritt von einer starken
   auf eine schwächere Vertrauensstufe.
 
-  *Präzisierung beim Bau (2026-09-09):* Der Selektor überspringt einen Abschnitt,
+  *Präzisierung beim Bau:* Der Selektor überspringt einen Abschnitt,
   wenn **entweder** `classification_confirmed_at` gesetzt ist **oder** er bereits
   `trust: confirmed` trägt. Grund: Ein vor 4b von einem Menschen bestätigter
   Abschnitt kann `trust: confirmed` tragen, aber (weil das Feld neu ist) **kein**
@@ -62,8 +62,8 @@ Punkt 7 vorgesehen.
 Bau-Details, die beim Schreiben noch fallen und dann hier als E2 ff. ergänzt
 werden: Modus-Auswertung (`classification_migration:` none/assume_confirmed/rule,
 Betriebshandbuch §5.2), wo der Stichtag protokolliert wird, Umgang mit bereits
-bestätigten Abschnitten, Testschuld `todo.md` §G «Migration eines bestehenden
-Bestands in zwei Räume».
+bestätigten Abschnitten, Testschuld «Migration eines bestehenden Bestands in
+zwei Räume».
 
 ---
 
@@ -87,7 +87,7 @@ Agent nach den Wächtern in `transitions.ts:188` und `guards.ts` gerade **nicht*
 setzen oder leeren darf. Solange nicht entschieden ist, wie dieser Pfad
 aussieht, hat der Migrationsmodus keinen legitimen Weg an dieses Feld.
 
-### Die zwei Varianten (aus `todo.md` §B.1)
+### Die zwei Varianten
 
 **(a) Dritter Akteur `script`.** `Actor` bekommt einen dritten Wert; für `script`
 ist alles setzbar (`classification`, `trust`, `classification_confirmed_at`).
@@ -138,7 +138,7 @@ Sicherheitsargumentation ruht — und nutzt eine Zuschreibungs-Konvention
 (`process:<id>`), die Code und Format schon kennen. Der Preis von (a) ist nicht
 Bauaufwand, sondern der Verlust genau der Eigenschaft, die verkauft wird.
 
-Das deckt sich mit der Empfehlung in `todo.md` §B.1 und mit [`arbeitsweise.md`, «Sicherheitskritische Stellen»](arbeitsweise.md#tfx-4f13e81)
+Das deckt sich mit [`arbeitsweise.md`, «Sicherheitskritische Stellen»](../arbeitsweise.md#tfx-4f13e81)
 («eine dritte Spalte einzuziehen ist eine Entwurfsentscheidung, keine
 Erweiterung»).
 
@@ -154,7 +154,7 @@ auf den heutigen Text setzt.
 
 ## E2 — Wie wird die Migration im OKF-Export zugeschrieben? (Bau von E1, Punkt 1+7)
 
-**Status: ENTSCHIEDEN (2026-09-09) — Weg (E2-b).** Betreiber bestätigt: (1) Weg
+**Status: ENTSCHIEDEN — Weg (E2-b).** Betreiber bestätigt: (1) Weg
 (b), (2) Feldname `confirmed_by`, (3) migrierte Abschnitte stehen auf
 `trust: confirmed` mit `process:`-Zuschreibung (ehrliche Entsprechung von
 `assume_confirmed`, Betriebshandbuch §5.2).
@@ -174,7 +174,7 @@ Bauumfang daraus:
 
 ### Der Befund (gemessen)
 
-Der Konzepttext (Übergabe §3.1, `todo.md` §B.1) sagt: Der Migrationslauf schreibt
+Der Konzepttext (Übergabe §3.1) sagt: Der Migrationslauf schreibt
 `verified` als `process:migration-<datum>`, damit «niemand lügt». Im Code steht
 `verified[].by` aber **nicht** in der Sidecar — es wird zur **Exportzeit** von
 `rollUpForExport(states, operator, bodies)` erzeugt, und `operator` ist der
@@ -203,8 +203,7 @@ optionales Sidecar-Feld (Arbeitsname `confirmed_by`, OKF-Aktor-String, default
 `confirmed_by: process:migration-<datum>`. §5.3 des Formats leitet aus dem
 `process:`-Präfix automatisch die niedrigere Stufe ab — kein Sonder-Export-Zweig
 nötig, nur die Quelle des `by`. *Kosten:* ein neues Feld + geänderte
-`rollUpForExport`-Signatur (durch `assertAggregateMatches` am Commit-Tor, vgl.
-`todo.md` §C1 «Signaturänderung»). *Nutzen:* die Zuschreibung ist ehrlich und
+`rollUpForExport`-Signatur (durch `assertAggregateMatches` am Commit-Tor). *Nutzen:* die Zuschreibung ist ehrlich und
 portabel, genau wie der Konzepttext sie beschreibt; zugleich Vorarbeit für
 Meilenstein 6 (`process:taflux-renewal` **neben** `human:` — Konzept
 «`verified`: nur die oberste Stufe», §675ff.).
@@ -236,12 +235,12 @@ protokollierten Prozess, nicht durch einen Menschen», sichtbar am
 
 ## E3 — Migrationsmodus als CLI-Argument, nicht (noch) als Manifest-Feld
 
-**Status: ENTSCHIEDEN beim Bau (2026-09-09), im Sinne der Betreiber-Vorgabe
+**Status: ENTSCHIEDEN beim Bau, im Sinne der Betreiber-Vorgabe
 «allgemeines Script jetzt, kundenspezifisch später».**
 
 Das Konzept/Betriebshandbuch §5.2 sieht `classification_migration:` **im
 `.taflux.yaml`** vor (`none`/`assume_confirmed`/`rule`). Der Manifest-Parser
-kennt das Feld heute nicht (`todo.md` §B.2: «nichts gebaut»), und 4c hat das
+kennt das Feld heute nicht, und 4c hat das
 Manifest gerade **verschlankt** (`operator`, `omission_disclosure` raus, nach
 `schema/repo.md`). Ein neues Pflicht-/Optionsfeld im Manifest jetzt einzuführen
 wäre mehr Schema-Bau als die erste allgemeine Fassung braucht.
@@ -256,14 +255,14 @@ allgemeinen Fassung (kundenspezifisches, deterministisches Regelwerk je §5.2);
 die CLI lehnt `--mode rule` mit Hinweis ab, statt eine halbe Regel-Engine zu
 bauen.
 
-*Konsequenz für `todo.md` §B.2:* Richtung umgesetzt (`assume_confirmed` mit
+*Konsequenz:* Richtung umgesetzt (`assume_confirmed` mit
 Stichtag), Manifest-Feld bleibt offen und ist als solches vermerkt.
 
 ---
 
 ## E5 — Schreibender Cloud-Endpunkt: Integrität (Übergabe §3.1 Punkt 2)
 
-**Status: ENTSCHIEDEN (2026-09-09) — Variante (E5-a), Vollausbau, als eigener
+**Status: ENTSCHIEDEN — Variante (E5-a), Vollausbau, als eigener
 Meilenstein geplant.** Betreiber wählte (a) gegen (b) Riegel-jetzt und (c)
 Nur-Doku.
 
@@ -302,7 +301,7 @@ Chat.
 
 ---
 
-## Nebenbefunde (nicht Teil der Aufgabenliste, aber notiert nach [`arbeitsweise.md`, «Erst im Code nachsehen, dann behaupten»](arbeitsweise.md#tfx-271c6e8))
+## Nebenbefunde (nicht Teil der Aufgabenliste, aber notiert nach [`arbeitsweise.md`, «Erst im Code nachsehen, dann behaupten»](../arbeitsweise.md#tfx-271c6e8))
 
 - **E4 — `create_bundle` und der Zielordner mit Bestand (Übergabe §3.1 Punkt 5).
   Status: ENTSCHIEDEN (5-a) + Messbefund: die Prüfung existiert bereits.**
@@ -311,7 +310,7 @@ Chat.
   Kanten mitziehen (ein Werkzeug, das fremde Sidecars umschreibt, wurde bewusst
   verworfen).
 
-  *Messbefund beim Bau ([`arbeitsweise.md`, «Erst im Code nachsehen, dann behaupten»](arbeitsweise.md#tfx-271c6e8) und [`arbeitsweise.md`, «Umgang mit Tests»](arbeitsweise.md#tfx-277dd97)):* Der Fall, den Punkt 5
+  *Messbefund beim Bau ([`arbeitsweise.md`, «Erst im Code nachsehen, dann behaupten»](../arbeitsweise.md#tfx-271c6e8) und [`arbeitsweise.md`, «Umgang mit Tests»](../arbeitsweise.md#tfx-277dd97)):* Der Fall, den Punkt 5
   beschreibt — ein Ordner mit Notizen, die schon eine `bundle_id` tragen, wird
   zum Bundle und verwaist die Kanten auf die alte Id — ist **bereits
   vollständig abgefangen**, nur unter anderem Namen. Eine Notiz «gehört» einem
@@ -370,10 +369,10 @@ Chat.
   ein Test, der den neuen Wortlaut bzw. die Abwesenheit von «migrate_bundle»
   festhält, damit der tote Verweis nicht zurückkehrt.
 
-  *Status: FREIGEGEBEN (2026-09-09), umzusetzen.* Als eigener, abgeschlossener
+  *Status: FREIGEGEBEN, umzusetzen.* Als eigener, abgeschlossener
   Schritt vor dem Stapellauf-Script.
 
-  *Messbefund beim Bau (Wegwerf-Test, [`arbeitsweise.md`, «Erst im Code nachsehen, dann behaupten»](arbeitsweise.md#tfx-271c6e8)):* Die
+  *Messbefund beim Bau (Wegwerf-Test, [`arbeitsweise.md`, «Erst im Code nachsehen, dann behaupten»](../arbeitsweise.md#tfx-271c6e8)):* Die
   `repoRootBundleWarning`-Prüfung in `createBundleOp` (`operations.ts:2911`) ist
   **unerreichbar**. Ein Root-Manifest (`""`) erzeugt für **jeden** gültigen
   Kandidaten einen `nestingConflicts`-Treffer (die Wurzel enthält alles), der
@@ -382,14 +381,14 @@ Chat.
   `create_bundle`-Pfad nie erscheinen. Gemessen für `bundles/neu`, `a`,
   `x/y/z` — je 1 Nesting-Konflikt.
 
-  *UMGESETZT (2026-09-09).* `operations.ts`: `create_bundle`-Meldungen
+  *UMGESETZT.* `operations.ts`: `create_bundle`-Meldungen
   korrigiert (nesting-Meldung fallgerecht mit `git mv`-Rat für den Root-Fall;
   der unerreichbare `repoRootBundleWarning`-Rückfall behält korrigierten Rat +
   Kommentar zur Unerreichbarkeit). `repo-config.ts`-Kommentar auf `create_bundle`
   umgeschrieben. Test in `m4-namespaces.test.ts` erweitert: weist `git mv` +
   `create_bundle` nach und `migrate_bundle`-Abwesenheit. Suite grün (42/42).
 
-  *Gewählter Weg: (A) statt Löschen.* [`arbeitsweise.md`, «Umgang mit Tests»](arbeitsweise.md#tfx-277dd97) warnt ausdrücklich
+  *Gewählter Weg: (A) statt Löschen.* [`arbeitsweise.md`, «Umgang mit Tests»](../arbeitsweise.md#tfx-277dd97) warnt ausdrücklich
   davor, tote Wächter zu löschen — sie fangen den Tag, an dem jemand einen Pfad
   hinzufügt, und «ein untesteter toter Wächter verschwindet beim nächsten
   Aufräumen». Deshalb: (1) den falschen Rat (`migrate_bundle`) durch die

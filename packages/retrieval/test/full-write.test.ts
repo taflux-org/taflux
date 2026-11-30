@@ -8,10 +8,10 @@ import { BULK_INDEXES, type NoteRows, type PostgresVecIndex } from "../src/postg
 import { pgIndex } from "./pg-index.js";
 
 /**
- * A full pass written in portions (ADR 0067, decided 2026-11-30): one
+ * A full pass written in portions (ADR 0067): one
  * transaction empties the tables, takes the notes portion by portion and
- * moves the marker at the end. Until then a full pass handed every note at
- * once, and the index service held them all (5.7 GB at 100 000 notes).
+ * moves the marker at the end, so the index service does not hold every
+ * note at once (5.7 GB at 100 000 notes).
  *
  * Both sides: what is written in portions is there after `finish`, the
  * old rows are gone, and a reader saw the old rows until then; after
@@ -116,8 +116,8 @@ describe("a full pass written in portions (ADR 0067)", () => {
     const w = await index.beginFullWrite();
     await w.add([inBundle("x/a.md", "sec-x1")]);
     await w.abort();
-    // Until 2026-11-30 the process still took the partition for made:
-    // "no partition of relation docs found for row".
+    // The process must not take the partition for made: "no partition of
+    // relation docs found for row".
     await index.applyChanges({ notes: [inBundle("x/a.md", "sec-x1")], removed: [], commit: "c1" });
     expect(await held(index)).toEqual({ docs: ["x/a.md#sec-x1"], edges: 0 });
   });

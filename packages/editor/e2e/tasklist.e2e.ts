@@ -57,7 +57,7 @@ test("Mod-Enter ticks the task under the cursor", async ({ page }) => {
   await open(page, "- [ ] first\n- [ ] second");
   await page.getByText("second").click();
   await expect(page.locator(".ProseMirror")).toBeFocused();
-  // Diagnostic, on purpose without retry (2026-11-14): this test failed
+  // Diagnostic, on purpose without retry: this test failed
   // rarely in the full run, and it was unclear whether the click had not
   // placed the cursor yet (test) or Mod-Enter ran before the selection
   // (product). This one-shot probe decides it on the next failure: if the

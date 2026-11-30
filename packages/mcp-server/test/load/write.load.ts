@@ -25,7 +25,7 @@ import {
 
 /**
  * How long a write takes, on a small stock and on a large one
- * (decided 2026-11-26: the same writes, once beside a bundle of a few
+ * (the same writes, once beside a bundle of a few
  * notes, once beside a bundle of 10 000 notes; ADR 0042 asks that writing
  * still works with 10 000 files in one bundle).
  *
@@ -171,7 +171,7 @@ async function buildStock(notes: number, label: string): Promise<string> {
   );
   // Whole seconds: the header schema takes an instant like
   // 2026-09-12T10:00:00Z, without milliseconds; with them every write into
-  // such a note was refused (header_schema), seen 2026-11-28.
+  // such a note is refused (header_schema).
   const at = new Date(Date.now() - 86_400_000).toISOString().replace(/\.\d{3}Z$/, "Z");
   for (let n = 0; n < notes; n++) {
     writeFileSync(
@@ -306,7 +306,7 @@ async function untilSearch(c: Client, word: string, sectionId: string): Promise<
   for (;;) {
     // 50, the most the tool gives: among 40 000 sections of nearly the same
     // Lorem ipsum, five other hits could rank as high as the one with the
-    // word (seen 2026-11-29: not found in 10 minutes with 5).
+    // word (not found in 10 minutes with 5).
     const r = await call(c, "search_knowledge", { query: word, limit: 50 });
     const hits = (r.sc["hits"] ?? []) as { section_id: string }[];
     if (r.ok && hits.some((h) => h.section_id === sectionId)) {

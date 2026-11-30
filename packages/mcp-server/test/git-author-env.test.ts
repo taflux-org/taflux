@@ -4,11 +4,9 @@ import { makeBundle, type Bundle } from "./helpers.js";
 import { SystemGit } from "../src/git-adapter.js";
 
 /**
- * git takes GIT_AUTHOR_NAME from the environment over `-c user.name`.
- * Before 2026-11-17 an inherited GIT_AUTHOR_NAME therefore replaced the
- * signed-in person as author (found with the demo «Ingenieurbüro», whose
- * generator sets that variable). Now the author is set in the environment
- * of the commit itself.
+ * git takes GIT_AUTHOR_NAME from the environment over `-c user.name`, so an
+ * inherited GIT_AUTHOR_NAME would replace the signed-in person as author.
+ * The author is set in the environment of the commit itself.
  */
 let bundle: Bundle | undefined;
 const saved = {

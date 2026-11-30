@@ -50,8 +50,8 @@ import { holdingConfirmations, holdingExceptions } from "../operations/exception
  *
  * One bundle per run. Edges into other bundles break in the delivery, which
  * OKF §6.1 allows; the export names those bundles on stderr, so the omission
- * is deliberate, not an accident. Until 2026-11-18 `--with-includes` also
- * wrote the included bundles; it went with the inclusions (ADR 0017) and is
+ * is deliberate, not an accident. `--with-includes` went with the
+ * inclusions (ADR 0017) and is
  * refused with a message, so a script that still passes it does not get a
  * different delivery than it asked for without noticing.
  */
@@ -189,7 +189,7 @@ export async function main(argv: string[]): Promise<number> {
     for (const rel of await fs.listFiles(".")) {
       if (!isKnowledgePath(rel)) continue;
       if (bundles.bundlePathOf(rel) !== bundle.path) continue;
-      // Nor a bundle's own inbox (2026-11-17): unfiled, unconfirmed.
+      // Nor a bundle's own inbox: unfiled, unconfirmed.
       if (isInboxFile(rel, bundles)) {
         skippedInbox++;
         continue;

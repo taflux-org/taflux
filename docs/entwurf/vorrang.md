@@ -1,6 +1,6 @@
 # Entwurf: Vorrang zwischen widersprüchlichen Regeln
 
-Stand 2026-11-09: **entschieden und gebaut** (Abschnitt 11 sagt, wie und wo
+Stand: **entschieden und gebaut** (Abschnitt 11 sagt, wie und wo
 abgewichen wurde). Anlass: «Intern gilt erste Klasse, sonst
 die Grundregel» ist eine Rangordnung zwischen zwei Abschnitten. Dieser
 Entwurf klärt, was davon schon existiert, was fehlt und wie es gebaut werden
@@ -10,10 +10,8 @@ Widerspruch im bestätigten Wissen»).
 <a id="tfx-dd9c232"></a>
 ## 1. Was es schon gibt — und was davon wirkt
 
-*Nachgeführt 2026-11-18:* Die Rangordnung zwischen Bundles unten ist mit
-den Includes entfallen (ADR 0017); es gibt keinen Vorschlag mehr, wer
-gewinnt, und `resolvePrecedence` ist entfernt. Was folgt, ist der Stand vom
-2026-11-09.
+Eine Rangordnung zwischen Bundles gibt es nicht (ADR 0017); niemand schlägt
+vor, wer gewinnt.
 
 **Im Konzept** (Abschnitt «Vorrang bei widersprüchlichen Regeln») stand eine
 Rangordnung zwischen Bundles:
@@ -62,10 +60,10 @@ sollte. Entscheiden tut ein Mensch.
 
 | Zustand | Kante | Bedeutung für Leser und Agent |
 |---|---|---|
-| **offen** | `widerspricht` | Beide Seiten gelten als unbestätigt (siehe Entscheid 1 unten). Beide werden ausgeliefert, mit Hinweis «widerspricht X, Klärung offen» und der Notiz. *Seit 2026-11-27 ([ADR 0049](../adr/0049-projektregel-blockiert-keine-firmenregel-geltung-nur-am-bundle.md)):* Gilt die eine Regel übergreifend (`shared`) und die andere nur in einem anderen Bundle (`local`), ist nur diese blockiert; die übergreifende trägt den Hinweis «gilt hier; offen nur im Bundle von X». |
+| **offen** | `widerspricht` | Beide Seiten gelten als unbestätigt (siehe Entscheid 1 unten). Beide werden ausgeliefert, mit Hinweis «widerspricht X, Klärung offen» und der Notiz. *[ADR 0049](../adr/0049-projektregel-blockiert-keine-firmenregel-geltung-nur-am-bundle.md):* Gilt die eine Regel übergreifend (`shared`) und die andere nur in einem anderen Bundle (`local`), ist nur diese blockiert; die übergreifende trägt den Hinweis «gilt hier; offen nur im Bundle von X». |
 | **entschieden: Ausnahme** | `ausnahme_von` (Besitzer → Ziel) | Der Besitzer hat Vorrang, wo er gilt. Beide dürfen bestätigt sein. Ausgeliefert mit «Ausnahme zu X, hat Vorrang» bzw. «Ausnahme dazu: Y, hat dort Vorrang». |
 | **entschieden: abgelöst** | `ersetzt` + `superseded_by` | Eine Seite ist Archiv. Gibt es schon. |
-| **entschieden: beide gelten** *(seit 2026-11-23, ADR 0036)* | `anders_geregelt_in` (Rolle `parallel`) | Beide Regeln gelten, jede in ihrem eigenen Bereich; kein Vorrang. Beide dürfen bestätigt sein. Ausgeliefert mit «anders geregelt in X». Entsteht nur beim Auflösen. |
+| **entschieden: beide gelten** *(ADR 0036)* | `anders_geregelt_in` (Rolle `parallel`) | Beide Regeln gelten, jede in ihrem eigenen Bereich; kein Vorrang. Beide dürfen bestätigt sein. Ausgeliefert mit «anders geregelt in X». Entsteht nur beim Auflösen. |
 
 **Wann gilt die Ausnahme?** Das «sonst» in «intern erste Klasse, sonst
 Grundregel» hat zwei Teile:
@@ -79,7 +77,7 @@ Grundregel» hat zwei Teile:
   Der Agent liest den Text. Die Struktur sagt *wer gewinnt*, der Text sagt
   *wann*.
 
-**Geltungsbereich** *(seit 2026-11-23, ADR 0036):* Gelten beide Regeln nur
+**Geltungsbereich** *(ADR 0036):* Gelten beide Regeln nur
 in ihrem eigenen Bundle (`scope: local`) und liegen sie in verschiedenen
 Bundles, ist eine Kante «widerspricht» zwischen ihnen kein offener
 Widerspruch: Sie blockiert nichts und wird als «anders geregelt in»
@@ -93,19 +91,15 @@ Das ist erlaubt.
 Speichern abgewiesen. Ebenso eine gleichzeitige «widerspricht»- und
 «ausnahme_von»-Kante zwischen demselben Paar.
 
-**Richtung über Bundle-Grenzen** *(geändert 2026-11-18, ADR 0017):* Die
+**Richtung über Bundle-Grenzen** *(ADR 0017):* Die
 Kante selbst sagt, welche Regel die Ausnahme ist; sie darf in beide
-Richtungen zeigen. *Bis 2026-11-18* durfte eine Kante nur in ein
-eingeschlossenes Bundle zeigen, eine Ausnahme also nur vom Spezielleren zum
-Allgemeineren (intern → Grundlage); sollte die Grundregel gewinnen, wurde
-die interne Regel abgelöst. Mit den Includes entfallen.
+Richtungen zeigen.
 
-**Wie eine Ausnahme entsteht** *(seit 2026-11-18, ADR 0018):* nur beim
+**Wie eine Ausnahme entsteht** *(ADR 0018):* nur beim
 Auflösen eines Widerspruchs. Direkt lässt sich «ausnahme_von» nicht setzen.
 Sagt eine Regel dasselbe wie eine andere nur genauer und gelten beide, ist
 das eine Verfeinerung (Kante «verfeinert», Rolle `refinement`): kein
-Vorrang, beide werden ausgeliefert. *(Seit 2026-11-26,
-[ADR 0047](../adr/0047-ausnahme-ueber-bundle-grenzen-antrag-und-genehmigung.md):
+Vorrang, beide werden ausgeliefert. *([ADR 0047](../adr/0047-ausnahme-ueber-bundle-grenzen-antrag-und-genehmigung.md):
 Über Bundle-Grenzen entsteht eine Ausnahme mit Antrag im Bundle der
 Ausnahme und Genehmigung bei den Verantwortlichen der Regel, gebunden an
 den Hash beider Texte; Einzelheiten in
@@ -127,7 +121,7 @@ einem Schritt die «widerspricht»-Kante durch das Ergebnis:
 | **Ausnahme** | `widerspricht` wird entfernt, `ausnahme_von` vom Gewinner zum anderen gesetzt. Nur möglich, wenn der Gewinner auf den anderen zeigen darf (gleiches Bundle oder er schliesst das andere ein). |
 | **Eine Seite ablösen** | Die Verliererseite wird `superseded` mit Nachfolger, `ersetzt`-Kante. Die «widerspricht»-Kante fällt weg. |
 | **Kante war falsch** | Die «widerspricht»-Kante wird entfernt. |
-| **Beide gelten, je für sich** *(seit 2026-11-23, ADR 0036)* | Die «widerspricht»-Kante wird zu `anders_geregelt_in` (Rolle `parallel`), beim selben Besitzer, mit der Notiz. Kein Gewinner, kein Vorrang. |
+| **Beide gelten, je für sich** *(ADR 0036)* | Die «widerspricht»-Kante wird zu `anders_geregelt_in` (Rolle `parallel`), beim selben Besitzer, mit der Notiz. Kein Gewinner, kein Vorrang. |
 
 Die Notiz geht mit, zum Beispiel «Entscheid GL vom 12.11.2026». Beide Seiten
 öffnen sich zur Prüfung, wie bei jeder Kantenänderung. Wer aufgelöst hat,
@@ -189,13 +183,12 @@ relations:
     role: supersedes
 ```
 
-Höchstens ein Begriff je Rolle; das prüft die Speicherkontrolle. Seit
-2026-11-18 gibt es eine vierte Rolle, `refinement` (Kante «verfeinert»,
+Höchstens ein Begriff je Rolle; das prüft die Speicherkontrolle. Es gibt eine vierte Rolle, `refinement` (Kante «verfeinert»,
 ADR 0018). Die Namen
 bleiben frei wählbar. Das Synonym `contradicts` bleibt als zweiter Weg
 erhalten, bis bestehende Vokabulare umgestellt sind.
 
-Seit 2026-11-25 hat jede Relation zudem das Pflichtfeld `reverse`: wie die
+Jede Relation hat zudem das Pflichtfeld `reverse`: wie die
 Kante vom Ziel aus heisst («gilt mit Ausnahme von» zu `ausnahme_von`). Der
 Name am Ziel hängt am Begriff, nicht an der Rolle
 ([ADR 0044](../adr/0044-jede-relation-hat-eine-gegenrichtung.md)).
@@ -209,7 +202,7 @@ Name am Ziel hängt am Begriff, nicht an der Rolle
   Strecken», beim Ziel «Ausnahme dazu: Bahn erste Klasse, hat dort Vorrang».
   In der Ergebnisliste eine ruhige Markierung «Ausnahme», nicht rot.
 - **Bestätigen bei offenem Widerspruch** wird verweigert. Die Meldung nennt
-  die andere Seite und bietet «Auflösen…» an. *Seit 2026-11-27 (ADR 0049)*
+  die andere Seite und bietet «Auflösen…» an. Ausnahme (ADR 0049):
   nicht bei einer übergreifenden Regel, der eine Regel eines anderen
   Bundles widerspricht, die nur dort gilt.
 - **Prüfliste:** eine eigene Kategorie «Widerspruch klären», zuoberst, beide
@@ -236,7 +229,7 @@ Name am Ziel hängt am Begriff, nicht an der Rolle
 | Editor: Auflösen, Anzeige Vorrang, Prüfliste, Filter, vier Sprachen | ~2 Tage |
 | Demo, Beispiel-Repo, Tests, Doku | ~1 Tag |
 
-## 10. Entscheidungen (alle vier am 2026-11-09 so angenommen)
+## 10. Entscheidungen (alle vier so angenommen)
 
 1. **Vorrang nur paarweise über Kanten**, die Bundle-Regel nur als
    Vorschlag beim Auflösen (Abschnitt 2)? *Empfehlung:* ja.
@@ -248,7 +241,7 @@ Name am Ziel hängt am Begriff, nicht an der Rolle
    *Empfehlung:* ja. Eine Bedingungssprache wäre ein eigenes Projekt, und der
    Agent liest den Text ohnehin.
 
-## 11. Umsetzung (2026-11-09)
+## 11. Umsetzung
 
 **Gebaut wie beschrieben:**
 

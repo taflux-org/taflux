@@ -37,8 +37,8 @@ beforeAll(async () => {
   // The scenarios below commit through the server, outside the isolated
   // environment of the generator (generate.ts, isolatedGitEnv): after 1644
   // commits git would start `gc --auto` in the background there, and the
-  // cleanup in afterAll failed with «ENOTEMPTY» in `.git/objects/info`
-  // (2026-11-27). Off for this test's copy only.
+  // cleanup in afterAll failed with «ENOTEMPTY» in `.git/objects/info`.
+  // Off for this test's copy only.
   execFileSync("git", ["-C", root, "config", "gc.auto", "0"]);
   execFileSync("git", ["-C", root, "config", "maintenance.auto", "false"]);
   console.log(
@@ -165,11 +165,10 @@ describe("scenarios 10–15: rules that block, and what resolves them", () => {
     expect(reason(plain)).toBe("contradiction_open");
   });
 
-  // ADR 0049 (2026-11-27): the contradiction blocks only Rietli, whose rule
+  // ADR 0049: the contradiction blocks only Rietli, whose rule
   // holds only in the project; the rule of Brandschutz holds in every other
-  // project and can be confirmed. Until then the test was «still blocks»,
-  // and only Rietli's side was tested; Brandschutz was blocked too. Both
-  // sides in one test (docs/arbeitsweise.md#tfx-277dd97).
+  // project and can be confirmed. Both sides in one test
+  // (docs/arbeitsweise.md#tfx-277dd97).
   it("11 – Rietli (local) against Brandschutz (shared) blocks only Rietli", async () => {
     const project = await callAs("lukas.meier", "confirm_section", at("ri.fluchtweg-laenge"));
     expect(reason(project)).toBe("contradiction_open");

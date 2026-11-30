@@ -5,7 +5,7 @@ import type { Row } from "./corpus.js";
 
 /**
  * The counts and short lists of the start page and the search field, from
- * the server (Teil C, Schritt 10, Stufe 3, 2026-11-21): `directory_overview`.
+ * the server (Teil C, Schritt 10, Stufe 3): `directory_overview`.
  *
  * Until Stufe 3 the editor counted them over every note loaded at start:
  * the folder tree (`folderTree`), how many notes (`totalNotes`), the kinds
@@ -27,7 +27,6 @@ export interface Overview {
   /**
    * The review counts of the start page (Schritt 10): sections waiting
    * (without held-back imports), imports held back, notes in an inbox.
-   * Until then counted over the whole list loaded at start.
    */
   review: { waiting: number; withheld_imports: number; inbox: number };
 }

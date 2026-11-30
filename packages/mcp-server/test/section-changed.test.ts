@@ -3,13 +3,13 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { makeBundle, connectAs, noteText, type Bundle } from "./helpers.js";
 
 /**
- * «Changed in the meantime» (ADR 0019, decided 2026-11-18).
+ * «Changed in the meantime» (ADR 0019).
  *
  * In a team everything that goes through taflux is committed straight to
- * `main`. Two people who open the same section and both save used to lose
+ * `main`. Two people who open the same section and both save would lose
  * the first save without a word: the write lock (ADR 0006) only puts the
- * saves one after the other, and the second one replaced the text the first
- * had just stored. Branches would have shown this as a merge conflict; with
+ * saves one after the other, and the second one replaces the text the first
+ * has just stored. Branches would show this as a merge conflict; with
  * one branch, the save itself has to notice.
  *
  * The rule: `write_section` takes the text the writer started from
@@ -173,7 +173,7 @@ describe("what does not count as a change", () => {
   });
 });
 
-describe("without base_body (decided 2026-11-18: optional)", () => {
+describe("without base_body (optional)", () => {
   it("the last save wins, as before — agents and scripts written earlier keep working", async () => {
     // Optional on purpose (ADR 0019): a required field would break every
     // agent client at once. The editor always sends it. Should this become
@@ -187,7 +187,7 @@ describe("without base_body (decided 2026-11-18: optional)", () => {
 
 /**
  * The same rule for the other tools that change a section's text or
- * heading (decided 2026-11-18, todo §V): renaming or moving a heading
+ * heading (todo §V): renaming or moving a heading
  * (`set_heading`) and turning headings in a body into sections
  * (`promote_heading`, which truncates the parent body).
  */
@@ -275,7 +275,7 @@ describe("promote_heading from an outdated body", () => {
 });
 
 /**
- * Decided 2026-11-18 (second round): also the note's own title
+ * Also the note's own title
  * (`set_note_title`, `base_title`) and the axes (`set_section_state`,
  * `base` with the seen values of the changed keys). Edges are not checked
  * (ADR 0019): setting an edge twice gives the same edge.
@@ -336,7 +336,7 @@ describe("set_section_state from outdated values", () => {
 });
 
 /**
- * Moving a whole note (decided 2026-11-18, second round): the person chose
+ * Moving a whole note (second round): the person chose
  * the target from the content she saw. `read_note` returns a fingerprint
  * of the note; `file_note` and `supersede_note` take it back as
  * `base_fingerprint` and move nothing if the note changed since.

@@ -13,8 +13,8 @@
 # ausrollen könnte, weil es gar nicht erst entsteht.
 
 # ---- Vorbedingung: das PostgreSQL-Abbild ------------------------------------
-# Seit 2026-11-20 brauchen die Tests PostgreSQL (SQLite ist entfernt,
-# docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69). Stufe 3 baut darum
+# Die Tests brauchen PostgreSQL
+# (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69). Stufe 3 baut darum
 # auf dem Abbild aus docker/postgres auf, als benannter Baukontext `pg`:
 #   Compose:   build.additional_contexts: { pg: "service:postgres" }
 #              (compose.yaml; Compose baut das PostgreSQL-Abbild zuerst)
@@ -23,8 +23,8 @@
 # Ohne diesen Kontext bricht der Bau bei Stufe 3 ab.
 
 # ---- Stufe 1: Abhängigkeiten ------------------------------------------------
-# Werkzeugkette fuer native Erweiterungen von npm-Paketen. Bis 2026-11-20
-# war das vor allem better-sqlite3; es bleibt, solange ein Paket sie braucht.
+# Werkzeugkette fuer native Erweiterungen von npm-Paketen; sie bleibt,
+# solange ein Paket sie braucht.
 # git gehört auch hierher: Stufe 3 (verify) erbt von dieser Stufe, und die
 # Integrationstests legen echte Repositories an (`git init`/`commit`). Ohne git
 # scheitern sie mit `spawnSync git ENOENT`.
@@ -61,11 +61,10 @@ RUN pnpm build
 # gemeinsam mit dem Rest, verschwindet ein Leckbefund zwischen Formatierungs-
 # meldungen, und genau dieser Befund darf nicht übersehen werden.
 #
-# Seit 2026-11-20 auf dem PostgreSQL-Abbild (`pg`, siehe oben): Node und
+# Auf dem PostgreSQL-Abbild (`pg`, siehe oben): Node und
 # pnpm kommen aus Stufe 1 dazu, und jeder Prüfschritt startet PostgreSQL
 # selbst (docker/verify-with-pg.sh), weil ein Dienst aus einem früheren
-# RUN-Schritt nicht mehr läuft. Bis dahin lief diese Stufe auf `build`, mit
-# SQLite, und die PostgreSQL-Hälfte der Leckversuche wurde übersprungen.
+# RUN-Schritt nicht mehr läuft.
 FROM pg AS verify
 COPY --from=deps /usr/local/bin/node /usr/local/bin/node
 COPY --from=deps /usr/local/lib/node_modules /usr/local/lib/node_modules

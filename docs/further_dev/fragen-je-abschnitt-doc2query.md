@@ -1,9 +1,8 @@
 # Erweiterung: Fragen je Abschnitt beim Einlesen erzeugen (doc2query)
 
-*Notiz 2026-11-26, nicht eingeplant. Entstanden aus den Prüf-Suchen gegen die
+*Notiz, nicht eingeplant. Entstanden aus den Prüf-Suchen gegen die
 grosse Demo ([`entwurf/suche-nach-bedeutung-im-editor.md`](../entwurf/suche-nach-bedeutung-im-editor.md#tfx-b41c7e2),
-§8.3b). Vom Nutzer als spätere Möglichkeit festgehalten; verworfen wurden am
-selben Tag zwei andere Wege (unten).*
+§8.3b). Vom Nutzer als spätere Möglichkeit festgehalten; verworfen wurden zwei andere Wege (unten).*
 
 ## Was heute gilt
 
@@ -57,7 +56,7 @@ dasselbe wie für den Abschnitt selbst:
 
 - dasselbe Bundle: Wer den Abschnitt nicht lesen darf, sieht auch die Frage
   nicht;
-- dieselbe Klassifizierung und dieselbe Zulassung in die Trust Spaces
+- dieselbe Klassifizierung und dieselbe Zulassung in die Vertrauensräume
   (Vertrauensräume): Eine Frage zu einem geheimen Abschnitt kommt nie in den
   Index eines Raums, in den der Abschnitt nicht darf, etwa den des
   Cloud-Endpunkts;
@@ -77,7 +76,7 @@ grossen Demo einmal erzeugen, mit einlesen und messen, ob einzelne Wörter
 wie «Urlaub», «Gehalt», «Kündigung» damit klarer zum richtigen Abschnitt
 finden und die Anfragen «ähnlich, falsch» nicht.
 
-## Verworfen am 2026-11-26
+## Verworfen
 
 - **Zu ganzen Fragen ermuntern** (Hinweis im Suchfeld): bringt nach Ansicht
   des Nutzers nichts.
@@ -90,7 +89,7 @@ finden und die Anfragen «ähnlich, falsch» nicht.
 
 - Die Suche nach Bedeutung findet bei einzelnen Wörtern zu oft das
   Falsche, und Block 2 «Ähnliche Abschnitte» der gemischten Anzeige reicht
-  nicht («Meintest du …» aus den Titeln der Treffer wurde am 2026-11-26
+  nicht («Meintest du …» aus den Titeln der Treffer wurde
   verworfen, weil Block 2 dieselben Titel zeigt).
 
 ## Offen
@@ -99,4 +98,4 @@ finden und die Anfragen «ähnlich, falsch» nicht.
   Reranker Platz hat.
 - Wie viele Fragen je Abschnitt, und ob sie nach einer Änderung des
   Abschnitts neu entstehen (vermutlich ja, wie die Vektoren).
-- Die Zulassung der Fragen in die Trust Spaces (oben).
+- Die Zulassung der Fragen in die Vertrauensräume (oben).

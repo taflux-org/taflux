@@ -296,7 +296,7 @@ export interface VocabularyEntryView {
 
 /**
  * The synonym that marked a contradiction before relation terms had a
- * `role` (2026-11-09). Still honoured when no term claims the role, so a
+ * `role`. Still honoured when no term claims the role, so a
  * vocabulary written then keeps working.
  */
 export const CONTRADICTION_SYNONYM = "contradicts";

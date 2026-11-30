@@ -1,13 +1,11 @@
 # Row-Level Security (RLS) in PostgreSQL — zurückgestellt
 
-*Stand 2026-11-19: zurückgestellt, nicht gebaut (ADR 0022). Bis
-2026-11-19 lag dieses Dokument als Entwurf (`entwurf-rls.md`) zur Besprechung.
-Die Abwägung ergab: viel Umbau für eine schmale Lücke. Stattdessen gibt es
+*Stand: zurückgestellt, nicht gebaut (ADR 0022). Die Abwägung ergab: viel Umbau für eine schmale Lücke. Stattdessen gibt es
 einen Test, der eine Abfrage ohne Filter auf die Bundles meldet, Kommentare
 an der Stelle und engere Rechte der Leserollen (§4.1 unten ist damit
 gebaut). Das Dokument bleibt, weil seine Befunde wieder gelten, sobald RLS
 kommt: neu zu entscheiden, wenn ein Endpunkt Notizen aus der Datenbank
-liest (`todo.md` §R) oder ein Kunde RLS verlangt.*
+liest oder ein Kunde RLS verlangt.*
 
 *Grundlage beim Schreiben: [`graveyard/entwurf-meilenstein-5-v1.md`](../graveyard/entwurf-meilenstein-5-v1.md)
 §4.4, §7.1 Punkt 4, §7.3, §10; ADR 0003, 0007, 0008, 0009; der Code-Stand
@@ -41,7 +39,7 @@ gebaut wird.
 
 ## 2. Wer heute was in der Datenbank liest
 
-Es gibt zwei Datenbanken, eine je Trust Space (`taflux_closed`,
+Es gibt zwei Datenbanken, eine je Vertrauensraum (`taflux_closed`,
 `taflux_cloud`, ADR 0003). Darin:
 
 - Der **Indexdienst** (`taflux-indexer`) schreibt alles und ist Besitzer
@@ -67,8 +65,8 @@ Was ein Endpunkt aus `docs` liest
 | Suche (`query`, mit `ftsRankList`, `vecRankList`, `rowByKey`, `stage`) | 738–990 | ja |
 | Abschnitt nach ID finden (`lookupSection`, für Verweise in `ref-resolver.ts`, Zeile 106) | 622–648 | **nein** |
 | Kanten zu einem Abschnitt (`backlinks`, `outlinks`) und die Angaben zum anderen Ende (`resolveEdges`), für Vorrang in der Suche (`operations/precedence.ts`) und `list_relations` (`operations/relations.ts`, Zeile 661) | 650–700 | **nein** |
-| Kanten, deren anderes Ende in diesem Trust Space fehlt, ausblenden (`HELD_FAR_END`, nur im Raum `cloud`) | 1174 | **nein** |
-| Zählung «aus Vertrauensgründen zurückgehalten» (`countWithheld` auf dem eigenen Index, `tools/context.ts`, Zeile 420) | 1071 | **nein**, mit Absicht: zählt je Trust Space |
+| Kanten, deren anderes Ende in diesem Vertrauensraum fehlt, ausblenden (`HELD_FAR_END`, nur im Raum `cloud`) | 1174 | **nein** |
+| Zählung «aus Vertrauensgründen zurückgehalten» (`countWithheld` auf dem eigenen Index, `tools/context.ts`, Zeile 420) | 1071 | **nein**, mit Absicht: zählt je Vertrauensraum |
 
 ## 3. Was eine einfache Policy kaputt machen würde
 
@@ -87,7 +85,7 @@ aber nichts gegen eine echte Datenbank ausprobiert.
      entschieden mit dir). Niemand bemerkt das Fehlen.
 2. **Die Zahl «aus Vertrauensgründen zurückgehalten» fällt auf null.**
    - **Was passiert:** Der Endpunkt zählt im eigenen Index über den ganzen
-     Trust Space. Unter RLS sieht er dort nur noch seine lesbaren Bundles,
+     Vertrauensraum. Unter RLS sieht er dort nur noch seine lesbaren Bundles,
      beim Zählen ohne Liste gar nichts. Er meldet dann «0, geprüft», statt
      «nicht geprüft».
    - **Was das verletzt:** ADR 0007, Punkt 8 («nie als nichts gefunden»).
@@ -116,7 +114,7 @@ Und eine Lücke, die RLS allein nicht schliesst:
 
 ### 4.1 Rechte der Leserollen
 
-*Gebaut 2026-11-19 (ADR 0022, Punkt 4).*
+*Gebaut (ADR 0022, Punkt 4).*
 
 - `taflux_closed` und `taflux_cloud` bekommen `SELECT` nur auf die
   Haupttabellen `docs`, `edges`, `edge_notes` (neu, siehe 4.3) und
@@ -156,7 +154,7 @@ CREATE POLICY docs_readable ON docs FOR SELECT TO taflux_closed, taflux_cloud
   `unreadable` an `EdgeHit`), nicht als hängend. `precedence.ts` und
   `relations.ts` zählen diese Kanten wie heute.
 - Für den Raum `cloud` speichert der Indexdienst je Datenbank, ob das
-  andere Ende in diesem Trust Space liegt (`dst_in_space`, `src_in_space`).
+  andere Ende in diesem Vertrauensraum liegt (`dst_in_space`, `src_in_space`).
   `HELD_FAR_END` fragt dann diese Spalten statt `docs`. Bisher galt: Eine
   Kante, deren anderes Ende der Raum nicht aufnimmt, wird ausgeblendet,
   nicht gezählt. Das bleibt so, auch wenn das Ende zugleich nicht lesbar
@@ -175,7 +173,7 @@ CREATE POLICY docs_readable ON docs FOR SELECT TO taflux_closed, taflux_cloud
   Das betrifft die Schnittstelle `IndexPort`. Auch der SQLite-Index filtert
   dann danach, damit beide gleich antworten.
 
-### 4.5 Zählungen über den ganzen Trust Space
+### 4.5 Zählungen über den ganzen Vertrauensraum
 
 - Die Zählung «aus Vertrauensgründen zurückgehalten» läuft wie die Zählung
   «aus Vertraulichkeit zurückgehalten» über den Indexdienst
@@ -194,7 +192,7 @@ CREATE POLICY docs_readable ON docs FOR SELECT TO taflux_closed, taflux_cloud
 - **Eine falsch berechnete Liste:** Sie fangen die Tabellentests von
   `readableBundlesFor` und von `authorize()` (ADR 0021) ab, nicht RLS.
 - **Das Lesen von Notizen aus Dateien:** Werkzeuge wie `read_note` lesen
-  den Arbeitsordner, nicht die Datenbank (`todo.md` §R). Für sie gilt die
+  den Arbeitsordner, nicht die Datenbank. Für sie gilt die
   Prüfung an der Werkzeuggrenze (ADR 0010, 0021).
 
 ## 5. Tests
@@ -222,7 +220,7 @@ Jeder Test prüft beide Seiten zugleich:
 
 1. Rechte (`roles.sh`) und Policy auf `docs`. Hülle `withBundles`. Test 1
    bis 3.
-2. Kanten: Bundle-Spalten, `edge_notes`, Spalten «in diesem Trust Space»,
+2. Kanten: Bundle-Spalten, `edge_notes`, Spalten «in diesem Vertrauensraum»,
    `unreadable` an `EdgeHit`. Test 4.
 3. `IndexPort`: Liste als Pflichtangabe für `lookupSection`, `backlinks`,
    `outlinks`; SQLite gleich.
@@ -231,9 +229,9 @@ Jeder Test prüft beide Seiten zugleich:
 
 Nachrüsten einer bestehenden Installation: Der Suchindex ist abgeleitet. Der
 Indexdienst baut ihn mit dem neuen Schema neu (Version der Tabellen steigt);
-`roles.sh` setzt die Rechte neu (wie bei der Umstellung am 2026-11-16).
+`roles.sh` setzt die Rechte neu (wie bei der Umstellung).
 
-## 7. Fragen, wenn RLS kommt (Empfehlungen von 2026-11-19)
+## 7. Fragen, wenn RLS kommt (mit Empfehlungen)
 
 1. **Kanten:** zwei Bundle-Spalten, Sichtbarkeit «ein Ende lesbar», Notizen
    in eine eigene Tabelle mit Policy auf die Quelle. *Empfehlung: ja.*

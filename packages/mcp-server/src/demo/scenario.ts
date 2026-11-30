@@ -21,9 +21,9 @@ export type Step =
       file: string;
       type: string;
       /**
-       * The title of the whole note (2026-11-13): decided when the note is
-       * created, `""` for none. Not the heading of its first section — the
-       * demo used to show both alike («Stand» above «Stand»).
+       * The title of the whole note: decided when the note is
+       * created, `""` for none. Not the heading of its first section, or the
+       * demo would show both alike («Stand» above «Stand»).
        */
       note_title: string;
       title: string;
@@ -129,8 +129,6 @@ export type Step =
  * A scenario for the generator (generate.ts): its bundles, the files written
  * before any knowledge, the story, and who acts. The one demo is
  * «Ingenieurbüro» (fixture-ingenieurbuero.ts, docs/entwurf/demo-ingenieurbuero.md).
- * Until 2026-11-18 there was an older one (`docs/example-repo`); removed with
- * the roles (ADR 0014).
  */
 export interface Scenario {
   name: string;

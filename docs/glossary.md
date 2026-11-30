@@ -186,7 +186,7 @@ Mit dem Anker gibt es drei Zustände statt zwei:
 | bestätigt, Anker passt nicht | bestätigt, aber nicht für die Fassung auf der Platte |
 
 Der dritte ist der neue. Er kostet den Prüfenden ein Lesen, kein neues Urteil,
-und die Wiedervorlage weist ihn getrennt aus. Der Export schreibt für eine Datei
+und die Prüfwarteschlange weist ihn getrennt aus. Der Export schreibt für eine Datei
 mit einem solchen Abschnitt **kein** `verified`.
 
 Ein Abschnitt, der vor Einführung des Ankers bestätigt wurde, trägt keinen; ein
@@ -225,31 +225,27 @@ Der Vokabularbestand liegt nicht im Bundle, sondern repo-weit unter `schema/`.
 
 Die Datei `.taflux.yaml`, die einen Ordner zum [Bundle](#bundle) macht.
 Felder: `bundle_id` (Pflicht, stabil, nie aus dem Pfad abgeleitet), `readers`
-(Pflicht, nicht leer, keine Vererbung) und seit 2026-11-18 die Rollen
+(Pflicht, nicht leer, keine Vererbung) und die Rollen
 (ADR 0014): `maintainers` (dürfen ändern; ohne Eintrag niemand),
 `confirmers` (dürfen bestätigen; ohne eigene Liste die `maintainers`) und
 `four_eyes` (Vier-Augen-Prinzip; gespeichert, wirkt noch nicht,
 [`further_dev/vier-augen-prinzip.md`](further_dev/vier-augen-prinzip.md)). Alle Rollen sind Gruppen aus dem
 IdP. Gesetzt von `set_bundle_roles`, nur durch einen admin.
 
-`operator` stand hier früher als Feld. Er wanderte zuerst in die
-[Repo-Konfiguration](#repo-konfiguration) und wurde am 2026-11-18 ganz
-entfernt: Bestätigt wird seither von der angemeldeten Person.
+Bestätigt wird von der angemeldeten Person; ein Feld `operator` gibt es nicht.
 
 Auf die [Offenlegung](#offenlegungsstufe) wirkt das Manifest nur über `readers`:
 Wem der Zugriff fehlt, dem wird auch die Auslassung nicht gemeldet. Wie viel ein
 Endpunkt einem Modell sagen darf, steht nicht hier.
 
 Beispiele: die Manifeste der Demo «Ingenieurbüro» (`taflux demo init`;
-Rollen in [`entwurf/demo-ingenieurbuero.md`](entwurf/demo-ingenieurbuero.md) §5). Bis 2026-11-18 stand ein
-kommentiertes Beispiel in `docs/example-repo/.taflux.yaml`.
+Rollen in [`entwurf/demo-ingenieurbuero.md`](entwurf/demo-ingenieurbuero.md) §5).
 
 Geschrieben wird die Datei von `create_bundle`, die Rollen und `readers` von
 `set_bundle_roles`.
 
-`includes` stand bis 2026-11-18 hier als Feld (erweiterte den Suchraum, nie
-die Berechtigung, nicht transitiv). Entfallen mit ADR 0017: Ein Manifest, das
-den Schlüssel noch trägt, lädt; taflux liest ihn nicht und lässt ihn stehen.
+Ein Manifest mit dem Schlüssel `includes` lädt; taflux liest ihn nicht und
+lässt ihn stehen (ADR 0017).
 
 ## delivery_id
 
@@ -377,12 +373,12 @@ Eine typisierte Verbindung zwischen zwei Abschnitten, gespeichert einmal im
 Header des Abschnitts, der sie besitzt. Drei Typen haben eine Bedeutung, die
 der Code auswertet (Feld `role` im Vokabular):
 
-- **verfeinert** (`refinement`, seit 2026-11-18, ADR 0018): Diese Regel sagt
+- **verfeinert** (`refinement`,, ADR 0018): Diese Regel sagt
   dasselbe wie jene genauer; beide gelten, keine gewinnt.
 - **widerspricht** (`contradiction`): Beide sagen zur selben Frage
   Verschiedenes; offen, bis ein Mensch auflöst.
 - **ausnahme_von** (`exception`): Diese Regel hebt jene für einen Fall auf
-  und hat dort Vorrang. Entsteht seit 2026-11-18 nur beim Auflösen eines
+  und hat dort Vorrang. Entsteht nur beim Auflösen eines
   Widerspruchs (`resolve_contradiction`), nie direkt.
 
 Eine Kante darf in jedes Bundle zeigen; wer ein Ende nicht lesen darf, sieht
@@ -548,7 +544,7 @@ Felder:
   Stammbundle liegt, ist keine Einstellung, sondern ergibt sich daraus, wo sein
   Manifest liegt. Kein Werkzeug leitet daraus einen Pfad ab; ein Bundle heisst, wie sein
   Ordner heisst, und ein Umbenennen ist ein `git mv`.
-- **`admins`** (seit 2026-11-18, ADR 0014) — die Gruppen aus dem IdP, die das
+- **`admins`** (ADR 0014) — die Gruppen aus dem IdP, die das
   Repository verwalten: Bundles anlegen, Rollen setzen, Vokabular,
   Nachvollziehbarkeit, Index und abgeleitete Felder neu bauen, Wissen
   zurücksetzen. Ohne Eintrag ist niemand admin. Ein admin liest und ändert
@@ -556,7 +552,7 @@ Felder:
 - Dazu die Einstellungen der Nachvollziehbarkeit (`git_author`,
   `audit_person`, …) und der Quarantäne.
 
-**`operator` gibt es seit 2026-11-18 nicht mehr.** Bis dahin nannte er, wem
+**`operator` gibt es nicht mehr.** Bis dahin nannte er, wem
 eine Bestätigung zugeschrieben wird, und `set_operator` setzte ihn. Weil jeder
 Mensch am Editor ihn setzen konnte, war er eine Behauptung ohne Prüfung. Jetzt
 bestätigt nur eine angemeldete Person mit der Rolle confirmer, und der Eintrag

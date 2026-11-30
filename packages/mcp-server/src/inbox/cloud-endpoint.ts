@@ -17,7 +17,7 @@ import { isKnowledgeFile, readView } from "../operations/notes.js";
 /**
  * The endpoint of a filtering trust space without the folder of the
  * knowledge base (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-68df271, #tfx-1482647, #tfx-ccf96e4,
- * §2.10; Schritt 11, 2026-11-20).
+ * §2.10; Schritt 11).
  *
  * What it has: its inbox repository (TAFLUX_INBOX_DIR), its own folder for
  * logs (TAFLUX_STATE_DIR) and, with `cloud_access: read_write` only, its
@@ -64,7 +64,7 @@ export class DbMetaFileSystem implements FileSystemPort {
         // An idle connection the server closes (restart, a dropped
         // database) is reported here; without a listener Node ends the
         // whole endpoint (as in postgres-index.ts). The next read connects
-        // anew. Found by the test run of 2026-11-20.
+        // anew.
         this.pool.on("error", () => undefined);
       }
       const res = await this.pool.query<{ path: string; content: string }>(
@@ -95,7 +95,7 @@ export class DbMetaFileSystem implements FileSystemPort {
    * (`term_usage`, docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-30dad5a Frage 7),
    * keyed like `list_vocabulary` keys them (`kind\u0000term`). Counted
    * only over what this space admits. `undefined` when the table cannot be
-   * read (a database from before 2026-11-21): then the counts stay 0.
+   * read (a database of an older layout): then the counts stay 0.
    */
   async termUsage(): Promise<Map<string, number> | undefined> {
     try {

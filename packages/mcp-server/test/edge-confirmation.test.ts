@@ -9,13 +9,10 @@ import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
 
 /**
  * Who confirms an edge (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-cb5d03b,
- * Teil C, decided 2026-11-26): a person who reads both ends and may confirm
- * where the edge is stored.
- *
- * Until then an edge became «confirmed» as soon as both of its sections
- * were, by whoever confirmed the second one. Confirming a rule in
- * `brandschutz` wrote into Projekt B's files, which the person could not
- * read, and read the state of sections there.
+ * Teil C): a person who reads both ends and may confirm
+ * where the edge is stored. Confirming a rule in `brandschutz` must not
+ * write into Projekt B's files, which the person cannot read, nor read the
+ * state of sections there.
  *
  * Set up per test, in the demo «Ingenieurbüro»:
  *  - T, a rule in `brandschutz` (everyone reads it; sicherheit confirms);
@@ -135,8 +132,8 @@ beforeEach(async () => {
 }, 180_000);
 
 afterEach(async () => {
-  // Retried: a git process of the test may still be writing (ENOTEMPTY,
-  // 2026-11-27; see copyKgiRepo).
+  // Retried: a git process of the test may still be writing (ENOTEMPTY; see
+  // copyKgiRepo).
   await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 });
 
@@ -161,9 +158,7 @@ describe("confirming a section settles only edges the person sees whole (C1, C2)
   });
 });
 
-// Was (2026-11-26, C3 and C4): "a person's edge is confirmed at once only
-// where she may confirm", and a confirmer set a proposal again to confirm
-// it. Since 2026-11-27 (ADR 0048, point 2) writing is not judging: every
+// Writing is not judging (ADR 0048, point 2): every
 // edge set_relation writes is a proposal, and only settle_relation (or
 // resolving a contradiction) confirms it. The protecting side stays: a
 // maintainer without the confirmer role still gets no confirmed edge.

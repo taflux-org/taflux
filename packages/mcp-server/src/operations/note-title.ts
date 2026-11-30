@@ -27,7 +27,7 @@ export interface NoteTitleResult {
 }
 
 /**
- * `set_note_title` (decided 2026-11-13): sets or removes the title of a
+ * `set_note_title`: sets or removes the title of a
  * note — the OKF `title` in its header, the name of the whole document.
  * `""` removes it. The rules are the library's (`noteTitleFor`): one line,
  * at most 200 characters, and never the same as the note's first heading

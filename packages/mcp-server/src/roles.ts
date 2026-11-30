@@ -15,8 +15,7 @@ import { inboxRoot } from "./operations/inbox.js";
 import { TOOL_CAPABILITIES } from "./tool-registry.js";
 
 /**
- * Roles at the tool boundary (ADR 0014, docs/entwurf/rollen.md; decided
- * 2026-11-18).
+ * Roles at the tool boundary (ADR 0014).
  *
  * The reader circle (reader-circle.ts) says who may SEE a bundle. This file
  * says who may DO what in it:
@@ -28,11 +27,10 @@ import { TOOL_CAPABILITIES } from "./tool-registry.js";
  * WHEN: before the tool runs, after the reader circle, inside the write
  * lock for a writer (tools.ts), so a manifest changed by another writer
  * cannot slip between the check and the write.
- * FOR WHOM: every endpoint has a known person since ADR 0051
- * (docs/adr/0051-immer-eine-bekannte-person.md); her roles apply, and an
- * agent has at most the roles of the person it acts for. Until then an
- * endpoint without sign-in had no roles at all («whoever starts taflux
- * has the files anyway»), so whoever reached it could change everything.
+ * FOR WHOM: every endpoint has a known person (ADR 0051,
+ * docs/adr/0051-immer-eine-bekannte-person.md); her roles apply, and an
+ * agent has at most the roles of the person it acts for. Without roles,
+ * whoever reached an endpoint could change everything.
  * The one endpoint without a person, the write-only one, only drops notes
  * into quarantine. Confirming without a person is refused elsewhere
  * (section-state.ts).
@@ -41,10 +39,9 @@ import { TOOL_CAPABILITIES } from "./tool-registry.js";
  * without a rule is refused (`roleRuleOf`), and a test holds every tool to
  * have one, so a new tool cannot slip past.
  *
- * Since 2026-11-18 (ADR 0021) the decision itself is made by `authorize()`
- * (knowledge-store, policy.ts); this file keeps the table and places the
- * inputs in bundles (`bundlesNamed`, used by policy-input.ts). Until then
- * `missingRole` here decided as well.
+ * The decision itself is made by `authorize()` (ADR 0021; knowledge-store,
+ * policy.ts); this file keeps the table and places the inputs in bundles
+ * (`bundlesNamed`, used by policy-input.ts).
  */
 
 /** What a tool needs, in which bundle. */
@@ -104,8 +101,7 @@ const maintain = (...args: ReturnType<typeof file>[]): RoleRule => ({
 });
 
 /**
- * The table (docs/entwurf/rollen.md, «Welche Handlung welche Rolle
- * braucht»). Agents never confirm: those tools are human-only in the
+ * The table (ADR 0014, point 2). Agents never confirm: those tools are human-only in the
  * capability table already.
  */
 export const ROLE_RULES: Readonly<Record<string, RoleRule>> = {
@@ -118,10 +114,10 @@ export const ROLE_RULES: Readonly<Record<string, RoleRule>> = {
   list_review_queue: { need: "none" },
   find_sections: { need: "none" },
   directory_overview: { need: "none" },
-  // The inbox notes of the readable bundles (2026-11-23): reads only, as
+  // The inbox notes of the readable bundles: reads only, as
   // list_review_queue, whose `inbox` it gives.
   list_inbox: { need: "none" },
-  // The open edges she may decide (C5, 2026-11-26): reads only; the
+  // The open edges she may decide (C5): reads only; the
   // operation shows only files where she holds confirmer.
   list_edge_proposals: { need: "none" },
   note_context: { need: "none" },
@@ -175,7 +171,7 @@ export const ROLE_RULES: Readonly<Record<string, RoleRule>> = {
   list_lapsed_exceptions: { need: "none" },
   decide_exception: { need: "bundle", role: "confirmer", args: [ref("target")] },
   free_section: maintain(),
-  // Schritt 9 (2026-11-20). A proposal changes nothing; reading the
+  // Schritt 9. A proposal changes nothing; reading the
   // section is checked by its reader circle. Taking one over changes the
   // section: maintainer of both notes.
   propose_change: { need: "none" },
@@ -205,24 +201,23 @@ export const ROLE_RULES: Readonly<Record<string, RoleRule>> = {
   },
 
   // The repository.
-  // The log of deliveries holds everyone's search queries (decided
-  // 2026-11-18): admins only.
+  // The log of deliveries holds everyone's search queries: admins only.
   list_deliveries: { need: "admin" },
   create_bundle: { need: "admin" },
   set_bundle_roles: { need: "admin" },
   set_accountability: { need: "admin" },
   add_vocabulary_term: { need: "admin" },
-  // Changes a term's meaning for everyone (until 2026-11-18 wrongly "none").
+  // Changes a term's meaning for everyone.
   describe_vocabulary_term: { need: "admin" },
   merge_vocabulary_terms: { need: "admin" },
   rename_vocabulary_term: { need: "admin" },
   remove_vocabulary_term: { need: "admin" },
   // Walks the referrer register of EVERY bundle and reports broken
   // references with file and section, also in bundles the person may not
-  // read (decided 2026-11-19, docs/entwurf/meilenstein-5.md#tfx-cd7de77 question 4). Until
+  // read (docs/entwurf/meilenstein-5.md#tfx-cd7de77 question 4). Until
   // then "none": it only reads, but it reads across every reader circle.
   resolve_referrers: { need: "admin" },
-  // Reopens overdue sections in every bundle (decided 2026-11-19); with
+  // Reopens overdue sections in every bundle; with
   // dry_run only says what it would reopen.
   run_review_cycle: { need: "admin" },
   rebuild_index: { need: "admin" },

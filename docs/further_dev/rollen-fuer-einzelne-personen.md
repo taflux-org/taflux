@@ -1,7 +1,7 @@
 # Rollen für einzelne Personen
 
-Stand 2026-11-18: nicht umgesetzt, bewusst. Entschieden im Gespräch zu
-den Rollen ([`entwurf/rollen.md`](../entwurf/rollen.md) §1, ADR 0014).
+Stand: nicht umgesetzt, bewusst. Entschieden im Gespräch zu
+den Rollen ([`graveyard/entwurf/rollen.md`](../graveyard/entwurf/rollen.md) §1, ADR 0014).
 
 ## Heute
 
@@ -35,5 +35,4 @@ confirmers: [projekt-c, human:thomas.wyss]
   `readers` stehen.
 - **Zeiger, die taflux selbst schreibt:** Die Prüfung, ob jeder Leser
   folgen kann (`everyReaderCanFollow`, ADR 0017), müsste Personen mit
-  einbeziehen. (Bis 2026-11-18 stand hier die Prüfung der Includes; sie ist
-  entfallen.)
+  einbeziehen.

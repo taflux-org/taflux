@@ -64,8 +64,7 @@ import { entriesAndRefs, termsOfParsed, type NoteJob, type NoteResult } from "./
 import { NOTE_WORKER_THRESHOLD, NotePool, noteWorkerCount, noteWorkerScript } from "./note-pool.js";
 
 /**
- * The index service (indexer), decided 2026-11-14 (entwurf §7a), built
- * 2026-11-16.
+ * The index service (indexer) (entwurf §7a).
  *
  * WHO: one process in the most closed area. It reads the knowledge files of
  * the repository — all of them, the secret ones included — and is the only
@@ -77,8 +76,8 @@ import { NOTE_WORKER_THRESHOLD, NotePool, noteWorkerCount, noteWorkerScript } fr
  *
  * WHEN: after a writer announces a commit (collected for 2 s), every 10
  * seconds on its own (changes past taflux: `git pull`, a commit in a
- * terminal, an announcement lost while the indexer was down; until
- * 2026-11-20 every five minutes), on start, and when a person presses
+ * terminal, an announcement lost while the indexer was down), on start,
+ * and when a person presses
  * «neu einlesen».
  *
  * WHAT it writes, and WHERE: into each trust space's database exactly the
@@ -129,9 +128,8 @@ export interface IndexerOptions {
   noteWorkers?: { script?: URL | null; count?: number; threshold?: number };
   /**
    * Up to this many notes read by a pass the spaces write at the same time
-   * (ADR 0057; counted per pass since ADR 0066); above it one after another,
-   * as before. Default
-   * `PARALLEL_WRITE_NOTES`; a test sets 0 for the old way.
+   * (ADR 0057; counted per pass, ADR 0066); above it one after another.
+   * Default `PARALLEL_WRITE_NOTES`; a test sets 0 for one after another.
    */
   parallelWriteNotes?: number;
   /**
@@ -144,9 +142,9 @@ export interface IndexerOptions {
 /**
  * Up to this many notes read by a pass the spaces write at the same time
  * (ADR 0057, ADR 0066). The rows of every space are held until they write:
- * measured 2026-11-29, 790 MB more at 10 000 notes and two spaces. Above it, each space works out
- * and writes its rows before the next, as before. Not for a full pass:
- * since ADR 0067 it writes in portions, every space at the same time; the
+ * measured 790 MB more at 10 000 notes and two spaces. Above it, each
+ * space works out and writes its rows before the next. Not for a full pass:
+ * it writes in portions (ADR 0067), every space at the same time; the
  * bound holds for a small pass that reads many notes (a changed manifest,
  * «Neu einlesen»).
  */
@@ -154,8 +152,8 @@ export const PARALLEL_WRITE_NOTES = 25_000;
 
 /**
  * Notes per portion of a full pass (ADR 0067): read, worked out and
- * written, then let go. A full pass held every note until ADR 0067: 5.7 GB
- * at 100 000 notes, above what Node allows without being told.
+ * written, then let go. Holding every note of a full pass would take
+ * 5.7 GB at 100 000 notes, above what Node allows without being told.
  */
 export const FULL_PASS_PORTION = 2_000;
 
@@ -163,9 +161,8 @@ export const FULL_PASS_PORTION = 2_000;
  * The directory's database refused a write (`catalogPass`), as against git
  * not being readable. Only this stops a full pass with an operational
  * notice (ADR 0067, point 5): a repository that cannot be read is not the
- * directory's fault, and its folder may be on its way out (found
- * 2026-11-30: a test deleting its repository while a pass ran got the
- * notice written into it).
+ * directory's fault, and its folder may be on its way out (a test deleting
+ * its repository while a pass ran got the notice written into it).
  */
 export class DirectoryWriteError extends Error {
   constructor(cause: unknown) {
@@ -207,7 +204,7 @@ export interface PassReport {
    * Nothing was read from git or written to a database in this pass:
    * every space at the commit already (a write_only space with nothing
    * left to remove counts as such), the directory too and already compared
-   * with git. Such a pass writes no log line (Aufgabe B, 2026-11-23).
+   * with git. Such a pass writes no log line.
    */
   idle: boolean;
   /**
@@ -258,7 +255,7 @@ export class Indexer {
   forgottenVectors = 0;
   private rereadNow: { bundles: Set<string>; forget: Set<string> } = { bundles: new Set(), forget: new Set() };
   /**
-   * «Neu einlesen» reads the directory again too (decided 2026-11-21):
+   * «Neu einlesen» reads the directory again too:
    * the comparison with git finds a file that differs, not rows that are
    * wrong for a file that does not (for example review facts worked out
    * by older code). Taken by the next directory pass.
@@ -326,12 +323,10 @@ export class Indexer {
     // A call during a pass waits for it and then makes its own: the running
     // pass may have started before the commit this call is about.
     while (this.running) await this.running.catch(() => undefined);
-    // «Read everything» is marked only now, for this call's own pass. Until
-    // 2026-11-23 it was marked before waiting: a pass already running took
-    // the mark (it reads it per space), and this call's pass then found
-    // nothing to do and reported 0 notes. Seen when the pass after a commit
-    // began to run while the write answered (ADR 0039); possible before
-    // with the service's 10 s check.
+    // «Read everything» is marked only now, for this call's own pass.
+    // Marked before waiting, a pass already running would take the mark (it
+    // reads it per space), and this call's pass would then find nothing to
+    // do and report 0 notes.
     if (opts.full) {
       for (const t of this.targets) this.forceFull.add(t.config.name);
       this.catalogFull = true;
@@ -349,8 +344,8 @@ export class Indexer {
   }
 
   /**
-   * One pass at a time per database, across processes (decided 2026-11-20,
-   * Entscheid 20): the editor and the local agent may each run an index
+   * One pass at a time per database, across processes (Entscheid 20): the
+   * editor and the local agent may each run an index
    * service in their own process on the same database. Without this, two
    * passes could read the marker at the same time and write the same notes
    * twice, or the later one could set the marker back. A session-level
@@ -419,9 +414,9 @@ export class Indexer {
     // First every space works out its rows and vectors, one after another
     // (the vectors in that order); then every space writes, and the
     // directory with them, at the same time (ADR 0057). Each space writes
-    // its own database in one transaction, as before; until 2026-11-29 one
-    // after another, while the machine waited: 26 of 29 s of a full pass
-    // at 10 000 notes and two spaces were writing.
+    // its own database in one transaction. One after another, the machine
+    // would wait: 26 of 29 s of a full pass at 10 000 notes and two spaces
+    // were writing.
     const writes: (() => Promise<void>)[] = [];
     // The spaces write at the same time up to PARALLEL_WRITE_NOTES notes
     // read by this pass (ADR 0066; ADR 0057 counted every note of the
@@ -485,8 +480,7 @@ export class Indexer {
     }
     // A space that fails does not stop the others: they finish their
     // transactions, and the pass then fails with the first error; the next
-    // pass reads that space again (its marker stayed). Before ADR 0057 the
-    // spaces before it were written and those after it were not.
+    // pass reads that space again (its marker stayed).
     const written = await Promise.allSettled(writes.map((w) => w()));
     const catalogIdle = await catalog;
     // The writes looked the vectors up in the cache once more: not counted.
@@ -498,10 +492,10 @@ export class Indexer {
       report.vectors.asked === 0 &&
       report.spaces.every((s) => s.mode === "unchanged" || (s.mode === "write_only" && !s.wrote));
     // One line per pass that read or wrote something; none for a pass that
-    // only found the databases at the commit. Until 2026-11-23 every pass
-    // wrote its line, also with nothing to do: with a check every 10 s
-    // (service.ts) 8 640 identical lines a day, among which a line that
-    // mattered was hard to find. A failure still writes its own line
+    // only found the databases at the commit. A line for every pass would,
+    // with a check every 10 s (service.ts), make 8 640 identical lines a
+    // day, among which a line that matters is hard to find. A failure
+    // writes its own line
     // (service.ts «pass failed», «catalog: pass failed» above).
     if (!report.idle) this.log(
       `commit ${head.slice(0, 12)}: ` +
@@ -604,10 +598,10 @@ export class Indexer {
       }
       changes = marker === head ? [] : await this.diffSince(marker, head);
     }
-    // What the changed paths ask of the search index (ADR 0028,
-    // 2026-11-22): the vocabulary, roles and repo settings do not change a
-    // single row of it, only the metadata copy; before, every file under
-    // `schema/` read everything again (10 s at 2 000 notes).
+    // What the changed paths ask of the search index (ADR 0028): the
+    // vocabulary, roles and repo settings do not change a
+    // single row of it, only the metadata copy (reading everything again
+    // for every file under `schema/` would cost 10 s at 2 000 notes).
     const effects = changes.flatMap((c) =>
       c.from !== undefined ? [structureEffect(c.path), structureEffect(c.from)] : [structureEffect(c.path)],
     );
@@ -616,12 +610,12 @@ export class Indexer {
 
     const bundles = await this.bundlesAt(tree);
     // The blob hashes the pass needs, and the structure the edges depend on:
-    // the key of `cache.note_edges` (ADR 0053, per note since ADR 0055).
+    // the key of `cache.note_edges` (ADR 0053, per note: ADR 0055).
     // A full pass, or one after a changed manifest, takes every file of the
     // commit (one `git ls-tree`, shared with the paths and the reads). A
     // small pass asks only for the notes it reads, their manifests and
-    // `schema/` (ADR 0066): until then it listed every file of the commit,
-    // which grew with them (+22 ms per pass at 100 000 notes).
+    // `schema/` (ADR 0066): listing every file of the commit would grow
+    // with them (+22 ms per pass at 100 000 notes).
     const whole = structural || effects.includes("bundle");
     const blobs = new Map<string, string>(whole ? await tree.blobs() : []);
     const need = async (paths: readonly string[]): Promise<void> => {
@@ -660,7 +654,7 @@ export class Indexer {
     // whose bundle differs from the read commit's (its path or its
     // manifest) counts as changed, and so does every id in it. Undefined:
     // a manifest was unreadable or a note was in several bundles, before or
-    // after; then everything, as before 2026-11-29.
+    // after; then everything.
     let moved: string[] = [];
     if (!structural && effects.includes("bundle")) {
       const found = await this.notesWhoseBundleChanged(tree, marker!, bundles, blobs);
@@ -672,9 +666,9 @@ export class Indexer {
     // section at `head`? A full pass reads every note anyway and finds
     // out from them (all at once, one git call). A small pass asks the
     // directory where each section was at the commit it has read, and
-    // corrects that by the notes changed since (Schritt 10, 2026-11-22:
+    // corrects that by the notes changed since (Schritt 10:
     // reading and parsing every note was 1.4 of the 1.6 s a small pass took
-    // at 1 000 notes). Without a usable directory, every note as before.
+    // at 1 000 notes). Without a usable directory, every note.
     const locate = await this.once(tree, "locate", async (): Promise<Locator> => {
       const quick = structural ? undefined : await this.locatorFromDirectory(tree, head, bundles);
       if (quick) return quick;
@@ -722,10 +716,10 @@ export class Indexer {
     const notes: NoteRows[] = [];
     const texts = new Map<string, string>();
     // With one git process for all (a full pass has them from `locate`
-    // already). Until 2026-11-29 a small pass read each with its own
-    // `git show`: unnoticed with a few changed notes, 91 of 140 s for the
-    // pass for a bundle of 10 000 notes (ADR 0055), and the same for any
-    // commit that changes thousands of notes.
+    // already). One `git show` each would go unnoticed with a few changed
+    // notes, but take 91 of 140 s for the pass for a bundle of 10 000
+    // notes (ADR 0055), and the same for any commit that changes thousands
+    // of notes.
     await tree.prefetch(toRead);
     await need(toRead);
     await this.workOut(tree, toRead, blobs, bundles);
@@ -751,10 +745,10 @@ export class Indexer {
     //  - every row passes a second, independently written check before it
     //    goes in (`cloudRowRefusal`); a refused row is left out and logged;
     //  - no edge may name a section the database does not hold: deleted in
-    //    the same transaction (`pruneEdgesToMissing`). Until 2026-11-20
-    //    such edges were stored and only hidden on reading, so the
-    //    database held ids of sections the space does not admit;
-    //  - since such edges are now gone, a section the space admits for the
+    //    the same transaction (`pruneEdgesToMissing`). Stored and only
+    //    hidden on reading, such edges would leave ids of sections the
+    //    space does not admit in the database;
+    //  - since such edges are gone, a section the space admits for the
     //    first time brings back the edges pointing at it only if every
     //    note's edges are computed again: done then (costly — every note
     //    is read; with the directory of part C only the notes pointing at
@@ -775,18 +769,15 @@ export class Indexer {
         });
       }
     }
-    // The edges of other notes whose far end may now be elsewhere (ADR 0054,
-    // decided 2026-11-28). The far end of `bnd_…:sec-…` is found by the
+    // The edges of other notes whose far end may now be elsewhere (ADR 0054).
+    // The far end of `bnd_…:sec-…` is found by the
     // section id, so only edges pointing at an id whose place changed can
     // change: an id of a note added, removed or renamed, an id that came
     // into or went out of a note, and in a filtering space an id it admits
     // for the first time (its edges were pruned while it was not admitted).
     // Their rows are written anew from the cache (ADR 0053); every other row
-    // stays as it is. Until 2026-11-28 a note added, removed or renamed (or
-    // a newcomer) had every note's edges deleted and written again — 180 000
-    // rows, 6.7 of 8 s at 10 000 notes — and an edit that moved or removed
-    // an id rewrote none of them, so rows pointing at the old place stayed
-    // until the next such pass (ADR 0054, Context).
+    // stays as it is. Deleting and writing again every note's edges would
+    // cost 180 000 rows, 6.7 of 8 s at 10 000 notes (ADR 0054, Context).
     const changedIds = structural
       ? new Set<string>()
       : await this.idsWhosePlaceChanged(t, tree, marker!, changes, notes, texts, filtering, new Set(moved));
@@ -795,8 +786,8 @@ export class Indexer {
       const own = new Set([...notes.map((n) => n.file), ...removed]);
       // Only the notes that may hold an edge to one of these ids, from the
       // directory at this space's marker (ADR 0059): every other note is
-      // unchanged since then and points at none of them. Until 2026-11-29
-      // every note's edges were read: 1.3 s of a write at 100 000 notes.
+      // unchanged since then and points at none of them. Reading every
+      // note's edges would cost 1.3 s of a write at 100 000 notes.
       const narrowed = await this.notesWithEdgesTo(marker!, [...changedIds]);
       if (narrowed) await need(narrowed);
       const rest = narrowed
@@ -824,12 +815,10 @@ export class Indexer {
     }
 
     // The metadata files (`meta_files`, docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-4e06a1b) change only with a structural path; written then,
-    // and once into a database that has none yet (one filled before
-    // 2026-11-20). Same transaction as the sections: both from `head`.
-    // Only for an endpoint without the folder (ADR 0031): every space but
-    // the most closed one, whose endpoints have the folder (decided
-    // 2026-11-22, ADR 0034; until then every database had the copy). A copy
-    // left there from before is emptied once.
+    // and once into a database that has none yet. Same transaction as the
+    // sections: both from `head`. Only for an endpoint without the folder
+    // (ADR 0031): every space but the most closed one, whose endpoints have
+    // the folder (ADR 0034). A copy left there is emptied once.
     const metaFiles = this.isMostClosed(t.config.name)
       ? (await t.index.metaFiles()).length > 0
         ? []
@@ -1087,8 +1076,8 @@ export class Indexer {
    * its sections is admitted — never a term of a note the space does not
    * see at all. After a full pass counted from every note; otherwise the
    * stored counts, less what the changed notes held at the marker, plus
-   * what they hold now. Without stored counts (a database from before
-   * 2026-11-21) every note is counted once.
+   * what they hold now. Without stored counts (a database of an older
+   * layout) every note is counted once.
    */
   private async termUsageFor(
     t: Target,
@@ -1156,9 +1145,8 @@ export class Indexer {
       );
       if (admitted.size === 0) return;
       // From a worker when one worked the text out (ADR 0056), else from the
-      // parse the pass holds for this text. Until 2026-11-29 every note of
-      // a full pass was parsed here a second time (`readView`); a text
-      // before the commit (sign -1) still is, it is not held.
+      // parse the pass holds for this text. A text before the commit
+      // (sign -1) is parsed here again (`readView`): it is not held.
       const held = this.parsed.get(rows.file);
       const terms =
         this.computedFor(rows.file, md)?.terms ??
@@ -1200,7 +1188,7 @@ export class Indexer {
   /** One note's sections and edges as `space` admits them. */
   /**
    * What every space of one pass computes the same from the same commit,
-   * once per pass (Schritt 10, 2026-11-21): the bundle map, where each
+   * once per pass (Schritt 10): the bundle map, where each
    * section lives (a read of every note), each note parsed. Before, each
    * space did it again: at 1000 notes 6.7 s per space for parsing alone.
    * Kept only for the tree (commit) it was made for.
@@ -1218,8 +1206,8 @@ export class Indexer {
     return p;
   }
   /**
-   * git answers that do not change within a pass, asked once per pass
-   * (2026-11-23): both spaces, the section locator and the directory each
+   * git answers that do not change within a pass, asked once per pass:
+   * both spaces, the section locator and the directory each
    * asked whether the marker is a commit and what changed since, the same
    * marker and HEAD each time — eight git processes where two do. A commit
    * and the difference between two commits never change; the memo is
@@ -1311,8 +1299,8 @@ export class Indexer {
    * answer (none yet, other format, marker not in this history).
    *
    * It looks up only the far ends it is asked to `prepare` (ADR 0059):
-   * until 2026-11-29 it read the place of every section of the directory,
-   * 0.5 s of a write at 100 000 notes.
+   * reading the place of every section of the directory would cost 0.5 s
+   * of a write at 100 000 notes.
    */
   private async locatorFromDirectory(
     tree: GitTreeFileSystem,
@@ -1498,9 +1486,8 @@ export class Indexer {
     if (filtering) {
       // A section this space admits for the first time: edges pointing at
       // it were pruned while it was not admitted (Absicherung 1) and must
-      // come back. Until 2026-11-28 this rewrote every note's edges.
-      // Only the rows of these notes (ADR 0059; until 2026-11-29 every row
-      // of the space, 0.3 s at 100 000 notes).
+      // come back. Only the rows of these notes (ADR 0059; every row of
+      // the space would cost 0.3 s at 100 000 notes).
       const held = new Set(
         (
           await t.index.storedSectionsOf(
@@ -1522,7 +1509,7 @@ export class Indexer {
    * The knowledge files at the commit of `tree` whose bundle is not the one
    * they had at `marker`: another bundle path, or the same with a changed
    * manifest (ADR 0055). Which field of the manifest changed does not
-   * matter (decided 2026-11-29: a list of which field changes which row
+   * matter (a list of which field changes which row
    * was not worth it). Undefined — read everything — when a manifest at
    * `marker` cannot be read, or when at either commit a bundle lies in
    * another or a file is in several bundles: the pass for one bundle
@@ -1765,7 +1752,7 @@ export class Indexer {
 
   /**
    * The policy the databases were last filled with: that of the last pass.
-   * Why not HEAD (until 2026-11-20): the counts and classify answer from
+   * Why not HEAD: the counts and classify answer from
    * the databases, so the policy must be the one of the same commit, not
    * a newer one the next pass has not read yet. And it spares one git
    * process per search of a filtering endpoint and per classify request.
@@ -1841,7 +1828,7 @@ export class Indexer {
         return { withheld: 0, checked: true };
       }
       const own = this.target(spaceName);
-      // Only hits the space holds (2026-11-20): the hits come from the
+      // Only hits the space holds: the hits come from the
       // filtering endpoint, a side trusted less. A hit it does not hold
       // would make the count an oracle on a section it does not admit
       // (how many exceptions or contradictions a secret section has).
@@ -1876,7 +1863,7 @@ export class Indexer {
   }
 
   /**
-   * Absicherung 2 (decided 2026-11-19, built 2026-11-20; docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-191c58d): the nightly comparison.
+   * Absicherung 2 (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-191c58d): the nightly comparison.
    *
    * WHO: the index service, in the closed area; the cloud container takes
    * no part and never sees git. WHAT: every row of every filtering space's
@@ -1893,7 +1880,7 @@ export class Indexer {
    * a pass).
    */
   /**
-   * Consistency check (decided 2026-11-21): reports, repairs nothing; the
+   * Consistency check: reports, repairs nothing; the
    * repair is «Neu einlesen» (`sync({ full: true })`). Compares, at the
    * commit each one has read:
    *  - the search index of every space with what a full pass would write
@@ -2040,14 +2027,13 @@ export class Indexer {
   }
 
   /**
-   * Checks one bundle (ADR 0064, docs/entwurf/rollierende-konsistenzpruefung.md):
+   * Checks one bundle (ADR 0064):
    * worked out anew from git, at the commit each database has read, and
    * compared with
    *  - in every space: the bundle's rows and the edges that start in it
    *    (the far ends looked up in the directory, not in every note);
    *  - the directory's notes of the bundle; those that differ are read
-   *    again, as the comparison with git after every pass did for all
-   *    notes until ADR 0064 (Regel 3, ADR 0025);
+   *    again (Regel 3, ADR 0025);
    *  - and counts section ids that appear twice in a note.
    * The search index is not repaired (ADR 0027): «Bundle neu einlesen».
    * Numbers in the answer; the notes concerned go to the log. Holds the
@@ -2286,9 +2272,9 @@ export class Indexer {
       for (const r of rows) {
         byFile.set(r.file, [...(byFile.get(r.file) ?? []), r.section_id]);
       }
-      // Every file at once (`git cat-file --batch`, by blob id). Until
-      // 2026-11-29 one `git show <commit>:<path>` per file: a process each,
-      // and each looks the path up in the tree again, which in one large
+      // Every file at once (`git cat-file --batch`, by blob id). One
+      // `git show <commit>:<path>` per file would be a process each, and
+      // each looks the path up in the tree again, which in one large
       // folder grows faster than linearly (see showMany).
       await tree.prefetch([...byFile.keys()]);
       for (const [file, ids] of byFile) {
@@ -2387,7 +2373,7 @@ export class Indexer {
 
   /**
    * The directory (docs/entwurf/cloud-endpunkt-und-verzeichnis.md Teil C, §9;
-   * Schritt 6, 2026-11-20): every note of the main repository with every
+   * Schritt 6): every note of the main repository with every
    * section, also those in quarantine, in the most closed space only
    * (Entscheid 27). Own marker (`catalog.repos.indexed_commit`); a
    * structural change or a missing marker reads everything. After an
@@ -2485,7 +2471,7 @@ export class Indexer {
     };
     if (full) {
       // In portions, in one transaction (ADR 0067): each portion is read,
-      // worked out, written and let go. Until then every note at once.
+      // worked out, written and let go.
       const all = [...blobs.keys()].filter(isKnowledgeFile);
       const size = Math.max(1, this.opts.portionNotes ?? FULL_PASS_PORTION);
       const writer = await directoryWrite(store.beginFullWrite());
@@ -2540,8 +2526,8 @@ export class Indexer {
     // Regel 3: the directory against git. On the first pass of this process
     // every note; after that only the notes of the bundles this pass wrote
     // (ADR 0064): every other bundle is compared by its own check, at least
-    // once per cycle. Until ADR 0064 every note after every pass, which grew
-    // with the stock (about 0.55 s per pass at 1 000 000 notes, estimated).
+    // once per cycle. Every note after every pass would grow with the stock
+    // (about 0.55 s per pass at 1 000 000 notes, estimated).
     const wrote = this.catalog.compared
       ? new Set(
           [
@@ -2584,9 +2570,9 @@ export class Indexer {
  * settings) is in it although the edges do not read those files today: if
  * one day they do, a forgotten format number cannot make old entries
  * count. It costs one slow pass after such a change. The manifests are not
- * in it since 2026-11-29 (ADR 0055): a note's edges depend on its own
- * bundle only, which `noteEdgeContext` adds. Until then a change to one
- * manifest made every entry useless.
+ * in it (ADR 0055): a note's edges depend on its own bundle only, which
+ * `noteEdgeContext` adds; with them a change to one manifest would make
+ * every entry useless.
  */
 /** A bundle manifest, wherever it lies (the bundle map reads them). */
 const MAP_FILE_RE = /(^|\/)\.taflux\.yaml$/;

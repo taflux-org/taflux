@@ -16,13 +16,12 @@ import { loadBundleMap } from "../src/bundle-registry.js";
 import { loadVocabulary } from "../src/operations/write-path.js";
 
 /**
- * «Konsistenz prüfen» (decided 2026-11-21): compares the search index of
+ * «Konsistenz prüfen»: compares the search index of
  * every trust space and the directory with what the notes in git give,
- * counts doubled section ids, reports numbers. Since ADR 0064 per bundle
- * (`check_bundle`, summed over every bundle here) and a round over every
+ * counts doubled section ids, reports numbers. Per bundle (ADR 0064;
+ * `check_bundle`, summed over every bundle here) and a round over every
  * bundle (`check_consistency`); the directory's differing notes are read
- * again by the check, the search index is not repaired (until ADR 0064 the
- * check repaired nothing, and «neu einlesen» repaired both).
+ * again by the check, the search index is not repaired.
  *
  * It is also the check that writing the search index many rows at a time
  * (`upsertMany`, Schritt 10) writes what one row at a time wrote: after a
@@ -70,9 +69,9 @@ async function checkOne(path: string): Promise<BundleReport> {
 }
 
 /**
- * The check of every bundle, summed per space and for the directory: what
- * the check over every note answered until ADR 0064. `repaired` and the
- * bundles with a difference besides.
+ * The check of every bundle, summed per space and for the directory, as
+ * one check over every note would answer. `repaired` and the bundles with
+ * a difference besides.
  */
 async function check(): Promise<Report & { repaired: number; differ: string[] }> {
   const out: Report & { repaired: number; differ: string[] } = {
@@ -213,7 +212,7 @@ describe("the consistency check", () => {
   }, 300_000);
 
   it("a small pass resolves edge targets from the directory as reading every note did", async () => {
-    // Since 2026-11-22 a small pass asks the directory where a section
+    // A small pass asks the directory where a section
     // `bnd_…:sec-…` lives, corrected by the notes changed since. One
     // commit by hand: a note gets edges to a section the directory knows
     // (unchanged file) and to one that is new in a changed file; and the
@@ -269,9 +268,7 @@ describe("the consistency check", () => {
   }, 300_000);
 
   it("a change to the vocabulary or the roles writes only the copy for the cloud (ADR 0033, 0034)", async () => {
-    // Until 2026-11-22 every file under schema/ read everything again; for
-    // a day the vocabulary still read the whole directory. Now no row of
-    // the search index or the directory depends on vocabulary, roles or
+    // No row of the search index or the directory depends on vocabulary, roles or
     // repo settings: a change writes only the copy of these files for the
     // endpoint without the folder (`meta_files` in the database `cloud`).
     const env = { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" };

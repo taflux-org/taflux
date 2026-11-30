@@ -13,7 +13,7 @@ import {
 import { TOOL_CAPABILITIES } from "../src/tool-registry.js";
 
 /**
- * The reader circle at the tool boundary (decided 2026-11-17, variant A of
+ * The reader circle at the tool boundary (variant A of
  * docs/graveyard/entwurf-meilenstein-5-v1.md §5, Schritt 3).
  *
  * Before: only `search_knowledge` kept to `readers`. Every tool that opens a

@@ -157,7 +157,7 @@ describe("§4.5: the table of contents", () => {
     expect(screen.queryByRole("button", { name: /^Outline/ })).toBeNull();
   });
 
-  // Since 2026-11-13: an outline of one entry shows nothing the page does
+  // An outline of one entry shows nothing the page does
   // not; there is no button then (and no column on a wide screen).
   it("is not offered for a note of one section", async () => {
     const one = { ...NOTE, sections: NOTE.sections.slice(1, 2) };
@@ -201,7 +201,7 @@ describe("§4.5: the table of contents", () => {
   });
 
   it("in reading, marks no section in work; the focus goes to the first heading", async () => {
-    // Since 2026-11-09 a note opened from a hit shows for reading.
+    // A note opened from a hit shows for reading.
     await openNote();
     fireEvent.click(tocButton());
     expect(document.querySelector('.tocrow[aria-current="true"]')).toBeNull();

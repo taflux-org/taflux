@@ -1,13 +1,13 @@
 # Text der Abschnitte nur einmal in der Datenbank
 
-*Zurückgestellt am 2026-11-19 (Besprechung zu
+*Zurückgestellt (Besprechung zu
 [`entwurf/cloud-endpunkt-und-verzeichnis.md`](../entwurf/cloud-endpunkt-und-verzeichnis.md)). Eigenständiges Vorhaben,
 **nur anzugehen, wenn es nötig ist** (Vorbedingung unten).*
 
 ## Worum es geht
 
 Nach dem Entwurf steht der Text eines Abschnitts in der Datenbank des
-geschlossenen Trust Space zweimal:
+geschlossenen Vertrauensraums zweimal:
 
 - in `docs.body`, für die Suche (seit ADR 0007);
 - in `catalog.sections.body`, für Listen und die Wortsuche des Editors.
@@ -35,7 +35,7 @@ stehen (Quarantäne). Für alle anderen liest es den Text aus `docs`, über
 ## Vorbedingung
 
 Erst angehen, wenn gemessen ist, dass der Platz ein Problem ist: wenn die
-Datenbank des geschlossenen Trust Space den verfügbaren Platz oder die
+Datenbank des geschlossenen Vertrauensraums den verfügbaren Platz oder die
 Dauer der Sicherung (pgBackRest) spürbar belastet. Bis dahin gilt die
 einfache Form mit zwei Tabellen.
 

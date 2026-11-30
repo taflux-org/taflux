@@ -11,8 +11,7 @@ import {
 } from "../src/operations.js";
 
 /**
- * The reranker reads the full text of every candidate at search time
- * (decided 2026-11-15, Übergabe «Betrieb und Suche» §6):
+ * The reranker reads the full text of every candidate at search time:
  *
  *  - local is the default everywhere; an external reranker (Cohere, Aleph
  *    Alpha, …) runs only where the endpoint's own space says
@@ -257,8 +256,8 @@ describe("search configuration from the environment", () => {
   });
 
   it("embedder: an unknown name is an error, no longer a quiet Ollama", () => {
-    // Before 2026-11-15 any unknown value meant Ollama. With two real
-    // embedders, a typo would pick the wrong model without a word.
+    // With two real embedders, a typo would otherwise pick the wrong model
+    // without a word.
     expect(() => buildEmbedder({ TAFLUX_EMBEDDER: "qwen" })).toThrow(/Unknown TAFLUX_EMBEDDER/);
     expect(buildEmbedder({}).identity).toBe("ollama:nomic-embed-text");
     expect(() => buildEmbedder({ TAFLUX_EMBEDDER: "llama" })).toThrow(/TAFLUX_EMBED_URL/);

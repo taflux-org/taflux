@@ -5,12 +5,12 @@ import { isLocale, type Locale } from "./i18n.js";
  * language, the canonical-values switch, and how long answers of the search
  * by meaning are kept.
  *
- * Recent searches are NOT among them since 2026-10-03: they live in
+ * Recent searches are NOT among them: they live in
  * `sessionStorage` and end with the tab. A search can itself be confidential
  * («Kündigung Müller»), and on a shared computer it must not outlast the
  * session (entwurf-seitenmodell.md §3.3; the same reason keeps search text
- * out of URLs and window titles). They used to sit in `localStorage` here,
- * against that reason; a list left there by an older editor is removed.
+ * out of URLs and window titles). A list an older editor left in
+ * `localStorage` is removed.
  *
  * Every access is guarded: storage may be unavailable, and a preference must
  * never stop the editor from opening.
@@ -61,8 +61,8 @@ function writeSession(key: string, value: string): void {
 
 /**
  * An unknown stored value reads as "nothing stored", so the app falls back to
- * its default. It used to be cast unchecked, and a value from a newer or
- * hand-edited browser (`fr-FR`) made `makeI18n` throw on the first render.
+ * its default. Cast unchecked, a value from a newer or hand-edited browser
+ * (`fr-FR`) would make `makeI18n` throw on the first render.
  */
 export function loadLocale(): Locale | null {
   const stored = read(STORAGE_KEYS.locale);

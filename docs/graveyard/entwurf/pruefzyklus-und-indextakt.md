@@ -1,10 +1,9 @@
 # Entwurf: Auslöser für den rollierenden Prüfzyklus, Takt für den Index
 
-*Entwurf vom 2026-11-19. Betrifft `todo.md` §B, die zwei offenen Punkte
-vor der ersten Kundeninstallation mit zwei Trust Spaces. Nachgesehen im Code
-an diesem Tag.*
+*Entwurf. Betrifft die zwei offenen Punkte
+vor der ersten Kundeninstallation mit zwei Vertrauensräumen.*
 
-*Entschieden und gebaut am selben Tag nach den Empfehlungen, mit einer
+*Entschieden und gebaut nach den Empfehlungen, mit einer
 Abweichung: Das Werkzeug `run_review_cycle` (§1.6, Punkt 4) kam gleich mit,
 nicht später. Der Entscheid steht in ADR 0023; der Text unten ist der
 Stand der Besprechung.*
@@ -20,7 +19,7 @@ Stand der Besprechung.*
 <a id="tfx-02c21e4"></a>
 ## 1. Der rollierende Prüfzyklus
 
-### 1.1 Was es gibt (nachgesehen 2026-11-19)
+### 1.1 Was es gibt
 
 - `selectDue` (`knowledge-store/src/lifecycle.ts`) findet die überfälligen
   Abschnitte: bestätigt, `stale_after` in der Vergangenheit. Die ältesten
@@ -106,7 +105,7 @@ Rückkopplung soll den Zyklus an das Prüfen binden, nicht an das Schreiben.
    ein Lauf jetzt öffnen würde, und startet ihn auf Wunsch sofort. Nützlich
    beim Einrichten, um das Intervall zu besprechen (Konzept: «gehört in das
    Einrichtungsgespräch»). Neues Werkzeug = sicherheitskritische Stelle
-   ([`arbeitsweise.md`, «Sicherheitskritische Stellen»](../arbeitsweise.md#tfx-4f13e81)), darum hier zur Bestätigung.
+   ([`arbeitsweise.md`, «Sicherheitskritische Stellen»](../../arbeitsweise.md#tfx-4f13e81)), darum hier zur Bestätigung.
 5. **Die Warteschlange** (`list_review_queue`) bleibt, wie sie ist: Was der
    Zyklus öffnet, ist unbestätigt und steht deshalb ohnehin darin, unter
    «Wiedereröffnet». Der Stichtag `since` bleibt für die Frage «was ist seit
@@ -119,18 +118,18 @@ Rückkopplung soll den Zyklus an das Prüfen binden, nicht an das Schreiben.
 
 ### 2.1 Was die Frage war
 
-`todo.md` §B und `betrieb-container.md` §11: «Ein inkrementeller
+`betrieb-container.md` §11: «Ein inkrementeller
 Schreibvorgang aktualisiert nur den Index seines eigenen Raums; die Indizes
 der anderen Dienste sind bis zum nächsten `rebuild_index` veraltet.» Wer
 wann `rebuild_index` aufruft, hatte niemand festgelegt.
 
 ### 2.2 Befund: Mit PostgreSQL ist die Frage schon gelöst
 
-Seit dem Indexdienst (ADR 0007, 2026-11-16) gilt im Compose-Betrieb:
+Seit dem Indexdienst (ADR 0007) gilt im Compose-Betrieb:
 
 - Jeder Schreibvorgang meldet seinen Commit an den Indexdienst
   (`POST /changed`). Der liest etwa 2 Sekunden später den neuen Stand und
-  aktualisiert **alle** Trust Spaces, jeden in seiner eigenen Datenbank
+  aktualisiert **alle** Vertrauensräume, jeden in seiner eigenen Datenbank
   (`indexer/indexer.ts`, `pass` und `passFor`).
 - Zusätzlich sieht er alle 5 Minuten selbst nach, für Commits, die an
   taflux vorbei entstanden sind.
@@ -139,14 +138,13 @@ Seit dem Indexdienst (ADR 0007, 2026-11-16) gilt im Compose-Betrieb:
 Damit ist kein Index länger als einige Sekunden veraltet, und die Vorfrage
 «darf ein Dienst in den Index eines Raums schreiben, den er nicht lesen
 darf?» stellt sich nicht: Nur der Indexdienst schreibt, und er darf alles
-lesen. `todo.md` §B und `betrieb-container.md` §11 beschreiben den Stand
-vor dem 2026-11-16.
+lesen.
 
 ### 2.3 Was bleibt: Betrieb mit SQLite
 
-> **Entfallen seit 2026-11-20.** SQLite gibt es nicht mehr; jeder Betrieb
+> **Entfallen.** SQLite gibt es nicht mehr; jeder Betrieb
 > hat PostgreSQL und einen Indexdienst, der allein schreibt
-> ([`entwurf/cloud-endpunkt-und-verzeichnis.md`](cloud-endpunkt-und-verzeichnis.md) §1.3, ADR 0007, 0028). Der
+> ([`entwurf/cloud-endpunkt-und-verzeichnis.md`](../../entwurf/cloud-endpunkt-und-verzeichnis.md) §1.3, ADR 0007, 0028). Der
 > Rest dieses Abschnitts und Punkt 4 in §3 beschreiben den Stand davor.
 
 Ohne PostgreSQL baut jeder Prozess seinen eigenen Index in SQLite, beim
@@ -160,17 +158,17 @@ lokalen Agenten nicht; der Agent findet bis zu einem Neustart oder
 | --- | --- |
 | (a) Takt festlegen, z. B. `rebuild_index` stündlich | Bis zu einer Stunde veraltet; ein ganzer Neuaufbau kostet bei grossen Beständen Minuten. |
 | **(b) Jeder Prozess fragt vor der Suche git nach neuen Commits** | **Empfohlen.** Vor einer Suche fragt der Server git nach dem neuesten Commit (`HEAD`). Ist es derselbe, den sein Index zuletzt gelesen hat, sucht er sofort. Ist er neu, fragt er git, welche Dateien sich seither geändert haben (`git diff` zwischen den zwei Commits), liest nur diese neu in seinen Index ein und sucht dann; so arbeitet auch der Indexdienst. Kosten: ein Aufruf von git, wenige Millisekunden. Jeder Prozess schreibt nur in seinen eigenen Index. |
-| (c) Mehrere Trust Spaces nur mit PostgreSQL erlauben | Als Regel richtig (§2.4), löst aber den Fall «Editor und lokaler Agent im selben Raum, beide mit SQLite» nicht. |
+| (c) Mehrere Vertrauensräume nur mit PostgreSQL erlauben | Als Regel richtig (§2.4), löst aber den Fall «Editor und lokaler Agent im selben Raum, beide mit SQLite» nicht. |
 
 ### 2.4 Empfehlung im Einzelnen
 
 1. **Vor einer Suche fragt der Server git nach neuen Commits und liest
    geänderte Notizen ein** (§2.3 b). Dann gibt es keinen Takt mehr, weder
    mit PostgreSQL noch mit SQLite. **Grösse:** klein bis mittel.
-2. **Doku:** Zwei Trust Spaces in einer Kundeninstallation nur mit
+2. **Doku:** Zwei Vertrauensräume in einer Kundeninstallation nur mit
    PostgreSQL und Indexdienst (`INSTALL.md`, `betrieb-container.md`). SQLite
    bleibt für Entwicklung, Tests und die Einzelperson (ADR 0016).
-3. `todo.md` §B und `betrieb-container.md` §11 nachführen.
+3. `betrieb-container.md` §11 nachführen.
 
 ### 2.5 Nebenbefund: Kommentar in `compose.yaml` stimmt nicht
 
@@ -190,6 +188,6 @@ gefunden beim Lesen.
 2. Gezählt nur, was der Zyklus selbst geöffnet hat (§1.5)?
 3. Werkzeug `run_review_cycle` für admin, jetzt oder später (§1.6, Punkt 4)?
 4. Mit SQLite fragt der Server vor einer Suche git nach neuen Commits und
-   liest geänderte Notizen ein (§2.3 b); zwei Trust Spaces nur mit
+   liest geänderte Notizen ein (§2.3 b); zwei Vertrauensräume nur mit
    PostgreSQL (§2.4, Punkt 2)?
 5. Kommentar in `compose.yaml` korrigieren (§2.5)?

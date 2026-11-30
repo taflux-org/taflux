@@ -24,7 +24,7 @@ eigenen Compose-Projektnamen (`-p`) und ihren eigenen Ordner unter
 wechseln. Gleichzeitig laufen können sie nicht: Alle brauchen die Ports
 8848 bis 8850.
 
-**Stand 2026-11-18.** Die Anleitungen und die Compose-Dateien
+**Stand.** Die Anleitungen und die Compose-Dateien
 `compose.idp.yaml`, `compose.rauthy.yaml`, `compose.keycloak.yaml` und
 `compose.portal.yaml` sind geschrieben, aber noch nie mit Docker
 gestartet worden (Docker läuft in der Umgebung nicht, in der sie

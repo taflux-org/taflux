@@ -4,12 +4,12 @@ import { useEffect, useState } from "react";
  * The key at which the editor is rebuilt from the stored text, held still
  * while the text is unsaved.
  *
- * The editor is rebuilt whenever the stored body changes, and that used to
- * include changes nobody made to this section: every write to the same file
+ * The editor is rebuilt whenever the stored body changes, also on changes
+ * nobody made to this section: every write to the same file
  * (an axis, a heading, an edge, a new section) re-serializes the Markdown,
  * and in a hand-written file that normalizes other sections too (`* x` →
  * `- x`, `__a__` → `**a**`). With unsaved text in the editor, the rebuild
- * replaced it with the stored text — gone, without any way out being taken.
+ * would replace it with the stored text — gone, without any way out being taken.
  *
  * So while the text is unsaved the key stays where it was. Once it is saved
  * or discarded, the key catches up and the editor shows what is stored.
@@ -19,11 +19,11 @@ import { useEffect, useState } from "react";
  * themself; with shared operation (milestone 5) this is a merge question,
  * not a reason to drop someone's text.
  *
- * Since 2026-11-18 that price is no longer paid silently (ADR 0019): the
+ * That price is not paid silently (ADR 0019): the
  * save sends the stored text the editing started from, and the server
  * refuses when another writer changed the section in between. The field
  * then shows both versions (`MarkdownField`). Holding the key stays right:
- * dropping the person's text was never the answer.
+ * dropping the person's text is not the answer.
  *
  * Only the body is held, never the identity: another file or section always
  * rebuilds, or one section's text would appear in another.

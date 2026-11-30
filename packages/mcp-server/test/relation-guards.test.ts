@@ -12,18 +12,15 @@ import type { ReadableBundles } from "@taflux/knowledge-store";
 
 /**
  * Which edges may arise at all (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-4062a47,
- * Teil D, decided 2026-11-26). Each guard is reached alone, refused **and**
+ * Teil D). Each guard is reached alone, refused **and**
  * admitted in the same test.
  *
  *  - D1: no exception, refinement or replacement between two rules that
- *    each hold only in their own bundle (`scope: local`). Until then only a
- *    contradiction was refused there (ADR 0036).
+ *    each hold only in their own bundle (`scope: local`).
  *  - D2: an agent proposes only what the person it acts for could confirm
- *    at the edge's owner. Until then a proposal could arise that nobody
- *    could settle.
+ *    at the edge's owner.
  *  - D3: the hint after `create_section` names only a section the edge
- *    «supersedes» could point at. Until then it named the most similar one
- *    in any readable bundle.
+ *    «supersedes» could point at.
  */
 
 const personOf = (id: keyof typeof KGI_PEOPLE): Person => ({
@@ -45,9 +42,8 @@ describe("D1: scopeAdmits", () => {
       expect(scopeAdmits(map, role, at("a/x.md"), at("b/y.md")), role).toBe(false);
       // One of them holds beyond its bundle: the rules meet.
       expect(scopeAdmits(map, role, at("a/x.md"), at("c/y.md")), role).toBe(true);
-      // Until 2026-11-27 a section's own scope counted here too (ADR 0036);
-      // since ADR 0049, point 2, only the bundle decides (tested from
-      // outside in scope-parallel.test.ts).
+      // Only the bundle decides (ADR 0049, point 2; tested from outside in
+      // scope-parallel.test.ts).
       // Within one bundle the scope says nothing.
       expect(scopeAdmits(map, role, at("a/x.md"), at("a/y.md")), role).toBe(true);
     }

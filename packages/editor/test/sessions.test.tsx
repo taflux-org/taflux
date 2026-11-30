@@ -17,8 +17,8 @@ afterEach(() => {
 });
 
 /**
- * §4.4, step 5: the review run and the quarantine run (decided 2026-10-03:
- * the closing message names «confirmed elsewhere» apart; ← onto an entry
+ * §4.4, step 5: the review run and the quarantine run (the closing message
+ * names «confirmed elsewhere» apart; ← onto an entry
  * confirmed in this run shows it, without «Confirm»; the quarantine run holds
  * quarantine entries only).
  */
@@ -318,7 +318,7 @@ describe("§4.4: the quarantine run", () => {
   });
 });
 
-describe("runs as commands («/», 2026-10-03)", () => {
+describe("runs as commands («/»)", () => {
   async function slashCommand(text: string): Promise<void> {
     render(<App adapter={withFindSections(world().adapter)} initialLocale="en-US" />);
     await screen.findByTestId("inbox-line");
@@ -368,7 +368,7 @@ describe("the match count sits above the list, not beside the field", () => {
     await waitFor(() =>
       expect(document.querySelector(".rcount")?.textContent).toBe("1 match"),
     );
-    // Both halves: in the list, and no longer in the bar beside the field.
+    // Both halves: in the list, and not in the bar beside the field.
     expect(document.querySelector(".qbar2")!.textContent).not.toMatch(
       /\d+ match/,
     );

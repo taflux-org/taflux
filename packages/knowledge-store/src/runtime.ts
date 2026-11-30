@@ -6,7 +6,7 @@ import { createHash, randomBytes } from "node:crypto";
  *
  * Production uses the real clock and `crypto.randomBytes`. `taflux demo init`
  * swaps both for a fixed, advancing clock and a seeded stream, so two runs
- * produce byte-identical trees (docs/entwurf/okf-nativ.md#tfx-0db1a28) — which is what lets the
+ * produce byte-identical trees (ADR 0068, point 13) — which is what lets the
  * demo double as the CI golden fixture.
  *
  * Module state rather than a parameter on every write path: the clock is read

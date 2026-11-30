@@ -54,7 +54,7 @@ describe("E-tools-list, E-dual-return", () => {
       "set_heading",
       "set_note_title",
       "set_relation",
-      // Since the edge note (2026-11-09): an agent gives the reason for its
+      // Since the edge note: an agent gives the reason for its
       // proposal and may revise it.
       "set_relation_note",
       "set_section_state",
@@ -360,8 +360,7 @@ describe("O-create-invariants, O-one-commit", () => {
     const NEW_FILE = "inbox/ki_allgemein_uebersicht.md";
     const TITLE =
       "Künstliche Intelligenz: Ein umfassender Überblick über die Technologie";
-    // The note's own title (since 2026-11-13 given, not copied from the
-    // heading), with a colon of its own.
+    // The note's own title, with a colon of its own.
     const NOTE_TITLE = "KI: Überblick";
     const res = await client.callTool({
       name: "create_section",

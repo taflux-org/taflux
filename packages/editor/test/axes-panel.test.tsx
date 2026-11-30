@@ -66,9 +66,8 @@ describe("AxesPanel writes through set_section_state (E-editor-writes-through-mc
     expect(calls[0]!.args["base"]).toEqual({ tier: "recommended" });
   });
 
-  // From 2026-11-23 to 2026-11-27 a choice «Holds» set the section's own
-  // scope (ADR 0036). Since ADR 0049, point 2, where a rule holds is set at
-  // its bundle only; tested the other way round, so that bringing the
+  // Where a rule holds is set at its bundle only (ADR 0049, point 2), no
+  // choice «Holds» here; tested the other way round, so that bringing the
   // choice back is a visible change (docs/arbeitsweise.md#tfx-277dd97).
   it("offers no choice where the rule holds: that is set at the bundle", () => {
     const { adapter } = fakeAdapter(() => ({ structuredContent: {} }));
@@ -274,7 +273,7 @@ describe("the Kind field commits only on purpose", () => {
     // (~20 ms) after its list closes — `setFinalFocus`, scheduled through
     // `raf`. The box must hold «Cancel» through that window, or keyboard
     // and screen-reader users end up in the field while the question is
-    // open (measured 2026-10-04; cause confirmed 2026-11-14). The wait is
+    // open. The wait is
     // real time on purpose: the restore is a timer, and this assertion
     // must run after it fired.
     await new Promise((r) => setTimeout(r, 60));

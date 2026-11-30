@@ -11,8 +11,8 @@ import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
 /**
  * The table of contents of a note page (entwurf-seitenmodell.md §4.5).
  *
- * A button, placed by the host in the sticky note header (decided
- * 2026-10-03), opens a box below it. Not modal: the
+ * A button, placed by the host in the sticky note header, opens a box below it.
+ * Not modal: the
  * focus goes in, Escape or a click beside it closes it, the page stays
  * usable. It lists every heading of the note, indented by level — right
  * here, because it always shows the whole note, so the indent never claims a
@@ -40,7 +40,7 @@ export interface TocOverlayProps {
   reviewIds: ReadonlySet<string>;
   /**
    * Sections in an open contradiction: the red «!» in a triangle stands in
-   * the clock's place (decided 2026-11-09). Such a section waits too, but
+   * the clock's place. Such a section waits too, but
    * waiting for a review is not what it needs first.
    */
   contraIds?: ReadonlySet<string>;
@@ -54,7 +54,7 @@ export function TocOverlay(props: TocOverlayProps): JSX.Element {
   const close = (): void => props.onOpenChange(false);
   // After a pick the page moves to the section. A focus set after that move
   // pulls the page back: the button sits in the sticky header inside the
-  // scrolling area, and focusing scrolls that area (checked 2026-10-03: with
+  // scrolling area, and focusing scrolls that area (with
   // the focus after the move the section ends out of view). So the focus goes
   // to the button first, then the page moves; the panel hook then finds the
   // focus placed and leaves it. `preventScroll` only as a safeguard. Escape
@@ -147,7 +147,7 @@ export function TocOverlay(props: TocOverlayProps): JSX.Element {
  * Where the box opens: below the button, held in the window. The button sits
  * beside the path and scrolls away with the note; opened by Alt+I further
  * down, a box placed in the page would pull the note back to the top when
- * the focus goes in (seen 2026-11-09). So the box is fixed to the window,
+ * the focus goes in. So the box is fixed to the window,
  * below the button or, if that is out of view, just below the note's line
  * that stays.
  */
@@ -212,8 +212,8 @@ export function TocList(
                 )}
                 {active && <span className="sr-only">{t("toc.inWork")}</span>}
                 {/* Fixed slots on the right, so the marks of all rows line
-                  up (2026-11-09: words of different length, one row with
-                  two, looked torn apart). The words are in the legend
+                  up (words of different length, one row with two, would
+                  look torn apart). The words are in the legend
                   below and in the tooltip. */}
                 <span className="marks">
                   {anyReview && (
@@ -283,8 +283,8 @@ export function TocList(
 }
 
 /**
- * The outline as a column beside the note, on screens wide enough for it
- * (decided 2026-11-09). Always there, so one sees while scrolling where one
+ * The outline as a column beside the note, on screens wide enough for it.
+ * Always there, so one sees while scrolling where one
  * is; below that width the button beside the path opens the same list.
  */
 export function TocSide(

@@ -13,12 +13,11 @@ import { NullAuditLog } from "../src/audit.js";
 import { Indexer } from "../src/indexer/indexer.js";
 
 /**
- * The spaces and the directory write at the same time (ADR 0057, decided
- * 2026-11-29); each space in its own transaction, as before. Decided with
- * it: a space whose writing fails does not stop the others. They and the
+ * The spaces and the directory write at the same time (ADR 0057); each space in
+ * its own transaction. A space whose writing fails does not stop the
+ * others. They and the
  * directory finish, the pass fails with that error, and the next pass
- * writes the failed space (its marker stayed). Until then the spaces after
- * the failed one were not written at all.
+ * writes the failed space (its marker stayed).
  *
  * Both sides: the failed space is not written (its marker stays, the
  * error reaches the caller), and the other space and the directory are
@@ -26,17 +25,16 @@ import { Indexer } from "../src/indexer/indexer.js";
  * and the consistency check finds no difference.
  *
  * And the bound (`PARALLEL_WRITE_NOTES`): below it the spaces write at the
- * same time, above it one after another, as before — the rows of every
- * space are held until they write, which costs memory with large
- * repositories. Since ADR 0067 the bound holds for every pass but a full
- * one: a full pass writes in portions, every space at the same time.
+ * same time, above it one after another — the rows of every space are
+ * held until they write, which costs memory with large repositories. The
+ * bound holds for every pass but a full one: a full pass writes in
+ * portions, every space at the same time (ADR 0067).
  *
- * Rewritten 2026-11-30 (ADR 0067): the first pass into empty databases is
- * a full pass and no longer calls `applyChanges`. The failing space now
- * fails where both ways write its sections (`insertRows`), in the second
- * portion, so a space that had written part of its rows is shown to roll
- * back; the bound is shown with «Neu einlesen» for every bundle (a small
- * pass that reads every note) instead of «Index neu bauen».
+ * The first pass into empty databases is a full pass and does not call
+ * `applyChanges`. The failing space fails where both ways write its
+ * sections (`insertRows`), in the second portion, so a space that had
+ * written part of its rows is shown to roll back; the bound is shown with
+ * «Neu einlesen» for every bundle (a small pass that reads every note).
  */
 
 const PG_URL = testPgUrl();
@@ -140,7 +138,7 @@ describe("spaces and directory write at the same time (ADR 0057)", () => {
     const indexer = newIndexer(undefined, 3);
     const head = execSync("git rev-parse HEAD", { cwd: root, encoding: "utf8" }).trim();
     const marker = (url: string) => markerIn(url, "taflux_meta");
-    // The most closed space (written first before ADR 0057) fails, in its
+    // The most closed space fails, in its
     // second portion.
     const proto = PostgresVecIndex.prototype as unknown as { insertRows: (...a: unknown[]) => Promise<void> };
     const insert = proto.insertRows;

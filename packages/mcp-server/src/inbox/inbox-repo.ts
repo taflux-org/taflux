@@ -13,7 +13,7 @@ import { isKnowledgeFile } from "../operations/notes.js";
 import { isMetaPath } from "./meta-paths.js";
 
 /**
- * The inbox repository of a filtering trust space (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-8e619be, Schritt 8, 2026-11-20): a git repository of its
+ * The inbox repository of a filtering trust space (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-8e619be, Schritt 8): a git repository of its
  * own, holding only the files its endpoint created, every section in
  * quarantine. The endpoint writes there instead of into the main
  * repository; the editor backend takes each new file over from inside

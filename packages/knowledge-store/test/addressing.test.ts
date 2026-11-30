@@ -232,8 +232,7 @@ describe("the generated index.md", () => {
     expect(out.markdown).toContain("(metrics/revenue.md)");
   });
 
-  // Until 2026-11-18 the index listed «# Included bundles». Inclusions are
-  // retired (ADR 0017); the list is not written, even for a bundle whose
+  // No «# Included bundles» list (ADR 0017), not even for a bundle whose
   // manifest still carries the key (it is not read at all).
   it("names no included bundles: inclusions are retired", () => {
     const out = generateBundleIndex({

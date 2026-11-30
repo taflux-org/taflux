@@ -14,8 +14,8 @@ import {
 } from "@taflux/knowledge-store";
 
 /**
- * Who a tool call is attributed to, while it runs (decided 2026-11-17;
- * docs/entwurf/anmeldung.md, «Nachvollziehbarkeit»).
+ * Who a tool call is attributed to, while it runs (docs/entwurf/anmeldung.md,
+ * «Nachvollziehbarkeit»).
  *
  * WHO sets it: `registerTools` (tools.ts), once per tool call, when a person
  * is signed in — inside the write lock for a writer, so the settings read
@@ -81,7 +81,7 @@ export function personActor(person: Person): string {
 
 /**
  * The actor written to `verified[].by` and `reopened.by`: always the
- * signed-in person, whatever `git_author` says (decided 2026-11-17: a
+ * signed-in person, whatever `git_author` says (a
  * confirmation without a name confirms nothing). Undefined without sign-in:
  * then the operator, as before.
  */
@@ -92,8 +92,8 @@ export function verifierActor(): string | undefined {
 
 /**
  * The name written to `last_change.by` (ADR 0020, four-eyes principle):
- * the person, or with `git_author: role` a pseudonym of her (decided
- * 2026-11-18). That setting keeps persons out of the repository apart from
+ * the person, or with `git_author: role` a pseudonym of her. That setting keeps
+ * persons out of the repository apart from
  * confirmations; `last_change` is written on every save, so a name there
  * would undo the setting. The pseudonym still lets the confirmation check
  * tell whether the confirmer is the author: four-eyes.ts passes both forms

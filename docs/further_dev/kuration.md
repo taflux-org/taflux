@@ -1,6 +1,6 @@
 # Kuration: über Bundle-Grenzen lesen, um Widersprüche aufzulösen
 
-Stand 2026-11-18: zurückgestellt, nicht gebaut. Entschieden mit ADR 0019.
+Stand: zurückgestellt, nicht gebaut. Entschieden mit ADR 0019.
 
 ## Was das Konzept vorsah
 

@@ -126,8 +126,8 @@ function humanOnly(actor: Actor): void {
  * (`human:<id>`): signed in, or the single person of the editor endpoint
  * (ADR 0016, `TAFLUX_SINGLE_PERSON_*`; no sign-in there). Without a person
  * the entry would name nobody, and it is exported as a person's review:
- * refused (fail-closed), with the way to a person (decided 2026-11-26,
- * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7). An agent
+ * refused (fail-closed), with the way to a person
+ * (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7). An agent
  * endpoint never has one.
  */
 export function exceptionPerson(): string {
@@ -327,8 +327,8 @@ export async function listExceptionRequestsOp(
     directory?: Directory | undefined;
     onShown?: (shown: { exception: string; target: string }[]) => Promise<void>;
     /**
-     * Only the number waiting, for the start page (E3b, decided
-     * 2026-11-27, Entscheid 16): no item, so nothing is shown and nothing
+     * Only the number waiting, for the start page (E3b, Entscheid 16): no item,
+     * so nothing is shown and nothing
      * goes into the audit log.
      */
     countOnly?: boolean;
@@ -368,7 +368,7 @@ export async function listExceptionRequestsOp(
         if (e.type !== exception || !e.approval || e.state === "removed") continue;
         const ref = refOfEdge(e, file);
         if (!ref) continue;
-        // Within a bundle too since 2026-11-27 (ADR 0048, point 4): an
+        // Within a bundle too (ADR 0048, point 4): an
         // exception there carries an approval as well, and it lapses.
         const tBundle = ref.bundleId ?? own.bundle_id;
         if (!ids.has(tBundle)) continue;
@@ -484,7 +484,7 @@ export async function decideExceptionOp(
 
   // The exception: found by its bundle and id, not by a path she gives.
   const sRef = parseRef(args.exception, "", undefined);
-  // Since 2026-11-27 also within the rule's bundle (ADR 0048, point 4).
+  // Also within the rule's bundle (ADR 0048, point 4).
   if (!sRef?.bundleId) throw missing();
   const across = sRef.bundleId !== tRef.bundleId;
   const sFile = (await resolveRef({ fs, bundles, index }, sRef)).file;
@@ -622,7 +622,7 @@ export async function holdingConfirmations(
 
 /**
  * The status of one exception edge `e` of section `sectionId` in `file`,
- * worked out from both files as they are now (E3a, decided 2026-11-27,
+ * worked out from both files as they are now (E3a,
  * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7, Entscheid 10).
  * `target_current` is false when the rule cannot be found or is no longer
  * current; its fingerprint then matches no approval (fail-closed).
@@ -678,7 +678,7 @@ export interface LapsedExceptionsResult {
 export const LAPSED_EXCEPTIONS_MAX = 200;
 
 /**
- * `list_lapsed_exceptions` (E3a, decided 2026-11-27,
+ * `list_lapsed_exceptions` (E3a,
  * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7, Entscheide 3
  * and 11): the exceptions across bundles, stored in files where the asker
  * holds `confirmer`, that no longer hold — lapsed since a text changed,
@@ -766,8 +766,7 @@ export async function listLapsedExceptionsOp(
  *
  * With four eyes in the rule's bundle only the request (ADR 0050): she
  * may not approve what she asked for, as on the way over decide_exception
- * (`exception_four_eyes`). Until 2026-11-27 she wrote both here, and the
- * four eyes of the rule's bundle held only on the other way. The rule
+ * (`exception_four_eyes`). The rule
  * holds until someone else approves (`exceptionStatus`: requested).
  */
 export function approvalByResolving(

@@ -5,7 +5,7 @@ import { join } from "node:path";
 /**
  * Tripwire: every query that reads sections from the search index keeps to
  * the readable bundles — or stands on the list below, with its reason
- * (ADR 0022, decided 2026-11-19).
+ * (ADR 0022).
  *
  * Why a test and not the database: Row-Level Security (RLS) would make
  * PostgreSQL refuse rows of bundles the asker may not read, also when a
@@ -15,11 +15,9 @@ import { join } from "node:path";
  * not read. This test turns that mistake into a red test before it ships.
  *
  * What it reads: every source file of every package (`packages/<name>/src` and
- * `packages/<name>/scripts`, TypeScript and JavaScript; not tests). Until
- * 2026-11-19 (same day, second step) it read only `postgres-index.ts` and
- * `sqlite-index.ts`; a query in another file went unseen. Every SQL text
- * that SELECTs from the section tables (`docs`; in SQLite also `fts` and
- * `vec`) must carry a bundle filter (`bundle_id … ANY` / `bundle_id … IN`,
+ * `packages/<name>/scripts`, TypeScript and JavaScript; not tests), so a
+ * query in another file is not missed. Every SQL text that SELECTs from
+ * the section tables (`docs`) must carry a bundle filter (`bundle_id … ANY` / `bundle_id … IN`,
  * or the shared `bundleCondition(…)`), or lie in a method named in
  * ALLOWED for that file. A method on the list that no longer reads without
  * a filter fails the test too, so the list cannot grow stale.
@@ -30,11 +28,9 @@ import { join } from "node:path";
  */
 
 const PACKAGES = join(import.meta.dirname, "..", "..");
-// Until 2026-11-20 also "retrieval/src/sqlite-index.ts", with its own list
-// below; SQLite is gone (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69).
 const INDEX_FILES = [
   "retrieval/src/postgres-index.ts",
-  // The directory (Teil C, Schritt 6, 2026-11-20): its tables count as
+  // The directory (Teil C, Schritt 6): its tables count as
   // reading sections too (READS_SECTIONS).
   "retrieval/src/catalog.ts",
 ];
@@ -177,14 +173,14 @@ interface Finding {
 }
 
 // Also a schema named by a template expression (`${x}.notes`): the
-// consistency check's comparison names its tables so (found 2026-11-21).
+// consistency check's comparison names its tables so.
 const READS_SECTIONS =
   /\bSELECT\b[\s\S]*?\b(?:FROM|JOIN)\s+(?:docs|fts|vec|(?:catalog|\$\{[^}]+\})\.(?:notes|sections|links|section_terms))\b/i;
 const HAS_FILTER =
   /bundle_id[^\n]*\b(?:ANY|IN)\b|\$\{\s*bundleCondition\(/i;
 /**
- * String literals: template, double and single quotes. Single quotes were
- * not read until 2026-11-19; a query written in them went unseen.
+ * String literals: template, double and single quotes, so a query written
+ * in single quotes is not missed.
  */
 const LITERAL =
   /`(?:[^`\\]|\\[\s\S])*`|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/g;

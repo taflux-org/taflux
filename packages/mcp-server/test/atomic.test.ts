@@ -52,7 +52,7 @@ describe("§9.2 S-atomic (write atomicity)", () => {
   });
 
   // Was: "one successful write commits .md and creates sidecar together when
-  // absent". There is one file now (E1): text and header land in one commit,
+  // absent". There is one file now (ADR 0068, point 1): text and header land in one commit,
   // and nothing else does.
   it("real git: one successful write commits text and header in one file, one commit", async () => {
     const fs = new BundleFileSystem(bundle.root);

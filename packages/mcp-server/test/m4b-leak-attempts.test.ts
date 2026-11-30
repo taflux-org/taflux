@@ -298,9 +298,7 @@ describe("leak attempts against the open endpoint", () => {
 
   it("the endpoint's own database never held the text", async () => {
     // Behind the API entirely: read the raw tables of the cloud database the
-    // index service filled for this tree. Absence, not filtering. Until
-    // 2026-11-20 the test built a SQLite cloud index itself; the database
-    // read now is the one the cloud endpoint reads.
+    // index service filled for this tree. Absence, not filtering.
     await cloud.client.callTool({
       name: "search_knowledge",
       arguments: { query: "Kündigung" },

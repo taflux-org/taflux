@@ -87,7 +87,7 @@ export function quarantineFor(
   ctx: ToolContext,
 ): { clientId: string; editorBaseUrl?: string; newFileOnly?: boolean } | undefined {
   // An endpoint with an inbox repository: every new note in quarantine,
-  // written once (2026-11-20, Schritt 8).
+  // written once (Schritt 8).
   if (ctx.inbox) {
     return {
       clientId: ctx.inbox.clientId,

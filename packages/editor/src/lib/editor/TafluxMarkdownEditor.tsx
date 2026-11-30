@@ -401,7 +401,7 @@ export const TafluxMarkdownEditor = forwardRef<
 });
 
 /**
- * Shown while the cursor is in a link (2026-11-09): where it points, and the
+ * Shown while the cursor is in a link: where it points, and the
  * two things one may want — another target, or no link (the text stays).
  * Milkdown shows a link as plain underlined text and offers neither. Taking
  * a link out also takes out the «mention» it makes, on save.

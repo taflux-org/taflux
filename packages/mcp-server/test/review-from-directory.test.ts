@@ -20,7 +20,7 @@ import { listInboxOp, listReviewQueueOp, type ReviewQueueResult } from "../src/o
 import { confirmedBy, noteText, copyKgiRepo, KGI_ALL } from "./helpers.js";
 
 /**
- * The review list from the directory (Schritt 10, decided 2026-11-21):
+ * The review list from the directory (Schritt 10):
  * the index service stores per section what the list shows
  * (`catalog.sections.review`), so the list reads no file but the inbox
  * notes and the files changed since the directory's marker. It must give
@@ -223,8 +223,7 @@ describe("the review list from the directory", () => {
         // Nothing outside the readable bundles comes from the directory.
         expect(now.withheld_imports, id).toBe(old.withheld_imports);
         // A page of what the person may read: the limit counts readable
-        // items only (until 2026-11-23 the tool cut first and filtered
-        // after, so a page came out short), the held-back imports stay
+        // items only, the held-back imports stay
         // counted over every bundle (`readable`), as the tool counts them.
         const everyone = await listReviewQueueOp(fs, {});
         for (const limit of LIMITS) {

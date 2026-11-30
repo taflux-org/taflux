@@ -96,9 +96,6 @@ mkdir -p ~/models/qwen3
 Fehlt der Ordner `~/models/qwen3`, sind auch die Modelle noch nicht da:
 zuerst [`betrieb-container.md`](../betrieb-container.md) §2a.
 
-*Bis 2026-11-19 fehlte dieser Schritt hier; er stand nur in
-[`betrieb-container.md`](../betrieb-container.md) §2a.*
-
 Danach bei jeder Vorführung, je in einem eigenen Terminal:
 
 ```bash
@@ -109,7 +106,7 @@ llama-server -m ~/models/qwen3/Qwen3-Embedding-4B-Q8_0.gguf \
   --cors-origins https://gesperrt.invalid --no-cors-credentials
 ```
 
-Der Reranker ist seit 2026-11-26 Qwen3-Reranker-4B; er liest nur in der
+Der Reranker ist Qwen3-Reranker-4B; er liest nur in der
 Suche der Agenten, nicht im Editor
 ([ADR 0045](../adr/0045-reranker-4b-nur-fuer-agenten.md)). Wer ihn noch
 nicht hat, wandelt ihn um wie in [`betrieb-container.md`](../betrieb-container.md)

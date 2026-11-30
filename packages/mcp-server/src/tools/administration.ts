@@ -324,10 +324,9 @@ export function registerAdministrationTools(
     },
     async (args) => {
       try {
-        // The endpoint writes no index (since 2026-11-20 none does): «neu
-        // einlesen» asks the index service, which reads everything again
-        // (vectors only where the model input changed). Until 2026-11-20 an
-        // endpoint without a service rebuilt its own index here.
+        // The endpoint writes no index (none does): «neu einlesen» asks the
+        // index service, which reads everything again (vectors only where
+        // the model input changed).
         if (!ctx.indexer) {
           throw new Error("no index service configured for this endpoint");
         }
@@ -340,15 +339,13 @@ export function registerAdministrationTools(
         // A filtering endpoint is told about its own space only. The service
         // reads every space; the number of sections in a more closed one is
         // itself something the filtering space must not learn (how much
-        // secret material there is). Finding 2026-11-20: behind the index
-        // service (since 2026-11-16) the cloud endpoint got every space's
-        // count here. Before, it rebuilt only its own index.
+        // secret material there is).
         const mine = ctx.spaces ? await ctx.spaces.space() : undefined;
         const filtering = mine !== undefined && isFilteringSpace(mine);
         if (filtering) {
           report.spaces = report.spaces.filter((r) => r.space === mine.name);
         }
-        // `files` and `sections` as before 2026-11-20, from the first space
+        // `files` and `sections` from the first space
         // listed (the most closed one this endpoint may see): callers that
         // read the old result keep their meaning — notes read, sections
         // indexed.
@@ -538,13 +535,12 @@ export function registerAdministrationTools(
     },
   );
 
-  // Description fixed 2026-11-17: it said `readers` could only narrow the
+  // The description must not say `readers` could only narrow the
   // parent's and that readers of a bundle also read its ancestors, and that
-  // omitted readers meant the parent's. All three were left from nested
-  // bundles; bundles do not nest (`tree_nested`), folder paths carry no
-  // permission, and omitted readers are `everyone` (createBundleOp). An
-  // agent reading the old text could have reasoned about permissions that
-  // do not exist.
+  // omitted readers meant the parent's: bundles do not nest
+  // (`tree_nested`), folder paths carry no permission, and omitted readers
+  // are `everyone` (createBundleOp). An agent reading such a text could
+  // reason about permissions that do not exist.
   reg(
     "create_bundle",
     {

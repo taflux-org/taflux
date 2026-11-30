@@ -246,9 +246,8 @@ export function registerOverviewListTool(reg: RegisterTool, ctx: ToolContext): v
 }
 
 /**
- * The notes in an inbox (Aufgabe C, decided 2026-11-23): for the editor's
- * bundle tree and the window «Einordnen», which until then asked
- * `list_review_queue` and used only its `inbox`. People only, like the
+ * The notes in an inbox: for the editor's bundle tree and the window
+ * «Einordnen». People only, like the
  * other lists of the editor: agents keep learning of the inbox through
  * `list_review_queue`, unchanged.
  */
@@ -278,9 +277,9 @@ export function registerInboxTool(reg: RegisterTool, ctx: ToolContext): void {
 }
 
 /**
- * The open edges the asker may decide (C5, decided 2026-11-26,
+ * The open edges the asker may decide (C5,
  * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0): for the
- * editor's line «Verknüpfungen zu bestätigen» and its window. People only,
+ * editor's line «Kanten zu bestätigen» and its window. People only,
  * like the editor's other lists: an agent cannot decide an edge.
  */
 export function registerEdgeProposalsTool(reg: RegisterTool, ctx: ToolContext): void {

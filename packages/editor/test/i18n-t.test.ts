@@ -5,8 +5,7 @@ import { makeI18n } from "../src/lib/i18n.js";
  * `t(key, params)` with named parameters typed from `en-US.json`. The
  * `@ts-expect-error` lines are the actual assertions: `pnpm typecheck` fails
  * if any of them stops being an error, i.e. if the compiler no longer catches
- * a wrong key or wrong parameters. Before the JSON files, `t` took positional
- * arguments typed from the English functions; the guarantees are the same.
+ * a wrong key or wrong parameters.
  */
 
 const en = makeI18n("en-US");

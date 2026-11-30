@@ -151,8 +151,8 @@ function scrollTo(id: string): void {
 }
 
 /**
- * Wide enough for the outline as a column beside the note (≥ 1400 px,
- * decided 2026-11-09). Below that, the button beside the path opens it.
+ * Wide enough for the outline as a column beside the note (≥ 1400 px). Below
+ * that, the button beside the path opens it.
  */
 function useWide(): boolean {
   const query = "(min-width: 1400px)";
@@ -275,12 +275,11 @@ function Shell(props: {
   /**
    * Whether the selected section is in work (editor, axes, relations) or
    * only scrolled to. A note opened from a list or a search is read first
-   * (decided 2026-11-09: «immer ist ein Abschnitt zum Bearbeiten geöffnet»);
+   * («immer ist ein Abschnitt zum Bearbeiten geöffnet»);
    * the pen, the heading or «Edit» take a section into work, Escape or
-   * «Close» hand it back. A review run opens its entries for reading too
-   * (decided 2026-11-09, built 2026-11-11): the entry stands open as a review
-   * block with «Confirm and continue»; work only by «Edit». Before, the
-   * entry opened in work, and «Confirm» stood at its bottom.
+   * «Close» hand it back. A review run opens its entries for reading too:
+   * the entry stands open as a review
+   * block with «Confirm and continue»; work only by «Edit».
    */
   const [editing, setEditing] = useState(false);
   const wide = useWide();
@@ -300,7 +299,7 @@ function Shell(props: {
   const [filing, setFiling] = useState(false);
   /** The note «File…» was pressed in; the filing window starts there. */
   const [filingStart, setFilingStart] = useState<string | undefined>(undefined);
-  /** «Verknüpfungen zu bestätigen»: its window (EdgeProposals.tsx, C5). */
+  /** «Kanten zu bestätigen»: its window (EdgeProposals.tsx, C5). */
   const [deciding, setDeciding] = useState(false);
   /** «Ausnahmen zu genehmigen» and «… gelten nicht mehr»: their windows (E3b). */
   const [approving, setApproving] = useState(false);
@@ -420,12 +419,11 @@ function Shell(props: {
     }
     if (page === "start") return;
     // A review run's entry takes the focus itself, on its own heading
-    // (decided 2026-11-09, §6.7: «hat den Fokus»): the note panel does that,
+    // (§6.7: «hat den Fokus»): the note panel does that,
     // and the title focused here as well would take it away again.
     if (page === "note" && ctxRef.current === "review") return;
     const timer = window.setTimeout(() => {
-      // A note page's heading sits in its sticky group (variant E; since
-      // 2026-11-13 small, after the path); a quarantine entry's in its own
+      // A note page's heading sits in its sticky group (variant E; small, after the path); a quarantine entry's in its own
       // head.
       const h1 = document.querySelector<HTMLElement>(
         ".workbody.page .notehead h1, .workbody.page .dhead h1",
@@ -440,7 +438,7 @@ function Shell(props: {
 
   // §7 names the window title, e.g. «aaa — Ergebnisse — taflux». It carries
   // no search text: browsers keep the title of every history entry in their
-  // own history (checked 2026-10-03: Chromium's «History» database holds the
+  // own history (Chromium's «History» database holds the
   // title of a hash entry), synced and kept past the session — exactly what
   // §2.1 keeps search text away from. A deviation from §7 as written; the
   // context alone is no secret.
@@ -476,9 +474,7 @@ function Shell(props: {
     [listQ],
   );
   // The result list and the review list come from the server, one page at
-  // a time (Schritt 10, Stufe 2, 2026-11-21). Until then both were worked
-  // out here from every note loaded at start: `rowsOf` / `reviewRows`, then
-  // `applyQuery`, and the lines on precedence by `precedenceBriefs`.
+  // a time (Schritt 10, Stufe 2).
   //
   // The list answers the text sent, ranked by meaning; the search panel
   // shows the literal hits of the text typed, at every key stroke
@@ -519,7 +515,7 @@ function Shell(props: {
     const byMeaning = (r: Row): boolean => found.meaningRows.has(`${r.file}#${r.id}`);
     return { rows: shown.filter((r) => !byMeaning(r)), similarRows: shown.filter(byMeaning) };
   }, [allRows, mixed, showAllMixed, found.compact, found.meaningRows]);
-  // The lines on precedence under each hit (2026-11-19), from the server.
+  // The lines on precedence under each hit, from the server.
   const precedence = found.precedence;
   const quarantineOf = useCallback(
     (query: ParsedQuery) => {
@@ -542,8 +538,7 @@ function Shell(props: {
   const typedQrows = useMemo(() => quarantineOf(parsed), [quarantineOf, parsed]);
 
   // The folder tree, the number of notes, the kinds and the notes with
-  // text written past taflux: from the server since Schritt 10, Stufe 3.
-  // Until then counted here over every note loaded at start.
+  // text written past taflux: from the server (Schritt 10, Stufe 3).
   const overview = useOverview(adapter, {
     reload: listReload,
     ownWrite: listAfterOwnWrite,
@@ -553,8 +548,7 @@ function Shell(props: {
   const folders = useMemo(() => folderTree(overview?.folders ?? []), [overview]);
   const kinds = overview?.kinds ?? [];
 
-  // From the server since Schritt 10 (until then the length of the whole
-  // review list, loaded at start and after every save).
+  // From the server (Schritt 10).
   const pendingReview = overview?.review.waiting ?? 0;
   const withheldImports = overview?.review.withheld_imports ?? 0;
   const inboxCount = overview?.review.inbox ?? 0;
@@ -586,7 +580,7 @@ function Shell(props: {
           title: r.title,
           sub: `${r.noteTitle} · ${r.folder}#${r.id}`,
           // A quarantined section is in no index and waits for a person: say
-          // so here too, not «open · current» (found 2026-11-09).
+          // so here too, not «open · current».
           right: r.state.quarantine
             ? `${t("ctx.quarantine")} · ${t("mark.noIndex")}`
             : `${valueLabel("reviewed", r.derived.trust)} · ${valueLabel("validity", r.state.validity)}`,
@@ -610,7 +604,7 @@ function Shell(props: {
       const currentFile = noteFileRef.current;
       const here = current?.id === id && currentFile === file;
       // Taking into work is an act of its own; everything else opens to
-      // read — since 2026-11-11 a step of a review run too (it was in work).
+      // read, a step of a review run too.
       const toEdit = intent === "focus-section" || intent === "create-section";
       // A run's entry is brought wholly into view by the note panel, which
       // knows how tall its review block is (`runSectionId`); centring it
@@ -751,8 +745,7 @@ function Shell(props: {
   // ---- §4.4: review and quarantine runs ----------------------------------
   // What still waits now. A run's entries are checked against it: one that
   // left the list without the person (confirmed in another window, by an
-  // agent) is skipped by ← → and counted apart at the end. Since Schritt
-  // 10 the run asks the server for its own entries after every reload
+  // agent) is skipped by ← → and counted apart at the end. The run asks the server for its own entries after every reload
   // (`find_sections` with `sections`), not the whole list; an entry not
   // asked about yet came from the list just now and counts as waiting.
   const [runCheck, setRunCheck] = useState<{
@@ -817,7 +810,7 @@ function Shell(props: {
     (s.kind === "review" ? reviewWaits(key) : quarantineOpen.has(key));
   /**
    * Where ← → may stop: what still waits, and — in review — what the person
-   * confirmed in this run (shown, without «Confirm»; decided 2026-10-03). A
+   * confirmed in this run (shown, without «Confirm»). A
    * quarantine entry dealt with is gone, so there is nothing to show.
    */
   const reachable = (s: NavSession, key: string): boolean =>
@@ -843,7 +836,7 @@ function Shell(props: {
       setSession(s);
     }
   };
-  /** The closing message, counted apart (decided 2026-10-03). */
+  /** The closing message, counted apart. */
   const [endNote, setEndNote] = useState<string | null>(null);
   useEffect(() => {
     if (page !== "list") setEndNote(null);
@@ -898,7 +891,7 @@ function Shell(props: {
 
   // A review run holds the entries of the list loaded when it started (100
   // a page, Entscheid 31). On reaching the last of them it asks the server
-  // for the next ones of the same list and goes on (decided 2026-11-21).
+  // for the next ones of the same list and goes on.
   // From the first page again, not from an offset: entries confirmed in
   // the run have left the list, so an offset would skip as many.
   const extendingRun = useRef<string | null>(null);
@@ -974,7 +967,7 @@ function Shell(props: {
   /**
    * The waiting sections of the open note with their queue row, in every
    * view: the reading view labels them by category and counts them at the
-   * top (2026-11-11). Before, only the review view had the rows.
+   * top.
    */
   // The note's queue rows, joined with the note itself; whether a
   // contradiction touches a section comes from the server with the note.
@@ -1073,7 +1066,7 @@ function Shell(props: {
   );
 
   // A link to a section in a text being read: show that section, wherever
-  // it lives (2026-11-09).
+  // it lives.
   const followLink = (sectionId: string): void => {
     if (note?.sections.some((x) => x.id === sectionId)) {
       jump(note.file, sectionId, "follow-edge");
@@ -1137,7 +1130,7 @@ function Shell(props: {
     }
     if (ctx !== "quarantine" && note && sel) {
       // The outline button: at the right end of the head's row, where the
-      // run's buttons are (2026-11-13; before beside the path, where it was
+      // run's buttons are (before beside the path, where it was
       // not looked for). An outline of one entry shows nothing the page
       // does not already: neither button nor column then.
       const tocButton =
@@ -1175,7 +1168,7 @@ function Shell(props: {
                 />
               ) : undefined
             }
-            // In a run too, since its entries open for reading (2026-11-11).
+            // In a run too, since its entries open for reading.
             onStopEditing={() => guard(() => setEditing(false))}
             onFinishEditing={() => setEditing(false)}
             waitingIds={tocReview}
@@ -1186,12 +1179,12 @@ function Shell(props: {
             edgeBriefs={briefs}
             searchTargets={searchTargets}
             // Variant E: the sticky group at the top of the note's scrolling
-            // area — app bar, then the one line that stays (2026-10-03).
-            // 2026-11-13: the file's lines (path, title, outline, «Move…»)
+            // area — app bar, then the one line that stays.
+            // The file's lines (path, title, outline, «Move…»)
             // join the group, in the row of the link back, so the outline
             // is in reach wherever one is.
             stickyHead={(fileLine) => (
-              // B2 (2026-11-13): one row, no app bar above it. At its start
+              // B2: one row, no app bar above it. At its start
               // the way back, or the brand when there is none (a direct
               // link); its buttons at the end.
               <div className="notehead" ref={noteHead}>
@@ -1333,7 +1326,7 @@ function Shell(props: {
     // (still the note page), and when the list came it did not run again:
     // the list started at 0, and the note's row brought into view
     // («nearest») left it at the row's edge instead of where one left
-    // (measured 2026-11-25: 5 to 11 of 20 runs).
+    // (5 to 11 of 20 runs).
   }, [started, entryKey, listLength, page]);
 
   /**
@@ -1371,8 +1364,8 @@ function Shell(props: {
   };
 
   // Enter always searches, even with one hit; a hit opens by choosing it in
-  // the search panel (↓ then Enter) or in the list (decided 2026-11-24,
-  // docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-341cf45).
+  // the search panel (↓ then Enter) or in the list
+  // (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-341cf45).
 
   /**
    * §4.3: which hit the bar stands on. It starts at the section opened and
@@ -1407,8 +1400,8 @@ function Shell(props: {
     showSection(id);
   };
 
-  // §4.5: the table of contents. Alt+I opens and closes it (decided
-  // 2026-10-03; `e.code`, since Option+I is a dead key on a Mac), not in a
+  // §4.5: the table of contents. Alt+I opens and closes it (`e.code`, since
+  // Option+I is a dead key on a Mac), not in a
   // text field or the editor — Escape leaves the text first.
   const [tocOpen, setTocOpen] = useState(false);
   /** The sticky group of a note page (variant E). */
@@ -1426,7 +1419,7 @@ function Shell(props: {
     return () => document.removeEventListener("keydown", onKey);
   }, [page]);
 
-  // §10.1, decided 2026-10-03: Alt+↑ / Alt+↓ move the match bar. Not where
+  // §10.1: Alt+↑ / Alt+↓ move the match bar. Not where
   // the keys mean something else: in a text field, a select (Alt+↓ opens it)
   // or the editor (Option+↑/↓ moves by paragraph on a Mac). Read off
   // `e.code`, not `e.key`: with Option held, a Mac keyboard reports other
@@ -1487,7 +1480,7 @@ function Shell(props: {
   /**
    * One page of the review stack as it stands, without words or filters:
    * for a run started from the command mode, and for a run that has come
-   * to the end of what it holds (Schritt 10, decided 2026-11-21).
+   * to the end of what it holds (Schritt 10).
    */
   const reviewPage = async (offset: number, withQuery = false): Promise<Row[]> => {
     const res = await adapter.callTool("find_sections", {
@@ -1503,14 +1496,14 @@ function Shell(props: {
   };
 
   /**
-   * Runs started from the command mode («/», 2026-10-03): the first waiting
+   * Runs started from the command mode («/»): the first waiting
    * entry, opened as the start of a run over the whole stack — what «Review
    * stack waiting — Open» leads to, one step further. Only when something
    * waits.
    */
   const startReviewRun = async (): Promise<void> => {
     // The stack's first page from the server (Stufe 4); the run loads more
-    // when it gets to the end of what it has (decided 2026-11-21).
+    // when it gets to the end of what it has.
     const stack = await reviewPage(0);
     const first = stack[0];
     if (!first) return;
@@ -1572,7 +1565,7 @@ function Shell(props: {
           },
         ]
       : []),
-    // What hides in the settings, findable by its name (2026-10-03).
+    // What hides in the settings, findable by its name.
     ...SETTINGS_CATEGORIES.map((c) => ({
       id: `set-${c}`,
       group: "settings" as const,
@@ -1693,25 +1686,20 @@ function Shell(props: {
     );
 
   /**
-   * Variant E (decided 2026-10-03): on a note page the app bar, the link
+   * Variant E: on a note page the app bar, the link
    * back, the file, the run or match bar and the outline button form one
    * group at the top of the note's scrolling area. Quarantine and file pages
    * keep the plain layout.
    *
-   * The whole group stays (decided 2026-11-13). Until then the app bar
-   * scrolled away and glided back on scrolling up («quick return»), and a
-   * jump took it away for good; its place stayed empty above the note, so
-   * the gap under the head was large after a jump and right otherwise, and
-   * on a short note the bar vanished and came back at a touch of the wheel.
+   * The whole group stays.
    * Its 48 px are not worth that. The head's height goes to CSS instead.
    */
   const noteHeadInside = page === "note" && note !== null && !unknownSection;
   useHeadHeight(noteHead, noteHeadInside, noteFile);
   /**
-   * The results page's view and search: since 2026-11-13 in the app bar's
-   * own row, between the brand and the buttons (before, a second row of its
-   * own below the bar). View and search text define the result together, so
-   * they still sit side by side.
+   * The results page's view and search: in the app bar's own row, between
+   * the brand and the buttons. View and search text define the result
+   * together, so they sit side by side.
    */
   const listSearch =
     started && page === "list" ? (
@@ -1751,8 +1739,8 @@ function Shell(props: {
       </div>
     ) : null;
   // The brand (the way home) and the bar's buttons, apart: the app bar puts
-  // them at its ends; a note page puts them into its one head row (B2,
-  // 2026-11-13), where the brand stands only if there is no way back.
+  // them at its ends; a note page puts them into its one head row (B2), where
+  // the brand stands only if there is no way back.
   const brandButton = (
     <button
       className="brand"
@@ -1786,9 +1774,8 @@ function Shell(props: {
           </span>
         )}
       </button>
-      {/* A menu since 2026-11-14; before, the button stepped to the next
-          language, so reaching one meant clicking through the others. The
-          trigger stays as it was, «DE», without a caret: the bar's buttons
+      {/* A menu, so reaching a language does not mean clicking through the
+          others. The trigger is «DE», without a caret: the bar's buttons
           have none, and a two-letter code under a pointer reads as a choice.
           Each language is named in itself. */}
       <Menu.Root
@@ -1964,7 +1951,7 @@ function Shell(props: {
                 </div>
               )}
               {/* Only with something to decide: the server lists only links
-                  the person may confirm (C5, 2026-11-26). */}
+                  the person may confirm (C5). */}
               {edgeProposals > 0 && (
                 <div className="stackbar" data-testid="edge-proposals-line">
                   <span>
@@ -2072,7 +2059,7 @@ function Shell(props: {
                 </p>
               )}
               {/* Above the list, not beside the field: there its width came and
-                  went with the text and moved the field (2026-10-03). */}
+                  went with the text and moved the field. */}
               {listQ.trim() && !showEmpty && (
                 <p className="rcount" aria-live="polite">
                   {t("list.count", { count: listCount - similarCount })}
@@ -2277,7 +2264,7 @@ function Shell(props: {
           onChanged={reloadAll}
           onFileInbox={() => {
             // The filing window lives beside the settings, not inside them:
-            // nested Ark dialogs close with their parent (see N, 2026-11-13).
+            // nested Ark dialogs close with their parent (see N).
             setSettings(null);
             setFiling(true);
           }}

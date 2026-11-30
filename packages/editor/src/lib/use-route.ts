@@ -340,7 +340,7 @@ export function useRouteSync(options: {
       // §3.2: Back cannot be stopped in advance — `popstate` comes after the
       // history has moved. With unsaved text, put the old address back at
       // once (so the address bar never shows a page that is not shown), then
-      // ask. Decided 2026-10-03 as written in §3.2: `pushState`, not a jump
+      // ask. As written in §3.2: `pushState`, not a jump
       // back by a counted delta. Its cost, accepted: the entries that were
       // ahead of the page left are dropped (a push cuts the forward history),
       // and after Forward the old page lies ahead of the target, once.

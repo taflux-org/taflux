@@ -12,7 +12,7 @@ import { actingRights } from "./acting-rights.js";
 
 /**
  * Which edges may arise at all (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-4062a47,
- * Teil D, decided 2026-11-26). Two guards, each its own step BEFORE the
+ * Teil D). Two guards, each its own step BEFORE the
  * write, so that a test reaches each one alone (arbeitsweise, Umgang mit
  * Tests). `set_relation` calls both; the hint after `create_section`
  * (`staleness_proposal`) asks `scopeAdmits` too, so it never suggests an
@@ -25,7 +25,7 @@ import { actingRights } from "./acting-rights.js";
 
 /**
  * The roles that say something about where a rule holds. A contradiction
- * has its own refusal since ADR 0036 (`contradiction_between_local`).
+ * has its own refusal (ADR 0036, `contradiction_between_local`).
  */
 const SCOPED_ROLES: ReadonlySet<RelationRole> = new Set<RelationRole>([
   "exception",
@@ -35,8 +35,7 @@ const SCOPED_ROLES: ReadonlySet<RelationRole> = new Set<RelationRole>([
 
 /**
  * One end of an edge, for the guards by scope: its file decides, through
- * its bundle (ADR 0049, point 2). Until 2026-11-27 also the section's own
- * `scope`, which came first.
+ * its bundle (ADR 0049, point 2).
  */
 export interface ScopeEnd {
   file: string;
@@ -90,7 +89,7 @@ export function assertScopeAdmits(
 
 /**
  * The same test when a contradiction is resolved as an exception or a
- * supersession (2026-11-27, Block 4, point 1). A contradiction between two
+ * supersession (Block 4, point 1). A contradiction between two
  * such sections arose before ADR 0036 (set_relation refuses new ones);
  * turning it into an exception or a replacement would write an edge that
  * means nothing, as above. Its own step before the write, so a test

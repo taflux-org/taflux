@@ -29,10 +29,10 @@ export type Tier = "binding" | "recommended" | "informational";
 export type Curation = "human_only" | "human_on_doubt" | "ai_curated";
 
 /**
- * Axis 3, DERIVED and never stored (§3.2). It used to be a stored field that
- * every writer had to keep in step with `last_reviewed` and the body hash;
- * three fields describing one fact drifted apart in exactly the cases that
- * matter (an agent rewrite after a confirmation). Now it is computed from
+ * Axis 3, DERIVED and never stored (§3.2). As a stored field every writer
+ * would have to keep it in step with `last_reviewed` and the body hash;
+ * three fields describing one fact drift apart in exactly the cases that
+ * matter (an agent rewrite after a confirmation). It is computed from
  * `verified` and `reopened`:
  *
  *  - `confirmed`             a human entry for THIS text, newer than `reopened`
@@ -86,8 +86,8 @@ export interface VerifiedEntry {
 export interface SectionLastChange {
   /**
    * `human:<id>` of the person; for an agent, the person it acts for. With
-   * `git_author: role` a pseudonym `pseudo:<hex>` instead (decided
-   * 2026-11-18), so the setting still keeps names out of the repository.
+   * `git_author: role` a pseudonym `pseudo:<hex>` instead, so the setting still
+   * keeps names out of the repository.
    */
   by: string;
   /** ISO 8601 instant, `Z`, seconds. */
@@ -123,11 +123,11 @@ export interface Quarantine {
  * A typed edge, stored ONCE, at its owning section. The far end learns about
  * it from the index (backlinks) and the referrer register.
  *
- * Previously every edge was stored at both ends (`mirror`), plus the derived
- * structural edges (parent/child/prev/next/sibling) and body mentions. Each of
- * those is a second copy of something stored elsewhere (the other end, the
- * heading order, the body), and the gate had to keep them in step. They are
- * now computed on read.
+ * An edge is not stored at both ends, and the structural edges
+ * (parent/child/prev/next/sibling) and body mentions are not stored at all.
+ * Each of those would be a second copy of something stored elsewhere (the
+ * other end, the heading order, the body) that the gate has to keep in
+ * step. They are computed on read.
  *
  * `state`: `proposed` (an agent added it; it already widens the search space,
  * shown as a proposal), `confirmed` (a human added or accepted it), `removed`
@@ -283,9 +283,8 @@ export interface SectionState {
   owner?: string;
   /** E.g. "3M"; else `defaults`, else the type's default. */
   /**
-   * Read and kept, without effect since 2026-11-27 (ADR 0049, point 2):
-   * where a rule holds is set at its bundle only (`ruleScopeOf`). Until
-   * then this value came before the bundle's (ADR 0036). A file that
+   * Read and kept, without effect (ADR 0049, point 2):
+   * where a rule holds is set at its bundle only (`ruleScopeOf`). A file that
    * still has it loads; `set_section_state` no longer takes it.
    */
   scope?: RuleScope;
@@ -367,8 +366,8 @@ export interface NoteState {
    */
   proposed_location?: string;
   /**
-   * A proposed change to an existing section (`propose_change`, Schritt 9,
-   * 2026-11-20): the note holds the new text as its one section, waits in
+   * A proposed change to an existing section (`propose_change`, Schritt 9): the
+   * note holds the new text as its one section, waits in
    * quarantine, and names the section it is for (`file#sec-…`), a hash of
    * the text the proposer saw (sha256 hex, ADR 0019) and why.
    */
@@ -478,7 +477,7 @@ export interface TermVocabularyEntry {
  */
 /**
  * What the code reads into a relation term (docs/entwurf/vorrang.md#tfx-5aeddbd).
- * `refinement` since 2026-11-18 (ADR 0018): this rule states that one more
+ * `refinement` (ADR 0018): this rule states that one more
  * precisely, and both hold.
  */
 export type RelationRole =
@@ -486,7 +485,7 @@ export type RelationRole =
   | "exception"
   | "supersedes"
   | "refinement"
-  // Since 2026-11-23 (ADR 0036): both rules hold, each where it is meant
+  // ADR 0036: both rules hold, each where it is meant
   // to; no precedence, no block. Arises only from resolving a
   // contradiction (outcome `parallel`).
   | "parallel";

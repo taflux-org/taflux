@@ -16,11 +16,10 @@ import { fakeAdapter } from "./helpers.js";
 afterEach(() => cleanup());
 
 /**
- * «Rollen je Bundle» in the settings (ADR 0014, 2026-11-18): every person
+ * «Rollen je Bundle» in the settings (ADR 0014): every person
  * sees who may read, change and confirm; only an admin changes it, through
  * `set_bundle_roles`. The four-eyes principle is switched in the same
- * dialog (ADR 0019). Until 2026-11-18 it was shown disabled with «noch
- * nicht umgesetzt», because it was stored without effect.
+ * dialog (ADR 0019).
  */
 
 const BUNDLES = [
@@ -173,7 +172,7 @@ describe("roles per bundle in the settings", () => {
         readers: ["everyone"],
         maintainers: ["geschaeftsleitung", "sicherheit"],
         confirmers: [],
-        // Sent as it stands since 2026-11-18 (ADR 0019); unchanged here.
+        // Sent as it stands (ADR 0019); unchanged here.
         four_eyes: true,
       }),
     );

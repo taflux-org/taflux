@@ -31,8 +31,7 @@ afterEach(() => {
 });
 
 /**
- * Reviewing while reading (decided 2026-11-09, docs/uebergabe/2026-11-09.md#tfx-5efa8fa,
- * built 2026-11-11). A waiting section stands open as a review block with
+ * Reviewing while reading. A waiting section stands open as a review block with
  * «Confirm» and «Edit»: one click instead of «Review» → in work → down →
  * «Confirm». The note says once why sections wait; base values stand once
  * at the top; a window of five open blocks keeps its size as blocks are

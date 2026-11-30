@@ -1,8 +1,8 @@
 # Entwurf: eine Entscheidungsstelle für Berechtigungen (`authorize()`)
 
-*Entwurf 2026-11-18; entschieden am selben Tag (§4: allen fünf
+*Entwurf; entschieden (§4: allen fünf
 Empfehlungen gefolgt), danach gebaut (§5). Grundlage:
-[`graveyard/entwurf-meilenstein-5-v1.md`](../graveyard/entwurf-meilenstein-5-v1.md), §4.3 «Eine Entscheidungsstelle» und §4.3a
+[`graveyard/entwurf-meilenstein-5-v1.md`](../../graveyard/entwurf-meilenstein-5-v1.md), §4.3 «Eine Entscheidungsstelle» und §4.3a
 «OPA», dazu der Code-Stand nach ADR 0020.*
 
 ## 1. Worum es geht
@@ -26,7 +26,7 @@ Jeder Aufruf eines Werkzeugs, ob aus dem Editor oder von einem Agenten,
 läuft durch den Server `mcp-server`. Der Editor hat keinen eigenen Weg zum
 Wissen: Er ruft dieselben Werkzeuge auf (`callTool`). Die HTTP-Schnittstelle
 hat ausser `/mcp` nur Wege für die Anmeldung (`/auth/…`), einen für die
-Einordnung einer Anfrage in einen Trust Space (`/classify`) und `/health`
+Einordnung einer Anfrage in einen Vertrauensraum (`/classify`) und `/health`
 (`packages/mcp-server/src/http.ts`).
 
 Für jedes Werkzeug prüft der Server in dieser Reihenfolge
@@ -35,7 +35,7 @@ Für jedes Werkzeug prüft der Server in dieser Reihenfolge
 
 | # | Frage | Wo | Woraus |
 |---|---|---|---|
-| 1 | Bietet dieser Endpunkt das Werkzeug überhaupt an? | `offers` / `offersCapability` in `tool-registry.ts` (Zeilen 580–607) | Tabelle der Werkzeuge: nur für Menschen, nur App, nur Modell, liest, schreibt, braucht den Arbeitsbaum, braucht Netz; dazu das Profil des Endpunkts (nur lesen, nur schreiben) und sein Trust Space |
+| 1 | Bietet dieser Endpunkt das Werkzeug überhaupt an? | `offers` / `offersCapability` in `tool-registry.ts` (Zeilen 580–607) | Tabelle der Werkzeuge: nur für Menschen, nur App, nur Modell, liest, schreibt, braucht den Arbeitsbaum, braucht Netz; dazu das Profil des Endpunkts (nur lesen, nur schreiben) und sein Vertrauensraum |
 | 2 | Darf die Person die genannten Dateien und Bundles lesen? | `readerChecked` in `tools.ts`, darunter `unreadableInput` in `reader-circle.ts` (ADR 0010) | Manifeste (`readers`), Gruppen der Person |
 | 3 | Hat die Person die nötige Rolle dort? | `roleChecked` in `tools.ts`, darunter `missingRole` in `roles.ts` (ADR 0014) | Manifeste (`maintainers`, `confirmers`), `admins` in `schema/repo.md` |
 
@@ -47,7 +47,7 @@ brauchen:
 | Ist eine Person angemeldet, die bestätigen kann? | `confirmingPerson` in `operations/section-state.ts` |
 | Ist die bestätigende Person nicht die Verfasserin (Vier-Augen-Prinzip)? | `assertFourEyes`, `assertNotSaveAndConfirm` in `operations/four-eyes.ts` (ADR 0020) |
 | Darf ein Agent diese Achse so ändern? | `assertStateTransition` / `applyStateChange` in `knowledge-store/src/transitions.ts` |
-| Darf ein Abschnitt in diesen Trust Space? | `spaceAdmits`, `admissionInputFor` in `knowledge-store/src/trust-spaces.ts`, aufgerufen von Index, Suche und Export |
+| Darf ein Abschnitt in diesen Vertrauensraum? | `spaceAdmits`, `admissionInputFor` in `knowledge-store/src/trust-spaces.ts`, aufgerufen von Index, Suche und Export |
 | Welche Bundles darf die Person durchsuchen? | `readableBundlesFor` (ADR 0009) |
 
 Was daran gut ist: Jede Prüfung hat Tests, und Schritte 1 bis 3 sitzen an
@@ -74,10 +74,10 @@ Person, Werkzeug, Endpunkt und Manifesten, nicht am Inhalt einer Datei.
 
 **Draussen bleiben:**
 
-- **Die Aufnahme eines Abschnitts in einen Trust Space** (`spaceAdmits`).
+- **Die Aufnahme eines Abschnitts in einen Vertrauensraum** (`spaceAdmits`).
   Sie entscheidet je Abschnitt nach dessen Klassifizierung, nicht je
   Handlung, und ist eine der sicherheitskritischen Stellen
-  ([`arbeitsweise.md`, «Sicherheitskritische Stellen»](../arbeitsweise.md#tfx-4f13e81)). Sie hat ihre eigene Tabelle und ihre
+  ([`arbeitsweise.md`, «Sicherheitskritische Stellen»](../../arbeitsweise.md#tfx-4f13e81)). Sie hat ihre eigene Tabelle und ihre
   eigenen Tests. `authorize()` ruft sie nicht auf und ersetzt sie nicht.
 - **Die Regeln der Zustandsübergänge** (`assertStateTransition`): Sie sind
   Schreibregeln über den Inhalt, nicht Berechtigungen.
@@ -158,11 +158,11 @@ Das wären bei jeder Suche Dutzende Zeilen, und das zentrale Audit
 3. Bestätigen und Vier-Augen-Prinzip über `authorize()`.
 4. Protokoll der Ablehnungen.
 
-## 4. Entschieden (2026-11-18, mit dem Nutzer)
+## 4. Entschieden (mit dem Nutzer)
 
 Allen fünf Empfehlungen gefolgt:
 
-1. **Umfang:** Die Aufnahme eines Abschnitts in einen Trust Space
+1. **Umfang:** Die Aufnahme eines Abschnitts in einen Vertrauensraum
    (`spaceAdmits`) und die Regeln der Zustandsübergänge
    (`assertStateTransition`) bleiben ausserhalb von `authorize()`. Sie
    entscheiden je Abschnitt nach dem Inhalt, nicht je Handlung.
@@ -177,7 +177,7 @@ Allen fünf Empfehlungen gefolgt:
 5. **Kein OPA zur Laufzeit,** aber Ein- und Ausgaben in der Form, die OPA
    erwartet; die Tabellentests liegen als Datendateien vor.
 
-## 5. Gebaut (2026-11-18)
+## 5. Gebaut
 
 Entschieden in ADR 0021. Gebaut in der Reihenfolge aus §3.5:
 

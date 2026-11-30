@@ -7,7 +7,6 @@ import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
 
 /**
  * «Ausnahmen, die nicht mehr gelten» from the start page (ADR 0047; E3b,
- * decided 2026-11-26 and 2026-11-27,
  * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7, Entscheide 3,
  * 11 and 19).
  *

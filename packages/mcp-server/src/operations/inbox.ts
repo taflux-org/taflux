@@ -37,11 +37,11 @@ import {
  * The inboxes: where new and imported notes wait until a human files them.
  *
  * The folder decides the reader circle, so filing is a human decision.
- * Since 2026-11-17 (docs/entwurf/eingang-je-bundle.md, variant c) a new note
- * waits in the inbox of its target bundle, `<bundle>/inbox/`: read by
- * exactly those who may read it once filed. Before, every new note waited in
- * one inbox bundle; wide, it showed every project's notes to everyone,
- * narrow, it hid a new note from its own author.
+ * A new note waits in the inbox of its target bundle, `<bundle>/inbox/`
+ * (ADR 0013): read by exactly those who
+ * may read it once filed. One inbox bundle for every new note would,
+ * wide, show every project's notes to everyone, and, narrow, hide a new
+ * note from its own author.
  *
  * Without a target only imports and quarantined (blind) notes may land: in
  * the general inbox, the bundle named `inbox`, which has a narrow reader
@@ -198,8 +198,8 @@ export interface FileNoteResult {
   retargeted: number;
   /**
    * Sections whose confirmation did not survive their link being rewritten
-   * (`file#sec-…`): confirmed before 2026-11-09, when the hash still covered
-   * link addresses. They are back in the review list.
+   * (`file#sec-…`): confirmed by a hash that still covered link addresses.
+   * They are back in the review list.
    */
   reopened?: string[];
 }
@@ -276,14 +276,11 @@ export async function fileNoteOp(
     );
   }
 
-  // Since 2026-11-09 references are taken along: every edge and link to the
-  // note in another file gets the new address, in the same commit. Before,
-  // any reference refused the move. Refused still when a referring file's
-  // readers could not all follow the new address (the note goes to a
+  // References are taken along: every edge and link to the note in another
+  // file gets the new address, in the same commit. Refused when a referring
+  // file's readers could not all follow the new address (the note goes to a
   // narrower bundle): rewriting it there would say where the note went
-  // (`everyReaderCanFollow`). Until 2026-11-18 also when the referring
-  // bundle did not include the new place; inclusions are retired
-  // (ADR 0017).
+  // (`everyReaderCanFollow`).
   const vocabForRefs = await loadVocabulary(fs);
   const rights = await actingRights(fs, actor);
   const retarget = await retargetIncoming(
@@ -408,9 +405,8 @@ export async function fileNoteOp(
  * The refusal of a move for references it cannot rewrite: their readers
  * could not follow the new place, or the person may not change their file
  * (Teil B). Places the person may not read are counted, never named
- * (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-db682d2, Teil A, decided
- * 2026-11-26). Until then up to three were named as `path#section`, from
- * any bundle. One reason per case, so that each text is fixed and the
+ * (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-db682d2, Teil A). One
+ * reason per case, so that each text is fixed and the
  * editor picks it by the reason, not by the wording.
  */
 export function referencedError(
@@ -457,7 +453,7 @@ export function referencedError(
  * Every edge and body link in another file that points at a section of
  * `from`, rewritten to its place in `destination`, as the files to write.
  * `mapId` gives the section's id there: the same id for a move, a new one
- * when the note is superseded by a copy (`supersede_note`, 2026-11-11).
+ * when the note is superseded by a copy (`supersede_note`).
  * Each rewritten file passes the gate as any write does; a file whose
  * readers could not all follow the new place (`everyReaderCanFollow`), or
  * whose gate refuses, is listed in `blocked` and nothing is written for it.
@@ -477,8 +473,8 @@ export async function retargetIncoming(
    * Whether the person of this call may change a referring file
    * (`actingRights`). A file she may not change is never written; its
    * references count as blocked, as where its readers could not follow
-   * (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-a031d5c, Teil B,
-   * decided 2026-11-26). Until then a move rewrote links in bundles the
+   * (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-a031d5c, Teil B). Until
+   * then a move rewrote links in bundles the
    * mover could not even read, and so ended confirmations there.
    */
   mayChange: (file: string) => boolean,
@@ -517,12 +513,8 @@ export async function retargetIncoming(
     let changed = 0;
     const where: string[] = [];
     // A rewritten edge or link may only name the new place where every
-    // reader of this file can follow (`everyReaderCanFollow`). Until
-    // 2026-11-18 the gate refused an edge into a bundle that was not
-    // included, and this check covered the links, which the gate does not
-    // read (found 2026-11-11 while building supersede_note). The gate's
-    // rule went with the inclusions (ADR 0017); edges are checked here now
-    // too.
+    // reader of this file can follow (`everyReaderCanFollow`). Edges and
+    // links alike: the gate does not read links (ADR 0017).
     const mayPoint =
       mayChange(rel) && everyReaderCanFollow(bundles, here?.path, target?.path);
     let linkBlocked = false;
@@ -589,7 +581,7 @@ export async function retargetIncoming(
       if (n === 0 || next === body) continue;
       changed += n;
       where.push(`${rel}#${sec.id}`);
-      // Confirmed by the exact text only (before 2026-11-09): the rewrite
+      // Confirmed by the exact text only (an older hash): the rewrite
       // ends that confirmation; tell the caller.
       const state = note.sections.find((x) => x.id === sec.id);
       const before = deriveSection(state ?? {}, body).trust;

@@ -13,7 +13,7 @@ nach etwa 2 s), alle 10 s zur Kontrolle und auf Anfrage.
 
 Gemessen 2026-11-21 (Demo plus erzeugte Notizen, je 3 Abschnitte): ein
 Lauf über alles brauchte bei 2 000 Notizen 53 s. Grösste Posten: ein
-`git show` je Datei, jede Notiz einmal je Trust Space und viermal fürs
+`git show` je Datei, jede Notiz einmal je Vertrauensraum und viermal fürs
 Verzeichnis zerlegt, jede Zeile mit einer eigenen SQL-Anweisung.
 
 Was ein ganzer Lauf bedeutet: beim allerersten Mal sagt der Editor «noch
@@ -38,11 +38,11 @@ regelt dieser Entscheid nicht.
    Lauf.
 2. **Alles neu** liest er nur, wenn die Datenbank leer ist; wenn sich etwas
    unter `schema/`, an einem Manifest (`.taflux.yaml`) oder an der Datei
-   der Trust Spaces ändert; bei neuer Formatnummer (ADR 0025); und auf
+   der Vertrauensräume ändert; bei neuer Formatnummer (ADR 0025); und auf
    Anfrage («Index neu bauen», «Vektoren neu berechnen»).
 3. **Einmal lesen, einmal zerlegen.** Ein Lauf liest alle Notizen eines
    Commits mit einem `git cat-file --batch` und zerlegt jede Notiz einmal,
-   für alle Trust Spaces, für den Ort der Abschnitte und fürs Verzeichnis.
+   für alle Vertrauensräume, für den Ort der Abschnitte und fürs Verzeichnis.
 4. **Viele Zeilen je Anweisung** in Verzeichnis und Suchindex. Das Ergebnis
    ist dasselbe wie Zeile für Zeile: bei gleichem Schlüssel gilt die
    spätere Zeile. Gebündelt wird, wo es mindestens Faktor 1,5 bringt

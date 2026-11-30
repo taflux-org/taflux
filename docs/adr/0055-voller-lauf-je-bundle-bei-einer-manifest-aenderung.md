@@ -75,11 +75,11 @@ fremden Manifesten.
    jede Notiz vorher und nachher zu höchstens einem Bundle gehört. Er
    bleibt auch für eine leere Datenbank, eine Änderung unter `schema/`
    (ausser `vocabulary.md`, `roles.md` und `schema/repo.md`, ADR 0033 und
-   0034) oder an den Trust Spaces, eine neue Formatnummer und «Neu
+   0034) oder an den Vertrauensräumen, eine neue Formatnummer und «Neu
    einlesen».
 3. **Der Schlüssel des Kanten-Caches** (ersetzt ADR 0053, Punkt 3, in
    diesem Teil): Der Hash über die Struktur nimmt die Manifeste nicht mehr
-   auf, nur noch `schema/` und die Trust Spaces. Dafür gehört zum Schlüssel
+   auf, nur noch `schema/` und die Vertrauensräume. Dafür gehört zum Schlüssel
    jeder Notiz das Manifest ihres eigenen Bundles, sein Pfad und sein
    Git-Hash (ohne Bundle: leer). Der ganze Inhalt des Manifests, nicht nur
    sein Pfad: Liest eine Kante eines Tages ein weiteres Feld daraus, kann

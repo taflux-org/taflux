@@ -77,8 +77,7 @@ import { finalizeWrite, loadVocabulary } from "./write-path.js";
  * edge reopens no section (ADR 0048, point 1;
  * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-421d5af): the edge has a
  * state of its own, `set_relation` and `delete_relation` write, and only
- * `settle_relation` judges. Until 2026-11-27 every change reopened both
- * ends, also in another bundle, and took them out of the cloud index.
+ * `settle_relation` judges.
  *
  * An edge may carry a note (why the two belong together). Changing only the
  * note reopens nothing unless the caller asks (`set_relation_note`,
@@ -173,8 +172,8 @@ export async function setRelationOp(
   // directly, it invited stating «this rule is more precise» as «this rule
   // wins over that one»: the exception carries precedence, and it vetoes
   // automatic upkeep. Naming the disagreement first (a contradiction) and
-  // deciding it (resolve_contradiction) keeps an exception a decision. Edges
-  // set before 2026-11-18 stay; the gate cannot tell how an edge came about.
+  // deciding it (resolve_contradiction) keeps an exception a decision.
+  // Existing edges stay; the gate cannot tell how an edge came about.
   if (relationRole(vocab, canonicalRel) === "exception") {
     const contradiction = termForRole(vocab, "contradiction") ?? "—";
     const refinement = termForRole(vocab, "refinement") ?? "—";
@@ -239,9 +238,7 @@ export async function setRelationOp(
     });
   }
 
-  // Until 2026-11-18 an edge could only point into the own bundle or an
-  // included one (BundleMap.mayReference). Retired with the inclusions
-  // (ADR 0017): an edge may point into any bundle. Whoever sets it must read
+  // An edge may point into any bundle (ADR 0017). Whoever sets it must read
   // both ends, which the reader circle checks before this runs (ADR 0010).
   await assertTargetExists(fs, resolved, ref);
   if (targetFile) {
@@ -312,9 +309,9 @@ export async function setRelationOp(
   await assertProposerMayConfirm(fs, actor, args.file);
   const to = formatTo(ref, args.file);
   // Any edge of this type to this target, also a removal wish: setting it
-  // again writes nothing (ADR 0048, point 2). Until 2026-11-27 setting a
-  // proposal again confirmed it (C4), and setting a removal wish again kept
-  // the edge; both are decisions, made with settle_relation now.
+  // again writes nothing (ADR 0048, point 2). Confirming a proposal and
+  // keeping an edge against a removal wish are decisions, made with
+  // settle_relation.
   const existing = (state.edges ?? []).find(
     (e) => e.type === canonicalRel && e.to === to,
   );
@@ -352,9 +349,8 @@ export async function setRelationOp(
 
   // Writing is not judging (ADR 0048, point 2): every edge set here is a
   // proposal, a person's too, and a person who may confirm at its owner
-  // decides it with settle_relation (in the editor in the same click).
-  // Until 2026-11-27 a person with confirmer set it confirmed at once
-  // (ADR 0046, C3), so two paths wrote a confirmation in her name.
+  // decides it with settle_relation (in the editor in the same click), so
+  // only one path writes a confirmation in her name.
   const edges = addEdge(state.edges, canonicalRel, to, "proposed", note);
   let next: SectionState = { ...state, edges };
   // A person setting the edge anyway clears her own earlier rejection.
@@ -415,7 +411,7 @@ async function writeEdgeChange(
     to: string;
     /**
      * Only for a note change the person asked to review again
-     * (set_relation_note, `reopen`). Since 2026-11-27 no other edge change
+     * (set_relation_note, `reopen`). No other edge change
      * reopens a section (ADR 0048, point 1).
      */
     reopen: boolean;
@@ -493,10 +489,8 @@ async function assertTargetExists(
  * `delete_relation`: a proposal goes at once; a confirmed edge becomes a
  * removal wish (`removed`) until a person who may confirm at its owner
  * settles it (settle_relation): a removed edge shrinks the responsibility
- * hull, so removing it is a judgement. This holds for every caller since
- * 2026-11-27 (ADR 0048, point 2); until then a person removed a confirmed
- * edge at once, also without the role confirmer, and both ends reopened.
- * Nothing is reopened now (point 1).
+ * hull, so removing it is a judgement. This holds for every caller
+ * (ADR 0048, point 2). Nothing is reopened (point 1).
  */
 export async function deleteRelationOp(
   fs: FileSystemPort,
@@ -569,10 +563,9 @@ export async function deleteRelationOp(
 /**
  * `settle_relation`: a person decides an open edge this section owns — a
  * proposal, a confirmation that has lapsed, or a wish to remove a
- * confirmed edge (decided 2026-11-26,
- * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0; since
- * 2026-11-27 the only judgement on an edge besides resolving a
- * contradiction, ADR 0048, point 2).
+ * confirmed edge (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0;
+ * the only judgement on an edge besides resolving a contradiction,
+ * ADR 0048, point 2).
  *
  * The role is `confirmer` at the owner, checked at the tool boundary
  * (roles.ts); both ends readable, checked there too.
@@ -823,10 +816,9 @@ export interface RelationView {
   /**
    * Contradictions only: what resolving could look like. `suggestion` names
    * what the structure can tell (a binding rule, one bundle, or no order);
-   * since inclusions are retired (ADR 0017) it never names a winner. Every
-   * outcome is allowed, except exception and supersession for a
-   * contradiction that is not in force (`in_force: false`, since
-   * 2026-11-27): there both flags are false on both sides.
+   * it never names a winner (ADR 0017). Every outcome is allowed, except
+   * exception and supersession for a contradiction that is not in force
+   * (`in_force: false`): there both flags are false on both sides.
    */
   resolve?: {
     suggestion: { winner: "this" | "other" | null; hint: PrecedenceHint };
@@ -845,7 +837,7 @@ export interface RelationView {
   /**
    * An exception across bundles with a request (ADR 0047), at the section
    * that asked: whether it holds now, and with `rejected` the reason given
-   * there (E3a, 2026-11-27,
+   * there (E3a,
    * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7, Entscheid 10).
    * Absent for an exception without a block (it holds, as before).
    */
@@ -978,8 +970,8 @@ export async function listRelationsOp(
     for (const b of await ctx.index.backlinks(args.file, args.section_id)) {
       const mention = b.origin === "text" && b.rel === "mentions";
       if (b.origin !== "stored" && !mention) continue;
-      // An exception at the rule only while it holds (ADR 0047; decided
-      // 2026-11-26, Entscheid 4): requested, lapsed or rejected, the rule
+      // An exception at the rule only while it holds (ADR 0047, Entscheid 4):
+      // requested, lapsed or rejected, the rule
       // holds unchanged and nothing of the exception is shown here.
       if (b.exception !== undefined && !exceptionHolds(b.exception)) continue;
       views.push({
@@ -1037,7 +1029,6 @@ export async function listRelationsOp(
     // Not in force: an exception or a replacement would mean nothing
     // between the two (resolve_contradiction refuses it,
     // assertResolveScopeAdmits); only parallel and drop are offered.
-    // Until 2026-11-27 every outcome was offered here too.
     const scoped = v.in_force !== false;
     v.resolve = {
       suggestion: { winner: suggested.winner, hint: suggested.hint },

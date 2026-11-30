@@ -163,8 +163,7 @@ export interface RerankArms<T> {
 /**
  * Whether the head is read again, by `when` (see `RerankWhen`). `fts` and
  * `vec` are the arms' best, already cut to `ftsTop` and `vecTop`. Only one
- * arm with hits counts as different hits (corrected 2026-11-24: «Urlaub»
- * has no literal hit, and the vectors alone put «Fluchtwege» before
+ * arm with hits counts as different hits («Urlaub» has no literal hit, and the vectors alone put «Fluchtwege» before
  * «Ferien»).
  */
 export function rerankWanted(
@@ -190,7 +189,7 @@ export function rerankWanted(
  * its order. Otherwise the fused order stays as it is. Without `arms` the
  * head is the first `ftsTop + vecTop` of the list and is always read.
  *
- * What it does NOT change, on purpose (decided 2026-11-15): which sections
+ * What it does NOT change, on purpose: which sections
  * count as found. `classify` and the omission count read the fused ranks
  * directly, and the weak-match flag reads the fused score. A reranker only
  * sees what the search already returned, and a broken or remote reranker

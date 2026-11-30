@@ -358,7 +358,7 @@ export function registerConfirmationTools(
           },
           ctx.directory,
         );
-        // Only what the asker may read (reader circle, 2026-11-17).
+        // Only what the asker may read (reader circle).
         const reader = await readerView(ctx.fs, askerOf(ctx));
         const result = {
           ...listed,

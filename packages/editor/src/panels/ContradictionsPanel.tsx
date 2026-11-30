@@ -3,7 +3,7 @@ import { errorText, type Adapter } from "../lib/adapter.js";
 import { useI18n } from "../lib/i18n.js";
 
 /**
- * The admin's list «Contradictions» (ADR 0037, decided 2026-11-23), under
+ * The admin's list «Contradictions» (ADR 0037), under
  * «Index and import» → «?», below «Go back to an earlier state»: how many
  * open contradictions stand between which bundles, which groups can
  * resolve them, and where none can, what would let one.

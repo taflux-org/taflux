@@ -11,12 +11,10 @@ import { testIndexHarness } from "../src/indexer/test-harness.js";
 
 /**
  * Commits of other processes reach the search through the index service,
- * not through the endpoint (decided 2026-11-20, docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69).
+ * not through the endpoint (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69).
  *
- * What held from 2026-11-19 to 2026-11-20 (ADR 0023, points 9–11): a SQLite
- * index asked git before a search, at most every 2 s, and read the notes
- * changed by other processes into itself. That is gone with SQLite. Now the
- * index service reads every commit — after a server's own announcement, and
+ * The index service reads every commit — after a server's own
+ * announcement, and
  * on its own check every 10 s for commits nobody announced (a commit in a
  * terminal, `taflux-expire-quarantine`, the other endpoint). Here the other
  * process is a plain commit in the repository, and the test calls the

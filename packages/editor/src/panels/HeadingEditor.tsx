@@ -14,11 +14,10 @@ import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
  * review is reopened. Only «Apply» writes, in one commit. Editing a field
  * after the preview voids it.
  *
- * Only the title changed: «Apply» right away (decided 2026-11-13). A new
+ * Only the title changed: «Apply» right away. A new
  * title moves nothing, so the preview only repeated the change one had just
  * typed; what it added — that a confirmed section is reopened — stands
- * under the fields from the start instead (`confirmed`). Until then every
- * change took the two steps.
+ * under the fields from the start instead (`confirmed`).
  *
  * The level moves the subsections along (the server does that); their own
  * parent stays, but later sections can be regrouped, which is exactly what
@@ -153,8 +152,7 @@ export function HeadingEditor(props: HeadingEditorProps): JSX.Element {
     </button>
   );
 
-  // A modal window since 2026-11-13 (ActionModal.tsx); before, the box
-  // opened in the section card below the heading.
+  // A modal window (ActionModal.tsx).
   return (
     <>
       {opener}

@@ -1,8 +1,8 @@
 # Agent im Auftrag einer Person — Entwurf
 
-*Entwurf 2026-11-17, zur Besprechung. Gehört zu Meilenstein 5, Schritt 3
+*Entwurf, zur Besprechung. Gehört zu Meilenstein 5, Schritt 3
 (`graveyard/entwurf-meilenstein-5-v1.md` §4.5, Punkt 4, und §8, Frage 13).
-Entschieden ist der Grundsatz (Nutzer, 2026-11-17): **Ein Agent handelt im
+Entschieden ist der Grundsatz: **Ein Agent handelt im
 Namen einer angemeldeten Person, über das MCP-Plugin von better-auth.
 Dienstkonten (ein Agent ohne Person) erst, wenn es sie braucht.** Alles
 andere hier ist Vorschlag; die offenen Fragen stehen in §7.*
@@ -30,11 +30,11 @@ Person zugeordnet. Bestätigen kann er nichts; das bleibt dem Menschen.
   Beispiel Anna Muster.
 - **Akteur:** **wie** gehandelt wird — `human` (die Person selbst im
   Editor) oder `agent` (ein Agent in ihrem Auftrag). Diese Unterscheidung
-  gibt es heute schon; sie bleibt ([`arbeitsweise.md`, «Sicherheitskritische Stellen»](../arbeitsweise.md#tfx-4f13e81): die Prüfung der
+  gibt es heute schon; sie bleibt ([`arbeitsweise.md`, «Sicherheitskritische Stellen»](../../arbeitsweise.md#tfx-4f13e81): die Prüfung der
   Zustandswechsel kennt genau diese zwei Akteur-Spalten).
 - **Auftraggeberin:** die Person, in deren Namen der Agent handelt.
 - **Access Token:** ein kurzlebiger, signierter Ausweis (JWT), den die App
-  bei jeder Anfrage mitschickt. Gültig 10 Minuten (entschieden 2026-11-16).
+  bei jeder Anfrage mitschickt. Gültig 10 Minuten.
 - **Refresh Token:** ein länger gültiger Schlüssel, mit dem die App ein
   neues Access Token holt, ohne die Person zu fragen.
 
@@ -88,7 +88,7 @@ Seefeld.»
 - Das Bundle `personal` (Leserkreis `geschaeftsleitung`) bleibt
   unsichtbar. Der Agent erfährt nicht einmal Titel daraus.
 - Hinweise auf Ausnahmen und Widersprüche nennen nur Gegenseiten, die
-  Anna lesen darf (gebaut 2026-11-16).
+  Anna lesen darf.
 
 **Ablegen.** Der Agent ruft `create_section` auf und legt die Übersicht als
 neue Notiz im Bundle `projekte/seefeld` ab.
@@ -105,7 +105,7 @@ neue Notiz im Bundle `projekte/seefeld` ab.
   `trust: unconfirmed` (nicht bestätigt), wie heute jeder Text eines
   Agenten. Sie bekommt **keinen** Eintrag `human:anna` — ein solcher
   Eintrag behauptet, ein Mensch habe den Inhalt geprüft, und entsteht nur
-  auf dem Bestätigungsweg (Commit-Gate, `assertAuthorship`; [`arbeitsweise.md`, «Sicherheitskritische Stellen»](../arbeitsweise.md#tfx-4f13e81)).
+  auf dem Bestätigungsweg (Commit-Gate, `assertAuthorship`; [`arbeitsweise.md`, «Sicherheitskritische Stellen»](../../arbeitsweise.md#tfx-4f13e81)).
 - **Was der Agent nicht kann:** bestätigen, verbindlich machen,
   entsiegeln, löschen. Das geht nur im Editor, als `human`.
 
@@ -147,18 +147,18 @@ das an (Plugin `oauthDeviceAuthorization`).
 <a id="tfx-1399cc1"></a>
 ## 7. Offene Fragen
 
-1. **Autor in git.** *Entschieden 2026-11-17:* die Auftraggeberin als
+1. **Autor in git.** *Entschieden:* die Auftraggeberin als
    Autorin des Commits, mit den Trailern `Taflux-Actor: agent` und
    `Taflux-Client: <App>`. Wer den Auftrag gab, verantwortet die Ablage;
    der Trailer sagt ehrlich, dass ein Agent schrieb. (Verworfen: der
-   Agent als Autor und die Person nur im Trailer.) *Gebaut 2026-11-17*
+   Agent als Autor und die Person nur im Trailer.) *Gebaut*
    (`mcp-server/src/auth/git-author.ts`), dazu der Endpunkt als
    Committer.
 2. **Muss die Notiz selbst die Auftraggeberin nennen?** Heute steht in der
    Notiz nur, welcher Akteur etwas tat. Ein neues Feld (z. B.
    `requested_by: human:anna`) ginge mit jedem Export hinaus — und der
    OKF-Export gehört zu den sicherheitskritischen Stellen
-   ([`arbeitsweise.md`, «Sicherheitskritische Stellen»](../arbeitsweise.md#tfx-4f13e81)). *Empfehlung:* zuerst nur git und Protokoll; ein Feld
+   ([`arbeitsweise.md`, «Sicherheitskritische Stellen»](../../arbeitsweise.md#tfx-4f13e81)). *Empfehlung:* zuerst nur git und Protokoll; ein Feld
    in der Notiz erst, wenn jemand es beim Export braucht.
 3. **Was passiert mit einem laufenden Auftrag, wenn Anna während der
    Arbeit eine Gruppe verliert?** *Empfehlung:* Jede Anfrage prüft neu;

@@ -9,7 +9,7 @@ import {
 } from "../src/lib/editor/commands.js";
 
 /**
- * Links in the section text (2026-11-09): the editor showed a link as text
+ * Links in the section text: the editor showed a link as text
  * only, so it could be neither changed nor taken out. The commands behind
  * the link bar, on a schema with Milkdown's mark names.
  */

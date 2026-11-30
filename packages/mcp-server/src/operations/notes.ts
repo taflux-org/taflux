@@ -231,7 +231,7 @@ export function readView(markdown: string): ParsedDocument {
  * What every write starts from: the file as on disk, refused if it contains
  * sections without an id, which `normalizeIds` would otherwise silently adopt,
  * or header keys outside the profile, which the serialiser would otherwise
- * silently drop (E3).
+ * silently drop (ADR 0068, point 3).
  */
 export function parseForWrite(markdown: string, file: string): ParsedDocument {
   const doc = parseDocument(markdown);

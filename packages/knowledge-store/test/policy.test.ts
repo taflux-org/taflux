@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { authorize, type PolicyInput } from "../src/index.js";
 
 /**
- * The decision point as a table (ADR 0021, docs/entwurf/authorize.md):
+ * The decision point as a table (ADR 0021):
  * every case is a data file under `policy-cases/`, input → expected
  * decision, readable without TypeScript, and meant to run unchanged against
  * a Rego version should taflux ever use OPA.

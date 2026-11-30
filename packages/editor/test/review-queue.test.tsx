@@ -224,7 +224,7 @@ describe("the review view shows every queue row, grouped by document", () => {
 describe("the cut-off is the reviewer's, and it reaches the server", () => {
   it("passes `since` on load and reloads when it changes", async () => {
     // «Confirmed before» in the search panel writes `confirmed:<date>`.
-    // Since Schritt 10 the whole list is no longer loaded: the counts
+    // The whole list is not loaded (Schritt 10): the counts
     // (directory_overview) and the review view (find_sections) carry it.
     const { adapter } = appAdapter();
     const inner = withFindSections(adapter);
@@ -301,11 +301,8 @@ describe("confirming shows the section first, and confirms one section", () => {
     await waitFor(() =>
       expect(calls.some((c) => c.name === "confirm_section")).toBe(true),
     );
-    // The next entry is open … Until milestone 4d step 3 this was read off
-    // the side list (`.rrow.on`); the note page has no side list any more, so
-    // it is read off the page itself: its address, and the open review
-    // block. Until 2026-11-11 the entry opened in work (`.focus`); a run now
-    // opens it for reading, as a review block (docs/uebergabe/2026-11-09.md#tfx-fb460ad).
+    // The next entry is open, read off the page itself: its address, and
+    // the open review block (a run opens it for reading).
     await waitFor(() => expect(window.location.hash).toBe("#/note/sec-e00001"));
     await waitFor(() =>
       expect(
@@ -318,8 +315,7 @@ describe("confirming shows the section first, and confirms one section", () => {
       (c) => c.name === "confirm_section" || c.name === "set_section_state",
     );
     expect(writes).toHaveLength(1);
-    // Was `set_section_state { patch: { trust: "confirmed" } }` before
-    // taflux-okf/1. No timestamp, no hash: those are the server's to write;
+    // No timestamp, no hash: those are the server's to write;
     // the level on screen is sent as seen (entwurf E8).
     expect(writes[0]!.name).toBe("confirm_section");
     expect(writes[0]!.args).toEqual({
@@ -332,10 +328,9 @@ describe("confirming shows the section first, and confirms one section", () => {
 
 describe("answering a machine's question is a decision about the level", () => {
   /**
-   * Opens the question and takes the section into work. Until 2026-11-11 a
-   * review entry opened in work, where the question is answered. It now
+   * Opens the question and takes the section into work. It now
    * opens for reading, and reading never changes metadata, the level
-   * neither (decided 2026-11-09): the review block shows the question
+   * neither: the review block shows the question
    * without the buttons, and «Edit» leads to them.
    */
   async function openAsked(): Promise<Call[]> {

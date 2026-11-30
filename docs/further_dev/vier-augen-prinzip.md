@@ -1,12 +1,12 @@
 # Vier-Augen-Prinzip beim Bestätigen
 
-Stand 2026-11-18: vorbereitet, nicht umgesetzt. Entschieden im Gespräch
-zu den Rollen ([`entwurf/rollen.md`](../entwurf/rollen.md) §6, ADR 0014).
+Stand: vorbereitet, nicht umgesetzt. Entschieden im Gespräch
+zu den Rollen ([`graveyard/entwurf/rollen.md`](../graveyard/entwurf/rollen.md) §6, ADR 0014).
 
-Mit ADR 0019 (2026-11-18) entschieden: Das Vier-Augen-Prinzip hängt nicht
+Mit ADR 0019 entschieden: Das Vier-Augen-Prinzip hängt nicht
 am Merge, sondern an diesem Schalter.
 
-**Gebaut am 2026-11-18, entschieden in ADR 0020.** Die Fragen unten sind
+**Gebaut, entschieden in ADR 0020.** Die Fragen unten sind
 so beantwortet:
 
 - Verfasser: ein eigenes Feld am Abschnitt (`last_change`), mit Prüfsumme

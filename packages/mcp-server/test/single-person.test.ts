@@ -10,7 +10,7 @@ import { createHttpApp } from "../src/http.js";
 import { assertKnownPerson, readConfig, readSignIn } from "../src/server.js";
 
 /**
- * Single-person mode (ADR 0016, decided 2026-11-18): one person runs taflux
+ * Single-person mode (ADR 0016): one person runs taflux
  * for herself, without an identity provider. Without it she could write
  * but never confirm (ADR 0014: confirming needs a signed-in person), and
  * nothing would reach a filtering space.
@@ -21,8 +21,7 @@ import { assertKnownPerson, readConfig, readSignIn } from "../src/server.js";
  *
  * Since ADR 0051 (docs/adr/0051-immer-eine-bekannte-person.md) an agent
  * endpoint in this mode acts on her behalf: her reader circle, at most her
- * roles, never a confirmation. Until then it refused to start («an agent
- * never acts as a person»); without a person it then had no roles at all.
+ * roles, never a confirmation.
  */
 
 const ENV = {
@@ -67,8 +66,7 @@ describe("starting in single-person mode: what must not run", () => {
     );
   });
 
-  // Until ADR 0051: «refuses to start at an agent endpoint: an agent never
-  // acts as a person». Now the agent acts on her behalf (see below).
+  // The agent acts on her behalf (ADR 0051; see below).
   it("at an agent endpoint, and over stdio, readConfig hands the person over as well", () => {
     expect(readSignIn(ENV, "agent")).toEqual({ kind: "single", person: RETO });
     const env = {
@@ -111,10 +109,9 @@ describe("starting in single-person mode: what must not run", () => {
 });
 
 /**
- * ADR 0051: taflux runs only with a known person. Until then an endpoint
- * without sign-in started and had no roles (ADR 0014, point 7): whoever
- * reached it changed everything. Behaviour without a person is no longer
- * tested; this is the one test that it does not start (decided 2026-11-27).
+ * ADR 0051: taflux runs only with a known person. Behaviour without a person is
+ * no longer
+ * tested; this is the one test that it does not start.
  */
 describe("without a known person taflux does not start", () => {
   const env = {

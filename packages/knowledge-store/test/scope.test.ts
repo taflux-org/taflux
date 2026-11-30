@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { BundleMap, contradictionBlocks, contradictionInForce, parseManifest, ruleScopeOf, serializeManifest } from "../src/index.js";
 
 /**
- * Where a rule holds (ADR 0036, 2026-11-23). The value decides whether a
+ * Where a rule holds (ADR 0036). The value decides whether a
  * contradiction blocks a confirmation, so a typo must be refused, never
  * read as one of the two values, and an unknown side always counts.
  */
@@ -18,9 +18,8 @@ describe("scope", () => {
     expect(contradictionInForce(at(undefined, "local"), at("b", "local"))).toBe(true);
   });
 
-  // Until 2026-11-27 a section's own value came first (ADR 0036); since
-  // ADR 0049, point 2, only the bundle decides. The function takes no
-  // section any more; that a file with a section's own value loads and the
+  // Only the bundle decides (ADR 0049, point 2). The function takes no
+  // section; that a file with a section's own value loads and the
   // value has no effect is tested from outside (mcp-server,
   // scope-parallel.test.ts).
   it("takes the bundle's, else shared", () => {

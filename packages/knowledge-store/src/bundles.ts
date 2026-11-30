@@ -17,10 +17,8 @@ import type { RuleScope } from "./types.js";
  * one into its own repository is a `git mv`.
  *
  * Bundles stand side by side; nothing relates one bundle to another
- * (ADR 0017). Until 2026-11-18 a bundle could declare `includes`: it widened
- * the search space of a search starting there, decided which bundle won a
- * contradiction, and allowed references into the included bundle only. It
- * carried no rule any more that was not better carried elsewhere: the search
+ * (ADR 0017). Every rule such a relation could carry is better carried
+ * elsewhere: the search
  * reaches every readable bundle (ADR 0009), precedence is decided per pair of
  * sections by an edge (docs/entwurf/vorrang.md), and an edge may cross into any
  * bundle; whoever may not read one end does not see the edge, only that it
@@ -42,8 +40,8 @@ export const BUNDLE_INDEX_FILENAME = "index.md";
 export const OKF_VERSION = "0.2";
 
 /**
- * The name of an inbox. Since 2026-11-17 (docs/entwurf/eingang-je-bundle.md)
- * every bundle has one, a folder `<bundle>/inbox/`: a new note waits there,
+ * The name of an inbox. Every bundle has one
+ * (ADR 0013), a folder `<bundle>/inbox/`: a new note waits there,
  * read by that bundle's readers, until a human files it. The bundle of this
  * name is the general inbox, with a narrow reader circle: only imports and
  * quarantined notes without a target land there. All inboxes are indexed.
@@ -70,13 +68,13 @@ export interface BundleManifest {
   confirmers?: string[];
   /**
    * Four-eyes rule for confirming (ADR 0019): who changed a section last
-   * may not confirm it. Until 2026-11-18 read and kept without effect.
+   * may not confirm it.
    */
   four_eyes?: boolean;
   /**
    * Where the rules of this bundle hold (ADR 0036): `local` only here,
-   * `shared` beyond it. Missing: `shared`, as every bundle before
-   * 2026-11-23. Since 2026-11-27 for every section in it (ADR 0049).
+   * `shared` beyond it. Missing: `shared`. For every section in it
+   * (ADR 0049).
    */
   scope?: RuleScope;
 }
@@ -92,7 +90,7 @@ export interface BundleInfo {
   maintainers?: string[];
   /** Groups that may confirm here, resolved: `maintainers` when unset. */
   confirmers?: string[];
-  /** Four-eyes rule declared (ADR 0019; in effect since 2026-11-18). */
+  /** Four-eyes rule declared (ADR 0019). */
   four_eyes?: boolean;
   /** Where its rules hold, resolved: `shared` when unset (ADR 0036). */
   scope?: RuleScope;
@@ -224,16 +222,13 @@ export class RoleRegistry {
    * when `wide` names `everyone`, or when its members are all members of
    * `wide`'s groups.
    *
-   * A group without members is covered **only by name**. Before 2026-11-17
-   * this compared members alone, and a group without members expanded to
-   * nobody, so it was covered by anything. That was harmless while every
-   * group listed its members (the actors `agent` and `human`). With sign-in
+   * A group without members is covered **only by name**. With sign-in
    * (ADR 0011) groups are declared without members — the identity provider
-   * knows them, taflux does not — and every check built on this (references
-   * between bundles, filing, superseding, inclusions) would have let
-   * everything through. Fail-closed: what taflux cannot compare, only the
+   * knows them, taflux does not — and comparing members alone would let
+   * every check built on this (references between bundles, filing,
+   * superseding) through. Fail-closed: what taflux cannot compare, only the
    * same name covers. An undeclared group (a typo) has no members either and
-   * is now refused as well.
+   * is refused as well.
    */
   covers(wide: readonly string[], narrow: readonly string[]): boolean {
     if (wide.includes(EVERYONE)) return true;
@@ -353,10 +348,9 @@ export function parseManifest(
       { reason: "manifest_bundle_id", params: { got: JSON.stringify(id) } },
     );
   }
-  // `includes` (until 2026-11-18) is not read: a manifest written then
-  // still loads, and the key has no effect (ADR 0017). Refusing it would
-  // break every tree written before; reading it would bring back a rule that
-  // no longer exists.
+  // `includes` is not read: a manifest that has it still loads, and the key
+  // has no effect (ADR 0017). Refusing it would break existing trees;
+  // reading it would bring back a rule that does not exist.
   const rawReaders = obj["readers"];
   const readers = Array.isArray(rawReaders)
     ? rawReaders.filter(
@@ -740,9 +734,7 @@ export function repoRootBundleWarning(
  * requires. Resolved from the manifests on every request, so a changed
  * `readers` list applies to the next search without rebuilding the index.
  *
- * A search reaches exactly what the principal may read. Until 2026-11-18 a
- * bundle could include others (`includes`, retired by ADR 0017); they were
- * never added here, so their retirement changed nothing for the search.
+ * A search reaches exactly what the principal may read.
  *
  * Files outside every bundle: in a tree that has bundles they reach no index
  * (`tree_no_bundle`), and `""` is never readable — fail-closed. In a tree

@@ -155,8 +155,8 @@ describe("M4 — bundlePaths: a folder becomes one by carrying a manifest", () =
     expect(isError(res)).toBe(true);
     const message = JSON.stringify(structured(res));
     expect(message).toMatch(/bundles do not nest/);
-    // Until 2026-11-18 the way out was «use `includes`»; inclusions are
-    // retired (ADR 0017). The message must not send anyone there.
+    // There are no inclusions (ADR 0017): the message must not send anyone
+    // to `includes`.
     expect(message).not.toMatch(/includes/);
     await close();
   });
@@ -471,8 +471,7 @@ describe("M4 — the inbox: the target is stated at creation, the human confirms
     const human = await connectAs(bundle.root, "human");
     const res = await human.client.callTool({
       name: "file_note",
-      // The empty string used to mean "the repo root", which was also the
-      // bundle root. The repository is a container now, so filing to ""
+      // The repository is a container, so filing to ""
       // would put the note outside every bundle — the destination is the
       // bundle's own folder.
       arguments: { from: `${BUNDLE_ROOT}/inbox/retention.md`, to: BUNDLE_ROOT },
@@ -518,9 +517,8 @@ describe("M4 — the inbox: the target is stated at creation, the human confirms
     await close();
   });
 
-  // Until 2026-11-09: «refuses a real move once anything points at the
-  // note, and names the path» (supersession). References are now taken
-  // along; here both ends are in one bundle, so the edge keeps its address.
+  // References are taken along; here both ends are in one bundle, so the
+  // edge keeps its address.
   it("moves a note something points at; inside one bundle the edge stays as it is", async () => {
     await migrate();
     const human = await connectAs(bundle.root, "human");
@@ -620,7 +618,7 @@ describe("M4 — addressing survives a move", () => {
     const md = await bundle.read(AUTH);
     expect(md).toMatch(
       new RegExp(
-        // `proposed` since 2026-11-27 (ADR 0048, point 2), a person's too.
+        // `proposed` (ADR 0048, point 2), a person's too.
         `\\{ type: see_also, to: bnd_[0-9a-f]{6}:${other.id}, state: proposed \\}`,
       ),
     );
@@ -723,10 +721,8 @@ describe("M4 — reach, visibility and the referrer register", () => {
     await close();
   }
 
-  // Until 2026-11-18: «refuses a reference into a bundle this one did not
-  // include» (visibility, with `includes` as the way out). Inclusions are
-  // retired (ADR 0017); an edge may cross into any bundle the person may
-  // read, and is stored with the far bundle's id. Asserted the other way
+  // An edge may cross into any bundle the person may read (ADR 0017),
+  // and is stored with the far bundle's id. Asserted the other way
   // round, so that bringing the rule back is a decision, not a cleanup.
   it("accepts a reference into another bundle, stored with that bundle's id", async () => {
     await twoBundles();
@@ -913,37 +909,16 @@ describe("M4 — the actor filter, not a second protocol", () => {
       (t) => t.name,
     );
 
-    // set_heading is offered to both (renaming is a natural agent request).
-    // set_relation_note too: an agent gives the reason for its proposal
-    // (17 before the edge note, 2026-11-09).
-    // set_note_title for both since 2026-11-13 (18 and 41 before).
+    // set_heading is offered to both (renaming is a natural agent request),
+    // set_relation_note too (an agent gives the reason for its proposal),
+    // and set_note_title.
     // propose_change is offered in filtering trust spaces only (Schritt 11).
     expect(agentTools).toHaveLength(19);
     expect(agentTools).not.toContain("propose_change");
-    // Human-only additions: free_section and list_quarantine (E5-a §3.4), then
-    // adopt_unaddressed_sections, then request_review (a person asks for a
-    // fresh review) and set_file_defaults (36 before 2026-11-09); then
-    // set_relation_note (38 before); then resolve_contradiction, human only
-    // (39 before, docs/entwurf/vorrang.md); then supersede_note, human only (40
-    // before, 2026-11-11); then get_accountability and set_accountability,
-    // human only (42 before, 2026-11-17). On 2026-11-18 set_operator went
-    // and set_bundle_roles came (ADR 0014): still 44. Then
-    // run_review_cycle, human only (44 before, 2026-11-19, ADR 0023).
-    // apply_proposal, human only (Schritt 9, 2026-11-20; 45 before).
-    // find_sections and directory_overview, human only: the editor's lists
-    // from the directory (Schritt 10, 2026-11-21; 46 before); note_context
-    // (Stufe 4, same day; 48 before); check_consistency, human only (same
-    // day; 49 before); list_open_contradictions, human only (ADR 0037,
-    // 2026-11-23; 50 before); list_inbox, human only (Aufgabe C,
-    // 2026-11-23; 51 before); list_edge_proposals and settle_relation,
-    // human only (C5, 2026-11-26,
-    // docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0; 52 before);
-    // request_exception, list_exception_requests and decide_exception,
-    // human only (ADR 0047, 2026-11-26; 54 before); list_lapsed_exceptions,
-    // human only (E3a, 2026-11-27; 57 before); check_bundle and
-    // recompute_vectors, human only (ADR 0064, 2026-11-30; 58 before);
-    // list_operational_notices and mark_operational_notice_done, human only (ADR 0065,
-    // same day; 60 before).
+    // The tools offered to people only: quarantine, review, filing,
+    // contradictions and exceptions, accountability, the editor's lists from
+    // the directory, the checks and the operational notices; the
+    // expectations below name the ones an agent must not see.
     expect(humanTools).toHaveLength(62);
     expect(agentTools).not.toContain("list_operational_notices");
     expect(agentTools).not.toContain("mark_operational_notice_done");
@@ -1027,9 +1002,8 @@ describe("M4 — attribution is asked for where the claim is made", () => {
     expect((await client.listTools()).tools.map((t) => t.name)).not.toContain(
       "set_operator",
     );
-    // Until ADR 0051 this ran without a person and the confirmation was
-    // refused (confirm_needs_sign_in). Since then every server has a
-    // person; what counts is unchanged: nothing goes under the operator.
+    // Every server has a person (ADR 0051); nothing goes under the
+    // operator.
     await client.callTool({
       name: "confirm_section",
       arguments: { file: AUTH, section_id: "sec-b1e8d4" },

@@ -65,8 +65,7 @@ import { assertFourEyes } from "./four-eyes.js";
 /**
  * State changes of a section: `set_section_state`, `confirm_section`, the
  * quarantine exits (`free_section`, `adopt_unaddressed_sections`), and the
- * accountability settings. (`set_operator` lived here until 2026-11-18;
- * ADR 0014.)
+ * accountability settings.
  */
 
 export interface SetStateArgs {
@@ -93,9 +92,8 @@ export interface SetStateResult {
 
 /**
  * The person a confirmation is recorded under (`verified[].by`), or a
- * refusal. Since 2026-11-18 (ADR 0014) only a signed-in person confirms.
- * Before, without sign-in the confirmation went under the «operator» named
- * in schema/repo.md, a name anyone at the editor could set; that is gone.
+ * refusal. Only a signed-in person confirms (ADR 0014): a name from a
+ * setting, which anyone at the editor could set, would vouch for nobody.
  * Whether the person is a confirmer of the bundle is checked before the
  * tool runs (roles.ts).
  */
@@ -131,8 +129,8 @@ export async function getAccountabilityOp(
 }
 
 /**
- * Writes the accountability settings into `schema/repo.md` (decided
- * 2026-11-17). Human-only: they decide what is recorded about persons.
+ * Writes the accountability settings into `schema/repo.md`. Human-only: they
+ * decide what is recorded about persons.
  * The change is a commit, so git says who changed them and when. It applies
  * to what is written from now on; old commits keep what they say.
  */
@@ -229,9 +227,7 @@ async function loadForStateWrite(
  *    quarantined section (the "commit" exit);
  *  - leaves `reopened` as it is (history; the new entry is newer).
  *
- * Formerly two acts: `confirm_section` stamped the level only, and the
- * content was confirmed by a human `set_section_state` with
- * `trust: confirmed`. One act now, because `verified` is outside every patch.
+ * One act for level and content, because `verified` is outside every patch.
  */
 export async function confirmSectionOp(
   fs: FileSystemPort,
@@ -290,8 +286,8 @@ export async function confirmSectionOp(
     ),
   );
   // Who confirms here vouches only for edges whose far end she may read
-  // (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-cb5d03b, C1 and C2,
-  // decided 2026-11-26). Until then an edge became «confirmed» when both
+  // (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-cb5d03b, C1 and C2). Until
+  // then an edge became «confirmed» when both
   // ends were, though no one had seen both; and the far end's state was
   // read in bundles the person may not read. Fail-closed: an unreadable far
   // end counts as unconfirmed, and its state is not looked at.
@@ -337,7 +333,7 @@ export async function confirmSectionOp(
 
   // The other half: proposals OTHER sections own that point here settle
   // now, if their owner is confirmed — the far end of an edge stores
-  // nothing, so the owners are found by scanning (E7). Without this, a
+  // nothing, so the owners are found by scanning (ADR 0068, point 7). Without this, a
   // proposal whose far end was confirmed last would stay a permanent false
   // alarm nobody can clear.
   const bundleId = bundles.bundleOf(args.file)?.bundle_id;
@@ -396,10 +392,9 @@ export async function confirmSectionOp(
  * `file#sectionId`, when their owner is confirmed. Returns how many settled.
  *
  * Only in files where the person may confirm (`mayConfirm`: reads the file
- * and holds `confirmer` in its bundle). Since 2026-11-26
- * (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-cb5d03b, C2): until then
- * every file pointing here was written, also in bundles the person could
- * not read, and the edge was «confirmed» though nobody had seen both ends.
+ * and holds `confirmer` in its bundle;
+ * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-cb5d03b, C2): otherwise
+ * an edge would be «confirmed» though nobody had seen both ends.
  * An edge left proposed waits for someone who may confirm at its owner and
  * reads both ends (C4, C5).
  */
@@ -740,10 +735,8 @@ export async function setSectionStateOp(
       : (typeCap ?? fileCap);
 
   const patch = { ...args.patch };
-  // Where a rule holds is set at its bundle only since 2026-11-27 (ADR
-  // 0049, point 2); the input schema (tools/sections.ts) no longer takes
-  // `scope`. Until then a person set it here per section (ADR 0036; an
-  // agent was refused, `scope_human_only`).
+  // Where a rule holds is set at its bundle only (ADR 0049, point 2); the
+  // input schema (tools/sections.ts) takes no `scope`.
   // Synonyms are stored as their canonical term.
   if (typeof patch.type === "string") {
     const canonical = canonicalizeTerm(vocab, "type", patch.type);

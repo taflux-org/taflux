@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
 /**
- * «Changed in the meantime» in the real editor (ADR 0019, 2026-11-18): the
+ * «Changed in the meantime» in the real editor (ADR 0019): the
  * part jsdom cannot reach, because there the text never counts as unsaved.
  *
  * The note view (`?view=note`) holds «Erster» in work over a fake backend

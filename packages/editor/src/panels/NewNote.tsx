@@ -7,10 +7,9 @@ import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
 import { BundlePicker, type BundleOption } from "./BundlePicker.js";
 
 /**
- * «Neue Notiz» (2026-11-17, docs/entwurf/eingang-je-bundle.md).
+ * «Neue Notiz» (ADR 0013).
  *
- * Before, the editor had no way to begin a note: new notes came only from
- * an import or from an agent. Now this window asks first for the bundle the
+ * This window asks first for the bundle the
  * note is for — always; there is no «decide later» — then for its title and
  * its first section. The note waits in that bundle's inbox, read by that
  * bundle's readers, until someone files it («Einordnen»).
@@ -95,7 +94,7 @@ export function NewNote(props: NewNoteProps): JSX.Element {
       let res = await write(fileNameFor(noteTitle.trim() || heading.trim()));
       // The name is taken in the bundle's inbox (ADR 0063): this window
       // asks for no file name, so it takes the free one the server names,
-      // once. Before 2026-11-30 the section went into the waiting note.
+      // once.
       if (res.isError && errorReason(res) === "inbox_name_taken") {
         const error = res.structuredContent?.["error"] as
           | { params?: { suggestion?: unknown } }

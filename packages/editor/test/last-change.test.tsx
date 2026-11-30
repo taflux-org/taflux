@@ -5,7 +5,7 @@ import { NotePanel } from "../src/panels/NotePanel.js";
 import { fakeAdapter } from "./helpers.js";
 
 /**
- * «Zuletzt geändert von» under the note (decided 2026-11-17): from git via
+ * «Zuletzt geändert von» under the note: from git via
  * `read_note` with `last_change`, instead of a list of changes kept in the
  * file. The name is what git recorded under the setting `git_author`.
  */

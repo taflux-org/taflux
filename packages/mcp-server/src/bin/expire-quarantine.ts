@@ -114,7 +114,7 @@ export async function main(argv: string[]): Promise<number> {
   // files. The agent and editor servers may write the same repository
   // meanwhile, so the whole run — reading included — holds the write lock;
   // otherwise it could rewrite a note from a text another write had just
-  // replaced, and drop that write (Übergabe 2026-11-09, §2.1).
+  // replaced, and drop that write.
   try {
     return await writeLockFor(root).run(() => expire(args, root));
   } catch (err) {
@@ -256,10 +256,9 @@ async function expire(
   const vocab = await loadVocabulary(fs);
   const bundles = await loadBundleMap(fs);
   const by = `process:quarantine-expiry-${stamp}`;
-  // All files pass the gate before the first one is written. Before
-  // (until 2026-11-16) each file was gated and written in turn, so a file
-  // refused by the gate left the files before it rewritten on disk and
-  // uncommitted.
+  // All files pass the gate before the first one is written. Gated and
+  // written in turn, a file refused by the gate would leave the files
+  // before it rewritten on disk and uncommitted.
   const rewrites: { path: string; text: string }[] = [];
   for (const [rel, edit] of edits) {
     const finalDoc = withHeader(

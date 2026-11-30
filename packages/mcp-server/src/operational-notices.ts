@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { OPERATIONAL_NOTICES, type OperationalNoticeReason, type OperationalNoticeSeverity } from "@taflux/knowledge-store";
 
 /**
- * Operational notices (ADR 0065, docs/entwurf/betriebsmeldungen.md).
+ * Operational notices (ADR 0065).
  *
  * WHO writes: every process that works on a repository — the server of
  * each endpoint (the git adapter: commits through git's index) and the
@@ -13,7 +13,7 @@ import { OPERATIONAL_NOTICES, type OperationalNoticeReason, type OperationalNoti
  * per notice and process per hour, carrying how often it happened since the
  * last line, so the file does not grow with every commit. WHO reads: the
  * server, for the admins (`list_operational_notices`), summed per notice.
- * Kept 90 days. Never in git; never sent anywhere (decided 2026-11-30): the
+ * Kept 90 days. Never in git; never sent anywhere: the
  * admin reads the report and passes it on himself.
  *
  * Never fatal: a notice that cannot be written is lost, the write it is
@@ -85,7 +85,7 @@ export class OperationalNoticeRecorder {
   /**
    * The line for what is counted now, taken at once: the writing happens
    * later, and a note in between belongs to the next line. Until it was
-   * taken here (found by the test, 2026-11-30) the first line of a notice
+   * taken here (found by the test) the first line of a notice
    * carried the notes that came while it was being written.
    */
   private take(reason: OperationalNoticeReason): OperationalNoticeLine | undefined {

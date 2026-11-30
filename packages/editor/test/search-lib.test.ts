@@ -430,7 +430,7 @@ describe("loading goes through the same read tools as everything else", () => {
     const { adapter, calls } = recording();
     const corpus = await loadCorpus(adapter);
     // Then the vocabulary, for the relation names that mean a contradiction
-    // (since the edge note, 2026-11-09; before, the calls ended at read_note).
+    // (since the edge note; before, the calls ended at read_note).
     expect(calls.map((c) => c.name)).toEqual([
       "list_notes",
       "read_note",
@@ -451,9 +451,7 @@ describe("loading goes through the same read tools as everything else", () => {
 });
 
 describe("a contradiction marks both ends, though only one end stores it", () => {
-  // Before taflux-okf/1 the sidecar held a mirror at the far end, and the
-  // list read the marker off each row's own relations. The edge is stored
-  // once, at its owner, now (entwurf §2.5), so `rowsOf` works it out over the
+  // The edge is stored once, at its owner (entwurf §2.5), so `rowsOf` works it out over the
   // corpus.
   const section = (id: string, edges: SectionState["edges"] = []) => ({
     id,
@@ -635,7 +633,7 @@ describe("the reviewed axis has the three derived values", () => {
   });
 });
 
-describe("a value missing in a hand-written file is the server's (2026-11-21)", () => {
+describe("a value missing in a hand-written file is the server's", () => {
   // Decided with the user in Schritt 10 (Befund 2): the editor showed and
   // filtered a missing classification as `internal` and a missing
   // bindingness as `recommended`, while the server works with `secret`

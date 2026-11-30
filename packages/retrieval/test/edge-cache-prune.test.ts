@@ -6,16 +6,16 @@ import { freshTestDatabase, type TestDatabase } from "../src/testing.js";
 
 /**
  * The clean-up of the edge cache after a full pass (`prune`, ADR 0053) at
- * the size of a large repository. Until 2026-11-29 it was one DELETE with
- * `format <> $1 OR NOT EXISTS (… unnest …)`: Postgres keeps the entries to
- * keep in a hash table only while they fit into work_mem (4 MB by
- * default), above that it compares every row with every entry. Measured:
- * 0.2–0.3 s at 50 000 entries, aborted after 60 s at 100 000; a full pass
- * at 100 000 notes stood still there for minutes. Now two statements, the
- * second a hash anti join (0.3 s at 100 000).
+ * the size of a large repository. One DELETE with
+ * `format <> $1 OR NOT EXISTS (… unnest …)` keeps the entries to keep in a
+ * hash table only while they fit into work_mem (4 MB by default); above
+ * that it compares every row with every entry: 0.2–0.3 s at 50 000
+ * entries, aborted after 60 s at 100 000, and a full pass at 100 000 notes
+ * stands still there for minutes. So two statements, the second a hash
+ * anti join (0.3 s at 100 000).
  *
  * Both sides: at 100 000 entries it is done in well under the time the
- * old form needed, and it removed exactly what no file needs (another
+ * single DELETE needs, and it removed exactly what no file needs (another
  * format, a text no file has) and kept every other entry.
  */
 

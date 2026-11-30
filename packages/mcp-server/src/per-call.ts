@@ -2,8 +2,8 @@ import { AsyncLocalStorage } from "node:async_hooks";
 
 /**
  * One answer per call of a READ-ONLY tool, for reads that are the same
- * for the whole call: the bundle map (decided 2026-11-21) and, since
- * 2026-11-22, the repository's newest commit (`SystemGit.head`).
+ * for the whole call: the bundle map and the repository's newest commit
+ * (`SystemGit.head`).
  *
  * Only inside `withReadOnlyCall`, which tools.ts puts around read-only
  * tools (through `withBundleMapOnce`): a writer may change a manifest or
@@ -11,7 +11,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
  * nothing is kept: what changed between them takes effect at the next
  * call ("resolved on every call, never cached").
  *
- * Why the commit too (measured 2026-11-22): opening one note asked git
+ * Why the commit too: opening one note asked git
  * twice for HEAD, each time with a git process of its own, 19–29 ms
  * together at 20 000 notes.
  */

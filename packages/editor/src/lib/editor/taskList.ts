@@ -53,15 +53,13 @@ function toggleAt(state: EditorState, pos: number): Transaction | null {
 }
 
 /**
- * Mod-Enter by the cursor the person sees (fixed 2026-11-27). ProseMirror
+ * Mod-Enter by the cursor the person sees. ProseMirror
  * keeps its own selection and takes the browser's cursor over only when the
  * browser reports `selectionchange`, which Chrome does a little after a
- * click. A key pressed in between was decided by the old selection: after a
- * click into «second», Mod-Enter ticked «first» (shown by a probe, 3 of 10
- * runs, todo.md, section AB). So the cursor in the DOM decides when it is
+ * click. A key pressed in between would be decided by the old selection:
+ * after a click into «second», Mod-Enter would tick «first». So the cursor in the DOM decides when it is
  * collapsed and inside text; `domPos` is its document position, or null
- * when there is none. Without it, the editor's own selection decides, as
- * before.
+ * when there is none. Without it, the editor's own selection decides.
  */
 export function toggleTaskAtCursor(
   state: EditorState,

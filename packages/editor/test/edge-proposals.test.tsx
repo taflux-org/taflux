@@ -5,7 +5,7 @@ import { EdgeProposals } from "../src/panels/EdgeProposals.js";
 import { fakeAdapter } from "./helpers.js";
 
 /**
- * «Links to confirm» from the start page (C5, decided 2026-11-26,
+ * «Edges to confirm» from the start page (C5,
  * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0): the open links
  * the server lists to the person, each decided with settle_relation.
  * Proposal: «Confirm» confirms, «Discard» rejects. Removal wish: «Remove»
@@ -79,7 +79,7 @@ function box(opts: { refuse?: boolean; items?: unknown[]; total?: number } = {})
 
 const rows = () => screen.getAllByTestId("edge-proposal");
 
-describe("the window «Links to confirm»", () => {
+describe("the window «Edges to confirm»", () => {
   it("names both sections, the relation and the note, and marks a removal wish", async () => {
     box();
     await waitFor(() => expect(rows()).toHaveLength(2));
@@ -90,10 +90,9 @@ describe("the window «Links to confirm»", () => {
     expect(p!.textContent).toContain("Beide nennen Fluchtwege");
     expect(within(p!).getByRole("button", { name: "Confirm" })).toBeTruthy();
     expect(within(p!).getByRole("button", { name: "Discard" })).toBeTruthy();
-    // Until 2026-11-27 «An agent asks to remove …»: only an agent's removal
-    // waited. Since ADR 0048 (point 2) a person's delete_relation of a
-    // confirmed link is a removal wish too.
-    expect(r!.textContent).toContain("Someone asks to remove this confirmed link.");
+    // A person's delete_relation of a confirmed edge is a removal wish too
+    // (ADR 0048, point 2).
+    expect(r!.textContent).toContain("Someone asks to remove this confirmed edge.");
     expect(within(r!).getByRole("button", { name: "Remove" })).toBeTruthy();
     expect(within(r!).getByRole("button", { name: "Keep" })).toBeTruthy();
   });

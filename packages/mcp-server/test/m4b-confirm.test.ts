@@ -22,8 +22,8 @@ import { buildServer } from "../src/server.js";
 
 const NOTE = "internal/guidelines/neu.md";
 const BODY = "Reisekosten werden bis 80 Euro pro Nacht erstattet.";
-// The content is confirmed by a person; the level is not. Formerly a sidecar
-// with `trust: confirmed`; now a human entry for exactly this text.
+// The content is confirmed by a person; the level is not: a human entry for
+// exactly this text.
 const MD = noteText({
   type: "guideline",
   title: "Neue Regel",
@@ -273,7 +273,7 @@ describe("a confirmation attests to one level, not to the section forever", () =
     expect(line.proposed_changes![0]!.reason).toBe(
       "names an unannounced acquisition",
     );
-    // The fold does the work the direct write used to do.
+    // The fold does the work.
     expect(await findsInCloud("Reisekosten erstattet")).toBe(false);
   });
 

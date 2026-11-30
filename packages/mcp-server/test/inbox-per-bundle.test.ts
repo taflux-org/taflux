@@ -12,7 +12,7 @@ import { createHttpApp } from "../src/http.js";
 import { signDevToken, type DevLoginConfig } from "../src/auth/dev-login.js";
 
 /**
- * Eingang je Bundle (docs/entwurf/eingang-je-bundle.md, decided 2026-11-17).
+ * Eingang je Bundle (ADR 0013).
  *
  * Before: every new note waited in one inbox bundle. Wide, it showed every
  * project's new notes to everyone; narrow, it hid a new note from its own

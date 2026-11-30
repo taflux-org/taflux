@@ -1,18 +1,18 @@
 # Bauplan: Rollen je Bundle (Meilenstein 5, Schritt 4, Teil 1)
 
-Stand 2026-11-18. Entschieden im Gespräch am selben Tag; der Entscheid
-steht in ADR 0014 ([`adr/0014-rollen-je-bundle.md`](../adr/0014-rollen-je-bundle.md)). Teil 2 von
+Entschieden im Gespräch; der Entscheid
+steht in ADR 0014 ([`adr/0014-rollen-je-bundle.md`](../../adr/0014-rollen-je-bundle.md)). Teil 2 von
 Schritt 4 (Schreiben über Branches und Pull Requests) ist nicht Teil
 dieses Bauplans; er braucht vorher den Entscheid zum Git-Host
 (`graveyard/entwurf-meilenstein-5-v1.md` §8, Frage 3).
 
-**Umsetzung:** gebaut am 2026-11-18. Abweichung vom Plan: Die Kennung
+**Umsetzung:** gebaut. Abweichung vom Plan: Die Kennung
 `role_missing` gibt es je Rolle (`role_missing_maintainer`,
 `role_missing_confirmer`, `role_missing_admin`), ebenso
 `role_not_reader_maintainer` und `role_not_reader_confirmer`; so kann die
 Übersetzung die Rolle in eigenen Worten nennen.
 
-**Editor (entschieden 2026-11-18, nach dem Bau von Teil 1):** Was die
+**Editor (nach dem Bau von Teil 1):** Was die
 Person nicht darf, bietet der Editor nicht an. Ohne die Rolle maintainer
 ist eine Notiz eine Leseseite: Alles, was ändert, ist ausgeblendet (nicht
 nur grau), weil es für diese Person nie geht und die Seite nur
@@ -34,7 +34,7 @@ tun.
 - Jede Rolle ist eine Liste von **Gruppen** aus dem Identity Provider
   (IdP, der Dienst, bei dem sich die Personen anmelden; wie `readers`),
   auch `everyone`. Einzelne Personen: noch nicht
-  ([`further_dev/rollen-fuer-einzelne-personen.md`](../further_dev/rollen-fuer-einzelne-personen.md)).
+  ([`further_dev/rollen-fuer-einzelne-personen.md`](../../further_dev/rollen-fuer-einzelne-personen.md)).
 - **Im Regelfall** sind `readers`, `maintainers` und `confirmers`
   dieselben Gruppen. Getrennt erlaubt, weil es Fälle gibt: eine
   Fachperson, die bestätigt, aber nicht umbaut; eine Administration, die
@@ -83,7 +83,7 @@ technisch die Datei (`trust`, `verified`), ist aber kein Schreiben.
 | Nachvollziehbarkeit einstellen | admin (lesen: jede Person) |
 | Index und abgeleitete Dateien neu bauen | admin |
 | Wissen zurücksetzen | admin |
-| Verweise aller Bundles prüfen (`resolve_referrers`; seit 2026-11-19, vorher keine Rolle) | admin |
+| Verweise aller Bundles prüfen (`resolve_referrers`) | admin |
 
 - **Ein Agent bekommt höchstens die Rechte seiner Person.** Bestätigen
   darf er nie (wie bisher: menschliche Handlung).
@@ -100,7 +100,7 @@ technisch die Datei (`trust`, `verified`), ist aber kein Schreiben.
   Hintertür.
 - **Alles andere ohne Anmeldung wie bisher.** Wer taflux auf dem eigenen
   Rechner ohne Anmeldung startet, hat die Dateien ohnehin vor sich
-  ([`entwurf/anmeldung.md`](anmeldung.md) §8, Entscheid 3). Dort gibt es keine Rollen;
+  ([`entwurf/anmeldung.md`](../../entwurf/anmeldung.md) §8, Entscheid 3). Dort gibt es keine Rollen;
   es entstehen nur unbestätigte Entwürfe.
 - Tests melden sich wie im Betrieb an: mit Testpersonen über den
   Dev-Login, oder bei Tests einer einzelnen Operation über
@@ -111,8 +111,7 @@ technisch die Datei (`trust`, `verified`), ist aber kein Schreiben.
 - Neues Werkzeug **`set_bundle_roles`**, nur für admin: setzt `readers`,
   `maintainers`, `confirmers` und `four_eyes` eines Bundles. Es lehnt ab,
   wenn danach niemand maintainer wäre (sonst bliebe das Bundle für immer
-  gesperrt), und prüfte die Includes (bis 2026-11-18; seither entfallen,
-  ADR 0017).
+  gesperrt).
 - Neues Feld **`admins`** in `schema/repo.md`. Es setzt nur, wer heute
   admin ist; das erste Mal steht es in der Datei (Demo) oder wird beim
   Einrichten von Hand eingetragen.
@@ -124,7 +123,7 @@ technisch die Datei (`trust`, `verified`), ist aber kein Schreiben.
 Feld `four_eyes: true|false` im Manifest (Vorgabe `false`). Gelesen,
 gespeichert und im Editor gezeigt, aber **noch ohne Wirkung**; im Editor
 deaktiviert mit dem Hinweis «noch nicht umgesetzt». Beschreibung:
-[`further_dev/vier-augen-prinzip.md`](../further_dev/vier-augen-prinzip.md).
+[`further_dev/vier-augen-prinzip.md`](../../further_dev/vier-augen-prinzip.md).
 
 ## 7. Was es neben dem Werkzeug noch braucht
 
@@ -135,13 +134,13 @@ Steht in `INSTALL.md`.
 
 ## 8. Demos
 
-- Die alte Demo wird ganz gelöscht (entschieden 2026-11-18): der Ordner
+- Die alte Demo wird ganz gelöscht: der Ordner
   `docs/example-repo`, ihr Szenario im Generator
   (`packages/mcp-server/src/demo/fixture.ts`) und der Befehl
   `pnpm demo:example`. Die 11 Testdateien, die sie als Prüfmaterial
   kopierten, prüfen danach an der Demo «Ingenieurbüro».
 - Die Demo «Ingenieurbüro» bekommt Rollen nach der Spalte «Pflege» in
-  [`entwurf/demo-ingenieurbuero.md`](demo-ingenieurbuero.md) §5 und `admins: [administration]`.
+  [`entwurf/demo-ingenieurbuero.md`](../../entwurf/demo-ingenieurbuero.md) §5 und `admins: [administration]`.
 
 ## 9. Reihenfolge des Baus
 
@@ -154,4 +153,4 @@ Steht in `INSTALL.md`.
    Rollen.
 4. Editor: Rollen in den Einstellungen, Vier-Augen-Schalter deaktiviert,
    Betreiber-Dialog weg; Schaltflächen ohne Rolle ausgegraut.
-5. Doku: `INSTALL.md`, `betriebshandbuch.md`, `todo.md`.
+5. Doku: `INSTALL.md`, `betriebshandbuch.md`.

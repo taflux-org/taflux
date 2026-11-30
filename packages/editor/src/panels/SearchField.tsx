@@ -63,11 +63,11 @@ export interface SearchFieldProps {
   recent: string[];
   /**
    * The views to offer at the top of the list while the field is empty, so
-   * the keyboard can switch them: ⌘K → ↓ → Enter, from any page (idea A,
-   * decided 2026-10-03). Absent: no views offered.
+   * the keyboard can switch them: ⌘K → ↓ → Enter, from any page (idea A).
+   * Absent: no views offered.
    */
   views?: ViewChoice[];
-  /** Further commands for «/»: runs and settings (2026-10-03). */
+  /** Further commands for «/»: runs and settings. */
   actions?: CommandAction[];
   onPickView?: (ctx: Context) => void;
   /**
@@ -133,8 +133,8 @@ function keysFor(ctx: Context): FilterKey[] {
  * reports the pointer again after a change of layout, at the same place;
  * only a report at another place is a move of the person. Kept once for the
  * page, not per search field: the note page builds a new field, and a field
- * that started without a place took the first real move for none (measured
- * 2026-11-25: «command mode: Enter's row is marked…» 20 of 20 red).
+ * that started without a place took the first real move for none («command
+ * mode: Enter's row is marked…» 20 of 20 red).
  */
 let lastPointer: { x: number; y: number } | null = null;
 let trackingPointer = false;
@@ -159,9 +159,9 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
   const [open, setOpen] = useState(false);
   /**
    * Index of the item chosen with ↑/↓, the one Enter runs; -1 means the input
-   * itself. Only the keys set it (ADR 0043): until 2026-11-25 the mouse did
-   * too (onMouseEnter), and a row that appeared under a resting pointer was
-   * then taken by Enter — «/rev» + Enter started the review run.
+   * itself. Only the keys set it (ADR 0043), not the mouse (onMouseEnter): a row
+   * that appears under a resting pointer would be taken by Enter — «/rev»
+   * + Enter would start the review run.
    */
   const [cur, setCur] = useState(-1);
   /** Index of the item the mouse points at; Enter never runs it. */
@@ -248,7 +248,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
   /** The word being typed (the last one). */
   const token = help ? "" : (q.split(/\s+/).pop() ?? "");
   /**
-   * Command mode (decided 2026-10-03): a field that starts with «/» holds a
+   * Command mode: a field that starts with «/» holds a
    * command, not a search. Filters (`reviewed:open`) and ids (`sec-…`) never
    * start so, so nothing typed before can turn into a command by accident.
    */
@@ -320,8 +320,8 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
   /**
    * What the arrow keys move through. While a word is being typed: the
    * suggestions and matching results. Otherwise the full panel is open, and
-   * its preview rows («In this context») are the list. They used to be plain
-   * buttons outside it: visible, but reachable only by many Tabs — with an
+   * its preview rows («In this context») are the list. As plain buttons outside
+   * it they would be visible, but reachable only by many Tabs — with an
    * empty field, and whenever the text ended in a space («reviewed:open »).
    */
   // The views come first, and only with an empty field: once something is
@@ -340,14 +340,14 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
         ...(props.views ?? [])
           .filter((v) => cmdMatches(t(`ctx.${v.ctx}` as "ctx.all"), v.ctx))
           .map((v) => ({ kind: "view" as const, v })),
-        // Recent searches are not commands (2026-10-03): they stay in the
+        // Recent searches are not commands: they stay in the
         // plain panel, next to what is in this view.
         ...(props.actions ?? [])
           .filter((a) => cmdMatches(a.label, a.keywords ?? ""))
           .map((a) => ({ kind: "action" as const, a })),
       ]
     : [];
-  // Recent searches beside what is in this view (2026-10-03), so the arrow
+  // Recent searches beside what is in this view, so the arrow
   // keys reach them. The views moved to command mode («/»).
   const recentItems: PanelItem[] =
     !suggesting && !command && !help && !q.trim()
@@ -721,7 +721,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
 
         {open && !help && command && (
           <div className="pop">
-            {/* The same inner spacing as the plain panel (2026-10-03). */}
+            {/* The same inner spacing as the plain panel. */}
             <div className="pbody">
               {navItems.length === 0 ? (
                 <p className="hintline first">{t("cmd.none")}</p>

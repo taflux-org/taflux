@@ -13,7 +13,7 @@ import { loadPeople, signDevToken } from "../auth/dev-login.js";
  *
  * `taflux-export` and `taflux-expire-quarantine` remain as their own binaries;
  * `taflux-migrate` is gone with the sidecar (there is nothing to migrate,
- * entwurf E13).
+ * ADR 0068, point 13).
  */
 export async function main(argv: string[]): Promise<number> {
   const [cmd, ...rest] = argv;

@@ -1,25 +1,25 @@
 #!/bin/bash
-# Rollen und Rechte der Suchdatenbanken (Indexdienst, 2026-11-16).
-# Wiederholbar: legt an, was fehlt, und setzt die Rechte neu.
+# Roles and rights of the search databases (index service).
+# Repeatable: creates what is missing and sets the rights anew.
 #
-# WER darf WAS:
-#   taflux_indexer  schreibt taflux_closed und taflux_cloud (Besitzer)
-#   taflux_closed   liest nur taflux_closed (Editor, lokaler Agent),
-#                   dort nur docs, edges, taflux_meta, meta_files (ADR 0022)
-#   taflux_cloud    liest nur taflux_cloud  (Cloud-Agent), ebenso
-# Keine der beiden Leserollen kann schreiben, Tabellen anlegen oder die
-# andere Datenbank (oder die leere Datenbank postgres) auch nur verbinden.
+# WHO may do WHAT:
+#   taflux_indexer  writes taflux_closed and taflux_cloud (owner)
+#   taflux_closed   reads only taflux_closed (editor, local agent),
+#                   there only docs, edges, taflux_meta, meta_files (ADR 0022)
+#   taflux_cloud    reads only taflux_cloud  (cloud agent), likewise
+# Neither reading role can write, create tables or even connect to the
+# other database (or to the empty database postgres).
 #
-# Nachruesten einer bestehenden Installation (einmal, bei laufendem
-# Dienst postgres):
+# Upgrading an existing installation (once, with the service postgres
+# running):
 #   docker compose exec -T postgres bash /usr/local/bin/taflux-roles.sh
-# Der Suchindex wird dabei verworfen (er gehoerte bisher den Leserollen);
-# der Indexdienst baut ihn beim naechsten Start neu.
+# The search index is dropped on the way (it may belong to the reading
+# roles); the index service builds it anew at its next start.
 set -euo pipefail
 
-# Seit 2026-11-20 (Schritt 13): nur fuer die Datenbanken, die dieser
-# Server haelt (TAFLUX_PG_DATABASES, Vorgabe beide). Auf einem Server nur
-# mit taflux_cloud gibt es die Rolle taflux_closed nicht, und umgekehrt.
+# Only for the databases this server holds (TAFLUX_PG_DATABASES, default
+# both; Schritt 13). On a server with taflux_cloud only there is no role
+# taflux_closed, and the other way round.
 DATABASES="${TAFLUX_PG_DATABASES:-taflux_closed taflux_cloud}"
 : "${TAFLUX_PG_INDEXER_PASSWORD:?TAFLUX_PG_INDEXER_PASSWORD fehlt (siehe .env)}"
 U="${POSTGRES_USER:-postgres}"
@@ -31,15 +31,14 @@ psql -v ON_ERROR_STOP=1 --username "$U" --dbname postgres <<-SQL
       END IF;
     END \$\$;
     ALTER ROLE taflux_indexer PASSWORD '${TAFLUX_PG_INDEXER_PASSWORD}';
-    -- Seit 2026-11-22: Die Datenbank postgres ist leer und braucht keine
-    -- der taflux-Rollen. Healthcheck (pg_isready) und Sicherung
-    -- (pgBackRest, als postgres) verbinden als Superuser; den betrifft
-    -- das nicht.
+    -- The database postgres is empty and needs none of the taflux
+    -- roles. Health check (pg_isready) and backup (pgBackRest, as
+    -- postgres) connect as superuser, which this does not affect.
     REVOKE CONNECT ON DATABASE postgres FROM PUBLIC;
 SQL
 
 for db in $DATABASES; do
-  # Die Leserolle heisst wie ihre Datenbank.
+  # The reading role is named like its database.
   reader="$db"
   case "$db" in
     taflux_closed) pass="${TAFLUX_PG_CLOSED_PASSWORD:?TAFLUX_PG_CLOSED_PASSWORD fehlt (siehe .env)}" ;;
@@ -54,8 +53,8 @@ for db in $DATABASES; do
     END \$\$;
     ALTER ROLE ${reader} PASSWORD '${pass}';
     ALTER DATABASE ${db} OWNER TO taflux_indexer;
-    -- Keine andere Rolle verbindet diese Datenbank, auch nicht die
-    -- Leserolle der anderen.
+    -- No other role connects to this database, not even the other
+    -- database's reader role.
     REVOKE ALL ON DATABASE ${db} FROM PUBLIC;
     GRANT CONNECT ON DATABASE ${db} TO ${reader};
 SQL
@@ -64,9 +63,9 @@ done
 for db in $DATABASES; do
   reader="$db"
   psql -v ON_ERROR_STOP=1 --username "$U" --dbname "$db" <<-SQL
-    -- Der bisherige Index gehoerte der Leserolle; er ist abgeleitet und
-    -- wird vom Indexdienst neu gebaut. Der Vektor-Zwischenspeicher
-    -- (embeddings) gehoert schon dem Indexdienst und bleibt.
+    -- The index tables belong to the index service. They are derived,
+    -- so dropping them costs a rebuild, nothing else. The vector cache
+    -- (embeddings) already belongs to the index service and stays.
     DROP TABLE IF EXISTS docs CASCADE;
     DROP TABLE IF EXISTS edges;
     DROP TABLE IF EXISTS taflux_meta;
@@ -74,30 +73,28 @@ for db in $DATABASES; do
     REVOKE CREATE ON SCHEMA public FROM PUBLIC;
     REVOKE ALL ON SCHEMA public FROM ${reader};
     GRANT USAGE ON SCHEMA public TO ${reader};
-    -- Seit 2026-11-19 (ADR 0022): Die Leserolle liest nur die
-    -- Haupttabellen docs, edges und taflux_meta, seit 2026-11-20 auch
-    -- meta_files (Metadaten fuer Endpunkte ohne Ordner). Diese Rechte setzt der
-    -- Indexdienst, wenn er die Tabellen anlegt (READER_RIGHTS_SQL in
-    -- packages/retrieval/src/postgres-index.ts). Kein Recht auf die
-    -- Partitionen von docs: Wer eine Partition direkt liest, umgeht jede
-    -- Regel auf docs. Kein Recht auf den Vektor-Zwischenspeicher
-    -- (embeddings): Den liest nur der Indexdienst.
-    -- Bis dahin stand hier: SELECT auf alle Tabellen, auch kuenftige.
+    -- ADR 0022: the reader role reads only the main tables docs, edges,
+    -- taflux_meta and meta_files (metadata for endpoints without a
+    -- folder). The index service grants these rights when it creates the
+    -- tables (READER_RIGHTS_SQL in packages/retrieval/src/postgres-index.ts).
+    -- No right on the partitions of docs: whoever reads a partition
+    -- directly bypasses every rule on docs. No right on the vector cache
+    -- (embeddings): only the index service reads it.
     REVOKE ALL ON ALL TABLES IN SCHEMA public FROM ${reader};
     ALTER DEFAULT PRIVILEGES FOR ROLE taflux_indexer IN SCHEMA public
       REVOKE ALL ON TABLES FROM ${reader};
 SQL
 done
 
-# Anmeldedaten des Editors (Sitzungen, Kopie der Person aus dem IdP), seit
-# 2026-11-20 nur noch in PostgreSQL (docs/entwurf/cloud-endpunkt-und-verzeichnis.md
-# §1.3): eine eigene Datenbank taflux_auth mit eigener Rolle, getrennt von
-# den Suchdatenbanken (docs/entwurf/anmeldung.md §5). Bis dahin lag das in einer
-# SQLite-Datei im Ordner /state. Nur wenn TAFLUX_PG_AUTH_PASSWORD gesetzt
-# ist: Wer ohne IdP arbeitet (Einzelperson, Dev-Login), braucht sie nicht.
-# Die Rolle taflux_auth kann keine Suchdatenbank verbinden (dort ist
-# CONNECT fuer PUBLIC entzogen, siehe oben), und die Leserollen nicht
-# taflux_auth.
+# The editor's sign-in data (sessions, the copy of the person from the IdP),
+# in PostgreSQL only (docs/entwurf/cloud-endpunkt-und-verzeichnis.md §1.3):
+# a database taflux_auth of its own with a role of its own, apart from the
+# search databases (docs/entwurf/anmeldung.md §5). Only when
+# TAFLUX_PG_AUTH_PASSWORD is set: whoever works without an IdP (single
+# person, dev login) does not need it.
+# The role taflux_auth cannot connect to a search database (CONNECT is
+# revoked from PUBLIC there, see above), and the reading roles cannot
+# connect to taflux_auth.
 if [ -n "${TAFLUX_PG_AUTH_PASSWORD:-}" ]; then
   psql -v ON_ERROR_STOP=1 --username "$U" --dbname postgres <<-SQL
     DO \$\$ BEGIN

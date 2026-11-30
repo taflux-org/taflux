@@ -90,10 +90,9 @@ describe("bundle ids and manifests", () => {
     expect(back?.readers).toEqual(["projekt-alpha"]);
   });
 
-  // Until 2026-11-18 a manifest could declare `includes`, and this test
-  // round-tripped it. Inclusions are retired (ADR 0017). A tree written
-  // before still carries the key; without this test, reading it again would
-  // look like a small, reasonable extension.
+  // There are no inclusions (ADR 0017). An older tree still carries the
+  // key; without this test, reading it again would look like a small,
+  // reasonable extension.
   it("a manifest with the retired `includes` loads; the key has no effect and stays as written", () => {
     const old =
       "bundle_id: bnd_7f3a91\nincludes:\n  - shared/rules\nreaders:\n  - projekt-alpha\n";
@@ -189,12 +188,7 @@ describe("reader circles are declared, never inherited", () => {
   });
 });
 
-// Until 2026-11-18 two blocks stood here: «reach is declared, and permission
-// is checked on every edge» (an edge only into an included bundle whose
-// readers cover the own; `assertInclusionsLegal`; the search space of one
-// bundle) and «precedence: the inclusion edge is the specificity edge»
-// (`resolvePrecedence`). Inclusions are retired (ADR 0017). What stays true
-// and where it is asserted now:
+// Bundles stand side by side (ADR 0017). Where that is asserted:
 //  - an edge may cross into any bundle; whoever may not read one end does not
 //    see it: gate.test.ts («an edge may point into a bundle with a narrower
 //    reader circle») and mcp-server reader-circle-tools.test.ts;
@@ -321,7 +315,7 @@ describe("every knowledge file belongs to exactly one bundle", () => {
   });
 });
 
-describe("roles in the manifest (ADR 0014, 2026-11-18)", () => {
+describe("roles in the manifest (ADR 0014)", () => {
   const person = (groups: string[]) => ({ id: "p", name: "P", groups });
 
   it("reads maintainers, confirmers and four_eyes, and writes them back", () => {

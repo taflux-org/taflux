@@ -30,7 +30,7 @@ import { PROFILE, type NoteHeader, headerOf } from "./header.js";
 import { isoSeconds } from "./runtime.js";
 
 /**
- * Derivations (docs/entwurf/okf-nativ.md#tfx-1dd0cec). Trust is not stored: it is computed from
+ * Derivations (ADR 0068, point 15). Trust is not stored: it is computed from
  * `verified` (actor, instant, text hash) and `reopened`. The file-level OKF
  * fields are a fold over the sections, recomputed on every write and checked
  * by the gate by recomputing them (E7).
@@ -59,11 +59,11 @@ export function bodyHash(body: string): string {
  * hashed as `[text](sec-b1e8d4)`. The same text pointing at the same
  * sections, wherever they live (section ids are unique).
  *
- * Written by every confirmation since 2026-11-09: when a note moves, the
+ * Written by every confirmation: when a note moves, the
  * links to it in other notes get its new address, which changes their bytes
  * but not what a person read and vouched for. `verified` is append-only, so
- * older entries keep their exact B and still count by it; a section confirmed
- * before then whose link is rewritten by a move goes back to review once.
+ * older entries keep their exact B and still count by it; a section whose
+ * entry has no B goes back to review once when a move rewrites its link.
  */
 export function anchorHash(body: string): string {
   return bodyHash(
@@ -221,10 +221,9 @@ function earliest(instants: string[]): string | undefined {
  *  - and the OKF tier is not *unverified* (a reopened section without a newer
  *    entry falls out until it is looked at again).
  *
- * This is the part a filtering space adds on top of `spaceAdmits`. Before the
- * OKF-native header, filtering spaces checked only the level confirmation:
- * a section with a confirmed level but unconfirmed content reached the cloud
- * index (finding 2026-11-08; the example repo's comment claimed otherwise).
+ * This is the part a filtering space adds on top of `spaceAdmits`. Checking
+ * only the level confirmation would let a section with a confirmed level
+ * but unconfirmed content reach the cloud index.
  */
 export function trustAdmitsCloud(
   state: Pick<SectionState, "classification_confirmed_at" | "proposed_changes">,

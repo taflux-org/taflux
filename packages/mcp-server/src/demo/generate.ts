@@ -62,8 +62,8 @@ export interface DemoResult {
  * machines produce the same commits: no global hooks, no signing, no
  * templates. Commit dates come from the library clock (SystemGit).
  *
- * No automatic housekeeping either (`gc.auto=0`, `maintenance.auto=false`,
- * 2026-11-27): after enough commits git starts `gc --auto` in the
+ * No automatic housekeeping either (`gc.auto=0`, `maintenance.auto=false`):
+ * after enough commits git starts `gc --auto` in the
  * background, and it repacks the objects while the next step reads them.
  * The large demo failed so: «fatal: bad object HEAD» in `git status`, then
  * «ENOTEMPTY» in `.git/objects/info` when the test cleaned up while the
@@ -206,7 +206,7 @@ async function play(root: string, scenario: Scenario): Promise<DemoResult> {
     (await loadBundleMap(fs)).bundleOf(file)?.bundle_id ?? "";
   /**
    * `{{key}}` → `bnd_…:sec-…`; `{{/key}}` → the link href taflux writes from
-   * `fromFile` (`/path.md#sec-…` inside one bundle, since 2026-11-09).
+   * `fromFile` (`/path.md#sec-…` inside one bundle).
    */
   const expand = async (text: string, fromFile?: string): Promise<string> => {
     let out = text;
@@ -275,7 +275,7 @@ async function play(root: string, scenario: Scenario): Promise<DemoResult> {
                 ? { classification: step.classification }
                 : {}),
               // A blind writer (a portal) names no bundle: its note waits in
-              // the general inbox (docs/entwurf/eingang-je-bundle.md). Every
+              // the general inbox (ADR 0013, point 3). Every
               // other new note names its bundle and waits in that inbox.
               ...(step.as === "blind" ? {} : { target_bundle: bundle.path }),
             },

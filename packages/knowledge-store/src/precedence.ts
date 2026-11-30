@@ -3,18 +3,12 @@ import { normalizeBundlePath } from "./bundles.js";
 
 /**
  * Precedence between two sections that disagree is decided per pair by a
- * person and stored as an exception edge (docs/entwurf/vorrang.md, 2026-11-09). This
- * file only says what the structure can tell the person resolving.
- *
- * Until 2026-11-18 the bundles' inclusions ordered them: the including
- * bundle was the local context and was suggested as the winner
- * (`resolvePrecedence`). Inclusions are retired (ADR 0017); the bundles
- * stand side by side, so the structure no longer suggests a winner. What it
- * still says: a binding rule is involved (overruling it is a decision with
+ * person and stored as an exception edge (docs/entwurf/vorrang.md). This
+ * file only says what the structure can tell the person resolving. The
+ * bundles stand side by side (ADR 0017), so the structure suggests no
+ * winner. What it says: a binding rule is involved (overruling it is a decision with
  * weight), both sides sit in one bundle (only the content can decide), or
- * there is no order at all. `resolvePrecedence` went with the inclusions;
- * it was never called outside `suggestPrecedence` and its tests
- * (docs/entwurf/vorrang.md#tfx-dd9c232).
+ * there is no order at all (docs/entwurf/vorrang.md#tfx-dd9c232).
  */
 
 /** Why `suggestPrecedence` suggests what it suggests. */

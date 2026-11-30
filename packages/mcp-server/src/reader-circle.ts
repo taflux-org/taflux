@@ -10,7 +10,7 @@ import {
 import { loadBundleMap } from "./bundle-registry.js";
 
 /**
- * The reader circle at the tool boundary (decided 2026-11-17, variant A of
+ * The reader circle at the tool boundary (variant A of
  * docs/graveyard/entwurf-meilenstein-5-v1.md §5, Schritt 3).
  *
  * Every tool declares in the capability table which of its inputs address
@@ -19,11 +19,10 @@ import { loadBundleMap } from "./bundle-registry.js";
  * `bundle_not_readable` and the tool never sees it — nothing is read,
  * nothing is written.
  *
- * Since 2026-11-18 (ADR 0021) the decision is made by `authorize()`
- * (knowledge-store, policy.ts) and the inputs are placed in bundles by
- * policy-input.ts; this file keeps the refusal and the per-request view
- * that filters lists (`readerView`). Until then `unreadableInput` here
- * decided.
+ * The decision is made by `authorize()` (ADR 0021; knowledge-store,
+ * policy.ts) and the inputs are placed in bundles by policy-input.ts; this
+ * file keeps the refusal and the per-request view that filters lists
+ * (`readerView`).
  *
  * Why in front of the tool and not inside it: some forty tools open files by
  * their path. A check inside each would be forgotten in the next one; this
@@ -38,7 +37,7 @@ import { loadBundleMap } from "./bundle-registry.js";
  * the tree check (`tree_no_bundle`); a person has to see it to file it into
  * a bundle (list_notes names it, file_note moves it). The search does not
  * find it once the tree has bundles (`readableBundlesFor`). Whether only
- * people should read it is open (docs/uebergabe/todo.md §S).
+ * people should read it is open.
  */
 
 /** A per-request view: which files, folders and references the asker may read. */

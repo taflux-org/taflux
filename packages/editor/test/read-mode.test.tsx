@@ -22,12 +22,11 @@ afterEach(() => {
 });
 
 /**
- * Reading a note (decided 2026-11-09): a note opened from a list or a search
+ * Reading a note: a note opened from a list or a search
  * shows for reading, nothing in work. A section goes into work by its pen,
- * its heading or «Edit»; «Close» or Escape gives it back to reading. Below
- * the top level a section is indented with a guide line, and the section in
- * work names its place. Since 2026-11-11 a review opens for reading too, with
- * the entry as an open review block (it opened in work before).
+ * its heading or «Edit»; «Close» or Escape gives it back to reading. The
+ * section in work names its place. A review opens for reading too, with the
+ * entry as an open review block.
  */
 
 // Trust is derived by the server since taflux-okf/1 and sent next to the
@@ -178,10 +177,9 @@ describe("reading a note", () => {
     await waitFor(() => expect(inWork()).toBeNull());
   });
 
-  // Until 2026-11-11: «opened from the review list, the section is in work,
-  // without «Close»». A review run now opens its entry for reading, as an
-  // open review block, so the page reads the same from every list
-  // (docs/uebergabe/2026-11-09.md#tfx-fb460ad); work is one click away, «Edit».
+  // A review run opens its entry for reading, as an open review block, so
+  // the page reads the same from every list; work is one click away,
+  // «Edit».
   it("opened from the review list, the section is read, as an open review block", async () => {
     await openFrom(/^To review/, "Bahn");
     await waitFor(() =>
@@ -203,9 +201,8 @@ describe("reading a note", () => {
     expect(screen.getByRole("button", { name: "Close" })).toBeTruthy();
   });
 
-  // Until 2026-11-13: «below the top level, sections are indented with a
-  // guide line» (decided 2026-11-09). Reverted at the user's request: the
-  // lines read as one more frame beside the review block's stripe, and the
+  // Below the top level, sections are not indented and have no guide line:
+  // the lines would read as one more frame beside the review block's stripe, and the
   // heading sizes already say the level. Asserted the other way round, so a
   // well-meant «show the hierarchy» does not bring it back unnoticed.
   it("sections are not indented by level and carry no guide line", async () => {
@@ -235,11 +232,9 @@ describe("levels of a note", () => {
   });
 });
 
-describe("waiting sections in the reading view (2026-11-09)", () => {
-  // Until 2026-11-11: «a section waiting for review has «Review» beside its
-  // pen; it takes it into work» — three steps to «Confirm» (Review, scroll
-  // down, Confirm). Now the waiting section stands open as a review block
-  // with «Confirm» right there; «Review» is gone (decided 2026-11-09).
+describe("waiting sections in the reading view", () => {
+  // The waiting section stands open as a review block with «Confirm» right
+  // there: one step, not three through the section in work.
   it("a waiting section is an open review block with «Confirm» and «Edit»; no «Review» beside the pen", async () => {
     await openFrom(/^All notes/, "Reisen");
     // «Bahn» waits for review, «Reisen» does not.
@@ -297,7 +292,7 @@ describe("tooltips", () => {
   });
 });
 
-describe("tooltips from `title` (2026-11-09: all of them)", () => {
+describe("tooltips from `title` (all of them)", () => {
   it("take a title over on hover, keep the name, and wait 500 ms", () => {
     vi.useFakeTimers();
     try {

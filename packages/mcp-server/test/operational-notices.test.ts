@@ -17,7 +17,7 @@ import { SystemGit } from "../src/git-adapter.js";
 import { connectAs, makeBundle, type Bundle } from "./helpers.js";
 
 /**
- * Operational notices (ADR 0065, docs/entwurf/betriebsmeldungen.md). Both
+ * Operational notices (ADR 0065). Both
  * sides throughout: what is written and what is not, what is shown and what
  * is left out.
  */

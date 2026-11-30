@@ -99,10 +99,10 @@ export async function proposeStaleness(
   bundles: ReadableBundles,
   /**
    * Whether the edge «supersedes» from the new section to this candidate
-   * could be set (relation-guards.ts, D1 and D2). Since 2026-11-26
-   * (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-4062a47, D3): until
-   * then the hint named the most similar section in any readable bundle,
-   * and so invited an edge the next call would refuse.
+   * could be set (relation-guards.ts, D1 and D2;
+   * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-4062a47, D3): naming
+   * the most similar section in any readable bundle would invite an edge
+   * the next call refuses.
    */
   admits: (file: string, sectionId: string) => Promise<boolean> = async () => true,
 ): Promise<StalenessProposal | undefined> {
@@ -145,16 +145,15 @@ export interface CreateSectionArgs {
    */
   placement?: Placement;
   /**
-   * The title of the note, decided when the call creates the file
-   * (2026-11-13): required then, `""` for none; without effect on an
+   * The title of the note, decided when the call creates the file:
+   * required then, `""` for none; without effect on an
    * existing file. Not stored when equal to the new section's heading.
-   * Until then a new file took the heading as its title, unasked.
    */
   note_title?: string;
   /** Optional: falls back to UNKNOWN_TYPE with a review flag when omitted. */
   type?: string;
   /**
-   * Optional (E11): without it the level is taken over from the anchor
+   * Optional (ADR 0068, point 11): without it the level is taken over from the anchor
    * section, else the file's highest level, else `internal`. An agent may
    * only go higher than that; a lower value is raised to it.
    */
@@ -297,7 +296,7 @@ export interface CreateSectionResult {
 export async function enumerateQuarantined(
   fs: FileSystemPort,
   /**
-   * Since Schritt 7 (2026-11-21): the directory narrows the files to read
+   * Since Schritt 7: the directory narrows the files to read
    * to those with a section in quarantine (from `by` only, when given),
    * plus every file changed since its marker. Without it, every file.
    */
@@ -398,7 +397,7 @@ export async function createSectionOp(
     clientId: string;
     editorBaseUrl?: string;
     /**
-     * The inbox repository of a filtering trust space (2026-11-20): every
+     * The inbox repository of a filtering trust space: every
      * note there is written once, a section is never added to one that
      * waits. The editor backend takes the file over as it is.
      */
@@ -432,7 +431,7 @@ export async function createSectionOp(
   // The folder decides the reader circle, so a new note waits in the inbox
   // of its target bundle. A section added to an existing note stays there.
   // Without a target only a quarantined (blind) note may land, in the
-  // general inbox (docs/entwurf/eingang-je-bundle.md).
+  // general inbox (ADR 0013, point 3).
   const placement = await resolvePlacement(
     fs,
     args.file,
@@ -481,9 +480,9 @@ export async function createSectionOp(
       { reason: "inbox_note_exists", params: { file: targetFile } },
     );
   }
-  // A new note whose name is taken in the inbox: before 2026-11-30 the
-  // section went into the waiting note, someone else's text, without a
-  // word (ADR 0063). Refused, with a free name; the editor takes it.
+  // A new note whose name is taken in the inbox: the section must not go
+  // into the waiting note, someone else's text, without a word (ADR 0063).
+  // Refused, with a free name; the editor takes it.
   if (!isNew && placement.routed) {
     const suggestion = (await freeNameBeside(fs, targetFile)).replace(
       /^.*\//,
@@ -500,7 +499,7 @@ export async function createSectionOp(
   let newTitle: { title?: string; dropped?: "same_as_heading" } | undefined;
   if (md === null) {
     // The title of a new file is decided by the caller, never copied from
-    // the heading (2026-11-13): asked for here, so an agent cannot leave it
+    // the heading: asked for here, so an agent cannot leave it
     // out by accident; an empty text is the decision «none».
     if (args.note_title === undefined) {
       throw new WriteRuleError(
@@ -542,7 +541,7 @@ export async function createSectionOp(
   });
   const newId = inserted.id;
 
-  // E11: the axes are written out on the new line, taken over from what is
+  // ADR 0068, point 11: the axes are written out on the new line, taken over from what is
   // there — never inherited at read time.
   const note = noteStateOf(normalized);
   const anchor = args.after_section_id
@@ -668,7 +667,7 @@ export async function createSectionOp(
   // §8: similar existing sections may be outdated now; only proposed.
   // The map is read again: the write may have created a bundle (the inbox).
   //
-  // Never for a blind write (fail-closed, found 2026-11-18): the proposal
+  // Never for a blind write (fail-closed): the proposal
   // names an existing section's id and title, and a write-only endpoint
   // reads nothing. Before, a portal that could only deliver learned what
   // was in the knowledge base, by sending text and reading the hint.

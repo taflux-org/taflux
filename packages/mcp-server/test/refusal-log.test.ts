@@ -13,8 +13,8 @@ import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
 import { AUDIT_DIR, PERSON_AUDIT_DIR } from "../src/audit.js";
 
 /**
- * Every refusal of the decision point lands in the audit log (ADR 0021,
- * decided 2026-11-18): only refusals, without content. Both halves in each
+ * Every refusal of the decision point lands in the audit log (ADR 0021): only
+ * refusals, without content. Both halves in each
  * test: the line is there with tool and reason, AND it holds no text of the
  * knowledge and (in the main log) no person.
  *

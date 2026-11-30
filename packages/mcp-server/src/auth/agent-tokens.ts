@@ -5,7 +5,7 @@ import { groupsFromClaims } from "./claims.js";
 
 /**
  * Tokens of the customer's identity provider at an agent endpoint (Block 6,
- * way A, decided 2026-11-17 after the Keycloak test of Block 4).
+ * way A).
  *
  * WHO sends WHAT: an MCP app (Claude, LibreChat, an own agent) signs the
  * person in at the IdP and sends her access token with every request
@@ -18,7 +18,7 @@ import { groupsFromClaims } from "./claims.js";
  *    whose recipient is the app. Only this endpoint: the IdP must put it
  *    into `aud` (Keycloak: audience mapper; Rauthy: `default_aud`; ADR
  *    0012). A list of apps as further recipients existed for one day and
- *    was removed (decided 2026-11-17), because both IdPs can do it;
+ *    was removed, because both IdPs can do it;
  *  - not expired (`exp`), with 30 seconds of tolerance for clocks.
  * The person is `sub`; her groups come from the token (`groups`), so a
  * change at the IdP applies with the next token, at the latest after its
@@ -80,7 +80,7 @@ export async function createAgentTokenVerifier(
   }
   const doc = (await res.json()) as { issuer?: unknown; jwks_uri?: unknown };
   // Rauthy names its issuer with a slash at the end
-  // (`https://host/auth/v1/`, Block 4 test of 2026-11-17), its discovery
+  // (`https://host/auth/v1/`), its discovery
   // address has none before `/.well-known`. One slash at the end is the
   // only difference allowed; tokens must then carry the issuer exactly as
   // the IdP names it.

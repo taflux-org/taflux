@@ -11,8 +11,7 @@ import {
 } from "./postgres-index.js";
 
 /**
- * A cache of section vectors in the most closed database (entwurf §6,
- * decided 2026-11-11 and 2026-11-14).
+ * A cache of section vectors in the most closed database (entwurf §6).
  *
  * WHO uses it: only the index service (taflux-indexer). WHAT it holds: one
  * vector per (exact text sent to the model, model, preparation version).
@@ -21,10 +20,10 @@ import {
  * their sections, never as a cache, so the same vector is not kept twice per
  * database.
  *
- * Why its own schema (decided 2026-11-20, docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-96d76fc): the whole derived index (`public`, later `catalog`)
+ * Why its own schema (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-96d76fc): the whole derived index (`public`, later `catalog`)
  * can then be thrown away with one `DROP SCHEMA … CASCADE` without losing
- * the vectors, which take hours to compute again without a GPU. Until
- * 2026-11-20 the table was `public.embeddings`; `init` moves it over once.
+ * the vectors, which take hours to compute again without a GPU. `init` moves an old
+ * `public.embeddings` over once.
  *
  * Why the key is the model input and not the confirmation hash
  * (`anchorHash`): that one says "same content for a person"; a different
@@ -79,7 +78,7 @@ export class CachingEmbedder implements EmbedderPort {
   private async init(): Promise<void> {
     await this.pool.query("CREATE EXTENSION IF NOT EXISTS vector");
     await ensureCacheSchema(this.pool);
-    // Move a cache from before 2026-11-20 (public.embeddings) instead of
+    // Move an older cache (public.embeddings) instead of
     // starting empty: thrown away, it would cost every vector again.
     await this.pool.query(`
       DO $taflux$
@@ -99,8 +98,8 @@ export class CachingEmbedder implements EmbedderPort {
         PRIMARY KEY (input_hash, model, prep_version)
       )`);
     // Only the index service reads the cache; the reading role of the
-    // database gets no right on it (ADR 0022). Until 2026-11-19 the default
-    // privileges of roles.sh granted it SELECT here too.
+    // database gets no right on it (ADR 0022), not even through the default
+    // privileges of roles.sh.
     await this.pool.query(revokeReaderSql("cache.embeddings"));
   }
 
@@ -132,9 +131,9 @@ export class CachingEmbedder implements EmbedderPort {
         kind,
       );
       for (let j = 0; j < unique.length; j++) found.set(unique[j]!, vectors[j]!);
-      // In groups of EMBEDDING_CACHE_INSERT_BATCH, one statement each. Until
-      // 2026-11-29 one INSERT per vector: the first pass over 10 000 notes
-      // (40 000 sections) sent 40 000 statements, 5.8 s of its 41 s.
+      // In groups of EMBEDDING_CACHE_INSERT_BATCH, one statement each. One INSERT per
+      // vector would send 40 000 statements in the first pass over 10 000
+      // notes (40 000 sections), 5.8 s of its 41 s.
       for (let j = 0; j < unique.length; j += EMBEDDING_CACHE_INSERT_BATCH) {
         const part = unique.slice(j, j + EMBEDDING_CACHE_INSERT_BATCH);
         await this.pool.query(
@@ -197,8 +196,8 @@ export class CachingEmbedder implements EmbedderPort {
  * and the edge cache (ADR 0053), whose pools start at the same moment in
  * one index service. `CREATE SCHEMA IF NOT EXISTS` is not safe against a
  * second session doing the same: the loser fails with a unique violation
- * (seen 2026-11-28 in the tests, after the edge cache came; the vector
- * cache's start then failed for good, and with it every pass). So both
+ * (the vector cache's start then fails for good, and with it every
+ * pass). So both
  * take the same advisory lock for the transaction: the second waits, then
  * finds the schema there.
  *

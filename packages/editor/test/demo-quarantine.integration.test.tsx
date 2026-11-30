@@ -59,10 +59,9 @@ interface FixtureModule {
 }
 const DEMO_MODULE = "../../mcp-server/src/demo/generate.js";
 /**
- * Since 2026-11-20 every server gets its index from an index service; in
+ * Every server gets its index from an index service; in
  * tests one per repository, in the test process, on a fresh PostgreSQL
- * database (TAFLUX_TEST_PG_URL, TEST.md). Until then the server built its
- * own SQLite index in memory.
+ * database (TAFLUX_TEST_PG_URL, TEST.md).
  */
 interface HarnessModule {
   installTestIndexHarness: () => { closeAll: () => Promise<void> };
@@ -82,10 +81,7 @@ interface DemoPerson {
 
 /**
  * The editor against the real server, end to end, on the demo
- * «Ingenieurbüro» (`taflux demo init`; until 2026-11-18 the older demo
- * `docs/example-repo`). Started from the request of 2026-11-08:
- * "Quarantäne funktioniert heute nicht — Demo + E2E oder zumindest
- * Integrationstest".
+ * «Ingenieurbüro» (`taflux demo init`).
  *
  * The demo tree is generated once for this file; every test works on a
  * copy. The editor talks to a real MCP server (human channel) over an
@@ -111,11 +107,9 @@ afterAll(async () => {
 });
 
 beforeAll(async () => {
-  // Offline, for every server of this file (since 2026-11-20). The index
+  // Offline, for every server of this file. The index
   // service of a repository takes the embedder of the first server built
-  // for it — here the blind writer of `beforeEach`. Until then each server
-  // built its own index only when it searched, so setting the variable in
-  // the one test that searched was enough.
+  // for it — here the blind writer of `beforeEach`.
   process.env["TAFLUX_EMBEDDER"] = "hashing";
   const { prepareTestTemplate } = (await import(
     /* @vite-ignore */ PG_TESTING_MODULE
@@ -173,7 +167,7 @@ afterEach(async () => {
   window.history.replaceState(null, "", "/");
   await closeServer?.();
   // Retries: a git or index write started by the last action can still be
-  // finishing when the test ends (ENOTEMPTY seen 2026-11-09).
+  // finishing when the test ends (ENOTEMPTY).
   rmSync(root, {
     recursive: true,
     force: true,
@@ -237,7 +231,7 @@ async function humanAdapter(): Promise<Adapter> {
   await Promise.all([server.connect(st), client.connect(ct)]);
   // Calls the app still has in flight when a test ends (a list loading in
   // the background) are waited for before closing: closing under them
-  // rejected them unhandled («Connection closed», seen 2026-11-09).
+  // rejected them unhandled («Connection closed»).
   // A call started after that (the unmounted app finishing a loop) gets an
   // error result instead of reaching a closed connection.
   const inFlight = new Set<Promise<unknown>>();
@@ -265,7 +259,7 @@ async function humanAdapter(): Promise<Adapter> {
 
 /**
  * Opens the one literal hit the search panel shows for the text typed.
- * Enter only searches since 2026-11-24, and the list ranked by meaning
+ * Enter only searches, and the list ranked by meaning
  * holds more than the literal hits
  * (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-341cf45).
  */
@@ -348,10 +342,10 @@ describe("the demo's quarantined note, in the editor against the real server", (
 });
 
 describe("the demo's open contradiction, in the review list against the real server", () => {
-  // Found by the user on 2026-11-09: the review list showed «Nie geprüft»
-  // for both sides of the demo's contradiction, because list_vocabulary did not pass the relation
-  // `role` on, so the editor never learned that `widerspricht` means a
-  // contradiction. The editor tests used a fake adapter that did.
+  // list_vocabulary must pass the relation `role` on, or the editor never
+  // learns that `widerspricht` means a contradiction, and the review list
+  // shows «Nie geprüft» for both sides of the demo's contradiction. A fake
+  // adapter would hide that.
   it("puts both sides first, under «Widerspruch klären»", async () => {
     render(<App adapter={await humanAdapter()} initialLocale="de-CH" />);
     fireEvent.click(
@@ -384,9 +378,9 @@ describe("the demo's open contradiction, in the review list against the real ser
 });
 
 describe("the quarantined note, reached from «Alle Notizen» instead of the quarantine list", () => {
-  // Found by the user on 2026-11-09: searched in all notes, the blind-written
-  // section showed as «offen · aktuell», opened as an ordinary section with
-  // the Markdown editor and «Bestätigen», and nothing said «Quarantäne».
+  // Searched in all notes, the blind-written section must not show as an
+  // ordinary section with the Markdown editor and «Bestätigen»: it says
+  // «Quarantäne».
   it("is marked in the search, and decided on in the note as in the quarantine list", async () => {
     render(<App adapter={await humanAdapter()} initialLocale="de-CH" />);
     fireEvent.click(
@@ -428,7 +422,7 @@ describe("the quarantined note, reached from «Alle Notizen» instead of the qua
       timeout: 10_000,
     });
     // The file is written before the commit: wait for it, or the clean-up
-    // removes the repository while git still writes (ENOTEMPTY, 2026-11-09).
+    // removes the repository while git still writes (ENOTEMPTY).
     await waitFor(
       () =>
         expect(
@@ -442,8 +436,7 @@ describe("the quarantined note, reached from «Alle Notizen» instead of the qua
 });
 
 describe("file defaults («Vorgaben…»), in the editor against the real server", () => {
-  // Reported by the user on 2026-11-09: «Vorgaben werden nicht gespeichert,
-  // oder beim Aufklappen nicht korrekt geladen».
+  // The file defaults are saved and shown again when the window opens.
   // The demo sets no file defaults: project A's «Stand» gets an owner
   // first, through the tool the window saves with.
   const INTERN = "projekte/projekt-a/stand.md";
@@ -472,7 +465,7 @@ describe("file defaults («Vorgaben…»), in the editor against the real server
   }
   const field = (label: string) =>
     screen.getByLabelText(label) as HTMLInputElement;
-  // A modal window since 2026-11-13: it is there one render after the click.
+  // A modal window: it is there one render after the click.
   const opened = async (): Promise<void> => {
     fireEvent.click(await screen.findByRole("button", { name: "Datei…" }));
     await screen.findByLabelText("Zuständig");
@@ -499,10 +492,8 @@ describe("file defaults («Vorgaben…»), in the editor against the real server
         ),
       { timeout: 10_000 },
     );
-    // Opened again, the window shows what the file now holds. (Until
-    // 2026-11-13 a summary beside the button showed it, and the test waited
-    // for that; the summary is gone, so the window is asked until the
-    // reload has brought the new values.)
+    // Opened again, the window shows what the file now holds; it is asked
+    // until the reload has brought the new values.
     // The window closes when the server answers, and the file is on disk
     // before that: the server reads the commit into its index and directory
     // first (in-process). Waited for like the file, not one second.
@@ -535,8 +526,7 @@ describe("edges while reading and removing an incoming one, against the real ser
     // it, offline.
     process.env["TAFLUX_EMBEDDER"] = "hashing";
     const a = await humanAdapter();
-    // Until 2026-11-18 set directly as `ausnahme_von`. An exception arises
-    // only from resolving a contradiction now (ADR 0018).
+    // An exception arises only from resolving a contradiction (ADR 0018).
     const open = await a.callTool("set_relation", {
       file: "projekte/projekt-a/stand.md",
       section_id: "sec-62ede7",
@@ -570,22 +560,21 @@ describe("edges while reading and removing an incoming one, against the real ser
     await waitFor(() => expect(window.location.hash).toContain(LANGE), {
       timeout: 10_000,
     });
-    // Since Schritt 10 (Stufe 4) the note comes from the server after the
-    // address changed (`note_context`); until then it was in hand already.
+    // The note comes from the server after the address changed
+    // (`note_context`, Schritt 10, Stufe 4).
     await waitFor(() => expect(document.querySelector(`#sec-card-${LANGE}`)).not.toBeNull(), {
       timeout: 10_000,
     });
   }
 
-  it("the reading view names both incoming edges under the title (2026-11-09)", async () => {
+  it("the reading view names both incoming edges under the title", async () => {
     await openLangeStrecken();
     const card = document.querySelector<HTMLElement>(`#sec-card-${LANGE}`)!;
     await waitFor(() => {
       const line = card.querySelector(".edgeline")!;
       // ADR 0044: each end by its vocabulary name, the other section's title
-      // in quotes. Was «← widerspricht Fluchtweglänge …» and «← ausnahme von
-      // Stand», briefly «← hat Ausnahme Stand» — none of it understood
-      // (user, 2026-11-25).
+      // in quotes, not «← widerspricht Fluchtweglänge …» or «← ausnahme von
+      // Stand», which are not understood.
       expect(line.textContent).toContain(
         "widerspricht «Fluchtweglänge im 2. UG»",
       );
@@ -593,7 +582,7 @@ describe("edges while reading and removing an incoming one, against the real ser
       expect(line.textContent).not.toContain("←");
     });
     // «Details ▸» names them the same way: it read «← ausnahme von» there
-    // while the line above was right (user, 2026-11-25).
+    // while the line above was right.
     const here = (sel: string) =>
       document.querySelectorAll<HTMLElement>(`#sec-card-${LANGE} ${sel}`);
     // The page settles which sections are open review blocks after the
@@ -656,10 +645,9 @@ describe("edges while reading and removing an incoming one, against the real ser
   }, 30_000);
 });
 
-describe("reviewing while reading, against the real server (2026-11-11)", () => {
+describe("reviewing while reading, against the real server", () => {
   // «Brandabschnitte planen» (brandschutz) was never confirmed: it waits
-  // for a person's review. (Until 2026-11-18 a section of the older demo
-  // only renewed by a process.)
+  // for a person's review.
   const WERTE = "brandschutz/brandabschnitte.md";
   const SORGFALT = "sec-86ae85";
 
@@ -703,7 +691,7 @@ describe("reviewing while reading, against the real server (2026-11-11)", () => 
     );
     // The file is on disk before the server answers: it reads the commit
     // into its index and directory first (in-process index service). Under
-    // load (the full run, 2026-11-21) that took longer than the one second
+    // load (the full run) that took longer than the one second
     // this waited by default, so the mark came after the test had looked.
     // The mark stays four seconds once shown.
     await waitFor(
@@ -714,11 +702,8 @@ describe("reviewing while reading, against the real server (2026-11-11)", () => 
   }, 30_000);
 });
 
-// Until 2026-11-18: «superseding instead of moving». «Fluchtweglänge»
-// (normen) into `grundlagen` was refused as a move — brandschutz pointed at
-// it and did not include grundlagen — and superseding retired the old note
-// without pointer. Inclusions are retired (ADR 0017): both bundles are read
-// by everyone, so the move goes through. Superseding is offered only where
+// «Fluchtweglänge» (normen) into `grundlagen`: both bundles are read by
+// everyone (ADR 0017), so the move goes through. Superseding is offered only where
 // readers could not follow (below), and «Ablösen und bestätigen» is tested
 // there.
 describe("a move between two bundles everyone reads, against the real server (ADR 0017)", () => {
@@ -753,9 +738,8 @@ describe("a move between two bundles everyone reads, against the real server (AD
       timeout: 15_000,
     });
     // The server writes the moved note first and the notes pointing at it
-    // after (operations/inbox.ts); until 2026-11-21 this read came right
-    // after the moved note appeared and could be too early (seen in the
-    // full run, once the move read only the one referring note).
+    // after (operations/inbox.ts); read right after the moved note appears,
+    // it could be too early.
     await waitFor(
       () =>
         expect(
@@ -768,7 +752,7 @@ describe("a move between two bundles everyone reads, against the real server (AD
   }, 40_000);
 });
 
-describe("superseding into a narrower reader circle, in the demo (2026-11-11)", () => {
+describe("superseding into a narrower reader circle, in the demo", () => {
   // «Entrauchung von Einstellhallen» (brandschutz) into `personal`, which
   // only the management reads: project D's exception points at it and not
   // all of D's readers may read `personal`, so the move is refused; everyone
@@ -805,18 +789,13 @@ describe("superseding into a narrower reader circle, in the demo (2026-11-11)", 
     );
     await within(box).findByText(/Platzhalter ohne Inhalt/);
     expect(box.textContent).toContain("Im git-Verlauf bleibt der alte Text");
-    // The reason since 2026-11-18 (ADR 0017): not «its bundle does not
-    // include the destination», but that the readers could not follow.
-    // Since 2026-11-26 (ADR 0046) the text also names the second cause, a
-    // file the person may not change; the readers' cause stays in it.
+    // The reason (ADR 0017): the readers could not follow. The text also
+    // names the second cause (ADR 0046), a file the person may not change.
     expect(box.textContent).toContain("Ihre Leser dürfen nicht alle");
     fireEvent.click(within(box).getByRole("button", { name: "Ablösen" }));
-    // Waits for both files (2026-11-22). The server writes the new note
+    // Waits for both files. The server writes the new note
     // first and the old one after it, then commits both (finalizeWrite,
-    // supersede-note.ts). Until then the test waited for the new file only
-    // and read the old one at once: under load (the full run, the editor's
-    // and the server's tests side by side) it read the old file between the
-    // two writes, still with the text, and failed. The statement is the
+    // supersede-note.ts). The statement is the
     // same: after «Ablösen» the new note exists and the old one keeps only
     // the placeholder.
     await waitFor(
@@ -833,9 +812,7 @@ describe("superseding into a narrower reader circle, in the demo (2026-11-11)", 
     expect(old).not.toContain("Zuluftöffnungen");
   }, 40_000);
 
-  // Moved here on 2026-11-18 from «superseding instead of moving», whose
-  // case (a refused move between two bundles everyone reads) no longer
-  // exists (ADR 0017). The statement stays: the person confirms each copy
+  // The person confirms each copy
   // through the regular path, and the page follows.
   it("«Ablösen und bestätigen»: the copy confirmed by the person; the page follows", async () => {
     render(<App adapter={await humanAdapter()} initialLocale="de-CH" />);
@@ -891,10 +868,9 @@ describe("superseding into a narrower reader circle, in the demo (2026-11-11)", 
   }, 40_000);
 });
 
-describe("creating a bundle in the settings, against the real server (2026-11-18)", () => {
-  // Found while writing the demo guides: since ADR 0014 the server requires
-  // `maintainers`, the dialog did not send them, and every «Create» was
-  // refused. The editor tests used a fake adapter that did not care.
+describe("creating a bundle in the settings, against the real server", () => {
+  // The server requires `maintainers` (ADR 0014): without them every
+  // «Create» is refused. A fake adapter would not care.
   it("the new bundle has the readers and maintainers typed in", async () => {
     const toasts: string[] = [];
     const adapter = await humanAdapter();

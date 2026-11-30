@@ -12,7 +12,7 @@ import { testIndexHarness } from "../src/indexer/test-harness.js";
 
 /**
  * The server's workflows read the files the directory names (Teil C,
- * Schritt 7, 2026-11-21; entwurf §3.4, §8 Regel 4):
+ * Schritt 7; entwurf §3.4, §8 Regel 4):
  *  - only those files are opened, not every file;
  *  - exact even when the index service has not read the newest commit:
  *    the files changed since its marker are added;

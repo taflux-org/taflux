@@ -7,8 +7,7 @@ import { readerView } from "../reader-circle.js";
  * What the person of this call may do with a file that a tool reaches
  * WITHOUT naming it as an input: a file that refers to a moved note, a file
  * whose proposals a confirmation settles
- * (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-06efa36, Grundsätze 1–3,
- * decided 2026-11-26).
+ * (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-06efa36, Grundsätze 1–3).
  *
  * The checks at the tool boundary (`authorize`, roles.ts) see only the
  * inputs. Before this, such side files were read and written without any

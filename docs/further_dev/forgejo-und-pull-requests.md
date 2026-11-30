@@ -1,6 +1,6 @@
 # Forgejo: `main` schützen, Pull Requests von aussen
 
-Stand 2026-11-18: zurückgestellt, nicht gebaut. Entschieden ist der
+Stand: zurückgestellt, nicht gebaut. Entschieden ist der
 Grundsatz (ADR 0019): Alles, was durch taflux geht, kommt direkt auf
 `main`. Pull Requests (PR, Antrag auf Übernahme einer Änderung) gibt es nur
 für Änderungen, die an taflux vorbei entstehen. Diese Notiz hält fest, was

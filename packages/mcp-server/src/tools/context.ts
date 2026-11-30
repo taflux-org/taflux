@@ -101,20 +101,20 @@ export interface ToolContext {
   writeLock?: WriteLock;
   /**
    * The index service (`indexer/port.ts`): «neu einlesen» asks it, and the
-   * counts that need the closed index come from it. Since 2026-11-20 every
-   * server has one; optional only for tool tests that need no index.
+   * counts that need the closed index come from it. Every server has one;
+   * optional only for tool tests that need no index.
    */
   indexer?: IndexService;
   /**
    * The inbox repository of a filtering trust space (Schritt 8,
-   * 2026-11-20, TAFLUX_INBOX_DIR): `create_section` writes there, in
+   * TAFLUX_INBOX_DIR): `create_section` writes there, in
    * quarantine under `clientId`, never into the main repository.
    */
   inbox?: { repo: InboxRepo; clientId: string };
   /**
    * The directory (Teil C, Schritt 7): narrows which files a workflow
    * reads. Only where the endpoint reads the most closed space's database;
-   * absent, every file is read as before.
+   * absent, every file is read.
    */
   directory?: Directory;
 }
@@ -128,7 +128,7 @@ export interface SpaceIndex {
 /**
  * The indexes a process may touch (not necessarily read).
  *
- * Tools only reach `own()`. Since 2026-11-20 every endpoint only reads: the
+ * Tools only reach `own()`. Every endpoint only reads: the
  * index service (`indexer/port.ts`) is the only writer, wherever it runs.
  */
 export interface SpaceIndexes {
@@ -138,9 +138,8 @@ export interface SpaceIndexes {
   space: () => Promise<TrustSpace>;
   /**
    * Every configured space's index, or `undefined` when not permitted.
-   * Since 2026-11-20 always `undefined`: «neu einlesen» asks the index
-   * service, which reads every space. Until then the most closed endpoint
-   * rebuilt every space itself.
+   * Always `undefined`: «neu einlesen» asks the index service, which reads
+   * every space.
    */
   all: () => Promise<SpaceIndex[] | undefined>;
   /** The curated policy. */
@@ -180,9 +179,8 @@ export interface SpaceIndexes {
    * exception would reveal it. Only filtering spaces can hide anything.
    *
    * A comparison that could not run is `checked: false` and leaves an
-   * omission line with `checked: false` in the log. Until 2026-11-16 it
-   * returned 0 and logged nothing, which in the log read exactly like
-   * "nothing hidden" (decided by the user 2026-11-16, ADR 0007).
+   * omission line with `checked: false` in the log: 0 without a line would
+   * read exactly like "nothing hidden" (ADR 0007).
    */
   hiddenPrecedenceFor: (
     hits: readonly QueryHit[],
@@ -192,16 +190,11 @@ export interface SpaceIndexes {
 }
 
 /**
- * The endpoint's view of the index (decided 2026-11-20, docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69): its own space's database, read-only, and
- * the index service for everything that needs the closed database.
- *
- * What was here until 2026-11-20 and why it went: each process built its
- * own index from the folder (SQLite in memory by default), put its own
- * writes into it (`reindexNote`), asked git before a search for commits of
- * other processes (ADR 0023, points 9–11, `ownCommit`), and a filtering
- * endpoint built an auxiliary closed index for its counts. That was a
- * second way to write an index next to the index service, and the tests
- * ran it, not the one the deployment runs.
+ * The endpoint's view of the index (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69): its own space's database, read-only, and
+ * the index service for everything that needs the closed database. No
+ * process builds an index of its own: that would be a second way to write
+ * an index next to the index service, and the tests would run it, not the
+ * one the deployment runs.
  */
 export function makeSpaceIndexes(
   fs: FileSystemPort,
@@ -384,7 +377,7 @@ export function makeSpaceIndexes(
 
 /**
  * The index as the tools read it: every call waits first until the passes
- * this process asked for are done (ADR 0039, 2026-11-23). A write no longer
+ * this process asked for are done (ADR 0039). A write no longer
  * waits for the pass of its commit; the next read does, so a reader in
  * this process still finds its own process's commits. Opening the index
  * does not wait: a write that only passes the index on, or does not use

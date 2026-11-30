@@ -53,12 +53,11 @@ export function sameTitle(a: string, b: string): boolean {
 export const NOTE_TITLE_MAX = 200;
 
 /**
- * The title a note gets for `wanted` (decided 2026-11-13).
+ * The title a note gets for `wanted`.
  *
  * A note's title names the whole document; its first heading names its
  * first section. Where they were the same («Stand» above «Stand»), the page
- * said it twice — the server used to copy the first heading into the title
- * of every new file. Now a title equal to the first heading (case, spaces
+ * would say it twice. So a title equal to the first heading (case, spaces
  * and surrounding blanks aside) is not stored, on every path that sets one
  * (`create_section` for a new file, `set_note_title`, `import_note`); the
  * caller is told.

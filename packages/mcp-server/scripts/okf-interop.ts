@@ -9,13 +9,11 @@
  *                (docs/okf/okf-v0.2.md) with a plain YAML parser, finds every
  *                file conformant (§11);
  *   3. index   — the sections are indexed (hashing embedder) and a sample
- *                query returns a cited hit. Since 2026-11-20 in a fresh
- *                PostgreSQL test database (TAFLUX_TEST_PG_URL, TEST.md);
- *                until then in SQLite in memory.
+ *                query returns a cited hit, in a fresh PostgreSQL test
+ *                database (TAFLUX_TEST_PG_URL, TEST.md).
  *
  * Fixture-bound, and reported as such. There is no pinned OKF commit: OKF has
- * no reference implementation to pin. (This comment used to promise one "in
- * CI"; no workflow ever pinned it.) The spec text is pinned in the repository
+ * no reference implementation to pin. The spec text is pinned in the repository
  * instead, and the consumer checker is the stand-in for a foreign reader.
  *
  * Exit non-zero on any failure so CI fails loudly.

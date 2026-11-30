@@ -8,8 +8,8 @@ afterEach(() => cleanup());
 
 /**
  * Title and level of a heading via set_heading. A new level: preview first
- * (nothing written), then Apply. Only the title: Apply at once (since
- * 2026-11-13; before, every change took the preview). Only what changed is
+ * (nothing written), then Apply. Only the title: Apply at once. Only what
+ * changed is
  * sent.
  */
 
@@ -106,8 +106,8 @@ describe("the heading editor", () => {
     expect(
       screen.getByText(/confirmed; the change reopens it for review/),
     ).toBeTruthy();
-    // The preview wrote nothing and sent only the level as a change. Since
-    // 2026-11-18 (ADR 0019) every call also carries the heading as it was
+    // The preview wrote nothing and sent only the level as a change. Every call
+    // (ADR 0019) also carries the heading as it was
     // when the dialog opened (`base_title`, `base_level`): that is not a
     // change, it lets the server refuse if someone else changed it since.
     expect(calls).toEqual([
@@ -134,7 +134,7 @@ describe("the heading editor", () => {
       confirm: true,
     });
     // Closed; focus is back on the pen.
-    // A modal window since 2026-11-13: it leaves one render later.
+    // A modal window: it leaves one render later.
     await waitFor(() =>
       expect(screen.queryByRole("group", { name: "Edit heading" })).toBeNull(),
     );
@@ -156,8 +156,7 @@ describe("the heading editor", () => {
     expect(screen.getByText("Show what changes")).toBeTruthy();
   });
 
-  // Until 2026-11-13 a new title went through the preview too (Enter showed
-  // it, a second step applied). Now it is applied at once.
+  // A new title is applied at once, without the preview.
   it("only the title changed: applied at once, with only the title sent", async () => {
     const { user, calls, changed } = setup();
     await user.click(screen.getByRole("button", { name: "Edit heading" }));
@@ -236,7 +235,7 @@ describe("the heading editor", () => {
       expect(document.activeElement).toBe(screen.getByLabelText("Title")),
     );
     await user.keyboard("{Escape}");
-    // A modal window since 2026-11-13: it leaves one render later.
+    // A modal window: it leaves one render later.
     await waitFor(() =>
       expect(screen.queryByRole("group", { name: "Edit heading" })).toBeNull(),
     );

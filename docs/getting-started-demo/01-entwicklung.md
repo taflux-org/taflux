@@ -16,8 +16,7 @@ Was läuft:
 Die Suche nimmt den einfachen Ersatz-Embedder (`TAFLUX_EMBEDDER=hashing`):
 keine Modelle nötig, die Treffer sind dafür grob. Suchindex und Abschnittsverzeichnis
 liegen in PostgreSQL; der Indexdienst läuft im Prozess jedes Servers
-(`TAFLUX_INDEXER=inprocess`, ADR 0030). Bis 2026-11-20 lag der Suchindex
-hier in SQLite; das gibt es nicht mehr, und ohne PostgreSQL startet der
+(`TAFLUX_INDEXER=inprocess`, ADR 0030). Ohne PostgreSQL startet der
 Server nicht.
 
 **Nicht gleichzeitig mit dem Compose-Betrieb:** Dessen Eingang belegt
@@ -118,7 +117,7 @@ Erwartet: zweimal `{"status":"ok"}`, dann `{"mode":"dev"}` (Dev-Login,
 noch niemand angemeldet). Im Terminal 1 steht nach einigen Sekunden der
 erste Lauf des Indexdienstes, etwa «local full (41 note(s), 0 removed)».
 Beide Server nehmen dieselbe Datenbank; eine Sperre in PostgreSQL lässt
-immer nur einen Lauf zu. Geprüft 2026-11-22 (Linux, Editor-Backend).
+immer nur einen Lauf zu. Geprüft (Linux, Editor-Backend).
 
 Nach einer Änderung am Server: `pnpm build` (oder
 `pnpm --filter @taflux/mcp-server build`) und den Server mit `Ctrl-C` und
@@ -151,7 +150,7 @@ Im Browser `http://localhost:5173`.
    Erwartet: `event: message` und `serverInfo`. Ohne `Authorization`
    antwortet der Endpunkt mit 401.
 
-Die Abschnitte 1 bis 4.3 und 6 (a) sind am 2026-11-18 auf Linux
+Die Abschnitte 1 bis 4.3 und 6 (a) sind auf Linux
 durchgelaufen (ohne Browser). Abschnitt 6 (b) mit S3: **Noch nie
 gelaufen.**
 

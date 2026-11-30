@@ -8,14 +8,14 @@ import { makeBundle, connectAs, noteText, REPO_MD, type Bundle } from "./helpers
 
 /**
  * The editor's search field by meaning (docs/entwurf/suche-nach-bedeutung-
- * im-editor.md, built 2026-11-23): `find_sections` with
+ * im-editor.md): `find_sections` with
  * `ranking: "meaning"`.
  *
  * The tests run with the `hashing` embedder, which is not semantic: they
  * pin the way (filters before ranking, reader circle, views, no delivery
  * line, fallback), not the quality of the ranking.
  *
- * Tripwires: the first case is the user's main condition (2026-11-23): a
+ * Tripwires: the first case is the user's main condition: a
  * filter on a folder still finds that folder's sections when more than a
  * search's candidates (50 per arm) match better elsewhere.
  */
@@ -102,10 +102,9 @@ const idsOf = (r: Res) =>
 describe("find_sections ranked by meaning", () => {
   it("a filter on a folder finds that folder's section, though 60 elsewhere match better", async () => {
     // What the search by meaning itself got and found, not only the list:
-    // the literal hits follow the ranked ones and would hide a miss. Since
-    // 2026-11-26 the editor's list is the mixed one (both arms apart,
-    // `meaningArms`; docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4);
-    // until then it was `query`, with the same filter before ranking.
+    // the literal hits follow the ranked ones and would hide a miss. The
+    // editor's list is the mixed one (both arms apart, `meaningArms`;
+    // docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4).
     const original = PostgresVecIndex.prototype.meaningArms;
     const seen: { only?: readonly { section_id: string }[]; hits: string[] }[] = [];
     PostgresVecIndex.prototype.meaningArms = async function (this: PostgresVecIndex, q, opts) {
@@ -233,8 +232,7 @@ describe("find_sections ranked by meaning", () => {
   });
 });
 
-// Default off since 2026-11-26; until then unset meant on
-// (docs/adr/0045-reranker-4b-nur-fuer-agenten.md).
+// Default off (docs/adr/0045-reranker-4b-nur-fuer-agenten.md).
 describe("the editor's switch for the reranker (TAFLUX_EDITOR_SEARCH_RERANK, ADR 0045)", () => {
   async function rerankSeen(env: string | undefined): Promise<Record<string, unknown>> {
     if (env !== undefined) vi.stubEnv("TAFLUX_EDITOR_SEARCH_RERANK", env);
@@ -275,8 +273,7 @@ describe("the editor's switch for the reranker (TAFLUX_EDITOR_SEARCH_RERANK, ADR
   });
 
   it("off, or unset: the editor's search goes without it, an agent's search does not", async () => {
-    // Until 2026-11-26 the editor asked `query` with `rerank: false`; since
-    // then it asks the two arms apart for the mixed list, which has no
+    // The editor asks the two arms apart for the mixed list, which has no
     // reranker at all (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4).
     for (const env of [undefined, "off"]) {
       const seen = await rerankSeen(env);

@@ -81,7 +81,7 @@ export async function listQuarantineOp(
   fs: FileSystemPort,
   args: { token?: string; client_id?: string; file?: string } = {},
   /**
-   * Since Schritt 7 (2026-11-21): only the files the directory names, plus
+   * Since Schritt 7: only the files the directory names, plus
    * those changed since its marker; every file without it.
    */
   directory?: Directory,

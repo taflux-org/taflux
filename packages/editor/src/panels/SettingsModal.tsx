@@ -36,7 +36,7 @@ import { useOpenOperationalNotices } from "../lib/operational-notices.js";
  * Enter, without a switch: ADR 0041).
  *
  * «Rollen je Bundle» shows who may read, change and confirm in each bundle;
- * an admin changes it there (ADR 0014; a static preview until 2026-11-18).
+ * an admin changes it there (ADR 0014).
  */
 
 export type SettingsCategory =
@@ -147,7 +147,7 @@ export interface SettingsModalProps {
 /**
  * Every category in the order the dialog lists them. Read by the command
  * mode of the search field («/»), so what sits in the settings can be found
- * from anywhere (2026-10-03).
+ * from anywhere.
  */
 export const SETTINGS_CATEGORIES: SettingsCategory[] = GROUPS.flatMap((g) =>
   g.items.map((i) => i.id),
@@ -310,8 +310,8 @@ export function SettingsModal(props: SettingsModalProps): JSX.Element {
                   />
                 </>
               ) : (
-                // The log holds everyone's search queries: admins only
-                // (decided 2026-11-18); the server refuses it too.
+                // The log holds everyone's search queries: admins only;
+                // the server refuses it too.
                 <p className="hint">{t("set.deliveryAdminOnly")}</p>
               ))}
             {cat === "kinds" && (
@@ -468,7 +468,7 @@ interface CycleResult {
 }
 
 /**
- * The rolling review cycle by hand (2026-11-19, ADR 0023): «Preview» asks
+ * The rolling review cycle by hand (ADR 0023): «Preview» asks
  * the server what a run would reopen now, per bundle, and writes nothing;
  * «Run now» runs it. The server runs the same cycle once a day; before
  * this, an admin had no way to see or start it from the editor, because the
@@ -578,7 +578,7 @@ function ReviewCycleSetting(props: {
 }
 
 /**
- * What is recorded about persons (decided 2026-11-17): who stands as author
+ * What is recorded about persons: who stands as author
  * in git, and whether the person log records changes, for how long. Read by
  * every person, changed as a commit to schema/repo.md. Applies to what is
  * written from now on.
@@ -704,7 +704,7 @@ function AccountabilitySetting(props: {
 /**
  * The kept answers of the search by meaning (search-cache.ts): where they
  * are, when they are dropped, «Clear now», and for how long (minutes, per
- * browser; 0 keeps nothing). Decided 2026-11-24, default one hour.
+ * browser; 0 keeps nothing). Default one hour.
  */
 function SearchCacheSetting(props: {
   adapter: Adapter;

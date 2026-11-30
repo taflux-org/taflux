@@ -8,8 +8,8 @@ import { GitTreeFileSystem } from "../src/indexer/git-tree-fs.js";
 import { gitBlobHash } from "../src/note-summaries.js";
 
 /**
- * Many files at one commit with one `git cat-file --batch` (Schritt 10,
- * 2026-11-21), for the index service's first pass. It must give exactly
+ * Many files at one commit with one `git cat-file --batch` (Schritt 10), for
+ * the index service's first pass. It must give exactly
  * what `git show` gives file by file: also for umlauts and accents in the
  * path and the text, an empty file, text without a closing line break,
  * and a path the commit does not have.
@@ -51,8 +51,8 @@ describe("showMany", () => {
     expect(many.get("räume/zwei\nzeilen.md")).toBe("Pfad mit Zeilenumbruch.\n");
   });
 
-  // From SHOW_MANY_BY_BLOB paths on, the files are named by blob id
-  // (2026-11-29). The same cases as above, on that side of the threshold.
+  // From SHOW_MANY_BY_BLOB paths on, the files are named by blob id.
+  // The same cases as above, on that side of the threshold.
   it(`from ${SHOW_MANY_BY_BLOB} paths on (by blob id) gives what show gives, file by file`, async () => {
     bundle = await makeBundle();
     await mkdir(join(bundle.root, "räume", "été"), { recursive: true });
@@ -90,13 +90,12 @@ describe("showMany", () => {
     expect(many.get("fehlt/nicht-da.md")).toBeNull();
   });
 
-  // Until 2026-11-29 every file was named to git as <commit>:<path>, and
-  // the time grew with the square of the folder's size: 10 000 files in one
-  // folder 5.3 s, 100 000 files 512 s (most likely git looking each path up
-  // in the folder's tree again). Named by blob id it grows with the number
-  // of files only. 12 000 files: the old way about 7 s by that measurement,
-  // the new one well under a second; the limit is generous so a slow
-  // machine does not turn it red.
+  // Named to git as <commit>:<path>, the time grows with the square of the
+  // folder's size: 10 000 files in one folder 5.3 s, 100 000 files 512 s
+  // (most likely git looking each path up in the folder's tree again).
+  // Named by blob id it grows with the number of files only. 12 000 files:
+  // by path about 7 s, by blob id well under a second; the limit is
+  // generous so a slow machine does not turn it red.
   it("reads 12 000 files of one folder in a few seconds, not in a time that grows with the square of the folder", async () => {
     bundle = await makeBundle();
     await mkdir(join(bundle.root, "gross"), { recursive: true });
@@ -115,7 +114,7 @@ describe("showMany", () => {
 });
 
 /**
- * The tree of a commit is listed once per view (2026-11-29): a small pass
+ * The tree of a commit is listed once per view: a small pass
  * of the index service listed it two to three times (paths, blobs, and
  * again in every `showMany` of 50 paths or more), at 100 000 notes 0.03 s
  * each. And a write lists only its bundle's folder (`blobsUnder`), not the
@@ -174,10 +173,10 @@ describe("one listing of the tree", () => {
     await bundle.git(["commit", "-q", "-m", "ordner"]);
     const git = new SystemGit(bundle.root);
     const all = await git.blobsAt((await git.head())!);
-    // The listing read without a regular expression (2026-11-30): each
+    // The listing read without a regular expression: each
     // path whole, with its own blob id, also with a tab or a space in it.
     for (const p of files) expect(all.get(p), p).toBe(gitBlobHash(`${p}\n`));
-    // What blobsUnder gave until 2026-11-29: the whole tree, filtered.
+    // The reference: the whole tree, filtered.
     const before = (prefix: string) =>
       [...all]
         .filter(([path]) => prefix === "" || path.startsWith(`${prefix}/`))

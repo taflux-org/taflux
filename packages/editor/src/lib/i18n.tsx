@@ -49,8 +49,6 @@ export const LOCALE_NAMES: Record<Locale, string> = {
 
 /**
  * Order of the header's language menu: the national languages, then English.
- * Until 2026-11-14 a button stepped through them in this order (before
- * Italian and French a DE/EN toggle); now a menu lists them.
  */
 export const SWITCH_ORDER: readonly Locale[] = [
   "de-CH",
@@ -430,17 +428,14 @@ export const KEY_ALIASES = buildAliases({
   extra: KEY_EXTRA_ALIASES,
 });
 /**
- * Earlier display forms still accepted in a query: `unconfirmed` showed as
- * «offen» / «aperto» / «ouvert» until 2026-11-25, which nobody could read
- * (it said nothing of what was open). Saved searches still use them.
+ * Earlier display forms still accepted in a query, because saved searches
+ * may use them: «offen» / «aperto» / «ouvert» for `unconfirmed`.
  */
 const VALUE_EXTRA_ALIASES: Record<string, readonly string[]> = {
   unconfirmed: ["offen", "aperto", "ouvert"],
-  // Until 2026-11-30 «Maschine» where the rest of the interface says
-  // «Agent» (glossar-de-en.md, I-20); the old forms still find it.
+  // «Maschine» for «Agent» (glossar-de-en.md, I-20).
   asked: ["maschine_fragt", "macchina_chiede", "machine_demande"],
-  // Until 2026-11-30 «expired» in Italian and French, but `stale` means
-  // confirmed before the cut-off date (glossar-de-en.md, I-15).
+  // «expired» in Italian and French for `stale` (glossar-de-en.md, I-15).
   stale: ["scaduto", "périmé"],
 };
 

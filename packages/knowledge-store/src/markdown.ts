@@ -229,7 +229,7 @@ export function normalizeIds(
   const assigned: string[] = [];
   const newSections = doc.sections.map((s) => ({ ...s }));
   // The markers go on copies of the headings, not on the caller's nodes
-  // (2026-11-27, as for replaceSectionBody). Positions stay, so bodies are
+  // (as for replaceSectionBody). Positions stay, so bodies are
   // still sliced from the unchanged `source`.
   const children = [...ast.root.children];
 
@@ -319,12 +319,11 @@ export function sectionExists(doc: ParsedDocument, id: string): boolean {
  *
  * The editing functions here (this one, insertSection, setHeading,
  * removeSection, normalizeIds) never write into the caller's tree: they
- * build the new child list on a copy of the root (2026-11-27).
- * Until then they changed `doc._ast` in place, so the document handed in
- * said one thing in its tree and another in its `sections`. The OKF export
- * showed what that costs: exporting one read note first for cloud, then
- * for local, dropped the secret section from the local export too, and
- * said nothing (Wegwerf-Test, docs/uebergabe/todo.md).
+ * build the new child list on a copy of the root. Changing `doc._ast` in
+ * place would leave the document handed in saying one thing in its tree
+ * and another in its `sections`: exporting one read note to OKF first for
+ * cloud, then for local, would drop the secret section from the local
+ * export too, and say nothing.
  */
 export function replaceSectionBody(
   doc: ParsedDocument,

@@ -10,14 +10,14 @@ import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
 
 /**
  * A contradiction whose other end lies in a bundle the asker may not read
- * (reported 2026-11-23, ADR 0036). In the demo, «Länge der Fluchtwege»
+ * (ADR 0036). In the demo, «Länge der Fluchtwege»
  * (brandschutz, everyone reads it) is contradicted by «Fluchtweglänge im
  * 2. UG» in Projekt B, which only the group projekt-b reads; the edge is
  * stored in Projekt B's note.
  *
- * Until then Thomas Wyss (sicherheit, projekt-d) was refused with
- * `contradiction_open` and the other section's title, file and id: a
- * section of a bundle he may not read was named, and he was sent to
+ * Thomas Wyss (sicherheit, projekt-d) must not be refused with
+ * `contradiction_open` and the other section's title, file and id: that
+ * would name a section of a bundle he may not read, and send him to
  * resolve something he cannot see.
  *
  * Both halves for him in one test: the confirmation is still refused

@@ -17,7 +17,7 @@ Was daraus folgte:
 - Zwei Umsetzungen des Index mussten gepflegt und gleich getestet werden.
 - Mit SQLite kannte jeder Prozess nur seine eigenen Änderungen; ADR 0023
   Punkte 9 bis 11 regelten darum eine Frage an git vor jeder Suche.
-- Ein filternder Trust Space (Cloud) lässt sich nur mit einem einzigen
+- Ein filternder Vertrauensraum (Cloud) lässt sich nur mit einem einzigen
   Schreiber sicher betreiben (ADR 0007); mit SQLite gab es den nicht.
 - Teil C (Verzeichnis, ADR 0024, 0025) braucht eine gemeinsame Datenbank.
 
@@ -33,7 +33,7 @@ liest und schreibt, regelt ADR 0028.
    pgvector, pg_search und pg_trgm (Abbild `docker/postgres`).
 2. Nur der Indexdienst schreibt Suchindex und Verzeichnis (ADR 0007).
    Ohne Compose läuft er im Prozess des Servers
-   (`TAFLUX_INDEXER=inprocess`), nur im geschlossensten Trust Space und nur
+   (`TAFLUX_INDEXER=inprocess`), nur im geschlossensten Vertrauensraum und nur
    mit dessen Datenbank. Laufen Editor und lokaler Agent zugleich, lässt
    eine Sperre in PostgreSQL immer nur einen Lauf zu.
 3. Ein Server startet nur mit einer der zwei Einstellungen (Indexdienst im

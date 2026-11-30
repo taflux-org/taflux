@@ -113,7 +113,7 @@ export async function makeBundle(): Promise<Bundle> {
   // git's housekeeping in the background (`git maintenance run --auto`,
   // started after a commit since ADR 0062, not awaited) may still write
   // into .git/objects while the test deletes the folder: «ENOTEMPTY» in
-  // the cleanup (m4-namespaces.test.ts, 2026-11-30). Off, as in
+  // the cleanup (m4-namespaces.test.ts). Off, as in
   // `copyKgiRepo` below.
   await git(["config", "gc.auto", "0"]);
   await git(["config", "maintenance.auto", "false"]);
@@ -129,10 +129,8 @@ export async function makeBundle(): Promise<Bundle> {
   await writeFile(join(root, "index.md"), "# Bundle\n", "utf8");
   await mkdir(join(root, "schema"), { recursive: true });
   await writeFile(join(root, "schema", "vocabulary.md"), VOCAB_MD, "utf8");
-  // Every known person is admin here. Until ADR 0051 the tests ran without
-  // a person, and then no roles applied, the admin's included; since then
-  // every server has a person (actorAsPerson), and an admin tool needs her
-  // in `admins`. A test about the admin role writes its own repo.md.
+  // Every known person is admin here. A test about the admin role writes its
+  // own repo.md.
   // Not REPO_MD itself: several tests write REPO_MD and commit it, which
   // needs a change to commit.
   await writeFile(
@@ -158,10 +156,8 @@ export async function makeBundle(): Promise<Bundle> {
 
 /**
  * The actor as a person, with the groups `schema/roles.md` lists it in, read
- * now. Since ADR 0051 every server runs with a known person; a test that is
- * not about who asks gets this one, so it reads exactly what the endpoint
- * read without a person before. Roles apply to her, which they did not
- * without a person (ADR 0014, point 7, until ADR 0051).
+ * now. Every server runs with a known person (ADR 0051); a test that is
+ * not about who asks gets this one. Roles apply to her.
  */
 export async function actorAsPerson(
   root: string,
@@ -210,7 +206,7 @@ export async function connect(root: string): Promise<{
  * exact text); the timeout is unconfirmed and loosened to human_on_doubt, so
  * the agent may maintain it — sec-a01f22 stays human_only and untouchable.
  *
- * Formerly two files (AUTH_MD + AUTH_META sidecar); one file now.
+ * One file, no sidecar.
  */
 export const AUTH_OVERVIEW = "The auth service issues short-lived tokens.";
 export const AUTH_TIMEOUT = "The client timeout is 30 seconds.";
@@ -295,8 +291,7 @@ export async function connectAs(
 }
 
 /**
- * `schema/repo.md` for tests. Until 2026-11-18 it named an operator, under
- * whose name confirmations went without sign-in; that is gone (ADR 0014).
+ * `schema/repo.md` for tests.
  * Confirming tests sign in as CONFIRMER instead.
  */
 export const REPO_MD = `---
@@ -407,8 +402,8 @@ export const KGI_ALL: Person = {
 /**
  * The demo «Ingenieurbüro» with its whole history, as `generateDemo(root,
  * KGI_SCENARIO)` makes it, copied from the one the test run built once
- * (kgi-tree.global-setup.ts). Since 2026-11-22; until then each of these
- * test files built it itself, about 15 s each. A test that checks the
+ * (kgi-tree.global-setup.ts), instead of about 15 s per test file to build
+ * it. A test that checks the
  * generator itself still runs it (demo-ingenieurbuero.test.ts,
  * okf-native.test.ts).
  */
@@ -416,9 +411,8 @@ export async function copyKgiRepo(root: string): Promise<void> {
   await cp(inject("kgiRepo"), root, { recursive: true });
   // The tests commit into this copy through the server; git may then start
   // `gc --auto` in the background, which still writes into .git/objects
-  // while the test deletes the folder: «ENOTEMPTY» in the cleanup
-  // (test:demo 2026-11-27, edge-confirmation.test.ts in test:leak the same
-  // day). Off for the copy only, as in test/demo/gross.demo.ts.
+  // while the test deletes the folder: «ENOTEMPTY» in the cleanup. Off for
+  // the copy only, as in test/demo/gross.demo.ts.
   await run("git", ["-C", root, "config", "gc.auto", "0"]);
   await run("git", ["-C", root, "config", "maintenance.auto", "false"]);
 }

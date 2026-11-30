@@ -1,15 +1,11 @@
 # Entwurf: Datenbank, Leserkreise und Skalierung über 5 Jahre
 
-Stand 2026-11-14 (zuerst 2026-11-11). Diskutiert mit dem Nutzer am
-2026-11-09 und 2026-11-11; **alle Entscheidungen in §10 sind bestätigt**,
-mit zwei am 2026-11-14 entschiedenen Änderungen: Datenbank je
+Diskutiert mit dem Nutzer; **alle Entscheidungen in §10 sind bestätigt**,
+mit zwei entschiedenen Änderungen: Datenbank je
 Vertrauensraum statt Schema (§7/§10.6) und **ein Indexdienst, Endpunkte
-nur lesend (§7a)**. Gebaut ist seit 2026-11-14 der Zwischenschritt §10a;
+nur lesend (§7a)**. Gebaut ist der Zwischenschritt §10a;
 der Rest nicht. **Vorbedingung vor allem anderen:** das gleichzeitige
-Schreiben absichern (`docs/uebergabe/2026-11-09-schreiben-und-last.md` §3.1;
-vom Nutzer am 2026-11-14 als Erstes beauftragt).
-Zusammenhang: `docs/uebergabe/2026-11-09-schreiben-und-last.md` (Lasttest,
-gleichzeitiges Schreiben).
+Schreiben absichern (vom Nutzer als Erstes beauftragt).
 
 ## 1. Annahmen und Hochrechnung
 
@@ -73,9 +69,8 @@ Grund: git liest und schreibt bei jedem Commit seine ganze Dateiliste
 
 ## 3. Die Engpässe (in der Reihenfolge der Dringlichkeit)
 
-1. **Gleichzeitiges Schreiben** ist nicht abgesichert (Datenverlust; Lasttest
-   2026-11-09). Stand 2026-11-11 «wird vom Nutzer gerade behoben»; im Code
-   war am 2026-11-14 keine Absicherung zu finden (keine Sperre, keine
+1. **Gleichzeitiges Schreiben** ist nicht abgesichert (Datenverlust; Lasttest). Im Code
+   war keine Absicherung zu finden (keine Sperre, keine
    Warteschlange in `git-adapter.ts`/`tool-registry.ts`) — Stand vor dem
    Bau von §11 Schritt 2 klären, denn der Merker aus §5 setzt verlässliche
    Commits voraus.
@@ -147,7 +142,7 @@ bewusstes Umschreiben (`git filter-repo`). Das Audit-Log
 <a id="tfx-cb7c4e2"></a>
 ## 5. Datenbank als Ableitung aus git
 
-> *Stand 2026-11-22:* SQLite ist seit 2026-11-20 entfernt; es gibt nur
+> *Stand:* SQLite ist entfernt; es gibt nur
 > PostgreSQL, und nur der Indexdienst schreibt. Was hier als Plan steht,
 > ist gebaut und entschieden in ADR 0025 (Marker, Abgleich mit git,
 > Formatnummer, Neu-Aufbau) und ADR 0028 (kleiner Lauf, ganzes
@@ -209,8 +204,7 @@ Zwei verschiedene Grenzen:
 Eine Suche muss beides erfüllen.
 
 **Suche für eine Person mit 19 Gruppen:**
-1. Person → Gruppen → lesbare Bundles (bis 2026-11-18 samt `includes`,
-   ADR 0017) → Liste von
+1. Person → Gruppen → lesbare Bundles (ADR 0017) → Liste von
    Bundle-IDs (Beispiel ca. 30; je Person zwischenspeicherbar).
 2. FTS und pgvector nur über diese Bundles und nur über Abschnitte, die der
    Vertrauensraum des Endpunkts zulässt.
@@ -226,10 +220,9 @@ können, wenn eine Person nur einen kleinen Teil sieht; Notbehelf wäre
 `hnsw.iterative_scan` ab pgvector 0.8). Eine Abfrage, gleich ob 1 oder 19
 Gruppen. Passt zum Repo pro Bundle: ein Repo, eine Teiltabelle, ein Merker.
 
-**Schranken (entschieden; Raum-Trennung geändert 2026-11-14):**
+**Schranken (entschieden; Raum-Trennung geändert):**
 - **Vertrauensräume physisch getrennt, eine DATENBANK je Raum mit eigenen
-  Zugangsdaten** (entschieden 2026-11-14, so auch gebaut in §10a; bis dahin
-  stand hier «ein Schema je Raum»). Die Datenbank `taflux_cloud` enthält
+  Zugangsdaten** (so gebaut in §10a). Die Datenbank `taflux_cloud` enthält
   nur, was `spaceAdmits` zulässt; die geschlossene alles. Ein Fehler in
   einer Abfrage kann nichts herausgeben, was nicht drin ist — und ein
   Endpunkt ohne Zugangsdaten der anderen DB erreicht sie gar nicht erst:
@@ -258,17 +251,16 @@ läuft in `BEGIN … COMMIT` mit vorangestelltem `SET LOCAL`. Und der
 `IndexPort` bekommt die erlaubten Bundle-IDs als Parameter; Person →
 Gruppen → Bundles löst der Server auf, die Retrieval-Schicht bleibt
 personen-unwissend (gleiches Muster wie das `admits`-Prädikat von
-`countWithheld`). *Gebaut 2026-11-16* als Pflichtangabe
-`QueryOptions.bundles` (`graveyard/entwurf-meilenstein-5-v1.md` §7); vorher stand in
-`sqlite-index.ts` nur ein Platzhalter (`bundleFilter = "1=1"`). RLS ist
-noch nicht gebaut.
+`countWithheld`). *Gebaut* als Pflichtangabe
+`QueryOptions.bundles` (`graveyard/entwurf-meilenstein-5-v1.md` §7). RLS ist
+nicht gebaut (ADR 0022).
 
 **Leak-Tests gegen die Datenbank** (zusätzlich zu `pnpm test:leak`): mit der
 Server-Rolle verbinden, Person setzen, ungefiltert `SELECT` → nur Erlaubtes;
 ohne gesetzte Person → nichts; Schema `cloud` enthält nichts über der
 Obergrenze und nichts Unbestätigtes.
 
-## 7a. Ein Indexdienst statt vieler Selbstversorger — ENTSCHIEDEN 2026-11-14
+## 7a. Ein Indexdienst statt vieler Selbstversorger — ENTSCHIEDEN
 
 Zwei getrennte Vorgänge, die man auseinanderhalten muss: **Gelesen** werden
 die Wissensdateien (Markdown im Bundle, die Quelle der Wahrheit);
@@ -287,7 +279,7 @@ spätestens mit Repo pro Bundle und echten Leserechten (§8, M5) soll der
 Cloud-Dienst die geheimen Dateien aber gar nicht mehr haben, und dann kann
 er seinen Index nicht mehr selbst bauen.
 
-**Entschieden (2026-11-14): ein Indexdienst.** Ein einziger Dienst, der im
+**Entschieden: ein Indexdienst.** Ein einziger Dienst, der im
 geschlossensten Bereich läuft:
 
 1. Nach jedem Commit (und bei seinem Start) liest er nur die geänderten
@@ -300,7 +292,7 @@ geschlossensten Bereich läuft:
 
 Damit entfällt die doppelte Startarbeit, niemand schreibt dem anderen
 dazwischen, der Cloud-Dienst braucht die geheimen Dateien nie, und die
-Richtung stimmt (todo.md B.3): Geschrieben wird vom geschlossenen Bereich
+Richtung stimmt: Geschrieben wird vom geschlossenen Bereich
 nach aussen, nie umgekehrt. Der Embedding-Zwischenspeicher (§6) und die
 Merker «eingelesen bis Commit X» (§5) gehören dann diesem einen Dienst.
 
@@ -335,8 +327,7 @@ Cloud-Problem oben ungelöst.
   --task=commit-graph --task=loose-objects --task=incremental-repack`
   (bzw. `git maintenance` mit Strategie `incremental`); Commit-Graph mit
   Pfad-Filtern (`--changed-paths`) für schnelle Suche in der Geschichte;
-  falls §4 gebaut ist, `git reset -q` für die Dateiliste. Backups: seit
-  2026-11-14 gebaut (§10a; pgBackRest + restic, verschlüsselt, Dateisystem
+  falls §4 gebaut ist, `git reset -q` für die Dateiliste. Backups: gebaut (§10a; pgBackRest + restic, verschlüsselt, Dateisystem
   oder S3); 3–5 GB je Gesamtbestand bleiben dafür unproblematisch.
 
 ## 9. Dateiköpfe begrenzen
@@ -367,9 +358,9 @@ git-Geschichte.
   Text; nach dem Verdichten kann dieses Datum nach vorne rutschen.
 - **Bestehende Dateien:** beim nächsten Schreiben des Abschnitts verdichten,
   oder einmalig in einem Wartungs-Commit je Repo.
-- Formatänderung: [`entwurf/okf-nativ.md`](okf-nativ.md) nachführen.
+- Formatänderung: [`graveyard/entwurf/okf-nativ.md`](../graveyard/entwurf/okf-nativ.md) nachführen.
 
-## 10. Entscheidungen (bestätigt 2026-11-11)
+## 10. Entscheidungen
 
 1. Git bleibt Speicher; Zahl der Commits ist kein Problem.
 2. Repo pro Bundle; Verschieben über Repos nach §8 (Detailentwurf vor Bau).
@@ -380,16 +371,16 @@ git-Geschichte.
 5. Vektor-Zwischenspeicher über den Hash der Modelleingabe + Modell +
    Aufbereitungsversion, nicht über den Bestätigungs-Hash.
 6. Abschnitts-Tabelle nach Bundle aufgeteilt; Vertrauensräume als eigene
-   **Datenbanken** (geändert 2026-11-14, vorher «Schemas» — siehe §7);
+   **Datenbanken** (vorher «Schemas» — siehe §7);
    Leserkreise per Filter plus RLS (`FORCE`, `SET LOCAL`, Rolle ohne
    Besitzrechte); Leak-Tests gegen die Datenbank.
 7. Dateiköpfe nach §9 begrenzen; maschinelle Einträge nur der jüngste.
 8. git-Wartung nach §8.
 9. **Ein Indexdienst** im geschlossensten Bereich schreibt alle
    Raum-Datenbanken; die Endpunkte haben reine Leserollen auf ihre eigene
-   (§7a; entschieden 2026-11-14).
+   (§7a).
 
-## 10a. Zwischenschritt gebaut (2026-11-14)
+## 10a. Zwischenschritt gebaut
 
 Auf Wunsch des Nutzers ist ein **umschaltbarer Postgres-Unterbau** gebaut,
 als Schritt **vor** §5–§7, nicht als deren Umsetzung:
@@ -405,7 +396,7 @@ als Schritt **vor** §5–§7, nicht als deren Umsetzung:
 - Umschaltung per `TAFLUX_INDEX=sqlite|postgres` + `TAFLUX_PG_URL`
   (`configuredIndexBackend`, fail-loud bei halber Konfiguration). Vorgabe
   im Compose: Postgres; überall sonst: SQLite.
-- **Abweichung von §10.6, entschieden vom Nutzer 2026-11-14:** je
+- **Abweichung von §10.6, entschieden vom Nutzer:** je
   Vertrauensraum eine eigene **Datenbank mit eigenen Zugangsdaten**
   (`taflux_closed`, `taflux_cloud`) statt eines Schemas. Das ist die
   härtere Trennung (der Cloud-Endpunkt kann den geschlossenen Index auf
@@ -414,20 +405,18 @@ als Schritt **vor** §5–§7, nicht als deren Umsetzung:
   Bau neu zu prüfen. Hilfsindexe fremder Räume (Auslassungszähler) bleiben
   SQLite im Speicher des Prozesses — sonst bräuchte der Cloud-Container
   doch wieder Zugangsdaten des geschlossenen Raums.
-- ~~PostgreSQL 19 (RC2; GA angekündigt 19.11.2026, dann Tag `19`)~~
-  **PostgreSQL 18** (entschieden 2026-11-15, siehe §10b), pgvector 0.8.7
+- **PostgreSQL 18** (siehe §10b), pgvector 0.8.7
   aus den Quellen, pgBackRest aus dem PGDG-Repo.
-- Sicherung (entschieden 2026-11-14): pgBackRest wöchentlich voll, täglich
+- Sicherung: pgBackRest wöchentlich voll, täglich
   differenziell, stündlich inkrementell, AES-256-CBC, Repo auf
   `./backups`; das Bundle (Quelle der Wahrheit) bei jedem Lauf als
   restic-Schnappschuss; Ziel Dateisystem oder S3 — bei S3 spiegelt restic
   auch das pgBackRest-Repo offsite, damit nur der Backup-Container ein
   Egress-Netz braucht.
 
-## 10b. Suche umgebaut (2026-11-15)
+## 10b. Suche umgebaut
 
-Entschieden vom Nutzer am 2026-11-15 und gebaut (Übergabe
-`docs/uebergabe/2026-11-15-betrieb-und-suche.md`, Teil B):
+Entschieden vom Nutzer und gebaut:
 
 - **PostgreSQL 18 statt 19.** Grund: Der Volltext läuft über pg_search
   (BM25, ParadeDB), und pg_search gibt es für PostgreSQL 15 bis 18. Die
@@ -460,21 +449,17 @@ Entschieden vom Nutzer am 2026-11-15 und gebaut (Übergabe
 - **Modell-Brücke:** ein rpxy-Container `models` an den Netzen `taflux` und
   `edge`, der nur `/v1/embeddings` und `/v1/rerank` an die zwei llama-server
   auf dem Mac weiterreicht. Ollama ist aus dem Compose entfernt.
-- ~~**Nicht jetzt:** Indexdienst (§7a) und Vektor-Zwischenspeicher (§6).
-  Jeder Dienst rechnet beim Start weiterhin alle Vektoren selbst.~~ Am
-  2026-11-16 gebaut, siehe §10c (das «nicht jetzt» galt für den Umbau der
-  Suche an jenem Tag). Qdrant als dritte Umsetzung später, nicht jetzt.
+- Indexdienst (§7a) und Vektor-Zwischenspeicher (§6): gebaut, siehe §10c. Qdrant als dritte Umsetzung später, nicht jetzt.
 
-## 10c. Indexdienst gebaut (2026-11-16)
+## 10c. Indexdienst gebaut
 
-> *Stand 2026-11-22:* «Ohne Postgres … SQLite» gilt nicht mehr (SQLite
-> entfernt 2026-11-20). Der Indexdienst sieht alle 10 Sekunden nach
+> *Stand:* «Ohne Postgres … SQLite» gilt nicht mehr (SQLite
+> entfernt). Der Indexdienst sieht alle 10 Sekunden nach
 > Commits (nicht mehr alle 5 Minuten), schreibt auch das Abschnittsverzeichnis
 > (Teil C) und hat einen Konsistenz-Check (ADR 0027). Lesen mit einem
 > `git cat-file --batch` statt `git show` je Datei (ADR 0028).
 
-Entschieden vom Nutzer am 2026-11-16 (Übergabe
-`docs/uebergabe/2026-11-14-datenbank.md`), gebaut am selben Tag:
+Entschieden vom Nutzer, gebaut:
 
 - **Wer liest, wer schreibt.** Ein Dienst `taflux-indexer` im
   geschlossensten Bereich liest die Notizen, und zwar den committeten
@@ -499,13 +484,13 @@ Entschieden vom Nutzer am 2026-11-16 (Übergabe
 - **Partitionierung nach Bundle.** Die Tabelle `docs` ist nach `bundle_id`
   partitioniert (partitioning); der BM25-Index (pg_search) und der
   Vektorindex (HNSW) sind auf der Haupttabelle angelegt und gelten für jede
-  Partition, auch für später angelegte. Geprüft am 2026-11-16 mit
+  Partition, auch für später angelegte. Geprüft mit
   pg_search 0.26.6 (freie Fassung): Ein Index auf der Haupttabelle geht,
   ein Index je Partition nicht (pg_search verlangt ihn auf der Tabelle, die
   man abfragt). Eine Abfrage mit `bundle_id = ANY(…)` besucht nur die
   Partitionen dieser Bundles (partition pruning).
-- **Leserkreise je Person:** nicht gebaut, kommt mit Meilenstein 5
-  (entschieden 2026-11-16). Heute weiss kein Endpunkt, welche Person fragt;
+- **Leserkreise je Person:** nicht gebaut, kommt mit Meilenstein 5.
+  Heute weiss kein Endpunkt, welche Person fragt;
   eine Sperre ohne diese Angabe wäre eine Zusage ohne Wirkung. Die Spalte
   `bundle_id` und die Partitionen sind die Grundlage dafür.
 - **Zählungen, für die man den geschlossenen Index braucht** (zurückgehaltene
@@ -520,9 +505,7 @@ Entschieden vom Nutzer am 2026-11-16 (Übergabe
 
 ## 11. Reihenfolge des Baus (Vorschlag)
 
-1. Schreiben absichern — **zuerst, vor allem anderen** (beauftragt
-   2026-11-14; Bauplan und Tests in
-   `docs/uebergabe/2026-11-09-schreiben-und-last.md` §3.1).
+1. Schreiben absichern — **zuerst, vor allem anderen**.
 2. Datenbank-Schema (Abschnitte nach Bundle aufgeteilt, `embeddings`,
    Merker je Repo, eine Datenbank je Vertrauensraum, RLS) samt Leak-Tests.
 3. Einlesen nach Änderung + Knopf «Neu einlesen»; Suche (FTS + pgvector +

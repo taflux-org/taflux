@@ -39,7 +39,7 @@ export function isAllowedFileName(name: string): boolean {
  */
 export function suggestName(text: string): string {
   const base = text
-    // German umlauts as German writes them without (decided 2026-11-30):
+    // German umlauts as German writes them without:
     // «Übersicht» is `uebersicht`; other accents are dropped below.
     .normalize("NFC")
     .replace(/[äÄ]/g, "ae")

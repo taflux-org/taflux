@@ -25,31 +25,15 @@ import {
 } from "./edges.js";
 
 /**
- * Since Schritt 10 (Stufe 5, 2026-11-21) the app no longer calls
- * `loadCorpus`: the lists, the counts and the open note come from the
+ * The app does not call `loadCorpus` (Schritt 10, Stufe 5): the lists, the counts and the open note come from the
  * server (`find_sections`, `directory_overview`, `note_context`). What
  * follows stays as the reference those tools are held to: the tests run it
  * against the same notes and compare (test/find-sections.integration.
  * test.ts, test/support/reference-lists.ts), and the open note's queue rows
- * still use `reviewRows`. `reloadNote` is gone with the start-up load.
+ * still use `reviewRows`.
  *
- * Before (kept for the record):
- * Loads the sections for the lists and the search (editor-ux-konzept-18,
- * decision E-UX1: variant A).
- *
- * The editor reads the whole base once (`list_notes`, then `read_note` per
- * file) and filters and searches in the browser. Rejected alternatives:
- *
- *  - **`search_knowledge`** serves only `validity: current`, so "All notes"
- *    could not show superseded sections. Each call also writes
- *    a `delivery` audit line, so searching while typing would flood the
- *    "Deliveries" view.
- *  - **An app-only `list_sections` tool** would scale, but belongs to the tool
- *    boundary where M5 builds the namespace pre-filter. It is planned for M5
- *    and can replace `loadCorpus` without changes to any panel.
- *
- * Trade-off: N calls at start-up (fine for a single seat, not for an M5-sized
- * base), and the search is literal, not semantic.
+ * `loadCorpus` reads the whole base (`list_notes`, then `read_note` per
+ * file); the reference filters and searches over it in the browser.
  */
 
 export interface CorpusNote {
@@ -68,7 +52,7 @@ export interface CorpusNote {
   outsideBundles?: boolean;
   /**
    * Per section: precedence edges with a section this person may not read,
-   * kind and count only (`read_note`, `precedence_hidden`, 2026-11-19).
+   * kind and count only (`read_note`, `precedence_hidden`).
    * The corpus holds only readable notes, so an edge coming FROM an
    * unreadable one is known to the server's index only.
    */
@@ -76,9 +60,8 @@ export interface CorpusNote {
   /** The note's bundle (ADR 0036): with `derived.scope`, whether a contradiction counts. */
   bundleId?: string;
   /**
-   * The file's defaults (`taflux.defaults`). Carried over from `read_note`
-   * since 2026-11-09: before, they were dropped here, so «Defaults…» always
-   * opened empty and showed no summary, though the server had saved them.
+   * The file's defaults (`taflux.defaults`). Carried over from `read_note`,
+   * so «Defaults…» shows what the server saved.
    */
   defaults?: NoteView["defaults"];
 }
@@ -108,7 +91,7 @@ export interface Row {
   file: string;
   noteTitle: string;
   /**
-   * The note has no title of its own (2026-11-13): the lists say «untitled»
+   * The note has no title of its own: the lists say «untitled»
    * and name the file, rather than showing the file name as if it were one.
    */
   noteUntitled?: boolean;
@@ -298,8 +281,8 @@ function touchedBy(
   corpus: Corpus,
   types: ReadonlySet<string>,
   /**
-   * Whether the edge marks `self` (contradictions: ADR 0036, and since
-   * 2026-11-27 each end for itself, ADR 0049).
+   * Whether the edge marks `self` (contradictions: ADR 0036, each end for
+   * itself, ADR 0049).
    */
   marks: (self: string, other: string) => boolean = () => true,
 ): Set<string> {
@@ -395,8 +378,8 @@ export function reviewRows(
   corpus: Corpus,
   /**
    * The sections a live contradiction touches, when the corpus is not the
-   * whole base (since Schritt 10, Stufe 4: the open note alone, with this
-   * set from the server). Absent: worked out over the corpus.
+   * whole base (Schritt 10, Stufe 4: the open note alone, with this set
+   * from the server). Absent: worked out over the corpus.
    */
   touched?: ReadonlySet<string>,
 ): Row[] {
@@ -563,7 +546,7 @@ export interface EdgeBrief {
   proposed: boolean;
   /**
    * Why the two belong together, and what the vocabulary reads into the
-   * type. Carried since 2026-11-11 for the details of a section being read
+   * type. Carried for the details of a section being read
    * («Details ▸»): who takes precedence is said there without asking the
    * server.
    */
@@ -573,7 +556,7 @@ export interface EdgeBrief {
 
 /**
  * The curated edges of every section, both directions, for the one line
- * under a section's title in the reading view (decided 2026-11-09). Removed
+ * under a section's title in the reading view. Removed
  * edges are left out; an edge between two sections is listed at both.
  */
 export function edgeBriefs(corpus: Corpus): Map<string, EdgeBrief[]> {
@@ -653,7 +636,7 @@ const LINK_TARGET = /\]\(\s*[^)\s]*?(sec-[0-9a-f]{6,})\s*\)/g;
 
 /**
  * Who links to each section: the inward mentions, from the texts of every
- * loaded note (2026-11-11, for «Details ▸» while reading). Worked out in
+ * loaded note (for «Details ▸» while reading). Worked out in
  * the browser so opening the details costs no server call; the section in
  * work still asks the server (`list_relations`, «Inward mentions»), which
  * also sees what this corpus does not hold. A section linking to itself is
@@ -710,7 +693,7 @@ export function axisValue(
 }
 
 /**
- * The note's base values (decided 2026-11-09, «Grundwerte»): per axis the
+ * The note's base values («Grundwerte»): per axis the
  * value most sections of the note have; a tie goes to the value that comes
  * first in the file. Shown once at the top, so a section only shows where
  * it differs.
@@ -751,8 +734,8 @@ export function contradictedSectionIds(corpus: Corpus): Set<string> {
 }
 
 /**
- * The kinds of line under a hit in the result list (decided 2026-11-18,
- * built 2026-11-19), in the order they are shown: what limits this rule
+ * The kinds of line under a hit in the result list, in the
+ * order they are shown: what limits this rule
  * first.
  */
 export const PRECEDENCE_KINDS = [

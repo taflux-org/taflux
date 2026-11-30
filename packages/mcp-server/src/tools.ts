@@ -65,7 +65,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     return async (...a: unknown[]) => {
       try {
         // Each writing call checks that what it overwrites was committed
-        // (fs-adapter.ts, `withWriteScope`; decided 2026-11-21).
+        // (fs-adapter.ts, `withWriteScope`).
         const git = ctx.git;
         const isCommitted = git?.isCommitted ? (rel: string) => git.isCommitted!(rel) : undefined;
         return await lock.run(() => withWriteScope(isCommitted, () => h(...a)));
@@ -78,14 +78,14 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     };
   };
 
-  // The decision point (ADR 0021, docs/entwurf/authorize.md): before every
-  // tool, one call to `authorize()` decides, in the order the checks had
-  // before 2026-11-18: offered at all, the reader circle (may she see it?
+  // The decision point (ADR 0021): before every
+  // tool, one call to `authorize()` decides, in this order: offered at
+  // all, the reader circle (may she see it?
   // ADR 0010), then the role (may she do this here? ADR 0014). This file
   // only gathers the facts (policy-input.ts) and turns a refusal into the
   // tool result it always was. Inside the write lock for a writer, so a
   // manifest changed by another writer cannot slip between the decision and
-  // the write. Until then `readerChecked` and `roleChecked` here decided.
+  // the write.
   const authorized = (name: string, handler: unknown): unknown => {
     const h = handler as (...a: unknown[]) => Promise<unknown>;
     const capability = capabilityOf(name);
@@ -246,9 +246,8 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
 }
 
 /**
- * A refusal of `authorize()` as the error the tools gave before 2026-11-18,
- * same reason id, same message: no text a person sees changed with the
- * decision point.
+ * A refusal of `authorize()` as the error of the tool: reason id and
+ * message are those of the check that refused.
  */
 function refusalError(d: Extract<Decision, { allow: false }>): TafluxError {
   const path = d.params["path"] ?? "";

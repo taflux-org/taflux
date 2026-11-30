@@ -169,8 +169,8 @@ export interface ReviewCycleResult {
 /**
  * The rolling review cycle: reopens overdue sections, oldest `stale_after`
  * first, one commit per file, so that each bundle holds at most `cap`
- * sections the cycle reopened and nobody has confirmed since (`selectDue`,
- * decided 2026-11-19; before, `cap` was the number per run). The rest stay
+ * sections the cycle reopened and nobody has confirmed since (`selectDue`;
+ * before, `cap` was the number per run). The rest stay
  * confirmed and export a `stale_after` in the past until a later run picks
  * them. With `dry_run` nothing is written: the result says what a run would
  * reopen now.
@@ -186,12 +186,11 @@ export async function reviewCycleOp(
   const bundleMap = await loadBundleMap(fs);
   const notes: { file: string; doc: ParsedDocument; note: NoteState }[] = [];
   // Only the files that can hold an overdue or a cycle-reopened section,
-  // named by the directory (Aufgabe D, 2026-11-23), plus every file
-  // changed since its marker; without a usable directory every file, as
-  // before. `selectDue` decides on what is read, unchanged, so the result
-  // is the same: the directory names a superset (`dueCandidatePaths`).
-  // Until then every file was read and parsed while the write lock was
-  // held (the caller holds it for the whole run).
+  // named by the directory, plus every file changed since its marker;
+  // without a usable directory every file. `selectDue` decides on what is
+  // read, so the result is the same: the directory names a superset
+  // (`dueCandidatePaths`). Reading and parsing every file would hold the
+  // write lock that long (the caller holds it for the whole run).
   const all = [...bundleMap.all().map((b) => b.bundle_id), ""];
   const now = nowIso();
   const directory = directoryOf(fs);

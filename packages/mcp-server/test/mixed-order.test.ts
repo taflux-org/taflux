@@ -5,7 +5,7 @@ import { meaningLayout } from "../src/operations/search-index.js";
 
 /**
  * The editor's mixed list (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4,
- * §8.3c, the user's rule of 2026-11-26), on hand-made arms.
+ * §8.3c), on hand-made arms.
  */
 
 const k = (id: string) => ({ file: `${id}.md`, section_id: id });

@@ -5,7 +5,7 @@ import { testPgUrl } from "../src/testing.js";
 import { PostgresCatalog, waitingSql, type CatalogNote } from "../src/catalog.js";
 
 /**
- * The directory (catalog schema, Teil C Schritt 6, 2026-11-20): written by
+ * The directory (catalog schema, Teil C Schritt 6): written by
  * the owner (the index service), read by the reading role named like the
  * database (roles.sh), and every reading query bounded by the bundles the
  * asker may read (ADR 0009, ADR 0022).
@@ -184,7 +184,7 @@ describe("the directory (catalog)", () => {
 
 /**
  * The editor's word search and order hold in a database created with the
- * locale `C` (Schritt 10, 2026-11-21). The user asked that German and
+ * locale `C` (Schritt 10). The user asked that German and
  * French special characters be found without fail. `lower()` follows the
  * database's locale unless a collation is named: under `C` it leaves «Ä»
  * upper case, so «ärger» would not find «Ärger», and `ORDER BY path` puts
@@ -283,11 +283,9 @@ describe("the directory's word search in a database with the locale C", () => {
 });
 
 /**
- * A page of the list (2026-11-22, measured at 2 000 and 20 000 notes).
+ * A page of the list (measured at 2 000 and 20 000 notes).
  * `findSections` chooses the page's rows first and computes their columns
- * afterwards; the total is its own count. Until then a window over every
- * matching row (`count(*) OVER ()`) built every row before one page was
- * kept, about 300 ms at 20 000 notes. What must not change with it, both
+ * afterwards; the total is its own count. What must not change with it, both
  * halves in one test: the pages read one after another give the same rows
  * in the same order as the whole list, every page tells the count of the
  * whole list, and no row of a bundle the asker may not read appears on a
@@ -377,8 +375,8 @@ describe("a page of the list, chosen before its rows are filled in", () => {
 });
 
 /**
- * After a large pass the word search's GIN indexes hold no pending rows
- * (2026-11-22). New rows of a GIN index wait in its pending list until a
+ * After a large pass the word search's GIN indexes hold no pending rows.
+ * New rows of a GIN index wait in its pending list until a
  * VACUUM moves them; until then the planner prices the index as dear and
  * reads every row (a rare word: 30–40 ms instead of 0.2 ms at 2 000
  * notes). Both halves: a small pass leaves rows pending (so the mechanism
@@ -441,8 +439,8 @@ describe("the word search's index after a large pass", () => {
 });
 
 /**
- * The word search's stored column on a directory written before it
- * (2026-11-22). Both halves: a reader of a schema without the column says
+ * The word search's stored column on a directory written before it.
+ * Both halves: a reader of a schema without the column says
  * so (the server then treats the directory as unavailable, instead of
  * failing every word search), and the writer's next `ensure` adds the
  * column to the rows already there, filled, without reading them again:
@@ -497,7 +495,7 @@ describe("the stored words column on an older directory", () => {
 
 
 /**
- * The waiting sections from their indexes (2026-11-22, measured at
+ * The waiting sections from their indexes (measured at
  * 1 million sections with 1 000 waiting: the review view 5.2–5.8 s before,
  * 66–93 ms after). Both halves in one test: the rows are those the rule
  * names (not confirmed; an open proposal; with a cut-off, a classification
@@ -580,9 +578,9 @@ describe("the waiting sections, from their indexes", () => {
  * Where a rule holds, in the directory (layout 6, ADR 0036). Both halves:
  * a contradiction between two local rules of different bundles marks
  * neither row and counts as `parallel` where it is hidden; the same edge
- * with one side `shared` is a contradiction. Since layout 9 (2026-11-27,
- * ADR 0049) it marks only the local side, and at the shared side it does
- * not block (`blocks: false`); until then it marked both.
+ * with one side `shared` is a contradiction. It marks only the local side
+ * (layout 9, ADR 0049), and at the shared side it does not block
+ * (`blocks: false`).
  */
 describe("a contradiction between two local rules of different bundles", () => {
   const DB = "taflux_cat_scope";

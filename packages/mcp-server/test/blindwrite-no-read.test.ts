@@ -13,9 +13,8 @@ import { buildServer } from "../src/server.js";
 import { KGI_ALL } from "./helpers.js";
 /**
  * A write-only endpoint reads nothing — not even through the hint that a
- * new section resembles an existing one (found 2026-11-18 while writing the
- * demo guides: a blind write answered «POSSIBLE DUPLICATE … (Qualitätsziele)»,
- * naming an existing section's id and title).
+ * new section resembles an existing one (such a hint, «POSSIBLE DUPLICATE …
+ * (Qualitätsziele)», would name an existing section's id and title).
  *
  * The useful half: an ordinary writer still gets the hint for the same
  * text. The safe half: the blind writer gets nothing of it.
@@ -93,9 +92,9 @@ describe("a blind write learns nothing about the knowledge base", () => {
   });
 });
 
-describe("a write-only endpoint over HTTP (2026-11-18)", () => {
-  // Until then the client id was not passed on over HTTP: the endpoint
-  // started, and every request failed («requires TAFLUX_CLIENT_ID»).
+describe("a write-only endpoint over HTTP", () => {
+  // Without the client id over HTTP the endpoint would start, and every
+  // request fail («requires TAFLUX_CLIENT_ID»).
   it("refuses to start without a client id, and with one it takes a blind write", async () => {
     const { createHttpApp } = await import("../src/http.js");
     const base = {

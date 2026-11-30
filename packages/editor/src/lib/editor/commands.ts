@@ -207,13 +207,12 @@ export const canRedo = (state: EditorState): boolean => redoDepth(state) > 0;
 
 // ---- no «new section from here» -------------------------------------------
 
-// `insertSectionCommand` used to insert a heading at the cursor (the toolbar's
-// «Subsection / Next section from here»); saving then turned it into a
-// section through the heading-in-body step. Removed: it split the text at the
-// cursor and asked a second question on save, so one wish («a new section»)
-// went through two dialogs, and splitting and adding are different jobs. A
-// section is now added through the section dialog (`CreateSection`), and a
-// typed heading is refused at the keystroke (`headingGuard.ts`).
+// No command inserts a heading at the cursor: it would split the text at
+// the cursor and ask a second question on save, so one wish («a new
+// section») would go through two dialogs, and splitting and adding are
+// different jobs. A section is added through the section dialog
+// (`CreateSection`), and a typed heading is refused at the keystroke
+// (`headingGuard.ts`).
 
 // ---- tables ----------------------------------------------------------------
 
@@ -390,7 +389,7 @@ export interface LinkAt {
 /**
  * The link the cursor is in (or the selection lies in), as one range. The
  * editor shows links as text only, so without this a link could be neither
- * changed nor taken out (user, 2026-11-09).
+ * changed nor taken out.
  */
 export function linkAt(state: EditorState): LinkAt | null {
   const type = state.schema.marks["link"];

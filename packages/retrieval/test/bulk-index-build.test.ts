@@ -9,8 +9,8 @@ import { pgIndex } from "./pg-index.js";
 
 /**
  * An empty database is loaded without its four costly indexes, which are
- * built once at the end of the same transaction (ADR 0058, decided
- * 2026-11-29): at 10 000 notes 11.8 s to write the search index with them
+ * built once at the end of the same transaction (ADR 0058): at 10 000 notes
+ * 11.8 s to write the search index with them
  * kept up row by row, 4.3 s this way. Only when empty: dropping an index
  * locks the table, and a database with content must keep answering
  * searches from its old rows during a full pass.

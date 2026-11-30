@@ -125,11 +125,9 @@ describe("the gate keeps a pair either open or decided", () => {
 });
 
 describe("the bundle structure suggests no winner, a person decides", () => {
-  // Until 2026-11-18 the including bundle was suggested as the winner
-  // (hint «includes»): internal included foundation, so internal won over a
-  // recommendation there. Inclusions are retired (ADR 0017); bundles stand
-  // side by side and the structure suggests no winner. Asserted the other
-  // way round, so that bringing an order back is a visible decision.
+  // Bundles stand side by side (ADR 0017) and the structure suggests no
+  // winner. Asserted the other way round, so that bringing an order back
+  // is a visible decision.
   it("two bundles side by side: no winner, even where one used to include the other", () => {
     expect(
       suggestPrecedence(
@@ -224,9 +222,7 @@ describe("a refinement says both hold (ADR 0018)", () => {
 });
 
 describe("an edge may point into a bundle with a narrower reader circle (ADR 0017)", () => {
-  // Until 2026-11-18 the gate (stage 2d) refused this edge: an edge could
-  // only point into the own bundle or an included one whose readers covered
-  // the own. Retired with the inclusions; whoever may not read the far end
+  // The gate lets this edge pass (ADR 0017); whoever may not read the far end
   // does not see the edge (asserted in the server's reader-circle tests).
   it("passes an edge from a bundle everyone reads into one only a project reads", () => {
     const roles = new RoleRegistry({ "projekt-a": [] });

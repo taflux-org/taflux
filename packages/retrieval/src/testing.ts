@@ -1,14 +1,11 @@
 import pg from "pg";
 
 /**
- * PostgreSQL for tests (decided 2026-11-20, docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69, Entscheide 4 and 17).
+ * PostgreSQL for tests (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69, Entscheide 4 and 17).
  *
  * Why this exists: SQLite is gone. Every test that needs an index runs
  * against the same PostgreSQL the deployment uses (image docker/postgres,
- * with pgvector, pg_search and pg_trgm). Until 2026-11-20 the tests ran
- * against SQLite in memory and skipped the PostgreSQL half when
- * TAFLUX_TEST_PG_URL was unset — 138 tests, among them the second run of the
- * leak attempts, and a run without a database looked green.
+ * with pgvector, pg_search and pg_trgm).
  *
  * WHO uses it: the test setup of each package (vitest globalSetup) and the
  * tests themselves. Never production code: the entry point is
@@ -18,7 +15,7 @@ import pg from "pg";
  * template database `taflux_test_template` exists with the three extensions.
  * Each test then gets its own empty database as a copy of it
  * (`freshTestDatabase`, `CREATE DATABASE … TEMPLATE`), so tests never see
- * each other's rows. Measured 2026-11-20: about 0.07 s to create, 0.06 s to
+ * each other's rows. Measured: about 0.07 s to create, 0.06 s to
  * drop (entwurf §1.3). One database per test rather than one schema per
  * test: the reading roles of ADR 0022 are per database.
  */

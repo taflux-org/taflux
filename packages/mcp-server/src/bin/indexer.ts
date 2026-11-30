@@ -37,8 +37,7 @@ import { InboxRemover, removerTargetsFromEnv } from "../inbox/remover.js";
  *                              endpoints' read check refuses the database)
  *
  * On start it brings every database up to HEAD, then waits for
- * announcements and checks on its own every 10 seconds (until 2026-11-20:
- * every five minutes).
+ * announcements and checks on its own every 10 seconds.
  */
 
 function required(key: string): string {

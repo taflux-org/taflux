@@ -6,21 +6,18 @@ type T = ReturnType<typeof useI18n>["t"];
 
 /**
  * What a person can do about an open contradiction of a section she reads
- * (decided 2026-11-25, docs/entwurf/demo-ausbau.md#tfx-b86f4b1). Resolving
+ * (docs/entwurf/demo-ausbau.md#tfx-b86f4b1). Resolving
  * needs maintainer AND confirmer in BOTH bundles (roles.ts,
- * `resolve_contradiction`); until then the reading view said «read, then
- * Confirm» from the rights here alone, and «resolve under Related» to
- * everyone, even to whom the server would refuse it.
+ * `resolve_contradiction`), so the reading view does not offer «resolve
+ * under Related» to whom the server would refuse it.
  *
  * Only for a contradiction whose other end she may read: the other case is
  * BlockedHiddenNote, which names nothing of that end.
  */
 export interface ContradictionHint {
   /**
-   * For the note beside the section (decided 2026-11-25): which section it
-   * contradicts, and that confirming waits for the resolution. Until then
-   * this stood in the line «Waiting for review» at the top, for the whole
-   * note, and read as if nothing in the note could be confirmed.
+   * For the note beside the section: which section it
+   * contradicts, and that confirming waits for the resolution.
    */
   blocked: string;
   /** What she can do: where to resolve, or what she lacks and who has it. */
@@ -80,7 +77,7 @@ export function contradictionHint(
 }
 
 /**
- * Who could resolve it instead (decided 2026-11-25, after the demo: Nina
+ * Who could resolve it instead (after the demo: Nina
  * Frei learnt what she lacks, not whom to ask). Per bundle the groups with
  * both roles; taflux knows groups, not their members (ADR 0011), so a
  * person in a group on each side is the one. Empty when the roles of a
@@ -107,8 +104,8 @@ function whoMay(ends: readonly Rights[], t: T): string {
 }
 
 /**
- * The line «Waiting for review» at the top of a note, about contradictions
- * (decided 2026-11-25): the blocked sections named in a short sentence
+ * The line «Waiting for review» at the top of a note, about contradictions:
+ * the blocked sections named in a short sentence
  * (shown also after «Understood»: it is about this note, not help), and
  * whether a section without contradiction waits too. Only then the hint by
  * role («read, then Confirm») is right; for a blocked section it was wrong.

@@ -50,11 +50,11 @@ import {
  *  - One `docs` table carries text and embedding; there are no separate
  *    `fts`/`vec` tables.
  *  - Text ranking is BM25 from the pg_search extension (ParadeDB,
- *    AGPL-3.0; since 2026-11-15, before: `ts_rank`, which is no BM25), with
+ *    AGPL-3.0; `ts_rank` is no BM25), with
  *    title and id boosted 5:1 over the body like FTS5's weights. pg_search
  *    splits words by the Unicode rules, so umlauts stay part of a word —
- *    the SQLite twin drops them. The two backends need not rank alike
- *    (decided 2026-11-15); each must stay correct on its own, and RRF
+ *    the SQLite twin drops them. The two backends need not rank alike;
+ *    each must stay correct on its own, and RRF
  *    fuses ranks only, so the fused score keeps its meaning
  *    (`touchedRows` relies on that).
  *  - Vectors are stored as `halfvec` (16-bit numbers, half the space). The
@@ -65,12 +65,12 @@ import {
  *    agent both serve the most closed space). Writes are idempotent
  *    upserts; `rebuild` serialises itself with an advisory lock so two
  *    boots cannot interleave their deletes and inserts.
- *  - Since 2026-11-16 (schema 3) the `docs` table is partitioned by bundle
+ *  - The `docs` table is partitioned by bundle
  *    (Postgres partitioning, `PARTITION BY LIST (bundle_id)`): one
  *    partition per bundle, created when the bundle's first section
  *    arrives. The BM25 and HNSW indexes are declared once on the parent
  *    table; Postgres creates them on every partition, also on later ones
- *    (tried with pg_search 0.26.6, community edition, 2026-11-16). A query
+ *    (tried with pg_search 0.26.6, community edition). A query
  *    that names bundles (`bundle_id = ANY(…)`) only visits their
  *    partitions (partition pruning).
  *
@@ -86,8 +86,7 @@ import {
  * `test/bundle-filter-tripwire.test.ts` reads every source file of every
  * package and fails on such a query, here or anywhere else, unless its
  * method is on its list with a reason why nothing unreadable reaches the
- * caller through it. Until 2026-11-19 this paragraph said that readers per
- * person (RLS) would follow with milestone 5.
+ * caller through it.
  *  - With an index service (indexer) the endpoints open this index
  *    read-only (`readOnly`): they search, the indexer writes. Their write
  *    calls are then no-ops, see `upsert`.
@@ -152,7 +151,7 @@ export interface PostgresVecIndexOptions {
   rerank?: RerankSettings;
   /**
    * How the word search (BM25) splits title and body into words. Unset:
-   * every word counts, as before 2026-11-26. Part of the stored layout: a
+   * every word counts. Part of the stored layout: a
    * database built with other settings is rebuilt, like one for another
    * embedder (the vectors come back from the cache).
    */
@@ -170,9 +169,9 @@ export interface PostgresVecIndexOptions {
    * admit, and listing the edge would name its id. The indexer keeps such
    * edges stored, so they come back when the section becomes admitted;
    * hiding them at read time keeps incremental reads correct. The most
-   * closed space shows them as dangling instead, as before.
+   * closed space shows them as dangling instead.
    *
-   * Since 2026-11-20 both ends: an edge is listed only when the section
+   * Both ends: an edge is listed only when the section
    * asked about is held as well (see `backlinks`).
    */
   hideEdgesToMissing?: boolean;
@@ -384,13 +383,13 @@ export class PostgresVecIndex implements IndexPort {
    * derived and `CREATE TABLE IF NOT EXISTS` alone would keep old columns
    * and fail on the first write (same reasoning as the SQLite file).
    */
-  // 4 since 2026-11-26 (ADR 0047): `docs.fingerprint`, `edges.approval`.
+  // 4 (ADR 0047): `docs.fingerprint`, `edges.approval`.
   private static readonly SCHEMA_VERSION = 4;
 
   /**
    * What the stored vectors depend on beyond their length, and how the word
    * search splits words. The word search is named only when set, so a
-   * database built before 2026-11-26 keeps its key and is not rebuilt.
+   * database built without settings keeps its key and is not rebuilt.
    * `extraStopwords` acts on the request only and is left out.
    */
   private layoutKey(): string {
@@ -421,7 +420,7 @@ export class PostgresVecIndex implements IndexPort {
         "SELECT pg_advisory_xact_lock(hashtext('taflux_index_schema'))",
       );
       // pg_search needs pgvector installed first (it fails with "required
-      // extension vector is not installed" otherwise, seen 2026-11-16).
+      // extension vector is not installed" otherwise).
       await client.query("CREATE EXTENSION IF NOT EXISTS vector");
       // Created by the superuser in docker/postgres/init-spaces.sh; here only
       // checked. Missing, this fails loudly on first use — there is no
@@ -547,8 +546,8 @@ export class PostgresVecIndex implements IndexPort {
       await client.query(
         "CREATE INDEX IF NOT EXISTS edges_dst_id ON edges (dst_id)",
       );
-      // The metadata an endpoint without the folder needs (decided
-      // 2026-11-20, docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-4e06a1b): a fixed
+      // The metadata an endpoint without the folder needs
+      // (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-4e06a1b): a fixed
       // list of files, written by the index service in the same transaction
       // as the sections, so both stem from the same commit.
       await client.query(`
@@ -571,7 +570,7 @@ export class PostgresVecIndex implements IndexPort {
           PRIMARY KEY (kind, term)
         )`);
       // What a filtering endpoint withheld, counted afterwards by the index
-      // service (decided 2026-11-20, Entscheid 24): numbers only, never a
+      // service (Entscheid 24): numbers only, never a
       // section id. The endpoint may not call inward; it waits for its row
       // here, in its own database, which the service writes from inside.
       await client.query(`
@@ -593,8 +592,8 @@ export class PostgresVecIndex implements IndexPort {
         this.partitions.add(r.relname);
       }
       // The reading role of this database: SELECT on the parent tables
-      // only (ADR 0022). Also on every start, so an installation set up
-      // before 2026-11-19 loses the rights on partitions and on the
+      // only (ADR 0022). Also on every start, so an older installation
+      // loses the rights on partitions and on the
       // embedding cache that its default privileges had granted.
       await client.query(READER_RIGHTS_SQL);
       await client.query("COMMIT");
@@ -646,8 +645,8 @@ export class PostgresVecIndex implements IndexPort {
    * ROLLBACK, and the partitions this process knows are forgotten: one made
    * in the transaction rolled back is gone again, and `ensurePartitions`
    * would otherwise not make it anew ("no partition of relation docs found
-   * for row" in the next write; found 2026-11-30 with a full pass in
-   * portions, ADR 0067, whose rollback comes after it made partitions).
+   * for row" in the next write, e.g. after a full pass in portions,
+   * ADR 0067, whose rollback comes after it made partitions).
    * The next write makes each partition again with `IF NOT EXISTS`.
    */
   private async rollback(client: pg.PoolClient): Promise<void> {
@@ -793,9 +792,7 @@ export class PostgresVecIndex implements IndexPort {
     /**
      * The edges of other notes that point at a section whose place changed
      * (ADR 0054): every row whose far end is one of `ids` is deleted and
-     * `edges` written instead, besides the notes' own edges. Until
-     * 2026-11-28 the caller passed every note as `edgeFiles` instead, and
-     * every edge of the database was deleted and written again.
+     * `edges` written instead, besides the notes' own edges.
      */
     retarget?: { ids: string[]; edges: EdgeEntry[] };
     /**
@@ -805,7 +802,7 @@ export class PostgresVecIndex implements IndexPort {
     metaFiles?: { path: string; content: string }[];
     /**
      * Deletes, in the same transaction, every edge one of whose ends this
-     * database does not hold (Absicherung 1 for edges, decided 2026-11-20,
+     * database does not hold (Absicherung 1 for edges,
      * Entscheid 22). Set for a filtering space: such an edge would name a
      * section the space does not admit. Returns how many it deleted.
      */
@@ -829,8 +826,7 @@ export class PostgresVecIndex implements IndexPort {
         ...new Set([...change.removed, ...change.notes.map((n) => n.file)]),
       ];
       // After `replaceAll` the tables are empty: nothing of the touched
-      // files is left to delete. Until ADR 0067 these deletes ran anyway,
-      // over every note of a full pass: 17 s per space at 100 000 notes.
+      // files is left to delete.
       if (touched.length && !change.replaceAll) {
         await client.query("DELETE FROM docs WHERE file = ANY($1)", [touched]);
         await client.query("DELETE FROM edges WHERE src_file = ANY($1)", [
@@ -867,8 +863,8 @@ export class PostgresVecIndex implements IndexPort {
         // Only rows of `docs` of the touched files changed, and only the
         // edges written here are new: an edge can lose an end only if it
         // starts or ends in a touched file, or was written anew to a moved
-        // id (ADR 0059). Until 2026-11-29 every edge was checked, in every
-        // small pass of a filtering space: about 0.6 s at 100 000 notes.
+        // id (ADR 0059). Checking every edge, in every small pass of a
+        // filtering space, would take about 0.6 s at 100 000 notes.
         pruneScope: change.replaceAll
           ? undefined
           : { files: [...new Set([...touched, ...edgeOwners])], ids: change.retarget?.ids ?? [] },
@@ -886,8 +882,7 @@ export class PostgresVecIndex implements IndexPort {
    * tables, takes the notes portion by portion (`add`) and moves the marker
    * at the end (`finish`), so a reader sees the old rows until the commit,
    * as with `applyChanges({ replaceAll: true })`. The caller holds only one
-   * portion: until ADR 0067 a full pass handed every note at once (5.7 GB
-   * at 100 000 notes). After an error in `add`, `abort` rolls back.
+   * portion, not every note at once (5.7 GB at 100 000 notes). After an error in `add`, `abort` rolls back.
    */
   async beginFullWrite(): Promise<FullWrite> {
     await this.ready;
@@ -955,11 +950,11 @@ export class PostgresVecIndex implements IndexPort {
     // An empty database (set up, a new space; ADR 0058): load without
     // the four costly indexes and build them once at the end, in this
     // transaction. Kept up row by row they cost most of the load: at
-    // 10 000 notes 11.8 s, without them 3.0 s plus 1.3 s to build them
-    // (2026-11-29). Only when empty: dropping an index locks the table,
+    // 10 000 notes 11.8 s, without them 3.0 s plus 1.3 s to build them.
+    // Only when empty: dropping an index locks the table,
     // so every search waits until the commit — with nothing to find
     // that holds no one up; a database with content keeps answering from
-    // its old rows during a full pass, as before (kept so by ADR 0067).
+    // its old rows during a full pass, (ADR 0067).
     const rebuildIndexes =
       replaceAll && (await isEmptyIndex(client)) ? await dropBulkIndexes(client) : [];
     if (replaceAll) {
@@ -1028,7 +1023,7 @@ export class PostgresVecIndex implements IndexPort {
    * endpoints: it reads every bundle (see the tripwire's list).
    */
   /**
-   * Consistency check (2026-11-21): the files whose rows or edges here
+   * Consistency check: the files whose rows or edges here
    * differ from what this change would write (a full pass worked out anew
    * from git, not applied). Rows compared without the vector, but each
    * must have one. Read-only.
@@ -1281,13 +1276,11 @@ export class PostgresVecIndex implements IndexPort {
   }
 
   /**
-   * With `hideEdgesToMissing` BOTH ends must be held, the asked one too
-   * (decided 2026-11-20). Until then only the far end was checked: asked
-   * for the id of a quarantined section — which this database does not
-   * hold — `backlinks` listed every edge pointing at it, so the stored edge
-   * confirmed that the section exists and who refers to it (E5-a §3.1).
-   * Found when quarantine-fullindex.test.ts moved from SQLite, which never
-   * stored such an edge, to the index service, which does.
+   * With `hideEdgesToMissing` BOTH ends must be held, the asked one too.
+   * Checking only the far end, `backlinks` asked for the id of a
+   * quarantined section — which this database does not hold — would list
+   * every edge pointing at it, so the stored edge would confirm that the
+   * section exists and who refers to it (E5-a §3.1).
    */
   async backlinks(file: string, sectionId: string): Promise<EdgeHit[]> {
     await this.ready;
@@ -1319,7 +1312,7 @@ export class PostgresVecIndex implements IndexPort {
 
   /**
    * Adds title and state from `docs`, or marks the far end as dangling.
-   * ADR 0047 (E2, 2026-11-27): also the fingerprints of both ends, read
+   * ADR 0047 (E2): also the fingerprints of both ends, read
    * here and nowhere else, so that `backlinks` and `outlinks` stay off the
    * tripwire's list (bundle-filter-tripwire.test.ts). A fingerprint is a
    * hash; it leaves this method only as the status of the exception.
@@ -1641,7 +1634,7 @@ export class PostgresVecIndex implements IndexPort {
    * The request's words as the word search should see them. With stopwords
    * AND a stemmer, pg_search stems before it drops stopwords: «für» becomes
    * «fur», «allen» «all», «welche» «welch», and none of them is dropped any
-   * more (seen 2026-11-26: of the 231 words of the German list, 80 stems
+   * more (of the 231 words of the German list, 80 stems
    * survive). The request is therefore cut with the stopwords alone first,
    * by pg_search itself (same list, nothing kept in this code); the index
    * then stems what is left. The texts in the index keep those stems, but a
@@ -1671,7 +1664,7 @@ export class PostgresVecIndex implements IndexPort {
     /**
      * The readable bundle ids; absent only for the counts that run against
      * the most closed index (`classify`, `countWithheld`), which count per
-     * trust space by decision of 2026-11-16, not per person.
+     * trust space, not per person.
      */
     bundles?: readonly string[],
     /** Only these sections (the editor's filters); see QueryOptions.only. */
@@ -2117,7 +2110,7 @@ export class PostgresVecIndex implements IndexPort {
   /**
    * Whether this database holds a section. For the index service: a hit a
    * filtering endpoint sends for the hidden-precedence count must be one
-   * its space holds (2026-11-20); any other would make the count an oracle
+   * its space holds; any other would make the count an oracle
    * on sections the space does not admit.
    */
   async holdsSection(file: string, sectionId: string): Promise<boolean> {
@@ -2217,21 +2210,20 @@ export const EMBEDDING_PREP_VERSION = 1;
 
 /** SQL condition: the far end of an edge is a section this database holds. */
 /**
- * The rights of the reading role (ADR 0022, decided 2026-11-19).
+ * The rights of the reading role (ADR 0022).
  *
  * WHO: the role named like the database (`taflux_closed` reads the database
  * `taflux_closed`, `taflux_cloud` reads `taflux_cloud`; docker/postgres/
- * roles.sh). WHAT: SELECT on `docs`, `edges`, `taflux_meta` and, since
- * 2026-11-20, `meta_files` (the metadata an endpoint without the folder
- * reads, docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-4e06a1b) and, since
- * 2026-11-21, `term_usage` (counts only, §6 Frage 7), nothing else — no
+ * roles.sh). WHAT: SELECT on `docs`, `edges`, `taflux_meta`, `meta_files`
+ * (the metadata an endpoint without the folder reads,
+ * docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-4e06a1b) and `term_usage` (counts only, §6 Frage 7), nothing else — no
  * partition, not the embedding cache, which only the index service reads.
  *
  * Why the parent only: PostgreSQL checks the rights of the table a query
  * names. A query through `docs` needs no right on the partitions; a right
  * on a partition would let a query read it directly, past every rule on
- * `docs` (tried 2026-11-19 with PostgreSQL 16). Until then roles.sh gave
- * the reading role SELECT on every table, present and future.
+ * `docs` (tried with PostgreSQL 16). So roles.sh does not give the reading
+ * role SELECT on every table, present and future.
  *
  * Without such a role (tests as superuser, a single process that owns its
  * tables) nothing happens. Run by the owner (the index service).
@@ -2272,7 +2264,7 @@ $taflux$`;
 /**
  * Takes every right on a schema from the reading role, USAGE included:
  * without USAGE no table in it is reachable, whatever its own rights say
- * (2026-11-20, schema `cache`).
+ * (schema `cache`).
  */
 export function revokeReaderSchemaSql(schema: string): string {
   return `
@@ -2354,7 +2346,7 @@ const EDGE_COLS = [
 ] as const;
 
 /**
- * Writes many rows per statement (Schritt 10, 2026-11-21), with the same
+ * Writes many rows per statement (Schritt 10), with the same
  * outcome as one statement per row in the given order: a row whose key
  * comes again later is replaced by the later one (one row at a time did
  * that with ON CONFLICT DO UPDATE; within one statement PostgreSQL would
@@ -2401,7 +2393,7 @@ async function upsertMany(
  */
 export const BULK_INDEXES = ["docs_bm25", "docs_embedding", "edges_dst", "edges_src", "edges_dst_id"] as const;
 
-/** `maintenance_work_mem` while they are built (measured with it, 2026-11-29). */
+/** `maintenance_work_mem` while they are built (measured with it). */
 export const BULK_INDEX_BUILD_MEMORY = "1GB";
 
 /** No commit read yet and no row in `docs`: set up, or a new space. */
@@ -2441,10 +2433,10 @@ function partitionName(bundleId: string): string {
 /**
  * Deletes the edges whose source or target section is not in `docs`;
  * returns how many. With `scope`, only among the edges that start or end
- * in one of `files` or point at one of `ids` (ADR 0059). Two statements, not one with `OR`: with `OR` Postgres
- * cannot turn the `NOT EXISTS` into an anti join and runs a sub-query per
+ * in one of `files` or point at one of `ids` (ADR 0059). Two statements, not one with `OR`: with
+ * `OR` Postgres cannot turn the `NOT EXISTS` into an anti join and runs a sub-query per
  * edge, which looks into every bundle partition of `docs`, so the cost
- * grows with edges times bundles. Measured 2026-11-29 at 100 000 notes in
+ * grows with edges times bundles. Measured at 100 000 notes in
  * 100 bundles: about 5 min with `OR`, 1.1 s plus 0.8 s as two anti joins.
  */
 async function pruneEdgesToMissing(

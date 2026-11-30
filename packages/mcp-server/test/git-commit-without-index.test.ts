@@ -68,7 +68,7 @@ async function commitObject(b: Bundle): Promise<string> {
 async function inStep(b: Bundle): Promise<void> {
   expect(await b.git(["diff", "--cached", "--name-only"]), "index = HEAD").toBe("");
   expect(await b.git(["status", "--porcelain", "--untracked-files=all"]), "disk = HEAD").toBe("");
-  // The trees taflux built are trees as git writes them (2026-11-30).
+  // The trees taflux built are trees as git writes them.
   await b.git(["fsck", "--no-dangling", "--no-progress"]);
 }
 
@@ -282,7 +282,7 @@ describe("is the file on disk the committed one (ADR 0062)", () => {
     expect(await git.isCommitted("neu.md")).toBe(false);
     expect(await git.isCommitted("gibt-es-nicht.md")).toBe(true);
 
-    // The one change (decided 2026-11-30): a different text staged by hand,
+    // The one change: a different text staged by hand,
     // the file on disk back at HEAD's text. git status reports the staged
     // change; the file on disk is the committed one, and that counts now.
     const original = await b.git(["show", "HEAD:schema/vocabulary.md"]);

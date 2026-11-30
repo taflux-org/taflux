@@ -33,9 +33,8 @@ import {
  * writer, so a manifest changed by another writer cannot slip between the
  * reading here and the write.
  * WHAT: which bundles the inputs lie in (for the reader circle) and which
- * the call acts in (for the role). The placing rules are the ones the
- * reader circle (ADR 0010) and the roles (ADR 0014) had before 2026-11-18;
- * only the decision moved to `authorize()`.
+ * the call acts in (for the role), by the rules of the reader circle
+ * (ADR 0010) and the roles (ADR 0014); `authorize()` decides.
  */
 
 export function policyBundle(map: BundleMap, b: BundleInfo): PolicyBundle {

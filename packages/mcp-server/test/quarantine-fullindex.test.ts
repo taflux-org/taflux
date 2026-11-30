@@ -22,20 +22,15 @@ import { NullAuditLog } from "../src/audit.js";
  * quarantined id, also in the most closed space (the hardest case), and
  * the quarantined section's text and row are absent from the database.
  *
- * What changed 2026-11-20, and why the claim reads differently now: until
- * then this test ran `rebuildIndexOp` against SQLite, which left such an
- * edge out of the table entirely, and it asserted that no edge row named
- * the quarantined section. The index service — the only writer since
- * 2026-11-20, and in the deployment with PostgreSQL since 2026-11-16 —
- * stores the edge (so it comes back when the far end does) and every read
- * hides it (`hideEdgesToMissing`). So the old assertion was about a path
- * the deployment no longer ran. Asserted now: no row and no text of the
+ * The index service, the only writer, stores the edge (so it comes back
+ * when the far end does) and every read hides it (`hideEdgesToMissing`).
+ * Asserted: no row and no text of the
  * quarantined section; the edge row is there (the premise, so the read
  * check below has something to hide); and neither read reveals the id.
  */
 
 // An ordinary confirmed section with an edge to a blind-written,
-// quarantined one in the same note. One file now; formerly MD + sidecar.
+// quarantined one in the same note. One file, no sidecar.
 const MD = noteText({
   type: "guideline",
   title: "Spesen",

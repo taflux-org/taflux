@@ -22,19 +22,13 @@ export interface EditorData {
  * Loads quarantine through the adapter, and counts the reloads the lists
  * and the open note follow.
  *
- * Until Schritt 10 (2026-11-21, decided with the user) this also loaded
- * the whole review list (`list_review_queue`) at start and after every
- * save: at 2000 notes 5 s, every file read. The start page's counts come
- * from `directory_overview` now, the open note's waiting sections from
- * `note_context`, a review run asks which of its entries still wait
- * (`find_sections` with `sections`); the inbox window loads its own list.
- *
- * Until Schritt 10 (Stufe 5, 2026-11-21) this also read every note at start
- * (`loadCorpus`: `list_notes`, then `read_note` per file) and re-read the
- * one changed after a write (`reloadNote`). The lists, the counts and the
- * open note come from the server now (`find_sections`,
- * `directory_overview`, `note_context`), so the start no longer waits for
- * the whole base.
+ * It loads neither the whole review list nor every note (Schritt 10; at
+ * 2000 notes 5 s, every file read). The start page's counts come from
+ * `directory_overview`, the open note and its waiting sections from
+ * `note_context`, the lists from `find_sections`; a review run asks which
+ * of its entries still wait (`find_sections` with `sections`); the inbox
+ * window loads its own list. So the start does not wait for the whole
+ * base.
  */
 export function useEditorData(
   adapter: Adapter,

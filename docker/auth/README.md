@@ -48,8 +48,8 @@ Editor-Backend direkt auf dem Mac (wie in `INSTALL.md`), zusätzlich:
     TAFLUX_AUTH_DB_URL=postgres://postgres:test@127.0.0.1:55432/taflux_auth_dev \
     TAFLUX_STATE_DIR=$HOME/.taflux-state
 
-`TAFLUX_AUTH_DB_URL` nennt die Datenbank der Anmeldung (seit 2026-11-20
-Pflicht; anlegen wie unter «Vorführung», Schritt 1).
+`TAFLUX_AUTH_DB_URL` nennt die Datenbank der Anmeldung (Pflicht;
+anlegen wie unter «Vorführung», Schritt 1).
 `TAFLUX_AUTH_SECRET` bei jedem Start neu heisst: Nach einem Neustart
 muss man sich neu anmelden. Für längeres Arbeiten einen festen Wert
 nehmen.
@@ -89,7 +89,7 @@ nehmen.
   `openid email profile groups` erlaubt und Standard, PKCE `S256` beim
   Editor. `taflux-versuch` setzt mit `default_aud` den Agenten-Endpunkt
   `http://localhost:8849/mcp` als Empfänger in jedes Access Token (ADR
-  0012, Regelfall; bestätigt 2026-11-17).
+  0012, Regelfall).
 - **HTTP 429 bei der Selbstregistrierung (DCR):** Rauthy erlaubt je
   IP-Adresse nur eine Registrierung pro Stunde. `compose.auth.yaml` senkt
   das für Versuche auf 10 s (`DYN_CLIENT_RATE_LIMIT_REG`). Diese Einstellung
@@ -159,11 +159,10 @@ Die Demo der Keller Graf Ingenieure AG: zehn Personen, rund 180 Notizen in
 im Ordner taflux, nach `pnpm build`.
 
 **1. Datenbank vorbereiten.** Der Server braucht eine Datenbank für den
-Suchindex und eine für die Anmeldung (seit 2026-11-20, `INSTALL.md`,
+Suchindex und eine für die Anmeldung (`INSTALL.md`,
 «Wo der Suchindex liegt»). Der Test-PostgreSQL aus `compose.dev.yaml`
 genügt. Die Erweiterungen von Hand anlegen: In einer leeren Datenbank
-legt der Server sie heute nicht zuverlässig an (`docs/uebergabe/todo.md`,
-Abschnitt Z). Nach jedem neuen Bau der Demo die Datenbank des
+legt der Server sie heute nicht zuverlässig an. Nach jedem neuen Bau der Demo die Datenbank des
 Suchindexes neu anlegen (die ersten zwei Zeilen):
 
     docker compose -f compose.dev.yaml up -d --wait
@@ -224,7 +223,7 @@ hat jede Person ihre Kennung aus `docker/dev/personen.yaml`
 
 (Das Realm muss dafür neu eingelesen sein:
 `docker compose -f compose.auth.yaml --profile keycloak down -v`, dann
-`up -d`; die festen Kennungen kamen am 2026-11-24 dazu.)
+`up -d`.)
 
 **Mit Rauthy** (Passwort `Test-1234!!!!!`): Rauthy starten (Abschnitt
 «Rauthy» oben). Rauthy gibt jeder Person beim Anlegen eine eigene,
@@ -315,7 +314,7 @@ Anführungszeichen `'…'`.** In doppelten `"…"` oder ohne Anführungszeichen
 ersetzt die zsh auf dem Mac `!!` durch den vorigen Befehl; Rauthy meldet
 dann `401 Invalid user credentials`, obwohl das Passwort stimmt.
 
-Ergebnis mit Keycloak (2026-11-17): [`entwurf/anmeldung.md`](../../docs/entwurf/anmeldung.md),
+Ergebnis mit Keycloak: [`entwurf/anmeldung.md`](../../docs/entwurf/anmeldung.md),
 «Ergebnis des Versuchs mit Keycloak».
 
 ### Einen Agenten-Endpunkt gegen Keycloak prüfen (Block 6, Weg A)

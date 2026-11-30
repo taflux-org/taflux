@@ -1,13 +1,12 @@
 # Entwurf: Kanten und Ausnahmen über Bundle-Grenzen
 
-**Stand:** Vorgelegt 2026-11-26. Alle Punkte entschieden: Teile A und B
-im Gespräch, die 15 Punkte in §10 am selben Tag nach Empfehlung. Entscheide
+**Stand:** Alle Punkte entschieden: Teile A und B
+im Gespräch, die 15 Punkte in §10 nach Empfehlung. Entscheide
 in [ADR 0046](../adr/0046-kanten-ueber-bundle-grenzen-nennen-schreiben-bestaetigen.md)
 (Teile A bis D) und
 [ADR 0047](../adr/0047-ausnahme-ueber-bundle-grenzen-antrag-und-genehmigung.md)
-(Teil E). Gebaut am 2026-11-26: Teile A, B, C1 bis C4, D1 bis D3. Offen:
-C5 und Teil E (§13). Anlass: `docs/uebergabe/todo.md`,
-«Top 10 dringend», Punkte 2 und 3, und Abschnitt X. Im Gespräch kam eine
+(Teil E). Gebaut: Teile A, B, C1 bis C4, D1 bis D3. Offen:
+C5 und Teil E (§13). Im Gespräch kam eine
 grössere Frage dazu: Wie entsteht eine Ausnahme von einer Regel, wenn
 niemand beide Seiten lesen darf?
 
@@ -95,7 +94,7 @@ Drei Probleme, die zusammenhängen:
 <a id="tfx-db682d2"></a>
 ## 4. Teil A: Unlesbare Stellen zählen statt nennen (entschieden)
 
-Entschieden 2026-11-26: Lesbare Stellen werden genannt, unlesbare
+Entschieden: Lesbare Stellen werden genannt, unlesbare
 gezählt.
 
 **Heute.**
@@ -131,7 +130,7 @@ gezählt.
 <a id="tfx-a031d5c"></a>
 ## 5. Teil B: Verschieben und Ablösen schreiben nicht in fremde Dateien (entschieden)
 
-Entschieden 2026-11-26.
+Entschieden.
 
 **Heute.** Beim Verschieben schreibt der Server Links und Kanten in allen
 verweisenden Dateien auf die neue Adresse um (`retargetIncoming`,
@@ -203,7 +202,7 @@ lesen darf.
   Der OKF-Export gibt den Zustand der Kanten aus
   (`knowledge-store/src/okf-export.ts`, Zeile 267). Das hält der ADR fest.
 
-Verworfen (2026-11-26): vorgeschlagene Kanten löschen, wenn die
+Verworfen: vorgeschlagene Kanten löschen, wenn die
 Schnittmenge der Leser leer ist. Der Server kennt mit Anmeldung nur
 Gruppen, keine Personen; er würde gültige Vorschläge löschen. Dasselbe
 Argument steht in ADR 0036 unter «Considered Options».
@@ -256,7 +255,7 @@ Abschnitt; der Ort eines Textes bestimmt zugleich, wer ihn liest und wo
 er gilt; die Ausnahme ist eine Kante beim Projekt, das Urteil gehört zur
 Regel.
 
-**Entschieden (Nutzer, 2026-11-26):**
+**Entschieden:**
 
 - Die Verantwortlichen der Regel müssen den **Text** der Ausnahme sehen;
   der eine Abschnitt genügt.
@@ -406,13 +405,13 @@ die Regel (fail-closed).
   und die Regel lesen darf, kann «widerspricht» setzen; dann lässt sich die
   Regel nicht mehr bestätigen (ADR 0036, «Consequences»). Mit Teil E
   braucht es diesen Weg für eine Ausnahme nicht mehr; ob er eingeschränkt
-  wird, ist eine eigene Frage für `docs/uebergabe/todo.md`.
+  wird, ist eine eigene Frage.
 - **Den Zustand einer Kante beim Lesen berechnen** statt ihn zu speichern
-  (Aufwand L): eigener Eintrag in `docs/uebergabe/todo.md`.
+  (Aufwand L): ein eigener offener Punkt.
 - **Unterschiede zeigen** («was hat sich seit der Genehmigung geändert»):
   später. Zuerst wird nur der aktuelle Text gezeigt.
 
-## 10. Entscheide (Nutzer, 2026-11-26: alle nach Empfehlung)
+## 10. Entscheide (alle nach Empfehlung)
 
 1. **Teil B: Wann darf das Verschieben eine verweisende Datei
    umschreiben?** Empfehlung: nur wo P `maintainer` ist (Grundsatz 2,
@@ -464,7 +463,7 @@ Zuerst je ein Test, der ohne Korrektur rot ist.
 | 3 | Teil D1 bis D3: Guards vor dem Schreiben, Hinweis nach `create_section` | M |
 | 4 | Teil C4 und C5: Knopf im Editor, Gruppe in der Prüfliste | M |
 | 5 | Teil E: Block `approval` (Typen, Kopf der Datei, Commit-Gate, Berechnung des Zustands), drei Werkzeuge mit Rollen und Schemata, `precedence` und Auslieferung, Prüfliste, `catalog` (neues Format), Editor (Antrag, Ansicht, Genehmigung), vier Sprachen, OKF-Export, Audit-Log | L |
-| 6 | ADRs: einer für A bis D (ergänzt ADR 0036), einer für E (ergänzt ADR 0018 und ADR 0010); `vorrang.md` §3 nachführen; `docs/uebergabe/todo.md` | S |
+| 6 | ADRs: einer für A bis D (ergänzt ADR 0036), einer für E (ergänzt ADR 0018 und ADR 0010); `vorrang.md` §3 nachführen | S |
 
 Schritte 1 bis 4 passen in eine Nacht. Schritt 5 ist mehr als eine Nacht.
 
@@ -498,7 +497,7 @@ Liste `LEAK_FILES`):
 - Kein Eingabeschema enthält `approval` (Test über die zod-Schemata).
 
 <a id="tfx-8f2c6d1"></a>
-## 13. Umsetzung (2026-11-26)
+## 13. Umsetzung
 
 **Gebaut:**
 
@@ -525,16 +524,16 @@ Liste `LEAK_FILES`):
 
 **Nicht gebaut:**
 
-- C5 (Gruppe in der Prüfliste): am selben Tag nachgeholt, siehe §14.
+- C5 (Gruppe in der Prüfliste): nachgeholt, siehe §14.
 - Teil E: Aufwand L, eigener Schritt nach §11.
 - D1 in `resolve_contradiction`: nur für alte Widersprüche zwischen zwei
-  Bundles mit `local` erreichbar (`docs/uebergabe/todo.md`).
+  Bundles mit `local` erreichbar.
 
 <a id="tfx-88b88e0"></a>
-## 14. C5 und `settle_relation` (entschieden und gebaut 2026-11-26)
+## 14. C5 und `settle_relation` (entschieden und gebaut)
 
 **Zwei Befunde am Knopf «Verknüpfung bestätigen» (C4).** Beide sind beim
-Bau von C5 aufgefallen und galten seit dem Bau von C4 am selben Tag.
+Bau von C5 aufgefallen und galten seit dem Bau von C4.
 
 - Wer beim Besitzer nur `confirmer` ist und nicht `maintainer`, sah den
   Knopf, und der Server lehnte ab. Der Knopf rief `set_relation` auf, und
@@ -548,7 +547,7 @@ Bau von C5 aufgefallen und galten seit dem Bau von C4 am selben Tag.
   Prüfung, deren Text niemand geändert hatte. Der Server schrieb dafür
   auch in die Datei am anderen Ende, oft in einem anderen Bundle.
 
-**Entscheid (Nutzer, 2026-11-26, alle nach Empfehlung):**
+**Entscheid (alle nach Empfehlung):**
 
 1. **Ein eigenes Werkzeug `settle_relation`.** Nur für Menschen. Es
    verlangt `confirmer` beim Besitzer, nicht `maintainer`; beide Enden
@@ -595,7 +594,7 @@ Verknüpfung speichern, dazu jede Datei, die sich seit dem letzten Lauf des
 Indexdienstes geändert hat. Ohne Verzeichnis liest er alle Dateien. Die
 Rollen und das andere Ende prüft er an der gelesenen Datei. Die Seite
 schneidet er erst danach zu; bei sehr vielen offenen Verknüpfungen wäre
-das zu messen (`docs/uebergabe/todo.md`).
+das zu messen.
 
 **Gebaut:** `settleEdge` (`knowledge-store/src/relations.ts`),
 `openEdgePaths` (`retrieval/src/catalog.ts`), `settleRelationOp`
@@ -615,7 +614,7 @@ aufgerufen wird; die Aussage «der Knopf bestätigt den Vorschlag, den
 diese Person bestätigen darf» bleibt.
 
 <a id="tfx-79df9b7"></a>
-## 15. Teil E: Entscheide zum Bau (Nutzer, 2026-11-26, alle nach Empfehlung)
+## 15. Teil E: Entscheide zum Bau (alle nach Empfehlung)
 
 1. **Wo der Server berechnet, ob eine Ausnahme gilt.** Ein Endpunkt ohne
    Arbeitskopie (Cloud-Endpunkt) liest keine Dateien, nur seinen Index.
@@ -654,8 +653,7 @@ diese Person bestätigen darf» bleibt.
    (Format von Suchindex und Verzeichnis, Vorrang-Hinweise, Zeilen unter
    den Treffern, OKF-Export), E3 Editor.
 
-7. **Ohne Person keine Ausnahme über Bundle-Grenzen** (Nutzer,
-   2026-11-26). Antrag, Genehmigung und Ablehnung nennen die Person, die
+7. **Ohne Person keine Ausnahme über Bundle-Grenzen**. Antrag, Genehmigung und Ablehnung nennen die Person, die
    gehandelt hat (`human:<id>`). Eine Person kennt der Server, wenn sie
    angemeldet ist oder wenn der Editor-Endpunkt im Einzelperson-Modus
    läuft (ADR 0016, `TAFLUX_SINGLE_PERSON_*`; dort meldet sich niemand
@@ -671,22 +669,22 @@ diese Person bestätigen darf» bleibt.
    Agenten (`compose.yaml`, `taflux-local`), und ein Agent dürfte so eine
    Genehmigung «eines Menschen» erzeugen.
 
-8. **Was ein Leser der Regel erfährt, der die Ausnahme nicht lesen darf**
-   (Nutzer, 2026-11-26). Gezählt wird nur eine Ausnahme, die gilt
+8. **Was ein Leser der Regel erfährt, der die Ausnahme nicht lesen darf.**
+   Gezählt wird nur eine Ausnahme, die gilt
    (genehmigt, oder alt ohne Block), wie ADR 0017 für jeden Vorrang
    («gezählt, nicht genannt»). Eine beantragte, erloschene oder
    abgelehnte zählt nicht; dort gilt die Regel unverändert. Präzisiert
    ADR 0047, Punkt 6 und `vorrang.md`, §5: «erfährt nichts ausser, bei
    einer geltenden Ausnahme, der Zahl (ADR 0017)». Verworfen: gar nicht
    zählen; das hätte ADR 0017 für diese eine Art geändert.
-9. **OKF-Export** (Nutzer, 2026-11-26). Eine Ausnahme mit Block
+9. **OKF-Export**. Eine Ausnahme mit Block
    `approval` geht nur hinaus, wenn sie gilt, und dann ohne den Block
    (er nennt Personen, wie `last_change`, und ein Empfänger könnte ihn
    nicht prüfen, weil die Regel in einem anderen Bundle liegt). Eine, die
    nicht gilt, bleibt zu Hause. Eine Datei mit einem solchen Block geht
    darum auch im offenen Export nicht mehr Byte für Byte hinaus.
 
-**E1, gebaut (2026-11-26):**
+**E1, gebaut:**
 
 - `knowledge-store/src/approval.ts`: `exceptionStatus` (Tabelle §8.4;
   bei gleichem Zeitpunkt von Genehmigung und Ablehnung gilt die
@@ -716,14 +714,12 @@ diese Person bestätigen darf» bleibt.
   ohne Person lehnte der Server ab (Entscheid 7). Die Ausnahme trägt
   dadurch Antrag und Genehmigung; sonst ändert sich an der Demo nichts.
 - **Umgeschrieben:** `mcp-server/test/precedence.test.ts`, «as an
-  exception: the edge becomes ausnahme_von with the decision». Bis
-  2026-11-26 endete die Kante nach ihrer Notiz und galt für immer, auch
-  wenn sich einer der beiden Texte änderte. Jetzt verlangt der Test
-  zusätzlich Antrag und Genehmigung durch die Person, die aufgelöst hat
+  exception: the edge becomes ausnahme_von with the decision». Der Test
+  verlangt Antrag und Genehmigung durch die Person, die aufgelöst hat
   (ADR 0047, Punkt 8). Die Aussage «das Auflösen macht aus dem
   Widerspruch eine Ausnahme mit der Entscheidung» bleibt.
 
-**E2, gebaut (2026-11-26):**
+**E2, gebaut:**
 
 - Suchindex: `docs.fingerprint` (Hash von Titel, Text und gespeicherter
   Klassifizierung) und `edges.approval`; neues Format (Version 4), beim
@@ -753,8 +749,7 @@ diese Person bestätigen darf» bleibt.
 - Tests: `knowledge-store/test/approval.test.ts` (Form für die
   Datenbanken, Export), `mcp-server/test/exceptions.test.ts` (Suche und
   Zeilen in jedem Zustand).
-- Stolperdraht für den Bundle-Filter (`bundle-filter-tripwire.test.ts`,
-  2026-11-27): `backlinks` und `outlinks` lasen die Hashes zuerst mit
+- Stolperdraht für den Bundle-Filter (`bundle-filter-tripwire.test.ts`): `backlinks` und `outlinks` lasen die Hashes zuerst mit
   eigenen Unterabfragen auf `docs`, ohne Bundle-Filter; der Test schlug
   zu Recht an. Jetzt liest sie nur `resolveEdges`, das schon auf der
   Liste stand (Titel und Zustand des anderen Endes). Sein Grund auf der
@@ -766,7 +761,7 @@ diese Person bestätigen darf» bleibt.
   steht im Test jetzt 8 statt 7, die Fakten unverändert.
 
 
-**Entscheide für E3 (Nutzer, 2026-11-27, alle nach Empfehlung):**
+**Entscheide für E3 (alle nach Empfehlung):**
 
 10. **Der Zustand unter «Zusammenhang».** `list_relations` gibt bei einer
     eigenen Ausnahme mit Block `approval` den Zustand mit (`exception`:
@@ -801,7 +796,7 @@ diese Person bestätigen darf» bleibt.
     Editor (Dialog, die beiden Fenster, die beiden Zeilen auf der
     Startseite, der Zustand an der Kante).
 
-**E3a, gebaut (2026-11-27):**
+**E3a, gebaut:**
 
 - `list_relations` (`operations/relations.ts`): `exception` an der
   eigenen Ausnahme, berechnet aus beiden Dateien
@@ -817,7 +812,7 @@ diese Person bestätigen darf» bleibt.
   Zahl der Werkzeuge in `m4-namespaces.test.ts` (58) und
   `m4b-profiles.test.ts` (59).
 
-**Weitere Entscheide für E3b (Nutzer, 2026-11-27, alle nach Empfehlung):**
+**Weitere Entscheide für E3b (alle nach Empfehlung):**
 
 16. **Die Zahl auf der Startseite ohne Eintrag im Audit-Log.**
     `list_exception_requests` mit `count_only: true` gibt nur `waiting`
@@ -835,7 +830,7 @@ diese Person bestätigen darf» bleibt.
     neu.» So entsteht ein neuer Antrag nur bewusst. Bei einer erloschenen
     Ausnahme: «Wartet auf eine neue Genehmigung im Bundle der Regel.»
 
-**E3b, gebaut (2026-11-27):**
+**E3b, gebaut:**
 
 - Server: `count_only` und `target_text` in `list_exception_requests`
   (`operations/exceptions.ts`, `tools/exceptions.ts`); Test in
@@ -857,17 +852,16 @@ diese Person bestätigen darf» bleibt.
   Zeilen in `editor/test/app-shell.test.tsx`.
 
 <a id="tfx-421d5af"></a>
-## 16. Kanten öffnen keine Abschnitte mehr (ADR 0048, Nutzer, 2026-11-27)
+## 16. Kanten öffnen keine Abschnitte mehr (ADR 0048)
 
 **Anlass.** Jede Änderung an einer Kante öffnete beide Abschnitte wieder
-für die Prüfung (`reopened.reason: edge`). Ein Wegwerf-Test belegte am
-2026-11-27: Ein Agent, der für Sandra Huber handelt (sie liest
+für die Prüfung (`reopened.reason: edge`). Ein Wegwerf-Test belegte: Ein Agent, der für Sandra Huber handelt (sie liest
 `brandschutz`, hat dort keine Rolle), schlägt eine Kante auf eine
 bestätigte Firmenregel vor. Der Server schreibt in die Datei der Regel,
 die Regel gilt als unbestätigt und verlässt den Cloud-Index. Verwirft
 Sandra den Vorschlag, bleiben beide Abschnitte trotzdem unbestätigt.
 
-**Entschieden (Nutzer, 2026-11-27, alle nach Empfehlung):** Entscheid und
+**Entschieden (alle nach Empfehlung):** Entscheid und
 Begründung stehen in
 [ADR 0048](../adr/0048-kante-oeffnet-keinen-abschnitt-vorschlag-urteil-an-texte-gebunden.md).
 Kurz:
@@ -898,7 +892,7 @@ Kurz:
 6. Gefälle der Einstufung: Ist bei `supersedes` oder `refinement` der
    Besitzer tiefer eingestuft als das Ziel, legt der Server am Besitzer
    einen Vorschlag zur Einstufung an (Stufe des Ziels). Der Abschnitt
-   verlässt damit sofort jeden Trust Space mit Filter.
+   verlässt damit sofort jeden Vertrauensraum mit Filter.
 7. Ein Agent gibt bei `contradiction`, `refinement` und `supersedes` eine
    Begründung an (`relation_note_required`); höchstens 5 offene Vorschläge
    je Abschnitt für Agenten (`relation_proposals_capped`).
@@ -913,7 +907,7 @@ beiden getrennt wie Schreiben und Bestätigen bei Abschnitten.
 **Nicht gebaut:** das Vier-Augen-Prinzip für Kanten
 ([`further_dev/vier-augen-fuer-kanten.md`](../further_dev/vier-augen-fuer-kanten.md)).
 
-**Bekannte Reste, bewusst so gelassen (Nutzer, 2026-11-27):**
+**Bekannte Reste, bewusst so gelassen:**
 
 - **Eine gemerkte Ablehnung passt nach dem Verschieben nicht mehr.** Was
   geschieht: Verschiebt jemand die Notiz am anderen Ende einer abgelehnten
@@ -969,8 +963,7 @@ Tests: `knowledge-store/test/confirmation.test.ts`,
 **Umgeschrieben:**
 
 - `mcp-server/test/m3-relations.test.ts`: «attaching an edge reopens both
-  ends» und «a removal by an agent also reopens». Bis 2026-11-27 öffnete
-  jede Kante beide Enden; jetzt prüfen die Tests, dass keine Kante einen
+  ends» und «a removal by an agent also reopens». Die Tests prüfen, dass keine Kante einen
   Abschnitt öffnet und die Kante als Vorschlag wartet. Der Test «in either
   order» macht das andere Ende mit `request_review` unbestätigt, statt
   sich auf das Wiedereröffnen zu verlassen; seine Aussage bleibt.

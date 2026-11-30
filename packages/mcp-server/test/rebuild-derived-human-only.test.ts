@@ -22,9 +22,6 @@ import { actorAsPerson } from "./helpers.js";
  * (`rebuild_derived_human_only`). The second is unreachable through the
  * server today (a dead guard): it stands for the day another caller reaches
  * the operation, and is tested here directly so it is not tidied away.
- *
- * Until 2026-11-27 the reason was called `rebuild_views_human_only`, from
- * the time the generated `_views/` were planned; the tool never wrote them.
  */
 
 const EXAMPLE = inject("kgiTree");

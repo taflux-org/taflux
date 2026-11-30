@@ -18,11 +18,8 @@ import {
 import { noteDoc, sec, humanOk } from "./helpers.js";
 
 /**
- * The editing functions never change the document they are given
- * (2026-11-27). Until then replaceSectionBody, insertSection, setHeading,
- * removeSection and normalizeIds wrote into the caller's syntax tree: afterwards its text was
- * the new one, its section list the old one. Each function is checked from
- * outside, with what it returns (the change happens) and with what it was
+ * The editing functions never change the document they are given. Each
+ * function is checked from outside, with what it returns (the change happens) and with what it was
  * given (the input stays as it was).
  */
 
@@ -86,7 +83,7 @@ describe("the editing functions leave their input as it was", () => {
 });
 
 describe("one read note exported for two spaces", () => {
-  // What the trap cost (Wegwerf-Test, 2026-11-27): the export for cloud
+  // What the trap cost (Wegwerf-Test): the export for cloud
   // removed the secret section from the caller's document, and the export
   // for local that followed lacked it too, without saying so. Both sides:
   // cloud still gets no secret, local gets it.

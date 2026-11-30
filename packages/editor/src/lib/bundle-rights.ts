@@ -6,7 +6,7 @@ import type { Adapter } from "./adapter.js";
  * and `may_confirm` from `list_bundles`, with the groups that hold the
  * roles, so a hint can say whom to ask.
  *
- * What the person may not do is not offered (decided 2026-11-18): actions
+ * What the person may not do is not offered: actions
  * that change are hidden without the role maintainer, «Confirm» is greyed
  * out without the role confirmer. The server checks every call again.
  *
@@ -189,8 +189,8 @@ export function useMayChangeAnywhere(adapter: Adapter): boolean {
 
 /**
  * The person is an admin of the repository (ADR 0014). In the settings the
- * tools that need it are greyed out for everyone else (decided
- * 2026-11-18); the server refuses them anyway. `undefined` while it is
+ * tools that need it are greyed out for everyone else; the server refuses them
+ * anyway. `undefined` while it is
  * being asked; unknown (an older server, a list that failed): yes.
  */
 export function useIsAdmin(adapter: Adapter): boolean | undefined {

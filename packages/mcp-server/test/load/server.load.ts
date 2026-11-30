@@ -16,19 +16,13 @@ import {
 
 /**
  * Load test against a server in its own process over HTTP, as the agent and
- * editor endpoints run (Übergabe 2026-11-09, Anhang A).
+ * editor endpoints run.
  *
  * Run with `pnpm --filter @taflux/mcp-server test:load`; `pnpm test` does
  * not include it. Two stocks:
- *  - small: the demo «Ingenieurbüro» (`taflux demo init`, about 50 notes;
- *    until 2026-11-18 the older demo `docs/example-repo`, 9 notes);
+ *  - small: the demo «Ingenieurbüro» (`taflux demo init`, about 50 notes);
  *  - large: the demo plus 300 generated notes of 5 sections each
- *    (about 1 500 sections), each with a taflux header and section ids
- *    (until 2026-11-22 without: none of them was in an index).
- *
- * The server runs without sign-in, as a local human endpoint: it reads and
- * writes the bundles that `everyone` reads (ADR 0014: without sign-in no
- * roles).
+ *    (about 1 500 sections), each with a taflux header and section ids.
  *
  * The read numbers are printed, not asserted: they depend on the machine.
  * What carries meaning is the ratio — small against large, 1 against 8
@@ -36,8 +30,7 @@ import {
  *
  * The writes ARE asserted, with both halves together: every concurrent
  * write answered "ok" AND its text is in the file AND in the last commit,
- * with nothing left uncommitted. That is what the load test of 2026-11-09
- * found broken.
+ * with nothing left uncommitted.
  */
 
 const TSX = fileURLToPath(
@@ -83,7 +76,7 @@ function makeLarge(root: string): void {
         { length: 60 },
         (_, i) => words[(n * 7 + k * 13 + i * 3) % words.length],
       ).join(" ") + ".";
-    // With a taflux header and an id per section (2026-11-22): without
+    // With a taflux header and an id per section: without
     // them the sections were text written past taflux, in no index and no
     // list, so the large stock measured nothing more than the small one.
     const ids = [0, 1, 2, 3, 4].map((k) => `sec-${(0x200000 + n * 5 + k).toString(16)}`);
@@ -124,7 +117,7 @@ async function startStock(size: "small" | "large"): Promise<Stock> {
     { cwd: root },
   );
   const port = 9100 + Math.floor(Math.random() * 800);
-  // Since 2026-11-20 the server needs PostgreSQL and an index service: the
+  // The server needs PostgreSQL and an index service: the
   // one in its own process, as the local agent without Compose. Every write
   // then waits for the pass of the index service before it answers, so the
   // write numbers include it.

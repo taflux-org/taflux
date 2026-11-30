@@ -42,7 +42,7 @@ import {
 } from "./write-path.js";
 
 /**
- * `supersede_note` (decided 2026-11-09, built 2026-11-11): moves a note by
+ * `supersede_note`: moves a note by
  * copying it, where a real move is refused because notes pointing at it may
  * not point into the destination (`file_note` → `file_referenced`).
  *
@@ -54,12 +54,9 @@ import {
  *    copying it would claim a review nobody made there.
  *  - outgoing edges copied, all of them. Whoever reads the copy but not the
  *    far end sees how many of which type there are, as with any edge into
- *    a bundle one may not read (ADR 0017). Until 2026-11-18 (same day) an
- *    edge was copied only where every reader of the destination could
- *    follow it, and the rest was dropped (`edges_dropped`). That was
- *    stricter than the reason for the rule: an edge leading AWAY from the
+ *    a bundle one may not read (ADR 0017). An edge leading AWAY from the
  *    copy says nothing about where the note went. `edges_dropped` stays in
- *    the answer for clients written before and is always empty.
+ *    the answer for older clients and is always empty.
  *  - edges and links in other notes rewritten to the new sections where
  *    every reader of their bundle can follow; the rest keeps pointing at the
  *    old note (`kept`). These are pointers taflux writes by itself: in a
@@ -69,8 +66,8 @@ import {
  *                   one: each current section becomes `superseded`, with
  *                   the new one as successor. References left behind
  *                   follow it.
- *      placeholder  the destination has a narrower reader circle (decided
- *                   2026-11-09, point 3): leaving the text, or a pointer to
+ *      placeholder  the destination has a narrower reader circle (point 3):
+ * leaving the text, or a pointer to
  *                   where it went, in the wider bundle would keep showing
  *                   what was meant to leave it. Every section keeps its id
  *                   (so references do not dangle) but its title and text
@@ -81,16 +78,11 @@ import {
  *    would dangle, silently, in notes whose readers never learn why.
  *  - the new sections get the edge «supersedes» (vocabulary role) to the old
  *    ones — not toward a placeholder, which holds nothing to point at. Like
- *    the copied edges, it leads away from the copy (until 2026-11-18, same
- *    day, only where every reader of the destination could follow).
+ *    the copied edges, it leads away from the copy.
  *
- * Until 2026-11-18 a third outcome, `retired` (without pointer), stood for
- * an old bundle that did not include the destination. It came from the
- * rule that an edge only points into an included bundle, retired with the
- * inclusions (ADR 0017). The other half of that rule, that every reader
- * can follow, stays for one kind of pointer only: a reference in ANOTHER
- * note rewritten to the new place. In a wider bundle it would say where the
- * note went, which the placeholder exists to hide.
+ * That every reader can follow holds for one kind of pointer only: a
+ * reference in ANOTHER note rewritten to the new place. In a wider bundle
+ * it would say where the note went, which the placeholder exists to hide.
  *
  * With `confirm`, each new section is then confirmed by the person, through
  * `confirm_section` — the only path that writes a `human:` entry — one
@@ -122,14 +114,14 @@ export interface SupersedeResult {
    * the new place, or the person may not change their file (Teil B). Only
    * those the person may read are named here; the others are counted in
    * `kept_hidden` (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-db682d2,
-   * Teil A, 2026-11-26). Until then every one was named, from any bundle.
+   * Teil A).
    */
   kept: string[];
   /** References kept in files the person may not read: counted, not named. */
   kept_hidden: number;
   /**
-   * Outgoing edges not copied. Always empty since 2026-11-18 (every edge is
-   * copied, see above); kept for clients written before.
+   * Outgoing edges not copied. Always empty (every edge is copied, see
+   * above); kept for older clients.
    */
   edges_dropped: { section: string; rel: string; to: string }[];
   /** Whether the new sections carry «supersedes» toward the old ones. */
@@ -472,8 +464,8 @@ export async function supersedeNoteOp(
     [oldWrite, ...retarget.writes],
     bundles,
     // The new note copies the old one's edges with their stamps (ADR 0047
-    // approvals, ADR 0048 confirmations): carried, not written. Until
-    // 2026-11-27 such a copy was taken for a new approval and refused.
+    // approvals, ADR 0048 confirmations): carried, not written, so the copy
+    // is not taken for a new approval and refused.
     { actor, previous: null, carried: [oldNote] },
   );
 

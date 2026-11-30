@@ -147,10 +147,9 @@ function appAdapter(): { adapter: Adapter; calls: Call[] } {
 async function startSearch(locale: "de-CH" | "en-US" = "en-US", view?: string) {
   const made = appAdapter();
   render(<App adapter={withFindSections(made.adapter)} initialLocale={locale} />);
-  // Waits for the notes. Since Schritt 10 the list comes from
-  // `find_sections`, answered here by the reference (support/
-  // reference-lists.ts), which reads the notes too: at least twice, not
-  // exactly twice as until then.
+  // Waits for the notes. The list comes from `find_sections`, answered
+  // here by the reference (support/reference-lists.ts), which reads the
+  // notes too: at least twice.
   await waitFor(() =>
     expect(made.calls.filter((c) => c.name === "read_note").length).toBeGreaterThanOrEqual(2),
   );
@@ -165,12 +164,12 @@ describe("the start page", () => {
     render(<App adapter={withFindSections(adapter)} initialLocale="en-US" />);
     const line = await screen.findByTestId("inbox-line");
     expect(line.textContent).toContain("0 notes in the inbox");
-    // Nothing to file: the window would only say so (2026-11-14).
+    // Nothing to file: the window would only say so.
     const open = within(line).getByRole("button", { name: "File" });
     expect((open as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it("shows «Links to confirm» only when the server lists some to decide (C5)", async () => {
+  it("shows «Edges to confirm» only when the server lists some to decide (C5)", async () => {
     // docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0: the server
     // lists only links the person may decide; at 0 (or an older server
     // without the tool) there is no line.
@@ -183,7 +182,7 @@ describe("the start page", () => {
     };
     render(<App adapter={withFindSections(adapter)} initialLocale="en-US" />);
     const line = await screen.findByTestId("edge-proposals-line");
-    expect(line.textContent).toContain("3 links to confirm");
+    expect(line.textContent).toContain("3 edges to confirm");
     expect(within(line).getByRole("button", { name: "Decide" })).toBeTruthy();
     cleanup();
     render(<App adapter={withFindSections(appAdapter().adapter)} initialLocale="en-US" />);
@@ -321,7 +320,7 @@ describe("settings offer only what exists", () => {
   });
 
   it("«Rollen je Bundle» shows the roles and writes nothing by looking (bundle-roles.test.tsx has the rest)", async () => {
-    // A static preview until 2026-11-18 (ADR 0014).
+    // ADR 0014.
     const { adapter, calls } = appAdapter();
     render(<App adapter={withFindSections(adapter)} initialLocale="de-CH" />);
     fireEvent.click(

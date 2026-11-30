@@ -6,8 +6,7 @@ import { parse as parseYaml } from "yaml";
  * and only what §11 and §5 say a consumer does. It answers "would a foreign
  * consumer accept this bundle, and what would it read from it?".
  *
- * Replaces the "pinned OKF commit" the CI comment used to promise: OKF has no
- * reference implementation to pin; the spec text is pinned in the repository
+ * OKF has no reference implementation to pin; the spec text is pinned in the repository
  * instead (docs/okf/okf-v0.2.md, version 0.2).
  */
 

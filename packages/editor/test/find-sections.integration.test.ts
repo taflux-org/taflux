@@ -45,23 +45,20 @@ import type { ReviewItem } from "../src/lib/adapter.js";
 
 /**
  * `find_sections` gives the rows the editor worked out in the browser
- * (Teil C, Schritt 10, 2026-11-21; Entscheide 30 to 32).
+ * (Teil C, Schritt 10; Entscheide 30 to 32).
  *
- * Until Schritt 10 the editor read every note at start and filtered there
- * (`loadCorpus`, `rowsOf`, `reviewRows`, `applyQuery`). The server now
- * answers the same query from its directory, one page at a time. This test
- * runs both on the demo «Ingenieurbüro», signed in as a person in every
+ * The server answers the editor's query from its directory, one page at a
+ * time; the reference reads every note and filters in the browser
+ * (`loadCorpus`, `rowsOf`, `reviewRows`, `applyQuery`). This test runs both on the demo «Ingenieurbüro», signed in as a person in every
  * group, for many queries in every view, and holds them equal row by row:
  * which sections, in which order, and what each row shows.
  *
- * The browser's side is the code as it was before the switch, kept for
- * this comparison; once the editor no longer loads every note, it stays
- * the reference this test measures the server against.
+ * The browser's side is the reference this test measures the server
+ * against.
  *
  * Two notes are added to the demo: German and French special characters
  * (ä ö ü ß ẞ, é è ê ç œ « »), stored once composed and once decomposed
- * (NFC and NFD; macOS writes the second). The user asked on 2026-11-21 that
- * these must be found without fail, whichever way they were typed. Their
+ * (NFC and NFD; macOS writes the second). They must be found without fail, whichever way they were typed. Their
  * file names put ICU order and byte order apart, so the list's order is
  * checked too.
  */
@@ -118,7 +115,7 @@ Siehe [genauer](/kantenfaelle.md#sec-5d0006) und [Regel A](/kantenfaelle.md#sec-
  * (counts at both ends), an exception, a section without a type of its
  * own in a note with a type, and a confirmation withdrawn by a reopening
  * (category «withdrawn»). Without these, a mistake in those rules would
- * not change any row of the demo (Gegenprobe, 2026-11-21).
+ * not change any row of the demo (Gegenprobe).
  */
 const EDGES = `---
 title: Kantenfälle
@@ -261,13 +258,12 @@ async function serverRows(
 }
 
 /**
- * The browser's answer, as before Schritt 10.
+ * The browser's answer (the reference).
  *
- * One difference on purpose: the review list said «untitled» nowhere
- * (`reviewRows` never set `noteUntitled`), so a note without a title of its
- * own showed its path as if it were a title. The other lists have said
- * «untitled» since 2026-11-13; the server's rows carry it in every view.
- * Expected here as the other lists have it.
+ * One difference on purpose: `reviewRows` never sets `noteUntitled`, so a
+ * note without a title of its own would show its path as if it were a
+ * title. The server's rows say «untitled» in every view; expected here as
+ * the other lists have it.
  */
 function browserRows(q: string, view: Context): Row[] {
   const base = view === "review" ? reviewRows(queue, corpus) : rowsOf(corpus);
@@ -597,9 +593,9 @@ describe("find_sections gives the rows the browser worked out", () => {
         { term: "b", synonyms: ["contradicts"], role: "contradiction" },
         { term: "x", synonyms: [], role: "exception" },
         { term: "r", synonyms: [], role: "refinement" },
-        // ADR 0036: the list names «ruled differently» too (2026-11-23).
+        // ADR 0036: the list names «ruled differently» too.
         { term: "p", synonyms: [], role: "parallel" },
-        // The old section is named «abgelöst durch» (2026-11-25).
+        // The old section is named «abgelöst durch».
         { term: "s", synonyms: [], role: "supersedes" },
       ],
       [

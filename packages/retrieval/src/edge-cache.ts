@@ -44,7 +44,7 @@ export interface EdgeCacheRow extends EdgeCacheKey {
 
 /**
  * The edges of every note, kept under the git blob hash of its text, in the
- * most closed database (ADR 0053, decided 2026-11-28).
+ * most closed database (ADR 0053).
  *
  * WHO reads and writes it: only the index service. WHAT it holds: per note
  * and space, the note's edges as `unresolvedEdgesForNote` gives them —
@@ -57,9 +57,7 @@ export interface EdgeCacheRow extends EdgeCacheKey {
  * changed (a note added, moved or removed, an id that came into or went out
  * of a note, a section a filtering space admits for the first time): the
  * edges of the other notes that point at such an id are taken from here and
- * written anew (ADR 0054). Until 2026-11-28 such a pass read and parsed
- * every note, each with its own `git show`: 95 s per new note at 10 000
- * notes (ADR 0053, Context). A full pass and the consistency check never
+ * written anew (ADR 0054). A full pass and the consistency check never
  * read it (fail-safe: a wrong entry cannot hide from them).
  *
  * The key, and why each part:
@@ -68,10 +66,10 @@ export interface EdgeCacheRow extends EdgeCacheKey {
  *    follows from it;
  *  - `context`: a hash over the structure the note's edges depend on
  *    (`schema/`, trust spaces, the manifest of the note's own bundle) —
- *    after a change there, no entry made before is read. Per note since
- *    2026-11-29 (ADR 0055): until then one hash over every manifest, so a
- *    change to one bundle's manifest left no entry of any note usable, and
- *    the pass for that bundle would have parsed every other note;
+ *    after a change there, no entry made before is read. Per note
+ *    (ADR 0055): with one hash over every manifest, a change to one
+ *    bundle's manifest would leave no entry of any note usable, and the
+ *    pass for that bundle would parse every other note;
  *  - `format`: `EDGE_CACHE_FORMAT`, for a change of the code;
  *  - `space`: which sections a space admits decides which edges it gets.
  *
@@ -184,9 +182,9 @@ export class EdgeCache {
     // Two statements, not one with OR. With `format <> $1 OR NOT EXISTS
     // (… unnest …)` Postgres keeps the entries to keep in a hash table only
     // while it fits into work_mem (4 MB by default); above that it compares
-    // every row with every entry. Measured 2026-11-29: 0.2–0.3 s at 50 000
+    // every row with every entry. Measured: 0.2–0.3 s at 50 000
     // entries, aborted after 60 s at 100 000, and a full pass at 100 000
-    // notes stood still here for minutes. Without OR it is a hash anti
+    // notes stands still here for minutes. Without OR it is a hash anti
     // join, which spills to disk when it must: 0.3 s at 100 000.
     const old = await this.pool.query("DELETE FROM cache.note_edges WHERE format <> $1", [EDGE_CACHE_FORMAT]);
     const gone = await this.pool.query(

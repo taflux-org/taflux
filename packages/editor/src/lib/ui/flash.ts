@@ -4,11 +4,10 @@
  * and fades (styles.css `.hitflash`). On an open review block the block's
  * own stripe lights up and returns to its colour instead of a second one.
  *
- * One mark for every way of getting there (decided 2026-11-13): a hit opened
+ * One mark for every way of getting there: a hit opened
  * from the results, a step of a review run, the outline, the match bar, Back.
- * Before, only the outline and the match bar marked the card (a ring around
- * it), and a section opened from the results showed the browser's focus
- * outline around its heading instead — read as a stray black frame.
+ * Without it, a section opened from the results would show the browser's
+ * focus outline around its heading instead — read as a stray black frame.
  *
  * Takes nothing into work and moves no focus; the caller scrolls.
  */

@@ -6,16 +6,13 @@ import { InboxFiling } from "../src/panels/InboxFiling.js";
 import { fakeAdapter } from "./helpers.js";
 
 /**
- * A note that waits in an inbox says so (2026-11-27, todo.md «Top 10
- * Hebel», Punkt 10). Before, a person who opened it by search saw only its
- * path; filing was on the start page. Everyone who reads the note sees the
+ * A note that waits in an inbox says so, not only by its path. Everyone who reads the note sees the
  * hint; «File…» is offered to whoever may change it here and greyed out,
  * with the reason, for everyone else. Whether it waits is asked of the
  * server (list_inbox), not read off the path.
  *
  * The English label is «File this note…»; beside it stands «File
- * settings…» (`fd.open`, «File…» until 2026-11-30). The first draft had
- * «File…» twice (found by the first test below, 2026-11-27).
+ * settings…» (`fd.open`), so «File…» does not stand twice (the first test below).
  */
 
 afterEach(cleanup);

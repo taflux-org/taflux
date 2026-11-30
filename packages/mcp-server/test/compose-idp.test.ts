@@ -5,7 +5,7 @@ import { describe, it, expect } from "vitest";
 import { parse } from "yaml";
 
 /**
- * The sign-in in the Compose setup (compose.idp.yaml, 2026-11-18) only
+ * The sign-in in the Compose setup (compose.idp.yaml) only
  * works if several files agree with each other. Docker is not started here
  * (it cannot be in a test run); these checks catch the mistakes that would
  * otherwise only show in a browser, after a 20-minute build:
@@ -171,10 +171,10 @@ describe("compose files: the knowledge base folder is a setting", () => {
     for (const svc of ["taflux-editor", "taflux-local", "taflux-indexer"]) {
       expect(base.services[svc].volumes).toContain(mount);
     }
-    // Since 2026-11-20 (Schritt 8): the inbox repository of cloud, written
+    // Schritt 8: the inbox repository of cloud, written
     // by the cloud endpoint, read-only for the editor backend, and the
     // editor's own copy of it. Nothing else.
-    // Since Schritt 11 (2026-11-20) the cloud endpoint has no folder of
+    // Schritt 11: the cloud endpoint has no folder of
     // the knowledge base at all: its inbox and its own state folder.
     expect(base.services["taflux-cloud"].volumes).toEqual([
       "inbox-cloud:/inbox",
@@ -216,8 +216,8 @@ describe("one file per IdP", () => {
     // file, even of a profile that is off. One file per IdP keeps the
     // Rauthy secrets out of the Keycloak setup and the other way round.
     const idp = await yaml("compose.idp.yaml");
-    // `postgres` since 2026-11-20: it only gets the password for the
-    // sign-in database taflux_auth (SQLite is gone). Not an IdP.
+    // `postgres`: it only gets the password for the sign-in database
+    // taflux_auth. Not an IdP.
     expect(Object.keys(idp.services).sort()).toEqual([
       "postgres",
       "taflux-cloud",

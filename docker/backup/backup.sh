@@ -1,23 +1,22 @@
 #!/bin/bash
-# Ein Sicherungslauf: $1 = incr | diff | full (pgBackRest-Typ).
+# One backup run: $1 = incr | diff | full (pgBackRest type).
 #
-# Jeder Lauf sichert zweierlei:
-#  1. die Datenbank (pgBackRest ins verschluesselte Repo auf /backups) —
-#     der Index ist zwar aus dem Baum ableitbar, aber die Wiederherstellung
-#     ohne Neuaufbau war ausdruecklich gewuenscht (2026-11-14);
-#  2. die Quelle der Wahrheit, den Bundle-Baum /bundle, als
-#     restic-Schnappschuss (immer verschluesselt). Bei BACKUP_TARGET=s3
-#     geht das pgBackRest-Repo als Verzeichnis mit — so liegt auch die
-#     Datenbanksicherung offsite, ohne dass der postgres-Container je das
-#     Netz braucht.
+# Every run backs up two things:
+#  1. the database (pgBackRest into the encrypted repo on /backups) — the
+#     index can be derived from the tree, but restoring without a rebuild
+#     was asked for explicitly;
+#  2. the source of truth, the bundle tree /bundle, as a restic snapshot
+#     (always encrypted). With BACKUP_TARGET=s3 the pgBackRest repo goes
+#     along as a directory — so the database backup is offsite too, without
+#     the postgres container ever needing the network.
 #
-# Beim Vollsicherungslauf raeumt restic nach seiner Aufbewahrungsregel auf;
-# pgBackRest verfaellt alte Sicherungen selbst (repo1-retention-full).
+# On a full run restic cleans up by its retention rule; pgBackRest expires
+# old backups itself (repo1-retention-full).
 set -euo pipefail
 
 TYPE="${1:?Aufruf: taflux-backup.sh incr|diff|full}"
-# Die Umgebung (Repo, Passwoerter, Aufbewahrung) liest die postgres-Shell
-# selbst aus /etc/taflux-backup-env: `su` gibt sie nicht zuverlaessig weiter.
+# The postgres shell reads the environment (repo, passwords, retention)
+# itself from /etc/taflux-backup-env: `su` does not pass it on reliably.
 set -a; source /etc/taflux-backup-env; set +a
 
 run_pg() {

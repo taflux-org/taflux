@@ -7,7 +7,7 @@
 # Warum der Name auf .localhost endet und der Port innen und aussen gleich
 # ist: Kopf von compose.idp.yaml.
 #
-# STAND 2026-11-18: geschrieben, noch nie gestartet.
+# STAND: geschrieben, noch nie gestartet.
 
 services:
   # ---- Keycloak (KMU: steht fuer den IdP, den der Kunde schon hat) ---------
@@ -29,7 +29,7 @@ services:
     networks:
       taflux:
         aliases: [keycloak.localhost]
-      # Auch im Netz dmz (seit 2026-11-20): Der Cloud-Endpunkt prueft die
+      # Auch im Netz dmz: Der Cloud-Endpunkt prueft die
       # Tokens seiner Aufrufer gegen den IdP.
       dmz:
         aliases: [keycloak.localhost]

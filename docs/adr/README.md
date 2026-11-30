@@ -18,7 +18,7 @@ Unterabschnitt von Context), **Considered Options** und **References**.
   der Zeit falsch wird. Es gehört:
   - zu einem Meilenstein → in dessen Entwurf, Abschnitt «Eingänge aus
     anderen Entscheiden» (z. B. [`entwurf/meilenstein-5.md`](../entwurf/meilenstein-5.md));
-  - zu keinem Meilenstein → in `docs/uebergabe/todo.md`;
+  - zu keinem Meilenstein → in die Liste der offenen Punkte;
   - zum Betrieb → in [`betrieb-container.md`](../betrieb-container.md) bzw. `INSTALL.md`.
 - **Ein ADR wird nicht umgeschrieben.** Ändert sich der Entscheid, ersetzt
   ihn ein neuer ADR, und der alte bekommt den Status «Superseded by ADR
@@ -90,13 +90,13 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 |---|---|---|
 | [0001](0001-mehrsprachigkeit-ohne-i18n-bibliothek.md) | Mehrsprachigkeit des Editors ohne i18n-Bibliothek | Accepted |
 | [0002](0002-eingang-rpxy.md) | Eingang über rpxy statt Caddy | Accepted |
-| [0003](0003-suchindex-in-postgres-je-raum-eine-datenbank.md) | Suchindex in PostgreSQL, abgeleitet aus git, eine Datenbank je Trust Space | Accepted; Punkte 4–5 superseded by 0030 |
+| [0003](0003-suchindex-in-postgres-je-raum-eine-datenbank.md) | Suchindex in PostgreSQL, abgeleitet aus git, eine Datenbank je Vertrauensraum | Accepted; Punkte 4–5 superseded by 0030 |
 | [0004](0004-hybride-suche-pg-search-und-pgvector.md) | Hybrid Search: Full-Text Search mit pg_search (BM25), Vector Search mit pgvector | Accepted |
 | [0005](0005-vektoren-qwen3-mrl-halfvec-reranker.md) | Embeddings mit Qwen3-Embedding-4B, Two-Pass Retrieval (MRL, halfvec), Reranking mit Qwen3-Reranker-4B | Accepted |
 | [0006](0006-schreiben-nacheinander-sperre-je-repository.md) | Schreibvorgänge nacheinander: ein Write Lock je Repository, Dateien atomar ersetzen | Accepted |
 | [0007](0007-indexdienst-ein-schreiber-endpunkte-lesen.md) | Ein Indexdienst schreibt die Suchdatenbanken, die Endpunkte lesen nur | Accepted |
 | [0008](0008-partitionierung-nach-bundle.md) | Suchtabelle partitioniert nach Bundle | Accepted |
-| [0009](0009-suche-nur-in-lesbaren-bundles.md) | Die Suche bekommt die lesbaren Bundles als Pflichtangabe und filtert vor dem Ranking | Accepted; Punkt 5 superseded by 0017, Punkt 6 by 0022 |
+| [0009](0009-suche-nur-in-lesbaren-bundles.md) | Die Suche bekommt die lesbaren Bundles als Pflichtangabe und filtert vor dem Ranking | Accepted; Punkt 5 superseded by 0017, Punkt 6 by 0022, SQLite by 0030 |
 | [0010](0010-leserkreis-an-der-werkzeuggrenze.md) | Leserkreis an der Werkzeuggrenze: Eingaben, die Wissen bezeichnen, werden vor dem Werkzeug geprüft | Accepted |
 | [0011](0011-anmeldung-beim-idp-agent-im-auftrag.md) | Anmeldung beim IdP des Kunden; ein Agent handelt immer im Auftrag einer Person | Accepted; Punkt 9 superseded by 0017 |
 | [0012](0012-agenten-tokens-des-idp-direkt-pruefen.md) | Agenten: taflux prüft die Tokens des IdP selbst; welche Empfänger gelten | Accepted |
@@ -155,6 +155,7 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0065](0065-betriebsmeldungen-mit-bericht.md) | Betriebsmeldungen für Admins mit einem Bericht, den der Admin selbst weitergibt | Accepted |
 | [0066](0066-kleiner-lauf-ohne-den-ganzen-baum.md) | Ein kleiner Lauf liest nur die Dateien und Ordner, die er braucht, nicht den ganzen Baum des Commits | Accepted |
 | [0067](0067-voller-lauf-in-portionen.md) | Ein voller Lauf schreibt in Portionen: zuerst das Verzeichnis, dann jede Portion in die offene Transaktion jedes Raums | Accepted |
+| [0068](0068-okf-header-einzige-wahrheit.md) | Der OKF-Header ist die einzige Wahrheit: eine Datei je Notiz, eine Zeile je Abschnitt, Vertrauen abgeleitet | Accepted |
 
 ## Quellen zur Form
 

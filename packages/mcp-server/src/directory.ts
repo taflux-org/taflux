@@ -3,8 +3,8 @@ import type { SystemGit } from "./git-adapter.js";
 import { isKnowledgeFile } from "./operations/notes.js";
 
 /**
- * The directory as the server's workflows use it (Teil C, Schritt 7,
- * 2026-11-21; docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-f3ec6f1, #tfx-be51de3).
+ * The directory as the server's workflows use it (Teil C, Schritt 7;
+ * docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-f3ec6f1, #tfx-be51de3).
  *
  * The directory tells *which* files matter; the server then reads those
  * files, because the file is the truth (§8, Regel 4). To be exact even when
@@ -68,7 +68,7 @@ export interface Directory {
     | undefined
   >;
   /**
-   * One page of the review list (Aufgabe C, 2026-11-23,
+   * One page of the review list (Aufgabe C,
    * `PostgresCatalog.reviewQueuePage`): the first `limit` waiting sections
    * of `readable` in the list's order, without the files changed or
    * removed since the directory's marker (`changed`, `removed`: the caller
@@ -262,7 +262,7 @@ export class CatalogDirectory implements Directory {
         this.store.hasStoredWords(),
       ]);
       if (!marker || (marker !== head && !(await this.git.hasCommit(marker)))) return undefined;
-      // The word search's stored column (2026-11-22) comes with the index
+      // The word search's stored column comes with the index
       // service's next pass: until then refused, as an older layout is.
       if (!words) return undefined;
       // Rows of an older layout lack what the lists show (last_reviewed,

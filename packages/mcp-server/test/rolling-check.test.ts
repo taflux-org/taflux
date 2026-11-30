@@ -17,7 +17,7 @@ import { operationalNoticesFor, readOperationalNotices } from "../src/operationa
 import { loadBundleMap } from "../src/bundle-registry.js";
 
 /**
- * The rolling check per bundle (ADR 0064, docs/entwurf/rollierende-konsistenzpruefung.md).
+ * The rolling check per bundle (ADR 0064).
  *
  *  - The check of one bundle compares that bundle's rows, edges and
  *    directory entries with git; over all units together it sees what the

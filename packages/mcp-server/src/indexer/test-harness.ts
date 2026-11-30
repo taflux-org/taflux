@@ -29,17 +29,16 @@ import { PassQueue } from "./pass-queue.js";
 import { setTestIndexWiring, type IndexWiring, type WiringInput } from "./wiring.js";
 
 /**
- * The index service in the test process (decided 2026-11-20,
- * docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69, point 3).
+ * The index service in the test process
+ * (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69, point 3).
  *
  * WHAT it does: for every repository a test builds a server for, one index
  * service with one fresh database per trust space of that repository — the
  * same arrangement as the deployment (one service, one database per space,
  * endpoints read only their own). After every commit of a server a pass
  * starts; it runs while the write answers, and every read of the index
- * waits for it (ADR 0039, since 2026-11-23; before, the write waited). So
- * a test finds its change when it reads next, as it did when every server
- * kept its own SQLite index. A test that opens a database itself
+ * waits for it (ADR 0039). So a test finds its change when it reads next.
+ * A test that opens a database itself
  * (`databaseUrlFor`) waits with `settled` first.
  *
  * WHO uses it: the vitest setup files of the packages that build servers.
@@ -73,10 +72,9 @@ interface Entry {
   readers: { close(): Promise<void> }[];
   /**
    * One count service per trust space and kind, as in the deployment,
-   * where `resolveIndexWiring` shares it per process. Until 2026-11-20 every
-   * server of a test got its own, each with its own connections; with many
-   * workers the test database ran out of them («too many clients», Docker
-   * build on the Mac).
+   * where `resolveIndexWiring` shares it per process. One per server, each
+   * with its own connections, would exhaust the test database with many
+   * workers («too many clients»).
    */
   deferred: Map<string, DeferredCountService>;
 }
@@ -114,7 +112,7 @@ class HarnessService implements IndexService {
           // environment, and as the deployment's index service
           // (bin/indexer.ts). Without them a TAFLUX_FTS_* or
           // TAFLUX_VECTOR_* in the shell gave the endpoint another layout
-          // than the index: «not ready» (finding 2026-11-26).
+          // than the index: «not ready».
           ...configuredVectorTuning(),
         });
         await this.indexer.sync();
@@ -354,8 +352,8 @@ export function installTestIndexHarness(): TestIndexHarness {
     async closeAll() {
       for (const e of entries.values()) {
         // The servers' connections first: dropping a database with FORCE
-        // ends them, and each ended idle connection used to print a
-        // «postgres connection lost» line (seen 2026-11-20 on the Mac).
+        // ends them, and each ended idle connection would print a
+        // «postgres connection lost» line.
         for (const r of e.readers) await r.close().catch(() => undefined);
         await e.service.close();
       }

@@ -20,8 +20,7 @@ import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
  *    geschaeftsleitung confirm);
  *  - S and S2, sections in Projekt B (only projekt-b reads it), and P, a
  *    second section in S's note that must never be shown outside;
- *  - N, a section in `normen` (everyone reads it): until ADR 0051 for the
- *    calls without a person, which read only what everyone reads;
+ *  - N, a section in `normen` (everyone reads it);
  *  - the demo's own exception Projekt D → brandschutz (approved by Thomas
  *    when the demo is made): the lists below are taken to S and S2.
  *  - Sandra Huber (projekt-a, projekt-b) asks for S as an exception to T;
@@ -223,8 +222,7 @@ describe("request_exception: the project asks, and writes only its own file (ADR
     ).toBe("exception_same_bundle");
     // Thomas reads nothing of Projekt B: refused before the tool runs.
     expect((await call("human", thomas, "request_exception", args)).isError).toBe(true);
-    // Until ADR 0051 a part here asked without a person (exception_needs_person);
-    // since then no endpoint runs without one (decided 2026-11-27).
+    // No endpoint runs without a person (ADR 0051).
   });
 
   it("stores the exception with the request at S, and leaves T's file as it was", async () => {
@@ -577,11 +575,11 @@ describe("four eyes and the way over resolve_contradiction (ADR 0047, points 7 a
     expect(mine?.status).toBe("approved");
   });
 
-  // ADR 0050: until 2026-11-27 resolving wrote request and approval by the
-  // same person also with four eyes in the rule's bundle, and so got past
-  // the check decide_exception makes (`exception_four_eyes`). Both sides:
-  // with four eyes the rule holds until someone else approves; without,
-  // request and approval come at once, as before.
+  // ADR 0050: resolving must not write request and approval by the same
+  // person with four eyes in the rule's bundle, or it gets past the check
+  // decide_exception makes (`exception_four_eyes`). Both sides: with four
+  // eyes the rule holds until someone else approves; without, request and
+  // approval come at once.
   it("with four eyes in the rule's bundle, resolving writes only the request, and someone else approves (ADR 0050)", async () => {
     const S3 = await note("projekte/projekt-b", "ausnahme-s3", "Ausnahme S3", "Im Lager genügen 1,0 m.");
     const S4 = await note("projekte/projekt-b", "ausnahme-s4", "Ausnahme S4", "Im Archiv genügen 1,1 m.");

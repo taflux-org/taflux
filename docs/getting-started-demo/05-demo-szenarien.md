@@ -9,7 +9,7 @@ und welcher Test dasselbe auf dem Server prüft.
 **Wie weit geprüft:** Was der Server bei jedem Schritt antwortet, prüfen
 die Tests in `packages/mcp-server/test/demo/gross.demo.ts` (sie laufen
 mit `pnpm --filter @taflux/mcp-server test:demo`). Die Abschnitte 1–10
-sind im Editor durchgespielt (2026-11-25); bei jedem steht, wann. Wo du
+sind im Editor durchgespielt; bei jedem steht, wann. Wo du
 nicht weiterkommst: Schritt und was du siehst notieren.
 
 Die Szenarien verändern die Demo (Auflösen, Bestätigen, Ablegen). Wer sie
@@ -49,7 +49,7 @@ Ordnung.
 
 **1.3 Rauthy füllen und die Demo bauen.** Das Füllskript legt die zehn
 Personen und ihre Gruppen an oder passt sie an (Passwort aller Personen:
-`Test-1234!!!!!`). Nach einer Änderung der Gruppen, wie am 2026-11-25
+`Test-1234!!!!!`). Nach einer Änderung der Gruppen, wie
 (Thomas Wyss neu auch im Team Rietli), muss es nochmals laufen. Der Bau
 der Demo dauert einige Minuten und überschreibt `demo-gross/`.
 
@@ -147,8 +147,8 @@ nicht.
 
 Die Suche nach «Sonnenhalde» allein findet Abschnitte, in deren **Text**
 das Wort steht, vor allem im Holzbau-Brandschutz, den alle lesen. Namen
-von Bundles und Dateien sind nicht im Suchindex; so entschieden
-(Nutzer, 2026-11-25). Geprüft im Editor am 2026-11-25.
+von Bundles und Dateien sind nicht im Suchindex; so entschieden.
+Geprüft im Editor.
 
 Server geprüft: «1 – Reto Brunner finds Brandschutz and his three
 projects…», «2 – Martin Graf…», «3 – Claudia Baumann…».
@@ -179,10 +179,10 @@ ist das Warnzeichen weg, und „Bestätigen“ erscheint.
 `projekte/holzbau-brandschutz` die Gruppe `team-holzbau`, in
 `brandschutz` die Gruppe `sicherheit`. Auflösen kann also, wer in beiden
 Gruppen ist (Thomas Wyss). „Auflösen…“ ist ausgegraut, der Tooltip sagt
-dasselbe. Geprüft im Editor am 2026-11-25 (ohne den Satz zu den
+dasselbe. Geprüft im Editor (ohne den Satz zu den
 Gruppen, der danach dazukam).
 
-Geprüft im Editor am 2026-11-25.
+Geprüft im Editor.
 
 Server geprüft: «10 – the new rule of the special project contradicts
 Brandschutz…» und «10 – Nina Frei may not…; Thomas Wyss supersedes…».
@@ -208,12 +208,12 @@ Ausnahme zu „Nie allein auf eine Baustelle“ und hat Vorrang, wo sie
 gilt» › als Notiz zum Beispiel «Kontrollgänge der Bauleitung allein, mit
 Telefonmeldung» › „Auflösen“. Danach „Bestätigen“.
 
-Geprüft im Editor am 2026-11-25.
+Geprüft im Editor.
 
 Server geprüft: «11 – the decision of the management blocks the rule of
 Arbeitssicherheit, hidden from Thomas Wyss» und «11 – Thomas Wyss may
 not…; Andrea Keller resolves as an exception…». Andrea Keller darf das,
-weil die Geschäftsleitung seit 2026-11-25 auch in Arbeitssicherheit
+weil die Geschäftsleitung auch in Arbeitssicherheit
 ändern darf ([`entwurf/demo-ausbau.md`](../entwurf/demo-ausbau.md#tfx-b86f4b1)).
 
 ## 5. Lokal gegen übergreifend (Szenario 11, zweiter Fall)
@@ -236,7 +236,7 @@ Unter «Fluchtweglänge im 2. UG» steht nun «ausnahme von „Länge der
 Fluchtwege“», unter «Länge der Fluchtwege» umgekehrt «gilt mit Ausnahme
 von „Fluchtweglänge im 2. UG“».
 
-Geprüft im Editor am 2026-11-25.
+Geprüft im Editor.
 
 Server geprüft: «11 – Rietli (local) against Brandschutz (shared) still
 blocks» und «11 – Lukas Meier may not…; Thomas Wyss resolves Rietli as an
@@ -250,7 +250,7 @@ Planstandard Rietli: kein Widerspruch, beide gelten, jede in ihrem
 Projekt. Wer einen Widerspruch zwischen den zwei Projekten setzen will,
 wird abgewiesen.
 
-Geprüft im Editor am 2026-11-25.
+Geprüft im Editor.
 
 Server geprüft: «12 – a new contradiction between two local projects is
 refused», «12 – the older contradiction of the plan standards is resolved
@@ -267,7 +267,7 @@ Etikett «Abgelöst durch Rauch- und Wärmeabzug» (ein Klick führt
 zurück), und unter dem Titel «abgelöst durch „Rauch- und Wärmeabzug“». Die Suche nach „Ausgabe 2015“ findet
 sie ebenfalls, aber erst weiter unten, nach Abschnitten der Ausgabe 2024.
 
-Geprüft im Editor am 2026-11-25; das Etikett und «abgelöst durch» kamen
+Geprüft im Editor; das Etikett und «abgelöst durch» kamen
 danach dazu (vorher stand «← ersetzt», was sich falsch herum las). Jede
 Kante heisst an ihrem Ziel so, wie das Vokabular es unter `reverse`
 festlegt ([ADR 0044](../adr/0044-jede-relation-hat-eine-gegenrichtung.md)).
@@ -279,7 +279,7 @@ Server geprüft: «13 – the 2015 summary is replaced by the 2024 one».
 Als Andrea Keller: „Zur Prüfung“. Die Liste zeigt überfällige und noch
 nie bestätigte Abschnitte.
 
-Geprüft im Editor am 2026-11-25.
+Geprüft im Editor.
 
 Server geprüft: «14 – the review cycle opened overdue sections».
 
@@ -289,7 +289,7 @@ Als Thomas Wyss: die Notiz «Sprinkleranlagen», Abschnitt «Wartung»,
 „Bestätigen“: abgelehnt, weil er den Abschnitt zuletzt geändert hat. Dann
 als Andrea Keller derselbe Abschnitt: „Bestätigen“ gelingt.
 
-Geprüft im Editor am 2026-11-25.
+Geprüft im Editor.
 
 Server geprüft: «15 – Thomas Wyss cannot confirm his own text in
 Brandschutz; Andrea Keller can».
@@ -309,7 +309,7 @@ Als Petra Schmid, auf der Startseite (Logo „taflux.“ oben links):
   Index». Über den Knopf „Quarantäne“ oben erscheint die Liste erst nach
   „Jetzt suchen“.
 
-Geprüft im Editor am 2026-11-25.
+Geprüft im Editor.
 
 Server geprüft: «16 – one note waits in the inbox of Administration, one
 in the general inbox».
@@ -320,8 +320,8 @@ Nur mit den Modellen (Abschnitt 1.4). Als Sandra Huber „Urlaub“ suchen:
 die Ferienplanung von Sonnenhalde steht oben, obwohl das Wort nirgends
 vorkommt.
 
-Kein Test mit den Modellen in der normalen Testreihe; geplant sind
-Prüf-Suchen (`docs/uebergabe/todo.md`, Abschnitt Y).
+Kein Test mit den Modellen in der normalen Testreihe; die Prüf-Suchen
+laufen getrennt (`pnpm --filter @taflux/mcp-server test:search-quality`).
 
 ## 12. Noch nicht beschrieben
 

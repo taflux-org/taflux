@@ -34,8 +34,7 @@ const run = promisify(execFile);
  *
  * The one demo is Keller Graf Ingenieure AG
  * (docs/entwurf/demo-ingenieurbuero.md). `--scenario ingenieurbuero` (also
- * `--szenario`) still names it. The older demo («spesen»,
- * `docs/example-repo`) was removed on 2026-11-18 with the roles (ADR 0014).
+ * `--szenario`) still names it.
  */
 const SCENARIOS: Record<string, Scenario> = {
   ingenieurbuero: KGI_SCENARIO,

@@ -226,7 +226,7 @@ const at = claims("Access Token", tok.body.access_token);
 const it = claims("ID Token", tok.body.id_token);
 out(`- Refresh Token erhalten: ${tok.body.refresh_token ? "ja" : "nein"}`);
 // Rauthy: refresh tokens carry `nbf` (not before); refreshing earlier gives
-// "Token is not valid yet" (editor test 2026-11-17). Show when it may be used.
+// "Token is not valid yet". Show when it may be used.
 if (
   tok.body.refresh_token &&
   String(tok.body.refresh_token).split(".").length === 3

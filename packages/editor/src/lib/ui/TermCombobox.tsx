@@ -55,7 +55,7 @@ export interface TermComboboxProps<T> {
   /** Shown when the list would be empty. */
   emptyText?: ReactNode;
   /**
-   * Looks and opens like a drop-down (2026-11-13, the type of a new
+   * Looks and opens like a drop-down (the type of a new
    * section): a chevron to open it, and while the text is one of the items,
    * the list shows all of them rather than only that one. Typing still
    * filters, and text that is no item can still be written.
@@ -210,8 +210,8 @@ export function TermCombobox<T>(props: TermComboboxProps<T>): JSX.Element {
       </Combobox.Control>
       <Combobox.Positioner
         // Only the hint «nothing matches» in it: a note, not a choice, so it
-        // lets clicks through to what it lies over (styles.css). Found
-        // 2026-11-13 in the move window, where it covered «Move».
+        // lets clicks through to what it lies over (styles.css); in the move
+        // window it would cover «Move».
         className={
           entries.length === 0
             ? "term-combobox-positioner only-hint"

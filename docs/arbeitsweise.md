@@ -19,7 +19,7 @@ seine Nummer (§12). Die Nummern dürfen sich darum ändern.
 
 **Bevor du etwas baust, wozu du nicht ausdrücklich aufgefordert wurdest, frag.**
 Auch dann, wenn die Antwort dir offensichtlich erscheint. Die teuersten Fehler
-in diesem Projekt waren bisher Antworten auf Fragen, die niemand gestellt
+in diesem Projekt sind Antworten auf Fragen, die niemand gestellt
 hatte, und Antworten, die auf fehlenden oder veralteten Informationen
 beruhten.
 
@@ -167,10 +167,10 @@ daraus Zahl der Tests und Exit Code ab.
   einzelner Test. Der Befehl beginnt immer mit `pnpm build`, weil die
   Pakete einander aus `dist/` lesen; ohne neuen Build wirkt sich eine
   Änderung an `knowledge-store` oder `retrieval` nicht aus, und man sucht
-  den Fehler an der falschen Stelle (das ist schon passiert). Muster:
+  den Fehler an der falschen Stelle. Muster:
 
   ```bash
-  cd /Volumes/priv/taflux && pnpm build && pnpm --filter @taflux/mcp-server exec vitest run test/<datei>.test.ts
+  cd /Volumes/priv/taflux-public && pnpm build && pnpm --filter @taflux/mcp-server exec vitest run test/<datei>.test.ts
   ```
 
 - **Am Ende eines Auftrags** immer die fünf Prüfungen (Punkt 4) mit
@@ -193,8 +193,7 @@ PostgreSQL (Einrichtung in [`TEST.md`](../TEST.md)):
 5. `pnpm --filter @taflux/editor test:e2e` (die Browser-Tests mit
    Playwright, mehrere Minuten)
 
-**Ein Befehl für alle fünf:** `bash scripts/pruefungen.sh` (seit
-2026-11-26). Das Skript
+**Ein Befehl für alle fünf:** `bash scripts/pruefungen.sh`. Das Skript
 
 - startet die Test-Datenbank aus `docker/postgres`
   (`docker compose -f compose.dev.yaml up -d --wait`) und setzt
@@ -206,8 +205,7 @@ PostgreSQL (Einrichtung in [`TEST.md`](../TEST.md)):
   auch wenn eine rot ist;
 - schreibt je Prüfung ein Log nach `/tmp/taflux-pruef/<Datum-Zeit>/<name>.log`,
   je Lauf in einen eigenen Ordner (`/tmp/taflux-pruef/letzter` zeigt auf
-  den neuesten; seit 2026-11-27, vorher wurde das Log jedes Laufs beim
-  nächsten Start gelöscht), und zeigt je Prüfung Exit Code, Dauer und
+  den neuesten), und zeigt je Prüfung Exit Code, Dauer und
   Zahl der Tests;
 - nennt bei Rot den Pfad zum Log und die Zeilen mit «FAIL» oder «error»
   daraus;
@@ -226,7 +224,7 @@ langsamer machen kann) und der Bau der grossen Demo (`test:demo`, nur bei
 
 1. die geänderten Dateien in den Ordner des Nutzers zurückschreiben (§3);
 2. dem Nutzer den Befehl geben, kopierfertig in der Antwort:
-   `cd /Volumes/priv/taflux && bash scripts/pruefungen.sh` (Punkt 4);
+   `cd /Volumes/priv/taflux-public && bash scripts/pruefungen.sh` (Punkt 4);
 3. auf seine Ausgabe warten. Du vergleichst sie mit der Baseline. Bei einem
    Fehler klärst du zuerst die Ursache und behebst sie;
 4. **erst wenn alle fünf grün sind und der Nutzer «OK» gibt**, die
@@ -238,10 +236,10 @@ zurück und gibst dem Nutzer nur den Stolperdraht-Test der Verweise
 (wenige Sekunden, §5):
 
 ```bash
-cd /Volumes/priv/taflux && pnpm build && pnpm --filter @taflux/mcp-server exec vitest run test/doc-references.test.ts
+cd /Volumes/priv/taflux-public && pnpm build && pnpm --filter @taflux/mcp-server exec vitest run test/doc-references.test.ts
 ```
 
-Kein anderer Test liest `docs/` (geprüft am 2026-11-23). Ist er grün,
+Kein anderer Test liest `docs/`. Ist er grün,
 gibst du die Commit-Nachricht aus, ohne auf ein «OK» des Nutzers zu
 warten. Ändert sich auch nur eine Datei ausserhalb von
 `docs/`, und sei es ein Kommentar im Code, gilt der normale Ablauf (Punkt 5).
@@ -255,11 +253,9 @@ zeigt verschiedene Ansichten, gewählt über Parameter in der Adresse
 (`?view=note`, `&long=1`, `&levels=1`, `?view=app`). Ein neuer Testfall
 braucht oft nur eine neue Ansicht dort.
 
-**8. Keine Läufe in der Kopie.** Bis 2026-11-26 liefen die Tests während
-der Arbeit in der Kopie, im Container mit einer eigenen Test-Datenbank.
-Das war langsamer als der Lauf auf dem Mac und kostete jedes Mal das
-Einrichten von PostgreSQL. Seither lässt der Nutzer jeden Lauf auf seinem
-Mac laufen (Punkt 2).
+**8. Keine Läufe in der Kopie.** Tests in der Kopie sind langsamer als
+auf dem Mac und kosten jedes Mal das Einrichten von PostgreSQL. Jeden Lauf
+lässt darum der Nutzer auf seinem Mac laufen (Punkt 2).
 
 **9. Daten ersetzen heisst vergleichen.** Wer Beispiel-, Demo- oder
 Testdaten neu schreibt, vergleicht Alt und Neu inhaltlich und listet auf,
@@ -284,8 +280,8 @@ sagt meist, welche Entscheidung.
   Entscheidung er festhält. Erst wenn du sie benennen kannst, entscheide, ob
   dein Umbau sie ausser Kraft setzt oder ob du einen Fehler gemacht hast.
 - **Umschreiben, nie abschwächen.** Ändert sich die Entscheidung, schreib den
-  Test auf die neue um und halte fest, **was vorher galt und warum es sich
-  geändert hat**: im ADR oder Entwurf (§11). Der Kommentar des Tests
+  Test auf die neue um und halte die verworfene Lösung mit ihrem Grund
+  fest: im ADR oder Entwurf (§11), ohne Datum (§6). Der Kommentar des Tests
   verweist mit Anker darauf (§12). Ein Test, der nur prüft, was der Code
   gerade tut, ist kein Test. Assertions abzuschwächen oder zu löschen, damit
   der Test grün wird, gilt als schwerste Verfehlung.
@@ -293,9 +289,9 @@ sagt meist, welche Entscheidung.
   eine Regel innerhalb der Funktion, die über eine Zulassung entscheidet,
   kann kein Test sie einzeln auslösen. Leg sie dann als eigenen Schritt
   **davor**, so wie `admissionInputFor` vor `spaceAdmits` aufgerufen wird,
-  statt darin zu stehen. `todo.md`, Abschnitt «A. Zusagen, die heute leer
-  sind», führt Prüfungen auf, die getestet sind, aber heute nichts bewirken,
-  weil es nichts gibt, worauf sie wirken. Vergrössere diese Liste nicht.
+  statt darin zu stehen. Prüfungen, die getestet sind, aber heute nichts
+  bewirken, weil es nichts gibt, worauf sie wirken: Füge keine weiteren
+  hinzu.
 - **Auch Prüfungen ohne erreichbaren Pfad gehören getestet** (dead guard:
   eine Bedingung, die heute kein Aufrufer auslösen kann). Mehrere
   Bedingungen sind heute für eine Maschine unerreichbar. Genau deshalb
@@ -336,6 +332,16 @@ durch.
 
 - Beschreibe nicht, was die Zeile tut. Beschreibe, welcher Fehler entstünde,
   wenn sie fehlte.
+- **Kein Datum und keine Geschichte**, nirgends ausser in den ADRs: nicht
+  in Kommentaren, Testnamen, Meldungen oder Dokumenten. Nicht «seit 2026-11-20», nicht
+  «entschieden am …», nicht «bis ADR 0067 tat der Code …». Was der Code
+  oder die Regel heute tut und warum, genügt; wer wissen will, wann und wie
+  es vorher war, schaut in die git-Historie. Ausgenommen sind Daten, die
+  Teil der Sache sind (Testdaten, Fristen, Fassungen fremder Software).
+  Die ADRs sind die Geschichte der Entscheide: Sie behalten Daten,
+  verworfene Alternativen und «superseded by …». Wird ein Entscheid
+  abgelöst, ergänzt du die Statuszeile des alten ADR, statt seinen Text
+  umzuschreiben.
 - Wenn du eine Entscheidung umkehrst, halte die alte Begründung fest und
   warum sie nicht ausreichte, sonst wird sie in einem halben Jahr erneut
   vorgeschlagen. **Wo:** im ADR oder Entwurf (§11), nicht im Kommentar. Der
@@ -380,9 +386,7 @@ Diese Stellen nur nach ausdrücklicher Rückfrage beim Nutzer ändern:
   Aufrufer. Was eine Handlung eines Menschen festhält, erzeugt der Server
   selbst; es gehört in kein Eingabeschema.
 - **Der OKF-Export.** Die exportierte Datei wird an Dritte weitergegeben.
-  Lieber nichts sagen als etwas Falsches. Die offenen Punkte stehen in
-  `todo.md`, Abschnitt «C1. Der Export — Spannungsfeld Vollständigkeit vs.
-  Info-Leak».
+  Lieber nichts sagen als etwas Falsches.
 
 <a id="tfx-36630f7"></a>
 ## 8. Was der Abschlussbericht enthält
@@ -398,12 +402,10 @@ Diese Stellen nur nach ausdrücklicher Rückfrage beim Nutzer ändern:
     war und womit er erledigt ist (Datei, Test, ADR).
   - Neues, das beim Bauen aufgefallen ist, nimmst du **nicht** auf. Ist es
     dringend und wichtig, behebst du es im selben Auftrag; sonst nennst du
-    es im Bericht und lässt es fallen. Anlass (2026-11-29): Die Liste wuchs
-    mit jedem Auftrag, ohne dass ihre Punkte je an die Reihe kamen. Eine
+    es im Bericht und lässt es fallen. Sonst wächst die Liste mit jedem
+    Auftrag, ohne dass ihre Punkte je an die Reihe kommen. Eine
     Idee, die später wieder wichtig werden kann, gehört nach
     `docs/further_dev/`, nicht nach `todo.md`.
-  - Das Erledigte bis zum 2026-11-23 steht in
-    `docs/uebergabe/erledigt-bis-2026-11-23.md`.
 
 <a id="tfx-2c8a278"></a>
 ## 9. Verständlich schreiben
@@ -433,7 +435,7 @@ und WOHIN schreibt, in getrennten Sätzen.
   liest der Server die geänderten Dateien in seinen Index ein». Geht es
   ausnahmsweise nicht ohne Bild, weil es ein eingeführter Name ist (wie
   «Stolperdraht-Test», §5), dann wird das Bild **beim ersten Vorkommen
-  erklärt**: was geschieht, wer es tut, wann. Anlass (2026-11-19): «SQLite
+  erklärt**: was geschieht, wer es tut, wann. Anlass: «SQLite
   zieht nach» und «mit und ohne Nachziehen gemessen» — der Nutzer konnte
   nicht erkennen, was gemeint war und was warum langsamer wurde.
 - **Fachbegriffe beim ersten Vorkommen erklären**, kurz und in Klammern:
@@ -458,7 +460,7 @@ und WOHIN schreibt, in getrennten Sätzen.
 - **Präzise sein.** Ein Name, im Code wie im Text, bezeichnet genau eine
   Sache. Ist ein Begriff in taflux schon belegt, bekommt das Neue einen
   eigenen, genaueren Namen, und der Bericht nennt ihn mit dem, was er
-  bezeichnet. Anlass (2026-11-30): Die Betriebsmeldungen hiessen im Code
+  bezeichnet. Anlass: Die Betriebsmeldungen hiessen im Code
   zuerst «notices», und der Bericht sprach von «OpenNotices»; «notice» war
   im Editor schon die kurze Meldung über einen verworfenen Entwurf
   (`onNotice` in `AxesPanel.tsx`), und «OpenNotices» stand nirgends erklärt.
@@ -501,7 +503,7 @@ und WOHIN schreibt, in getrennten Sätzen.
   wozu die Schritte dienen. Dann **ein** Schritt, überschrieben mit
   «Schritt x von y» und dem, was er tut, mit Befehl und erwartetem
   Ergebnis. Den nächsten Schritt gibst du erst, wenn der Nutzer das
-  Ergebnis des vorigen geschickt hat. Anlass (2026-11-26): In einem Block
+  Ergebnis des vorigen geschickt hat. Anlass: In einem Block
   mit fünf Schritten ging die Ausgabe einer Probe unter, und die Antwort
   wurde zum Roman.
 - **Lange Läufe auf dem Mac mit `caffeinate -i`.** Jeder Befehl, der
@@ -510,7 +512,7 @@ und WOHIN schreibt, in getrennten Sätzen.
   davor, zum Beispiel
   `caffeinate -i pnpm --filter @taflux/mcp-server test:search-quality`.
   `caffeinate -i` verhindert den Ruhezustand des Mac, solange der Befehl
-  läuft. Anlass (2026-11-26): Der Mac ging während der Prüf-Suchen in den
+  läuft. Anlass: Der Mac ging während der Prüf-Suchen in den
   Ruhezustand; der Reranker antwortete nicht mehr, und eine Messung fehlte.
 
 <a id="tfx-ddfffe9"></a>
@@ -526,7 +528,7 @@ Meldung des Servers oder als Achsenwert —, steht Schritt für Schritt in
   Toast, jedes `title`- und `aria-label`-Attribut läuft über `t()`. Ein
   englischer String direkt in einem Panel ist ein Fehler, keine
   Übergangslösung. Genau so ist es schon einmal passiert: Fünf
-  Verwaltungs-Panels galten in `todo.md` als übersetzt, die Schlüssel lagen
+  Verwaltungs-Panels galten als übersetzt, die Schlüssel lagen
   bereit, aber die Panels riefen sie nie auf.
 - **Ein neuer Schlüssel kommt in alle Sprachdateien zugleich**
   (`packages/editor/src/locales/*.json`). `en-US.json` ist die Quelle für
@@ -546,10 +548,8 @@ Meldung des Servers oder als Achsenwert —, steht Schritt für Schritt in
   tu / tu. Anführungszeichen: de-CH «…», it-CH «…», fr-CH « … » mit schmalem
   geschütztem Leerzeichen (U+202F). In de-CH stehen Anführungszeichen
   innerhalb von Anführungszeichen als ‹…›. **Ausnahme zur deutschen
-  Schreibweise:** de-CH schreibt «…» wie in der Schweiz üblich, nicht „…“.
-  Bis 2026-11-27 stand hier „…“; die Texte waren gemischt (229-mal „…“,
-  38-mal «…»). Seither sind alle de-CH-Texte, die Tests dazu und die
-  Kommentare im Code auf «…» umgestellt (Nutzer, 2026-11-27).
+  Schreibweise:** de-CH schreibt «…» wie in der Schweiz üblich, nicht „…“,
+  auch in den Tests und in Kommentaren im Code.
 - **Fachliche Anzeigeformen bleiben in TypeScript** (`lib/i18n.tsx`):
   Anzeigeformen der Achsenwerte und Suchschlüssel, Aliase der Suchsprache.
   Ein neuer Achsenwert oder Suchschlüssel braucht einen Eintrag für jede
@@ -590,7 +590,7 @@ eine dieser Stellen:
 
 **Bevor du einen Meilenstein entwirfst oder baust,** liest du in seinem
 Entwurf den Abschnitt «Eingänge aus anderen Entscheiden» und die ADRs, auf
-die er verweist. Anlass (2026-11-16): In den ADRs standen Sätze wie «kommt
+die er verweist. Anlass: In den ADRs standen Sätze wie «kommt
 mit Meilenstein 5»; beim Bau von Meilenstein 5 hätte sie niemand gesucht.
 
 <a id="tfx-59db44f"></a>
@@ -602,7 +602,7 @@ mit Meilenstein 5»; beim Bau von Meilenstein 5 hätte sie niemand gesucht.
 | --- | --- | --- |
 | `docs/adr/` | Architekturentscheide (§11) | ja |
 | `docs/entwurf/` | Entwürfe und Bauvorlagen, eine Datei je Vorhaben, ohne Vorsatz im Namen ([`entwurf/vorrang.md`](entwurf/vorrang.md)) | ja |
-| `docs/uebergabe/` | Übergaben von einem Chat zum nächsten, Name mit Datum (`docs/uebergabe/2026-11-23-nachmittag.md`); dazu die offenen Punkte `todo.md` und das Archiv des Erledigten | **nein** (`.gitignore`); auf dem Mac des Nutzers, auf Wunsch als eigenes privates Repository |
+| `docs/uebergabe/` | Übergaben von einem Chat zum nächsten, Name mit Datum; dazu die offenen Punkte `todo.md` und das Archiv des Erledigten | **nein** (`.gitignore`); auf dem Mac des Nutzers, auf Wunsch als eigenes privates Repository |
 | `docs/graveyard/` | abgelöste Dokumente, so wie sie waren; werden nicht nachgeführt | ja |
 
 <a id="tfx-47f8fc4"></a>

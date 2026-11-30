@@ -70,13 +70,11 @@ export interface AxisSource {
  * visibly carries the filtered value.
  *
  * A value is missing only in a file written by hand (the parser passes the
- * entry through as it stands). The defaults are the server's since
- * 2026-11-21 (Schritt 10, decided with the user): classification `secret`,
+ * entry through as it stands). The defaults are the server's
+ * (Schritt 10): classification `secret`,
  * bindingness `informational` — what the server applies to such a section
- * (`stateOrClosed`, the directory), and what the lists now coming from the
- * server carry. Until then `internal` and `recommended`: the editor showed
- * a lower classification than the one the server works with, and no
- * filtering trust space admits the section.
+ * (`stateOrClosed`, the directory), and what the lists coming from the
+ * server carry.
  */
 export function axisValue(row: AxisSource, key: AxisKey): string {
   const state = row.state;
@@ -255,9 +253,6 @@ export function wordHits(s: Matchable, term: string): boolean {
  * Text and word made comparable: one form for accented letters (NFC), then
  * lower case. Copy of `foldWord` (retrieval catalog.ts), which the server's
  * lists use (`find_sections`, Schritt 10); a test holds both equal.
- *
- * Until 2026-11-21 only `toLowerCase`: «é» stored as «e» plus a combining
- * accent (macOS writes it so) was not found by «é» typed as one letter.
  */
 export function foldText(s: string): string {
   return s.normalize("NFC").toLowerCase();

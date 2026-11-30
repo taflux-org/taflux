@@ -15,7 +15,7 @@ import { randomUUID } from "node:crypto";
 import { TafluxError } from "@taflux/knowledge-store";
 
 /**
- * One writer at a time per repository (Übergabe 2026-11-09, §3.1).
+ * One writer at a time per repository.
  *
  * A load test showed what happens without it: every write reads the note,
  * writes it back and runs `git add` / `git commit`, and nothing ordered two

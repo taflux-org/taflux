@@ -21,7 +21,7 @@ import {
 import { noteDoc, sec, humanOk, processOk } from "./helpers.js";
 
 /**
- * Derivations (docs/entwurf/okf-nativ.md#tfx-1dd0cec). Replaces the former aggregate tests: the
+ * Derivations (ADR 0068, point 15). Replaces the former aggregate tests: the
  * fold is the same idea (an OKF consumer may infer less trust than
  * warranted, never more), now computed from `verified` instead of a stored
  * `trust`.
@@ -107,7 +107,7 @@ describe("cloud eligibility (§3.2, fail-closed)", () => {
     expect(sectionAdmittedTo(CLOUD, s, d)).toBe(false);
   });
 
-  it("a level stamp without a content confirmation is not enough (finding 2026-11-08)", () => {
+  it("a level stamp without a content confirmation is not enough", () => {
     const s = sec({ id: "sec-a", ...level });
     expect(sectionAdmittedTo(CLOUD, s, deriveSection(s, "t"))).toBe(false);
   });
@@ -396,10 +396,8 @@ describe("the write paths and the derivations together", () => {
     ).toBe(true);
   });
 
-  // Decided 2026-11-19 (docs/entwurf/pruefzyklus-und-indextakt.md#tfx-def55e5): `cap`
-  // bounds the OPEN cycle backlog per bundle. Until then it was the number
-  // per run: run daily with nobody reviewing, every overdue section left
-  // the cloud index within days.
+  // ADR 0023, point 3: `cap`
+  // bounds the OPEN cycle backlog per bundle.
   it("the cycle tops up to the cap per bundle and pauses while its own reopenings wait", () => {
     const sections = confirmedAll(5, "2026-01-01T00:00:00Z").map((s) => ({
       ...s,

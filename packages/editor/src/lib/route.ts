@@ -102,8 +102,8 @@ export type NavIntent =
   /** Search text or filter changed on the results page. */
   | "refine"
   /**
-   * Another context on the results page. Not in §3.1 as written; decided
-   * 2026-10-03: push. Another context is another list one chose to go to,
+   * Another context on the results page. Not in §3.1 as written: push. Another
+   * context is another list one chose to go to,
    * so Back returns to the previous list rather than to the start.
    */
   | "switch-context"

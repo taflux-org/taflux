@@ -5,10 +5,8 @@ import type { RuleScope } from "./types.js";
  * Where a section's rule holds (ADR 0036): its bundle's `scope`, else
  * `shared` (also for a file in no bundle).
  *
- * Since 2026-11-27 (ADR 0049, point 2) only the bundle decides. Until then
- * a section's own `scope` came first; no use case was known, no data used
- * it, and it could be set but never removed again. A file that still has
- * one loads; the value has no effect.
+ * Only the bundle decides (ADR 0049, point 2). A file whose section still
+ * has its own `scope` loads; the value has no effect.
  */
 export function ruleScopeOf(bundles: BundleMap, file: string): RuleScope {
   return bundles.bundleOf(file)?.scope ?? "shared";
@@ -39,14 +37,13 @@ export function contradictionInForce(
 
 /**
  * Whether a contradiction blocks the confirmation of `self` (ADR 0049,
- * point 1, 2026-11-27). It does wherever it counts (`contradictionInForce`),
+ * point 1). It does wherever it counts (`contradictionInForce`),
  * with one exception: a rule that holds beyond its bundle (`shared`) is not
  * blocked by a rule of another bundle that holds only there (`local`). The
  * project's rule holds only in the project, so the disagreement exists only
- * there; the project's side stays blocked. Until 2026-11-27 such a
- * contradiction blocked both sides (docs/entwurf/vorrang.md, Entscheid 1),
- * and whoever kept a project could hold up a company rule until someone
- * who reads both resolved it.
+ * there; the project's side stays blocked. Blocking both sides would let
+ * whoever keeps a project hold up a company rule until someone who reads
+ * both resolves it.
  *
  * Fail-closed as `contradictionInForce`: an unknown bundle on either side
  * is not «another bundle», and such a pair blocks both.

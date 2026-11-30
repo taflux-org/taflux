@@ -17,7 +17,7 @@ import {
 import { noteDoc, sec, humanOk } from "./helpers.js";
 
 /**
- * The `taflux-okf/1` header (docs/entwurf/okf-nativ.md#tfx-56131bb): one file, one canonical
+ * The `taflux-okf/1` header (ADR 0068, points 1 to 4 and 14): one file, one canonical
  * form. Replaces the sidecar read/write tests; each former case is named
  * where its statement now lives.
  */
@@ -110,7 +110,7 @@ describe("the canonical form (§2.4)", () => {
     expect(canonicalHeaderMismatch(commented)).not.toBeNull();
   });
 
-  it("rejects an unknown top-level key (E3: everything taflux has goes under taflux:)", () => {
+  it("rejects an unknown top-level key (ADR 0068, point 3: everything taflux has goes under taflux:)", () => {
     const extra = EXAMPLE.replace(
       "status: draft\n",
       "status: draft\nowner: x\n",
@@ -136,7 +136,7 @@ describe("the canonical form (§2.4)", () => {
 
 describe("what the header no longer carries", () => {
   // Was S-defaults-inherit (two cases): classification and tier were inherited
-  // from `defaults` at read time. E11 copies them at creation instead; a
+  // from `defaults` at read time. ADR 0068, point 11 copies them at creation instead; a
   // `defaults` block carrying them is not canonical — and so not committable.
   it("defaults carry owner, review_interval and curation_cap only", () => {
     const withLevel = EXAMPLE.replace(
@@ -147,7 +147,7 @@ describe("what the header no longer carries", () => {
   });
 
   // Was S-defaults-rejected-trust and S-trust-no-default: trust was a stored
-  // field that must not be inherited. It is not stored at all now (E6); a
+  // field that must not be inherited. It is not stored at all now (ADR 0068, point 6); a
   // `trust` key anywhere is not canonical.
   it("has no trust key — not in defaults, not in a section", () => {
     const inDefaults = EXAMPLE.replace(

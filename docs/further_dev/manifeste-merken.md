@@ -1,6 +1,6 @@
 # Bundle-Manifeste merken statt bei jedem Aufruf suchen
 
-Stand 2026-11-22: zurückgestellt, nicht gebaut. Bauen, wenn ein Bestand
+Stand: zurückgestellt, nicht gebaut. Bauen, wenn ein Bestand
 über etwa 50 000 Dateien absehbar ist. Der Vorschlag stammt vom Nutzer und
 ist mit ihm besprochen; die Prüfungen a bis c unten sind die Ergänzung
 dazu.
@@ -11,7 +11,7 @@ Bei jedem Aufruf eines Werkzeugs sucht der Server alle Bundle-Manifeste
 (Dateien `.taflux.yaml`) im Ordner des Wissens. Er braucht sie, um zu
 wissen, zu welchem Bundle eine Datei gehört und wer sie lesen darf.
 
-- Seit 2026-11-22 mit dem Programm `find`, ohne Grenze der Tiefe
+- Mit dem Programm `find`, ohne Grenze der Tiefe
   (`listNamed` in `packages/mcp-server/src/fs-adapter.ts`, ADR 0035,
   Punkt 6). Vorher suchte der Server in JavaScript.
 - Innerhalb eines lesenden Aufrufs nur einmal (`per-call.ts`). Zwischen
@@ -27,7 +27,7 @@ bestimmte Datei oder die Unterordner zu finden, muss `find` alle Einträge
 dieses Ordners lesen. Die Kosten hängen also an der Zahl aller Dateien,
 nicht an der Zahl der Ordner.
 
-Gemessen 2026-11-22 im Container (Linux, 2 Kerne):
+Gemessen im Container (Linux, 2 Kerne):
 
 | Bestand | `find` je Aufruf |
 | --- | --- |
@@ -96,7 +96,7 @@ oder wenn «Index neu bauen» gedrückt wird. Listen und Suche zeigt das nicht,
 weil sie aus dem Index kommen, der nur Committetes kennt.
 
 Weitere Klone, aus denen per `git pull` etwas hereinkommt, gibt es nicht und
-soll es nicht geben (Nutzer, 2026-11-22). Prüfung b ist trotzdem nötig, wegen
+soll es nicht geben. Prüfung b ist trotzdem nötig, wegen
 der getrennten Server-Prozesse.
 
 ## Verworfen
@@ -108,8 +108,7 @@ der getrennten Server-Prozesse.
 - **`find` mit Grenze der Tiefe**: Ein Bundle darf beliebig tief liegen
   (ADR 0035).
 - **Ein File System Watcher** (das Betriebssystem meldet Änderungen): Docker
-  auf dem Mac gibt diese Meldungen nicht zuverlässig an Container weiter
-  (Nutzer, 2026-11-22).
+  auf dem Mac gibt diese Meldungen nicht zuverlässig an Container weiter.
 
 ## Was beim Bauen zu entscheiden ist
 

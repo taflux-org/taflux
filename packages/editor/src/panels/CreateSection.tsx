@@ -160,11 +160,10 @@ export function CreateSection(props: {
   }, [step]);
 
   /**
-   * A type the vocabulary does not know is caught here, before the text
-   * (decided 2026-11-13): until then it came up only at «Create section»,
-   * after the text was written, as the vocabulary question. Here the type
+   * A type the vocabulary does not know is caught here, before the text,
+   * not only at «Create section» after the text was written. Here the type
    * can still be changed; «Continue anyway» keeps it, and the question
-   * comes at the end as before. Without the vocabulary (it did not load, or
+   * comes at the end. Without the vocabulary (it did not load, or
    * holds no type), nothing is caught: the server still decides.
    */
   function toText(anyway = false): void {

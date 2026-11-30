@@ -97,7 +97,7 @@ export interface SectionState {
   /** The commit holding the text an agent rewrite replaced. */
   previous?: string;
   /**
-   * Read and kept, without effect since 2026-11-27 (ADR 0049): where a
+   * Read and kept, without effect (ADR 0049): where a
    * rule holds is set at its bundle only.
    */
   scope?: "local" | "shared";
@@ -160,7 +160,7 @@ export interface NoteView {
   /** Fingerprint of the note as read; the base for moving it (ADR 0019). */
   fingerprint?: string;
   /**
-   * Asked for with `precedence_hidden: true` (2026-11-19): per section, how
+   * Asked for with `precedence_hidden: true`: per section, how
    * many exceptions, contradictions and refinements it has with a section
    * in a bundle this person may not read. Kind and count only.
    */
@@ -281,8 +281,8 @@ export interface RelationsView {
   pending: RelationView[];
   /**
    * Edges left out because their other side lies in a bundle the person
-   * may not read: how many of which type, nothing more (ADR 0017,
-   * 2026-11-18). Absent when nothing was left out.
+   * may not read: how many of which type, nothing more (ADR 0017). Absent when
+   * nothing was left out.
    */
   not_readable?: { rel: string; count: number }[];
 }
@@ -360,7 +360,7 @@ export interface QuarantineItem {
   classification?: "public" | "internal" | "confidential" | "secret";
   bundle?: string;
   /**
-   * A proposal to an existing section (Schritt 9, 2026-11-20): the section
+   * A proposal to an existing section (Schritt 9): the section
    * (`file#sec-…`), why, its text now (absent where the person may not
    * read it), and whether it changed since the proposal.
    */

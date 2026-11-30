@@ -13,8 +13,7 @@ sich nichts.
 Seit 2026-11-20 wartete ein Schreibaufruf im eigenen Prozess, bis der
 Indexdienst seinen Commit eingelesen hatte (`SystemGit.commit` →
 `onCommit` → `changed()` → `Indexer.sync()`). So fand der nächste
-Lesevorgang die Änderung sicher. Die Tests wurden dadurch langsamer
-(`todo.md`, «Testdauer»).
+Lesevorgang die Änderung sicher. Die Tests wurden dadurch langsamer.
 
 Gemessen am 2026-11-23 im Container (2 Kerne), auf der Demo
 «Ingenieurbüro», ein Schreibaufruf ohne andere Tests daneben, je fünf
@@ -30,7 +29,7 @@ Aufrufe in drei Durchgängen:
 Ein kleiner Lauf startete 31 git-Prozesse (rund 85 von 113 ms):
 18 einzelne `git show` für die 16 Bundle-Manifeste, `schema/roles.md` und
 `schema/trust-spaces.md`; je viermal dasselbe `git diff` und dasselbe
-`git cat-file -e` (zwei Trust Spaces, Ort der Abschnitte,
+`git cat-file -e` (zwei Vertrauensräume, Ort der Abschnitte,
 Abschnittsverzeichnis).
 
 Was schon da war: Das Abschnittsverzeichnis gleicht seine Zeilen bei jeder
@@ -75,7 +74,7 @@ Schreibaufruf nie (`IndexerClient.changed`).
   davor gewartet, und Punkt 1 hätte kaum etwas gebracht.
 - **Zuerst die Schreibwege ohne Index-Parameter** («A» im Gespräch vom
   2026-11-23). Nicht nötig für die Zeit: Mit der Wartestelle beim Aufruf
-  wartet nur, wer wirklich liest. Das Aufräumen bleibt in `todo.md`.
+  wartet nur, wer wirklich liest. Das Aufräumen bleibt offen.
 - **Ende des Laufs über PostgreSQL `LISTEN/NOTIFY` melden**, auch an andere
   Prozesse. Nicht nötig: Im selben Prozess genügt ein Promise; über
   Prozessgrenzen gilt weiter `waitFor` der Listen.

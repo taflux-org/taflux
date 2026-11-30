@@ -5,11 +5,9 @@ import { join } from "node:path";
 import { connectAs, makeBundle, noteText, type Bundle, copyKgiRepo, KGI_ALL } from "./helpers.js";
 
 /**
- * A file changed past taflux and not committed (decided 2026-11-21).
- * Until then a write through taflux committed such a change with it,
- * under the asker's name, without anyone having seen it; and the editor
- * showed the file from disk while its lists showed the last commit,
- * without saying so. Now:
+ * A file changed past taflux and not committed. taflux must not commit
+ * such a change with its own write, under the asker's name, without anyone
+ * having seen it. So:
  *  - `note_context` says `uncommitted` (the editor shows a note);
  *  - every write that would overwrite or delete the file is refused
  *    (`uncommitted_change`), the file stays as it is, no commit;

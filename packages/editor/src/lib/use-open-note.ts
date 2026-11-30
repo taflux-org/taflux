@@ -5,7 +5,7 @@ import type { EdgeBrief, MentionBrief } from "./corpus.js";
 
 /**
  * The open note and what other notes store about it, from the server
- * (Teil C, Schritt 10, Stufe 4, decided 2026-11-21): `note_context`.
+ * (Teil C, Schritt 10, Stufe 4): `note_context`.
  *
  * Until Stufe 4 the editor took the open note from the notes it had loaded
  * at start, and found the edges and links pointing INTO it by going through

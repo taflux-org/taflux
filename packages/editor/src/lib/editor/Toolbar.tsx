@@ -16,8 +16,8 @@ import type { ListKind, ToolbarState } from "./commands.js";
  * There are no heading buttons: a heading is a section boundary in taflux,
  * not formatting. The «Section» menu opens the section dialog instead
  * (`CreateSection`) — for a section after this one or a subsection of it.
- * It used to insert a heading at the cursor and leave the rest to a question
- * on save; that was two dialogs for one wish and is gone.
+ * Inserting a heading at the cursor and leaving the rest to a question on
+ * save would be two dialogs for one wish.
  */
 
 /** Where a new section goes relative to the one in work. */

@@ -73,7 +73,7 @@ export interface Config {
   bundleRoot: string;
   /**
    * TAFLUX_STATE_DIR: set, this is the endpoint of a filtering space
-   * without the folder of the knowledge base (Schritt 11, 2026-11-20;
+   * without the folder of the knowledge base (Schritt 11;
    * docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-68df271). Needs `inboxDir`.
    */
   stateDir?: string;
@@ -111,7 +111,7 @@ export interface Config {
   editorBaseUrl?: string;
   /**
    * The inbox repository of a filtering trust space (TAFLUX_INBOX_DIR,
-   * Schritt 8, 2026-11-20). Set, `create_section` writes there.
+   * Schritt 8). Set, `create_section` writes there.
    */
   inboxDir?: string;
   /** The key the index service shows at POST /inbox/remove (TAFLUX_INBOX_TOKEN). */
@@ -218,7 +218,7 @@ export function readSignIn(
           "/.well-known/openid-configuration (the issuer is read from it).",
       );
     }
-    // Removed 2026-11-17 (ADR 0012). Refuse rather than ignore it, so an
+    // Not supported (ADR 0012). Refuse rather than ignore it, so an
     // operator does not believe the apps on the list are let in.
     if (get("TAFLUX_OIDC_ACCEPTED_AUDIENCES") !== "") {
       throw new Error(
@@ -242,9 +242,8 @@ export function readSignIn(
     ].filter((k) => get(k) === "");
     const secret = env["TAFLUX_AUTH_SECRET"] ?? "";
     if (secret.length < 32) missing.push("TAFLUX_AUTH_SECRET (32+ characters)");
-    // Since 2026-11-20 PostgreSQL only. Until then TAFLUX_STATE_DIR alone
-    // was enough and the sign-in data went into a SQLite file there; such a
-    // configuration now refuses to start and says what to set instead.
+    // PostgreSQL only. A configuration with TAFLUX_STATE_DIR alone refuses
+    // to start and says what to set instead.
     const dbUrl = get("TAFLUX_AUTH_DB_URL");
     if (dbUrl === "") {
       missing.push(
@@ -302,7 +301,7 @@ export function readSignIn(
 }
 
 /**
- * Single-person mode (ADR 0016, decided 2026-11-18): one person runs taflux
+ * Single-person mode (ADR 0016): one person runs taflux
  * for herself, without an identity provider. Whoever starts the server
  * names her in its environment; the editor backend takes her as signed in
  * on every request. Without it she could not confirm anything (ADR 0014),
@@ -314,11 +313,9 @@ export function readSignIn(
  *
  * At an agent endpoint (and over stdio) the agent acts on her behalf,
  * with her reader circle and at most her roles, and never confirms
- * (ADR 0051, docs/adr/0051-immer-eine-bekannte-person.md). Until then an
- * agent endpoint refused this mode: a fixed person at an endpoint any
- * local program can reach would hand out her roles. Without a person
- * that same program had no roles to respect at all and could change
- * everything; why that reason no longer holds is in ADR 0051.
+ * (ADR 0051, docs/adr/0051-immer-eine-bekannte-person.md; why a fixed
+ * person at an endpoint any local program can reach is acceptable is
+ * there too).
  *
  * Refused (fail-closed, the server does not start):
  *  - beside Dev-Login or an identity provider: two answers to «who is it»;
@@ -372,12 +369,12 @@ function readSinglePerson(
  * taflux runs only with a known person (ADR 0051,
  * docs/adr/0051-immer-eine-bekannte-person.md): signed in (OIDC, Dev-Login)
  * or in single-person mode. Fail-closed, the server does not start:
- *  - without any of them: until ADR 0051 it ran without a person, and then
- *    no roles applied, so whoever reached the port could change, delete
- *    and restructure in every bundle, and no change named a person;
+ *  - without any of them: without a person no roles apply, so whoever
+ *    reached the port could change, delete and restructure in every
+ *    bundle, and no change would name a person;
  *  - over stdio with Dev-Login or an identity provider: stdio carries no
- *    cookie and no token. Until ADR 0051 stdio dropped the setting and ran
- *    without a person, silently; an operator believed sign-in was on.
+ *    cookie and no token. Dropping the setting silently would let an
+ *    operator believe sign-in was on.
  * The one exception: the write-only endpoint (a program such as a
  * customer portal). It reads nothing, and everything it writes waits in
  * quarantine until a person releases it; the release names her.
@@ -525,8 +522,7 @@ export function buildServer(config: Config): McpServer {
   const audit = new FileAuditLog(root);
   // The one index service this endpoint uses (indexer/wiring.ts): in its own
   // container, in this process (most closed space only), or in a test.
-  // Refuses to start without one: since 2026-11-20 no endpoint builds an
-  // index of its own.
+  // Refuses to start without one: no endpoint builds an index of its own.
   const wiring = resolveIndexWiring({
     rootPath: root,
     spaceName: config.trustSpace,
@@ -537,9 +533,9 @@ export function buildServer(config: Config): McpServer {
   });
   const indexer = wiring.service;
   // Every commit is announced to the index service. Over HTTP it reads the
-  // change about 2 s later (decided 2026-11-16); in this process the pass
-  // runs while the write answers, and the next read waits for it (ADR
-  // 0038; until 2026-11-23 the write waited).
+  // change about 2 s later; in this process the pass
+  // runs while the write answers, and the next read waits for it
+  // (ADR 0039).
   // Without the folder there is no main repository: its only commits are
   // those of its inbox repository (ctx.inbox).
   const inboxRepo = config.inboxDir ? inboxRepoFor(config.inboxDir, fs) : undefined;
@@ -731,8 +727,8 @@ async function main(): Promise<void> {
     const { startHttpServer } = await import("./http.js");
     const port = Number(process.env["TAFLUX_HTTP_PORT"] ?? "8848");
     const actor = config.actor ?? "agent";
-    // The rolling review cycle runs in the editor's server only (decided
-    // 2026-11-19): one process per repository, the one that writes for
+    // The rolling review cycle runs in the editor's server only: one process
+    // per repository, the one that writes for
     // people anyway. Read before the port opens, so a wrong value stops
     // the start.
     const cycle = reviewCycleSettings();
@@ -833,9 +829,8 @@ async function main(): Promise<void> {
     return;
   }
   // stdio runs in single-person mode, or as a write-only endpoint without a
-  // person (assertKnownPerson; ADR 0051). Until ADR 0051 stdio dropped
-  // every sign-in and ran without a person
-  // (docs/entwurf/anmeldung.md#tfx-b0a0562, decision 3).
+  // person (assertKnownPerson; ADR 0051;
+  // docs/entwurf/anmeldung.md#tfx-b0a0562, decision 3).
   const single = config.singlePerson;
   const server = buildServer({
     ...config,

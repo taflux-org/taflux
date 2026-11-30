@@ -16,13 +16,13 @@ import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
 /**
  * Moves a note that is already filed.
  *
- * `file_note` takes references along (since 2026-11-09): edges and links in
+ * `file_note` takes references along: edges and links in
  * other notes get the new address in the same commit. It refuses only when a
  * referring note may not point at the new place, and explains the
  * supersession path then.
  *
  * Refused for that reason, the box offers to supersede the note instead
- * (`supersede_note`, decided 2026-11-09, built 2026-11-11): a copy in the
+ * (`supersede_note`): a copy in the
  * destination, the old note retired. What would happen is asked of the
  * server first (`dry_run`) and said before the person decides: which way the
  * old note goes, how many references follow, which stay, which edges cannot
@@ -59,7 +59,7 @@ interface SupersedePlan {
   kept: string[];
   /**
    * Kept references in files the person may not read: counted, not named
-   * (since 2026-11-26; absent from servers before).
+   *.
    */
   kept_hidden?: number;
   edges_dropped: { section: string; rel: string; to: string }[];
@@ -186,7 +186,7 @@ export function MoveNote(props: MoveNoteProps): JSX.Element {
       if (res.isError) {
         if (stale(res)) return;
         const message = serverMessage(res, t("mv.failed"));
-        // Three reasons since 2026-11-26: all places readable, some, none
+        // Three reasons: all places readable, some, none
         // (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-db682d2). Each
         // offers superseding.
         if (!REFERENCED.has(errorReason(res) ?? "")) {
@@ -317,8 +317,7 @@ export function MoveNote(props: MoveNoteProps): JSX.Element {
     </button>
   );
 
-  // A modal window since 2026-11-13 (ActionModal.tsx); before, the box
-  // replaced the button in the line.
+  // A modal window (ActionModal.tsx).
   return (
     <>
       {opener}
@@ -355,8 +354,8 @@ export function MoveNote(props: MoveNoteProps): JSX.Element {
               setDestination(d.path);
               setRefused(null);
             }}
-            // An empty list said nothing (an empty box under the field,
-            // 2026-11-09); now it says what to do.
+            // An empty list said nothing (an empty box under the field); now it
+            // says what to do.
             emptyText={t("mv.empty")}
             // Where a destination leads is shown in every browser, not only in
             // those that render a datalist's option text.

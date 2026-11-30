@@ -12,8 +12,8 @@ import { SystemGit } from "../src/git-adapter.js";
 import { NullAuditLog } from "../src/audit.js";
 
 /**
- * The directory written by the index service (Teil C, Schritt 6,
- * 2026-11-20; docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-be51de3, #tfx-fbeb052):
+ * The directory written by the index service (Teil C, Schritt 6;
+ * docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-be51de3, #tfx-fbeb052):
  *  - every note and section of the main repository, also in quarantine;
  *  - only in the most closed space's database (Entscheid 27);
  *  - read piece by piece it equals a rebuild (§8, Regel 1);

@@ -60,8 +60,8 @@ export const GROSS_PEOPLE: Scenario["people"] = {
     name: "Claudia Baumann",
     groups: ["team-rietli", "team-bahnhofplatz-west"],
   },
-  // In team-rietli as the fire-safety specialist of the project (decided
-  // 2026-11-25, docs/entwurf/demo-ausbau.md#tfx-b86f4b1): resolving needs
+  // In team-rietli as the fire-safety specialist of the project
+  // (docs/entwurf/demo-ausbau.md#tfx-b86f4b1): resolving needs
   // both roles in both bundles, and before, nobody could resolve Rietli
   // against Brandschutz (scenario 11).
   "thomas.wyss": {
@@ -139,8 +139,8 @@ export const GROSS_BUNDLES = {
     scope: "shared",
     four_eyes: true,
   },
-  // The management maintains Arbeitssicherheit too (decided 2026-11-25,
-  // docs/entwurf/demo-ausbau.md#tfx-b86f4b1): without, nobody could resolve
+  // The management maintains Arbeitssicherheit too
+  // (docs/entwurf/demo-ausbau.md#tfx-b86f4b1): without, nobody could resolve
   // its decision against «Nie allein auf eine Baustelle» (scenario 11).
   arbeitssicherheit: {
     path: "arbeitssicherheit",

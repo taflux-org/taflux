@@ -6,7 +6,7 @@ Accepted, 2026-11-19 und 2026-11-20 (festgehalten 2026-11-22).
 
 ## Context
 
-Der Cloud-Agent arbeitet in einem filternden Trust Space: Er darf nur
+Der Cloud-Agent arbeitet in einem filternden Vertrauensraum: Er darf nur
 sehen, was dieser Raum zulässt (bestätigte Einstufung, zugelassene
 Stufe). Bis Teil B hatte der Cloud-Container den ganzen Wissensbaum als
 Ordner und filterte erst beim Antworten. Ein Fehler im Filter oder ein

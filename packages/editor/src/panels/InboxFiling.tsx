@@ -16,17 +16,13 @@ import type { BundleNode, InboxEntry } from "./BundleTree.js";
 
 /**
  * «Einordnen» from the start page: the inbox, one note at a time, in a
- * window (2026-11-14).
+ * window.
  *
- * Before, the button opened the settings at «Bundles», where each waiting
- * note had «File into …» and «elsewhere…» with a row of bare paths. That
- * asked for a decision without what it rests on. Filing chooses who reads a
- * note, so every destination here says its reader circle, and says it when
+ * Filing chooses who reads a note, so every destination here says its reader circle, and says it when
  * that circle is not the inbox's. The note itself is shown — title, path,
  * the start of its text — with «View» for the whole of it.
  *
- * The proposed destination is preselected; one click files the note, as
- * before. Then the next one comes up, until the inbox is empty. «Skip»
+ * The proposed destination is preselected; one click files the note. Then the next one comes up, until the inbox is empty. «Skip»
  * leaves a note waiting. A folder that does not exist yet can be typed: it
  * comes into being with the note (as in «Move…»).
  */
@@ -55,7 +51,7 @@ export interface InboxFilingProps {
    */
   onFiled: (filed?: { from: string; to: string }) => void;
   /**
-   * The note to show first (2026-11-27: «File…» in a note that waits in an
+   * The note to show first («File…» in a note that waits in an
    * inbox). Absent, or not in the inbox: the first one, as before.
    */
   startAt?: string;
@@ -64,8 +60,8 @@ export interface InboxFilingProps {
   onToast: (message: string, isError?: boolean) => void;
   /** The start of a waiting note's text, where the page has it. */
   /**
-   * The note's beginning, asked when it is shown. From the server since
-   * Schritt 10 (Stufe 4): until then from the notes loaded at start.
+   * The note's beginning, asked when it is shown. From the server
+   * (Schritt 10, Stufe 4).
    */
   previewOf?: (file: string) => Promise<InboxPreview | undefined>;
 }
@@ -92,9 +88,8 @@ export function InboxFiling(props: InboxFilingProps): JSX.Element {
     try {
       const [tree, queue] = await Promise.all([
         adapter.callTool("list_bundles", {}),
-        // Only the inbox (list_inbox, 2026-11-23): until then
-        // list_review_queue, which works out the whole review list for it
-        // (1.1–1.3 s at 20 000 notes).
+        // Only the inbox (list_inbox), not list_review_queue, which works out
+        // the whole review list for it (1.1–1.3 s at 20 000 notes).
         adapter.callTool("list_inbox", {}),
       ]);
       if (!tree.isError) {
@@ -126,10 +121,9 @@ export function InboxFiling(props: InboxFilingProps): JSX.Element {
   const home = entry ? bundleOf(entry.file, bundles) : undefined;
 
   // Every place the note may go, with who reads it there: bundles and the
-  // plain folders in them, that the person may read. Since 2026-11-17 a
-  // note waits in its own bundle's inbox (docs/entwurf/eingang-je-bundle.md),
-  // so that bundle is the usual destination; before, the inbox was a bundle
-  // of its own and was left out here. Left out now: the general inbox and
+  // plain folders in them, that the person may read. A note waits in its own
+  // bundle's inbox (ADR 0013), so that bundle is
+  // the usual destination. Left out: the general inbox and
   // every inbox folder.
   const destinations = useMemo((): Destination[] => {
     if (!entry) return [];
@@ -163,11 +157,10 @@ export function InboxFiling(props: InboxFilingProps): JSX.Element {
   // A new note: its proposal preselected, or nothing.
   //
   // A layout effect, not `useEffect`: the choice must be set in the same
-  // step in which the note appears. With `useEffect` it was set one step
-  // later, after the browser had already shown the note with nothing
+  // step in which the note appears. With `useEffect` it would be set one step
+  // later, after the browser has already shown the note with nothing
   // selected — hardly visible, but the test that checks the preselection
-  // caught that moment now and then under load (3 of 40 runs, docker build
-  // 2026-11-16).
+  // catches that moment now and then under load (3 of 40 runs).
   useLayoutEffect(() => {
     setRefusal(null);
     setOther("");

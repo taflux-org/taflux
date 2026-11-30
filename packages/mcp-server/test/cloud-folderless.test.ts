@@ -25,7 +25,7 @@ import {
 /**
  * The endpoint of a filtering trust space without the folder of the
  * knowledge base (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-68df271, #tfx-9ebd009, #tfx-ccf96e4,
- * §2.9, §2.10; Schritt 11, built 2026-11-20).
+ * §2.9, §2.10; Schritt 11).
  *
  *  - It starts only with its inbox and its state folder, never with the
  *    folder of the knowledge base, and not with a foreign note in its inbox.
@@ -305,10 +305,10 @@ describe("read_write", () => {
 });
 
 /**
- * The term counts at the endpoint without the folder (Teil C, Schritt 7,
- * 2026-11-21; entwurf §6 Frage 7, §9.4): counted by the index service
- * only over what the space admits, into `term_usage` of its database.
- * Until then `list_vocabulary` there showed 0 for every term.
+ * The term counts at the endpoint without the folder (Teil C, Schritt 7;
+ * entwurf §6 Frage 7, §9.4): counted by the index service
+ * only over what the space admits, into `term_usage` of its database, so
+ * `list_vocabulary` there does not show 0 for every term.
  */
 describe("read_write: term counts from term_usage", () => {
   const LOHN = noteText({

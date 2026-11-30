@@ -23,9 +23,8 @@ import { groupsFromClaims } from "./claims.js";
  *  - It writes the person, her tokens and a session into the sign-in
  *    database (`taflux_auth` in PostgreSQL, outside the knowledge
  *    repository and outside every trust space's database; docs/entwurf/anmeldung.md
- *    §5), and sets a session cookie. Until 2026-11-20 a SQLite file
- *    (`auth.sqlite` in TAFLUX_STATE_DIR) could stand in for it; SQLite is
- *    gone (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69, Entscheid 4).
+ *    §5), and sets a session cookie. There is no SQLite stand-in
+ *    (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69, Entscheid 4).
  *  - On every request the editor backend reads the session from that
  *    database. Every 10 minutes (ADR 0011, point 6) it asks the IdP again
  *    with the refresh token and takes the groups from the new ID token. If

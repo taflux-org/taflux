@@ -1,6 +1,6 @@
 # PostgreSQL 18 mit pgvector, pg_search und pgBackRest fuer taflux.
 #
-# Warum 18 und nicht mehr 19 (entschieden 2026-11-15): Der Volltext laeuft
+# Warum 18 und nicht mehr 19: Der Volltext laeuft
 # jetzt ueber pg_search (BM25, ParadeDB), und pg_search unterstuetzt
 # PostgreSQL 15 bis 18. Ein Datenverzeichnis von 19 laesst sich mit 18 nicht
 # oeffnen; beim Wechsel wurden Datenbank und Sicherungen geloescht und neu
@@ -30,7 +30,7 @@
 # kommt er aus dem Docker-Zwischenspeicher.
 ARG PG_TAG=18-trixie
 ARG PG_MAJOR=18
-# v0.8.7 unterstuetzt PG 18 (und 19, siehe Fassung vom 2026-11-14).
+# v0.8.7 unterstuetzt PG 18.
 ARG PGVECTOR_VERSION=v0.8.7
 ARG PG_SEARCH_VERSION=0.26.6
 # Muss zur pgrx-Fassung in pg_search/Cargo.toml passen (0.26.6: =0.19.3).
@@ -56,10 +56,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 # lld: pg_search verlangt diesen Linker (`-fuse-ld=lld` in seiner
 # Cargo-Konfiguration). Ohne ihn bricht der Bau beim ersten Paket mit
-# «collect2: fatal error: cannot find 'ld'» ab (beobachtet 2026-11-15).
+# «collect2: fatal error: cannot find 'ld'» ab.
 # libicu-dev: Die Kopfdateien von PostgreSQL 18 binden ICU ein
 # (utils/pg_locale.h); ohne sie scheitert pgrx mit «'unicode/ucol.h' file
-# not found» (beobachtet 2026-11-15). Zur Laufzeit reicht die ICU-Bibliothek,
+# not found». Zur Laufzeit reicht die ICU-Bibliothek,
 # die das postgres-Abbild schon mitbringt.
 ENV RUSTUP_HOME=/opt/rustup CARGO_HOME=/opt/cargo PATH=/opt/cargo/bin:$PATH
 RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \

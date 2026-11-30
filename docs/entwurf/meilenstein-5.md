@@ -1,8 +1,6 @@
 # Meilenstein 5 — Geteilter Betrieb (Version 2)
 
-*Version 2 vom 2026-11-19, neu geschrieben nach dem Stand von Code und
-Entscheiden an diesem Tag. Version 1 (Entwurf 2026-10-04, nachgeführt bis
-2026-11-19) liegt in [`graveyard/entwurf-meilenstein-5-v1.md`](../graveyard/entwurf-meilenstein-5-v1.md). Was aus
+*Version 2, geschrieben nach dem Stand von Code und Entscheiden. Version 1 liegt in [`graveyard/entwurf-meilenstein-5-v1.md`](../graveyard/entwurf-meilenstein-5-v1.md). Was aus
 ihr nicht übernommen wurde und warum, steht in §8.*
 
 *So ist dieses Dokument zu lesen: §1 sagt je Schritt, was gebaut ist und
@@ -22,7 +20,7 @@ Meilenstein 5 macht aus taflux ein System für mehrere Menschen:
 - Schreiben im Team;
 - ein zentraler Zugang zu Cloud-Modellen.
 
-| # | Schritt | Stand 2026-11-19 |
+| # | Schritt | Stand |
 | --- | --- | --- |
 | 1 | Infrastruktur: PostgreSQL, Testebenen, Compose | **gebaut** |
 | 2 | Suchindex mit Suchraum je Anfrage | **gebaut**; Row-Level Security zurückgestellt (ADR 0022) |
@@ -43,7 +41,7 @@ Der Aufwand wird nicht als feste Zahl geführt, sondern laufend nachgeführt.
 - PostgreSQL 18 mit pgvector (Vector Search, semantische Suche) und
   pg_search (Full-Text Search mit BM25) im Container. Das Abbild baut
   `docker/postgres/Dockerfile`.
-- Eine Datenbank je Trust Space (`taflux_closed`, `taflux_cloud`), mit
+- Eine Datenbank je Vertrauensraum (`taflux_closed`, `taflux_cloud`), mit
   eigenen Zugangsdaten (ADR 0003).
 - Hybrid Search: Reciprocal Rank Fusion (RRF) führt die Ergebnislisten
   beider Suchen zusammen (ADR 0004). Vektoren von Qwen3-Embedding, gekürzt
@@ -53,11 +51,10 @@ Der Aufwand wird nicht als feste Zahl geführt, sondern laufend nachgeführt.
   (ADR 0007).
 - Die Tabelle `docs` hat eine Partition (Teiltabelle) je Bundle (ADR 0008).
 - Schreibvorgänge nacheinander, ein Write Lock je Repository (ADR 0006).
-- ~~SQLite bleibt für Entwicklung und Tests (ADR 0003).~~ *Seit
-  2026-11-20:* SQLite ist entfernt; alle Tests laufen gegen PostgreSQL und
+- Kein SQLite (ADR 0030): Alle Tests laufen gegen PostgreSQL und
   scheitern ohne `TAFLUX_TEST_PG_URL` mit klarer Meldung (`TEST.md`,
   docs/entwurf/cloud-endpunkt-und-verzeichnis.md §1.3).
-- *Seit 2026-11-21:* Die Listen des Editors kommen aus dem Abschnittsverzeichnis
+- Die Listen des Editors kommen aus dem Abschnittsverzeichnis
   (ADR 0024); Abschnittsverzeichnis und Suchindex sind Zwischenspeicher aus git
   (ADR 0025); Schreiben ist alles oder nichts und lässt nicht committete
   Änderungen unberührt (ADR 0026); ein Konsistenz-Check meldet
@@ -70,9 +67,7 @@ Der Aufwand wird nicht als feste Zahl geführt, sondern laufend nachgeführt.
 
 **Offen:**
 
-- ~~Die Leck-Tests (`test:leak`) laufen nur gegen SQLite.~~ *Gebaut
-  2026-11-19:* Mit `TAFLUX_TEST_PG_URL` laufen sie ein zweites Mal gegen
-  PostgreSQL (`TEST.md` §2).
+- Die Leck-Tests (`test:leak`) laufen gegen PostgreSQL (`TEST.md` §2).
 - Die CI startet kein PostgreSQL; die Contract Tests dafür werden dort
   übersprungen. *Klein.*
 - Messwerte gibt es nur aus dem Lasttest
@@ -114,11 +109,10 @@ und in ADR 0022 beschrieben: was betroffen wäre und was nicht.
 - Einzelperson ohne IdP: die Person steht in der Konfiguration des Servers
   (ADR 0016).
 - Der Leserkreis gilt an jedem Werkzeug, nicht nur in der Suche (ADR 0010).
-  Gesperrte Bundles sind in Übersichten unsichtbar (ADR 0015). Am
-  2026-11-18 mit einem Wegwerf-Test auf der Demo nachgeprüft.
+  Gesperrte Bundles sind in Übersichten unsichtbar (ADR 0015).
 - Eine Entscheidungsstelle für Berechtigungen: `authorize()`, eine reine
   Funktion in `knowledge-store`. Die Fälle stehen als Datendateien, jede
-  Ablehnung kommt ins Audit-Log (ADR 0021, [`entwurf/authorize.md`](authorize.md)).
+  Ablehnung kommt ins Audit-Log (ADR 0021, [`graveyard/entwurf/authorize.md`](../graveyard/entwurf/authorize.md)).
 - Der Nur-Schreib-Endpunkt mit Quarantäne (b2) für Programme, die nichts
   lesen dürfen, mit drei Ausgängen: Befreien, Bestätigen, Verfall.
 
@@ -134,10 +128,7 @@ und in ADR 0022 beschrieben: was betroffen wäre und was nicht.
 - **Vorführung** ([`entwurf/anmeldung.md`](anmeldung.md), Block 7): Die Anleitungen mit
   Rauthy und Keycloak sind geschrieben
   (`docs/getting-started-demo/03-…`, `04-…`), aber nie gelaufen. *Klein:
-  einmal durchspielen.* *Verschoben 2026-11-19:* Der Versuch blieb bei den
-  Modellen auf dem Mac stehen (`00-vorbereitung.md`); sie liessen sich über
-  die langsame Verbindung nicht herunterladen. Nachgebessert wurde dabei
-  der Schritt zum Schlüssel der Modelle in `00-vorbereitung.md`.
+  einmal durchspielen.*
 
 ### Schritt 4 — Rollen und Schreiben im Team
 
@@ -164,14 +155,11 @@ Repository (ADR 0014, Punkt 8; `INSTALL.md`, «Betriebsregel»).
 
 **Offen, klein:**
 
-- ~~Vorrang-Angaben in der Ergebnisliste des Editors.~~ *Gebaut
-  2026-11-19:* Unter einem Treffer steht eine kurze Zeile je Art, etwa
+- Vorrang-Angaben in der Ergebnisliste des Editors: Unter einem Treffer steht eine kurze Zeile je Art, etwa
   «Ausnahme dazu: *Titel* (gilt dort vor)» oder «… 1 weitere Kante in
-  einem Bundle, das du nicht lesen darfst» (`todo.md`, Abschnitt zu den
-  Vorrang-Angaben). Die zweite Zeile gibt es seit 2026-11-23 nicht mehr
+  einem Bundle, das du nicht lesen darfst». Die zweite Zeile steht nicht
   in der Liste, sondern in der geöffneten Notiz (ADR 0037).
-- ~~Die Werkzeuge über den ganzen Bestand (`resolve_referrers`) verlangen
-  keine Rolle.~~ *Gebaut 2026-11-19:* `resolve_referrers` verlangt admin
+- `resolve_referrers` (Werkzeug über den ganzen Bestand) verlangt admin
   (§4, Frage 4).
 
 ### Schritt 5 — Über Bundle-Grenzen hinweg
@@ -203,15 +191,15 @@ beider Fassungen und ein Vorschlag eines Sprachmodells. Ein unverändert
 - **Cloud-Gateway:** LiteLLM beim Kunden, ein einziger Schlüssel für den
   Cloud-Anbieter, Regeln für Rollen und Budget aus `authorize()`. Die
   Grenze für `secret` bleibt ausserhalb.
-- **Voraussetzung:** Der Cloud-Endpunkt liest Notizen heute aus Dateien
-  (`todo.md` §R). Erst wenn `read_note`, `list_notes` und die Prüfliste aus
+- **Voraussetzung:** Der Cloud-Endpunkt liest Notizen heute aus Dateien.
+  Erst wenn `read_note`, `list_notes` und die Prüfliste aus
   der Datenbank lesen, braucht der Cloud-Container den Ordner nicht mehr.
   **Dann ist RLS neu zu entscheiden** (ADR 0022).
 - **Zentrales Audit:** Anmeldungen, Ablehnungen (gibt es schon lokal,
   ADR 0021), Bestätigungen, Merges an einer Stelle.
-- **Abnahme für einen Pilotbetrieb** mit zwei Trust Spaces. Die zwei
-  offenen Punkte aus `todo.md` §B (Auslöser für den Prüflauf, Takt für
-  `rebuild_index`) sind seit 2026-11-19 gebaut (ADR 0023).
+- **Abnahme für einen Pilotbetrieb** mit zwei Vertrauensräumen. Die zwei
+  offenen Punkte (Auslöser für den Prüflauf, Takt für
+  `rebuild_index`) sind gebaut (ADR 0023).
 
 <a id="tfx-f2b74b4"></a>
 ## 2. Leitplanken
@@ -240,17 +228,8 @@ Entschieden und hier nicht neu verhandelt:
 
 ## 3. Reihenfolge der offenen Arbeit (Empfehlung)
 
-1. **Klein und sofort nützlich:** Vorrang-Angaben im Editor (gebaut
-   2026-11-19), Vorführung einmal durchspielen (verschoben 2026-11-19,
-   siehe Schritt 3). *Erledigt 2026-11-19:* admin für
-   `resolve_referrers`, Leck-Tests gegen PostgreSQL.
-2. ~~**`todo.md` §B:** Auslöser für den Prüflauf, Takt für `rebuild_index`.~~
-   *Gebaut 2026-11-19* (ADR 0023).
-3. ~~**Notizen aus der Datenbank lesen** (`todo.md` §R), danach RLS neu
-   entscheiden.~~ *Verworfen 2026-11-19;* ersetzt durch den Entwurf
-   [`entwurf/cloud-endpunkt-und-verzeichnis.md`](cloud-endpunkt-und-verzeichnis.md) (zur Besprechung). Der Rest
-   dieses Dokuments wird nach dessen Bau nachgeführt.
-4. **Schritt 7:** Cloud-Gateway, zentrales Audit, Abnahme.
+1. **Klein und sofort nützlich:** Vorführung einmal durchspielen (siehe Schritt 3).
+2. **Schritt 7:** Cloud-Gateway, zentrales Audit, Abnahme.
 5. **Schritt 5:** Sichten und Prüf-Kaskade, mit der Kuration.
 6. **Bei Bedarf:** Entra ID, Weg B, Forgejo mit Schritt 6.
 
@@ -263,15 +242,15 @@ Entschieden und hier nicht neu verhandelt:
    Graph erst, wenn das nicht reicht
    ([`further_dev/microsoft-graph-gruppen.md`](../further_dev/microsoft-graph-gruppen.md)). Welcher IdP beim ersten
    Kunden gesetzt ist, ist unbekannt.
-2. **`todo.md` §B:** in Schritt 7 aufnehmen oder als eigenen Block vor dem
-   Pilotbetrieb führen? *Erledigt 2026-11-19:* als eigener Block gebaut
+2. **Auslöser für den Prüflauf und Takt für `rebuild_index`:** in Schritt 7 aufnehmen oder als eigenen Block vor dem
+   Pilotbetrieb führen? *Erledigt:* als eigener Block gebaut
    (ADR 0023).
 3. **Kysely** (typisierte SQL-Abfragen in TypeScript) für neue Tabellen?
    *Empfehlung:* für neue Tabellen ja, wenn die Notizen aus der Datenbank
    gelesen werden (§3, Punkt 3); die Abfragen des Suchindex bleiben rohes
    SQL, weil sie aus Operatoren von pg_search und pgvector bestehen.
 4. **Werkzeuge über den ganzen Bestand** (`resolve_referrers`): admin
-   verlangen? *Entschieden und gebaut 2026-11-19:* ja. Es sieht über alle
+   verlangen? *Entschieden und gebaut:* ja. Es sieht über alle
    Bundles, also auch über Leserkreise hinweg (`mcp-server/src/roles.ts`,
    Test in `roles.test.ts`).
 5. **Eigene Regeln der Kunden** (OPA)? *Entschieden für jetzt:* nein
@@ -296,10 +275,9 @@ Schritts lesen ([`arbeitsweise.md`, «Entscheide (ADR) und wohin Offenes gehört
 - **ADR 0021 (`authorize()`):** Das Cloud-Gateway (Schritt 7) nimmt seine
   Regeln von dort. Das Filtern von Listen nach Leserkreis bleibt ausserhalb.
 - **ADR 0007 (Indexdienst):** Die Zählungen «zurückgehalten» zählen je
-  Trust Space, nicht je Person (entschieden 2026-11-16). Nur der Branch
-  `main` kommt in den Index (entschieden 2026-11-18).
-- **ADR 0003:** eine Datenbank je Trust Space. Bei mehr als zwei Trust
-  Spaces neu abwägen (Datenbank oder Schema je Trust Space).
+  Vertrauensraum, nicht je Person. Nur der Branch
+  `main` kommt in den Index.
+- **ADR 0003:** eine Datenbank je Vertrauensraum. Bei mehr als zwei Vertrauensräume neu abwägen (Datenbank oder Schema je Vertrauensraum).
 - **ADR 0011, 0012 (Anmeldung):** Weg B und Entra ID siehe Schritt 3.
 
 ## 6. Nicht in Meilenstein 5
@@ -317,7 +295,7 @@ Schritts lesen ([`arbeitsweise.md`, «Entscheide (ADR) und wohin Offenes gehört
 | Ebene | Datenbank | prüft |
 | --- | --- | --- |
 | Unit | keine | reine Funktionen, darunter `authorize()` als Tabelle |
-| Integration | PostgreSQL (`TAFLUX_TEST_PG_URL`, seit 2026-11-20; vorher SQLite) | Server, Werkzeuge, Index, Indexdienst, Abschnittsverzeichnis, Rechte der Leserollen; der Normalfall in `pnpm test` |
+| Integration | PostgreSQL (`TAFLUX_TEST_PG_URL`) | Server, Werkzeuge, Index, Indexdienst, Abschnittsverzeichnis, Rechte der Leserollen; der Normalfall in `pnpm test` |
 | Wirkungstest | PostgreSQL | `test:leak`: Leckversuche, deren Erfolg ein Fehlschlag ist; Baubedingung im `Dockerfile` |
 | Browser | Playwright | der Editor |
 | Last | PostgreSQL | `test:load` und `editor-start.load.ts` (Messregel: 200, 1 000, 2 000 Notizen, jeder Schritt dreimal; ADR 0029) |
@@ -331,15 +309,15 @@ Nicht übernommen:
 
 | Inhalt in Version 1 | Warum nicht hier |
 | --- | --- |
-| §1 «Ausgangslage» vom 2026-11-16 | ersetzt durch §1 dieser Version |
+| §1 «Ausgangslage» | ersetzt durch §1 dieser Version |
 | §3.2 Tabelle der geplanten Dienste (Keycloak, Forgejo, LiteLLM im Compose) | Keycloak und Rauthy liegen als eigene Compose-Dateien vor; Forgejo zurückgestellt; LiteLLM in Schritt 7 |
-| §3.3 PGlite als dritte Testebene | am 2026-11-16 gestrichen; Tabelle der Testebenen in §7 |
+| §3.3 PGlite als dritte Testebene | gestrichen; Tabelle der Testebenen in §7 |
 | §3.4 Skripte `db:up`, `test:pg` | nie gebaut, nicht mehr geplant; Start mit Compose, Anleitung in `TEST.md` |
 | §3.5 Startsperre für schreibende Endpunkte | entfällt, b2 ist gebaut |
 | §4.1, §4.2 Erklärung RBAC und regelbasiert | umgesetzt: Rollen je Bundle (ADR 0014), Leserkreis als Regel (ADR 0010); der Unterschied steht in ADR 0021 |
-| §4.3, §4.3a Entscheidungsstelle und OPA | gebaut; Begründung in [`entwurf/authorize.md`](authorize.md) und ADR 0021 |
+| §4.3, §4.3a Entscheidungsstelle und OPA | gebaut; Begründung in [`graveyard/entwurf/authorize.md`](../graveyard/entwurf/authorize.md) und ADR 0021 |
 | §4.4 Tabelle der Möglichkeiten A bis E für RLS | A war gewählt; RLS ist zurückgestellt (ADR 0022); die Tabelle steht in Version 1 und ist in `further_dev/rls.md` zusammengefasst |
-| §4.5 «Woher die Gruppen kommen», Punkte 1 bis 6 | entschieden (ADR 0011, 0012; Leserkreis nur im Manifest); `everyone` heisst seit 2026-11-17 «jede Person, die fragt» (Test `readable-bundles.test.ts`) |
+| §4.5 «Woher die Gruppen kommen», Punkte 1 bis 6 | entschieden (ADR 0011, 0012; Leserkreis nur im Manifest); `everyone` heisst «jede Person, die fragt» (Test `readable-bundles.test.ts`) |
 | §5 Schritt 1 und 2 als Plan, §6 und §7 «im Detail» (Migrationen, `SqlClient`, Paritätsreihe über drei Umsetzungen, HNSW-Parameter, Messplan) | anders gebaut (ADR 0003 bis 0009); die Abweichungen sind in Version 1 §6 aufgezählt |
 | §5 Schritt 4 «Teil 2» mit Branch je Vorgang | ersetzt durch ADR 0019 |
 | §8 Fragen 1 bis 3, 5, 6, 8, 10 bis 15 | entschieden; die Entscheide stehen in den ADRs und in Version 1 §8 mit Datum |

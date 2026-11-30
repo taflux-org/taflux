@@ -28,7 +28,7 @@ on:
 env:
   # Tests laufen offline: der deterministische Hash-Embedder, nie Ollama.
   TAFLUX_EMBEDDER: hashing
-  # Seit 2026-11-20 (Entscheid 17): Ohne PostgreSQL scheitern die Tests.
+  # Entscheid 17: Ohne PostgreSQL scheitern die Tests.
   # Jeder Job mit Tests startet darum das Abbild aus docker/postgres.
   TAFLUX_TEST_PG_URL: postgres://postgres:test@127.0.0.1:55432/taflux_test
 
@@ -38,7 +38,7 @@ permissions:
   packages: write
 
 jobs:
-  # Das Abbild der Test-Datenbank (Entscheid 18, 2026-11-20). pg_search wird
+  # Das Abbild der Test-Datenbank (Entscheid 18). pg_search wird
   # in Rust übersetzt und braucht 10 bis 30 Minuten. Darum baut dieser Job
   # nur, wenn es für den Inhalt von docker/postgres noch kein Abbild in der
   # GitHub Container Registry (GHCR) gibt; der Name des Abbilds trägt die

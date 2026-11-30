@@ -155,7 +155,7 @@ describe("classification confirmation is not trust", () => {
   });
 
   // Was: "survives a sidecar round-trip and is not inherited from defaults".
-  // Defaults no longer carry a classification at all (E11), so the second half
+  // Defaults no longer carry a classification at all (ADR 0068, point 11), so the second half
   // is now structural; what stays is that the stamp survives the header round
   // trip and that it is independent of the content confirmation.
   it("survives a header round-trip and is independent of the content confirmation", () => {
@@ -341,7 +341,7 @@ describe("disclosure is derived from the space, never configured alone", () => {
   });
 });
 
-describe("reranker consent: external only where the space says so (2026-11-15)", () => {
+describe("reranker consent: external only where the space says so", () => {
   it("is local by default, in every space including the most closed one", () => {
     const policy = parseTrustSpaces(POLICY_DOC);
     for (const space of policy.spaces) {
@@ -377,7 +377,7 @@ describe("reranker consent: external only where the space says so (2026-11-15)",
   });
 });
 
-describe("cloud_access (Schritt 11, 2026-11-20)", () => {
+describe("cloud_access (Schritt 11)", () => {
   const policy = (extra: string) =>
     parseTrustSpaces(`---
 type: schema

@@ -48,9 +48,9 @@ export function registerRelationTools(
         // The far end of an edge carries its title and, for an incoming
         // edge, the note its owner wrote: text of another bundle. An edge
         // whose far end lies in a bundle the asker may not read is left out
-        // (reader circle, 2026-11-17); a dangling edge has no far end and
-        // stays. Since 2026-11-18 (ADR 0017) an edge may point into any
-        // bundle, so such edges are common: the asker learns how many of
+        // (reader circle); a dangling edge has no far end and
+        // stays. An edge may point into any bundle (ADR 0017),
+        // so such edges are common: the asker learns how many of
         // which type were left out (`not_readable`), never their far end,
         // title or note. Existence is not a leak in the threat model.
         const reader = await readerView(ctx.fs, askerOf(ctx));
@@ -152,8 +152,8 @@ export function registerRelationTools(
     },
   );
 
-  // C4 and C5 (decided 2026-11-26,
-  // docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0): the role is
+  // C4 and C5 (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0): the
+  // role is
   // `confirmer`, not `maintainer`, and only an open edge is decided.
   reg(
     "settle_relation",

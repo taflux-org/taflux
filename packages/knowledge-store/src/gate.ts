@@ -47,7 +47,7 @@ import {
 } from "./bundles.js";
 
 /**
- * The commit gate (docs/entwurf/okf-nativ.md#tfx-9a228aa), run before every commit and as a CI
+ * The commit gate (ADR 0068, point 17), run before every commit and as a CI
  * job. In this order; every failure rejects:
  *
  *  0. path: `_views/**`, `schema/**`, `index.md`, `log.md` get the OKF
@@ -541,7 +541,7 @@ export function assertRelationVocabulary(
 }
 
 /*
- * Stage 2d, bundle visibility, is retired (ADR 0017, 2026-11-18). It allowed
+ * Stage 2d, bundle visibility, is retired (ADR 0017). It allowed
  * an edge only into the own bundle or an included one whose readers covered
  * the own, so that no edge pointed into nothing for some readers. Its reason
  * was that hiding such an edge and naming it were both wrong. Under the threat
@@ -712,7 +712,7 @@ export function assertDerivedMatch(
  * the gate runs inside the server, before the commit, and the server passes
  * this flag. A commit made outside the server (by hand, by a merge) is not
  * checked by this stage at all; that needs identities and a server-side hook,
- * which belong to the milestone with authentication (todo.md).
+ * which belong to the milestone with authentication.
  */
 export interface Authorship {
   actor: Actor;

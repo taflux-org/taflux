@@ -1,8 +1,8 @@
 # `delivery_omissions`: was nicht aus git kommt, wie es gesichert wird, Datenschutz
 
-Stand 2026-11-27: Was nach einem Neuaufbau gilt, ist entschieden (siehe
+Stand: Was nach einem Neuaufbau gilt, ist entschieden (siehe
 «Sicherung»); gebaut ist nichts. Der Abschnitt «Was bei einem Neuaufbau
-verloren geht» ist am selben Tag nach dem Code berichtigt. Aufgefallen bei der
+verloren geht» ist nach dem Code berichtigt. Aufgefallen bei der
 Frage, ob sich die Datenbanken vollständig aus git neu aufbauen lassen
 (ADR 0025: «jederzeit aus git neu aufzubauen»).
 
@@ -57,10 +57,9 @@ der dritte Punkt mit einem Wegwerf-Test belegt):
   liest `get_delivery_status` das Audit-Log und nicht die Tabelle
   (`tools/deliveries.ts`, ab Zeile 73). Das Ergebnis meldet dann immer
   «geprüft» (`checked: true`, Zeile 94), auch wenn im Log keine Zeile zur
-  Auslassung steht. Belegt mit einem Wegwerf-Test am 2026-11-27: Eine
+  Auslassung steht. Belegt mit einem Wegwerf-Test: Eine
   Auslieferung, für die nur die Zeile `delivery` im Log steht, meldet nach
-  einem Neustart `checked: true` und `withheld: 0`. Das ist derselbe Fehler
-  wie in `todo.md`, «Top 10 dringend», Punkt 6.
+  einem Neustart `checked: true` und `withheld: 0`. Das ist ein bekannter offener Fehler.
 - `get_delivery_status` ist nur für Menschen registriert, nicht an
   Endpunkten für Modelle (`tools/deliveries.ts`, Zeile 61). Ob ein Mensch
   es im Betrieb mit Docker überhaupt am Endpunkt des filternden Raums
@@ -77,7 +76,7 @@ wird»:
   `delivery_omissions` gibt es aber nur im Index eines filternden Raums,
   im Compose also in `taflux_cloud` auf `postgres-cloud`. Diesen Server
   sichert pgBackRest nicht (Kommentar in `compose.yaml` beim Dienst
-  `postgres-cloud`: «kein archive_mode»; geprüft am 2026-11-27). Ist diese
+  `postgres-cloud`: «kein archive_mode»). Ist diese
   Datenbank verloren, sind die Zahlen weg; weder pgBackRest noch ein
   **Neuaufbau aus `./bundle`** bringt sie zurück. Den Neuaufbau empfiehlt
   `betrieb-container.md` als den üblichen Weg («Meist unnötig: Fehlt der
@@ -87,9 +86,8 @@ wird»:
   Audit-Log unter `.taflux/audit/` im Bundle-Ordner und ist damit in der
   Sicherung, obwohl es nicht in git ist. Dort stehen die Kennungen der
   zurückgehaltenen Abschnitte; die Zahlen liessen sich daraus wieder
-  zählen. **Geprüft am 2026-11-27:** Der letzte Restic-Snapshot enthält
-  `/bundle/.taflux/audit/` mit allen Tagesdateien (2026-11-23 bis
-  2026-11-27), wie es `docker/backup/backup.sh` vorsieht (`restic backup
+  zählen. **Geprüft:** Der letzte Restic-Snapshot enthält
+  `/bundle/.taflux/audit/` mit allen Tagesdateien, wie es `docker/backup/backup.sh` vorsieht (`restic backup
   /bundle`, ohne Ausnahmen). Nicht gesichert ist das Docker-Volume
   `cloud-state` des Cloud-Endpunkts mit seinem eigenen Protokoll und den
   Zählanfragen (`count-requests.jsonl`, mit Anfragetexten).
@@ -101,7 +99,7 @@ Was nach einem Verlust der Datenbank gelten soll, war zu entscheiden:
    - vor einem Neuaufbau wird `delivery_omissions` mit `pg_dump -t`
      gesichert und danach zurückgespielt.
 
-   **Entschieden (Nutzer, 2026-11-27): die erste Variante.** Sie steht in
+   **Entschieden: die erste Variante.** Sie steht in
    `betrieb-container.md`, «Sichern und Wiederherstellen». ADR 0025 bleibt
    unverändert, weil ein ADR inhaltlich nicht nachgeführt wird. Die Zahlen
    sind ein Nachweis für Menschen, kein Wissen, und das Audit-Log hält das
@@ -120,19 +118,18 @@ nur mit einer Auslieferung verbinden, nicht mit einer Person.
 Zahlen entstehen, enthält den **Text der Anfrage** (`query`, bis 4000
 Zeichen). Ein Anfragetext kann Personendaten enthalten («Wie lange ist
 Frau Muster krankgeschrieben?»). Dasselbe gilt für das Audit-Log
-(`todo.md`, «Top 10 dringend», Punkt 5: ohne Aufbewahrungsfrist, mit
-Anfragetexten). Ein Recht auf Löschen (DSGVO, Schweizer DSG; die genauen Artikel und
+(ohne Aufbewahrungsfrist, mit Anfragetexten). Ein Recht auf Löschen (DSGVO, Schweizer DSG; die genauen Artikel und
 ob sie hier greifen, klärt eine Fachperson) beträfe darum diese Dateien,
 nicht die Tabelle.
 
 **Was nicht gesichert wird** (`betrieb-container.md`, «Was gesichert
-wird», seit 2026-11-27): Das Volume `cloud-state` des Cloud-Endpunkts
+wird»): Das Volume `cloud-state` des Cloud-Endpunkts
 hängt der Dienst `backup` nicht ein. Darin liegen sein Audit-Log mit den
 Zeilen `delivery` (mit Anfragetext) und `count-requests.jsonl`. Sie
 sichern hiesse: die Anfragetexte so lange aufbewahren, wie die Sicherung
 reicht (bei Restic nach `RESTIC_KEEP_*`). Darum gehört die Frage, ob
 `cloud-state` gesichert wird, zur Aufbewahrungsfrist unten und wird mit
-ihr entschieden, nicht vorher (Nutzer, 2026-11-27).
+ihr entschieden, nicht vorher.
 
 Zu klären (rechtlich, nicht technisch):
 

@@ -13,7 +13,6 @@ overrides:
   "remark-frontmatter>unified": "^11.0.5"
   "mdast-util-frontmatter>@types/mdast": "^4.0.4"
 
-# Packages whose install script may run. Until 2026-11-20 also better-sqlite3
-# (native build); SQLite is gone.
+# Packages whose install script may run.
 onlyBuiltDependencies:
   - esbuild

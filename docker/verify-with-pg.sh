@@ -1,21 +1,21 @@
 #!/bin/bash
-# Startet einen PostgreSQL fuer die Pruefung im Docker-Bau, fuehrt einen
-# Befehl aus und haelt PostgreSQL danach wieder an (entschieden 2026-11-20,
-# docs/entwurf/cloud-endpunkt-und-verzeichnis.md §1.3).
+# Starts a PostgreSQL for the check in the Docker build, runs a command and
+# stops PostgreSQL again afterwards
+# (docs/entwurf/cloud-endpunkt-und-verzeichnis.md §1.3).
 #
-# WARUM: Seit 2026-11-20 brauchen die Tests PostgreSQL (SQLite ist entfernt).
-# Die Stufe `verify` im Dockerfile laesst ein Abbild nur entstehen, wenn
-# alle Tests und die Leckversuche bestanden sind (docs/arbeitsweise.md#tfx-277dd97).
-# Dafuer laeuft sie auf dem PostgreSQL-Abbild aus docker/postgres, mit
-# pgvector, pg_search und pg_trgm, und dieses Skript startet die Datenbank
-# im selben RUN-Schritt wie die Tests: Jeder RUN-Schritt ist ein eigener
-# Prozess, ein Dienst aus einem frueheren Schritt laeuft nicht mehr.
+# WHY: the tests need PostgreSQL. The stage `verify` in the Dockerfile lets
+# an image come into being only when all tests and the leak attempts have
+# passed (docs/arbeitsweise.md#tfx-277dd97). So it runs on the PostgreSQL
+# image from docker/postgres, with pgvector, pg_search and pg_trgm, and
+# this script starts the database in the same RUN step as the tests: every
+# RUN step is a process of its own, a service from an earlier step is not
+# running any more.
 #
-# WER: nur der Docker-Bau. Die Datenbank liegt in /tmp, hoert nur auf
-# 127.0.0.1 und nimmt jede Verbindung ohne Passwort an (trust); sie lebt
-# nur so lange wie der Befehl und kommt nicht ins Abbild.
+# WHO: only the Docker build. The database lives in /tmp, listens only on
+# 127.0.0.1 and accepts every connection without a password (trust); it
+# lives only as long as the command and does not go into the image.
 #
-# Aufruf: verify-with-pg.sh "pnpm typecheck && pnpm lint && pnpm test"
+# Usage: verify-with-pg.sh "pnpm typecheck && pnpm lint && pnpm test"
 set -euo pipefail
 
 PGDATA_DIR=/tmp/taflux-verify-pg

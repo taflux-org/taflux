@@ -9,14 +9,11 @@ import {
 } from "./helpers.js";
 
 /**
- * The reader circle reaches the search (Meilenstein 5, 2026-11-16).
+ * The reader circle reaches the search (Meilenstein 5).
  *
- * Before: `readers` in a bundle manifest was checked when an inclusion or a
- * reference was committed, but `search_knowledge` returned sections from
- * every bundle — an agent found what a bundle declared readable by people
- * only. The demo promised the opposite ("Was ein Bundle nur dieser Gruppe
- * zeigt, liest kein Agent", in the roles of the older demo, removed
- * 2026-11-18).
+ * `search_knowledge` returns sections only from bundles the asker may
+ * read: an agent must not find what a bundle declared readable by people
+ * only.
  *
  * The principal is the server-set actor (`agent` / `human`) until people
  * sign in; the groups come from `schema/roles.md`.
@@ -125,10 +122,7 @@ describe("search_knowledge keeps to the reader circle", () => {
   });
 });
 
-// Until 2026-11-18: «an included bundle the asker may not read is shown,
-// not hidden (2026-11-17)». `projc` included `projd`; after `projd` was
-// narrowed, the agent's search named the gap (`unreadable_includes`).
-// Inclusions are retired (ADR 0017): `create_bundle` takes no `includes`,
+// There are no inclusions (ADR 0017): `create_bundle` takes no `includes`,
 // and a search has no gap of that kind to name. Asserted the other way
 // round: the field is never written, and an `includes` argument creates
 // nothing that would reach another bundle. Edges into unreadable bundles
@@ -143,7 +137,7 @@ describe("inclusions are retired: no `unreadable_includes`, and `create_bundle` 
           path,
           readers: ["everyone"],
           maintainers: ["everyone"],
-          // Sent as a client written before 2026-11-18 would.
+          // Sent as an older client would.
           ...(path === "projc" ? { includes: ["projd"] } : {}),
         },
       });

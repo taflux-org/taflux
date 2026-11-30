@@ -24,17 +24,16 @@ export class GitTreeFileSystem implements FileSystemPort {
   private tree: Promise<{ paths: string[]; blobs: Map<string, string> }> | undefined;
   /**
    * The paths sorted, once per view. `listFiles` is called several times
-   * in every pass (count, notes, manifests, bundle map); until 2026-11-29
-   * each call sorted the whole list again (100 000 paths at 100 000 notes).
+   * in every pass (count, notes, manifests, bundle map); sorting the whole
+   * list again in each call would sort 100 000 paths at 100 000 notes.
    */
   private sorted: string[] | undefined;
   private readonly cache = new Map<string, Promise<string | null>>();
   /**
    * Blob ids asked for path by path or folder by folder (ADR 0066), before
    * or without the whole list: `null` for a path the commit does not have.
-   * A small pass needs a few files and folders; until ADR 0066 every pass
-   * listed every file of the commit (+22 ms per pass at 100 000 notes, and
-   * growing with them).
+   * A small pass needs a few files and folders; listing every file of the
+   * commit would cost +22 ms per pass at 100 000 notes, and grow with them.
    */
   private readonly known = new Map<string, string | null>();
   /** Folders listed on their own, with their files (sorted). */

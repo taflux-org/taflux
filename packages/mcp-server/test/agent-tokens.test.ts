@@ -14,7 +14,7 @@ import {
 import { startFakeIdp, type FakeIdp } from "./fake-idp.js";
 
 /**
- * Block 6, way A (decided 2026-11-17, after the Keycloak test of Block 4):
+ * Block 6, way A (after the Keycloak test of Block 4):
  * an agent endpoint takes the access tokens of the customer's IdP and
  * checks them itself. Before: an agent endpoint knew persons only from
  * Dev-Login tokens, and refused to start with `TAFLUX_AUTH=oidc`.
@@ -196,7 +196,7 @@ describe("an agent endpoint checks the IdP's tokens", () => {
     expect(await call(await idp.accessToken("u-anna", audience))).toBe(200);
   });
 
-  // Rauthy names its issuer with a trailing slash (Block 4, 2026-11-17).
+  // Rauthy names its issuer with a trailing slash (Block 4).
   // Before, taflux refused to start with it; now one trailing slash is the
   // only difference allowed, and tokens must carry the issuer as named.
   it("takes an issuer with a trailing slash, and then wants it in the token", async () => {
@@ -225,8 +225,7 @@ describe("an agent endpoint checks the IdP's tokens", () => {
 
   /**
    * ADR 0012: only this endpoint counts as recipient. Rauthy always adds
-   * the app (client id); with `default_aud` it adds this endpoint too
-   * (test 2026-11-17). A list of further apps was removed the same day.
+   * the app (client id); with `default_aud` it adds this endpoint too.
    */
   it("refuses a token whose recipient is only the app, takes one that also names this endpoint", async () => {
     await listen();
@@ -238,7 +237,7 @@ describe("an agent endpoint checks the IdP's tokens", () => {
     expect(
       await v.personFor(await idp.accessToken("u-anna", "taflux-claude")),
     ).toBe(null);
-    // Rauthy with default_aud: the app and this endpoint (test 2026-11-17).
+    // Rauthy with default_aud: the app and this endpoint.
     expect(
       (
         await v.personFor(

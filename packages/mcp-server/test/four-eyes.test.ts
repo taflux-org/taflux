@@ -13,7 +13,7 @@ import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
 import { pseudonymOf } from "../src/attribution.js";
 
 /**
- * The four-eyes principle per bundle (ADR 0019, decided 2026-11-18), on the
+ * The four-eyes principle per bundle (ADR 0019), on the
  * demo «Ingenieurbüro».
  *
  *  - Every change of a section's content (text, title, classification)
@@ -24,7 +24,7 @@ import { pseudonymOf } from "../src/attribution.js";
  *  - Saving and confirming in one step is refused there.
  *  - When the record is missing, no longer matches the content, or the file
  *    has uncommitted changes, nobody is known as the author for sure, and
- *    every confirmation is refused (fail-closed; decided 2026-11-18: there
+ *    every confirmation is refused (fail-closed: there
  *    is no «older than the rule»).
  *
  * In the demo `brandschutz` is changed by `sicherheit` (Thomas) and
@@ -245,7 +245,7 @@ describe("without the four-eyes principle", () => {
   });
 });
 
-describe("with git_author: role (decided 2026-11-18)", () => {
+describe("with git_author: role", () => {
   it("the record names a pseudonym, not the person, and the check still knows her", async () => {
     ok(await call(PETRA, "set_accountability", { git_author: "role" }));
     await fourEyes(true);

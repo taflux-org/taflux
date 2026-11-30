@@ -39,17 +39,15 @@ import { loadVocabulary } from "../src/operations/write-path.js";
 
 import { KGI_ALL } from "./helpers.js";
 /**
- * The index service (indexer) against real databases (entwurf §7a, decided
- * 2026-11-14, built 2026-11-16).
+ * The index service (indexer) against real databases (entwurf §7a).
  *
  * Runs only with `TAFLUX_TEST_PG_URL` naming a PostgreSQL 18 with pgvector
- * and pg_search where the user may create databases. Since 2026-11-20
- * (Entscheid 17) the suite fails without one; until then it was skipped.
+ * and pg_search where the user may create databases. Without one the
+ * suite fails (Entscheid 17).
  *
  * Every test gets two fresh databases, one per trust space of the demo
  * (`local`, the most closed; `cloud`, filtering), and a copy of the demo
- * tree «Ingenieurbüro» (built once per run, kgi-tree.global-setup.ts; until
- * 2026-11-18 the older demo, `docs/example-repo`).
+ * tree «Ingenieurbüro» (built once per run, kgi-tree.global-setup.ts).
  */
 
 const PG_URL = testPgUrl();
@@ -253,10 +251,9 @@ describe("index service (TAFLUX_TEST_PG_URL)", () => {
     expect(text).toMatch(/docs_b_[0-9a-f]{16}_id_title_section_id_body_idx/);
     // Through pg_search, in either of its two plans: an index scan with its
     // operator (`::paradedb.searchqueryinput`), or its own scan
-    // (`Custom Scan (ParadeDB Base Scan)`). Until 2026-11-29 this asked for
-    // the lower-case word, which only the first has; since the indexes of an
-    // empty database are built after loading (ADR 0058) the planner takes
-    // the second for the first pass of this test.
+    // (`Custom Scan (ParadeDB Base Scan)`). The indexes of an empty database
+    // are built after loading (ADR 0058), so the planner takes the second
+    // for the first pass of this test.
     expect(text).toMatch(/paradedb/i);
   });
 
@@ -317,13 +314,12 @@ describe("index service (TAFLUX_TEST_PG_URL)", () => {
     }
   });
 
-  // §8, rule 1 of docs/entwurf/cloud-endpunkt-und-verzeichnis.md (decided
-  // 2026-11-20): only git is the truth; every row in a database is derived
+  // §8, rule 1 of docs/entwurf/cloud-endpunkt-und-verzeichnis.md: only git is
+  // the truth; every row in a database is derived
   // and may be thrown away at any time. That only holds if reading
-  // everything anew gives the same rows as reading commit after commit.
-  // Until 2026-11-20 each way was tested on its own, never their equality
-  // (finding of 2026-11-19): an incremental pass that forgot to remove a
-  // row, or kept an old edge, stayed green.
+  // everything anew gives the same rows as reading commit after commit:
+  // tested apart, an incremental pass that forgets to remove a row, or
+  // keeps an old edge, stays green.
   it("rebuilt from scratch gives the same rows as read commit by commit (rule 1)", async () => {
     const snapshot = async (url: string) => {
       const docs = await query<{ r: string }>(
@@ -372,8 +368,8 @@ describe("index service (TAFLUX_TEST_PG_URL)", () => {
     }
   });
 
-  // Step 5 of docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-4e06a1b (, decided
-  // 2026-11-20): the metadata an endpoint without the folder needs, in a
+  // Step 5 of docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-4e06a1b: the
+  // metadata an endpoint without the folder needs, in a
   // table of every database, by a fixed list. Both halves: exactly the
   // list goes in (the useful side), and what is not on it stays out — a
   // note under schema/ and the field `admins` (the safe side).
@@ -414,8 +410,7 @@ describe("index service (TAFLUX_TEST_PG_URL)", () => {
         ...manifests,
       ].sort();
       const head = git("rev-parse HEAD");
-      // The most closed space's endpoints have the folder: no copy there
-      // (decided 2026-11-22; until then every database had it).
+      // The most closed space's endpoints have the folder: no copy there.
       expect(await metaRows(dbs.local)).toEqual([]);
       for (const url of [dbs.cloud]) {
         const rows = await metaRows(url);
@@ -527,7 +522,7 @@ describe("index service (TAFLUX_TEST_PG_URL)", () => {
     }
   });
 
-  // Aufgabe B (2026-11-23): a check every 10 s wrote a line each time, also
+  // Aufgabe B: a check every 10 s wrote a line each time, also
   // with nothing to do. Both halves together: a pass with nothing to do
   // writes no line, and a pass that reads a commit still writes its line
   // (otherwise «quiet» could be reached by writing no line at all).
@@ -556,10 +551,8 @@ describe("index service (TAFLUX_TEST_PG_URL)", () => {
     }
   });
 
-  // Until 2026-11-20 this compared the service's count with a cloud endpoint
-  // that built the closed index itself, the way before the service. That
-  // way is gone (no endpoint builds an index); the claim that stays: the
-  // endpoint passes the service's count on unchanged, and the ids of the
+  // No endpoint builds an index: the endpoint passes the service's count
+  // on unchanged, and the ids of the
   // withheld sections stay in the service's log, never in the endpoint's.
   it("the withheld count comes from the service, reaches the endpoint unchanged; the ids stay in the service's log", async () => {
     const audit = new MemoryAudit();

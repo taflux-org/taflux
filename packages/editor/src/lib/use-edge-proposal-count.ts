@@ -3,9 +3,9 @@ import { useEffect, useState } from "react";
 import type { Adapter } from "./adapter.js";
 
 /**
- * How many links the person may decide (C5, decided 2026-11-26,
+ * How many links the person may decide (C5,
  * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0): for the start
- * page's line «Verknüpfungen zu bestätigen». Asked again with the lists
+ * page's line «Kanten zu bestätigen». Asked again with the lists
  * (`reload`). 0 when the server refuses or does not know the tool (an
  * older server): then the line is not shown, as for someone with nothing
  * to decide.

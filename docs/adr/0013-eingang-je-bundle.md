@@ -110,7 +110,7 @@ den Leserkreis schon über das Bundle ein (ADR 0009, ADR 0010).
 
 ## References
 
-- Ausführlicher Bauplan: [`entwurf/eingang-je-bundle.md`](../entwurf/eingang-je-bundle.md)
+- Ausführlicher Bauplan: [`graveyard/entwurf/eingang-je-bundle.md`](../graveyard/entwurf/eingang-je-bundle.md)
 - Code: `packages/mcp-server/src/operations/inbox.ts` (`resolvePlacement`,
   `isInboxFile`, `inboxRoot`), `operations/create-section.ts`,
   `operations/import-note.ts`, `operations/review-queue.ts`,
@@ -121,5 +121,5 @@ den Leserkreis schon über das Bundle ein (ADR 0009, ADR 0010).
   `packages/editor/test/new-note.test.tsx`,
   `packages/editor/test/inbox-filing.test.tsx`
 - Befund und Entscheid: [`entwurf/demo-ingenieurbuero.md`](../entwurf/demo-ingenieurbuero.md) (Abschnitt
-  zum Eingang), `docs/uebergabe/todo.md`
+  zum Eingang)
 - ADR 0009, ADR 0010, ADR 0011

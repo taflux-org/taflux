@@ -1,6 +1,6 @@
 # Erweiterung: Gruppen über Microsoft Graph nachfragen (Entra ID)
 
-*Notiz 2026-11-17, nicht eingeplant. Wird gebraucht, falls der erste Kunde
+*Notiz, nicht eingeplant. Wird gebraucht, falls der erste Kunde
 Microsoft Entra ID nutzt und einzelne Personen sehr vielen Gruppen
 angehören. Bezug: `graveyard/entwurf-meilenstein-5-v1.md` §4.5, Punkt 2.*
 

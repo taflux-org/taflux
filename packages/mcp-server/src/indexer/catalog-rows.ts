@@ -43,7 +43,7 @@ export function catalogNoteFor(
   /** The text parsed already (`parseDocument(md)`), if at hand. */
   parsedAlready?: ParsedDocument,
 ): CatalogNote {
-  // Parsed once (Schritt 10, 2026-11-21: four times before, 2.4 ms a
+  // Parsed once (Schritt 10: four times before, 2.4 ms a
   // note): the addressable view, the text past taflux and the review
   // facts all come from this.
   const parsed = parsedAlready ?? parseDocument(md);
@@ -71,13 +71,13 @@ export function catalogNoteFor(
     seen.add(s.id);
     const state = note.sections.find((x) => x.id === s.id);
     // The section's own review interval, or its note's: never the
-    // vocabulary's default for the type (decided 2026-11-22, ADR 0034).
+    // vocabulary's default for the type (ADR 0034).
     // That default is added where it is asked for; so a change to the
     // vocabulary changes no row here, and nothing is read again.
     const interval = state ? reviewIntervalOf(state, note, undefined, undefined) : undefined;
     const d = deriveSection(state ?? {}, s.body, interval);
     // The latest human confirmation by time, as derive.ts takes it
-    // (`last_reviewed`). Until Schritt 10 (2026-11-21) the last line of the
+    // (`last_reviewed`). Until Schritt 10 the last line of the
     // list: the same as long as the server appends, but not after a list
     // edited by hand or joined in a git merge, and the editor's filter
     // «confirmed before» and «last confirmed» go by the time.
@@ -122,8 +122,7 @@ export function catalogNoteFor(
       has_proposals: (state?.proposed_changes?.length ?? 0) > 0,
       origin: state?.origin ?? null,
       // Where the rule holds (ADR 0036): the bundle's, as ruleScopeOf
-      // takes it. Until 2026-11-27 a section's own came first (ADR 0049,
-      // point 2; layout 9).
+      // takes it (ADR 0049, point 2; layout 9).
       scope: bundle?.scope ?? "shared",
     });
     for (const e of edgesOfSection(
@@ -155,9 +154,7 @@ export function catalogNoteFor(
   return {
     path,
     bundle_id: bundle?.bundle_id ?? "",
-    // As list_notes names it (since Schritt 10); until then the header's
-    // title, else the first section's, else the file name, which the
-    // editor never showed.
+    // As list_notes names it (Schritt 10).
     title: titleOf(path, doc),
     own_title: typeof doc.frontmatter["title"] === "string" &&
       doc.frontmatter["title"].trim() !== "",
