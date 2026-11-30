@@ -149,6 +149,7 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0059](0059-kleiner-lauf-nur-ueber-die-betroffenen-notizen.md) | Der kleine Lauf fragt nur nach den Notizen und Abschnitten, die ein Schreibvorgang betrifft | Accepted |
 | [0060](0060-bundle-karte-am-letzten-commit-und-git-fuer-viele-dateien.md) | Manifeste und Rollen gelten am letzten Commit; der Schreibvorgang listet nur sein Bundle; git für viele Dateien | Accepted |
 | [0061](0061-den-baum-eines-commits-einmal-listen.md) | Den Baum eines Commits einmal je Lauf listen; ein Schreibvorgang listet nur den Ordner seines Bundles | Accepted |
+| [0062](0062-commit-ohne-den-index-von-git.md) | taflux committet ohne den Index von git und hält dabei dessen Sperre selbst | Accepted |
 
 ## Quellen zur Form
 

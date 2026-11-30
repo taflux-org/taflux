@@ -1,11 +1,9 @@
 import { execFile } from "node:child_process";
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { promisify } from "node:util";
 import { parseDocument as parseYamlDoc } from "yaml";
 
 import { BundleFileSystem } from "./fs-adapter.js";
-import { SystemGit } from "./git-adapter.js";
+import { SystemGit, headFromDotGit } from "./git-adapter.js";
 import { GitTreeFileSystem } from "./indexer/git-tree-fs.js";
 
 import { oncePerCall, withReadOnlyCall } from "./per-call.js";
@@ -160,7 +158,7 @@ const committedMaps = new Map<string, { commit: string; map: Promise<BundleMap> 
 const execFileP = promisify(execFile);
 
 async function committedBundleMap(root: string): Promise<BundleMap | undefined> {
-  const head = await headOf(root);
+  const head = await headFromDotGit(root);
   if (!head) return undefined;
   const kept = committedMaps.get(root);
   if (kept?.commit === head) return kept.map;
@@ -184,36 +182,6 @@ async function committedBundleMap(root: string): Promise<BundleMap | undefined> 
     if (committedMaps.get(root) === entry) committedMaps.delete(root);
   });
   return map;
-}
-
-/**
- * The commit HEAD names, read from `.git` without a git process (a write
- * asks several times; `git rev-parse` costs 15 ms each). Undefined when
- * `.git` is not a folder here, HEAD names no commit yet, or the layout is
- * not the plain one (then the disk is read, as before).
- */
-async function headOf(root: string): Promise<string | undefined> {
-  const dotGit = join(root, ".git");
-  try {
-    const head = (await readFile(join(dotGit, "HEAD"), "utf8")).trim();
-    if (/^[0-9a-f]{40,64}$/.test(head)) return head;
-    const ref = /^ref: (refs\/[^\s]+)$/.exec(head)?.[1];
-    if (!ref) return undefined;
-    try {
-      const sha = (await readFile(join(dotGit, ref), "utf8")).trim();
-      if (/^[0-9a-f]{40,64}$/.test(sha)) return sha;
-    } catch {
-      // not a loose ref: look in packed-refs
-    }
-    const packed = await readFile(join(dotGit, "packed-refs"), "utf8").catch(() => "");
-    for (const line of packed.split("\n")) {
-      const [sha, name] = line.split(" ");
-      if (name === ref && sha && /^[0-9a-f]{40,64}$/.test(sha)) return sha;
-    }
-    return undefined;
-  } catch {
-    return undefined;
-  }
 }
 
 async function readBundleMap(fs: FileSystemPort): Promise<BundleMap> {
