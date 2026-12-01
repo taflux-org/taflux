@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 70 1200 910" width="1200" height="910" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" role="img" aria-labelledby="t1 d1">
+<title id="t1">Scenario 1 — one person, a trustworthy AI and the editor</title>
+<desc id="d1">One server: the indexer reads Git and writes the database; one MCP endpoint serves the AI and the Markdown editor.</desc>
+
+<defs>
+  <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0,0 L10,5 L0,10 z" fill="#0E7490"/></marker>
+  <marker id="arrow-x" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0,0 L10,5 L0,10 z" fill="#EA580C"/></marker>
+  <marker id="dot" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6">
+    <circle cx="5" cy="5" r="4" fill="#9CA3AF"/></marker>
+  <symbol id="i-git" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+    <circle cx="6" cy="5" r="2.4"/><circle cx="6" cy="19" r="2.4"/><circle cx="18" cy="8" r="2.4"/>
+    <path d="M6 7.4v9.2M18 10.4c0 4-6 3.6-11 6.6"/></g></symbol>
+  <symbol id="i-indexer" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+    <ellipse cx="9" cy="5" rx="6" ry="2.4"/><path d="M3 5v10c0 1.3 2.7 2.4 6 2.4M15 5v4"/><path d="M3 10c0 1.3 2.7 2.4 6 2.4"/>
+    <circle cx="16" cy="15" r="3.6"/><path d="M18.6 17.6L22 21"/></g></symbol>
+  <symbol id="i-plug" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9 2v5M15 2v5"/><rect x="5" y="7" width="14" height="7" rx="2"/><path d="M12 14v3a4 4 0 0 1-4 4H6"/></g></symbol>
+  <symbol id="i-cloudai" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M7 19h10.5a4.5 4.5 0 0 0 .6-8.96A6 6 0 0 0 6.4 9.2 5 5 0 0 0 7 19z"/>
+    <path d="M12 10.5v5M9.5 13h5"/></g></symbol>
+  <symbol id="i-localai" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+    <rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/>
+    <path d="M9 2.5V6M15 2.5V6M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5"/></g></symbol>
+  <symbol id="i-db" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2">
+    <ellipse cx="12" cy="5" rx="7.5" ry="2.8"/><path d="M4.5 5v14c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V5"/><path d="M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></g></symbol>
+  <symbol id="i-markdown" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="1.5" y="5" width="21" height="14" rx="2.5"/><path d="M5.5 15V9l2.5 3 2.5-3v6"/><path d="M16.5 9v6M14.5 13l2 2 2-2"/></g></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 2.5l8 3v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10v-6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></g></symbol>
+  <symbol id="i-idcard" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+    <rect x="2" y="5" width="20" height="14" rx="2.5"/><circle cx="8" cy="11" r="2.2"/><path d="M4.8 16.2c.7-1.6 1.9-2.4 3.2-2.4s2.5.8 3.2 2.4M14 10h5M14 13.5h4"/></g></symbol>
+  <symbol id="g-key" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+    <circle cx="8" cy="12" r="4"/><path d="M12 12h9M17.5 12v3.5M21 12v2.5"/></g></symbol>
+  <symbol id="g-token" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10.5h10M7 14h6"/></g></symbol>
+  <symbol id="g-funnel" viewBox="0 0 24 24"><path d="M3 4h18l-7 8.5v6.5l-4 2v-8.5z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-person" viewBox="0 0 24 24"><g fill="currentColor">
+    <circle cx="12" cy="7" r="4.2"/><path d="M3.5 22c0-5 3.8-8.5 8.5-8.5s8.5 3.5 8.5 8.5z"/></g></symbol>
+  <symbol id="i-server" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2">
+    <rect x="3" y="3" width="18" height="7" rx="1.5"/><rect x="3" y="14" width="18" height="7" rx="1.5"/></g>
+    <g fill="currentColor"><circle cx="7" cy="6.5" r="1.2"/><circle cx="7" cy="17.5" r="1.2"/></g></symbol>
+</defs>
+<rect y="70" width="1200" height="910" rx="16" fill="#F7F8FA"/>
+<rect x="375" y="230" width="813" height="520" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="6 5"/>
+<use href="#i-server" x="389" y="241" width="20" height="20" style="color:#6B7280"/>
+<text x="417" y="257" font-size="13" font-weight="600" fill="#6B7280" text-anchor="start">Server</text>
+<rect x="1010" y="435.0" width="168" height="60" rx="10" fill="#ECFEFF" stroke="#0E7490" stroke-width="1.6"/>
+<use href="#i-git" x="1022" y="451" width="28" height="28" style="color:#0E7490"/>
+<text x="1060" y="462" font-size="14" font-weight="600" fill="#0E7490" text-anchor="start">Git</text>
+<text x="1060" y="480" font-size="12" font-weight="400" fill="#6B7280" text-anchor="start">repository</text>
+<rect x="805" y="435.0" width="168" height="60" rx="10" fill="#ECFEFF" stroke="#0E7490" stroke-width="1.6"/>
+<use href="#i-indexer" x="817" y="451" width="28" height="28" style="color:#0E7490"/>
+<text x="855" y="462" font-size="14" font-weight="600" fill="#0E7490" text-anchor="start">Indexer</text>
+<text x="855" y="480" font-size="12" font-weight="400" fill="#6B7280" text-anchor="start">filters</text>
+<path d="M1010,465 L977,465" fill="none" stroke="#0E7490" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="608" y="435.0" width="130" height="60" rx="10" fill="#FEFCE8" stroke="#A16207" stroke-width="1.6"/>
+<use href="#i-db" x="620" y="451" width="28" height="28" style="color:#A16207"/>
+<text x="658" y="462" font-size="14" font-weight="600" fill="#A16207" text-anchor="start">Database</text>
+<text x="658" y="480" font-size="12" font-weight="400" fill="#6B7280" text-anchor="start">all</text>
+<path d="M805,465 L742,465" fill="none" stroke="#0E7490" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="400" y="435.0" width="168" height="60" rx="10" fill="#EEF2FF" stroke="#4338CA" stroke-width="1.6"/>
+<use href="#i-plug" x="412" y="451" width="28" height="28" style="color:#4338CA"/>
+<text x="450" y="462" font-size="14" font-weight="600" fill="#4338CA" text-anchor="start">MCP endpoint</text>
+<text x="450" y="480" font-size="12" font-weight="400" fill="#6B7280" text-anchor="start">for AI &amp; editor</text>
+<path d="M608,465 L572,465" fill="none" stroke="#0E7490" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="160" y="375.0" width="160" height="60" rx="10" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.6"/>
+<use href="#i-shield" x="172" y="391" width="28" height="28" style="color:#0F766E"/>
+<text x="210" y="402" font-size="14" font-weight="600" fill="#0F766E" text-anchor="start">Trustworthy AI</text>
+<text x="210" y="420" font-size="12" font-weight="400" fill="#6B7280" text-anchor="start">e.g. a local model</text>
+<rect x="160" y="495.0" width="160" height="60" rx="10" fill="#FDF2F8" stroke="#BE185D" stroke-width="1.6"/>
+<use href="#i-markdown" x="172" y="511" width="28" height="28" style="color:#BE185D"/>
+<text x="210" y="522" font-size="14" font-weight="600" fill="#BE185D" text-anchor="start">Editor</text>
+<text x="210" y="540" font-size="12" font-weight="400" fill="#6B7280" text-anchor="start">Markdown</text>
+<path d="M326,405 L354,405 L394,455" fill="none" stroke="#9CA3AF" stroke-width="1.8" stroke-linejoin="round" marker-start="url(#dot)" marker-end="url(#dot)"/>
+<path d="M326,525 L354,525 L394,475" fill="none" stroke="#9CA3AF" stroke-width="1.8" stroke-linejoin="round" marker-start="url(#dot)" marker-end="url(#dot)"/>
+<use href="#i-person" x="50" y="439" width="40" height="40" style="color:#374151"/>
+<text x="70" y="495" font-size="13" font-weight="600" fill="#374151" text-anchor="middle">User</text>
+<line x1="98" y1="455" x2="154" y2="405" stroke="#9CA3AF" stroke-width="1.8" marker-start="url(#dot)" marker-end="url(#dot)"/>
+<line x1="98" y1="475" x2="154" y2="525" stroke="#9CA3AF" stroke-width="1.8" marker-start="url(#dot)" marker-end="url(#dot)"/>
+<path d="M70,952 L30,952" stroke="#0E7490" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="78" y="956" font-size="12" font-weight="400" fill="#6B7280" text-anchor="start">data path (the indexer writes, the endpoint reads)</text>
+<line x1="400" y1="952" x2="440" y2="952" stroke="#9CA3AF" stroke-width="1.8" marker-start="url(#dot)" marker-end="url(#dot)"/>
+<text x="448" y="956" font-size="12" font-weight="400" fill="#6B7280" text-anchor="start">uses</text>
+<text x="30" y="975" font-size="9.5" font-weight="400" fill="#6B7280" text-anchor="start">Claude is a trademark of Anthropic PBC. Ollama is a trademark of its owner.</text>
+</svg>
