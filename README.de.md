@@ -23,16 +23,16 @@ Browser, ohne git zu kennen.
 
 ## Im Vergleich
 
-| | Obsidian | Notion | taflux |
-| --- | --- | --- | --- |
-| **Für** | die Notizen einer Person | den Arbeitsbereich eines Teams | das Wissen einer Firma, für Menschen und Agenten |
-| **Wo es liegt** | Markdown-Dateien auf deinem Rechner | in der Cloud von Notion | Markdown in git, auf deinem eigenen Server |
-| **Agenten** | über Plugins der Community | offizieller MCP-Server | MCP eingebaut; Agenten schreiben, Menschen bestätigen |
-| **Was eine Notiz über sich weiss** | – | Versionen der Seite | je Abschnitt: gilt es noch?, von wem und wann bestätigt, wie vertraulich |
-| **Verknüpfungen** | Links und ein Graph | Relationen zwischen Datenbanken | Kanten mit Bedeutung und Folgen: Ein Widerspruch hält das Bestätigen an, bis jemand ihn auflöst |
-| **Prüfung** | – | Rechte je Seite | Rollen je Bundle, Vier-Augen-Prinzip |
-| **Stärken** | schnell, Plugins, offline | ausgereift, für alle einfach | Vertrauen und Vertraulichkeit je Abschnitt |
-| **Schwächen** | keine Prüfung, keine Rollen | die Daten liegen in fremder Cloud | früh; schlichterer Editor; du betreibst es selbst |
+|                                    | Obsidian | Notion | taflux                                                                           |
+|------------------------------------| --- | --- |----------------------------------------------------------------------------------|
+| **Für**                            | die Notizen einer Person | den Arbeitsbereich eines Teams | das Wissen einer Firma, für Menschen und Agenten                                 |
+| **Wo es liegt**                    | Markdown-Dateien auf deinem Rechner | in der Cloud von Notion | Markdown in git, auf deinem eigenen Server                                       |
+| **KI Agenten**                     | über Plugins der Community | offizieller MCP-Server | MCP eingebaut; Agenten schreiben, Menschen bestätigen                            |
+| **Was eine Notiz über sich weiss** | – | Versionen der Seite | je Abschnitt: gilt es noch?, von wem und wann bestätigt, wie vertraulich         |
+| **Verknüpfungen**                  | Links und ein Graph | Relationen zwischen Datenbanken | Kanten mit Bedeutung und Folgen: Widersprüche blockieren, bis jemand sie auflöst |
+| **Prüfung**                        | – | Rechte je Seite | Rollen je Bundle, Vier-Augen-Prinzip                                             |
+| **Stärken**                        | schnell, Plugins, offline | ausgereift, für alle einfach | Vertrauen und Vertraulichkeit je Abschnitt                                       |
+| **Schwächen**                      | keine Prüfung, keine Rollen | die Daten liegen in fremder Cloud | pre-alpha status; einfacher Editor; nur selbst gehostet                          |
 
 **Stand:** früh; noch nirgends im Betrieb.
 
