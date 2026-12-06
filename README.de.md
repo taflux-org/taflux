@@ -21,6 +21,24 @@ Browser, ohne git zu kennen.
   Knowledge Format (OKF) v0.2. Ein Export entfernt, was der Empfänger nicht
   sehen darf; er übersetzt nichts.
 
+## In Aktion
+
+**Überblick: Claude über MCP und der Roundtrip im Editor** (gut 2 Minuten)\
+Ein Agent (Claude) liest und schreibt über MCP in die Wissensbasis; ein
+Mensch prüft die Änderung im Editor und bestätigt sie.
+
+<video src="docs/assets/claude-roundtrip2.mp4" controls muted playsinline width="100%"></video>
+
+[Video ansehen: `claude-roundtrip2.mp4`](docs/assets/claude-roundtrip2-small.mp4)
+
+**Beispiel: einen Widerspruch auflösen** (gut 1½ Minuten)\
+Zwei Abschnitte sagen Verschiedenes. Die Kante «Widerspruch» blockiert die
+Bestätigung, bis jemand entscheidet, was gilt.
+
+<video src="docs/assets/widerspruch.mp4" controls muted playsinline width="100%"></video>
+
+[Video ansehen: `widerspruch.mp4`](docs/assets/widerspruch-small.mp4)
+
 ## Im Vergleich
 
 |                                    | Obsidian | Notion | taflux                                                                           |
