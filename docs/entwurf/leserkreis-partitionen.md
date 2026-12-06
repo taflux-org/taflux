@@ -1,12 +1,12 @@
 # Entwurf: Partitions nach Leserkreis
 
 *Entwurf vom 2026-11-30, aus dem Gespräch mit dem Nutzer. Folgt auf
-[ADR 0068](../adr/0068-planungsgroesse-1-000-000-notizen-gemessen.md),
+[ADR 0070](../adr/0070-planungsgroesse-1-000-000-notizen-gemessen.md),
 «Befund 1: Die beiden Ranglisten einer Suche über viele Partitions», und
 auf den Micro-Benchmark in
 [`mikro-benchmarks-datenbank.md`](mikro-benchmarks-datenbank.md#tfx-3b9e2d4).
-Nichts gebaut, nichts entschieden; die offenen Fragen stehen am Ende. Der
-Entscheid kommt danach in einen ADR, der
+Nichts gebaut. Die Fragen am Ende sind entschieden bis auf Frage 4, die
+noch besprochen wird. Die Entscheide kommen danach in einen ADR, der
 [ADR 0008](../adr/0008-partitionierung-nach-bundle.md) ablösen würde.*
 
 <a id="tfx-f785909"></a>
@@ -18,7 +18,7 @@ einem Spaltenwert in Partitions, also Teiltabellen; ADR 0008). Eine Suche
 fragt in jeder Partition, deren Bundle die Person lesen darf, einen
 BM25-Index (Volltextsuche) und einen HNSW-Index (Vector Search). Wer
 1 000 Bundles lesen darf, wartet bei 1 000 000 Notizen 5,7 s auf eine
-Suche (ADR 0068).
+Suche (ADR 0070).
 
 Der Micro-Benchmark (Ergebnis in
 [`mikro-benchmarks-datenbank.md`](mikro-benchmarks-datenbank.md#tfx-3b9e2d4))
@@ -197,7 +197,7 @@ in `roadmap-2026-12.md` im Projektordner).
 - **`hnsw.ef_search`**: eigener Auftrag (Abschnitt 7).
 - **Benannte Leserkreise** in der Oberfläche: nur, wenn der Zähler zeigt,
   dass Teilmengen viele Partitions erzeugen (Abschnitt 3).
-- **Die anderen beiden Befunde aus ADR 0068** (die anderen Enden der Kanten
+- **Die anderen beiden Befunde aus ADR 0070** (die anderen Enden der Kanten
   in allen Partitions; Kante in ein anderes Bundle): hängen ebenfalls an
   der Zahl der Partitions und werden nach diesem Entscheid neu angesehen.
 
@@ -230,36 +230,44 @@ Aufteilung gilt:
   im Bestand eines Kunden.
 
 <a id="tfx-a72eecf"></a>
-## 10. Offene Fragen
+## 10. Fragen und Entscheide
 
-Jede mit Empfehlung; entschieden ist noch keine.
+Entschieden hat der Nutzer; Frage 4 ist offen und wird besprochen.
 
-1. **Partitions nach Leserkreis statt nach Bundle?** Empfehlung: ja.
+1. **Partitions nach Leserkreis statt nach Bundle?** Entschieden: ja.
 2. **Schlüssel: die sortierte Liste `readers`, ohne Auflösung in
-   Personen?** Empfehlung: ja (Abschnitt 3).
-3. **Bauweise a) oder b)?** Empfehlung: b), eine neue Spalte `readers_key`
-   (Abschnitt 4).
-4. **Suche in einem Bundle immer über den exakten Weg?** Empfehlung: ja;
-   die Grenze, ab der ein Bundle dafür zu gross ist, im Bau messen.
-5. **Wie eine Person in `readers` steht.** Empfehlung: eine eigene
-   Schreibweise wie `person:<Kennung>` mit der unveränderlichen Kennung aus
-   dem IdP, nicht der E-Mail-Adresse (sie kann sich ändern). Die Prüfung,
-   wer lesen darf, ist eine heikle Stelle; die Änderung an `personMayRead`
-   wird vor dem Bau einzeln vorgelegt.
-6. **Wann der persönliche Bereich entsteht.** Empfehlung: erst auf Wunsch
+   Personen?** Entschieden: ja (Abschnitt 3).
+3. **Bauweise a) oder b)?** Entschieden: b), eine neue Spalte
+   `readers_key` (Abschnitt 4).
+4. **Suche in einem Bundle immer über den exakten Weg?** Offen. Der
+   Vorschlag war: ja; die Grenze, ab der ein Bundle dafür zu gross ist, im
+   Bau messen. Der Nutzer ist dagegen: Die Vector Search (HNSW) wird mit
+   der Full-Text Search (BM25) kombiniert; findet die Suche nichts, soll
+   der Mensch die Frage genauer stellen. Wird besprochen, bevor der ADR
+   entsteht.
+5. **Wie eine Person in `readers` steht.** Entschieden: eine eigene
+   Schreibweise `person:<Kennung>` mit der unveränderlichen Kennung aus
+   dem IdP, nicht der E-Mail-Adresse (sie kann sich ändern, und eine neue
+   Person mit derselben Adresse läse den Bereich). Die Prüfung, wer lesen
+   darf, ist eine heikle Stelle; die Änderung an `personMayRead` wird vor
+   dem Bau einzeln vorgelegt.
+6. **Wann der persönliche Bereich entsteht.** Entschieden: erst auf Wunsch
    der Person («Mein Bereich» im Editor), nicht bei jeder Anmeldung; sonst
    entstehen viele leere Bundles.
-7. **Wie er in der Oberfläche heisst.** Empfehlung: «Mein Bereich» oder
-   «nur für mich sichtbar», mit dem Hinweis, dass er gefiltert, aber nicht
-   geschützt ist; nicht «privat».
-8. **Agenten im persönlichen Bereich.** Empfehlung: Ein Agent im Auftrag
+7. **Wie er in der Oberfläche heisst.** Entschieden: «Mein Bereich», mit
+   dem Hinweis, dass er nur für die Person sichtbar, aber nicht geschützt
+   ist (wer das Repository klonen darf, kann ihn lesen); nicht «privat».
+8. **Agenten im persönlichen Bereich.** Entschieden: Ein Agent im Auftrag
    der Person sieht ihren Bereich und nur ihren; das ergibt sich ohne
    eigene Regel.
-9. **Wenn die Person geht.** Empfehlung: Der Bereich bleibt in git; der
+9. **Wenn die Person geht.** Entschieden: Der Bereich bleibt in git; der
    Betreiber entscheidet. taflux zeigt ihm Bundles, deren einzige Leserin
-   oder einziger Leser nicht mehr angemeldet werden kann.
+   oder einziger Leser seit N Tagen nicht angemeldet war. N legt der
+   Betreiber in den Einstellungen fest; Vorgabe 365 Tage. Ob jemand die
+   Firma verlassen hat, kann taflux nicht wissen: Es erfährt von einer
+   Person nur bei ihrer Anmeldung.
 10. **Konzept.** Das Konzept sagt: «Das Bundle ist … zugleich Index-Raum»
     ([`taflux-konzept_verbessert.md`](../taflux-konzept_verbessert.md),
-    Abschnitt «Bundles: Berechtigung, Zusammenhang und Vorrang»). Mit diesem Entwurf wäre der
-    Leserkreis der Index-Raum. Empfehlung: Die Änderung am Konzept wird mit
-    dem ADR vorgelegt, nicht vorher.
+    Abschnitt «Bundles: Berechtigung, Zusammenhang und Vorrang»). Mit diesem
+    Entwurf wäre der Leserkreis der Index-Raum. Entschieden: Die Änderung
+    am Konzept wird mit dem ADR vorgelegt, nicht vorher.

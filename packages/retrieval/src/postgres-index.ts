@@ -369,6 +369,28 @@ export class PostgresVecIndex implements IndexPort {
     this.pool.on("error", (err) => {
       console.error(`[taflux] postgres connection lost: ${err.message}`);
     });
+    // pgvector's HNSW index hands a query at most `hnsw.ef_search`
+    // candidates (40 unless set). The vector arm asks the index for
+    // `poolSize` sections (50), or with a shortened search vector for
+    // `oversample` times as many (200), which the full vector then
+    // re-orders (vectorKeys). With 40, a search whose best sections lie in
+    // one partition lost the rest without any error (measured recall 0.80
+    // over 50, 0.99 with 100, 1 to 2 ms more;
+    // docs/entwurf/leserkreis-partitionen.md#tfx-8239069). Twice what the
+    // index is asked for, at least 100, so it searches beyond the bare
+    // count. Set on every new connection, because the setting lives in the
+    // session and a pool opens new sessions at any time. Queries on a
+    // connection run in order, so this SET runs before the first query the
+    // pool hands out. A failed SET costs recall, not safety: logged, the
+    // query goes on.
+    const efSearch = hnswEfSearchFor(
+      isTwoPass(this.layout) ? this.poolSize * this.layout.oversample : this.poolSize,
+    );
+    this.pool.on("connect", (client) => {
+      client.query(`SET hnsw.ef_search = ${efSearch}`).catch((err: Error) => {
+        console.error(`[taflux] could not set hnsw.ef_search: ${err.message}`);
+      });
+    });
     // Every public method awaits `ready`, so a failed schema init surfaces
     // on first use and the caller's retry logic (lazy index) applies.
     this.ready = this.initSchema();
@@ -2260,6 +2282,16 @@ function keysOf(
     if (bundleOf && r.bundle_id !== undefined) bundleOf.set(key, r.bundle_id);
     return key;
   });
+}
+
+/**
+ * `hnsw.ef_search` for a query that asks the HNSW index for `candidates`
+ * sections: twice that, at least 100, at most 1 000 (pgvector refuses
+ * more). Above 500 candidates the index can therefore no longer search
+ * twice as wide.
+ */
+function hnswEfSearchFor(candidates: number): number {
+  return Math.min(1000, Math.max(100, Math.ceil(2 * candidates)));
 }
 
 function coarseExpr(coarse: number): string {

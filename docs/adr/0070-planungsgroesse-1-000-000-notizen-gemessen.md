@@ -1,4 +1,4 @@
-# ADR 0068 — Planungsgrösse 1 000 000 Notizen, gemessen: der heutige Aufbau trägt sie, mit drei Befunden bei Personen, die sehr viele Bundles lesen dürfen
+# ADR 0070 — Planungsgrösse 1 000 000 Notizen, gemessen: der heutige Aufbau trägt sie, mit drei Befunden bei Personen, die sehr viele Bundles lesen dürfen
 
 ## Status
 

@@ -5,7 +5,7 @@
 Accepted, 2026-11-30, vom Nutzer nach den Empfehlungen entschieden
 (Schritt 7 der Arbeit an der Skalierung, Messung bei 1 000 000 Notizen in
 1 000 Bundles). Die Zahlen dazu stehen in
-[ADR 0068](0068-planungsgroesse-1-000-000-notizen-gemessen.md).
+[ADR 0070](0070-planungsgroesse-1-000-000-notizen-gemessen.md).
 
 ## Context
 
@@ -48,10 +48,10 @@ Suche über alle Bundles, die die Person lesen darf.
 
 - **Die beiden Ranglisten selbst** über viele Partitions (bei 1 000
   lesbaren Bundles BM25 1,8 bis 2,6 s, HNSW 0,2 bis 3,1 s je Suche): ein
-  Befund in ADR 0068.
+  Befund in ADR 0070.
 - **`lookupSection`** (wo ein Abschnitt liegt, beim Setzen einer Kante):
   eine einzelne Abfrage ohne Bundle, kein Muster je Treffer; ebenfalls ein
-  Befund in ADR 0068.
+  Befund in ADR 0070.
 - **Eine Spalte mit dem Bundle des anderen Endes in `edges`.** Sie würde
   `resolveEdges` auf wenige Partitions beschränken, ist aber eine Änderung
   am Schema.
@@ -121,7 +121,7 @@ Suche über alle Bundles, die die Person lesen darf.
   | andere Enden der Kanten (je Suche) | 880 / 1 164 | 277 / 278 |
 
   Was bei einer Suche über alle 1 000 Bundles bleibt, sind die beiden
-  Ranglisten (ADR 0068).
+  Ranglisten (ADR 0070).
 - Die Zeit einer Suche hängt jetzt vor allem davon ab, wie viele Bundles
   die Person lesen darf, nicht mehr davon, wie viele Kandidaten die Suche
   hat.
@@ -137,4 +137,4 @@ Suche über alle Bundles, die die Person lesen darf.
 - Tests: `packages/retrieval/test/search-statements.test.ts`,
   `bundle-filter-tripwire.test.ts`
 - [ADR 0008](0008-partitionierung-nach-bundle.md) (Partitioning nach Bundle),
-  [ADR 0068](0068-planungsgroesse-1-000-000-notizen-gemessen.md) (Messung)
+  [ADR 0070](0070-planungsgroesse-1-000-000-notizen-gemessen.md) (Messung)

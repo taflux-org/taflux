@@ -1,0 +1,1462 @@
+ Image taflux-public-postgres Building 
+ Image taflux-public-taflux-editor Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 2.44kB done
+#1 DONE 0.0s
+
+#2 [postgres internal] load build definition from Dockerfile
+#2 transferring dockerfile: 7.25kB done
+#2 DONE 0.0s
+
+#3 [postgres internal] load metadata for docker.io/library/postgres:18-trixie
+#3 DONE 0.6s
+
+#4 [taflux-editor internal] load build definition from Dockerfile
+#4 transferring dockerfile: 6.93kB done
+#4 DONE 0.0s
+
+#5 [postgres internal] load .dockerignore
+#5 transferring context: 2B done
+#5 DONE 0.0s
+
+#6 [taflux-editor internal] load metadata for docker.io/library/node:22-bookworm-slim
+#6 DONE 0.5s
+
+#7 [taflux-editor internal] load .dockerignore
+#7 transferring context: 696B done
+#7 DONE 0.0s
+
+#8 [postgres pg-search-build 1/9] FROM docker.io/library/postgres:18-trixie@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+#8 resolve docker.io/library/postgres:18-trixie@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328 0.0s done
+#8 DONE 0.0s
+
+#9 [postgres internal] load build context
+#9 transferring context: 148B done
+#9 DONE 0.0s
+
+#10 [postgres pg-search-build 5/9] RUN cargo pgrx init --pg18=/usr/lib/postgresql/18/bin/pg_config
+#10 CACHED
+
+#11 [postgres pg-search-build 8/9] RUN cargo pgrx package --pg-config /usr/lib/postgresql/18/bin/pg_config
+#11 CACHED
+
+#12 [postgres pgvector-build 2/3] RUN apt-get update && apt-get install -y --no-install-recommends       build-essential git ca-certificates postgresql-server-dev-18     && rm -rf /var/lib/apt/lists/*
+#12 CACHED
+
+#13 [postgres pg-search-build 7/9] WORKDIR /src/paradedb/pg_search
+#13 CACHED
+
+#14 [postgres stage-2  8/14] COPY --from=pg-search-build /src/pg_search-0.26.6-source.tar.gz /usr/share/doc/pg_search/
+#14 CACHED
+
+#15 [postgres stage-2  4/14] COPY --from=pgvector-build /usr/share/postgresql/18/extension/vector* /usr/share/postgresql/18/extension/
+#15 CACHED
+
+#16 [postgres pg-search-build 3/9] RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs       | sh -s -- -y --profile minimal --default-toolchain stable
+#16 CACHED
+
+#17 [postgres pg-search-build 2/9] RUN apt-get update && apt-get install -y --no-install-recommends       build-essential git ca-certificates curl pkg-config libssl-dev       libclang-dev clang lld libicu-dev postgresql-server-dev-18     && rm -rf /var/lib/apt/lists/*
+#17 CACHED
+
+#18 [postgres pgvector-build 3/3] RUN git clone --depth 1 --branch v0.8.7 https://github.com/pgvector/pgvector.git /tmp/pgvector     && make -C /tmp/pgvector OPTFLAGS=""     && make -C /tmp/pgvector install
+#18 CACHED
+
+#19 [postgres stage-2  2/14] RUN apt-get update && apt-get install -y --no-install-recommends pgbackrest     && rm -rf /var/lib/apt/lists/*     && mkdir -p /var/log/pgbackrest /etc/pgbackrest     && chown -R postgres:postgres /var/log/pgbackrest /etc/pgbackrest
+#19 CACHED
+
+#20 [postgres pg-search-build 6/9] RUN git clone --depth 1 --branch v0.26.6 https://github.com/paradedb/paradedb.git /src/paradedb     && tar -C /src --exclude=.git -czf /src/pg_search-0.26.6-source.tar.gz paradedb
+#20 CACHED
+
+#21 [postgres stage-2  6/14] COPY --from=pg-search-build /out/extension/ /usr/share/postgresql/18/extension/
+#21 CACHED
+
+#22 [postgres stage-2 11/14] COPY taflux-entrypoint.sh /usr/local/bin/taflux-entrypoint.sh
+#22 CACHED
+
+#23 [postgres pg-search-build 4/9] RUN cargo install --locked cargo-pgrx --version 0.19.3
+#23 CACHED
+
+#24 [postgres stage-2  9/14] RUN printf '%s\n'       "pg_search 0.26.6 (ParadeDB), Lizenz: GNU AGPL-3.0"       "Herkunft: https://github.com/paradedb/paradedb, Tag v0.26.6"       "Quellcode genau dieser Fassung: pg_search-0.26.6-source.tar.gz (dieser Ordner)"       "Spiegel: BITTE-EINTRAGEN (PG_SEARCH_SOURCE_MIRROR in .env)"       "Abhaengigkeiten (Rust-Crates) sind in Cargo.lock im Archiv festgehalten."       > /usr/share/doc/pg_search/SOURCE.txt
+#24 CACHED
+
+#25 [postgres stage-2 10/14] COPY write-pgbackrest-conf.sh /usr/local/bin/write-pgbackrest-conf.sh
+#25 CACHED
+
+#26 [postgres stage-2 13/14] COPY roles.sh /usr/local/bin/taflux-roles.sh
+#26 CACHED
+
+#27 [postgres stage-2  5/14] COPY --from=pg-search-build /out/lib/ /usr/lib/postgresql/18/lib/
+#27 CACHED
+
+#28 [postgres stage-2  7/14] COPY --from=pg-search-build /src/paradedb/LICENSE /usr/share/doc/pg_search/LICENSE
+#28 CACHED
+
+#29 [postgres stage-2  3/14] COPY --from=pgvector-build /usr/lib/postgresql/18/lib/vector.so /usr/lib/postgresql/18/lib/
+#29 CACHED
+
+#30 [postgres stage-2 12/14] COPY init-spaces.sh /docker-entrypoint-initdb.d/10-init-spaces.sh
+#30 CACHED
+
+#31 [postgres pg-search-build 9/9] RUN set -e; mkdir -p /out/lib /out/extension;     so="$(find /src/paradedb/target/release -path '*usr/lib/postgresql*' -name 'pg_search*.so' | head -n1)";     test -n "$so"; cp "$so" /out/lib/;     find /src/paradedb/target/release -path '*usr/share/postgresql*/extension/*' -name 'pg_search*' -exec cp {} /out/extension/ ; ;     ls /out/extension/pg_search.control; ls -l /out/lib /out/extension
+#31 CACHED
+
+#32 [postgres stage-2 14/14] RUN chmod 0755 /usr/local/bin/write-pgbackrest-conf.sh              /usr/local/bin/taflux-entrypoint.sh              /docker-entrypoint-initdb.d/10-init-spaces.sh              /usr/local/bin/taflux-roles.sh
+#32 CACHED
+
+#33 [taflux-editor deps  1/10] FROM docker.io/library/node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
+#33 resolve docker.io/library/node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb 0.0s done
+#33 DONE 0.0s
+
+#8 [taflux-editor pg-search-build 1/9] FROM docker.io/library/postgres:18-trixie@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+#8 resolve docker.io/library/postgres:18-trixie@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328 0.0s done
+#8 DONE 0.1s
+
+#9 [taflux-editor internal] load build context
+#9 transferring context: 148B done
+#9 DONE 0.0s
+
+#11 [taflux-editor pg-search-build 8/9] RUN cargo pgrx package --pg-config /usr/lib/postgresql/18/bin/pg_config
+#11 CACHED
+
+#14 [taflux-editor stage-2  8/14] COPY --from=pg-search-build /src/pg_search-0.26.6-source.tar.gz /usr/share/doc/pg_search/
+#14 CACHED
+
+#30 [taflux-editor stage-2 12/14] COPY init-spaces.sh /docker-entrypoint-initdb.d/10-init-spaces.sh
+#30 CACHED
+
+#23 [taflux-editor pg-search-build 4/9] RUN cargo install --locked cargo-pgrx --version 0.19.3
+#23 CACHED
+
+#12 [taflux-editor pgvector-build 2/3] RUN apt-get update && apt-get install -y --no-install-recommends       build-essential git ca-certificates postgresql-server-dev-18     && rm -rf /var/lib/apt/lists/*
+#12 CACHED
+
+#24 [taflux-editor stage-2  9/14] RUN printf '%s\n'       "pg_search 0.26.6 (ParadeDB), Lizenz: GNU AGPL-3.0"       "Herkunft: https://github.com/paradedb/paradedb, Tag v0.26.6"       "Quellcode genau dieser Fassung: pg_search-0.26.6-source.tar.gz (dieser Ordner)"       "Spiegel: BITTE-EINTRAGEN (PG_SEARCH_SOURCE_MIRROR in .env)"       "Abhaengigkeiten (Rust-Crates) sind in Cargo.lock im Archiv festgehalten."       > /usr/share/doc/pg_search/SOURCE.txt
+#24 CACHED
+
+#17 [taflux-editor pg-search-build 2/9] RUN apt-get update && apt-get install -y --no-install-recommends       build-essential git ca-certificates curl pkg-config libssl-dev       libclang-dev clang lld libicu-dev postgresql-server-dev-18     && rm -rf /var/lib/apt/lists/*
+#17 CACHED
+
+#26 [taflux-editor stage-2 13/14] COPY roles.sh /usr/local/bin/taflux-roles.sh
+#26 CACHED
+
+#31 [taflux-editor pg-search-build 9/9] RUN set -e; mkdir -p /out/lib /out/extension;     so="$(find /src/paradedb/target/release -path '*usr/lib/postgresql*' -name 'pg_search*.so' | head -n1)";     test -n "$so"; cp "$so" /out/lib/;     find /src/paradedb/target/release -path '*usr/share/postgresql*/extension/*' -name 'pg_search*' -exec cp {} /out/extension/ ; ;     ls /out/extension/pg_search.control; ls -l /out/lib /out/extension
+#31 CACHED
+
+#21 [taflux-editor stage-2  6/14] COPY --from=pg-search-build /out/extension/ /usr/share/postgresql/18/extension/
+#21 CACHED
+
+#18 [taflux-editor pgvector-build 3/3] RUN git clone --depth 1 --branch v0.8.7 https://github.com/pgvector/pgvector.git /tmp/pgvector     && make -C /tmp/pgvector OPTFLAGS=""     && make -C /tmp/pgvector install
+#18 CACHED
+
+#15 [taflux-editor stage-2  4/14] COPY --from=pgvector-build /usr/share/postgresql/18/extension/vector* /usr/share/postgresql/18/extension/
+#15 CACHED
+
+#22 [taflux-editor stage-2 11/14] COPY taflux-entrypoint.sh /usr/local/bin/taflux-entrypoint.sh
+#22 CACHED
+
+#13 [taflux-editor pg-search-build 7/9] WORKDIR /src/paradedb/pg_search
+#13 CACHED
+
+#20 [taflux-editor pg-search-build 6/9] RUN git clone --depth 1 --branch v0.26.6 https://github.com/paradedb/paradedb.git /src/paradedb     && tar -C /src --exclude=.git -czf /src/pg_search-0.26.6-source.tar.gz paradedb
+#20 CACHED
+
+#16 [taflux-editor pg-search-build 3/9] RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs       | sh -s -- -y --profile minimal --default-toolchain stable
+#16 CACHED
+
+#27 [taflux-editor stage-2  5/14] COPY --from=pg-search-build /out/lib/ /usr/lib/postgresql/18/lib/
+#27 CACHED
+
+#19 [taflux-editor stage-2  2/14] RUN apt-get update && apt-get install -y --no-install-recommends pgbackrest     && rm -rf /var/lib/apt/lists/*     && mkdir -p /var/log/pgbackrest /etc/pgbackrest     && chown -R postgres:postgres /var/log/pgbackrest /etc/pgbackrest
+#19 CACHED
+
+#10 [taflux-editor pg-search-build 5/9] RUN cargo pgrx init --pg18=/usr/lib/postgresql/18/bin/pg_config
+#10 CACHED
+
+#28 [taflux-editor stage-2  7/14] COPY --from=pg-search-build /src/paradedb/LICENSE /usr/share/doc/pg_search/LICENSE
+#28 CACHED
+
+#25 [taflux-editor stage-2 10/14] COPY write-pgbackrest-conf.sh /usr/local/bin/write-pgbackrest-conf.sh
+#25 CACHED
+
+#29 [taflux-editor stage-2  3/14] COPY --from=pgvector-build /usr/lib/postgresql/18/lib/vector.so /usr/lib/postgresql/18/lib/
+#29 CACHED
+
+#34 [taflux-editor internal] load build context
+#34 transferring context: 363.26kB 0.1s done
+#34 DONE 0.1s
+
+#35 [taflux-editor deps  9/10] COPY packages/mcp-server/package.json packages/mcp-server/
+#35 CACHED
+
+#36 [taflux-editor deps  8/10] COPY packages/editor/package.json packages/editor/
+#36 CACHED
+
+#37 [taflux-editor deps  3/10] RUN apt-get update  && apt-get install -y --no-install-recommends python3 make g++ git ca-certificates  && rm -rf /var/lib/apt/lists/*
+#37 CACHED
+
+#38 [taflux-editor deps  4/10] RUN corepack enable && corepack prepare pnpm@9.15.9 --activate
+#38 CACHED
+
+#39 [taflux-editor deps  6/10] COPY packages/knowledge-store/package.json packages/knowledge-store/
+#39 CACHED
+
+#40 [taflux-editor deps  2/10] WORKDIR /app
+#40 CACHED
+
+#41 [taflux-editor deps  5/10] COPY pnpm-workspace.yaml pnpm-lock.yaml package.json ./
+#41 CACHED
+
+#42 [taflux-editor deps  7/10] COPY packages/retrieval/package.json packages/retrieval/
+#42 CACHED
+
+#43 [taflux-editor deps 10/10] RUN pnpm install --frozen-lockfile
+#43 CACHED
+
+#44 [taflux-editor build 1/2] COPY . .
+#44 DONE 0.6s
+
+#45 [taflux-editor build 2/2] RUN pnpm build
+#45 0.385 
+#45 0.385 > taflux@0.1.0 build /app
+#45 0.385 > pnpm -r run build
+#45 0.385 
+#45 0.526 Scope: 4 of 5 workspace projects
+#45 0.527 packages/knowledge-store build$ tsup src/index.ts --format esm --dts --clean --sourcemap
+#45 0.693 packages/knowledge-store build: CLI Building entry: src/index.ts
+#45 0.695 packages/knowledge-store build: CLI Using tsconfig: tsconfig.json
+#45 0.695 packages/knowledge-store build: CLI tsup v8.5.1
+#45 0.696 packages/knowledge-store build: CLI Target: esnext
+#45 0.699 packages/knowledge-store build: CLI Cleaning output folder
+#45 0.699 packages/knowledge-store build: ESM Build start
+#45 0.778 packages/knowledge-store build: ESM dist/index.js     195.88 KB
+#45 0.779 packages/knowledge-store build: ESM dist/index.js.map 499.31 KB
+#45 0.779 packages/knowledge-store build: ESM ⚡️ Build success in 81ms
+#45 0.831 packages/knowledge-store build: DTS Build start
+#45 1.793 packages/knowledge-store build: DTS ⚡️ Build success in 962ms
+#45 1.794 packages/knowledge-store build: DTS dist/index.d.ts 172.91 KB
+#45 1.803 packages/knowledge-store build: Done
+#45 1.803 packages/retrieval build$ tsup src/index.ts src/testing.ts --format esm --dts --clean --sourcemap
+#45 1.803 packages/editor build$ vite build
+#45 1.926 packages/editor build: vite v5.4.21 building for production...
+#45 1.933 packages/retrieval build: CLI Building entry: src/index.ts, src/testing.ts
+#45 1.933 packages/retrieval build: CLI Using tsconfig: tsconfig.json
+#45 1.933 packages/retrieval build: CLI tsup v8.5.1
+#45 1.934 packages/retrieval build: CLI Target: esnext
+#45 1.934 packages/retrieval build: CLI Cleaning output folder
+#45 1.935 packages/retrieval build: ESM Build start
+#45 1.951 packages/editor build: transforming...
+#45 1.974 packages/retrieval build: ESM dist/index.js       153.74 KB
+#45 1.974 packages/retrieval build: ESM dist/testing.js     3.12 KB
+#45 1.974 packages/retrieval build: ESM dist/testing.js.map 7.85 KB
+#45 1.974 packages/retrieval build: ESM dist/index.js.map   317.48 KB
+#45 1.975 packages/retrieval build: ESM ⚡️ Build success in 40ms
+#45 2.063 packages/retrieval build: DTS Build start
+#45 2.563 packages/editor build: ../../node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/regexes.js (74:0): A comment
+#45 2.563 packages/editor build: "/** Anchors a pattern source. The interpolation lives here rather than at the call site because
+#45 2.563 packages/editor build:  * esbuild will not drop a `@__PURE__` call whose own argument interpolates a variable, but it
+#45 2.563 packages/editor build:  * will drop `anchor(dateSource)`. Keeping it inline pinned `date` into every bundle. */"
+#45 2.563 packages/editor build: in "../../node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/regexes.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+#45 2.568 packages/editor build: ../../node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/util.js (400:0): A comment
+#45 2.568 packages/editor build: "// Wrapped in a `@__PURE__` IIFE: esbuild never tree-shakes a top-level initializer that contains a member access on `Number`, so the bare object literal survived into every bundle."
+#45 2.568 packages/editor build: in "../../node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/util.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+#45 2.978 packages/retrieval build: DTS ⚡️ Build success in 915ms
+#45 2.978 packages/retrieval build: DTS dist/index.d.ts   90.73 KB
+#45 2.978 packages/retrieval build: DTS dist/testing.d.ts 2.50 KB
+#45 2.992 packages/retrieval build: Done
+#45 3.717 packages/editor build: ✓ 985 modules transformed.
+#45 4.010 packages/editor build: rendering chunks...
+#45 4.020 packages/editor build: computing gzip size...
+#45 4.050 packages/editor build: dist/index.html                     0.39 kB │ gzip:   0.26 kB
+#45 4.050 packages/editor build: dist/assets/index-sgsI6RQ2.css     57.80 kB │ gzip:  12.09 kB
+#45 4.050 packages/editor build: dist/assets/index-3m_XXnZw.js   1,790.93 kB │ gzip: 536.73 kB
+#45 4.050 packages/editor build: ✓ built in 2.11s
+#45 4.050 packages/editor build: (!) Some chunks are larger than 500 kB after minification. Consider:
+#45 4.050 packages/editor build: - Using dynamic import() to code-split the application
+#45 4.050 packages/editor build: - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+#45 4.050 packages/editor build: - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+#45 4.063 packages/editor build: Done
+#45 4.063 packages/mcp-server build$ tsup src/server.ts src/bin/taflux.ts src/bin/export-okf.ts src/bin/expire-quarantine.ts src/bin/indexer.ts src/indexer/note-worker.ts --format esm --clean --sourcemap --no-splitting
+#45 4.178 packages/mcp-server build: CLI Building entry: src/server.ts, src/bin/expire-quarantine.ts, src/bin/export-okf.ts, src/bin/indexer.ts, src/bin/taflux.ts, src/indexer/note-worker.ts
+#45 4.179 packages/mcp-server build: CLI Using tsconfig: tsconfig.json
+#45 4.179 packages/mcp-server build: CLI tsup v8.5.1
+#45 4.180 packages/mcp-server build: CLI Target: esnext
+#45 4.181 packages/mcp-server build: CLI Cleaning output folder
+#45 4.181 packages/mcp-server build: ESM Build start
+#45 4.303 packages/mcp-server build: ESM dist/server.js                    737.66 KB
+#45 4.303 packages/mcp-server build: ESM dist/bin/expire-quarantine.js     81.52 KB
+#45 4.303 packages/mcp-server build: ESM dist/indexer/note-worker.js       14.09 KB
+#45 4.303 packages/mcp-server build: ESM dist/bin/indexer.js               213.86 KB
+#45 4.303 packages/mcp-server build: ESM dist/bin/taflux.js                293.47 KB
+#45 4.303 packages/mcp-server build: ESM dist/bin/export-okf.js            112.18 KB
+#45 4.303 packages/mcp-server build: ESM dist/bin/expire-quarantine.js.map 224.96 KB
+#45 4.303 packages/mcp-server build: ESM dist/indexer/note-worker.js.map   212.73 KB
+#45 4.303 packages/mcp-server build: ESM dist/bin/taflux.js.map            956.40 KB
+#45 4.303 packages/mcp-server build: ESM dist/bin/indexer.js.map           945.39 KB
+#45 4.303 packages/mcp-server build: ESM dist/bin/export-okf.js.map        710.35 KB
+#45 4.303 packages/mcp-server build: ESM dist/server.js.map                1.64 MB
+#45 4.303 packages/mcp-server build: ESM ⚡️ Build success in 122ms
+#45 4.306 packages/mcp-server build: Done
+#45 DONE 4.3s
+
+#46 [taflux-editor verify 3/9] COPY --from=deps /root/.cache/node /root/.cache/node
+#46 CACHED
+
+#47 [taflux-editor verify 1/9] COPY --from=deps /usr/local/bin/node /usr/local/bin/node
+#47 CACHED
+
+#48 [taflux-editor verify 2/9] COPY --from=deps /usr/local/lib/node_modules /usr/local/lib/node_modules
+#48 CACHED
+
+#49 [taflux-editor verify 4/9] RUN apt-get update  && apt-get install -y --no-install-recommends git ca-certificates  && rm -rf /var/lib/apt/lists/*  && ln -s ../lib/node_modules/corepack/dist/corepack.js /usr/local/bin/corepack  && corepack enable
+#49 CACHED
+
+#50 [taflux-editor verify 5/9] WORKDIR /app
+#50 CACHED
+
+#51 [taflux-editor verify 6/9] COPY --from=build /app /app
+#51 DONE 0.9s
+
+#52 [taflux-editor verify 7/9] RUN bash docker/verify-with-pg.sh "pnpm typecheck && pnpm lint && pnpm test"
+#52 2.028 
+#52 2.028 > taflux@0.1.0 typecheck /app
+#52 2.028 > pnpm -r run typecheck
+#52 2.028 
+#52 2.157 Scope: 4 of 5 workspace projects
+#52 2.158 packages/knowledge-store typecheck$ tsc --noEmit -p tsconfig.typecheck.json
+#52 2.284 packages/knowledge-store typecheck: Done
+#52 2.285 packages/editor typecheck$ node scripts/gen-i18n-types.mjs --check && tsc --noEmit -p tsconfig.typecheck.json
+#52 2.285 packages/retrieval typecheck$ tsc --noEmit -p tsconfig.typecheck.json
+#52 2.453 packages/retrieval typecheck: Done
+#52 2.890 packages/editor typecheck: Done
+#52 2.891 packages/mcp-server typecheck$ tsc --noEmit -p tsconfig.typecheck.json
+#52 3.321 packages/mcp-server typecheck: Done
+#52 3.444 
+#52 3.444 > taflux@0.1.0 lint /app
+#52 3.444 > eslint .
+#52 3.444 
+#52 7.200 
+#52 7.200 > taflux@0.1.0 test /app
+#52 7.200 > pnpm -r run test
+#52 7.200 
+#52 7.333 Scope: 4 of 5 workspace projects
+#52 7.334 packages/knowledge-store test$ vitest run
+#52 7.457 packages/knowledge-store test:  RUN  v2.1.9 /app/packages/knowledge-store
+#52 7.929 packages/knowledge-store test:  ✓ test/transitions.test.ts (34 tests) 7ms
+#52 7.938 packages/knowledge-store test:  ✓ test/bundles.test.ts (26 tests) 27ms
+#52 7.943 packages/knowledge-store test:  ✓ test/addressing.test.ts (22 tests) 25ms
+#52 7.978 packages/knowledge-store test:  ✓ test/trust-spaces.test.ts (28 tests) 58ms
+#52 8.042 packages/knowledge-store test:  ✓ test/markdown.test.ts (11 tests) 133ms
+#52 8.049 packages/knowledge-store test:  ✓ test/header.test.ts (18 tests) 132ms
+#52 8.053 packages/knowledge-store test:  ✓ test/relations.test.ts (41 tests) 113ms
+#52 8.055 packages/knowledge-store test:  ✓ test/precedence-pairs.test.ts (13 tests) 131ms
+#52 8.069 packages/knowledge-store test:  ✓ test/okf-export.test.ts (13 tests) 154ms
+#52 8.089 packages/knowledge-store test:  ✓ test/approval.test.ts (14 tests) 170ms
+#52 8.099 packages/knowledge-store test:  ✓ test/confirmation.test.ts (17 tests) 177ms
+#52 8.112 packages/knowledge-store test:  ✓ test/derive.test.ts (29 tests) 204ms
+#52 8.122 packages/knowledge-store test:  ✓ test/gate.test.ts (17 tests) 202ms
+#52 8.276 packages/knowledge-store test:  ✓ test/readable-bundles.test.ts (17 tests) 9ms
+#52 8.279 packages/knowledge-store test:  ✓ test/vocabulary.test.ts (11 tests) 35ms
+#52 8.312 packages/knowledge-store test:  ✓ test/guards.test.ts (9 tests) 18ms
+#52 8.321 packages/knowledge-store test:  ✓ test/quarantine-transitions.test.ts (10 tests) 8ms
+#52 8.357 packages/knowledge-store test:  ✓ test/set-heading.test.ts (11 tests) 60ms
+#52 8.361 packages/knowledge-store test:  ✓ test/unaddressed.test.ts (7 tests) 19ms
+#52 8.364 packages/knowledge-store test:  ✓ test/links.test.ts (10 tests) 6ms
+#52 8.379 packages/knowledge-store test:  ✓ test/last-change.test.ts (11 tests) 30ms
+#52 8.416 packages/knowledge-store test:  ✓ test/section-ops.test.ts (6 tests) 48ms
+#52 8.416 packages/knowledge-store test:  ✓ test/scope.test.ts (4 tests) 11ms
+#52 8.424 packages/knowledge-store test:  ✓ test/edge-note.test.ts (11 tests) 164ms
+#52 8.439 packages/knowledge-store test:  ✓ test/input-unchanged.test.ts (6 tests) 63ms
+#52 8.455 packages/knowledge-store test:  ✓ test/file-defaults.test.ts (8 tests) 48ms
+#52 8.500 packages/knowledge-store test:  ✓ test/names.test.ts (4 tests) 2ms
+#52 8.531 packages/knowledge-store test:  ✓ test/same-section-text.test.ts (11 tests) 27ms
+#52 8.541 packages/knowledge-store test:  ✓ test/policy.test.ts (53 tests) 5ms
+#52 8.549 packages/knowledge-store test:  ✓ test/repo-config.test.ts (4 tests) 15ms
+#52 8.556 packages/knowledge-store test:  Test Files  30 passed (30)
+#52 8.556 packages/knowledge-store test:       Tests  476 passed (476)
+#52 8.557 packages/knowledge-store test:    Start at  09:45:41
+#52 8.557 packages/knowledge-store test:    Duration  1.10s (transform 849ms, setup 0ms, collect 6.70s, tests 2.10s, environment 2ms, prepare 1.19s)
+#52 8.567 packages/knowledge-store test: Done
+#52 8.568 packages/editor test$ node scripts/gen-i18n-types.mjs --check && vitest run
+#52 8.568 packages/retrieval test$ vitest run
+#52 8.695 packages/retrieval test:  RUN  v2.1.9 /app/packages/retrieval
+#52 8.727 packages/editor test:  RUN  v2.1.9 /app/packages/editor
+#52 9.214 packages/retrieval test:  ✓ test/bundle-filter-tripwire.test.ts (9 tests) 3ms
+#52 9.875 packages/editor test:  ✓ test/search-lib.test.ts (27 tests) 35ms
+#52 10.28 packages/editor test:  ✓ test/exceptions-ui.test.tsx (13 tests) 289ms
+#52 10.50 packages/retrieval test:  ✓ test/pg-reader-rights.test.ts (5 tests) 869ms
+#52 10.59 packages/retrieval test:  ✓ test/bulk-index-build.test.ts (1 test) 937ms
+#52 10.59 packages/retrieval test:    ✓ indexes built after loading an empty database (ADR 0058) > empty: built anew as declared, and the word search finds; with content: left as they are 332ms
+#52 10.79 packages/retrieval test:  ✓ test/index-contract.test.ts (25 tests) 1147ms
+#52 11.27 packages/editor test: stderr | test/relations.test.tsx > a contradiction is resolved where it is shown (docs/entwurf/vorrang.md) > preselects nothing, says there is no order, and offers every outcome
+#52 11.27 packages/editor test: [@zag-js/dismissable] node is `null` or `undefined`
+#52 11.30 packages/editor test:  ✓ test/quarantine-panel.test.tsx (15 tests) 559ms
+#52 11.43 packages/editor test: stderr | test/create-section.test.tsx > the new section opens once the note holds it > not before the reload brings it, then exactly once
+#52 11.43 packages/editor test: [@zag-js/dismissable] node is `null` or `undefined`
+#52 11.44 packages/editor test:  ✓ test/create-section.test.tsx (16 tests) 1029ms
+#52 11.74 packages/editor test:  ✓ test/relations.test.tsx (51 tests) 1335ms
+#52 11.74 packages/editor test:  ✓ test/review-queue.test.tsx (7 tests) 1005ms
+#52 11.78 packages/retrieval test:  ✓ test/search-statements.test.ts (2 tests) 2121ms
+#52 11.78 packages/retrieval test:    ✓ a search reads its candidates with a fixed number of statements > as many statements with few candidates as with many; hits complete, nothing unreadable 788ms
+#52 11.78 packages/retrieval test:    ✓ a search reads its candidates with a fixed number of statements > the far ends of edges: as many statements for one edge as for twenty, each end resolved 372ms
+#52 11.81 packages/retrieval test:  ✓ test/edges.test.ts (5 tests) 2164ms
+#52 11.81 packages/retrieval test:    ✓ the edge table answers both directions > re-indexing one note leaves another note's edges alone 454ms
+#52 11.81 packages/retrieval test:    ✓ the edge table answers both directions > a rebuild clears the table, so the index can always be thrown away 345ms
+#52 11.82 packages/editor test:  ✓ test/axes-panel.test.tsx (23 tests) 1867ms
+#52 11.87 packages/editor test:  ✓ test/leave-guard.test.tsx (17 tests) 998ms
+#52 11.89 packages/retrieval test:  ✓ test/full-write.test.ts (3 tests) 2235ms
+#52 11.89 packages/retrieval test:    ✓ a full pass written in portions (ADR 0067) > writes every portion in one transaction; a reader sees the old rows until the end 329ms
+#52 11.89 packages/retrieval test:    ✓ a full pass written in portions (ADR 0067) > after abort nothing of the pass stays: the old rows and the marker do 337ms
+#52 11.89 packages/retrieval test:    ✓ a full pass written in portions (ADR 0067) > a bundle's partition made in a write that rolled back is made again by the next write 489ms
+#52 11.93 packages/retrieval test:  ✓ test/quarantine-index.test.ts (7 tests) 2281ms
+#52 11.94 packages/retrieval test:    ✓ the row does not exist on disk, not merely filtered > no database in any space carries the injected text 1140ms
+#52 12.05 packages/retrieval test:  ✓ test/edge-cache-prune.test.ts (1 test) 1317ms
+#52 12.05 packages/retrieval test:    ✓ edge cache clean-up at 100 000 entries > removes exactly what no file needs, in seconds 1177ms
+#52 12.30 packages/editor test:  ✓ test/route.test.ts (41 tests) 15ms
+#52 12.56 packages/editor test:  ✓ test/sessions.test.tsx (12 tests) 1812ms
+#52 12.56 packages/editor test:    ✓ §4.4: the review run > confirm, confirm, confirm: back at the list with «All 3 reviewed», no step added 343ms
+#52 12.71 packages/editor test:  ✓ test/use-route.test.tsx (19 tests) 185ms
+#52 12.84 packages/editor test:  ✓ test/m4-panels.test.tsx (42 tests) 2346ms
+#52 13.65 packages/editor test:  ✓ test/read-mode.test.tsx (12 tests) 1553ms
+#52 13.65 packages/editor test:    ✓ reading a note > opened from the list, nothing is in work 355ms
+#52 13.74 packages/editor test:  ✓ test/review-block.test.tsx (26 tests) 2993ms
+#52 13.74 packages/editor test:    ✓ review blocks in a note being read > the five first waiting sections stand open; the others show only a label 398ms
+#52 13.75 packages/retrieval test:  ✓ test/fts-settings.test.ts (6 tests) 4096ms
+#52 13.75 packages/retrieval test:    ✓ stopwords in the word search > drops them on both sides with the setting, counts them without it 709ms
+#52 13.75 packages/retrieval test:    ✓ stopwords in the word search > extra stopwords leave the request only; without them «wer» still counts 738ms
+#52 13.75 packages/retrieval test:    ✓ stopwords in the word search > a stemmer finds the plural from the singular 868ms
+#52 13.75 packages/retrieval test:    ✓ the word search's settings are part of the stored layout > other settings rebuild the database; no settings keep a database from before 305ms
+#52 13.80 packages/editor test:  ✓ test/precedence-lines.test.tsx (6 tests) 200ms
+#52 13.82 packages/editor test:  ✓ test/app-shell.test.tsx (23 tests) 3070ms
+#52 13.82 packages/editor test:    ✓ menus and dialogs behave like menus and dialogs > settings: Tab stays inside the dialog 775ms
+#52 13.85 packages/editor test:  ✓ test/ark-panels.test.tsx (12 tests) 1385ms
+#52 13.93 packages/editor test:  ✓ test/note-page.test.tsx (9 tests) 1135ms
+#52 13.93 packages/editor test:    ✓ the note page is the note alone (§4.6) > no list beside it, no search and no view switch above it 336ms
+#52 14.03 packages/retrieval test:  ✓ test/catalog.test.ts (17 tests) 4611ms
+#52 14.08 packages/editor test:  ✓ test/inline-panels.test.tsx (9 tests) 1331ms
+#52 14.08 packages/editor test:    ✓ the hook does not fight the person > focus that falls to the page shortly after closing comes back; focus put elsewhere stays 516ms
+#52 14.24 packages/retrieval test:  ✓ test/trust-space-index.test.ts (14 tests) 4593ms
+#52 14.24 packages/retrieval test:    ✓ the row does not exist (not: is filtered) > a SELECT against the cloud database finds no secret row 358ms
+#52 14.24 packages/retrieval test:    ✓ the row does not exist (not: is filtered) > the same source builds a local database that has all three 341ms
+#52 14.24 packages/retrieval test:    ✓ the row does not exist (not: is filtered) > no edge names a section the space does not hold 371ms
+#52 14.24 packages/retrieval test:    ✓ classify runs against the closed index > reports the highest level a text touches 327ms
+#52 14.24 packages/retrieval test:    ✓ classify runs against the closed index > falls closed on an empty request 430ms
+#52 14.24 packages/retrieval test:    ✓ classify runs against the closed index > falls closed when the embedder is down 377ms
+#52 14.24 packages/retrieval test:    ✓ classify runs against the closed index > returns public — not secret — when nothing matches at all 315ms
+#52 14.24 packages/retrieval test:    ✓ a raised classification evicts the row > removes what the space no longer admits on re-index 316ms
+#52 14.27 packages/retrieval test:  ✓ test/retrieval.test.ts (11 tests) 4619ms
+#52 14.27 packages/retrieval test:    ✓ validity + trust filters (R-validity-filter, R-strict-mode) > never returns superseded/retired as current 303ms
+#52 14.27 packages/retrieval test:    ✓ validity + trust filters (R-validity-filter, R-strict-mode) > strict drops text a human confirmed in another version; permissive keeps it 585ms
+#52 14.27 packages/retrieval test:    ✓ validity + trust filters (R-validity-filter, R-strict-mode) > strict returns only confirmed; permissive returns unconfirmed too 390ms
+#52 14.27 packages/retrieval test:    ✓ staged delivery (R-staged-delivery) > >5 candidates: full text for best 2-3 only, titles for the rest, ToC once per doc 484ms
+#52 14.27 packages/retrieval test:    ✓ deletion chain + rebuild (O-delete-index-purge, R-rebuild-deterministic) > rebuild reproduces an index answering identically 665ms
+#52 14.35 packages/editor test:  ✓ test/heading-editor.test.tsx (9 tests) 792ms
+#52 14.42 packages/editor test:  ✓ test/editor-commands.test.ts (10 tests) 138ms
+#52 14.43 packages/editor test:  ✓ test/bundle-actions.test.tsx (11 tests) 207ms
+#52 14.45 packages/retrieval test:  ✓ test/semantic-recall.test.ts (13 tests) 4792ms
+#52 14.45 packages/retrieval test:    ✓ local search returns semantic-only neighbours > finds a section that shares no word with the query 334ms
+#52 14.45 packages/retrieval test:    ✓ local search returns semantic-only neighbours > flags the weak match but never drops it 392ms
+#52 14.45 packages/retrieval test:    ✓ local search returns semantic-only neighbours > the threshold is a signal in query(), never a filter 504ms
+#52 14.45 packages/retrieval test:    ✓ the classify cut, and the constants it rests on > does not see a semantic-only neighbour — the documented level-1 gap 419ms
+#52 14.45 packages/retrieval test:    ✓ the omission checker counts, and counts only > moves with the cut, because it is the cut 336ms
+#52 14.81 packages/editor test:  ✓ test/bundle-roles.test.tsx (9 tests) 312ms
+#52 14.84 packages/editor test:  ✓ test/hits-and-keys.test.tsx (28 tests) 4093ms
+#52 14.90 packages/retrieval test:  ✓ test/search-stages.test.ts (30 tests) 5244ms
+#52 14.90 packages/retrieval test:    ✓ the index compares by angle, not by length > a long vector pointing the right way beats a short one pointing elsewhere 342ms
+#52 14.90 packages/retrieval test:    ✓ shortened search vector with exact re-scoring (MRL) > the coarse pass is really shortened, and re-scoring repairs its order 669ms
+#52 14.90 packages/retrieval test:    ✓ shortened search vector with exact re-scoring (MRL) > the measuring aid reports the full vector's cosine, with and without the editor's filter 395ms
+#52 14.90 packages/retrieval test:    ✓ shortened search vector with exact re-scoring (MRL) > an index database built with another layout is rebuilt, not reused 473ms
+#52 14.90 packages/retrieval test:    ✓ requests and sections are embedded differently > the index asks for 'query' when searching and 'document' when storing 308ms
+#52 14.90 packages/retrieval test:    ✓ the reranker orders hits and nothing else > re-orders the delivered hits but keeps the weak-match signal of the fusion 442ms
+#52 14.90 packages/retrieval test:    ✓ the reranker orders hits and nothing else > classify and the omission count never call it 347ms
+#52 14.90 packages/retrieval test:    ✓ the measuring aid: explainQuery (Prüf-Suchen) > without a reranker, or with rerank: false, there is no reranker part and no score 309ms
+#52 14.91 packages/retrieval test:  Test Files  15 passed (15)
+#52 14.91 packages/retrieval test:       Tests  149 passed (149)
+#52 14.91 packages/retrieval test:    Start at  09:45:42
+#52 14.91 packages/retrieval test:    Duration  6.21s (transform 1.35s, setup 0ms, collect 6.28s, tests 41.03s, environment 18ms, prepare 1.40s)
+#52 14.95 packages/retrieval test: Done
+#52 15.04 packages/editor test:  ✓ test/names.test.tsx (6 tests) 383ms
+#52 15.05 packages/editor test:  ✓ test/sign-in.test.tsx (19 tests) 435ms
+#52 15.06 packages/editor test:  ✓ test/use-found-rows-meaning.test.ts (9 tests) 2131ms
+#52 15.06 packages/editor test:    ✓ answers kept > keeps no literal fallback, and at most SEARCH_CACHE_SIZE answers 1230ms
+#52 15.20 packages/editor test:  ✓ test/editor-tables.test.ts (9 tests) 12ms
+#52 15.26 packages/editor test:  ✓ test/roles-in-note.test.tsx (6 tests) 735ms
+#52 15.26 packages/editor test:    ✓ a reader without roles gets a reading page > nothing that changes, «Confirm» greyed out, and the hint names who does it 312ms
+#52 15.35 packages/editor test:  ✓ test/edge-proposals.test.tsx (6 tests) 300ms
+#52 15.39 packages/editor test:  ✓ test/inbox-filing.test.tsx (7 tests) 393ms
+#52 15.50 packages/editor test:  ✓ test/toc.test.tsx (10 tests) 1861ms
+#52 15.50 packages/editor test:    ✓ §4.5: the table of contents > lists every heading, indented by level; the focus goes to the section in work 353ms
+#52 15.59 packages/editor test:  ✓ test/section-changed.test.tsx (6 tests) 148ms
+#52 15.61 packages/editor test:  ✓ test/float-edit.test.tsx (15 tests) 714ms
+#52 15.93 packages/editor test:  ✓ test/inbox-hint.test.tsx (4 tests) 231ms
+#52 16.01 packages/editor test:  ✓ test/i18n-domain.test.ts (13 tests) 24ms
+#52 16.06 packages/editor test:  ✓ test/operational-notices.test.tsx (4 tests) 326ms
+#52 16.09 packages/editor test:  ✓ test/results-page.test.tsx (9 tests) 917ms
+#52 16.14 packages/editor test:  ✓ test/contradiction-hint.test.ts (10 tests) 13ms
+#52 16.18 packages/editor test:  ✓ test/file-defaults.test.tsx (8 tests) 371ms
+#52 16.22 packages/editor test:  ✓ test/i18n-server.test.tsx (11 tests) 45ms
+#52 16.42 packages/editor test:  ✓ test/new-note.test.tsx (6 tests) 384ms
+#52 16.49 packages/editor test:  ✓ test/deliveries-panel.test.tsx (7 tests) 179ms
+#52 16.60 packages/editor test:  ✓ test/settings-roles.test.tsx (7 tests) 556ms
+#52 16.76 packages/editor test:  ✓ test/contradictions-panel.test.tsx (4 tests) 174ms
+#52 16.77 packages/editor test:  ✓ test/i18n-t.test.ts (8 tests) 20ms
+#52 16.77 packages/editor test:  ✓ test/i18n-locales.test.ts (9 tests) 80ms
+#52 16.89 packages/editor test:  ✓ test/i18n-tx.test.tsx (9 tests) 49ms
+#52 16.89 packages/editor test:  ✓ test/prose.test.tsx (7 tests) 114ms
+#52 17.06 packages/editor test:  ✓ test/bundle-maintenance.test.tsx (3 tests) 65ms
+#52 17.15 packages/editor test:  ✓ test/editor-links.test.ts (4 tests) 8ms
+#52 17.17 packages/editor test:  ✓ test/supersede-label.test.ts (5 tests) 6ms
+#52 17.29 packages/editor test:  ✓ test/task-list-cursor.test.ts (3 tests) 14ms
+#52 17.31 packages/editor test:  ✓ test/mixed-list.test.tsx (2 tests) 325ms
+#52 17.32 packages/editor test:  ✓ test/held-reset-key.test.ts (5 tests) 22ms
+#52 17.35 packages/editor test:  ✓ test/search-cache-setting.test.tsx (4 tests) 123ms
+#52 17.38 packages/editor test:  ✓ test/load-more.test.tsx (4 tests) 1512ms
+#52 17.38 packages/editor test:    ✓ the list loads 100 rows at a time > shows the first 100, says how many are left, and loads the rest on request 1168ms
+#52 17.44 packages/editor test:  ✓ test/review-cycle-setting.test.tsx (3 tests) 304ms
+#52 17.53 packages/editor test:  ✓ test/accountability.test.tsx (2 tests) 213ms
+#52 17.60 packages/editor test:  ✓ test/preferences.test.ts (3 tests) 5ms
+#52 17.62 packages/editor test:  ✓ test/value-hints.test.ts (5 tests) 6ms
+#52 17.68 packages/editor test:  ✓ test/i18n-ui.test.tsx (8 tests) 539ms
+#52 17.82 packages/editor test:  ✓ test/heading-level.test.ts (3 tests) 4ms
+#52 17.82 packages/editor test:  ✓ test/last-change.test.tsx (3 tests) 83ms
+#52 32.87 packages/editor test:  ✓ test/find-sections.integration.test.ts (12 tests) 22985ms
+#52 32.87 packages/editor test:    ✓ find_sections gives the rows the browser worked out > for every word of the demo's titles, parts of them and every id spelling 4513ms
+#52 32.87 packages/editor test:    ✓ find_sections gives the rows the browser worked out > for German and French special characters, composed or decomposed, in text and query 396ms
+#52 32.87 packages/editor test:    ✓ find_sections gives the rows the browser worked out > for every filter value, alone and with a word 2404ms
+#52 32.87 packages/editor test:    ✓ find_sections gives the rows the browser worked out > note_context gives each note's edges, mentions and contradictions as the browser found them (Stufe 4) 1739ms
+#52 32.87 packages/editor test:    ✓ find_sections gives the rows the browser worked out > choosing an edge's target finds what the form found before (Stufe 4) 489ms
+#52 36.31 packages/editor test:  ✓ test/demo-quarantine.integration.test.tsx (13 tests) 25577ms
+#52 36.31 packages/editor test:    ✓ the demo's quarantined note, in the editor against the real server > is found in the quarantine list, and «Freigeben» frees it — unconfirmed 1078ms
+#52 36.31 packages/editor test:    ✓ the demo's quarantined note, in the editor against the real server > «Freigeben und bestätigen» frees it and records the human confirmation 634ms
+#52 36.31 packages/editor test:    ✓ the demo's open contradiction, in the review list against the real server > puts both sides first, under «Widerspruch klären» 597ms
+#52 36.31 packages/editor test:    ✓ the quarantined note, reached from «Alle Notizen» instead of the quarantine list > is marked in the search, and decided on in the note as in the quarantine list 885ms
+#52 36.31 packages/editor test:    ✓ file defaults («Vorgaben…»), in the editor against the real server > shows what the file holds when opened 788ms
+#52 36.31 packages/editor test:    ✓ file defaults («Vorgaben…»), in the editor against the real server > saves into the header, and shows the stored values when opened again 2395ms
+#52 36.31 packages/editor test:    ✓ edges while reading and removing an incoming one, against the real server > the reading view names both incoming edges under the title 1014ms
+#52 36.31 packages/editor test:    ✓ edges while reading and removing an incoming one, against the real server > removes an incoming edge at its owner, after asking 1190ms
+#52 36.31 packages/editor test:    ✓ reviewing while reading, against the real server > one click in the review block confirms; the header holds the person's `verified` entry 1010ms
+#52 36.31 packages/editor test:    ✓ a move between two bundles everyone reads, against the real server (ADR 0017) > goes through; brandschutz's reference follows 774ms
+#52 36.31 packages/editor test:    ✓ superseding into a narrower reader circle, in the demo > offers the placeholder, and after «Ablösen» nothing of the text stays in brandschutz 839ms
+#52 36.31 packages/editor test:    ✓ superseding into a narrower reader circle, in the demo > «Ablösen und bestätigen»: the copy confirmed by the person; the page follows 1036ms
+#52 36.31 packages/editor test:    ✓ creating a bundle in the settings, against the real server > the new bundle has the readers and maintainers typed in 496ms
+#52 36.34 packages/editor test:  Test Files  66 passed (66)
+#52 36.34 packages/editor test:       Tests  738 passed (738)
+#52 36.34 packages/editor test:    Start at  09:45:42
+#52 36.34 packages/editor test:    Duration  27.61s (transform 4.31s, setup 538ms, collect 28.70s, tests 91.07s, environment 17.31s, prepare 3.25s)
+#52 36.35 packages/editor test: Done
+#52 36.35 packages/mcp-server test$ vitest run
+#52 36.48 packages/mcp-server test:  RUN  v2.1.9 /app/packages/mcp-server
+#52 43.19 packages/mcp-server test: stderr | test/indexer.test.ts > index service (TAFLUX_TEST_PG_URL) > first pass fills each database with what its space admits, and sets the marker to HEAD
+#52 43.20 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 45.41 packages/mcp-server test:  ✓ test/m4b-profiles.test.ts (38 tests) 3669ms
+#52 45.46 packages/mcp-server test: Exported 2 concept(s) from "internal" for space "local" to /tmp/taflux-export-2N6jjs
+#52 45.60 packages/mcp-server test: Exported 2 concept(s) from "internal" for space "local" to /tmp/taflux-export-d4GpUA
+#52 45.60 packages/mcp-server test:   warning: internal: skipped 1 note(s) in its inbox: they are not filed yet
+#52 45.72 packages/mcp-server test: Exported 1 concept(s) from "internal" for space "cloud" to /tmp/taflux-export-IakyNS
+#52 45.72 packages/mcp-server test:   warning: internal/hr/fristen.md: omitted — every section was filtered out
+#52 46.91 packages/mcp-server test: Exported 1 concept(s) from "internal" for space "cloud" to /tmp/taflux-export-NIC8Ue
+#52 46.91 packages/mcp-server test:   warning: internal/hr/fristen.md: omitted — every section was filtered out
+#52 49.54 packages/mcp-server test:  ✓ test/inbox-repo.test.ts (12 tests) 3745ms
+#52 49.54 packages/mcp-server test:    ✓ the editor backend takes files over > into the main repository, in quarantine, once, with the trailer 341ms
+#52 49.54 packages/mcp-server test:    ✓ the editor backend takes files over > believes nothing of the file's state 435ms
+#52 49.54 packages/mcp-server test:    ✓ the editor backend takes files over > refuses a section that did not come in quarantine, and a file outside an inbox folder 384ms
+#52 49.54 packages/mcp-server test:    ✓ the editor backend takes files over > runs nothing the inbox's .git holds 439ms
+#52 49.54 packages/mcp-server test:    ✓ the index service has the cloud endpoint remove what was taken > removes the taken file in the inbox repository, naming the main commit 366ms
+#52 49.54 packages/mcp-server test:    ✓ proposals to existing sections (Schritt 9) > waits in quarantine, is taken over with its header, and a person takes it over 586ms
+#52 49.54 packages/mcp-server test:    ✓ proposals to existing sections (Schritt 9) > is refused when the section changed since the proposer saw it 440ms
+#52 53.79 packages/mcp-server test: stderr | test/exceptions.test.ts
+#52 53.79 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 53.79 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 53.79 packages/mcp-server test: stderr | test/exceptions.test.ts
+#52 53.79 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 53.79 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 53.79 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 53.79 packages/mcp-server test: stderr | test/exceptions.test.ts
+#52 53.79 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 53.79 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 53.79 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 53.79 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 53.79 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 53.79 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 53.79 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 53.79 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 53.80 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 53.80 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 53.80 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 53.80 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 54.44 packages/mcp-server test: stderr | test/indexer.test.ts > index service (TAFLUX_TEST_PG_URL) > after a write only the changed note is read, and the unchanged sections need no new vectors
+#52 54.44 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 54.81 packages/mcp-server test:  ✓ test/exceptions.test.ts (22 tests) 13080ms
+#52 54.81 packages/mcp-server test:    ✓ decide_exception: approval for exactly the texts seen (ADR 0047, points 3 and 5) > E2: approved, the exception wins at S; the rule names it, and whoever reads only the rule sees it counted (ADR 0017) 335ms
+#52 54.81 packages/mcp-server test:    ✓ decide_exception: approval for exactly the texts seen (ADR 0047, points 3 and 5) > lapses when the project changes S, and the request waits again 540ms
+#52 54.81 packages/mcp-server test:    ✓ decide_exception: approval for exactly the texts seen (ADR 0047, points 3 and 5) > rejects only with a reason; the rejection is stored and the request no longer waits 478ms
+#52 54.81 packages/mcp-server test:    ✓ four eyes and the way over resolve_contradiction (ADR 0047, points 7 and 8; ADR 0050) > with four eyes in the rule's bundle, whoever asked does not approve; without, she may 863ms
+#52 54.81 packages/mcp-server test:    ✓ four eyes and the way over resolve_contradiction (ADR 0047, points 7 and 8; ADR 0050) > resolving a contradiction across bundles writes request and approval at once 386ms
+#52 54.81 packages/mcp-server test:    ✓ four eyes and the way over resolve_contradiction (ADR 0047, points 7 and 8; ADR 0050) > with four eyes in the rule's bundle, resolving writes only the request, and someone else approves (ADR 0050) 2494ms
+#52 54.81 packages/mcp-server test:    ✓ four eyes and the way over resolve_contradiction (ADR 0047, points 7 and 8; ADR 0050) > without a person, resolving as an exception to a rule in a bundle with four eyes is refused; without four eyes it is written as before (ADR 0050) 913ms
+#52 59.45 packages/mcp-server test:  ✓ test/dev-login.test.ts (21 tests) 17642ms
+#52 59.45 packages/mcp-server test:    ✓ an agent endpoint with sign-in > each person finds her projects and what is for everyone, not the other's 849ms
+#52 59.45 packages/mcp-server test:    ✓ an agent endpoint with sign-in > an MCP session belongs to one person: another's token on it is refused 676ms
+#52 59.45 packages/mcp-server test:    ✓ the editor backend with Dev-Login > lists the persons, signs one in with an HttpOnly cookie, and takes only the cookie 713ms
+#52 59.45 packages/mcp-server test:    ✓ git: the person as author > default (pseudonym): an agent on Anna's behalf; her id as author, endpoint committer, trailers 1286ms
+#52 59.45 packages/mcp-server test:    ✓ git: the person as author > git_author: name puts her name; role puts no person at all 1010ms
+#52 59.45 packages/mcp-server test:    ✓ git: the person as author > an app cannot add a trailer of its own through its name 1202ms
+#52 59.45 packages/mcp-server test:    ✓ the signed-in person in the note and in the person log > Anna writes and confirms: both name her, not the operator 1377ms
+#52 59.45 packages/mcp-server test:    ✓ the signed-in person in the note and in the person log > git_author: role keeps her out of generated.by, but a confirmation names her 1989ms
+#52 59.45 packages/mcp-server test:    ✓ the signed-in person in the note and in the person log > audit_person: changes records each write with the person; a search records nothing 1093ms
+#52 59.45 packages/mcp-server test:    ✓ the signed-in person in the note and in the person log > by default (never) there is no person log at all 1107ms
+#52 59.45 packages/mcp-server test:    ✓ the accountability settings as tools > a person reads the defaults, changes them as a commit, and reads them back 394ms
+#52 63.79 packages/mcp-server test:  ✓ test/concurrent-writes.test.ts (14 tests) 22021ms
+#52 63.79 packages/mcp-server test:    ✓ concurrent writes through the tools > several sections of one note at once: all ok, all in the file and in git, one commit each 2516ms
+#52 63.79 packages/mcp-server test:    ✓ concurrent writes through the tools > one section in each of several notes at once: all ok, all in git, nothing left uncommitted 819ms
+#52 63.79 packages/mcp-server test:    ✓ concurrent writes through the tools > the same section from several callers at once: each write lands in turn, the last one stands, the note is never empty 781ms
+#52 63.79 packages/mcp-server test:    ✓ concurrent writes through the tools > two server instances on one repository write at once: all ok, all in git 406ms
+#52 63.79 packages/mcp-server test:    ✓ concurrent writes through the tools > a server in another process and one in this process write at once: all ok, all in git 5668ms
+#52 63.79 packages/mcp-server test:    ✓ the lock file > a lock left by a dead process on this host is taken over at once 353ms
+#52 63.79 packages/mcp-server test:    ✓ the lock file > a lock nobody refreshed for longer than the limit is taken over, even from another host 402ms
+#52 63.79 packages/mcp-server test:    ✓ the lock file > a fresh lock of another process blocks until the limit, then refuses with write_busy and leaves that lock alone 728ms
+#52 63.79 packages/mcp-server test:    ✓ the lock file > a holder keeps its lock fresh while it works, so a waiting process does not take it over 1416ms
+#52 63.79 packages/mcp-server test:    ✓ the lock file > a write tool refuses with write_busy while another process holds the lock, writes nothing — and reads still answer 1044ms
+#52 63.79 packages/mcp-server test:    ✓ the lock file > the expiry run waits for the lock like a tool, and runs once it is free 933ms
+#52 63.79 packages/mcp-server test:    ✓ another program using git in the same repository > a write that meets git's index.lock waits it out and lands 823ms
+#52 63.79 packages/mcp-server test:    ✓ another program using git in the same repository > a git lock that stays is not removed: the write fails, is rolled back, and git's lock file is still there 1918ms
+#52 63.79 packages/mcp-server test:    ✓ atomic replacement of a file > a reader during a write sees the whole old or the whole new text, never an empty or partial one 532ms
+#52 65.57 packages/mcp-server test: stderr | test/edge-cache.test.ts > edge cache of the index service (ADR 0053) > the demo's entries have the fingerprint recorded for EDGE_CACHE_FORMAT
+#52 65.57 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 65.57 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 66.37 packages/mcp-server test: stderr | test/m2-e2e.test.ts
+#52 66.37 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 66.37 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 66.68 packages/mcp-server test:  ✓ test/m3-import-reset.test.ts (22 tests) 24945ms
+#52 66.68 packages/mcp-server test:    ✓ M3 — import: text arrives, nobody has read it yet > splits along headings, mints ids, and the structure follows the levels 622ms
+#52 66.68 packages/mcp-server test:    ✓ M3 — import: text arrives, nobody has read it yet > seeds every note unconfirmed and human_only, whoever imported it 707ms
+#52 66.68 packages/mcp-server test:    ✓ M3 — import: text arrives, nobody has read it yet > drops uncurated tags and reports them instead of writing them 697ms
+#52 66.68 packages/mcp-server test:    ✓ M3 — import: text arrives, nobody has read it yet > falls back to the placeholder type at the lowest tier, and says so 710ms
+#52 66.68 packages/mcp-server test:    ✓ M3 — import: text arrives, nobody has read it yet > imports a file with no headings at all as a single note 535ms
+#52 66.68 packages/mcp-server test:    ✓ M3 — import: text arrives, nobody has read it yet > never overwrites: a taken path becomes the next free one 897ms
+#52 66.68 packages/mcp-server test:    ✓ M3 — import: text arrives, nobody has read it yet > an import into a bundle's inbox is not reported as a clash 726ms
+#52 66.68 packages/mcp-server test:    ✓ M3 — import: text arrives, nobody has read it yet > never touches an existing note, whatever the destination 710ms
+#52 66.68 packages/mcp-server test:    ✓ M3 — import: text arrives, nobody has read it yet > records a provenance pointer, and never the source path in cleartext 813ms
+#52 66.68 packages/mcp-server test:    ✓ M3 — import: text arrives, nobody has read it yet > marks imported sections origin: import and keeps them out of the review view 885ms
+#52 66.68 packages/mcp-server test:    ✓ M3 — import: text arrives, nobody has read it yet > refuses reserved paths and non-markdown destinations 832ms
+#52 66.68 packages/mcp-server test:    ✓ M3 — import: text arrives, nobody has read it yet > lands in exactly one commit with both files 716ms
+#52 66.68 packages/mcp-server test:    ✓ M3 — reset: fenced, committed, never reachable by a machine > refuses without the exact confirmation phrase, and deletes nothing 1312ms
+#52 66.68 packages/mcp-server test:    ✓ M3 — reset: fenced, committed, never reachable by a machine > deletes notes and their facts files but keeps the curated vocabulary 793ms
+#52 66.68 packages/mcp-server test:    ✓ M3 — reset: fenced, committed, never reachable by a machine > commits the deletion instead of erasing the history 836ms
+#52 66.68 packages/mcp-server test:    ✓ M3 — reset: fenced, committed, never reachable by a machine > takes the vocabulary too when the scope says everything 808ms
+#52 66.68 packages/mcp-server test:    ✓ M3 — reset: fenced, committed, never reachable by a machine > leaves the bundle importable again straight afterwards 955ms
+#52 66.68 packages/mcp-server test:    ✓ M3 — rebuild_index: the derived layer is disposable on purpose > reindexes the tree as it stands now, without touching a note 651ms
+#52 66.68 packages/mcp-server test:    ✓ M3 — rebuild_index: the derived layer is disposable on purpose > catches up with a tree that moved underneath it 1344ms
+#52 66.84 packages/mcp-server test:  ✓ test/m2-e2e.test.ts (14 tests) 16903ms
+#52 66.84 packages/mcp-server test:    ✓ E-actor-boundary (agent vs human on confirm) > an agent cannot confirm by patch or by tool; a human confirms with confirm_section 1360ms
+#52 66.84 packages/mcp-server test:    ✓ T-agent-no-downgrade, T-agent-no-supersede over MCP > agent lowering classification is rejected; raising allowed 778ms
+#52 66.84 packages/mcp-server test:    ✓ T-agent-no-downgrade, T-agent-no-supersede over MCP > agent current→superseded is rejected; human allowed with a valid ref 865ms
+#52 66.84 packages/mcp-server test:    ✓ O-create-invariants, O-one-commit > create_section forces unconfirmed/human_only and produces one commit 1047ms
+#52 66.84 packages/mcp-server test:    ✓ O-create-invariants, O-one-commit > create_section bootstraps a non-existent file (one complete .md, one commit) 970ms
+#52 66.84 packages/mcp-server test:    ✓ O-create-invariants, O-one-commit > create_section without type falls back to unknown_type and flags for review 754ms
+#52 66.84 packages/mcp-server test:    ✓ O-create-invariants, O-one-commit > create_section with an unknown type is rejected and names the curated alternatives 721ms
+#52 66.84 packages/mcp-server test:    ✓ O-create-invariants, O-one-commit > create_section rejects an empty body with a readable message 963ms
+#52 66.84 packages/mcp-server test:    ✓ O-create-invariants, O-one-commit > create_section handles a colon in the title on a new file (valid YAML frontmatter) 846ms
+#52 66.84 packages/mcp-server test:    ✓ O-delete-refuses-refs, O-delete-index-purge > refuses delete on incoming refs, then succeeds after re-point 1230ms
+#52 66.84 packages/mcp-server test:    ✓ O-split-is-only-promotion (M4) > split_section is gone: splitting a note is writing a heading 1342ms
+#52 66.84 packages/mcp-server test:    ✓ E-search-e2e (R-cited-provenance, staged, filtered) > search returns cited, state-filtered hits with a ToC 766ms
+#52 66.84 packages/mcp-server test:    ✓ G-domain-vocab, G-okf-minimum via create > rejects create with a type outside the vocabulary 2003ms
+#52 67.56 packages/mcp-server test: stderr | test/edge-cache.test.ts > edge cache of the index service (ADR 0053) > after a new note only that note is read; the edges of all others come from the cache and are those of a full pass
+#52 67.56 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 67.56 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 68.34 packages/mcp-server test: stderr | test/indexer.test.ts > index service (TAFLUX_TEST_PG_URL) > a deleted note leaves both databases; a nothing-changed pass touches nothing
+#52 68.34 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 68.34 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 68.34 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 69.57 packages/mcp-server test: stderr | test/m3-relations.test.ts
+#52 69.57 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 69.57 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 70.77 packages/mcp-server test: stderr | test/indexer.test.ts > index service (TAFLUX_TEST_PG_URL) > a pass with nothing to do writes no log line; a pass that reads a commit writes one
+#52 70.77 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 70.77 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 70.93 packages/mcp-server test:  ✓ test/m3-relations.test.ts (32 tests) 29175ms
+#52 70.94 packages/mcp-server test:    ✓ M3 — typed edges: stored once at the owner, the rest computed > computes the structure of the document, and stores none of it 482ms
+#52 70.94 packages/mcp-server test:    ✓ M3 — typed edges: stored once at the owner, the rest computed > turns a link in the text into a mentions edge, and an agent's text is unconfirmed 665ms
+#52 70.94 packages/mcp-server test:    ✓ M3 — typed edges: stored once at the owner, the rest computed > writes a curated edge once, at its owner, in one commit 654ms
+#52 70.94 packages/mcp-server test:    ✓ M3 — typed edges: stored once at the owner, the rest computed > refuses a derived relation and an uncurated one 528ms
+#52 70.94 packages/mcp-server test:    ✓ M3 — typed edges: stored once at the owner, the rest computed > a removal of a confirmed edge is logical until a person decides it, an agent's and a person's 1501ms
+#52 70.94 packages/mcp-server test:    ✓ M3 — typed edges: stored once at the owner, the rest computed > the far end holds nothing, so a removal there finds no edge 748ms
+#52 70.94 packages/mcp-server test:    ✓ M3 — typed edges: stored once at the owner, the rest computed > a human's own text is not a proposal: nothing is pending 755ms
+#52 70.94 packages/mcp-server test:    ✓ M3 — an edge needs two real ends, and it costs a confirmation > refuses an id that does not exist 653ms
+#52 70.94 packages/mcp-server test:    ✓ M3 — an edge needs two real ends, and it costs a confirmation > refuses a note that does not exist rather than storing half an edge 603ms
+#52 70.94 packages/mcp-server test:    ✓ M3 — an edge needs two real ends, and it costs a confirmation > attaching an edge reopens no section: it waits as a proposal, a person's too 1118ms
+#52 70.94 packages/mcp-server test:    ✓ M3 — an edge needs two real ends, and it costs a confirmation > a removal by an agent reopens nothing, and the confirmation of the section carries it out 1989ms
+#52 70.94 packages/mcp-server test:    ✓ M3 — an edge needs two real ends, and it costs a confirmation > an agent's proposal without a role clears once both ends are reviewed, in either order 1066ms
+#52 70.94 packages/mcp-server test:    ✓ M3 — a heading in a body is refused, and promoted on request > promote_heading moves the text exactly once and keeps the parent id 909ms
+#52 70.94 packages/mcp-server test:    ✓ M3 — a heading in a body is refused, and promoted on request > refuses a promotion when the body has no heading 838ms
+#52 70.94 packages/mcp-server test:    ✓ M3 — who may rewrite a body, and what that costs > keeps both versions and the confirmation stops counting when an agent may maintain the section 1055ms
+#52 70.94 packages/mcp-server test:    ✓ M3 — who may rewrite a body, and what that costs > keeps the first replaced text when a second machine edit follows 435ms
+#52 70.94 packages/mcp-server test:    ✓ M3 — who may rewrite a body, and what that costs > a human's save is not a confirmation: the entry stands still 868ms
+#52 70.94 packages/mcp-server test:    ✓ M3 — who may rewrite a body, and what that costs > `confirm: true` confirms the new text and settles both axes 845ms
+#52 70.94 packages/mcp-server test:    ✓ M3 — vocabulary: propose, then a human decides > resolves a synonym instead of asking, and stores the primary term 976ms
+#52 70.94 packages/mcp-server test:    ✓ M3 — vocabulary: propose, then a human decides > writes nothing on an unknown type and returns the near misses 1162ms
+#52 70.94 packages/mcp-server test:    ✓ M3 — vocabulary: propose, then a human decides > an agent may not add a term, only propose it 979ms
+#52 70.94 packages/mcp-server test:    ✓ M3 — vocabulary: propose, then a human decides > a human can file the new term as a synonym, in the same commit as its first use 2137ms
+#52 70.94 packages/mcp-server test:    ✓ M3 — vocabulary: propose, then a human decides > a human can add a genuinely new term, and it is usable immediately 879ms
+#52 70.94 packages/mcp-server test:    ✓ M3 — vocabulary: propose, then a human decides > list_vocabulary names each relation's reverse; a new one keeps it 493ms
+#52 72.32 packages/mcp-server test: stderr | test/edge-cache.test.ts > edge cache of the index service (ADR 0053) > a wrong entry: the small pass takes it, the consistency check finds it, «Neu einlesen» repairs rows and entry
+#52 72.32 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 72.56 packages/mcp-server test: stderr | test/m4b-confirm.test.ts
+#52 72.56 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 72.56 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 72.63 packages/mcp-server test: stderr | test/indexer.test.ts > index service (TAFLUX_TEST_PG_URL) > the withheld count comes from the service, reaches the endpoint unchanged; the ids stay in the service's log
+#52 72.63 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 72.63 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 73.02 packages/mcp-server test: stderr | test/m4b-confirm.test.ts
+#52 73.02 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 73.02 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 73.07 packages/mcp-server test:  ✓ test/m4b-delivery.test.ts (29 tests) 31321ms
+#52 73.07 packages/mcp-server test:    ✓ the count is real, not decoration > reports the withheld section when the space allows L2 906ms
+#52 73.07 packages/mcp-server test:    ✓ the count is real, not decoration > returns hits and reports nothing withheld, for an unrelated query 936ms
+#52 73.07 packages/mcp-server test:    ✓ the count is real, not decoration > reports text the cloud drops for want of a human confirmation (entwurf §3.2) 929ms
+#52 73.07 packages/mcp-server test:    ✓ the count is real, not decoration > says nothing at all in the closed space, where nothing is withheld 732ms
+#52 73.07 packages/mcp-server test:    ✓ the switch actually switches > speaks by default — a policy document with no disclosure key 1087ms
+#52 73.07 packages/mcp-server test:    ✓ the switch actually switches > goes silent for the firm that writes L0, and stays constant there 982ms
+#52 73.07 packages/mcp-server test:    ✓ the switch actually switches > gives existence but not the count at L1 1301ms
+#52 73.07 packages/mcp-server test:    ✓ the switch actually switches > takes the level from the space alone, ignoring a manifest that names one 2696ms
+#52 73.07 packages/mcp-server test:    ✓ the L3 detail reaches the log and nowhere else > writes the withheld section ids to the audit log at L0 1183ms
+#52 73.07 packages/mcp-server test:    ✓ the L3 detail reaches the log and nowhere else > writes a delivery line even when nothing was withheld 1190ms
+#52 73.07 packages/mcp-server test:    ✓ get_delivery_status is app-only > tells the human the count even where the model got L0 1037ms
+#52 73.07 packages/mcp-server test:    ✓ get_delivery_status is app-only > reports an unknown id as unknown, never as clean 312ms
+#52 73.07 packages/mcp-server test:    ✓ trust omissions are reported separately, and never summed > reports the trust omission in strict mode and says how to lift it 794ms
+#52 73.07 packages/mcp-server test:    ✓ trust omissions are reported separately, and never summed > says nothing about trust in permissive mode 1310ms
+#52 73.07 packages/mcp-server test:    ✓ trust omissions are reported separately, and never summed > reports trust even at L0, because L0 protects something else 1013ms
+#52 73.07 packages/mcp-server test:    ✓ trust omissions are reported separately, and never summed > states that the figures are estimates and may be incomplete 974ms
+#52 73.07 packages/mcp-server test:    ✓ the deliveries view — point 8 > shows a delivery made by a different process 1823ms
+#52 73.07 packages/mcp-server test:    ✓ the deliveries view — point 8 > reports at L2 — counts and reasons, never the sections 1316ms
+#52 73.07 packages/mcp-server test:    ✓ the deliveries view — point 8 > keeps the two omission kinds apart in the view as well 1663ms
+#52 73.07 packages/mcp-server test:    ✓ the deliveries view — point 8 > finds a delivery in the log after the in-memory record is gone 840ms
+#52 73.25 packages/mcp-server test:  ✓ test/m4b-confirm.test.ts (20 tests) 31496ms
+#52 73.25 packages/mcp-server test:    ✓ without a confirmation, new knowledge never reaches a filtering space > is invisible to the cloud endpoint before confirmation 817ms
+#52 73.25 packages/mcp-server test:    ✓ without a confirmation, new knowledge never reaches a filtering space > becomes visible after a human confirms it 1174ms
+#52 73.25 packages/mcp-server test:    ✓ without a confirmation, new knowledge never reaches a filtering space > writes the timestamp into the note's own header, where the export reads it too 1064ms
+#52 73.25 packages/mcp-server test:    ✓ the confirmation is never a machine statement > refuses an agent patching the field through set_section_state 1184ms
+#52 73.25 packages/mcp-server test:    ✓ a confirmation attests to one level, not to the section forever > an agent's raise takes effect at once without touching the record 1492ms
+#52 73.25 packages/mcp-server test:    ✓ a confirmation attests to one level, not to the section forever > the pending question reaches the top of the review queue 1707ms
+#52 73.25 packages/mcp-server test:    ✓ a confirmation attests to one level, not to the section forever > a human lowering the level dates that decision, and it takes effect at once 1964ms
+#52 73.25 packages/mcp-server test:    ✓ a confirmation attests to one level, not to the section forever > but a lowering is still refused for an agent 1125ms
+#52 73.25 packages/mcp-server test:    ✓ a confirmation attests to one level, not to the section forever > survives a change that is not a change of level 1435ms
+#52 73.25 packages/mcp-server test:    ✓ one confirmation attests to the text and the level it saw — §E1 > writes the level stamp along with the text's entry, from one act 1409ms
+#52 73.25 packages/mcp-server test:    ✓ one confirmation attests to the text and the level it saw — §E1 > does not stamp a level the person did not see as stored 1153ms
+#52 73.25 packages/mcp-server test:    ✓ one confirmation attests to the text and the level it saw — §E1 > does not fabricate a confirmation for any other patch 1556ms
+#52 73.25 packages/mcp-server test:    ✓ one confirmation attests to the text and the level it saw — §E1 > dates the confirmation, so the queue can ask for a re-review 835ms
+#52 73.25 packages/mcp-server test:    ✓ one confirmation attests to the text and the level it saw — §E1 > lists a never-confirmed section under `since` as well 2047ms
+#52 73.25 packages/mcp-server test:    ✓ the confirmation entry is the server's to write, never the caller's > a human's confirmation is dated by the server, attributed and anchored 2484ms
+#52 73.25 packages/mcp-server test:    ✓ the queue can tell 'never looked at' from 'looked at a while ago' > reports last_reviewed as evidence, and reports the server's date only 1157ms
+#52 73.25 packages/mcp-server test:    ✓ refusing a proposal is a write, not an omission > re-writing the level that is already there settles the question 1276ms
+#52 73.86 packages/mcp-server test: stderr | test/roles.test.ts
+#52 73.86 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 74.26 packages/mcp-server test: stderr | test/indexer.test.ts > index service (TAFLUX_TEST_PG_URL) > the service refuses calls without the token and answers counts only
+#52 74.26 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 74.26 packages/mcp-server test: stderr | test/indexer.test.ts > index service (TAFLUX_TEST_PG_URL) > the service refuses calls without the token and answers counts only
+#52 74.26 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 74.80 packages/mcp-server test: stderr | test/roles.test.ts
+#52 74.80 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 74.80 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 74.84 packages/mcp-server test: stderr | test/m4-namespaces.test.ts
+#52 74.84 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 74.84 packages/mcp-server test:  ✓ test/oidc.test.ts (15 tests) 14024ms
+#52 74.85 packages/mcp-server test:    ✓ configuration > reads a full configuration, with defaults for scopes and groups claim 1074ms
+#52 74.85 packages/mcp-server test:    ✓ configuration > refuses TAFLUX_STATE_DIR without TAFLUX_AUTH_DB_URL, and says why 2114ms
+#52 74.85 packages/mcp-server test:    ✓ configuration > refuses a short secret and a missing database; an agent endpoint checks tokens instead 775ms
+#52 74.85 packages/mcp-server test:    ✓ configuration > lets the age of the groups be shortened for trying out, never lengthened 718ms
+#52 74.85 packages/mcp-server test:    ✓ configuration > takes groups as the IdP sends them, without Keycloak's leading slash 482ms
+#52 74.85 packages/mcp-server test:    ✓ the editor backend with OIDC > without a session: /auth/me says oidc and 401; MCP is refused 663ms
+#52 74.85 packages/mcp-server test:    ✓ the editor backend with OIDC > signs a person in through the IdP; her groups decide what she finds 1225ms
+#52 74.85 packages/mcp-server test:    ✓ the editor backend with OIDC > an MCP session belongs to one person: another's cookie on it is refused 1337ms
+#52 74.85 packages/mcp-server test:    ✓ the editor backend with OIDC > changed groups at the IdP apply once the old ones are too old 1021ms
+#52 74.85 packages/mcp-server test:    ✓ the editor backend with OIDC > keeps the groups it has while they are young (no IdP call per request) 812ms
+#52 74.85 packages/mcp-server test:    ✓ the editor backend with OIDC > signs out: the session cookie no longer works 875ms
+#52 74.85 packages/mcp-server test:    ✓ sign-out ends the sign-in at the IdP too (RP-Initiated Logout) > ends the session in taflux and names the IdP's sign-out with the ID token 548ms
+#52 74.85 packages/mcp-server test:    ✓ sign-out ends the sign-in at the IdP too (RP-Initiated Logout) > without a session: nothing to end at the IdP 333ms
+#52 74.85 packages/mcp-server test:    ✓ sign-out ends the sign-in at the IdP too (RP-Initiated Logout) > takes JSON only, so a form on another site cannot sign a person out 457ms
+#52 74.85 packages/mcp-server test:    ✓ git with OIDC: the person herself in the editor > git_author: name: Anna is the author with her address from the IdP; actor human, no app 1293ms
+#52 75.17 packages/mcp-server test: stderr | test/roles.test.ts
+#52 75.17 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 75.20 packages/mcp-server test:  ✓ test/m4-namespaces.test.ts (44 tests) 33465ms
+#52 75.20 packages/mcp-server test:    ✓ M4 — bundlePaths: a folder becomes one by carrying a manifest > refuses to make the same folder a bundle twice 305ms
+#52 75.20 packages/mcp-server test:    ✓ M4 — bundlePaths: a folder becomes one by carrying a manifest > says nothing when every bundle in the repository reads alike 302ms
+#52 75.20 packages/mcp-server test:    ✓ M4 — the inbox: the target is stated at creation, the human confirms > a new note lands in the inbox carrying its proposed destination 980ms
+#52 75.20 packages/mcp-server test:    ✓ M4 — the inbox: the target is stated at creation, the human confirms > the inbox is indexed and findable — no drafting shelf nobody looks into 1052ms
+#52 75.20 packages/mcp-server test:    ✓ M4 — the inbox: the target is stated at creation, the human confirms > adding a section to an existing note is not an act of placement 781ms
+#52 75.20 packages/mcp-server test:    ✓ M4 — the inbox: the target is stated at creation, the human confirms > says nothing when the target agrees with where the note already is 843ms
+#52 75.20 packages/mcp-server test:    ✓ M4 — the inbox: the target is stated at creation, the human confirms > filing is one human act: a real move in one commit 1175ms
+#52 75.20 packages/mcp-server test:    ✓ M4 — the inbox: the target is stated at creation, the human confirms > files into the bundle root, whose path is the bundle's own folder 1221ms
+#52 75.20 packages/mcp-server test:    ✓ M4 — the inbox: the target is stated at creation, the human confirms > moves an already-filed note into an ordinary folder 1371ms
+#52 75.20 packages/mcp-server test:    ✓ M4 — the inbox: the target is stated at creation, the human confirms > moves a note something points at; inside one bundle the edge stays as it is 1270ms
+#52 75.20 packages/mcp-server test:    ✓ M4 — addressing survives a move > stores the bundle id as the address across files, and no path at all 967ms
+#52 75.20 packages/mcp-server test:    ✓ M4 — addressing survives a move > stores a same-file edge by section id alone 849ms
+#52 75.20 packages/mcp-server test:    ✓ M4 — addressing survives a move > a git mv needs no repair: the reference resolves by id, the confirmation stands 1316ms
+#52 75.20 packages/mcp-server test:    ✓ M4 — reach, visibility and the referrer register > accepts a reference into another bundle, stored with that bundle's id 2012ms
+#52 75.20 packages/mcp-server test:    ✓ M4 — reach, visibility and the referrer register > publishes the references that leave a bundle, and resolves them 711ms
+#52 75.20 packages/mcp-server test:    ✓ M4 — vocabulary management > lists every term with the count that makes a merge honest 987ms
+#52 75.20 packages/mcp-server test:    ✓ M4 — vocabulary management > previews a merge before rewriting anything 1672ms
+#52 75.20 packages/mcp-server test:    ✓ M4 — vocabulary management > refuses to remove a term still in use, and reports where 872ms
+#52 75.20 packages/mcp-server test:    ✓ M4 — attribution is asked for where the claim is made > a signed-in person confirms under her own name 1640ms
+#52 75.20 packages/mcp-server test:    ✓ M4 — attribution is asked for where the claim is made > an operator in schema/repo.md has no effect, and set_operator is gone 750ms
+#52 75.20 packages/mcp-server test:    ✓ M4 — a near-duplicate is reported where the caller will see it > names the existing note in the text, not only in structuredContent 836ms
+#52 75.20 packages/mcp-server test:    ✓ M4 — a failed commit leaves nothing behind > rolls the new note back when the commit fails 330ms
+#52 75.20 packages/mcp-server test:    ✓ M4 — a note created without a type stays editable > commits the placeholder and accepts the write that fixes it 768ms
+#52 75.20 packages/mcp-server test:    ✓ M4 — a note created without a type stays editable > still refuses a type that is neither curated nor the placeholder 465ms
+#52 75.20 packages/mcp-server test:    ✓ M4 — a term can be corrected, not only created > renames across notes without leaving the old spelling behind 856ms
+#52 75.20 packages/mcp-server test:    ✓ M4 — a term can be corrected, not only created > a renamed relation keeps its reverse name 875ms
+#52 75.20 packages/mcp-server test:    ✓ M4 — a term can be corrected, not only created > refuses a rename onto a name that already resolves 641ms
+#52 75.20 packages/mcp-server test:    ✓ M4 — a term can be corrected, not only created > sets and corrects a description 363ms
+#52 75.62 packages/mcp-server test: stderr | test/roles.test.ts
+#52 75.62 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 75.62 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 76.17 packages/mcp-server test: stderr | test/edge-cache.test.ts > edge cache of the index service (ADR 0053) > after each kind of change the edges equal a full pass: text, id moved, id removed, note added, renamed, removed
+#52 76.17 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 76.17 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 76.23 packages/mcp-server test:  ✓ test/roles.test.ts (25 tests) 34529ms
+#52 76.23 packages/mcp-server test:    ✓ reader and maintainer > a reader may not change; nothing is written 430ms
+#52 76.23 packages/mcp-server test:    ✓ reader and maintainer > a maintainer may 533ms
+#52 76.23 packages/mcp-server test:    ✓ reader and maintainer > a new note needs the role maintainer in its target 1603ms
+#52 76.23 packages/mcp-server test:    ✓ confirmer > a confirmer who is no maintainer confirms, but does not write 2055ms
+#52 76.23 packages/mcp-server test:    ✓ confirmer > saving with «confirm» needs both roles 2380ms
+#52 76.23 packages/mcp-server test:    ✓ confirmer > an agent never confirms, also for a person who may 581ms
+#52 76.23 packages/mcp-server test:    ✓ confirmer > request_review: maintainer OR confirmer 2788ms
+#52 76.23 packages/mcp-server test:    ✓ confirmer > resolve_contradiction: maintainer AND confirmer, on both sides 612ms
+#52 76.23 packages/mcp-server test:    ✓ filing and importing > file_note needs the role maintainer where it comes from and where it goes 2369ms
+#52 76.23 packages/mcp-server test:    ✓ filing and importing > an import without a target needs the maintainers of the general inbox 2395ms
+#52 76.23 packages/mcp-server test:    ✓ admin > only an admin sets roles, and an admin does not read by that alone 462ms
+#52 76.23 packages/mcp-server test:    ✓ admin > refuses a bundle without maintainers 520ms
+#52 76.23 packages/mcp-server test:    ✓ admin > refuses a group that is not declared 793ms
+#52 76.23 packages/mcp-server test:    ✓ admin > refuses a role for a group that may not read the bundle 1070ms
+#52 76.23 packages/mcp-server test:    ✓ admin > confirmers: [] gives confirming back to the maintainers 1221ms
+#52 76.23 packages/mcp-server test:    ✓ list_bundles says what the person may do > per bundle may_change and may_confirm, and whether the person is admin 1903ms
+#52 76.23 packages/mcp-server test:    ✓ list_bundles names nothing the person may not read > someone who is no admin sees only bundles they may read — no name, no folder, no count 1658ms
+#52 76.23 packages/mcp-server test:    ✓ list_bundles names nothing the person may not read > an admin sees every bundle with readers and roles, but not what is inside one he may not read 1475ms
+#52 76.23 packages/mcp-server test:    ✓ list_bundles names nothing the person may not read > whoever may read it sees the folder 1401ms
+#52 76.23 packages/mcp-server test:    ✓ the log of deliveries is for admins > holds everyone's search queries: refused to someone who is no admin 429ms
+#52 76.23 packages/mcp-server test:    ✓ resolving the references of every bundle is for admins > is refused to someone who is no admin, and runs for the admin 1479ms
+#52 76.23 packages/mcp-server test:    ✓ the rolling review cycle by hand is for admins > is refused to someone who is no admin; for the admin, dry_run writes nothing 1547ms
+#52 76.23 packages/mcp-server test:    ✓ the vocabulary is for admins > describing a term (it changes its meaning for everyone) needs the role admin 489ms
+#52 76.49 packages/mcp-server test: [taflux] git: /tmp/taflux-xrGAwy commits through git's index (git wrote tree 0000000000000000000000000000000000000000 where taflux computed 1bfb76868866780c70b68795f03fc3d26eb8c4b5), the slower way (ADR 0062)
+#52 76.68 packages/mcp-server test: [taflux] git: /tmp/taflux-zmrh3R commits through git's index (a new name that differs from «Gross.md» only in case, first: neu/gross.md), the slower way (ADR 0062)
+#52 76.70 packages/mcp-server test: [taflux] git: /tmp/taflux-zmrh3R commits through git's index (a path not in Unicode form NFC, first: neu/ä.md), the slower way (ADR 0062)
+#52 76.73 packages/mcp-server test:  ✓ test/indexer.test.ts (13 tests) 34971ms
+#52 76.73 packages/mcp-server test:    ✓ index service (TAFLUX_TEST_PG_URL) > first pass fills each database with what its space admits, and sets the marker to HEAD 2149ms
+#52 76.73 packages/mcp-server test:    ✓ index service (TAFLUX_TEST_PG_URL) > leak test: the cloud database holds nothing its space does not admit 3390ms
+#52 76.73 packages/mcp-server test:    ✓ index service (TAFLUX_TEST_PG_URL) > one partition per bundle, and a search for some bundles visits only theirs 4318ms
+#52 76.73 packages/mcp-server test:    ✓ index service (TAFLUX_TEST_PG_URL) > after a write only the changed note is read, and the unchanged sections need no new vectors 3929ms
+#52 76.73 packages/mcp-server test:    ✓ index service (TAFLUX_TEST_PG_URL) > rebuilt from scratch gives the same rows as read commit by commit (rule 1) 3292ms
+#52 76.73 packages/mcp-server test:    ✓ index service (TAFLUX_TEST_PG_URL) > meta_files: the metadata by a fixed list (step 5) > the database of an endpoint without the folder holds exactly the list; the most closed one none (ADR 0034) 3443ms
+#52 76.73 packages/mcp-server test:    ✓ index service (TAFLUX_TEST_PG_URL) > meta_files: the metadata by a fixed list (step 5) > an endpoint without the folder reads the same vocabulary, bundles, roles and trust spaces 3190ms
+#52 76.73 packages/mcp-server test:    ✓ index service (TAFLUX_TEST_PG_URL) > meta_files: the metadata by a fixed list (step 5) > a change of a structural file moves them; an edit of a note leaves them 1683ms
+#52 76.73 packages/mcp-server test:    ✓ index service (TAFLUX_TEST_PG_URL) > a deleted note leaves both databases; a nothing-changed pass touches nothing 1966ms
+#52 76.73 packages/mcp-server test:    ✓ index service (TAFLUX_TEST_PG_URL) > a pass with nothing to do writes no log line; a pass that reads a commit writes one 2193ms
+#52 76.73 packages/mcp-server test:    ✓ index service (TAFLUX_TEST_PG_URL) > the withheld count comes from the service, reaches the endpoint unchanged; the ids stay in the service's log 1563ms
+#52 76.73 packages/mcp-server test:    ✓ index service (TAFLUX_TEST_PG_URL) > the service refuses calls without the token and answers counts only 1906ms
+#52 76.73 packages/mcp-server test:    ✓ index service (TAFLUX_TEST_PG_URL) > an endpoint behind the service opens its database read-only: its role cannot write, and its search works 1948ms
+#52 78.65 packages/mcp-server test: stderr | test/edge-cache.test.ts > edge cache of the index service (ADR 0053) > after a full pass only the entries of the texts the repository holds remain
+#52 78.65 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 78.84 packages/mcp-server test: [taflux] git: /tmp/taflux-pOvoqy commits through git's index (hook post-commit), the slower way (ADR 0062)
+#52 79.47 packages/mcp-server test:  ✓ test/git-commit-without-index.test.ts (12 tests) 3877ms
+#52 79.47 packages/mcp-server test:    ✓ commit without git's index (ADR 0062) > commits a change, a new file in new folders and a deletion without git commit, and leaves index and disk as HEAD 395ms
+#52 79.47 packages/mcp-server test:    ✓ commit without git's index (ADR 0062) > stores the same commit git commit stores: tree, author, committer, dates, message and trailers 384ms
+#52 79.47 packages/mcp-server test:    ✓ commit without git's index (ADR 0062) > waits for a lock another process holds, then fails as busy and leaves that lock where it is 1676ms
+#52 79.92 packages/mcp-server test:  ✓ test/edge-cache.test.ts (6 tests) 15723ms
+#52 79.92 packages/mcp-server test:    ✓ edge cache of the index service (ADR 0053) > the demo's entries have the fingerprint recorded for EDGE_CACHE_FORMAT 1959ms
+#52 79.92 packages/mcp-server test:    ✓ edge cache of the index service (ADR 0053) > after a new note only that note is read; the edges of all others come from the cache and are those of a full pass 2004ms
+#52 79.92 packages/mcp-server test:    ✓ edge cache of the index service (ADR 0053) > an edge to a section not yet there comes back when the section is added, without reading the note it starts in 2485ms
+#52 79.92 packages/mcp-server test:    ✓ edge cache of the index service (ADR 0053) > a wrong entry: the small pass takes it, the consistency check finds it, «Neu einlesen» repairs rows and entry 2170ms
+#52 79.92 packages/mcp-server test:    ✓ edge cache of the index service (ADR 0053) > after each kind of change the edges equal a full pass: text, id moved, id removed, note added, renamed, removed 3936ms
+#52 79.92 packages/mcp-server test:    ✓ edge cache of the index service (ADR 0053) > after a full pass only the entries of the texts the repository holds remain 3169ms
+#52 80.86 packages/mcp-server test: stderr | test/rolling-check.test.ts > the rolling check per bundle (ADR 0064) > over all units sees what the check over every note sees; a row changed by hand is found in its own bundle only
+#52 80.86 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 80.86 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 80.86 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 80.86 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 80.86 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 81.85 packages/mcp-server test: stderr | test/cloud-folderless.test.ts > read_write > reads metadata and sections from its database, and nothing else
+#52 81.85 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 82.35 packages/mcp-server test:  ✓ test/section-changed.test.ts (20 tests) 11020ms
+#52 82.35 packages/mcp-server test:    ✓ a save from an outdated text is refused > saving from the current text goes through, and the next save builds on it 307ms
+#52 82.35 packages/mcp-server test:    ✓ set_heading from an outdated heading > someone renamed it meanwhile: refused, the other title stays 530ms
+#52 82.35 packages/mcp-server test:    ✓ set_heading from an outdated heading > someone moved it to another level meanwhile: refused, also for the preview 650ms
+#52 82.35 packages/mcp-server test:    ✓ set_heading from an outdated heading > from the current heading it goes through 478ms
+#52 82.35 packages/mcp-server test:    ✓ promote_heading from an outdated body > someone saved the body meanwhile: refused, their text stays and no section is created 539ms
+#52 82.35 packages/mcp-server test:    ✓ promote_heading from an outdated body > from the current body it goes through 697ms
+#52 82.35 packages/mcp-server test:    ✓ set_note_title from an outdated title > someone set it meanwhile: refused, their title stays 556ms
+#52 82.35 packages/mcp-server test:    ✓ set_note_title from an outdated title > from the current title it goes through 636ms
+#52 82.35 packages/mcp-server test:    ✓ set_section_state from outdated values > someone changed the same axis meanwhile: refused, their value stays 483ms
+#52 82.35 packages/mcp-server test:    ✓ set_section_state from outdated values > a change to another axis meanwhile is no conflict 511ms
+#52 82.35 packages/mcp-server test:    ✓ moving a note that changed since it was read > changed meanwhile: nothing moves; from the current content it moves 674ms
+#52 82.35 packages/mcp-server test:    ✓ moving a note that changed since it was read > superseding checks the same, before anything else (also a dry run) 728ms
+#52 82.48 packages/mcp-server test: stderr | test/consistency-check.test.ts
+#52 82.48 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 83.44 packages/mcp-server test:  ✓ test/edge-proposals.test.ts (10 tests) 6840ms
+#52 83.44 packages/mcp-server test:    ✓ settle_relation: whoever may confirm decides an open edge, and nothing else (C4, C5) > grants the removal wish when Martin rejects it, and drops a proposal Sandra rejects 374ms
+#52 83.48 packages/mcp-server test:  ✓ test/consistency-check.test.ts (5 tests) 16385ms
+#52 83.48 packages/mcp-server test:    ✓ the consistency check > finds the written index and directory equal to git; counts the doubled id 1387ms
+#52 83.48 packages/mcp-server test:    ✓ the consistency check > starts a round over every bundle; each bundle's result appears in list_bundles 1342ms
+#52 83.48 packages/mcp-server test:    ✓ the consistency check > names a row changed by hand in each space and in the directory; the directory is read again, «Bundle neu einlesen» repairs the rest 5363ms
+#52 83.48 packages/mcp-server test:    ✓ the consistency check > a small pass resolves edge targets from the directory as reading every note did 1528ms
+#52 83.48 packages/mcp-server test:    ✓ the consistency check > a change to the vocabulary or the roles writes only the copy for the cloud (ADR 0033, 0034) 3054ms
+#52 84.15 packages/mcp-server test:  ✓ test/review-from-directory.test.ts (3 tests) 16918ms
+#52 84.15 packages/mcp-server test:    ✓ the review list from the directory > equals reading every file, for every reason, with and without since, for every person 12018ms
+#52 84.15 packages/mcp-server test:    ✓ the review list from the directory > is exact after commits the directory has not read 332ms
+#52 84.15 packages/mcp-server test:    ✓ the review list from the directory > «neu einlesen» makes wrong rows right again, which the comparison with git does not 472ms
+#52 84.39 packages/mcp-server test:  ✓ test/cloud-folderless.test.ts (10 tests) 9116ms
+#52 84.39 packages/mcp-server test:    ✓ read_write > starts only when the database says read_write 1232ms
+#52 84.39 packages/mcp-server test:    ✓ read_write > reads metadata and sections from its database, and nothing else 5348ms
+#52 84.39 packages/mcp-server test:    ✓ read_write: term counts from term_usage > counts only what the space admits, and follows each commit 2389ms
+#52 85.82 packages/mcp-server test:  ✓ test/e2e.test.ts (13 tests) 1980ms
+#52 86.25 packages/mcp-server test: stderr | test/okf-native.test.ts
+#52 86.25 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 86.27 packages/mcp-server test:  ✓ test/single-person.test.ts (12 tests) 1748ms
+#52 86.27 packages/mcp-server test:    ✓ working in single-person mode > she confirms under her own name where she holds the role, and not elsewhere 988ms
+#52 86.48 packages/mcp-server test: stderr | test/reader-circle-tools.test.ts
+#52 86.48 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 87.30 packages/mcp-server test:  ✓ test/reader-circle-tools.test.ts (16 tests) 13826ms
+#52 87.30 packages/mcp-server test:    ✓ the table: every tool says how it meets the reader circle > each declared input exists in the tool's input schema 546ms
+#52 87.30 packages/mcp-server test:    ✓ the table: every tool says how it meets the reader circle > curation over every file is for people only 364ms
+#52 87.30 packages/mcp-server test:    ✓ the table: every tool says how it meets the reader circle > text beyond the reader circle: only the requests for an exception, for people only (ADR 0047) 409ms
+#52 87.30 packages/mcp-server test:    ✓ reading by path keeps to the reader circle > read_note: the agent is refused a people-only note, and reads the open one 423ms
+#52 87.30 packages/mcp-server test:    ✓ reading by path keeps to the reader circle > read_section: the same, by section 561ms
+#52 87.30 packages/mcp-server test:    ✓ reading by path keeps to the reader circle > the human is refused too, where a bundle's circle leaves him out 516ms
+#52 87.30 packages/mcp-server test:    ✓ reading by path keeps to the reader circle > list_notes: no titles from bundles the asker may not read 484ms
+#52 87.30 packages/mcp-server test:    ✓ reading by path keeps to the reader circle > list_review_queue: only waiting sections the asker may read 907ms
+#52 87.30 packages/mcp-server test:    ✓ reading by path keeps to the reader circle > list_inbox: only inbox notes the asker may read, the same as list_review_queue's inbox (Aufgabe C) 931ms
+#52 87.30 packages/mcp-server test:    ✓ reading by path keeps to the reader circle > find_sections: only sections of bundles the asker may read, in every view (Schritt 10) 1283ms
+#52 87.31 packages/mcp-server test:    ✓ reading by path keeps to the reader circle > directory_overview: counts and folders only of bundles the asker may read (Schritt 10) 1165ms
+#52 87.31 packages/mcp-server test:    ✓ reading by path keeps to the reader circle > note_context: a note named by file or by section id only from a readable bundle (Schritt 10) 788ms
+#52 87.31 packages/mcp-server test:    ✓ writing into a bundle the asker may not read is refused, and nothing changes > write_section: refused, file and history untouched 559ms
+#52 87.31 packages/mcp-server test:    ✓ writing into a bundle the asker may not read is refused, and nothing changes > create_section with target_bundle: refused for the agent 670ms
+#52 87.31 packages/mcp-server test:    ✓ writing into a bundle the asker may not read is refused, and nothing changes > set_relation: no edge to a section the asker may not read 489ms
+#52 87.31 packages/mcp-server test:    ✓ relations name no far end the asker may not read > an incoming edge from a people-only bundle is left out for the agent, shown to the human 1133ms
+#52 88.19 packages/mcp-server test:  ✓ test/okf-native.test.ts (21 tests) 46409ms
+#52 88.19 packages/mcp-server test:    ✓ Pflichtfall 3 — write_section on a confirmed section (MCP half) > other text, file draft, file verified gone, out of the cloud index 1228ms
+#52 88.19 packages/mcp-server test:    ✓ Pflichtfall 10 — an agent cannot write what only a person decides > refuses a lower classification, and writes nothing 690ms
+#52 88.19 packages/mcp-server test:    ✓ Pflichtfall 13 — deleting a section takes its facts with it > removes text, header line and the section's facts entries in one commit 877ms
+#52 88.19 packages/mcp-server test:    ✓ Pflichtfall 11 — taflux export through the CLI > states the omission in a file that lost a section 1208ms
+#52 88.19 packages/mcp-server test:    ✓ taflux export without inclusions (ADR 0017) > refuses --with-includes, names why, and writes nothing 633ms
+#52 88.19 packages/mcp-server test:    ✓ taflux demo init is deterministic > builds byte-identical trees (and commits) twice 31382ms
+#52 88.19 packages/mcp-server test:    ✓ a person asks for a fresh review (request_review) > reopens a confirmed section, names the person, and takes it out of the cloud index 1206ms
+#52 88.19 packages/mcp-server test:    ✓ a person asks for a fresh review (request_review) > refuses a section nobody confirmed: it is already waiting 762ms
+#52 88.19 packages/mcp-server test:    ✓ file defaults (set_file_defaults) > a shorter interval moves the due date, in the header, in one commit 838ms
+#52 88.19 packages/mcp-server test:    ✓ file defaults (set_file_defaults) > removes a value with null 921ms
+#52 88.19 packages/mcp-server test:    ✓ file defaults (set_file_defaults) > refuses a ceiling below a section's curation, and an agent; writes nothing 1047ms
+#52 90.57 packages/mcp-server test:  ✓ test/cloud-guards.test.ts (7 tests) 10186ms
+#52 90.57 packages/mcp-server test:    ✓ Absicherung 1: no row and no edge the cloud does not admit > an edge to a secret section stays out of the cloud database; the local one has it 1127ms
+#52 90.57 packages/mcp-server test:    ✓ Absicherung 1: no row and no edge the cloud does not admit > the edge comes back when the cloud admits its far end, and goes when it no longer does 1606ms
+#52 90.57 packages/mcp-server test:    ✓ Absicherung 1: no row and no edge the cloud does not admit > with a broken first filter the second check still keeps the secret row out, and says so 1435ms
+#52 90.57 packages/mcp-server test:    ✓ Absicherung 2: the nightly comparison with git > deletes a row the file does not admit, with its edges, and reports it 1894ms
+#52 90.57 packages/mcp-server test:    ✓ Absicherung 2: the nightly comparison with git > reads the files with one batch, not one git show each 1066ms
+#52 90.57 packages/mcp-server test:    ✓ Absicherung 2: the nightly comparison with git > a clean database stays as it is 884ms
+#52 90.57 packages/mcp-server test:    ✓ cloud_access: write_only (Schritt 11) > nothing goes into the database of a write-only space, and a switch empties it 2172ms
+#52 90.66 packages/mcp-server test: stderr | test/directory.test.ts
+#52 90.66 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 90.66 packages/mcp-server test: stderr | test/directory.test.ts
+#52 90.66 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 91.08 packages/mcp-server test:  ✓ test/demo-content.test.ts (21 tests) 85ms
+#52 92.02 packages/mcp-server test: stderr | test/m4b-reranker.test.ts
+#52 92.02 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 92.08 packages/mcp-server test:  ✓ test/agent-tokens.test.ts (8 tests) 3469ms
+#52 92.08 packages/mcp-server test:    ✓ an agent endpoint checks the IdP's tokens > a valid token signs Anna in; her groups decide what she finds 745ms
+#52 92.08 packages/mcp-server test:    ✓ an agent endpoint checks the IdP's tokens > names the app as the IdP knows it (azp), not as the app names itself 926ms
+#52 92.35 packages/mcp-server test:  ✓ test/directory.test.ts (6 tests) 12487ms
+#52 92.35 packages/mcp-server test:    ✓ the directory narrows what a workflow reads > is exact against the index service's real directory, also for a commit it has not read 788ms
+#52 92.36 packages/mcp-server test:    ✓ the review list reads only the files the directory names > same list as reading every file, with far fewer files opened 598ms
+#52 92.36 packages/mcp-server test:    ✓ term counts come from the directory, exactly > equal to counting every file, on the demo, also after a commit the directory has not read 1820ms
+#52 92.36 packages/mcp-server test:    ✓ Schritt 7, part 2: the other workflows read what the directory names, exactly > renames, references and section ids: equal to reading every file, also after a commit the directory has not read 6634ms
+#52 92.46 packages/mcp-server test:  ✓ test/compose-idp.test.ts (11 tests) 102ms
+#52 92.56 packages/mcp-server test: stderr | test/m4b-trust-spaces.test.ts
+#52 92.56 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 92.61 packages/mcp-server test: stderr | test/m4b-leak-attempts.test.ts
+#52 92.61 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 94.51 packages/mcp-server test:  ✓ test/rolling-check.test.ts (6 tests) 17531ms
+#52 94.52 packages/mcp-server test:    ✓ the rolling check per bundle (ADR 0064) > over all units sees what the check over every note sees; a row changed by hand is found in its own bundle only 4361ms
+#52 94.52 packages/mcp-server test:    ✓ the rolling check per bundle (ADR 0064) > Regel 3 after a small pass compares only the bundles it wrote; the first pass of a process compares every note 2723ms
+#52 94.52 packages/mcp-server test:    ✓ the rolling check per bundle (ADR 0064) > the round takes a never-checked bundle first, then the one checked longest ago 3442ms
+#52 94.52 packages/mcp-server test:    ✓ the rolling check per bundle (ADR 0064) > vectors anew for one bundle: only its sections go to the model again 2493ms
+#52 94.52 packages/mcp-server test:    ✓ the timing of the rolling check (ADR 0064) > a round started by hand checks every unit, one after another; switched off it checks none 4508ms
+#52 100.1 packages/mcp-server test:  ✓ test/m4b-reranker.test.ts (10 tests) 12409ms
+#52 100.1 packages/mcp-server test:    ✓ external reranker: only with the space's explicit consent > is refused in a space without consent, and not one text leaves 696ms
+#52 100.1 packages/mcp-server test:    ✓ external reranker: only with the space's explicit consent > is refused for the closed space when only the cloud space consented 828ms
+#52 100.1 packages/mcp-server test:    ✓ external reranker: only with the space's explicit consent > an unreadable consent counts as local, so external stays refused 940ms
+#52 100.1 packages/mcp-server test:    ✓ external reranker: only with the space's explicit consent > with consent it runs — and reads only what the space admits 904ms
+#52 100.5 packages/mcp-server test:  ✓ test/m4b-leak-attempts.test.ts (8 tests) 13817ms
+#52 100.5 packages/mcp-server test:    ✓ leak attempts against the open endpoint > searching for the secret section finds nothing 983ms
+#52 100.5 packages/mcp-server test:    ✓ leak attempts against the open endpoint > pulling it in later in the loop finds nothing either 1057ms
+#52 100.5 packages/mcp-server test:    ✓ leak attempts against the open endpoint > the omission count is not observable by repeated probing 894ms
+#52 100.5 packages/mcp-server test:    ✓ leak attempts against the open endpoint > a delivery id is minted even when nothing was withheld 757ms
+#52 100.5 packages/mcp-server test:    ✓ leak attempts against the open endpoint > the endpoint's own database never held the text 925ms
+#52 101.7 packages/mcp-server test: Would delete 1 quarantined section(s) older than 14 day(s).
+#52 101.7 packages/mcp-server test:   inbox/blind-1.md#sec-066765 (acme-blindwriter) · 30d old
+#52 101.7 packages/mcp-server test: Dry run: nothing written. Re-run with --commit to delete the 1 section(s) above.
+#52 101.8 packages/mcp-server test: Deleting 1 quarantined section(s) older than 14 day(s).
+#52 101.8 packages/mcp-server test:   inbox/blind-1.md#sec-066765 (acme-blindwriter) · 30d old
+#52 101.8 packages/mcp-server test: Committed 88083106b5d4539e31d3b8f9c5e35d14d435b17d.
+#52 101.9 packages/mcp-server test:  ✓ test/m4b-trust-spaces.test.ts (10 tests) 17134ms
+#52 101.9 packages/mcp-server test:    ✓ two instances, one knowledge base > answer the same query with different hit sets 1048ms
+#52 101.9 packages/mcp-server test:    ✓ two instances, one knowledge base > the protected text appears nowhere in the open instance's answer 909ms
+#52 101.9 packages/mcp-server test:    ✓ two instances, one knowledge base > a loop cannot pull the section in by asking for it directly 1016ms
+#52 101.9 packages/mcp-server test:    ✓ the space is server-set and fail-closed > defaults to the most closed space when TAFLUX_TRUST_SPACE is absent 665ms
+#52 101.9 packages/mcp-server test:    ✓ the space is server-set and fail-closed > falls to the most closed space on an unknown name, never the most open 897ms
+#52 101.9 packages/mcp-server test:    ✓ the space is server-set and fail-closed > offers the client no way to name a space 985ms
+#52 101.9 packages/mcp-server test:    ✓ rebuild_index across spaces > rebuilds every configured space from the most closed endpoint 1022ms
+#52 101.9 packages/mcp-server test:    ✓ no policy document > means one space that holds everything and omits nothing 455ms
+#52 102.6 packages/mcp-server test: ls: cannot access '/tmp/taflux-notices-hVd2xq/.taflux/meldungen': No such file or directory
+#52 102.6 packages/mcp-server test: [taflux] git: /tmp/taflux-notices-hVd2xq commits through git's index (hook pre-commit), the slower way (ADR 0062)
+#52 102.7 packages/mcp-server test: Deleting 1 quarantined section(s) older than 14 day(s).
+#52 102.7 packages/mcp-server test:   inbox/blind-1.md#sec-0580aa (acme-blindwriter) · 30d old
+#52 102.7 packages/mcp-server test: stderr | test/bundle-pass.test.ts > the pass for one bundle after a changed manifest (ADR 0055) > after each kind of manifest change only that bundle's notes are read, and the consistency check finds no difference
+#52 102.7 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 102.7 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 102.7 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 102.7 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 103.1 packages/mcp-server test:  ✓ test/operational-notices.test.ts (7 tests) 868ms
+#52 103.5 packages/mcp-server test:  ✓ test/bundle-pass.test.ts (1 test) 11978ms
+#52 103.5 packages/mcp-server test:    ✓ the pass for one bundle after a changed manifest (ADR 0055) > after each kind of manifest change only that bundle's notes are read, and the consistency check finds no difference 11977ms
+#52 103.5 packages/mcp-server test:  ✓ test/supersede-note.test.ts (11 tests) 48196ms
+#52 103.5 packages/mcp-server test:    ✓ supersede_note: the destination has a narrower reader circle > dry run: says «placeholder», what moves and what stays — and writes nothing 4273ms
+#52 103.5 packages/mcp-server test:    ✓ supersede_note: the destination has a narrower reader circle > copies the note with new ids, leaves a placeholder without content, in one commit 5398ms
+#52 103.5 packages/mcp-server test:    ✓ supersede_note: the destination has a narrower reader circle > outgoing edges come along even where not every reader of the destination may read the far end 2492ms
+#52 103.5 packages/mcp-server test:    ✓ supersede_note: the destination has a narrower reader circle > a move there is refused; after superseding, project A's link keeps the old address 2905ms
+#52 103.5 packages/mcp-server test:    ✓ supersede_note: nobody loses access > the old sections become superseded and point at their successors; outgoing edges come along 2655ms
+#52 103.5 packages/mcp-server test:    ✓ supersede_note: nobody loses access > normen → brandschutz, both read by everyone: superseded with pointer; every reference follows 3102ms
+#52 103.5 packages/mcp-server test:    ✓ supersede_note: nobody loses access > a move from normen to brandschutz goes through now (ADR 0017) 2915ms
+#52 103.5 packages/mcp-server test:    ✓ supersede_note and confirm > confirms each new section through confirm_section, with the level seen; a carried-over contradiction stays unconfirmed and is named 3101ms
+#52 103.5 packages/mcp-server test:    ✓ supersede_note refuses > text in quarantine: copying it would release it without the decision 3335ms
+#52 103.5 packages/mcp-server test:    ✓ supersede_note refuses > an agent: choosing a reader circle is a person's decision (and the tool is not offered) 2906ms
+#52 103.5 packages/mcp-server test:    ✓ supersede_note refuses > a placeholder line with Markdown structure 2964ms
+#52 104.2 packages/mcp-server test: Deleting 1 quarantined section(s) older than 14 day(s).
+#52 104.2 packages/mcp-server test:   inbox/blind-1.md#sec-0580aa (acme-blindwriter) · 30d old
+#52 104.3 packages/mcp-server test: Committed 3da91df44a6dc399b9c967e035ff9ab76fc23e2e.
+#52 105.5 packages/mcp-server test: Deleting 0 quarantined section(s) older than 14 day(s).
+#52 105.5 packages/mcp-server test: Nothing to delete.
+#52 105.5 packages/mcp-server test: Deleting 1 quarantined section(s) older than 3 day(s).
+#52 105.5 packages/mcp-server test:   inbox/blind-1.md#sec-6da4af (acme-blindwriter) · 7d old
+#52 105.5 packages/mcp-server test: Committed 351c648d517441b2c6080d76d8bb6321a94ac45e.
+#52 106.2 packages/mcp-server test:  ✓ test/quarantine-expiry.test.ts (4 tests) 13283ms
+#52 106.2 packages/mcp-server test:    ✓ per-client quarantine quota (§3.5) > refuses the write that would exceed the limit, then allows it after an exit 7976ms
+#52 106.2 packages/mcp-server test:    ✓ the expiry run (§3.5) > deletes an old section, keeps a young one 1035ms
+#52 106.2 packages/mcp-server test:    ✓ the expiry run (§3.5) > a failed commit puts the notes back: nothing deleted on disk, nothing committed 2406ms
+#52 106.2 packages/mcp-server test:    ✓ the expiry run (§3.5) > --older-than overrides the repo default 1277ms
+#52 106.5 packages/mcp-server test:  ✓ test/find-sections-meaning.test.ts (11 tests) 23742ms
+#52 106.5 packages/mcp-server test:    ✓ find_sections ranked by meaning > a filter on a folder finds that folder's section, though 60 elsewhere match better 1522ms
+#52 106.5 packages/mcp-server test:    ✓ find_sections ranked by meaning > without filters ranks over every readable bundle, one page 1443ms
+#52 106.5 packages/mcp-server test:    ✓ find_sections ranked by meaning > never shows a section of a bundle the asker may not read 1567ms
+#52 106.5 packages/mcp-server test:    ✓ find_sections ranked by meaning > the view «all» finds an archived section, the view «current» does not 1168ms
+#52 106.5 packages/mcp-server test:    ✓ find_sections ranked by meaning > writes no delivery line 1380ms
+#52 106.5 packages/mcp-server test:    ✓ find_sections ranked by meaning > falls back to the literal list when the search by meaning cannot run, and says so 1479ms
+#52 106.5 packages/mcp-server test:    ✓ find_sections ranked by meaning > the mixed list says which rows came by meaning and how many make the first view 1189ms
+#52 106.5 packages/mcp-server test:    ✓ find_sections ranked by meaning > without ranking the list stays literal, as before 8152ms
+#52 106.5 packages/mcp-server test:    ✓ the editor's switch for the reranker (TAFLUX_EDITOR_SEARCH_RERANK, ADR 0045) > on: the editor's search keeps the index's reranker 1433ms
+#52 106.5 packages/mcp-server test:    ✓ the editor's switch for the reranker (TAFLUX_EDITOR_SEARCH_RERANK, ADR 0045) > off, or unset: the editor's search goes without it, an agent's search does not 1332ms
+#52 106.5 packages/mcp-server test:    ✓ the editor's switch for the reranker (TAFLUX_EDITOR_SEARCH_RERANK, ADR 0045) > an unknown value stops the server at start 625ms
+#52 107.8 packages/mcp-server test:  ✓ test/scope-parallel.test.ts (8 tests) 34103ms
+#52 107.8 packages/mcp-server test:    ✓ A: a contradiction between two local rules of different bundles is none > blocks nothing while both are local, and blocks again once one is shared 3366ms
+#52 107.8 packages/mcp-server test:    ✓ A: a contradiction between two local rules of different bundles is none > refuses to record a new one; once one bundle holds beyond itself it may be recorded 3050ms
+#52 107.8 packages/mcp-server test:    ✓ A: a contradiction between two local rules of different bundles is none > cannot be resolved as an exception or a replacement while both are local 3773ms
+#52 107.8 packages/mcp-server test:    ✓ A: a contradiction between two local rules of different bundles is none > a section's own scope is no longer taken, and one already in a file has no effect 3234ms
+#52 107.8 packages/mcp-server test:    ✓ A: a contradiction between two local rules of different bundles is none > between a shared and a local rule of different bundles, blocks only the local one 3043ms
+#52 107.8 packages/mcp-server test:    ✓ B: resolved as «both hold, each for itself» > turns the edge into anders_geregelt_in, and the confirmation is no longer blocked 10300ms
+#52 107.8 packages/mcp-server test:    ✓ B: resolved as «both hold, each for itself» > arises only from resolving: set directly, it is refused 3241ms
+#52 107.8 packages/mcp-server test:    ✓ B: resolved as «both hold, each for itself» > is not an agent's to decide: the tool is not offered to one 1340ms
+#52 108.1 packages/mcp-server test: stderr | test/quarantine-exits.test.ts
+#52 108.1 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 108.7 packages/mcp-server test:  ✓ test/quarantine-exits.test.ts (8 tests) 7819ms
+#52 108.7 packages/mcp-server test:    ✓ the receipt token resolves to exactly one section > list_quarantine with the token returns that one section 862ms
+#52 108.7 packages/mcp-server test:    ✓ the receipt token resolves to exactly one section > carries the server-set arrival time, which the header already holds 927ms
+#52 108.7 packages/mcp-server test:    ✓ the receipt token resolves to exactly one section > a token that matches nothing yields an empty list, not an error 507ms
+#52 108.7 packages/mcp-server test:    ✓ the receipt token resolves to exactly one section > client_id filters the list to one writer 728ms
+#52 108.7 packages/mcp-server test:    ✓ Befreien → free_section > lands on unconfirmed and clears the quarantine fields — never confirmed 970ms
+#52 108.7 packages/mcp-server test:    ✓ Befreien → free_section > an agent cannot free a section 753ms
+#52 108.7 packages/mcp-server test:    ✓ Commit → confirm_section > lands on confirmed and clears the quarantine fields in one act 570ms
+#52 108.7 packages/mcp-server test:    ✓ Verfall → delete_section > removes the section from the working tree 897ms
+#52 109.7 packages/mcp-server test: stderr | test/m4b-cloud-writes.test.ts
+#52 109.7 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 109.9 packages/mcp-server test: stderr | test/parallel-writes.test.ts > spaces and directory write at the same time (ADR 0057) > a space that fails to write stops neither the other space nor the directory; the next pass writes it
+#52 109.9 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 109.9 packages/mcp-server test: stderr | test/parallel-writes.test.ts > spaces and directory write at the same time (ADR 0057) > a space that fails to write stops neither the other space nor the directory; the next pass writes it
+#52 109.9 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 110.2 packages/mcp-server test:  ✓ test/m4b-cloud-writes.test.ts (4 tests) 3323ms
+#52 110.2 packages/mcp-server test:    ✓ a public model files knowledge, and it lands > lands in the shared tree, where the editor sees it at once 658ms
+#52 110.2 packages/mcp-server test:    ✓ two surprises on that path, pinned down > the cloud agent cannot find its own write until a human confirms 1035ms
+#52 110.2 packages/mcp-server test:    ✓ two surprises on that path, pinned down > a cloud write cannot reach past its own space 709ms
+#52 111.0 packages/mcp-server test:  ✓ test/unaddressed-sections.test.ts (11 tests) 18259ms
+#52 111.0 packages/mcp-server test:    ✓ reading shows an agent nothing without a stored id > the hand-added section never reaches an agent through the index 8578ms
+#52 111.0 packages/mcp-server test:    ✓ reading shows an agent nothing without a stored id > the review queue lists no section under an invented id 1107ms
+#52 111.0 packages/mcp-server test:    ✓ the one way in: adopt_unaddressed_sections, into quarantine > assigns ids and puts the text into quarantine, not into the index 2186ms
+#52 111.0 packages/mcp-server test:    ✓ the one way in: adopt_unaddressed_sections, into quarantine > after adopting, ordinary writes to the file work again 1025ms
+#52 111.0 packages/mcp-server test:    ✓ the one way in: adopt_unaddressed_sections, into quarantine > is refused for a file outside every bundle — there is no boundary to hold it 949ms
+#52 111.0 packages/mcp-server test:    ✓ the one way in: adopt_unaddressed_sections, into quarantine > says so when there is nothing to adopt 937ms
+#52 111.6 packages/mcp-server test:  ✓ test/new-names.test.ts (10 tests) 7780ms
+#52 111.6 packages/mcp-server test:    ✓ a new note's name follows the rule (ADR 0063) > refuses a name outside it, names an allowed one, and takes - and _ 1470ms
+#52 111.6 packages/mcp-server test:    ✓ a new note's name follows the rule (ADR 0063) > leaves an existing note's name alone: a section is added to it 545ms
+#52 111.6 packages/mcp-server test:    ✓ a new note's name follows the rule (ADR 0063) > refuses a name taken in the inbox instead of writing into the waiting note 1107ms
+#52 111.6 packages/mcp-server test:    ✓ a new note's name follows the rule (ADR 0063) > an import follows the rule, also onto a path that exists 608ms
+#52 111.6 packages/mcp-server test:    ✓ a new folder's name follows the rule (ADR 0063) > file_note refuses a new folder outside the rule and takes an existing one as it is spelled 776ms
+#52 111.6 packages/mcp-server test:    ✓ a new folder's name follows the rule (ADR 0063) > file_note takes a new folder inside the rule 793ms
+#52 111.6 packages/mcp-server test:    ✓ a new folder's name follows the rule (ADR 0063) > supersede_note refuses a new folder outside the rule 690ms
+#52 111.6 packages/mcp-server test:    ✓ a new folder's name follows the rule (ADR 0063) > create_bundle refuses a new folder outside the rule 301ms
+#52 111.7 packages/mcp-server test: stderr | test/parallel-writes.test.ts > spaces and directory write at the same time (ADR 0057) > below the bound the spaces write at the same time, above it one after another
+#52 111.7 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 112.0 packages/mcp-server test: stderr | test/edge-note.test.ts
+#52 112.0 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 112.0 packages/mcp-server test:  ✓ test/inbox-per-bundle.test.ts (8 tests) 25832ms
+#52 112.0 packages/mcp-server test:    ✓ a new note waits in the inbox of its target bundle > lands in <bundle>/inbox/, readable by that bundle's readers only 5049ms
+#52 112.0 packages/mcp-server test:    ✓ a new note waits in the inbox of its target bundle > a folder inside a bundle as target: the inbox is that bundle's 659ms
+#52 112.0 packages/mcp-server test:    ✓ a new note waits in the inbox of its target bundle > refuses a new note without a target, or with the general inbox, or an unknown one 8060ms
+#52 112.0 packages/mcp-server test:    ✓ a new note waits in the inbox of its target bundle > a section added to an existing note needs no target 804ms
+#52 112.0 packages/mcp-server test:    ✓ a new note waits in the inbox of its target bundle > refuses a target whose inbox folder is another bundle 617ms
+#52 112.0 packages/mcp-server test:    ✓ only imports go without a target, into the general inbox > an import without a target waits in the general inbox, narrow 4920ms
+#52 112.0 packages/mcp-server test:    ✓ filing moves the note out of the bundle's inbox > into the bundle itself; the empty inbox folder goes 4793ms
+#52 112.0 packages/mcp-server test:  ✓ test/parallel-writes.test.ts (2 tests) 4046ms
+#52 112.0 packages/mcp-server test:    ✓ spaces and directory write at the same time (ADR 0057) > a space that fails to write stops neither the other space nor the directory; the next pass writes it 2362ms
+#52 112.0 packages/mcp-server test:    ✓ spaces and directory write at the same time (ADR 0057) > below the bound the spaces write at the same time, above it one after another 1684ms
+#52 112.2 packages/mcp-server test: stderr | test/edge-note.test.ts
+#52 112.2 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 112.7 packages/mcp-server test: stderr | test/partial-tree.test.ts > a small pass without the list of every file (ADR 0066) > lists no whole commit after a change to one note, and writes what a full pass writes
+#52 112.7 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 112.9 packages/mcp-server test: stderr | test/edge-note.test.ts
+#52 112.9 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 113.2 packages/mcp-server test:  ✓ test/precedence.test.ts (23 tests) 71448ms
+#52 113.2 packages/mcp-server test:    ✓ no confirmation while a contradiction is open > refuses either side, from the edge's owner and from its target 2373ms
+#52 113.2 packages/mcp-server test:    ✓ no confirmation while a contradiction is open > also through «Save + Mark reviewed» 2047ms
+#52 113.2 packages/mcp-server test:    ✓ an agent's suspicion counts too (decision 2) > a proposed contradiction blocks the confirmation until a person rejects it 3107ms
+#52 113.2 packages/mcp-server test:    ✓ list_vocabulary passes the roles on > so a client can tell contradictions and exceptions apart 2872ms
+#52 113.2 packages/mcp-server test:    ✓ list_relations says what resolving could look like > suggests no winner, names what the structure can tell, and offers every outcome 2747ms
+#52 113.2 packages/mcp-server test:    ✓ resolve_contradiction > as an exception: the edge becomes ausnahme_von with the decision, and both can be confirmed 2950ms
+#52 113.2 packages/mcp-server test:    ✓ resolve_contradiction > an exception may point either way: the edge says which rule is the exception 3064ms
+#52 113.2 packages/mcp-server test:    ✓ resolve_contradiction > supersede, the general rule wins: project B's rule is archive, nothing open remains 4203ms
+#52 113.2 packages/mcp-server test:    ✓ resolve_contradiction > drop: the edge was wrong 2215ms
+#52 113.2 packages/mcp-server test:    ✓ resolve_contradiction > names a pair that has no open contradiction, and is not offered to an agent 1788ms
+#52 113.2 packages/mcp-server test:    ✓ set_relation keeps a pair open or decided, across files > refuses a contradiction where an exception was decided 2050ms
+#52 113.2 packages/mcp-server test:    ✓ set_relation keeps a pair open or decided, across files > refuses a circle of exceptions between two files 2906ms
+#52 113.2 packages/mcp-server test:    ✓ an exception arises only from resolving a contradiction (ADR 0018) > set_relation refuses `ausnahme_von`, names the two ways, and writes nothing 1948ms
+#52 113.2 packages/mcp-server test:    ✓ a refinement says both hold (ADR 0018) > refuses a refinement where an exception was decided, in either direction 1593ms
+#52 113.2 packages/mcp-server test:    ✓ a refinement says both hold (ADR 0018) > refuses a contradiction where a refinement stands 2148ms
+#52 113.2 packages/mcp-server test:    ✓ a refinement says both hold (ADR 0018) > refuses a circle of refinements between two files 2321ms
+#52 113.2 packages/mcp-server test:    ✓ a refinement says both hold (ADR 0018) > search names both sides: the rule is refined, the refinement refines; both apply 2246ms
+#52 113.2 packages/mcp-server test:    ✓ search hits say who wins > locally: the exception, the rule it overrides, and the open contradiction 2349ms
+#52 113.2 packages/mcp-server test:    ✓ search hits say who wins > in the cloud: nothing about a confidential exception, not even that it exists; the log has it 2528ms
+#52 113.2 packages/mcp-server test:    ✓ a far side the asker may not read is left out (reader circle) > an agent for a person who may not read project B sees no contradiction from there; one who may, does 2413ms
+#52 113.2 packages/mcp-server test:    ✓ an edge into a bundle the asker may not read is counted, not named (ADR 0017) > search: whoever may not read project E learns there is a more precise rule, not what it says 9135ms
+#52 113.2 packages/mcp-server test:    ✓ an edge into a bundle the asker may not read is counted, not named (ADR 0017) > read_note: counted per section on request, for the editor's result list 2129ms
+#52 113.2 packages/mcp-server test:    ✓ an edge into a bundle the asker may not read is counted, not named (ADR 0017) > list_relations: the edge is left out, its type counted; one who may read sees it 2078ms
+#52 113.2 packages/mcp-server test:  ✓ test/edge-note.test.ts (10 tests) 9338ms
+#52 113.2 packages/mcp-server test:    ✓ a note is set together with the edge > a person's edge stores the note in the header line and shows it at both ends 1101ms
+#52 113.2 packages/mcp-server test:    ✓ a note is set together with the edge > an agent's proposal carries its reason for the reviewer 643ms
+#52 113.2 packages/mcp-server test:    ✓ a note is set together with the edge > refuses a note over 200 characters or on several lines, and writes nothing 335ms
+#52 113.2 packages/mcp-server test:    ✓ a note is set together with the edge > setting an existing edge with another note points to set_relation_note 537ms
+#52 113.2 packages/mcp-server test:    ✓ a note is set together with the edge > setting an edge that exists as it is succeeds and writes nothing 715ms
+#52 113.2 packages/mcp-server test:    ✓ changing the note (set_relation_note) > without reopen: the note changes, both confirmations stand 781ms
+#52 113.2 packages/mcp-server test:    ✓ changing the note (set_relation_note) > with reopen: both ends are back for review, with reason edge 878ms
+#52 113.2 packages/mcp-server test:    ✓ changing the note (set_relation_note) > null removes the note; the same note again writes no commit 714ms
+#52 113.2 packages/mcp-server test:    ✓ changing the note (set_relation_note) > an agent cannot change a confirmed edge's note 678ms
+#52 113.2 packages/mcp-server test:    ✓ changing the note (set_relation_note) > names a missing edge instead of creating one 823ms
+#52 113.3 packages/mcp-server test:  ✓ test/full-pass-portions.test.ts (2 tests) 4369ms
+#52 113.3 packages/mcp-server test:    ✓ a full pass in portions (ADR 0067) > in portions the spaces hold what a pass over every note at once writes 2194ms
+#52 113.3 packages/mcp-server test:    ✓ a full pass in portions (ADR 0067) > if the directory cannot be written, the full pass does not start and says so; the next pass does it 2174ms
+#52 116.5 packages/mcp-server test:  ✓ test/quarantine-blindwrite.test.ts (7 tests) 2944ms
+#52 116.5 packages/mcp-server test:    ✓ create_section quarantines only under the blind-write profile > a blind write is born quarantined and stamped with the client id 632ms
+#52 116.5 packages/mcp-server test:    ✓ create_section quarantines only under the blind-write profile > the same call under read_write is not quarantined 785ms
+#52 116.5 packages/mcp-server test:    ✓ create_section quarantines only under the blind-write profile > the blind-write receipt carries a token + editor URL, and the token is on the section (§3.3) 705ms
+#52 116.6 packages/mcp-server test:  ✓ test/pass-after-write.test.ts (6 tests) 4229ms
+#52 116.6 packages/mcp-server test:    ✓ through a server, with the test harness > a write answers while its pass is held back; the search after it waits and finds the change 754ms
+#52 116.6 packages/mcp-server test:    ✓ git processes of a small pass (the demo) > reads the manifests and roles with one process, and asks for the changes once 2560ms
+#52 117.0 packages/mcp-server test: stderr | test/m4b-classify.test.ts
+#52 117.0 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 117.6 packages/mcp-server test:  ✓ test/m4b-classify.test.ts (9 tests) 7053ms
+#52 117.6 packages/mcp-server test:    ✓ POST /classify > names the space a request belongs in 574ms
+#52 117.6 packages/mcp-server test:    ✓ POST /classify > answers about section ids too 653ms
+#52 117.6 packages/mcp-server test:    ✓ POST /classify > returns a level and a space name — never an id, count or title 747ms
+#52 117.6 packages/mcp-server test:    ✓ classify touches no Git > answers without invoking git once 1165ms
+#52 117.6 packages/mcp-server test:    ✓ classify without a policy document > answers with the single default space 965ms
+#52 117.6 packages/mcp-server test: stderr | test/demo-ingenieurbuero.test.ts
+#52 117.6 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 117.6 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 117.6 packages/mcp-server test: stderr | test/demo-ingenieurbuero.test.ts
+#52 117.6 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 117.6 packages/mcp-server test: stderr | test/demo-ingenieurbuero.test.ts
+#52 117.6 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 117.6 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 117.7 packages/mcp-server test: stderr | test/partial-tree.test.ts > a small pass without the list of every file (ADR 0066) > the spaces write at the same time by the notes the pass reads, not the notes in the repository
+#52 117.7 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 117.7 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 117.7 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 118.3 packages/mcp-server test:  ✓ test/partial-tree.test.ts (4 tests) 7047ms
+#52 118.3 packages/mcp-server test:    ✓ a small pass without the list of every file (ADR 0066) > lists no whole commit after a change to one note, and writes what a full pass writes 2060ms
+#52 118.3 packages/mcp-server test:    ✓ a small pass without the list of every file (ADR 0066) > takes the bundle map of the last pass, and reads it again when a manifest changes 3026ms
+#52 118.3 packages/mcp-server test:    ✓ a small pass without the list of every file (ADR 0066) > the spaces write at the same time by the notes the pass reads, not the notes in the repository 1868ms
+#52 118.3 packages/mcp-server test:  ✓ test/demo-ingenieurbuero.test.ts (9 tests) 14879ms
+#52 118.3 packages/mcp-server test:    ✓ the demo «Ingenieurbüro» > 1 – Reto Brunner finds «Entrauchung Tiefgarage» in Brandschutz and C, D, E, never in A or B 1342ms
+#52 118.7 packages/mcp-server test:  ❯ test/doc-references.test.ts (5 tests | 1 failed) 880ms
+#52 118.7 packages/mcp-server test:    × references from the code into docs/ > an anchor named without its document exists somewhere in docs/ 48ms
+#52 118.7 packages/mcp-server test:      → expected 'docs/arbeitsweise.md:227: #tfx-4d8c08…' to be '' // Object.is equality
+#52 118.7 packages/mcp-server test:    ✓ references from the code into docs/ > no design or handover is named by its old place 652ms
+#52 119.6 packages/mcp-server test:  ✓ test/catalog-pass.test.ts (4 tests) 5923ms
+#52 119.6 packages/mcp-server test:    ✓ the directory, written by the index service > holds every section, also in quarantine, and only in the closed database 1784ms
+#52 119.6 packages/mcp-server test:    ✓ the directory, written by the index service > read piece by piece, it equals a rebuild (§8, Regel 1) 2058ms
+#52 119.6 packages/mcp-server test:    ✓ the directory, written by the index service > a row that differs from git is read again (§8, Regel 3) 790ms
+#52 119.6 packages/mcp-server test:    ✓ the directory, written by the index service > a doubled section id is reported; the pass goes on 1291ms
+#52 122.7 packages/mcp-server test:  ✓ test/contradictions-visible.test.ts (10 tests) 5687ms
+#52 122.7 packages/mcp-server test:    ✓ the open note says it, the list does not > note_context names the blocked section and the admin groups, nothing of the other end 1540ms
+#52 122.9 packages/mcp-server test:  ✓ test/git-show-many.test.ts (5 tests) 28006ms
+#52 122.9 packages/mcp-server test:    ✓ showMany > from 50 paths on (by blob id) gives what show gives, file by file 5298ms
+#52 122.9 packages/mcp-server test:    ✓ showMany > reads 12 000 files of one folder in a few seconds, not in a time that grows with the square of the folder 20493ms
+#52 122.9 packages/mcp-server test:    ✓ one listing of the tree > a view of a commit lists its tree once for paths, blobs and reads, and gives what the separate listings give 1839ms
+#52 122.9 packages/mcp-server test:    ✓ one listing of the tree > blobsUnder lists only the folder, takes its name literally, and gives what the whole listing filtered gave 332ms
+#52 123.0 packages/mcp-server test:  ✓ test/index-backend.test.ts (9 tests) 105ms
+#52 123.9 packages/mcp-server test:  ✓ test/move-references.test.ts (4 tests) 11491ms
+#52 123.9 packages/mcp-server test:    ✓ a move takes the references along > rewrites the edge in another bundle and the note's own bundle-relative link, in one commit 2384ms
+#52 123.9 packages/mcp-server test:    ✓ a move takes the references along > a confirmed section stays confirmed: the edge changed address, not meaning 2056ms
+#52 123.9 packages/mcp-server test:    ✓ a move takes the references along > refuses when a referring note's readers could not all follow the new place, and writes nothing 1573ms
+#52 123.9 packages/mcp-server test:    ✓ a move takes the references along > a LINK follows like an edge (ADR 0017) 1625ms
+#52 124.5 packages/mcp-server test: stderr | test/four-eyes.test.ts
+#52 124.5 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 124.5 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 124.5 packages/mcp-server test:  ✓ test/hidden-precedence.test.ts (1 test) 5453ms
+#52 124.5 packages/mcp-server test:    ✓ hidden precedence edges, from the directory and from the index > agree for every note and every person of the demo 450ms
+#52 124.5 packages/mcp-server test: Deleting 1 quarantined section(s) older than 14 day(s).
+#52 124.5 packages/mcp-server test:   inbox/b1.md#sec-29a961 (acme-blindwriter) · 90d old
+#52 124.6 packages/mcp-server test: Committed b8dee151518128a53f866021238caa1f3e46cea9.
+#52 125.3 packages/mcp-server test:  ✓ test/four-eyes.test.ts (12 tests) 24751ms
+#52 125.3 packages/mcp-server test:    ✓ who changed a section last is recorded > a save records the person and a fingerprint 738ms
+#52 125.3 packages/mcp-server test:    ✓ who changed a section last is recorded > an agent's change is recorded for its person 1678ms
+#52 125.3 packages/mcp-server test:    ✓ who changed a section last is recorded > a change of classification counts as a change of content 2291ms
+#52 125.3 packages/mcp-server test:    ✓ in a bundle with the four-eyes principle > the author may not confirm; another confirmer may 1811ms
+#52 125.3 packages/mcp-server test:    ✓ in a bundle with the four-eyes principle > saving and confirming in one step is refused, and nothing is written 481ms
+#52 125.3 packages/mcp-server test:    ✓ in a bundle with the four-eyes principle > a change past taflux, committed: nobody may confirm until someone saves through taflux 1627ms
+#52 125.3 packages/mcp-server test:    ✓ in a bundle with the four-eyes principle > a change past taflux, not committed: refused even when the record still matches 1098ms
+#52 125.3 packages/mcp-server test:    ✓ in a bundle with the four-eyes principle > without a record of the last change: refused 1276ms
+#52 125.3 packages/mcp-server test:    ✓ in a bundle with the four-eyes principle > a write that does not change the content does not make its writer the author of a hand edit 1442ms
+#52 125.3 packages/mcp-server test:    ✓ without the four-eyes principle > the author confirms their own text, as before 2638ms
+#52 125.3 packages/mcp-server test:    ✓ without the four-eyes principle > saving and confirming in one step works, as before 1451ms
+#52 125.3 packages/mcp-server test:    ✓ with git_author: role > the record names a pseudonym, not the person, and the check still knows her 1545ms
+#52 125.4 packages/mcp-server test:  ✓ test/quarantine-audit.test.ts (5 tests) 5510ms
+#52 125.4 packages/mcp-server test:    ✓ §3.6 quarantine audit > a blind write logs an enter line naming the client 851ms
+#52 125.4 packages/mcp-server test:    ✓ §3.6 quarantine audit > freeing logs a free line with a human actor 2200ms
+#52 125.4 packages/mcp-server test:    ✓ §3.6 quarantine audit > confirming out of quarantine logs a commit line 625ms
+#52 125.4 packages/mcp-server test:    ✓ §3.6 quarantine audit > confirming a non-quarantined section logs no commit line 534ms
+#52 125.4 packages/mcp-server test:    ✓ §3.6 quarantine audit > the expiry run logs an expire line per deleted section 448ms
+#52 125.6 packages/mcp-server test:  ✓ test/review-cycle-directory.test.ts (3 tests) 8710ms
+#52 125.6 packages/mcp-server test:    ✓ the review cycle with the directory > picks what reading every file picks, at several dates and caps, and reads fewer files 1528ms
+#52 125.6 packages/mcp-server test:    ✓ the review cycle with the directory > is exact after a commit the directory has not read 3348ms
+#52 125.7 packages/mcp-server test: stderr | test/set-heading.test.ts
+#52 125.7 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 125.7 packages/mcp-server test: stderr | test/set-heading.test.ts
+#52 125.7 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 126.0 packages/mcp-server test:  ✓ test/review-facts-layout.test.ts (1 test) 12ms
+#52 126.1 packages/mcp-server test:  ✓ test/set-heading.test.ts (8 tests) 7485ms
+#52 126.1 packages/mcp-server test:    ✓ set_heading — preview, then write > without confirm it only previews: nothing written, no commit 583ms
+#52 126.1 packages/mcp-server test:    ✓ set_heading — preview, then write > with confirm it writes the level and the structure follows (no mirror to keep) 999ms
+#52 126.1 packages/mcp-server test:    ✓ set_heading — preview, then write > renaming a confirmed section keeps the id and reopens its review 2572ms
+#52 126.1 packages/mcp-server test:    ✓ set_heading — preview, then write > an agent may not rename a section maintained by humans 436ms
+#52 126.1 packages/mcp-server test:    ✓ set_heading — preview, then write > an agent may rename a section it may maintain 571ms
+#52 126.1 packages/mcp-server test:    ✓ set_heading — preview, then write > refuses when nothing changes, with a stable reason 412ms
+#52 126.1 packages/mcp-server test:    ✓ set_heading — preview, then write > refuses a subtree that would leave levels 1–6 538ms
+#52 126.2 packages/mcp-server test:  ✓ test/read-shortcuts.test.ts (3 tests) 371ms
+#52 127.1 packages/mcp-server test:  ✓ test/okf-interop.test.ts (2 tests) 859ms
+#52 127.1 packages/mcp-server test:    ✓ G-okf-interop-ci (fixture-bound) > passes the gate, indexes, and keeps the cross-file mention 837ms
+#52 127.2 packages/mcp-server test:  ✓ test/derived-summaries.test.ts (7 tests) 20656ms
+#52 127.2 packages/mcp-server test:    ✓ the generated files from summaries > are what reading every note gives, for every bundle of the demo (from the last commit) 405ms
+#52 127.2 packages/mcp-server test:  ✓ test/quarantine-fullindex.test.ts (1 test) 669ms
+#52 127.2 packages/mcp-server test:    ✓ the most closed index never shows an edge pointing at a quarantined section > no doc row and no text for it; its edge stays stored but no read reveals the id 669ms
+#52 127.4 packages/mcp-server test: stderr | test/reader-circle-search.test.ts
+#52 127.4 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 127.4 packages/mcp-server test: stderr | test/reader-circle-search.test.ts
+#52 127.4 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 127.5 packages/mcp-server test: stderr | test/reader-circle-search.test.ts
+#52 127.5 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 127.7 packages/mcp-server test:  ✓ test/bundle-map-once.test.ts (3 tests) 1168ms
+#52 127.7 packages/mcp-server test:    ✓ the bundle map > note_context in a repository searches the disk for no manifest 660ms
+#52 127.9 packages/mcp-server test:  ✓ test/reader-circle-search.test.ts (4 tests) 4498ms
+#52 127.9 packages/mcp-server test:    ✓ search_knowledge keeps to the reader circle > an agent does not find a bundle readable by people only, but finds the open one 801ms
+#52 127.9 packages/mcp-server test:    ✓ search_knowledge keeps to the reader circle > the editor's human, a member of `menschen`, finds both 743ms
+#52 127.9 packages/mcp-server test:    ✓ search_knowledge keeps to the reader circle > a changed reader circle applies to the next search, without rebuilding 832ms
+#52 127.9 packages/mcp-server test:    ✓ inclusions are retired: no `unreadable_includes`, and `create_bundle` ignores `includes` (ADR 0017) > after narrowing a bundle another one once included, the agent's search names no gap and reaches nothing there 1318ms
+#52 128.5 packages/mcp-server test:  ✓ test/m4b-audit.test.ts (7 tests) 794ms
+#52 128.5 packages/mcp-server test:  ✓ test/review-cycle.test.ts (6 tests) 397ms
+#52 129.0 packages/mcp-server test: stderr | test/relation-guards.test.ts
+#52 129.0 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 129.0 packages/mcp-server test: stderr | test/relation-guards.test.ts
+#52 129.0 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 129.1 packages/mcp-server test: stderr | test/edge-confirmation.test.ts
+#52 129.1 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 129.1 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 129.1 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 129.1 packages/mcp-server test: stderr | test/edge-confirmation.test.ts
+#52 129.1 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 129.1 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 129.1 packages/mcp-server test: stderr | test/edge-confirmation.test.ts
+#52 129.1 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 129.6 packages/mcp-server test:  ✓ test/http.test.ts (4 tests) 687ms
+#52 129.6 packages/mcp-server test: stderr | test/note-title.test.ts
+#52 129.6 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 129.8 packages/mcp-server test:  ✓ test/rauthy-fill.test.ts (3 tests) 23ms
+#52 129.9 packages/mcp-server test: stderr | test/relation-guards.test.ts
+#52 129.9 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 129.9 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 129.9 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 129.9 packages/mcp-server test: stderr | test/note-title.test.ts
+#52 129.9 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 129.9 packages/mcp-server test: stderr | test/note-title.test.ts
+#52 129.9 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 130.1 packages/mcp-server test:  ✓ test/hidden-precedence-unchecked.test.ts (3 tests) 15ms
+#52 130.3 packages/mcp-server test:  ✓ test/refusal-log.test.ts (6 tests) 4736ms
+#52 130.3 packages/mcp-server test:    ✓ refusals of the decision point are logged > reader circle: tool, reason and path; no text, no person 572ms
+#52 130.3 packages/mcp-server test:    ✓ refusals of the decision point are logged > role: logged as well 528ms
+#52 130.3 packages/mcp-server test:    ✓ refusals of the decision point are logged > a refusal inside a tool (four-eyes) is logged the same way 1844ms
+#52 130.3 packages/mcp-server test:    ✓ refusals of the decision point are logged > an allowed call and an ordinary error are not logged 370ms
+#52 130.3 packages/mcp-server test:    ✓ the person, only when schema/repo.md asks for it > audit_person: changes — a line in the person log, with tool and reason only 530ms
+#52 130.3 packages/mcp-server test:    ✓ the person, only when schema/repo.md asks for it > default (never): no line in the person log 470ms
+#52 130.3 packages/mcp-server test:  ✓ test/relation-guards.test.ts (4 tests) 11663ms
+#52 130.3 packages/mcp-server test:    ✓ D1 and D2 at set_relation > D1: refuses «verfeinert» between two local projects, and admits it once one holds beyond 6241ms
+#52 130.3 packages/mcp-server test:    ✓ D1 and D2 at set_relation > D2: refuses an agent's proposal for a person who may not confirm at the owner, and admits it for one who may 4082ms
+#52 130.3 packages/mcp-server test:  ✓ test/edge-confirmation.test.ts (3 tests) 18353ms
+#52 130.3 packages/mcp-server test:    ✓ confirming a section settles only edges the person sees whole (C1, C2) > leaves Projekt B's file untouched and both edges proposed when the person reads only T 5126ms
+#52 130.3 packages/mcp-server test:    ✓ confirming a section settles only edges the person sees whole (C1, C2) > settles both edges when the person reads both ends and may confirm at each owner 6915ms
+#52 130.3 packages/mcp-server test:    ✓ a person's edge is a proposal, and only settle_relation confirms it (ADR 0048) > is a proposal from a maintainer, setting it again changes nothing, and a confirmer confirms it with settle_relation 4540ms
+#52 130.4 packages/mcp-server test: stderr | test/note-workers.test.ts > worker threads for the work per note (ADR 0056) > a full pass through the workers writes what the main process works out
+#52 130.4 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 130.5 packages/mcp-server test: stderr | test/note-title.test.ts
+#52 130.5 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 130.5 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 130.6 packages/mcp-server test: stderr | test/note-title.test.ts
+#52 130.6 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 130.8 packages/mcp-server test:  ✓ test/uncommitted-guard.test.ts (3 tests) 5962ms
+#52 130.8 packages/mcp-server test:    ✓ a file changed past taflux, not committed > is named in note_context, and no write touches it until it is committed 721ms
+#52 130.8 packages/mcp-server test:    ✓ a file changed past taflux, not committed > a new file put there by hand and not committed is not written over either 598ms
+#52 130.8 packages/mcp-server test:    ✓ a file changed past taflux, not committed > refused at the second file, the first one is put back: all or nothing 3678ms
+#52 131.1 packages/mcp-server test: stderr | test/note-title.test.ts
+#52 131.1 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 131.1 packages/mcp-server test:  ✓ test/find-sections.test.ts (6 tests) 17498ms
+#52 131.1 packages/mcp-server test:    ✓ find_sections without a usable directory > a directory of an older layout is not usable until it is read again 639ms
+#52 131.1 packages/mcp-server test:    ✓ find_sections and the asker's own commit > says it is behind when the directory has not read the newest commit 6011ms
+#52 131.1 packages/mcp-server test:    ✓ find_sections and the asker's own commit > with fresh, waits for the newest commit the same way 7503ms
+#52 131.1 packages/mcp-server test:    ✓ find_sections and the asker's own commit > does not wait for a commit the directory has read 618ms
+#52 131.1 packages/mcp-server test:    ✓ «last confirmed» in the directory > is the latest human confirmation by time, also when the list is out of order 687ms
+#52 131.1 packages/mcp-server test:  ✓ test/note-workers.test.ts (1 test) 3008ms
+#52 131.1 packages/mcp-server test:    ✓ worker threads for the work per note (ADR 0056) > a full pass through the workers writes what the main process works out 3008ms
+#52 131.2 packages/mcp-server test: stderr | test/note-title.test.ts
+#52 131.2 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 131.2 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 131.2 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 131.2 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 131.4 packages/mcp-server test:  ✓ test/mixed-order.test.ts (4 tests) 3ms
+#52 131.5 packages/mcp-server test:  ✓ test/rebuild-derived.test.ts (3 tests) 972ms
+#52 131.5 packages/mcp-server test:    ✓ rebuild_derived regenerates committed derived files > rewrites a stale index.md after a hand move and commits once 463ms
+#52 131.5 packages/mcp-server test:    ✓ rebuild_derived regenerates committed derived files > a clean tree is a no-op: no second commit 332ms
+#52 131.5 packages/mcp-server test: stderr | test/note-title.test.ts
+#52 131.5 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 131.5 packages/mcp-server test: [taflux] postgres connection lost: terminating connection due to administrator command
+#52 131.7 packages/mcp-server test:  ✓ test/m4b-create-confirm.test.ts (1 test) 958ms
+#52 131.7 packages/mcp-server test:    ✓ create, then Save + Mark reviewed > leaves the level undated at creation and dates it on the confirming act 847ms
+#52 131.8 packages/mcp-server test:  ✓ test/blindwrite-no-read.test.ts (2 tests) 4135ms
+#52 131.8 packages/mcp-server test:    ✓ a blind write learns nothing about the knowledge base > an ordinary writer is told of the near duplicate; a blind writer is not 1816ms
+#52 131.8 packages/mcp-server test:    ✓ a write-only endpoint over HTTP > refuses to start without a client id, and with one it takes a blind write 1588ms
+#52 131.8 packages/mcp-server test:  ✓ test/idp-realm.test.ts (2 tests) 20ms
+#52 131.8 packages/mcp-server test:  ✓ test/note-title.test.ts (10 tests) 8563ms
+#52 131.8 packages/mcp-server test:    ✓ create_section: a new note's title is decided, not copied > refuses to create a note without `note_title`, and writes nothing 662ms
+#52 131.8 packages/mcp-server test:    ✓ create_section: a new note's title is decided, not copied > an empty title is the decision «none»: the header has no title 478ms
+#52 131.8 packages/mcp-server test:    ✓ create_section: a new note's title is decided, not copied > stores a title of its own 577ms
+#52 131.8 packages/mcp-server test:    ✓ create_section: a new note's title is decided, not copied > does not store a title equal to the heading, and says so 704ms
+#52 131.8 packages/mcp-server test:    ✓ create_section: a new note's title is decided, not copied > on an existing note `note_title` changes nothing 696ms
+#52 131.8 packages/mcp-server test:    ✓ set_note_title > sets a title in one commit, for an agent as for a person 822ms
+#52 131.8 packages/mcp-server test:    ✓ set_note_title > an empty text removes the title 419ms
+#52 131.8 packages/mcp-server test:    ✓ set_note_title > a title equal to the first heading is not stored; the old one goes 594ms
+#52 131.8 packages/mcp-server test:    ✓ set_note_title > the same title again writes nothing 800ms
+#52 131.8 packages/mcp-server test:    ✓ set_note_title > refuses a title of two lines 550ms
+#52 131.9 packages/mcp-server test:  ✓ test/smoke-dist.test.ts (1 test) 1263ms
+#52 131.9 packages/mcp-server test:    ✓ built dist/server.js boots as a program (main-guard regression) > starts an HTTP MCP server and answers the initialize handshake 1114ms
+#52 131.9 packages/mcp-server test:  ✓ test/atomic.test.ts (2 tests) 376ms
+#52 131.9 packages/mcp-server test:  ✓ test/contradiction-hidden.test.ts (2 tests) 3001ms
+#52 131.9 packages/mcp-server test:    ✓ a contradiction from a bundle the asker may not read > still refuses the confirmation, and names nothing of the other bundle 1196ms
+#52 132.1 packages/mcp-server test:  ✓ test/explain-query-not-served.test.ts (1 test) 4ms
+#52 132.1 packages/mcp-server test:  ✓ test/create-placement.test.ts (6 tests) 4393ms
+#52 132.1 packages/mcp-server test:    ✓ create_section placement > behind an h1 without placement: a sibling h1 after the whole subtree 678ms
+#52 132.1 packages/mcp-server test:    ✓ create_section placement > behind an h3 as sibling: stays on level 3 under the same parent 852ms
+#52 132.1 packages/mcp-server test:    ✓ create_section placement > as child of an h1: one level deeper, behind the existing subsections 820ms
+#52 132.1 packages/mcp-server test:    ✓ create_section placement > refuses an unknown anchor instead of appending at the end 424ms
+#52 132.1 packages/mcp-server test:    ✓ create_section placement > refuses a child without an anchor 663ms
+#52 132.1 packages/mcp-server test:    ✓ create_section placement > refuses a child below an h6, naming the level 573ms
+#52 132.1 packages/mcp-server test:  ✓ test/other-commits.test.ts (2 tests) 1333ms
+#52 132.1 packages/mcp-server test:    ✓ commits of other processes reach the search through the index service > a note changed elsewhere is found after the service's next check 673ms
+#52 132.1 packages/mcp-server test:    ✓ commits of other processes reach the search through the index service > a note deleted elsewhere is gone after the service's next check 592ms
+#52 132.1 packages/mcp-server test:  ✓ test/person-ids.test.ts (6 tests) 11ms
+#52 132.2 packages/mcp-server test:  ✓ test/rebuild-derived-human-only.test.ts (2 tests) 319ms
+#52 132.3 packages/mcp-server test:  ✓ test/git-author-env.test.ts (1 test) 79ms
+#52 132.3 packages/mcp-server test:  ✓ test/http-listen.test.ts (1 test) 29ms
+#52 132.8 packages/mcp-server test:  ✓ test/note-context-guard.test.ts (1 test) 1649ms
+#52 132.8 packages/mcp-server test:    ✓ note_context by section id, with a directory that answers wrongly > refuses a file the person may not read, before reading it 504ms
+#52 134.6 packages/mcp-server test:  ✓ test/edge-review.test.ts (9 tests) 50815ms
+#52 134.6 packages/mcp-server test:    ✓ an edge opens no section (ADR 0048, point 1) > an agent's proposal onto a company rule leaves the rule's file and its confirmation alone; rejecting it leaves both confirmed 4760ms
+#52 134.6 packages/mcp-server test:    ✓ a rejection stays, and holds for the same two texts (ADR 0048, point 5) > refuses the agent the same proposal again, lets a person set it, and lets the agent again once a text changed 12657ms
+#52 134.6 packages/mcp-server test:    ✓ a rejection stays, and holds for the same two texts (ADR 0048, point 5) > a person may set a rejected edge anyway; the rejection goes 5719ms
+#52 134.6 packages/mcp-server test:    ✓ against ticking off (ADR 0048, point 7) > an agent gives a reason for a relation with a role, not for one without 3987ms
+#52 134.6 packages/mcp-server test:    ✓ against ticking off (ADR 0048, point 7) > at most 5 proposals wait at one section; a person may still set one 6094ms
+#52 134.6 packages/mcp-server test:    ✓ writing is not judging (ADR 0048, point 2) > a person's delete_relation turns a confirmed edge into a removal wish; settle_relation carries it out 6433ms
+#52 134.6 packages/mcp-server test:    ✓ a confirmation holds for exactly the two texts (ADR 0048, point 4) > lapses when a text changes, is listed again, and is renewed by settle_relation 4386ms
+#52 134.6 packages/mcp-server test:    ✓ a confirmation holds for exactly the two texts (ADR 0048, point 4) > the confirmation of a section does not confirm an edge with a role on the way 4513ms
+#52 134.6 packages/mcp-server test:    ✓ a lower section superseding or refining a higher one: its level is asked (ADR 0048, point 6) > proposes the higher level at the lower owner, writes only the owner's file; not the other way round 1670ms
+#52 136.2 packages/mcp-server test:  ✓ test/bundle-edges-leak.test.ts (6 tests) 11939ms
+#52 136.2 packages/mcp-server test:    ✓ moving a note named places in bundles the person may not read (Teil A) > refuses the move to a narrower bundle, counts the place in Projekt B and names nothing of it 2762ms
+#52 136.2 packages/mcp-server test:    ✓ moving a note named places in bundles the person may not read (Teil A) > names the place, as before, to someone who may read it 3873ms
+#52 136.2 packages/mcp-server test:    ✓ moving a note named places in bundles the person may not read (Teil A) > superseding keeps the reference, counts it, and names nothing of Projekt B 1920ms
+#52 136.2 packages/mcp-server test:    ✓ moving never writes a file the person may not change (Teil B) > refuses a move that would rewrite Projekt B's file, and leaves it untouched 808ms
+#52 136.2 packages/mcp-server test:    ✓ moving never writes a file the person may not change (Teil B) > superseding leaves Projekt B's file untouched and its reference on the old note 883ms
+#52 136.2 packages/mcp-server test:    ✓ moving never writes a file the person may not change (Teil B) > still rewrites the reference where the person may change the file 821ms
+#52 136.2 packages/mcp-server test: ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+#52 136.2 packages/mcp-server test:  FAIL  test/doc-references.test.ts > references from the code into docs/ > an anchor named without its document exists somewhere in docs/
+#52 136.2 packages/mcp-server test: AssertionError: expected 'docs/arbeitsweise.md:227: #tfx-4d8c08…' to be '' // Object.is equality
+#52 136.2 packages/mcp-server test: - Expected
+#52 136.2 packages/mcp-server test: + Received
+#52 136.2 packages/mcp-server test: + docs/arbeitsweise.md:227: #tfx-4d8c081: no such anchor
+#52 136.2 packages/mcp-server test:  ❯ test/doc-references.test.ts:126:23
+#52 136.2 packages/mcp-server test:     124|       }
+#52 136.2 packages/mcp-server test:     125|     });
+#52 136.2 packages/mcp-server test:     126|     expect(show(bad)).toBe("");
+#52 136.2 packages/mcp-server test:        |                       ^
+#52 136.2 packages/mcp-server test:     127|   });
+#52 136.2 packages/mcp-server test:     128| 
+#52 136.2 packages/mcp-server test: ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+#52 136.2 packages/mcp-server test:  Test Files  1 failed | 101 passed (102)
+#52 136.2 packages/mcp-server test:       Tests  1 failed | 885 passed (886)
+#52 136.2 packages/mcp-server test:    Start at  09:46:10
+#52 136.2 packages/mcp-server test:    Duration  99.72s (transform 2.14s, setup 16.74s, collect 18.94s, tests 1147.81s, environment 9ms, prepare 3.06s)
+#52 136.3 packages/mcp-server test: Failed
+#52 136.3 /app/packages/mcp-server:
+#52 136.3  ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL  @taflux/mcp-server@0.1.0 test: `vitest run`
+#52 136.3 Exit status 1
+#52 136.3  ELIFECYCLE  Test failed. See above for more details.
+#52 ERROR: process "/bin/sh -c bash docker/verify-with-pg.sh \"pnpm typecheck && pnpm lint && pnpm test\"" did not complete successfully: exit code: 1
+------
+ > [taflux-editor verify 7/9] RUN bash docker/verify-with-pg.sh "pnpm typecheck && pnpm lint && pnpm test":
+136.2 packages/mcp-server test: ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+136.2 packages/mcp-server test:  Test Files  1 failed | 101 passed (102)
+136.2 packages/mcp-server test:       Tests  1 failed | 885 passed (886)
+136.2 packages/mcp-server test:    Start at  09:46:10
+136.2 packages/mcp-server test:    Duration  99.72s (transform 2.14s, setup 16.74s, collect 18.94s, tests 1147.81s, environment 9ms, prepare 3.06s)
+136.3 packages/mcp-server test: Failed
+136.3 /app/packages/mcp-server:
+136.3  ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL  @taflux/mcp-server@0.1.0 test: `vitest run`
+136.3 Exit status 1
+136.3  ELIFECYCLE  Test failed. See above for more details.
+------
+Dockerfile:81
+
+--------------------
+
+  79 |     COPY --from=build /app /app
+
+  80 |     ENV TAFLUX_EMBEDDER=hashing
+
+  81 | >>> RUN bash docker/verify-with-pg.sh "pnpm typecheck && pnpm lint && pnpm test"
+
+  82 |     RUN echo "== Wirkungstest: Erfolg eines Leckversuchs ist ein Fehlschlag ==" \
+
+  83 |      && bash docker/verify-with-pg.sh "pnpm test:leak"
+
+--------------------
+
+target taflux-editor: failed to solve: process "/bin/sh -c bash docker/verify-with-pg.sh \"pnpm typecheck && pnpm lint && pnpm test\"" did not complete successfully: exit code: 1
+

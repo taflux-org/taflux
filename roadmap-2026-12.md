@@ -1,7 +1,7 @@
 # Roadmap Dezember 2026: Skalierung auf 1 000 000 Notizen
 
 Stand 2026-11-30. Was aus der Messung der Planungsgrösse
-([ADR 0068](docs/adr/0068-planungsgroesse-1-000-000-notizen-gemessen.md))
+([ADR 0070](docs/adr/0070-planungsgroesse-1-000-000-notizen-gemessen.md))
 und dem Micro-Benchmark
 ([`docs/entwurf/mikro-benchmarks-datenbank.md`](docs/entwurf/mikro-benchmarks-datenbank.md))
 folgt, in der Reihenfolge, die der Nutzer am 2026-11-30 festgelegt hat.
@@ -82,11 +82,11 @@ Je Entwurf:
 
 ## Danach oder daneben offen
 
-- **Befund 2 und 3 aus ADR 0068** (die anderen Enden der Kanten in allen
+- **Befund 2 und 3 aus ADR 0070** (die anderen Enden der Kanten in allen
   Partitions; Kante in ein anderes Bundle ohne Angabe des Bundles): hängen
   an der Zahl der Partitions; nach Schritt 3 neu ansehen.
 - **Messung 100 Bundles × 10 000 Notizen** (vom Nutzer gewünscht, als
-  weiterer Befund für ADR 0068): Befehle in der Übergabe
+  weiterer Befund für ADR 0070): Befehle in der Übergabe
   `docs/uebergabe/2026-11-30-skalierung-teil6.md`, etwa 46 GB Platz.
 - **Fehler in `packages/mcp-server/test/load/write.load.ts`:** Der Test
   startet den Server über `node_modules/.bin/tsx` und beendet nur diesen

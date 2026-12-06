@@ -2,8 +2,8 @@
 
 *Draft of 2026-12-01: several repositories, each with its own indexer and
 its own databases, and one endpoint that reads several of them. Nothing is
-built, nothing is decided; the open questions are in §6,
-the decisions to take in §9. A decision would go into a new ADR. It touches
+built. The questions in §6 are decided, each as recommended; the
+decisions are listed in §9. A decision would go into a new ADR. It touches
 [ADR 0007](../adr/0007-indexdienst-ein-schreiber-endpunkte-lesen.md)
 (one indexer writes, endpoints read),
 [ADR 0008](../adr/0008-partitionierung-nach-bundle.md) (partitions per
@@ -440,24 +440,24 @@ roles). Edges across repositories (E1) and a multi-repository editor (P1)
 add nothing. The tool schemas need the user's consent if §6.3 picks A1.
 
 <a id="tfx-f9eec89"></a>
-## 9. Decisions to take
+## 9. Decisions
 
-1. **Storage (§4, §6.1).** Recommendation: **S2**, one database per
+1. **Storage (§4, §6.1).** Decided as recommended: **S2**, one database per
    audience with one schema per repository, one PostgreSQL server per
    protection zone; S1 if the `search_path` test fails.
-2. **Metadata (§6.2).** Recommendation: **M2**, one shared `schema/` for
+2. **Metadata (§6.2).** Decided as recommended: **M2**, one shared `schema/` for
    all repositories, checked by hash; manifests per repository.
-3. **Addressing (§6.3).** Recommendation: **A2**, the repository as a path
-   prefix `@<repo>/`, checked in one place; A1 (new field) only with your
-   consent to change the tool schemas.
-4. **Merging (§6.4).** Recommendation: **R1**, RRF over the sources, one
+3. **Addressing (§6.3).** Decided as recommended: **A2**, the repository as a path
+   prefix `@<repo>/`, checked in one place; the tool schemas stay
+   unchanged (A1, a new field, is not chosen).
+4. **Merging (§6.4).** Decided as recommended: **R1**, RRF over the sources, one
    reranking.
-5. **Trust spaces (§6.5).** Recommendation: **T1**, one definition in the
+5. **Trust spaces (§6.5).** Decided as recommended: **T1**, one definition in the
    shared `schema/`.
-6. **Target repository of a new note (§6.6).** Recommendation: **N1**, the
+6. **Target repository of a new note (§6.6).** Decided as recommended: **N1**, the
    caller names it; without it the call is refused.
-7. **Edges across repositories (§6.7).** Recommendation: **E1**, none.
-8. **Counts (§6.8).** Recommendation: **W1**, one total.
-9. **A source down (§6.9).** Recommendation: **F1**, answer and say which
+7. **Edges across repositories (§6.7).** Decided as recommended: **E1**, none.
+8. **Counts (§6.8).** Decided as recommended: **W1**, one total.
+9. **A source down (§6.9).** Decided as recommended: **F1**, answer and say which
    was missing.
-10. **Editor (§6.10).** Recommendation: **P1**, one editor per repository.
+10. **Editor (§6.10).** Decided as recommended: **P1**, one editor per repository.
