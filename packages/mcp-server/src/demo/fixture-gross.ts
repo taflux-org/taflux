@@ -24,12 +24,16 @@ import {
   readDemoContent,
 } from "./content.js";
 import { GROSS_STORY } from "./story-gross.js";
+import { fachwissenContentDir, readFachwissen } from "./fachwissen.js";
 
 /**
  * Persons as in the small size; the project groups carry the speaking
  * names (docs/entwurf/demo-ausbau.md#tfx-b9aaa0d, point 2). `docker/dev/personen.yaml`
  * lists both names per person, so one sign-in serves both sizes.
  */
+/** The invented person who writes and confirms the bundle `fachwissen`. */
+export const FACHWISSEN_EDITOR = "demo-user-max-mustermann";
+
 export const GROSS_PEOPLE: Scenario["people"] = {
   "andrea.keller": {
     name: "Andrea Keller",
@@ -69,6 +73,12 @@ export const GROSS_PEOPLE: Scenario["people"] = {
     groups: ["sicherheit", "team-bahnhofplatz-ost", "team-holzbau", "team-rietli"],
   },
   "petra.schmid": { name: "Petra Schmid", groups: ["administration"] },
+  // Writes and confirms the articles of `fachwissen` and nothing else
+  // (docs/entwurf/demo-ausbau.md#tfx-18da7e3).
+  [FACHWISSEN_EDITOR]: {
+    name: "Max Mustermann",
+    groups: ["redaktion-fachwissen"],
+  },
 };
 
 export const GROSS_GROUPS = [
@@ -81,6 +91,7 @@ export const GROSS_GROUPS = [
   "team-bahnhofplatz-ost",
   "team-shed",
   "team-holzbau",
+  "redaktion-fachwissen",
 ] as const;
 
 export interface GrossBundle {
@@ -248,6 +259,17 @@ export const GROSS_BUNDLES = {
     confirmers: ["team-holzbau", "sicherheit"],
     scope: "shared",
   },
+  // Articles of the German Wikipedia (CC BY-SA 4.0), all written and
+  // confirmed by one person in one commit: no four-eyes rule here
+  // (docs/entwurf/demo-ausbau.md#tfx-18da7e3).
+  fachwissen: {
+    path: "fachwissen",
+    id: "bnd_1c000d",
+    readers: ["everyone"],
+    maintainers: ["redaktion-fachwissen"],
+    confirmers: ["redaktion-fachwissen"],
+    scope: "shared",
+  },
 } as const satisfies Record<string, GrossBundle>;
 
 /** The manifest as it is on the day the demo starts (see `localFrom`). */
@@ -280,9 +302,21 @@ git_author: name
 # Repository
 
 Demo «Ingenieurbüro» von taflux, grosse Fassung (\`taflux demo init\`).
-Alle Namen und Inhalte sind erfunden. In git stehen die Personen mit Namen
-(\`git_author: name\`), damit man in der Vorführung sieht, wer was
-geschrieben hat.
+Alle Namen und Inhalte sind erfunden, ausser im Bundle \`fachwissen\`.
+In git stehen die Personen mit Namen (\`git_author: name\`), damit man in
+der Vorführung sieht, wer was geschrieben hat.
+
+Die Notizen in \`fachwissen\` sind Artikel der deutschsprachigen Wikipedia
+(https://de.wikipedia.org) unter der Lizenz CC BY-SA 4.0
+(https://creativecommons.org/licenses/by-sa/4.0/deed.de). Quelle und
+Version jedes Artikels stehen im Kopf seiner Notiz (\`sources\`), die
+Autorinnen und Autoren in der Versionsgeschichte des Artikels. Die Texte
+sind gekürzt, sonst unverändert: Weggelassen sind Formeln, die Listen am
+Ende eines Artikels und sehr kurze Abschnitte; Überschriften von
+Unterabschnitten sind mit der Überschrift darüber zusammengezogen.
+Ergänzt ist bei 100 Artikeln eine Zeile «Siehe auch» mit einem Link auf
+einen anderen Artikel; bei 100 weiteren verbinden Kanten «betrifft» den
+Artikel mit Artikeln, auf die er in der Wikipedia verlinkt.
 `,
   "schema/vocabulary.md": KGI_SCAFFOLD["schema/vocabulary.md"]!,
   "schema/trust-spaces.md": KGI_SCAFFOLD["schema/trust-spaces.md"]!,
@@ -312,7 +346,10 @@ Mitglieder stehen hier keine: Wer in welcher Gruppe ist, sagt die Anmeldung.
  * an edit to a text file shows in the next build without a rebuild of
  * the package.
  */
-export function grossScenario(dir: string = grossContentDir()): Scenario {
+export function grossScenario(
+  dir: string = grossContentDir(),
+  fachwissenDir: string | undefined = fachwissenContentDir(),
+): Scenario {
   const notes = readDemoContent(dir);
   const bundles: GrossBundle[] = Object.values(GROSS_BUNDLES);
   for (const n of notes) {
@@ -320,19 +357,38 @@ export function grossScenario(dir: string = grossContentDir()): Scenario {
       throw new DemoContentError(`${n.file}: lies in no bundle of the demo`);
     }
   }
+  const steps = assembleSteps(contentSteps(notes, GROSS_PEOPLE), [
+    ...GROSS_STORY,
+    ...bundles
+      .filter((b): b is GrossBundle & { localFrom: string } => !!b.localFrom)
+      .map((b) => ({
+        at: `${b.localFrom}T07:00:00Z`,
+        step: { kind: "scope" as const, bundle: b.path, scope: b.scope },
+      })),
+  ]);
+  // The articles of `fachwissen` come last, the day after the story's last
+  // step: before it, the story's review cycle and scenarios would see them;
+  // confirmed on the newest day, none of them is due for review
+  // (docs/entwurf/demo-ausbau.md#tfx-18da7e3, point 6).
+  const articles = readFachwissen(fachwissenDir);
+  if (articles.length > 0) {
+    const last = [...steps].reverse().find((s) => s.kind === "clock");
+    const day = Date.parse(last?.kind === "clock" ? last.at : "2024-01-08T08:00:00Z");
+    steps.push(
+      { kind: "clock", at: new Date(day + 86_400_000).toISOString() },
+      {
+        kind: "articles",
+        by: FACHWISSEN_EDITOR,
+        bundle: GROSS_BUNDLES.fachwissen.path,
+        articles,
+      },
+    );
+  }
   return {
     name: "ingenieurbuero",
     bundles: GROSS_BUNDLES,
     scaffold: GROSS_SCAFFOLD,
-    steps: assembleSteps(contentSteps(notes, GROSS_PEOPLE), [
-      ...GROSS_STORY,
-      ...bundles
-        .filter((b): b is GrossBundle & { localFrom: string } => !!b.localFrom)
-        .map((b) => ({
-          at: `${b.localFrom}T07:00:00Z`,
-          step: { kind: "scope" as const, bundle: b.path, scope: b.scope },
-        })),
-    ]),
+    steps,
     author: { name: "taflux demo", email: "demo@taflux.invalid" },
     seed: "taflux-demo-ingenieurbuero-gross/1",
     start: "2024-01-08T08:00:00Z",

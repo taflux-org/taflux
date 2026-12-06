@@ -47,3 +47,6 @@ personen:
   - id: petra.schmid
     name: Petra Schmid
     gruppen: [administration]
+  - id: demo-user-max-mustermann
+    name: Max Mustermann
+    gruppen: [redaktion-fachwissen]

@@ -26,9 +26,43 @@ vom Rechner ab).
 Dazu, nur bei Änderungen an Text oder Generator der Demo
 (`packages/mcp-server/demo/`, `packages/mcp-server/src/demo/`): die grosse
 Demo `pnpm --filter @taflux/mcp-server test:demo`. Sie wird zweimal gebaut
-(je rund 7 Minuten, zusammen mit den Prüfungen etwa 15 bis 20), dann
-werden ihre Szenarien geprüft. Der Text selbst wird schon in `pnpm test`
-geprüft (`demo-content.test.ts`), ohne Bau.
+(je rund 7,5 Minuten mit den Wikipedia-Artikeln im Bundle `fachwissen`,
+zusammen mit den Prüfungen etwa 16), dann werden ihre Szenarien geprüft.
+Der zweite Bau prüft, dass beide Bauten Commit für Commit gleich sind. Der
+Text selbst wird schon in `pnpm test` geprüft (`demo-content.test.ts`,
+`demo-fachwissen.test.ts`), ohne Bau.
+
+Die Wikipedia-Artikel liegen in `packages/mcp-server/demo/fachwissen/`
+und sind in git. Neu geholt werden sie nur, wenn sich das Skript oder die
+Liste der Kategorien ändert
+([`entwurf/demo-ausbau.md`](docs/entwurf/demo-ausbau.md#tfx-18da7e3)),
+nicht gleichzeitig mit `test:demo` oder den Prüfungen, die den Ordner
+lesen:
+
+    rm -r packages/mcp-server/demo/fachwissen
+    caffeinate -i node packages/mcp-server/scripts/fachwissen-holen.mjs
+
+Etwa 20 bis 30 Minuten; `--test` holt für einen Probelauf nur gut 100
+Artikel.
+
+    caffeinate -i pnpm --filter @taflux/mcp-server test:demo
+
+Während des Baus schreibt vitest nichts. Den Fortschritt zeigt, in einem
+zweiten Fenster, das Repository der Demo im temporären Ordner
+`taflux-gross-…` (erster Bau in `repo`, zweiter in `again`):
+
+    d=$(ls -dt "${TMPDIR:-/tmp/}"taflux-gross-* | head -1)
+    while sleep 15; do printf '%s  repo: %s Commits, %s Artikel  again: %s Commits\n' \
+      "$(date +%H:%M:%S)" \
+      "$(git -C "$d/repo" rev-list --count HEAD 2>/dev/null)" \
+      "$(find "$d/repo/fachwissen" -name '*.md' 2>/dev/null | wc -l | tr -d ' ')" \
+      "$(git -C "$d/again" rev-list --count HEAD 2>/dev/null || echo -)"; done
+
+Die Commits steigen bis 1 644 und bleiben dort 1 bis 3 Minuten stehen,
+während der Generator die Artikel schreibt (die Zahl der Artikel steigt);
+dann folgt der eine Commit mit allen Artikeln (1 645), und `test:demo`
+meldet «large demo: 1645 commits in … s». Danach dasselbe in `again`.
+Erwartet am Ende: 21 Tests bestanden, Exit 0.
 
 Dazu, nur wenn man die Qualität der Suche ansehen will (Änderungen an
 Suche, Modellen oder Text der Demo): die Prüf-Suchen

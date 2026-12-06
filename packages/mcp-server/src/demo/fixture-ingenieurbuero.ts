@@ -1,6 +1,7 @@
 /**
  * Demo «Ingenieurbüro» (docs/entwurf/demo-ingenieurbuero.md): Keller Graf
- * Ingenieure AG, ten persons, eight groups, seventeen bundles. A second
+ * Ingenieure AG, ten persons (and Max Mustermann, who has a role only in
+ * the large size), eight groups, seventeen bundles. A second
  * scenario beside the original demo (fixture.ts), played by the same
  * generator (generate.ts) through the regular write paths.
  *
@@ -59,6 +60,9 @@ export const KGI_PEOPLE: Scenario["people"] = {
   },
   "thomas.wyss": { name: "Thomas Wyss", groups: ["sicherheit", "projekt-d"] },
   "petra.schmid": { name: "Petra Schmid", groups: ["administration"] },
+  // Has a role only in the large size (bundle `fachwissen`); here, as in
+  // the Dev-Login list, a person without a group (docs/entwurf/demo-ausbau.md#tfx-18da7e3).
+  "demo-user-max-mustermann": { name: "Max Mustermann", groups: [] },
 };
 
 export const KGI_GROUPS = [

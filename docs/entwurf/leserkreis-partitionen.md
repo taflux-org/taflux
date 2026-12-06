@@ -5,8 +5,7 @@
 «Befund 1: Die beiden Ranglisten einer Suche über viele Partitions», und
 auf den Micro-Benchmark in
 [`mikro-benchmarks-datenbank.md`](mikro-benchmarks-datenbank.md#tfx-3b9e2d4).
-Nichts gebaut. Die Fragen am Ende sind entschieden bis auf Frage 4, die
-noch besprochen wird. Die Entscheide kommen danach in einen ADR, der
+Nichts gebaut. Die Fragen am Ende sind entschieden. Die Entscheide kommen danach in einen ADR, der
 [ADR 0008](../adr/0008-partitionierung-nach-bundle.md) ablösen würde.*
 
 <a id="tfx-f785909"></a>
@@ -132,13 +131,13 @@ Micro-Benchmark bekam die Suche in einem Bundle mit 4 000 Abschnitten so
 bei manchen Abfragen 0 Treffer, auch mit Iterative Scan (pgvector sucht
 weiter, bis genug erlaubte Treffer beisammen sind).
 
-**Vorschlag:** Die Suche in einem Bundle geht über den exakten Weg ohne
-HNSW, mit einem B-Tree-Index auf `bundle_id`. Gemessen: 0,5 bis 1,7 ms für
-bis zu 4 000 Abschnitte, immer vollständig. Den Weg gibt es im Code schon
-für die Filter des Editors (`exactVectorKeys`,
-`packages/retrieval/src/postgres-index.ts`, Zeile 1778). Offen ist die
-Grenze, ab der ein Bundle so gross ist, dass der exakte Weg zu langsam wird
-(Frage 4).
+**Verworfener Vorschlag:** Die Suche in einem Bundle ginge über den
+exakten Weg ohne HNSW, mit einem B-Tree-Index auf `bundle_id` (gemessen
+0,5 bis 1,7 ms für bis zu 4 000 Abschnitte, immer vollständig; den Weg
+gibt es für die Filter des Editors, `exactVectorKeys` in
+`packages/retrieval/src/postgres-index.ts`). **Entschieden** ist stattdessen
+HNSW zusammen mit BM25, mit der Frage «Detaillierter suchen» als Ausweg
+(Abschnitt 10, Frage 4).
 
 <a id="tfx-8eff40c"></a>
 ## 6. Persönlicher Bereich
@@ -232,19 +231,31 @@ Aufteilung gilt:
 <a id="tfx-a72eecf"></a>
 ## 10. Fragen und Entscheide
 
-Entschieden hat der Nutzer; Frage 4 ist offen und wird besprochen.
+Entschieden hat der Nutzer.
 
 1. **Partitions nach Leserkreis statt nach Bundle?** Entschieden: ja.
 2. **Schlüssel: die sortierte Liste `readers`, ohne Auflösung in
    Personen?** Entschieden: ja (Abschnitt 3).
 3. **Bauweise a) oder b)?** Entschieden: b), eine neue Spalte
    `readers_key` (Abschnitt 4).
-4. **Suche in einem Bundle immer über den exakten Weg?** Offen. Der
-   Vorschlag war: ja; die Grenze, ab der ein Bundle dafür zu gross ist, im
-   Bau messen. Der Nutzer ist dagegen: Die Vector Search (HNSW) wird mit
-   der Full-Text Search (BM25) kombiniert; findet die Suche nichts, soll
-   der Mensch die Frage genauer stellen. Wird besprochen, bevor der ADR
-   entsteht.
+4. **Suche in einem Bundle.** Entschieden: kein exakter Weg. Auch in
+   einem Bundle sucht die Vector Search (HNSW) zusammen mit der Full-Text
+   Search (BM25). Gründe des Nutzers: Man sucht selten in genau einem
+   Bundle; jedes Bundle behandelt einen anderen Teilaspekt; verwandte
+   Abschnitte sind über Kanten verbunden; die Treffer zeigen dem Menschen
+   die Wörter, mit denen er genauer suchen kann. Eine Lücke wird in Kauf
+   genommen. Als Ausweg zeigt der Editor oben in der Trefferliste die
+   Frage «Ist das, was du gesucht hast, in den Suchergebnissen nicht
+   vorhanden?» mit dem Knopf «Detaillierter suchen». Der Knopf startet
+   dieselbe Suche mit Iterative Scan (pgvector sucht weiter, bis genug
+   Treffer aus dem Bundle beisammen sind). Die Frage erscheint nur, wenn
+   (a) in einem einzigen Bundle gesucht wird und (b) die Vector Search
+   Kandidaten aus anderen Bundles verworfen hat; sonst brächte der Knopf
+   dieselbe Liste. Agenten bekommen weder Frage noch Knopf: Dafür bräuchte
+   das Werkzeug ein neues Feld, und die Schemata der Werkzeuge sind eine
+   sicherheitskritische Stelle. Verworfen: die exakte Suche für kleine
+   Bundles (Abschnitt 5); eine Bedingung ohne Frage («weniger als 10 von
+   50 Plätzen gefüllt»), weil nur der Mensch weiss, ob das Gesuchte fehlt.
 5. **Wie eine Person in `readers` steht.** Entschieden: eine eigene
    Schreibweise `person:<Kennung>` mit der unveränderlichen Kennung aus
    dem IdP, nicht der E-Mail-Adresse (sie kann sich ändern, und eine neue

@@ -209,7 +209,9 @@ stehen beim jeweiligen Entscheid.*
    taflux», ohne eigenen Eintrag im IdP.
 5. **Inhalt der Notizen:** nur eigene, kurze Zusammenfassungen mit
    erfundenen Beispielen. Normen werden nicht abgeschrieben (sie sind
-   urheberrechtlich geschützt).
+   urheberrechtlich geschützt). Ausnahme: das Bundle `fachwissen` der grossen
+   Grösse mit Artikeln der Wikipedia
+   ([`demo-ausbau.md`](demo-ausbau.md#tfx-18da7e3)).
 6. **Umfang:** je Bundle zwei bis vier Notizen, zusammen etwa 50, mit
    einigen Ausnahmen und Widersprüchen über Bundle-Grenzen, damit
    Szenario 4 auch die Hinweise auf Ausnahmen zeigt.

@@ -17,26 +17,6 @@ eine Person fragt dann 5 bis 20 Partitions statt aller lesbaren Bundles.
 Geschrieben am 2026-11-30. **Nächster Schritt:** der Nutzer entscheidet die
 zehn offenen Fragen im Entwurf.
 
-### 2. `hnsw.ef_search` mindestens so gross wie die Rangliste
-
-Gilt schon heute: Ein HNSW-Index liefert je Abfrage höchstens
-`hnsw.ef_search` Kandidaten (Vorgabe 40, taflux setzt den Wert nirgends);
-die Rangliste der Vector Search will 50 (`poolSize`). Liegen die besten
-Treffer in einer Partition, fehlt ein Fünftel davon (gemessen Recall 0,80;
-mit 100 sind es 0,99, 1 bis 2 ms mehr). Einzelheiten:
-[`leserkreis-partitionen.md`, Abschnitt 7](docs/entwurf/leserkreis-partitionen.md#tfx-8239069).
-
-Eigener kleiner Auftrag:
-
-1. Baseline der fünf Prüfungen (`bash scripts/pruefungen.sh`).
-2. `PostgresVecIndex` setzt bei jeder neuen Verbindung seines Pools
-   `hnsw.ef_search` auf das Doppelte von `poolSize`, mindestens 100, mit
-   Kommentar, warum.
-3. Stolperdraht-Test in `packages/retrieval/test/`: ein Bundle mit 60
-   Abschnitten; die Rangliste der Vector Search liefert 50 Treffer (mit
-   der Vorgabe 40 wird er rot).
-4. Die fünf Prüfungen, Commit.
-
 ### 3. ADR «Partitions nach Leserkreis» und Bau
 
 Nach den Entscheiden zu Schritt 1: ein ADR, der
