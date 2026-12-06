@@ -2,10 +2,10 @@
 # Entwurf: Micro-Benchmark der Datenbank, Partitions nach Leserkreis
 
 *Entwurf vom 2026-11-30. Folgt auf
-[ADR 0068](../adr/0068-planungsgroesse-1-000-000-notizen-gemessen.md),
+[ADR 0070](../adr/0070-planungsgroesse-1-000-000-notizen-gemessen.md),
 «Befund 1: Die beiden Ranglisten einer Suche über viele Partitions». Noch
 nichts gemessen. Am 2026-11-30 mit dem Nutzer umgestellt: statt die
-Varianten aus ADR 0068 in voller Grösse zu bauen (Stunden), ein kleiner
+Varianten aus ADR 0070 in voller Grösse zu bauen (Stunden), ein kleiner
 Micro-Benchmark (Minuten) zur Frage, ob Partitions nach Leserkreis die
 Suche tragen ([Verworfen](#tfx-eb4b0ec)). Das Ergebnis steht hier; was
 daraus folgt, in [`entwurf/leserkreis-partitionen.md`](leserkreis-partitionen.md).*
@@ -31,7 +31,7 @@ Partition hat ihren eigenen BM25- und HNSW-Index. Wer 1 000 Bundles lesen
 darf, lässt also bei jeder Suche 1 000 BM25-Indexe und 1 000 HNSW-Indexe
 abfragen.
 
-Gemessen am 2026-11-30 (ADR 0068), Zeit je Suche in ms:
+Gemessen am 2026-11-30 (ADR 0070), Zeit je Suche in ms:
 
 | | 1 000 Bundles, klein (11 000 Notizen) | 1 000 Bundles, gross (1 000 000) | 100 Bundles, klein (1 990) | 100 Bundles, gross (100 000) |
 | --- | --- | --- | --- | --- |
@@ -42,7 +42,7 @@ Gemessen am 2026-11-30 (ADR 0068), Zeit je Suche in ms:
 Seltene Wörter («Entrauchung», «Lorem ipsum 7001») kosten gleich viel wie
 häufige.
 
-**Die Kosten je Partition sind nicht fest.** BM25 aus ADR 0068,
+**Die Kosten je Partition sind nicht fest.** BM25 aus ADR 0070,
 umgerechnet auf eine Partition:
 
 | Partitions | Abschnitte je Partition (etwa) | je Partition |
@@ -74,7 +74,7 @@ bei 100 (kleine 3,3-mal, grosse 2,3-mal). Der Micro-Benchmark
 - **Die Grösse zählt beim Ausführen nach der Zahl der passenden
   Abschnitte.** Ein Wort, das fast überall steht, kostet bei 20 Partitions
   mit je 1 000 Abschnitten 6,7 ms, mit je 40 000 Abschnitten 129 ms; ein
-  seltenes Wort 2,8 und 25 ms. Dass in ADR 0068 50-mal mehr Abschnitte eine
+  seltenes Wort 2,8 und 25 ms. Dass in ADR 0070 50-mal mehr Abschnitte eine
   Partition nur 1,5- bis 2-mal teurer machten, lag am festen Aufwand je
   Partition, vor allem am Planen, der den Rest überdeckte.
 
@@ -111,7 +111,7 @@ Alles in `packages/retrieval/src/postgres-index.ts`:
   - **ein Durchgang** (Zeile 1854), wenn der Suchvektor nicht verkürzt ist:
     `ORDER BY <Ausdruck des Index> <=> $1 LIMIT $2`, mit derselben
     Bedingung auf `validity`, Vertrauen und `bundle_id = ANY(…)`. **Diese
-    Form lief in der Messung von ADR 0068:** Der Hashing-Embedder hat
+    Form lief in der Messung von ADR 0070:** Der Hashing-Embedder hat
     256 Zahlen, und `TAFLUX_VECTOR_COARSE_DIMENSION` war nicht gesetzt, also
     ist der Suchvektor so lang wie der volle Vektor.
   - **zwei Durchgänge** (Zeile 1836), wenn der Suchvektor kürzer ist als
@@ -260,7 +260,7 @@ weil `compose.dev.yaml` kein `shm_size` setzt.
 ## 7. Entscheide (Nutzer, 2026-11-30)
 
 1. **Grenzen:** Richtwerte, best effort; besprochen wird anhand der
-   Messung. Richtwert aus ADR 0068: eine Suche höchstens 0,5 s.
+   Messung. Richtwert aus ADR 0070: eine Suche höchstens 0,5 s.
 2. **Form der Vector Search:** nichts einschränken; beide Formen werden
    gemessen.
 3. **Nichts neu bauen, was eine Minute oder länger dauert**; die
@@ -272,7 +272,7 @@ weil `compose.dev.yaml` kein `shm_size` setzt.
 <a id="tfx-eb4b0ec"></a>
 ## 8. Verworfen: Varianten in voller Grösse
 
-Zuerst geplant waren Messungen auf einer Kopie des Bestands aus ADR 0068
+Zuerst geplant waren Messungen auf einer Kopie des Bestands aus ADR 0070
 (4 000 000 Abschnitte): A heute, B Hash-Partitions (32, 64), C eine flache
 Tabelle mit `bundle_id` im BM25-Index, D A und C nebeneinander, E mehr
 Speicher für PostgreSQL (`shared_buffers`). Verworfen, weil allein der Bau
@@ -317,7 +317,7 @@ der BM25-Abfrage):
 Das Planen wächst schneller als die Zahl der Partitions; bei 1 000 ist es
 mehr als die Hälfte der Zeit (BM25 1,6 von 3,0 s, HNSW 0,44 von 0,49 s).
 Auch das Ausführen wächst dort stärker als die Summe der einzelnen
-Partitions (Abschnitt 1). Beides zusammen erklärt Befund 1 aus ADR 0068.
+Partitions (Abschnitt 1). Beides zusammen erklärt Befund 1 aus ADR 0070.
 
 **4. BM25 kostet je passendem Abschnitt.** G3, 20 Partitions (800 000
 Abschnitte): ein Wort, das fast überall steht («dolor»), 140 ms; ein

@@ -133,7 +133,7 @@ Vergleich: klein gegen gross, vorher gegen nachher.
 
 ### 1.3 Messen: Planungsgrösse 1 000 000 Notizen
 
-Einmal gemessen am 2026-11-30; Ergebnisse und Befunde in ADR 0068, die
+Einmal gemessen am 2026-11-30; Ergebnisse und Befunde in ADR 0070, die
 Änderung an der Suche, die daraus folgte, in ADR 0069. Die Werkzeuge waren
 Wegwerf-Tests unter vitest (`wegwerf-million.test.ts`,
 `wegwerf-schreiben-bundles.test.ts`) und sind nicht im Repository. Hier
@@ -142,7 +142,7 @@ steht, was sie taten, damit man die Messung nachbauen kann.
 Bedarf: etwa 46 GB frei für Docker und `/tmp` (Datenbanken 38 GB,
 Repository etwa 8 GB), gut eine Stunde für den Aufbau. Lange Läufe mit
 `caffeinate -ims`, damit der Mac nicht einschläft. Vor jeder Messung die
-Grenzen festlegen (für diese Messung: ADR 0068, «Decision»).
+Grenzen festlegen (für diese Messung: ADR 0070, «Decision»).
 
 **1. Bestand bauen.** Ein Repository mit `B` Bundles (`bestand-000`,
 `bestand-001`, …; Bundle-ID `bnd_` und `0xb00000 + i` hexadezimal) und je

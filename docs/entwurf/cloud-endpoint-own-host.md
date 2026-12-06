@@ -1,8 +1,7 @@
 # Draft: The cloud endpoint on a host of its own, in a DMZ
 
-*Draft of 2026-12-01, from a conversation with the user. Nothing is built,
-nothing is decided; the open questions are in §5, the decisions to take in
-§8. It builds on
+*Draft of 2026-12-01, from a conversation with the user. Nothing is built. The questions in §5 are decided, §5.1 differently from
+its recommendation; the decisions are listed in §8. It builds on
 [ADR 0031](../adr/0031-cloud-endpunkt-ohne-geschlossenen-bestand.md)
 (the cloud endpoint holds no closed knowledge, connections only from inside
 out) and on
@@ -301,18 +300,27 @@ ADR. The larger part is operations: the playbooks, certificates, keys and
 the model server.
 
 <a id="tfx-5ceb6ba"></a>
-## 8. Decisions to take
+## 8. Decisions
 
-1. **Inbox transport (§5.1).** Recommendation: **A**, `git fetch` over SSH
-   with `git-shell`, opened by the editor backend.
-2. **Count requests (§5.2).** Recommendation: **A**, the indexer pulls them
+1. **Inbox transport (§5.1).** Decided: a variant of **C** over HTTPS,
+   without SSH. The cloud endpoint hands out its new commits as a
+   `git bundle` file through the same channel as the count requests
+   (§5.2 A): HTTPS with a token, on a port only the inside reaches. The
+   editor backend checks the file with `git bundle verify` before it
+   fetches from it. No `sshd` and no `git http-backend` on the DMZ host;
+   rule F3 falls away. Why not A: the user would rather not run an SSH
+   daemon on the DMZ host (past vulnerabilities such as «regreSSHion»,
+   2024); one protocol and one rule fewer outweigh the extra code on both
+   sides. Unpacking objects that come from the DMZ stays the same risk as
+   with A.
+2. **Count requests (§5.2).** Decided as recommended: **A**, the indexer pulls them
    over HTTPS from a new route; the endpoint's database stays read-only.
-3. **Models in the DMZ (§5.3).** Recommendation: first a throwaway test
+3. **Models in the DMZ (§5.3).** Decided as recommended: first a throwaway test
    whether `write_only` calls the model; then **A** (own model server) for
    `read_write` only.
-4. **IdP (§5.4).** Recommendation: **A**, an IdP the DMZ reaches outward.
-5. **Several sources (§5.5).** Recommendation: **A**, one trust space per
+4. **IdP (§5.4).** Decided as recommended: **A**, an IdP the DMZ reaches outward.
+5. **Several sources (§5.5).** Decided as recommended: **A**, one trust space per
    DMZ endpoint, no code change.
-6. **Proof of separation (§5.6).** Recommendation: **A and B**.
-7. **Encryption (§5.7).** Recommendation: **A**, TLS or SSH on every
+6. **Proof of separation (§5.6).** Decided as recommended: **A and B**.
+7. **Encryption (§5.7).** Decided as recommended: **A**, TLS or SSH on every
    connection.
