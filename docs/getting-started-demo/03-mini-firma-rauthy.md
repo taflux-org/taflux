@@ -47,6 +47,9 @@ BACKUP_CIPHER_PASS=$(openssl rand -hex 32)
 RESTIC_PASSWORD=$(openssl rand -hex 32)
 TAFLUX_MODEL_API_KEY=$(cat ~/models/qwen3/api-keys.txt)
 
+TAFLUX_INBOX_TOKEN=af490b3169b3c6d80cb16e1ef8f35ae2aa897ba81ce2be13cb45b5aeddaccde6
+TAFLUX_INBOX_TOKEN_CLOUD=9610b265c67cd13765bf6c9be8bf1949c23f56ca675b077acd80348ff9f35933
+
 # Git-Autor des Editors, wenn die Anmeldung keine Person nennt
 TAFLUX_GIT_AUTHOR_NAME=taflux Editor
 TAFLUX_GIT_AUTHOR_EMAIL=editor@mini-firma.example
@@ -74,7 +77,7 @@ EOF
 grep -c '^[A-Z]' .env.mini
 ```
 
-Erwartet: `25` (Zeilen mit einem Wert). `TAFLUX_OIDC_CLIENT_SECRET=noch-offen` ist ein
+Erwartet: `27` (Zeilen mit einem Wert). `TAFLUX_OIDC_CLIENT_SECRET=noch-offen` ist ein
 Platzhalter; das echte Geheimnis gibt Rauthy in Schritt 3.
 
 Passphrasen der Sicherung und das Passwort der Rauthy-Verwaltung in den
@@ -99,6 +102,20 @@ Erwartet: «Angelegt: daten/mini/bundle». `admins: [admin]`, Gruppen
 `admin` und `team`. Kein Bundle: Die legt Petra im Editor an.
 
 ## 3. Rauthy starten und einrichten
+
+Zuerst aufräumen
+```
+for p in taflux taflux-dev taflux-einzel taflux-mini; do
+  ids=$(docker ps -aq --filter "label=com.docker.compose.project=$p")
+  [ -n "$ids" ] && docker rm -f $ids
+done
+
+# entfernt alle selbst angelegten Netze, an denen kein Container mehr hängt
+docker network prune -f
+
+docker network ls      # übrig bleiben sollten nur bridge, host, none
+```
+
 
 Die Abkürzung für dieses Terminal:
 

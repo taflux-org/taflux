@@ -224,7 +224,7 @@ langsamer machen kann) und der Bau der grossen Demo (`test:demo`, nur bei
 
 1. hat der Auftrag einen Entwurf unter `docs/entwurf/` gebaut, den Nutzer
    fragen, ob der Entwurf in den Graveyard kommt (mit Empfehlung), und bei
-   Ja verschieben ([Entwurf in den Graveyard](#tfx-4d8c081));
+   Ja verschieben ([Entwurf in den Graveyard](#tfx-59db44f));
 2. die geänderten Dateien in den Ordner des Nutzers zurückschreiben (§3);
 3. dem Nutzer den Befehl geben, kopierfertig in der Antwort:
    `cd /Volumes/priv/taflux-public && bash scripts/pruefungen.sh` (Punkt 4);
