@@ -512,6 +512,67 @@ Postgres holt beim Start das fehlende WAL über `restore_command` aus
 `./backups/pgbackrest`. Vor dem ersten Ernstfall einmal an einer Kopie
 durchspielen und diesen Abschnitt danach berichtigen.
 
+<a id="tfx-6a395bb"></a>
+### Vektoren sichern und einspielen
+
+Die Vektoren aller Abschnitte zu rechnen ist das Teuerste am Einlesen: Für
+die Demo «Ingenieurbüro» mit dem Bundle `fachwissen` (rund 10 000
+Abschnitte) braucht das Modell auf einem Mac etwa eine Stunde. Der
+Indexdienst legt jeden Vektor im Cache ab, der Tabelle `cache.embeddings`
+in `taflux_closed`, gefunden über eine Prüfsumme des Textes, das Modell
+und die Version der Aufbereitung. Zwei Skripte sichern diese Tabelle
+verschlüsselt nach S3 und spielen sie wieder ein, zum Beispiel auf einem
+langsamen Rechner für Vorführungen oder nach dem Löschen der Datenbank.
+Danach liest der Indexdienst alles in wenigen Minuten ein und fragt das
+Modell nur nach Texten, die neu sind.
+
+Das ersetzt die Sicherung oben nicht: Gesichert werden nur Vektoren, keine
+Texte und kein Suchindex. Für `test:demo` bringt es nichts; dort rechnet
+ein Verfahren ohne Modell die Vektoren in Sekunden.
+
+**Einmal einrichten** (auf dem Mac): `age` verschlüsselt die Datei, die
+AWS CLI lädt sie nach S3.
+
+    brew install age awscli
+    mkdir -p ~/.config/taflux
+    age-keygen -o ~/.config/taflux/vektoren-age.key
+    age-keygen -y ~/.config/taflux/vektoren-age.key   # öffentlicher Schlüssel, age1…
+    aws configure                                      # Zugang zu S3
+
+Die Schlüsseldatei `~/.config/taflux/vektoren-age.key` zusätzlich an einem
+anderen Ort aufbewahren: Ohne sie ist jede Sicherung unlesbar. Für ein S3
+ausserhalb von Amazon zusätzlich `AWS_ENDPOINT_URL` setzen.
+
+**Sichern** (bei laufendem Betrieb; das Skript liest nur):
+
+    AGE_RECIPIENT=age1… bash scripts/vektoren-sichern.sh s3://<bucket>/<ordner>/
+
+Erwartet: die Zahl der Vektoren je Modell, die Grösse der verschlüsselten
+Datei (bei 10 000 Vektoren um 50 MB) und «Fertig: s3://…/vektoren-<datum>.tsv.gz.age».
+
+**Einspielen.** Die Reihenfolge zählt: Der Indexdienst fragt den Cache
+einmal zu Beginn eines Durchgangs, was fehlt. Ein Durchgang, der schon
+läuft, rechnet darum trotzdem alles. Das Skript verweigert sich, solange
+der Indexdienst läuft. Mit der Abkürzung `tc` aus der Anleitung des
+Betriebs (`docker compose -p … --env-file …`):
+
+    tc stop taflux-indexer
+    bash scripts/vektoren-einspielen.sh s3://<bucket>/<ordner>/vektoren-<datum>.tsv.gz.age
+    tc start taflux-indexer
+
+Erwartet: «Vektoren im Cache: vorher …, jetzt …» und die Zahl je Modell.
+Das Skript fügt nur hinzu; ein Vektor, der schon da ist, bleibt. Ein
+Vektor eines anderen Modells oder einer anderen Aufbereitung schadet
+nicht: Der Cache nimmt nur Vektoren des eingestellten Modells. In einer
+frischen Datenbank legt das Skript die Tabelle so an, wie der Indexdienst
+es täte (geprüft in `packages/retrieval/test/vector-cache-scripts.test.ts`),
+und die lesende Rolle bekommt kein Recht darauf.
+
+Den Fortschritt eines Einlesens zeigt die Tabelle ebenfalls: Der Cache
+schreibt nach jeder Portion von 200 Vektoren.
+
+    docker exec <postgres-container> psql -U postgres -d taflux_closed -tAc 'SELECT count(*) FROM cache.embeddings'
+
 ---
 
 ## 6. Warum überhaupt Container

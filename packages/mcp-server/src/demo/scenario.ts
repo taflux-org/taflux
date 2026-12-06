@@ -7,6 +7,8 @@
 /** Who acts. `blind` is a write-only endpoint (quarantine). */
 export type As = "agent" | "human" | "blind";
 
+import type { FachwissenArticle } from "./fachwissen.js";
+
 /**
  * One step of the story. Sections are named by a key; `{{key}}` in a body is
  * replaced by the section's stable address `bnd_…:sec-…` when it is written.
@@ -114,6 +116,20 @@ export type Step =
    * contradiction from before two projects became local (scenario 12).
    */
   | { kind: "scope"; bundle: string; scope: "local" | "shared" }
+  /**
+   * A person writes and confirms articles into a bundle, all in one commit
+   * (fachwissen.ts; docs/entwurf/demo-ausbau.md#tfx-18da7e3). She must hold
+   * both roles there.
+   */
+  | {
+      kind: "articles";
+      by: string;
+      bundle: string;
+      articles: readonly FachwissenArticle[];
+      /** Tests only: how many articles get a text link, how many edges. */
+      textLinks?: number;
+      edgeArticles?: number;
+    }
   /** A person asks for a fresh review (`request_review`, human only). */
   | { kind: "request"; key: string }
   | {

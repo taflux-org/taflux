@@ -49,6 +49,9 @@
     },
     {
       "name": "team-holzbau"
+    },
+    {
+      "name": "redaktion-fachwissen"
     }
   ],
   "users": [
@@ -268,6 +271,25 @@
       ],
       "groups": [
         "/administration"
+      ]
+    },
+    {
+      "id": "demo-user-max-mustermann",
+      "username": "demo-user-max-mustermann",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "demo-user-max-mustermann@ingenieurbuero.test",
+      "firstName": "Max",
+      "lastName": "Mustermann",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "taflux",
+          "temporary": false
+        }
+      ],
+      "groups": [
+        "/redaktion-fachwissen"
       ]
     }
   ],

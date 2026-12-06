@@ -1,0 +1,22 @@
+---
+title: "Explosionsfähige Atmosphäre"
+source: https://de.wikipedia.org/wiki/Explosionsf%C3%A4hige_Atmosph%C3%A4re
+revision: "272262630"
+history: https://de.wikipedia.org/w/index.php?title=Explosionsf%C3%A4hige_Atmosph%C3%A4re&action=history
+retrieved: 2026-12-06
+license: CC BY-SA 4.0
+links: ["Deflagration","Explosionsgrenze","Explosionsschutz","Sauerstoffgrenzkonzentration"]
+---
+Als explosionsfähige Atmosphäre ist ein Gemisch aus brennbaren Stoffen mit Luft definiert. Eine explosionsfähige Atmosphäre ist ein Spezialfall explosionsfähiger Gemische mit Luft als Oxidationsmittel und im Temperaturbereich −20 °C ≤ T ≤ +60 °C und unter Umgebungsdruckverhältnissen 0,8 bar ≤ p ≤ 1,1 bar. Als explosionsfähige Gemische kommen Gase, Dämpfe, Nebel oder Stäube im Gemisch mit Luft(-Sauerstoff) in Frage. 
+Seit der Novellierung der Gefahrstoffverordnung und der Betriebssicherheitsverordnung im Jahr 2015 ist der Explosionsschutz nicht mehr ausschließlich auf die gefährliche explosionsfähige Atmosphäre, sondern umfassend auf explosionsfähige Gemische abgestellt. Das bedeutet, dass zusätzlich auch andere Oxidationsmittel als Luft oder andere Temperaturen und Druckverhältnisse mit in die Betrachtung einzubeziehen sind.
+
+## Allgemeines
+
+Die Explosionsfähigkeit hängt bei explosionsfähiger Atmosphäre von dem eingesetzten Stoff, seiner Brennbarkeit und der Mischung mit Luft bzw. Sauerstoff ab. Falls die Mischung mit einem Luftsauerstoffgemisch erfolgt, das eine andere Zusammensetzung als das normalerweise in der Umwelt vorhandene Luftgemisch besitzt, ist der Sauerstoffanteil genau zu betrachten. Sinkt der Sauerstoffanteil unter einen bestimmten stoffabhängigen Wert, der sogenannten Sauerstoffgrenzkonzentration, so kann dieses Gemisch nicht gezündet werden. Dieser Effekt wird bei der sogenannten Inertisierung ausgenutzt, bei der Sauerstoff durch ein inertes Gas – eines, das nicht zur Oxidation geeignet ist – ersetzt wird. Weiterhin muss die Konzentration des brennbaren Stoffes in dem Luftgemisch zwischen der unteren und der oberen Explosionsgrenze liegen.
+
+Explosionsfähige Atmosphäre kann gewollt oder auch ungewollt vorliegen. Ersteres liegt in vielen Bereichen des Produktionsprozesses vor. Hier kommt eine explosionsfähige Atmosphäre überall dort vor, wo die entsprechenden Stoffe in Anwesenheit von Umgebungsluft eingesetzt werden. Dies können Bereiche sein, in denen Klebstoffe oder Lacke austrocknen oder aufgebracht werden, in der Umgebung von Gärbottichen in der Alkoholproduktion, in Bereichen, wo Stoffe zerkleinert werden, wie zum Beispiel in Kornmühlen oder zahlreichen anderen Bereichen. Eine ungewollte explosionsfähige Atmosphäre liegt beim Auftreten eines Fehlers vor. Dies kann zum Beispiel das Bersten einer Gaspipeline, die unbeabsichtigte Öffnung eines Auslassventils oder auch Undichtigkeiten an Kesseln sein, die durch mangelnde Wartung auftritt.
+
+## Anmerkungen zur Praxis
+
+Ein zündfähiges Gemisch kann durch eine Zündquelle zur Explosion gebracht werden. Zum Beispiel kann durch Rauchen an einer Tankstelle eine Situation eintreten, bei der Dämpfe, die bei einem Betankungsvorgang aus dem Tankstutzen austreten, sich mit der Luft vermischen und somit eventuell eine explosionsfähige Atmosphäre bilden. Wenn ein Raucher an einer Zigarre zieht oder ein Feuerzeug anzündet, kann durch die erhöhte Sauerstoffzufuhr im Glutbereich die Zündtemperatur erreicht werden. Wenn die Zigarrenglut nun Kontakt mit dem Luft-/Gasgemisch erhält, kann es sich entzünden. Als Folge kommt es zu einer Deflagration (Verpuffung), die einen Brand zur Folge haben kann. Bei einer Benzinbombe verdampft das zunächst flüssige Benzin und verteilt sich in der Luft. Diese explosionsfähige Atmosphäre wird zur Zündung gebracht, wobei eine Deflagration entsteht. Ob es zu einer Explosion kommt, hängt daher entscheidend von der Menge des brennbaren Stoffes und den jeweiligen Rahmenbedingungen ab.
+Das Vorhandensein einer solchen Atmosphäre kann zeitlich und räumlich begrenzt sein. So wird sich zum Beispiel beim Ausströmen von Benzindämpfen aus einem verunglückten Tankwagen direkt an der undichten Stelle zusammen mit der Umgebungsluft eine explosionsfähige Atmosphäre entwickeln. Abhängig von Windgeschwindigkeit und Richtung breitet sich eine Wolke aus, deren Konzentration durch den Verdünnungseffekt sinkt und in einer gewissen Entfernung die untere Explosionsgrenze unterschreitet. Bei einem Leck in einem Druckbehälter kann dieser Bereich abhängig von Windrichtung und -stärke bis in eine Entfernung von 200 m reichen.
