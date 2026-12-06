@@ -23,21 +23,21 @@ Browser, ohne git zu kennen.
 
 ## In Aktion
 
-**Überblick: Claude über MCP und der Roundtrip im Editor** (gut 2 Minuten)\
-Ein Agent (Claude) liest und schreibt über MCP in die Wissensbasis; ein
-Mensch prüft die Änderung im Editor und bestätigt sie.
+**Überblick: Claude über MCP und der Roundtrip im Editor** (etwas mehr als 2 Minuten)\
+Ein Agent (Claude) liest und schreibt über MCP in die Wissensbasis. Ein
+Mensch prüft im Editor, nimmt Änderungen vor und bestätigt diese. Der Agent (Claude) 
+berücksichtigt die neuen Informationen bei der nächsten Recherche-Aufgabe.
 
-<video src="docs/assets/claude-roundtrip2.mp4" controls muted playsinline width="100%"></video>
+[Video ansehen: `claude-roundtrip.mp4`](https://github.com/user-attachments/assets/45f2c5a0-4505-421a-9d50-259f8e53216e)
 
-[Video ansehen: `claude-roundtrip2.mp4`](docs/assets/claude-roundtrip2-small.mp4)
 
 **Beispiel: einen Widerspruch auflösen** (gut 1½ Minuten)\
 Zwei Abschnitte sagen Verschiedenes. Die Kante «Widerspruch» blockiert die
 Bestätigung, bis jemand entscheidet, was gilt.
 
-<video src="docs/assets/widerspruch.mp4" controls muted playsinline width="100%"></video>
 
-[Video ansehen: `widerspruch.mp4`](docs/assets/widerspruch-small.mp4)
+
+[Video ansehen: `widerspruch.mp4`](https://github.com/user-attachments/assets/98d7cf3c-2a75-44d7-980c-dc98a73209bd)
 
 ## Im Vergleich
 
