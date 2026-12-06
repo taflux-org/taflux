@@ -57,6 +57,7 @@ import {
 import { currentAttribution } from "./attribution.js";
 import {
   readProtectedResource,
+  withIdpIssuer,
   type ProtectedResource,
 } from "./auth/protected-resource.js";
 
@@ -755,8 +756,14 @@ async function main(): Promise<void> {
     const tokenVerifier = agentTokens
       ? await createAgentTokenVerifier(agentTokens)
       : undefined;
+    // Apps are told the IdP's issuer as the IdP names it (withIdpIssuer).
+    const protectedResource =
+      rest.protectedResource && agentTokens && tokenVerifier
+        ? withIdpIssuer(rest.protectedResource, issuerOf(agentTokens.discoveryUrl), tokenVerifier.issuer)
+        : rest.protectedResource;
     await startHttpServer({
       ...rest,
+      ...(protectedResource ? { protectedResource } : {}),
       actor,
       port,
       ...(oidcRuntime ? { oidcRuntime } : {}),
