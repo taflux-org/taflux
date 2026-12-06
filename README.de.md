@@ -41,18 +41,18 @@ Bestätigung, bis jemand entscheidet, was gilt.
 
 ## Im Vergleich
 
-|                                    | Obsidian | Notion | taflux                                                                           |
-|------------------------------------| --- | --- |----------------------------------------------------------------------------------|
-| **Für**                            | die Notizen einer Person | den Arbeitsbereich eines Teams | das Wissen einer Firma, für Menschen und Agenten                                 |
-| **Wo es liegt**                    | Markdown-Dateien auf deinem Rechner | in der Cloud von Notion | Markdown in git, auf deinem eigenen Server                                       |
-| **KI Agenten**                     | über Plugins der Community | offizieller MCP-Server | MCP eingebaut; Agenten schreiben, Menschen bestätigen                            |
-| **Was eine Notiz über sich weiss** | – | Versionen der Seite | je Abschnitt: gilt es noch?, von wem und wann bestätigt, wie vertraulich         |
-| **Verknüpfungen**                  | Links und ein Graph | Relationen zwischen Datenbanken | Kanten mit Bedeutung und Folgen: Widersprüche blockieren, bis jemand sie auflöst |
-| **Prüfung**                        | – | Rechte je Seite | Rollen je Bundle, Vier-Augen-Prinzip                                             |
-| **Stärken**                        | schnell, Plugins, offline | ausgereift, für alle einfach | Vertrauen und Vertraulichkeit je Abschnitt                                       |
-| **Schwächen**                      | keine Prüfung, keine Rollen | die Daten liegen in fremder Cloud | pre-alpha status; einfacher Editor; nur selbst gehostet                          |
+|                                    | Obsidian | Notion | Confluence | Docmost | taflux |
+| --- | --- | --- | --- | --- | --- |
+| **Für**                            | die Notizen einer Person | den Arbeitsbereich eines Teams | das Wiki einer Firma | das Wiki eines Teams, selbst gehostet | das Wissen einer Firma, für Menschen und Agenten |
+| **Wo es liegt**                    | Markdown-Dateien auf deinem Rechner | in der Cloud von Notion | meist in der Cloud von Atlassian | eine Datenbank auf deinem eigenen Server | Markdown in git, auf deinem eigenen Server |
+| **KI Agenten**                     | über Plugins der Community | offizieller MCP-Server | Atlassian Rovo, offizieller MCP-Server | KI-Chat und -Suche, MCP-Server | MCP eingebaut; Agenten schreiben, Menschen bestätigen |
+| **Was eine Notiz über sich weiss** | – | Versionen der Seite | Versionen und Status der Seite | Versionen der Seite, Seitenprüfung | je Abschnitt: gilt es noch?, von wem und wann bestätigt, wie vertraulich |
+| **Verknüpfungen**                  | Links und ein Graph | Relationen zwischen Datenbanken | Links, Seitenbaum, Jira-Vorgänge | Links, Seitenbaum | Kanten mit Bedeutung und Folgen: Widersprüche blockieren, bis jemand sie auflöst |
+| **Prüfung**                        | – | Rechte je Seite | Rechte je Bereich und Seite | Rollen und Gruppen je Bereich | Rollen je Bundle, Vier-Augen-Prinzip |
+| **Stärken**                        | schnell, Plugins, offline | ausgereift, für alle einfach | ausgereift, viele Apps, nah an Jira | Open Source, gemeinsam in Echtzeit bearbeiten, Diagramme eingebaut | Vertrauen und Vertraulichkeit je Abschnitt |
+| **Schwächen**                      | keine Prüfung, keine Rollen | die Daten liegen in fremder Cloud | schwerfällig; kostet je Person | junges Projekt; manches nur in der Enterprise-Edition | pre-alpha status; einfacher Editor; nur selbst gehostet |
 
-**Stand:** früh; noch nirgends im Betrieb.
+**Stand:** pre-alpha; noch nirgends im Betrieb.
 
 ## Ausprobieren
 
