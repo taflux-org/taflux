@@ -1,6 +1,6 @@
 # taflux
 
-[Deutsch](README.de.md)
+[README.md in German](README.de.md) including videos.
 
 **Governed knowledge for AI. Guarded by need-to-know. Knowledge that people and AI can rely on.**\
 Agents write. People confirm. Every agent sees only what it's cleared for.
@@ -23,16 +23,16 @@ needing git.
 
 ## How it compares
 
-|                                    | Obsidian | Notion | taflux                                                                                     |
-|------------------------------------| --- | --- |--------------------------------------------------------------------------------------------|
-| **For**                            | one person's notes | a team's workspace | a company's knowledge, for people and agents                                               |
-| **Where it lives**                 | Markdown files on your disk | Notion's cloud | Markdown in git, on your own server                                                        |
-| **AI Agents**                      | through community plugins | official MCP server | MCP built in; agents write, people confirm                                                 |
-| **What a note knows about itself** | – | page history | per section: still valid?, confirmed by whom and when, how confidential                    |
-| **Links**                          | links and a graph | relations between databases | typed links with consequences: a contradiction blocks confirming until someone resolves it |
-| **Review**                         | – | page permissions | roles per bundle, four-eyes rule                                                           |
-| **Strengths**                      | fast, plugins, offline | polished, easy for everyone | trust and confidentiality per section                                                      |
-| **Weaknesses**                     | no review, no roles | your data is in someone else's cloud | status pre-alpha; simple editor; self-hosted only                                       |
+|                                    | Obsidian                    | Notion                               | Confluence                          | Docmost                                                     | taflux                                                       |
+| ---------------------------------- | --------------------------- | ------------------------------------ | ----------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------ |
+| **For**                            | one person's notes          | a team's workspace                   | a company's wiki                    | a team's wiki, self-hosted                                  | a company's knowledge, for people and agents                 |
+| **Where it lives**                 | Markdown files on your disk | Notion's cloud                       | mostly Atlassian's cloud            | a database on your own server                               | Markdown in git, on your own server                          |
+| **AI Agents**                      | through community plugins   | official MCP server                  | Atlassian Rovo, official MCP server | AI chat and search, MCP server                              | MCP built in; agents write, people confirm                   |
+| **What a note knows about itself** | –                           | page history                         | page history, page status           | page history, page verification                             | per section: still valid?, confirmed by whom and when, how confidential |
+| **Links**                          | links and a graph           | relations between databases          | page links, page tree, Jira issues  | page links, page tree                                       | typed links with consequences: a contradiction blocks confirming until someone resolves it |
+| **Review**                         | –                           | page permissions                     | space and page permissions          | roles and groups per space                                  | roles per bundle, four-eyes rule                             |
+| **Strengths**                      | fast, plugins, offline      | polished, easy for everyone          | mature, many apps, close to Jira    | open source, real-time editing, diagrams built in           | trust and confidentiality per section                        |
+| **Weaknesses**                     | no review, no roles         | your data is in someone else's cloud | heavy; costs per user               | young project; some features only in the enterprise edition | status pre-alpha; simple editor; self-hosted only            |
 
 **Status:** pre-alpha; not yet used in production. Most documentation is in
 [German](README.de.md).
