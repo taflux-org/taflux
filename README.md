@@ -26,6 +26,10 @@ needing git.
   v0.2 concept. An export filters what the receiver may not see; it does
   not translate.
 
+---
+
+taflux was developed using AI-supported software engineering (AISE)—to ensure maximum speed from the initial idea to the current code and documentation.
+
 ## How it compares
 
 |                                    | Obsidian                    | Notion                               | Confluence                          | Docmost                                                     | taflux                                                       |
