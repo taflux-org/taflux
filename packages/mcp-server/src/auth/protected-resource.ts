@@ -28,6 +28,27 @@ export interface ProtectedResource {
   authorizationServers: string[];
 }
 
+/**
+ * The sign-in servers as the IdP names itself. Without `TAFLUX_AUTH_SERVERS`
+ * the address is first taken from `TAFLUX_OIDC_DISCOVERY_URL` (`issuerOf`),
+ * before the IdP has been asked. Rauthy names its issuer with a slash at the
+ * end, its discovery address has none. An app compares the two character by
+ * character (RFC 8414, §3.3) and refuses to sign in at all («Issuer
+ * mismatch» in mcp-remote). So once the token check has read the IdP's own
+ * name (`AgentTokenVerifier.issuer`), that name replaces the one taken from
+ * the address; any other server named stays as named.
+ */
+export function withIdpIssuer(
+  r: ProtectedResource,
+  fromAddress: string,
+  issuer: string,
+): ProtectedResource {
+  return {
+    ...r,
+    authorizationServers: r.authorizationServers.map((s) => (s === fromAddress ? issuer : s)),
+  };
+}
+
 /** The metadata path for a resource: `/.well-known/…` with its path behind. */
 export function metadataPath(resource: string): string {
   const path = new URL(resource).pathname.replace(/\/+$/, "");

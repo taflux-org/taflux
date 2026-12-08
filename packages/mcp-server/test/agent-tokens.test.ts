@@ -9,8 +9,10 @@ import { createHttpApp } from "../src/http.js";
 import { readConfig } from "../src/server.js";
 import {
   createAgentTokenVerifier,
+  issuerOf,
   type AgentTokenVerifier,
 } from "../src/auth/agent-tokens.js";
+import { withIdpIssuer } from "../src/auth/protected-resource.js";
 import { startFakeIdp, type FakeIdp } from "./fake-idp.js";
 
 /**
@@ -221,6 +223,55 @@ describe("an agent endpoint checks the IdP's tokens", () => {
     expect(await v.personFor(await idp.accessToken("u-anna", audience))).toBe(
       null,
     );
+  });
+
+  // An app compares the server it is told with the issuer the IdP names,
+  // character by character (RFC 8414, §3.3); told the issuer without
+  // Rauthy's trailing slash, mcp-remote refuses to sign in
+  // (src/auth/protected-resource.ts, withIdpIssuer).
+  it("tells apps the IdP's issuer as the IdP names it, trailing slash included", async () => {
+    await listen();
+    const discovery = `${idp.issuer}/.well-known/openid-configuration`;
+    const withSlash: typeof fetch = async (url) => {
+      const res = await fetch(url);
+      if (String(url) !== discovery) return res;
+      const doc = (await res.json()) as Record<string, unknown>;
+      return new Response(JSON.stringify({ ...doc, issuer: `${idp.issuer}/` }));
+    };
+    const v = await createAgentTokenVerifier(
+      { discoveryUrl: discovery, audience, groupsClaim: "groups" },
+      withSlash,
+    );
+    // Taken from the address: without the slash.
+    expect(issuerOf(discovery)).toBe(idp.issuer);
+    const r = withIdpIssuer(
+      { resource: audience, authorizationServers: [issuerOf(discovery), "http://other.test/auth"] },
+      issuerOf(discovery),
+      v.issuer,
+    );
+    // The IdP's own name replaces the derived one; another server stays.
+    expect(r.authorizationServers).toEqual([`${idp.issuer}/`, "http://other.test/auth"]);
+
+    // And so the endpoint serves it to apps.
+    const app = createHttpApp({
+      bundleRoot: bundle.root,
+      author: { name: "t", email: "t@taflux.test" },
+      actor: "agent",
+      agentTokens: v,
+      protectedResource: r,
+    });
+    const own = createServer((q, s) => app(q, s));
+    await new Promise<void>((ok) => own.listen(0, "127.0.0.1", () => ok()));
+    try {
+      const addr = own.address();
+      const port = typeof addr === "object" && addr ? addr.port : 0;
+      const doc = (await (
+        await fetch(`http://127.0.0.1:${port}/.well-known/oauth-protected-resource/mcp`)
+      ).json()) as { authorization_servers: string[] };
+      expect(doc.authorization_servers).toEqual([`${idp.issuer}/`, "http://other.test/auth"]);
+    } finally {
+      await new Promise<void>((ok) => own.close(() => ok()));
+    }
   });
 
   /**

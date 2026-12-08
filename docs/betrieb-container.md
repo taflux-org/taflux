@@ -433,13 +433,13 @@ Meldungen, die harmlos sind:
 
 ## 5. Sichern und Wiederherstellen
 
-**Was gesichert wird** (Dienst `backup`, Zeitplan in
-`docker/backup/entrypoint.sh`):
+**Was gesichert wird** (Dienst `backup`, Regeln in
+`docker/backup/backup.sh`):
 
 | Was | Womit | Wann | Wohin |
 | --- | --- | --- | --- |
-| Datenbank `taflux_closed` (Server `postgres`) | pgBackRest, AES-256-CBC | stündlich inkrementell (:17), täglich differenziell (02:37), sonntags voll (03:07); WAL laufend | `./backups/pgbackrest` |
-| Wissensbasis `./bundle`, mit dem Audit-Log in `./bundle/.taflux/audit/` | restic, immer verschlüsselt | bei jedem Lauf | `./backups/restic` |
+| Datenbank `taflux_closed` (Server `postgres`) | pgBackRest, AES-256-CBC | je nach `BACKUP_PROFILE`, siehe unten; WAL laufend | `./backups/pgbackrest` |
+| Wissensbasis `./bundle`, mit dem Audit-Log in `./bundle/.taflux/audit/` | restic, immer verschlüsselt | stündlich (:17) | `./backups/restic` |
 | Datenbank `taflux_cloud` (Server `postgres-cloud`) | **nicht gesichert** | – | – |
 | Volume `cloud-state` (Ordner des Cloud-Endpunkts) | **nicht gesichert** | – | – |
 
@@ -460,11 +460,43 @@ externe Festplatte: `TAFLUX_BACKUP_DIR` in `.env` (Docker muss ihn
 einhängen dürfen; Docker Desktop: Settings → Resources → File sharing).
 In den Beispielen unten dann diesen Ordner statt `./backups` lesen.
 
+**Wann, und wie lange: `BACKUP_PROFILE` in `.env`.** cron startet jede
+Stunde um :17 einen Lauf, und der Lauf entscheidet anhand der vorhandenen
+Sicherungen, was fällig ist. Ein Tag beginnt um 02:37 (UTC). Was der Rechner
+im Ruhezustand verpasst hat, holt der nächste Lauf nach dem Aufwachen nach;
+cron allein holt nichts nach.
+
+| | `default` (Vorgabe) | `sparse` (Demo, Laptop) |
+| --- | --- | --- |
+| Vollsicherung | wenn die letzte 7 Tage zurückliegt | wenn die letzte 30 Tage zurückliegt (`BACKUP_RETENTION_FULL`) |
+| täglich (ab 02:37, sonst nachgeholt) | differenziell | inkrementell |
+| stündlich | inkrementell | nur das Bundle |
+| behalten | die letzten 4 Vollsicherungen (`BACKUP_RETENTION_FULL`) mit allem, was darauf aufbaut | die neueste Vollsicherung, die mindestens 30 Tage alt ist, und alles Jüngere: also zwei, für höchstens einen Tag nach einer neuen Vollsicherung drei |
+| WAL (jeder Zeitpunkt) | seit der ältesten Vollsicherung | nur seit der letzten Sicherung; davor nur die Sicherungen selbst |
+| Kompression | gz | zstd |
+| restic behält (`RESTIC_KEEP_HOURLY/DAILY/WEEKLY`) | 48 stündlich, 14 täglich, 8 wöchentlich | 48 stündlich, 62 täglich |
+
 Beim ersten Start legt der Dienst die Repositorien an und macht sofort eine
-Vollsicherung. Mit `BACKUP_TARGET=s3` gehen Bundle **und** das
-pgBackRest-Repo zusätzlich per restic nach S3 (`RESTIC_REPOSITORY`,
-`AWS_*` in `.env`). Aufbewahrung: `BACKUP_RETENTION_FULL`,
-`RESTIC_KEEP_HOURLY/DAILY/WEEKLY`.
+Vollsicherung; bei jedem weiteren Start nur, was fällig ist. Ein Lauf, der
+noch nicht fertig ist, lässt den nächsten ausfallen. Mit `BACKUP_TARGET=s3`
+gehen Bundle **und** das pgBackRest-Repo zusätzlich per restic nach S3
+(`RESTIC_REPOSITORY`, `AWS_*` in `.env`).
+
+**Datenbank und Bundle, die zusammengehören.** Ein restic-Schnappschuss,
+der im selben Lauf wie eine Datenbanksicherung entsteht, trägt deren Namen
+als Tag, zum Beispiel `db:20261208-023701F_20261209-031701I`
+(`restic snapshots --tag db:<name>`). Innerhalb des WAL-Zeitraums lässt sich
+die Datenbank auch auf die Zeit eines beliebigen Schnappschusses
+zurücksetzen (pgBackRest `--type=time --target=…`).
+
+**Profil wechseln.** `BACKUP_PROFILE` in `.env` setzen und `postgres` und
+`backup` neu starten (`docker compose up -d postgres backup`). Beim Wechsel
+zu `sparse` bleiben die vorhandenen Vollsicherungen 30 Tage liegen, denn
+keine ist so alt. Wer sie sofort los sein will, behält nur die neueste
+samt allem, was darauf aufbaut (löscht endgültig):
+
+    docker compose exec -u postgres backup pgbackrest --stanza=taflux expire \
+      --repo1-retention-full-type=count --repo1-retention-full=1
 
 **Nachsehen, was da ist** (bei laufendem Dienst):
 
@@ -487,7 +519,7 @@ deshalb zuerst nach `./backups/wiederherstellung` und dann von Hand umstellen:
 
 Statt `latest` eine Kennung aus `restic snapshots` für einen älteren Stand.
 
-**Die Datenbank wiederherstellen — nicht geübt.** Meist unnötig: Fehlt der
+**Die Datenbank wiederherstellen.** Meist unnötig: Fehlt der
 Index oder ist er beschädigt, genügt ein Neuaufbau aus `./bundle`
 (`rebuild_index`, oder von selbst beim nächsten Zugriff). Geht die
 Datenbank eines filternden Raums verloren und wird sie aus `./bundle` neu
@@ -499,18 +531,169 @@ nicht (dort läuft kein `archive_mode`; gesichert wird nur `postgres` mit
 `taflux_closed`). Geht diese Datenbank verloren, sind die Zahlen darum
 verloren
 ([`further_dev/delivery-omissions-sichern-und-datenschutz.md`](further_dev/delivery-omissions-sichern-und-datenschutz.md)).
-Der Weg über pgBackRest war ausdrücklich gewünscht
-(Wiederherstellung ohne Neuaufbau), ist aber noch nie durchgespielt worden.
-Vorgesehen ist: alle Dienste anhalten, dann
+Die Wiederherstellung über pgBackRest spart den Neuaufbau und die
+Vektoren (bei der Demo mit `fachwissen` eine Stunde Modellzeit).
 
-    docker compose run --rm --no-deps --entrypoint bash backup -c \
-      'write-pgbackrest-conf.sh &&
-       su postgres -s /bin/bash -c "pgbackrest --stanza=taflux --delta restore"'
-    docker compose up -d
+**Geübt am 2026-12-08** mit dem Aufbau der Mini-Firma
+([`getting-started-demo/03-mini-firma-rauthy.md`](getting-started-demo/03-mini-firma-rauthy.md)):
+Datenbank-Volume gelöscht, Bundle weggelegt, beides aus der Sicherung
+zurück, Stand im Editor geprüft. Die Befehle unten sind die von damals;
+`docker compose` steht für den Aufruf des Aufbaus, bei den Demo-Aufbauten
+mit `-p`, `--env-file` und `-f` (der Alias `tc` der Anleitungen). Die
+Volume-Namen beginnen mit dem Projektnamen (`taflux-mini_pgdata`). Die
+Pfade gelten für die Vorgaben `./bundle` und `./backups`; bei einem
+Demo-Aufbau `daten/<aufbau>/bundle` und `daten/<aufbau>/sicherung`.
 
-Postgres holt beim Start das fehlende WAL über `restore_command` aus
-`./backups/pgbackrest`. Vor dem ersten Ernstfall einmal an einer Kopie
-durchspielen und diesen Abschnitt danach berichtigen.
+1. **Den Stand wählen.** Datenbank und Bundle müssen zusammenpassen. Ein
+   restic-Schnappschuss, der im selben Lauf wie eine Datenbanksicherung
+   entstand, trägt deren Namen als Tag (`db:<name>`):
+
+       docker compose exec backup su postgres -s /bin/bash -c \
+         'set -a; source /etc/taflux-backup-env; set +a; restic snapshots'
+       docker compose exec -u postgres backup pgbackrest --stanza=taflux info
+
+   Gewählt: ein Schnappschuss mit Tag `db:<name>` und die Sicherung `<name>`.
+
+2. **Alles anhalten:** `docker compose down` (ohne `-v`: die Volumes
+   bleiben).
+
+3. **Das Bundle zurückholen**, falls es verloren oder beschädigt ist. Das
+   kaputte zuerst zur Seite legen, nicht löschen (`mv bundle
+   bundle.vorher`). Dann in den Sicherungsordner wiederherstellen und an
+   seinen Platz schieben:
+
+       docker compose run --rm --no-deps --entrypoint bash backup -c \
+         'RESTIC_REPOSITORY=/backups/restic restic restore <schnappschuss> --target /backups/wiederherstellung'
+       rmdir bundle 2>/dev/null     # leerer Ordner, den Docker angelegt hat
+       mv backups/wiederherstellung/bundle bundle
+       git -C bundle status --short # erwartet: leer
+
+   Bei S3 statt `/backups/restic` den Wert von `RESTIC_REPOSITORY` aus
+   `.env`.
+
+4. **Die Datenbank zurückholen.** Ist das Volume beschädigt, es löschen
+   (`docker volume rm <projekt>_pgdata`); pgBackRest braucht ein leeres
+   Verzeichnis oder `--delta`. `--type=immediate` hält die Datenbank beim
+   Ende der gewählten Sicherung an, passend zum Schnappschuss aus Schritt 1:
+
+       docker compose run --rm --no-deps --entrypoint bash backup -c '
+         write-pgbackrest-conf.sh &&
+         mkdir -p /var/lib/postgresql/18/docker &&
+         chown -R postgres:postgres /var/lib/postgresql &&
+         chmod 700 /var/lib/postgresql/18/docker &&
+         su postgres -s /bin/bash -c "pgbackrest --stanza=taflux \
+           --set=<name> --type=immediate --target-action=promote restore"'
+
+   Erwartet: «restore command end: completed successfully». Eine Warnung
+   «unknown group 'root' in backup manifest» ist harmlos. Andere Ziele:
+   ohne `--set` und `--type` der neueste Stand (alles WAL bis zuletzt;
+   dann auch den neuesten Schnappschuss nehmen), oder ein Zeitpunkt
+   innerhalb des WAL-Zeitraums mit `--type=time --target="2026-12-08
+   09:30:00+00"`.
+
+5. **Nur Postgres starten** und die Wiederherstellung abschliessen lassen:
+
+       docker compose up -d postgres
+       docker compose logs --tail 20 postgres
+
+   Erwartet: «restored log file … from archive», «selected new timeline
+   ID: 2», «archive recovery complete», «database system is ready to accept
+   connections». Die Meldungen «unable to find 0000000x.history» sind
+   normal.
+
+6. **Prüfen**, dass der Inhalt da ist (keine der Zahlen 0):
+
+       docker compose exec postgres psql -U postgres -d taflux_closed -tAc \
+         "SELECT count(*) FROM docs UNION ALL SELECT count(*) FROM cache.embeddings"
+
+7. **Alles starten und gleich sichern.** Seit der Wiederherstellung läuft
+   die Datenbank auf einer neuen Zeitlinie, für die es noch keine
+   Sicherung gibt; der stündliche Lauf sichert erst, wenn wieder eine
+   fällig ist:
+
+       docker compose up -d
+       docker compose exec backup /usr/local/bin/taflux-backup.sh incr
+
+   Erwartet: «done (incr)». Die Warnung «a timeline switch has occurred …
+   enabling delta checksum» ist nach einer Wiederherstellung normal.
+
+8. **Im Editor nachsehen**, ob ein bekannter Stand da ist (zum Beispiel
+   die letzte Änderung vor der gewählten Sicherung). `bundle.vorher` und
+   `backups/wiederherstellung` erst danach löschen.
+
+<a id="tfx-6a395bb"></a>
+### Vektoren sichern und einspielen
+
+Die Vektoren aller Abschnitte zu rechnen ist das Teuerste am Einlesen: Für
+die Demo «Ingenieurbüro» mit dem Bundle `fachwissen` (rund 10 000
+Abschnitte) braucht das Modell auf einem Mac etwa eine Stunde. Der
+Indexdienst legt jeden Vektor im Cache ab, der Tabelle `cache.embeddings`
+in `taflux_closed`, gefunden über eine Prüfsumme des Textes, das Modell
+und die Version der Aufbereitung. Zwei Skripte sichern diese Tabelle
+verschlüsselt nach S3 und spielen sie wieder ein, zum Beispiel auf einem
+langsamen Rechner für Vorführungen oder nach dem Löschen der Datenbank.
+Danach liest der Indexdienst alles in wenigen Minuten ein und fragt das
+Modell nur nach Texten, die neu sind.
+
+Das ersetzt die Sicherung oben nicht: Gesichert werden nur Vektoren, keine
+Texte und kein Suchindex. Für `test:demo` bringt es nichts; dort rechnet
+ein Verfahren ohne Modell die Vektoren in Sekunden.
+
+**Einmal einrichten** (auf dem Mac): `age` verschlüsselt die Datei, die
+AWS CLI lädt sie nach S3.
+
+    brew install age awscli
+    mkdir -p ~/.config/taflux
+    age-keygen -o ~/.config/taflux/vektoren-age.key
+    age-keygen -y ~/.config/taflux/vektoren-age.key   # öffentlicher Schlüssel, age1…
+    export AGE_RECIPIENT=$(age-keygen -y ~/.config/taflux/vektoren-age.key)
+    aws configure                                      # Zugang zu S3
+
+Die Schlüsseldatei `~/.config/taflux/vektoren-age.key` zusätzlich an einem
+anderen Ort aufbewahren: Ohne sie ist jede Sicherung unlesbar. Für ein S3
+ausserhalb von Amazon zusätzlich `AWS_ENDPOINT_URL` setzen.
+
+**Sichern** (bei laufendem Betrieb; das Skript liest nur):
+
+    AGE_RECIPIENT=age1… bash scripts/vectors-backup.sh s3://<bucket>/<ordner>/
+    AGE_RECIPIENT=age1… bash scripts/vectors-backup.sh             # in den Ordner backups/ des Repos
+
+Die Datei heisst `vectors-<datum>-v<N>.tsv.gz.age`. `N` beginnt bei 1 und
+zählt hoch, wenn am selben Tag schon eine Sicherung im selben Ziel liegt.
+Laufen mehrere PostgreSQL-Container (etwa einer für Tests), nennt
+`TAFLUX_PG_CONTAINER=<name>` den richtigen; das gilt auch beim Einspielen.
+
+Erwartet: «== Vectors in …» mit der Zahl der Vektoren je Modell, die Grösse
+der verschlüsselten Datei («== encrypted: …»; bei rund 10 000 Vektoren des
+Modells Qwen3-Embedding-4B um 110 MB) und
+«== Done: s3://…/vectors-<datum>-v<N>.tsv.gz.age».
+
+**Einspielen.** Die Reihenfolge zählt: Der Indexdienst fragt den Cache
+einmal zu Beginn eines Durchgangs, was fehlt. Ein Durchgang, der schon
+läuft, rechnet darum trotzdem alles. Das Skript verweigert sich, solange
+der Indexdienst läuft. Mit der Abkürzung `tc` aus der Anleitung des
+Betriebs (`docker compose -p … --env-file …`):
+
+    tc stop taflux-indexer
+    bash scripts/vectors-restore.sh s3://<bucket>/<ordner>/vectors-<datum>-v<N>.tsv.gz.age
+    tc start taflux-indexer
+
+Ohne Angabe einer Datei nimmt das Skript die neueste Sicherung im Ordner
+`backups/` des Repos (spätestes Datum, dann höchstes `N`).
+
+Erwartet: «== Vectors in cache: before …, now …», darunter die Zahl je
+Modell und «== Now start the index service.».
+Das Skript fügt nur hinzu; ein Vektor, der schon da ist, bleibt. Ein
+Vektor eines anderen Modells oder einer anderen Aufbereitung schadet
+nicht: Der Cache nimmt nur Vektoren des eingestellten Modells. In einer
+frischen Datenbank legt das Skript die Tabelle so an, wie der Indexdienst
+es täte (geprüft in `packages/retrieval/test/vector-cache-scripts.test.ts`),
+und die lesende Rolle bekommt kein Recht darauf.
+
+Den Fortschritt eines Einlesens zeigt die Tabelle ebenfalls: Der Cache
+schreibt nach jeder Portion von 200 Vektoren.
+
+    docker exec <postgres-container> psql -U postgres -d taflux_closed -tAc 'SELECT count(*) FROM cache.embeddings'
 
 ---
 

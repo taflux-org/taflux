@@ -44,7 +44,11 @@ Datei liegt im Projektordner und ist durch `.gitignore` geschützt
 cd /Volumes/priv/taflux
 mkdir -p daten/einzelperson/sicherung
 cat > .env.einzelperson <<EOF
-# Anleitung 02 — eine Person allein. Erzeugt am $(date +%Y-%m-%d).
+# Guide 02: one person alone. Created on $(date +%Y-%m-%d).
+# Always with its project name and compose file
+# (docs/getting-started-demo/02-einzelperson.md):
+#   alias tc='docker compose -p taflux-einzel --env-file .env.einzelperson -f compose.yaml'
+# Demo values only, nothing productive.
 POSTGRES_SUPER_PASSWORD=$(openssl rand -hex 24)
 TAFLUX_PG_CLOSED_PASSWORD=$(openssl rand -hex 24)
 TAFLUX_PG_CLOUD_PASSWORD=$(openssl rand -hex 24)
@@ -53,29 +57,31 @@ TAFLUX_INDEXER_TOKEN=$(openssl rand -hex 32)
 BACKUP_CIPHER_PASS=$(openssl rand -hex 32)
 RESTIC_PASSWORD=$(openssl rand -hex 32)
 TAFLUX_MODEL_API_KEY=$(cat ~/models/qwen3/api-keys.txt)
+TAFLUX_INBOX_TOKEN=$(openssl rand -hex 32)
 
 TAFLUX_GIT_AUTHOR_NAME=Reto Brunner
 TAFLUX_GIT_AUTHOR_EMAIL=reto@beratung-brunner.example
 
-# Modus «Einzelperson» (ADR 0016)
+# Mode "single person" (ADR 0016)
 TAFLUX_SINGLE_PERSON_ID=reto
 TAFLUX_SINGLE_PERSON_NAME=Reto Brunner
 TAFLUX_SINGLE_PERSON_GROUPS=inhaber
-# Die Agenten handeln im Auftrag von Reto. Sollen sie weniger sehen:
-# ein eigener System-User (Abschnitt 5.1).
+# The agents act on behalf of Reto. If they should see less:
+# a system user of their own (section 5.1).
 #TAFLUX_AGENT_PERSON_ID=claude-agent
 #TAFLUX_AGENT_PERSON_NAME=Claude Agent
 #TAFLUX_AGENT_PERSON_GROUPS=agenten
 
-# Wissensbasis und Sicherung
+# Knowledge base and backup
 TAFLUX_BUNDLE_DIR=./daten/einzelperson/bundle
 TAFLUX_BACKUP_DIR=./daten/einzelperson/sicherung
 BACKUP_TARGET=posix
+BACKUP_PROFILE=sparse
 EOF
 grep -c '^[A-Z]' .env.einzelperson
 ```
 
-Erwartet: `16` (Zeilen mit einem Wert). Die zwei Passphrasen der Sicherung jetzt in den
+Erwartet: `18` (Zeilen mit einem Wert). Die zwei Passphrasen der Sicherung jetzt in den
 Passwort-Manager übertragen:
 
 ```bash
@@ -99,6 +105,37 @@ Erwartet: «Angelegt: daten/einzelperson/bundle» und ein Commit
 Schema-Dateien an: `admins: [inhaber]`, die Gruppe `inhaber`, die zwei
 Vertrauensräume `local` und `cloud`, drei Typen (`policy`, `guideline`,
 `concept`). Mehr nicht: keine Notiz, kein Bundle.
+
+## 2b. Oder: mit Demo-Material starten
+
+Statt der leeren Wissensbasis die Demo «Ingenieurbüro», gebaut für eine
+Person: rund 180 Notizen in 18 Bundles, mit Kanten, Widersprüchen,
+Ausnahmen und Prüfzyklus. Alles, was in der Firmen-Demo zehn Personen
+geschrieben und bestätigt haben, steht unter Reto Brunner (`reto`), jede
+Gruppe ist `inhaber`, die Vier-Augen-Regel gibt es nicht. In den Texten
+kommen die erfundenen Kolleginnen und Kollegen weiter vor. Das Bundle
+`fachwissen` (über 1700 Wikipedia-Artikel) bleibt weg: Die Modelle
+bräuchten eine Stunde, um es einzulesen.
+
+```bash
+cd /Volumes/priv/taflux
+pnpm build
+node packages/mcp-server/dist/bin/taflux.js demo init daten/einzelperson/bundle \
+  --force --single-person-mode --exclude-bundles fachwissen
+```
+
+`--force` löscht `daten/einzelperson/bundle` zuerst. Der Bau dauert einige
+Minuten. Erwartet: «Built the demo «ingenieurbuero» in …: 184 knowledge
+files in 18 bundles, … commits.» und darunter die Zeilen für die
+Umgebungsdatei. Sie stimmen mit Abschnitt 1 überein (`reto`, `Reto
+Brunner`, `inhaber`); eine andere Person mit `--person`, `--person-name`
+und `--group`, dann die ausgegebenen Zeilen in `.env.einzelperson`
+übernehmen.
+
+Danach weiter mit Abschnitt 3. In Abschnitt 4 sind die Bundles schon da:
+4.1 entfällt, das Bundle für den Import (4.2) ist zum Beispiel
+`grundlagen`. Die Suche in Abschnitt 5 findet dann Demo-Texte, zum
+Beispiel mit `{"query":"Entrauchung Tiefgarage"}`.
 
 ## 3. Starten
 
@@ -266,7 +303,7 @@ tc logs backup | tail -5
 ```
 
 (`sed -i ''` ist die Schreibweise von macOS.) Erwartet in den Protokollen:
-«taflux-backup bereit (Ziel: s3, Repo: s3:https://…)». Der Dienst legt das
+«taflux-backup ready (profile: …, target: s3, repo: s3:https://…)». Der Dienst legt das
 Repository in S3 an (`restic init`) und sichert sofort voll. Im S3-Bucket
 gehen die Wissensbasis **und** die Datenbanksicherung, beides von restic
 verschlüsselt. Die Datenbanksicherung bleibt zusätzlich im Ordner.

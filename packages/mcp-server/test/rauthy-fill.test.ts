@@ -48,10 +48,12 @@ describe("filling Rauthy with the demo", () => {
       })),
     );
     const p = m.plan(people);
-    // 8 groups of the small demo and 6 more of the large one: every person
-    // carries both (docs/entwurf/demo-ausbau.md#tfx-b9aaa0d, point 2).
-    expect(p.groups).toHaveLength(14);
-    expect(p.users).toHaveLength(10);
+    // 8 groups of the small demo and 7 more of the large one: every person
+    // carries both (docs/entwurf/demo-ausbau.md#tfx-b9aaa0d, point 2). Ten
+    // persons and Max Mustermann with his group `redaktion-fachwissen`, who
+    // writes the articles of the large size (docs/entwurf/demo-ausbau.md#tfx-18da7e3).
+    expect(p.groups).toHaveLength(15);
+    expect(p.users).toHaveLength(11);
     expect(p.users[0]!.email).toBe("andrea.keller@ingenieurbuero.test");
     expect(p.users[0]!.update.groups).toEqual([
       "geschaeftsleitung",

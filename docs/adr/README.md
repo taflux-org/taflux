@@ -156,6 +156,8 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0066](0066-kleiner-lauf-ohne-den-ganzen-baum.md) | Ein kleiner Lauf liest nur die Dateien und Ordner, die er braucht, nicht den ganzen Baum des Commits | Accepted |
 | [0067](0067-voller-lauf-in-portionen.md) | Ein voller Lauf schreibt in Portionen: zuerst das Verzeichnis, dann jede Portion in die offene Transaktion jedes Raums | Accepted |
 | [0068](0068-okf-header-einzige-wahrheit.md) | Der OKF-Header ist die einzige Wahrheit: eine Datei je Notiz, eine Zeile je Abschnitt, Vertrauen abgeleitet | Accepted |
+| [0069](0069-treffer-einer-suche-mit-einer-abfrage-lesen.md) | Eine Suche liest ihre Treffer, deren Inhaltsverzeichnis und die anderen Enden ihrer Kanten mit je einer Abfrage | Accepted |
+| [0070](0070-planungsgroesse-1-000-000-notizen-gemessen.md) | Planungsgrösse 1 000 000 Notizen, gemessen: der heutige Aufbau trägt sie, mit drei Befunden bei Personen, die sehr viele Bundles lesen dürfen | Accepted |
 
 ## Quellen zur Form
 

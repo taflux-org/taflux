@@ -222,12 +222,15 @@ langsamer machen kann) und der Bau der grossen Demo (`test:demo`, nur bei
 
 **5. Ende eines Auftrags, in dieser Reihenfolge:**
 
-1. die geänderten Dateien in den Ordner des Nutzers zurückschreiben (§3);
-2. dem Nutzer den Befehl geben, kopierfertig in der Antwort:
+1. hat der Auftrag einen Entwurf unter `docs/entwurf/` gebaut, den Nutzer
+   fragen, ob der Entwurf in den Graveyard kommt (mit Empfehlung), und bei
+   Ja verschieben ([Entwurf in den Graveyard](#tfx-59db44f));
+2. die geänderten Dateien in den Ordner des Nutzers zurückschreiben (§3);
+3. dem Nutzer den Befehl geben, kopierfertig in der Antwort:
    `cd /Volumes/priv/taflux-public && bash scripts/pruefungen.sh` (Punkt 4);
-3. auf seine Ausgabe warten. Du vergleichst sie mit der Baseline. Bei einem
+4. auf seine Ausgabe warten. Du vergleichst sie mit der Baseline. Bei einem
    Fehler klärst du zuerst die Ursache und behebst sie;
-4. **erst wenn alle fünf grün sind und der Nutzer «OK» gibt**, die
+5. **erst wenn alle fünf grün sind und der Nutzer «OK» gibt**, die
    Commit-Nachricht ausgeben. Vorher keine, auch keinen Entwurf.
 
 **6. Sonderfall: nur Dokumente geändert.** Ändern sich ausschliesslich
@@ -338,7 +341,13 @@ durch.
   oder die Regel heute tut und warum, genügt; wer wissen will, wann und wie
   es vorher war, schaut in die git-Historie. Ausgenommen sind Daten, die
   Teil der Sache sind (Testdaten, Fristen, Fassungen fremder Software).
-  Die ADRs sind die Geschichte der Entscheide: Sie behalten Daten,
+  Sie stehen für sich: Sie sagen, was der Code tut und warum. Sie
+  dürfen auf einen ADR oder Entwurf verweisen, mit Anker; nur dort stehen
+  Daten und Verlauf ([Entscheide (ADR) und wohin Offenes
+  gehört](#tfx-b613b6e)). Wer was wann geändert hat, zeigt die Historie von
+  git (`git log`, `git blame`). Bestehende Kommentare mit Datum werden nicht
+  ohne Auftrag umgeschrieben. Die ADRs sind die Geschichte der Entscheide: 
+  Sie behalten Daten,
   verworfene Alternativen und «superseded by …». Wird ein Entscheid
   abgelöst, ergänzt du die Statuszeile des alten ADR, statt seinen Text
   umzuschreiben.

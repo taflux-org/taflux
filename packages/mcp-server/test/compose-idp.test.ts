@@ -210,6 +210,34 @@ describe("compose.yaml: the backup folder is a setting", () => {
   });
 });
 
+describe("compose.yaml: the backup profile", () => {
+  it("reaches both containers that write the pgBackRest configuration", async () => {
+    // write-pgbackrest-conf.sh runs in postgres (archive-push) and in backup;
+    // both must read the same profile, or the configurations differ.
+    const c = await yaml("compose.yaml");
+    for (const service of ["postgres", "backup"]) {
+      expect(c.services[service].environment.BACKUP_PROFILE).toBe(
+        "${BACKUP_PROFILE:-default}",
+      );
+      expect(c.services[service].environment.BACKUP_RETENTION_FULL).toBe(
+        "${BACKUP_RETENTION_FULL:-}",
+      );
+    }
+  });
+
+  it("gives the backup service a fixed host name for restic", async () => {
+    // restic finds the previous snapshot by host name; a random one per
+    // container would read all files again on every restart.
+    const c = await yaml("compose.yaml");
+    expect(c.services.backup.hostname).toBe("taflux-backup");
+  });
+
+  it("compresses the WAL before it is archived", async () => {
+    const c = await yaml("compose.yaml");
+    expect(c.services.postgres.command).toContain("wal_compression=zstd");
+  });
+});
+
 describe("one file per IdP", () => {
   it("compose.idp.yaml holds no IdP, and no file uses profiles", async () => {
     // Compose checks the required values (${X:?}) of every service in a

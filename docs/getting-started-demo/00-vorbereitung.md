@@ -138,8 +138,8 @@ Der Dienst `backup` im Compose sichert zwei Dinge, beides verschlüsselt:
 
 | Was | Werkzeug | Wann | Wohin |
 | --- | --- | --- | --- |
-| die Suchdatenbank (PostgreSQL) | pgBackRest | stündlich inkrementell, täglich differenziell, sonntags voll | immer in den Sicherungsordner (`TAFLUX_BACKUP_DIR`), Unterordner `pgbackrest` |
-| die Wissensbasis (git-Repository) | restic | bei jedem Lauf | (a) `posix`: in den Sicherungsordner, Unterordner `restic`; (b) `s3`: in den S3-Bucket, zusammen mit einer Kopie der Datenbanksicherung |
+| die Suchdatenbank (PostgreSQL) | pgBackRest | `BACKUP_PROFILE=default`: wöchentlich voll, täglich differenziell, stündlich inkrementell; `sparse` (für Vorführungen auf dem Laptop): alle 30 Tage voll, täglich inkrementell. Verpasstes holt der nächste Lauf nach ([`betrieb-container.md`](../betrieb-container.md#5-sichern-und-wiederherstellen)) | immer in den Sicherungsordner (`TAFLUX_BACKUP_DIR`), Unterordner `pgbackrest` |
+| die Wissensbasis (git-Repository) | restic | stündlich | (a) `posix`: in den Sicherungsordner, Unterordner `restic`; (b) `s3`: in den S3-Bucket, zusammen mit einer Kopie der Datenbanksicherung |
 
 Die Wissensbasis ist die Quelle der Wahrheit: Die Suchdatenbank lässt sich
 jederzeit aus ihr neu bauen.

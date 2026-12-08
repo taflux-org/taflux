@@ -1,16 +1,17 @@
-# Backup-Dienst fuer taflux: pgBackRest (Datenbank) + restic (Bundle und
-# Offsite-Kopie) + cron.
+# Backup service for taflux: pgBackRest (database) + restic (bundle and
+# offsite copy) + cron; jq reads `pgbackrest info` to decide what is due
+# (taflux-backup.sh auto).
 #
-# Derselbe Unterbau wie docker/postgres/Dockerfile, damit pgBackRest hier in
-# exakt derselben Fassung laeuft wie das archive-push im postgres-Container
-# und beide dieselbe Konfiguration aus write-pgbackrest-conf.sh lesen.
+# The same base as docker/postgres/Dockerfile, so that pgBackRest runs here
+# in exactly the same version as the archive-push in the postgres container
+# and both read the same configuration from write-pgbackrest-conf.sh.
 #
-# Bauen mit Kontext `./docker` (siehe compose.yaml), damit das Skript aus
-# postgres/ hier hineinkopiert werden kann.
+# Build with the context `./docker` (see compose.yaml), so that the script
+# from postgres/ can be copied in here.
 ARG PG_TAG=18-trixie
 FROM postgres:${PG_TAG}
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      pgbackrest restic cron \
+      pgbackrest restic cron jq \
     && rm -rf /var/lib/apt/lists/* \
     && mkdir -p /var/log/pgbackrest /etc/pgbackrest \
     && chown -R postgres:postgres /var/log/pgbackrest /etc/pgbackrest
