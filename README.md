@@ -1,9 +1,14 @@
-# taflux
+# taflux - Knowledge that people and AI can rely on.
 
-[README.md in German](README.de.md) including videos.
+> Agents write. People confirm. Every agent sees only what it's cleared for.
 
-**Governed knowledge for AI. Guarded by need-to-know. Knowledge that people and AI can rely on.**\
-Agents write. People confirm. Every agent sees only what it's cleared for.
+
+Watch this [video](https://github.com/user-attachments/assets/59a7282b-1aa2-4641-802e-3b0caa423031).
+You can see how Mistral Desktop asks questions in English to a Taflux knowledge base that was created in German.
+
+You can find more videos in German at [README.md in German](README.de.md).
+
+---
 
 taflux is a knowledge base for AI agents that knows what still holds, what
 a person has checked, and what must never reach the cloud. Knowledge lives
