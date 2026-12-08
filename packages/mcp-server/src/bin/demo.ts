@@ -7,7 +7,12 @@ import { tmpdir } from "node:os";
 import { generateDemo, removeDemo } from "../demo/generate.js";
 import type { Scenario } from "../demo/scenario.js";
 import { KGI_SCENARIO } from "../demo/fixture-ingenieurbuero.js";
-import { grossScenario } from "../demo/fixture-gross.js";
+import {
+  DEFAULT_SINGLE_PERSON,
+  grossScenario,
+  type SinglePerson,
+} from "../demo/fixture-gross.js";
+import { excludeBundles, ExcludeBundlesError } from "../demo/exclude.js";
 import { readPersonIds } from "../demo/person-ids.js";
 import { isKnowledgePath } from "../bundle-registry.js";
 
@@ -32,6 +37,17 @@ const run = promisify(execFile);
  * (docs/entwurf/demo-ausbau.md#tfx-2e9b7f0, point 3). Tests ask for
  * `klein` by name.
  *
+ * `--exclude-bundles <path>,…`: leave these bundles out (demo/exclude.ts),
+ * e.g. `fachwissen`. Stops with the steps that would still need them.
+ *
+ * `--single-person-mode`: the large demo for one person, for the mode
+ * «single person» without an identity provider (ADR 0016,
+ * docs/getting-started-demo/02-einzelperson.md): every person of the story
+ * becomes this one person, every group her one group, no four-eyes rule.
+ * The person: `--person <id>`, `--person-name <name>`, `--group <group>`,
+ * by default reto / Reto Brunner / inhaber, as in that guide. At the end
+ * the lines for the environment file are printed.
+ *
  * The one demo is Keller Graf Ingenieure AG
  * (docs/entwurf/demo-ingenieurbuero.md). `--scenario ingenieurbuero` (also
  * `--szenario`) still names it.
@@ -44,6 +60,8 @@ export async function main(argv: string[]): Promise<number> {
   if (sub !== "init") {
     process.stderr.write(
       `usage: taflux demo init [<dir>] [--force] [--size klein|gross] [--ids <file>] [--scenario ingenieurbuero]\n` +
+        `                        [--exclude-bundles <path>,...]\n` +
+        `                        [--single-person-mode [--person <id>] [--person-name <name>] [--group <group>]]\n` +
         `       taflux demo init --from <git-url> [<dir>]\n`,
     );
     return 2;
@@ -56,6 +74,12 @@ export async function main(argv: string[]): Promise<number> {
   let scenario: Scenario = KGI_SCENARIO;
   let size: "klein" | "gross" = "gross";
   let idsFile: string | undefined;
+  let exclude: string[] = [];
+  let singleMode = false;
+  const single: { -readonly [K in keyof SinglePerson]: SinglePerson[K] } = {
+    ...DEFAULT_SINGLE_PERSON,
+  };
+  const personFlags: string[] = [];
   for (let i = 0; i < rest.length; i++) {
     const a = rest[i]!;
     if (a === "--scenario" || a === "--szenario") {
@@ -81,6 +105,23 @@ export async function main(argv: string[]): Promise<number> {
         return 2;
       }
       size = v;
+    } else if (a === "--exclude-bundles") {
+      exclude = (rest[++i] ?? "").split(",").map((p) => p.trim()).filter(Boolean);
+      if (exclude.length === 0) {
+        process.stderr.write("--exclude-bundles needs one or more bundle paths\n");
+        return 2;
+      }
+    } else if (a === "--single-person-mode") singleMode = true;
+    else if (a === "--person" || a === "--person-name" || a === "--group") {
+      const v = rest[++i] ?? "";
+      if (!v) {
+        process.stderr.write(`${a} needs a value\n`);
+        return 2;
+      }
+      personFlags.push(a);
+      if (a === "--person") single.id = v;
+      else if (a === "--person-name") single.name = v;
+      else single.group = v;
     } else if (a === "--from") from = rest[++i];
     else if (a === "--force") force = true;
     else if (a === "--tree-only") treeOnly = true;
@@ -88,8 +129,43 @@ export async function main(argv: string[]): Promise<number> {
     else dir = a;
   }
   const root = resolve(dir);
+  if (personFlags.length && !singleMode) {
+    process.stderr.write(`${personFlags.join(", ")} only with --single-person-mode\n`);
+    return 2;
+  }
+  if (singleMode && size !== "gross") {
+    process.stderr.write("--single-person-mode builds the large demo only (--size gross)\n");
+    return 2;
+  }
+  if (singleMode && idsFile !== undefined) {
+    process.stderr.write("--single-person-mode and --ids exclude each other: one person needs no identity provider\n");
+    return 2;
+  }
+  // The same rules as the sign-in (identifiers in `human:<id>`, groups in
+  // schema/roles.md and the environment file).
+  if (singleMode) {
+    if (!/^[a-z0-9._-]+$/.test(single.id)) {
+      process.stderr.write(`--person "${single.id}": lower-case letters, digits, . _ - only\n`);
+      return 2;
+    }
+    if (!/^[a-z0-9._-]+$/.test(single.group) || single.group === "everyone") {
+      process.stderr.write(`--group "${single.group}": lower-case letters, digits, . _ -, not everyone\n`);
+      return 2;
+    }
+  }
   // One scenario, two sizes; `--scenario` names the scenario, `--size` the size.
-  if (size === "gross") scenario = grossScenario();
+  if (size === "gross") {
+    scenario = grossScenario(undefined, undefined, singleMode ? { singlePerson: single } : {});
+  }
+  if (exclude.length) {
+    try {
+      scenario = excludeBundles(scenario, exclude);
+    } catch (e) {
+      if (!(e instanceof ExcludeBundlesError)) throw e;
+      process.stderr.write(`${e.message}\n`);
+      return 2;
+    }
+  }
   // The identifiers of an identity provider (person-ids.ts); refused as a
   // whole when the file does not name every person.
   if (idsFile !== undefined) {
@@ -132,8 +208,36 @@ export async function main(argv: string[]): Promise<number> {
   process.stdout.write(
     `Built the demo «${scenario.name}» in ${root}: ` +
       `${result.files.filter(isKnowledgePath).length} knowledge files in ` +
-      `${Object.values(scenario.bundles).length} bundles, ${result.commits} commits.\n` +
-      `It needs sign-in (Dev-Login or Rauthy); see docker/auth/README.md.\n`,
+      `${Object.values(scenario.bundles).length} bundles, ${result.commits} commits.\n`,
   );
+  process.stdout.write(singleMode ? singlePersonHint(single) : signInHint(idsFile));
   return 0;
+}
+
+/** What the environment file needs for the mode «single person». */
+function singlePersonHint(p: SinglePerson): string {
+  return (
+    `\nFor the mode «single person» (docs/getting-started-demo/02-einzelperson.md),\n` +
+    `these lines in the environment file:\n\n` +
+    `TAFLUX_SINGLE_PERSON_ID=${p.id}\n` +
+    `TAFLUX_SINGLE_PERSON_NAME=${p.name}\n` +
+    `TAFLUX_SINGLE_PERSON_GROUPS=${p.group}\n` +
+    `TAFLUX_GIT_AUTHOR_NAME=${p.name}\n` +
+    `TAFLUX_GIT_AUTHOR_EMAIL=<e-mail of ${p.name}>\n`
+  );
+}
+
+/**
+ * With an identity provider the values come from it, not from here: the
+ * client secret and the persons' identifiers exist only after it is filled.
+ */
+function signInHint(idsFile: string | undefined): string {
+  return (
+    `\nIt needs sign-in (Dev-Login or an identity provider; docker/auth/README.md).\n` +
+    `With Rauthy (docs/getting-started-demo/03-mini-firma-rauthy.md):\n` +
+    `  1. node docker/auth/rauthy/fill-demo.mjs --ids <file>   (creates the persons,\n` +
+    `     prints the client secret as «taflux-editor: <secret>»)\n` +
+    `  2. taflux demo init <dir> --force --ids <file>${idsFile ? "   (done)" : ""}\n` +
+    `  3. in the environment file: TAFLUX_OIDC_CLIENT_SECRET=<secret from step 1>\n`
+  );
 }

@@ -287,19 +287,53 @@ export function grossManifest(b: GrossBundle): string {
   return `${lines.join("\n")}\n`;
 }
 
-/** Schema as in the small size, except the groups and the repo text. */
-export const GROSS_SCAFFOLD: Record<string, string> = {
-  ".gitignore": ".taflux/\n",
-  "schema/repo.md": `---
-type: schema
-company: Keller Graf Ingenieure AG
-admins: [administration]
-quarantine_expiry_days: 14
-quarantine_quota_per_client: 50
-git_author: name
----
+/**
+ * What a single-person build puts in place of the firm's persons and groups
+ * (`taflux demo init --single-person-mode`): one person, one group.
+ */
+export interface SinglePerson {
+  readonly id: string;
+  readonly name: string;
+  readonly group: string;
+}
 
-# Repository
+/** The person of docs/getting-started-demo/02-einzelperson.md. */
+export const DEFAULT_SINGLE_PERSON: SinglePerson = {
+  id: "reto",
+  name: "Reto Brunner",
+  group: "inhaber",
+};
+
+/**
+ * The bundles for one person (`--single-person-mode`): every group in
+ * readers, maintainers and confirmers becomes the one group, `everyone`
+ * stays, and no bundle keeps the four-eyes rule: with one person nobody
+ * else could confirm.
+ */
+export function singlePersonBundles(
+  group: string,
+): Record<string, GrossBundle> {
+  const one = (list: readonly string[]): string[] => [
+    ...new Set(list.map((g) => (g === "everyone" ? g : group))),
+  ];
+  const bundles: Record<string, GrossBundle> = GROSS_BUNDLES;
+  return Object.fromEntries(
+    Object.entries(bundles).map(([k, b]): [string, GrossBundle] => [
+      k,
+      {
+        path: b.path,
+        id: b.id,
+        readers: one(b.readers),
+        maintainers: one(b.maintainers),
+        ...(b.confirmers ? { confirmers: one(b.confirmers) } : {}),
+        scope: b.scope,
+        ...(b.localFrom ? { localFrom: b.localFrom } : {}),
+      },
+    ]),
+  );
+}
+
+const REPO_TEXT_FIRM = `# Repository
 
 Demo «Ingenieurbüro» von taflux, grosse Fassung (\`taflux demo init\`).
 Alle Namen und Inhalte sind erfunden, ausser im Bundle \`fachwissen\`.
@@ -317,28 +351,79 @@ Unterabschnitten sind mit der Überschrift darüber zusammengezogen.
 Ergänzt ist bei 100 Artikeln eine Zeile «Siehe auch» mit einem Link auf
 einen anderen Artikel; bei 100 weiteren verbinden Kanten «betrifft» den
 Artikel mit Artikeln, auf die er in der Wikipedia verlinkt.
-`,
-  "schema/vocabulary.md": KGI_SCAFFOLD["schema/vocabulary.md"]!,
-  "schema/trust-spaces.md": KGI_SCAFFOLD["schema/trust-spaces.md"]!,
-  "schema/roles.md": `---
-type: schema
-groups:
-${GROSS_GROUPS.map((g) => `  ${g}: []`).join("\n")}
----
+`;
 
-# Gruppen
+const ROLES_TEXT_FIRM = `# Gruppen
 
 Die Gruppen heissen gleich wie beim Identity Provider (Rauthy, Keycloak).
 Mitglieder stehen hier keine: Wer in welcher Gruppe ist, sagt die Anmeldung.
 \`everyone\` ist eingebaut: jede angemeldete Person.
-`,
-  ...Object.fromEntries(
-    Object.values(GROSS_BUNDLES).map((b) => [
-      `${b.path}/.taflux.yaml`,
-      grossManifest(b),
-    ]),
-  ),
-};
+`;
+
+function singlePersonRepoText(p: SinglePerson): string {
+  return `# Repository
+
+Demo «Ingenieurbüro» von taflux, grosse Fassung, für den Modus
+«Einzelperson» (\`taflux demo init --single-person-mode\`). Alle Inhalte
+sind erfunden, ausser im Bundle \`fachwissen\`, falls es mitgebaut ist.
+
+Gebaut für eine Person: ${p.name} (\`${p.id}\`), Gruppe \`${p.group}\`.
+Alles, was in der Firmen-Demo zehn Personen geschrieben und bestätigt
+haben, steht hier unter ihrem Namen; die Vier-Augen-Regel gibt es nicht.
+In den Texten kommen die erfundenen Kolleginnen und Kollegen weiter vor.
+`;
+}
+
+function singlePersonRolesText(p: SinglePerson): string {
+  return `# Gruppen
+
+Eine Gruppe für eine Person im Modus «Einzelperson» (ADR 0016): \`${p.group}\`.
+Die Person steht in der Umgebungsdatei (\`TAFLUX_SINGLE_PERSON_GROUPS\`),
+nicht hier. \`everyone\` ist eingebaut: jede angemeldete Person.
+`;
+}
+
+/**
+ * Schema and manifests, the files written before any knowledge. Without
+ * a person: the firm (groups of the identity provider). With one: her
+ * group only, and she is the admin.
+ */
+export function grossScaffold(single?: SinglePerson): Record<string, string> {
+  const bundles = single ? singlePersonBundles(single.group) : GROSS_BUNDLES;
+  const groups: readonly string[] = single ? [single.group] : GROSS_GROUPS;
+  const admins = single ? single.group : "administration";
+  return {
+    ".gitignore": ".taflux/\n",
+    "schema/repo.md": `---
+type: schema
+company: Keller Graf Ingenieure AG
+admins: [${admins}]
+quarantine_expiry_days: 14
+quarantine_quota_per_client: 50
+git_author: name
+---
+
+${single ? singlePersonRepoText(single) : REPO_TEXT_FIRM}`,
+    "schema/vocabulary.md": KGI_SCAFFOLD["schema/vocabulary.md"]!,
+    "schema/trust-spaces.md": KGI_SCAFFOLD["schema/trust-spaces.md"]!,
+    "schema/roles.md": `---
+type: schema
+groups:
+${groups.map((g) => `  ${g}: []`).join("\n")}
+---
+
+${single ? singlePersonRolesText(single) : ROLES_TEXT_FIRM}`,
+    ...Object.fromEntries(
+      Object.values(bundles).map((b) => [
+        `${b.path}/.taflux.yaml`,
+        grossManifest(b),
+      ]),
+    ),
+  };
+}
+
+/** Schema as in the small size, except the groups and the repo text. */
+export const GROSS_SCAFFOLD: Record<string, string> = grossScaffold();
 
 /**
  * The large scenario: text from `demo/gross/` (content.ts), story from
@@ -349,6 +434,7 @@ Mitglieder stehen hier keine: Wer in welcher Gruppe ist, sagt die Anmeldung.
 export function grossScenario(
   dir: string = grossContentDir(),
   fachwissenDir: string | undefined = fachwissenContentDir(),
+  options: { singlePerson?: SinglePerson } = {},
 ): Scenario {
   const notes = readDemoContent(dir);
   const bundles: GrossBundle[] = Object.values(GROSS_BUNDLES);
@@ -384,7 +470,7 @@ export function grossScenario(
       },
     );
   }
-  return {
+  const scenario: Scenario = {
     name: "ingenieurbuero",
     bundles: GROSS_BUNDLES,
     scaffold: GROSS_SCAFFOLD,
@@ -394,5 +480,24 @@ export function grossScenario(
     start: "2024-01-08T08:00:00Z",
     blindClient: "demo-blindwriter",
     people: GROSS_PEOPLE,
+  };
+  const single = options.singlePerson;
+  if (!single) return scenario;
+  // One person (`--single-person-mode`): every person of the story keeps
+  // her key, so the steps stay as they are, but acts as the one person,
+  // with her name, her identifier and her one group.
+  return {
+    ...scenario,
+    bundles: singlePersonBundles(single.group),
+    scaffold: grossScaffold(single),
+    people: Object.fromEntries(
+      Object.keys(GROSS_PEOPLE).map((k) => [
+        k,
+        { name: single.name, groups: [single.group] },
+      ]),
+    ),
+    personIds: Object.fromEntries(
+      Object.keys(GROSS_PEOPLE).map((k) => [k, single.id]),
+    ),
   };
 }

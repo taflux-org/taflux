@@ -28,6 +28,7 @@ dist/
 /.env
 /.env.*
 !/.env.example
+!/.env.mini
 /docs/uebergabe/
 /HISTORY.md
 /.gitignore_KOPIE
