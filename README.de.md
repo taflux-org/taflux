@@ -1,9 +1,8 @@
-# taflux
+# taflux - Wissen für Mensch und KI. Geprüft. Gültig. Geschützt.
+
+> Agenten schreiben. Menschen bestätigen. Jeder Agent sieht nur, wofür er freigegeben ist.
 
 [English](README.md)
-
-**Geprüftes Wissen für KI. Geschützt nach Need-to-know.**\
-Agenten schreiben. Menschen bestätigen. Jeder Agent sieht nur, wofür er freigegeben ist.
 
 taflux ist eine Wissensbasis für KI-Agenten, die weiss, was noch gilt, was
 ein Mensch geprüft hat und was die Cloud nie sehen darf. Das Wissen liegt
@@ -20,6 +19,9 @@ Browser, ohne git zu kennen.
 - **Ein offenes Format.** Jede Datei ist ein gültiges Konzept im Open
   Knowledge Format (OKF) v0.2. Ein Export entfernt, was der Empfänger nicht
   sehen darf; er übersetzt nichts.
+
+---
+taflux entstand durch KI-gestütztes Software Engineering (AISE) – für maximale Geschwindigkeit von der ersten Idee bis zum jetzigen Code sowie der aktuellen Dokumentation.
 
 ## In Aktion
 
@@ -96,3 +98,4 @@ Entwicklung von Hand: [`INSTALL.md`](INSTALL.md). Alle Tests:
 
 Apache License 2.0 ([`LICENSE`](LICENSE),
 [ADR 0052](docs/adr/0052-apache-2-0-fuer-das-ganze-repository.md)).
+
