@@ -1,33 +1,34 @@
-# taflux — Container-Abbild
+# taflux: container image
 #
-# Liest sich mit `docker build` und mit `podman build` gleichermassen; Podman
-# akzeptiert diese Datei auch unter dem Namen `Containerfile`.
+# Reads the same with `docker build` and with `podman build`; Podman also
+# accepts this file under the name `Containerfile`.
 #
-# DER WICHTIGE TEIL IST STUFE 3. Der Wirkungstest läuft *innerhalb des Baus*,
-# nicht daneben. Ein Abbild, dessen Leckversuche erfolgreich waren, lässt sich
-# nicht bauen — damit ist «bei jedem Deployment» keine Betriebsanweisung mehr,
-# die jemand befolgen muss, sondern eine Eigenschaft des Artefakts.
+# THE IMPORTANT PART IS STAGE 3. The effectiveness test runs *inside the
+# build*, not beside it. An image whose leak attempts succeeded cannot be
+# built: so "on every deployment" is no longer an operating instruction
+# someone has to follow, but a property of the artifact.
 #
-# Das ist derselbe Gedanke wie überall sonst in diesem Entwurf: lieber eine
-# Abwesenheit als eine Regel. Es gibt kein kaputtes Abbild, das man versehentlich
-# ausrollen könnte, weil es gar nicht erst entsteht.
+# It is the same idea as everywhere else in this design: an absence rather
+# than a rule. There is no broken image that could be rolled out by
+# mistake, because it never comes into being.
 
-# ---- Vorbedingung: das PostgreSQL-Abbild ------------------------------------
-# Die Tests brauchen PostgreSQL
-# (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69). Stufe 3 baut darum
-# auf dem Abbild aus docker/postgres auf, als benannter Baukontext `pg`:
+# ---- Precondition: the PostgreSQL image -------------------------------------
+# The tests need PostgreSQL
+# (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69). Stage 3 is
+# therefore built on the image from docker/postgres, as the named build
+# context `pg`:
 #   Compose:   build.additional_contexts: { pg: "service:postgres" }
-#              (compose.yaml; Compose baut das PostgreSQL-Abbild zuerst)
-#   von Hand:  docker build -t taflux-pg-test docker/postgres
+#              (compose.yaml; Compose builds the PostgreSQL image first)
+#   by hand:   docker build -t taflux-pg-test docker/postgres
 #              docker build --build-context pg=docker-image://taflux-pg-test .
-# Ohne diesen Kontext bricht der Bau bei Stufe 3 ab.
+# Without this context the build stops at stage 3.
 
-# ---- Stufe 1: Abhängigkeiten ------------------------------------------------
-# Werkzeugkette fuer native Erweiterungen von npm-Paketen; sie bleibt,
-# solange ein Paket sie braucht.
-# git gehört auch hierher: Stufe 3 (verify) erbt von dieser Stufe, und die
-# Integrationstests legen echte Repositories an (`git init`/`commit`). Ohne git
-# scheitern sie mit `spawnSync git ENOENT`.
+# ---- Stage 1: dependencies --------------------------------------------------
+# Tool chain for native extensions of npm packages; it stays as long as a
+# package needs it.
+# git belongs here too: stage 3 (verify) inherits from this stage, and the
+# integration tests create real repositories (`git init`/`commit`). Without
+# git they fail with `spawnSync git ENOENT`.
 FROM node:22-bookworm-slim AS deps
 WORKDIR /app
 
@@ -37,8 +38,8 @@ RUN apt-get update \
 
 RUN corepack enable && corepack prepare pnpm@9.15.9 --activate
 
-# Erst die Manifeste, dann der Rest: so bleibt die Installationsschicht im Cache,
-# solange sich keine Abhängigkeit ändert.
+# First the manifests, then the rest: so the install layer stays in the
+# cache as long as no dependency changes.
 COPY pnpm-workspace.yaml pnpm-lock.yaml package.json ./
 COPY packages/knowledge-store/package.json packages/knowledge-store/
 COPY packages/retrieval/package.json packages/retrieval/
@@ -46,29 +47,29 @@ COPY packages/editor/package.json packages/editor/
 COPY packages/mcp-server/package.json packages/mcp-server/
 RUN pnpm install --frozen-lockfile
 
-# ---- Stufe 2: Bauen ---------------------------------------------------------
+# ---- Stage 2: build ---------------------------------------------------------
 FROM deps AS build
 COPY . .
-# NÖTIG vor allem Weiteren: mcp-server und retrieval lösen
-# @taflux/knowledge-store über dist/ auf. Ohne diesen Schritt liefe Stufe 3
-# gegen einen alten Stand und würde fälschlich grün.
+# NEEDED before anything else: mcp-server and retrieval resolve
+# @taflux/knowledge-store through dist/. Without this step stage 3 would run
+# against an old state and turn green wrongly.
 RUN pnpm build
 
-# ---- Stufe 3: Der Wirkungstest, als Baubedingung ----------------------------
-# Schlägt einer dieser Läufe fehl, entsteht kein Abbild.
+# ---- Stage 3: the effectiveness test, as a build condition ------------------
+# If one of these runs fails, no image comes into being.
 #
-# `test:leak` steht bewusst in einer EIGENEN Zeile hinter den anderen: Läuft es
-# gemeinsam mit dem Rest, verschwindet ein Leckbefund zwischen Formatierungs-
-# meldungen, und genau dieser Befund darf nicht übersehen werden.
+# `test:leak` is on a line of ITS OWN after the others, on purpose: run
+# together with the rest, a leak finding disappears among formatting
+# messages, and exactly this finding must not be overlooked.
 #
-# Auf dem PostgreSQL-Abbild (`pg`, siehe oben): Node und
-# pnpm kommen aus Stufe 1 dazu, und jeder Prüfschritt startet PostgreSQL
-# selbst (docker/verify-with-pg.sh), weil ein Dienst aus einem früheren
-# RUN-Schritt nicht mehr läuft.
+# On the PostgreSQL image (`pg`, see above): node and pnpm are added from
+# stage 1, and every test step starts PostgreSQL itself
+# (docker/verify-with-pg.sh), because a service from an earlier RUN step no
+# longer runs.
 FROM pg AS verify
 COPY --from=deps /usr/local/bin/node /usr/local/bin/node
 COPY --from=deps /usr/local/lib/node_modules /usr/local/lib/node_modules
-# pnpm, wie es corepack in Stufe 1 geholt hat: kein zweiter Download.
+# pnpm as corepack fetched it in stage 1: no second download.
 COPY --from=deps /root/.cache/node /root/.cache/node
 RUN apt-get update \
  && apt-get install -y --no-install-recommends git ca-certificates \
@@ -79,55 +80,57 @@ WORKDIR /app
 COPY --from=build /app /app
 ENV TAFLUX_EMBEDDER=hashing
 RUN bash docker/verify-with-pg.sh "pnpm typecheck && pnpm lint && pnpm test"
-RUN echo "== Wirkungstest: Erfolg eines Leckversuchs ist ein Fehlschlag ==" \
+RUN echo "== Effectiveness test: a successful leak attempt is a failure ==" \
  && bash docker/verify-with-pg.sh "pnpm test:leak"
 
-# ---- Stufe 4: Laufzeit (die Oberfläche des Editors)-------------------------------
-# Wer liest: der Browser, über den Eingang auf 127.0.0.1:8848.
-# Was drin ist: nur die fertigen Dateien der Oberfläche (HTML, JavaScript,
-# CSS) und ein kleiner Server, der sie ausliefert (static-web-server, in Rust
-# geschrieben, eine einzelne Programmdatei ohne Betriebssystem darum herum).
-# Was NICHT drin ist: die Wissensbasis, Zugangsdaten, der taflux-Server.
+# ---- Stage 4: runtime (the editor's user interface) -------------------------
+# Who reads it: the browser, through the entrance on 127.0.0.1:8848.
+# What is in it: only the finished files of the user interface (HTML,
+# JavaScript, CSS) and a small server that serves them (static-web-server,
+# written in Rust, a single executable without an operating system around
+# it).
+# What is NOT in it: the knowledge base, credentials, the taflux server.
 #
-# Die Dateien kommen aus der Stufe `verify`, nicht aus `build`. So entsteht
-# dieses Abbild nur, wenn vorher alle Tests und der Wirkungstest grün waren.
+# The files come from the stage `verify`, not from `build`. So this image
+# comes into being only if all tests and the effectiveness test were green
+# before.
 #
-# Steht VOR der Laufzeit-Stufe: `docker build .` ohne `--target` baut die
-# letzte Stufe der Datei, und das soll das taflux-Abbild bleiben.
+# Stands BEFORE the runtime stage: `docker build .` without `--target`
+# builds the last stage of the file, and that should stay the taflux image.
 FROM ghcr.io/static-web-server/static-web-server:2.44.1 AS editor-ui
 COPY --from=verify /app/packages/editor/dist /public
-# Ausdrücklich statt stillschweigender Vorgaben: Ordner und Port, unter denen
-# der Eingang (docker/rpxy/editor.toml) die Oberfläche erwartet.
+# Explicit instead of silent defaults: folder and port under which the
+# entrance (docker/rpxy/editor.toml) expects the user interface.
 ENV SERVER_ROOT=/public \
     SERVER_PORT=80
 
-# ---- Stufe 4: Laufzeit ------------------------------------------------------
+# ---- Stage 4: runtime -------------------------------------------------------
 FROM node:22-bookworm-slim AS runtime
 WORKDIR /app
 
-# git wird zur Laufzeit gebraucht: jede Zustandsänderung ist ein Commit.
+# git is needed at runtime: every change of state is a commit.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends git ca-certificates \
  && rm -rf /var/lib/apt/lists/*
 
-# Von `verify` kopieren, nicht von `build`. Damit hängt das Laufzeitabbild an
-# der geprüften Stufe: die Testschicht ist eine echte Abhängigkeit im Graphen
-# und wird nicht als unbenutzter Seitenzweig übersprungen.
+# Copy from `verify`, not from `build`. So the runtime image depends on the
+# tested stage: the test layer is a real dependency in the graph and is not
+# skipped as an unused side branch.
 COPY --from=verify /app/node_modules ./node_modules
 COPY --from=verify /app/packages ./packages
 COPY --from=verify /app/package.json ./package.json
 
-# Nicht als root. Die Wissensbasis wird eingehängt und gehört dem Betreiber.
+# Not as root. The knowledge base is mounted and belongs to the operator.
 RUN useradd --uid 10001 --create-home --shell /usr/sbin/nologin taflux \
  && git config --system --add safe.directory /bundle \
- # Eingangs-Repo des Cloud-Endpunkts und die Kopie des Editors (Schritt 8):
- # Ein benanntes Volume uebernimmt Besitzer und Rechte dieser Ordner.
+ # Inbox repo of the cloud endpoint and the editor's copy (step 8): a named
+ # volume takes over owner and permissions of these folders.
  && mkdir -p /inbox /inbox-copy /state \
  && chown taflux:taflux /inbox /inbox-copy /state
 USER taflux
 
-# Der Vorgabewert ist der geschlossenste Raum, wie überall sonst. Ein Abbild,
-# das ohne Konfiguration startet, muss das restriktive Ding tun.
+# The default is the most closed space, as everywhere else. An image that
+# starts without configuration must do the restrictive thing.
 ENV TAFLUX_BUNDLE_ROOT=/bundle \
     TAFLUX_TRANSPORT=http \
     TAFLUX_HTTP_PORT=8848 \
@@ -136,8 +139,8 @@ ENV TAFLUX_BUNDLE_ROOT=/bundle \
 
 EXPOSE 8848
 
-# Kein HEALTHCHECK mit curl: das Abbild bringt kein curl mit, und eines
-# hinzuzufügen, nur damit ein Healthcheck läuft, vergrössert die Angriffsfläche
-# für eine Bequemlichkeit. Compose prüft stattdessen über node selbst.
+# No HEALTHCHECK with curl: the image brings no curl, and adding one only so
+# a health check runs enlarges the attack surface for a convenience.
+# Compose checks through node itself instead.
 
 CMD ["node", "packages/mcp-server/dist/server.js"]

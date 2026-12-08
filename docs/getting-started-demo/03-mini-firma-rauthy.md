@@ -36,7 +36,11 @@ cd /Volumes/priv/taflux
 mkdir -p daten/mini/sicherung
 ENC_ID=$(openssl rand -hex 4)
 cat > .env.mini <<EOF
-# Anleitung 03 — Mini-Firma mit Rauthy. Erzeugt am $(date +%Y-%m-%d).
+# Guide 03: small company with Rauthy. Created on $(date +%Y-%m-%d).
+# Always with its project name and compose files
+# (docs/getting-started-demo/03-mini-firma-rauthy.md):
+#   alias tc='docker compose -p taflux-mini --env-file .env.mini -f compose.yaml -f compose.idp.yaml -f compose.rauthy.yaml'
+# Demo values only, nothing productive.
 POSTGRES_SUPER_PASSWORD=$(openssl rand -hex 24)
 TAFLUX_PG_CLOSED_PASSWORD=$(openssl rand -hex 24)
 TAFLUX_PG_CLOUD_PASSWORD=$(openssl rand -hex 24)
@@ -48,24 +52,24 @@ RESTIC_PASSWORD=$(openssl rand -hex 32)
 TAFLUX_MODEL_API_KEY=$(cat ~/models/qwen3/api-keys.txt)
 
 TAFLUX_INBOX_TOKEN=af490b3169b3c6d80cb16e1ef8f35ae2aa897ba81ce2be13cb45b5aeddaccde6
-TAFLUX_INBOX_TOKEN_CLOUD=9610b265c67cd13765bf6c9be8bf1949c23f56ca675b077acd80348ff9f35933
 
-# Git-Autor des Editors, wenn die Anmeldung keine Person nennt
+# Git author of the editor when the sign-in names no person
 TAFLUX_GIT_AUTHOR_NAME=taflux Editor
 TAFLUX_GIT_AUTHOR_EMAIL=editor@mini-firma.example
 
-# Wissensbasis und Sicherung
+# Knowledge base and backup
 TAFLUX_BUNDLE_DIR=./daten/mini/bundle
 TAFLUX_BACKUP_DIR=./daten/mini/sicherung
 BACKUP_TARGET=posix
+BACKUP_PROFILE=sparse
 
-# Anmeldung über Rauthy
+# Sign-in via Rauthy
 TAFLUX_OIDC_DISCOVERY_URL=http://rauthy.localhost:8080/auth/v1/.well-known/openid-configuration
 TAFLUX_OIDC_CLIENT_ID=taflux-editor
 TAFLUX_OIDC_CLIENT_SECRET=noch-offen
 TAFLUX_AUTH_SECRET=$(openssl rand -hex 32)
 
-# Rauthy selbst
+# Rauthy itself
 RAUTHY_ADMIN_EMAIL=admin@localhost
 RAUTHY_ADMIN_PASSWORD=Ta-$(openssl rand -hex 12)
 RAUTHY_SECRET_RAFT=$(openssl rand -hex 16)
@@ -314,7 +318,7 @@ tc up -d backup
 tc logs backup | tail -5
 ```
 
-Erwartet: «taflux-backup bereit (Ziel: s3, …)». Das Rauthy-Archiv geht so
+Erwartet: «taflux-backup ready (profile: …, target: s3, …)». Das Rauthy-Archiv geht so
 nicht mit (der Dienst schickt nur die Wissensbasis und die
 Datenbanksicherung). Es geht mit restic vom Mac aus in dasselbe
 Repository, verschlüsselt:

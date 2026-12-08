@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 /**
- * Tripwire: scripts/vektoren-einspielen.sh creates the table
+ * Tripwire: scripts/vectors-restore.sh creates the table
  * cache.embeddings exactly as the vector cache does (CachingEmbedder.init),
  * when it loads saved vectors into a database that has none yet
  * (docs/betrieb-container.md#tfx-6a395bb).
@@ -29,11 +29,11 @@ describe("the scripts for saved vectors", () => {
   it("create cache.embeddings as the vector cache does", () => {
     const cache = definitionIn("packages/retrieval/src/embedding-cache.ts");
     expect(cache).toContain("PRIMARY KEY (input_hash, model, prep_version)");
-    expect(definitionIn("scripts/vektoren-einspielen.sh")).toBe(cache);
+    expect(definitionIn("scripts/vectors-restore.sh")).toBe(cache);
   });
 
   it("load with the index service stopped, add only, and keep the reading role out", () => {
-    const script = readFileSync(join(ROOT, "scripts/vektoren-einspielen.sh"), "utf8");
+    const script = readFileSync(join(ROOT, "scripts/vectors-restore.sh"), "utf8");
     // Refused while the index service runs: it would compute anyway.
     expect(script).toMatch(/label=com\.docker\.compose\.service=taflux-indexer/);
     // Adds, never replaces: a vector already there stays.
