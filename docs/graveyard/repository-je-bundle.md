@@ -1,5 +1,10 @@
 # Ein git-Repository je Bundle (oder je Leserkreis)
 
+**ACHTUNG: Abglöst** durch "Protection zones: separate knowledge bases, joint queries"
+in [separate-repositories-joint-queries.md](../entwurf/separate-repositories-joint-queries.md).
+
+## Ehemals (nun veraltet - nicht mehr nachgeführt)
+
 Stand: Idee, nicht entschieden, nicht gebaut. Anlass waren die
 Messungen der Schreibdauer bei sehr grossen Beständen (unten). Diese Notiz
 hält fest, warum es sich lohnen könnte, was es kosten würde und welche

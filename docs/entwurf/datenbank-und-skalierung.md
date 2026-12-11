@@ -85,8 +85,8 @@ Grund: git liest und schreibt bei jedem Commit seine ganze Dateiliste
 4. **Wachsende Dateiköpfe:** `verified` darf heute nur wachsen (`gate.ts`
    ab Zeile 669); 3,75 Mio. Bestätigungen × ca. 100 Bytes ≈ 370 MB Köpfe im
    Arbeitsbaum, bei viel bestätigten Abschnitten Hunderte Zeilen. Lösung §7.
-5. **Ein Repo, ein Schreiber für die ganze Firma.** Lösung §8 (Repo pro
-   Bundle).
+5. **Ein Repo, ein Schreiber für die ganze Firma.** Lösung §8
+   (Schutzzonen statt Repo pro Bundle).
 6. **git-Wartung:** ca. 25 000 neue Objekte pro Tag; automatisches `gc`
    springt mehrmals täglich mitten im Betrieb an. Lösung §8.
 
@@ -305,11 +305,20 @@ Cloud-Problem oben ungelöst.
 
 ## 8. Repo pro Bundle und git-Wartung
 
-- **Ein Repo pro Bundle** (entschieden): kleinere Arbeitsbäume (250 000
+- **Ein Repo pro Bundle: verworfen.** Stattdessen ein Repository je
+  Schutzzone (eine bis fünf, empfohlen zwei oder drei); innerhalb einer
+  Zone trennen die Leserkreise, gefiltert und nicht geschützt
+  ([`separate-repositories-joint-queries.md`](separate-repositories-joint-queries.md)). Grund: Ein Repository je Bundle braucht je Bundle
+  einen Indexdienst und Datenbanken (sonst liest ein Dienst wieder alles),
+  und Leserkreise und persönliche Bereiche ergäben Dutzende davon; das
+  sprengt Betrieb und Kosten. Das Schreiben in grossen Repositories ist
+  inzwischen anders gelöst (ADR 0060, 0061, 0062). Die frühere Notiz dazu
+  liegt in [`graveyard/repository-je-bundle.md`](../graveyard/repository-je-bundle.md).
+  Ursprünglich: kleinere Arbeitsbäume (250 000
   Dateien auf 20 Bundles ≈ 12 500 je Repo, ein Commit dort ca. 120–140 ms),
-  parallele Schreiber je Bundle, kürzere Geschichte je Repo. Verweise über
-  Bundles laufen schon heute über die Bundle-ID.
-- **Folge: Verschieben über Repos.** Heute ist Verschieben samt Umschreiben
+  parallele Schreiber je Bundle, kürzere Geschichte je Repo.
+- **Verschieben über Repos** (entfällt mit dem Verwerfen; innerhalb einer
+  Schutzzone bleibt Verschieben ein Commit). Der verworfene Entwurf: Heute ist Verschieben samt Umschreiben
   der Verweise ein Commit. Über Repos geht das nicht atomar. Entwurf:
   1. Absicht festhalten (Vorgangsdatei mit allen geplanten Schritten, im
      Datenbank- oder Zielrepo, mit eindeutiger Kennung);
@@ -322,7 +331,7 @@ Cloud-Problem oben ungelöst.
   festgehaltenen Stelle **fortsetzen** (alle Schritte sind so gebaut, dass
   eine Wiederholung nichts doppelt tut). Zurückrollen nur für Schritt 2,
   wenn 3 nicht begonnen hat. Solange ein Vorgang offen ist, zeigt der Editor
-  ihn an; die Quelle ist so lange nur lesbar. Detailentwurf vor dem Bau.
+  ihn an; die Quelle ist so lange nur lesbar.
 - **Wartung:** im Server-Repo `gc.auto 0`; nachts `git maintenance run
   --task=commit-graph --task=loose-objects --task=incremental-repack`
   (bzw. `git maintenance` mit Strategie `incremental`); Commit-Graph mit
@@ -363,7 +372,7 @@ git-Geschichte.
 ## 10. Entscheidungen
 
 1. Git bleibt Speicher; Zahl der Commits ist kein Problem.
-2. Repo pro Bundle; Verschieben über Repos nach §8 (Detailentwurf vor Bau).
+2. Repo pro Bundle verworfen; stattdessen ein Repository je Schutzzone (§8).
 3. Commits ohne Dateiliste erst bei sehr grossen Bundle-Repos; dann über die
    git-Kommandozeile, `isomorphic-git` nur nach Prüfung.
 4. Postgres + pgvector als Ableitung aus git; nur Geändertes einlesen; Knopf
@@ -511,7 +520,6 @@ Entschieden vom Nutzer, gebaut:
 3. Einlesen nach Änderung + Knopf «Neu einlesen»; Suche (FTS + pgvector +
    Rang-Zusammenführung) auf die Datenbank; die 12 Durchläufe umstellen.
 4. Dateiköpfe begrenzen (Prüfung vor dem Commit, Format-Entwurf, Migration).
-5. Repo pro Bundle samt Verschieben über Repos — **der Detailentwurf fürs
-   Verschieben über Repo-Grenzen (§8) ist noch nicht geschrieben**; er wird
-   vor diesem Schritt vorgelegt, nicht nebenbei gebaut.
+5. Entfällt: Repo pro Bundle ist verworfen (§8); die Schutzzonen haben
+   einen eigenen Entwurf.
 6. git-Wartung als Teil des Betriebs; §4 nur bei Bedarf.

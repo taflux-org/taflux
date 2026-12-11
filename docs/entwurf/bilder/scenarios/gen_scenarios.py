@@ -11,6 +11,26 @@ them in place of the neutral icons and adds the trademark line from CREDIT.
 Without those files the neutral icons (cloud / chip) are used.
 
 Usage: python3 gen_scenarios.py <output-folder> [--titles with|without|both] [--png] [--png-width N]
+
+SVG only needs Python 3, nothing else:
+    cd docs/entwurf/bilder/scenarios && python3 gen_scenarios.py .
+
+PNG (--png) needs cairosvg, and cairosvg needs the C library cairo. On a Mac, once:
+    brew install cairo
+    python3 -m venv ~/.venvs/taflux-bilder
+    ~/.venvs/taflux-bilder/bin/pip install cairosvg
+The venv lies outside the project, so nothing of it lands in git. No `source ... activate`
+is needed: call the Python of the venv directly:
+    cd docs/entwurf/bilder/scenarios && ~/.venvs/scenarios/bin/python gen_scenarios.py . --png
+If it stops with "no library called cairo was found", Python does not find Homebrew's cairo;
+run it with the folder of Homebrew's libraries:
+    DYLD_FALLBACK_LIBRARY_PATH="$(brew --prefix)/lib" ~/.venvs/taflux-bilder/bin/python gen_scenarios.py . --png
+
+Fonts: cairosvg draws the text with a font of FONT (below) that the machine has, so a PNG
+made on a Mac looks different from one made on Linux (the PNGs so far were made on Linux,
+with Liberation Sans). Always render all PNGs on the same machine in one run, or they will
+not match. The SVGs are not
+affected: the program that shows them chooses the font.
 """
 import re
 import sys
@@ -225,7 +245,7 @@ def legend(cross=False):
            text(448, y + 4, "uses", 12, 400, C["muted"])]
     if cross:
         out += [f'<path d="M560,{y} L520,{y}" stroke="{C["cross"]}" stroke-width="2.6" stroke-dasharray="8 5" marker-end="url(#arrow-x)"/>',
-                text(568, y + 4, "cross-zone data path (opened from the non-management side)", 12, 400, C["muted"])]
+                text(568, y + 4, "cross-zone git fetch (opened from the management side)", 12, 400, C["muted"])]
     if USE_LOGOS:
         out.append(text(30, H - 5, CREDIT, 9.5, 400, C["muted"]))   # own line below the legend
     return "\n".join(out)
@@ -464,85 +484,86 @@ def endpoint_host(cy, ai):
 
 
 def scenario4(variant="a"):
+    """The two server columns mirror each other around the gap between the zones: in both the data
+    run Git -> indexer -> database -> endpoint, away from the gap. So the cross-zone path stays short
+    and has the lane right of the column to itself. (Compared against the same order in both zones,
+    which needs a second lane over the whole upper zone, and the earlier layout with a detour.)"""
     z1, z2 = 80, 80 + ZH + 30
     parts = [zone(15, z1, W - 30, ZH, "MANAGEMENT ZONE", C["mgmt"], C["mgmt_bg"]),
              zone(15, z2, W - 30, ZH, "NON-MANAGEMENT ZONE", C["staff"], C["staff_bg"])]
     cx = SRV4_X + 18                               # x of the server column
     rx = cx + BW + 22                              # lane right of the column
+    down = lambda y1, y2: flow([(cx + BW / 2, y1 + BH / 2), (cx + BW / 2, y2 - BH / 2 - 4)])
+    up = lambda y1, y2: flow([(cx + BW / 2, y1 - BH / 2), (cx + BW / 2, y2 + BH / 2 + 4)])
 
-    # management: editor endpoint on the server (it needs Git); Ollama and Claude endpoints on own hosts
-    me, mo, mc = z1 + 82, z1 + 205, z1 + 345        # rows: editor, Ollama host, Claude host
-    md, mi, mg = z1 + 172, z1 + 262, z1 + 352       # server stack below the editor endpoint: DB, indexer, Git
-    parts += endpoint_host(mo, "Ollama") + endpoint_host(mc, "Claude")
-    parts += [
-        frame(SRV4_X, z1 + 12, SRV4_W, ZH - 24, "server", "Server"),
-        endpoint(cx, me, "for editor"), db(cx, md, "all", BW), indexer(cx, mi, "filters"), git(cx, mg),
-        flow([(cx + BW / 2, mg - BH / 2), (cx + BW / 2, mi + BH / 2 + 4)]),
-        flow([(cx + BW / 2, mi - BH / 2), (cx + BW / 2, md + BH / 2 + 4)]),
-        flow([(cx + BW / 2, md - BH / 2), (cx + BW / 2, me + BH / 2 + 4)]),
-        flow([(cx, mi), (BR_X, mi), (BR_X, mo - 12), (DB_X + DW + 4, mo - 12)]),
-        flow([(cx, mi), (BR_X, mi), (BR_X, mc - 12), (DB_X + DW + 4, mc - 12)]),
-        client(CL_X, me, "Editor"), client(CL_X, mo, "Ollama"), client(CL_X, mc, "Claude"),
-        use(APP_R, me, cx - 6, me), use(APP_R, mo, EP_X - 6, mo), use(APP_R, mc, EP_X - 6, mc),
-    ]
+    # ---- management: endpoint for Ollama & editor on the server; Claude endpoint on its own host
+    me, md, mi, mg = z1 + 82, z1 + 172, z1 + 262, z1 + 352   # server, top to bottom: endpoint, DB, indexer, Git
+    mE, mo, mc = me, me + 94, mi                    # rows of the apps: editor, Ollama, Claude
+    mflows = [up(mg, mi), up(mi, md), up(md, me), flow([(cx, mi), (DB_X + DW + 4, mi)])]
+    muses = [use(APP_R, mE, cx - 6, me - 10), use_path([(APP_R, mo), (cx - 46, mo), (cx - 6, me + 10)])]
+    mtop, mbot = me - 45, mc + 45
+    parts += endpoint_host(mc, "Claude")
+    parts += [frame(SRV4_X, z1 + 12, SRV4_W, ZH - 24, "server", "Server"),
+              endpoint(cx, me, "for Ollama & editor"), db(cx, md, "all", BW), indexer(cx, mi, "filters"), git(cx, mg)]
+    parts += mflows + muses
+    parts += [client(CL_X, mE, "Editor"), client(CL_X, mo, "Ollama"), client(CL_X, mc, "Claude"),
+              use(APP_R, mc, EP_X - 6, mc)]
 
-    # non-management: Claude endpoint host; server: Git, indexer, endpoint for Ollama & editor, DB
-    ng, ni, no, nd = z2 + 90, z2 + 178, z2 + 266, z2 + 354
-    nc, nao, nae = ni, z2 + 266, z2 + 360                # rows: Claude app, Ollama app, editor app
+    # ---- non-management: Claude endpoint host; server: Git, indexer, database, endpoint for Ollama & editor
+    ng, ni, nd, no = z2 + 90, z2 + 178, z2 + 266, z2 + 354   # server, top to bottom: Git, indexer, DB, endpoint
+    nc, nao, nae = ni, no - 94, no                  # rows of the apps: Claude, Ollama, editor
+    nflows = [down(ng, ni), down(ni, nd), down(nd, no)]
+    nuses = [use_path([(APP_R, nao), (cx - 46, nao), (cx - 6, no - 10)]), use(APP_R, nae, cx - 6, no + 10)]
     parts += endpoint_host(nc, "Claude")
-    parts += [
-        frame(SRV4_X, z2 + 12, SRV4_W, ZH - 24, "server", "Server"),
-        git(cx, ng), indexer(cx, ni, "filters"),
-        endpoint(cx, no, "for Ollama & editor"), db(cx, nd, "all", BW),
-        flow([(cx + BW / 2, ng + BH / 2), (cx + BW / 2, ni - BH / 2 - 4)]),
-        flow([(cx + BW, ni), (rx, ni), (rx, nd), (cx + BW + 4, nd)]),
-        flow([(cx + BW / 2, nd - BH / 2), (cx + BW / 2, no + BH / 2 + 4)]),
-        flow([(cx, ni), (DB_X + DW + 4, ni)]),
-        client(CL_X, nc, "Claude"), client(CL_X, nao, "Ollama"), client(CL_X, nae, "Editor"),
-        use(APP_R, nc, EP_X - 6, nc),
-        use(APP_R, nao, cx - 6, no - 10 if nao != no else no),
-        use_path([(APP_R, nae), (cx - 46, nae), (cx - 6, no + 10)]),
-    ]
+    parts += [frame(SRV4_X, z2 + 12, SRV4_W, ZH - 24, "server", "Server"),
+              git(cx, ng), indexer(cx, ni, "filters"), endpoint(cx, no, "for Ollama & editor"), db(cx, nd, "all", BW),
+              flow([(cx, ni), (DB_X + DW + 4, ni)])]
+    parts += nflows + nuses
+    parts += [client(CL_X, nc, "Claude"), client(CL_X, nao, "Ollama"), client(CL_X, nae, "Editor"),
+              use(APP_R, nc, EP_X - 6, nc)]
 
-    # people
-    gx, gw = 15, 115
+    # ---- people
+    gx, gw = 27, 105                               # 12 px inside the zone, like the server frame on the right
+    ceo_y = (mtop + mbot) / 2 - 5
+    ntop, nbot = nc - 70, nae + 40
     parts += [
-        group(gx, me - 45, gw, mc - me + 90),
-        person(gx + gw / 2, mo - 5, "CEO", C["mgmt"]),
-        use(gx + gw + 6, me, CL_X - 6, me), use(gx + gw + 6, mo, CL_X - 6, mo), use(gx + gw + 6, mc, CL_X - 6, mc),
-        group(gx, nc - 70, gw, nae - nc + 110),
+        group(gx, mtop, gw, mbot - mtop),
+        person(gx + gw / 2, ceo_y, "CEO", C["mgmt"]),
+        *[use(gx + gw + 6, y, CL_X - 6, y) for y in (mE, mo, mc)],
+        group(gx, ntop, gw, nbot - ntop),
         person(gx + gw / 2, nc + 5, "Developer", C["staff"]),
         person(gx + gw / 2, nae - 30, "Staff", C["staff"]),
-        use(gx + gw + 6, nc, CL_X - 6, nc), use(gx + gw + 6, nao, CL_X - 6, nao), use(gx + gw + 6, nae, CL_X - 6, nae),
+        *[use(gx + gw + 6, y, CL_X - 6, y) for y in (nc, nao, nae)],
     ]
 
-    # cross-zone path: the non-management indexer also writes into both management endpoint databases
+    # ---- cross-zone path: the management indexer fetches the non-management Git (the connection is
+    # opened from the management side, never into it) and writes those notes into its own databases
     gap_y = z1 + ZH + 15
+    cross = flow([(cx + BW, ng), (rx, ng), (rx, mi), (cx + BW + 4, mi)], cross=True)
     parts += [
-        flow([(LANE_X, ni), (LANE_X, mo + 12), (DB_X + DW + 4, mo + 12)], cross=True),
-        flow([(LANE_X, mc + 12), (DB_X + DW + 4, mc + 12)], cross=True),
-        f'<rect x="{LANE_X - 268}" y="{gap_y - 11}" width="258" height="22" rx="11" fill="#FFFFFF" stroke="{C["cross"]}" stroke-width="1"/>',
-        text(LANE_X - 139, gap_y + 4, "non-management data for management", 12, 600, C["cross"], anchor="middle"),
+        cross,
+        f'<rect x="{rx - 320}" y="{gap_y - 11}" width="290" height="22" rx="11" fill="#FFFFFF" stroke="{C["cross"]}" stroke-width="1"/>',
+        text(rx - 175, gap_y + 4, "non-management data for management", 12, 600, C["cross"], anchor="middle"),
     ]
-    title = "Scenario 4 \u2014 two zones, one joint view for management"
-    sub = "Per zone its own Git, indexer and editor. Each endpoint reads only its own database; the indexers write the filtered copies."
+    title = "Scenario 4 — two zones, one joint view for management"
+    sub = "Per zone its own Git, indexer and editor. Each endpoint reads only its own database. The management indexer also fetches the non-management Git."
     if not variant:
         return svg(4, title, sub, "\n".join(parts), cross=True)
 
     T = 140                                          # height of the band for the IdP and the note
     pc = gx + gw / 2
-    persons = [("CEO", mo - 5, "board"), ("Developer", nc + 5, "dev"), ("Staff", nae - 30, "staff")]
-    apps = [me, mo, mc, nc, nao, nae]
-    app_corners = [(CL_X + CW - 4, y - BH / 2 + 4) for y in apps]
-    ep_corners = [(cx + BW - 4, me - BH / 2 + 4), (EP_X + BW - 4, mo - BH / 2 + 4), (EP_X + BW - 4, mc - BH / 2 + 4),
-                  (EP_X + BW - 4, nc - BH / 2 + 4), (cx + BW - 4, no - BH / 2 + 4)]
+    persons = [("CEO", ceo_y, "board"), ("Developer", nc + 5, "dev"), ("Staff", nae - 30, "staff")]
+    app_corners = [(CL_X + CW - 4, y - BH / 2 + 4) for y in (mE, mo, mc, nc, nao, nae)]
+    ep_mgmt, ep_mclaude, ep_nclaude, ep_nmgmt = [(cx + BW - 4, me - BH / 2 + 4), (EP_X + BW - 4, mc - BH / 2 + 4),
+                                                 (EP_X + BW - 4, nc - BH / 2 + 4), (cx + BW - 4, no - BH / 2 + 4)]
+    ep_corners = [ep_mgmt, ep_mclaude, ep_nclaude, ep_nmgmt]
     over = []                                        # in zone coordinates (shifted by T)
     band = []                                        # in canvas coordinates
     idp_cy = 135
     band.append(idp_tile(15, idp_cy))
     nt, rows = NOTES[variant]
     band.append(note_box(250, 88, W - 15 - 250, rows, nt))
-    mgmt_top = me - 45 + T                           # top of the CEO box on the canvas
+    mgmt_top = mtop + T                              # top of the CEO box on the canvas
     if variant == "a":
         over += [badge(pc + 20, y - 22, "key") for _, y, _ in persons]
         over += [badge(x, y, "token") for x, y in app_corners]
@@ -551,14 +572,14 @@ def scenario4(variant="a"):
         mid = (idp_cy + BH / 2 + mgmt_top) / 2
         band += [signin([(pc, idp_cy + BH / 2), (pc, mgmt_top)]),
                  badge(pc - 14, mid, num=1), badge(pc + 14, mid, num=2)]
-        over += [badge(*app_corners[2], num=3), badge(*ep_corners[2], num=4),
+        over += [badge(*app_corners[2], num=3), badge(*ep_mclaude, num=4),
                  badge(DB_X + DW - 4, mc - BH / 2 + 4, num=5)]
     else:
-        nm_mid = (nc - 70 + nae + 40) / 2 + T        # middle of the non-management people box
+        nm_mid = (ntop + nbot) / 2 + T               # middle of the non-management people box
         band += [signin([(pc, idp_cy + BH / 2), (pc, mgmt_top)]),
                  signin([(15 + 6, idp_cy + BH / 2), (7, idp_cy + BH / 2 + 10), (7, nm_mid), (gx, nm_mid)])]
         over += [chip(pc, y + 48, g) for _, y, g in persons]
-        over += [db_dots(DB_X, y, DW) for y in (mo, mc, nc)]
+        over += [db_dots(DB_X, y, DW) for y in (mc, nc)]
         over += [db_dots(cx, y, BW) for y in (md, nd)]
         over += [badge(x, y, "funnel") for x, y in ep_corners]
     # zone labels move right, so the sign-in line does not cross them
