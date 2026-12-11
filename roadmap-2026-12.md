@@ -1,107 +1,156 @@
-# Roadmap Dezember 2026: Skalierung auf 1 000 000 Notizen
+# Roadmap to the end of 2026
 
-Stand 2026-11-30. Was aus der Messung der Planungsgrösse
-([ADR 0070](docs/adr/0070-planungsgroesse-1-000-000-notizen-gemessen.md))
-und dem Micro-Benchmark
-([`docs/entwurf/mikro-benchmarks-datenbank.md`](docs/entwurf/mikro-benchmarks-datenbank.md))
-folgt, in der Reihenfolge, die der Nutzer am 2026-11-30 festgelegt hat.
-Erledigtes wird hier gelöscht, sobald es in einem ADR oder Commit steht.
+What comes next, and in which order. A step is removed from this file as
+soon as it is covered in an ADR or a commit. (only the reference to the ADR is kept)
 
-## Reihenfolge
+## Where taflux stands
 
-### 1. Entwurf «Partitions nach Leserkreis»
+- Notes live in git. One indexer reads the committed notes and writes one
+  search database per trust space; the endpoints (editor, local agent,
+  cloud agent) only read.
+- The search table has one partition per bundle. A search combines
+  full-text search (BM25) and vector search; agents' searches are reranked.
+- Writes to a repository run one after the other and commit without git's
+  index.
+- Measured with 1 000 000 notes: the design holds, except for a person who
+  may read very many bundles. A search over 1 000 readable bundles takes
+  about 6 seconds.
 
-[`docs/entwurf/leserkreis-partitionen.md`](docs/entwurf/leserkreis-partitionen.md).
-Die Tabelle `docs` wird nach Leserkreis partitioniert statt nach Bundle;
-eine Person fragt dann 5 bis 20 Partitions statt aller lesbaren Bundles.
-Geschrieben am 2026-11-30. **Nächster Schritt:** der Nutzer entscheidet die
-zehn offenen Fragen im Entwurf.
+## Next steps
 
-### 3. ADR «Partitions nach Leserkreis» und Bau
+| # | Step | Why at this position |
+| --- | --- | --- |
+| 1 | Partition the search by reader circle | The largest measured problem. Steps 2, 4 and 5 build on the new search table; done first, nothing in them is built twice. |
+| 2 | Edge lookups without reading every partition | Same cause as step 1. Built before step 1, its fix (a bundle column) would be replaced by the reader circle. |
+| 3 | Cloud endpoint on a host of its own | Decided, small, independent of step 1. Needed for any deployment with a DMZ. It replaces two shared files by HTTPS transfers. |
+| 4 | Protection zones: separate knowledge bases, joint queries | Decided in large part. It changes the indexer and the endpoints that steps 1 to 3 change first, and reuses the HTTPS transfers of step 3. Medium. |
+| 5 | Personal area | A feature on top of step 1, with no gain in security; therefore after the deployment steps. |
+| 6 | Limit the growth of file headers | Becomes a problem only after years of confirmations. It changes the check before each commit, a safety-critical place. |
 
-Nach den Entscheiden zu Schritt 1: ein ADR, der
-[ADR 0008](docs/adr/0008-partitionierung-nach-bundle.md) ablöst, und die
-Änderung am Konzept (der Leserkreis statt des Bundles als Index-Raum), die
-dem Nutzer vorgelegt wird. Im Bau zuerst die Prüfung mit echten Vektoren
-([Abschnitt 9 des Entwurfs](docs/entwurf/leserkreis-partitionen.md#tfx-460e7d9)):
-Demo «Ingenieurbüro» mit dem echten Modell, Recall über 50 und über 10
-Treffer, die eine Abfrage mit Recall 0 aus dem Micro-Benchmark, Bauweise
-a) gegen b), Zähler der Leserkreise.
+### 1. Partition the search by reader circle
 
-### 4. Persönlicher Bereich
+Today a person who may read 1 000 bundles makes PostgreSQL search 1 000
+partitions. Instead, the search table is partitioned by reader circle (the
+sorted list of groups that may read a bundle, in a new column
+`readers_key`); a person then searches 5 to 20 partitions. All questions
+are decided.
 
-Ein Bundle mit einem Leserkreis aus genau einer Person: gefiltert, nicht
-geschützt; Teilen heisst Verschieben in ein Bundle mit grösserem
-Leserkreis. Hängt an Schritt 3. Offene Punkte (Schreibweise der Person in
-`readers`, wann der Bereich entsteht, Name in der Oberfläche, Agenten,
-Austritt einer Person):
-[Abschnitt 6 des Entwurfs](docs/entwurf/leserkreis-partitionen.md#tfx-8eff40c).
+1. Write the ADR that replaces ADR 0008, and present the change to the
+   concept: the reader circle, no longer the bundle, is the unit of the
+   search index.
+2. Check with real vectors before building (demo «Ingenieurbüro» with the
+   real model): recall over 50 and over 10 hits, the query that had a
+   recall of 0 in the micro-benchmark, and the number of reader circles.
+3. Build. A search inside one bundle keeps using the shared indexes. When
+   it dropped candidates from other bundles, the editor offers «Search in
+   more detail», which repeats the search with pgvector's iterative scan.
 
-### 5. Entwurf «Partitions nach Leserkreis» ins Englische übersetzen
+### 2. Edge lookups without reading every partition
 
-[`docs/entwurf/leserkreis-partitionen.md`](docs/entwurf/leserkreis-partitionen.md)
-ins Englische übersetzen; die Wortwahl folgt
-[`docs/glossar-de-en.md`](docs/glossar-de-en.md).
+Two slow places at 1 000 bundles, measured again after step 1:
 
-### 6. Zwei Entwürfe umsetzen
+- The other ends of the edges of the hits cost about 0.4 s per search,
+  because the table `edges` does not know where the other end lies.
+- Creating an edge into another bundle (`set_relation`) takes 1.4 s. The
+  lookup of the target section reads all partitions (0.2 s); fix: look it
+  up in the section directory first, then read only its partition. About
+  1 s is still unexplained.
 
-Betrifft (den Entwurf «Partitions nach Leserkreis» decken die Schritte 1
-und 3 ab):
+### 3. Cloud endpoint on a host of its own
 
-- «Separate knowledge bases, joint queries»
-  ([`docs/entwurf/separate-repositories-joint-queries.md`](docs/entwurf/separate-repositories-joint-queries.md));
-- «The cloud endpoint on a host of its own, in a DMZ»
-  ([`docs/entwurf/cloud-endpoint-own-host.md`](docs/entwurf/cloud-endpoint-own-host.md)).
+The cloud endpoint, its database and its gateway move to a separate host
+in a DMZ. The firewall allows only connections opened from inside. Decided:
 
-Je Entwurf:
+- The endpoint hands out the new commits of its inbox as a `git bundle`
+  file over HTTPS with a token; the editor backend checks the file with
+  `git bundle verify` before it fetches from it. No SSH daemon on the DMZ
+  host.
+- The indexer pulls the count requests (how many sections a search
+  withheld) over HTTPS. The endpoint's database stays read-only.
+- The endpoint checks tokens against an identity provider it reaches
+  outward. TLS on every connection.
+- A model server on the DMZ host only for endpoints that read. First a
+  throwaway test: does a write-only endpoint call the model at all?
+- One trust space per DMZ endpoint.
+- Proof of separation: a probe from the DMZ host against the inside, and a
+  check of the exported firewall rules.
 
-1. den Entwurf finalisieren (die offenen Fragen entscheiden);
-2. die ADRs schreiben;
-3. GitHub Issues anlegen, die auf diese ADRs verweisen;
-4. implementieren.
+Next: ADR, GitHub issues, build; rollout with Ansible.
 
-## Danach oder daneben offen
+### 4. Protection zones: separate knowledge bases, joint queries
 
-- **Befund 2 und 3 aus ADR 0070** (die anderen Enden der Kanten in allen
-  Partitions; Kante in ein anderes Bundle ohne Angabe des Bundles): hängen
-  an der Zahl der Partitions; nach Schritt 3 neu ansehen.
-- **Messung 100 Bundles × 10 000 Notizen** (vom Nutzer gewünscht, als
-  weiterer Befund für ADR 0070): Befehle in der Übergabe
-  `docs/uebergabe/2026-11-30-skalierung-teil6.md`, etwa 46 GB Platz.
-- **Fehler in `packages/mcp-server/test/load/write.load.ts`:** Der Test
-  startet den Server über `node_modules/.bin/tsx` und beendet nur diesen
-  Startprozess; der Server selbst läuft weiter (16 solche Server gefunden,
-  vom Nutzer beendet). Empfehlung, nicht entschieden: Server direkt mit
-  `node --import tsx` starten; andere Tests, die Server so starten,
-  mitprüfen.
-- **`shared_buffers`** (der Cache von PostgreSQL) ist in `compose.yaml` und
-  `compose.dev.yaml` nicht gesetzt (Vorgabe 128 MB). Im Micro-Benchmark las
-  BM25 bis zu 100 000 Blöcke nicht aus diesem Cache. Für den Betrieb
-  messen, wie viel ein grösserer Wert bringt
-- **`shm_size` in `compose.dev.yaml`:** `/dev/shm` des Containers ist 64 MB.
-  Ein paralleler Bau eines HNSW-Index braucht mehr; darum baut der
-  Micro-Benchmark ohne parallele Worker. Für den Betrieb (voller Lauf)
-  prüfen.
-- **BM25 kostet je passendem Abschnitt:** Ein Wort, das in fast jedem
-  Abschnitt steht, kostet bei 800 000 lesbaren Abschnitten 140 ms, bei
-  etwa 3 000 000 geschätzt 0,5 s. Dokumentieren 
-  (in Betriebsanleitung eventuell "Potenzielle Probleme" oder woanders),
-  ob die Stoppwörter mit `TAFLUX_FTS_*` im Betrieb solche Wörter abfangen.
+A company runs one to five protection zones (recommended two or three),
+for example «management» and «non-management». Each zone has its own git
+repository, indexer, editor and PostgreSQL server, so that a programming
+error or a stolen password in one zone cannot reach another. Inside a zone,
+reader circles separate the people; they are filtered, not protected. The
+indexer of a zone may fetch the git repository of another zone (the
+fetching zone opens the connection) and writes those notes into its own
+filtered databases; the management's AI endpoints then search both zones.
+In the demo one model server outside the zones serves all of them.
 
-## Ideen, nicht geplant
+A person's AI client gets the endpoint of one zone only, and an endpoint
+writes only into its own zone: an agent with endpoints of two zones would
+carry notes from one into the other.
 
-Gehören nach `docs/further_dev/`, wenn sie dort einen eigenen Text bekommen.
+1. Throwaway test: does node-postgres pass a `search_path` in the
+   connection URL? It decides how each source gets a schema of its own.
+2. ADR, GitHub issues, build; a documented procedure for splitting an
+   existing repository into zones.
 
-- **Benannte Leserkreise:** ein Leserkreis wird einmal benannt und Bundles
-  zugewiesen, statt Gruppen aufzuzählen. Nur nötig, wenn der Zähler zeigt,
-  dass Teilmengen von Gruppen viele Partitions erzeugen.
-- **Archivierte Bundles** (Idee des Nutzers): ein Flag, das ein Bundle aus
-  der globalen Suche nimmt; im Bundle selbst bleibt die Suche möglich, und
-  das Flag lässt sich zurücknehmen. Abgelöste Abschnitte sind schon heute
-  aus der Suche eines Agenten ausgenommen (`validity = 'current'`).
-- **Komprimiertes Dateisystem** (ZFS oder Btrfs mit `lz4` oder `zstd`) unter
-  dem Datenordner von PostgreSQL im Betrieb: PostgreSQL selbst komprimiert
-  nur einzelne grosse Werte, nicht Tabellen und Indexe.
+### 5. Personal area
 
-## Aufräumen
-- …
+A bundle whose reader circle is one person, shown as «My area» in the
+editor. Only that person sees it, but it is not protected: whoever may
+clone the zone's repository can read it. Sharing means moving a note into a
+bundle with a larger circle. Decided: a person appears in `readers` as
+`person:<id>` with the identity provider's immutable id; the area is
+created only when the person asks for it; an agent acting for the person
+sees it. When nobody has signed in as its only reader for N days (default
+365), the operator sees it in a list and decides. The change to the check
+of who may read is presented on its own before building.
+
+### 6. Limit the growth of file headers
+
+Each confirmation adds an entry to the section's line in the header, and
+the check before a commit lets this list only grow. With 100 people over
+five years that makes hundreds of entries per section. Decided rule: keep
+the newest entry of each person, the newest five and the oldest human
+entries, and only the newest machine entry. The check before a commit
+recomputes exactly this list; the full list stays in the git history.
+First measure without a time limit.
+
+## Smaller open items
+
+- **Baseline measurement:** 100 bundles × 10 000 notes, as a further data
+  point next to the 1 000 000-note measurement (about 46 GB of disk). Best
+  before step 1.
+- **Load test leaves servers running:** `write.load.ts` starts the server
+  through `node_modules/.bin/tsx` and stops only that launcher. Start the
+  server with `node --import tsx`; check other tests that start servers
+  the same way.
+- **PostgreSQL cache:** `shared_buffers` is not set (default 128 MB). In
+  the micro-benchmark BM25 read up to 100 000 blocks from outside it.
+  Measure what a larger value brings.
+- **`/dev/shm` of the database container is 64 MB:** building an HNSW
+  index in parallel needs more. Check `shm_size` for full passes.
+- **Very common words in BM25:** a word in nearly every section costs
+  140 ms at 800 000 readable sections. Document in the operations handbook
+  whether stop words (`TAFLUX_FTS_STOPWORDS`) catch such words.
+- **Nightly git maintenance:** today git packs its objects after commits on
+  its own (`git maintenance run --auto`), in the middle of the work. A
+  nightly run (commit-graph with path filters, incremental repack) with
+  automatic maintenance switched off.
+- **Translate the design of step 1 into English.**
+
+## Ideas, not planned
+
+- **Named reader circles:** a circle is named once and assigned to
+  bundles, instead of listing groups. Only if the count from step 1 shows
+  that subsets of groups create many partitions.
+- **Archived bundles:** a flag that takes a bundle out of the search over
+  all bundles; searching inside the bundle stays possible, and the flag can
+  be removed again.
+- **Compressed file system** (ZFS or Btrfs with lz4 or zstd) under
+  PostgreSQL's data folder: PostgreSQL compresses only single large values,
+  not tables and indexes.

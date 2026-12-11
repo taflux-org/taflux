@@ -33,8 +33,8 @@ The goal of this draft:
   hand work.
 
 **Out of scope:** the Ansible playbooks themselves; high availability (two
-DMZ hosts for the same endpoint behind a load balancer); separate knowledge
-bases for separate audiences (that is
+DMZ hosts for the same endpoint behind a load balancer); protection zones
+with separate knowledge bases (that is
 [`separate-repositories-joint-queries.md`](separate-repositories-joint-queries.md)).
 
 <a id="tfx-067866f"></a>
