@@ -67,7 +67,7 @@ import {
 } from "./auth/protected-resource.js";
 
 import { SERVER_VERSION } from "./version.js";
-import { FileStalenessLog } from "./staleness-log.js";
+import { FileSuggestionLog } from "./suggester/log.js";
 
 const SERVER_NAME = "taflux";
 
@@ -649,7 +649,7 @@ export function buildServer(config: Config): McpServer {
     deliveries: new DeliveryLog(),
     audit,
     personAudit: new FilePersonAuditLog(root),
-    stalenessLog: new FileStalenessLog(root),
+    suggestionLog: new FileSuggestionLog(root),
     ...(config.signInActivity ? { signInActivity: config.signInActivity } : {}),
     bundleRoot: folderless ? root : config.bundleRoot,
     // Shared by every server of this root in this process (one per HTTP

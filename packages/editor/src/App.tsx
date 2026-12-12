@@ -89,8 +89,8 @@ import {
 import type { SignedInPerson } from "./lib/sign-in.js";
 import { InboxFiling } from "./panels/InboxFiling.js";
 import { EdgeProposals } from "./panels/EdgeProposals.js";
-import { StalenessProposals } from "./panels/StalenessProposals.js";
-import { useStaleness } from "./lib/use-staleness.js";
+import { EdgeSuggestionsWindow } from "./panels/EdgeSuggestions.js";
+import { useEdgeSuggestions } from "./lib/use-edge-suggestions.js";
 import { ExceptionRequests } from "./panels/ExceptionRequests.js";
 import { LapsedExceptions } from "./panels/LapsedExceptions.js";
 import { NewNote } from "./panels/NewNote.js";
@@ -305,8 +305,8 @@ function Shell(props: {
   const [filingStart, setFilingStart] = useState<string | undefined>(undefined);
   /** «Kanten zu bestätigen»: its window (EdgeProposals.tsx, C5). */
   const [deciding, setDeciding] = useState(false);
-  /** «Vielleicht veraltet»: its window (StalenessProposals.tsx, ADR 0080). */
-  const [staleOpen, setStaleOpen] = useState(false);
+  /** «Kantenvorschläge»: its window (EdgeSuggestions.tsx, ADR 0085). */
+  const [suggestOpen, setSuggestOpen] = useState(false);
   /** «Ausnahmen zu genehmigen» and «… gelten nicht mehr»: their windows (E3b). */
   const [approving, setApproving] = useState(false);
   const [lapsedOpen, setLapsedOpen] = useState(false);
@@ -585,7 +585,7 @@ function Shell(props: {
   const withheldImports = overview?.review.withheld_imports ?? 0;
   const inboxCount = overview?.review.inbox ?? 0;
   const edgeProposals = useEdgeProposalCount(adapter, listReload);
-  const staleness = useStaleness(adapter, listReload);
+  const suggestions = useEdgeSuggestions(adapter, listReload);
 
   const exceptionCounts = useExceptionCounts(adapter, listReload);
   // Text written past taflux needs the same human decision as quarantine, so
@@ -1225,8 +1225,8 @@ function Shell(props: {
             onStopEditing={() => guard(() => setEditing(false))}
             onFinishEditing={() => setEditing(false)}
             waitingIds={tocReview}
-            staleness={staleness}
-            onStaleDecided={reloadAll}
+            suggestions={suggestions}
+            onSuggestionDecided={reloadAll}
             {...(waitingRowsForNote ? { waitingRows: waitingRowsForNote } : {})}
             contradictedIds={contradicted}
             mentions={mentions}
@@ -2090,15 +2090,15 @@ function Shell(props: {
                   {t("home.inboxOpen")}
                 </button>
               </div>
-              {/* ADR 0080: only with something there, for whoever decides
-                  or created it. */}
-              {staleness.items.length > 0 && (
-                <div className="stackbar quiet" data-testid="staleness-line">
+              {/* ADR 0085: only with something there, for whoever may
+                  decide. */}
+              {suggestions.items.length > 0 && (
+                <div className="stackbar quiet" data-testid="suggestions-line">
                   <span>
-                    <b>{t("sp.home", { count: staleness.items.length })}</b> —{" "}
-                    {t("sp.homeWhy")}
+                    <b>{t("es.home", { count: suggestions.items.length })}</b> —{" "}
+                    {t("es.homeWhy")}
                   </span>
-                  <button onClick={() => setStaleOpen(true)}>{t("sp.homeOpen")}</button>
+                  <button onClick={() => setSuggestOpen(true)}>{t("es.homeOpen")}</button>
                 </div>
               )}
               {/* Only for whoever may change somewhere (role maintainer,
@@ -2298,15 +2298,15 @@ function Shell(props: {
           })
         }
       />
-      <StalenessProposals
+      <EdgeSuggestionsWindow
         adapter={adapter}
-        open={staleOpen}
-        onClose={() => setStaleOpen(false)}
-        staleness={staleness}
+        open={suggestOpen}
+        onClose={() => setSuggestOpen(false)}
+        suggestions={suggestions}
         onDecided={reloadAll}
         onOpen={(file, id) =>
           guard(() => {
-            setStaleOpen(false);
+            setSuggestOpen(false);
             setStarted(true);
             goCtx("all");
             jump(file, id, "open-hit");

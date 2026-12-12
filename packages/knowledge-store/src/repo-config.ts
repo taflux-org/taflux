@@ -62,11 +62,10 @@ export interface RepoConfig {
    * list only shows it; the operator decides.
    */
   area_unused_days?: number;
-  /**
-   * How many days a proposal «maybe outdated» stays in the list unless
-   * someone decides on it (ADR 0080). Default 30.
-   */
-  staleness_list_days?: number;
+  // `staleness_list_days` (ADR 0080) is no longer read: the list it set
+  // is gone, and how long a suggestion stays listed is `list_days` in
+  // schema/edge-suggestions.md (ADR 0085). A file that still has the key
+  // loads, and the key is ignored.
 }
 
 export type GitAuthorMode = "name" | "pseudonym" | "role";
@@ -84,7 +83,6 @@ export const GIT_AUTHOR_DEFAULT: GitAuthorMode = "pseudonym";
 export const AUDIT_PERSON_DEFAULT: AuditPersonMode = "never";
 export const AUDIT_PERSON_RETENTION_MONTHS_DEFAULT = 12;
 export const AREA_UNUSED_DAYS_DEFAULT = 365;
-export const STALENESS_LIST_DAYS_DEFAULT = 30;
 
 /**
  * Quarantine defaults when `schema/repo.md` sets none: two weeks gives a human
@@ -145,10 +143,6 @@ export function parseRepoConfig(
   if (typeof unused === "number" && Number.isFinite(unused) && unused > 0) {
     out.area_unused_days = Math.floor(unused);
   }
-  const listDays = front["staleness_list_days"];
-  if (typeof listDays === "number" && Number.isFinite(listDays) && listDays > 0) {
-    out.staleness_list_days = Math.floor(listDays);
-  }
   return out;
 }
 
@@ -177,9 +171,6 @@ export function serializeRepoConfig(
       : []),
     ...(config.area_unused_days !== undefined
       ? [`area_unused_days: ${config.area_unused_days}`]
-      : []),
-    ...(config.staleness_list_days !== undefined
-      ? [`staleness_list_days: ${config.staleness_list_days}`]
       : []),
     "---",
   ].join("\n");

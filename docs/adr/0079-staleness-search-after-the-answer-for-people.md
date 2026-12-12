@@ -5,6 +5,10 @@
 Accepted, 2026-12-12, decided by the user after the timing log of
 creating a note in the editor.
 
+Points 1, 2, 4, 5 and 6 superseded by
+[ADR 0085](0085-edge-suggestions-by-a-language-model-in-a-process-of-their-own.md);
+point 3 stays.
+
 ## Context
 
 After a new section is committed, `create_section` searches the index for

@@ -187,9 +187,9 @@ export const ERROR_REASONS = {
   area_exists: ["path"],
   area_needs_person: [],
   area_folder_taken: ["path"],
-  // «Maybe outdated» (ADR 0080).
-  staleness_not_open: [],
-  staleness_days_invalid: [],
+  // Edge suggestions by a language model (ADR 0085).
+  suggestion_not_open: [],
+  suggestion_policy_invalid: ["detail"],
   // Review intervals (ADR 0081).
   review_interval_invalid: ["interval"],
   // `include_not_bundle`, `include_self`, `include_wider`: inclusions are

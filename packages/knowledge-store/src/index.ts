@@ -366,6 +366,7 @@ export {
   repoRootBundleWarning,
   BUNDLES_DIR,
   readableBundlesFor,
+  bundlesOfInternalRun,
   personForActor,
   personMayRead,
   personEntry,
@@ -412,11 +413,22 @@ export {
   AUDIT_PERSON_DEFAULT,
   AUDIT_PERSON_RETENTION_MONTHS_DEFAULT,
   AREA_UNUSED_DAYS_DEFAULT,
-  STALENESS_LIST_DAYS_DEFAULT,
   type RepoConfig,
   type GitAuthorMode,
   type AuditPersonMode,
 } from "./repo-config.js";
+
+export {
+  EDGE_SUGGESTIONS_PATH,
+  EDGE_SUGGESTION_DEFAULTS,
+  EdgeSuggestionPolicyError,
+  parseEdgeSuggestionPolicy,
+  serializeEdgeSuggestionPolicy,
+  bundleTakesPart,
+  relationsFor,
+  type EdgeSuggestionPolicy,
+  type EdgeSuggestionBundleRule,
+} from "./edge-suggestion-policy.js";
 
 export { RESET_CONFIRMATION } from "./guards.js";
 

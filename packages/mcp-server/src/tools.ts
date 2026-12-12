@@ -19,7 +19,7 @@ import { registerExceptionTools } from "./tools/exceptions.js";
 import { registerRelationTools } from "./tools/relations.js";
 import { registerOverviewTools } from "./tools/overview.js";
 import { registerAdministrationTools } from "./tools/administration.js";
-import { registerStalenessTools } from "./tools/staleness.js";
+import { registerEdgeSuggestionTools } from "./tools/edge-suggestions.js";
 import { registerOperationalNoticeTools } from "./tools/operational-notices.js";
 import { registerVocabularyTools } from "./tools/vocabulary.js";
 import { fail } from "./tools/result.js";
@@ -252,7 +252,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
   registerExceptionTools(reg, ctx);
   registerOverviewTools(reg, ctx);
   registerAdministrationTools(reg, ctx);
-  registerStalenessTools(reg, ctx);
+  registerEdgeSuggestionTools(reg, ctx);
   registerOperationalNoticeTools(reg, ctx);
   registerVocabularyTools(reg, ctx);
 }

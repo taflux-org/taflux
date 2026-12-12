@@ -941,6 +941,25 @@ Verbindungen zu, die von innen geöffnet werden; darum holt das interne Netz
 - Steht in der Einstellung ein Pfad statt einer Adresse, gilt der Weg über
   den gemeinsamen Ordner wie oben (Docker Compose auf einem Rechner).
 
+**Kantenvorschläge durch ein Sprachmodell**
+([ADR 0085](adr/0085-edge-suggestions-by-a-language-model-in-a-process-of-their-own.md)):
+Der Prozess `taflux-suggester` ist noch kein Dienst in Docker Compose; das
+kommt mit dem Auftrag «Betrieb» (ADR 0084), zusammen mit einem dritten Pfad
+der Modell-Brücke zum Sprachmodell. Von Hand startet er so:
+
+    TAFLUX_BUNDLE_ROOT=… TAFLUX_PG_URL=… TAFLUX_EMBEDDER=… \
+    TAFLUX_LLM=local TAFLUX_LLM_URL=http://…/v1/chat/completions TAFLUX_LLM_MODEL=… \
+    node packages/mcp-server/dist/bin/suggester.js
+
+- `TAFLUX_PG_URL` ist die geschlossene Datenbank, mit einer Rolle, die
+  nur lesen darf; `TAFLUX_EMBEDDER` wie beim Indexdienst.
+- Was vorgeschlagen wird und für welche Bundles, steht in
+  `schema/edge-suggestions.md` (Einstellungen → Prüfrhythmus); ohne diese
+  Datei schlägt er nichts vor.
+- `TAFLUX_LLM=external` verweigert den Start: Ein Sprachmodell ausserhalb
+  ist nicht gebaut
+  ([`further_dev/kantenvorschlaege-llm-ausserhalb.md`](further_dev/kantenvorschlaege-llm-ausserhalb.md)).
+
 ## 10. Weitere Entscheidungen im Aufbau
 
 **Kein `TAFLUX_TRUST_SPACE` beim geschlossenen Dienst.** Fehlend heisst

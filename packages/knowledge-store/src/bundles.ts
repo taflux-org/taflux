@@ -799,6 +799,25 @@ export function readableBundlesFor(
 }
 
 /**
+ * The bundles an internal run reads, chosen by the run's own rule instead
+ * of a person's reader circle (ADR 0085: the suggestion process, which
+ * acts for no person and reads the bundles its policy names). Never for a
+ * request of a person or an agent: those go through `readableBundlesFor`.
+ * Fail-closed: a tree without bundles yields nothing to read.
+ */
+export function bundlesOfInternalRun(
+  map: BundleMap,
+  include: (bundlePath: string) => boolean,
+): ReadableBundles {
+  return sealReadableBundles(
+    map
+      .all()
+      .filter((b) => include(b.path))
+      .map((b) => b.bundle_id),
+  );
+}
+
+/**
  * The conventional container for bundles, named in messages. Bundles are found
  * by their manifests, wherever they are.
  */

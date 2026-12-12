@@ -148,8 +148,10 @@ describe("the CI assurances", () => {
     // 64 since similar_sections (ADR 0075); 66 since create_my_area and
     // list_unused_areas (ADR 0078); 69 since list_staleness_proposals,
     // settle_staleness_proposal and set_staleness_list_days (ADR 0080); 70
-    // since set_review_intervals (ADR 0081).
-    expect(names).toHaveLength(70);
+    // since set_review_intervals (ADR 0081); 71 since those three gave way
+    // to list_edge_suggestions, settle_edge_suggestion,
+    // get_edge_suggestion_policy and set_edge_suggestion_policy (ADR 0085).
+    expect(names).toHaveLength(71);
   });
 });
 

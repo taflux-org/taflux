@@ -26,7 +26,7 @@ soon as it is covered in an ADR or a commit. (only the reference to the ADR is k
 | 4 | Protection zones: separate knowledge bases, joint queries | Decided in large part. It changes the indexer and the endpoints that steps 1 to 3 change first, and reuses the HTTPS transfers of step 3. Medium. |
 | 5 | Personal area | A feature on top of step 1, with no gain in security; therefore after the deployment steps. |
 | 6 | Limit the growth of file headers | Becomes a problem only after years of confirmations. It changes the check before each commit, a safety-critical place. |
-| 7 | Edge proposals by the user's AI, at night | An idea to work out first; it replaces the staleness proposals of ADR 0079 and 0080 only once it has proved itself. |
+| 7 | Edge suggestions by a language model | Replaces the staleness proposals of ADR 0079 and 0080; suggestions with their type, accepted or rejected by people. |
 
 ### 1. Partition the search by reader circle
 
@@ -83,11 +83,10 @@ Built: [ADR 0078](docs/adr/0078-my-area-a-bundle-read-by-one-person.md).
 
 Decided in [ADR 0082](docs/adr/0082-confirmation-list-keeps-only-entries-a-fixed-rule-selects.md).
 
-### 7. Edge proposals by the user's AI, at night
+### 7. Edge suggestions by a language model
 
-The user's AI client proposes edges with their type (supersedes, refines,
-concerns, contradicts) at night; a human decides. Draft in German, with
-the open questions:
+Decided in [ADR 0085](docs/adr/0085-edge-suggestions-by-a-language-model-in-a-process-of-their-own.md);
+draft in German:
 [`docs/entwurf/kantenvorschlaege-durch-ki.md`](docs/entwurf/kantenvorschlaege-durch-ki.md).
 
 ## Smaller open items

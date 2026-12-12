@@ -428,12 +428,6 @@ export async function createSectionOp(
    * Absent without sign-in: then the actor asks.
    */
   person?: Person,
-  /**
-   * Given: the staleness search is handed over to run after the answer
-   * (ADR 0079, for a person in the editor), and the result carries no
-   * proposal. Absent: the call waits for it, as an agent does.
-   */
-  deferStaleness?: (search: () => Promise<StalenessProposal | undefined>) => void,
 ): Promise<CreateSectionResult> {
   // Also enforced by the schema; this gives a precise message for
   // whitespace-only input.
@@ -722,13 +716,14 @@ export async function createSectionOp(
         withinOwnArea(mapNow, targetFile, file),
     );
   };
-  if (!quarantine) {
-    if (deferStaleness) {
-      deferStaleness(search);
-    } else {
-      const proposal = await search();
-      if (proposal) result.staleness_proposal = proposal;
-    }
+  // The hint «POSSIBLE DUPLICATE» is for an agent, in the answer: it can
+  // correct its section in the same conversation. For a person there is
+  // no search any more (ADR 0085): the suggestion process proposes edges
+  // after the text changed, with their type. A blind write gets none
+  // (fail-closed: it would name an existing section).
+  if (!quarantine && actor !== "human") {
+    const proposal = await search();
+    if (proposal) result.staleness_proposal = proposal;
   }
   mark("staleness");
 
