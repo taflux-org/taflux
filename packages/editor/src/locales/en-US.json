@@ -1234,7 +1234,7 @@
   "srv.sidecar_present": "Sidecar files (*.meta.yaml) no longer exist; the state lives in the file's header. Found: {files}",
   "srv.authorship_human": "A human confirmation for \"{section}\" in {file} is only written when confirming in the app, not this way.",
   "srv.authorship_process": "A process entry for \"{section}\" in {file} is only written by an internal run.",
-  "srv.authorship_removed": "Confirmations of \"{section}\" in {file} are only appended, never removed or changed.",
+  "srv.authorship_removed": "Confirmations of \"{section}\" in {file} differ from what the fixed rule keeps. Older confirmations are dropped only by that rule.",
   "srv.authorship_last_change": "“{section}” in {file}: the record of who changed it last may only name the person of this change.",
   "fd.open": "File settings…",
   "fd.title": "This file: title and defaults",

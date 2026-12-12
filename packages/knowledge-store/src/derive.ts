@@ -28,6 +28,8 @@ import {
 } from "./trust-spaces.js";
 import { PROFILE, type NoteHeader, headerOf } from "./header.js";
 import { isoSeconds } from "./runtime.js";
+import { isHumanActor, isProcessActor } from "./actor-kinds.js";
+import { compactNoteVerified } from "./verified-compaction.js";
 
 /**
  * Derivations (ADR 0068, point 15). Trust is not stored: it is computed from
@@ -61,8 +63,9 @@ export function bodyHash(body: string): string {
  *
  * Written by every confirmation: when a note moves, the
  * links to it in other notes get its new address, which changes their bytes
- * but not what a person read and vouched for. `verified` is append-only, so
- * older entries keep their exact B and still count by it; a section whose
+ * but not what a person read and vouched for. An entry in `verified` is
+ * never rewritten (ADR 0082 drops some, changes none), so a kept older
+ * entry keeps its exact B and still counts by it; a section whose
  * entry has no B goes back to review once when a move rewrites its link.
  */
 export function anchorHash(body: string): string {
@@ -76,13 +79,7 @@ function hashMatches(hash: string, B: string, A: string): boolean {
   return hash === B || hash === A;
 }
 
-export function isHumanActor(by: string): boolean {
-  return by.startsWith("human:");
-}
-
-export function isProcessActor(by: string): boolean {
-  return by.startsWith("process:");
-}
+export { isHumanActor, isProcessActor };
 
 /** Everything §3.2 derives for one section. */
 export interface SectionDerivation {
@@ -380,15 +377,21 @@ export function maxClassification(
 
 /**
  * The complete header of a note: authored fields from the document, primary
- * state from `note`, derived fields recomputed, `generated` as given.
+ * state from `written` with each `verified` list compacted (ADR 0082),
+ * derived fields recomputed, `generated` as given.
  */
 export function composeHeader(
   doc: ParsedDocument,
-  note: NoteState,
+  written: NoteState,
   vocab: Vocabulary | undefined,
   generated: Generated | undefined,
 ): NoteHeader {
   const prev = headerOf(doc);
+  // Every write keeps in each section only the confirmations the fixed rule
+  // selects (ADR 0082), before the file-level fields are trimmed: the gate
+  // recomputes those from the written lists and would refuse a file-level
+  // `verified` folded from entries the lines no longer hold.
+  const note = compactNoteVerified(written);
   const fold = foldNote(doc, note, vocab);
   const h: NoteHeader = {};
   if (prev.type !== undefined) h.type = prev.type;

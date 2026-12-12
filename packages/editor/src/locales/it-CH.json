@@ -1234,7 +1234,7 @@
   "srv.sidecar_present": "I file accessori (*.meta.yaml) non esistono più; lo stato si trova nell'intestazione del file. Trovati: {files}",
   "srv.authorship_human": "Una conferma umana per «{section}» in {file} nasce solo confermando nell'app, non per questa via.",
   "srv.authorship_process": "Una voce di processo per «{section}» in {file} nasce solo in un'esecuzione interna.",
-  "srv.authorship_removed": "Le conferme di «{section}» in {file} si aggiungono soltanto, non si rimuovono né si modificano.",
+  "srv.authorship_removed": "Le conferme di «{section}» in {file} non corrispondono a quelle che la regola fissa conserva. Le conferme più vecchie si tolgono solo secondo questa regola.",
   "srv.authorship_last_change": "«{section}» in {file}: l’indicazione di chi ha modificato per ultimo può nominare solo la persona di questa modifica.",
   "fd.open": "File…",
   "fd.title": "Questo file: titolo e impostazioni predefinite",

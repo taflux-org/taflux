@@ -93,13 +93,7 @@ Built: [ADR 0078](docs/adr/0078-my-area-a-bundle-read-by-one-person.md).
 
 ### 6. Limit the growth of file headers
 
-Each confirmation adds an entry to the section's line in the header, and
-the check before a commit lets this list only grow. With 100 people over
-five years that makes hundreds of entries per section. Decided rule: keep
-the newest entry of each person, the newest five and the oldest human
-entries, and only the newest machine entry. The check before a commit
-recomputes exactly this list; the full list stays in the git history.
-First measure without a time limit.
+Decided in [ADR 0082](docs/adr/0082-confirmation-list-keeps-only-entries-a-fixed-rule-selects.md).
 
 ## Smaller open items
 
