@@ -919,14 +919,19 @@ describe("M4 — the actor filter, not a second protocol", () => {
     // contradictions and exceptions, accountability, the editor's lists from
     // the directory, the checks, the operational notices and the similar
     // sections of the panel «Zusammenhang» (ADR 0075), the own area and
-    // the areas without a sign-in (ADR 0078); the expectations below name
-    // the ones an agent must not see.
-    expect(humanTools).toHaveLength(65);
+    // the areas without a sign-in (ADR 0078), the list «maybe outdated»
+    // (ADR 0080); the expectations below name the ones an agent must not
+    // see.
+    expect(humanTools).toHaveLength(69);
     expect(humanTools).toContain("similar_sections");
     expect(agentTools).not.toContain("similar_sections");
     expect(humanTools).toContain("create_my_area");
     expect(agentTools).not.toContain("create_my_area");
     expect(agentTools).not.toContain("list_unused_areas");
+    expect(agentTools).not.toContain("list_staleness_proposals");
+    expect(agentTools).not.toContain("settle_staleness_proposal");
+    expect(agentTools).not.toContain("set_staleness_list_days");
+    expect(agentTools).not.toContain("set_review_intervals");
     expect(agentTools).not.toContain("list_operational_notices");
     expect(agentTools).not.toContain("mark_operational_notice_done");
     expect(agentTools).not.toContain("check_bundle");

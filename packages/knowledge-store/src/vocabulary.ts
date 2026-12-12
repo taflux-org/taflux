@@ -441,6 +441,27 @@ export function setTermDescriptionInVocabularyMarkdown(
   term: string,
   description: string,
 ): string {
+  return setTermFieldInVocabularyMarkdown(
+    markdown,
+    kind,
+    term,
+    "description",
+    description === "" ? null : description,
+  );
+}
+
+/**
+ * Sets or removes (`null`) one field of a curated term in the vocabulary
+ * file, keeping everything else as written: its description, or a type's
+ * `default_review_interval` (ADR 0081).
+ */
+export function setTermFieldInVocabularyMarkdown(
+  markdown: string,
+  kind: VocabularyKind,
+  term: string,
+  field: "description" | "default_review_interval",
+  value: string | null,
+): string {
   const fmMatch = FRONTMATTER_RE.exec(markdown);
   if (!fmMatch) throw new WriteRuleError(`${term}: no frontmatter to edit`,
       { reason: "vocab_no_frontmatter", params: { term } },
@@ -475,8 +496,8 @@ export function setTermDescriptionInVocabularyMarkdown(
     map = new Document({ [keyName]: term }).contents as YAMLMap;
     items[idx] = map;
   }
-  if (description === "") map.delete("description");
-  else map.set("description", description);
+  if (value === null) map.delete(field);
+  else map.set(field, value);
 
   return `---\n${String(doc).trimEnd()}\n---\n${rest}`;
 }

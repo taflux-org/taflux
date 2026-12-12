@@ -167,6 +167,8 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0077](0077-index-service-reads-an-announced-commit-at-once.md) | The index service reads an announced commit at once | Accepted |
 | [0078](0078-my-area-a-bundle-read-by-one-person.md) | «My area»: a bundle read by one person | Accepted |
 | [0079](0079-staleness-search-after-the-answer-for-people.md) | The staleness search runs after the answer for people | Accepted |
+| [0080](0080-list-recently-created-and-maybe-outdated.md) | The list «recently created and maybe outdated» | Accepted |
+| [0081](0081-review-interval-of-a-type-set-by-an-admin.md) | The review interval of a type is set by an admin in the editor | Accepted |
 
 ## Quellen zur Form
 

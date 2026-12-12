@@ -11,6 +11,8 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { buildServer } from "../src/server.js";
 import { STALENESS_DIR, stalenessSettled } from "../src/staleness-log.js";
 import { KGI_ALL } from "./helpers.js";
+import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
+import type { Person } from "@taflux/knowledge-store";
 
 /**
  * The staleness search after a new section (ADR 0079): a person does not
@@ -78,12 +80,16 @@ async function create(
   }
 }
 
-async function call(name: string, args: Record<string, unknown>): Promise<Result> {
+async function call(
+  name: string,
+  args: Record<string, unknown>,
+  who: Person = KGI_ALL,
+): Promise<Result> {
   const server = buildServer({
     bundleRoot: root,
     author: { name: "t", email: "t@t" },
     actor: "human",
-    currentPerson: () => KGI_ALL,
+    currentPerson: () => who,
   });
   const [ct, st] = InMemoryTransport.createLinkedPair();
   const c = new Client({ name: "t", version: "0" });
@@ -156,13 +162,106 @@ describe("in the own area only the area's own sections are proposed", () => {
     await stalenessSettled();
     expect(await logged()).toEqual([]);
 
-    // The same text again in the area: the first draft is the candidate.
-    const second = await create("human", `${area}/entwurf-2.md`, NEAR, area);
-    expect(second.isError, JSON.stringify(second)).toBeFalsy();
+    // Two drafts with a text found nowhere else: the second proposes the
+    // first. (Compared by its own id: among the top hits of a text the
+    // demo also holds, the first draft need not be.)
+    const UNIQUE =
+      "Das Velo steht im Keller neben dem Kinderwagen; den Schlüssel hat " +
+      "der Hauswart Brunold, dienstags ab sieben.";
+    const b = await create("human", `${area}/velo.md`, UNIQUE, area);
+    expect(b.isError, JSON.stringify(b)).toBeFalsy();
+    const bId = String(b.structuredContent?.["section_id"]);
     await stalenessSettled();
-    const lines = await logged();
+    const c = await create("human", `${area}/velo-2.md`, UNIQUE, area);
+    expect(c.isError, JSON.stringify(c)).toBeFalsy();
+    await stalenessSettled();
+    const lines = (await logged()).filter((l) =>
+      String(l["similar_to"]).startsWith(`${area}/velo-2.md#`),
+    );
     expect(lines).toHaveLength(1);
-    expect(String(lines[0]!["similar_to"])).toMatch(new RegExp(`^${area}/entwurf-2\\.md#`));
-    expect(lines[0]!["candidate_section_id"]).not.toBe(ORIGINAL);
+    expect(lines[0]!["candidate_section_id"]).toBe(bId);
+    // Never a section outside the area, whatever was proposed before.
+    for (const l of await logged()) {
+      expect(l["candidate_section_id"]).not.toBe(ORIGINAL);
+    }
+  });
+});
+
+const person = (id: keyof typeof KGI_PEOPLE): Person => ({
+  id,
+  name: KGI_PEOPLE[id]!.name,
+  groups: [...KGI_PEOPLE[id]!.groups],
+});
+/** sicherheit: confirms in brandschutz. */
+const THOMAS = person("thomas.wyss");
+/** projekt-b, projekt-c: reads brandschutz, confirms nothing there. */
+const LUKAS = person("lukas.meier");
+
+describe("the list «maybe outdated» (ADR 0080)", () => {
+  const items = (r: Result) =>
+    (r.structuredContent?.["items"] ?? []) as {
+      new: { file: string; section_id: string };
+      older: { section_id: string };
+      mine: boolean;
+      may_decide: boolean;
+    }[];
+
+  beforeEach(async () => {
+    const r = await create("human", "brandschutz/kopie.md", NEAR);
+    expect(r.isError, JSON.stringify(r)).toBeFalsy();
+    await stalenessSettled();
+  });
+
+  it("shows it to whoever created it and to whoever may confirm the older section", async () => {
+    const own = await call("list_staleness_proposals", {});
+    expect(own.isError, JSON.stringify(own)).toBeFalsy();
+    expect(own.structuredContent).toMatchObject({ days: 30, rel: "ersetzt" });
+    expect(items(own)).toHaveLength(1);
+    expect(items(own)[0]).toMatchObject({ older: { section_id: ORIGINAL }, mine: true });
+    expect(items(own)[0]!.new.file).toBe("brandschutz/inbox/kopie.md");
+
+    const decider = await call("list_staleness_proposals", {}, THOMAS);
+    expect(items(decider)).toHaveLength(1);
+    expect(items(decider)[0]).toMatchObject({ mine: false, may_decide: true });
+  });
+
+  it("not to someone who only reads both", async () => {
+    const r = await call("list_staleness_proposals", {}, LUKAS);
+    expect(r.isError, JSON.stringify(r)).toBeFalsy();
+    expect(items(r)).toEqual([]);
+    const settle = await call(
+      "settle_staleness_proposal",
+      { section_id: "sec-000000", candidate_section_id: ORIGINAL, outcome: "dismissed" },
+      LUKAS,
+    );
+    expect(settle.structuredContent?.["error"]).toMatchObject({ reason: "staleness_not_open" });
+  });
+
+  it("a decision takes it off the list for everyone", async () => {
+    const before = items(await call("list_staleness_proposals", {}, THOMAS));
+    const settle = await call(
+      "settle_staleness_proposal",
+      {
+        section_id: before[0]!.new.section_id,
+        candidate_section_id: ORIGINAL,
+        outcome: "dismissed",
+      },
+      THOMAS,
+    );
+    expect(settle.isError, JSON.stringify(settle)).toBeFalsy();
+    expect(items(await call("list_staleness_proposals", {}, THOMAS))).toEqual([]);
+    expect(items(await call("list_staleness_proposals", {}))).toEqual([]);
+  });
+
+  it("the period is an admin's setting in schema/repo.md", async () => {
+    const refused = await call("set_staleness_list_days", { days: 10 }, THOMAS);
+    expect(refused.structuredContent?.["error"]).toMatchObject({ reason: "role_missing_admin" });
+    const set = await call("set_staleness_list_days", { days: 10 });
+    expect(set.isError, JSON.stringify(set)).toBeFalsy();
+    expect(await readFile(join(root, "schema/repo.md"), "utf8")).toContain(
+      "staleness_list_days: 10",
+    );
+    const list = await call("list_staleness_proposals", {});
+    expect(list.structuredContent?.["days"]).toBe(10);
   });
 });

@@ -187,6 +187,11 @@ export const ERROR_REASONS = {
   area_exists: ["path"],
   area_needs_person: [],
   area_folder_taken: ["path"],
+  // «Maybe outdated» (ADR 0080).
+  staleness_not_open: [],
+  staleness_days_invalid: [],
+  // Review intervals (ADR 0081).
+  review_interval_invalid: ["interval"],
   // `include_not_bundle`, `include_self`, `include_wider`: inclusions are
   // retired (ADR 0017).
   // The reader circle at the tool boundary: the addressed file

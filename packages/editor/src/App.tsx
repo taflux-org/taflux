@@ -89,6 +89,8 @@ import {
 import type { SignedInPerson } from "./lib/sign-in.js";
 import { InboxFiling } from "./panels/InboxFiling.js";
 import { EdgeProposals } from "./panels/EdgeProposals.js";
+import { StalenessProposals } from "./panels/StalenessProposals.js";
+import { useStaleness } from "./lib/use-staleness.js";
 import { ExceptionRequests } from "./panels/ExceptionRequests.js";
 import { LapsedExceptions } from "./panels/LapsedExceptions.js";
 import { NewNote } from "./panels/NewNote.js";
@@ -303,6 +305,8 @@ function Shell(props: {
   const [filingStart, setFilingStart] = useState<string | undefined>(undefined);
   /** «Kanten zu bestätigen»: its window (EdgeProposals.tsx, C5). */
   const [deciding, setDeciding] = useState(false);
+  /** «Vielleicht veraltet»: its window (StalenessProposals.tsx, ADR 0080). */
+  const [staleOpen, setStaleOpen] = useState(false);
   /** «Ausnahmen zu genehmigen» and «… gelten nicht mehr»: their windows (E3b). */
   const [approving, setApproving] = useState(false);
   const [lapsedOpen, setLapsedOpen] = useState(false);
@@ -581,6 +585,8 @@ function Shell(props: {
   const withheldImports = overview?.review.withheld_imports ?? 0;
   const inboxCount = overview?.review.inbox ?? 0;
   const edgeProposals = useEdgeProposalCount(adapter, listReload);
+  const staleness = useStaleness(adapter, listReload);
+
   const exceptionCounts = useExceptionCounts(adapter, listReload);
   // Text written past taflux needs the same human decision as quarantine, so
   // it is counted and listed there.
@@ -1219,6 +1225,8 @@ function Shell(props: {
             onStopEditing={() => guard(() => setEditing(false))}
             onFinishEditing={() => setEditing(false)}
             waitingIds={tocReview}
+            staleness={staleness}
+            onStaleDecided={reloadAll}
             {...(waitingRowsForNote ? { waitingRows: waitingRowsForNote } : {})}
             contradictedIds={contradicted}
             mentions={mentions}
@@ -2082,6 +2090,17 @@ function Shell(props: {
                   {t("home.inboxOpen")}
                 </button>
               </div>
+              {/* ADR 0080: only with something there, for whoever decides
+                  or created it. */}
+              {staleness.items.length > 0 && (
+                <div className="stackbar quiet" data-testid="staleness-line">
+                  <span>
+                    <b>{t("sp.home", { count: staleness.items.length })}</b> —{" "}
+                    {t("sp.homeWhy")}
+                  </span>
+                  <button onClick={() => setStaleOpen(true)}>{t("sp.homeOpen")}</button>
+                </div>
+              )}
               {/* Only for whoever may change somewhere (role maintainer,
                   ADR 0014): a reader would find no bundle to choose. */}
               {mayChangeAnywhere && (
@@ -2273,6 +2292,21 @@ function Shell(props: {
         onOpen={(file, id) =>
           guard(() => {
             setLapsedOpen(false);
+            setStarted(true);
+            goCtx("all");
+            jump(file, id, "open-hit");
+          })
+        }
+      />
+      <StalenessProposals
+        adapter={adapter}
+        open={staleOpen}
+        onClose={() => setStaleOpen(false)}
+        staleness={staleness}
+        onDecided={reloadAll}
+        onOpen={(file, id) =>
+          guard(() => {
+            setStaleOpen(false);
             setStarted(true);
             goCtx("all");
             jump(file, id, "open-hit");

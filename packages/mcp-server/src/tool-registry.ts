@@ -605,6 +605,26 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
     },
   ),
   cap(
+    "set_review_intervals",
+    { args: [], output: "structure" },
+    { reads: true, writes: true, worktree: true, human_only: true },
+  ),
+  cap(
+    "list_staleness_proposals",
+    { args: [], output: "structure" },
+    { reads: true, human_only: true },
+  ),
+  cap(
+    "settle_staleness_proposal",
+    { args: [], output: "structure" },
+    { reads: true, human_only: true },
+  ),
+  cap(
+    "set_staleness_list_days",
+    { args: [], output: "structure" },
+    { reads: true, writes: true, worktree: true, human_only: true },
+  ),
+  cap(
     "list_unused_areas",
     { args: [], output: "structure" },
     { reads: true, human_only: true },

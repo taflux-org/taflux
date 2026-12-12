@@ -347,12 +347,21 @@ export function SettingsModal(props: SettingsModalProps): JSX.Element {
             )}
             {cat === "review" && (
               <>
-                <ReviewCadence adapter={props.adapter} />
+                <ReviewCadence
+                  adapter={props.adapter}
+                  admin={admin}
+                  onToast={props.onToast}
+                />
                 <ReviewCycleSetting
                   adapter={props.adapter}
                   admin={admin}
                   onToast={props.onToast}
                   onChanged={props.onChanged}
+                />
+                <StalenessDaysSetting
+                  adapter={props.adapter}
+                  admin={admin}
+                  onToast={props.onToast}
                 />
               </>
             )}
@@ -421,10 +430,102 @@ function Setting(props: {
   );
 }
 
-/** Per-type review interval, read from the vocabulary. Read-only here. */
-function ReviewCadence(props: { adapter: Adapter }): JSX.Element {
-  const { t } = useI18n();
+/**
+ * How long a proposal «maybe outdated» stays listed (ADR 0080,
+ * `staleness_list_days`). Everyone sees the number; an admin changes it.
+ */
+function StalenessDaysSetting(props: {
+  adapter: Adapter;
+  admin: boolean | undefined;
+  onToast: (message: string, isError?: boolean) => void;
+}): JSX.Element | null {
+  const { t, serverMessage } = useI18n();
+  const [days, setDays] = useState<number | null>(null);
+  const [draft, setDraft] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await props.adapter.callTool("list_staleness_proposals", {});
+        if (cancelled || res.isError) return;
+        const d = (res.structuredContent?.["days"] as number | undefined) ?? 30;
+        setDays(d);
+        setDraft(String(d));
+      } catch {
+        // Without the list the setting is not shown.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [props.adapter]);
+  if (days === null || props.admin === undefined) return null;
+  const save = async (): Promise<void> => {
+    setBusy(true);
+    try {
+      const res = await props.adapter.callTool("set_staleness_list_days", {
+        days: Number(draft),
+      });
+      if (res.isError) {
+        props.onToast(serverMessage(res, t("sp.daysFailed")), true);
+        return;
+      }
+      const d = (res.structuredContent?.["days"] as number | undefined) ?? days;
+      setDays(d);
+      props.onToast(t("sp.daysSaved", { days: d }));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Setting title={t("sp.daysTitle")} text={t("sp.daysText")}>
+      {props.admin ? (
+        <div className="cycle-actions">
+          <input
+            type="number"
+            min={1}
+            max={365}
+            className="search-box"
+            aria-label={t("sp.daysTitle")}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+          />
+          <button
+            type="button"
+            className="btn"
+            disabled={busy || draft === String(days)}
+            onClick={() => void save()}
+          >
+            {t("sp.daysSave")}
+          </button>
+        </div>
+      ) : (
+        <p className="hint">
+          {t("sp.daysNow", { days })} {t("set.adminOnly")}
+        </p>
+      )}
+    </Setting>
+  );
+}
+
+/**
+ * Per-type review interval, read from the vocabulary (ADR 0081). An admin
+ * changes it here: all changes at once, one commit, and before saving the
+ * number of sections that would become overdue at once (a dry run).
+ */
+export function ReviewCadence(props: {
+  adapter: Adapter;
+  admin?: boolean | undefined;
+  onToast?: (message: string, isError?: boolean) => void;
+}): JSX.Element {
+  const { t, serverMessage } = useI18n();
   const [terms, setTerms] = useState<VocabularyTerm[] | null>(null);
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [preview, setPreview] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [refusal, setRefusal] = useState<string | null>(null);
+  const [version, setVersion] = useState(0);
   useEffect(() => {
     let cancelled = false;
     void (async () => {
@@ -433,32 +534,125 @@ function ReviewCadence(props: { adapter: Adapter }): JSX.Element {
       const all =
         (res.structuredContent?.["terms"] as VocabularyTerm[] | undefined) ??
         [];
-      setTerms(all.filter((x) => x.kind === "type"));
+      const types = all.filter((x) => x.kind === "type");
+      setTerms(types);
+      setDrafts(
+        Object.fromEntries(types.map((x) => [x.term, x.default_review_interval ?? ""])),
+      );
     })();
     return () => {
       cancelled = true;
     };
-  }, [props.adapter]);
+  }, [props.adapter, version]);
   if (!terms) return <p className="hint">…</p>;
+  const changes = terms
+    .filter((x) => (drafts[x.term] ?? "").trim() !== (x.default_review_interval ?? ""))
+    .map((x) => ({ type: x.term, interval: (drafts[x.term] ?? "").trim() }));
+  const run = async (dryRun: boolean): Promise<void> => {
+    setBusy(true);
+    setRefusal(null);
+    try {
+      const res = await props.adapter.callTool("set_review_intervals", {
+        changes,
+        ...(dryRun ? { dry_run: true } : {}),
+      });
+      if (res.isError) {
+        setRefusal(serverMessage(res, t("ri.failed")));
+        return;
+      }
+      if (dryRun) {
+        setPreview((res.structuredContent?.["overdue_now"] as number | undefined) ?? 0);
+        return;
+      }
+      setPreview(null);
+      props.onToast?.(t("ri.saved"));
+      setVersion((v) => v + 1);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const discard = (): void => {
+    setPreview(null);
+    setRefusal(null);
+    setDrafts(Object.fromEntries(terms.map((x) => [x.term, x.default_review_interval ?? ""])));
+  };
   return (
-    <table>
-      <thead>
-        <tr>
-          <th>{t("set.th.kind")}</th>
-          <th>{t("set.th.interval")}</th>
-          <th>{t("set.th.usage")}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {terms.map((x) => (
-          <tr key={x.term}>
-            <td>{x.term}</td>
-            <td>{x.default_review_interval ?? t("set.intervalNone")}</td>
-            <td>{x.usage}</td>
+    <>
+      <table>
+        <thead>
+          <tr>
+            <th>{t("set.th.kind")}</th>
+            <th>{t("set.th.interval")}</th>
+            <th>{t("set.th.usage")}</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {terms.map((x) => (
+            <tr key={x.term}>
+              <td>{x.term}</td>
+              <td>
+                {props.admin ? (
+                  <input
+                    className="search-box interval-input"
+                    aria-label={t("ri.label", { kind: x.term })}
+                    placeholder={t("set.intervalNone")}
+                    value={drafts[x.term] ?? ""}
+                    onChange={(e) => {
+                      setPreview(null);
+                      setDrafts({ ...drafts, [x.term]: e.target.value });
+                    }}
+                  />
+                ) : (
+                  (x.default_review_interval ?? t("set.intervalNone"))
+                )}
+              </td>
+              <td>{x.usage}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {props.admin && (
+        <>
+          <p className="hint">{t("ri.hint")}</p>
+          {changes.length > 0 && (
+            <div className="cycle-actions">
+              {preview === null ? (
+                <button
+                  type="button"
+                  className="btn"
+                  disabled={busy}
+                  onClick={() => void run(true)}
+                >
+                  {t("ri.check")}
+                </button>
+              ) : (
+                <>
+                  <span className="hint" data-testid="interval-preview">
+                    {t("ri.overdue", { count: preview })}
+                  </span>
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    disabled={busy}
+                    onClick={() => void run(false)}
+                  >
+                    {t("ri.save")}
+                  </button>
+                </>
+              )}
+              <button type="button" className="btn" disabled={busy} onClick={discard}>
+                {t("ri.discard")}
+              </button>
+            </div>
+          )}
+          {refusal && (
+            <p className="meta warn" role="alert">
+              {refusal}
+            </p>
+          )}
+        </>
+      )}
+    </>
   );
 }
 

@@ -116,11 +116,6 @@ First measure without a time limit.
   its own (`git maintenance run --auto`), in the middle of the work. A
   nightly run (commit-graph with path filters, incremental repack) with
   automatic maintenance switched off.
-- **«Recently created and maybe outdated»:** a list of the sections people
-  created whose text is close to an older section, and in the editor the
-  hint «may be outdated» at that older section. The proposals are already
-  collected in `.taflux/staleness/` ([ADR 0079](docs/adr/0079-staleness-search-after-the-answer-for-people.md));
-  the list filters them by the reader's circle.
 
 ## Ideas, not planned
 
