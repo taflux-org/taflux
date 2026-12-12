@@ -170,6 +170,8 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0080](0080-list-recently-created-and-maybe-outdated.md) | The list «recently created and maybe outdated» | Accepted |
 | [0081](0081-review-interval-of-a-type-set-by-an-admin.md) | The review interval of a type is set by an admin in the editor | Accepted |
 | [0082](0082-confirmation-list-keeps-only-entries-a-fixed-rule-selects.md) | The confirmation list of a section keeps only the entries a fixed rule selects | Accepted |
+| [0083](0083-cloud-endpoint-on-a-host-of-its-own-inside-fetches-over-https.md) | The cloud endpoint runs on a host of its own; the inside fetches its inbox and its count requests over HTTPS | Accepted |
+| [0084](0084-hosts-set-up-with-compose-cloud-init-and-scripts.md) | The hosts are set up with Docker Compose, cloud-init and scripts; the DMZ host is replaced, not changed, and has no SSH | Accepted |
 
 ## Quellen zur Form
 

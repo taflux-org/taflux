@@ -9,6 +9,7 @@ import { createIndexerService } from "../indexer/service.js";
 import { checkCycleDaysFromEnv } from "../indexer/rolling-check.js";
 import { CountAnswerer } from "../indexer/deferred-counts.js";
 import { InboxRemover, removerTargetsFromEnv } from "../inbox/remover.js";
+import { countSourceSettings } from "../inbox/transfer.js";
 
 /**
  * `taflux-indexer`: the index service (entwurf §7a). Runs once per
@@ -66,25 +67,15 @@ export function spacesFromEnv(
   });
 }
 
-/**
- * `TAFLUX_COUNT_REQUESTS_<NAME>`: where the endpoint of a filtering space
- * writes its count requests (Entscheid 24), readable from here, e.g.
- * /bundle/.taflux/audit/count-requests.jsonl. A space without it gets no
- * counts: its endpoint waits 2 s and reports «not checked».
- */
+/** The count sources of the configured spaces (`countSourceSettings`). */
 function countSourcesFromEnv(
   indexer: Indexer,
   env: NodeJS.ProcessEnv = process.env,
 ) {
-  const out = [];
-  for (const { name } of spacesFromEnv(env)) {
-    const key = `TAFLUX_COUNT_REQUESTS_${name.toUpperCase().replace(/[^A-Z0-9]/g, "_")}`;
-    const file = env[key]?.trim();
-    if (file) {
-      out.push({ space: name, requestFile: file, index: indexer.spaceIndex(name) });
-    }
-  }
-  return out;
+  return countSourceSettings(
+    spacesFromEnv(env).map((s) => s.name),
+    env,
+  ).map((s) => ({ ...s, index: indexer.spaceIndex(s.space) }));
 }
 
 export async function main(): Promise<void> {

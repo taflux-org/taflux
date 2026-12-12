@@ -376,6 +376,17 @@ bereit». Danach:
 Abschnittsverzeichnis. Der Indexdienst baut beide beim nächsten Start aus `./bundle`
 neu. Die Modelle liegen auf dem Mac und bleiben.
 
+**git-Wartung in der Nacht:** Ohne Einstellung packt git seine Objekte
+nach Commits selbst (`git maintenance run --auto`), mitten in der Arbeit.
+Mit `TAFLUX_GIT_MAINTENANCE_AT=02:30` lässt jeder Dienst, der ins
+Repository schreibt, diese Wartung nach Commits weg, und der Server des
+Editors führt sie um 02:30 unter der Schreibsperre aus: den Commit-Graph
+mit Pfadfiltern (beschleunigt das Lesen der Historie einer Datei) und das
+schrittweise Packen der Objekte. Die Einstellung gehört darum zu **jedem**
+Dienst, der ins Repository schreibt (Server des Editors, lokaler
+Endpunkt, Ablauf der Quarantäne). Die Konfiguration des Repositories
+ändert taflux dabei nicht.
+
 **Prüfen und reparieren** (ADR 0025, 0027, 0064): Der Indexdienst prüft
 von selbst jedes Bundle einmal je Umlauf gegen die Notizen in git
 (Vorgabe: ein Umlauf in 7 Tagen, gleichmässig verteilt;
@@ -907,6 +918,28 @@ Passen Feld und Einstellung nicht zusammen, startet der Cloud-Dienst nicht.
 **Bei `read_write` gilt weiter:** Der Cloud-Agent findet einen Abschnitt erst,
 wenn ein Mensch seine Klassifizierung bestätigt hat; ein filternder Raum
 lässt nur Bestätigtes zu.
+
+**Auf einem eigenen Rechner in einer DMZ**
+([ADR 0083](adr/0083-cloud-endpoint-on-a-host-of-its-own-inside-fetches-over-https.md)):
+Dann gibt es keine gemeinsamen Ordner mehr. Die Firewall lässt nur
+Verbindungen zu, die von innen geöffnet werden; darum holt das interne Netz
+über HTTPS ab:
+
+| Wer, innen | holt was | Einstellung innen | Einstellung beim Cloud-Dienst |
+| --- | --- | --- | --- |
+| Server des Editors | die neuen Commits des Eingangs-Repos, als `git bundle`, alle `TAFLUX_INBOX_POLL_SECONDS` Sekunden (Voreinstellung 10) | `TAFLUX_INBOX_SOURCES=cloud=https://<dmz-rechner>/inbox/bundle`, `TAFLUX_INBOX_FETCH_TOKEN_CLOUD=…` | `TAFLUX_INBOX_FETCH_TOKEN=…` (derselbe Wert) |
+| Indexdienst | die Zählanfragen | `TAFLUX_COUNT_REQUESTS_CLOUD=https://<dmz-rechner>/counts/requests`, `TAFLUX_INBOX_TOKEN_CLOUD=…` | `TAFLUX_INBOX_TOKEN=…` (derselbe Wert, wie heute fürs Entfernen) |
+
+- Ein Token hat mindestens 16 Zeichen, zum Beispiel
+  `openssl rand -hex 32`. Die zwei Tokens sind verschieden: Wer das Token
+  des Editors hat, liest das Eingangs-Repo, kann aber nichts darin löschen.
+- Eine Adresse mit `http://` zu einem anderen Rechner wird beim Start
+  abgelehnt; nur `https://` (oder `http://` zum selben Rechner).
+- Ein Cloud-Dienst mit `write_only` braucht keinen Modell-Server; einer mit
+  `read_write` braucht einen eigenen auf dem DMZ-Rechner, mit denselben
+  Modellen wie innen.
+- Steht in der Einstellung ein Pfad statt einer Adresse, gilt der Weg über
+  den gemeinsamen Ordner wie oben (Docker Compose auf einem Rechner).
 
 ## 10. Weitere Entscheidungen im Aufbau
 

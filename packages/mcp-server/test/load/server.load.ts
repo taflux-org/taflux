@@ -33,9 +33,15 @@ import {
  * with nothing left uncommitted.
  */
 
-const TSX = fileURLToPath(
-  new URL("../../node_modules/.bin/tsx", import.meta.url),
-);
+/**
+ * The server runs in ONE process: node with tsx as loader. The launcher
+ * `node_modules/.bin/tsx` starts the server as a second process; stopping
+ * the launcher left that one running (a server and its database
+ * connections after every load test).
+ */
+const NODE_TSX = [process.execPath, "--import", "tsx"] as const;
+/** The package folder, where `--import tsx` finds tsx. */
+const PACKAGE_DIR = fileURLToPath(new URL("../../", import.meta.url));
 const SERVER_SRC = fileURLToPath(
   new URL("../../src/server.ts", import.meta.url),
 );
@@ -124,7 +130,8 @@ async function startStock(size: "small" | "large"): Promise<Stock> {
   await prepareTestTemplate();
   const db = await freshTestDatabase(`load_${size}`);
   databases.push(db);
-  const child = spawn(TSX, [SERVER_SRC], {
+  const child = spawn(NODE_TSX[0], [NODE_TSX[1], NODE_TSX[2], SERVER_SRC], {
+    cwd: PACKAGE_DIR,
     env: {
       ...process.env,
       TAFLUX_TRANSPORT: "http",

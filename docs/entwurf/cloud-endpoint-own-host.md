@@ -1,7 +1,10 @@
 # Draft: The cloud endpoint on a host of its own, in a DMZ
 
 *Draft of 2026-12-01, from a conversation with the user. Nothing is built. The questions in §5 are decided, §5.1 differently from
-its recommendation; the decisions are listed in §8. It builds on
+its recommendation; the decisions are listed in §8 and recorded in
+[ADR 0083](../adr/0083-cloud-endpoint-on-a-host-of-its-own-inside-fetches-over-https.md)
+and [ADR 0084](../adr/0084-hosts-set-up-with-compose-cloud-init-and-scripts.md) (§5.8).
+§3 and §6 follow the decisions; §5 keeps the options as they were weighed. It builds on
 [ADR 0031](../adr/0031-cloud-endpunkt-ohne-geschlossenen-bestand.md)
 (the cloud endpoint holds no closed knowledge, connections only from inside
 out) and on
@@ -29,8 +32,8 @@ The goal of this draft:
   from the DMZ.
 - **Several sources**: more than one filtering endpoint (for example one per
   trust space, or one per DMZ host) can deliver new notes to the inside.
-- Rolling it out is a job for configuration management (Ansible), not for
-  hand work.
+- Rolling it out is a job for configuration management, not for hand
+  work. How: §5.8.
 
 **Out of scope:** the Ansible playbooks themselves; high availability (two
 DMZ hosts for the same endpoint behind a load balancer); protection zones
@@ -74,12 +77,12 @@ Two findings:
         │ gateway-cloud → taflux-cloud      postgres-cloud   │
         │                 (inbox repo,      (taflux_cloud)   │
         │                  /state)                           │
-        │ [model server]  [sshd, git-shell only]             │
-        └──────▲─────────────▲──────────────▲───────────────┘
-   firewall:   │ 5432        │ 22           │ 443 (8848 via TLS)
-   only from   │             │              │
-   inside      │             │              │
-        ┌──────┴─────────────┴──────────────┴─ internal ─────┐
+        │ [model server, only under read_write]              │
+        └──────▲────────────────────────────▲───────────────┘
+   firewall:   │ 5432 (TLS)                 │ 443 (HTTPS)
+   only from   │                            │
+   inside      │                            │
+        ┌──────┴────────────────────────────┴─ internal ─────┐
         │ taflux-indexer        taflux-editor    postgres     │
         │ (C2, C3, C4)          (C1)             (closed)     │
         └────────────────────────────────────────────────────┘
@@ -90,8 +93,8 @@ Firewall rules, all opened from inside:
 | Rule | From | To | Port | For |
 | --- | --- | --- | --- | --- |
 | F1 | indexer | `postgres-cloud` | 5432 (TLS) | C2 |
-| F2 | indexer | cloud endpoint | 443 | C3, and C4 if §5.2 picks variant A |
-| F3 | editor backend | DMZ host | 22 | C1 if §5.1 picks variant A |
+| F2 | indexer | cloud endpoint | 443 | C3 and C4 (§8, points 1 and 2) |
+| F3 | editor backend | cloud endpoint | 443 | C1, the inbox as a `git bundle` (§8, point 1) |
 
 From the DMZ to the inside: **no rule**.
 
@@ -269,25 +272,57 @@ they cross a real network.
 **Recommendation: A.** Every connection then carries its own check of the
 far side.
 
+<a id="tfx-409bfb4"></a>
+### 5.8 How are the hosts set up and kept up to date?
+
+The goal (§1) named Ansible without weighing it. One finding first:
+Ansible pushes its changes over SSH, so the DMZ host would need an SSH
+server after all, which §8 point 1 rules out for the inbox. Whatever tool
+is chosen must answer how an administrator reaches the DMZ host at all
+(updates, logs).
+
+- **A. Ansible over SSH, SSH limited:** `sshd` only for the administrators'
+  host, key only, the firewall rule only from that host, possibly switched
+  on only for maintenance. *Cost:* an SSH server in the DMZ, the risk §8
+  point 1 wanted to avoid, smaller but not gone.
+- **B. Replace instead of change (immutable host):** an image of the DMZ
+  host (operating system, Compose files, configuration) is built inside,
+  for example with Packer, and the running host is replaced by a new one
+  through the virtualisation platform; first settings through cloud-init.
+  No SSH server. *Cost:* needs a virtualisation platform with an
+  interface; every change is a new image.
+- **C. The DMZ host pulls:** it fetches signed container images and
+  configuration from a registry in the DMZ, which the inside fills
+  (a connection from inside out). *Cost:* a registry in the DMZ and a
+  service on the host that pulls; logs must still get out.
+- **D. Scripts and a written procedure, by hand at the console:** the
+  least to build, for one or two hosts. *Cost:* hand work, the very thing
+  §1 wanted to avoid; errors are not repeatable.
+
 <a id="tfx-571255f"></a>
 ## 6. What changes
 
 **Code** (small):
 
-1. `inbox/takeover.ts`: a source may be an `ssh://` URL (§5.1 A).
+1. A route on the cloud endpoint that hands out the new commits of its
+   inbox as a `git bundle`, with a token; in `inbox/takeover.ts` a source
+   may be an `https://` address: the editor backend fetches the file,
+   checks it with `git bundle verify` and fetches from it (§8, point 1).
 2. A route `GET /counts/requests` on the cloud endpoint and a client in the
    indexer instead of the file read in `deferred-counts.ts` (§5.2 A).
-3. Tests: the takeover from an SSH source refuses a host key it does not
-   know; the count route refuses a request without the token; the indexer
-   reaches the counts only over the route (both sides of each rule in the
-   same test, `arbeitsweise.md` §5).
+3. Under `write_only` the type proposal gets no embedder (§8, point 3).
+4. Tests: the bundle route refuses a request without the token and serves
+   one with it; a file that fails `git bundle verify` is not fetched from,
+   a valid one is; the count route refuses a request without the token and
+   serves one with it; under `write_only` no request reaches the model
+   server, under `read_write` it does (both sides of each rule in the same
+   test, [`arbeitsweise.md`, «Umgang mit Tests»](../arbeitsweise.md#tfx-277dd97)).
 
-**Configuration and operations** (Ansible):
+**Configuration and operations** (§5.8, ADR 0084):
 
 - Compose split into one file per host (DMZ, inside).
 - Firewall rules F1 to F3, nothing inward.
-- `sshd` with `git-shell` on the DMZ host, keys per source.
-- A model server on the DMZ host if §5.3 A.
+- A model server on the DMZ host only for an endpoint under `read_write`.
 - TLS certificates for `postgres-cloud` and the gateway.
 - The separation check of §5.6.
 - Description in [`betrieb-container.md`](../betrieb-container.md).
@@ -317,10 +352,18 @@ the model server.
    over HTTPS from a new route; the endpoint's database stays read-only.
 3. **Models in the DMZ (§5.3).** Decided as recommended: first a throwaway test
    whether `write_only` calls the model; then **A** (own model server) for
-   `read_write` only.
+   `read_write` only. The throwaway test showed one call under
+   `write_only`: the proposal for an unknown type. Decided: under
+   `write_only` that proposal gets no embedder and compares letters only
+   (**D**), so a write-only DMZ host needs no model server.
 4. **IdP (§5.4).** Decided as recommended: **A**, an IdP the DMZ reaches outward.
 5. **Several sources (§5.5).** Decided as recommended: **A**, one trust space per
    DMZ endpoint, no code change.
 6. **Proof of separation (§5.6).** Decided as recommended: **A and B**.
-7. **Encryption (§5.7).** Decided as recommended: **A**, TLS or SSH on every
-   connection.
+7. **Encryption (§5.7).** Decided as recommended: **A**, TLS on every
+   connection (without SSH, point 1).
+8. **Setting up the hosts (§5.8).** Decided: Docker Compose, cloud-init
+   and scripts (at Infomaniak with the OpenStack command line tool), no
+   Ansible for now. The DMZ host is replaced, not changed, also on own
+   machines, without SSH (**B**). Rootless Docker and hardened Compose
+   files on every host in operation. Recorded in ADR 0084.
