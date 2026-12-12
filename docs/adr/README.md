@@ -169,6 +169,7 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0079](0079-staleness-search-after-the-answer-for-people.md) | The staleness search runs after the answer for people | Accepted |
 | [0080](0080-list-recently-created-and-maybe-outdated.md) | The list «recently created and maybe outdated» | Accepted |
 | [0081](0081-review-interval-of-a-type-set-by-an-admin.md) | The review interval of a type is set by an admin in the editor | Accepted |
+| [0082](0082-confirmation-list-keeps-only-entries-a-fixed-rule-selects.md) | The confirmation list of a section keeps only the entries a fixed rule selects | Accepted |
 
 ## Quellen zur Form
 
