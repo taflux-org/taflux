@@ -82,8 +82,8 @@ Grund: git liest und schreibt bei jedem Commit seine ganze Dateiliste
 3. **Suchindex beim Start neu gebaut** (seit §10a wahlweise in Postgres,
    aber weiterhin voller Neuaufbau je Start): 1,5 Mio. Abschnitte neu
    einbetten dauert ohne GPU Stunden, bei jedem Neustart. Lösung §5–6.
-4. **Wachsende Dateiköpfe:** `verified` darf heute nur wachsen (`gate.ts`
-   ab Zeile 669); 3,75 Mio. Bestätigungen × ca. 100 Bytes ≈ 370 MB Köpfe im
+4. **Wachsende Dateiköpfe:** `verified` darf heute nur wachsen (`gate.ts`,
+   `assertAuthorship`); 3,75 Mio. Bestätigungen × ca. 100 Bytes ≈ 370 MB Köpfe im
    Arbeitsbaum, bei viel bestätigten Abschnitten Hunderte Zeilen. Lösung §7.
 5. **Ein Repo, ein Schreiber für die ganze Firma.** Lösung §8
    (Schutzzonen statt Repo pro Bundle).
@@ -341,6 +341,9 @@ Cloud-Problem oben ungelöst.
 
 ## 9. Dateiköpfe begrenzen
 
+Entschieden in [ADR 0082](../adr/0082-confirmation-list-keeps-only-entries-a-fixed-rule-selects.md),
+ohne zeitliche Grenze.
+
 Regel (entschieden): im Dateikopf je Abschnitt bleiben
 - von den Einträgen der Menschen (`human:`): der **jüngste jeder Person**,
   die **jüngsten 5** und der **älteste**;
@@ -357,8 +360,8 @@ git-Geschichte.
 - **Seltener Verlust:** Wird ein Text auf eine ältere Fassung
   zurückgesetzt, kann deren frühere Bestätigung schon entfernt sein → neu
   prüfen. Gewollt.
-- **Prüfung vor dem Commit:** statt «`verified` darf nur wachsen» (`gate.ts`
-  ab Zeile 669) neu «das Ergebnis ist genau die verdichtete Liste aus
+- **Prüfung vor dem Commit:** statt «`verified` darf nur wachsen» (`gate.ts`,
+  `assertAuthorship`) neu «das Ergebnis ist genau die verdichtete Liste aus
   bisher plus neuen Einträgen». Die Regel ist eindeutig, die Prüfung kann sie
   exakt nachrechnen (wie E7). Entfernt wird nur nach dieser Regel; entfernte
   Einträge bleiben in der git-Geschichte nachlesbar.
