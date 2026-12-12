@@ -9,6 +9,8 @@ import { loadBundleMap } from "../bundle-registry.js";
 import {
   importNoteOp,
   createBundleOp,
+  createMyAreaOp,
+  listUnusedAreasOp,
   rebuildDerivedOp,
   fileNoteOp,
   supersedeNoteOp,
@@ -602,6 +604,70 @@ export function registerAdministrationTools(
         return ok(
           `"${result.path}" is now a bundle (${result.bundle_id}), read by ` +
             `${result.readers.join(", ")}. Commit ${result.commit}.`,
+          { ...result },
+        );
+      } catch (err) {
+        return fail(err);
+      }
+    },
+  );
+
+  reg(
+    "create_my_area",
+    {
+      title: "Make my own area",
+      description:
+        "Makes the asker's personal area (ADR 0078): a bundle under " +
+        "bereiche/ whose only reader, maintainer and confirmer is the " +
+        "asker. Only she sees it in taflux, but it is NOT protected: " +
+        "whoever may clone the zone's repository can read it. Sharing a " +
+        "note means moving it into a bundle with a larger reader circle. " +
+        "Refused when she already has one. Human-only.",
+      inputSchema: {},
+    },
+    async () => {
+      try {
+        const result = await createMyAreaOp(
+          ctx.fs,
+          ctx.git,
+          ctx.author,
+          ctx.actor,
+          ctx.person,
+        );
+        return ok(
+          `Your area is "${result.path}" (${result.bundle_id}). ` +
+            `Commit ${result.commit}.`,
+          { ...result },
+        );
+      } catch (err) {
+        return fail(err);
+      }
+    },
+  );
+
+  reg(
+    "list_unused_areas",
+    {
+      title: "Areas without a sign-in",
+      description:
+        "Lists the personal areas (ADR 0078) whose only reader has not " +
+        "signed in for area_unused_days (schema/repo.md, default 365). " +
+        "Path, the person's id at the IdP and the last sign-in, never " +
+        "what is inside. Only shown: the operator decides. Without an " +
+        "identity provider sign-ins are not known and every area is " +
+        "listed. Admins only, human-only.",
+      inputSchema: {},
+    },
+    async () => {
+      try {
+        const lastSignIns = ctx.signInActivity
+          ? () => ctx.signInActivity!.lastSignIns()
+          : undefined;
+        const result = await listUnusedAreasOp(ctx.fs, lastSignIns);
+        return ok(
+          `${result.areas.length} of ${result.total} area(s) without a ` +
+            `sign-in for ${result.threshold_days} days` +
+            (result.known ? "." : " (sign-ins not known here)."),
           { ...result },
         );
       } catch (err) {

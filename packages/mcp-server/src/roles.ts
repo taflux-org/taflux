@@ -205,6 +205,11 @@ export const ROLE_RULES: Readonly<Record<string, RoleRule>> = {
   // The log of deliveries holds everyone's search queries: admins only.
   list_deliveries: { need: "admin" },
   create_bundle: { need: "admin" },
+  // Anyone signed in makes her own area (ADR 0078); the operation itself
+  // refuses without a person.
+  create_my_area: { need: "none" },
+  // Names persons by their id: admins only (ADR 0078).
+  list_unused_areas: { need: "admin" },
   set_bundle_roles: { need: "admin" },
   set_accountability: { need: "admin" },
   add_vocabulary_term: { need: "admin" },

@@ -5,6 +5,7 @@ import {
   parseRepoConfig,
   termForRole,
   readableBundlesFor,
+  isPersonEntry,
   type Validity,
 } from "@taflux/knowledge-store";
 import { loadBundleMap } from "../bundle-registry.js";
@@ -260,9 +261,16 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
               : false;
         // This note's entries of the review list (Schritt 10: the editor no
         // longer loads the whole list at start and after every save).
-        const ns = (await loadBundleMap(ctx.fs)).bundlePathOf(file);
+        const map = await loadBundleMap(ctx.fs);
+        const ns = map.bundlePathOf(file);
+        // Nothing in an area is put before anyone (ADR 0078, point 11).
+        const holder = map.bundleOf(file);
+        const inArea =
+          holder !== undefined &&
+          holder.readers.length === 1 &&
+          isPersonEntry(holder.readers[0]!);
         const review: ReviewItem[] = [];
-        for (const [id, f] of reviewFactsOfFile(md)) {
+        for (const [id, f] of inArea ? [] : reviewFactsOfFile(md)) {
           const item = reviewItemOf(file, id, f, ns, args.since, new Set());
           if (item && item !== "withheld") review.push(item);
         }

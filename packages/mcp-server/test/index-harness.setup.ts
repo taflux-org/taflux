@@ -1,6 +1,7 @@
-import { afterAll } from "vitest";
+import { afterAll, afterEach } from "vitest";
 
 import { installTestIndexHarness } from "../src/indexer/test-harness.js";
+import { stalenessSettled } from "../src/staleness-log.js";
 
 /**
  * Every server a test builds gets its index from an index service in the
@@ -9,6 +10,16 @@ import { installTestIndexHarness } from "../src/indexer/test-harness.js";
  */
 const harness = installTestIndexHarness();
 
+/**
+ * A person's staleness search runs after the answer (ADR 0079). It ends
+ * before a test deletes its repository (these hooks run first, `sequence:
+ * hooks: list`) and before the index services close.
+ */
+afterEach(async () => {
+  await stalenessSettled();
+});
+
 afterAll(async () => {
+  await stalenessSettled();
   await harness.closeAll();
 });

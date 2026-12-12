@@ -419,6 +419,7 @@ export type Key =
   | "ctx.current"
   | "ctx.review"
   | "ctx.quarantine"
+  | "ctx.mine"
   | "search.placeholder"
   | "search.clear"
   | "search.listLabel"
@@ -920,6 +921,9 @@ export type Key =
   | "srv.root_manifest_blocks"
   | "srv.readers_empty"
   | "srv.group_undeclared"
+  | "srv.area_exists"
+  | "srv.area_needs_person"
+  | "srv.area_folder_taken"
   | "srv.bundle_not_readable"
   | "srv.bundle_unknown"
   | "srv.directory_unavailable"
@@ -1105,6 +1109,7 @@ export type Key =
   | "nn.heading"
   | "nn.body"
   | "nn.hint"
+  | "nn.hintArea"
   | "nn.create"
   | "nn.creating"
   | "nn.needTarget"
@@ -1112,6 +1117,7 @@ export type Key =
   | "nn.needBody"
   | "nn.failed"
   | "nn.created"
+  | "nn.createdArea"
   | "nn.noBundles"
   | "srv.target_required"
   | "srv.target_unknown"
@@ -1340,7 +1346,27 @@ export type Key =
   | "lex.loadFailed"
   | "lex.open"
   | "lex.more"
-  | "lex.close";
+  | "lex.close"
+  | "area.title"
+  | "area.offer"
+  | "area.lead"
+  | "area.notProtected"
+  | "area.share"
+  | "area.cancel"
+  | "area.create"
+  | "area.failed"
+  | "area.unusedTitle"
+  | "area.unusedLead"
+  | "area.unusedUnknown"
+  | "area.unusedNone"
+  | "area.unusedFailed"
+  | "area.th.path"
+  | "area.th.person"
+  | "area.th.last"
+  | "area.lastSeen"
+  | "area.never"
+  | "area.onlyYou"
+  | "area.onePerson";
 
 export interface ParamMap {
   "ax.curateNone": { term: string | number };
@@ -1634,6 +1660,8 @@ export interface ParamMap {
   };
   "srv.readers_empty": { bundle: string | number };
   "srv.group_undeclared": { group: string | number };
+  "srv.area_exists": { path: string | number };
+  "srv.area_folder_taken": { path: string | number };
   "srv.bundle_not_readable": { path: string | number };
   "srv.bundle_unknown": { path: string | number };
   "srv.file_outside_bundles": { folder: string | number };
@@ -1886,6 +1914,9 @@ export interface ParamMap {
   "exr.rejectedBecause": { note: string | number };
   "lex.home": { count: number };
   "lex.more": { count: number };
+  "area.unusedTitle": { days: string | number };
+  "area.unusedNone": { total: string | number };
+  "area.lastSeen": { date: string | number; days: string | number };
 }
 
 export type Params<K extends Key> = K extends keyof ParamMap

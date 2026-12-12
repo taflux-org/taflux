@@ -36,6 +36,7 @@ import {
   parseQuery,
   rewriteQuery,
   wordHits,
+  MY_AREA,
   type Context,
   type ParsedQuery,
 } from "./lib/query.js";
@@ -91,7 +92,8 @@ import { EdgeProposals } from "./panels/EdgeProposals.js";
 import { ExceptionRequests } from "./panels/ExceptionRequests.js";
 import { LapsedExceptions } from "./panels/LapsedExceptions.js";
 import { NewNote } from "./panels/NewNote.js";
-import { useMayChangeAnywhere } from "./lib/bundle-rights.js";
+import { useMayChangeAnywhere, useMyArea } from "./lib/bundle-rights.js";
+import { useAreaDisplay } from "./lib/area-display.js";
 
 /**
  * The editor shell (editor-ux-konzept-18).
@@ -307,6 +309,12 @@ function Shell(props: {
   /** «Neue Notiz»: the window that asks for the bundle first (NewNote.tsx). */
   const [newNote, setNewNote] = useState(false);
   const mayChangeAnywhere = useMayChangeAnywhere(props.adapter);
+  /**
+   * «My area» (ADR 0078): its path, null without one yet. Offered beside the
+   * views once it exists; it is made in «New note».
+   */
+  const myArea = useMyArea(props.adapter);
+  const areaShow = useAreaDisplay(props.adapter);
   const openOperationalNotices = useOpenOperationalNotices(props.adapter);
   const [recallOff, setRecallOff] = useState(false);
   const [toast, setToast] = useState<Toast | null>(null);
@@ -551,7 +559,21 @@ function Shell(props: {
     since: reviewSince,
     onError: showError,
   });
-  const folders = useMemo(() => folderTree(overview?.folders ?? []), [overview]);
+  // The own area's folder carries the IdP's id (ADR 0078): offered as
+  // `@mine`, the folders inside it not at all.
+  const folders = useMemo(
+    () =>
+      folderTree(overview?.folders ?? []).flatMap((f) =>
+        typeof myArea !== "string"
+          ? [f]
+          : f.path === myArea
+            ? [{ ...f, path: MY_AREA }]
+            : f.path.startsWith(`${myArea}/`)
+              ? []
+              : [f],
+      ),
+    [overview, myArea],
+  );
   const kinds = overview?.kinds ?? [];
 
   // From the server (Schritt 10).
@@ -584,7 +606,9 @@ function Shell(props: {
       : typedRows.map((r) => ({
           key: `${r.file}#${r.id}`,
           title: r.title,
-          sub: `${r.noteTitle} · ${r.folder}#${r.id}`,
+          // The own area by name, never its id (ADR 0078); an untitled
+          // note's title is its path.
+          sub: `${areaShow.place(r.noteTitle)} · ${areaShow.place(r.folder)}#${r.id}`,
           // A quarantined section is in no index and waits for a person: say
           // so here too, not «open · current».
           right: r.state.quarantine
@@ -725,6 +749,21 @@ function Shell(props: {
       setCtx(c);
       setSel(null);
       setSelQ(null);
+    });
+
+  /**
+   * «My area» (ADR 0078): a view of its own, «All notes» in the own area,
+   * opened with its notes listed at once. Its folder is not written into
+   * the field: it carries the identity provider's id.
+   */
+  const openMine = (): void =>
+    guard(() => {
+      intend("open-results");
+      setCtx("mine");
+      setSel(null);
+      setSelQ(null);
+      setQ("");
+      setStarted(true);
     });
 
   const start = (): void => {
@@ -1635,6 +1674,7 @@ function Shell(props: {
     ) : listReady || ctx === "quarantine" ? (
       <ResultList
         ctx={ctx}
+        place={areaShow.place}
         rows={rows}
         quarantine={qrows}
         selected={null}
@@ -1750,6 +1790,20 @@ function Shell(props: {
                       </button>
                     </Menu.RadioItem>
                   ))}
+                  {(typeof myArea === "string" || ctx === "mine") && (
+                    <>
+                      <Menu.Separator className="viewmenu-sep" />
+                      <Menu.RadioItem value="mine" asChild>
+                        <button
+                          type="button"
+                          data-testid="my-area"
+                          className={ctx === "mine" ? "on" : ""}
+                        >
+                          {t("ctx.mine")}
+                        </button>
+                      </Menu.RadioItem>
+                    </>
+                  )}
                 </Menu.RadioItemGroup>
               </Menu.Content>
             </Menu.Positioner>
@@ -1913,6 +1967,16 @@ function Shell(props: {
                   {n !== undefined && n > 0 && <span className="n">{n}</span>}
                 </button>
               ))}
+              {typeof myArea === "string" && (
+                <button
+                  className={`ctxopt ctxarea${ctx === "mine" ? " on" : ""}`}
+                  aria-pressed={ctx === "mine"}
+                  data-testid="my-area"
+                  onClick={openMine}
+                >
+                  <span className="lbl">{t("ctx.mine")}</span>
+                </button>
+              )}
             </div>
             <div className="homesearch">{searchField}</div>
 

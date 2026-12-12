@@ -13,6 +13,7 @@ import { ActionModal } from "../lib/ui/ActionModal.js";
 import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
 import { bundleOf } from "./BundleTree.js";
 import type { BundleNode, InboxEntry } from "./BundleTree.js";
+import { useAreaDisplay } from "../lib/area-display.js";
 
 /**
  * «Einordnen» from the start page: the inbox, one note at a time, in a
@@ -75,6 +76,7 @@ const sameReaders = (a: string[], b: string[]): boolean =>
 export function InboxFiling(props: InboxFilingProps): JSX.Element {
   const { adapter, onToast, startAt } = props;
   const { t, serverMessage } = useI18n();
+  const show = useAreaDisplay(adapter);
   const [entries, setEntries] = useState<InboxEntry[] | null>(null);
   const [bundles, setBundles] = useState<BundleNode[]>([]);
   const [folders, setFolders] = useState<string[]>([]);
@@ -283,11 +285,11 @@ export function InboxFiling(props: InboxFilingProps): JSX.Element {
                 )}
               </div>
               <div className="if-note-path meta">
-                <code>{entry.file}</code>
+                <code>{show.place(entry.file)}</code>
                 {home && (
                   <>
                     {" · "}
-                    {t("if.readersNow", { readers: home.readers.join(", ") })}
+                    {t("if.readersNow", { readers: show.readers(home.readers) })}
                   </>
                 )}
                 {" · "}
@@ -329,14 +331,14 @@ export function InboxFiling(props: InboxFilingProps): JSX.Element {
                       <span className="if-mark" aria-hidden="true">
                         {d.kind === "bundle" ? "◆" : "▫"}
                       </span>
-                      {d.path || t("bt.root")}
+                      {show.place(d.path) || t("bt.root")}
                     </span>
                     {d.path === entry.proposed_location && (
                       <span className="if-proposed">{t("if.proposed")}</span>
                     )}
                     <span className="if-readers">
                       {t("if.readers", {
-                        readers: d.readers.join(", ") || "?",
+                        readers: show.readers(d.readers) || "?",
                       })}
                       {wider && (
                         <span className="if-changes">
@@ -386,7 +388,7 @@ export function InboxFiling(props: InboxFilingProps): JSX.Element {
                 onClick={() => void file()}
               >
                 {target
-                  ? t("bt.fileInto", { where: target })
+                  ? t("bt.fileInto", { where: show.place(target) })
                   : t("if.chooseFirst")}
               </button>
               {count > 1 && (

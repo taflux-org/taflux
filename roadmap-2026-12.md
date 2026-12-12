@@ -34,8 +34,6 @@ Decided in [ADR 0071](docs/adr/0071-search-table-partitioned-by-reader-circle.md
 ### 2. Edge lookups without reading every partition
 
 Decided in [ADR 0074](docs/adr/0074-edge-ends-and-section-lookups-read-only-their-partitions.md).
-Open: about 1 s of `set_relation` at 1 000 bundles is still unexplained; the
-timing log (`TAFLUX_TIMING`) makes a measurement at that size attributable.
 
 ### 3. Cloud endpoint on a host of its own
 
@@ -91,6 +89,8 @@ sees it. When nobody has signed in as its only reader for N days (default
 365), the operator sees it in a list and decides. The change to the check
 of who may read is presented on its own before building.
 
+Built: [ADR 0078](docs/adr/0078-my-area-a-bundle-read-by-one-person.md).
+
 ### 6. Limit the growth of file headers
 
 Each confirmation adds an entry to the section's line in the header, and
@@ -112,15 +112,15 @@ First measure without a time limit.
   the same way.
 - **`/dev/shm` of the database container is 64 MB:** building an HNSW
   index in parallel needs more. Check `shm_size` for full passes.
-- **Waiting after one's own write in the editor:** the 2 s pause of the
-  index service is gone (ADR 0077). If the waiting is still noticeable, the
-  editor shows its lists at once and reloads them quietly once the index has
-  read the commit.
 - **Nightly git maintenance:** today git packs its objects after commits on
   its own (`git maintenance run --auto`), in the middle of the work. A
   nightly run (commit-graph with path filters, incremental repack) with
   automatic maintenance switched off.
-- **Translate the design of step 1 into English.**
+- **«Recently created and maybe outdated»:** a list of the sections people
+  created whose text is close to an older section, and in the editor the
+  hint «may be outdated» at that older section. The proposals are already
+  collected in `.taflux/staleness/` ([ADR 0079](docs/adr/0079-staleness-search-after-the-answer-for-people.md));
+  the list filters them by the reader's circle.
 
 ## Ideas, not planned
 

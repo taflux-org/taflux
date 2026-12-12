@@ -183,6 +183,10 @@ export const ERROR_REASONS = {
   root_manifest_blocks: ["manifest", "dir"],
   readers_empty: ["bundle"],
   group_undeclared: ["group"],
+  // «My area» (ADR 0078).
+  area_exists: ["path"],
+  area_needs_person: [],
+  area_folder_taken: ["path"],
   // `include_not_bundle`, `include_self`, `include_wider`: inclusions are
   // retired (ADR 0017).
   // The reader circle at the tool boundary: the addressed file

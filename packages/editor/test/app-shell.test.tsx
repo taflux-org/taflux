@@ -329,12 +329,16 @@ describe("settings offer only what exists", () => {
     const before = calls.length;
     fireEvent.click(screen.getByRole("button", { name: "Rollen je Bundle" }));
     await screen.findByText("readers – dürfen lesen");
-    // Read only: nothing written by looking.
+    // Read only: nothing written by looking. An admin also sees the areas
+    // without a sign-in (ADR 0078), which is a read as well.
     await new Promise((r) => setTimeout(r, 20));
     expect(
       calls
         .slice(before)
-        .filter((c) => !["list_bundles", "list_inbox"].includes(c.name)),
+        .filter(
+          (c) =>
+            !["list_bundles", "list_inbox", "list_unused_areas"].includes(c.name),
+        ),
     ).toEqual([]);
   });
 });

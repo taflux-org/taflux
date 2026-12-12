@@ -165,6 +165,8 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0075](0075-similar-sections-in-the-editor-without-reranker-and-delivery.md) | Similar sections in the editor's panel come from a search of their own, without reranker and without a delivery line | Accepted |
 | [0076](0076-word-search-finds-word-beginnings.md) | The word search finds word beginnings, weighted below an exact hit | Accepted |
 | [0077](0077-index-service-reads-an-announced-commit-at-once.md) | The index service reads an announced commit at once | Accepted |
+| [0078](0078-my-area-a-bundle-read-by-one-person.md) | «My area»: a bundle read by one person | Accepted |
+| [0079](0079-staleness-search-after-the-answer-for-people.md) | The staleness search runs after the answer for people | Accepted |
 
 ## Quellen zur Form
 

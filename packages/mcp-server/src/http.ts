@@ -228,6 +228,7 @@ export function createHttpApp(config: HttpServerConfig): express.Express {
           ? { editorBaseUrl: config.editorBaseUrl }
           : {}),
         ...(signIn ? { currentPerson: () => holder.person } : {}),
+        ...(config.oidcRuntime ? { signInActivity: config.oidcRuntime } : {}),
       });
       await server.connect(transport);
     }

@@ -83,6 +83,7 @@ import { Prose } from "./Prose.js";
 import { RelationGroup, RelationsPanel } from "./RelationsPanel.js";
 import { UnaddressedPanel } from "./UnaddressedPanel.js";
 import { QuarantineDetail } from "./QuarantinePanel.js";
+import { useAreaDisplay } from "../lib/area-display.js";
 
 /**
  * A note: every section rendered as reading text, exactly one of them in work
@@ -226,6 +227,7 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
    * is greyed out (ConfirmSection.tsx). The server checks every call.
    */
   const rights = useBundleRights(props.adapter, note.file);
+  const show = useAreaDisplay(props.adapter);
   const inboxEntry = useInboxEntry(
     props.onFileInbox ? props.adapter : null,
     note.file,
@@ -585,7 +587,7 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
   const fileLine = (
     <div className="p note-file">
       <div className="nf-line">
-        <span className="nf-path">{note.file}</span>
+        <span className="nf-path">{show.place(note.file)}</span>
         {props.toc && <span className="tocwrap">{props.toc}</span>}
         {rights.mayChange && (
           <MoveNote
@@ -667,9 +669,9 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
           <div className="banner q" role="note" data-testid="inbox-note">
             {rights.generalInbox
               ? t("nb.inboxGeneral")
-              : t("nb.inboxBundle", { bundle: rights.bundle || "/" })}
+              : t("nb.inboxBundle", { bundle: show.place(rights.bundle || "/") })}
             {inboxEntry.proposed_location && (
-              <> {t("nb.inboxProposed", { path: inboxEntry.proposed_location })}</>
+              <> {t("nb.inboxProposed", { path: show.place(inboxEntry.proposed_location) })}</>
             )}{" "}
             <button
               className="btn btn-small"
@@ -1436,7 +1438,8 @@ function RestingSection(props: {
   const deviations = useDeviations(
     section,
     props.base,
-    block || props.justConfirmed,
+    // In the own area «not confirmed» asks for nothing (ADR 0078).
+    block || props.justConfirmed || props.rights.ownArea === true,
   );
   const card = useRef<HTMLElement>(null);
   const text = useRef<HTMLDivElement>(null);
@@ -2420,7 +2423,7 @@ function SectionWork(props: {
           </button>
           {/* Not offered where the four-eyes principle holds (ADR 0019):
               whoever saves is the author, and another person confirms. */}
-          {!confirmed && !rights.fourEyes && (
+          {!confirmed && !rights.fourEyes && !rights.ownArea && (
             <button
               className="btn btn-secondary"
               disabled={busy || blockedHidden}
@@ -2474,6 +2477,8 @@ function SectionWork(props: {
         </>
       );
     }
+    // The own area asks for no confirmation (ADR 0078): only «Close».
+    if (rights.ownArea) return <>{close}</>;
     return (
       <>
         <button

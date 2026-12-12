@@ -35,6 +35,7 @@ import {
   isWithinPath,
   type BundleInfo,
   type BundleManifest,
+  type RuleScope,
   type FileSystemPort,
   type GitPort,
 } from "@taflux/knowledge-store";
@@ -479,8 +480,11 @@ export function newBundleFiles(
   bundlePath: string,
   existing: BundleMap,
   readers: string[] = [],
-  /** Roles beside reading (ADR 0014); written only when given. */
-  roles: { maintainers?: string[]; confirmers?: string[] } = {},
+  /**
+   * Roles beside reading (ADR 0014) and where its rules hold (ADR 0036);
+   * written only when given.
+   */
+  roles: { maintainers?: string[]; confirmers?: string[]; scope?: RuleScope } = {},
 ): NewBundleFiles {
   const ns = normalizeBundlePath(bundlePath);
   const taken = new Set(existing.all().map((b) => b.bundle_id));
@@ -491,6 +495,7 @@ export function newBundleFiles(
     readers: effectiveReaders,
     ...(roles.maintainers ? { maintainers: roles.maintainers } : {}),
     ...(roles.confirmers ? { confirmers: roles.confirmers } : {}),
+    ...(roles.scope ? { scope: roles.scope } : {}),
   };
   // Readers are always written explicitly, so the manifest is understandable
   // on its own without knowing the default.
@@ -499,6 +504,7 @@ export function newBundleFiles(
     readers: effectiveReaders,
     ...(roles.maintainers ? { maintainers: roles.maintainers } : {}),
     ...(roles.confirmers ? { confirmers: roles.confirmers } : {}),
+    ...(roles.scope ? { scope: roles.scope } : {}),
   };
   return {
     manifestPath: manifestPathFor(ns),

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { errorText, type Adapter } from "../lib/adapter.js";
 import { useI18n } from "../lib/i18n.js";
 import { forgetBundleRights } from "../lib/bundle-rights.js";
+import { useAreaDisplay } from "../lib/area-display.js";
 
 /**
  * Roles per bundle (ADR 0014), in the settings under
@@ -54,6 +55,7 @@ export function BundleRoles(props: {
   onChanged: () => void;
 }): JSX.Element {
   const { t, serverMessage } = useI18n();
+  const show = useAreaDisplay(props.adapter);
   const [rows, setRows] = useState<RolesRow[] | null>(null);
   const [admin, setAdmin] = useState(false);
   const [groups, setGroups] = useState<string[]>([]);
@@ -174,16 +176,16 @@ export function BundleRoles(props: {
         <tbody>
           {rows.map((row) => (
             <tr key={row.bundle_id} data-bundle={row.path}>
-              <td>{row.path || "/"}</td>
-              <td>{row.readers.join(", ")}</td>
+              <td>{show.place(row.path) || "/"}</td>
+              <td>{show.readers(row.readers)}</td>
               <td>
                 {(row.maintainers ?? []).length > 0
-                  ? (row.maintainers ?? []).join(", ")
+                  ? show.readers(row.maintainers ?? [])
                   : t("roles.nobody")}
               </td>
               <td>
                 {row.confirmers_declared
-                  ? (row.confirmers ?? []).join(", ")
+                  ? show.readers(row.confirmers ?? [])
                   : t("roles.likeMaintainers")}
               </td>
               <td>
