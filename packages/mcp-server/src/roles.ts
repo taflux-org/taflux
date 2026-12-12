@@ -210,6 +210,14 @@ export const ROLE_RULES: Readonly<Record<string, RoleRule>> = {
   create_my_area: { need: "none" },
   // Names persons by their id: admins only (ADR 0078).
   list_unused_areas: { need: "admin" },
+  // «Maybe outdated» (ADR 0080): the list filters by reader circle and
+  // role itself; deciding writes only the log, the edge goes through
+  // set_relation and its own rule.
+  list_staleness_proposals: { need: "none" },
+  settle_staleness_proposal: { need: "none" },
+  set_staleness_list_days: { need: "admin" },
+  // The vocabulary's meaning for everyone (ADR 0081).
+  set_review_intervals: { need: "admin" },
   set_bundle_roles: { need: "admin" },
   set_accountability: { need: "admin" },
   add_vocabulary_term: { need: "admin" },

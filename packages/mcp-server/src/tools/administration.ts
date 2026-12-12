@@ -25,6 +25,7 @@ import { listOpenContradictionsOp } from "../operations/open-contradictions.js";
 import { ok, fail, safeIndex, type RegisterTool } from "./result.js";
 import { NullAuditLog } from "../audit.js";
 import { reviewCycleSettings, runReviewCycle } from "../review-cycle.js";
+import { setReviewIntervalsOp } from "../operations/review-intervals.js";
 
 /**
  * Human-only administration: import, index rebuilds, reset, operator, bundles,
@@ -928,6 +929,44 @@ export function registerAdministrationTools(
           `${verb} ${result.reopened.length} of ${result.due.length} ` +
             `overdue section(s), at most ${cap} open per bundle.`,
           { ...result, cap, dry_run: Boolean(args.dry_run) },
+        );
+      } catch (err) {
+        return fail(err);
+      }
+    },
+  );
+
+  reg(
+    "set_review_intervals",
+    {
+      title: "Change the review interval of types",
+      description:
+        "Sets default_review_interval of curated types in the vocabulary " +
+        "(ADR 0081): a number and D, W, M or Y (9M, 6W, 60D, 1Y), empty " +
+        "for none. With dry_run nothing is written; both say how many " +
+        "sections become overdue at once. One commit for all changes. " +
+        "Admins only, human-only.",
+      inputSchema: {
+        changes: z
+          .array(z.object({ type: z.string(), interval: z.string() }))
+          .min(1),
+        dry_run: z.boolean().optional(),
+      },
+    },
+    async (args) => {
+      try {
+        const result = await setReviewIntervalsOp(
+          ctx.fs,
+          ctx.git,
+          ctx.author,
+          await safeIndex(ctx),
+          ctx.actor,
+          { changes: args.changes, ...(args.dry_run ? { dry_run: true } : {}) },
+        );
+        return ok(
+          `${result.overdue_now} section(s) become overdue at once` +
+            (result.commit ? `; commit ${result.commit}.` : "."),
+          { ...result },
         );
       } catch (err) {
         return fail(err);

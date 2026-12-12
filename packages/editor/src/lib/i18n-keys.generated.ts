@@ -1366,7 +1366,44 @@ export type Key =
   | "area.lastSeen"
   | "area.never"
   | "area.onlyYou"
-  | "area.onePerson";
+  | "area.onePerson"
+  | "sp.home"
+  | "sp.homeWhy"
+  | "sp.homeOpen"
+  | "sp.title"
+  | "sp.lead"
+  | "sp.empty"
+  | "sp.mayBeOutdatedBy"
+  | "sp.when"
+  | "sp.mine"
+  | "sp.supersede"
+  | "sp.dismiss"
+  | "sp.openOlder"
+  | "sp.openNew"
+  | "sp.close"
+  | "sp.failed"
+  | "sp.noRel"
+  | "sp.mark"
+  | "sp.markHint"
+  | "sp.daysTitle"
+  | "sp.daysText"
+  | "sp.daysSave"
+  | "sp.daysSaved"
+  | "sp.daysFailed"
+  | "sp.daysNow"
+  | "srv.staleness_not_open"
+  | "srv.staleness_days_invalid"
+  | "sp.resembles"
+  | "sp.notYours"
+  | "ri.label"
+  | "ri.hint"
+  | "ri.check"
+  | "ri.overdue"
+  | "ri.save"
+  | "ri.discard"
+  | "ri.saved"
+  | "ri.failed"
+  | "srv.review_interval_invalid";
 
 export interface ParamMap {
   "ax.curateNone": { term: string | number };
@@ -1917,6 +1954,14 @@ export interface ParamMap {
   "area.unusedTitle": { days: string | number };
   "area.unusedNone": { total: string | number };
   "area.lastSeen": { date: string | number; days: string | number };
+  "sp.home": { count: number };
+  "sp.lead": { days: string | number };
+  "sp.when": { date: string | number };
+  "sp.daysSaved": { days: string | number };
+  "sp.daysNow": { days: string | number };
+  "ri.label": { kind: string | number };
+  "ri.overdue": { count: number };
+  "srv.review_interval_invalid": { interval: string | number };
 }
 
 export type Params<K extends Key> = K extends keyof ParamMap

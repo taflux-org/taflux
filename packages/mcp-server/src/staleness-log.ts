@@ -1,4 +1,4 @@
-import { appendFile, mkdir } from "node:fs/promises";
+import { appendFile, mkdir, readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 
 import { FileAuditLog } from "./audit.js";
@@ -26,8 +26,26 @@ export interface StalenessEntry {
   by: string;
 }
 
+/**
+ * A decision on a proposal (ADR 0080): «not outdated» (dismissed) or
+ * «superseded» (the edge was set). The proposal leaves the list for all.
+ */
+export interface StalenessSettlement {
+  kind: "settled";
+  at: string;
+  /** The new section's id and the older one's: the proposal's key. */
+  section_id: string;
+  candidate_section_id: string;
+  outcome: "dismissed" | "superseded";
+  by: string;
+}
+
+export type StalenessLine = StalenessEntry | StalenessSettlement;
+
 export interface StalenessLogPort {
-  append(entry: StalenessEntry): Promise<void>;
+  append(entry: StalenessLine): Promise<void>;
+  /** Every line of the months from `since` on, oldest first. */
+  read?(since: string): Promise<StalenessLine[]>;
 }
 
 export const STALENESS_DIR = ".taflux/staleness";
@@ -38,7 +56,31 @@ export class FileStalenessLog implements StalenessLogPort {
 
   constructor(private readonly root: string) {}
 
-  async append(entry: StalenessEntry): Promise<void> {
+  async read(since: string): Promise<StalenessLine[]> {
+    const dir = join(this.root, STALENESS_DIR);
+    let names: string[];
+    try {
+      names = await readdir(dir);
+    } catch {
+      return [];
+    }
+    const out: StalenessLine[] = [];
+    for (const name of names.filter((n) => /^\d{4}-\d{2}\.jsonl$/.test(n)).sort()) {
+      // A month file before the month of `since` holds nothing newer.
+      if (name.slice(0, 7) < since.slice(0, 7)) continue;
+      for (const line of (await readFile(join(dir, name), "utf8")).split("\n")) {
+        if (!line.trim()) continue;
+        try {
+          out.push(JSON.parse(line) as StalenessLine);
+        } catch {
+          // A torn last line (a crash while writing) is skipped.
+        }
+      }
+    }
+    return out;
+  }
+
+  async append(entry: StalenessLine): Promise<void> {
     try {
       const dir = join(this.root, STALENESS_DIR);
       await mkdir(dir, { recursive: true });

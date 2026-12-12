@@ -84,6 +84,8 @@ import { RelationGroup, RelationsPanel } from "./RelationsPanel.js";
 import { UnaddressedPanel } from "./UnaddressedPanel.js";
 import { QuarantineDetail } from "./QuarantinePanel.js";
 import { useAreaDisplay } from "../lib/area-display.js";
+import { StalenessBox } from "./StalenessProposals.js";
+import type { Staleness, StalenessItem } from "../lib/use-staleness.js";
 
 /**
  * A note: every section rendered as reading text, exactly one of them in work
@@ -137,6 +139,13 @@ export interface NotePanelProps {
    * work, where «Confirm» stood).
    */
   waitingIds?: ReadonlySet<string>;
+  /**
+   * The list «maybe outdated» (ADR 0080): an older section in it carries
+   * the hint in its line; the hint opens the box with the decision.
+   */
+  staleness?: Staleness;
+  /** After a decision there: the list and the start page ask again. */
+  onStaleDecided?: () => void;
   /**
    * The queue rows of the waiting sections, by id, in every view: their
    * category gives the label in the line and the counts at the top.
@@ -798,6 +807,11 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
                 section={s}
                 rights={rights}
                 waiting={windowInput.waiting.has(s.id)}
+                staleItems={
+                  props.staleness?.items.filter((i) => i.older.section_id === s.id) ?? []
+                }
+                staleRel={props.staleness?.rel ?? null}
+                onStaleDecided={() => props.onStaleDecided?.()}
                 {...(props.waitingRows?.[s.id]
                   ? { row: props.waitingRows[s.id] }
                   : {})}
@@ -1074,6 +1088,9 @@ export interface Deviation {
   warn: boolean;
   /** What the value means, as a tooltip. */
   hint?: string;
+  /** A hint that opens something below the line (ADR 0080). */
+  onClick?: () => void;
+  open?: boolean;
 }
 
 /** `useDeviations` without React, for tests. */
@@ -1386,6 +1403,10 @@ function RestingSection(props: {
   onTake: () => void;
   /** Waits for review. */
   waiting: boolean;
+  /** Newer sections that may make it outdated (ADR 0080). */
+  staleItems: StalenessItem[];
+  staleRel: string | null;
+  onStaleDecided: () => void;
   /** Its queue row, for the label (category) and the reason. */
   row?: Row;
   /** Touched by an open contradiction: marked red, «Resolve…» for «Confirm». */
@@ -1435,12 +1456,26 @@ function RestingSection(props: {
   const mayChange = props.rights.mayChange;
   const block = props.waiting || props.contradicted;
   const openBlock = block && props.expanded;
-  const deviations = useDeviations(
+  const listed = useDeviations(
     section,
     props.base,
     // In the own area «not confirmed» asks for nothing (ADR 0078).
     block || props.justConfirmed || props.rights.ownArea === true,
   );
+  const [staleOpen, setStaleOpen] = useState(false);
+  const deviations: Deviation[] =
+    props.staleItems.length > 0
+      ? [
+          ...listed,
+          {
+            text: t("sp.mark"),
+            warn: true,
+            hint: t("sp.markHint"),
+            onClick: () => setStaleOpen((o) => !o),
+            open: staleOpen,
+          },
+        ]
+      : listed;
   const card = useRef<HTMLElement>(null);
   const text = useRef<HTMLDivElement>(null);
   const pressed = useRef<{ x: number; y: number } | null>(null);
@@ -1572,7 +1607,19 @@ function RestingSection(props: {
         {deviations.map((d, i) => (
           <span key={d.text} className={d.warn ? "w" : ""}>
             {i || superseded || label || props.justConfirmed ? " · " : ""}
-            <span {...(d.hint ? { title: d.hint } : {})}>{d.text}</span>
+            {d.onClick ? (
+              <button
+                type="button"
+                className="linkish dhint"
+                aria-expanded={d.open === true}
+                {...(d.hint ? { title: d.hint } : {})}
+                onClick={d.onClick}
+              >
+                {d.text} {d.open ? "▾" : "▸"}
+              </button>
+            ) : (
+              <span {...(d.hint ? { title: d.hint } : {})}>{d.text}</span>
+            )}
           </span>
         ))}
         {props.edges.length > 0 && (
@@ -1597,6 +1644,18 @@ function RestingSection(props: {
           {t("rb.details")} {props.expanded ? "▾" : "▸"}
         </button>
       </div>
+      {staleOpen && props.staleItems.length > 0 && (
+        <StalenessBox
+          adapter={props.adapter}
+          items={props.staleItems}
+          rel={props.staleRel}
+          onDecided={() => {
+            setStaleOpen(false);
+            props.onStaleDecided();
+          }}
+          onOpen={(file, id) => props.onJump?.(file, id)}
+        />
+      )}
       {props.expanded && (
         <div className="rdetails" id={detailsId}>
           <MetaLines

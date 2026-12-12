@@ -146,8 +146,10 @@ describe("the CI assurances", () => {
     // recompute_vectors (ADR 0064); 63 since
     // list_operational_notices and mark_operational_notice_done (ADR 0065, same day);
     // 64 since similar_sections (ADR 0075); 66 since create_my_area and
-    // list_unused_areas (ADR 0078).
-    expect(names).toHaveLength(66);
+    // list_unused_areas (ADR 0078); 69 since list_staleness_proposals,
+    // settle_staleness_proposal and set_staleness_list_days (ADR 0080); 70
+    // since set_review_intervals (ADR 0081).
+    expect(names).toHaveLength(70);
   });
 });
 
