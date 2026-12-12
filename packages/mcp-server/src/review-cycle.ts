@@ -8,6 +8,7 @@ import type {
 import type { AuditPort } from "./audit.js";
 import { reviewCycleOp, type ReviewCycleResult } from "./operations/runs.js";
 import type { WriteLock } from "./write-lock.js";
+import { msUntil } from "./clock-time.js";
 
 /**
  * The rolling review cycle as a running thing
@@ -66,14 +67,9 @@ export function reviewCycleSettings(
   return { enabled: raw === "on", at, cap };
 }
 
-/** Milliseconds from `now` to the next «HH:MM» in the local time zone. */
-export function msUntil(at: string, now: Date): number {
-  const [h, m] = at.split(":").map(Number) as [number, number];
-  const next = new Date(now);
-  next.setHours(h, m, 0, 0);
-  if (next.getTime() <= now.getTime()) next.setDate(next.getDate() + 1);
-  return next.getTime() - now.getTime();
-}
+// In a module of its own so that git-maintenance.ts can use it without
+// importing the write path (git-adapter.ts imports git-maintenance.ts).
+export { msUntil } from "./clock-time.js";
 
 export interface ReviewCycleDeps {
   fs: FileSystemPort;

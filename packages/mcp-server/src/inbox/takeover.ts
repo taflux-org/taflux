@@ -1,5 +1,6 @@
 import { execFile } from "node:child_process";
 import { existsSync, mkdirSync } from "node:fs";
+import { rm } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { promisify } from "node:util";
 import {
@@ -35,6 +36,12 @@ import { parseForWrite } from "../operations/notes.js";
 import { finalizeWrite, loadVocabulary } from "../operations/write-path.js";
 import type { WriteLock } from "../write-lock.js";
 import type { Directory } from "../directory.js";
+import {
+  assertRemoteSource,
+  downloadInboxBundle,
+  isRemoteSource,
+  requireToken,
+} from "./transfer.js";
 import { isRemovablePath } from "./inbox-repo.js";
 import { validProposal } from "./proposals.js";
 
@@ -71,8 +78,13 @@ const run = promisify(execFile);
 export interface InboxSource {
   /** The trust space whose inbox this is (TAFLUX_INBOX_SOURCES). */
   name: string;
-  /** The inbox repository, mounted read-only. */
+  /**
+   * The inbox repository, mounted read-only (Compose on one host), or the
+   * address of the cloud endpoint's `GET /inbox/bundle` (ADR 0083).
+   */
   source: string;
+  /** For an address: TAFLUX_INBOX_FETCH_TOKEN_<NAME>. */
+  token?: string;
 }
 
 export interface TakeoverOptions {
@@ -132,6 +144,38 @@ export function parseInboxSources(value: string | undefined): InboxSource[] {
     }
     return { name: m[1]!, source: m[2]! };
   });
+}
+
+/**
+ * `TAFLUX_INBOX_SOURCES` with the token of each source fetched over the
+ * network (`TAFLUX_INBOX_FETCH_TOKEN_<NAME>`, ADR 0083). Fail-closed: an
+ * address without TLS to another host, or without a token of its own,
+ * refuses the start. The token only reads the inbox; removing files needs
+ * the index service's token, which the editor backend does not have.
+ */
+export function inboxSourcesFromEnv(env: NodeJS.ProcessEnv): InboxSource[] {
+  return parseInboxSources(env["TAFLUX_INBOX_SOURCES"]).map((src) => {
+    if (!isRemoteSource(src.source)) return src;
+    assertRemoteSource(src.source, "TAFLUX_INBOX_SOURCES");
+    const key = `TAFLUX_INBOX_FETCH_TOKEN_${src.name.toUpperCase().replace(/[^A-Z0-9]/g, "_")}`;
+    return {
+      ...src,
+      token: requireToken(env[key], key, `the inbox source "${src.name}" as an address`),
+    };
+  });
+}
+
+/** `TAFLUX_INBOX_POLL_SECONDS`: how often the inboxes are asked; default 10. */
+export function inboxPollSeconds(env: NodeJS.ProcessEnv): number {
+  const raw = env["TAFLUX_INBOX_POLL_SECONDS"]?.trim();
+  if (!raw) return 10;
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < 1 || n > 3600) {
+    throw new Error(
+      `TAFLUX_INBOX_POLL_SECONDS must be a whole number from 1 to 3600, not "${raw}". Refusing to start.`,
+    );
+  }
+  return n;
 }
 
 export class InboxTakeover {
@@ -199,13 +243,60 @@ export class InboxTakeover {
     );
   }
 
-  /** Fetches the inbox's HEAD; false while it has no commit. */
-  private async fetch(src: InboxSource): Promise<boolean> {
-    const copy = this.copyOf(src.name);
+  /** The own bare copy of an inbox, created on first use. */
+  private async ensureCopy(name: string): Promise<void> {
+    const copy = this.copyOf(name);
     if (!existsSync(copy)) {
       mkdirSync(copy, { recursive: true });
       await run("git", ["init", "--bare", "--quiet", copy]);
     }
+  }
+
+  /**
+   * From the cloud endpoint on its own host (ADR 0083): the commits after
+   * the copy's newest, as a `git bundle`. `git bundle verify` checks the
+   * file against the copy before anything is fetched from it; a file that
+   * fails is not read. False while neither side has a commit.
+   */
+  private async fetchRemote(src: InboxSource): Promise<boolean> {
+    await this.ensureCopy(src.name);
+    const have = await this.copyGit(src.name, [
+      "rev-parse",
+      "--verify",
+      "-q",
+      "refs/inbox/head",
+    ])
+      .then((r) => r.stdout.trim())
+      .catch(() => "");
+    const file = join(resolve(this.opts.copyDir), `${src.name}.bundle`);
+    const got = await downloadInboxBundle(
+      src.source,
+      src.token ?? "",
+      have || undefined,
+      file,
+    );
+    if (got === "none") return have !== "";
+    try {
+      await this.copyGit(src.name, ["bundle", "verify", file]);
+      await this.copyGit(src.name, [
+        "-c",
+        "protocol.file.allow=always",
+        "fetch",
+        "--quiet",
+        "--no-tags",
+        file,
+        "+HEAD:refs/inbox/head",
+      ]);
+    } finally {
+      await rm(file, { force: true });
+    }
+    return true;
+  }
+
+  /** Fetches the inbox's HEAD; false while it has no commit. */
+  private async fetch(src: InboxSource): Promise<boolean> {
+    if (isRemoteSource(src.source)) return this.fetchRemote(src);
+    await this.ensureCopy(src.name);
     const source = resolve(src.source);
     if (
       !existsSync(join(source, ".git")) &&

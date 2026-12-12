@@ -26,6 +26,7 @@ soon as it is covered in an ADR or a commit. (only the reference to the ADR is k
 | 4 | Protection zones: separate knowledge bases, joint queries | Decided in large part. It changes the indexer and the endpoints that steps 1 to 3 change first, and reuses the HTTPS transfers of step 3. Medium. |
 | 5 | Personal area | A feature on top of step 1, with no gain in security; therefore after the deployment steps. |
 | 6 | Limit the growth of file headers | Becomes a problem only after years of confirmations. It changes the check before each commit, a safety-critical place. |
+| 7 | Edge proposals by the user's AI, at night | An idea to work out first; it replaces the staleness proposals of ADR 0079 and 0080 only once it has proved itself. |
 
 ### 1. Partition the search by reader circle
 
@@ -37,24 +38,11 @@ Decided in [ADR 0074](docs/adr/0074-edge-ends-and-section-lookups-read-only-thei
 
 ### 3. Cloud endpoint on a host of its own
 
-The cloud endpoint, its database and its gateway move to a separate host
-in a DMZ. The firewall allows only connections opened from inside. Decided:
-
-- The endpoint hands out the new commits of its inbox as a `git bundle`
-  file over HTTPS with a token; the editor backend checks the file with
-  `git bundle verify` before it fetches from it. No SSH daemon on the DMZ
-  host.
-- The indexer pulls the count requests (how many sections a search
-  withheld) over HTTPS. The endpoint's database stays read-only.
-- The endpoint checks tokens against an identity provider it reaches
-  outward. TLS on every connection.
-- A model server on the DMZ host only for endpoints that read. First a
-  throwaway test: does a write-only endpoint call the model at all?
-- One trust space per DMZ endpoint.
-- Proof of separation: a probe from the DMZ host against the inside, and a
-  check of the exported firewall rules.
-
-Next: ADR, GitHub issues, build; rollout with Ansible.
+Decided in [ADR 0083](docs/adr/0083-cloud-endpoint-on-a-host-of-its-own-inside-fetches-over-https.md)
+(transfers over HTTPS, no model for a write-only endpoint) and
+[ADR 0084](docs/adr/0084-hosts-set-up-with-compose-cloud-init-and-scripts.md)
+(setting up the hosts). Still to build: the scripts, cloud-init files and
+hardened Compose files of ADR 0084.
 
 ### 4. Protection zones: separate knowledge bases, joint queries
 
@@ -95,21 +83,20 @@ Built: [ADR 0078](docs/adr/0078-my-area-a-bundle-read-by-one-person.md).
 
 Decided in [ADR 0082](docs/adr/0082-confirmation-list-keeps-only-entries-a-fixed-rule-selects.md).
 
+### 7. Edge proposals by the user's AI, at night
+
+The user's AI client proposes edges with their type (supersedes, refines,
+concerns, contradicts) at night; a human decides. Draft in German, with
+the open questions:
+[`docs/entwurf/kantenvorschlaege-durch-ki.md`](docs/entwurf/kantenvorschlaege-durch-ki.md).
+
 ## Smaller open items
 
 - **Baseline measurement:** 100 bundles × 10 000 notes, as a further data
   point next to the 1 000 000-note measurement (about 46 GB of disk). Best
   before step 1.
-- **Load test leaves servers running:** `write.load.ts` starts the server
-  through `node_modules/.bin/tsx` and stops only that launcher. Start the
-  server with `node --import tsx`; check other tests that start servers
-  the same way.
 - **`/dev/shm` of the database container is 64 MB:** building an HNSW
   index in parallel needs more. Check `shm_size` for full passes.
-- **Nightly git maintenance:** today git packs its objects after commits on
-  its own (`git maintenance run --auto`), in the middle of the work. A
-  nightly run (commit-graph with path filters, incremental repack) with
-  automatic maintenance switched off.
 
 ## Ideas, not planned
 
