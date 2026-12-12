@@ -1234,7 +1234,7 @@
   "srv.sidecar_present": "Begleitdateien (*.meta.yaml) gibt es nicht mehr; der Zustand steht im Kopf der Datei. Gefunden: {files}",
   "srv.authorship_human": "Eine menschliche Bestätigung für «{section}» in {file} entsteht nur beim Bestätigen in der App, nicht auf diesem Weg.",
   "srv.authorship_process": "Ein Prozess-Eintrag für «{section}» in {file} entsteht nur in einem internen Lauf.",
-  "srv.authorship_removed": "Bestätigungen von «{section}» in {file} werden nur ergänzt, nie entfernt oder geändert.",
+  "srv.authorship_removed": "Die Bestätigungen von «{section}» in {file} weichen von dem ab, was die feste Regel behält. Ältere Bestätigungen fallen nur nach dieser Regel weg.",
   "srv.authorship_last_change": "«{section}» in {file}: Die Angabe, wer zuletzt geändert hat, darf nur die Person dieser Änderung nennen.",
   "fd.open": "Datei…",
   "fd.title": "Diese Datei: Titel und Vorgaben",

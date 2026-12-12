@@ -162,6 +162,13 @@ export {
 } from "./derive.js";
 
 export {
+  compactVerified,
+  compactSectionVerified,
+  compactNoteVerified,
+  NEWEST_HUMAN_KEPT,
+} from "./verified-compaction.js";
+
+export {
   confirmSection,
   leaveQuarantine,
   appendProcessVerification,

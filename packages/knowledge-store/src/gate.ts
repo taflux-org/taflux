@@ -4,6 +4,7 @@ import type {
   NoteState,
   ParsedDocument,
   SectionState,
+  VerifiedEntry,
   Vocabulary,
 } from "./types.js";
 import { isOwner, isReviewInterval } from "./file-defaults.js";
@@ -34,6 +35,7 @@ import {
   readHeader,
 } from "./header.js";
 import { foldNote, isHumanActor, isProcessActor } from "./derive.js";
+import { compactVerified } from "./verified-compaction.js";
 import { CLASSIFICATION_ORDER } from "./trust-spaces.js";
 import { assertActor } from "./bundles.js";
 import { assertApprovalAuthorship, assertApprovalForm } from "./approval.js";
@@ -61,7 +63,8 @@ import {
  *  5. canonical form: parse + serialise gives the header byte for byte;
  *  6. derivations: the derived fields equal a recomputation;
  *  7. authorship: new `human:` entries only in a confirmation, new
- *     `process:` entries only in an internal run;
+ *     `process:` entries only in an internal run, `verified` exactly as
+ *     the fixed rule of ADR 0082 keeps it;
  *  8. bundle rules (membership, edge visibility).
  */
 
@@ -753,8 +756,10 @@ export interface Authorship {
  *
  *  - a new `human:` entry in `verified` only in a confirmation by a human;
  *  - a new `process:` entry only in an internal run;
- *  - `verified` is append-only for sections that still exist — removing an
- *    entry would rewrite who vouched for what;
+ *  - `verified` holds exactly the entries the fixed rule selects from the
+ *    list before plus this write's new entries (ADR 0082). Any other
+ *    removal would rewrite who vouched for what; keeping an entry the rule
+ *    drops would let a writer choose which history stays visible;
  *  - a new or changed `classification_confirmed_at` only from a human.
  */
 export function assertAuthorship(
@@ -797,6 +802,7 @@ export function assertAuthorship(
         );
       }
     }
+    assertVerifiedCompacted(file, s.id, old?.verified ?? [], s.verified ?? []);
     // `last_change` names who changed the content (ADR 0020). The server
     // writes it; a write may set it only to its own person, or drop it.
     // Without this, a write could hand authorship to someone else and so
@@ -817,17 +823,6 @@ export function assertAuthorship(
       );
     }
     if (old) {
-      const nowKeys = new Set(
-        (s.verified ?? []).map((v) => `${v.by}|${v.at}|${v.hash}`),
-      );
-      for (const k of oldKeys) {
-        if (!nowKeys.has(k)) {
-          throw new WriteRuleError(
-            `authorship: ${file}#${s.id} loses a verified entry; the list is append-only`,
-            { reason: "authorship_removed", params: { file, section: s.id } },
-          );
-        }
-      }
       if (
         s.classification_confirmed_at !== undefined &&
         s.classification_confirmed_at !== old.classification_confirmed_at &&
@@ -845,6 +840,44 @@ export function assertAuthorship(
       throw new WriteRuleError(
         `authorship: ${file}#${s.id}: classification_confirmed_at is set only by a human`,
         { reason: "authorship_human", params: { file, section: s.id } },
+      );
+    }
+  }
+}
+
+/**
+ * Stage 7, the list `verified` (rule 5 in ADR 0082): the written list is exactly what
+ * `compactVerified` selects from the list before the write plus the entries
+ * new in this write. Fail-closed: refuses a list that lost an entry the rule
+ * keeps, and one that holds an entry the rule drops. Compared as sets of
+ * entries; the order is not part of the rule. An entry dropped earlier
+ * cannot come back unnoticed: it is new to this write and so falls under
+ * the human and process checks above.
+ */
+function assertVerifiedCompacted(
+  file: string,
+  section: string,
+  before: readonly VerifiedEntry[],
+  after: readonly VerifiedEntry[],
+): void {
+  const key = (v: VerifiedEntry): string => `${v.by}|${v.at}|${v.hash}`;
+  const beforeKeys = new Set(before.map(key));
+  const added = after.filter((v) => !beforeKeys.has(key(v)));
+  const expected = new Set(compactVerified([...before, ...added]).map(key));
+  const written = new Set(after.map(key));
+  for (const k of expected) {
+    if (!written.has(k)) {
+      throw new WriteRuleError(
+        `authorship: ${file}#${section} loses a verified entry the fixed rule keeps (ADR 0082)`,
+        { reason: "authorship_removed", params: { file, section } },
+      );
+    }
+  }
+  for (const k of written) {
+    if (!expected.has(k)) {
+      throw new WriteRuleError(
+        `authorship: ${file}#${section} keeps a verified entry the fixed rule drops (ADR 0082)`,
+        { reason: "authorship_removed", params: { file, section } },
       );
     }
   }

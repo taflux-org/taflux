@@ -1234,7 +1234,7 @@
   "srv.sidecar_present": "Les fichiers annexes (*.meta.yaml) n'existent plus ; l'état se trouve dans l'en-tête du fichier. Trouvés : {files}",
   "srv.authorship_human": "Une confirmation humaine pour « {section} » dans {file} n'est écrite qu'en confirmant dans l'app, pas par cette voie.",
   "srv.authorship_process": "Une entrée de processus pour « {section} » dans {file} n'est écrite que par une exécution interne.",
-  "srv.authorship_removed": "Les confirmations de « {section} » dans {file} sont seulement ajoutées, jamais supprimées ni modifiées.",
+  "srv.authorship_removed": "Les confirmations de « {section} » dans {file} ne correspondent pas à celles que la règle fixe conserve. Les confirmations plus anciennes ne sont retirées que selon cette règle.",
   "srv.authorship_last_change": "« {section} » dans {file} : l’indication de qui a modifié en dernier ne peut nommer que la personne de cette modification.",
   "fd.open": "Fichier…",
   "fd.title": "Ce fichier : titre et valeurs par défaut",
