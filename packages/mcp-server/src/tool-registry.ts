@@ -595,6 +595,21 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
     { reads: true, writes: true, worktree: true, human_only: true },
   ),
   cap(
+    "create_my_area",
+    { args: [], output: "structure" },
+    {
+      reads: true,
+      writes: true,
+      worktree: true,
+      human_only: true,
+    },
+  ),
+  cap(
+    "list_unused_areas",
+    { args: [], output: "structure" },
+    { reads: true, human_only: true },
+  ),
+  cap(
     "create_bundle",
     { args: [], output: "structure" },
     {

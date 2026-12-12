@@ -145,8 +145,9 @@ describe("the CI assurances", () => {
     // list_lapsed_exceptions (E3a); 61 since check_bundle and
     // recompute_vectors (ADR 0064); 63 since
     // list_operational_notices and mark_operational_notice_done (ADR 0065, same day);
-    // 64 since similar_sections (ADR 0075).
-    expect(names).toHaveLength(64);
+    // 64 since similar_sections (ADR 0075); 66 since create_my_area and
+    // list_unused_areas (ADR 0078).
+    expect(names).toHaveLength(66);
   });
 });
 

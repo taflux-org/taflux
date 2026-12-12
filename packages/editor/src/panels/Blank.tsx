@@ -97,4 +97,5 @@ const EMPTY_TEXT: Record<Context, [title: EmptyTextKey, sub: EmptyTextKey]> = {
   current: ["blank.none", "blank.noneSub"],
   review: ["blank.review", "blank.reviewSub"],
   quarantine: ["blank.quar", "blank.quarSub"],
+  mine: ["blank.none", "blank.noneSub"],
 };

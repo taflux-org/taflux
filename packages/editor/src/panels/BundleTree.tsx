@@ -5,6 +5,7 @@ import { useI18n, type I18n } from "../lib/i18n.js";
 import { newFolderNameProblem } from "../lib/names.js";
 import { BundleMaintenance, type BundleCheckShown } from "./BundleMaintenance.js";
 import { useIsAdmin } from "../lib/bundle-rights.js";
+import { useAreaDisplay } from "../lib/area-display.js";
 
 /**
  * The bundle tree and the inbox.
@@ -119,6 +120,7 @@ export function bundleTreeRows(
 export function BundleTree(props: BundleTreeProps): JSX.Element {
   const { adapter, onToast } = props;
   const { t, tx } = useI18n();
+  const show = useAreaDisplay(adapter);
   const [bundles, setBundles] = useState<BundleNode[]>([]);
   const [plainFolders, setPlainFolders] = useState<string[]>([]);
   const [treeWarnings, setTreeWarnings] = useState<string[]>([]);
@@ -218,7 +220,7 @@ export function BundleTree(props: BundleTreeProps): JSX.Element {
             <span className="ns-mark" title={t("bt.isBundle")}>
               ◆
             </span>
-            <span className="ns-path">{row.path || t("bt.root")}</span>
+            <span className="ns-path">{show.place(row.path) || t("bt.root")}</span>
             {/* No count where the person may not read: an admin sees the
                 bundle, not what is in it. */}
             {row.bundle.notes !== undefined ? (
@@ -236,7 +238,7 @@ export function BundleTree(props: BundleTreeProps): JSX.Element {
                   : t("bt.inherited")
               }
             >
-              {row.bundle.readers.join(", ")}
+              {show.readers(row.bundle.readers)}
               {row.bundle.readers_declared ? "" : t("bt.inheritedMark")}
             </span>
             <button

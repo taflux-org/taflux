@@ -918,11 +918,15 @@ describe("M4 — the actor filter, not a second protocol", () => {
     // The tools offered to people only: quarantine, review, filing,
     // contradictions and exceptions, accountability, the editor's lists from
     // the directory, the checks, the operational notices and the similar
-    // sections of the panel «Zusammenhang» (ADR 0075); the expectations below
-    // name the ones an agent must not see.
-    expect(humanTools).toHaveLength(63);
+    // sections of the panel «Zusammenhang» (ADR 0075), the own area and
+    // the areas without a sign-in (ADR 0078); the expectations below name
+    // the ones an agent must not see.
+    expect(humanTools).toHaveLength(65);
     expect(humanTools).toContain("similar_sections");
     expect(agentTools).not.toContain("similar_sections");
+    expect(humanTools).toContain("create_my_area");
+    expect(agentTools).not.toContain("create_my_area");
+    expect(agentTools).not.toContain("list_unused_areas");
     expect(agentTools).not.toContain("list_operational_notices");
     expect(agentTools).not.toContain("mark_operational_notice_done");
     expect(agentTools).not.toContain("check_bundle");

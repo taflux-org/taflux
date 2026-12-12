@@ -32,6 +32,8 @@ export interface BlockCount {
 
 export interface ResultListProps {
   ctx: Context;
+  /** How a folder or file is shown: the own area as «My area» (ADR 0078). */
+  place?: (path: string) => string;
   rows: Row[];
   quarantine: QuarantineItem[];
   /** `file#id` of the open row. */
@@ -368,6 +370,7 @@ function BlockHeading(props: { label: string; count: BlockCount }): JSX.Element 
 
 function SectionRows(props: ResultListProps): JSX.Element {
   const { t, valueLabel } = useI18n();
+  const place = props.place ?? ((p: string) => p);
 
   if (props.rows.length === 0) {
     return <div className="empty-list">{t("list.empty")}</div>;
@@ -411,7 +414,7 @@ function SectionRows(props: ResultListProps): JSX.Element {
             <button
               className="grp"
               onClick={() => props.onSelect(g.file, g.rows[0]!.id)}
-              title={g.file}
+              title={place(g.file)}
             >
               {/* No title of its own: said, with the file's name beside
                   it to tell the note apart. */}
@@ -419,13 +422,13 @@ function SectionRows(props: ResultListProps): JSX.Element {
                 <>
                   <b className="untitled">{t("note.untitled")}</b>
                   <span className="gp">
-                    {g.folder}/{g.file.split("/").pop()}
+                    {place(`${g.folder}/${g.file.split("/").pop()}`)}
                   </span>
                 </>
               ) : (
                 <>
                   <b>{g.title}</b>
-                  <span className="gp">{g.folder}</span>
+                  <span className="gp">{place(g.folder)}</span>
                 </>
               )}
             </button>

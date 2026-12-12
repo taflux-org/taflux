@@ -24,7 +24,7 @@ import {
 import { BundleFileSystem } from "./fs-adapter.js";
 import { SystemGit } from "./git-adapter.js";
 import { registerTools, makeSpaceIndexes } from "./tools.js";
-import type { ToolContext } from "./tools/context.js";
+import type { SignInActivityPort, ToolContext } from "./tools/context.js";
 import { resolveProfile, type EndpointProfile } from "./tool-registry.js";
 import { DeliveryLog } from "./delivery.js";
 import { FileAuditLog, FilePersonAuditLog } from "./audit.js";
@@ -62,6 +62,7 @@ import {
 } from "./auth/protected-resource.js";
 
 import { SERVER_VERSION } from "./version.js";
+import { FileStalenessLog } from "./staleness-log.js";
 
 const SERVER_NAME = "taflux";
 
@@ -88,6 +89,11 @@ export interface Config {
    * buildServer refuses otherwise).
    */
   currentPerson?: () => Person | undefined;
+  /**
+   * When each person last signed in (http.ts, from the sign-in database);
+   * for the list of areas without a sign-in (ADR 0078).
+   */
+  signInActivity?: SignInActivityPort;
   /**
    * The trust space this endpoint serves, by name from
    * `schema/trust-spaces.md`. Like the actor it is fixed at startup, never
@@ -624,6 +630,8 @@ export function buildServer(config: Config): McpServer {
     deliveries: new DeliveryLog(),
     audit,
     personAudit: new FilePersonAuditLog(root),
+    stalenessLog: new FileStalenessLog(root),
+    ...(config.signInActivity ? { signInActivity: config.signInActivity } : {}),
     bundleRoot: folderless ? root : config.bundleRoot,
     // Shared by every server of this root in this process (one per HTTP
     // session) and, through its lock file, with the other endpoints.

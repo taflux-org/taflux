@@ -1124,6 +1124,10 @@ Das entspricht auch dem, was das Format selbst tut: ein Bundle darf ein Unterver
 
 **Ein Bundle wird dort aufgemacht, wo der Leserkreis wechselt**, nicht auf jeder Gliederungsebene. Ein Bundle je Ordner wäre unnötige Zersplitterung; jedes Bundle ist ein Repo-Kandidat.
 
+#### Mein Bereich: ein Leserkreis aus einer Person
+
+Ein Leserkreis kann auch eine einzelne Person nennen: `person:<id>` mit der unveränderlichen Kennung der Anmeldestelle, nicht der E-Mail-Adresse ([ADR 0078](adr/0078-my-area-a-bundle-read-by-one-person.md)). Keine Gruppe kann für eine Person einstehen: Eine Gruppe, deren Name mit `person:` beginnt, zählt für niemanden. So entsteht «Mein Bereich» — ein Bundle `bereiche/<id>/`, das nur diese Person liest, ändert und bestätigt. Es wird nur auf ihren Wunsch angelegt, einmal; ein Agent, der in ihrem Auftrag arbeitet, sieht es. Geschützt ist es nicht: Es gilt die werkzeugtiefe Grenze des nächsten Abschnitts. Teilen heisst, eine Notiz in ein Bundle mit grösserem Leserkreis zu verschieben. Bereiche, deren einzige Leserin sich `area_unused_days` lang (Vorgabe 365) nicht angemeldet hat, sieht der admin in einer Liste und entscheidet.
+
 #### Zwei Grenzen, die nicht dieselbe sind
 
 `readers` wird von taflux durchgesetzt — für Retrieval, Verweise und Suche. Das ist eine **werkzeugtiefe** Grenze. Es ist keine Git-Grenze: Wer das Repositorium klonen darf, liest jedes Bundle darin, samt Historie. **Hart ist allein der Repo-Schnitt.**

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Dialog } from "@ark-ui/react/dialog";
 import type { Adapter } from "../lib/adapter.js";
 import { BundleRoles } from "./BundleRoles.js";
+import { UnusedAreas } from "./MyArea.js";
 import { useIsAdmin } from "../lib/bundle-rights.js";
 import {
   LOCALES,
@@ -340,6 +341,9 @@ export function SettingsModal(props: SettingsModalProps): JSX.Element {
                 onToast={props.onToast}
                 onChanged={props.onChanged}
               />
+            )}
+            {cat === "people" && admin === true && (
+              <UnusedAreas adapter={props.adapter} />
             )}
             {cat === "review" && (
               <>

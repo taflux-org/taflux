@@ -2,6 +2,7 @@ import {
   TafluxError,
   exceptionStatusIndexed,
   readableBundlesFor,
+  isPersonEntry,
   type FileSystemPort,
   type Person,
   type Principal,
@@ -403,6 +404,25 @@ export function mixedOrder(
   return { order, compact: block1.length + block2.length };
 }
 
+/**
+ * The readable bundles a review may draw from: without the areas (ADR
+ * 0078). Their only reader keeps them herself; nothing there is put before
+ * her for review. A note moved out into a team bundle comes up there as
+ * any other.
+ */
+export function reviewable(
+  bundleMap: Awaited<ReturnType<typeof loadBundleMap>>,
+  readable: readonly string[],
+): string[] {
+  const areas = new Set(
+    bundleMap
+      .all()
+      .filter((b) => b.readers.length === 1 && isPersonEntry(b.readers[0]!))
+      .map((b) => b.bundle_id),
+  );
+  return readable.filter((id) => !areas.has(id));
+}
+
 export async function findSectionsOp(
   deps: FindDeps,
   args: FindArgs,
@@ -452,8 +472,8 @@ export async function findSectionsOp(
     const page = { words, offset, limit };
     ({ rows, total } =
       lists.head !== null && marker === lists.head
-        ? await reviewPageInDb(lists.store, bundleMap, readable, roles, args, page)
-        : await reviewPage(deps, lists.store, readable, roles, args, page));
+        ? await reviewPageInDb(lists.store, bundleMap, reviewable(bundleMap, readable), roles, args, page)
+        : await reviewPage(deps, lists.store, reviewable(bundleMap, readable), roles, args, page));
   } else {
     const implied = VIEW_IMPLIES[view];
     const reason = f.reason;
@@ -1114,9 +1134,10 @@ async function reviewCountsOf(
   behind: boolean,
 ): Promise<OverviewResult["review"]> {
   const all = [...bundleMap.all().map((b) => b.bundle_id), ""];
+  const toReview = reviewable(bundleMap, readable);
   if (!behind) {
     const [counts, candidates] = await Promise.all([
-      store.reviewCounts(readable, all, since),
+      store.reviewCounts(toReview, all, since),
       store.inboxCandidates(readable),
     ]);
     return {
@@ -1132,8 +1153,10 @@ async function reviewCountsOf(
   );
   const mayRead = new Set(readable);
   const ok = (f: string) => mayRead.has(bundleMap.bundleOf(f)?.bundle_id ?? "");
+  const mayReview = new Set(toReview);
+  const okReview = (f: string) => mayReview.has(bundleMap.bundleOf(f)?.bundle_id ?? "");
   return {
-    waiting: queue.items.filter((i) => ok(i.file)).length,
+    waiting: queue.items.filter((i) => okReview(i.file)).length,
     withheld_imports: queue.withheld_imports,
     inbox: queue.inbox.filter((i) => ok(i.file)).length,
   };

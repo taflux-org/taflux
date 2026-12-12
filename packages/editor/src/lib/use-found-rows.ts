@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { errorReason, type Adapter } from "./adapter.js";
 import type { PrecedenceBrief, Row } from "./corpus.js";
-import type { Context, ParsedQuery } from "./query.js";
+import { MY_AREA, type Context, type ParsedQuery } from "./query.js";
 import { loadSearchCacheMinutes } from "./preferences.js";
 import { cachedSearch, clearSearchCache, keepSearch } from "./search-cache.js";
 
@@ -146,8 +146,9 @@ export function useFoundRows(
   const args = useCallback(
     (offset: number, extra: Record<string, unknown> = {}) => ({
       words: JSON.parse(words) as string[],
-      filters: JSON.parse(filters) as ParsedQuery["filters"],
-      view,
+      filters: ownArea(view, JSON.parse(filters) as ParsedQuery["filters"]),
+      // «My area» is «All notes» in the own area (ADR 0078).
+      view: view === "mine" ? "all" : view,
       offset,
       limit: PAGE_SIZE,
       locale,
@@ -158,7 +159,9 @@ export function useFoundRows(
   );
 
   const byMeaning =
-    rank === "meaning" && words !== "[]" && (view === "all" || view === "current");
+    rank === "meaning" &&
+    words !== "[]" &&
+    (view === "all" || view === "current" || view === "mine");
   const baseKey = JSON.stringify([view, words, filters, cutoff, locale, byMeaning]);
   // «Gründlicher suchen» holds for the query it was asked for only: a new
   // word or filter searches the usual way again. Kept as the query it
@@ -315,4 +318,13 @@ export function useFoundRows(
     loadingMore,
     loadMore,
   };
+}
+
+/** In «My area», the folder filter `@mine` the server resolves (ADR 0078). */
+function ownArea(
+  view: Context,
+  filters: ParsedQuery["filters"],
+): ParsedQuery["filters"] {
+  if (view !== "mine") return filters;
+  return { ...filters, folder: [MY_AREA] };
 }

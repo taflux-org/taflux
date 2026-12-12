@@ -240,6 +240,14 @@ const VALUE_LABEL: Record<Locale, Record<string, string>> = {
   },
 };
 
+/** How the own area (`@mine`, ADR 0078) is written in the search field. */
+const MY_AREA_LABEL: Record<Locale, string> = {
+  "en-US": "@mine",
+  "de-CH": "@privat",
+  "fr-CH": "@prive",
+  "it-CH": "@privato",
+};
+
 /** Display forms of the canonical query keys, per locale; see `VALUE_LABEL`. */
 const KEY_LABEL: Record<Locale, Record<string, string>> = {
   "en-US": {},
@@ -518,6 +526,8 @@ export function makeI18n(locale: Locale, showCanonical = false): I18n {
     },
     valueLabel: (key, value) => {
       if (value === undefined || value === "") return "";
+      // `@mine` is MY_AREA in query.ts (which imports from here).
+      if (key === "folder" && value === "@mine") return MY_AREA_LABEL[locale];
       if (key === "kind" || key === "folder") return value;
       // The aliases are query spellings («nur_mensch»); on screen they read
       // as words («nur mensch»), as the untranslated fallback already did.

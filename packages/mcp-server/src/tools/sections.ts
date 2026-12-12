@@ -17,6 +17,7 @@ import {
   quarantineFor,
   type RegisterTool,
 } from "./result.js";
+import { inBackground } from "../staleness-log.js";
 
 /**
  * Creating sections, changing their state, deleting them and promoting
@@ -281,6 +282,26 @@ export function registerSectionTools(
           ctx.embedder,
           quarantineFor(ctx),
           ctx.person,
+          // A person does not wait for the staleness search: it runs after
+          // the answer and lands in the log (ADR 0079). An agent waits and
+          // gets it in the answer, as before.
+          ctx.actor === "human" && ctx.stalenessLog
+            ? (search) => {
+                const log = ctx.stalenessLog!;
+                const by = ctx.person?.id ?? ctx.actor;
+                inBackground(async () => {
+                  const p = await search();
+                  if (!p) return;
+                  await log.append({
+                    at: new Date().toISOString(),
+                    similar_to: p.similar_to,
+                    candidate_section_id: p.candidate_section_id,
+                    reason: p.reason,
+                    by,
+                  });
+                });
+              }
+            : undefined,
         );
         const text =
           `Created ${result.file}#${result.section_id} in commit ${result.commit}. ` +

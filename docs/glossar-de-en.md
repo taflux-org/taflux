@@ -168,6 +168,7 @@ mit Stand je Eintrag).
 | Gruppe | | Group | `groups` | aus dem IdP; `signin.who` |
 | Anmelden / Abmelden | | Sign in / Sign out | `sign-in`, OIDC | ADR 0011, 0051 |
 | Einzelperson | Modus «Einzelperson» | Single person | `TAFLUX_SINGLE_PERSON_*` | ADR 0016, 0051 |
+| Mein Bereich | persönlicher Bereich | My area | personal area, `person:<id>` | `ctx.myArea`, `create_my_area`, `list_unused_areas`; ADR 0078 |
 | Identity Provider | IdP | Identity Provider | `TAFLUX_OIDC_*` | ADR 0011, 0012 |
 | im Auftrag | | on behalf of | `agent-tokens`, acting rights | ADR 0011, 0051 |
 | Akteur | | Actor | `Actor` (`agent`/`human`) | `glossary.md`; `TAFLUX_ACTOR` |
