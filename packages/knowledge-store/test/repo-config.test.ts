@@ -66,3 +66,17 @@ describe("admins and the old operator (ADR 0014)", () => {
     expect(parseRepoConfig(md("admins: administration\n"))).toEqual({});
   });
 });
+
+// ADR 0085 took `staleness_list_days` out of schema/repo.md: the list it
+// set is gone, and its period lives in schema/edge-suggestions.md. A file
+// written before still loads, and the key is ignored, so that putting it
+// back does not look like a small, harmless extension.
+describe("staleness_list_days is no longer read (ADR 0085)", () => {
+  it("a file with the key loads; the key is ignored and not written back", () => {
+    const md = "---\ntype: schema\ncompany: Acme\nstaleness_list_days: 10\n---\n\n## Repository\n";
+    const config = parseRepoConfig(md);
+    expect(config.company).toBe("Acme");
+    expect(config).not.toHaveProperty("staleness_list_days");
+    expect(serializeRepoConfig(config, md)).not.toContain("staleness_list_days");
+  });
+});

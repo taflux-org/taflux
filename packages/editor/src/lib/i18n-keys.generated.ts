@@ -1367,34 +1367,6 @@ export type Key =
   | "area.never"
   | "area.onlyYou"
   | "area.onePerson"
-  | "sp.home"
-  | "sp.homeWhy"
-  | "sp.homeOpen"
-  | "sp.title"
-  | "sp.lead"
-  | "sp.empty"
-  | "sp.mayBeOutdatedBy"
-  | "sp.when"
-  | "sp.mine"
-  | "sp.supersede"
-  | "sp.dismiss"
-  | "sp.openOlder"
-  | "sp.openNew"
-  | "sp.close"
-  | "sp.failed"
-  | "sp.noRel"
-  | "sp.mark"
-  | "sp.markHint"
-  | "sp.daysTitle"
-  | "sp.daysText"
-  | "sp.daysSave"
-  | "sp.daysSaved"
-  | "sp.daysFailed"
-  | "sp.daysNow"
-  | "srv.staleness_not_open"
-  | "srv.staleness_days_invalid"
-  | "sp.resembles"
-  | "sp.notYours"
   | "ri.label"
   | "ri.hint"
   | "ri.check"
@@ -1403,7 +1375,49 @@ export type Key =
   | "ri.discard"
   | "ri.saved"
   | "ri.failed"
-  | "srv.review_interval_invalid";
+  | "srv.review_interval_invalid"
+  | "es.home"
+  | "es.homeWhy"
+  | "es.homeOpen"
+  | "es.title"
+  | "es.lead"
+  | "es.empty"
+  | "es.when"
+  | "es.reason"
+  | "es.accept"
+  | "es.reject"
+  | "es.openFrom"
+  | "es.openTo"
+  | "es.close"
+  | "es.failed"
+  | "es.mark"
+  | "es.markHint"
+  | "es.setTitle"
+  | "es.setText"
+  | "es.setOff"
+  | "es.setOn"
+  | "es.setError"
+  | "es.listDays"
+  | "es.quiet"
+  | "es.candidates"
+  | "es.across"
+  | "es.maxRun"
+  | "es.maxOpen"
+  | "es.groups"
+  | "es.relations"
+  | "es.bundles"
+  | "es.bundleOn"
+  | "es.bundleOwn"
+  | "es.instructions"
+  | "es.save"
+  | "es.saved"
+  | "es.saveFailed"
+  | "es.counts"
+  | "es.countLine"
+  | "es.noCounts"
+  | "srv.suggestion_not_open"
+  | "srv.suggestion_policy_invalid"
+  | "es.setOnNow";
 
 export interface ParamMap {
   "ax.curateNone": { term: string | number };
@@ -1954,14 +1968,21 @@ export interface ParamMap {
   "area.unusedTitle": { days: string | number };
   "area.unusedNone": { total: string | number };
   "area.lastSeen": { date: string | number; days: string | number };
-  "sp.home": { count: number };
-  "sp.lead": { days: string | number };
-  "sp.when": { date: string | number };
-  "sp.daysSaved": { days: string | number };
-  "sp.daysNow": { days: string | number };
   "ri.label": { kind: string | number };
   "ri.overdue": { count: number };
   "srv.review_interval_invalid": { interval: string | number };
+  "es.home": { count: number };
+  "es.lead": { days: string | number };
+  "es.when": { date: string | number };
+  "es.reason": { note: string | number };
+  "es.setError": { detail: string | number };
+  "es.counts": { days: string | number };
+  "es.countLine": {
+    rel: string | number;
+    accepted: string | number;
+    rejected: string | number;
+  };
+  "srv.suggestion_policy_invalid": { detail: string | number };
 }
 
 export type Params<K extends Key> = K extends keyof ParamMap

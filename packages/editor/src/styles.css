@@ -4283,7 +4283,8 @@ button.rel-item:hover {
    the note box of «Einordnen»; the two titles first, the buttons below. */
 .edge-proposals .ep-list,
 .exception-requests .ep-list,
-.lapsed-exceptions .ep-list {
+.lapsed-exceptions .ep-list,
+.suggestions .ep-list {
   list-style: none;
   margin: 8px 0 0;
   padding: 0;
@@ -4292,7 +4293,8 @@ button.rel-item:hover {
 }
 .edge-proposals .ep-item,
 .exception-requests .ep-item,
-.lapsed-exceptions .ep-item {
+.lapsed-exceptions .ep-item,
+.suggestions .ep-item {
   border: 1px solid var(--edge);
   border-left: 3px solid var(--edge-2);
   border-radius: 8px;
@@ -4369,4 +4371,43 @@ button.rel-item:hover {
 }
 .my-area-create p {
   margin: 6px 0;
+}
+
+/* The policy of edge suggestions in the settings (ADR 0085): one row per
+   limit, the edge types as check boxes, one block per bundle. */
+.policy-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 280px;
+  flex: 1;
+}
+.policy-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.policy-row > span {
+  min-width: 220px;
+  font-size: 12.5px;
+}
+.policy-row textarea {
+  flex: 1;
+  min-width: 240px;
+}
+.policy-check {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  margin-right: 10px;
+  font-size: 12.5px;
+}
+.policy-bundle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--edge);
 }

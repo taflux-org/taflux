@@ -4,6 +4,8 @@
 
 Accepted and decided by the user, 2026-12-12
 
+Superseded by [ADR 0085](0085-edge-suggestions-by-a-language-model-in-a-process-of-their-own.md).
+
 ## Context
 
 Since ADR 0079 the staleness search after a person's new section runs in

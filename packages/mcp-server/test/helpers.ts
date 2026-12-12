@@ -23,7 +23,6 @@ import {
 } from "@taflux/knowledge-store";
 
 import { buildServer } from "../src/server.js";
-import { stalenessSettled } from "../src/staleness-log.js";
 import { BundleFileSystem } from "../src/fs-adapter.js";
 import { loadRoleRegistry } from "../src/bundle-registry.js";
 import { runAttributed } from "../src/attribution.js";
@@ -152,7 +151,6 @@ export async function makeBundle(): Promise<Bundle> {
       await writeFile(join(root, rel), text, "utf8");
     },
     cleanup: async () => {
-      await stalenessSettled();
       await rm(root, { recursive: true, force: true });
     },
   };
@@ -201,9 +199,6 @@ export async function connect(root: string): Promise<{
     close: async () => {
       await client.close();
       await server.close();
-      // A person's staleness search runs after the answer (ADR 0079); it
-      // ends before a test deletes the folder.
-      await stalenessSettled();
     },
   };
 }
@@ -293,9 +288,6 @@ export async function connectAs(
     close: async () => {
       await client.close();
       await server.close();
-      // A person's staleness search runs after the answer (ADR 0079); it
-      // ends before a test deletes the folder.
-      await stalenessSettled();
     },
   };
 }

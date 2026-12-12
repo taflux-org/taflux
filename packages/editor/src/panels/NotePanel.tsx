@@ -84,8 +84,8 @@ import { RelationGroup, RelationsPanel } from "./RelationsPanel.js";
 import { UnaddressedPanel } from "./UnaddressedPanel.js";
 import { QuarantineDetail } from "./QuarantinePanel.js";
 import { useAreaDisplay } from "../lib/area-display.js";
-import { StalenessBox } from "./StalenessProposals.js";
-import type { Staleness, StalenessItem } from "../lib/use-staleness.js";
+import { EdgeSuggestionBox } from "./EdgeSuggestions.js";
+import type { EdgeSuggestionItem, EdgeSuggestions } from "../lib/use-edge-suggestions.js";
 
 /**
  * A note: every section rendered as reading text, exactly one of them in work
@@ -140,12 +140,13 @@ export interface NotePanelProps {
    */
   waitingIds?: ReadonlySet<string>;
   /**
-   * The list «maybe outdated» (ADR 0080): an older section in it carries
-   * the hint in its line; the hint opens the box with the decision.
+   * The edge suggestions the person may decide (ADR 0085): the section
+   * that would own the edge carries the hint in its line; the hint opens
+   * the box with the decision.
    */
-  staleness?: Staleness;
+  suggestions?: EdgeSuggestions;
   /** After a decision there: the list and the start page ask again. */
-  onStaleDecided?: () => void;
+  onSuggestionDecided?: () => void;
   /**
    * The queue rows of the waiting sections, by id, in every view: their
    * category gives the label in the line and the counts at the top.
@@ -807,11 +808,10 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
                 section={s}
                 rights={rights}
                 waiting={windowInput.waiting.has(s.id)}
-                staleItems={
-                  props.staleness?.items.filter((i) => i.older.section_id === s.id) ?? []
+                suggestionItems={
+                  props.suggestions?.items.filter((i) => i.from.section_id === s.id) ?? []
                 }
-                staleRel={props.staleness?.rel ?? null}
-                onStaleDecided={() => props.onStaleDecided?.()}
+                onSuggestionDecided={() => props.onSuggestionDecided?.()}
                 {...(props.waitingRows?.[s.id]
                   ? { row: props.waitingRows[s.id] }
                   : {})}
@@ -1403,10 +1403,9 @@ function RestingSection(props: {
   onTake: () => void;
   /** Waits for review. */
   waiting: boolean;
-  /** Newer sections that may make it outdated (ADR 0080). */
-  staleItems: StalenessItem[];
-  staleRel: string | null;
-  onStaleDecided: () => void;
+  /** Edges a language model suggests from this section (ADR 0085). */
+  suggestionItems: EdgeSuggestionItem[];
+  onSuggestionDecided: () => void;
   /** Its queue row, for the label (category) and the reason. */
   row?: Row;
   /** Touched by an open contradiction: marked red, «Resolve…» for «Confirm». */
@@ -1462,17 +1461,17 @@ function RestingSection(props: {
     // In the own area «not confirmed» asks for nothing (ADR 0078).
     block || props.justConfirmed || props.rights.ownArea === true,
   );
-  const [staleOpen, setStaleOpen] = useState(false);
+  const [suggestOpen, setSuggestOpen] = useState(false);
   const deviations: Deviation[] =
-    props.staleItems.length > 0
+    props.suggestionItems.length > 0
       ? [
           ...listed,
           {
-            text: t("sp.mark"),
+            text: t("es.mark"),
             warn: true,
-            hint: t("sp.markHint"),
-            onClick: () => setStaleOpen((o) => !o),
-            open: staleOpen,
+            hint: t("es.markHint"),
+            onClick: () => setSuggestOpen((o) => !o),
+            open: suggestOpen,
           },
         ]
       : listed;
@@ -1644,14 +1643,13 @@ function RestingSection(props: {
           {t("rb.details")} {props.expanded ? "▾" : "▸"}
         </button>
       </div>
-      {staleOpen && props.staleItems.length > 0 && (
-        <StalenessBox
+      {suggestOpen && props.suggestionItems.length > 0 && (
+        <EdgeSuggestionBox
           adapter={props.adapter}
-          items={props.staleItems}
-          rel={props.staleRel}
+          items={props.suggestionItems}
           onDecided={() => {
-            setStaleOpen(false);
-            props.onStaleDecided();
+            setSuggestOpen(false);
+            props.onSuggestionDecided();
           }}
           onOpen={(file, id) => props.onJump?.(file, id)}
         />

@@ -358,7 +358,7 @@ export function SettingsModal(props: SettingsModalProps): JSX.Element {
                   onToast={props.onToast}
                   onChanged={props.onChanged}
                 />
-                <StalenessDaysSetting
+                <EdgeSuggestionSetting
                   adapter={props.adapter}
                   admin={admin}
                   onToast={props.onToast}
@@ -430,82 +430,307 @@ function Setting(props: {
   );
 }
 
+interface SuggestionPolicy {
+  list_days: number;
+  quiet_minutes: number;
+  candidates: number;
+  across_bundles: boolean;
+  max_per_run_per_bundle: number;
+  max_open_per_section: number;
+  visible_to_groups: string[];
+  relations: string[];
+  bundles: { path: string; enabled?: boolean; relations?: string[] }[];
+  instructions: string;
+}
+
 /**
- * How long a proposal «maybe outdated» stays listed (ADR 0080,
- * `staleness_list_days`). Everyone sees the number; an admin changes it.
+ * The policy of edge suggestions (ADR 0085, schema/edge-suggestions.md):
+ * everyone sees whether it is on and the decisions per edge type; an admin
+ * changes it here, one commit per save. The server checks every value
+ * again and refuses the whole policy if one is out of range.
  */
-function StalenessDaysSetting(props: {
+export function EdgeSuggestionSetting(props: {
   adapter: Adapter;
   admin: boolean | undefined;
   onToast: (message: string, isError?: boolean) => void;
 }): JSX.Element | null {
   const { t, serverMessage } = useI18n();
-  const [days, setDays] = useState<number | null>(null);
-  const [draft, setDraft] = useState("");
+  const [loaded, setLoaded] = useState(false);
+  const [error, setError] = useState<string | undefined>(undefined);
+  const [policy, setPolicy] = useState<SuggestionPolicy | null>(null);
+  const [relations, setRelations] = useState<string[]>([]);
+  const [bundles, setBundles] = useState<string[]>([]);
+  const [counts, setCounts] = useState<Record<string, { accepted: number; rejected: number }>>({});
+  const [days, setDays] = useState(30);
   const [busy, setBusy] = useState(false);
+  const [version, setVersion] = useState(0);
   useEffect(() => {
     let cancelled = false;
     void (async () => {
       try {
-        const res = await props.adapter.callTool("list_staleness_proposals", {});
+        const res = await props.adapter.callTool("get_edge_suggestion_policy", {});
         if (cancelled || res.isError) return;
-        const d = (res.structuredContent?.["days"] as number | undefined) ?? 30;
-        setDays(d);
-        setDraft(String(d));
+        const c = res.structuredContent ?? {};
+        setPolicy((c["policy"] as SuggestionPolicy | null | undefined) ?? null);
+        setError(c["error"] as string | undefined);
+        setRelations((c["relations"] as string[] | undefined) ?? []);
+        setBundles((c["bundles"] as string[] | undefined) ?? []);
+        const list = await props.adapter.callTool("list_edge_suggestions", {});
+        if (!cancelled && !list.isError) {
+          setCounts((list.structuredContent?.["counts"] as typeof counts | undefined) ?? {});
+          setDays((list.structuredContent?.["days"] as number | undefined) ?? 30);
+        }
+        if (!cancelled) setLoaded(true);
       } catch {
-        // Without the list the setting is not shown.
+        // Without the policy the setting is not shown.
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [props.adapter]);
-  if (days === null || props.admin === undefined) return null;
-  const save = async (): Promise<void> => {
+  }, [props.adapter, version]);
+  if (!loaded || props.admin === undefined) return null;
+
+  const save = async (next: SuggestionPolicy): Promise<void> => {
     setBusy(true);
     try {
-      const res = await props.adapter.callTool("set_staleness_list_days", {
-        days: Number(draft),
-      });
+      const res = await props.adapter.callTool("set_edge_suggestion_policy", { ...next });
       if (res.isError) {
-        props.onToast(serverMessage(res, t("sp.daysFailed")), true);
+        props.onToast(serverMessage(res, t("es.saveFailed")), true);
         return;
       }
-      const d = (res.structuredContent?.["days"] as number | undefined) ?? days;
-      setDays(d);
-      props.onToast(t("sp.daysSaved", { days: d }));
+      props.onToast(t("es.saved"));
+      setVersion((v) => v + 1);
     } finally {
       setBusy(false);
     }
   };
-  return (
-    <Setting title={t("sp.daysTitle")} text={t("sp.daysText")}>
-      {props.admin ? (
-        <div className="cycle-actions">
-          <input
-            type="number"
-            min={1}
-            max={365}
-            className="search-box"
-            aria-label={t("sp.daysTitle")}
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-          />
+  const decided = Object.entries(counts);
+  const countsView = (
+    <div className="hint">
+      <b>{t("es.counts", { days })}</b>
+      {decided.length === 0 ? (
+        <p>{t("es.noCounts")}</p>
+      ) : (
+        <ul>
+          {decided.map(([rel, c]) => (
+            <li key={rel}>{t("es.countLine", { rel, accepted: c.accepted, rejected: c.rejected })}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+
+  if (!policy) {
+    return (
+      <Setting title={t("es.setTitle")} text={t("es.setText")}>
+        {/* One line with the state, as the other settings say «admins
+            only»: the category shows several settings at once. */}
+        <p className="hint">
+          {error ? t("es.setError", { detail: error }) : t("es.setOff")}
+          {!props.admin && ` ${t("set.adminOnly")}`}
+        </p>
+        {props.admin && !error && (
           <button
             type="button"
             className="btn"
-            disabled={busy || draft === String(days)}
-            onClick={() => void save()}
+            disabled={busy}
+            onClick={() =>
+              void save({
+                list_days: 30,
+                quiet_minutes: 5,
+                candidates: 5,
+                across_bundles: false,
+                max_per_run_per_bundle: 20,
+                max_open_per_section: 5,
+                visible_to_groups: [],
+                relations,
+                bundles: [],
+                instructions: "",
+              })
+            }
           >
-            {t("sp.daysSave")}
+            {t("es.setOn")}
           </button>
-        </div>
+        )}
+      </Setting>
+    );
+  }
+  return (
+    <Setting title={t("es.setTitle")} text={t("es.setText")}>
+      {props.admin ? (
+        <PolicyForm
+          key={version}
+          policy={policy}
+          relations={relations}
+          bundles={bundles}
+          busy={busy}
+          onSave={(p) => void save(p)}
+        />
       ) : (
         <p className="hint">
-          {t("sp.daysNow", { days })} {t("set.adminOnly")}
+          {t("es.setOnNow")} {t("set.adminOnly")}
         </p>
       )}
+      {countsView}
     </Setting>
+  );
+}
+
+/** The admin's form; the draft is kept until saved. */
+function PolicyForm(props: {
+  policy: SuggestionPolicy;
+  relations: string[];
+  bundles: string[];
+  busy: boolean;
+  onSave: (p: SuggestionPolicy) => void;
+}): JSX.Element {
+  const { t } = useI18n();
+  const [draft, setDraft] = useState<SuggestionPolicy>(props.policy);
+  const [groups, setGroups] = useState(props.policy.visible_to_groups.join(", "));
+  const num = (
+    key: "list_days" | "quiet_minutes" | "candidates" | "max_per_run_per_bundle" | "max_open_per_section",
+    label: string,
+  ) => (
+    <label className="policy-row">
+      <span>{label}</span>
+      <input
+        type="number"
+        className="search-box"
+        aria-label={label}
+        value={String(draft[key])}
+        onChange={(e) => {
+          const next = { ...draft };
+          next[key] = Number(e.target.value);
+          setDraft(next);
+        }}
+      />
+    </label>
+  );
+  const toggle = (list: string[], rel: string): string[] =>
+    list.includes(rel) ? list.filter((r) => r !== rel) : [...list, rel];
+  const ruleOf = (path: string) => draft.bundles.find((b) => b.path === path);
+  const setRule = (path: string, rule: { enabled?: boolean; relations?: string[] } | null) => {
+    const rest = draft.bundles.filter((b) => b.path !== path);
+    setDraft({ ...draft, bundles: rule ? [...rest, { path, ...rule }] : rest });
+  };
+  return (
+    <div className="policy-form">
+      {num("list_days", t("es.listDays"))}
+      {num("quiet_minutes", t("es.quiet"))}
+      {num("candidates", t("es.candidates"))}
+      {num("max_per_run_per_bundle", t("es.maxRun"))}
+      {num("max_open_per_section", t("es.maxOpen"))}
+      <label className="policy-row">
+        <input
+          type="checkbox"
+          checked={draft.across_bundles}
+          onChange={(e) => setDraft({ ...draft, across_bundles: e.target.checked })}
+        />
+        <span>{t("es.across")}</span>
+      </label>
+      <label className="policy-row">
+        <span>{t("es.groups")}</span>
+        <input
+          className="search-box"
+          aria-label={t("es.groups")}
+          value={groups}
+          onChange={(e) => setGroups(e.target.value)}
+        />
+      </label>
+      <fieldset>
+        <legend>{t("es.relations")}</legend>
+        {props.relations.map((rel) => (
+          <label key={rel} className="policy-check">
+            <input
+              type="checkbox"
+              checked={draft.relations.includes(rel)}
+              onChange={() => setDraft({ ...draft, relations: toggle(draft.relations, rel) })}
+            />
+            {rel}
+          </label>
+        ))}
+      </fieldset>
+      <fieldset>
+        <legend>{t("es.bundles")}</legend>
+        {props.bundles.map((path) => {
+          const rule = ruleOf(path);
+          const on = rule?.enabled !== false;
+          const own = rule?.relations !== undefined;
+          return (
+            <div key={path} className="policy-bundle" data-testid="policy-bundle">
+              <b>{path}</b>
+              <label className="policy-check">
+                <input
+                  type="checkbox"
+                  checked={on}
+                  onChange={(e) =>
+                    setRule(
+                      path,
+                      e.target.checked
+                        ? own
+                          ? { relations: rule!.relations! }
+                          : null
+                        : { enabled: false, ...(own ? { relations: rule!.relations! } : {}) },
+                    )
+                  }
+                />
+                {t("es.bundleOn")}
+              </label>
+              {on && (
+                <label className="policy-check">
+                  <input
+                    type="checkbox"
+                    checked={own}
+                    onChange={(e) =>
+                      setRule(path, e.target.checked ? { relations: [...draft.relations] } : null)
+                    }
+                  />
+                  {t("es.bundleOwn")}
+                </label>
+              )}
+              {on &&
+                own &&
+                props.relations.map((rel) => (
+                  <label key={rel} className="policy-check">
+                    <input
+                      type="checkbox"
+                      checked={rule!.relations!.includes(rel)}
+                      onChange={() => setRule(path, { relations: toggle(rule!.relations!, rel) })}
+                    />
+                    {rel}
+                  </label>
+                ))}
+            </div>
+          );
+        })}
+      </fieldset>
+      <label className="policy-row">
+        <span>{t("es.instructions")}</span>
+        <textarea
+          aria-label={t("es.instructions")}
+          value={draft.instructions}
+          rows={4}
+          onChange={(e) => setDraft({ ...draft, instructions: e.target.value })}
+        />
+      </label>
+      <button
+        type="button"
+        className="btn"
+        disabled={props.busy}
+        onClick={() =>
+          props.onSave({
+            ...draft,
+            visible_to_groups: groups
+              .split(",")
+              .map((g) => g.trim())
+              .filter(Boolean),
+          })
+        }
+      >
+        {t("es.save")}
+      </button>
+    </div>
   );
 }
 

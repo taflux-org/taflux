@@ -34,7 +34,7 @@ import { DeliveryLog } from "../delivery.js";
 import type { WriteLock } from "../write-lock.js";
 import type { IndexService } from "../indexer/port.js";
 import type { IndexWiring } from "../indexer/wiring.js";
-import type { StalenessLogPort } from "../staleness-log.js";
+import type { SuggestionLogPort } from "../suggester/log.js";
 
 /**
  * Who asks, for the reader circle: the signed-in person, or without sign-in
@@ -98,10 +98,10 @@ export interface ToolContext {
    */
   signInActivity?: SignInActivityPort;
   /**
-   * Where a person's staleness proposals are kept (ADR 0079); absent: the
-   * search runs in the answer, as for an agent.
+   * The log of edge suggestions (ADR 0085), read for the editor's list and
+   * written when a person decides; absent where nobody decides (agents).
    */
-  stalenessLog?: StalenessLogPort;
+  suggestionLog?: SuggestionLogPort;
   /** Needed to read the log back for the deliveries view. */
   bundleRoot?: string;
   /**

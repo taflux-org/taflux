@@ -609,18 +609,26 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
     { args: [], output: "structure" },
     { reads: true, writes: true, worktree: true, human_only: true },
   ),
+  // Edge suggestions by a language model (ADR 0085): the editor's list,
+  // the decision (writes only the log; the edge goes through set_relation)
+  // and the policy.
   cap(
-    "list_staleness_proposals",
+    "list_edge_suggestions",
     { args: [], output: "structure" },
     { reads: true, human_only: true },
   ),
   cap(
-    "settle_staleness_proposal",
+    "settle_edge_suggestion",
     { args: [], output: "structure" },
     { reads: true, human_only: true },
   ),
   cap(
-    "set_staleness_list_days",
+    "get_edge_suggestion_policy",
+    { args: [], output: "structure" },
+    { reads: true, human_only: true },
+  ),
+  cap(
+    "set_edge_suggestion_policy",
     { args: [], output: "structure" },
     { reads: true, writes: true, worktree: true, human_only: true },
   ),
