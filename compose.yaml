@@ -323,6 +323,69 @@ services:
       postgres-cloud: { condition: service_healthy }
     restart: unless-stopped
 
+  # The process that suggests typed edges with a language model (ADR 0085).
+  # It reads the repository and the closed database (the reading role
+  # taflux_closed, like the editor); it writes only its log under
+  # .taflux/edge-suggestions/. What it suggests, and for which bundles, is
+  # schema/edge-suggestions.md (Settings → Review rhythm); without that
+  # file it suggests nothing and calls no model.
+  taflux-suggester:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+      additional_contexts: { pg: "service:postgres" }
+    command: ["node", "packages/mcp-server/dist/bin/suggester.js"]
+    environment:
+      # The same embedding model as the index service: its query vectors
+      # must match the vectors in the database.
+      <<: *search-env
+      TAFLUX_BUNDLE_ROOT: /bundle
+      TAFLUX_PG_URL: postgres://taflux_closed:${TAFLUX_PG_CLOSED_PASSWORD:?set it in .env}@postgres:5432/taflux_closed
+      # Only a model reached through the LLM bridge (variant A); external
+      # refuses the start (docs/further_dev/kantenvorschlaege-llm-ausserhalb.md).
+      TAFLUX_LLM: local
+      TAFLUX_LLM_URL: http://llm-bridge:8080/v1/chat/completions
+      # llama-server answers with the one model it loaded and ignores the
+      # name; another server (Ollama) needs its own name here.
+      TAFLUX_LLM_MODEL: ${TAFLUX_LLM_MODEL:-gemma-4-26b-a4b-it-qat}
+      # The same key as the other llama-servers (--api-key-file on the Mac).
+      TAFLUX_LLM_API_KEY: ${TAFLUX_MODEL_API_KEY:?set it in .env}
+    # Writable only because its log lives in the repository's .taflux/
+    # (never in git, like the audit log). It writes no note; it reads them
+    # through git.
+    volumes:
+      - "${TAFLUX_BUNDLE_DIR:-./bundle}:/bundle"
+    # Hardening (ADR 0084), on this service first: no special rights of the
+    # kernel, no gaining of rights, the container's own files read-only
+    # (only /tmp writable, in memory).
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: [/tmp]
+    # Inside only: no way to the cloud endpoint's network.
+    networks: [taflux]
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: unless-stopped
+
+  # The LLM bridge (docker/rpxy/llm.toml): one path to the language model on
+  # the Mac, for taflux-suggester only. Not in the network dmz, unlike the
+  # model bridge `models`: the cloud endpoint does not reach the model.
+  llm-bridge:
+    image: ghcr.io/junkurihara/rust-rpxy:0.14.0
+    environment: { LOG_LEVEL: info }
+    volumes: ["./docker/rpxy/llm.toml:/etc/rpxy.toml:ro"]
+    networks: [taflux, edge]
+    # The image's start script runs as root, gives its folders to the user
+    # rpxy (900) and then switches to it: that needs exactly these three
+    # rights of the kernel; every other one is dropped. Without them the
+    # container restarts endlessly («failed switching to 'rpxy'»).
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETUID, SETGID]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
   # ---- Entrances: rpxy, the only services with ports ------------------------
   # The network `taflux` is internal: no internet, and Docker publishes no
   # ports there either. An entrance is additionally attached to the network

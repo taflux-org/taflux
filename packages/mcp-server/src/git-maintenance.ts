@@ -65,13 +65,16 @@ export async function runGitMaintenance(
     });
   await lock.run(async () => {
     await git(["commit-graph", "write", "--reachable", "--changed-paths", "--split", "--no-progress"]);
-    await git([
-      "maintenance",
-      "run",
-      "--task=loose-objects",
-      "--task=incremental-repack",
-      "--quiet",
-    ]);
+    // One task per call, in this order. Both in one call failed with the
+    // git of the Docker image (Debian bookworm) on a repository without a
+    // pack yet: «no pack files to index», incremental-repack refused, and
+    // the whole night's run with it.
+    await git(["maintenance", "run", "--task=loose-objects", "--quiet"]);
+    // Nothing to put together while there is no pack file at all.
+    const { stdout } = await git(["count-objects", "-v"]);
+    if (Number(/^packs: (\d+)$/m.exec(String(stdout))?.[1] ?? "0") > 0) {
+      await git(["maintenance", "run", "--task=incremental-repack", "--quiet"]);
+    }
   });
 }
 

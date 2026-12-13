@@ -69,7 +69,7 @@ export async function main(): Promise<void> {
     const r = await suggester.round();
     if (r.handled > 0 || r.queued > 0) {
       console.error(
-        `[taflux-suggester] queued ${r.queued}, handled ${r.handled}, suggested ${r.suggested}, dropped ${r.dropped}`,
+        `[taflux-suggester] queued ${r.queued}, handled ${r.handled}, suggested ${r.suggested}, dropped ${r.dropped}, failed ${r.failed}`,
       );
     }
     setTimeout(() => void loop(), pollSeconds * 1000);

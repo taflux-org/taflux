@@ -217,24 +217,64 @@ Stimmen die beiden nicht überein, antworten die Server mit «401» und die
 Suche meldet einen Fehler.
 
 **Starten**, je in einem eigenen Terminal (beide nur an `127.0.0.1`). Neben
-dem Schlüssel sperrt `--cors-origins` jede Webseite aus: Erlaubt ist nur
-eine Adresse, die es nicht gibt (`.invalid` ist dafür reserviert). Die
-taflux-Dienste sind kein Browser, für sie gilt diese Regel nicht.
+dem Schlüssel sperrt `--cors-origins` jede Webseite aus. Erlaubt ist nur
+eine Herkunft: der Name der Modell-Brücke, `http://models:8080`. Ohne die
+Option erlaubt llama-server jede Herkunft. Den
+Namen der Brücke braucht es, weil llama-server bei einer Anfrage ohne
+`Origin`-Kopf den `Host`-Kopf als Herkunft nimmt, und die Brücke reicht
+`Host: models:8080` weiter. Fehlt der Eintrag, antwortet der Server den
+taflux-Diensten mit «403 Cross-origin request not allowed», und Indexdienst,
+Suche und Kantenvorschläge scheitern. Eine Webseite im Browser bleibt
+trotzdem gesperrt: Sie schickt ihre eigene Adresse als `Origin`. Ebenso
+DNS-Rebinding, bei dem eine fremde Webseite ihren Namen auf `127.0.0.1`
+zeigen lässt: Dann steht ihr Name im `Host`, nicht `models:8080`.
 
     llama-server -m ~/models/qwen3/Qwen3-Embedding-4B-Q8_0.gguf \
       --embedding --pooling last -c 8192 -ub 8192 -ngl 99 \
       --host 127.0.0.1 --port 8081 \
       --api-key-file ~/models/qwen3/api-keys.txt \
-      --cors-origins https://gesperrt.invalid --no-cors-credentials
+      --cors-origins http://models:8080 --no-cors-credentials
 
     llama-server -m ~/models/qwen3/Qwen3-Reranker-4B-Q8_0.gguf \
       --reranking --pooling rank -c 8192 -ub 8192 -ngl 99 \
       --host 127.0.0.1 --port 8082 \
       --api-key-file ~/models/qwen3/api-keys.txt \
-      --cors-origins https://gesperrt.invalid --no-cors-credentials
+      --cors-origins http://models:8080 --no-cors-credentials
 
 Zusammen brauchen sie geschätzt rund 10 GB Arbeitsspeicher (mit dem
 Reranker 0.6B rund 6 GB).
+
+**Sprachmodell für die Kantenvorschläge (nicht Vorgabe,
+[ADR 0085](adr/0085-edge-suggestions-by-a-language-model-in-a-process-of-their-own.md)).**
+Nur nötig, wenn unter Einstellungen → Prüfrhythmus die Kantenvorschläge
+eingeschaltet sind; ohne sie fragt `taflux-suggester` kein Modell. Er
+erreicht das Modell über die LLM-Brücke (`llm-bridge`,
+`docker/rpxy/llm.toml`) an `127.0.0.1:8083`. Vorgabe ist Gemma 4 26B A4B
+in der QAT-Fassung (quantization-aware training: das Modell wurde für die
+4-Bit-Form trainiert und verliert darin weniger, ein Mixture-of-Experts-Modell: 
+26 Milliarden Parameter, je Wort rechnen davon nur rund 4 Milliarden, darum
+schneller als die Grösse vermuten lässt). llama.cpp lädt die Datei beim
+ersten Start selbst herunter (`-hf`, mehrere GB, in seinen eigenen
+Zwischenspeicher):
+
+    llama-server -hf lmstudio-community/gemma-4-26B-A4B-it-QAT-GGUF:Q4_0 \
+      --jinja -c 16384 -ngl 99 \
+      --host 127.0.0.1 --port 8083 \
+      --api-key-file ~/models/qwen3/api-keys.txt \
+      --cors-origins http://llm-bridge:8080 --no-cors-credentials
+
+In `--cors-origins` steht hier der Name der LLM-Brücke, `llm-bridge:8080`,
+aus demselben Grund wie oben bei Embedding und Reranker.
+
+Gemma 4 braucht eine aktuelle Fassung von llama.cpp (mit dem Chat-Format
+von Gemma 4, `--jinja`); vorher `brew upgrade llama.cpp`. Nicht auf dem
+Mac des Betreibers geprüft. Prüfen, direkt auf dem Mac (erwartet: eine
+Antwort mit `choices`):
+
+    KEY=$(cat ~/models/qwen3/api-keys.txt)
+    curl -s http://127.0.0.1:8083/v1/chat/completions -H "Authorization: Bearer $KEY" \
+      -H 'Content-Type: application/json' \
+      -d '{"messages":[{"role":"user","content":"Sag nur: ok"}]}' | head -c 300; echo
 
 **Mehrere Texte gleichzeitig (nicht Vorgabe).** Der Reranker liest die
 Texte einer Suche einen nach dem anderen. Mit `--parallel N` liest
@@ -246,7 +286,7 @@ viel Platz behält. Beispiel für 4 gleichzeitig:
       --reranking --pooling rank -c 32768 -ub 8192 -ngl 99 --parallel 4 \
       --host 127.0.0.1 --port 8082 \
       --api-key-file ~/models/qwen3/api-keys.txt \
-      --cors-origins https://gesperrt.invalid --no-cors-credentials
+      --cors-origins http://models:8080 --no-cors-credentials
 
 Das braucht deutlich mehr Arbeitsspeicher und Grafikspeicher, beim 4B
 mehrere GB mehr. Auf einem Rechner, der auch sonst arbeitet, ist das zu
@@ -943,19 +983,22 @@ Verbindungen zu, die von innen geöffnet werden; darum holt das interne Netz
 
 **Kantenvorschläge durch ein Sprachmodell**
 ([ADR 0085](adr/0085-edge-suggestions-by-a-language-model-in-a-process-of-their-own.md)):
-Der Prozess `taflux-suggester` ist noch kein Dienst in Docker Compose; das
-kommt mit dem Auftrag «Betrieb» (ADR 0084), zusammen mit einem dritten Pfad
-der Modell-Brücke zum Sprachmodell. Von Hand startet er so:
+Der Dienst `taflux-suggester` läuft nur im internen Netz. Er liest die
+geschlossene Datenbank mit der Rolle `taflux_closed`, die nur lesen darf,
+und schreibt nur sein Protokoll unter `.taflux/edge-suggestions/`. Das
+Sprachmodell erreicht er über die eigene LLM-Brücke `llm-bridge`, nicht
+über die Modell-Brücke `models`: Diese hängt auch im Netz `dmz`, und der
+Cloud-Endpunkt soll das Sprachmodell nicht erreichen. Das Modell selbst
+läuft auf dem Mac (§2a, «Sprachmodell für die Kantenvorschläge»).
 
-    TAFLUX_BUNDLE_ROOT=… TAFLUX_PG_URL=… TAFLUX_EMBEDDER=… \
-    TAFLUX_LLM=local TAFLUX_LLM_URL=http://…/v1/chat/completions TAFLUX_LLM_MODEL=… \
-    node packages/mcp-server/dist/bin/suggester.js
-
-- `TAFLUX_PG_URL` ist die geschlossene Datenbank, mit einer Rolle, die
-  nur lesen darf; `TAFLUX_EMBEDDER` wie beim Indexdienst.
 - Was vorgeschlagen wird und für welche Bundles, steht in
   `schema/edge-suggestions.md` (Einstellungen → Prüfrhythmus); ohne diese
   Datei schlägt er nichts vor.
+- Scheitert ein Abschnitt, etwa weil ein Modell-Server auf dem Mac nicht
+  läuft, bleibt er in der Warteschlange und kommt nach der Ruhezeit wieder
+  an die Reihe. Nach 5 Fehlschlägen gibt der Dienst ihn auf und meldet das
+  im Protokoll des Containers (`gave up after 5 attempts: …`). Die Zeile
+  jeder Runde zählt solche Fehlschläge unter `failed`.
 - `TAFLUX_LLM=external` verweigert den Start: Ein Sprachmodell ausserhalb
   ist nicht gebaut
   ([`further_dev/kantenvorschlaege-llm-ausserhalb.md`](further_dev/kantenvorschlaege-llm-ausserhalb.md)).

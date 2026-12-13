@@ -142,8 +142,12 @@ export function wasRejected(
 /** Where the process keeps the last commit it handled and its queue. */
 export interface SuggesterState {
   commit: string | null;
-  /** Sections waiting for their quiet time: id → file and last change. */
-  pending: Record<string, { file: string; since: string }>;
+  /**
+   * Sections waiting for their quiet time: id → file and last change.
+   * `attempts` counts the failed tries of a section that is tried again;
+   * a new change of its text starts it afresh.
+   */
+  pending: Record<string, { file: string; since: string; attempts?: number }>;
 }
 
 export interface SuggesterStatePort {

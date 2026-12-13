@@ -386,14 +386,6 @@ export class PostgresVecIndex implements IndexPort {
     this.hideEdgesToMissing = opts.hideEdgesToMissing ?? false;
     this.maxScanTuples = positiveIntOr(opts.maxScanTuples, DEFAULT_MAX_SCAN_TUPLES, "maxScanTuples");
     this.exactLimit = positiveIntOr(opts.exactLimit, DEFAULT_EXACT_LIMIT, "exactLimit");
-    this.pool = new pg.Pool({ connectionString: opts.url, max: 4 });
-    // An idle connection that the server closes (restart, failover, a
-    // dropped database) is reported on the pool. Without a listener Node
-    // treats that as an uncaught error and ends the whole endpoint; with
-    // it, the pool drops the connection and the next query opens a new one.
-    this.pool.on("error", (err) => {
-      console.error(`[taflux] postgres connection lost: ${err.message}`);
-    });
     // pgvector's HNSW index hands a query at most `hnsw.ef_search`
     // candidates (40 unless set). The vector arm asks the index for
     // `poolSize` sections (50), or with a shortened search vector for
@@ -403,18 +395,43 @@ export class PostgresVecIndex implements IndexPort {
     // over 50, 0.99 with 100, 1 to 2 ms more;
     // docs/entwurf/leserkreis-partitionen.md#tfx-8239069). Twice what the
     // index is asked for, at least 100, so it searches beyond the bare
-    // count. Set on every new connection, because the setting lives in the
-    // session and a pool opens new sessions at any time. Queries on a
-    // connection run in order, so this SET runs before the first query the
-    // pool hands out. A failed SET costs recall, not safety: logged, the
-    // query goes on.
+    // count.
+    //
+    // Set on every new connection, because the setting lives in the
+    // session and a pool opens new sessions at any time. It is set in the
+    // pool's `onConnect`, not in its `connect` event: the pool waits for
+    // `onConnect` before it hands the connection out, so the first query
+    // runs after the SET. In the `connect` event nobody waits: the first
+    // query would queue behind the running SET, which pg 8 allows only
+    // with a DeprecationWarning («Calling client.query() when the client
+    // is already executing a query») and pg 9 refuses, so the first search
+    // of every new connection would fail.
+    //
+    // A failed SET costs recall, not safety: logged, and the connection is
+    // handed out all the same. Rethrowing would make the pool close the
+    // connection and fail the query.
     const efSearch = hnswEfSearchFor(
       isTwoPass(this.layout) ? this.poolSize * this.layout.oversample : this.poolSize,
     );
-    this.pool.on("connect", (client) => {
-      client.query(`SET hnsw.ef_search = ${efSearch}`).catch((err: Error) => {
-        console.error(`[taflux] could not set hnsw.ef_search: ${err.message}`);
-      });
+    this.pool = new pg.Pool({
+      connectionString: opts.url,
+      max: 4,
+      onConnect: async (client) => {
+        try {
+          await client.query(`SET hnsw.ef_search = ${efSearch}`);
+        } catch (err) {
+          console.error(
+            `[taflux] could not set hnsw.ef_search: ${err instanceof Error ? err.message : String(err)}`,
+          );
+        }
+      },
+    });
+    // An idle connection that the server closes (restart, failover, a
+    // dropped database) is reported on the pool. Without a listener Node
+    // treats that as an uncaught error and ends the whole endpoint; with
+    // it, the pool drops the connection and the next query opens a new one.
+    this.pool.on("error", (err) => {
+      console.error(`[taflux] postgres connection lost: ${err.message}`);
     });
     // Every public method awaits `ready`, so a failed schema init surfaces
     // on first use and the caller's retry logic (lazy index) applies.

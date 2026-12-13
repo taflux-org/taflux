@@ -22,7 +22,7 @@ import { buildServer } from "../src/server.js";
 import { BundleFileSystem } from "../src/fs-adapter.js";
 import { SystemGit } from "../src/git-adapter.js";
 import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
-import { Suggester } from "../src/suggester/run.js";
+import { MAX_ATTEMPTS, Suggester } from "../src/suggester/run.js";
 import {
   FileSuggesterState,
   FileSuggestionLog,
@@ -288,6 +288,56 @@ describe("the suggestion process (ADR 0085)", () => {
     await changeText("brandschutz/fluchtwege.md", from!.id, "Zwei.");
     await s.round();
     expect((await log.read("")).filter((l) => l.kind === "suggested")).toHaveLength(2);
+  });
+
+  it("a failed section is tried again after the quiet time, and given up after the last attempt", async () => {
+    await writeFile(join(root, "schema/edge-suggestions.md"), POLICY());
+    git("add", "-A");
+    git("commit", "-qm", "policy");
+    const ids = await bundleIds();
+    const [from] = await sectionsOf("brandschutz/fluchtwege.md");
+    const others = await sectionsOf("brandschutz/entrauchung.md");
+    const llm = fakeLlm(() => ({ suggestions: [{ to: others[0]!.id, rel: "betrifft", note: "Beide regeln die Tiefgarage." }] }));
+    const index = fakeIndex([from!, ...others], ids);
+    // A model server that is down answers the search with an error.
+    let failures = 0;
+    const flaky: Pick<IndexPort, "query"> = {
+      query: async (q, opts) => {
+        if (failures > 0) {
+          failures -= 1;
+          throw new Error("Embedding service failed (502)");
+        }
+        return index.query(q, opts);
+      },
+    };
+    const said: string[] = [];
+    const s = new Suggester({
+      fs: new BundleFileSystem(root),
+      git: new SystemGit(root),
+      index: flaky,
+      llm,
+      log: new FileSuggestionLog(root),
+      state: new FileSuggesterState(root),
+      clock: () => new Date(),
+      say: (l) => said.push(l),
+    });
+    await s.round();
+
+    // Down for one try: the section stays queued and passes the next round.
+    failures = 1;
+    await changeText("brandschutz/fluchtwege.md", from!.id, "Eins.");
+    expect(await s.round()).toMatchObject({ handled: 1, failed: 1, suggested: 0 });
+    expect((await new FileSuggesterState(root).load()).pending[from!.id]?.attempts).toBe(1);
+    expect(await s.round()).toMatchObject({ handled: 1, failed: 0, suggested: 1 });
+    expect((await new FileSuggesterState(root).load()).pending[from!.id]).toBeUndefined();
+
+    // Down for good: given up after the last attempt, and not asked again.
+    failures = Number.POSITIVE_INFINITY;
+    await changeText("brandschutz/fluchtwege.md", from!.id, "Zwei.");
+    for (let i = 0; i < MAX_ATTEMPTS; i++) expect((await s.round()).failed).toBe(1);
+    expect((await new FileSuggesterState(root).load()).pending[from!.id]).toBeUndefined();
+    expect(said.filter((l) => l.includes(`gave up after ${MAX_ATTEMPTS} attempts`))).toHaveLength(1);
+    expect((await s.round()).handled).toBe(0);
   });
 
   it("without a policy file nothing is suggested; with an unreadable one neither", async () => {
