@@ -264,3 +264,34 @@ describe("one file per IdP", () => {
     expect(raw2).not.toContain("KEYCLOAK_");
   });
 });
+
+describe("compose.yaml: the suggestion process and its LLM bridge (ADR 0085)", () => {
+  it("taflux-suggester: inside only, the reading role, hardened; the LLM bridge not in the network dmz, unlike the model bridge", async () => {
+    const base = await yamlMerged("compose.yaml");
+    const s = base.services["taflux-suggester"];
+    // Inside only: it reads the closed database and must not reach the
+    // cloud endpoint's network.
+    expect(s.networks).toEqual(["taflux"]);
+    expect(s.volumes).toEqual(["${TAFLUX_BUNDLE_DIR:-./bundle}:/bundle"]);
+    expect(s.environment.TAFLUX_PG_URL).toMatch(/^postgres:\/\/taflux_closed:/);
+    expect(s.environment.TAFLUX_LLM).toBe("local");
+    expect(new URL(s.environment.TAFLUX_LLM_URL).hostname).toBe("llm-bridge");
+    // Its query vectors must match the index service's.
+    expect(s.environment.TAFLUX_EMBED_URL).toBe(base.services["taflux-indexer"].environment.TAFLUX_EMBED_URL);
+    expect(s.cap_drop).toEqual(["ALL"]);
+    expect(s.security_opt).toEqual(["no-new-privileges:true"]);
+    expect(s.read_only).toBe(true);
+    // The LLM bridge reaches the Mac and the inside, never dmz; the model
+    // bridge stays where the cloud endpoint needs it for its embeddings.
+    expect(base.services["llm-bridge"].networks).toEqual(["taflux", "edge"]);
+    expect(base.services["llm-bridge"].ports).toBeUndefined();
+    // rpxy's start script switches from root to its own user: these three
+    // rights and no others.
+    expect(base.services["llm-bridge"].cap_drop).toEqual(["ALL"]);
+    expect(base.services["llm-bridge"].cap_add).toEqual(["CHOWN", "SETUID", "SETGID"]);
+    expect(base.services.models.networks).toContain("dmz");
+    const toml = await readFile(root("docker/rpxy/llm.toml"), "utf8");
+    expect(toml.match(/path = "/g)).toHaveLength(1);
+    expect(toml).toContain('path = "/v1/chat/completions"');
+  });
+});

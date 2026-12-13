@@ -90,9 +90,18 @@ export interface RoundReport {
   suggested: number;
   /** Answers of the model that did not pass check 2. */
   dropped: number;
+  /** Sections whose handling failed: queued again, or given up. */
+  failed: number;
 }
 
 const TEXT_MAX = 4000;
+/**
+ * How often a section is tried before it is given up. A model server that
+ * is down for a while (a night, a restart of the machine) must not swallow
+ * the sections changed meanwhile; one that stays down must not be asked
+ * for ever.
+ */
+export const MAX_ATTEMPTS = 5;
 const DAY = 86_400_000;
 
 /** Fingerprints of the texts of a file's sections with an id. */
@@ -306,7 +315,7 @@ export class Suggester {
 
   /** One round. Never throws: a failure is logged and the round ends. */
   async round(): Promise<RoundReport> {
-    const report: RoundReport = { queued: 0, handled: 0, suggested: 0, dropped: 0 };
+    const report: RoundReport = { queued: 0, handled: 0, suggested: 0, dropped: 0, failed: 0 };
     try {
       await this.roundInner(report);
     } catch (err) {
@@ -357,14 +366,24 @@ export class Suggester {
     const since = new Date(now.getTime() - policy.list_days * DAY).toISOString();
     const perBundle = new Map<string, number>();
     for (const id of due) {
-      const file = state.pending[id]!.file;
+      const entry = state.pending[id]!;
+      const file = entry.file;
       delete state.pending[id];
       report.handled += 1;
       try {
         const written = await this.handle(id, file, policy, vocab, map, lines, since, perBundle, now, report);
         lines.push(...written);
       } catch (err) {
-        this.say(`${file}#${id}: ${err instanceof Error ? err.message : String(err)}`);
+        const why = err instanceof Error ? err.message : String(err);
+        const attempts = (entry.attempts ?? 0) + 1;
+        report.failed += 1;
+        if (attempts >= MAX_ATTEMPTS) {
+          this.say(`${file}#${id}: gave up after ${attempts} attempts: ${why}`);
+        } else {
+          // Queued again: it waits one more quiet time.
+          state.pending[id] = { file, since: now.toISOString(), attempts };
+          this.say(`${file}#${id}: attempt ${attempts} of ${MAX_ATTEMPTS} failed, tried again after the quiet time: ${why}`);
+        }
       }
     }
     await store.save(state);

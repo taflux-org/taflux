@@ -41,11 +41,14 @@ nimmt einen Vorschlag an oder lehnt ihn ab.
    Änderung dieses Abschnitts) sucht er in der geschlossenen Datenbank die
    ähnlichsten Abschnitte (Suche nach Bedeutung), nur aus den Bundles, die
    laut Policy teilnehmen.
-4. **Er fragt das LLM** über die Modell-Brücke, mit dem Auftrag aus der
+4. **Er fragt das LLM** über die LLM-Brücke, mit dem Auftrag aus der
    Policy, den erlaubten Arten von Kanten und den Texten.
 5. **Er prüft die Antwort** (festes JSON-Format, Abschnitte unter den
    Kandidaten, erlaubte Art, Grund, Grenzen) und schreibt die angenommenen
    Vorschläge in sein Protokoll unter `.taflux/edge-suggestions/`.
+   Scheitert Schritt 3 oder 4, zum Beispiel weil ein Modell nicht
+   erreichbar ist, kommt der Abschnitt nach der Ruhezeit wieder an die
+   Reihe; nach 5 Fehlschlägen gibt der Prozess ihn auf und meldet es.
 6. **Der Server des Editors** liest das Protokoll und zeigt einen
    Vorschlag nur Personen, die beim Abschnitt, dem die Kante gehören würde,
    bestätigen und beide Abschnitte lesen dürfen.
@@ -133,8 +136,10 @@ in `.taflux/edge-suggestions/state.json`.
 
 - **Ein LLM ausserhalb des internen Netzes:**
   [`further_dev/kantenvorschlaege-llm-ausserhalb.md`](../further_dev/kantenvorschlaege-llm-ausserhalb.md).
-- **Container in Docker Compose** für `taflux-suggester` und der dritte
-  Pfad der Modell-Brücke: im Auftrag «Betrieb» (ADR 0084).
+- **Betrieb bei Infomaniak** (ADR 0084). Lokal laufen `taflux-suggester`
+  und die eigene LLM-Brücke `llm-bridge` in Docker Compose; die Brücke
+  hängt nicht im Netz `dmz`, damit der Cloud-Endpunkt das Sprachmodell
+  nicht erreicht.
 - **Tiefe 2** (Kanten der Kandidaten weiterverfolgen): erst, wenn die
   angenommenen und abgelehnten Vorschläge zeigen, dass Tiefe 1 zu wenig
   findet.
