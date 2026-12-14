@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
@@ -74,15 +75,25 @@ interface ServerModule {
     close: () => Promise<void>;
   };
 }
-const SERVER_MODULE = "../../mcp-server/src/server.js";
-const DEMO_MODULE = "../../mcp-server/src/demo/generate.js";
-const FIXTURE_MODULE = "../../mcp-server/src/demo/fixture-ingenieurbuero.js";
-const HARNESS_MODULE = "../../mcp-server/src/indexer/test-harness.js";
-const PG_TESTING_MODULE = "../../retrieval/src/testing.js";
+/**
+ * The path of a sibling package's source, from this file. The module
+ * runner of Vitest resolves a relative specifier in `import(variable)`
+ * against the test's id inside the package (`/test/…`), not against the
+ * file on disk: "../../retrieval/src/testing.js" became
+ * "/retrieval/src/testing.js" and the whole file failed to load. An
+ * absolute path on disk is the same for every resolver.
+ */
+const fromHere = (relative: string): string =>
+  fileURLToPath(new URL(relative, import.meta.url));
+const SERVER_MODULE = fromHere("../../mcp-server/src/server.js");
+const DEMO_MODULE = fromHere("../../mcp-server/src/demo/generate.js");
+const FIXTURE_MODULE = fromHere("../../mcp-server/src/demo/fixture-ingenieurbuero.js");
+const HARNESS_MODULE = fromHere("../../mcp-server/src/indexer/test-harness.js");
+const PG_TESTING_MODULE = fromHere("../../retrieval/src/testing.js");
 // By a variable, not a literal: the editor's typecheck must not pull in
 // the server's sources (see demo-quarantine.integration.test.tsx).
-const FIND_MODULE = "../../mcp-server/src/operations/find-sections.js";
-const CATALOG_MODULE = "../../retrieval/src/catalog.js";
+const FIND_MODULE = fromHere("../../mcp-server/src/operations/find-sections.js");
+const CATALOG_MODULE = fromHere("../../retrieval/src/catalog.js");
 
 let root = "";
 let adapter: Adapter;
