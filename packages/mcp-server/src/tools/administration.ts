@@ -849,7 +849,7 @@ export function registerAdministrationTools(
             "Then confirm each new section, as the person who saw its text",
           ),
         seen: z
-          .record(z.string())
+          .record(z.string(), z.string())
           .optional()
           .describe(
             "The classification the person saw, per OLD section id; " +
