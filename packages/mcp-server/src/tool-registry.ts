@@ -653,6 +653,22 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
       human_only: true,
     },
   ),
+  // ADR 0088: managing folders and bundles in the settings.
+  cap(
+    "move_notes",
+    { args: [], output: "structure" },
+    { reads: true, writes: true, worktree: true, human_only: true },
+  ),
+  cap(
+    "rename_bundle_folder",
+    { args: [], output: "structure" },
+    { reads: true, writes: true, worktree: true, human_only: true },
+  ),
+  cap(
+    "delete_bundle",
+    { args: [], output: "structure" },
+    { writes: true, worktree: true, human_only: true },
+  ),
   cap(
     "file_note",
     {

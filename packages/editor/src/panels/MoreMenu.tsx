@@ -13,6 +13,12 @@ export interface MoreItem {
   label: string;
   run: () => void;
   danger?: boolean;
+  /**
+   * Shown but not chosen, with the reason as its tooltip: an entry that only
+   * does not apply right now (a bundle that still holds notes cannot be
+   * deleted) stays where people look for it.
+   */
+  disabled?: string;
 }
 
 export function MoreMenu(props: {
@@ -46,11 +52,14 @@ export function MoreMenu(props: {
                 key={it.label}
                 value={it.label}
                 asChild
+                disabled={it.disabled !== undefined}
                 {...(it.danger ? { "data-danger": "" } : {})}
               >
                 <button
                   type="button"
                   className={it.danger ? "danger" : ""}
+                  disabled={it.disabled !== undefined}
+                  {...(it.disabled !== undefined ? { title: it.disabled } : {})}
                   // The action hangs on the element's own click, not on
                   // Ark's `onSelect`: Ark selects the *highlighted* entry,
                   // and a click that comes without pointer events (screen

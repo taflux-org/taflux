@@ -48,7 +48,6 @@ function open() {
         initial="find"
         close={() => {}}
         locale="de-CH"
-        onFileInbox={() => {}}
         setLocale={() => {}}
         showCanonical={false}
         setShowCanonical={() => {}}

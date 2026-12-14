@@ -136,6 +136,34 @@ export type AuditEntry =
       bundle: string;
       change: "added" | "removed";
       commit: string;
+    }
+  | {
+      /**
+       * Notes moved within one bundle (ADR 0088): which bundle and how
+       * many, no paths: they can tell content, and git holds them.
+       */
+      kind: "notes_moved";
+      at: string;
+      bundle_id: string;
+      count: number;
+      commit: string;
+    }
+  | {
+      /** A bundle given a new path (ADR 0088); its id stays. */
+      kind: "bundle_renamed";
+      at: string;
+      bundle_id: string;
+      from: string;
+      to: string;
+      commit: string;
+    }
+  | {
+      /** An empty bundle deleted (ADR 0088). */
+      kind: "bundle_deleted";
+      at: string;
+      bundle_id: string;
+      bundle: string;
+      commit: string;
     };
 
 export interface AuditPort {

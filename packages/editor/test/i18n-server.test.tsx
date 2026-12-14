@@ -120,9 +120,7 @@ describe("tree-shape findings", () => {
       <I18nProvider locale="de-CH">
         <BundleTree
           adapter={adapter}
-          activeFile={null}
           onOpen={() => {}}
-          onFileInbox={() => {}}
           onMutated={() => {}}
           onToast={() => {}}
           reloadKey={0}

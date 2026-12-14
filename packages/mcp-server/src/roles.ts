@@ -205,6 +205,13 @@ export const ROLE_RULES: Readonly<Record<string, RoleRule>> = {
   // The log of deliveries holds everyone's search queries: admins only.
   list_deliveries: { need: "admin" },
   create_bundle: { need: "admin" },
+  // ADR 0088: renaming a bundle and deleting an empty one are the admin's,
+  // as creating one. Moving notes needs the maintainer role in their one
+  // bundle: move_notes checks every note itself (many files in one input,
+  // which `args` cannot name).
+  rename_bundle_folder: { need: "admin" },
+  delete_bundle: { need: "admin" },
+  move_notes: { need: "none" },
   // Anyone signed in makes her own area (ADR 0078); the operation itself
   // refuses without a person.
   create_my_area: { need: "none" },

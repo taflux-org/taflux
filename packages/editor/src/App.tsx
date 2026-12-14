@@ -2384,12 +2384,6 @@ function Shell(props: {
           setShowCanonical={props.setShowCanonical}
           onToast={showToast}
           onChanged={reloadAll}
-          onFileInbox={() => {
-            // The filing window lives beside the settings, not inside them:
-            // nested Ark dialogs close with their parent (see N).
-            setSettings(null);
-            setFiling(true);
-          }}
           reloadKey={fullReloadCount}
           onOpenNote={(file, id) =>
             guard(() => {

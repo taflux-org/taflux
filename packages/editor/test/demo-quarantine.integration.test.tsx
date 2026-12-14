@@ -878,20 +878,18 @@ describe("creating a bundle in the settings, against the real server", () => {
       <I18nProvider locale="de-CH">
         <BundleTree
           adapter={adapter}
-          activeFile={null}
           onOpen={() => {}}
-          onFileInbox={() => {}}
           onMutated={() => {}}
           onToast={(m) => toasts.push(m)}
           reloadKey={0}
         />
       </I18nProvider>,
     );
-    // At the top level: «+ Ordner» beside a bundle makes a folder inside
-    // it, where a bundle is refused (bundles do not nest).
+    // At the top level: a bundle inside a bundle is refused (bundles do
+    // not nest).
     const add = await screen.findByRole(
       "button",
-      { name: "+ Neues Bundle oder Ordner (oberste Ebene)" },
+      { name: "+ Neues Bundle" },
       { timeout: 10_000 },
     );
     await waitFor(() => expect(add).toHaveProperty("disabled", false));
@@ -899,7 +897,6 @@ describe("creating a bundle in the settings, against the real server", () => {
     fireEvent.change(screen.getByLabelText("Ordnername"), {
       target: { value: "wissen-neu" },
     });
-    fireEvent.click(screen.getByRole("radio", { name: "Bundle" }));
     fireEvent.change(screen.getByLabelText("Lesergruppen"), {
       target: { value: "administration" },
     });

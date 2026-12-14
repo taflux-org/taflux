@@ -173,6 +173,9 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0083](0083-cloud-endpoint-on-a-host-of-its-own-inside-fetches-over-https.md) | The cloud endpoint runs on a host of its own; the inside fetches its inbox and its count requests over HTTPS | Accepted |
 | [0084](0084-hosts-set-up-with-compose-cloud-init-and-scripts.md) | The hosts are set up with Docker Compose, cloud-init and scripts; the DMZ host is replaced, not changed, and has no SSH | Accepted |
 | [0085](0085-edge-suggestions-by-a-language-model-in-a-process-of-their-own.md) | Edges are suggested by a language model, in a process of their own, into a log; people accept or reject them | Accepted |
+| [0086](0086-between-two-local-bundles-only-related-and-terms-with-a-role-are-protected.md) | Between two bundles with scope local only the type with the role `related`; a term with a role is protected | Accepted |
+| [0087](0087-edge-suggestions-every-type-either-direction-what-set-relation-takes-best-five.md) | Edge suggestions: every type, either direction, only what `set_relation` takes, the best five per section | Accepted |
+| [0088](0088-notes-move-within-a-bundle-bundles-renamed-and-deleted-by-admins.md) | Notes move within their bundle in one commit, with a preview; bundles are renamed and deleted by admins | Accepted |
 
 ## Quellen zur Form
 

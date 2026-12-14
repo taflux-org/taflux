@@ -39,7 +39,6 @@ describe("the accountability settings", () => {
         initial="accountability"
         close={() => {}}
         locale="en-US"
-        onFileInbox={() => {}}
         setLocale={() => {}}
         showCanonical={false}
         setShowCanonical={() => {}}

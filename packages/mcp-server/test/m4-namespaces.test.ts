@@ -922,8 +922,13 @@ describe("M4 — the actor filter, not a second protocol", () => {
     // the areas without a sign-in (ADR 0078), the edge suggestions and
     // their policy (ADR 0085, in place of the list «maybe outdated» of ADR
     // 0080); the expectations below name the ones an agent must not see.
-    // accept_edge_suggestions (ADR 0087) is one of them.
-    expect(humanTools).toHaveLength(71);
+    // accept_edge_suggestions (ADR 0087) is one of them, and move_notes,
+    // rename_bundle_folder and delete_bundle (ADR 0088).
+    expect(humanTools).toHaveLength(74);
+    for (const t of ["move_notes", "rename_bundle_folder", "delete_bundle"]) {
+      expect(humanTools).toContain(t);
+      expect(agentTools).not.toContain(t);
+    }
     expect(humanTools).toContain("similar_sections");
     expect(agentTools).not.toContain("similar_sections");
     expect(humanTools).toContain("create_my_area");
