@@ -429,6 +429,30 @@ function treeFindingText(f: TreeFinding, i18n: I18n): string {
 }
 
 /**
+ * Whether a policy of edge suggestions exists (ADR 0087): asked once when
+ * the form opens. False while asking and when the server refuses: then the
+ * switch is not shown, and the bundle takes part as without it.
+ */
+function useSuggestionPolicyExists(adapter: Adapter): boolean {
+  const [exists, setExists] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await adapter.callTool("get_edge_suggestion_policy", {});
+        if (!cancelled && !res.isError) setExists(res.structuredContent?.["configured"] === true);
+      } catch {
+        // No switch.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [adapter]);
+  return exists;
+}
+
+/**
  * Dialog for a new folder. It asks whether the reader circle changes, which a
  * curator can answer, instead of whether a manifest is needed.
  */
@@ -448,6 +472,12 @@ function NewFolderDialog(props: {
   // (without the field «Create» always fails).
   const [maintainers, setMaintainers] = useState("");
   const [busy, setBusy] = useState(false);
+  // ADR 0087: whether the new bundle takes part in edge suggestions by a
+  // language model. Shown only when a policy exists (`withPolicy`): without
+  // one nothing is suggested anyway. Off puts the bundle into «excluded»
+  // in the same commit as the bundle.
+  const [suggest, setSuggest] = useState(true);
+  const withPolicy = useSuggestionPolicyExists(props.adapter);
   const list = (text: string): string[] =>
     text
       .split(",")
@@ -480,6 +510,7 @@ function NewFolderDialog(props: {
       };
       const groups = list(readers);
       if (groups.length) args["readers"] = groups;
+      if (withPolicy && !suggest) args["edge_suggestions"] = false;
       const res = await props.adapter.callTool("create_bundle", args);
       if (res.isError) {
         props.onToast(serverMessage(res, t("bt.bundleFailed")), true);
@@ -553,6 +584,17 @@ function NewFolderDialog(props: {
             onChange={(e) => setMaintainers(e.target.value)}
             aria-label={t("roles.th.maintainers")}
           />
+          {withPolicy && (
+            <label className="policy-check">
+              <input
+                type="checkbox"
+                checked={suggest}
+                onChange={(e) => setSuggest(e.target.checked)}
+              />
+              {t("bt.edgeSuggestions")}
+            </label>
+          )}
+          {withPolicy && !suggest && <div className="meta">{t("bt.edgeSuggestionsOff")}</div>}
         </>
       )}
 

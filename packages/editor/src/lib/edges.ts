@@ -24,7 +24,7 @@ export interface RelationTerm {
   description?: string;
   synonyms: string[];
   /** What the code reads into it (docs/entwurf/vorrang.md#tfx-5aeddbd). */
-  role?: "contradiction" | "exception" | "supersedes" | "refinement" | "parallel";
+  role?: "contradiction" | "exception" | "supersedes" | "refinement" | "parallel" | "related";
   /**
    * The name read from the target's end (ADR 0044): «gilt mit Ausnahme von»
    * for `ausnahme_von`. A symmetric term names itself (`widerspricht`).

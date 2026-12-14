@@ -33,6 +33,7 @@ import {
   parseManifest,
   serializeManifest,
   manifestPathFor,
+  EDGE_SUGGESTIONS_PATH,
 } from "@taflux/knowledge-store";
 import {
   loadBundleMap,
@@ -41,6 +42,7 @@ import {
   newBundleFiles,
 } from "../bundle-registry.js";
 import { isKnowledgeFile } from "./notes.js";
+import { policyExcluding } from "./edge-suggestions.js";
 
 /** The last check of a bundle (ADR 0064), as list_bundles shows it to admins. */
 export interface BundleCheckShown {
@@ -285,6 +287,8 @@ export interface CreateBundleResult {
   index_file: string;
   /** Reader circles that are tool-deep only; see repoScopeWarnings. */
   warnings: string[];
+  /** Put into «excluded» of the policy of edge suggestions, in the same commit (ADR 0087). */
+  edge_suggestions_excluded?: true;
 }
 
 /**
@@ -305,6 +309,12 @@ export async function createBundleOp(
     confirmers?: string[];
     /** Where its rules hold (ADR 0036); left out: the default, `shared`. */
     scope?: RuleScope;
+    /**
+     * False: the new bundle goes into «excluded» of the policy of edge
+     * suggestions, in the same commit (ADR 0087). Left out: it takes part,
+     * like any bundle not in the list.
+     */
+    edge_suggestions?: boolean;
     /**
      * Only from `createMyAreaOp`, never a tool input: the asker's own person
      * entry, admitted in readers and roles (ADR 0078).
@@ -405,7 +415,17 @@ export async function createBundleOp(
     ...(args.confirmers ? { confirmers: args.confirmers } : {}),
     ...(args.scope ? { scope: args.scope } : {}),
   });
+  // Read before anything is written: a policy that cannot be read refuses
+  // the bundle (policyExcluding), and no manifest is left behind.
+  const policyText =
+    args.edge_suggestions === false
+      ? await policyExcluding(fs, { bundle_id: created.bundle.bundle_id, path: ns })
+      : null;
   await fs.writeFile(created.manifestPath, created.manifestText);
+  // ADR 0087: written with the bundle, in its commit. There is no moment
+  // in which the new bundle takes part; a second call afterwards could
+  // fail and leave it taking part.
+  if (policyText !== null) await fs.writeFile(EDGE_SUGGESTIONS_PATH, policyText);
 
   // The new bundle must be in the map before generating its index, otherwise
   // its notes would be attributed to the parent.
@@ -424,6 +444,7 @@ export async function createBundleOp(
       created.manifestPath,
       ...generated.map((g) => g.path),
       ...registers.map((r) => r.path),
+      ...(policyText !== null ? [EDGE_SUGGESTIONS_PATH] : []),
     ],
     `taflux: create_bundle ${ns} (${created.bundle.bundle_id})`,
     author,
@@ -435,6 +456,7 @@ export async function createBundleOp(
     readers: withNew.readersOf(ns),
     commit,
     index_file: bundleIndexPathFor(ns),
+    ...(policyText !== null ? { edge_suggestions_excluded: true } : {}),
     // Readers are enforced by taflux, not by git; warn now if a clone of the
     // repository would expose this bundle more widely.
     warnings: repoScopeWarnings(withNew.all(), withNew.roles).filter((w) =>

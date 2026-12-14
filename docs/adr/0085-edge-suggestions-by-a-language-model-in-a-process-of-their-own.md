@@ -6,7 +6,11 @@ Accepted and decided by the user, 2026-12-12. Supersedes
 [ADR 0080](0080-list-recently-created-and-maybe-outdated.md) and, for
 people, [ADR 0079](0079-staleness-search-after-the-answer-for-people.md)
 (points 1, 2, 4, 5 and 6); its point 3 (an agent gets the hint in the
-answer of `create_section`) stays.
+answer of `create_section`) stays. Points 5, 6, 8 and 10 supplemented by
+[ADR 0087](0087-edge-suggestions-every-type-either-direction-what-set-relation-takes-best-five.md)
+(2026-12-14): no relation types in the policy, bundles excluded by id,
+suggestions in either direction and only where `set_relation` takes them,
+the best five per section, several accepted in one commit.
 
 ## Context
 

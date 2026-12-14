@@ -622,6 +622,12 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
     { args: [], output: "structure" },
     { reads: true, human_only: true },
   ),
+  // ADR 0087: several suggestions, set and confirmed in one commit.
+  cap(
+    "accept_edge_suggestions",
+    { args: [], output: "structure" },
+    { reads: true, writes: true, worktree: true, human_only: true },
+  ),
   cap(
     "get_edge_suggestion_policy",
     { args: [], output: "structure" },

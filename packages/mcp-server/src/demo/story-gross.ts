@@ -124,6 +124,9 @@ export const GROSS_STORY: DatedStep[] = [
       note: "Zu- und Abluft übereck statt gegenüber.",
     },
   },
+  // West's ventilation and Ost's smoke extraction share the garage. Both
+  // projects hold only for themselves (`scope: local`), so «betrifft» is
+  // the one type allowed between them (ADR 0086).
   {
     at: "2025-02-17T14:00:00Z",
     step: {
@@ -131,7 +134,7 @@ export const GROSS_STORY: DatedStep[] = [
       as: "human",
       by: "reto.brunner",
       key: "bw.lueftung",
-      rel: "gilt_nur_mit",
+      rel: "betrifft",
       to: "bo.entrauchung",
     },
   },

@@ -150,8 +150,9 @@ describe("the CI assurances", () => {
     // settle_staleness_proposal and set_staleness_list_days (ADR 0080); 70
     // since set_review_intervals (ADR 0081); 71 since those three gave way
     // to list_edge_suggestions, settle_edge_suggestion,
-    // get_edge_suggestion_policy and set_edge_suggestion_policy (ADR 0085).
-    expect(names).toHaveLength(71);
+    // get_edge_suggestion_policy and set_edge_suggestion_policy (ADR 0085);
+    // 72 with accept_edge_suggestions (ADR 0087).
+    expect(names).toHaveLength(72);
   });
 });
 

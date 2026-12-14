@@ -9,7 +9,9 @@ import { FileAuditLog } from "../audit.js";
  *
  * WHO writes WHAT:
  *  - the process `taflux-suggester` appends a `suggested` line per
- *    suggestion that passed every check;
+ *    suggestion that passed every check, and a `withdrawn` line when a
+ *    better suggestion of a later run takes the place of an open one
+ *    (ADR 0087);
  *  - the editor's server appends a `settled` line when a person accepts
  *    or rejects one.
  * Both read it: the process to know what is open or was rejected, the
@@ -29,12 +31,35 @@ export interface SuggestionEnd {
 export interface SuggestedLine {
   kind: "suggested";
   at: string;
-  /** The section that would own the edge. */
+  /**
+   * The section that would own the edge: the one the edge belongs to by
+   * its meaning, not necessarily the one that changed (ADR 0087).
+   */
   from: SuggestionEnd;
   to: SuggestionEnd;
   rel: string;
   /** Why, in one line: the person who decides reads it. */
   note: string;
+  /**
+   * The model saw an exception or «both hold, each for itself», which
+   * arise only from resolving a contradiction (ADR 0018, ADR 0036). Then
+   * `rel` is the contradiction, and this is what the model named and the
+   * outcome it recommends; the editor offers «Resolve…» with it chosen.
+   */
+  resolve_as?: { rel: string; outcome: "exception" | "parallel" };
+}
+
+/**
+ * A suggestion taken back for a better one (ADR 0087,
+ * docs/entwurf/kantenvorschlaege-ueberarbeitung.md#tfx-1983a54). No
+ * rejection: it may be suggested again by a later run.
+ */
+export interface WithdrawnLine {
+  kind: "withdrawn";
+  at: string;
+  from_section_id: string;
+  to_section_id: string;
+  rel: string;
 }
 
 export interface SettledLine {
@@ -51,7 +76,7 @@ export interface SettledLine {
   to_hash: string;
 }
 
-export type SuggestionLine = SuggestedLine | SettledLine;
+export type SuggestionLine = SuggestedLine | SettledLine | WithdrawnLine;
 
 export interface SuggestionLogPort {
   append(line: SuggestionLine): Promise<void>;
@@ -80,7 +105,7 @@ export class FileSuggestionLog implements SuggestionLogPort {
         if (!line.trim()) continue;
         try {
           const l = JSON.parse(line) as SuggestionLine;
-          if (l.kind === "suggested" || l.kind === "settled") out.push(l);
+          if (l.kind === "suggested" || l.kind === "settled" || l.kind === "withdrawn") out.push(l);
         } catch {
           // A torn last line (a crash while writing) is skipped.
         }
@@ -99,7 +124,8 @@ export class FileSuggestionLog implements SuggestionLogPort {
 
 /**
  * The open suggestions: the newest `suggested` line per section pair and
- * type, made at or after `since`, with no `settled` line after it.
+ * type, made at or after `since`, with no `settled` or `withdrawn` line
+ * after it.
  */
 export function openSuggestions(
   lines: readonly SuggestionLine[],
@@ -118,6 +144,27 @@ export function openSuggestions(
     if (o && l.at >= o.at) open.delete(k);
   }
   return open;
+}
+
+/**
+ * Whether the newest line for this pair and type withdrew it (ADR 0087):
+ * the editor then says «no longer open» rather than «decided already».
+ */
+export function wasWithdrawn(
+  lines: readonly SuggestionLine[],
+  from: string,
+  to: string,
+  rel: string,
+): boolean {
+  let last: SuggestionLine | undefined;
+  for (const l of lines) {
+    const k =
+      l.kind === "suggested"
+        ? suggestionKey(l.from.section_id, l.to.section_id, l.rel)
+        : suggestionKey(l.from_section_id, l.to_section_id, l.rel);
+    if (k === suggestionKey(from, to, rel)) last = l;
+  }
+  return last?.kind === "withdrawn";
 }
 
 /** Whether a person rejected this pair and type for exactly these two texts. */

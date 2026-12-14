@@ -11,6 +11,7 @@ import {
   addEdge,
   removeEdge,
   settleEdge,
+  edgeClassOfRole,
   exceptionHolds,
   setEdgeNote,
   normalizeEdgeNote,
@@ -38,6 +39,7 @@ import {
   type RelationRole,
   SectionNotFoundError,
   WriteRuleError,
+  TafluxError,
   ReferenceError_,
   type FileSystemPort,
   type GitPort,
@@ -132,18 +134,70 @@ export async function setRelationOp(
   author: GitAuthor,
   index: IndexPort | undefined,
   actor: Actor,
-  args: {
-    file: string;
-    section_id: string;
-    rel: string;
-    target: string;
-    note?: string;
-  },
+  args: SetRelationArgs,
 ): Promise<RelationWriteResult> {
   const vocab = await loadVocabulary(fs);
   mark("vocabulary");
   const bundles = await loadBundleMap(fs);
   mark("bundle-map");
+  const plan = await planSetRelation(fs, index, vocab, bundles, actor, args);
+  if ("exists" in plan) return plan.exists;
+  return writeEdgeChange(fs, git, author, index, vocab, bundles, actor, {
+    file: plan.file,
+    doc: plan.doc,
+    previous: plan.previous,
+    next: plan.next,
+    sectionId: plan.sectionId,
+    far: plan.far,
+    rel: plan.rel,
+    to: plan.to,
+    reopen: false,
+    message: `taflux: set_relation ${plan.file}#${plan.sectionId} -${plan.rel}-> ${formatRef(plan.far)}`,
+  });
+}
+
+export interface SetRelationArgs {
+  file: string;
+  section_id: string;
+  rel: string;
+  target: string;
+  note?: string;
+}
+
+/** What `set_relation` would write, after every check, not written yet. */
+export interface SetRelationPlan {
+  file: string;
+  sectionId: string;
+  doc: ParsedDocument;
+  previous: NoteState;
+  /** The note with the edge added, as a proposal. */
+  next: NoteState;
+  far: Ref;
+  rel: string;
+  to: string;
+}
+
+/**
+ * Every check of `set_relation` and the note it would write, without
+ * writing: `set_relation` writes it as one commit, `accept_edge_suggestions`
+ * (ADR 0087) collects several and writes them, confirmed, in one. One
+ * place for the checks, so the two can never admit different edges.
+ *
+ * `load` gives the owner's note: from disk, or, for several edges in one
+ * file, as the edges before left it.
+ */
+export async function planSetRelation(
+  fs: FileSystemPort,
+  index: IndexPort | undefined,
+  vocab: Awaited<ReturnType<typeof loadVocabulary>>,
+  bundles: Awaited<ReturnType<typeof loadBundleMap>>,
+  actor: Actor,
+  args: SetRelationArgs,
+  load: (file: string, sectionId: string) => Promise<{ doc: ParsedDocument; note: NoteState }> = (
+    file,
+    sectionId,
+  ) => loadForRelationWrite(fs, file, sectionId),
+): Promise<SetRelationPlan | { exists: RelationWriteResult }> {
   // Checked first: a refused note should not cost a target lookup.
   const note =
     args.note === undefined ? undefined : normalizeEdgeNote(args.note);
@@ -210,11 +264,7 @@ export async function setRelationOp(
     );
   }
 
-  const parsed = parseRef(
-    args.target,
-    args.file,
-    (await loadBundleMap(fs)).bundlePathOf(args.file) ?? undefined,
-  );
+  const parsed = parseRef(args.target, args.file, bundles.bundlePathOf(args.file) ?? undefined);
   if (!parsed) {
     throw new WriteRuleError(
       `"${args.target}" is not a valid reference (expected bnd_xxxxxx:sec-xxxxxx, ` +
@@ -262,11 +312,7 @@ export async function setRelationOp(
   }
 
   mark("pair-consistent");
-  const { doc, note: current } = await loadForRelationWrite(
-    fs,
-    args.file,
-    args.section_id,
-  );
+  const { doc, note: current } = await load(args.file, args.section_id);
   mark("load-note");
   const state = getSectionState(current, args.section_id);
   if (!state) {
@@ -304,7 +350,8 @@ export async function setRelationOp(
       );
     }
   }
-  // Teil D (relation-guards.ts): which edges may arise at all.
+  // Teil D (relation-guards.ts): which edges may arise at all; between two
+  // bundles with scope local only `related` (ADR 0086).
   if (targetFile) {
     assertScopeAdmits(
       bundles,
@@ -312,6 +359,7 @@ export async function setRelationOp(
       relationRole(vocab, canonicalRel),
       { file: args.file, sectionId: args.section_id },
       { file: targetFile, sectionId: parsed.sectionId },
+      termForRole(vocab, "related"),
     );
   }
   await assertProposerMayConfirm(fs, actor, args.file);
@@ -333,14 +381,16 @@ export async function setRelationOp(
       );
     }
     return {
-      file: args.file,
-      section_id: args.section_id,
-      rel: canonicalRel,
-      target: to,
-      commit: "",
-      edges: state.edges ?? [],
-      reopened: false,
-      exists: true,
+      exists: {
+        file: args.file,
+        section_id: args.section_id,
+        rel: canonicalRel,
+        target: to,
+        commit: "",
+        edges: state.edges ?? [],
+        reopened: false,
+        exists: true,
+      },
     };
   }
   const role = relationRole(vocab, canonicalRel);
@@ -387,18 +437,145 @@ export async function setRelationOp(
   }
   const withEdge = upsertSectionState(current, next);
 
-  return writeEdgeChange(fs, git, author, index, vocab, bundles, actor, {
+  return {
     file: args.file,
+    sectionId: args.section_id,
     doc,
     previous: current,
     next: withEdge,
-    sectionId: args.section_id,
     far: ref,
     rel: canonicalRel,
     to,
-    reopen: false,
-    message: `taflux: set_relation ${args.file}#${args.section_id} -${canonicalRel}-> ${formatRef(ref)}`,
-  });
+  };
+}
+
+/** One edge `acceptEdgesOp` could not write, and why. */
+export interface AcceptFailure {
+  /** Its place in the request. */
+  index: number;
+  reason: string;
+  params?: Record<string, string | number>;
+  message: string;
+}
+
+/** «Accept all» wrote nothing: these edges would fail. */
+export class AcceptRefused extends WriteRuleError {
+  constructor(public readonly failed: AcceptFailure[]) {
+    super(
+      `${failed.length} of the edges would be refused, so none was written: ` +
+        failed.map((f) => `#${f.index}: ${f.message}`).join("; "),
+      { reason: "suggestion_accept_failed", params: { count: String(failed.length) } },
+    );
+  }
+}
+
+/**
+ * `accept_edge_suggestions` (ADR 0087,
+ * docs/entwurf/kantenvorschlaege-ueberarbeitung.md#tfx-f3d49b2): several
+ * edges without a role, set and confirmed by a person, in ONE commit.
+ * Before, each took two (set_relation, then settle_relation): 40 commits
+ * for 20 suggestions.
+ *
+ * Each edge goes through `planSetRelation`, the very checks of
+ * `set_relation` (vocabulary, target, scope, ADR 0086), and is then
+ * confirmed as `settle_relation` confirms an edge without a role: no
+ * stamp, since such a confirmation binds none (`bindsConfirmation`). The
+ * write carries `settling`, so the gate checks the person behind the
+ * confirmation as for settle_relation (§7 of arbeitsweise.md).
+ *
+ * All or nothing (ADR 0026): every edge is checked first; if one fails,
+ * nothing is written and every failing one is named. Writing the rest
+ * would make the click do something else than it says.
+ *
+ * Only types without a role, or with the role `related`: an edge that
+ * says which text holds is decided one by one (ADR 0048, point 7).
+ */
+export async function acceptEdgesOp(
+  fs: FileSystemPort,
+  git: GitPort,
+  author: GitAuthor,
+  index: IndexPort | undefined,
+  actor: Actor,
+  edges: readonly SetRelationArgs[],
+): Promise<{ commit: string; written: number }> {
+  // Dead guard: the tool is human-only in the capability table; this
+  // confirms edges in a person's name.
+  if (actor !== "human") {
+    throw new WriteRuleError("deciding a proposed edge is done by a person only", {
+      reason: "edge_settle_human_only",
+    });
+  }
+  const vocab = await loadVocabulary(fs);
+  const bundles = await loadBundleMap(fs);
+  const notes = new Map<string, { doc: ParsedDocument; note: NoteState; previous: NoteState }>();
+  const load = async (file: string, sectionId: string) => {
+    const known = notes.get(file);
+    if (known) return { doc: known.doc, note: known.note };
+    const loaded = await loadForRelationWrite(fs, file, sectionId);
+    notes.set(file, { ...loaded, previous: loaded.note });
+    return loaded;
+  };
+  const failed: AcceptFailure[] = [];
+  let changed = 0;
+  for (const [i, args] of edges.entries()) {
+    try {
+      const rel = canonicalizeTerm(vocab, "relation", args.rel) ?? args.rel;
+      if (edgeClassOfRole(relationRole(vocab, rel)) !== 0) {
+        throw new WriteRuleError(
+          `"${rel}" says which text holds; such an edge is decided one by one`,
+          { reason: "suggestion_accept_role", params: { rel } },
+        );
+      }
+      const plan = await planSetRelation(fs, index, vocab, bundles, actor, args, load);
+      const at = notes.get(args.file)!;
+      const note = "exists" in plan ? at.note : plan.next;
+      const to = "exists" in plan ? plan.exists.target : plan.to;
+      const state = getSectionState(note, args.section_id)!;
+      const edge = (state.edges ?? []).find((e) => e.type === rel && e.to === to);
+      // Confirmed already: nothing to write for it, and no failure.
+      if (edge && edge.state !== "proposed" && edge.state !== "removed") continue;
+      const settled = settleEdge(state.edges, rel, to, "confirm");
+      notes.set(args.file, {
+        doc: "exists" in plan ? at.doc : plan.doc,
+        note: upsertSectionState(note, { ...state, edges: settled }),
+        previous: at.previous,
+      });
+      changed += 1;
+    } catch (err) {
+      const detail = err instanceof TafluxError ? err.detail : undefined;
+      failed.push({
+        index: i,
+        reason: detail?.reason ?? "error",
+        ...(detail?.params ? { params: detail.params as Record<string, string | number> } : {}),
+        message: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
+  if (failed.length > 0) throw new AcceptRefused(failed);
+  if (changed === 0) return { commit: "", written: 0 };
+
+  const dirty = [...notes.entries()].filter(([, n]) => n.note !== n.previous);
+  const [first, ...rest] = dirty;
+  const store = new NoteStore(fs);
+  for (const [file, n] of rest) {
+    store.seed(file, n.doc, n.previous);
+    store.set(file, n.note);
+  }
+  const extras = await store.extras(first![0], vocab, bundles, actor, { settling: true });
+  const { commit } = await finalizeWrite(
+    fs,
+    git,
+    author,
+    vocab,
+    first![0],
+    first![1].doc,
+    first![1].note,
+    `taflux: accept_edge_suggestions (${changed} edge(s))`,
+    extras,
+    bundles,
+    { actor, previous: first![1].previous, settling: true },
+  );
+  return { commit, written: changed };
 }
 
 /** Writes an edge change and, unless told not to, reopens both ends, in one commit. */

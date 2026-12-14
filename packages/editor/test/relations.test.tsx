@@ -338,7 +338,12 @@ describe("the relations panel reads the header and edits through MCP", () => {
 
   it("groups structure, inward mentions and curated edges, and flags what is pending", async () => {
     renderPanel();
-    await screen.findByText("Structure");
+    await screen.findByText("Curated edges");
+    // The structure is computed from where the sections stand: behind a
+    // click, so the edges people set come first (ADR 0087).
+    expect(screen.queryByText("Structure")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^Show structure \(\d+\)$/ }));
+    expect(screen.getByText("Structure")).toBeTruthy();
     expect(screen.getByText("Inward mentions")).toBeTruthy();
     expect(screen.getByText("Curated edges")).toBeTruthy();
     expect(screen.getByText("1 pending")).toBeTruthy();
@@ -403,6 +408,7 @@ describe("the relations panel reads the header and edits through MCP", () => {
   it("orders the groups: curated, inward mentions, mentions, similar, structure", async () => {
     renderPanel();
     await screen.findByText("Curated edges");
+    fireEvent.click(screen.getByRole("button", { name: /^Show structure/ }));
     const heads = [...document.querySelectorAll(".relbody .eyebrow")].map(
       (e) => e.textContent,
     );
@@ -1378,9 +1384,10 @@ describe("one Confirm button, and it shows what it confirms", () => {
     const button = screen.getByText("Confirm") as HTMLButtonElement;
     expect(button.disabled).toBe(true);
     await waitFor(() => expect(button.disabled).toBe(false));
-    expect(
-      screen.getByText(/Confirming this section settles these edge changes/),
-    ).toBeTruthy();
+    // The edge without a role is listed and goes with the section
+    // (ADR 0048, point 3), without buttons of its own (ADR 0087).
+    expect(screen.getByText("Edges that need a decision")).toBeTruthy();
+    expect(screen.getByText("confirmed with the section")).toBeTruthy();
     expect(screen.getAllByText(/Key rotation/).length).toBeGreaterThan(0);
     expect(calls.some((c) => c.name === "confirm_section")).toBe(false);
 

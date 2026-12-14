@@ -593,8 +593,6 @@ export type Key =
   | "sec.saveConfirm"
   | "sec.confirm"
   | "sec.confirmNext"
-  | "sec.pendingHead"
-  | "sec.pendingHint"
   | "sec.pendingAdd"
   | "sec.pendingRemove"
   | "sec.more"
@@ -1404,10 +1402,6 @@ export type Key =
   | "es.maxRun"
   | "es.maxOpen"
   | "es.groups"
-  | "es.relations"
-  | "es.bundles"
-  | "es.bundleOn"
-  | "es.bundleOwn"
   | "es.instructions"
   | "es.save"
   | "es.saved"
@@ -1417,7 +1411,44 @@ export type Key =
   | "es.noCounts"
   | "srv.suggestion_not_open"
   | "srv.suggestion_policy_invalid"
-  | "es.setOnNow";
+  | "es.setOnNow"
+  | "set.edge_suggestions"
+  | "set.lead.edge_suggestions"
+  | "set.unsaved"
+  | "set.discard"
+  | "set.save"
+  | "set.discardAsk"
+  | "set.keepEditing"
+  | "es.myAreas"
+  | "es.excluded"
+  | "es.excludedHint"
+  | "es.withinOnly"
+  | "es.withinOnlyHint"
+  | "es.listEmpty"
+  | "es.listRemove"
+  | "es.listAdd"
+  | "es.listChoose"
+  | "es.acceptAll"
+  | "es.resolve"
+  | "es.withdrawn"
+  | "bt.edgeSuggestions"
+  | "bt.edgeSuggestionsOff"
+  | "vp.roleProtected"
+  | "rel.structureShow"
+  | "rel.structureHide"
+  | "sec.decideHead"
+  | "sec.withSection"
+  | "sec.edgeConfirm"
+  | "sec.edgeReject"
+  | "sec.suggested"
+  | "srv.relation_related_missing"
+  | "srv.suggestion_withdrawn"
+  | "srv.suggestion_accept_role"
+  | "srv.suggestion_accept_failed"
+  | "srv.vocab_related_reverse"
+  | "srv.vocab_role_protected"
+  | "srv.vocab_role_protected_merge"
+  | "ops.ops_related_term_missing";
 
 export interface ParamMap {
   "ax.curateNone": { term: string | number };
@@ -1915,6 +1946,7 @@ export interface ParamMap {
   "srv.relation_between_local": {
     other: string | number;
     rel: string | number;
+    related: string | number;
   };
   "srv.resolve_between_local": { other: string | number; rel: string | number };
   "srv.relation_unconfirmable": { file: string | number };
@@ -1983,6 +2015,22 @@ export interface ParamMap {
     rejected: string | number;
   };
   "srv.suggestion_policy_invalid": { detail: string | number };
+  "es.listRemove": { bundle: string | number };
+  "es.listAdd": { list: string | number };
+  "es.acceptAll": { count: number };
+  "rel.structureShow": { count: string | number };
+  "srv.relation_related_missing": { other: string | number };
+  "srv.suggestion_accept_role": { rel: string | number };
+  "srv.suggestion_accept_failed": { count: number };
+  "srv.vocab_related_reverse": {
+    term: string | number;
+    reverse: string | number;
+  };
+  "srv.vocab_role_protected": { term: string | number; role: string | number };
+  "srv.vocab_role_protected_merge": {
+    term: string | number;
+    role: string | number;
+  };
 }
 
 export type Params<K extends Key> = K extends keyof ParamMap

@@ -488,7 +488,13 @@ export type RelationRole =
   // ADR 0036: both rules hold, each where it is meant
   // to; no precedence, no block. Arises only from resolving a
   // contradiction (outcome `parallel`).
-  | "parallel";
+  | "parallel"
+  // ADR 0086: the two texts deal with the same thing, nothing more. Says
+  // nothing about which text holds; the only type allowed between two
+  // sections in two bundles that each hold only for themselves (`scope:
+  // local`). Reads the same from both ends (`reverse` is the term itself).
+  // For confirming it counts as an edge without a role (ADR 0048, point 3).
+  | "related";
 
 /**
  * Where a rule is meant to hold (ADR 0036): `local` only in its own

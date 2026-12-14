@@ -2555,9 +2555,11 @@ h1[tabindex="-1"]:focus,
   place-items: center;
   padding: 26px;
 }
+/* As large as the screen allows, within limits: the forms of the
+   settings (the policy of edge suggestions) are long and wide. */
 .modal {
-  width: min(1000px, 96vw);
-  height: min(680px, 90vh);
+  width: min(1400px, 94vw);
+  height: 90vh;
   background: var(--raised);
   border: 1px solid var(--edge-2);
   border-radius: 14px;
@@ -2670,6 +2672,51 @@ h1[tabindex="-1"]:focus,
 .setting .txt {
   flex: 1;
   min-width: 240px;
+}
+/* A large form: the text above it, the form at the full width below. */
+.setting.wide {
+  flex-direction: column;
+  align-items: stretch;
+}
+.setting.wide > * {
+  width: 100%;
+}
+/* Unsaved changes: fixed at the bottom of the right part of the dialog. */
+.msave-bar {
+  position: sticky;
+  bottom: -20px;
+  margin: 16px -24px -20px;
+  padding: 10px 24px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: flex-end;
+  background: var(--raised);
+  border-top: 1px solid var(--edge-2);
+  z-index: 2;
+}
+.msave-bar > span {
+  margin-right: auto;
+}
+/* The two lists of the policy of edge suggestions. */
+.policy-lists {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+.policy-list ul {
+  list-style: none;
+  margin: 6px 0;
+  padding: 0;
+}
+.policy-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+}
+.policy-list li > span {
+  flex: 1;
 }
 .setting .txt b {
   font-weight: 500;
@@ -4410,4 +4457,50 @@ button.rel-item:hover {
   align-items: center;
   padding: 4px 0;
   border-bottom: 1px solid var(--edge);
+}
+
+/* Edge suggestions grouped by the bundle that would own the edge (ADR 0087). */
+.es-group {
+  border-top: 1px solid var(--edge);
+  padding: 8px 0;
+}
+.es-group-head {
+  display: block;
+  margin-bottom: 6px;
+}
+.ep-item.failed {
+  border-left: 3px solid var(--warn, #b54708);
+  padding-left: 8px;
+}
+/* The edges that need a decision, in the block «Confirm» of a section:
+   the text on the left, the actions that work at once on the right. */
+.decide-list {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+.decide-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 6px 0;
+  border-top: 1px solid var(--edge);
+}
+.decide-row:first-child {
+  border-top: 0;
+}
+.decide-text {
+  flex: 1;
+  min-width: 0;
+}
+.decide-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.rel-structure-toggle {
+  display: block;
+  margin: 10px 0 4px;
 }

@@ -2,15 +2,24 @@ import { useEffect, useState } from "react";
 
 import type { Adapter } from "./adapter.js";
 
-/** One suggestion of the language model (ADR 0085). */
+/** One suggestion of the language model (ADR 0085, ADR 0087). */
 export interface EdgeSuggestionItem {
   /** The section that would own the edge. */
   from: { file: string; section_id: string; title: string };
   to: { file: string; section_id: string; title: string };
   rel: string;
+  /** The role of `rel`, if any: «accept all» takes only those without. */
+  role?: string;
+  /** The bundle of the owning section: the list is grouped by it. */
+  bundle: string;
   /** Why, in one line. */
   note: string;
   at: string;
+  /**
+   * The model named an exception or «both hold»: `rel` is the
+   * contradiction, «Resolve…» opens with this outcome chosen.
+   */
+  resolve_as?: { rel: string; outcome: "exception" | "parallel" };
 }
 
 export interface EdgeSuggestions {

@@ -15,6 +15,8 @@ import {
   addTermToVocabularyMarkdown,
   removeTermFromVocabularyMarkdown,
   setTermDescriptionInVocabularyMarkdown,
+  setTermFieldInVocabularyMarkdown,
+  relationRole,
   vocabularyEntry,
   isDerivedRelation,
   TafluxError,
@@ -48,6 +50,40 @@ import { filesToRead, type Directory } from "../directory.js";
  * Vocabulary operations: proposing, adding, listing, merging, renaming,
  * describing and removing curated terms. All changes are human-only.
  */
+
+/**
+ * ADR 0086: a relation term with a role is protected. The code finds the
+ * meaning of «contradiction», «exception» or «related» only through it;
+ * removed or merged away, nobody could resolve a contradiction as an
+ * exception any more, and nobody would learn it. Its own step before the
+ * write, so a test reaches it alone. Renaming stays allowed and takes the
+ * role along (renameVocabularyTermOp): the name is the company's.
+ */
+export function assertTermNotProtected(
+  vocab: Awaited<ReturnType<typeof loadVocabulary>>,
+  kind: VocabularyKind,
+  term: string,
+  how: "remove" | "merge",
+): void {
+  if (kind !== "relation") return;
+  // A synonym of a protected term is not the term: removing it is fine.
+  if (canonicalizeTerm(vocab, kind, term) !== term) return;
+  const role = relationRole(vocab, term);
+  if (role === undefined) return;
+  if (how === "remove") {
+    throw new WriteRuleError(
+      `"${term}" has the role "${role}": the code reads that meaning from it, ` +
+        `so it cannot be removed. Rename it if the company calls it differently.`,
+      { reason: "vocab_role_protected", params: { term, role } },
+    );
+  }
+  throw new WriteRuleError(
+    `"${term}" has the role "${role}" and cannot be merged into another term: ` +
+      `the role would be lost. Merge the other term into "${term}" instead, or ` +
+      `rename "${term}".`,
+    { reason: "vocab_role_protected_merge", params: { term, role } },
+  );
+}
 
 /** Key of a term in the usage counts. */
 function usageKey(kind: string, term: string): string {
@@ -317,6 +353,29 @@ export async function mergeVocabularyTermsOp(
     confirm?: boolean;
   },
 ): Promise<MergeTermsResult> {
+  // Refused before the preview too: a preview of a merge that is never
+  // allowed would only mislead.
+  assertTermNotProtected(await loadVocabulary(fs), args.kind, args.from, "merge");
+  return mergeTerms(fs, git, author, index, actor, args);
+}
+
+/**
+ * The merge itself. Also the middle step of a rename, which carries the
+ * role to the new name itself and therefore may merge a protected term.
+ */
+async function mergeTerms(
+  fs: FileSystemPort,
+  git: GitPort,
+  author: GitAuthor,
+  index: IndexPort | undefined,
+  actor: Actor,
+  args: {
+    kind: VocabularyKind;
+    from: string;
+    into: string;
+    confirm?: boolean;
+  },
+): Promise<MergeTermsResult> {
   if (actor !== "human") {
     throw new WriteRuleError(
       `merging vocabulary terms rewrites notes across the bundle and changes ` +
@@ -489,6 +548,7 @@ export async function removeVocabularyTermOp(
       { reason: "vocab_human_only" },
     );
   }
+  assertTermNotProtected(await loadVocabulary(fs), args.kind, args.term, "remove");
   const usage = await countVocabularyUsage(fs, directory);
   const count = usage.get(usageKey(args.kind, args.term)) ?? 0;
   if (count > 0) {
@@ -512,6 +572,8 @@ async function deleteVocabularyTerm(
   author: GitAuthor,
   kind: VocabularyKind,
   term: string,
+  /** A rename: the role the removed term had, now on the new name. */
+  carry?: { term: string; role: RelationRole },
 ): Promise<string> {
   const current = await fs.readFile(SCHEMA_VOCAB_PATH);
   if (current === null) {
@@ -519,17 +581,22 @@ async function deleteVocabularyTerm(
       { reason: "vocab_file_missing", params: { file: SCHEMA_VOCAB_PATH } },
     );
   }
-  const next = removeTermFromVocabularyMarkdown(current, kind, term);
-  if (next === current) {
+  const removed = removeTermFromVocabularyMarkdown(current, kind, term);
+  if (removed === current) {
     throw new WriteRuleError(`"${term}" is not a curated ${kind}`, {
       reason: "term_unknown",
       params: { term: String(term), kind: String(kind) },
     });
   }
+  const next = carry
+    ? setTermFieldInVocabularyMarkdown(removed, kind, carry.term, "role", carry.role)
+    : removed;
   await fs.writeFile(SCHEMA_VOCAB_PATH, next);
   return git.commit(
     [SCHEMA_VOCAB_PATH],
-    `taflux: remove ${kind} "${term}" from the vocabulary (unused)`,
+    carry
+      ? `taflux: rename ${kind} "${term}" to "${carry.term}" (role ${carry.role})`
+      : `taflux: remove ${kind} "${term}" from the vocabulary (unused)`,
     author,
   );
 }
@@ -643,24 +710,35 @@ export async function renameVocabularyTermOp(
     kind: args.kind,
     term: to,
     ...(entry?.description ? { description: entry.description } : {}),
-    // A relation keeps its name from the other end (ADR 0044).
-    ...(entry?.reverse ? { reverse: entry.reverse } : {}),
+    // A relation keeps its name from the other end (ADR 0044). One that
+    // read the same both ways still does under its new name: the role
+    // `related` requires it (ADR 0086), and «widerspricht» renamed would
+    // otherwise read as the old name from the other end.
+    ...(entry?.reverse
+      ? { reverse: entry.reverse === args.from ? to : entry.reverse }
+      : {}),
   });
 
-  await mergeVocabularyTermsOp(fs, git, author, index, actor, {
+  await mergeTerms(fs, git, author, index, actor, {
     kind: args.kind,
     from: args.from,
     into: to,
     confirm: true,
   });
 
-  // The merge left the old spelling as a synonym; a rename removes it.
+  // The merge left the old spelling as a synonym; a rename removes it. A
+  // role goes along to the new name in the same commit (ADR 0086): renamed
+  // without it, «widerspricht» would no longer be a contradiction, and
+  // nothing would say so. It is set only after the merge: while the old
+  // name still has it, a second claim of the role stops every write
+  // (vocab_role_claimed).
   const commit = await deleteVocabularyTerm(
     fs,
     git,
     author,
     args.kind,
     args.from,
+    entry?.role ? { term: to, role: entry.role } : undefined,
   );
   return {
     kind: args.kind,

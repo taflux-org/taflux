@@ -225,6 +225,8 @@ export {
   relationRoleClaims,
   termForRole,
   relationRole,
+  relationNames,
+  type RelationName,
   CONTRADICTION_SYNONYM,
   type AddTermArgs,
   type VocabularyEntryView,
@@ -424,10 +426,15 @@ export {
   EdgeSuggestionPolicyError,
   parseEdgeSuggestionPolicy,
   serializeEdgeSuggestionPolicy,
+  EDGE_SUGGESTION_MIGRATION_SCRIPT,
   bundleTakesPart,
-  relationsFor,
+  bundlePairTakesPart,
+  withinBundleOnly,
+  isPersonalArea,
+  suggestableRelations,
   type EdgeSuggestionPolicy,
-  type EdgeSuggestionBundleRule,
+  type EdgeSuggestionBundleRef,
+  type EdgeSuggestionBundle,
 } from "./edge-suggestion-policy.js";
 
 export { RESET_CONFIRMATION } from "./guards.js";

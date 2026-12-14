@@ -37,6 +37,7 @@ const REPORT_TEXT: Record<OperationalNoticeReason, string> = {
   ops_path_not_nfc: "commits go through git's index because a path is not in Unicode form NFC",
   ops_name_case_only: "a commit went through git's index because a new name differs from an existing one only in case",
   ops_doubled_id: "a section id appears twice in a note (an error in the knowledge base)",
+  ops_related_term_missing: "no term of the vocabulary has the role related, so no edge can be set between two bundles with scope local",
 };
 
 const execFileP = promisify(execFile);

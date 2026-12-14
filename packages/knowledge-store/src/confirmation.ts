@@ -17,8 +17,10 @@ import { relationRole } from "./vocabulary.js";
  */
 
 /**
- * - 0: no role (e.g. «betrifft»): a proposal only widens the search; it may
- *   stay a proposal, and a confirmation of a section settles it on the way.
+ * - 0: no role, or the role `related` (e.g. «betrifft», ADR 0086): a
+ *   proposal only widens the search; it may stay a proposal, and a
+ *   confirmation of a section settles it on the way. `related` says
+ *   nothing about which text holds, like a type without a role.
  * - 1: `refinement`, `supersedes`: they say how two rules hold together.
  * - 2: `contradiction`, `parallel`, `exception`: a disagreement and how it
  *   was decided.
@@ -28,7 +30,7 @@ import { relationRole } from "./vocabulary.js";
 export type EdgeClass = 0 | 1 | 2;
 
 export function edgeClassOfRole(role: RelationRole | undefined): EdgeClass {
-  if (role === undefined) return 0;
+  if (role === undefined || role === "related") return 0;
   if (role === "refinement" || role === "supersedes") return 1;
   return 2;
 }

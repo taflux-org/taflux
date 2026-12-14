@@ -117,6 +117,25 @@ export type AuditEntry =
         due: number;
         selected: number;
       }[];
+    }
+  | {
+      /**
+       * One bundle added to or removed from a list of the policy of edge
+       * suggestions (ADR 0087): «excluded» (its texts never go to the
+       * model) or «only within its own bundle». Both directions, so the
+       * log shows since when a bundle was excluded; removing from
+       * «excluded» is the one after which texts go to the model. From
+       * the settings and from `create_bundle`. Who did it goes, as for
+       * every change, into the person log when schema/repo.md asks for it.
+       */
+      kind: "suggestion_policy_list";
+      at: string;
+      list: "excluded_bundles" | "within_bundle_only";
+      bundle_id: string;
+      /** The bundle's path when it changed, for a person reading the log. */
+      bundle: string;
+      change: "added" | "removed";
+      commit: string;
     };
 
 export interface AuditPort {

@@ -97,6 +97,8 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
   const [ownView, setOwnView] = useState<RelationsView | null>(null);
   const [neighbours, setNeighbours] = useState<SearchHit[]>([]);
   const [adding, setAdding] = useState(false);
+  // The structural edges stay closed until asked for (ADR 0087).
+  const [showStructure, setShowStructure] = useState(false);
   /** «Ausnahme beantragen…» is open (E3b). */
   const [requesting, setRequesting] = useState(false);
   const [terms, setTerms] = useState<RelationTerm[]>([]);
@@ -658,12 +660,30 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
             ))}
           </div>
 
-          <RelationGroup
-            title={t("rel.structure")}
-            hint={t("rel.structureHint")}
-            items={structure}
-            onJump={props.onJump}
-          />
+          {/* The structure follows from where the sections stand (part of,
+              siblings, …): computed, not set by anyone. Behind a click, so
+              the edges people and agents set come first
+              (docs/entwurf/kantenvorschlaege-ueberarbeitung.md#tfx-2523691). */}
+          {structure.length > 0 && (
+            <button
+              type="button"
+              className="linkish rel-structure-toggle"
+              aria-expanded={showStructure}
+              onClick={() => setShowStructure((v) => !v)}
+            >
+              {showStructure
+                ? t("rel.structureHide")
+                : t("rel.structureShow", { count: structure.length })}
+            </button>
+          )}
+          {showStructure && (
+            <RelationGroup
+              title={t("rel.structure")}
+              hint={t("rel.structureHint")}
+              items={structure}
+              onJump={props.onJump}
+            />
+          )}
         </div>
       )}
     </div>

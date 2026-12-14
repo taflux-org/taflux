@@ -85,6 +85,7 @@ import { UnaddressedPanel } from "./UnaddressedPanel.js";
 import { QuarantineDetail } from "./QuarantinePanel.js";
 import { useAreaDisplay } from "../lib/area-display.js";
 import { EdgeSuggestionBox } from "./EdgeSuggestions.js";
+import { EdgesToDecide } from "./EdgesToDecide.js";
 import type { EdgeSuggestionItem, EdgeSuggestions } from "../lib/use-edge-suggestions.js";
 
 /**
@@ -794,6 +795,12 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
                 caret={caretFor?.sectionId === s.id ? caretFor.caret : null}
                 {...(relationsFor?.sectionId === s.id
                   ? { relationsRequest: relationsFor.at }
+                  : {})}
+                suggestionItems={
+                  props.suggestions?.items.filter((i) => i.from.section_id === s.id) ?? []
+                }
+                {...(props.onSuggestionDecided
+                  ? { onSuggestionDecided: props.onSuggestionDecided }
                   : {})}
                 // The new section is opened once it exists, which closes
                 // this one: unsaved text is settled first.
@@ -1684,22 +1691,22 @@ function RestingSection(props: {
               {mayChange && <p className="rel-hint">{t("rb.answerInWork")}</p>}
             </div>
           )}
-          {openBlock && pending.length > 0 && (
-            <div className="review-box" role="note">
-              <div className="eyebrow">{t("sec.pendingHead")}</div>
-              <ul className="heading-list">
-                {pending.map((r) => (
-                  <li key={`${r.rel}-${r.target}-${r.state ?? ""}`}>
-                    {r.state === "removed"
-                      ? t("sec.pendingRemove")
-                      : t("sec.pendingAdd")}{" "}
-                    <strong>{r.rel}</strong> → {r.title ?? r.target}
-                    {r.note && <div className="rel-note">{r.note}</div>}
-                  </li>
-                ))}
-              </ul>
-              <p className="rel-hint">{t("sec.pendingHint")}</p>
-            </div>
+          {openBlock && (
+            <EdgesToDecide
+              adapter={props.adapter}
+              file={props.file}
+              sectionId={section.id}
+              sectionTitle={section.title}
+              pending={pending}
+              suggestions={props.suggestionItems}
+              mayConfirm={props.rights.mayConfirm}
+              onChanged={() => {
+                void relations.reload();
+                props.onSuggestionDecided();
+                props.onMutated();
+              }}
+              onOpen={(file, id) => props.onJump?.(file, id)}
+            />
           )}
           {openBlock && section.previous_body !== undefined && (
             <details className="previous-body">
@@ -2230,6 +2237,9 @@ function SectionWork(props: {
   onFinished?: () => void;
   /** Taken from the reading view to its context, or to «Resolve…». */
   relationsRequest?: "open" | "resolve";
+  /** Edges a language model suggests from this section (ADR 0085). */
+  suggestionItems?: EdgeSuggestionItem[];
+  onSuggestionDecided?: () => void;
 }): JSX.Element {
   const { section } = props;
   const { t, serverMessage } = useI18n();
@@ -2697,23 +2707,23 @@ function SectionWork(props: {
         </div>
       </div>
 
-      {/* Pending edge changes are confirmed together with the section. */}
-      {!confirmed && pending.length > 0 && (
-        <div className="review-box" role="note">
-          <div className="eyebrow">{t("sec.pendingHead")}</div>
-          <ul className="heading-list">
-            {pending.map((r) => (
-              <li key={`${r.rel}-${r.target}-${r.state ?? ""}`}>
-                {r.state === "removed"
-                  ? t("sec.pendingRemove")
-                  : t("sec.pendingAdd")}{" "}
-                <strong>{r.rel}</strong> → {r.title ?? r.target}
-              </li>
-            ))}
-          </ul>
-          <p className="rel-hint">{t("sec.pendingHint")}</p>
-        </div>
-      )}
+      {/* The edges that need a decision, each decided at once; those
+          without a role are confirmed with the section (EdgesToDecide.tsx). */}
+      <EdgesToDecide
+        adapter={props.adapter}
+        file={props.file}
+        sectionId={section.id}
+        sectionTitle={section.title}
+        pending={pending}
+        suggestions={props.suggestionItems ?? []}
+        mayConfirm={rights.mayConfirm}
+        onChanged={() => {
+          void loadRelations();
+          props.onSuggestionDecided?.();
+          props.onMutated();
+        }}
+        onOpen={props.onJump}
+      />
 
       <RelationsPanel
         adapter={props.adapter}

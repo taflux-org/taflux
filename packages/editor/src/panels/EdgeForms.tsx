@@ -441,7 +441,7 @@ export function EdgeNoteEditor(props: {
   );
 }
 
-type ResolveChoice =
+export type ResolveChoice =
   | "exception_this"
   | "exception_other"
   | "supersede_this"
@@ -460,6 +460,27 @@ export function ResolveContradiction(props: {
   sectionId: string;
   thisTitle: string;
   edge: RelationView;
+  /**
+   * The choice to start with, where it is known better than the bundle
+   * structure can tell: what a language model advised for its suggestion
+   * (ADR 0087). The person may choose another.
+   */
+  initial?: ResolveChoice;
+  /**
+   * Runs before resolving; false stops it. A suggestion of the model has
+   * no contradiction yet: it is set here, at the moment of resolving, so
+   * a cancelled form leaves none behind.
+   */
+  before?: () => Promise<boolean>;
+  /**
+   * Takes the place of «the edge was wrong» where there is no edge yet: a
+   * suggestion of the model. Without it, choosing «drop» would first set
+   * the contradiction (`before`) and then remove it: two commits that
+   * record a person stating a contradiction she said is none, and the
+   * suggestion counted as accepted, so not barred for these two texts
+   * (docs/entwurf/kantenvorschlaege-ueberarbeitung.md#tfx-48b33f0).
+   */
+  onDrop?: () => void;
   onDone: () => void;
   onCancel: () => void;
   onError: (message: string) => void;
@@ -467,11 +488,12 @@ export function ResolveContradiction(props: {
   const { t, serverMessage } = useI18n();
   const r = props.edge.resolve;
   const suggested: ResolveChoice | null =
-    r?.suggestion.winner === "this"
+    props.initial ??
+    (r?.suggestion.winner === "this"
       ? "exception_this"
       : r?.suggestion.winner === "other"
         ? "exception_other"
-        : null;
+        : null);
   const [choice, setChoice] = useState<ResolveChoice | null>(suggested);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -523,8 +545,13 @@ export function ResolveContradiction(props: {
 
   async function submit(): Promise<void> {
     if (!choice) return;
+    if (choice === "drop" && props.onDrop) {
+      props.onDrop();
+      return;
+    }
     setBusy(true);
     try {
+      if (props.before && !(await props.before())) return;
       const [outcome, winner] =
         choice === "drop"
           ? (["drop", undefined] as const)

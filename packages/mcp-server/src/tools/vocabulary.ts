@@ -26,7 +26,9 @@ export function registerVocabularyTools(
         "rewrites every note that used x. Runs as a PREVIEW unless confirm " +
         "is true, and the preview is not politeness — a merge that silently " +
         "rewrote forty notes would be the most destructive button in the " +
-        "editor. Human-only.",
+        "editor. A relation term with a role (contradiction, exception, " +
+        "related, …) cannot be `from`: the role would be lost " +
+        "(vocab_role_protected_merge, ADR 0086); it may be `into`. Human-only.",
       inputSchema: {
         kind: z.enum(["type", "tag", "relation"]),
         from: z.string().describe("The term that becomes a synonym"),
@@ -77,6 +79,7 @@ export function registerVocabularyTools(
         "resolving; a rename says the old spelling was a mistake, and " +
         "leaving it as a synonym would enshrine that mistake in the " +
         "vocabulary forever. Runs as a preview unless confirm is true. " +
+        "A relation term keeps its role under the new name (ADR 0086). " +
         "Human-only.",
       inputSchema: {
         kind: z.enum(["type", "tag", "relation"]),
@@ -159,7 +162,8 @@ export function registerVocabularyTools(
         "Removes a curated term only when nothing uses it; otherwise it " +
         "reports the sites and removes nothing. Removing a term still in use " +
         "would make every note carrying it fail the commit gate on its next " +
-        "save — a trap, not a cleanup. Human-only.",
+        "save — a trap, not a cleanup. A relation term with a role is never " +
+        "removed, used or not (vocab_role_protected, ADR 0086). Human-only.",
       inputSchema: {
         kind: z.enum(["type", "tag", "relation"]),
         term: z.string(),
