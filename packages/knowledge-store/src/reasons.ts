@@ -369,8 +369,10 @@ export const OPERATIONAL_NOTICES = {
   ops_name_case_only: { severity: "hint", params: [] },
   ops_doubled_id: { severity: "knowledge", params: ["bundle", "count"] },
   // ADR 0086: no term has the role `related`; between two bundles that
-  // each hold only for themselves no edge can be set.
-  ops_related_term_missing: { severity: "hint", params: [] },
+  // each hold only for themselves no edge can be set. An error in the
+  // vocabulary: taflux cannot remove the term (point 5), so it was never
+  // there or was removed by hand.
+  ops_related_term_missing: { severity: "knowledge", params: [] },
 } as const satisfies Record<
   string,
   { severity: "error" | "hint" | "knowledge"; params: readonly string[] }

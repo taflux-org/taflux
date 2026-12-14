@@ -587,9 +587,8 @@ export function registerAdministrationTools(
           .array(z.string())
           .optional()
           .describe("Groups that may confirm here; omitted: the maintainers."),
-        // ADR 0087: decided by the user for the form «Bundle anlegen»
-        // (docs/entwurf/kantenvorschlaege-ueberarbeitung.md#tfx-825330f).
-        // Only the safe direction: it can exclude, never take back in.
+        // ADR 0087, point 9: only the safe direction, it can exclude, never
+        // take back in.
         edge_suggestions: z
           .boolean()
           .optional()

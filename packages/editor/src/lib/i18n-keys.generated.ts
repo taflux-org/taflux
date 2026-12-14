@@ -790,7 +790,6 @@ export type Key =
   | "set.acc.keepT"
   | "set.acc.keepP"
   | "set.acc.verified"
-  | "set.acc.save"
   | "set.acc.saved"
   | "set.review"
   | "set.language"
@@ -1367,10 +1366,9 @@ export type Key =
   | "area.onePerson"
   | "ri.label"
   | "ri.hint"
-  | "ri.check"
   | "ri.overdue"
-  | "ri.save"
   | "ri.discard"
+  | "ri.again"
   | "ri.saved"
   | "ri.failed"
   | "srv.review_interval_invalid"
@@ -1402,8 +1400,9 @@ export type Key =
   | "es.maxRun"
   | "es.maxOpen"
   | "es.groups"
+  | "es.groupsHint"
   | "es.instructions"
-  | "es.save"
+  | "es.instructionsHint"
   | "es.saved"
   | "es.saveFailed"
   | "es.counts"
@@ -2002,6 +2001,7 @@ export interface ParamMap {
   "area.lastSeen": { date: string | number; days: string | number };
   "ri.label": { kind: string | number };
   "ri.overdue": { count: number };
+  "ri.again": { button: string | number };
   "srv.review_interval_invalid": { interval: string | number };
   "es.home": { count: number };
   "es.lead": { days: string | number };

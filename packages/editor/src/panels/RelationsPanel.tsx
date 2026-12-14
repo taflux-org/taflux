@@ -662,8 +662,8 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
 
           {/* The structure follows from where the sections stand (part of,
               siblings, …): computed, not set by anyone. Behind a click, so
-              the edges people and agents set come first
-              (docs/entwurf/kantenvorschlaege-ueberarbeitung.md#tfx-2523691). */}
+              the edges people and agents set come first (ADR 0087,
+              point 11). */}
           {structure.length > 0 && (
             <button
               type="button"

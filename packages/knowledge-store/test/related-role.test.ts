@@ -47,7 +47,7 @@ describe("the role related (ADR 0086)", () => {
   });
 });
 
-describe("the names of an edge type from both ends (ADR 0044, docs/entwurf/kantenvorschlaege-ueberarbeitung.md#tfx-dafc4cd)", () => {
+describe("the names of an edge type from both ends (ADR 0044, ADR 0087, point 4)", () => {
   it("a type that reads the same both ways appears once; one with a reverse appears twice, the reverse marked", () => {
     const v = vocab(
       "    - { term: betrifft, reverse: betrifft, role: related }\n" +

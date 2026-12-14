@@ -61,7 +61,7 @@ import {
  *     accepts (ADR 0087); what passes is written to the log;
  *  5. if the section then has more open suggestions than the policy
  *     allows, the model ranks old and new together and the weakest go
- *     (`withdrawn`, docs/entwurf/kantenvorschlaege-ueberarbeitung.md#tfx-1983a54).
+ *     (`withdrawn`, ADR 0087, point 5).
  * Check 3 (who sees a suggestion) is the editor's server's, when it lists.
  *
  * It reads the repository and the closed database; it writes only its log
@@ -199,7 +199,7 @@ type Located = { end: SuggestionEnd };
 
 /**
  * What a suggestion becomes, if `set_relation` would take it (ADR 0087,
- * docs/entwurf/kantenvorschlaege-ueberarbeitung.md#tfx-8d2c6cd): a stored
+ * point 2): a stored
  * type, or a contradiction to be resolved; null when «Accept» could only
  * fail. Its own step before check 2, so a test reaches it alone. It asks
  * the functions `set_relation` asks (`scopeAdmits`, `contradictionInForce`),
@@ -639,8 +639,8 @@ export class Suggester {
     // Which suggestions count at this section: every open one with it at
     // either end. The limit is checked here only, not at the other end of
     // a new suggestion: a section with many would otherwise block the
-    // suggestions of all its neighbours, without any ranking
-    // (docs/entwurf/kantenvorschlaege-ueberarbeitung.md#tfx-1983a54).
+    // suggestions of all its neighbours, without any ranking (ADR 0087,
+    // point 5).
     const open = [...openSuggestions(lines, since).values()].filter(
       (l) => l.from.section_id === id || l.to.section_id === id,
     );

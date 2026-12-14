@@ -198,8 +198,8 @@ describe("the window: groups, «accept all», a withdrawn suggestion, «Resolve�
     expect(screen.queryByRole("button", { name: "Accept" })).toBeNull();
     expect(screen.queryByRole("button", { name: /Accept all/ })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Resolve…" }));
-    // The form stands in the line, in the one window; no window opens over
-    // it (docs/entwurf/kantenvorschlaege-ueberarbeitung.md#tfx-5c0e9d1).
+    // The form stands in the line: in a window over the window, the two
+    // focus traps handed the focus back and forth without end.
     const form = within(screen.getByTestId("edge-suggestion")).getByRole("group", {
       name: "Resolve the contradiction",
     });
@@ -220,10 +220,21 @@ describe("the window: groups, «accept all», a withdrawn suggestion, «Resolve�
     expect(s.writes()[1]!.args).toMatchObject({ outcome: "exception", winner: "this" });
   });
 
-  // docs/entwurf/kantenvorschlaege-ueberarbeitung.md#tfx-48b33f0: a
-  // suggestion has no edge yet. Setting the contradiction only to remove it
-  // would record a person stating a contradiction she said is none, and
-  // count the suggestion as accepted, so it is not barred for these texts.
+  it("in the line the focus goes to the chosen outcome, and back to «Resolve…» on «Cancel»", async () => {
+    render2([
+      {
+        ...plain("sec-000009", "team", "widerspricht"),
+        role: "contradiction",
+        resolve_as: { rel: "anders_geregelt_in", outcome: "parallel" },
+      },
+    ]);
+    fireEvent.click(await screen.findByRole("button", { name: "Resolve…" }));
+    await waitFor(() => expect((document.activeElement as HTMLInputElement).value).toBe("parallel"));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Resolve…" })));
+  });
+
+  // ADR 0087, point 3.
   it("«the edge was wrong» on a suggestion writes nothing and rejects it, like ✕", async () => {
     const exception: EdgeSuggestionItem = {
       ...plain("sec-000009", "team", "widerspricht"),
@@ -395,11 +406,33 @@ describe("EdgeSuggestionSetting (ADR 0085, ADR 0087)", () => {
     expect(screen.queryByRole("button", { name: "Switch on" })).toBeNull();
   });
 
+  // The form has no «Save» of its own: the bar of the dialog saves it.
+  function inSettings(made: ReturnType<typeof fakeAdapter>): { closed: () => number } {
+    let closed = 0;
+    render(
+      <SettingsModal
+        adapter={made.adapter}
+        initial="edge_suggestions"
+        close={() => closed++}
+        locale="en-US"
+        onFileInbox={() => {}}
+        setLocale={() => {}}
+        showCanonical={false}
+        setShowCanonical={() => {}}
+        onToast={() => {}}
+        onChanged={() => {}}
+        onOpenNote={() => {}}
+        reloadKey={0}
+      />,
+    );
+    return { closed: () => closed };
+  }
+
   it("the lists: «+» offers only bundles in no list; «−» takes one out; saved by id", async () => {
     const made = fakeAdapter((name) =>
       name === "get_edge_suggestion_policy" ? on : { structuredContent: { counts: {}, days: 30, commit: "c" } },
     );
-    render(<EdgeSuggestionSetting adapter={made.adapter} admin onToast={() => {}} />);
+    inSettings(made);
     fireEvent.click(await screen.findByRole("button", { name: "Add a bundle to “Excluded entirely”" }));
     fireEvent.change(screen.getByRole("combobox", { name: "Add a bundle to “Excluded entirely”" }), {
       target: { value: "bnd_000001" },
@@ -413,7 +446,8 @@ describe("EdgeSuggestionSetting (ADR 0085, ADR 0087)", () => {
     ]);
     fireEvent.change(other, { target: { value: "bnd_000002" } });
     fireEvent.click(screen.getByRole("button", { name: "Remove vorlagen from the list" }));
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() =>
       expect(made.calls.filter((c) => c.name === "set_edge_suggestion_policy")).toHaveLength(1),
     );
@@ -470,6 +504,34 @@ describe("EdgeSuggestionSetting (ADR 0085, ADR 0087)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Discard changes" }));
     expect(closed).toBe(1);
   });
+
+  it("the question also offers «Save changes», with the focus: saved, it goes on; refused, it stays", async () => {
+    let refuse = true;
+    const made = fakeAdapter((name) =>
+      name === "get_edge_suggestion_policy"
+        ? on
+        : name === "set_edge_suggestion_policy" && refuse
+          ? { isError: true, structuredContent: { error: { reason: "suggestion_policy_invalid" } } }
+          : { structuredContent: { counts: {}, days: 30, commit: "c" } },
+    );
+    const s = inSettings(made);
+    fireEvent.change(await screen.findByLabelText("Days a suggestion stays listed"), { target: { value: "14" } });
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    const question = screen.getByRole("alertdialog", { name: "Discard changes?" });
+    const save = within(question).getByRole("button", { name: "Save changes" });
+    expect(document.activeElement).toBe(save);
+    // Refused: nothing is lost, the dialog stays open with the draft.
+    fireEvent.click(save);
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(s.closed()).toBe(0);
+    expect((screen.getByLabelText("Days a suggestion stays listed") as HTMLInputElement).value).toBe("14");
+    // Saved: the dialog goes where the person wanted, here: closed.
+    refuse = false;
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(s.closed()).toBe(1));
+    expect(made.calls.filter((c) => c.name === "set_edge_suggestion_policy").map((c) => c.args["list_days"])).toEqual([14, 14]);
+  });
 });
 
 describe("ReviewCadence (ADR 0081)", () => {
@@ -482,18 +544,40 @@ describe("ReviewCadence (ADR 0081)", () => {
     },
   };
 
-  it("an admin changes intervals: first the number that becomes overdue, then one save", async () => {
+  it("an admin changes intervals: the bar's first «Save» shows the number that becomes overdue, the second saves", async () => {
     const made = fakeAdapter((name, args) =>
       name === "set_review_intervals"
-        ? { structuredContent: { overdue_now: args["dry_run"] ? 7 : 7, commit: args["dry_run"] ? null : "c" } }
-        : vocab,
+        ? { structuredContent: { overdue_now: 7, commit: args["dry_run"] ? null : "c" } }
+        : name === "list_vocabulary"
+          ? vocab
+          : { structuredContent: {} },
     );
-    render(<ReviewCadence adapter={made.adapter} admin onToast={() => {}} />);
+    render(
+      <SettingsModal
+        adapter={made.adapter}
+        initial="review"
+        close={() => {}}
+        locale="en-US"
+        onFileInbox={() => {}}
+        setLocale={() => {}}
+        showCanonical={false}
+        setShowCanonical={() => {}}
+        onToast={() => {}}
+        onChanged={() => {}}
+        onOpenNote={() => {}}
+        reloadKey={0}
+      />,
+    );
     const field = await screen.findByRole("textbox", { name: "Review interval for concept" });
     fireEvent.change(field, { target: { value: "9M" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save …" }));
-    expect((await screen.findByTestId("interval-preview")).textContent).toContain("7 sections");
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    // No «Save» of its own: the bar of the dialog saves.
+    expect(screen.queryByRole("button", { name: "Save …" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    const preview = await screen.findByTestId("interval-preview");
+    expect(preview.textContent).toContain("7 sections");
+    expect(preview.textContent).toContain("A second “Save changes” below saves.");
+    expect(made.calls.filter((c) => c.name === "set_review_intervals")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() =>
       expect(made.calls.filter((c) => c.name === "set_review_intervals")).toHaveLength(2),
     );

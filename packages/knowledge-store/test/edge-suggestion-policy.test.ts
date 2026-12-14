@@ -69,7 +69,7 @@ describe("the policy of edge suggestions (ADR 0085, ADR 0087)", () => {
   });
 
   // The old format (ADR 0085): relation types per bundle and `bundles[]`
-  // with `enabled`. Refused, not ignored (docs/entwurf/kantenvorschlaege-ueberarbeitung.md#tfx-1ffcd54):
+  // with `enabled`. Refused, not ignored (ADR 0087, point 7):
   // read as «no longer meant», `enabled: false` would let an excluded
   // bundle take part again. The refusal names the script that rewrites it.
   it("a file of the old format is refused as a whole and names the migration script", () => {

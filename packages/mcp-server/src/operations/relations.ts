@@ -470,11 +470,8 @@ export class AcceptRefused extends WriteRuleError {
 }
 
 /**
- * `accept_edge_suggestions` (ADR 0087,
- * docs/entwurf/kantenvorschlaege-ueberarbeitung.md#tfx-f3d49b2): several
- * edges without a role, set and confirmed by a person, in ONE commit.
- * Before, each took two (set_relation, then settle_relation): 40 commits
- * for 20 suggestions.
+ * `accept_edge_suggestions` (ADR 0087, point 10): several edges without
+ * a role, set and confirmed by a person, in ONE commit.
  *
  * Each edge goes through `planSetRelation`, the very checks of
  * `set_relation` (vocabulary, target, scope, ADR 0086), and is then

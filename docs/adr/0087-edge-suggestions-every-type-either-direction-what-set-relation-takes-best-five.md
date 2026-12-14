@@ -5,7 +5,7 @@
 Accepted and decided by the user, 2026-12-14. Supplements
 [ADR 0085](0085-edge-suggestions-by-a-language-model-in-a-process-of-their-own.md)
 (points 5, 6, 8 and 10 changed as below). Design:
-[`entwurf/kantenvorschlaege-ueberarbeitung.md`](../entwurf/kantenvorschlaege-ueberarbeitung.md).
+[`graveyard/entwurf/kantenvorschlaege-ueberarbeitung.md`](../graveyard/entwurf/kantenvorschlaege-ueberarbeitung.md).
 
 ## Context
 

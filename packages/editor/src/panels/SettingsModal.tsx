@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -171,13 +172,11 @@ export const SETTINGS_CATEGORIES: SettingsCategory[] = GROUPS.flatMap((g) =>
 /**
  * A form of the settings that holds a draft (the policy of edge
  * suggestions, the review intervals, accountability): while it differs
- * from what is saved, the dialog does not lose it
- * (docs/entwurf/kantenvorschlaege-ueberarbeitung.md#tfx-b587e4e). Before,
- * a click beside the dialog or Escape closed it, and the draft, held only
- * in the form's state, was gone without a word.
+ * from what is saved, the dialog does not lose it (ADR 0087, point 11).
  */
 interface SettingsDraft {
-  save: () => void;
+  /** True once written; false when refused or only previewed. */
+  save: () => Promise<boolean>;
   discard: () => void;
 }
 
@@ -237,6 +236,23 @@ export function SettingsModal(props: SettingsModalProps): JSX.Element {
   };
   const discardAll = (): void => {
     for (const d of Object.values(drafts)) d.discard();
+  };
+  const go = (to: "close" | SettingsCategory): void => {
+    if (to === "close") props.close();
+    else setCat(to);
+  };
+  const [saving, setSaving] = useState(false);
+  const saveAndGo = async (to: "close" | SettingsCategory): Promise<void> => {
+    setSaving(true);
+    try {
+      const saved = await Promise.all(Object.values(drafts).map((d) => d.save()));
+      setLeaving(null);
+      if (!saved.every(Boolean)) return;
+      setDrafts({});
+      go(to);
+    } finally {
+      setSaving(false);
+    }
   };
 
   const all = GROUPS.flatMap((g) =>
@@ -516,7 +532,7 @@ export function SettingsModal(props: SettingsModalProps): JSX.Element {
                   type="button"
                   className="btn btn-primary"
                   onClick={() => {
-                    for (const d of Object.values(drafts)) d.save();
+                    for (const d of Object.values(drafts)) void d.save();
                   }}
                 >
                   {t("set.save")}
@@ -528,22 +544,33 @@ export function SettingsModal(props: SettingsModalProps): JSX.Element {
                 <span>
                   <b>{t("set.discardAsk")}</b>
                 </span>
-                <button type="button" className="btn" onClick={() => setLeaving(null)}>
+                <button type="button" className="btn" disabled={saving} onClick={() => setLeaving(null)}>
                   {t("set.keepEditing")}
                 </button>
                 <button
                   type="button"
                   className="btn btn-danger"
+                  disabled={saving}
                   onClick={() => {
                     const to = leaving.to;
                     discardAll();
                     setLeaving(null);
                     setDrafts({});
-                    if (to === "close") props.close();
-                    else setCat(to);
+                    go(to);
                   }}
                 >
                   {t("set.discard")}
+                </button>
+                {/* The usual answer, so it has the focus: Enter saves and
+                    goes on. A refused save stays here, with its message. */}
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  autoFocus
+                  disabled={saving}
+                  onClick={() => void saveAndGo(leaving.to)}
+                >
+                  {t("set.save")}
                 </button>
               </div>
             )}
@@ -655,16 +682,17 @@ export function EdgeSuggestionSetting(props: {
   }, [props.adapter, version]);
   if (!loaded || props.admin === undefined) return null;
 
-  const save = async (next: SuggestionPolicy): Promise<void> => {
+  const save = async (next: SuggestionPolicy): Promise<boolean> => {
     setBusy(true);
     try {
       const res = await props.adapter.callTool("set_edge_suggestion_policy", { ...next });
       if (res.isError) {
         props.onToast(serverMessage(res, t("es.saveFailed")), true);
-        return;
+        return false;
       }
       props.onToast(t("es.saved"));
       setVersion((v) => v + 1);
+      return true;
     } finally {
       setBusy(false);
     }
@@ -715,8 +743,7 @@ export function EdgeSuggestionSetting(props: {
             key={version}
             policy={policy}
             bundles={bundles}
-            busy={busy}
-            onSave={(p) => void save(p)}
+            onSave={save}
           />
         ) : (
           <p className="hint">
@@ -733,10 +760,11 @@ export function EdgeSuggestionSetting(props: {
 function PolicyForm(props: {
   policy: SuggestionPolicy;
   bundles: PolicyBundle[];
-  busy: boolean;
-  onSave: (p: SuggestionPolicy) => void;
+  onSave: (p: SuggestionPolicy) => Promise<boolean>;
 }): JSX.Element {
   const { t } = useI18n();
+  const groupsHint = useId();
+  const instructionsHint = useId();
   const [draft, setDraft] = useState<SuggestionPolicy>(props.policy);
   const [groups, setGroups] = useState(props.policy.visible_to_groups.join(", "));
   const complete = (): SuggestionPolicy => ({
@@ -760,7 +788,7 @@ function PolicyForm(props: {
     key: "list_days" | "quiet_minutes" | "candidates" | "max_per_run_per_bundle" | "max_open_per_section",
     label: string,
   ) => (
-    <label className="policy-row">
+    <label className="policy-field">
       <span>{label}</span>
       <input
         type="number"
@@ -813,37 +841,40 @@ function PolicyForm(props: {
         {list("excluded_bundles", t("es.excluded"), t("es.excludedHint"))}
         {list("within_bundle_only", t("es.withinOnly"), t("es.withinOnlyHint"))}
       </div>
-      {num("list_days", t("es.listDays"))}
-      {num("quiet_minutes", t("es.quiet"))}
-      {num("candidates", t("es.candidates"))}
-      {num("max_per_run_per_bundle", t("es.maxRun"))}
-      {num("max_open_per_section", t("es.maxOpen"))}
-      <label className="policy-row">
+      {/* Side by side where there is room, one below the other where not. */}
+      <div className="policy-numbers">
+        {num("list_days", t("es.listDays"))}
+        {num("quiet_minutes", t("es.quiet"))}
+        {num("candidates", t("es.candidates"))}
+        {num("max_per_run_per_bundle", t("es.maxRun"))}
+        {num("max_open_per_section", t("es.maxOpen"))}
+      </div>
+      <label className="policy-field">
         <span>{t("es.groups")}</span>
         <input
           className="search-box"
           aria-label={t("es.groups")}
+          aria-describedby={groupsHint}
           value={groups}
           onChange={(e) => setGroups(e.target.value)}
         />
+        <span className="meta" id={groupsHint}>
+          {t("es.groupsHint")}
+        </span>
       </label>
-      <label className="policy-row">
+      <label className="policy-field">
         <span>{t("es.instructions")}</span>
         <textarea
           aria-label={t("es.instructions")}
+          aria-describedby={instructionsHint}
           value={draft.instructions}
           rows={4}
           onChange={(e) => setDraft({ ...draft, instructions: e.target.value })}
         />
+        <span className="meta" id={instructionsHint}>
+          {t("es.instructionsHint")}
+        </span>
       </label>
-      <button
-        type="button"
-        className="btn"
-        disabled={props.busy || !dirty}
-        onClick={() => props.onSave(complete())}
-      >
-        {t("es.save")}
-      </button>
     </div>
   );
 }
@@ -960,7 +991,9 @@ export function ReviewCadence(props: {
   const changes = terms
     .filter((x) => (drafts[x.term] ?? "").trim() !== (x.default_review_interval ?? ""))
     .map((x) => ({ type: x.term, interval: (drafts[x.term] ?? "").trim() }));
-  const run = async (dryRun: boolean): Promise<void> => {
+  // True only when written: the first save shows the number that becomes
+  // overdue and writes nothing.
+  const run = async (dryRun: boolean): Promise<boolean> => {
     setBusy(true);
     setRefusal(null);
     try {
@@ -970,15 +1003,16 @@ export function ReviewCadence(props: {
       });
       if (res.isError) {
         setRefusal(serverMessage(res, t("ri.failed")));
-        return;
+        return false;
       }
       if (dryRun) {
         setPreview((res.structuredContent?.["overdue_now"] as number | undefined) ?? 0);
-        return;
+        return false;
       }
       setPreview(null);
       props.onToast?.(t("ri.saved"));
       setVersion((v) => v + 1);
+      return true;
     } finally {
       setBusy(false);
     }
@@ -994,7 +1028,7 @@ export function ReviewCadence(props: {
         dirty={changes.length > 0}
         // The bar's «Save» goes the same way as the form: first the number
         // of sections that would be overdue at once, then saving.
-        save={() => void run(preview === null)}
+        save={() => run(preview === null)}
         discard={discard}
       />
       <table>
@@ -1035,29 +1069,13 @@ export function ReviewCadence(props: {
           <p className="hint">{t("ri.hint")}</p>
           {changes.length > 0 && (
             <div className="cycle-actions">
-              {preview === null ? (
-                <button
-                  type="button"
-                  className="btn"
-                  disabled={busy}
-                  onClick={() => void run(true)}
-                >
-                  {t("ri.check")}
-                </button>
-              ) : (
-                <>
-                  <span className="hint" data-testid="interval-preview">
-                    {t("ri.overdue", { count: preview })}
-                  </span>
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    disabled={busy}
-                    onClick={() => void run(false)}
-                  >
-                    {t("ri.save")}
-                  </button>
-                </>
+              {/* Saved through the bar of the dialog: its first «Save» shows
+                  how many sections become overdue at once, the second
+                  writes. */}
+              {preview !== null && (
+                <span className="hint" data-testid="interval-preview">
+                  {t("ri.overdue", { count: preview })} {t("ri.again", { button: t("set.save") })}
+                </span>
               )}
               <button type="button" className="btn" disabled={busy} onClick={discard}>
                 {t("ri.discard")}
@@ -1080,7 +1098,7 @@ export function ReviewCadence(props: {
  * component of its own, because ReviewCadence returns early while it
  * loads, and a hook may not stand after an early return.
  */
-function CadenceDraft(props: { dirty: boolean; save: () => void; discard: () => void }): null {
+function CadenceDraft(props: { dirty: boolean; save: () => Promise<boolean>; discard: () => void }): null {
   useSettingsDraft("review-intervals", props.dirty, { save: props.save, discard: props.discard });
   return null;
 }
@@ -1222,7 +1240,6 @@ function AccountabilitySetting(props: {
   };
   const [saved, setSaved] = useState<Values | null>(null);
   const [draft, setDraft] = useState<Values | null>(null);
-  const [busy, setBusy] = useState(false);
   // Changing it is the admin's (ADR 0014): greyed out for everyone else.
   const admin = useIsAdmin(props.adapter) !== false;
   useEffect(() => {
@@ -1240,32 +1257,28 @@ function AccountabilitySetting(props: {
   }, [props.adapter]);
   const changed = draft !== null && saved !== null && JSON.stringify(draft) !== JSON.stringify(saved);
   useSettingsDraft("accountability", changed && admin, {
-    save: () => void save(),
+    save: () => save(),
     discard: () => setDraft(saved),
   });
   if (!draft || !saved) return <p className="hint">…</p>;
-  async function save(): Promise<void> {
-    if (!draft) return;
-    setBusy(true);
-    try {
-      const res = await props.adapter.callTool("set_accountability", draft);
-      if (res.isError) {
-        props.onToast(serverMessage(res, t("set.acc.failed")), true);
-        return;
-      }
-      // Only the three values; the answer also carries the commit.
-      const r = res.structuredContent as unknown as Values;
-      const v: Values = {
-        git_author: r.git_author,
-        audit_person: r.audit_person,
-        audit_person_retention_months: r.audit_person_retention_months,
-      };
-      setSaved(v);
-      setDraft(v);
-      props.onToast(t("set.acc.saved"));
-    } finally {
-      setBusy(false);
+  async function save(): Promise<boolean> {
+    if (!draft) return false;
+    const res = await props.adapter.callTool("set_accountability", draft);
+    if (res.isError) {
+      props.onToast(serverMessage(res, t("set.acc.failed")), true);
+      return false;
     }
+    // Only the three values; the answer also carries the commit.
+    const r = res.structuredContent as unknown as Values;
+    const v: Values = {
+      git_author: r.git_author,
+      audit_person: r.audit_person,
+      audit_person_retention_months: r.audit_person_retention_months,
+    };
+    setSaved(v);
+    setDraft(v);
+    props.onToast(t("set.acc.saved"));
+    return true;
   }
   return (
     <>
@@ -1319,15 +1332,6 @@ function AccountabilitySetting(props: {
         />
       </Setting>
       <p className="hint">{t("set.acc.verified")}</p>
-      <button
-        type="button"
-        className="btn"
-        disabled={busy || !changed || !admin}
-        {...(admin ? {} : { title: t("set.adminOnly") })}
-        onClick={() => void save()}
-      >
-        {t("set.acc.save")}
-      </button>
     </>
   );
 }

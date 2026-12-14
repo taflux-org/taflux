@@ -4443,6 +4443,31 @@ button.rel-item:hover {
   flex: 1;
   min-width: 240px;
 }
+/* A field with its label above it. The numbers stand side by side where
+   the dialog has room, one below the other where not. */
+.policy-numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px 16px;
+}
+.policy-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12.5px;
+}
+/* In a row of the grid every field is as high as the highest; a label that
+   wraps would push its input down. Label and input go to the bottom
+   together: the inputs of a row stand on one line, each label right above
+   its own input. */
+.policy-numbers .policy-field {
+  justify-content: flex-end;
+}
+.policy-field .search-box,
+.policy-field textarea {
+  width: 100%;
+  margin: 0;
+}
 .policy-check {
   display: inline-flex;
   gap: 4px;
