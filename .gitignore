@@ -34,5 +34,8 @@ dist/
 /.gitignore_KOPIE
 /Claude outputs/
 /.pg_search-source.tar.gz
+# Berichte und Anhänge von Vitest (JSON, JUnit, HTML, Blob).
+/.vitest/
+/packages/*/.vitest/
 # Projektdateien der IDE (IntelliJ, WebStorm)
 *.iml

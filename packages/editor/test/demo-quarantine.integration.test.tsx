@@ -18,6 +18,7 @@ import {
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
@@ -48,7 +49,17 @@ interface ServerModule {
     close: () => Promise<void>;
   };
 }
-const SERVER_MODULE = "../../mcp-server/src/server.js";
+/**
+ * The path of a sibling package's source, from this file. The module
+ * runner of Vitest resolves a relative specifier in `import(variable)`
+ * against the test's id inside the package (`/test/…`), not against the
+ * file on disk: "../../retrieval/src/testing.js" became
+ * "/retrieval/src/testing.js" and the whole file failed to load. An
+ * absolute path on disk is the same for every resolver.
+ */
+const fromHere = (relative: string): string =>
+  fileURLToPath(new URL(relative, import.meta.url));
+const SERVER_MODULE = fromHere("../../mcp-server/src/server.js");
 /** The demo generator, by path for the same reason. */
 interface DemoModule {
   generateDemo: (root: string, scenario: unknown) => Promise<unknown>;
@@ -57,7 +68,7 @@ interface FixtureModule {
   KGI_SCENARIO: unknown;
   KGI_GROUPS: readonly string[];
 }
-const DEMO_MODULE = "../../mcp-server/src/demo/generate.js";
+const DEMO_MODULE = fromHere("../../mcp-server/src/demo/generate.js");
 /**
  * Every server gets its index from an index service; in
  * tests one per repository, in the test process, on a fresh PostgreSQL
@@ -66,12 +77,12 @@ const DEMO_MODULE = "../../mcp-server/src/demo/generate.js";
 interface HarnessModule {
   installTestIndexHarness: () => { closeAll: () => Promise<void> };
 }
-const HARNESS_MODULE = "../../mcp-server/src/indexer/test-harness.js";
+const HARNESS_MODULE = fromHere("../../mcp-server/src/indexer/test-harness.js");
 interface PgTestingModule {
   prepareTestTemplate: () => Promise<void>;
 }
-const PG_TESTING_MODULE = "../../retrieval/src/testing.js";
-const FIXTURE_MODULE = "../../mcp-server/src/demo/fixture-ingenieurbuero.js";
+const PG_TESTING_MODULE = fromHere("../../retrieval/src/testing.js");
+const FIXTURE_MODULE = fromHere("../../mcp-server/src/demo/fixture-ingenieurbuero.js");
 
 interface DemoPerson {
   id: string;

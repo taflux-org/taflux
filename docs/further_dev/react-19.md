@@ -23,8 +23,15 @@ Die Bibliotheken der Oberfläche und was sie von React verlangen (Angabe
 | `@ark-ui/react` 5.39, `@zag-js/react` 1.43 | `react >=18.0.0` | erlaubt |
 | `@milkdown/react` 7.22 | `react: *` | keine Grenze angegeben; ob 19 getestet ist, sagt das nicht |
 | `@testing-library/react` 16 | `^18 \|\| ^19` | erlaubt |
-| `@vitejs/plugin-react` 4.7 | nur Vite | nicht betroffen |
+| `@vitejs/plugin-react` 6.3 | nur Vite (`^8`) | nicht betroffen |
 | `unified`, `remark-parse`, `remark-gfm` | kein React | nicht betroffen: Sie lesen Markdown ohne React |
+
+Gebaut wird der Editor mit Vite 8. Vite 8 bündelt mit Rolldown statt
+Rollup und übersetzt TypeScript und JSX mit Oxc statt esbuild. Das
+React-Plugin 6 setzt React Refresh (das Neuladen einer geänderten
+Komponente im Browser, ohne ihren Zustand zu verlieren) ebenfalls mit Oxc
+um und braucht kein Babel mehr. Beides hängt nicht an der Fassung von
+React.
 
 <a id="tfx-f000538"></a>
 ## Was im Code zu ändern wäre
