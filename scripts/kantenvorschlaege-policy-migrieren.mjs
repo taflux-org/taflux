@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Rewrites schema/edge-suggestions.md of a repository from the old format
 // (relation types per bundle, `bundles[].enabled`) to the new one
-// (docs/entwurf/kantenvorschlaege-ueberarbeitung.md#tfx-949c06f, ADR 0087).
+// (ADR 0087, point 7).
 //
 // Run after `pnpm build` (it reads the built knowledge-store):
 //

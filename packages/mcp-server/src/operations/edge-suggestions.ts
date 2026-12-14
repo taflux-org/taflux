@@ -69,7 +69,7 @@ export interface SuggestionItem {
   /**
    * The model named an exception or «both hold, each for itself»; `rel` is
    * then the contradiction, and the editor offers «Resolve…» with this
-   * outcome chosen (docs/entwurf/kantenvorschlaege-ueberarbeitung.md#tfx-a973598).
+   * outcome chosen (ADR 0087, point 3).
    */
   resolve_as?: SuggestedLine["resolve_as"];
 }
@@ -266,8 +266,7 @@ export interface SuggestionKey {
 }
 
 /**
- * «Accept all» of a group (ADR 0087,
- * docs/entwurf/kantenvorschlaege-ueberarbeitung.md#tfx-f3d49b2): the
+ * «Accept all» of a group (ADR 0087, point 10): the
  * edges, set and confirmed in one commit through `acceptEdgesOp` (the
  * checks of set_relation, all or nothing), then one `accepted` line per
  * suggestion. Only suggestions in the asker's own list, so who may decide
@@ -458,7 +457,7 @@ export async function setPolicyOp(
 }
 
 /**
- * For `create_bundle` (docs/entwurf/kantenvorschlaege-ueberarbeitung.md#tfx-825330f):
+ * For `create_bundle` (ADR 0087, point 9):
  * the policy's text with the new bundle in «excluded», to be written in
  * the same commit as the bundle, so there is no moment in which the new
  * bundle takes part. Null without a policy: then nothing is suggested

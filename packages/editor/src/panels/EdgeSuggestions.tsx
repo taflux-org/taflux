@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { errorReason, errorText, type Adapter, type RelationView, type ToolResult } from "../lib/adapter.js";
 import { useAreaDisplay } from "../lib/area-display.js";
@@ -16,7 +16,7 @@ import { ResolveContradiction, type ResolveChoice } from "./EdgeForms.js";
  * rules, then takes the suggestion off the list; «Reject» only takes it
  * off. A suggestion the model named an exception or «both hold» for is a
  * contradiction to resolve: «Resolve…» opens the form with that outcome
- * chosen (docs/entwurf/kantenvorschlaege-ueberarbeitung.md#tfx-a973598).
+ * chosen (ADR 0087, point 3).
  * A refused edge leaves the suggestion where it is.
  */
 
@@ -54,7 +54,7 @@ export function EdgeSuggestionsWindow(props: {
   const show = useAreaDisplay(props.adapter);
   const items = props.suggestions.items;
   // Grouped by the bundle of the section that would own the edge: whoever
-  // confirms there decides them (docs/entwurf/kantenvorschlaege-ueberarbeitung.md#tfx-f40112f).
+  // confirms there decides them (ADR 0087, point 11).
   const groups = new Map<string, EdgeSuggestionItem[]>();
   for (const i of items) groups.set(i.bundle, [...(groups.get(i.bundle) ?? []), i]);
   return (
@@ -291,9 +291,8 @@ export function resolveChoiceOf(i: EdgeSuggestionItem): ResolveChoice | undefine
  * (set_relation) and then resolved, as «Resolve as an exception at once»
  * does when adding an edge; over bundle borders an exception becomes a
  * request (ADR 0047). The person may choose another outcome. «The edge
- * was wrong» writes nothing and is a rejection of the suggestion
- * (`onRejected`), as ✕ is
- * (docs/entwurf/kantenvorschlaege-ueberarbeitung.md#tfx-48b33f0).
+ * was wrong» writes nothing and rejects the suggestion (`onRejected`), as
+ * ✕ does (ADR 0087, point 3).
  */
 export function ResolveSuggestion(props: {
   adapter: Adapter;
@@ -354,10 +353,9 @@ export function SuggestionLine(props: {
   /** In the window both sections are named; on the note only the other. */
   withFrom?: boolean;
   /**
-   * «Resolve…» shows its form in the line, not in a window of its own: the
-   * line already stands in a window. A window over a window has two focus
-   * traps that hand the focus back and forth without end
-   * (docs/entwurf/kantenvorschlaege-ueberarbeitung.md#tfx-5c0e9d1).
+   * «Resolve…» shows its form in the line: the line already stands in a
+   * window, and in a window over a window the two focus traps hand the
+   * focus back and forth without end.
    */
   resolveInline?: boolean;
 }): JSX.Element {
@@ -368,6 +366,26 @@ export function SuggestionLine(props: {
   const i = props.item;
   const busy = props.decision.busy !== null;
   const failed = props.decision.failed[keyOf(i)];
+  // In the line, the form replaces the button that opened it: without
+  // this the focus would fall to the page, and a keyboard user would start
+  // over at the top. On open it goes to the chosen outcome, on «Cancel»
+  // back to «Resolve…», as a window of its own does by itself.
+  const formBox = useRef<HTMLDivElement>(null);
+  const resolveButton = useRef<HTMLButtonElement>(null);
+  const wasResolving = useRef(false);
+  useEffect(() => {
+    if (!props.resolveInline) return;
+    if (resolving) {
+      const box = formBox.current;
+      (
+        box?.querySelector<HTMLElement>("input:checked") ??
+        box?.querySelector<HTMLElement>("input:not(:disabled)")
+      )?.focus();
+    } else if (wasResolving.current) {
+      resolveButton.current?.focus();
+    }
+    wasResolving.current = resolving;
+  }, [props.resolveInline, resolving]);
   const resolveForm = (
     <ResolveSuggestion
       adapter={props.adapter}
@@ -406,11 +424,12 @@ export function SuggestionLine(props: {
         </div>
       )}
       {props.resolveInline && resolving ? (
-        resolveForm
+        <div ref={formBox}>{resolveForm}</div>
       ) : (
         <div className="ep-actions">
           {resolvesItem(i) ? (
             <button
+              ref={resolveButton}
               className="btn-primary btn-tiny"
               disabled={busy}
               onClick={() => setResolving(true)}

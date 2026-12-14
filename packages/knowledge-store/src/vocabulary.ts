@@ -387,7 +387,7 @@ export interface RelationName {
 
 /**
  * Every name an edge type is read under, for a reader that names an edge
- * from either end (the suggester, docs/entwurf/kantenvorschlaege-ueberarbeitung.md#tfx-dafc4cd).
+ * from either end (the suggester, ADR 0087, point 4).
  * A type that reads the same both ways appears once. A reverse name that
  * is also another term, a synonym or another type's reverse is left out
  * (fail-closed): from that name alone nobody can tell which edge is meant,

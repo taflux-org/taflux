@@ -1,7 +1,7 @@
 # Kantenvorschläge: Lärm begrenzen, Gewichte, Schwellwerte
 
 *Ideen, nicht geplant. Gesammelt im Gespräch zum Entwurf
-[`entwurf/kantenvorschlaege-ueberarbeitung.md`](../entwurf/kantenvorschlaege-ueberarbeitung.md).
+[`graveyard/entwurf/kantenvorschlaege-ueberarbeitung.md`](../graveyard/entwurf/kantenvorschlaege-ueberarbeitung.md).
 Gebaut wird davon erst etwas, wenn die angenommenen und abgelehnten
 Vorschläge zeigen, dass es nötig ist.*
 

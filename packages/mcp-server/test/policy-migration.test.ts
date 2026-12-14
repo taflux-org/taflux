@@ -8,11 +8,7 @@ import { fileURLToPath } from "node:url";
 import { parseEdgeSuggestionPolicy } from "@taflux/knowledge-store";
 
 /**
- * The script that rewrites a policy of the old format
- * (docs/entwurf/kantenvorschlaege-ueberarbeitung.md#tfx-949c06f, ADR 0087).
- * An excluded bundle stays excluded, now by its id; the relation types
- * fall away; the task for the model stays. Where it cannot tell which
- * bundle is meant, it writes nothing.
+ * The script that rewrites a policy of the old format (ADR 0087, point 7).
  */
 
 const SCRIPT = join(
@@ -29,9 +25,8 @@ const git = (...args: string[]) =>
   execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-C", root, ...args], {
     encoding: "utf8",
   });
-// The script commits as whoever runs it (git's own configuration). The
-// test names that person itself: in the Docker build git has none, and a
-// test that relied on the developer's configuration failed only there.
+// The script commits as whoever runs it (git's own configuration); the
+// test names that person itself, because in the Docker build git has none.
 const script = (...args: string[]) =>
   execFileSync("node", [SCRIPT, root, ...args], {
     encoding: "utf8",

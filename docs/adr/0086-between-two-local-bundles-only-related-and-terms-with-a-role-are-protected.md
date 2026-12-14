@@ -7,7 +7,7 @@ Accepted and decided by the user, 2026-12-14. Supersedes
 point 4, first item («Begriffe ohne Rolle bleiben erlaubt»), and
 [ADR 0036](0036-widersprueche-ueber-bundle-grenzen.md) where it lets every
 type without a role link two such bundles. Design:
-[`entwurf/kantenvorschlaege-ueberarbeitung.md`](../entwurf/kantenvorschlaege-ueberarbeitung.md#tfx-7810a23).
+[`graveyard/entwurf/kantenvorschlaege-ueberarbeitung.md`](../graveyard/entwurf/kantenvorschlaege-ueberarbeitung.md#tfx-7810a23).
 
 ## Context
 

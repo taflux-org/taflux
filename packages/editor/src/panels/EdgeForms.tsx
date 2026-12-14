@@ -473,12 +473,9 @@ export function ResolveContradiction(props: {
    */
   before?: () => Promise<boolean>;
   /**
-   * Takes the place of «the edge was wrong» where there is no edge yet: a
-   * suggestion of the model. Without it, choosing «drop» would first set
-   * the contradiction (`before`) and then remove it: two commits that
-   * record a person stating a contradiction she said is none, and the
-   * suggestion counted as accepted, so not barred for these two texts
-   * (docs/entwurf/kantenvorschlaege-ueberarbeitung.md#tfx-48b33f0).
+   * Takes the place of «the edge was wrong» where there is no edge yet, a
+   * suggestion of the model: nothing is set, the suggestion is rejected
+   * (ADR 0087, point 3).
    */
   onDrop?: () => void;
   onDone: () => void;
@@ -570,7 +567,7 @@ export function ResolveContradiction(props: {
         other: `${props.edge.file}#${props.edge.section_id}`,
         outcome,
         ...(winner ? { winner } : {}),
-        ...(note.trim() ? { note: note.trim() } : {}),
+        ...(note.trim() && choice !== "drop" ? { note: note.trim() } : {}),
       });
       if (res.isError) {
         props.onError(serverMessage(res, t("rel.resolveFailed")));
@@ -615,13 +612,20 @@ export function ResolveContradiction(props: {
         (choice === "exception_this" || choice === "exception_other") && (
           <div className="meta warn">{t("rel.resolveBindingWarn")}</div>
         )}
-      <label htmlFor={noteId}>{t("rel.resolveNote")}</label>
-      <NoteInput
-        id={noteId}
-        value={note}
-        onChange={setNote}
-        placeholder={t("rel.resolveNotePh")}
-      />
+      {/* «The edge was wrong» keeps no note: the server stores none for it
+          (the edge goes; git shows who removed it), and a field nobody
+          reads would claim the reason is recorded. */}
+      {choice !== "drop" && (
+        <>
+          <label htmlFor={noteId}>{t("rel.resolveNote")}</label>
+          <NoteInput
+            id={noteId}
+            value={note}
+            onChange={setNote}
+            placeholder={t("rel.resolveNotePh")}
+          />
+        </>
+      )}
       <div className="btn-row">
         <button
           className="btn btn-primary"

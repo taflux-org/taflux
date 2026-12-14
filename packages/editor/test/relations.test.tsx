@@ -1239,7 +1239,13 @@ describe("a contradiction is resolved where it is shown (docs/entwurf/vorrang.md
       { ...contradiction, origin: "incoming" as const, incoming: true },
     ]);
     fireEvent.click(await screen.findByText("Resolve…"));
+    // A note is offered while an outcome that keeps one is chosen …
+    const notes = () => document.querySelectorAll(".rel-resolve textarea, .rel-resolve input:not([type=radio])");
+    const before = notes().length;
+    expect(before).toBeGreaterThan(0);
     fireEvent.click(screen.getByLabelText(/the edge was wrong/));
+    // … and not for «the edge was wrong»: nothing would keep it.
+    expect(notes()).toHaveLength(0);
     fireEvent.click(screen.getByRole("button", { name: "Resolve" }));
     await waitFor(() =>
       expect(calls.some((c) => c.name === "resolve_contradiction")).toBe(true),
@@ -1247,6 +1253,7 @@ describe("a contradiction is resolved where it is shown (docs/entwurf/vorrang.md
     const args = calls.find((c) => c.name === "resolve_contradiction")!.args;
     expect(args["outcome"]).toBe("drop");
     expect(args["winner"]).toBeUndefined();
+    expect(args["note"]).toBeUndefined();
   });
 
   it("shows who wins on a decided exception, at both ends", async () => {

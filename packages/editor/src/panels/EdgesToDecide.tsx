@@ -15,7 +15,7 @@ import {
 
 /**
  * The edges that still need a decision, in the block «Confirm» of a
- * section (docs/entwurf/kantenvorschlaege-ueberarbeitung.md#tfx-e669334):
+ * section (ADR 0087, point 11):
  * those already in the note (proposed by an agent or a person, or a wish
  * to remove one) and the suggestions of the language model this section
  * would own. One piece for the reading view and the section in work, so

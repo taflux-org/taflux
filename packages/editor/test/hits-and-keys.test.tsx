@@ -430,10 +430,8 @@ describe("command mode: «/» in the search field", () => {
     expect(searchBox().value).toBe("");
   });
 
-  // Every category of the settings dialog, among them «Nachvollziehbarkeit»
-  // (accountability), «Betriebsmeldungen» (operational notices, ADR 0065)
-  // and «Kantenvorschläge», a category of its own
-  // (docs/entwurf/kantenvorschlaege-ueberarbeitung.md#tfx-0487660).
+  // Every category of the settings dialog; «Kantenvorschläge» is one of
+  // its own (ADR 0087, point 11).
   it("all thirteen settings are found by «/settings»", async () => {
     await slash("/settings");
     expect(document.querySelectorAll(".actionrow")).toHaveLength(13);

@@ -86,9 +86,8 @@ Admins ändern sie unter Einstellungen im Editor (Kategorie
 Das Format hat sich geändert: Arten von Kanten stehen nicht mehr in der
 Policy, und Bundles werden mit ihrer Kennung ausgenommen. Das gültige
 Format steht in
-[`kantenvorschlaege-ueberarbeitung.md`](kantenvorschlaege-ueberarbeitung.md#tfx-1ffcd54),
-Abschnitt «Das neue Format der Policy», und in
-[ADR 0087](../adr/0087-edge-suggestions-every-type-either-direction-what-set-relation-takes-best-five.md).
+[ADR 0087](../adr/0087-edge-suggestions-every-type-either-direction-what-set-relation-takes-best-five.md),
+Punkte 1, 6 und 7.
 Eine Datei im alten Format (Schlüssel `relations` und `bundles`) wird als
 Ganzes abgelehnt; `scripts/kantenvorschlaege-policy-migrieren.mjs` schreibt
 sie in das neue Format um.

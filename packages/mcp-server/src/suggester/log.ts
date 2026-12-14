@@ -50,8 +50,7 @@ export interface SuggestedLine {
 }
 
 /**
- * A suggestion taken back for a better one (ADR 0087,
- * docs/entwurf/kantenvorschlaege-ueberarbeitung.md#tfx-1983a54). No
+ * A suggestion taken back for a better one (ADR 0087, point 5). No
  * rejection: it may be suggested again by a later run.
  */
 export interface WithdrawnLine {

@@ -217,7 +217,8 @@ describe("D1 and D2 at set_relation", () => {
     expect(refused.structuredContent?.error?.reason).toBe("relation_related_missing");
     await operationalNoticesFor(root).flush();
     const notices = await readOperationalNotices(root, Date.now());
-    expect(notices.map((n) => n.reason)).toContain("ops_related_term_missing");
+    // An error in the knowledge base, not a hint that taflux runs slower.
+    expect(notices.find((n) => n.reason === "ops_related_term_missing")?.severity).toBe("knowledge");
     // Within one project the same type is still admitted.
     const A2 = await note("projekte/projekt-a", "regel-a2");
     const within = await call("human", sandra, "set_relation", {

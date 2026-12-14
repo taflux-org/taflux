@@ -665,15 +665,30 @@ Vom Nutzer beim Bau entschieden:
    Widerspruch.
 6. **Der Knopf heisst «Bestätigen»**, nicht «Abschnitt bestätigen», wie
    bisher. Viele Tests und Gewohnheiten hängen an diesem Text.
-7. **«Speichern» und «Verwerfen» der Formulare im Einstellungsdialog
-   bleiben** neben der neuen Leiste unten ([9.2](#tfx-b587e4e)), vorerst.
-   Entfernt werden sie erst, wenn sich die Leiste bewährt hat; das ist eine
-   eigene Entscheidung, weil Sichtbares wegfällt.
+7. **«Speichern» und «Verwerfen» der Formulare im Einstellungsdialog**
+   ([9.2](#tfx-b587e4e)): Die Formulare der Policy, des Prüfrhythmus und
+   der «Nachvollziehbarkeit» haben keinen eigenen Knopf «Speichern» mehr;
+   sie speichern über die Leiste unten. Beim Prüfrhythmus zeigt das erste
+   «Speichern» der Leiste, wie viele Abschnitte sofort überfällig würden,
+   erst das zweite schreibt. Die
+   Frage «Änderungen verwerfen?» bietet neben «Weiter bearbeiten» und
+   «Verwerfen» auch «Speichern» an, mit dem Fokus darauf: gespeichert, geht
+   der Dialog dorthin, wohin die Person wollte; abgelehnt, bleibt er offen
+   mit dem Entwurf und der Meldung.
 8. **«Kein Widerspruch, die Kante war falsch» bei einem Vorschlag des
    Modells** schreibt nichts in die Notiz und zählt den Vorschlag als
    abgelehnt, genau wie ✕ ([12.1](#tfx-48b33f0)).
 9. **«Auflösen…» im Fenster der Vorschläge** zeigt das Formular in der
    Zeile selbst, nicht in einem zweiten Fenster ([12.2](#tfx-5c0e9d1)).
+   Beim Öffnen geht der Fokus auf die gewählte Auswahl, bei «Abbrechen»
+   zurück auf «Auflösen…».
+10. **Die Betriebsmeldung «kein Begriff mit der Rolle `related`»** gilt
+    als Fehler in der Wissensbasis, nicht als Hinweis: taflux kann einen
+    Begriff mit Rolle nicht entfernen, er fehlte also von Anfang an oder
+    wurde von Hand gelöscht.
+11. **«Kein Widerspruch, die Kante war falsch»** zeigt kein Feld «Notiz»:
+    Der Server speichert dafür keine, bei einem Vorschlag wie bei einem
+    Widerspruch in der Notiz. Wer die Kante entfernt hat, zeigt git.
 
 Beim Bau so umgesetzt, ohne dass der Entwurf es genauer sagte; beides hat
 der Nutzer bestätigt:

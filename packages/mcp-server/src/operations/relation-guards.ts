@@ -60,7 +60,7 @@ export function betweenTwoLocal(bundles: BundleMap, owner: ScopeEnd, target: Sco
  * every type is admitted, as before.
  *
  * The suggester asks the same function before it writes a suggestion to
- * its log (docs/entwurf/kantenvorschlaege-ueberarbeitung.md#tfx-8d2c6cd),
+ * its log (ADR 0087, point 2),
  * so it never suggests an edge that «Accept» would see refused.
  */
 export function scopeAdmits(

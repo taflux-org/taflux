@@ -17,8 +17,7 @@ import { termsOf } from "./vocabulary.js";
  * people are shown, and silently falling back to defaults would do that
  * for a key such as `across_bundles` or `excluded_bundles`.
  *
- * The policy no longer names relation types
- * (docs/entwurf/kantenvorschlaege-ueberarbeitung.md#tfx-89b2e57): the
+ * The policy names no relation types (ADR 0087, point 1): the
  * model is offered every curated type, and what `set_relation` would
  * refuse is never written to the log. The old keys `relations` and
  * `bundles` are refused like any unknown key, with the name of the
@@ -223,7 +222,7 @@ export function parseEdgeSuggestionPolicy(
 /**
  * Writes the policy back as the file, prose kept as given. A bundle in
  * both lists is written only as excluded: «excluded» is the safer of the
- * two and wins (docs/entwurf/kantenvorschlaege-ueberarbeitung.md#tfx-382db70).
+ * two and wins (ADR 0087, point 6).
  */
 export function serializeEdgeSuggestionPolicy(policy: EdgeSuggestionPolicy): string {
   const excluded = new Set(policy.excluded_bundles.map((b) => b.bundle_id));
@@ -286,9 +285,8 @@ export function withinBundleOnly(policy: EdgeSuggestionPolicy, bundleId: string)
  * Whether two bundles may be the two ends of a suggestion: both take
  * part; two different bundles only with `across_bundles`, and only if
  * neither is in «only within its own bundle». Symmetric: it holds in both
- * directions, so a reversed suggestion
- * (docs/entwurf/kantenvorschlaege-ueberarbeitung.md#tfx-dafc4cd) is
- * checked the same way.
+ * directions, so a reversed suggestion (ADR 0087, point 4) is checked
+ * the same way.
  */
 export function bundlePairTakesPart(
   policy: EdgeSuggestionPolicy,
@@ -309,7 +307,7 @@ export function bundlePairTakesPart(
  * The relation types offered to the model: every curated type, none of
  * the derived ones (structure, mentions), which are computed on read.
  * Which suggestions reach the log decides the same check as
- * `set_relation` (docs/entwurf/kantenvorschlaege-ueberarbeitung.md#tfx-8d2c6cd).
+ * `set_relation` (ADR 0087, point 2).
  */
 export function suggestableRelations(vocab: Vocabulary): string[] {
   return termsOf(vocab, "relation").filter((r) => !isDerivedRelation(r));

@@ -149,7 +149,11 @@ describe("settings for someone who is no admin", () => {
         (screen.getAllByRole("combobox")[0] as HTMLSelectElement).disabled,
       ).toBe(true),
     );
-    expect(button("Speichern").disabled).toBe(true);
+    // Every field greyed out, and nothing to save: the form has no «Save»
+    // of its own, and the bar of the dialog comes only for an admin.
+    for (const c of screen.getAllByRole("combobox")) expect((c as HTMLSelectElement).disabled).toBe(true);
+    expect((screen.getByRole("spinbutton") as HTMLInputElement).disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: /Speichern/ })).toBeNull();
   });
 
   it("deliveries: not even asked for; the page says why", async () => {
