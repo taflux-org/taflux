@@ -281,8 +281,14 @@ describe("Schritt 7, part 2: the other workflows read what the directory names, 
         counted.opened.length = 0;
         const got = await renameVocabularyTermOp(counted.fs, sysgit, author, undefined, "human", args);
         expect(got.sites).toEqual(want.sites);
-        // Merging into another term of the same kind: the same places.
-        const into = vocab.terms.find((x) => x.kind === t.kind && x.term !== t.term);
+        // Merging into another term of the same kind: the same places. A
+        // relation with a role is never merged away, preview or not (ADR
+        // 0086; the refusal: vocabulary-roles.test.ts), so it is only
+        // compared as a rename.
+        const into =
+          t.kind === "relation" && t.role !== undefined
+            ? undefined
+            : vocab.terms.find((x) => x.kind === t.kind && x.term !== t.term);
         if (into) {
           const m = { kind: t.kind, from: t.term, into: into.term } as const;
           const mWant = await mergeVocabularyTermsOp(plain, sysgit, author, undefined, "human", m);

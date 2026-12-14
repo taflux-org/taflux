@@ -16,6 +16,21 @@ import {
   type RegisterTool,
 } from "./result.js";
 import { readerView } from "../reader-circle.js";
+import { TafluxError } from "@taflux/knowledge-store";
+import { operationalNoticesFor } from "../operational-notices.js";
+
+/**
+ * ADR 0086: an edge between two bundles with scope local was refused
+ * because no term has the role `related`. The admins learn it from an
+ * operational notice (ADR 0065); the person who clicked sees the refusal.
+ * Never fatal: a notice that cannot be written is lost.
+ */
+export function noteRelatedMissing(ctx: Pick<ToolContext, "bundleRoot">, err: unknown): void {
+  if (!ctx.bundleRoot) return;
+  if (err instanceof TafluxError && err.detail?.reason === "relation_related_missing") {
+    operationalNoticesFor(ctx.bundleRoot).note("ops_related_term_missing");
+  }
+}
 
 /** Listing, setting and deleting relations between sections. */
 export function registerRelationTools(
@@ -113,6 +128,9 @@ export function registerRelationTools(
         "and when a person rejected the same edge for the same two texts " +
         "(relation_rejected). An existing edge is not set again (exists). To " +
         "change the note of an existing edge, use set_relation_note. " +
+        "Between two sections in two different bundles that each hold only " +
+        "for themselves (scope local), only the relation with the role " +
+        "`related` is allowed (relation_between_local). " +
         WRITE_RULES_NOTE,
       inputSchema: {
         file: z.string(),
@@ -147,6 +165,7 @@ export function registerRelationTools(
             `in commit ${result.commit}.`;
         return ok(text, { ...result });
       } catch (err) {
+        noteRelatedMissing(ctx, err);
         return fail(err);
       }
     },

@@ -24,6 +24,7 @@ import { askerOf, type ToolContext } from "./context.js";
 import { listOpenContradictionsOp } from "../operations/open-contradictions.js";
 import { ok, fail, safeIndex, type RegisterTool } from "./result.js";
 import { NullAuditLog } from "../audit.js";
+import { auditPolicyLists } from "./edge-suggestions.js";
 import { reviewCycleSettings, runReviewCycle } from "../review-cycle.js";
 import { setReviewIntervalsOp } from "../operations/review-intervals.js";
 
@@ -586,6 +587,18 @@ export function registerAdministrationTools(
           .array(z.string())
           .optional()
           .describe("Groups that may confirm here; omitted: the maintainers."),
+        // ADR 0087: decided by the user for the form «Bundle anlegen»
+        // (docs/entwurf/kantenvorschlaege-ueberarbeitung.md#tfx-825330f).
+        // Only the safe direction: it can exclude, never take back in.
+        edge_suggestions: z
+          .boolean()
+          .optional()
+          .describe(
+            "false: the new bundle takes no part in edge suggestions by a " +
+              "language model (its texts never go to the model); written into " +
+              "schema/edge-suggestions.md in the same commit. Omitted or " +
+              "true: it takes part. Without a policy file nothing changes.",
+          ),
       },
     },
     async (args) => {
@@ -600,8 +613,25 @@ export function registerAdministrationTools(
             ...(args.readers ? { readers: args.readers } : {}),
             maintainers: args.maintainers,
             ...(args.confirmers ? { confirmers: args.confirmers } : {}),
+            ...(args.edge_suggestions !== undefined
+              ? { edge_suggestions: args.edge_suggestions }
+              : {}),
           },
         );
+        if (result.edge_suggestions_excluded) {
+          await auditPolicyLists(
+            ctx,
+            [
+              {
+                list: "excluded_bundles",
+                bundle_id: result.bundle_id,
+                bundle: result.path,
+                change: "added",
+              },
+            ],
+            result.commit,
+          );
+        }
         return ok(
           `"${result.path}" is now a bundle (${result.bundle_id}), read by ` +
             `${result.readers.join(", ")}. Commit ${result.commit}.`,

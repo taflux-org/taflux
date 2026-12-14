@@ -261,7 +261,8 @@ vocabulary:
   relations:
     - term: betrifft
       reverse: betrifft
-      description: Ändert sich einer der beiden Abschnitte, gehört der andere angesehen. Gilt in beide Richtungen.
+      description: Ändert sich einer der beiden Abschnitte, gehört der andere angesehen. Gilt in beide Richtungen. Die einzige Art zwischen zwei Bundles, die je nur für sich gelten.
+      role: related
     - term: ersetzt
       reverse: abgelöst durch
       description: Ablösung — deckungsgleich mit superseded_by.

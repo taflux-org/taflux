@@ -991,9 +991,25 @@ Sprachmodell erreicht er über die eigene LLM-Brücke `llm-bridge`, nicht
 Cloud-Endpunkt soll das Sprachmodell nicht erreichen. Das Modell selbst
 läuft auf dem Mac (§2a, «Sprachmodell für die Kantenvorschläge»).
 
-- Was vorgeschlagen wird und für welche Bundles, steht in
-  `schema/edge-suggestions.md` (Einstellungen → Prüfrhythmus); ohne diese
-  Datei schlägt er nichts vor.
+- Für welche Bundles vorgeschlagen wird, steht in
+  `schema/edge-suggestions.md` (Einstellungen → Kantenvorschläge); ohne
+  diese Datei schlägt er nichts vor. Eine Datei im alten Format (mit den
+  Schlüsseln `relations` und `bundles`) lehnt er ab, bis sie umgeschrieben
+  ist ([ADR 0087](adr/0087-edge-suggestions-every-type-either-direction-what-set-relation-takes-best-five.md)).
+  Zuerst zeigen, dann schreiben (ein Commit im Repository der Daten):
+
+  ```bash
+  pnpm build
+  node scripts/kantenvorschlaege-policy-migrieren.mjs <Pfad zum Repository>
+  node scripts/kantenvorschlaege-policy-migrieren.mjs <Pfad zum Repository> --schreiben
+  ```
+- Zwischen zwei Bundles mit `scope: local` ist nur die Art mit der Rolle
+  `related` erlaubt
+  ([ADR 0086](adr/0086-between-two-local-bundles-only-related-and-terms-with-a-role-are-protected.md)).
+  Hat im Vokabular kein Begriff diese Rolle, ist dort keine Kante möglich,
+  und die Betriebsmeldungen sagen es. Abhilfe in `schema/vocabulary.md`,
+  zum Beispiel bei «betrifft»: `role: related` (die Gegenrichtung muss
+  «betrifft» heissen).
 - Scheitert ein Abschnitt, etwa weil ein Modell-Server auf dem Mac nicht
   läuft, bleibt er in der Warteschlange und kommt nach der Ruhezeit wieder
   an die Reihe. Nach 5 Fehlschlägen gibt der Dienst ihn auf und meldet das

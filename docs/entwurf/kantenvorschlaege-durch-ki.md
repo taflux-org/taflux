@@ -80,34 +80,21 @@ nimmt einen Vorschlag an oder lehnt ihn ab.
 ## 5. Die Policy
 
 `schema/edge-suggestions.md`; ohne die Datei wird nichts vorgeschlagen.
-Admins ändern sie unter Einstellungen im Editor; jede Änderung ist ein
-Commit.
+Admins ändern sie unter Einstellungen im Editor (Kategorie
+«Betrieb › Kantenvorschläge»); jede Änderung ist ein Commit.
 
-```yaml
----
-type: schema
-edge_suggestions:
-  list_days: 30                 # so lange bleibt ein offener Vorschlag
-  quiet_minutes: 5              # Ruhezeit nach der letzten Änderung
-  candidates: 5                 # so viele ähnliche Abschnitte gehen zum LLM
-  across_bundles: false         # Vorschläge über Bundle-Grenzen
-  max_per_run_per_bundle: 20
-  max_open_per_section: 5
-  visible_to_groups: []         # leer: wer bestätigen darf
-  relations: [ersetzt, verfeinert, betrifft]   # für alle Bundles
-  bundles:                      # Abweichungen je Bundle
-    - path: brandschutz
-      relations: [ersetzt, verfeinert, betrifft, widerspricht]
-    - path: personal
-      enabled: false
----
+Das Format hat sich geändert: Arten von Kanten stehen nicht mehr in der
+Policy, und Bundles werden mit ihrer Kennung ausgenommen. Das gültige
+Format steht in
+[`kantenvorschlaege-ueberarbeitung.md`](kantenvorschlaege-ueberarbeitung.md#tfx-1ffcd54),
+Abschnitt «Das neue Format der Policy», und in
+[ADR 0087](../adr/0087-edge-suggestions-every-type-either-direction-what-set-relation-takes-best-five.md).
+Eine Datei im alten Format (Schlüssel `relations` und `bundles`) wird als
+Ganzes abgelehnt; `scripts/kantenvorschlaege-policy-migrieren.mjs` schreibt
+sie in das neue Format um.
 
-Der Auftrag an das Sprachmodell, in natürlicher Sprache.
-```
-
-Ein unbekannter Schlüssel oder ein unlesbarer Wert lässt den Prozess nicht
-starten und die Liste leer (fail-closed). Eine Art, die nicht im
-Vokabular steht, gilt als nicht erlaubt.
+Ein unbekannter Schlüssel oder ein unlesbarer Wert lässt den Prozess
+nichts vorschlagen und die Liste leer (fail-closed).
 
 <a id="tfx-f0445b1"></a>
 ## 6. Die drei Prüfstellen

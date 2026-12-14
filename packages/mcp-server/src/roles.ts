@@ -216,6 +216,10 @@ export const ROLE_RULES: Readonly<Record<string, RoleRule>> = {
   // everyone (the settings show it) and changed by admins.
   list_edge_suggestions: { need: "none" },
   settle_edge_suggestion: { need: "none" },
+  // ADR 0087: several at once. The list it accepts from is the asker's
+  // own (check 3: confirmer at the owner, reads both ends), and every
+  // edge passes set_relation's checks; so no role is asked here.
+  accept_edge_suggestions: { need: "none" },
   get_edge_suggestion_policy: { need: "none" },
   set_edge_suggestion_policy: { need: "admin" },
   // The vocabulary's meaning for everyone (ADR 0081).

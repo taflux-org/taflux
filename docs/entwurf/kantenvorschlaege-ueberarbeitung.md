@@ -526,7 +526,12 @@ die noch eine Entscheidung brauchen:
   - bei «widerspricht», «ausnahme_von» und «anders_geregelt_in» statt
     «Bestätigen» der Knopf «Auflösen…» ([4.3](#tfx-a973598)). Grund: Ein
     bestätigter offener Widerspruch sperrt die Bestätigung des Abschnitts
-    (`assertNoOpenContradiction`);
+    (`assertNoOpenContradiction`). Genauer: «Auflösen…» bekommen ein
+    Widerspruch und ein Vorschlag des Modells, der eine Ausnahme oder
+    «beide gelten» nennt. Eine Kante «ausnahme_von» oder
+    «anders_geregelt_in», die schon in der Notiz steht, ist kein
+    Widerspruch mehr und bekommt «Bestätigen» und ✕
+    ([12](#tfx-6fe9daf));
 - die Liste enthält beides: Vorschläge, die schon in der Notiz stehen
   (etwa von einem Agenten), und Vorschläge des Modells aus dem Protokoll;
 - Kanten ohne Rolle, die schon in der Notiz stehen, bestätigt
@@ -630,3 +635,106 @@ abgeschwächt: unter anderem `edge-suggestion-policy.test.ts`,
 `edge-suggestions.test.ts`, `edge-suggestions-ui.test.tsx` und die Tests
 der Regel zwischen zwei `local`-Bundles. Die verworfenen Lösungen stehen
 mit Grund in den ADRs.
+
+<a id="tfx-6fe9daf"></a>
+## 12. Entscheide beim Bau
+
+Vom Nutzer beim Bau entschieden:
+
+1. **Umbenennen eines Begriffs mit Rolle:** Die Rolle geht auf den neuen
+   Namen über, im selben Commit, der den alten Namen entfernt. Vorher ging
+   sie beim Umbenennen verloren (`renameVocabularyTermOp` legte den neuen
+   Namen ohne Rolle an). Hiess die Gegenrichtung gleich wie der Begriff,
+   heisst sie danach gleich wie der neue Name; die Rolle `related`
+   verlangt das ([3.2](#tfx-ab159ea)).
+2. **Die Liste der Kanten beim Bestätigen** ([8.4](#tfx-e669334)) steht an
+   beiden Stellen, an denen der Editor «Bestätigen» zeigt: im Prüfblock der
+   Leseansicht und beim Abschnitt in Bearbeitung, als ein gemeinsames Teil
+   (`EdgesToDecide.tsx`).
+3. **Schutz vor Verlust** ([9.2](#tfx-b587e4e)) für jedes Formular mit
+   Entwurf: die Policy, der Prüfrhythmus und «Nachvollziehbarkeit»
+   (git-Autor, Protokoll der Person). Die Einstellungen der Gruppe «Konto»
+   speichern sofort und brauchen ihn nicht.
+4. **Skript zur Migration** ([5.8](#tfx-949c06f)): ein Node-Skript,
+   `scripts/kantenvorschlaege-policy-migrieren.mjs`. Es läuft nach
+   `pnpm build`, zeigt ohne `--schreiben` nur, was es täte, und schreibt
+   mit `--schreiben` einen Commit.
+5. **«ausnahme_von» und «anders_geregelt_in», die schon in der Notiz
+   stehen,** bekommen in der Liste beim Bestätigen ([8.4](#tfx-e669334))
+   «Bestätigen» und ✕, nicht «Auflösen…»: Auflösen lässt sich nur ein
+   Widerspruch.
+6. **Der Knopf heisst «Bestätigen»**, nicht «Abschnitt bestätigen», wie
+   bisher. Viele Tests und Gewohnheiten hängen an diesem Text.
+7. **«Speichern» und «Verwerfen» der Formulare im Einstellungsdialog
+   bleiben** neben der neuen Leiste unten ([9.2](#tfx-b587e4e)), vorerst.
+   Entfernt werden sie erst, wenn sich die Leiste bewährt hat; das ist eine
+   eigene Entscheidung, weil Sichtbares wegfällt.
+8. **«Kein Widerspruch, die Kante war falsch» bei einem Vorschlag des
+   Modells** schreibt nichts in die Notiz und zählt den Vorschlag als
+   abgelehnt, genau wie ✕ ([12.1](#tfx-48b33f0)).
+9. **«Auflösen…» im Fenster der Vorschläge** zeigt das Formular in der
+   Zeile selbst, nicht in einem zweiten Fenster ([12.2](#tfx-5c0e9d1)).
+
+Beim Bau so umgesetzt, ohne dass der Entwurf es genauer sagte; beides hat
+der Nutzer bestätigt:
+
+- **Die Rangfolge der besten 5** ([6](#tfx-1983a54)) ist ein zweiter Aufruf
+  des Modells, nur wenn die Grenze überschritten ist: Der Suggester fragt
+  zuerst wie bisher nach neuen Vorschlägen und prüft sie. Ergeben die
+  offenen und die neuen zusammen mehr als `max_open_per_section`, gibt er
+  dem Modell alle mit den Texten der anderen Enden und lässt höchstens so
+  viele behalten. Eine Antwort, die er nicht lesen kann, ändert nichts an
+  den offenen und schreibt keinen neuen.
+- **Ein Bundle, das die Bundle-Karte nicht kennt**, lehnt das Speichern der
+  Policy ab, statt es still wegzulassen: Sonst nähme das gemeinte Bundle
+  teil. Eigene Bereiche lassen sich nicht einzeln in eine Liste setzen.
+
+<a id="tfx-48b33f0"></a>
+### 12.1 «Die Kante war falsch» bei einem Vorschlag des Modells
+
+Ein Vorschlag des Modells hat noch keine Kante in der Notiz. Wählt die
+Person beim Auflösen «Kein Widerspruch, die Kante war falsch», schreibt
+der Editor darum nichts in die Notiz und meldet den Vorschlag als
+abgelehnt (`settle_edge_suggestion` mit `reject`), genau wie ✕.
+
+Verworfen, weil fehlerhaft gebaut: Der Editor setzte zuerst den
+Widerspruch (`set_relation`), löste ihn mit «drop» auf und meldete den
+Vorschlag als angenommen. Das hatte drei Auswirkungen:
+
+- In git standen zwei Commits, in denen eine Person einen Widerspruch
+  setzt und wieder entfernt, obwohl sie gesagt hat, es gebe keinen.
+- In der Übersicht «Entscheide der letzten 30 Tage» zählte der Vorschlag
+  als angenommen.
+- Der Suggester sperrt nur abgelehnte Vorschläge für dieselben zwei Texte
+  (`wasRejected`); ein angenommener ohne Kante war nicht gesperrt.
+
+Die Notiz, die man im Formular eintippen kann, speichert «drop» nirgends:
+weder bei einem Vorschlag noch bei einem Widerspruch, der schon in der
+Notiz steht.
+
+<a id="tfx-5c0e9d1"></a>
+### 12.2 «Auflösen…» im Fenster der Vorschläge: kein zweites Fenster
+
+Im Fenster «Kantenvorschläge» erscheint das Formular «Auflösen» in der
+Zeile des Vorschlags, an der Stelle der Knöpfe. Die Zeile mit den zwei
+Abschnitten und dem Grund des Modells bleibt darüber stehen. So arbeiten
+auch die anderen Fenster des Editors, etwa die Kantenvorschläge von
+Agenten und die Ausnahmeanträge. Im Kasten unter einem Abschnitt und im
+Block «Bestätigen» öffnet «Auflösen…» weiterhin ein eigenes Fenster: Dort
+ist es das einzige.
+
+Verworfen, weil fehlerhaft gebaut: ein zweites Fenster über dem Fenster der
+Vorschläge. Jedes Fenster von Ark UI hält den Tastaturfokus mit einer Focus
+Trap in sich fest. Bei zwei Fenstern übereinander gaben die beiden Focus
+Traps den Fokus endlos hin und her, bis das Programm mit «Maximum call
+stack size exceeded» abbrach; danach war die ganze Seite für Screenreader
+verborgen. Bemerkt hat es ein Test des Editors.
+
+Ebenfalls verworfen:
+
+- Das Fenster der Vorschläge schliessen und das Formular allein öffnen: Die
+  Person verliert die Liste aus dem Blick und muss sie danach wieder
+  öffnen.
+- Das gemeinsame Fenster (`ActionModal`) für zwei Fenster übereinander
+  umbauen: Der Editor benutzt es an 17 Stellen in 12 Dateien, der Umbau
+  wäre für einen einzigen Fall.

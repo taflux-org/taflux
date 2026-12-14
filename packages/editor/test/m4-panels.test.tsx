@@ -71,6 +71,8 @@ const INBOX = {
 function treeAdapter(overrides: Record<string, unknown> = {}) {
   return fakeAdapter((name) => {
     if (name === "list_bundles") return { structuredContent: TREE };
+    if (name === "get_edge_suggestion_policy" && overrides["policy"])
+      return { structuredContent: { configured: true } };
     if (name === "list_inbox") return { structuredContent: INBOX };
     if (name === "file_note")
       return (
@@ -250,6 +252,41 @@ describe("the bundle tree tells bundlePaths from ordinary folders", () => {
     expect(call.args["path"]).toBe("legal");
     expect(call.args["readers"]).toEqual(["curators", "legal"]);
     expect(call.args["maintainers"]).toEqual(["legal"]);
+    // Without a policy of edge suggestions the switch is not shown and
+    // nothing is sent for it (ADR 0087).
+    expect(screen.queryByLabelText("Edge suggestions by a language model")).toBeNull();
+    expect(call.args).not.toHaveProperty("edge_suggestions");
+  });
+
+  it("with a policy: the switch is on by default; off, the bundle is created excluded in the same call (ADR 0087)", async () => {
+    for (const off of [false, true]) {
+      const { adapter, calls } = treeAdapter({ policy: true });
+      render(
+        <BundleTree
+          adapter={adapter}
+          activeFile={null}
+          onOpen={() => {}}
+          onFileInbox={() => {}}
+          onMutated={() => {}}
+          onToast={() => {}}
+          reloadKey={0}
+        />,
+      );
+      await waitFor(() => screen.getAllByText("+ folder"));
+      fireEvent.click(screen.getAllByText("+ folder")[0]!);
+      fireEvent.change(screen.getByLabelText("Folder name"), { target: { value: "legal" } });
+      fireEvent.click(screen.getByLabelText(/different group reads/i));
+      fireEvent.change(screen.getByLabelText("maintainers – may change"), { target: { value: "legal" } });
+      const box = (await screen.findByLabelText("Edge suggestions by a language model")) as HTMLInputElement;
+      expect(box.checked).toBe(true);
+      if (off) fireEvent.click(box);
+      fireEvent.click(screen.getByText("Create"));
+      await waitFor(() => expect(calls.some((c) => c.name === "create_bundle")).toBe(true));
+      const call = calls.find((c) => c.name === "create_bundle")!;
+      if (off) expect(call.args["edge_suggestions"]).toBe(false);
+      else expect(call.args).not.toHaveProperty("edge_suggestions");
+      cleanup();
+    }
   });
 });
 
@@ -406,6 +443,23 @@ describe("vocabulary management", () => {
     // "Relationen"); the value it sends stays `relation`.
     fireEvent.click(screen.getByText("Relations"));
     expect(screen.getByText("see_also")).toBeTruthy();
+  });
+
+  it("a relation with a role offers no «merge» and no «remove», and says why; one without a role keeps both (ADR 0086)", async () => {
+    const withRole = {
+      terms: [
+        { kind: "relation", term: "see_also", synonyms: [], usage: 7 },
+        { kind: "relation", term: "widerspricht", synonyms: [], role: "contradiction", usage: 0 },
+      ],
+    };
+    const { adapter } = fakeAdapter(() => ({ structuredContent: withRole }));
+    render(<VocabularyPanel adapter={adapter} initialKind="relation" onToast={() => {}} onMutated={() => {}} />);
+    await waitFor(() => screen.getByText("widerspricht"));
+    expect(screen.getAllByText(/can be renamed, but not removed or merged/)).toHaveLength(1);
+    // Two terms, but merge and remove only once: at «see_also».
+    expect(screen.getAllByText("merge into…")).toHaveLength(1);
+    expect(screen.getAllByText("remove")).toHaveLength(1);
+    expect(screen.getAllByText("rename…")).toHaveLength(2);
   });
 
   it("previews a merge before writing anything, then commits it", async () => {
