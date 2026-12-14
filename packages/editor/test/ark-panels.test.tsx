@@ -289,7 +289,6 @@ describe("the settings are a modal that stacks with what is inside", () => {
         initial="kinds"
         close={() => closed++}
         locale="en-US"
-        onFileInbox={() => {}}
         setLocale={() => {}}
         showCanonical={false}
         setShowCanonical={() => {}}

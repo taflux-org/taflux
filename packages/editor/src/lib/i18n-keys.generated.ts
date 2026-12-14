@@ -283,31 +283,18 @@ export type Key =
   | "bt.declaredHere"
   | "bt.inherited"
   | "bt.inheritedMark"
-  | "bt.addFolder"
-  | "bt.folders"
   | "bt.foldersNote"
   | "bt.plainFolder"
-  | "bt.inbox"
-  | "bt.nothingWaiting"
   | "bt.fileInto"
   | "bt.filedInto"
   | "bt.fileFailed"
-  | "bt.newFolder"
-  | "bt.newFolderIn"
   | "bt.folderNamePh"
   | "bt.folderNameLabel"
-  | "bt.circleQuestion"
-  | "bt.plainYes"
-  | "bt.plainRest"
-  | "bt.bundleYes"
-  | "bt.bundleRest"
-  | "bt.bundleLabel"
   | "bt.readersPh"
   | "bt.readersLabel"
   | "bt.narrowsOnly"
   | "bt.create"
   | "bt.cancel"
-  | "bt.plainCreated"
   | "bt.bundleCreated"
   | "bt.bundleFailed"
   | "vp.title"
@@ -1001,6 +988,26 @@ export type Key =
   | "srv.outcome_needs_winner"
   | "srv.facts_not_mapping"
   | "srv.source_exists"
+  | "srv.move_notes_human_only"
+  | "srv.move_notes_empty"
+  | "srv.move_notes_not_a_note"
+  | "srv.move_notes_same_place"
+  | "srv.move_notes_name_changes"
+  | "srv.move_notes_other_bundle"
+  | "srv.move_notes_inbox"
+  | "srv.move_notes_not_maintainer"
+  | "srv.move_notes_duplicate"
+  | "srv.move_notes_refused"
+  | "srv.bundle_rename_human_only"
+  | "srv.bundle_rename_not_found"
+  | "srv.bundle_rename_protected"
+  | "srv.bundle_rename_target_invalid"
+  | "srv.bundle_rename_target_exists"
+  | "srv.bundle_rename_inside_bundle"
+  | "srv.bundle_delete_human_only"
+  | "srv.bundle_delete_not_found"
+  | "srv.bundle_delete_protected"
+  | "srv.bundle_delete_not_empty"
   | "nav.unknownSection"
   | "nav.toSearch"
   | "results.heading"
@@ -1178,7 +1185,6 @@ export type Key =
   | "bt.notReadable"
   | "signin.single"
   | "bt.maintainersPh"
-  | "bt.newTopLevel"
   | "srv.exception_by_resolving"
   | "srv.refinement_conflict"
   | "srv.refinement_cycle"
@@ -1432,6 +1438,69 @@ export type Key =
   | "es.withdrawn"
   | "bt.edgeSuggestions"
   | "bt.edgeSuggestionsOff"
+  | "bt.newBundle"
+  | "bt.newBundleIn"
+  | "ft.filter"
+  | "ft.showEmpty"
+  | "ft.newBundle"
+  | "ft.menu"
+  | "ft.expand"
+  | "ft.collapse"
+  | "ft.newBundleHere"
+  | "ft.rename"
+  | "ft.newSubfolder"
+  | "ft.selectNotes"
+  | "ft.merge"
+  | "ft.mergeTitle"
+  | "ft.dissolve"
+  | "ft.dissolveTitle"
+  | "ft.delete"
+  | "ft.deleteNotEmpty"
+  | "ft.deleteInbox"
+  | "ft.deleteAsk"
+  | "ft.roles"
+  | "ft.noNotes"
+  | "ft.noNotesHere"
+  | "ft.moved"
+  | "ft.undo"
+  | "ft.undoTitle"
+  | "ft.close"
+  | "ft.otherBundleAsk"
+  | "ft.otherBundleYes"
+  | "ft.otherBundleNo"
+  | "ft.subfolderTitle"
+  | "ft.renameTitle"
+  | "ft.newName"
+  | "ft.selectNote"
+  | "ft.nextPage"
+  | "ft.selectionLabel"
+  | "ft.selectedAll"
+  | "ft.selected"
+  | "ft.moveTitle"
+  | "ft.moveTo"
+  | "ft.clearSelection"
+  | "ft.failed"
+  | "ft.subfolderIn"
+  | "ft.subfolderHow"
+  | "ft.subfolderMove"
+  | "ft.subfolderNote"
+  | "ft.noteTitle"
+  | "ft.noteBody"
+  | "ft.preview"
+  | "ft.target"
+  | "ft.newFolderInChosen"
+  | "ft.move"
+  | "ft.previewMoves"
+  | "ft.previewMovesMany"
+  | "ft.previewRewritten"
+  | "ft.previewReopened"
+  | "ft.previewEmptied"
+  | "ft.renameBundleTitle"
+  | "ft.newPath"
+  | "ft.renameBundleHint"
+  | "ft.previewBundle"
+  | "ft.previewInbox"
+  | "ft.renameDo"
   | "vp.roleProtected"
   | "rel.structureShow"
   | "rel.structureHide"
@@ -1528,8 +1597,6 @@ export interface ParamMap {
   "bt.noBundlesWhere": { path: string | number };
   "bt.fileInto": { where: string | number };
   "bt.filedInto": { where: string | number };
-  "bt.newFolderIn": { parent: string | number };
-  "bt.plainCreated": { path: string | number };
   "bt.bundleCreated": { path: string | number };
   "vp.createA": { kind: string | number };
   "vp.reverseShown": { reverse: string | number };
@@ -1839,6 +1906,23 @@ export interface ParamMap {
   "srv.outcome_needs_winner": { outcome: string | number };
   "srv.facts_not_mapping": { file: string | number; section: string | number };
   "srv.source_exists": { file: string | number; source: string | number };
+  "srv.move_notes_empty": { max: string | number };
+  "srv.move_notes_not_a_note": { file: string | number };
+  "srv.move_notes_same_place": { file: string | number };
+  "srv.move_notes_name_changes": { file: string | number };
+  "srv.move_notes_other_bundle": { file: string | number };
+  "srv.move_notes_inbox": { file: string | number };
+  "srv.move_notes_not_maintainer": { file: string | number };
+  "srv.move_notes_duplicate": { file: string | number };
+  "srv.move_notes_refused": { count: number };
+  "srv.bundle_rename_not_found": { path: string | number };
+  "srv.bundle_rename_protected": { path: string | number };
+  "srv.bundle_rename_target_invalid": { path: string | number };
+  "srv.bundle_rename_target_exists": { path: string | number };
+  "srv.bundle_rename_inside_bundle": { path: string | number };
+  "srv.bundle_delete_not_found": { bundle: string | number };
+  "srv.bundle_delete_protected": { bundle: string | number };
+  "srv.bundle_delete_not_empty": { count: number; bundle: string | number };
   "results.heading": { view: string | number };
   "title.results": { view: string | number };
   "back.results": { count: number; q: string | number };
@@ -2018,6 +2102,29 @@ export interface ParamMap {
   "es.listRemove": { bundle: string | number };
   "es.listAdd": { list: string | number };
   "es.acceptAll": { count: number };
+  "bt.newBundleIn": { parent: string | number };
+  "ft.menu": { folder: string | number };
+  "ft.expand": { folder: string | number };
+  "ft.collapse": { folder: string | number };
+  "ft.mergeTitle": { folder: string | number };
+  "ft.dissolveTitle": { folder: string | number };
+  "ft.deleteAsk": { folder: string | number };
+  "ft.moved": { count: number };
+  "ft.renameTitle": { folder: string | number };
+  "ft.selectNote": { title: string | number };
+  "ft.nextPage": { count: string | number };
+  "ft.selectedAll": { count: number; folder: string | number };
+  "ft.selected": { count: number };
+  "ft.moveTitle": { count: number };
+  "ft.subfolderIn": { folder: string | number };
+  "ft.previewMoves": { count: number; target: string | number };
+  "ft.previewMovesMany": { count: number };
+  "ft.previewRewritten": { count: number };
+  "ft.previewReopened": { count: number };
+  "ft.previewEmptied": { folder: string | number };
+  "ft.renameBundleTitle": { folder: string | number };
+  "ft.previewBundle": { from: string | number; to: string | number };
+  "ft.previewInbox": { count: number };
   "rel.structureShow": { count: string | number };
   "srv.relation_related_missing": { other: string | number };
   "srv.suggestion_accept_role": { rel: string | number };

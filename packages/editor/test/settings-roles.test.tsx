@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
   cleanup,
+  fireEvent,
   render,
   screen,
   waitFor,
@@ -102,7 +103,6 @@ function open(cat: SettingsCategory, admin: boolean) {
         initial={cat}
         close={() => {}}
         locale="de-CH"
-        onFileInbox={() => {}}
         setLocale={() => {}}
         showCanonical={false}
         setShowCanonical={() => {}}
@@ -120,11 +120,14 @@ const button = (name: string | RegExp) =>
   screen.getByRole("button", { name }) as HTMLButtonElement;
 
 describe("settings for someone who is no admin", () => {
-  it("bundles: «+ Ordner» greyed out, with the reason", async () => {
+  it("bundles: «+ Neues Bundle» greyed out, with the reason; a row without a role has no menu", async () => {
     open("bundles", false);
     await screen.findByText("brandschutz");
-    await waitFor(() => expect(button("+ Ordner").disabled).toBe(true));
-    expect(button("+ Ordner").title).toBe(ADMIN_ONLY);
+    await waitFor(() => expect(button("+ Neues Bundle").disabled).toBe(true));
+    expect(button("+ Neues Bundle").title).toBe(ADMIN_ONLY);
+    // The menu «…» shows only what the person may do at that row
+    // (docs/entwurf/ordner-verwalten.md#tfx-5944f4d): here nothing.
+    expect(screen.queryByRole("button", { name: "Aktionen für «brandschutz»" })).toBeNull();
   });
 
   it("import and index: rebuilding and resetting greyed out; importing too without the role maintainer", async () => {
@@ -169,13 +172,13 @@ describe("settings for an admin", () => {
     await screen.findByText("personal");
     const row = screen.getByText("personal").closest(".ns-row")!;
     expect(row.querySelector(".ns-count")!.textContent).toBe("—");
-    await waitFor(() =>
-      expect(
-        screen
-          .getAllByRole("button", { name: "+ Ordner" })
-          .every((b) => !(b as HTMLButtonElement).disabled),
-      ).toBe(true),
-    );
+    await waitFor(() => expect(button("+ Neues Bundle").disabled).toBe(false));
+    // The admin manages the bundle; a subfolder in it is its maintainers'
+    // — and he may not even read it.
+    fireEvent.click(button("Aktionen für «personal»"));
+    await screen.findAllByRole("menuitem");
+    const entries = screen.getAllByRole("menuitem").map((m) => m.textContent);
+    expect(entries).toEqual(["Umbenennen…", "Löschen", "Prüfen…", "Rollen…"]);
   });
 
   it("deliveries are shown", async () => {

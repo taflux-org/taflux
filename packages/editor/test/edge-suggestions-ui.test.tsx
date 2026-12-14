@@ -415,7 +415,6 @@ describe("EdgeSuggestionSetting (ADR 0085, ADR 0087)", () => {
         initial="edge_suggestions"
         close={() => closed++}
         locale="en-US"
-        onFileInbox={() => {}}
         setLocale={() => {}}
         showCanonical={false}
         setShowCanonical={() => {}}
@@ -468,7 +467,6 @@ describe("EdgeSuggestionSetting (ADR 0085, ADR 0087)", () => {
         initial="edge_suggestions"
         close={() => closed++}
         locale="en-US"
-        onFileInbox={() => {}}
         setLocale={() => {}}
         showCanonical={false}
         setShowCanonical={() => {}}
@@ -558,7 +556,6 @@ describe("ReviewCadence (ADR 0081)", () => {
         initial="review"
         close={() => {}}
         locale="en-US"
-        onFileInbox={() => {}}
         setLocale={() => {}}
         showCanonical={false}
         setShowCanonical={() => {}}

@@ -21,6 +21,7 @@ import { registerOverviewTools } from "./tools/overview.js";
 import { registerAdministrationTools } from "./tools/administration.js";
 import { registerEdgeSuggestionTools } from "./tools/edge-suggestions.js";
 import { registerOperationalNoticeTools } from "./tools/operational-notices.js";
+import { registerFolderTools } from "./tools/folders.js";
 import { registerVocabularyTools } from "./tools/vocabulary.js";
 import { fail } from "./tools/result.js";
 import { notReadableError } from "./reader-circle.js";
@@ -254,6 +255,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
   registerAdministrationTools(reg, ctx);
   registerEdgeSuggestionTools(reg, ctx);
   registerOperationalNoticeTools(reg, ctx);
+  registerFolderTools(reg, ctx);
   registerVocabularyTools(reg, ctx);
 }
 

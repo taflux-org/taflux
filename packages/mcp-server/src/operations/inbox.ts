@@ -498,6 +498,13 @@ export async function retargetIncoming(
    */
   mayChange: (file: string) => boolean,
   mapId: (id: string) => string = (id) => id,
+  /**
+   * Notes already moved in this same change (`move_notes`), old path → new.
+   * The directory still names a referring note by its old path; without
+   * this, a note moved earlier in the same commit would be skipped and keep
+   * a link to the old place.
+   */
+  moved?: ReadonlyMap<string, string>,
 ): Promise<{
   writes: { path: string; text: string }[];
   blocked: string[];
@@ -520,7 +527,8 @@ export async function retargetIncoming(
     (ref.file === from || (!ref.file && ref.bundleId === own));
 
   // Since Schritt 7: only the notes that point at one of these sections.
-  for (const rel of await filesToRead(fs, (st) => st.pathsLinkingTo([...ids]))) {
+  for (const listed of await filesToRead(fs, (st) => st.pathsLinkingTo([...ids]))) {
+    const rel = moved?.get(listed) ?? listed;
     if (rel === from || rel === destination || !isKnowledgeFile(rel)) continue;
     const text = await fs.readFile(rel);
     if (text === null) continue;

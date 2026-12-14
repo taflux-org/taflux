@@ -334,6 +334,27 @@ export const ERROR_REASONS = {
   outcome_needs_winner: ["outcome"],
   facts_not_mapping: ["file", "section"],
   source_exists: ["file", "source"],
+  // Managing folders and bundles (ADR 0088).
+  move_notes_human_only: [],
+  move_notes_empty: ["max"],
+  move_notes_not_a_note: ["file"],
+  move_notes_same_place: ["file"],
+  move_notes_name_changes: ["file"],
+  move_notes_other_bundle: ["file"],
+  move_notes_inbox: ["file"],
+  move_notes_not_maintainer: ["file"],
+  move_notes_duplicate: ["file"],
+  move_notes_refused: ["count"],
+  bundle_rename_human_only: [],
+  bundle_rename_not_found: ["path"],
+  bundle_rename_protected: ["path"],
+  bundle_rename_target_invalid: ["path"],
+  bundle_rename_target_exists: ["path"],
+  bundle_rename_inside_bundle: ["path"],
+  bundle_delete_human_only: [],
+  bundle_delete_not_found: ["bundle"],
+  bundle_delete_protected: ["bundle"],
+  bundle_delete_not_empty: ["bundle", "count"],
 } as const satisfies Record<string, readonly string[]>;
 
 /** Reasons of a tree-shape finding (`list_bundles` → `findings`). */

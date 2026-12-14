@@ -3235,6 +3235,105 @@ button.rel-item:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* «Settings → Bundles» as a folder manager
+   (docs/entwurf/ordner-verwalten.md#tfx-2774268). The row under the pointer
+   or with the focus is marked, so it is clear which row the menu «…» acts
+   on; the menu shows there, and always where there is no pointer to hover. */
+.ft-bar {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 8px 0;
+}
+.ft-bar .search-box {
+  flex: 1;
+  min-width: 200px;
+  margin: 0;
+}
+.ft-tree .ft-row {
+  align-items: center;
+  border-radius: 6px;
+  padding-right: 4px;
+}
+.ft-tree .ft-row.plain {
+  opacity: 1;
+}
+.ft-tree .ft-row.plain .ns-path {
+  opacity: 0.75;
+}
+.ft-tree .ft-row:hover,
+.ft-tree .ft-row:focus-within {
+  background: var(--edge);
+}
+.ft-chevron {
+  border: 0;
+  background: none;
+  width: 18px;
+  padding: 0;
+  cursor: pointer;
+  color: var(--muted, inherit);
+}
+.ft-menu {
+  margin-left: auto;
+  opacity: 0;
+}
+.ft-row:hover .ft-menu,
+.ft-row:focus-within .ft-menu {
+  opacity: 1;
+}
+@media (hover: none) {
+  .ft-menu {
+    opacity: 1;
+  }
+}
+.ft-tree mark {
+  background: var(--accent-soft, #fde68a);
+  color: inherit;
+}
+.ft-note {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  padding: 2px 0;
+  font-size: 13px;
+}
+.ft-more {
+  margin: 4px 0 4px 40px;
+}
+.ft-choose {
+  max-height: 260px;
+  overflow: auto;
+  margin: 6px 0;
+}
+.ft-preview {
+  margin: 6px 0;
+  padding-left: 18px;
+}
+.ft-preview .warn {
+  color: var(--danger, #b42318);
+}
+.ft-selection,
+.ft-undo,
+.ft-question {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 10px;
+  border: 1px solid var(--edge-2);
+  border-radius: 8px;
+  background: var(--paper, #fff);
+  margin: 8px 0;
+}
+.ft-selection {
+  position: sticky;
+  bottom: 0;
+}
+.ft-selection > span,
+.ft-undo > span,
+.ft-question > span {
+  margin-right: auto;
+}
 .folder-note {
   font-style: italic;
 }

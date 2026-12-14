@@ -378,3 +378,36 @@ Im Code noch nicht nachgesehen, vor dem Bau zu klären:
   «Anlegen» eines Unterordners bleibt ohne Notiz ausgegraut; Vorschau
   vor jedem Verschieben; «Rückgängig» verschiebt zurück.
 - e2e: Notizen ankreuzen, in einen neuen Ordner verschieben, Rückgängig.
+
+<a id="tfx-2bc09c8"></a>
+## 10. Entscheide beim Bau
+
+Beim Bau so umgesetzt, wo der Entwurf es nicht genauer sagte
+([ADR 0088](../adr/0088-notes-move-within-a-bundle-bundles-renamed-and-deleted-by-admins.md)):
+
+- **«Erste Notiz anlegen»** schreibt zwei Commits derselben Person: Die
+  neue Notiz entsteht im Eingang des Bundles, mit dem neuen Ordner als
+  vorgeschlagenem Ort (ADR 0013), und wird gleich danach dorthin
+  eingeordnet (`file_note`). So bleibt die Regel «eine neue Notiz wartet
+  im Eingang» unberührt, und der Ordner entsteht trotzdem sofort.
+- **«Zuletzt geändert» bleibt beim Verschieben**, wo sich der Text nicht
+  ändert. Ohne Vorkehrung hätte der Server jeden Abschnitt einer
+  verschobenen Notiz als «geändert von der Person, die verschiebt»
+  gestempelt: eine Änderung, die niemand gemacht hat, und unter der
+  Vier-Augen-Regel hätte diese Person die Abschnitte danach nicht mehr
+  bestätigen dürfen. `file_note` stempelt heute noch so.
+- **Beim Öffnen** sind die Zeilen der obersten Ebene zu sehen, alle
+  zugeklappt.
+- **Der allgemeine Eingang** (ein Bundle) bleibt als Zeile stehen, ohne
+  «Unterordner anlegen…», «Umbenennen…» und mit ausgegrautem «Löschen».
+- **«Leere Bundles zeigen»** blendet ein Bundle aus, das keine Notiz
+  enthält, auch nicht in seinen Ordnern und seinem Eingang.
+
+<a id="tfx-7fc5cfb"></a>
+### 10.1 Noch nicht wie im Entwurf
+
+- **«Rollen…»** wechselt in die Kategorie «Rollen je Bundle», wählt dort
+  das Bundle aber nicht vor: Die Kategorie hat dafür noch keinen Eingang.
+- **Kein e2e-Test** für das Verschieben: Die Tests des Editors gehen den
+  ganzen Weg mit einem vorgetäuschten Server, die Tests des Servers das
+  Verschieben selbst.

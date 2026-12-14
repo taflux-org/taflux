@@ -155,8 +155,6 @@ export interface SettingsModalProps {
   /** Called after a bundle-level change (import, reset, filing); reload everything. */
   onChanged: () => void;
   onOpenNote: (file: string, sectionId?: string) => void;
-  /** «File» in the bundle view: close the settings and open the filing window. */
-  onFileInbox: () => void;
   reloadKey: number;
 }
 
@@ -381,9 +379,8 @@ export function SettingsModal(props: SettingsModalProps): JSX.Element {
             {cat === "bundles" && (
               <BundleTree
                 adapter={props.adapter}
-                activeFile={null}
                 onOpen={(file) => props.onOpenNote(file)}
-                onFileInbox={props.onFileInbox}
+                onOpenRoles={() => pick("people")}
                 onMutated={props.onChanged}
                 onToast={props.onToast}
                 reloadKey={props.reloadKey}
