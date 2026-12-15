@@ -1,0 +1,96 @@
+// Biome replaces ESLint and Prettier (ADR 0091). `pnpm lint` runs `biome ci`.
+//
+// The rules are Biome's recommended ones. A rule is off here for one of two
+// reasons only, and its comment says which:
+// - "not yet": the code does not follow the rule yet, at the number of
+//   places given. It is switched on together with the change of those places.
+// - a reason that holds for this code base, given beside it.
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  // Only what git tracks: demo folders, data and private notes stay out.
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": {
+    // JavaScript and TypeScript only. Markdown is knowledge and test data
+    // here (fixtures, demo), not style: a rule or a rewrite there changes
+    // what the tests and the knowledge base read.
+    "includes": [
+      "**/*.ts",
+      "**/*.tsx",
+      "**/*.js",
+      "**/*.mjs",
+      "**/*.cjs",
+      "!fixtures",
+      // Not part of the product (parked/space-export/README.md).
+      "!parked"
+    ]
+  },
+  // Off until the code base is formatted once in a commit of its own,
+  // listed in .git-blame-ignore-revs (ADR 0091). Switched on now, `biome ci`
+  // would fail on every file that was never formatted.
+  "formatter": { "enabled": false },
+  // Sorting imports would rewrite most files, for the same reason as above.
+  "assist": { "enabled": false },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "recommended": true,
+      // Not yet: about 70 places. Fixing them changes what people with a
+      // screen reader or a keyboard get, and some change how the editor
+      // looks (a div that becomes a button); that is checked in the browser.
+      "a11y": "off",
+      "complexity": {
+        "useLiteralKeys": "off", // not yet: 1430 places
+        "useOptionalChain": "off", // not yet: 27 places
+        "noAdjacentSpacesInRegex": "off", // not yet: 3 places
+        "useMathMinMax": "off", // not yet: 2 places
+        "noUselessFragments": "off", // not yet: 2 places
+        "noUselessLoneBlockStatements": "off" // not yet: 1 place
+      },
+      "correctness": {
+        // An error, not Biome's warning, as with ESLint before: an unused
+        // name is a leftover or a mistake. Names that start with `_` are
+        // meant to be unused and pass.
+        "noUnusedVariables": "error",
+        // Not yet: 82 places. Adding a dependency changes when an effect
+        // runs, so each place is looked at on its own.
+        "useExhaustiveDependencies": "off",
+        "noUnusedFunctionParameters": "off" // not yet: 15 places
+      },
+      "style": {
+        "noNonNullAssertion": "off", // not yet in src/ (tests: see below)
+        "useTemplate": "off", // not yet: 25 places
+        "useImportType": "off", // not yet: 15 places
+        "useConst": "off" // not yet: 1 place
+      },
+      "suspicious": {
+        "noExplicitAny": "off", // not yet: places not counted
+        "noAssignInExpressions": "off", // not yet: 13 places
+        "useIterableCallbackReturn": "off", // not yet: 10 places
+        "noArrayIndexKey": "off", // not yet: 12 places
+        "noTemplateCurlyInString": "off" // not yet: 7 places
+      }
+    }
+  },
+  "overrides": [
+    {
+      // Tests only. These rules guard against a value that may be missing.
+      // In a test a missing value is a failure: `x!.y` and `(x?.y as T).z`
+      // then throw, and the test is red, which is what it should be. The
+      // form the rules ask for (`x?.y`) would carry on with undefined and
+      // could let the test pass.
+      "includes": ["**/test/**", "**/e2e/**"],
+      "linter": {
+        "rules": {
+          "style": { "noNonNullAssertion": "off" },
+          "correctness": {
+            "noUnsafeOptionalChaining": "off",
+            // A small component inside a test, built for that test only, is
+            // the usual way to try a hook; the rule is meant for components
+            // made by factories in the product.
+            "noComponentHookFactories": "off"
+          }
+        }
+      }
+    }
+  ]
+}

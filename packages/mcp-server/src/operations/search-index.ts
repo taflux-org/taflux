@@ -416,7 +416,7 @@ export async function classifyOp(
     fail_closed: true,
   };
   if (!index.classify) return failClosed;
-  let match;
+  let match: Awaited<ReturnType<NonNullable<typeof index.classify>>>;
   try {
     match = await index.classify(input);
   } catch {

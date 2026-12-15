@@ -102,7 +102,7 @@ async function main(bundleRoot: string): Promise<void> {
     embedder: new HashingEmbedder(256),
     url: db.url,
   });
-  let result;
+  let result: Awaited<ReturnType<typeof index.query>>;
   try {
     await index.rebuild(allEntries);
     result = await index.query("hybrid retrieval RRF", {

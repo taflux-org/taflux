@@ -179,10 +179,10 @@ describe("«last confirmed» in the directory", () => {
     );
     // The filter «confirmed before» goes by the same instant: before
     // 2026-03-01 is not true of this section, before 2026-07-01 is.
-    const before = async (d: string) =>
+    const confirmedBefore = async (d: string) =>
       rowsOf(await find({ filters: { confirmed: [d] } })).map((r) => r.id);
-    expect(await before("2026-03-01")).not.toContain("sec-f20001");
-    expect(await before("2026-07-01")).toContain("sec-f20001");
+    expect(await confirmedBefore("2026-03-01")).not.toContain("sec-f20001");
+    expect(await confirmedBefore("2026-07-01")).toContain("sec-f20001");
     // And the row the directory holds names that instant and its person.
     await testIndexHarness()!.settled(bundle.root);
     const url = testIndexHarness()!.databaseUrlFor(bundle.root, DEFAULT_SPACE_NAME);

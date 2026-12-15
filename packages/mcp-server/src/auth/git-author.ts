@@ -68,6 +68,7 @@ export function authorFor(
  */
 function clean(value: string): string {
   return value
+    // biome-ignore lint/suspicious/noControlCharactersInRegex: removing control characters from a name before it goes into a commit is the point; a newline there would forge a header line.
     .replace(/[\u0000-\u001f\u007f<>]/g, " ")
     .replace(/\s+/g, " ")
     .trim()

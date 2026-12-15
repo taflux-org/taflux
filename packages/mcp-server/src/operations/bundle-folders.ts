@@ -64,7 +64,7 @@ async function policyAfter(
   drop?: string,
 ): Promise<string | null> {
   const text = await fs.readFile(EDGE_SUGGESTIONS_PATH);
-  let policy;
+  let policy: ReturnType<typeof parseEdgeSuggestionPolicy>;
   try {
     policy = parseEdgeSuggestionPolicy(text);
   } catch {

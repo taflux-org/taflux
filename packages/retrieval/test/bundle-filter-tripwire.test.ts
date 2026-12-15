@@ -184,7 +184,7 @@ const NOT_A_METHOD = new Set([
 ]);
 
 /** The SQL texts that read sections without a filter, by method. */
-export function unfilteredReads(source: string): Finding[] {
+function unfilteredReads(source: string): Finding[] {
   const out: Finding[] = [];
   const literal = LITERAL;
   for (const m of source.matchAll(literal)) {

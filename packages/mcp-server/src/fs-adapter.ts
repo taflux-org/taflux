@@ -10,6 +10,7 @@ import {
   chmod,
   rmdir,
 } from "node:fs/promises";
+import type { Dirent } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -190,7 +191,7 @@ export class BundleFileSystem implements FileSystemPort {
    */
   async listDirs(dir: string): Promise<string[]> {
     const abs = this.confine(dir === "" ? "." : dir);
-    let entries;
+    let entries: Dirent[];
     try {
       entries = await readdir(abs, { withFileTypes: true });
     } catch (err) {
@@ -207,7 +208,7 @@ export class BundleFileSystem implements FileSystemPort {
   }
 
   private async walk(absDir: string, out: string[], only?: string): Promise<void> {
-    let entries;
+    let entries: Dirent[];
     try {
       entries = await readdir(absDir, { withFileTypes: true });
     } catch (err) {

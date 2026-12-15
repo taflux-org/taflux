@@ -46,7 +46,10 @@ export class NotePool {
           else resolve();
         };
         const step = (): void => {
-          if (next >= jobs.length) return done();
+          if (next >= jobs.length) {
+            done();
+            return;
+          }
           from = next;
           next += chunk;
           w.postMessage({ jobs: jobs.slice(from, from + chunk), ctx });
