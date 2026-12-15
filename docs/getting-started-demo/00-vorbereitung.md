@@ -59,8 +59,8 @@ Danach Punkt 1 noch einmal: jetzt ohne Ausgabe.
 | Programm | Prüfen | Installieren |
 | --- | --- | --- |
 | Docker (Docker Desktop oder OrbStack) | `docker version` | <https://orbstack.dev> oder Docker Desktop |
-| Node.js 22 | `node --version` (v22…) | `brew install node@22` |
-| pnpm | `pnpm --version` | `corepack enable` |
+| Node.js 26 | `node --version` (v26…) | `brew install node@26` |
+| pnpm | `pnpm --version` (9.15.9) | `npm install -g pnpm@9.15.9` |
 | git, openssl | `git --version`, `openssl version` | mit macOS da |
 | Chrome | – | für 03 und 04 nötig (Namen auf `.localhost`) |
 | restic (nur zum Prüfen von S3 vom Mac aus) | `restic version` | `brew install restic` |
