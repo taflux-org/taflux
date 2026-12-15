@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from "react";
 import { useIsAdmin } from "../lib/bundle-rights.js";
 import { useI18n } from "../lib/i18n.js";
 import { errorText, type Adapter } from "../lib/adapter.js";

@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useRef, type KeyboardEvent, type ReactNode, type JSX } from "react";
 import { Menu } from "@ark-ui/react/menu";
 import { Icon, type IconName } from "../icons.js";
 import { useI18n } from "../i18n.js";

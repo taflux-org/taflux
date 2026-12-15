@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   type ReactNode,
+  type JSX,
 } from "react";
 import { useI18n } from "../lib/i18n.js";
 import { Popover } from "@ark-ui/react/popover";

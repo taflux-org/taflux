@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, JSX } from "react";
 
 /** Line icons from «Konzept 18». Decorative: every use has a text label or a title. */
 const PATHS: Record<string, ReactNode> = {

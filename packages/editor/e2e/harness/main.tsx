@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type JSX } from "react";
 import { createRoot } from "react-dom/client";
 import { MarkdownField } from "../../src/panels/MarkdownField.js";
 import { NotePanel } from "../../src/panels/NotePanel.js";

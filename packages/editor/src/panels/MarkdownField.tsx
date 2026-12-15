@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode, type JSX } from "react";
 import {
   TafluxMarkdownEditor,
   type TafluxEditorHandle,

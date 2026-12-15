@@ -1,4 +1,4 @@
-import type { RefObject } from "react";
+import type { RefObject, JSX } from "react";
 import { useI18n } from "../i18n.js";
 import { useInlinePanel } from "./useInlinePanel.js";
 

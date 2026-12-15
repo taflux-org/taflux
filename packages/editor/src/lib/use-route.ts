@@ -256,14 +256,22 @@ export function useRouteSync(options: {
   const intend = useCallback((intent: NavIntent, sameNote = false) => {
     pending.current = { intent, sameNote };
   }, []);
+  // The intent this render was made with. React runs a pending effect of an
+  // earlier render before it renders the next change: a click that comes
+  // right after a render (search results arriving, then a hit clicked at
+  // once) has its intent read by that earlier effect. Spent there, the
+  // click's own render would find none: it would replace the list's entry
+  // instead of adding one, and the note would have no way Back. Each effect
+  // therefore uses and spends only the intent of its own render.
+  const intentOfRender = pending.current;
 
   // Write after every render. Comparing against the entry (rather than
   // watching dependencies) makes a render that changed nothing write nothing,
   // and drops an intent whose change never came, so it cannot be applied to
   // an unrelated later change.
   useEffect(() => {
-    const intent = pending.current;
-    pending.current = null;
+    const intent = intentOfRender;
+    if (pending.current === intent) pending.current = null;
     const cur = current.current;
     const hash = routeHash(snapshot.route);
     const curRoute = cur ? parseRoute(new URL(cur.url).hash) : null;

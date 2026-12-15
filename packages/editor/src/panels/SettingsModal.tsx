@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
   type ReactNode,
+  type JSX,
 } from "react";
 import { Dialog } from "@ark-ui/react/dialog";
 import type { Adapter } from "../lib/adapter.js";

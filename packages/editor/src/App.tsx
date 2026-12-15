@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from "react";
 import { LeaveGuardProvider, useLeaveGuardState } from "./lib/leave-guard.js";
 import { Menu } from "@ark-ui/react/menu";
 import type { Adapter, NoteView, UnaddressedSection } from "./lib/adapter.js";
