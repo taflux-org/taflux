@@ -6,7 +6,6 @@ import {
   waitFor,
   cleanup,
 } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 
 import { BundleTree } from "../src/panels/BundleTree.js";
 import { VocabularyPanel } from "../src/panels/VocabularyPanel.js";
@@ -16,7 +15,7 @@ import { BundleActions } from "../src/panels/BundleActions.js";
 import { MoveNote } from "../src/panels/MoveNote.js";
 import { AxesPanel } from "../src/panels/AxesPanel.js";
 import { RESET_CONFIRMATION } from "@taflux/knowledge-store";
-import { fakeAdapter } from "./helpers.js";
+import { fakeAdapter, setupUser } from "./helpers.js";
 
 afterEach(() => cleanup());
 
@@ -545,7 +544,7 @@ describe("vocabulary management", () => {
     );
     await waitFor(() => screen.getByText("guideline"));
     fireEvent.click(screen.getAllByText("merge into…")[0]!);
-    const user = userEvent.setup();
+    const user = setupUser();
     await user.type(screen.getByLabelText("Merge into"), "principle");
     fireEvent.click(screen.getByText("Show what changes"));
 
@@ -844,8 +843,7 @@ describe("moving a note is not an inbox privilege", () => {
 
     // Free text, not a picker: an ordinary folder does not exist until a note
     // is filed into it, so a list could never offer the first one.
-    await userEvent
-      .setup()
+    await setupUser()
       .type(await screen.findByLabelText("Destination folder"), "steuern");
     fireEvent.click(screen.getByText("Move"));
 
@@ -888,8 +886,7 @@ describe("moving a note is not an inbox privilege", () => {
       />,
     );
     fireEvent.click(screen.getByText("Move…"));
-    await userEvent
-      .setup()
+    await setupUser()
       .type(await screen.findByLabelText("Destination folder"), "steuern");
     fireEvent.click(screen.getByText("Move"));
     await waitFor(() => expect(stale).toBe(1));
@@ -923,8 +920,7 @@ describe("moving a note is not an inbox privilege", () => {
       />,
     );
     fireEvent.click(screen.getByText("Move…"));
-    await userEvent
-      .setup()
+    await setupUser()
       .type(await screen.findByLabelText("Destination folder"), "steuern");
     fireEvent.click(screen.getByText("Move"));
     await waitFor(() => expect(messages.length).toBe(1));
@@ -945,8 +941,7 @@ describe("moving a note is not an inbox privilege", () => {
       />,
     );
     fireEvent.click(screen.getByText("Move…"));
-    await userEvent
-      .setup()
+    await setupUser()
       .type(await screen.findByLabelText("Destination folder"), "steuern");
     fireEvent.click(screen.getByText("Move"));
     await waitFor(() => expect(messages.length).toBe(1));
@@ -1013,7 +1008,7 @@ describe("the two edits a note actually needs", () => {
 
     // The Kind field is a combobox that reacts to real typing, not to a bare
     // change event, hence user-event.
-    const user = userEvent.setup();
+    const user = setupUser();
     await user.clear(field);
     await user.type(field, "guideline");
     expect(screen.getByText("Set")).toBeTruthy();
@@ -1044,7 +1039,7 @@ describe("the two edits a note actually needs", () => {
     )) as HTMLInputElement;
     expect(field.value).toBe("unknown_type");
 
-    const user = userEvent.setup();
+    const user = setupUser();
     await user.clear(field);
     await user.type(field, "guideline");
     // Visible commit: a button appears the moment the value differs.
@@ -1201,7 +1196,7 @@ describe("an empty vocabulary is not a closed door", () => {
       />,
     );
     const field = screen.getByLabelText("Kind") as HTMLInputElement;
-    const user = userEvent.setup();
+    const user = setupUser();
     await user.clear(field);
     await user.type(field, "guideline");
 
@@ -1235,7 +1230,7 @@ describe("an empty vocabulary is not a closed door", () => {
         onError={() => {}}
       />,
     );
-    const user = userEvent.setup();
+    const user = setupUser();
     const field = screen.getByLabelText("Kind");
     await user.clear(field);
     await user.type(field, "guideline");

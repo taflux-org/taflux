@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from "react";
+import { useId, useRef, useState, type JSX } from "react";
 import { errorReason, errorText, type Adapter } from "../lib/adapter.js";
 import { useI18n } from "../lib/i18n.js";
 import { Icon } from "../lib/icons.js";

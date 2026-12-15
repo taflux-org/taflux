@@ -23,7 +23,7 @@
     "export": "node dist/bin/export-okf.js"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.18.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@taflux/knowledge-store": "workspace:*",
     "@taflux/retrieval": "workspace:*",
     "better-auth": "^1.7.25",

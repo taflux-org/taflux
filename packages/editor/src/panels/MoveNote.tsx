@@ -5,6 +5,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type JSX,
 } from "react";
 import { errorReason, type Adapter } from "../lib/adapter.js";
 import { useI18n } from "../lib/i18n.js";

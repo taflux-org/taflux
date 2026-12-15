@@ -12,7 +12,7 @@ import { AxesPanel } from "../src/panels/AxesPanel.js";
 import { CurateTermConfirm } from "../src/lib/ui/CurateTermConfirm.js";
 import { filterTerms, findTerm } from "../src/lib/ui/TermCombobox.js";
 import type { SectionDerived, SectionState } from "../src/lib/adapter.js";
-import { fakeAdapter, type RecordedCall } from "./helpers.js";
+import { fakeAdapter, type RecordedCall, setupUser } from "./helpers.js";
 
 afterEach(() => cleanup());
 
@@ -146,7 +146,7 @@ describe("the Kind field commits only on purpose", () => {
     opts: { knownTypes?: string[]; onNotice?: (m: string) => void } = {},
   ) {
     const made = fakeAdapter(() => ({ structuredContent: {} }));
-    const user = userEvent.setup();
+    const user = setupUser();
     const props = {
       adapter: made.adapter,
       file: "a.md",
@@ -303,7 +303,11 @@ describe("the Kind field commits only on purpose", () => {
     await typeInto(user, field, "gui");
     expect(field.getAttribute("aria-expanded")).toBe("true");
     await user.keyboard("{Escape}");
-    expect(field.getAttribute("aria-expanded")).toBe("false");
+    // The list closes after the key event, not within it, and setupUser
+    // waits for no timer after a key: wait for it here.
+    await waitFor(() =>
+      expect(field.getAttribute("aria-expanded")).toBe("false"),
+    );
     expect(field.value).toBe("gui");
     await user.keyboard("{Escape}");
     expect(field.value).toBe("unknown_type");

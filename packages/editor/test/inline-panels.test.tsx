@@ -7,13 +7,12 @@ import {
   within,
   cleanup,
 } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { MoveNote } from "../src/panels/MoveNote.js";
 import { NotePanel } from "../src/panels/NotePanel.js";
 import { VocabularyPanel } from "../src/panels/VocabularyPanel.js";
 import { useInlinePanel } from "../src/lib/ui/useInlinePanel.js";
-import { fakeAdapter } from "./helpers.js";
+import { fakeAdapter, setupUser } from "./helpers.js";
 
 afterEach(() => cleanup());
 
@@ -60,7 +59,7 @@ describe("focus in, Escape out, focus back", () => {
         onToast={() => {}}
       />,
     );
-    const user = userEvent.setup();
+    const user = setupUser();
     await user.click(screen.getByText("Move…"));
     const field = await screen.findByLabelText("Destination folder");
     await waitFor(() => expect(document.activeElement).toBe(field));
@@ -90,7 +89,7 @@ describe("focus in, Escape out, focus back", () => {
         onToast={() => {}}
       />,
     );
-    const user = userEvent.setup();
+    const user = setupUser();
     await user.click(screen.getByText("Move…"));
     await waitFor(() =>
       expect(calls.some((c) => c.name === "list_bundles")).toBe(true),
@@ -112,7 +111,7 @@ describe("focus in, Escape out, focus back", () => {
         onToast={() => {}}
       />,
     );
-    const user = userEvent.setup();
+    const user = setupUser();
     await user.click(screen.getByText("Move…"));
     await user.click(await screen.findByText("Cancel"));
     await waitFor(() =>
@@ -182,7 +181,7 @@ describe("focus in, Escape out, focus back", () => {
         onMutated={() => {}}
       />,
     );
-    const user = userEvent.setup();
+    const user = setupUser();
     const renameBtn = await screen.findByText("rename…");
     await user.click(renameBtn);
     const box = screen.getByRole("group", { name: "Rename the term" });
@@ -216,7 +215,7 @@ describe("the hook does not fight the person", () => {
 
   it("does not pull focus back if the person moved it elsewhere", async () => {
     render(<Harness />);
-    const user = userEvent.setup();
+    const user = setupUser();
     await user.click(screen.getByText("open"));
     await waitFor(() =>
       expect(document.activeElement).toBe(screen.getByLabelText("inside")),
@@ -267,7 +266,7 @@ describe("the hook does not fight the person", () => {
   it("focus that falls to the page shortly after closing comes back; focus put elsewhere stays", async () => {
     // The useful side: lost a moment after closing, it comes back.
     const first = render(<Lingering />);
-    const user = userEvent.setup();
+    const user = setupUser();
     await user.click(screen.getByText("open"));
     await waitFor(() =>
       expect(document.activeElement).toBe(screen.getByLabelText("inside")),
@@ -296,7 +295,7 @@ describe("the hook does not fight the person", () => {
 
   it("has no focus trap: Tab leaves the box", async () => {
     render(<Harness />);
-    const user = userEvent.setup();
+    const user = setupUser();
     await user.click(screen.getByText("open"));
     const box = screen.getByRole("group", { name: "box" });
     await waitFor(() =>

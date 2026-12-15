@@ -5,6 +5,7 @@ import {
   useId,
   useRef,
   useState,
+  type JSX,
 } from "react";
 import {
   errorText,

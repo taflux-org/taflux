@@ -3,6 +3,7 @@ import {
   useRef,
   type CSSProperties,
   type KeyboardEvent,
+  type JSX,
 } from "react";
 import { useI18n } from "../lib/i18n.js";
 import { Icon } from "../lib/icons.js";

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type JSX } from "react";
 import { errorText, type Adapter } from "../lib/adapter.js";
 import { useI18n, type Key } from "../lib/i18n.js";
 import { refreshOpenOperationalNotices } from "../lib/operational-notices.js";

@@ -1,4 +1,4 @@
-import { useId, useMemo, useState, type ReactNode, type Ref } from "react";
+import { useId, useMemo, useState, type ReactNode, type Ref, type JSX } from "react";
 import { Combobox, createListCollection } from "@ark-ui/react/combobox";
 import { Icon } from "../icons.js";
 

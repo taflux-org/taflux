@@ -5,6 +5,7 @@ import {
   useContext,
   useMemo,
   type ReactNode,
+  type JSX,
 } from "react";
 import en from "../locales/en-US.json";
 import de from "../locales/de-CH.json";

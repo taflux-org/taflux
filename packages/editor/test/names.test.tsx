@@ -6,14 +6,13 @@ import {
   waitFor,
   cleanup,
 } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import * as store from "@taflux/knowledge-store";
 
 import * as names from "../src/lib/names.js";
 import { NewNote } from "../src/panels/NewNote.js";
 import { MoveNote } from "../src/panels/MoveNote.js";
 import { BundleActions } from "../src/panels/BundleActions.js";
-import { fakeAdapter } from "./helpers.js";
+import { fakeAdapter, setupUser } from "./helpers.js";
 
 /**
  * The rule for new names (ADR 0063) in the editor: the same rule as on the
@@ -234,7 +233,7 @@ describe("the windows check the rule before they send", () => {
     await waitFor(() =>
       expect(calls.some((c) => c.name === "list_bundles")).toBe(true),
     );
-    const user = userEvent.setup();
+    const user = setupUser();
     await user.type(field, "Neue Ablage");
     fireEvent.click(screen.getByText("Move"));
     await waitFor(() => expect(toasts.length).toBe(1));

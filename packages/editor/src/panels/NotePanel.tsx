@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   type ReactNode,
+  type JSX,
 } from "react";
 import { flashSection } from "../lib/ui/flash.js";
 import { ActionModal } from "../lib/ui/ActionModal.js";
@@ -252,6 +253,14 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
    * section card) and the click that put it there. At most one.
    */
   const [floating, setFloating] = useState<FloatingEdit | null>(null);
+  // The section in work as of this render, read by the effect below when its
+  // update is applied. React runs a pending effect of an earlier render
+  // before it renders the next change: with the pen pressed right after the
+  // note opened, the opening's effect would compare the pen's request with
+  // «nothing in work» and drop it, and the cursor would not reach the text.
+  // Set before `caretFor`, so that state's updates see this render's value.
+  const activeNow = useRef(props.activeSectionId);
+  activeNow.current = props.activeSectionId;
   /**
    * Where the cursor goes in the editor of the section just taken into work:
    * at the click for «Edit», at the start for heading and pen. Sections
@@ -271,7 +280,7 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
   // A cursor request belongs to the taking that made it. Once another section
   // is in work it is spent: coming back by the list must not focus.
   useEffect(() => {
-    setCaretFor((c) => (c && c.sectionId !== props.activeSectionId ? null : c));
+    setCaretFor((c) => (c && c.sectionId !== activeNow.current ? null : c));
   }, [props.activeSectionId]);
 
   // The button goes on Escape, on a press anywhere but on it, and when text

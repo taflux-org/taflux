@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useState, type JSX } from "react";
 import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
 import { errorText, type Adapter, type ToolResult } from "../lib/adapter.js";
 import { useI18n, type I18n } from "../lib/i18n.js";

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, JSX } from "react";
 
 /**
  * The one line that stays while a note is read (variant E): the link back, the

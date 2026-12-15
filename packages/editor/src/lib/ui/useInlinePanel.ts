@@ -41,7 +41,7 @@ export interface InlinePanelOptions {
 }
 
 export interface InlinePanelProps<T extends HTMLElement> {
-  ref: RefObject<T>;
+  ref: RefObject<T | null>;
   role: "group";
   "data-inline-panel": "";
   onKeyDown: (e: KeyboardEvent<HTMLElement>) => void;

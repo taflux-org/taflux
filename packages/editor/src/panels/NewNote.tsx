@@ -1,4 +1,4 @@
-import { useCallback, useId, useState } from "react";
+import { useCallback, useId, useState, type JSX } from "react";
 import { errorReason, errorText, type Adapter } from "../lib/adapter.js";
 import { suggestFileName } from "../lib/names.js";
 import { useI18n } from "../lib/i18n.js";

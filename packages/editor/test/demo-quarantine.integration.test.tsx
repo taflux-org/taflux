@@ -23,12 +23,11 @@ import { execFileSync } from "node:child_process";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 
-import userEvent from "@testing-library/user-event";
 import { App } from "../src/App.js";
 import { BundleTree } from "../src/panels/BundleTree.js";
 import { I18nProvider } from "../src/lib/i18n.js";
 import type { Adapter } from "../src/lib/adapter.js";
-import { searchBox } from "./helpers.js";
+import { searchBox, setupUser } from "./helpers.js";
 
 /**
  * The real server, in process: this test is the editor against the actual
@@ -741,8 +740,7 @@ describe("a move between two bundles everyone reads, against the real server (AD
     fireEvent.click(
       await screen.findByRole("button", { name: "Verschieben…" }),
     );
-    await userEvent
-      .setup()
+    await setupUser()
       .type(await screen.findByLabelText("Zielordner"), "grundlagen");
     fireEvent.click(screen.getByRole("button", { name: "Verschieben" }));
     await waitFor(() => expect(existsSync(join(root, MOVED))).toBe(true), {
@@ -789,8 +787,7 @@ describe("superseding into a narrower reader circle, in the demo", () => {
       { timeout: 10_000 },
     );
     fireEvent.click(screen.getByRole("button", { name: "Verschieben…" }));
-    await userEvent
-      .setup()
+    await setupUser()
       .type(await screen.findByLabelText("Zielordner"), "personal");
     fireEvent.click(screen.getByRole("button", { name: "Verschieben" }));
     const box = await screen.findByRole(
@@ -844,8 +841,7 @@ describe("superseding into a narrower reader circle, in the demo", () => {
       { timeout: 10_000 },
     );
     fireEvent.click(screen.getByRole("button", { name: "Verschieben…" }));
-    await userEvent
-      .setup()
+    await setupUser()
       .type(await screen.findByLabelText("Zielordner"), "personal");
     fireEvent.click(screen.getByRole("button", { name: "Verschieben" }));
     const box = await screen.findByRole(

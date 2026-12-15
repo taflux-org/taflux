@@ -12,8 +12,12 @@ import {
   type SectionAnchor,
 } from "../src/panels/CreateSection.js";
 import { NotePanel } from "../src/panels/NotePanel.js";
-import userEvent from "@testing-library/user-event";
-import { fakeAdapter, type RecordedCall } from "./helpers.js";
+import {
+  fakeAdapter,
+  ownAlerts,
+  type RecordedCall,
+  setupUser,
+} from "./helpers.js";
 
 afterEach(() => cleanup());
 
@@ -189,16 +193,17 @@ describe("the section dialog", () => {
       target: { value: "Neu" },
     });
     const type = screen.getByLabelText("Type") as HTMLInputElement;
-    const user = userEvent.setup();
+    const user = setupUser();
     await user.clear(type);
     await user.type(type, "aaaa");
     fireEvent.click(screen.getByText("Continue to text"));
     // Still the form: the question, with a way back to the field.
-    const alert = await screen.findByRole("alert");
+    await waitFor(() => expect(ownAlerts()).toHaveLength(1));
+    const alert = ownAlerts()[0]!;
     expect(alert.textContent).toMatch(/“aaaa” is not in the vocabulary/);
     expect(document.querySelector(".cs-draft")).toBeNull();
     fireEvent.click(within(alert).getByText("Change type"));
-    expect(screen.queryByRole("alert")).toBeNull();
+    expect(ownAlerts()).toEqual([]);
     expect(document.activeElement).toBe(type);
     // A synonym counts as known: on to the text.
     await user.clear(type);
@@ -234,7 +239,7 @@ describe("the section dialog", () => {
     fireEvent.change(screen.getByLabelText("Title"), {
       target: { value: "Neu" },
     });
-    const user = userEvent.setup();
+    const user = setupUser();
     const type = screen.getByLabelText("Type");
     await user.clear(type);
     await user.type(type, "aaaa");
@@ -263,7 +268,8 @@ describe("the section dialog", () => {
       });
       fireEvent.click(screen.getByText("Continue to text"));
       fireEvent.click(screen.getByText("Create section"));
-      expect(screen.getByRole("alert").textContent).toMatch(said);
+      expect(ownAlerts()).toHaveLength(1);
+      expect(ownAlerts()[0]!.textContent).toMatch(said);
       expect(creates(calls)).toHaveLength(0);
       cleanup();
     }

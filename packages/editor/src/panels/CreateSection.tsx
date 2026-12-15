@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type JSX } from "react";
 import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
 import { TermCombobox } from "../lib/ui/TermCombobox.js";
 import { errorText, type Adapter, type TermProposal } from "../lib/adapter.js";

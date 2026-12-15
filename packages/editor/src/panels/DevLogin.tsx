@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type JSX } from "react";
 
 import type { Key } from "../lib/i18n-keys.generated.js";
 import { devPeople, devSignIn, type SignedInPerson } from "../lib/sign-in.js";

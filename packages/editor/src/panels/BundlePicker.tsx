@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type JSX } from "react";
 import type { Adapter } from "../lib/adapter.js";
 import { useI18n } from "../lib/i18n.js";
 import { MyAreaCreate } from "./MyArea.js";

@@ -1,3 +1,4 @@
+import type { JSX } from "react";
 import { Menu } from "@ark-ui/react/menu";
 import { Icon } from "../lib/icons.js";
 

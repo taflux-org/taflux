@@ -7,12 +7,11 @@ import {
   cleanup,
   within,
 } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { MoreMenu } from "../src/panels/MoreMenu.js";
 import { MoveNote } from "../src/panels/MoveNote.js";
 import { VocabularyPanel } from "../src/panels/VocabularyPanel.js";
 import { SettingsModal } from "../src/panels/SettingsModal.js";
-import { fakeAdapter } from "./helpers.js";
+import { fakeAdapter, setupUser } from "./helpers.js";
 
 afterEach(() => cleanup());
 
@@ -43,7 +42,7 @@ describe("the «…» menu", () => {
 
   it("works with the keyboard alone", async () => {
     const { ran, trigger } = menu();
-    const user = userEvent.setup();
+    const user = setupUser();
     trigger.focus();
     await user.keyboard("{Enter}");
     const list = await screen.findByRole("menu");
@@ -66,7 +65,7 @@ describe("the «…» menu", () => {
 
   it("Escape closes it and gives focus back to «…»", async () => {
     const { ran, trigger } = menu();
-    const user = userEvent.setup();
+    const user = setupUser();
     await user.click(trigger);
     const list = await screen.findByRole("menu");
     await waitFor(() =>
@@ -80,7 +79,7 @@ describe("the «…» menu", () => {
 
   it("a click outside closes it without running anything", async () => {
     const { ran, trigger } = menu();
-    const user = userEvent.setup();
+    const user = setupUser();
     await user.click(trigger);
     const list = await screen.findByRole("menu");
     await waitFor(() =>
@@ -103,7 +102,7 @@ describe("the «…» menu", () => {
     // Screen readers and scripts click without pointer events. Ark alone
     // would then act on the highlighted entry; the menu must not.
     const { ran, trigger } = menu();
-    const user = userEvent.setup();
+    const user = setupUser();
     trigger.focus();
     await user.keyboard("{Enter}"); // highlights «Rename»
     await screen.findByRole("menu");
@@ -149,7 +148,7 @@ describe("the move destination is a combobox", () => {
     await waitFor(() =>
       expect(calls.some((c) => c.name === "list_bundles")).toBe(true),
     );
-    const user = userEvent.setup();
+    const user = setupUser();
     await user.click(screen.getByLabelText("Destination folder"));
     const list = await screen.findByRole("listbox");
     const bundle = within(list).getByRole("option", { name: /bundles\/acme/ });
@@ -162,7 +161,7 @@ describe("the move destination is a combobox", () => {
     await waitFor(() =>
       expect(calls.some((c) => c.name === "list_bundles")).toBe(true),
     );
-    const user = userEvent.setup();
+    const user = setupUser();
     const field = screen.getByLabelText(
       "Destination folder",
     ) as HTMLInputElement;
@@ -177,7 +176,7 @@ describe("the move destination is a combobox", () => {
 
   it("a new folder is still just typed, without a curate step", async () => {
     const { calls } = moveNote();
-    const user = userEvent.setup();
+    const user = setupUser();
     await user.type(
       await screen.findByLabelText("Destination folder"),
       "neu/ordner",
@@ -229,7 +228,7 @@ describe("the merge target is a combobox of existing terms", () => {
   it("offers only other terms of the same kind", async () => {
     vocab();
     const field = await openMerge("guideline");
-    const user = userEvent.setup();
+    const user = setupUser();
     await user.click(field);
     const list = await screen.findByRole("listbox");
     const names = within(list)
@@ -241,7 +240,7 @@ describe("the merge target is a combobox of existing terms", () => {
   it("an unknown target is flagged and cannot be previewed", async () => {
     const { calls } = vocab();
     const field = await openMerge("guideline");
-    const user = userEvent.setup();
+    const user = setupUser();
     await user.type(field, "nonsense");
     expect(
       screen.getByText('"nonsense" is not an existing term of this kind'),
@@ -256,7 +255,7 @@ describe("the merge target is a combobox of existing terms", () => {
   it("resolves case and synonyms like the server, and sends the term", async () => {
     const { calls } = vocab();
     const field = await openMerge("principle");
-    const user = userEvent.setup();
+    const user = setupUser();
     await user.type(field, "Richtlinie");
     expect(screen.queryByText(/is not an existing term/)).toBeNull();
     fireEvent.click(screen.getByText("Show what changes"));
@@ -298,7 +297,7 @@ describe("the settings are a modal that stacks with what is inside", () => {
         reloadKey={0}
       />,
     );
-    const user = userEvent.setup();
+    const user = setupUser();
     await screen.findByText("guideline");
     const mergeButton = screen.getAllByText("merge into…")[0]!;
     mergeButton.focus();
@@ -309,7 +308,11 @@ describe("the settings are a modal that stacks with what is inside", () => {
     expect(field.getAttribute("aria-expanded")).toBe("true");
 
     await user.keyboard("{Escape}");
-    expect(field.getAttribute("aria-expanded")).toBe("false");
+    // The list closes after the key event, not within it, and setupUser
+    // waits for no timer after a key: wait for it here.
+    await waitFor(() =>
+      expect(field.getAttribute("aria-expanded")).toBe("false"),
+    );
     expect(closed).toBe(0);
 
     // Second Escape: the inline merge box (not the modal) closes, and
