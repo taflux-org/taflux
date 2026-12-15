@@ -10,6 +10,8 @@ import { WriteRuleError, ReferenceError_ } from "./ports.js";
 import { assertSupersededRefExists } from "./guards.js";
 import { getSectionState, upsertSectionState } from "./note-state.js";
 import { nowIso } from "./runtime.js";
+import { classificationRank, isLowerClassification } from "./classification.js";
+import { CURATION_RANK } from "./file-defaults.js";
 
 /**
  * State-transition rules (§4).
@@ -19,19 +21,6 @@ import { nowIso } from "./runtime.js";
  * set server-side (§4.3), never by the client. This is a security boundary.
  */
 
-const CLASSIFICATION_RANK: Record<string, number> = {
-  public: 0,
-  internal: 1,
-  confidential: 2,
-  secret: 3,
-};
-
-/** Curation ordered by autonomy; higher is more autonomous. */
-const CURATION_RANK: Record<Curation, number> = {
-  human_only: 0,
-  human_on_doubt: 1,
-  ai_curated: 2,
-};
 
 /**
  * Legality of a validity (axis 1) transition:
@@ -206,32 +195,29 @@ function assertClassificationTransition(
   next: SectionState,
   actor: Actor,
 ): void {
-  const levelChanged =
+  // The previous state, when this write changes the level; undefined when
+  // it keeps it. Held as its own value so that every check below sees `prev`
+  // as set.
+  const before =
     prev?.classification !== undefined &&
     next.classification !== undefined &&
-    next.classification !== prev.classification;
+    next.classification !== prev.classification
+      ? prev
+      : undefined;
 
-  if (levelChanged) {
-    const lowering =
-      // biome-ignore lint/style/noNonNullAssertion: levelChanged holds only if prev and both levels are set (above), and each of the four levels has a rank.
-      CLASSIFICATION_RANK[next.classification!]! <
-      // biome-ignore lint/style/noNonNullAssertion: levelChanged holds only if prev and both levels are set (above), and each of the four levels has a rank.
-      CLASSIFICATION_RANK[prev!.classification!]!;
-    if (lowering && actor !== "human") {
+  if (before) {
+    const params = { fromValue: String(before.classification), toValue: String(next.classification) };
+    if (isLowerClassification(next.classification, before.classification) && actor !== "human") {
       throw new WriteRuleError(
-        // biome-ignore lint/style/noNonNullAssertion: inside levelChanged, which holds only if prev is set.
-        `lowering classification "${prev!.classification}" → "${next.classification}" is human-only — and it is not proposable either: it is the only operation that moves content INTO cloud reach, and a wish in a queue holds nothing shut while it waits`,
-      // biome-ignore lint/style/noNonNullAssertion: inside levelChanged, which holds only if prev is set.
-      { reason: "classification_lower_human_only", params: { fromValue: String(prev!.classification), toValue: String(next.classification) } },
-    );
+        `lowering classification "${before.classification}" → "${next.classification}" is human-only — and it is not proposable either: it is the only operation that moves content INTO cloud reach, and a wish in a queue holds nothing shut while it waits`,
+        { reason: "classification_lower_human_only", params },
+      );
     }
     if (actor !== "human") {
       throw new WriteRuleError(
-        // biome-ignore lint/style/noNonNullAssertion: inside levelChanged, which holds only if prev is set.
-        `the agent may not write classification "${prev!.classification}" → "${next.classification}" directly — a raise is recorded as a proposal and folded fail-closed until a human answers it`,
-      // biome-ignore lint/style/noNonNullAssertion: inside levelChanged, which holds only if prev is set.
-      { reason: "classification_raise_proposal", params: { fromValue: String(prev!.classification), toValue: String(next.classification) } },
-    );
+        `the agent may not write classification "${before.classification}" → "${next.classification}" directly — a raise is recorded as a proposal and folded fail-closed until a human answers it`,
+        { reason: "classification_raise_proposal", params },
+      );
     }
   }
 
@@ -247,21 +233,18 @@ function assertClassificationTransition(
   }
 
   if (
-    levelChanged &&
+    before &&
     next.classification_confirmed_at !== undefined &&
-    // biome-ignore lint/style/noNonNullAssertion: inside levelChanged, which holds only if prev is set.
-    next.classification_confirmed_at === prev!.classification_confirmed_at
+    next.classification_confirmed_at === before.classification_confirmed_at
   ) {
     throw new WriteRuleError(
-      // biome-ignore lint/style/noNonNullAssertion: inside levelChanged, which holds only if prev is set.
-      `changing classification "${prev!.classification}" → "${next.classification}" ` +
+      `changing classification "${before.classification}" → "${next.classification}" ` +
         `must renew or drop classification_confirmed_at: the stamp that is there ` +
         `attested to the old level`,
       {
         reason: "classification_needs_renewal",
         params: {
-          // biome-ignore lint/style/noNonNullAssertion: inside levelChanged, which holds only if prev is set.
-          fromValue: String(prev!.classification),
+          fromValue: String(before.classification),
           toValue: String(next.classification),
         },
       },
@@ -316,11 +299,11 @@ export function proposeClassificationRaise(
   reason: string,
   at: string,
 ): SectionState {
-  if ((CLASSIFICATION_RANK[to] ?? -1) <= (CLASSIFICATION_RANK[state.classification] ?? -1)) {
+  if ((classificationRank(to) ?? -1) <= (classificationRank(state.classification) ?? -1)) {
     return state;
   }
   const pending = (state.proposed_changes ?? []).find((p) => p.key === "classification");
-  if (pending && (CLASSIFICATION_RANK[pending.to] ?? -1) >= (CLASSIFICATION_RANK[to] ?? -1)) {
+  if (pending && (classificationRank(pending.to) ?? -1) >= (classificationRank(to) ?? -1)) {
     return state;
   }
   return {
@@ -439,8 +422,8 @@ export function applyStateChange(
     actor !== "human" &&
     patch.classification !== undefined &&
     patch.classification !== prev.classification &&
-    (CLASSIFICATION_RANK[patch.classification] ?? -1) >
-      (CLASSIFICATION_RANK[prev.classification] ?? -1);
+    (classificationRank(patch.classification) ?? -1) >
+      (classificationRank(prev.classification) ?? -1);
   if (agentRaise) {
     next.classification = prev.classification;
     next.proposed_changes = withProposal(prev.proposed_changes, {

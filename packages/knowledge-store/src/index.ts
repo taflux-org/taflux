@@ -296,10 +296,13 @@ export type { ReadableBundles } from "./readable-bundles.js";
 export {
   CLASSIFICATION_ORDER,
   TOP_CLASSIFICATION,
-  DEFAULT_SPACE_NAME,
-  TRUST_SPACES_PATH,
   classificationRank,
   isClassification,
+} from "./classification.js";
+
+export {
+  DEFAULT_SPACE_NAME,
+  TRUST_SPACES_PATH,
   isFilteringSpace,
   spaceAdmitsEgress,
   parseDisclosure,

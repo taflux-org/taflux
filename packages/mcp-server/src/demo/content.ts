@@ -40,11 +40,10 @@ import { readdirSync, readFileSync, statSync, existsSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse as parseYaml } from "yaml";
+import { type Classification, isClassification } from "@taflux/knowledge-store";
 
 import type { As, Scenario, Step } from "./scenario.js";
 
-type Level = "public" | "internal" | "confidential" | "secret";
-const LEVELS: readonly Level[] = ["public", "internal", "confidential", "secret"];
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export interface ContentSection {
@@ -57,7 +56,7 @@ export interface ContentSection {
   as: As;
   created: string;
   type: string;
-  classification: Level;
+  classification: Classification;
   confirmed: { by: string; at: string }[];
   line: number;
 }
@@ -91,9 +90,9 @@ function dateOf(v: unknown, file: string, line: number, what: string): string {
   return s;
 }
 
-function levelOf(v: unknown, file: string, line: number): Level {
+function levelOf(v: unknown, file: string, line: number): Classification {
   if (v === undefined) return "internal";
-  if (LEVELS.includes(v as Level)) return v as Level;
+  if (isClassification(v)) return v;
   return fail(file, line, `classification ${JSON.stringify(v)} is unknown`);
 }
 

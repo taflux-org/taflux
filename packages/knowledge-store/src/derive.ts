@@ -14,16 +14,14 @@ import type {
   Vocabulary,
 } from "./types.js";
 import { defaultReviewIntervalForType } from "./vocabulary.js";
+import { CLASSIFICATION_ORDER, TOP_CLASSIFICATION, classificationRank } from "./classification.js";
 import {
-  CLASSIFICATION_ORDER,
   admissionInputFor,
-  classificationRank,
   effectiveClassification,
   isClassificationConfirmed,
   isFilteringSpace,
   hasPendingClassificationProposal,
   spaceAdmits,
-  TOP_CLASSIFICATION,
   type TrustSpace,
 } from "./trust-spaces.js";
 import { PROFILE, type NoteHeader, headerOf } from "./header.js";

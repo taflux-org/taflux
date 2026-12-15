@@ -1,9 +1,8 @@
 import { describe, it, expect } from "vitest";
 
+import { CLASSIFICATION_ORDER, classificationRank } from "../src/classification.js";
 import {
-  CLASSIFICATION_ORDER,
   cloudAccessOf,
-  classificationRank,
   hasTrustSpace,
   isClassificationConfirmed,
   isFilteringSpace,

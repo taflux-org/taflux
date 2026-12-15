@@ -36,7 +36,7 @@ import {
 } from "./header.js";
 import { foldNote, isHumanActor, isProcessActor } from "./derive.js";
 import { compactVerified } from "./verified-compaction.js";
-import { CLASSIFICATION_ORDER } from "./trust-spaces.js";
+import { CLASSIFICATION_ORDER } from "./classification.js";
 import { assertActor } from "./bundles.js";
 import { assertApprovalAuthorship, assertApprovalForm } from "./approval.js";
 import { assertEdgeJudgementAuthorship, assertEdgeJudgementForm } from "./confirmation.js";
