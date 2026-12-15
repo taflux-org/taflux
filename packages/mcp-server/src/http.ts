@@ -482,7 +482,9 @@ function registerOidcRoutes(app: express.Express, oidc: OidcRuntime): void {
           res.status(500).json({ error: "sign-out failed" });
       });
   });
-  app.all("/auth/*", (req: Request, res: Response) => {
+  // Express 5 needs a name for the wildcard; a bare `/auth/*` matches
+  // nothing there, and every sign-in route of better-auth would answer 404.
+  app.all("/auth/*splat", (req: Request, res: Response) => {
     oidc.handler(req, res).catch(() => {
       if (!res.headersSent) res.status(500).json({ error: "sign-in failed" });
     });
