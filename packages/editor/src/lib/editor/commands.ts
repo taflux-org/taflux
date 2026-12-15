@@ -249,6 +249,7 @@ export function tableState(state: EditorState): TableState {
   if (!isInTable(state)) return NO_TABLE;
   const rect = selectedRect(state);
   const cell = rect.table.nodeAt(
+    // biome-ignore lint/style/noNonNullAssertion: TableMap.map holds width × height cell positions, and the index is within them.
     rect.map.map[rect.top * rect.map.width + rect.left]!,
   );
   const align = cell?.attrs.alignment;
@@ -280,11 +281,13 @@ export function insertTableCommand(rows = 3, cols = 3): Command {
     const plain = { alignment: null };
     const header = headRow.create(
       null,
+      // biome-ignore lint/style/noNonNullAssertion: createAndFill fails only if the content cannot be filled; a cell with a plain paragraph always can.
       Array.from({ length: cols }, () => head.createAndFill(plain)!),
     );
     const body = Array.from({ length: Math.max(1, rows - 1) }, () =>
       row.create(
         null,
+        // biome-ignore lint/style/noNonNullAssertion: createAndFill fails only if the content cannot be filled; a cell with a plain paragraph always can.
         Array.from({ length: cols }, () => cell.createAndFill(plain)!),
       ),
     );
@@ -315,7 +318,9 @@ export function addRowCommand(where: "above" | "below"): Command {
     let pos = rect.tableStart;
     for (let i = 0; i < index; i++) pos += rect.table.child(i).nodeSize;
     const cells = Array.from({ length: rect.map.width }, (_, col) => {
+      // biome-ignore lint/style/noNonNullAssertion: TableMap.map holds width × height cell positions, and the index is within them.
       const head = rect.table.nodeAt(rect.map.map[col]!);
+      // biome-ignore lint/style/noNonNullAssertion: createAndFill fails only if the content cannot be filled; a cell with a plain paragraph always can.
       return cell.createAndFill({
         alignment: head?.attrs.alignment ?? null,
       })!;
@@ -360,6 +365,7 @@ export function alignColumnCommand(align: Align): Command {
     const seen = new Set<number>();
     for (let r = 0; r < rect.map.height; r++) {
       for (let c = rect.left; c < rect.right; c++) {
+        // biome-ignore lint/style/noNonNullAssertion: TableMap.map holds width × height cell positions, and the index is within them.
         const rel = rect.map.map[r * rect.map.width + c]!;
         if (seen.has(rel)) continue;
         seen.add(rel);
@@ -411,6 +417,7 @@ export function linkAt(state: EditorState): LinkAt | null {
     pos = end;
   }
   if (index < 0) return null;
+  // biome-ignore lint/style/noNonNullAssertion: index was set only for a child whose marks include the type (loop above).
   const mark = type.isInSet(parent.child(index).marks)!;
   // Grow over neighbours carrying the same link (a bold word in a link).
   let first = index;

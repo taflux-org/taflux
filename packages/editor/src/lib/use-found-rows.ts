@@ -286,8 +286,9 @@ export function useFoundRows(
       }
       setRows((prev) => [...(prev ?? []), ...page.rows]);
       setTotal(page.total);
-      if (page.meaning_rows?.length) {
-        setMeaningRows((prev) => new Set([...prev, ...page.meaning_rows!]));
+      const meaning = page.meaning_rows;
+      if (meaning?.length) {
+        setMeaningRows((prev) => new Set([...prev, ...meaning]));
       }
       setPrecedence((prev) => {
         const next = new Map(prev);

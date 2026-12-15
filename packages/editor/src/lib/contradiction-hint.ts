@@ -122,6 +122,7 @@ export function blockedSummary(
   );
   const line =
     blocked.length === 1
+      // biome-ignore lint/style/noNonNullAssertion: inside `blocked.length === 1`.
       ? t("rb.contra.one", { section: blocked[0]!.title })
       : blocked.length > 1
         ? t("rb.contra.many", { n: blocked.length })

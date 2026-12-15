@@ -48,6 +48,7 @@ export function collapse(raw: string): { text: string; map: number[] } {
   const map: number[] = [];
   let text = "";
   for (let k = 0; k < raw.length; k++) {
+    // biome-ignore lint/style/noNonNullAssertion: k < raw.length; indexed by UTF-16 unit on purpose, as the offsets are, so no iteration by code point.
     const ch = raw[k]!;
     const ws = /\s/.test(ch);
     if (ws && text.endsWith(" ")) {
@@ -63,7 +64,7 @@ export function collapse(raw: string): { text: string; map: number[] } {
 
 /** The raw index of collapsed index `i`: the first raw index mapped to it. */
 export function rawIndex(map: readonly number[], i: number): number {
-  for (let k = 0; k < map.length; k++) if (map[k]! >= i) return k;
+  for (const [k, v] of map.entries()) if (v >= i) return k;
   return map.length - 1;
 }
 
@@ -176,6 +177,7 @@ export function locateAnchor(
     if (raw <= n.data.length) return { node: n, offset: raw };
     raw -= n.data.length;
   }
+  // biome-ignore lint/style/noNonNullAssertion: nodes is not empty (returned above when it is).
   const last = nodes[nodes.length - 1]!;
   return { node: last, offset: last.data.length };
 }

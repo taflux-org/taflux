@@ -362,7 +362,8 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
     }
     return out;
   }, [rightsAt, windowInput.contradicted, props.edgeBriefs, note.file, t]);
-  const run = props.runSectionId !== undefined && props.runSectionId !== null;
+  const runId = props.runSectionId ?? null;
+  const run = runId !== null;
   const hasBlocks =
     windowInput.waiting.size > 0 || windowInput.contradicted.size > 0;
   /**
@@ -372,8 +373,8 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
    */
   const [openBlocks, setOpenBlocks] = useState<ReadonlySet<string> | null>(
     () =>
-      run
-        ? new Set([props.runSectionId!])
+      runId !== null
+        ? new Set([runId])
         : hasBlocks
           ? initialOpen(windowInput)
           : null,
@@ -390,8 +391,8 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
   }, [run, hasBlocks]);
   // In a run only the current entry stands open; each step starts afresh.
   useEffect(() => {
-    if (!run) return;
-    setOpenBlocks(new Set([props.runSectionId!]));
+    if (runId === null) return;
+    setOpenBlocks(new Set([runId]));
     setClosedBlocks(new Set());
   }, [props.runSectionId, run]);
   /** Details of sections that do not wait, opened by the person. */
@@ -423,7 +424,6 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
   // scroll besides. The heading is for a step without a cursor (‹ ›,
   // «Confirm and continue»): there a second Enter must not confirm the
   // next entry.
-  const runId = props.runSectionId ?? null;
   const caretForRun = caretFor?.sectionId === runId;
   useEffect(() => {
     if (!runId || caretForRun) return;
@@ -657,6 +657,13 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
     </div>
   );
 
+  const { onStopEditing, onFinishEditing } = props;
+  const unaddressed = note.unaddressed ?? [];
+  const contraOf = (id: string) => {
+    const hint = contraHints.get(id);
+    return hint ? { resolveLacks: hint.lacks, contraNote: hint } : {};
+  };
+
   return (
     <div className="detail">
       {props.stickyHead ? (
@@ -729,18 +736,18 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
             </div>
           )}
         {/* Text written past taflux, shown so a person can adopt it. */}
-        {(note.unaddressed?.length ?? 0) > 0 && (
+        {unaddressed.length > 0 && (
           <details
             className="unaddressed-note"
             open={note.sections.length === 0}
           >
             <summary>
-              {t("un.summary", { count: note.unaddressed!.length })}
+              {t("un.summary", { count: unaddressed.length })}
             </summary>
             <UnaddressedPanel
               adapter={props.adapter}
               file={note.file}
-              sections={note.unaddressed!}
+              sections={unaddressed}
               outsideBundles={props.outsideBundles ?? false}
               mayChange={rights.mayChange}
               onToast={props.onToast}
@@ -796,11 +803,11 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
                 review={props.reviewRows?.[s.id]}
                 reviewing={props.reviewing ?? false}
                 trail={[title, ...ancestorsOf(note.sections, index)]}
-                {...(props.onStopEditing
-                  ? { onStopEditing: () => props.onStopEditing!() }
+                {...(onStopEditing
+                  ? { onStopEditing: () => onStopEditing() }
                   : {})}
-                {...(props.onFinishEditing
-                  ? { onFinished: () => props.onFinishEditing!() }
+                {...(onFinishEditing
+                  ? { onFinished: () => onFinishEditing() }
                   : {})}
                 onMutated={props.onMutated}
                 onToast={props.onToast}
@@ -843,12 +850,7 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
                   ? { row: props.waitingRows[s.id] }
                   : {})}
                 contradicted={windowInput.contradicted.has(s.id)}
-                {...(contraHints.has(s.id)
-                  ? {
-                      resolveLacks: contraHints.get(s.id)!.lacks,
-                      contraNote: contraHints.get(s.id)!,
-                    }
-                  : {})}
+                {...contraOf(s.id)}
                 blockedHidden={note.contradicted_hidden?.includes(s.id) ?? false}
                 adminGroups={note.admin_groups ?? []}
                 hiddenEdges={note.precedence_hidden?.[s.id] ?? []}
@@ -857,9 +859,9 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
                 // one section at a time is open in any way,
                 // and unsaved text there is asked about as on every way out.
                 onToggle={() =>
-                  props.activeSectionId !== null && props.onFinishEditing
+                  props.activeSectionId !== null && onFinishEditing
                     ? guard(() => {
-                        props.onFinishEditing!();
+                        onFinishEditing();
                         toggle(s.id);
                       })
                     : toggle(s.id)
@@ -1003,9 +1005,10 @@ export function subtreeEnd(
   sections: readonly { depth: number }[],
   i: number,
 ): number {
+  // biome-ignore lint/style/noNonNullAssertion: callers pass the index of a section of `sections`.
   const depth = sections[i]!.depth;
   let end = i;
-  while (end + 1 < sections.length && sections[end + 1]!.depth > depth) end++;
+  for (let next = sections[end + 1]; next && next.depth > depth; next = sections[end + 1]) end++;
   return end;
 }
 
@@ -1040,6 +1043,7 @@ export function ancestorsOf(
   const out: string[] = [];
   let depth = sections[index]?.depth ?? 0;
   for (let i = index - 1; i >= skip; i--) {
+    // biome-ignore lint/style/noNonNullAssertion: i runs from index - 1 down to skip, which is not below 0; within sections.
     const s = sections[i]!;
     if (s.depth < depth) {
       out.unshift(s.title);
@@ -1314,6 +1318,7 @@ function NoteSummary(props: {
             {present
               .map((c) =>
                 t(`rb.count.${c}` as "rb.count.never", {
+                  // biome-ignore lint/style/noNonNullAssertion: present holds only categories that counts has.
                   count: counts.get(c)!,
                 }),
               )
@@ -2139,6 +2144,7 @@ function EdgeLine(props: {
   lead: boolean;
   onJump?: (file: string, sectionId: string) => void;
 }): JSX.Element {
+  const { onJump } = props;
   const { t } = useI18n();
   const shown = props.edges.slice(0, EDGE_LINE_MAX);
   const more = props.edges.length - shown.length;
@@ -2157,13 +2163,13 @@ function EdgeLine(props: {
               durch»), not «← ausnahme von» or «← hat Ausnahme», which are not
               understood. */}
           {e.name}{" "}
-          {e.title && props.onJump ? (
+          {e.title && onJump ? (
             <>
               {open}
               <button
                 type="button"
                 className="linkish"
-                onClick={() => props.onJump!(e.file, e.id)}
+                onClick={() => onJump(e.file, e.id)}
               >
                 {e.title}
               </button>

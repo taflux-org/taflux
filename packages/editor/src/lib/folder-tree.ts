@@ -117,7 +117,9 @@ export function buildTree(
     }
   }
   const sorted = [...nodes.values()].sort((a, b) => a.path.localeCompare(b.path));
+  // biome-ignore lint/style/noNonNullAssertion: every parent path has a node: the loop above adds the folders on the way.
   for (const n of sorted) if (n.parent !== null) nodes.get(n.parent)!.children.push(n.path);
+  // biome-ignore lint/style/noNonNullAssertion: every parent path has a node: the loop above adds the folders on the way.
   const depthOf = (n: TreeNode): number => (n.parent === null ? 0 : depthOf(nodes.get(n.parent)!) + 1);
   for (const n of nodes.values()) n.depth = depthOf(n);
   return nodes;
@@ -143,12 +145,14 @@ export function visibleRows(
     keep = new Set();
     for (const n of nodes.values()) {
       if (!shown(n) || !n.name.toLowerCase().includes(q)) continue;
+      // biome-ignore lint/style/noNonNullAssertion: every parent path has a node: the loop above adds the folders on the way.
       for (let p: string | null = n.path; p !== null; p = nodes.get(p)!.parent) keep.add(p);
     }
   }
   const out: TreeNode[] = [];
   const walk = (paths: readonly string[]): void => {
     for (const p of paths) {
+      // biome-ignore lint/style/noNonNullAssertion: the paths come from the children lists, and each child has a node.
       const n = nodes.get(p)!;
       if (!shown(n) || (keep && !keep.has(p))) continue;
       out.push(n);

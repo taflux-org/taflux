@@ -103,6 +103,7 @@ export function ContradictionsPanel(props: {
       <button
         type="button"
         className="linkish"
+        // biome-ignore lint/style/noNonNullAssertion: inside `e.file && e.section_id`.
         onClick={() => props.onOpenNote?.(e.file!, e.section_id)}
       >
         {e.title || e.section_id}

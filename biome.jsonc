@@ -60,12 +60,10 @@
   },
   "overrides": [
     {
-      // Not yet: noNonNullAssertion in these folders (98, 209 and 1
-      // places). Each `!` there is looked at: rewritten where that needs no
+      // Not yet: noNonNullAssertion in these folders (209 and 1 places). Each `!` there is looked at: rewritten where that needs no
       // new check, otherwise kept with a biome-ignore that gives its reason
       // (ADR 0091).
       "includes": [
-        "packages/editor/src/**",
         "packages/mcp-server/src/**",
         "packages/mcp-server/scripts/**"
       ],

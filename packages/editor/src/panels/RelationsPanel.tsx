@@ -394,6 +394,8 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
       ? t("exc.needsConfirmer", { groups: rights.confirmers.join(", ") || "—" })
       : null;
 
+  const notReadable = view?.not_readable ?? [];
+
   return (
     <div className={`related${notable || open ? "" : " plain"}`} ref={root}>
       <button
@@ -514,17 +516,17 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
           {/* An edge may point into any bundle (ADR 0017). What the person may not read is left out by the
               server; that there is more is said here, by type and number,
               so the list is not taken for complete. */}
-          {(view?.not_readable?.length ?? 0) > 0 && (
+          {notReadable.length > 0 && (
             <div className="rel-item meta rel-not-readable">
               {t("rel.notReadable", {
-                count: view!.not_readable!.reduce((n, x) => n + x.count, 0),
-                types: view!.not_readable!.map((x) => x.rel).join(", "),
+                count: notReadable.reduce((n, x) => n + x.count, 0),
+                types: notReadable.map((x) => x.rel).join(", "),
               })}
               {/* ADR 0036: a contradiction among them
                   may block confirming this section, and the person cannot
                   see it here. Says who can resolve it, nothing of the
                   other end (the server names nothing of it either). */}
-              {view!.not_readable!.some((x) => contraTypes.includes(x.rel)) && (
+              {notReadable.some((x) => contraTypes.includes(x.rel)) && (
                 <div className="rel-not-readable-contradiction">
                   {t("rel.notReadableContradiction")}
                 </div>
@@ -723,6 +725,7 @@ export function RelationGroup(props: {
   selfTitle?: string;
   onResolve?: (r: RelationView) => void;
 }): JSX.Element | null {
+  const { onResolve, onEditNote, onConfirm, onRemove, onRemoveIncoming } = props;
   const { t, valueLabel } = useI18n();
   /** The incoming edge whose removal is being asked about. */
   const [asking, setAsking] = useState<string | null>(null);
@@ -838,7 +841,7 @@ export function RelationGroup(props: {
             </button>
             {/* Only the owner's own edges can be changed here; an incoming
               edge belongs to the section it starts from. */}
-            {props.onResolve &&
+            {onResolve &&
               props.isContradiction?.(r) &&
               r.state !== "removed" &&
               !r.dangling && (
@@ -846,22 +849,22 @@ export function RelationGroup(props: {
                   type="button"
                   className="btn btn-small"
                   title={t("rel.resolveTitle")}
-                  onClick={() => props.onResolve!(r)}
+                  onClick={() => onResolve(r)}
                 >
                   {t("rel.resolve")}
                 </button>
               )}
-            {props.onEditNote && owned(r) && (
+            {onEditNote && owned(r) && (
               <button
                 type="button"
                 className="btn btn-small"
                 title={t("rel.noteEditTitle")}
-                onClick={() => props.onEditNote!(r)}
+                onClick={() => onEditNote(r)}
               >
                 {t("rel.noteEdit")}
               </button>
             )}
-            {props.onConfirm &&
+            {onConfirm &&
               owned(r) &&
               (r.state === "proposed" || r.confirmation === "lapsed") &&
               !r.dangling && (
@@ -869,22 +872,22 @@ export function RelationGroup(props: {
                 type="button"
                 className="btn btn-small"
                 title={t("rel.confirmEdgeTitle")}
-                onClick={() => void props.onConfirm!(r)}
+                onClick={() => void onConfirm(r)}
               >
                 {t("rel.confirmEdge")}
               </button>
             )}
-            {props.onRemove && owned(r) && (
+            {onRemove && owned(r) && (
               <button
                 type="button"
                 className="btn btn-small"
                 title={withdraws(r) ? t("exc.withdrawTitle") : t("rel.removeTitle")}
-                onClick={() => void props.onRemove!(r)}
+                onClick={() => void onRemove(r)}
               >
                 {withdraws(r) ? t("exc.withdraw") : t("rel.remove")}
               </button>
             )}
-            {props.onRemoveIncoming &&
+            {onRemoveIncoming &&
               r.incoming &&
               r.state !== "removed" &&
               !r.dangling &&
@@ -898,7 +901,7 @@ export function RelationGroup(props: {
                 </button>
               )}
           </div>
-          {asking === edgeKey(r) && props.onRemoveIncoming && (
+          {asking === edgeKey(r) && onRemoveIncoming && (
             <div className="rel-ask" role="group">
               <span>
                 {t(
@@ -913,7 +916,7 @@ export function RelationGroup(props: {
                 className="btn btn-small"
                 onClick={() => {
                   setAsking(null);
-                  void props.onRemoveIncoming!(r);
+                  void onRemoveIncoming(r);
                 }}
               >
                 {t("rel.remove")}
