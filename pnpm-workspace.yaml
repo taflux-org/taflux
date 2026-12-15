@@ -12,6 +12,13 @@ overrides:
   "remark-frontmatter>@types/mdast": "^4.0.4"
   "remark-frontmatter>unified": "^11.0.5"
   "mdast-util-frontmatter>@types/mdast": "^4.0.4"
+  # better-auth lists vue only as an optional peer. Without this entry pnpm
+  # installs vue 3.5.41 for it and never moves it within that range; its
+  # @vue/server-renderer has a known XSS hole (GHSA-g2v6-rqmx-r4w6) that
+  # `pnpm audit` reports as high. With this entry pnpm installs no vue at all.
+  # Nothing in taflux calls vue, and all five checks pass without it. The
+  # entry is redundant once better-auth itself requires vue >= 3.5.42.
+  "better-auth>vue": "^3.5.47"
 
 # Packages whose install script may run.
 onlyBuiltDependencies:

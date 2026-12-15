@@ -19,15 +19,15 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "mdast-util-from-markdown": "^2.0.1",
-    "mdast-util-to-markdown": "^2.1.0",
+    "mdast-util-from-markdown": "^2.1.0",
+    "mdast-util-to-markdown": "^2.2.6",
     "remark-frontmatter": "^4.0.1",
     "remark-gfm": "^4.0.1",
     "remark-parse": "^11.0.0",
     "remark-stringify": "^11.0.0",
     "unified": "^11.0.5",
-    "unist-util-visit": "^5.0.0",
-    "yaml": "^2.6.1"
+    "unist-util-visit": "^5.2.0",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
     "@types/node": "^22.9.0",
