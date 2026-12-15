@@ -545,6 +545,14 @@ describe("recent searches in the panel's list", () => {
     await send("");
     const user = setupUser();
     await user.click(searchBox());
+    // The preview rows come from the adapter a moment after the click: read
+    // the rows once the three this test uses are there, or under load a
+    // row is missing and the test fails before it checks anything.
+    await waitFor(() =>
+      expect(
+        document.querySelectorAll('[role="listbox"] [role="option"]').length,
+      ).toBeGreaterThanOrEqual(3),
+    );
     const rows = [
       ...document.querySelectorAll('[role="listbox"] [role="option"]'),
     ];
@@ -568,6 +576,14 @@ describe("recent searches in the panel's list", () => {
     await send("");
     const user = setupUser();
     await user.click(searchBox());
+    // The preview rows come from the adapter a moment after the click: read
+    // the rows once the three this test uses are there, or under load a
+    // row is missing and the test fails before it checks anything.
+    await waitFor(() =>
+      expect(
+        document.querySelectorAll('[role="listbox"] [role="option"]').length,
+      ).toBeGreaterThanOrEqual(3),
+    );
     const rows = [
       ...document.querySelectorAll('[role="listbox"] [role="option"]'),
     ];
