@@ -1,6 +1,7 @@
 import type { SectionDerived, SectionState } from "./adapter.js";
 import { KEY_ALIAS, VALUE_ALIAS } from "./i18n.js";
 import { CATEGORIES, type Category } from "./review.js";
+import { CLASSIFICATION_ORDER } from "./classification.js";
 
 /**
  * The editor's query language: free words plus `key:value` filters.
@@ -50,7 +51,7 @@ export const AXIS_VALUES: Record<
   Exclude<AxisKey, "kind">,
   readonly string[]
 > = {
-  classification: ["public", "internal", "confidential", "secret"],
+  classification: CLASSIFICATION_ORDER,
   validity: ["current", "superseded", "retired"],
   bindingness: ["binding", "recommended", "informational"],
   maintenance: ["human_only", "human_on_doubt", "ai_curated"],

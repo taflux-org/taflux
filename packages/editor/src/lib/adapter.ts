@@ -8,6 +8,8 @@
  * `actor: "human"` server-side.
  */
 
+import type { Classification } from "./classification.js";
+
 export interface ToolResult {
   content: { type: string; text?: string }[];
   structuredContent?: Record<string, unknown>;
@@ -84,7 +86,7 @@ export interface SectionState {
   superseded_by?: string;
   retention?: "lesson" | "history" | "reference";
   tier?: "binding" | "recommended" | "informational";
-  classification?: "public" | "internal" | "confidential" | "secret";
+  classification?: Classification;
   classification_confirmed_at?: string;
   curation: "human_only" | "human_on_doubt" | "ai_curated";
   quarantine?: { by: string; at: string; token: string };
@@ -357,7 +359,7 @@ export interface QuarantineItem {
   /** When the blind write landed. Server-set, output only (E-UX4). */
   quarantined_at?: string;
   type?: string;
-  classification?: "public" | "internal" | "confidential" | "secret";
+  classification?: Classification;
   bundle?: string;
   /**
    * A proposal to an existing section (Schritt 9): the section
