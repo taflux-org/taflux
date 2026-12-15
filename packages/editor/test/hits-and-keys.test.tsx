@@ -529,6 +529,13 @@ describe("recent searches in the panel's list", () => {
     await send("");
     const user = setupUser();
     await user.click(searchBox());
+    // The preview rows come from the adapter a moment after the click: read
+    // the order once the two rows this test checks are there.
+    await waitFor(() =>
+      expect(
+        document.querySelectorAll('[role="listbox"] [role="option"]').length,
+      ).toBeGreaterThanOrEqual(2),
+    );
     const order = [
       ...document.querySelectorAll('[role="listbox"] [role="option"]'),
     ].map((o) => (o.className.includes("recent") ? "recent" : "preview"));
