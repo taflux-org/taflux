@@ -1,5 +1,6 @@
 import type { Classification, SectionState } from "./types.js";
 import { parseDocument } from "./markdown.js";
+import { CLASSIFICATION_ORDER, TOP_CLASSIFICATION, classificationRank, isClassification } from "./classification.js";
 
 /**
  * Trust spaces (§Vertraulichkeits-Routing). A trust space is an index plus the
@@ -14,30 +15,6 @@ import { parseDocument } from "./markdown.js";
  * Protection works by absence: a filtering space's index does not contain the
  * protected sections, so no number of retrieval calls can find them.
  */
-
-/** The scale, most open first. */
-export const CLASSIFICATION_ORDER: readonly Classification[] = [
-  "public",
-  "internal",
-  "confidential",
-  "secret",
-] as const;
-
-/** The top of the scale. A space admitting this one filters nothing. */
-export const TOP_CLASSIFICATION: Classification = "secret";
-
-/**
- * Rank on the scale, or `undefined` for an unknown level, which callers must
- * treat fail-closed (never as 0).
- */
-export function classificationRank(value: unknown): number | undefined {
-  const i = CLASSIFICATION_ORDER.indexOf(value as Classification);
-  return i < 0 ? undefined : i;
-}
-
-export function isClassification(value: unknown): value is Classification {
-  return classificationRank(value) !== undefined;
-}
 
 /**
  * How much a space discloses about confidentiality omissions in the

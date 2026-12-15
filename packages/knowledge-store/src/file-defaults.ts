@@ -18,6 +18,7 @@ import { WriteRuleError } from "./ports.js";
  * section and are never inherited (entwurf E11).
  */
 
+/** Curation ordered by autonomy; higher is more autonomous. */
 export const CURATION_RANK: Record<Curation, number> = {
   human_only: 0,
   human_on_doubt: 1,

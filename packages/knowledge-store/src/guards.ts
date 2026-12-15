@@ -1,14 +1,7 @@
-import type { Actor, Classification, ParsedDocument, SectionState } from "./types.js";
+import type { Actor, ParsedDocument, SectionState } from "./types.js";
 import { WriteRuleError, ReferenceError_ } from "./ports.js";
 import { sectionExists } from "./markdown.js";
-
-/** Ordered severity of classifications; higher index = more restrictive. */
-const CLASSIFICATION_RANK: Record<Classification, number> = {
-  public: 0,
-  internal: 1,
-  confidential: 2,
-  secret: 3,
-};
+import { isLowerClassification } from "./classification.js";
 
 /**
  * Enforces the create rules (§2.4):
@@ -80,8 +73,7 @@ export function assertNoForbiddenAgentTransition(
   const lowersClassification =
     prev.classification !== undefined &&
     next.classification !== undefined &&
-    CLASSIFICATION_RANK[next.classification] <
-      CLASSIFICATION_RANK[prev.classification];
+    isLowerClassification(next.classification, prev.classification);
   if (lowersClassification) {
     throw new WriteRuleError(
       `the agent may not lower classification from "${prev.classification}" to "${next.classification}": raising is allowed, lowering is a human, logged act`,

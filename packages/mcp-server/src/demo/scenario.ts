@@ -7,6 +7,7 @@
 /** Who acts. `blind` is a write-only endpoint (quarantine). */
 export type As = "agent" | "human" | "blind";
 
+import type { Classification } from "@taflux/knowledge-store";
 import type { FachwissenArticle } from "./fachwissen.js";
 
 /**
@@ -30,7 +31,7 @@ export type Step =
       note_title: string;
       title: string;
       body: string;
-      classification?: "public" | "internal" | "confidential" | "secret";
+      classification?: Classification;
       /** Leave it in the inbox (not filed). */
       stay_in_inbox?: boolean;
       /** The person who writes it, or on whose behalf (Scenario.people). */
@@ -46,7 +47,7 @@ export type Step =
       type?: string;
       title: string;
       body: string;
-      classification?: "public" | "internal" | "confidential" | "secret";
+      classification?: Classification;
       by?: string;
     }
   | {
@@ -56,7 +57,7 @@ export type Step =
       markdown: string;
       document_id: string;
       revision: string;
-      classification: "public" | "internal" | "confidential" | "secret";
+      classification: Classification;
       /** Keys for the imported sections, in heading order. */
       section_keys: string[];
     }
