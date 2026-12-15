@@ -32,7 +32,12 @@ const A = "sec-a01f22";
 const B = "sec-b1e8d4";
 const NOTE = "Die Zeitlimits gelten für jeden Aufruf aus der Übersicht.";
 
-type Result = { isError?: boolean; structuredContent?: Record<string, any> };
+type Result = {
+  isError?: boolean;
+  structuredContent?: Record<string, unknown> & { pending?: { note: string }[] };
+};
+type SectionRow = { id: string; derived: { trust: string } };
+type RelationRow = { rel: string; note?: string; incoming?: boolean };
 
 let bundle: Bundle;
 beforeEach(async () => {
@@ -70,7 +75,7 @@ async function stateOf(id: string) {
 
 async function trustOf(id: string): Promise<string> {
   const r = await call("human", "read_note", { file: AUTH });
-  return (r.structuredContent!.sections as any[]).find((s) => s.id === id)
+  return (r.structuredContent!.sections as SectionRow[]).find((s) => s.id === id)!
     .derived.trust;
 }
 
@@ -104,16 +109,16 @@ describe("a note is set together with the edge", () => {
       file: AUTH,
       section_id: A,
     });
-    const out = (own.structuredContent!.relations as any[]).find(
+    const out = (own.structuredContent!.relations as RelationRow[]).find(
       (x) => x.rel === "see_also",
-    );
+    )!;
     expect(out.note).toBe(NOTE);
 
     const far = await call("human", "list_relations", {
       file: AUTH,
       section_id: B,
     });
-    const inward = (far.structuredContent!.relations as any[]).find(
+    const inward = (far.structuredContent!.relations as RelationRow[]).find(
       (x) => x.rel === "see_also" && x.incoming,
     );
     expect(inward?.note).toBe(NOTE);
@@ -140,7 +145,7 @@ describe("a note is set together with the edge", () => {
       file: AUTH,
       section_id: A,
     });
-    expect(list.structuredContent!.pending[0].note).toBe(
+    expect(list.structuredContent!.pending![0]!.note).toBe(
       "Beide nennen dieselben Zeitlimits.",
     );
   });

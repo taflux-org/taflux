@@ -265,7 +265,10 @@ describe("working in single-person mode", () => {
       const refused = (await client.callTool({
         name: "confirm_section",
         arguments: { file: "fremd/regel.md", section_id: "sec-0c0002" },
-      })) as { isError?: boolean; structuredContent?: any };
+      })) as {
+        isError?: boolean;
+        structuredContent?: { error?: { reason?: string } };
+      };
       expect(refused.isError).toBe(true);
       expect(refused.structuredContent?.error?.reason).toBe(
         "role_missing_confirmer",
@@ -314,7 +317,10 @@ describe("an agent endpoint in single-person mode acts on her behalf (ADR 0051)"
           section_id: "sec-0c0002",
           body: "Geändert.",
         },
-      })) as { isError?: boolean; structuredContent?: any };
+      })) as {
+        isError?: boolean;
+        structuredContent?: { error?: { reason?: string } };
+      };
       expect(write.isError).toBe(true);
       expect(write.structuredContent?.error?.reason).toBe(
         "role_missing_maintainer",

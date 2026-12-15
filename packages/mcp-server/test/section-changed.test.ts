@@ -27,7 +27,9 @@ const START = "The client timeout is 30 seconds.";
 
 type Result = {
   isError?: boolean;
-  structuredContent?: Record<string, any>;
+  structuredContent?: Record<string, unknown> & {
+    error?: { reason?: string; params?: unknown };
+  };
 };
 
 let bundle: Bundle;

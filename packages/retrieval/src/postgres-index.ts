@@ -855,6 +855,7 @@ export class PostgresVecIndex implements IndexPort {
       "docs",
       DOC_COLS,
       ["readers_key", "bundle_id", "file", "section_id"],
+      // biome-ignore lint/style/noNonNullAssertion: embed returns one vector per entry, in the order of the entries.
       entries.map((e, i) => [...docValues(e), toVectorLiteral(normalize(vectors[i]!))]),
     );
     const pairs = new Map<string, [string, string]>();
@@ -1900,6 +1901,7 @@ export class PostgresVecIndex implements IndexPort {
           : this.rerank;
     const rerankScore = new Map<{ row: DocRow; score: number }, number>();
     const tRerank = performance.now();
+    const rerank = this.rerank;
     const ordered = await rerankHead(
       q,
       candidates,
@@ -1911,14 +1913,15 @@ export class PostgresVecIndex implements IndexPort {
         fts: ftsKeys,
         vec: vecKeys,
       },
-      ex && settings && this.rerank
+      ex && settings && rerank
         ? (o) => {
             o.head.forEach((c, i) => {
+              // biome-ignore lint/style/noNonNullAssertion: scores holds one score per entry of head, in its order.
               if (o.scores) rerankScore.set(c, o.scores[i]!);
             });
             ex.rerank = {
               wanted: o.wanted,
-              wantedBySetting: rerankWanted(this.rerank!.when, o.fts, o.vec),
+              wantedBySetting: rerankWanted(rerank.when, o.fts, o.vec),
               read: o.scores !== undefined,
               head: o.head.length,
               ...(o.error !== undefined
@@ -1940,16 +1943,20 @@ export class PostgresVecIndex implements IndexPort {
       const vecRank = new Map(vecKeys.map((k, i) => [k, i + 1]));
       ex.candidates = ordered.map((c) => {
         const key = keyOf(c.row.file, c.row.section_id);
+        // biome-ignore lint/style/noNonNullAssertion: dist exists exactly when ex does (see its declaration).
         const d = dist!.get(key);
         const r = rerankScore.get(c);
+        const fr = ftsRank.get(key);
+        const vr = vecRank.get(key);
         return {
           file: c.row.file,
           section_id: c.row.section_id,
           title: c.row.title,
           bundle_id: c.row.bundle_id,
-          ...(ftsRank.has(key) ? { ftsRank: ftsRank.get(key)! } : {}),
-          ...(vecRank.has(key) ? { vecRank: vecRank.get(key)! } : {}),
+          ...(fr !== undefined ? { ftsRank: fr } : {}),
+          ...(vr !== undefined ? { vecRank: vr } : {}),
           ...(d !== undefined ? { cosine: 1 - d } : {}),
+          // biome-ignore lint/style/noNonNullAssertion: fusedOf exists exactly when ex does, and holds every candidate; ordered only reorders them.
           fused: fusedOf!.get(c)!,
           weighted: c.score,
           ...(r !== undefined ? { rerank: r } : {}),
@@ -2246,7 +2253,8 @@ export class PostgresVecIndex implements IndexPort {
     } finally {
       client.release();
     }
-    const got = rows.length > 0 ? Number(rows[0]!.got) : 0;
+    const first = rows[0];
+    const got = first ? Number(first.got) : 0;
     if (got >= target) return keysOf(rows, dist, bundleOf);
     if (!thorough && ids.length > this.exactLimit) {
       report.incomplete = true;
@@ -2348,10 +2356,14 @@ export class PostgresVecIndex implements IndexPort {
     const ids: string[] = [];
     for (const k of known) {
       const [file, section_id] = k.split(KEY_SEP);
+      // biome-ignore lint/style/noNonNullAssertion: every key is built by keyOf, file + KEY_SEP + section id.
       files.push(file!);
+      // biome-ignore lint/style/noNonNullAssertion: every key is built by keyOf, file + KEY_SEP + section id.
       ids.push(section_id!);
     }
+    // biome-ignore lint/style/noNonNullAssertion: known holds only keys that bundleOf has (filtered above).
     const bundles = [...new Set(known.map((k) => bundleOf.get(k)!.bundle_id))];
+    // biome-ignore lint/style/noNonNullAssertion: known holds only keys that bundleOf has (filtered above).
     const circles = [...new Set(known.map((k) => bundleOf.get(k)!.readers_key))];
     const res = await this.pool.query(
       `SELECT * FROM docs
@@ -2420,6 +2432,7 @@ export class PostgresVecIndex implements IndexPort {
         sectionsOf.get(r.file)?.push({ section_id: r.section_id, title: r.title, depth: r.depth });
       }
     }
+    // biome-ignore lint/style/noNonNullAssertion: sectionsOf was built with an entry for every file.
     const toc: TocEntry[] = files.map((file) => ({ file, sections: sectionsOf.get(file)! }));
     return { hits, toc };
   }

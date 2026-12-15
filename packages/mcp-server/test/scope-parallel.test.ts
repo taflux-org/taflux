@@ -29,9 +29,18 @@ const B_SECTION = "sec-18d2af";
 const BRAND = "brandschutz/fluchtwege.md";
 const LANGE = "sec-99d274";
 
+type RelationRow = {
+  section_id: string;
+  role?: string;
+  in_force?: boolean;
+  resolve?: Record<string, unknown>;
+  blocks?: boolean;
+};
 type Result = {
   isError?: boolean;
-  structuredContent?: Record<string, any>;
+  structuredContent?: Record<string, unknown> & {
+    error?: { reason?: string; code?: string; params?: Record<string, unknown> };
+  };
 };
 
 let dir: string;
@@ -83,7 +92,7 @@ describe("A: a contradiction between two local rules of different bundles is non
     ok(await call("human", "confirm_section", { file: ALPHA, section_id: ANREISE, seen_classification: "internal" }), "confirm while local");
     expect(await readFile(join(root, ALPHA), "utf8")).toContain(`type: widerspricht, to: bnd_1c00b1:${B_SECTION}`);
     const rel = await call("human", "list_relations", { file: ALPHA, section_id: ANREISE });
-    const edge = (rel.structuredContent!.relations as any[]).find((r) => r.section_id === B_SECTION);
+    const edge = (rel.structuredContent!.relations as RelationRow[]).find((r) => r.section_id === B_SECTION)!;
     expect(edge.role).toBe("contradiction");
     expect(edge.in_force).toBe(false);
     // The result list says «ruled differently», not «contradiction open»
@@ -124,7 +133,7 @@ describe("A: a contradiction between two local rules of different bundles is non
     const flags = async (): Promise<Record<string, unknown>> => {
       const rel = await call("human", "list_relations", { file: ALPHA, section_id: ANREISE });
       ok(rel, "list_relations");
-      return (rel.structuredContent!.relations as any[]).find((r) => r.section_id === B_SECTION).resolve;
+      return (rel.structuredContent!.relations as RelationRow[]).find((r) => r.section_id === B_SECTION)!.resolve!;
     };
     expect(await flags()).toMatchObject({
       exception_this_wins: false,
@@ -209,7 +218,7 @@ describe("A: a contradiction between two local rules of different bundles is non
     });
     const read = await call("human", "read_note", { file: ALPHA });
     ok(read, "read_note");
-    const sec = (read.structuredContent!.sections as any[]).find((x) => x.id === ANREISE);
+    const sec = (read.structuredContent!.sections as { id: string; derived: { scope: string } }[]).find((x) => x.id === ANREISE)!;
     expect(sec.derived.scope).toBe("shared");
     // The bundle's scope counts: shared against local, so the
     // contradiction may be recorded.
@@ -238,7 +247,7 @@ describe("A: a contradiction between two local rules of different bundles is non
     const at = async (file: string, id: string, far: string) => {
       const r = await call("human", "list_relations", { file, section_id: id });
       ok(r, "list_relations");
-      return (r.structuredContent!.relations as any[]).find((x) => x.section_id === far);
+      return (r.structuredContent!.relations as RelationRow[]).find((x) => x.section_id === far)!;
     };
     expect((await at(BRAND, LANGE, B_SECTION)).blocks).toBe(false);
     expect((await at(B_FILE, B_SECTION, LANGE)).blocks).toBeUndefined();

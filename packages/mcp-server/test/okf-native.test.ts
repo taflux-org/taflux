@@ -56,7 +56,10 @@ trust_spaces:
 
 type Result = {
   isError?: boolean;
-  structuredContent?: Record<string, any>;
+  structuredContent?: Record<string, unknown> & {
+    derived: { trust: string };
+    defaults?: unknown;
+  };
 };
 
 let bundle: Bundle;

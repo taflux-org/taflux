@@ -63,9 +63,14 @@ const NOT_B: Person = {
   groups: KGI_ALL.groups.filter((g) => g !== "projekt-b"),
 };
 
+type TermRow = { kind: string; term: string; role?: string };
+type RelationRow = { rel: string; role?: string; resolve?: unknown; section_id?: string };
+type HitRow = { section_id: string; precedence?: unknown; precedence_hidden?: unknown };
 type Result = {
   isError?: boolean;
-  structuredContent?: Record<string, any>;
+  structuredContent?: Record<string, unknown> & {
+    error?: { reason?: string; code?: string; params?: Record<string, unknown> };
+  };
   content?: { text?: string }[];
 };
 
@@ -159,8 +164,9 @@ const reason = (r: Result): string | undefined =>
 
 async function trustOf(file: string, id: string): Promise<string> {
   const r = await call("human", "read_note", { file });
-  return (r.structuredContent!.sections as any[]).find((s) => s.id === id)
-    .derived.trust;
+  return (
+    r.structuredContent!.sections as { id: string; derived: { trust: string } }[]
+  ).find((s) => s.id === id)!.derived.trust;
 }
 
 describe("no confirmation while a contradiction is open", () => {
@@ -237,7 +243,7 @@ describe("list_vocabulary passes the roles on", () => {
     // Without the roles the editor cannot mark the demo's contradiction.
     const r = await call("human", "list_vocabulary", {});
     const roles = Object.fromEntries(
-      (r.structuredContent!.terms as any[])
+      (r.structuredContent!.terms as TermRow[])
         .filter((t) => t.kind === "relation" && t.role)
         .map((t) => [t.term, t.role]),
     );
@@ -262,9 +268,9 @@ describe("list_relations says what resolving could look like", () => {
       file: INTERN,
       section_id: INTERN_ID,
     });
-    const contra = (r.structuredContent!.relations as any[]).find(
+    const contra = (r.structuredContent!.relations as RelationRow[]).find(
       (x) => x.rel === "widerspricht",
-    );
+    )!;
     expect(contra.role).toBe("contradiction");
     expect(contra.resolve).toEqual({
       // Project B's rule is binding (type default policy), so the hint
@@ -280,9 +286,9 @@ describe("list_relations says what resolving could look like", () => {
       section_id: ANREISE,
     });
     expect(
-      (anreise.structuredContent!.relations as any[]).find(
+      (anreise.structuredContent!.relations as RelationRow[]).find(
         (x) => x.rel === "ausnahme_von",
-      ).role,
+      )!.role,
     ).toBe("exception");
   });
 });
@@ -449,7 +455,7 @@ describe("an exception arises only from resolving a contradiction (ADR 0018)", (
       target: "sec-bf08bd",
     });
     expect(reason(r)).toBe("exception_by_resolving");
-    expect(r.structuredContent!.error.params).toEqual({
+    expect(r.structuredContent!.error!.params).toEqual({
       rel: "ausnahme_von",
       contradiction: "widerspricht",
       refinement: "verfeinert",
@@ -523,8 +529,8 @@ describe("a refinement says both hold (ADR 0018)", () => {
       query: QUERY_DACH,
       limit: 20,
     });
-    const hits = r.structuredContent!.hits as any[];
-    const rule = hits.find((h) => h.section_id === ABSTURZ_ID);
+    const hits = r.structuredContent!.hits as HitRow[];
+    const rule = hits.find((h) => h.section_id === ABSTURZ_ID)!;
     expect(rule.precedence).toEqual([
       expect.objectContaining({
         kind: "refined_by",
@@ -532,7 +538,7 @@ describe("a refinement says both hold (ADR 0018)", () => {
         wins: "both",
       }),
     ]);
-    const roof = hits.find((h) => h.section_id === DACH_ID);
+    const roof = hits.find((h) => h.section_id === DACH_ID)!;
     expect(roof.precedence).toEqual([
       expect.objectContaining({
         kind: "refines",
@@ -551,8 +557,8 @@ describe("search hits say who wins", () => {
       query: QUERY,
       limit: 20,
     });
-    const hits = r.structuredContent!.hits as any[];
-    const lange = hits.find((h) => h.section_id === LANGE);
+    const hits = r.structuredContent!.hits as HitRow[];
+    const lange = hits.find((h) => h.section_id === LANGE)!;
     expect(lange.precedence).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -568,7 +574,7 @@ describe("search hits say who wins", () => {
         }),
       ]),
     );
-    const anreise = hits.find((h) => h.section_id === ANREISE);
+    const anreise = hits.find((h) => h.section_id === ANREISE)!;
     expect(anreise.precedence).toEqual([
       expect.objectContaining({ kind: "exception_to", wins: "this" }),
     ]);
@@ -604,9 +610,9 @@ describe("search hits say who wins", () => {
       { query: QUERY, limit: 20 },
       "cloud",
     );
-    const lange = (r.structuredContent!.hits as any[]).find(
+    const lange = (r.structuredContent!.hits as HitRow[]).find(
       (h) => h.section_id === LANGE,
-    );
+    )!;
     expect(lange).toBeDefined();
     const seen = JSON.stringify(r);
     expect(seen).not.toContain(INTERN_ID);
@@ -639,9 +645,9 @@ describe("a far side the asker may not read is left out (reader circle)", () => 
       undefined,
       NOT_B,
     );
-    const lange = (agent.structuredContent!.hits as any[]).find(
+    const lange = (agent.structuredContent!.hits as HitRow[]).find(
       (h) => h.section_id === LANGE,
-    );
+    )!;
     expect(lange).toBeDefined();
     // The safe half: nothing of the far side, in data or in text.
     const seen = JSON.stringify(agent);
@@ -660,9 +666,9 @@ describe("a far side the asker may not read is left out (reader circle)", () => 
     expect(lange.precedence_hidden).toEqual([{ kind: "contradicts", count: 1 }]);
 
     const human = await call("human", "search_knowledge", query);
-    const forHuman = (human.structuredContent!.hits as any[]).find(
+    const forHuman = (human.structuredContent!.hits as HitRow[]).find(
       (h) => h.section_id === LANGE,
-    );
+    )!;
     expect(forHuman.precedence).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -683,9 +689,9 @@ describe("an edge into a bundle the asker may not read is counted, not named (AD
       undefined,
       NOT_E,
     );
-    const rule = (r.structuredContent!.hits as any[]).find(
+    const rule = (r.structuredContent!.hits as HitRow[]).find(
       (h) => h.section_id === ABSTURZ_ID,
-    );
+    )!;
     expect(rule).toBeDefined();
     expect(rule.precedence).toBeUndefined();
     expect(rule.precedence_hidden).toEqual([{ kind: "refined_by", count: 1 }]);
@@ -746,7 +752,7 @@ describe("an edge into a bundle the asker may not read is counted, not named (AD
     const shown = await call("human", "list_relations", args);
     expect(shown.structuredContent!.not_readable).toBeUndefined();
     expect(
-      (shown.structuredContent!.relations as any[]).some(
+      (shown.structuredContent!.relations as RelationRow[]).some(
         (x) => x.rel === "verfeinert" && x.section_id === DACH_ID,
       ),
     ).toBe(true);
