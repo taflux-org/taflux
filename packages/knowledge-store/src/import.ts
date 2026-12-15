@@ -111,7 +111,7 @@ export function planImport(opts: ImportOptions): ImportPlan {
   // unaddressable and could not be cited, reviewed or superseded.
   const wrappedPreamble = preamble.trim() !== "";
   const openingLevel =
-    headings.length > 0 ? Math.max(1, headings[0]!.depth) : 1;
+    Math.max(1, headings[0]?.depth ?? 1);
   const opening = wrappedPreamble
     ? `${"#".repeat(openingLevel)} ${title}\n\n${preamble.trim()}\n\n`
     : "";

@@ -132,8 +132,8 @@ export function parseVocabulary(schemaMarkdown: string): Vocabulary {
   const relatedOneWay = [...relations.values()].filter(
     (e) => e.role === "related" && e.reverse !== e.term,
   );
-  if (relatedOneWay.length) {
-    const e = relatedOneWay[0]!;
+  const e = relatedOneWay[0];
+  if (e) {
     throw new WriteRuleError(
       `vocabulary: the relation term "${e.term}" has the role "related" and ` +
         `must read the same from both ends: set its \`reverse\` to "${e.term}" ` +
@@ -473,6 +473,7 @@ export function removeTermFromVocabularyMarkdown(
   const fmMatch = FRONTMATTER_RE.exec(markdown);
   if (!fmMatch) return markdown;
   const rest = markdown.slice(fmMatch[0].length);
+  // biome-ignore lint/style/noNonNullAssertion: group 1 of FRONTMATTER_RE is not optional, so a match always has it.
   const doc = parseYamlDoc(fmMatch[1]!);
   const vocabMap = doc.get("vocabulary");
   if (!isMap(vocabMap)) return markdown;
@@ -530,6 +531,7 @@ export function setTermFieldInVocabularyMarkdown(
       { reason: "vocab_no_frontmatter", params: { term } },
     );
   const rest = markdown.slice(fmMatch[0].length);
+  // biome-ignore lint/style/noNonNullAssertion: group 1 of FRONTMATTER_RE is not optional, so a match always has it.
   const doc = parseYamlDoc(fmMatch[1]!);
   const vocabMap = doc.get("vocabulary");
   if (!isMap(vocabMap)) throw new WriteRuleError(`no vocabulary block`,
@@ -617,6 +619,7 @@ export function addTermToVocabularyMarkdown(
     });
 
   const fmMatch = FRONTMATTER_RE.exec(markdown);
+  // biome-ignore lint/style/noNonNullAssertion: group 1 of FRONTMATTER_RE is not optional, so a match always has it.
   const frontText = fmMatch ? fmMatch[1]! : "type: schema";
   const rest = fmMatch ? markdown.slice(fmMatch[0].length) : markdown;
 

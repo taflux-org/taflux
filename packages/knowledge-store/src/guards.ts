@@ -80,7 +80,9 @@ export function assertNoForbiddenAgentTransition(
   const lowersClassification =
     prev.classification !== undefined &&
     next.classification !== undefined &&
+    // biome-ignore lint/style/noNonNullAssertion: both levels are checked to be set just before, and each of the four levels has a rank.
     CLASSIFICATION_RANK[next.classification]! <
+      // biome-ignore lint/style/noNonNullAssertion: both levels are checked to be set just before, and each of the four levels has a rank.
       CLASSIFICATION_RANK[prev.classification]!;
   if (lowersClassification) {
     throw new WriteRuleError(

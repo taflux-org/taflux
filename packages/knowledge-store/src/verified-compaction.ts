@@ -33,6 +33,7 @@ export function compactVerified(
   const ms = entries.map((e) => instantMs(e.at));
   // Newest first; equal instants: the later position is newer.
   const newestFirst = (idx: number[]): number[] =>
+    // biome-ignore lint/style/noNonNullAssertion: idx holds positions of entries, and ms has one value per entry.
     [...idx].sort((a, b) => ms[b]! - ms[a]! || b - a);
 
   const keep = new Set<number>();
@@ -41,18 +42,21 @@ export function compactVerified(
   );
   const seen = new Set<string>();
   for (const i of humans) {
+    // biome-ignore lint/style/noNonNullAssertion: humans holds positions of entries.
     const by = entries[i]!.by;
     if (seen.has(by)) continue;
     seen.add(by);
     keep.add(i);
   }
   for (const i of humans.slice(0, NEWEST_HUMAN_KEPT)) keep.add(i);
-  if (humans.length > 0) keep.add(humans[humans.length - 1]!);
+  const oldestHuman = humans.at(-1);
+  if (oldestHuman !== undefined) keep.add(oldestHuman);
 
   const processes = newestFirst(
     entries.flatMap((e, i) => (isProcessActor(e.by) ? [i] : [])),
   );
-  if (processes.length > 0) keep.add(processes[0]!);
+  const newestProcess = processes[0];
+  if (newestProcess !== undefined) keep.add(newestProcess);
 
   entries.forEach((e, i) => {
     if (!isHumanActor(e.by) && !isProcessActor(e.by)) keep.add(i);

@@ -309,6 +309,7 @@ function withoutJudgements(
   const copy: SectionState = { ...s };
   delete copy.rejected_edges;
   if (judged) {
+    // biome-ignore lint/style/noNonNullAssertion: judged holds only if s.edges has an edge with a confirmation (above).
     copy.edges = s.edges!.map((e): Edge => {
       if (e.confirmation === undefined) return e;
       const { confirmation: _block, ...rest } = e;

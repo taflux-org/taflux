@@ -423,6 +423,7 @@ export function deriveStructuralEdges(
   for (const s of sections) out.set(s.id, []);
 
   const add = (from: string, rel: string, to: string): void => {
+    // biome-ignore lint/style/noNonNullAssertion: every section got an entry in `out` before `add` is called.
     out.get(from)!.push({
       rel,
       ref: { file, sectionId: to },
@@ -433,10 +434,10 @@ export function deriveStructuralEdges(
   const parentOf = new Map<string, string | null>();
   const stack: Section[] = [];
   for (const s of sections) {
-    while (stack.length > 0 && stack[stack.length - 1]!.depth >= s.depth) {
+    for (let top = stack.at(-1); top && top.depth >= s.depth; top = stack.at(-1)) {
       stack.pop();
     }
-    const parent = stack.length > 0 ? stack[stack.length - 1]! : null;
+    const parent = stack.at(-1) ?? null;
     parentOf.set(s.id, parent ? parent.id : null);
     if (parent) {
       add(s.id, "parent", parent.id);
@@ -454,14 +455,15 @@ export function deriveStructuralEdges(
     groups.set(key, list);
   }
   for (const ids of groups.values()) {
-    for (let i = 0; i < ids.length; i++) {
-      const id = ids[i]!;
-      if (i > 0) add(id, "prev", ids[i - 1]!);
-      if (i < ids.length - 1) add(id, "next", ids[i + 1]!);
+    ids.forEach((id, i) => {
+      const before = ids[i - 1];
+      if (before !== undefined) add(id, "prev", before);
+      const after = ids[i + 1];
+      if (after !== undefined) add(id, "next", after);
       for (const other of ids) {
         if (other !== id) add(id, "sibling", other);
       }
-    }
+    });
   }
   return out;
 }
@@ -491,12 +493,14 @@ export function extractMentions(
 
   const linkRe = /\]\(\s*([^)\s]*#?sec-[0-9a-f]{6,})\s*\)/g;
   for (const m of body.matchAll(linkRe)) {
+    // biome-ignore lint/style/noNonNullAssertion: group 1 of linkRe is not optional, so a match always has it.
     const raw = m[1]!;
     if (raw.includes("#") || isBundleRef(raw)) add(raw);
   }
 
   // Bare jump-marks, but never the `{#sec-…}` heading-attribute spelling.
   const bareRe = /(^|[^{\w/])(#sec-[0-9a-f]{6,})/g;
+  // biome-ignore lint/style/noNonNullAssertion: group 2 of bareRe is not optional, so a match always has it.
   for (const m of body.matchAll(bareRe)) add(m[2]!);
 
   return refs;
@@ -555,10 +559,11 @@ export function linkHref(
   },
 ): string {
   if (to.file === fromFile) return `#${to.sectionId}`;
+  const target = bundles.to;
   const same =
-    bundles.from && bundles.to && bundles.from.bundle_id === bundles.to.bundle_id;
+    bundles.from && target && bundles.from.bundle_id === target.bundle_id;
   if (same) {
-    const root = bundles.to!.path;
+    const root = target.path;
     const rel = root ? to.file.slice(root.length + 1) : to.file;
     return `/${rel}#${to.sectionId}`;
   }

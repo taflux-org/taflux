@@ -193,18 +193,22 @@ export function assertProfileSchema(
     });
   };
   if (!header.taflux) fail("the header has no `taflux:` block");
+  // biome-ignore lint/style/noNonNullAssertion: fail() throws (its type is never) when the header has no taflux block, just above.
   if (header.taflux!.omitted !== undefined) {
     fail(
       "taflux.omitted is written by the export only, never in the repository",
     );
   }
+  // biome-ignore lint/style/noNonNullAssertion: fail() throws (its type is never) when the header has no taflux block, just above.
   if (header.taflux!.profile !== PROFILE) {
     fail(
+      // biome-ignore lint/style/noNonNullAssertion: fail() throws (its type is never) when the header has no taflux block, just above.
       `taflux.profile must be "${PROFILE}" (got "${String(header.taflux!.profile)}")`,
     );
   }
   // The same rules as the write path (file-defaults.ts), so a hand edit
   // cannot put a value there that no tool would write.
+  // biome-ignore lint/style/noNonNullAssertion: fail() throws (its type is never) when the header has no taflux block, just above.
   const defaults = header.taflux!.defaults;
   if (defaults !== undefined) {
     if (defaults.owner !== undefined && !isOwner(String(defaults.owner))) {
@@ -409,8 +413,10 @@ export function assertSectionStructure(
     if (headings.length > 0) {
       throw new WriteRuleError(
         `structure: the body of "${section.id}" in ${file} contains a level-` +
+          // biome-ignore lint/style/noNonNullAssertion: inside `headings.length > 0`.
           `${headings[0]!.level} heading ("${headings[0]!.title}"). Each heading is ` +
           `its own section — promote it instead of nesting it.`,
+      // biome-ignore lint/style/noNonNullAssertion: inside `headings.length > 0`.
       { reason: "body_nested_heading", params: { section: section.id, file, level: headings[0]!.level, title: headings[0]!.title } },
     );
     }
@@ -567,6 +573,7 @@ export function assertFileInBundle(file: string, bundles: BundleMap): void {
     // One finding travels with its identifier, so the editor can translate
     // it. Several keep the joined English text: picking one identifier
     // would silently drop the others from the translated display.
+    // biome-ignore lint/style/noNonNullAssertion: inside `findings.length > 0`.
     const { message: _first, ...detail } = findings[0]!;
     throw new WriteRuleError(
       findings.map((f) => f.message).join(" "),

@@ -169,9 +169,11 @@ function extractBody(ast: Ast, span: Span): string {
     const n = children[k];
     if (n) bodyNodes.push(n);
   }
-  if (bodyNodes.length === 0) return "";
-  const first = nodeRange(bodyNodes[0]!);
-  const last = nodeRange(bodyNodes[bodyNodes.length - 1]!);
+  const firstNode = bodyNodes[0];
+  const lastNode = bodyNodes.at(-1);
+  if (!firstNode || !lastNode) return "";
+  const first = nodeRange(firstNode);
+  const last = nodeRange(lastNode);
   if (first && last) {
     return ast.source.slice(first[0], last[1]);
   }
@@ -234,6 +236,7 @@ export function normalizeIds(
   const children = [...ast.root.children];
 
   spans.forEach((span, idx) => {
+    // biome-ignore lint/style/noNonNullAssertion: spans and the sections come from the same headings of one source, one entry each, in order; idx is a valid section index here.
     const section = newSections[idx]!;
     if (section.id) return;
     const id = minter.mint(taken);
@@ -334,6 +337,7 @@ export function replaceSectionBody(
   const spans = computeSpans(ast.root);
   const idx = doc.sections.findIndex((s) => s.id === id);
   if (idx < 0) return doc;
+  // biome-ignore lint/style/noNonNullAssertion: spans and the sections come from the same headings of one source, one entry each, in order; idx is a valid section index here.
   const span = spans[idx]!;
 
   const bodyNodes = processor().parse(newBody).children;
@@ -349,6 +353,7 @@ export function replaceSectionBody(
   const fresh: Ast = { root: processor().parse(reserialized), source: reserialized };
 
   const newSections = doc.sections.map((s) => ({ ...s }));
+  // biome-ignore lint/style/noNonNullAssertion: spans and the sections come from the same headings of one source, one entry each, in order; idx is a valid section index here.
   newSections[idx] = { ...newSections[idx]!, body: reslicedBody(fresh, idx) };
   return { ...doc, sections: newSections, _ast: fresh };
 }
@@ -401,8 +406,9 @@ export function noteFingerprint(markdown: string): string {
   const doc = parseDocument(markdown);
   const fm = doc.frontmatter as Record<string, unknown>;
   const taflux = fm.taflux as { sections?: unknown } | undefined;
-  const states = Array.isArray(taflux?.sections)
-    ? (taflux!.sections as { id?: unknown; classification?: unknown }[])
+  const listed = taflux?.sections;
+  const states = Array.isArray(listed)
+    ? (listed as { id?: unknown; classification?: unknown }[])
     : [];
   const classificationOf = (id: string): string => {
     const st = states.find((x) => x?.id === id);
@@ -463,6 +469,7 @@ export function insertSection(
     const spans = computeSpans(ast.root);
     const idx = doc.sections.findIndex((s) => s.id === args.afterId);
     // After the subsections too; otherwise they would be re-parented.
+    // biome-ignore lint/style/noNonNullAssertion: spans and the sections come from the same headings of one source, one entry each, in order; idx is a valid section index here.
     if (idx >= 0) insertAt = subtreeEnd(ast.root, spans[idx]!.headingIndex);
   }
 
@@ -511,6 +518,7 @@ export function setHeading(
   const spans = computeSpans(ast.root);
   const idx = doc.sections.findIndex((s) => s.id === id);
   if (idx < 0) return { doc, levels: [] };
+  // biome-ignore lint/style/noNonNullAssertion: spans and the sections come from the same headings of one source, one entry each, in order; idx is a valid section index here.
   const headingIndex = spans[idx]!.headingIndex;
   // Copies: the levels and the title change on these, not on the caller's
   // nodes (see replaceSectionBody).
@@ -552,6 +560,7 @@ export function setHeading(
     for (const m of moving) {
       const to = m.node.depth + delta;
       if (to < 1 || to > 6) {
+        // biome-ignore lint/style/noNonNullAssertion: m.section counts up from idx over the moving headings, each of them a section of doc.
         const s = doc.sections[m.section]!;
         throw new WriteRuleError(
           `set_heading: moving ${id} to level ${change.level} would put its ` +
@@ -565,6 +574,7 @@ export function setHeading(
       }
     }
     for (const m of moving) {
+      // biome-ignore lint/style/noNonNullAssertion: m.section counts up from idx over the moving headings, each of them a section of doc.
       const s = doc.sections[m.section]!;
       const from = m.node.depth;
       m.node.depth = (from + delta) as Heading["depth"];
@@ -612,6 +622,7 @@ export function removeSection(doc: ParsedDocument, id: string): ParsedDocument {
   const spans = computeSpans(ast.root);
   const idx = doc.sections.findIndex((s) => s.id === id);
   if (idx < 0) return doc;
+  // biome-ignore lint/style/noNonNullAssertion: spans and the sections come from the same headings of one source, one entry each, in order; idx is a valid section index here.
   const span = spans[idx]!;
 
   const before = ast.root.children.slice(0, span.startIdx);
@@ -751,12 +762,13 @@ export function promoteHeadings(
     );
   }
   const headings = findHeadingsInBody(body);
-  if (headings.length === 0) {
+  const firstHeading = headings[0];
+  if (!firstHeading) {
     return { doc: replaceSectionBody(doc, id, body), promoted: [] };
   }
 
   const parentDepth = section.depth;
-  const keep = body.slice(0, headings[0]!.start).replace(/\s+$/, "");
+  const keep = body.slice(0, firstHeading.start).replace(/\s+$/, "");
 
   // Each heading with the text up to the next one.
   const parts = headings.map((h, i) => {
