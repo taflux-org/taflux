@@ -435,12 +435,13 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const bundleRoot = env.TAFLUX_BUNDLE_ROOT?.trim() || undefined;
   // The endpoint of a filtering space without the folder (Schritt 11):
   // recognised by its inbox repository; checked before anything else.
-  const inboxMode = optional("TAFLUX_INBOX_DIR") !== undefined;
+  const inboxDir = optional("TAFLUX_INBOX_DIR");
+  const inboxMode = inboxDir !== undefined;
   const stateDir = optional("TAFLUX_STATE_DIR");
   if (inboxMode) {
     assertInboxEndpointStart({
       bundleRoot,
-      inboxDir: optional("TAFLUX_INBOX_DIR")!,
+      inboxDir,
       stateDir,
       writeOnly: resolveProfile(optional("TAFLUX_PROFILE")).mode === "write_only",
       pgUrl: optional("TAFLUX_PG_URL"),
@@ -469,7 +470,6 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (clientId) config.clientId = clientId;
   const editorBaseUrl = optional("TAFLUX_EDITOR_BASE_URL");
   if (editorBaseUrl) config.editorBaseUrl = editorBaseUrl;
-  const inboxDir = optional("TAFLUX_INBOX_DIR");
   if (inboxDir) config.inboxDir = inboxDir;
   if (inboxMode && stateDir) config.stateDir = stateDir;
   const inboxToken = optional("TAFLUX_INBOX_TOKEN");
@@ -512,7 +512,8 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
  * wiring serves stdio and Streamable HTTP (§6.1, §1).
  */
 export function buildServer(config: Config): McpServer {
-  const folderless = config.stateDir !== undefined;
+  const stateDir = config.stateDir;
+  const folderless = stateDir !== undefined;
   if (folderless && !config.inboxDir) {
     throw new Error(
       "TAFLUX_STATE_DIR is for the endpoint of a filtering space with an " +
@@ -532,7 +533,7 @@ export function buildServer(config: Config): McpServer {
   // Where logs, locks and the count requests go: the knowledge base, or
   // for the endpoint without it its state folder.
   const root = folderless
-    ? new BundleFileSystem(config.stateDir!).rootPath
+    ? new BundleFileSystem(stateDir).rootPath
     : new BundleFileSystem(config.bundleRoot).rootPath;
   // What the tools read: the knowledge base, or without it the metadata
   // in the database (read_write) or nothing at all (write_only).
@@ -563,6 +564,7 @@ export function buildServer(config: Config): McpServer {
   // those of its inbox repository (ctx.inbox).
   const inboxRepo = config.inboxDir ? inboxRepoFor(config.inboxDir, fs) : undefined;
   const git: GitPort = folderless
+    // biome-ignore lint/style/noNonNullAssertion: folderless needs an inbox (checked at the start of buildServer), so inboxRepo is set.
     ? inboxRepo!.git
     : new SystemGit(root, {
         onCommit: (sha) => indexer.changed(sha),
@@ -654,6 +656,7 @@ export function buildServer(config: Config): McpServer {
     bundleRoot: folderless ? root : config.bundleRoot,
     // Shared by every server of this root in this process (one per HTTP
     // session) and, through its lock file, with the other endpoints.
+    // biome-ignore lint/style/noNonNullAssertion: folderless needs an inbox (checked at the start of buildServer), so inboxRepo is set.
     writeLock: writeLockFor(folderless ? inboxRepo!.root : root),
     indexer,
     ...(config.editorBaseUrl ? { editorBaseUrl: config.editorBaseUrl } : {}),
@@ -663,6 +666,7 @@ export function buildServer(config: Config): McpServer {
     ...(config.inboxDir
       ? {
           inbox: {
+            // biome-ignore lint/style/noNonNullAssertion: inside config.inboxDir, so inboxRepo is set.
             repo: inboxRepo!,
             // The inbox's name inside is the trust space; the editor
             // backend files every section under it anyway (takeover.ts).

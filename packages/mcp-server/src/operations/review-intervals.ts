@@ -39,6 +39,7 @@ export function normalizeInterval(raw: string): string | null {
   const v = raw.trim();
   if (v === "") return "";
   const m = INTERVAL.exec(v);
+  // biome-ignore lint/style/noNonNullAssertion: group 2 of INTERVAL is not optional, so a match always has it.
   return m ? `${m[1]}${m[2]!.toUpperCase()}` : null;
 }
 
@@ -93,6 +94,7 @@ export async function setReviewIntervalsOp(
   }
   const next: Vocabulary = { ...vocab, types: new Map(vocab.types) };
   for (const c of changes) {
+    // biome-ignore lint/style/noNonNullAssertion: each change's type was checked to be in vocab.types, and next.types is a copy of it.
     const entry = { ...next.types.get(c.type)! };
     if (c.interval === "") delete entry.default_review_interval;
     else entry.default_review_interval = c.interval;

@@ -81,6 +81,7 @@ export async function main(argv: string[]): Promise<number> {
   };
   const personFlags: string[] = [];
   for (let i = 0; i < rest.length; i++) {
+    // biome-ignore lint/style/noNonNullAssertion: i < rest.length.
     const a = rest[i]!;
     if (a === "--scenario" || a === "--szenario") {
       const name = rest[++i] ?? "";

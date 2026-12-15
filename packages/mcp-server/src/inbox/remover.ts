@@ -40,6 +40,7 @@ export function removerTargetsFromEnv(env: NodeJS.ProcessEnv): RemoverTarget[] {
   for (const [key, value] of Object.entries(env)) {
     const m = /^TAFLUX_INBOX_REMOVE_([A-Z0-9_]+)$/.exec(key);
     if (!m || !value?.trim()) continue;
+    // biome-ignore lint/style/noNonNullAssertion: group 1 of the pattern is not optional, so a match always has it.
     const name = m[1]!.toLowerCase();
     const token = env[`TAFLUX_INBOX_TOKEN_${m[1]}`]?.trim() ?? "";
     if (token.length < 16) {
@@ -152,6 +153,7 @@ export class InboxRemover {
       const [commit, body] = record.trim().split("\x1f");
       if (!commit || !body) continue;
       for (const m of body.matchAll(TRAILER_RE)) {
+        // biome-ignore lint/style/noNonNullAssertion: groups 1 to 3 of TRAILER_RE are not optional, so a match always has them.
         const p: Pending = { name: m[1]!, path: m[2]!, blob: m[3]!, commit };
         if (!this.targets.some((t) => t.name === p.name)) continue;
         this.pending.set(`${p.name}:${p.path} ${p.blob}`, p);

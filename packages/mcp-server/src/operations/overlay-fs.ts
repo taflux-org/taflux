@@ -125,6 +125,7 @@ export async function writeOverlay(
   const paths = [...overlay.changes.keys()];
   const snap = await snapshotPaths(fs, paths);
   for (const [p, text] of overlay.changes) if (text !== null) await fs.writeFile(p, text);
+  // biome-ignore lint/style/noNonNullAssertion: writeOverlay threw at its start when there is a deletion and fs cannot delete.
   for (const [p, text] of overlay.changes) if (text === null) await fs.deleteFile!(p);
   return commitOrRollback(fs, git, paths, message, author, snap);
 }

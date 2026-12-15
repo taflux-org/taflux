@@ -266,21 +266,22 @@ export class Indexer {
   private readonly lockPool: pg.Pool;
 
   constructor(private readonly opts: IndexerOptions) {
-    if (opts.spaces.length === 0) {
+    const first = opts.spaces[0];
+    if (first === undefined) {
       throw new Error("the index service needs at least one space database");
     }
     const script = opts.noteWorkers?.script === undefined ? noteWorkerScript() : opts.noteWorkers.script;
     const count = opts.noteWorkers?.count ?? noteWorkerCount();
     this.notePool = script && count > 0 ? new NotePool(script, count) : undefined;
-    this.lockPool = new pg.Pool({ connectionString: opts.spaces[0]!.url, max: 1 });
+    this.lockPool = new pg.Pool({ connectionString: first.url, max: 1 });
     // A lost idle connection must not end the process (as PostgresVecIndex).
     this.lockPool.on("error", () => undefined);
     this.log = opts.log ?? ((l) => console.error(`[taflux-indexer] ${l}`));
     // The vector cache lives in the most closed space's database; which one
     // that is, the policy says. Until the policy is read, the first
     // configured space is assumed and checked on the first pass.
-    this.embedder = new CachingEmbedder(opts.embedder, opts.spaces[0]!.url);
-    this.edgeCache = new EdgeCache(opts.spaces[0]!.url);
+    this.embedder = new CachingEmbedder(opts.embedder, first.url);
+    this.edgeCache = new EdgeCache(first.url);
     this.targets = opts.spaces.map((config) => ({
       config,
       index: new PostgresVecIndex({
@@ -430,6 +431,7 @@ export class Indexer {
     // (ADR 0067).
     const full: { t: Target; space: TrustSpace }[] = [];
     for (const t of ordered) {
+      // biome-ignore lint/style/noNonNullAssertion: checkSpaces(policy) above throws for a configured space the policy does not declare.
       const space = policy.spaces.find((s) => s.name === t.config.name)!;
       const r = await this.passFor(t, space, tree, head, {
         ...(together ? { defer: (w: () => Promise<void>) => writes.push(w) } : {}),
@@ -657,6 +659,7 @@ export class Indexer {
     // after; then everything.
     let moved: string[] = [];
     if (!structural && effects.includes("bundle")) {
+      // biome-ignore lint/style/noNonNullAssertion: structural is false here, and full (part of structural) is true when marker is null.
       const found = await this.notesWhoseBundleChanged(tree, marker!, bundles, blobs);
       if (found === undefined) structural = true;
       else moved = found;
@@ -739,6 +742,7 @@ export class Indexer {
     if (locate.prepare) {
       await locate.prepare(refsOf.flat());
       notes.forEach((n, i) => {
+        // biome-ignore lint/style/noNonNullAssertion: refsOf gets one entry for each note pushed to notes, in the same order.
         n.edges = resolveEdges(refsOf[i]!, locate);
       });
     }
@@ -782,6 +786,7 @@ export class Indexer {
     // cost 180 000 rows, 6.7 of 8 s at 10 000 notes (ADR 0054, Context).
     const changedIds = structural
       ? new Set<string>()
+      // biome-ignore lint/style/noNonNullAssertion: structural is false here, and full (part of structural) is true when marker is null.
       : await this.idsWhosePlaceChanged(t, tree, marker!, changes, notes, texts, filtering, new Set(moved));
     let retarget: { ids: string[]; edges: EdgeEntry[] } | undefined;
     if (changedIds.size > 0) {
@@ -790,6 +795,7 @@ export class Indexer {
       // directory at this space's marker (ADR 0059): every other note is
       // unchanged since then and points at none of them. Reading every
       // note's edges would cost 1.3 s of a write at 100 000 notes.
+      // biome-ignore lint/style/noNonNullAssertion: changedIds is empty when structural is true; otherwise full is false, and full is true when marker is null.
       const narrowed = await this.notesWithEdgesTo(marker!, [...changedIds]);
       if (narrowed) await need(narrowed);
       const rest = narrowed
@@ -979,10 +985,12 @@ export class Indexer {
           }
           await locate.prepare(refsOf.flat());
           notes.forEach((n, k) => {
+            // biome-ignore lint/style/noNonNullAssertion: refsOf gets one entry for each note pushed to notes, in the same order.
             n.edges = resolveEdges(refsOf[k]!, locate);
           });
           // Counted before Absicherung 1 takes rows out: the counter admits
           // on its own, as `termUsageFor`.
+          // biome-ignore lint/style/noNonNullAssertion: each note was made from an entry of texts, under that entry's path.
           for (const n of notes) x.counter?.add(n, texts.get(n.file)!, 1);
           if (x.filtering) {
             for (const n of notes) {
@@ -1016,15 +1024,19 @@ export class Indexer {
         // the cache), then every space writes at the same time (ADR 0057).
         // `lastStats` holds the last call only: read after each.
         for (const x of live()) {
+          // biome-ignore lint/style/noNonNullAssertion: rowsOf got an entry for every space live when the rows were worked out, and live() only shrinks.
           await x.t.index.warmVectors(rowsOf.get(x.space.name)!.flatMap((n) => n.entries));
           vectors.asked += this.embedder.lastStats.asked;
           vectors.computed += this.embedder.lastStats.computed;
           this.embedder.lastStats = { asked: 0, computed: 0 };
         }
         const writing = live();
+        // biome-ignore lint/style/noNonNullAssertion: a space is live only while it has not failed, and beginFullWrite either set its writer or failed it. rowsOf has an entry for each live space.
         const added = await Promise.allSettled(writing.map((x) => x.writer!.add(rowsOf.get(x.space.name)!)));
         for (let k = 0; k < writing.length; k++) {
+          // biome-ignore lint/style/noNonNullAssertion: Promise.allSettled gives one result per element of the array it was given, in order.
           const a = added[k]!;
+          // biome-ignore lint/style/noNonNullAssertion: Promise.allSettled gives one result per element of the array it was given, in order.
           if (a.status === "rejected") await fail(writing[k]!, a.reason);
         }
         this.embedder.lastStats = { asked: 0, computed: 0 };
@@ -1044,6 +1056,7 @@ export class Indexer {
               ? []
               : undefined
             : await this.metaFilesAt(tree, head);
+          // biome-ignore lint/style/noNonNullAssertion: a space is live only while it has not failed, and beginFullWrite either set its writer or failed it.
           await x.writer!.finish({
             commit: head,
             ...(metaFiles ? { metaFiles } : {}),
@@ -1053,7 +1066,9 @@ export class Indexer {
         }),
       );
       for (let k = 0; k < finishing.length; k++) {
+        // biome-ignore lint/style/noNonNullAssertion: Promise.allSettled gives one result per element of the array it was given, in order.
         const f = finished[k]!;
+        // biome-ignore lint/style/noNonNullAssertion: Promise.allSettled gives one result per element of the array it was given, in order.
         if (f.status === "rejected") await fail(finishing[k]!, f.reason);
       }
     } catch (err) {
@@ -1065,8 +1080,8 @@ export class Indexer {
       await this.storeEdges(x.space.name, [], keep);
       this.forceFull.delete(x.t.config.name);
     }
-    const failed = per.find((x) => x.failed);
-    if (failed) throw failed.failed!.error;
+    const failed = per.find((x) => x.failed)?.failed;
+    if (failed) throw failed.error;
     return per.map((x) => {
       const { refused, ...rest } = x.report;
       return x.filtering ? { ...rest, refused } : rest;
@@ -1100,10 +1115,12 @@ export class Indexer {
     const counter = this.termCounter(space);
     const add = counter.add;
     const stored = p.structural ? undefined : await t.index.termUsage();
-    const noneStored =
+    if (
+      p.structural ||
       !stored ||
-      (stored.counts.length === 0 && (await t.index.hasSections()));
-    if (p.structural || noneStored || p.marker === null) {
+      (stored.counts.length === 0 && (await t.index.hasSections())) ||
+      p.marker === null
+    ) {
       const tree = p.tree;
       for (const rel of (await tree.listFiles(".")).filter(isKnowledgeFile)) {
         const md = p.texts.get(rel) ?? (await tree.readFile(rel));
@@ -1111,7 +1128,7 @@ export class Indexer {
         add(this.rowsFor(rel, md, p.bundles, space, p.locate), md, 1);
       }
     } else {
-      for (const u of stored!.counts) counter.set(u.kind, u.term, u.count);
+      for (const u of stored.counts) counter.set(u.kind, u.term, u.count);
       const before = new GitTreeFileSystem(this.opts.git, p.marker);
       const old = new Set<string>();
       for (const c of p.changes) {
@@ -1124,6 +1141,7 @@ export class Indexer {
         if (md === null) continue;
         add(this.rowsFor(rel, md, p.bundles, space, p.locate), md, -1);
       }
+      // biome-ignore lint/style/noNonNullAssertion: each of p.notes was made from an entry of p.texts, under that entry's path (passFor).
       for (const n of p.notes) add(n, p.texts.get(n.file)!, 1);
     }
     return counter.result();
@@ -1642,9 +1660,9 @@ export class Indexer {
       this.log(`note workers failed, working the notes out here: ${(err as Error).message}`);
       return;
     }
-    for (let i = 0; i < jobs.length; i++) {
+    for (const [i, job] of jobs.entries()) {
       const r = results[i];
-      if (r && !r.error) this.computed.set(jobs[i]!.rel, { md: jobs[i]!.md, result: r });
+      if (r && !r.error) this.computed.set(job.rel, { md: job.md, result: r });
     }
   }
 
@@ -1732,6 +1750,7 @@ export class Indexer {
       }
     }
     const closed = mostClosedSpace(policy).name;
+    // biome-ignore lint/style/noNonNullAssertion: the constructor throws when no space is configured.
     if (this.opts.spaces[0]!.name !== closed) {
       throw new Error(
         `the first configured space must be the most closed one ("${closed}"): ` +
@@ -1848,6 +1867,7 @@ export class Indexer {
       for (const [hit, entries] of all) {
         const visible = new Set((seen.get(hit) ?? []).map((e) => e.other));
         for (const e of entries) {
+          // biome-ignore lint/style/noNonNullAssertion: precedenceFor names the other end as file#section_id.
           if (!visible.has(e.other)) hidden.push(e.other.split("#")[1]!);
         }
       }
@@ -2026,6 +2046,7 @@ export class Indexer {
     const last = new Map((await this.bundleChecks()).map((c) => [c.bundle_id, c.checked_at]));
     const never = units.find((u) => !last.has(u.bundle_id));
     if (never) return { unit: never, units: units.length };
+    // biome-ignore lint/style/noNonNullAssertion: `never` above returns when a unit has no entry in last, and units is not empty.
     const oldest = [...units].sort((a, b) => (last.get(a.bundle_id)! < last.get(b.bundle_id)! ? -1 : 1))[0]!;
     return { unit: oldest, units: units.length };
   }
@@ -2093,6 +2114,7 @@ export class Indexer {
     });
     const report: BundleCheckReport = {
       bundle_id: bundleId,
+      // biome-ignore lint/style/noNonNullAssertion: a bundle id not in knownIds threw TafluxBundleUnknown above.
       path: outside ? "" : headBundles.all().find((b) => b.bundle_id === bundleId)!.path,
       commit: head,
       spaces: [],
@@ -2129,6 +2151,7 @@ export class Indexer {
         if (locate.prepare) {
           await locate.prepare(refsOf.flat());
           notes.forEach((n, i) => {
+            // biome-ignore lint/style/noNonNullAssertion: refsOf gets one entry for each note pushed to notes, in the same order.
             n.edges = resolveEdges(refsOf[i]!, locate);
           });
         }
@@ -2206,6 +2229,7 @@ export class Indexer {
               catalogNoteFor(
                 p,
                 md,
+                // biome-ignore lint/style/noNonNullAssertion: elsewhere keeps only the paths that blobs has.
                 blobs.get(p)!,
                 b ? { path: b.path, bundle_id: b.bundle_id, scope: b.scope ?? "shared" } : null,
                 (line) => this.log(`consistency: ${line}`),
@@ -2407,6 +2431,7 @@ export class Indexer {
       !(await this.hasCommit(marker));
     let changes: ChangedPath[] = [];
     if (!full && marker !== head) {
+      // biome-ignore lint/style/noNonNullAssertion: full is true when marker is null.
       changes = await this.diffSince(marker!, head);
       // Only what changes every note (ADR 0033, 0034): the vocabulary,
       // roles and repo settings change no row of the directory.
@@ -2442,6 +2467,7 @@ export class Indexer {
     // A changed manifest: the notes of that bundle, as in `passFor` (ADR 0055).
     let moved: string[] = [];
     if (bundleChanged) {
+      // biome-ignore lint/style/noNonNullAssertion: bundleChanged is true only when full was false, and full starts true when marker is null.
       const found = await this.notesWhoseBundleChanged(tree, marker!, bundles, blobs);
       if (found === undefined) full = true;
       else moved = found;

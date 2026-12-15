@@ -142,6 +142,7 @@ export function parseInboxSources(value: string | undefined): InboxSource[] {
         `TAFLUX_INBOX_SOURCES: "${part}" is not name=/path (refusing to start)`,
       );
     }
+    // biome-ignore lint/style/noNonNullAssertion: groups 1 and 2 of the pattern are not optional, so a match always has them.
     return { name: m[1]!, source: m[2]! };
   });
 }
@@ -364,7 +365,9 @@ export class InboxTakeover {
     for (const entry of stdout.split("\0")) {
       const m = /^\d+ blob ([0-9a-f]{40,64})\t(.+)$/s.exec(entry);
       if (!m) continue;
+      // biome-ignore lint/style/noNonNullAssertion: group 1 of the pattern is not optional, so a match always has it.
       const blob = m[1]!;
+      // biome-ignore lint/style/noNonNullAssertion: group 2 of the pattern is not optional, so a match always has it.
       const path = m[2]!;
       if (!path.endsWith(".md")) continue;
       const trailer = takeoverTrailer(src.name, path, blob);
@@ -510,13 +513,14 @@ export class InboxTakeover {
     // values are kept when well-formed, else the note is refused.
     if (theirNote.proposal_for !== undefined) {
       if (!validProposal(theirNote)) throw new Error("malformed proposal");
-      note.proposal_for = theirNote.proposal_for!;
-      note.proposal_base = theirNote.proposal_base!;
+      note.proposal_for = theirNote.proposal_for;
+      note.proposal_base = theirNote.proposal_base;
       if (theirNote.proposal_reason)
         note.proposal_reason = theirNote.proposal_reason;
     }
     let after: string | undefined;
     for (const s of sections) {
+      // biome-ignore lint/style/noNonNullAssertion: the loop above threw for a section without a state in quarantine.
       const theirState = getSectionState(theirNote, s.id)!;
       const inserted = insertSection(doc, {
         title: s.title,

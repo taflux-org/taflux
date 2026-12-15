@@ -293,6 +293,7 @@ export function dueCutoff(now: string, intervals: readonly string[]): string {
   let minDays = Number.POSITIVE_INFINITY;
   for (const i of intervals) {
     const m = /^(\d+)\s*([DWMY])$/i.exec(i.trim());
+    // biome-ignore lint/style/noNonNullAssertion: the pattern allows only D, W, M or Y in group 2, and unitDays has each.
     if (m) minDays = Math.min(minDays, Number(m[1]) * unitDays[m[2]!.toUpperCase()]!);
   }
   if (minDays === Number.POSITIVE_INFINITY) return new Date(0).toISOString();

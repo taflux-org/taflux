@@ -100,6 +100,7 @@ export class DbMetaFileSystem implements FileSystemPort {
   async termUsage(): Promise<Map<string, number> | undefined> {
     try {
       await this.current();
+      // biome-ignore lint/style/noNonNullAssertion: current() creates the pool before it reads, or throws.
       const res = await this.pool!.query<{ kind: string; term: string; count: number }>(
         "SELECT kind, term, count FROM term_usage",
       );
@@ -152,8 +153,8 @@ export function assertInboxEndpointStart(opts: {
         "it has its inbox (TAFLUX_INBOX_DIR) and its state (TAFLUX_STATE_DIR).",
     );
   }
-  if (!opts.stateDir) refuse("TAFLUX_STATE_DIR is not set.");
-  for (const dir of [opts.inboxDir, opts.stateDir!]) {
+  const stateDir = opts.stateDir || refuse("TAFLUX_STATE_DIR is not set.");
+  for (const dir of [opts.inboxDir, stateDir]) {
     if (looksLikeMainRepo(dir)) {
       refuse(`${dir} holds schema/ or a bundle manifest: the knowledge base.`);
     }

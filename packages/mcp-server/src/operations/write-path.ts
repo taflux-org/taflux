@@ -270,8 +270,10 @@ export async function finalizeWrite(
       ...(meta.confirming ? { confirming: true } : {}),
       ...(meta.internalRun ? { internalRun: true } : {}),
       ...(meta.approving ? { approving: true } : {}),
+      // biome-ignore lint/style/noNonNullAssertion: verifierActor() reads the environment; the same call just before returned a value.
       ...(meta.approving && verifierActor() ? { approver: verifierActor()! } : {}),
       ...(meta.settling ? { settling: true } : {}),
+      // biome-ignore lint/style/noNonNullAssertion: verifierActor() reads the environment; the same call just before returned a value.
       ...(meta.settling && verifierActor() ? { settler: verifierActor()! } : {}),
       ...(meta.carried ? { carried: meta.carried } : {}),
       ...(person ? { person } : {}),
@@ -340,8 +342,10 @@ export async function composeExtraNote(
       actor: meta.actor,
       ...(meta.internalRun ? { internalRun: true } : {}),
       ...(meta.approving ? { approving: true } : {}),
+      // biome-ignore lint/style/noNonNullAssertion: verifierActor() reads the environment; the same call just before returned a value.
       ...(meta.approving && verifierActor() ? { approver: verifierActor()! } : {}),
       ...(meta.settling ? { settling: true } : {}),
+      // biome-ignore lint/style/noNonNullAssertion: verifierActor() reads the environment; the same call just before returned a value.
       ...(meta.settling && verifierActor() ? { settler: verifierActor()! } : {}),
       ...(person ? { person } : {}),
     },

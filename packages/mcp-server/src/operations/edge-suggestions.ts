@@ -217,6 +217,7 @@ async function settledLine(
 ): Promise<SettledLine> {
   const policy = await policyOf(deps.fs);
   const since = new Date(now.getTime() - (policy?.list_days ?? 30) * DAY).toISOString();
+  // biome-ignore lint/style/noNonNullAssertion: both callers use deps.log right away, so it is set.
   const suggested = openSuggestions(await deps.log!.read(since), since).get(
     suggestionKey(args.from_section_id, args.to_section_id, args.rel),
   )!;
@@ -316,6 +317,7 @@ export async function acceptSuggestionsOp(
   );
   // After the commit: a crash in between leaves the suggestions listed,
   // and accepting them again finds the edges confirmed and writes nothing.
+  // biome-ignore lint/style/noNonNullAssertion: every key passed the check of deps.log in the loop above, and keys is not empty.
   for (const k of keys) await deps.log!.append(await settledLine(deps, k, "accepted", now));
   return { commit, accepted: keys.length };
 }
@@ -443,6 +445,7 @@ export async function setPolicyOp(
   const text = serializeEdgeSuggestionPolicy(checkedLists(policy, map));
   let written: EdgeSuggestionPolicy;
   try {
+    // biome-ignore lint/style/noNonNullAssertion: text is a string, and only a missing text gives null.
     written = parseEdgeSuggestionPolicy(text)!;
   } catch (err) {
     throw invalid(String((err as Error).message));

@@ -149,6 +149,7 @@ export function registerEdgeSuggestionTools(reg: RegisterTool, ctx: ToolContext)
         const r = fail(err);
         if (err instanceof AcceptRefused) {
           r.structuredContent.failed = err.failed.map((f) => ({
+            // biome-ignore lint/style/noNonNullAssertion: f.index is the position of the failed suggestion in args.suggestions.
             ...args.suggestions[f.index]!,
             reason: f.reason,
             ...(f.params ? { params: f.params } : {}),

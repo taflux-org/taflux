@@ -123,7 +123,9 @@ export function registerOverviewTools(
                       `${b.may_confirm ? "" : "not "}confirm`
                     : "") +
                   (checks.get(b.bundle_id)
+                    // biome-ignore lint/style/noNonNullAssertion: inside checks.get(b.bundle_id) being set.
                     ? ` · checked ${checks.get(b.bundle_id)!.checked_at.slice(0, 10)}: ` +
+                      // biome-ignore lint/style/noNonNullAssertion: inside checks.get(b.bundle_id) being set.
                       `${checks.get(b.bundle_id)!.differing} note(s) differed`
                     : ""),
               )

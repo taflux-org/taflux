@@ -70,6 +70,7 @@ export function summarizeNote(text: string): NoteSummary {
     .sections.filter((s) => (s.edges ?? []).length > 0)
     .map((s) => ({
       id: s.id,
+      // biome-ignore lint/style/noNonNullAssertion: the filter above keeps only sections with edges.
       edges: s.edges!.map((e) => ({ type: e.type, to: e.to })),
     }));
   return {

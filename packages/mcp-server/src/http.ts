@@ -695,6 +695,7 @@ function registerTransferRoutes(
   config: HttpServerConfig,
   indexServiceMay: (authorization: string | undefined) => boolean,
 ): void {
+  // biome-ignore lint/style/noNonNullAssertion: called only in the branch of the inbox, where config.inboxDir is set.
   const inboxDir = config.inboxDir!;
   if (config.inboxFetchToken !== undefined) {
     const editorMay = bearerMatcher(

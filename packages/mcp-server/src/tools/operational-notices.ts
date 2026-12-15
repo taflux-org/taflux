@@ -152,6 +152,7 @@ async function reportText(notices: OperationalNoticeSummary[], withPaths: boolea
   if (notices.length === 0) lines.push("No operational notices in the last 90 days.");
   for (const n of notices) {
     lines.push(
+      // biome-ignore lint/style/noNonNullAssertion: a notice that is not open was marked done, so it has done_at.
       `${n.reason} [${n.severity}${n.open ? "" : `, marked done ${n.done_at!.slice(0, 16)}`}]`,
       `  ${REPORT_TEXT[n.reason]}`,
       `  ${n.count} time(s), first ${n.first_at.slice(0, 16)}, last ${n.last_at.slice(0, 16)}`,

@@ -536,6 +536,7 @@ export class Suggester {
     }
     const quietMs = policy.quiet_minutes * 60_000;
     const due = ids.filter(
+      // biome-ignore lint/style/noNonNullAssertion: ids are the keys of state.pending.
       (id) => now.getTime() - new Date(state.pending[id]!.since).getTime() >= quietMs,
     );
     if (due.length === 0) return;
@@ -546,6 +547,7 @@ export class Suggester {
     const since = new Date(now.getTime() - policy.list_days * DAY).toISOString();
     const perBundle = new Map<string, number>();
     for (const id of due) {
+      // biome-ignore lint/style/noNonNullAssertion: due is taken from ids, the keys of state.pending.
       const entry = state.pending[id]!;
       const file = entry.file;
       delete state.pending[id];

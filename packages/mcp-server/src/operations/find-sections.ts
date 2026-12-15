@@ -417,6 +417,7 @@ export function reviewable(
   const areas = new Set(
     bundleMap
       .all()
+      // biome-ignore lint/style/noNonNullAssertion: the length is checked to be 1 just before.
       .filter((b) => b.readers.length === 1 && isPersonEntry(b.readers[0]!))
       .map((b) => b.bundle_id),
   );
@@ -525,6 +526,7 @@ export async function findSectionsOp(
       if (byMeaning && deps.meaningArms) {
         try {
           const mixed = await mixedByMeaning(lists.store, deps.meaningArms, deps.meaningLayout ?? DEFAULT_MEANING_LAYOUT, {
+            // biome-ignore lint/style/noNonNullAssertion: byMeaning needs words.length > 0, and words comes from args.words.
             words: args.words!.join(" "),
             filtersOf,
             narrowed: Object.keys(f).length > 0 || args.except !== undefined,
@@ -545,7 +547,9 @@ export async function findSectionsOp(
         }
       } else if (byMeaning) {
         try {
+          // biome-ignore lint/style/noNonNullAssertion: byMeaning needs deps.meaning or deps.meaningArms, and this is the branch without deps.meaningArms.
           const ranked = await rankedByMeaning(lists.store, deps.meaning!, {
+            // biome-ignore lint/style/noNonNullAssertion: byMeaning needs words.length > 0, and words comes from args.words.
             words: args.words!.join(" "),
             filtersOf,
             narrowed: Object.keys(f).length > 0 || args.except !== undefined,

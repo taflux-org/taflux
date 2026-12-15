@@ -104,6 +104,7 @@ async function sectionAt(fs: FileSystemPort, file: string, id: string): Promise<
     body: s.body,
     classification: state?.classification ?? "secret",
     validity: state?.validity ?? "current",
+    // biome-ignore lint/style/noNonNullAssertion: getSection found the section just above in the same view, so fingerprintIn finds it too.
     fingerprint: fingerprintIn(doc, note, id)!,
     ...(b ? { bundleId: b.bundle_id, bundlePath: b.path } : {}),
   };
@@ -243,6 +244,7 @@ export async function requestExceptionOp(
   );
   await assertPairConsistent(fs, bundles, index, vocab, exception, args.file, args.section_id, t.file, t.id);
 
+  // biome-ignore lint/style/noNonNullAssertion: getSection found the section above, and after normalizeIds every section has an id, so addressableView keeps it.
   const s = fingerprintIn(doc, previous, args.section_id)!;
   const requested: ApprovalStamp = { by, at: nowIso(), s, t: t.fingerprint };
   const edge: Edge = {
@@ -381,6 +383,7 @@ export async function listExceptionRequestsOp(
         if (!far.file || !view.mayReadFile(far.file)) continue;
         const t = await sectionAt(fs, far.file, ref.sectionId);
         if (t?.validity !== "current") continue;
+        // biome-ignore lint/style/noNonNullAssertion: sec is one of the sections of addressableView(doc).
         const s = fingerprintIn(doc, note, sec.id)!;
         const status = exceptionStatus(e.approval, { s, t: t.fingerprint }) as Exclude<
           ExceptionStatus,
@@ -412,8 +415,11 @@ export async function listExceptionRequestsOp(
     }
   }
   // Waiting first (asked for, then lapsed), then the decided ones.
-  const rank: Record<string, number> = { requested: 0, lapsed: 1, rejected: 2, approved: 3 };
-  items.sort((a, b) => rank[a.status]! - rank[b.status]! || a.exception.localeCompare(b.exception));
+  const rank = { requested: 0, lapsed: 1, rejected: 2, approved: 3 } satisfies Record<
+    ExceptionRequestView["status"],
+    number
+  >;
+  items.sort((a, b) => rank[a.status] - rank[b.status] || a.exception.localeCompare(b.exception));
   const waiting = items.filter((i) => i.status === "requested" || i.status === "lapsed").length;
   if (ctx.countOnly) return { items: [], waiting };
   await ctx.onShown?.(items.map((i) => ({ exception: i.exception, target: i.target })));
@@ -503,7 +509,7 @@ export async function decideExceptionOp(
     throw new WriteRuleError("both sections must be current", { reason: "exception_not_current" });
   }
   if (across && (state.classification ?? "secret") === "secret") throw missing();
-  const s = fingerprintIn(doc, previous, sRef.sectionId)!;
+  const s = fingerprintIn(doc, previous, sRef.sectionId);
   if (args.seen_s !== s || args.seen_t !== t.fingerprint) {
     throw new WriteRuleError(
       "the exception or the rule has changed since you saw it; look at it again",
@@ -531,6 +537,7 @@ export async function decideExceptionOp(
     const rejected: RejectionStamp = { by, at: nowIso(), note: reason };
     next = { ...next, rejected };
   }
+  // biome-ignore lint/style/noNonNullAssertion: edge was found in state.edges above.
   const edges = state.edges!.map((e) => (e === edge ? { ...e, approval: next } : e));
   const after = upsertSectionState(previous, { ...state, edges });
   const { commit } = await finalizeWrite(

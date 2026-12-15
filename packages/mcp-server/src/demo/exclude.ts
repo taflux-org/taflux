@@ -43,6 +43,7 @@ function placeholders(step: Step): string[] {
     step.kind === "note" || step.kind === "section" || step.kind === "write"
       ? step.body
       : "";
+  // biome-ignore lint/style/noNonNullAssertion: group 1 of the pattern is not optional, so a match always has it.
   return [...body.matchAll(/\{\{([^}]+)\}\}/g)].map((m) => m[1]!.trim());
 }
 

@@ -404,8 +404,8 @@ git_author: name
 ---
 
 ${single ? singlePersonRepoText(single) : REPO_TEXT_FIRM}`,
-    "schema/vocabulary.md": KGI_SCAFFOLD["schema/vocabulary.md"]!,
-    "schema/trust-spaces.md": KGI_SCAFFOLD["schema/trust-spaces.md"]!,
+    "schema/vocabulary.md": KGI_SCAFFOLD["schema/vocabulary.md"],
+    "schema/trust-spaces.md": KGI_SCAFFOLD["schema/trust-spaces.md"],
     "schema/roles.md": `---
 type: schema
 groups:

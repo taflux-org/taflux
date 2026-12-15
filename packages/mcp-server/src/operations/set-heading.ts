@@ -76,10 +76,12 @@ function parentsOf(doc: ParsedDocument): Map<string, string | null> {
   const stack: { id: string; depth: number }[] = [];
   for (const s of listSections(doc)) {
     if (!s.id) continue;
-    while (stack.length > 0 && stack[stack.length - 1]!.depth >= s.depth) {
+    let top = stack.at(-1);
+    while (top !== undefined && top.depth >= s.depth) {
       stack.pop();
+      top = stack.at(-1);
     }
-    out.set(s.id, stack.length > 0 ? stack[stack.length - 1]!.id : null);
+    out.set(s.id, top !== undefined ? top.id : null);
     stack.push({ id: s.id, depth: s.depth });
   }
   return out;
@@ -140,9 +142,12 @@ export async function setHeadingOp(
   }
 
   const { doc: nextDoc, levels } = setHeading(doc, args.section_id, {
+    // biome-ignore lint/style/noNonNullAssertion: titleChanges is false when args.title is undefined.
     ...(titleChanges ? { title: args.title! } : {}),
+    // biome-ignore lint/style/noNonNullAssertion: levelChanges is false when args.level is undefined.
     ...(levelChanges ? { level: args.level! } : {}),
   });
+  // biome-ignore lint/style/noNonNullAssertion: setHeading keeps the section's id, and it was found above.
   const after = getSection(nextDoc, args.section_id)!;
 
   // Who gets a new parent: compare before and after for every section.
@@ -235,6 +240,7 @@ export async function setHeadingOp(
         }
       : null,
     commit,
+    // biome-ignore lint/style/noNonNullAssertion: the commit gate refuses a section without a state line, so the written file has one for it.
     state: getSectionState(noteStateOf(written), args.section_id)!,
   };
 }

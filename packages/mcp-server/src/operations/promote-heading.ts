@@ -71,6 +71,7 @@ export async function promoteHeadingsOp(
   // what someone else wrote there.
   if (
     args.base_body !== undefined &&
+    // biome-ignore lint/style/noNonNullAssertion: the section was found in doc above.
     !sameSectionText(args.base_body, getSection(doc, args.section_id)!.body)
   ) {
     throw new SectionChangedError(args.file, args.section_id);

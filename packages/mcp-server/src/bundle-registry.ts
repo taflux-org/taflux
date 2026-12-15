@@ -283,7 +283,7 @@ async function summariesOfFolder(
   const inUse = new Set<string>();
   for (const [file, hash] of [...hashes].sort((a, b) => a[0].localeCompare(b[0]))) {
     const got = await store.get(bundleId, hash, async () =>
-      opts.pending?.has(file) ? opts.pending.get(file)! : fs.readFile(file),
+      opts.pending?.get(file) ?? fs.readFile(file),
     );
     // Gone from the disk (moved, deleted in this write): not listed.
     if (got === null) {
@@ -427,6 +427,7 @@ export async function regenerateDerived(
   const store = opts.store ?? (await SummaryStore.forFs(fs));
   const wanted: string[] = [];
   for (const [ns, paths] of byBundle) {
+    // biome-ignore lint/style/noNonNullAssertion: byBundle is keyed by bundlePathOf, which names a bundle of the same map.
     const bundle = bundles.byPath(ns)!;
     if (opts.onlyPending && opts.pending && (await unchangedForDerived(fs, ns, bundle.bundle_id, paths, opts.pending, store))) {
       continue;

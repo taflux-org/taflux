@@ -60,16 +60,6 @@
   },
   "overrides": [
     {
-      // Not yet: noNonNullAssertion in these folders (209 and 1 places). Each `!` there is looked at: rewritten where that needs no
-      // new check, otherwise kept with a biome-ignore that gives its reason
-      // (ADR 0091).
-      "includes": [
-        "packages/mcp-server/src/**",
-        "packages/mcp-server/scripts/**"
-      ],
-      "linter": { "rules": { "style": { "noNonNullAssertion": "off" } } }
-    },
-    {
       // Tests only. These rules guard against a value that may be missing.
       // In a test a missing value is a failure: `x!.y` and `(x?.y as T).z`
       // then throw, and the test is red, which is what it should be. The

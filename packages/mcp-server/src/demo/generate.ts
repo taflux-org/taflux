@@ -212,6 +212,7 @@ async function play(root: string, scenario: Scenario): Promise<DemoResult> {
   const expand = async (text: string, fromFile?: string): Promise<string> => {
     let out = text;
     for (const m of text.matchAll(/\{\{([^}]+)\}\}/g)) {
+      // biome-ignore lint/style/noNonNullAssertion: group 1 of the pattern is not optional, so a match always has it.
       const raw = m[1]!;
       if (raw.startsWith("/") && fromFile) {
         const l = loc(raw.slice(1));
@@ -256,6 +257,7 @@ async function play(root: string, scenario: Scenario): Promise<DemoResult> {
         return 0;
 
       case "note": {
+        // biome-ignore lint/style/noNonNullAssertion: the demo content puts every note in one of BUNDLES.
         const bundle = Object.values(BUNDLES).find((b) =>
           step.file.startsWith(`${b.path}/`),
         )!;
@@ -333,6 +335,7 @@ async function play(root: string, scenario: Scenario): Promise<DemoResult> {
       }
 
       case "import": {
+        // biome-ignore lint/style/noNonNullAssertion: the demo content puts every note in one of BUNDLES.
         const bundle = Object.values(BUNDLES).find((b) =>
           step.file.startsWith(`${b.path}/`),
         )!;

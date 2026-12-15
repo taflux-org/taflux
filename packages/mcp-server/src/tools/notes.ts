@@ -268,6 +268,7 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
         const inArea =
           holder !== undefined &&
           holder.readers.length === 1 &&
+          // biome-ignore lint/style/noNonNullAssertion: the length is checked to be 1 just before.
           isPersonEntry(holder.readers[0]!);
         const review: ReviewItem[] = [];
         for (const [id, f] of inArea ? [] : reviewFactsOfFile(md)) {

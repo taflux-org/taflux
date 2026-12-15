@@ -691,6 +691,7 @@ export function registerAdministrationTools(
     async () => {
       try {
         const lastSignIns = ctx.signInActivity
+          // biome-ignore lint/style/noNonNullAssertion: inside ctx.signInActivity; the callback only reads it again.
           ? () => ctx.signInActivity!.lastSignIns()
           : undefined;
         const result = await listUnusedAreasOp(ctx.fs, lastSignIns);
