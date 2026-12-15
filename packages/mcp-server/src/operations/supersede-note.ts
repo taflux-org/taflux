@@ -375,6 +375,7 @@ export async function supersedeNoteOp(
       );
       out = {
         ...out,
+        // biome-ignore lint/style/noNonNullAssertion: pointBack is false when supersedes is undefined.
         edges: addEdge(out.edges, supersedes!, back, "confirmed"),
       };
     }

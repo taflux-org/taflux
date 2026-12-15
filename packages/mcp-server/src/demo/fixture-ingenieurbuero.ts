@@ -211,7 +211,7 @@ function manifest(b: KgiBundle): string {
   return `${lines.join("\n")}\n`;
 }
 
-export const KGI_SCAFFOLD: Record<string, string> = {
+export const KGI_SCAFFOLD = {
   ".gitignore": ".taflux/\n",
   "schema/repo.md": `---
 type: schema
@@ -329,7 +329,7 @@ Mitglieder stehen hier keine: Wer in welcher Gruppe ist, sagt die Anmeldung.
       manifest(b),
     ]),
   ),
-};
+} satisfies Record<string, string>;
 
 const B = KGI_BUNDLES;
 

@@ -258,6 +258,7 @@ export async function main(argv: string[]): Promise<number> {
           file: bundle.path ? `${bundle.path}/${f.file}` : f.file,
           title: titleOfMarkdown(f.file, f.markdown),
           ...(descriptionOfMarkdown(f.markdown)
+            // biome-ignore lint/style/noNonNullAssertion: descriptionOfMarkdown depends on the text only; the same call just before returned a value.
             ? { description: descriptionOfMarkdown(f.markdown)! }
             : {}),
         })),

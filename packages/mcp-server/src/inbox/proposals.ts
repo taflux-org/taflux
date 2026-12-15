@@ -51,7 +51,9 @@ export function bodyHash(body: string): string {
 }
 
 /** Whether header values of a proposal are well-formed (also at takeover). */
-export function validProposal(n: NoteState): boolean {
+export function validProposal(
+  n: NoteState,
+): n is NoteState & { proposal_for: string; proposal_base: string } {
   return (
     typeof n.proposal_for === "string" &&
     REF_RE.test(n.proposal_for) &&
@@ -186,7 +188,7 @@ export async function applyProposalOp(
   }
   const [section] = listSections(pdoc);
   if (!section) throw new SectionNotFoundError(proposalFile, "", []);
-  const [file, sectionId] = pnote.proposal_for!.split("#") as [string, string];
+  const [file, sectionId] = pnote.proposal_for.split("#") as [string, string];
   if (file !== targetFile) {
     // The decision point checked the person's rights on target_file.
     throw new SectionNotFoundError(targetFile, sectionId, []);
@@ -216,7 +218,7 @@ export async function applyProposalOp(
     author,
   );
   return {
-    target: pnote.proposal_for!,
+    target: pnote.proposal_for,
     commit: written.commit,
     removed: proposalFile,
   };

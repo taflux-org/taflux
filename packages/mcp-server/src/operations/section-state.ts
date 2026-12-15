@@ -317,6 +317,7 @@ export async function confirmSectionOp(
   const confirmed = confirmSection(note, args.section_id, actor, {
     by: operator,
     at,
+    // biome-ignore lint/style/noNonNullAssertion: loadForStateWrite throws when the section is not in doc.
     body: getSection(doc, args.section_id)!.body,
     ...(args.seen_classification !== undefined
       ? { seenClassification: args.seen_classification }
@@ -364,6 +365,7 @@ export async function confirmSectionOp(
     { actor, previous: note, confirming: true },
   );
 
+  // biome-ignore lint/style/noNonNullAssertion: confirmSection keeps the state of the section it confirms.
   const state = getSectionState(confirmed, args.section_id)!;
   const stamped =
     state.classification_confirmed_at !== before?.classification_confirmed_at
@@ -377,6 +379,7 @@ export async function confirmSectionOp(
     state,
     derived: derivedOf(
       state,
+      // biome-ignore lint/style/noNonNullAssertion: the commit gate wrote this section, so the written file has it.
       getSection(written, args.section_id)!.body,
       noteStateOf(written),
       written.frontmatter.type as string | undefined,
@@ -432,6 +435,7 @@ async function settleIncomingProposals(
       if (!(await isConfirmedIn(store, rel, s.id))) continue;
       note = upsertSectionState(note, {
         ...s,
+        // biome-ignore lint/style/noNonNullAssertion: only a section with an edge to settle comes here.
         edges: s.edges!.map((e) =>
           settling(e) ? { ...e, state: "confirmed" as const } : e,
         ),
@@ -568,6 +572,7 @@ function stateResult(
 ): SetStateResult {
   const written = parseDocument(markdown);
   const note = noteStateOf(written);
+  // biome-ignore lint/style/noNonNullAssertion: the commit gate refuses a section without a state line, so the written file has one for it.
   const state = getSectionState(note, sectionId)!;
   return {
     file,
@@ -576,6 +581,7 @@ function stateResult(
     state,
     derived: derivedOf(
       state,
+      // biome-ignore lint/style/noNonNullAssertion: the state above was found for this section, and the commit gate keeps state lines and sections together.
       getSection(written, sectionId)!.body,
       note,
       written.frontmatter.type as string | undefined,

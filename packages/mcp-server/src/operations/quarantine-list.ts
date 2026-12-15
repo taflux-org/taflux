@@ -102,7 +102,7 @@ export async function listQuarantineOp(
     const note = noteStateOf(doc);
     const ns = bundles.bundlePathOf(rel);
     const proposal = validProposal(note)
-      ? await proposalTarget(fs, note.proposal_for!, note.proposal_base!)
+      ? await proposalTarget(fs, note.proposal_for, note.proposal_base)
       : undefined;
 
     for (const section of listSections(doc)) {
@@ -126,6 +126,7 @@ export async function listQuarantineOp(
         ...(ns !== null ? { bundle: ns } : {}),
         ...(proposal
           ? {
+              // biome-ignore lint/style/noNonNullAssertion: proposal is set only when validProposal(note) holds, and that needs proposal_for.
               proposal_for: note.proposal_for!,
               ...(note.proposal_reason
                 ? { proposal_reason: note.proposal_reason }

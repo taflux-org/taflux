@@ -229,6 +229,7 @@ export async function noteContextOp(
   const mentionsOf = (src: { file: string; id: string; title: string; body: string }): void => {
     const seen = new Set<string>();
     for (const m of src.body.matchAll(LINK_TARGET)) {
+      // biome-ignore lint/style/noNonNullAssertion: group 1 of LINK_TARGET is not optional, so a match always has it.
       const to = m[1]!;
       if (to === src.id || seen.has(to)) continue;
       seen.add(to);
@@ -296,6 +297,7 @@ export async function noteContextOp(
         });
       }
       if (list.some((r) => r.kind === "reference")) {
+        // biome-ignore lint/style/noNonNullAssertion: list.some found an entry, so list is not empty.
         const r = list[0]!;
         mentionsOf({ file: path, id: srcId, title: r.src_title, body: r.src_body });
       }

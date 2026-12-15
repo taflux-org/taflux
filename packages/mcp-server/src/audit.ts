@@ -343,6 +343,7 @@ export class FilePersonAuditLog implements PersonAuditPort {
     const dir = join(this.root, PERSON_AUDIT_DIR);
     for (const name of await readdir(dir)) {
       const m = /^(\d{4}-\d{2}-\d{2})\.jsonl$/.exec(name);
+      // biome-ignore lint/style/noNonNullAssertion: group 1 of the pattern is not optional, so a match always has it.
       if (m && m[1]! < cutoff) await rm(join(dir, name), { force: true });
     }
   }

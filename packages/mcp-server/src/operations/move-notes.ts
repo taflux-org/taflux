@@ -102,7 +102,8 @@ export async function moveNotesOp(
     from: normalizeBundlePath(m.from),
     to: normalizeBundlePath(m.to),
   }));
-  if (moves.length === 0 || moves.length > MAX_MOVES) {
+  const first = moves[0];
+  if (first === undefined || moves.length > MAX_MOVES) {
     throw new WriteRuleError(
       `give between 1 and ${MAX_MOVES} notes to move`,
       { reason: "move_notes_empty", params: { max: MAX_MOVES } },
@@ -118,7 +119,7 @@ export async function moveNotesOp(
 
   // 1. Each move alone: the rules that do not depend on the others. Its
   // own step before anything is worked out, so a test reaches each rule.
-  const owner = bundles.bundleOf(moves[0]!.from)?.bundle_id;
+  const owner = bundles.bundleOf(first.from)?.bundle_id;
   const froms = new Set<string>();
   const tos = new Set<string>();
   for (const m of moves) {
@@ -181,6 +182,7 @@ export async function moveNotesOp(
         if (retarget.blocked.length > 0) {
           throw referencedError(m.from, dirOf(m.to), retarget.blocked, rights.mayRead);
         }
+        // biome-ignore lint/style/noNonNullAssertion: step 1 found every note to move in fs, and no two moves share a note (assertMoveAdmitted).
         const text = (await overlay.readFile(m.from))!;
         const doc = parseForWrite(text, m.from);
         const state = noteStateOf(doc);
@@ -263,7 +265,7 @@ export async function moveNotesOp(
     author,
     overlay,
     `taflux: move_notes ${moves.length} note(s)` +
-      (moves.length === 1 ? ` ${moves[0]!.from} -> ${moves[0]!.to}` : ""),
+      (moves.length === 1 ? ` ${first.from} -> ${first.to}` : ""),
   );
   return {
     dry_run: false,

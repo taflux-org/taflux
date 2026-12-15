@@ -106,6 +106,7 @@ function commentFields(
   const m = /^<!--(.*)-->$/.exec(line.trim());
   if (!m) return {};
   const out: Record<string, string> = {};
+  // biome-ignore lint/style/noNonNullAssertion: group 1 of the comment pattern is not optional, so a match always has it.
   for (const part of m[1]!.split(";")) {
     if (!part.trim()) continue;
     const i = part.indexOf(":");
@@ -165,6 +166,7 @@ export function parseDemoNote(text: string, file: string): ContentNote {
   };
 
   for (let i = end + 1; i < lines.length; i++) {
+    // biome-ignore lint/style/noNonNullAssertion: i < lines.length.
     const line = lines[i]!;
     const n = i + 1;
     const h = /^(#{1,6})\s+(.*\S)\s*$/.exec(line);
@@ -173,11 +175,13 @@ export function parseDemoNote(text: string, file: string): ContentNote {
       else if (line.trim()) fail(file, n, "text before the first section");
       continue;
     }
+    // biome-ignore lint/style/noNonNullAssertion: group 1 of the heading pattern is not optional, so a match always has it.
     const depth = h[1]!.length;
     if (depth === 1) {
       if (noteTitle !== undefined || sections.length || cur) {
         fail(file, n, "the note title (#) comes once, before the sections");
       }
+      // biome-ignore lint/style/noNonNullAssertion: group 2 of the heading pattern is not optional, so a match always has it.
       noteTitle = h[2]!;
       continue;
     }
@@ -188,10 +192,11 @@ export function parseDemoNote(text: string, file: string): ContentNote {
     }
     // The optional comment directly under the heading.
     let j = i + 1;
-    while (j < lines.length && lines[j]!.trim() === "") j++;
+    while (lines[j]?.trim() === "") j++;
+    const next = lines[j];
     const fields =
-      j < lines.length && lines[j]!.trim().startsWith("<!--")
-        ? commentFields(lines[j]!, file, j + 1)
+      next?.trim().startsWith("<!--")
+        ? commentFields(next, file, j + 1)
         : {};
     if (Object.keys(fields).length) i = j;
     const confirmed: ContentSection["confirmed"] = [];
@@ -207,14 +212,16 @@ export function parseDemoNote(text: string, file: string): ContentNote {
       confirmed.push({ by: cby ?? "", at: dateOf(cat, file, n, "confirmed") });
     }
     for (let k = 1; k < confirmed.length; k++) {
+      // biome-ignore lint/style/noNonNullAssertion: 1 <= k < confirmed.length.
       if (confirmed[k]!.at < confirmed[k - 1]!.at) {
         fail(file, n, "confirmations go from old to new");
       }
     }
-    cur = {
+    const section: ContentSection & { lines: string[] } = {
       key:
         fields.key ??
         (sections.length === 0 ? key : `${key}.${sections.length + 1}`),
+      // biome-ignore lint/style/noNonNullAssertion: group 2 of the heading pattern is not optional, so a match always has it.
       title: h[2]!,
       depth: depth as 2 | 3,
       body: "",
@@ -233,24 +240,28 @@ export function parseDemoNote(text: string, file: string): ContentNote {
       line: n,
       lines: [],
     };
+    cur = section;
     // A confirmation from the frontmatter holds for a section from the day
     // the section exists; one written later is confirmed by the later
     // entries only. Its own comment line is taken as written (and checked).
     if (!ownConfirmed) {
-      cur.confirmed = cur.confirmed.filter((c) => c.at >= cur!.created);
+      section.confirmed = section.confirmed.filter((c) => c.at >= section.created);
     }
   }
   close();
   if (noteTitle === undefined) fail(file, end + 2, "the note has no title (#)");
-  if (sections.length === 0) fail(file, end + 2, "the note has no section (##)");
-  if (sections[0]!.depth !== 2) fail(file, sections[0]!.line, "the first section is a ##");
-  if (sections[0]!.created !== created) {
-    fail(file, sections[0]!.line, "the first section is created with the note");
+  const first = sections[0];
+  if (first === undefined) fail(file, end + 2, "the note has no section (##)");
+  if (first.depth !== 2) fail(file, first.line, "the first section is a ##");
+  if (first.created !== created) {
+    fail(file, first.line, "the first section is created with the note");
   }
   for (let k = 1; k < sections.length; k++) {
     // Sections are written in file order; a later one written earlier
     // would need a place that does not exist yet.
+    // biome-ignore lint/style/noNonNullAssertion: 1 <= k < sections.length.
     if (sections[k]!.created < sections[k - 1]!.created) {
+      // biome-ignore lint/style/noNonNullAssertion: k < sections.length.
       fail(file, sections[k]!.line, "created earlier than the section before it");
     }
   }
@@ -259,11 +270,12 @@ export function parseDemoNote(text: string, file: string): ContentNote {
       fail(file, s.line, "confirmed before it was written");
     }
   }
-  if (blind && sections.length > 1) {
-    fail(file, sections[1]!.line, "a blind note has one section");
+  const second = sections[1];
+  if (blind && second !== undefined) {
+    fail(file, second.line, "a blind note has one section");
   }
-  if (blind && sections[0]!.confirmed.length) {
-    fail(file, sections[0]!.line, "a blind note is not confirmed");
+  if (blind && first.confirmed.length) {
+    fail(file, first.line, "a blind note is not confirmed");
   }
   return { file, key, noteTitle, sections, inbox: front.inbox === true };
 }
@@ -358,6 +370,7 @@ export function contentSteps(
       } else {
         // The place: a ### goes under the ## before it, or after the ###
         // before it; a ## goes after the ## before it.
+        // biome-ignore lint/style/noNonNullAssertion: i > 0 here (i === 0 is the branch above).
         const prev = note.sections[i - 1]!;
         let after: string;
         let placement: "sibling" | "child";
@@ -368,6 +381,7 @@ export function contentSteps(
           after = prev.key;
           placement = "sibling";
         } else {
+          // biome-ignore lint/style/noNonNullAssertion: parseDemoNote makes the first section a ##, and it lies before i > 0.
           after = [...note.sections.slice(0, i)]
             .reverse()
             .find((p) => p.depth === 2)!.key;
@@ -385,6 +399,7 @@ export function contentSteps(
             placement,
             title: s.title,
             body: s.body,
+            // biome-ignore lint/style/noNonNullAssertion: s is one of note.sections, so there is a first one.
             ...(s.type !== note.sections[0]!.type ? { type: s.type } : {}),
             classification: s.classification,
           },

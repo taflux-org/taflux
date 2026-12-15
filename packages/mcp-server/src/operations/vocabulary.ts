@@ -449,6 +449,7 @@ async function mergeTerms(
         (state.edges ?? []).some((e) => e.type === args.from)
       ) {
         sites.push({ file: rel, section_id: state.id, where: "relation" });
+        // biome-ignore lint/style/noNonNullAssertion: state is one of previous.sections, and upsertSectionState keeps every id in note.
         const current = note.sections.find((x) => x.id === state.id)!;
         note = upsertSectionState(note, {
           ...current,

@@ -66,8 +66,7 @@ export async function assertNewFolderNames(
   path: string,
 ): Promise<void> {
   const parts = normalizeBundlePath(path).split("/").filter((p) => p !== "");
-  for (let i = 0; i < parts.length; i++) {
-    const part = parts[i]!;
+  for (const [i, part] of parts.entries()) {
     if (isAllowedName(part)) continue;
     const parent = parts.slice(0, i).join("/");
     if ((await foldersIn(fs, parent)).includes(part)) continue;

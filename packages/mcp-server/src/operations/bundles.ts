@@ -354,6 +354,7 @@ export async function createBundleOp(
   // extended.
   const conflicts = existing.nestingConflicts(ns);
   if (conflicts.length > 0) {
+    // biome-ignore lint/style/noNonNullAssertion: inside conflicts.length > 0.
     const otherPath = conflicts[0]!.path;
     const other = otherPath || "(repo root)";
     // Nothing can sit beside a root bundle, so that case needs a different
@@ -591,9 +592,11 @@ export async function listUnusedAreasOp(
   const seen = lastSignIns ? await lastSignIns() : undefined;
   const areas = map
     .all()
+    // biome-ignore lint/style/noNonNullAssertion: the length is checked to be 1 just before.
     .filter((b) => b.readers.length === 1 && isPersonEntry(b.readers[0]!));
   const out: UnusedArea[] = [];
   for (const b of areas) {
+    // biome-ignore lint/style/noNonNullAssertion: areas keeps only bundles with exactly one reader.
     const personId = b.readers[0]!.slice(PERSON_PREFIX.length);
     const at = seen?.get(personId);
     const days = at

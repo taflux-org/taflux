@@ -113,10 +113,10 @@ async function main(bundleRoot: string): Promise<void> {
     await index.close();
     await db.drop();
   }
-  if (result.hits.length === 0) {
+  const cited = result.hits[0];
+  if (cited === undefined) {
     throw new Error("OKF interop: query returned no hits");
   }
-  const cited = result.hits[0]!;
   console.log(
     `OKF interop (fixture-bound): linted ${linted} files, OKF-conformant, ` +
       `indexed ${allEntries.length} sections, ` +

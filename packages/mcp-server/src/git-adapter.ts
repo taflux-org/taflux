@@ -418,6 +418,7 @@ export class SystemGit implements GitPort {
         }),
       );
       for (const [i, d] of here.entries()) {
+        // biome-ignore lint/style/noNonNullAssertion: Promise.all gives one result per element of here, in order.
         const r = read[i]!;
         if (r === "conflict") return undefined;
         listed.set(d, r);
@@ -472,6 +473,7 @@ export class SystemGit implements GitPort {
       const { stdout } = await this.gitInput(["hash-object", "-w", "--stdin-paths"], `${onDisk.join("\n")}\n`);
       const ids = stdout.split("\n").filter((x) => x !== "");
       if (ids.length !== onDisk.length) throw new Error("git hash-object: unexpected output");
+      // biome-ignore lint/style/noNonNullAssertion: every path in onDisk got its mode when it was pushed, and ids has one id per path (checked just above).
       for (const [i, p] of onDisk.entries()) changes.push({ path: p, mode: modes.get(p)!, blob: ids[i]! });
     }
     // Only what differs from HEAD.
@@ -513,6 +515,7 @@ export class SystemGit implements GitPort {
       result.set(d, id);
     }
     await this.writeTrees(built);
+    // biome-ignore lint/style/noNonNullAssertion: need holds "", the root is in byDepth, and the root is never set to null.
     const tree = result.get("")!;
     assertSha(tree);
     return { head, tree, changes: effective };
@@ -752,14 +755,18 @@ export class SystemGit implements GitPort {
     if (from === null) return parts.map((path) => ({ status: "A", path }));
     const out: ChangedPath[] = [];
     for (let i = 0; i < parts.length;) {
+      // biome-ignore lint/style/noNonNullAssertion: i < parts.length.
       const code = parts[i++]!;
       const kind = code[0];
       if (kind === "R" || kind === "C") {
+        // biome-ignore lint/style/noNonNullAssertion: git diff --name-status -z writes a path after each status code, two after R and C.
         const before = parts[i++]!;
+        // biome-ignore lint/style/noNonNullAssertion: git diff --name-status -z writes a path after each status code, two after R and C.
         const after = parts[i++]!;
         if (kind === "R") out.push({ status: "R", path: after, from: before });
         else out.push({ status: "A", path: after });
       } else {
+        // biome-ignore lint/style/noNonNullAssertion: git diff --name-status -z writes a path after each status code, two after R and C.
         const path = parts[i++]!;
         // T (type change) and anything unexpected count as a modification:
         // the file is read again, which is always correct.

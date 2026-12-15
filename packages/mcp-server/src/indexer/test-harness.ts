@@ -84,7 +84,7 @@ class HarnessService implements IndexService {
   private indexer: Indexer | undefined;
   private answerer: CountAnswerer | undefined;
   private readonly dbs: TestDatabase[] = [];
-  private readonly queue = new PassQueue(() => this.indexer!.sync());
+  private readonly queue = new PassQueue(() => this.started.sync());
 
   constructor(
     private readonly root: string,
@@ -93,19 +93,28 @@ class HarnessService implements IndexService {
     private readonly names: { space: string; db: string }[],
   ) {}
 
+  /**
+   * The index service, for callers that awaited `ready` (and the pass
+   * queue, which `changed` kicks only once it exists).
+   */
+  private get started(): Indexer {
+    // biome-ignore lint/style/noNonNullAssertion: every caller awaited ready(), which sets it, or comes from the queue, which changed() kicks only once it is set.
+    return this.indexer!;
+  }
+
   ready(): Promise<void> {
     if (!this.first) {
       this.first = (async () => {
+        const spaces: { name: string; url: string }[] = [];
         for (const n of this.names) {
-          this.dbs.push(await freshTestDatabase(n.db));
+          const db = await freshTestDatabase(n.db);
+          this.dbs.push(db);
+          spaces.push({ name: n.space, url: db.url });
         }
-        this.indexer = new Indexer({
+        const indexer = new Indexer({
           git: new SystemGit(this.root),
           embedder: this.embedder,
-          spaces: this.names.map((n, i) => ({
-            name: n.space,
-            url: this.dbs[i]!.url,
-          })),
+          spaces,
           audit: new FileAuditLog(this.root),
           log: () => undefined,
           // The same settings as the endpoint, which reads them from the
@@ -115,18 +124,19 @@ class HarnessService implements IndexService {
           // than the index: «not ready».
           ...configuredVectorTuning(),
         });
-        await this.indexer.sync();
+        this.indexer = indexer;
+        await indexer.sync();
         // The deferred counts of the filtering spaces (Entscheid 24): read
         // the request log often, so a test waits milliseconds, not the
         // deployment's half second.
-        const filtering = this.names.filter((n) => n.space !== this.names[0]!.space);
+        const filtering = this.names.filter((n) => n.space !== this.names[0]?.space);
         if (filtering.length) {
           this.answerer = new CountAnswerer(
-            this.indexer,
+            indexer,
             filtering.map((n) => ({
               space: n.space,
               requestFile: join(this.root, AUDIT_DIR, COUNT_REQUESTS_FILE),
-              index: this.indexer!.spaceIndex(n.space),
+              index: indexer.spaceIndex(n.space),
             })),
           );
           this.answerer.start(25);
@@ -161,12 +171,12 @@ class HarnessService implements IndexService {
 
   async reindex(bundleId?: string): Promise<unknown> {
     await this.ready();
-    return this.indexer!.sync(bundleId === undefined ? { full: true } : { bundles: [bundleId] });
+    return this.started.sync(bundleId === undefined ? { full: true } : { bundles: [bundleId] });
   }
 
   async reembed(bundleId?: string): Promise<unknown> {
     await this.ready();
-    return this.indexer!.reembed(bundleId);
+    return this.started.reembed(bundleId);
   }
 
   /**
@@ -176,15 +186,15 @@ class HarnessService implements IndexService {
   async check(): Promise<unknown> {
     await this.ready();
     await this.settled();
-    const units = await this.indexer!.checkUnits();
-    for (const u of units) await this.indexer!.checkBundle(u.bundle_id);
+    const units = await this.started.checkUnits();
+    for (const u of units) await this.started.checkBundle(u.bundle_id);
     return { started: true, bundles: units.length };
   }
 
   async checkBundle(bundleId: string): Promise<unknown> {
     await this.ready();
     await this.settled();
-    return this.indexer!.checkBundle(bundleId);
+    return this.started.checkBundle(bundleId);
   }
 
   /**
@@ -205,7 +215,7 @@ class HarnessService implements IndexService {
   ): Promise<WithheldCount> {
     await this.ready();
     await this.settled();
-    return this.indexer!.withheld(space, query, limit, deliveryId);
+    return this.started.withheld(space, query, limit, deliveryId);
   }
 
   async hiddenPrecedence(
@@ -216,14 +226,14 @@ class HarnessService implements IndexService {
   ): Promise<WithheldCount> {
     await this.ready();
     await this.settled();
-    return this.indexer!.hiddenPrecedence(space, hits, terms, deliveryId);
+    return this.started.hiddenPrecedence(space, hits, terms, deliveryId);
   }
 
   async classify(input: ClassifyInput): Promise<ClassifyResult | undefined> {
     try {
       await this.ready();
       await this.settled();
-      return await this.indexer!.classify(input);
+      return await this.started.classify(input);
     } catch {
       return undefined;
     }

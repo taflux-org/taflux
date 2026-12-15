@@ -414,6 +414,8 @@ export async function resolveContradictionOp(
     if (ownerTo) owner = other;
   }
   if (!owner || !ownerTo) throw missing();
+  // A const: the callbacks below see it narrowed; ownerTo is a let.
+  const ownerTarget = ownerTo;
 
   // Not between two rules that each hold only in their own bundle: an
   // exception or a replacement means nothing there (relation-guards.ts,
@@ -435,6 +437,7 @@ export async function resolveContradictionOp(
     change: (s: SectionState) => SectionState,
   ): Promise<void> => {
     const entry = await store.get(e.file);
+    // biome-ignore lint/style/noNonNullAssertion: the owner's state was found by liveTo. For the other end this relies on the commit gate, which gives every section a state line; if the section is missing, change(s) throws.
     const s = entry.note.sections.find((x) => x.id === e.id)!;
     store.set(e.file, upsertSectionState(entry.note, change(s)));
   };
@@ -463,12 +466,12 @@ export async function resolveContradictionOp(
   const ownerOther = owner === self ? other : self;
   const parallelStamp = parallel ? await stampFor(owner, ownerOther) : undefined;
   await update(owner, (s) => {
-    let edges = removeEdge(s.edges, contra, ownerTo!, true);
+    let edges = removeEdge(s.edges, contra, ownerTarget, true);
     // The same owner and direction as the contradiction: whoever stored
     // the disagreement stores how it was decided.
     if (parallel) {
-      edges = addEdge(edges, parallel, ownerTo!, "confirmed", note).map((e) =>
-        parallelStamp && e.type === parallel && e.to === ownerTo ? { ...e, confirmation: parallelStamp } : e,
+      edges = addEdge(edges, parallel, ownerTarget, "confirmed", note).map((e) =>
+        parallelStamp && e.type === parallel && e.to === ownerTarget ? { ...e, confirmation: parallelStamp } : e,
       );
     }
     const next: SectionState = { ...s, edges };
@@ -594,6 +597,7 @@ export async function resolveContradictionOp(
     vocab,
     owner.file,
     primary.doc,
+    // biome-ignore lint/style/noNonNullAssertion: update() set owner.file in the store above.
     store.current(owner.file)!,
     `taflux: resolve_contradiction ${self.file}#${self.id} ↔ ` +
       `${other.file}#${other.id}: ${args.outcome}`,
@@ -632,6 +636,7 @@ async function exceptionReaches(
     { file: from.file, id: from.id },
   ];
   while (queue.length > 0) {
+    // biome-ignore lint/style/noNonNullAssertion: inside queue.length > 0.
     const cur = queue.shift()!;
     const key = `${cur.file}#${cur.id}`;
     if (seen.has(key)) continue;

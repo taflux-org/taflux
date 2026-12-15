@@ -145,6 +145,7 @@ export class GitTreeFileSystem implements FileSystemPort {
       p = this.git.treeAtPaths(this.sha, [dir]).then((got) => {
         const prefix = `${dir}/`;
         const files = got.paths.filter((x) => x.startsWith(prefix) && got.blobs.has(x)).sort();
+        // biome-ignore lint/style/noNonNullAssertion: files keeps only the paths that got.blobs has.
         for (const f of files) this.known.set(f, got.blobs.get(f)!);
         return files;
       });

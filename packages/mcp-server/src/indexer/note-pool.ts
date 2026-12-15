@@ -55,7 +55,7 @@ export class NotePool {
           w.postMessage({ jobs: jobs.slice(from, from + chunk), ctx });
         };
         const onMessage = (results: NoteResult[]): void => {
-          for (let i = 0; i < results.length; i++) out[from + i] = results[i]!;
+          for (const [i, r] of results.entries()) out[from + i] = r;
           step();
         };
         const onError = (err: Error): void => done(err);

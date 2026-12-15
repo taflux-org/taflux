@@ -368,6 +368,7 @@ export function registerConfirmationTools(
               // A proposal names a section in another note: its text only
               // for a reader of that note (Schritt 9). Fail closed.
               if (!i.proposal_for) return i;
+              // biome-ignore lint/style/noNonNullAssertion: split always returns at least one part.
               const target = i.proposal_for.split("#")[0]!;
               if (reader.mayReadFile(target)) return i;
               const { target_body: _hidden, ...rest } = i;

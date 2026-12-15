@@ -70,6 +70,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         // Each writing call checks that what it overwrites was committed
         // (fs-adapter.ts, `withWriteScope`).
         const git = ctx.git;
+        // biome-ignore lint/style/noNonNullAssertion: the check just before found the method; it is called on git so that it keeps its this.
         const isCommitted = git?.isCommitted ? (rel: string) => git.isCommitted!(rel) : undefined;
         return await lock.run(() => {
           mark("lock");

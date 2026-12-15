@@ -219,11 +219,13 @@ export async function readOperationalNotices(root: string, now: number = Date.no
   return [...by.entries()]
     .map(([reason, ls]): OperationalNoticeSummary => {
       const sorted = [...ls].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
+      // biome-ignore lint/style/noNonNullAssertion: each group of by has at least one line.
       const last = sorted[0]!.at;
       const doneAt = done[reason];
       return {
         reason,
         severity: OPERATIONAL_NOTICES[reason].severity,
+        // biome-ignore lint/style/noNonNullAssertion: each group of by has at least one line.
         first_at: sorted.at(-1)!.at,
         last_at: last,
         count: ls.reduce((n, l) => n + l.count, 0),

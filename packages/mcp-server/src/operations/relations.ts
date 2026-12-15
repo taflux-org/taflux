@@ -21,7 +21,6 @@ import {
   refOfEdge,
   edgesOfSection,
   isDerivedRelation,
-  isKnownTerm,
   relationRole,
   contradictionInForce,
   contradictionBlocks,
@@ -210,7 +209,8 @@ export async function planSetRelation(
       { reason: "relation_derived", params: { rel: String(args.rel) } },
     );
   }
-  if (!isKnownTerm(vocab, "relation", args.rel)) {
+  const canonicalRel = canonicalizeTerm(vocab, "relation", args.rel);
+  if (canonicalRel === undefined) {
     throw new WriteRuleError(
       `relation "${args.rel}" is not in the curated relation vocabulary. ` +
         `Curated relations: ${termsOf(vocab, "relation").join(", ") || "(none yet)"}. ` +
@@ -224,7 +224,6 @@ export async function planSetRelation(
       },
     );
   }
-  const canonicalRel = canonicalizeTerm(vocab, "relation", args.rel)!;
   // An exception arises only from resolving a contradiction (ADR 0018). Set
   // directly, it invited stating «this rule is more precise» as «this rule
   // wins over that one»: the exception carries precedence, and it vetoes
@@ -424,7 +423,9 @@ export async function planSetRelation(
   // keeps: its level is asked, and the pending raise applies at once
   // (fail-closed). Only the owner's own file is written.
   if ((role === "supersedes" || role === "refinement") && far) {
+    // biome-ignore lint/style/noNonNullAssertion: "secret" is a known level, so it has a rank.
     const ownLevel = classificationRank(state.classification) ?? classificationRank("secret")!;
+    // biome-ignore lint/style/noNonNullAssertion: "secret" is a known level, so it has a rank.
     const farLevel = classificationRank(far.classification) ?? classificationRank("secret")!;
     if (ownLevel < farLevel) {
       next = proposeClassificationRaise(
@@ -524,9 +525,11 @@ export async function acceptEdgesOp(
         );
       }
       const plan = await planSetRelation(fs, index, vocab, bundles, actor, args, load);
+      // biome-ignore lint/style/noNonNullAssertion: planSetRelation reads args.file through load, which keeps it in notes.
       const at = notes.get(args.file)!;
       const note = "exists" in plan ? at.note : plan.next;
       const to = "exists" in plan ? plan.exists.target : plan.to;
+      // biome-ignore lint/style/noNonNullAssertion: planSetRelation throws when args.section_id has no state line; plan.next and the loaded note both keep it.
       const state = getSectionState(note, args.section_id)!;
       const edge = (state.edges ?? []).find((e) => e.type === rel && e.to === to);
       // Confirmed already: nothing to write for it, and no failure.
@@ -553,24 +556,26 @@ export async function acceptEdgesOp(
 
   const dirty = [...notes.entries()].filter(([, n]) => n.note !== n.previous);
   const [first, ...rest] = dirty;
+  // biome-ignore lint/style/noNonNullAssertion: changed > 0, so at least one note differs from what was read.
+  const [firstFile, firstNote] = first!;
   const store = new NoteStore(fs);
   for (const [file, n] of rest) {
     store.seed(file, n.doc, n.previous);
     store.set(file, n.note);
   }
-  const extras = await store.extras(first![0], vocab, bundles, actor, { settling: true });
+  const extras = await store.extras(firstFile, vocab, bundles, actor, { settling: true });
   const { commit } = await finalizeWrite(
     fs,
     git,
     author,
     vocab,
-    first![0],
-    first![1].doc,
-    first![1].note,
+    firstFile,
+    firstNote.doc,
+    firstNote.note,
     `taflux: accept_edge_suggestions (${changed} edge(s))`,
     extras,
     bundles,
-    { actor, previous: first![1].previous, settling: true },
+    { actor, previous: firstNote.previous, settling: true },
   );
   return { commit, written: changed };
 }
@@ -611,6 +616,7 @@ async function writeEdgeChange(
     await reopenForEdge(store, w.file, w.sectionId);
     if (w.far.file) await reopenForEdge(store, w.far.file, w.far.sectionId);
   }
+  // biome-ignore lint/style/noNonNullAssertion: store.seed just above put w.file in the store.
   const selfNote = store.current(w.file)!;
   const extras = await store.extras(w.file, vocab, bundles, actor, {
     ...(w.settling ? { settling: true } : {}),
@@ -724,6 +730,7 @@ export async function deleteRelationOp(
     ...state,
     ...(edges.length > 0 ? { edges } : { edges: undefined }),
   });
+  // biome-ignore lint/style/noNonNullAssertion: upsertSectionState just wrote this section into next.
   if (edges.length === 0) delete getSectionState(next, args.section_id)!.edges;
   const ref = existing ? refOfEdge(existing, args.file) : null;
   let far: Ref = { file: "", sectionId: "" };
@@ -939,6 +946,7 @@ export async function setRelationNoteOp(
     };
   }
   const next = upsertSectionState(current, { ...state, edges });
+  // biome-ignore lint/style/noNonNullAssertion: setEdgeNote reported a change, so edges holds the edge rel → to.
   const edge = edges.find((e) => e.type === rel && e.to === to)!;
   const ref = refOfEdge(edge, args.file);
   let far: Ref = { file: "", sectionId: "" };
@@ -1108,7 +1116,7 @@ export async function listRelationsOp(
     const farFile = outcome.file ?? e.ref.file;
     const far = farFile ? await read(farFile) : null;
     const section = far?.sections.find((s) => s.id === e.ref.sectionId);
-    views.push({
+    const view: RelationView = {
       rel: e.rel,
       target:
         e.origin === "stored"
@@ -1132,10 +1140,11 @@ export async function listRelationsOp(
             trust: section.derived.trust,
           }
         : {}),
-    });
+    };
+    views.push(view);
     if (e.origin === "stored" && e.approval) {
       const exception = await exceptionAt(e.rel, e.ref.sectionId);
-      if (exception) views[views.length - 1]!.exception = exception;
+      if (exception) view.exception = exception;
     }
     if (e.origin === "stored" && e.confirmation) {
       // The far end's fingerprint is read here, never shown.
@@ -1144,7 +1153,7 @@ export async function listRelationsOp(
         { state: e.state ?? "confirmed", confirmation: e.confirmation },
         { s: fingerprintIn(doc, noteState, args.section_id), t: farFp },
       );
-      if (st === "confirmed" || st === "lapsed") views[views.length - 1]!.confirmation = st;
+      if (st === "confirmed" || st === "lapsed") view.confirmation = st;
     }
   }
 

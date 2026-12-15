@@ -147,6 +147,7 @@ function withinOwnArea(
   candidateFile: string,
 ): boolean {
   const own = bundles.bundleOf(newFile);
+  // biome-ignore lint/style/noNonNullAssertion: the length is checked to be 1 just before.
   if (own?.readers.length !== 1 || !isPersonEntry(own.readers[0]!)) {
     return true;
   }

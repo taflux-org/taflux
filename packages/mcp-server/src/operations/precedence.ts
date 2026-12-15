@@ -202,6 +202,7 @@ export async function precedenceFor(
     for (const e of await index.outlinks(h.file, h.section_id)) {
       if (!live(e)) continue;
       if (e.rel === terms.exception) {
+        // biome-ignore lint/style/noNonNullAssertion: for dir out, exceptionKind returns a kind for every status: NOT_HOLDING names each one that does not hold.
         const kind = exceptionKind("out", e.exception)!;
         add(e, kind, kind === "exception_to" ? "this" : "other");
       }
