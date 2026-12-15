@@ -119,6 +119,9 @@ async function openNote(): Promise<void> {
   fireEvent.keyDown(searchBox(), { key: "Enter" });
   fireEvent.click(await screen.findByText("Reisen", { selector: "h4" }));
   await waitFor(() => expect(window.location.hash).toBe("#/note/sec-aa0002"));
+  // The address points at the note before its page stands: wait for the
+  // outline button, or under load a test looks for it on the old page.
+  await screen.findByRole("button", { name: /^Outline/ });
 }
 
 /** Takes «Reisen» into work with its pen: the note opens for reading. */
