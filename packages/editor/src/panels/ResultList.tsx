@@ -417,6 +417,7 @@ function SectionRows(props: ResultListProps): JSX.Element {
             <button
               type="button"
               className="grp"
+              // biome-ignore lint/style/noNonNullAssertion: a group is made for a file with at least one row.
               onClick={() => props.onSelect(g.file, g.rows[0]!.id)}
               title={place(g.file)}
             >
@@ -507,6 +508,7 @@ function PrecedenceNote(props: {
   return (
     <div className={`prec${props.levelClass}`}>
       {props.brief.lines.map((line) => {
+        // biome-ignore lint/style/noNonNullAssertion: a precedence line is made for at least one other section.
         const first = line.others[0]!;
         const more = line.others.length - 1;
         return (

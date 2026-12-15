@@ -60,6 +60,7 @@ export const SWITCH_ORDER: readonly Locale[] = [
 
 export function nextLocale(locale: Locale): Locale {
   const i = SWITCH_ORDER.indexOf(locale);
+  // biome-ignore lint/style/noNonNullAssertion: the remainder keeps the index within SWITCH_ORDER.
   return SWITCH_ORDER[(i + 1) % SWITCH_ORDER.length]!;
 }
 
@@ -133,12 +134,15 @@ function richNode(value: RichValue, key: number): ReactNode {
   const tag = tags[0];
   // Fail closed: anything but exactly one listed element is refused rather
   // than rendered, so a cast cannot smuggle in a link or a script.
+  // biome-ignore lint/style/noNonNullAssertion: includes() is reached only if tags.length === 1, so tag is its one key.
   if (tags.length !== 1 || !(MARKUP as readonly string[]).includes(tag!)) {
     throw new Error(`tx: markup must be one of ${MARKUP.join(", ")}`);
   }
   return createElement(
+    // biome-ignore lint/style/noNonNullAssertion: past the fail-closed check above, tags holds exactly one key: tag.
     tag!,
     { key },
+    // biome-ignore lint/style/noNonNullAssertion: past the fail-closed check above, tags holds exactly one key: tag.
     String((value as unknown as Record<string, string>)[tag!]),
   );
 }
@@ -150,9 +154,11 @@ function interpolateRich(
   const parts: ReactNode[] = [];
   let last = 0;
   for (const m of text.matchAll(PLACEHOLDER)) {
+    // biome-ignore lint/style/noNonNullAssertion: group 1 of PLACEHOLDER is not optional, so a match has it.
     const name = m[1]!;
     if (!params || !(name in params)) continue;
     parts.push(text.slice(last, m.index));
+    // biome-ignore lint/style/noNonNullAssertion: checked `name in params` just above.
     parts.push(richNode(params[name]!, parts.length));
     last = m.index + m[0].length;
   }
@@ -512,6 +518,7 @@ export function makeI18n(locale: Locale, showCanonical = false): I18n {
         // Values the server sends raw are shown as the interface shows them
         // elsewhere: axis values (`…Value`) and the vocabulary sort (`kind`).
         const params = Object.fromEntries(
+          // biome-ignore lint/style/noNonNullAssertion: key is set only if error has a reason (above), and this runs only with key.
           Object.entries(error!.params ?? {}).map(([name, v]) => [
             name,
             name.endsWith("Value")
@@ -542,6 +549,7 @@ export function makeI18n(locale: Locale, showCanonical = false): I18n {
       return pair ? pair[many ? 1 : 0] : kind;
     },
     formatDate: (iso) => {
+      // biome-ignore lint/style/noNonNullAssertion: every locale of AXIS_LABEL has the key never.
       if (!iso) return AXIS_LABEL[locale].never!;
       const d = new Date(iso.length === 10 ? `${iso}T00:00:00` : iso);
       return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(locale);

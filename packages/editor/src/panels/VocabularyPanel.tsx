@@ -765,13 +765,14 @@ function UsageSiteRow(props: {
   const { file, section_id, where } = props.site;
   const anchor = section_id ? `#${section_id}` : "";
   const label = `${file}${anchor} — ${where}`;
-  if (!props.onOpen) return <div className="rel-item meta">{label}</div>;
+  const { onOpen } = props;
+  if (!onOpen) return <div className="rel-item meta">{label}</div>;
   return (
     <button
       type="button"
       className="rel-item meta usage-site"
       title={t("vp.openNote")}
-      onClick={() => props.onOpen!(props.site.file, props.site.section_id)}
+      onClick={() => onOpen(props.site.file, props.site.section_id)}
     >
       {label}
     </button>

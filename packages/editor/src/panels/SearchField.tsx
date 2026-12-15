@@ -435,6 +435,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
     const completion =
       s.type === "key"
         ? `${keyLabel(s.key)}:`
+        // biome-ignore lint/style/noNonNullAssertion: a suggestion of type "value" carries its val.
         : `${keyLabel(s.key)}:${valueLabel(s.key, s.val!)} `;
     const prefix = parts.join(" ");
     const separator = parts.filter(Boolean).length ? " " : "";
@@ -477,9 +478,10 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
     }
     if (e.key === "Enter") {
       // Without a highlighted item, Enter starts the search.
-      if (open && cur >= 0 && navItems[cur]) {
+      const item = cur >= 0 ? navItems[cur] : undefined;
+      if (open && item) {
         e.preventDefault();
-        apply(navItems[cur]!);
+        apply(item);
       } else {
         setOpen(false);
         props.onStart();
@@ -656,6 +658,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
                                   <>
                                     {keyLabel(it.s.key)}:
                                     {mark(
+                                      // biome-ignore lint/style/noNonNullAssertion: a suggestion of type "value" carries its val.
                                       valueLabel(it.s.key, it.s.val!),
                                       it.s.frag,
                                     )}

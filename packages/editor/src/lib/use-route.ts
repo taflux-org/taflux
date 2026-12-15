@@ -155,6 +155,9 @@ export function readNavState(raw: unknown): NavState | null {
   }
   if (typeof s.q !== "string") return null;
   const mode = s.mode === "advanced" ? "advanced" : "simple";
+  const hits = readHits(s.hits);
+  const session = readSession(s.session);
+  const from = readFrom(s.from);
   return {
     v: 1,
     key: s.key,
@@ -163,11 +166,9 @@ export function readNavState(raw: unknown): NavState | null {
     mode,
     ...(typeof s.selQ === "string" ? { selQ: s.selQ } : {}),
     ...(typeof s.file === "string" ? { file: s.file } : {}),
-    ...(readHits(s.hits) ? { hits: readHits(s.hits)! } : {}),
-    ...(readSession(s.session)
-      ? { session: readSession(s.session)! }
-      : {}),
-    ...(readFrom(s.from) ? { from: readFrom(s.from)! } : {}),
+    ...(hits ? { hits } : {}),
+    ...(session ? { session } : {}),
+    ...(from ? { from } : {}),
   };
 }
 

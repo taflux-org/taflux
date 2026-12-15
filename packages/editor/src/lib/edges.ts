@@ -51,9 +51,12 @@ export async function loadRelationTerms(
         reverse?: string;
       }[]
     )
-      .filter((t) => t.kind === "relation" && typeof t.term === "string")
+      .filter(
+        (t): t is typeof t & { term: string } =>
+          t.kind === "relation" && typeof t.term === "string",
+      )
       .map((t) => ({
-        term: t.term!,
+        term: t.term,
         ...(t.description ? { description: t.description } : {}),
         synonyms: Array.isArray(t.synonyms) ? t.synonyms : [],
         ...(t.role ? { role: t.role } : {}),
@@ -71,7 +74,8 @@ export async function loadRelationTerms(
  */
 export function contradictionTypes(terms: readonly RelationTerm[]): string[] {
   const byRole = terms.filter((t) => t.role === "contradiction");
-  if (byRole.length === 1) return [byRole[0]!.term];
+  const [only, second] = byRole;
+  if (only && !second) return [only.term];
   const out = new Set<string>([CONTRADICTION_MARKER]);
   for (const t of terms) {
     if (t.synonyms.includes(CONTRADICTION_MARKER)) out.add(t.term);
@@ -108,7 +112,8 @@ export function edgeName(
 /** The relation names that mean an exception (`role: exception`). */
 export function exceptionTypes(terms: readonly RelationTerm[]): string[] {
   const byRole = terms.filter((t) => t.role === "exception");
-  return byRole.length === 1 ? [byRole[0]!.term] : [];
+  const [only, second] = byRole;
+  return only && !second ? [only.term] : [];
 }
 
 /**
@@ -119,7 +124,8 @@ export function exceptionTypes(terms: readonly RelationTerm[]): string[] {
  */
 export function supersedeTypes(terms: readonly RelationTerm[]): string[] {
   const byRole = terms.filter((t) => t.role === "supersedes");
-  return byRole.length === 1 ? [byRole[0]!.term] : [];
+  const [only, second] = byRole;
+  return only && !second ? [only.term] : [];
 }
 
 /**
@@ -129,7 +135,8 @@ export function supersedeTypes(terms: readonly RelationTerm[]): string[] {
  */
 export function refinementTypes(terms: readonly RelationTerm[]): string[] {
   const byRole = terms.filter((t) => t.role === "refinement");
-  return byRole.length === 1 ? [byRole[0]!.term] : [];
+  const [only, second] = byRole;
+  return only && !second ? [only.term] : [];
 }
 
 /**
@@ -138,7 +145,8 @@ export function refinementTypes(terms: readonly RelationTerm[]): string[] {
  */
 export function parallelTypes(terms: readonly RelationTerm[]): string[] {
   const byRole = terms.filter((t) => t.role === "parallel");
-  return byRole.length === 1 ? [byRole[0]!.term] : [];
+  const [only, second] = byRole;
+  return only && !second ? [only.term] : [];
 }
 
 /**

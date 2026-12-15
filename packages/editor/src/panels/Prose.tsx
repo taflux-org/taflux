@@ -139,11 +139,10 @@ function block(node: RootContent, key: number): ReactNode {
 
 function listItem(item: ListItem, key: number): ReactNode {
   // A tight list item holds one paragraph; unwrap it so it is not spaced.
+  const only = item.children.length === 1 ? item.children[0] : undefined;
   const content =
-    item.spread === false &&
-    item.children.length === 1 &&
-    item.children[0]!.type === "paragraph"
-      ? inline(item.children[0]!.children)
+    item.spread === false && only?.type === "paragraph"
+      ? inline(only.children)
       : blocks(item.children);
   if (typeof item.checked !== "boolean") return <li key={key}>{content}</li>;
   return (
@@ -228,6 +227,7 @@ function phrasing(node: PhrasingContent, key: number): ReactNode {
       const section = SECTION_TARGET.exec(node.url);
       if (section) {
         return (
+          // biome-ignore lint/style/noNonNullAssertion: group 1 of the section pattern is not optional, so a match has it.
           <SectionLink key={key} sectionId={section[1]!}>
             {inline(node.children)}
           </SectionLink>

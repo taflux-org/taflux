@@ -244,8 +244,7 @@ export function MoveNote(props: MoveNoteProps): JSX.Element {
     try {
       const seen = Object.fromEntries(
         (props.sections ?? [])
-          .filter((s) => s.classification)
-          .map((s) => [s.id, s.classification!]),
+          .flatMap((s) => (s.classification ? [[s.id, s.classification] as const] : [])),
       );
       const res = await adapter.callTool("supersede_note", {
         from: props.file,
@@ -268,11 +267,11 @@ export function MoveNote(props: MoveNoteProps): JSX.Element {
           done.retargeted > 0
             ? t("mv.retargeted", { count: done.retargeted })
             : "",
-          (done.confirmed?.length ?? 0) > 0
-            ? t("mv.sup.confirmed", { count: done.confirmed!.length })
+          done.confirmed?.length
+            ? t("mv.sup.confirmed", { count: done.confirmed.length })
             : "",
-          (done.not_confirmed?.length ?? 0) > 0
-            ? t("mv.sup.notConfirmed", { count: done.not_confirmed!.length })
+          done.not_confirmed?.length
+            ? t("mv.sup.notConfirmed", { count: done.not_confirmed.length })
             : "",
         ]
           .filter(Boolean)

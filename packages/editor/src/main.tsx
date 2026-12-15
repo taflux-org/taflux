@@ -10,6 +10,7 @@ import { IdpLogin } from "./panels/IdpLogin.js";
 import "./styles.css";
 
 async function boot(): Promise<void> {
+  // biome-ignore lint/style/noNonNullAssertion: index.html holds the element #root.
   const root = createRoot(document.getElementById("root")!);
   // Sign-in first (ADR 0011): with Dev-Login on and nobody signed in, the
   // list of persons; with an identity provider, its sign-in button; without

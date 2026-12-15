@@ -132,6 +132,7 @@ function receiptTokenFromUrl(): string | undefined {
   const match = window.location.pathname.match(
     /\/editor\/quarantine\/([^/?#]+)/,
   );
+  // biome-ignore lint/style/noNonNullAssertion: group 1 of the pattern is not optional, so a match has it.
   return match ? decodeURIComponent(match[1]!) : undefined;
 }
 
@@ -474,6 +475,7 @@ function Shell(props: {
   useEffect(() => {
     if (token && quarantine.length === 1) {
       intend("settle");
+      // biome-ignore lint/style/noNonNullAssertion: inside `quarantine.length === 1`.
       setSelQ(quarantineKey(quarantine[0]!));
     }
   }, [token, quarantine, intend]);
@@ -873,6 +875,7 @@ function Shell(props: {
       i >= 0 && i < session.items.length;
       i += dir
     ) {
+      // biome-ignore lint/style/noNonNullAssertion: the loop keeps i within 0 and session.items.length - 1.
       if (reachable(session, session.items[i]!)) return session.items[i]!;
     }
     return null;
@@ -1714,6 +1717,7 @@ function Shell(props: {
                     },
                   }
                 : {}),
+              // biome-ignore lint/style/noNonNullAssertion: inside `mixed`, which holds only if found.compact is set.
               ...(!showAllMixed && allRows.length > found.compact!
                 ? {
                     showAll: {
@@ -1947,6 +1951,7 @@ function Shell(props: {
     <HitBar
       compact={noteHeadInside}
       position={hitIndex + 1}
+      // biome-ignore lint/style/noNonNullAssertion: the hit bar is built only under showHitBar, which requires hits !== null.
       total={hits!.length}
       query={listQ.trim()}
       onPrev={() => goHit(hitIndex - 1)}

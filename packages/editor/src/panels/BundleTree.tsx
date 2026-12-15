@@ -212,6 +212,7 @@ export function BundleTree(props: BundleTreeProps): JSX.Element {
       const under = await notesUnder(n.path);
       setSelection(
         under.length > 0
+          // biome-ignore lint/style/noNonNullAssertion: notes lie under this node, and every knowledge file lies in exactly one bundle.
           ? { bundle: bundleOfNode(n)!.path, files: new Set(under.map((x) => x.file)), all: n.name || n.path }
           : null,
       );
@@ -245,6 +246,7 @@ export function BundleTree(props: BundleTreeProps): JSX.Element {
             setPanel({
               kind: "target",
               title: t("ft.mergeTitle", { folder: n.name }),
+              // biome-ignore lint/style/noNonNullAssertion: offered for kind "folder" only, and a folder node always carries its owner (folder-tree.ts).
               bundle: n.owner!.path,
               exclude: n.path,
               files,
@@ -284,6 +286,7 @@ export function BundleTree(props: BundleTreeProps): JSX.Element {
   };
 
   const nameShown = (n: TreeNode): JSX.Element | string => {
+    // biome-ignore lint/style/noNonNullAssertion: split returns at least one part.
     const name = n.path === "" ? t("bt.root") : n.kind === "bundle" ? show.place(n.path).split("/").pop()! : n.name;
     const m = matchOf(name, filter);
     return m ? (
@@ -1006,6 +1009,7 @@ function MovePreview(props: {
         <ul className="ft-preview">
           <li>
             {targets.length === 1
+              // biome-ignore lint/style/noNonNullAssertion: inside `targets.length === 1`.
               ? t("ft.previewMoves", { count: moves.length, target: targets[0]! })
               : t("ft.previewMovesMany", { count: moves.length })}
           </li>
@@ -1155,6 +1159,7 @@ function DeleteBundleForm(props: {
     setBusy(true);
     setRefusal(null);
     try {
+      // biome-ignore lint/style/noNonNullAssertion: delete is offered for kind "bundle" only, and a bundle node always carries its bundle (folder-tree.ts).
       const res = await props.adapter.callTool("delete_bundle", { bundle_id: props.node.bundle!.bundle_id });
       if (res.isError) {
         setRefusal(serverMessage(res, t("ft.failed")));

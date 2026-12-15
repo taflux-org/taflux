@@ -414,6 +414,7 @@ export function reviewRows(
   const LOWEST_URGENCY = 99;
   const urgency = new Map<string, number>();
   for (const r of rows) {
+    // biome-ignore lint/style/noNonNullAssertion: every row of this list got a category just above.
     const rank = categoryRank(r.category!);
     const current = urgency.get(r.file) ?? LOWEST_URGENCY;
     urgency.set(r.file, Math.min(current, rank));
@@ -493,7 +494,7 @@ export function groupByNote<
 export function indentLevels(rows: readonly { depth: number }[]): number[] {
   const stack: number[] = [];
   return rows.map((r) => {
-    while (stack.length && stack[stack.length - 1]! >= r.depth) stack.pop();
+    for (let top = stack.at(-1); top !== undefined && top >= r.depth; top = stack.at(-1)) stack.pop();
     const level = Math.min(stack.length, 2);
     stack.push(r.depth);
     return level;
@@ -524,6 +525,7 @@ export function folderTree(
     .map((path) => ({
       path,
       depth: path.split("/").length - 1,
+      // biome-ignore lint/style/noNonNullAssertion: path is one of the keys of counts.
       count: counts.get(path)!,
     }));
 }
@@ -648,6 +650,7 @@ export function incomingMentions(corpus: Corpus): Map<string, MentionBrief[]> {
     for (const s of n.sections) {
       const seen = new Set<string>();
       for (const m of s.body.matchAll(LINK_TARGET)) {
+        // biome-ignore lint/style/noNonNullAssertion: group 1 of LINK_TARGET is not optional, so a match has it.
         const to = m[1]!;
         if (to === s.id || seen.has(to)) continue;
         seen.add(to);

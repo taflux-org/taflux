@@ -117,6 +117,7 @@ export function Toolbar(props: ToolbarProps): JSX.Element {
     items.forEach((el, i) => {
       el.tabIndex = i === next ? 0 : -1;
     });
+    // biome-ignore lint/style/noNonNullAssertion: next is kept within 0 and items.length - 1 above.
     items[next]!.focus();
   }
 
