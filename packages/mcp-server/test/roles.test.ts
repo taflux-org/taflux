@@ -47,9 +47,12 @@ const LEITBILD = "grundlagen/leitbild.md";
 const BRANDABSCHNITTE = "brandschutz/brandabschnitte.md";
 const PLANEN = "sec-86ae85";
 
+type BundleRow = { path: string; notes?: number; notes_in_subtree?: number };
 type Result = {
   isError?: boolean;
-  structuredContent?: Record<string, any>;
+  structuredContent?: Record<string, unknown> & {
+    error?: { reason?: string; code?: string; params?: Record<string, unknown> };
+  };
   content?: { text?: string }[];
 };
 
@@ -353,7 +356,7 @@ describe("list_bundles says what the person may do", () => {
   it("per bundle may_change and may_confirm, and whether the person is admin", async () => {
     const thomas = await call(THOMAS, "list_bundles", {});
     const of = (r: Result, path: string) =>
-      (r.structuredContent!.bundles as any[]).find((b) => b.path === path);
+      (r.structuredContent!.bundles as BundleRow[]).find((b) => b.path === path);
     expect(of(thomas, "brandschutz")).toMatchObject({
       may_change: true,
       may_confirm: true,
@@ -392,7 +395,7 @@ describe("list_bundles names nothing the person may not read", () => {
     expect(r.isError, JSON.stringify(r)).toBeFalsy();
   }
   const paths = (r: Result): string[] =>
-    (r.structuredContent!.bundles as any[]).map((b) => b.path);
+    (r.structuredContent!.bundles as BundleRow[]).map((b) => b.path);
 
   it("someone who is no admin sees only bundles they may read — no name, no folder, no count", async () => {
     await seedPersonalInbox();
@@ -410,9 +413,9 @@ describe("list_bundles names nothing the person may not read", () => {
   it("an admin sees every bundle with readers and roles, but not what is inside one he may not read", async () => {
     await seedPersonalInbox();
     const petra = await call(PETRA, "list_bundles", {});
-    const personal = (petra.structuredContent!.bundles as any[]).find(
+    const personal = (petra.structuredContent!.bundles as BundleRow[]).find(
       (b) => b.path === "personal",
-    );
+    )!;
     expect(personal).toMatchObject({
       readable: false,
       readers: ["geschaeftsleitung"],
@@ -425,9 +428,9 @@ describe("list_bundles names nothing the person may not read", () => {
     );
     expect(JSON.stringify(petra)).not.toContain("kuendigung");
     // Her own bundles still with counts.
-    const vorlagen = (petra.structuredContent!.bundles as any[]).find(
+    const vorlagen = (petra.structuredContent!.bundles as BundleRow[]).find(
       (b) => b.path === "vorlagen",
-    );
+    )!;
     expect(vorlagen.notes).toBeGreaterThan(0);
   });
 

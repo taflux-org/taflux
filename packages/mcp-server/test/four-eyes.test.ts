@@ -45,7 +45,9 @@ const ID = "sec-86ae85";
 
 type Result = {
   isError?: boolean;
-  structuredContent?: Record<string, any>;
+  structuredContent?: Record<string, unknown> & {
+    error?: { reason?: string };
+  };
 };
 
 let root: string;

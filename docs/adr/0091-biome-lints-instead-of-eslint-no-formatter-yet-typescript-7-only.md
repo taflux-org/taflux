@@ -46,10 +46,18 @@ configuration, no script, not in the checks.
    `noComponentHookFactories` are off: there a missing value should throw
    and turn the test red, and a component built for one test is the usual
    way to try a hook.
-5. **The formatter and the sorting of imports stay off.** The code base is
+5. **A non-null assertion (`x!`) in the product code stands only with a
+   `biome-ignore` that gives the reason it holds at that place** (the index
+   is within bounds by the loop, the map was filled above, …). Where the
+   code can be written without it and without a new check, it is rewritten
+   instead (a variable for a value read twice, `for … of` instead of an
+   index, `get` instead of `has` and `get`). No check is added that no
+   caller can reach: by the working rules every such check needs a test
+   of its own. `noUncheckedIndexedAccess` stays on.
+6. **The formatter and the sorting of imports stay off.** The code base is
    formatted, if at all, later, in a commit of its own that
    `.git-blame-ignore-revs` lists, so `git blame` skips it.
-6. **`typescript` is TypeScript 7** (`^7.0.2`); the alias of TypeScript 6 and
+7. **`typescript` is TypeScript 7** (`^7.0.2`); the alias of TypeScript 6 and
    `@typescript/native` are removed.
 
 ## Considered Options
@@ -62,6 +70,16 @@ configuration, no script, not in the checks.
 - **TSLint.** Deprecated since 2019.
 - **Formatting the code base now.** Rejected: further changes were still
   coming, and their diffs would mix with a diff over every file.
+- **`noNonNullAssertion` off in the product code**, because with
+  `noUncheckedIndexedAccess` every index read is `T | undefined` and the
+  `!` marks the assumption. Rejected: the assumption is then marked but
+  never explained, and a new `!` needs no thought.
+- **`noUncheckedIndexedAccess` off, so that most `!` fall away.** Rejected:
+  the assumption would stay at every one of those places, only invisible,
+  and new code would compile without being asked whether a value is there.
+  `Map.get`, `find` and optional properties would still need `!`.
+- **Replacing `!` by `?.` or `?? default`.** Rejected: a mistake that stops
+  today would carry on with undefined or a made-up value.
 - **Keeping rules off because the code was written otherwise.** Rejected:
   for most of them there was no reason beyond habit (bracket and dot access
   stood side by side for the same data, for instance).

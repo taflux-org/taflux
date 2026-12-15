@@ -85,10 +85,20 @@ async function as(actor: "agent" | "human") {
   const c = new Client({ name: "t", version: "0" });
   await Promise.all([server.connect(st), c.connect(ct)]);
   return async (name: string, args: Record<string, unknown> = {}) =>
-    (await c.callTool({ name, arguments: args })) as {
+    (await c.callTool({ name, arguments: args })) as unknown as {
       isError?: boolean;
       content: { text?: string }[];
-      structuredContent?: any;
+      // What these tests read; a field that is missing fails the test.
+      structuredContent: Record<string, unknown> & {
+        notes: { file: string; unaddressed?: number; outside_bundles?: boolean }[];
+        sections: { id: string; title: string }[];
+        items: unknown;
+        section_ids: unknown;
+        unaddressed: unknown;
+        derived: { trust: string };
+        state: { quarantine?: unknown };
+        error?: { code?: string };
+      };
     };
 }
 
@@ -121,9 +131,9 @@ describe("reading shows an agent nothing without a stored id", () => {
     const agent = await as("agent");
     const a = (await agent("read_note", { file: SPESEN })).structuredContent;
     const b = (await agent("read_note", { file: SPESEN })).structuredContent;
-    expect(a.sections.map((s: any) => s.title)).not.toContain("Taxi");
-    expect(a.sections.map((s: any) => s.id)).toEqual(
-      b.sections.map((s: any) => s.id),
+    expect(a.sections.map((s) => s.title)).not.toContain("Taxi");
+    expect(a.sections.map((s) => s.id)).toEqual(
+      b.sections.map((s) => s.id),
     );
     expect(a.unaddressed).toBeUndefined();
   });
@@ -131,7 +141,7 @@ describe("reading shows an agent nothing without a stored id", () => {
   it("list_notes hides from an agent a file outside every bundle and one with nothing readable", async () => {
     const agent = await as("agent");
     const files = (await agent("list_notes")).structuredContent.notes.map(
-      (n: any) => n.file,
+      (n) => n.file,
     );
     expect(files).toContain(SPESEN); // mixed: its addressed sections are readable
     expect(files).not.toContain("README.md"); // outside every bundle
@@ -168,7 +178,7 @@ describe("a human is told the text is there", () => {
 
   it("list_notes gives a human every file, with what makes it unusable named", async () => {
     const human = await as("human");
-    const notes = (await human("list_notes")).structuredContent.notes as any[];
+    const notes = (await human("list_notes")).structuredContent.notes;
     expect(notes.find((n) => n.file === SPESEN)?.unaddressed).toBe(1);
     expect(notes.find((n) => n.file === NOTIZ)?.unaddressed).toBe(1);
     expect(notes.find((n) => n.file === "README.md")?.outside_bundles).toBe(
@@ -199,7 +209,11 @@ describe("the one way in: adopt_unaddressed_sections, into quarantine", () => {
     );
 
     // It is in quarantine, marked as coming from outside the write path …
-    const q = (await human("list_quarantine")).structuredContent.items as any[];
+    const q = (await human("list_quarantine")).structuredContent.items as {
+      section_id: string;
+      quarantined_by?: string;
+      body?: string;
+    }[];
     const taxi = q.find((i) => i.section_id === ids[0]);
     expect(taxi?.quarantined_by).toBe("outside-write-path");
     expect(taxi?.body).toContain("auch privat");

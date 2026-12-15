@@ -177,6 +177,7 @@ export function rerankWanted(
   const at = fts.map((k) => vec.indexOf(k));
   if (at.some((i) => i < 0)) return true;
   if (when === "different-hits") return false;
+  // biome-ignore lint/style/noNonNullAssertion: n > 0, so at[n - 1] is the element before.
   return at.some((i, n) => n > 0 && i < at[n - 1]!);
 }
 
@@ -253,6 +254,7 @@ export async function rerankHead<T>(
   }
   observe?.({ fts, vec, wanted: true, head, scores });
   const order = head
+    // biome-ignore lint/style/noNonNullAssertion: scores holds one score per entry of head, in its order.
     .map((c, i) => ({ c, i, s: scores[i]! * weightOf(c) }))
     .sort((a, b) => b.s - a.s || a.i - b.i)
     .map((x) => x.c);

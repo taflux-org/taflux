@@ -35,7 +35,9 @@ const PETRA = person("petra.schmid");
 
 type Result = {
   isError?: boolean;
-  structuredContent?: Record<string, any>;
+  structuredContent?: Record<string, unknown> & {
+    error?: { reason?: string; code?: string; params?: Record<string, unknown> };
+  };
   content?: { text?: string }[];
 };
 
@@ -238,7 +240,7 @@ describe("who reads the area", () => {
 
   it("list_bundles marks it as hers; others do not see it, the admin does", async () => {
     const of = (r: Result) =>
-      (r.structuredContent!.bundles as any[]).find((b) => b.path === AREA);
+      (r.structuredContent!.bundles as { path: string }[]).find((b) => b.path === AREA);
     expect(of(await call(THOMAS, "list_bundles", {}))).toMatchObject({
       my_area: true,
       may_change: true,

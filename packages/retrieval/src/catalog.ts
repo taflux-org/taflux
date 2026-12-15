@@ -1613,6 +1613,7 @@ export class PostgresCatalog {
       // whether a row passes the view's other filters; the reasons filter
       // the category, which only `base` knows.
       const cats = p([...ro.categories]);
+      // biome-ignore lint/style/noNonNullAssertion: reviewOrder requires q.waiting (checked above), and q.waiting pushed waitingSql into where.
       const waitingOnly = where.find((w) => w.startsWith(WAITING_HEAD))!;
       const filters = where.filter((w) => w !== where[0] && w !== waitingOnly);
       const reasons = ro.reasons ? `AND category = ANY(${p([...ro.reasons])})` : "";

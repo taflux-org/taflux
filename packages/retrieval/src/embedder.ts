@@ -81,7 +81,8 @@ export class HashingEmbedder implements EmbedderPort {
     for (const token of tokens) {
       const hash = createHash("sha256").update(token).digest();
       const idx = hash.readUInt32BE(0) % this.dimension;
-      const sign = (hash[4]! & 1) === 0 ? 1 : -1;
+      const sign = (hash.readUInt8(4) & 1) === 0 ? 1 : -1;
+      // biome-ignore lint/style/noNonNullAssertion: idx is a remainder of this.dimension, the length of vec.
       vec[idx]! += sign;
     }
     let norm = 0;

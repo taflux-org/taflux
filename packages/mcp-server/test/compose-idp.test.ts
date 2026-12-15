@@ -21,12 +21,46 @@ import { parse } from "yaml";
 
 const root = (p: string): string =>
   fileURLToPath(new URL(`../../../${p}`, import.meta.url));
-const yaml = async (p: string): Promise<any> =>
-  parse(await readFile(root(p), "utf8"));
+/** The part of a Compose file these tests read. */
+interface ComposeService {
+  environment: Record<string, string>;
+  volumes?: string[];
+  ports?: string[];
+  /** A list, or per network its settings (`taflux: { aliases: [...] }`). */
+  networks?: string[] | Record<string, { aliases?: string[] }>;
+  profiles?: string[];
+  hostname?: string;
+  command?: string | string[];
+  cap_drop?: string[];
+  cap_add?: string[];
+  security_opt?: string[];
+  read_only?: boolean;
+}
+interface ComposeFile {
+  services: Record<string, ComposeService>;
+}
+const yaml = async (p: string): Promise<ComposeFile> =>
+  parse(await readFile(root(p), "utf8")) as ComposeFile;
 
 /** As `yaml`, with the merge keys (`<<: *anchor`) resolved as Compose does. */
-const yamlMerged = async (p: string): Promise<any> =>
-  parse(await readFile(root(p), "utf8"), { merge: true });
+const yamlMerged = async (p: string): Promise<ComposeFile> =>
+  parse(await readFile(root(p), "utf8"), { merge: true }) as ComposeFile;
+
+/** A service of a Compose file; one that is missing fails the test by name. */
+const serviceOf = (c: ComposeFile, name: string): ComposeService => {
+  const s = c.services[name];
+  if (!s) throw new Error(`service ${name} is missing in the compose file`);
+  return s;
+};
+
+/** The client list of the Keycloak realm, as far as these tests read it. */
+interface Realm {
+  clients: {
+    clientId: string;
+    redirectUris?: string[];
+    protocolMappers?: { config: Record<string, string> }[];
+  }[];
+}
 
 /** `${NAME:-default}` → default; anything else as written. */
 const dflt = (v: string): string => /^\$\{[A-Z_]+:-(.*)\}$/.exec(v)?.[1] ?? v;
@@ -34,10 +68,10 @@ const dflt = (v: string): string => /^\$\{[A-Z_]+:-(.*)\}$/.exec(v)?.[1] ?? v;
 describe("compose.rauthy.yaml, compose.keycloak.yaml: one address for the IdP, inside and outside", () => {
   it("Rauthy: alias, public URL and port agree", async () => {
     const c = await yaml("compose.rauthy.yaml");
-    const r = c.services.rauthy;
-    const [host, port] = r.environment.PUB_URL.split(":");
+    const r = serviceOf(c, "rauthy");
+    const [host, port] = r.environment.PUB_URL!.split(":");
     expect(host).toMatch(/\.localhost$/);
-    expect(r.networks.taflux.aliases).toEqual([host]);
+    expect((r.networks as Record<string, { aliases?: string[] }>).taflux!.aliases).toEqual([host]);
     expect(r.ports).toEqual([`127.0.0.1:${port}:${port}`]);
     expect(r.environment.LISTEN_SCHEME).toBe("http");
     expect(r.environment.RP_ORIGIN).toBe(`http://${host}:${port}`);
@@ -47,21 +81,21 @@ describe("compose.rauthy.yaml, compose.keycloak.yaml: one address for the IdP, i
 
   it("Keycloak: alias, hostname and port agree", async () => {
     const c = await yaml("compose.keycloak.yaml");
-    const k = c.services.keycloak;
-    const url = new URL(k.environment.KC_HOSTNAME);
+    const k = serviceOf(c, "keycloak");
+    const url = new URL(k.environment.KC_HOSTNAME!);
     expect(url.hostname).toMatch(/\.localhost$/);
-    expect(k.networks.taflux.aliases).toEqual([url.hostname]);
+    expect((k.networks as Record<string, { aliases?: string[] }>).taflux!.aliases).toEqual([url.hostname]);
     expect(k.environment.KC_HTTP_PORT).toBe(url.port);
     expect(k.ports).toEqual([`127.0.0.1:${url.port}:${url.port}`]);
   });
 
   it("the discovery addresses in .env.example point at those names", async () => {
     const env = await readFile(root(".env.example"), "utf8");
-    const rauthy = (await yaml("compose.rauthy.yaml")).services.rauthy
+    const rauthy = serviceOf(await yaml("compose.rauthy.yaml"), "rauthy")
       .environment.PUB_URL;
     const keycloak = new URL(
-      (await yaml("compose.keycloak.yaml")).services.keycloak.environment
-        .KC_HOSTNAME,
+      serviceOf(await yaml("compose.keycloak.yaml"), "keycloak").environment
+        .KC_HOSTNAME!,
     ).host;
     expect(env).toContain(
       `http://${rauthy}/auth/v1/.well-known/openid-configuration`,
@@ -76,15 +110,15 @@ describe("compose.idp.yaml: the endpoints' addresses are the IdP's", () => {
   it("the editor's callback is registered at Keycloak and in the Rauthy fill script", async () => {
     const c = await yaml("compose.idp.yaml");
     const base = dflt(
-      c.services["taflux-editor"].environment.TAFLUX_PUBLIC_URL,
+      serviceOf(c, "taflux-editor").environment.TAFLUX_PUBLIC_URL!,
     );
     const callback = `${base}/auth/callback/idp`;
     const realm = JSON.parse(
       await readFile(root("docker/auth/keycloak/taflux-realm.json"), "utf8"),
-    );
+    ) as Realm;
     const editor = realm.clients.find(
-      (x: any) => x.clientId === "taflux-editor",
-    );
+      (x) => x.clientId === "taflux-editor",
+    )!;
     expect(editor.redirectUris).toContain(callback);
     const fill = await import(root("docker/auth/rauthy/fill-demo.mjs"));
     expect(fill.EDITOR_REDIRECTS).toContain(callback);
@@ -95,13 +129,13 @@ describe("compose.idp.yaml: the endpoints' addresses are the IdP's", () => {
     const c = await yaml("compose.idp.yaml");
     const realm = JSON.parse(
       await readFile(root("docker/auth/keycloak/taflux-realm.json"), "utf8"),
-    );
+    ) as Realm;
     const audiences = realm.clients
-      .flatMap((x: any) => x.protocolMappers ?? [])
-      .map((m: any) => m.config["included.custom.audience"])
+      .flatMap((x) => x.protocolMappers ?? [])
+      .map((m) => m.config["included.custom.audience"])
       .filter(Boolean);
     for (const svc of ["taflux-local", "taflux-cloud"]) {
-      const url = dflt(c.services[svc].environment.TAFLUX_PUBLIC_URL);
+      const url = dflt(serviceOf(c, svc).environment.TAFLUX_PUBLIC_URL!);
       expect(audiences).toContain(`${url}/mcp`);
     }
   });
@@ -113,11 +147,11 @@ describe("compose.idp.yaml: no single person beside an IdP (ADR 0016)", () => {
     const idp = await yaml("compose.idp.yaml");
     // compose.yaml passes them through from .env …
     expect(
-      base.services["taflux-editor"].environment.TAFLUX_SINGLE_PERSON_ID,
+      serviceOf(base, "taflux-editor").environment.TAFLUX_SINGLE_PERSON_ID,
     ).toBe("${TAFLUX_SINGLE_PERSON_ID:-}");
     // … and with an IdP they are empty, whatever .env says. (taflux would
     // refuse to start anyway; this keeps the setup from trying.)
-    const env = idp.services["taflux-editor"].environment;
+    const env = serviceOf(idp, "taflux-editor").environment;
     for (const k of [
       "TAFLUX_SINGLE_PERSON_ID",
       "TAFLUX_SINGLE_PERSON_NAME",
@@ -135,10 +169,10 @@ describe("compose.idp.yaml: no single person beside an IdP (ADR 0016)", () => {
     const base = await yamlMerged("compose.yaml");
     const idp = await yamlMerged("compose.idp.yaml");
     for (const svc of ["taflux-local", "taflux-cloud"]) {
-      expect(base.services[svc].environment.TAFLUX_SINGLE_PERSON_ID).toBe(
+      expect(serviceOf(base, svc).environment.TAFLUX_SINGLE_PERSON_ID).toBe(
         "${TAFLUX_AGENT_PERSON_ID:-${TAFLUX_SINGLE_PERSON_ID:-}}",
       );
-      const env = idp.services[svc].environment;
+      const env = serviceOf(idp, svc).environment;
       for (const k of [
         "TAFLUX_SINGLE_PERSON_ID",
         "TAFLUX_SINGLE_PERSON_NAME",
@@ -154,14 +188,14 @@ describe("compose.idp.yaml: no single person beside an IdP (ADR 0016)", () => {
 describe("compose.portal.yaml: the portal only writes", () => {
   it("write-only, with a client id, at its own loopback port", async () => {
     const c = await yaml("compose.portal.yaml");
-    const p = c.services["taflux-portal"].environment;
+    const p = serviceOf(c, "taflux-portal").environment;
     expect(p.TAFLUX_PROFILE).toBe("write-only");
     expect(p.TAFLUX_ACTOR).toBe("agent");
-    expect(dflt(p.TAFLUX_CLIENT_ID)).not.toBe("");
-    expect(c.services["gateway-portal"].ports).toEqual(["127.0.0.1:8851:8080"]);
+    expect(dflt(p.TAFLUX_CLIENT_ID!)).not.toBe("");
+    expect(serviceOf(c, "gateway-portal").ports).toEqual(["127.0.0.1:8851:8080"]);
     // Only the gateway has a port; the endpoint stays in the internal net.
-    expect(c.services["taflux-portal"].ports).toBeUndefined();
-    expect(c.services["taflux-portal"].networks).toEqual(["taflux"]);
+    expect(serviceOf(c, "taflux-portal").ports).toBeUndefined();
+    expect(serviceOf(c, "taflux-portal").networks).toEqual(["taflux"]);
   });
 });
 
@@ -170,35 +204,35 @@ describe("compose files: the knowledge base folder is a setting", () => {
     const mount = "${TAFLUX_BUNDLE_DIR:-./bundle}:/bundle";
     const base = await yaml("compose.yaml");
     for (const svc of ["taflux-editor", "taflux-local", "taflux-indexer"]) {
-      expect(base.services[svc].volumes).toContain(mount);
+      expect(serviceOf(base, svc).volumes).toContain(mount);
     }
     // Schritt 8: the inbox repository of cloud, written
     // by the cloud endpoint, read-only for the editor backend, and the
     // editor's own copy of it. Nothing else.
     // Schritt 11: the cloud endpoint has no folder of
     // the knowledge base at all: its inbox and its own state folder.
-    expect(base.services["taflux-cloud"].volumes).toEqual([
+    expect(serviceOf(base, "taflux-cloud").volumes).toEqual([
       "inbox-cloud:/inbox",
       "cloud-state:/state",
     ]);
-    expect(base.services["taflux-cloud"].environment.TAFLUX_BUNDLE_ROOT).toBe("");
-    expect(base.services["taflux-editor"].volumes).toEqual([
+    expect(serviceOf(base, "taflux-cloud").environment.TAFLUX_BUNDLE_ROOT).toBe("");
+    expect(serviceOf(base, "taflux-editor").volumes).toEqual([
       mount,
       "inbox-cloud:/inbox-cloud:ro",
       "inbox-copy:/inbox-copy",
     ]);
-    expect(base.services["taflux-local"].volumes).toEqual([mount]);
+    expect(serviceOf(base, "taflux-local").volumes).toEqual([mount]);
     // The index service reads the cloud endpoint's count requests there.
-    expect(base.services["taflux-indexer"].volumes).toEqual([
+    expect(serviceOf(base, "taflux-indexer").volumes).toEqual([
       mount,
       "cloud-state:/cloud-state:ro",
     ]);
     // The backup service reads it only.
-    expect(base.services.backup.volumes).toContain(`${mount}:ro`);
+    expect(serviceOf(base, "backup").volumes).toContain(`${mount}:ro`);
     const portal = await yaml("compose.portal.yaml");
-    expect(portal.services["taflux-portal"].volumes).toEqual([mount]);
+    expect(serviceOf(portal, "taflux-portal").volumes).toEqual([mount]);
     const idp = await yaml("compose.idp.yaml");
-    expect(idp.services["taflux-editor"].volumes).toContain(mount);
+    expect(serviceOf(idp, "taflux-editor").volumes).toContain(mount);
   });
 });
 
@@ -206,8 +240,8 @@ describe("compose.yaml: the backup folder is a setting", () => {
   it("database and backup service use the same folder, ./backups by default", async () => {
     const c = await yaml("compose.yaml");
     const mount = "${TAFLUX_BACKUP_DIR:-./backups}:/backups";
-    expect(c.services.postgres.volumes).toContain(mount);
-    expect(c.services.backup.volumes).toContain(mount);
+    expect(serviceOf(c, "postgres").volumes).toContain(mount);
+    expect(serviceOf(c, "backup").volumes).toContain(mount);
   });
 });
 
@@ -217,10 +251,10 @@ describe("compose.yaml: the backup profile", () => {
     // both must read the same profile, or the configurations differ.
     const c = await yaml("compose.yaml");
     for (const service of ["postgres", "backup"]) {
-      expect(c.services[service].environment.BACKUP_PROFILE).toBe(
+      expect(serviceOf(c, service).environment.BACKUP_PROFILE).toBe(
         "${BACKUP_PROFILE:-default}",
       );
-      expect(c.services[service].environment.BACKUP_RETENTION_FULL).toBe(
+      expect(serviceOf(c, service).environment.BACKUP_RETENTION_FULL).toBe(
         "${BACKUP_RETENTION_FULL:-}",
       );
     }
@@ -230,12 +264,12 @@ describe("compose.yaml: the backup profile", () => {
     // restic finds the previous snapshot by host name; a random one per
     // container would read all files again on every restart.
     const c = await yaml("compose.yaml");
-    expect(c.services.backup.hostname).toBe("taflux-backup");
+    expect(serviceOf(c, "backup").hostname).toBe("taflux-backup");
   });
 
   it("compresses the WAL before it is archived", async () => {
     const c = await yaml("compose.yaml");
-    expect(c.services.postgres.command).toContain("wal_compression=zstd");
+    expect(serviceOf(c, "postgres").command).toContain("wal_compression=zstd");
   });
 });
 
@@ -255,7 +289,7 @@ describe("one file per IdP", () => {
     ]);
     for (const f of ["compose.rauthy.yaml", "compose.keycloak.yaml"]) {
       const c = await yaml(f);
-      for (const svc of Object.values<any>(c.services)) {
+      for (const svc of Object.values(c.services)) {
         expect(svc.profiles).toBeUndefined();
       }
     }
@@ -269,28 +303,28 @@ describe("one file per IdP", () => {
 describe("compose.yaml: the suggestion process and its LLM bridge (ADR 0085)", () => {
   it("taflux-suggester: inside only, the reading role, hardened; the LLM bridge not in the network dmz, unlike the model bridge", async () => {
     const base = await yamlMerged("compose.yaml");
-    const s = base.services["taflux-suggester"];
+    const s = serviceOf(base, "taflux-suggester");
     // Inside only: it reads the closed database and must not reach the
     // cloud endpoint's network.
     expect(s.networks).toEqual(["taflux"]);
     expect(s.volumes).toEqual(["${TAFLUX_BUNDLE_DIR:-./bundle}:/bundle"]);
     expect(s.environment.TAFLUX_PG_URL).toMatch(/^postgres:\/\/taflux_closed:/);
     expect(s.environment.TAFLUX_LLM).toBe("local");
-    expect(new URL(s.environment.TAFLUX_LLM_URL).hostname).toBe("llm-bridge");
+    expect(new URL(s.environment.TAFLUX_LLM_URL!).hostname).toBe("llm-bridge");
     // Its query vectors must match the index service's.
-    expect(s.environment.TAFLUX_EMBED_URL).toBe(base.services["taflux-indexer"].environment.TAFLUX_EMBED_URL);
+    expect(s.environment.TAFLUX_EMBED_URL).toBe(serviceOf(base, "taflux-indexer").environment.TAFLUX_EMBED_URL);
     expect(s.cap_drop).toEqual(["ALL"]);
     expect(s.security_opt).toEqual(["no-new-privileges:true"]);
     expect(s.read_only).toBe(true);
     // The LLM bridge reaches the Mac and the inside, never dmz; the model
     // bridge stays where the cloud endpoint needs it for its embeddings.
-    expect(base.services["llm-bridge"].networks).toEqual(["taflux", "edge"]);
-    expect(base.services["llm-bridge"].ports).toBeUndefined();
+    expect(serviceOf(base, "llm-bridge").networks).toEqual(["taflux", "edge"]);
+    expect(serviceOf(base, "llm-bridge").ports).toBeUndefined();
     // rpxy's start script switches from root to its own user: these three
     // rights and no others.
-    expect(base.services["llm-bridge"].cap_drop).toEqual(["ALL"]);
-    expect(base.services["llm-bridge"].cap_add).toEqual(["CHOWN", "SETUID", "SETGID"]);
-    expect(base.services.models.networks).toContain("dmz");
+    expect(serviceOf(base, "llm-bridge").cap_drop).toEqual(["ALL"]);
+    expect(serviceOf(base, "llm-bridge").cap_add).toEqual(["CHOWN", "SETUID", "SETGID"]);
+    expect(serviceOf(base, "models").networks).toContain("dmz");
     const toml = await readFile(root("docker/rpxy/llm.toml"), "utf8");
     expect(toml.match(/path = "/g)).toHaveLength(1);
     expect(toml).toContain('path = "/v1/chat/completions"');
