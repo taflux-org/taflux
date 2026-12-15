@@ -213,17 +213,23 @@ function assertClassificationTransition(
 
   if (levelChanged) {
     const lowering =
+      // biome-ignore lint/style/noNonNullAssertion: levelChanged holds only if prev and both levels are set (above), and each of the four levels has a rank.
       CLASSIFICATION_RANK[next.classification!]! <
+      // biome-ignore lint/style/noNonNullAssertion: levelChanged holds only if prev and both levels are set (above), and each of the four levels has a rank.
       CLASSIFICATION_RANK[prev!.classification!]!;
     if (lowering && actor !== "human") {
       throw new WriteRuleError(
+        // biome-ignore lint/style/noNonNullAssertion: inside levelChanged, which holds only if prev is set.
         `lowering classification "${prev!.classification}" → "${next.classification}" is human-only — and it is not proposable either: it is the only operation that moves content INTO cloud reach, and a wish in a queue holds nothing shut while it waits`,
+      // biome-ignore lint/style/noNonNullAssertion: inside levelChanged, which holds only if prev is set.
       { reason: "classification_lower_human_only", params: { fromValue: String(prev!.classification), toValue: String(next.classification) } },
     );
     }
     if (actor !== "human") {
       throw new WriteRuleError(
+        // biome-ignore lint/style/noNonNullAssertion: inside levelChanged, which holds only if prev is set.
         `the agent may not write classification "${prev!.classification}" → "${next.classification}" directly — a raise is recorded as a proposal and folded fail-closed until a human answers it`,
+      // biome-ignore lint/style/noNonNullAssertion: inside levelChanged, which holds only if prev is set.
       { reason: "classification_raise_proposal", params: { fromValue: String(prev!.classification), toValue: String(next.classification) } },
     );
     }
@@ -243,15 +249,18 @@ function assertClassificationTransition(
   if (
     levelChanged &&
     next.classification_confirmed_at !== undefined &&
+    // biome-ignore lint/style/noNonNullAssertion: inside levelChanged, which holds only if prev is set.
     next.classification_confirmed_at === prev!.classification_confirmed_at
   ) {
     throw new WriteRuleError(
+      // biome-ignore lint/style/noNonNullAssertion: inside levelChanged, which holds only if prev is set.
       `changing classification "${prev!.classification}" → "${next.classification}" ` +
         `must renew or drop classification_confirmed_at: the stamp that is there ` +
         `attested to the old level`,
       {
         reason: "classification_needs_renewal",
         params: {
+          // biome-ignore lint/style/noNonNullAssertion: inside levelChanged, which holds only if prev is set.
           fromValue: String(prev!.classification),
           toValue: String(next.classification),
         },
@@ -437,6 +446,7 @@ export function applyStateChange(
     next.proposed_changes = withProposal(prev.proposed_changes, {
       key: "classification",
       from: prev.classification,
+      // biome-ignore lint/style/noNonNullAssertion: agentRaise holds only if patch.classification is set.
       to: patch.classification!,
       ...(opts.reason === undefined ? {} : { reason: opts.reason }),
       at: now(),

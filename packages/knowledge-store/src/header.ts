@@ -101,7 +101,7 @@ export const SECTION_KEYS = [
   "previous",
 ] as const;
 
-const NESTED_KEYS: Record<string, readonly string[]> = {
+const NESTED_KEYS = {
   generated: ["by", "at"],
   fileVerified: ["by", "at"],
   verified: ["by", "at", "hash"],
@@ -129,7 +129,7 @@ const NESTED_KEYS: Record<string, readonly string[]> = {
     "taflux",
   ],
   sourceTaflux: ["doc", "version", "hash", "researched_at", "query"],
-};
+} satisfies Record<string, readonly string[]>;
 
 /** Keys whose values are always quoted (§2.4: hashes in quotes). */
 const ALWAYS_QUOTED = new Set(["hash", "s", "t"]);
@@ -242,41 +242,41 @@ function nestedOrderFor(
 ): readonly string[] {
   switch (key) {
     case "generated":
-      return NESTED_KEYS.generated!;
+      return NESTED_KEYS.generated;
     case "reopened":
-      return NESTED_KEYS.reopened!;
+      return NESTED_KEYS.reopened;
     case "last_change":
-      return NESTED_KEYS.last_change!;
+      return NESTED_KEYS.last_change;
     case "quarantine":
-      return NESTED_KEYS.quarantine!;
+      return NESTED_KEYS.quarantine;
     case "ai_review":
-      return NESTED_KEYS.ai_review!;
+      return NESTED_KEYS.ai_review;
     case "frame":
-      return NESTED_KEYS.frame!;
+      return NESTED_KEYS.frame;
     case "defaults":
-      return NESTED_KEYS.defaults!;
+      return NESTED_KEYS.defaults;
     case "omitted":
-      return NESTED_KEYS.omitted!;
+      return NESTED_KEYS.omitted;
     case "taflux":
-      return NESTED_KEYS.sourceTaflux!;
+      return NESTED_KEYS.sourceTaflux;
     case "approval":
-      return NESTED_KEYS.approval!;
+      return NESTED_KEYS.approval;
     case "requested":
     case "approved":
     case "rejected":
     case "confirmation":
-      return NESTED_KEYS.approvalStamp!;
+      return NESTED_KEYS.approvalStamp;
     case "rejected_edge":
-      return NESTED_KEYS.rejectedEdge!;
+      return NESTED_KEYS.rejectedEdge;
     default:
       break;
   }
   // List items carry no key; recognise them by shape.
-  if ("hash" in obj && "by" in obj) return NESTED_KEYS.verified!;
-  if ("by" in obj && "at" in obj) return NESTED_KEYS.fileVerified!;
-  if ("type" in obj && "to" in obj) return NESTED_KEYS.edge!;
-  if ("key" in obj && "to" in obj) return NESTED_KEYS.proposal!;
-  if ("resource" in obj) return NESTED_KEYS.source!;
+  if ("hash" in obj && "by" in obj) return NESTED_KEYS.verified;
+  if ("by" in obj && "at" in obj) return NESTED_KEYS.fileVerified;
+  if ("type" in obj && "to" in obj) return NESTED_KEYS.edge;
+  if ("key" in obj && "to" in obj) return NESTED_KEYS.proposal;
+  if ("resource" in obj) return NESTED_KEYS.source;
   if ("id" in obj && "validity" in obj) return SECTION_KEYS;
   throw new WriteRuleError(
     `header: no canonical key order for a map under "${key ?? "(list item)"}"`,
@@ -354,7 +354,7 @@ export function serializeHeader(h: NoteHeader): string {
     lines.push("verified:");
     for (const v of h.verified) {
       lines.push(
-        `  - ${emitFlowMap(v as unknown as Record<string, unknown>, NESTED_KEYS.fileVerified!)}`,
+        `  - ${emitFlowMap(v as unknown as Record<string, unknown>, NESTED_KEYS.fileVerified)}`,
       );
     }
   }
@@ -365,7 +365,7 @@ export function serializeHeader(h: NoteHeader): string {
     lines.push("sources:");
     for (const s of h.sources) {
       lines.push(
-        `  - ${emitFlowMap(s as unknown as Record<string, unknown>, NESTED_KEYS.source!)}`,
+        `  - ${emitFlowMap(s as unknown as Record<string, unknown>, NESTED_KEYS.source)}`,
       );
     }
   }
@@ -451,17 +451,19 @@ export function readHeader(fm: Record<string, unknown>): {
   const str = (v: unknown): string | undefined =>
     typeof v === "string" ? v : v instanceof Date ? isoOf(v) : undefined;
 
-  if (str(fm.type) !== undefined) h.type = str(fm.type)!;
-  if (str(fm.title) !== undefined) h.title = str(fm.title)!;
-  if (str(fm.description) !== undefined) {
-    h.description = str(fm.description)!;
-  }
+  const typeText = str(fm.type);
+  if (typeText !== undefined) h.type = typeText;
+  const titleText = str(fm.title);
+  if (titleText !== undefined) h.title = titleText;
+  const description = str(fm.description);
+  if (description !== undefined) h.description = description;
   if (Array.isArray(fm.tags)) {
     h.tags = (fm.tags as unknown[]).filter(
       (t): t is string => typeof t === "string",
     );
   }
-  if (str(fm.status) !== undefined) h.status = str(fm.status)!;
+  const statusText = str(fm.status);
+  if (statusText !== undefined) h.status = statusText;
   const gen = asRecord(fm.generated);
   if (gen && typeof gen.by === "string") {
     h.generated = { by: gen.by, at: str(gen.at) ?? "" };
@@ -475,9 +477,8 @@ export function readHeader(fm: Record<string, unknown>): {
       .filter((v): v is Record<string, unknown> => v !== undefined)
       .map((v) => ({ by: String(v.by ?? ""), at: str(v.at) ?? "" }));
   }
-  if (str(fm.stale_after) !== undefined) {
-    h.stale_after = str(fm.stale_after)!;
-  }
+  const staleAfter = str(fm.stale_after);
+  if (staleAfter !== undefined) h.stale_after = staleAfter;
   if (Array.isArray(fm.sources)) {
     h.sources = (fm.sources as unknown[])
       .map(asRecord)
@@ -509,7 +510,7 @@ export function readHeader(fm: Record<string, unknown>): {
     }
     const d = asRecord(t.defaults);
     if (d)
-      h.taflux.defaults = pick(d, NESTED_KEYS.defaults!) as NoteDefaults;
+      h.taflux.defaults = pick(d, NESTED_KEYS.defaults) as NoteDefaults;
     const o = asRecord(t.omitted);
     if (o) {
       h.taflux.omitted = {
@@ -529,13 +530,13 @@ export function readHeader(fm: Record<string, unknown>): {
 function readSource(s: Record<string, unknown>): SourceEntry {
   const out = pick(
     s,
-    NESTED_KEYS.source!.filter((k) => k !== "taflux"),
+    NESTED_KEYS.source.filter((k) => k !== "taflux"),
   ) as unknown as SourceEntry;
   const t = asRecord(s.taflux);
-  if (t) out.taflux = pick(t, NESTED_KEYS.sourceTaflux!) as SourceTaflux;
+  if (t) out.taflux = pick(t, NESTED_KEYS.sourceTaflux) as SourceTaflux;
   // Keep unknown keys so the gate's round trip notices them.
   for (const k of Object.keys(s)) {
-    if (!NESTED_KEYS.source!.includes(k)) {
+    if (!NESTED_KEYS.source.includes(k)) {
       (out as unknown as Record<string, unknown>)[k] = s[k];
     }
   }
@@ -601,7 +602,7 @@ function readSection(s: Record<string, unknown>): SectionState {
               .map(asRecord)
               .filter((e): e is Record<string, unknown> => e !== undefined)
               .map((e) => {
-                const edge = pick(e, NESTED_KEYS.edge!);
+                const edge = pick(e, NESTED_KEYS.edge);
                 // A note that YAML reads as a number or a date stays text.
                 if (edge.note !== undefined)
                   edge.note = String(edge.note);
@@ -627,25 +628,22 @@ function readSection(s: Record<string, unknown>): SectionState {
               .map(asRecord)
               .filter((e): e is Record<string, unknown> => e !== undefined)
               .map((e) => {
-                const p = pick(e, NESTED_KEYS.proposal!);
+                const p = pick(e, NESTED_KEYS.proposal);
                 if (p.at !== undefined) p.at = isoish(p.at);
                 return p as unknown as ProposedChange;
               })
           : v;
         break;
-      case "ai_review":
-        out[k] = asRecord(v)
-          ? (pick(
-              asRecord(v)!,
-              NESTED_KEYS.ai_review!,
-            ) as unknown as AiReview)
-          : v;
+      case "ai_review": {
+        const r = asRecord(v);
+        out[k] = r ? (pick(r, NESTED_KEYS.ai_review) as unknown as AiReview) : v;
         break;
-      case "frame":
-        out[k] = asRecord(v)
-          ? (pick(asRecord(v)!, NESTED_KEYS.frame!) as unknown as Frame)
-          : v;
+      }
+      case "frame": {
+        const r = asRecord(v);
+        out[k] = r ? (pick(r, NESTED_KEYS.frame) as unknown as Frame) : v;
         break;
+      }
       case "classification_confirmed_at":
         out[k] = isoish(v);
         break;
@@ -739,6 +737,7 @@ const FRONTMATTER_RE = /^---\n([\s\S]*?)\n?---\n?/;
 export function rawHeaderText(source: string): string | null {
   const m = FRONTMATTER_RE.exec(source);
   if (!m) return null;
+  // biome-ignore lint/style/noNonNullAssertion: group 1 of FRONTMATTER_RE is not optional, so a match always has it.
   const inner = m[1]!;
   return inner === "" ? "" : inner.endsWith("\n") ? inner : `${inner}\n`;
 }

@@ -103,6 +103,7 @@ export function addInterval(instant: string, interval: string): string | null {
   const match = /^(\d+)\s*([DWMY])$/i.exec(interval.trim());
   if (!match) return null;
   const n = Number(match[1]);
+  // biome-ignore lint/style/noNonNullAssertion: group 2 of the interval pattern is not optional, so a match always has it.
   const unit = match[2]!.toUpperCase();
   const d = new Date(instant);
   if (Number.isNaN(d.getTime())) return null;

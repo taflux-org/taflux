@@ -156,6 +156,7 @@ async function scoreCandidates(
       const head = vectors[0];
       if (head && vectors.length === texts.length) {
         known.forEach((term, i) => {
+          // biome-ignore lint/style/noNonNullAssertion: vectors has one entry per text (checked above): the candidate, then one per known term.
           embeddingScores.set(term, cosineSimilarity(head, vectors[i + 1]!));
         });
       }
@@ -186,7 +187,9 @@ export function cosineSimilarity(a: number[], b: number[]): number {
   let normB = 0;
   const n = Math.min(a.length, b.length);
   for (let i = 0; i < n; i++) {
+    // biome-ignore lint/style/noNonNullAssertion: i < n, the shorter length of a and b; a hot loop, so no copy to iterate.
     const x = a[i]!;
+    // biome-ignore lint/style/noNonNullAssertion: i < n, the shorter length of a and b; a hot loop, so no copy to iterate.
     const y = b[i]!;
     dot += x * y;
     normA += x * x;

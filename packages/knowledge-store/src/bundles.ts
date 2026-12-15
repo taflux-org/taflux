@@ -727,6 +727,7 @@ export function bundleTreeFindings(
 
   // Deduplicated and ordered by sentence, exactly as the sentences always were.
   const byMessage = new Map(out.map((f) => [f.message, f]));
+  // biome-ignore lint/style/noNonNullAssertion: m is one of the keys of byMessage.
   return [...byMessage.keys()].sort().map((m) => byMessage.get(m)!);
 }
 
@@ -740,6 +741,7 @@ export function assertBundleTreeSound(
     // One finding travels with its identifier, so the editor can translate
     // it. Several keep the joined English text: picking one identifier
     // would silently drop the others from the translated display.
+    // biome-ignore lint/style/noNonNullAssertion: inside `findings.length > 0`.
     const { message: _first, ...detail } = findings[0]!;
     throw new WriteRuleError(
       findings.map((f) => f.message).join(" "),

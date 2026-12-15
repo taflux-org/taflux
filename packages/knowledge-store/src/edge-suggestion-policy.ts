@@ -257,6 +257,7 @@ export interface EdgeSuggestionBundle {
  * The same test as `areaOf` in the server, without the person.
  */
 export function isPersonalArea(bundle: Pick<EdgeSuggestionBundle, "readers">): boolean {
+  // biome-ignore lint/style/noNonNullAssertion: the length is checked to be 1 just before.
   return bundle.readers.length === 1 && isPersonEntry(bundle.readers[0]!);
 }
 
