@@ -26,18 +26,19 @@
       "remark-frontmatter>micromark-extension-frontmatter": "^2.0.0",
       "remark-frontmatter>@types/mdast": "^4.0.4",
       "remark-frontmatter>unified": "^11.0.5",
-      "mdast-util-frontmatter>@types/mdast": "^4.0.4"
+      "mdast-util-frontmatter>@types/mdast": "^4.0.4",
+      "better-auth>vue": "^3.5.47"
     }
   },
   "devDependencies": {
     "@typescript/native": "npm:typescript@^7.0.2",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "@typescript-eslint/eslint-plugin": "^8.18.0",
-    "@typescript-eslint/parser": "^8.18.0",
+    "@typescript-eslint/eslint-plugin": "^8.76.0",
+    "@typescript-eslint/parser": "^8.76.0",
     "eslint": "^9.0.0",
-    "prettier": "^3.3.0",
+    "prettier": "^3.10.3",
     "tsup": "^8.3.0",
-    "typescript-eslint": "^8.18.0",
+    "typescript-eslint": "^8.76.0",
     "vitest": "^5.1.2"
   }
 }
