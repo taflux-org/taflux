@@ -2,6 +2,7 @@ import { useCallback, useId, useState, type JSX } from "react";
 import { errorReason, errorText, type Adapter } from "../lib/adapter.js";
 import { suggestFileName } from "../lib/names.js";
 import { useI18n } from "../lib/i18n.js";
+import { CLASSIFICATION_ORDER } from "../lib/classification.js";
 import { ActionModal } from "../lib/ui/ActionModal.js";
 import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
 import { BundlePicker, type BundleOption } from "./BundlePicker.js";
@@ -36,8 +37,6 @@ export interface NewNoteProps {
 export function fileNameFor(text: string): string {
   return suggestFileName(text);
 }
-
-const LEVELS = ["public", "internal", "confidential", "secret"] as const;
 
 export function NewNote(props: NewNoteProps): JSX.Element {
   const { adapter, onToast } = props;
@@ -176,7 +175,7 @@ export function NewNote(props: NewNoteProps): JSX.Element {
             aria-label={t("ba.classification")}
             onChange={(e) => setClassification(e.target.value)}
           >
-            {LEVELS.map((v) => (
+            {CLASSIFICATION_ORDER.map((v) => (
               <option key={v} value={v}>
                 {valueLabel("classification", v)}
               </option>

@@ -4,6 +4,7 @@ import { isAllowedFileName, suggestFileName, suggestName } from "../lib/names.js
 import { BundlePicker, GENERAL_INBOX } from "./BundlePicker.js";
 import { useIsAdmin, useMayChangeAnywhere } from "../lib/bundle-rights.js";
 import { useI18n } from "../lib/i18n.js";
+import { CLASSIFICATION_ORDER } from "../lib/classification.js";
 import { ContradictionsPanel } from "./ContradictionsPanel.js";
 
 /**
@@ -336,7 +337,7 @@ function ImportForm(props: {
           aria-label={t("ba.classification")}
           onChange={(e) => setClassification(e.target.value)}
         >
-          {(["public", "internal", "confidential", "secret"] as const).map(
+          {CLASSIFICATION_ORDER.map(
             (v) => (
               <option key={v} value={v}>
                 {valueLabel("classification", v)}

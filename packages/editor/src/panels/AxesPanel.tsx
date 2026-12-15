@@ -7,6 +7,7 @@ import {
   type SectionState,
 } from "../lib/adapter.js";
 import { useI18n } from "../lib/i18n.js";
+import { CLASSIFICATION_ORDER } from "../lib/classification.js";
 import { TermCombobox, findTerm } from "../lib/ui/TermCombobox.js";
 import { CurateTermConfirm } from "../lib/ui/CurateTermConfirm.js";
 
@@ -36,12 +37,6 @@ import { CurateTermConfirm } from "../lib/ui/CurateTermConfirm.js";
  * the stored field: `reopened` is written by internal runs only (§4).
  */
 
-const CLASSIFICATIONS = [
-  "public",
-  "internal",
-  "confidential",
-  "secret",
-] as const;
 const VALIDITIES = ["current", "superseded", "retired"] as const;
 const TIERS = ["binding", "recommended", "informational"] as const;
 const CURATIONS = ["human_only", "human_on_doubt", "ai_curated"] as const;
@@ -277,7 +272,7 @@ export function AxesPanel(props: AxesPanelProps): JSX.Element {
             })
           }
         >
-          {CLASSIFICATIONS.map((c) => (
+          {CLASSIFICATION_ORDER.map((c) => (
             <option key={c} value={c}>
               {valueLabel("classification", c)}
             </option>
