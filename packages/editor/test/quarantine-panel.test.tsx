@@ -137,7 +137,13 @@ describe("the quarantine detail", () => {
     // The one it must not be: freeing is not confirming.
     expect(calls.some((c) => c.name === "confirm_section")).toBe(false);
 
-    fireEvent.click(screen.getByText("Freigeben und bestätigen"));
+    // Wait until the first action is done: while it runs every button is
+    // disabled (`busy`), and a click on a disabled button does nothing, so
+    // confirm_section never came. waitFor above sees the call start, not
+    // its end.
+    const both = screen.getByText("Freigeben und bestätigen").closest("button")!;
+    await waitFor(() => expect(both.disabled).toBe(false));
+    fireEvent.click(both);
     await waitFor(() =>
       expect(calls.some((c) => c.name === "confirm_section")).toBe(true),
     );
