@@ -641,7 +641,7 @@ async function hiddenPrecedenceOf(
       // Falls through to the index.
     }
   }
-  let index;
+  let index: Awaited<ReturnType<typeof ctx.getIndex>>;
   try {
     index = await ctx.getIndex();
   } catch {

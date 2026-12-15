@@ -12,7 +12,7 @@ Vor jeder Übergabe laufen alle fünf ([`arbeitsweise.md`, «Die fünf Prüfunge
 | Prüfung | Befehl | prüft |
 | --- | --- | --- |
 | Typen | `pnpm typecheck` | TypeScript in allen vier Paketen, dazu die Übersetzungsschlüssel des Editors |
-| Lint | `pnpm lint` | ESLint über das ganze Repository |
+| Lint | `pnpm lint` | Biome (Linter, ohne Formatter) über alle JavaScript- und TypeScript-Dateien in git, ausser `fixtures/` und `parked/` |
 | Tests | `pnpm test` | Vitest in allen vier Paketen (Unit und Integration) |
 | Wirkungstest | `pnpm test:leak` | Leckversuche, deren Erfolg ein Fehlschlag ist (siehe [Glossar](docs/glossary.md)); gegen PostgreSQL |
 | Browser | `pnpm --filter @taflux/editor test:e2e` | der Editor in Chromium (Playwright) |

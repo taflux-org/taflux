@@ -12,7 +12,7 @@
     "build": "pnpm -r run build",
     "typecheck": "pnpm -r run typecheck",
     "test": "pnpm -r run test",
-    "lint": "eslint .",
+    "lint": "biome ci",
     "i18n:gen": "pnpm --filter @taflux/editor i18n:gen",
     "check": "pnpm typecheck && pnpm test",
     "demo": "pnpm build && node packages/mcp-server/dist/bin/taflux.js demo init demo --force",
@@ -22,23 +22,13 @@
   },
   "pnpm": {
     "overrides": {
-      "remark-frontmatter>mdast-util-frontmatter": "^2.0.1",
-      "remark-frontmatter>micromark-extension-frontmatter": "^2.0.0",
-      "remark-frontmatter>@types/mdast": "^4.0.4",
-      "remark-frontmatter>unified": "^11.0.5",
-      "mdast-util-frontmatter>@types/mdast": "^4.0.4",
       "better-auth>vue": "^3.5.47"
     }
   },
   "devDependencies": {
-    "@typescript/native": "npm:typescript@^7.0.2",
-    "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "@typescript-eslint/eslint-plugin": "^8.76.0",
-    "@typescript-eslint/parser": "^8.76.0",
-    "eslint": "^9.0.0",
-    "prettier": "^3.10.3",
+    "@biomejs/biome": "^2.6.11",
     "tsdown": "^0.23.10",
-    "typescript-eslint": "^8.76.0",
+    "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   }
 }

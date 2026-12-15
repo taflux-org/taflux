@@ -15,6 +15,7 @@ if (typeof CSS.escape !== "function") {
   // Minimal CSS.escape (https://drafts.csswg.org/cssom/#serialize-an-identifier).
   CSS.escape = (value: string): string =>
     String(value).replace(
+      // biome-ignore lint/suspicious/noControlCharactersInRegex: CSS.escape escapes exactly these control characters (CSSOM spec); the regex has to name them.
       /([\0-\x1f\x7f]|^-?\d)|^-$|[^\0-\x1f\x7f-\uFFFF\w-]/g,
       (ch, ctrl: string | undefined) => {
         if (ch === "\0") return "\uFFFD";
