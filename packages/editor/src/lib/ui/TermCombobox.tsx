@@ -125,6 +125,7 @@ export function TermCombobox<T>(props: TermComboboxProps<T>): JSX.Element {
 
   const exact = findTerm(props.items, term, toValue) !== undefined;
   const filterText = props.dropdown && exact ? "" : props.value;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `toValue` is left out: callers pass inline functions, and the list would be rebuilt on every render.
   const entries = useMemo<Entry<T>[]>(() => {
     const list: Entry<T>[] = filterTerms(props.items, filterText, toValue).map(
       (item) => ({ kind: "item", value: toValue(item), item }),

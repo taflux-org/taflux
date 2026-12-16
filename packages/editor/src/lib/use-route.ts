@@ -372,7 +372,7 @@ export function useRouteSync(options: {
       window.removeEventListener("popstate", onMove);
       window.removeEventListener("hashchange", onMove);
     };
-  }, []);
+  }, [publish]);
 
   return { intend, entryKey, from };
 }

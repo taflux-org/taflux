@@ -86,7 +86,7 @@ export function TocOverlay(props: TocOverlayProps): JSX.Element {
     };
     document.addEventListener("pointerdown", onDown);
     return () => document.removeEventListener("pointerdown", onDown);
-  }, [props.open]);
+  }, [props.open, props.onOpenChange, panel.ref]);
 
   // ↑ / ↓ move through the list, as in any list of choices.
   const onListKey = (e: KeyboardEvent<HTMLElement>): void => {

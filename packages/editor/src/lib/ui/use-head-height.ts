@@ -16,6 +16,7 @@ export function useHeadHeight(
   active: boolean,
   resetKey?: unknown,
 ): void {
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `resetKey` is the trigger: the caller passes the note, and another note may have a head of another height.
   useEffect(() => {
     const el = head.current;
     const scroller = el?.parentElement;

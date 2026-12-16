@@ -90,6 +90,7 @@ export function AddRelation(props: {
   };
 
   // The terms may arrive after the form opened.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only when the terms arrive: a relation the person already picked (`rel`) must not be replaced.
   useEffect(() => {
     if (!rel && terms[0]) setRel(terms[0].term);
   }, [props.terms]);

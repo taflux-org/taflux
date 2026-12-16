@@ -37,6 +37,7 @@ export function useSectionRelations(opts: {
   const enabled = opts.enabled ?? true;
   const [view, setView] = useState<RelationsView | null>(null);
   const [loaded, setLoaded] = useState(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `opts.onError` is an inline function at every caller (NotePanel.tsx); with it, `reload` would change on every render and the effect below would ask the server each time.
   const reload = useCallback(async (): Promise<void> => {
     const none: RelationsView = {
       file,

@@ -69,6 +69,7 @@ export function AxesPanel(props: AxesPanelProps): JSX.Element {
   const typeInput = useRef<HTMLInputElement>(null);
 
   // Follow the stored value after a write or when another section is shown.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `state.id` is the trigger: another section shows its stored value, even when its type is the same.
   useEffect(() => {
     setDraftType(state.type ?? "");
     setUnknownType(null);
@@ -88,6 +89,7 @@ export function AxesPanel(props: AxesPanelProps): JSX.Element {
   const notice = useRef<(() => void) | null>(null);
   notice.current = () =>
     props.onNotice?.(t("ax.draftDiscarded", { axis: axisLabel("kind") }));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: keyed on the section: the cleanup tells about a discarded draft when another section is shown; the refs hold the latest draft and wording.
   useEffect(() => {
     // Keyed on the section only; the refs carry the latest draft and wording.
     return () => {

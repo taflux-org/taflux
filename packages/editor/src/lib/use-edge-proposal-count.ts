@@ -12,6 +12,7 @@ import type { Adapter } from "./adapter.js";
  */
 export function useEdgeProposalCount(adapter: Adapter, reload: number): number {
   const [count, setCount] = useState(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `reload` is the trigger: the count is asked again when the lists reload.
   useEffect(() => {
     let cancelled = false;
     void (async () => {

@@ -155,7 +155,7 @@ export function InboxFiling(props: InboxFilingProps): JSX.Element {
         })),
     ];
     return list.sort((a, b) => a.path.localeCompare(b.path));
-  }, [entry, bundles, folders, home]);
+  }, [entry, bundles, folders]);
 
   // A new note: its proposal preselected, or nothing.
   //
@@ -164,6 +164,7 @@ export function InboxFiling(props: InboxFilingProps): JSX.Element {
   // later, after the browser has already shown the note with nothing
   // selected — hardly visible, but the test that checks the preselection
   // catches that moment now and then under load (3 of 40 runs).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only when another note comes up: a reload of the lists must not undo the person's choice.
   useLayoutEffect(() => {
     setRefusal(null);
     setOther("");

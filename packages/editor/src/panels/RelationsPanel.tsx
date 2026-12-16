@@ -115,6 +115,7 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
   );
 
   // Only on mount: the request belongs to the taking that made it.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only on mount: the request belongs to the taking that made it.
   useEffect(() => {
     if (!props.request) return;
     setOpen(true);
@@ -146,6 +147,7 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
     }
   }, [props.addRequest]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: keyed on the section id: a reload of the note gives `active` a new object, and the relations would be asked again each time. `props.onError` may be an inline function.
   const loadOwn = useCallback(async (): Promise<void> => {
     if (!active) {
       setOwnView(null);
@@ -172,10 +174,17 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
     if (!controlled) void loadOwn();
   }, [controlled, loadOwn]);
 
+  // The neighbours of the text as stored: asked again for another section
+  // and when its saved title or text changed, not on a reload of the note
+  // that leaves them as they were (a reload gives `active` a new object).
+  const { adapter } = props;
+  const activeId = active?.id;
+  const activeTitle = active?.title;
+  const activeBody = active?.body;
   useEffect(() => {
     let cancelled = false;
     async function run(): Promise<void> {
-      if (!active || !open) {
+      if (activeId === undefined || !open) {
         setNeighbours([]);
         return;
       }
@@ -183,16 +192,16 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
         // Not search_knowledge: that is the agents' search, with reranker
         // and a line in the log of deliveries; a person reading is no
         // delivery (ADR 0075).
-        const res = await props.adapter.callTool("similar_sections", {
-          query: `${active.title} ${active.body}`.slice(0, 500),
-          except: { file: note.file, section_id: active.id },
+        const res = await adapter.callTool("similar_sections", {
+          query: `${activeTitle} ${activeBody}`.slice(0, 500),
+          except: { file: note.file, section_id: activeId },
           limit: 6,
         });
         if (res.isError) return;
         const hits =
           (res.structuredContent?.hits as SearchHit[] | undefined) ?? [];
         const isSelf = (h: SearchHit): boolean =>
-          h.file === note.file && h.section_id === active.id;
+          h.file === note.file && h.section_id === activeId;
         if (!cancelled) setNeighbours(hits.filter((h) => !isSelf(h)));
       } catch {
         // The index is optional; no neighbours is not worth an error.
@@ -202,7 +211,7 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
     return () => {
       cancelled = true;
     };
-  }, [active?.id, note.file, open]);
+  }, [adapter, activeId, activeTitle, activeBody, note.file, open]);
 
   // Confirming an edge (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-cb5d03b,
   // C4): a person who may confirm where the edge is stored decides the

@@ -399,7 +399,7 @@ function Shell(props: {
     setHits(next.hits);
     setSession(next.session);
     if (next.sel) scrollTo(next.sel.id);
-  }, []);
+  }, [setQ]);
   const snapshot = snapshotOf(
     { started, ctx, q, mode, sel, selQ, hits, session },
     noteFile,
@@ -521,6 +521,7 @@ function Shell(props: {
   // the first view, then on request all; hits by words, then by meaning.
   // A new answer shows its first view again.
   const [showAllMixed, setShowAllMixed] = useState(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new answer of the list is the trigger (`found.rows` to or from null, `found.compact`, `listQ`): it shows its first view again.
   useEffect(() => setShowAllMixed(false), [found.rows === null, found.compact, listQ]);
   const mixed = found.compact !== undefined && ctx !== "quarantine";
   const { rows, similarRows } = useMemo(() => {
@@ -807,6 +808,7 @@ function Shell(props: {
   } | null>(null);
   const runItems = session?.kind === "review" ? session.items : null;
   const runItemsKey = runItems ? `${runItems.length}:${runItems[0] ?? ""}` : "";
+  // biome-ignore lint/correctness/useExhaustiveDependencies: asked again after every reload (`listReload`) and when the run grows (`runItemsKey`); `runItems` and `listAfterOwnWrite` are read as they are then.
   useEffect(() => {
     if (!runItems) {
       setRunCheck(null);
@@ -949,6 +951,7 @@ function Shell(props: {
   // From the first page again, not from an offset: entries confirmed in
   // the run have left the list, so an offset would skip as many.
   const extendingRun = useRef<string | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `reviewPage` reads the query of this render; a run keeps its list.
   useEffect(() => {
     if (session?.kind !== "review" || sessionPos < 0) return;
     if (sessionPos < session.items.length - 1) return;
@@ -981,6 +984,7 @@ function Shell(props: {
   // the empty one the app starts with would make every entry look gone.
   const firstRunCheck = useRef(runCheck);
   const firstQuarantine = useRef(quarantine);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs only when a list arrives (`runCheck`, `quarantine`); the run itself is read from this render.
   useEffect(() => {
     if (!session || sessionPos < 0 || !sessionKey) return;
     const fresh =
@@ -1095,6 +1099,7 @@ function Shell(props: {
     sections: UnaddressedSection[];
   } | null>(null);
   const foreignFile = foreignSel?.file;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `listReload` is the trigger: the text is read again with every reload of the list.
   useEffect(() => {
     if (!foreignFile) return;
     let cancelled = false;
@@ -1353,6 +1358,7 @@ function Shell(props: {
   // time the list appears: afterwards the person's own scrolling counts.
   const restoredFor = useRef<string | null>(null);
   const listLength = ctx === "quarantine" ? qrows.length : rows.length + similarRows.length;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `page` is the trigger: see the comment at the list of dependencies.
   useEffect(() => {
     if (!started || !entryKey) return;
     const el = document.querySelector<HTMLElement>(".workbody .rlist .rows");
@@ -1434,6 +1440,7 @@ function Shell(props: {
    */
   const [hitAt, setHitAt] = useState<string | null>(null);
   const hitKey = hits?.join() ?? "";
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new set of hits or another note is the trigger: the bar starts again at the section opened.
   useEffect(() => setHitAt(null), [hitKey, noteFile]);
   const showHitBar =
     page === "note" && hits !== null && hits.length > 1 && note !== null;
@@ -1465,6 +1472,7 @@ function Shell(props: {
   const [tocOpen, setTocOpen] = useState(false);
   /** The sticky group of a note page (variant E). */
   const noteHead = useRef<HTMLDivElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another page or note is the trigger: it closes the table of contents.
   useEffect(() => setTocOpen(false), [page, noteFile]);
   useEffect(() => {
     if (page !== "note") return;

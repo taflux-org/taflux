@@ -233,6 +233,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
   // view rather than a "first run" flag, because StrictMode runs effects twice
   // on mount.
   const prevCtx = useRef(ctx);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs on a view change only; `props.big` is read as it is then.
   useEffect(() => {
     if (prevCtx.current === ctx) return;
     prevCtx.current = ctx;
@@ -263,6 +264,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
     : "";
   const folderMode = tokenKey === "folder";
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `props.kinds` and `props.folders` stand for `valuesOf`, which is a new function on every render.
   const suggestions = useMemo((): Suggestion[] => {
     if (!suggesting) return [];
     const out: Suggestion[] = [];
@@ -368,6 +370,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
       : [];
   const navItems = command ? commandItems : suggesting ? items : browseItems;
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `token` and `q` are the trigger: new text sets the highlight back to none.
   useEffect(() => {
     setCur(-1);
     setHov(-1);
@@ -395,10 +398,10 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
   useEffect(() => {
     if (cur >= 0) {
       document
-        .getElementById(optionId(cur))
+        .getElementById(`${listId}-opt-${cur}`)
         ?.scrollIntoView?.({ block: "nearest" });
     }
-  }, [cur]);
+  }, [cur, listId]);
 
   function focus(): void {
     inp.current?.focus();
