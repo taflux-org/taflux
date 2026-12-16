@@ -59,7 +59,7 @@ export function DeliveriesPanel(props: DeliveriesPanelProps): JSX.Element {
     } finally {
       setLoading(false);
     }
-  }, [adapter, onToast, props.days, t]);
+  }, [adapter, onToast, props.days, t, serverMessage]);
 
   useEffect(() => {
     void load();

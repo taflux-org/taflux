@@ -38,6 +38,7 @@ const EMPTY: EdgeSuggestions = { items: [], days: 30, counts: {} };
  */
 export function useEdgeSuggestions(adapter: Adapter, reload: number): EdgeSuggestions {
   const [state, setState] = useState<EdgeSuggestions>(EMPTY);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `reload` is the trigger: the suggestions are asked again when the lists reload.
   useEffect(() => {
     let cancelled = false;
     void (async () => {

@@ -180,6 +180,7 @@ export const TafluxMarkdownEditor = forwardRef<
     onDirtyChange.current?.(dirty);
   }, [dirty]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: built once per content (`resetKey`); a rebuild for a new `initialValue` would throw away the cursor and the undo history.
   useEffect(() => {
     let disposed = false;
     // A hint about the previous content does not apply to new content.

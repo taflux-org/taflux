@@ -1,9 +1,12 @@
 import { describe, it, expect, afterEach } from "vitest";
+import type { JSX } from "react";
 import { render, screen, fireEvent, waitFor, cleanup, within } from "@testing-library/react";
 
 import { RelationsPanel } from "../src/panels/RelationsPanel.js";
 import { ExceptionRequests } from "../src/panels/ExceptionRequests.js";
 import { LapsedExceptions } from "../src/panels/LapsedExceptions.js";
+import { RequestException } from "../src/panels/ExceptionForms.js";
+import { ALLOWED, type Rights } from "../src/lib/bundle-rights.js";
 import type { NoteView } from "../src/lib/adapter.js";
 import { targetSearchOver } from "../src/lib/edges.js";
 import { fakeAdapter, type FakeResult } from "./helpers.js";
@@ -154,6 +157,43 @@ describe("«Request an exception…» under «Zusammenhang» (Entscheide 5, 12 t
     const button = (await screen.findByRole("button", { name: "Request an exception…" })) as HTMLButtonElement;
     await waitFor(() => expect(button.disabled).toBe(true));
     expect(screen.getByText(/single-person mode \(TAFLUX_SINGLE_PERSON_\*\)/)).toBeTruthy();
+  });
+});
+
+describe("the rules offered follow the own bundle once it is known", () => {
+  it("leaves out the own bundle's rules when `ownBundle` arrives after the form opened", async () => {
+    // `rightsOf` stays the same function, so only `ownBundle` changes.
+    // Both sides: the rule in the own bundle goes, the rule in the other
+    // bundle stays offered.
+    const rightsOf = (file: string): Rights => ({
+      ...ALLOWED,
+      bundle: file.startsWith(`${OWN}/`) ? OWN : RULES,
+    });
+    const form = (ownBundle: string | undefined): JSX.Element => (
+      <RequestException
+        adapter={fakeAdapter(() => ({ structuredContent: {} })).adapter}
+        file={`${OWN}/ausnahme.md`}
+        sectionId="sec-5a0001"
+        ownBundle={ownBundle}
+        targets={targets}
+        rightsOf={rightsOf}
+        onDone={() => {}}
+        onCancel={() => {}}
+        onError={() => {}}
+      />
+    );
+    const offered = (): (string | null)[] =>
+      screen.queryAllByRole("option").map((o) => o.textContent);
+    const { rerender } = render(form(undefined));
+    fireEvent.change(screen.getByPlaceholderText("Find the rule: title or document"), {
+      target: { value: "Regel" },
+    });
+    // Not known yet: nothing tells the own bundle's rules apart.
+    await waitFor(() => expect(offered()).toHaveLength(2));
+
+    rerender(form(OWN));
+    await waitFor(() => expect(offered()).toHaveLength(1));
+    expect(offered()).toEqual([expect.stringContaining("Regel T")]);
   });
 });
 

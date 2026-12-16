@@ -58,6 +58,7 @@ export function BundlePicker(props: BundlePickerProps): JSX.Element {
   const [creating, setCreating] = useState(false);
   const { onLoaded } = props;
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `loaded` is the trigger: it counts up after an area was created, and the bundles are read again.
   useEffect(() => {
     let cancelled = false;
     void (async () => {

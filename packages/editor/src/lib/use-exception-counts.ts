@@ -24,6 +24,7 @@ export function useExceptionCounts(
 ): { toDecide: number; lapsed: number } {
   const [toDecide, setToDecide] = useState(0);
   const [lapsed, setLapsed] = useState(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `reload` is the trigger: the counts are asked again when the lists reload.
   useEffect(() => {
     let cancelled = false;
     void (async () => {

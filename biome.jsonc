@@ -52,9 +52,11 @@
         // name is a leftover or a mistake. Names that start with `_` are
         // meant to be unused and pass.
         "noUnusedVariables": "error",
-        // Not yet: 82 places. Adding a dependency changes when an effect
-        // runs, so each place is looked at on its own.
-        "useExhaustiveDependencies": "off"
+        // An error: a hook that reads a value it does not list works with an
+        // old one, and the mistake shows only when that value changes.
+        // Where a hook runs on purpose only on some changes (a reload
+        // counter, once per note), a `biome-ignore` at the hook says why.
+        "useExhaustiveDependencies": "error"
       },
     }
   },

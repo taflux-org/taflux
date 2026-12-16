@@ -42,16 +42,19 @@ export function RequestException(props: {
   const [busy, setBusy] = useState(false);
   const ids = { target: useId(), note: useId() };
 
-  const otherBundle = (c: TargetCandidate): boolean => {
-    const b = props.rightsOf(c.file).bundle;
-    return b !== undefined && b !== props.ownBundle;
-  };
-
+  // The filter lives in the effect, so the effect lists what it reads: an
+  // `ownBundle` that arrives after the form opened asks again, and the
+  // rules of the own bundle do not stay offered.
+  const { rightsOf, ownBundle } = props;
   useEffect(() => {
     if (picked) {
       setMatches([]);
       return;
     }
+    const otherBundle = (c: TargetCandidate): boolean => {
+      const b = rightsOf(c.file).bundle;
+      return b !== undefined && b !== ownBundle;
+    };
     let cancelled = false;
     void props.targets(query, { file: props.file, id: props.sectionId }).then((found) => {
       if (!cancelled) setMatches(found.filter(otherBundle));
@@ -59,7 +62,7 @@ export function RequestException(props: {
     return () => {
       cancelled = true;
     };
-  }, [props.targets, props.rightsOf, query, picked, props.file, props.sectionId]);
+  }, [props.targets, rightsOf, ownBundle, query, picked, props.file, props.sectionId]);
 
   const rule = picked ? props.rightsOf(picked.file) : null;
   const ready = picked !== null && note.trim() !== "" && !busy;

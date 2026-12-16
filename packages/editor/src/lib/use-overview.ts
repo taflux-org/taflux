@@ -46,6 +46,7 @@ export function useOverview(
   const { reload, ownWrite, since, onError } = opts;
   const [overview, setOverview] = useState<Overview | null>(null);
   const [retry, setRetry] = useState(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `ownWrite` and `onError` change with `reload` or not at all; `reload` and `retry` are the trigger.
   useEffect(() => {
     let cancelled = false;
     let timer: number | undefined;

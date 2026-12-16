@@ -251,6 +251,7 @@ export function useMyAreaRow(
       forgotten.delete(again);
     };
   }, []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `version` is the trigger: it counts up when the rights were forgotten, and the area is read again.
   useEffect(() => {
     let cancelled = false;
     void load(adapter).then((l) => {

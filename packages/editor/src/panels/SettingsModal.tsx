@@ -658,6 +658,7 @@ export function EdgeSuggestionSetting(props: {
   const [days, setDays] = useState(30);
   const [busy, setBusy] = useState(false);
   const [version, setVersion] = useState(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `version` is the trigger: it counts up after a change, and the policy is read again.
   useEffect(() => {
     let cancelled = false;
     void (async () => {
@@ -971,6 +972,7 @@ export function ReviewCadence(props: {
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `version` is the trigger: it counts up after a change, and the terms are read again.
   useEffect(() => {
     let cancelled = false;
     void (async () => {

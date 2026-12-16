@@ -150,6 +150,7 @@ export function BundleTree(props: BundleTreeProps): JSX.Element {
     }
   }, [adapter, onToast]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `props.reloadKey` is the trigger: the host changes it to have the tree read again.
   useEffect(() => {
     void load();
   }, [load, props.reloadKey]);
@@ -687,6 +688,7 @@ function SubfolderForm(props: {
   const panel = useInlinePanel({ open: true, onClose: props.onClose });
   // Once, when the form opens: the notes this folder holds directly.
   const { loadNotesHere } = props;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, when the form opens: a new `loadNotesHere` from the host must not load the notes again.
   useEffect(() => {
     loadNotesHere();
   }, []);
@@ -963,6 +965,7 @@ function MovePreview(props: {
       })),
     [moves, fingerprints],
   );
+  // biome-ignore lint/correctness/useExhaustiveDependencies: asked again only for other moves (`args`): a change of language must not repeat the dry run.
   useEffect(() => {
     let cancelled = false;
     void (async () => {

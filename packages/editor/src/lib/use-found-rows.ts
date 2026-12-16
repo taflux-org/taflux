@@ -184,6 +184,7 @@ export function useFoundRows(
     [adapter],
   );
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `ownWrite` and `onError` change with `reload` or not at all; `retry` is the trigger after an unavailable directory.
   useEffect(() => {
     if (!enabled) return;
     const mine = ++seq.current;

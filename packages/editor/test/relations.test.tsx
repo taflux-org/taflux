@@ -1,4 +1,5 @@
 import { describe, it, expect, afterEach } from "vitest";
+import type { JSX } from "react";
 import {
   render,
   screen,
@@ -1346,6 +1347,50 @@ describe("collapsed, the related block does not ask the index (concept A5)", () 
     expect(asked).toHaveLength(1);
     expect(asked[0]!.args.except).toEqual({ file: note.file, section_id: "sec-a01f22" });
     expect(made.calls.some((c) => c.name === "search_knowledge")).toBe(false);
+  });
+});
+
+describe("the neighbours follow the stored text of the section", () => {
+  afterEach(() => cleanup());
+
+  it("asks again when the saved text changed, not when the note only reloaded", async () => {
+    // Both sides in one test: a reload gives every section a new object,
+    // and asking again for each would cost a search per reload; a saved
+    // text that is not asked again leaves neighbours of the old text.
+    const made = fakeAdapter((name) =>
+      name === "list_relations"
+        ? { structuredContent: { relations: [], pending: [] } }
+        : { structuredContent: { hits: [] } },
+    );
+    const panel = (view: NoteView): JSX.Element => (
+      <RelationsPanel
+        adapter={made.adapter}
+        note={view}
+        activeSectionId="sec-a01f22"
+        onJump={() => {}}
+        onMutated={() => {}}
+        onError={() => {}}
+      />
+    );
+    const asked = (): Record<string, unknown>[] =>
+      made.calls.filter((c) => c.name === "similar_sections").map((c) => c.args);
+    const { rerender } = render(panel(note));
+    fireEvent.click(screen.getByRole("button", { name: /Related/ }));
+    await waitFor(() => expect(asked()).toHaveLength(1));
+
+    // Reloaded: new objects, the same text.
+    rerender(panel(structuredClone(note)));
+    await waitFor(() =>
+      expect(made.calls.filter((c) => c.name === "list_relations").length).toBeGreaterThan(0),
+    );
+    expect(asked()).toHaveLength(1);
+
+    // Saved with another text.
+    const edited = structuredClone(note);
+    edited.sections[0]!.body = "Tokens now live for one hour.";
+    rerender(panel(edited));
+    await waitFor(() => expect(asked()).toHaveLength(2));
+    expect(String(asked()[1]!.query)).toContain("Tokens now live for one hour.");
   });
 });
 

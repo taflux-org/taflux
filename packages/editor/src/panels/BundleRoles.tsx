@@ -69,6 +69,7 @@ export function BundleRoles(props: {
   });
   const [busy, setBusy] = useState(false);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `props.onToast` may be an inline function (the tests pass one); with it, `load` would change on every render and the effect below would read the list each time. `t` and `serverMessage` change only with the language.
   const load = useCallback(async (): Promise<void> => {
     try {
       const res = await props.adapter.callTool("list_bundles", {});

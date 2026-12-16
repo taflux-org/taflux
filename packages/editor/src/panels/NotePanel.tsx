@@ -273,12 +273,14 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
   } | null>(null);
 
   // Another section in work, or the note reloaded: the button's place is gone.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another section in work or a reload of the note (`note`) is the trigger: the floating button's place is gone.
   useEffect(() => {
     setFloating(null);
   }, [props.activeSectionId, note]);
 
   // A cursor request belongs to the taking that made it. Once another section
   // is in work it is spent: coming back by the list must not focus.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another section in work is the trigger: it spends the cursor request.
   useEffect(() => {
     setCaretFor((c) => (c && c.sectionId !== activeNow.current ? null : c));
   }, [props.activeSectionId]);
@@ -383,6 +385,7 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
   const [closedBlocks, setClosedBlocks] = useState<ReadonlySet<string>>(
     () => new Set(),
   );
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when a run ends or the note gets review blocks; `openBlocks` and `windowInput` are read as they are then, so blocks the person changed are not opened again.
   useEffect(() => {
     if (run) return;
     if (openBlocks === null && hasBlocks) {
@@ -390,6 +393,7 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
     }
   }, [run, hasBlocks]);
   // In a run only the current entry stands open; each step starts afresh.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: each step of a run (`props.runSectionId`, `run`) is the trigger: only the current entry stands open.
   useEffect(() => {
     if (runId === null) return;
     setOpenBlocks(new Set([runId]));
@@ -425,6 +429,7 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
   // «Confirm and continue»): there a second Enter must not confirm the
   // next entry.
   const caretForRun = caretFor?.sectionId === runId;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only a new entry reveals; `caretForRun` is read as it was then.
   useEffect(() => {
     if (!runId || caretForRun) return;
     const timer = window.setTimeout(
@@ -965,6 +970,7 @@ function LastChangeLine(props: {
     actor?: string;
   } | null>(null);
   const { adapter, file, note } = props;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `note` is the trigger: it changes with every reload of the note, and the last change is asked again.
   useEffect(() => {
     let gone = false;
     setLast(null);
