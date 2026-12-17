@@ -243,8 +243,8 @@ async function expire(
     return 0;
   }
 
-  const name = process.env["TAFLUX_GIT_AUTHOR_NAME"];
-  const email = process.env["TAFLUX_GIT_AUTHOR_EMAIL"];
+  const name = process.env.TAFLUX_GIT_AUTHOR_NAME;
+  const email = process.env.TAFLUX_GIT_AUTHOR_EMAIL;
   if (!name || !email) {
     process.stderr.write(
       `changes computed but not committed: set TAFLUX_GIT_AUTHOR_NAME and ` +

@@ -70,7 +70,7 @@ async function stateOf(id: string) {
 
 async function trustOf(id: string): Promise<string> {
   const r = await call("human", "read_note", { file: AUTH });
-  return (r.structuredContent!["sections"] as any[]).find((s) => s.id === id)
+  return (r.structuredContent!.sections as any[]).find((s) => s.id === id)
     .derived.trust;
 }
 
@@ -104,7 +104,7 @@ describe("a note is set together with the edge", () => {
       file: AUTH,
       section_id: A,
     });
-    const out = (own.structuredContent!["relations"] as any[]).find(
+    const out = (own.structuredContent!.relations as any[]).find(
       (x) => x.rel === "see_also",
     );
     expect(out.note).toBe(NOTE);
@@ -113,7 +113,7 @@ describe("a note is set together with the edge", () => {
       file: AUTH,
       section_id: B,
     });
-    const inward = (far.structuredContent!["relations"] as any[]).find(
+    const inward = (far.structuredContent!.relations as any[]).find(
       (x) => x.rel === "see_also" && x.incoming,
     );
     expect(inward?.note).toBe(NOTE);
@@ -140,7 +140,7 @@ describe("a note is set together with the edge", () => {
       file: AUTH,
       section_id: A,
     });
-    expect(list.structuredContent!["pending"][0].note).toBe(
+    expect(list.structuredContent!.pending[0].note).toBe(
       "Beide nennen dieselben Zeitlimits.",
     );
   });
@@ -201,8 +201,8 @@ describe("a note is set together with the edge", () => {
         ...extra,
       });
       expect(r.isError, JSON.stringify(r)).toBeFalsy();
-      expect(r.structuredContent!["exists"]).toBe(true);
-      expect(r.structuredContent!["commit"]).toBe("");
+      expect(r.structuredContent!.exists).toBe(true);
+      expect(r.structuredContent!.commit).toBe("");
     }
     // An agent proposing what a person already confirmed: nothing either.
     const agent = await call("agent", "set_relation", {
@@ -211,7 +211,7 @@ describe("a note is set together with the edge", () => {
       rel: "see_also",
       target: B,
     });
-    expect(agent.structuredContent!["exists"]).toBe(true);
+    expect(agent.structuredContent!.exists).toBe(true);
     expect(await bundle.git(["rev-parse", "HEAD"])).toBe(head);
   });
 });
@@ -238,7 +238,7 @@ describe("changing the note (set_relation_note)", () => {
       note: "Neu begründet.",
     });
     expect(r.isError).toBeFalsy();
-    expect(r.structuredContent!["reopened"]).toBe(false);
+    expect(r.structuredContent!.reopened).toBe(false);
     expect((await stateOf(A)).edges![0]).toEqual({
       type: "see_also",
       to: B,
@@ -258,7 +258,7 @@ describe("changing the note (set_relation_note)", () => {
       note: "Neu begründet.",
       reopen: true,
     });
-    expect(r.structuredContent!["reopened"]).toBe(true);
+    expect(r.structuredContent!.reopened).toBe(true);
     expect(await trustOf(A)).toBe("unconfirmed");
     expect(await trustOf(B)).toBe("unconfirmed");
     expect((await stateOf(B)).reopened?.reason).toBe("edge");
@@ -273,7 +273,7 @@ describe("changing the note (set_relation_note)", () => {
       target: B,
       note: NOTE,
     });
-    expect(same.structuredContent!["commit"]).toBe("");
+    expect(same.structuredContent!.commit).toBe("");
     expect(await bundle.git(["rev-parse", "HEAD"])).toBe(head);
 
     await call("human", "set_relation_note", {

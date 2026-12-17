@@ -73,7 +73,7 @@ async function search(actor: "agent" | "human"): Promise<string[]> {
     arguments: { query: "zebra crossing notes" },
   });
   await close();
-  const hits = structured(res)["hits"] as { file: string }[];
+  const hits = structured(res).hits as { file: string }[];
   return hits.map((h) => h.file);
 }
 
@@ -105,7 +105,7 @@ describe("search_knowledge keeps to the reader circle", () => {
             name: "search_knowledge",
             arguments: { query: "zebra crossing notes" },
           }),
-        )["hits"] as { file: string }[]
+        ).hits as { file: string }[]
       ).map((h) => h.file);
     expect(await files()).not.toContain("personal/zebra.md");
     const manifest = await bundle.read("personal/.taflux.yaml");
@@ -168,7 +168,7 @@ describe("inclusions are retired: no `unreadable_includes`, and `create_bundle` 
       expect(res.structuredContent).not.toHaveProperty("unreadable_includes");
       expect(res.content[0]!.text).not.toContain("included by");
       if (actor === "agent") {
-        const files = (res.structuredContent["hits"] as { file: string }[]).map(
+        const files = (res.structuredContent.hits as { file: string }[]).map(
           (h) => h.file,
         );
         expect(files.filter((f) => f.startsWith("projd/"))).toEqual([]);

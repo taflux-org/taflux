@@ -46,7 +46,7 @@ function fake(open = 1) {
         structuredContent: {
           notices: NOTICES,
           open,
-          report: args["with_paths"] ? "report with paths" : "report",
+          report: args.with_paths ? "report with paths" : "report",
         },
       };
     }

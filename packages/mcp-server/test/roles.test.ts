@@ -96,9 +96,9 @@ async function call(
 }
 
 const reason = (r: Result): string | undefined =>
-  r.structuredContent?.["error"]?.reason;
+  r.structuredContent?.error?.reason;
 const params = (r: Result): Record<string, unknown> | undefined =>
-  r.structuredContent?.["error"]?.params;
+  r.structuredContent?.error?.params;
 const file = (f: string) => readFile(join(root, f), "utf8");
 const firstSection = async (f: string): Promise<string> =>
   /\{#(sec-[0-9a-f]+)\}/.exec(await file(f))![1]!;
@@ -253,7 +253,7 @@ describe("filing and importing", () => {
       target_bundle: "brandschutz",
     });
     expect(created.isError, JSON.stringify(created)).toBeFalsy();
-    const from = created.structuredContent!["file"] as string;
+    const from = created.structuredContent!.file as string;
 
     const martin = await call(MARTIN, "file_note", {
       from,
@@ -353,7 +353,7 @@ describe("list_bundles says what the person may do", () => {
   it("per bundle may_change and may_confirm, and whether the person is admin", async () => {
     const thomas = await call(THOMAS, "list_bundles", {});
     const of = (r: Result, path: string) =>
-      (r.structuredContent!["bundles"] as any[]).find((b) => b.path === path);
+      (r.structuredContent!.bundles as any[]).find((b) => b.path === path);
     expect(of(thomas, "brandschutz")).toMatchObject({
       may_change: true,
       may_confirm: true,
@@ -370,10 +370,10 @@ describe("list_bundles says what the person may do", () => {
       may_confirm: false,
       confirmers_declared: false,
     });
-    expect(thomas.structuredContent!["admin"]).toBe(false);
+    expect(thomas.structuredContent!.admin).toBe(false);
 
     const petra = await call(PETRA, "list_bundles", {});
-    expect(petra.structuredContent!["admin"]).toBe(true);
+    expect(petra.structuredContent!.admin).toBe(true);
   });
 });
 
@@ -392,7 +392,7 @@ describe("list_bundles names nothing the person may not read", () => {
     expect(r.isError, JSON.stringify(r)).toBeFalsy();
   }
   const paths = (r: Result): string[] =>
-    (r.structuredContent!["bundles"] as any[]).map((b) => b.path);
+    (r.structuredContent!.bundles as any[]).map((b) => b.path);
 
   it("someone who is no admin sees only bundles they may read — no name, no folder, no count", async () => {
     await seedPersonalInbox();
@@ -410,7 +410,7 @@ describe("list_bundles names nothing the person may not read", () => {
   it("an admin sees every bundle with readers and roles, but not what is inside one he may not read", async () => {
     await seedPersonalInbox();
     const petra = await call(PETRA, "list_bundles", {});
-    const personal = (petra.structuredContent!["bundles"] as any[]).find(
+    const personal = (petra.structuredContent!.bundles as any[]).find(
       (b) => b.path === "personal",
     );
     expect(personal).toMatchObject({
@@ -420,12 +420,12 @@ describe("list_bundles names nothing the person may not read", () => {
     });
     expect(personal.notes).toBeUndefined();
     expect(personal.notes_in_subtree).toBeUndefined();
-    expect(petra.structuredContent!["plain_folders"]).not.toContain(
+    expect(petra.structuredContent!.plain_folders).not.toContain(
       "personal/inbox",
     );
     expect(JSON.stringify(petra)).not.toContain("kuendigung");
     // Her own bundles still with counts.
-    const vorlagen = (petra.structuredContent!["bundles"] as any[]).find(
+    const vorlagen = (petra.structuredContent!.bundles as any[]).find(
       (b) => b.path === "vorlagen",
     );
     expect(vorlagen.notes).toBeGreaterThan(0);
@@ -434,7 +434,7 @@ describe("list_bundles names nothing the person may not read", () => {
   it("whoever may read it sees the folder", async () => {
     await seedPersonalInbox();
     const martin = await call(MARTIN, "list_bundles", {});
-    expect(martin.structuredContent!["plain_folders"]).toContain(
+    expect(martin.structuredContent!.plain_folders).toContain(
       "personal/inbox",
     );
   });
@@ -476,10 +476,10 @@ describe("the rolling review cycle by hand is for admins", () => {
       cap: 3,
     });
     expect(petra.isError, JSON.stringify(petra)).toBeFalsy();
-    expect(petra.structuredContent!["dry_run"]).toBe(true);
-    expect(petra.structuredContent!["commits"]).toEqual([]);
+    expect(petra.structuredContent!.dry_run).toBe(true);
+    expect(petra.structuredContent!.commits).toEqual([]);
     // Never more than the cap in one bundle, counting what is open there.
-    for (const b of petra.structuredContent!["bundles"] as {
+    for (const b of petra.structuredContent!.bundles as {
       open: number;
       selected: number;
     }[]) {

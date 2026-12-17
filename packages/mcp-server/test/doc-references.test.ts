@@ -71,7 +71,7 @@ function walkAll(dir: string, out: string[] = []): string[] {
     if (SKIP_DIRS.has(e)) continue;
     const p = join(dir, e);
     const rel = relative(ROOT, p);
-    if (SKIP_PATHS.some((s) => rel + "/" === s || rel.startsWith(s))) continue;
+    if (SKIP_PATHS.some((s) => `${rel}/` === s || rel.startsWith(s))) continue;
     const st = statSync(p);
     if (st.isDirectory()) {
       if (dir === ROOT && !TOP_DIRS.includes(e)) continue;

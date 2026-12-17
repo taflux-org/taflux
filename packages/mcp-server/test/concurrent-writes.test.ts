@@ -191,7 +191,7 @@ async function humanInChildProcess(): Promise<Endpoint> {
 
 async function sectionIds(h: Endpoint, file: string): Promise<string[]> {
   const note = await h.call("read_note", { file });
-  return (note.structuredContent!["sections"] as { id: string }[]).map(
+  return (note.structuredContent!.sections as { id: string }[]).map(
     (s) => s.id,
   );
 }
@@ -199,7 +199,7 @@ async function sectionIds(h: Endpoint, file: string): Promise<string[]> {
 async function bodyOf(h: Endpoint, file: string, id: string): Promise<string> {
   const note = await h.call("read_note", { file });
   return (
-    note.structuredContent!["sections"] as { id: string; body: string }[]
+    note.structuredContent!.sections as { id: string; body: string }[]
   ).find((s) => s.id === id)!.body;
 }
 
@@ -464,7 +464,7 @@ describe("the lock file", () => {
     const res = await write(h, REISEN, id, "Darf nicht ankommen.");
     expect(res.isError).toBe(true);
     expect(
-      (res.structuredContent!["error"] as { reason?: string }).reason,
+      (res.structuredContent!.error as { reason?: string }).reason,
     ).toBe("write_busy");
     expect(read(REISEN)).toBe(text);
     expect(commits()).toBe(before);
@@ -498,15 +498,15 @@ describe("the lock file", () => {
       expect(commits()).toBe(before);
 
       rmSync(join(root, WRITE_LOCK_PATH));
-      process.env["TAFLUX_GIT_AUTHOR_NAME"] = AUTHOR.name;
-      process.env["TAFLUX_GIT_AUTHOR_EMAIL"] = AUTHOR.email;
+      process.env.TAFLUX_GIT_AUTHOR_NAME = AUTHOR.name;
+      process.env.TAFLUX_GIT_AUTHOR_EMAIL = AUTHOR.email;
       expect(await expireMain(["--root", root, "--commit"])).toBe(0);
       expect(dirty()).toEqual([]);
     } finally {
       process.stderr.write = origErr;
       process.stdout.write = origOut;
-      delete process.env["TAFLUX_GIT_AUTHOR_NAME"];
-      delete process.env["TAFLUX_GIT_AUTHOR_EMAIL"];
+      delete process.env.TAFLUX_GIT_AUTHOR_NAME;
+      delete process.env.TAFLUX_GIT_AUTHOR_EMAIL;
     }
   });
 });

@@ -134,8 +134,8 @@ export function MoveNote(props: MoveNoteProps): JSX.Element {
       if (res.isError) return;
       const listed = res.structuredContent ?? {};
       const bundles =
-        (listed["bundles"] as { path: string; readers: string[] }[]) ?? [];
-      const folders = (listed["plain_folders"] as string[] | undefined) ?? [];
+        (listed.bundles as { path: string; readers: string[] }[]) ?? [];
+      const folders = (listed.plain_folders as string[] | undefined) ?? [];
       setKnown([
         ...bundles.map((b) => ({
           path: b.path,
@@ -215,10 +215,10 @@ export function MoveNote(props: MoveNoteProps): JSX.Element {
         setRefused({ message, to, plan });
         return;
       }
-      const landed = String(res.structuredContent?.["to"] ?? to);
-      const taken = Number(res.structuredContent?.["retargeted"] ?? 0);
+      const landed = String(res.structuredContent?.to ?? to);
+      const taken = Number(res.structuredContent?.retargeted ?? 0);
       const reopened =
-        (res.structuredContent?.["reopened"] as string[] | undefined) ?? [];
+        (res.structuredContent?.reopened as string[] | undefined) ?? [];
       onToast(
         [
           t("mv.moved", { to: landed }),

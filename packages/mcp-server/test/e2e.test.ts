@@ -48,8 +48,8 @@ describe("§9.4 MCP end-to-end", () => {
     // default (the one axis besides review_interval that still does).
     expect(sc.derived.trust).toBe("unconfirmed");
     expect(sc.derived.owner).toBe("team-platform");
-    expect(sc.state["trust"]).toBeUndefined();
-    expect(sc.state["owner"]).toBeUndefined();
+    expect(sc.state.trust).toBeUndefined();
+    expect(sc.state.owner).toBeUndefined();
     // dual return
     expect(textOf(res)).toContain("30 seconds");
   });
@@ -250,7 +250,7 @@ describe("§9.5 invariants & boundaries", () => {
     // neither the file nor the history changes.
     const path = "internal/guidelines/auth-service.md";
     const withUnmarked =
-      (await bundle.read(path)) + "\n## Rotation policy\n\nKeys rotate.\n";
+      `${await bundle.read(path)}\n## Rotation policy\n\nKeys rotate.\n`;
     const { writeFile } = await import("node:fs/promises");
     const { join } = await import("node:path");
     await writeFile(join(bundle.root, path), withUnmarked, "utf8");
@@ -280,7 +280,7 @@ describe("§9.5 invariants & boundaries", () => {
     const { join } = await import("node:path");
     await writeFile(
       join(bundle.root, path),
-      (await bundle.read(path)) + "\n## Rotation policy\n\nKeys rotate.\n",
+      `${await bundle.read(path)}\n## Rotation policy\n\nKeys rotate.\n`,
       "utf8",
     );
     await bundle.git(["add", "-A"]);

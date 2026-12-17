@@ -124,35 +124,35 @@ export async function startFakeIdp(users: FakeUser[]): Promise<FakeIdp> {
   });
   app.get("/authorize", (req, res) => {
     const q = req.query as Record<string, string>;
-    if (q["client_id"] !== clientId) {
+    if (q.client_id !== clientId) {
       res.status(400).send("unknown client");
       return;
     }
     const code = randomBytes(12).toString("hex");
     codes.set(code, {
       sub: current,
-      redirect: q["redirect_uri"] ?? "",
-      ...(q["nonce"] ? { nonce: q["nonce"] } : {}),
+      redirect: q.redirect_uri ?? "",
+      ...(q.nonce ? { nonce: q.nonce } : {}),
     });
-    const to = new URL(q["redirect_uri"] ?? "");
+    const to = new URL(q.redirect_uri ?? "");
     to.searchParams.set("code", code);
-    if (q["state"]) to.searchParams.set("state", q["state"]);
+    if (q.state) to.searchParams.set("state", q.state);
     res.redirect(302, to.toString());
   });
   app.post("/token", async (req, res) => {
     const body = req.body as Record<string, string>;
-    if (body["grant_type"] === "authorization_code") {
-      const c = codes.get(body["code"] ?? "");
-      codes.delete(body["code"] ?? "");
-      if (!c || c.redirect !== body["redirect_uri"]) {
+    if (body.grant_type === "authorization_code") {
+      const c = codes.get(body.code ?? "");
+      codes.delete(body.code ?? "");
+      if (!c || c.redirect !== body.redirect_uri) {
         res.status(400).json({ error: "invalid_grant" });
         return;
       }
       res.json(await tokensFor(c.sub, c.nonce));
       return;
     }
-    if (body["grant_type"] === "refresh_token") {
-      const sub = refresh.get(body["refresh_token"] ?? "");
+    if (body.grant_type === "refresh_token") {
+      const sub = refresh.get(body.refresh_token ?? "");
       if (!sub) {
         res.status(400).json({ error: "invalid_grant" });
         return;
@@ -214,7 +214,7 @@ export async function startFakeIdp(users: FakeUser[]): Promise<FakeIdp> {
         ...claims,
       })
         .setProtectedHeader({ alg: "RS256", kid: "k1" })
-        .setIssuer(String(claims["iss"] ?? issuer))
+        .setIssuer(String(claims.iss ?? issuer))
         .setSubject(sub)
         .setAudience(aud)
         .setIssuedAt()

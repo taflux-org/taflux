@@ -78,7 +78,7 @@ export function planImport(opts: ImportOptions): ImportPlan {
   const source = parseDocument(opts.markdown);
   const headings = listSections(source);
 
-  const frontmatterType = source.frontmatter["type"];
+  const frontmatterType = source.frontmatter.type;
   const written =
     opts.type ??
     (typeof frontmatterType === "string" ? frontmatterType : undefined);
@@ -88,7 +88,7 @@ export function planImport(opts: ImportOptions): ImportPlan {
   const usedFallbackType = canonical === undefined;
   const type = canonical ?? IMPORT_FALLBACK_TYPE;
 
-  const frontmatterTitle = source.frontmatter["title"];
+  const frontmatterTitle = source.frontmatter.title;
   const title =
     (typeof frontmatterTitle === "string" ? frontmatterTitle.trim() : "") ||
     headings.find((s) => s.depth === 1)?.title ||
@@ -97,7 +97,7 @@ export function planImport(opts: ImportOptions): ImportPlan {
     "Untitled";
 
   const { kept: keptTags, dropped: droppedTags } = partitionTags(
-    source.frontmatter["tags"],
+    source.frontmatter.tags,
     opts.vocabulary,
   );
 
@@ -124,8 +124,8 @@ export function planImport(opts: ImportOptions): ImportPlan {
   // it; the result still reports `title`.
   const firstOwnHeading = wrappedPreamble ? title : headings[0]?.title;
   const front: Record<string, unknown> = { type };
-  if (noteTitleKept(title, firstOwnHeading)) front["title"] = title;
-  if (keptTags.length) front["tags"] = keptTags;
+  if (noteTitleKept(title, firstOwnHeading)) front.title = title;
+  if (keptTags.length) front.tags = keptTags;
   const yamlText = new Document(front).toString().trimEnd();
   const markdown = `---\n${yamlText}\n---\n\n${opening}${rest}`;
 

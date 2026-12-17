@@ -661,7 +661,7 @@ export async function createSectionOp(
       newState,
       body,
       writtenNote,
-      writtenDoc.frontmatter["type"] as string | undefined,
+      writtenDoc.frontmatter.type as string | undefined,
       effectiveVocab,
     ),
     body,

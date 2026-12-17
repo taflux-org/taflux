@@ -162,7 +162,7 @@ export function AxesPanel(props: AxesPanelProps): JSX.Element {
         if (errorReason(res) === "section_changed") props.onStale?.();
         return false;
       }
-      const next = res.structuredContent?.["state"] as SectionState | undefined;
+      const next = res.structuredContent?.state as SectionState | undefined;
       if (next) props.onChanged(next);
       return true;
     } catch (e) {

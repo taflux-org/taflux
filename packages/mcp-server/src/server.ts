@@ -261,7 +261,7 @@ export function readSignIn(
       "TAFLUX_OIDC_CLIENT_ID",
       "TAFLUX_PUBLIC_URL",
     ].filter((k) => get(k) === "");
-    const secret = env["TAFLUX_AUTH_SECRET"] ?? "";
+    const secret = env.TAFLUX_AUTH_SECRET ?? "";
     if (secret.length < 32) missing.push("TAFLUX_AUTH_SECRET (32+ characters)");
     // PostgreSQL only. A configuration with TAFLUX_STATE_DIR alone refuses
     // to start and says what to set instead.
@@ -304,7 +304,7 @@ export function readSignIn(
     };
   }
   if (dev !== "1") return undefined;
-  const secret = env["TAFLUX_DEV_SECRET"] ?? "";
+  const secret = env.TAFLUX_DEV_SECRET ?? "";
   const peopleFile = get("TAFLUX_DEV_PEOPLE");
   if (secret.length < 32) {
     throw new Error(
@@ -432,7 +432,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const optional = (key: string): string | undefined =>
     env[key]?.trim() || undefined;
 
-  const bundleRoot = env["TAFLUX_BUNDLE_ROOT"]?.trim() || undefined;
+  const bundleRoot = env.TAFLUX_BUNDLE_ROOT?.trim() || undefined;
   // The endpoint of a filtering space without the folder (Schritt 11):
   // recognised by its inbox repository; checked before anything else.
   const inboxMode = optional("TAFLUX_INBOX_DIR") !== undefined;
@@ -446,8 +446,8 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
       pgUrl: optional("TAFLUX_PG_URL"),
     });
   }
-  const name = env["TAFLUX_GIT_AUTHOR_NAME"];
-  const email = env["TAFLUX_GIT_AUTHOR_EMAIL"];
+  const name = env.TAFLUX_GIT_AUTHOR_NAME;
+  const email = env.TAFLUX_GIT_AUTHOR_EMAIL;
   const missing: string[] = [];
   if (!bundleRoot && !inboxMode) missing.push("TAFLUX_BUNDLE_ROOT");
   if (!name) missing.push("TAFLUX_GIT_AUTHOR_NAME");
@@ -476,7 +476,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (inboxToken) config.inboxToken = inboxToken;
   const inboxFetchToken = optional("TAFLUX_INBOX_FETCH_TOKEN");
   if (inboxFetchToken) config.inboxFetchToken = inboxFetchToken;
-  const actor = env["TAFLUX_ACTOR"];
+  const actor = env.TAFLUX_ACTOR;
   if (actor === "human") config.actor = "human";
   const signIn = readSignIn(env, config.actor ?? "agent");
   if (signIn?.kind === "single") config.singlePerson = signIn.person;
@@ -502,7 +502,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
   // configuration is named by what is missing in it.
   assertKnownPerson(signIn, {
     writeOnly: resolveProfile(config.profile).mode === "write_only",
-    stdio: env["TAFLUX_TRANSPORT"] !== "http",
+    stdio: env.TAFLUX_TRANSPORT !== "http",
   });
   return config;
 }
@@ -537,7 +537,7 @@ export function buildServer(config: Config): McpServer {
   // What the tools read: the knowledge base, or without it the metadata
   // in the database (read_write) or nothing at all (write_only).
   const fs: FileSystemPort = folderless
-    ? folderlessMeta(writeOnlyProfile ? undefined : process.env["TAFLUX_PG_URL"]?.trim())
+    ? folderlessMeta(writeOnlyProfile ? undefined : process.env.TAFLUX_PG_URL?.trim())
     : new BundleFileSystem(config.bundleRoot);
   const embedder = buildEmbedder();
   // One audit log per process, shared by the space indexes (omission lines)
@@ -743,17 +743,17 @@ async function main(): Promise<void> {
   if (config.stateDir === undefined) {
     const repo = new SystemGit(new BundleFileSystem(config.bundleRoot).rootPath);
     await assertBundleRootIsRepo(repo, config.bundleRoot);
-    await repo.tuneForManyFiles({ fsmonitor: process.env["TAFLUX_GIT_FSMONITOR"]?.trim() === "true" });
+    await repo.tuneForManyFiles({ fsmonitor: process.env.TAFLUX_GIT_FSMONITOR?.trim() === "true" });
   } else if (resolveProfile(config.profile).mode !== "write_only") {
     // read_write (§2.10): the profile must match cloud_access as the
     // database has it from schema/trust-spaces.md.
-    const meta = folderlessMeta(process.env["TAFLUX_PG_URL"]?.trim());
+    const meta = folderlessMeta(process.env.TAFLUX_PG_URL?.trim());
     await assertCloudAccessMatches(meta, config.trustSpace);
   }
   // TAFLUX_TRANSPORT=http selects Streamable HTTP; stdio is the default.
-  if (process.env["TAFLUX_TRANSPORT"] === "http") {
+  if (process.env.TAFLUX_TRANSPORT === "http") {
     const { startHttpServer } = await import("./http.js");
-    const port = Number(process.env["TAFLUX_HTTP_PORT"] ?? "8848");
+    const port = Number(process.env.TAFLUX_HTTP_PORT ?? "8848");
     const actor = config.actor ?? "agent";
     // The rolling review cycle runs in the editor's server only: one process
     // per repository, the one that writes for
@@ -775,7 +775,7 @@ async function main(): Promise<void> {
     // spaces (Schritt 8): the editor backend only, like the review cycle.
     const inboxSources = inboxSourcesFromEnv(process.env);
     const pollSeconds = inboxPollSeconds(process.env);
-    const inboxCopyDir = process.env["TAFLUX_INBOX_COPY_DIR"]?.trim();
+    const inboxCopyDir = process.env.TAFLUX_INBOX_COPY_DIR?.trim();
     if (inboxSources.length && (actor !== "human" || !inboxCopyDir)) {
       throw new Error(
         "TAFLUX_INBOX_SOURCES belongs to the editor backend " +
@@ -825,7 +825,7 @@ async function main(): Promise<void> {
         author: config.author,
         lock: writeLockFor(fs.rootPath),
         directory: lazyDirectory(
-          () => process.env["TAFLUX_PG_URL"]?.trim() || undefined,
+          () => process.env.TAFLUX_PG_URL?.trim() || undefined,
           () => indexer.ready(),
           new SystemGit(fs.rootPath),
           () => indexer.settled(),

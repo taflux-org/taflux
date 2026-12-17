@@ -78,8 +78,8 @@ export function BundleActions(props: BundleActionsProps): JSX.Element {
       const result = res.structuredContent ?? {};
       props.onToast(
         t("ba.reindexed", {
-          notes: t("ba.notesN", { count: Number(result["files"]) }),
-          sections: t("ba.sectionsN", { count: Number(result["sections"]) }),
+          notes: t("ba.notesN", { count: Number(result.files) }),
+          sections: t("ba.sectionsN", { count: Number(result.sections) }),
         }),
       );
       props.onChanged();
@@ -276,13 +276,13 @@ function ImportForm(props: {
         return;
       }
       const result = res.structuredContent ?? {};
-      const sections = (result["sections"] as unknown[]) ?? [];
-      const dropped = result["dropped_tags"] as string[] | undefined;
-      const renamed = result["renamed_from"] as string | undefined;
+      const sections = (result.sections as unknown[]) ?? [];
+      const dropped = result.dropped_tags as string[] | undefined;
+      const renamed = result.renamed_from as string | undefined;
       props.onToast(
         t("ba.imported", {
           count: sections.length,
-          file: String(result["file"]),
+          file: String(result.file),
         }) +
           (renamed ? t("ba.importedRenamed", { renamed }) : "") +
           (dropped
@@ -380,7 +380,7 @@ function ResetForm(props: {
         props.onToast(serverMessage(res, t("ba.resetFailed")), true);
         return;
       }
-      const deleted = (res.structuredContent?.["deleted"] as unknown[]) ?? [];
+      const deleted = (res.structuredContent?.deleted as unknown[]) ?? [];
       props.onToast(t("ba.deleted", { count: deleted.length }));
       props.onDone();
     } catch (e) {

@@ -164,8 +164,8 @@ export class IndexerClient implements IndexService {
 export function indexerClientFromEnv(
   env: NodeJS.ProcessEnv = process.env,
 ): IndexerClient | undefined {
-  const url = env["TAFLUX_INDEXER_URL"]?.trim();
-  const token = env["TAFLUX_INDEXER_TOKEN"]?.trim();
+  const url = env.TAFLUX_INDEXER_URL?.trim();
+  const token = env.TAFLUX_INDEXER_TOKEN?.trim();
   if (!url && !token) return undefined;
   if (!url || !token) {
     throw new Error(

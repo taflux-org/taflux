@@ -5,7 +5,7 @@ import {
   noteStateOf,
   deriveSection,
   isWithinPath,
-  BundleMap,
+  type BundleMap,
   type FileSystemPort,
   type IndexPort,
   type Ref,

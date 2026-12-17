@@ -148,7 +148,7 @@ export function registerEdgeSuggestionTools(reg: RegisterTool, ctx: ToolContext)
         noteRelatedMissing(ctx, err);
         const r = fail(err);
         if (err instanceof AcceptRefused) {
-          r.structuredContent["failed"] = err.failed.map((f) => ({
+          r.structuredContent.failed = err.failed.map((f) => ({
             ...args.suggestions[f.index]!,
             reason: f.reason,
             ...(f.params ? { params: f.params } : {}),

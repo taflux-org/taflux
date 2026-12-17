@@ -164,7 +164,7 @@ describe("the windows check the rule before they send", () => {
     await waitFor(() => expect(created).toEqual(["a/inbox/reise-2.md"]));
     const files = calls
       .filter((c) => c.name === "create_section")
-      .map((c) => c.args["file"]);
+      .map((c) => c.args.file);
     // Once with its own name, once with the free one; not more.
     expect(files).toEqual(["reise.md", "reise-2.md"]);
   });
@@ -250,7 +250,7 @@ describe("the windows check the rule before they send", () => {
     await waitFor(() =>
       expect(calls.some((c) => c.name === "file_note")).toBe(true),
     );
-    expect(calls.find((c) => c.name === "file_note")!.args["to"]).toBe(
+    expect(calls.find((c) => c.name === "file_note")!.args.to).toBe(
       "Alt Ordner",
     );
   });

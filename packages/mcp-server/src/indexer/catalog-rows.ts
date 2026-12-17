@@ -23,7 +23,7 @@ import {
   unaddressedSections,
   type ParsedDocument,
 } from "@taflux/knowledge-store";
-import { readView, titleOf } from "../operations/notes.js";
+import { type readView, titleOf } from "../operations/notes.js";
 import { reviewFactsOfParsed } from "../operations/review-queue.js";
 
 /**
@@ -156,8 +156,8 @@ export function catalogNoteFor(
     bundle_id: bundle?.bundle_id ?? "",
     // As list_notes names it (Schritt 10).
     title: titleOf(path, doc),
-    own_title: typeof doc.frontmatter["title"] === "string" &&
-      doc.frontmatter["title"].trim() !== "",
+    own_title: typeof doc.frontmatter.title === "string" &&
+      doc.frontmatter.title.trim() !== "",
     // As list_notes counts it for a person (operations/notes.ts).
     unaddressed: unaddressedSections(parsed).length,
     type: fileType,
@@ -182,11 +182,11 @@ export function termsOfNote(
   note: ReturnType<typeof noteStateOf>,
 ): CatalogTerm[] {
   const terms: CatalogTerm[] = [];
-  const fmType = doc.frontmatter["type"];
+  const fmType = doc.frontmatter.type;
   if (typeof fmType === "string" && fmType.trim()) {
     terms.push({ section_id: null, kind: "type", term: fmType });
   }
-  const fmTags = doc.frontmatter["tags"];
+  const fmTags = doc.frontmatter.tags;
   if (Array.isArray(fmTags)) {
     for (const t of fmTags) {
       if (typeof t === "string") terms.push({ section_id: null, kind: "tag", term: t });

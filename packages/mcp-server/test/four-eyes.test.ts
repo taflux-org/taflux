@@ -91,7 +91,7 @@ async function call(
 }
 
 const reason = (r: Result): string | undefined =>
-  r.structuredContent?.["error"]?.reason;
+  r.structuredContent?.error?.reason;
 const ok = (r: Result): void => {
   expect(r.isError, JSON.stringify(r)).toBeFalsy();
 };

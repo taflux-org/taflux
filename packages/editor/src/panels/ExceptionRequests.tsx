@@ -70,7 +70,7 @@ export function ExceptionRequests(props: {
         setItems([]);
         return;
       }
-      setItems((res.structuredContent?.["items"] as ExceptionRequest[] | undefined) ?? []);
+      setItems((res.structuredContent?.items as ExceptionRequest[] | undefined) ?? []);
     } catch (e) {
       setRefusal(errorText(e));
       setItems([]);

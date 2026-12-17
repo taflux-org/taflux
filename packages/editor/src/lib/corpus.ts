@@ -132,12 +132,12 @@ export function folderOf(file: string): string {
 
 /** Whether the note's header carries a title of its own. */
 export function hasOwnTitle(frontmatter: Record<string, unknown>): boolean {
-  const t = frontmatter["title"];
+  const t = frontmatter.title;
   return typeof t === "string" && t.trim() !== "";
 }
 
 function noteTitleOf(view: NoteView, listing?: NoteListing): string {
-  const fm = view.frontmatter?.["title"];
+  const fm = view.frontmatter?.title;
   if (typeof fm === "string" && fm.trim()) return fm;
   if (listing?.title) return listing.title;
   const base = view.file.split("/").pop() ?? view.file;
@@ -184,7 +184,7 @@ export async function loadCorpus(
   const listed = await adapter.callTool("list_notes", {});
   if (listed.isError) throw new Error("list_notes failed");
   const listings =
-    (listed.structuredContent?.["notes"] as NoteListing[] | undefined) ?? [];
+    (listed.structuredContent?.notes as NoteListing[] | undefined) ?? [];
   const notes: CorpusNote[] = [];
   // Limits parallel calls; each one reads from disk and may do git work.
   for (let i = 0; i < listings.length; i += READ_BATCH_SIZE) {

@@ -59,12 +59,12 @@ export function summaryParses(): number {
 export function summarizeNote(text: string): NoteSummary {
   parses++;
   const doc = parseDocument(text);
-  const fmTitle = doc.frontmatter["title"];
+  const fmTitle = doc.frontmatter.title;
   const title =
     typeof fmTitle === "string" && fmTitle.trim()
       ? fmTitle
       : listSections(doc).find((s) => s.depth === 1)?.title;
-  const d = doc.frontmatter["description"];
+  const d = doc.frontmatter.description;
   const description = typeof d === "string" && d.trim() ? d.trim() : undefined;
   const sections = noteStateOf(doc)
     .sections.filter((s) => (s.edges ?? []).length > 0)

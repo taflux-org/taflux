@@ -45,7 +45,7 @@ function setup(
   const made = fakeAdapter(
     handler ??
       ((_n, args) =>
-        args["confirm"]
+        args.confirm
           ? {
               structuredContent: {
                 ...PREVIEW,

@@ -10,7 +10,7 @@ import {
   deriveSection,
   TafluxError,
   normalizeBundlePath,
-  BundleMap,
+  type BundleMap,
   INBOX_BUNDLE,
   WriteRuleError,
   type FileSystemPort,

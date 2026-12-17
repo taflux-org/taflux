@@ -125,7 +125,7 @@ describe("full gate (§5)", () => {
   });
 
   it("Pflichtfall 2: rejects a heading without its line", () => {
-    const missing = src() + "\n## B {#sec-bbbbbb}\n\nmore\n";
+    const missing = `${src()}\n## B {#sec-bbbbbb}\n\nmore\n`;
     expect(() => gate(missing)).toThrow(/heading \{#sec-bbbbbb\} has no line/);
   });
 
@@ -348,7 +348,7 @@ describe("full gate (§5)", () => {
   it("refuses an unknown edge type and a derived one stored by hand", () => {
     const withEdge = (type: string) =>
       noteDoc({
-        body: body + "\n\n## B {#sec-bbbbbb}\n\nb",
+        body: `${body}\n\n## B {#sec-bbbbbb}\n\nb`,
         note: {
           sections: [
             sec({

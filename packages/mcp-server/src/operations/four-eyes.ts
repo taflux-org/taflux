@@ -113,8 +113,8 @@ export function assertNotSaveAndConfirm(
 /** A refusal as an error with a fixed text. */
 function refuseUnless(d: Decision): void {
   if (d.allow) return;
-  const file = d.params["file"] ?? "";
-  const section = d.params["section"] ?? "";
+  const file = d.params.file ?? "";
+  const section = d.params.section ?? "";
   switch (d.reason) {
     case "four_eyes_self":
       throw new WriteRuleError(

@@ -33,18 +33,16 @@
   "linter": {
     "enabled": true,
     "rules": {
-      "recommended": true,
+      "preset": "recommended",
       // Not yet: about 70 places. Fixing them changes what people with a
       // screen reader or a keyboard get, and some change how the editor
       // looks (a div that becomes a button); that is checked in the browser.
       "a11y": "off",
       "complexity": {
-        "useLiteralKeys": "off", // not yet: 1430 places
         "useOptionalChain": "off", // not yet: 27 places
         "noAdjacentSpacesInRegex": "off", // not yet: 3 places
         "useMathMinMax": "off", // not yet: 2 places
-        "noUselessFragments": "off", // not yet: 2 places
-        "noUselessLoneBlockStatements": "off" // not yet: 1 place
+        "noUselessFragments": "off" // not yet: 2 places
       },
       "correctness": {
         // An error, not Biome's warning, as with ESLint before: an unused
@@ -57,10 +55,7 @@
         "noUnusedFunctionParameters": "off" // not yet: 15 places
       },
       "style": {
-        "noNonNullAssertion": "off", // not yet in src/ (tests: see below)
-        "useTemplate": "off", // not yet: 25 places
-        "useImportType": "off", // not yet: 15 places
-        "useConst": "off" // not yet: 1 place
+        "noNonNullAssertion": "off" // not yet in src/ (tests: see below)
       },
       "suspicious": {
         "noExplicitAny": "off", // not yet: places not counted

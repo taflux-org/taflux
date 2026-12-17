@@ -10,7 +10,7 @@ import {
   type TermProposal,
 } from "@taflux/knowledge-store";
 import type { EmbedderPort } from "@taflux/knowledge-store";
-import { type TypeDecision } from "./create-section.js";
+import type { TypeDecision } from "./create-section.js";
 import {
   EMPTY_VOCABULARY,
   SCHEMA_VOCAB_PATH,

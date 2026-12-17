@@ -40,12 +40,12 @@ describe("the manifests, found through `find`", () => {
     const fs = new BundleFileSystem(bundle.root);
     const expected = [".taflux.yaml", "a/b/c/d/e/.taflux.yaml", "outside/.taflux.yaml"];
     expect(await fs.listNamed(".taflux.yaml")).toEqual(expected);
-    const path = process.env["PATH"];
-    process.env["PATH"] = "/nonexistent";
+    const path = process.env.PATH;
+    process.env.PATH = "/nonexistent";
     try {
       expect(await fs.listNamed(".taflux.yaml")).toEqual(expected);
     } finally {
-      process.env["PATH"] = path;
+      process.env.PATH = path;
     }
   });
 });
@@ -127,7 +127,7 @@ describe("«not committed» from the directory, git otherwise", () => {
     expect(same.asked[0]?.path).toBe(file);
     expect(same.asked[0]?.readable).toContain("");
 
-    expect(await committedPerDirectory(depsWith(fs, "c1", "c1", gitsOwn).deps, file, md + "x")).toBeUndefined();
+    expect(await committedPerDirectory(depsWith(fs, "c1", "c1", gitsOwn).deps, file, `${md}x`)).toBeUndefined();
     expect(await committedPerDirectory(depsWith(fs, "c0", "c1", gitsOwn).deps, file, md)).toBeUndefined();
     expect(await committedPerDirectory(depsWith(fs, "c1", "c1", null).deps, file, md)).toBeUndefined();
   });

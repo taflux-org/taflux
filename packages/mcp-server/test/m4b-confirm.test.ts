@@ -121,7 +121,7 @@ async function findsInCloud(query: string): Promise<boolean> {
       query,
       limit: 20,
     });
-    const hits = (structured["hits"] as { section_id?: string }[]) ?? [];
+    const hits = (structured.hits as { section_id?: string }[]) ?? [];
     return hits.some((h) => h.section_id === "sec-f00001");
   } finally {
     await cloud.close();
@@ -148,7 +148,7 @@ describe("without a confirmation, new knowledge never reaches a filtering space"
         seen_classification: "internal",
       });
       expect(r.isError).toBe(false);
-      expect(String(r.structured["classification_confirmed_at"])).toMatch(
+      expect(String(r.structured.classification_confirmed_at)).toMatch(
         /^\d{4}-\d{2}-\d{2}T/,
       );
     } finally {
@@ -297,9 +297,7 @@ describe("a confirmation attests to one level, not to the section forever", () =
 
     const editor = await connect({ actor: "human" });
     try {
-      const queue = (await call(editor, "list_review_queue", {})).structured[
-        "items"
-      ] as { section_id: string; reason: string; reason_code: string }[];
+      const queue = (await call(editor, "list_review_queue", {})).structured.items as { section_id: string; reason: string; reason_code: string }[];
       expect(queue[0]?.section_id).toBe("sec-f00001");
       expect(queue[0]?.reason).toContain("classification → secret");
       expect(queue[0]?.reason_code).toBe("proposal");
@@ -310,9 +308,7 @@ describe("a confirmation attests to one level, not to the section forever", () =
         section_id: "sec-f00001",
         seen_classification: "internal",
       });
-      const after = (await call(editor, "list_review_queue", {})).structured[
-        "items"
-      ] as { section_id: string }[];
+      const after = (await call(editor, "list_review_queue", {})).structured.items as { section_id: string }[];
       expect(after.map((i) => i.section_id)).not.toContain("sec-f00001");
     } finally {
       await editor.close();
@@ -337,9 +333,9 @@ describe("a confirmation attests to one level, not to the section forever", () =
         patch: { classification: "public" },
       });
       expect(r.isError).toBe(false);
-      const state = r.structured["state"] as Record<string, string>;
-      expect(state["classification"]).toBe("public");
-      expect(state["classification_confirmed_at"]).toBeTruthy();
+      const state = r.structured.state as Record<string, string>;
+      expect(state.classification).toBe("public");
+      expect(state.classification_confirmed_at).toBeTruthy();
     } finally {
       await editor.close();
     }
@@ -478,11 +474,11 @@ describe("one confirmation attests to the text and the level it saw — §E1", (
         since: tomorrow,
       });
       const items =
-        (stale.structured["items"] as Record<string, unknown>[]) ?? [];
-      const item = items.find((i) => i["section_id"] === "sec-f00001");
+        (stale.structured.items as Record<string, unknown>[]) ?? [];
+      const item = items.find((i) => i.section_id === "sec-f00001");
       expect(item).toBeDefined();
-      expect(item!["stale_confirmation"]).toBe(true);
-      expect(item!["trust"]).toBe("confirmed");
+      expect(item!.stale_confirmation).toBe(true);
+      expect(item!.trust).toBe("confirmed");
     } finally {
       await editor.close();
     }
@@ -495,10 +491,10 @@ describe("one confirmation attests to the text and the level it saw — §E1", (
       const r = await call(editor, "list_review_queue", {
         since: "2020-01-01T00:00:00Z",
       });
-      const items = (r.structured["items"] as Record<string, unknown>[]) ?? [];
-      const item = items.find((i) => i["section_id"] === "sec-f00001");
+      const items = (r.structured.items as Record<string, unknown>[]) ?? [];
+      const item = items.find((i) => i.section_id === "sec-f00001");
       expect(item).toBeDefined();
-      expect(item!["classification_confirmed_at"]).toBeUndefined();
+      expect(item!.classification_confirmed_at).toBeUndefined();
     } finally {
       await editor.close();
     }
@@ -548,7 +544,7 @@ describe("the confirmation entry is the server's to write, never the caller's", 
       });
       expect(r.isError).toBe(false);
       const entry = (
-        r.structured["state"] as {
+        r.structured.state as {
           verified: { by: string; at: string; hash: string }[];
         }
       ).verified[0]!;
@@ -571,11 +567,11 @@ describe("the queue can tell 'never looked at' from 'looked at a while ago'", ()
       // A section nobody has read: no entry at all.
       const never = await call(editor, "list_review_queue", {});
       const a = (
-        (never.structured["items"] as Record<string, unknown>[]) ?? []
-      ).find((i) => i["section_id"] === "sec-f00001");
+        (never.structured.items as Record<string, unknown>[]) ?? []
+      ).find((i) => i.section_id === "sec-f00001");
       expect(a).toBeDefined();
-      expect(a!["last_reviewed"]).toBeUndefined();
-      expect(String(a!["reason"])).toContain("never confirmed");
+      expect(a!.last_reviewed).toBeUndefined();
+      expect(String(a!.reason)).toContain("never confirmed");
 
       // Now a person reviews it — and passes a date of their own choosing.
       await call(editor, "confirm_section", {
@@ -589,11 +585,11 @@ describe("the queue can tell 'never looked at' from 'looked at a while ago'", ()
         since: tomorrow,
       });
       const b = (
-        (later.structured["items"] as Record<string, unknown>[]) ?? []
-      ).find((i) => i["section_id"] === "sec-f00001");
+        (later.structured.items as Record<string, unknown>[]) ?? []
+      ).find((i) => i.section_id === "sec-f00001");
       expect(b).toBeDefined();
       // Reported, so the view can put it in the fourth pile …
-      expect(String(b!["last_reviewed"]).slice(0, 10)).toBe(
+      expect(String(b!.last_reviewed).slice(0, 10)).toBe(
         new Date().toISOString().slice(0, 10),
       );
       // … and not the date the caller asked for.

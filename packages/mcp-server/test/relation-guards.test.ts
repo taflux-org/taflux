@@ -146,11 +146,11 @@ describe("D1 and D2 at set_relation", () => {
     });
     expect(made.isError, JSON.stringify(made.structuredContent)).toBeFalsy();
     const filed = await call("human", KGI_ALL, "file_note", {
-      from: made.structuredContent!["file"],
+      from: made.structuredContent!.file,
       to: bundle,
     });
     expect(filed.isError, JSON.stringify(filed.structuredContent)).toBeFalsy();
-    return { file: filed.structuredContent!["to"] as string, id: made.structuredContent!["section_id"] as string };
+    return { file: filed.structuredContent!.to as string, id: made.structuredContent!.section_id as string };
   }
 
   beforeEach(async () => {
@@ -177,7 +177,7 @@ describe("D1 and D2 at set_relation", () => {
       expect(refused.isError, rel).toBe(true);
       expect(refused.structuredContent?.error?.reason, rel).toBe("relation_between_local");
       // The refusal names what to use instead (the term with the role).
-      expect(refused.structuredContent?.error?.params?.["related"], rel).toBe("betrifft");
+      expect(refused.structuredContent?.error?.params?.related, rel).toBe("betrifft");
     }
     const related = await call("human", sandra, "set_relation", args("betrifft"));
     expect(related.isError, JSON.stringify(related.structuredContent)).toBeFalsy();

@@ -25,7 +25,7 @@ export function loadNavRecord(key: string): NavRecord {
     if (!raw) return {};
     const parsed = JSON.parse(raw) as unknown;
     if (typeof parsed !== "object" || parsed === null) return {};
-    const scroll = (parsed as Record<string, unknown>)["listScroll"];
+    const scroll = (parsed as Record<string, unknown>).listScroll;
     return typeof scroll === "number" && Number.isFinite(scroll) && scroll >= 0
       ? { listScroll: scroll }
       : {};

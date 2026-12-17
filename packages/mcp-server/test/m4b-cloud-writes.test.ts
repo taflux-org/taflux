@@ -100,7 +100,7 @@ async function finds(
       query,
       limit: 20,
     });
-    return JSON.stringify(structured["hits"] ?? []).includes(needle);
+    return JSON.stringify(structured.hits ?? []).includes(needle);
   } finally {
     await c.close();
   }
@@ -200,7 +200,7 @@ describe("two surprises on that path, pinned down", () => {
         limit: 20,
       });
       const hit = (
-        structured["hits"] as { file?: string; section_id?: string }[]
+        structured.hits as { file?: string; section_id?: string }[]
       )[0]!;
       // The confirmation dates the level only when the person saw it
       // (entwurf E8: `seen_classification`); before taflux-okf/1 every
@@ -261,8 +261,8 @@ describe("two surprises on that path, pinned down", () => {
         query: "Zwoelf Monate Berger Frist",
         limit: 20,
       });
-      expect(JSON.stringify(structured["hits"] ?? [])).not.toContain("Berger");
-      expect(JSON.stringify(structured["hits"] ?? [])).not.toContain(
+      expect(JSON.stringify(structured.hits ?? [])).not.toContain("Berger");
+      expect(JSON.stringify(structured.hits ?? [])).not.toContain(
         "sec-s00001",
       );
     } finally {

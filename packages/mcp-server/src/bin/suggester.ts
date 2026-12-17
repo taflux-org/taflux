@@ -33,7 +33,7 @@ function required(key: string): string {
 }
 
 export function pollSecondsFromEnv(env: NodeJS.ProcessEnv = process.env): number {
-  const raw = env["TAFLUX_SUGGESTER_POLL_SECONDS"]?.trim();
+  const raw = env.TAFLUX_SUGGESTER_POLL_SECONDS?.trim();
   if (!raw) return 30;
   const n = Number(raw);
   if (!Number.isInteger(n) || n < 5 || n > 3600) {

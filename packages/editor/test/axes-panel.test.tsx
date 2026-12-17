@@ -7,7 +7,7 @@ import {
   cleanup,
   within,
 } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import type userEvent from "@testing-library/user-event";
 import { AxesPanel } from "../src/panels/AxesPanel.js";
 import { CurateTermConfirm } from "../src/lib/ui/CurateTermConfirm.js";
 import { filterTerms, findTerm } from "../src/lib/ui/TermCombobox.js";
@@ -63,7 +63,7 @@ describe("AxesPanel writes through set_section_state (E-editor-writes-through-mc
     expect((calls[0]!.args.patch as SectionState).tier).toBe("binding");
     // With the value shown before the change (ADR 0019): if someone else
     // changed the tier since, the server writes nothing.
-    expect(calls[0]!.args["base"]).toEqual({ tier: "recommended" });
+    expect(calls[0]!.args.base).toEqual({ tier: "recommended" });
   });
 
   // Where a rule holds is set at its bundle only (ADR 0049, point 2), no

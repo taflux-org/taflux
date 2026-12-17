@@ -39,7 +39,7 @@ export async function loadRelationTerms(
   try {
     const res = await adapter.callTool("list_vocabulary", {});
     if (res.isError) return [];
-    const terms = res.structuredContent?.["terms"];
+    const terms = res.structuredContent?.terms;
     if (!Array.isArray(terms)) return [];
     return (
       terms as {

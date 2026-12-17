@@ -16,7 +16,7 @@ import {
   exportNote,
   exceptionHolds,
   assertApprovalAuthorship,
-  WriteRuleError,
+  type WriteRuleError,
   type Edge,
   type EdgeApproval,
   type NoteState,

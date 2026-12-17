@@ -47,8 +47,8 @@ export function OperationalNoticesPanel(props: {
         onToast(serverMessage(res, t("ops.failed")), true);
         return;
       }
-      setNotices((res.structuredContent?.["notices"] as OperationalNotice[] | undefined) ?? []);
-      setReport(String(res.structuredContent?.["report"] ?? ""));
+      setNotices((res.structuredContent?.notices as OperationalNotice[] | undefined) ?? []);
+      setReport(String(res.structuredContent?.report ?? ""));
     } catch (e) {
       onToast(errorText(e), true);
     }

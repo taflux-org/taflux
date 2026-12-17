@@ -661,13 +661,13 @@ export function EdgeSuggestionSetting(props: {
         const res = await props.adapter.callTool("get_edge_suggestion_policy", {});
         if (cancelled || res.isError) return;
         const c = res.structuredContent ?? {};
-        setPolicy((c["policy"] as SuggestionPolicy | null | undefined) ?? null);
-        setError(c["error"] as string | undefined);
-        setBundles((c["bundles"] as PolicyBundle[] | undefined) ?? []);
+        setPolicy((c.policy as SuggestionPolicy | null | undefined) ?? null);
+        setError(c.error as string | undefined);
+        setBundles((c.bundles as PolicyBundle[] | undefined) ?? []);
         const list = await props.adapter.callTool("list_edge_suggestions", {});
         if (!cancelled && !list.isError) {
-          setCounts((list.structuredContent?.["counts"] as typeof counts | undefined) ?? {});
-          setDays((list.structuredContent?.["days"] as number | undefined) ?? 30);
+          setCounts((list.structuredContent?.counts as typeof counts | undefined) ?? {});
+          setDays((list.structuredContent?.days as number | undefined) ?? 30);
         }
         if (!cancelled) setLoaded(true);
       } catch {
@@ -973,7 +973,7 @@ export function ReviewCadence(props: {
       const res = await props.adapter.callTool("list_vocabulary", {});
       if (cancelled || res.isError) return;
       const all =
-        (res.structuredContent?.["terms"] as VocabularyTerm[] | undefined) ??
+        (res.structuredContent?.terms as VocabularyTerm[] | undefined) ??
         [];
       const types = all.filter((x) => x.kind === "type");
       setTerms(types);
@@ -1004,7 +1004,7 @@ export function ReviewCadence(props: {
         return false;
       }
       if (dryRun) {
-        setPreview((res.structuredContent?.["overdue_now"] as number | undefined) ?? 0);
+        setPreview((res.structuredContent?.overdue_now as number | undefined) ?? 0);
         return false;
       }
       setPreview(null);

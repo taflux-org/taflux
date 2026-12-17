@@ -50,7 +50,7 @@ function required(key: string): string {
 export function spacesFromEnv(
   env: NodeJS.ProcessEnv = process.env,
 ): IndexerSpaceConfig[] {
-  const names = (env["TAFLUX_INDEXER_SPACES"] ?? "")
+  const names = (env.TAFLUX_INDEXER_SPACES ?? "")
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
@@ -81,8 +81,8 @@ function countSourcesFromEnv(
 export async function main(): Promise<void> {
   const root = resolve(required("TAFLUX_BUNDLE_ROOT"));
   const token = required("TAFLUX_INDEXER_TOKEN");
-  const port = Number(process.env["TAFLUX_INDEXER_PORT"] ?? "8850");
-  const host = process.env["TAFLUX_INDEXER_HOST"] ?? "127.0.0.1";
+  const port = Number(process.env.TAFLUX_INDEXER_PORT ?? "8850");
+  const host = process.env.TAFLUX_INDEXER_HOST ?? "127.0.0.1";
   const tuning = configuredVectorTuning();
   const indexer = new Indexer({
     git: new SystemGit(root),
@@ -91,7 +91,7 @@ export async function main(): Promise<void> {
     audit: new FileAuditLog(root),
     ...tuning,
   });
-  const reconcileAt = process.env["TAFLUX_INDEXER_RECONCILE_AT"]?.trim();
+  const reconcileAt = process.env.TAFLUX_INDEXER_RECONCILE_AT?.trim();
   // The rolling check (ADR 0064): days per round over every bundle; 0 off.
   const checkCycleDays = checkCycleDaysFromEnv();
   const service = createIndexerService({

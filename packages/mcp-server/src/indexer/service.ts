@@ -12,7 +12,7 @@ import { DEFAULT_CHECK_CYCLE_DAYS, startRollingCheck } from "./rolling-check.js"
 
 /** `{ bundle_id }` of a request body: a bundle id or `''`; else undefined. */
 function bundleIdOf(body: unknown): string | undefined {
-  const id = (body as Record<string, unknown> | undefined)?.["bundle_id"];
+  const id = (body as Record<string, unknown> | undefined)?.bundle_id;
   return typeof id === "string" && (id === "" || /^bnd_[0-9a-f]+$/.test(id)) ? id : undefined;
 }
 
@@ -258,48 +258,48 @@ export function createIndexerService(opts: ServiceOptions): RunningService {
   app.post("/withheld", async (req, res) => {
     const b = req.body as Record<string, unknown>;
     if (
-      typeof b?.["space"] !== "string" ||
-      typeof b["query"] !== "string" ||
-      typeof b["delivery_id"] !== "string"
+      typeof b?.space !== "string" ||
+      typeof b.query !== "string" ||
+      typeof b.delivery_id !== "string"
     ) {
       res.json({ withheld: 0, checked: false });
       return;
     }
-    const limit = typeof b["limit"] === "number" ? b["limit"] : undefined;
+    const limit = typeof b.limit === "number" ? b.limit : undefined;
     res.json(
-      await indexer.withheld(b["space"], b["query"], limit, b["delivery_id"]),
+      await indexer.withheld(b.space, b.query, limit, b.delivery_id),
     );
   });
 
   app.post("/precedence", async (req, res) => {
     const b = req.body as Record<string, unknown>;
     if (
-      typeof b?.["space"] !== "string" ||
-      !Array.isArray(b["hits"]) ||
-      typeof b["delivery_id"] !== "string"
+      typeof b?.space !== "string" ||
+      !Array.isArray(b.hits) ||
+      typeof b.delivery_id !== "string"
     ) {
       res.json({ withheld: 0, checked: false });
       return;
     }
-    const terms = (b["terms"] ?? {}) as {
+    const terms = (b.terms ?? {}) as {
       contradiction?: string;
       exception?: string;
     };
     res.json(
       await indexer.hiddenPrecedence(
-        b["space"],
-        b["hits"] as QueryHit[],
+        b.space,
+        b.hits as QueryHit[],
         terms,
-        b["delivery_id"],
+        b.delivery_id,
       ),
     );
   });
 
   app.post("/classify", async (req, res) => {
     const b = (req.body ?? {}) as Record<string, unknown>;
-    const text = typeof b["text"] === "string" ? b["text"] : undefined;
-    const ids = Array.isArray(b["section_ids"])
-      ? (b["section_ids"] as unknown[]).filter(
+    const text = typeof b.text === "string" ? b.text : undefined;
+    const ids = Array.isArray(b.section_ids)
+      ? (b.section_ids as unknown[]).filter(
           (v): v is string => typeof v === "string",
         )
       : undefined;

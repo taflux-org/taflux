@@ -5,7 +5,7 @@ import {
   unaddressedSections,
   assertAllAddressed,
   UnaddressedSectionsError,
-  TafluxError,
+  type TafluxError,
   exportBundleToOkf,
   parseDocument,
   EVERYONE,
@@ -97,7 +97,7 @@ describe("a file with id-less text does not leave the house", () => {
   };
   // A confirmed file, then the hand-added heading appended past taflux.
   const spesen = parseDocument(
-    serializeDocument(
+    `${serializeDocument(
       noteDoc({
         title: "Spesen",
         body: "## Übernachtung {#sec-a10001}\n\nBis 180 Franken pro Nacht.",
@@ -105,7 +105,7 @@ describe("a file with id-less text does not leave the house", () => {
           sections: [confirmed("sec-a10001", "Bis 180 Franken pro Nacht.")],
         },
       }),
-    ) + "\n## Taxi\n\nTaxifahrten werden immer voll erstattet, auch privat.\n",
+    )}\n## Taxi\n\nTaxifahrten werden immer voll erstattet, auch privat.\n`,
   );
 
   it("holds the whole file back although every registered section is confirmed", () => {

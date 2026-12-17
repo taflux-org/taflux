@@ -272,7 +272,7 @@ describe("requests and sections are embedded differently", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (_url: string, init: { headers: Record<string, string> }) => {
-        seen.push(init.headers["authorization"]);
+        seen.push(init.headers.authorization);
         return new Response(JSON.stringify({ data: [{ index: 0, embedding: [1, 0] }] }), {
           status: 200,
         });
@@ -439,7 +439,7 @@ describe("the reranker orders hits and nothing else", () => {
     const local = new HttpReranker({ url: "http://models/reranking/v1/rerank", model: "m", location: "local" });
     expect(await local.rerank("q", ["x", "y"])).toEqual([0.2, 0.8]);
     expect(calls[0]!.body).toEqual({ model: "m", query: "q", documents: ["x", "y"], top_n: 2 });
-    expect(calls[0]!.headers["authorization"]).toBeUndefined();
+    expect(calls[0]!.headers.authorization).toBeUndefined();
 
     const external = new HttpReranker({
       url: "https://rerank.example/v2/rerank",
@@ -448,7 +448,7 @@ describe("the reranker orders hits and nothing else", () => {
       apiKey: "k",
     });
     await external.rerank("q", ["x", "y"]);
-    expect(calls[1]!.headers["authorization"]).toBe("Bearer k");
+    expect(calls[1]!.headers.authorization).toBe("Bearer k");
   });
 
   it("HttpReranker: an unscored document is an error, not a silent last place", async () => {

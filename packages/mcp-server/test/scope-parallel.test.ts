@@ -61,13 +61,13 @@ async function call(
     await c.close();
   }
 }
-const reason = (r: Result): string | undefined => r.structuredContent?.["error"]?.["reason"];
+const reason = (r: Result): string | undefined => r.structuredContent?.error?.reason;
 const ok = (r: Result, what: string): void => expect(r.isError, `${what}: ${JSON.stringify(r)}`).toBeFalsy();
 /** The kinds of the lines under a section in the result list (find_sections). */
 async function listKinds(id: string): Promise<string[]> {
   const r = await call("human", "find_sections", { view: "all", words: [id], fresh: true });
   ok(r, "find_sections");
-  const p = (r.structuredContent!["precedence"] as Record<string, { lines: { kind: string }[] }>)[id];
+  const p = (r.structuredContent!.precedence as Record<string, { lines: { kind: string }[] }>)[id];
   return (p?.lines ?? []).map((l) => l.kind);
 }
 const bundleOf = (p: string) => call("human", "set_bundle_roles", { bundle: p, scope: "local" });
@@ -83,7 +83,7 @@ describe("A: a contradiction between two local rules of different bundles is non
     ok(await call("human", "confirm_section", { file: ALPHA, section_id: ANREISE, seen_classification: "internal" }), "confirm while local");
     expect(await readFile(join(root, ALPHA), "utf8")).toContain(`type: widerspricht, to: bnd_1c00b1:${B_SECTION}`);
     const rel = await call("human", "list_relations", { file: ALPHA, section_id: ANREISE });
-    const edge = (rel.structuredContent!["relations"] as any[]).find((r) => r.section_id === B_SECTION);
+    const edge = (rel.structuredContent!.relations as any[]).find((r) => r.section_id === B_SECTION);
     expect(edge.role).toBe("contradiction");
     expect(edge.in_force).toBe(false);
     // The result list says «ruled differently», not «contradiction open»
@@ -124,7 +124,7 @@ describe("A: a contradiction between two local rules of different bundles is non
     const flags = async (): Promise<Record<string, unknown>> => {
       const rel = await call("human", "list_relations", { file: ALPHA, section_id: ANREISE });
       ok(rel, "list_relations");
-      return (rel.structuredContent!["relations"] as any[]).find((r) => r.section_id === B_SECTION).resolve;
+      return (rel.structuredContent!.relations as any[]).find((r) => r.section_id === B_SECTION).resolve;
     };
     expect(await flags()).toMatchObject({
       exception_this_wins: false,
@@ -147,7 +147,7 @@ describe("A: a contradiction between two local rules of different bundles is non
       });
       expect(r.isError, `${outcome} ${winner}`).toBe(true);
       expect(reason(r)).toBe("resolve_between_local");
-      expect(r.structuredContent?.["error"]?.["params"]?.["other"]).toBe(`${B_FILE}#${B_SECTION}`);
+      expect(r.structuredContent?.error?.params?.other).toBe(`${B_FILE}#${B_SECTION}`);
     }
     // Nothing written: the contradiction stays as it was.
     expect(await readFile(join(root, ALPHA), "utf8")).toBe(before);
@@ -209,7 +209,7 @@ describe("A: a contradiction between two local rules of different bundles is non
     });
     const read = await call("human", "read_note", { file: ALPHA });
     ok(read, "read_note");
-    const sec = (read.structuredContent!["sections"] as any[]).find((x) => x.id === ANREISE);
+    const sec = (read.structuredContent!.sections as any[]).find((x) => x.id === ANREISE);
     expect(sec.derived.scope).toBe("shared");
     // The bundle's scope counts: shared against local, so the
     // contradiction may be recorded.
@@ -238,14 +238,14 @@ describe("A: a contradiction between two local rules of different bundles is non
     const at = async (file: string, id: string, far: string) => {
       const r = await call("human", "list_relations", { file, section_id: id });
       ok(r, "list_relations");
-      return (r.structuredContent!["relations"] as any[]).find((x) => x.section_id === far);
+      return (r.structuredContent!.relations as any[]).find((x) => x.section_id === far);
     };
     expect((await at(BRAND, LANGE, B_SECTION)).blocks).toBe(false);
     expect((await at(B_FILE, B_SECTION, LANGE)).blocks).toBeUndefined();
     // Someone who cannot read Projekt B is told only how many, and which kind.
     const read = await call("human", "read_note", { file: BRAND, precedence_hidden: true }, thomas);
     ok(read, "read_note");
-    expect((read.structuredContent!["precedence_hidden"] as Record<string, unknown>)[LANGE]).toEqual([
+    expect((read.structuredContent!.precedence_hidden as Record<string, unknown>)[LANGE]).toEqual([
       { kind: "contradicted_locally", count: 1 },
     ]);
 

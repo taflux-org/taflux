@@ -41,7 +41,7 @@ import { assertActor } from "./bundles.js";
 import { assertApprovalAuthorship, assertApprovalForm } from "./approval.js";
 import { assertEdgeJudgementAuthorship, assertEdgeJudgementForm } from "./confirmation.js";
 import {
-  BundleMap,
+  type BundleMap,
   MANIFEST_FILENAME,
   bundleTreeFindings,
   isWithinPath,
@@ -149,7 +149,7 @@ export function bundleScopeOf(
 
 /** Stage 1 — OKF minimum. Applies to every `.md`. */
 export function assertOkfMinimum(file: string, doc: ParsedDocument): void {
-  const type = doc.frontmatter["type"];
+  const type = doc.frontmatter.type;
   const hasType = typeof type === "string" && type.trim() !== "";
   // OKF §9.1/§9.2 require `type` on non-reserved files only, so a hand-written
   // `index.md` or `log.md` may lack it.
@@ -591,7 +591,7 @@ export function assertDomainVocabulary(
 ): void {
   if (isViewPath(file) || isSchemaPath(file)) return;
 
-  const type = doc.frontmatter["type"];
+  const type = doc.frontmatter.type;
   if (
     typeof type === "string" &&
     type !== PLACEHOLDER_TYPE &&
@@ -603,7 +603,7 @@ export function assertDomainVocabulary(
     );
   }
 
-  const tags = doc.frontmatter["tags"];
+  const tags = doc.frontmatter.tags;
   if (Array.isArray(tags)) {
     for (const tag of tags) {
       if (typeof tag === "string" && !isKnownTerm(vocab, "tag", tag)) {

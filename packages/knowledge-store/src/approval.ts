@@ -76,9 +76,9 @@ export function indexedApproval(approval: EdgeApproval | undefined): string | nu
   const out: Record<string, unknown> = {};
   const requested = stamp(approval.requested);
   const approved = stamp(approval.approved);
-  if (requested) out["requested"] = requested;
-  if (approved) out["approved"] = approved;
-  if (approval.rejected) out["rejected"] = { at: approval.rejected.at };
+  if (requested) out.requested = requested;
+  if (approved) out.approved = approved;
+  if (approval.rejected) out.rejected = { at: approval.rejected.at };
   return JSON.stringify(out);
 }
 

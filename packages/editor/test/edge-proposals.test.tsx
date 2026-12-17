@@ -47,7 +47,7 @@ function box(opts: { refuse?: boolean; items?: unknown[]; total?: number } = {})
   let items = opts.items ?? [PROPOSAL, REMOVAL];
   const made = fakeAdapter((name, args) => {
     if (name === "list_edge_proposals") {
-      const offset = (args["offset"] as number | undefined) ?? 0;
+      const offset = (args.offset as number | undefined) ?? 0;
       return {
         structuredContent: { items: items.slice(offset), total: opts.total ?? items.length, offset },
       };
@@ -60,7 +60,7 @@ function box(opts: { refuse?: boolean; items?: unknown[]; total?: number } = {})
           text: "refused",
         };
       }
-      items = items.filter((i) => (i as { file: string }).file !== args["file"]);
+      items = items.filter((i) => (i as { file: string }).file !== args.file);
       return { structuredContent: {} };
     }
     return { structuredContent: {} };
@@ -107,7 +107,7 @@ describe("the window «Edges to confirm»", () => {
     expect(l!.textContent).not.toContain("asks to remove");
     fireEvent.click(within(l!).getByRole("button", { name: "Confirm" }));
     await waitFor(() =>
-      expect(calls.some((c) => c.name === "settle_relation" && c.args["decision"] === "confirm")).toBe(true),
+      expect(calls.some((c) => c.name === "settle_relation" && c.args.decision === "confirm")).toBe(true),
     );
   });
 
@@ -134,13 +134,13 @@ describe("the window «Edges to confirm»", () => {
     await waitFor(() => expect(rows()).toHaveLength(1));
     fireEvent.click(screen.getByRole("button", { name: "Remove" }));
     await waitFor(() => expect(first.calls.some((c) => c.name === "settle_relation")).toBe(true));
-    expect(first.calls.find((c) => c.name === "settle_relation")!.args["decision"]).toBe("reject");
+    expect(first.calls.find((c) => c.name === "settle_relation")!.args.decision).toBe("reject");
     cleanup();
     const second = box({ items: [REMOVAL] });
     await waitFor(() => expect(rows()).toHaveLength(1));
     fireEvent.click(screen.getByRole("button", { name: "Keep" }));
     await waitFor(() => expect(second.calls.some((c) => c.name === "settle_relation")).toBe(true));
-    expect(second.calls.find((c) => c.name === "settle_relation")!.args["decision"]).toBe("confirm");
+    expect(second.calls.find((c) => c.name === "settle_relation")!.args.decision).toBe("confirm");
   });
 
   it("discards a proposal (reject) and shows a refusal in the person's language, the link still listed", async () => {
@@ -148,7 +148,7 @@ describe("the window «Edges to confirm»", () => {
     await waitFor(() => expect(rows()).toHaveLength(2));
     fireEvent.click(within(rows()[0]!).getByRole("button", { name: "Discard" }));
     expect(await screen.findByRole("alert")).toBeTruthy();
-    expect(calls.find((c) => c.name === "settle_relation")!.args["decision"]).toBe("reject");
+    expect(calls.find((c) => c.name === "settle_relation")!.args.decision).toBe("reject");
     expect(rows()).toHaveLength(2);
     expect(decided).toHaveLength(0);
   });

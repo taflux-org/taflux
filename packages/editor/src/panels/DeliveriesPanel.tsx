@@ -54,8 +54,8 @@ export function DeliveriesPanel(props: DeliveriesPanelProps): JSX.Element {
         return;
       }
       const result = res.structuredContent ?? {};
-      setAvailable(result["available"] !== false);
-      setRows((result["deliveries"] as DeliverySummary[]) ?? []);
+      setAvailable(result.available !== false);
+      setRows((result.deliveries as DeliverySummary[]) ?? []);
     } finally {
       setLoading(false);
     }

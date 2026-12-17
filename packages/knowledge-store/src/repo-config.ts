@@ -104,34 +104,34 @@ export function parseRepoConfig(
     return {};
   }
   const out: RepoConfig = {};
-  const company = front["company"];
+  const company = front.company;
   if (typeof company === "string" && company.trim() !== "") {
     out.company = company.trim();
   }
-  const admins = front["admins"];
+  const admins = front.admins;
   if (Array.isArray(admins)) {
     out.admins = admins.filter(
       (g): g is string => typeof g === "string" && g.trim() !== "",
     );
   }
   // Invalid values fall back to the defaults instead of failing the read.
-  const expiry = front["quarantine_expiry_days"];
+  const expiry = front.quarantine_expiry_days;
   if (typeof expiry === "number" && Number.isFinite(expiry) && expiry > 0) {
     out.quarantine_expiry_days = Math.floor(expiry);
   }
-  const quota = front["quarantine_quota_per_client"];
+  const quota = front.quarantine_quota_per_client;
   if (typeof quota === "number" && Number.isFinite(quota) && quota > 0) {
     out.quarantine_quota_per_client = Math.floor(quota);
   }
-  const gitAuthor = front["git_author"];
+  const gitAuthor = front.git_author;
   if (GIT_AUTHOR_MODES.includes(gitAuthor as GitAuthorMode)) {
     out.git_author = gitAuthor as GitAuthorMode;
   }
-  const auditPerson = front["audit_person"];
+  const auditPerson = front.audit_person;
   if (AUDIT_PERSON_MODES.includes(auditPerson as AuditPersonMode)) {
     out.audit_person = auditPerson as AuditPersonMode;
   }
-  const retention = front["audit_person_retention_months"];
+  const retention = front.audit_person_retention_months;
   if (
     typeof retention === "number" &&
     Number.isFinite(retention) &&
@@ -139,7 +139,7 @@ export function parseRepoConfig(
   ) {
     out.audit_person_retention_months = Math.floor(retention);
   }
-  const unused = front["area_unused_days"];
+  const unused = front.area_unused_days;
   if (typeof unused === "number" && Number.isFinite(unused) && unused > 0) {
     out.area_unused_days = Math.floor(unused);
   }

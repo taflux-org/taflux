@@ -190,7 +190,7 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
         });
         if (res.isError) return;
         const hits =
-          (res.structuredContent?.["hits"] as SearchHit[] | undefined) ?? [];
+          (res.structuredContent?.hits as SearchHit[] | undefined) ?? [];
         const isSelf = (h: SearchHit): boolean =>
           h.file === note.file && h.section_id === active.id;
         if (!cancelled) setNeighbours(hits.filter((h) => !isSelf(h)));
@@ -245,8 +245,8 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
     mayConfirm: boolean,
   ): Promise<void> {
     if (!mayConfirm) return;
-    const target = res.structuredContent?.["target"];
-    const edges = res.structuredContent?.["edges"] as { type: string; to: string; state?: string }[] | undefined;
+    const target = res.structuredContent?.target;
+    const edges = res.structuredContent?.edges as { type: string; to: string; state?: string }[] | undefined;
     if (typeof target !== "string") return;
     if (!edges?.some((e) => e.type === owner.rel && e.to === target && e.state === "removed")) return;
     const done = await props.adapter.callTool("settle_relation", {

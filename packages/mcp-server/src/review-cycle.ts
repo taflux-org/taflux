@@ -45,19 +45,19 @@ export const REVIEW_CYCLE_DEFAULTS: ReviewCycleSettings = {
 export function reviewCycleSettings(
   env: NodeJS.ProcessEnv = process.env,
 ): ReviewCycleSettings {
-  const raw = env["TAFLUX_REVIEW_CYCLE"]?.trim().toLowerCase();
+  const raw = env.TAFLUX_REVIEW_CYCLE?.trim().toLowerCase();
   if (raw !== undefined && raw !== "" && raw !== "on" && raw !== "off") {
     throw new Error(
-      `TAFLUX_REVIEW_CYCLE must be "on" or "off", not "${env["TAFLUX_REVIEW_CYCLE"]}"`,
+      `TAFLUX_REVIEW_CYCLE must be "on" or "off", not "${env.TAFLUX_REVIEW_CYCLE}"`,
     );
   }
-  const at = env["TAFLUX_REVIEW_CYCLE_AT"]?.trim() || REVIEW_CYCLE_DEFAULTS.at;
+  const at = env.TAFLUX_REVIEW_CYCLE_AT?.trim() || REVIEW_CYCLE_DEFAULTS.at;
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(at)) {
     throw new Error(
       `TAFLUX_REVIEW_CYCLE_AT must be a time «HH:MM» (00:00 to 23:59), not "${at}"`,
     );
   }
-  const capRaw = env["TAFLUX_REVIEW_CYCLE_CAP"]?.trim();
+  const capRaw = env.TAFLUX_REVIEW_CYCLE_CAP?.trim();
   const cap = capRaw ? Number(capRaw) : REVIEW_CYCLE_DEFAULTS.cap;
   if (!Number.isInteger(cap) || cap < 1) {
     throw new Error(

@@ -527,7 +527,7 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
         await ctx.spaces?.hiddenPrecedenceFor(
           found.hits,
           terms,
-          String(finding.structured["delivery_id"] ?? ""),
+          String(finding.structured.delivery_id ?? ""),
         );
         return ok(`${renderSearch(result)}\n\n${finding.text}`, {
           hits: result.hits,

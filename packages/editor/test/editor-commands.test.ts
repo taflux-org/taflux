@@ -78,10 +78,10 @@ function outline(node: PMNode): unknown {
   const kids: unknown[] = [];
   node.forEach((c) => kids.push(outline(c)));
   const attrs =
-    node.type.name === "list_item" && node.attrs["checked"] !== null
-      ? `[${node.attrs["checked"] ? "x" : " "}]`
+    node.type.name === "list_item" && node.attrs.checked !== null
+      ? `[${node.attrs.checked ? "x" : " "}]`
       : node.type.name === "heading"
-        ? `h${node.attrs["level"]}`
+        ? `h${node.attrs.level}`
         : "";
   return { [node.type.name + attrs]: kids };
 }
@@ -93,7 +93,7 @@ describe("marks", () => {
     expect(toolbarState(s).strong).toBe(false);
     s = apply(s, toggleMarkCommand("strong"));
     expect(toolbarState(s).strong).toBe(true);
-    expect(s.doc.rangeHasMark(1, 6, schema.marks["strong"]!)).toBe(true);
+    expect(s.doc.rangeHasMark(1, 6, schema.marks.strong!)).toBe(true);
     s = apply(s, toggleMarkCommand("strong"));
     expect(toolbarState(s).strong).toBe(false);
   });

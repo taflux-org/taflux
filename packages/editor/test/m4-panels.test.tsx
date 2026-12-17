@@ -70,12 +70,12 @@ const INBOX = {
 function treeAdapter(overrides: Record<string, unknown> = {}) {
   return fakeAdapter((name) => {
     if (name === "list_bundles") return { structuredContent: TREE };
-    if (name === "get_edge_suggestion_policy" && overrides["policy"])
+    if (name === "get_edge_suggestion_policy" && overrides.policy)
       return { structuredContent: { configured: true } };
     if (name === "list_inbox") return { structuredContent: INBOX };
     if (name === "file_note")
       return (
-        (overrides["file_note"] as never) ?? {
+        (overrides.file_note as never) ?? {
           structuredContent: { to: "internal/guidelines/retention.md" },
         }
       );
@@ -316,9 +316,9 @@ describe("the bundle tree tells bundlePaths from ordinary folders", () => {
       expect(calls.some((c) => c.name === "create_bundle")).toBe(true),
     );
     const call = calls.find((c) => c.name === "create_bundle")!;
-    expect(call.args["path"]).toBe("legal");
-    expect(call.args["readers"]).toEqual(["curators", "legal"]);
-    expect(call.args["maintainers"]).toEqual(["legal"]);
+    expect(call.args.path).toBe("legal");
+    expect(call.args.readers).toEqual(["curators", "legal"]);
+    expect(call.args.maintainers).toEqual(["legal"]);
     // Without a policy of edge suggestions the switch is not shown and
     // nothing is sent for it (ADR 0087).
     expect(screen.queryByLabelText("Edge suggestions by a language model")).toBeNull();
@@ -346,7 +346,7 @@ describe("the bundle tree tells bundlePaths from ordinary folders", () => {
       fireEvent.click(screen.getByText("Create"));
       await waitFor(() => expect(calls.some((c) => c.name === "create_bundle")).toBe(true));
       const call = calls.find((c) => c.name === "create_bundle")!;
-      if (off) expect(call.args["edge_suggestions"]).toBe(false);
+      if (off) expect(call.args.edge_suggestions).toBe(false);
       else expect(call.args).not.toHaveProperty("edge_suggestions");
       cleanup();
     }
@@ -521,7 +521,7 @@ describe("vocabulary management", () => {
       if (name === "merge_vocabulary_terms") {
         return {
           structuredContent: {
-            preview: args["confirm"] !== true,
+            preview: args.confirm !== true,
             sites: [
               {
                 file: "internal/guidelines/a.md",
@@ -551,7 +551,7 @@ describe("vocabulary management", () => {
     // The preview is not politeness: a merge rewrites many notes at once.
     await waitFor(() => screen.getByText(/2 sites will be rewritten/));
     const first = calls.find((c) => c.name === "merge_vocabulary_terms")!;
-    expect(first.args["confirm"]).toBe(false);
+    expect(first.args.confirm).toBe(false);
 
     fireEvent.click(screen.getByText("Merge 2 sites"));
     await waitFor(() =>
@@ -560,9 +560,7 @@ describe("vocabulary management", () => {
       ).toBe(2),
     );
     expect(
-      calls.filter((c) => c.name === "merge_vocabulary_terms")[1]!.args[
-        "confirm"
-      ],
+      calls.filter((c) => c.name === "merge_vocabulary_terms")[1]!.args.confirm,
     ).toBe(true);
   });
 
@@ -807,7 +805,7 @@ describe("the reset dialog says why it is locked", () => {
     );
     // Exactly what the server checks against — no trimming, no normalising.
     expect(
-      calls.find((c) => c.name === "reset_knowledge")!.args["confirm"],
+      calls.find((c) => c.name === "reset_knowledge")!.args.confirm,
     ).toBe("DELETE ALL KNOWLEDGE");
   });
 });
@@ -1049,7 +1047,7 @@ describe("the two edits a note actually needs", () => {
     );
     expect(
       (
-        calls.find((c) => c.name === "set_section_state")!.args["patch"] as {
+        calls.find((c) => c.name === "set_section_state")!.args.patch as {
           type: string;
         }
       ).type,
@@ -1418,7 +1416,7 @@ describe("a synonym can be acted on, renamed, described", () => {
       if (name === "rename_vocabulary_term") {
         return {
           structuredContent: {
-            preview: args["confirm"] !== true,
+            preview: args.confirm !== true,
             sites: [
               { file: "a.md", section_id: "sec-1", where: "section_type" },
             ],

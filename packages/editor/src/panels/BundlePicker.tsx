@@ -65,10 +65,10 @@ export function BundlePicker(props: BundlePickerProps): JSX.Element {
         const res = await props.adapter.callTool("list_bundles", {});
         if (res.isError || cancelled) return;
         const listed =
-          (res.structuredContent?.["bundles"] as BundleOption[] | undefined) ??
+          (res.structuredContent?.bundles as BundleOption[] | undefined) ??
           [];
         setBundles(listed);
-        setSignedIn(res.structuredContent?.["signed_in"] === true);
+        setSignedIn(res.structuredContent?.signed_in === true);
         onLoaded?.(offeredOf(listed));
       } catch {
         // Without a bundle list nothing can be chosen; the import still

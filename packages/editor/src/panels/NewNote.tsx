@@ -96,7 +96,7 @@ export function NewNote(props: NewNoteProps): JSX.Element {
       // asks for no file name, so it takes the free one the server names,
       // once.
       if (res.isError && errorReason(res) === "inbox_name_taken") {
-        const error = res.structuredContent?.["error"] as
+        const error = res.structuredContent?.error as
           | { params?: { suggestion?: unknown } }
           | undefined;
         const suggestion = error?.params?.suggestion;
@@ -109,14 +109,14 @@ export function NewNote(props: NewNoteProps): JSX.Element {
         return;
       }
       const out = res.structuredContent ?? {};
-      const file = String(out["file"]);
+      const file = String(out.file);
       onToast(
         offered?.find((b) => b.path === target)?.my_area
           ? t("nn.createdArea")
           : t("nn.created", { file }),
       );
       reset();
-      props.onCreated(file, String(out["section_id"]));
+      props.onCreated(file, String(out.section_id));
     } catch (e) {
       setRefusal(errorText(e));
     } finally {

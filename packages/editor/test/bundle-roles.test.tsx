@@ -121,7 +121,7 @@ describe("roles per bundle in the settings", () => {
     fireEvent.click(within(box).getByRole("button", { name: "Speichern" }));
     await waitFor(() =>
       expect(
-        calls.find((c) => c.name === "set_bundle_roles")?.args["four_eyes"],
+        calls.find((c) => c.name === "set_bundle_roles")?.args.four_eyes,
       ).toBe(true),
     );
   });
@@ -145,7 +145,7 @@ describe("roles per bundle in the settings", () => {
     expect(box.textContent).toMatch(/Styleguide/);
     fireEvent.click(within(box).getByRole("button", { name: "Speichern" }));
     await waitFor(() =>
-      expect(calls.find((c) => c.name === "set_bundle_roles")?.args["scope"]).toBe("local"),
+      expect(calls.find((c) => c.name === "set_bundle_roles")?.args.scope).toBe("local"),
     );
   });
 

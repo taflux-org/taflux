@@ -122,7 +122,7 @@ export function CreateSection(props: {
         const res = await props.adapter.callTool("list_vocabulary", {});
         if (res.isError || cancelled) return;
         const terms =
-          (res.structuredContent?.["terms"] as
+          (res.structuredContent?.terms as
             | { kind: string; term: string; synonyms?: string[] }[]
             | undefined) ?? [];
         const types = terms.filter((x) => x.kind === "type");
@@ -214,9 +214,7 @@ export function CreateSection(props: {
         ...(decision ? { type_decision: decision } : {}),
       });
       if (res.isError) {
-        const vocabularyProposal = res.structuredContent?.[
-          "vocabulary_proposal"
-        ] as TermProposal | undefined;
+        const vocabularyProposal = res.structuredContent?.vocabulary_proposal as TermProposal | undefined;
         if (vocabularyProposal) {
           setProposal(vocabularyProposal);
           return;
@@ -224,7 +222,7 @@ export function CreateSection(props: {
         props.onToast(serverMessage(res, t("new.failed")), true);
         return;
       }
-      const id = String(res.structuredContent?.["section_id"] ?? "");
+      const id = String(res.structuredContent?.section_id ?? "");
       props.onToast(t("new.created", { id }));
       setProposal(null);
       props.onCreated(id);

@@ -55,7 +55,7 @@ const hrefs = (s: EditorState): string[] => {
   const out: string[] = [];
   s.doc.descendants((n) => {
     const m = n.marks.find((x) => x.type.name === "link");
-    if (m) out.push(`${n.text}→${m.attrs["href"]}`);
+    if (m) out.push(`${n.text}→${m.attrs.href}`);
   });
   return out;
 };

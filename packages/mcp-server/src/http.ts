@@ -371,9 +371,9 @@ function parseClassifyRequest(
   }
   if (!body || typeof body !== "object" || Array.isArray(body)) return null;
   const fields = body as Record<string, unknown>;
-  const text = typeof fields["text"] === "string" ? fields["text"] : undefined;
-  const ids = Array.isArray(fields["section_ids"])
-    ? (fields["section_ids"] as unknown[]).filter(
+  const text = typeof fields.text === "string" ? fields.text : undefined;
+  const ids = Array.isArray(fields.section_ids)
+    ? (fields.section_ids as unknown[]).filter(
         (v): v is string => typeof v === "string",
       )
     : undefined;
@@ -705,7 +705,7 @@ function registerTransferRoutes(
         res.status(401).end();
         return;
       }
-      const have = typeof req.query["have"] === "string" ? req.query["have"] : undefined;
+      const have = typeof req.query.have === "string" ? req.query.have : undefined;
       try {
         const got = await inboxBundle(inboxDir, have);
         if (got.status !== 200) {
@@ -734,7 +734,7 @@ function registerTransferRoutes(
       res.status(401).end();
       return;
     }
-    const after = Number(req.query["after"] ?? "0");
+    const after = Number(req.query.after ?? "0");
     if (!Number.isInteger(after) || after < 0) {
       res.status(400).end();
       return;

@@ -101,6 +101,6 @@ describe("a contradiction from a bundle the asker may not read", () => {
     });
     expect(r.isError).toBe(true);
     expect(r.structuredContent?.error?.reason).toBe("contradiction_open");
-    expect(r.structuredContent?.error?.params?.["other"]).toBe("Fluchtweglänge im 2. UG");
+    expect(r.structuredContent?.error?.params?.other).toBe("Fluchtweglänge im 2. UG");
   });
 });

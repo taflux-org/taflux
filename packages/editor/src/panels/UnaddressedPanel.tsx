@@ -45,7 +45,7 @@ export function UnaddressedPanel(props: UnaddressedPanelProps): JSX.Element {
         return;
       }
       const ids =
-        (res.structuredContent?.["section_ids"] as string[] | undefined) ?? [];
+        (res.structuredContent?.section_ids as string[] | undefined) ?? [];
       props.onToast(t("un.adopted", { count: ids.length }));
       await props.onAdopted();
     } catch (e) {

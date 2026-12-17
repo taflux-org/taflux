@@ -60,7 +60,7 @@ export function readTargets(
   args: Record<string, unknown>,
 ): PolicyTarget[] {
   const out: PolicyTarget[] = [];
-  const selfFile = typeof args["file"] === "string" ? args["file"] : "";
+  const selfFile = typeof args.file === "string" ? args.file : "";
   for (const { name, kind } of rule.args) {
     const raw = args[name];
     const values = (Array.isArray(raw) ? raw : [raw]).filter(

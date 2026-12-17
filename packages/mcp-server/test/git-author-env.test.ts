@@ -10,8 +10,8 @@ import { SystemGit } from "../src/git-adapter.js";
  */
 let bundle: Bundle | undefined;
 const saved = {
-  name: process.env["GIT_AUTHOR_NAME"],
-  committer: process.env["GIT_COMMITTER_NAME"],
+  name: process.env.GIT_AUTHOR_NAME,
+  committer: process.env.GIT_COMMITTER_NAME,
 };
 afterEach(async () => {
   for (const [k, v] of [
@@ -27,8 +27,8 @@ afterEach(async () => {
 describe("the commit author", () => {
   it("is the given author even when the environment names another", async () => {
     bundle = await makeBundle();
-    process.env["GIT_AUTHOR_NAME"] = "Inherited Name";
-    process.env["GIT_COMMITTER_NAME"] = "Inherited Committer";
+    process.env.GIT_AUTHOR_NAME = "Inherited Name";
+    process.env.GIT_COMMITTER_NAME = "Inherited Committer";
     await bundle.write("a.md", "x\n");
     await new SystemGit(bundle.root).commit(["a.md"], "first", {
       name: "Anna A",

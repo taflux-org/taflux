@@ -145,8 +145,8 @@ describe("create_section quarantines only under the blind-write profile", () => 
       });
       const sc = (res as { structuredContent?: Record<string, unknown> })
         .structuredContent!;
-      file = sc["file"] as string;
-      sectionId = sc["section_id"] as string;
+      file = sc.file as string;
+      sectionId = sc.section_id as string;
     } finally {
       await close();
     }
@@ -176,8 +176,8 @@ describe("create_section quarantines only under the blind-write profile", () => 
       });
       const sc = (res as { structuredContent?: Record<string, unknown> })
         .structuredContent!;
-      file = sc["file"] as string;
-      sectionId = sc["section_id"] as string;
+      file = sc.file as string;
+      sectionId = sc.section_id as string;
     } finally {
       await close();
     }
@@ -219,7 +219,7 @@ describe("create_section quarantines only under the blind-write profile", () => 
       await close();
     }
 
-    const receipt = sc["quarantine"] as
+    const receipt = sc.quarantine as
       { token: string; editor_url: string; client_id: string } | undefined;
     expect(receipt).toBeDefined();
     expect(receipt!.token).toMatch(/^qtok-/);
@@ -228,7 +228,7 @@ describe("create_section quarantines only under the blind-write profile", () => 
 
     // The token binds to exactly this section: it is stored on the section's
     // sidecar entry, which is how the editor resolves it back to one section.
-    const st = await stateOf(sc["file"] as string, sc["section_id"] as string);
+    const st = await stateOf(sc.file as string, sc.section_id as string);
     expect(st?.quarantine?.token).toBe(receipt!.token);
   });
 });

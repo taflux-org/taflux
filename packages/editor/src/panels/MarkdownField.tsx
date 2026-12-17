@@ -194,7 +194,7 @@ export function MarkdownField(props: MarkdownFieldProps): JSX.Element {
       }
       setPending(null);
       editor.current?.markSaved();
-      props.onSaved(String(res.structuredContent?.["commit"] ?? ""));
+      props.onSaved(String(res.structuredContent?.commit ?? ""));
     } catch (e) {
       props.onError(errorText(e));
     } finally {
@@ -223,13 +223,13 @@ export function MarkdownField(props: MarkdownFieldProps): JSX.Element {
         props.onError(serverMessage(res, t("md.saveFailed")));
         return false;
       }
-      const written = res.structuredContent?.["body"];
+      const written = res.structuredContent?.body;
       base.current = typeof written === "string" ? written : body;
       adopted.current = props.initialBody;
       editor.current?.markSaved(currentBody() ?? body);
       setPending(null);
       setChanged(null);
-      props.onSaved(String(res.structuredContent?.["commit"] ?? ""));
+      props.onSaved(String(res.structuredContent?.commit ?? ""));
       return true;
     } catch (e) {
       props.onError(errorText(e));

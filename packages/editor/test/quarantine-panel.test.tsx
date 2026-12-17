@@ -50,8 +50,8 @@ function fakeAdapter(items: QuarantineItem[]): {
         return {
           content: [],
           structuredContent: {
-            items: args["token"]
-              ? items.filter((i) => i.quarantine_token === args["token"])
+            items: args.token
+              ? items.filter((i) => i.quarantine_token === args.token)
               : items,
           },
         };
@@ -227,7 +227,7 @@ describe("text written past taflux (no stored id)", () => {
           content: [],
           structuredContent: {
             section_ids: ["sec-abc123"],
-            file: args["file"],
+            file: args.file,
           },
         };
       },

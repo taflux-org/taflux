@@ -72,7 +72,7 @@ export async function loadRoleRegistry(
   if (!m) return new RoleRegistry();
   const parsed = parseYamlDoc(m[1] ?? "").toJS() as unknown;
   if (!parsed || typeof parsed !== "object") return new RoleRegistry();
-  const raw = (parsed as Record<string, unknown>)["groups"];
+  const raw = (parsed as Record<string, unknown>).groups;
   if (!raw || typeof raw !== "object") return new RoleRegistry();
   const groups: Record<string, string[]> = {};
   for (const [name, members] of Object.entries(
@@ -221,14 +221,14 @@ async function readBundleMap(fs: FileSystemPort): Promise<BundleMap> {
 /** The note's one-line `description`, shown in index entries (OKF §8). */
 export function descriptionOfMarkdown(text: string | null): string | undefined {
   if (!text) return undefined;
-  const d = parseDocument(text).frontmatter["description"];
+  const d = parseDocument(text).frontmatter.description;
   return typeof d === "string" && d.trim() ? d.trim() : undefined;
 }
 
 export function titleOfMarkdown(rel: string, text: string | null): string {
   if (!text) return rel;
   const doc = parseDocument(text);
-  const fmTitle = doc.frontmatter["title"];
+  const fmTitle = doc.frontmatter.title;
   if (typeof fmTitle === "string" && fmTitle.trim()) return fmTitle;
   const h1 = listSections(doc).find((s) => s.depth === 1);
   return h1?.title ?? rel;

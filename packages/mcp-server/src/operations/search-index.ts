@@ -1,7 +1,7 @@
 import {
   REPO_CONFIG_PATH,
   type ParsedDocument,
-  BundleMap,
+  type BundleMap,
   parseDocument,
   type Ref,
   parseTrustSpaces,
@@ -131,7 +131,7 @@ export async function sectionLocator(
 export function buildEmbedder(
   env: NodeJS.ProcessEnv = process.env,
 ): EmbedderPort {
-  const kind = env["TAFLUX_EMBEDDER"] ?? "ollama";
+  const kind = env.TAFLUX_EMBEDDER ?? "ollama";
   if (kind === "hashing") return new HashingEmbedder(256);
   if (kind === "ollama") return new OllamaEmbedder();
   if (kind === "llama") {
@@ -140,11 +140,11 @@ export function buildEmbedder(
       required(env, "TAFLUX_EMBED_DIMENSION", "TAFLUX_EMBEDDER=llama"),
       "TAFLUX_EMBED_DIMENSION",
     );
-    const instruction = env["TAFLUX_EMBED_QUERY_INSTRUCTION"];
-    const apiKey = env["TAFLUX_EMBED_API_KEY"];
+    const instruction = env.TAFLUX_EMBED_QUERY_INSTRUCTION;
+    const apiKey = env.TAFLUX_EMBED_API_KEY;
     return new LlamaServerEmbedder({
       url,
-      model: env["TAFLUX_EMBED_MODEL"] ?? "qwen3-embedding-4b",
+      model: env.TAFLUX_EMBED_MODEL ?? "qwen3-embedding-4b",
       dimension,
       truncatable: flag(env, "TAFLUX_EMBED_TRUNCATABLE"),
       ...(instruction !== undefined ? { queryInstruction: instruction } : {}),
@@ -190,19 +190,19 @@ export function configuredVectorTuning(
   env: NodeJS.ProcessEnv = process.env,
 ): VectorTuning {
   const out: VectorTuning = {};
-  const coarse = env["TAFLUX_VECTOR_COARSE_DIMENSION"];
+  const coarse = env.TAFLUX_VECTOR_COARSE_DIMENSION;
   if (coarse !== undefined && coarse !== "") {
     out.coarseDimension = positiveInt(coarse, "TAFLUX_VECTOR_COARSE_DIMENSION");
   }
-  const over = env["TAFLUX_VECTOR_OVERSAMPLE"];
+  const over = env.TAFLUX_VECTOR_OVERSAMPLE;
   if (over !== undefined && over !== "") {
     out.oversample = positiveInt(over, "TAFLUX_VECTOR_OVERSAMPLE");
   }
-  const scan = env["TAFLUX_VECTOR_MAX_SCAN_TUPLES"];
+  const scan = env.TAFLUX_VECTOR_MAX_SCAN_TUPLES;
   if (scan !== undefined && scan !== "") {
     out.maxScanTuples = positiveInt(scan, "TAFLUX_VECTOR_MAX_SCAN_TUPLES");
   }
-  const exact = env["TAFLUX_VECTOR_EXACT_LIMIT"];
+  const exact = env.TAFLUX_VECTOR_EXACT_LIMIT;
   if (exact !== undefined && exact !== "") {
     out.exactLimit = positiveInt(exact, "TAFLUX_VECTOR_EXACT_LIMIT");
   }
@@ -223,7 +223,7 @@ export function configuredFts(env: NodeJS.ProcessEnv = process.env): FtsSettings
     if (v === "" || v.toLowerCase() === "none") return [];
     return v.split(",").map((x) => x.trim()).filter(Boolean);
   };
-  const stemmer = (env["TAFLUX_FTS_STEMMER"] ?? "").trim();
+  const stemmer = (env.TAFLUX_FTS_STEMMER ?? "").trim();
   try {
     return normalizeFts({
       stopwords: list("TAFLUX_FTS_STOPWORDS"),
@@ -262,7 +262,7 @@ export function rerankSettingsFor(
   space: TrustSpace | undefined,
   env: NodeJS.ProcessEnv = process.env,
 ): RerankSettings | undefined {
-  const kind = env["TAFLUX_RERANKER"] ?? "none";
+  const kind = env.TAFLUX_RERANKER ?? "none";
   if (kind === "none" || kind === "") return undefined;
   if (kind !== "local" && kind !== "external") {
     throw new Error(
@@ -278,16 +278,16 @@ export function rerankSettingsFor(
         "set `reranker: external` for that space in schema/trust-spaces.md, or use a local reranker",
     );
   }
-  const apiKey = env["TAFLUX_RERANK_API_KEY"];
+  const apiKey = env.TAFLUX_RERANK_API_KEY;
   const reranker = new HttpReranker({
     url: required(env, "TAFLUX_RERANK_URL", `TAFLUX_RERANKER=${kind}`),
-    model: env["TAFLUX_RERANK_MODEL"] ?? "qwen3-reranker-4b",
+    model: env.TAFLUX_RERANK_MODEL ?? "qwen3-reranker-4b",
     location: kind,
     ...(apiKey ? { apiKey } : {}),
   });
-  const ftsTop = env["TAFLUX_RERANK_FTS_TOP"];
-  const vecTop = env["TAFLUX_RERANK_VEC_TOP"];
-  const maxChars = env["TAFLUX_RERANK_MAX_CHARS"];
+  const ftsTop = env.TAFLUX_RERANK_FTS_TOP;
+  const vecTop = env.TAFLUX_RERANK_VEC_TOP;
+  const maxChars = env.TAFLUX_RERANK_MAX_CHARS;
   return {
     reranker,
     ftsTop: ftsTop
@@ -309,7 +309,7 @@ export function rerankSettingsFor(
 }
 
 function rerankWhen(env: NodeJS.ProcessEnv): RerankWhen {
-  const v = env["TAFLUX_RERANK_WHEN"];
+  const v = env.TAFLUX_RERANK_WHEN;
   if (v === undefined || v === "") return DEFAULT_RERANK_WHEN;
   if (!(RERANK_WHEN_VALUES as readonly string[]).includes(v)) {
     throw new Error(
@@ -329,11 +329,11 @@ function rerankWhen(env: NodeJS.ProcessEnv): RerankWhen {
  * Unknown values stop the server (fail closed: a typo must not switch it).
  */
 export function editorSearchRerank(env: NodeJS.ProcessEnv = process.env): boolean {
-  const v = (env["TAFLUX_EDITOR_SEARCH_RERANK"] ?? "").toLowerCase();
+  const v = (env.TAFLUX_EDITOR_SEARCH_RERANK ?? "").toLowerCase();
   if (v === "on") return true;
   if (v === "" || v === "off") return false;
   throw new Error(
-    `Unknown TAFLUX_EDITOR_SEARCH_RERANK "${env["TAFLUX_EDITOR_SEARCH_RERANK"]}" — use "off" (default) or "on"`,
+    `Unknown TAFLUX_EDITOR_SEARCH_RERANK "${env.TAFLUX_EDITOR_SEARCH_RERANK}" — use "off" (default) or "on"`,
   );
 }
 

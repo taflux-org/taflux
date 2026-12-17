@@ -19,7 +19,7 @@ export class OllamaEmbedder implements EmbedderPort {
     opts: { host?: string; model?: string; dimension?: number } = {},
   ) {
     this.host =
-      opts.host ?? process.env["OLLAMA_HOST"] ?? "http://127.0.0.1:11434";
+      opts.host ?? process.env.OLLAMA_HOST ?? "http://127.0.0.1:11434";
     this.model = opts.model ?? "nomic-embed-text";
     this.dimension = opts.dimension ?? 768;
     this.identity = `ollama:${this.model}`;
@@ -177,7 +177,7 @@ export class LlamaServerEmbedder implements EmbedderPort {
       const headers: Record<string, string> = {
         "content-type": "application/json",
       };
-      if (this.apiKey) headers["authorization"] = `Bearer ${this.apiKey}`;
+      if (this.apiKey) headers.authorization = `Bearer ${this.apiKey}`;
       const res = await fetch(this.url, {
         method: "POST",
         headers,

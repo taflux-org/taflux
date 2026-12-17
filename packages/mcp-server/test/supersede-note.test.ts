@@ -132,7 +132,7 @@ beforeEach(async () => {
     type: "guideline",
   });
   ok(messung);
-  MESSUNG = messung.structuredContent!["section_id"] as string;
+  MESSUNG = messung.structuredContent!.section_id as string;
   const agent = await endpoint("agent", KGI_ALL);
   ok(
     await agent.call("set_relation", {
@@ -161,7 +161,7 @@ beforeEach(async () => {
     await h.call("write_section", {
       file: KUNDE,
       section_id: "sec-62ede7",
-      body: `${String(stand.structuredContent!["body"]).trim()} Siehe [Fluchtwegnorm](${NORMEN}:${LANGE}).`,
+      body: `${String(stand.structuredContent!.body).trim()} Siehe [Fluchtwegnorm](${NORMEN}:${LANGE}).`,
     }),
   );
   ok(
@@ -181,7 +181,7 @@ beforeEach(async () => {
     type: "guideline",
   });
   ok(tage);
-  INTERN_TAGE = tage.structuredContent!["section_id"] as string;
+  INTERN_TAGE = tage.structuredContent!.section_id as string;
   ok(
     await h.call("set_file_defaults", {
       file: INTERN,
@@ -204,7 +204,7 @@ const newIdOf = (
   res: { structuredContent?: Record<string, unknown> },
   old: string,
 ) =>
-  (res.structuredContent!["sections"] as Map_).find((x) => x.from === old)!.to;
+  (res.structuredContent!.sections as Map_).find((x) => x.from === old)!.to;
 
 describe("supersede_note: the destination has a narrower reader circle", () => {
   it("dry run: says «placeholder», what moves and what stays — and writes nothing", async () => {
@@ -217,12 +217,12 @@ describe("supersede_note: the destination has a narrower reader circle", () => {
     });
     ok(res);
     const r = res.structuredContent!;
-    expect(r["mode"]).toBe("placeholder");
-    expect(r["to"]).toBe("personal/fluchtwege-norm.md");
+    expect(r.mode).toBe("placeholder");
+    expect(r.to).toBe("personal/fluchtwege-norm.md");
     // Every referring bundle is wider than `personal`: every reference stays
     // with the old note.
-    expect(r["retargeted"]).toBe(0);
-    const kept = (r["kept"] as string[]).join(" ");
+    expect(r.retargeted).toBe(0);
+    const kept = (r.kept as string[]).join(" ");
     expect(kept).toContain(RULE);
     expect(kept).toContain(KUNDE);
     expect(kept).toContain(PROJ_C);
@@ -287,9 +287,9 @@ describe("supersede_note: the destination has a narrower reader circle", () => {
       to: "personal",
     });
     ok(res);
-    expect(res.structuredContent!["mode"]).toBe("placeholder");
-    expect(res.structuredContent!["edges_dropped"]).toEqual([]);
-    expect(read(res.structuredContent!["to"] as string)).toContain(
+    expect(res.structuredContent!.mode).toBe("placeholder");
+    expect(res.structuredContent!.edges_dropped).toEqual([]);
+    expect(read(res.structuredContent!.to as string)).toContain(
       "type: gilt_nur_mit, to: bnd_1c00d1:sec-513b6f",
     );
     await h.close();
@@ -310,7 +310,7 @@ describe("supersede_note: the destination has a narrower reader circle", () => {
       },
     });
     ok(res);
-    expect(res.structuredContent!["mode"]).toBe("placeholder");
+    expect(res.structuredContent!.mode).toBe("placeholder");
     // Project A's readers may not all read `personal`: its link keeps the
     // old address, which now holds the placeholder.
     expect(read(KUNDE)).toContain(`](${NORMEN}:${LANGE})`);
@@ -327,7 +327,7 @@ describe("supersede_note: nobody loses access", () => {
       to: "brandschutz",
     });
     ok(res);
-    expect(res.structuredContent!["mode"]).toBe("superseded");
+    expect(res.structuredContent!.mode).toBe("superseded");
     const bahn = newIdOf(res, INTERN_BAHN);
     const old = read(INTERN);
     // Text stays (the destination is read by everyone who read it here).
@@ -337,7 +337,7 @@ describe("supersede_note: nobody loses access", () => {
         `id: ${INTERN_BAHN}, [^\\n]*validity: superseded, superseded_by: ${BRANDSCHUTZ}:${bahn}, retention: history`,
       ),
     );
-    const copy = read(res.structuredContent!["to"] as string);
+    const copy = read(res.structuredContent!.to as string);
     // The contradiction into brandschutz comes along.
     expect(copy).toContain(`id: ${bahn}`);
     expect(copy).toMatch(
@@ -347,11 +347,11 @@ describe("supersede_note: nobody loses access", () => {
     // reader of brandschutz may read projekt-b: it leads away from the copy
     // and says nothing about where the note went; whoever may not read
     // projekt-b sees that there is an edge, not where (ADR 0017).
-    expect(res.structuredContent!["supersedes_edge"]).toBe(true);
+    expect(res.structuredContent!.supersedes_edge).toBe(true);
     expect(copy).toMatch(
       new RegExp(`type: ersetzt, to: bnd_1c00b1:${INTERN_BAHN}`),
     );
-    expect(res.structuredContent!["edges_dropped"]).toEqual([]);
+    expect(res.structuredContent!.edges_dropped).toEqual([]);
     // The file defaults go with the note.
     expect(copy).toContain("defaults: { owner: bauleitung }");
     await h.close();
@@ -367,7 +367,7 @@ describe("supersede_note: nobody loses access", () => {
       to: "brandschutz",
     });
     ok(res);
-    expect(res.structuredContent!["mode"]).toBe("superseded");
+    expect(res.structuredContent!.mode).toBe("superseded");
     const lange = newIdOf(res, LANGE);
     const old = read(REISEN);
     expect(old).toContain("Gemessen wird entlang der Gehlinie.");
@@ -381,8 +381,8 @@ describe("supersede_note: nobody loses access", () => {
     expect(read(RULE)).toContain(lange);
     expect(read(RULE)).not.toContain(`${NORMEN}:${LANGE}`);
     expect(read(PROJ_C)).toContain(`to: ${BRANDSCHUTZ}:${lange}`);
-    expect(res.structuredContent!["kept"]).toEqual([]);
-    expect(res.structuredContent!["supersedes_edge"]).toBe(true);
+    expect(res.structuredContent!.kept).toEqual([]);
+    expect(res.structuredContent!.supersedes_edge).toBe(true);
     await h.close();
   }, 30_000);
 
@@ -407,14 +407,14 @@ describe("supersede_note and confirm", () => {
     ok(res);
     const tage = newIdOf(res, INTERN_TAGE);
     const bahn = newIdOf(res, INTERN_BAHN);
-    expect(res.structuredContent!["confirmed"]).toEqual([tage]);
-    const not = res.structuredContent!["not_confirmed"] as {
+    expect(res.structuredContent!.confirmed).toEqual([tage]);
+    const not = res.structuredContent!.not_confirmed as {
       section: string;
       reason: string;
     }[];
     expect(not.map((x) => x.section)).toEqual([bahn]);
     expect(not[0]!.reason).toBe("contradiction_open");
-    const copy = read(res.structuredContent!["to"] as string);
+    const copy = read(res.structuredContent!.to as string);
     // Confirmed by the signed-in person (ADR 0014; was the operator).
     expect(copy).toMatch(
       new RegExp(

@@ -284,7 +284,7 @@ export function installTestIndexHarness(): TestIndexHarness {
     if (input.forceFiltering) {
       const url = input.writeOnly
         ? undefined
-        : (input.env ?? process.env)["TAFLUX_PG_URL"]?.trim();
+        : (input.env ?? process.env).TAFLUX_PG_URL?.trim();
       const deferred = new DeferredCountService({
         requestFile: join(input.rootPath, AUDIT_DIR, COUNT_REQUESTS_FILE),
         ownUrl: url,

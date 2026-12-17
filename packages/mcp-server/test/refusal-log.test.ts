@@ -78,7 +78,7 @@ async function lines(dir: string): Promise<Record<string, unknown>[]> {
   return out;
 }
 const refusals = async () =>
-  (await lines(AUDIT_DIR)).filter((l) => l["kind"] === "refusal");
+  (await lines(AUDIT_DIR)).filter((l) => l.kind === "refusal");
 
 describe("refusals of the decision point are logged", () => {
   it("reader circle: tool, reason and path; no text, no person", async () => {
@@ -151,7 +151,7 @@ describe("the person, only when schema/repo.md asks for it", () => {
     await call(PETRA, "set_accountability", { audit_person: "changes" });
     await call(PETRA, "read_note", { file: "personal/loehne.md" });
     const mine = (await lines(PERSON_AUDIT_DIR)).filter(
-      (l) => l["kind"] === "refusal",
+      (l) => l.kind === "refusal",
     );
     expect(mine).toEqual([
       expect.objectContaining({
@@ -166,7 +166,7 @@ describe("the person, only when schema/repo.md asks for it", () => {
   it("default (never): no line in the person log", async () => {
     await call(PETRA, "read_note", { file: "personal/loehne.md" });
     expect(
-      (await lines(PERSON_AUDIT_DIR)).filter((l) => l["kind"] === "refusal"),
+      (await lines(PERSON_AUDIT_DIR)).filter((l) => l.kind === "refusal"),
     ).toEqual([]);
   });
 });

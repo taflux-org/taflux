@@ -138,9 +138,9 @@ describe("the section dialog", () => {
     fireEvent.click(screen.getByText("Continue to text"));
     fireEvent.click(screen.getByText("Create section"));
     await waitFor(() => expect(creates(calls)).toHaveLength(1));
-    expect(creates(calls)[0]!.args["classification"]).toBe("secret");
+    expect(creates(calls)[0]!.args.classification).toBe("secret");
     // A placeholder type is not inherited; without one it stays guideline.
-    expect(creates(calls)[0]!.args["type"]).toBe("guideline");
+    expect(creates(calls)[0]!.args.type).toBe("guideline");
   });
 
   it("an empty note: appended, internal, no anchor and no placement", async () => {
@@ -153,7 +153,7 @@ describe("the section dialog", () => {
     fireEvent.click(screen.getByText("Create section"));
     await waitFor(() => expect(creates(calls)).toHaveLength(1));
     const args = creates(calls)[0]!.args;
-    expect(args["classification"]).toBe("internal");
+    expect(args.classification).toBe("internal");
     expect(args).not.toHaveProperty("after_section_id");
     expect(args).not.toHaveProperty("placement");
   });

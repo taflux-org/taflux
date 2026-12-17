@@ -134,11 +134,11 @@ const noteAdapter: Adapter = {
       // As the server does (ADR 0019): a save from a text that is not the
       // stored one writes nothing. Exact comparison
       // here; the server compares as taflux writes Markdown.
-      const current = stored.find((x) => x.id === args["section_id"]);
+      const current = stored.find((x) => x.id === args.section_id);
       if (
-        typeof args["base_body"] === "string" &&
+        typeof args.base_body === "string" &&
         current &&
-        args["base_body"] !== current.body
+        args.base_body !== current.body
       ) {
         return {
           content: [{ type: "text", text: "changed" }],
@@ -154,23 +154,23 @@ const noteAdapter: Adapter = {
         };
       }
       stored = stored.map((x) =>
-        x.id === args["section_id"] ? { ...x, body: String(args["body"]) } : x,
+        x.id === args.section_id ? { ...x, body: String(args.body) } : x,
       );
       return {
         content: [{ type: "text", text: "" }],
         structuredContent: {
           commit: "abcdef1234567",
-          body: String(args["body"]),
+          body: String(args.body),
         },
       };
     }
     if (name === "create_section") {
       const created = sectionOf(
         "sec-new001",
-        String(args["title"]),
-        String(args["body"]),
+        String(args.title),
+        String(args.body),
       );
-      const at = stored.findIndex((x) => x.id === args["after_section_id"]);
+      const at = stored.findIndex((x) => x.id === args.after_section_id);
       stored = [...stored.slice(0, at + 1), created, ...stored.slice(at + 1)];
       return {
         content: [{ type: "text", text: "" }],
@@ -389,7 +389,7 @@ const appAdapter: Adapter = {
           })),
         });
       case "read_note":
-        return ok(appNotes.find((n) => n.file === args["file"]) as never);
+        return ok(appNotes.find((n) => n.file === args.file) as never);
       case "list_review_queue":
         return ok({
           items: appReview
@@ -417,10 +417,10 @@ const appAdapter: Adapter = {
         return ok({ items: [] });
       case "list_relations":
         return ok({
-          file: args["file"],
-          section_id: args["section_id"],
+          file: args.file,
+          section_id: args.section_id,
           relations:
-            args["section_id"] === "sec-a00002"
+            args.section_id === "sec-a00002"
               ? [
                   // `&contra=1`: the contradiction stored at «Bahnfahrten»,
                   // seen from this end.
@@ -460,7 +460,7 @@ const appAdapter: Adapter = {
                     dangling: false,
                   },
                 ]
-              : args["section_id"] === "sec-a00003"
+              : args.section_id === "sec-a00003"
                 ? [
                     // An open contradiction (docs/entwurf/vorrang.md), to resolve.
                     {
@@ -489,8 +489,8 @@ const appAdapter: Adapter = {
       case "write_section":
         for (const n of appNotes) {
           n.sections = n.sections.map((x) =>
-            x.id === args["section_id"]
-              ? { ...x, body: String(args["body"]) }
+            x.id === args.section_id
+              ? { ...x, body: String(args.body) }
               : x,
           );
         }
@@ -498,8 +498,8 @@ const appAdapter: Adapter = {
       case "set_section_state":
         for (const n of appNotes) {
           n.sections = n.sections.map((x) =>
-            x.id === args["section_id"]
-              ? { ...x, state: { ...x.state, ...(args["patch"] as object) } }
+            x.id === args.section_id
+              ? { ...x, state: { ...x.state, ...(args.patch as object) } }
               : x,
           );
         }
@@ -508,14 +508,14 @@ const appAdapter: Adapter = {
       case "confirm_section":
         for (const n of appNotes) {
           n.sections = n.sections.map((x) =>
-            x.id === args["section_id"] ? { ...x, derived: CONFIRMED } : x,
+            x.id === args.section_id ? { ...x, derived: CONFIRMED } : x,
           );
         }
         return ok({ commit: "abcdef1234567", derived: CONFIRMED });
       // Moving into `bundles/geheim` is refused for references, as the
       // server refuses it (superseding is offered instead).
       case "file_note":
-        if (args["to"] === "bundles/geheim") {
+        if (args.to === "bundles/geheim") {
           return {
             isError: true,
             content: [{ type: "text", text: "refused" }],
@@ -525,7 +525,7 @@ const appAdapter: Adapter = {
                 message: "refused",
                 reason: "file_referenced",
                 params: {
-                  file: String(args["from"]),
+                  file: String(args.from),
                   count: 2,
                   refs: "bundles/acme/steuern/finanzamt.md#sec-b00001, …",
                   folder: "bundles/geheim",
@@ -534,14 +534,14 @@ const appAdapter: Adapter = {
             },
           };
         }
-        return ok({ to: `${args["to"]}/x.md`, retargeted: 0 });
+        return ok({ to: `${args.to}/x.md`, retargeted: 0 });
       case "supersede_note": {
-        const note = appNotes.find((n) => n.file === args["from"])!;
+        const note = appNotes.find((n) => n.file === args.from)!;
         return ok({
-          from: args["from"],
+          from: args.from,
           to: "bundles/geheim/spesen.md",
           mode: "placeholder",
-          dry_run: Boolean(args["dry_run"]),
+          dry_run: Boolean(args.dry_run),
           sections: note.sections.map((x) => ({
             from: x.id,
             to: x.id.replace("sec-a", "sec-f"),
@@ -595,7 +595,7 @@ function slowMeaning(a: Adapter): Adapter {
   return {
     ...a,
     callTool: async (name, args) => {
-      if (name === "find_sections" && args?.["ranking"] === "meaning") {
+      if (name === "find_sections" && args?.ranking === "meaning") {
         await new Promise((r) => setTimeout(r, meaningDelay));
       }
       return a.callTool(name, args);

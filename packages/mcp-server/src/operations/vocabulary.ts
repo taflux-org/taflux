@@ -303,9 +303,9 @@ async function countFileUsage(
     const md = await fs.readFile(rel);
     if (md === null) return counts;
     const doc = parseDocument(md);
-    const fileType = doc.frontmatter["type"];
+    const fileType = doc.frontmatter.type;
     if (typeof fileType === "string" && fileType.trim()) bump("type", fileType);
-    const tags = doc.frontmatter["tags"];
+    const tags = doc.frontmatter.tags;
     if (Array.isArray(tags)) {
       for (const t of tags) if (typeof t === "string") bump("tag", t);
     }
@@ -618,11 +618,11 @@ async function findVocabularySites(
     const md = await fs.readFile(rel);
     if (md === null) continue;
     const front = parseDocument(md).frontmatter;
-    if (kind === "type" && front["type"] === term) {
+    if (kind === "type" && front.type === term) {
       sites.push({ file: rel, where: "file_type" });
     }
     if (kind === "tag") {
-      const tags = front["tags"];
+      const tags = front.tags;
       if (Array.isArray(tags) && tags.includes(term)) {
         sites.push({ file: rel, where: "file_tag" });
       }

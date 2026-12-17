@@ -43,7 +43,7 @@ async function readTodayLog(): Promise<Record<string, unknown>[]> {
 }
 
 function quarantineLines(log: Record<string, unknown>[]) {
-  return log.filter((l) => l["kind"] === "quarantine");
+  return log.filter((l) => l.kind === "quarantine");
 }
 
 async function writeEndpoint() {
@@ -104,8 +104,8 @@ async function blindWrite(
     const sc = (res as { structuredContent?: Record<string, unknown> })
       .structuredContent!;
     return {
-      file: sc["file"] as string,
-      section_id: sc["section_id"] as string,
+      file: sc.file as string,
+      section_id: sc.section_id as string,
     };
   } finally {
     await close();
@@ -117,11 +117,11 @@ describe("§3.6 quarantine audit", () => {
     const w = await blindWrite();
     const lines = quarantineLines(await readTodayLog());
     const enter = lines.find(
-      (l) => l["transition"] === "enter" && l["section_id"] === w.section_id,
+      (l) => l.transition === "enter" && l.section_id === w.section_id,
     );
     expect(enter).toBeDefined();
-    expect(enter!["client"]).toBe("acme-blindwriter");
-    expect(enter!["file"]).toBe(w.file);
+    expect(enter!.client).toBe("acme-blindwriter");
+    expect(enter!.file).toBe(w.file);
   });
 
   it("freeing logs a free line with a human actor", async () => {
@@ -136,10 +136,10 @@ describe("§3.6 quarantine audit", () => {
       await human.close();
     }
     const free = quarantineLines(await readTodayLog()).find(
-      (l) => l["transition"] === "free" && l["section_id"] === w.section_id,
+      (l) => l.transition === "free" && l.section_id === w.section_id,
     );
     expect(free).toBeDefined();
-    expect(free!["by"]).toBe("human");
+    expect(free!.by).toBe("human");
   });
 
   it("confirming out of quarantine logs a commit line", async () => {
@@ -154,10 +154,10 @@ describe("§3.6 quarantine audit", () => {
       await human.close();
     }
     const commit = quarantineLines(await readTodayLog()).find(
-      (l) => l["transition"] === "commit" && l["section_id"] === w.section_id,
+      (l) => l.transition === "commit" && l.section_id === w.section_id,
     );
     expect(commit).toBeDefined();
-    expect(commit!["by"]).toBe("human");
+    expect(commit!.by).toBe("human");
   });
 
   it("confirming a non-quarantined section logs no commit line", async () => {
@@ -180,8 +180,8 @@ describe("§3.6 quarantine audit", () => {
       });
       const sc = (res as { structuredContent?: Record<string, unknown> })
         .structuredContent!;
-      file = sc["file"] as string;
-      section = sc["section_id"] as string;
+      file = sc.file as string;
+      section = sc.section_id as string;
       await human.client.callTool({
         name: "confirm_section",
         arguments: { file, section_id: section },
@@ -190,14 +190,14 @@ describe("§3.6 quarantine audit", () => {
       await human.close();
     }
     const commit = quarantineLines(await readTodayLog()).find(
-      (l) => l["transition"] === "commit" && l["section_id"] === section,
+      (l) => l.transition === "commit" && l.section_id === section,
     );
     expect(commit).toBeUndefined();
   });
 
   it("the expiry run logs an expire line per deleted section", async () => {
-    process.env["TAFLUX_GIT_AUTHOR_NAME"] = "Expiry";
-    process.env["TAFLUX_GIT_AUTHOR_EMAIL"] = "expiry@taflux.test";
+    process.env.TAFLUX_GIT_AUTHOR_NAME = "Expiry";
+    process.env.TAFLUX_GIT_AUTHOR_EMAIL = "expiry@taflux.test";
     const w = await blindWrite();
     // Age it past the default window by rewriting the timestamp.
     const raw = await bundle.read(w.file);
@@ -215,10 +215,10 @@ describe("§3.6 quarantine audit", () => {
     expect(code).toBe(0);
 
     const expire = quarantineLines(await readTodayLog()).find(
-      (l) => l["transition"] === "expire" && l["section_id"] === w.section_id,
+      (l) => l.transition === "expire" && l.section_id === w.section_id,
     );
     expect(expire).toBeDefined();
-    expect(expire!["client"]).toBe("acme-blindwriter");
-    expect(String(expire!["by"])).toMatch(/^process:quarantine-expiry-/);
+    expect(expire!.client).toBe("acme-blindwriter");
+    expect(String(expire!.by)).toMatch(/^process:quarantine-expiry-/);
   });
 });

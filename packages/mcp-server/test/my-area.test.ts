@@ -82,9 +82,9 @@ async function call(
 }
 
 const reason = (r: Result): string | undefined =>
-  r.structuredContent?.["error"]?.reason;
+  r.structuredContent?.error?.reason;
 const params = (r: Result): Record<string, unknown> | undefined =>
-  r.structuredContent?.["error"]?.params;
+  r.structuredContent?.error?.params;
 const file = (f: string) => readFile(join(root, f), "utf8");
 
 const AREA = "bereiche/thomas-wyss";
@@ -165,7 +165,7 @@ describe("who reads the area", () => {
     expect(made.isError, JSON.stringify(made)).toBeFalsy();
     const w = await writeNote(THOMAS);
     expect(w.isError, JSON.stringify(w)).toBeFalsy();
-    NOTE = String(w.structuredContent?.["file"]);
+    NOTE = String(w.structuredContent?.file);
     expect(NOTE).toBe(NOTE_NAME);
   });
 
@@ -180,12 +180,12 @@ describe("who reads the area", () => {
       target_bundle: AREA,
     }, "agent");
     expect(w.isError, JSON.stringify(w)).toBeFalsy();
-    expect(w.structuredContent?.["file"]).toBe(`${AREA}/inbox/agent.md`);
+    expect(w.structuredContent?.file).toBe(`${AREA}/inbox/agent.md`);
   });
 
   it("find_sections: @mine is her area, for anyone else nothing; never under review", async () => {
     const files = (r: Result) =>
-      ((r.structuredContent?.["rows"] ?? []) as { file: string }[]).map((x) => x.file);
+      ((r.structuredContent?.rows ?? []) as { file: string }[]).map((x) => x.file);
     const mine = await call(THOMAS, "find_sections", {
       view: "all",
       filters: { folder: ["@mine"] },
@@ -209,7 +209,7 @@ describe("who reads the area", () => {
   it("note_context puts nothing in her area before her for review", async () => {
     const r = await call(THOMAS, "note_context", { file: NOTE });
     expect(r.isError, JSON.stringify(r)).toBeFalsy();
-    expect(r.structuredContent?.["review"]).toEqual([]);
+    expect(r.structuredContent?.review).toEqual([]);
   });
 
   it("she reads and the agent acting for her reads", async () => {
@@ -238,7 +238,7 @@ describe("who reads the area", () => {
 
   it("list_bundles marks it as hers; others do not see it, the admin does", async () => {
     const of = (r: Result) =>
-      (r.structuredContent!["bundles"] as any[]).find((b) => b.path === AREA);
+      (r.structuredContent!.bundles as any[]).find((b) => b.path === AREA);
     expect(of(await call(THOMAS, "list_bundles", {}))).toMatchObject({
       my_area: true,
       may_change: true,
@@ -309,7 +309,7 @@ describe("list_unused_areas", () => {
   it("without sign-ins known, lists every area and claims no use", async () => {
     const r = await listAs(PETRA);
     expect(r.structuredContent).toMatchObject({ known: false, total: 2 });
-    const areas = r.structuredContent!["areas"] as { days: unknown }[];
+    const areas = r.structuredContent!.areas as { days: unknown }[];
     expect(areas).toHaveLength(2);
     expect(areas.every((a) => a.days === null)).toBe(true);
   });

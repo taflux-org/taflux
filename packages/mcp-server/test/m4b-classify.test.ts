@@ -219,8 +219,8 @@ describe("classify touches no Git", () => {
     await listen("local");
     await classify({ text: "warm-up" });
 
-    const savedPath = process.env["PATH"];
-    process.env["PATH"] = bin;
+    const savedPath = process.env.PATH;
+    process.env.PATH = bin;
     try {
       const out = await classify({ text: "Sondervereinbarung zwölf Monaten" });
       expect(out.classification).toBe("secret");
@@ -237,7 +237,7 @@ describe("classify touches no Git", () => {
       void access;
       expect(called).toBeUndefined();
     } finally {
-      process.env["PATH"] = savedPath;
+      process.env.PATH = savedPath;
     }
   });
 });

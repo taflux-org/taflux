@@ -252,7 +252,7 @@ out(
 );
 const jwks = await getJson(d.jwks_uri);
 let sigAt = "-";
-let accessIsJwt = String(tok.body.access_token).split(".").length === 3;
+const accessIsJwt = String(tok.body.access_token).split(".").length === 3;
 if (jwks.status === 200 && accessIsJwt) {
   sigAt = checkSignature(tok.body.access_token, jwks.body);
   out(`- Access Token: Signatur ${sigAt}`);

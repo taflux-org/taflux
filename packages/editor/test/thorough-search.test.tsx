@@ -32,11 +32,11 @@ function adapter(calls: Record<string, unknown>[], opts: { emptyFirst?: boolean;
     callTool: async (name, args = {}) => {
       switch (name) {
         case "find_sections": {
-          if (args["ranking"] !== "meaning") {
+          if (args.ranking !== "meaning") {
             return ok({ rows: [], total: 0, offset: 0, limit: 100, precedence: {}, indexed_commit: "c" });
           }
           calls.push(args);
-          const thorough = args["thorough"] === true;
+          const thorough = args.thorough === true;
           const rows = thorough
             ? [row("sec-aa0001", "Treppe"), row("sec-aa0002", "Gesucht")]
             : opts.emptyFirst
@@ -80,9 +80,9 @@ describe("«Gründlicher suchen»", () => {
     fireEvent.change(searchBox(), { target: { value: "Treppe" } });
     fireEvent.keyDown(searchBox(), { key: "Enter" });
     await screen.findByText("Not what you were looking for?", { exact: false });
-    expect(calls.at(-1)!["thorough"]).toBeUndefined();
+    expect(calls.at(-1)!.thorough).toBeUndefined();
     fireEvent.click(screen.getByRole("button", { name: "Search more thoroughly" }));
-    await waitFor(() => expect(calls.at(-1)!["thorough"]).toBe(true));
+    await waitFor(() => expect(calls.at(-1)!.thorough).toBe(true));
     expect((await screen.findAllByText("Gesucht")).length).toBeGreaterThan(0);
     expect(screen.queryByText("Not what you were looking for?", { exact: false })).toBeNull();
   });
@@ -95,7 +95,7 @@ describe("«Gründlicher suchen»", () => {
     fireEvent.keyDown(searchBox(), { key: "Enter" });
     await screen.findByText("Not what you were looking for?", { exact: false });
     fireEvent.click(screen.getByRole("button", { name: "Search more thoroughly" }));
-    await waitFor(() => expect(calls.at(-1)!["thorough"]).toBe(true));
+    await waitFor(() => expect(calls.at(-1)!.thorough).toBe(true));
     expect((await screen.findAllByText("Gesucht")).length).toBeGreaterThan(0);
     expect(screen.queryByText("Not what you were looking for?", { exact: false })).toBeNull();
   });
@@ -112,7 +112,7 @@ describe("«Gründlicher suchen»", () => {
     fireEvent.keyDown(searchBox(), { key: "Enter" });
     await screen.findByText("Not what you were looking for?", { exact: false });
     fireEvent.click(screen.getByRole("button", { name: "Search more thoroughly" }));
-    await waitFor(() => expect(calls.at(-1)!["thorough"]).toBe(true));
+    await waitFor(() => expect(calls.at(-1)!.thorough).toBe(true));
     expect((await screen.findAllByText("Gesucht")).length).toBeGreaterThan(0);
     cleanup();
     const plain: Record<string, unknown>[] = [];

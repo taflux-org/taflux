@@ -49,7 +49,7 @@ export class BundleFileSystem implements FileSystemPort {
     const abs = resolve(this.root, relPath);
     const rel = relative(this.root, abs);
     if (rel === "" || rel === ".") return abs; // the root itself
-    if (rel.startsWith("..") || rel.startsWith(".." + sep)) {
+    if (rel.startsWith("..") || rel.startsWith(`..${sep}`)) {
       throw new PathConfinementError(relPath);
     }
     return abs;
@@ -303,7 +303,6 @@ async function guardUncommitted(
     return;
   }
   await undoScope(fs, scope);
-  {
     throw new TafluxError(
       "uncommitted_change",
       `${rel} differs from the last commit: it was changed past taflux and ` +
@@ -311,7 +310,6 @@ async function guardUncommitted(
         `first, then try again.`,
       { reason: "uncommitted_change", params: { file: rel } },
     );
-  }
 }
 
 /** Puts back every file the call wrote, as it was before the call. */

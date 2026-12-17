@@ -153,7 +153,7 @@ function appAdapter(
           });
         case "read_note":
           return ok(
-            noteFor(items.find((i) => i.file === args["file"])!) as never,
+            noteFor(items.find((i) => i.file === args.file)!) as never,
           );
         case "list_review_queue":
           return ok({ items, withheld_imports: 0, inbox: [] });
@@ -239,8 +239,8 @@ describe("the cut-off is the reviewer's, and it reaches the server", () => {
     render(<App adapter={recording} initialLocale="en-US" />);
     await openReview();
     for (const tool of ["directory_overview", "find_sections"]) {
-      const first = outer.find((c) => c.name === tool && c.args["since"] !== undefined);
-      expect(String(first?.args["since"]), tool).toMatch(/^\d{4}-\d{2}-\d{2}T00:00:00Z$/);
+      const first = outer.find((c) => c.name === tool && c.args.since !== undefined);
+      expect(String(first?.args.since), tool).toMatch(/^\d{4}-\d{2}-\d{2}T00:00:00Z$/);
     }
     expect(outer.some((c) => c.name === "list_review_queue")).toBe(false);
 
@@ -253,7 +253,7 @@ describe("the cut-off is the reviewer's, and it reaches the server", () => {
     await waitFor(() => {
       for (const tool of ["directory_overview", "find_sections"]) {
         expect(
-          outer.some((c) => c.name === tool && c.args["since"] === "2025-01-01T00:00:00Z"),
+          outer.some((c) => c.name === tool && c.args.since === "2025-01-01T00:00:00Z"),
           tool,
         ).toBe(true);
       }
@@ -359,7 +359,7 @@ describe("answering a machine's question is a decision about the level", () => {
       expect(calls.some((c) => c.name === "set_section_state")).toBe(true),
     );
     expect(
-      calls.find((c) => c.name === "set_section_state")!.args["patch"],
+      calls.find((c) => c.name === "set_section_state")!.args.patch,
     ).toEqual({
       classification: "confidential",
     });
@@ -374,7 +374,7 @@ describe("answering a machine's question is a decision about the level", () => {
       expect(calls.some((c) => c.name === "set_section_state")).toBe(true),
     );
     expect(
-      calls.find((c) => c.name === "set_section_state")!.args["patch"],
+      calls.find((c) => c.name === "set_section_state")!.args.patch,
     ).toEqual({
       classification: "internal",
     });

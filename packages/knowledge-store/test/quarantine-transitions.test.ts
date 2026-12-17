@@ -97,7 +97,7 @@ describe("leaving quarantine is human-only", () => {
         {
           by: "human:eva",
           at: "2026-05-01T00:00:00Z",
-          hash: "sha256:" + "0".repeat(64),
+          hash: `sha256:${"0".repeat(64)}`,
         },
       ],
     });

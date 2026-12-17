@@ -201,7 +201,7 @@ export async function writeSection(
             writtenState,
             writtenBody,
             writtenNote,
-            written.frontmatter["type"] as string | undefined,
+            written.frontmatter.type as string | undefined,
             vocab,
           ),
         }

@@ -128,7 +128,7 @@ function appAdapter(): { adapter: Adapter; calls: Call[] } {
               })),
             });
           case "read_note":
-            return ok(NOTES.find((n) => n.file === args["file"])! as never);
+            return ok(NOTES.find((n) => n.file === args.file)! as never);
           case "list_review_queue":
             return ok({ items: [], withheld_imports: 0, inbox: [] });
           case "list_quarantine":

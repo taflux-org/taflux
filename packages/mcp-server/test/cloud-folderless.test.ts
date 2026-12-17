@@ -166,7 +166,7 @@ describe("start refusals (§2.8, §2.10)", () => {
 
   it("refuses without a state folder", () => {
     const e = env({});
-    delete (e as Record<string, string | undefined>)["TAFLUX_STATE_DIR"];
+    delete (e as Record<string, string | undefined>).TAFLUX_STATE_DIR;
     expect(() => readConfig(e)).toThrow(/TAFLUX_STATE_DIR is not set/);
   });
 });

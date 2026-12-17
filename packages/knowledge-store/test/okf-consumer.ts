@@ -63,7 +63,7 @@ export function okfProblems(
   if (!fm || typeof fm !== "object" || Array.isArray(fm)) {
     return [`${path}: frontmatter is not a mapping`];
   }
-  const type = (fm as Record<string, unknown>)["type"];
+  const type = (fm as Record<string, unknown>).type;
   if (typeof type !== "string" || type.trim() === "") {
     problems.push(`${path}: no non-empty type`);
   }
@@ -73,10 +73,10 @@ export function okfProblems(
 /** What a consumer derives from a concept's frontmatter (§5). */
 export function consumerView(text: string): ConsumerView {
   const fm = parseYaml(FM_RE.exec(text)![1]!) as Record<string, unknown>;
-  const ver = fm["verified"];
+  const ver = fm.verified;
   // §5.2: a bare mapping is a one-element list.
   const list = Array.isArray(ver) ? ver : ver ? [ver] : [];
-  const bys = list.map((v) => String((v as Record<string, unknown>)["by"]));
+  const bys = list.map((v) => String((v as Record<string, unknown>).by));
   const tier =
     list.length === 0
       ? "unverified"
@@ -84,9 +84,9 @@ export function consumerView(text: string): ConsumerView {
         ? "human-reviewed"
         : "machine-confirmed";
   const status =
-    (fm["status"] as ConsumerView["status"] | undefined) ?? "stable";
-  const out: ConsumerView = { type: String(fm["type"]), tier, status };
-  if (typeof fm["stale_after"] === "string")
-    out.stale_after = fm["stale_after"];
+    (fm.status as ConsumerView["status"] | undefined) ?? "stable";
+  const out: ConsumerView = { type: String(fm.type), tier, status };
+  if (typeof fm.stale_after === "string")
+    out.stale_after = fm.stale_after;
   return out;
 }

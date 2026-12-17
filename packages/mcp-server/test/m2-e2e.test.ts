@@ -114,7 +114,7 @@ describe("E-actor-boundary (agent vs human on confirm)", () => {
       });
       expect(isError(res)).toBe(false);
       const s = structured(res);
-      expect((s["derived"] as { trust: string }).trust).toBe("confirmed");
+      expect((s.derived as { trust: string }).trust).toBe("confirmed");
       await close();
     }
     expect((await sectionOf(bundle, AUTH, "sec-b1e8d4")).trust).toBe(
@@ -199,7 +199,7 @@ describe("O-create-invariants, O-one-commit", () => {
     });
     expect(isError(res)).toBe(false);
     const s = structured(res);
-    const state = s["state"] as {
+    const state = s.state as {
       verified?: unknown[];
       curation: string;
       tier?: string;
@@ -240,15 +240,15 @@ describe("O-create-invariants, O-one-commit", () => {
     // The bug: this returned section_not_found ("<new>" / Known ids: none).
     expect(isError(res)).toBe(false);
     const s = structured(res);
-    expect(typeof s["section_id"]).toBe("string");
-    expect((s["section_id"] as string).length).toBeGreaterThan(0);
+    expect(typeof s.section_id).toBe("string");
+    expect((s.section_id as string).length).toBeGreaterThan(0);
 
     // The note exists on disk with its state line in its own header; there
     // is no second file (E1).
     const md = await bundle.read(NEW_FILE);
     expect(md).toContain("type: guideline");
     expect(md).toContain("KI & Taflux Zusammenfassung");
-    expect(md).toContain(`- { id: ${s["section_id"] as string},`);
+    expect(md).toContain(`- { id: ${s.section_id as string},`);
     await expect(
       bundle.read(NEW_FILE.replace(/\.md$/, ".meta.yaml")),
     ).rejects.toThrow();
@@ -297,7 +297,7 @@ describe("O-create-invariants, O-one-commit", () => {
     const s = structured(res);
 
     // Unconfirmed, human-curated, lowest tier so it can't carry weight.
-    const state = s["state"] as {
+    const state = s.state as {
       verified?: unknown[];
       curation: string;
       tier?: string;
@@ -307,7 +307,7 @@ describe("O-create-invariants, O-one-commit", () => {
     expect(state.tier).toBe("informational");
 
     // A review flag is surfaced with concrete known types to pick from.
-    const flag = s["review_flag"] as
+    const flag = s.review_flag as
       { reason: string; action: string; known_types: string[] } | undefined;
     expect(flag).toBeDefined();
     expect(flag!.known_types).toContain("guideline");
@@ -416,7 +416,7 @@ describe("O-delete-refuses-refs, O-delete-index-purge", () => {
       arguments: { file: AUTH, section_id: "sec-a01f22" },
     });
     expect(isError(refused)).toBe(true);
-    const err = structured(refused)["error"] as { message: string };
+    const err = structured(refused).error as { message: string };
     expect(err.message).toContain("sec-b1e8d4");
 
     // Delete the referrer first, then the target succeeds.
@@ -430,7 +430,7 @@ describe("O-delete-refuses-refs, O-delete-index-purge", () => {
       arguments: { file: AUTH, section_id: "sec-a01f22" },
     });
     expect(isError(delTgt)).toBe(false);
-    expect(structured(delTgt)["removed_from_index"]).toBe(true);
+    expect(structured(delTgt).removed_from_index).toBe(true);
     await human.close();
   });
 });
@@ -464,15 +464,15 @@ describe("O-split-is-only-promotion (M4)", () => {
     });
     expect(isError(promoted)).toBe(false);
     const s = structured(promoted);
-    expect(s["section_id"]).toBe("sec-a01f22");
-    const parts = s["promoted"] as { section_id: string }[];
+    expect(s.section_id).toBe("sec-a01f22");
+    const parts = s.promoted as { section_id: string }[];
     expect(parts).toHaveLength(1);
 
     const read = await client.callTool({
       name: "read_section",
       arguments: { file: AUTH, section_id: parts[0]!.section_id },
     });
-    const derived = structured(read)["derived"] as { trust: string };
+    const derived = structured(read).derived as { trust: string };
     expect(derived.trust).toBe("unconfirmed");
     await close();
   });
@@ -487,7 +487,7 @@ describe("E-search-e2e (R-cited-provenance, staged, filtered)", () => {
     });
     expect(isError(res)).toBe(false);
     const s = structured(res);
-    const hits = s["hits"] as {
+    const hits = s.hits as {
       file: string;
       section_id: string;
       title: string;
@@ -499,7 +499,7 @@ describe("E-search-e2e (R-cited-provenance, staged, filtered)", () => {
       expect(h.section_id).toBeTruthy();
       expect(h.state).toBeDefined();
     }
-    expect(Array.isArray(s["toc"])).toBe(true);
+    expect(Array.isArray(s.toc)).toBe(true);
     await close();
   });
 });

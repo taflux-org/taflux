@@ -27,10 +27,10 @@ import {
   type AuditPort,
   type PersonAuditPort,
 } from "../audit.js";
-import {
-  type PrecedenceTerms,
+import type {
+  PrecedenceTerms,
 } from "../operations/precedence.js";
-import { DeliveryLog } from "../delivery.js";
+import type { DeliveryLog } from "../delivery.js";
 import type { WriteLock } from "../write-lock.js";
 import type { IndexService } from "../indexer/port.js";
 import type { IndexWiring } from "../indexer/wiring.js";

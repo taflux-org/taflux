@@ -96,7 +96,7 @@ export function FileDefaults(props: FileDefaultsProps): JSX.Element {
           }
           return;
         }
-        dropped = res.structuredContent?.["dropped"] === "same_as_heading";
+        dropped = res.structuredContent?.dropped === "same_as_heading";
       }
       if (Object.keys(defaults).length > 0) {
         const res = await adapter.callTool("set_file_defaults", {

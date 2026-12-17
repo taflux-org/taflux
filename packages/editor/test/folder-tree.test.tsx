@@ -66,10 +66,10 @@ describe("moving notes in the tree", () => {
         return { structuredContent: { notes: [{ file: "wissen/eins.md", title: "Eins" }, { file: "wissen/a/zwei.md", title: "Zwei" }] } };
       }
       if (name === "move_notes") {
-        const moves = args["moves"] as { from: string; to: string }[];
+        const moves = args.moves as { from: string; to: string }[];
         return {
           structuredContent: {
-            dry_run: args["dry_run"] === true,
+            dry_run: args.dry_run === true,
             moved: moves.map((m) => ({ ...m, fingerprint: `fp:${m.to}` })),
             rewritten: ["wissen/a/zwei.md"],
             reopened: [],
@@ -101,7 +101,7 @@ describe("moving notes in the tree", () => {
     const preview = await screen.findByTestId("move-preview");
     await waitFor(() => expect(preview.textContent).toContain("1 note moves to “wissen/neu”."));
     expect(preview.textContent).toContain("In 1 other note, links get the new address.");
-    expect(moveCalls(calls).map((c) => c.args["dry_run"])).toEqual([true]);
+    expect(moveCalls(calls).map((c) => c.args.dry_run)).toEqual([true]);
     fireEvent.click(within(preview).getByRole("button", { name: "Move" }));
     await waitFor(() => expect(moveCalls(calls)).toHaveLength(2));
     expect(moveCalls(calls)[1]!.args).toEqual({ moves: [{ from: "wissen/eins.md", to: "wissen/neu/eins.md" }] });
@@ -159,6 +159,6 @@ describe("moving notes in the tree", () => {
     const preview = await screen.findByTestId("move-preview");
     await waitFor(() => expect(preview.textContent).toContain("\"wissen/neu/eins.md\" already exists"));
     expect((within(preview).getByRole("button", { name: "Move" }) as HTMLButtonElement).disabled).toBe(true);
-    expect(made.calls.filter((c) => c.name === "move_notes").every((c) => c.args["dry_run"] === true)).toBe(true);
+    expect(made.calls.filter((c) => c.name === "move_notes").every((c) => c.args.dry_run === true)).toBe(true);
   });
 });

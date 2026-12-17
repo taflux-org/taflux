@@ -48,25 +48,25 @@ describe("create, then Save + Mark reviewed", () => {
       })) as { isError?: boolean; structuredContent?: Record<string, unknown> };
       expect(created.isError).not.toBe(true);
 
-      const madeState = created.structuredContent?.["state"] as Record<
+      const madeState = created.structuredContent?.state as Record<
         string,
         unknown
       >;
       // Trust is derived since taflux-okf/1 (was a stored `state.trust`).
-      const madeDerived = created.structuredContent?.["derived"] as Record<
+      const madeDerived = created.structuredContent?.derived as Record<
         string,
         unknown
       >;
-      expect(madeDerived["trust"]).toBe("unconfirmed");
-      expect(madeState["classification_confirmed_at"]).toBeUndefined();
+      expect(madeDerived.trust).toBe("unconfirmed");
+      expect(madeState.classification_confirmed_at).toBeUndefined();
 
       // "Save + Mark reviewed" — one act, and it must reach the content and
       // the level together.
       const confirmed = (await client.callTool({
         name: "write_section",
         arguments: {
-          file: created.structuredContent?.["file"],
-          section_id: created.structuredContent?.["section_id"],
+          file: created.structuredContent?.file,
+          section_id: created.structuredContent?.section_id,
           body: "Ein Satz, geprueft.",
           // The editor shows the level next to the button; this act settles
           // it as shown (confirm_section asks for seen_classification, E8).
@@ -75,15 +75,15 @@ describe("create, then Save + Mark reviewed", () => {
       })) as { isError?: boolean; structuredContent?: Record<string, unknown> };
       expect(confirmed.isError).not.toBe(true);
 
-      const state = confirmed.structuredContent?.["state"] as {
+      const state = confirmed.structuredContent?.state as {
         classification_confirmed_at?: string;
         verified?: { by: string; at: string; hash: string }[];
       };
-      const derived = confirmed.structuredContent?.["derived"] as Record<
+      const derived = confirmed.structuredContent?.derived as Record<
         string,
         string
       >;
-      expect(derived["trust"]).toBe("confirmed");
+      expect(derived.trust).toBe("confirmed");
       expect(state.classification_confirmed_at).toBeTruthy();
       // Before taflux-okf/1: `last_reviewed` (today) and `reviewed_body_hash`.
       // Both now live in one `verified` entry: who, when (today), which text.

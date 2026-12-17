@@ -57,7 +57,7 @@ export function ContradictionsPanel(props: {
           setError(serverMessage(res, t("oc.failed")));
           return;
         }
-        setPairs(((res.structuredContent ?? {})["pairs"] as Pair[] | undefined) ?? []);
+        setPairs(((res.structuredContent ?? {}).pairs as Pair[] | undefined) ?? []);
       } catch (e) {
         if (!cancelled) setError(errorText(e));
       }

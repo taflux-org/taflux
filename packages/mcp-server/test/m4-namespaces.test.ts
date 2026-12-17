@@ -56,10 +56,10 @@ const BUNDLE_ROOT = "internal";
 describe("M4 — bundlePaths: a folder becomes one by carrying a manifest", () => {
   it("a folder holding notes becomes a bundle, with a generated index", async () => {
     const result = await migrate();
-    expect(String(result["bundle_id"])).toMatch(/^bnd_[0-9a-f]{6}$/);
+    expect(String(result.bundle_id)).toMatch(/^bnd_[0-9a-f]{6}$/);
 
     const manifest = await bundle.read(`${BUNDLE_ROOT}/.taflux.yaml`);
-    expect(manifest).toContain(result["bundle_id"] as string);
+    expect(manifest).toContain(result.bundle_id as string);
     expect(manifest).toContain("everyone");
 
     // The generated index declares the OKF version — which is what makes
@@ -130,11 +130,11 @@ describe("M4 — bundlePaths: a folder becomes one by carrying a manifest", () =
     const { client, close } = await connectAs(bundle.root, "human");
     const res = await client.callTool({ name: "list_bundles", arguments: {} });
     const s = structured(res);
-    const paths = (s["bundles"] as { path: string }[]).map((b) => b.path);
+    const paths = (s.bundles as { path: string }[]).map((b) => b.path);
     expect(paths).toEqual([BUNDLE_ROOT]);
     // `internal/guidelines` holds notes but has no manifest: navigation
     // inside the bundle, never a permission boundary.
-    expect(s["plain_folders"]).toContain("internal/guidelines");
+    expect(s.plain_folders).toContain("internal/guidelines");
     await close();
   });
 
@@ -175,7 +175,7 @@ describe("M4 — bundlePaths: a folder becomes one by carrying a manifest", () =
     const s = structured(
       await client.callTool({ name: "list_bundles", arguments: {} }),
     );
-    const paths = (s["bundles"] as { path: string }[]).map((b) => b.path);
+    const paths = (s.bundles as { path: string }[]).map((b) => b.path);
     expect(paths).toEqual(["bundles/retail", "bundles/wholesale"]);
     // Each is a bundle root in its own right and declares its own version.
     for (const p of paths) {
@@ -242,13 +242,13 @@ describe("M4 — bundlePaths: a folder becomes one by carrying a manifest", () =
       },
     });
     expect(isError(narrow)).toBe(false);
-    expect(structured(narrow)["readers"]).toEqual(["curators"]);
+    expect(structured(narrow).readers).toEqual(["curators"]);
 
     // Allowed — there are legitimate intermediate states, most obviously the
     // days before a planned repository cut. But said out loud: `readers` is
     // honoured by taflux, not by git, and anyone who may clone this
     // repository reads both bundles, history included.
-    const warnings = structured(narrow)["warnings"] as string[];
+    const warnings = structured(narrow).warnings as string[];
     expect(warnings.length).toBeGreaterThan(0);
     expect(warnings.join("\n")).toMatch(/tool-deep only/);
     expect(warnings.join("\n")).toMatch(/own repository/);
@@ -273,7 +273,7 @@ describe("M4 — bundlePaths: a folder becomes one by carrying a manifest", () =
         maintainers: ["everyone"],
       },
     });
-    expect(structured(second)["warnings"]).toEqual([]);
+    expect(structured(second).warnings).toEqual([]);
     await close();
   });
 });
@@ -296,8 +296,8 @@ describe("M4 — the inbox: the target is stated at creation, the human confirms
     });
     expect(isError(res)).toBe(false);
     const s = structured(res);
-    expect(s["file"]).toBe(`${BUNDLE_ROOT}/inbox/retention.md`);
-    const placement = s["placement"] as { proposed_location: string };
+    expect(s.file).toBe(`${BUNDLE_ROOT}/inbox/retention.md`);
+    const placement = s.placement as { proposed_location: string };
     expect(placement.proposed_location).toBe("internal/guidelines");
 
     // The proposal is in the header's taflux block (it was in the sidecar
@@ -329,7 +329,7 @@ describe("M4 — the inbox: the target is stated at creation, the human confirms
         arguments: { query: "expense limits meals" },
       }),
     );
-    const hits = found["hits"] as { file: string }[];
+    const hits = found.hits as { file: string }[];
     expect(hits.some((h) => h.file.startsWith(`${BUNDLE_ROOT}/inbox/`))).toBe(
       true,
     );
@@ -355,10 +355,10 @@ describe("M4 — the inbox: the target is stated at creation, the human confirms
     });
     // The section stays with its note: moving a filed note is a separate,
     // human act.
-    expect(structured(res)["file"]).toBe(AUTH);
+    expect(structured(res).file).toBe(AUTH);
     // But the discarded request is reported, not dropped in silence — the
     // caller asked for one reader circle and got another.
-    const placement = structured(res)["placement"] as {
+    const placement = structured(res).placement as {
       ignored_target?: string;
     };
     expect(placement.ignored_target).toBe("internal/guidelines");
@@ -383,7 +383,7 @@ describe("M4 — the inbox: the target is stated at creation, the human confirms
         target_bundle: "",
       },
     });
-    expect(structured(res)["placement"]).toBeUndefined();
+    expect(structured(res).placement).toBeUndefined();
     await close();
   });
 
@@ -408,7 +408,7 @@ describe("M4 — the inbox: the target is stated at creation, the human confirms
     const queue = structured(
       await human.client.callTool({ name: "list_review_queue", arguments: {} }),
     );
-    const inbox = queue["inbox"] as {
+    const inbox = queue.inbox as {
       file: string;
       proposed_location: string;
     }[];
@@ -423,7 +423,7 @@ describe("M4 — the inbox: the target is stated at creation, the human confirms
       },
     });
     expect(isError(res)).toBe(false);
-    expect(structured(res)["to"]).toBe("internal/guidelines/retention.md");
+    expect(structured(res).to).toBe("internal/guidelines/retention.md");
 
     // One commit, and git records it as a rename — the honest shape: the note
     // did not die and get reborn, it moved. Before taflux-okf/1 the sidecar
@@ -477,7 +477,7 @@ describe("M4 — the inbox: the target is stated at creation, the human confirms
       arguments: { from: `${BUNDLE_ROOT}/inbox/retention.md`, to: BUNDLE_ROOT },
     });
     expect(isError(res)).toBe(false);
-    expect(structured(res)["to"]).toBe(`${BUNDLE_ROOT}/retention.md`);
+    expect(structured(res).to).toBe(`${BUNDLE_ROOT}/retention.md`);
     expect(await bundle.read(`${BUNDLE_ROOT}/retention.md`)).toContain(
       "Retention",
     );
@@ -494,7 +494,7 @@ describe("M4 — the inbox: the target is stated at creation, the human confirms
       arguments: { from: AUTH, to: "internal/archiv" },
     });
     expect(isError(res)).toBe(false);
-    expect(structured(res)["to"]).toBe("internal/archiv/auth-service.md");
+    expect(structured(res).to).toBe("internal/archiv/auth-service.md");
     expect(await bundle.read("internal/archiv/auth-service.md")).toContain(
       "Auth Service",
     );
@@ -502,10 +502,10 @@ describe("M4 — the inbox: the target is stated at creation, the human confirms
     const tree = structured(
       await client.callTool({ name: "list_bundles", arguments: {} }),
     );
-    expect((tree["bundles"] as { path: string }[]).map((b) => b.path)).toEqual([
+    expect((tree.bundles as { path: string }[]).map((b) => b.path)).toEqual([
       BUNDLE_ROOT,
     ]);
-    expect(tree["plain_folders"]).toContain("internal/archiv");
+    expect(tree.plain_folders).toContain("internal/archiv");
     await close();
   });
 
@@ -541,7 +541,7 @@ describe("M4 — the inbox: the target is stated at creation, the human confirms
         arguments: { file: `${BUNDLE_ROOT}/inbox/retention.md` },
       }),
     );
-    const target = (note["sections"] as { id: string }[])[0]!.id;
+    const target = (note.sections as { id: string }[])[0]!.id;
     await human.client.callTool({
       name: "set_relation",
       arguments: {
@@ -560,7 +560,7 @@ describe("M4 — the inbox: the target is stated at creation, the human confirms
       },
     });
     expect(isError(res)).toBe(false);
-    expect(structured(res)["retargeted"]).toBe(0);
+    expect(structured(res).retargeted).toBe(0);
     // The edge resolves at the new place.
     const rel = structured(
       await human.client.callTool({
@@ -569,7 +569,7 @@ describe("M4 — the inbox: the target is stated at creation, the human confirms
       }),
     );
     const edge = (
-      rel["relations"] as { rel: string; file: string; dangling: boolean }[]
+      rel.relations as { rel: string; file: string; dangling: boolean }[]
     ).find((r) => r.rel === "see_also")!;
     expect(edge.dangling).toBe(false);
     expect(edge.file).toBe("internal/guidelines/retention.md");
@@ -596,7 +596,7 @@ describe("M4 — addressing survives a move", () => {
       }),
     );
     await close();
-    return { file: String(res["file"]), id: String(res["section_id"]) };
+    return { file: String(res.file), id: String(res.section_id) };
   }
 
   it("stores the bundle id as the address across files, and no path at all", async () => {
@@ -688,7 +688,7 @@ describe("M4 — addressing survives a move", () => {
       }),
     );
     const edge = (
-      s["relations"] as { rel: string; file: string; dangling: boolean }[]
+      s.relations as { rel: string; file: string; dangling: boolean }[]
     ).find((r) => r.rel === "see_also")!;
     expect(edge.dangling).toBe(false);
     expect(edge.file).toBe("internal/guidelines/aufbewahrung.md");
@@ -701,7 +701,7 @@ describe("M4 — addressing survives a move", () => {
         name: "read_section",
         arguments: { file: AUTH, section_id: "sec-a01f22" },
       }),
-    )["derived"] as { trust: string };
+    ).derived as { trust: string };
     expect(read.trust).toBe("confirmed");
     await second.close();
   });
@@ -752,7 +752,7 @@ describe("M4 — reach, visibility and the referrer register", () => {
       const note = structured(
         await client.callTool({ name: "read_note", arguments: { file } }),
       );
-      ids[ns] = { file, id: (note["sections"] as { id: string }[])[0]!.id };
+      ids[ns] = { file, id: (note.sections as { id: string }[])[0]!.id };
     }
 
     const res = await client.callTool({
@@ -768,7 +768,7 @@ describe("M4 — reach, visibility and the referrer register", () => {
     const beta = (
       structured(
         await client.callTool({ name: "list_bundles", arguments: {} }),
-      )["bundles"] as { path: string; bundle_id: string }[]
+      ).bundles as { path: string; bundle_id: string }[]
     ).find((b) => b.path === "bundles/beta")!;
     expect(await bundle.read(ids["bundles/alpha"]!.file)).toContain(
       `to: ${beta.bundle_id}:${ids["bundles/beta"]!.id}`,
@@ -798,7 +798,7 @@ describe("M4 — reach, visibility and the referrer register", () => {
     const run = structured(
       await client.callTool({ name: "resolve_referrers", arguments: {} }),
     );
-    expect(run["broken"]).toEqual([]);
+    expect(run.broken).toEqual([]);
     await close();
   });
 });
@@ -810,7 +810,7 @@ describe("M4 — vocabulary management", () => {
     const s = structured(
       await client.callTool({ name: "list_vocabulary", arguments: {} }),
     );
-    const terms = s["terms"] as {
+    const terms = s.terms as {
       kind: string;
       term: string;
       usage: number;
@@ -837,8 +837,8 @@ describe("M4 — vocabulary management", () => {
         arguments: { kind: "type", from: "guideline", into: "principle" },
       }),
     );
-    expect(preview["preview"]).toBe(true);
-    expect((preview["sites"] as unknown[]).length).toBe(1);
+    expect(preview.preview).toBe(true);
+    expect((preview.sites as unknown[]).length).toBe(1);
     // Nothing was written.
     expect(await bundle.read(AUTH)).toContain("type: guideline");
 
@@ -853,7 +853,7 @@ describe("M4 — vocabulary management", () => {
         },
       }),
     );
-    expect(done["preview"]).toBe(false);
+    expect(done.preview).toBe(false);
     expect(await bundle.read(AUTH)).toContain("type: principle");
     // The old term survives as a synonym, so every reference to it still
     // resolves — a merge renames, it does not erase.
@@ -870,8 +870,8 @@ describe("M4 — vocabulary management", () => {
         arguments: { kind: "type", term: "guideline" },
       }),
     );
-    expect((res["sites"] as unknown[]).length).toBe(1);
-    expect(res["commit"]).toBeUndefined();
+    expect((res.sites as unknown[]).length).toBe(1);
+    expect(res.commit).toBeUndefined();
 
     // An unused one goes.
     const gone = structured(
@@ -880,7 +880,7 @@ describe("M4 — vocabulary management", () => {
         arguments: { kind: "type", term: "principle" },
       }),
     );
-    expect(gone["sites"]).toBeUndefined();
+    expect(gone.sites).toBeUndefined();
     expect(await bundle.read("schema/vocabulary.md")).not.toContain(
       "principle",
     );
@@ -1105,7 +1105,7 @@ describe("M4 — a near-duplicate is reported where the caller will see it", () 
     const text = textOf(second);
     expect(text).toMatch(/POSSIBLE DUPLICATE/);
     expect(text).toMatch(/superseded_by/);
-    expect(structured(second)["staleness_proposal"]).toBeTruthy();
+    expect(structured(second).staleness_proposal).toBeTruthy();
     await close();
   });
 });
@@ -1191,15 +1191,15 @@ describe("M4 — a note created without a type stays editable", () => {
       },
     });
     expect(isError(created)).toBe(false);
-    const flag = structured(created)["review_flag"] as { action: string };
+    const flag = structured(created).review_flag as { action: string };
     expect(flag.action).toMatch(/set_section_state/);
 
     // …and that instruction has to be followable. It was not: the gate
     // refused every write to the file because the placeholder is not a
     // curated term, so the note was frozen by the very rule meant to get it
     // reviewed.
-    const file = String(structured(created)["file"]);
-    const sectionId = String(structured(created)["section_id"]);
+    const file = String(structured(created).file);
+    const sectionId = String(structured(created).section_id);
     const retyped = await client.callTool({
       name: "set_section_state",
       arguments: {
@@ -1246,7 +1246,7 @@ describe("M4 — a term can be corrected, not only created", () => {
       name: "rename_vocabulary_term",
       arguments: { kind: "type", from: "guideline", to: "richtlinie" },
     });
-    expect(structured(preview)["preview"]).toBe(true);
+    expect(structured(preview).preview).toBe(true);
 
     const done = await client.callTool({
       name: "rename_vocabulary_term",
@@ -1284,7 +1284,7 @@ describe("M4 — a term can be corrected, not only created", () => {
     });
     expect(isError(done), JSON.stringify(structured(done))).toBe(false);
     const listed = await client.callTool({ name: "list_vocabulary", arguments: {} });
-    const terms = structured(listed)["terms"] as { term: string; reverse?: string }[];
+    const terms = structured(listed).terms as { term: string; reverse?: string }[];
     expect(terms.find((t) => t.term === "siehe_auch")?.reverse).toBe("see also");
     await close();
   });
@@ -1352,11 +1352,11 @@ describe("the tree's shape is reported on read and refused on write", () => {
         arguments: {},
       });
       expect(isError(res)).toBe(false);
-      const warnings = (structured(res)["warnings"] as string[]) ?? [];
+      const warnings = (structured(res).warnings as string[]) ?? [];
       expect(warnings.join(" ")).toMatch(/container of bundles/);
       // The same findings, named for a client that shows them in its own
       // language: one entry per sentence, in the same order.
-      const findings = structured(res)["findings"] as {
+      const findings = structured(res).findings as {
         reason: string;
         params: Record<string, unknown>;
         message: string;

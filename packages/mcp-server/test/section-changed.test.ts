@@ -62,7 +62,7 @@ async function write(
 }
 
 const reason = (r: Result): string | undefined =>
-  r.structuredContent?.["error"]?.["reason"];
+  r.structuredContent?.error?.reason;
 const ok = (r: Result): void => {
   expect(r.isError, JSON.stringify(r)).toBeFalsy();
 };
@@ -80,7 +80,7 @@ describe("a save from an outdated text is refused", () => {
     const beat = await write("human", TIMEOUT, "Timeout: 60 seconds.", START);
     expect(beat.isError).toBe(true);
     expect(reason(beat)).toBe("section_changed");
-    expect(beat.structuredContent?.["error"]?.["params"]).toEqual({
+    expect(beat.structuredContent?.error?.params).toEqual({
       section: TIMEOUT,
       file: FILE,
     });
@@ -109,7 +109,7 @@ describe("a save from an outdated text is refused", () => {
   it("saving from the current text goes through, and the next save builds on it", async () => {
     const first = await write("human", TIMEOUT, "Timeout: 45 seconds.", START);
     expect(first.isError, JSON.stringify(first)).toBeFalsy();
-    const written = String(first.structuredContent?.["body"]);
+    const written = String(first.structuredContent?.body);
     const second = await write("human", TIMEOUT, "Timeout: 50 seconds.", written);
     expect(second.isError, JSON.stringify(second)).toBeFalsy();
     expect(await bundle.read(FILE)).toContain("Timeout: 50 seconds.");
@@ -349,7 +349,7 @@ describe("moving a note that changed since it was read", () => {
         name: "read_note",
         arguments: { file: FILE },
       })) as Result;
-      return String(r.structuredContent?.["fingerprint"]);
+      return String(r.structuredContent?.fingerprint);
     } finally {
       await close();
     }
@@ -385,7 +385,7 @@ describe("moving a note that changed since it was read", () => {
 
     const now = await move(await fingerprint());
     ok(now);
-    expect(String(now.structuredContent?.["to"])).toBe(
+    expect(String(now.structuredContent?.to)).toBe(
       "internal/archiv/auth-service.md",
     );
   });

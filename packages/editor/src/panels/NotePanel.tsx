@@ -244,7 +244,7 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
     props.onFileInbox ? props.adapter : null,
     note.file,
   );
-  const frontmatterTitle = note.frontmatter["title"];
+  const frontmatterTitle = note.frontmatter.title;
   const title =
     props.noteTitle ??
     (typeof frontmatterTitle === "string" ? frontmatterTitle : note.file);
@@ -967,7 +967,7 @@ function LastChangeLine(props: {
     void adapter
       .callTool("read_note", { file, last_change: true })
       .then((res) => {
-        const l = res.structuredContent?.["last_change"] as
+        const l = res.structuredContent?.last_change as
           { by?: unknown; at?: unknown; actor?: unknown } | undefined;
         if (gone || res.isError || !l) return;
         if (typeof l.by !== "string" || typeof l.at !== "string") return;
@@ -2354,7 +2354,7 @@ function SectionWork(props: {
         const res = await props.adapter.callTool("list_vocabulary", {});
         if (res.isError || cancelled) return;
         const terms =
-          (res.structuredContent?.["terms"] as
+          (res.structuredContent?.terms as
             { kind: string; term: string }[] | undefined) ?? [];
         setKnownTypes(
           terms.filter((x) => x.kind === "type").map((x) => x.term),
@@ -2890,7 +2890,7 @@ function useInboxEntry(
       .callTool("list_inbox", {})
       .then((res) => {
         if (cancelled || res.isError) return;
-        const list = res.structuredContent?.["inbox"] as
+        const list = res.structuredContent?.inbox as
           | { file: string; proposed_location?: string }[]
           | undefined;
         setEntry(list?.find((e) => e.file === file) ?? null);

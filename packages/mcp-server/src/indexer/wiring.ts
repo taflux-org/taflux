@@ -118,7 +118,7 @@ export function wiringFromEnv(input: WiringInput): IndexWiring {
 
 function buildWiring(input: WiringInput): IndexWiring {
   const env = input.env ?? process.env;
-  const leftover = env["TAFLUX_INDEX"]?.trim();
+  const leftover = env.TAFLUX_INDEX?.trim();
   if (leftover && leftover !== "postgres") {
     // An old configuration (`TAFLUX_INDEX=sqlite`) must not start with a
     // silent change of storage: say what replaced it.
@@ -129,8 +129,8 @@ function buildWiring(input: WiringInput): IndexWiring {
         "TAFLUX_INDEXER=inprocess (INSTALL.md).",
     );
   }
-  const url = env["TAFLUX_PG_URL"]?.trim();
-  const mode = env["TAFLUX_INDEXER"]?.trim();
+  const url = env.TAFLUX_PG_URL?.trim();
+  const mode = env.TAFLUX_INDEXER?.trim();
   const client = indexerClientFromEnv(env);
   if (mode !== undefined && mode !== "" && mode !== "inprocess") {
     throw new Error(

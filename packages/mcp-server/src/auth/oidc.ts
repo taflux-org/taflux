@@ -192,7 +192,7 @@ export async function createOidc(cfg: OidcConfig): Promise<OidcRuntime> {
         if (!tokens.idToken) return null;
         const claims = jwtPayload(tokens.idToken);
         // OIDC Core §12.2: the new ID token must name the same person.
-        if (!claims || String(claims["sub"] ?? "") !== account.accountId) {
+        if (!claims || String(claims.sub ?? "") !== account.accountId) {
           return null;
         }
         return groupsFromClaims(claims, cfg.groupsClaim);
@@ -279,7 +279,7 @@ export async function createOidc(cfg: OidcConfig): Promise<OidcRuntime> {
       } else {
         const claims = jwtPayload(account.idToken);
         groups =
-          claims && String(claims["sub"] ?? "") === account.accountId
+          claims && String(claims.sub ?? "") === account.accountId
             ? groupsFromClaims(claims, cfg.groupsClaim)
             : null;
       }

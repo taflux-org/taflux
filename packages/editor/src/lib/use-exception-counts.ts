@@ -30,7 +30,7 @@ export function useExceptionCounts(
       try {
         const res = await adapter.callTool("list_exception_requests", { count_only: true });
         if (!cancelled) {
-          setToDecide(res.isError ? 0 : ((res.structuredContent?.["waiting"] as number | undefined) ?? 0));
+          setToDecide(res.isError ? 0 : ((res.structuredContent?.waiting as number | undefined) ?? 0));
         }
       } catch {
         if (!cancelled) setToDecide(0);
@@ -38,7 +38,7 @@ export function useExceptionCounts(
       try {
         const res = await adapter.callTool("list_lapsed_exceptions", { limit: 1 });
         if (!cancelled) {
-          setLapsed(res.isError ? 0 : ((res.structuredContent?.["total"] as number | undefined) ?? 0));
+          setLapsed(res.isError ? 0 : ((res.structuredContent?.total as number | undefined) ?? 0));
         }
       } catch {
         if (!cancelled) setLapsed(0);

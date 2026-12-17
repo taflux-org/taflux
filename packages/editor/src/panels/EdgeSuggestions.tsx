@@ -216,7 +216,7 @@ export function useSuggestionDecision(adapter: Adapter, onDecided: () => void): 
           setRefusal(serverMessage(set, t("es.failed")));
           return;
         }
-        if (set.structuredContent?.["exists"] !== true) {
+        if (set.structuredContent?.exists !== true) {
           const confirmed = await adapter.callTool("settle_relation", { ...edge, decision: "confirm" });
           if (confirmed.isError) {
             setRefusal(serverMessage(confirmed, t("es.failed")));
@@ -247,7 +247,7 @@ export function useSuggestionDecision(adapter: Adapter, onDecided: () => void): 
         // All or nothing (ADR 0087): nothing was written; the lines that
         // would fail are marked with their reason.
         const failedLines =
-          (res.structuredContent?.["failed"] as
+          (res.structuredContent?.failed as
             | { from_section_id: string; to_section_id: string; rel: string; reason: string; params?: Record<string, string | number>; message: string }[]
             | undefined) ?? [];
         const marks: Record<string, string> = {};

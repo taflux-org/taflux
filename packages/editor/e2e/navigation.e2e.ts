@@ -368,7 +368,7 @@ test("«Save» stores the text, then takes the step", async ({ page }) => {
     .click();
   await expect(page).toHaveURL(/#\/list\/all$/);
   const body = await page.evaluate(
-    () => window.__calls.find((c) => c.name === "write_section")?.args["body"],
+    () => window.__calls.find((c) => c.name === "write_section")?.args.body,
   );
   expect(String(body)).toContain("Entwurf.");
 });
