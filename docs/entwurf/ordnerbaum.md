@@ -279,9 +279,18 @@ Schritte, je mit den fünf Prüfungen:
    Einstellungen ändern sich erst mit Schritt 3, weil sie dort heute aus
    `list_bundles` kommen.
 2. `FolderTreeView` bauen; das Filter-Panel umstellen (§6).
-3. Einstellungen → Bundles umstellen. Die Tests in `m4-panels.test.tsx`
-   und `folder-tree.test.tsx`, die Zeilen über `getByRole("button")`
-   suchen, werden auf `treeitem` umgeschrieben, nicht abgeschwächt.
+3. Einstellungen → Bundles umstellen. Dabei so gebaut:
+   - Die Zahlen kommen aus `directory_overview`, derselben Quelle wie im
+     Filter-Panel. Ist das Verzeichnis noch nicht bereit, steht keine
+     Zahl da. Nach einem Verschieben wartet die Abfrage auf den neuen
+     Commit (`fresh`).
+   - Zugeklappte Äste hängt Ark nicht in die Seite ein (`lazyMount`,
+     `unmountOnExit`): Bei tausend Ordnern stehen nur die offenen da.
+   - Das Menü «…» steht neben der Zeile, nicht in ihr. So erreichen seine
+     Klicks und Tasten den Baum nicht.
+   - Beim Filtern ist offen nur der Weg zum obersten Treffer jedes Zweigs.
+   Bestehende Tests warten nach einem Klick, bis Ark den Ast geöffnet hat,
+   wie die übrigen Ark-Tests; keine Prüfung ist abgeschwächt.
 4. `FolderPicker` bauen; `TargetForm`, `InboxFiling` und `MoveNote`
    umstellen.
 5. **Zurück in den Eingang.** Anforderung des Nutzers: Eine Notiz muss

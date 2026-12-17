@@ -271,3 +271,100 @@ describe("moving notes in the tree", () => {
     expect(made.calls.filter((c) => c.name === "move_notes").every((c) => c.args.dry_run === true)).toBe(true);
   });
 });
+
+describe("the bundle tree on the common folder tree (docs/entwurf/ordnerbaum.md#tfx-5d6dabb)", () => {
+  function settingsTree() {
+    const opened: string[] = [];
+    const made = fakeAdapter((name) => {
+      if (name === "list_bundles") {
+        return {
+          structuredContent: {
+            admin: false,
+            bundles: [
+              {
+                path: "wissen",
+                bundle_id: "bnd_000001",
+                readers: ["everyone"],
+                readers_declared: true,
+                depth: 1,
+                may_change: true,
+                notes: 3,
+                notes_in_subtree: 5,
+              },
+            ],
+            plain_folders: ["wissen/a", "wissen/inbox"],
+          },
+        };
+      }
+      if (name === "directory_overview") {
+        return {
+          structuredContent: {
+            folders: [
+              { folder: "wissen", notes: 1 },
+              { folder: "wissen/a", notes: 2 },
+              { folder: "wissen/inbox", notes: 2 },
+            ],
+          },
+        };
+      }
+      if (name === "list_notes") {
+        return {
+          structuredContent: {
+            notes: [
+              { file: "wissen/eins.md", title: "Eins" },
+              { file: "wissen/a/zwei.md", title: "Zwei" },
+            ],
+          },
+        };
+      }
+      return { structuredContent: {} };
+    });
+    render(
+      <BundleTree
+        adapter={made.adapter}
+        onOpen={(f) => opened.push(f)}
+        onMutated={() => {}}
+        onToast={() => {}}
+        reloadKey={0}
+      />,
+    );
+    return { ...made, opened };
+  }
+
+  it("counts the readable notes in a folder and below it, the inbox left out, as the search panel does", async () => {
+    settingsTree();
+    const row = (await screen.findByText("wissen")).closest(".ftv-row") as HTMLElement;
+    // 1 in «wissen» and 2 in «wissen/a»; the 2 in the inbox are not counted.
+    await waitFor(() => expect(row.querySelector(".ns-count")?.textContent).toBe("3"));
+  });
+
+  it("on a note Space ticks it and Enter opens it; the context-menu key opens a row's «…», which Tab does not reach", async () => {
+    const { opened } = settingsTree();
+    fireEvent.click(await screen.findByRole("button", { name: "Open “wissen”" }));
+    const box = (await screen.findByRole("checkbox", { name: "Select “Eins”" })) as HTMLInputElement;
+    const note = box.closest('[data-part="item"]') as HTMLElement;
+    fireEvent.keyDown(note, { key: " " });
+    await waitFor(() => expect(box.checked).toBe(true));
+    expect(screen.getByRole("region", { name: "Selected notes" }).textContent).toContain("1 note selected");
+    fireEvent.keyDown(note, { key: "Enter" });
+    expect(opened).toEqual(["wissen/eins.md"]);
+
+    const trigger = screen.getByRole("button", { name: "Actions for “wissen”" });
+    expect(trigger.getAttribute("tabindex")).toBe("-1");
+    const control = screen.getByText("wissen").closest('[data-part="branch-control"]') as HTMLElement;
+    fireEvent.keyDown(control, { key: "ContextMenu" });
+    expect(await screen.findByRole("menuitem", { name: "New subfolder…" })).toBeTruthy();
+  });
+
+  it("the filter looks at the whole path; a hit below another stays closed under it", async () => {
+    settingsTree();
+    await screen.findByText("wissen");
+    fireEvent.change(screen.getByLabelText("Filter folders"), { target: { value: "wissen" } });
+    // «wissen/a» holds the word too, but only in «wissen»: the top hit is
+    // shown closed, so a word that stands in a whole branch does not open it.
+    await waitFor(() => expect(screen.getAllByText("wissen", { selector: "mark" })).toHaveLength(1));
+    expect(screen.queryByText("a")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Open “wissen”" }));
+    expect(await screen.findByText("a")).toBeTruthy();
+  });
+});

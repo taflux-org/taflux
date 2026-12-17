@@ -245,23 +245,9 @@ export function matchFolderPath(path: string, query: string): PathMatch | null {
     .split(/\s+/)
     .filter((w) => w !== "");
   const hay = path.toLocaleLowerCase();
-  const found: [number, number][] = [];
-  let atNameStart = false;
-  for (const w of words) {
-    let at = hay.indexOf(w);
-    if (at < 0) return null;
-    for (; at >= 0; at = hay.indexOf(w, at + 1)) {
-      found.push([at, at + w.length]);
-      if (at === 0 || hay[at - 1] === "/") atNameStart = true;
-    }
-  }
-  found.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  const ranges: [number, number][] = [];
-  for (const r of found) {
-    const last = ranges.at(-1);
-    if (last && r[0] <= last[1]) last[1] = Math.max(last[1], r[1]);
-    else ranges.push([r[0], r[1]]);
-  }
+  if (!words.every((w) => hay.includes(w))) return null;
+  const ranges = wordRanges(path, query);
+  const atNameStart = ranges.some(([from]) => from === 0 || hay[from - 1] === "/");
   return { ranges, atNameStart };
 }
 
@@ -292,13 +278,29 @@ export function rankFolderPaths<T>(
   return { hits: all.slice(0, limit), more: Math.max(0, all.length - limit) };
 }
 
-/** The part of `name` the filter matched, for highlighting. */
-export function matchOf(name: string, filter: string): [string, string, string] | null {
-  const q = filter.trim().toLowerCase();
-  if (q === "") return null;
-  const at = name.toLowerCase().indexOf(q);
-  if (at < 0) return null;
-  return [name.slice(0, at), name.slice(at, at + q.length), name.slice(at + q.length)];
+/**
+ * Where any word of a search stands in a text, for highlighting a name
+ * (the hit itself is decided by `matchFolderPath` over the whole path):
+ * start and end of each, sorted, overlaps joined.
+ */
+export function wordRanges(text: string, query: string): [number, number][] {
+  const words = query
+    .toLocaleLowerCase()
+    .split(/\s+/)
+    .filter((w) => w !== "");
+  const hay = text.toLocaleLowerCase();
+  const found: [number, number][] = [];
+  for (const w of words) {
+    for (let at = hay.indexOf(w); at >= 0; at = hay.indexOf(w, at + 1)) found.push([at, at + w.length]);
+  }
+  found.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const ranges: [number, number][] = [];
+  for (const r of found) {
+    const last = ranges.at(-1);
+    if (last && r[0] <= last[1]) last[1] = Math.max(last[1], r[1]);
+    else ranges.push([r[0], r[1]]);
+  }
+  return ranges;
 }
 
 export interface Move {

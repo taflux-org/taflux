@@ -295,6 +295,14 @@ describe("settings offer only what exists", () => {
     const { adapter, calls } = appAdapter();
     render(<App adapter={withFindSections(adapter)} initialLocale="de-CH" />);
     fireEvent.click(await screen.findByRole("button", { name: "Einstellungen" }));
+    // The first page of the settings reads its counts (`directory_overview`,
+    // ADR 0093), which the reference adapter answers by reading notes,
+    // vocabulary and review list. Counting starts once those reads are
+    // done, so it holds what «Rollen je Bundle» does and nothing before.
+    for (let seen = -1; seen !== calls.length; ) {
+      seen = calls.length;
+      await new Promise((r) => setTimeout(r, 50));
+    }
     const before = calls.length;
     fireEvent.click(screen.getByRole("button", { name: "Rollen je Bundle" }));
     await screen.findByText("readers – dürfen lesen");
