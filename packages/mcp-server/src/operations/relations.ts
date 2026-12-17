@@ -69,6 +69,7 @@ import { resolveRef, type ResolutionStage } from "../ref-resolver.js";
 import type { IndexPort } from "@taflux/knowledge-store";
 import { parseForWrite, readNote, type NoteView } from "./notes.js";
 import { finalizeWrite, loadVocabulary } from "./write-path.js";
+import { mark } from "../timing.js";
 
 /**
  * Relation operations: `set_relation`, `delete_relation`, `list_relations`.
@@ -140,7 +141,9 @@ export async function setRelationOp(
   },
 ): Promise<RelationWriteResult> {
   const vocab = await loadVocabulary(fs);
+  mark("vocabulary");
   const bundles = await loadBundleMap(fs);
+  mark("bundle-map");
   // Checked first: a refused note should not cost a target lookup.
   const note =
     args.note === undefined ? undefined : normalizeEdgeNote(args.note);
@@ -219,8 +222,10 @@ export async function setRelationOp(
       { reason: "reference_invalid", params: { target: String(args.target) } },
     );
   }
+  mark("parse-target");
   // Resolve where the far end lives; the stored form is the bundle id.
   const resolved = await resolveRef({ fs, bundles, index }, parsed);
+  mark("resolve-target");
   const targetFile = resolved.file ?? parsed.file;
   const targetBundle = parsed.bundleId
     ? bundles.byId(parsed.bundleId)
@@ -241,6 +246,7 @@ export async function setRelationOp(
   // An edge may point into any bundle (ADR 0017). Whoever sets it must read
   // both ends, which the reader circle checks before this runs (ADR 0010).
   await assertTargetExists(fs, resolved, ref);
+  mark("target-exists");
   if (targetFile) {
     await assertPairConsistent(
       fs,
@@ -255,11 +261,13 @@ export async function setRelationOp(
     );
   }
 
+  mark("pair-consistent");
   const { doc, note: current } = await loadForRelationWrite(
     fs,
     args.file,
     args.section_id,
   );
+  mark("load-note");
   const state = getSectionState(current, args.section_id);
   if (!state) {
     throw new WriteRuleError(`section "${args.section_id}" has no state line`, {
@@ -307,6 +315,7 @@ export async function setRelationOp(
     );
   }
   await assertProposerMayConfirm(fs, actor, args.file);
+  mark("scope-and-roles");
   const to = formatTo(ref, args.file);
   // Any edge of this type to this target, also a removal wish: setting it
   // again writes nothing (ADR 0048, point 2). Confirming a proposal and
@@ -340,6 +349,7 @@ export async function setRelationOp(
   assertProposalRoom(actor, state.edges);
   // ADR 0048, point 5: a person rejected this edge for these two texts.
   const far = targetFile ? await farEnd(fs, { bundles, index }, ref) : undefined;
+  mark("far-end");
   const own = fingerprintIn(doc, current, args.section_id);
   const rejected = rejectedFor(state.rejected_edges, canonicalRel, to, {
     s: own,
@@ -431,6 +441,7 @@ async function writeEdgeChange(
   const extras = await store.extras(w.file, vocab, bundles, actor, {
     ...(w.settling ? { settling: true } : {}),
   });
+  mark("extras");
 
   const { commit } = await finalizeWrite(
     fs,

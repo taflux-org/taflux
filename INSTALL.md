@@ -178,6 +178,18 @@ zuerst den Vektorindex. Zwei Einstellungen bestimmen, wie weit:
 
 Beide Werte sind Schätzungen. Höher heisst: vollständiger, aber langsamer.
 
+### Wohin die Zeit eines Aufrufs geht
+
+`TAFLUX_TIMING` nennt Werkzeuge, deren Aufrufe der Server mit ihren
+Teilschritten ins Log schreibt, eine Zeile je Aufruf; mehrere durch Kommas
+getrennt, oder `all` für alle. Ohne die Variable schreibt er nichts. Beispiel:
+
+```
+[taflux] timing set_relation 182 ms: lock 4 · authorize 2 · … · derived-files 43 · write-files 11 · commit 51
+```
+
+Jede Zahl ist die Zeit seit der vorigen Marke (ADR 0074).
+
 Die Tests brauchen PostgreSQL und scheitern ohne: [TEST.md](TEST.md).
 Sichern und Wiederherstellen im Compose-Betrieb:
 [docs/betrieb-container.md §5](docs/betrieb-container.md#5-sichern-und-wiederherstellen).

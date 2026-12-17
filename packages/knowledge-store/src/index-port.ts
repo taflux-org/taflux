@@ -261,9 +261,11 @@ export interface IndexPort {
 
   /**
    * Where a section id lives now. Without it, the resolver reports references
-   * as dangling rather than guessing.
+   * as dangling rather than guessing. With `bundleId` (an address across
+   * files carries it), only in that bundle, and only its partitions are read
+   * (ADR 0074).
    */
-  lookupSection?(sectionId: string): Promise<SectionLocation | undefined>;
+  lookupSection?(sectionId: string, bundleId?: string): Promise<SectionLocation | undefined>;
 
   /**
    * The highest classification a text or a set of section ids touches.

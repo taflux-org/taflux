@@ -33,14 +33,9 @@ Decided in [ADR 0071](docs/adr/0071-search-table-partitioned-by-reader-circle.md
 
 ### 2. Edge lookups without reading every partition
 
-Two slow places at 1 000 bundles, measured again after step 1:
-
-- The other ends of the edges of the hits cost about 0.4 s per search,
-  because the table `edges` does not know where the other end lies.
-- Creating an edge into another bundle (`set_relation`) takes 1.4 s. The
-  lookup of the target section reads all partitions (0.2 s); fix: look it
-  up in the section directory first, then read only its partition. About
-  1 s is still unexplained.
+Decided in [ADR 0074](docs/adr/0074-edge-ends-and-section-lookups-read-only-their-partitions.md).
+Open: about 1 s of `set_relation` at 1 000 bundles is still unexplained; the
+timing log (`TAFLUX_TIMING`) makes a measurement at that size attributable.
 
 ### 3. Cloud endpoint on a host of its own
 
@@ -123,6 +118,17 @@ First measure without a time limit.
 - **Very common words in BM25:** a word in nearly every section costs
   140 ms at 800 000 readable sections. Document in the operations handbook
   whether stop words (`TAFLUX_FTS_STOPWORDS`) catch such words.
+- **Waiting after one's own write in the editor:** after setting an edge,
+  two `find_sections` and one `directory_overview` took 1.5 to 2.2 s each in
+  the demo «Ingenieurbüro» (timing log, ADR 0074). They ask with `fresh` and
+  wait until the index service has read the new commit (up to 5 s). Find out
+  where those seconds go (the pass, or the waiting) and whether the editor
+  needs to wait for all three.
+- **Similar sections in the panel «Zusammenhang»:** `RelationsPanel.tsx` asks
+  `search_knowledge`, the agents' search with reranker: 2.4 to 4.6 s per
+  opened section in the demo. The editor's own search goes without the
+  reranker (ADR 0045); check whether this list should too, and whether the
+  call is a delivery that belongs in the log of deliveries (ADR 0040).
 - **Word beginnings in the word search:** a search word of 5 letters or
   more also finds the words that begin with it, through pg_search
   `fuzzy(0, t)`, weighted lower than an exact hit. «absturz» then finds

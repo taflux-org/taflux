@@ -161,6 +161,7 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0071](0071-search-table-partitioned-by-reader-circle.md) | The search table is partitioned by reader circle, not by bundle | Accepted |
 | [0072](0072-narrowed-search-index-first-exact-up-to-a-limit.md) | A search narrowed to folders asks the vector index first, compares one by one up to a limit, and says when it did not; agents may name up to five folders | Accepted |
 | [0073](0073-word-search-reads-the-note-title.md) | The word search reads the title of the note too, at a lower weight than the section's own title | Accepted |
+| [0074](0074-edge-ends-and-section-lookups-read-only-their-partitions.md) | Edge ends and section lookups read only their partitions | Accepted |
 
 ## Quellen zur Form
 

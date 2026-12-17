@@ -42,6 +42,7 @@ export {
 } from "./tools/context.js";
 
 import { attributionFor, runAttributed } from "./attribution.js";
+import { mark, runTimed } from "./timing.js";
 /**
  * Registers the tools this endpoint offers. Which tools that are is decided
  * solely by the capability table in tool-registry.ts.
@@ -68,7 +69,10 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         // (fs-adapter.ts, `withWriteScope`).
         const git = ctx.git;
         const isCommitted = git?.isCommitted ? (rel: string) => git.isCommitted!(rel) : undefined;
-        return await lock.run(() => withWriteScope(isCommitted, () => h(...a)));
+        return await lock.run(() => {
+          mark("lock");
+          return withWriteScope(isCommitted, () => h(...a));
+        });
       } catch (err) {
         // Only the lock's own refusal is turned into a tool result here;
         // anything else keeps the path it had before the lock existed.
@@ -98,6 +102,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           actor: ctx.actor,
         });
         const decision = authorize(input);
+        mark("authorize");
         if (!decision.allow) return fail(refusalError(decision));
       } catch (err) {
         // A broken manifest tree makes the decision impossible: refuse, as
@@ -178,6 +183,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       const person = ctx.person;
       if (!person) return h(...a);
       const attribution = await attributionFor(ctx.fs, person);
+      mark("attribution");
       const result = await runAttributed(attribution, () => h(...a));
       const failed = (result as { isError?: boolean } | undefined)?.isError;
       if (writes && !failed && attribution.auditPerson === "changes") {
@@ -223,13 +229,17 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       ? serialised(checked)
       : (...a: unknown[]) =>
           withBundleMapOnce(() => (checked as (...x: unknown[]) => Promise<unknown>)(...a));
+    // Where the time of a call goes, if TAFLUX_TIMING names the tool
+    // (timing.ts).
+    const timed = (...a: unknown[]) =>
+      runTimed(name, () => (guarded as (...x: unknown[]) => Promise<unknown>)(...a));
     return (
       server.registerTool as unknown as (
         n: string,
         s: unknown,
         h: unknown,
       ) => unknown
-    )(name, withMeta, guarded);
+    )(name, withMeta, timed);
   }) as unknown as typeof server.registerTool;
 
   registerNoteTools(reg, ctx);
