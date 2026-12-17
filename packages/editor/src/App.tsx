@@ -843,7 +843,7 @@ function Shell(props: {
     // Asked again after every reload, and when the run grows.
   }, [adapter, listReload, runItemsKey, reviewSince]);
   const reviewWaits = (key: string): boolean =>
-    !runCheck || !runCheck.asked.has(key) || runCheck.still.has(key);
+    !runCheck?.asked.has(key) || runCheck.still.has(key);
   const quarantineOpen = useMemo(
     () => new Set(quarantine.map(quarantineKey)),
     [quarantine],
@@ -947,7 +947,7 @@ function Shell(props: {
   // the run have left the list, so an offset would skip as many.
   const extendingRun = useRef<string | null>(null);
   useEffect(() => {
-    if (!session || session.kind !== "review" || sessionPos < 0) return;
+    if (session?.kind !== "review" || sessionPos < 0) return;
     if (sessionPos < session.items.length - 1) return;
     const mark = `${session.items.length}:${session.items[0] ?? ""}`;
     if (extendingRun.current === mark) return;
@@ -1437,7 +1437,7 @@ function Shell(props: {
   const hitIndex = ((): number => {
     if (!hits) return 0;
     const at = hits.indexOf(hitAt ?? sel?.id ?? "");
-    return at >= 0 ? at : 0;
+    return Math.max(at, 0);
   })();
   /**
    * Brings a section into view and marks it briefly, so the eye finds where
@@ -2156,8 +2156,7 @@ function Shell(props: {
           </div>
         </main>
       ) : (
-        <>
-          {page === "list" ? (
+        page === "list" ? (
             <div className="workbody results">
               {endNote && (
                 <p className="endnote" role="status" data-testid="run-end">
@@ -2239,8 +2238,7 @@ function Shell(props: {
                 {renderDetail()}
               </LeaveGuardProvider>
             </div>
-          )}
-        </>
+          )
       )}
 
       {/* A dismissible reminder instead of a permanent header badge. */}

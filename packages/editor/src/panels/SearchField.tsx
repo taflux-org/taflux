@@ -637,6 +637,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
                           it.kind !== "sug" ? null : (
                             <button
                               type="button"
+                              // biome-ignore lint/suspicious/noArrayIndexKey: the options are addressed by position (optionId(i), aria-activedescendant); the key follows the same position.
                               key={`s${i}`}
                               id={optionId(i)}
                               role="option"
@@ -680,6 +681,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
                           it.kind !== "res" ? null : (
                             <button
                               type="button"
+                              // biome-ignore lint/suspicious/noArrayIndexKey: the options are addressed by position (optionId(i), aria-activedescendant); the key follows the same position.
                               key={`r${i}`}
                               id={optionId(i)}
                               role="option"

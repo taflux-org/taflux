@@ -268,7 +268,10 @@ export async function listReviewQueueOp(
   const nsOf = new Map<string, string | null>();
   const add = (rel: string, id: string, f: ReviewFacts): void => {
     let ns = nsOf.get(rel);
-    if (ns === undefined) nsOf.set(rel, (ns = bundles.bundlePathOf(rel)));
+    if (ns === undefined) {
+      ns = bundles.bundlePathOf(rel);
+      nsOf.set(rel, ns);
+    }
     const item = reviewItemOf(rel, id, f, ns, args.since, surfaced);
     if (item === "withheld") withheld++;
     else if (item) items.push(item);

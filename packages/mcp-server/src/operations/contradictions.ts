@@ -127,7 +127,7 @@ export async function openContradictions(
   if (!contra) return [];
   const self = await store.get(file);
   const state = self.note.sections.find((s) => s.id === sectionId);
-  if (!state || state.validity !== "current") return [];
+  if (state?.validity !== "current") return [];
 
   const out: OpenContradiction[] = [];
   const titleOf = async (f: string, id: string): Promise<string | undefined> =>

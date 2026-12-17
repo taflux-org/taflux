@@ -93,9 +93,9 @@ function scan(check: (line: string, push: (what: string) => void) => void): Find
   for (const f of code) {
     readFileSync(f, "utf8")
       .split("\n")
-      .forEach((line, i) =>
-        check(line, (what) => out.push({ file: relative(ROOT, f), line: i + 1, what })),
-      );
+      .forEach((line, i) => {
+        check(line, (what) => out.push({ file: relative(ROOT, f), line: i + 1, what }));
+      });
   }
   return out;
 }

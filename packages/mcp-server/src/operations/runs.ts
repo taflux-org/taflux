@@ -62,7 +62,7 @@ async function commitRun(
   fs: FileSystemPort,
   git: GitPort,
   author: GitAuthor,
-  index: IndexPort | undefined,
+  _index: IndexPort | undefined,
   file: string,
   doc: ParsedDocument,
   previous: NoteState,

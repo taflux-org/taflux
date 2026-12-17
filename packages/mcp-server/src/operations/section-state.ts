@@ -453,7 +453,7 @@ export async function freeSectionOp(
   fs: FileSystemPort,
   git: GitPort,
   author: GitAuthor,
-  index: IndexPort | undefined,
+  _index: IndexPort | undefined,
   actor: Actor,
   args: { file: string; section_id: string },
 ): Promise<SetStateResult> {
@@ -511,7 +511,7 @@ export async function requestReviewOp(
   fs: FileSystemPort,
   git: GitPort,
   author: GitAuthor,
-  index: IndexPort | undefined,
+  _index: IndexPort | undefined,
   actor: Actor,
   args: { file: string; section_id: string },
 ): Promise<SetStateResult> {
@@ -609,7 +609,7 @@ export async function adoptUnaddressedSectionsOp(
   fs: FileSystemPort,
   git: GitPort,
   author: GitAuthor,
-  index: IndexPort | undefined,
+  _index: IndexPort | undefined,
   actor: Actor,
   args: { file: string },
 ): Promise<AdoptResult> {
@@ -691,7 +691,7 @@ export async function setSectionStateOp(
   fs: FileSystemPort,
   git: GitPort,
   author: GitAuthor,
-  index: IndexPort | undefined,
+  _index: IndexPort | undefined,
   actor: Actor,
   args: SetStateArgs,
   embedder?: EmbedderPort,

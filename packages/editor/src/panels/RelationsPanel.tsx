@@ -306,7 +306,7 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
   function removesAtOnce(r: RelationView): boolean {
     if (r.state === "proposed") return true;
     const there = lookup?.(r.file);
-    return there !== undefined && there.mayConfirm && there.signedIn;
+    return there?.mayConfirm === true && there.signedIn === true;
   }
 
   async function removeIncoming(r: RelationView): Promise<void> {
@@ -326,7 +326,7 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
       await grantRemoval(
         res,
         { file: r.file, sectionId: r.section_id, rel: r.rel },
-        there !== undefined && there.mayConfirm && there.signedIn,
+        there?.mayConfirm === true && there.signedIn === true,
       );
       await reload();
       props.onMutated();

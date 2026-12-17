@@ -490,15 +490,14 @@ export function extractMentions(
   };
 
   const linkRe = /\]\(\s*([^)\s]*#?sec-[0-9a-f]{6,})\s*\)/g;
-  let m: RegExpExecArray | null;
-  while ((m = linkRe.exec(body)) !== null) {
+  for (const m of body.matchAll(linkRe)) {
     const raw = m[1]!;
     if (raw.includes("#") || isBundleRef(raw)) add(raw);
   }
 
   // Bare jump-marks, but never the `{#sec-…}` heading-attribute spelling.
   const bareRe = /(^|[^{\w/])(#sec-[0-9a-f]{6,})/g;
-  while ((m = bareRe.exec(body)) !== null) add(m[2]!);
+  for (const m of body.matchAll(bareRe)) add(m[2]!);
 
   return refs;
 }

@@ -580,7 +580,7 @@ async function writeEdgeChange(
   fs: FileSystemPort,
   git: GitPort,
   author: GitAuthor,
-  index: IndexPort | undefined,
+  _index: IndexPort | undefined,
   vocab: Awaited<ReturnType<typeof loadVocabulary>>,
   bundles: Awaited<ReturnType<typeof loadBundleMap>>,
   actor: Actor,

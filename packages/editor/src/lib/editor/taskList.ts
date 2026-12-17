@@ -40,8 +40,7 @@ function taskAt(state: EditorState): { node: PMNode; pos: number } | null {
 function toggleAt(state: EditorState, pos: number): Transaction | null {
   const node = state.doc.nodeAt(pos);
   if (
-    !node ||
-    node.type.name !== "list_item" ||
+    node?.type.name !== "list_item" ||
     node.attrs.checked == null
   ) {
     return null;
@@ -192,7 +191,7 @@ class ListItemView implements NodeView {
     if (m.type === "selection") return false;
     // Our own attribute changes and anything inside the checkbox.
     if (m.target === this.dom && m.type === "attributes") return true;
-    return Boolean(this.boxWrap && this.boxWrap.contains(m.target));
+    return Boolean(this.boxWrap?.contains(m.target));
   }
 }
 

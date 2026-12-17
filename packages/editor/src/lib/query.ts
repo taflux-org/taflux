@@ -162,7 +162,12 @@ export function parseQuery(q: string): ParsedQuery {
       const k = normalizeKey(w.slice(0, i));
       const raw = w.slice(i + 1);
       if (isFilterKey(k) && raw !== "") {
-        (filters[k] ??= []).push(normalizeValue(k, raw));
+        let values = filters[k];
+        if (!values) {
+          values = [];
+          filters[k] = values;
+        }
+        values.push(normalizeValue(k, raw));
         continue;
       }
     }

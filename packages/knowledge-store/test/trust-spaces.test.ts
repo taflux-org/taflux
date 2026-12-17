@@ -220,7 +220,7 @@ describe("the curated policy document", () => {
 
   it("orders most closed first even when authored the other way round", () => {
     const reversed = POLICY_DOC.replace(
-      /  - name: local\n    max_classification: secret\n    description:[^\n]*\n/,
+      / {2}- name: local\n {4}max_classification: secret\n {4}description:[^\n]*\n/,
       "",
     ).replace(
       "---\n\n## Trust spaces",

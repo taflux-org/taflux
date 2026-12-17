@@ -283,7 +283,7 @@ function withExceptionsThatHold(
   if (!s.edges?.some((e) => e.approval !== undefined)) return s;
   const edges = s.edges.flatMap((e): Edge[] => {
     if (e.approval === undefined) return [e];
-    if (!holds || !holds(file, s.id, e)) return [];
+    if (!holds?.(file, s.id, e)) return [];
     const { approval: _block, ...rest } = e;
     void _block;
     return [rest];
@@ -314,7 +314,7 @@ function withoutJudgements(
       const { confirmation: _block, ...rest } = e;
       void _block;
       if (e.state !== "confirmed") return rest;
-      return holds && holds(file, s.id, e) ? rest : { ...rest, state: "proposed" };
+      return holds?.(file, s.id, e) ? rest : { ...rest, state: "proposed" };
     });
   }
   return copy;

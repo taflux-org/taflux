@@ -178,6 +178,7 @@ function table(node: Table, key: number): ReactNode {
           <thead>
             <tr>
               {head.children.map((cell, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: a table cell or row is identified by its position.
                 <th key={i} style={style(i)}>
                   {inline(cell.children)}
                 </th>
@@ -188,8 +189,10 @@ function table(node: Table, key: number): ReactNode {
         {rows.length > 0 && (
           <tbody>
             {rows.map((row, r) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: a table cell or row is identified by its position.
               <tr key={r}>
                 {row.children.map((cell, i) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: a table cell or row is identified by its position.
                   <td key={i} style={style(i)}>
                     {inline(cell.children)}
                   </td>

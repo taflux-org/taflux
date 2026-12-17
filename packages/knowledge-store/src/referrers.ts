@@ -68,7 +68,7 @@ export function collectOutgoingReferences(
     for (const state of note.state.sections) {
       for (const e of state.edges ?? []) {
         const ref = refOfEdge(e, note.file);
-        if (!ref || !ref.bundleId) continue;
+        if (!ref?.bundleId) continue;
         const targetNs = bundleIdOf(ref.bundleId)?.path ?? null;
         // Edges within this bundle are answered by the index.
         if (targetNs !== null && normalizeBundlePath(targetNs) === ns) continue;

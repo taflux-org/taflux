@@ -995,7 +995,10 @@ async function precedenceOf(
   ): void => {
     if (!ids.has(id)) return;
     let m = byId.get(id);
-    if (!m) byId.set(id, (m = new Map()));
+    if (!m) {
+      m = new Map();
+      byId.set(id, m);
+    }
     const line = m.get(kind);
     if (line) line.others.push(other);
     else m.set(kind, { kind, others: [other] });

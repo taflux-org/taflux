@@ -63,11 +63,11 @@ function grid(doc: PMNode): string[][] {
       node.type.name === "table_row"
     ) {
       const row: string[] = [];
-      node.forEach((cell) =>
+      node.forEach((cell) => {
         row.push(
           (node.type.name === "table_header_row" ? "#" : "") + cell.textContent,
-        ),
-      );
+        );
+      });
       out.push(row);
       return false;
     }

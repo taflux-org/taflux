@@ -42,7 +42,7 @@ export async function setNoteTitleOp(
   fs: FileSystemPort,
   git: GitPort,
   author: GitAuthor,
-  index: IndexPort | undefined,
+  _index: IndexPort | undefined,
   actor: Actor,
   args: {
     file: string;

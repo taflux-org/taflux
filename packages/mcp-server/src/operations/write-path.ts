@@ -210,7 +210,7 @@ export async function stampLastChange(
 
 /** `generated.by` for a write (OKF §7 actor convention). */
 export async function generatedActorFor(
-  fs: FileSystemPort,
+  _fs: FileSystemPort,
   meta: Pick<WriteMeta, "actor" | "generatedBy">,
 ): Promise<string> {
   if (meta.generatedBy) return meta.generatedBy;

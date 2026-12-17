@@ -136,7 +136,11 @@ export async function listSuggestionsOp(
   const counts: SuggestionList["counts"] = {};
   for (const l of lines) {
     if (l.kind !== "settled" || l.at < since) continue;
-    const c = (counts[l.rel] ??= { accepted: 0, rejected: 0 });
+    let c = counts[l.rel];
+    if (!c) {
+      c = { accepted: 0, rejected: 0 };
+      counts[l.rel] = c;
+    }
     c[l.outcome] += 1;
   }
   const base = { configured: true, days: policy.list_days, counts };

@@ -307,7 +307,7 @@ export function createIndexerService(opts: ServiceOptions): RunningService {
       res.json(
         await indexer.classify({
           ...(text !== undefined ? { text } : {}),
-          ...(ids && ids.length ? { section_ids: ids } : {}),
+          ...(ids?.length ? { section_ids: ids } : {}),
         }),
       );
     } catch {

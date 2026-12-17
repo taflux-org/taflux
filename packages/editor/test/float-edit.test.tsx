@@ -126,7 +126,7 @@ function renderNote(wrap?: (children: ReactNode) => ReactNode) {
       onToast={() => {}}
     />
   );
-  render(<>{wrap ? wrap(panel) : panel}</>);
+  render(wrap ? wrap(panel) : panel);
   return { focused };
 }
 

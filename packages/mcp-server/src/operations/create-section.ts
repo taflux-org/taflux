@@ -147,7 +147,7 @@ function withinOwnArea(
   candidateFile: string,
 ): boolean {
   const own = bundles.bundleOf(newFile);
-  if (!own || own.readers.length !== 1 || !isPersonEntry(own.readers[0]!)) {
+  if (own?.readers.length !== 1 || !isPersonEntry(own.readers[0]!)) {
     return true;
   }
   return bundles.bundleOf(candidateFile)?.bundle_id === own.bundle_id;

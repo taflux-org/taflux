@@ -217,6 +217,7 @@ export function reopenSection(
   // silence, so it is stamped at least 1 s after the confirmation.
   let at = args.at;
   const last = (prev.verified ?? []).reduce(
+    // biome-ignore lint/complexity/useMathMinMax: `at` is an ISO timestamp as text; Math.max would turn both into NaN and lose the latest confirmation.
     (m, v) => (v.at > m ? v.at : m),
     "",
   );

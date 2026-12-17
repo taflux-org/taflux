@@ -349,7 +349,7 @@ export function registerClassifyRoute(
         // builds a closed index for this.
         const answer = await indexer.classify({
           ...(text !== undefined ? { text } : {}),
-          ...(ids && ids.length ? { section_ids: ids } : {}),
+          ...(ids?.length ? { section_ids: ids } : {}),
         });
         res.json(answer ?? closed);
       } catch {
