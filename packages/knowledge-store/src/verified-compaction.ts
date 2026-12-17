@@ -1,5 +1,5 @@
-import type { NoteState, SectionState, VerifiedEntry } from "./types.js";
 import { isHumanActor, isProcessActor } from "./actor-kinds.js";
+import type { NoteState, SectionState, VerifiedEntry } from "./types.js";
 
 /**
  * Which entries of a section's `verified` list stay in the header
@@ -27,9 +27,7 @@ import { isHumanActor, isProcessActor } from "./actor-kinds.js";
  */
 export const NEWEST_HUMAN_KEPT = 5;
 
-export function compactVerified(
-  entries: readonly VerifiedEntry[],
-): VerifiedEntry[] {
+export function compactVerified(entries: readonly VerifiedEntry[]): VerifiedEntry[] {
   const ms = entries.map((e) => instantMs(e.at));
   // Newest first; equal instants: the later position is newer.
   const newestFirst = (idx: number[]): number[] =>
@@ -37,9 +35,7 @@ export function compactVerified(
     [...idx].sort((a, b) => ms[b]! - ms[a]! || b - a);
 
   const keep = new Set<number>();
-  const humans = newestFirst(
-    entries.flatMap((e, i) => (isHumanActor(e.by) ? [i] : [])),
-  );
+  const humans = newestFirst(entries.flatMap((e, i) => (isHumanActor(e.by) ? [i] : [])));
   const seen = new Set<string>();
   for (const i of humans) {
     // biome-ignore lint/style/noNonNullAssertion: humans holds positions of entries.
@@ -52,9 +48,7 @@ export function compactVerified(
   const oldestHuman = humans.at(-1);
   if (oldestHuman !== undefined) keep.add(oldestHuman);
 
-  const processes = newestFirst(
-    entries.flatMap((e, i) => (isProcessActor(e.by) ? [i] : [])),
-  );
+  const processes = newestFirst(entries.flatMap((e, i) => (isProcessActor(e.by) ? [i] : [])));
   const newestProcess = processes[0];
   if (newestProcess !== undefined) keep.add(newestProcess);
 

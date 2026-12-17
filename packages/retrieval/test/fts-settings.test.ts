@@ -1,6 +1,5 @@
-import { describe, it, expect } from "vitest";
-
-import { BundleMap, readableBundlesFor, type IndexEntry } from "@taflux/knowledge-store";
+import { BundleMap, type IndexEntry, readableBundlesFor } from "@taflux/knowledge-store";
+import { describe, expect, it } from "vitest";
 
 import { HashingEmbedder } from "../src/index.js";
 import { normalizeFts } from "../src/postgres-index.js";
@@ -39,10 +38,7 @@ const corpus = [
   entry({ section_id: "sec-e", title: "Fluchtwege", body: "Die Länge der Fluchtwege." }),
 ];
 
-async function wordHits(
-  index: Awaited<ReturnType<typeof pgIndex>>,
-  q: string,
-): Promise<string[]> {
+async function wordHits(index: Awaited<ReturnType<typeof pgIndex>>, q: string): Promise<string[]> {
   const { explain } = await index.explainQuery(q, { bundles: UNBUNDLED, rerank: false });
   return explain.candidates
     .filter((c) => c.ftsRank !== undefined)

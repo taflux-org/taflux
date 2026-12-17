@@ -1,21 +1,17 @@
-import { mkdtemp, rm, mkdir, writeFile, readFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { execFileSync } from "node:child_process";
-
-import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import {
   collectOutgoingReferences,
   generateBundleIndex,
+  isWithinPath,
   noteStateOf,
   parseDocument,
   referrerPathFor,
   serializeReferrerRegister,
-  isWithinPath,
 } from "@taflux/knowledge-store";
-
-import { BundleFileSystem } from "../src/fs-adapter.js";
-import { SystemGit } from "../src/git-adapter.js";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   descriptionOfMarkdown,
   isKnowledgePath,
@@ -25,12 +21,9 @@ import {
   regenerateReferrerRegisters,
   titleOfMarkdown,
 } from "../src/bundle-registry.js";
-import {
-  gitBlobHash,
-  summaryParses,
-  summarizeNote,
-  SummaryStore,
-} from "../src/note-summaries.js";
+import { BundleFileSystem } from "../src/fs-adapter.js";
+import { SystemGit } from "../src/git-adapter.js";
+import { gitBlobHash, SummaryStore, summarizeNote, summaryParses } from "../src/note-summaries.js";
 import { copyKgiRepo } from "./helpers.js";
 
 /**
@@ -46,8 +39,7 @@ import { copyKgiRepo } from "./helpers.js";
  *   other 10 000.
  */
 
-const git = (cwd: string, ...args: string[]) =>
-  execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
+const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 
 /** The reference: every note of the repository, parsed. */
 async function reference(root: string) {

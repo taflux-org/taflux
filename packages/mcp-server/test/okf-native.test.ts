@@ -1,34 +1,25 @@
-import { describe, it, expect, beforeEach, afterEach, inject, vi } from "vitest";
-import { cp, mkdtemp, readFile, readdir, rm } from "node:fs/promises";
+import { cp, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, relative, sep } from "node:path";
-
-import {
-  parseDocument,
-  noteStateOf,
-  foldNote,
-  deriveSection,
-  setClock,
-  resetRuntime,
-} from "@taflux/knowledge-store";
-
-import {
-  makeBundle,
-  connectAs,
-  noteText,
-  confirmedBy,
-  REPO_MD,
-  AUTH_OVERVIEW,
-  AUTH_TIMEOUT,
-  type Bundle,
-  CONFIRMER,
-  actorAsPerson,
-} from "./helpers.js";
+import { deriveSection, foldNote, noteStateOf, parseDocument, resetRuntime, setClock } from "@taflux/knowledge-store";
+import { afterEach, beforeEach, describe, expect, inject, it, vi } from "vitest";
+import { main as exportMain } from "../src/bin/export-okf.js";
+import { generateDemo } from "../src/demo/generate.js";
 import { BundleFileSystem } from "../src/fs-adapter.js";
 import { SystemGit } from "../src/git-adapter.js";
 import { processVerifyOp, reviewCycleOp } from "../src/operations/runs.js";
-import { generateDemo } from "../src/demo/generate.js";
-import { main as exportMain } from "../src/bin/export-okf.js";
+import {
+  AUTH_OVERVIEW,
+  AUTH_TIMEOUT,
+  actorAsPerson,
+  type Bundle,
+  CONFIRMER,
+  confirmedBy,
+  connectAs,
+  makeBundle,
+  noteText,
+  REPO_MD,
+} from "./helpers.js";
 
 /**
  * The MCP and CLI halves of the required cases (entwurf §8) whose library
@@ -120,17 +111,9 @@ afterEach(async () => {
   await bundle.cleanup();
 });
 
-async function call(
-  actor: "agent" | "human",
-  name: string,
-  args: Record<string, unknown>,
-): Promise<Result> {
+async function call(actor: "agent" | "human", name: string, args: Record<string, unknown>): Promise<Result> {
   // A person confirms and asks for review (ADR 0014): signed in.
-  const { client, close } = await connectAs(
-    bundle.root,
-    actor,
-    actor === "human" ? { person: CONFIRMER } : {},
-  );
+  const { client, close } = await connectAs(bundle.root, actor, actor === "human" ? { person: CONFIRMER } : {});
   try {
     return (await client.callTool({ name, arguments: args })) as Result;
   } finally {
@@ -146,8 +129,7 @@ async function auth() {
 async function cloudFinds(query: string, sectionId: string): Promise<boolean> {
   const { buildServer } = await import("../src/server.js");
   const { Client } = await import("@modelcontextprotocol/sdk/client/index.js");
-  const { InMemoryTransport } =
-    await import("@modelcontextprotocol/sdk/inMemory.js");
+  const { InMemoryTransport } = await import("@modelcontextprotocol/sdk/inMemory.js");
   const asker = await actorAsPerson(bundle.root, "agent");
   const server = buildServer({
     currentPerson: () => asker,
@@ -192,9 +174,7 @@ describe("Pflichtfall 3 — write_section on a confirmed section (MCP half)", ()
     expect(fold.verified).toBeUndefined();
     // The agent's write records the commit holding the replaced text.
     expect(note.sections[1]!.previous).toMatch(/^[0-9a-f]{40}$/);
-    expect(await cloudFinds("client timeout seconds", "sec-b1e8d4")).toBe(
-      false,
-    );
+    expect(await cloudFinds("client timeout seconds", "sec-b1e8d4")).toBe(false);
   });
 });
 
@@ -227,15 +207,9 @@ describe("Pflichtfall 7 — the rolling cycle (MCP half)", () => {
     setClock(new Date("2026-09-01T00:00:00Z"));
     const fs = new BundleFileSystem(bundle.root);
     const git = new SystemGit(bundle.root);
-    const r = await reviewCycleOp(
-      fs,
-      git,
-      { name: "t", email: "t@t" },
-      undefined,
-      {
-        cap: 1,
-      },
-    );
+    const r = await reviewCycleOp(fs, git, { name: "t", email: "t@t" }, undefined, {
+      cap: 1,
+    });
     // The secret note has no interval of its own and its type's default
     // applies (3M), so it is due as well: three due, one reopened.
     expect(r.due.length).toBe(3);
@@ -246,9 +220,7 @@ describe("Pflichtfall 7 — the rolling cycle (MCP half)", () => {
     const reopened = note.sections.filter((s) => s.reopened);
     const all = [
       ...reopened,
-      ...noteStateOf(
-        parseDocument(await bundle.read(SECRET_FILE)),
-      ).sections.filter((s) => s.reopened),
+      ...noteStateOf(parseDocument(await bundle.read(SECRET_FILE))).sections.filter((s) => s.reopened),
     ];
     expect(all).toHaveLength(1);
     for (const s of reopened) {
@@ -302,24 +274,14 @@ describe("Pflichtfall 13 — deleting a section takes its facts with it", () => 
     const md = await bundle.read(AUTH);
     expect(md).not.toContain("sec-b1e8d4");
     expect(md).not.toContain(AUTH_TIMEOUT);
-    const facts = await bundle.read(
-      "internal/guidelines/auth-service.facts.yaml",
-    );
+    const facts = await bundle.read("internal/guidelines/auth-service.facts.yaml");
     expect(facts).not.toContain("sec-b1e8d4");
     expect(facts).toContain("sec-a01f22");
-    const changed = await bundle.git([
-      "show",
-      "--name-only",
-      "--format=",
-      "HEAD",
-    ]);
+    const changed = await bundle.git(["show", "--name-only", "--format=", "HEAD"]);
     // Plus the derived files every write regenerates (bundle index,
     // referrer register) — none of them was in the hand-made seed.
     expect(changed.trim().split("\n")).toEqual(
-      expect.arrayContaining([
-        "internal/guidelines/auth-service.facts.yaml",
-        AUTH,
-      ]),
+      expect.arrayContaining(["internal/guidelines/auth-service.facts.yaml", AUTH]),
     );
     expect(
       changed
@@ -330,11 +292,7 @@ describe("Pflichtfall 13 — deleting a section takes its facts with it", () => 
   });
 });
 
-async function walk(
-  root: string,
-  dir = root,
-  out: string[] = [],
-): Promise<string[]> {
+async function walk(root: string, dir = root, out: string[] = []): Promise<string[]> {
   for (const e of await readdir(dir, { withFileTypes: true })) {
     if (e.name === ".git") continue;
     // macOS writes `.DS_Store` into folders opened in the Finder, again and
@@ -359,62 +317,24 @@ describe("Pflichtfall 11 — taflux export through the CLI", () => {
   });
 
   it("an open space with nothing retired exports every note byte-identical", async () => {
-    expect(
-      await exportMain([
-        "--root",
-        bundle.root,
-        "--bundle",
-        "internal",
-        "--space",
-        "local",
-        "--out",
-        out,
-      ]),
-    ).toBe(0);
+    expect(await exportMain(["--root", bundle.root, "--bundle", "internal", "--space", "local", "--out", out])).toBe(0);
     for (const f of [AUTH, SECRET_FILE]) {
-      const exported = await readFile(
-        join(out, f.slice("internal/".length)),
-        "utf8",
-      );
+      const exported = await readFile(join(out, f.slice("internal/".length)), "utf8");
       expect(exported, f).toBe(await bundle.read(f));
     }
   });
 
   it("leaves a bundle's own inbox out: those notes are not filed yet", async () => {
     await bundle.write("internal/inbox/wartet.md", await bundle.read(AUTH));
-    expect(
-      await exportMain([
-        "--root",
-        bundle.root,
-        "--bundle",
-        "internal",
-        "--space",
-        "local",
-        "--out",
-        out,
-      ]),
-    ).toBe(0);
+    expect(await exportMain(["--root", bundle.root, "--bundle", "internal", "--space", "local", "--out", out])).toBe(0);
     const files = await walk(out);
     expect(files).toContain("guidelines/auth-service.md");
     expect(files.filter((f) => f.startsWith("inbox/"))).toEqual([]);
   });
 
   it("a filtered space carries no secret: not in text, header or fold; omitted is set", async () => {
-    expect(
-      await exportMain([
-        "--root",
-        bundle.root,
-        "--bundle",
-        "internal",
-        "--space",
-        "cloud",
-        "--out",
-        out,
-      ]),
-    ).toBe(0);
-    const all = await Promise.all(
-      (await walk(out)).map((f) => readFile(join(out, f), "utf8")),
-    );
+    expect(await exportMain(["--root", bundle.root, "--bundle", "internal", "--space", "cloud", "--out", out])).toBe(0);
+    const all = await Promise.all((await walk(out)).map((f) => readFile(join(out, f), "utf8")));
     const blob = all.join("\n");
     expect(blob).not.toContain(SECRET_BODY);
     expect(blob).not.toContain("sec-5ec001");
@@ -422,9 +342,7 @@ describe("Pflichtfall 11 — taflux export through the CLI", () => {
     // The secret note had nothing else: it is left out whole, and the
     // auth note, which lost nothing, carries no omission note.
     expect(await walk(out)).not.toContain("hr/fristen.md");
-    expect(
-      await readFile(join(out, "guidelines/auth-service.md"), "utf8"),
-    ).not.toContain("omitted");
+    expect(await readFile(join(out, "guidelines/auth-service.md"), "utf8")).not.toContain("omitted");
   });
 
   it("states the omission in a file that lost a section", async () => {
@@ -435,18 +353,7 @@ describe("Pflichtfall 11 — taflux export through the CLI", () => {
       patch: { classification: "secret" },
     });
     expect(r.isError).toBeFalsy();
-    expect(
-      await exportMain([
-        "--root",
-        bundle.root,
-        "--bundle",
-        "internal",
-        "--space",
-        "cloud",
-        "--out",
-        out,
-      ]),
-    ).toBe(0);
+    expect(await exportMain(["--root", bundle.root, "--bundle", "internal", "--space", "cloud", "--out", out])).toBe(0);
     const md = await readFile(join(out, "guidelines/auth-service.md"), "utf8");
     expect(md).not.toContain(AUTH_TIMEOUT);
     expect(md).not.toContain("sec-b1e8d4");
@@ -486,9 +393,7 @@ describe("taflux export without inclusions (ADR 0017)", () => {
         "--with-includes",
       ]),
     ).toBe(2);
-    expect(err.mock.calls.map((c) => String(c[0])).join("")).toMatch(
-      /--with-includes is gone.*ADR 0017/s,
-    );
+    expect(err.mock.calls.map((c) => String(c[0])).join("")).toMatch(/--with-includes is gone.*ADR 0017/s);
     expect(await walk(out)).toEqual([]);
   });
 
@@ -501,21 +406,10 @@ describe("taflux export without inclusions (ADR 0017)", () => {
       lines.push(String(c));
       return true;
     });
-    expect(
-      await exportMain([
-        "--root",
-        tree,
-        "--bundle",
-        "projekte/projekt-e",
-        "--space",
-        "local",
-        "--out",
-        out,
-      ]),
-    ).toBe(0);
-    expect(lines.join("")).toMatch(
-      /links into arbeitssicherheit will not resolve in this delivery/,
+    expect(await exportMain(["--root", tree, "--bundle", "projekte/projekt-e", "--space", "local", "--out", out])).toBe(
+      0,
     );
+    expect(lines.join("")).toMatch(/links into arbeitssicherheit will not resolve in this delivery/);
   });
 });
 
@@ -531,9 +425,7 @@ describe("taflux demo init is deterministic", () => {
       const ta = await walk(join(a, "repo"));
       expect(await walk(join(b, "repo"))).toEqual(ta);
       for (const f of ta) {
-        expect(await readFile(join(b, "repo", f), "utf8"), f).toBe(
-          await readFile(join(a, "repo", f), "utf8"),
-        );
+        expect(await readFile(join(b, "repo", f), "utf8"), f).toBe(await readFile(join(a, "repo", f), "utf8"));
       }
       // Commit dates come from the fixed clock and git config is isolated,
       // so even the history is the same.
@@ -557,14 +449,10 @@ describe("a person asks for a fresh review (request_review)", () => {
     });
     expect(r.isError).toBeFalsy();
     expect(r.structuredContent!.derived.trust).toBe("unconfirmed");
-    expect(await bundle.read(AUTH)).toMatch(
-      /reopened: \{ at: \S+, reason: request, by: human:mmuster \}/,
-    );
+    expect(await bundle.read(AUTH)).toMatch(/reopened: \{ at: \S+, reason: request, by: human:mmuster \}/);
     // The earlier confirmation stays as history.
     expect(await bundle.read(AUTH)).toContain("verified: [{ by: human:mmuster");
-    expect(await cloudFinds("client timeout seconds", "sec-b1e8d4")).toBe(
-      false,
-    );
+    expect(await cloudFinds("client timeout seconds", "sec-b1e8d4")).toBe(false);
 
     // Somebody confirms it again: it counts again.
     const again = await call("human", "confirm_section", {
@@ -615,9 +503,7 @@ describe("file defaults (set_file_defaults)", () => {
       review_interval: "1M",
     });
     const md = await bundle.read(AUTH);
-    expect(md).toContain(
-      "defaults: { owner: team-platform, review_interval: 1M }",
-    );
+    expect(md).toContain("defaults: { owner: team-platform, review_interval: 1M }");
     expect((await auth()).fold.stale_after).toBe("2026-06-01T09:00:00Z");
 
     // read_note hands them to the editor.

@@ -1,6 +1,8 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { CLASSIFICATION_ORDER, classificationRank } from "../src/classification.js";
+import { deriveSection } from "../src/derive.js";
+import { bodyHash, headerOf, noteStateOf, parseDocument, serializeHeader } from "../src/index.js";
 import {
   cloudAccessOf,
   hasTrustSpace,
@@ -11,20 +13,12 @@ import {
   mostOpenSpace,
   parseTrustSpaces,
   resolveTrustSpace,
-  spaceAdmits,
-  spaceForClassification,
   serializeTrustSpaces,
+  spaceAdmits,
   spaceAllowsExternalReranker,
+  spaceForClassification,
   type TrustSpace,
 } from "../src/trust-spaces.js";
-import {
-  parseDocument,
-  noteStateOf,
-  serializeHeader,
-  headerOf,
-  bodyHash,
-} from "../src/index.js";
-import { deriveSection } from "../src/derive.js";
 
 const LOCAL: TrustSpace = { name: "local", max_classification: "secret" };
 const CLOUD: TrustSpace = { name: "cloud", max_classification: "internal" };
@@ -45,15 +39,8 @@ trust_spaces:
 
 describe("the ordered scale", () => {
   it("orders public below secret", () => {
-    expect(CLASSIFICATION_ORDER).toEqual([
-      "public",
-      "internal",
-      "confidential",
-      "secret",
-    ]);
-    expect(classificationRank("public")).toBeLessThan(
-      classificationRank("secret") as number,
-    );
+    expect(CLASSIFICATION_ORDER).toEqual(["public", "internal", "confidential", "secret"]);
+    expect(classificationRank("public")).toBeLessThan(classificationRank("secret") as number);
   });
 
   it("returns undefined for a level that is not on the scale — never 0", () => {
@@ -148,9 +135,7 @@ describe("classification confirmation is not trust", () => {
       }),
     ).toBe(true);
     expect(isClassificationConfirmed({})).toBe(false);
-    expect(
-      isClassificationConfirmed({ classification_confirmed_at: "  " }),
-    ).toBe(false);
+    expect(isClassificationConfirmed({ classification_confirmed_at: "  " })).toBe(false);
   });
 
   // Was: "survives a sidecar round-trip and is not inherited from defaults".
@@ -188,9 +173,7 @@ describe("classification confirmation is not trust", () => {
     // review of the level.
     expect(deriveSection(b!, "Text b.").trust).toBe("confirmed");
     expect(isClassificationConfirmed(b!)).toBe(false);
-    expect(serializeHeader(headerOf(doc))).toContain(
-      "classification_confirmed_at: 2026-05-01T09:00:00Z",
-    );
+    expect(serializeHeader(headerOf(doc))).toContain("classification_confirmed_at: 2026-05-01T09:00:00Z");
   });
 });
 
@@ -202,9 +185,7 @@ describe("the curated policy document", () => {
       expect(isFilteringSpace(policy.spaces[0]!)).toBe(false);
       // The point of the default: a customer without a protection need
       // configures nothing and nothing is ever omitted.
-      expect(spaceAdmits(policy.spaces[0]!, { classification: "secret" })).toBe(
-        true,
-      );
+      expect(spaceAdmits(policy.spaces[0]!, { classification: "secret" })).toBe(true);
     }
   });
 
@@ -221,10 +202,7 @@ describe("the curated policy document", () => {
     const reversed = POLICY_DOC.replace(
       / {2}- name: local\n {4}max_classification: secret\n {4}description:[^\n]*\n/,
       "",
-    ).replace(
-      "---\n\n## Trust spaces",
-      "  - name: local\n    max_classification: secret\n---\n\n## Trust spaces",
-    );
+    ).replace("---\n\n## Trust spaces", "  - name: local\n    max_classification: secret\n---\n\n## Trust spaces");
     const policy = parseTrustSpaces(reversed);
     expect(policy.spaces[0]!.name).toBe("local");
   });
@@ -313,17 +291,13 @@ describe("disclosure is derived from the space, never configured alone", () => {
     // The direction that matters now that the default is loud: writing L0 has
     // to reach the endpoint, or a firm under professional secrecy cannot get
     // the silence it needs.
-    const quiet = parseTrustSpaces(
-      POLICY_DOC.replace("disclosure: L1", "disclosure: L0"),
-    );
+    const quiet = parseTrustSpaces(POLICY_DOC.replace("disclosure: L1", "disclosure: L0"));
     expect(modelDisclosureFor(resolveTrustSpace(quiet, "cloud"))).toBe("L0");
   });
 
   it("reads an unreadable disclosure key as L0, not as the default", () => {
     // An unreadable value means L0, never the more talkative default.
-    const typo = parseTrustSpaces(
-      POLICY_DOC.replace("disclosure: L1", "disclosure: L9"),
-    );
+    const typo = parseTrustSpaces(POLICY_DOC.replace("disclosure: L1", "disclosure: L9"));
     expect(modelDisclosureFor(resolveTrustSpace(typo, "cloud"))).toBe("L0");
   });
 
@@ -350,10 +324,7 @@ describe("reranker consent: external only where the space says so", () => {
   });
 
   it("takes an explicit `reranker: external`, and it survives a round trip", () => {
-    const doc = POLICY_DOC.replace(
-      "    disclosure: L1",
-      "    disclosure: L1\n    reranker: external",
-    );
+    const doc = POLICY_DOC.replace("    disclosure: L1", "    disclosure: L1\n    reranker: external");
     const policy = parseTrustSpaces(doc);
     expect(spaceAllowsExternalReranker(resolveTrustSpace(policy, "cloud"))).toBe(true);
     // Only where written: the closed space next to it stays local.
@@ -388,8 +359,7 @@ trust_spaces:
 ${extra}
 ---
 `);
-  const cloud = (extra: string) =>
-    policy(extra).spaces.find((s) => s.name === "cloud");
+  const cloud = (extra: string) => policy(extra).spaces.find((s) => s.name === "cloud");
 
   it("is write_only when absent, and when unreadable", () => {
     expect(cloudAccessOf(cloud(""))).toBe("write_only");

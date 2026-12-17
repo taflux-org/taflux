@@ -1,13 +1,13 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { TafluxError, type IndexPort } from "@taflux/knowledge-store";
-import { VocabularyDecisionRequired, type SectionView } from "../operations.js";
-import type { ToolContext } from "./context.js";
+import { type IndexPort, TafluxError } from "@taflux/knowledge-store";
 import {
-  renderPrecedence,
-  renderPrecedenceHidden,
   type PrecedenceEntry,
   type PrecedenceHidden,
+  renderPrecedence,
+  renderPrecedenceHidden,
 } from "../operations/precedence.js";
+import { type SectionView, VocabularyDecisionRequired } from "../operations.js";
+import type { ToolContext } from "./context.js";
 
 /** Shared helpers for the tool handlers: results, rendering, write context. */
 
@@ -20,10 +20,7 @@ export type ToolResult = {
   isError?: boolean;
 };
 
-export function ok(
-  text: string,
-  structured: Record<string, unknown>,
-): ToolResult {
+export function ok(text: string, structured: Record<string, unknown>): ToolResult {
   return { content: [{ type: "text", text }], structuredContent: structured };
 }
 
@@ -32,10 +29,7 @@ export function fail(err: unknown): ToolResult {
   const message = err instanceof Error ? err.message : String(err);
   // A vocabulary decision carries its near-miss evidence in structured form
   // so the editor can show a dialogue instead of the raw error.
-  const proposal =
-    err instanceof VocabularyDecisionRequired
-      ? { vocabulary_proposal: err.proposal }
-      : {};
+  const proposal = err instanceof VocabularyDecisionRequired ? { vocabulary_proposal: err.proposal } : {};
   // `reason` and `params` let a human-facing client name the message in its
   // own language; the text the model reads is unchanged.
   const detail =
@@ -66,9 +60,7 @@ export const WRITE_RULES_NOTE =
  * The index for a write, or undefined if it cannot be built (e.g. embedder
  * down). Writes still commit; the index is derived and can be rebuilt.
  */
-export async function safeIndex(
-  ctx: ToolContext,
-): Promise<IndexPort | undefined> {
+export async function safeIndex(ctx: ToolContext): Promise<IndexPort | undefined> {
   try {
     return await ctx.getIndex();
   } catch {
@@ -133,9 +125,7 @@ export function renderSearch(result: {
     lines.push("(weak match — no reliable rule found; treat with caution)\n");
   }
   for (const h of result.hits) {
-    lines.push(
-      `- ${h.title} [${h.file}#${h.section_id}] (${h.state.validity}/${h.state.trust})`,
-    );
+    lines.push(`- ${h.title} [${h.file}#${h.section_id}] (${h.state.validity}/${h.state.trust})`);
     if (h.body) lines.push(`  ${h.body.replace(/\s+/g, " ").trim()}`);
     else lines.push(`  ${h.summary}`);
     if (h.precedence?.length) lines.push(renderPrecedence(h.precedence));
@@ -149,9 +139,7 @@ export function renderSearch(result: {
 export function renderNote(file: string, sections: SectionView[]): string {
   const lines = [`# ${file}`, ""];
   for (const s of sections) {
-    lines.push(
-      `${"#".repeat(s.depth)} ${s.title} {#${s.id}}  [${s.state.validity}/${s.derived.trust}]`,
-    );
+    lines.push(`${"#".repeat(s.depth)} ${s.title} {#${s.id}}  [${s.state.validity}/${s.derived.trust}]`);
     if (s.body.trim()) lines.push("", s.body.trim());
     lines.push("");
   }

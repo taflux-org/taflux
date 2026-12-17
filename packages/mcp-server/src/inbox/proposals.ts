@@ -1,23 +1,23 @@
 import { createHash } from "node:crypto";
 import {
-  createFile,
-  insertSection,
-  normalizeIds,
-  noteStateOf,
-  getSection,
-  listSections,
-  nowIso,
-  randomSalt,
-  assertCreateInvariants,
-  SectionChangedError,
-  SectionNotFoundError,
-  WriteRuleError,
   type Actor,
+  assertCreateInvariants,
+  createFile,
   type FileSystemPort,
   type GitAuthor,
   type GitPort,
+  getSection,
+  insertSection,
+  listSections,
   type NoteState,
+  normalizeIds,
+  noteStateOf,
+  nowIso,
+  randomSalt,
+  SectionChangedError,
+  SectionNotFoundError,
   type SectionState,
+  WriteRuleError,
 } from "@taflux/knowledge-store";
 import { loadBundleMap } from "../bundle-registry.js";
 import { quarantineStamp, UNKNOWN_TYPE } from "../operations/create-section.js";
@@ -51,16 +51,13 @@ export function bodyHash(body: string): string {
 }
 
 /** Whether header values of a proposal are well-formed (also at takeover). */
-export function validProposal(
-  n: NoteState,
-): n is NoteState & { proposal_for: string; proposal_base: string } {
+export function validProposal(n: NoteState): n is NoteState & { proposal_for: string; proposal_base: string } {
   return (
     typeof n.proposal_for === "string" &&
     REF_RE.test(n.proposal_for) &&
     typeof n.proposal_base === "string" &&
     /^[0-9a-f]{64}$/.test(n.proposal_base) &&
-    (n.proposal_reason === undefined ||
-      (n.proposal_reason.length <= 500 && !/[\r\n]/.test(n.proposal_reason)))
+    (n.proposal_reason === undefined || (n.proposal_reason.length <= 500 && !/[\r\n]/.test(n.proposal_reason)))
   );
 }
 
@@ -199,17 +196,7 @@ export async function applyProposalOp(
   if (bodyHash(current.body) !== pnote.proposal_base) {
     throw new SectionChangedError(file, sectionId);
   }
-  const written = await writeSection(
-    fs,
-    git,
-    author,
-    file,
-    sectionId,
-    section.body,
-    actor,
-    false,
-    current.body,
-  );
+  const written = await writeSection(fs, git, author, file, sectionId, section.body, actor, false, current.body);
   if (!fs.deleteFile) throw new Error("this repository cannot delete files");
   await fs.deleteFile(proposalFile);
   await git.commit(

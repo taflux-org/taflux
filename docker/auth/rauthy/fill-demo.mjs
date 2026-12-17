@@ -26,12 +26,9 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-const BASE = (
-  process.env.RAUTHY_URL ?? "https://localhost:8443/auth/v1"
-).replace(/\/+$/, "");
+const BASE = (process.env.RAUTHY_URL ?? "https://localhost:8443/auth/v1").replace(/\/+$/, "");
 const API_KEY =
-  process.env.RAUTHY_API_KEY ??
-  "taflux_demo$tafluxDemoNurLokalNieImBetrieb0123456789abcdefghijklmnopqrstuvwxyzABCD";
+  process.env.RAUTHY_API_KEY ?? "taflux_demo$tafluxDemoNurLokalNieImBetrieb0123456789abcdefghijklmnopqrstuvwxyzABCD";
 const DRY = process.argv.includes("--dry-run");
 const IDS_AT = process.argv.indexOf("--ids");
 const IDS_FILE = IDS_AT >= 0 ? process.argv[IDS_AT + 1] : undefined;
@@ -39,14 +36,8 @@ const IDS_FILE = IDS_AT >= 0 ? process.argv[IDS_AT + 1] : undefined;
 /** Demo-Passwort aller Personen (erfüllt die Vorgaben von Rauthy). */
 export const DEMO_PASSWORD = "Test-1234!!!!!";
 export const EMAIL_DOMAIN = "ingenieurbuero.test";
-export const EDITOR_REDIRECTS = [
-  "http://localhost:5173/auth/callback/idp",
-  "http://localhost:8848/auth/callback/idp",
-];
-export const EDITOR_AFTER_LOGOUT = [
-  "http://localhost:5173/",
-  "http://localhost:8848/",
-];
+export const EDITOR_REDIRECTS = ["http://localhost:5173/auth/callback/idp", "http://localhost:8848/auth/callback/idp"];
+export const EDITOR_AFTER_LOGOUT = ["http://localhost:5173/", "http://localhost:8848/"];
 /** Der lokale Agenten-Endpunkt als Empfänger (ADR 0012). */
 export const AGENT_AUDIENCE = "http://localhost:8849/mcp";
 const SCOPES = ["openid", "email", "profile", "groups"];
@@ -155,9 +146,7 @@ export function plan(people) {
 
 /** Rauthy lehnt ein Passwort ab, das die Person schon einmal hatte. */
 export function isPasswordReuse(err) {
-  return (
-    err?.status === 400 && /last \d+ used passwords/.test(String(err.message))
-  );
+  return err?.status === 400 && /last \d+ used passwords/.test(String(err.message));
 }
 
 /** Die Datei für `taflux demo init --ids`: je Zeile `<person>: <Kennung>`. */
@@ -203,17 +192,13 @@ async function call(method, path, body) {
 }
 
 async function main() {
-  const file = fileURLToPath(
-    new URL("../../dev/personen.yaml", import.meta.url),
-  );
+  const file = fileURLToPath(new URL("../../dev/personen.yaml", import.meta.url));
   const p = plan(readPeople(readFileSync(file, "utf8")));
   const say = (s) => console.error(s);
 
   say(`Rauthy: ${BASE}${DRY ? " (nur anzeigen)" : ""}`);
 
-  const haveGroups = new Set(
-    ((await call("GET", "/groups")).json ?? []).map((g) => g.name),
-  );
+  const haveGroups = new Set(((await call("GET", "/groups")).json ?? []).map((g) => g.name));
   for (const g of p.groups) {
     if (haveGroups.has(g)) {
       say(`  Gruppe ${g}: gibt es schon`);
@@ -223,9 +208,7 @@ async function main() {
     say(`  Gruppe ${g}: angelegt`);
   }
 
-  const haveUsers = new Map(
-    ((await call("GET", "/users")).json ?? []).map((u) => [u.email, u.id]),
-  );
+  const haveUsers = new Map(((await call("GET", "/users")).json ?? []).map((u) => [u.email, u.id]));
   const ids = {};
   for (const u of p.users) {
     let id = haveUsers.get(u.email);
@@ -248,9 +231,7 @@ async function main() {
     ids[u.email.split("@")[0]] = id;
   }
 
-  const haveClients = new Set(
-    ((await call("GET", "/clients")).json ?? []).map((c) => c.id),
-  );
+  const haveClients = new Set(((await call("GET", "/clients")).json ?? []).map((c) => c.id));
   const secrets = {};
   for (const c of p.clients) {
     if (!haveClients.has(c.id)) {
@@ -283,8 +264,7 @@ async function main() {
   }
 }
 
-const isMain =
-  process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
+const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
 if (isMain) {
   main().catch((e) => {
     console.error(`Fehler: ${e.message}`);

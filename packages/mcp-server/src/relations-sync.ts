@@ -1,14 +1,14 @@
 import {
-  parseDocument,
-  noteStateOf,
-  deriveSection,
-  reopenSection,
-  nowIso,
+  type Actor,
   type BundleMap,
+  deriveSection,
   type FileSystemPort,
   type NoteState,
+  noteStateOf,
+  nowIso,
   type ParsedDocument,
-  type Actor,
+  parseDocument,
+  reopenSection,
   type Vocabulary,
 } from "@taflux/knowledge-store";
 
@@ -92,20 +92,11 @@ export class NoteStore {
     for (const [file, entry] of this.cache) {
       if (file === self || !entry.dirty) continue;
       out.push(
-        await composeExtraNote(
-          this.fs,
-          vocab,
-          file,
-          entry.doc,
-          entry.note,
-          entry.previous,
-          bundles,
-          {
-            actor,
-            ...(opts.approving ? { approving: true } : {}),
-            ...(opts.settling ? { settling: true } : {}),
-          },
-        ),
+        await composeExtraNote(this.fs, vocab, file, entry.doc, entry.note, entry.previous, bundles, {
+          actor,
+          ...(opts.approving ? { approving: true } : {}),
+          ...(opts.settling ? { settling: true } : {}),
+        }),
       );
     }
     return out;
@@ -116,11 +107,7 @@ export class NoteStore {
  * Reopens a section because its edges changed (`reason: edge`). A no-op for a
  * section that is not confirmed or machine-confirmed. Returns whether it did.
  */
-export async function reopenForEdge(
-  store: NoteStore,
-  file: string,
-  sectionId: string,
-): Promise<boolean> {
+export async function reopenForEdge(store: NoteStore, file: string, sectionId: string): Promise<boolean> {
   const entry = await store.get(file);
   if (!entry.exists) return false;
   const body = entry.doc.sections.find((s) => s.id === sectionId)?.body;
@@ -135,11 +122,7 @@ export async function reopenForEdge(
 }
 
 /** Whether a section in the store is confirmed now (derived). */
-export async function isConfirmedIn(
-  store: NoteStore,
-  file: string,
-  sectionId: string,
-): Promise<boolean> {
+export async function isConfirmedIn(store: NoteStore, file: string, sectionId: string): Promise<boolean> {
   const entry = await store.get(file);
   if (!entry.exists) return false;
   const state = entry.note.sections.find((s) => s.id === sectionId);

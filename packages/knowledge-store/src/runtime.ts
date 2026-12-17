@@ -52,11 +52,7 @@ export function isoSeconds(d: Date): string {
  * Deterministic mode: the clock starts at `start` and advances by `stepMs` on
  * every read; random bytes are a sha256 stream over `seed` and a counter.
  */
-export function setDeterministicRuntime(args: {
-  start: Date;
-  stepMs?: number;
-  seed: string;
-}): void {
+export function setDeterministicRuntime(args: { start: Date; stepMs?: number; seed: string }): void {
   let t = args.start.getTime();
   const step = args.stepMs ?? 1000;
   let counter = 0;
@@ -70,9 +66,7 @@ export function setDeterministicRuntime(args: {
       const out = Buffer.alloc(bytes);
       let filled = 0;
       while (filled < bytes) {
-        const block = createHash("sha256")
-          .update(`${args.seed}\u0000${counter++}`)
-          .digest();
+        const block = createHash("sha256").update(`${args.seed}\u0000${counter++}`).digest();
         block.copy(out, filled, 0, Math.min(block.length, bytes - filled));
         filled += block.length;
       }

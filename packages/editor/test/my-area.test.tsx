@@ -1,14 +1,13 @@
-import { describe, it, expect, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
-
-import { UnusedAreas } from "../src/panels/MyArea.js";
-import { BundlePicker } from "../src/panels/BundlePicker.js";
-import { fakeAdapter } from "./helpers.js";
-import { applyQuery, MY_AREA, normalizeValue, parseQuery } from "../src/lib/query.js";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 import { areaDisplay } from "../src/lib/area-display.js";
-import { parseRoute } from "../src/lib/route.js";
-import { makeI18n } from "../src/lib/i18n.js";
 import { rightsOf } from "../src/lib/bundle-rights.js";
+import { makeI18n } from "../src/lib/i18n.js";
+import { applyQuery, MY_AREA, normalizeValue, parseQuery } from "../src/lib/query.js";
+import { parseRoute } from "../src/lib/route.js";
+import { BundlePicker } from "../src/panels/BundlePicker.js";
+import { UnusedAreas } from "../src/panels/MyArea.js";
+import { fakeAdapter } from "./helpers.js";
 
 /**
  * «My area» in the editor (ADR 0078): «New note» offers to make it and
@@ -50,9 +49,7 @@ describe("«Create my area» in «New note»", () => {
       return listing(made);
     });
     const picked: string[] = [];
-    render(
-      <BundlePicker adapter={fake.adapter} value="" onChange={(p) => picked.push(p)} offerMyArea />,
-    );
+    render(<BundlePicker adapter={fake.adapter} value="" onChange={(p) => picked.push(p)} offerMyArea />);
     fireEvent.click(await screen.findByRole("button", { name: "Create my area…" }));
     expect(screen.getByText(/not protected/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Create" }));
@@ -145,10 +142,7 @@ describe("the own area is never shown by its id", () => {
   });
 
   it("@mine filters to the own area, and to nothing without one", () => {
-    const rows = [
-      { folder: "bereiche/baoopv1azg" },
-      { folder: "team" },
-    ] as unknown as Parameters<typeof applyQuery>[0];
+    const rows = [{ folder: "bereiche/baoopv1azg" }, { folder: "team" }] as unknown as Parameters<typeof applyQuery>[0];
     const parsed = parseQuery("folder:@mine");
     expect(applyQuery(rows, parsed, "all", "bereiche/baoopv1azg")).toHaveLength(1);
     expect(applyQuery(rows, parsed, "all")).toHaveLength(0);

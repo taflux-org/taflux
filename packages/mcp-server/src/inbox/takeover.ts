@@ -4,46 +4,38 @@ import { rm } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { promisify } from "node:util";
 import {
-  createFile,
-  insertSection,
-  normalizeIds,
-  parseDocument,
-  noteStateOf,
-  getSectionState,
-  listSections,
-  canonicalizeTerm,
-  defaultTierForType,
-  nowIso,
-  randomSalt,
   assertCreateInvariants,
-  REPO_CONFIG_PATH,
-  parseRepoConfig,
-  QUARANTINE_QUOTA_PER_CLIENT_DEFAULT,
   type Classification,
+  canonicalizeTerm,
+  createFile,
+  defaultTierForType,
   type FileSystemPort,
   type GitAuthor,
   type GitPort,
+  getSectionState,
+  insertSection,
+  listSections,
   type NoteState,
+  normalizeIds,
+  noteStateOf,
+  nowIso,
+  parseDocument,
+  parseRepoConfig,
+  QUARANTINE_QUOTA_PER_CLIENT_DEFAULT,
+  REPO_CONFIG_PATH,
+  randomSalt,
   type SectionState,
 } from "@taflux/knowledge-store";
 import { loadBundleMap } from "../bundle-registry.js";
-import {
-  enumerateQuarantined,
-  UNKNOWN_TYPE,
-} from "../operations/create-section.js";
+import type { Directory } from "../directory.js";
+import { enumerateQuarantined, UNKNOWN_TYPE } from "../operations/create-section.js";
 import { isInboxFile } from "../operations/inbox.js";
 import { parseForWrite } from "../operations/notes.js";
 import { finalizeWrite, loadVocabulary } from "../operations/write-path.js";
 import type { WriteLock } from "../write-lock.js";
-import type { Directory } from "../directory.js";
-import {
-  assertRemoteSource,
-  downloadInboxBundle,
-  isRemoteSource,
-  requireToken,
-} from "./transfer.js";
 import { isRemovablePath } from "./inbox-repo.js";
 import { validProposal } from "./proposals.js";
+import { assertRemoteSource, downloadInboxBundle, isRemoteSource, requireToken } from "./transfer.js";
 
 const run = promisify(execFile);
 
@@ -116,19 +108,10 @@ export interface TakeoverItem {
 }
 
 const TOKEN_RE = /^qtok-[0-9a-f]{18}$/;
-const CLASSIFICATIONS: Classification[] = [
-  "public",
-  "internal",
-  "confidential",
-  "secret",
-];
+const CLASSIFICATIONS: Classification[] = ["public", "internal", "confidential", "secret"];
 
 /** The trailer a takeover commit carries. */
-export function takeoverTrailer(
-  name: string,
-  path: string,
-  blob: string,
-): string {
+export function takeoverTrailer(name: string, path: string, blob: string): string {
   return `Taflux-Inbox: ${name}:${path} ${blob}`;
 }
 
@@ -138,9 +121,7 @@ export function parseInboxSources(value: string | undefined): InboxSource[] {
   return value.split(",").map((part) => {
     const m = /^\s*([a-z0-9][a-z0-9_-]{0,31})=(\S+)\s*$/.exec(part);
     if (!m) {
-      throw new Error(
-        `TAFLUX_INBOX_SOURCES: "${part}" is not name=/path (refusing to start)`,
-      );
+      throw new Error(`TAFLUX_INBOX_SOURCES: "${part}" is not name=/path (refusing to start)`);
     }
     // biome-ignore lint/style/noNonNullAssertion: groups 1 and 2 of the pattern are not optional, so a match always has them.
     return { name: m[1]!, source: m[2]! };
@@ -189,9 +170,7 @@ export class InboxTakeover {
 
   start(everyMs = 10_000): void {
     const tick = (): void => {
-      void this.once().catch((err) =>
-        this.log(`inbox takeover failed: ${(err as Error).message}`),
-      );
+      void this.once().catch((err) => this.log(`inbox takeover failed: ${(err as Error).message}`));
     };
     tick();
     this.timer = setInterval(tick, everyMs);
@@ -208,8 +187,7 @@ export class InboxTakeover {
     if (!this.running) {
       this.running = (async () => {
         const out: TakeoverItem[] = [];
-        for (const src of this.opts.sources)
-          out.push(...(await this.round(src)));
+        for (const src of this.opts.sources) out.push(...(await this.round(src)));
         return out;
       })().finally(() => {
         this.running = undefined;
@@ -228,20 +206,11 @@ export class InboxTakeover {
 
   /** git in the own bare copy; nothing of the inbox's config applies. */
   private copyGit(name: string, args: string[], maxBuffer?: number) {
-    return run(
-      "git",
-      [
-        `--git-dir=${this.copyOf(name)}`,
-        "-c",
-        "core.hooksPath=/dev/null",
-        ...args,
-      ],
-      {
-        encoding: "utf8",
-        ...(maxBuffer ? { maxBuffer } : {}),
-        env: { ...process.env, GIT_TERMINAL_PROMPT: "0" },
-      },
-    );
+    return run("git", [`--git-dir=${this.copyOf(name)}`, "-c", "core.hooksPath=/dev/null", ...args], {
+      encoding: "utf8",
+      ...(maxBuffer ? { maxBuffer } : {}),
+      env: { ...process.env, GIT_TERMINAL_PROMPT: "0" },
+    });
   }
 
   /** The own bare copy of an inbox, created on first use. */
@@ -261,21 +230,11 @@ export class InboxTakeover {
    */
   private async fetchRemote(src: InboxSource): Promise<boolean> {
     await this.ensureCopy(src.name);
-    const have = await this.copyGit(src.name, [
-      "rev-parse",
-      "--verify",
-      "-q",
-      "refs/inbox/head",
-    ])
+    const have = await this.copyGit(src.name, ["rev-parse", "--verify", "-q", "refs/inbox/head"])
       .then((r) => r.stdout.trim())
       .catch(() => "");
     const file = join(resolve(this.opts.copyDir), `${src.name}.bundle`);
-    const got = await downloadInboxBundle(
-      src.source,
-      src.token ?? "",
-      have || undefined,
-      file,
-    );
+    const got = await downloadInboxBundle(src.source, src.token ?? "", have || undefined, file);
     if (got === "none") return have !== "";
     try {
       await this.copyGit(src.name, ["bundle", "verify", file]);
@@ -299,10 +258,7 @@ export class InboxTakeover {
     if (isRemoteSource(src.source)) return this.fetchRemote(src);
     await this.ensureCopy(src.name);
     const source = resolve(src.source);
-    if (
-      !existsSync(join(source, ".git")) &&
-      !existsSync(join(source, "HEAD"))
-    ) {
+    if (!existsSync(join(source, ".git")) && !existsSync(join(source, "HEAD"))) {
       return false;
     }
     try {
@@ -326,11 +282,7 @@ export class InboxTakeover {
     } catch (err) {
       const msg = String((err as { stderr?: unknown }).stderr ?? err);
       // An inbox without a first commit has no HEAD to fetch.
-      if (
-        /couldn't find remote ref HEAD|does not appear to have|no such ref/i.test(
-          msg,
-        )
-      ) {
+      if (/couldn't find remote ref HEAD|does not appear to have|no such ref/i.test(msg)) {
         return false;
       }
       throw err;
@@ -338,19 +290,9 @@ export class InboxTakeover {
   }
 
   private async alreadyTaken(trailer: string): Promise<boolean> {
-    const { stdout } = await run(
-      "git",
-      [
-        "-C",
-        this.opts.root,
-        "log",
-        "-1",
-        "--format=%H",
-        "-F",
-        `--grep=${trailer}`,
-      ],
-      { encoding: "utf8" },
-    );
+    const { stdout } = await run("git", ["-C", this.opts.root, "log", "-1", "--format=%H", "-F", `--grep=${trailer}`], {
+      encoding: "utf8",
+    });
     return stdout.trim() !== "";
   }
 
@@ -378,8 +320,7 @@ export class InboxTakeover {
         if (!this.told.has(key)) {
           this.told.add(key);
           this.log(
-            `inbox ${src.name}: ${path} not taken over (${item.outcome}` +
-              `${item.reason ? `: ${item.reason}` : ""})`,
+            `inbox ${src.name}: ${path} not taken over (${item.outcome}` + `${item.reason ? `: ${item.reason}` : ""})`,
           );
         }
       }
@@ -388,12 +329,7 @@ export class InboxTakeover {
     return out;
   }
 
-  private async takeOne(
-    src: InboxSource,
-    path: string,
-    blob: string,
-    trailer: string,
-  ): Promise<TakeoverItem> {
+  private async takeOne(src: InboxSource, path: string, blob: string, trailer: string): Promise<TakeoverItem> {
     const base = { inbox: src.name, path, blob };
     const refused = (reason: string): TakeoverItem => ({
       ...base,
@@ -405,33 +341,22 @@ export class InboxTakeover {
     if (!isRemovablePath(path) || !isInboxFile(path, bundles)) {
       return refused("not a note in an inbox folder");
     }
-    const { stdout: size } = await this.copyGit(src.name, [
-      "cat-file",
-      "-s",
-      blob,
-    ]);
+    const { stdout: size } = await this.copyGit(src.name, ["cat-file", "-s", blob]);
     if (Number(size.trim()) > (this.opts.maxBytes ?? 256 * 1024)) {
       return refused("too large");
     }
-    const { stdout: md } = await this.copyGit(
-      src.name,
-      ["cat-file", "blob", blob],
-      2 * 1024 * 1024,
-    );
+    const { stdout: md } = await this.copyGit(src.name, ["cat-file", "blob", blob], 2 * 1024 * 1024);
 
     const write = async (): Promise<TakeoverItem> => {
       // Quota per inbox, counted in the main repository (§3.5).
       const repo = parseRepoConfig(await fs.readFile(REPO_CONFIG_PATH));
-      const limit =
-        repo.quarantine_quota_per_client ?? QUARANTINE_QUOTA_PER_CLIENT_DEFAULT;
+      const limit = repo.quarantine_quota_per_client ?? QUARANTINE_QUOTA_PER_CLIENT_DEFAULT;
       const open = (
         await enumerateQuarantined(fs, {
           ...(this.opts.directory ? { directory: this.opts.directory } : {}),
           by: src.name,
         })
-      ).filter(
-        (q) => q.state.quarantine?.by === src.name,
-      ).length;
+      ).filter((q) => q.state.quarantine?.by === src.name).length;
       if (open >= limit) return { ...base, outcome: "over_quota" };
 
       const file = await freePath(fs, path);
@@ -488,14 +413,10 @@ export class InboxTakeover {
       }
     }
     const fm = theirs.frontmatter;
-    const type = (t: unknown): string =>
-      (typeof t === "string" && canonicalizeTerm(vocab, "type", t)) ||
-      UNKNOWN_TYPE;
-    const title =
-      typeof fm.title === "string" ? fm.title.slice(0, 300) : "";
+    const type = (t: unknown): string => (typeof t === "string" && canonicalizeTerm(vocab, "type", t)) || UNKNOWN_TYPE;
+    const title = typeof fm.title === "string" ? fm.title.slice(0, 300) : "";
     const proposed =
-      typeof theirNote.proposed_location === "string" &&
-      theirNote.proposed_location.length <= 300
+      typeof theirNote.proposed_location === "string" && theirNote.proposed_location.length <= 300
         ? theirNote.proposed_location
         : undefined;
     let doc = parseForWrite(
@@ -515,8 +436,7 @@ export class InboxTakeover {
       if (!validProposal(theirNote)) throw new Error("malformed proposal");
       note.proposal_for = theirNote.proposal_for;
       note.proposal_base = theirNote.proposal_base;
-      if (theirNote.proposal_reason)
-        note.proposal_reason = theirNote.proposal_reason;
+      if (theirNote.proposal_reason) note.proposal_reason = theirNote.proposal_reason;
     }
     let after: string | undefined;
     for (const s of sections) {
@@ -539,19 +459,13 @@ export class InboxTakeover {
         id: inserted.id,
         type: t,
         validity: "current",
-        tier:
-          t === UNKNOWN_TYPE
-            ? "informational"
-            : (defaultTierForType(vocab, t) ?? "informational"),
+        tier: t === UNKNOWN_TYPE ? "informational" : (defaultTierForType(vocab, t) ?? "informational"),
         classification,
         curation: "human_only",
         quarantine: {
           by: name,
           at: nowIso(),
-          token:
-            token && TOKEN_RE.test(token)
-              ? token
-              : `qtok-${randomSalt(9).toString("hex")}`,
+          token: token && TOKEN_RE.test(token) ? token : `qtok-${randomSalt(9).toString("hex")}`,
         },
       };
       assertCreateInvariants(state);

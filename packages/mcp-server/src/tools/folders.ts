@@ -4,7 +4,7 @@ import { loadBundleMap } from "../bundle-registry.js";
 import { deleteBundleOp, renameBundleFolderOp } from "../operations/bundle-folders.js";
 import { moveNotesOp } from "../operations/move-notes.js";
 import type { ToolContext } from "./context.js";
-import { ok, fail, type RegisterTool } from "./result.js";
+import { fail, ok, type RegisterTool } from "./result.js";
 
 /**
  * Managing folders and bundles in the settings (ADR 0088): moving notes

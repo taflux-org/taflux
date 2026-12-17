@@ -1,10 +1,10 @@
-import { describe, it, expect, afterEach } from "vitest";
-import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { connectAs, makeBundle, type Bundle } from "./helpers.js";
-import { BundleFileSystem } from "../src/fs-adapter.js";
+import { afterEach, describe, expect, it } from "vitest";
 import { loadBundleMap, withBundleMapOnce } from "../src/bundle-registry.js";
+import { BundleFileSystem } from "../src/fs-adapter.js";
+import { type Bundle, connectAs, makeBundle } from "./helpers.js";
 
 /**
  * The bundle map. The map of a repository is its last commit's (ADR 0060):
@@ -35,7 +35,12 @@ function countListings(): { count: () => number; undo: () => void } {
     if (name === ".taflux.yaml") n++;
     return orig.call(this, name);
   };
-  return { count: () => n, undo: () => { proto.listNamed = orig; } };
+  return {
+    count: () => n,
+    undo: () => {
+      proto.listNamed = orig;
+    },
+  };
 }
 
 const manifest = (reader: string) => `bundle_id: bnd_c0ffee\nreaders:\n  - ${reader}\n`;

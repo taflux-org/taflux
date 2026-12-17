@@ -2,8 +2,8 @@ import { stringify } from "yaml";
 
 import { isBundleId, isPersonEntry } from "./bundles.js";
 import { parseDocument } from "./markdown.js";
-import type { Vocabulary } from "./types.js";
 import { isDerivedRelation } from "./relations.js";
+import type { Vocabulary } from "./types.js";
 import { termsOf } from "./vocabulary.js";
 
 /**
@@ -168,9 +168,7 @@ function bodyOf(markdown: string): string {
  * The policy, or null when there is no file (nothing is suggested).
  * Throws EdgeSuggestionPolicyError for anything it cannot read exactly.
  */
-export function parseEdgeSuggestionPolicy(
-  markdown: string | null | undefined,
-): EdgeSuggestionPolicy | null {
+export function parseEdgeSuggestionPolicy(markdown: string | null | undefined): EdgeSuggestionPolicy | null {
   if (markdown === null || markdown === undefined) return null;
   let front: Record<string, unknown>;
   try {
@@ -186,8 +184,7 @@ export function parseEdgeSuggestionPolicy(
   for (const k of Object.keys(o)) {
     if (OLD_KEYS.has(k)) {
       throw new EdgeSuggestionPolicyError(
-        `the key "${k}" belongs to the old format; rewrite the file with ` +
-          `node ${EDGE_SUGGESTION_MIGRATION_SCRIPT}`,
+        `the key "${k}" belongs to the old format; rewrite the file with ` + `node ${EDGE_SUGGESTION_MIGRATION_SCRIPT}`,
       );
     }
     if (!KEYS.has(k)) throw new EdgeSuggestionPolicyError(`unknown key "${k}"`);
@@ -267,10 +264,7 @@ export function isPersonalArea(bundle: Pick<EdgeSuggestionBundle, "readers">): b
  * off. A file in no bundle takes no part (fail-closed): nobody could have
  * excluded it.
  */
-export function bundleTakesPart(
-  policy: EdgeSuggestionPolicy,
-  bundle: EdgeSuggestionBundle | undefined,
-): boolean {
+export function bundleTakesPart(policy: EdgeSuggestionPolicy, bundle: EdgeSuggestionBundle | undefined): boolean {
   if (!bundle) return false;
   if (policy.excluded_bundles.some((b) => b.bundle_id === bundle.bundle_id)) return false;
   if (isPersonalArea(bundle)) return policy.my_areas;
@@ -297,11 +291,7 @@ export function bundlePairTakesPart(
   if (!a || !b) return false;
   if (!bundleTakesPart(policy, a) || !bundleTakesPart(policy, b)) return false;
   if (a.bundle_id === b.bundle_id) return true;
-  return (
-    policy.across_bundles &&
-    !withinBundleOnly(policy, a.bundle_id) &&
-    !withinBundleOnly(policy, b.bundle_id)
-  );
+  return policy.across_bundles && !withinBundleOnly(policy, a.bundle_id) && !withinBundleOnly(policy, b.bundle_id);
 }
 
 /**

@@ -1,21 +1,17 @@
-import {
-  parseVocabulary,
-  canonicalizeTerm,
-  proposeTerm,
-  addTermToVocabularyMarkdown,
-  WriteRuleError,
-  type FileSystemPort,
-  type Vocabulary,
-  type Actor,
-  type TermProposal,
-} from "@taflux/knowledge-store";
 import type { EmbedderPort } from "@taflux/knowledge-store";
-import type { TypeDecision } from "./create-section.js";
 import {
-  EMPTY_VOCABULARY,
-  SCHEMA_VOCAB_PATH,
-  type ExtraWrite,
-} from "./write-path.js";
+  type Actor,
+  addTermToVocabularyMarkdown,
+  canonicalizeTerm,
+  type FileSystemPort,
+  parseVocabulary,
+  proposeTerm,
+  type TermProposal,
+  type Vocabulary,
+  WriteRuleError,
+} from "@taflux/knowledge-store";
+import type { TypeDecision } from "./create-section.js";
+import { EMPTY_VOCABULARY, type ExtraWrite, SCHEMA_VOCAB_PATH } from "./write-path.js";
 
 /**
  * The vocabulary protocol for an unknown type: the first write is refused with
@@ -68,10 +64,10 @@ export async function applyTypeDecision(
   if (decision.kind === "use_existing") {
     const canonical = canonicalizeTerm(vocab, "type", decision.term);
     if (!canonical) {
-      throw new WriteRuleError(
-        `use_existing: "${decision.term}" is not in the curated type vocabulary`,
-        { reason: "type_unknown", params: { term: String(decision.term) } },
-      );
+      throw new WriteRuleError(`use_existing: "${decision.term}" is not in the curated type vocabulary`, {
+        reason: "type_unknown",
+        params: { term: String(decision.term) },
+      });
     }
     return { type: canonical };
   }
@@ -90,10 +86,10 @@ export async function applyTypeDecision(
   if (decision.kind === "synonym_of") {
     const canonical = canonicalizeTerm(vocab, "type", decision.term);
     if (!canonical) {
-      throw new WriteRuleError(
-        `synonym_of: "${decision.term}" is not in the curated type vocabulary`,
-        { reason: "type_unknown", params: { term: String(decision.term) } },
-      );
+      throw new WriteRuleError(`synonym_of: "${decision.term}" is not in the curated type vocabulary`, {
+        reason: "type_unknown",
+        params: { term: String(decision.term) },
+      });
     }
     const text = addTermToVocabularyMarkdown(current, {
       kind: "type",
@@ -113,9 +109,7 @@ export async function applyTypeDecision(
     term: written.trim(),
     ...(decision.description ? { description: decision.description } : {}),
     ...(decision.default_tier ? { default_tier: decision.default_tier } : {}),
-    ...(decision.default_review_interval
-      ? { default_review_interval: decision.default_review_interval }
-      : {}),
+    ...(decision.default_review_interval ? { default_review_interval: decision.default_review_interval } : {}),
     ...(decision.curation_cap ? { curation_cap: decision.curation_cap } : {}),
   });
   return {

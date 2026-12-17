@@ -1,9 +1,9 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { writeSection } from "../src/operations.js";
+import type { GitAuthor, GitPort } from "@taflux/knowledge-store";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { BundleFileSystem } from "../src/fs-adapter.js";
 import { SystemGit } from "../src/git-adapter.js";
-import { makeBundle, type Bundle } from "./helpers.js";
-import type { GitPort, GitAuthor } from "@taflux/knowledge-store";
+import { writeSection } from "../src/operations.js";
+import { type Bundle, makeBundle } from "./helpers.js";
 
 const FILE = "internal/guidelines/auth-service.md";
 const AUTHOR: GitAuthor = { name: "taflux-agent", email: "agent@taflux.test" };
@@ -29,14 +29,7 @@ describe("§9.2 S-atomic (write atomicity)", () => {
     const headBefore = (await bundle.git(["rev-parse", "HEAD"])).trim();
 
     await expect(
-      writeSection(
-        fs,
-        brokenGit,
-        AUTHOR,
-        FILE,
-        "sec-b1e8d4",
-        "The client timeout is 99 seconds.",
-      ),
+      writeSection(fs, brokenGit, AUTHOR, FILE, "sec-b1e8d4", "The client timeout is 99 seconds."),
     ).rejects.toThrow(/simulated git failure/);
 
     // No new commit was created — HEAD is unchanged.
@@ -57,9 +50,7 @@ describe("§9.2 S-atomic (write atomicity)", () => {
   it("real git: one successful write commits text and header in one file, one commit", async () => {
     const fs = new BundleFileSystem(bundle.root);
     const git = new SystemGit(bundle.root);
-    const before = Number(
-      (await bundle.git(["rev-list", "--count", "HEAD"])).trim(),
-    );
+    const before = Number((await bundle.git(["rev-list", "--count", "HEAD"])).trim());
     const headerBefore = (await bundle.read(FILE)).split("---")[1]!;
 
     const result = await writeSection(
@@ -73,14 +64,10 @@ describe("§9.2 S-atomic (write atomicity)", () => {
     );
     expect(result.commit).toMatch(/^[0-9a-f]{40}$/);
 
-    const after = Number(
-      (await bundle.git(["rev-list", "--count", "HEAD"])).trim(),
-    );
+    const after = Number((await bundle.git(["rev-list", "--count", "HEAD"])).trim());
     expect(after - before).toBe(1);
 
-    const files = (
-      await bundle.git(["show", "--name-only", "--format=", "HEAD"])
-    )
+    const files = (await bundle.git(["show", "--name-only", "--format=", "HEAD"]))
       .split("\n")
       .map((s) => s.trim())
       .filter(Boolean);

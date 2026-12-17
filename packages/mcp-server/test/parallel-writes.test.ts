@@ -1,15 +1,13 @@
-import { testPgUrl } from "@taflux/retrieval/testing";
-import { describe, it, expect, beforeEach, afterEach, inject } from "vitest";
+import { execSync } from "node:child_process";
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { execSync } from "node:child_process";
-import pg from "pg";
-
 import { HashingEmbedder, PostgresVecIndex } from "@taflux/retrieval";
-
-import { SystemGit } from "../src/git-adapter.js";
+import { testPgUrl } from "@taflux/retrieval/testing";
+import pg from "pg";
+import { afterEach, beforeEach, describe, expect, inject, it } from "vitest";
 import { NullAuditLog } from "../src/audit.js";
+import { SystemGit } from "../src/git-adapter.js";
 import { Indexer } from "../src/indexer/indexer.js";
 
 /**
@@ -65,7 +63,11 @@ async function writeTimes(f: () => Promise<unknown>): Promise<{ db: string; from
   const out: { db: string; from: number; to: number }[] = [];
   const apply = PostgresVecIndex.prototype.applyChanges;
   PostgresVecIndex.prototype.applyChanges = async function (this: PostgresVecIndex, ...a: Parameters<typeof apply>) {
-    const db = (this as unknown as { pool: { options: { connectionString: string } } }).pool.options.connectionString === dbs.local ? "local" : "cloud";
+    const db =
+      (this as unknown as { pool: { options: { connectionString: string } } }).pool.options.connectionString ===
+      dbs.local
+        ? "local"
+        : "cloud";
     const from = performance.now();
     try {
       return await apply.apply(this, a);
@@ -144,7 +146,10 @@ describe("spaces and directory write at the same time (ADR 0057)", () => {
     const insert = proto.insertRows;
     let localCalls = 0;
     proto.insertRows = function (this: PostgresVecIndex, ...a: unknown[]) {
-      if ((this as unknown as { pool: { options: { connectionString: string } } }).pool.options.connectionString === dbs.local) {
+      if (
+        (this as unknown as { pool: { options: { connectionString: string } } }).pool.options.connectionString ===
+        dbs.local
+      ) {
         localCalls += 1;
         if (localCalls === 2) return Promise.reject(new Error("local: write refused (test)"));
       }

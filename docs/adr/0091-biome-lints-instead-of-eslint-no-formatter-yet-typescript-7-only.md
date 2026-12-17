@@ -2,7 +2,9 @@
 
 ## Status
 
-Accepted and decided by the user, 2026-12-15.
+Accepted and decided by the user, 2026-12-15. Point 6 (formatter and
+sorting of imports off) superseded by
+[ADR 0092](0092-biome-formats-the-code-two-spaces-width-120-imports-sorted.md).
 
 ## Context
 

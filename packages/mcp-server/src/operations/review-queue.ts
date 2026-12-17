@@ -1,25 +1,21 @@
 import {
   addressableView,
+  type FileSystemPort,
+  headerOf,
   listSections,
   noteStateOf,
-  parseDocument,
-  headerOf,
-  pendingEdges,
-  type FileSystemPort,
   type ParsedDocument,
-  type Tier,
   type ProposedChange,
+  parseDocument,
+  pendingEdges,
   type ReviewReason,
+  type Tier,
 } from "@taflux/knowledge-store";
-import { loadBundleMap, titleOfMarkdown } from "../bundle-registry.js";
-import { isInboxFile } from "./inbox.js";
-import type { Directory } from "../directory.js";
 import type { CatalogFindRow } from "@taflux/retrieval";
-import {
-  isKnowledgeFile,
-  stateOrClosed,
-  derivedOf,
-} from "./notes.js";
+import { loadBundleMap, titleOfMarkdown } from "../bundle-registry.js";
+import type { Directory } from "../directory.js";
+import { isInboxFile } from "./inbox.js";
+import { derivedOf, isKnowledgeFile, stateOrClosed } from "./notes.js";
 
 export interface ReviewItem {
   file: string;
@@ -119,10 +115,7 @@ export function reviewFactsOfParsed(parsed: ParsedDocument): Map<string, ReviewF
     // here before a human has freed or committed them.
     if (state.quarantine !== undefined) continue;
     const derived = derivedOf(state, section.body, note, fileType);
-    const reopened =
-      derived.trust === "unconfirmed" && state.reopened !== undefined
-        ? state.reopened
-        : undefined;
+    const reopened = derived.trust === "unconfirmed" && state.reopened !== undefined ? state.reopened : undefined;
     out.set(section.id, {
       title: section.title,
       ...(state.type ? { type: state.type } : {}),
@@ -130,13 +123,9 @@ export function reviewFactsOfParsed(parsed: ParsedDocument): Map<string, ReviewF
       validity: state.validity,
       trust: derived.trust,
       ...(derived.last_reviewed ? { last_reviewed: derived.last_reviewed } : {}),
-      ...(state.classification_confirmed_at
-        ? { classification_confirmed_at: state.classification_confirmed_at }
-        : {}),
+      ...(state.classification_confirmed_at ? { classification_confirmed_at: state.classification_confirmed_at } : {}),
       ...(reopened ? { reopened } : {}),
-      ...((state.proposed_changes ?? []).length
-        ? { proposed_changes: state.proposed_changes }
-        : {}),
+      ...((state.proposed_changes ?? []).length ? { proposed_changes: state.proposed_changes } : {}),
       ...(state.origin ? { origin: state.origin } : {}),
       pending: pendingEdges(state).length > 0,
     });
@@ -159,9 +148,7 @@ export function reviewItemOf(
   // Besides unconfirmed sections, `since` lets the caller re-queue
   // confirmations older than a policy date (e.g. a quarterly re-review).
   const staleConfirmation =
-    since !== undefined &&
-    (f.classification_confirmed_at === undefined ||
-      f.classification_confirmed_at < since);
+    since !== undefined && (f.classification_confirmed_at === undefined || f.classification_confirmed_at < since);
   // Open proposals and outdated confirmations are always queued.
   // Proposals do not expire: they are folded fail-closed while pending.
   const proposals = f.proposed_changes ?? [];
@@ -180,9 +167,7 @@ export function reviewItemOf(
     ...(f.tier ? { tier: f.tier } : {}),
     validity: f.validity,
     trust: f.trust,
-    ...(f.classification_confirmed_at
-      ? { classification_confirmed_at: f.classification_confirmed_at }
-      : {}),
+    ...(f.classification_confirmed_at ? { classification_confirmed_at: f.classification_confirmed_at } : {}),
     ...(f.last_reviewed ? { last_reviewed: f.last_reviewed } : {}),
     ...(reopened ? { reopened } : {}),
     ...(staleConfirmation ? { stale_confirmation: true } : {}),
@@ -204,9 +189,7 @@ export function reviewItemOf(
                 : "never",
     reason:
       proposals.length > 0
-        ? `an agent asks to change ${proposals
-            .map((p) => `${p.key} → ${p.to}`)
-            .join(", ")}`
+        ? `an agent asks to change ${proposals.map((p) => `${p.key} → ${p.to}`).join(", ")}`
         : f.origin === "import"
           ? "retrieval surfaced this imported section"
           : outdated
@@ -278,8 +261,7 @@ export async function listReviewQueueOp(
   };
 
   const itemsIn = args.readableItems ? new Set(args.readableItems) : undefined;
-  const mayList = (rel: string): boolean =>
-    !itemsIn || itemsIn.has(bundles.bundleOf(rel)?.bundle_id ?? "");
+  const mayList = (rel: string): boolean => !itemsIn || itemsIn.has(bundles.bundleOf(rel)?.bundle_id ?? "");
 
   // With a limit, the page from the database (Aufgabe C): the
   // first `limit` items in the list's order, cut there, plus the items of
@@ -321,22 +303,15 @@ export async function listReviewQueueOp(
     // Read from disk: the changed files, and the inbox notes (few; their
     // title and proposed place come from the file).
     files = [
-      ...new Set([
-        ...source.changed,
-        ...source.paths.filter((r) => isKnowledgeFile(r) && isInboxFile(r, bundles)),
-      ]),
+      ...new Set([...source.changed, ...source.paths.filter((r) => isKnowledgeFile(r) && isInboxFile(r, bundles))]),
     ].sort();
   } else {
-    const narrowed = await directory?.narrow((store) =>
-      store.reviewPaths(args.since),
-    );
+    const narrowed = await directory?.narrow((store) => store.reviewPaths(args.since));
     files = narrowed
       ? [
           ...new Set([
             ...narrowed,
-            ...(await fs.listFiles(".")).filter(
-              (r) => isKnowledgeFile(r) && isInboxFile(r, bundles),
-            ),
+            ...(await fs.listFiles(".")).filter((r) => isKnowledgeFile(r) && isInboxFile(r, bundles)),
           ]),
         ].sort()
       : await fs.listFiles(".");
@@ -352,9 +327,7 @@ export async function listReviewQueueOp(
       inbox.push({
         file: rel,
         title: titleOfMarkdown(rel, md),
-        ...(note.proposed_location
-          ? { proposed_location: note.proposed_location }
-          : {}),
+        ...(note.proposed_location ? { proposed_location: note.proposed_location } : {}),
       });
     }
     // With the directory, an unchanged inbox note's sections came from it.
@@ -373,8 +346,7 @@ export async function listReviewQueueOp(
   items.sort(
     (a, b) =>
       Number(!!b.proposed_changes) - Number(!!a.proposed_changes) ||
-      (tierRank[a.tier ?? "informational"] ?? 2) -
-        (tierRank[b.tier ?? "informational"] ?? 2) ||
+      (tierRank[a.tier ?? "informational"] ?? 2) - (tierRank[b.tier ?? "informational"] ?? 2) ||
       a.file.localeCompare(b.file) ||
       a.section_id.localeCompare(b.section_id),
   );
@@ -405,9 +377,7 @@ export async function listInboxOp(
 ): Promise<ReviewQueueResult["inbox"]> {
   const bundles = await loadBundleMap(fs);
   const may = new Set(readable);
-  const paths =
-    (await directory?.narrow((store) => store.inboxCandidates(readable))) ??
-    (await fs.listFiles("."));
+  const paths = (await directory?.narrow((store) => store.inboxCandidates(readable))) ?? (await fs.listFiles("."));
   const inbox: ReviewQueueResult["inbox"] = [];
   for (const rel of [...new Set(paths)].sort()) {
     if (!isKnowledgeFile(rel) || !isInboxFile(rel, bundles)) continue;

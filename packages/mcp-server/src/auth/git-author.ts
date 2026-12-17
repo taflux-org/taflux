@@ -1,9 +1,4 @@
-import type {
-  Actor,
-  GitAuthor,
-  GitAuthorMode,
-  Person,
-} from "@taflux/knowledge-store";
+import type { Actor, GitAuthor, GitAuthorMode, Person } from "@taflux/knowledge-store";
 
 /**
  * Who stands in git for a write (ADR 0011, point 2).
@@ -54,10 +49,7 @@ export function authorFor(
     name,
     email,
     committer: { name: endpoint.name, email: endpoint.email },
-    trailers: [
-      `Taflux-Actor: ${actor}`,
-      ...(actor === "agent" && app ? [`Taflux-Client: ${app}`] : []),
-    ],
+    trailers: [`Taflux-Actor: ${actor}`, ...(actor === "agent" && app ? [`Taflux-Client: ${app}`] : [])],
   };
 }
 
@@ -67,12 +59,14 @@ export function authorFor(
  * git refuses some characters in names.
  */
 function clean(value: string): string {
-  return value
-    // biome-ignore lint/suspicious/noControlCharactersInRegex: removing control characters from a name before it goes into a commit is the point; a newline there would forge a header line.
-    .replace(/[\u0000-\u001f\u007f<>]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 80);
+  return (
+    value
+      // biome-ignore lint/suspicious/noControlCharactersInRegex: removing control characters from a name before it goes into a commit is the point; a newline there would forge a header line.
+      .replace(/[\u0000-\u001f\u007f<>]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 80)
+  );
 }
 
 function cleanEmail(value: string | undefined): string | undefined {

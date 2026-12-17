@@ -1,21 +1,20 @@
 import { createHash } from "node:crypto";
-import { unified, type Processor } from "unified";
-import remarkParse from "remark-parse";
-import remarkStringify from "remark-stringify";
+import type { Heading, Root, RootContent, Text, Yaml } from "mdast";
 import remarkFrontmatter from "remark-frontmatter";
 import remarkGfm from "remark-gfm";
+import remarkParse from "remark-parse";
+import remarkStringify from "remark-stringify";
+import { type Processor, unified } from "unified";
 import { parse as parseYaml } from "yaml";
-import type { Root, RootContent, Heading, Yaml, Text } from "mdast";
-
-import type { ParsedDocument, Section } from "./types.js";
 import { IdMinter, isSectionId } from "./ids.js";
 import {
-  UnaddressedSectionsError,
+  HeadingInBodyError,
   SectionNotFoundError,
   SplitPointError,
-  HeadingInBodyError,
+  UnaddressedSectionsError,
   WriteRuleError,
 } from "./ports.js";
+import type { ParsedDocument, Section } from "./types.js";
 
 /**
  * remark-stringify options for a byte-identical round trip of unedited
@@ -71,9 +70,7 @@ function readHeadingMarker(h: Heading): string {
 
 /** The visible heading text, without the `{#id}` marker. */
 function headingTitle(h: Heading): string {
-  const rendered = h.children
-    .map((c) => ("value" in c && typeof c.value === "string" ? c.value : ""))
-    .join("");
+  const rendered = h.children.map((c) => ("value" in c && typeof c.value === "string" ? c.value : "")).join("");
   return rendered.replace(MARKER_RE, "").trim() || renderHeadingRich(h);
 }
 
@@ -95,8 +92,7 @@ function renderHeadingRich(h: Heading): string {
 /** Sets (or, with "", clears) a heading's `{#id}` marker in place. */
 function writeHeadingMarker(h: Heading, id: string): void {
   const last = h.children[h.children.length - 1];
-  const base =
-    last && last.type === "text" ? last.value.replace(MARKER_RE, "") : "";
+  const base = last && last.type === "text" ? last.value.replace(MARKER_RE, "") : "";
   if (last && last.type === "text") {
     (last as Text).value = id ? `${base} {#${id}}` : base;
   } else if (id) {
@@ -218,10 +214,7 @@ export function parseDocument(markdown: string): ParsedDocument {
  * Assigns ids to sections without one (§4.3). Existing ids never change
  * (P-id-immutable). Returns the new ids so the write can persist them.
  */
-export function normalizeIds(
-  doc: ParsedDocument,
-  relPath: string,
-): { doc: ParsedDocument; assigned: string[] } {
+export function normalizeIds(doc: ParsedDocument, relPath: string): { doc: ParsedDocument; assigned: string[] } {
   const ast = doc._ast as Ast;
   const spans = computeSpans(ast.root);
   const taken = new Set<string>();
@@ -304,10 +297,7 @@ export function assertAllAddressed(doc: ParsedDocument, file: string): void {
   }
 }
 
-export function getSection(
-  doc: ParsedDocument,
-  id: string,
-): Section | undefined {
+export function getSection(doc: ParsedDocument, id: string): Section | undefined {
   const s = doc.sections.find((sec) => sec.id === id);
   return s ? { ...s } : undefined;
 }
@@ -328,11 +318,7 @@ export function sectionExists(doc: ParsedDocument, id: string): boolean {
  * cloud, then for local, would drop the secret section from the local
  * export too, and say nothing.
  */
-export function replaceSectionBody(
-  doc: ParsedDocument,
-  id: string,
-  newBody: string,
-): ParsedDocument {
+export function replaceSectionBody(doc: ParsedDocument, id: string, newBody: string): ParsedDocument {
   const ast = doc._ast as Ast;
   const spans = computeSpans(ast.root);
   const idx = doc.sections.findIndex((s) => s.id === id);
@@ -382,11 +368,7 @@ export function sameSectionText(a: string, b: string): boolean {
  * The text is taken in its canonical form (see `sameSectionText`), so a
  * re-serialization of the file does not count as a change of content.
  */
-export function sectionFingerprint(
-  title: string,
-  body: string,
-  classification: string,
-): string {
+export function sectionFingerprint(title: string, body: string, classification: string): string {
   return (
     "sha256:" +
     createHash("sha256")
@@ -407,19 +389,14 @@ export function noteFingerprint(markdown: string): string {
   const fm = doc.frontmatter as Record<string, unknown>;
   const taflux = fm.taflux as { sections?: unknown } | undefined;
   const listed = taflux?.sections;
-  const states = Array.isArray(listed)
-    ? (listed as { id?: unknown; classification?: unknown }[])
-    : [];
+  const states = Array.isArray(listed) ? (listed as { id?: unknown; classification?: unknown }[]) : [];
   const classificationOf = (id: string): string => {
     const st = states.find((x) => x?.id === id);
     return typeof st?.classification === "string" ? st.classification : "";
   };
   const parts = doc.sections
     .filter((s) => s.id !== "")
-    .map((s) => [
-      s.id,
-      sectionFingerprint(s.title, s.body, classificationOf(s.id)),
-    ]);
+    .map((s) => [s.id, sectionFingerprint(s.title, s.body, classificationOf(s.id))]);
   const title = typeof fm.title === "string" ? fm.title.trim() : "";
   return (
     "sha256:" +
@@ -431,9 +408,7 @@ export function noteFingerprint(markdown: string): string {
 
 function canonicalBody(body: string): string {
   const p = processor();
-  return p
-    .stringify(p.parse(body.replace(/\r\n/g, "\n")))
-    .trim();
+  return p.stringify(p.parse(body.replace(/\r\n/g, "\n"))).trim();
 }
 
 /** One section's body after an AST rebuild. */
@@ -459,9 +434,7 @@ export function insertSection(
   const id = new IdMinter("insert").mint(taken);
 
   const headingText = `${"#".repeat(depth)} ${args.title} {#${id}}`;
-  const fragment = args.body.trim()
-    ? `${headingText}\n\n${args.body.trim()}\n`
-    : `${headingText}\n`;
+  const fragment = args.body.trim() ? `${headingText}\n\n${args.body.trim()}\n` : `${headingText}\n`;
   const fragRoot = processor().parse(fragment);
 
   let insertAt = ast.root.children.length;
@@ -475,11 +448,7 @@ export function insertSection(
 
   const root: Root = {
     ...ast.root,
-    children: [
-      ...ast.root.children.slice(0, insertAt),
-      ...fragRoot.children,
-      ...ast.root.children.slice(insertAt),
-    ],
+    children: [...ast.root.children.slice(0, insertAt), ...fragRoot.children, ...ast.root.children.slice(insertAt)],
   };
 
   const reserialized = processor().stringify(root);
@@ -533,18 +502,11 @@ export function setHeading(
 
   const levels: HeadingLevelChange[] = [];
   if (change.level !== undefined && change.level !== heading.depth) {
-    if (
-      !Number.isInteger(change.level) ||
-      change.level < 1 ||
-      change.level > 6
-    ) {
-      throw new WriteRuleError(
-        `set_heading: level ${String(change.level)} is not a heading level (1–6).`,
-        {
-          reason: "heading_level_range",
-          params: { level: String(change.level) },
-        },
-      );
+    if (!Number.isInteger(change.level) || change.level < 1 || change.level > 6) {
+      throw new WriteRuleError(`set_heading: level ${String(change.level)} is not a heading level (1–6).`, {
+        reason: "heading_level_range",
+        params: { level: String(change.level) },
+      });
     }
     const delta = change.level - heading.depth;
     const end = subtreeEnd(ast.root, headingIndex);
@@ -591,15 +553,11 @@ export function setHeading(
     }
     // Parse as a heading so inline Markdown (code, links) is kept, and so a
     // title that looks like a marker cannot smuggle in another id.
-    const parsed = processor().parse(`# ${title.replace(MARKER_RE, "")}`)
-      .children[0];
+    const parsed = processor().parse(`# ${title.replace(MARKER_RE, "")}`).children[0];
     if (parsed?.type !== "heading" || parsed.children.length === 0) {
-      throw new WriteRuleError(
-        `set_heading: "${title}" is not a usable title.`,
-        {
-          reason: "heading_title_invalid",
-        },
-      );
+      throw new WriteRuleError(`set_heading: "${title}" is not a usable title.`, {
+        reason: "heading_title_invalid",
+      });
     }
     heading.children = parsed.children;
     writeHeadingMarker(heading, id);
@@ -666,10 +624,7 @@ export function splitSectionBody(
   }
   const boundary = cut + args.at.length;
   const firstBody = body.slice(0, boundary).replace(/\s+$/, "");
-  const secondBody = body
-    .slice(boundary)
-    .replace(/^\s+/, "")
-    .replace(/\s+$/, "");
+  const secondBody = body.slice(boundary).replace(/^\s+/, "").replace(/\s+$/, "");
 
   const next = replaceSectionBody(doc, id, firstBody);
   const inserted = insertSection(next, {
@@ -717,11 +672,7 @@ export function findHeadingsInBody(body: string): BodyHeading[] {
 }
 
 /** Throws `HeadingInBodyError` if the body contains a heading. */
-export function assertNoHeadingInBody(
-  file: string,
-  sectionId: string,
-  body: string,
-): void {
+export function assertNoHeadingInBody(file: string, sectionId: string, body: string): void {
   const headings = findHeadingsInBody(body);
   if (headings.length > 0) {
     throw new HeadingInBodyError(
@@ -773,10 +724,7 @@ export function promoteHeadings(
   // Each heading with the text up to the next one.
   const parts = headings.map((h, i) => {
     const nextStart = headings[i + 1]?.start ?? body.length;
-    const text = body
-      .slice(h.end, nextStart)
-      .replace(/^\s+/, "")
-      .replace(/\s+$/, "");
+    const text = body.slice(h.end, nextStart).replace(/^\s+/, "").replace(/\s+$/, "");
     return { level: h.level, title: h.title, text };
   });
 
@@ -784,8 +732,7 @@ export function promoteHeadings(
   const promoted: PromotedSection[] = [];
   let afterId = id;
   for (const part of parts) {
-    const depth =
-      part.level > parentDepth ? Math.min(6, parentDepth + 1) : parentDepth;
+    const depth = part.level > parentDepth ? Math.min(6, parentDepth + 1) : parentDepth;
     const inserted = insertSection(next, {
       title: part.title,
       body: part.text,

@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useId, useState, type JSX } from "react";
+import { type JSX, useCallback, useEffect, useId, useState } from "react";
 
-import { errorText, type Adapter } from "../lib/adapter.js";
+import { type Adapter, errorText } from "../lib/adapter.js";
 import { useI18n } from "../lib/i18n.js";
 import { ActionModal } from "../lib/ui/ActionModal.js";
 import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
@@ -134,9 +134,7 @@ export function ExceptionRequests(props: {
         <p className="meta">{t("exr.lead")}</p>
 
         {items === null && <p className="meta">{t("exr.loading")}</p>}
-        {items !== null && items.length === 0 && !refusal && (
-          <p className="if-empty">{t("exr.empty")}</p>
-        )}
+        {items !== null && items.length === 0 && !refusal && <p className="if-empty">{t("exr.empty")}</p>}
 
         {items !== null && items.length > 0 && (
           <ul className="ep-list">
@@ -150,8 +148,7 @@ export function ExceptionRequests(props: {
                   </div>
                   <div className="exr-side">
                     <div className="eyebrow">
-                      {t("exr.exception", { bundle: i.bundle })} ·{" "}
-                      {valueLabel("classification", i.classification)}
+                      {t("exr.exception", { bundle: i.bundle })} · {valueLabel("classification", i.classification)}
                     </div>
                     <b>{i.title}</b>
                     <div className="exr-text">{i.text}</div>
@@ -166,20 +163,13 @@ export function ExceptionRequests(props: {
                     {i.note && <> — {i.note}</>}
                   </div>
                   {i.status === "rejected" && i.rejected && (
-                    <div className="meta exr-rejected">
-                      {t("exr.rejectedBecause", { note: i.rejected.note })}
-                    </div>
+                    <div className="meta exr-rejected">{t("exr.rejectedBecause", { note: i.rejected.note })}</div>
                   )}
                   {rejecting === key ? (
                     // biome-ignore lint/a11y/useSemanticElements: a named group of related content, not of form fields; a fieldset would add the browser's form frame and says nothing more to a screen reader.
                     <div className="exr-reject" role="group">
                       <label htmlFor={reasonId}>{t("exr.reason")}</label>
-                      <NoteInput
-                        id={reasonId}
-                        value={reason}
-                        onChange={setReason}
-                        placeholder={t("exr.reasonPh")}
-                      />
+                      <NoteInput id={reasonId} value={reason} onChange={setReason} placeholder={t("exr.reasonPh")} />
                       <div className="ep-actions">
                         <button
                           type="button"

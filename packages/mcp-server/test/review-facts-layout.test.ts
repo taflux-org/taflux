@@ -1,5 +1,5 @@
-import { describe, it, expect } from "vitest";
 import { CATALOG_LAYOUT } from "@taflux/retrieval";
+import { describe, expect, it } from "vitest";
 
 import { reviewFactsOfFile } from "../src/operations/review-queue.js";
 import { confirmedBy, noteText } from "./helpers.js";
@@ -45,7 +45,9 @@ const NOTE = noteText({
       id: "sec-8a0002",
       classification_confirmed_at: "2026-10-01T09:00:00Z",
       verified: [confirmedBy("Vorschlag.")],
-      proposed_changes: [{ key: "classification", from: "internal", to: "confidential", reason: "Löhne", at: "2026-10-02T09:00:00Z" }],
+      proposed_changes: [
+        { key: "classification", from: "internal", to: "confidential", reason: "Löhne", at: "2026-10-02T09:00:00Z" },
+      ],
     },
     { id: "sec-8a0003", origin: "import" },
     {

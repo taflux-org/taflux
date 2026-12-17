@@ -1,7 +1,7 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { parseVocabulary, relationRole } from "@taflux/knowledge-store";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { connectAs, makeBundle, type Bundle } from "./helpers.js";
+import { type Bundle, connectAs, makeBundle } from "./helpers.js";
 
 /**
  * ADR 0086: a relation term with a role is protected. The code finds the
@@ -45,8 +45,7 @@ afterEach(async () => {
 });
 
 type Result = { isError?: boolean; structuredContent?: Record<string, unknown> };
-const reasonOf = (r: Result): unknown =>
-  (r.structuredContent?.error as { reason?: string } | undefined)?.reason;
+const reasonOf = (r: Result): unknown => (r.structuredContent?.error as { reason?: string } | undefined)?.reason;
 
 describe("terms with a role are protected (ADR 0086)", () => {
   it("removing: refused for a term with a role, even unused; a term without one goes", async () => {

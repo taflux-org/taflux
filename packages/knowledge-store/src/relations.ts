@@ -1,3 +1,6 @@
+import { isSectionId } from "./ids.js";
+import { listSections } from "./markdown.js";
+import { WriteRuleError } from "./ports.js";
 import type {
   Actor,
   ApprovalStamp,
@@ -8,9 +11,6 @@ import type {
   Section,
   SectionState,
 } from "./types.js";
-import { WriteRuleError } from "./ports.js";
-import { listSections } from "./markdown.js";
-import { isSectionId } from "./ids.js";
 
 /**
  * Edges between sections (§M3, ADR 0068, point 7).
@@ -34,13 +34,7 @@ import { isSectionId } from "./ids.js";
  */
 
 /** The structural relation names; derived, never stored. */
-export const STRUCTURAL_RELATIONS = [
-  "parent",
-  "child",
-  "prev",
-  "next",
-  "sibling",
-] as const;
+export const STRUCTURAL_RELATIONS = ["parent", "child", "prev", "next", "sibling"] as const;
 export type StructuralRelation = (typeof STRUCTURAL_RELATIONS)[number];
 
 /** Names computed on read; refused by `set_relation`. */
@@ -49,9 +43,7 @@ export function isStructuralRelation(rel: string): boolean {
 }
 
 export function isDerivedRelation(rel: string): boolean {
-  return (
-    isStructuralRelation(rel) || rel === "mentions" || rel === "mentioned_by"
-  );
+  return isStructuralRelation(rel) || rel === "mentions" || rel === "mentioned_by";
 }
 
 /**
@@ -91,9 +83,7 @@ export function formatTo(ref: Ref, selfFile: string): string {
 
 /** A human-readable form of a reference, for messages. */
 export function formatRef(ref: Ref): string {
-  return ref.bundleId
-    ? `${ref.bundleId}:${ref.sectionId}`
-    : `${ref.file}#${ref.sectionId}`;
+  return ref.bundleId ? `${ref.bundleId}:${ref.sectionId}` : `${ref.file}#${ref.sectionId}`;
 }
 
 /**
@@ -148,18 +138,11 @@ export function refKey(ref: Ref): string {
 }
 
 /** The reference of a stored edge (file empty for cross-file edges). */
-export function refOfEdge(
-  edge: Pick<Edge, "to"> & Partial<Edge>,
-  selfFile: string,
-): Ref | null {
+export function refOfEdge(edge: Pick<Edge, "to"> & Partial<Edge>, selfFile: string): Ref | null {
   return parseRef(edge.to, selfFile);
 }
 
-export function findEdge(
-  edges: readonly Edge[] | undefined,
-  type: string,
-  to: string,
-): Edge | undefined {
+export function findEdge(edges: readonly Edge[] | undefined, type: string, to: string): Edge | undefined {
   return (edges ?? []).find((e) => e.type === type && e.to === to);
 }
 
@@ -202,12 +185,7 @@ export const EDGE_NOTE_MAX = 200;
  * longer explanation belongs in the text of a section.
  */
 export function isEdgeNote(note: string): boolean {
-  return (
-    note.length > 0 &&
-    note.length <= EDGE_NOTE_MAX &&
-    note === note.trim() &&
-    !/[\n\r]/.test(note)
-  );
+  return note.length > 0 && note.length <= EDGE_NOTE_MAX && note === note.trim() && !/[\n\r]/.test(note);
 }
 
 /**
@@ -251,10 +229,10 @@ export function setEdgeNote(
   const out = (edges ?? []).map((e) => ({ ...e }));
   const edge = out.find((e) => e.type === type && e.to === to);
   if (!edge || edge.state === "removed") {
-    throw new WriteRuleError(
-      `there is no edge "${type}" to ${to} here to annotate`,
-      { reason: "edge_missing", params: { rel: type, target: to } },
-    );
+    throw new WriteRuleError(`there is no edge "${type}" to ${to} here to annotate`, {
+      reason: "edge_missing",
+      params: { rel: type, target: to },
+    });
   }
   if (edge.state === "confirmed" && actor !== "human") {
     throw new WriteRuleError(
@@ -280,19 +258,14 @@ export function setEdgeNote(
  * This holds for a person too (ADR 0048, point 2):
  * `delete_relation` writes, it does not judge.
  */
-export function removeEdge(
-  edges: readonly Edge[] | undefined,
-  type: string,
-  to: string,
-  immediate: boolean,
-): Edge[] {
+export function removeEdge(edges: readonly Edge[] | undefined, type: string, to: string, immediate: boolean): Edge[] {
   const out = (edges ?? []).map((e) => ({ ...e }));
   const existing = out.find((e) => e.type === type && e.to === to);
   if (!existing) {
-    throw new WriteRuleError(
-      `no "${type}" edge to ${to} exists, so it cannot be removed`,
-      { reason: "edge_missing", params: { rel: type, target: to } },
-    );
+    throw new WriteRuleError(`no "${type}" edge to ${to} exists, so it cannot be removed`, {
+      reason: "edge_missing",
+      params: { rel: type, target: to },
+    });
   }
   if (immediate || existing.state === "proposed") {
     return out.filter((e) => !(e.type === type && e.to === to));
@@ -329,19 +302,19 @@ export function settleEdge(
   const out = (edges ?? []).map((e) => ({ ...e }));
   const existing = out.find((e) => e.type === type && e.to === to);
   if (!existing) {
-    throw new WriteRuleError(
-      `no "${type}" edge to ${to} exists, so there is nothing to settle`,
-      { reason: "edge_missing", params: { rel: type, target: to } },
-    );
+    throw new WriteRuleError(`no "${type}" edge to ${to} exists, so there is nothing to settle`, {
+      reason: "edge_missing",
+      params: { rel: type, target: to },
+    });
   }
   // Fail-closed: anything but an open edge is refused, also an edge
   // without a state (written before edge states existed counts as
   // confirmed, `pendingEdges`).
   if (existing.state !== "proposed" && existing.state !== "removed" && !opts.lapsed) {
-    throw new WriteRuleError(
-      `the "${type}" edge to ${to} is confirmed; nothing waits for a decision`,
-      { reason: "edge_not_open", params: { rel: type, target: to } },
-    );
+    throw new WriteRuleError(`the "${type}" edge to ${to} is confirmed; nothing waits for a decision`, {
+      reason: "edge_not_open",
+      params: { rel: type, target: to },
+    });
   }
   if (decision === "reject") {
     return out.filter((e) => !(e.type === type && e.to === to));
@@ -414,10 +387,7 @@ export interface ResolvedEdge {
  * - prev/next: adjacent sections under the same parent.
  * - sibling : every other section under the same parent.
  */
-export function deriveStructuralEdges(
-  doc: ParsedDocument,
-  file: string,
-): Map<string, ResolvedEdge[]> {
+export function deriveStructuralEdges(doc: ParsedDocument, file: string): Map<string, ResolvedEdge[]> {
   const sections: Section[] = listSections(doc).filter((s) => s.id);
   const out = new Map<string, ResolvedEdge[]>();
   for (const s of sections) out.set(s.id, []);
@@ -519,9 +489,7 @@ export function edgesOfSection(
   /** See `parseRef`: resolves `/path.md#sec-…` in the body. */
   bundleRoot?: string,
 ): ResolvedEdge[] {
-  const out: ResolvedEdge[] = [
-    ...((structural ?? deriveStructuralEdges(doc, file)).get(sectionId) ?? []),
-  ];
+  const out: ResolvedEdge[] = [...((structural ?? deriveStructuralEdges(doc, file)).get(sectionId) ?? [])];
   const body = doc.sections.find((s) => s.id === sectionId)?.body ?? "";
   for (const ref of extractMentions(body, file, bundleRoot)) {
     if (ref.file === file && ref.sectionId === sectionId) continue;
@@ -560,8 +528,7 @@ export function linkHref(
 ): string {
   if (to.file === fromFile) return `#${to.sectionId}`;
   const target = bundles.to;
-  const same =
-    bundles.from && target && bundles.from.bundle_id === target.bundle_id;
+  const same = bundles.from && target && bundles.from.bundle_id === target.bundle_id;
   if (same) {
     const root = target.path;
     const rel = root ? to.file.slice(root.length + 1) : to.file;
@@ -569,10 +536,10 @@ export function linkHref(
   }
   const id = to.bundleId ?? bundles.to?.bundle_id;
   if (!id) {
-    throw new WriteRuleError(
-      `a link into another file needs the target's bundle id; ${to.file} is not in a bundle`,
-      { reason: "reference_invalid", params: { target: to.file } },
-    );
+    throw new WriteRuleError(`a link into another file needs the target's bundle id; ${to.file} is not in a bundle`, {
+      reason: "reference_invalid",
+      params: { target: to.file },
+    });
   }
   return `${id}:${to.sectionId}`;
 }
@@ -588,13 +555,10 @@ export function rewriteLinks(
   bundleRoot: string | undefined,
   map: (ref: Ref, raw: string) => string | undefined,
 ): string {
-  return body.replace(
-    /\]\(\s*([^)\s]*#?sec-[0-9a-f]{6,})\s*\)/g,
-    (whole, raw: string) => {
-      if (!(raw.includes("#") || isBundleRef(raw))) return whole;
-      const ref = parseRef(raw, selfFile, bundleRoot);
-      const next = ref ? map(ref, raw) : undefined;
-      return next === undefined ? whole : `](${next})`;
-    },
-  );
+  return body.replace(/\]\(\s*([^)\s]*#?sec-[0-9a-f]{6,})\s*\)/g, (whole, raw: string) => {
+    if (!(raw.includes("#") || isBundleRef(raw))) return whole;
+    const ref = parseRef(raw, selfFile, bundleRoot);
+    const next = ref ? map(ref, raw) : undefined;
+    return next === undefined ? whole : `](${next})`;
+  });
 }

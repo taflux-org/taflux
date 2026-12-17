@@ -1,17 +1,17 @@
-import { describe, it, expect, beforeEach, inject } from "vitest";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { execSync } from "node:child_process";
 import { cpSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { execSync } from "node:child_process";
-
-import { buildServer } from "../src/server.js";
-import { rebuildDerivedOp } from "../src/operations.js";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { beforeEach, describe, expect, inject, it } from "vitest";
 import { BundleFileSystem } from "../src/fs-adapter.js";
 import { SystemGit } from "../src/git-adapter.js";
+import { rebuildDerivedOp } from "../src/operations.js";
+import { buildServer } from "../src/server.js";
 
 import { actorAsPerson } from "./helpers.js";
+
 /**
  * `rebuild_derived` writes `index.md` and the referrer register of every
  * bundle, the surface each bundle shows to whoever reads it. That is a
@@ -32,10 +32,7 @@ let root: string;
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "taflux-rebuild-derived-"));
   cpSync(EXAMPLE, root, { recursive: true });
-  execSync(
-    "git init -q && git add -A && git -c user.name=t -c user.email=t@t commit -qm init",
-    { cwd: root },
-  );
+  execSync("git init -q && git add -A && git -c user.name=t -c user.email=t@t commit -qm init", { cwd: root });
 });
 
 async function toolsFor(actor: "agent" | "human"): Promise<string[]> {

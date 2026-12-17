@@ -1,16 +1,14 @@
-import { testPgUrl } from "@taflux/retrieval/testing";
-import { describe, it, expect, beforeEach, afterEach, inject } from "vitest";
+import { execSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { execSync } from "node:child_process";
-import pg from "pg";
-
+import { type BundleManifest, newBundleId, parseManifest, serializeManifest } from "@taflux/knowledge-store";
 import { HashingEmbedder } from "@taflux/retrieval";
-import { newBundleId, parseManifest, serializeManifest, type BundleManifest } from "@taflux/knowledge-store";
-
-import { SystemGit } from "../src/git-adapter.js";
+import { testPgUrl } from "@taflux/retrieval/testing";
+import pg from "pg";
+import { afterEach, beforeEach, describe, expect, inject, it } from "vitest";
 import { NullAuditLog } from "../src/audit.js";
+import { SystemGit } from "../src/git-adapter.js";
 import { Indexer } from "../src/indexer/indexer.js";
 import { isKnowledgeFile } from "../src/operations/notes.js";
 import { noteText } from "./helpers.js";
@@ -186,9 +184,10 @@ describe("the pass for one bundle after a changed manifest (ADR 0055)", () => {
         expect(oneByOne, `${label}: notes read one by one with git show`).toEqual([]);
       }
       const check = await indexer.checkConsistency();
-      expect(check.spaces.map((x) => `${x.space}: ${x.differing_notes}`), label).toEqual(
-        check.spaces.map((x) => `${x.space}: 0`),
-      );
+      expect(
+        check.spaces.map((x) => `${x.space}: ${x.differing_notes}`),
+        label,
+      ).toEqual(check.spaces.map((x) => `${x.space}: 0`));
       expect(check.directory?.differing_notes, `${label}: directory`).toBe(0);
       return read;
     };
@@ -241,9 +240,7 @@ describe("the pass for one bundle after a changed manifest (ADR 0055)", () => {
       //    names X by bundle_id, follows to the new place.
       git(`mv ${X} ${X}-verschoben`);
       await step("6 folder moved", [X, `${X}-verschoben`]);
-      expect((await across()).map((e) => e.dst_file)).toEqual([
-        edge!.dst_file.replace(`${X}/`, `${X}-verschoben/`),
-      ]);
+      expect((await across()).map((e) => e.dst_file)).toEqual([edge!.dst_file.replace(`${X}/`, `${X}-verschoben/`)]);
 
       // 7. A bundle inside another, committed past taflux: everything.
       mkdirSync(join(root, `${X}-verschoben/innen`));

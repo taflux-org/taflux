@@ -1,17 +1,14 @@
-import { describe, it, expect, beforeEach, afterEach, inject } from "vitest";
-import { cp, mkdtemp, readFile, rm } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
+import { cp, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-
-import { resetRuntime, type Person } from "@taflux/knowledge-store";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-
-import { buildServer } from "../src/server.js";
-import { reviewable } from "../src/operations/find-sections.js";
-import { BundleMap, RoleRegistry } from "@taflux/knowledge-store";
+import { BundleMap, type Person, RoleRegistry, resetRuntime } from "@taflux/knowledge-store";
+import { afterEach, beforeEach, describe, expect, inject, it } from "vitest";
 import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
+import { reviewable } from "../src/operations/find-sections.js";
+import { buildServer } from "../src/server.js";
 
 /**
  * «My area» (ADR 0078), on the demo «Ingenieurbüro»: a bundle read,
@@ -32,7 +29,6 @@ const THOMAS = person("thomas.wyss");
 /** administration: the admin. */
 const PETRA = person("petra.schmid");
 
-
 type Result = {
   isError?: boolean;
   structuredContent?: Record<string, unknown> & {
@@ -48,11 +44,7 @@ beforeEach(async () => {
   await cp(inject("kgiTree"), root, { recursive: true });
   execFileSync("git", ["init", "-q"], { cwd: root });
   execFileSync("git", ["add", "-A"], { cwd: root });
-  execFileSync(
-    "git",
-    ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "init"],
-    { cwd: root },
-  );
+  execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "init"], { cwd: root });
 });
 afterEach(async () => {
   resetRuntime();
@@ -83,29 +75,29 @@ async function call(
   }
 }
 
-const reason = (r: Result): string | undefined =>
-  r.structuredContent?.error?.reason;
-const params = (r: Result): Record<string, unknown> | undefined =>
-  r.structuredContent?.error?.params;
+const reason = (r: Result): string | undefined => r.structuredContent?.error?.reason;
+const params = (r: Result): Record<string, unknown> | undefined => r.structuredContent?.error?.params;
 const file = (f: string) => readFile(join(root, f), "utf8");
 
 const AREA = "bereiche/thomas-wyss";
 /** A new note in the own area lands where she aimed it, not in an inbox. */
 const NOTE_NAME = `${AREA}/idee.md`;
 
-async function writeNote(
-  who: Person,
-  actor: "human" | "agent" = "human",
-): Promise<Result> {
-  return call(who, "create_section", {
-    note_title: "Idee",
-    file: NOTE_NAME,
-    title: "Ein erster Gedanke",
-    body: "Nur für mich.",
-    type: "guideline",
-    classification: "internal",
-    target_bundle: AREA,
-  }, actor);
+async function writeNote(who: Person, actor: "human" | "agent" = "human"): Promise<Result> {
+  return call(
+    who,
+    "create_section",
+    {
+      note_title: "Idee",
+      file: NOTE_NAME,
+      title: "Ein erster Gedanke",
+      body: "Nur für mich.",
+      type: "guideline",
+      classification: "internal",
+      target_bundle: AREA,
+    },
+    actor,
+  );
 }
 
 async function toolsOf(actor: "human" | "agent"): Promise<string[]> {
@@ -172,22 +164,26 @@ describe("who reads the area", () => {
   });
 
   it("an agent's new note for her waits in the area's inbox", async () => {
-    const w = await call(THOMAS, "create_section", {
-      note_title: "Vom Agenten",
-      file: `${AREA}/agent.md`,
-      title: "Vorschlag",
-      body: "Ein Vorschlag des Agenten.",
-      type: "guideline",
-      classification: "internal",
-      target_bundle: AREA,
-    }, "agent");
+    const w = await call(
+      THOMAS,
+      "create_section",
+      {
+        note_title: "Vom Agenten",
+        file: `${AREA}/agent.md`,
+        title: "Vorschlag",
+        body: "Ein Vorschlag des Agenten.",
+        type: "guideline",
+        classification: "internal",
+        target_bundle: AREA,
+      },
+      "agent",
+    );
     expect(w.isError, JSON.stringify(w)).toBeFalsy();
     expect(w.structuredContent?.file).toBe(`${AREA}/inbox/agent.md`);
   });
 
   it("find_sections: @mine is her area, for anyone else nothing; never under review", async () => {
-    const files = (r: Result) =>
-      ((r.structuredContent?.rows ?? []) as { file: string }[]).map((x) => x.file);
+    const files = (r: Result) => ((r.structuredContent?.rows ?? []) as { file: string }[]).map((x) => x.file);
     const mine = await call(THOMAS, "find_sections", {
       view: "all",
       filters: { folder: ["@mine"] },
@@ -225,22 +221,17 @@ describe("who reads the area", () => {
     const twin: Person = { ...THOMAS, id: "thomas.zwilling", name: "Zwilling" };
     for (const who of [twin, MARTIN, PETRA]) {
       // Refused for the reader circle, not because the note is missing.
-      expect(reason(await call(who, "read_note", { file: NOTE }))).toBe(
-        "bundle_not_readable",
-      );
+      expect(reason(await call(who, "read_note", { file: NOTE }))).toBe("bundle_not_readable");
     }
   });
 
   it("a group named like her entry grants nothing", async () => {
     const forged: Person = { ...MARTIN, groups: ["person:thomas.wyss"] };
-    expect(reason(await call(forged, "read_note", { file: NOTE }))).toBe(
-      "bundle_not_readable",
-    );
+    expect(reason(await call(forged, "read_note", { file: NOTE }))).toBe("bundle_not_readable");
   });
 
   it("list_bundles marks it as hers; others do not see it, the admin does", async () => {
-    const of = (r: Result) =>
-      (r.structuredContent!.bundles as { path: string }[]).find((b) => b.path === AREA);
+    const of = (r: Result) => (r.structuredContent!.bundles as { path: string }[]).find((b) => b.path === AREA);
     expect(of(await call(THOMAS, "list_bundles", {}))).toMatchObject({
       my_area: true,
       may_change: true,
@@ -256,10 +247,7 @@ describe("who reads the area", () => {
 
 describe("list_unused_areas", () => {
   /** As the admin, with these last sign-ins from the sign-in database. */
-  async function listAs(
-    who: Person,
-    seen?: Record<string, string>,
-  ): Promise<Result> {
+  async function listAs(who: Person, seen?: Record<string, string>): Promise<Result> {
     const server = buildServer({
       bundleRoot: root,
       author: { name: "t", email: "t@taflux.test" },
@@ -268,8 +256,7 @@ describe("list_unused_areas", () => {
       ...(seen
         ? {
             signInActivity: {
-              lastSignIns: async () =>
-                new Map(Object.entries(seen).map(([k, v]) => [k, new Date(v)])),
+              lastSignIns: async () => new Map(Object.entries(seen).map(([k, v]) => [k, new Date(v)])),
             },
           }
         : {}),
@@ -331,10 +318,6 @@ describe("the review leaves the areas out", () => {
       ],
       new RoleRegistry({ sicherheit: ["thomas.wyss"] }),
     );
-    expect(reviewable(map, ["bnd_area", "bnd_team", "bnd_pair", ""])).toEqual([
-      "bnd_team",
-      "bnd_pair",
-      "",
-    ]);
+    expect(reviewable(map, ["bnd_area", "bnd_team", "bnd_pair", ""])).toEqual(["bnd_team", "bnd_pair", ""]);
   });
 });

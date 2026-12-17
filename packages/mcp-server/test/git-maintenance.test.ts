@@ -1,16 +1,12 @@
-import { describe, it, expect, afterEach } from "vitest";
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
+import { afterEach, describe, expect, it } from "vitest";
 
-import {
-  gitMaintenanceAt,
-  nightlyGitMaintenance,
-  runGitMaintenance,
-} from "../src/git-maintenance.js";
+import { gitMaintenanceAt, nightlyGitMaintenance, runGitMaintenance } from "../src/git-maintenance.js";
 
 const run = promisify(execFile);
 
@@ -43,8 +39,7 @@ describe("the housekeeping runs at night instead of after commits", () => {
 
   it("one night's run: under the write lock, a commit graph with path filters, loose objects packed", async () => {
     dir = await mkdtemp(join(tmpdir(), "taflux-maint-"));
-    const git = async (args: string[]) =>
-      (await run("git", ["-C", dir!, ...args], { encoding: "utf8" })).stdout;
+    const git = async (args: string[]) => (await run("git", ["-C", dir!, ...args], { encoding: "utf8" })).stdout;
     await git(["init", "-q"]);
     await git(["config", "gc.auto", "0"]);
     await git(["config", "maintenance.auto", "false"]);
@@ -53,8 +48,7 @@ describe("the housekeeping runs at night instead of after commits", () => {
       await git(["add", "-A"]);
       await git(["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", `c${n}`]);
     }
-    const inPack = async () =>
-      Number(/in-pack: (\d+)/.exec(await git(["count-objects", "-v"]))![1]);
+    const inPack = async () => Number(/in-pack: (\d+)/.exec(await git(["count-objects", "-v"]))![1]);
     expect(await inPack()).toBe(0);
 
     let locked = 0;

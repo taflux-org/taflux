@@ -1,27 +1,21 @@
-import { describe, it, expect, afterEach } from "vitest";
+import { readFile } from "node:fs/promises";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-
-import {
-  makeBundle,
-  noteText,
-  confirmedBy,
-  AUTH_OVERVIEW,
-  AUTH_TIMEOUT,
-  type Bundle,
-  actorAsPerson,
-} from "./helpers.js";
+import type { TrustSpace } from "@taflux/knowledge-store";
+import { modelDisclosureFor, parseDisclosure, parseTrustSpaces, resolveTrustSpace } from "@taflux/knowledge-store";
+import { afterEach, describe, expect, it } from "vitest";
+import { auditPathFor } from "../src/audit.js";
+import { type DeliveryRecord, modelFinding } from "../src/delivery.js";
 import { buildServer } from "../src/server.js";
 import {
-  modelDisclosureFor,
-  parseDisclosure,
-  parseTrustSpaces,
-  resolveTrustSpace,
-} from "@taflux/knowledge-store";
-import type { TrustSpace } from "@taflux/knowledge-store";
-import { modelFinding, type DeliveryRecord } from "../src/delivery.js";
-import { auditPathFor } from "../src/audit.js";
-import { readFile } from "node:fs/promises";
+  AUTH_OVERVIEW,
+  AUTH_TIMEOUT,
+  actorAsPerson,
+  type Bundle,
+  confirmedBy,
+  makeBundle,
+  noteText,
+} from "./helpers.js";
 
 /**
  * The delivery finding (Milestone 4b, point 4). The model learns at most a
@@ -33,10 +27,8 @@ import { readFile } from "node:fs/promises";
 const NOTE = "internal/guidelines/kuendigung.md";
 const SECRET_ID = "sec-c10002";
 
-const STANDARD =
-  "Die ordentliche Kündigungsfrist beträgt drei Monate zum Quartalsende.";
-const SPECIAL =
-  "Für diese Person gilt abweichend eine Kündigungsfrist von zwölf Monaten.";
+const STANDARD = "Die ordentliche Kündigungsfrist beträgt drei Monate zum Quartalsende.";
+const SPECIAL = "Für diese Person gilt abweichend eine Kündigungsfrist von zwölf Monaten.";
 const LEVEL_AT = "2026-05-01T09:00:00Z";
 
 // Was a Markdown file plus a `.meta.yaml` sidecar before taflux-okf/1; the
@@ -45,9 +37,7 @@ const LEVEL_AT = "2026-05-01T09:00:00Z";
 const MD = noteText({
   type: "guideline",
   title: "Kündigungsfristen",
-  body:
-    `## Standardfrist {#sec-c10001}\n\n${STANDARD}\n\n` +
-    `## Sondervereinbarung {#${SECRET_ID}}\n\n${SPECIAL}`,
+  body: `## Standardfrist {#sec-c10001}\n\n${STANDARD}\n\n` + `## Sondervereinbarung {#${SECRET_ID}}\n\n${SPECIAL}`,
   sections: [
     {
       id: "sec-c10001",
@@ -141,8 +131,7 @@ const AUTH_LEVELS_CONFIRMED = noteText({
   type: "guideline",
   title: "Auth Service",
   body:
-    `## Overview {#sec-a01f22}\n\n${AUTH_OVERVIEW}\n\n` +
-    `## Timeout configuration {#sec-b1e8d4}\n\n${AUTH_TIMEOUT}`,
+    `## Overview {#sec-a01f22}\n\n${AUTH_OVERVIEW}\n\n` + `## Timeout configuration {#sec-b1e8d4}\n\n${AUTH_TIMEOUT}`,
   sections: [
     {
       id: "sec-a01f22",
@@ -165,10 +154,7 @@ const MANIFEST = (extra: string): string =>
 async function seed(disclosure?: string, manifestExtra = ""): Promise<void> {
   bundle = await makeBundle();
   await bundle.write(NOTE, MD);
-  await bundle.write(
-    "internal/guidelines/auth-service.md",
-    AUTH_LEVELS_CONFIRMED,
-  );
+  await bundle.write("internal/guidelines/auth-service.md", AUTH_LEVELS_CONFIRMED);
   await bundle.write("schema/trust-spaces.md", policy(disclosure));
   await bundle.write(".taflux.yaml", MANIFEST(manifestExtra));
   await bundle.git(["add", "-A"]);
@@ -224,10 +210,7 @@ describe("the count is real, not decoration", () => {
       // This query must match only the confirmed overview section. Any query
       // that also matches the unconfirmed timeout section (including via the
       // note title "Auth Service") would rightly report an omission.
-      const { text, structured } = await search(
-          c,
-          "issues short-lived tokens",
-      );
+      const { text, structured } = await search(c, "issues short-lived tokens");
 
       // Check that something came back first: an empty result would pass the
       // "no omissions" checks below without proving anything.
@@ -407,10 +390,7 @@ describe("an unchecked delivery is not a clean one", () => {
   });
 
   it("distinguishes a checked zero from an unchecked one", () => {
-    const checked = modelFinding(
-      { ...base, count: { withheld: 0, checked: true } },
-      "L2",
-    );
+    const checked = modelFinding({ ...base, count: { withheld: 0, checked: true } }, "L2");
     expect(checked.structured.omissions_checked).toBe(true);
     expect(checked.text).not.toMatch(/could not be determined/);
   });
@@ -430,23 +410,14 @@ describe("the L3 detail reaches the log and nowhere else", () => {
       expect(structured.potential_omissions).toBeUndefined();
       expect(text).not.toContain(SECRET_ID);
 
-      const lines = (
-        await readFile(
-          auditPathFor(bundle.root, new Date().toISOString()),
-          "utf8",
-        )
-      )
+      const lines = (await readFile(auditPathFor(bundle.root, new Date().toISOString()), "utf8"))
         .trim()
         .split("\n")
         .map((l) => JSON.parse(l) as Record<string, unknown>);
 
       const id = structured.delivery_id as string;
-      const delivery = lines.find(
-        (l) => l.kind === "delivery" && l.delivery_id === id,
-      );
-      const omission = lines.find(
-        (l) => l.kind === "omission" && l.delivery_id === id,
-      );
+      const delivery = lines.find((l) => l.kind === "delivery" && l.delivery_id === id);
+      const omission = lines.find((l) => l.kind === "omission" && l.delivery_id === id);
       // Both lines, tied by the same id.
       expect(delivery).toBeDefined();
       expect(delivery!.query).toBe(SECRET_QUERY);
@@ -472,22 +443,13 @@ describe("the L3 detail reaches the log and nowhere else", () => {
         // unrelated-query test.
         "issues short-lived tokens",
       );
-      const lines = (
-        await readFile(
-          auditPathFor(bundle.root, new Date().toISOString()),
-          "utf8",
-        )
-      )
+      const lines = (await readFile(auditPathFor(bundle.root, new Date().toISOString()), "utf8"))
         .trim()
         .split("\n")
         .map((l) => JSON.parse(l) as Record<string, unknown>);
       const id = structured.delivery_id as string;
-      expect(
-        lines.some((l) => l.kind === "delivery" && l.delivery_id === id),
-      ).toBe(true);
-      expect(
-        lines.some((l) => l.kind === "omission" && l.delivery_id === id),
-      ).toBe(false);
+      expect(lines.some((l) => l.kind === "delivery" && l.delivery_id === id)).toBe(true);
+      expect(lines.some((l) => l.kind === "omission" && l.delivery_id === id)).toBe(false);
     } finally {
       await c.close();
     }
@@ -583,10 +545,7 @@ describe("trust omissions are reported separately, and never summed", () => {
     await seed();
     const c = await connect({ trustSpace: "local" });
     try {
-      const { text, structured } = await strictSearch(
-        c,
-        "auth service client timeout",
-      );
+      const { text, structured } = await strictSearch(c, "auth service client timeout");
       expect(structured.trust_omissions).toBe(1);
       expect(structured.trust_omissions_liftable).toBe(true);
       expect(text).toMatch(/1 potential omission \(trust\)/);
@@ -603,10 +562,7 @@ describe("trust omissions are reported separately, and never summed", () => {
     await seed();
     const c = await connect({ trustSpace: "local" });
     try {
-      const { text, structured } = await search(
-        c,
-        "auth service client timeout",
-      );
+      const { text, structured } = await search(c, "auth service client timeout");
       expect(structured.trust_omissions).toBeUndefined();
       expect(text).not.toMatch(/\(trust\)/);
     } finally {
@@ -621,10 +577,7 @@ describe("trust omissions are reported separately, and never summed", () => {
     await seed("L0");
     const c = await connect({ trustSpace: "local" });
     try {
-      const { structured } = await strictSearch(
-        c,
-        "auth service client timeout",
-      );
+      const { structured } = await strictSearch(c, "auth service client timeout");
       expect(structured.trust_omissions).toBe(1);
       // The local space filters nothing, so there is no confidentiality
       // finding at all, whatever the level.
@@ -723,8 +676,7 @@ describe("the deliveries view — point 8", () => {
         name: "list_deliveries",
         arguments: {},
       })) as { structuredContent?: Record<string, unknown> };
-      const rows = res.structuredContent?.deliveries as
-        Record<string, unknown>[] | undefined;
+      const rows = res.structuredContent?.deliveries as Record<string, unknown>[] | undefined;
       const row = rows?.find((r) => r.delivery_id === id);
       expect(row).toBeDefined();
       expect(row!.space).toBe("cloud");
@@ -756,9 +708,7 @@ describe("the deliveries view — point 8", () => {
         structuredContent?: Record<string, unknown>;
         content?: { text?: string }[];
       };
-      const blob =
-        JSON.stringify(res.structuredContent) +
-        (res.content ?? []).map((c) => c.text ?? "").join("");
+      const blob = JSON.stringify(res.structuredContent) + (res.content ?? []).map((c) => c.text ?? "").join("");
       expect(blob).not.toContain(SECRET_ID);
       expect(blob).not.toContain("section_ids");
       // …and the vagueness is carried into the view, not left in the tool result.
@@ -791,10 +741,7 @@ describe("the deliveries view — point 8", () => {
         name: "list_deliveries",
         arguments: {},
       })) as { structuredContent?: Record<string, unknown> };
-      const rows = res.structuredContent?.deliveries as Record<
-        string,
-        unknown
-      >[];
+      const rows = res.structuredContent?.deliveries as Record<string, unknown>[];
       const row = rows[0]!;
       // Separate fields here too. A single "omissions" column would let a
       // reader of the view do the same subtraction the model channel cannot.

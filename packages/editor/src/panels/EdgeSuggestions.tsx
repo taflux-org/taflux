@@ -1,12 +1,12 @@
-import { useEffect, useId, useRef, useState, type JSX } from "react";
+import { type JSX, useEffect, useId, useRef, useState } from "react";
 
-import { errorReason, errorText, type Adapter, type RelationView, type ToolResult } from "../lib/adapter.js";
+import { type Adapter, errorReason, errorText, type RelationView, type ToolResult } from "../lib/adapter.js";
 import { useAreaDisplay } from "../lib/area-display.js";
 import { useI18n } from "../lib/i18n.js";
 import { ActionModal } from "../lib/ui/ActionModal.js";
 import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
 import type { EdgeSuggestionItem, EdgeSuggestions } from "../lib/use-edge-suggestions.js";
-import { ResolveContradiction, type ResolveChoice } from "./EdgeForms.js";
+import { type ResolveChoice, ResolveContradiction } from "./EdgeForms.js";
 
 /**
  * Edges a language model suggests (ADR 0085, ADR 0087). The list holds only
@@ -20,8 +20,7 @@ import { ResolveContradiction, type ResolveChoice } from "./EdgeForms.js";
  * A refused edge leaves the suggestion where it is.
  */
 
-export const keyOf = (i: EdgeSuggestionItem): string =>
-  `${i.from.section_id}|${i.to.section_id}|${i.rel}`;
+export const keyOf = (i: EdgeSuggestionItem): string => `${i.from.section_id}|${i.to.section_id}|${i.rel}`;
 
 /**
  * Edges without a role, or with the role `related`, say nothing about
@@ -35,8 +34,7 @@ export const plainItem = (i: EdgeSuggestionItem): boolean =>
 export const shownRel = (i: EdgeSuggestionItem): string => i.resolve_as?.rel ?? i.rel;
 
 /** Whether the line offers «Resolve…» instead of «Accept». */
-export const resolvesItem = (i: EdgeSuggestionItem): boolean =>
-  Boolean(i.resolve_as) || i.role === "contradiction";
+export const resolvesItem = (i: EdgeSuggestionItem): boolean => Boolean(i.resolve_as) || i.role === "contradiction";
 
 export function EdgeSuggestionsWindow(props: {
   adapter: Adapter;
@@ -115,8 +113,7 @@ function SuggestionGroup(props: {
         aria-controls={bodyId}
         onClick={() => setOpen((o) => !o)}
       >
-        {open ? "▾" : "▸"} <b>{props.label}</b>{" "}
-        <span className="meta">({props.items.length})</span>
+        {open ? "▾" : "▸"} <b>{props.label}</b> <span className="meta">({props.items.length})</span>
       </button>
       {open && (
         <div id={bodyId}>
@@ -198,10 +195,7 @@ export function useSuggestionDecision(adapter: Adapter, onDecided: () => void): 
     }
     return true;
   };
-  const decide = async (
-    i: EdgeSuggestionItem,
-    outcome: "accepted" | "rejected",
-  ): Promise<void> => {
+  const decide = async (i: EdgeSuggestionItem, outcome: "accepted" | "rejected"): Promise<void> => {
     setBusy(keyOf(i));
     setRefusal(null);
     try {
@@ -249,7 +243,14 @@ export function useSuggestionDecision(adapter: Adapter, onDecided: () => void): 
         // would fail are marked with their reason.
         const failedLines =
           (res.structuredContent?.failed as
-            | { from_section_id: string; to_section_id: string; rel: string; reason: string; params?: Record<string, string | number>; message: string }[]
+            | {
+                from_section_id: string;
+                to_section_id: string;
+                rel: string;
+                reason: string;
+                params?: Record<string, string | number>;
+                message: string;
+              }[]
             | undefined) ?? [];
         const marks: Record<string, string> = {};
         for (const f of failedLines) {
@@ -379,8 +380,7 @@ export function SuggestionLine(props: {
     if (resolving) {
       const box = formBox.current;
       (
-        box?.querySelector<HTMLElement>("input:checked") ??
-        box?.querySelector<HTMLElement>("input:not(:disabled)")
+        box?.querySelector<HTMLElement>("input:checked") ?? box?.querySelector<HTMLElement>("input:not(:disabled)")
       )?.focus();
     } else if (wasResolving.current) {
       resolveButton.current?.focus();

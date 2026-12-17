@@ -1,13 +1,8 @@
 import { timingSafeEqual } from "node:crypto";
-import express, {
-  type Request,
-  type Response,
-  type NextFunction,
-} from "express";
-
 import type { QueryHit } from "@taflux/knowledge-store";
+import express, { type NextFunction, type Request, type Response } from "express";
 
-import { TafluxBundleUnknown, type Indexer } from "./indexer.js";
+import { type Indexer, TafluxBundleUnknown } from "./indexer.js";
 import { DEFAULT_CHECK_CYCLE_DAYS, startRollingCheck } from "./rolling-check.js";
 
 /** `{ bundle_id }` of a request body: a bundle id or `''`; else undefined. */
@@ -83,8 +78,7 @@ export interface RunningService {
 
 export function createIndexerService(opts: ServiceOptions): RunningService {
   const { indexer } = opts;
-  const log =
-    opts.log ?? ((l: string) => console.error(`[taflux-indexer] ${l}`));
+  const log = opts.log ?? ((l: string) => console.error(`[taflux-indexer] ${l}`));
   const debounceMs = opts.debounceMs ?? 0;
   // Every 10 s (docs/entwurf/cloud-endpunkt-und-verzeichnis.md
   // §6, question 8): a check is one question to git for the newest commit
@@ -150,9 +144,9 @@ export function createIndexerService(opts: ServiceOptions): RunningService {
           .reconcile()
           .then((r) =>
             log(
-              `nightly comparison: ${r
-                .map((x) => `${x.space} ${x.checked} checked, ${x.deleted} deleted`)
-                .join("; ") || "no filtering space"}`,
+              `nightly comparison: ${
+                r.map((x) => `${x.space} ${x.checked} checked, ${x.deleted} deleted`).join("; ") || "no filtering space"
+              }`,
             ),
           )
           .catch((err) => log(`nightly comparison failed: ${String(err)}`))
@@ -257,27 +251,17 @@ export function createIndexerService(opts: ServiceOptions): RunningService {
 
   app.post("/withheld", async (req, res) => {
     const b = req.body as Record<string, unknown>;
-    if (
-      typeof b?.space !== "string" ||
-      typeof b.query !== "string" ||
-      typeof b.delivery_id !== "string"
-    ) {
+    if (typeof b?.space !== "string" || typeof b.query !== "string" || typeof b.delivery_id !== "string") {
       res.json({ withheld: 0, checked: false });
       return;
     }
     const limit = typeof b.limit === "number" ? b.limit : undefined;
-    res.json(
-      await indexer.withheld(b.space, b.query, limit, b.delivery_id),
-    );
+    res.json(await indexer.withheld(b.space, b.query, limit, b.delivery_id));
   });
 
   app.post("/precedence", async (req, res) => {
     const b = req.body as Record<string, unknown>;
-    if (
-      typeof b?.space !== "string" ||
-      !Array.isArray(b.hits) ||
-      typeof b.delivery_id !== "string"
-    ) {
+    if (typeof b?.space !== "string" || !Array.isArray(b.hits) || typeof b.delivery_id !== "string") {
       res.json({ withheld: 0, checked: false });
       return;
     }
@@ -285,23 +269,14 @@ export function createIndexerService(opts: ServiceOptions): RunningService {
       contradiction?: string;
       exception?: string;
     };
-    res.json(
-      await indexer.hiddenPrecedence(
-        b.space,
-        b.hits as QueryHit[],
-        terms,
-        b.delivery_id,
-      ),
-    );
+    res.json(await indexer.hiddenPrecedence(b.space, b.hits as QueryHit[], terms, b.delivery_id));
   });
 
   app.post("/classify", async (req, res) => {
     const b = (req.body ?? {}) as Record<string, unknown>;
     const text = typeof b.text === "string" ? b.text : undefined;
     const ids = Array.isArray(b.section_ids)
-      ? (b.section_ids as unknown[]).filter(
-          (v): v is string => typeof v === "string",
-        )
+      ? (b.section_ids as unknown[]).filter((v): v is string => typeof v === "string")
       : undefined;
     try {
       res.json(

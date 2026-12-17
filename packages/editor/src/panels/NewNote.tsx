@@ -1,11 +1,11 @@
-import { useCallback, useId, useState, type JSX } from "react";
-import { errorReason, errorText, type Adapter } from "../lib/adapter.js";
-import { suggestFileName } from "../lib/names.js";
-import { useI18n } from "../lib/i18n.js";
+import { type JSX, useCallback, useId, useState } from "react";
+import { type Adapter, errorReason, errorText } from "../lib/adapter.js";
 import { CLASSIFICATION_ORDER } from "../lib/classification.js";
+import { useI18n } from "../lib/i18n.js";
+import { suggestFileName } from "../lib/names.js";
 import { ActionModal } from "../lib/ui/ActionModal.js";
 import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
-import { BundlePicker, type BundleOption } from "./BundlePicker.js";
+import { type BundleOption, BundlePicker } from "./BundlePicker.js";
 
 /**
  * «Neue Notiz» (ADR 0013).
@@ -95,9 +95,7 @@ export function NewNote(props: NewNoteProps): JSX.Element {
       // asks for no file name, so it takes the free one the server names,
       // once.
       if (res.isError && errorReason(res) === "inbox_name_taken") {
-        const error = res.structuredContent?.error as
-          | { params?: { suggestion?: unknown } }
-          | undefined;
+        const error = res.structuredContent?.error as { params?: { suggestion?: unknown } } | undefined;
         const suggestion = error?.params?.suggestion;
         if (typeof suggestion === "string" && suggestion !== "") {
           res = await write(suggestion);
@@ -109,11 +107,7 @@ export function NewNote(props: NewNoteProps): JSX.Element {
       }
       const out = res.structuredContent ?? {};
       const file = String(out.file);
-      onToast(
-        offered?.find((b) => b.path === target)?.my_area
-          ? t("nn.createdArea")
-          : t("nn.created", { file }),
-      );
+      onToast(offered?.find((b) => b.path === target)?.my_area ? t("nn.createdArea") : t("nn.created", { file }));
       reset();
       props.onCreated(file, String(out.section_id));
     } catch (e) {
@@ -133,16 +127,8 @@ export function NewNote(props: NewNoteProps): JSX.Element {
         <div className="dialog-title" id={titleId}>
           {t("nn.title")}
         </div>
-        <BundlePicker
-          adapter={adapter}
-          value={target}
-          onChange={setTarget}
-          onLoaded={onLoaded}
-          offerMyArea
-        />
-        {offered !== null && offered.length === 0 && (
-          <p className="meta warn">{t("nn.noBundles")}</p>
-        )}
+        <BundlePicker adapter={adapter} value={target} onChange={setTarget} onLoaded={onLoaded} offerMyArea />
+        {offered !== null && offered.length === 0 && <p className="meta warn">{t("nn.noBundles")}</p>}
         <label className="axis">
           <span>{t("nn.noteTitle")}</span>
           <input
@@ -154,20 +140,11 @@ export function NewNote(props: NewNoteProps): JSX.Element {
         </label>
         <label className="axis">
           <span>{t("nn.heading")}</span>
-          <input
-            className="search-box"
-            value={heading}
-            onChange={(e) => setHeading(e.target.value)}
-          />
+          <input className="search-box" value={heading} onChange={(e) => setHeading(e.target.value)} />
         </label>
         <label className="axis">
           <span>{t("nn.body")}</span>
-          <textarea
-            className="search-box"
-            rows={8}
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-          />
+          <textarea className="search-box" rows={8} value={body} onChange={(e) => setBody(e.target.value)} />
         </label>
         <label className="axis">
           <span>{t("ba.classification")}</span>
@@ -183,30 +160,17 @@ export function NewNote(props: NewNoteProps): JSX.Element {
             ))}
           </select>
         </label>
-        <p className="rel-hint">
-          {offered?.find((b) => b.path === target)?.my_area ? t("nn.hintArea") : t("nn.hint")}
-        </p>
+        <p className="rel-hint">{offered?.find((b) => b.path === target)?.my_area ? t("nn.hintArea") : t("nn.hint")}</p>
         {refusal && (
           <p className="meta warn" role="alert">
             {refusal}
           </p>
         )}
         <div className="dialog-actions">
-          <button
-            type="button"
-            className="btn-primary"
-            disabled={busy}
-            onClick={() => void create()}
-          >
+          <button type="button" className="btn-primary" disabled={busy} onClick={() => void create()}>
             {busy ? t("nn.creating") : t("nn.create")}
           </button>
-          <button
-            type="button"
-            className="btn-tiny"
-            data-safe=""
-            disabled={busy}
-            onClick={close}
-          >
+          <button type="button" className="btn-tiny" data-safe="" disabled={busy} onClick={close}>
             {t("ba.cancel")}
           </button>
         </div>

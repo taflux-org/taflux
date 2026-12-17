@@ -1,17 +1,10 @@
-import type {
-  Actor,
-  Curation,
-  NoteState,
-  ProposedChange,
-  SectionState,
-  ParsedDocument,
-} from "./types.js";
-import { WriteRuleError, ReferenceError_ } from "./ports.js";
-import { assertSupersededRefExists } from "./guards.js";
-import { getSectionState, upsertSectionState } from "./note-state.js";
-import { nowIso } from "./runtime.js";
 import { classificationRank, isLowerClassification } from "./classification.js";
 import { CURATION_RANK } from "./file-defaults.js";
+import { assertSupersededRefExists } from "./guards.js";
+import { getSectionState, upsertSectionState } from "./note-state.js";
+import { ReferenceError_, WriteRuleError } from "./ports.js";
+import { nowIso } from "./runtime.js";
+import type { Actor, Curation, NoteState, ParsedDocument, ProposedChange, SectionState } from "./types.js";
 
 /**
  * State-transition rules (§4).
@@ -20,7 +13,6 @@ import { CURATION_RANK } from "./file-defaults.js";
  * the agent path; they differ only in what they may do. The actor is always
  * set server-side (§4.3), never by the client. This is a security boundary.
  */
-
 
 /**
  * Legality of a validity (axis 1) transition:
@@ -71,11 +63,7 @@ export function assertStateTransition(
  *     committing (a confirmation) or expiry (deletion, outside this check). A
  *     quarantined section cannot be edited while it stays quarantined.
  */
-function assertQuarantineTransition(
-  prev: SectionState | undefined,
-  next: SectionState,
-  actor: Actor,
-): void {
+function assertQuarantineTransition(prev: SectionState | undefined, next: SectionState, actor: Actor): void {
   const wasQuarantined = prev?.quarantine !== undefined;
   const isQuarantined = next.quarantine !== undefined;
 
@@ -120,22 +108,22 @@ function assertStatusTransition(
   if (prev) {
     const verdict = classifyStatusTransition(prev.validity, next.validity);
     if (verdict === "reject") {
-      throw new WriteRuleError(
-        `illegal validity transition "${prev.validity}" → "${next.validity}"`,
-        {
-          reason: "status_transition_illegal",
-          params: {
-            fromValue: String(prev.validity),
-            toValue: String(next.validity),
-          },
+      throw new WriteRuleError(`illegal validity transition "${prev.validity}" → "${next.validity}"`, {
+        reason: "status_transition_illegal",
+        params: {
+          fromValue: String(prev.validity),
+          toValue: String(next.validity),
         },
-      );
+      });
     }
     if (verdict === "human_only" && actor !== "human") {
       throw new WriteRuleError(
         `reactivating "${prev.validity}" → "${next.validity}" is human-only: an agent may not re-serve non-current content as current`,
-      { reason: "reactivate_human_only", params: { fromValue: String(prev.validity), toValue: String(next.validity) } },
-    );
+        {
+          reason: "reactivate_human_only",
+          params: { fromValue: String(prev.validity), toValue: String(next.validity) },
+        },
+      );
     }
     if (
       actor === "agent" &&
@@ -144,36 +132,31 @@ function assertStatusTransition(
     ) {
       throw new WriteRuleError(
         `the agent may not reinterpret a "current" section as "${next.validity}" — it may only propose that transition`,
-      { reason: "validity_propose_only", params: { toValue: String(next.validity) } },
-    );
+        { reason: "validity_propose_only", params: { toValue: String(next.validity) } },
+      );
     }
   }
 
   if (next.validity === "superseded") {
     if (!next.superseded_by) {
-      throw new WriteRuleError(
-        `validity "superseded" requires "superseded_by" pointing at an existing section`,
-        { reason: "superseded_needs_target" },
-      );
+      throw new WriteRuleError(`validity "superseded" requires "superseded_by" pointing at an existing section`, {
+        reason: "superseded_needs_target",
+      });
     }
     if (doc) assertSupersededRefExists(doc, next);
   }
 
   if (next.validity !== "superseded" && next.superseded_by !== undefined) {
-    throw new WriteRuleError(
-      `superseded_by is only allowed on a superseded section (validity is "${next.validity}")`,
-      { reason: "superseded_needs_target" },
-    );
+    throw new WriteRuleError(`superseded_by is only allowed on a superseded section (validity is "${next.validity}")`, {
+      reason: "superseded_needs_target",
+    });
   }
 
   if (next.validity === "current" && next.retention !== undefined) {
-    throw new WriteRuleError(
-      `retention must be absent when validity is "current" (got "${next.retention}")`,
-      {
-        reason: "retention_while_current",
-        params: { retentionValue: String(next.retention) },
-      },
-    );
+    throw new WriteRuleError(`retention must be absent when validity is "current" (got "${next.retention}")`, {
+      reason: "retention_while_current",
+      params: { retentionValue: String(next.retention) },
+    });
   }
 }
 
@@ -190,11 +173,7 @@ function assertStatusTransition(
  *  - A new level must not keep the old confirmation stamp; it must be renewed
  *    or dropped.
  */
-function assertClassificationTransition(
-  prev: SectionState | undefined,
-  next: SectionState,
-  actor: Actor,
-): void {
+function assertClassificationTransition(prev: SectionState | undefined, next: SectionState, actor: Actor): void {
   // The previous state, when this write changes the level; undefined when
   // it keeps it. Held as its own value so that every check below sees `prev`
   // as set.
@@ -253,24 +232,18 @@ function assertClassificationTransition(
 }
 
 /** Curation (axis 5): only a human may move toward more autonomy. */
-function assertCurationTransition(
-  prev: SectionState | undefined,
-  next: SectionState,
-  actor: Actor,
-): void {
-  if (
-    prev?.curation === undefined ||
-    next.curation === undefined ||
-    next.curation === prev.curation
-  ) {
+function assertCurationTransition(prev: SectionState | undefined, next: SectionState, actor: Actor): void {
+  if (prev?.curation === undefined || next.curation === undefined || next.curation === prev.curation) {
     return;
   }
-  const towardAutonomy =
-    CURATION_RANK[next.curation] > CURATION_RANK[prev.curation];
+  const towardAutonomy = CURATION_RANK[next.curation] > CURATION_RANK[prev.curation];
   if (towardAutonomy && actor !== "human") {
     throw new WriteRuleError(
       `the agent may not move curation toward autonomy ("${prev.curation}" → "${next.curation}") — only a human may, bounded by curation_cap`,
-      { reason: "curation_toward_autonomy", params: { fromValue: String(prev.curation), toValue: String(next.curation) } },
+      {
+        reason: "curation_toward_autonomy",
+        params: { fromValue: String(prev.curation), toValue: String(next.curation) },
+      },
     );
   }
 }
@@ -293,12 +266,7 @@ export interface StateChangeOptions {
  * raise already applies fail-closed. A raise that is not higher than the
  * stored level is no question: the state comes back unchanged.
  */
-export function proposeClassificationRaise(
-  state: SectionState,
-  to: string,
-  reason: string,
-  at: string,
-): SectionState {
+export function proposeClassificationRaise(state: SectionState, to: string, reason: string, at: string): SectionState {
   if ((classificationRank(to) ?? -1) <= (classificationRank(state.classification) ?? -1)) {
     return state;
   }
@@ -322,10 +290,7 @@ export function proposeClassificationRaise(
  * Adds a proposal, replacing an earlier one for the same axis: one open
  * question per axis, since only the newest matters.
  */
-function withProposal(
-  existing: readonly ProposedChange[] | undefined,
-  proposal: ProposedChange,
-): ProposedChange[] {
+function withProposal(existing: readonly ProposedChange[] | undefined, proposal: ProposedChange): ProposedChange[] {
   return [...(existing ?? []).filter((p) => p.key !== proposal.key), proposal];
 }
 
@@ -373,10 +338,10 @@ export function applyStateChange(
 ): NoteState {
   const prev = getSectionState(note, id);
   if (!prev) {
-    throw new WriteRuleError(
-      `section "${id}" has no state line; every section gets one when it is created`,
-      { reason: "section_without_state", params: { section: id } },
-    );
+    throw new WriteRuleError(`section "${id}" has no state line; every section gets one when it is created`, {
+      reason: "section_without_state",
+      params: { section: id },
+    });
   }
   const now = opts.now ?? nowIso;
 
@@ -406,11 +371,7 @@ export function applyStateChange(
     delete next.superseded_by;
   }
   // Leaving `superseded` drops the pointer.
-  if (
-    patch.validity !== undefined &&
-    patch.validity !== "superseded" &&
-    patch.superseded_by === undefined
-  ) {
+  if (patch.validity !== undefined && patch.validity !== "superseded" && patch.superseded_by === undefined) {
     delete next.superseded_by;
   }
 
@@ -422,8 +383,7 @@ export function applyStateChange(
     actor !== "human" &&
     patch.classification !== undefined &&
     patch.classification !== prev.classification &&
-    (classificationRank(patch.classification) ?? -1) >
-      (classificationRank(prev.classification) ?? -1);
+    (classificationRank(patch.classification) ?? -1) > (classificationRank(prev.classification) ?? -1);
   if (agentRaise) {
     next.classification = prev.classification;
     next.proposed_changes = withProposal(prev.proposed_changes, {
@@ -439,14 +399,8 @@ export function applyStateChange(
   // A human setting or confirming the level answers any pending level
   // question; otherwise the section would stay folded out of the filtering
   // spaces.
-  if (
-    actor === "human" &&
-    (patch.classification !== undefined ||
-      patch.classification_confirmed_at !== undefined)
-  ) {
-    const rest = (next.proposed_changes ?? []).filter(
-      (p) => p.key !== "classification",
-    );
+  if (actor === "human" && (patch.classification !== undefined || patch.classification_confirmed_at !== undefined)) {
+    const rest = (next.proposed_changes ?? []).filter((p) => p.key !== "classification");
     if (rest.length) next.proposed_changes = rest;
     else delete next.proposed_changes;
   }
@@ -455,10 +409,7 @@ export function applyStateChange(
   // level, so the confirmation stamp is renewed. Excluded: an agent raise (the
   // stored level did not change). Re-confirming an unchanged level is
   // `confirm_section`'s job.
-  const levelDecided =
-    !agentRaise &&
-    patch.classification !== undefined &&
-    next.classification !== prev.classification;
+  const levelDecided = !agentRaise && patch.classification !== undefined && next.classification !== prev.classification;
   if (levelDecided && patch.classification_confirmed_at === undefined) {
     if (actor === "human") {
       // Instants are to the second (§2.4). A level decided in the same second
@@ -468,11 +419,8 @@ export function applyStateChange(
       const fresh = now();
       const old = prev.classification_confirmed_at;
       next.classification_confirmed_at =
-        old !== undefined &&
-        new Date(fresh).getTime() <= new Date(old).getTime()
-          ? new Date(new Date(old).getTime() + 1000)
-              .toISOString()
-              .replace(/\.\d{3}Z$/, "Z")
+        old !== undefined && new Date(fresh).getTime() <= new Date(old).getTime()
+          ? new Date(new Date(old).getTime() + 1000).toISOString().replace(/\.\d{3}Z$/, "Z")
           : fresh;
     } else {
       // Unreachable today; fail-closed if an agent path to it is ever added.
@@ -492,33 +440,23 @@ export function applyStateChange(
     );
   }
 
-  if (
-    opts.curationCap &&
-    next.curation &&
-    CURATION_RANK[next.curation] > CURATION_RANK[opts.curationCap]
-  ) {
-    throw new WriteRuleError(
-      `curation "${next.curation}" exceeds the curation_cap ceiling "${opts.curationCap}"`,
-      {
-        reason: "curation_over_cap",
-        params: {
-          curationValue: String(next.curation),
-          capValue: String(opts.curationCap),
-        },
+  if (opts.curationCap && next.curation && CURATION_RANK[next.curation] > CURATION_RANK[opts.curationCap]) {
+    throw new WriteRuleError(`curation "${next.curation}" exceeds the curation_cap ceiling "${opts.curationCap}"`, {
+      reason: "curation_over_cap",
+      params: {
+        curationValue: String(next.curation),
+        capValue: String(opts.curationCap),
       },
-    );
+    });
   }
 
   assertStateTransition(prev, next, actor, opts.doc);
 
   // Without a document, at least the pointer itself is required.
   if (next.validity === "superseded" && !next.superseded_by) {
-    throw new ReferenceError_(
-      `validity "superseded" requires "superseded_by"`,
-      {
-        reason: "superseded_needs_target",
-      },
-    );
+    throw new ReferenceError_(`validity "superseded" requires "superseded_by"`, {
+      reason: "superseded_needs_target",
+    });
   }
 
   return upsertSectionState(note, next);

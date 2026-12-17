@@ -1,14 +1,14 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   addTermToVocabularyMarkdown,
-  removeTermFromVocabularyMarkdown,
   canonicalizeTerm,
-  synonymsOf,
+  curationCapForType,
+  defaultReviewIntervalForType,
+  defaultTierForType,
   describeTerm,
   parseVocabulary,
-  defaultTierForType,
-  defaultReviewIntervalForType,
-  curationCapForType,
+  removeTermFromVocabularyMarkdown,
+  synonymsOf,
   vocabularyEntry,
 } from "../src/index.js";
 
@@ -61,9 +61,7 @@ describe("seeding an empty vocabulary", () => {
     });
     const vocab = parseVocabulary(out);
     expect(vocab.types.has("guideline")).toBe(true);
-    expect(describeTerm(vocab, "type", "guideline")).toBe(
-      "A rule people follow.",
-    );
+    expect(describeTerm(vocab, "type", "guideline")).toBe("A rule people follow.");
   });
 
   it("adds a first tag and a first relation the same way", () => {
@@ -156,17 +154,14 @@ describe("merging a term, then retiring it", () => {
 // both ends read the right way round. Both halves: with it the vocabulary
 // loads and says it; without it, it is refused, and so is a new term.
 describe("a relation term needs its name read from the target (reverse)", () => {
-  const schema = (relations: string): string =>
-    `---\ntype: schema\nvocabulary:\n  relations:\n${relations}---\n`;
+  const schema = (relations: string): string => `---\ntype: schema\nvocabulary:\n  relations:\n${relations}---\n`;
 
   it("is read with the term", () => {
     const v = parseVocabulary(
       schema("    - { term: ausnahme_von, role: exception, reverse: gilt mit Ausnahme von }\n"),
     );
     expect(v.relations.get("ausnahme_von")?.reverse).toBe("gilt mit Ausnahme von");
-    expect(vocabularyEntry(v, "relation", "ausnahme_von")?.reverse).toBe(
-      "gilt mit Ausnahme von",
-    );
+    expect(vocabularyEntry(v, "relation", "ausnahme_von")?.reverse).toBe("gilt mit Ausnahme von");
   });
 
   it("a vocabulary with a relation without it is refused, naming the terms", () => {
@@ -178,32 +173,24 @@ describe("a relation term needs its name read from the target (reverse)", () => 
     } catch (e) {
       caught = e;
     }
-    expect((caught as { detail?: { reason?: string } }).detail?.reason).toBe(
-      "vocab_reverse_missing",
-    );
+    expect((caught as { detail?: { reason?: string } }).detail?.reason).toBe("vocab_reverse_missing");
     expect((caught as Error).message).toContain("beruht_auf, ersetzt");
   });
 
   it("a new relation is added only with it; a synonym needs none", () => {
     const md = `---\ntype: schema\n---\n`;
-    expect(() =>
-      addTermToVocabularyMarkdown(md, { kind: "relation", term: "beruht_auf" }),
-    ).toThrow(/reverse/);
+    expect(() => addTermToVocabularyMarkdown(md, { kind: "relation", term: "beruht_auf" })).toThrow(/reverse/);
     const added = addTermToVocabularyMarkdown(md, {
       kind: "relation",
       term: "beruht_auf",
       reverse: "Grundlage für",
     });
-    expect(parseVocabulary(added).relations.get("beruht_auf")?.reverse).toBe(
-      "Grundlage für",
-    );
+    expect(parseVocabulary(added).relations.get("beruht_auf")?.reverse).toBe("Grundlage für");
     const synonym = addTermToVocabularyMarkdown(added, {
       kind: "relation",
       term: "basiert_auf",
       synonymOf: "beruht_auf",
     });
-    expect(parseVocabulary(synonym).relations.get("beruht_auf")?.synonyms).toContain(
-      "basiert_auf",
-    );
+    expect(parseVocabulary(synonym).relations.get("beruht_auf")?.synonyms).toContain("basiert_auf");
   });
 });

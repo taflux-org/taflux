@@ -40,9 +40,7 @@ async function post(message, session) {
     body: JSON.stringify(message),
   });
   if (!res.ok && res.status !== 202) {
-    throw new Error(
-      `${message.method}: HTTP ${res.status} ${await res.text()}`,
-    );
+    throw new Error(`${message.method}: HTTP ${res.status} ${await res.text()}`);
   }
   return { res, json: res.status === 202 ? null : await body(res) };
 }
@@ -72,9 +70,7 @@ const call = await post(
         note_title: "Hinweis aus dem Kundenportal",
         file: "hinweis-kundenportal.md",
         title: "Hinweis aus dem Kundenportal",
-        body:
-          "Die Bauherrschaft fragt, ob die Tiefgarage von Projekt A ohne " +
-          "Rauchversuch abgenommen werden kann.",
+        body: "Die Bauherrschaft fragt, ob die Tiefgarage von Projekt A ohne " + "Rauchversuch abgenommen werden kann.",
         type: "guideline",
         classification: "internal",
       },

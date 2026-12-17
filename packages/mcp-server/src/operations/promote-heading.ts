@@ -1,26 +1,26 @@
+import type { IndexPort } from "@taflux/knowledge-store";
 import {
-  parseDocument,
-  normalizeIds,
-  listSections,
-  getSection,
-  noteStateOf,
-  getSectionState,
-  upsertSectionState,
-  assertCreateInvariants,
-  findHeadingsInBody,
-  promoteHeadings,
-  SectionNotFoundError,
-  SectionChangedError,
-  sameSectionText,
-  WriteRuleError,
-  type FileSystemPort,
-  type GitPort,
-  type GitAuthor,
-  type SectionState,
   type Actor,
+  assertCreateInvariants,
+  type FileSystemPort,
+  findHeadingsInBody,
+  type GitAuthor,
+  type GitPort,
+  getSection,
+  getSectionState,
+  listSections,
+  normalizeIds,
+  noteStateOf,
+  parseDocument,
+  promoteHeadings,
+  SectionChangedError,
+  SectionNotFoundError,
+  type SectionState,
+  sameSectionText,
+  upsertSectionState,
+  WriteRuleError,
 } from "@taflux/knowledge-store";
 import { loadBundleMap } from "../bundle-registry.js";
-import type { IndexPort } from "@taflux/knowledge-store";
 import { parseForWrite } from "./notes.js";
 import { finalizeWrite, loadVocabulary } from "./write-path.js";
 
@@ -80,19 +80,14 @@ export async function promoteHeadingsOp(
   const headings = findHeadingsInBody(args.body);
   if (headings.length === 0) {
     throw new WriteRuleError(
-      `promote_heading: the submitted body contains no heading. Use ` +
-        `write_section for an ordinary body edit.`,
+      `promote_heading: the submitted body contains no heading. Use ` + `write_section for an ordinary body edit.`,
       { reason: "promote_no_heading" },
     );
   }
 
   const note = noteStateOf(doc);
   const parentState = getSectionState(note, args.section_id);
-  const { doc: nextDoc, promoted } = promoteHeadings(
-    doc,
-    args.section_id,
-    args.body,
-  );
+  const { doc: nextDoc, promoted } = promoteHeadings(doc, args.section_id, args.body);
 
   let nextNote = note;
   for (const p of promoted) {
@@ -123,7 +118,6 @@ export async function promoteHeadingsOp(
     bundles,
     { actor, previous: note },
   );
-
 
   return {
     file: args.file,

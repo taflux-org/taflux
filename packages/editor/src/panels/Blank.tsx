@@ -86,12 +86,7 @@ export function Blank(props: {
 }
 
 type EmptyTextKey =
-  | "blank.review"
-  | "blank.reviewSub"
-  | "blank.quar"
-  | "blank.quarSub"
-  | "blank.none"
-  | "blank.noneSub";
+  "blank.review" | "blank.reviewSub" | "blank.quar" | "blank.quarSub" | "blank.none" | "blank.noneSub";
 
 const EMPTY_TEXT: Record<Context, [title: EmptyTextKey, sub: EmptyTextKey]> = {
   all: ["blank.none", "blank.noneSub"],

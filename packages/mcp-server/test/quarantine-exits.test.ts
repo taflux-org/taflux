@@ -1,16 +1,9 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { buildServer } from "../src/server.js";
-import {
-  makeBundle,
-  REPO_MD,
-  sectionOf,
-  type Bundle,
-  CONFIRMER,
-  actorAsPerson,
-} from "./helpers.js";
+import { actorAsPerson, type Bundle, CONFIRMER, makeBundle, REPO_MD, sectionOf } from "./helpers.js";
 
 /**
  * E5-a §3.4: the three quarantine exits, reached through the real MCP tools the
@@ -90,8 +83,7 @@ async function blindWrite(body = "Blind geschriebener Absatz."): Promise<{
         classification: "internal",
       },
     });
-    const sc = (res as { structuredContent?: Record<string, unknown> })
-      .structuredContent!;
+    const sc = (res as { structuredContent?: Record<string, unknown> }).structuredContent!;
     const receipt = sc.quarantine as { token: string };
     return {
       file: sc.file as string,
@@ -118,8 +110,7 @@ describe("the receipt token resolves to exactly one section", () => {
         name: "list_quarantine",
         arguments: { token: w.token },
       });
-      const sc = (res as { structuredContent?: Record<string, unknown> })
-        .structuredContent!;
+      const sc = (res as { structuredContent?: Record<string, unknown> }).structuredContent!;
       const items = sc.items as {
         file: string;
         section_id: string;
@@ -148,8 +139,9 @@ describe("the receipt token resolves to exactly one section", () => {
         name: "list_quarantine",
         arguments: { token: w.token },
       });
-      const items = (res as { structuredContent?: Record<string, unknown> })
-        .structuredContent!.items as { quarantined_at?: string }[];
+      const items = (res as { structuredContent?: Record<string, unknown> }).structuredContent!.items as {
+        quarantined_at?: string;
+      }[];
       const at = items[0]!.quarantined_at;
       expect(at).toBeDefined();
       expect(at! >= before && at! <= after).toBe(true);
@@ -169,8 +161,7 @@ describe("the receipt token resolves to exactly one section", () => {
         arguments: { token: "qtok-doesnotexist" },
       });
       expect(res.isError).toBeFalsy();
-      const sc = (res as { structuredContent?: Record<string, unknown> })
-        .structuredContent!;
+      const sc = (res as { structuredContent?: Record<string, unknown> }).structuredContent!;
       expect((sc.items as unknown[]).length).toBe(0);
     } finally {
       await close();
@@ -190,16 +181,10 @@ describe("the receipt token resolves to exactly one section", () => {
         arguments: { client_id: "someone-else" },
       });
       expect(
-        (
-          (mine as { structuredContent?: Record<string, unknown> })
-            .structuredContent!.items as unknown[]
-        ).length,
+        ((mine as { structuredContent?: Record<string, unknown> }).structuredContent!.items as unknown[]).length,
       ).toBe(1);
       expect(
-        (
-          (other as { structuredContent?: Record<string, unknown> })
-            .structuredContent!.items as unknown[]
-        ).length,
+        ((other as { structuredContent?: Record<string, unknown> }).structuredContent!.items as unknown[]).length,
       ).toBe(0);
     } finally {
       await close();

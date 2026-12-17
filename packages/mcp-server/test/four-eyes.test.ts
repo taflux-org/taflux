@@ -1,16 +1,14 @@
-import { describe, it, expect, beforeEach, afterEach, inject } from "vitest";
-import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
+import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-
-import { resetRuntime, type Person } from "@taflux/knowledge-store";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-
-import { buildServer } from "../src/server.js";
-import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
+import { type Person, resetRuntime } from "@taflux/knowledge-store";
+import { afterEach, beforeEach, describe, expect, inject, it } from "vitest";
 import { pseudonymOf } from "../src/attribution.js";
+import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
+import { buildServer } from "../src/server.js";
 
 /**
  * The four-eyes principle per bundle (ADR 0019), on the
@@ -52,8 +50,7 @@ type Result = {
 
 let root: string;
 
-const git = (...args: string[]): string =>
-  execFileSync("git", args, { cwd: root, encoding: "utf8" });
+const git = (...args: string[]): string => execFileSync("git", args, { cwd: root, encoding: "utf8" });
 const commits = (): number => Number(git("rev-list", "--count", "HEAD").trim());
 const file = () => readFile(join(root, FILE), "utf8");
 
@@ -92,8 +89,7 @@ async function call(
   }
 }
 
-const reason = (r: Result): string | undefined =>
-  r.structuredContent?.error?.reason;
+const reason = (r: Result): string | undefined => r.structuredContent?.error?.reason;
 const ok = (r: Result): void => {
   expect(r.isError, JSON.stringify(r)).toBeFalsy();
 };
@@ -103,15 +99,12 @@ async function fourEyes(on: boolean): Promise<void> {
 }
 const write = (who: Person, body: string, actor: "human" | "agent" = "human") =>
   call(who, "write_section", { file: FILE, section_id: ID, body }, actor);
-const confirm = (who: Person) =>
-  call(who, "confirm_section", { file: FILE, section_id: ID });
+const confirm = (who: Person) => call(who, "confirm_section", { file: FILE, section_id: ID });
 
 describe("who changed a section last is recorded", () => {
   it("a save records the person and a fingerprint", async () => {
     ok(await write(THOMAS, "Brandabschnitte im Vorprojekt festlegen."));
-    expect(await file()).toMatch(
-      /last_change: \{ by: human:thomas\.wyss, at: [^,]+, hash: "sha256:[0-9a-f]{64}" \}/,
-    );
+    expect(await file()).toMatch(/last_change: \{ by: human:thomas\.wyss, at: [^,]+, hash: "sha256:[0-9a-f]{64}" \}/);
   });
 
   it("an agent's change is recorded for its person", async () => {
@@ -254,9 +247,7 @@ describe("with git_author: role", () => {
 
     ok(await write(THOMAS, "Text von Thomas."));
     const header = await file();
-    expect(header).toContain(
-      `last_change: { by: ${pseudonymOf("human:thomas.wyss")}`,
-    );
+    expect(header).toContain(`last_change: { by: ${pseudonymOf("human:thomas.wyss")}`);
     expect(header).not.toMatch(/last_change: \{ by: human:/);
     expect(reason(await confirm(THOMAS))).toBe("four_eyes_self");
     ok(await confirm(MARTIN));

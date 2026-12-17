@@ -2,24 +2,23 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import {
+  type EmbedderPort,
   isFilteringSpace,
   mostClosedSpace,
   parseTrustSpaces,
   resolveTrustSpace,
   TRUST_SPACES_PATH,
-  type EmbedderPort,
 } from "@taflux/knowledge-store";
-
-import { SystemGit } from "../git-adapter.js";
 import type { AuditPort } from "../audit.js";
-import { Indexer } from "./indexer.js";
-import { InProcessIndexService } from "./in-process.js";
-import { indexerClientFromEnv } from "./client.js";
-import { POLL_EVERY_MS } from "./service.js";
-import { checkCycleDaysFromEnv } from "./rolling-check.js";
 import { AUDIT_DIR } from "../audit.js";
+import { SystemGit } from "../git-adapter.js";
+import { indexerClientFromEnv } from "./client.js";
 import { COUNT_REQUESTS_FILE, DeferredCountService } from "./deferred-counts.js";
+import { InProcessIndexService } from "./in-process.js";
+import { Indexer } from "./indexer.js";
 import type { IndexService } from "./port.js";
+import { checkCycleDaysFromEnv } from "./rolling-check.js";
+import { POLL_EVERY_MS } from "./service.js";
 
 /**
  * How an endpoint reaches its index
@@ -133,9 +132,7 @@ function buildWiring(input: WiringInput): IndexWiring {
   const mode = env.TAFLUX_INDEXER?.trim();
   const client = indexerClientFromEnv(env);
   if (mode !== undefined && mode !== "" && mode !== "inprocess") {
-    throw new Error(
-      `TAFLUX_INDEXER must be "inprocess" or unset, not "${mode}"`,
-    );
+    throw new Error(`TAFLUX_INDEXER must be "inprocess" or unset, not "${mode}"`);
   }
   // A filtering trust space (the cloud) may not call into the closed area
   // (Entscheid 15; counts the deferred way, Entscheid 24). Checked first,
@@ -182,8 +179,7 @@ function buildWiring(input: WiringInput): IndexWiring {
   }
   if (client && mode === "inprocess") {
     throw new Error(
-      "TAFLUX_INDEXER=inprocess and TAFLUX_INDEXER_URL together: choose one " +
-        "index service, not two writers",
+      "TAFLUX_INDEXER=inprocess and TAFLUX_INDEXER_URL together: choose one " + "index service, not two writers",
     );
   }
   if (!url && client && input.writeOnly) {

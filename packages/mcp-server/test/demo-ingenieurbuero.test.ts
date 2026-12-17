@@ -1,22 +1,17 @@
-import { mkdtemp, rm, readFile, writeFile } from "node:fs/promises";
+import { execFile } from "node:child_process";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
-
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { promisify } from "node:util";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-
-import { generateDemo } from "../src/demo/generate.js";
-import {
-  KGI_SCENARIO,
-  KGI_PEOPLE,
-} from "../src/demo/fixture-ingenieurbuero.js";
-import { GROSS_PEOPLE } from "../src/demo/fixture-gross.js";
-import { buildServer } from "../src/server.js";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { loadPeople } from "../src/auth/dev-login.js";
+import { GROSS_PEOPLE } from "../src/demo/fixture-gross.js";
+import { KGI_PEOPLE, KGI_SCENARIO } from "../src/demo/fixture-ingenieurbuero.js";
+import { generateDemo } from "../src/demo/generate.js";
+import { buildServer } from "../src/server.js";
 
 /**
  * The demo «Ingenieurbüro» (docs/entwurf/demo-ingenieurbuero.md#tfx-0c5b3d8): the
@@ -89,26 +84,18 @@ async function searchAs(id: string, query: string): Promise<Found> {
   };
 }
 
-const inBundle = (files: string[], bundle: string): boolean =>
-  files.some((f) => f.startsWith(`${bundle}/`));
+const inBundle = (files: string[], bundle: string): boolean => files.some((f) => f.startsWith(`${bundle}/`));
 
 describe("the demo «Ingenieurbüro»", () => {
   // The list carries the groups of both sizes, the small demo's first
   // (docs/entwurf/demo-ausbau.md#tfx-b9aaa0d, point 2).
   it("has the persons and groups of the Dev-Login list (docker/dev/personen.yaml)", async () => {
-    const list = await loadPeople(
-      fileURLToPath(
-        new URL("../../../docker/dev/personen.yaml", import.meta.url),
-      ),
-    );
+    const list = await loadPeople(fileURLToPath(new URL("../../../docker/dev/personen.yaml", import.meta.url)));
     expect(list.map((p) => [p.id, p.name, [...p.groups]])).toEqual(
       Object.entries(KGI_PEOPLE!).map(([id, p]) => [
         id,
         p.name,
-        [
-          ...p.groups,
-          ...GROSS_PEOPLE[id]!.groups.filter((g) => !p.groups.includes(g)),
-        ],
+        [...p.groups, ...GROSS_PEOPLE[id]!.groups.filter((g) => !p.groups.includes(g))],
       ]),
     );
     expect(Object.keys(GROSS_PEOPLE)).toEqual(Object.keys(KGI_PEOPLE!));
@@ -116,12 +103,7 @@ describe("the demo «Ingenieurbüro»", () => {
 
   it("1 – Reto Brunner finds «Entrauchung Tiefgarage» in Brandschutz and C, D, E, never in A or B", async () => {
     const { files } = await searchAs("reto.brunner", "Entrauchung Tiefgarage");
-    for (const b of [
-      "brandschutz",
-      "projekte/projekt-c",
-      "projekte/projekt-d",
-      "projekte/projekt-e",
-    ]) {
+    for (const b of ["brandschutz", "projekte/projekt-c", "projekte/projekt-d", "projekte/projekt-e"]) {
       expect(inBundle(files, b), b).toBe(true);
     }
     expect(inBundle(files, "projekte/projekt-a")).toBe(false);
@@ -139,10 +121,7 @@ describe("the demo «Ingenieurbüro»", () => {
 
   // Reading is all that counts (ADR 0017).
   it("3 – Claudia Baumann (B, C) finds Projekt D: `projekt-c` reads it", async () => {
-    const { files, unreadable } = await searchAs(
-      "claudia.baumann",
-      "Entrauchung gemeinsame Tiefgarage",
-    );
+    const { files, unreadable } = await searchAs("claudia.baumann", "Entrauchung gemeinsame Tiefgarage");
     expect(inBundle(files, "projekte/projekt-d")).toBe(true);
     expect(unreadable).toBeUndefined();
   });
@@ -166,30 +145,20 @@ describe("the demo «Ingenieurbüro»", () => {
       "--",
       "projekte/projekt-e/fluchtwege.md",
     ]);
-    expect(stdout).toContain(
-      "Nina Frei|Taflux-Actor: agent\nTaflux-Client: Claude Desktop",
-    );
-    const text = await readFile(
-      join(root, "projekte/projekt-e/fluchtwege.md"),
-      "utf8",
-    );
+    expect(stdout).toContain("Nina Frei|Taflux-Actor: agent\nTaflux-Client: Claude Desktop");
+    const text = await readFile(join(root, "projekte/projekt-e/fluchtwege.md"), "utf8");
     expect(text).not.toMatch(/verified:/);
   });
 
   it("confirmations name the person who confirmed", async () => {
-    const text = await readFile(
-      join(root, "brandschutz/entrauchung.md"),
-      "utf8",
-    );
+    const text = await readFile(join(root, "brandschutz/entrauchung.md"), "utf8");
     expect(text).toMatch(/verified:.*by: human:thomas\.wyss/s);
   });
 
   it("8 – precedence: D's exception was resolved from a contradiction; E's roof rule refines, both hold", async () => {
     const reto = await searchAs("reto.brunner", "Entrauchung Tiefgarage Zuluft Abluft");
     const rule = reto.hits.find((h) => h.file === "brandschutz/entrauchung.md");
-    expect(rule?.precedence).toEqual([
-      expect.objectContaining({ kind: "has_exception", wins: "other" }),
-    ]);
+    expect(rule?.precedence).toEqual([expect.objectContaining({ kind: "has_exception", wins: "other" })]);
     const nina = await searchAs("nina.frei", "Absturzsicherung Seitenschutz");
     const fall = nina.hits.find((h) => h.file === "arbeitssicherheit/absturz.md");
     expect(fall?.precedence).toEqual([
@@ -202,13 +171,9 @@ describe("the demo «Ingenieurbüro»", () => {
     // Martin Graf reads no project: he learns there is a more precise rule,
     // not where or what.
     const martin = await searchAs("martin.graf", "Absturzsicherung Seitenschutz");
-    const forMartin = martin.hits.find(
-      (h) => h.file === "arbeitssicherheit/absturz.md",
-    );
+    const forMartin = martin.hits.find((h) => h.file === "arbeitssicherheit/absturz.md");
     expect(forMartin?.precedence).toBeUndefined();
-    expect(forMartin?.precedence_hidden).toEqual([
-      { kind: "refined_by", count: 1 },
-    ]);
+    expect(forMartin?.precedence_hidden).toEqual([{ kind: "refined_by", count: 1 }]);
     expect(JSON.stringify(martin)).not.toContain("projekt-e");
   });
 
@@ -236,23 +201,15 @@ describe("the demo «Ingenieurbüro»", () => {
       "narrow D",
     ]);
 
-    const claudia = await searchAs(
-      "claudia.baumann",
-      "Entrauchung gemeinsame Tiefgarage",
-    );
+    const claudia = await searchAs("claudia.baumann", "Entrauchung gemeinsame Tiefgarage");
     expect(inBundle(claudia.files, "projekte/projekt-d")).toBe(false);
     expect(claudia.unreadable).toBeUndefined();
     const lueftung = { file: "projekte/projekt-c/lueftung.md", section_id: "sec-6c0354" };
     const forClaudia = await callAs("claudia.baumann", "list_relations", lueftung);
-    expect(forClaudia.structuredContent.not_readable).toEqual([
-      { rel: "gilt_nur_mit", count: 1 },
-    ]);
+    expect(forClaudia.structuredContent.not_readable).toEqual([{ rel: "gilt_nur_mit", count: 1 }]);
     expect(JSON.stringify(forClaudia)).not.toContain("projekt-d/entrauchung");
 
-    const reto = await searchAs(
-      "reto.brunner",
-      "Entrauchung gemeinsame Tiefgarage",
-    );
+    const reto = await searchAs("reto.brunner", "Entrauchung gemeinsame Tiefgarage");
     expect(inBundle(reto.files, "projekte/projekt-d")).toBe(true);
     const forReto = await callAs("reto.brunner", "list_relations", lueftung);
     expect(forReto.structuredContent.not_readable).toBeUndefined();

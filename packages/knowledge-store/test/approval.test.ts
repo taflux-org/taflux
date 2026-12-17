@@ -1,27 +1,27 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import {
-  parseDocument,
-  noteStateOf,
-  headerOf,
-  serializeHeader,
-  serializeDocument,
-  canonicalHeaderMismatch,
-  rawHeaderText,
-  runCommitGate,
-  parseVocabulary,
-  exceptionStatus,
-  exceptionStatusIndexed,
-  indexedApproval,
-  exportNote,
-  exceptionHolds,
   assertApprovalAuthorship,
-  type WriteRuleError,
+  canonicalHeaderMismatch,
   type Edge,
   type EdgeApproval,
+  exceptionHolds,
+  exceptionStatus,
+  exceptionStatusIndexed,
+  exportNote,
+  headerOf,
+  indexedApproval,
   type NoteState,
+  noteStateOf,
+  parseDocument,
+  parseVocabulary,
+  rawHeaderText,
+  runCommitGate,
+  serializeDocument,
+  serializeHeader,
+  type WriteRuleError,
 } from "../src/index.js";
-import { noteDoc, sec, humanOk } from "./helpers.js";
+import { humanOk, noteDoc, sec } from "./helpers.js";
 
 /**
  * An exception across bundles with request and approval (ADR 0047,
@@ -55,10 +55,7 @@ function withEdges(edges: Edge[]) {
   return noteDoc({
     body,
     note: {
-      sections: [
-        sec({ id: "sec-aaaaaa", verified: [humanOk("Text A.")], edges }),
-        sec({ id: "sec-bbbbbb" }),
-      ],
+      sections: [sec({ id: "sec-aaaaaa", verified: [humanOk("Text A.")], edges }), sec({ id: "sec-bbbbbb" })],
     },
   });
 }
@@ -95,21 +92,17 @@ describe("the status of an exception is worked out from its block and both curre
     expect(exceptionStatus({ requested, rejected: rejectedEarlier }, now)).toBe("rejected");
     expect(exceptionStatus({ requested, approved, rejected: rejectedLater }, now)).toBe("rejected");
     expect(exceptionStatus({ requested, approved, rejected: rejectedEarlier }, now)).toBe("approved");
-    expect(
-      exceptionStatus({ requested, approved, rejected: { ...rejectedLater, at: approved.at } }, now),
-    ).toBe("rejected");
+    expect(exceptionStatus({ requested, approved, rejected: { ...rejectedLater, at: approved.at } }, now)).toBe(
+      "rejected",
+    );
   });
 });
 
 describe("the block is stored in the edge's one line and read back as written", () => {
   it("round-trips byte for byte; fingerprints in quotes", () => {
-    const text = serializeDocument(
-      withEdges([exception({ requested, approved, rejected: rejectedEarlier })]),
-    );
+    const text = serializeDocument(withEdges([exception({ requested, approved, rejected: rejectedEarlier })]));
     expect(canonicalHeaderMismatch(text)).toBeNull();
-    expect(text).toContain(
-      `approval: { requested: { by: ${ANNA}, at: 2026-11-26T10:00:00Z, s: "${S1}", t: "${T1}" }`,
-    );
+    expect(text).toContain(`approval: { requested: { by: ${ANNA}, at: 2026-11-26T10:00:00Z, s: "${S1}", t: "${T1}" }`);
     const again = parseDocument(text);
     expect(serializeHeader(headerOf(again))).toBe(rawHeaderText(text));
     expect(noteStateOf(again).sections[0]!.edges![0]!.approval).toEqual({
@@ -122,8 +115,7 @@ describe("the block is stored in the edge's one line and read back as written", 
 });
 
 describe("the gate holds the form of the block", () => {
-  const gate = (edges: Edge[]) =>
-    runCommitGate("k.md", parseDocument(serializeDocument(withEdges(edges))), VOCAB);
+  const gate = (edges: Edge[]) => runCommitGate("k.md", parseDocument(serializeDocument(withEdges(edges))), VOCAB);
   const reason = (f: () => unknown): string | undefined => {
     try {
       f();
@@ -139,16 +131,12 @@ describe("the gate holds the form of the block", () => {
   });
 
   it("refuses a block on an edge that is no exception, an empty one, an agent's or a malformed stamp", () => {
-    expect(
-      reason(() => gate([{ type: "betrifft", to: TO, state: "confirmed", approval: { requested } }])),
-    ).toBe("approval_form");
+    expect(reason(() => gate([{ type: "betrifft", to: TO, state: "confirmed", approval: { requested } }]))).toBe(
+      "approval_form",
+    );
     expect(reason(() => gate([exception({})]))).toBe("approval_form");
-    expect(reason(() => gate([exception({ requested: { ...requested, by: "agent:x" } })]))).toBe(
-      "approval_form",
-    );
-    expect(reason(() => gate([exception({ requested: { ...requested, s: "sha256:kurz" } })]))).toBe(
-      "approval_form",
-    );
+    expect(reason(() => gate([exception({ requested: { ...requested, by: "agent:x" } })]))).toBe("approval_form");
+    expect(reason(() => gate([exception({ requested: { ...requested, s: "sha256:kurz" } })]))).toBe("approval_form");
     expect(reason(() => gate([exception({ requested, rejected: { ...rejectedLater, note: " " } })]))).toBe(
       "approval_form",
     );
@@ -188,9 +176,9 @@ describe("only the approval paths write the block, and only in the name of their
   it("refuses an entry from any other write, from an agent, or in another person's name", () => {
     const before = state({ requested });
     const after = state({ requested, approved });
-    expect(
-      reason(() => assertApprovalAuthorship("k.md", before, after, { actor: "human", approver: BEAT })),
-    ).toBe("authorship_approval");
+    expect(reason(() => assertApprovalAuthorship("k.md", before, after, { actor: "human", approver: BEAT }))).toBe(
+      "authorship_approval",
+    );
     expect(
       reason(() =>
         assertApprovalAuthorship("k.md", before, after, { actor: "agent", approving: true, approver: BEAT }),
@@ -235,7 +223,10 @@ describe("E2: the stored form for the databases holds no person and gives the sa
 
   it("gives the status exceptionStatus gives; legacy without a block; a broken form or a missing end holds nothing", () => {
     for (const a of [{ requested }, { requested, approved }, { requested, approved, rejected: rejectedLater }]) {
-      for (const now of [{ s: S1, t: T1 }, { s: S2, t: T1 }]) {
+      for (const now of [
+        { s: S1, t: T1 },
+        { s: S2, t: T1 },
+      ]) {
         expect(exceptionStatusIndexed(indexedApproval(a), now)).toBe(exceptionStatus(a, now));
       }
     }

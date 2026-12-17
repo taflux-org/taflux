@@ -1,5 +1,12 @@
-import { describe, it, expect } from "vitest";
-import { BundleMap, contradictionBlocks, contradictionInForce, parseManifest, ruleScopeOf, serializeManifest } from "../src/index.js";
+import { describe, expect, it } from "vitest";
+import {
+  BundleMap,
+  contradictionBlocks,
+  contradictionInForce,
+  parseManifest,
+  ruleScopeOf,
+  serializeManifest,
+} from "../src/index.js";
 
 /**
  * Where a rule holds (ADR 0036). The value decides whether a
@@ -55,7 +62,9 @@ describe("scope", () => {
   it("reads and writes the manifest key; anything but local or shared is refused", () => {
     const m = parseManifest("bundle_id: bnd_00000a\nreaders: [everyone]\nscope: local\n");
     expect(m?.scope).toBe("local");
-    expect(serializeManifest({ ...m!, scope: "shared" }, "bundle_id: bnd_00000a\nreaders: [everyone]\nscope: local\n")).toContain("scope: shared");
+    expect(
+      serializeManifest({ ...m!, scope: "shared" }, "bundle_id: bnd_00000a\nreaders: [everyone]\nscope: local\n"),
+    ).toContain("scope: shared");
     expect(parseManifest("bundle_id: bnd_00000a\nreaders: [everyone]\n")?.scope).toBeUndefined();
     expect(() => parseManifest("bundle_id: bnd_00000a\nreaders: [everyone]\nscope: lokal\n")).toThrow(/scope/);
   });

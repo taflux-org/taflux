@@ -1,23 +1,22 @@
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import pg from "pg";
-import { mkdtemp, rm, writeFile, mkdir } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { readableBundlesFor, termForRole, type FileSystemPort } from "@taflux/knowledge-store";
-
-import { buildServer } from "../src/server.js";
-import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
-import { testIndexHarness } from "../src/indexer/test-harness.js";
-import { BundleFileSystem } from "../src/fs-adapter.js";
+import { type FileSystemPort, readableBundlesFor, termForRole } from "@taflux/knowledge-store";
+import pg from "pg";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { loadBundleMap } from "../src/bundle-registry.js";
-import { loadVocabulary } from "../src/operations/write-path.js";
+import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
 import { CatalogDirectory } from "../src/directory.js";
+import { BundleFileSystem } from "../src/fs-adapter.js";
 import { SystemGit } from "../src/git-adapter.js";
+import { testIndexHarness } from "../src/indexer/test-harness.js";
 import { listInboxOp, listReviewQueueOp, type ReviewQueueResult } from "../src/operations/review-queue.js";
-import { confirmedBy, noteText, copyKgiRepo, KGI_ALL } from "./helpers.js";
+import { loadVocabulary } from "../src/operations/write-path.js";
+import { buildServer } from "../src/server.js";
+import { confirmedBy, copyKgiRepo, KGI_ALL, noteText } from "./helpers.js";
 
 /**
  * The review list from the directory (Schritt 10):
@@ -41,7 +40,16 @@ async function handNotes(withProposal = true): Promise<void> {
   const vocab = await loadVocabulary(new BundleFileSystem(root));
   const exc = termForRole(vocab, "exception")!;
   const body = (id: string, t: string) => `## ${t} {#${id}}\n\n${t}.`;
-  const ids = ["sec-7a0001", "sec-7a0002", "sec-7a0003", "sec-7a0004", "sec-7a0005", "sec-7a0006", "sec-7a0007", "sec-7a0008"];
+  const ids = [
+    "sec-7a0001",
+    "sec-7a0002",
+    "sec-7a0003",
+    "sec-7a0004",
+    "sec-7a0005",
+    "sec-7a0006",
+    "sec-7a0007",
+    "sec-7a0008",
+  ];
   await writeFile(
     join(root, "grundlagen", "pruefgruende.md"),
     noteText({
@@ -63,7 +71,17 @@ async function handNotes(withProposal = true): Promise<void> {
           classification_confirmed_at: "2026-10-01T09:00:00Z",
           verified: [confirmedBy("Vorschlag.")],
           ...(withProposal
-            ? { proposed_changes: [{ key: "classification" as const, from: "internal", to: "confidential", reason: "Löhne", at: "2026-10-02T09:00:00Z" }] }
+            ? {
+                proposed_changes: [
+                  {
+                    key: "classification" as const,
+                    from: "internal",
+                    to: "confidential",
+                    reason: "Löhne",
+                    at: "2026-10-02T09:00:00Z",
+                  },
+                ],
+              }
             : {}),
         },
         { id: ids[2]!, origin: "import" },
@@ -117,7 +135,12 @@ beforeAll(async () => {
   git("commit", "-q", "-m", "hand");
   // The demo tree has roles; since ADR 0051 they apply (a person in every group).
   const asker = KGI_ALL;
-  const server = buildServer({ currentPerson: () => asker, bundleRoot: root, author: { name: "t", email: "t@taflux.test" }, actor: "human" });
+  const server = buildServer({
+    currentPerson: () => asker,
+    bundleRoot: root,
+    author: { name: "t", email: "t@taflux.test" },
+    actor: "human",
+  });
   const [a, b] = InMemoryTransport.createLinkedPair();
   const client = new Client({ name: "review-dir-test", version: "0" });
   await Promise.all([server.connect(b), client.connect(a)]);
@@ -195,7 +218,9 @@ describe("the review list from the directory", () => {
         expect(stale?.stale_confirmation ?? false, String(since)).toBe(since !== undefined);
         // Surfaced import: in the list, not held back.
         const surfaced = await listReviewQueueOp(fs, { ...base, surfaced: ["sec-7a0003"] });
-        expect(await listReviewQueueOp(fs, { ...base, surfaced: ["sec-7a0003"], readable: all }, directory)).toEqual(surfaced);
+        expect(await listReviewQueueOp(fs, { ...base, surfaced: ["sec-7a0003"], readable: all }, directory)).toEqual(
+          surfaced,
+        );
         expect(surfaced.items.some((i) => i.reason_code === "import")).toBe(true);
         // With a limit, the page from the database (Aufgabe C): the same
         // first items as the whole list cut there, the same count of
@@ -243,7 +268,10 @@ describe("the review list from the directory", () => {
         // (Manifests and schema/ are read for the bundles and roles.)
         const notes = iopened.filter((f) => !f.endsWith(".taflux.yaml") && !f.startsWith("schema/"));
         expect(notes.length, id).toBeGreaterThan(0);
-        expect(notes.every((f) => f.includes("/inbox/") || f.startsWith("inbox/")), notes.join()).toBe(true);
+        expect(
+          notes.every((f) => f.includes("/inbox/") || f.startsWith("inbox/")),
+          notes.join(),
+        ).toBe(true);
         if (ids.length < all.length) narrowed++;
       }
       expect(narrowed).toBeGreaterThan(0);

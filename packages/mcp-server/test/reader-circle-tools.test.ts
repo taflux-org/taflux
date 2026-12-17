@@ -1,16 +1,9 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
-
-import {
-  makeBundle,
-  connectAs,
-  noteText,
-  REPO_MD,
-  type Bundle,
-} from "./helpers.js";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { TOOL_CAPABILITIES } from "../src/tool-registry.js";
+import { type Bundle, connectAs, makeBundle, noteText, REPO_MD } from "./helpers.js";
 
 /**
  * The reader circle at the tool boundary (variant A of
@@ -56,11 +49,7 @@ const LOCKED = noteText({
 
 let bundle: Bundle;
 
-async function call(
-  actor: "agent" | "human",
-  name: string,
-  args: Record<string, unknown>,
-): Promise<Res> {
+async function call(actor: "agent" | "human", name: string, args: Record<string, unknown>): Promise<Res> {
   const { client, close } = await connectAs(bundle.root, actor);
   try {
     return (await client.callTool({ name, arguments: args })) as Res;
@@ -70,8 +59,7 @@ async function call(
 }
 
 function reason(res: Res): unknown {
-  return (res.structuredContent?.error as { reason?: string } | undefined)
-    ?.reason;
+  return (res.structuredContent?.error as { reason?: string } | undefined)?.reason;
 }
 
 beforeEach(async () => {
@@ -100,10 +88,7 @@ beforeEach(async () => {
   // `locked` is read by a group that has no members: nobody, the human
   // included. create_bundle refuses an undeclared group, so the manifest
   // is written by hand, as an edit in git would.
-  await bundle.write(
-    "locked/.taflux.yaml",
-    "bundle_id: bnd_0c0c0c\nreaders:\n  - niemand\n",
-  );
+  await bundle.write("locked/.taflux.yaml", "bundle_id: bnd_0c0c0c\nreaders:\n  - niemand\n");
   await bundle.write("locked/zebra.md", LOCKED);
   await bundle.git(["add", "-A"]);
   await bundle.git(["commit", "-q", "-m", "zebra notes"]);
@@ -124,10 +109,7 @@ describe("the table: every tool says how it meets the reader circle", () => {
       for (const t of tools) {
         const cap = TOOL_CAPABILITIES.find((c) => c.name === t.name);
         expect(cap, t.name).toBeDefined();
-        const props = Object.keys(
-          (t.inputSchema as { properties?: Record<string, unknown> })
-            .properties ?? {},
-        );
+        const props = Object.keys((t.inputSchema as { properties?: Record<string, unknown> }).properties ?? {});
         for (const a of cap!.readerCircle.args) {
           expect(props, `${t.name}.${a.name}`).toContain(a.name);
         }
@@ -139,9 +121,7 @@ describe("the table: every tool says how it meets the reader circle", () => {
     // `repo_wide` tools act across all bundles by design (vocabulary,
     // derived files, references, reset) and check no reader circle; that
     // is only acceptable where no agent can call them.
-    const wide = TOOL_CAPABILITIES.filter(
-      (t) => t.readerCircle.output === "repo_wide",
-    );
+    const wide = TOOL_CAPABILITIES.filter((t) => t.readerCircle.output === "repo_wide");
     expect(wide.length).toBeGreaterThan(0);
     for (const t of wide) expect(t.human_only, t.name).toBe(true);
   });
@@ -150,9 +130,7 @@ describe("the table: every tool says how it meets the reader circle", () => {
     // The one place where the server shows a section of a bundle the asker
     // may not read: the request, to whoever may approve it. A second tool
     // here is a new decision, not an extension.
-    const beyond = TOOL_CAPABILITIES.filter(
-      (t) => t.readerCircle.output === "beyond_reader_circle",
-    );
+    const beyond = TOOL_CAPABILITIES.filter((t) => t.readerCircle.output === "beyond_reader_circle");
     expect(beyond.map((t) => t.name)).toEqual(["list_exception_requests"]);
     for (const t of beyond) expect(t.human_only, t.name).toBe(true);
   });
@@ -195,23 +173,18 @@ describe("reading by path keeps to the reader circle", () => {
 
   it("list_notes: no titles from bundles the asker may not read", async () => {
     const agent = await call("agent", "list_notes", {});
-    const files = (agent.structuredContent!.notes as { file: string }[]).map(
-      (n) => n.file,
-    );
+    const files = (agent.structuredContent!.notes as { file: string }[]).map((n) => n.file);
     expect(files).not.toContain("personal/zebra.md");
     expect(files).not.toContain("locked/zebra.md");
     expect(files).toContain("open/zebra.md");
     const human = await call("human", "list_notes", {});
-    const forHuman = (
-      human.structuredContent!.notes as { file: string }[]
-    ).map((n) => n.file);
+    const forHuman = (human.structuredContent!.notes as { file: string }[]).map((n) => n.file);
     expect(forHuman).toContain("personal/zebra.md");
     expect(forHuman).not.toContain("locked/zebra.md");
   });
 
   it("list_review_queue: only waiting sections the asker may read", async () => {
-    const files = (r: Res): string[] =>
-      (r.structuredContent!.items as { file: string }[]).map((i) => i.file);
+    const files = (r: Res): string[] => (r.structuredContent!.items as { file: string }[]).map((i) => i.file);
     const agent = files(await call("agent", "list_review_queue", {}));
     expect(agent).not.toContain("personal/zebra.md");
     expect(agent).toContain("open/zebra.md");
@@ -243,8 +216,7 @@ describe("reading by path keeps to the reader circle", () => {
     // The editor's lists come from the directory, which holds every bundle.
     // Both halves: the readable notes are there, the locked one is not —
     // not its row, and not in the count.
-    const files = (r: Res): string[] =>
-      (r.structuredContent!.rows as { file: string }[]).map((i) => i.file);
+    const files = (r: Res): string[] => (r.structuredContent!.rows as { file: string }[]).map((i) => i.file);
     for (const view of ["all", "review", "quarantine"] as const) {
       const res = await call("human", "find_sections", { view, words: ["zebra"] });
       expect(res.isError, JSON.stringify(res.structuredContent)).not.toBe(true);
@@ -264,9 +236,7 @@ describe("reading by path keeps to the reader circle", () => {
   it("directory_overview: counts and folders only of bundles the asker may read (Schritt 10)", async () => {
     const res = await call("human", "directory_overview", {});
     expect(res.isError, JSON.stringify(res.structuredContent)).not.toBe(true);
-    const folders = (res.structuredContent!.folders as { folder: string }[]).map(
-      (f) => f.folder,
-    );
+    const folders = (res.structuredContent!.folders as { folder: string }[]).map((f) => f.folder);
     expect(folders).toContain("personal");
     expect(folders).toContain("open");
     expect(folders).not.toContain("locked");
@@ -276,9 +246,7 @@ describe("reading by path keeps to the reader circle", () => {
   it("note_context: a note named by file or by section id only from a readable bundle (Schritt 10)", async () => {
     // The file input is checked at the boundary; a note named by a section
     // id only inside the tool. Both halves for both ways.
-    expect(reason(await call("human", "note_context", { file: "locked/zebra.md" }))).toBe(
-      "bundle_not_readable",
-    );
+    expect(reason(await call("human", "note_context", { file: "locked/zebra.md" }))).toBe("bundle_not_readable");
     const byId = await call("human", "note_context", { section_id: "sec-0a0b03" });
     expect(byId.isError).toBe(true);
     expect(JSON.stringify(byId.structuredContent)).not.toContain("Zebra vault");

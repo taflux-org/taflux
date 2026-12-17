@@ -1,23 +1,20 @@
 import { z } from "zod";
 import {
+  adoptUnaddressedSectionsOp,
   confirmSectionOp,
   freeSectionOp,
+  listQuarantineOp,
+  OUTSIDE_WRITE_PATH,
   requestReviewOp,
   setFileDefaultsOp,
   setNoteTitleOp,
-  adoptUnaddressedSectionsOp,
-  OUTSIDE_WRITE_PATH,
-  listQuarantineOp,
 } from "../operations.js";
-import { askerOf, type ToolContext } from "./context.js";
-import { ok, fail, safeIndex, type RegisterTool } from "./result.js";
 import { readerView } from "../reader-circle.js";
+import { askerOf, type ToolContext } from "./context.js";
+import { fail, ok, type RegisterTool, safeIndex } from "./result.js";
 
 /** Human confirmation and the quarantine exits (E5-a §3.4, §3.6). */
-export function registerConfirmationTools(
-  reg: RegisterTool,
-  ctx: ToolContext,
-): void {
+export function registerConfirmationTools(reg: RegisterTool, ctx: ToolContext): void {
   // The only way to add a human `verified` entry and to set
   // `classification_confirmed_at`, without which new knowledge never reaches
   // a filtering trust space. No field of the schema records the human act
@@ -37,9 +34,7 @@ export function registerConfirmationTools(
         section_id: z.string(),
         // The level the person saw. Not a value to write: a mismatch with the
         // stored level just leaves the level unconfirmed.
-        seen_classification: z
-          .enum(["public", "internal", "confidential", "secret"])
-          .optional(),
+        seen_classification: z.enum(["public", "internal", "confidential", "secret"]).optional(),
       },
     },
     async (args) => {
@@ -192,10 +187,7 @@ export function registerConfirmationTools(
           .object({
             owner: z.string().nullable().optional(),
             review_interval: z.string().nullable().optional(),
-            curation_cap: z
-              .enum(["human_only", "human_on_doubt", "ai_curated"])
-              .nullable()
-              .optional(),
+            curation_cap: z.enum(["human_only", "human_on_doubt", "ai_curated"]).nullable().optional(),
           })
           .strict(),
       },
@@ -264,8 +256,7 @@ export function registerConfirmationTools(
           args as never,
         );
         const text = result.dropped
-          ? `The title was NOT stored: it equals the first heading of ` +
-            `${result.file}. The note has no title.`
+          ? `The title was NOT stored: it equals the first heading of ${result.file}. The note has no title.`
           : result.commit === undefined
             ? `${result.file}: the title is unchanged.`
             : result.title
@@ -379,8 +370,7 @@ export function registerConfirmationTools(
           ? result.items
               .map(
                 (i) =>
-                  `- ${i.file}#${i.section_id} “${i.title}”` +
-                  (i.quarantined_by ? ` (from ${i.quarantined_by})` : ""),
+                  `- ${i.file}#${i.section_id} “${i.title}”${i.quarantined_by ? ` (from ${i.quarantined_by})` : ""}`,
               )
               .join("\n")
           : "(nothing in quarantine)";

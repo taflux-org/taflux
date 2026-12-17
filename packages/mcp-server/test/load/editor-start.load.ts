@@ -1,14 +1,13 @@
-import { describe, it, expect, afterAll } from "vitest";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { prepareTestTemplate } from "@taflux/retrieval/testing";
-import { buildServer } from "../../src/server.js";
+import { afterAll, describe, expect, it } from "vitest";
 import { installTestIndexHarness } from "../../src/indexer/test-harness.js";
+import { buildServer } from "../../src/server.js";
 
 /**
  * Time to the editor's first display, before and after Schritt 10
@@ -78,7 +77,19 @@ describe(`the editor's first display (${N} notes)`, () => {
     execFileSync("git", ["-C", root, "add", "-A"], { env });
     execFileSync(
       "git",
-      ["-C", root, "-c", "user.name=m", "-c", "user.email=m@example.test", "commit", "-q", "--allow-empty", "-m", "generated"],
+      [
+        "-C",
+        root,
+        "-c",
+        "user.name=m",
+        "-c",
+        "user.email=m@example.test",
+        "commit",
+        "-q",
+        "--allow-empty",
+        "-m",
+        "generated",
+      ],
       { env },
     );
     const server = buildServer({
@@ -107,17 +118,16 @@ describe(`the editor's first display (${N} notes)`, () => {
       await time("first pass of the index service", () => call("directory_overview"));
 
       // Before: what loadCorpus did.
-      if (!process.env.TAFLUX_MEASURE_SKIP_BEFORE) await time("before: list_notes + read_note per note", async () => {
-        const listed = (await call("list_notes")).notes as { file: string }[];
-        for (let i = 0; i < listed.length; i += 8) {
-          await Promise.all(
-            listed
-              .slice(i, i + 8)
-              .map((l) => call("read_note", { file: l.file, precedence_hidden: true })),
-          );
-        }
-        return listed.length;
-      });
+      if (!process.env.TAFLUX_MEASURE_SKIP_BEFORE)
+        await time("before: list_notes + read_note per note", async () => {
+          const listed = (await call("list_notes")).notes as { file: string }[];
+          for (let i = 0; i < listed.length; i += 8) {
+            await Promise.all(
+              listed.slice(i, i + 8).map((l) => call("read_note", { file: l.file, precedence_hidden: true })),
+            );
+          }
+          return listed.length;
+        });
 
       // A small pass: one note changed and committed (by hand, past the
       // write path), read by the index service.
@@ -126,33 +136,60 @@ describe(`the editor's first display (${N} notes)`, () => {
         const { readFileSync } = await import("node:fs");
         writeFileSync(one, readFileSync(one, "utf8").replace("Regel, Frist, Beleg.", "Regel, Frist, Beleg, neu."));
         execFileSync("git", ["-C", root, "add", "-A"], { env });
-        execFileSync("git", ["-C", root, "-c", "user.name=m", "-c", "user.email=m@example.test", "commit", "-q", "-m", "one"], { env });
-        const service = (harness as unknown as { serviceFor(r: string): { changed(): void; settled(): Promise<void> } }).serviceFor(root);
-        await time("small pass: one note changed", async () => { service.changed(); await service.settled(); });
+        execFileSync(
+          "git",
+          ["-C", root, "-c", "user.name=m", "-c", "user.email=m@example.test", "commit", "-q", "-m", "one"],
+          { env },
+        );
+        const service = (
+          harness as unknown as { serviceFor(r: string): { changed(): void; settled(): Promise<void> } }
+        ).serviceFor(root);
+        await time("small pass: one note changed", async () => {
+          service.changed();
+          await service.settled();
+        });
         // A change to the vocabulary (ADR 0028): the directory
         // and the metadata copy again, not the search index.
         const vocabPath = join(root, "schema", "vocabulary.md");
-        writeFileSync(vocabPath, readFileSync(vocabPath, "utf8").replace("default_review_interval: 6M", "default_review_interval: 3M"));
+        writeFileSync(
+          vocabPath,
+          readFileSync(vocabPath, "utf8").replace("default_review_interval: 6M", "default_review_interval: 3M"),
+        );
         execFileSync("git", ["-C", root, "add", "-A"], { env });
-        execFileSync("git", ["-C", root, "-c", "user.name=m", "-c", "user.email=m@example.test", "commit", "-q", "-m", "vocab"], { env });
-        await time("pass after a vocabulary change", async () => { service.changed(); await service.settled(); });
+        execFileSync(
+          "git",
+          ["-C", root, "-c", "user.name=m", "-c", "user.email=m@example.test", "commit", "-q", "-m", "vocab"],
+          { env },
+        );
+        await time("pass after a vocabulary change", async () => {
+          service.changed();
+          await service.settled();
+        });
       }
 
       // After: what the editor asks for, each three times (Schritt 10).
       const since = "2026-01-01T00:00:00Z";
       const steps: [string, () => Promise<unknown>][] = [
-        ["start page: find_sections + directory_overview", () =>
-          Promise.all([call("find_sections", { view: "all" }), call("directory_overview", { since })])],
+        [
+          "start page: find_sections + directory_overview",
+          () => Promise.all([call("find_sections", { view: "all" }), call("directory_overview", { since })]),
+        ],
         ["find_sections, a word («Frist»)", () => call("find_sections", { view: "all", words: ["frist"] })],
         ["find_sections, review view", () => call("find_sections", { view: "review", since })],
-        ["find_sections, review page, then its 100 entries checked", async () => {
-          const page = (await call("find_sections", { view: "review", since })).rows as { file: string; id: string }[];
-          return call("find_sections", {
-            view: "review",
-            since,
-            sections: page.map((r) => ({ file: r.file, section_id: r.id })),
-          });
-        }],
+        [
+          "find_sections, review page, then its 100 entries checked",
+          async () => {
+            const page = (await call("find_sections", { view: "review", since })).rows as {
+              file: string;
+              id: string;
+            }[];
+            return call("find_sections", {
+              view: "review",
+              since,
+              sections: page.map((r) => ({ file: r.file, section_id: r.id })),
+            });
+          },
+        ],
         ["note_context of one note", () => call("note_context", { file: "brandschutz/fluchtwege.md", since })],
         ["list_review_queue (inbox window, agents)", () => call("list_review_queue", { since })],
       ];

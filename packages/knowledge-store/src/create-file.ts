@@ -33,9 +33,7 @@ export function createFile(args: {
     taflux: {
       profile: PROFILE,
       classification: "public",
-      ...(args.proposed_location
-        ? { proposed_location: args.proposed_location }
-        : {}),
+      ...(args.proposed_location ? { proposed_location: args.proposed_location } : {}),
       sections: [],
     },
   };
@@ -44,8 +42,7 @@ export function createFile(args: {
 
 /** Equal as titles: case and runs of white space do not count. */
 export function sameTitle(a: string, b: string): boolean {
-  const norm = (x: string): string =>
-    x.trim().replace(/\s+/g, " ").toLocaleLowerCase();
+  const norm = (x: string): string => x.trim().replace(/\s+/g, " ").toLocaleLowerCase();
   return norm(a) === norm(b);
 }
 
@@ -72,10 +69,9 @@ export function noteTitleFor(
   const title = (wanted ?? "").trim();
   if (title === "") return {};
   if (/[\r\n]/.test(title) || title.length > NOTE_TITLE_MAX) {
-    throw new WriteRuleError(
-      `a note's title is one line of at most ${NOTE_TITLE_MAX} characters`,
-      { reason: "note_title_invalid" },
-    );
+    throw new WriteRuleError(`a note's title is one line of at most ${NOTE_TITLE_MAX} characters`, {
+      reason: "note_title_invalid",
+    });
   }
   if (firstHeading !== undefined && sameTitle(title, firstHeading)) {
     return { dropped: "same_as_heading" };

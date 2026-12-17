@@ -6,10 +6,5 @@
  */
 export function isMetaPath(relPath: string): boolean {
   const p = relPath.replace(/^\.\//, "");
-  return (
-    p === "schema" ||
-    p.startsWith("schema/") ||
-    p === ".taflux.yaml" ||
-    p.endsWith("/.taflux.yaml")
-  );
+  return p === "schema" || p.startsWith("schema/") || p === ".taflux.yaml" || p.endsWith("/.taflux.yaml");
 }

@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { makeBundle, connect, connectAs, type Bundle } from "./helpers.js";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { type Bundle, connect, connectAs, makeBundle } from "./helpers.js";
 
 interface Structured {
   [k: string]: unknown;
@@ -71,17 +71,10 @@ describe("M3 — import: text arrives, nobody has read it yet", () => {
 
     // Preamble + three headings = four notes; the loose text got one of its
     // own, because an unaddressable paragraph cannot be cited or reviewed.
-    expect(sections.map((s) => s.title)).toEqual([
-      "Onboarding",
-      "Day one",
-      "Accounts",
-      "Day two",
-    ]);
+    expect(sections.map((s) => s.title)).toEqual(["Onboarding", "Day one", "Accounts", "Day two"]);
     expect(result.wrapped_preamble).toBe(true);
     expect(sections.map((s) => s.level)).toEqual([2, 2, 3, 2]);
-    expect(sections.every((s) => /^sec-[0-9a-f]{6}$/.test(s.section_id))).toBe(
-      true,
-    );
+    expect(sections.every((s) => /^sec-[0-9a-f]{6}$/.test(s.section_id))).toBe(true);
     // An id the source already carried is kept: it may already be cited.
     expect(sections.map((s) => s.section_id)).toContain("sec-abc123");
 
@@ -96,9 +89,7 @@ describe("M3 — import: text arrives, nobody has read it yet", () => {
         },
       }),
     ).relations as { rel: string; section_id: string }[];
-    expect(rels.find((r) => r.rel === "parent")?.section_id).toBe(
-      sections[1]!.section_id,
-    );
+    expect(rels.find((r) => r.rel === "parent")?.section_id).toBe(sections[1]!.section_id);
     expect(await bundle.read("inbox/onboarding.md")).not.toContain("level:");
     await close();
   });
@@ -259,12 +250,8 @@ describe("M3 — import: text arrives, nobody has read it yet", () => {
         classification: "internal",
       },
     });
-    expect(structured(res).file).toBe(
-      "internal/guidelines/auth-service-2.md",
-    );
-    expect(await bundle.read("internal/guidelines/auth-service.md")).toBe(
-      before,
-    );
+    expect(structured(res).file).toBe("internal/guidelines/auth-service-2.md");
+    expect(await bundle.read("internal/guidelines/auth-service.md")).toBe(before);
     await close();
   });
 
@@ -309,9 +296,7 @@ describe("M3 — import: text arrives, nobody has read it yet", () => {
     });
     const sections = structured(res).sections as { section_id: string }[];
     expect(sections.length).toBeGreaterThan(0);
-    expect(await bundle.read("inbox/onboarding.md")).toContain(
-      "origin: import",
-    );
+    expect(await bundle.read("inbox/onboarding.md")).toContain("origin: import");
 
     // Held back: an import of thousands would otherwise bury the handful of
     // hand-written notes, and a backlog nobody can face is not a control.
@@ -321,9 +306,7 @@ describe("M3 — import: text arrives, nobody has read it yet", () => {
     });
     const q = structured(queue);
     expect(q.withheld_imports).toBeGreaterThanOrEqual(sections.length);
-    const shown = (q.items as { section_id: string }[]).map(
-      (i) => i.section_id,
-    );
+    const shown = (q.items as { section_id: string }[]).map((i) => i.section_id);
     for (const s of sections) expect(shown).not.toContain(s.section_id);
 
     // Until retrieval surfaces one — then it joins the queue, and only it.
@@ -331,9 +314,7 @@ describe("M3 — import: text arrives, nobody has read it yet", () => {
       name: "list_review_queue",
       arguments: { surfaced: [sections[0]!.section_id] },
     });
-    const after = (
-      structured(surfaced).items as { section_id: string }[]
-    ).map((i) => i.section_id);
+    const after = (structured(surfaced).items as { section_id: string }[]).map((i) => i.section_id);
     expect(after).toContain(sections[0]!.section_id);
     expect(after).not.toContain(sections[1]?.section_id ?? "__none__");
     await close();
@@ -341,11 +322,7 @@ describe("M3 — import: text arrives, nobody has read it yet", () => {
 
   it("refuses reserved paths and non-markdown destinations", async () => {
     const { client, close } = await connectAs(bundle.root, "human");
-    for (const file of [
-      "schema/sneaky.md",
-      "_views/sneaky.md",
-      "internal/x.txt",
-    ]) {
+    for (const file of ["schema/sneaky.md", "_views/sneaky.md", "internal/x.txt"]) {
       const res = await client.callTool({
         name: "import_note",
         arguments: { file, markdown: SOURCE, classification: "internal" },
@@ -374,12 +351,7 @@ describe("M3 — import: text arrives, nobody has read it yet", () => {
       },
     });
     expect((await bundle.git(["rev-parse", "HEAD~1"])).trim()).toBe(before);
-    const files = await bundle.git([
-      "show",
-      "--name-only",
-      "--format=",
-      "HEAD",
-    ]);
+    const files = await bundle.git(["show", "--name-only", "--format=", "HEAD"]);
     expect(files).toContain("inbox/onboarding.md");
     // One file: there is no sidecar to commit beside it (ADR 0068, point 1).
     expect(files).not.toContain("meta.yaml");
@@ -397,9 +369,7 @@ describe("M3 — reset: fenced, committed, never reachable by a machine", () => 
       });
       expect(isError(res), confirm).toBe(true);
     }
-    expect(await bundle.read("internal/guidelines/auth-service.md")).toContain(
-      "Overview",
-    );
+    expect(await bundle.read("internal/guidelines/auth-service.md")).toContain("Overview");
     await close();
   });
 
@@ -416,19 +386,13 @@ describe("M3 — reset: fenced, committed, never reachable by a machine", () => 
     expect(isError(res)).toBe(false);
     const result = structured(res);
     expect(result.deleted).toContain("internal/guidelines/auth-service.md");
-    expect(result.deleted).toContain(
-      "internal/guidelines/auth-service.facts.yaml",
-    );
+    expect(result.deleted).toContain("internal/guidelines/auth-service.facts.yaml");
     // A curated vocabulary is slow human work, and it is not knowledge.
     expect(result.kept).toContain("schema/vocabulary.md");
     expect(await bundle.read("schema/vocabulary.md")).toContain("guideline");
-    expect(await gone(bundle, "internal/guidelines/auth-service.md")).toBe(
-      true,
-    );
+    expect(await gone(bundle, "internal/guidelines/auth-service.md")).toBe(true);
 
-    const notes = structured(
-      await client.callTool({ name: "list_notes", arguments: {} }),
-    ).notes as unknown[];
+    const notes = structured(await client.callTool({ name: "list_notes", arguments: {} })).notes as unknown[];
     expect(notes).toHaveLength(0);
     await close();
   });
@@ -442,10 +406,7 @@ describe("M3 — reset: fenced, committed, never reachable by a machine", () => 
     });
     // Git remains the audit trail: the parent commit still holds the notes.
     expect((await bundle.git(["rev-parse", "HEAD~1"])).trim()).toBe(before);
-    const old = await bundle.git([
-      "show",
-      `${before}:internal/guidelines/auth-service.md`,
-    ]);
+    const old = await bundle.git(["show", `${before}:internal/guidelines/auth-service.md`]);
     expect(old).toContain("Overview");
     await close();
   });
@@ -470,9 +431,7 @@ describe("M3 — reset: fenced, committed, never reachable by a machine", () => 
     });
     expect(isError(res)).toBe(true);
     await agent.close();
-    expect(await bundle.read("internal/guidelines/auth-service.md")).toContain(
-      "Overview",
-    );
+    expect(await bundle.read("internal/guidelines/auth-service.md")).toContain("Overview");
   });
 
   it("leaves the bundle importable again straight afterwards", async () => {
@@ -490,9 +449,7 @@ describe("M3 — reset: fenced, committed, never reachable by a machine", () => 
       },
     });
     expect(isError(res)).toBe(false);
-    const notes = structured(
-      await client.callTool({ name: "list_notes", arguments: {} }),
-    ).notes as unknown[];
+    const notes = structured(await client.callTool({ name: "list_notes", arguments: {} })).notes as unknown[];
     expect(notes).toHaveLength(1);
     await close();
   });
@@ -522,17 +479,13 @@ describe("M3 — rebuild_index: the derived layer is disposable on purpose", () 
         classification: "internal",
       },
     });
-    const withImport = structured(
-      await client.callTool({ name: "rebuild_index", arguments: {} }),
-    ).files as number;
+    const withImport = structured(await client.callTool({ name: "rebuild_index", arguments: {} })).files as number;
 
     // Undo the import the way a person debugging would, outside taflux.
     await bundle.git(["revert", "--no-commit", "HEAD"]);
     await bundle.git(["commit", "-q", "-m", "revert the import"]);
 
-    const after = structured(
-      await client.callTool({ name: "rebuild_index", arguments: {} }),
-    ).files as number;
+    const after = structured(await client.callTool({ name: "rebuild_index", arguments: {} })).files as number;
     expect(after).toBe(withImport - 1);
 
     // And the reverted text is gone from search, not merely hidden.

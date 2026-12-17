@@ -40,20 +40,12 @@ function fenceRanges(lines: string[]): boolean[] {
 }
 
 /** Whether line `i` is the text line of a setext heading (`Title` over `---`). */
-function isSetextHeading(
-  lines: string[],
-  fenced: boolean[],
-  i: number,
-): boolean {
+function isSetextHeading(lines: string[], fenced: boolean[], i: number): boolean {
   // biome-ignore lint/style/noNonNullAssertion: callers pass the index of a line.
   const line = lines[i]!;
   const next = lines[i + 1];
   return (
-    next !== undefined &&
-    !fenced[i + 1] &&
-    line.trim() !== "" &&
-    SETEXT_UNDERLINE.test(next) &&
-    !LIST_ITEM.test(line)
+    next !== undefined && !fenced[i + 1] && line.trim() !== "" && SETEXT_UNDERLINE.test(next) && !LIST_ITEM.test(line)
   );
 }
 
@@ -124,9 +116,6 @@ export function demoteHeadings(markdown: string): string {
 }
 
 /** How a promoted heading will be placed, for the preview text. */
-export function placementOf(
-  headingLevel: number,
-  parentLevel: number,
-): "child" | "sibling" {
+export function placementOf(headingLevel: number, parentLevel: number): "child" | "sibling" {
   return headingLevel > parentLevel ? "child" : "sibling";
 }

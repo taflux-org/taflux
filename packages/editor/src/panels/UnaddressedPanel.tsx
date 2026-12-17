@@ -1,9 +1,5 @@
-import { useState, type JSX } from "react";
-import {
-  errorText,
-  type Adapter,
-  type UnaddressedSection,
-} from "../lib/adapter.js";
+import { type JSX, useState } from "react";
+import { type Adapter, errorText, type UnaddressedSection } from "../lib/adapter.js";
 import { useI18n } from "../lib/i18n.js";
 
 /**
@@ -44,8 +40,7 @@ export function UnaddressedPanel(props: UnaddressedPanelProps): JSX.Element {
         props.onToast(serverMessage(res, t("un.refused")), true);
         return;
       }
-      const ids =
-        (res.structuredContent?.section_ids as string[] | undefined) ?? [];
+      const ids = (res.structuredContent?.section_ids as string[] | undefined) ?? [];
       props.onToast(t("un.adopted", { count: ids.length }));
       await props.onAdopted();
     } catch (e) {

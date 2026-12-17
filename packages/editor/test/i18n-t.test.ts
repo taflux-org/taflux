@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import { makeI18n } from "../src/lib/i18n.js";
 
 /**
@@ -31,9 +31,9 @@ describe("the compiler rejects", () => {
 
 describe("t", () => {
   it("fills named placeholders in any order", () => {
-    expect(
-      de.t("vp.dropSynTitle", { term: "Weisung", syn: "Richtlinie" }),
-    ).toBe("«Richtlinie» nicht mehr auf «Weisung» auflösen");
+    expect(de.t("vp.dropSynTitle", { term: "Weisung", syn: "Richtlinie" })).toBe(
+      "«Richtlinie» nicht mehr auf «Weisung» auflösen",
+    );
   });
 
   it("chooses the plural form by count in English and German", () => {
@@ -46,18 +46,10 @@ describe("t", () => {
   });
 
   it("has replaced the (s) makeshifts with real plurals", () => {
-    expect(en.t("un.adopted", { count: 1 })).toBe(
-      "1 section taken into quarantine.",
-    );
-    expect(en.t("un.adopted", { count: 2 })).toBe(
-      "2 sections taken into quarantine.",
-    );
-    expect(de.t("vp.willRewrite", { count: 1 })).toBe(
-      "1 Stelle wird in einem Commit umgeschrieben:",
-    );
-    expect(de.t("vp.willRewrite", { count: 4 })).toBe(
-      "4 Stellen werden in einem Commit umgeschrieben:",
-    );
+    expect(en.t("un.adopted", { count: 1 })).toBe("1 section taken into quarantine.");
+    expect(en.t("un.adopted", { count: 2 })).toBe("2 sections taken into quarantine.");
+    expect(de.t("vp.willRewrite", { count: 1 })).toBe("1 Stelle wird in einem Commit umgeschrieben:");
+    expect(de.t("vp.willRewrite", { count: 4 })).toBe("4 Stellen werden in einem Commit umgeschrieben:");
   });
 
   it("chooses the plural form by count in Italian and French", () => {
@@ -75,23 +67,15 @@ describe("t", () => {
   it("falls back to other where a locale has a category the text omits", () => {
     // Italian and French have `many` (1 000 000); the files leave it out.
     expect(new Intl.PluralRules("fr-CH").select(1_000_000)).toBe("many");
-    expect(makeI18n("fr-CH").t("home.inbox", { count: 1_000_000 })).toBe(
-      "1000000 notes dans les arrivées",
-    );
+    expect(makeI18n("fr-CH").t("home.inbox", { count: 1_000_000 })).toBe("1000000 notes dans les arrivées");
   });
 
   it("uses the Swiss quotation marks of each language", () => {
-    expect(makeI18n("it-CH").t("vp.renameTitle", { term: "x" })).toBe(
-      "Rinomina «x»",
-    );
-    expect(makeI18n("fr-CH").t("vp.renameTitle", { term: "x" })).toBe(
-      "Renommer «\u202Fx\u202F»",
-    );
+    expect(makeI18n("it-CH").t("vp.renameTitle", { term: "x" })).toBe("Rinomina «x»");
+    expect(makeI18n("fr-CH").t("vp.renameTitle", { term: "x" })).toBe("Renommer «\u202Fx\u202F»");
   });
 
   it("plural texts may carry further placeholders", () => {
-    expect(de.t("vp.sitesTitle", { term: "Weisung", count: 2 })).toBe(
-      "«Weisung» wird noch an 2 Stellen verwendet",
-    );
+    expect(de.t("vp.sitesTitle", { term: "Weisung", count: 2 })).toBe("«Weisung» wird noch an 2 Stellen verwendet");
   });
 });

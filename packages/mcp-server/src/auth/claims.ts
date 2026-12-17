@@ -4,10 +4,7 @@
  * dropped. Anything that is not a list of strings counts as no groups —
  * the person then reads what is for `everyone`, never more.
  */
-export function groupsFromClaims(
-  claims: Record<string, unknown>,
-  claim: string,
-): string[] {
+export function groupsFromClaims(claims: Record<string, unknown>, claim: string): string[] {
   const raw = claims[claim];
   if (!Array.isArray(raw)) return [];
   return raw

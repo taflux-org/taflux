@@ -1,24 +1,14 @@
-import { testPgUrl } from "@taflux/retrieval/testing";
-import { describe, it, expect, beforeEach, afterEach, inject } from "vitest";
-import {
-  cpSync,
-  existsSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { execSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { execSync } from "node:child_process";
-import pg from "pg";
-
-import { createHash } from "node:crypto";
-
 import { EDGE_CACHE_FORMAT, HashingEmbedder } from "@taflux/retrieval";
-
-import { SystemGit } from "../src/git-adapter.js";
+import { testPgUrl } from "@taflux/retrieval/testing";
+import pg from "pg";
+import { afterEach, beforeEach, describe, expect, inject, it } from "vitest";
 import { NullAuditLog } from "../src/audit.js";
+import { SystemGit } from "../src/git-adapter.js";
 import { Indexer } from "../src/indexer/indexer.js";
 import { isKnowledgeFile } from "../src/operations/notes.js";
 import { noteText } from "./helpers.js";
@@ -85,11 +75,7 @@ function urlFor(db: string): string {
   return u.toString();
 }
 
-async function query<T = Record<string, unknown>>(
-  url: string,
-  sql: string,
-  params: unknown[] = [],
-): Promise<T[]> {
+async function query<T = Record<string, unknown>>(url: string, sql: string, params: unknown[] = []): Promise<T[]> {
   const c = new pg.Client({ connectionString: url });
   await c.connect();
   try {
@@ -99,8 +85,7 @@ async function query<T = Record<string, unknown>>(
   }
 }
 
-const git = (args: string) =>
-  execSync(`git ${args}`, { cwd: root, encoding: "utf8" }).trim();
+const git = (args: string) => execSync(`git ${args}`, { cwd: root, encoding: "utf8" }).trim();
 const commit = (msg: string) => {
   git("add -A");
   git(`-c user.name=t -c user.email=t@t commit -qm ${msg}`);
@@ -147,12 +132,7 @@ function newIndexer(g: SystemGit): Indexer {
 
 /** The edge rows of a database, comparable (without the row id). */
 const edgesOf = async (url: string) =>
-  (
-    await query<{ r: string }>(
-      url,
-      "SELECT (to_jsonb(e) - 'id')::text AS r FROM edges e ORDER BY 1",
-    )
-  ).map((x) => x.r);
+  (await query<{ r: string }>(url, "SELECT (to_jsonb(e) - 'id')::text AS r FROM edges e ORDER BY 1")).map((x) => x.r);
 
 const newNote = (id: string, title: string, sections: Parameters<typeof noteText>[0]["sections"]) =>
   noteText({ title, body: `## ${title} {#${id}}\n\nText.`, sections });
@@ -161,14 +141,9 @@ describe("edge cache of the index service (ADR 0053)", () => {
   beforeEach(async () => {
     root = mkdtempSync(join(tmpdir(), "taflux-edge-cache-"));
     cpSync(EXAMPLE, root, { recursive: true });
-    const ignore = existsSync(join(root, ".gitignore"))
-      ? readFileSync(join(root, ".gitignore"), "utf8")
-      : "";
+    const ignore = existsSync(join(root, ".gitignore")) ? readFileSync(join(root, ".gitignore"), "utf8") : "";
     writeFileSync(join(root, ".gitignore"), `${ignore}\n.taflux/\n`);
-    execSync(
-      "git init -q && git add -A && git -c user.name=t -c user.email=t@t commit -qm init",
-      { cwd: root },
-    );
+    execSync("git init -q && git add -A && git -c user.name=t -c user.email=t@t commit -qm init", { cwd: root });
     admin = new pg.Client({ connectionString: PG_URL });
     await admin.connect();
     const tag = Math.random().toString(36).slice(2, 8);
@@ -207,9 +182,7 @@ describe("edge cache of the index service (ADR 0053)", () => {
       const fingerprint = createHash("sha256")
         .update(rows.map((r) => `${r.path}\u0000${r.edges}`).join("\n"))
         .digest("hex");
-      expect(fingerprint, `EDGE_CACHE_FORMAT ${EDGE_CACHE_FORMAT}`).toBe(
-        ENTRIES_OF_FORMAT[EDGE_CACHE_FORMAT],
-      );
+      expect(fingerprint, `EDGE_CACHE_FORMAT ${EDGE_CACHE_FORMAT}`).toBe(ENTRIES_OF_FORMAT[EDGE_CACHE_FORMAT]);
     } finally {
       await indexer.close();
     }
@@ -221,19 +194,14 @@ describe("edge cache of the index service (ADR 0053)", () => {
     try {
       await indexer.sync();
       // The premise: the first pass filled the cache.
-      const rows = await query<{ n: string }>(
-        dbs.local,
-        "SELECT count(*)::text AS n FROM cache.note_edges",
-      );
+      const rows = await query<{ n: string }>(dbs.local, "SELECT count(*)::text AS n FROM cache.note_edges");
       expect(Number(rows[0]!.n)).toBeGreaterThan(0);
 
       writeFileSync(join(root, NEW), newNote(NEW_ID, "Neu", [{ id: NEW_ID }]));
       commit("new");
       w.reset();
       const small = await indexer.sync();
-      expect(
-        small.spaces.filter((s) => s.mode !== "write_only").map((s) => s.mode),
-      ).not.toContain("full");
+      expect(small.spaces.filter((s) => s.mode !== "write_only").map((s) => s.mode)).not.toContain("full");
       // The fast side: no other note was read.
       expect(w.read()).toEqual([NEW]);
       const stepwise = { local: await edgesOf(dbs.local), cloud: await edgesOf(dbs.cloud) };
@@ -264,10 +232,7 @@ describe("edge cache of the index service (ADR 0053)", () => {
       commit("linking");
       await indexer.sync();
       const toNew = () =>
-        query(dbs.local, "SELECT dst_file FROM edges WHERE src_id = $1 AND dst_id = $2", [
-          LINKING_ID,
-          NEW_ID,
-        ]);
+        query(dbs.local, "SELECT dst_file FROM edges WHERE src_id = $1 AND dst_id = $2", [LINKING_ID, NEW_ID]);
       // The premise: dangling, so not stored.
       expect(await toNew()).toEqual([]);
 
@@ -291,8 +256,7 @@ describe("edge cache of the index service (ADR 0053)", () => {
   it("a wrong entry: the small pass takes it, the consistency check finds it, «Neu einlesen» repairs rows and entry", async () => {
     const w = watchedGit();
     const indexer = newIndexer(w.git);
-    const bogus = () =>
-      query(dbs.local, "SELECT 1 FROM edges WHERE src_file = $1 AND dst_id = $2", [REISEN, NEW_ID]);
+    const bogus = () => query(dbs.local, "SELECT 1 FROM edges WHERE src_file = $1 AND dst_id = $2", [REISEN, NEW_ID]);
     try {
       await indexer.sync();
       const [first] = await query<{ id: string }>(
@@ -356,7 +320,12 @@ describe("edge cache of the index service (ADR 0053)", () => {
     const Z = "brandschutz/z-retarget.md";
     const W = "brandschutz/w-retarget.md";
     const [XA, XB, YA, ZA, WA, XC] = [
-      "sec-d0d0d0d0", "sec-d0d0d0d1", "sec-d0d0d0d2", "sec-d0d0d0d3", "sec-d0d0d0d4", "sec-d0d0d0d5",
+      "sec-d0d0d0d0",
+      "sec-d0d0d0d1",
+      "sec-d0d0d0d2",
+      "sec-d0d0d0d3",
+      "sec-d0d0d0d4",
+      "sec-d0d0d0d5",
     ];
     const note = (title: string, parts: [string, string][]) =>
       noteText({
@@ -364,7 +333,13 @@ describe("edge cache of the index service (ADR 0053)", () => {
         body: parts.map(([id, text]) => `## ${id} {#${id}}\n\n${text}`).join("\n\n"),
         sections: parts.map(([id]) => ({ id })),
       });
-    writeFileSync(join(root, X), note("X", [[XA, "A."], [XB, "B."]]));
+    writeFileSync(
+      join(root, X),
+      note("X", [
+        [XA, "A."],
+        [XB, "B."],
+      ]),
+    );
     writeFileSync(join(root, Y), note("Y", [[YA, "Y."]]));
     writeFileSync(
       join(root, Z),
@@ -387,16 +362,18 @@ describe("edge cache of the index service (ADR 0053)", () => {
     const indexer = newIndexer(new SystemGit(root));
     const dstOf = async (id: string) =>
       (
-        await query<{ f: string }>(
-          dbs.local,
-          "SELECT dst_file AS f FROM edges WHERE src_id = $1 AND dst_id = $2",
-          [ZA, id],
-        )
+        await query<{ f: string }>(dbs.local, "SELECT dst_file AS f FROM edges WHERE src_id = $1 AND dst_id = $2", [
+          ZA,
+          id,
+        ])
       ).map((r) => r.f);
     const step = async (label: string) => {
       commit(label.replace(/\W+/g, "-"));
       const r = await indexer.sync();
-      expect(r.spaces.map((x) => x.mode), label).not.toContain("full");
+      expect(
+        r.spaces.map((x) => x.mode),
+        label,
+      ).not.toContain("full");
       const check = await indexer.checkConsistency();
       expect(
         check.spaces.map((x) => `${x.space}: ${x.differing_notes}`),
@@ -408,12 +385,24 @@ describe("edge cache of the index service (ADR 0053)", () => {
       expect(await dstOf(XA)).toEqual([X]);
       expect(await dstOf(WA)).toEqual([]);
 
-      writeFileSync(join(root, X), note("X", [[XA, "A, geändert."], [XB, "B."]]));
+      writeFileSync(
+        join(root, X),
+        note("X", [
+          [XA, "A, geändert."],
+          [XB, "B."],
+        ]),
+      );
       await step("1 text changed");
       expect(await dstOf(XA)).toEqual([X]);
 
       writeFileSync(join(root, X), note("X", [[XB, "B."]]));
-      writeFileSync(join(root, Y), note("Y", [[YA, "Y."], [XA, "A, jetzt in Y."]]));
+      writeFileSync(
+        join(root, Y),
+        note("Y", [
+          [YA, "Y."],
+          [XA, "A, jetzt in Y."],
+        ]),
+      );
       await step("2 id moved to another note");
       expect(await dstOf(XA)).toEqual([Y]);
 
@@ -454,10 +443,7 @@ describe("edge cache of the index service (ADR 0053)", () => {
       await indexer.sync();
       expect(await entries()).toBe(1);
       const text = readFileSync(join(root, REISEN), "utf8");
-      writeFileSync(
-        join(root, REISEN),
-        text.replace(/\n\n([^\n#][^\n]*)/, "\n\n$1 Ergänzt für den Cache."),
-      );
+      writeFileSync(join(root, REISEN), text.replace(/\n\n([^\n#][^\n]*)/, "\n\n$1 Ergänzt für den Cache."));
       commit("changed");
       await indexer.sync();
       // The old text's entry and the new one's.

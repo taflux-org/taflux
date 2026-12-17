@@ -1,25 +1,25 @@
 import {
-  parseDocument,
-  normalizeIds,
-  listSections,
-  getSection,
-  noteStateOf,
-  getSectionState,
-  reopenSection,
-  deriveSection,
-  nowIso,
-  assertActorMayWriteBody,
-  setHeading,
-  SectionNotFoundError,
-  SectionChangedError,
-  WriteRuleError,
-  type FileSystemPort,
-  type GitPort,
-  type GitAuthor,
-  type IndexPort,
-  type ParsedDocument,
-  type SectionState,
   type Actor,
+  assertActorMayWriteBody,
+  deriveSection,
+  type FileSystemPort,
+  type GitAuthor,
+  type GitPort,
+  getSection,
+  getSectionState,
+  type IndexPort,
+  listSections,
+  normalizeIds,
+  noteStateOf,
+  nowIso,
+  type ParsedDocument,
+  parseDocument,
+  reopenSection,
+  SectionChangedError,
+  SectionNotFoundError,
+  type SectionState,
+  setHeading,
+  WriteRuleError,
 } from "@taflux/knowledge-store";
 import { loadBundleMap } from "../bundle-registry.js";
 import { parseForWrite } from "./notes.js";
@@ -123,20 +123,17 @@ export async function setHeadingOp(
   // preview never describes a change from a state that is gone. Titles are
   // compared trimmed, as `titleChanges` below compares them.
   if (
-    (args.base_title !== undefined &&
-      args.base_title.trim() !== before.title) ||
+    (args.base_title !== undefined && args.base_title.trim() !== before.title) ||
     (args.base_level !== undefined && args.base_level !== before.depth)
   ) {
     throw new SectionChangedError(args.file, args.section_id);
   }
 
-  const titleChanges =
-    args.title !== undefined && args.title.trim() !== before.title;
+  const titleChanges = args.title !== undefined && args.title.trim() !== before.title;
   const levelChanges = args.level !== undefined && args.level !== before.depth;
   if (!titleChanges && !levelChanges) {
     throw new WriteRuleError(
-      `set_heading: ${args.file}#${args.section_id} already has this title ` +
-        `and level; nothing to change.`,
+      `set_heading: ${args.file}#${args.section_id} already has this title and level; nothing to change.`,
       { reason: "heading_unchanged" },
     );
   }
@@ -152,8 +149,7 @@ export async function setHeadingOp(
 
   // Who gets a new parent: compare before and after for every section.
   const titles = new Map(listSections(nextDoc).map((s) => [s.id, s.title]));
-  const ref = (id: string | null | undefined) =>
-    id ? { section_id: id, title: titles.get(id) ?? id } : null;
+  const ref = (id: string | null | undefined) => (id ? { section_id: id, title: titles.get(id) ?? id } : null);
   const was = parentsOf(doc);
   const now = parentsOf(nextDoc);
   const parents: HeadingParentChange[] = [];
@@ -171,10 +167,7 @@ export async function setHeadingOp(
 
   const note = noteStateOf(doc);
   const state = getSectionState(note, args.section_id);
-  const reopens =
-    state && deriveSection(state, before.body).okf !== "unverified"
-      ? [args.section_id]
-      : [];
+  const reopens = state && deriveSection(state, before.body).okf !== "unverified" ? [args.section_id] : [];
 
   const result: SetHeadingResult = {
     file: args.file,
@@ -210,10 +203,7 @@ export async function setHeadingOp(
   const vocab = await loadVocabulary(fs);
   const bundles = await loadBundleMap(fs);
 
-  const what = [
-    titleChanges ? "title" : "",
-    levelChanges ? `level ${before.depth}->${args.level}` : "",
-  ]
+  const what = [titleChanges ? "title" : "", levelChanges ? `level ${before.depth}->${args.level}` : ""]
     .filter(Boolean)
     .join(", ");
   const { commit, markdown } = await finalizeWrite(

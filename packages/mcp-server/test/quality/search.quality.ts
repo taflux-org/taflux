@@ -1,30 +1,23 @@
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-
-import pg from "pg";
-import { describe, it, beforeAll, afterAll } from "vitest";
-
 import {
-  parseTrustSpaces,
   mostClosedSpace,
+  parseTrustSpaces,
+  type ReadableBundles,
   readableBundlesFor,
   TRUST_SPACES_PATH,
-  type ReadableBundles,
 } from "@taflux/knowledge-store";
-import {
-  PostgresVecIndex,
-  type QueryExplain,
-  type QueryExplainCandidate,
-} from "@taflux/retrieval";
+import { PostgresVecIndex, type QueryExplain, type QueryExplainCandidate } from "@taflux/retrieval";
 import { TEST_TEMPLATE_DB, testPgUrl, testPgUrlFor } from "@taflux/retrieval/testing";
-
-import { generateDemo } from "../../src/demo/generate.js";
-import { grossScenario } from "../../src/demo/fixture-gross.js";
-import { BundleFileSystem } from "../../src/fs-adapter.js";
-import { loadBundleMap } from "../../src/bundle-registry.js";
-import { SystemGit } from "../../src/git-adapter.js";
+import pg from "pg";
+import { afterAll, beforeAll, describe, it } from "vitest";
 import { NullAuditLog } from "../../src/audit.js";
+import { loadBundleMap } from "../../src/bundle-registry.js";
+import { grossScenario } from "../../src/demo/fixture-gross.js";
+import { generateDemo } from "../../src/demo/generate.js";
+import { BundleFileSystem } from "../../src/fs-adapter.js";
+import { SystemGit } from "../../src/git-adapter.js";
 import { Indexer } from "../../src/indexer/indexer.js";
 import {
   buildEmbedder,
@@ -32,7 +25,7 @@ import {
   configuredVectorTuning,
   rerankSettingsFor,
 } from "../../src/operations/search-index.js";
-import { QUERIES, isExpected, type QualityQuery } from "./queries.js";
+import { isExpected, QUERIES, type QualityQuery } from "./queries.js";
 
 /**
  * The test searches (`pnpm --filter @taflux/mcp-server test:search-quality`;
@@ -68,9 +61,7 @@ import { QUERIES, isExpected, type QualityQuery } from "./queries.js";
  */
 function dbName(): string {
   const fts = configuredFts(process.env);
-  const key = fts?.stopwords || fts?.stemmer
-    ? JSON.stringify({ s: fts.stopwords ?? [], t: fts.stemmer ?? "" })
-    : "";
+  const key = fts?.stopwords || fts?.stemmer ? JSON.stringify({ s: fts.stopwords ?? [], t: fts.stemmer ?? "" }) : "";
   return key ? `taflux_quality_fts_${createHash("sha1").update(key).digest("hex").slice(0, 8)}` : "taflux_quality";
 }
 const DB_NAME = dbName();
@@ -360,7 +351,11 @@ function markdownTable(head: string[], rows: string[][]): string {
 
 function terminalTable(head: string[], rows: string[][]): string {
   const width = head.map((h, i) => Math.max(h.length, ...rows.map((r) => r[i]!.length)));
-  const line = (r: string[]): string => r.map((c, i) => c.padEnd(width[i]!)).join("  ").trimEnd();
+  const line = (r: string[]): string =>
+    r
+      .map((c, i) => c.padEnd(width[i]!))
+      .join("  ")
+      .trimEnd();
   return [line(head), width.map((w) => "-".repeat(w)).join("  "), ...rows.map(line)].join("\n");
 }
 
@@ -380,18 +375,30 @@ function details(q: QualityQuery, n: number, off: Measured, on: Measured): strin
     "",
   ];
   const rankOff = new Map(off.explain.candidates.map((c, i) => [`${c.file}#${c.section_id}`, i + 1]));
-  const head = ["Rang mit", "Rang ohne", "erw.", "Datei › Abschnitt", "Wort-Rang", "Vektor-Rang", "Kosinus", "RRF (gewichtet)", "Reranker"];
-  const rows = on.explain.candidates.slice(0, DETAIL_TOP).map((c, i) => [
-    String(i + 1),
-    place(rankOff.get(`${c.file}#${c.section_id}`)),
-    isExpected(q.expected, c) ? "ja" : "",
-    `${c.file} › ${c.title}`,
-    place(c.ftsRank),
-    place(c.vecRank),
-    fmt(c.cosine),
-    c.weighted.toFixed(4),
-    fmt(c.rerank),
-  ]);
+  const head = [
+    "Rang mit",
+    "Rang ohne",
+    "erw.",
+    "Datei › Abschnitt",
+    "Wort-Rang",
+    "Vektor-Rang",
+    "Kosinus",
+    "RRF (gewichtet)",
+    "Reranker",
+  ];
+  const rows = on.explain.candidates
+    .slice(0, DETAIL_TOP)
+    .map((c, i) => [
+      String(i + 1),
+      place(rankOff.get(`${c.file}#${c.section_id}`)),
+      isExpected(q.expected, c) ? "ja" : "",
+      `${c.file} › ${c.title}`,
+      place(c.ftsRank),
+      place(c.vecRank),
+      fmt(c.cosine),
+      c.weighted.toFixed(4),
+      fmt(c.rerank),
+    ]);
   return [...lines, markdownTable(head, rows), ""].join("\n");
 }
 
@@ -490,7 +497,10 @@ describe("test searches against the large demo (table, not red or green)", () =>
     const ftsNote = JSON.stringify(configuredFts(process.env) ?? "jedes Wort zählt");
     console.log(
       `Anzeige im Editor (gemischt; je ${MIX.fetch} geholt, je ${MIX.shown} sicher, Untergrenze ${MIX.minCosine}; Wortsuche: ${ftsNote}):\n` +
-        `${terminalTable(MIX_HEAD.slice(0, 6), mix.map((r) => r.slice(0, 6)))}\n`,
+        `${terminalTable(
+          MIX_HEAD.slice(0, 6),
+          mix.map((r) => r.slice(0, 6)),
+        )}\n`,
     );
     const doc = [
       "# Prüf-Suchen gegen die grosse Demo",

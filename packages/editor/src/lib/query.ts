@@ -1,7 +1,7 @@
 import type { SectionDerived, SectionState } from "./adapter.js";
+import { CLASSIFICATION_ORDER } from "./classification.js";
 import { KEY_ALIAS, VALUE_ALIAS } from "./i18n.js";
 import { CATEGORIES, type Category } from "./review.js";
-import { CLASSIFICATION_ORDER } from "./classification.js";
 
 /**
  * The editor's query language: free words plus `key:value` filters.
@@ -15,13 +15,7 @@ import { CLASSIFICATION_ORDER } from "./classification.js";
  * text written into the field uses the display language (see `setFilter`).
  */
 
-export type AxisKey =
-  | "kind"
-  | "classification"
-  | "validity"
-  | "bindingness"
-  | "maintenance"
-  | "reviewed";
+export type AxisKey = "kind" | "classification" | "validity" | "bindingness" | "maintenance" | "reviewed";
 
 export const AXIS_KEYS: readonly AxisKey[] = [
   "kind",
@@ -47,10 +41,7 @@ export const AXIS_FIELD: Record<AxisKey, keyof SectionState | "trust"> = {
 };
 
 /** The closed value sets. `kind` is open (curated vocabulary) and comes from the data. */
-export const AXIS_VALUES: Record<
-  Exclude<AxisKey, "kind">,
-  readonly string[]
-> = {
+export const AXIS_VALUES: Record<Exclude<AxisKey, "kind">, readonly string[]> = {
   classification: CLASSIFICATION_ORDER,
   validity: ["current", "superseded", "retired"],
   bindingness: ["binding", "recommended", "informational"],
@@ -97,15 +88,9 @@ export function axisValue(row: AxisSource, key: AxisKey): string {
 
 /** Keys that take a date rather than a value from a list. */
 export const DATE_KEYS = ["confirmed", "arrived"] as const;
-export type FilterKey =
-  AxisKey | "folder" | "reason" | (typeof DATE_KEYS)[number];
+export type FilterKey = AxisKey | "folder" | "reason" | (typeof DATE_KEYS)[number];
 
-const ALL_KEYS: readonly FilterKey[] = [
-  ...AXIS_KEYS,
-  "folder",
-  "reason",
-  ...DATE_KEYS,
-];
+const ALL_KEYS: readonly FilterKey[] = [...AXIS_KEYS, "folder", "reason", ...DATE_KEYS];
 
 export function isFilterKey(k: string): k is FilterKey {
   return (ALL_KEYS as readonly string[]).includes(k);
@@ -126,13 +111,7 @@ export function normalizeKey(k: string): string {
 export const MY_AREA = "@mine";
 
 /** How `@mine` is written in each language; any of them is read as it. */
-export const MY_AREA_ALIASES: readonly string[] = [
-  MY_AREA,
-  "@privat",
-  "@prive",
-  "@privé",
-  "@privato",
-];
+export const MY_AREA_ALIASES: readonly string[] = [MY_AREA, "@privat", "@prive", "@privé", "@privato"];
 
 /** Normalise a value. Folders and kinds are data and pass through unchanged. */
 export function normalizeValue(key: string, v: string): string {
@@ -189,12 +168,7 @@ export interface QueryFormat {
  * The result ends with a space; otherwise the last filter would count as a
  * word still being typed and open the suggestion view.
  */
-export function setFilter(
-  q: string,
-  key: FilterKey,
-  val: string,
-  fmt: QueryFormat,
-): string {
+export function setFilter(q: string, key: FilterKey, val: string, fmt: QueryFormat): string {
   const parts = q
     .split(/\s+/)
     .filter(Boolean)
@@ -239,12 +213,7 @@ export function rewriteQuery(q: string, fmt: QueryFormat): string {
  * only once the person has an area, so not among the four `CONTEXTS`.
  */
 export type Context = "all" | "current" | "review" | "quarantine" | "mine";
-export const CONTEXTS: readonly Context[] = [
-  "all",
-  "current",
-  "review",
-  "quarantine",
-];
+export const CONTEXTS: readonly Context[] = ["all", "current", "review", "quarantine"];
 /** Every view a route or a stored page may name. */
 export const VIEWS: readonly Context[] = [...CONTEXTS, "mine"];
 
@@ -256,10 +225,7 @@ export const VIEWS: readonly Context[] = [...CONTEXTS, "mine"];
  * stack also holds confirmed sections whose confirmation is stale or
  * outdated (editor-ux-konzept-18, A4).
  */
-export const CONTEXT_IMPLIES: Record<
-  Context,
-  Partial<Record<AxisKey, string>>
-> = {
+export const CONTEXT_IMPLIES: Record<Context, Partial<Record<AxisKey, string>>> = {
   all: {},
   current: { reviewed: "confirmed", validity: "current" },
   review: {},
@@ -305,40 +271,24 @@ export function applyQuery<T extends FilterableRow>(
   myArea?: string,
 ): T[] {
   let out = rows.slice();
-  for (const [k, v] of Object.entries(CONTEXT_IMPLIES[ctx]) as [
-    AxisKey,
-    string,
-  ][]) {
+  for (const [k, v] of Object.entries(CONTEXT_IMPLIES[ctx]) as [AxisKey, string][]) {
     out = out.filter((r) => axisValue(r, k) === v);
   }
-  for (const [k, vals] of Object.entries(parsed.filters) as [
-    FilterKey,
-    string[],
-  ][]) {
+  for (const [k, vals] of Object.entries(parsed.filters) as [FilterKey, string[]][]) {
     if ((AXIS_KEYS as readonly string[]).includes(k)) {
       const key = k as AxisKey;
       out = out.filter((r) => vals.includes(axisValue(r, key)));
     } else if (k === "folder") {
-      const real = vals
-        .map((v) => (v === MY_AREA ? myArea : v))
-        .filter((v): v is string => v !== undefined);
-      out = out.filter((r) =>
-        real.some((v) => r.folder === v || r.folder.startsWith(`${v}/`)),
-      );
+      const real = vals.map((v) => (v === MY_AREA ? myArea : v)).filter((v): v is string => v !== undefined);
+      out = out.filter((r) => real.some((v) => r.folder === v || r.folder.startsWith(`${v}/`)));
     } else if (k === "reason") {
-      const wanted = vals.filter((v): v is Category =>
-        (CATEGORIES as readonly string[]).includes(v),
-      );
-      out = out.filter(
-        (r) => r.category !== undefined && wanted.includes(r.category),
-      );
+      const wanted = vals.filter((v): v is Category => (CATEGORIES as readonly string[]).includes(v));
+      out = out.filter((r) => r.category !== undefined && wanted.includes(r.category));
     } else if (k === "confirmed" && ctx !== "review") {
       // In the review view the server already applied this as `since`.
       // Elsewhere it keeps sections confirmed before the date, or never.
       const cut = vals[0] ?? "";
-      out = out.filter(
-        (r) => !r.derived.last_reviewed || r.derived.last_reviewed < cut,
-      );
+      out = out.filter((r) => !r.derived.last_reviewed || r.derived.last_reviewed < cut);
     }
   }
   if (parsed.terms.length) {

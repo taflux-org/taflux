@@ -53,19 +53,14 @@ export function assertRemoteSource(source: string, setting: string): URL {
   if (url.protocol === "https:") return url;
   const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
   if (url.protocol === "http:" && loopback) return url;
-  throw new Error(
-    `${setting}: "${source}" must use https:// (http:// only to this ` +
-      "machine). Refusing to start.",
-  );
+  throw new Error(`${setting}: "${source}" must use https:// (http:// only to this machine). Refusing to start.`);
 }
 
 /** A token of at least 16 characters, or the start is refused. */
 export function requireToken(value: string | undefined, setting: string, purpose: string): string {
   const token = value?.trim() ?? "";
   if (token.length < 16) {
-    throw new Error(
-      `${purpose} needs ${setting} (at least 16 characters). Refusing to start.`,
-    );
+    throw new Error(`${purpose} needs ${setting} (at least 16 characters). Refusing to start.`);
   }
   return token;
 }
@@ -80,9 +75,7 @@ export function bearerMatcher(token: string): (authorization: string | undefined
 }
 
 export type InboxBundle =
-  | { status: 204 }
-  | { status: 413; bytes: number }
-  | { status: 200; file: string; cleanup: () => Promise<void> };
+  { status: 204 } | { status: 413; bytes: number } | { status: 200; file: string; cleanup: () => Promise<void> };
 
 const SHA_RE = /^[0-9a-f]{40,64}$/;
 

@@ -1,20 +1,13 @@
 import { appendFile, mkdir, open, stat } from "node:fs/promises";
 import { dirname } from "node:path";
-
-import pg from "pg";
-
-import type {
-  ClassifyInput,
-  QueryHit,
-  WithheldCount,
-} from "@taflux/knowledge-store";
+import type { ClassifyInput, QueryHit, WithheldCount } from "@taflux/knowledge-store";
 import type { PostgresVecIndex } from "@taflux/retrieval";
-
+import pg from "pg";
+import { COUNTS_TIMEOUT_MS, isRemoteSource } from "../inbox/transfer.js";
 import type { PrecedenceTerms } from "../operations/precedence.js";
 import type { ClassifyResult } from "../operations/search-index.js";
 import type { Indexer } from "./indexer.js";
 import type { IndexService } from "./port.js";
-import { COUNTS_TIMEOUT_MS, isRemoteSource } from "../inbox/transfer.js";
 
 /**
  * Counting what a filtering endpoint withheld, without a call inward
@@ -90,8 +83,7 @@ export class DeferredCountService implements IndexService {
 
   private db(): pg.Pool {
     if (!this.pool) {
-      const url =
-        typeof this.opts.ownUrl === "function" ? this.opts.ownUrl() : this.opts.ownUrl;
+      const url = typeof this.opts.ownUrl === "function" ? this.opts.ownUrl() : this.opts.ownUrl;
       if (url === undefined) throw new Error("no database at this endpoint");
       this.pool = new pg.Pool({ connectionString: url, max: 2 });
       this.pool.on("error", () => undefined);
@@ -149,12 +141,7 @@ export class DeferredCountService implements IndexService {
     return undefined;
   }
 
-  async withheld(
-    space: string,
-    query: string,
-    limit: number | undefined,
-    deliveryId: string,
-  ): Promise<WithheldCount> {
+  async withheld(space: string, query: string, limit: number | undefined, deliveryId: string): Promise<WithheldCount> {
     return this.ask({
       delivery_id: deliveryId,
       kind: "confidentiality",
@@ -186,10 +173,7 @@ export class DeferredCountService implements IndexService {
   }
 
   /** The count the service wrote later, for `get_delivery_status`. */
-  async answered(
-    deliveryId: string,
-    kind: "confidentiality" | "contradiction",
-  ): Promise<WithheldCount | undefined> {
+  async answered(deliveryId: string, kind: "confidentiality" | "contradiction"): Promise<WithheldCount | undefined> {
     try {
       const res = await this.db().query(
         "SELECT withheld, checked FROM delivery_omissions WHERE delivery_id = $1 AND kind = $2",
@@ -292,12 +276,7 @@ export class CountAnswerer {
           if (await src.index.omissionCount(req.delivery_id, req.kind)) continue;
           const count =
             req.kind === "confidentiality"
-              ? await this.indexer.withheld(
-                  src.space,
-                  req.query ?? "",
-                  req.limit,
-                  req.delivery_id,
-                )
+              ? await this.indexer.withheld(src.space, req.query ?? "", req.limit, req.delivery_id)
               : await this.indexer.hiddenPrecedence(
                   src.space,
                   (req.hits ?? []) as unknown as QueryHit[],
@@ -404,11 +383,7 @@ export async function readRequestChunk(file: string, after: number): Promise<Req
  * (ADR 0083). The answer is checked for its shape; a wrong one throws, and
  * the offset stays where it was.
  */
-export async function fetchRequestChunk(
-  url: string,
-  token: string,
-  after: number,
-): Promise<RequestChunk> {
+export async function fetchRequestChunk(url: string, token: string, after: number): Promise<RequestChunk> {
   const u = new URL(url);
   u.searchParams.set("after", String(after));
   const res = await fetch(u, {
@@ -440,8 +415,7 @@ export function parseRequest(line: string): CountRequest | null {
   }
   if (!v || typeof v !== "object") return null;
   const o = v as Record<string, unknown>;
-  const str = (x: unknown, max: number): x is string =>
-    typeof x === "string" && x.length > 0 && x.length <= max;
+  const str = (x: unknown, max: number): x is string => typeof x === "string" && x.length > 0 && x.length <= max;
   if (!str(o.delivery_id, 200) || !str(o.space, 100)) return null;
   if (o.kind === "confidentiality") {
     if (typeof o.query !== "string" || o.query.length > 4000) return null;

@@ -1,13 +1,5 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import {
-  makeBundle,
-  connect,
-  connectAs,
-  REPO_MD,
-  sectionOf,
-  type Bundle,
-  CONFIRMER,
-} from "./helpers.js";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { type Bundle, CONFIRMER, connect, connectAs, makeBundle, REPO_MD, sectionOf } from "./helpers.js";
 
 const AUTH = "internal/guidelines/auth-service.md";
 
@@ -89,9 +81,7 @@ describe("E-actor-boundary (agent vs human on confirm)", () => {
           file: AUTH,
           section_id: "sec-b1e8d4",
           patch: {
-            verified: [
-              { by: "human:x", at: "2026-08-18T00:00:00Z", hash: "sha256:00" },
-            ],
+            verified: [{ by: "human:x", at: "2026-08-18T00:00:00Z", hash: "sha256:00" }],
           },
         },
       });
@@ -100,9 +90,7 @@ describe("E-actor-boundary (agent vs human on confirm)", () => {
       expect(tools).not.toContain("confirm_section");
       await close();
     }
-    expect((await sectionOf(bundle, AUTH, "sec-b1e8d4")).trust).toBe(
-      "unconfirmed",
-    );
+    expect((await sectionOf(bundle, AUTH, "sec-b1e8d4")).trust).toBe("unconfirmed");
     // Human path (editor backend)
     {
       const { client, close } = await connectAs(bundle.root, "human", {
@@ -117,9 +105,7 @@ describe("E-actor-boundary (agent vs human on confirm)", () => {
       expect((s.derived as { trust: string }).trust).toBe("confirmed");
       await close();
     }
-    expect((await sectionOf(bundle, AUTH, "sec-b1e8d4")).trust).toBe(
-      "confirmed",
-    );
+    expect((await sectionOf(bundle, AUTH, "sec-b1e8d4")).trust).toBe("confirmed");
   });
 });
 
@@ -249,9 +235,7 @@ describe("O-create-invariants, O-one-commit", () => {
     expect(md).toContain("type: guideline");
     expect(md).toContain("KI & Taflux Zusammenfassung");
     expect(md).toContain(`- { id: ${s.section_id as string},`);
-    await expect(
-      bundle.read(NEW_FILE.replace(/\.md$/, ".meta.yaml")),
-    ).rejects.toThrow();
+    await expect(bundle.read(NEW_FILE.replace(/\.md$/, ".meta.yaml"))).rejects.toThrow();
 
     // Exactly one new commit was produced on top of HEAD.
     const headAfter = (await bundle.git(["rev-parse", "HEAD"])).trim();
@@ -307,8 +291,7 @@ describe("O-create-invariants, O-one-commit", () => {
     expect(state.tier).toBe("informational");
 
     // A review flag is surfaced with concrete known types to pick from.
-    const flag = s.review_flag as
-      { reason: string; action: string; known_types: string[] } | undefined;
+    const flag = s.review_flag as { reason: string; action: string; known_types: string[] } | undefined;
     expect(flag).toBeDefined();
     expect(flag!.known_types).toContain("guideline");
     expect(flag!.reason.toLowerCase()).toContain("type");
@@ -358,8 +341,7 @@ describe("O-create-invariants, O-one-commit", () => {
     const { client, close } = await connectAs(bundle.root, "agent");
     const REQUESTED = "internal/tmp/ki_allgemein_uebersicht.md";
     const NEW_FILE = "inbox/ki_allgemein_uebersicht.md";
-    const TITLE =
-      "Künstliche Intelligenz: Ein umfassender Überblick über die Technologie";
+    const TITLE = "Künstliche Intelligenz: Ein umfassender Überblick über die Technologie";
     // The note's own title, with a colon of its own.
     const NOTE_TITLE = "KI: Überblick";
     const res = await client.callTool({

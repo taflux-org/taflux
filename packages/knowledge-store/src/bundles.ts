@@ -1,12 +1,8 @@
-import { randomSalt } from "./runtime.js";
 import { Document, parseDocument as parseYamlDoc } from "yaml";
-
 import { WriteRuleError } from "./ports.js";
-import {
-  sealReadableBundles,
-  type ReadableBundles,
-} from "./readable-bundles.js";
+import { type ReadableBundles, sealReadableBundles } from "./readable-bundles.js";
 import type { TreeFinding } from "./reasons.js";
+import { randomSalt } from "./runtime.js";
 import type { RuleScope } from "./types.js";
 
 /**
@@ -104,10 +100,7 @@ export type BundleRole = "maintainer" | "confirmer";
  * among them, or they name `everyone`. The same rule as for reading
  * (`personMayRead`).
  */
-export function personHasGroupIn(
-  groups: readonly string[],
-  person: Person,
-): boolean {
+export function personHasGroupIn(groups: readonly string[], person: Person): boolean {
   return groups.some((g) => namesPerson(g, person));
 }
 
@@ -199,10 +192,7 @@ export function personForActor(actor: Principal, roles: RoleRegistry): Person {
  * ADR 0078). With sign-in, `everyone` means every signed-in person
  * (ADR 0011), so it counts without being among her groups.
  */
-export function personMayRead(
-  readers: readonly string[],
-  person: Person,
-): boolean {
+export function personMayRead(readers: readonly string[], person: Person): boolean {
   return readers.some((g) => namesPerson(g, person));
 }
 
@@ -350,44 +340,35 @@ export function enclosingDirs(file: string): string[] {
  * The bundle a file belongs to: the nearest enclosing folder with a manifest.
  * Null if there is none.
  */
-export function bundlePathOf(
-  file: string,
-  bundlePaths: ReadonlySet<string> | readonly string[],
-): string | null {
+export function bundlePathOf(file: string, bundlePaths: ReadonlySet<string> | readonly string[]): string | null {
   const set =
     bundlePaths instanceof Set
       ? bundlePaths
-      : new Set(
-          [...(bundlePaths as readonly string[])].map(normalizeBundlePath),
-        );
+      : new Set([...(bundlePaths as readonly string[])].map(normalizeBundlePath));
   for (const dir of enclosingDirs(file)) {
     if (set.has(dir)) return dir;
   }
   return null;
 }
 
-export function parseManifest(
-  text: string | null | undefined,
-): BundleManifest | null {
+export function parseManifest(text: string | null | undefined): BundleManifest | null {
   if (!text || text.trim() === "") return null;
   const parsed = parseYamlDoc(text).toJS() as unknown;
   if (!parsed || typeof parsed !== "object") return null;
   const obj = parsed as Record<string, unknown>;
   const id = obj.bundle_id;
   if (typeof id !== "string" || !isBundleId(id)) {
-    throw new WriteRuleError(
-      `a bundle manifest must carry a valid \`bundle_id\` (got ${JSON.stringify(id)})`,
-      { reason: "manifest_bundle_id", params: { got: JSON.stringify(id) } },
-    );
+    throw new WriteRuleError(`a bundle manifest must carry a valid \`bundle_id\` (got ${JSON.stringify(id)})`, {
+      reason: "manifest_bundle_id",
+      params: { got: JSON.stringify(id) },
+    });
   }
   // `includes` is not read: a manifest that has it still loads, and the key
   // has no effect (ADR 0017). Refusing it would break existing trees;
   // reading it would bring back a rule that does not exist.
   const rawReaders = obj.readers;
   const readers = Array.isArray(rawReaders)
-    ? rawReaders.filter(
-        (v): v is string => typeof v === "string" && v.trim() !== "",
-      )
+    ? rawReaders.filter((v): v is string => typeof v === "string" && v.trim() !== "")
     : [];
   if (readers.length === 0) {
     throw new WriteRuleError(
@@ -403,9 +384,7 @@ export function parseManifest(
   // the bundle has no effect (reading is checked first) and is a finding of
   // set_bundle_roles, not a reason to refuse the whole tree here.
   const groupList = (v: unknown): string[] | undefined =>
-    Array.isArray(v)
-      ? v.filter((g): g is string => typeof g === "string" && g.trim() !== "")
-      : undefined;
+    Array.isArray(v) ? v.filter((g): g is string => typeof g === "string" && g.trim() !== "") : undefined;
   const maintainers = groupList(obj.maintainers);
   if (maintainers) out.maintainers = maintainers;
   const confirmers = groupList(obj.confirmers);
@@ -417,8 +396,7 @@ export function parseManifest(
   if (obj.scope !== undefined) {
     if (obj.scope !== "local" && obj.scope !== "shared") {
       throw new WriteRuleError(
-        `a bundle manifest's \`scope\` is \`local\` or \`shared\`, not ` +
-          `${JSON.stringify(obj.scope)}`,
+        `a bundle manifest's \`scope\` is \`local\` or \`shared\`, not ${JSON.stringify(obj.scope)}`,
         { reason: "manifest_scope_invalid", params: { value: String(obj.scope) } },
       );
     }
@@ -428,10 +406,7 @@ export function parseManifest(
 }
 
 /** Serialises a manifest, keeping comments and key order of `previousText`. */
-export function serializeManifest(
-  manifest: BundleManifest,
-  previousText?: string | null,
-): string {
+export function serializeManifest(manifest: BundleManifest, previousText?: string | null): string {
   if (previousText && previousText.trim() !== "") {
     const doc = parseYamlDoc(previousText);
     doc.set("bundle_id", manifest.bundle_id);
@@ -506,9 +481,7 @@ export class BundleMap {
 
   /** The declared reader groups; none for an unknown path (fail-closed). */
   readersOf(bundle: string): string[] {
-    return [
-      ...(this.byPathMap.get(normalizeBundlePath(bundle))?.readers ?? []),
-    ];
+    return [...(this.byPathMap.get(normalizeBundlePath(bundle))?.readers ?? [])];
   }
 
   /**
@@ -536,9 +509,7 @@ export class BundleMap {
 
   /** Every bundle, sorted by path (stable order for generated output). */
   all(): BundleInfo[] {
-    return [...this.byPathMap.values()].sort((a, b) =>
-      a.path.localeCompare(b.path),
-    );
+    return [...this.byPathMap.values()].sort((a, b) => a.path.localeCompare(b.path));
   }
 
   get size(): number {
@@ -574,10 +545,7 @@ export class BundleMap {
    */
   nestingConflicts(candidate: string): BundleInfo[] {
     const ns = normalizeBundlePath(candidate);
-    return this.all().filter(
-      (b) =>
-        b.path !== ns && (isWithinPath(b.path, ns) || isWithinPath(ns, b.path)),
-    );
+    return this.all().filter((b) => b.path !== ns && (isWithinPath(b.path, ns) || isWithinPath(ns, b.path)));
   }
 }
 
@@ -623,10 +591,7 @@ export function assertReadersDeclared(
  * can clone the repository reads everything. Reported rather than refused, so
  * a planned repository split can be prepared.
  */
-export function repoScopeWarnings(
-  bundles: readonly BundleInfo[],
-  roles: RoleRegistry,
-): string[] {
+export function repoScopeWarnings(bundles: readonly BundleInfo[], roles: RoleRegistry): string[] {
   const out: string[] = [];
   for (const a of bundles) {
     for (const b of bundles) {
@@ -659,10 +624,7 @@ export function repoScopeWarnings(
  * Returns sentences rather than throwing, so a broken tree can still be opened
  * and repaired, while writes refuse (see `assertBundleTreeSound`).
  */
-export function bundleTreeProblems(
-  bundlePaths: readonly string[],
-  knowledgeFiles: readonly string[] = [],
-): string[] {
+export function bundleTreeProblems(bundlePaths: readonly string[], knowledgeFiles: readonly string[] = []): string[] {
   return bundleTreeFindings(bundlePaths, knowledgeFiles).map((f) => f.message);
 }
 
@@ -681,9 +643,7 @@ export function bundleTreeFindings(
 
   for (const path of [...set].sort()) {
     // Ancestors only; for the root, `enclosingDirs` returns the root itself.
-    const enclosing = enclosingDirs(path).filter(
-      (dir) => dir !== path && set.has(dir),
-    );
+    const enclosing = enclosingDirs(path).filter((dir) => dir !== path && set.has(dir));
     for (const outer of enclosing) {
       out.push({
         reason: "tree_nested",
@@ -710,9 +670,7 @@ export function bundleTreeFindings(
           `folder, or move it into one.`,
       });
     } else {
-      const ownerList = owners
-        .map((o) => displayPath(o, "(repo root)"))
-        .join(", ");
+      const ownerList = owners.map((o) => displayPath(o, "(repo root)")).join(", ");
       out.push({
         reason: "tree_several_bundles",
         // Paths stay raw ("" is the root); the reader's language names the root.
@@ -732,10 +690,7 @@ export function bundleTreeFindings(
 }
 
 /** `bundleTreeProblems`, but throwing; used on the write path. */
-export function assertBundleTreeSound(
-  bundlePaths: readonly string[],
-  knowledgeFiles: readonly string[] = [],
-): void {
+export function assertBundleTreeSound(bundlePaths: readonly string[], knowledgeFiles: readonly string[] = []): void {
   const findings = bundleTreeFindings(bundlePaths, knowledgeFiles);
   if (findings.length > 0) {
     // One finding travels with its identifier, so the editor can translate
@@ -743,10 +698,7 @@ export function assertBundleTreeSound(
     // would silently drop the others from the translated display.
     // biome-ignore lint/style/noNonNullAssertion: inside `findings.length > 0`.
     const { message: _first, ...detail } = findings[0]!;
-    throw new WriteRuleError(
-      findings.map((f) => f.message).join(" "),
-      findings.length === 1 ? detail : undefined,
-    );
+    throw new WriteRuleError(findings.map((f) => f.message).join(" "), findings.length === 1 ? detail : undefined);
   }
 }
 
@@ -756,9 +708,7 @@ export function assertBundleTreeSound(
  * no bundle could be added below it. Only warned, not refused, so older
  * repositories can still be written to and migrated.
  */
-export function repoRootBundleWarning(
-  bundlePaths: readonly string[],
-): string | null {
+export function repoRootBundleWarning(bundlePaths: readonly string[]): string | null {
   if (!bundlePaths.map(normalizeBundlePath).includes("")) return null;
   return (
     `bundle: the repository root carries a ${MANIFEST_FILENAME}. The repository ` +
@@ -807,10 +757,7 @@ export function readableBundlesFor(
  * request of a person or an agent: those go through `readableBundlesFor`.
  * Fail-closed: a tree without bundles yields nothing to read.
  */
-export function bundlesOfInternalRun(
-  map: BundleMap,
-  include: (bundlePath: string) => boolean,
-): ReadableBundles {
+export function bundlesOfInternalRun(map: BundleMap, include: (bundlePath: string) => boolean): ReadableBundles {
   return sealReadableBundles(
     map
       .all()

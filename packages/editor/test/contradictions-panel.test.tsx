@@ -1,8 +1,7 @@
-import { describe, it, expect, afterEach } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-
-import { ContradictionsPanel } from "../src/panels/ContradictionsPanel.js";
+import { afterEach, describe, expect, it } from "vitest";
 import { I18nProvider } from "../src/lib/i18n.js";
+import { ContradictionsPanel } from "../src/panels/ContradictionsPanel.js";
 import { fakeAdapter } from "./helpers.js";
 
 /**
@@ -47,9 +46,7 @@ const PAIRS = [
 
 function show(admin: boolean | undefined, answer = { pairs: PAIRS }) {
   const made = fakeAdapter((name) =>
-    name === "list_open_contradictions"
-      ? { structuredContent: answer }
-      : { structuredContent: {} },
+    name === "list_open_contradictions" ? { structuredContent: answer } : { structuredContent: {} },
   );
   const opened: { file: string; id?: string }[] = [];
   let roles = 0;
@@ -73,24 +70,18 @@ describe("the admin's list «Widersprüche»", () => {
     expect(stuck.textContent).toContain("brandschutz ↔ projekte/projekt-b");
     expect(stuck.textContent).toContain("1 offener Widerspruch");
     expect(stuck.textContent).toContain("Keine Gruppe allein hat alle nötigen Rechte");
-    expect(stuck.textContent).toContain(
-      "Gruppe «projekt-b» in «brandschutz» ergänzen als: ändernd, bestätigend.",
-    );
+    expect(stuck.textContent).toContain("Gruppe «projekt-b» in «brandschutz» ergänzen als: ändernd, bestätigend.");
     expect(stuck.textContent).toContain(
       "Gruppe «sicherheit» in «projekte/projekt-b» ergänzen als: lesend, ändernd, bestätigend.",
     );
     expect(stuck.textContent).toContain("gilt nur in diesem Bundle");
     // An end the admin may not read: only its bundle.
-    expect(stuck.textContent).toContain(
-      "ein Abschnitt in «projekte/projekt-b», den du nicht lesen darfst",
-    );
+    expect(stuck.textContent).toContain("ein Abschnitt in «projekte/projekt-b», den du nicht lesen darfst");
     const solvable = screen.getByTestId("oc-solvable");
     expect(solvable.textContent).toContain("personal: 2 offene Widersprüche.");
     expect(solvable.textContent).toContain("Auflösen kann die Gruppe geschaeftsleitung.");
     // Stuck before solvable.
-    expect(
-      stuck.compareDocumentPosition(solvable) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    expect(stuck.compareDocumentPosition(solvable) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Länge der Fluchtwege" }));
     expect(s.opened).toEqual([{ file: "brandschutz/fluchtwege.md", id: "sec-99d274" }]);
@@ -122,8 +113,6 @@ describe("the admin's list «Widersprüche»", () => {
       </I18nProvider>,
     );
     expect(await screen.findByRole("alert")).toBeTruthy();
-    await waitFor(() =>
-      expect(made.calls.map((c) => c.name)).toEqual(["list_open_contradictions"]),
-    );
+    await waitFor(() => expect(made.calls.map((c) => c.name)).toEqual(["list_open_contradictions"]));
   });
 });

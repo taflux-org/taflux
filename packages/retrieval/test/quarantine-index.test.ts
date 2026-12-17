@@ -1,16 +1,7 @@
-import { describe, it, expect } from "vitest";
-
-import {
-  HashingEmbedder,
-  entriesForNote,
-  edgesForNote,
-} from "../src/index.js";
 import { createHash } from "node:crypto";
-import {
-  parseDocument,
-  noteStateOf,
-  type TrustSpace,
-} from "@taflux/knowledge-store";
+import { noteStateOf, parseDocument, type TrustSpace } from "@taflux/knowledge-store";
+import { describe, expect, it } from "vitest";
+import { edgesForNote, entriesForNote, HashingEmbedder } from "../src/index.js";
 import { pgIndex, rowsOf } from "./pg-index.js";
 
 /**
@@ -60,13 +51,7 @@ function build(space?: TrustSpace) {
   const admitted = new Set(entries.map((e) => e.section_id));
   // As in rebuildIndexOp: a filtered space passes the admitted set, the full
   // index passes undefined.
-  const edges = edgesForNote(
-    FILE,
-    doc,
-    note,
-    () => FILE,
-    space ? admitted : undefined,
-  ).filter(
+  const edges = edgesForNote(FILE, doc, note, () => FILE, space ? admitted : undefined).filter(
     // As in rebuildIndexOp, the destination prune runs in every space.
     (e) => admitted.has(e.dst_id),
   );
@@ -129,10 +114,7 @@ describe("the row does not exist on disk, not merely filtered", () => {
       // Not "the injected row is not returned" — no row carries the text
       // at all, in any column. (With SQLite a separate full-text table was
       // checked too; pg_search indexes the docs rows themselves.)
-      const rows = await rowsOf<{ r: string }>(
-        idx,
-        "SELECT to_jsonb(d)::text AS r FROM docs d",
-      );
+      const rows = await rowsOf<{ r: string }>(idx, "SELECT to_jsonb(d)::text AS r FROM docs d");
       expect(rows.length, label).toBeGreaterThan(0);
       expect(
         rows.some((x) => x.r.includes("Kundenliste")),

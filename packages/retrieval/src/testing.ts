@@ -42,8 +42,7 @@ export function testPgUrl(env: NodeJS.ProcessEnv = process.env): string {
   const url = env[TEST_PG_ENV]?.trim();
   if (!url) {
     throw new Error(
-      `${TEST_PG_ENV} is not set: the tests need PostgreSQL and do not ` +
-        `skip without it.\n${HOW_TO_START}`,
+      `${TEST_PG_ENV} is not set: the tests need PostgreSQL and do not ` + `skip without it.\n${HOW_TO_START}`,
     );
   }
   return url;
@@ -62,9 +61,7 @@ export function testPgUrlFor(db: string, base: string = testPgUrl()): string {
  * the server cannot be reached, so the first line of a red run says what is
  * missing instead of a hundred "connection refused".
  */
-export async function prepareTestTemplate(
-  base: string = testPgUrl(),
-): Promise<void> {
+export async function prepareTestTemplate(base: string = testPgUrl()): Promise<void> {
   const admin = new pg.Client({ connectionString: base });
   try {
     await admin.connect();
@@ -77,13 +74,8 @@ export async function prepareTestTemplate(
   try {
     // Two packages may run their setup at the same time; the advisory lock
     // keeps the second from creating the template while the first does.
-    await admin.query("SELECT pg_advisory_lock(hashtext($1))", [
-      TEST_TEMPLATE_DB,
-    ]);
-    const exists = await admin.query(
-      "SELECT 1 FROM pg_database WHERE datname = $1",
-      [TEST_TEMPLATE_DB],
-    );
+    await admin.query("SELECT pg_advisory_lock(hashtext($1))", [TEST_TEMPLATE_DB]);
+    const exists = await admin.query("SELECT 1 FROM pg_database WHERE datname = $1", [TEST_TEMPLATE_DB]);
     if (exists.rowCount === 0) {
       await admin.query(`CREATE DATABASE ${TEST_TEMPLATE_DB}`);
       const t = new pg.Client({
@@ -99,14 +91,10 @@ export async function prepareTestTemplate(
         // A template with an open connection cannot be copied.
         await t.end();
       }
-      await admin.query(
-        `ALTER DATABASE ${TEST_TEMPLATE_DB} WITH IS_TEMPLATE true`,
-      );
+      await admin.query(`ALTER DATABASE ${TEST_TEMPLATE_DB} WITH IS_TEMPLATE true`);
     }
   } finally {
-    await admin
-      .query("SELECT pg_advisory_unlock(hashtext($1))", [TEST_TEMPLATE_DB])
-      .catch(() => undefined);
+    await admin.query("SELECT pg_advisory_unlock(hashtext($1))", [TEST_TEMPLATE_DB]).catch(() => undefined);
     await admin.end();
   }
 }
@@ -126,19 +114,14 @@ let counter = 0;
  * name carries the process id and a counter, so files running side by side
  * never collide.
  */
-export async function freshTestDatabase(
-  prefix = "t",
-  base: string = testPgUrl(),
-): Promise<TestDatabase> {
+export async function freshTestDatabase(prefix = "t", base: string = testPgUrl()): Promise<TestDatabase> {
   counter += 1;
   const tag = `${process.pid}_${counter}_${Math.random().toString(36).slice(2, 6)}`;
   const name = `taflux_${prefix.replace(/[^a-z0-9_]/g, "_")}_${tag}`.slice(0, 63);
   const admin = new pg.Client({ connectionString: base });
   await admin.connect();
   try {
-    await admin.query(
-      `CREATE DATABASE ${name} TEMPLATE ${TEST_TEMPLATE_DB}`,
-    );
+    await admin.query(`CREATE DATABASE ${name} TEMPLATE ${TEST_TEMPLATE_DB}`);
   } finally {
     await admin.end();
   }

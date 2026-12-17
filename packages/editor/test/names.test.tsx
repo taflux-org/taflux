@@ -1,17 +1,11 @@
-import { describe, it, expect, afterEach } from "vitest";
-import {
-  render,
-  screen,
-  fireEvent,
-  waitFor,
-  cleanup,
-} from "@testing-library/react";
 import * as store from "@taflux/knowledge-store";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 
 import * as names from "../src/lib/names.js";
-import { NewNote } from "../src/panels/NewNote.js";
-import { MoveNote } from "../src/panels/MoveNote.js";
 import { BundleActions } from "../src/panels/BundleActions.js";
+import { MoveNote } from "../src/panels/MoveNote.js";
+import { NewNote } from "../src/panels/NewNote.js";
 import { fakeAdapter, setupUser } from "./helpers.js";
 
 /**
@@ -147,9 +141,7 @@ describe("the windows check the rule before they send", () => {
       />,
     );
     const select = await screen.findByLabelText("Destination bundle");
-    await waitFor(() =>
-      expect((select as HTMLSelectElement).options.length).toBe(2),
-    );
+    await waitFor(() => expect((select as HTMLSelectElement).options.length).toBe(2));
     fireEvent.change(select, { target: { value: "a" } });
     fireEvent.change(screen.getByLabelText("Title of the note"), {
       target: { value: "Reise" },
@@ -162,9 +154,7 @@ describe("the windows check the rule before they send", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Create" }));
     await waitFor(() => expect(created).toEqual(["a/inbox/reise-2.md"]));
-    const files = calls
-      .filter((c) => c.name === "create_section")
-      .map((c) => c.args.file);
+    const files = calls.filter((c) => c.name === "create_section").map((c) => c.args.file);
     // Once with its own name, once with the free one; not more.
     expect(files).toEqual(["reise.md", "reise-2.md"]);
   });
@@ -174,22 +164,14 @@ describe("the windows check the rule before they send", () => {
     const { adapter, calls } = fakeAdapter(() => ({
       structuredContent: { sections: [{}] },
     }));
-    render(
-      <BundleActions
-        adapter={adapter}
-        onChanged={() => {}}
-        onToast={(m) => toasts.push(m)}
-      />,
-    );
+    render(<BundleActions adapter={adapter} onChanged={() => {}} onToast={(m) => toasts.push(m)} />);
     fireEvent.click(screen.getByText("Import"));
     const file = new File(["# A\n\nText.\n"], "a.md", { type: "text/markdown" });
     Object.defineProperty(file, "text", { value: async () => "# A\n\nText.\n" });
     fireEvent.change(screen.getByLabelText("Markdown file"), {
       target: { files: [file] },
     });
-    const path = (await waitFor(() =>
-      screen.getByPlaceholderText(/File name/),
-    )) as HTMLInputElement;
+    const path = (await waitFor(() => screen.getByPlaceholderText(/File name/))) as HTMLInputElement;
     await waitFor(() => expect(path.value).not.toBe(""));
     fireEvent.change(path, { target: { value: "internal/Über uns.md" } });
     fireEvent.click(screen.getByRole("button", { name: "Import" }));
@@ -199,9 +181,7 @@ describe("the windows check the rule before they send", () => {
 
     fireEvent.change(path, { target: { value: "internal/ueber_uns.md" } });
     fireEvent.click(screen.getByRole("button", { name: "Import" }));
-    await waitFor(() =>
-      expect(calls.some((c) => c.name === "import_note")).toBe(true),
-    );
+    await waitFor(() => expect(calls.some((c) => c.name === "import_note")).toBe(true));
   });
 
   it("«Move…» refuses a new folder outside the rule and moves into a listed one as it is", async () => {
@@ -220,19 +200,10 @@ describe("the windows check the rule before they send", () => {
       }
       return { structuredContent: {} };
     });
-    render(
-      <MoveNote
-        adapter={adapter}
-        file="finanzamt.md"
-        onMoved={() => {}}
-        onToast={(m) => toasts.push(m)}
-      />,
-    );
+    render(<MoveNote adapter={adapter} file="finanzamt.md" onMoved={() => {}} onToast={(m) => toasts.push(m)} />);
     fireEvent.click(screen.getByText("Move…"));
     const field = await screen.findByLabelText("Destination folder");
-    await waitFor(() =>
-      expect(calls.some((c) => c.name === "list_bundles")).toBe(true),
-    );
+    await waitFor(() => expect(calls.some((c) => c.name === "list_bundles")).toBe(true));
     const user = setupUser();
     await user.type(field, "Neue Ablage");
     // user.click, not fireEvent.click: fireEvent fires before React has
@@ -247,11 +218,7 @@ describe("the windows check the rule before they send", () => {
     await user.clear(field);
     await user.type(field, "Alt Ordner");
     await user.click(screen.getByText("Move"));
-    await waitFor(() =>
-      expect(calls.some((c) => c.name === "file_note")).toBe(true),
-    );
-    expect(calls.find((c) => c.name === "file_note")!.args.to).toBe(
-      "Alt Ordner",
-    );
+    await waitFor(() => expect(calls.some((c) => c.name === "file_note")).toBe(true));
+    expect(calls.find((c) => c.name === "file_note")!.args.to).toBe("Alt Ordner");
   });
 });

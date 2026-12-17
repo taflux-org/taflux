@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { errorReason, type Adapter } from "./adapter.js";
+import { type Adapter, errorReason } from "./adapter.js";
 import type { PrecedenceBrief, Row } from "./corpus.js";
-import { MY_AREA, type Context, type ParsedQuery } from "./query.js";
 import { loadSearchCacheMinutes } from "./preferences.js";
+import { type Context, MY_AREA, type ParsedQuery } from "./query.js";
 import { cachedSearch, clearSearchCache, keepSearch } from "./search-cache.js";
 
 /**
@@ -158,10 +158,7 @@ export function useFoundRows(
     [words, filters, view, locale, cutoff],
   );
 
-  const byMeaning =
-    rank === "meaning" &&
-    words !== "[]" &&
-    (view === "all" || view === "current" || view === "mine");
+  const byMeaning = rank === "meaning" && words !== "[]" && (view === "all" || view === "current" || view === "mine");
   const baseKey = JSON.stringify([view, words, filters, cutoff, locale, byMeaning]);
   // «Gründlicher suchen» holds for the query it was asked for only: a new
   // word or filter searches the usual way again. Kept as the query it
@@ -208,15 +205,11 @@ export function useFoundRows(
       // A search with filters that shows nothing: the person may still want
       // the nearest sections in the filter, below the bound for hits by
       // meaning (ADR 0072).
-      setEmptyNarrowed(
-        byMeaning && filters !== "{}" && page.ranked_by_meaning === true && page.total === 0,
-      );
+      setEmptyNarrowed(byMeaning && filters !== "{}" && page.ranked_by_meaning === true && page.total === 0);
       setMeaningRows(new Set(page.meaning_rows ?? []));
       setCompact(page.compact);
     };
-    const kept = byMeaning
-      ? cachedSearch<{ page: Page; bare: number }>(adapter, queryKey, maxAgeMs)
-      : undefined;
+    const kept = byMeaning ? cachedSearch<{ page: Page; bare: number }>(adapter, queryKey, maxAgeMs) : undefined;
     if (kept) {
       show(kept.page, kept.bare);
       return;
@@ -230,7 +223,9 @@ export function useFoundRows(
       };
       const [page, bare] = await Promise.all([
         ask(args(0, extra)),
-        hasQuery ? ask({ view, limit: 1, locale, ...(view === "review" ? { since: `${cutoff}T00:00:00Z` } : {}) }) : null,
+        hasQuery
+          ? ask({ view, limit: 1, locale, ...(view === "review" ? { since: `${cutoff}T00:00:00Z` } : {}) })
+          : null,
       ]);
       if (mine !== seq.current) return;
       if (page === "unavailable") {
@@ -323,10 +318,7 @@ export function useFoundRows(
 }
 
 /** In «My area», the folder filter `@mine` the server resolves (ADR 0078). */
-function ownArea(
-  view: Context,
-  filters: ParsedQuery["filters"],
-): ParsedQuery["filters"] {
+function ownArea(view: Context, filters: ParsedQuery["filters"]): ParsedQuery["filters"] {
   if (view !== "mine") return filters;
   return { ...filters, folder: [MY_AREA] };
 }

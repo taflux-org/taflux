@@ -1,13 +1,13 @@
 import {
-  noteFingerprint,
-  noteStateOf,
-  normalizeBundlePath,
-  TafluxError,
-  WriteRuleError,
   type Actor,
   type FileSystemPort,
   type GitAuthor,
   type GitPort,
+  normalizeBundlePath,
+  noteFingerprint,
+  noteStateOf,
+  TafluxError,
+  WriteRuleError,
 } from "@taflux/knowledge-store";
 
 import { loadBundleMap } from "../bundle-registry.js";
@@ -67,8 +67,7 @@ export interface MoveNotesResult {
 
 const MAX_MOVES = 5000;
 
-const dirOf = (file: string): string =>
-  file.includes("/") ? file.slice(0, file.lastIndexOf("/")) : "";
+const dirOf = (file: string): string => (file.includes("/") ? file.slice(0, file.lastIndexOf("/")) : "");
 const baseOf = (file: string): string => file.slice(file.lastIndexOf("/") + 1);
 
 function problemOf(m: MoveRequest, err: unknown): MoveProblem {
@@ -92,10 +91,9 @@ export async function moveNotesOp(
   args: { moves: MoveRequest[]; dry_run?: boolean },
 ): Promise<MoveNotesResult> {
   if (actor !== "human") {
-    throw new WriteRuleError(
-      "moving notes changes where knowledge lives; a person does that",
-      { reason: "move_notes_human_only" },
-    );
+    throw new WriteRuleError("moving notes changes where knowledge lives; a person does that", {
+      reason: "move_notes_human_only",
+    });
   }
   const moves = args.moves.map((m) => ({
     ...m,
@@ -104,10 +102,10 @@ export async function moveNotesOp(
   }));
   const first = moves[0];
   if (first === undefined || moves.length > MAX_MOVES) {
-    throw new WriteRuleError(
-      `give between 1 and ${MAX_MOVES} notes to move`,
-      { reason: "move_notes_empty", params: { max: MAX_MOVES } },
-    );
+    throw new WriteRuleError(`give between 1 and ${MAX_MOVES} notes to move`, {
+      reason: "move_notes_empty",
+      params: { max: MAX_MOVES },
+    });
   }
 
   const bundles = await loadBundleMap(fs);
@@ -142,10 +140,10 @@ export async function moveNotesOp(
         });
       }
       if (m.base_fingerprint !== undefined && noteFingerprint(text) !== m.base_fingerprint) {
-        throw new WriteRuleError(
-          `${m.from} was changed by someone else after you read it, so it was not moved`,
-          { reason: "note_changed", params: { file: m.from } },
-        );
+        throw new WriteRuleError(`${m.from} was changed by someone else after you read it, so it was not moved`, {
+          reason: "note_changed",
+          params: { file: m.from },
+        });
       }
       if ((await fs.readFile(m.to)) !== null) {
         throw new WriteRuleError(`"${m.to}" already exists; a move never overwrites a note`, {
@@ -264,8 +262,7 @@ export async function moveNotesOp(
     git,
     author,
     overlay,
-    `taflux: move_notes ${moves.length} note(s)` +
-      (moves.length === 1 ? ` ${first.from} -> ${first.to}` : ""),
+    `taflux: move_notes ${moves.length} note(s)${moves.length === 1 ? ` ${first.from} -> ${first.to}` : ""}`,
   );
   return {
     dry_run: false,
@@ -307,10 +304,10 @@ export function assertMoveAdmitted(
     });
   }
   if (baseOf(m.from) !== baseOf(m.to)) {
-    throw new WriteRuleError(
-      `a move keeps the note's file name; "${m.to}" names it otherwise`,
-      { reason: "move_notes_name_changes", params: { file: m.from } },
-    );
+    throw new WriteRuleError(`a move keeps the note's file name; "${m.to}" names it otherwise`, {
+      reason: "move_notes_name_changes",
+      params: { file: m.from },
+    });
   }
   const own = ctx.bundleOf(m.from);
   if (own === undefined || own !== ctx.owner || ctx.bundleOf(m.to) !== own) {
@@ -322,10 +319,10 @@ export function assertMoveAdmitted(
     );
   }
   if (ctx.isInbox(m.from) || ctx.isInbox(m.to)) {
-    throw new WriteRuleError(
-      `"${m.from}": out of an inbox and into one is filing (file_note), not moving`,
-      { reason: "move_notes_inbox", params: { file: m.from } },
-    );
+    throw new WriteRuleError(`"${m.from}": out of an inbox and into one is filing (file_note), not moving`, {
+      reason: "move_notes_inbox",
+      params: { file: m.from },
+    });
   }
   if (!ctx.mayChange(m.from)) {
     throw new WriteRuleError(`you may not change notes in the bundle of "${m.from}"`, {

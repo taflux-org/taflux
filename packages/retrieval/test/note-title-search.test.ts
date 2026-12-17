@@ -1,6 +1,5 @@
-import { describe, it, expect } from "vitest";
-
-import { BundleMap, readableBundlesFor, type IndexEntry } from "@taflux/knowledge-store";
+import { BundleMap, type IndexEntry, readableBundlesFor } from "@taflux/knowledge-store";
+import { describe, expect, it } from "vitest";
 
 import { HashingEmbedder } from "../src/index.js";
 import { pgIndex } from "./pg-index.js";
@@ -38,7 +37,13 @@ describe("the title of the note in the word search", () => {
     const index = await pgIndex({ embedder: new HashingEmbedder(16) });
     await index.rebuild([
       entry("p/beschrieb.md", "sec-a1", "Lage", "Drei Häuser am Hang.", "Wohnüberbauung Sonnenhalde, Winterthur"),
-      entry("p/beschrieb.md", "sec-a2", "Bauherrschaft", "Eine Genossenschaft.", "Wohnüberbauung Sonnenhalde, Winterthur"),
+      entry(
+        "p/beschrieb.md",
+        "sec-a2",
+        "Bauherrschaft",
+        "Eine Genossenschaft.",
+        "Wohnüberbauung Sonnenhalde, Winterthur",
+      ),
       entry("q/referenzen.md", "sec-b1", "Sonnenhalde als Referenz", "Wir nennen das Projekt.", "Referenzen"),
       entry("r/anderes.md", "sec-c1", "Lage", "Drei Häuser am See.", "Seeblick"),
     ]);

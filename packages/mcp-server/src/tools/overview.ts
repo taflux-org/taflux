@@ -1,23 +1,20 @@
 import { z } from "zod";
+import { loadBundleMap } from "../bundle-registry.js";
 import {
-  proposeVocabularyTermOp,
+  type BundleCheckShown,
   listBundlesOp,
   listReviewQueueOp,
   listVocabularyOp,
-  type BundleCheckShown,
+  proposeVocabularyTermOp,
 } from "../operations.js";
-import { askerOf, type ToolContext } from "./context.js";
-import { ok, fail, type RegisterTool } from "./result.js";
 import { readerView } from "../reader-circle.js";
-import { loadBundleMap } from "../bundle-registry.js";
+import { askerOf, type ToolContext } from "./context.js";
+import { fail, ok, type RegisterTool } from "./result.js";
 
 /**
  * Vocabulary proposals and the bundle, review queue and vocabulary overviews.
  */
-export function registerOverviewTools(
-  reg: RegisterTool,
-  ctx: ToolContext,
-): void {
+export function registerOverviewTools(reg: RegisterTool, ctx: ToolContext): void {
   reg(
     "propose_vocabulary_term",
     {
@@ -77,11 +74,7 @@ export function registerOverviewTools(
     async () => {
       try {
         const reader = await readerView(ctx.fs, askerOf(ctx));
-        const result = await listBundlesOp(
-          ctx.fs,
-          reader.mayReadBundle,
-          ctx.person,
-        );
+        const result = await listBundlesOp(ctx.fs, reader.mayReadBundle, ctx.person);
         // The last check of each bundle (ADR 0064), for admins only: numbers
         // about the operation, not about content. Where the index service
         // cannot be asked (a filtering endpoint, or it is down), none.
@@ -119,12 +112,11 @@ export function registerOverviewTools(
                   (b.readable ? "" : " · not readable for you") +
                   (b.general_inbox ? " · general inbox" : "") +
                   (b.readable
-                    ? ` · you may ${b.may_change ? "" : "not "}change, ` +
-                      `${b.may_confirm ? "" : "not "}confirm`
+                    ? ` · you may ${b.may_change ? "" : "not "}change, ` + `${b.may_confirm ? "" : "not "}confirm`
                     : "") +
                   (checks.get(b.bundle_id)
-                    // biome-ignore lint/style/noNonNullAssertion: inside checks.get(b.bundle_id) being set.
-                    ? ` · checked ${checks.get(b.bundle_id)!.checked_at.slice(0, 10)}: ` +
+                    ? // biome-ignore lint/style/noNonNullAssertion: inside checks.get(b.bundle_id) being set.
+                      ` · checked ${checks.get(b.bundle_id)!.checked_at.slice(0, 10)}: ` +
                       // biome-ignore lint/style/noNonNullAssertion: inside checks.get(b.bundle_id) being set.
                       `${checks.get(b.bundle_id)!.differing} note(s) differed`
                     : ""),
@@ -151,10 +143,7 @@ export function registerOverviewTools(
         "ten hand-written ones, and a backlog nobody can face is a review " +
         "step in name only. Also returns what waits in the inbox. Read-only.",
       inputSchema: {
-        surfaced: z
-          .array(z.string())
-          .optional()
-          .describe("Section ids retrieval has just returned."),
+        surfaced: z.array(z.string()).optional().describe("Section ids retrieval has just returned."),
         limit: z.number().int().positive().max(200).optional(),
         since: z
           .string()
@@ -202,12 +191,9 @@ export function registerOverviewTools(
         const text =
           `${result.items.length} section(s) waiting` +
           (result.withheld_imports
-            ? `; ${result.withheld_imports} imported section(s) held back ` +
-              `until retrieval surfaces them`
+            ? `; ${result.withheld_imports} imported section(s) held back until retrieval surfaces them`
             : "") +
-          (result.inbox.length
-            ? `; ${result.inbox.length} note(s) in the inbox`
-            : "") +
+          (result.inbox.length ? `; ${result.inbox.length} note(s) in the inbox` : "") +
           ".";
         return ok(text, { ...result });
       } catch (err) {

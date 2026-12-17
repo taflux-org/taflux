@@ -1,5 +1,5 @@
-import { describe, it, expect } from "vitest";
 import * as store from "@taflux/knowledge-store";
+import { describe, expect, it } from "vitest";
 
 import { CLASSIFICATION_ORDER } from "../src/lib/classification.js";
 

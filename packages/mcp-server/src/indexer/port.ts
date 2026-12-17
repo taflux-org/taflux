@@ -1,8 +1,4 @@
-import type {
-  ClassifyInput,
-  QueryHit,
-  WithheldCount,
-} from "@taflux/knowledge-store";
+import type { ClassifyInput, QueryHit, WithheldCount } from "@taflux/knowledge-store";
 
 import type { PrecedenceTerms } from "../operations/precedence.js";
 import type { ClassifyResult } from "../operations/search-index.js";
@@ -62,12 +58,7 @@ export interface IndexService {
   checkBundle(bundleId: string): Promise<unknown>;
   /** When each bundle was last checked, with numbers (ADR 0064). */
   bundleChecks(): Promise<unknown>;
-  withheld(
-    space: string,
-    query: string,
-    limit: number | undefined,
-    deliveryId: string,
-  ): Promise<WithheldCount>;
+  withheld(space: string, query: string, limit: number | undefined, deliveryId: string): Promise<WithheldCount>;
   hiddenPrecedence(
     space: string,
     hits: readonly QueryHit[],
@@ -79,8 +70,5 @@ export interface IndexService {
    * A count the index service wrote after the endpoint stopped waiting
    * (Entscheid 24). Only the deferred way has it.
    */
-  answered?(
-    deliveryId: string,
-    kind: "confidentiality" | "contradiction",
-  ): Promise<WithheldCount | undefined>;
+  answered?(deliveryId: string, kind: "confidentiality" | "contradiction"): Promise<WithheldCount | undefined>;
 }

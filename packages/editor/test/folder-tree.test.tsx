@@ -1,8 +1,7 @@
-import { describe, it, expect, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor, cleanup, within } from "@testing-library/react";
-
-import { BundleTree } from "../src/panels/BundleTree.js";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 import { buildTree, movesInto, movesUnder, reversed, visibleRows } from "../src/lib/folder-tree.js";
+import { BundleTree } from "../src/panels/BundleTree.js";
 import { fakeAdapter } from "./helpers.js";
 
 /**
@@ -35,7 +34,11 @@ describe("the tree without the interface", () => {
     const paths = (o: Parameters<typeof visibleRows>[1]) => visibleRows(nodes, o).map((n) => n.path);
     expect(paths({ open: new Set(), filter: "", showEmpty: true })).toEqual(["leer", "wissen"]);
     expect(paths({ open: new Set(), filter: "", showEmpty: false })).toEqual(["wissen"]);
-    expect(paths({ open: new Set(), filter: "tief", showEmpty: true })).toEqual(["wissen", "wissen/a", "wissen/a/tief"]);
+    expect(paths({ open: new Set(), filter: "tief", showEmpty: true })).toEqual([
+      "wissen",
+      "wissen/a",
+      "wissen/a/tief",
+    ]);
   });
 
   it("works out the moves: into a folder, under another name with subfolders kept, and back", () => {
@@ -63,7 +66,14 @@ describe("moving notes in the tree", () => {
         };
       }
       if (name === "list_notes") {
-        return { structuredContent: { notes: [{ file: "wissen/eins.md", title: "Eins" }, { file: "wissen/a/zwei.md", title: "Zwei" }] } };
+        return {
+          structuredContent: {
+            notes: [
+              { file: "wissen/eins.md", title: "Eins" },
+              { file: "wissen/a/zwei.md", title: "Zwei" },
+            ],
+          },
+        };
       }
       if (name === "move_notes") {
         const moves = args.moves as { from: string; to: string }[];
@@ -80,7 +90,9 @@ describe("moving notes in the tree", () => {
       }
       return { structuredContent: {} };
     });
-    render(<BundleTree adapter={made.adapter} onOpen={() => {}} onMutated={() => {}} onToast={() => {}} reloadKey={0} />);
+    render(
+      <BundleTree adapter={made.adapter} onOpen={() => {}} onMutated={() => {}} onToast={() => {}} reloadKey={0} />,
+    );
     return made;
   }
   const moveCalls = (calls: { name: string; args: Record<string, unknown> }[]) =>
@@ -94,7 +106,9 @@ describe("moving notes in the tree", () => {
     expect(bar.textContent).toContain("1 note selected");
     fireEvent.click(within(bar).getByRole("button", { name: "Move to…" }));
     fireEvent.click(screen.getByRole("radio", { name: "wissen" }));
-    fireEvent.change(screen.getByLabelText("New folder inside the chosen one (optional)"), { target: { value: "neu" } });
+    fireEvent.change(screen.getByLabelText("New folder inside the chosen one (optional)"), {
+      target: { value: "neu" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Preview" }));
 
     // The preview first: nothing is moved before «Move».
@@ -149,15 +163,19 @@ describe("moving notes in the tree", () => {
       }
       return { structuredContent: {} };
     });
-    render(<BundleTree adapter={made.adapter} onOpen={() => {}} onMutated={() => {}} onToast={() => {}} reloadKey={0} />);
+    render(
+      <BundleTree adapter={made.adapter} onOpen={() => {}} onMutated={() => {}} onToast={() => {}} reloadKey={0} />,
+    );
     fireEvent.click(await screen.findByRole("button", { name: "Open “wissen”" }));
     fireEvent.click(await screen.findByRole("checkbox", { name: "Select “Eins”" }));
     fireEvent.click(screen.getByRole("button", { name: "Move to…" }));
     fireEvent.click(screen.getByRole("radio", { name: "wissen" }));
-    fireEvent.change(screen.getByLabelText("New folder inside the chosen one (optional)"), { target: { value: "neu" } });
+    fireEvent.change(screen.getByLabelText("New folder inside the chosen one (optional)"), {
+      target: { value: "neu" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Preview" }));
     const preview = await screen.findByTestId("move-preview");
-    await waitFor(() => expect(preview.textContent).toContain("\"wissen/neu/eins.md\" already exists"));
+    await waitFor(() => expect(preview.textContent).toContain('"wissen/neu/eins.md" already exists'));
     expect((within(preview).getByRole("button", { name: "Move" }) as HTMLButtonElement).disabled).toBe(true);
     expect(made.calls.filter((c) => c.name === "move_notes").every((c) => c.args.dry_run === true)).toBe(true);
   });

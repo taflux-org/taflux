@@ -1,5 +1,5 @@
-import { describe, it, expect } from "vitest";
 import { renderHook } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
 import { useHeldResetKey } from "../src/lib/editor/heldResetKey.js";
 
 /**
@@ -18,12 +18,9 @@ import { useHeldResetKey } from "../src/lib/editor/heldResetKey.js";
 type Props = { identity: string; body: string; dirty: boolean };
 
 function setup(initial: Props) {
-  return renderHook(
-    (p: Props) => useHeldResetKey(p.identity, p.body, p.dirty),
-    {
-      initialProps: initial,
-    },
-  );
+  return renderHook((p: Props) => useHeldResetKey(p.identity, p.body, p.dirty), {
+    initialProps: initial,
+  });
 }
 
 describe("the editor's reset key", () => {

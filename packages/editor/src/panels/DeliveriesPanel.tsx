@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type JSX } from "react";
+import { type JSX, useCallback, useEffect, useState } from "react";
 import type { Adapter } from "../lib/adapter.js";
 import { useI18n } from "../lib/i18n.js";
 
@@ -81,12 +81,7 @@ export function DeliveriesPanel(props: DeliveriesPanelProps): JSX.Element {
     <section className="panel" aria-label={t("del.title")}>
       <header className="panel-head">
         <h2>{t("del.title")}</h2>
-        <button
-          type="button"
-          className="btn-tiny"
-          onClick={() => void load()}
-          disabled={loading}
-        >
+        <button type="button" className="btn-tiny" onClick={() => void load()} disabled={loading}>
           {loading ? t("del.loading") : t("del.refresh")}
         </button>
       </header>
@@ -96,11 +91,7 @@ export function DeliveriesPanel(props: DeliveriesPanelProps): JSX.Element {
       <p className="hint">{t("del.estimate")}</p>
 
       <label className="row">
-        <input
-          type="checkbox"
-          checked={onlyOmissions}
-          onChange={(e) => setOnlyOmissions(e.target.checked)}
-        />
+        <input type="checkbox" checked={onlyOmissions} onChange={(e) => setOnlyOmissions(e.target.checked)} />
         {t("del.onlyOmissions", { n: flagged.length, total: rows.length })}
       </label>
 
@@ -122,15 +113,10 @@ export function DeliveriesPanel(props: DeliveriesPanelProps): JSX.Element {
           </thead>
           <tbody>
             {shown.map((r) => (
-              <tr
-                key={r.delivery_id}
-                className={r.withheld > 0 ? "flagged" : undefined}
-              >
+              <tr key={r.delivery_id} className={r.withheld > 0 ? "flagged" : undefined}>
                 <td title={r.at}>{r.at.slice(11, 16)}</td>
                 <td>{r.space}</td>
-                <td className="query">
-                  {r.query || <em>{t("del.unknownQuery")}</em>}
-                </td>
+                <td className="query">{r.query || <em>{t("del.unknownQuery")}</em>}</td>
                 <td>{r.withheld > 0 ? r.withheld : "—"}</td>
                 <td>{r.trust_withheld > 0 ? r.trust_withheld : "—"}</td>
               </tr>

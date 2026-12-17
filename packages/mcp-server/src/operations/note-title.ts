@@ -1,16 +1,16 @@
 import {
-  headerOf,
-  noteTitleFor,
-  normalizeIds,
-  noteStateOf,
-  SectionNotFoundError,
-  withHeader,
   type Actor,
   type FileSystemPort,
   type GitAuthor,
   type GitPort,
+  headerOf,
   type IndexPort,
   NoteTitleChangedError,
+  normalizeIds,
+  noteStateOf,
+  noteTitleFor,
+  SectionNotFoundError,
+  withHeader,
 } from "@taflux/knowledge-store";
 import { loadBundleMap } from "../bundle-registry.js";
 import { isKnowledgeFile, parseForWrite } from "./notes.js";
@@ -65,8 +65,7 @@ export async function setNoteTitleOp(
   // «Changed in the meantime» (ADR 0019): compared trimmed, an empty title
   // as none, as the editor shows it.
   if (args.base_title !== undefined) {
-    const norm = (v: string | null | undefined): string =>
-      (v ?? "").trim();
+    const norm = (v: string | null | undefined): string => (v ?? "").trim();
     if (norm(args.base_title) !== norm(header.title)) {
       throw new NoteTitleChangedError(args.file);
     }
@@ -80,10 +79,7 @@ export async function setNoteTitleOp(
   }
   const { title: _old, ...rest } = header;
   void _old;
-  const next = withHeader(
-    doc,
-    decided.title ? { ...rest, title: decided.title } : rest,
-  );
+  const next = withHeader(doc, decided.title ? { ...rest, title: decided.title } : rest);
   const note = noteStateOf(doc);
   const vocab = await loadVocabulary(fs);
   const bundles = await loadBundleMap(fs);

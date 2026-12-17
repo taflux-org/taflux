@@ -1,5 +1,5 @@
-import { useId, useRef, useState, type JSX } from "react";
-import { errorReason, errorText, type Adapter } from "../lib/adapter.js";
+import { type JSX, useId, useRef, useState } from "react";
+import { type Adapter, errorReason, errorText } from "../lib/adapter.js";
 import { useI18n } from "../lib/i18n.js";
 import { Icon } from "../lib/icons.js";
 import { ActionModal } from "../lib/ui/ActionModal.js";
@@ -130,8 +130,7 @@ export function HeadingEditor(props: HeadingEditorProps): JSX.Element {
   }
 
   // Quotation marks differ per language, so they come from the texts.
-  const where = (r: Ref | null): string =>
-    r ? t("he.ref", { title: r.title }) : t("he.top");
+  const where = (r: Ref | null): string => (r ? t("he.ref", { title: r.title }) : t("he.top"));
 
   const opener = (
     <button
@@ -158,11 +157,7 @@ export function HeadingEditor(props: HeadingEditorProps): JSX.Element {
       {opener}
       <ActionModal open={open} onClose={close} labelledBy={titleId}>
         {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread. */}
-        <div
-          className="dialog heading-editor"
-          aria-labelledby={titleId}
-          {...panel}
-        >
+        <div className="dialog heading-editor" aria-labelledby={titleId} {...panel}>
           <div className="dialog-title" id={titleId}>
             {t("he.label")}
           </div>
@@ -206,8 +201,7 @@ export function HeadingEditor(props: HeadingEditorProps): JSX.Element {
             levelChanged ? (
               <div className="meta">{t("he.foot")}</div>
             ) : (
-              props.confirmed &&
-              changed && <div className="axis-type-hint">{t("he.reopens")}</div>
+              props.confirmed && changed && <div className="axis-type-hint">{t("he.reopens")}</div>
             )
           ) : (
             <div className="heading-preview" role="status">
@@ -254,9 +248,7 @@ export function HeadingEditor(props: HeadingEditorProps): JSX.Element {
               {preview.levels.length > 0 && preview.parents.length === 0 && (
                 <div className="meta">{t("he.noRegroup")}</div>
               )}
-              {preview.reopens.length > 0 && (
-                <div className="axis-type-hint">{t("he.reopens")}</div>
-              )}
+              {preview.reopens.length > 0 && <div className="axis-type-hint">{t("he.reopens")}</div>}
             </div>
           )}
 
@@ -280,22 +272,11 @@ export function HeadingEditor(props: HeadingEditorProps): JSX.Element {
                 {t("he.apply")}
               </button>
             ) : (
-              <button
-                type="button"
-                className="btn-primary"
-                disabled={busy}
-                onClick={() => void call(true)}
-              >
+              <button type="button" className="btn-primary" disabled={busy} onClick={() => void call(true)}>
                 {t("he.apply")}
               </button>
             )}
-            <button
-              type="button"
-              className="btn-tiny"
-              data-safe=""
-              disabled={busy}
-              onClick={close}
-            >
+            <button type="button" className="btn-tiny" data-safe="" disabled={busy} onClick={close}>
               {t("he.cancel")}
             </button>
           </div>

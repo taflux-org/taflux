@@ -1,18 +1,8 @@
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
-
-import {
-  SettingsModal,
-  type SettingsCategory,
-} from "../src/panels/SettingsModal.js";
-import { fakeAdapter } from "./helpers.js";
 import { I18nProvider } from "../src/lib/i18n.js";
+import { type SettingsCategory, SettingsModal } from "../src/panels/SettingsModal.js";
+import { fakeAdapter } from "./helpers.js";
 
 afterEach(() => cleanup());
 
@@ -92,8 +82,7 @@ function open(cat: SettingsCategory, admin: boolean) {
         },
       };
     if (name === "list_inbox") return { structuredContent: { inbox: [] } };
-    if (name === "list_deliveries")
-      return { structuredContent: { deliveries: [], available: true } };
+    if (name === "list_deliveries") return { structuredContent: { deliveries: [], available: true } };
     return { structuredContent: {} };
   });
   render(
@@ -116,8 +105,7 @@ function open(cat: SettingsCategory, admin: boolean) {
   return fake;
 }
 
-const button = (name: string | RegExp) =>
-  screen.getByRole("button", { name }) as HTMLButtonElement;
+const button = (name: string | RegExp) => screen.getByRole("button", { name }) as HTMLButtonElement;
 
 describe("settings for someone who is no admin", () => {
   it("bundles: «+ Neues Bundle» greyed out, with the reason; a row without a role has no menu", async () => {
@@ -147,11 +135,7 @@ describe("settings for someone who is no admin", () => {
 
   it("accountability: shown, not changeable", async () => {
     open("accountability", false);
-    await waitFor(() =>
-      expect(
-        (screen.getAllByRole("combobox")[0] as HTMLSelectElement).disabled,
-      ).toBe(true),
-    );
+    await waitFor(() => expect((screen.getAllByRole("combobox")[0] as HTMLSelectElement).disabled).toBe(true));
     // Every field greyed out, and nothing to save: the form has no «Save»
     // of its own, and the bar of the dialog comes only for an admin.
     for (const c of screen.getAllByRole("combobox")) expect((c as HTMLSelectElement).disabled).toBe(true);
@@ -183,8 +167,6 @@ describe("settings for an admin", () => {
 
   it("deliveries are shown", async () => {
     const { calls } = open("delivery", true);
-    await waitFor(() =>
-      expect(calls.some((c) => c.name === "list_deliveries")).toBe(true),
-    );
+    await waitFor(() => expect(calls.some((c) => c.name === "list_deliveries")).toBe(true));
   });
 });

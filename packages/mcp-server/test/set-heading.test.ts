@@ -1,12 +1,5 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import {
-  makeBundle,
-  connect,
-  connectAs,
-  REPO_MD,
-  type Bundle,
-  sectionOf,
-} from "./helpers.js";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { type Bundle, connect, connectAs, makeBundle, REPO_MD, sectionOf } from "./helpers.js";
 
 /**
  * set_heading: title and level of a heading, preview first, then one commit.
@@ -17,10 +10,8 @@ import {
 const AUTH = "internal/guidelines/auth-service.md";
 
 type S = Record<string, unknown>;
-const structured = (res: unknown): S =>
-  (res as { structuredContent: S }).structuredContent;
-const isError = (res: unknown): boolean =>
-  (res as { isError?: boolean }).isError === true;
+const structured = (res: unknown): S => (res as { structuredContent: S }).structuredContent;
+const isError = (res: unknown): boolean => (res as { isError?: boolean }).isError === true;
 
 let bundle: Bundle;
 beforeEach(async () => {
@@ -93,9 +84,7 @@ describe("set_heading — preview, then write", () => {
         arguments: { file: AUTH, section_id: "sec-b1e8d4" },
       }),
     ).relations as { rel: string; target: string }[];
-    expect(rels.find((r) => r.rel === "parent")?.target).toContain(
-      "sec-a01f22",
-    );
+    expect(rels.find((r) => r.rel === "parent")?.target).toContain("sec-a01f22");
     const log = await bundle.git(["log", "-1", "--format=%s"]);
     expect(log).toContain("set_heading");
     await close();
@@ -135,9 +124,7 @@ describe("set_heading — preview, then write", () => {
     };
     expect(state.reopened.reason).toBe("heading");
     expect(state.verified).toHaveLength(1);
-    expect((await sectionOf(bundle, AUTH, "sec-a01f22")).trust).toBe(
-      "unconfirmed",
-    );
+    expect((await sectionOf(bundle, AUTH, "sec-a01f22")).trust).toBe("unconfirmed");
     await close();
   });
 
@@ -195,8 +182,7 @@ describe("set_heading — preview, then write", () => {
   it("refuses a subtree that would leave levels 1–6", async () => {
     await bundle.write(
       AUTH,
-      (await bundle.read(AUTH)) +
-        "\n#### Deep {#sec-c0ffee}\n\nDeep text.\n\n###### Deepest {#sec-d0d0d0}\n\nx\n",
+      `${await bundle.read(AUTH)}\n#### Deep {#sec-c0ffee}\n\nDeep text.\n\n###### Deepest {#sec-d0d0d0}\n\nx\n`,
     );
     await bundle.git(["add", "-A"]);
     await bundle.git(["commit", "-q", "-m", "deep"]);

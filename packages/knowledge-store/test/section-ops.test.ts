@@ -1,17 +1,17 @@
-import { describe, it, expect } from "vitest";
-import { sec, humanOk } from "./helpers.js";
+import { describe, expect, it } from "vitest";
 import {
   deleteSection,
-  splitSection,
-  parseDocument,
-  normalizeIds,
+  findIncomingReferences,
   getSection,
   getSectionState,
-  findIncomingReferences,
+  type NoteState,
+  normalizeIds,
+  parseDocument,
   ReferenceError_,
   SplitPointError,
-  type NoteState,
+  splitSection,
 } from "../src/index.js";
+import { humanOk, sec } from "./helpers.js";
 
 const MD = `---
 type: guideline
@@ -57,9 +57,7 @@ describe("deleteSection (O-delete-refuses-refs)", () => {
   it("refuses when an incoming superseded_by points at the target", () => {
     const { doc, sidecar } = load();
     // sec-b1e8d4.superseded_by -> sec-a01f22, so deleting a01f22 must refuse.
-    expect(() => deleteSection(doc, sidecar, "sec-a01f22")).toThrow(
-      ReferenceError_,
-    );
+    expect(() => deleteSection(doc, sidecar, "sec-a01f22")).toThrow(ReferenceError_);
     try {
       deleteSection(doc, sidecar, "sec-a01f22");
     } catch (e) {
@@ -74,9 +72,7 @@ describe("deleteSection (O-delete-refuses-refs)", () => {
     expect(getSection(step1.doc, "sec-b1e8d4")).toBeUndefined();
     expect(getSectionState(step1.note, "sec-b1e8d4")).toBeUndefined();
     // now the target has no incoming references
-    expect(findIncomingReferences(step1.note.sections, "sec-a01f22")).toEqual(
-      [],
-    );
+    expect(findIncomingReferences(step1.note.sections, "sec-a01f22")).toEqual([]);
     const step2 = deleteSection(step1.doc, step1.note, "sec-a01f22");
     expect(getSection(step2.doc, "sec-a01f22")).toBeUndefined();
   });
@@ -103,9 +99,7 @@ describe("splitSection (O-split-id-ownership, O-split-lossless)", () => {
     expect(newState.tier).toBe("binding");
     expect(newState.curation).toBe("human_on_doubt");
     // incoming superseded_by still resolves to the original id
-    expect(findIncomingReferences(res.note.sections, "sec-a01f22")).toContain(
-      "sec-b1e8d4",
-    );
+    expect(findIncomingReferences(res.note.sections, "sec-a01f22")).toContain("sec-b1e8d4");
   });
 
   it("a part of a section without a stored state is secret, as the section counts", () => {

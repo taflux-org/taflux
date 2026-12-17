@@ -1,73 +1,44 @@
 #!/usr/bin/env node
 import { readFileSync } from "node:fs";
-import { resolve, join } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 
-import type {
-  FileSystemPort,
-  GitPort,
-  GitAuthor,
-  Actor,
-  Person,
-  TrustSpace,
-} from "@taflux/knowledge-store";
-import {
-  isFilteringSpace,
-  parseTrustSpaces,
-  resolveTrustSpace,
-  TRUST_SPACES_PATH,
-} from "@taflux/knowledge-store";
-
+import type { Actor, FileSystemPort, GitAuthor, GitPort, Person, TrustSpace } from "@taflux/knowledge-store";
+import { isFilteringSpace, parseTrustSpaces, resolveTrustSpace, TRUST_SPACES_PATH } from "@taflux/knowledge-store";
+import { currentAttribution } from "./attribution.js";
+import { FileAuditLog, FilePersonAuditLog } from "./audit.js";
+import { type AgentTokenConfig, createAgentTokenVerifier, issuerOf } from "./auth/agent-tokens.js";
+import type { DevLoginConfig } from "./auth/dev-login.js";
+import { authorFor } from "./auth/git-author.js";
+import type { OidcConfig } from "./auth/oidc.js";
+import { type ProtectedResource, readProtectedResource, withIdpIssuer } from "./auth/protected-resource.js";
+import { DeliveryLog } from "./delivery.js";
+import { CatalogDirectory, type Directory, registerDirectory } from "./directory.js";
 import { BundleFileSystem } from "./fs-adapter.js";
 import { SystemGit } from "./git-adapter.js";
-import { registerTools, makeSpaceIndexes } from "./tools.js";
-import type { SignInActivityPort, ToolContext } from "./tools/context.js";
-import { resolveProfile, type EndpointProfile } from "./tool-registry.js";
-import { DeliveryLog } from "./delivery.js";
-import { FileAuditLog, FilePersonAuditLog } from "./audit.js";
-import { buildEmbedder } from "./operations.js";
-import { writeLockFor } from "./write-lock.js";
-import { openInboxRepo, type InboxRepo } from "./inbox/inbox-repo.js";
+import { gitMaintenanceAt, startGitMaintenance } from "./git-maintenance.js";
 import {
-  InboxTakeover,
-  inboxPollSeconds,
-  inboxSourcesFromEnv,
-} from "./inbox/takeover.js";
-import {
-  CatalogDirectory,
-  registerDirectory,
-  type Directory,
-} from "./directory.js";
-import {
-  DbMetaFileSystem,
-  EmptyFileSystem,
   assertCloudAccessMatches,
   assertInboxEndpointStart,
+  DbMetaFileSystem,
+  EmptyFileSystem,
   inboxEndpointSpace,
 } from "./inbox/cloud-endpoint.js";
-import { reviewCycleSettings, startReviewCycle } from "./review-cycle.js";
-import { gitMaintenanceAt, startGitMaintenance } from "./git-maintenance.js";
+import { type InboxRepo, openInboxRepo } from "./inbox/inbox-repo.js";
+import { InboxTakeover, inboxPollSeconds, inboxSourcesFromEnv } from "./inbox/takeover.js";
 import { resolveIndexWiring } from "./indexer/wiring.js";
-import type { DevLoginConfig } from "./auth/dev-login.js";
-import type { OidcConfig } from "./auth/oidc.js";
-import { authorFor } from "./auth/git-author.js";
-import {
-  createAgentTokenVerifier,
-  issuerOf,
-  type AgentTokenConfig,
-} from "./auth/agent-tokens.js";
-import { currentAttribution } from "./attribution.js";
-import {
-  readProtectedResource,
-  withIdpIssuer,
-  type ProtectedResource,
-} from "./auth/protected-resource.js";
+import { buildEmbedder } from "./operations.js";
+import { reviewCycleSettings, startReviewCycle } from "./review-cycle.js";
+import { FileSuggestionLog } from "./suggester/log.js";
+import { type EndpointProfile, resolveProfile } from "./tool-registry.js";
+import type { SignInActivityPort, ToolContext } from "./tools/context.js";
+import { makeSpaceIndexes, registerTools } from "./tools.js";
 
 import { SERVER_VERSION } from "./version.js";
-import { FileSuggestionLog } from "./suggester/log.js";
+import { writeLockFor } from "./write-lock.js";
 
 const SERVER_NAME = "taflux";
 
@@ -197,10 +168,7 @@ export type SignInConfig =
  * pick herself into any group), and an incomplete configuration (rather
  * than running without sign-in, silently).
  */
-export function readSignIn(
-  env: NodeJS.ProcessEnv,
-  actor: Actor = "human",
-): SignInConfig | undefined {
+export function readSignIn(env: NodeJS.ProcessEnv, actor: Actor = "human"): SignInConfig | undefined {
   const get = (k: string): string => (env[k] ?? "").trim();
   const dev = get("TAFLUX_DEV_LOGIN");
   const auth = get("TAFLUX_AUTH");
@@ -223,9 +191,7 @@ export function readSignIn(
     // An agent endpoint only checks the tokens apps bring (auth/
     // agent-tokens.ts): it needs the IdP and its own public address, no
     // client, secret or database of its own.
-    const missing = ["TAFLUX_OIDC_DISCOVERY_URL", "TAFLUX_PUBLIC_URL"].filter(
-      (k) => get(k) === "",
-    );
+    const missing = ["TAFLUX_OIDC_DISCOVERY_URL", "TAFLUX_PUBLIC_URL"].filter((k) => get(k) === "");
     if (missing.length) {
       throw new Error(
         `TAFLUX_AUTH=oidc at an agent endpoint needs ${missing.join(", ")}. ` +
@@ -235,8 +201,7 @@ export function readSignIn(
     const discoveryUrl = get("TAFLUX_OIDC_DISCOVERY_URL");
     if (!/\/\.well-known\/openid-configuration\/?$/.test(discoveryUrl)) {
       throw new Error(
-        "TAFLUX_OIDC_DISCOVERY_URL must end in " +
-          "/.well-known/openid-configuration (the issuer is read from it).",
+        "TAFLUX_OIDC_DISCOVERY_URL must end in " + "/.well-known/openid-configuration (the issuer is read from it).",
       );
     }
     // Not supported (ADR 0012). Refuse rather than ignore it, so an
@@ -256,11 +221,9 @@ export function readSignIn(
     };
   }
   if (auth === "oidc") {
-    const missing = [
-      "TAFLUX_OIDC_DISCOVERY_URL",
-      "TAFLUX_OIDC_CLIENT_ID",
-      "TAFLUX_PUBLIC_URL",
-    ].filter((k) => get(k) === "");
+    const missing = ["TAFLUX_OIDC_DISCOVERY_URL", "TAFLUX_OIDC_CLIENT_ID", "TAFLUX_PUBLIC_URL"].filter(
+      (k) => get(k) === "",
+    );
     const secret = env.TAFLUX_AUTH_SECRET ?? "";
     if (secret.length < 32) missing.push("TAFLUX_AUTH_SECRET (32+ characters)");
     // PostgreSQL only. A configuration with TAFLUX_STATE_DIR alone refuses
@@ -276,8 +239,7 @@ export function readSignIn(
     }
     if (missing.length) {
       throw new Error(
-        `TAFLUX_AUTH=oidc needs ${missing.join(", ")}. Refusing to start ` +
-          `rather than run without sign-in.`,
+        `TAFLUX_AUTH=oidc needs ${missing.join(", ")}. Refusing to start rather than run without sign-in.`,
       );
     }
     const list = (k: string): string[] =>
@@ -290,9 +252,7 @@ export function readSignIn(
       discoveryUrl: get("TAFLUX_OIDC_DISCOVERY_URL"),
       clientId: get("TAFLUX_OIDC_CLIENT_ID"),
       ...(clientSecret ? { clientSecret } : {}),
-      scopes: list("TAFLUX_OIDC_SCOPES").length
-        ? list("TAFLUX_OIDC_SCOPES")
-        : ["openid", "profile", "email"],
+      scopes: list("TAFLUX_OIDC_SCOPES").length ? list("TAFLUX_OIDC_SCOPES") : ["openid", "profile", "email"],
       groupsClaim: get("TAFLUX_OIDC_GROUPS_CLAIM") || "groups",
       publicUrl: get("TAFLUX_PUBLIC_URL").replace(/\/+$/, ""),
       ...groupsMaxAge(get("TAFLUX_OIDC_GROUPS_MAX_AGE_SECONDS")),
@@ -308,8 +268,7 @@ export function readSignIn(
   const peopleFile = get("TAFLUX_DEV_PEOPLE");
   if (secret.length < 32) {
     throw new Error(
-      "TAFLUX_DEV_LOGIN=1 needs TAFLUX_DEV_SECRET with at least 32 " +
-        "characters, the same for every endpoint.",
+      "TAFLUX_DEV_LOGIN=1 needs TAFLUX_DEV_SECRET with at least 32 " + "characters, the same for every endpoint.",
     );
   }
   if (peopleFile === "") {
@@ -344,16 +303,9 @@ export function readSignIn(
  *    configuration must not run as someone else or as nobody.
  * Unset (no TAFLUX_SINGLE_PERSON_* at all): undefined.
  */
-function readSinglePerson(
-  env: NodeJS.ProcessEnv,
-  otherSignIn: boolean,
-): SignInConfig | undefined {
+function readSinglePerson(env: NodeJS.ProcessEnv, otherSignIn: boolean): SignInConfig | undefined {
   const get = (k: string): string => (env[k] ?? "").trim();
-  const keys = [
-    "TAFLUX_SINGLE_PERSON_ID",
-    "TAFLUX_SINGLE_PERSON_NAME",
-    "TAFLUX_SINGLE_PERSON_GROUPS",
-  ];
+  const keys = ["TAFLUX_SINGLE_PERSON_ID", "TAFLUX_SINGLE_PERSON_NAME", "TAFLUX_SINGLE_PERSON_GROUPS"];
   if (keys.every((k) => get(k) === "")) return undefined;
   if (otherSignIn) {
     throw new Error(
@@ -364,10 +316,7 @@ function readSinglePerson(
   }
   const missing = keys.filter((k) => get(k) === "");
   if (missing.length) {
-    throw new Error(
-      `Single-person mode needs ${missing.join(", ")}. Refusing to start ` +
-        `rather than run as nobody.`,
-    );
+    throw new Error(`Single-person mode needs ${missing.join(", ")}. Refusing to start rather than run as nobody.`);
   }
   const id = get("TAFLUX_SINGLE_PERSON_ID");
   if (!/^[a-z0-9][a-z0-9._-]{0,63}$/.test(id)) {
@@ -404,12 +353,7 @@ export function assertKnownPerson(
   signIn: SignInConfig | undefined,
   endpoint: { writeOnly: boolean; stdio: boolean },
 ): void {
-  if (
-    endpoint.stdio &&
-    (signIn?.kind === "dev" ||
-      signIn?.kind === "oidc" ||
-      signIn?.kind === "oidc-agent")
-  ) {
+  if (endpoint.stdio && (signIn?.kind === "dev" || signIn?.kind === "oidc" || signIn?.kind === "oidc-agent")) {
     throw new Error(
       "TAFLUX_DEV_LOGIN or TAFLUX_AUTH over stdio: stdio carries no sign-in. " +
         "Use TAFLUX_SINGLE_PERSON_ID, TAFLUX_SINGLE_PERSON_NAME and " +
@@ -429,8 +373,7 @@ export function assertKnownPerson(
 
 /** Reads and validates the environment configuration (§6.1). */
 export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
-  const optional = (key: string): string | undefined =>
-    env[key]?.trim() || undefined;
+  const optional = (key: string): string | undefined => env[key]?.trim() || undefined;
 
   const bundleRoot = env.TAFLUX_BUNDLE_ROOT?.trim() || undefined;
   // The endpoint of a filtering space without the folder (Schritt 11):
@@ -454,9 +397,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (!name) missing.push("TAFLUX_GIT_AUTHOR_NAME");
   if (!email) missing.push("TAFLUX_GIT_AUTHOR_EMAIL");
   if (missing.length) {
-    throw new Error(
-      `missing required environment variables: ${missing.join(", ")}`,
-    );
+    throw new Error(`missing required environment variables: ${missing.join(", ")}`);
   }
   const config: Config = {
     bundleRoot: (inboxMode ? stateDir : bundleRoot) as string,
@@ -532,9 +473,7 @@ export function buildServer(config: Config): McpServer {
   }
   // Where logs, locks and the count requests go: the knowledge base, or
   // for the endpoint without it its state folder.
-  const root = folderless
-    ? new BundleFileSystem(stateDir).rootPath
-    : new BundleFileSystem(config.bundleRoot).rootPath;
+  const root = folderless ? new BundleFileSystem(stateDir).rootPath : new BundleFileSystem(config.bundleRoot).rootPath;
   // What the tools read: the knowledge base, or without it the metadata
   // in the database (read_write) or nothing at all (write_only).
   const fs: FileSystemPort = folderless
@@ -564,18 +503,12 @@ export function buildServer(config: Config): McpServer {
   // those of its inbox repository (ctx.inbox).
   const inboxRepo = config.inboxDir ? inboxRepoFor(config.inboxDir, fs) : undefined;
   const git: GitPort = folderless
-    // biome-ignore lint/style/noNonNullAssertion: folderless needs an inbox (checked at the start of buildServer), so inboxRepo is set.
-    ? inboxRepo!.git
+    ? // biome-ignore lint/style/noNonNullAssertion: folderless needs an inbox (checked at the start of buildServer), so inboxRepo is set.
+      inboxRepo!.git
     : new SystemGit(root, {
         onCommit: (sha) => indexer.changed(sha),
       });
-  const spaces = makeSpaceIndexes(
-    fs,
-    embedder,
-    config.trustSpace,
-    audit,
-    wiring,
-  );
+  const spaces = makeSpaceIndexes(fs, embedder, config.trustSpace, audit, wiring);
   const baseProfile = resolveProfile(config.profile);
   // The per-client expiry quota (§3.5) and the editor's quarantine filter
   // depend on the client id, so an anonymous blind writer must not start.
@@ -587,9 +520,7 @@ export function buildServer(config: Config): McpServer {
     );
   }
   const profile: EndpointProfile =
-    config.clientId !== undefined
-      ? { ...baseProfile, clientId: config.clientId }
-      : baseProfile;
+    config.clientId !== undefined ? { ...baseProfile, clientId: config.clientId } : baseProfile;
   // Tool registration is synchronous, so the space is resolved up front;
   // registering first and filtering later would briefly expose tools.
   const trustSpace = folderless
@@ -601,8 +532,7 @@ export function buildServer(config: Config): McpServer {
     // repository for nothing. Fail closed (Schritt 8).
     if ((config.actor ?? "agent") !== "agent" || !trustSpace || !isFilteringSpace(trustSpace)) {
       throw new Error(
-        "TAFLUX_INBOX_DIR is for the agent endpoint of a filtering trust " +
-          "space only. Refusing to start.",
+        "TAFLUX_INBOX_DIR is for the agent endpoint of a filtering trust " + "space only. Refusing to start.",
       );
     }
     // Since Schritt 11 only without the folder of the knowledge base.
@@ -619,7 +549,12 @@ export function buildServer(config: Config): McpServer {
   });
   const directory =
     !folderless && trustSpace && !isFilteringSpace(trustSpace) && git instanceof SystemGit
-      ? lazyDirectory(() => wiring.ownUrl, () => indexer.ready(), git, () => indexer.settled())
+      ? lazyDirectory(
+          () => wiring.ownUrl,
+          () => indexer.ready(),
+          git,
+          () => indexer.settled(),
+        )
       : undefined;
   // Operations deep in a call chain find it through their file system.
   if (directory) registerDirectory(fs, directory);
@@ -710,10 +645,7 @@ export function buildServer(config: Config): McpServer {
  * Resolves the trust space synchronously at startup. A missing policy document
  * yields the default single space, an unknown name the most closed one.
  */
-function resolveTrustSpaceSync(
-  root: string,
-  name: string | undefined,
-): TrustSpace {
+function resolveTrustSpaceSync(root: string, name: string | undefined): TrustSpace {
   let text: string | null = null;
   try {
     text = readFileSync(join(root, TRUST_SPACES_PATH), "utf8");
@@ -730,10 +662,7 @@ function resolveTrustSpaceSync(
  * written and the commit would then fail, so callers retry under a different
  * name and end up with duplicate notes.
  */
-export async function assertBundleRootIsRepo(
-  git: { isRepo(): Promise<boolean> },
-  root: string,
-): Promise<void> {
+export async function assertBundleRootIsRepo(git: { isRepo(): Promise<boolean> }, root: string): Promise<void> {
   if (await git.isRepo()) return;
   throw new Error(
     `"${root}" is not a git repository. taflux commits every write, so it cannot ` +
@@ -787,12 +716,8 @@ async function main(): Promise<void> {
       );
     }
     const { oidc, agentTokens, ...rest } = config;
-    const oidcRuntime = oidc
-      ? await (await import("./auth/oidc.js")).createOidc(oidc)
-      : undefined;
-    const tokenVerifier = agentTokens
-      ? await createAgentTokenVerifier(agentTokens)
-      : undefined;
+    const oidcRuntime = oidc ? await (await import("./auth/oidc.js")).createOidc(oidc) : undefined;
+    const tokenVerifier = agentTokens ? await createAgentTokenVerifier(agentTokens) : undefined;
     // Apps are told the IdP's issuer as the IdP names it (withIdpIssuer).
     const protectedResource =
       rest.protectedResource && agentTokens && tokenVerifier
@@ -871,9 +796,7 @@ async function main(): Promise<void> {
         },
         cycle,
       );
-      console.error(
-        `taflux: review cycle daily at ${cycle.at}, at most ${cycle.cap} open per bundle`,
-      );
+      console.error(`taflux: review cycle daily at ${cycle.at}, at most ${cycle.cap} open per bundle`);
     }
     return;
   }

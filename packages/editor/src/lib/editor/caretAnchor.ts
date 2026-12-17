@@ -120,13 +120,12 @@ export function textNodes(root: Node): Text[] {
  * text). Uses `caretPositionFromPoint` (standard) or `caretRangeFromPoint`
  * (WebKit/Blink).
  */
-export function captureAnchor(
-  root: Element,
-  x: number,
-  y: number,
-): CaretAnchor | null {
+export function captureAnchor(root: Element, x: number, y: number): CaretAnchor | null {
   const doc = root.ownerDocument as Document & {
-    caretPositionFromPoint?: (x: number, y: number) => {
+    caretPositionFromPoint?: (
+      x: number,
+      y: number,
+    ) => {
       offsetNode: Node;
       offset: number;
     } | null;
@@ -163,10 +162,7 @@ export function captureAnchor(
  * nearest point that can be found: the counted offset, clamped to the text.
  * Null only when `root` has no text at all.
  */
-export function locateAnchor(
-  root: Node,
-  anchor: CaretAnchor,
-): { node: Text; offset: number } | null {
+export function locateAnchor(root: Node, anchor: CaretAnchor): { node: Text; offset: number } | null {
   const nodes = textNodes(root);
   if (nodes.length === 0) return null;
   const { text, map } = collapse(nodes.map((n) => n.data).join(""));
@@ -186,10 +182,7 @@ export function locateAnchor(
 export function scrollParent(el: Element): Element {
   for (let p = el.parentElement; p; p = p.parentElement) {
     const overflow = getComputedStyle(p).overflowY;
-    if (
-      (overflow === "auto" || overflow === "scroll") &&
-      p.scrollHeight > p.clientHeight
-    ) {
+    if ((overflow === "auto" || overflow === "scroll") && p.scrollHeight > p.clientHeight) {
       return p;
     }
   }

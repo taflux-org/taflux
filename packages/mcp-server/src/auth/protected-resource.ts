@@ -1,6 +1,6 @@
+import type { Actor } from "@taflux/knowledge-store";
 import type express from "express";
 import type { Request, Response } from "express";
-import type { Actor } from "@taflux/knowledge-store";
 
 /**
  * How an MCP app finds out where to sign in (RFC 9728, OAuth 2.0 Protected
@@ -38,11 +38,7 @@ export interface ProtectedResource {
  * name (`AgentTokenVerifier.issuer`), that name replaces the one taken from
  * the address; any other server named stays as named.
  */
-export function withIdpIssuer(
-  r: ProtectedResource,
-  fromAddress: string,
-  issuer: string,
-): ProtectedResource {
+export function withIdpIssuer(r: ProtectedResource, fromAddress: string, issuer: string): ProtectedResource {
   return {
     ...r,
     authorizationServers: r.authorizationServers.map((s) => (s === fromAddress ? issuer : s)),
@@ -61,15 +57,10 @@ export function metadataUrl(r: ProtectedResource): string {
 
 /** The 401 challenge of an agent endpoint. */
 export function challengeFor(r: ProtectedResource | undefined): string {
-  return r
-    ? `Bearer realm="taflux", resource_metadata="${metadataUrl(r)}"`
-    : 'Bearer realm="taflux"';
+  return r ? `Bearer realm="taflux", resource_metadata="${metadataUrl(r)}"` : 'Bearer realm="taflux"';
 }
 
-export function registerProtectedResource(
-  app: express.Express,
-  r: ProtectedResource,
-): void {
+export function registerProtectedResource(app: express.Express, r: ProtectedResource): void {
   const doc = {
     resource: r.resource,
     authorization_servers: r.authorizationServers,
@@ -105,9 +96,7 @@ export function readProtectedResource(
    */
   defaultServers: readonly string[] = [],
 ): ProtectedResource | undefined {
-  const named = (env.TAFLUX_AUTH_SERVERS ?? "")
-    .split(/[\s,]+/)
-    .filter((s) => s !== "");
+  const named = (env.TAFLUX_AUTH_SERVERS ?? "").split(/[\s,]+/).filter((s) => s !== "");
   const servers = named.length ? named : [...defaultServers];
   if (servers.length === 0) return undefined;
   if (actor !== "agent") {

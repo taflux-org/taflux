@@ -1,10 +1,9 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
-
 import { PostgresVecIndex } from "@taflux/retrieval";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { makeBundle, connectAs, noteText, REPO_MD, type Bundle } from "./helpers.js";
+import { type Bundle, connectAs, makeBundle, noteText, REPO_MD } from "./helpers.js";
 
 /**
  * The editor's search field by meaning (docs/entwurf/suche-nach-bedeutung-
@@ -64,8 +63,7 @@ beforeEach(async () => {
     note(
       "Getriebe",
       "sec-7b0001",
-      "Ein langer Text über Wellen, Lager, Schmierung, Gehäuse und Dichtungen; " +
-        "nebenbei auch ein Zahnrad.",
+      "Ein langer Text über Wellen, Lager, Schmierung, Gehäuse und Dichtungen; " + "nebenbei auch ein Zahnrad.",
     ),
   );
   await bundle.write(
@@ -96,8 +94,7 @@ async function find(args: Record<string, unknown>): Promise<Res> {
   }
 }
 
-const idsOf = (r: Res) =>
-  ((r.structuredContent?.rows ?? []) as { id: string }[]).map((x) => x.id);
+const idsOf = (r: Res) => ((r.structuredContent?.rows ?? []) as { id: string }[]).map((x) => x.id);
 
 describe("find_sections ranked by meaning", () => {
   it("a filter on a folder finds that folder's section, though 60 elsewhere match better", async () => {
@@ -167,16 +164,12 @@ describe("find_sections ranked by meaning", () => {
   it("never shows a section of a bundle the asker may not read", async () => {
     const all = idsOf(await find({ words: ["Zahnrad", "geheim"], ranking: "meaning" }));
     expect(all).not.toContain("sec-7c0001");
-    const narrowed = idsOf(
-      await find({ words: ["geheim"], ranking: "meaning", filters: { folder: ["geheim"] } }),
-    );
+    const narrowed = idsOf(await find({ words: ["geheim"], ranking: "meaning", filters: { folder: ["geheim"] } }));
     expect(narrowed).toEqual([]);
   });
 
   it("the view «all» finds an archived section, the view «current» does not", async () => {
-    const all = idsOf(
-      await find({ words: ["altes Zahnrad"], ranking: "meaning", filters: { folder: ["klein"] } }),
-    );
+    const all = idsOf(await find({ words: ["altes Zahnrad"], ranking: "meaning", filters: { folder: ["klein"] } }));
     expect(all).toContain("sec-7b0002");
     const current = idsOf(
       await find({

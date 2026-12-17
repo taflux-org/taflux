@@ -170,4 +170,3 @@ export interface Scenario {
    */
   personIds?: Readonly<Record<string, string>>;
 }
-

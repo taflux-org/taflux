@@ -1,32 +1,11 @@
 import { Document } from "yaml";
-
-import type {
-  Edge,
-  NoteState,
-  ParsedDocument,
-  SectionState,
-  Vocabulary,
-} from "./types.js";
 import type { BundleInfo } from "./bundles.js";
-import { isFilteringSpace, type TrustSpace } from "./trust-spaces.js";
-import {
-  serializeDocument,
-  removeSection,
-  unaddressedSections,
-} from "./markdown.js";
-import {
-  headerOf,
-  noteStateOf,
-  withHeader,
-  type NoteHeader,
-} from "./header.js";
-import {
-  composeHeader,
-  deriveSection,
-  reviewIntervalOf,
-  sectionAdmittedTo,
-} from "./derive.js";
+import { composeHeader, deriveSection, reviewIntervalOf, sectionAdmittedTo } from "./derive.js";
+import { headerOf, type NoteHeader, noteStateOf, withHeader } from "./header.js";
+import { removeSection, serializeDocument, unaddressedSections } from "./markdown.js";
 import { withSections } from "./note-state.js";
+import { isFilteringSpace, type TrustSpace } from "./trust-spaces.js";
+import type { Edge, NoteState, ParsedDocument, SectionState, Vocabulary } from "./types.js";
 
 /**
  * Export of a bundle as OKF v0.2 (ADR 0068, point 12): FILTERING, not
@@ -106,11 +85,7 @@ export function omissionReasonFor(
 ): string | undefined {
   if (state.validity === "retired") return "retired";
   if (state.quarantine !== undefined) return "quarantine";
-  const d = deriveSection(
-    state,
-    body,
-    reviewIntervalOf(state, note, vocab, fileType),
-  );
+  const d = deriveSection(state, body, reviewIntervalOf(state, note, vocab, fileType));
   if (!sectionAdmittedTo(space, state, d)) return "space";
   return undefined;
 }
@@ -142,14 +117,7 @@ export function exportNote(
   const reasons = new Set<string>();
   const removedIds: string[] = [];
   for (const s of note.sections) {
-    const why = omissionReasonFor(
-      s,
-      bodies.get(s.id) ?? "",
-      note,
-      header.type,
-      opts.space,
-      opts.vocab,
-    );
+    const why = omissionReasonFor(s, bodies.get(s.id) ?? "", note, header.type, opts.space, opts.vocab);
     if (why) {
       removedIds.push(s.id);
       reasons.add(why);
@@ -159,7 +127,7 @@ export function exportNote(
   // A superseded section whose successor does not leave the house would name
   // the successor's id; it stays home as well (repeat until stable, since a
   // chain can depend on itself).
-  for (let changed = true; changed;) {
+  for (let changed = true; changed; ) {
     changed = false;
     for (const s of note.sections) {
       if (removedIds.includes(s.id) || !s.superseded_by) continue;
@@ -176,10 +144,7 @@ export function exportNote(
   }
 
   const danglingEdges = note.sections.some((s) =>
-    (s.edges ?? []).some(
-      (e) =>
-        e.to.includes(":") && opts.exportsTarget && !opts.exportsTarget(e.to),
-    ),
+    (s.edges ?? []).some((e) => e.to.includes(":") && opts.exportsTarget && !opts.exportsTarget(e.to)),
   );
   // `last_change` names who changed a section last (ADR 0020). It serves
   // the four-eyes check inside taflux and nothing outside; it would hand a
@@ -199,18 +164,9 @@ export function exportNote(
   // `last_change`; they stay home. An edge whose confirmation has lapsed
   // leaves as a proposal. So such a file is not passed through either.
   const judges = note.sections.some(
-    (s) =>
-      s.rejected_edges !== undefined ||
-      (s.edges ?? []).some((e) => e.confirmation !== undefined),
+    (s) => s.rejected_edges !== undefined || (s.edges ?? []).some((e) => e.confirmation !== undefined),
   );
-  if (
-    removedIds.length === 0 &&
-    !opts.plain &&
-    !danglingEdges &&
-    !namesAuthors &&
-    !approves &&
-    !judges
-  ) {
+  if (removedIds.length === 0 && !opts.plain && !danglingEdges && !namesAuthors && !approves && !judges) {
     return { markdown: serializeDocument(doc), removed: 0, reasons: [] };
   }
 
@@ -233,21 +189,13 @@ export function exportNote(
   const keptNote = withSections(
     {
       ...note,
-      ...(note.sources
-        ? { sources: note.sources.filter((src) => usedSources.has(src.id)) }
-        : {}),
+      ...(note.sources ? { sources: note.sources.filter((src) => usedSources.has(src.id)) } : {}),
     },
     keptSections,
   );
-  if (keptNote.sources && keptNote.sources.length === 0)
-    delete keptNote.sources;
+  if (keptNote.sources && keptNote.sources.length === 0) delete keptNote.sources;
 
-  const composed: NoteHeader = composeHeader(
-    next,
-    keptNote,
-    opts.vocab,
-    header.generated,
-  );
+  const composed: NoteHeader = composeHeader(next, keptNote, opts.vocab, header.generated);
   if (removedIds.length > 0 && composed.taflux) {
     composed.taflux.omitted = {
       count: removedIds.length,
@@ -334,8 +282,7 @@ function withoutEdgesInto(
   exportsTarget?: (to: string) => boolean,
 ): SectionState {
   const drop = (to: string): boolean =>
-    removed.has(to) ||
-    (to.includes(":") && exportsTarget !== undefined && !exportsTarget(to));
+    removed.has(to) || (to.includes(":") && exportsTarget !== undefined && !exportsTarget(to));
   if (!s.edges?.some((e) => drop(e.to))) return s;
   const copy: SectionState = { ...s };
   const edges = s.edges.filter((e) => !drop(e.to));
@@ -360,18 +307,9 @@ export function exportBundleToOkf(input: ExportInput): ExportResult {
     for (const note of notes) {
       const state = noteStateOf(note.doc);
       const type = headerOf(note.doc).type;
-      const bodies = new Map(
-        note.doc.sections.map((s) => [s.id, s.body] as const),
-      );
+      const bodies = new Map(note.doc.sections.map((s) => [s.id, s.body] as const));
       for (const s of state.sections) {
-        const why = omissionReasonFor(
-          s,
-          bodies.get(s.id) ?? "",
-          state,
-          type,
-          input.space,
-          input.vocab,
-        );
+        const why = omissionReasonFor(s, bodies.get(s.id) ?? "", state, type, input.space, input.vocab);
         if (!why) exported.add(`${input.bundle.bundle_id}:${s.id}`);
       }
     }

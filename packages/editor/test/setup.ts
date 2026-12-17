@@ -88,6 +88,7 @@ if (typeof Range.prototype.getBoundingClientRect !== "function") {
  * editor URL, as a fresh tab does; a test about addresses sets its own.
  */
 import { beforeEach } from "vitest";
+
 beforeEach(() => {
   window.history.replaceState(null, "", "/");
   window.sessionStorage.clear();
@@ -104,6 +105,7 @@ beforeEach(() => {
  * has ended, so nothing it asserts is lost.
  */
 import { afterAll } from "vitest";
+
 type Clear = (id: unknown) => void;
 const pendingTimers = new Map<unknown, Clear>();
 function trackTimers(host: { setTimeout: unknown; clearTimeout: unknown }): void {

@@ -1,16 +1,9 @@
-import { describe, it, expect, afterEach } from "vitest";
-import {
-  render,
-  screen,
-  fireEvent,
-  waitFor,
-  cleanup,
-  within,
-} from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 import { MoreMenu } from "../src/panels/MoreMenu.js";
 import { MoveNote } from "../src/panels/MoveNote.js";
-import { VocabularyPanel } from "../src/panels/VocabularyPanel.js";
 import { SettingsModal } from "../src/panels/SettingsModal.js";
+import { VocabularyPanel } from "../src/panels/VocabularyPanel.js";
 import { fakeAdapter, setupUser } from "./helpers.js";
 
 afterEach(() => cleanup());
@@ -47,14 +40,8 @@ describe("the «…» menu", () => {
     await user.keyboard("{Enter}");
     const list = await screen.findByRole("menu");
     // Ark moves focus into the menu a frame after it opens.
-    await waitFor(() =>
-      expect(list.contains(document.activeElement)).toBe(true),
-    );
-    await waitFor(() =>
-      expect(list.querySelector("[data-highlighted]")?.textContent).toBe(
-        "Rename",
-      ),
-    );
+    await waitFor(() => expect(list.contains(document.activeElement)).toBe(true));
+    await waitFor(() => expect(list.querySelector("[data-highlighted]")?.textContent).toBe("Rename"));
     await user.keyboard("{ArrowDown}");
     await user.keyboard("{Enter}");
     await waitFor(() => expect(ran).toEqual(["duplicate"]));
@@ -68,9 +55,7 @@ describe("the «…» menu", () => {
     const user = setupUser();
     await user.click(trigger);
     const list = await screen.findByRole("menu");
-    await waitFor(() =>
-      expect(list.contains(document.activeElement)).toBe(true),
-    );
+    await waitFor(() => expect(list.contains(document.activeElement)).toBe(true));
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
     await waitFor(() => expect(document.activeElement).toBe(trigger));
@@ -82,9 +67,7 @@ describe("the «…» menu", () => {
     const user = setupUser();
     await user.click(trigger);
     const list = await screen.findByRole("menu");
-    await waitFor(() =>
-      expect(list.contains(document.activeElement)).toBe(true),
-    );
+    await waitFor(() => expect(list.contains(document.activeElement)).toBe(true));
     // Ark (zag interact-outside) installs its pointerdown listener only after
     // a frame *and* a further setTimeout(0) — later than focus moves into the
     // menu. A single click right after the focus check can land before the
@@ -127,27 +110,16 @@ describe("the move destination is a combobox", () => {
 
   function moveNote() {
     const made = fakeAdapter((name) =>
-      name === "list_bundles"
-        ? { structuredContent: TREE }
-        : { structuredContent: { to: "x" } },
+      name === "list_bundles" ? { structuredContent: TREE } : { structuredContent: { to: "x" } },
     );
-    render(
-      <MoveNote
-        adapter={made.adapter}
-        file="finanzamt.md"
-        onMoved={() => {}}
-        onToast={() => {}}
-      />,
-    );
+    render(<MoveNote adapter={made.adapter} file="finanzamt.md" onMoved={() => {}} onToast={() => {}} />);
     fireEvent.click(screen.getByText("Move…"));
     return made;
   }
 
   it("shows where each destination leads, in every browser", async () => {
     const { calls } = moveNote();
-    await waitFor(() =>
-      expect(calls.some((c) => c.name === "list_bundles")).toBe(true),
-    );
+    await waitFor(() => expect(calls.some((c) => c.name === "list_bundles")).toBe(true));
     const user = setupUser();
     await user.click(screen.getByLabelText("Destination folder"));
     const list = await screen.findByRole("listbox");
@@ -158,13 +130,9 @@ describe("the move destination is a combobox", () => {
 
   it("filters by what is typed, prefix first, and a pick fills the field", async () => {
     const { calls } = moveNote();
-    await waitFor(() =>
-      expect(calls.some((c) => c.name === "list_bundles")).toBe(true),
-    );
+    await waitFor(() => expect(calls.some((c) => c.name === "list_bundles")).toBe(true));
     const user = setupUser();
-    const field = screen.getByLabelText(
-      "Destination folder",
-    ) as HTMLInputElement;
+    const field = screen.getByLabelText("Destination folder") as HTMLInputElement;
     await user.type(field, "2025");
     const list = await screen.findByRole("listbox");
     const options = within(list).getAllByRole("option");
@@ -177,10 +145,7 @@ describe("the move destination is a combobox", () => {
   it("a new folder is still just typed, without a curate step", async () => {
     const { calls } = moveNote();
     const user = setupUser();
-    await user.type(
-      await screen.findByLabelText("Destination folder"),
-      "neu/ordner",
-    );
+    await user.type(await screen.findByLabelText("Destination folder"), "neu/ordner");
     expect(screen.queryByText(/not a curated/)).toBeNull();
     fireEvent.click(screen.getByText("Move"));
     await waitFor(() =>
@@ -204,17 +169,9 @@ describe("the merge target is a combobox of existing terms", () => {
 
   function vocab() {
     const made = fakeAdapter((name) =>
-      name === "list_vocabulary"
-        ? { structuredContent: VOCAB }
-        : { structuredContent: { preview: true, sites: [] } },
+      name === "list_vocabulary" ? { structuredContent: VOCAB } : { structuredContent: { preview: true, sites: [] } },
     );
-    render(
-      <VocabularyPanel
-        adapter={made.adapter}
-        onToast={() => {}}
-        onMutated={() => {}}
-      />,
-    );
+    render(<VocabularyPanel adapter={made.adapter} onToast={() => {}} onMutated={() => {}} />);
     return made;
   }
 
@@ -242,12 +199,8 @@ describe("the merge target is a combobox of existing terms", () => {
     const field = await openMerge("guideline");
     const user = setupUser();
     await user.type(field, "nonsense");
-    expect(
-      screen.getByText('"nonsense" is not an existing term of this kind'),
-    ).toBeTruthy();
-    expect(
-      (screen.getByText("Show what changes") as HTMLButtonElement).disabled,
-    ).toBe(true);
+    expect(screen.getByText('"nonsense" is not an existing term of this kind')).toBeTruthy();
+    expect((screen.getByText("Show what changes") as HTMLButtonElement).disabled).toBe(true);
     await user.keyboard("{Escape}{Enter}");
     expect(calls.some((c) => c.name === "merge_vocabulary_terms")).toBe(false);
   });
@@ -260,9 +213,11 @@ describe("the merge target is a combobox of existing terms", () => {
     expect(screen.queryByText(/is not an existing term/)).toBeNull();
     fireEvent.click(screen.getByText("Show what changes"));
     await waitFor(() =>
-      expect(
-        calls.find((c) => c.name === "merge_vocabulary_terms")?.args,
-      ).toMatchObject({ kind: "type", from: "principle", into: "guideline" }),
+      expect(calls.find((c) => c.name === "merge_vocabulary_terms")?.args).toMatchObject({
+        kind: "type",
+        from: "principle",
+        into: "guideline",
+      }),
     );
   });
 });
@@ -310,9 +265,7 @@ describe("the settings are a modal that stacks with what is inside", () => {
     await user.keyboard("{Escape}");
     // The list closes after the key event, not within it, and setupUser
     // waits for no timer after a key: wait for it here.
-    await waitFor(() =>
-      expect(field.getAttribute("aria-expanded")).toBe("false"),
-    );
+    await waitFor(() => expect(field.getAttribute("aria-expanded")).toBe("false"));
     expect(closed).toBe(0);
 
     // Second Escape: the inline merge box (not the modal) closes, and

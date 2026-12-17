@@ -1,5 +1,8 @@
+import { Dialog } from "@ark-ui/react/dialog";
 import {
   createContext,
+  type JSX,
+  type ReactNode,
   useCallback,
   useContext,
   useEffect,
@@ -7,35 +10,22 @@ import {
   useMemo,
   useRef,
   useState,
-  type ReactNode,
-  type JSX,
 } from "react";
-import { Dialog } from "@ark-ui/react/dialog";
 import type { Adapter } from "../lib/adapter.js";
-import { BundleRoles } from "./BundleRoles.js";
-import { UnusedAreas } from "./MyArea.js";
 import { useIsAdmin } from "../lib/bundle-rights.js";
-import {
-  LOCALES,
-  LOCALE_NAMES,
-  useI18n,
-  type Key,
-  type Locale,
-} from "../lib/i18n.js";
+import { type Key, LOCALE_NAMES, LOCALES, type Locale, useI18n } from "../lib/i18n.js";
 import { Icon } from "../lib/icons.js";
+import { useOpenOperationalNotices } from "../lib/operational-notices.js";
+import { loadSearchCacheMinutes, MAX_SEARCH_CACHE_MINUTES, saveSearchCacheMinutes } from "../lib/preferences.js";
+import { clearSearchCache, searchCacheSize } from "../lib/search-cache.js";
+import { type SignedInPerson, signInMode, signOut } from "../lib/sign-in.js";
 import { BundleActions } from "./BundleActions.js";
+import { BundleRoles } from "./BundleRoles.js";
 import { BundleTree } from "./BundleTree.js";
 import { DeliveriesPanel } from "./DeliveriesPanel.js";
-import { VocabularyPanel, type VocabularyTerm } from "./VocabularyPanel.js";
-import { signInMode, signOut, type SignedInPerson } from "../lib/sign-in.js";
-import { clearSearchCache, searchCacheSize } from "../lib/search-cache.js";
-import {
-  loadSearchCacheMinutes,
-  MAX_SEARCH_CACHE_MINUTES,
-  saveSearchCacheMinutes,
-} from "../lib/preferences.js";
+import { UnusedAreas } from "./MyArea.js";
 import { OperationalNoticesPanel } from "./OperationalNoticesPanel.js";
-import { useOpenOperationalNotices } from "../lib/operational-notices.js";
+import { VocabularyPanel, type VocabularyTerm } from "./VocabularyPanel.js";
 
 /**
  * Settings and administration in one modal with its own search. The search
@@ -66,81 +56,80 @@ export type SettingsCategory =
   | "find"
   | "profile";
 
-const GROUPS: { group: Key; items: { id: SettingsCategory; kw: string }[] }[] =
-  [
-    {
-      group: "set.g.base",
-      items: [
-        {
-          id: "bundles",
-          kw: "bundle anlegen leserkreis eingang inbox einordnen create readers file",
-        },
-        {
-          id: "index",
-          kw: "import rebuild index neu bauen zurücksetzen reset widerspruch widersprüche contradiction contradictions contraddizione",
-        },
-        {
-          id: "delivery",
-          kw: "auslieferung auslassung export okf faltung audit delivery withheld",
-        },
-      ],
-    },
-    {
-      group: "set.g.vocab",
-      items: [
-        {
-          id: "kinds",
-          kw: "typ type tag guideline policy runbook kuratieren curate synonym",
-        },
-        {
-          id: "relations",
-          kw: "kante edge relation see_also widerspricht contradicts notiz note",
-        },
-      ],
-    },
-    {
-      group: "set.g.ops",
-      items: [
-        {
-          id: "people",
-          kw: "nutzer benutzer rolle rollen gruppe people role maintainer confirmer reader admin vier augen four eyes",
-        },
-        {
-          id: "review",
-          kw: "intervall frist review monate cadence prüfrhythmus prüfzyklus zyklus vorschau review cycle",
-        },
-        {
-          id: "edge_suggestions",
-          kw: "kantenvorschläge kante vorschlag sprachmodell llm modell ausgenommen bundle edge suggestion suggestions language model proposte modèle",
-        },
-        {
-          id: "accountability",
-          kw: "nachvollziehbarkeit git autor pseudonym protokoll audit person datenschutz frist",
-        },
-        {
-          id: "operational_notices",
-          kw: "betriebsmeldungen meldung fehler hinweis bericht entwickler notice notices report error hint rapport segnalazione",
-        },
-      ],
-    },
-    {
-      group: "set.g.account",
-      items: [
-        {
-          id: "language",
-          kw: "sprache language locale deutsch english region original",
-        },
-        {
-          id: "find",
-          kw: "suche zwischenspeicher cache leeren löschen dauer ablauf bedeutung search clear recherche ricerca",
-        },
-        {
-          id: "profile",
-          kw: "anmeldung abmelden gruppen konto account profil",
-        },
-      ],
-    },
-  ];
+const GROUPS: { group: Key; items: { id: SettingsCategory; kw: string }[] }[] = [
+  {
+    group: "set.g.base",
+    items: [
+      {
+        id: "bundles",
+        kw: "bundle anlegen leserkreis eingang inbox einordnen create readers file",
+      },
+      {
+        id: "index",
+        kw: "import rebuild index neu bauen zurücksetzen reset widerspruch widersprüche contradiction contradictions contraddizione",
+      },
+      {
+        id: "delivery",
+        kw: "auslieferung auslassung export okf faltung audit delivery withheld",
+      },
+    ],
+  },
+  {
+    group: "set.g.vocab",
+    items: [
+      {
+        id: "kinds",
+        kw: "typ type tag guideline policy runbook kuratieren curate synonym",
+      },
+      {
+        id: "relations",
+        kw: "kante edge relation see_also widerspricht contradicts notiz note",
+      },
+    ],
+  },
+  {
+    group: "set.g.ops",
+    items: [
+      {
+        id: "people",
+        kw: "nutzer benutzer rolle rollen gruppe people role maintainer confirmer reader admin vier augen four eyes",
+      },
+      {
+        id: "review",
+        kw: "intervall frist review monate cadence prüfrhythmus prüfzyklus zyklus vorschau review cycle",
+      },
+      {
+        id: "edge_suggestions",
+        kw: "kantenvorschläge kante vorschlag sprachmodell llm modell ausgenommen bundle edge suggestion suggestions language model proposte modèle",
+      },
+      {
+        id: "accountability",
+        kw: "nachvollziehbarkeit git autor pseudonym protokoll audit person datenschutz frist",
+      },
+      {
+        id: "operational_notices",
+        kw: "betriebsmeldungen meldung fehler hinweis bericht entwickler notice notices report error hint rapport segnalazione",
+      },
+    ],
+  },
+  {
+    group: "set.g.account",
+    items: [
+      {
+        id: "language",
+        kw: "sprache language locale deutsch english region original",
+      },
+      {
+        id: "find",
+        kw: "suche zwischenspeicher cache leeren löschen dauer ablauf bedeutung search clear recherche ricerca",
+      },
+      {
+        id: "profile",
+        kw: "anmeldung abmelden gruppen konto account profil",
+      },
+    ],
+  },
+];
 
 export interface SettingsModalProps {
   adapter: Adapter;
@@ -164,9 +153,7 @@ export interface SettingsModalProps {
  * mode of the search field («/»), so what sits in the settings can be found
  * from anywhere.
  */
-export const SETTINGS_CATEGORIES: SettingsCategory[] = GROUPS.flatMap((g) =>
-  g.items.map((i) => i.id),
-);
+export const SETTINGS_CATEGORIES: SettingsCategory[] = GROUPS.flatMap((g) => g.items.map((i) => i.id));
 
 /**
  * A form of the settings that holds a draft (the policy of edge
@@ -190,10 +177,7 @@ export function useSettingsDraft(id: string, dirty: boolean, draft: SettingsDraf
   latest.current = draft;
   useEffect(() => {
     if (!ctx) return;
-    ctx.report(
-      id,
-      dirty ? { save: () => latest.current.save(), discard: () => latest.current.discard() } : null,
-    );
+    ctx.report(id, dirty ? { save: () => latest.current.save(), discard: () => latest.current.discard() } : null);
     return () => ctx.report(id, null);
   }, [ctx, id, dirty]);
 }
@@ -262,12 +246,7 @@ export function SettingsModal(props: SettingsModalProps): JSX.Element {
     })),
   );
   const query = q.toLowerCase();
-  const matches =
-    q.length >= 2
-      ? all.filter((i) =>
-          `${i.label} ${i.kw} ${i.group}`.toLowerCase().includes(query),
-        )
-      : [];
+  const matches = q.length >= 2 ? all.filter((i) => `${i.label} ${i.kw} ${i.group}`.toLowerCase().includes(query)) : [];
 
   return (
     // Ark dialog: focus stays inside while it is open and returns to where it
@@ -304,287 +283,259 @@ export function SettingsModal(props: SettingsModalProps): JSX.Element {
       }}
     >
       <DraftContext.Provider value={draftContext}>
-      <Dialog.Positioner className="scrim">
-        <Dialog.Content className="modal" aria-label={t("app.settings")}>
-          <nav className="mnav">
-            <div className="msearch">
-              <Icon name="search" size={14} />
-              <input
-                ref={searchInput}
-                placeholder={t("set.search")}
-                aria-label={t("set.search")}
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && matches[0]) {
-                    pick(matches[0].id);
-                    setQ("");
-                  }
-                }}
-              />
-            </div>
-            {matches.length > 0 && (
-              <div className="mdrop">
-                {matches.map((m) => (
-                  <button
-                    type="button"
-                    key={m.id}
-                    className="mitem"
-                    onClick={() => {
-                      pick(m.id);
+        <Dialog.Positioner className="scrim">
+          <Dialog.Content className="modal" aria-label={t("app.settings")}>
+            <nav className="mnav">
+              <div className="msearch">
+                <Icon name="search" size={14} />
+                <input
+                  ref={searchInput}
+                  placeholder={t("set.search")}
+                  aria-label={t("set.search")}
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && matches[0]) {
+                      pick(matches[0].id);
                       setQ("");
-                    }}
-                  >
-                    {m.label}
-                    <span className="mgroup-inline"> · {m.group}</span>
-                  </button>
-                ))}
+                    }
+                  }}
+                />
               </div>
-            )}
-            {GROUPS.map((g) => (
-              <div key={g.group}>
-                <div className="mgroup">{t(g.group)}</div>
-                {g.items.map((i) => (
-                  <button
-                    type="button"
-                    key={i.id}
-                    className={`mitem${cat === i.id ? " on" : ""}`}
-                    aria-current={cat === i.id}
-                    onClick={() => pick(i.id)}
-                  >
-                    {t(`set.${i.id}` as Key)}
-                    {i.id === "operational_notices" && openOperationalNotices !== undefined && openOperationalNotices > 0 && (
-                      <span className="opnotice-count">
-                        {/* The digit is seen, the sentence is read: an
+              {matches.length > 0 && (
+                <div className="mdrop">
+                  {matches.map((m) => (
+                    <button
+                      type="button"
+                      key={m.id}
+                      className="mitem"
+                      onClick={() => {
+                        pick(m.id);
+                        setQ("");
+                      }}
+                    >
+                      {m.label}
+                      <span className="mgroup-inline"> · {m.group}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+              {GROUPS.map((g) => (
+                <div key={g.group}>
+                  <div className="mgroup">{t(g.group)}</div>
+                  {g.items.map((i) => (
+                    <button
+                      type="button"
+                      key={i.id}
+                      className={`mitem${cat === i.id ? " on" : ""}`}
+                      aria-current={cat === i.id}
+                      onClick={() => pick(i.id)}
+                    >
+                      {t(`set.${i.id}` as Key)}
+                      {i.id === "operational_notices" &&
+                        openOperationalNotices !== undefined &&
+                        openOperationalNotices > 0 && (
+                          <span className="opnotice-count">
+                            {/* The digit is seen, the sentence is read: an
                             `aria-label` on a span is not read out. */}
-                        <span aria-hidden="true">{openOperationalNotices}</span>
-                        <span className="sr-only">
-                          {t("ops.openCount", { count: openOperationalNotices })}
-                        </span>
-                      </span>
-                    )}
-                  </button>
-                ))}
-              </div>
-            ))}
-          </nav>
-          <div className="mbody">
-            <div className="mhead">
-              <div>
-                <h2>{t(`set.${cat}` as Key)}</h2>
-                <p className="lead">{t(`set.lead.${cat}` as Key)}</p>
-              </div>
-              <button
-                type="button"
-                className="iconbtn"
-                onClick={close}
-                aria-label={t("set.close")}
-                title={t("set.close")}
-              >
-                <Icon name="x" />
-              </button>
-            </div>
-
-            {cat === "bundles" && (
-              <BundleTree
-                adapter={props.adapter}
-                onOpen={(file) => props.onOpenNote(file)}
-                onOpenRoles={() => pick("people")}
-                onMutated={props.onChanged}
-                onToast={props.onToast}
-                reloadKey={props.reloadKey}
-              />
-            )}
-            {cat === "index" && (
-              <BundleActions
-                adapter={props.adapter}
-                onChanged={props.onChanged}
-                onToast={props.onToast}
-                onOpenNote={props.onOpenNote}
-                onOpenRoles={() => pick("people")}
-              />
-            )}
-            {cat === "operational_notices" &&
-              admin !== undefined &&
-              (admin ? (
-                <OperationalNoticesPanel adapter={props.adapter} onToast={props.onToast} />
-              ) : (
-                // About the operation, not about content: admins only
-                // (ADR 0065); the server refuses it too.
-                <p className="hint">{t("set.adminOnly")}</p>
+                            <span aria-hidden="true">{openOperationalNotices}</span>
+                            <span className="sr-only">{t("ops.openCount", { count: openOperationalNotices })}</span>
+                          </span>
+                        )}
+                    </button>
+                  ))}
+                </div>
               ))}
-            {cat === "delivery" &&
-              admin !== undefined &&
-              (admin ? (
+            </nav>
+            <div className="mbody">
+              <div className="mhead">
+                <div>
+                  <h2>{t(`set.${cat}` as Key)}</h2>
+                  <p className="lead">{t(`set.lead.${cat}` as Key)}</p>
+                </div>
+                <button
+                  type="button"
+                  className="iconbtn"
+                  onClick={close}
+                  aria-label={t("set.close")}
+                  title={t("set.close")}
+                >
+                  <Icon name="x" />
+                </button>
+              </div>
+
+              {cat === "bundles" && (
+                <BundleTree
+                  adapter={props.adapter}
+                  onOpen={(file) => props.onOpenNote(file)}
+                  onOpenRoles={() => pick("people")}
+                  onMutated={props.onChanged}
+                  onToast={props.onToast}
+                  reloadKey={props.reloadKey}
+                />
+              )}
+              {cat === "index" && (
+                <BundleActions
+                  adapter={props.adapter}
+                  onChanged={props.onChanged}
+                  onToast={props.onToast}
+                  onOpenNote={props.onOpenNote}
+                  onOpenRoles={() => pick("people")}
+                />
+              )}
+              {cat === "operational_notices" &&
+                admin !== undefined &&
+                (admin ? (
+                  <OperationalNoticesPanel adapter={props.adapter} onToast={props.onToast} />
+                ) : (
+                  // About the operation, not about content: admins only
+                  // (ADR 0065); the server refuses it too.
+                  <p className="hint">{t("set.adminOnly")}</p>
+                ))}
+              {cat === "delivery" &&
+                admin !== undefined &&
+                (admin ? (
+                  <>
+                    <p className="hint">{t("set.deliveryFold")}</p>
+                    <DeliveriesPanel adapter={props.adapter} onToast={props.onToast} />
+                  </>
+                ) : (
+                  // The log holds everyone's search queries: admins only;
+                  // the server refuses it too.
+                  <p className="hint">{t("set.deliveryAdminOnly")}</p>
+                ))}
+              {cat === "kinds" && (
+                <VocabularyPanel
+                  key="type"
+                  initialKind="type"
+                  adapter={props.adapter}
+                  onToast={props.onToast}
+                  onMutated={props.onChanged}
+                  onOpenNote={props.onOpenNote}
+                />
+              )}
+              {cat === "relations" && (
+                <VocabularyPanel
+                  key="relation"
+                  initialKind="relation"
+                  adapter={props.adapter}
+                  onToast={props.onToast}
+                  onMutated={props.onChanged}
+                  onOpenNote={props.onOpenNote}
+                />
+              )}
+              {cat === "people" && (
+                <BundleRoles adapter={props.adapter} onToast={props.onToast} onChanged={props.onChanged} />
+              )}
+              {cat === "people" && admin === true && <UnusedAreas adapter={props.adapter} />}
+              {cat === "review" && (
                 <>
-                  <p className="hint">{t("set.deliveryFold")}</p>
-                  <DeliveriesPanel
+                  <ReviewCadence adapter={props.adapter} admin={admin} onToast={props.onToast} />
+                  <ReviewCycleSetting
                     adapter={props.adapter}
+                    admin={admin}
                     onToast={props.onToast}
+                    onChanged={props.onChanged}
                   />
                 </>
-              ) : (
-                // The log holds everyone's search queries: admins only;
-                // the server refuses it too.
-                <p className="hint">{t("set.deliveryAdminOnly")}</p>
-              ))}
-            {cat === "kinds" && (
-              <VocabularyPanel
-                key="type"
-                initialKind="type"
-                adapter={props.adapter}
-                onToast={props.onToast}
-                onMutated={props.onChanged}
-                onOpenNote={props.onOpenNote}
-              />
-            )}
-            {cat === "relations" && (
-              <VocabularyPanel
-                key="relation"
-                initialKind="relation"
-                adapter={props.adapter}
-                onToast={props.onToast}
-                onMutated={props.onChanged}
-                onOpenNote={props.onOpenNote}
-              />
-            )}
-            {cat === "people" && (
-              <BundleRoles
-                adapter={props.adapter}
-                onToast={props.onToast}
-                onChanged={props.onChanged}
-              />
-            )}
-            {cat === "people" && admin === true && (
-              <UnusedAreas adapter={props.adapter} />
-            )}
-            {cat === "review" && (
-              <>
-                <ReviewCadence
-                  adapter={props.adapter}
-                  admin={admin}
-                  onToast={props.onToast}
-                />
-                <ReviewCycleSetting
-                  adapter={props.adapter}
-                  admin={admin}
-                  onToast={props.onToast}
-                  onChanged={props.onChanged}
-                />
-              </>
-            )}
-            {cat === "edge_suggestions" && (
-              <EdgeSuggestionSetting
-                adapter={props.adapter}
-                admin={admin}
-                onToast={props.onToast}
-              />
-            )}
-            {cat === "accountability" && (
-              <AccountabilitySetting
-                adapter={props.adapter}
-                onToast={props.onToast}
-              />
-            )}
-            {cat === "language" && (
-              <>
-                <Setting title={t("set.langT")} text={t("set.lead.language")}>
-                  <select
-                    value={props.locale}
-                    aria-label={t("set.langT")}
-                    onChange={(e) => props.setLocale(e.target.value as Locale)}
-                  >
-                    {LOCALES.map((l) => (
-                      <option key={l} value={l}>
-                        {LOCALE_NAMES[l]}
-                      </option>
-                    ))}
-                  </select>
-                </Setting>
-                <Setting title={t("set.canonicalT")} text={t("set.canonicalP")}>
+              )}
+              {cat === "edge_suggestions" && (
+                <EdgeSuggestionSetting adapter={props.adapter} admin={admin} onToast={props.onToast} />
+              )}
+              {cat === "accountability" && <AccountabilitySetting adapter={props.adapter} onToast={props.onToast} />}
+              {cat === "language" && (
+                <>
+                  <Setting title={t("set.langT")} text={t("set.lead.language")}>
+                    <select
+                      value={props.locale}
+                      aria-label={t("set.langT")}
+                      onChange={(e) => props.setLocale(e.target.value as Locale)}
+                    >
+                      {LOCALES.map((l) => (
+                        <option key={l} value={l}>
+                          {LOCALE_NAMES[l]}
+                        </option>
+                      ))}
+                    </select>
+                  </Setting>
+                  <Setting title={t("set.canonicalT")} text={t("set.canonicalP")}>
+                    <button
+                      type="button"
+                      className={`toggle${props.showCanonical ? " on" : ""}`}
+                      aria-pressed={props.showCanonical}
+                      aria-label={t("set.canonicalT")}
+                      onClick={() => props.setShowCanonical(!props.showCanonical)}
+                    >
+                      <span />
+                    </button>
+                  </Setting>
+                </>
+              )}
+              {cat === "find" && <SearchCacheSetting adapter={props.adapter} onToast={props.onToast} />}
+              {cat === "profile" &&
+                (props.person ? (
+                  <SignedInSetting person={props.person} />
+                ) : (
+                  <p className="hint">{t("set.notSignedIn")}</p>
+                ))}
+              {/* Fixed at the bottom of the right part, it does not scroll
+                with a long form: saving is never at the end of the page. */}
+              {dirty && !leaving && (
+                <section className="msave-bar" aria-label={t("set.unsaved")}>
+                  <span className="hint">{t("set.unsaved")}</span>
+                  <button type="button" className="btn" onClick={discardAll}>
+                    {t("set.discard")}
+                  </button>
                   <button
                     type="button"
-                    className={`toggle${props.showCanonical ? " on" : ""}`}
-                    aria-pressed={props.showCanonical}
-                    aria-label={t("set.canonicalT")}
-                    onClick={() => props.setShowCanonical(!props.showCanonical)}
+                    className="btn btn-primary"
+                    onClick={() => {
+                      for (const d of Object.values(drafts)) void d.save();
+                    }}
                   >
-                    <span />
+                    {t("set.save")}
                   </button>
-                </Setting>
-              </>
-            )}
-            {cat === "find" && (
-              <SearchCacheSetting adapter={props.adapter} onToast={props.onToast} />
-            )}
-            {cat === "profile" &&
-              (props.person ? (
-                <SignedInSetting person={props.person} />
-              ) : (
-                <p className="hint">{t("set.notSignedIn")}</p>
-              ))}
-            {/* Fixed at the bottom of the right part, it does not scroll
-                with a long form: saving is never at the end of the page. */}
-            {dirty && !leaving && (
-              <section className="msave-bar" aria-label={t("set.unsaved")}>
-                <span className="hint">{t("set.unsaved")}</span>
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={discardAll}
-                >
-                  {t("set.discard")}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  onClick={() => {
-                    for (const d of Object.values(drafts)) void d.save();
-                  }}
-                >
-                  {t("set.save")}
-                </button>
-              </section>
-            )}
-            {leaving && (
-              <div className="msave-bar" role="alertdialog" aria-label={t("set.discardAsk")}>
-                <span>
-                  <b>{t("set.discardAsk")}</b>
-                </span>
-                <button type="button" className="btn" disabled={saving} onClick={() => setLeaving(null)}>
-                  {t("set.keepEditing")}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-danger"
-                  disabled={saving}
-                  onClick={() => {
-                    const to = leaving.to;
-                    discardAll();
-                    setLeaving(null);
-                    setDrafts({});
-                    go(to);
-                  }}
-                >
-                  {t("set.discard")}
-                </button>
-                {/* The usual answer, so it has the focus: Enter saves and
+                </section>
+              )}
+              {leaving && (
+                <div className="msave-bar" role="alertdialog" aria-label={t("set.discardAsk")}>
+                  <span>
+                    <b>{t("set.discardAsk")}</b>
+                  </span>
+                  <button type="button" className="btn" disabled={saving} onClick={() => setLeaving(null)}>
+                    {t("set.keepEditing")}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-danger"
+                    disabled={saving}
+                    onClick={() => {
+                      const to = leaving.to;
+                      discardAll();
+                      setLeaving(null);
+                      setDrafts({});
+                      go(to);
+                    }}
+                  >
+                    {t("set.discard")}
+                  </button>
+                  {/* The usual answer, so it has the focus: Enter saves and
                     goes on. A refused save stays here, with its message. */}
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  // biome-ignore lint/a11y/noAutofocus: the question appears when the person leaves with unsaved changes; Enter is meant to save and go on.
-                  autoFocus
-                  disabled={saving}
-                  onClick={() => void saveAndGo(leaving.to)}
-                >
-                  {t("set.save")}
-                </button>
-              </div>
-            )}
-          </div>
-        </Dialog.Content>
-      </Dialog.Positioner>
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    // biome-ignore lint/a11y/noAutofocus: the question appears when the person leaves with unsaved changes; Enter is meant to save and go on.
+                    autoFocus
+                    disabled={saving}
+                    onClick={() => void saveAndGo(leaving.to)}
+                  >
+                    {t("set.save")}
+                  </button>
+                </div>
+              )}
+            </div>
+          </Dialog.Content>
+        </Dialog.Positioner>
       </DraftContext.Provider>
     </Dialog.Root>
   );
@@ -732,12 +683,7 @@ export function EdgeSuggestionSetting(props: {
           {!props.admin && ` ${t("set.adminOnly")}`}
         </p>
         {props.admin && !error && (
-          <button
-            type="button"
-            className="btn"
-            disabled={busy}
-            onClick={() => void save(NEW_POLICY)}
-          >
+          <button type="button" className="btn" disabled={busy} onClick={() => void save(NEW_POLICY)}>
             {t("es.setOn")}
           </button>
         )}
@@ -748,12 +694,7 @@ export function EdgeSuggestionSetting(props: {
     <>
       <Setting title={t("es.setTitle")} text={t("es.setText")} wide>
         {props.admin ? (
-          <PolicyForm
-            key={version}
-            policy={policy}
-            bundles={bundles}
-            onSave={save}
-          />
+          <PolicyForm key={version} policy={policy} bundles={bundles} onSave={save} />
         ) : (
           <p className="hint">
             {t("es.setOnNow")} {t("set.adminOnly")}
@@ -813,9 +754,7 @@ function PolicyForm(props: {
     </label>
   );
   // A bundle stands in one list at most; the «+» offers only the others.
-  const listed = new Set(
-    [...draft.excluded_bundles, ...draft.within_bundle_only].map((b) => b.bundle_id),
-  );
+  const listed = new Set([...draft.excluded_bundles, ...draft.within_bundle_only].map((b) => b.bundle_id));
   const free = props.bundles.filter((b) => !listed.has(b.bundle_id));
   const list = (key: "excluded_bundles" | "within_bundle_only", title: string, hint: string) => (
     <BundleList
@@ -985,14 +924,10 @@ export function ReviewCadence(props: {
     void (async () => {
       const res = await props.adapter.callTool("list_vocabulary", {});
       if (cancelled || res.isError) return;
-      const all =
-        (res.structuredContent?.terms as VocabularyTerm[] | undefined) ??
-        [];
+      const all = (res.structuredContent?.terms as VocabularyTerm[] | undefined) ?? [];
       const types = all.filter((x) => x.kind === "type");
       setTerms(types);
-      setDrafts(
-        Object.fromEntries(types.map((x) => [x.term, x.default_review_interval ?? ""])),
-      );
+      setDrafts(Object.fromEntries(types.map((x) => [x.term, x.default_review_interval ?? ""])));
     })();
     return () => {
       cancelled = true;
@@ -1178,12 +1113,7 @@ function ReviewCycleSetting(props: {
     <>
       <Setting title={t("set.cycle.title")} text={t("set.cycle.text")}>
         <div className="cycle-actions">
-          <button
-            type="button"
-            className="btn"
-            disabled={busy}
-            onClick={() => void call(true)}
-          >
+          <button type="button" className="btn" disabled={busy} onClick={() => void call(true)}>
             {t("set.cycle.preview")}
           </button>
           <button

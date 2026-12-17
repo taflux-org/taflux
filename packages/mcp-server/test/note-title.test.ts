@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { makeBundle, connectAs, REPO_MD, type Bundle } from "./helpers.js";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { type Bundle, connectAs, makeBundle, REPO_MD } from "./helpers.js";
 
 /**
  * The title of a note: decided by the caller when a
@@ -13,12 +13,9 @@ import { makeBundle, connectAs, REPO_MD, type Bundle } from "./helpers.js";
 const AUTH = "internal/guidelines/auth-service.md";
 
 type S = Record<string, unknown>;
-const structured = (res: unknown): S =>
-  (res as { structuredContent: S }).structuredContent;
-const isError = (res: unknown): boolean =>
-  (res as { isError?: boolean }).isError === true;
-const reason = (res: unknown): unknown =>
-  (structured(res).error as S | undefined)?.reason;
+const structured = (res: unknown): S => (res as { structuredContent: S }).structuredContent;
+const isError = (res: unknown): boolean => (res as { isError?: boolean }).isError === true;
+const reason = (res: unknown): unknown => (structured(res).error as S | undefined)?.reason;
 const titleLine = (md: string): string | undefined =>
   md
     .split("---")[1]!
@@ -124,9 +121,7 @@ describe("set_note_title", () => {
       });
       expect(isError(res)).toBe(false);
       expect(structured(res).title).toBe(`Authentifizierung (${actor})`);
-      expect(titleLine(await bundle.read(AUTH))).toBe(
-        `title: Authentifizierung (${actor})`,
-      );
+      expect(titleLine(await bundle.read(AUTH))).toBe(`title: Authentifizierung (${actor})`);
       expect((await bundle.git(["rev-parse", "HEAD~1"])).trim()).toBe(head);
       await close();
     }

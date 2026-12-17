@@ -1,16 +1,8 @@
-import { testPgUrl } from "../src/testing.js";
-import { describe, it, expect, afterAll, beforeEach } from "vitest";
-
 import type { IndexEntry, IndexPort } from "@taflux/knowledge-store";
-import {
-  PostgresVecIndex,
-  HashingEmbedder,
-} from "../src/index.js";
-import {
-  BundleMap,
-  RoleRegistry,
-  readableBundlesFor,
-} from "@taflux/knowledge-store";
+import { BundleMap, RoleRegistry, readableBundlesFor } from "@taflux/knowledge-store";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { HashingEmbedder, PostgresVecIndex } from "../src/index.js";
+import { testPgUrl } from "../src/testing.js";
 
 // These tests index no bundle manifests: every entry belongs to no bundle,
 // and in a tree without bundles everything is readable (readableBundlesFor).
@@ -103,11 +95,7 @@ function contract(name: string, make: () => IndexPort | Promise<IndexPort>) {
       expect(res.hits[0]!.body).toBeTruthy();
       // Each source file's table of contents appears once, in document order.
       const tocA = res.toc.find((t) => t.file === "a.md");
-      expect(tocA?.sections.map((s) => s.section_id)).toEqual([
-        "sec-trains",
-        "sec-flights",
-        "sec-old-rule",
-      ]);
+      expect(tocA?.sections.map((s) => s.section_id)).toEqual(["sec-trains", "sec-flights", "sec-old-rule"]);
     });
 
     // Reader circles (Meilenstein 5). Two bundles: "open" readable by everyone,
@@ -128,11 +116,7 @@ function contract(name: string, make: () => IndexPort | Promise<IndexPort>) {
         ],
         new RoleRegistry({ curators: ["human"] }),
       );
-      const inBundle = (
-        bundle: "open" | "curated",
-        n: number,
-        body: string,
-      ): IndexEntry =>
+      const inBundle = (bundle: "open" | "curated", n: number, body: string): IndexEntry =>
         entry({
           file: `bundles/${bundle}/n${n}.md`,
           section_id: `sec-${bundle}-${n}`,
@@ -145,9 +129,7 @@ function contract(name: string, make: () => IndexPort | Promise<IndexPort>) {
       // The curated sections match the request word for word, the open ones
       // only partly: unfiltered, the curated ones would take every place.
       const BUNDLED: IndexEntry[] = [
-        ...[1, 2, 3, 4, 5, 6].map((n) =>
-          inBundle("curated", n, "zebra crossing rules zebra crossing"),
-        ),
+        ...[1, 2, 3, 4, 5, 6].map((n) => inBundle("curated", n, "zebra crossing rules zebra crossing")),
         ...[1, 2, 3].map((n) => inBundle("open", n, "zebra notes")),
       ];
 
@@ -164,15 +146,9 @@ function contract(name: string, make: () => IndexPort | Promise<IndexPort>) {
         expect(ids.filter((id) => id.startsWith("sec-curated"))).toEqual([]);
         // The useful half: the filter runs before ranking, so the three
         // places go to the three readable sections, not to nobody.
-        expect([...ids].sort()).toEqual([
-          "sec-open-1",
-          "sec-open-2",
-          "sec-open-3",
-        ]);
+        expect([...ids].sort()).toEqual(["sec-open-1", "sec-open-2", "sec-open-3"]);
         // The table of contents names no file of the curated bundle either.
-        expect(
-          res.toc.filter((t) => t.file.startsWith("bundles/curated")),
-        ).toEqual([]);
+        expect(res.toc.filter((t) => t.file.startsWith("bundles/curated"))).toEqual([]);
       });
 
       it("the editor's human, a curator, finds both bundles", async () => {
@@ -211,10 +187,7 @@ function contract(name: string, make: () => IndexPort | Promise<IndexPort>) {
       });
 
       it("sections outside every bundle are not found once the tree has bundles", async () => {
-        await index.rebuild([
-          ...BUNDLED,
-          entry({ file: "loose.md", section_id: "sec-loose", body: "zebra" }),
-        ]);
+        await index.rebuild([...BUNDLED, entry({ file: "loose.md", section_id: "sec-loose", body: "zebra" })]);
         const res = await index.query("zebra", {
           bundles: readableBundlesFor(map, "human"),
           limit: 20,
@@ -228,13 +201,9 @@ function contract(name: string, make: () => IndexPort | Promise<IndexPort>) {
         bundles: UNBUNDLED,
         mode: "strict",
       });
-      expect(strict.hits.map((h) => h.section_id)).not.toContain(
-        "sec-flights",
-      );
+      expect(strict.hits.map((h) => h.section_id)).not.toContain("sec-flights");
       const permissive = await index.query("travel exception flights", { bundles: UNBUNDLED });
-      expect(permissive.hits.map((h) => h.section_id)).toContain(
-        "sec-flights",
-      );
+      expect(permissive.hits.map((h) => h.section_id)).toContain("sec-flights");
     });
 
     it("remove takes a section out; rebuild starts over", async () => {
@@ -343,10 +312,7 @@ function contract(name: string, make: () => IndexPort | Promise<IndexPort>) {
 // Entscheid 4).
 
 describe("postgres (TAFLUX_TEST_PG_URL)", () => {
-  contract(
-    "postgres",
-    () => new PostgresVecIndex({ embedder: new HashingEmbedder(64), url: PG_URL! }),
-  );
+  contract("postgres", () => new PostgresVecIndex({ embedder: new HashingEmbedder(64), url: PG_URL! }));
   contract(
     "postgres, shortened vectors",
     () =>

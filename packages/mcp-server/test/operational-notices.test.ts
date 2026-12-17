@@ -1,20 +1,19 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { execSync } from "node:child_process";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { execSync } from "node:child_process";
-
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { SystemGit } from "../src/git-adapter.js";
 import {
-  OPERATIONAL_NOTICES_DIR,
-  OPERATIONAL_NOTICE_LINE_EVERY_MS,
-  OperationalNoticeRecorder,
   markOperationalNoticeDone,
+  OPERATIONAL_NOTICE_LINE_EVERY_MS,
+  OPERATIONAL_NOTICES_DIR,
+  type OperationalNoticeLine,
+  OperationalNoticeRecorder,
   operationalNoticesFor,
   readOperationalNotices,
-  type OperationalNoticeLine,
 } from "../src/operational-notices.js";
-import { SystemGit } from "../src/git-adapter.js";
-import { connectAs, makeBundle, type Bundle } from "./helpers.js";
+import { type Bundle, connectAs, makeBundle } from "./helpers.js";
 
 /**
  * Operational notices (ADR 0065). Both
@@ -35,9 +34,14 @@ const linesOf = (): OperationalNoticeLine[] => {
   const dir = join(root, OPERATIONAL_NOTICES_DIR);
   let out: OperationalNoticeLine[] = [];
   try {
-    for (const f of execSync(`ls ${JSON.stringify(dir)}`, { encoding: "utf8" }).split("\n").filter((x) => x.endsWith(".jsonl"))) {
+    for (const f of execSync(`ls ${JSON.stringify(dir)}`, { encoding: "utf8" })
+      .split("\n")
+      .filter((x) => x.endsWith(".jsonl"))) {
       out = out.concat(
-        readFileSync(join(dir, f), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as OperationalNoticeLine),
+        readFileSync(join(dir, f), "utf8")
+          .split("\n")
+          .filter(Boolean)
+          .map((l) => JSON.parse(l) as OperationalNoticeLine),
       );
     }
   } catch {
@@ -111,12 +115,17 @@ describe("writing a notice", () => {
 describe("reading the notices", () => {
   const write = (day: string, lines: unknown[]) => {
     mkdirSync(join(root, OPERATIONAL_NOTICES_DIR), { recursive: true });
-    writeFileSync(join(root, OPERATIONAL_NOTICES_DIR, `${day}.jsonl`), `${lines.map((l) => (typeof l === "string" ? l : JSON.stringify(l))).join("\n")}\n`);
+    writeFileSync(
+      join(root, OPERATIONAL_NOTICES_DIR, `${day}.jsonl`),
+      `${lines.map((l) => (typeof l === "string" ? l : JSON.stringify(l))).join("\n")}\n`,
+    );
   };
   const now = Date.parse("2026-11-30T12:00:00Z");
 
   it("sums per notice, errors first, the newest examples first; skips what it cannot read; removes what is older than 90 days", async () => {
-    write("2026-08-01", [{ reason: "ops_commit_hook", at: "2026-08-01T10:00:00.000Z", count: 9, params: { hook: "x" } }]);
+    write("2026-08-01", [
+      { reason: "ops_commit_hook", at: "2026-08-01T10:00:00.000Z", count: 9, params: { hook: "x" } },
+    ]);
     write("2026-11-29", [
       { reason: "ops_commit_hook", at: "2026-11-29T10:00:00.000Z", count: 2, params: { hook: "pre-commit" } },
       { reason: "ops_from_a_newer_server", at: "2026-11-29T10:00:00.000Z", count: 1, params: {} },
@@ -132,13 +141,18 @@ describe("reading the notices", () => {
       ["ops_commit_hook", "hint", 5, "2026-11-29T10:00:00.000Z", "2026-11-30T09:00:00.000Z"],
     ]);
     expect(got[1]!.examples.map((e) => e.at)).toEqual(["2026-11-30T09:00:00.000Z", "2026-11-29T10:00:00.000Z"]);
-    expect(execSync(`ls ${JSON.stringify(join(root, OPERATIONAL_NOTICES_DIR))}`, { encoding: "utf8" })).not.toContain("2026-08-01");
+    expect(execSync(`ls ${JSON.stringify(join(root, OPERATIONAL_NOTICES_DIR))}`, { encoding: "utf8" })).not.toContain(
+      "2026-08-01",
+    );
   });
 
   it("a notice marked done is closed until it comes again", async () => {
     write("2026-11-30", [{ reason: "ops_tree_refused", at: "2026-11-30T09:00:00.000Z", count: 1, params: {} }]);
     await markOperationalNoticeDone(root, "ops_tree_refused", "2026-11-30T10:00:00.000Z");
-    expect((await readOperationalNotices(root, now))[0]).toMatchObject({ open: false, done_at: "2026-11-30T10:00:00.000Z" });
+    expect((await readOperationalNotices(root, now))[0]).toMatchObject({
+      open: false,
+      done_at: "2026-11-30T10:00:00.000Z",
+    });
     write("2026-12-01", [{ reason: "ops_tree_refused", at: "2026-12-01T09:00:00.000Z", count: 1, params: {} }]);
     expect((await readOperationalNotices(root, now + 86_400_000))[0]).toMatchObject({ open: true });
   });
@@ -148,8 +162,14 @@ describe("the tools for the admin", () => {
   let bundle: Bundle;
   beforeEach(async () => {
     bundle = await makeBundle();
-    await bundle.write("locked/.taflux.yaml", "bundle_id: bnd_0c0c0c\nreaders:\n  - niemand\nmaintainers:\n  - niemand\n");
-    await bundle.write("open/.taflux.yaml", "bundle_id: bnd_0d0d0d\nreaders:\n  - everyone\nmaintainers:\n  - everyone\n");
+    await bundle.write(
+      "locked/.taflux.yaml",
+      "bundle_id: bnd_0c0c0c\nreaders:\n  - niemand\nmaintainers:\n  - niemand\n",
+    );
+    await bundle.write(
+      "open/.taflux.yaml",
+      "bundle_id: bnd_0d0d0d\nreaders:\n  - everyone\nmaintainers:\n  - everyone\n",
+    );
     await bundle.git(["add", "-A"]);
     await bundle.git(["commit", "-q", "-m", "bundles"]);
     mkdirSync(join(bundle.root, OPERATIONAL_NOTICES_DIR), { recursive: true });

@@ -1,17 +1,11 @@
-import { useId, useState, type JSX } from "react";
+import { type JSX, useId, useState } from "react";
 
-import { errorText, type Adapter, type RelationView } from "../lib/adapter.js";
+import { type Adapter, errorText, type RelationView } from "../lib/adapter.js";
 import { useI18n } from "../lib/i18n.js";
 import { ActionModal } from "../lib/ui/ActionModal.js";
 import type { EdgeSuggestionItem } from "../lib/use-edge-suggestions.js";
 import { ResolveContradiction } from "./EdgeForms.js";
-import {
-  ResolveSuggestion,
-  keyOf,
-  resolvesItem,
-  shownRel,
-  useSuggestionDecision,
-} from "./EdgeSuggestions.js";
+import { keyOf, ResolveSuggestion, resolvesItem, shownRel, useSuggestionDecision } from "./EdgeSuggestions.js";
 
 /**
  * The edges that still need a decision, in the block «Confirm» of a
@@ -86,8 +80,7 @@ export function EdgesToDecide(props: {
   };
   const anyBusy = busy !== null || decision.busy !== null;
   const disabledTitle = props.mayConfirm ? {} : { title: t("sec.mayNotConfirm") };
-  const isSuggestion = (x: RelationView | EdgeSuggestionItem): x is EdgeSuggestionItem =>
-    "from" in x;
+  const isSuggestion = (x: RelationView | EdgeSuggestionItem): x is EdgeSuggestionItem => "from" in x;
 
   return (
     <div className="review-box edges-to-decide" role="note" data-testid="edges-to-decide">
@@ -97,13 +90,8 @@ export function EdgesToDecide(props: {
           <li key={edgeKey(r)} className="decide-row">
             <div className="decide-text">
               <span>
-                {r.state === "removed" ? t("sec.pendingRemove") : t("sec.pendingAdd")}{" "}
-                <strong>{r.rel}</strong>{" "}
-                <button
-                  type="button"
-                  className="linkish"
-                  onClick={() => props.onOpen(r.file, r.section_id)}
-                >
+                {r.state === "removed" ? t("sec.pendingRemove") : t("sec.pendingAdd")} <strong>{r.rel}</strong>{" "}
+                <button type="button" className="linkish" onClick={() => props.onOpen(r.file, r.section_id)}>
                   {r.title ?? r.target}
                 </button>
               </span>
@@ -153,27 +141,16 @@ export function EdgesToDecide(props: {
             <div className="decide-text">
               <span>
                 {t("sec.suggested")} <strong>{shownRel(i)}</strong>{" "}
-                <button
-                  type="button"
-                  className="linkish"
-                  onClick={() => props.onOpen(i.to.file, i.to.section_id)}
-                >
+                <button type="button" className="linkish" onClick={() => props.onOpen(i.to.file, i.to.section_id)}>
                   {i.to.title}
                 </button>
               </span>
               <div className="rel-note">{t("es.reason", { note: i.note })}</div>
-              {decision.failed[keyOf(i)] && (
-                <div className="meta warn">{decision.failed[keyOf(i)]}</div>
-              )}
+              {decision.failed[keyOf(i)] && <div className="meta warn">{decision.failed[keyOf(i)]}</div>}
             </div>
             <div className="decide-actions">
               {resolvesItem(i) ? (
-                <button
-                  type="button"
-                  className="btn btn-small"
-                  disabled={anyBusy}
-                  onClick={() => setResolving(i)}
-                >
+                <button type="button" className="btn btn-small" disabled={anyBusy} onClick={() => setResolving(i)}>
                   {t("es.resolve")}
                 </button>
               ) : (
@@ -205,12 +182,7 @@ export function EdgesToDecide(props: {
           {refusal ?? decision.refusal}
         </p>
       )}
-      <ActionModal
-        open={resolving !== null}
-        onClose={() => setResolving(null)}
-        labelledBy={titleId}
-        wide
-      >
+      <ActionModal open={resolving !== null} onClose={() => setResolving(null)} labelledBy={titleId} wide>
         <div id={titleId} className="sr-only">
           {t("rel.resolveTitle")}
         </div>

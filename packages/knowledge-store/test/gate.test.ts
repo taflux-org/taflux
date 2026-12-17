@@ -1,20 +1,20 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
-  runCommitGate,
-  assertOkfMinimum,
+  appendProcessVerification,
   assertDomainVocabulary,
+  assertOkfMinimum,
+  composeHeader,
+  confirmSection,
+  type NoteState,
+  noteStateOf,
   parseDocument,
   parseVocabulary,
+  runCommitGate,
   serializeDocument,
-  noteStateOf,
-  confirmSection,
-  appendProcessVerification,
-  withHeader,
-  composeHeader,
   WriteRuleError,
-  type NoteState,
+  withHeader,
 } from "../src/index.js";
-import { noteDoc, sec, humanOk, processOk } from "./helpers.js";
+import { humanOk, noteDoc, processOk, sec } from "./helpers.js";
 
 const VOCAB = parseVocabulary(
   `---\ntype: schema\nvocabulary:\n  types:\n    - type: guideline\n    - type: value\n  tags: [security]\n  relations:\n    - { term: betrifft, reverse: betrifft }\n---\n`,
@@ -32,9 +32,7 @@ describe("OKF minimum (G-okf-minimum)", () => {
     const view = parseDocument(`---\ntype: view\n---\n`);
     expect(() => assertOkfMinimum("_views/by-type/x.md", view)).not.toThrow();
     const schema = parseDocument(`---\ntype: schema\n---\n`);
-    expect(() =>
-      assertOkfMinimum("schema/vocabulary.md", schema),
-    ).not.toThrow();
+    expect(() => assertOkfMinimum("schema/vocabulary.md", schema)).not.toThrow();
   });
 });
 
@@ -44,9 +42,7 @@ describe("domain vocabulary (G-domain-vocab)", () => {
     expect(() => assertDomainVocabulary("k.md", bad, VOCAB)).toThrow();
     // reserved paths skipped entirely
     const view = parseDocument(`---\ntype: view\n---\n`);
-    expect(() =>
-      assertDomainVocabulary("_views/by-type/x.md", view, VOCAB),
-    ).not.toThrow();
+    expect(() => assertDomainVocabulary("_views/by-type/x.md", view, VOCAB)).not.toThrow();
   });
 
   it("rejects a tag outside the vocabulary", () => {
@@ -67,10 +63,8 @@ describe("full gate (§5)", () => {
   };
   const good = () => noteDoc({ body, note });
   const src = () => serializeDocument(good());
-  const gate = (
-    text: string,
-    extra: Parameters<typeof runCommitGate>[3] = {},
-  ) => runCommitGate("k.md", parseDocument(text), VOCAB, extra);
+  const gate = (text: string, extra: Parameters<typeof runCommitGate>[3] = {}) =>
+    runCommitGate("k.md", parseDocument(text), VOCAB, extra);
 
   it("passes a header the serialiser wrote", () => {
     expect(() => gate(src())).not.toThrow();
@@ -94,19 +88,13 @@ describe("full gate (§5)", () => {
       );
     const at = "2026-11-09T10:00:00Z";
     const request = reopened({ at, reason: "request", by: "human:eva" });
-    expect(request).toContain(
-      "reopened: { at: 2026-11-09T10:00:00Z, reason: request, by: human:eva }",
-    );
+    expect(request).toContain("reopened: { at: 2026-11-09T10:00:00Z, reason: request, by: human:eva }");
     expect(() => gate(request)).not.toThrow();
-    expect(() => gate(reopened({ at, reason: "request" }))).toThrow(
+    expect(() => gate(reopened({ at, reason: "request" }))).toThrow(/reopened.by is set exactly when/);
+    expect(() => gate(reopened({ at, reason: "interval", by: "human:eva" }))).toThrow(
       /reopened.by is set exactly when/,
     );
-    expect(() =>
-      gate(reopened({ at, reason: "interval", by: "human:eva" })),
-    ).toThrow(/reopened.by is set exactly when/);
-    expect(() =>
-      gate(reopened({ at, reason: "request", by: "process:x" })),
-    ).toThrow(/human: actor/);
+    expect(() => gate(reopened({ at, reason: "request", by: "process:x" }))).toThrow(/human: actor/);
   });
 
   it("Pflichtfall 2: rejects a multi-line section entry", () => {
@@ -135,13 +123,9 @@ describe("full gate (§5)", () => {
   });
 
   it("Pflichtfall 2: rejects any *.meta.yaml in the tree", () => {
-    expect(() => gate(src(), { treeFiles: ["k.md", "k.meta.yaml"] })).toThrow(
-      /sidecar files are not part of/,
-    );
+    expect(() => gate(src(), { treeFiles: ["k.md", "k.meta.yaml"] })).toThrow(/sidecar files are not part of/);
     // The reserved facts file is not a sidecar (§2.5).
-    expect(() =>
-      gate(src(), { treeFiles: ["k.md", "k.facts.yaml"] }),
-    ).not.toThrow();
+    expect(() => gate(src(), { treeFiles: ["k.md", "k.facts.yaml"] })).not.toThrow();
   });
 
   it("Pflichtfall 2: rejects `status: current` (the wrong value range)", () => {
@@ -268,9 +252,7 @@ describe("full gate (§5)", () => {
       "process:nightly 2025-08-01",
       "human:anna 2026-12-12",
     ]);
-    expect(() =>
-      runCommitGate("k.md", withHeader(doc, header), VOCAB, asConfirmation),
-    ).not.toThrow();
+    expect(() => runCommitGate("k.md", withHeader(doc, header), VOCAB, asConfirmation)).not.toThrow();
 
     const withList = (keep: (v: { by: string; at: string }) => boolean, extra = [] as typeof history) => {
       const line = header.taflux!.sections[0]!;
@@ -359,15 +341,9 @@ describe("full gate (§5)", () => {
           ],
         },
       });
-    expect(() =>
-      runCommitGate("k.md", withEdge("betrifft"), VOCAB),
-    ).not.toThrow();
-    expect(() => runCommitGate("k.md", withEdge("erfunden"), VOCAB)).toThrow(
-      /relation "erfunden"/,
-    );
-    expect(() => runCommitGate("k.md", withEdge("next"), VOCAB)).toThrow(
-      /computed on read/,
-    );
+    expect(() => runCommitGate("k.md", withEdge("betrifft"), VOCAB)).not.toThrow();
+    expect(() => runCommitGate("k.md", withEdge("erfunden"), VOCAB)).toThrow(/relation "erfunden"/);
+    expect(() => runCommitGate("k.md", withEdge("next"), VOCAB)).toThrow(/computed on read/);
   });
 
   it("refuses taflux.omitted in the repository (it belongs to the export)", () => {

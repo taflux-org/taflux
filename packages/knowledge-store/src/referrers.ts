@@ -1,12 +1,7 @@
 import { Document, parseDocument as parseYamlDoc } from "yaml";
-
-import type { Edge, NoteState } from "./types.js";
-import {
-  isWithinPath,
-  normalizeBundlePath,
-  type BundleInfo,
-} from "./bundles.js";
+import { type BundleInfo, isWithinPath, normalizeBundlePath } from "./bundles.js";
 import { refOfEdge } from "./relations.js";
+import type { Edge, NoteState } from "./types.js";
 
 /**
  * The referrer register.
@@ -52,9 +47,11 @@ export function collectOutgoingReferences(
   // (docs/adr/0042-abgeleitete-dateien-aus-auszuegen.md) serves as well as a full state.
   notes: readonly {
     file: string;
-    state: Pick<NoteState, "sections"> | {
-      sections: readonly { id: string; edges?: readonly Pick<Edge, "type" | "to">[] }[];
-    };
+    state:
+      | Pick<NoteState, "sections">
+      | {
+          sections: readonly { id: string; edges?: readonly Pick<Edge, "type" | "to">[] }[];
+        };
   }[],
   bundlePathOf: (file: string) => string | null,
   bundleIdOf: (bundleId: string) => BundleInfo | undefined,
@@ -103,9 +100,7 @@ export function serializeReferrerRegister(register: ReferrerRegister): string {
   return String(doc);
 }
 
-export function parseReferrerRegister(
-  text: string | null | undefined,
-): ReferrerRegister | null {
+export function parseReferrerRegister(text: string | null | undefined): ReferrerRegister | null {
   if (!text || text.trim() === "") return null;
   const parsed = parseYamlDoc(text).toJS() as unknown;
   if (!parsed || typeof parsed !== "object") return null;
@@ -113,8 +108,6 @@ export function parseReferrerRegister(
   const bundleId = obj.bundle_id;
   if (typeof bundleId !== "string") return null;
   const raw = obj.references;
-  const references = Array.isArray(raw)
-    ? (raw.filter((r) => r && typeof r === "object") as ReferrerEntry[])
-    : [];
+  const references = Array.isArray(raw) ? (raw.filter((r) => r && typeof r === "object") as ReferrerEntry[]) : [];
   return { bundle_id: bundleId, references };
 }

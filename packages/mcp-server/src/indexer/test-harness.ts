@@ -2,31 +2,26 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import {
+  type ClassifyInput,
+  type EmbedderPort,
   isFilteringSpace,
   mostClosedSpace,
   parseTrustSpaces,
+  type QueryHit,
   resolveTrustSpace,
   TRUST_SPACES_PATH,
-  type ClassifyInput,
-  type EmbedderPort,
-  type QueryHit,
   type WithheldCount,
 } from "@taflux/knowledge-store";
 import { freshTestDatabase, type TestDatabase } from "@taflux/retrieval/testing";
-
-import { SystemGit } from "../git-adapter.js";
 import { AUDIT_DIR, FileAuditLog } from "../audit.js";
-import {
-  COUNT_REQUESTS_FILE,
-  CountAnswerer,
-  DeferredCountService,
-} from "./deferred-counts.js";
+import { SystemGit } from "../git-adapter.js";
 import type { PrecedenceTerms } from "../operations/precedence.js";
-import { configuredVectorTuning, type ClassifyResult } from "../operations/search-index.js";
+import { type ClassifyResult, configuredVectorTuning } from "../operations/search-index.js";
+import { COUNT_REQUESTS_FILE, CountAnswerer, DeferredCountService } from "./deferred-counts.js";
 import { Indexer } from "./indexer.js";
-import type { IndexService } from "./port.js";
 import { PassQueue } from "./pass-queue.js";
-import { setTestIndexWiring, type IndexWiring, type WiringInput } from "./wiring.js";
+import type { IndexService } from "./port.js";
+import { type IndexWiring, setTestIndexWiring, type WiringInput } from "./wiring.js";
 
 /**
  * The index service in the test process
@@ -207,12 +202,7 @@ class HarnessService implements IndexService {
     return { checks: this.indexer ? await this.indexer.bundleChecks() : [] };
   }
 
-  async withheld(
-    space: string,
-    query: string,
-    limit: number | undefined,
-    deliveryId: string,
-  ): Promise<WithheldCount> {
+  async withheld(space: string, query: string, limit: number | undefined, deliveryId: string): Promise<WithheldCount> {
     await this.ready();
     await this.settled();
     return this.started.withheld(space, query, limit, deliveryId);
@@ -272,10 +262,7 @@ export function installTestIndexHarness(): TestIndexHarness {
       const policy = parseTrustSpaces(text);
       const closed = mostClosedSpace(policy).name;
       // The most closed space first: its database holds the vector cache.
-      const spaces = [
-        closed,
-        ...policy.spaces.map((s) => s.name).filter((n) => n !== closed),
-      ];
+      const spaces = [closed, ...policy.spaces.map((s) => s.name).filter((n) => n !== closed)];
       const names = spaces.map((space) => ({
         space,
         db: `t_${space.toLowerCase()}`,
@@ -292,9 +279,7 @@ export function installTestIndexHarness(): TestIndexHarness {
     // nothing of the harness; its database is the one TAFLUX_PG_URL names
     // (a test sets it), or none under write_only.
     if (input.forceFiltering) {
-      const url = input.writeOnly
-        ? undefined
-        : (input.env ?? process.env).TAFLUX_PG_URL?.trim();
+      const url = input.writeOnly ? undefined : (input.env ?? process.env).TAFLUX_PG_URL?.trim();
       const deferred = new DeferredCountService({
         requestFile: join(input.rootPath, AUDIT_DIR, COUNT_REQUESTS_FILE),
         ownUrl: url,

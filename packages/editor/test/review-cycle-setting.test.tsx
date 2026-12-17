@@ -1,15 +1,8 @@
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
-
+import { I18nProvider } from "../src/lib/i18n.js";
 import { SettingsModal } from "../src/panels/SettingsModal.js";
 import { fakeAdapter } from "./helpers.js";
-import { I18nProvider } from "../src/lib/i18n.js";
 
 afterEach(() => cleanup());
 
@@ -40,9 +33,7 @@ function open(admin: boolean, wouldReopen: number) {
         structuredContent: {
           due: [{}, {}, {}],
           reopened: Array.from({ length: wouldReopen }, () => ({})),
-          bundles: [
-            { bundle: "vorlagen", open: 8, due: 3, selected: wouldReopen },
-          ],
+          bundles: [{ bundle: "vorlagen", open: 8, due: 3, selected: wouldReopen }],
           cap: 10,
           dry_run: args.dry_run === true,
           commits: [],
@@ -72,8 +63,7 @@ function open(admin: boolean, wouldReopen: number) {
   return { fake, changed, ran: () => ran };
 }
 
-const button = (name: string) =>
-  screen.getByRole("button", { name }) as HTMLButtonElement;
+const button = (name: string) => screen.getByRole("button", { name }) as HTMLButtonElement;
 
 describe("the review cycle in the settings", () => {
   it("an admin: preview first (writes nothing), then «run now»", async () => {
@@ -89,9 +79,7 @@ describe("the review cycle in the settings", () => {
     );
     expect(screen.getByText("vorlagen")).toBeTruthy();
     expect(ran()).toBe(false);
-    expect(fake.calls.find((c) => c.name === "run_review_cycle")?.args).toEqual(
-      { dry_run: true },
-    );
+    expect(fake.calls.find((c) => c.name === "run_review_cycle")?.args).toEqual({ dry_run: true });
 
     fireEvent.click(button("Jetzt laufen lassen"));
     await waitFor(() => expect(ran()).toBe(true));
@@ -109,9 +97,7 @@ describe("the review cycle in the settings", () => {
   it("someone who is no admin sees what it is, and that it is the admin's", async () => {
     const { fake } = open(false, 2);
     await screen.findByText("Rollierender Prüfzyklus");
-    expect(
-      screen.getByText("Nur für admin (Eintrag admins in schema/repo.md)."),
-    ).toBeTruthy();
+    expect(screen.getByText("Nur für admin (Eintrag admins in schema/repo.md).")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Vorschau" })).toBeNull();
     expect(fake.calls.some((c) => c.name === "run_review_cycle")).toBe(false);
   });

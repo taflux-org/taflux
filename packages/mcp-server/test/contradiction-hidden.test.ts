@@ -1,12 +1,11 @@
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { execFileSync } from "node:child_process";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { execFileSync } from "node:child_process";
 import type { Person } from "@taflux/knowledge-store";
-
-import { connectAs, copyKgiRepo } from "./helpers.js";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
+import { connectAs, copyKgiRepo } from "./helpers.js";
 
 /**
  * A contradiction whose other end lies in a bundle the asker may not read
@@ -76,10 +75,7 @@ describe("a contradiction from a bundle the asker may not read", () => {
     for (const [tool, args] of [
       ["confirm_section", { file: FILE, section_id: SECTION, seen_classification: "internal" }],
       // «Save + Mark reviewed», the same rule (write-section.ts).
-      [
-        "write_section",
-        { file: FILE, section_id: SECTION, body: "Fluchtwege höchstens 35 m.", confirm: true },
-      ],
+      ["write_section", { file: FILE, section_id: SECTION, body: "Fluchtwege höchstens 35 m.", confirm: true }],
     ] as const) {
       const r = await as(thomas, tool, args);
       expect(r.isError, tool).toBe(true);

@@ -1,19 +1,19 @@
-import { parseDocument as parseYamlDoc } from "yaml";
-import {
-  normalizeIds,
-  listSections,
-  getSection,
-  noteStateOf,
-  deleteSection as libDeleteSection,
-  WriteRuleError,
-  SectionNotFoundError,
-  type FileSystemPort,
-  type GitPort,
-  type GitAuthor,
-  type Actor,
-} from "@taflux/knowledge-store";
-import { loadBundleMap } from "../bundle-registry.js";
 import type { IndexPort } from "@taflux/knowledge-store";
+import {
+  type Actor,
+  type FileSystemPort,
+  type GitAuthor,
+  type GitPort,
+  getSection,
+  deleteSection as libDeleteSection,
+  listSections,
+  normalizeIds,
+  noteStateOf,
+  SectionNotFoundError,
+  WriteRuleError,
+} from "@taflux/knowledge-store";
+import { parseDocument as parseYamlDoc } from "yaml";
+import { loadBundleMap } from "../bundle-registry.js";
 import { parseForWrite } from "./notes.js";
 import { finalizeWrite, loadVocabulary } from "./write-path.js";
 
@@ -37,11 +37,7 @@ export function factsPathFor(mdPath: string): string {
  * a mapping is refused rather than rewritten: deleting the section must not
  * guess what to keep of a format nobody has fixed yet.
  */
-export function factsWithout(
-  text: string | null,
-  sectionId: string,
-  file: string,
-): string | null {
+export function factsWithout(text: string | null, sectionId: string, file: string): string | null {
   if (text === null) return null;
   const doc = parseYamlDoc(text);
   const value = doc.toJS() as unknown;
@@ -91,18 +87,10 @@ export async function deleteSectionOp(
   const note = noteStateOf(doc);
 
   // Throws ReferenceError_ with the referrers if anything points here.
-  const { doc: nextDoc, note: nextNote } = libDeleteSection(
-    doc,
-    note,
-    args.section_id,
-  );
+  const { doc: nextDoc, note: nextNote } = libDeleteSection(doc, note, args.section_id);
 
   const factsPath = factsPathFor(args.file);
-  const facts = factsWithout(
-    await fs.readFile(factsPath),
-    args.section_id,
-    factsPath,
-  );
+  const facts = factsWithout(await fs.readFile(factsPath), args.section_id, factsPath);
 
   const { commit } = await finalizeWrite(
     fs,
@@ -117,7 +105,6 @@ export async function deleteSectionOp(
     bundles,
     { actor, previous: note },
   );
-
 
   return {
     file: args.file,

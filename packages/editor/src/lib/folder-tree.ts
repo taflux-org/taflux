@@ -29,8 +29,7 @@ export interface TreeNode {
 
 export const INBOX_FOLDER = "inbox";
 
-export const dirOf = (path: string): string =>
-  path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "";
+export const dirOf = (path: string): string => (path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "");
 const nameOf = (path: string): string => path.slice(path.lastIndexOf("/") + 1);
 const within = (ancestor: string, path: string): boolean =>
   ancestor === "" || path === ancestor || path.startsWith(`${ancestor}/`);
@@ -60,10 +59,7 @@ export function isInboxFolder(path: string, bundles: readonly TreeBundle[]): boo
  * (path "") stands at the top as a row of its own, not as the parent of
  * every other row.
  */
-export function buildTree(
-  bundles: readonly TreeBundle[],
-  plainFolders: readonly string[],
-): Map<string, TreeNode> {
+export function buildTree(bundles: readonly TreeBundle[], plainFolders: readonly string[]): Map<string, TreeNode> {
   const nodes = new Map<string, TreeNode>();
   for (const b of bundles) {
     nodes.set(b.path, {
@@ -126,8 +122,7 @@ export function buildTree(
 }
 
 /** A bundle without any note, in its folders or its inbox. */
-export const isEmptyBundle = (n: TreeNode): boolean =>
-  n.kind === "bundle" && n.bundle?.notes_in_subtree === 0;
+export const isEmptyBundle = (n: TreeNode): boolean => n.kind === "bundle" && n.bundle?.notes_in_subtree === 0;
 
 /**
  * The rows to show, in order. With a filter: every row whose name holds

@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import type { Server } from "node:http";
 
 import express from "express";
-import { SignJWT, exportJWK, generateKeyPair, type JWK } from "jose";
+import { exportJWK, generateKeyPair, type JWK, SignJWT } from "jose";
 
 /**
  * A minimal OpenID Connect provider for tests (docs/entwurf/anmeldung.md, Block 5):
@@ -55,10 +55,7 @@ export async function startFakeIdp(users: FakeUser[]): Promise<FakeIdp> {
     use: "sig",
   };
   const byId = new Map(users.map((u) => [u.sub, { ...u }]));
-  const codes = new Map<
-    string,
-    { sub: string; nonce?: string; redirect: string }
-  >();
+  const codes = new Map<string, { sub: string; nonce?: string; redirect: string }>();
   const refresh = new Map<string, string>();
   const access = new Map<string, string>();
   let current = users[0]?.sub ?? "";
@@ -112,10 +109,7 @@ export async function startFakeIdp(users: FakeUser[]): Promise<FakeIdp> {
       subject_types_supported: ["public"],
       id_token_signing_alg_values_supported: ["RS256"],
       code_challenge_methods_supported: ["S256"],
-      token_endpoint_auth_methods_supported: [
-        "client_secret_basic",
-        "client_secret_post",
-      ],
+      token_endpoint_auth_methods_supported: ["client_secret_basic", "client_secret_post"],
       scopes_supported: ["openid", "email", "profile", "groups"],
     });
   });
@@ -202,10 +196,7 @@ export async function startFakeIdp(users: FakeUser[]): Promise<FakeIdp> {
     accessToken: async (sub, aud, over = {}) => {
       const { key, expiresIn, ...claims } = over;
       const u = byId.get(sub);
-      const signWith =
-        key === "other"
-          ? (await generateKeyPair("RS256")).privateKey
-          : privateKey;
+      const signWith = key === "other" ? (await generateKeyPair("RS256")).privateKey : privateKey;
       return new SignJWT({
         name: u?.name,
         email: u?.email,

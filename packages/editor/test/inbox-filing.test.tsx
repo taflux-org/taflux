@@ -1,11 +1,5 @@
-import { describe, it, expect, afterEach } from "vitest";
-import {
-  render,
-  screen,
-  fireEvent,
-  waitFor,
-  cleanup,
-} from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 
 import { InboxFiling } from "../src/panels/InboxFiling.js";
 import { fakeAdapter } from "./helpers.js";
@@ -44,12 +38,7 @@ function box(opts: { refuse?: boolean; inbox?: unknown[] } = {}) {
       return {
         structuredContent: {
           bundles: BUNDLES,
-          plain_folders: [
-            "bundles",
-            "bundles/alpha/projekte",
-            "bundles/alpha/inbox",
-            "schema",
-          ],
+          plain_folders: ["bundles", "bundles/alpha/projekte", "bundles/alpha/inbox", "schema"],
         },
       };
     }
@@ -82,9 +71,7 @@ function box(opts: { refuse?: boolean; inbox?: unknown[] } = {}) {
       onToast={(m) => toasts.push(m)}
       // Asked from the server (Schritt 10, Stufe 4): a promise.
       previewOf={async (file) =>
-        file.endsWith("a.md")
-          ? { title: "Hinweis A", heading: "Kosten", text: "Ohne Beleg." }
-          : { title: null }
+        file.endsWith("a.md") ? { title: "Hinweis A", heading: "Kosten", text: "Ohne Beleg." } : { title: null }
       }
     />,
   );
@@ -105,21 +92,15 @@ describe("filing the inbox in a window", () => {
     expect((alpha as HTMLInputElement).checked).toBe(true);
     expect(screen.getByText("proposed")).toBeTruthy();
     // Who reads it there, and that the circle changes.
-    const foundation = screen
-      .getByRole("radio", { name: /bundles\/foundation/ })
-      .closest("label")!;
+    const foundation = screen.getByRole("radio", { name: /bundles\/foundation/ }).closest("label")!;
     expect(foundation.textContent).toContain("readable by everyone");
     expect(foundation.textContent).toContain("different readers");
     // Not offered: where it waits, and folders outside every bundle.
     expect(screen.queryByRole("radio", { name: /bundles\/inbox/ })).toBeNull();
     expect(screen.queryByRole("radio", { name: /schema/ })).toBeNull();
     // A folder inside a bundle, with that bundle's readers.
-    expect(
-      screen.getByRole("radio", { name: /bundles\/alpha\/projekte/ }),
-    ).toBeTruthy();
-    expect(
-      screen.getByRole("button", { name: "File into bundles/alpha" }),
-    ).toBeTruthy();
+    expect(screen.getByRole("radio", { name: /bundles\/alpha\/projekte/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "File into bundles/alpha" })).toBeTruthy();
   });
 
   it("a note in its bundle's own inbox: that bundle is offered, its inbox folder and unreadable bundles are not", async () => {
@@ -136,18 +117,14 @@ describe("filing the inbox in a window", () => {
       name: /^bundles\/alpha proposed/,
     });
     expect((alpha as HTMLInputElement).checked).toBe(true);
-    expect(
-      screen.queryByRole("radio", { name: /bundles\/alpha\/inbox/ }),
-    ).toBeNull();
+    expect(screen.queryByRole("radio", { name: /bundles\/alpha\/inbox/ })).toBeNull();
     expect(screen.queryByRole("radio", { name: /bundles\/geheim/ })).toBeNull();
     expect(screen.queryByRole("radio", { name: /bundles\/inbox/ })).toBeNull();
   });
 
   it("files in one click, then shows the next note, and closes after the last", async () => {
     const { calls, filed, closed, toasts } = box();
-    fireEvent.click(
-      await screen.findByRole("button", { name: "File into bundles/alpha" }),
-    );
+    fireEvent.click(await screen.findByRole("button", { name: "File into bundles/alpha" }));
     await screen.findByText("untitled");
     expect(calls.find((c) => c.name === "file_note")!.args).toEqual({
       from: "bundles/inbox/a.md",
@@ -159,9 +136,7 @@ describe("filing the inbox in a window", () => {
     const none = screen.getByRole("button", { name: "Choose a destination" });
     expect((none as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole("radio", { name: /bundles\/foundation/ }));
-    fireEvent.click(
-      screen.getByRole("button", { name: "File into bundles/foundation" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "File into bundles/foundation" }));
     await waitFor(() => expect(closed).toHaveLength(1));
   });
 
@@ -170,9 +145,7 @@ describe("filing the inbox in a window", () => {
     fireEvent.change(await screen.findByLabelText("Other destination folder"), {
       target: { value: "/bundles/alpha/neu/" },
     });
-    fireEvent.click(
-      screen.getByRole("button", { name: "File into bundles/alpha/neu" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "File into bundles/alpha/neu" }));
     await waitFor(() =>
       expect(calls.find((c) => c.name === "file_note")!.args).toEqual({
         from: "bundles/inbox/a.md",
@@ -183,12 +156,8 @@ describe("filing the inbox in a window", () => {
 
   it("says a refusal in the window and keeps the note", async () => {
     const { filed } = box({ refuse: true });
-    fireEvent.click(
-      await screen.findByRole("button", { name: "File into bundles/alpha" }),
-    );
-    expect((await screen.findByRole("alert")).textContent).toContain(
-      "referenced",
-    );
+    fireEvent.click(await screen.findByRole("button", { name: "File into bundles/alpha" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("referenced");
     expect(filed).toHaveLength(0);
     expect(screen.getByText("Hinweis A")).toBeTruthy();
   });
@@ -203,8 +172,6 @@ describe("filing the inbox in a window", () => {
 
   it("says when nothing waits", async () => {
     box({ inbox: [] });
-    expect(
-      await screen.findByText("The inbox is empty — everything is filed."),
-    ).toBeTruthy();
+    expect(await screen.findByText("The inbox is empty — everything is filed.")).toBeTruthy();
   });
 });

@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import { mark, runTimed } from "../src/timing.js";
 
@@ -38,7 +38,11 @@ describe("the timing log", () => {
     process.env.TAFLUX_TIMING = "set_relation";
     const lines: string[] = [];
     mark("outside");
-    await runTimed("read_note", async () => mark("x"), (l) => lines.push(l));
+    await runTimed(
+      "read_note",
+      async () => mark("x"),
+      (l) => lines.push(l),
+    );
     expect(lines).toEqual([]);
   });
 

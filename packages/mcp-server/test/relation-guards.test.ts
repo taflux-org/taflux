@@ -1,17 +1,16 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { execFile } from "node:child_process";
-import { promisify } from "node:util";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { BundleMap, type IndexPort, type Person } from "@taflux/knowledge-store";
-
-import { connectAs, copyKgiRepo, KGI_ALL } from "./helpers.js";
-import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
-import { assertScopeAdmits, scopeAdmits } from "../src/operations/relation-guards.js";
-import { proposeStaleness } from "../src/operations/create-section.js";
+import { promisify } from "node:util";
 import type { ReadableBundles } from "@taflux/knowledge-store";
+import { BundleMap, type IndexPort, type Person } from "@taflux/knowledge-store";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
 import { operationalNoticesFor, readOperationalNotices } from "../src/operational-notices.js";
+import { proposeStaleness } from "../src/operations/create-section.js";
+import { assertScopeAdmits, scopeAdmits } from "../src/operations/relation-guards.js";
+import { connectAs, copyKgiRepo, KGI_ALL } from "./helpers.js";
 
 const run = promisify(execFile);
 
@@ -100,8 +99,13 @@ describe("D3: the hint after create_section skips what the edge could not reach"
   const readable = { ids: ["bnd_00000b", "bnd_00000c"] } as unknown as ReadableBundles;
 
   it("names the most similar admitted section, and none when none is admitted", async () => {
-    const some = await proposeStaleness(index, "a/x.md", "sec-new001", "t", readable, async (file) =>
-      file !== "b/y.md",
+    const some = await proposeStaleness(
+      index,
+      "a/x.md",
+      "sec-new001",
+      "t",
+      readable,
+      async (file) => file !== "b/y.md",
     );
     expect(some?.candidate_section_id).toBe("sec-000002");
     const none = await proposeStaleness(index, "a/x.md", "sec-new001", "t", readable, async () => false);

@@ -4,15 +4,15 @@ import {
   acceptSuggestionsOp,
   getPolicyOp,
   listSuggestionsOp,
-  setPolicyOp,
-  settleSuggestionOp,
   type PolicyListChange,
   type SuggestionDeps,
+  setPolicyOp,
+  settleSuggestionOp,
 } from "../operations/edge-suggestions.js";
 import { AcceptRefused } from "../operations/relations.js";
 import { askerOf, type ToolContext } from "./context.js";
 import { noteRelatedMissing } from "./relations.js";
-import { ok, fail, safeIndex, type RegisterTool } from "./result.js";
+import { fail, ok, type RegisterTool, safeIndex } from "./result.js";
 
 /**
  * One audit line per bundle added to or removed from a list of the

@@ -1,26 +1,26 @@
 import {
-  normalizeIds,
-  getSection,
-  noteStateOf,
-  getSectionState,
-  upsertSectionState,
   appendProcessVerification,
-  reopenSection,
-  selectDue,
-  nowIso,
-  parseDocument,
-  SectionNotFoundError,
-  WriteRuleError,
+  type DueBundle,
   type FileSystemPort,
-  type GitPort,
   type GitAuthor,
+  type GitPort,
+  getSection,
+  getSectionState,
   type IndexPort,
   type NoteState,
+  normalizeIds,
+  noteStateOf,
+  nowIso,
   type ParsedDocument,
+  parseDocument,
   type ReopenReason,
-  type DueBundle,
+  reopenSection,
+  SectionNotFoundError,
   type SourceEntry,
+  selectDue,
+  upsertSectionState,
   type Vocabulary,
+  WriteRuleError,
 } from "@taflux/knowledge-store";
 import { loadBundleMap } from "../bundle-registry.js";
 import { directoryOf } from "../directory.js";
@@ -48,10 +48,7 @@ import { finalizeWrite, loadVocabulary } from "./write-path.js";
  * `generated.by`.
  */
 
-async function loadNote(
-  fs: FileSystemPort,
-  file: string,
-): Promise<{ doc: ParsedDocument; note: NoteState }> {
+async function loadNote(fs: FileSystemPort, file: string): Promise<{ doc: ParsedDocument; note: NoteState }> {
   const md = await fs.readFile(file);
   if (md === null) throw new SectionNotFoundError(file, "", []);
   const { doc } = normalizeIds(parseForWrite(md, file), file);
@@ -72,19 +69,12 @@ async function commitRun(
 ): Promise<string> {
   const vocab = await loadVocabulary(fs);
   const bundles = await loadBundleMap(fs);
-  const { commit } = await finalizeWrite(
-    fs,
-    git,
-    author,
-    vocab,
-    file,
-    doc,
-    next,
-    message,
-    [],
-    bundles,
-    { actor: "agent", previous, internalRun: true, generatedBy: by },
-  );
+  const { commit } = await finalizeWrite(fs, git, author, vocab, file, doc, next, message, [], bundles, {
+    actor: "agent",
+    previous,
+    internalRun: true,
+    generatedBy: by,
+  });
   return commit;
 }
 
@@ -213,9 +203,7 @@ export async function reviewCycleOp(
           all,
           dueCutoff(now, [
             ...(await store.ownReviewIntervals(all)),
-            ...[...vocab.types.values()].flatMap((t) =>
-              t.default_review_interval ? [t.default_review_interval] : [],
-            ),
+            ...[...vocab.types.values()].flatMap((t) => (t.default_review_interval ? [t.default_review_interval] : [])),
           ]),
         ),
       )
@@ -320,10 +308,10 @@ export async function attachSourceOp(
 ): Promise<{ commit: string }> {
   const { doc, note } = await loadNote(fs, args.file);
   if ((note.sources ?? []).some((s) => s.id === args.source.id)) {
-    throw new WriteRuleError(
-      `${args.file} already has a source "${args.source.id}"`,
-      { reason: "source_exists", params: { file: args.file, source: args.source.id } },
-    );
+    throw new WriteRuleError(`${args.file} already has a source "${args.source.id}"`, {
+      reason: "source_exists",
+      params: { file: args.file, source: args.source.id },
+    });
   }
   let next: NoteState = {
     ...note,

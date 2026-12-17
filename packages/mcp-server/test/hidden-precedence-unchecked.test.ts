@@ -1,12 +1,10 @@
-import { describe, it, expect, inject } from "vitest";
-
 import type { FileSystemPort, QueryHit } from "@taflux/knowledge-store";
 import { HashingEmbedder } from "@taflux/retrieval";
-
-import { makeSpaceIndexes } from "../src/tools.js";
+import { describe, expect, inject, it } from "vitest";
+import type { AuditPort } from "../src/audit.js";
 import { BundleFileSystem } from "../src/fs-adapter.js";
 import { IndexerClient } from "../src/indexer/client.js";
-import type { AuditPort } from "../src/audit.js";
+import { makeSpaceIndexes } from "../src/tools.js";
 
 /**
  * Hidden exceptions and contradictions (docs/entwurf/vorrang.md#tfx-b0d34e4): a comparison
@@ -60,13 +58,7 @@ const broken: FileSystemPort = {
 describe("hidden precedence that could not be compared", () => {
   it("in the endpoint's own comparison: not checked, and the log says so without naming a section", async () => {
     const audit = new MemoryAudit();
-    const spaces = makeSpaceIndexes(
-      broken,
-      new HashingEmbedder(64),
-      "cloud",
-      audit,
-      unreachable,
-    );
+    const spaces = makeSpaceIndexes(broken, new HashingEmbedder(64), "cloud", audit, unreachable);
 
     const r = await spaces.hiddenPrecedenceFor([HIT], {}, "d-1");
 

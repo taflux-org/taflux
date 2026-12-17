@@ -1,48 +1,48 @@
-import { inboxRoot } from "./inbox.js";
-import { assertNewFolderNames } from "./names.js";
-import { personIsAdmin } from "../roles.js";
 import {
-  type RuleScope,
-  assertReadersDeclared,
-  repoScopeWarnings,
-  repoRootBundleWarning,
-  bundleTreeFindings,
-  assertBundleTreeSound,
-  BUNDLES_DIR,
-  MANIFEST_FILENAME,
-  type TreeFinding,
-  EVERYONE,
-  normalizeBundlePath,
-  isWithinPath,
-  dirOf,
-  bundleIndexPathFor,
-  BundleMap,
-  WriteRuleError,
-  type FileSystemPort,
-  type GitPort,
-  type GitAuthor,
   type Actor,
-  type RoleRegistry,
-  type Person,
-  personEntry,
-  isPersonEntry,
-  PERSON_PREFIX,
-  REPO_CONFIG_PATH,
-  parseRepoConfig,
   AREA_UNUSED_DAYS_DEFAULT,
-  parseManifest,
-  serializeManifest,
-  manifestPathFor,
+  assertBundleTreeSound,
+  assertReadersDeclared,
+  BUNDLES_DIR,
+  BundleMap,
+  bundleIndexPathFor,
+  bundleTreeFindings,
+  dirOf,
   EDGE_SUGGESTIONS_PATH,
+  EVERYONE,
+  type FileSystemPort,
+  type GitAuthor,
+  type GitPort,
+  isPersonEntry,
+  isWithinPath,
+  MANIFEST_FILENAME,
+  manifestPathFor,
+  normalizeBundlePath,
+  PERSON_PREFIX,
+  type Person,
+  parseManifest,
+  parseRepoConfig,
+  personEntry,
+  REPO_CONFIG_PATH,
+  type RoleRegistry,
+  type RuleScope,
+  repoRootBundleWarning,
+  repoScopeWarnings,
+  serializeManifest,
+  type TreeFinding,
+  WriteRuleError,
 } from "@taflux/knowledge-store";
 import {
   loadBundleMap,
+  newBundleFiles,
   regenerateBundleIndexes,
   regenerateReferrerRegisters,
-  newBundleFiles,
 } from "../bundle-registry.js";
-import { isKnowledgeFile } from "./notes.js";
+import { personIsAdmin } from "../roles.js";
 import { policyExcluding } from "./edge-suggestions.js";
+import { inboxRoot } from "./inbox.js";
+import { assertNewFolderNames } from "./names.js";
+import { isKnowledgeFile } from "./notes.js";
 
 /** The last check of a bundle (ADR 0064), as list_bundles shows it to admins. */
 export interface BundleCheckShown {
@@ -143,9 +143,7 @@ export async function listBundlesOp(
   // Which bundles name confirmers of their own (the map resolves them).
   const declaredConfirmers = new Set<string>();
   for (const b of bundles.all()) {
-    const m = parseManifest(
-      await fs.readFile(manifestPathFor(b.path)),
-    );
+    const m = parseManifest(await fs.readFile(manifestPathFor(b.path)));
     if (m?.confirmers) declaredConfirmers.add(b.bundle_id);
   }
   const files = await fs.listFiles(".");
@@ -166,8 +164,7 @@ export async function listBundlesOp(
   // not what is inside one they may not read: no note counts, no folders.
   // Without sign-in there are no roles: as an admin.
   const admin = person ? await personIsAdmin(fs, person) : true;
-  const readable = (b: { bundle_id: string }): boolean =>
-    mayReadBundle(b.bundle_id);
+  const readable = (b: { bundle_id: string }): boolean => mayReadBundle(b.bundle_id);
   const listed = bundles.all().filter((b) => admin || readable(b));
   const listedPaths = new Set(listed.map((b) => b.path));
   /** A path lies in (or is) a bundle the asker may not read. */
@@ -195,14 +192,8 @@ export async function listBundlesOp(
       confirmers_declared: declaredConfirmers.has(b.bundle_id),
       four_eyes: b.four_eyes ?? false,
       scope: b.scope ?? "shared",
-      may_change: person
-        ? mayReadBundle(b.bundle_id) &&
-          bundles.personHasRole(b.path, "maintainer", person)
-        : true,
-      may_confirm: person
-        ? mayReadBundle(b.bundle_id) &&
-          bundles.personHasRole(b.path, "confirmer", person)
-        : false,
+      may_change: person ? mayReadBundle(b.bundle_id) && bundles.personHasRole(b.path, "maintainer", person) : true,
+      may_confirm: person ? mayReadBundle(b.bundle_id) && bundles.personHasRole(b.path, "confirmer", person) : false,
       my_area: mine !== null && b.readers.length === 1 && b.readers[0] === mine,
     };
   });
@@ -250,8 +241,7 @@ export async function listBundlesOp(
     const owner = bundles.bundleOf(`${d}/_`);
     if (owner) return true;
     return (
-      [...listedPaths].some((p) => isWithinPath(d, p)) ||
-      notes.some((n) => isWithinPath(d, n) && !bundles.bundleOf(n))
+      [...listedPaths].some((p) => isWithinPath(d, p)) || notes.some((n) => isWithinPath(d, n) && !bundles.bundleOf(n))
     );
   };
   return {
@@ -265,12 +255,7 @@ export async function listBundlesOp(
       : bundles.roles
           .names()
           .filter((g) =>
-            nodes.some(
-              (n) =>
-                n.readers.includes(g) ||
-                n.maintainers.includes(g) ||
-                n.confirmers.includes(g),
-            ),
+            nodes.some((n) => n.readers.includes(g) || n.maintainers.includes(g) || n.confirmers.includes(g)),
           ),
     warnings: findings.map((f) => f.message),
     findings,
@@ -331,10 +316,9 @@ export async function createBundleOp(
   }
   const ns = normalizeBundlePath(args.path);
   if (ns === "") {
-    throw new WriteRuleError(
-      `the bundle root is created by migration, not by this tool`,
-      { reason: "bundle_root_migration" },
-    );
+    throw new WriteRuleError(`the bundle root is created by migration, not by this tool`, {
+      reason: "bundle_root_migration",
+    });
   }
   const existing = await loadBundleMap(fs);
   if (existing.byPath(ns)) {
@@ -364,8 +348,7 @@ export async function createBundleOp(
         ? `The repository root cannot hold a bundle: move its manifest into a ` +
           `folder of its own with \`git mv\`, then run \`create_bundle\` to name ` +
           `it. (See the README, "Taking an existing tree into use".)`
-        : `Put it beside "${other}" instead; its notes can still point at ` +
-          `that bundle's material.`;
+        : `Put it beside "${other}" instead; its notes can still point at that bundle's material.`;
     throw new WriteRuleError(
       `"${ns}" would nest with the bundle at "${other}", and bundles do not ` +
         `nest: a directory is either a bundle or a container of bundles. ` +
@@ -401,14 +384,7 @@ export async function createBundleOp(
   assertReadersDeclared(ns, readers, existing.roles, args.own);
   // Roles (ADR 0014): a new bundle needs someone who may change it, or it
   // would be locked from the start.
-  assertRolesSound(
-    ns,
-    readers,
-    args.maintainers ?? [],
-    args.confirmers,
-    existing.roles,
-    args.own,
-  );
+  assertRolesSound(ns, readers, args.maintainers ?? [], args.confirmers, existing.roles, args.own);
   // The operator is not copied into the manifest; it lives once in
   // schema/repo.md so the copies cannot drift apart.
   const created = newBundleFiles(ns, existing, readers, {
@@ -430,10 +406,7 @@ export async function createBundleOp(
 
   // The new bundle must be in the map before generating its index, otherwise
   // its notes would be attributed to the parent.
-  const withNew = new BundleMap(
-    [...existing.all(), created.bundle],
-    existing.roles,
-  );
+  const withNew = new BundleMap([...existing.all(), created.bundle], existing.roles);
   // Bundles are flat, so no enclosing index changes.
   const generated = await regenerateBundleIndexes(fs, withNew, [ns], { git });
   for (const g of generated) await fs.writeFile(g.path, g.text);
@@ -460,9 +433,7 @@ export async function createBundleOp(
     ...(policyText !== null ? { edge_suggestions_excluded: true } : {}),
     // Readers are enforced by taflux, not by git; warn now if a clone of the
     // repository would expose this bundle more widely.
-    warnings: repoScopeWarnings(withNew.all(), withNew.roles).filter((w) =>
-      w.startsWith(`"${ns}"`),
-    ),
+    warnings: repoScopeWarnings(withNew.all(), withNew.roles).filter((w) => w.startsWith(`"${ns}"`)),
   };
 }
 
@@ -497,9 +468,7 @@ export function areaFolderOf(personId: string): string {
 /** The area of this person, if she has one: the bundle only she reads. */
 export function areaOf(map: BundleMap, person: Pick<Person, "id">) {
   const entry = personEntry(person);
-  return map
-    .all()
-    .find((b) => b.readers.length === 1 && b.readers[0] === entry);
+  return map.all().find((b) => b.readers.length === 1 && b.readers[0] === entry);
 }
 
 /**
@@ -517,10 +486,9 @@ export async function createMyAreaOp(
   person: Person | undefined,
 ): Promise<MyAreaResult> {
   if (actor !== "human" || !person) {
-    throw new WriteRuleError(
-      `«My area» is made by a signed-in person for herself, not by an agent`,
-      { reason: "area_needs_person" },
-    );
+    throw new WriteRuleError(`«My area» is made by a signed-in person for herself, not by an agent`, {
+      reason: "area_needs_person",
+    });
   }
   const map = await loadBundleMap(fs);
   const had = areaOf(map, person);
@@ -533,10 +501,10 @@ export async function createMyAreaOp(
   const folder = areaFolderOf(person.id);
   const path = `${AREAS_DIR}/${folder || "-"}`;
   if (!folder || map.byPath(path)) {
-    throw new WriteRuleError(
-      `"${path}" cannot be your area: the name is taken or empty`,
-      { reason: "area_folder_taken", params: { path } },
-    );
+    throw new WriteRuleError(`"${path}" cannot be your area: the name is taken or empty`, {
+      reason: "area_folder_taken",
+      params: { path },
+    });
   }
   const entry = personEntry(person);
   const made = await createBundleOp(fs, git, author, actor, {
@@ -586,9 +554,7 @@ export async function listUnusedAreasOp(
   now: Date = new Date(),
 ): Promise<UnusedAreasResult> {
   const map = await loadBundleMap(fs);
-  const threshold =
-    parseRepoConfig(await fs.readFile(REPO_CONFIG_PATH)).area_unused_days ??
-    AREA_UNUSED_DAYS_DEFAULT;
+  const threshold = parseRepoConfig(await fs.readFile(REPO_CONFIG_PATH)).area_unused_days ?? AREA_UNUSED_DAYS_DEFAULT;
   const seen = lastSignIns ? await lastSignIns() : undefined;
   const areas = map
     .all()
@@ -599,9 +565,7 @@ export async function listUnusedAreasOp(
     // biome-ignore lint/style/noNonNullAssertion: areas keeps only bundles with exactly one reader.
     const personId = b.readers[0]!.slice(PERSON_PREFIX.length);
     const at = seen?.get(personId);
-    const days = at
-      ? Math.floor((now.getTime() - at.getTime()) / 86_400_000)
-      : null;
+    const days = at ? Math.floor((now.getTime() - at.getTime()) / 86_400_000) : null;
     if (days !== null && days < threshold) continue;
     out.push({
       path: b.path,
@@ -612,9 +576,7 @@ export async function listUnusedAreasOp(
     });
   }
   out.sort(
-    (a, b) =>
-      (b.days ?? Number.MAX_SAFE_INTEGER) - (a.days ?? Number.MAX_SAFE_INTEGER) ||
-      a.path.localeCompare(b.path),
+    (a, b) => (b.days ?? Number.MAX_SAFE_INTEGER) - (a.days ?? Number.MAX_SAFE_INTEGER) || a.path.localeCompare(b.path),
   );
   return {
     threshold_days: threshold,
@@ -721,8 +683,7 @@ export function assertRolesSound(
     for (const g of groups) {
       if (g !== EVERYONE && !roles.has(g) && g !== own) {
         throw new WriteRuleError(
-          `${role}s: the group "${g}" is not declared, and an undeclared ` +
-            `group contains nobody. Declare it first.`,
+          `${role}s: the group "${g}" is not declared, and an undeclared group contains nobody. Declare it first.`,
           { reason: "group_undeclared", params: { group: String(g) } },
         );
       }
@@ -784,8 +745,7 @@ export async function setBundleRolesOp(
 ): Promise<SetBundleRolesResult> {
   if (actor !== "human") {
     throw new WriteRuleError(
-      `who may read, change and confirm in a bundle is a governance decision ` +
-        `and belongs to a human`,
+      `who may read, change and confirm in a bundle is a governance decision ` + `and belongs to a human`,
       { reason: "bundle_create_human_only" },
     );
   }
@@ -810,11 +770,7 @@ export async function setBundleRolesOp(
   const readers = args.readers ?? current.readers;
   const maintainers = args.maintainers ?? current.maintainers ?? [];
   const confirmers =
-    args.confirmers === undefined
-      ? current.confirmers
-      : args.confirmers.length === 0
-        ? undefined
-        : args.confirmers;
+    args.confirmers === undefined ? current.confirmers : args.confirmers.length === 0 ? undefined : args.confirmers;
   const four_eyes = args.four_eyes ?? current.four_eyes ?? false;
   const scope = args.scope ?? current.scope ?? "shared";
 
@@ -848,11 +804,7 @@ export async function setBundleRolesOp(
     };
   }
   await fs.writeFile(manifestPath, text);
-  const commit = await git.commit(
-    [manifestPath],
-    `taflux: set_bundle_roles ${path}`,
-    author,
-  );
+  const commit = await git.commit([manifestPath], `taflux: set_bundle_roles ${path}`, author);
   return {
     path,
     readers,

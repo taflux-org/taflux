@@ -1,13 +1,6 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
-
-import {
-  AUTH_MD,
-  AUTH_TIMEOUT,
-  connectAs,
-  makeBundle,
-  type Bundle,
-} from "./helpers.js";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { testIndexHarness } from "../src/indexer/test-harness.js";
+import { AUTH_MD, AUTH_TIMEOUT, type Bundle, connectAs, makeBundle } from "./helpers.js";
 
 /**
  * Commits of other processes reach the search through the index service,
@@ -41,19 +34,14 @@ afterEach(async () => {
   await bundle.cleanup();
 });
 
-async function found(
-  client: Awaited<ReturnType<typeof connectAs>>["client"],
-  query: string,
-): Promise<string[]> {
+async function found(client: Awaited<ReturnType<typeof connectAs>>["client"], query: string): Promise<string[]> {
   const r = (await client.callTool({
     name: "search_knowledge",
     arguments: { query, limit: 20 },
   })) as {
     structuredContent?: { hits?: { body?: string; title: string }[] };
   };
-  return (r.structuredContent?.hits ?? []).map(
-    (h) => `${h.title} ${h.body ?? ""}`,
-  );
+  return (r.structuredContent?.hits ?? []).map((h) => `${h.title} ${h.body ?? ""}`);
 }
 
 /** What the index service does every 10 s on its own. */
@@ -69,10 +57,7 @@ describe("commits of other processes reach the search through the index service"
     const a = await connectAs(bundle.root, "human");
     expect((await found(a.client, WORD)).join()).not.toContain(WORD);
 
-    await bundle.write(
-      NOTE,
-      AUTH_MD.replace(AUTH_TIMEOUT, `The client timeout is 30 seconds. ${WORD}.`),
-    );
+    await bundle.write(NOTE, AUTH_MD.replace(AUTH_TIMEOUT, `The client timeout is 30 seconds. ${WORD}.`));
     await bundle.git(["commit", "-q", "-am", "elsewhere"]);
 
     // The endpoint does not ask git: the old text until the service reads.
@@ -84,20 +69,14 @@ describe("commits of other processes reach the search through the index service"
 
   it("a note deleted elsewhere is gone after the service's next check", async () => {
     const a = await connectAs(bundle.root, "human");
-    expect((await found(a.client, "client timeout")).join()).toContain(
-      "timeout",
-    );
+    expect((await found(a.client, "client timeout")).join()).toContain("timeout");
 
     await bundle.git(["rm", "-q", NOTE]);
     await bundle.git(["commit", "-q", "-m", "deleted elsewhere"]);
-    expect((await found(a.client, "client timeout")).join()).toContain(
-      "timeout",
-    );
+    expect((await found(a.client, "client timeout")).join()).toContain("timeout");
     await serviceChecks(bundle.root);
 
-    expect((await found(a.client, "client timeout")).join()).not.toContain(
-      "timeout",
-    );
+    expect((await found(a.client, "client timeout")).join()).not.toContain("timeout");
     await a.close();
   });
 });

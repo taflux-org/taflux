@@ -1,17 +1,17 @@
 import {
-  TafluxError,
-  WriteRuleError,
-  canonicalizeTerm,
-  setTermFieldInVocabularyMarkdown,
   type Actor,
+  canonicalizeTerm,
   type FileSystemPort,
   type GitAuthor,
   type GitPort,
   type IndexPort,
+  setTermFieldInVocabularyMarkdown,
+  TafluxError,
   type Vocabulary,
+  WriteRuleError,
 } from "@taflux/knowledge-store";
-import { SCHEMA_VOCAB_PATH, loadVocabulary } from "./write-path.js";
 import { reviewCycleOp } from "./runs.js";
+import { loadVocabulary, SCHEMA_VOCAB_PATH } from "./write-path.js";
 
 /**
  * The review interval of each type (ADR 0081): `default_review_interval`

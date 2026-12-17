@@ -1,35 +1,29 @@
 #!/usr/bin/env node
-import { mkdir, writeFile, rm } from "node:fs/promises";
+import { mkdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 
 import {
-  exportBundleToOkf,
-  serializeOkfVersion,
-  parseDocument,
-  OKF_VERSION,
   bundleIndexPathFor,
-  generateBundleIndex,
-  notesOfBundle,
-  hasTrustSpace,
-  resolveTrustSpace,
-  noteStateOf,
-  refOfEdge,
-  nowIso,
   type ExportedFile,
+  exportBundleToOkf,
+  generateBundleIndex,
+  hasTrustSpace,
+  noteStateOf,
+  notesOfBundle,
+  nowIso,
+  OKF_VERSION,
+  parseDocument,
+  refOfEdge,
+  resolveTrustSpace,
+  serializeOkfVersion,
 } from "@taflux/knowledge-store";
-
+import { FileAuditLog } from "../audit.js";
+import { descriptionOfMarkdown, isKnowledgePath, loadBundleMap, titleOfMarkdown } from "../bundle-registry.js";
 import { BundleFileSystem } from "../fs-adapter.js";
-import {
-  loadBundleMap,
-  isKnowledgePath,
-  titleOfMarkdown,
-  descriptionOfMarkdown,
-} from "../bundle-registry.js";
-import { inboxRoot, isInboxFile } from "../operations.js";
+import { holdingConfirmations, holdingExceptions } from "../operations/exceptions.js";
 import { loadTrustSpaces } from "../operations/search-index.js";
 import { loadVocabulary } from "../operations/write-path.js";
-import { FileAuditLog } from "../audit.js";
-import { holdingConfirmations, holdingExceptions } from "../operations/exceptions.js";
+import { inboxRoot, isInboxFile } from "../operations.js";
 
 /**
  * `taflux export` (also `taflux-export`): writes one bundle out as OKF v0.2.
@@ -82,11 +76,7 @@ function parseArgs(argv: string[]): Args | null {
     else if (a === "--plain") out.plain = true;
     else if (a === "-h" || a === "--help") return null;
   }
-  if (
-    out.out === undefined ||
-    out.bundle === undefined ||
-    out.space === undefined
-  ) {
+  if (out.out === undefined || out.bundle === undefined || out.space === undefined) {
     return null;
   }
   return out as Args;
@@ -142,8 +132,7 @@ export async function main(argv: string[]): Promise<number> {
   const policy = await loadTrustSpaces(fs);
   if (!hasTrustSpace(policy, args.space)) {
     process.stderr.write(
-      `"${args.space}" is not a trust space. Known: ` +
-        `${policy.spaces.map((s) => s.name).join(", ")}\n`,
+      `"${args.space}" is not a trust space. Known: ` + `${policy.spaces.map((s) => s.name).join(", ")}\n`,
     );
     return 2;
   }
@@ -217,10 +206,7 @@ export async function main(argv: string[]): Promise<number> {
     }
 
     if (skippedInbox > 0) {
-      warnings.push(
-        `${bundle.path || "(root)"}: skipped ${skippedInbox} note(s) in its ` +
-          `inbox: they are not filed yet`,
-      );
+      warnings.push(`${bundle.path || "(root)"}: skipped ${skippedInbox} note(s) in its inbox: they are not filed yet`);
     }
 
     // ADR 0047: which exceptions across bundles hold now; only those
@@ -235,15 +221,11 @@ export async function main(argv: string[]): Promise<number> {
       space,
       vocab,
       plain: args.plain,
-      exceptionHolds: (file, sectionId, edge) =>
-        holding.has(`${file}#${sectionId}|${edge.type}|${edge.to}`),
-      confirmationHolds: (file, sectionId, edge) =>
-        confirmed.has(`${file}#${sectionId}|${edge.type}|${edge.to}`),
+      exceptionHolds: (file, sectionId, edge) => holding.has(`${file}#${sectionId}|${edge.type}|${edge.to}`),
+      confirmationHolds: (file, sectionId, edge) => confirmed.has(`${file}#${sectionId}|${edge.type}|${edge.to}`),
     });
     omittedFiles += result.omitted.length;
-    warnings.push(
-      ...result.warnings.map((w) => `${bundle.path || "(root)"}: ${w}`),
-    );
+    warnings.push(...result.warnings.map((w) => `${bundle.path || "(root)"}: ${w}`));
     for (const o of result.omitted) {
       warnings.push(`${o.file}: omitted — ${o.reason}`);
     }
@@ -258,8 +240,8 @@ export async function main(argv: string[]): Promise<number> {
           file: bundle.path ? `${bundle.path}/${f.file}` : f.file,
           title: titleOfMarkdown(f.file, f.markdown),
           ...(descriptionOfMarkdown(f.markdown)
-            // biome-ignore lint/style/noNonNullAssertion: descriptionOfMarkdown depends on the text only; the same call just before returned a value.
-            ? { description: descriptionOfMarkdown(f.markdown)! }
+            ? // biome-ignore lint/style/noNonNullAssertion: descriptionOfMarkdown depends on the text only; the same call just before returned a value.
+              { description: descriptionOfMarkdown(f.markdown)! }
             : {}),
         })),
         [bundle],
@@ -272,10 +254,7 @@ export async function main(argv: string[]): Promise<number> {
     await mkdir(dir, { recursive: true });
     await writeFile(
       join(dir, "index.md"),
-      index.markdown.replace(
-        /^---\n[\s\S]*?\n---/,
-        `---\n${serializeOkfVersion(OKF_VERSION)}\n---`,
-      ),
+      index.markdown.replace(/^---\n[\s\S]*?\n---/, `---\n${serializeOkfVersion(OKF_VERSION)}\n---`),
       "utf8",
     );
     written += result.files.length;
@@ -307,8 +286,7 @@ export async function main(argv: string[]): Promise<number> {
   }
 
   process.stdout.write(
-    `Exported ${written} concept(s) from "${target.path || "(repo root)"}" ` +
-      `for space "${space.name}" to ${out}\n`,
+    `Exported ${written} concept(s) from "${target.path || "(repo root)"}" ` + `for space "${space.name}" to ${out}\n`,
   );
   for (const w of warnings) process.stdout.write(`  warning: ${w}\n`);
   return 0;

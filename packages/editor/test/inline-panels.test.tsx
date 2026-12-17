@@ -1,17 +1,10 @@
-import { describe, it, expect, afterEach } from "vitest";
-import {
-  render,
-  screen,
-  fireEvent,
-  waitFor,
-  within,
-  cleanup,
-} from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
+import { afterEach, describe, expect, it } from "vitest";
+import { useInlinePanel } from "../src/lib/ui/useInlinePanel.js";
 import { MoveNote } from "../src/panels/MoveNote.js";
 import { NotePanel } from "../src/panels/NotePanel.js";
 import { VocabularyPanel } from "../src/panels/VocabularyPanel.js";
-import { useInlinePanel } from "../src/lib/ui/useInlinePanel.js";
 import { fakeAdapter, setupUser } from "./helpers.js";
 
 afterEach(() => cleanup());
@@ -29,50 +22,28 @@ describe("an inline box is a named group, not a dialog", () => {
   // dialog of the same name. The boxes elsewhere (settings) stay inline.
   it("MoveNote's box: a named group inside a modal window of the same name", async () => {
     const { adapter } = fakeAdapter(() => ({ structuredContent: {} }));
-    render(
-      <MoveNote
-        adapter={adapter}
-        file="a.md"
-        onMoved={() => {}}
-        onToast={() => {}}
-      />,
-    );
+    render(<MoveNote adapter={adapter} file="a.md" onMoved={() => {}} onToast={() => {}} />);
     fireEvent.click(screen.getByText("Move…"));
     const dialog = await screen.findByRole("dialog", {
       name: "Move this note",
     });
     expect(dialog.getAttribute("aria-modal")).toBe("true");
-    expect(
-      within(dialog).getByRole("group", { name: "Move this note" }),
-    ).toBeTruthy();
+    expect(within(dialog).getByRole("group", { name: "Move this note" })).toBeTruthy();
   });
 });
 
 describe("focus in, Escape out, focus back", () => {
   it("MoveNote: the field gets focus; Escape closes; focus is back on «Move…»", async () => {
     const { adapter } = fakeAdapter(() => ({ structuredContent: {} }));
-    render(
-      <MoveNote
-        adapter={adapter}
-        file="a.md"
-        onMoved={() => {}}
-        onToast={() => {}}
-      />,
-    );
+    render(<MoveNote adapter={adapter} file="a.md" onMoved={() => {}} onToast={() => {}} />);
     const user = setupUser();
     await user.click(screen.getByText("Move…"));
     const field = await screen.findByLabelText("Destination folder");
     await waitFor(() => expect(document.activeElement).toBe(field));
     await user.keyboard("{Escape}");
-    await waitFor(() =>
-      expect(
-        screen.queryByRole("dialog", { name: "Move this note" }),
-      ).toBeNull(),
-    );
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Move this note" })).toBeNull());
     // The box replaced the button; focus finds the button rendered anew.
-    await waitFor(() =>
-      expect(document.activeElement).toBe(screen.getByText("Move…")),
-    );
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByText("Move…")));
   });
 
   it("MoveNote: with the list open, Escape closes the list and keeps the box", async () => {
@@ -81,19 +52,10 @@ describe("focus in, Escape out, focus back", () => {
         ? { structuredContent: { bundles: [], plain_folders: ["steuern"] } }
         : { structuredContent: {} },
     );
-    render(
-      <MoveNote
-        adapter={adapter}
-        file="a.md"
-        onMoved={() => {}}
-        onToast={() => {}}
-      />,
-    );
+    render(<MoveNote adapter={adapter} file="a.md" onMoved={() => {}} onToast={() => {}} />);
     const user = setupUser();
     await user.click(screen.getByText("Move…"));
-    await waitFor(() =>
-      expect(calls.some((c) => c.name === "list_bundles")).toBe(true),
-    );
+    await waitFor(() => expect(calls.some((c) => c.name === "list_bundles")).toBe(true));
     await user.type(await screen.findByLabelText("Destination folder"), "st");
     await screen.findByRole("listbox");
     await user.keyboard("{Escape}");
@@ -103,20 +65,11 @@ describe("focus in, Escape out, focus back", () => {
 
   it("MoveNote: Cancel also brings focus back", async () => {
     const { adapter } = fakeAdapter(() => ({ structuredContent: {} }));
-    render(
-      <MoveNote
-        adapter={adapter}
-        file="a.md"
-        onMoved={() => {}}
-        onToast={() => {}}
-      />,
-    );
+    render(<MoveNote adapter={adapter} file="a.md" onMoved={() => {}} onToast={() => {}} />);
     const user = setupUser();
     await user.click(screen.getByText("Move…"));
     await user.click(await screen.findByText("Cancel"));
-    await waitFor(() =>
-      expect(document.activeElement).toBe(screen.getByText("Move…")),
-    );
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByText("Move…")));
   });
 
   it("deleting a section: the question starts on «Keep it», Escape keeps it", async () => {
@@ -149,17 +102,11 @@ describe("focus in, Escape out, focus back", () => {
     const question = screen.getByRole("group", {
       name: "Delete this section?",
     });
-    await waitFor(() =>
-      expect(document.activeElement).toBe(screen.getByText("Keep it")),
-    );
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByText("Keep it")));
     fireEvent.keyDown(document.activeElement!, { key: "Escape" });
     expect(question.isConnected).toBe(false);
     expect(calls.some((c) => c.name === "delete_section")).toBe(false);
-    await waitFor(() =>
-      expect(document.activeElement).toBe(
-        screen.getByLabelText("More actions"),
-      ),
-    );
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("More actions")));
   });
 
   it("vocabulary rename: field focused, Escape closes, focus back on «rename…»", async () => {
@@ -167,27 +114,17 @@ describe("focus in, Escape out, focus back", () => {
       name === "list_vocabulary"
         ? {
             structuredContent: {
-              terms: [
-                { kind: "type", term: "guideline", synonyms: [], usage: 1 },
-              ],
+              terms: [{ kind: "type", term: "guideline", synonyms: [], usage: 1 }],
             },
           }
         : { structuredContent: {} },
     );
-    render(
-      <VocabularyPanel
-        adapter={adapter}
-        onToast={() => {}}
-        onMutated={() => {}}
-      />,
-    );
+    render(<VocabularyPanel adapter={adapter} onToast={() => {}} onMutated={() => {}} />);
     const user = setupUser();
     const renameBtn = await screen.findByText("rename…");
     await user.click(renameBtn);
     const box = screen.getByRole("group", { name: "Rename the term" });
-    await waitFor(() =>
-      expect(box.contains(document.activeElement)).toBe(true),
-    );
+    await waitFor(() => expect(box.contains(document.activeElement)).toBe(true));
     expect(document.activeElement?.tagName).toBe("INPUT");
     await user.keyboard("{Escape}");
     expect(box.isConnected).toBe(false);
@@ -201,13 +138,17 @@ describe("the hook does not fight the person", () => {
     const panel = useInlinePanel({ open, onClose: () => setOpen(false) });
     return (
       <div>
-        <button type="button" onClick={() => setOpen(true)}>open</button>
+        <button type="button" onClick={() => setOpen(true)}>
+          open
+        </button>
         <input aria-label="elsewhere" />
         {open && (
           // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread.
           <div aria-label="box" {...panel}>
             <input aria-label="inside" />
-            <button type="button" onClick={() => setOpen(false)}>done</button>
+            <button type="button" onClick={() => setOpen(false)}>
+              done
+            </button>
           </div>
         )}
       </div>
@@ -218,9 +159,7 @@ describe("the hook does not fight the person", () => {
     render(<Harness />);
     const user = setupUser();
     await user.click(screen.getByText("open"));
-    await waitFor(() =>
-      expect(document.activeElement).toBe(screen.getByLabelText("inside")),
-    );
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("inside")));
     // Focus moves on to another field; then the box closes from outside.
     await user.click(screen.getByLabelText("elsewhere"));
     fireEvent.click(screen.getByText("done"));
@@ -272,24 +211,18 @@ describe("the hook does not fight the person", () => {
     const first = render(<Lingering />);
     const user = setupUser();
     await user.click(screen.getByText("open"));
-    await waitFor(() =>
-      expect(document.activeElement).toBe(screen.getByLabelText("inside")),
-    );
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("inside")));
     screen.getByLabelText("inside").focus();
     fireEvent.click(screen.getByText("done"));
     await waitFor(() => expect(screen.queryByLabelText("box")).toBeNull());
-    await waitFor(() =>
-      expect(document.activeElement).toBe(screen.getByText("open")),
-    );
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByText("open")));
     first.unmount();
 
     // The protecting side: the person acts in the meantime, so the lost
     // focus is theirs and stays where it fell.
     render(<Lingering />);
     await user.click(screen.getByText("open"));
-    await waitFor(() =>
-      expect(document.activeElement).toBe(screen.getByLabelText("inside")),
-    );
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("inside")));
     fireEvent.click(screen.getByText("done"));
     fireEvent.keyDown(document.body, { key: "Shift" });
     await waitFor(() => expect(screen.queryByLabelText("box")).toBeNull());
@@ -302,9 +235,7 @@ describe("the hook does not fight the person", () => {
     const user = setupUser();
     await user.click(screen.getByText("open"));
     const box = screen.getByRole("group", { name: "box" });
-    await waitFor(() =>
-      expect(box.contains(document.activeElement)).toBe(true),
-    );
+    await waitFor(() => expect(box.contains(document.activeElement)).toBe(true));
     await user.tab();
     await user.tab();
     expect(box.contains(document.activeElement)).toBe(false);

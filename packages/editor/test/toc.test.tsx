@@ -1,15 +1,8 @@
-import { describe, it, expect, afterEach } from "vitest";
-import {
-  render,
-  screen,
-  fireEvent,
-  waitFor,
-  cleanup,
-  within,
-} from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 import { App } from "../src/App.js";
-import { searchBox } from "./helpers.js";
 import type { Adapter } from "../src/lib/adapter.js";
+import { searchBox } from "./helpers.js";
 import { withFindSections } from "./support/reference-lists.js";
 
 afterEach(() => {
@@ -134,9 +127,7 @@ async function takeReisen(): Promise<void> {
   );
   // In work only once the guard let it through: wait, so the outline opens
   // on the settled page.
-  await waitFor(() =>
-    expect(document.querySelector("#sec-card-sec-aa0002.focus")).not.toBeNull(),
-  );
+  await waitFor(() => expect(document.querySelector("#sec-card-sec-aa0002.focus")).not.toBeNull());
   // The pen puts the cursor into the text, a moment later.
   await waitFor(() =>
     expect(
@@ -166,9 +157,7 @@ describe("§4.5: the table of contents", () => {
     const one = { ...NOTE, sections: NOTE.sections.slice(1, 2) };
     const single: Adapter = {
       callTool: async (name, args) =>
-        name === "read_note"
-          ? { content: [], structuredContent: one as never }
-          : adapter.callTool(name, args),
+        name === "read_note" ? { content: [], structuredContent: one as never } : adapter.callTool(name, args),
     };
     render(<App adapter={withFindSections(single)} initialLocale="en-US" />);
     await screen.findByTestId("inbox-line");
@@ -177,9 +166,7 @@ describe("§4.5: the table of contents", () => {
     fireEvent.keyDown(searchBox(), { key: "Enter" });
     await waitFor(() => expect(document.querySelectorAll(".rlist .rrow h4")).toHaveLength(1));
     fireEvent.click(document.querySelector(".rlist .rrow h4")!);
-    await waitFor(() =>
-      expect(document.querySelector("#sec-card-sec-aa0002")).not.toBeNull(),
-    );
+    await waitFor(() => expect(document.querySelector("#sec-card-sec-aa0002")).not.toBeNull());
     expect(screen.queryByRole("button", { name: /^Outline/ })).toBeNull();
     expect(document.querySelector(".toc-side")).toBeNull();
   });
@@ -190,12 +177,7 @@ describe("§4.5: the table of contents", () => {
     fireEvent.click(tocButton());
     expect(toc()).not.toBeNull();
     expect(tocButton().getAttribute("aria-expanded")).toBe("true");
-    expect(rows().map((r) => r.querySelector(".t")!.textContent)).toEqual([
-      "Spesen",
-      "Reisen",
-      "Bahn",
-      "Essen",
-    ]);
+    expect(rows().map((r) => r.querySelector(".t")!.textContent)).toEqual(["Spesen", "Reisen", "Bahn", "Essen"]);
     const indent = rows().map((r) => parseInt(r.style.paddingLeft, 10));
     expect(indent[0]).toBeLessThan(indent[1]!);
     expect(indent[1]).toBeLessThan(indent[2]!);
@@ -233,12 +215,8 @@ describe("§4.5: the table of contents", () => {
     fireEvent.click(tocButton());
     fireEvent.click(rows()[3]!);
     expect(toc()).toBeNull();
-    expect(document.querySelector("#sec-card-sec-aa0004")!.className).toContain(
-      "hitflash",
-    );
-    expect(document.querySelector("#sec-card-sec-aa0002")!.className).toContain(
-      "focus",
-    );
+    expect(document.querySelector("#sec-card-sec-aa0004")!.className).toContain("hitflash");
+    expect(document.querySelector("#sec-card-sec-aa0002")!.className).toContain("focus");
     expect(window.location.hash).toBe("#/note/sec-aa0002");
     expect(window.history.length).toBe(length);
   });

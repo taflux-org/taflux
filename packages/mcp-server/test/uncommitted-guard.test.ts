@@ -1,8 +1,8 @@
-import { describe, it, expect, afterEach } from "vitest";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
 
-import { connectAs, makeBundle, noteText, type Bundle, copyKgiRepo, KGI_ALL } from "./helpers.js";
+import { type Bundle, connectAs, copyKgiRepo, KGI_ALL, makeBundle, noteText } from "./helpers.js";
 
 /**
  * A file changed past taflux and not committed. taflux must not commit

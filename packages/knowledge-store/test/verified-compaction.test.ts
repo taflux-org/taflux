@@ -1,10 +1,5 @@
-import { describe, it, expect } from "vitest";
-import {
-  compactVerified,
-  compactNoteVerified,
-  NEWEST_HUMAN_KEPT,
-  type VerifiedEntry,
-} from "../src/index.js";
+import { describe, expect, it } from "vitest";
+import { compactNoteVerified, compactVerified, NEWEST_HUMAN_KEPT, type VerifiedEntry } from "../src/index.js";
 import { sec } from "./helpers.js";
 
 // The rule of ADR 0082, without the gate. The gate's side is tested in
@@ -14,8 +9,7 @@ const e = (by: string, at: string, hash = "sha256:a"): VerifiedEntry => ({
   at: `${at}T10:00:00Z`,
   hash,
 });
-const show = (list: readonly VerifiedEntry[]) =>
-  list.map((v) => `${v.by} ${v.at.slice(0, 10)}`);
+const show = (list: readonly VerifiedEntry[]) => list.map((v) => `${v.by} ${v.at.slice(0, 10)}`);
 
 describe("the confirmation list keeps only what the fixed rule selects (ADR 0082)", () => {
   it("the example of the ADR: newest of each person, newest five, oldest, newest process entry", () => {
@@ -65,11 +59,7 @@ describe("the confirmation list keeps only what the fixed rule selects (ADR 0082
   });
 
   it("order: by instant, not by position; at equal instants the later position is newer", () => {
-    const list = [
-      e("process:a", "2026-05-01"),
-      e("process:b", "2026-01-01"),
-      e("process:c", "2026-05-01"),
-    ];
+    const list = [e("process:a", "2026-05-01"), e("process:b", "2026-01-01"), e("process:c", "2026-05-01")];
     expect(show(compactVerified(list))).toEqual(["process:c 2026-05-01"]);
   });
 
@@ -81,15 +71,10 @@ describe("the confirmation list keeps only what the fixed rule selects (ADR 0082
   it("every section of a note is compacted; a note with nothing to drop is returned as it is", () => {
     const long = [1, 2, 3, 4, 5, 6, 7].map((d) => e("human:eva", `2026-01-0${d}`));
     const note = {
-      sections: [
-        sec({ id: "sec-aaaaaa", verified: long }),
-        sec({ id: "sec-bbbbbb", verified: long.slice(0, 2) }),
-      ],
+      sections: [sec({ id: "sec-aaaaaa", verified: long }), sec({ id: "sec-bbbbbb", verified: long.slice(0, 2) })],
     };
     const out = compactNoteVerified(note);
-    expect(show(out.sections[0]!.verified!)).toEqual(
-      show([long[0]!, ...long.slice(2)]),
-    );
+    expect(show(out.sections[0]!.verified!)).toEqual(show([long[0]!, ...long.slice(2)]));
     expect(out.sections[1]).toBe(note.sections[1]);
     const short = { sections: [note.sections[1]!] };
     expect(compactNoteVerified(short)).toBe(short);

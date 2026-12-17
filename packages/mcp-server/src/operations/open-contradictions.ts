@@ -1,14 +1,14 @@
 import {
-  EVERYONE,
-  TafluxError,
-  contradictionInForce,
-  readableBundlesFor,
-  termForRole,
   type BundleInfo,
   type BundleMap,
+  contradictionInForce,
+  EVERYONE,
   type FileSystemPort,
   type Person,
   type Principal,
+  readableBundlesFor,
+  TafluxError,
+  termForRole,
 } from "@taflux/knowledge-store";
 
 import { loadBundleMap } from "../bundle-registry.js";
@@ -83,11 +83,7 @@ export const ITEMS_PER_PAIR = 20;
 const ROLES = ["reader", "maintainer", "confirmer"] as const;
 
 function groupsIn(b: BundleInfo, role: (typeof ROLES)[number]): string[] {
-  return role === "reader"
-    ? b.readers
-    : role === "maintainer"
-      ? b.maintainers ?? []
-      : b.confirmers ?? [];
+  return role === "reader" ? b.readers : role === "maintainer" ? (b.maintainers ?? []) : (b.confirmers ?? []);
 }
 
 function holds(b: BundleInfo, role: (typeof ROLES)[number], group: string): boolean {
@@ -100,18 +96,13 @@ function missingIn(b: BundleInfo, group: string): ContradictionHint["missing"] {
 }
 
 /** Resolvers and, without any, hints, for one pair of bundles. */
-export function whoMayResolve(
-  a: BundleInfo,
-  b: BundleInfo,
-): { resolvers: string[]; hints: ContradictionHint[] } {
+export function whoMayResolve(a: BundleInfo, b: BundleInfo): { resolvers: string[]; hints: ContradictionHint[] } {
   const groups = new Set<string>();
   for (const x of [a, b]) {
     for (const r of ROLES) for (const g of groupsIn(x, r)) if (g !== EVERYONE) groups.add(g);
   }
   const sorted = [...groups].sort();
-  const resolvers = sorted.filter(
-    (g) => missingIn(a, g).length === 0 && missingIn(b, g).length === 0,
-  );
+  const resolvers = sorted.filter((g) => missingIn(a, g).length === 0 && missingIn(b, g).length === 0);
   if (resolvers.length) return { resolvers, hints: [] };
   // A group that may already resolve on one side: what it lacks on the other.
   const hints: ContradictionHint[] = [];
@@ -174,15 +165,8 @@ export async function listOpenContradictionsOp(deps: {
     pair.count++;
     total++;
     if (pair.items.length < ITEMS_PER_PAIR) {
-      const end = (
-        b: BundleInfo,
-        file: string,
-        id: string,
-        title: string,
-      ): ContradictionEnd =>
-        readable.has(b.bundle_id) && file && id
-          ? { bundle: b.path, file, section_id: id, title }
-          : { bundle: b.path };
+      const end = (b: BundleInfo, file: string, id: string, title: string): ContradictionEnd =>
+        readable.has(b.bundle_id) && file && id ? { bundle: b.path, file, section_id: id, title } : { bundle: b.path };
       pair.items.push({
         a: end(ba, r.src_path, r.src_id, r.src_title),
         b: end(bb, r.dst_path, r.dst_id, r.dst_title),

@@ -1,9 +1,9 @@
+import { lift, toggleMark, wrapIn } from "@milkdown/prose/commands";
+import { redo, redoDepth, undo, undoDepth } from "@milkdown/prose/history";
+import type { MarkType, NodeType, Node as PMNode } from "@milkdown/prose/model";
+import { liftListItem, wrapInList } from "@milkdown/prose/schema-list";
 import type { EditorState, Transaction } from "@milkdown/prose/state";
 import { TextSelection } from "@milkdown/prose/state";
-import type { MarkType, Node as PMNode, NodeType } from "@milkdown/prose/model";
-import { toggleMark, wrapIn, lift } from "@milkdown/prose/commands";
-import { wrapInList, liftListItem } from "@milkdown/prose/schema-list";
-import { undo, redo, undoDepth, redoDepth } from "@milkdown/prose/history";
 import {
   addColumnAfter,
   addColumnBefore,
@@ -60,9 +60,7 @@ export function toggleMarkCommand(name: MarkName): Command {
 // ---- lists ------------------------------------------------------------------
 
 /** The innermost list around the selection, with its position. */
-function currentList(
-  state: EditorState,
-): { node: PMNode; pos: number; depth: number } | null {
+function currentList(state: EditorState): { node: PMNode; pos: number; depth: number } | null {
   const { $from } = state.selection;
   for (let d = $from.depth; d > 0; d--) {
     const node = $from.node(d);
@@ -109,8 +107,7 @@ function setItems(
       const attrs: Record<string, unknown> = { ...item.attrs, checked: next };
       if (listType && "listType" in item.attrs) {
         attrs.listType = listType;
-        if (listType === "bullet" && "label" in item.attrs)
-          attrs.label = "•";
+        if (listType === "bullet" && "label" in item.attrs) attrs.label = "•";
       }
       tr.setNodeMarkup(offset, undefined, attrs);
     }
@@ -163,18 +160,9 @@ export function toggleListCommand(kind: ListKind): Command {
     const type = kind === "ordered" ? ordered : bullet;
     if (list.node.type !== type) {
       const spread = list.node.attrs.spread;
-      tr.setNodeMarkup(
-        list.pos,
-        type,
-        spread === undefined ? undefined : { spread },
-      );
+      tr.setNodeMarkup(list.pos, type, spread === undefined ? undefined : { spread });
     }
-    setItems(
-      tr,
-      list.pos,
-      kind === "task" ? false : null,
-      kind === "ordered" ? "ordered" : "bullet",
-    );
+    setItems(tr, list.pos, kind === "task" ? false : null, kind === "ordered" ? "ordered" : "bullet");
     dispatch(tr.scrollIntoView());
     return true;
   };
@@ -193,9 +181,7 @@ export function isQuoteActive(state: EditorState): boolean {
 export const toggleQuoteCommand: Command = (state, dispatch) => {
   const quote = nodeType(state, "blockquote");
   if (!quote) return false;
-  return isQuoteActive(state)
-    ? lift(state, dispatch)
-    : wrapIn(quote)(state, dispatch);
+  return isQuoteActive(state) ? lift(state, dispatch) : wrapIn(quote)(state, dispatch);
 };
 
 // ---- history ---------------------------------------------------------------
@@ -256,10 +242,7 @@ export function tableState(state: EditorState): TableState {
   return {
     inTable: true,
     inHeader: rect.top === 0,
-    align:
-      align === "left" || align === "center" || align === "right"
-        ? align
-        : null,
+    align: align === "left" || align === "center" || align === "right" ? align : null,
     columns: rect.map.width,
     bodyRows: rect.map.height - 1,
   };
@@ -332,9 +315,7 @@ export function addRowCommand(where: "above" | "below"): Command {
 
 export function addColumnCommand(where: "left" | "right"): Command {
   return (state, dispatch) =>
-    isInTable(state)
-      ? (where === "left" ? addColumnBefore : addColumnAfter)(state, dispatch)
-      : false;
+    isInTable(state) ? (where === "left" ? addColumnBefore : addColumnAfter)(state, dispatch) : false;
 }
 
 /** Deletes the cursor's body row; the header row stays. */
@@ -428,10 +409,7 @@ export function linkAt(state: EditorState): LinkAt | null {
     lo -= parent.child(first).nodeSize;
   }
   let hi = start + parent.child(index).nodeSize;
-  while (
-    last < parent.childCount - 1 &&
-    mark.isInSet(parent.child(last + 1).marks)
-  ) {
+  while (last < parent.childCount - 1 && mark.isInSet(parent.child(last + 1).marks)) {
     last++;
     hi += parent.child(last).nodeSize;
   }
@@ -460,11 +438,7 @@ export function setLinkHrefCommand(href: string): Command {
     if (target === "") return removeLinkCommand(state, dispatch);
     const old = type.isInSet(state.doc.resolve(link.from + 1).marks());
     const tr = state.tr.removeMark(link.from, link.to, type);
-    tr.addMark(
-      link.from,
-      link.to,
-      type.create({ ...(old?.attrs ?? {}), href: target }),
-    );
+    tr.addMark(link.from, link.to, type.create({ ...(old?.attrs ?? {}), href: target }));
     dispatch?.(tr);
     return true;
   };

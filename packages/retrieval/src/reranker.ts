@@ -61,9 +61,7 @@ export class HttpReranker implements RerankerPort {
       signal: AbortSignal.timeout(this.timeoutMs),
     });
     if (!res.ok) {
-      throw new Error(
-        `Rerank service failed (${res.status}): ${(await res.text()).slice(0, 300)}`,
-      );
+      throw new Error(`Rerank service failed (${res.status}): ${(await res.text()).slice(0, 300)}`);
     }
     const json = (await res.json()) as {
       results?: { index?: unknown; relevance_score?: unknown }[];
@@ -104,11 +102,7 @@ export class HttpReranker implements RerankerPort {
  *   in another order than in F.
  */
 export type RerankWhen = "always" | "different-hits" | "different-order";
-export const RERANK_WHEN_VALUES: readonly RerankWhen[] = [
-  "always",
-  "different-hits",
-  "different-order",
-];
+export const RERANK_WHEN_VALUES: readonly RerankWhen[] = ["always", "different-hits", "different-order"];
 
 export interface RerankSettings {
   reranker: RerankerPort;
@@ -166,11 +160,7 @@ export interface RerankArms<T> {
  * arm with hits counts as different hits («Urlaub» has no literal hit, and the vectors alone put «Fluchtwege» before
  * «Ferien»).
  */
-export function rerankWanted(
-  when: RerankWhen,
-  fts: readonly string[],
-  vec: readonly string[],
-): boolean {
+export function rerankWanted(when: RerankWhen, fts: readonly string[], vec: readonly string[]): boolean {
   if (when === "always") return true;
   if (fts.length === 0 && vec.length === 0) return false;
   if (fts.length === 0 || vec.length === 0) return true;

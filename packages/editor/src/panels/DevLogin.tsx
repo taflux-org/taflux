@@ -1,4 +1,4 @@
-import { useEffect, useState, type JSX } from "react";
+import { type JSX, useEffect, useState } from "react";
 
 import type { Key } from "../lib/i18n-keys.generated.js";
 import { devPeople, devSignIn, type SignedInPerson } from "../lib/sign-in.js";
@@ -11,10 +11,7 @@ import { devPeople, devSignIn, type SignedInPerson } from "../lib/sign-in.js";
  * Rendered before the app and its i18n provider exist, so it takes `t` from
  * the caller (main.tsx), like the boot message.
  */
-export function DevLogin(props: {
-  t: (key: Key) => string;
-  onSignedIn: () => void;
-}): JSX.Element {
+export function DevLogin(props: { t: (key: Key) => string; onSignedIn: () => void }): JSX.Element {
   const { t } = props;
   const [people, setPeople] = useState<SignedInPerson[] | null>(null);
   const [failed, setFailed] = useState(false);

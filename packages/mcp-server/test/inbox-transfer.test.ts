@@ -1,24 +1,23 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { execFile } from "node:child_process";
 import { createReadStream } from "node:fs";
-import { createServer, type Server } from "node:http";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-
-import { connect, makeBundle, type Bundle } from "./helpers.js";
-import { buildServer } from "../src/server.js";
-import { createHttpApp } from "../src/http.js";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { AUDIT_DIR } from "../src/audit.js";
 import { BundleFileSystem } from "../src/fs-adapter.js";
 import { SystemGit } from "../src/git-adapter.js";
+import { createHttpApp } from "../src/http.js";
 import { InboxTakeover, inboxSourcesFromEnv } from "../src/inbox/takeover.js";
 import { countSourceSettings, inboxBundle } from "../src/inbox/transfer.js";
-import { AUDIT_DIR } from "../src/audit.js";
 import { COUNT_REQUESTS_FILE, fetchRequestChunk } from "../src/indexer/deferred-counts.js";
+import { buildServer } from "../src/server.js";
+import { type Bundle, connect, makeBundle } from "./helpers.js";
 
 const run = promisify(execFile);
 
@@ -184,9 +183,7 @@ describe("the inbox reaches the inside as a git bundle over HTTPS (ADR 0083)", (
       await partial.cleanup();
     }
     const second = await takeover(url, FETCH).once();
-    expect(second.filter((i) => i.outcome === "taken").map((i) => i.path)).toEqual([
-      expect.stringContaining("two"),
-    ]);
+    expect(second.filter((i) => i.outcome === "taken").map((i) => i.path)).toEqual([expect.stringContaining("two")]);
   });
 
   it("a file that fails git bundle verify is not fetched from; a valid one is", async () => {
@@ -208,7 +205,9 @@ describe("the inbox reaches the inside as a git bundle over HTTPS (ADR 0083)", (
       const before = (await bundle.git(["rev-parse", "HEAD"])).trim();
       await expect(takeover(url, FETCH).once()).rejects.toThrow();
       expect((await bundle.git(["rev-parse", "HEAD"])).trim()).toBe(before);
-      await expect(git(join(copyDir, "cloud.git"), ["rev-parse", "--verify", "-q", "refs/inbox/head"])).rejects.toThrow();
+      await expect(
+        git(join(copyDir, "cloud.git"), ["rev-parse", "--verify", "-q", "refs/inbox/head"]),
+      ).rejects.toThrow();
 
       serve = "good";
       const items = await takeover(url, FETCH).once();
@@ -249,14 +248,24 @@ describe("an address the inside fetches from is refused without TLS to another h
       inboxSourcesFromEnv({ TAFLUX_INBOX_SOURCES: v, ...extra });
     // Allowed: a folder (no token), https with a token, http to this machine.
     expect(sources("cloud=/inbox-cloud")).toEqual([{ name: "cloud", source: "/inbox-cloud" }]);
-    expect(sources("cloud=https://dmz.example/inbox/bundle", { TAFLUX_INBOX_FETCH_TOKEN_CLOUD: FETCH })[0]!.token).toBe(FETCH);
-    expect(sources("cloud=http://127.0.0.1:8848/inbox/bundle", { TAFLUX_INBOX_FETCH_TOKEN_CLOUD: FETCH })).toHaveLength(1);
+    expect(sources("cloud=https://dmz.example/inbox/bundle", { TAFLUX_INBOX_FETCH_TOKEN_CLOUD: FETCH })[0]!.token).toBe(
+      FETCH,
+    );
+    expect(sources("cloud=http://127.0.0.1:8848/inbox/bundle", { TAFLUX_INBOX_FETCH_TOKEN_CLOUD: FETCH })).toHaveLength(
+      1,
+    );
     // Refused: plain http to another host, a missing or short token, and
     // the index service's token in place of the editor backend's.
-    expect(() => sources("cloud=http://dmz.example/inbox/bundle", { TAFLUX_INBOX_FETCH_TOKEN_CLOUD: FETCH })).toThrow(/https/);
+    expect(() => sources("cloud=http://dmz.example/inbox/bundle", { TAFLUX_INBOX_FETCH_TOKEN_CLOUD: FETCH })).toThrow(
+      /https/,
+    );
     expect(() => sources("cloud=https://dmz.example/inbox/bundle")).toThrow(/TAFLUX_INBOX_FETCH_TOKEN_CLOUD/);
-    expect(() => sources("cloud=https://dmz.example/inbox/bundle", { TAFLUX_INBOX_FETCH_TOKEN_CLOUD: "short" })).toThrow(/16/);
-    expect(() => sources("cloud=https://dmz.example/inbox/bundle", { TAFLUX_INBOX_TOKEN_CLOUD: TOKEN })).toThrow(/TAFLUX_INBOX_FETCH_TOKEN_CLOUD/);
+    expect(() =>
+      sources("cloud=https://dmz.example/inbox/bundle", { TAFLUX_INBOX_FETCH_TOKEN_CLOUD: "short" }),
+    ).toThrow(/16/);
+    expect(() => sources("cloud=https://dmz.example/inbox/bundle", { TAFLUX_INBOX_TOKEN_CLOUD: TOKEN })).toThrow(
+      /TAFLUX_INBOX_FETCH_TOKEN_CLOUD/,
+    );
 
     expect(countSourceSettings(["cloud"], { TAFLUX_COUNT_REQUESTS_CLOUD: "/state/x.jsonl" })).toEqual([
       { space: "cloud", requestFile: "/state/x.jsonl" },
@@ -289,7 +298,9 @@ describe("an endpoint that only writes calls no model (ADR 0083, point 3)", () =
         seen.push(body);
         const n = (JSON.parse(body || "{}") as { input?: unknown[] }).input?.length ?? 1;
         res.setHeader("content-type", "application/json");
-        res.end(JSON.stringify({ data: Array.from({ length: n }, (_, index) => ({ index, embedding: Array(8).fill(0.1) })) }));
+        res.end(
+          JSON.stringify({ data: Array.from({ length: n }, (_, index) => ({ index, embedding: Array(8).fill(0.1) })) }),
+        );
       });
     });
     await new Promise<void>((r) => model.listen(0, "127.0.0.1", r));

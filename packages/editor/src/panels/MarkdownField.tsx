@@ -1,16 +1,12 @@
-import { useEffect, useId, useRef, useState, type ReactNode, type JSX } from "react";
-import {
-  TafluxMarkdownEditor,
-  type TafluxEditorHandle,
-} from "../lib/editor/TafluxMarkdownEditor.js";
-
-import { errorReason, errorText, type Adapter } from "../lib/adapter.js";
-import { findHeadings, demoteHeadings, placementOf } from "../lib/headings.js";
+import { type JSX, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { type Adapter, errorReason, errorText } from "../lib/adapter.js";
+import type { CaretRequest } from "../lib/editor/caretAnchor.js";
+import { useHeldResetKey } from "../lib/editor/heldResetKey.js";
+import { type TafluxEditorHandle, TafluxMarkdownEditor } from "../lib/editor/TafluxMarkdownEditor.js";
+import type { SectionPlacement } from "../lib/editor/Toolbar.js";
+import { demoteHeadings, findHeadings, placementOf } from "../lib/headings.js";
 import { useI18n } from "../lib/i18n.js";
 import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
-import type { SectionPlacement } from "../lib/editor/Toolbar.js";
-import { useHeldResetKey } from "../lib/editor/heldResetKey.js";
-import type { CaretRequest } from "../lib/editor/caretAnchor.js";
 
 /**
  * One section body in work: the editor (`TafluxMarkdownEditor`) plus saving
@@ -123,11 +119,7 @@ export function MarkdownField(props: MarkdownFieldProps): JSX.Element {
   const adopted = useRef(props.initialBody);
   // Not rebuilt from the stored text while there are unsaved changes: a
   // write elsewhere in the file can change the stored body (see the hook).
-  const resetKey = useHeldResetKey(
-    `${props.file}#${props.sectionId}`,
-    props.initialBody,
-    dirty,
-  );
+  const resetKey = useHeldResetKey(`${props.file}#${props.sectionId}`, props.initialBody, dirty);
   const onDirtyChange = props.onDirtyChange;
   useEffect(() => {
     onDirtyChange?.(dirty);
@@ -247,8 +239,7 @@ export function MarkdownField(props: MarkdownFieldProps): JSX.Element {
   const headingPanel = useInlinePanel({
     open: pending !== null,
     onClose: () => setPending(null),
-    returnFocus: () =>
-      hostRef.current?.querySelector<HTMLElement>(".ProseMirror") ?? null,
+    returnFocus: () => hostRef.current?.querySelector<HTMLElement>(".ProseMirror") ?? null,
   });
   // With a test-supplied body there is no editor to report changes.
   const canSave = dirty || Boolean(props.readBody);
@@ -280,12 +271,7 @@ export function MarkdownField(props: MarkdownFieldProps): JSX.Element {
 
   return (
     <div>
-      <div
-        ref={hostRef}
-        className="md-host"
-        tabIndex={-1}
-        onKeyDownCapture={leaveText}
-      >
+      <div ref={hostRef} className="md-host" tabIndex={-1} onKeyDownCapture={leaveText}>
         <TafluxMarkdownEditor
           ref={editor}
           initialValue={props.initialBody}
@@ -341,11 +327,7 @@ export function MarkdownField(props: MarkdownFieldProps): JSX.Element {
       )}
 
       {changed !== null && (
-        <div
-          className="heading-dialog"
-          role="alert"
-          aria-labelledby={changedTitleId}
-        >
+        <div className="heading-dialog" role="alert" aria-labelledby={changedTitleId}>
           <div className="eyebrow" id={changedTitleId}>
             {t("md.changedTitle")}
           </div>
@@ -391,13 +373,7 @@ export function MarkdownField(props: MarkdownFieldProps): JSX.Element {
             >
               {t("md.changedTakeStored")}
             </button>
-            <button
-              type="button"
-              className="btn"
-              data-safe=""
-              disabled={busy}
-              onClick={() => setChanged(null)}
-            >
+            <button type="button" className="btn" data-safe="" disabled={busy} onClick={() => setChanged(null)}>
               {t("md.changedEdit")}
             </button>
           </div>
@@ -406,11 +382,7 @@ export function MarkdownField(props: MarkdownFieldProps): JSX.Element {
 
       {pending !== null && (
         // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread.
-        <div
-          className="heading-dialog"
-          aria-labelledby={headingTitleId}
-          {...headingPanel}
-        >
+        <div className="heading-dialog" aria-labelledby={headingTitleId} {...headingPanel}>
           <div className="eyebrow" id={headingTitleId}>
             {t("md.headingTitle")}
           </div>
@@ -429,29 +401,13 @@ export function MarkdownField(props: MarkdownFieldProps): JSX.Element {
             ))}
           </ul>
           <div className="btn-row">
-            <button
-              type="button"
-              className="btn btn-primary"
-              disabled={busy}
-              onClick={() => void promote()}
-            >
+            <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void promote()}>
               {t("md.promote")}
             </button>
-            <button
-              type="button"
-              className="btn"
-              disabled={busy}
-              onClick={() => void commit(demoteHeadings(pending))}
-            >
+            <button type="button" className="btn" disabled={busy} onClick={() => void commit(demoteHeadings(pending))}>
               {t("md.demote")}
             </button>
-            <button
-              type="button"
-              className="btn"
-              data-safe=""
-              disabled={busy}
-              onClick={() => setPending(null)}
-            >
+            <button type="button" className="btn" data-safe="" disabled={busy} onClick={() => setPending(null)}>
               {t("md.cancel")}
             </button>
           </div>
@@ -463,8 +419,6 @@ export function MarkdownField(props: MarkdownFieldProps): JSX.Element {
 
 /** How undo is spelled on this machine, for hints. */
 export function undoKey(): string {
-  const mac =
-    typeof navigator !== "undefined" &&
-    /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+  const mac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
   return mac ? "⌘Z" : "Ctrl+Z";
 }

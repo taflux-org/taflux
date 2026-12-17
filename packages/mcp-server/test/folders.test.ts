@@ -1,11 +1,9 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { type Person, parseEdgeSuggestionPolicy } from "@taflux/knowledge-store";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
-
-import { parseEdgeSuggestionPolicy, type Person } from "@taflux/knowledge-store";
-
-import { makeBundle, connectAs, noteText, type Bundle } from "./helpers.js";
+import { type Bundle, connectAs, makeBundle, noteText } from "./helpers.js";
 
 /**
  * Managing folders and bundles (ADR 0088,
@@ -43,11 +41,9 @@ async function call(who: Person, name: string, args: Record<string, unknown>): P
     await close();
   }
 }
-const reasonOf = (res: Res): unknown =>
-  (res.structuredContent?.error as { reason?: string } | undefined)?.reason;
+const reasonOf = (res: Res): unknown => (res.structuredContent?.error as { reason?: string } | undefined)?.reason;
 const exists = (rel: string): boolean => existsSync(join(bundle.root, rel));
-const commits = async (): Promise<number> =>
-  Number((await bundle.git(["rev-list", "--count", "HEAD"])).trim());
+const commits = async (): Promise<number> => Number((await bundle.git(["rev-list", "--count", "HEAD"])).trim());
 
 beforeEach(async () => {
   bundle = await makeBundle();

@@ -4,10 +4,7 @@ import type { ToolContext } from "./context.js";
 import { ok, type RegisterTool } from "./result.js";
 
 /** The deliveries view: what a delivery may have left out. */
-export function registerDeliveryTools(
-  reg: RegisterTool,
-  ctx: ToolContext,
-): void {
+export function registerDeliveryTools(reg: RegisterTool, ctx: ToolContext): void {
   // The deliveries view (§Punkt 8), without which a human could hardly reach an
   // L0 finding.
   //
@@ -35,14 +32,8 @@ export function registerDeliveryTools(
           available: false,
         });
       }
-      const rows = await readDeliveries(
-        ctx.bundleRoot,
-        args.limit ?? 50,
-        args.days ?? 7,
-      );
-      const flagged = rows.filter(
-        (r) => r.withheld > 0 || r.trust_withheld > 0,
-      );
+      const rows = await readDeliveries(ctx.bundleRoot, args.limit ?? 50, args.days ?? 7);
+      const flagged = rows.filter((r) => r.withheld > 0 || r.trust_withheld > 0);
       return ok(
         rows.length === 0
           ? "No deliveries recorded in this window."
@@ -81,9 +72,7 @@ export function registerDeliveryTools(
             `Delivery ${found.delivery_id} — space "${found.space}", ` +
               `profile "${found.profile}": ${found.withheld} potential ` +
               `omission(s) (confidentiality)` +
-              (found.trust_withheld
-                ? `, ${found.trust_withheld} (trust)`
-                : "") +
+              (found.trust_withheld ? `, ${found.trust_withheld} (trust)` : "") +
               `. Estimates from a relevance check — there may be more.`,
             {
               delivery_id: found.delivery_id,
@@ -112,29 +101,22 @@ export function registerDeliveryTools(
       // at most 2 s for the index service's count; when it came later, it
       // is in the endpoint's own database now. Taken over into the record.
       if (!record.count.checked && ctx.indexer?.answered) {
-        const later = await ctx.indexer.answered(
-          record.delivery_id,
-          "confidentiality",
-        );
+        const later = await ctx.indexer.answered(record.delivery_id, "confidentiality");
         if (later?.checked) record.count = later;
       }
       const withheld = record.count.checked
         ? `${record.count.withheld} potential omission(s) (${record.reason})`
         : "could not be determined";
       return ok(
-        `Delivery ${record.delivery_id} — space "${record.space}", ` +
-          `profile "${record.profile}": ${withheld}.`,
+        `Delivery ${record.delivery_id} — space "${record.space}", ` + `profile "${record.profile}": ${withheld}.`,
         {
           delivery_id: record.delivery_id,
           known: true,
           space: record.space,
           profile: record.profile,
           checked: record.count.checked,
-          ...(record.count.checked
-            ? { withheld: record.count.withheld, reason: record.reason }
-            : {}),
-          session_deliveries_with_omissions:
-            ctx.deliveries?.countWithOmissions() ?? 0,
+          ...(record.count.checked ? { withheld: record.count.withheld, reason: record.reason } : {}),
+          session_deliveries_with_omissions: ctx.deliveries?.countWithOmissions() ?? 0,
         },
       );
     },

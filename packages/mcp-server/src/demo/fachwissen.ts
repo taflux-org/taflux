@@ -17,36 +17,35 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parse as parseYaml } from "yaml";
-
 import {
   addEdge,
   assertCreateInvariants,
+  type BundleMap,
   composeHeader,
   confirmSection,
   edgeClass,
+  type FileSystemPort,
+  type GitAuthor,
+  type GitPort,
   getSection,
   importedSectionState,
+  linkHref,
   listSections,
-  noteStateOf,
+  type NoteState,
   normalizeIds,
+  noteStateOf,
   nowIso,
+  type ParsedDocument,
   parseDocument,
   planImport,
-  linkHref,
   replaceSectionBody,
   runCommitGate,
   serializeDocument,
   upsertSectionState,
-  withHeader,
-  type BundleMap,
-  type FileSystemPort,
-  type GitAuthor,
-  type GitPort,
-  type NoteState,
-  type ParsedDocument,
   type Vocabulary,
+  withHeader,
 } from "@taflux/knowledge-store";
+import { parse as parseYaml } from "yaml";
 
 import { lastChangeActor } from "../attribution.js";
 import { loadBundleMap } from "../bundle-registry.js";
@@ -379,8 +378,7 @@ export async function writeArticles(
         selfFile: p.file,
         // Every far end is a section of this commit, confirmed here too.
         isConfirmed: (ref) =>
-          (ref.bundleId === undefined || ref.bundleId === info.bundle_id) &&
-          confirmedIds.has(ref.sectionId),
+          (ref.bundleId === undefined || ref.bundleId === info.bundle_id) && confirmedIds.has(ref.sectionId),
         // As confirm_section: only edges without a role settle on review
         // (ADR 0048, point 3); «betrifft» has none.
         settlesEdge: (e) => edgeClass(vocab, e.type) === 0,

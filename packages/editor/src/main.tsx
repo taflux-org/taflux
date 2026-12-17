@@ -1,8 +1,8 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.js";
-import { connectEditorClient } from "./lib/mcp-client.js";
 import { makeI18n } from "./lib/i18n.js";
+import { connectEditorClient } from "./lib/mcp-client.js";
 import { loadLocale } from "./lib/preferences.js";
 import { readSignIn } from "./lib/sign-in.js";
 import { DevLogin } from "./panels/DevLogin.js";
@@ -38,12 +38,7 @@ async function boot(): Promise<void> {
     const { callTool } = await connectEditorClient("/mcp");
     root.render(
       <React.StrictMode>
-        <App
-          adapter={{ callTool }}
-          {...(signIn.mode !== "none" && signIn.person
-            ? { person: signIn.person }
-            : {})}
-        />
+        <App adapter={{ callTool }} {...(signIn.mode !== "none" && signIn.person ? { person: signIn.person } : {})} />
       </React.StrictMode>,
     );
   } catch (err) {

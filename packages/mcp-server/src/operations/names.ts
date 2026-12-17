@@ -1,12 +1,12 @@
 import {
-  NAME_MAX,
-  WriteRuleError,
+  type FileSystemPort,
   isAllowedFileName,
   isAllowedName,
+  NAME_MAX,
   normalizeBundlePath,
   suggestFileName,
   suggestName,
-  type FileSystemPort,
+  WriteRuleError,
 } from "@taflux/knowledge-store";
 
 /**
@@ -61,11 +61,10 @@ async function foldersIn(fs: FileSystemPort, dir: string): Promise<string[]> {
  * macOS where both reach one folder). `.` and `..` never exist as listed
  * folders, so they are refused here too.
  */
-export async function assertNewFolderNames(
-  fs: FileSystemPort,
-  path: string,
-): Promise<void> {
-  const parts = normalizeBundlePath(path).split("/").filter((p) => p !== "");
+export async function assertNewFolderNames(fs: FileSystemPort, path: string): Promise<void> {
+  const parts = normalizeBundlePath(path)
+    .split("/")
+    .filter((p) => p !== "");
   for (const [i, part] of parts.entries()) {
     if (isAllowedName(part)) continue;
     const parent = parts.slice(0, i).join("/");
@@ -104,10 +103,7 @@ export function numberedName(file: string, n: number): string {
  * The first free name beside `file`: `name-2.md`, `name-3.md` … For the
  * refusal when a new note would land on a waiting one in the inbox.
  */
-export async function freeNameBeside(
-  fs: FileSystemPort,
-  file: string,
-): Promise<string> {
+export async function freeNameBeside(fs: FileSystemPort, file: string): Promise<string> {
   for (let n = 2; n < 1000; n++) {
     const candidate = numberedName(file, n);
     if ((await fs.readFile(candidate)) === null) return candidate;

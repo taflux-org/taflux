@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState, type JSX } from "react";
-import { errorText, type Adapter } from "../lib/adapter.js";
-import { useI18n, type Key } from "../lib/i18n.js";
+import { type JSX, useCallback, useEffect, useState } from "react";
+import { type Adapter, errorText } from "../lib/adapter.js";
+import { type Key, useI18n } from "../lib/i18n.js";
 import { refreshOpenOperationalNotices } from "../lib/operational-notices.js";
 
 /**
@@ -111,7 +111,11 @@ export function OperationalNoticesPanel(props: {
     <div className="opnotices">
       {notices.length === 0 && <p className="hint">{t("ops.none")}</p>}
       {notices.map((n) => (
-        <div key={n.reason} className={`opnotice ${n.severity}${n.open ? "" : " done"}`} data-testid={`opnotice-${n.reason}`}>
+        <div
+          key={n.reason}
+          className={`opnotice ${n.severity}${n.open ? "" : " done"}`}
+          data-testid={`opnotice-${n.reason}`}
+        >
           <div className="opnotice-head">
             <span className={`opnotice-sev ${n.severity}`}>{t(`ops.sev.${n.severity}` as Key)}</span>
             <strong>{noticeText(n)}</strong>

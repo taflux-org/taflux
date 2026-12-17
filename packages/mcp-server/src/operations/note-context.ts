@@ -1,19 +1,19 @@
 import { createHash } from "node:crypto";
 
 import {
-  TafluxError,
-  parseDocument,
-  readableBundlesFor,
   type FileSystemPort,
   type Person,
   type Principal,
+  parseDocument,
+  readableBundlesFor,
+  TafluxError,
   type Vocabulary,
 } from "@taflux/knowledge-store";
 
 import { loadBundleMap } from "../bundle-registry.js";
 import type { Directory } from "../directory.js";
 import { roleTypes } from "./find-sections.js";
-import { titleOf, type NoteView } from "./notes.js";
+import { type NoteView, titleOf } from "./notes.js";
 
 /**
  * `note_context` (Teil C, Schritt 10, Stufe 4): what the editor shows
@@ -94,10 +94,7 @@ function unavailable(): TafluxError {
  * `bnd_…:sec-…`): the route keeps file paths out of the browser history on
  * purpose, and OKF writes a link into another bundle without a file.
  */
-export async function fileOfSection(
-  deps: NoteContextDeps,
-  sectionId: string,
-): Promise<string | undefined> {
+export async function fileOfSection(deps: NoteContextDeps, sectionId: string): Promise<string | undefined> {
   const lists = await deps.directory?.lists?.();
   if (!lists) throw unavailable();
   const bundleMap = await loadBundleMap(deps.fs);
@@ -136,20 +133,14 @@ export async function committedPerDirectory(
     const blob = await lists.store.blobOf(file, readable);
     if (!blob) return undefined;
     const bytes = Buffer.from(md, "utf8");
-    const sha = createHash("sha1")
-      .update(`blob ${bytes.length}\0`)
-      .update(bytes)
-      .digest("hex");
+    const sha = createHash("sha1").update(`blob ${bytes.length}\0`).update(bytes).digest("hex");
     return sha === blob ? true : undefined;
   } catch {
     return undefined;
   }
 }
 
-export async function noteContextOp(
-  deps: NoteContextDeps,
-  note: NoteView,
-): Promise<NoteContext> {
+export async function noteContextOp(deps: NoteContextDeps, note: NoteView): Promise<NoteContext> {
   const lists = await deps.directory?.lists?.();
   if (!lists) throw unavailable();
   const bundleMap = await loadBundleMap(deps.fs);
@@ -158,9 +149,7 @@ export async function noteContextOp(
   const contra = new Set(roles.contradiction);
   const exception = new Set(roles.exception);
   const supersede = new Set(roles.supersedes);
-  const roleOf = (
-    type: string,
-  ): { role?: "contradiction" | "exception" | "supersedes" } =>
+  const roleOf = (type: string): { role?: "contradiction" | "exception" | "supersedes" } =>
     contra.has(type)
       ? { role: "contradiction" }
       : exception.has(type)

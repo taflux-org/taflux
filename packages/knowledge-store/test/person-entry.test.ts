@@ -1,13 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 
-import {
-  BundleMap,
-  RoleRegistry,
-  personEntry,
-  personMayRead,
-  readableBundlesFor,
-  type Person,
-} from "../src/index.js";
+import { BundleMap, type Person, personEntry, personMayRead, RoleRegistry, readableBundlesFor } from "../src/index.js";
 
 /**
  * A single person in a reader circle, for «My area» (ADR 0078): the entry

@@ -23,10 +23,7 @@ export class PersonIdsError extends Error {}
  * All persons or none: a file that names only some would build a demo in
  * which some persons match the sign-in and others silently do not.
  */
-export function readPersonIds(
-  text: string,
-  people: Scenario["people"],
-): Record<string, string> {
+export function readPersonIds(text: string, people: Scenario["people"]): Record<string, string> {
   const raw = (parseYaml(text) ?? {}) as Record<string, unknown>;
   if (typeof raw !== "object" || Array.isArray(raw)) {
     throw new PersonIdsError("the file is a list of «person: identifier» lines");

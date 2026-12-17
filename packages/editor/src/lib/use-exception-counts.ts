@@ -18,10 +18,7 @@ import type { Adapter } from "./adapter.js";
  * Asked again with the lists (`reload`). 0 when the server refuses or does
  * not know the tool (an older server): then the line is not shown.
  */
-export function useExceptionCounts(
-  adapter: Adapter,
-  reload: number,
-): { toDecide: number; lapsed: number } {
+export function useExceptionCounts(adapter: Adapter, reload: number): { toDecide: number; lapsed: number } {
   const [toDecide, setToDecide] = useState(0);
   const [lapsed, setLapsed] = useState(0);
   // biome-ignore lint/correctness/useExhaustiveDependencies: `reload` is the trigger: the counts are asked again when the lists reload.

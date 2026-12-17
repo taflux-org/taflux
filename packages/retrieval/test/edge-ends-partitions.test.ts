@@ -1,11 +1,10 @@
 import { createHash } from "node:crypto";
-import { describe, it, expect, vi } from "vitest";
+import { BundleMap, type IndexEntry, RoleRegistry } from "@taflux/knowledge-store";
 import type pg from "pg";
-
-import { BundleMap, RoleRegistry, type IndexEntry } from "@taflux/knowledge-store";
+import { describe, expect, it, vi } from "vitest";
 
 import { HashingEmbedder } from "../src/index.js";
-import { readersKeyOf, type NoteRows, type PostgresVecIndex } from "../src/postgres-index.js";
+import { type NoteRows, type PostgresVecIndex, readersKeyOf } from "../src/postgres-index.js";
 import { pgIndex } from "./pg-index.js";
 
 /**
@@ -58,8 +57,24 @@ function note(bundle: string, n: number, sections = 1): NoteRows {
   const edges =
     bundle === "a" && n === 1
       ? [
-          { src_file: "bundles/a/n1.md", src_id: "sec-a-1", rel: "beruht_auf", dst_file: "bundles/b/n2.md", dst_id: "sec-b-2", origin: "stored", state: "confirmed" },
-          { src_file: "bundles/a/n1.md", src_id: "sec-a-1", rel: "beruht_auf", dst_file: "bundles/c/n1.md", dst_id: "sec-c-1", origin: "stored", state: "confirmed" },
+          {
+            src_file: "bundles/a/n1.md",
+            src_id: "sec-a-1",
+            rel: "beruht_auf",
+            dst_file: "bundles/b/n2.md",
+            dst_id: "sec-b-2",
+            origin: "stored",
+            state: "confirmed",
+          },
+          {
+            src_file: "bundles/a/n1.md",
+            src_id: "sec-a-1",
+            rel: "beruht_auf",
+            dst_file: "bundles/c/n1.md",
+            dst_id: "sec-c-1",
+            origin: "stored",
+            state: "confirmed",
+          },
         ]
       : [];
   return { file: entries[0]!.file, entries, edges };
@@ -158,9 +173,7 @@ describe("edge ends and lookups read only their partitions (ADR 0074)", () => {
       "sec-c-1 Abschnitt c 1 false",
     ]);
     const read = await partitionsRead(index, () => index.outlinks("bundles/a/n1.md", "sec-a-1"));
-    expect(read).toEqual(
-      [partitionOf(["planung"]), partitionOf(["statik"])].sort(),
-    );
+    expect(read).toEqual([partitionOf(["planung"]), partitionOf(["statik"])].sort());
   });
 
   it("a far end whose note is gone is dangling, and nothing is read for it", async () => {

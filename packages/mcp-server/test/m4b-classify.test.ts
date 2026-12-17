@@ -1,8 +1,7 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import type { Server } from "node:http";
-
-import { makeBundle, KUENDIGUNG_MD, type Bundle } from "./helpers.js";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createHttpApp } from "../src/http.js";
+import { type Bundle, KUENDIGUNG_MD, makeBundle } from "./helpers.js";
 
 /**
  * `classify` as an HTTP endpoint (Milestone 4b, point 3): Git-free and
@@ -103,15 +102,9 @@ describe("POST /classify", () => {
 
   it("answers about section ids too", async () => {
     await listen("local");
-    expect((await classify({ section_ids: ["sec-c10001"] })).space).toBe(
-      "cloud",
-    );
-    expect((await classify({ section_ids: ["sec-c10002"] })).space).toBe(
-      "local",
-    );
-    expect(
-      (await classify({ section_ids: ["sec-c10001", "sec-c10002"] })).space,
-    ).toBe("local");
+    expect((await classify({ section_ids: ["sec-c10001"] })).space).toBe("cloud");
+    expect((await classify({ section_ids: ["sec-c10002"] })).space).toBe("local");
+    expect((await classify({ section_ids: ["sec-c10001", "sec-c10002"] })).space).toBe("local");
   });
 
   // The cloud endpoint may not call into the closed area (Entscheid 24), and
@@ -141,11 +134,7 @@ describe("POST /classify", () => {
       body: JSON.stringify({ text: "Sondervereinbarung zwölf Monaten" }),
     });
     const body = await res.text();
-    expect(Object.keys(JSON.parse(body) as object).sort()).toEqual([
-      "classification",
-      "fail_closed",
-      "space",
-    ]);
+    expect(Object.keys(JSON.parse(body) as object).sort()).toEqual(["classification", "fail_closed", "space"]);
     expect(body).not.toContain("sec-c10002");
     expect(body).not.toContain("zwölf");
   });
@@ -203,13 +192,9 @@ describe("classify touches no Git", () => {
     // afterwards.
     const bin = `${bundle.root}/.fakebin`;
     const witness = `${bundle.root}/.git-was-called`;
-    const { mkdir, writeFile, chmod, access } =
-      await import("node:fs/promises");
+    const { mkdir, writeFile, chmod, access } = await import("node:fs/promises");
     await mkdir(bin, { recursive: true });
-    await writeFile(
-      `${bin}/git`,
-      `#!/bin/sh\necho "$@" >> "${witness}"\nexit 97\n`,
-    );
+    await writeFile(`${bin}/git`, `#!/bin/sh\necho "$@" >> "${witness}"\nexit 97\n`);
     await chmod(`${bin}/git`, 0o755);
 
     // The index service reads git to fill the databases; that happens before

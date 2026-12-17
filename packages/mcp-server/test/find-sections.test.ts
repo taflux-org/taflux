@@ -1,13 +1,12 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import pg from "pg";
 import { DEFAULT_SPACE_NAME, TafluxError } from "@taflux/knowledge-store";
-
-import { confirmedBy, connectAs, makeBundle, noteText, type Bundle } from "./helpers.js";
+import pg from "pg";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { CatalogDirectory } from "../src/directory.js";
-import { SystemGit } from "../src/git-adapter.js";
 import { BundleFileSystem } from "../src/fs-adapter.js";
-import { findSectionsOp, OWN_COMMIT_WAIT_MS } from "../src/operations/find-sections.js";
+import { SystemGit } from "../src/git-adapter.js";
 import { testIndexHarness } from "../src/indexer/test-harness.js";
+import { findSectionsOp, OWN_COMMIT_WAIT_MS } from "../src/operations/find-sections.js";
+import { type Bundle, confirmedBy, connectAs, makeBundle, noteText } from "./helpers.js";
 
 /**
  * `find_sections` and the directory under it (Teil C, Schritt 10). The rows
@@ -89,10 +88,9 @@ describe("find_sections without a usable directory", () => {
       { narrow: async () => undefined },
       { narrow: async () => undefined, lists: async () => undefined },
     ]) {
-      const err = await findSectionsOp(
-        { fs: counting, ...(directory ? { directory } : {}), who: "human" },
-        {},
-      ).catch((e: unknown) => e);
+      const err = await findSectionsOp({ fs: counting, ...(directory ? { directory } : {}), who: "human" }, {}).catch(
+        (e: unknown) => e,
+      );
       expect(err).toBeInstanceOf(TafluxError);
       expect((err as TafluxError).detail?.reason).toBe("directory_unavailable");
     }
@@ -123,11 +121,14 @@ describe("find_sections and the asker's own commit", () => {
   it("says it is behind when the directory has not read the newest commit", async () => {
     expect((await find({})).structuredContent?.behind).toBeUndefined();
     // By hand, not announced to the index service: its marker stays behind.
-    await bundle.write("regeln/b.md", noteText({
-      title: "Neu",
-      body: "## Neu {#sec-f20002}\n\nVon Hand.",
-      sections: [{ id: "sec-f20002" }],
-    }));
+    await bundle.write(
+      "regeln/b.md",
+      noteText({
+        title: "Neu",
+        body: "## Neu {#sec-f20002}\n\nVon Hand.",
+        sections: [{ id: "sec-f20002" }],
+      }),
+    );
     await bundle.git(["add", "-A"]);
     await bundle.git(["commit", "-q", "-m", "by hand"]);
     const head = (await bundle.git(["rev-parse", "HEAD"])).trim();
@@ -146,11 +147,14 @@ describe("find_sections and the asker's own commit", () => {
 
   it("with fresh, waits for the newest commit the same way", async () => {
     await find({});
-    await bundle.write("regeln/c.md", noteText({
-      title: "Neu",
-      body: "## Neu {#sec-f20003}\n\nVon Hand.",
-      sections: [{ id: "sec-f20003" }],
-    }));
+    await bundle.write(
+      "regeln/c.md",
+      noteText({
+        title: "Neu",
+        body: "## Neu {#sec-f20003}\n\nVon Hand.",
+        sections: [{ id: "sec-f20003" }],
+      }),
+    );
     await bundle.git(["add", "-A"]);
     await bundle.git(["commit", "-q", "-m", "by hand"]);
     const t0 = Date.now();
@@ -174,13 +178,10 @@ describe("find_sections and the asker's own commit", () => {
 describe("«last confirmed» in the directory", () => {
   it("is the latest human confirmation by time, also when the list is out of order", async () => {
     const res = await find({});
-    expect(rowsOf(res).find((r) => r.id === "sec-f20001")?.derived.last_reviewed).toBe(
-      "2026-06-01T09:00:00Z",
-    );
+    expect(rowsOf(res).find((r) => r.id === "sec-f20001")?.derived.last_reviewed).toBe("2026-06-01T09:00:00Z");
     // The filter «confirmed before» goes by the same instant: before
     // 2026-03-01 is not true of this section, before 2026-07-01 is.
-    const confirmedBefore = async (d: string) =>
-      rowsOf(await find({ filters: { confirmed: [d] } })).map((r) => r.id);
+    const confirmedBefore = async (d: string) => rowsOf(await find({ filters: { confirmed: [d] } })).map((r) => r.id);
     expect(await confirmedBefore("2026-03-01")).not.toContain("sec-f20001");
     expect(await confirmedBefore("2026-07-01")).toContain("sec-f20001");
     // And the row the directory holds names that instant and its person.

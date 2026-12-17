@@ -1,8 +1,7 @@
-import { describe, it, expect, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
-
-import { NotePanel } from "../src/panels/NotePanel.js";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 import { InboxFiling } from "../src/panels/InboxFiling.js";
+import { NotePanel } from "../src/panels/NotePanel.js";
 import { fakeAdapter } from "./helpers.js";
 
 /**
@@ -89,9 +88,7 @@ describe("a note in an inbox says that it waits to be filed", () => {
       onFileInbox: () => {},
     });
     const hint = await screen.findByTestId("inbox-note");
-    await waitFor(() =>
-      expect(hint.textContent).toContain("This note waits in the general inbox to be filed."),
-    );
+    await waitFor(() => expect(hint.textContent).toContain("This note waits in the general inbox to be filed."));
     const button = screen.getByRole("button", { name: "File this note…" }) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
     expect(button.title).toBe("Only those who may change here may file it (admin).");

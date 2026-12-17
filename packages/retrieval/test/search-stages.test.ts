@@ -1,27 +1,21 @@
-import { describe, it, expect, afterEach, vi } from "vitest";
-
-import type {
-  EmbedKind,
-  EmbedderPort,
-  IndexEntry,
-  RerankerPort,
-} from "@taflux/knowledge-store";
+import type { EmbedderPort, EmbedKind, IndexEntry, RerankerPort } from "@taflux/knowledge-store";
+import { BundleMap, readableBundlesFor } from "@taflux/knowledge-store";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  PostgresVecIndex,
+  coarseOf,
   HashingEmbedder,
-  LlamaServerEmbedder,
   HttpReranker,
-  rerankHead,
-  rerankWanted,
+  LlamaServerEmbedder,
+  normalize,
+  PostgresVecIndex,
   RERANK_WHEN_VALUES,
   type RerankWhen,
+  rerankHead,
+  rerankWanted,
   rescore,
-  coarseOf,
-  normalize,
   vectorLayout,
 } from "../src/index.js";
 import { pgIndex, pgIndexOn } from "./pg-index.js";
-import { BundleMap, readableBundlesFor } from "@taflux/knowledge-store";
 
 // These tests index no bundle manifests: every entry belongs to no bundle,
 // and in a tree without bundles everything is readable (readableBundlesFor).
@@ -119,10 +113,7 @@ describe("shortened search vector with exact re-scoring (MRL)", () => {
     qqzalpha: at(N, { 0: 0.6, 1: 0.8, 32: 2 }),
     qqzbeta: at(N, { 0: 1, 33: 1 }),
   };
-  const corpus = [
-    entry({ section_id: "sec-a", title: "qqzalpha" }),
-    entry({ section_id: "sec-b", title: "qqzbeta" }),
-  ];
+  const corpus = [entry({ section_id: "sec-a", title: "qqzalpha" }), entry({ section_id: "sec-b", title: "qqzbeta" })];
 
   it("the coarse pass is really shortened, and re-scoring repairs its order", async () => {
     // Two halves together (docs/arbeitsweise.md#tfx-277dd97): with no room
@@ -137,9 +128,7 @@ describe("shortened search vector with exact re-scoring (MRL)", () => {
       poolSize: 1,
     });
     await narrow.rebuild(corpus);
-    expect((await narrow.query("qqzrequest", { bundles: UNBUNDLED, limit: 1 })).hits[0]?.section_id).toBe(
-      "sec-b",
-    );
+    expect((await narrow.query("qqzrequest", { bundles: UNBUNDLED, limit: 1 })).hits[0]?.section_id).toBe("sec-b");
     await narrow.close();
 
     index = await pgIndex({
@@ -149,9 +138,7 @@ describe("shortened search vector with exact re-scoring (MRL)", () => {
       poolSize: 1,
     });
     await index.rebuild(corpus);
-    expect((await index.query("qqzrequest", { bundles: UNBUNDLED, limit: 1 })).hits[0]?.section_id).toBe(
-      "sec-a",
-    );
+    expect((await index.query("qqzrequest", { bundles: UNBUNDLED, limit: 1 })).hits[0]?.section_id).toBe("sec-a");
   });
 
   it("the measuring aid reports the full vector's cosine, with and without the editor's filter", async () => {
@@ -225,9 +212,7 @@ describe("shortened search vector with exact re-scoring (MRL)", () => {
       });
       expect((await index.query("travel", { bundles: UNBUNDLED })).hits).toEqual([]);
       await index.upsert([entry({ section_id: "sec-new", title: "travel" })]);
-      expect((await index.query("travel", { bundles: UNBUNDLED })).hits.map((h) => h.section_id)).toEqual([
-        "sec-new",
-      ]);
+      expect((await index.query("travel", { bundles: UNBUNDLED })).hits.map((h) => h.section_id)).toEqual(["sec-new"]);
     }
   });
 
@@ -257,9 +242,7 @@ describe("requests and sections are embedded differently", () => {
       queryInstruction: "Find the rule",
     });
     // No space after `Query:` — the model card's template, exactly.
-    expect(e.prepare("Bahn oder Flug?", "query")).toBe(
-      "Instruct: Find the rule\nQuery:Bahn oder Flug?",
-    );
+    expect(e.prepare("Bahn oder Flug?", "query")).toBe("Instruct: Find the rule\nQuery:Bahn oder Flug?");
     expect(e.prepare("Bahn oder Flug?", "document")).toBe("Bahn oder Flug?");
   });
 
@@ -349,9 +332,7 @@ describe("the reranker orders hits and nothing else", () => {
     // Same signal, same scores: the reranker moved the hits, it did not
     // rewrite what the fusion found.
     expect(after.trust_signal).toBe(before.trust_signal);
-    expect(new Set(after.hits.map((h) => h.score))).toEqual(
-      new Set(before.hits.map((h) => h.score)),
-    );
+    expect(new Set(after.hits.map((h) => h.score))).toEqual(new Set(before.hits.map((h) => h.score)));
   });
 
   it("rerank: false in the query skips it", async () => {
@@ -408,13 +389,19 @@ describe("the reranker orders hits and nothing else", () => {
         return docs.map((_d, i) => i); // reverses the head
       },
     };
-    const out = await rerankHead("q", ["aaaa", "bbbb", "cccc"], (x) => x, () => 1, {
-      reranker: r,
-      ftsTop: 1,
-      vecTop: 1,
-      when: "always",
-      maxChars: 2,
-    });
+    const out = await rerankHead(
+      "q",
+      ["aaaa", "bbbb", "cccc"],
+      (x) => x,
+      () => 1,
+      {
+        reranker: r,
+        ftsTop: 1,
+        vecTop: 1,
+        when: "always",
+        maxChars: 2,
+      },
+    );
     expect(seen).toEqual([["aa", "bb"]]);
     expect(out).toEqual(["bbbb", "aaaa", "cccc"]);
   });
@@ -454,10 +441,11 @@ describe("the reranker orders hits and nothing else", () => {
   it("HttpReranker: an unscored document is an error, not a silent last place", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () =>
-        new Response(JSON.stringify({ results: [{ index: 0, relevance_score: 0.5 }] }), {
-          status: 200,
-        }),
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ results: [{ index: 0, relevance_score: 0.5 }] }), {
+            status: 200,
+          }),
       ),
     );
     const r = new HttpReranker({ url: "http://x/v1/rerank", model: "m", location: "local" });
@@ -493,7 +481,14 @@ describe("the head the reranker reads: both arms, and when (ADR 0041)", () => {
 
   it("the head is the union of both arms' best, once each, in the fused order", async () => {
     const { r, seen } = counting(["f", "b"]);
-    const out = await rerankHead("q", fused, (x) => x, () => 1, settings(r, "always"), arms(["b", "f", "a"], ["f", "d", "b", "g"]));
+    const out = await rerankHead(
+      "q",
+      fused,
+      (x) => x,
+      () => 1,
+      settings(r, "always"),
+      arms(["b", "f", "a"], ["f", "d", "b", "g"]),
+    );
     // F = b, f (ftsTop 2); V = f, d, b (vecTop 3): head b, d, f.
     expect(seen).toEqual([["b", "d", "f"]]);
     // Re-ordered head first, then the rest in fused order: a literal hit
@@ -503,21 +498,45 @@ describe("the head the reranker reads: both arms, and when (ADR 0041)", () => {
 
   it("only candidates still there count, in both arms", async () => {
     const { r, seen } = counting();
-    await rerankHead("q", ["a", "c", "d"], (x) => x, () => 1, settings(r, "always"), arms(["x", "a", "c"], ["y", "d", "a", "c"]));
+    await rerankHead(
+      "q",
+      ["a", "c", "d"],
+      (x) => x,
+      () => 1,
+      settings(r, "always"),
+      arms(["x", "a", "c"], ["y", "d", "a", "c"]),
+    );
     // x and y were filtered out: F = a, c; V = d, a, c.
     expect(seen).toEqual([["a", "c", "d"]]);
   });
 
   for (const [name, fts, vec, expected] of [
-    ["same hits, same order", ["a", "b"], ["a", "c", "b"], { always: true, "different-hits": false, "different-order": false }],
-    ["same hits, other order", ["a", "b"], ["b", "a", "c"], { always: true, "different-hits": false, "different-order": true }],
+    [
+      "same hits, same order",
+      ["a", "b"],
+      ["a", "c", "b"],
+      { always: true, "different-hits": false, "different-order": false },
+    ],
+    [
+      "same hits, other order",
+      ["a", "b"],
+      ["b", "a", "c"],
+      { always: true, "different-hits": false, "different-order": true },
+    ],
     ["different hits", ["a", "e"], ["a", "b", "c"], { always: true, "different-hits": true, "different-order": true }],
   ] as const) {
     it(`${name}: reads by when`, async () => {
       for (const when of RERANK_WHEN_VALUES) {
         expect(rerankWanted(when, fts, vec), when).toBe(expected[when]);
         const { r, seen } = counting();
-        const out = await rerankHead("q", fused, (x) => x, () => 1, settings(r, when), arms([...fts], [...vec]));
+        const out = await rerankHead(
+          "q",
+          fused,
+          (x) => x,
+          () => 1,
+          settings(r, when),
+          arms([...fts], [...vec]),
+        );
         expect(seen.length, when).toBe(expected[when] ? 1 : 0);
         // Not read: the fused order stays exactly.
         if (!expected[when]) expect(out).toEqual(fused);
@@ -534,7 +553,14 @@ describe("the head the reranker reads: both arms, and when (ADR 0041)", () => {
       for (const when of RERANK_WHEN_VALUES) {
         expect(rerankWanted(when, fts, vec), when).toBe(true);
         const { r, seen } = counting();
-        await rerankHead("q", fused, (x) => x, () => 1, settings(r, when), arms([...fts], [...vec]));
+        await rerankHead(
+          "q",
+          fused,
+          (x) => x,
+          () => 1,
+          settings(r, when),
+          arms([...fts], [...vec]),
+        );
         expect(seen, when).toEqual([["a", "b"]]);
       }
     }
@@ -595,9 +621,7 @@ describe("the measuring aid: explainQuery (Prüf-Suchen)", () => {
     // The aid changes nothing about the answer (one side of the rule) …
     expect(result).toEqual(plain);
     // … and reports what made it (the other side).
-    expect(explain.candidates.map((c) => c.section_id)).toEqual(
-      result.hits.map((h) => h.section_id),
-    );
+    expect(explain.candidates.map((c) => c.section_id)).toEqual(result.hits.map((h) => h.section_id));
     const by = new Map(explain.candidates.map((c) => [c.section_id, c]));
     expect(by.get("sec-b")?.ftsRank).toBe(1);
     expect(by.get("sec-a")?.ftsRank).toBeUndefined();
@@ -655,11 +679,7 @@ describe("the measuring aid: explainQuery (Prüf-Suchen)", () => {
     expect(before.explain.rerank).toEqual({ wanted: false, wantedBySetting: false, read: false, head: 0 });
     expect(before.explain.candidates.some((c) => c.rerank !== undefined)).toBe(false);
 
-    const forced = await index.explainQuery(
-      "qqzrequest",
-      { bundles: UNBUNDLED },
-      { rerankWhen: "always" },
-    );
+    const forced = await index.explainQuery("qqzrequest", { bundles: UNBUNDLED }, { rerankWhen: "always" });
     expect(reranker.calls).toBe(1);
     expect(forced.explain.rerank).toEqual({ wanted: true, wantedBySetting: false, read: true, head: 2 });
     // The override does not stay: the next plain search keeps the setting.
@@ -681,11 +701,7 @@ describe("the measuring aid: explainQuery (Prüf-Suchen)", () => {
       rerank: { reranker, ftsTop: 3, vecTop: 5, when: "always", maxChars: 4000 },
     });
     await withR.rebuild(corpus);
-    const off = await withR.explainQuery(
-      "qqzrequest",
-      { bundles: UNBUNDLED, rerank: false },
-      { rerankWhen: "always" },
-    );
+    const off = await withR.explainQuery("qqzrequest", { bundles: UNBUNDLED, rerank: false }, { rerankWhen: "always" });
     expect(reranker.calls).toBe(0);
     expect(off.explain.rerank).toBeUndefined();
   });
@@ -698,8 +714,23 @@ describe("the measuring aid: explainQuery (Prüf-Suchen)", () => {
     const s = { reranker: r, ftsTop: 1, vecTop: 1, when: "always" as const, maxChars: 10 };
     const arms = { keyOf: (x: string) => x, fts: ["a"], vec: ["b"] };
     const seen: unknown[] = [];
-    const watched = await rerankHead("q", ["a", "b", "c"], (x) => x, () => 1, s, arms, (o) => seen.push(o));
-    const plain = await rerankHead("q", ["a", "b", "c"], (x) => x, () => 1, s, arms);
+    const watched = await rerankHead(
+      "q",
+      ["a", "b", "c"],
+      (x) => x,
+      () => 1,
+      s,
+      arms,
+      (o) => seen.push(o),
+    );
+    const plain = await rerankHead(
+      "q",
+      ["a", "b", "c"],
+      (x) => x,
+      () => 1,
+      s,
+      arms,
+    );
     expect(watched).toEqual(plain);
     expect(seen).toEqual([{ fts: ["a"], vec: ["b"], wanted: true, head: ["a", "b"], scores: [0, 1] }]);
   });

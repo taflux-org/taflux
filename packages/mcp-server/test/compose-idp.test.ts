@@ -2,7 +2,7 @@
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 
 /**
@@ -19,8 +19,7 @@ import { parse } from "yaml";
  *  - the portal endpoint only writes (quarantine).
  */
 
-const root = (p: string): string =>
-  fileURLToPath(new URL(`../../../${p}`, import.meta.url));
+const root = (p: string): string => fileURLToPath(new URL(`../../../${p}`, import.meta.url));
 /** The part of a Compose file these tests read. */
 interface ComposeService {
   environment: Record<string, string>;
@@ -39,8 +38,7 @@ interface ComposeService {
 interface ComposeFile {
   services: Record<string, ComposeService>;
 }
-const yaml = async (p: string): Promise<ComposeFile> =>
-  parse(await readFile(root(p), "utf8")) as ComposeFile;
+const yaml = async (p: string): Promise<ComposeFile> => parse(await readFile(root(p), "utf8")) as ComposeFile;
 
 /** As `yaml`, with the merge keys (`<<: *anchor`) resolved as Compose does. */
 const yamlMerged = async (p: string): Promise<ComposeFile> =>
@@ -91,34 +89,20 @@ describe("compose.rauthy.yaml, compose.keycloak.yaml: one address for the IdP, i
 
   it("the discovery addresses in .env.example point at those names", async () => {
     const env = await readFile(root(".env.example"), "utf8");
-    const rauthy = serviceOf(await yaml("compose.rauthy.yaml"), "rauthy")
-      .environment.PUB_URL;
-    const keycloak = new URL(
-      serviceOf(await yaml("compose.keycloak.yaml"), "keycloak").environment
-        .KC_HOSTNAME!,
-    ).host;
-    expect(env).toContain(
-      `http://${rauthy}/auth/v1/.well-known/openid-configuration`,
-    );
-    expect(env).toContain(
-      `http://${keycloak}/realms/taflux/.well-known/openid-configuration`,
-    );
+    const rauthy = serviceOf(await yaml("compose.rauthy.yaml"), "rauthy").environment.PUB_URL;
+    const keycloak = new URL(serviceOf(await yaml("compose.keycloak.yaml"), "keycloak").environment.KC_HOSTNAME!).host;
+    expect(env).toContain(`http://${rauthy}/auth/v1/.well-known/openid-configuration`);
+    expect(env).toContain(`http://${keycloak}/realms/taflux/.well-known/openid-configuration`);
   });
 });
 
 describe("compose.idp.yaml: the endpoints' addresses are the IdP's", () => {
   it("the editor's callback is registered at Keycloak and in the Rauthy fill script", async () => {
     const c = await yaml("compose.idp.yaml");
-    const base = dflt(
-      serviceOf(c, "taflux-editor").environment.TAFLUX_PUBLIC_URL!,
-    );
+    const base = dflt(serviceOf(c, "taflux-editor").environment.TAFLUX_PUBLIC_URL!);
     const callback = `${base}/auth/callback/idp`;
-    const realm = JSON.parse(
-      await readFile(root("docker/auth/keycloak/taflux-realm.json"), "utf8"),
-    ) as Realm;
-    const editor = realm.clients.find(
-      (x) => x.clientId === "taflux-editor",
-    )!;
+    const realm = JSON.parse(await readFile(root("docker/auth/keycloak/taflux-realm.json"), "utf8")) as Realm;
+    const editor = realm.clients.find((x) => x.clientId === "taflux-editor")!;
     expect(editor.redirectUris).toContain(callback);
     const fill = await import(root("docker/auth/rauthy/fill-demo.mjs"));
     expect(fill.EDITOR_REDIRECTS).toContain(callback);
@@ -127,9 +111,7 @@ describe("compose.idp.yaml: the endpoints' addresses are the IdP's", () => {
 
   it("Keycloak puts both agent endpoints into the token's audience (ADR 0012)", async () => {
     const c = await yaml("compose.idp.yaml");
-    const realm = JSON.parse(
-      await readFile(root("docker/auth/keycloak/taflux-realm.json"), "utf8"),
-    ) as Realm;
+    const realm = JSON.parse(await readFile(root("docker/auth/keycloak/taflux-realm.json"), "utf8")) as Realm;
     const audiences = realm.clients
       .flatMap((x) => x.protocolMappers ?? [])
       .map((m) => m.config["included.custom.audience"])
@@ -146,17 +128,11 @@ describe("compose.idp.yaml: no single person beside an IdP (ADR 0016)", () => {
     const base = await yaml("compose.yaml");
     const idp = await yaml("compose.idp.yaml");
     // compose.yaml passes them through from .env …
-    expect(
-      serviceOf(base, "taflux-editor").environment.TAFLUX_SINGLE_PERSON_ID,
-    ).toBe("${TAFLUX_SINGLE_PERSON_ID:-}");
+    expect(serviceOf(base, "taflux-editor").environment.TAFLUX_SINGLE_PERSON_ID).toBe("${TAFLUX_SINGLE_PERSON_ID:-}");
     // … and with an IdP they are empty, whatever .env says. (taflux would
     // refuse to start anyway; this keeps the setup from trying.)
     const env = serviceOf(idp, "taflux-editor").environment;
-    for (const k of [
-      "TAFLUX_SINGLE_PERSON_ID",
-      "TAFLUX_SINGLE_PERSON_NAME",
-      "TAFLUX_SINGLE_PERSON_GROUPS",
-    ]) {
+    for (const k of ["TAFLUX_SINGLE_PERSON_ID", "TAFLUX_SINGLE_PERSON_NAME", "TAFLUX_SINGLE_PERSON_GROUPS"]) {
       expect(env[k]).toBe("");
     }
     expect(env.TAFLUX_AUTH).toBe("oidc");
@@ -173,11 +149,7 @@ describe("compose.idp.yaml: no single person beside an IdP (ADR 0016)", () => {
         "${TAFLUX_AGENT_PERSON_ID:-${TAFLUX_SINGLE_PERSON_ID:-}}",
       );
       const env = serviceOf(idp, svc).environment;
-      for (const k of [
-        "TAFLUX_SINGLE_PERSON_ID",
-        "TAFLUX_SINGLE_PERSON_NAME",
-        "TAFLUX_SINGLE_PERSON_GROUPS",
-      ]) {
+      for (const k of ["TAFLUX_SINGLE_PERSON_ID", "TAFLUX_SINGLE_PERSON_NAME", "TAFLUX_SINGLE_PERSON_GROUPS"]) {
         expect(env[k], `${svc} ${k}`).toBe("");
       }
       expect(env.TAFLUX_AUTH).toBe("oidc");
@@ -211,10 +183,7 @@ describe("compose files: the knowledge base folder is a setting", () => {
     // editor's own copy of it. Nothing else.
     // Schritt 11: the cloud endpoint has no folder of
     // the knowledge base at all: its inbox and its own state folder.
-    expect(serviceOf(base, "taflux-cloud").volumes).toEqual([
-      "inbox-cloud:/inbox",
-      "cloud-state:/state",
-    ]);
+    expect(serviceOf(base, "taflux-cloud").volumes).toEqual(["inbox-cloud:/inbox", "cloud-state:/state"]);
     expect(serviceOf(base, "taflux-cloud").environment.TAFLUX_BUNDLE_ROOT).toBe("");
     expect(serviceOf(base, "taflux-editor").volumes).toEqual([
       mount,
@@ -223,10 +192,7 @@ describe("compose files: the knowledge base folder is a setting", () => {
     ]);
     expect(serviceOf(base, "taflux-local").volumes).toEqual([mount]);
     // The index service reads the cloud endpoint's count requests there.
-    expect(serviceOf(base, "taflux-indexer").volumes).toEqual([
-      mount,
-      "cloud-state:/cloud-state:ro",
-    ]);
+    expect(serviceOf(base, "taflux-indexer").volumes).toEqual([mount, "cloud-state:/cloud-state:ro"]);
     // The backup service reads it only.
     expect(serviceOf(base, "backup").volumes).toContain(`${mount}:ro`);
     const portal = await yaml("compose.portal.yaml");
@@ -251,12 +217,8 @@ describe("compose.yaml: the backup profile", () => {
     // both must read the same profile, or the configurations differ.
     const c = await yaml("compose.yaml");
     for (const service of ["postgres", "backup"]) {
-      expect(serviceOf(c, service).environment.BACKUP_PROFILE).toBe(
-        "${BACKUP_PROFILE:-default}",
-      );
-      expect(serviceOf(c, service).environment.BACKUP_RETENTION_FULL).toBe(
-        "${BACKUP_RETENTION_FULL:-}",
-      );
+      expect(serviceOf(c, service).environment.BACKUP_PROFILE).toBe("${BACKUP_PROFILE:-default}");
+      expect(serviceOf(c, service).environment.BACKUP_RETENTION_FULL).toBe("${BACKUP_RETENTION_FULL:-}");
     }
   });
 
@@ -281,12 +243,7 @@ describe("one file per IdP", () => {
     const idp = await yaml("compose.idp.yaml");
     // `postgres`: it only gets the password for the sign-in database
     // taflux_auth. Not an IdP.
-    expect(Object.keys(idp.services).sort()).toEqual([
-      "postgres",
-      "taflux-cloud",
-      "taflux-editor",
-      "taflux-local",
-    ]);
+    expect(Object.keys(idp.services).sort()).toEqual(["postgres", "taflux-cloud", "taflux-editor", "taflux-local"]);
     for (const f of ["compose.rauthy.yaml", "compose.keycloak.yaml"]) {
       const c = await yaml(f);
       for (const svc of Object.values(c.services)) {

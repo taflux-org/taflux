@@ -1,8 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { parse as parseYaml } from "yaml";
-
 import type { Person } from "@taflux/knowledge-store";
+import { parse as parseYaml } from "yaml";
 
 /**
  * Dev-Login: sign in as a person from a list, for development, tests and
@@ -72,16 +71,12 @@ export async function loadPeople(path: string): Promise<Person[]> {
     }
     if (seen.has(e.id)) throw new Error(`${path}: id "${e.id}" twice`);
     seen.add(e.id);
-    const groups = Array.isArray(e.gruppen)
-      ? e.gruppen.filter((g): g is string => typeof g === "string")
-      : [];
+    const groups = Array.isArray(e.gruppen) ? e.gruppen.filter((g): g is string => typeof g === "string") : [];
     return {
       id: e.id,
       name: typeof e.name === "string" && e.name.trim() ? e.name : e.id,
       groups,
-      ...(typeof e.email === "string" && e.email.trim()
-        ? { email: e.email.trim() }
-        : {}),
+      ...(typeof e.email === "string" && e.email.trim() ? { email: e.email.trim() } : {}),
     };
   });
 }
@@ -97,9 +92,9 @@ export function signDevToken(
   now: number = Date.now(),
   ttl: number = DEV_TOKEN_TTL_SECONDS,
 ): string {
-  const payload = Buffer.from(
-    JSON.stringify({ sub: personId, exp: Math.floor(now / 1000) + ttl }),
-  ).toString("base64url");
+  const payload = Buffer.from(JSON.stringify({ sub: personId, exp: Math.floor(now / 1000) + ttl })).toString(
+    "base64url",
+  );
   return `${PREFIX}.${payload}.${sign(secret, `${PREFIX}.${payload}`)}`;
 }
 
@@ -107,11 +102,7 @@ export function signDevToken(
  * The person id in a valid, unexpired token, or null. Any doubt — wrong
  * form, wrong signature, expired — is null (fail-closed).
  */
-export function verifyDevToken(
-  secret: string,
-  token: string,
-  now: number = Date.now(),
-): string | null {
+export function verifyDevToken(secret: string, token: string, now: number = Date.now()): string | null {
   const parts = token.split(".");
   if (parts.length !== 3 || parts[0] !== PREFIX) return null;
   const [, payload, signature] = parts as [string, string, string];
@@ -121,9 +112,7 @@ export function verifyDevToken(
     return null;
   }
   try {
-    const claims = JSON.parse(
-      Buffer.from(payload, "base64url").toString("utf8"),
-    ) as { sub?: unknown; exp?: unknown };
+    const claims = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as { sub?: unknown; exp?: unknown };
     if (typeof claims.sub !== "string" || typeof claims.exp !== "number") {
       return null;
     }
@@ -135,10 +124,7 @@ export function verifyDevToken(
 }
 
 /** The value of one cookie in a `Cookie` header, or undefined. */
-export function cookieValue(
-  header: string | undefined,
-  name: string,
-): string | undefined {
+export function cookieValue(header: string | undefined, name: string): string | undefined {
   for (const part of (header ?? "").split(";")) {
     const [k, ...v] = part.trim().split("=");
     if (k === name) return decodeURIComponent(v.join("="));
@@ -156,10 +142,7 @@ export function bearerToken(header: string | undefined): string | undefined {
  * The person a token names, looked up in the list on every call. A person
  * no longer on the list is signed out at once.
  */
-export async function personForToken(
-  config: DevLoginConfig,
-  token: string | undefined,
-): Promise<Person | null> {
+export async function personForToken(config: DevLoginConfig, token: string | undefined): Promise<Person | null> {
   if (!token) return null;
   const id = verifyDevToken(config.secret, token);
   if (!id) return null;
