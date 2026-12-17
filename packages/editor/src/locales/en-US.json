@@ -536,7 +536,7 @@
   "help.axesHead": "Axes and example values",
   "help.idEx": "#sec-d1a95a — finds the section by its id",
   "help.viewNote": "The search always runs inside the view. In “To review” you only find what is up for review — to search everywhere, switch to “All notes” first.",
-  "help.listNote": "After Enter the list shows two blocks. The word search finds sections with the search words, also in other forms of the word («fires» finds «fire»), but not as part of a longer word («firewall»). The search by meaning finds sections that mean something similar without these words.",
+  "help.listNote": "After Enter the list shows two blocks. The word search finds sections with the search words, also in other forms of the word («fires» finds «fire») and, from 5 letters on, as the beginning of a longer word («window» finds «windowsill»), but not inside a word. The search by meaning finds sections that mean something similar without these words.",
   "help.close": "Close",
   "list.empty": "No section matches. Remove a filter above, or switch the view.",
   "list.emptyQuar": "Nothing in quarantine matches this narrowing.",

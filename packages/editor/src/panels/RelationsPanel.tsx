@@ -177,9 +177,12 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
         return;
       }
       try {
-        const res = await props.adapter.callTool("search_knowledge", {
+        // Not search_knowledge: that is the agents' search, with reranker
+        // and a line in the log of deliveries; a person reading is no
+        // delivery (ADR 0075).
+        const res = await props.adapter.callTool("similar_sections", {
           query: `${active.title} ${active.body}`.slice(0, 500),
-          mode: "permissive",
+          except: { file: note.file, section_id: active.id },
           limit: 6,
         });
         if (res.isError) return;

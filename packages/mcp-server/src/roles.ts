@@ -107,6 +107,7 @@ const maintain = (...args: ReturnType<typeof file>[]): RoleRule => ({
 export const ROLE_RULES: Readonly<Record<string, RoleRule>> = {
   // Reading, listing, proposing a term (writes nothing).
   search_knowledge: { need: "none" },
+  similar_sections: { need: "none" },
   list_notes: { need: "none" },
   read_note: { need: "none" },
   read_section: { need: "none" },

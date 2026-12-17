@@ -110,29 +110,12 @@ First measure without a time limit.
   through `node_modules/.bin/tsx` and stops only that launcher. Start the
   server with `node --import tsx`; check other tests that start servers
   the same way.
-- **PostgreSQL cache:** `shared_buffers` is not set (default 128 MB). In
-  the micro-benchmark BM25 read up to 100 000 blocks from outside it.
-  Measure what a larger value brings.
 - **`/dev/shm` of the database container is 64 MB:** building an HNSW
   index in parallel needs more. Check `shm_size` for full passes.
-- **Very common words in BM25:** a word in nearly every section costs
-  140 ms at 800 000 readable sections. Document in the operations handbook
-  whether stop words (`TAFLUX_FTS_STOPWORDS`) catch such words.
-- **Waiting after one's own write in the editor:** after setting an edge,
-  two `find_sections` and one `directory_overview` took 1.5 to 2.2 s each in
-  the demo «Ingenieurbüro» (timing log, ADR 0074). They ask with `fresh` and
-  wait until the index service has read the new commit (up to 5 s). Find out
-  where those seconds go (the pass, or the waiting) and whether the editor
-  needs to wait for all three.
-- **Similar sections in the panel «Zusammenhang»:** `RelationsPanel.tsx` asks
-  `search_knowledge`, the agents' search with reranker: 2.4 to 4.6 s per
-  opened section in the demo. The editor's own search goes without the
-  reranker (ADR 0045); check whether this list should too, and whether the
-  call is a delivery that belongs in the log of deliveries (ADR 0040).
-- **Word beginnings in the word search:** a search word of 5 letters or
-  more also finds the words that begin with it, through pg_search
-  `fuzzy(0, t)`, weighted lower than an exact hit. «absturz» then finds
-  «Absturzsicherung», «brandschutz» finds «Brandschutzpläne».
+- **Waiting after one's own write in the editor:** the 2 s pause of the
+  index service is gone (ADR 0077). If the waiting is still noticeable, the
+  editor shows its lists at once and reloads them quietly once the index has
+  read the commit.
 - **Nightly git maintenance:** today git packs its objects after commits on
   its own (`git maintenance run --auto`), in the middle of the work. A
   nightly run (commit-graph with path filters, incremental repack) with

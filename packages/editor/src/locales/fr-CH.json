@@ -536,7 +536,7 @@
   "help.axesHead": "Axes et valeurs d’exemple",
   "help.idEx": "#sec-d1a95a — trouve la section par son ID",
   "help.viewNote": "La recherche se fait toujours à l’intérieur de la vue. Dans « À vérifier », tu ne trouves que ce qui attend une vérification — pour chercher partout, passe d’abord à « Toutes les notes ».",
-  "help.listNote": "Après Entrée, la liste montre deux blocs. La recherche par mots trouve les sections qui contiennent les mots cherchés, aussi sous d’autres formes («incendies» trouve «incendie»), mais pas comme partie d’un mot plus long. La recherche par le sens trouve les sections qui disent quelque chose de semblable sans ces mots.",
+  "help.listNote": "Après Entrée, la liste montre deux blocs. La recherche par mots trouve les sections qui contiennent les mots cherchés, aussi sous d’autres formes («incendies» trouve «incendie») et, dès 5 lettres, comme début d’un mot plus long, mais pas au milieu d’un mot. La recherche par le sens trouve les sections qui disent quelque chose de semblable sans ces mots.",
   "help.close": "Fermer",
   "list.empty": "Aucune section ne correspond. Retire un filtre ci-dessus ou change de vue.",
   "list.emptyQuar": "Rien en quarantaine ne correspond à cette restriction.",

@@ -50,7 +50,11 @@ export const POLL_EVERY_MS = 10_000;
 export interface ServiceOptions {
   indexer: Indexer;
   token: string;
-  /** Wait after a /changed before reading, to collect several commits. */
+  /**
+   * Wait after a /changed before reading. Default 0: the pass starts at
+   * once, and commits announced while it runs are read by one more pass
+   * after it (ADR 0077).
+   */
   debounceMs?: number;
   /** Own check for commits past taflux; 0 switches it off (tests). */
   pollMs?: number;
@@ -81,7 +85,7 @@ export function createIndexerService(opts: ServiceOptions): RunningService {
   const { indexer } = opts;
   const log =
     opts.log ?? ((l: string) => console.error(`[taflux-indexer] ${l}`));
-  const debounceMs = opts.debounceMs ?? 2_000;
+  const debounceMs = opts.debounceMs ?? 0;
   // Every 10 s (docs/entwurf/cloud-endpunkt-und-verzeichnis.md
   // §6, question 8): a check is one question to git for the newest commit
   // (measured 0.00 s at 250 000 files) and one marker read per database.
@@ -93,13 +97,39 @@ export function createIndexerService(opts: ServiceOptions): RunningService {
 
   let timer: NodeJS.Timeout | undefined;
   let pending: Promise<unknown> = Promise.resolve();
+  // One pass for an announced commit, started at once (ADR 0077): the
+  // editor waits for it after its own write (`fresh`). Commits announced
+  // while a pass runs are read by one more pass after it, not one each, so
+  // a burst of writes costs two passes, not as many as it has commits.
+  let running = false;
+  let again = false;
+  const runPass = (): void => {
+    if (running) {
+      again = true;
+      return;
+    }
+    running = true;
+    pending = indexer
+      .sync()
+      .catch((err) => log(`pass failed: ${String(err)}`))
+      .finally(() => {
+        running = false;
+        if (again) {
+          again = false;
+          runPass();
+        }
+      });
+  };
   const schedule = (delay: number): void => {
     if (timer) clearTimeout(timer);
+    timer = undefined;
+    if (delay <= 0) {
+      runPass();
+      return;
+    }
     timer = setTimeout(() => {
       timer = undefined;
-      pending = indexer
-        .sync()
-        .catch((err) => log(`pass failed: ${String(err)}`));
+      runPass();
     }, delay);
   };
   // Absicherung 2, once a night (docs/entwurf/cloud-endpunkt-und-verzeichnis.md
@@ -302,7 +332,10 @@ export function createIndexerService(opts: ServiceOptions): RunningService {
       if (poll) clearInterval(poll);
     },
     idle: async () => {
-      while (timer) await new Promise((r) => setTimeout(r, 20));
+      while (timer || running) {
+        await new Promise((r) => setTimeout(r, 20));
+        await pending;
+      }
       await pending;
     },
   };
