@@ -104,5 +104,9 @@ describe("the folder picker", () => {
     const list = await screen.findByRole("listbox");
     expect(within(list).getAllByRole("option").length).toBeGreaterThan(0);
     expect(within(list).queryByRole("option", { name: /normen/ })).toBeNull();
+    // Its exact path is a search too, not a choice: the list, not the tree.
+    fireEvent.change(field(), { target: { value: "normen" } });
+    await waitFor(() => expect(screen.queryByRole("tree", { name: "Folders" })).toBeNull());
+    expect(picked).toEqual(["projekte"]);
   });
 });
