@@ -7,7 +7,7 @@
   "engines": {
     "node": ">=26.15 <27"
   },
-  "packageManager": "pnpm@9.15.9",
+  "packageManager": "pnpm@12.29.0",
   "scripts": {
     "build": "pnpm -r run build",
     "typecheck": "pnpm -r run typecheck",
@@ -19,11 +19,6 @@
     "demo:clean": "node -e \"require('fs').rmSync('demo',{recursive:true,force:true})\"",
     "demo:ingenieurbuero": "pnpm build && node packages/mcp-server/dist/bin/taflux.js demo init demo-ingenieurbuero --force --scenario ingenieurbuero",
     "test:leak": "node packages/mcp-server/scripts/test-leak.mjs"
-  },
-  "pnpm": {
-    "overrides": {
-      "better-auth>vue": "^3.5.47"
-    }
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
