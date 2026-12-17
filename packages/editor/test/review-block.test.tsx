@@ -1,27 +1,10 @@
-import { describe, it, expect, afterEach } from "vitest";
-import {
-  render,
-  screen,
-  fireEvent,
-  waitFor,
-  cleanup,
-  within,
-} from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 import { App } from "../src/App.js";
-import { searchBox } from "./helpers.js";
 import type { Adapter } from "../src/lib/adapter.js";
-import {
-  baseValuesOf,
-  incomingMentions,
-  type Corpus,
-} from "../src/lib/corpus.js";
-import {
-  WINDOW_SIZE,
-  afterConfirm,
-  initialOpen,
-  nextOpenAfter,
-  type WindowInput,
-} from "../src/lib/review-window.js";
+import { baseValuesOf, type Corpus, incomingMentions } from "../src/lib/corpus.js";
+import { afterConfirm, initialOpen, nextOpenAfter, WINDOW_SIZE, type WindowInput } from "../src/lib/review-window.js";
+import { searchBox } from "./helpers.js";
 import { withFindSections } from "./support/reference-lists.js";
 
 afterEach(async () => {
@@ -95,11 +78,7 @@ describe("inward mentions from the loaded notes", () => {
           frontmatter: {},
           sections: [
             sec("sec-aaaa01", "Ziel", "Siehe [mich](sec-aaaa01)."),
-            sec(
-              "sec-aaaa02",
-              "Quelle",
-              "[eins](sec-aaaa01) und [zwei](/x.md#sec-aaaa01).",
-            ),
+            sec("sec-aaaa02", "Quelle", "[eins](sec-aaaa01) und [zwei](/x.md#sec-aaaa01)."),
           ],
         },
         {
@@ -107,26 +86,18 @@ describe("inward mentions from the loaded notes", () => {
           title: "Y",
           folder: "b",
           frontmatter: {},
-          sections: [
-            sec("sec-bbbb01", "Fremd", "[dort](bnd_a1b2c3:sec-aaaa01)"),
-          ],
+          sections: [sec("sec-bbbb01", "Fremd", "[dort](bnd_a1b2c3:sec-aaaa01)")],
         },
       ],
     } as unknown as Corpus;
     const m = incomingMentions(corpus);
-    expect(m.get("sec-aaaa01")!.map((x) => x.id)).toEqual([
-      "sec-aaaa02",
-      "sec-bbbb01",
-    ]);
+    expect(m.get("sec-aaaa01")!.map((x) => x.id)).toEqual(["sec-aaaa02", "sec-bbbb01"]);
   });
 });
 
 describe("the window of open review blocks (§6.5)", () => {
   const ids = Array.from({ length: 10 }, (_, i) => `s${i}`);
-  const input = (
-    waiting: string[],
-    contradicted: string[] = [],
-  ): WindowInput => ({
+  const input = (waiting: string[], contradicted: string[] = []): WindowInput => ({
     order: ids,
     waiting: new Set(waiting),
     contradicted: new Set(contradicted),
@@ -240,10 +211,7 @@ function world(
         title: `Regel ${i + 1}`,
         depth: 2,
         body: `Text der Regel ${i + 1}.`,
-        state: state(
-          id,
-          i === 2 ? { classification: "confidential" } : {},
-        ) as Record<string, unknown>,
+        state: state(id, i === 2 ? { classification: "confidential" } : {}) as Record<string, unknown>,
         derived: dv("unconfirmed"),
       };
     }),
@@ -336,12 +304,9 @@ async function openNote(adapter: Adapter): Promise<void> {
   await screen.findByText("Regeln", { selector: "h1" });
 }
 
-const card = (id: string) =>
-  document.querySelector<HTMLElement>(`#sec-card-${id}`)!;
+const card = (id: string) => document.querySelector<HTMLElement>(`#sec-card-${id}`)!;
 const openBlocks = () =>
-  [...document.querySelectorAll<HTMLElement>(".nsec.rblock")].map((el) =>
-    el.id.replace("sec-card-", ""),
-  );
+  [...document.querySelectorAll<HTMLElement>(".nsec.rblock")].map((el) => el.id.replace("sec-card-", ""));
 const R = (n: number) => `sec-f0000${n === 10 ? "a" : n}`;
 async function confirmIn(id: string): Promise<void> {
   const button = within(card(id)).getByRole("button", { name: "Confirm" });
@@ -356,18 +321,10 @@ describe("review blocks in a note being read", () => {
     await waitFor(() => expect(openBlocks()).toHaveLength(5));
     expect(openBlocks()).toEqual([R(1), R(2), R(3), R(4), R(5)]);
     // Closed: the label, no «Confirm».
-    expect(card(R(6)).querySelector(".rtag")!.textContent).toBe(
-      "Never reviewed",
-    );
-    expect(
-      within(card(R(6))).queryByRole("button", { name: "Confirm" }),
-    ).toBeNull();
+    expect(card(R(6)).querySelector(".rtag")!.textContent).toBe("Never reviewed");
+    expect(within(card(R(6))).queryByRole("button", { name: "Confirm" })).toBeNull();
     // Only open blocks asked for their edges: five calls, not ten.
-    await waitFor(() =>
-      expect(w.calls.filter((c) => c.name === "list_relations")).toHaveLength(
-        5,
-      ),
-    );
+    await waitFor(() => expect(w.calls.filter((c) => c.name === "list_relations")).toHaveLength(5));
   });
 
   it("one click confirms, with the level seen; the next one after it opens, and takes the focus on its heading", async () => {
@@ -375,22 +332,16 @@ describe("review blocks in a note being read", () => {
     await openNote(w.adapter);
     await waitFor(() => expect(openBlocks()).toHaveLength(5));
     await confirmIn(R(2));
-    await waitFor(() =>
-      expect(w.calls.some((c) => c.name === "confirm_section")).toBe(true),
-    );
+    await waitFor(() => expect(w.calls.some((c) => c.name === "confirm_section")).toBe(true));
     expect(w.calls.find((c) => c.name === "confirm_section")!.args).toEqual({
       file: FILE,
       section_id: R(2),
       seen_classification: "internal",
     });
-    await waitFor(() =>
-      expect(openBlocks()).toEqual([R(1), R(3), R(4), R(5), R(6)]),
-    );
+    await waitFor(() => expect(openBlocks()).toEqual([R(1), R(3), R(4), R(5), R(6)]));
     // On the next open block's heading — not on its «Confirm»: a second
     // Enter must not confirm a second section.
-    await waitFor(() =>
-      expect(document.activeElement).toBe(card(R(3)).querySelector("h2")),
-    );
+    await waitFor(() => expect(document.activeElement).toBe(card(R(3)).querySelector("h2")));
     expect(card(R(2)).querySelector(".rdone")!.textContent).toBe("confirmed ✓");
     // Exactly one write.
     expect(w.calls.filter((c) => c.name === "confirm_section")).toHaveLength(1);
@@ -414,9 +365,7 @@ describe("review blocks in a note being read", () => {
     const w = world();
     await openNote(w.adapter);
     await waitFor(() => expect(openBlocks()).toHaveLength(5));
-    fireEvent.click(
-      within(card(R(5))).getByRole("button", { name: /^Details/ }),
-    );
+    fireEvent.click(within(card(R(5))).getByRole("button", { name: /^Details/ }));
     expect(openBlocks()).toEqual([R(1), R(2), R(3), R(4)]);
     await confirmIn(R(1));
     await waitFor(() => expect(openBlocks()).toEqual([R(2), R(3), R(4), R(6)]));
@@ -427,9 +376,7 @@ describe("review blocks in a note being read", () => {
     await openNote(w.adapter);
     await waitFor(() => expect(openBlocks()).toHaveLength(5));
     for (const n of [6, 7, 8]) {
-      fireEvent.click(
-        within(card(R(n))).getByRole("button", { name: /^Details/ }),
-      );
+      fireEvent.click(within(card(R(n))).getByRole("button", { name: /^Details/ }));
     }
     expect(openBlocks()).toHaveLength(8);
     await confirmIn(R(4));
@@ -440,21 +387,15 @@ describe("review blocks in a note being read", () => {
   it("says once for the note why sections wait; «Understood» keeps the counts, for the tab", async () => {
     const w = world();
     await openNote(w.adapter);
-    await waitFor(() =>
-      expect(document.querySelectorAll(".nwait")).toHaveLength(1),
-    );
+    await waitFor(() => expect(document.querySelectorAll(".nwait")).toHaveLength(1));
     const line = document.querySelector(".nwait")!;
     expect(line.textContent).toContain("10 never reviewed");
     expect(line.textContent).toContain("Read, then «Confirm»");
     // No sentence at the sections any more (it stood at each one).
     expect(document.querySelectorAll(".nsec.resting .callout")).toHaveLength(0);
-    fireEvent.click(
-      within(line as HTMLElement).getByRole("button", { name: /^Why/ }),
-    );
+    fireEvent.click(within(line as HTMLElement).getByRole("button", { name: /^Why/ }));
     expect(line.textContent).toContain("New text. Nobody has read it yet.");
-    fireEvent.click(
-      within(line as HTMLElement).getByRole("button", { name: "Understood" }),
-    );
+    fireEvent.click(within(line as HTMLElement).getByRole("button", { name: "Understood" }));
     expect(line.textContent).toContain("10 never reviewed");
     expect(line.textContent).not.toContain("Read, then");
     expect(window.sessionStorage.getItem("taflux.reviewHelpSeen")).toBe("1");
@@ -462,47 +403,30 @@ describe("review blocks in a note being read", () => {
     cleanup();
     render(<App adapter={withFindSections(world().adapter)} initialLocale="en-US" />);
     await screen.findByText("Regeln", { selector: "h1" });
-    await waitFor(() =>
-      expect(document.querySelector(".nwait")?.textContent).not.toContain(
-        "Read, then",
-      ),
-    );
+    await waitFor(() => expect(document.querySelector(".nwait")?.textContent).not.toContain("Read, then"));
   });
 
   it("base values stand once at the top; a section names only where it differs", async () => {
     const w = world();
     await openNote(w.adapter);
     await waitFor(() => expect(openBlocks()).toHaveLength(5));
-    expect(document.querySelector(".nbase")!.textContent).toBe(
-      "Base values: policy · internal · current · human only",
-    );
+    expect(document.querySelector(".nbase")!.textContent).toBe("Base values: policy · internal · current · human only");
     // Rule 3 is confidential: said in its line; the others say nothing.
-    expect(card(R(3)).querySelector(".dev")!.textContent).toContain(
-      "confidential",
-    );
-    expect(card(R(1)).querySelector(".dev")!.textContent).not.toContain(
-      "internal",
-    );
+    expect(card(R(3)).querySelector(".dev")!.textContent).toContain("confidential");
+    expect(card(R(1)).querySelector(".dev")!.textContent).not.toContain("internal");
   });
 
   it("in a review block the level is never greyed out, though it equals the base value", async () => {
     const w = world();
     await openNote(w.adapter);
     await waitFor(() => expect(openBlocks()).toHaveLength(5));
-    const level = card(R(1)).querySelector(
-      '.rmeta [data-axis="classification"]',
-    )!;
+    const level = card(R(1)).querySelector('.rmeta [data-axis="classification"]')!;
     expect(level.className).not.toContain("same");
     expect(level.textContent).toContain("internal");
     // Both halves: in the details of a section that does not wait, the same
     // value is grey like every value equal to the base.
-    fireEvent.click(
-      within(card("sec-f00000")).getByRole("button", { name: /^Details/ }),
-    );
-    expect(
-      card("sec-f00000").querySelector('.rmeta [data-axis="classification"]')!
-        .className,
-    ).toContain("same");
+    fireEvent.click(within(card("sec-f00000")).getByRole("button", { name: /^Details/ }));
+    expect(card("sec-f00000").querySelector('.rmeta [data-axis="classification"]')!.className).toContain("same");
     // Shown, never changed: no field and no select while reading.
     expect(card(R(1)).querySelector("input, select")).toBeNull();
   });
@@ -525,9 +449,7 @@ describe("an open contradiction while reading", () => {
       const c = card(R(n));
       // In the line under the title …
       expect(c.querySelector(".dev .contra svg")).not.toBeNull();
-      expect(c.querySelector(".dev .contra")!.getAttribute("data-tip")).toBe(
-        "Contradiction",
-      );
+      expect(c.querySelector(".dev .contra")!.getAttribute("data-tip")).toBe("Contradiction");
       // … and before «Resolve…», which stands for «Confirm».
       const resolve = within(c).getByRole("button", { name: /Resolve…/ });
       expect(resolve.querySelector(".contra svg")).not.toBeNull();
@@ -544,18 +466,14 @@ describe("an open contradiction while reading", () => {
     expect(row("Regel 2").querySelector(".mark.contra svg")).not.toBeNull();
     expect(row("Regel 1").querySelector(".mark.contra")).toBeNull();
     expect(row("Regel 1").querySelector(".mark.warn svg")).not.toBeNull();
-    expect(document.querySelector(".toc-legend")!.textContent).toContain(
-      "open contradiction",
-    );
+    expect(document.querySelector(".toc-legend")!.textContent).toContain("open contradiction");
   });
 
   it("«Resolve…» opens the section in work, with the resolve form", async () => {
     const w = world({ contra: true });
     await openNote(w.adapter);
     await waitFor(() => expect(card(R(2)).className).toContain("rblock"));
-    fireEvent.click(
-      within(card(R(2))).getByRole("button", { name: /Resolve…/ }),
-    );
+    fireEvent.click(within(card(R(2))).getByRole("button", { name: /Resolve…/ }));
     await waitFor(() => expect(card(R(2)).className).toContain("focus"));
     expect(w.calls.some((c) => c.name === "confirm_section")).toBe(false);
   });
@@ -572,9 +490,7 @@ describe("a review run opens its entry for reading (§6.7)", () => {
     await waitFor(() => expect(openBlocks()).toEqual([R(3)]));
     expect(document.querySelector(".nsec.focus")).toBeNull();
     // Focused on its heading, so a screen reader starts there.
-    await waitFor(() =>
-      expect(document.activeElement).toBe(card(R(3)).querySelector("h2")),
-    );
+    await waitFor(() => expect(document.activeElement).toBe(card(R(3)).querySelector("h2")));
     const next = within(card(R(3))).getByRole("button", {
       name: "Confirm and continue",
     });
@@ -602,9 +518,7 @@ describe("a contradiction with a section the person may not read (ADR 0037)", ()
     // Rule 1 is not touched by it.
     expect(within(card(R(1))).queryByTestId("blocked-hidden")).toBeNull();
     await confirmIn(R(1));
-    await waitFor(() =>
-      expect(w.calls.some((c) => c.name === "confirm_section")).toBe(true),
-    );
+    await waitFor(() => expect(w.calls.some((c) => c.name === "confirm_section")).toBe(true));
   });
 
   it("in work too: «Confirm» greyed out, the note above it", async () => {
@@ -614,9 +528,7 @@ describe("a contradiction with a section the person may not read (ADR 0037)", ()
     fireEvent.click(within(card(R(2))).getByRole("button", { name: "Edit" }));
     await waitFor(() => expect(card(R(2)).classList.contains("focus")).toBe(true));
     expect(within(card(R(2))).getByTestId("blocked-hidden")).toBeTruthy();
-    expect(
-      within(card(R(2))).getByRole("button", { name: "Confirm" }),
-    ).toHaveProperty("disabled", true);
+    expect(within(card(R(2))).getByRole("button", { name: "Confirm" })).toHaveProperty("disabled", true);
   });
 
   it("counts the edge under «Details», by kind", async () => {
@@ -624,9 +536,7 @@ describe("a contradiction with a section the person may not read (ADR 0037)", ()
     await openNote(w.adapter);
     await waitFor(() => expect(openBlocks()).toContain(R(2)));
     const line = await within(card(R(2))).findByTestId("hidden-edges");
-    expect(line.textContent).toBe(
-      "1 more edge (contradiction) leads to a section you may not read.",
-    );
+    expect(line.textContent).toBe("1 more edge (contradiction) leads to a section you may not read.");
     expect(within(card(R(1))).queryByTestId("hidden-edges")).toBeNull();
   });
 

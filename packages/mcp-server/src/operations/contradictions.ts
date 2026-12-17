@@ -1,44 +1,43 @@
 import {
-  refOfEdge,
-  contradictionBlocks,
-  ruleScopeOf,
-  termForRole,
-  termsOf,
-  parseRef,
-  formatTo,
-  addEdge,
-  removeEdge,
-  normalizeIds,
-  noteStateOf,
-  normalizeEdgeNote,
-  upsertSectionState,
-  SectionNotFoundError,
-  WriteRuleError,
   type Actor,
+  addEdge,
   type BundleMap,
+  contradictionBlocks,
   type Edge,
-  nowIso,
   type FileSystemPort,
+  formatTo,
   type GitAuthor,
   type GitPort,
   type IndexPort,
+  normalizeEdgeNote,
+  normalizeIds,
+  noteStateOf,
+  nowIso,
+  parseRef,
   type Ref,
+  refOfEdge,
+  removeEdge,
+  ruleScopeOf,
+  SectionNotFoundError,
   type SectionState,
+  termForRole,
+  termsOf,
+  upsertSectionState,
   type Vocabulary,
+  WriteRuleError,
 } from "@taflux/knowledge-store";
-
-import { filesToRead } from "../directory.js";
-import { NoteStore } from "../relations-sync.js";
-import { fingerprintIn } from "./fingerprints.js";
-import { resolveRef } from "../ref-resolver.js";
-import { loadBundleMap } from "../bundle-registry.js";
 import { currentAttribution, verifierActor } from "../attribution.js";
+import { loadBundleMap } from "../bundle-registry.js";
+import { filesToRead } from "../directory.js";
 import { readerView } from "../reader-circle.js";
-import { isKnowledgeFile, parseForWrite } from "./notes.js";
-import { finalizeWrite, loadVocabulary } from "./write-path.js";
+import { resolveRef } from "../ref-resolver.js";
+import { NoteStore } from "../relations-sync.js";
 import { approvalByResolving, exceptionPerson } from "./exceptions.js";
-import { contradictionKindOf, type ContradictionKind } from "./precedence.js";
+import { fingerprintIn } from "./fingerprints.js";
+import { isKnowledgeFile, parseForWrite } from "./notes.js";
+import { type ContradictionKind, contradictionKindOf } from "./precedence.js";
 import { assertResolveScopeAdmits } from "./relation-guards.js";
+import { finalizeWrite, loadVocabulary } from "./write-path.js";
 
 /**
  * Open contradictions (docs/entwurf/vorrang.md): a live
@@ -77,10 +76,7 @@ export interface OpenContradiction {
  * Confirming needs a signed-in person, so on the paths that refuse a
  * confirmation the person is known.
  */
-export async function mayReadForRefusal(
-  fs: FileSystemPort,
-  actor: Actor,
-): Promise<(file: string) => boolean> {
+export async function mayReadForRefusal(fs: FileSystemPort, actor: Actor): Promise<(file: string) => boolean> {
   const view = await readerView(fs, currentAttribution()?.person ?? actor);
   return (file) => view.mayReadFile(file);
 }
@@ -92,10 +88,7 @@ export async function mayReadForRefusal(
  */
 export function contradictionKindReader(
   bundles: BundleMap,
-): (
-  a: { file: string; section_id: string },
-  b: { file: string; section_id: string },
-) => Promise<ContradictionKind> {
+): (a: { file: string; section_id: string }, b: { file: string; section_id: string }) => Promise<ContradictionKind> {
   const end = (x: { file: string }) => ({
     bundleId: bundles.bundleOf(x.file)?.bundle_id,
     scope: ruleScopeOf(bundles, x.file),
@@ -133,8 +126,7 @@ export async function openContradictions(
   const titleOf = async (f: string, id: string): Promise<string | undefined> =>
     (await store.get(f)).doc.sections.find((s) => s.id === id)?.title;
   const isCurrent = async (f: string, id: string): Promise<boolean> =>
-    (await store.get(f)).note.sections.find((s) => s.id === id)?.validity ===
-    "current";
+    (await store.get(f)).note.sections.find((s) => s.id === id)?.validity === "current";
   // A contradiction between two rules that each hold only in their own
   // bundle is none (ADR 0036): it blocks nothing. One from a rule of
   // another bundle that holds only there blocks a rule that holds beyond
@@ -154,8 +146,7 @@ export async function openContradictions(
     if (e.type !== contra || e.state === "removed") continue;
     const ref = refOfEdge(e, file);
     if (!ref) continue;
-    const far =
-      ref.file || (await resolveRef({ fs, bundles, index }, ref)).file;
+    const far = ref.file || (await resolveRef({ fs, bundles, index }, ref)).file;
     if (!far || !(await isCurrent(far, ref.sectionId))) continue;
     if (!blocks(far)) continue;
     const readable = mayRead(far);
@@ -174,9 +165,7 @@ export async function openContradictions(
 
   const bundleId = bundles.bundleOf(file)?.bundle_id;
   // Since Schritt 7: only the notes that point at this section.
-  for (const rel of (
-    await filesToRead(fs, (st) => st.pathsLinkingTo([sectionId]))
-  ).sort()) {
+  for (const rel of (await filesToRead(fs, (st) => st.pathsLinkingTo([sectionId]))).sort()) {
     if (!isKnowledgeFile(rel)) continue;
     const entry = await store.get(rel);
     if (!entry.exists) continue;
@@ -192,9 +181,7 @@ export async function openContradictions(
         if (!points) continue;
         if (!blocks(rel)) continue;
         const readable = mayRead(rel);
-        const title = readable
-          ? entry.doc.sections.find((x) => x.id === s.id)?.title
-          : undefined;
+        const title = readable ? entry.doc.sections.find((x) => x.id === s.id)?.title : undefined;
         out.push({
           file: rel,
           section_id: s.id,
@@ -256,11 +243,7 @@ export async function sectionsBlockedByHidden(
  * they may not read. A readable one is named first: the asker can resolve
  * that one, and is told about a hidden one at the next attempt.
  */
-export function assertNoOpenContradiction(
-  file: string,
-  sectionId: string,
-  open: readonly OpenContradiction[],
-): void {
+export function assertNoOpenContradiction(file: string, sectionId: string, open: readonly OpenContradiction[]): void {
   if (open.length === 0) return;
   const first = open.find((o) => o.readable);
   if (!first) {
@@ -357,12 +340,10 @@ export async function resolveContradictionOp(
   const vocab = await loadVocabulary(fs);
   const bundles = await loadBundleMap(fs);
   const contra = termForRole(vocab, "contradiction");
-  const note =
-    args.note === undefined ? undefined : normalizeEdgeNote(args.note);
+  const note = args.note === undefined ? undefined : normalizeEdgeNote(args.note);
 
   const md = await fs.readFile(args.file);
-  if (md === null)
-    throw new SectionNotFoundError(args.file, args.section_id, []);
+  if (md === null) throw new SectionNotFoundError(args.file, args.section_id, []);
   const { doc } = normalizeIds(parseForWrite(md, args.file), args.file);
   const store = new NoteStore(fs);
   store.seed(args.file, doc, noteStateOf(doc));
@@ -376,33 +357,21 @@ export async function resolveContradictionOp(
     };
   };
   const self = endOf(args.file, args.section_id);
-  const parsed = parseRef(
-    args.other,
-    args.file,
-    bundles.bundlePathOf(args.file) ?? undefined,
-  );
-  const farFile = parsed
-    ? ((parsed.file ||
-        (await resolveRef({ fs, bundles, index }, parsed)).file) ??
-      "")
-    : "";
+  const parsed = parseRef(args.other, args.file, bundles.bundlePathOf(args.file) ?? undefined);
+  const farFile = parsed ? ((parsed.file || (await resolveRef({ fs, bundles, index }, parsed)).file) ?? "") : "";
   const missing = (): WriteRuleError =>
     new WriteRuleError(
-      `there is no open contradiction between ${args.file}#${args.section_id} ` +
-        `and ${args.other}`,
+      `there is no open contradiction between ${args.file}#${args.section_id} ` + `and ${args.other}`,
       { reason: "contradiction_missing", params: { other: args.other } },
     );
   if (!contra || !parsed || !farFile) throw missing();
   const other = endOf(farFile, parsed.sectionId);
 
   // The edge is stored at one end; find which.
-  const stateAt = async (e: End) =>
-    (await store.get(e.file)).note.sections.find((s) => s.id === e.id);
+  const stateAt = async (e: End) => (await store.get(e.file)).note.sections.find((s) => s.id === e.id);
   const liveTo = async (owner: End, target: End) => {
     const to = formatTo(target.ref, owner.file);
-    return (await stateAt(owner))?.edges?.find(
-      (x) => x.type === contra && x.to === to && x.state !== "removed",
-    )
+    return (await stateAt(owner))?.edges?.find((x) => x.type === contra && x.to === to && x.state !== "removed")
       ? to
       : undefined;
   };
@@ -432,25 +401,18 @@ export async function resolveContradictionOp(
   }
 
   // Drop the contradiction edge.
-  const update = async (
-    e: End,
-    change: (s: SectionState) => SectionState,
-  ): Promise<void> => {
+  const update = async (e: End, change: (s: SectionState) => SectionState): Promise<void> => {
     const entry = await store.get(e.file);
     // biome-ignore lint/style/noNonNullAssertion: the owner's state was found by liveTo. For the other end this relies on the commit gate, which gives every section a state line; if the section is missing, change(s) throws.
     const s = entry.note.sections.find((x) => x.id === e.id)!;
     store.set(e.file, upsertSectionState(entry.note, change(s)));
   };
-  const parallel =
-    args.outcome === "parallel" ? termForRole(vocab, "parallel") : undefined;
+  const parallel = args.outcome === "parallel" ? termForRole(vocab, "parallel") : undefined;
   if (args.outcome === "parallel" && !parallel) {
-    throw new WriteRuleError(
-      `the vocabulary has no relation with role "parallel"`,
-      {
-        reason: "relation_unknown",
-        params: { rel: "parallel", known: termsOf(vocab, "relation").join(", ") },
-      },
-    );
+    throw new WriteRuleError(`the vocabulary has no relation with role "parallel"`, {
+      reason: "relation_unknown",
+      params: { rel: "parallel", known: termsOf(vocab, "relation").join(", ") },
+    });
   }
   // The person's stamp on the edge that records the decision, bound to
   // both texts as they are now (ADR 0048, point 4).
@@ -483,42 +445,28 @@ export async function resolveContradictionOp(
   let approval: Edge["approval"];
   if (args.outcome === "exception" || args.outcome === "supersede") {
     if (args.winner !== "this" && args.winner !== "other") {
-      throw new WriteRuleError(
-        `outcome "${args.outcome}" needs winner: "this" or "other"`,
-      { reason: "outcome_needs_winner", params: { outcome: args.outcome } },
-    );
+      throw new WriteRuleError(`outcome "${args.outcome}" needs winner: "this" or "other"`, {
+        reason: "outcome_needs_winner",
+        params: { outcome: args.outcome },
+      });
     }
     winner = args.winner === "this" ? self : other;
     const loser = winner === self ? other : self;
     const label = async (e: End) =>
-      (await store.get(e.file)).doc.sections.find((s) => s.id === e.id)
-        ?.title ?? `${e.file}#${e.id}`;
+      (await store.get(e.file)).doc.sections.find((s) => s.id === e.id)?.title ?? `${e.file}#${e.id}`;
 
     if (args.outcome === "exception") {
       const exception = termForRole(vocab, "exception");
       if (!exception) {
-        throw new WriteRuleError(
-          `the vocabulary has no relation with role "exception"`,
-          {
-            reason: "relation_unknown",
-            params: {
-              rel: "exception",
-              known: termsOf(vocab, "relation").join(", "),
-            },
+        throw new WriteRuleError(`the vocabulary has no relation with role "exception"`, {
+          reason: "relation_unknown",
+          params: {
+            rel: "exception",
+            known: termsOf(vocab, "relation").join(", "),
           },
-        );
+        });
       }
-      if (
-        await exceptionReaches(
-          fs,
-          store,
-          bundles,
-          index,
-          exception,
-          loser,
-          winner,
-        )
-      ) {
+      if (await exceptionReaches(fs, store, bundles, index, exception, loser, winner)) {
         throw new WriteRuleError(
           `${loser.file}#${loser.id} is already (through a chain) an exception ` +
             `to ${winner.file}#${winner.id}; one of them has to win`,
@@ -552,8 +500,7 @@ export async function resolveContradictionOp(
         { file: loser.file, id: loser.id, doc: l.doc, note: l.note },
         { fourEyes },
       );
-      const across =
-        winnerBundle !== undefined && loserBundle !== undefined && winnerBundle !== loserBundle;
+      const across = winnerBundle !== undefined && loserBundle !== undefined && winnerBundle !== loserBundle;
       if (!approval && (across || fourEyes)) {
         exceptionPerson();
       }
@@ -599,8 +546,7 @@ export async function resolveContradictionOp(
     primary.doc,
     // biome-ignore lint/style/noNonNullAssertion: update() set owner.file in the store above.
     store.current(owner.file)!,
-    `taflux: resolve_contradiction ${self.file}#${self.id} ↔ ` +
-      `${other.file}#${other.id}: ${args.outcome}`,
+    `taflux: resolve_contradiction ${self.file}#${self.id} ↔ ` + `${other.file}#${other.id}: ${args.outcome}`,
     extras,
     bundles,
     {
@@ -632,9 +578,7 @@ async function exceptionReaches(
   target: End,
 ): Promise<boolean> {
   const seen = new Set<string>();
-  const queue: { file: string; id: string }[] = [
-    { file: from.file, id: from.id },
-  ];
+  const queue: { file: string; id: string }[] = [{ file: from.file, id: from.id }];
   while (queue.length > 0) {
     // biome-ignore lint/style/noNonNullAssertion: inside queue.length > 0.
     const cur = queue.shift()!;
@@ -648,8 +592,7 @@ async function exceptionReaches(
       if (e.type !== exception || e.state === "removed") continue;
       const ref = refOfEdge(e, cur.file);
       if (!ref) continue;
-      const file =
-        ref.file || (await resolveRef({ fs, bundles, index }, ref)).file;
+      const file = ref.file || (await resolveRef({ fs, bundles, index }, ref)).file;
       if (file) queue.push({ file, id: ref.sectionId });
     }
   }
@@ -699,21 +642,15 @@ export async function assertPairConsistent(
     return (
       (await store.get(owner.file)).note.sections
         .find((s) => s.id === owner.id)
-        ?.edges?.some(
-          (e) => e.type === type && e.to === to && e.state !== "removed",
-        ) ?? false
+        ?.edges?.some((e) => e.type === type && e.to === to && e.state !== "removed") ?? false
     );
   };
   const titleOfFar = async (): Promise<string> =>
-    (await store.get(far.file)).doc.sections.find((s) => s.id === far.id)
-      ?.title ?? `${far.file}#${far.id}`;
+    (await store.get(far.file)).doc.sections.find((s) => s.id === far.id)?.title ?? `${far.file}#${far.id}`;
   const either = async (type: string | undefined): Promise<boolean> =>
     (await has(self, far, type)) || (await has(far, self, type));
   // A refinement against a disagreement, whichever of the two is set now.
-  const clashes =
-    rel === refinement
-      ? (await either(contra)) || (await either(exception))
-      : await either(refinement);
+  const clashes = rel === refinement ? (await either(contra)) || (await either(exception)) : await either(refinement);
   if (clashes) {
     throw new WriteRuleError(
       `${selfFile}#${selfId} and ${farFile}#${farId}: a refinement says both ` +
@@ -735,8 +672,7 @@ export async function assertPairConsistent(
   const other = rel === contra ? exception : contra;
   if ((await has(self, far, other)) || (await has(far, self, other))) {
     const title =
-      (await store.get(far.file)).doc.sections.find((s) => s.id === far.id)
-        ?.title ?? `${far.file}#${far.id}`;
+      (await store.get(far.file)).doc.sections.find((s) => s.id === far.id)?.title ?? `${far.file}#${far.id}`;
     throw new WriteRuleError(
       `${selfFile}#${selfId} and ${farFile}#${farId} are already linked as ` +
         `${other}; a pair is either open (contradiction) or decided ` +
@@ -744,13 +680,9 @@ export async function assertPairConsistent(
       { reason: "pair_conflict", params: { other: title } },
     );
   }
-  if (
-    rel === exception &&
-    (await exceptionReaches(fs, store, bundles, index, exception, far, self))
-  ) {
+  if (rel === exception && (await exceptionReaches(fs, store, bundles, index, exception, far, self))) {
     const title =
-      (await store.get(far.file)).doc.sections.find((s) => s.id === far.id)
-        ?.title ?? `${far.file}#${far.id}`;
+      (await store.get(far.file)).doc.sections.find((s) => s.id === far.id)?.title ?? `${far.file}#${far.id}`;
     throw new WriteRuleError(
       `${farFile}#${farId} is already (through a chain) an exception to ` +
         `${selfFile}#${selfId}; one of them has to win`,

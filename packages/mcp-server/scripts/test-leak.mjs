@@ -50,11 +50,11 @@ const pkg = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 function run(label, extraArgs, env) {
   console.log(`\n=== test:leak — ${label} ===\n`);
-  const r = spawnSync(
-    "pnpm",
-    ["exec", "vitest", "run", ...extraArgs, ...LEAK_FILES],
-    { cwd: pkg, stdio: "inherit", env: { ...process.env, ...env } },
-  );
+  const r = spawnSync("pnpm", ["exec", "vitest", "run", ...extraArgs, ...LEAK_FILES], {
+    cwd: pkg,
+    stdio: "inherit",
+    env: { ...process.env, ...env },
+  });
   return r.status ?? 1;
 }
 

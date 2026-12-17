@@ -1,15 +1,10 @@
-import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-
+import { afterEach, describe, expect, it } from "vitest";
+import { I18nProvider } from "../src/lib/i18n.js";
+import { loadSearchCacheMinutes } from "../src/lib/preferences.js";
+import { cachedSearch, keepSearch, searchCacheSize } from "../src/lib/search-cache.js";
 import { SettingsModal } from "../src/panels/SettingsModal.js";
 import { fakeAdapter } from "./helpers.js";
-import { I18nProvider } from "../src/lib/i18n.js";
-import {
-  cachedSearch,
-  keepSearch,
-  searchCacheSize,
-} from "../src/lib/search-cache.js";
-import { loadSearchCacheMinutes } from "../src/lib/preferences.js";
 
 afterEach(() => {
   cleanup();

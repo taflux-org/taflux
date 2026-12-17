@@ -1,11 +1,11 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { OPERATIONAL_NOTICES } from "@taflux/knowledge-store";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { checkLocales } from "../scripts/gen-i18n-types.mjs";
-import { OperationalNoticesPanel, type OperationalNotice } from "../src/panels/OperationalNoticesPanel.js";
-import { SettingsModal } from "../src/panels/SettingsModal.js";
 import { I18nProvider } from "../src/lib/i18n.js";
+import { type OperationalNotice, OperationalNoticesPanel } from "../src/panels/OperationalNoticesPanel.js";
+import { SettingsModal } from "../src/panels/SettingsModal.js";
 import { fakeAdapter } from "./helpers.js";
 
 /**
@@ -84,7 +84,9 @@ describe("the notices panel", () => {
 
     fireEvent.click(differs.querySelector("button")!);
     await waitFor(() => expect(made.calls.some((c) => c.name === "mark_operational_notice_done")).toBe(true));
-    expect(made.calls.find((c) => c.name === "mark_operational_notice_done")!.args).toEqual({ reason: "ops_check_differs" });
+    expect(made.calls.find((c) => c.name === "mark_operational_notice_done")!.args).toEqual({
+      reason: "ops_check_differs",
+    });
 
     // The report: copied as it is; with paths only when asked for.
     expect((screen.getByLabelText("Report for the developers") as HTMLTextAreaElement).value).toBe("report");
@@ -92,11 +94,16 @@ describe("the notices panel", () => {
     await waitFor(() => expect(writeText).toHaveBeenCalledWith("report"));
     fireEvent.click(screen.getByText("Include the paths I may read"));
     await waitFor(() =>
-      expect((screen.getByLabelText("Report for the developers") as HTMLTextAreaElement).value).toBe("report with paths"),
+      expect((screen.getByLabelText("Report for the developers") as HTMLTextAreaElement).value).toBe(
+        "report with paths",
+      ),
     );
     expect(made.calls.filter((c) => c.name === "list_operational_notices").at(-1)!.args).toEqual({ with_paths: true });
     // Nothing is sent anywhere: the panel calls no other tool.
-    expect([...new Set(made.calls.map((c) => c.name))].sort()).toEqual(["list_operational_notices", "mark_operational_notice_done"]);
+    expect([...new Set(made.calls.map((c) => c.name))].sort()).toEqual([
+      "list_operational_notices",
+      "mark_operational_notice_done",
+    ]);
   });
 });
 

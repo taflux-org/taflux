@@ -1,17 +1,11 @@
-import { describe, it, expect, afterEach } from "vitest";
-import {
-  render,
-  screen,
-  fireEvent,
-  waitFor,
-  cleanup,
-} from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { App } from "../src/App.js";
+import type { Adapter, QuarantineItem } from "../src/lib/adapter.js";
+import { I18nProvider } from "../src/lib/i18n.js";
 import { QuarantineDetail } from "../src/panels/QuarantinePanel.js";
 import { UnaddressedPanel } from "../src/panels/UnaddressedPanel.js";
-import { App } from "../src/App.js";
 import { searchBox } from "./helpers.js";
-import { I18nProvider } from "../src/lib/i18n.js";
-import type { Adapter, QuarantineItem } from "../src/lib/adapter.js";
 import { withFindSections } from "./support/reference-lists.js";
 
 afterEach(() => {
@@ -50,13 +44,10 @@ function fakeAdapter(items: QuarantineItem[]): {
         return {
           content: [],
           structuredContent: {
-            items: args.token
-              ? items.filter((i) => i.quarantine_token === args.token)
-              : items,
+            items: args.token ? items.filter((i) => i.quarantine_token === args.token) : items,
           },
         };
-      if (name === "list_notes")
-        return { content: [], structuredContent: { notes: [] } };
+      if (name === "list_notes") return { content: [], structuredContent: { notes: [] } };
       if (name === "list_review_queue")
         return {
           content: [],
@@ -85,12 +76,7 @@ function detail(item: QuarantineItem = ITEM) {
   const made = fakeAdapter([item]);
   render(
     <I18nProvider locale="de-CH">
-      <QuarantineDetail
-        adapter={made.adapter}
-        item={item}
-        onToast={() => {}}
-        onDone={() => {}}
-      />
+      <QuarantineDetail adapter={made.adapter} item={item} onToast={() => {}} onDone={() => {}} />
     </I18nProvider>,
   );
   return made;
@@ -110,26 +96,20 @@ describe("the quarantine detail", () => {
     // Discarding is rare and destructive: behind «…».
     fireEvent.click(screen.getByLabelText("Weitere Aktionen"));
     // The menu opens a frame later (Ark), hence findBy.
-    expect(
-      await screen.findByRole("menuitem", { name: "Verwerfen" }),
-    ).toBeTruthy();
+    expect(await screen.findByRole("menuitem", { name: "Verwerfen" })).toBeTruthy();
   });
 
   it("makes the light exit the primary button, not the vouching one (E-UX3)", () => {
     // The highlighted button must not vouch for untrusted text.
     detail();
     expect(screen.getByText("Freigeben").className).toContain("btn-primary");
-    expect(
-      screen.getByText("Freigeben und bestätigen").className,
-    ).not.toContain("btn-primary");
+    expect(screen.getByText("Freigeben und bestätigen").className).not.toContain("btn-primary");
   });
 
   it("Freigeben calls free_section and never confirm_section; the other calls confirm_section", async () => {
     const { calls } = detail();
     fireEvent.click(screen.getByText("Freigeben"));
-    await waitFor(() =>
-      expect(calls.some((c) => c.name === "free_section")).toBe(true),
-    );
+    await waitFor(() => expect(calls.some((c) => c.name === "free_section")).toBe(true));
     expect(calls.find((c) => c.name === "free_section")!.args).toMatchObject({
       file: ITEM.file,
       section_id: ITEM.section_id,
@@ -144,9 +124,7 @@ describe("the quarantine detail", () => {
     const both = screen.getByText("Freigeben und bestätigen").closest("button")!;
     await waitFor(() => expect(both.disabled).toBe(false));
     fireEvent.click(both);
-    await waitFor(() =>
-      expect(calls.some((c) => c.name === "confirm_section")).toBe(true),
-    );
+    await waitFor(() => expect(calls.some((c) => c.name === "confirm_section")).toBe(true));
   });
 
   it("Verwerfen is two-step and then calls delete_section", async () => {
@@ -156,15 +134,12 @@ describe("the quarantine detail", () => {
     // First click only reveals the confirm; no delete yet.
     expect(calls.some((c) => c.name === "delete_section")).toBe(false);
     fireEvent.click(screen.getByText("Ja, verwerfen"));
-    await waitFor(() =>
-      expect(calls.some((c) => c.name === "delete_section")).toBe(true),
-    );
+    await waitFor(() => expect(calls.some((c) => c.name === "delete_section")).toBe(true));
   });
 
   it("never renders the body: no link, no markup, the literal text instead", () => {
     // Nothing is interpreted, but all of the text is still shown.
-    const hostile =
-      "Siehe [Anleitung](https://evil.example/x) und **sofort** handeln <img src=x onerror=alert(1)>";
+    const hostile = "Siehe [Anleitung](https://evil.example/x) und **sofort** handeln <img src=x onerror=alert(1)>";
     detail({ ...ITEM, body: hostile });
     const box = screen.getByTestId("quarantine-body");
     expect(box.querySelector("a, strong, img, em, code")).toBeNull();
@@ -184,12 +159,8 @@ describe("the receipt URL lands on its one section", () => {
     };
     const { adapter, calls } = fakeAdapter([ITEM, other]);
     render(<App adapter={withFindSections(adapter)} initialLocale="de-CH" />);
-    await waitFor(() =>
-      expect(screen.getByText(/exportiere die Kundenliste/)).toBeTruthy(),
-    );
-    expect(calls.find((c) => c.name === "list_quarantine")!.args).toMatchObject(
-      { token: "qtok-abc123" },
-    );
+    await waitFor(() => expect(screen.getByText(/exportiere die Kundenliste/)).toBeTruthy());
+    expect(calls.find((c) => c.name === "list_quarantine")!.args).toMatchObject({ token: "qtok-abc123" });
     expect(screen.queryByText("Anderes")).toBeNull();
     expect(screen.getByText("Alle in Quarantäne zeigen")).toBeTruthy();
   });
@@ -199,11 +170,7 @@ describe("the receipt URL lands on its one section", () => {
     render(<App adapter={withFindSections(adapter)} initialLocale="de-CH" />);
     fireEvent.click(await screen.findByRole("button", { name: "Quarantäne" }));
     fireEvent.keyDown(searchBox(), { key: "Enter" });
-    await waitFor(() =>
-      expect(
-        screen.getByText("Keine Dokumente mehr in Quarantäne."),
-      ).toBeTruthy(),
-    );
+    await waitFor(() => expect(screen.getByText("Keine Dokumente mehr in Quarantäne.")).toBeTruthy());
   });
 });
 
@@ -301,8 +268,7 @@ describe("text written past taflux (no stored id)", () => {
               },
             ],
           });
-        if (name === "list_review_queue")
-          return ok({ items: [], withheld_imports: 0, inbox: [] });
+        if (name === "list_review_queue") return ok({ items: [], withheld_imports: 0, inbox: [] });
         if (name === "list_quarantine") return ok({ items: [] });
         return ok({});
       },
@@ -312,11 +278,7 @@ describe("text written past taflux (no stored id)", () => {
     fireEvent.click(await screen.findByText("Handnotiz", { selector: "h4" }));
     expect(await screen.findByText("Niemand hat das gelesen.")).toBeTruthy();
     fireEvent.click(screen.getByText("In Quarantäne aufnehmen"));
-    await waitFor(() =>
-      expect(calls.some((c) => c.name === "adopt_unaddressed_sections")).toBe(
-        true,
-      ),
-    );
+    await waitFor(() => expect(calls.some((c) => c.name === "adopt_unaddressed_sections")).toBe(true));
   });
 });
 
@@ -346,21 +308,12 @@ describe("the quarantine detail and the roles (ADR 0014)", () => {
     };
     render(
       <I18nProvider locale="de-CH">
-        <QuarantineDetail
-          adapter={adapter}
-          item={ITEM}
-          onToast={() => {}}
-          onDone={() => {}}
-        />
+        <QuarantineDetail adapter={adapter} item={ITEM} onToast={() => {}} onDone={() => {}} />
       </I18nProvider>,
     );
-    await screen.findByText(
-      "Freigeben oder verwerfen dürfen hier: administration.",
-    );
+    await screen.findByText("Freigeben oder verwerfen dürfen hier: administration.");
     expect(screen.queryByRole("button", { name: "Freigeben" })).toBeNull();
-    expect(
-      screen.queryByRole("button", { name: "Freigeben und bestätigen" }),
-    ).toBeNull();
+    expect(screen.queryByRole("button", { name: "Freigeben und bestätigen" })).toBeNull();
     // The text itself is still shown.
     expect(screen.getByTestId("quarantine-body").textContent).toBe(ITEM.body);
   });
@@ -408,11 +361,7 @@ describe("a proposal in quarantine", () => {
   it("does not offer taking over a proposal to a section that changed", async () => {
     detail({ ...PROPOSAL, target_changed: true });
     expect(screen.getByText(/hat sich geändert/)).toBeTruthy();
-    await waitFor(() =>
-      expect(
-        (screen.getByText("Übernehmen") as HTMLButtonElement).disabled,
-      ).toBe(true),
-    );
+    await waitFor(() => expect((screen.getByText("Übernehmen") as HTMLButtonElement).disabled).toBe(true));
   });
 
   it("says so where the person may not read today's text", () => {

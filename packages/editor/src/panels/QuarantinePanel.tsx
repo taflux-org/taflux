@@ -1,13 +1,9 @@
-import { useRef, useState, type JSX } from "react";
-import {
-  errorText,
-  type Adapter,
-  type QuarantineItem,
-} from "../lib/adapter.js";
-import { useI18n } from "../lib/i18n.js";
+import { type JSX, useRef, useState } from "react";
+import { type Adapter, errorText, type QuarantineItem } from "../lib/adapter.js";
 import { useBundleRights } from "../lib/bundle-rights.js";
-import { MoreMenu } from "./MoreMenu.js";
+import { useI18n } from "../lib/i18n.js";
 import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
+import { MoreMenu } from "./MoreMenu.js";
 
 /**
  * Detail view of one blind-written section and the three ways out of
@@ -52,14 +48,12 @@ export function QuarantineDetail(props: QuarantineDetailProps): JSX.Element {
   const discardPanel = useInlinePanel<HTMLSpanElement>({
     open: confirmingDiscard,
     onClose: () => setConfirmingDiscard(false),
-    returnFocus: () =>
-      actBar.current?.querySelector<HTMLElement>(".more") ?? null,
+    returnFocus: () => actBar.current?.querySelector<HTMLElement>(".more") ?? null,
   });
 
   /** Runs one of the exits. */
   async function act(
-    tool:
-      "free_section" | "confirm_section" | "delete_section" | "apply_proposal",
+    tool: "free_section" | "confirm_section" | "delete_section" | "apply_proposal",
     done: string,
   ): Promise<void> {
     setBusy(true);
@@ -95,24 +89,18 @@ export function QuarantineDetail(props: QuarantineDetailProps): JSX.Element {
   const proposalTarget = item.proposal_for?.split("#")[0] ?? "";
   const isProposal = item.proposal_for !== undefined;
 
-  const folder = item.file.includes("/")
-    ? item.file.slice(0, item.file.lastIndexOf("/"))
-    : "";
+  const folder = item.file.includes("/") ? item.file.slice(0, item.file.lastIndexOf("/")) : "";
 
   return (
     <div className={props.compact ? "detail compact" : "detail"}>
       {!props.compact && (
         <div className="dhead">
           <div>
-            <h1>
-              {isProposal ? t("quar.proposalHeading") : item.title}
-            </h1>
+            <h1>{isProposal ? t("quar.proposalHeading") : item.title}</h1>
             <div className="p">
               {t("quar.noFile")} · {item.file}
               {item.bundle ? ` · ${item.bundle}` : ""}
-              {item.quarantined_at
-                ? ` · ${t("quar.arrived")} ${formatDate(item.quarantined_at)}`
-                : ""}
+              {item.quarantined_at ? ` · ${t("quar.arrived")} ${formatDate(item.quarantined_at)}` : ""}
             </div>
           </div>
         </div>
@@ -122,21 +110,15 @@ export function QuarantineDetail(props: QuarantineDetailProps): JSX.Element {
 
         {isProposal ? (
           <>
-            <p className="meta">
-              {t("quar.proposalFor", { target: item.proposal_for ?? "" })}
-            </p>
+            <p className="meta">{t("quar.proposalFor", { target: item.proposal_for ?? "" })}</p>
             {item.proposal_reason && (
-              <p className="meta">
-                {t("quar.proposalReason", { reason: item.proposal_reason })}
-              </p>
+              <p className="meta">{t("quar.proposalReason", { reason: item.proposal_reason })}</p>
             )}
             {/* Both plain text, as every quarantined body. */}
             <div className="proposal-sides" data-testid="proposal-sides">
               <div>
                 <div className="meta">{t("quar.proposalToday")}</div>
-                <div className="quarantine-body">
-                  {item.target_body ?? t("quar.proposalHidden")}
-                </div>
+                <div className="quarantine-body">{item.target_body ?? t("quar.proposalHidden")}</div>
               </div>
               <div>
                 <div className="meta">{t("quar.proposalNew")}</div>
@@ -145,9 +127,7 @@ export function QuarantineDetail(props: QuarantineDetailProps): JSX.Element {
                 </div>
               </div>
             </div>
-            {item.target_changed && (
-              <p className="hint">{t("quar.proposalChanged")}</p>
-            )}
+            {item.target_changed && <p className="hint">{t("quar.proposalChanged")}</p>}
           </>
         ) : (
           /* One text node, no markup. */
@@ -159,9 +139,7 @@ export function QuarantineDetail(props: QuarantineDetailProps): JSX.Element {
         {/* «Wohin?» — neither exit moves the note.
             Not for a proposal: it is taken over or discarded, never freed
             or filed. */}
-        {!isProposal && (
-          <p className="hint">{t("quar.stays", { folder: folder || "/" })}</p>
-        )}
+        {!isProposal && <p className="hint">{t("quar.stays", { folder: folder || "/" })}</p>}
 
         {/* Freeing and discarding change the note: role maintainer (ADR
             0014). Without it nothing is offered, and the hint says who
@@ -181,9 +159,7 @@ export function QuarantineDetail(props: QuarantineDetailProps): JSX.Element {
                 className="btn btn-primary"
                 disabled={busy || item.target_changed === true}
                 title={t("quar.proposalApplyTitle")}
-                onClick={() =>
-                  void act("apply_proposal", t("quar.proposalApplied"))
-                }
+                onClick={() => void act("apply_proposal", t("quar.proposalApplied"))}
               >
                 {t("quar.proposalApply")}
               </button>
@@ -203,14 +179,8 @@ export function QuarantineDetail(props: QuarantineDetailProps): JSX.Element {
                   type="button"
                   className="btn btn-secondary"
                   disabled={busy || !rights.mayConfirm}
-                  title={
-                    rights.mayConfirm
-                      ? t("quar.releaseConfirmTitle")
-                      : t("sec.mayNotConfirm")
-                  }
-                  onClick={() =>
-                    void act("confirm_section", t("quar.confirmed"))
-                  }
+                  title={rights.mayConfirm ? t("quar.releaseConfirmTitle") : t("sec.mayNotConfirm")}
+                  onClick={() => void act("confirm_section", t("quar.confirmed"))}
                 >
                   {t("quar.releaseConfirm")}
                 </button>
@@ -218,19 +188,13 @@ export function QuarantineDetail(props: QuarantineDetailProps): JSX.Element {
             )}
             {confirmingDiscard ? (
               // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread.
-              <span
-                className="inline-confirm"
-                aria-label={t("quar.discardAsk")}
-                {...discardPanel}
-              >
+              <span className="inline-confirm" aria-label={t("quar.discardAsk")} {...discardPanel}>
                 <span className="meta">{t("quar.discardAsk")}</span>
                 <button
                   type="button"
                   className="btn btn-danger"
                   disabled={busy}
-                  onClick={() =>
-                    void act("delete_section", t("quar.discarded"))
-                  }
+                  onClick={() => void act("delete_section", t("quar.discarded"))}
                 >
                   {t("quar.discardYes")}
                 </button>

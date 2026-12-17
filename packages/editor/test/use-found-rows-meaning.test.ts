@@ -1,10 +1,9 @@
-import { describe, it, expect, afterEach, vi } from "vitest";
-import { renderHook, waitFor, act } from "@testing-library/react";
-
-import { useFoundRows } from "../src/lib/use-found-rows.js";
-import { SEARCH_CACHE_SIZE, clearSearchCache } from "../src/lib/search-cache.js";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Adapter } from "../src/lib/adapter.js";
 import type { Context, ParsedQuery } from "../src/lib/query.js";
+import { clearSearchCache, SEARCH_CACHE_SIZE } from "../src/lib/search-cache.js";
+import { useFoundRows } from "../src/lib/use-found-rows.js";
 
 /**
  * The list ranked by meaning (docs/entwurf/suche-nach-bedeutung-im-editor.md
@@ -15,9 +14,10 @@ import type { Context, ParsedQuery } from "../src/lib/query.js";
 
 type Call = Record<string, unknown>;
 
-function adapter(
-  answer: (a: Call) => Record<string, unknown> | Promise<Record<string, unknown>>,
-): { adapter: Adapter; calls: Call[] } {
+function adapter(answer: (a: Call) => Record<string, unknown> | Promise<Record<string, unknown>>): {
+  adapter: Adapter;
+  calls: Call[];
+} {
   const calls: Call[] = [];
   return {
     calls,
@@ -76,9 +76,7 @@ describe("the list ranked by meaning", () => {
       ranked(c) ? page(["ranked-1", "literal-1"], { ranked_by_meaning: true }) : page(["literal-1"]),
     );
     const { result } = setup(a, ["zahnrad"], { filters: { folder: ["klein"] } });
-    await waitFor(() =>
-      expect(result.current.rows?.map((r) => r.id)).toEqual(["ranked-1", "literal-1"]),
-    );
+    await waitFor(() => expect(result.current.rows?.map((r) => r.id)).toEqual(["ranked-1", "literal-1"]));
     expect(result.current.rankedByMeaning).toBe(true);
     expect(result.current.searching).toBe(false);
     // Both halves: exactly one call for the list, and it is the ranked one.
@@ -180,9 +178,7 @@ describe("answers kept", () => {
   });
 
   it("a search sent again shows at once, without asking; a reload empties the store", async () => {
-    const { adapter: a, calls } = adapter((c) =>
-      page([`ranked-${first(c)}`], { ranked_by_meaning: true }),
-    );
+    const { adapter: a, calls } = adapter((c) => page([`ranked-${first(c)}`], { ranked_by_meaning: true }));
     const { result, rerender } = setup(a, ["eins"]);
     await waitFor(() => expect(result.current.rows?.map((r) => r.id)).toEqual(["ranked-eins"]));
     act(() => rerender({ terms: ["zwei"] }));
@@ -220,18 +216,14 @@ describe("answers kept", () => {
     }
     const before = listCalls(calls).filter((c) => first(c) === "w0").length;
     act(() => rerender({ terms: ["w0"] }));
-    await waitFor(() =>
-      expect(listCalls(calls).filter((c) => first(c) === "w0").length).toBe(before + 1),
-    );
+    await waitFor(() => expect(listCalls(calls).filter((c) => first(c) === "w0").length).toBe(before + 1));
   });
 
   it("an answer older than the duration is asked again; 0 keeps nothing", async () => {
     let now = 1_000_000;
     vi.spyOn(Date, "now").mockImplementation(() => now);
     window.localStorage.setItem("taflux.searchCacheMinutes", "2");
-    const { adapter: a, calls } = adapter((c) =>
-      page([`ranked-${first(c)}`], { ranked_by_meaning: true }),
-    );
+    const { adapter: a, calls } = adapter((c) => page([`ranked-${first(c)}`], { ranked_by_meaning: true }));
     const asked = (w: string) => listCalls(calls).filter((c) => first(c) === w).length;
     const { result, rerender } = setup(a, ["eins"]);
     await waitFor(() => expect(result.current.rows?.map((r) => r.id)).toEqual(["ranked-eins"]));
@@ -257,9 +249,7 @@ describe("answers kept", () => {
   });
 
   it("cleared by hand: the same search is asked again", async () => {
-    const { adapter: a, calls } = adapter((c) =>
-      page([`ranked-${first(c)}`], { ranked_by_meaning: true }),
-    );
+    const { adapter: a, calls } = adapter((c) => page([`ranked-${first(c)}`], { ranked_by_meaning: true }));
     const asked = (w: string) => listCalls(calls).filter((c) => first(c) === w).length;
     const { result, rerender } = setup(a, ["eins"]);
     await waitFor(() => expect(result.current.rows?.map((r) => r.id)).toEqual(["ranked-eins"]));

@@ -1,5 +1,5 @@
 import { Dialog } from "@ark-ui/react/dialog";
-import { useEffect, useRef, useState, type ReactNode, type JSX } from "react";
+import { type JSX, type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 /**
@@ -52,9 +52,7 @@ export function ActionModal(props: {
    * again at once.
    */
   const questionUp =
-    props.open &&
-    typeof document !== "undefined" &&
-    document.querySelector('[role="alertdialog"]') !== null;
+    props.open && typeof document !== "undefined" && document.querySelector('[role="alertdialog"]') !== null;
   const [, retry] = useState(0);
   useEffect(() => {
     if (!questionUp) return;
@@ -80,9 +78,7 @@ export function ActionModal(props: {
         content.current?.querySelector<HTMLElement>(
           "input:not([type=hidden]):not(:disabled), textarea:not(:disabled), select:not(:disabled), [contenteditable='true']",
         ) ??
-        content.current?.querySelector<HTMLElement>(
-          "[data-safe]:not(:disabled)",
-        ) ??
+        content.current?.querySelector<HTMLElement>("[data-safe]:not(:disabled)") ??
         null
       }
     >
@@ -91,9 +87,7 @@ export function ActionModal(props: {
           <Dialog.Content
             ref={content}
             className={props.wide ? "action-modal wide" : "action-modal"}
-            {...(props.labelledBy
-              ? { "aria-labelledby": props.labelledBy }
-              : {})}
+            {...(props.labelledBy ? { "aria-labelledby": props.labelledBy } : {})}
             {...(props.label ? { "aria-label": props.label } : {})}
           >
             {props.children}

@@ -36,27 +36,33 @@
       "**/*.mjs",
       "**/*.cjs",
       "!fixtures",
+      // Written by scripts/gen-i18n-types.mjs; its `--check` compares the
+      // file byte for byte with its own output, so the formatter must not
+      // touch it.
+      "!packages/editor/src/lib/i18n-keys.generated.ts",
       // Not part of the product (parked/space-export/README.md).
       "!parked"
     ]
   },
 
-  // Rollout: not yet enabled.
-  // Enable after formatting the entire codebase in a dedicated commit.
-  // Add that commit to .git-blame-ignore-revs (ADR 0091).
-  // Until then, enabling the formatter would make `biome ci` report
-  // formatting violations in files that have not yet been formatted.
+  // Biome's defaults, except two settings (ADR 0092):
+  // - `indentStyle: space` (2 spaces): the code and the text embedded in
+  //   template literals (SQL, Markdown, YAML) are indented with spaces;
+  //   tabs would change every line and mix both in one file.
+  // - `lineWidth: 120`: 80 breaks too many lines.
+  // The commit that formatted the code base is listed in
+  // .git-blame-ignore-revs.
   "formatter": {
-    "enabled": false
+    "enabled": true,
+    "indentStyle": "space",
+    "lineWidth": 120
   },
 
-  // Rollout: not yet enabled.
-  // Import sorting would rewrite many files.
-  // Enable together with the dedicated formatting and cleanup change.
-  // Note: disabling Assist also disables all other Biome assist actions,
-  // not just import sorting.
+  // Biome's recommended assist actions: imports are sorted. `biome ci`
+  // reports an import block that is not sorted. An import that only loads
+  // a file for its effect (`import "./styles.css"`) stays where it is.
   "assist": {
-    "enabled": false
+    "enabled": true
   },
 
   "linter": {

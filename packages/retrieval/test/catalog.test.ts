@@ -1,8 +1,7 @@
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import pg from "pg";
-
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { type CatalogNote, PostgresCatalog, waitingSql } from "../src/catalog.js";
 import { testPgUrl } from "../src/testing.js";
-import { PostgresCatalog, waitingSql, type CatalogNote } from "../src/catalog.js";
 
 /**
  * The directory (catalog schema, Teil C Schritt 6): written by
@@ -135,32 +134,27 @@ describe("the directory (catalog)", () => {
   });
 
   it("the reading role reads it, only within the bundles it is given", async () => {
-    expect(
-      (await reader.sectionsByIds(["sec-a00001", "sec-b00001"], ["bnd_a"])).map(
-        (r) => r.section_id,
-      ),
-    ).toEqual(["sec-a00001"]);
+    expect((await reader.sectionsByIds(["sec-a00001", "sec-b00001"], ["bnd_a"])).map((r) => r.section_id)).toEqual([
+      "sec-a00001",
+    ]);
     expect(await reader.sectionsByIds(["sec-a00001"], [])).toEqual([]);
   });
 
   it("holds what no search finds: sections in quarantine", async () => {
-    expect(
-      (await reader.quarantined(["bnd_a", "bnd_b"])).map((r) => r.section_id),
-    ).toEqual(["sec-b00002"]);
+    expect((await reader.quarantined(["bnd_a", "bnd_b"])).map((r) => r.section_id)).toEqual(["sec-b00002"]);
     expect(await reader.quarantined(["bnd_a"])).toEqual([]);
   });
 
   it("answers «who points here», only from sources the asker may read", async () => {
-    expect(
-      (await reader.linksTo("sec-b00001", ["bnd_a"])).map((r) => r.path),
-    ).toEqual(["a/one.md"]);
+    expect((await reader.linksTo("sec-b00001", ["bnd_a"])).map((r) => r.path)).toEqual(["a/one.md"]);
     expect(await reader.linksTo("sec-b00001", ["bnd_b"])).toEqual([]);
   });
 
   it("finds part of a word («Bahn» in «Bahnreisen»)", async () => {
-    expect(
-      (await reader.sectionsMatching("Bahn", ["bnd_b"])).map((r) => r.section_id),
-    ).toEqual(["sec-b00001", "sec-b00002"]);
+    expect((await reader.sectionsMatching("Bahn", ["bnd_b"])).map((r) => r.section_id)).toEqual([
+      "sec-b00001",
+      "sec-b00002",
+    ]);
     // A LIKE wildcard in the word is a character, not a wildcard.
     expect(await reader.sectionsMatching("%", ["bnd_b"])).toEqual([]);
   });
@@ -169,9 +163,7 @@ describe("the directory (catalog)", () => {
     const c = new pg.Client({ connectionString: urlFor(READER, READER) });
     await c.connect();
     try {
-      await expect(
-        c.query("DELETE FROM catalog.notes"),
-      ).rejects.toThrow(/permission denied/);
+      await expect(c.query("DELETE FROM catalog.notes")).rejects.toThrow(/permission denied/);
     } finally {
       await c.end();
     }
@@ -201,9 +193,7 @@ describe("the directory's word search in a database with the locale C", () => {
     admin = new pg.Client({ connectionString: URL });
     await admin.connect();
     await admin.query(`DROP DATABASE IF EXISTS ${DB} WITH (FORCE)`);
-    await admin.query(
-      `CREATE DATABASE ${DB} TEMPLATE template0 LOCALE_PROVIDER libc LC_COLLATE 'C' LC_CTYPE 'C'`,
-    );
+    await admin.query(`CREATE DATABASE ${DB} TEMPLATE template0 LOCALE_PROVIDER libc LC_COLLATE 'C' LC_CTYPE 'C'`);
     cat = new PostgresCatalog(urlFor(null, DB));
     const note = (path: string, id: string, body: string): CatalogNote => ({
       path,
@@ -245,10 +235,7 @@ describe("the directory's word search in a database with the locale C", () => {
     ).rows.map((r) => r.section_id);
 
   it("the default of this database would fail: it is really C", async () => {
-    const res = await admin.query<{ l: string }>(
-      `SELECT lower('ÄÖÜ') AS l FROM pg_database WHERE datname = $1`,
-      [DB],
-    );
+    const res = await admin.query<{ l: string }>(`SELECT lower('ÄÖÜ') AS l FROM pg_database WHERE datname = $1`, [DB]);
     // Checked inside the database itself, not from the admin's.
     const c = new pg.Client({ connectionString: urlFor(null, DB) });
     await c.connect();
@@ -324,7 +311,17 @@ describe("a page of the list, chosen before its rows are filled in", () => {
       const k = String(n).padStart(2, "0");
       const links: CatalogNote["links"] =
         n === 0
-          ? [{ src_section_id: "sec-p00000", kind: "edge", rel: "contradicts", state: "confirmed", origin: "stored", dst_bundle_id: "bnd_p", dst_section_id: "sec-p29001" }]
+          ? [
+              {
+                src_section_id: "sec-p00000",
+                kind: "edge",
+                rel: "contradicts",
+                state: "confirmed",
+                origin: "stored",
+                dst_bundle_id: "bnd_p",
+                dst_section_id: "sec-p29001",
+              },
+            ]
           : [];
       notes.push(note(`p/n${k}.md`, "bnd_p", [`sec-p${k}000`, `sec-p${k}001`], links));
       // Interleaved by path: a bundle the asker may not read.
@@ -403,8 +400,8 @@ describe("the word search's index after a large pass", () => {
   });
   const pending = async (index: string): Promise<number> =>
     Number(
-      (await db.query<{ n: string }>(`SELECT pending_tuples AS n FROM pgstatginindex($1::regclass)`, [index]))
-        .rows[0]!.n,
+      (await db.query<{ n: string }>(`SELECT pending_tuples AS n FROM pgstatginindex($1::regclass)`, [index])).rows[0]!
+        .n,
     );
 
   beforeAll(async () => {
@@ -468,9 +465,17 @@ describe("the stored words column on an older directory", () => {
       removed: [],
       notes: [
         {
-          path: "u/a.md", bundle_id: "bnd_u", title: "a", own_title: false, unaddressed: 0,
-          type: null, proposal_for: null, blob: "7".repeat(40),
-          sections: [section("sec-u00001", { body: "Die Ärger-Regel" })], links: [], terms: [],
+          path: "u/a.md",
+          bundle_id: "bnd_u",
+          title: "a",
+          own_title: false,
+          unaddressed: 0,
+          type: null,
+          proposal_for: null,
+          blob: "7".repeat(40),
+          sections: [section("sec-u00001", { body: "Die Ärger-Regel" })],
+          links: [],
+          terms: [],
         },
       ],
     });
@@ -485,14 +490,17 @@ describe("the stored words column on an older directory", () => {
     const writer = new PostgresCatalog(urlFor(null, DB));
     await writer.ensure();
     expect(await reader.hasStoredWords()).toBe(true);
-    const found = await reader.findSections({ readable: ["bnd_u"], words: ["ärger"], roles: { contradiction: [], exception: [] } });
+    const found = await reader.findSections({
+      readable: ["bnd_u"],
+      words: ["ärger"],
+      roles: { contradiction: [], exception: [] },
+    });
     expect(found.rows.map((r) => r.section_id)).toEqual(["sec-u00001"]);
     await db.end();
     await reader.close();
     await writer.close();
   });
 });
-
 
 /**
  * The waiting sections from their indexes (measured at
@@ -524,11 +532,23 @@ describe("the waiting sections, from their indexes", () => {
       removed: [],
       notes: [
         {
-          path: "w/a.md", bundle_id: "bnd_w", title: "a", own_title: false, unaddressed: 0,
-          type: null, proposal_for: null, blob: "9".repeat(40), links: [], terms: [],
+          path: "w/a.md",
+          bundle_id: "bnd_w",
+          title: "a",
+          own_title: false,
+          unaddressed: 0,
+          type: null,
+          proposal_for: null,
+          blob: "9".repeat(40),
+          links: [],
+          terms: [],
           sections: [
             sec("sec-w00001", { trust: "unconfirmed", classification_confirmed_at: "2026-10-01" }),
-            sec("sec-w00002", { trust: "confirmed", classification_confirmed_at: "2026-10-01", proposed_changes: [{ by: "agent" }] }),
+            sec("sec-w00002", {
+              trust: "confirmed",
+              classification_confirmed_at: "2026-10-01",
+              proposed_changes: [{ by: "agent" }],
+            }),
             sec("sec-w00003", { trust: "confirmed", classification_confirmed_at: "2026-01-01" }),
             sec("sec-w00004", { trust: "confirmed" }),
             sec("sec-w00005", { trust: "confirmed", classification_confirmed_at: "2026-10-01" }),
@@ -546,9 +566,7 @@ describe("the waiting sections, from their indexes", () => {
 
   it("are the rows the rule names, and the indexes can serve the query", async () => {
     const ids = async (since?: string) =>
-      (await cat.findSections({ readable: ["bnd_w"], roles, waiting: { since } })).rows
-        .map((r) => r.section_id)
-        .sort();
+      (await cat.findSections({ readable: ["bnd_w"], roles, waiting: { since } })).rows.map((r) => r.section_id).sort();
     expect(await ids()).toEqual(["sec-w00001", "sec-w00002"]);
     expect(await ids("2026-06-01")).toEqual(["sec-w00001", "sec-w00002", "sec-w00003", "sec-w00004"]);
     expect(await cat.reviewCounts(["bnd_w"], [], "2026-06-01")).toEqual({ waiting: 4, imports: 0 });
@@ -565,7 +583,9 @@ describe("the waiting sections, from their indexes", () => {
           `EXPLAIN SELECT count(*) FROM catalog.sections s WHERE ${waitingSql("$1")}`,
           ["2026-06-01"],
         )
-      ).rows.map((r) => r["QUERY PLAN"]).join("\n");
+      ).rows
+        .map((r) => r["QUERY PLAN"])
+        .join("\n");
       expect(plan).toContain("sections_waiting");
       expect(plan).toContain("sections_class_confirmed");
     } finally {
@@ -587,13 +607,35 @@ describe("a contradiction between two local rules of different bundles", () => {
   let admin: pg.Client;
   let cat: PostgresCatalog;
   const roles = { contradiction: ["widerspricht"], exception: [] };
-  const note = (path: string, bundle: string, id: string, scope: "local" | "shared", links: CatalogNote["links"] = []): CatalogNote => ({
-    path, bundle_id: bundle, title: path, own_title: false, unaddressed: 0, type: null,
-    proposal_for: null, blob: "4".repeat(40), links, terms: [],
+  const note = (
+    path: string,
+    bundle: string,
+    id: string,
+    scope: "local" | "shared",
+    links: CatalogNote["links"] = [],
+  ): CatalogNote => ({
+    path,
+    bundle_id: bundle,
+    title: path,
+    own_title: false,
+    unaddressed: 0,
+    type: null,
+    proposal_for: null,
+    blob: "4".repeat(40),
+    links,
+    terms: [],
     sections: [section(id, { validity: "current", scope } as Partial<CatalogNote["sections"][number]>)],
   });
   const edge = (to: string, bundle: string): CatalogNote["links"] => [
-    { src_section_id: "sec-s00001", kind: "edge", rel: "widerspricht", state: "confirmed", origin: "stored", dst_bundle_id: bundle, dst_section_id: to },
+    {
+      src_section_id: "sec-s00001",
+      kind: "edge",
+      rel: "widerspricht",
+      state: "confirmed",
+      origin: "stored",
+      dst_bundle_id: bundle,
+      dst_section_id: to,
+    },
   ];
 
   beforeAll(async () => {
@@ -609,7 +651,10 @@ describe("a contradiction between two local rules of different bundles", () => {
     await admin.end();
   });
 
-  for (const [farScope, inForce] of [["local", false], ["shared", true]] as const) {
+  for (const [farScope, inForce] of [
+    ["local", false],
+    ["shared", true],
+  ] as const) {
     it(`with the other side ${farScope}: ${inForce ? "a contradiction" : "none"}`, async () => {
       await cat.apply({
         commit: (inForce ? "5" : "6").repeat(40),
@@ -625,10 +670,18 @@ describe("a contradiction between two local rules of different bundles", () => {
         ["sec-s00001", inForce],
         ["sec-t00001", false],
       ]);
-      const hidden = await cat.hiddenPrecedence([{ path: "a/s.md", section_id: "sec-s00001" }], ["bnd_a"], ["widerspricht"]);
+      const hidden = await cat.hiddenPrecedence(
+        [{ path: "a/s.md", section_id: "sec-s00001" }],
+        ["bnd_a"],
+        ["widerspricht"],
+      );
       expect(hidden.map((h) => [h.in_force, h.blocks])).toEqual([[inForce, true]]);
       // From the far side, which reads only its own bundle.
-      const far = await cat.hiddenPrecedence([{ path: "b/t.md", section_id: "sec-t00001" }], ["bnd_b"], ["widerspricht"]);
+      const far = await cat.hiddenPrecedence(
+        [{ path: "b/t.md", section_id: "sec-t00001" }],
+        ["bnd_b"],
+        ["widerspricht"],
+      );
       expect(far.map((h) => [h.in_force, h.blocks])).toEqual([[inForce, farScope === "local"]]);
     });
   }

@@ -12,8 +12,7 @@ import type { ReviewItem } from "./adapter.js";
  * together to spot contradictions. The category is shown as each row's
  * subline, orders the documents, and is a filter (`reason:` / `prüfgrund:`).
  */
-export type Category =
-  "contradiction" | "asked" | "never" | "outdated" | "stale" | "withdrawn";
+export type Category = "contradiction" | "asked" | "never" | "outdated" | "stale" | "withdrawn";
 
 /**
  * Display order and urgency rank. An open contradiction comes first: until
@@ -22,14 +21,7 @@ export type Category =
  * question: until it is answered, the section is held out of every
  * filtering space.
  */
-export const CATEGORIES: readonly Category[] = [
-  "contradiction",
-  "asked",
-  "never",
-  "outdated",
-  "stale",
-  "withdrawn",
-];
+export const CATEGORIES: readonly Category[] = ["contradiction", "asked", "never", "outdated", "stale", "withdrawn"];
 
 export function categoryRank(c: Category): number {
   return CATEGORIES.indexOf(c);

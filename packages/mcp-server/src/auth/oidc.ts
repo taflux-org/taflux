@@ -1,12 +1,10 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-
-import pg from "pg";
-import { betterAuth, type BetterAuthOptions } from "better-auth";
-import { genericOAuth } from "better-auth/plugins";
+import type { Person } from "@taflux/knowledge-store";
+import { type BetterAuthOptions, betterAuth } from "better-auth";
 import { getMigrations } from "better-auth/db/migration";
 import { fromNodeHeaders, toNodeHandler } from "better-auth/node";
-
-import type { Person } from "@taflux/knowledge-store";
+import { genericOAuth } from "better-auth/plugins";
+import pg from "pg";
 import { groupsFromClaims } from "./claims.js";
 
 /**
@@ -71,9 +69,7 @@ function jwtPayload(token: string): Record<string, unknown> | null {
   try {
     const part = token.split(".")[1];
     if (!part) return null;
-    return JSON.parse(
-      Buffer.from(part, "base64url").toString("utf8"),
-    ) as Record<string, unknown>;
+    return JSON.parse(Buffer.from(part, "base64url").toString("utf8")) as Record<string, unknown>;
   } catch {
     return null;
   }
@@ -89,9 +85,7 @@ export interface OidcRuntime {
    * at the IdP too (OIDC RP-Initiated Logout 1.0). `url` is null when the IdP
    * offers no `end_session_endpoint`; `setCookies` clear the session cookie.
    */
-  endSession(
-    req: IncomingMessage,
-  ): Promise<{ url: string | null; setCookies: string[] }>;
+  endSession(req: IncomingMessage): Promise<{ url: string | null; setCookies: string[] }>;
   /**
    * When each person last signed in or had her groups refreshed, by her id
    * at the IdP (ADR 0078: areas without a sign-in).
@@ -168,9 +162,8 @@ export async function createOidc(cfg: OidcConfig): Promise<OidcRuntime> {
   // the IdP's keys) and at a refresh (token straight from the IdP's token
   // endpoint). The row's `updatedAt` says how old they are.
   const accountOf = async (userId: string): Promise<IdpAccount | null> =>
-    ((await ctx.internalAdapter.findAccounts(userId)) as IdpAccount[]).find(
-      (a) => a.providerId === OIDC_PROVIDER_ID,
-    ) ?? null;
+    ((await ctx.internalAdapter.findAccounts(userId)) as IdpAccount[]).find((a) => a.providerId === OIDC_PROVIDER_ID) ??
+    null;
 
   // One refresh per person at a time: refresh tokens may rotate, and two
   // refreshes with the same token would sign the person out.
@@ -214,8 +207,7 @@ export async function createOidc(cfg: OidcConfig): Promise<OidcRuntime> {
       const res = await fetch(cfg.discoveryUrl);
       if (!res.ok) throw new Error(`discovery: HTTP ${res.status}`);
       const doc = (await res.json()) as { end_session_endpoint?: unknown };
-      return typeof doc.end_session_endpoint === "string" &&
-        doc.end_session_endpoint !== ""
+      return typeof doc.end_session_endpoint === "string" && doc.end_session_endpoint !== ""
         ? doc.end_session_endpoint
         : null;
     })().catch((e: unknown) => {
@@ -254,10 +246,7 @@ export async function createOidc(cfg: OidcConfig): Promise<OidcRuntime> {
           u.searchParams.set("client_id", cfg.clientId);
           // Must be registered at the IdP (Keycloak: «Valid post logout
           // redirect URIs»; Rauthy: post_logout_redirect_uris).
-          u.searchParams.set(
-            "post_logout_redirect_uri",
-            `${cfg.publicUrl.replace(/\/+$/, "")}/`,
-          );
+          u.searchParams.set("post_logout_redirect_uri", `${cfg.publicUrl.replace(/\/+$/, "")}/`);
           url = u.toString();
         }
       }
@@ -279,9 +268,7 @@ export async function createOidc(cfg: OidcConfig): Promise<OidcRuntime> {
       } else {
         const claims = jwtPayload(account.idToken);
         groups =
-          claims && String(claims.sub ?? "") === account.accountId
-            ? groupsFromClaims(claims, cfg.groupsClaim)
-            : null;
+          claims && String(claims.sub ?? "") === account.accountId ? groupsFromClaims(claims, cfg.groupsClaim) : null;
       }
       if (!groups) return null;
       return {
@@ -313,4 +300,3 @@ export async function createOidc(cfg: OidcConfig): Promise<OidcRuntime> {
     },
   };
 }
-

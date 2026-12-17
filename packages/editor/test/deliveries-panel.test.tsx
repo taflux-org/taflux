@@ -1,13 +1,7 @@
-import { describe, it, expect, afterEach } from "vitest";
-import {
-  render,
-  screen,
-  fireEvent,
-  waitFor,
-  cleanup,
-} from "@testing-library/react";
-import { DeliveriesPanel } from "../src/panels/DeliveriesPanel.js";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 import type { Adapter } from "../src/lib/adapter.js";
+import { DeliveriesPanel } from "../src/panels/DeliveriesPanel.js";
 
 afterEach(() => cleanup());
 
@@ -17,10 +11,7 @@ afterEach(() => cleanup());
  * withholds.
  */
 
-function fakeAdapter(result: {
-  isError?: boolean;
-  structuredContent?: Record<string, unknown>;
-}): {
+function fakeAdapter(result: { isError?: boolean; structuredContent?: Record<string, unknown> }): {
   adapter: Adapter;
   calls: { name: string; args: Record<string, unknown> }[];
 } {
@@ -140,8 +131,6 @@ describe("the deliveries view reaches the human where L0 does not", () => {
       structuredContent: { deliveries: [], available: true },
     });
     render(<DeliveriesPanel adapter={adapter} onToast={() => {}} />);
-    expect(
-      await screen.findByText(/No deliveries in this window/),
-    ).toBeTruthy();
+    expect(await screen.findByText(/No deliveries in this window/)).toBeTruthy();
   });
 });

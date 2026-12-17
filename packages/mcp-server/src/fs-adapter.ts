@@ -1,20 +1,10 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import {
-  readFile,
-  writeFile,
-  mkdir,
-  readdir,
-  stat,
-  rm,
-  rename,
-  chmod,
-  rmdir,
-} from "node:fs/promises";
-import type { Dirent } from "node:fs";
-import { randomBytes } from "node:crypto";
 import { execFile } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import type { Dirent } from "node:fs";
+import { chmod, mkdir, readdir, readFile, rename, rm, rmdir, stat, writeFile } from "node:fs/promises";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { promisify } from "node:util";
-import { resolve, relative, dirname, basename, sep, join } from "node:path";
 
 import type { FileSystemPort } from "@taflux/knowledge-store";
 import { TafluxError } from "@taflux/knowledge-store";
@@ -24,10 +14,7 @@ const execFileP = promisify(execFile);
 /** Raised when a resolved path escapes the bundle root. */
 export class PathConfinementError extends TafluxError {
   constructor(relPath: string) {
-    super(
-      "path_confinement",
-      `path "${relPath}" resolves outside the bundle root and is rejected`,
-    );
+    super("path_confinement", `path "${relPath}" resolves outside the bundle root and is rejected`);
     this.name = "PathConfinementError";
   }
 }
@@ -86,10 +73,7 @@ export class BundleFileSystem implements FileSystemPort {
     await guardUncommitted(this, relPath, abs);
     const dir = dirname(abs);
     await mkdir(dir, { recursive: true });
-    const tmp = join(
-      dir,
-      `.${basename(abs)}.${process.pid}.${randomBytes(4).toString("hex")}.tmp`,
-    );
+    const tmp = join(dir, `.${basename(abs)}.${process.pid}.${randomBytes(4).toString("hex")}.tmp`);
     // Keep the permissions of the file being replaced; a fresh temporary
     // file would otherwise reset e.g. a group-writable note to the umask.
     const mode = await stat(abs).then(
@@ -132,9 +116,7 @@ export class BundleFileSystem implements FileSystemPort {
     const startAbs = this.confine(dirPart === "" ? "." : dirPart);
     const out: string[] = [];
     await this.walk(startAbs, out);
-    return out
-      .map((abs) => relative(this.root, abs).split(sep).join("/"))
-      .sort();
+    return out.map((abs) => relative(this.root, abs).split(sep).join("/")).sort();
   }
 
   /**
@@ -164,8 +146,24 @@ export class BundleFileSystem implements FileSystemPort {
       try {
         const { stdout } = await execFileP(
           "find",
-          ["-H", root, "(", "-name", ".git", "-o", "-name", "node_modules", ")", "-prune",
-            "-o", "-type", "f", "-name", name, "-print0"],
+          [
+            "-H",
+            root,
+            "(",
+            "-name",
+            ".git",
+            "-o",
+            "-name",
+            "node_modules",
+            ")",
+            "-prune",
+            "-o",
+            "-type",
+            "f",
+            "-name",
+            name,
+            "-print0",
+          ],
           { maxBuffer: 64 * 1024 * 1024 },
         );
         found = stdout.split("\0").filter((x) => x !== "");
@@ -177,9 +175,7 @@ export class BundleFileSystem implements FileSystemPort {
       found = [];
       await this.walk(root, found, name);
     }
-    return found
-      .map((abs) => relative(this.root, abs).split(sep).join("/"))
-      .sort();
+    return found.map((abs) => relative(this.root, abs).split(sep).join("/")).sort();
   }
 
   /**
@@ -199,10 +195,7 @@ export class BundleFileSystem implements FileSystemPort {
       throw err;
     }
     return entries
-      .filter(
-        (e) =>
-          e.isDirectory() && e.name !== ".git" && e.name !== "node_modules",
-      )
+      .filter((e) => e.isDirectory() && e.name !== ".git" && e.name !== "node_modules")
       .map((e) => e.name)
       .sort();
   }
@@ -242,12 +235,7 @@ export class BundleFileSystem implements FileSystemPort {
 }
 
 function isEnoent(err: unknown): boolean {
-  return (
-    typeof err === "object" &&
-    err !== null &&
-    "code" in err &&
-    (err as { code?: string }).code === "ENOENT"
-  );
+  return typeof err === "object" && err !== null && "code" in err && (err as { code?: string }).code === "ENOENT";
 }
 
 /**
@@ -280,11 +268,7 @@ export function withWriteScope<T>(
   return writeScope.run({ isCommitted, before: new Map() }, f);
 }
 
-async function guardUncommitted(
-  fs: BundleFileSystem,
-  rel: string,
-  abs: string,
-): Promise<void> {
+async function guardUncommitted(fs: BundleFileSystem, rel: string, abs: string): Promise<void> {
   const scope = writeScope.getStore();
   if (!scope || scope.before.has(rel)) return;
   const previous = await readFile(abs, "utf8").catch((err: unknown) => {
@@ -303,13 +287,13 @@ async function guardUncommitted(
     return;
   }
   await undoScope(fs, scope);
-    throw new TafluxError(
-      "uncommitted_change",
-      `${rel} differs from the last commit: it was changed past taflux and ` +
-        `not committed. Nothing was written. Commit or discard that change ` +
-        `first, then try again.`,
-      { reason: "uncommitted_change", params: { file: rel } },
-    );
+  throw new TafluxError(
+    "uncommitted_change",
+    `${rel} differs from the last commit: it was changed past taflux and ` +
+      `not committed. Nothing was written. Commit or discard that change ` +
+      `first, then try again.`,
+    { reason: "uncommitted_change", params: { file: rel } },
+  );
 }
 
 /** Puts back every file the call wrote, as it was before the call. */

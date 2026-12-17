@@ -1,10 +1,9 @@
-import { describe, it, expect } from "vitest";
-
+import type { EmbedderPort, IndexEntry } from "@taflux/knowledge-store";
+import { BundleMap, readableBundlesFor } from "@taflux/knowledge-store";
+import { describe, expect, it } from "vitest";
 import { fuseAndRank, RRF_K } from "../src/index.js";
 import type { PostgresVecIndex } from "../src/postgres-index.js";
 import { pgIndex } from "./pg-index.js";
-import type { EmbedderPort, IndexEntry } from "@taflux/knowledge-store";
-import { BundleMap, readableBundlesFor } from "@taflux/knowledge-store";
 
 // These tests index no bundle manifests: every entry belongs to no bundle,
 // and in a tree without bundles everything is readable (readableBundlesFor).
@@ -92,9 +91,7 @@ describe("local search returns semantic-only neighbours", () => {
 
     // The keyword arm cannot possibly match: not one token overlaps.
     const wordsInQuery = new Set(QUERY.toLowerCase().split(/\W+/));
-    for (const w of `${SECRET_TITLE} ${SECRET_BODY}`
-      .toLowerCase()
-      .split(/\W+/)) {
+    for (const w of `${SECRET_TITLE} ${SECRET_BODY}`.toLowerCase().split(/\W+/)) {
       if (w.length > 1) expect(wordsInQuery.has(w)).toBe(false);
     }
 
@@ -161,9 +158,7 @@ describe("the classify cut, and the constants it rests on", () => {
     // And the index's own default is that number, not a coincidence in a test.
     const probe = await pgIndex({ embedder: new StubEmbedder({}) });
     try {
-      expect(
-        (probe as unknown as { weakMatchThreshold: number }).weakMatchThreshold,
-      ).toBe(defaultThreshold);
+      expect((probe as unknown as { weakMatchThreshold: number }).weakMatchThreshold).toBe(defaultThreshold);
     } finally {
       await probe.close();
     }
@@ -190,9 +185,7 @@ describe("the classify cut, and the constants it rests on", () => {
     // that already holds references gets the strict answer.
     index = await makeIndex();
     await seed();
-    expect(
-      (await index.classify({ section_ids: ["sec-secret"] })).classification,
-    ).toBe("secret");
+    expect((await index.classify({ section_ids: ["sec-secret"] })).classification).toBe("secret");
   });
 });
 
@@ -201,20 +194,14 @@ describe("the omission checker counts, and counts only", () => {
    * The omission checker (point 4) shares `classify`'s cut via `touchedRows`;
    * without it, every request would report withheld sections.
    */
-  const cloudAdmits = (s: {
-    classification?: string;
-    classification_confirmed?: boolean;
-  }): boolean =>
+  const cloudAdmits = (s: { classification?: string; classification_confirmed?: boolean }): boolean =>
     s.classification !== "secret" && s.classification_confirmed === true;
 
   it("counts a withheld section the request actually touches", async () => {
     index = await makeIndex();
     await seed();
     // Shares a word and sits on the query's axis: both arms, over the cut.
-    const r = await index.countWithheld(
-      { text: `${SECRET_TITLE} Frist` },
-      cloudAdmits,
-    );
+    const r = await index.countWithheld({ text: `${SECRET_TITLE} Frist` }, cloudAdmits);
     expect(r).toEqual({ withheld: 1, checked: true });
   });
 
@@ -229,10 +216,7 @@ describe("the omission checker counts, and counts only", () => {
   it("counts nothing for a request that touches nothing at all", async () => {
     index = await makeIndex();
     await seed();
-    const r = await index.countWithheld(
-      { text: "wann ist das standup" },
-      cloudAdmits,
-    );
+    const r = await index.countWithheld({ text: "wann ist das standup" }, cloudAdmits);
     expect(r).toEqual({ withheld: 0, checked: true });
   });
 
@@ -248,10 +232,7 @@ describe("the omission checker counts, and counts only", () => {
         classification_confirmed: false,
       }),
     ]);
-    const r = await index.countWithheld(
-      { text: `${SECRET_TITLE} Frist` },
-      cloudAdmits,
-    );
+    const r = await index.countWithheld({ text: `${SECRET_TITLE} Frist` }, cloudAdmits);
     expect(r).toEqual({ withheld: 1, checked: true });
   });
 
@@ -289,12 +270,10 @@ describe("the omission checker counts, and counts only", () => {
           classification: "secret",
         }),
       ]);
-      expect(
-        await deaf.countWithheld(
-          { text: `${SECRET_TITLE} Frist` },
-          cloudAdmits,
-        ),
-      ).toEqual({ withheld: 0, checked: true });
+      expect(await deaf.countWithheld({ text: `${SECRET_TITLE} Frist` }, cloudAdmits)).toEqual({
+        withheld: 0,
+        checked: true,
+      });
     } finally {
       await deaf.close();
     }
@@ -305,10 +284,7 @@ describe("the omission checker counts, and counts only", () => {
     // the protected text.
     index = await makeIndex();
     await seed();
-    const r = await index.countWithheld(
-      { text: `${SECRET_TITLE} Frist` },
-      cloudAdmits,
-    );
+    const r = await index.countWithheld({ text: `${SECRET_TITLE} Frist` }, cloudAdmits);
     expect(Object.keys(r).sort()).toEqual(["checked", "withheld"]);
     expect(JSON.stringify(r)).not.toContain("sec-");
     expect(JSON.stringify(r)).not.toContain(SECRET_TITLE);

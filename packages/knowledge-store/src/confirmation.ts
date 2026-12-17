@@ -1,13 +1,6 @@
 import { isHumanActor } from "./derive.js";
 import { WriteRuleError } from "./ports.js";
-import type {
-  ApprovalStamp,
-  Edge,
-  NoteState,
-  RejectedEdge,
-  RelationRole,
-  Vocabulary,
-} from "./types.js";
+import type { ApprovalStamp, Edge, NoteState, RejectedEdge, RelationRole, Vocabulary } from "./types.js";
 import { relationRole } from "./vocabulary.js";
 
 /**
@@ -79,10 +72,7 @@ export function edgeConfirmationStatus(
   if (edge.state === "proposed" || edge.state === "removed") return "open";
   const c = edge.confirmation;
   if (!c) return "legacy";
-  return current.s !== undefined &&
-    current.t !== undefined &&
-    c.s === current.s &&
-    c.t === current.t
+  return current.s !== undefined && current.t !== undefined && c.s === current.s && c.t === current.t
     ? "confirmed"
     : "lapsed";
 }
@@ -98,9 +88,7 @@ export function rejectedFor(
   current: { s: string | undefined; t: string | undefined },
 ): RejectedEdge | undefined {
   if (current.s === undefined || current.t === undefined) return undefined;
-  return (rejected ?? []).find(
-    (r) => r.type === type && r.to === to && r.s === current.s && r.t === current.t,
-  );
+  return (rejected ?? []).find((r) => r.type === type && r.to === to && r.s === current.s && r.t === current.t);
 }
 
 const STAMP_BY = /^human:\S+$/;
@@ -159,10 +147,7 @@ export function assertEdgeJudgementForm(file: string, note: NoteState, vocab: Vo
         o.type === "" ||
         typeof o.to !== "string" ||
         o.to === "" ||
-        !stampWellFormed(
-          { by: o.by, at: o.at, s: o.s, t: o.t },
-          ["by", "at", "s", "t"],
-        ) ||
+        !stampWellFormed({ by: o.by, at: o.at, s: o.s, t: o.t }, ["by", "at", "s", "t"]) ||
         Object.keys(o).some((k) => !["type", "to", "by", "at", "s", "t"].includes(k))
       ) {
         throw formError(file, s.id, "a rejected edge is malformed");
@@ -190,8 +175,7 @@ function stampsIn(notes: readonly (NoteState | null | undefined)[]): {
   return { confirmations, rejections };
 }
 
-const keyOf = (sectionId: string, e: Pick<Edge, "type" | "to">): string =>
-  `${sectionId}\u0000${e.type}\u0000${e.to}`;
+const keyOf = (sectionId: string, e: Pick<Edge, "type" | "to">): string => `${sectionId}\u0000${e.type}\u0000${e.to}`;
 
 export interface EdgeJudgementWho {
   actor: string;
@@ -248,7 +232,12 @@ export function assertEdgeJudgementAuthorship(
   for (const s of next.sections) {
     for (const e of s.edges ?? []) {
       if (e.confirmation) {
-        check(s.id, e.confirmation.by, !before.confirmations.has(stampOf(e.confirmation)), "the confirmation of an edge");
+        check(
+          s.id,
+          e.confirmation.by,
+          !before.confirmations.has(stampOf(e.confirmation)),
+          "the confirmation of an edge",
+        );
       } else if (e.state === "confirmed" && blocked.has(keyOf(s.id, e)) && !judging) {
         throw new WriteRuleError(
           `authorship: ${file}#${s.id}: the confirmation of "${e.type}" → ${e.to} ` +

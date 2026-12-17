@@ -1,4 +1,4 @@
-import type { RefObject, JSX } from "react";
+import type { JSX, RefObject } from "react";
 import { useI18n } from "../i18n.js";
 import { useInlinePanel } from "./useInlinePanel.js";
 
@@ -50,15 +50,9 @@ export function CurateTermConfirm(props: CurateTermConfirmProps): JSX.Element {
 
   return (
     // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread.
-    <div
-      className="dialog curate-confirm"
-      aria-label={t("ax.unknownLabel")}
-      {...panel}
-    >
+    <div className="dialog curate-confirm" aria-label={t("ax.unknownLabel")} {...panel}>
       <div className="meta">
-        {props.noneCurated
-          ? t("ax.curateNone", { term: props.term })
-          : t("ax.curateUnknown", { term: props.term })}{" "}
+        {props.noneCurated ? t("ax.curateNone", { term: props.term }) : t("ax.curateUnknown", { term: props.term })}{" "}
         {t("ax.curateTail")}
       </div>
       {similar.length > 0 && (
@@ -82,21 +76,10 @@ export function CurateTermConfirm(props: CurateTermConfirmProps): JSX.Element {
         </div>
       )}
       <div className="dialog-actions">
-        <button
-          type="button"
-          className="btn-primary btn-tiny"
-          disabled={props.busy}
-          onClick={props.onCurate}
-        >
+        <button type="button" className="btn-primary btn-tiny" disabled={props.busy} onClick={props.onCurate}>
           {t("ax.curateBtn", { term: props.term })}
         </button>
-        <button
-          type="button"
-          data-safe=""
-          className="btn-tiny"
-          disabled={props.busy}
-          onClick={props.onCancel}
-        >
+        <button type="button" data-safe="" className="btn-tiny" disabled={props.busy} onClick={props.onCancel}>
           {t("ax.cancel")}
         </button>
       </div>

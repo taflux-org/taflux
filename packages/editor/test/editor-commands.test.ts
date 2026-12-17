@@ -1,20 +1,16 @@
-import { describe, it, expect } from "vitest";
-import { Schema, type Node as PMNode } from "@milkdown/prose/model";
-import { EditorState, TextSelection } from "@milkdown/prose/state";
 import { history } from "@milkdown/prose/history";
+import { type Node as PMNode, Schema } from "@milkdown/prose/model";
+import { EditorState, TextSelection } from "@milkdown/prose/state";
+import { describe, expect, it } from "vitest";
 import {
-  toggleMarkCommand,
+  type Command,
   toggleListCommand,
+  toggleMarkCommand,
   toggleQuoteCommand,
   toolbarState,
   undoCommand,
-  type Command,
 } from "../src/lib/editor/commands.js";
-import {
-  HEADING_TRIGGER,
-  headingGuardHandler,
-  headingGuardRule,
-} from "../src/lib/editor/headingGuard.js";
+import { HEADING_TRIGGER, headingGuardHandler, headingGuardRule } from "../src/lib/editor/headingGuard.js";
 
 /**
  * The toolbar commands on a schema with the node and mark names of
@@ -53,14 +49,11 @@ const schema = new Schema({
   },
 });
 
-const p = (text: string) =>
-  schema.node("paragraph", null, text ? schema.text(text) : []);
+const p = (text: string) => schema.node("paragraph", null, text ? schema.text(text) : []);
 
 function stateOf(doc: PMNode, from: number, to = from): EditorState {
   const state = EditorState.create({ doc, plugins: [history()] });
-  return state.apply(
-    state.tr.setSelection(TextSelection.create(state.doc, from, to)),
-  );
+  return state.apply(state.tr.setSelection(TextSelection.create(state.doc, from, to)));
 }
 
 function apply(state: EditorState, command: Command): EditorState {
@@ -137,10 +130,7 @@ describe("lists behave like in a word processor", () => {
     expect(outline(s.doc)).toEqual({
       doc: [
         {
-          ordered_list: [
-            { list_item: [{ paragraph: ["erledigt"] }] },
-            { list_item: [{ paragraph: ["offen"] }] },
-          ],
+          ordered_list: [{ list_item: [{ paragraph: ["erledigt"] }] }, { list_item: [{ paragraph: ["offen"] }] }],
         },
       ],
     });
@@ -158,10 +148,7 @@ describe("lists behave like in a word processor", () => {
 
 describe("quote", () => {
   it("wraps and unwraps", () => {
-    let s = apply(
-      stateOf(schema.node("doc", null, [p("zitat")]), 2),
-      toggleQuoteCommand,
-    );
+    let s = apply(stateOf(schema.node("doc", null, [p("zitat")]), 2), toggleQuoteCommand);
     expect(toolbarState(s).quote).toBe(true);
     s = apply(s, toggleQuoteCommand);
     expect(toolbarState(s).quote).toBe(false);
@@ -194,10 +181,7 @@ describe("a typed heading is refused", () => {
       const match = HEADING_TRIGGER.exec(typed);
       expect(match, typed).not.toBeNull();
       const reported: number[] = [];
-      const result = headingGuardHandler((l) => reported.push(l))(
-        state,
-        match!,
-      );
+      const result = headingGuardHandler((l) => reported.push(l))(state, match!);
       // Both halves: no transaction (the typed text stays as it is) and the
       // hint is triggered with the level that was refused.
       expect(result).toBeNull();
@@ -223,8 +207,7 @@ describe("a typed heading is refused", () => {
 describe("the editor writes Markdown like the store", () => {
   it("uses the store's remark-stringify options", async () => {
     const { STRINGIFY_OPTIONS } = await import("@taflux/knowledge-store");
-    const { EDITOR_STRINGIFY_OPTIONS } =
-      await import("../src/lib/editor/markdownStyle.js");
+    const { EDITOR_STRINGIFY_OPTIONS } = await import("../src/lib/editor/markdownStyle.js");
     expect(EDITOR_STRINGIFY_OPTIONS).toEqual(STRINGIFY_OPTIONS);
   });
 });

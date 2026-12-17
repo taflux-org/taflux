@@ -1,7 +1,4 @@
 import { createHash } from "node:crypto";
-
-import pg from "pg";
-
 import type {
   Classification,
   ClassifyInput,
@@ -11,35 +8,25 @@ import type {
   EmbedderPort,
   IndexEntry,
   IndexPort,
+  MeaningArms,
+  MeaningArmsOptions,
   OmissionSubject,
   QueryHit,
   QueryOptions,
   QueryResult,
-  MeaningArms,
-  MeaningArmsOptions,
   SectionLocation,
-  Validity,
   Tier,
   TocEntry,
   Trust,
+  Validity,
   WithheldCount,
 } from "@taflux/knowledge-store";
 import { CLASSIFICATION_ORDER, exceptionStatusIndexed } from "@taflux/knowledge-store";
+import pg from "pg";
 
-import {
-  rerankHead,
-  rerankWanted,
-  type RerankSettings,
-  type RerankWhen,
-} from "./reranker.js";
+import { type RerankSettings, type RerankWhen, rerankHead, rerankWanted } from "./reranker.js";
 import { fuseAndRank } from "./rrf.js";
-import {
-  coarseOf,
-  isTwoPass,
-  normalize,
-  vectorLayout,
-  type VectorLayout,
-} from "./vectors.js";
+import { coarseOf, isTwoPass, normalize, type VectorLayout, vectorLayout } from "./vectors.js";
 
 /**
  * The IndexPort implementation on PostgreSQL with pgvector. Same contract and
@@ -283,9 +270,21 @@ export interface FtsSettings {
 
 /** The languages pg_search 0.26 knows for stopwords and stemmers. */
 export const FTS_LANGUAGES = [
-  "Czech", "Danish", "Dutch", "English", "Finnish", "French", "German",
-  "Hungarian", "Italian", "Norwegian", "Polish", "Portuguese", "Russian",
-  "Spanish", "Swedish",
+  "Czech",
+  "Danish",
+  "Dutch",
+  "English",
+  "Finnish",
+  "French",
+  "German",
+  "Hungarian",
+  "Italian",
+  "Norwegian",
+  "Polish",
+  "Portuguese",
+  "Russian",
+  "Spanish",
+  "Swedish",
 ] as const;
 
 /**
@@ -375,11 +374,7 @@ export class PostgresVecIndex implements IndexPort {
     this.embedder = opts.embedder;
     this.poolSize = opts.poolSize ?? 50;
     this.weakMatchThreshold = opts.weakMatchThreshold ?? 0.02;
-    this.layout = vectorLayout(
-      this.embedder,
-      opts.coarseDimension,
-      opts.oversample,
-    );
+    this.layout = vectorLayout(this.embedder, opts.coarseDimension, opts.oversample);
     this.rerank = opts.rerank;
     this.fts = normalizeFts(opts.fts);
     this.readOnly = opts.readOnly ?? false;
@@ -410,9 +405,7 @@ export class PostgresVecIndex implements IndexPort {
     // A failed SET costs recall, not safety: logged, and the connection is
     // handed out all the same. Rethrowing would make the pool close the
     // connection and fail the query.
-    const efSearch = hnswEfSearchFor(
-      isTwoPass(this.layout) ? this.poolSize * this.layout.oversample : this.poolSize,
-    );
+    const efSearch = hnswEfSearchFor(isTwoPass(this.layout) ? this.poolSize * this.layout.oversample : this.poolSize);
     this.pool = new pg.Pool({
       connectionString: opts.url,
       max: 4,
@@ -420,9 +413,7 @@ export class PostgresVecIndex implements IndexPort {
         try {
           await client.query(`SET hnsw.ef_search = ${efSearch}`);
         } catch (err) {
-          console.error(
-            `[taflux] could not set hnsw.ef_search: ${err instanceof Error ? err.message : String(err)}`,
-          );
+          console.error(`[taflux] could not set hnsw.ef_search: ${err instanceof Error ? err.message : String(err)}`);
         }
       },
     });
@@ -460,14 +451,15 @@ export class PostgresVecIndex implements IndexPort {
    * `extraStopwords` acts on the request only and is left out.
    */
   private layoutKey(): string {
-    const index = this.fts && (this.fts.stopwords || this.fts.stemmer)
-      ? {
-          fts: {
-            ...(this.fts.stopwords ? { stopwords: this.fts.stopwords } : {}),
-            ...(this.fts.stemmer ? { stemmer: this.fts.stemmer } : {}),
-          },
-        }
-      : {};
+    const index =
+      this.fts && (this.fts.stopwords || this.fts.stemmer)
+        ? {
+            fts: {
+              ...(this.fts.stopwords ? { stopwords: this.fts.stopwords } : {}),
+              ...(this.fts.stemmer ? { stemmer: this.fts.stemmer } : {}),
+            },
+          }
+        : {};
     return JSON.stringify({
       coarse: this.layout.coarse,
       embedder: this.embedder.identity ?? "unnamed",
@@ -483,9 +475,7 @@ export class PostgresVecIndex implements IndexPort {
     try {
       await client.query("BEGIN");
       // Serialise against a second process booting at the same time.
-      await client.query(
-        "SELECT pg_advisory_xact_lock(hashtext('taflux_index_schema'))",
-      );
+      await client.query("SELECT pg_advisory_xact_lock(hashtext('taflux_index_schema'))");
       // pg_search needs pgvector installed first (it fails with "required
       // extension vector is not installed" otherwise).
       await client.query("CREATE EXTENSION IF NOT EXISTS vector");
@@ -499,25 +489,15 @@ export class PostgresVecIndex implements IndexPort {
           version integer NOT NULL,
           dimension integer NOT NULL
         )`);
-      await client.query(
-        "ALTER TABLE taflux_meta ADD COLUMN IF NOT EXISTS layout text",
-      );
+      await client.query("ALTER TABLE taflux_meta ADD COLUMN IF NOT EXISTS layout text");
       // "Read up to commit X" (entwurf §5): written in the same transaction
       // as the rows it describes, so marker and content never disagree.
-      await client.query(
-        "ALTER TABLE taflux_meta ADD COLUMN IF NOT EXISTS indexed_commit text",
-      );
-      const meta = await client.query(
-        "SELECT version, dimension, layout FROM taflux_meta",
-      );
-      const row = meta.rows[0] as
-        | { version: number; dimension: number; layout: string | null }
-        | undefined;
+      await client.query("ALTER TABLE taflux_meta ADD COLUMN IF NOT EXISTS indexed_commit text");
+      const meta = await client.query("SELECT version, dimension, layout FROM taflux_meta");
+      const row = meta.rows[0] as { version: number; dimension: number; layout: string | null } | undefined;
       if (
         row &&
-        (row.version !== PostgresVecIndex.SCHEMA_VERSION ||
-          row.dimension !== dim ||
-          row.layout !== this.layoutKey())
+        (row.version !== PostgresVecIndex.SCHEMA_VERSION || row.dimension !== dim || row.layout !== this.layoutKey())
       ) {
         // CASCADE takes the partitions with the parent table.
         await client.query("DROP TABLE IF EXISTS docs CASCADE");
@@ -591,12 +571,8 @@ export class PostgresVecIndex implements IndexPort {
           file text PRIMARY KEY,
           bundle_id text NOT NULL
         )`);
-      await client.query(
-        "CREATE INDEX IF NOT EXISTS docs_section_id ON docs (section_id)",
-      );
-      await client.query(
-        "CREATE INDEX IF NOT EXISTS docs_file ON docs (file)",
-      );
+      await client.query("CREATE INDEX IF NOT EXISTS docs_section_id ON docs (section_id)");
+      await client.query("CREATE INDEX IF NOT EXISTS docs_file ON docs (file)");
       // BM25 over title, id and body, declared on the parent: Postgres
       // creates it on every partition. One pg_search index per table is the
       // limit. `key_field` is gone: since pg_search 0.26 it is a no-op and
@@ -635,19 +611,13 @@ export class PostgresVecIndex implements IndexPort {
           approval text,
           UNIQUE (src_file, src_id, rel, dst_file, dst_id)
         )`);
-      await client.query(
-        "CREATE INDEX IF NOT EXISTS edges_dst ON edges (dst_file, dst_id)",
-      );
-      await client.query(
-        "CREATE INDEX IF NOT EXISTS edges_src ON edges (src_file, src_id)",
-      );
+      await client.query("CREATE INDEX IF NOT EXISTS edges_dst ON edges (dst_file, dst_id)");
+      await client.query("CREATE INDEX IF NOT EXISTS edges_src ON edges (src_file, src_id)");
       // The edges pointing at an id wherever it is (ADR 0059): a small pass
       // that moves an id deletes and rewrites them (`retarget`). Without it
       // every edge was read: about 50 ms at 100 000 notes, ten times that at
       // the planned 1 000 000.
-      await client.query(
-        "CREATE INDEX IF NOT EXISTS edges_dst_id ON edges (dst_id)",
-      );
+      await client.query("CREATE INDEX IF NOT EXISTS edges_dst_id ON edges (dst_id)");
       // The metadata an endpoint without the folder needs
       // (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-4e06a1b): a fixed
       // list of files, written by the index service in the same transaction
@@ -713,27 +683,19 @@ export class PostgresVecIndex implements IndexPort {
    * runs with another embedder, says so instead of returning nothing.
    */
   private async checkSchema(): Promise<void> {
-    let row:
-      | { version: number; dimension: number; layout: string | null }
-      | undefined;
+    let row: { version: number; dimension: number; layout: string | null } | undefined;
     try {
-      const meta = await this.pool.query(
-        "SELECT version, dimension, layout FROM taflux_meta",
-      );
+      const meta = await this.pool.query("SELECT version, dimension, layout FROM taflux_meta");
       row = meta.rows[0] as typeof row;
     } catch {
       throw new IndexNotReadyError("no taflux_meta table");
     }
     if (!row) throw new IndexNotReadyError("empty taflux_meta");
     if (row.version !== PostgresVecIndex.SCHEMA_VERSION) {
-      throw new IndexNotReadyError(
-        `schema ${row.version}, this code reads ${PostgresVecIndex.SCHEMA_VERSION}`,
-      );
+      throw new IndexNotReadyError(`schema ${row.version}, this code reads ${PostgresVecIndex.SCHEMA_VERSION}`);
     }
     if (row.dimension !== this.layout.full || row.layout !== this.layoutKey()) {
-      throw new IndexNotReadyError(
-        "built for another embedder or vector layout than this endpoint uses",
-      );
+      throw new IndexNotReadyError("built for another embedder or vector layout than this endpoint uses");
     }
   }
 
@@ -757,16 +719,11 @@ export class PostgresVecIndex implements IndexPort {
     this.partitions.clear();
   }
 
-  private async ensurePartitions(
-    client: pg.PoolClient,
-    readersKeys: Iterable<string>,
-  ): Promise<void> {
+  private async ensurePartitions(client: pg.PoolClient, readersKeys: Iterable<string>): Promise<void> {
     for (const key of new Set(readersKeys)) {
       const name = partitionName(key);
       if (this.partitions.has(name)) continue;
-      await client.query(
-        "SELECT pg_advisory_xact_lock(hashtext('taflux_index_partitions'))",
-      );
+      await client.query("SELECT pg_advisory_xact_lock(hashtext('taflux_index_partitions'))");
       await client.query(
         `CREATE TABLE IF NOT EXISTS ${name} PARTITION OF docs
            FOR VALUES IN (${client.escapeLiteral(key)})`,
@@ -811,7 +768,10 @@ export class PostgresVecIndex implements IndexPort {
         ],
       );
       await this.insertRows(client, entries, vectors);
-      await this.pruneCircles(client, entries.map((e) => e.bundle_id ?? ""));
+      await this.pruneCircles(
+        client,
+        entries.map((e) => e.bundle_id ?? ""),
+      );
       await client.query("COMMIT");
     } catch (err) {
       await this.rollback(client);
@@ -844,12 +804,11 @@ export class PostgresVecIndex implements IndexPort {
     );
   }
 
-  private async insertRows(
-    client: pg.PoolClient,
-    entries: IndexEntry[],
-    vectors: number[][],
-  ): Promise<void> {
-    await this.ensurePartitions(client, entries.map((e) => readersKeyOf(e)));
+  private async insertRows(client: pg.PoolClient, entries: IndexEntry[], vectors: number[][]): Promise<void> {
+    await this.ensurePartitions(
+      client,
+      entries.map((e) => readersKeyOf(e)),
+    );
     await upsertMany(
       client,
       "docs",
@@ -891,10 +850,9 @@ export class PostgresVecIndex implements IndexPort {
    */
   private async pruneFiles(client: pg.PoolClient, files: Iterable<string>): Promise<void> {
     for (const file of new Set(files)) {
-      const place = await client.query<{ bundle_id: string }>(
-        "SELECT bundle_id FROM doc_files WHERE file = $1",
-        [file],
-      );
+      const place = await client.query<{ bundle_id: string }>("SELECT bundle_id FROM doc_files WHERE file = $1", [
+        file,
+      ]);
       const bundle = place.rows[0]?.bundle_id;
       if (bundle === undefined) continue;
       const keys = await circlesOfBundles(client, [bundle]);
@@ -934,10 +892,10 @@ export class PostgresVecIndex implements IndexPort {
         [p.readers_key, [p.bundle_id]],
       );
       if ((held.rowCount ?? 0) > 0) continue;
-      await client.query(
-        "DELETE FROM bundle_circles WHERE bundle_id = $1 AND readers_key = $2",
-        [p.bundle_id, p.readers_key],
-      );
+      await client.query("DELETE FROM bundle_circles WHERE bundle_id = $1 AND readers_key = $2", [
+        p.bundle_id,
+        p.readers_key,
+      ]);
     }
   }
 
@@ -955,7 +913,10 @@ export class PostgresVecIndex implements IndexPort {
         );
         gone.push(...r.rows.map((x) => x.bundle_id));
       }
-      await this.pruneFiles(client, keys.map((k) => k.file));
+      await this.pruneFiles(
+        client,
+        keys.map((k) => k.file),
+      );
       await this.pruneCircles(client, gone);
       await client.query("COMMIT");
     } catch (err) {
@@ -969,9 +930,7 @@ export class PostgresVecIndex implements IndexPort {
   /** The commit this database was last brought up to, or null. */
   async indexedCommit(): Promise<string | null> {
     await this.ready;
-    const res = await this.pool.query(
-      "SELECT indexed_commit FROM taflux_meta",
-    );
+    const res = await this.pool.query("SELECT indexed_commit FROM taflux_meta");
     const row = res.rows[0] as { indexed_commit: string | null } | undefined;
     return row?.indexed_commit ?? null;
   }
@@ -1026,9 +985,7 @@ export class PostgresVecIndex implements IndexPort {
     const client = await this.pool.connect();
     try {
       const rebuildIndexes = await this.beginWrite(client, change.replaceAll === true);
-      const touched = [
-        ...new Set([...change.removed, ...change.notes.map((n) => n.file)]),
-      ];
+      const touched = [...new Set([...change.removed, ...change.notes.map((n) => n.file)])];
       // After `replaceAll` the tables are empty: nothing of the touched
       // files is left to delete.
       // The bundles whose rows were deleted: their circle in
@@ -1044,9 +1001,7 @@ export class PostgresVecIndex implements IndexPort {
         // Every section of these files went; `insertRows` below writes the
         // rows of those that still have some.
         await client.query("DELETE FROM doc_files WHERE file = ANY($1)", [touched]);
-        await client.query("DELETE FROM edges WHERE src_file = ANY($1)", [
-          touched,
-        ]);
+        await client.query("DELETE FROM edges WHERE src_file = ANY($1)", [touched]);
       }
       await this.insertRows(client, entries, vectors);
       if (!change.replaceAll) {
@@ -1054,21 +1009,14 @@ export class PostgresVecIndex implements IndexPort {
       }
       const edgeOwners = change.notes.map((n) => n.file);
       if (edgeOwners.length && !change.replaceAll) {
-        await client.query("DELETE FROM edges WHERE src_file = ANY($1)", [
-          edgeOwners,
-        ]);
+        await client.query("DELETE FROM edges WHERE src_file = ANY($1)", [edgeOwners]);
       }
       if (change.retarget?.ids.length) {
         // Also rows of the changed notes themselves: they are written again
         // below with the notes' edges.
-        await client.query("DELETE FROM edges WHERE dst_id = ANY($1)", [
-          change.retarget.ids,
-        ]);
+        await client.query("DELETE FROM edges WHERE dst_id = ANY($1)", [change.retarget.ids]);
       }
-      const edges = [
-        ...(change.edges ?? change.notes.flatMap((n) => n.edges)),
-        ...(change.retarget?.edges ?? []),
-      ];
+      const edges = [...(change.edges ?? change.notes.flatMap((n) => n.edges)), ...(change.retarget?.edges ?? [])];
       await upsertMany(
         client,
         "edges",
@@ -1076,17 +1024,21 @@ export class PostgresVecIndex implements IndexPort {
         ["src_file", "src_id", "rel", "dst_file", "dst_id"],
         edges.map(edgeValues),
       );
-      return await this.finishWrite(client, {
-        ...change,
-        // Only rows of `docs` of the touched files changed, and only the
-        // edges written here are new: an edge can lose an end only if it
-        // starts or ends in a touched file, or was written anew to a moved
-        // id (ADR 0059). Checking every edge, in every small pass of a
-        // filtering space, would take about 0.6 s at 100 000 notes.
-        pruneScope: change.replaceAll
-          ? undefined
-          : { files: [...new Set([...touched, ...edgeOwners])], ids: change.retarget?.ids ?? [] },
-      }, rebuildIndexes);
+      return await this.finishWrite(
+        client,
+        {
+          ...change,
+          // Only rows of `docs` of the touched files changed, and only the
+          // edges written here are new: an edge can lose an end only if it
+          // starts or ends in a touched file, or was written anew to a moved
+          // id (ADR 0059). Checking every edge, in every small pass of a
+          // filtering space, would take about 0.6 s at 100 000 notes.
+          pruneScope: change.replaceAll
+            ? undefined
+            : { files: [...new Set([...touched, ...edgeOwners])], ids: change.retarget?.ids ?? [] },
+        },
+        rebuildIndexes,
+      );
     } catch (err) {
       await this.rollback(client);
       throw err;
@@ -1162,9 +1114,7 @@ export class PostgresVecIndex implements IndexPort {
    */
   private async beginWrite(client: pg.PoolClient, replaceAll: boolean): Promise<string[]> {
     await client.query("BEGIN");
-    await client.query(
-      "SELECT pg_advisory_xact_lock(hashtext('taflux_index_rebuild'))",
-    );
+    await client.query("SELECT pg_advisory_xact_lock(hashtext('taflux_index_rebuild'))");
     // An empty database (set up, a new space; ADR 0058): load without
     // the four costly indexes and build them once at the end, in this
     // transaction. Kept up row by row they cost most of the load: at
@@ -1173,8 +1123,7 @@ export class PostgresVecIndex implements IndexPort {
     // so every search waits until the commit — with nothing to find
     // that holds no one up; a database with content keeps answering from
     // its old rows during a full pass, (ADR 0067).
-    const rebuildIndexes =
-      replaceAll && (await isEmptyIndex(client)) ? await dropBulkIndexes(client) : [];
+    const rebuildIndexes = replaceAll && (await isEmptyIndex(client)) ? await dropBulkIndexes(client) : [];
     if (replaceAll) {
       await client.query("DELETE FROM docs");
       await client.query("DELETE FROM edges");
@@ -1208,20 +1157,18 @@ export class PostgresVecIndex implements IndexPort {
     if (change.metaFiles) {
       await client.query("DELETE FROM meta_files");
       for (const m of change.metaFiles) {
-        await client.query(
-          "INSERT INTO meta_files (path, content, commit) VALUES ($1, $2, $3)",
-          [m.path, m.content, change.commit],
-        );
+        await client.query("INSERT INTO meta_files (path, content, commit) VALUES ($1, $2, $3)", [
+          m.path,
+          m.content,
+          change.commit,
+        ]);
       }
     }
     if (change.termUsage) {
       await client.query("DELETE FROM term_usage");
       for (const u of change.termUsage) {
         if (u.count <= 0) continue;
-        await client.query(
-          "INSERT INTO term_usage (kind, term, count) VALUES ($1, $2, $3)",
-          [u.kind, u.term, u.count],
-        );
+        await client.query("INSERT INTO term_usage (kind, term, count) VALUES ($1, $2, $3)", [u.kind, u.term, u.count]);
       }
     }
     if (rebuildIndexes.length) {
@@ -1229,9 +1176,7 @@ export class PostgresVecIndex implements IndexPort {
       await client.query(`SET LOCAL maintenance_work_mem = '${BULK_INDEX_BUILD_MEMORY}'`);
       for (const def of rebuildIndexes) await client.query(def);
     }
-    await client.query("UPDATE taflux_meta SET indexed_commit = $1", [
-      change.commit,
-    ]);
+    await client.query("UPDATE taflux_meta SET indexed_commit = $1", [change.commit]);
     await client.query("COMMIT");
     return { edgesPruned };
   }
@@ -1262,9 +1207,7 @@ export class PostgresVecIndex implements IndexPort {
     let edges = (change.edges ?? change.notes.flatMap((n) => n.edges)).map(edgeValues);
     if (change.pruneEdgesToMissing) {
       const held = new Set(entries.map((e) => JSON.stringify([e.file, e.section_id])));
-      edges = edges.filter(
-        (v) => held.has(JSON.stringify([v[0], v[1]])) && held.has(JSON.stringify([v[3], v[4]])),
-      );
+      edges = edges.filter((v) => held.has(JSON.stringify([v[0], v[1]])) && held.has(JSON.stringify([v[3], v[4]])));
     }
     const cols = DOC_COLS.filter((c) => c !== "embedding");
     const rows = await this.pool.query<Record<string, unknown>>(
@@ -1325,9 +1268,7 @@ export class PostgresVecIndex implements IndexPort {
         );
         for (const r of there.rows) held.add(JSON.stringify([r.file, r.section_id]));
       }
-      edges = edges.filter(
-        (v) => held.has(JSON.stringify([v[0], v[1]])) && held.has(JSON.stringify([v[3], v[4]])),
-      );
+      edges = edges.filter((v) => held.has(JSON.stringify([v[0], v[1]])) && held.has(JSON.stringify([v[3], v[4]])));
     }
     const cols = DOC_COLS.filter((c) => c !== "embedding");
     const rows = await this.pool.query<Record<string, unknown>>(
@@ -1428,9 +1369,7 @@ export class PostgresVecIndex implements IndexPort {
    * Deletes the given sections and every edge touching them (Absicherung 2,
    * nightly). Returns the numbers deleted.
    */
-  async purgeSections(
-    keys: { file: string; section_id: string }[],
-  ): Promise<{ sections: number; edges: number }> {
+  async purgeSections(keys: { file: string; section_id: string }[]): Promise<{ sections: number; edges: number }> {
     await this.ready;
     if (this.readOnly) throw new Error("this index was opened read-only");
     const client = await this.pool.connect();
@@ -1446,7 +1385,10 @@ export class PostgresVecIndex implements IndexPort {
         sections += r.rowCount ?? 0;
         gone.push(...r.rows.map((x) => x.bundle_id));
       }
-      await this.pruneFiles(client, keys.map((k) => k.file));
+      await this.pruneFiles(
+        client,
+        keys.map((k) => k.file),
+      );
       await this.pruneCircles(client, gone);
       const edges = await pruneEdgesToMissing(client);
       await client.query("COMMIT");
@@ -1486,10 +1428,7 @@ export class PostgresVecIndex implements IndexPort {
    * Where a section id lives now, used to repair stale path hints. Ids are
    * unique, but should a duplicate appear, the first by path is returned.
    */
-  async lookupSection(
-    sectionId: string,
-    bundleId?: string,
-  ): Promise<SectionLocation | undefined> {
+  async lookupSection(sectionId: string, bundleId?: string): Promise<SectionLocation | undefined> {
     await this.ready;
     // With the bundle, only the partitions of its circles (ADR 0074).
     // Without, every partition: an address without a bundle is rare.
@@ -1554,9 +1493,7 @@ export class PostgresVecIndex implements IndexPort {
       [file, sectionId],
     );
     // The asked section is the target (T) of every edge here.
-    return this.heldEnds(
-      await this.resolveEdges(res.rows as RawEdgeRow[], { file, sectionId, is: "t" }),
-    );
+    return this.heldEnds(await this.resolveEdges(res.rows as RawEdgeRow[], { file, sectionId, is: "t" }));
   }
 
   async outlinks(file: string, sectionId: string): Promise<EdgeHit[]> {
@@ -1569,9 +1506,7 @@ export class PostgresVecIndex implements IndexPort {
       [file, sectionId],
     );
     // The asked section owns every edge here (S).
-    return this.heldEnds(
-      await this.resolveEdges(res.rows as RawEdgeRow[], { file, sectionId, is: "s" }),
-    );
+    return this.heldEnds(await this.resolveEdges(res.rows as RawEdgeRow[], { file, sectionId, is: "s" }));
   }
 
   /** With `hideEdgesToMissing`, only edges whose far end is held here. */
@@ -1625,9 +1560,22 @@ export class PostgresVecIndex implements IndexPort {
     // in the partitions of the far files' bundles (ADR 0074): `doc_files`
     // names the bundles, `bundle_circles` their circles. A far file without
     // a row there is not held here: its ends are dangling.
-    type Far = { file: string; section_id: string; title: string; validity: string; trust: string; fingerprint: string | null };
+    type Far = {
+      file: string;
+      section_id: string;
+      title: string;
+      validity: string;
+      trust: string;
+      fingerprint: string | null;
+    };
     const far = new Map<string, Far>();
-    const place = rows.length > 0 ? await placesOfFiles(this.pool, rows.map((r) => r.file)) : undefined;
+    const place =
+      rows.length > 0
+        ? await placesOfFiles(
+            this.pool,
+            rows.map((r) => r.file),
+          )
+        : undefined;
     if (place && place.keys.length > 0) {
       const res = await this.pool.query(
         `SELECT file, section_id, title, validity, trust, fingerprint FROM docs
@@ -1676,8 +1624,7 @@ export class PostgresVecIndex implements IndexPort {
     await this.ready;
     if (this.readOnly) {
       throw new Error(
-        "this index was opened read-only; a rebuild is the index service's " +
-          "job (taflux-indexer, «neu einlesen»)",
+        "this index was opened read-only; a rebuild is the index service's " + "job (taflux-indexer, «neu einlesen»)",
       );
     }
     // Two processes sharing this database (editor backend and local agent)
@@ -1686,9 +1633,7 @@ export class PostgresVecIndex implements IndexPort {
     const client = await this.pool.connect();
     try {
       await client.query("BEGIN");
-      await client.query(
-        "SELECT pg_advisory_xact_lock(hashtext('taflux_index_rebuild'))",
-      );
+      await client.query("SELECT pg_advisory_xact_lock(hashtext('taflux_index_rebuild'))");
       await client.query("DELETE FROM docs");
       await client.query("DELETE FROM edges");
       await client.query("DELETE FROM bundle_circles");
@@ -1823,10 +1768,14 @@ export class PostgresVecIndex implements IndexPort {
     // (`narrowedIds`).
     const ids =
       only || paths
-        ? await this.narrowedIds(scope, `${opts.anyValidity ? "TRUE" : "validity = 'current'"} AND ${trustCondition(mode)}`, {
-            ...(only ? { only } : {}),
-            ...(paths ? { paths } : {}),
-          })
+        ? await this.narrowedIds(
+            scope,
+            `${opts.anyValidity ? "TRUE" : "validity = 'current'"} AND ${trustCondition(mode)}`,
+            {
+              ...(only ? { only } : {}),
+              ...(paths ? { paths } : {}),
+            },
+          )
         : undefined;
     if (ids && ids.length === 0) {
       return { result: { hits: [], toc: [], trust_signal: "weak_match" } };
@@ -1868,7 +1817,10 @@ export class PostgresVecIndex implements IndexPort {
     // (ADR 0069, ADR 0071): a statement per candidate without its partition
     // key searches every partition each time, with 1 000 bundles about 5 s
     // per search.
-    const rows = await this.rowsByKeys(fused.map((f) => f.key), bundleOf);
+    const rows = await this.rowsByKeys(
+      fused.map((f) => f.key),
+      bundleOf,
+    );
     const candidates: { row: DocRow; score: number }[] = [];
     for (const { key, score } of fused) {
       const row = rows.get(key);
@@ -1884,9 +1836,7 @@ export class PostgresVecIndex implements IndexPort {
     const fusedOf = ex ? new Map(candidates.map((c) => [c, c.score])) : undefined;
 
     for (const c of candidates) {
-      const tierWeight = c.row.tier
-        ? (TIER_WEIGHT[c.row.tier as Tier] ?? 1)
-        : 1;
+      const tierWeight = c.row.tier ? (TIER_WEIGHT[c.row.tier as Tier] ?? 1) : 1;
       c.score *= tierWeight;
     }
     candidates.sort((a, b) => b.score - a.score);
@@ -1924,18 +1874,13 @@ export class PostgresVecIndex implements IndexPort {
               wantedBySetting: rerankWanted(rerank.when, o.fts, o.vec),
               read: o.scores !== undefined,
               head: o.head.length,
-              ...(o.error !== undefined
-                ? { error: (o.error as Error).message ?? String(o.error) }
-                : {}),
+              ...(o.error !== undefined ? { error: (o.error as Error).message ?? String(o.error) } : {}),
             };
           }
         : undefined,
     );
     const top = ordered.slice(0, limit);
-    const trust_signal =
-      top.length === 0 || bestScore < this.weakMatchThreshold
-        ? ("weak_match" as const)
-        : undefined;
+    const trust_signal = top.length === 0 || bestScore < this.weakMatchThreshold ? ("weak_match" as const) : undefined;
 
     if (ex) {
       ex.ms.rerank = performance.now() - tRerank;
@@ -1987,14 +1932,7 @@ export class PostgresVecIndex implements IndexPort {
     /** Filled with each key's bundle and circle, for `rowsByKeys`. */
     bundleOf?: Map<string, Place>,
   ): Promise<string[]> {
-    return this.bm25Keys(
-      q,
-      `${validity} AND ${trustCondition(mode)}`,
-      this.poolSize,
-      scope,
-      ids,
-      bundleOf,
-    );
+    return this.bm25Keys(q, `${validity} AND ${trustCondition(mode)}`, this.poolSize, scope, ids, bundleOf);
   }
 
   /**
@@ -2046,9 +1984,7 @@ export class PostgresVecIndex implements IndexPort {
     if (!hasWord(text)) return [];
     // Added as their own conditions, not as `$n IS NULL OR …`: an OR keeps
     // the planner from pruning partitions.
-    const params: unknown[] = scope
-      ? [text, text, limit, [...scope.bundles], [...scope.circles]]
-      : [text, text, limit];
+    const params: unknown[] = scope ? [text, text, limit, [...scope.bundles], [...scope.circles]] : [text, text, limit];
     // A narrowing as `id = ANY(…)`, a condition on one column: pg_search
     // takes it into its own scan and keeps its best `limit` among the
     // sections let through. A list of (file, id) pairs it could not take
@@ -2122,7 +2058,17 @@ export class PostgresVecIndex implements IndexPort {
     if (!qvec) return [];
     const condition = `${validity} AND ${trustCondition(mode)}`;
     const keys = ids
-      ? await this.narrowedVectorKeys(qvec, condition, this.poolSize, scope, ids, thorough, report, probe?.dist, bundleOf)
+      ? await this.narrowedVectorKeys(
+          qvec,
+          condition,
+          this.poolSize,
+          scope,
+          ids,
+          thorough,
+          report,
+          probe?.dist,
+          bundleOf,
+        )
       : await this.vectorKeys(qvec, condition, this.poolSize, scope, probe?.dist, bundleOf);
     if (probe?.mean) {
       // The measuring aid only: how similar the request is to every
@@ -2209,9 +2155,7 @@ export class PostgresVecIndex implements IndexPort {
     const wanted = twoPass ? limit * this.layout.oversample : limit;
     const target = Math.min(wanted, ids.length);
     const full = toVectorLiteral(normalize(qvec));
-    const distCol = dist
-      ? `, (embedding <=> $3::halfvec(${this.layout.full}))::float8 AS dist`
-      : "";
+    const distCol = dist ? `, (embedding <=> $3::halfvec(${this.layout.full}))::float8 AS dist` : "";
     // `got`: how many the index found before the final cut to `limit`.
     const client = await this.pool.connect();
     let rows: (DistRow & { got: string })[];
@@ -2315,13 +2259,7 @@ export class PostgresVecIndex implements IndexPort {
            ) candidates
            ORDER BY embedding <=> $3::halfvec(${this.layout.full}), id
            LIMIT $4`,
-          [
-            coarseQ,
-            limit * this.layout.oversample,
-            toVectorLiteral(normalize(qvec)),
-            limit,
-            ...bundleParam,
-          ],
+          [coarseQ, limit * this.layout.oversample, toVectorLiteral(normalize(qvec)), limit, ...bundleParam],
         )
       : await this.pool.query(
           `SELECT file, section_id, bundle_id, readers_key${dist ? `, (${coarseExpr(c)} <=> $1::halfvec(${c}))::float8 AS dist` : ""}
@@ -2397,8 +2335,7 @@ export class PostgresVecIndex implements IndexPort {
         depth: c.row.depth,
         summary: c.row.summary,
         state: {
-          classification: c.row
-            .classification as QueryHit["state"]["classification"],
+          classification: c.row.classification as QueryHit["state"]["classification"],
           validity: c.row.validity as QueryHit["state"]["validity"],
           trust: c.row.trust as QueryHit["state"]["trust"],
           ...(c.row.tier ? { tier: c.row.tier as Tier } : {}),
@@ -2459,10 +2396,9 @@ export class PostgresVecIndex implements IndexPort {
     try {
       await this.ready;
       if (ids.length > 0) {
-        const res = await this.pool.query(
-          "SELECT section_id, classification FROM docs WHERE section_id = ANY($1)",
-          [ids],
-        );
+        const res = await this.pool.query("SELECT section_id, classification FROM docs WHERE section_id = ANY($1)", [
+          ids,
+        ]);
         const rows = res.rows as {
           section_id: string;
           classification: string;
@@ -2511,10 +2447,7 @@ export class PostgresVecIndex implements IndexPort {
    * the cut reuses `weakMatchThreshold`). `undefined` if the request could
    * not be evaluated (no embedding); callers must fall closed.
    */
-  private async touchedRows(
-    text: string,
-    limit: number,
-  ): Promise<DocRow[] | undefined> {
+  private async touchedRows(text: string, limit: number): Promise<DocRow[] | undefined> {
     const bundleOf = new Map<string, Place>();
     const ftsKeys = await this.classifyFtsKeys(text, limit, bundleOf);
     const [qvec] = await this.embedder.embed([text], "query");
@@ -2523,7 +2456,10 @@ export class PostgresVecIndex implements IndexPort {
     const fused = fuseAndRank([{ keys: ftsKeys }, { keys: vecKeys }]).filter(
       ({ score }) => score >= this.weakMatchThreshold,
     );
-    const rows = await this.rowsByKeys(fused.map((f) => f.key), bundleOf);
+    const rows = await this.rowsByKeys(
+      fused.map((f) => f.key),
+      bundleOf,
+    );
     const out: DocRow[] = [];
     for (const { key } of fused) {
       const row = rows.get(key);
@@ -2569,11 +2505,7 @@ export class PostgresVecIndex implements IndexPort {
   }
 
   /** Text arm for `classify`, without validity or trust filter. */
-  private async classifyFtsKeys(
-    text: string,
-    limit: number,
-    bundleOf?: Map<string, Place>,
-  ): Promise<string[]> {
+  private async classifyFtsKeys(text: string, limit: number, bundleOf?: Map<string, Place>): Promise<string[]> {
     return this.bm25Keys(text, "true", limit, undefined, undefined, bundleOf);
   }
 
@@ -2581,11 +2513,7 @@ export class PostgresVecIndex implements IndexPort {
    * Vector arm for `classify`, without validity or trust filter; re-scored
    * like the search arm, so "touched" rests on the full vector.
    */
-  private async classifyVecKeys(
-    qvec: number[],
-    limit: number,
-    bundleOf?: Map<string, Place>,
-  ): Promise<string[]> {
+  private async classifyVecKeys(qvec: number[], limit: number, bundleOf?: Map<string, Place>): Promise<string[]> {
     return this.vectorKeys(qvec, "true", limit, undefined, undefined, bundleOf);
   }
 
@@ -2596,9 +2524,7 @@ export class PostgresVecIndex implements IndexPort {
    */
   async metaFiles(): Promise<{ path: string; content: string; commit: string }[]> {
     await this.ready;
-    const res = await this.pool.query(
-      "SELECT path, content, commit FROM meta_files ORDER BY path",
-    );
+    const res = await this.pool.query("SELECT path, content, commit FROM meta_files ORDER BY path");
     return res.rows as { path: string; content: string; commit: string }[];
   }
 
@@ -2615,9 +2541,7 @@ export class PostgresVecIndex implements IndexPort {
     const client = await this.pool.connect();
     try {
       await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
-      const meta = await client.query<{ indexed_commit: string | null }>(
-        "SELECT indexed_commit FROM taflux_meta",
-      );
+      const meta = await client.query<{ indexed_commit: string | null }>("SELECT indexed_commit FROM taflux_meta");
       const res = await client.query<{ kind: string; term: string; count: number }>(
         "SELECT kind, term, count FROM term_usage ORDER BY kind, term",
       );
@@ -2673,10 +2597,10 @@ export class PostgresVecIndex implements IndexPort {
    */
   async holdsSection(file: string, sectionId: string): Promise<boolean> {
     await this.ready;
-    const res = await this.pool.query(
-      "SELECT 1 FROM docs WHERE file = $1 AND section_id = $2 LIMIT 1",
-      [file, sectionId],
-    );
+    const res = await this.pool.query("SELECT 1 FROM docs WHERE file = $1 AND section_id = $2 LIMIT 1", [
+      file,
+      sectionId,
+    ]);
     return (res.rowCount ?? 0) > 0;
   }
 
@@ -2765,7 +2689,10 @@ function narrowingSql(narrow: Narrowing | undefined, params: unknown[]): string 
   if (!narrow) return "";
   const parts: string[] = [];
   if (narrow.only) {
-    params.push(narrow.only.map((o) => o.file), narrow.only.map((o) => o.section_id));
+    params.push(
+      narrow.only.map((o) => o.file),
+      narrow.only.map((o) => o.section_id),
+    );
     const a = params.length - 1;
     parts.push(`AND (file, section_id) IN (SELECT * FROM unnest($${a}::text[], $${a + 1}::text[]))`);
   }
@@ -2794,11 +2721,7 @@ function positiveIntOr(v: number | undefined, fallback: number, name: string): n
  * The keys in order; with `dist`, each key's cosine distance noted too,
  * with `bundleOf` each key's bundle and circle.
  */
-function keysOf(
-  rows: DistRow[],
-  dist?: Map<string, number>,
-  bundleOf?: Map<string, Place>,
-): string[] {
+function keysOf(rows: DistRow[], dist?: Map<string, number>, bundleOf?: Map<string, Place>): string[] {
   return rows.map((r) => {
     const key = keyOf(r.file, r.section_id);
     if (dist && r.dist !== undefined) dist.set(key, Number(r.dist));
@@ -2930,9 +2853,7 @@ const MAX_BEGINNINGS = 8;
  * vocabulary. `''` when none.
  */
 export function wordBeginnings(text: string): string {
-  const words = text
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter((w) => [...w].length >= 5);
+  const words = text.split(/[^\p{L}\p{N}]+/u).filter((w) => [...w].length >= 5);
   return [...new Set(words.map((w) => w.toLowerCase()))].join(" ");
 }
 
@@ -2945,10 +2866,9 @@ type Queryable = { query(text: string, values?: unknown[]): Promise<pg.QueryResu
  */
 async function circlesOfBundles(q: Queryable, bundleIds: readonly string[]): Promise<string[]> {
   if (bundleIds.length === 0) return [];
-  const res = await q.query(
-    "SELECT DISTINCT readers_key FROM bundle_circles WHERE bundle_id = ANY($1::text[])",
-    [[...bundleIds]],
-  );
+  const res = await q.query("SELECT DISTINCT readers_key FROM bundle_circles WHERE bundle_id = ANY($1::text[])", [
+    [...bundleIds],
+  ]);
   return (res.rows as { readers_key: string }[]).map((r) => r.readers_key).sort();
 }
 
@@ -2957,10 +2877,7 @@ async function circlesOfBundles(q: Queryable, bundleIds: readonly string[]): Pro
  * `doc_files` and those bundles' circles. A query with both reads only the
  * partitions it needs. Files this database does not hold add nothing.
  */
-async function placesOfFiles(
-  q: Queryable,
-  files: readonly string[],
-): Promise<{ bundles: string[]; keys: string[] }> {
+async function placesOfFiles(q: Queryable, files: readonly string[]): Promise<{ bundles: string[]; keys: string[] }> {
   const res = await q.query(
     `SELECT DISTINCT f.bundle_id, c.readers_key
        FROM doc_files f JOIN bundle_circles c ON c.bundle_id = f.bundle_id
@@ -3025,13 +2942,27 @@ function edgeValues(e: EdgeEntry): unknown[] {
 }
 
 const DOC_COLS = [
-  "file", "section_id", "title", "body", "note_title", "summary", "type",
-  "classification", "classification_confirmed", "validity", "trust",
-  "trust_admits_cloud", "tier", "bundle", "bundle_id", "readers_key", "depth", "fingerprint", "embedding",
+  "file",
+  "section_id",
+  "title",
+  "body",
+  "note_title",
+  "summary",
+  "type",
+  "classification",
+  "classification_confirmed",
+  "validity",
+  "trust",
+  "trust_admits_cloud",
+  "tier",
+  "bundle",
+  "bundle_id",
+  "readers_key",
+  "depth",
+  "fingerprint",
+  "embedding",
 ] as const;
-const EDGE_COLS = [
-  "src_file", "src_id", "rel", "dst_file", "dst_id", "origin", "state", "note", "approval",
-] as const;
+const EDGE_COLS = ["src_file", "src_id", "rel", "dst_file", "dst_id", "origin", "state", "note", "approval"] as const;
 
 /**
  * Writes many rows per statement (Schritt 10), with the same
@@ -3175,7 +3106,10 @@ async function pruneEdgesToMissing(
     return r.rowCount ?? 0;
   }
   let n = 0;
-  for (const [file, id] of [["src_file", "src_id"], ["dst_file", "dst_id"]] as const) {
+  for (const [file, id] of [
+    ["src_file", "src_id"],
+    ["dst_file", "dst_id"],
+  ] as const) {
     const r = await client.query(
       `DELETE FROM edges e
         WHERE NOT EXISTS (SELECT 1 FROM docs d

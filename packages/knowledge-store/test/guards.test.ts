@@ -1,18 +1,17 @@
-import { describe, it, expect } from "vitest";
-
+import { describe, expect, it } from "vitest";
+import type { SectionState } from "../src/index.js";
 import {
   assertCreateInvariants,
   assertNoForbiddenAgentTransition,
   assertSupersededRefExists,
+  bodyHash,
+  noteStateOf,
   parseDocument,
+  ReferenceError_,
   replaceSectionBody,
   serializeDocument,
-  noteStateOf,
-  bodyHash,
   WriteRuleError,
-  ReferenceError_,
 } from "../src/index.js";
-import type { SectionState } from "../src/index.js";
 
 const baseCreate: SectionState = {
   id: "sec-000001",
@@ -32,9 +31,7 @@ describe("§9.3 write rules (safety)", () => {
     expect(() =>
       assertCreateInvariants({
         ...baseCreate,
-        verified: [
-          { by: "human:eva", at: "2026-09-12T10:00:00Z", hash: bodyHash("x") },
-        ],
+        verified: [{ by: "human:eva", at: "2026-09-12T10:00:00Z", hash: bodyHash("x") }],
       }),
     ).toThrow(WriteRuleError);
     expect(() =>
@@ -46,18 +43,12 @@ describe("§9.3 write rules (safety)", () => {
   });
 
   it("W-create-curation: create forces human_only", () => {
-    expect(() =>
-      assertCreateInvariants({ ...baseCreate, curation: "ai_curated" }),
-    ).toThrow(WriteRuleError);
-    expect(() =>
-      assertCreateInvariants({ ...baseCreate, curation: "human_on_doubt" }),
-    ).toThrow(WriteRuleError);
+    expect(() => assertCreateInvariants({ ...baseCreate, curation: "ai_curated" })).toThrow(WriteRuleError);
+    expect(() => assertCreateInvariants({ ...baseCreate, curation: "human_on_doubt" })).toThrow(WriteRuleError);
   });
 
   it("W-retention-guard: retention rejected when status current", () => {
-    expect(() =>
-      assertCreateInvariants({ ...baseCreate, retention: "lesson" }),
-    ).toThrow(WriteRuleError);
+    expect(() => assertCreateInvariants({ ...baseCreate, retention: "lesson" })).toThrow(WriteRuleError);
   });
 
   it("W-retention-guard: superseded without superseded_by is rejected", () => {
@@ -105,9 +96,7 @@ describe("§9.3 write rules (safety)", () => {
     expect(() =>
       assertNoForbiddenAgentTransition(prev, {
         ...prev,
-        verified: [
-          { by: "human:eva", at: "2026-09-12T10:00:00Z", hash: bodyHash("x") },
-        ],
+        verified: [{ by: "human:eva", at: "2026-09-12T10:00:00Z", hash: bodyHash("x") }],
       }),
     ).toThrow(WriteRuleError);
   });
@@ -121,9 +110,7 @@ describe("§9.3 write rules (safety)", () => {
         superseded_by: "sec-000002",
       }),
     ).toThrow(WriteRuleError);
-    expect(() =>
-      assertNoForbiddenAgentTransition(prev, { ...prev, validity: "retired" }),
-    ).toThrow(WriteRuleError);
+    expect(() => assertNoForbiddenAgentTransition(prev, { ...prev, validity: "retired" })).toThrow(WriteRuleError);
   });
 
   it("W-superseded-ref-exists: superseded_by must point at a real section", () => {
@@ -182,11 +169,7 @@ The client timeout is 30 seconds.
 `;
     const doc = parseDocument(md);
     const before = noteStateOf(doc);
-    const edited = replaceSectionBody(
-      doc,
-      "sec-b1e8d4",
-      "The client timeout is 60 seconds.",
-    );
+    const edited = replaceSectionBody(doc, "sec-b1e8d4", "The client timeout is 60 seconds.");
     const out = serializeDocument(edited);
     expect(out).toContain("60 seconds");
     expect(out).not.toContain("30 seconds");

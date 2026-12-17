@@ -1,10 +1,10 @@
-import { useEffect, useState, type JSX } from "react";
+import { type JSX, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { App } from "../../src/App.js";
+import type { Adapter } from "../../src/lib/adapter.js";
+import { I18nProvider } from "../../src/lib/i18n.js";
 import { MarkdownField } from "../../src/panels/MarkdownField.js";
 import { NotePanel } from "../../src/panels/NotePanel.js";
-import { App } from "../../src/App.js";
-import { I18nProvider } from "../../src/lib/i18n.js";
-import type { Adapter } from "../../src/lib/adapter.js";
 // The app's lists come from `find_sections` (Schritt 10);
 // this harness's adapter answers it with the browser's reference, which a
 // test holds equal to the server (test/find-sections.integration.test.ts).
@@ -82,11 +82,7 @@ const CONFIRMED = {
   hash: "sha256:0",
 };
 
-const sectionOf = (
-  id: string,
-  title: string,
-  sectionBody: string,
-): HarnessSection => ({
+const sectionOf = (id: string, title: string, sectionBody: string): HarnessSection => ({
   id,
   title,
   depth: 2,
@@ -110,11 +106,7 @@ let stored: HarnessSection[] = [
   sectionOf(
     "sec-bbb222",
     "Zweiter",
-    long
-      ? Array.from({ length: 40 }, (_, i) => `Absatz ${i + 1} mit Text.`).join(
-          "\n\n",
-        )
-      : "Zweiter Text.",
+    long ? Array.from({ length: 40 }, (_, i) => `Absatz ${i + 1} mit Text.`).join("\n\n") : "Zweiter Text.",
   ),
   ...(long ? [sectionOf("sec-ccc333", "Dritter", "Ganz unten.")] : []),
 ];
@@ -135,11 +127,7 @@ const noteAdapter: Adapter = {
       // stored one writes nothing. Exact comparison
       // here; the server compares as taflux writes Markdown.
       const current = stored.find((x) => x.id === args.section_id);
-      if (
-        typeof args.base_body === "string" &&
-        current &&
-        args.base_body !== current.body
-      ) {
+      if (typeof args.base_body === "string" && current && args.base_body !== current.body) {
         return {
           content: [{ type: "text", text: "changed" }],
           isError: true,
@@ -153,9 +141,7 @@ const noteAdapter: Adapter = {
           },
         };
       }
-      stored = stored.map((x) =>
-        x.id === args.section_id ? { ...x, body: String(args.body) } : x,
-      );
+      stored = stored.map((x) => (x.id === args.section_id ? { ...x, body: String(args.body) } : x));
       return {
         content: [{ type: "text", text: "" }],
         structuredContent: {
@@ -165,11 +151,7 @@ const noteAdapter: Adapter = {
       };
     }
     if (name === "create_section") {
-      const created = sectionOf(
-        "sec-new001",
-        String(args.title),
-        String(args.body),
-      );
+      const created = sectionOf("sec-new001", String(args.title), String(args.body));
       const at = stored.findIndex((x) => x.id === args.after_section_id);
       stored = [...stored.slice(0, at + 1), created, ...stored.slice(at + 1)];
       return {
@@ -203,9 +185,7 @@ const noteAdapter: Adapter = {
 };
 
 window.__reload = (sectionId, newBody) => {
-  stored = stored.map((x) =>
-    x.id === sectionId ? { ...x, body: newBody } : x,
-  );
+  stored = stored.map((x) => (x.id === sectionId ? { ...x, body: newBody } : x));
   reloadNote();
 };
 
@@ -330,8 +310,7 @@ const appNotes: AppNote[] = [
 appNotes.push({
   file: "bundles/acme/steuern/pflichten.md",
   frontmatter: {
-    title:
-      "Zusammenfassung der steuerlichen Pflichten gegenüber dem Finanzamt für Kapitalgesellschaften",
+    title: "Zusammenfassung der steuerlichen Pflichten gegenüber dem Finanzamt für Kapitalgesellschaften",
   },
   sections: Array.from({ length: 8 }, (_, i) => {
     const id = `sec-e0000${i + 1}`;
@@ -394,12 +373,7 @@ const appAdapter: Adapter = {
         return ok({
           items: appReview
             .filter((r) =>
-              appNotes.some((n) =>
-                n.sections.some(
-                  (x) =>
-                    x.id === r.section_id && x.derived.trust !== "confirmed",
-                ),
-              ),
+              appNotes.some((n) => n.sections.some((x) => x.id === r.section_id && x.derived.trust !== "confirmed")),
             )
             .map((r) => ({
               ...r,
@@ -488,28 +462,20 @@ const appAdapter: Adapter = {
         });
       case "write_section":
         for (const n of appNotes) {
-          n.sections = n.sections.map((x) =>
-            x.id === args.section_id
-              ? { ...x, body: String(args.body) }
-              : x,
-          );
+          n.sections = n.sections.map((x) => (x.id === args.section_id ? { ...x, body: String(args.body) } : x));
         }
         return ok({ commit: "abcdef1234567" });
       case "set_section_state":
         for (const n of appNotes) {
           n.sections = n.sections.map((x) =>
-            x.id === args.section_id
-              ? { ...x, state: { ...x.state, ...(args.patch as object) } }
-              : x,
+            x.id === args.section_id ? { ...x, state: { ...x.state, ...(args.patch as object) } } : x,
           );
         }
         return ok({ commit: "abcdef1234567" });
       // Confirming is its own tool since taflux-okf/1; trust follows.
       case "confirm_section":
         for (const n of appNotes) {
-          n.sections = n.sections.map((x) =>
-            x.id === args.section_id ? { ...x, derived: CONFIRMED } : x,
-          );
+          n.sections = n.sections.map((x) => (x.id === args.section_id ? { ...x, derived: CONFIRMED } : x));
         }
         return ok({ commit: "abcdef1234567", derived: CONFIRMED });
       // Moving into `bundles/geheim` is refused for references, as the
@@ -573,8 +539,7 @@ const appAdapter: Adapter = {
               kind: "relation",
               term: "widerspricht",
               reverse: "widerspricht",
-              description:
-                "Beide Abschnitte sagen zur selben Frage Verschiedenes; zu klären.",
+              description: "Beide Abschnitte sagen zur selben Frage Verschiedenes; zu klären.",
               synonyms: ["contradicts"],
             },
           ],

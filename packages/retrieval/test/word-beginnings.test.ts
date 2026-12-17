@@ -1,6 +1,5 @@
-import { describe, it, expect } from "vitest";
-
-import { BundleMap, readableBundlesFor, type IndexEntry } from "@taflux/knowledge-store";
+import { BundleMap, type IndexEntry, readableBundlesFor } from "@taflux/knowledge-store";
+import { describe, expect, it } from "vitest";
 
 import { HashingEmbedder } from "../src/index.js";
 import { wordBeginnings } from "../src/postgres-index.js";

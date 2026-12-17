@@ -1,42 +1,34 @@
+import { isFilteringSpace, normalizeBundlePath, RESET_CONFIRMATION, WriteRuleError } from "@taflux/knowledge-store";
 import { z } from "zod";
-import {
-  RESET_CONFIRMATION,
-  WriteRuleError,
-  isFilteringSpace,
-  normalizeBundlePath,
-} from "@taflux/knowledge-store";
+import { NullAuditLog } from "../audit.js";
 import { loadBundleMap } from "../bundle-registry.js";
+import { listOpenContradictionsOp } from "../operations/open-contradictions.js";
+import { setReviewIntervalsOp } from "../operations/review-intervals.js";
 import {
-  importNoteOp,
   createBundleOp,
   createMyAreaOp,
+  fileNoteOp,
+  getAccountabilityOp,
+  importNoteOp,
   listUnusedAreasOp,
   rebuildDerivedOp,
-  fileNoteOp,
-  supersedeNoteOp,
-  setBundleRolesOp,
-  getAccountabilityOp,
-  setAccountabilityOp,
-  resolveReferrersOp,
   resetKnowledgeOp,
+  resolveReferrersOp,
+  setAccountabilityOp,
+  setBundleRolesOp,
+  supersedeNoteOp,
 } from "../operations.js";
-import { askerOf, type ToolContext } from "./context.js";
-import { listOpenContradictionsOp } from "../operations/open-contradictions.js";
-import { ok, fail, safeIndex, type RegisterTool } from "./result.js";
-import { NullAuditLog } from "../audit.js";
-import { auditPolicyLists } from "./edge-suggestions.js";
 import { reviewCycleSettings, runReviewCycle } from "../review-cycle.js";
-import { setReviewIntervalsOp } from "../operations/review-intervals.js";
+import { askerOf, type ToolContext } from "./context.js";
+import { auditPolicyLists } from "./edge-suggestions.js";
+import { fail, ok, type RegisterTool, safeIndex } from "./result.js";
 
 /**
  * Human-only administration: import, index rebuilds, reset, operator, bundles,
  * filing and referrers. The registry hides these from agents entirely, so an
  * agent does not waste attempts on tools it would be refused anyway.
  */
-export function registerAdministrationTools(
-  reg: RegisterTool,
-  ctx: ToolContext,
-): void {
+export function registerAdministrationTools(reg: RegisterTool, ctx: ToolContext): void {
   /** A bundle by its path at the working tree, or refused (ADR 0064). */
   const bundleAt = async (path: string): Promise<{ bundle_id: string; path: string }> => {
     const ns = normalizeBundlePath(path);
@@ -71,20 +63,9 @@ export function registerAdministrationTools(
               "or digit, at most 60 characters (ADR 0063).",
           ),
         markdown: z.string().describe("The full text of the incoming file"),
-        classification: z.enum([
-          "public",
-          "internal",
-          "confidential",
-          "secret",
-        ]),
-        type: z
-          .string()
-          .optional()
-          .describe("Overrides the source's frontmatter type"),
-        title: z
-          .string()
-          .optional()
-          .describe("Used only when the source has no title and no heading"),
+        classification: z.enum(["public", "internal", "confidential", "secret"]),
+        type: z.string().optional().describe("Overrides the source's frontmatter type"),
+        title: z.string().optional().describe("Used only when the source has no title and no heading"),
         document_id: z
           .string()
           .optional()
@@ -95,10 +76,7 @@ export function registerAdministrationTools(
               "writes into a history that is never rewritten. Derived from the " +
               "content hash when omitted.",
           ),
-        revision: z
-          .string()
-          .optional()
-          .describe("The source's own version or revision label."),
+        revision: z.string().optional().describe("The source's own version or revision label."),
         target_bundle: z
           .string()
           .optional()
@@ -112,34 +90,21 @@ export function registerAdministrationTools(
     },
     async (args) => {
       try {
-        const result = await importNoteOp(
-          ctx.fs,
-          ctx.git,
-          ctx.author,
-          await safeIndex(ctx),
-          ctx.actor,
-          {
-            file: args.file,
-            markdown: args.markdown,
-            classification: args.classification,
-            ...(args.type ? { type: args.type } : {}),
-            ...(args.title ? { title: args.title } : {}),
-            ...(args.document_id ? { document_id: args.document_id } : {}),
-            ...(args.revision ? { revision: args.revision } : {}),
-            ...(args.target_bundle
-              ? { target_bundle: args.target_bundle }
-              : {}),
-          },
-        );
+        const result = await importNoteOp(ctx.fs, ctx.git, ctx.author, await safeIndex(ctx), ctx.actor, {
+          file: args.file,
+          markdown: args.markdown,
+          classification: args.classification,
+          ...(args.type ? { type: args.type } : {}),
+          ...(args.title ? { title: args.title } : {}),
+          ...(args.document_id ? { document_id: args.document_id } : {}),
+          ...(args.revision ? { revision: args.revision } : {}),
+          ...(args.target_bundle ? { target_bundle: args.target_bundle } : {}),
+        });
         const text =
           `Imported ${result.sections.length} note(s) into ${result.file} ` +
           `as type "${result.type}" in commit ${result.commit}.` +
-          (result.dropped_tags
-            ? ` Uncurated tags were not written: ${result.dropped_tags.join(", ")}.`
-            : "") +
-          (result.renamed_from
-            ? ` ("${result.renamed_from}" was taken.)`
-            : "") +
+          (result.dropped_tags ? ` Uncurated tags were not written: ${result.dropped_tags.join(", ")}.` : "") +
+          (result.renamed_from ? ` ("${result.renamed_from}" was taken.)` : "") +
           (result.review_flag ? ` ${result.review_flag.action}` : "");
         return ok(text, { ...result });
       } catch (err) {
@@ -208,8 +173,7 @@ export function registerAdministrationTools(
           directory: { notes: number; differing_notes: number; repaired: number } | null;
           doubled_ids: number;
         };
-        const differs =
-          r.spaces.reduce((n, x) => n + x.differing_notes, 0) + (r.directory?.differing_notes ?? 0);
+        const differs = r.spaces.reduce((n, x) => n + x.differing_notes, 0) + (r.directory?.differing_notes ?? 0);
         const consistent = differs === 0 && r.doubled_ids === 0;
         return ok(
           (consistent
@@ -218,8 +182,12 @@ export function registerAdministrationTools(
               (r.directory?.repaired ? ` ${r.directory.repaired} directory note(s) were read again.` : "") +
               " rebuild_index with this bundle repairs the search index; a doubled id is fixed in the note.") +
             "\n" +
-            r.spaces.map((x) => `- ${x.space}: ${x.differing_notes} of the notes of ${x.rows} row(s) differ`).join("\n") +
-            (r.directory ? `\n- directory: ${r.directory.differing_notes} of ${r.directory.notes} note(s) differed` : ""),
+            r.spaces
+              .map((x) => `- ${x.space}: ${x.differing_notes} of the notes of ${x.rows} row(s) differ`)
+              .join("\n") +
+            (r.directory
+              ? `\n- directory: ${r.directory.differing_notes} of ${r.directory.notes} note(s) differed`
+              : ""),
           { ...r, path: b.path, consistent },
         );
       } catch (err) {
@@ -253,8 +221,7 @@ export function registerAdministrationTools(
           report: { vectors: { asked: number; computed: number } };
         };
         return ok(
-          `${b.path}: ${r.forgotten} cached vector(s) forgotten; ` +
-            `${r.report.vectors.computed} computed anew.`,
+          `${b.path}: ${r.forgotten} cached vector(s) forgotten; ` + `${r.report.vectors.computed} computed anew.`,
           { path: b.path, forgotten: r.forgotten, computed: r.report.vectors.computed },
         );
       } catch (err) {
@@ -320,10 +287,7 @@ export function registerAdministrationTools(
         "and makes no commit. With `bundle`, only that bundle's notes are " +
         "read again (ADR 0064). Human-only.",
       inputSchema: {
-        bundle: z
-          .string()
-          .optional()
-          .describe("Path of one bundle, as list_bundles names it; omitted: everything"),
+        bundle: z.string().optional().describe("Path of one bundle, as list_bundles names it; omitted: everything"),
       },
     },
     async (args) => {
@@ -354,25 +318,17 @@ export function registerAdministrationTools(
         // read the old result keep their meaning — notes read, sections
         // indexed.
         const first = report.spaces[0];
-        const shown = report.spaces
-          .map((r) => `- ${r.space}: ${r.sections} section(s)`)
-          .join("\n");
+        const shown = report.spaces.map((r) => `- ${r.space}: ${r.sections} section(s)`).join("\n");
         // The vector numbers are summed over every space: shown only where
         // every space may be seen.
-        const vectors = filtering
-          ? ""
-          : `; vectors computed ${report.vectors.computed} of ${report.vectors.asked}`;
+        const vectors = filtering ? "" : `; vectors computed ${report.vectors.computed} of ${report.vectors.asked}`;
         const { vectors: _all, ...rest } = report;
-        return ok(
-          `The index service read commit ${report.commit.slice(0, 12)} ` +
-            `again${vectors}:\n${shown}`,
-          {
-            ...rest,
-            ...(filtering ? {} : { vectors: report.vectors }),
-            files: first?.notes ?? 0,
-            sections: first?.sections ?? 0,
-          },
-        );
+        return ok(`The index service read commit ${report.commit.slice(0, 12)} ` + `again${vectors}:\n${shown}`, {
+          ...rest,
+          ...(filtering ? {} : { vectors: report.vectors }),
+          files: first?.notes ?? 0,
+          sections: first?.sections ?? 0,
+        });
       } catch (err) {
         return fail(err);
       }
@@ -391,25 +347,15 @@ export function registerAdministrationTools(
         "is COMMITTED rather than erased: git stays the audit trail. Human-only.",
       inputSchema: {
         confirm: z.string().describe(`Must be exactly "${RESET_CONFIRMATION}"`),
-        scope: z
-          .enum(["knowledge", "everything"])
-          .optional()
-          .describe('"knowledge" (default) keeps schema/**'),
+        scope: z.enum(["knowledge", "everything"]).optional().describe('"knowledge" (default) keeps schema/**'),
       },
     },
     async (args) => {
       try {
-        const result = await resetKnowledgeOp(
-          ctx.fs,
-          ctx.git,
-          ctx.author,
-          await safeIndex(ctx),
-          ctx.actor,
-          {
-            confirm: args.confirm,
-            ...(args.scope ? { scope: args.scope } : {}),
-          },
-        );
+        const result = await resetKnowledgeOp(ctx.fs, ctx.git, ctx.author, await safeIndex(ctx), ctx.actor, {
+          confirm: args.confirm,
+          ...(args.scope ? { scope: args.scope } : {}),
+        });
         return ok(
           `Deleted ${result.deleted.length} file(s)` +
             (result.commit ? ` in commit ${result.commit}` : "") +
@@ -450,22 +396,14 @@ export function registerAdministrationTools(
     },
     async (args) => {
       try {
-        const result = await setBundleRolesOp(
-          ctx.fs,
-          ctx.git,
-          ctx.author,
-          ctx.actor,
-          {
-            bundle: args.bundle,
-            ...(args.readers ? { readers: args.readers } : {}),
-            ...(args.maintainers ? { maintainers: args.maintainers } : {}),
-            ...(args.confirmers ? { confirmers: args.confirmers } : {}),
-            ...(args.four_eyes !== undefined
-              ? { four_eyes: args.four_eyes }
-              : {}),
-            ...(args.scope !== undefined ? { scope: args.scope } : {}),
-          },
-        );
+        const result = await setBundleRolesOp(ctx.fs, ctx.git, ctx.author, ctx.actor, {
+          bundle: args.bundle,
+          ...(args.readers ? { readers: args.readers } : {}),
+          ...(args.maintainers ? { maintainers: args.maintainers } : {}),
+          ...(args.confirmers ? { confirmers: args.confirmers } : {}),
+          ...(args.four_eyes !== undefined ? { four_eyes: args.four_eyes } : {}),
+          ...(args.scope !== undefined ? { scope: args.scope } : {}),
+        });
         return ok(
           result.commit
             ? `Roles of "${result.path}" set (commit ${result.commit}).`
@@ -516,22 +454,15 @@ export function registerAdministrationTools(
     },
     async (args) => {
       try {
-        const result = await setAccountabilityOp(
-          ctx.fs,
-          ctx.git,
-          ctx.author,
-          ctx.actor,
-          {
-            ...(args.git_author ? { git_author: args.git_author } : {}),
-            ...(args.audit_person ? { audit_person: args.audit_person } : {}),
-            ...(args.audit_person_retention_months !== undefined
-              ? {
-                  audit_person_retention_months:
-                    args.audit_person_retention_months,
-                }
-              : {}),
-          },
-        );
+        const result = await setAccountabilityOp(ctx.fs, ctx.git, ctx.author, ctx.actor, {
+          ...(args.git_author ? { git_author: args.git_author } : {}),
+          ...(args.audit_person ? { audit_person: args.audit_person } : {}),
+          ...(args.audit_person_retention_months !== undefined
+            ? {
+                audit_person_retention_months: args.audit_person_retention_months,
+              }
+            : {}),
+        });
         return ok(JSON.stringify(result), { ...result });
       } catch (err) {
         return fail(err);
@@ -583,10 +514,7 @@ export function registerAdministrationTools(
             "Groups that may change knowledge here (ADR 0014). Required: " +
               "without one nobody could change the bundle.",
           ),
-        confirmers: z
-          .array(z.string())
-          .optional()
-          .describe("Groups that may confirm here; omitted: the maintainers."),
+        confirmers: z.array(z.string()).optional().describe("Groups that may confirm here; omitted: the maintainers."),
         // ADR 0087, point 9: only the safe direction, it can exclude, never
         // take back in.
         edge_suggestions: z
@@ -602,21 +530,13 @@ export function registerAdministrationTools(
     },
     async (args) => {
       try {
-        const result = await createBundleOp(
-          ctx.fs,
-          ctx.git,
-          ctx.author,
-          ctx.actor,
-          {
-            path: args.path,
-            ...(args.readers ? { readers: args.readers } : {}),
-            maintainers: args.maintainers,
-            ...(args.confirmers ? { confirmers: args.confirmers } : {}),
-            ...(args.edge_suggestions !== undefined
-              ? { edge_suggestions: args.edge_suggestions }
-              : {}),
-          },
-        );
+        const result = await createBundleOp(ctx.fs, ctx.git, ctx.author, ctx.actor, {
+          path: args.path,
+          ...(args.readers ? { readers: args.readers } : {}),
+          maintainers: args.maintainers,
+          ...(args.confirmers ? { confirmers: args.confirmers } : {}),
+          ...(args.edge_suggestions !== undefined ? { edge_suggestions: args.edge_suggestions } : {}),
+        });
         if (result.edge_suggestions_excluded) {
           await auditPolicyLists(
             ctx,
@@ -657,18 +577,8 @@ export function registerAdministrationTools(
     },
     async () => {
       try {
-        const result = await createMyAreaOp(
-          ctx.fs,
-          ctx.git,
-          ctx.author,
-          ctx.actor,
-          ctx.person,
-        );
-        return ok(
-          `Your area is "${result.path}" (${result.bundle_id}). ` +
-            `Commit ${result.commit}.`,
-          { ...result },
-        );
+        const result = await createMyAreaOp(ctx.fs, ctx.git, ctx.author, ctx.actor, ctx.person);
+        return ok(`Your area is "${result.path}" (${result.bundle_id}). ` + `Commit ${result.commit}.`, { ...result });
       } catch (err) {
         return fail(err);
       }
@@ -691,8 +601,8 @@ export function registerAdministrationTools(
     async () => {
       try {
         const lastSignIns = ctx.signInActivity
-          // biome-ignore lint/style/noNonNullAssertion: inside ctx.signInActivity; the callback only reads it again.
-          ? () => ctx.signInActivity!.lastSignIns()
+          ? // biome-ignore lint/style/noNonNullAssertion: inside ctx.signInActivity; the callback only reads it again.
+            () => ctx.signInActivity!.lastSignIns()
           : undefined;
         const result = await listUnusedAreasOp(ctx.fs, lastSignIns);
         return ok(
@@ -725,16 +635,10 @@ export function registerAdministrationTools(
     },
     async () => {
       try {
-        const result = await rebuildDerivedOp(
-          ctx.fs,
-          ctx.git,
-          ctx.author,
-          ctx.actor,
-        );
+        const result = await rebuildDerivedOp(ctx.fs, ctx.git, ctx.author, ctx.actor);
         if (result.commit === null) {
           return ok(
-            `Derived files already match the tree across ` +
-              `${result.bundlePaths} bundle(s): nothing to rebuild.`,
+            `Derived files already match the tree across ${result.bundlePaths} bundle(s): nothing to rebuild.`,
             { ...result },
           );
         }
@@ -765,9 +669,7 @@ export function registerAdministrationTools(
         "without content, because a pointer or text left behind would keep " +
         "showing the content in the wider bundle). Human-only.",
       inputSchema: {
-        from: z
-          .string()
-          .describe("Current path, usually in an inbox (<bundle>/inbox/)"),
+        from: z.string().describe("Current path, usually in an inbox (<bundle>/inbox/)"),
         to: z
           .string()
           .describe(
@@ -787,24 +689,12 @@ export function registerAdministrationTools(
     },
     async (args) => {
       try {
-        const result = await fileNoteOp(
-          ctx.fs,
-          ctx.git,
-          ctx.author,
-          await safeIndex(ctx),
-          ctx.actor,
-          {
-            from: args.from,
-            to: args.to,
-            ...(args.base_fingerprint !== undefined
-              ? { base_fingerprint: args.base_fingerprint }
-              : {}),
-          },
-        );
-        return ok(
-          `Filed ${result.from} → ${result.to} (commit ${result.commit}).`,
-          { ...result },
-        );
+        const result = await fileNoteOp(ctx.fs, ctx.git, ctx.author, await safeIndex(ctx), ctx.actor, {
+          from: args.from,
+          to: args.to,
+          ...(args.base_fingerprint !== undefined ? { base_fingerprint: args.base_fingerprint } : {}),
+        });
+        return ok(`Filed ${result.from} → ${result.to} (commit ${result.commit}).`, { ...result });
       } catch (err) {
         return fail(err);
       }
@@ -839,16 +729,8 @@ export function registerAdministrationTools(
               "name uses only a-z, 0-9, - and _, starts and ends with a " +
               "letter or digit, at most 60 characters (ADR 0063).",
           ),
-        dry_run: z
-          .boolean()
-          .optional()
-          .describe("Report what would happen; write nothing"),
-        confirm: z
-          .boolean()
-          .optional()
-          .describe(
-            "Then confirm each new section, as the person who saw its text",
-          ),
+        dry_run: z.boolean().optional().describe("Report what would happen; write nothing"),
+        confirm: z.boolean().optional().describe("Then confirm each new section, as the person who saw its text"),
         seen: z
           .record(z.string(), z.string())
           .optional()
@@ -874,31 +756,21 @@ export function registerAdministrationTools(
     },
     async (args) => {
       try {
-        const result = await supersedeNoteOp(
-          ctx.fs,
-          ctx.git,
-          ctx.author,
-          await safeIndex(ctx),
-          ctx.actor,
-          {
-            from: args.from,
-            to: args.to,
-            ...(args.dry_run !== undefined ? { dry_run: args.dry_run } : {}),
-            ...(args.confirm !== undefined ? { confirm: args.confirm } : {}),
-            ...(args.seen ? { seen: args.seen } : {}),
-            ...(args.placeholder ? { placeholder: args.placeholder } : {}),
-            ...(args.base_fingerprint !== undefined
-              ? { base_fingerprint: args.base_fingerprint }
-              : {}),
-          },
-        );
+        const result = await supersedeNoteOp(ctx.fs, ctx.git, ctx.author, await safeIndex(ctx), ctx.actor, {
+          from: args.from,
+          to: args.to,
+          ...(args.dry_run !== undefined ? { dry_run: args.dry_run } : {}),
+          ...(args.confirm !== undefined ? { confirm: args.confirm } : {}),
+          ...(args.seen ? { seen: args.seen } : {}),
+          ...(args.placeholder ? { placeholder: args.placeholder } : {}),
+          ...(args.base_fingerprint !== undefined ? { base_fingerprint: args.base_fingerprint } : {}),
+        });
         return ok(
           result.dry_run
             ? `Would supersede ${result.from} by ${result.to} (${result.mode}); ` +
                 `${result.retargeted} reference(s) would move, ` +
                 `${result.kept.length} would stay.`
-            : `Superseded ${result.from} by ${result.to} (${result.mode}, ` +
-                `commit ${result.commit}).`,
+            : `Superseded ${result.from} by ${result.to} (${result.mode}, ` + `commit ${result.commit}).`,
           { ...result },
         );
       } catch (err) {
@@ -921,20 +793,14 @@ export function registerAdministrationTools(
         "the answer says what a run would reopen now, per bundle. Admin, " +
         "human-only.",
       inputSchema: {
-        dry_run: z
-          .boolean()
-          .optional()
-          .describe("Only say what would be reopened; write nothing."),
+        dry_run: z.boolean().optional().describe("Only say what would be reopened; write nothing."),
         cap: z
           .number()
           .int()
           .positive()
           .max(1000)
           .optional()
-          .describe(
-            "Upper bound of the open cycle backlog per bundle; default " +
-              "TAFLUX_REVIEW_CYCLE_CAP or 10.",
-          ),
+          .describe("Upper bound of the open cycle backlog per bundle; default " + "TAFLUX_REVIEW_CYCLE_CAP or 10."),
       },
     },
     async (args) => {
@@ -977,22 +843,16 @@ export function registerAdministrationTools(
         "sections become overdue at once. One commit for all changes. " +
         "Admins only, human-only.",
       inputSchema: {
-        changes: z
-          .array(z.object({ type: z.string(), interval: z.string() }))
-          .min(1),
+        changes: z.array(z.object({ type: z.string(), interval: z.string() })).min(1),
         dry_run: z.boolean().optional(),
       },
     },
     async (args) => {
       try {
-        const result = await setReviewIntervalsOp(
-          ctx.fs,
-          ctx.git,
-          ctx.author,
-          await safeIndex(ctx),
-          ctx.actor,
-          { changes: args.changes, ...(args.dry_run ? { dry_run: true } : {}) },
-        );
+        const result = await setReviewIntervalsOp(ctx.fs, ctx.git, ctx.author, await safeIndex(ctx), ctx.actor, {
+          changes: args.changes,
+          ...(args.dry_run ? { dry_run: true } : {}),
+        });
         return ok(
           `${result.overdue_now} section(s) become overdue at once` +
             (result.commit ? `; commit ${result.commit}.` : "."),
@@ -1021,12 +881,7 @@ export function registerAdministrationTools(
     },
     async () => {
       try {
-        const result = await resolveReferrersOp(
-          ctx.fs,
-          ctx.git,
-          ctx.author,
-          await safeIndex(ctx),
-        );
+        const result = await resolveReferrersOp(ctx.fs, ctx.git, ctx.author, await safeIndex(ctx));
         return ok(
           `Checked ${result.checked} published reference(s): ` +
             `${result.resolved} resolved, ${result.repaired.length} repaired, ` +

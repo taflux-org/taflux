@@ -1,7 +1,6 @@
-import { describe, it, expect } from "vitest";
-
 import type { EmbedderPort, IndexEntry } from "@taflux/knowledge-store";
 import { BundleMap, readableBundlesFor } from "@taflux/knowledge-store";
+import { describe, expect, it } from "vitest";
 import type { PostgresVecIndex, PostgresVecIndexOptions } from "../src/postgres-index.js";
 import { pgIndex, pgIndexOn, rowsOf } from "./pg-index.js";
 
@@ -145,9 +144,7 @@ describe("hnsw.ef_search is at least the length of the vector rank list", () => 
     );
 
     const arms = await reader.meaningArms(QUERY, { bundles: UNBUNDLED });
-    const golden = Array.from({ length: 250 }, (_, i) => entry(i).section_id).filter((_, i) =>
-      isGolden(i),
-    );
+    const golden = Array.from({ length: 250 }, (_, i) => entry(i).section_id).filter((_, i) => isGolden(i));
     // All 50 come from coarse places 111 to 160: with ef_search 100 (twice
     // poolSize instead of twice the 200 asked for) none of them would.
     expect(arms.vec.map((h) => h.section_id).sort()).toEqual(golden.sort());

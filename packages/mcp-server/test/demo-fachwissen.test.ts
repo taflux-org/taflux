@@ -1,10 +1,8 @@
-import { describe, it, expect } from "vitest";
 import { execFileSync } from "node:child_process";
-import { mkdir, mkdtemp, readFile, readdir, writeFile } from "node:fs/promises";
 import { readdirSync, readFileSync, statSync } from "node:fs";
+import { mkdir, mkdtemp, readdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
-
 import {
   deriveSection,
   getSection,
@@ -13,24 +11,19 @@ import {
   parseVocabulary,
   runCommitGate,
 } from "@taflux/knowledge-store";
-
-import { generateDemo } from "../src/demo/generate.js";
-import {
-  FACHWISSEN_EDITOR,
-  GROSS_BUNDLES,
-  GROSS_PEOPLE,
-  GROSS_SCAFFOLD,
-} from "../src/demo/fixture-gross.js";
+import { describe, expect, it } from "vitest";
+import { loadBundleMap } from "../src/bundle-registry.js";
 import {
   FACHWISSEN_EDGE_NOTE,
   FACHWISSEN_EDGE_TYPE,
+  type FachwissenArticle,
   fachwissenContentDir,
   readFachwissen,
-  type FachwissenArticle,
 } from "../src/demo/fachwissen.js";
+import { FACHWISSEN_EDITOR, GROSS_BUNDLES, GROSS_PEOPLE, GROSS_SCAFFOLD } from "../src/demo/fixture-gross.js";
+import { generateDemo } from "../src/demo/generate.js";
 import type { Scenario } from "../src/demo/scenario.js";
 import { BundleFileSystem } from "../src/fs-adapter.js";
-import { loadBundleMap } from "../src/bundle-registry.js";
 
 /**
  * The bundle `fachwissen` of the large demo
@@ -161,12 +154,8 @@ describe("bundle fachwissen of the large demo", () => {
     await expect(without("license").then(readFachwissen)).rejects.toThrow(/license/);
     await expect(without("source").then(readFachwissen)).rejects.toThrow(/source/);
     await expect(without("revision").then(readFachwissen)).rejects.toThrow(/revision/);
-    await expect(
-      articleDir({ "Grosse Datei.md": RAUCHMELDER }).then(readFachwissen),
-    ).rejects.toThrow(/ADR 0063/);
-    await expect(
-      articleDir({ "Brand Schutz/x.md": RAUCHMELDER }).then(readFachwissen),
-    ).rejects.toThrow(/ADR 0063/);
+    await expect(articleDir({ "Grosse Datei.md": RAUCHMELDER }).then(readFachwissen)).rejects.toThrow(/ADR 0063/);
+    await expect(articleDir({ "Brand Schutz/x.md": RAUCHMELDER }).then(readFachwissen)).rejects.toThrow(/ADR 0063/);
     // Three folders below the bundle at most (brandschutz/<sub>/<subsub>).
     await expect(articleDir({ "a/b/c/d/x.md": RAUCHMELDER }).then(readFachwissen)).rejects.toThrow(
       /more than 3 folders/,
@@ -297,4 +286,3 @@ describe("bundle fachwissen of the large demo", () => {
     expect(users.sort()).toEqual(["demo/fachwissen.ts", "demo/generate.ts"]);
   });
 });
-

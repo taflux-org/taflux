@@ -1,5 +1,5 @@
-import { describe, it, expect, afterAll } from "vitest";
 import pg from "pg";
+import { afterAll, describe, expect, it } from "vitest";
 
 import { EDGE_CACHE_FORMAT, EdgeCache } from "../src/edge-cache.js";
 import { freshTestDatabase, type TestDatabase } from "../src/testing.js";

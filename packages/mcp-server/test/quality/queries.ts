@@ -47,7 +47,11 @@ const FLUCHTWEG_LAENGE = { file: "brandschutz/fluchtwege.md", title: "Länge der
 export const QUERIES: readonly QualityQuery[] = [
   { kind: "wörtlich", text: "Ferienanspruch", expected: [FERIEN] },
   { kind: "wörtlich", text: "Asbest", expected: [{ file: "arbeitssicherheit/gefahrstoffe.md", title: "Asbest" }] },
-  { kind: "wörtlich", text: "BS-1 2024", expected: [{ file: "normen/brandschutznorm.md", title: "Rauch- und Wärmeabzug" }] },
+  {
+    kind: "wörtlich",
+    text: "BS-1 2024",
+    expected: [{ file: "normen/brandschutznorm.md", title: "Rauch- und Wärmeabzug" }],
+  },
   // The known case (entwurf suche-nach-bedeutung-im-editor §8.1). Unpaid
   // leave and the leave balance answer «Urlaub» too;
   // the holiday entitlement's own place stays visible beside them.
@@ -88,7 +92,11 @@ export const QUERIES: readonly QualityQuery[] = [
     text: "Was tun nach einem Unfall auf der Baustelle?",
     expected: [{ file: "arbeitssicherheit/notfall.md" }, { file: "arbeitssicherheit/unfallmeldung.md" }],
   },
-  { kind: "Frage", text: "Wann stellen wir Rechnung?", expected: [{ file: "finanzen/rechnungsstellung.md", title: "Wann wir abrechnen" }] },
+  {
+    kind: "Frage",
+    text: "Wann stellen wir Rechnung?",
+    expected: [{ file: "finanzen/rechnungsstellung.md", title: "Wann wir abrechnen" }],
+  },
   // The four-eyes rule is about calculations; plans have their own section,
   // and «Ausführung» says every plan is checked before it leaves. «Wer
   // prüft» in pruefung-statik.md is about calculations:

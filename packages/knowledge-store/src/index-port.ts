@@ -1,6 +1,6 @@
-import type { Classification, Validity, Trust, Tier } from "./types.js";
-import type { ReadableBundles } from "./readable-bundles.js";
 import type { ExceptionStatus } from "./approval.js";
+import type { ReadableBundles } from "./readable-bundles.js";
+import type { Classification, Tier, Trust, Validity } from "./types.js";
 
 /**
  * The retrieval index port (§5.4). The implementation lives in the `retrieval`

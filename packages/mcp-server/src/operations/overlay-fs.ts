@@ -1,9 +1,4 @@
-import {
-  WriteRuleError,
-  type FileSystemPort,
-  type GitAuthor,
-  type GitPort,
-} from "@taflux/knowledge-store";
+import { type FileSystemPort, type GitAuthor, type GitPort, WriteRuleError } from "@taflux/knowledge-store";
 
 import { directoryOf, registerDirectory } from "../directory.js";
 import { commitOrRollback, snapshotPaths } from "./write-path.js";

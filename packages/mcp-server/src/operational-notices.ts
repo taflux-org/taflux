@@ -1,7 +1,11 @@
-import { appendFile, mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import { OPERATIONAL_NOTICES, type OperationalNoticeReason, type OperationalNoticeSeverity } from "@taflux/knowledge-store";
+import {
+  OPERATIONAL_NOTICES,
+  type OperationalNoticeReason,
+  type OperationalNoticeSeverity,
+} from "@taflux/knowledge-store";
 
 /**
  * Operational notices (ADR 0065).
@@ -185,7 +189,10 @@ export interface OperationalNoticeSummary {
  * than that are removed. Errors before hints before the knowledge base,
  * then the newest first.
  */
-export async function readOperationalNotices(root: string, now: number = Date.now()): Promise<OperationalNoticeSummary[]> {
+export async function readOperationalNotices(
+  root: string,
+  now: number = Date.now(),
+): Promise<OperationalNoticeSummary[]> {
   const dir = join(root, OPERATIONAL_NOTICES_DIR);
   let names: string[];
   try {
@@ -239,7 +246,9 @@ export async function readOperationalNotices(root: string, now: number = Date.no
 
 async function readDone(root: string): Promise<Partial<Record<OperationalNoticeReason, string>>> {
   try {
-    const v = JSON.parse(await readFile(join(root, OPERATIONAL_NOTICES_DIR, OPERATIONAL_NOTICES_DONE_FILE), "utf8")) as unknown;
+    const v = JSON.parse(
+      await readFile(join(root, OPERATIONAL_NOTICES_DIR, OPERATIONAL_NOTICES_DONE_FILE), "utf8"),
+    ) as unknown;
     return v && typeof v === "object" ? (v as Partial<Record<OperationalNoticeReason, string>>) : {};
   } catch {
     return {};
@@ -250,9 +259,17 @@ async function readDone(root: string): Promise<Partial<Record<OperationalNoticeR
  * «Erledigt» (ADR 0065): the time only, no person (the audit log keeps
  * roles, not persons). The notice is open again once it comes after this.
  */
-export async function markOperationalNoticeDone(root: string, reason: OperationalNoticeReason, at: string): Promise<void> {
+export async function markOperationalNoticeDone(
+  root: string,
+  reason: OperationalNoticeReason,
+  at: string,
+): Promise<void> {
   const done = await readDone(root);
   done[reason] = at;
   await mkdir(join(root, OPERATIONAL_NOTICES_DIR), { recursive: true });
-  await writeFile(join(root, OPERATIONAL_NOTICES_DIR, OPERATIONAL_NOTICES_DONE_FILE), `${JSON.stringify(done, null, 2)}\n`, "utf8");
+  await writeFile(
+    join(root, OPERATIONAL_NOTICES_DIR, OPERATIONAL_NOTICES_DONE_FILE),
+    `${JSON.stringify(done, null, 2)}\n`,
+    "utf8",
+  );
 }

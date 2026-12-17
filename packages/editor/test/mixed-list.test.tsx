@@ -1,5 +1,5 @@
-import { describe, it, expect, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 
 import { App } from "../src/App.js";
 import type { Adapter } from "../src/lib/adapter.js";
@@ -29,7 +29,13 @@ function row(id: string, title: string) {
 }
 
 // Server order: block 1 (w1, w2), block 2 (m1), then the rest: w3, m2.
-const ROWS = [row("sec-aa0001", "Wort eins"), row("sec-aa0002", "Wort zwei"), row("sec-bb0001", "Bedeutung eins"), row("sec-aa0003", "Wort drei"), row("sec-bb0002", "Bedeutung zwei")];
+const ROWS = [
+  row("sec-aa0001", "Wort eins"),
+  row("sec-aa0002", "Wort zwei"),
+  row("sec-bb0001", "Bedeutung eins"),
+  row("sec-aa0003", "Wort drei"),
+  row("sec-bb0002", "Bedeutung zwei"),
+];
 const BY_MEANING = ["bundles/acme/sec-bb0001.md#sec-bb0001", "bundles/acme/sec-bb0002.md#sec-bb0002"];
 
 function adapter(page: { rows: ReturnType<typeof row>[]; meaning: string[]; compact: number }): Adapter {
@@ -54,7 +60,14 @@ function adapter(page: { rows: ReturnType<typeof row>[]; meaning: string[]; comp
           });
         }
         case "directory_overview":
-          return ok({ notes: 5, folders: [{ folder: "acme", notes: 5 }], kinds: [], unaddressed: [], recent: [], review: { waiting: 0, withheld_imports: 0, inbox: 0 } });
+          return ok({
+            notes: 5,
+            folders: [{ folder: "acme", notes: 5 }],
+            kinds: [],
+            unaddressed: [],
+            recent: [],
+            review: { waiting: 0, withheld_imports: 0, inbox: 0 },
+          });
         case "list_review_queue":
           return ok({ items: [], withheld_imports: 0, inbox: [] });
         case "list_quarantine":

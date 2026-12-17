@@ -1,12 +1,7 @@
-import { Fragment, useEffect, useRef, useState, type JSX } from "react";
+import { Fragment, type JSX, useEffect, useRef, useState } from "react";
 
 import type { QuarantineItem } from "../lib/adapter.js";
-import {
-  groupByNote,
-  indentLevels,
-  type PrecedenceBrief,
-  type Row,
-} from "../lib/corpus.js";
+import { groupByNote, indentLevels, type PrecedenceBrief, type Row } from "../lib/corpus.js";
 import { useI18n } from "../lib/i18n.js";
 import type { Context } from "../lib/query.js";
 
@@ -121,10 +116,7 @@ export function ResultList(props: ResultListProps): JSX.Element {
     const rows = rowsBox.current;
     const similar = rows?.querySelector("#rblock-similar");
     // In the second block once its heading reaches the top of the list.
-    const top =
-      rows && similar
-        ? similar.getBoundingClientRect().top - rows.getBoundingClientRect().top
-        : Infinity;
+    const top = rows && similar ? similar.getBoundingClientRect().top - rows.getBoundingClientRect().top : Infinity;
     setInSimilar(top < 40);
   };
   useEffect(() => {
@@ -146,9 +138,7 @@ export function ResultList(props: ResultListProps): JSX.Element {
     ? t("list.showAll", {
         parts: [
           ...(props.showAll.words > 0 ? [t("list.moreWords", { count: props.showAll.words })] : []),
-          ...(props.showAll.similar > 0
-            ? [t("list.moreSimilar", { count: props.showAll.similar })]
-            : []),
+          ...(props.showAll.similar > 0 ? [t("list.moreSimilar", { count: props.showAll.similar })] : []),
         ].join(" · "),
       })
     : "";
@@ -194,11 +184,7 @@ export function ResultList(props: ResultListProps): JSX.Element {
           {(blocks || props.showAll) && (
             <span className="rnav">
               {blocks && (
-                <button
-                  type="button"
-                  className="linkish"
-                  onClick={() => jumpTo(inSimilar ? "words" : "similar")}
-                >
+                <button type="button" className="linkish" onClick={() => jumpTo(inSimilar ? "words" : "similar")}>
                   <span aria-hidden="true">{inSimilar ? "↑ " : "↓ "}</span>
                   {inSimilar ? t("list.wordsHeading") : t("list.similarHeading")}
                 </button>
@@ -214,9 +200,7 @@ export function ResultList(props: ResultListProps): JSX.Element {
         </div>
       )}
       {props.ctx === "review" && props.withheld > 0 && (
-        <div className="ctx note">
-          {t("list.withheld", { count: props.withheld })}
-        </div>
+        <div className="ctx note">{t("list.withheld", { count: props.withheld })}</div>
       )}
       {props.ctx === "quarantine" && props.receipt && (
         <div className="ctx note">
@@ -254,9 +238,7 @@ export function ResultList(props: ResultListProps): JSX.Element {
                 heading sticks only while its own rows pass. */}
             {(props.rows.length > 0 || props.similar.length === 0) && (
               <section className="rblock" id="rblock-words">
-                {blocks && (
-                  <BlockHeading label={t("list.wordsHeading")} count={blocks.words} />
-                )}
+                {blocks && <BlockHeading label={t("list.wordsHeading")} count={blocks.words} />}
                 <SectionRows {...props} />
               </section>
             )}
@@ -264,10 +246,12 @@ export function ResultList(props: ResultListProps): JSX.Element {
               <section className="rblock" id="rblock-similar">
                 <BlockHeading
                   label={t("list.similarHeading")}
-                  count={blocks?.similar ?? {
-                    shown: props.similar.length,
-                    total: props.similar.length,
-                  }}
+                  count={
+                    blocks?.similar ?? {
+                      shown: props.similar.length,
+                      total: props.similar.length,
+                    }
+                  }
                 />
                 <SectionRows {...props} rows={props.similar} />
               </section>
@@ -282,15 +266,8 @@ export function ResultList(props: ResultListProps): JSX.Element {
           <SectionRows {...props} />
         )}
         {props.more && (
-          <button
-            type="button"
-            className="loadmore"
-            disabled={props.more.loading}
-            onClick={props.more.onMore}
-          >
-            {props.more.loading
-              ? t("list.loadingMore")
-              : t("list.loadMore", { count: props.more.remaining })}
+          <button type="button" className="loadmore" disabled={props.more.loading} onClick={props.more.onMore}>
+            {props.more.loading ? t("list.loadingMore") : t("list.loadMore", { count: props.more.remaining })}
           </button>
         )}
       </div>
@@ -301,8 +278,7 @@ export function ResultList(props: ResultListProps): JSX.Element {
 function QuarantineRows(props: ResultListProps): JSX.Element {
   const { t, formatDate } = useI18n();
   const unaddressed = props.unaddressed ?? [];
-  const rowClass = (key: string): string =>
-    `rrow${props.selected === key ? " on" : ""}`;
+  const rowClass = (key: string): string => `rrow${props.selected === key ? " on" : ""}`;
   const source = (x: QuarantineItem): string =>
     x.quarantined_by === "outside-write-path"
       ? t("quar.outsideBy")
@@ -339,11 +315,7 @@ function QuarantineRows(props: ResultListProps): JSX.Element {
           <span className="rowhead">
             {/* A proposal (Schritt 9): its own heading says nothing; the
                 section it is for does. */}
-            <h4>
-              {x.proposal_for
-                ? t("quar.proposalTitle", { target: x.proposal_for })
-                : x.title}
-            </h4>
+            <h4>{x.proposal_for ? t("quar.proposalTitle", { target: x.proposal_for }) : x.title}</h4>
             <span className="marker flag">{t("mark.noIndex")}</span>
           </span>
           <span className="s">
@@ -426,9 +398,7 @@ function SectionRows(props: ResultListProps): JSX.Element {
               {g.untitled ? (
                 <>
                   <b className="untitled">{t("note.untitled")}</b>
-                  <span className="gp">
-                    {place(`${g.folder}/${g.file.split("/").pop()}`)}
-                  </span>
+                  <span className="gp">{place(`${g.folder}/${g.file.split("/").pop()}`)}</span>
                 </>
               ) : (
                 <>
@@ -454,22 +424,14 @@ function SectionRows(props: ResultListProps): JSX.Element {
                   >
                     <span className="rowhead">
                       <h4>{row.title}</h4>
-                      {marker && (
-                        <span className={`marker${marker.warn ? " flag" : ""}`}>
-                          {marker.text}
-                        </span>
-                      )}
+                      {marker && <span className={`marker${marker.warn ? " flag" : ""}`}>{marker.text}</span>}
                     </span>
                     {subline && <span className="s">{subline}</span>}
                   </button>
                   {brief && (
                     // Beside the row, not inside it: the titles are buttons
                     // of their own, and a button may not hold another.
-                    <PrecedenceNote
-                      brief={brief}
-                      levelClass={levelClass}
-                      onSelect={props.onSelect}
-                    />
+                    <PrecedenceNote brief={brief} levelClass={levelClass} onSelect={props.onSelect} />
                   )}
                 </Fragment>
               );
@@ -514,11 +476,7 @@ function PrecedenceNote(props: {
         return (
           <div key={line.kind} className="pl">
             {t(PRECEDENCE_LABEL[line.kind])}{" "}
-            <button
-              type="button"
-              className="linkish"
-              onClick={() => props.onSelect(first.file, first.id)}
-            >
+            <button type="button" className="linkish" onClick={() => props.onSelect(first.file, first.id)}>
               {first.title}
             </button>
             {first.proposed ? ` (${t("sec.edgeProposed")})` : ""}

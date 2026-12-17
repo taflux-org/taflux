@@ -1,23 +1,17 @@
-import { z } from "zod";
-import {
-  setRelationOp,
-  setRelationNoteOp,
-  deleteRelationOp,
-  settleRelationOp,
-  resolveContradictionOp,
-  listRelationsOp,
-} from "../operations.js";
-import { askerOf, type ToolContext } from "./context.js";
-import {
-  ok,
-  fail,
-  WRITE_RULES_NOTE,
-  safeIndex,
-  type RegisterTool,
-} from "./result.js";
-import { readerView } from "../reader-circle.js";
 import { TafluxError } from "@taflux/knowledge-store";
+import { z } from "zod";
 import { operationalNoticesFor } from "../operational-notices.js";
+import {
+  deleteRelationOp,
+  listRelationsOp,
+  resolveContradictionOp,
+  setRelationNoteOp,
+  setRelationOp,
+  settleRelationOp,
+} from "../operations.js";
+import { readerView } from "../reader-circle.js";
+import { askerOf, type ToolContext } from "./context.js";
+import { fail, ok, type RegisterTool, safeIndex, WRITE_RULES_NOTE } from "./result.js";
 
 /**
  * ADR 0086: an edge between two bundles with scope local was refused
@@ -33,10 +27,7 @@ export function noteRelatedMissing(ctx: Pick<ToolContext, "bundleRoot">, err: un
 }
 
 /** Listing, setting and deleting relations between sections. */
-export function registerRelationTools(
-  reg: RegisterTool,
-  ctx: ToolContext,
-): void {
+export function registerRelationTools(reg: RegisterTool, ctx: ToolContext): void {
   reg(
     "list_relations",
     {
@@ -69,15 +60,12 @@ export function registerRelationTools(
         // which type were left out (`not_readable`), never their far end,
         // title or note. Existence is not a leak in the threat model.
         const reader = await readerView(ctx.fs, askerOf(ctx));
-        const visible = (r: { file: string }): boolean =>
-          r.file === "" || reader.mayReadFile(r.file);
+        const visible = (r: { file: string }): boolean => r.file === "" || reader.mayReadFile(r.file);
         const left = new Map<string, number>();
         for (const r of all.relations) {
           if (!visible(r)) left.set(r.rel, (left.get(r.rel) ?? 0) + 1);
         }
-        const notReadable = [...left]
-          .sort(([a], [b]) => a.localeCompare(b))
-          .map(([rel, count]) => ({ rel, count }));
+        const notReadable = [...left].sort(([a], [b]) => a.localeCompare(b)).map(([rel, count]) => ({ rel, count }));
         const view = {
           ...all,
           relations: all.relations.filter(visible),
@@ -144,25 +132,17 @@ export function registerRelationTools(
     },
     async (args) => {
       try {
-        const result = await setRelationOp(
-          ctx.fs,
-          ctx.git,
-          ctx.author,
-          await safeIndex(ctx),
-          ctx.actor,
-          {
-            file: args.file,
-            section_id: args.section_id,
-            rel: args.rel,
-            target: args.target,
-            ...(args.note !== undefined ? { note: args.note } : {}),
-          },
-        );
+        const result = await setRelationOp(ctx.fs, ctx.git, ctx.author, await safeIndex(ctx), ctx.actor, {
+          file: args.file,
+          section_id: args.section_id,
+          rel: args.rel,
+          target: args.target,
+          ...(args.note !== undefined ? { note: args.note } : {}),
+        });
         const text = result.exists
           ? `The edge ${result.rel} → ${result.target} exists already on ` +
             `${result.file}#${result.section_id}; nothing was written.`
-          : `${result.file}#${result.section_id} —${result.rel}→ ${result.target} ` +
-            `in commit ${result.commit}.`;
+          : `${result.file}#${result.section_id} —${result.rel}→ ${result.target} ` + `in commit ${result.commit}.`;
         return ok(text, { ...result });
       } catch (err) {
         noteRelatedMissing(ctx, err);
@@ -201,20 +181,13 @@ export function registerRelationTools(
     },
     async (args) => {
       try {
-        const result = await settleRelationOp(
-          ctx.fs,
-          ctx.git,
-          ctx.author,
-          await safeIndex(ctx),
-          ctx.actor,
-          {
-            file: args.file,
-            section_id: args.section_id,
-            rel: args.rel,
-            target: args.target,
-            decision: args.decision,
-          },
-        );
+        const result = await settleRelationOp(ctx.fs, ctx.git, ctx.author, await safeIndex(ctx), ctx.actor, {
+          file: args.file,
+          section_id: args.section_id,
+          rel: args.rel,
+          target: args.target,
+          decision: args.decision,
+        });
         return ok(
           `${result.file}#${result.section_id} —${result.rel}→ ${result.target}: ` +
             `${args.decision === "confirm" ? "confirmed" : "dropped"} in commit ${result.commit}.`,
@@ -250,21 +223,14 @@ export function registerRelationTools(
     },
     async (args) => {
       try {
-        const result = await setRelationNoteOp(
-          ctx.fs,
-          ctx.git,
-          ctx.author,
-          await safeIndex(ctx),
-          ctx.actor,
-          {
-            file: args.file,
-            section_id: args.section_id,
-            rel: args.rel,
-            target: args.target,
-            note: args.note,
-            reopen: args.reopen ?? false,
-          },
-        );
+        const result = await setRelationNoteOp(ctx.fs, ctx.git, ctx.author, await safeIndex(ctx), ctx.actor, {
+          file: args.file,
+          section_id: args.section_id,
+          rel: args.rel,
+          target: args.target,
+          note: args.note,
+          reopen: args.reopen ?? false,
+        });
         const text = !result.commit
           ? `The note of ${result.rel} → ${result.target} is unchanged.`
           : `Note of ${result.rel} → ${result.target} on ` +
@@ -306,21 +272,14 @@ export function registerRelationTools(
     },
     async (args) => {
       try {
-        const result = await resolveContradictionOp(
-          ctx.fs,
-          ctx.git,
-          ctx.author,
-          await safeIndex(ctx),
-          ctx.actor,
-          {
-            file: args.file,
-            section_id: args.section_id,
-            other: args.other,
-            outcome: args.outcome,
-            ...(args.winner ? { winner: args.winner } : {}),
-            ...(args.note !== undefined ? { note: args.note } : {}),
-          },
-        );
+        const result = await resolveContradictionOp(ctx.fs, ctx.git, ctx.author, await safeIndex(ctx), ctx.actor, {
+          file: args.file,
+          section_id: args.section_id,
+          other: args.other,
+          outcome: args.outcome,
+          ...(args.winner ? { winner: args.winner } : {}),
+          ...(args.note !== undefined ? { note: args.note } : {}),
+        });
         return ok(
           `Contradiction resolved (${result.outcome}) in commit ${result.commit}; ` +
             `both sections are back for review.`,
@@ -353,22 +312,13 @@ export function registerRelationTools(
     },
     async (args) => {
       try {
-        const result = await deleteRelationOp(
-          ctx.fs,
-          ctx.git,
-          ctx.author,
-          await safeIndex(ctx),
-          ctx.actor,
-          {
-            file: args.file,
-            section_id: args.section_id,
-            rel: args.rel,
-            target: args.target,
-          },
-        );
-        const still = result.edges.find(
-          (e) => e.type === result.rel && e.to === result.target,
-        );
+        const result = await deleteRelationOp(ctx.fs, ctx.git, ctx.author, await safeIndex(ctx), ctx.actor, {
+          file: args.file,
+          section_id: args.section_id,
+          rel: args.rel,
+          target: args.target,
+        });
+        const still = result.edges.find((e) => e.type === result.rel && e.to === result.target);
         return ok(
           still
             ? `Marked ${result.rel} → ${result.target} removed on ` +

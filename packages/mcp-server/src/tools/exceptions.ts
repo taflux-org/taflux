@@ -1,7 +1,6 @@
-import { z } from "zod";
-
-import { attributionFor } from "../attribution.js";
 import { readableBundlesFor } from "@taflux/knowledge-store";
+import { z } from "zod";
+import { attributionFor } from "../attribution.js";
 
 import { loadBundleMap } from "../bundle-registry.js";
 import {
@@ -12,7 +11,7 @@ import {
   requestExceptionOp,
 } from "../operations/exceptions.js";
 import { askerOf, type ToolContext } from "./context.js";
-import { fail, ok, safeIndex, WRITE_RULES_NOTE, type RegisterTool } from "./result.js";
+import { fail, ok, type RegisterTool, safeIndex, WRITE_RULES_NOTE } from "./result.js";
 
 /**
  * An exception across bundles with request and approval (ADR 0047,
@@ -47,14 +46,7 @@ export function registerExceptionTools(reg: RegisterTool, ctx: ToolContext): voi
     },
     async (args) => {
       try {
-        const result = await requestExceptionOp(
-          ctx.fs,
-          ctx.git,
-          ctx.author,
-          await safeIndex(ctx),
-          ctx.actor,
-          args,
-        );
+        const result = await requestExceptionOp(ctx.fs, ctx.git, ctx.author, await safeIndex(ctx), ctx.actor, args);
         return ok(
           `${result.file}#${result.section_id} —${result.rel}→ ${result.target}: ` +
             `asked for in commit ${result.commit}; the rule holds until someone approves.`,
@@ -115,10 +107,7 @@ export function registerExceptionTools(reg: RegisterTool, ctx: ToolContext): voi
             }
           },
         });
-        return ok(
-          `${result.items.length} request(s); ${result.waiting} wait for a decision.`,
-          { ...result },
-        );
+        return ok(`${result.items.length} request(s); ${result.waiting} wait for a decision.`, { ...result });
       } catch (err) {
         return fail(err);
       }
@@ -167,10 +156,7 @@ export function registerExceptionTools(reg: RegisterTool, ctx: ToolContext): voi
             ...(args.note !== undefined ? { note: args.note } : {}),
           },
         );
-        return ok(
-          `${result.exception} → ${result.target}: ${result.status} (commit ${result.commit}).`,
-          { ...result },
-        );
+        return ok(`${result.exception} → ${result.target}: ${result.status} (commit ${result.commit}).`, { ...result });
       } catch (err) {
         return fail(err);
       }

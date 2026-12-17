@@ -1,17 +1,8 @@
-import { describe, it, expect, afterEach } from "vitest";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-
-import {
-  makeBundle,
-  noteText,
-  confirmedBy,
-  REPO_MD,
-  type Bundle,
-  CONFIRMER,
-  actorAsPerson,
-} from "./helpers.js";
+import { afterEach, describe, expect, it } from "vitest";
 import { buildServer } from "../src/server.js";
+import { actorAsPerson, type Bundle, CONFIRMER, confirmedBy, makeBundle, noteText, REPO_MD } from "./helpers.js";
 
 /**
  * The system's core path end to end: a public model files research in taflux,
@@ -43,10 +34,7 @@ async function connect(over: {
   actor?: "agent" | "human";
   trustSpace?: string;
 }): Promise<{ client: Client; close: () => Promise<void> }> {
-  const asker =
-    (over.actor ?? "agent") === "human"
-      ? CONFIRMER
-      : await actorAsPerson(bundle.root, "agent");
+  const asker = (over.actor ?? "agent") === "human" ? CONFIRMER : await actorAsPerson(bundle.root, "agent");
   const server = buildServer({
     bundleRoot: bundle.root,
     author: { name: "t", email: "t@taflux.test" },
@@ -160,9 +148,7 @@ describe("a public model files knowledge, and it lands", () => {
     }
 
     // The human endpoint — closed space — sees it without any further step.
-    expect(await finds({ actor: "human" }, "HNSW Nachbarsuche", "HNSW")).toBe(
-      true,
-    );
+    expect(await finds({ actor: "human" }, "HNSW Nachbarsuche", "HNSW")).toBe(true);
   });
 });
 
@@ -185,12 +171,8 @@ describe("two surprises on that path, pinned down", () => {
       await cloud.close();
     }
 
-    expect(
-      await finds({ trustSpace: "cloud" }, "navigable small world", "HNSW"),
-    ).toBe(false);
-    expect(
-      await finds({ actor: "human" }, "navigable small world", "HNSW"),
-    ).toBe(true);
+    expect(await finds({ trustSpace: "cloud" }, "navigable small world", "HNSW")).toBe(false);
+    expect(await finds({ actor: "human" }, "navigable small world", "HNSW")).toBe(true);
 
     // …and after the human act, the cloud endpoint has it too.
     const editor = await connect({ actor: "human" });
@@ -199,9 +181,7 @@ describe("two surprises on that path, pinned down", () => {
         query: "navigable small world",
         limit: 20,
       });
-      const hit = (
-        structured.hits as { file?: string; section_id?: string }[]
-      )[0]!;
+      const hit = (structured.hits as { file?: string; section_id?: string }[])[0]!;
       // The confirmation dates the level only when the person saw it
       // (entwurf E8: `seen_classification`); before taflux-okf/1 every
       // confirmation dated it.
@@ -214,9 +194,7 @@ describe("two surprises on that path, pinned down", () => {
     } finally {
       await editor.close();
     }
-    expect(
-      await finds({ trustSpace: "cloud" }, "navigable small world", "HNSW"),
-    ).toBe(true);
+    expect(await finds({ trustSpace: "cloud" }, "navigable small world", "HNSW")).toBe(true);
   });
 
   it("a cloud write cannot reach past its own space", async () => {
@@ -235,12 +213,7 @@ describe("two surprises on that path, pinned down", () => {
             id: "sec-s00001",
             classification: "secret",
             classification_confirmed_at: "2026-05-01T09:00:00Z",
-            verified: [
-              confirmedBy(
-                "Zwoelf Monate fuer Frau Berger.",
-                "2026-05-01T09:00:00Z",
-              ),
-            ],
+            verified: [confirmedBy("Zwoelf Monate fuer Frau Berger.", "2026-05-01T09:00:00Z")],
           },
         ],
       }),
@@ -262,9 +235,7 @@ describe("two surprises on that path, pinned down", () => {
         limit: 20,
       });
       expect(JSON.stringify(structured.hits ?? [])).not.toContain("Berger");
-      expect(JSON.stringify(structured.hits ?? [])).not.toContain(
-        "sec-s00001",
-      );
+      expect(JSON.stringify(structured.hits ?? [])).not.toContain("sec-s00001");
     } finally {
       await cloud.close();
     }

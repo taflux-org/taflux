@@ -1,11 +1,10 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-
 import { parseEdgeSuggestionPolicy } from "@taflux/knowledge-store";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 /**
  * The script that rewrites a policy of the old format (ADR 0087, point 7).
@@ -67,10 +66,7 @@ describe("migrating the policy of edge suggestions (ADR 0087)", () => {
   it("shows first and writes nothing; with --schreiben one commit, the excluded bundle by its id, the types gone, the rest kept", async () => {
     await writeFile(
       join(root, "schema/edge-suggestions.md"),
-      OLD(
-        "    - path: personal\n      enabled: false\n" +
-          "    - path: brandschutz\n      relations: [verfeinert]\n",
-      ),
+      OLD("    - path: personal\n      enabled: false\n" + "    - path: brandschutz\n      relations: [verfeinert]\n"),
     );
     git("add", "-A");
     git("commit", "-qm", "old");

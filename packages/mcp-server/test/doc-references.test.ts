@@ -1,6 +1,6 @@
-import { describe, it, expect } from "vitest";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
+import { describe, expect, it } from "vitest";
 
 /**
  * References from the code into the documents: a
@@ -59,13 +59,9 @@ for (const d of docs) {
 // notation like «[Al(H2O)6]3+(aq)» reads as a Markdown link.
 const TOP_DIRS = [".github", "docker", "docs", "fixtures", "packages"];
 const SKIP_DIRS = new Set(["node_modules", "dist", ".git", "test-results", "playwright-report"]);
-const SKIP_PATHS = [
-  "docs/graveyard/",
-  "docs/uebergabe/",
-  "docs/example-repo/",
-  "packages/mcp-server/demo/fachwissen/",
-];
-const TEXT = /\.(ts|tsx|mjs|cjs|js|json|ya?ml|md|sh|html|css|txt|toml)$|(^|\/)(Dockerfile|\.dockerignore|\.gitignore|\.env\.example)$/;
+const SKIP_PATHS = ["docs/graveyard/", "docs/uebergabe/", "docs/example-repo/", "packages/mcp-server/demo/fachwissen/"];
+const TEXT =
+  /\.(ts|tsx|mjs|cjs|js|json|ya?ml|md|sh|html|css|txt|toml)$|(^|\/)(Dockerfile|\.dockerignore|\.gitignore|\.env\.example)$/;
 function walkAll(dir: string, out: string[] = []): string[] {
   for (const e of readdirSync(dir)) {
     if (SKIP_DIRS.has(e)) continue;

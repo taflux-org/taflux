@@ -1,9 +1,8 @@
-import { describe, it, expect, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
-
-import { BundleTree } from "../src/panels/BundleTree.js";
-import { checkLine } from "../src/panels/BundleMaintenance.js";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 import { makeI18n } from "../src/lib/i18n.js";
+import { checkLine } from "../src/panels/BundleMaintenance.js";
+import { BundleTree } from "../src/panels/BundleTree.js";
 import { fakeAdapter } from "./helpers.js";
 
 /**
@@ -40,7 +39,8 @@ function tree(admin: boolean) {
       };
     }
     if (name === "list_inbox") return { structuredContent: { inbox: [] } };
-    if (name === "recompute_vectors") return { structuredContent: { path: "projekte/alpha", forgotten: 3, computed: 3 } };
+    if (name === "recompute_vectors")
+      return { structuredContent: { path: "projekte/alpha", forgotten: 3, computed: 3 } };
     return { structuredContent: {} };
   });
   render(

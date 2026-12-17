@@ -1,10 +1,10 @@
-import { useRef, useState, type JSX } from "react";
-import { errorText, type Adapter } from "../lib/adapter.js";
+import { type JSX, useRef, useState } from "react";
+import { type Adapter, errorText } from "../lib/adapter.js";
+import { useIsAdmin, useMayChangeAnywhere } from "../lib/bundle-rights.js";
+import { CLASSIFICATION_ORDER } from "../lib/classification.js";
+import { useI18n } from "../lib/i18n.js";
 import { isAllowedFileName, suggestFileName, suggestName } from "../lib/names.js";
 import { BundlePicker, GENERAL_INBOX } from "./BundlePicker.js";
-import { useIsAdmin, useMayChangeAnywhere } from "../lib/bundle-rights.js";
-import { useI18n } from "../lib/i18n.js";
-import { CLASSIFICATION_ORDER } from "../lib/classification.js";
 import { ContradictionsPanel } from "./ContradictionsPanel.js";
 
 /**
@@ -192,9 +192,7 @@ function RevertHelp(): JSX.Element {
   return (
     <div className="revert-help">
       <div className="eyebrow">{t("ba.revertHead")}</div>
-      <p className="rel-hint">
-        {tx("ba.revertLead", { button: { strong: t("ba.rebuild") } })}
-      </p>
+      <p className="rel-hint">{tx("ba.revertLead", { button: { strong: t("ba.rebuild") } })}</p>
       <pre>
         {`# undo the last 2 commits, keeping them in the history
 git revert --no-commit HEAD~2..HEAD
@@ -258,10 +256,7 @@ function ImportForm(props: {
     // before anything is sent.
     const name = path.trim().replace(/^.*\//, "");
     if (!isAllowedFileName(name)) {
-      props.onToast(
-        t("srv.file_name_invalid", { name, suggestion: suggestFileName(name) }),
-        true,
-      );
+      props.onToast(t("srv.file_name_invalid", { name, suggestion: suggestFileName(name) }), true);
       return;
     }
     setBusy(true);
@@ -290,9 +285,7 @@ function ImportForm(props: {
           file: String(result.file),
         }) +
           (renamed ? t("ba.importedRenamed", { renamed }) : "") +
-          (dropped
-            ? t("ba.importedDropped", { dropped: dropped.join(", ") })
-            : ""),
+          (dropped ? t("ba.importedDropped", { dropped: dropped.join(", ") }) : ""),
       );
       props.onDone();
     } catch (e) {
@@ -312,12 +305,7 @@ function ImportForm(props: {
         aria-label={t("ba.fileLabel")}
         onChange={(e) => void pick(e.target.files?.[0])}
       />
-      <BundlePicker
-        adapter={props.adapter}
-        value={importTarget}
-        onChange={setImportTarget}
-        allowGeneral
-      />
+      <BundlePicker adapter={props.adapter} value={importTarget} onChange={setImportTarget} allowGeneral />
       <input
         className="search-box"
         placeholder={t("ba.pathPh")}
@@ -337,23 +325,16 @@ function ImportForm(props: {
           aria-label={t("ba.classification")}
           onChange={(e) => setClassification(e.target.value)}
         >
-          {CLASSIFICATION_ORDER.map(
-            (v) => (
-              <option key={v} value={v}>
-                {valueLabel("classification", v)}
-              </option>
-            ),
-          )}
+          {CLASSIFICATION_ORDER.map((v) => (
+            <option key={v} value={v}>
+              {valueLabel("classification", v)}
+            </option>
+          ))}
         </select>
       </label>
       <p className="rel-hint">{t("ba.importHint")}</p>
       <div className="btn-row">
-        <button
-          type="button"
-          className="btn btn-primary"
-          disabled={busy}
-          onClick={() => void submit()}
-        >
+        <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void submit()}>
           {busy ? t("ba.importing") : t("ba.importBtn")}
         </button>
         <button type="button" className="btn" disabled={busy} onClick={props.onCancel}>
@@ -399,9 +380,7 @@ function ResetForm(props: {
   return (
     <div className="section reset-box">
       <div className="eyebrow">{t("ba.resetHead")}</div>
-      <p className="rel-hint">
-        {tx("ba.resetLead", { phrase: { strong: RESET_PHRASE } })}
-      </p>
+      <p className="rel-hint">{tx("ba.resetLead", { phrase: { strong: RESET_PHRASE } })}</p>
       {/* The placeholder must not show the phrase: at a glance it would look
           like a filled field. */}
       <input
@@ -419,11 +398,7 @@ function ResetForm(props: {
         </p>
       )}
       <label className="axis">
-        <input
-          type="checkbox"
-          checked={everything}
-          onChange={(e) => setEverything(e.target.checked)}
-        />
+        <input type="checkbox" checked={everything} onChange={(e) => setEverything(e.target.checked)} />
         <span>{t("ba.alsoVocab")}</span>
       </label>
       <div className="btn-row">
@@ -432,11 +407,7 @@ function ResetForm(props: {
           className="btn btn-danger"
           disabled={busy || phrase !== RESET_PHRASE}
           onClick={() => void submit()}
-          title={
-            phrase === RESET_PHRASE
-              ? t("ba.deleteTitle")
-              : t("ba.lockedTitle", { phrase: RESET_PHRASE })
-          }
+          title={phrase === RESET_PHRASE ? t("ba.deleteTitle") : t("ba.lockedTitle", { phrase: RESET_PHRASE })}
         >
           {busy ? t("ba.deleting") : t("ba.deleteAll")}
         </button>

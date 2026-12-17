@@ -1,6 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 
-import { edgeBriefs, type Corpus } from "../src/lib/corpus.js";
+import { type Corpus, edgeBriefs } from "../src/lib/corpus.js";
 import { edgeName, reverseNames, supersedeTypes } from "../src/lib/edges.js";
 
 /**

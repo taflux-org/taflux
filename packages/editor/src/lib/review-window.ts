@@ -45,10 +45,7 @@ function counts(input: WindowInput, id: string): boolean {
 }
 
 /** Rule 1: what stands open when the note is opened. */
-export function initialOpen(
-  input: WindowInput,
-  size: number = WINDOW_SIZE,
-): Set<string> {
+export function initialOpen(input: WindowInput, size: number = WINDOW_SIZE): Set<string> {
   const open = new Set<string>();
   let placed = 0;
   for (const id of input.order) {
@@ -76,8 +73,7 @@ export function afterConfirm(
   const next = new Set(open);
   next.delete(confirmed);
   const at = input.order.indexOf(confirmed);
-  const candidate = (id: string): boolean =>
-    id !== confirmed && counts(input, id) && !next.has(id) && !closed.has(id);
+  const candidate = (id: string): boolean => id !== confirmed && counts(input, id) && !next.has(id) && !closed.has(id);
   const after = input.order.slice(at + 1).find(candidate);
   const opened = after ?? input.order.slice(0, Math.max(0, at)).find(candidate);
   if (opened) next.add(opened);
@@ -88,16 +84,8 @@ export function afterConfirm(
  * Rule 6: where the focus goes after `confirmed`: the next open block after
  * it in file order, else the first open one from the top. Null: none open.
  */
-export function nextOpenAfter(
-  order: readonly string[],
-  open: ReadonlySet<string>,
-  confirmed: string,
-): string | null {
+export function nextOpenAfter(order: readonly string[], open: ReadonlySet<string>, confirmed: string): string | null {
   const at = order.indexOf(confirmed);
   const isOpen = (id: string): boolean => id !== confirmed && open.has(id);
-  return (
-    order.slice(at + 1).find(isOpen) ??
-    order.slice(0, Math.max(0, at)).find(isOpen) ??
-    null
-  );
+  return order.slice(at + 1).find(isOpen) ?? order.slice(0, Math.max(0, at)).find(isOpen) ?? null;
 }

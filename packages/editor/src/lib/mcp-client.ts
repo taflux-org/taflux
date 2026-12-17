@@ -8,17 +8,12 @@ import type { CallTool, ToolResult } from "./adapter.js";
  * a `callTool` adapter. The endpoint sets `actor: "human"` server-side; the
  * browser cannot choose it.
  */
-export async function connectEditorClient(
-  url = "/mcp",
-): Promise<{ callTool: CallTool; close: () => Promise<void> }> {
-  const transport = new StreamableHTTPClientTransport(
-    new URL(url, window.location.origin),
-  );
+export async function connectEditorClient(url = "/mcp"): Promise<{ callTool: CallTool; close: () => Promise<void> }> {
+  const transport = new StreamableHTTPClientTransport(new URL(url, window.location.origin));
   const client = new Client({ name: "taflux-editor", version: "0.2.0" });
   await client.connect(transport);
 
-  const callTool: CallTool = async (name, args) =>
-    (await client.callTool({ name, arguments: args })) as ToolResult;
+  const callTool: CallTool = async (name, args) => (await client.callTool({ name, arguments: args })) as ToolResult;
 
   return {
     callTool,

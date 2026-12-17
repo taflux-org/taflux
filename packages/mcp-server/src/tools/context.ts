@@ -1,48 +1,36 @@
-import type { InboxRepo } from "../inbox/inbox-repo.js";
-import type { Directory } from "../directory.js";
 import {
-  type FileSystemPort,
-  type GitPort,
-  type GitAuthor,
-  type IndexPort,
-  type EmbedderPort,
   type Actor,
+  type EmbedderPort,
+  type FileSystemPort,
+  type GitAuthor,
+  type GitPort,
+  type IndexPort,
+  isFilteringSpace,
   type Person,
+  type QueryHit,
+  resolveTrustSpace,
   type TrustSpace,
   type TrustSpacePolicy,
   type WithheldCount,
-  type QueryHit,
-  isFilteringSpace,
-  resolveTrustSpace,
 } from "@taflux/knowledge-store";
 import { PostgresVecIndex } from "@taflux/retrieval";
-import {
-  configuredVectorTuning,
-  rerankSettingsFor,
-  loadTrustSpaces,
-} from "../operations.js";
-import type { EndpointProfile } from "../tool-registry.js";
-import {
-  NullAuditLog,
-  type AuditPort,
-  type PersonAuditPort,
-} from "../audit.js";
-import type {
-  PrecedenceTerms,
-} from "../operations/precedence.js";
+import { type AuditPort, NullAuditLog, type PersonAuditPort } from "../audit.js";
 import type { DeliveryLog } from "../delivery.js";
-import type { WriteLock } from "../write-lock.js";
+import type { Directory } from "../directory.js";
+import type { InboxRepo } from "../inbox/inbox-repo.js";
 import type { IndexService } from "../indexer/port.js";
 import type { IndexWiring } from "../indexer/wiring.js";
+import type { PrecedenceTerms } from "../operations/precedence.js";
+import { configuredVectorTuning, loadTrustSpaces, rerankSettingsFor } from "../operations.js";
 import type { SuggestionLogPort } from "../suggester/log.js";
+import type { EndpointProfile } from "../tool-registry.js";
+import type { WriteLock } from "../write-lock.js";
 
 /**
  * Who asks, for the reader circle: the signed-in person, or without sign-in
  * the actor (`readableBundlesFor` takes either).
  */
-export function askerOf(
-  ctx: Pick<ToolContext, "person" | "actor">,
-): Person | Actor {
+export function askerOf(ctx: Pick<ToolContext, "person" | "actor">): Person | Actor {
   return ctx.person ?? ctx.actor;
 }
 
@@ -168,11 +156,7 @@ export interface SpaceIndexes {
    * index. The index service counts in the closed database and writes the
    * ids into its own log (indexer/indexer.ts, `withheld`).
    */
-  withheldFor: (
-    query: string,
-    limit: number | undefined,
-    deliveryId: string,
-  ) => Promise<WithheldCount>;
+  withheldFor: (query: string, limit: number | undefined, deliveryId: string) => Promise<WithheldCount>;
   /**
    * How many sections matching this request `mode: "strict"` dropped for
    * lacking a human confirmation.
@@ -182,11 +166,7 @@ export interface SpaceIndexes {
    * count: comparing a strict and a permissive run would reveal the hidden
    * part.
    */
-  trustWithheldFor: (
-    query: string,
-    limit: number | undefined,
-    deliveryId: string,
-  ) => Promise<WithheldCount>;
+  trustWithheldFor: (query: string, limit: number | undefined, deliveryId: string) => Promise<WithheldCount>;
   /**
    * Exceptions and contradictions of the delivered hits whose other side
    * this space does not admit (docs/entwurf/vorrang.md#tfx-b0d34e4). Written to the log only
@@ -238,8 +218,7 @@ export function makeSpaceIndexes(
     return policyPromise;
   };
 
-  const resolved = async (): Promise<TrustSpace> =>
-    resolveTrustSpace(await policy(), spaceName);
+  const resolved = async (): Promise<TrustSpace> => resolveTrustSpace(await policy(), spaceName);
 
   const own = (): Promise<IndexPort> => {
     if (!ownPromise) {
@@ -304,10 +283,7 @@ export function makeSpaceIndexes(
    * names no section, so the endpoint may write it itself, also when the
    * index service did the comparison and could not answer.
    */
-  const recordPrecedenceUnchecked = async (
-    deliveryId: string,
-    spaceName: string,
-  ): Promise<void> => {
+  const recordPrecedenceUnchecked = async (deliveryId: string, spaceName: string): Promise<void> => {
     await audit.append({
       kind: "omission",
       delivery_id: deliveryId,
@@ -349,19 +325,12 @@ export function makeSpaceIndexes(
         if (!isFilteringSpace(mine) || hits.length === 0) {
           return { withheld: 0, checked: true };
         }
-        const r = await service.hiddenPrecedence(
-          mine.name,
-          hits,
-          terms,
-          deliveryId,
-        );
+        const r = await service.hiddenPrecedence(mine.name, hits, terms, deliveryId);
         if (!r.checked) await recordPrecedenceUnchecked(deliveryId, mine.name);
         return r;
       } catch {
         // Fail toward "not checked", never toward "none hidden".
-        await recordPrecedenceUnchecked(deliveryId, logSpace).catch(
-          () => undefined,
-        );
+        await recordPrecedenceUnchecked(deliveryId, logSpace).catch(() => undefined);
         return { withheld: 0, checked: false };
       }
     },
@@ -400,10 +369,7 @@ export function makeSpaceIndexes(
  * it, does not wait for the pass of the write before it. `close` does not
  * wait either.
  */
-export function afterPasses<T extends object>(
-  index: T,
-  settled: () => Promise<void>,
-): T {
+export function afterPasses<T extends object>(index: T, settled: () => Promise<void>): T {
   return new Proxy(index, {
     get(target, prop, receiver) {
       const value = Reflect.get(target, prop, receiver) as unknown;

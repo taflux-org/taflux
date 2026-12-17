@@ -1,24 +1,24 @@
-import { useCallback, useEffect, useId, useMemo, useState, type JSX } from "react";
-import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
-import { errorText, type Adapter, type ToolResult } from "../lib/adapter.js";
-import { useI18n, type I18n } from "../lib/i18n.js";
-import { newFolderNameProblem } from "../lib/names.js";
-import { BundleMaintenance, type BundleCheckShown } from "./BundleMaintenance.js";
-import { forgetBundleRights, useIsAdmin } from "../lib/bundle-rights.js";
+import { type JSX, useCallback, useEffect, useId, useMemo, useState } from "react";
+import { type Adapter, errorText, type ToolResult } from "../lib/adapter.js";
 import { useAreaDisplay } from "../lib/area-display.js";
+import { forgetBundleRights, useIsAdmin } from "../lib/bundle-rights.js";
 import {
   buildTree,
   dirOf,
   isInboxFolder,
+  type Move,
   matchOf,
   movesInto,
   movesUnder,
   reversed,
-  visibleRows,
-  type Move,
   type TreeNode,
+  visibleRows,
 } from "../lib/folder-tree.js";
-import { MoreMenu, type MoreItem } from "./MoreMenu.js";
+import { type I18n, useI18n } from "../lib/i18n.js";
+import { newFolderNameProblem } from "../lib/names.js";
+import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
+import { type BundleCheckShown, BundleMaintenance } from "./BundleMaintenance.js";
+import { type MoreItem, MoreMenu } from "./MoreMenu.js";
 import { fileNameFor } from "./NewNote.js";
 
 /**
@@ -81,14 +81,10 @@ export interface BundleTreeProps {
 }
 
 /** The bundle a path lies in: the longest bundle path that contains it. */
-export function bundleOf(
-  path: string,
-  bundles: readonly BundleNode[],
-): BundleNode | undefined {
+export function bundleOf(path: string, bundles: readonly BundleNode[]): BundleNode | undefined {
   let best: BundleNode | undefined;
   for (const b of bundles) {
-    const inside =
-      b.path === "" || path === b.path || path.startsWith(`${b.path}/`);
+    const inside = b.path === "" || path === b.path || path.startsWith(`${b.path}/`);
     if (inside && (!best || b.path.length > best.path.length)) best = b;
   }
   return best;
@@ -166,15 +162,17 @@ export function BundleTree(props: BundleTreeProps): JSX.Element {
     const res = await adapter.callTool("list_notes", path === "" ? {} : { prefix: path });
     if (res.isError) throw new Error(errorText(res));
     const all = (res.structuredContent?.notes as NoteEntry[] | undefined) ?? [];
-    return all.filter(
-      (n) =>
-        (path === "" || n.file.startsWith(`${path}/`)) && !isInboxFolder(dirOf(n.file), bundles),
-    );
+    return all.filter((n) => (path === "" || n.file.startsWith(`${path}/`)) && !isInboxFolder(dirOf(n.file), bundles));
   };
   const loadNotes = async (path: string): Promise<void> => {
     try {
       const under = await notesUnder(path);
-      setNotes((m) => new Map(m).set(path, under.filter((n) => dirOf(n.file) === path)));
+      setNotes((m) =>
+        new Map(m).set(
+          path,
+          under.filter((n) => dirOf(n.file) === path),
+        ),
+      );
     } catch (e) {
       onToast(errorText(e), true);
     }
@@ -213,8 +211,8 @@ export function BundleTree(props: BundleTreeProps): JSX.Element {
       const under = await notesUnder(n.path);
       setSelection(
         under.length > 0
-          // biome-ignore lint/style/noNonNullAssertion: notes lie under this node, and every knowledge file lies in exactly one bundle.
-          ? { bundle: bundleOfNode(n)!.path, files: new Set(under.map((x) => x.file)), all: n.name || n.path }
+          ? // biome-ignore lint/style/noNonNullAssertion: notes lie under this node, and every knowledge file lies in exactly one bundle.
+            { bundle: bundleOfNode(n)!.path, files: new Set(under.map((x) => x.file)), all: n.name || n.path }
           : null,
       );
       if (under.length === 0) onToast(t("ft.noNotes"));
@@ -366,7 +364,13 @@ export function BundleTree(props: BundleTreeProps): JSX.Element {
           >
             {t("ft.undo")}
           </button>
-          <button type="button" className="btn-tiny" aria-label={t("ft.close")} title={t("ft.close")} onClick={() => setUndo(null)}>
+          <button
+            type="button"
+            className="btn-tiny"
+            aria-label={t("ft.close")}
+            title={t("ft.close")}
+            onClick={() => setUndo(null)}
+          >
             ✕
           </button>
         </div>
@@ -408,7 +412,7 @@ export function BundleTree(props: BundleTreeProps): JSX.Element {
         <SubfolderForm
           adapter={adapter}
           node={panel.node}
-          notesHere={(notes.get(panel.node.path) ?? [])}
+          notesHere={notes.get(panel.node.path) ?? []}
           loadNotesHere={() => void loadNotes(panel.node.path)}
           onMove={(moves) => setPanel({ kind: "preview", title: t("ft.subfolderTitle"), moves })}
           onCreated={async (file) => {
@@ -443,8 +447,7 @@ export function BundleTree(props: BundleTreeProps): JSX.Element {
           folders={[...nodes.values()].filter(
             (n) =>
               (n.kind === "bundle" ? n.path : n.owner?.path) === panel.bundle &&
-              (panel.exclude === undefined ||
-                !(n.path === panel.exclude || n.path.startsWith(`${panel.exclude}/`))),
+              (panel.exclude === undefined || !(n.path === panel.exclude || n.path.startsWith(`${panel.exclude}/`))),
           )}
           onNext={(target) =>
             setPanel({
@@ -562,10 +565,7 @@ export function BundleTree(props: BundleTreeProps): JSX.Element {
                         —
                       </span>
                     )}
-                    <span
-                      className="ns-readers"
-                      title={b.readers_declared ? t("bt.declaredHere") : t("bt.inherited")}
-                    >
+                    <span className="ns-readers" title={b.readers_declared ? t("bt.declaredHere") : t("bt.inherited")}>
                       {show.readers(b.readers)}
                       {b.readers_declared ? "" : t("bt.inheritedMark")}
                     </span>
@@ -580,11 +580,7 @@ export function BundleTree(props: BundleTreeProps): JSX.Element {
               {noteRows && (
                 <div>
                   {noteRows.slice(0, page * PAGE).map((x) => (
-                    <div
-                      key={x.file}
-                      className="ft-note"
-                      style={{ paddingLeft: `${24 + (n.depth + 1) * 16}px` }}
-                    >
+                    <div key={x.file} className="ft-note" style={{ paddingLeft: `${24 + (n.depth + 1) * 16}px` }}>
                       {owner && mayChange(n) && !owner.general_inbox && (
                         <input
                           type="checkbox"
@@ -614,9 +610,7 @@ export function BundleTree(props: BundleTreeProps): JSX.Element {
           );
         })}
       </div>
-      {rows.some((r) => r.kind !== "bundle") && (
-        <div className="rel-item meta folder-note">{t("bt.foldersNote")}</div>
-      )}
+      {rows.some((r) => r.kind !== "bundle") && <div className="rel-item meta folder-note">{t("bt.foldersNote")}</div>}
 
       {selection && selected > 0 && (
         <section className="ft-selection" aria-label={t("ft.selectionLabel")}>
@@ -649,7 +643,10 @@ export function BundleTree(props: BundleTreeProps): JSX.Element {
 }
 
 /** The server's refusal in the interface language. */
-function refusalOf(i18n: I18n, p: { reason: string; params?: Record<string, string | number>; message: string }): string {
+function refusalOf(
+  i18n: I18n,
+  p: { reason: string; params?: Record<string, string | number>; message: string },
+): string {
   const res: ToolResult = {
     content: [],
     isError: true,
@@ -693,9 +690,7 @@ function SubfolderForm(props: {
   const problem = name.trim() ? newFolderNameProblem(name.trim(), []) : null;
   const target = props.node.path ? `${props.node.path}/${name.trim()}` : name.trim();
   const ready =
-    name.trim() !== "" &&
-    !problem &&
-    (way === "move" ? chosen.size > 0 : title.trim() !== "" && body.trim() !== "");
+    name.trim() !== "" && !problem && (way === "move" ? chosen.size > 0 : title.trim() !== "" && body.trim() !== "");
 
   const createNote = async (): Promise<void> => {
     setBusy(true);
@@ -879,8 +874,7 @@ function TargetForm(props: {
     .filter((n) => q === "" || n.path.toLowerCase().includes(q))
     .sort((a, b) => a.path.localeCompare(b.path));
   const problem = fresh.trim() ? newFolderNameProblem(fresh.trim(), []) : null;
-  const target =
-    chosen === null ? null : fresh.trim() ? (chosen ? `${chosen}/${fresh.trim()}` : fresh.trim()) : chosen;
+  const target = chosen === null ? null : fresh.trim() ? (chosen ? `${chosen}/${fresh.trim()}` : fresh.trim()) : chosen;
   return (
     // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread.
     <div className="dialog" aria-labelledby={titleId} {...panel}>
@@ -1014,8 +1008,8 @@ function MovePreview(props: {
         <ul className="ft-preview">
           <li>
             {targets.length === 1
-              // biome-ignore lint/style/noNonNullAssertion: inside `targets.length === 1`.
-              ? t("ft.previewMoves", { count: moves.length, target: targets[0]! })
+              ? // biome-ignore lint/style/noNonNullAssertion: inside `targets.length === 1`.
+                t("ft.previewMoves", { count: moves.length, target: targets[0]! })
               : t("ft.previewMovesMany", { count: moves.length })}
           </li>
           {preview.rewritten.length > 0 && <li>{t("ft.previewRewritten", { count: preview.rewritten.length })}</li>}
@@ -1072,7 +1066,9 @@ function RenameBundleForm(props: {
 }): JSX.Element {
   const { t, serverMessage } = useI18n();
   const [to, setTo] = useState(props.node.path);
-  const [preview, setPreview] = useState<{ bundles: { from: string; to: string }[]; inbox_notes: string[] } | null>(null);
+  const [preview, setPreview] = useState<{ bundles: { from: string; to: string }[]; inbox_notes: string[] } | null>(
+    null,
+  );
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
   const titleId = useId();
@@ -1212,9 +1208,7 @@ function TreeWarnings(props: {
 }): JSX.Element {
   const i18n = useI18n();
   const { t } = i18n;
-  const warnings = props.findings
-    ? props.findings.map((f) => treeFindingText(f, i18n))
-    : props.warnings;
+  const warnings = props.findings ? props.findings.map((f) => treeFindingText(f, i18n)) : props.warnings;
   if (warnings.length === 0) {
     return (
       <div className="tree-warnings clean" role="status">
@@ -1224,9 +1218,7 @@ function TreeWarnings(props: {
   }
   return (
     <div className="tree-warnings" role="alert">
-      <div className="tree-warnings-head">
-        {t("bt.treeWarnings", { count: warnings.length })}
-      </div>
+      <div className="tree-warnings-head">{t("bt.treeWarnings", { count: warnings.length })}</div>
       <ul>
         {warnings.map((w, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: shown only, never reordered under kept state; the rows hold no state, so the position is their identity.
@@ -1243,8 +1235,7 @@ function TreeWarnings(props: {
  */
 function treeFindingText(f: TreeFinding, i18n: I18n): string {
   const { t } = i18n;
-  const path = (p: string | number | undefined): string =>
-    p === "" ? t("srv.repoRoot") : String(p ?? "");
+  const path = (p: string | number | undefined): string => (p === "" ? t("srv.repoRoot") : String(p ?? ""));
   const p = f.params ?? {};
   switch (f.reason) {
     case "tree_nested":
@@ -1368,9 +1359,7 @@ function NewBundleDialog(props: {
     // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread.
     <div className="dialog" aria-labelledby={titleId} {...panel}>
       <div className="dialog-title" id={titleId}>
-        {props.parent
-          ? t("bt.newBundleIn", { parent: props.parent })
-          : t("bt.newBundle")}
+        {props.parent ? t("bt.newBundleIn", { parent: props.parent }) : t("bt.newBundle")}
       </div>
       <input
         className="search-box"
@@ -1396,11 +1385,7 @@ function NewBundleDialog(props: {
       />
       {withPolicy && (
         <label className="policy-check">
-          <input
-            type="checkbox"
-            checked={suggest}
-            onChange={(e) => setSuggest(e.target.checked)}
-          />
+          <input type="checkbox" checked={suggest} onChange={(e) => setSuggest(e.target.checked)} />
           {t("bt.edgeSuggestions")}
         </label>
       )}
@@ -1415,13 +1400,7 @@ function NewBundleDialog(props: {
         >
           {t("bt.create")}
         </button>
-        <button
-          type="button"
-          className="btn-tiny"
-          data-safe=""
-          onClick={props.onClose}
-          disabled={busy}
-        >
+        <button type="button" className="btn-tiny" data-safe="" onClick={props.onClose} disabled={busy}>
           {t("bt.cancel")}
         </button>
       </div>

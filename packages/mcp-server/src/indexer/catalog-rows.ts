@@ -1,4 +1,5 @@
 import {
+  addressableView,
   deriveSection,
   deriveStructuralEdges,
   edgesOfSection,
@@ -8,21 +9,13 @@ import {
   isHumanActor,
   listSections,
   noteStateOf,
+  type ParsedDocument,
+  parseDocument,
   reviewIntervalOf,
   sectionFingerprint,
-} from "@taflux/knowledge-store";
-import type {
-  CatalogLink,
-  CatalogNote,
-  CatalogSection,
-  CatalogTerm,
-} from "@taflux/retrieval";
-import {
-  addressableView,
-  parseDocument,
   unaddressedSections,
-  type ParsedDocument,
 } from "@taflux/knowledge-store";
+import type { CatalogLink, CatalogNote, CatalogSection, CatalogTerm } from "@taflux/retrieval";
 import { type readView, titleOf } from "../operations/notes.js";
 import { reviewFactsOfParsed } from "../operations/review-queue.js";
 
@@ -82,9 +75,7 @@ export function catalogNoteFor(
     // edited by hand or joined in a git merge, and the editor's filter
     // «confirmed before» and «last confirmed» go by the time.
     const lastVerified = d.last_reviewed
-      ? (state?.verified ?? []).find(
-          (v) => isHumanActor(v.by) && v.at === d.last_reviewed,
-        )
+      ? (state?.verified ?? []).find((v) => isHumanActor(v.by) && v.at === d.last_reviewed)
       : undefined;
     const classification = state?.classification ?? "secret";
     const type = state?.type ?? fileType;
@@ -125,14 +116,7 @@ export function catalogNoteFor(
       // takes it (ADR 0049, point 2; layout 9).
       scope: bundle?.scope ?? "shared",
     });
-    for (const e of edgesOfSection(
-      doc,
-      state,
-      path,
-      s.id,
-      structural,
-      bundle?.path,
-    )) {
+    for (const e of edgesOfSection(doc, state, path, s.id, structural, bundle?.path)) {
       // Structural edges (parent, child, sibling) follow from the
       // headings; they are not something anyone points at.
       if (e.origin === "structure") continue;
@@ -156,8 +140,7 @@ export function catalogNoteFor(
     bundle_id: bundle?.bundle_id ?? "",
     // As list_notes names it (Schritt 10).
     title: titleOf(path, doc),
-    own_title: typeof doc.frontmatter.title === "string" &&
-      doc.frontmatter.title.trim() !== "",
+    own_title: typeof doc.frontmatter.title === "string" && doc.frontmatter.title.trim() !== "",
     // As list_notes counts it for a person (operations/notes.ts).
     unaddressed: unaddressedSections(parsed).length,
     type: fileType,
@@ -177,10 +160,7 @@ export function catalogNoteFor(
  * (Schritt 7) and `term_usage` (§6, Frage 7) both count from here; a test
  * holds the counts equal to those over the files.
  */
-export function termsOfNote(
-  doc: ReturnType<typeof readView>,
-  note: ReturnType<typeof noteStateOf>,
-): CatalogTerm[] {
+export function termsOfNote(doc: ReturnType<typeof readView>, note: ReturnType<typeof noteStateOf>): CatalogTerm[] {
   const terms: CatalogTerm[] = [];
   const fmType = doc.frontmatter.type;
   if (typeof fmType === "string" && fmType.trim()) {

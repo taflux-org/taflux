@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { errorReason, type Adapter } from "./adapter.js";
+import { type Adapter, errorReason } from "./adapter.js";
 import type { Row } from "./corpus.js";
 
 /**
@@ -52,10 +52,7 @@ export function useOverview(
     let timer: number | undefined;
     void (async () => {
       try {
-        const res = await adapter.callTool(
-          "directory_overview",
-          ownWrite ? { fresh: true, since } : { since },
-        );
+        const res = await adapter.callTool("directory_overview", ownWrite ? { fresh: true, since } : { since });
         if (cancelled) return;
         if (res.isError) {
           if (errorReason(res) === "directory_unavailable") {

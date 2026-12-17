@@ -1,19 +1,11 @@
-import { describe, it, expect, afterEach, vi } from "vitest";
-import {
-  render,
-  screen,
-  fireEvent,
-  waitFor,
-  cleanup,
-  within,
-  act,
-} from "@testing-library/react";
-import { TooltipLayer } from "../src/lib/ui/Tooltips.js";
-import { Prose, SectionLinkContext } from "../src/panels/Prose.js";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/App.js";
-import { ancestorsOf } from "../src/panels/NotePanel.js";
-import { searchBox } from "./helpers.js";
 import type { Adapter } from "../src/lib/adapter.js";
+import { TooltipLayer } from "../src/lib/ui/Tooltips.js";
+import { ancestorsOf } from "../src/panels/NotePanel.js";
+import { Prose, SectionLinkContext } from "../src/panels/Prose.js";
+import { searchBox } from "./helpers.js";
 import { withFindSections } from "./support/reference-lists.js";
 
 afterEach(() => {
@@ -127,8 +119,7 @@ async function openFrom(list: RegExp, title: string): Promise<void> {
   await screen.findByText("Spesen", { selector: "h1" });
 }
 
-const card = (id: string) =>
-  document.querySelector<HTMLElement>(`#sec-card-${id}`)!;
+const card = (id: string) => document.querySelector<HTMLElement>(`#sec-card-${id}`)!;
 const inWork = () => document.querySelector(".nsec.focus");
 
 describe("reading a note", () => {
@@ -146,9 +137,7 @@ describe("reading a note", () => {
         name: "Take this section into work",
       }),
     );
-    await waitFor(() =>
-      expect(card("sec-aa0003").className).toContain("focus"),
-    );
+    await waitFor(() => expect(card("sec-aa0003").className).toContain("focus"));
     // Read as «Place in the note Spesen › Reisen ›», seen without the
     // name: an `aria-label` on the div was not read out.
     const trail = card("sec-aa0003").querySelector<HTMLElement>(".crumbs")!;
@@ -185,21 +174,15 @@ describe("reading a note", () => {
   // «Edit».
   it("opened from the review list, the section is read, as an open review block", async () => {
     await openFrom(/^To review/, "Bahn");
-    await waitFor(() =>
-      expect(card("sec-aa0003").className).toContain("rblock"),
-    );
+    await waitFor(() => expect(card("sec-aa0003").className).toContain("rblock"));
     expect(inWork()).toBeNull();
     expect(
       within(card("sec-aa0003")).getByRole("button", {
         name: "Confirm and continue",
       }),
     ).toBeTruthy();
-    fireEvent.click(
-      within(card("sec-aa0003")).getByRole("button", { name: "Edit" }),
-    );
-    await waitFor(() =>
-      expect(card("sec-aa0003").className).toContain("focus"),
-    );
+    fireEvent.click(within(card("sec-aa0003")).getByRole("button", { name: "Edit" }));
+    await waitFor(() => expect(card("sec-aa0003").className).toContain("focus"));
     // In work from a run, «Close» gives it back to reading as anywhere.
     expect(screen.getByRole("button", { name: "Close" })).toBeTruthy();
   });
@@ -213,14 +196,10 @@ describe("reading a note", () => {
     const wrap = (id: string) => card(id).closest(".sec-wrap")!;
     for (const id of ["sec-aa0001", "sec-aa0002", "sec-aa0003"]) {
       expect(wrap(id).className).toBe("sec-wrap");
-      expect((wrap(id) as HTMLElement).style.getPropertyValue("--indent")).toBe(
-        "",
-      );
+      expect((wrap(id) as HTMLElement).style.getPropertyValue("--indent")).toBe("");
     }
     // The level still shows, by the heading's size class.
-    expect(within(card("sec-aa0003")).getByRole("heading").className).toMatch(
-      /lvl-3/,
-    );
+    expect(within(card("sec-aa0003")).getByRole("heading").className).toMatch(/lvl-3/);
   });
 });
 
@@ -244,9 +223,7 @@ describe("waiting sections in the reading view", () => {
     expect(card("sec-aa0003").className).toContain("rblock");
     expect(card("sec-aa0002").className).not.toContain("rblock");
     expect(screen.queryByRole("button", { name: "Review" })).toBeNull();
-    expect(
-      within(card("sec-aa0002")).queryByRole("button", { name: "Confirm" }),
-    ).toBeNull();
+    expect(within(card("sec-aa0002")).queryByRole("button", { name: "Confirm" })).toBeNull();
     const confirm = within(card("sec-aa0003")).getByRole("button", {
       name: "Confirm",
     });
@@ -260,12 +237,8 @@ describe("waiting sections in the reading view", () => {
     const rows = [...document.querySelectorAll<HTMLElement>(".tocrow")];
     const bahn = rows.find((r) => r.textContent?.includes("Bahn"))!;
     expect(bahn.querySelector(".mark.warn svg")).not.toBeNull();
-    expect(bahn.querySelector(".mark.warn")!.getAttribute("data-tip")).toBe(
-      "waits for your review",
-    );
-    expect(document.querySelector(".toc-legend")!.textContent).toContain(
-      "waits for your review",
-    );
+    expect(bahn.querySelector(".mark.warn")!.getAttribute("data-tip")).toBe("waits for your review");
+    expect(document.querySelector(".toc-legend")!.textContent).toContain("waits for your review");
   });
 });
 
@@ -276,7 +249,9 @@ describe("tooltips", () => {
       render(
         <>
           <TooltipLayer />
-          <button type="button" data-tip="Take this section into work">pen</button>
+          <button type="button" data-tip="Take this section into work">
+            pen
+          </button>
           <span>beside</span>
         </>,
       );
@@ -284,9 +259,7 @@ describe("tooltips", () => {
       act(() => vi.advanceTimersByTime(450));
       expect(document.querySelector(".tip")).toBeNull();
       act(() => vi.advanceTimersByTime(60));
-      expect(document.querySelector(".tip")!.textContent).toBe(
-        "Take this section into work",
-      );
+      expect(document.querySelector(".tip")!.textContent).toBe("Take this section into work");
       fireEvent.pointerOver(screen.getByText("beside"));
       expect(document.querySelector(".tip")).toBeNull();
     } finally {
@@ -302,7 +275,9 @@ describe("tooltips from `title` (all of them)", () => {
       render(
         <>
           <TooltipLayer />
-          <button type="button" title="Close the hint">×</button>
+          <button type="button" title="Close the hint">
+            ×
+          </button>
           <button type="button" title="Bold">
             <svg />
           </button>
@@ -314,9 +289,7 @@ describe("tooltips from `title` (all of them)", () => {
       expect(close.hasAttribute("title")).toBe(false);
       expect(document.querySelector(".tip")).toBeNull();
       act(() => vi.advanceTimersByTime(510));
-      expect(document.querySelector(".tip")!.textContent).toBe(
-        "Close the hint",
-      );
+      expect(document.querySelector(".tip")!.textContent).toBe("Close the hint");
       // A button named only by its title keeps that name.
       const bold = document.querySelectorAll("button")[1]!;
       fireEvent.pointerOver(bold);

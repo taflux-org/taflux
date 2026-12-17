@@ -1,14 +1,14 @@
 import {
+  type FileSystemPort,
+  type GitAuthor,
+  type GitPort,
+  type IndexPort,
+  parseRef,
   parseReferrerRegister,
   referrerPathFor,
-  type FileSystemPort,
-  type GitPort,
-  type GitAuthor,
-  type IndexPort,
 } from "@taflux/knowledge-store";
 import { loadBundleMap } from "../bundle-registry.js";
 import { resolveRef } from "../ref-resolver.js";
-import { parseRef } from "@taflux/knowledge-store";
 
 export interface BrokenReference {
   bundle: string;
@@ -56,11 +56,7 @@ export async function resolveReferrersOp(
     if (!register) continue;
     for (const entry of register.references) {
       checked++;
-      const ref = parseRef(
-        entry.target,
-        entry.from_file,
-        bundles.bundlePathOf(entry.from_file) ?? undefined,
-      );
+      const ref = parseRef(entry.target, entry.from_file, bundles.bundlePathOf(entry.from_file) ?? undefined);
       const outcome = ref ? await resolveRef(ctx, ref) : { stage: "dangling" };
       if (outcome.stage !== "dangling") {
         resolved++;

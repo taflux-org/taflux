@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useId, useState, type JSX } from "react";
+import { type JSX, useCallback, useEffect, useId, useState } from "react";
 
-import { errorText, type Adapter } from "../lib/adapter.js";
+import { type Adapter, errorText } from "../lib/adapter.js";
 import { useI18n } from "../lib/i18n.js";
 import { ActionModal } from "../lib/ui/ActionModal.js";
 import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
@@ -86,18 +86,12 @@ export function LapsedExceptions(props: {
         <p className="meta">{t("lex.lead")}</p>
 
         {items === null && <p className="meta">{t("lex.loading")}</p>}
-        {items !== null && items.length === 0 && !refusal && (
-          <p className="if-empty">{t("lex.empty")}</p>
-        )}
+        {items !== null && items.length === 0 && !refusal && <p className="if-empty">{t("lex.empty")}</p>}
 
         {items !== null && items.length > 0 && (
           <ul className="ep-list">
             {items.map((i) => (
-              <li
-                key={`${i.file}#${i.section_id}|${i.target}`}
-                className="ep-item"
-                data-testid="lapsed-exception"
-              >
+              <li key={`${i.file}#${i.section_id}|${i.target}`} className="ep-item" data-testid="lapsed-exception">
                 <div className="ep-pair">
                   <b>{i.title}</b>
                   {i.bundle !== undefined && <span className="meta"> ({i.bundle || t("bt.root")})</span>}

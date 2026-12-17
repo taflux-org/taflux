@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 /**
  * The toolbar in the real editor (Milkdown in Chromium). What is checked is
@@ -15,20 +15,14 @@ async function open(page: Page, body?: string, level = 2): Promise<void> {
 /** Saves and returns the body sent to the server. */
 async function savedBody(page: Page): Promise<string> {
   await page.getByRole("button", { name: "Save section" }).click();
-  await expect
-    .poll(() => page.evaluate(() => window.__calls.length))
-    .toBeGreaterThan(0);
+  await expect.poll(() => page.evaluate(() => window.__calls.length)).toBeGreaterThan(0);
   return page.evaluate(() => String(window.__calls.at(-1)!.args.body));
 }
 
-const toolbar = (page: Page) =>
-  page.getByRole("toolbar", { name: "Formatting" });
-const tb = (page: Page, name: string) =>
-  toolbar(page).getByRole("button", { name, exact: true });
+const toolbar = (page: Page) => page.getByRole("toolbar", { name: "Formatting" });
+const tb = (page: Page, name: string) => toolbar(page).getByRole("button", { name, exact: true });
 
-test("bold on a selected word: pressed state and Markdown", async ({
-  page,
-}) => {
+test("bold on a selected word: pressed state and Markdown", async ({ page }) => {
   await open(page, "one two three");
   await page.getByText("one two three").dblclick({ position: { x: 40, y: 8 } });
   await tb(page, "Bold").click();
@@ -43,29 +37,18 @@ test("italic and strikethrough toggle like marks", async ({ page }) => {
   await tb(page, "Italic").click();
   await tb(page, "Strikethrough").click();
   await expect(tb(page, "Italic")).toHaveAttribute("aria-pressed", "true");
-  await expect(tb(page, "Strikethrough")).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  await expect(tb(page, "Strikethrough")).toHaveAttribute("aria-pressed", "true");
   const body = await savedBody(page);
   expect(body).toMatch(/([*_]~~alpha~~[*_]|~~[*_]alpha[*_]~~) beta/);
 });
 
-test("lists: bullet, numbered, checklist, and back to text", async ({
-  page,
-}) => {
+test("lists: bullet, numbered, checklist, and back to text", async ({ page }) => {
   await open(page, "item");
   await page.getByText("item").click();
   await tb(page, "Bulleted list").click();
-  await expect(tb(page, "Bulleted list")).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  await expect(tb(page, "Bulleted list")).toHaveAttribute("aria-pressed", "true");
   await tb(page, "Numbered list").click();
-  await expect(tb(page, "Numbered list")).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  await expect(tb(page, "Numbered list")).toHaveAttribute("aria-pressed", "true");
   await tb(page, "Checklist").click();
   await expect(tb(page, "Checklist")).toHaveAttribute("aria-pressed", "true");
   expect(await savedBody(page)).toMatch(/^[*-] \[ \] item/m);
@@ -102,9 +85,7 @@ test("the toolbar is one tab stop; arrows move within it", async ({ page }) => {
   await page.keyboard.press("ArrowRight");
   await expect(tb(page, "Italic")).toBeFocused();
   await page.keyboard.press("End");
-  await expect(
-    toolbar(page).locator(".tb-btn:not(:disabled)").last(),
-  ).toBeFocused();
+  await expect(toolbar(page).locator(".tb-btn:not(:disabled)").last()).toBeFocused();
   await page.keyboard.press("Home");
   await expect(tb(page, "Bold")).toBeFocused();
   // Only one button is reachable with Tab.
@@ -112,9 +93,7 @@ test("the toolbar is one tab stop; arrows move within it", async ({ page }) => {
   expect(stops).toBe(1);
 });
 
-test("a click on a button keeps the selection in the text", async ({
-  page,
-}) => {
+test("a click on a button keeps the selection in the text", async ({ page }) => {
   await open(page, "keep this");
   await page.getByText("keep this").dblclick({ position: { x: 5, y: 8 } });
   await tb(page, "Bold").click();
@@ -129,9 +108,7 @@ test("moving the cursor is no change; typing is", async ({ page }) => {
   await page.keyboard.press("End");
   await expect(page.getByRole("button", { name: "Saved" })).toBeDisabled();
   await page.keyboard.type("!");
-  await expect(
-    page.getByRole("button", { name: "Save section" }),
-  ).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Save section" })).toBeEnabled();
 });
 
 test("discard, then undo brings the changes back", async ({ page }) => {
@@ -152,15 +129,9 @@ test("discard, then undo brings the changes back", async ({ page }) => {
  * menu now opens the section dialog instead (sections.e2e.ts), and it is only
  * there where a section can be added — a bare body field has no such place.
  */
-test("the toolbar inserts no heading, and has no Section menu without a place to add one", async ({
-  page,
-}) => {
+test("the toolbar inserts no heading, and has no Section menu without a place to add one", async ({ page }) => {
   await open(page, "before after", 2);
   await expect(toolbar(page)).toBeVisible();
-  await expect(
-    toolbar(page).getByRole("button", { name: "Add a section" }),
-  ).toHaveCount(0);
-  await expect(page.locator(".ProseMirror :is(h1,h2,h3,h4,h5,h6)")).toHaveCount(
-    0,
-  );
+  await expect(toolbar(page).getByRole("button", { name: "Add a section" })).toHaveCount(0);
+  await expect(page.locator(".ProseMirror :is(h1,h2,h3,h4,h5,h6)")).toHaveCount(0);
 });

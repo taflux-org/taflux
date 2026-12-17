@@ -1,20 +1,15 @@
-import { resolve, join } from "node:path";
 import { execFile } from "node:child_process";
-import { promisify } from "node:util";
-import { mkdtemp, cp, rm, readFile } from "node:fs/promises";
+import { cp, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-
-import { generateDemo, removeDemo } from "../demo/generate.js";
-import type { Scenario } from "../demo/scenario.js";
-import { KGI_SCENARIO } from "../demo/fixture-ingenieurbuero.js";
-import {
-  DEFAULT_SINGLE_PERSON,
-  grossScenario,
-  type SinglePerson,
-} from "../demo/fixture-gross.js";
-import { excludeBundles, ExcludeBundlesError } from "../demo/exclude.js";
-import { readPersonIds } from "../demo/person-ids.js";
+import { join, resolve } from "node:path";
+import { promisify } from "node:util";
 import { isKnowledgePath } from "../bundle-registry.js";
+import { ExcludeBundlesError, excludeBundles } from "../demo/exclude.js";
+import { DEFAULT_SINGLE_PERSON, grossScenario, type SinglePerson } from "../demo/fixture-gross.js";
+import { KGI_SCENARIO } from "../demo/fixture-ingenieurbuero.js";
+import { generateDemo, removeDemo } from "../demo/generate.js";
+import { readPersonIds } from "../demo/person-ids.js";
+import type { Scenario } from "../demo/scenario.js";
 
 const run = promisify(execFile);
 
@@ -87,9 +82,7 @@ export async function main(argv: string[]): Promise<number> {
       const name = rest[++i] ?? "";
       const found = SCENARIOS[name];
       if (!found) {
-        process.stderr.write(
-          `unknown scenario "${name}"; known: ${Object.keys(SCENARIOS).join(", ")}\n`,
-        );
+        process.stderr.write(`unknown scenario "${name}"; known: ${Object.keys(SCENARIOS).join(", ")}\n`);
         return 2;
       }
       scenario = found;
@@ -107,7 +100,10 @@ export async function main(argv: string[]): Promise<number> {
       }
       size = v;
     } else if (a === "--exclude-bundles") {
-      exclude = (rest[++i] ?? "").split(",").map((p) => p.trim()).filter(Boolean);
+      exclude = (rest[++i] ?? "")
+        .split(",")
+        .map((p) => p.trim())
+        .filter(Boolean);
       if (exclude.length === 0) {
         process.stderr.write("--exclude-bundles needs one or more bundle paths\n");
         return 2;
@@ -200,8 +196,7 @@ export async function main(argv: string[]): Promise<number> {
     } finally {
       await rm(tmp, { recursive: true, force: true });
     }
-    if (!quiet)
-      process.stdout.write(`Wrote the demo tree (no .git) to ${root}\n`);
+    if (!quiet) process.stdout.write(`Wrote the demo tree (no .git) to ${root}\n`);
     return 0;
   }
   const result = await generateDemo(root, scenario);

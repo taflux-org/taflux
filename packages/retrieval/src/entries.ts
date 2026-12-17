@@ -15,10 +15,10 @@ import {
   edgesOfSection,
   headerOf,
   indexedApproval,
-  sectionFingerprint,
   listSections,
   reviewIntervalOf,
   sectionAdmittedTo,
+  sectionFingerprint,
   trustAdmitsCloud,
 } from "@taflux/knowledge-store";
 
@@ -57,18 +57,13 @@ export function entriesForNote(
       classification: "secret" as const,
       curation: "human_only" as const,
     };
-    const d = deriveSection(
-      state,
-      section.body,
-      reviewIntervalOf(state, note, vocab, fileType),
-    );
+    const d = deriveSection(state, section.body, reviewIntervalOf(state, note, vocab, fileType));
     // Quarantined sections (E5-a) get no row in any index, including the full
     // local index; `sectionAdmittedTo` refuses them without a space too.
     if (!sectionAdmittedTo(space, state, d)) continue;
     // Pending level proposals apply here, once, for every consumer of the row.
     const admission = admissionInputFor(state);
-    const classification = (admission.classification ??
-      "secret") as Classification;
+    const classification = (admission.classification ?? "secret") as Classification;
     const entry: IndexEntry = {
       file,
       section_id: section.id,
@@ -145,10 +140,7 @@ export function edgesForNote(
   /** The root of the file's bundle, for `/path.md#sec-…` links. */
   bundleRoot?: string,
 ): EdgeEntry[] {
-  return resolveEdges(
-    unresolvedEdgesForNote(file, doc, note, admitted, bundleRoot),
-    locate,
-  );
+  return resolveEdges(unresolvedEdgesForNote(file, doc, note, admitted, bundleRoot), locate);
 }
 
 /** The first step of `edgesForNote`: every edge, its far end not located. */
@@ -168,14 +160,7 @@ export function unresolvedEdgesForNote(
     // Quarantined sections emit no edges in any index, so their ids cannot
     // leak through `backlinks`.
     if (state?.quarantine !== undefined) continue;
-    for (const e of edgesOfSection(
-      doc,
-      state,
-      file,
-      section.id,
-      structural,
-      bundleRoot,
-    )) {
+    for (const e of edgesOfSection(doc, state, file, section.id, structural, bundleRoot)) {
       const edge: UnresolvedEdge = {
         src_file: file,
         src_id: section.id,
@@ -201,10 +186,7 @@ export function unresolvedEdgesForNote(
  * The second step of `edgesForNote`: each far end located (`locate`), an
  * edge whose far end is nowhere left out (dangling).
  */
-export function resolveEdges(
-  edges: readonly UnresolvedEdge[],
-  locate: (ref: Ref) => string | undefined,
-): EdgeEntry[] {
+export function resolveEdges(edges: readonly UnresolvedEdge[], locate: (ref: Ref) => string | undefined): EdgeEntry[] {
   const out: EdgeEntry[] = [];
   for (const e of edges) {
     const dst = e.ref.file || locate(e.ref);

@@ -10,8 +10,8 @@ import {
   rowsOf,
   unaddressedNotes,
 } from "../../src/lib/corpus.js";
-import { applyQuery, type Context, type ParsedQuery } from "../../src/lib/query.js";
 import { findTargets } from "../../src/lib/edges.js";
+import { applyQuery, type Context, type ParsedQuery } from "../../src/lib/query.js";
 
 /**
  * `find_sections` for the editor's tests that talk to a fake adapter
@@ -42,10 +42,7 @@ export function withFindSections(base: Adapter): Adapter {
   };
 }
 
-export async function referenceFind(
-  base: Adapter,
-  args: Record<string, unknown>,
-): Promise<ToolResult> {
+export async function referenceFind(base: Adapter, args: Record<string, unknown>): Promise<ToolResult> {
   const view = (args.view as Context | undefined) ?? "all";
   const offset = (args.offset as number | undefined) ?? 0;
   const limit = (args.limit as number | undefined) ?? 100;
@@ -75,17 +72,12 @@ export async function referenceFind(
     };
   }
   const since = args.since as string | undefined;
-  const queue =
-    view === "review"
-      ? (await loadReviewQueue(base, (since ?? "").slice(0, 10))).items
-      : [];
+  const queue = view === "review" ? (await loadReviewQueue(base, (since ?? "").slice(0, 10))).items : [];
   const asked = args.sections as { file: string; section_id: string }[] | undefined;
   const askedKeys = asked ? new Set(asked.map((x) => `${x.file}#${x.section_id}`)) : undefined;
-  const all = applyQuery(
-    view === "review" ? reviewRows(queue, corpus) : rowsOf(corpus),
-    parsed,
-    view,
-  ).filter((r) => !askedKeys || askedKeys.has(`${r.file}#${r.id}`));
+  const all = applyQuery(view === "review" ? reviewRows(queue, corpus) : rowsOf(corpus), parsed, view).filter(
+    (r) => !askedKeys || askedKeys.has(`${r.file}#${r.id}`),
+  );
   const rows = all.slice(offset, offset + limit);
   const briefs = precedenceBriefs(corpus);
   const precedence: Record<string, unknown> = {};
@@ -106,10 +98,7 @@ export async function referenceFind(
   };
 }
 
-export async function referenceOverview(
-  base: Adapter,
-  args: Record<string, unknown> = {},
-): Promise<ToolResult> {
+export async function referenceOverview(base: Adapter, args: Record<string, unknown> = {}): Promise<ToolResult> {
   const corpus = await loadCorpus(base);
   // The review counts as the editor made them from the whole list
   // (Schritt 10): its items, its held-back imports, its inbox.
@@ -150,15 +139,10 @@ export async function referenceOverview(
  * the edges and mentions over every note (`edgeBriefs`, `incomingMentions`,
  * `contradictedSectionIds`).
  */
-export async function referenceNoteContext(
-  base: Adapter,
-  args: Record<string, unknown>,
-): Promise<ToolResult> {
+export async function referenceNoteContext(base: Adapter, args: Record<string, unknown>): Promise<ToolResult> {
   const corpus = await loadCorpus(base);
   const id = args.section_id as string | undefined;
-  const file =
-    (args.file as string | undefined) ??
-    corpus.notes.find((n) => n.sections.some((x) => x.id === id))?.file;
+  const file = (args.file as string | undefined) ?? corpus.notes.find((n) => n.sections.some((x) => x.id === id))?.file;
   const n = corpus.notes.find((x) => x.file === file);
   if (!file || !n) {
     return {
@@ -190,9 +174,9 @@ export async function referenceNoteContext(
       mentions,
       contradicted: n.sections.filter((x) => contra.has(x.id)).map((x) => x.id),
       // This note's entries of the whole list, as the editor took them.
-      review: (
-        await loadReviewQueue(base, ((args.since as string | undefined) ?? "").slice(0, 10))
-      ).items.filter((i) => i.file === file),
+      review: (await loadReviewQueue(base, ((args.since as string | undefined) ?? "").slice(0, 10))).items.filter(
+        (i) => i.file === file,
+      ),
     },
   };
 }

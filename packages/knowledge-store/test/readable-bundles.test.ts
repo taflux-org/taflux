@@ -1,15 +1,15 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import {
-  BundleMap,
-  RoleRegistry,
-  personForActor,
-  readableBundlesFor,
-  type Person,
   type BundleInfo,
+  BundleMap,
   type IndexPort,
+  type Person,
+  personForActor,
   type QueryOptions,
   type ReadableBundles,
+  RoleRegistry,
+  readableBundlesFor,
 } from "../src/index.js";
 
 /**
@@ -48,14 +48,7 @@ const MAP = new BundleMap(
 describe("readableBundlesFor: the reader circle, per principal", () => {
   it.each([
     ["agent", ["bnd_bundles_foundation", "bnd_bundles_internal"]],
-    [
-      "human",
-      [
-        "bnd_bundles_foundation",
-        "bnd_bundles_internal",
-        "bnd_bundles_personal",
-      ],
-    ],
+    ["human", ["bnd_bundles_foundation", "bnd_bundles_internal", "bnd_bundles_personal"]],
     // `everyone` means everyone who asks (ADR 0011); a name without groups
     // reads exactly what is for `everyone`.
     ["someone-else", ["bnd_bundles_foundation"]],
@@ -83,14 +76,12 @@ describe("readableBundlesFor: the reader circle, per principal", () => {
         {
           path: "elsewhere/internal",
           bundle_id: "bnd_bundles_internal",
-                readers: ["team"],
+          readers: ["team"],
         },
       ],
       ROLES,
     );
-    expect(readableBundlesFor(moved, "agent").ids).toEqual([
-      "bnd_bundles_internal",
-    ]);
+    expect(readableBundlesFor(moved, "agent").ids).toEqual(["bnd_bundles_internal"]);
   });
 
   it("is frozen, so a caller cannot widen it after the fact", () => {
@@ -133,9 +124,7 @@ describe("persons (ADR 0011): the reader circle by a person's groups", () => {
     // move from membership to a person's groups changed nothing for the
     // actors.
     expect(personForActor("agent", ROLES).groups).toEqual(["everyone", "team"]);
-    expect(readableBundlesFor(MAP, personForActor("human", ROLES)).ids).toEqual(
-      readableBundlesFor(MAP, "human").ids,
-    );
+    expect(readableBundlesFor(MAP, personForActor("human", ROLES)).ids).toEqual(readableBundlesFor(MAP, "human").ids);
   });
 
   it.each([
@@ -143,11 +132,7 @@ describe("persons (ADR 0011): the reader circle by a person's groups", () => {
     [
       "in team and menschen",
       ["team", "menschen"],
-      [
-        "bnd_bundles_foundation",
-        "bnd_bundles_internal",
-        "bnd_bundles_personal",
-      ],
+      ["bnd_bundles_foundation", "bnd_bundles_internal", "bnd_bundles_personal"],
     ],
     // `everyone` is not among anyone's groups from the IdP; it counts anyway.
     ["in no group", [], ["bnd_bundles_foundation"]],
@@ -160,9 +145,7 @@ describe("persons (ADR 0011): the reader circle by a person's groups", () => {
   it("does not ask schema/roles.md who is in a group: the token says it", () => {
     // `menschen` lists only `human` in roles.md; a signed-in person who names
     // the group reads `personal` all the same.
-    expect(
-      readableBundlesFor(MAP, person("andrea", ["menschen"])).ids,
-    ).toContain("bnd_bundles_personal");
+    expect(readableBundlesFor(MAP, person("andrea", ["menschen"])).ids).toContain("bnd_bundles_personal");
   });
 });
 
@@ -194,9 +177,7 @@ describe("reader circles compared by group name, with sign-in (ADR 0011, point 9
     // everything through with sign-in.
     expect(SIGNED_IN.covers(of("c"), of("a"))).toBe(false);
     expect(SIGNED_IN.covers(["projekt-d"], ["projekt-c"])).toBe(false);
-    expect(SIGNED_IN.uncovered(["projekt-d"], ["projekt-c"])).toEqual([
-      "projekt-c",
-    ]);
+    expect(SIGNED_IN.uncovered(["projekt-d"], ["projekt-c"])).toEqual(["projekt-c"]);
   });
 
   it("without sign-in, groups with members still compare by members", () => {

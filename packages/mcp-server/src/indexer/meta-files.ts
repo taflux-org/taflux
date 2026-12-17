@@ -1,10 +1,10 @@
 import {
-  MANIFEST_FILENAME,
-  REPO_CONFIG_PATH,
-  TRUST_SPACES_PATH,
-  parseRepoConfig,
-  serializeRepoConfig,
   type FileSystemPort,
+  MANIFEST_FILENAME,
+  parseRepoConfig,
+  REPO_CONFIG_PATH,
+  serializeRepoConfig,
+  TRUST_SPACES_PATH,
 } from "@taflux/knowledge-store";
 
 import { SCHEMA_ROLES_PATH } from "../bundle-registry.js";
@@ -31,9 +31,7 @@ import { SCHEMA_VOCAB_PATH } from "../operations/write-path.js";
  * (docs/entwurf/meilenstein-5.md#tfx-f2b74b4); manifests name bundles and groups, no
  * content.
  */
-export async function metaFilesOf(
-  tree: FileSystemPort,
-): Promise<{ path: string; content: string }[]> {
+export async function metaFilesOf(tree: FileSystemPort): Promise<{ path: string; content: string }[]> {
   const out: { path: string; content: string }[] = [];
   for (const path of [SCHEMA_VOCAB_PATH, TRUST_SPACES_PATH, SCHEMA_ROLES_PATH]) {
     const content = await tree.readFile(path);
@@ -52,9 +50,7 @@ export async function metaFilesOf(
   out.push({
     path: REPO_CONFIG_PATH,
     content: serializeRepoConfig({
-      ...(repo.quarantine_expiry_days !== undefined
-        ? { quarantine_expiry_days: repo.quarantine_expiry_days }
-        : {}),
+      ...(repo.quarantine_expiry_days !== undefined ? { quarantine_expiry_days: repo.quarantine_expiry_days } : {}),
       ...(repo.quarantine_quota_per_client !== undefined
         ? { quarantine_quota_per_client: repo.quarantine_quota_per_client }
         : {}),
@@ -81,15 +77,11 @@ export class MetaFileSystem implements FileSystemPort {
   }
 
   async writeFile(relPath: string, _content?: string): Promise<void> {
-    throw new Error(
-      `${relPath}: this endpoint reads metadata from its database and writes no file there`,
-    );
+    throw new Error(`${relPath}: this endpoint reads metadata from its database and writes no file there`);
   }
 
   async listFiles(globOrDir: string): Promise<string[]> {
     const dir = globOrDir.replace(/^\.\/?/, "").replace(/\/$/, "");
-    return [...this.files.keys()]
-      .filter((p) => dir === "" || dir === "." || p.startsWith(`${dir}/`))
-      .sort();
+    return [...this.files.keys()].filter((p) => dir === "" || dir === "." || p.startsWith(`${dir}/`)).sort();
   }
 }

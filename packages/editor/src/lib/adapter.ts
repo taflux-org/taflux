@@ -16,10 +16,7 @@ export interface ToolResult {
   isError?: boolean;
 }
 
-export type CallTool = (
-  name: string,
-  args: Record<string, unknown>,
-) => Promise<ToolResult>;
+export type CallTool = (name: string, args: Record<string, unknown>) => Promise<ToolResult>;
 
 /** A thrown value as display text. */
 /**
@@ -27,8 +24,7 @@ export type CallTool = (
  * (`reasons.ts` in the knowledge store). Branch on this, never on the text.
  */
 export function errorReason(res: ToolResult): string | undefined {
-  const error = res.structuredContent?.error as
-    { reason?: string } | undefined;
+  const error = res.structuredContent?.error as { reason?: string } | undefined;
   return error?.reason;
 }
 
@@ -335,8 +331,7 @@ export interface ReviewItem {
   proposed_changes?: SectionState["proposed_changes"];
   reason: string;
   /** `reason` as an identifier; absent from servers older than this editor. */
-  reason_code?:
-    "proposal" | "import" | "outdated" | "pending_edges" | "never" | "reopened";
+  reason_code?: "proposal" | "import" | "outdated" | "pending_edges" | "never" | "reopened";
 }
 
 export interface ReviewQueueView {

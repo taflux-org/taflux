@@ -1,25 +1,25 @@
 import {
-  REPO_CONFIG_PATH,
-  normalizeBundlePath,
-  parseRef,
-  parseRepoConfig,
-  personForActor,
+  type Actor,
   type BundleInfo,
   type BundleMap,
   type CallInput,
   type FileSystemPort,
+  normalizeBundlePath,
   type Person,
   type PolicyBundle,
   type PolicyTarget,
-  type Actor,
+  parseRef,
+  parseRepoConfig,
+  personForActor,
+  REPO_CONFIG_PATH,
 } from "@taflux/knowledge-store";
 
 import { loadBundleMap } from "./bundle-registry.js";
 import { bundlesNamed, roleRuleOf } from "./roles.js";
 import {
+  type EndpointShape,
   policyCapability,
   policyEndpoint,
-  type EndpointShape,
   type ReaderCircle,
   type ToolCapability,
 } from "./tool-registry.js";
@@ -54,18 +54,12 @@ export function policyBundle(map: BundleMap, b: BundleInfo): PolicyBundle {
  * cannot be placed (a dangling reference, a folder about to be created) is
  * left to the tool, which has its own, more precise refusal.
  */
-export function readTargets(
-  map: BundleMap,
-  rule: ReaderCircle,
-  args: Record<string, unknown>,
-): PolicyTarget[] {
+export function readTargets(map: BundleMap, rule: ReaderCircle, args: Record<string, unknown>): PolicyTarget[] {
   const out: PolicyTarget[] = [];
   const selfFile = typeof args.file === "string" ? args.file : "";
   for (const { name, kind } of rule.args) {
     const raw = args[name];
-    const values = (Array.isArray(raw) ? raw : [raw]).filter(
-      (v): v is string => typeof v === "string" && v !== "",
-    );
+    const values = (Array.isArray(raw) ? raw : [raw]).filter((v): v is string => typeof v === "string" && v !== "");
     for (const value of values) {
       let b: BundleInfo | undefined;
       if (kind === "file") {
@@ -74,17 +68,9 @@ export function readTargets(
         const folder = normalizeBundlePath(value);
         b = map.byPath(folder) ?? map.bundleOf(`${folder}/_`);
       } else {
-        const ref = parseRef(
-          value,
-          selfFile,
-          map.bundlePathOf(selfFile) ?? undefined,
-        );
+        const ref = parseRef(value, selfFile, map.bundlePathOf(selfFile) ?? undefined);
         if (!ref) continue;
-        b = ref.bundleId
-          ? map.byId(ref.bundleId)
-          : ref.file
-            ? map.bundleOf(ref.file)
-            : undefined;
+        b = ref.bundleId ? map.byId(ref.bundleId) : ref.file ? map.bundleOf(ref.file) : undefined;
       }
       if (b) out.push({ input: name, value, bundle: policyBundle(map, b) });
     }
@@ -93,15 +79,10 @@ export function readTargets(
 }
 
 /** Whether any input the rule names is given (else nothing to read). */
-function addressed(
-  rule: ReaderCircle | undefined,
-  args: Record<string, unknown>,
-): boolean {
+function addressed(rule: ReaderCircle | undefined, args: Record<string, unknown>): boolean {
   return (rule?.args ?? []).some(({ name }) => {
     const raw = args[name];
-    return Array.isArray(raw)
-      ? raw.length > 0
-      : typeof raw === "string" && raw !== "";
+    return Array.isArray(raw) ? raw.length > 0 : typeof raw === "string" && raw !== "";
   });
 }
 
@@ -115,9 +96,7 @@ export async function callInputFor(
 ): Promise<CallInput> {
   const rule = roleRuleOf(capability.name);
   const person = who.person;
-  const needsMap =
-    addressed(capability.readerCircle, args) ||
-    (person !== undefined && rule?.need === "bundle");
+  const needsMap = addressed(capability.readerCircle, args) || (person !== undefined && rule?.need === "bundle");
   // Nothing addressed and no role to place: the manifests are not read, so a
   // tool that repairs a broken tree still reaches its own refusal.
   const map = needsMap ? await loadBundleMap(fs) : undefined;
@@ -130,9 +109,7 @@ export async function callInputFor(
   // groups from schema/roles.md, as `readableBundlesFor` takes them. Without
   // a map nothing is to be read, and the groups do not matter.
   const asker = person ?? (map ? personForActor(who.actor, map.roles) : null);
-  const reader = asker
-    ? { id: asker.id, groups: [...asker.groups] }
-    : { id: who.actor, groups: [] };
+  const reader = asker ? { id: asker.id, groups: [...asker.groups] } : { id: who.actor, groups: [] };
 
   let acts_in: PolicyTarget[] = [];
   let admins: string[] = [];
@@ -144,9 +121,7 @@ export async function callInputFor(
     }));
   }
   if (person && rule?.need === "admin") {
-    admins = [
-      ...(parseRepoConfig(await fs.readFile(REPO_CONFIG_PATH)).admins ?? []),
-    ];
+    admins = [...(parseRepoConfig(await fs.readFile(REPO_CONFIG_PATH)).admins ?? [])];
   }
 
   return {
@@ -161,12 +136,8 @@ export async function callInputFor(
                 ? {
                     need: "bundle" as const,
                     role: rule.role,
-                    ...(rule.confirmFlag && args[rule.confirmFlag] === true
-                      ? { confirming: true }
-                      : {}),
-                    ...(rule.confirmArgs
-                      ? { confirm_inputs: [...rule.confirmArgs] }
-                      : {}),
+                    ...(rule.confirmFlag && args[rule.confirmFlag] === true ? { confirming: true } : {}),
+                    ...(rule.confirmArgs ? { confirm_inputs: [...rule.confirmArgs] } : {}),
                   }
                 : rule,
           }
@@ -175,9 +146,7 @@ export async function callInputFor(
     subject: {
       endpoint: policyEndpoint(shape),
       reader,
-      ...(person
-        ? { person: { id: person.id, groups: [...person.groups] } }
-        : {}),
+      ...(person ? { person: { id: person.id, groups: [...person.groups] } } : {}),
     },
     resource: {
       reads,

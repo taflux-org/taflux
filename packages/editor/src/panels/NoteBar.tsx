@@ -1,4 +1,4 @@
-import type { ReactNode, JSX } from "react";
+import type { JSX, ReactNode } from "react";
 
 /**
  * The one line that stays while a note is read (variant E): the link back, the
@@ -51,20 +51,11 @@ export interface NoteBarProps {
 export function NoteBar(props: NoteBarProps): JSX.Element {
   return (
     <div className={props.side ? "notebar has-side" : "notebar"}>
-      <div
-        className={props.backLabel || props.home ? "nb-in" : "nb-in no-back"}
-      >
-        {!(props.backLabel && props.onBack) && props.home && (
-          <div className="nb-back nb-home">{props.home}</div>
-        )}
+      <div className={props.backLabel || props.home ? "nb-in" : "nb-in no-back"}>
+        {!(props.backLabel && props.onBack) && props.home && <div className="nb-back nb-home">{props.home}</div>}
         {props.backLabel && props.onBack && (
           <nav className="nb-back" aria-label={props.backNavLabel}>
-            <button
-              type="button"
-              className="linkish backlink"
-              onClick={props.onBack}
-              title={props.backLabel}
-            >
+            <button type="button" className="linkish backlink" onClick={props.onBack} title={props.backLabel}>
               <span aria-hidden="true">← </span>
               <span className="nb-label">{props.backLabel}</span>
             </button>

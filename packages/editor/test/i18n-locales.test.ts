@@ -1,8 +1,8 @@
-import { describe, it, expect, afterEach } from "vitest";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { checkLocales, render, OUTPUT } from "../scripts/gen-i18n-types.mjs";
+import { afterEach, describe, expect, it } from "vitest";
+import { checkLocales, OUTPUT, render } from "../scripts/gen-i18n-types.mjs";
 
 /**
  * The locale files are checked by the same code that `typecheck` and `test`
@@ -13,8 +13,7 @@ import { checkLocales, render, OUTPUT } from "../scripts/gen-i18n-types.mjs";
 
 const dirs: string[] = [];
 afterEach(() => {
-  for (const d of dirs.splice(0))
-    fs.rmSync(d, { recursive: true, force: true });
+  for (const d of dirs.splice(0)) fs.rmSync(d, { recursive: true, force: true });
 });
 
 function fixture(files: Record<string, unknown>): string {
@@ -50,10 +49,7 @@ describe("the locale check refuses", () => {
       "en-US": EN,
       "de-CH": { "a.param": "«{term}»", "a.plural": EN["a.plural"], "a.x": "" },
     });
-    expect(checkLocales(dir).problems).toEqual([
-      "de-CH: missing a.plain",
-      "de-CH: a.x is not in en-US",
-    ]);
+    expect(checkLocales(dir).problems).toEqual(["de-CH: missing a.plain", "de-CH: a.x is not in en-US"]);
   });
 
   it("a renamed, missing or extra placeholder", () => {
@@ -61,9 +57,7 @@ describe("the locale check refuses", () => {
       "en-US": EN,
       "de-CH": { ...EN, "a.param": "«{name}» kuratieren" },
     });
-    expect(checkLocales(dir).problems).toEqual([
-      "de-CH: a.param has placeholders {name}, en-US has {term}",
-    ]);
+    expect(checkLocales(dir).problems).toEqual(["de-CH: a.param has placeholders {name}, en-US has {term}"]);
   });
 
   it("a plural in one language that is a plain string in another", () => {
@@ -71,9 +65,7 @@ describe("the locale check refuses", () => {
       "en-US": EN,
       "de-CH": { ...EN, "a.plural": "{count} Abschnitt(e)" },
     });
-    expect(checkLocales(dir).problems).toEqual([
-      "de-CH: a.plural must be a plural object, as in en-US",
-    ]);
+    expect(checkLocales(dir).problems).toEqual(["de-CH: a.plural must be a plural object, as in en-US"]);
   });
 
   it("a plural category the locale does not have, and a missing one or other", () => {
@@ -105,15 +97,11 @@ describe("the locale check refuses", () => {
       "en-US": EN,
       "de-CH": { ...EN, "a.param": "«{term}» {kuratieren" },
     });
-    expect(checkLocales(dir).problems).toEqual([
-      'de-CH: a.param: stray brace in "«{term}» {kuratieren"',
-    ]);
+    expect(checkLocales(dir).problems).toEqual(['de-CH: a.param: stray brace in "«{term}» {kuratieren"']);
   });
 
   it("anything but a string or a plural object", () => {
     const dir = fixture({ "en-US": { ...EN, "a.fn": ["x"] } });
-    expect(checkLocales(dir).problems).toEqual([
-      "en-US: a.fn: must be a string or a plural object",
-    ]);
+    expect(checkLocales(dir).problems).toEqual(["en-US: a.fn: must be a string or a plural object"]);
   });
 });

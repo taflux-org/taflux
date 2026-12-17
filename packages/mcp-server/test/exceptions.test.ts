@@ -1,14 +1,13 @@
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Person } from "@taflux/knowledge-store";
-
-import { connectAs, copyKgiRepo, KGI_ALL } from "./helpers.js";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
 import { BundleFileSystem } from "../src/fs-adapter.js";
 import { SystemGit } from "../src/git-adapter.js";
 import { resolveContradictionOp } from "../src/operations/contradictions.js";
-import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
+import { connectAs, copyKgiRepo, KGI_ALL } from "./helpers.js";
 
 /**
  * An exception across bundles with request and approval (ADR 0047;
@@ -217,9 +216,9 @@ describe("request_exception: the project asks, and writes only its own file (ADR
     expect(reason(await call("human", sandra, "request_exception", { ...args, note: "  " }))).toBe(
       "exception_note_required",
     );
-    expect(
-      reason(await call("human", sandra, "request_exception", { ...args, target: `${PROJEKT_B}:${S2.id}` })),
-    ).toBe("exception_same_bundle");
+    expect(reason(await call("human", sandra, "request_exception", { ...args, target: `${PROJEKT_B}:${S2.id}` }))).toBe(
+      "exception_same_bundle",
+    );
     // Thomas reads nothing of Projekt B: refused before the tool runs.
     expect((await call("human", thomas, "request_exception", args)).isError).toBe(true);
     // No endpoint runs without a person (ADR 0051).
@@ -320,9 +319,7 @@ describe("list_exception_requests: the one section, to whoever may decide (ADR 0
     const dirAudit = join(root, ".taflux", "audit");
     const lines = (
       await Promise.all(
-        (await readdir(dirAudit))
-          .filter((f) => f.endsWith(".jsonl"))
-          .map((f) => readFile(join(dirAudit, f), "utf8")),
+        (await readdir(dirAudit)).filter((f) => f.endsWith(".jsonl")).map((f) => readFile(join(dirAudit, f), "utf8")),
       )
     )
       .join("\n")
@@ -338,9 +335,7 @@ describe("list_exception_requests: the one section, to whoever may decide (ADR 0
       const dirAudit = join(root, ".taflux", "audit");
       return (
         await Promise.all(
-          (await readdir(dirAudit))
-            .filter((f) => f.endsWith(".jsonl"))
-            .map((f) => readFile(join(dirAudit, f), "utf8")),
+          (await readdir(dirAudit)).filter((f) => f.endsWith(".jsonl")).map((f) => readFile(join(dirAudit, f), "utf8")),
         )
       )
         .join("\n")
@@ -391,9 +386,7 @@ describe("decide_exception: approval for exactly the texts seen (ADR 0047, point
     const line = await exceptionLine(S.file, `${BRANDSCHUTZ}:${T.id}`);
     expect(line).toMatch(/approved: \{ by: human:thomas\.wyss, at: [^,]+, s: "sha256:/);
     // Only the edge's line differs (and the file's `generated`).
-    const changed = (await text(S.file))
-      .split("\n")
-      .filter((l, i) => l !== before.split("\n")[i]);
+    const changed = (await text(S.file)).split("\n").filter((l, i) => l !== before.split("\n")[i]);
     expect(changed.every((l) => l.includes("approved:") || l.startsWith("generated:"))).toBe(true);
     expect(await text(T.file)).toBe(tBefore);
     const after = (await requests(thomas)).items[0]!;
@@ -683,8 +676,7 @@ describe("four eyes and the way over resolve_contradiction (ADR 0047, points 7 a
         return { isError: true, structuredContent: { error: { reason } } };
       }
     };
-    const exceptionAtU = async () =>
-      (await text(U.file)).split("\n").find((l) => l.includes("type: ausnahme_von"));
+    const exceptionAtU = async () => (await text(U.file)).split("\n").find((l) => l.includes("type: ausnahme_von"));
     const before = await text(U.file);
 
     okOf(await call("human", petra, "set_bundle_roles", { bundle: "brandschutz", four_eyes: true }));
@@ -711,9 +703,7 @@ describe("no input schema carries an approval: the server writes it alone", () =
         for (const t of tools) {
           // Enum values «approve»/«reject» of decide_exception are a
           // decision, not an entry; no field may carry an entry.
-          expect(JSON.stringify(t.inputSchema), t.name).not.toMatch(
-            /"(approval|requested|approved|rejected)"/,
-          );
+          expect(JSON.stringify(t.inputSchema), t.name).not.toMatch(/"(approval|requested|approved|rejected)"/);
         }
       } finally {
         await c.close();

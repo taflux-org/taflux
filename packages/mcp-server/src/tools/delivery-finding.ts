@@ -1,15 +1,6 @@
-import {
-  type ModelDisclosure,
-  isFilteringSpace,
-  modelDisclosureFor,
-} from "@taflux/knowledge-store";
+import { isFilteringSpace, type ModelDisclosure, modelDisclosureFor } from "@taflux/knowledge-store";
+import { type DeliveryRecord, type ModelFinding, modelFinding, newDeliveryId } from "../delivery.js";
 import { PROFILES } from "../tool-registry.js";
-import {
-  modelFinding,
-  newDeliveryId,
-  type DeliveryRecord,
-  type ModelFinding,
-} from "../delivery.js";
 import type { ToolContext } from "./context.js";
 
 /**
@@ -41,14 +32,10 @@ export async function deliveryFinding(
     space: ctx.trustSpace?.name ?? "(unresolved)",
     profile: ctx.profile?.name ?? PROFILES.read_write.name,
     reason: "confidentiality",
-    count: ctx.spaces
-      ? await ctx.spaces.withheldFor(query, limit, deliveryId)
-      : { withheld: 0, checked: false },
+    count: ctx.spaces ? await ctx.spaces.withheldFor(query, limit, deliveryId) : { withheld: 0, checked: false },
     // Only in strict mode. Permissive drops nothing but `blocked`, which is
     // invisible in every mode and therefore never reported.
-    ...(mode === "strict" && ctx.spaces
-      ? { trust: await ctx.spaces.trustWithheldFor(query, limit, deliveryId) }
-      : {}),
+    ...(mode === "strict" && ctx.spaces ? { trust: await ctx.spaces.trustWithheldFor(query, limit, deliveryId) } : {}),
     at: new Date().toISOString(),
   };
   ctx.deliveries?.record(record);

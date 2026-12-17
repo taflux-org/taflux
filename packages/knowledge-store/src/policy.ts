@@ -176,11 +176,7 @@ export type Decision =
     };
 
 const ALLOW: Decision = { allow: true };
-const deny = (
-  reason: string,
-  params: Record<string, string> = {},
-  detail?: string,
-): Decision => ({
+const deny = (reason: string, params: Record<string, string> = {}, detail?: string): Decision => ({
   allow: false,
   reason,
   params,
@@ -229,8 +225,7 @@ export function authorize(input: PolicyInput): Decision {
 function offer(input: OfferInput): Decision {
   const t = input.action.capability;
   const e = input.subject.endpoint;
-  const no = (why: string) =>
-    deny("tool_not_offered", { tool: input.action.tool }, why);
+  const no = (why: string) => deny("tool_not_offered", { tool: input.action.tool }, why);
   if (t.human_only && e.actor !== "human") return no("people only");
   const channel = e.actor === "human" ? "app" : "model";
   if (t.visibility === "app" && channel !== "app") return no("app only");
@@ -252,11 +247,7 @@ function offer(input: OfferInput): Decision {
   if (filtering) {
     // Anything but an explicit entry counts as "no" (fail-closed, also for
     // a capability written before the field existed).
-    if (
-      t.in_filtering !== "both" &&
-      t.in_filtering !== "read_write" &&
-      t.in_filtering !== "only"
-    ) {
+    if (t.in_filtering !== "both" && t.in_filtering !== "read_write" && t.in_filtering !== "only") {
       return no("not offered in a filtering space");
     }
     if (t.in_filtering === "read_write" && e.profile === "write_only") {
@@ -303,9 +294,7 @@ function call(input: CallInput): Decision {
   if (!rule) return deny("role_missing_admin");
   if (rule.need === "none") return ALLOW;
   if (rule.need === "admin") {
-    return inGroups(input.resource.admins, person)
-      ? ALLOW
-      : deny("role_missing_admin");
+    return inGroups(input.resource.admins, person) ? ALLOW : deny("role_missing_admin");
   }
   // A repository without bundles has no roles to give (development, tests).
   if (!input.resource.bundles_exist) return ALLOW;
@@ -361,9 +350,7 @@ function lackingRole(
       if (!has(b, "maintainer")) return "maintainer";
       return has(b, "confirmer") ? undefined : "confirmer";
     case "either":
-      return has(b, "maintainer") || has(b, "confirmer")
-        ? undefined
-        : "maintainer";
+      return has(b, "maintainer") || has(b, "confirmer") ? undefined : "maintainer";
   }
 }
 

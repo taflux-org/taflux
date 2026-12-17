@@ -1,14 +1,8 @@
-import { describe, it, expect, afterEach } from "vitest";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-
-import { makeBundle, type Bundle } from "./helpers.js";
-import {
-  FileAuditLog,
-  auditPathFor,
-  AUDIT_DIR,
-  type AuditEntry,
-} from "../src/audit.js";
+import { afterEach, describe, expect, it } from "vitest";
+import { AUDIT_DIR, type AuditEntry, auditPathFor, FileAuditLog } from "../src/audit.js";
+import { type Bundle, makeBundle } from "./helpers.js";
 
 /**
  * The audit log (Milestone 4b, point 9): recorded at L3 whatever the model was
@@ -32,10 +26,7 @@ const line = (over: Partial<AuditEntry> = {}): AuditEntry =>
     ...over,
   }) as AuditEntry;
 
-async function readLog(
-  root: string,
-  iso = "2026-05-01T09:00:00Z",
-): Promise<Record<string, unknown>[]> {
+async function readLog(root: string, iso = "2026-05-01T09:00:00Z"): Promise<Record<string, unknown>[]> {
   const text = await readFile(auditPathFor(root, iso), "utf8");
   return text
     .trim()
@@ -115,9 +106,7 @@ describe("the log is operations, not knowledge", () => {
   it("lands under .taflux/, which is outside any knowledge path", async () => {
     bundle = await makeBundle();
     await new FileAuditLog(bundle.root).append(line());
-    expect(auditPathFor(bundle.root, "2026-05-01T09:00:00Z")).toContain(
-      AUDIT_DIR,
-    );
+    expect(auditPathFor(bundle.root, "2026-05-01T09:00:00Z")).toContain(AUDIT_DIR);
     // Not a note, not a schema, not a bundle root: nothing indexes it.
     expect(AUDIT_DIR.startsWith(".")).toBe(true);
   });

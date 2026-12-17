@@ -1,14 +1,13 @@
-import { describe, it, expect, beforeEach, afterEach, inject } from "vitest";
 import { DEFAULT_SPACE_NAME, type FileSystemPort } from "@taflux/knowledge-store";
-
-import { confirmedBy, makeBundle, noteText, connectAs, type Bundle } from "./helpers.js";
+import { afterEach, beforeEach, describe, expect, inject, it } from "vitest";
 import { CatalogDirectory, type Directory } from "../src/directory.js";
-import { SystemGit } from "../src/git-adapter.js";
 import { BundleFileSystem } from "../src/fs-adapter.js";
-import { listQuarantineOp } from "../src/operations/quarantine-list.js";
-import { enumerateQuarantined } from "../src/operations/create-section.js";
-import { listReviewQueueOp } from "../src/operations/review-queue.js";
+import { SystemGit } from "../src/git-adapter.js";
 import { testIndexHarness } from "../src/indexer/test-harness.js";
+import { enumerateQuarantined } from "../src/operations/create-section.js";
+import { listQuarantineOp } from "../src/operations/quarantine-list.js";
+import { listReviewQueueOp } from "../src/operations/review-queue.js";
+import { type Bundle, confirmedBy, connectAs, makeBundle, noteText } from "./helpers.js";
 
 /**
  * The server's workflows read the files the directory names (Teil C,
@@ -102,9 +101,7 @@ describe("the directory narrows what a workflow reads", () => {
       await bundle.git(["commit", "-q", "-m", "removed by hand"]);
 
       const fs = new BundleFileSystem(bundle.root);
-      expect(
-        (await listQuarantineOp(fs, {}, dir)).items.map((i) => i.file),
-      ).toEqual(["inbox/b.md", "inbox/c.md"]);
+      expect((await listQuarantineOp(fs, {}, dir)).items.map((i) => i.file)).toEqual(["inbox/b.md", "inbox/c.md"]);
       // The quota per sender counts only that sender, exactly.
       expect(
         (await enumerateQuarantined(fs, { directory: dir, by: "portal" }))
@@ -195,10 +192,7 @@ describe("term counts come from the directory, exactly", () => {
       // A note changed by hand, not announced: the directory is behind.
       const { readFile, writeFile } = await import("node:fs/promises");
       const target = join(root, "vorlagen/plankopf.md");
-      await writeFile(
-        target,
-        (await readFile(target, "utf8")).replace(/^type: .*$/m, "type: rule"),
-      );
+      await writeFile(target, (await readFile(target, "utf8")).replace(/^type: .*$/m, "type: rule"));
       git("commit", "-qam", "by hand");
       const after = counts(await listVocabularyOp(fs));
       expect(after).not.toEqual(all);
@@ -244,12 +238,9 @@ describe("Schritt 7, part 2: the other workflows read what the directory names, 
     const author = { name: "t", email: "t@t" };
 
     // Brute force: every file, parsed.
-    const allFiles = async () =>
-      (await plain.listFiles(".")).filter((p) => p.endsWith(".md")).sort();
+    const allFiles = async () => (await plain.listFiles(".")).filter((p) => p.endsWith(".md")).sort();
     const idsOf = async (p: string) =>
-      ks
-        .listSections(ks.parseDocument((await plain.readFile(p)) ?? ""))
-        .flatMap((s) => (s.id ? [s.id] : []));
+      ks.listSections(ks.parseDocument((await plain.readFile(p)) ?? "")).flatMap((s) => (s.id ? [s.id] : []));
     // Every section id → the files that point at it, in one pass.
     const pointing = async () => {
       const out = new Map<string, Set<string>>();
@@ -320,8 +311,7 @@ describe("Schritt 7, part 2: the other workflows read what the directory names, 
       const firstId = (await idsOf("vorlagen/plankopf.md"))[0]!;
       await writeFile(
         target,
-        text.replace(/^tags: \[/m, "tags: [vonhand, ") +
-          `\n## Von Hand {#sec-abc999}\n\nSiehe [oben](#${firstId}).\n`,
+        `${text.replace(/^tags: \[/m, "tags: [vonhand, ")}\n## Von Hand {#sec-abc999}\n\nSiehe [oben](#${firstId}).\n`,
       );
       git("commit", "-qam", "by hand");
       await check();

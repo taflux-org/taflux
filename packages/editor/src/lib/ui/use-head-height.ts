@@ -1,4 +1,4 @@
-import { useEffect, type RefObject } from "react";
+import { type RefObject, useEffect } from "react";
 
 /**
  * Hands the height of a note page's sticky head to CSS, as `--head-h` on
@@ -11,21 +11,14 @@ import { useEffect, type RefObject } from "react";
  * the outline starts level with the note, and a jump lands just below the
  * head (`scroll-margin-top`), whatever the head holds.
  */
-export function useHeadHeight(
-  head: RefObject<HTMLElement | null>,
-  active: boolean,
-  resetKey?: unknown,
-): void {
+export function useHeadHeight(head: RefObject<HTMLElement | null>, active: boolean, resetKey?: unknown): void {
   // biome-ignore lint/correctness/useExhaustiveDependencies: `resetKey` is the trigger: the caller passes the note, and another note may have a head of another height.
   useEffect(() => {
     const el = head.current;
     const scroller = el?.parentElement;
     if (!active || !el || !scroller) return;
     const apply = (): void => {
-      scroller.style.setProperty(
-        "--head-h",
-        `${Math.round(el.getBoundingClientRect().height)}px`,
-      );
+      scroller.style.setProperty("--head-h", `${Math.round(el.getBoundingClientRect().height)}px`);
     };
     apply();
     if (typeof ResizeObserver === "undefined") return;

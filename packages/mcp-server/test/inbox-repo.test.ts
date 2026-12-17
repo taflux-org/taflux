@@ -1,28 +1,20 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
-import {
-  mkdtemp,
-  rm,
-  writeFile,
-  chmod,
-  mkdir,
-  readFile,
-} from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import type { Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-
-import { makeBundle, AUTH_OVERVIEW, type Bundle, actorAsPerson, STARTER } from "./helpers.js";
-import { buildServer } from "../src/server.js";
-import { createHttpApp } from "../src/http.js";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { BundleFileSystem } from "../src/fs-adapter.js";
 import { SystemGit } from "../src/git-adapter.js";
-import { InboxTakeover, takeoverTrailer } from "../src/inbox/takeover.js";
+import { createHttpApp } from "../src/http.js";
 import { InboxRemover } from "../src/inbox/remover.js";
+import { InboxTakeover, takeoverTrailer } from "../src/inbox/takeover.js";
+import { buildServer } from "../src/server.js";
+import { AUTH_OVERVIEW, actorAsPerson, type Bundle, makeBundle, STARTER } from "./helpers.js";
 
 const run = promisify(execFile);
 
@@ -99,10 +91,7 @@ interface CreateOut {
   };
 }
 
-async function create(
-  client: Client,
-  args: Record<string, unknown>,
-): Promise<CreateOut> {
+async function create(client: Client, args: Record<string, unknown>): Promise<CreateOut> {
   return (await client.callTool({
     name: "create_section",
     arguments: {
@@ -157,9 +146,7 @@ describe("the cloud endpoint writes into its inbox repository", () => {
       const md = await readFile(join(inboxDir, file), "utf8");
       expect(md).toContain("quarantine");
       expect(md).toContain("by: cloud");
-      expect(await git(inboxDir, ["log", "--oneline"])).toContain(
-        "create_section",
-      );
+      expect(await git(inboxDir, ["log", "--oneline"])).toContain("create_section");
       expect(existsSync(join(bundle.root, file))).toBe(false);
       expect(await bundle.git(["rev-parse", "HEAD"])).toBe(before);
 
@@ -209,9 +196,7 @@ describe("the editor backend takes files over", () => {
     expect(md).toContain("by: cloud");
     expect(md).toContain("Was die öffentliche KI gefunden hat.");
     const blob = (await git(inboxDir, ["rev-parse", `HEAD:${file}`])).trim();
-    expect(await bundle.git(["log", "-1", "--format=%B"])).toContain(
-      takeoverTrailer("cloud", file, blob),
-    );
+    expect(await bundle.git(["log", "-1", "--format=%B"])).toContain(takeoverTrailer("cloud", file, blob));
     // Once only.
     expect(await t.once()).toEqual([]);
   });
@@ -250,15 +235,7 @@ Inhalt.
 `,
     );
     await git(inboxDir, ["add", "-A"]);
-    await git(inboxDir, [
-      "-c",
-      "user.name=x",
-      "-c",
-      "user.email=x@x",
-      "commit",
-      "-qm",
-      "x",
-    ]);
+    await git(inboxDir, ["-c", "user.name=x", "-c", "user.email=x@x", "commit", "-qm", "x"]);
     const [item] = await takeover().once();
     expect(item?.outcome).toBe("taken");
     const md = await bundle.read(item!.file!);
@@ -301,15 +278,7 @@ Inhalt.
       ),
     );
     await git(inboxDir, ["add", "-A"]);
-    await git(inboxDir, [
-      "-c",
-      "user.name=x",
-      "-c",
-      "user.email=x@x",
-      "commit",
-      "-qm",
-      "x",
-    ]);
+    await git(inboxDir, ["-c", "user.name=x", "-c", "user.email=x@x", "commit", "-qm", "x"]);
     const before = await bundle.git(["rev-parse", "HEAD"]);
     const items = await takeover().once();
     expect(items.map((i) => i.outcome).sort()).toEqual(["refused", "refused"]);
@@ -333,12 +302,7 @@ Inhalt.
     await git(inboxDir, ["config", "uploadpack.packObjectsHook", evil]);
     await git(inboxDir, ["config", "core.hooksPath", join(scratch, "hooks")]);
     await mkdir(join(scratch, "hooks"), { recursive: true });
-    for (const hook of [
-      "pre-upload-pack",
-      "post-checkout",
-      "reference-transaction",
-      "pre-auto-gc",
-    ]) {
+    for (const hook of ["pre-upload-pack", "post-checkout", "reference-transaction", "pre-auto-gc"]) {
       await writeFile(join(scratch, "hooks", hook), `#!/bin/sh\n"${evil}"\n`);
       await chmod(join(scratch, "hooks", hook), 0o755);
     }
@@ -386,17 +350,11 @@ describe("the index service has the cloud endpoint remove what was taken", () =>
     }
     await takeover().once();
     const main = (await bundle.git(["rev-parse", "HEAD"])).trim();
-    const remover = new InboxRemover(
-      bundle.root,
-      [{ name: "cloud", url, token: TOKEN }],
-      () => undefined,
-    );
+    const remover = new InboxRemover(bundle.root, [{ name: "cloud", url, token: TOKEN }], () => undefined);
     await remover.once();
     expect(remover.open()).toBe(0);
     expect(existsSync(join(inboxDir, file))).toBe(false);
-    expect(await git(inboxDir, ["log", "-1", "--format=%B"])).toContain(
-      `Taflux-Main-Commit: ${main}`,
-    );
+    expect(await git(inboxDir, ["log", "-1", "--format=%B"])).toContain(`Taflux-Main-Commit: ${main}`);
     // The next takeover finds nothing new.
     expect(await takeover().once()).toEqual([]);
   });
@@ -413,24 +371,11 @@ describe("the index service has the cloud endpoint remove what was taken", () =>
         body: JSON.stringify(body),
       });
     const blob = "0".repeat(40);
-    expect(
-      (
-        await post(
-          { path: "inbox/a.md", blob, main_commit: "abc1234" },
-          "wrong-token-0123456789",
-        )
-      ).status,
-    ).toBe(401);
-    for (const path of [
-      "../x.md",
-      "/etc/passwd",
-      "schema/vocabulary.md",
-      "inbox/.taflux.yaml",
-      "inbox/a.txt",
-    ]) {
-      expect((await post({ path, blob, main_commit: "abc1234" })).status).toBe(
-        400,
-      );
+    expect((await post({ path: "inbox/a.md", blob, main_commit: "abc1234" }, "wrong-token-0123456789")).status).toBe(
+      401,
+    );
+    for (const path of ["../x.md", "/etc/passwd", "schema/vocabulary.md", "inbox/.taflux.yaml", "inbox/a.txt"]) {
+      expect((await post({ path, blob, main_commit: "abc1234" })).status).toBe(400);
     }
     // A missing file is «absent», not an error: asking twice does no harm.
     const res = await post({

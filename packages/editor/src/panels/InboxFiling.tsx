@@ -1,20 +1,12 @@
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useMemo,
-  useState,
-  type JSX,
-} from "react";
-import { errorText, type Adapter } from "../lib/adapter.js";
+import { type JSX, useCallback, useEffect, useId, useLayoutEffect, useMemo, useState } from "react";
+import { type Adapter, errorText } from "../lib/adapter.js";
+import { useAreaDisplay } from "../lib/area-display.js";
 import { useI18n } from "../lib/i18n.js";
 import { newFolderNameProblem } from "../lib/names.js";
 import { ActionModal } from "../lib/ui/ActionModal.js";
 import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
-import { bundleOf } from "./BundleTree.js";
 import type { BundleNode, InboxEntry } from "./BundleTree.js";
-import { useAreaDisplay } from "../lib/area-display.js";
+import { bundleOf } from "./BundleTree.js";
 
 /**
  * «Einordnen» from the start page: the inbox, one note at a time, in a
@@ -71,8 +63,7 @@ export interface InboxFilingProps {
 const OTHER = "\u0000other";
 
 const sameReaders = (a: string[], b: string[]): boolean =>
-  a.length === b.length &&
-  [...a].sort().join("\n") === [...b].sort().join("\n");
+  a.length === b.length && [...a].sort().join("\n") === [...b].sort().join("\n");
 
 export function InboxFiling(props: InboxFilingProps): JSX.Element {
   const { adapter, onToast, startAt } = props;
@@ -100,12 +91,14 @@ export function InboxFiling(props: InboxFilingProps): JSX.Element {
         setBundles((listed.bundles as BundleNode[] | undefined) ?? []);
         setFolders((listed.plain_folders as string[] | undefined) ?? []);
       }
-      const list = queue.isError
-        ? []
-        : ((queue.structuredContent?.inbox as InboxEntry[] | undefined) ??
-            []);
+      const list = queue.isError ? [] : ((queue.structuredContent?.inbox as InboxEntry[] | undefined) ?? []);
       setEntries(list);
-      setAt(Math.max(0, list.findIndex((e) => e.file === startAt)));
+      setAt(
+        Math.max(
+          0,
+          list.findIndex((e) => e.file === startAt),
+        ),
+      );
     } catch (e) {
       onToast(errorText(e), true);
       setEntries([]);
@@ -119,8 +112,7 @@ export function InboxFiling(props: InboxFilingProps): JSX.Element {
     void load();
   }, [props.open, load]);
 
-  const entry =
-    entries && entries.length > 0 ? entries[at % entries.length] : undefined;
+  const entry = entries && entries.length > 0 ? entries[at % entries.length] : undefined;
   const home = entry ? bundleOf(entry.file, bundles) : undefined;
 
   // Every place the note may go, with who reads it there: bundles and the
@@ -169,23 +161,17 @@ export function InboxFiling(props: InboxFilingProps): JSX.Element {
     setRefusal(null);
     setOther("");
     const proposed = entry?.proposed_location;
-    setChoice(
-      proposed && destinations.some((d) => d.path === proposed) ? proposed : "",
-    );
+    setChoice(proposed && destinations.some((d) => d.path === proposed) ? proposed : "");
     // Only when another note comes up, not when the lists reload.
   }, [entry?.file]);
 
-  const target =
-    choice === OTHER ? other.trim().replace(/^\/+|\/+$/g, "") : choice;
+  const target = choice === OTHER ? other.trim().replace(/^\/+|\/+$/g, "") : choice;
 
   const file = async (): Promise<void> => {
     if (!entry || !target) return;
     // A typed folder that does not exist yet follows the rule for new
     // names (ADR 0063); said here, before anything is sent.
-    const problem = newFolderNameProblem(target, [
-      ...bundles.map((b) => b.path),
-      ...folders,
-    ]);
+    const problem = newFolderNameProblem(target, [...bundles.map((b) => b.path), ...folders]);
     if (problem) {
       setRefusal(t("srv.folder_name_invalid", problem));
       return;
@@ -241,23 +227,14 @@ export function InboxFiling(props: InboxFilingProps): JSX.Element {
   const count = entries?.length ?? 0;
 
   return (
-    <ActionModal
-      open={props.open}
-      onClose={props.onClose}
-      labelledBy={titleId}
-      wide
-    >
+    <ActionModal open={props.open} onClose={props.onClose} labelledBy={titleId} wide>
       {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread. */}
       <div className="dialog inbox-filing" aria-labelledby={titleId} {...panel}>
         <div className="if-head">
           <div className="dialog-title" id={titleId}>
             {t("if.title")}
           </div>
-          {count > 1 && (
-            <span className="if-pos meta">
-              {t("if.position", { at: (at % count) + 1, count })}
-            </span>
-          )}
+          {count > 1 && <span className="if-pos meta">{t("if.position", { at: (at % count) + 1, count })}</span>}
         </div>
 
         {entries === null && <p className="meta">{t("if.loading")}</p>}
@@ -266,12 +243,7 @@ export function InboxFiling(props: InboxFilingProps): JSX.Element {
           <>
             <p className="if-empty">{t("if.empty")}</p>
             <div className="dialog-actions">
-              <button
-                type="button"
-                className="btn-primary"
-                data-safe=""
-                onClick={props.onClose}
-              >
+              <button type="button" className="btn-primary" data-safe="" onClick={props.onClose}>
                 {t("if.close")}
               </button>
             </div>
@@ -297,11 +269,7 @@ export function InboxFiling(props: InboxFilingProps): JSX.Element {
                   </>
                 )}
                 {" · "}
-                <button
-                  type="button"
-                  className="linkish"
-                  onClick={() => props.onOpenNote(entry.file)}
-                >
+                <button type="button" className="linkish" onClick={() => props.onOpenNote(entry.file)}>
                   {t("if.view")}
                 </button>
               </div>
@@ -316,9 +284,7 @@ export function InboxFiling(props: InboxFilingProps): JSX.Element {
             <fieldset className="if-where">
               <legend>{t("if.where")}</legend>
               <p className="meta if-why">{t("if.why")}</p>
-              {destinations.length === 0 && (
-                <p className="meta">{t("if.noBundles")}</p>
-              )}
+              {destinations.length === 0 && <p className="meta">{t("if.noBundles")}</p>}
               {destinations.map((d) => {
                 const wider = home && !sameReaders(d.readers, home.readers);
                 return (
@@ -338,19 +304,12 @@ export function InboxFiling(props: InboxFilingProps): JSX.Element {
                       </span>
                       {show.place(d.path) || t("bt.root")}
                     </span>
-                    {d.path === entry.proposed_location && (
-                      <span className="if-proposed">{t("if.proposed")}</span>
-                    )}
+                    {d.path === entry.proposed_location && <span className="if-proposed">{t("if.proposed")}</span>}
                     <span className="if-readers">
                       {t("if.readers", {
                         readers: show.readers(d.readers) || "?",
                       })}
-                      {wider && (
-                        <span className="if-changes">
-                          {" "}
-                          · {t("if.otherCircle")}
-                        </span>
-                      )}
+                      {wider && <span className="if-changes"> · {t("if.otherCircle")}</span>}
                     </span>
                   </label>
                 );
@@ -387,15 +346,8 @@ export function InboxFiling(props: InboxFilingProps): JSX.Element {
             )}
 
             <div className="dialog-actions">
-              <button
-                type="button"
-                className="btn-primary"
-                disabled={busy || !target}
-                onClick={() => void file()}
-              >
-                {target
-                  ? t("bt.fileInto", { where: show.place(target) })
-                  : t("if.chooseFirst")}
+              <button type="button" className="btn-primary" disabled={busy || !target} onClick={() => void file()}>
+                {target ? t("bt.fileInto", { where: show.place(target) }) : t("if.chooseFirst")}
               </button>
               {count > 1 && (
                 <button
@@ -407,13 +359,7 @@ export function InboxFiling(props: InboxFilingProps): JSX.Element {
                   {t("if.skip")}
                 </button>
               )}
-              <button
-                type="button"
-                className="btn-tiny if-close"
-                data-safe=""
-                disabled={busy}
-                onClick={props.onClose}
-              >
+              <button type="button" className="btn-tiny if-close" data-safe="" disabled={busy} onClick={props.onClose}>
                 {t("if.close")}
               </button>
             </div>

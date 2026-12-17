@@ -1,14 +1,8 @@
 import { createHash } from "node:crypto";
-
+import type { EmbedderPort, EmbedKind } from "@taflux/knowledge-store";
 import pg from "pg";
 
-import type { EmbedderPort, EmbedKind } from "@taflux/knowledge-store";
-
-import {
-  EMBEDDING_PREP_VERSION,
-  revokeReaderSql,
-  revokeReaderSchemaSql,
-} from "./postgres-index.js";
+import { EMBEDDING_PREP_VERSION, revokeReaderSchemaSql, revokeReaderSql } from "./postgres-index.js";
 
 /**
  * A cache of section vectors in the most closed database (entwurf §6).
@@ -57,10 +51,7 @@ export class CachingEmbedder implements EmbedderPort {
   ) {
     this.portion = opts.portion ?? EMBEDDING_CACHE_PORTION;
     this.ownsPool = typeof db === "string";
-    this.pool =
-      typeof db === "string"
-        ? new pg.Pool({ connectionString: db, max: 2 })
-        : db;
+    this.pool = typeof db === "string" ? new pg.Pool({ connectionString: db, max: 2 }) : db;
     // See PostgresVecIndex: a lost idle connection must not end the process.
     if (this.ownsPool) {
       this.pool.on("error", (err) => {
@@ -199,19 +190,16 @@ export class CachingEmbedder implements EmbedderPort {
   async forgetInputs(texts: readonly string[]): Promise<number> {
     await this.ready;
     if (texts.length === 0) return 0;
-    const res = await this.pool.query(
-      "DELETE FROM cache.embeddings WHERE model = $1 AND input_hash = ANY($2)",
-      [this.modelKey(), [...new Set(texts.map(inputHash))]],
-    );
+    const res = await this.pool.query("DELETE FROM cache.embeddings WHERE model = $1 AND input_hash = ANY($2)", [
+      this.modelKey(),
+      [...new Set(texts.map(inputHash))],
+    ]);
     return res.rowCount ?? 0;
   }
 
   async forgetModel(): Promise<number> {
     await this.ready;
-    const res = await this.pool.query(
-      "DELETE FROM cache.embeddings WHERE model = $1",
-      [this.modelKey()],
-    );
+    const res = await this.pool.query("DELETE FROM cache.embeddings WHERE model = $1", [this.modelKey()]);
     return res.rowCount ?? 0;
   }
 }

@@ -1,12 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
-import {
-  WriteRuleError,
-  type FileSystemPort,
-  type GitAuthor,
-  type GitPort,
-} from "@taflux/knowledge-store";
+import { type FileSystemPort, type GitAuthor, type GitPort, WriteRuleError } from "@taflux/knowledge-store";
 import { BundleFileSystem } from "../fs-adapter.js";
 import { SystemGit } from "../git-adapter.js";
 import { isKnowledgeFile } from "../operations/notes.js";
@@ -66,9 +61,7 @@ export class InboxFileSystem implements FileSystemPort {
   ) {}
 
   readFile(relPath: string): Promise<string | null> {
-    return isMetaPath(relPath)
-      ? this.meta.readFile(relPath)
-      : this.inbox.readFile(relPath);
+    return isMetaPath(relPath) ? this.meta.readFile(relPath) : this.inbox.readFile(relPath);
   }
 
   async writeFile(relPath: string, content: string): Promise<void> {
@@ -145,17 +138,12 @@ export async function removeFromInbox(
   // Only the version that was taken over. A file in the inbox is written
   // once (create_section refuses to add to it), so a different version is
   // unexpected; it stays, and the editor backend takes it over too.
-  const current = execFileSync(
-    "git",
-    ["-C", inbox.root, "hash-object", "--", path],
-    { encoding: "utf8" },
-  ).trim();
+  const current = execFileSync("git", ["-C", inbox.root, "hash-object", "--", path], { encoding: "utf8" }).trim();
   if (current !== blob) return "changed";
   await inbox.own.deleteFile(path);
   await inbox.git.commit(
     [path],
-    `taflux: remove ${path}, taken into the main repository\n\n` +
-      `Taflux-Main-Commit: ${mainCommit}`,
+    `taflux: remove ${path}, taken into the main repository\n\n` + `Taflux-Main-Commit: ${mainCommit}`,
     author,
   );
   return "removed";

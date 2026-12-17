@@ -1,11 +1,7 @@
-import { Plugin, PluginKey, TextSelection } from "@milkdown/prose/state";
-import type { EditorState, Transaction } from "@milkdown/prose/state";
 import type { Node as PMNode } from "@milkdown/prose/model";
-import type {
-  EditorView,
-  NodeView,
-  ViewMutationRecord,
-} from "@milkdown/prose/view";
+import type { EditorState, Transaction } from "@milkdown/prose/state";
+import { Plugin, PluginKey, TextSelection } from "@milkdown/prose/state";
+import type { EditorView, NodeView, ViewMutationRecord } from "@milkdown/prose/view";
 
 /**
  * Clickable checkboxes for GFM task items in the editor.
@@ -29,9 +25,7 @@ function taskAt(state: EditorState): { node: PMNode; pos: number } | null {
   for (let d = $from.depth; d > 0; d--) {
     const node = $from.node(d);
     if (node.type.name === "list_item") {
-      return node.attrs.checked == null
-        ? null
-        : { node, pos: $from.before(d) };
+      return node.attrs.checked == null ? null : { node, pos: $from.before(d) };
     }
   }
   return null;
@@ -39,10 +33,7 @@ function taskAt(state: EditorState): { node: PMNode; pos: number } | null {
 
 function toggleAt(state: EditorState, pos: number): Transaction | null {
   const node = state.doc.nodeAt(pos);
-  if (
-    node?.type.name !== "list_item" ||
-    node.attrs.checked == null
-  ) {
+  if (node?.type.name !== "list_item" || node.attrs.checked == null) {
     return null;
   }
   return state.tr.setNodeMarkup(pos, undefined, {
@@ -76,9 +67,7 @@ export function toggleTaskAtCursor(
   ) {
     // Same document, other selection: the transaction built on it applies
     // to the view's state and leaves the cursor where the person put it.
-    decided = state.apply(
-      state.tr.setSelection(TextSelection.create(state.doc, domPos)),
-    );
+    decided = state.apply(state.tr.setSelection(TextSelection.create(state.doc, domPos)));
   }
   return toggleTaskCommand(decided, dispatch);
 }
@@ -96,10 +85,7 @@ function domCursorPos(view: EditorView): number | null {
 }
 
 /** Mod-Enter in a task item: tick or untick it. */
-export function toggleTaskCommand(
-  state: EditorState,
-  dispatch?: (tr: Transaction) => void,
-): boolean {
+export function toggleTaskCommand(state: EditorState, dispatch?: (tr: Transaction) => void): boolean {
   const task = taskAt(state);
   if (!task) return false;
   const tr = toggleAt(state, task.pos);
@@ -180,11 +166,7 @@ class ListItemView implements NodeView {
   }
 
   stopEvent(event: Event): boolean {
-    return Boolean(
-      this.boxWrap &&
-      event.target instanceof Node &&
-      this.boxWrap.contains(event.target),
-    );
+    return Boolean(this.boxWrap && event.target instanceof Node && this.boxWrap.contains(event.target));
   }
 
   ignoreMutation(m: ViewMutationRecord): boolean {
@@ -200,8 +182,7 @@ export function taskListPlugin(label: () => string): Plugin {
     key: taskListKey,
     props: {
       nodeViews: {
-        list_item: (node, view, getPos) =>
-          new ListItemView(node, view, getPos, label()),
+        list_item: (node, view, getPos) => new ListItemView(node, view, getPos, label()),
       },
       handleKeyDown(view, event) {
         const mod = event.metaKey || event.ctrlKey;

@@ -33,9 +33,7 @@ export interface HitBarProps {
 
 /** Alt on Windows and Linux, ⌥ on a Mac — for the tooltip only. */
 function altKey(): string {
-  const mac =
-    typeof navigator !== "undefined" &&
-    /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+  const mac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
   return mac ? "⌥" : "Alt+";
 }
 
@@ -43,14 +41,9 @@ export function HitBar(props: HitBarProps): JSX.Element {
   const { t } = useI18n();
   const alt = altKey();
   return (
-    <section
-      className={`hitbar${props.compact ? " inbar" : ""}`}
-      aria-label={t("hit.region")}
-    >
+    <section className={`hitbar${props.compact ? " inbar" : ""}`} aria-label={t("hit.region")}>
       <span className="hitpos" aria-live="polite">
-        <span className="pos-full">
-          {t("hit.position", { n: props.position, total: props.total })}
-        </span>
+        <span className="pos-full">{t("hit.position", { n: props.position, total: props.total })}</span>
         {props.compact && (
           <span className="pos-short" aria-hidden="true">
             {props.position} / {props.total}

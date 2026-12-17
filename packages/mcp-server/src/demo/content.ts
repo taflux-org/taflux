@@ -36,11 +36,11 @@
  * The parser fails loudly with file and line: a demo that silently drops
  * a section would show something else than its description says.
  */
-import { readdirSync, readFileSync, statSync, existsSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parse as parseYaml } from "yaml";
 import { type Classification, isClassification } from "@taflux/knowledge-store";
+import { parse as parseYaml } from "yaml";
 
 import type { As, Scenario, Step } from "./scenario.js";
 
@@ -97,11 +97,7 @@ function levelOf(v: unknown, file: string, line: number): Classification {
 }
 
 /** `<!-- key: a; by: b -->` → { key: "a", by: "b" }. */
-function commentFields(
-  line: string,
-  file: string,
-  n: number,
-): Record<string, string> {
+function commentFields(line: string, file: string, n: number): Record<string, string> {
   const m = /^<!--(.*)-->$/.exec(line.trim());
   if (!m) return {};
   const out: Record<string, string> = {};
@@ -125,10 +121,7 @@ export function parseDemoNote(text: string, file: string): ContentNote {
   if (lines[0] !== "---") fail(file, 1, "the file starts with frontmatter (---)");
   const end = lines.indexOf("---", 1);
   if (end < 0) fail(file, 1, "the frontmatter has no closing ---");
-  const front = (parseYaml(lines.slice(1, end).join("\n")) ?? {}) as Record<
-    string,
-    unknown
-  >;
+  const front = (parseYaml(lines.slice(1, end).join("\n")) ?? {}) as Record<string, unknown>;
   for (const k of Object.keys(front)) {
     if (!["key", "by", "type", "classification", "created", "as", "confirmed", "inbox"].includes(k)) {
       fail(file, 1, `unknown field "${k}" in the frontmatter`);
@@ -193,17 +186,11 @@ export function parseDemoNote(text: string, file: string): ContentNote {
     let j = i + 1;
     while (lines[j]?.trim() === "") j++;
     const next = lines[j];
-    const fields =
-      next?.trim().startsWith("<!--")
-        ? commentFields(next, file, j + 1)
-        : {};
+    const fields = next?.trim().startsWith("<!--") ? commentFields(next, file, j + 1) : {};
     if (Object.keys(fields).length) i = j;
     const confirmed: ContentSection["confirmed"] = [];
     const ownConfirmed = fields.confirmed !== undefined;
-    const confirmedText =
-      fields.confirmed === "none"
-        ? ""
-        : (fields.confirmed ?? String(front.confirmed ?? ""));
+    const confirmedText = fields.confirmed === "none" ? "" : (fields.confirmed ?? String(front.confirmed ?? ""));
     for (const c of confirmedText.split(",")) {
       if (!c.trim()) continue;
       const [cby, cat, ...more] = c.trim().split(/\s+/);
@@ -217,24 +204,16 @@ export function parseDemoNote(text: string, file: string): ContentNote {
       }
     }
     const section: ContentSection & { lines: string[] } = {
-      key:
-        fields.key ??
-        (sections.length === 0 ? key : `${key}.${sections.length + 1}`),
+      key: fields.key ?? (sections.length === 0 ? key : `${key}.${sections.length + 1}`),
       // biome-ignore lint/style/noNonNullAssertion: group 2 of the heading pattern is not optional, so a match always has it.
       title: h[2]!,
       depth: depth as 2 | 3,
       body: "",
       by: fields.by ?? by,
       as: fields.as !== undefined ? asOf(fields.as, file, n) : noteAs,
-      created:
-        fields.created !== undefined
-          ? dateOf(fields.created, file, n, "created")
-          : created,
+      created: fields.created !== undefined ? dateOf(fields.created, file, n, "created") : created,
       type: fields.type ?? type,
-      classification:
-        fields.classification !== undefined
-          ? levelOf(fields.classification, file, n)
-          : noteLevel,
+      classification: fields.classification !== undefined ? levelOf(fields.classification, file, n) : noteLevel,
       confirmed,
       line: n,
       lines: [],
@@ -290,9 +269,7 @@ export function readDemoContent(dir: string): ContentNote[] {
     }
   };
   walk(dir);
-  return files.map((p) =>
-    parseDemoNote(readFileSync(p, "utf8"), relative(dir, p).split(sep).join("/")),
-  );
+  return files.map((p) => parseDemoNote(readFileSync(p, "utf8"), relative(dir, p).split(sep).join("/")));
 }
 
 /**
@@ -333,10 +310,7 @@ export function moment(at: string, part: "write" | "story" | "confirm"): string 
 }
 
 /** The steps that write the notes and their confirmations. */
-export function contentSteps(
-  notes: readonly ContentNote[],
-  people: Scenario["people"],
-): { at: string; step: Step }[] {
+export function contentSteps(notes: readonly ContentNote[], people: Scenario["people"]): { at: string; step: Step }[] {
   const out: { at: string; step: Step }[] = [];
   const keys = new Set<string>();
   for (const note of notes) {
@@ -381,9 +355,7 @@ export function contentSteps(
           placement = "sibling";
         } else {
           // biome-ignore lint/style/noNonNullAssertion: parseDemoNote makes the first section a ##, and it lies before i > 0.
-          after = [...note.sections.slice(0, i)]
-            .reverse()
-            .find((p) => p.depth === 2)!.key;
+          after = [...note.sections.slice(0, i)].reverse().find((p) => p.depth === 2)!.key;
           placement = "sibling";
         }
         out.push({
@@ -420,14 +392,8 @@ export function contentSteps(
  * step wherever the moment changes. Equal moments keep their order (the
  * sort is stable): notes in path order, the story in its own order.
  */
-export function assembleSteps(
-  content: readonly { at: string; step: Step }[],
-  story: readonly DatedStep[],
-): Step[] {
-  const all = [
-    ...content,
-    ...story.map((s) => ({ at: moment(s.at, "story"), step: s.step })),
-  ];
+export function assembleSteps(content: readonly { at: string; step: Step }[], story: readonly DatedStep[]): Step[] {
+  const all = [...content, ...story.map((s) => ({ at: moment(s.at, "story"), step: s.step }))];
   all.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
   const out: Step[] = [];
   let last = "";

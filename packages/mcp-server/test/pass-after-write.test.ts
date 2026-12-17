@@ -1,19 +1,17 @@
-import { describe, it, expect, afterEach, inject } from "vitest";
-import { cp, mkdtemp, rm } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
+import { cp, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-
 import { resetRuntime } from "@taflux/knowledge-store";
-
-import { PassQueue } from "../src/indexer/pass-queue.js";
+import { afterEach, describe, expect, inject, it } from "vitest";
+import { SystemGit } from "../src/git-adapter.js";
 import { InProcessIndexService } from "../src/indexer/in-process.js";
 import type { Indexer } from "../src/indexer/indexer.js";
 import { Indexer as IndexerClass } from "../src/indexer/indexer.js";
-import { SystemGit } from "../src/git-adapter.js";
+import { PassQueue } from "../src/indexer/pass-queue.js";
 import { testIndexHarness } from "../src/indexer/test-harness.js";
 import { afterPasses } from "../src/tools/context.js";
-import { KGI_ALL, connectAs, makeBundle, type Bundle } from "./helpers.js";
+import { type Bundle, connectAs, KGI_ALL, makeBundle } from "./helpers.js";
 
 /**
  * The write does not wait for the index service's pass; the next read does
@@ -159,12 +157,10 @@ describe("through a server, with the test harness", () => {
       expect(held).toBe(1);
 
       let answered = false;
-      const search = client
-        .callTool({ name: "search_knowledge", arguments: { query: "Zahnpastatube" } })
-        .then((r) => {
-          answered = true;
-          return r as { structuredContent?: { hits?: { file: string }[] } };
-        });
+      const search = client.callTool({ name: "search_knowledge", arguments: { query: "Zahnpastatube" } }).then((r) => {
+        answered = true;
+        return r as { structuredContent?: { hits?: { file: string }[] } };
+      });
       await tick();
       expect(answered).toBe(false);
       g.open();

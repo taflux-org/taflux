@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-import { main as exportMain } from "./export-okf.js";
-import { main as demoMain } from "./demo.js";
 import { loadPeople, signDevToken } from "../auth/dev-login.js";
+import { main as demoMain } from "./demo.js";
+import { main as exportMain } from "./export-okf.js";
 
 /**
  * `taflux`: one entry point for the repository tools.

@@ -1,16 +1,14 @@
-import { describe, it, expect, beforeEach, afterEach, inject } from "vitest";
-import { cp, mkdtemp, readFile, rm } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
+import { cp, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-
-import { resetRuntime, type Person } from "@taflux/knowledge-store";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-
-import { buildServer } from "../src/server.js";
-import { toolsWithoutRoleRule } from "../src/roles.js";
+import { type Person, resetRuntime } from "@taflux/knowledge-store";
+import { afterEach, beforeEach, describe, expect, inject, it } from "vitest";
 import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
+import { toolsWithoutRoleRule } from "../src/roles.js";
+import { buildServer } from "../src/server.js";
 
 /**
  * Roles per bundle (ADR 0014), on the demo
@@ -63,11 +61,7 @@ beforeEach(async () => {
   await cp(inject("kgiTree"), root, { recursive: true });
   execFileSync("git", ["init", "-q"], { cwd: root });
   execFileSync("git", ["add", "-A"], { cwd: root });
-  execFileSync(
-    "git",
-    ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "init"],
-    { cwd: root },
-  );
+  execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "init"], { cwd: root });
 });
 afterEach(async () => {
   resetRuntime();
@@ -98,13 +92,10 @@ async function call(
   }
 }
 
-const reason = (r: Result): string | undefined =>
-  r.structuredContent?.error?.reason;
-const params = (r: Result): Record<string, unknown> | undefined =>
-  r.structuredContent?.error?.params;
+const reason = (r: Result): string | undefined => r.structuredContent?.error?.reason;
+const params = (r: Result): Record<string, unknown> | undefined => r.structuredContent?.error?.params;
 const file = (f: string) => readFile(join(root, f), "utf8");
-const firstSection = async (f: string): Promise<string> =>
-  /\{#(sec-[0-9a-f]+)\}/.exec(await file(f))![1]!;
+const firstSection = async (f: string): Promise<string> => /\{#(sec-[0-9a-f]+)\}/.exec(await file(f))![1]!;
 
 describe("every tool has a role rule", () => {
   it("none is left out (a new tool must say which role it needs)", () => {
@@ -167,9 +158,7 @@ describe("confirmer", () => {
       section_id: PLANEN,
     });
     expect(ok.isError, JSON.stringify(ok)).toBeFalsy();
-    expect(await file(BRANDABSCHNITTE)).toMatch(
-      /id: sec-86ae85, [^\n]*verified: \[\{ by: human:martin\.graf/,
-    );
+    expect(await file(BRANDABSCHNITTE)).toMatch(/id: sec-86ae85, [^\n]*verified: \[\{ by: human:martin\.graf/);
     const write = await call(MARTIN, "write_section", {
       file: BRANDABSCHNITTE,
       section_id: PLANEN,
@@ -205,12 +194,7 @@ describe("confirmer", () => {
   });
 
   it("an agent never confirms, also for a person who may", async () => {
-    const r = await call(
-      THOMAS,
-      "confirm_section",
-      { file: BRANDABSCHNITTE, section_id: PLANEN },
-      "agent",
-    );
+    const r = await call(THOMAS, "confirm_section", { file: BRANDABSCHNITTE, section_id: PLANEN }, "agent");
     expect(r.isError).toBe(true);
     expect(await file(BRANDABSCHNITTE)).not.toMatch(/sec-86ae85[^\n]*verified/);
   });
@@ -355,8 +339,7 @@ describe("admin", () => {
 describe("list_bundles says what the person may do", () => {
   it("per bundle may_change and may_confirm, and whether the person is admin", async () => {
     const thomas = await call(THOMAS, "list_bundles", {});
-    const of = (r: Result, path: string) =>
-      (r.structuredContent!.bundles as BundleRow[]).find((b) => b.path === path);
+    const of = (r: Result, path: string) => (r.structuredContent!.bundles as BundleRow[]).find((b) => b.path === path);
     expect(of(thomas, "brandschutz")).toMatchObject({
       may_change: true,
       may_confirm: true,
@@ -394,8 +377,7 @@ describe("list_bundles names nothing the person may not read", () => {
     });
     expect(r.isError, JSON.stringify(r)).toBeFalsy();
   }
-  const paths = (r: Result): string[] =>
-    (r.structuredContent!.bundles as BundleRow[]).map((b) => b.path);
+  const paths = (r: Result): string[] => (r.structuredContent!.bundles as BundleRow[]).map((b) => b.path);
 
   it("someone who is no admin sees only bundles they may read — no name, no folder, no count", async () => {
     await seedPersonalInbox();
@@ -413,9 +395,7 @@ describe("list_bundles names nothing the person may not read", () => {
   it("an admin sees every bundle with readers and roles, but not what is inside one he may not read", async () => {
     await seedPersonalInbox();
     const petra = await call(PETRA, "list_bundles", {});
-    const personal = (petra.structuredContent!.bundles as BundleRow[]).find(
-      (b) => b.path === "personal",
-    )!;
+    const personal = (petra.structuredContent!.bundles as BundleRow[]).find((b) => b.path === "personal")!;
     expect(personal).toMatchObject({
       readable: false,
       readers: ["geschaeftsleitung"],
@@ -423,23 +403,17 @@ describe("list_bundles names nothing the person may not read", () => {
     });
     expect(personal.notes).toBeUndefined();
     expect(personal.notes_in_subtree).toBeUndefined();
-    expect(petra.structuredContent!.plain_folders).not.toContain(
-      "personal/inbox",
-    );
+    expect(petra.structuredContent!.plain_folders).not.toContain("personal/inbox");
     expect(JSON.stringify(petra)).not.toContain("kuendigung");
     // Her own bundles still with counts.
-    const vorlagen = (petra.structuredContent!.bundles as BundleRow[]).find(
-      (b) => b.path === "vorlagen",
-    )!;
+    const vorlagen = (petra.structuredContent!.bundles as BundleRow[]).find((b) => b.path === "vorlagen")!;
     expect(vorlagen.notes).toBeGreaterThan(0);
   });
 
   it("whoever may read it sees the folder", async () => {
     await seedPersonalInbox();
     const martin = await call(MARTIN, "list_bundles", {});
-    expect(martin.structuredContent!.plain_folders).toContain(
-      "personal/inbox",
-    );
+    expect(martin.structuredContent!.plain_folders).toContain("personal/inbox");
   });
 });
 
@@ -471,8 +445,7 @@ describe("the rolling review cycle by hand is for admins", () => {
     const thomas = await call(THOMAS, "run_review_cycle", { dry_run: true });
     expect(reason(thomas)).toBe("role_missing_admin");
 
-    const head = () =>
-      execFileSync("git", ["-C", root, "rev-parse", "HEAD"]).toString().trim();
+    const head = () => execFileSync("git", ["-C", root, "rev-parse", "HEAD"]).toString().trim();
     const before = head();
     const petra = await call(PETRA, "run_review_cycle", {
       dry_run: true,

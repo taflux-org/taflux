@@ -1,17 +1,10 @@
 import { createHash } from "node:crypto";
 import { Document } from "yaml";
-
-import type {
-  Classification,
-  SourceEntry,
-  SectionState,
-  Tier,
-  Vocabulary,
-} from "./types.js";
-import { WriteRuleError } from "./ports.js";
-import { parseDocument, listSections } from "./markdown.js";
-import { canonicalizeTerm, defaultTierForType } from "./vocabulary.js";
 import { sameTitle } from "./create-file.js";
+import { listSections, parseDocument } from "./markdown.js";
+import { WriteRuleError } from "./ports.js";
+import type { Classification, SectionState, SourceEntry, Tier, Vocabulary } from "./types.js";
+import { canonicalizeTerm, defaultTierForType } from "./vocabulary.js";
 
 /**
  * Import (§M3): prepares a markdown file from outside the bundle as taflux
@@ -79,12 +72,8 @@ export function planImport(opts: ImportOptions): ImportPlan {
   const headings = listSections(source);
 
   const frontmatterType = source.frontmatter.type;
-  const written =
-    opts.type ??
-    (typeof frontmatterType === "string" ? frontmatterType : undefined);
-  const canonical = written
-    ? canonicalizeTerm(opts.vocabulary, "type", written)
-    : undefined;
+  const written = opts.type ?? (typeof frontmatterType === "string" ? frontmatterType : undefined);
+  const canonical = written ? canonicalizeTerm(opts.vocabulary, "type", written) : undefined;
   const usedFallbackType = canonical === undefined;
   const type = canonical ?? IMPORT_FALLBACK_TYPE;
 
@@ -96,10 +85,7 @@ export function planImport(opts: ImportOptions): ImportPlan {
     opts.fallbackTitle?.trim() ||
     "Untitled";
 
-  const { kept: keptTags, dropped: droppedTags } = partitionTags(
-    source.frontmatter.tags,
-    opts.vocabulary,
-  );
+  const { kept: keptTags, dropped: droppedTags } = partitionTags(source.frontmatter.tags, opts.vocabulary);
 
   const body = stripFrontmatter(opts.markdown).replace(/^\s+/, "");
   const firstHeading = body.search(/^\s{0,3}#{1,6}\s/m);
@@ -110,11 +96,8 @@ export function planImport(opts: ImportOptions): ImportPlan {
   // at the document's first heading level); otherwise it would be
   // unaddressable and could not be cited, reviewed or superseded.
   const wrappedPreamble = preamble.trim() !== "";
-  const openingLevel =
-    Math.max(1, headings[0]?.depth ?? 1);
-  const opening = wrappedPreamble
-    ? `${"#".repeat(openingLevel)} ${title}\n\n${preamble.trim()}\n\n`
-    : "";
+  const openingLevel = Math.max(1, headings[0]?.depth ?? 1);
+  const opening = wrappedPreamble ? `${"#".repeat(openingLevel)} ${title}\n\n${preamble.trim()}\n\n` : "";
 
   // Provenance goes into `sources` with the header the write path composes.
   // The title is stored only where it says more than the first heading
@@ -143,9 +126,7 @@ export function planImport(opts: ImportOptions): ImportPlan {
     }),
   };
   // An unclassified import must not carry weight.
-  const tier = usedFallbackType
-    ? ("informational" as Tier)
-    : defaultTierForType(opts.vocabulary, type);
+  const tier = usedFallbackType ? ("informational" as Tier) : defaultTierForType(opts.vocabulary, type);
   if (tier) plan.tier = tier;
   return plan;
 }
@@ -155,11 +136,7 @@ export function planImport(opts: ImportOptions): ImportPlan {
  * later run can detect changes without keeping a copy. Without a given
  * document id, one is derived from the content hash.
  */
-export function importProvenance(args: {
-  markdown: string;
-  documentId?: string;
-  revision?: string;
-}): SourceEntry {
+export function importProvenance(args: { markdown: string; documentId?: string; revision?: string }): SourceEntry {
   const contentHash = createHash("sha256").update(args.markdown).digest("hex");
   const doc = args.documentId?.trim() || `doc_${contentHash.slice(0, 12)}`;
   const version = args.revision?.trim();
@@ -201,13 +178,8 @@ export function importedSectionState(args: {
 }
 
 /** Splits source tags into curated (canonicalised, deduplicated) and dropped. */
-function partitionTags(
-  tags: unknown,
-  vocabulary: Vocabulary,
-): { kept: string[]; dropped: string[] } {
-  const rawTags = Array.isArray(tags)
-    ? tags.filter((t): t is string => typeof t === "string")
-    : [];
+function partitionTags(tags: unknown, vocabulary: Vocabulary): { kept: string[]; dropped: string[] } {
+  const rawTags = Array.isArray(tags) ? tags.filter((t): t is string => typeof t === "string") : [];
   const kept: string[] = [];
   const dropped: string[] = [];
   for (const tag of rawTags) {
@@ -227,9 +199,6 @@ function stripFrontmatter(markdown: string): string {
 }
 
 /** Whether an imported title says more than the note's first heading. */
-function noteTitleKept(
-  title: string,
-  firstHeading: string | undefined,
-): boolean {
+function noteTitleKept(title: string, firstHeading: string | undefined): boolean {
   return firstHeading === undefined || !sameTitle(title, firstHeading);
 }

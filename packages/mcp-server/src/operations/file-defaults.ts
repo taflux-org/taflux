@@ -1,15 +1,15 @@
 import {
-  applyFileDefaults,
-  normalizeIds,
-  noteStateOf,
-  SectionNotFoundError,
   type Actor,
+  applyFileDefaults,
   type FileDefaultsPatch,
   type FileSystemPort,
   type GitAuthor,
   type GitPort,
   type IndexPort,
   type NoteDefaults,
+  normalizeIds,
+  noteStateOf,
+  SectionNotFoundError,
 } from "@taflux/knowledge-store";
 import { loadBundleMap } from "../bundle-registry.js";
 import { isKnowledgeFile, parseForWrite } from "./notes.js";

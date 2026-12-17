@@ -1,13 +1,5 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import {
-  makeBundle,
-  connect,
-  connectAs,
-  REPO_MD,
-  sectionOf,
-  type Bundle,
-  CONFIRMER,
-} from "./helpers.js";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { type Bundle, CONFIRMER, connect, connectAs, makeBundle, REPO_MD, sectionOf } from "./helpers.js";
 
 const AUTH = "internal/guidelines/auth-service.md";
 
@@ -33,10 +25,7 @@ afterEach(async () => {
   await bundle.cleanup();
 });
 
-async function confirm(
-  client: Awaited<ReturnType<typeof connectAs>>["client"],
-  section_id: string,
-): Promise<void> {
+async function confirm(client: Awaited<ReturnType<typeof connectAs>>["client"], section_id: string): Promise<void> {
   const res = await client.callTool({
     name: "confirm_section",
     arguments: { file: AUTH, section_id },
@@ -61,9 +50,7 @@ describe("M3 — typed edges: stored once at the owner, the rest computed", () =
       origin: string;
     }[];
     expect(rels.map((r) => r.rel)).toContain("next");
-    expect(rels.find((r) => r.rel === "next")!.target).toBe(
-      `${AUTH}#sec-b1e8d4`,
-    );
+    expect(rels.find((r) => r.rel === "next")!.target).toBe(`${AUTH}#sec-b1e8d4`);
     expect(rels.map((r) => r.rel)).toContain("sibling");
     expect(rels.every((r) => r.origin === "structure")).toBe(true);
 
@@ -90,16 +77,12 @@ describe("M3 — typed edges: stored once at the owner, the rest computed", () =
         arguments: { file: AUTH, section_id: "sec-b1e8d4" },
       }),
     );
-    const mention = (
-      own.relations as { rel: string; origin: string }[]
-    ).find((r) => r.rel === "mentions")!;
+    const mention = (own.relations as { rel: string; origin: string }[]).find((r) => r.rel === "mentions")!;
     // Was: the mention was flagged `change: added`. A mention follows the
     // text, and the text an agent wrote is unconfirmed by itself (its hash
     // has no human entry) — that is the review flag now.
     expect(mention.origin).toBe("text");
-    expect((await sectionOf(bundle, AUTH, "sec-b1e8d4")).trust).toBe(
-      "unconfirmed",
-    );
+    expect((await sectionOf(bundle, AUTH, "sec-b1e8d4")).trust).toBe("unconfirmed");
     // Nothing about the mention is stored at either end.
     expect(await bundle.read(AUTH)).not.toContain("mentions");
 
@@ -143,13 +126,9 @@ describe("M3 — typed edges: stored once at the owner, the rest computed", () =
     // A proposal, a person's too (ADR 0048, point 2). Stored once, at the
     // owner.
     const owner = await sectionOf(bundle, AUTH, "sec-a01f22");
-    expect(owner.state!.edges).toEqual([
-      { type: "see_also", to: "sec-b1e8d4", state: "proposed" },
-    ]);
+    expect(owner.state!.edges).toEqual([{ type: "see_also", to: "sec-b1e8d4", state: "proposed" }]);
     // The far end stores nothing.
-    expect(
-      (await sectionOf(bundle, AUTH, "sec-b1e8d4")).state!.edges,
-    ).toBeUndefined();
+    expect((await sectionOf(bundle, AUTH, "sec-b1e8d4")).state!.edges).toBeUndefined();
     await close();
   });
 
@@ -179,9 +158,7 @@ describe("M3 — typed edges: stored once at the owner, the rest computed", () =
       },
     });
     expect(isError(unknown)).toBe(true);
-    expect(JSON.stringify(structured(unknown))).toContain(
-      "curated relation vocabulary",
-    );
+    expect(JSON.stringify(structured(unknown))).toContain("curated relation vocabulary");
     await close();
   });
 
@@ -222,9 +199,7 @@ describe("M3 — typed edges: stored once at the owner, the rest computed", () =
       }),
     );
     expect(pendingView.pending).toHaveLength(1);
-    expect((pendingView.pending as { state: string }[])[0]!.state).toBe(
-      "removed",
-    );
+    expect((pendingView.pending as { state: string }[])[0]!.state).toBe("removed");
 
     // The human confirms the section; the edge goes.
     await confirm(human.client, "sec-b1e8d4");
@@ -238,9 +213,7 @@ describe("M3 — typed edges: stored once at the owner, the rest computed", () =
       arguments: { ...edge, decision: "confirm" },
     });
     await human.client.callTool({ name: "delete_relation", arguments: edge });
-    expect(await bundle.read(AUTH)).toContain(
-      "type: see_also, to: sec-a01f22, state: removed",
-    );
+    expect(await bundle.read(AUTH)).toContain("type: see_also, to: sec-a01f22, state: removed");
     const granted = await human.client.callTool({
       name: "settle_relation",
       arguments: { ...edge, decision: "reject" },
@@ -281,9 +254,7 @@ describe("M3 — typed edges: stored once at the owner, the rest computed", () =
     expect(isError(res)).toBe(true);
     expect(JSON.stringify(structured(res))).toContain("cannot be removed");
     // The owner's edge is untouched.
-    expect(
-      (await sectionOf(bundle, AUTH, "sec-a01f22")).state!.edges,
-    ).toHaveLength(1);
+    expect((await sectionOf(bundle, AUTH, "sec-a01f22")).state!.edges).toHaveLength(1);
     await close();
   });
 
@@ -361,9 +332,7 @@ describe("M3 — an edge needs two real ends, and it costs a confirmation", () =
       person: CONFIRMER,
     });
     await confirm(client, "sec-b1e8d4");
-    expect((await sectionOf(bundle, AUTH, "sec-a01f22")).trust).toBe(
-      "confirmed",
-    );
+    expect((await sectionOf(bundle, AUTH, "sec-a01f22")).trust).toBe("confirmed");
 
     const res = await client.callTool({
       name: "set_relation",
@@ -416,9 +385,7 @@ describe("M3 — an edge needs two real ends, and it costs a confirmation", () =
     });
     expect(isError(settled)).toBe(false);
     await confirm(human.client, "sec-b1e8d4");
-    expect((await sectionOf(bundle, AUTH, "sec-b1e8d4")).trust).toBe(
-      "confirmed",
-    );
+    expect((await sectionOf(bundle, AUTH, "sec-b1e8d4")).trust).toBe("confirmed");
 
     const agent = await connect(bundle.root);
     await agent.client.callTool({
@@ -433,9 +400,7 @@ describe("M3 — an edge needs two real ends, and it costs a confirmation", () =
     await agent.close();
     const after = await sectionOf(bundle, AUTH, "sec-b1e8d4");
     expect(after.trust).toBe("confirmed");
-    expect(after.state!.edges).toEqual([
-      { type: "see_also", to: "sec-a01f22", state: "removed" },
-    ]);
+    expect(after.state!.edges).toEqual([{ type: "see_also", to: "sec-a01f22", state: "removed" }]);
 
     await confirm(human.client, "sec-b1e8d4");
     expect(await bundle.read(AUTH)).not.toContain("see_also");
@@ -476,15 +441,11 @@ describe("M3 — an edge needs two real ends, and it costs a confirmation", () =
     // Owner first: the far end is not confirmed, so the proposal stays —
     // confirming one end does not vouch for the other.
     await confirm(client, "sec-b1e8d4");
-    expect(
-      (await sectionOf(bundle, AUTH, "sec-b1e8d4")).state!.edges![0]!.state,
-    ).toBe("proposed");
+    expect((await sectionOf(bundle, AUTH, "sec-b1e8d4")).state!.edges![0]!.state).toBe("proposed");
     // Far end second: its confirmation settles the owner's proposal. A marker
     // nobody can clear would be a permanent false alarm.
     await confirm(client, "sec-a01f22");
-    expect(
-      (await sectionOf(bundle, AUTH, "sec-b1e8d4")).state!.edges![0]!.state,
-    ).toBe("confirmed");
+    expect((await sectionOf(bundle, AUTH, "sec-b1e8d4")).state!.edges![0]!.state).toBe("confirmed");
     for (const id of ["sec-a01f22", "sec-b1e8d4"]) {
       const view = structured(
         await client.callTool({
@@ -549,17 +510,14 @@ describe("M3 — a heading in a body is refused, and promoted on request", () =>
         arguments: { file: AUTH, section_id: promoted[0]!.section_id },
       }),
     ).relations as { rel: string; target: string }[];
-    expect(rels.find((r) => r.rel === "parent")!.target).toBe(
-      `${AUTH}#sec-a01f22`,
-    );
+    expect(rels.find((r) => r.rel === "parent")!.target).toBe(`${AUTH}#sec-a01f22`);
 
     // And it starts unreviewed, as anything nobody has confirmed must.
-    const note = structured(
-      await client.callTool({ name: "read_note", arguments: { file: AUTH } }),
-    ).sections as { id: string; derived: { trust: string } }[];
-    expect(
-      note.find((s) => s.id === promoted[0]!.section_id)!.derived.trust,
-    ).toBe("unconfirmed");
+    const note = structured(await client.callTool({ name: "read_note", arguments: { file: AUTH } })).sections as {
+      id: string;
+      derived: { trust: string };
+    }[];
+    expect(note.find((s) => s.id === promoted[0]!.section_id)!.derived.trust).toBe("unconfirmed");
     await close();
   });
 
@@ -620,9 +578,7 @@ describe("M3 — who may rewrite a body, and what that costs", () => {
     // The human entry is untouched — it now names an older text.
     expect(s.state!.verified).toHaveLength(1);
     expect(s.trust).toBe("confirmed_other_text");
-    const sections = structured(
-      await client.callTool({ name: "read_note", arguments: { file: AUTH } }),
-    ).sections as {
+    const sections = structured(await client.callTool({ name: "read_note", arguments: { file: AUTH } })).sections as {
       id: string;
       derived: { trust: string };
       previous_body?: string;
@@ -645,9 +601,7 @@ describe("M3 — who may rewrite a body, and what that costs", () => {
       arguments: { file: AUTH, section_id: "sec-b1e8d4", body: "Third." },
     });
     // The last text a human actually saw must survive both edits.
-    expect((await sectionOf(bundle, AUTH, "sec-b1e8d4")).state!.previous).toBe(
-      seed,
-    );
+    expect((await sectionOf(bundle, AUTH, "sec-b1e8d4")).state!.previous).toBe(seed);
     await close();
   });
 
@@ -668,18 +622,15 @@ describe("M3 — who may rewrite a body, and what that costs", () => {
     });
     expect(isError(res)).toBe(false);
     const sc = structured(res);
-    expect(
-      (sc.derived as { trust: string; last_reviewed: string }).trust,
-    ).toBe("confirmed_other_text");
-    expect((sc.derived as { last_reviewed: string }).last_reviewed).toBe(
-      "2026-07-13T00:00:00Z",
-    );
+    expect((sc.derived as { trust: string; last_reviewed: string }).trust).toBe("confirmed_other_text");
+    expect((sc.derived as { last_reviewed: string }).last_reviewed).toBe("2026-07-13T00:00:00Z");
     expect((sc.state as { verified: unknown[] }).verified).toHaveLength(1);
 
     // And the queue can now say which of the two it is.
-    const queue = structured(
-      await client.callTool({ name: "list_review_queue", arguments: {} }),
-    ).items as { section_id: string; reason: string }[];
+    const queue = structured(await client.callTool({ name: "list_review_queue", arguments: {} })).items as {
+      section_id: string;
+      reason: string;
+    }[];
     const item = queue.find((i) => i.section_id === "sec-a01f22");
     expect(item?.reason).toBe("confirmed, but the text has changed since");
     await close();
@@ -712,9 +663,9 @@ describe("M3 — who may rewrite a body, and what that costs", () => {
     expect(state.verified[1]!.by).toBe("human:mmuster");
     expect(state.classification_confirmed_at).toBeTruthy();
 
-    const queue = structured(
-      await client.callTool({ name: "list_review_queue", arguments: {} }),
-    ).items as { section_id: string }[];
+    const queue = structured(await client.callTool({ name: "list_review_queue", arguments: {} })).items as {
+      section_id: string;
+    }[];
     expect(queue.map((i) => i.section_id)).not.toContain("sec-a01f22");
     await close();
   });
@@ -730,9 +681,7 @@ describe("M3 — who may rewrite a body, and what that costs", () => {
       },
     });
     await agent.close();
-    expect(
-      (await sectionOf(bundle, AUTH, "sec-b1e8d4")).state!.previous,
-    ).toBeDefined();
+    expect((await sectionOf(bundle, AUTH, "sec-b1e8d4")).state!.previous).toBeDefined();
 
     const { client, close } = await connectAs(bundle.root, "human", {
       person: CONFIRMER,
@@ -741,9 +690,7 @@ describe("M3 — who may rewrite a body, and what that costs", () => {
       name: "write_section",
       arguments: { file: AUTH, section_id: "sec-b1e8d4", body: "Human text." },
     });
-    expect(
-      (await sectionOf(bundle, AUTH, "sec-b1e8d4")).state!.previous,
-    ).toBeUndefined();
+    expect((await sectionOf(bundle, AUTH, "sec-b1e8d4")).state!.previous).toBeUndefined();
     await close();
   });
 
@@ -791,27 +738,19 @@ describe("M3 — who may rewrite a body, and what that costs", () => {
     });
     // The flag is ignored on the agent path — trust falls, it never rises.
     expect(isError(res)).toBe(false);
-    expect((structured(res).derived as { trust: string }).trust).toBe(
-      "unconfirmed",
-    );
-    expect(
-      (structured(res).state as { verified?: unknown }).verified,
-    ).toBeUndefined();
+    expect((structured(res).derived as { trust: string }).trust).toBe("unconfirmed");
+    expect((structured(res).state as { verified?: unknown }).verified).toBeUndefined();
     await close();
   });
 
   it("the vocabulary-writing tool is not even advertised to an agent", async () => {
     const agent = await connect(bundle.root);
-    const agentTools = (await agent.client.listTools()).tools.map(
-      (t) => t.name,
-    );
+    const agentTools = (await agent.client.listTools()).tools.map((t) => t.name);
     await agent.close();
     expect(agentTools).not.toContain("add_vocabulary_term");
 
     const human = await connectAs(bundle.root, "human", { person: CONFIRMER });
-    const humanTools = (await human.client.listTools()).tools.map(
-      (t) => t.name,
-    );
+    const humanTools = (await human.client.listTools()).tools.map((t) => t.name);
     await human.close();
     expect(humanTools).toContain("add_vocabulary_term");
   });
@@ -898,19 +837,12 @@ describe("M3 — vocabulary: propose, then a human decides", () => {
       },
     });
     expect(isError(res)).toBe(false);
-    expect((structured(res).state as { type: string }).type).toBe(
-      "guideline",
-    );
+    expect((structured(res).state as { type: string }).type).toBe("guideline");
 
     const vocab = await bundle.read("schema/vocabulary.md");
     expect(vocab).toContain("richtlinie");
     // One commit carries the term and the section that needed it.
-    const files = await bundle.git([
-      "show",
-      "--name-only",
-      "--format=",
-      "HEAD",
-    ]);
+    const files = await bundle.git(["show", "--name-only", "--format=", "HEAD"]);
     expect(files).toContain("schema/vocabulary.md");
     expect(files).toContain(AUTH);
     await close();
@@ -943,9 +875,7 @@ describe("M3 — vocabulary: propose, then a human decides", () => {
       },
     });
     expect(isError(used)).toBe(false);
-    expect((structured(used).state as { type: string }).type).toBe(
-      "runbook",
-    );
+    expect((structured(used).state as { type: string }).type).toBe("runbook");
     await close();
   });
 

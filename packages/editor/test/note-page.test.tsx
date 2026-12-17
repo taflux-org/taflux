@@ -1,14 +1,8 @@
-import { describe, it, expect, afterEach } from "vitest";
-import {
-  render,
-  screen,
-  fireEvent,
-  waitFor,
-  cleanup,
-} from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 import { App } from "../src/App.js";
-import { searchBox } from "./helpers.js";
 import type { Adapter } from "../src/lib/adapter.js";
+import { searchBox } from "./helpers.js";
 import { withFindSections } from "./support/reference-lists.js";
 
 afterEach(() => {
@@ -116,11 +110,7 @@ const adapter: Adapter = {
   },
 };
 
-async function openFromResults(
-  view: string,
-  q: string,
-  hit: string,
-): Promise<void> {
+async function openFromResults(view: string, q: string, hit: string): Promise<void> {
   render(<App adapter={withFindSections(adapter)} initialLocale="en-US" />);
   await screen.findByTestId("inbox-line");
   fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${view}`) }));
@@ -152,8 +142,7 @@ async function searchOpensNote(view: string, q: string): Promise<void> {
   await screen.findByRole("navigation", { name: "Back" });
 }
 
-const backLink = () =>
-  screen.getByRole("navigation", { name: "Back" }).querySelector("button")!;
+const backLink = () => screen.getByRole("navigation", { name: "Back" }).querySelector("button")!;
 
 describe("the note page is the note alone (§4.6)", () => {
   it("no list beside it, no search and no view switch above it", async () => {
@@ -194,9 +183,7 @@ describe("§4.1: the link back", () => {
     // B2: no app bar above a note; the brand stands where the
     // way back would be.
     expect(document.querySelector(".notehead .qbar")).toBeNull();
-    fireEvent.click(
-      document.querySelector<HTMLElement>(".notehead .nb-home .brand")!,
-    );
+    fireEvent.click(document.querySelector<HTMLElement>(".notehead .nb-home .brand")!);
     await waitFor(() => expect(window.location.hash).toBe("#/"));
     expect(document.querySelector(".home")).not.toBeNull();
     // A step forward to the start page, not a step out of the editor: the

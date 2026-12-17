@@ -1,6 +1,6 @@
-import { useEffect, useState, type JSX } from "react";
+import { type JSX, useEffect, useState } from "react";
 
-import { errorText, type Adapter } from "../lib/adapter.js";
+import { type Adapter, errorText } from "../lib/adapter.js";
 import { forgetBundleRights } from "../lib/bundle-rights.js";
 import { useI18n } from "../lib/i18n.js";
 
@@ -54,12 +54,7 @@ export function MyAreaCreate(props: {
         </p>
       )}
       <div className="dialog-actions">
-        <button
-          type="button"
-          className="btn-primary btn-tiny"
-          disabled={busy}
-          onClick={() => void create()}
-        >
+        <button type="button" className="btn-primary btn-tiny" disabled={busy} onClick={() => void create()}>
           {t("area.create")}
         </button>
         <button type="button" className="btn-tiny" onClick={props.onCancel}>
@@ -128,9 +123,7 @@ export function UnusedAreas(props: { adapter: Adapter }): JSX.Element {
         </p>
       )}
       {data && !data.known && <p className="hint">{t("area.unusedUnknown")}</p>}
-      {data && data.areas.length === 0 && (
-        <p className="if-empty">{t("area.unusedNone", { total: data.total })}</p>
-      )}
+      {data && data.areas.length === 0 && <p className="if-empty">{t("area.unusedNone", { total: data.total })}</p>}
       {data && data.areas.length > 0 && (
         <table>
           <thead>

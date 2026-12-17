@@ -1,25 +1,25 @@
+import type { IndexPort } from "@taflux/knowledge-store";
 import {
-  parseDocument,
-  normalizeIds,
-  listSections,
-  upsertSectionState,
-  assertCreateInvariants,
-  termsOf,
-  planImport,
-  importedSectionState,
-  IMPORT_FALLBACK_TYPE,
-  isViewPath,
-  isSchemaPath,
-  WriteRuleError,
-  type FileSystemPort,
-  type GitPort,
-  type GitAuthor,
-  type NoteState,
-  type Classification,
   type Actor,
+  assertCreateInvariants,
+  type Classification,
+  type FileSystemPort,
+  type GitAuthor,
+  type GitPort,
+  IMPORT_FALLBACK_TYPE,
+  importedSectionState,
+  isSchemaPath,
+  isViewPath,
+  listSections,
+  type NoteState,
+  normalizeIds,
+  parseDocument,
+  planImport,
+  termsOf,
+  upsertSectionState,
+  WriteRuleError,
 } from "@taflux/knowledge-store";
 import { loadBundleMap } from "../bundle-registry.js";
-import type { IndexPort } from "@taflux/knowledge-store";
 import type { ReviewFlag } from "./create-section.js";
 import { resolvePlacement } from "./inbox.js";
 import { assertNewFileName, numberedName } from "./names.js";
@@ -93,8 +93,7 @@ export async function importNoteOp(
 ): Promise<ImportResult> {
   if (actor !== "human") {
     throw new WriteRuleError(
-      `only a human may import: an import seeds the governance state of text ` +
-        `nobody here has reviewed yet`,
+      `only a human may import: an import seeds the governance state of text ` + `nobody here has reviewed yet`,
       { reason: "import_human_only" },
     );
   }
@@ -108,8 +107,7 @@ export async function importNoteOp(
   assertNewFileName(args.file);
   if (isViewPath(args.file) || isSchemaPath(args.file)) {
     throw new WriteRuleError(
-      `import: "${args.file}" is a reserved path (_views/** is generated, ` +
-        `schema/** is curated by hand)`,
+      `import: "${args.file}" is a reserved path (_views/** is generated, schema/** is curated by hand)`,
       { reason: "import_reserved_path", params: { file: String(args.file) } },
     );
   }
@@ -117,13 +115,7 @@ export async function importNoteOp(
   const bundles = await loadBundleMap(fs);
   // Without a target an import goes to the general inbox
   // (ADR 0013, point 3).
-  const placement = await resolvePlacement(
-    fs,
-    args.file,
-    args.target_bundle,
-    bundles,
-    { allowGeneral: true },
-  );
+  const placement = await resolvePlacement(fs, args.file, args.target_bundle, bundles, { allowGeneral: true });
   const file = await freePath(fs, placement.file);
 
   const plan = planImport({
@@ -149,9 +141,7 @@ export async function importNoteOp(
   let note: NoteState = {
     sections: [],
     sources: [plan.provenance],
-    ...(placement.proposed_location
-      ? { proposed_location: placement.proposed_location }
-      : {}),
+    ...(placement.proposed_location ? { proposed_location: placement.proposed_location } : {}),
   };
   for (const section of listSections(doc)) {
     const state = importedSectionState({
@@ -179,7 +169,6 @@ export async function importNoteOp(
     { actor, previous: null },
   );
 
-
   const result: ImportResult = {
     file,
     title: plan.title,
@@ -198,9 +187,7 @@ export async function importNoteOp(
         `The source did not state a curated type, so every note was imported as ` +
         `"${IMPORT_FALLBACK_TYPE}" at the lowest tier. Re-type them before they ` +
         `carry any weight.`,
-      known_types: termsOf(vocab, "type").filter(
-        (t) => t !== IMPORT_FALLBACK_TYPE,
-      ),
+      known_types: termsOf(vocab, "type").filter((t) => t !== IMPORT_FALLBACK_TYPE),
     };
   }
   if (plan.droppedTags.length) result.dropped_tags = plan.droppedTags;

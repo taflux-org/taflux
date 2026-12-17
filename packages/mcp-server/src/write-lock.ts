@@ -1,16 +1,7 @@
-import {
-  open,
-  readFile,
-  rename,
-  stat,
-  unlink,
-  utimes,
-  mkdir,
-  link,
-} from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { link, mkdir, open, readFile, rename, stat, unlink, utimes } from "node:fs/promises";
 import { hostname } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { randomUUID } from "node:crypto";
 
 import { TafluxError } from "@taflux/knowledge-store";
 
@@ -85,9 +76,7 @@ interface Holder {
 export class WriteBusyError extends TafluxError {
   constructor(waitedMs: number, holder: Holder | null) {
     const seconds = Math.round(waitedMs / 1000);
-    const who = holder
-      ? ` (held by process ${holder.pid} on ${holder.host} since ${holder.at})`
-      : "";
+    const who = holder ? ` (held by process ${holder.pid} on ${holder.host} since ${holder.at})` : "";
     super(
       "write_busy",
       `another write to this repository is still running${who}; waited ` +
@@ -118,8 +107,7 @@ export class WriteLock {
    */
   constructor(root: string | undefined, opts: WriteLockOptions = {}) {
     this.opts = { ...DEFAULTS, ...opts };
-    this.lockPath =
-      root === undefined ? undefined : join(resolve(root), WRITE_LOCK_PATH);
+    this.lockPath = root === undefined ? undefined : join(resolve(root), WRITE_LOCK_PATH);
   }
 
   /**
@@ -190,9 +178,7 @@ export class WriteLock {
       }
       // Back off with jitter, so several waiting processes do not poll in
       // step; capped low because writes are short.
-      await sleep(
-        Math.min(pause, deadline - Date.now()) * (0.5 + Math.random()),
-      );
+      await sleep(Math.min(pause, deadline - Date.now()) * (0.5 + Math.random()));
       pause = Math.min(pause * 2, 200);
     }
   }

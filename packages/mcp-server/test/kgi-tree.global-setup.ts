@@ -3,18 +3,15 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import type { TestProject } from "vitest/node";
-
-import { generateDemo } from "../src/demo/generate.js";
 import { KGI_SCENARIO } from "../src/demo/fixture-ingenieurbuero.js";
+import { generateDemo } from "../src/demo/generate.js";
 
 /**
  * The demo «Ingenieurbüro» as test material, built once per test run
  * (about 15 s) instead of once per test file. Tests copy the tree
  * (`inject("kgiTree")`, without `.git`) and start their own history.
  */
-export default async function setup(
-  project: TestProject,
-): Promise<() => Promise<void>> {
+export default async function setup(project: TestProject): Promise<() => Promise<void>> {
   const dir = await mkdtemp(join(tmpdir(), "taflux-kgi-tree-"));
   await generateDemo(join(dir, "repo"), KGI_SCENARIO);
   await cp(join(dir, "repo"), join(dir, "tree"), {

@@ -1,7 +1,6 @@
-import { describe, it, expect, afterAll } from "vitest";
-import pg from "pg";
-
 import type { EmbedderPort } from "@taflux/knowledge-store";
+import pg from "pg";
+import { afterAll, describe, expect, it } from "vitest";
 
 import { CachingEmbedder } from "../src/embedding-cache.js";
 import { freshTestDatabase, type TestDatabase } from "../src/testing.js";
@@ -60,7 +59,10 @@ describe("the vector cache writes in portions", () => {
     const first = new CachingEmbedder(failing, db.url, { portion: 2 });
     open.push(first);
     await expect(first.embed(TEXTS, "document")).rejects.toThrow(/model stopped/);
-    expect(failing.calls).toEqual([["t0", "t1"], ["t2", "t3"]]);
+    expect(failing.calls).toEqual([
+      ["t0", "t1"],
+      ["t2", "t3"],
+    ]);
     expect(await rows(db)).toBe(2);
 
     // The next pass asks the model for the three texts not yet there, in

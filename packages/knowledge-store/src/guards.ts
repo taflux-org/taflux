@@ -1,7 +1,7 @@
-import type { Actor, ParsedDocument, SectionState } from "./types.js";
-import { WriteRuleError, ReferenceError_ } from "./ports.js";
-import { sectionExists } from "./markdown.js";
 import { isLowerClassification } from "./classification.js";
+import { sectionExists } from "./markdown.js";
+import { ReferenceError_, WriteRuleError } from "./ports.js";
+import type { Actor, ParsedDocument, SectionState } from "./types.js";
 
 /**
  * Enforces the create rules (§2.4):
@@ -17,10 +17,9 @@ import { isLowerClassification } from "./classification.js";
  */
 export function assertCreateInvariants(state: SectionState): void {
   if ((state.verified?.length ?? 0) > 0) {
-    throw new WriteRuleError(
-      `on create, a section carries no \`verified\` entry: nothing is born confirmed`,
-      { reason: "create_verified" },
-    );
+    throw new WriteRuleError(`on create, a section carries no \`verified\` entry: nothing is born confirmed`, {
+      reason: "create_verified",
+    });
   }
   if (state.classification_confirmed_at !== undefined) {
     throw new WriteRuleError(
@@ -44,10 +43,9 @@ export function assertCreateInvariants(state: SectionState): void {
     );
   }
   if (state.validity === "superseded" && !state.superseded_by) {
-    throw new WriteRuleError(
-      `validity "superseded" requires a "superseded_by" pointing to an existing section`,
-      { reason: "superseded_needs_target" },
-    );
+    throw new WriteRuleError(`validity "superseded" requires a "superseded_by" pointing to an existing section`, {
+      reason: "superseded_needs_target",
+    });
   }
 }
 
@@ -57,15 +55,11 @@ export function assertCreateInvariants(state: SectionState): void {
  *  - adding a `verified` entry (a confirmation is a human act)
  *  - validity current → superseded | retired (an agent may only propose it)
  */
-export function assertNoForbiddenAgentTransition(
-  prev: SectionState | undefined,
-  next: SectionState,
-): void {
+export function assertNoForbiddenAgentTransition(prev: SectionState | undefined, next: SectionState): void {
   if ((next.verified?.length ?? 0) > (prev?.verified?.length ?? 0)) {
-    throw new WriteRuleError(
-      `the agent may never add a verified entry — human confirmation is not an agent action`,
-      { reason: "verified_agent" },
-    );
+    throw new WriteRuleError(`the agent may never add a verified entry — human confirmation is not an agent action`, {
+      reason: "verified_agent",
+    });
   }
 
   if (!prev) return;
@@ -77,13 +71,13 @@ export function assertNoForbiddenAgentTransition(
   if (lowersClassification) {
     throw new WriteRuleError(
       `the agent may not lower classification from "${prev.classification}" to "${next.classification}": raising is allowed, lowering is a human, logged act`,
-      { reason: "classification_lower_human_only", params: { fromValue: String(prev.classification), toValue: String(next.classification) } },
+      {
+        reason: "classification_lower_human_only",
+        params: { fromValue: String(prev.classification), toValue: String(next.classification) },
+      },
     );
   }
-  if (
-    prev.validity === "current" &&
-    (next.validity === "superseded" || next.validity === "retired")
-  ) {
+  if (prev.validity === "current" && (next.validity === "superseded" || next.validity === "retired")) {
     throw new WriteRuleError(
       `the agent may not reinterpret a "current" section to "${next.validity}" — it may only propose that transition`,
       { reason: "validity_propose_only", params: { toValue: String(next.validity) } },
@@ -96,10 +90,7 @@ export function assertNoForbiddenAgentTransition(
  * cross-file form `bnd_…:sec-…` is accepted here and resolved by the caller
  * that has the tree (the library sees one file).
  */
-export function assertSupersededRefExists(
-  doc: ParsedDocument,
-  state: SectionState,
-): void {
+export function assertSupersededRefExists(doc: ParsedDocument, state: SectionState): void {
   if (state.validity !== "superseded") return;
   if (!state.superseded_by) {
     throw new WriteRuleError(`validity "superseded" requires "superseded_by"`, {
@@ -119,10 +110,7 @@ export function assertSupersededRefExists(
 }
 
 /** Ids of sections whose `superseded_by` points at `id`. */
-export function findIncomingReferences(
-  sections: SectionState[],
-  id: string,
-): string[] {
+export function findIncomingReferences(sections: SectionState[], id: string): string[] {
   return sections.filter((s) => s.superseded_by === id).map((s) => s.id);
 }
 
@@ -140,10 +128,7 @@ export function assertActorMayWriteBody(
   if (actor === "human") return;
   const curation = state?.curation;
   if (curation === undefined || curation === "human_only") {
-    const implicit =
-      curation === undefined
-        ? " (no curation set, which means human_only)"
-        : "";
+    const implicit = curation === undefined ? " (no curation set, which means human_only)" : "";
     throw new WriteRuleError(
       `curation: ${file}#${sectionId} is maintained by humans${implicit}` +
         `, so an agent may not rewrite its body. Write a new section and propose ` +

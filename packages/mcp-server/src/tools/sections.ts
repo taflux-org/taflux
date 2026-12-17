@@ -1,31 +1,21 @@
 import { z } from "zod";
+import { applyProposalOp, proposeChangeOp } from "../inbox/proposals.js";
 import {
   createSectionOp,
-  setSectionStateOp,
   deleteSectionOp,
   promoteHeadingsOp,
   setHeadingOp,
+  setSectionStateOp,
   type TypeDecision,
 } from "../operations.js";
 import type { ToolContext } from "./context.js";
-import { applyProposalOp, proposeChangeOp } from "../inbox/proposals.js";
-import {
-  ok,
-  fail,
-  WRITE_RULES_NOTE,
-  safeIndex,
-  quarantineFor,
-  type RegisterTool,
-} from "./result.js";
+import { fail, ok, quarantineFor, type RegisterTool, safeIndex, WRITE_RULES_NOTE } from "./result.js";
 
 /**
  * Creating sections, changing their state, deleting them and promoting
  * headings.
  */
-export function registerSectionTools(
-  reg: RegisterTool,
-  ctx: ToolContext,
-): void {
+export function registerSectionTools(reg: RegisterTool, ctx: ToolContext): void {
   reg(
     "propose_change",
     {
@@ -52,8 +42,7 @@ export function registerSectionTools(
           // Fail closed: without an inbox repository there is nowhere for
           // a proposal to wait. Elsewhere write_section is the way.
           throw new Error(
-            "propose_change needs an inbox repository (TAFLUX_INBOX_DIR); " +
-              "at this endpoint use write_section.",
+            "propose_change needs an inbox repository (TAFLUX_INBOX_DIR); " + "at this endpoint use write_section.",
           );
         }
         const result = await proposeChangeOp(
@@ -94,14 +83,7 @@ export function registerSectionTools(
     },
     async (args) => {
       try {
-        const result = await applyProposalOp(
-          ctx.fs,
-          ctx.git,
-          ctx.author,
-          args.file,
-          ctx.actor,
-          args.target_file,
-        );
+        const result = await applyProposalOp(ctx.fs, ctx.git, ctx.author, args.file, ctx.actor, args.target_file);
         return ok(
           `Took over the proposal into ${result.target} (commit ` +
             `${result.commit}); ${result.removed} removed. The section is ` +
@@ -219,21 +201,15 @@ export function registerSectionTools(
         tier: z
           .enum(["binding", "recommended", "informational"])
           .optional()
-          .describe(
-            "Authority weight (axis 4); defaults from the type vocabulary.",
-          ),
+          .describe("Authority weight (axis 4); defaults from the type vocabulary."),
         type_decision: z
           .object({
             kind: z.enum(["use_existing", "synonym_of", "create_new"]),
             term: z.string().optional(),
             description: z.string().optional(),
-            default_tier: z
-              .enum(["binding", "recommended", "informational"])
-              .optional(),
+            default_tier: z.enum(["binding", "recommended", "informational"]).optional(),
             default_review_interval: z.string().optional(),
-            curation_cap: z
-              .enum(["human_only", "human_on_doubt", "ai_curated"])
-              .optional(),
+            curation_cap: z.enum(["human_only", "human_on_doubt", "ai_curated"]).optional(),
           })
           .optional()
           .describe(
@@ -259,23 +235,15 @@ export function registerSectionTools(
             file: args.file,
             title: args.title,
             body: args.body,
-            ...(args.after_section_id
-              ? { after_section_id: args.after_section_id }
-              : {}),
+            ...(args.after_section_id ? { after_section_id: args.after_section_id } : {}),
             ...(args.placement ? { placement: args.placement } : {}),
-            ...(args.note_title !== undefined
-              ? { note_title: args.note_title }
-              : {}),
+            ...(args.note_title !== undefined ? { note_title: args.note_title } : {}),
             ...(args.type ? { type: args.type } : {}),
             classification: args.classification,
             ...(args.validity ? { validity: args.validity } : {}),
             ...(args.tier ? { tier: args.tier } : {}),
-            ...(args.type_decision
-              ? { type_decision: args.type_decision as TypeDecision }
-              : {}),
-            ...(args.target_bundle
-              ? { target_bundle: args.target_bundle }
-              : {}),
+            ...(args.type_decision ? { type_decision: args.type_decision as TypeDecision } : {}),
+            ...(args.target_bundle ? { target_bundle: args.target_bundle } : {}),
           },
           ctx.actor,
           ctx.embedder,
@@ -290,9 +258,7 @@ export function registerSectionTools(
               `Moving a filed note is a separate, human act. `
             : result.placement
               ? `It waits in an inbox (${result.file})` +
-                (result.placement.proposed_location
-                  ? ` for "${result.placement.proposed_location}"`
-                  : "") +
+                (result.placement.proposed_location ? ` for "${result.placement.proposed_location}"` : "") +
                 `; a human files it. `
               : "") +
           (result.note_title?.dropped
@@ -302,9 +268,7 @@ export function registerSectionTools(
               `say enough. `
             : "") +
           `state: ${JSON.stringify(result.state)}` +
-          (result.review_flag
-            ? ` — REVIEW NEEDED: ${result.review_flag.reason}. ${result.review_flag.action}`
-            : "") +
+          (result.review_flag ? ` — REVIEW NEEDED: ${result.review_flag.reason}. ${result.review_flag.action}` : "") +
           // The near-duplicate warning goes into the text as well, because
           // agents read the text rather than structuredContent.
           (result.staleness_proposal
@@ -344,9 +308,7 @@ export function registerSectionTools(
           state: result.state,
           derived: result.derived,
           body: result.body,
-          ...(result.staleness_proposal
-            ? { staleness_proposal: result.staleness_proposal }
-            : {}),
+          ...(result.staleness_proposal ? { staleness_proposal: result.staleness_proposal } : {}),
           ...(result.review_flag ? { review_flag: result.review_flag } : {}),
           ...(result.placement ? { placement: result.placement } : {}),
           ...(result.note_title ? { note_title: result.note_title } : {}),
@@ -381,17 +343,11 @@ export function registerSectionTools(
         // record human acts or server runs and are in no schema.
         patch: z
           .object({
-            classification: z
-              .enum(["public", "internal", "confidential", "secret"])
-              .optional(),
+            classification: z.enum(["public", "internal", "confidential", "secret"]).optional(),
             validity: z.enum(["current", "superseded", "retired"]).optional(),
             retention: z.enum(["lesson", "history", "reference"]).optional(),
-            tier: z
-              .enum(["binding", "recommended", "informational"])
-              .optional(),
-            curation: z
-              .enum(["human_only", "human_on_doubt", "ai_curated"])
-              .optional(),
+            tier: z.enum(["binding", "recommended", "informational"]).optional(),
+            curation: z.enum(["human_only", "human_on_doubt", "ai_curated"]).optional(),
             superseded_by: z.string().optional(),
             owner: z.string().optional(),
             review_interval: z.string().optional(),
@@ -413,8 +369,7 @@ export function registerSectionTools(
           .string()
           .optional()
           .describe(
-            "Why. Recorded on the proposal a raised classification now " +
-              "produces, and shown to whoever answers it.",
+            "Why. Recorded on the proposal a raised classification now " + "produces, and shown to whoever answers it.",
           ),
         base: z
           .record(z.string(), z.string().nullable())
@@ -526,27 +481,16 @@ export function registerSectionTools(
     },
     async (args) => {
       try {
-        const result = await promoteHeadingsOp(
-          ctx.fs,
-          ctx.git,
-          ctx.author,
-          await safeIndex(ctx),
-          ctx.actor,
-          {
-            file: args.file,
-            section_id: args.section_id,
-            body: args.body,
-            ...(args.base_body !== undefined
-              ? { base_body: args.base_body }
-              : {}),
-          },
-        );
+        const result = await promoteHeadingsOp(ctx.fs, ctx.git, ctx.author, await safeIndex(ctx), ctx.actor, {
+          file: args.file,
+          section_id: args.section_id,
+          body: args.body,
+          ...(args.base_body !== undefined ? { base_body: args.base_body } : {}),
+        });
         const text =
           `Promoted ${result.promoted.length} heading(s) out of ` +
           `${result.file}#${result.section_id}: ` +
-          result.promoted
-            .map((p) => `${p.section_id} (h${p.level}) "${p.title}"`)
-            .join(", ") +
+          result.promoted.map((p) => `${p.section_id} (h${p.level}) "${p.title}"`).join(", ") +
           ` in commit ${result.commit}.`;
         return ok(text, { ...result });
       } catch (err) {
@@ -573,21 +517,9 @@ export function registerSectionTools(
       inputSchema: {
         file: z.string(),
         section_id: z.string(),
-        title: z
-          .string()
-          .optional()
-          .describe("New heading text, one line; inline Markdown allowed."),
-        level: z
-          .number()
-          .int()
-          .min(1)
-          .max(6)
-          .optional()
-          .describe("New heading level 1–6; the subsections move along."),
-        confirm: z
-          .boolean()
-          .optional()
-          .describe("true writes; absent or false only previews."),
+        title: z.string().optional().describe("New heading text, one line; inline Markdown allowed."),
+        level: z.number().int().min(1).max(6).optional().describe("New heading level 1–6; the subsections move along."),
+        confirm: z.boolean().optional().describe("true writes; absent or false only previews."),
         base_title: z
           .string()
           .optional()
@@ -601,33 +533,20 @@ export function registerSectionTools(
           .min(1)
           .max(6)
           .optional()
-          .describe(
-            "The heading level as you read it; checked like base_title.",
-          ),
+          .describe("The heading level as you read it; checked like base_title."),
       },
     },
     async (args) => {
       try {
-        const result = await setHeadingOp(
-          ctx.fs,
-          ctx.git,
-          ctx.author,
-          await safeIndex(ctx),
-          ctx.actor,
-          {
-            file: args.file,
-            section_id: args.section_id,
-            ...(args.title !== undefined ? { title: args.title } : {}),
-            ...(args.level !== undefined ? { level: args.level } : {}),
-            ...(args.confirm !== undefined ? { confirm: args.confirm } : {}),
-            ...(args.base_title !== undefined
-              ? { base_title: args.base_title }
-              : {}),
-            ...(args.base_level !== undefined
-              ? { base_level: args.base_level }
-              : {}),
-          },
-        );
+        const result = await setHeadingOp(ctx.fs, ctx.git, ctx.author, await safeIndex(ctx), ctx.actor, {
+          file: args.file,
+          section_id: args.section_id,
+          ...(args.title !== undefined ? { title: args.title } : {}),
+          ...(args.level !== undefined ? { level: args.level } : {}),
+          ...(args.confirm !== undefined ? { confirm: args.confirm } : {}),
+          ...(args.base_title !== undefined ? { base_title: args.base_title } : {}),
+          ...(args.base_level !== undefined ? { base_level: args.base_level } : {}),
+        });
         const parts: string[] = [];
         if (result.title) {
           parts.push(`title "${result.title.from}" -> "${result.title.to}"`);
@@ -637,18 +556,15 @@ export function registerSectionTools(
         }
         for (const p of result.parents) {
           parts.push(
-            `${p.section_id} parent ${p.from?.section_id ?? "(none)"} -> ` +
-              `${p.to?.section_id ?? "(none)"}`,
+            `${p.section_id} parent ${p.from?.section_id ?? "(none)"} -> ` + `${p.to?.section_id ?? "(none)"}`,
           );
         }
         if (result.reopens.length > 0) {
           parts.push(`reopens review of ${result.reopens.join(", ")}`);
         }
         const text = result.preview
-          ? `Preview, nothing written: ${parts.join("; ")}. Call again with ` +
-            `confirm: true to write it.`
-          : `Changed ${result.file}#${result.section_id}: ${parts.join("; ")} ` +
-            `in commit ${result.commit}.`;
+          ? `Preview, nothing written: ${parts.join("; ")}. Call again with confirm: true to write it.`
+          : `Changed ${result.file}#${result.section_id}: ${parts.join("; ")} ` + `in commit ${result.commit}.`;
         return ok(text, { ...result });
       } catch (err) {
         return fail(err);

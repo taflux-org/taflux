@@ -1,5 +1,5 @@
-import { describe, it, expect, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 
 import { App } from "../src/App.js";
 import type { Adapter } from "../src/lib/adapter.js";
@@ -79,7 +79,14 @@ function adapter(opts: { unavailableFirst?: number } = {}): {
           case "list_notes":
             return ok({ notes: [] });
           case "directory_overview":
-            return ok({ notes: TOTAL, folders: [{ folder: "acme", notes: TOTAL }], kinds: [], unaddressed: [], recent: [], review: { waiting: 0, withheld_imports: 0, inbox: 0 } });
+            return ok({
+              notes: TOTAL,
+              folders: [{ folder: "acme", notes: TOTAL }],
+              kinds: [],
+              unaddressed: [],
+              recent: [],
+              review: { waiting: 0, withheld_imports: 0, inbox: 0 },
+            });
           case "list_review_queue":
             return ok({ items: [], withheld_imports: 0, inbox: [] });
           case "list_quarantine":
@@ -133,9 +140,7 @@ describe("a directory not ready yet", () => {
     render(<App adapter={made.adapter} initialLocale="en-US" />);
     fireEvent.click(await screen.findByRole("button", { name: /^All notes/ }));
     fireEvent.keyDown(searchBox(), { key: "Enter" });
-    expect(
-      await screen.findByText(/The list is not ready yet/),
-    ).toBeTruthy();
+    expect(await screen.findByText(/The list is not ready yet/)).toBeTruthy();
     // Asked again by itself, after a pause, without any click.
     await waitFor(() => expect(document.querySelectorAll(".rrow").length).toBe(100), {
       timeout: 15_000,

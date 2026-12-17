@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useId, useState, type JSX } from "react";
+import { type JSX, useCallback, useEffect, useId, useState } from "react";
 
-import { errorText, type Adapter } from "../lib/adapter.js";
+import { type Adapter, errorText } from "../lib/adapter.js";
 import { useI18n } from "../lib/i18n.js";
 import { ActionModal } from "../lib/ui/ActionModal.js";
 import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
@@ -83,8 +83,7 @@ export function EdgeProposals(props: {
     void load(0);
   }, [props.open, load]);
 
-  const keyOf = (i: EdgeProposal): string =>
-    `${i.file}#${i.section_id}|${i.rel}|${i.target}`;
+  const keyOf = (i: EdgeProposal): string => `${i.file}#${i.section_id}|${i.rel}|${i.target}`;
 
   const decide = async (i: EdgeProposal, decision: "confirm" | "reject"): Promise<void> => {
     setBusy(keyOf(i));
@@ -125,9 +124,7 @@ export function EdgeProposals(props: {
         <p className="meta">{t("ep.lead")}</p>
 
         {items === null && <p className="meta">{t("ep.loading")}</p>}
-        {items !== null && items.length === 0 && !refusal && (
-          <p className="if-empty">{t("ep.empty")}</p>
-        )}
+        {items !== null && items.length === 0 && !refusal && <p className="if-empty">{t("ep.empty")}</p>}
 
         {items !== null && items.length > 0 && (
           <ul className="ep-list">
@@ -191,12 +188,7 @@ export function EdgeProposals(props: {
 
         <div className="dialog-actions">
           {total > shown && (
-            <button
-              type="button"
-              className="btn-tiny"
-              disabled={busy !== null}
-              onClick={() => void load(shown)}
-            >
+            <button type="button" className="btn-tiny" disabled={busy !== null} onClick={() => void load(shown)}>
               {t("ep.more", { count: total - shown })}
             </button>
           )}

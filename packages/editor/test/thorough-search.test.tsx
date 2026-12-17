@@ -1,5 +1,5 @@
-import { describe, it, expect, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 
 import { App } from "../src/App.js";
 import type { Adapter } from "../src/lib/adapter.js";
@@ -54,7 +54,14 @@ function adapter(calls: Record<string, unknown>[], opts: { emptyFirst?: boolean;
           });
         }
         case "directory_overview":
-          return ok({ notes: 2, folders: [{ folder: "acme", notes: 2 }], kinds: [], unaddressed: [], recent: [], review: { waiting: 0, withheld_imports: 0, inbox: 0 } });
+          return ok({
+            notes: 2,
+            folders: [{ folder: "acme", notes: 2 }],
+            kinds: [],
+            unaddressed: [],
+            recent: [],
+            review: { waiting: 0, withheld_imports: 0, inbox: 0 },
+          });
         case "list_review_queue":
           return ok({ items: [], withheld_imports: 0, inbox: [] });
         case "list_quarantine":

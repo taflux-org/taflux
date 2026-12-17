@@ -1,28 +1,28 @@
 import {
-  errorText,
   type Adapter,
+  errorText,
+  type HiddenPrecedence,
   type NoteListing,
   type NoteView,
   type QuarantineItem,
   type QuarantineView,
   type ReviewItem,
   type ReviewQueueView,
-  type HiddenPrecedence,
   type SectionDerived,
   type SectionState,
 } from "./adapter.js";
-import { categoryOf, categoryRank, type Category } from "./review.js";
 import {
   CONTRADICTION_MARKER,
   contradictionTypes,
-  exceptionTypes,
-  supersedeTypes,
-  reverseNames,
   edgeName,
-  refinementTypes,
-  parallelTypes,
+  exceptionTypes,
   loadRelationTerms,
+  parallelTypes,
+  refinementTypes,
+  reverseNames,
+  supersedeTypes,
 } from "./edges.js";
+import { type Category, categoryOf, categoryRank } from "./review.js";
 
 /**
  * The app does not call `loadCorpus` (Schritt 10, Stufe 5): the lists, the counts and the open note come from the
@@ -177,14 +177,10 @@ export function unaddressedNotes(corpus: Corpus): CorpusNote[] {
  * Reads every note. A file that fails is reported and skipped. Not called
  * by the app since Stufe 5 (see the head of this file).
  */
-export async function loadCorpus(
-  adapter: Adapter,
-  onError: (message: string) => void = () => {},
-): Promise<Corpus> {
+export async function loadCorpus(adapter: Adapter, onError: (message: string) => void = () => {}): Promise<Corpus> {
   const listed = await adapter.callTool("list_notes", {});
   if (listed.isError) throw new Error("list_notes failed");
-  const listings =
-    (listed.structuredContent?.notes as NoteListing[] | undefined) ?? [];
+  const listings = (listed.structuredContent?.notes as NoteListing[] | undefined) ?? [];
   const notes: CorpusNote[] = [];
   // Limits parallel calls; each one reads from disk and may do git work.
   for (let i = 0; i < listings.length; i += READ_BATCH_SIZE) {
@@ -328,24 +324,18 @@ export function rowsOf(corpus: Corpus): Row[] {
       derived: s.derived,
       // An open contradiction is review work wherever the section is listed,
       // so `prüfgrund:widerspruch` finds every one of them (docs/entwurf/vorrang.md).
-      ...(contradicted.has(s.id)
-        ? { contradicted: true, category: "contradiction" as const }
-        : {}),
+      ...(contradicted.has(s.id) ? { contradicted: true, category: "contradiction" as const } : {}),
       ...(exceptions.has(s.id) ? { exception: true } : {}),
     })),
   );
 }
 
-export async function loadReviewQueue(
-  adapter: Adapter,
-  cutoff: string,
-): Promise<ReviewQueueView> {
+export async function loadReviewQueue(adapter: Adapter, cutoff: string): Promise<ReviewQueueView> {
   const res = await adapter.callTool("list_review_queue", {
     since: `${cutoff}T00:00:00Z`,
   });
   if (res.isError) throw new Error("list_review_queue failed");
-  const v = res.structuredContent as unknown as
-    Partial<ReviewQueueView> | undefined;
+  const v = res.structuredContent as unknown as Partial<ReviewQueueView> | undefined;
   return {
     items: v?.items ?? [],
     withheld_imports: v?.withheld_imports ?? 0,
@@ -353,10 +343,7 @@ export async function loadReviewQueue(
   };
 }
 
-export async function loadQuarantine(
-  adapter: Adapter,
-  token?: string,
-): Promise<QuarantineItem[]> {
+export async function loadQuarantine(adapter: Adapter, token?: string): Promise<QuarantineItem[]> {
   const res = await adapter.callTool("list_quarantine", token ? { token } : {});
   if (res.isError) throw new Error("list_quarantine failed");
   const view = res.structuredContent as unknown as QuarantineView | undefined;
@@ -406,9 +393,7 @@ export function reviewRows(
       ...(contradicted.has(item.section_id) ? { contradicted: true } : {}),
       ...(exceptions.has(item.section_id) ? { exception: true } : {}),
       review: item,
-      category: contradicted.has(item.section_id)
-        ? "contradiction"
-        : categoryOf(item),
+      category: contradicted.has(item.section_id) ? "contradiction" : categoryOf(item),
     };
   });
   const LOWEST_URGENCY = 99;
@@ -564,8 +549,7 @@ export interface EdgeBrief {
 export function edgeBriefs(corpus: Corpus): Map<string, EdgeBrief[]> {
   const where = new Map<string, { file: string; title: string }>();
   for (const n of corpus.notes) {
-    for (const s of n.sections)
-      where.set(s.id, { file: n.file, title: s.title });
+    for (const s of n.sections) where.set(s.id, { file: n.file, title: s.title });
   }
   const out = new Map<string, EdgeBrief[]>();
   const add = (id: string, brief: EdgeBrief): void => {
@@ -665,20 +649,11 @@ export function incomingMentions(corpus: Corpus): Map<string, MentionBrief[]> {
 }
 
 /** The axes the note's base values are shown for, in this order. */
-export const BASE_AXES = [
-  "kind",
-  "classification",
-  "validity",
-  "bindingness",
-  "maintenance",
-] as const;
+export const BASE_AXES = ["kind", "classification", "validity", "bindingness", "maintenance"] as const;
 export type BaseAxis = (typeof BASE_AXES)[number];
 
 /** The stored field behind each base axis. */
-const BASE_FIELD: Record<
-  BaseAxis,
-  "type" | "classification" | "validity" | "tier" | "curation"
-> = {
+const BASE_FIELD: Record<BaseAxis, "type" | "classification" | "validity" | "tier" | "curation"> = {
   kind: "type",
   classification: "classification",
   validity: "validity",
@@ -687,10 +662,7 @@ const BASE_FIELD: Record<
 };
 
 /** A section's value on a base axis (stored, not derived). */
-export function axisValue(
-  state: SectionState,
-  axis: BaseAxis,
-): string | undefined {
+export function axisValue(state: SectionState, axis: BaseAxis): string | undefined {
   const v = state[BASE_FIELD[axis]];
   return typeof v === "string" && v !== "" ? v : undefined;
 }
@@ -707,9 +679,7 @@ export function axisValue(
  * schema, the commit gate and the export, for nothing the display does not
  * already give. An axis no section has a value for is left out.
  */
-export function baseValuesOf(
-  sections: readonly { state: SectionState }[],
-): Partial<Record<BaseAxis, string>> {
+export function baseValuesOf(sections: readonly { state: SectionState }[]): Partial<Record<BaseAxis, string>> {
   const out: Partial<Record<BaseAxis, string>> = {};
   for (const axis of BASE_AXES) {
     const counts = new Map<string, number>();
@@ -799,11 +769,7 @@ export function precedenceBriefs(corpus: Corpus): Map<string, PrecedenceBrief> {
     }
   }
   const byId = new Map<string, Map<PrecedenceKind, PrecedenceLine>>();
-  const add = (
-    id: string,
-    kind: PrecedenceKind,
-    other: PrecedenceLine["others"][number],
-  ): void => {
+  const add = (id: string, kind: PrecedenceKind, other: PrecedenceLine["others"][number]): void => {
     let kinds = byId.get(id);
     if (!kinds) {
       kinds = new Map();

@@ -1,6 +1,6 @@
-import type { Classification, SectionState } from "./types.js";
+import { CLASSIFICATION_ORDER, classificationRank, isClassification, TOP_CLASSIFICATION } from "./classification.js";
 import { parseDocument } from "./markdown.js";
-import { CLASSIFICATION_ORDER, TOP_CLASSIFICATION, classificationRank, isClassification } from "./classification.js";
+import type { Classification, SectionState } from "./types.js";
 
 /**
  * Trust spaces (§Vertraulichkeits-Routing). A trust space is an index plus the
@@ -162,10 +162,7 @@ export interface AdmissionInput {
  * `secret`), or not yet human-confirmed. The most closed space admits
  * everything, so unsettled sections stay visible to the humans who settle them.
  */
-export function spaceAdmits(
-  space: TrustSpace,
-  section: AdmissionInput,
-): boolean {
+export function spaceAdmits(space: TrustSpace, section: AdmissionInput): boolean {
   const ceiling = classificationRank(space.max_classification);
   // A broken policy row admits nothing.
   if (ceiling === undefined) return false;
@@ -185,9 +182,7 @@ export function spaceAdmits(
  * not ship on an old content confirmation. `classification_confirmed_at` is
  * written only by a human act and never inherited from `defaults`.
  */
-export function isClassificationConfirmed(
-  state: Pick<SectionState, "classification_confirmed_at">,
-): boolean {
+export function isClassificationConfirmed(state: Pick<SectionState, "classification_confirmed_at">): boolean {
   const at = state.classification_confirmed_at;
   return typeof at === "string" && at.trim() !== "";
 }
@@ -216,9 +211,7 @@ export function effectiveClassification(
 }
 
 /** Whether a proposal about the section's level awaits a human answer. */
-export function hasPendingClassificationProposal(
-  state: Pick<SectionState, "proposed_changes">,
-): boolean {
+export function hasPendingClassificationProposal(state: Pick<SectionState, "proposed_changes">): boolean {
   return (state.proposed_changes ?? []).some((p) => p.key === "classification");
 }
 
@@ -230,16 +223,11 @@ export function hasPendingClassificationProposal(
  * person answers in the most closed space.
  */
 export function admissionInputFor(
-  state: Pick<
-    SectionState,
-    "classification" | "classification_confirmed_at" | "proposed_changes"
-  >,
+  state: Pick<SectionState, "classification" | "classification_confirmed_at" | "proposed_changes">,
 ): AdmissionInput {
   return {
     classification: effectiveClassification(state),
-    classification_confirmed:
-      isClassificationConfirmed(state) &&
-      !hasPendingClassificationProposal(state),
+    classification_confirmed: isClassificationConfirmed(state) && !hasPendingClassificationProposal(state),
   };
 }
 
@@ -257,14 +245,9 @@ export function mostOpenSpace(policy: TrustSpacePolicy): TrustSpace {
  * Resolves a space by name. Unknown or missing names yield the most closed
  * space: a typo costs reach, not confidentiality.
  */
-export function resolveTrustSpace(
-  policy: TrustSpacePolicy,
-  name: string | undefined,
-): TrustSpace {
+export function resolveTrustSpace(policy: TrustSpacePolicy, name: string | undefined): TrustSpace {
   if (!name) return mostClosedSpace(policy);
-  return (
-    policy.spaces.find((s) => s.name === name.trim()) ?? mostClosedSpace(policy)
-  );
+  return policy.spaces.find((s) => s.name === name.trim()) ?? mostClosedSpace(policy);
 }
 
 /** True when `name` names a space in the policy. */
@@ -277,18 +260,12 @@ export function hasTrustSpace(policy: TrustSpacePolicy, name: string): boolean {
  * A routing hint, not the boundary itself. Unknown levels yield the most
  * closed space. Confirmation does not matter here, only the level.
  */
-export function spaceForClassification(
-  policy: TrustSpacePolicy,
-  classification: unknown,
-): TrustSpace {
+export function spaceForClassification(policy: TrustSpacePolicy, classification: unknown): TrustSpace {
   if (!isClassification(classification)) return mostClosedSpace(policy);
   for (let i = policy.spaces.length - 1; i >= 0; i--) {
     const space = policy.spaces[i] as TrustSpace;
     const ceiling = classificationRank(space.max_classification);
-    if (
-      ceiling !== undefined &&
-      (classificationRank(classification) as number) <= ceiling
-    ) {
+    if (ceiling !== undefined && (classificationRank(classification) as number) <= ceiling) {
       return space;
     }
   }
@@ -342,9 +319,7 @@ export const TRUST_SPACES_PATH = "schema/trust-spaces.md";
  * A missing file yields the default policy. Unreadable rows are dropped rather
  * than admitted at a guessed level; an empty result yields the default policy.
  */
-export function parseTrustSpaces(
-  markdown: string | null | undefined,
-): TrustSpacePolicy {
+export function parseTrustSpaces(markdown: string | null | undefined): TrustSpacePolicy {
   if (!markdown || markdown.trim() === "") return defaultTrustSpacePolicy();
 
   let raw: unknown;
@@ -398,8 +373,7 @@ export function parseTrustSpaces(
   // Most closed first, stable within a level so a curated order survives.
   spaces.sort(
     (a, b) =>
-      (classificationRank(b.max_classification) as number) -
-      (classificationRank(a.max_classification) as number),
+      (classificationRank(b.max_classification) as number) - (classificationRank(a.max_classification) as number),
   );
   return { spaces };
 }
@@ -408,10 +382,7 @@ export function parseTrustSpaces(
 export function serializeTrustSpaces(policy: TrustSpacePolicy): string {
   const rows = policy.spaces
     .map((s) => {
-      const lines = [
-        `    - name: ${s.name}`,
-        `      max_classification: ${s.max_classification}`,
-      ];
+      const lines = [`    - name: ${s.name}`, `      max_classification: ${s.max_classification}`];
       if (s.description) {
         lines.push(`      description: ${JSON.stringify(s.description)}`);
       }

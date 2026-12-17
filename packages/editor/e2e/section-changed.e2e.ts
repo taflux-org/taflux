@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 /**
  * «Changed in the meantime» in the real editor (ADR 0019): the
@@ -13,15 +13,10 @@ const editor = (page: Page) => page.locator(".ProseMirror").first();
 const panelTitle = "Someone else changed this section in the meantime";
 
 const writes = (page: Page) =>
-  page.evaluate(() =>
-    window.__calls
-      .filter((c) => c.name === "write_section")
-      .map((c) => c.args),
-  );
+  page.evaluate(() => window.__calls.filter((c) => c.name === "write_section").map((c) => c.args));
 
 /** The note's primary save button (shown while the text is unsaved). */
-const saveButton = (page: Page) =>
-  page.getByRole("button", { name: "Save", exact: true });
+const saveButton = (page: Page) => page.getByRole("button", { name: "Save", exact: true });
 
 async function typeAtEnd(page: Page, text: string): Promise<void> {
   await editor(page).click();
@@ -56,9 +51,7 @@ test("someone else saves while I type: my save is refused, both versions shown, 
   });
 });
 
-test("«Use the saved version»: the editor shows the other text", async ({
-  page,
-}) => {
+test("«Use the saved version»: the editor shows the other text", async ({ page }) => {
   await page.goto("/?view=note");
   await expect(editor(page)).toBeVisible();
   await typeAtEnd(page, " Meins.");
@@ -71,9 +64,7 @@ test("«Use the saved version»: the editor shows the other text", async ({
   await expect(editor(page)).toHaveText("Fremder Text.");
 });
 
-test("my own saves one after the other are never taken for someone else's change", async ({
-  page,
-}) => {
+test("my own saves one after the other are never taken for someone else's change", async ({ page }) => {
   // The base follows my save, also when I type on before the note reloads.
   await page.goto("/?view=note");
   await expect(editor(page)).toBeVisible();
@@ -81,9 +72,7 @@ test("my own saves one after the other are never taken for someone else's change
     await typeAtEnd(page, word);
     const before = (await writes(page)).length;
     await saveButton(page).click();
-    await expect.poll(async () => (await writes(page)).length).toBe(
-      before + 1,
-    );
+    await expect.poll(async () => (await writes(page)).length).toBe(before + 1);
     await expect(saveButton(page)).toBeHidden();
   }
   await expect(page.getByText(panelTitle)).toBeHidden();

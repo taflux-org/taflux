@@ -1,36 +1,36 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import {
-  parseDocument,
-  normalizeIds,
-  serializeDocument,
-  listSections,
-  getSection,
-  deriveStructuralEdges,
-  extractMentions,
-  edgesOfSection,
-  settleEdgesOnReview,
-  settleEdge,
-  removeEdge,
   addEdge,
-  noteStateOf,
-  findHeadingsInBody,
-  assertNoHeadingInBody,
-  promoteHeadings,
-  parseVocabulary,
-  canonicalizeTerm,
   addTermToVocabularyMarkdown,
-  proposeTerm,
-  trigramSimilarity,
-  runCommitGate,
-  planImport,
-  importedSectionState,
   assertCreateInvariants,
-  HeadingInBodyError,
-  WriteRuleError,
+  assertNoHeadingInBody,
+  canonicalizeTerm,
+  deriveStructuralEdges,
   type Edge,
+  edgesOfSection,
+  extractMentions,
+  findHeadingsInBody,
+  getSection,
+  HeadingInBodyError,
+  importedSectionState,
+  listSections,
   type NoteState,
+  normalizeIds,
+  noteStateOf,
+  parseDocument,
+  parseVocabulary,
+  planImport,
+  promoteHeadings,
+  proposeTerm,
+  removeEdge,
+  runCommitGate,
   type SectionState,
+  serializeDocument,
+  settleEdge,
+  settleEdgesOnReview,
+  trigramSimilarity,
+  WriteRuleError,
 } from "../src/index.js";
 import { noteDoc, sec } from "./helpers.js";
 
@@ -85,8 +85,7 @@ describe("structural relations are computed from the heading levels", () => {
     const map = deriveStructuralEdges(doc(), "auth.md");
 
     const timeouts = map.get("sec-b1e8d4")!;
-    const rel = (name: string): string[] =>
-      timeouts.filter((r) => r.rel === name).map((r) => r.ref.sectionId);
+    const rel = (name: string): string[] => timeouts.filter((r) => r.rel === name).map((r) => r.ref.sectionId);
 
     expect(rel("parent")).toEqual(["sec-a01f22"]);
     expect(rel("next")).toEqual(["sec-c02e11"]);
@@ -95,23 +94,15 @@ describe("structural relations are computed from the heading levels", () => {
 
     // The h2s are siblings of each other, not of the h3s under them.
     const overview = map.get("sec-a01f22")!;
-    expect(
-      overview.filter((r) => r.rel === "child").map((r) => r.ref.sectionId),
-    ).toEqual(["sec-b1e8d4", "sec-c02e11"]);
-    expect(
-      overview.filter((r) => r.rel === "sibling").map((r) => r.ref.sectionId),
-    ).toEqual(["sec-d13f00"]);
+    expect(overview.filter((r) => r.rel === "child").map((r) => r.ref.sectionId)).toEqual(["sec-b1e8d4", "sec-c02e11"]);
+    expect(overview.filter((r) => r.rel === "sibling").map((r) => r.ref.sectionId)).toEqual(["sec-d13f00"]);
     // Structure is mechanical: never a proposal.
-    expect(overview.every((r) => r.origin === "structure" && !r.state)).toBe(
-      true,
-    );
+    expect(overview.every((r) => r.origin === "structure" && !r.state)).toBe(true);
   });
 
   it("derives nothing from a document with one section", () => {
     const single = normalizeIds(
-      parseDocument(
-        "---\ntype: guideline\n---\n\n## Only {#sec-aaaaaa}\n\nText.\n",
-      ),
+      parseDocument("---\ntype: guideline\n---\n\n## Only {#sec-aaaaaa}\n\nText.\n"),
       "x.md",
     ).doc;
     expect(deriveStructuralEdges(single, "x.md").get("sec-aaaaaa")).toEqual([]);
@@ -173,9 +164,7 @@ describe("a typed edge is stored once, at its owner", () => {
   it("lists stored edges after the computed ones, with their state", () => {
     const state = sec({
       id: "sec-a01f22",
-      edges: [
-        { type: "see_also", to: "bnd_7f3a91:sec-999999", state: "proposed" },
-      ],
+      edges: [{ type: "see_also", to: "bnd_7f3a91:sec-999999", state: "proposed" }],
     });
     const all = edgesOfSection(doc(), state, "auth.md", "sec-a01f22");
     const stored = all.filter((e) => e.origin === "stored");
@@ -208,25 +197,15 @@ describe("edges carry no trust of their own; the section settles them", () => {
   ];
 
   it("settles a proposed edge only when the far section is already confirmed", () => {
-    const out = settleEdgesOnReview(
-      edges,
-      "self.md",
-      (ref) => ref.bundleId === "bnd_aaaaaa",
-    )!;
-    expect(out.find((e) => e.to.endsWith("sec-111111"))!.state).toBe(
-      "confirmed",
-    );
-    expect(out.find((e) => e.to.endsWith("sec-222222"))!.state).toBe(
-      "proposed",
-    );
+    const out = settleEdgesOnReview(edges, "self.md", (ref) => ref.bundleId === "bnd_aaaaaa")!;
+    expect(out.find((e) => e.to.endsWith("sec-111111"))!.state).toBe("confirmed");
+    expect(out.find((e) => e.to.endsWith("sec-222222"))!.state).toBe("proposed");
   });
 
   it("carries out a removal unconditionally, so no tombstone can get stuck", () => {
     const out = settleEdgesOnReview(edges, "self.md", () => false)!;
     expect(out.some((e) => e.to.endsWith("sec-333333"))).toBe(false);
-    expect(out.find((e) => e.to.endsWith("sec-444444"))!.state).toBe(
-      "confirmed",
-    );
+    expect(out.find((e) => e.to.endsWith("sec-444444"))!.state).toBe("confirmed");
   });
 
   it("drops a never-confirmed proposal outright instead of leaving a tombstone", () => {
@@ -243,9 +222,7 @@ describe("edges carry no trust of their own; the section settles them", () => {
   });
 
   it("refuses to remove an edge that does not exist", () => {
-    expect(() => removeEdge([], "see_also", "sec-111111", true)).toThrow(
-      WriteRuleError,
-    );
+    expect(() => removeEdge([], "see_also", "sec-111111", true)).toThrow(WriteRuleError);
   });
 });
 
@@ -286,12 +263,16 @@ describe("settle_relation decides an open edge, and only an open one", () => {
   });
 
   it("drops a rejected proposal and a removal wish that is granted", () => {
-    expect(
-      settleEdge(edges, "verweist_auf", "sec-aaaaaa", "reject").map((e) => e.to),
-    ).toEqual(["sec-bbbbbb", "sec-cccccc", "sec-dddddd"]);
-    expect(
-      settleEdge(edges, "ersetzt", "sec-bbbbbb", "reject").map((e) => e.to),
-    ).toEqual(["sec-aaaaaa", "sec-cccccc", "sec-dddddd"]);
+    expect(settleEdge(edges, "verweist_auf", "sec-aaaaaa", "reject").map((e) => e.to)).toEqual([
+      "sec-bbbbbb",
+      "sec-cccccc",
+      "sec-dddddd",
+    ]);
+    expect(settleEdge(edges, "ersetzt", "sec-bbbbbb", "reject").map((e) => e.to)).toEqual([
+      "sec-aaaaaa",
+      "sec-cccccc",
+      "sec-dddddd",
+    ]);
   });
 
   it("refuses a confirmed edge, one without a state, and a missing one (fail-closed)", () => {
@@ -306,12 +287,8 @@ describe("settle_relation decides an open edge, and only an open one", () => {
 describe("a heading may not live inside a body", () => {
   it("finds ATX and setext headings and rejects the body", () => {
     const body = "Intro text.\n\n## Test 3\n\nthis is the content of test 2\n";
-    expect(findHeadingsInBody(body)).toEqual([
-      expect.objectContaining({ level: 2, title: "Test 3" }),
-    ]);
-    expect(() => assertNoHeadingInBody("t.md", "sec-a01f22", body)).toThrow(
-      HeadingInBodyError,
-    );
+    expect(findHeadingsInBody(body)).toEqual([expect.objectContaining({ level: 2, title: "Test 3" })]);
+    expect(() => assertNoHeadingInBody("t.md", "sec-a01f22", body)).toThrow(HeadingInBodyError);
   });
 
   it("promotes without duplicating: the parent is truncated in the same step", () => {
@@ -374,9 +351,7 @@ describe("the vocabulary carries synonyms, and writes canonicalise", () => {
       term: "regel",
       synonymOf: "policy",
     });
-    expect(
-      canonicalizeTerm(parseVocabulary(withSynonym), "type", "regel"),
-    ).toBe("policy");
+    expect(canonicalizeTerm(parseVocabulary(withSynonym), "type", "regel")).toBe("policy");
   });
 
   it("grows a bare string entry into a map when it gains a synonym", () => {
@@ -386,9 +361,7 @@ describe("the vocabulary carries synonyms, and writes canonicalise", () => {
       term: "infosec",
       synonymOf: "security",
     });
-    expect(canonicalizeTerm(parseVocabulary(out), "tag", "infosec")).toBe(
-      "security",
-    );
+    expect(canonicalizeTerm(parseVocabulary(out), "tag", "infosec")).toBe("security");
   });
 
   it("refuses a synonym of a term that does not exist, and a duplicate term", () => {
@@ -399,9 +372,7 @@ describe("the vocabulary carries synonyms, and writes canonicalise", () => {
         synonymOf: "nonexistent",
       }),
     ).toThrow(WriteRuleError);
-    expect(() =>
-      addTermToVocabularyMarkdown(VOCAB, { kind: "type", term: "guideline" }),
-    ).toThrow(WriteRuleError);
+    expect(() => addTermToVocabularyMarkdown(VOCAB, { kind: "type", term: "guideline" })).toThrow(WriteRuleError);
   });
 });
 
@@ -435,8 +406,7 @@ describe("a new term is checked against the ones already curated", () => {
     // tokens. Whichever metric sees more is the one that counts.
     const blind = {
       dimension: 3,
-      embed: async (texts: string[]): Promise<number[][]> =>
-        texts.map((_, i) => (i === 0 ? [1, 0, 0] : [0, 1, 0])),
+      embed: async (texts: string[]): Promise<number[][]> => texts.map((_, i) => (i === 0 ? [1, 0, 0] : [0, 1, 0])),
     };
     const p = await proposeTerm(vocab, "type", "guidelines", {
       embedder: blind,
@@ -451,11 +421,7 @@ describe("a new term is checked against the ones already curated", () => {
       dimension: 3,
       // The candidate and `value` mean the same thing; nothing else is close.
       embed: async (texts: string[]): Promise<number[][]> =>
-        texts.map((t) =>
-          t.startsWith("value") || t.startsWith("wertvorstellung")
-            ? [1, 0, 0]
-            : [0, 1, 0],
-        ),
+        texts.map((t) => (t.startsWith("value") || t.startsWith("wertvorstellung") ? [1, 0, 0] : [0, 1, 0])),
     };
     // "value" shares no letters with the candidate, so only the embedder can
     // put it forward — and it does.
@@ -480,9 +446,7 @@ describe("a new term is checked against the ones already curated", () => {
   });
 
   it("scores an exact string higher than an unrelated one", () => {
-    expect(trigramSimilarity("guideline", "guidelines")).toBeGreaterThan(
-      trigramSimilarity("guideline", "quantum"),
-    );
+    expect(trigramSimilarity("guideline", "guidelines")).toBeGreaterThan(trigramSimilarity("guideline", "quantum"));
   });
 });
 
@@ -490,25 +454,17 @@ describe("the commit gate guards the header against drift", () => {
   const vocab = parseVocabulary(VOCAB);
   const gate = (over: Partial<SectionState>): void => {
     const note: NoteState = { sections: [sec({ id: "sec-a01f22", ...over })] };
-    runCommitGate(
-      "auth.md",
-      noteDoc({ body: "## Overview {#sec-a01f22}\n\nText.", note, vocab }),
-      vocab,
-    );
+    runCommitGate("auth.md", noteDoc({ body: "## Overview {#sec-a01f22}\n\nText.", note, vocab }), vocab);
   };
 
   // Was: "rejects a level mirror that no longer matches the heading". There
   // is no mirror any more; a `level` key is simply not canonical.
   it("has no level mirror that could drift: the key is refused", () => {
-    expect(() =>
-      gate({ level: 2 } as unknown as Partial<SectionState>),
-    ).toThrow(/unknown key/);
+    expect(() => gate({ level: 2 } as unknown as Partial<SectionState>)).toThrow(/unknown key/);
   });
 
   it("rejects a section type that is not curated, and a stored synonym", () => {
-    expect(() => gate({ type: "policy" })).toThrow(
-      /not in the curated vocabulary/,
-    );
+    expect(() => gate({ type: "policy" })).toThrow(/not in the curated vocabulary/);
     expect(() => gate({ type: "guidance" })).toThrow(/synonym of "guideline"/);
     expect(() => gate({ type: "guideline" })).not.toThrow();
   });
@@ -516,23 +472,17 @@ describe("the commit gate guards the header against drift", () => {
   it("rejects an uncurated edge type and a stored derived one", () => {
     expect(() =>
       gate({
-        edges: [
-          { type: "implies", to: "bnd_aaaaaa:sec-b1e8d4", state: "confirmed" },
-        ],
+        edges: [{ type: "implies", to: "bnd_aaaaaa:sec-b1e8d4", state: "confirmed" }],
       }),
     ).toThrow(/not in the curated relation vocabulary/);
     expect(() =>
       gate({
-        edges: [
-          { type: "mentions", to: "bnd_aaaaaa:sec-b1e8d4", state: "confirmed" },
-        ],
+        edges: [{ type: "mentions", to: "bnd_aaaaaa:sec-b1e8d4", state: "confirmed" }],
       }),
     ).toThrow(/computed on read/);
     expect(() =>
       gate({
-        edges: [
-          { type: "see_also", to: "bnd_aaaaaa:sec-999999", state: "confirmed" },
-        ],
+        edges: [{ type: "see_also", to: "bnd_aaaaaa:sec-999999", state: "confirmed" }],
       }),
     ).not.toThrow();
   });
@@ -540,9 +490,7 @@ describe("the commit gate guards the header against drift", () => {
   it("rejects a malformed edge target", () => {
     expect(() =>
       gate({
-        edges: [
-          { type: "see_also", to: "not-a-reference", state: "confirmed" },
-        ],
+        edges: [{ type: "see_also", to: "not-a-reference", state: "confirmed" }],
       }),
     ).toThrow(/is not sec-… or bnd_…:sec-…/);
   });
@@ -573,16 +521,13 @@ describe("import: text arrives, and nothing is invented to let it in", () => {
 
   it("gives loose text before the first heading a note of its own", () => {
     const plan = planImport({
-      markdown:
-        "---\ntitle: Onboarding\ntype: guideline\n---\n\nLoose text.\n\n## Day one\n\nText.\n",
+      markdown: "---\ntitle: Onboarding\ntype: guideline\n---\n\nLoose text.\n\n## Day one\n\nText.\n",
       vocabulary: vocab,
     });
     expect(plan.wrappedPreamble).toBe(true);
     // At the level the document goes on to use, so the structure stays flat.
     expect(plan.markdown).toContain("## Onboarding");
-    expect(plan.markdown.indexOf("## Onboarding")).toBeLessThan(
-      plan.markdown.indexOf("## Day one"),
-    );
+    expect(plan.markdown.indexOf("## Onboarding")).toBeLessThan(plan.markdown.indexOf("## Day one"));
   });
 
   it("stores no title that only repeats the first heading", () => {
@@ -593,15 +538,13 @@ describe("import: text arrives, and nothing is invented to let it in", () => {
     expect(fromHeading.title).toBe("Reisen");
     expect(fromHeading.markdown).not.toMatch(/^title:/m);
     const same = planImport({
-      markdown:
-        "---\ntitle: reisen \ntype: guideline\n---\n\n# Reisen\n\nText.\n",
+      markdown: "---\ntitle: reisen \ntype: guideline\n---\n\n# Reisen\n\nText.\n",
       vocabulary: vocab,
     });
     expect(same.markdown).not.toMatch(/^title:/m);
     // Wrapped around the preamble, the title is that heading.
     const wrapped = planImport({
-      markdown:
-        "---\ntitle: Onboarding\ntype: guideline\n---\n\nLoose.\n\n## Day one\n\nText.\n",
+      markdown: "---\ntitle: Onboarding\ntype: guideline\n---\n\nLoose.\n\n## Day one\n\nText.\n",
       vocabulary: vocab,
     });
     expect(wrapped.markdown).not.toMatch(/^title:/m);
@@ -609,8 +552,7 @@ describe("import: text arrives, and nothing is invented to let it in", () => {
 
   it("keeps a title of its own from the source", () => {
     const plan = planImport({
-      markdown:
-        "---\ntitle: Reiseregeln\ntype: guideline\n---\n\n# Bahn\n\nText.\n",
+      markdown: "---\ntitle: Reiseregeln\ntype: guideline\n---\n\n# Bahn\n\nText.\n",
       vocabulary: vocab,
     });
     expect(plan.markdown).toMatch(/^title: Reiseregeln$/m);
@@ -627,8 +569,7 @@ describe("import: text arrives, and nothing is invented to let it in", () => {
 
   it("drops uncurated tags and reports them", () => {
     const plan = planImport({
-      markdown:
-        "---\ntype: guideline\ntags: [security, kubernetes]\n---\n\n## A\n\nT.\n",
+      markdown: "---\ntype: guideline\ntags: [security, kubernetes]\n---\n\n## A\n\nT.\n",
       vocabulary: vocab,
     });
     expect(plan.droppedTags).toEqual(["kubernetes"]);
@@ -652,8 +593,6 @@ describe("import: text arrives, and nothing is invented to let it in", () => {
   });
 
   it("refuses an empty file rather than creating an empty note", () => {
-    expect(() => planImport({ markdown: "   \n", vocabulary: vocab })).toThrow(
-      WriteRuleError,
-    );
+    expect(() => planImport({ markdown: "   \n", vocabulary: vocab })).toThrow(WriteRuleError);
   });
 });

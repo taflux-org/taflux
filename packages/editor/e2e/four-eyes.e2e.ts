@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 /**
  * The four-eyes principle in the editor (ADR 0019): where it
@@ -16,26 +16,16 @@ async function typeSomething(page: Page): Promise<void> {
   await page.keyboard.type(" Neu.");
 }
 
-test("in a four-eyes bundle: Save is offered, «Save and confirm» is not", async ({
-  page,
-}) => {
+test("in a four-eyes bundle: Save is offered, «Save and confirm» is not", async ({ page }) => {
   await page.goto("/?view=note&fourEyes=1");
   await typeSomething(page);
-  await expect(
-    page.getByRole("button", { name: "Save", exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Save and confirm" }),
-  ).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save and confirm" })).toHaveCount(0);
 });
 
 test("without it, both are offered, as before", async ({ page }) => {
   await page.goto("/?view=note");
   await typeSomething(page);
-  await expect(
-    page.getByRole("button", { name: "Save", exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Save and confirm" }),
-  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save and confirm" })).toBeVisible();
 });

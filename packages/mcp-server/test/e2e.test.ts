@@ -1,7 +1,6 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
-
-import { makeBundle, connect, type Bundle } from "./helpers.js";
 import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { type Bundle, connect, makeBundle } from "./helpers.js";
 
 const FILE = "internal/guidelines/auth-service.md";
 
@@ -25,8 +24,7 @@ function structured<T = Record<string, unknown>>(res: unknown): T {
   return (res as { structuredContent: T }).structuredContent;
 }
 function textOf(res: unknown): string {
-  const content = (res as { content: { type: string; text?: string }[] })
-    .content;
+  const content = (res as { content: { type: string; text?: string }[] }).content;
   return content.map((c) => c.text ?? "").join("\n");
 }
 
@@ -183,8 +181,7 @@ describe("§9.5 invariants & boundaries", () => {
     // replaced text is recorded for the reviewer (`previous`). What it may not
     // touch is anything carrying a human judgement — classification, tier,
     // curation, validity, ownership — nor `verified` itself.
-    const lineOf = (text: string): string =>
-      text.split("\n").find((l) => l.includes("id: sec-b1e8d4,")) ?? "";
+    const lineOf = (text: string): string => text.split("\n").find((l) => l.includes("id: sec-b1e8d4,")) ?? "";
     const axesOf = (line: string): string =>
       line
         .replace(/, previous: [0-9a-f]+/, "")
@@ -195,8 +192,7 @@ describe("§9.5 invariants & boundaries", () => {
     expect(axesOf(lineOf(after))).toBe(axesOf(lineOf(before)));
     expect(lineOf(after)).toMatch(/previous: [0-9a-f]{40}/);
     // The other section's line, with its human confirmation, is untouched.
-    const other = (t: string) =>
-      t.split("\n").find((l) => l.includes("id: sec-a01f22,"));
+    const other = (t: string) => t.split("\n").find((l) => l.includes("id: sec-a01f22,"));
     expect(other(after)).toBe(other(before));
   });
 
@@ -218,9 +214,7 @@ describe("§9.5 invariants & boundaries", () => {
     // Every server has a person (ADR 0051): she is the author, and the
     // configured endpoint identity is the committer (auth/git-author.ts).
     const committerName = (await bundle.git(["log", "-1", "--format=%cn"])).trim();
-    const committerEmail = (
-      await bundle.git(["log", "-1", "--format=%ce"])
-    ).trim();
+    const committerEmail = (await bundle.git(["log", "-1", "--format=%ce"])).trim();
     expect(committerName).toBe("taflux-agent");
     expect(committerEmail).toBe("agent@taflux.test");
     // The repo-local seed identity is still Seed; the server used -c, not config.
@@ -249,8 +243,7 @@ describe("§9.5 invariants & boundaries", () => {
     // a write to another section. The write is refused with its own code and
     // neither the file nor the history changes.
     const path = "internal/guidelines/auth-service.md";
-    const withUnmarked =
-      `${await bundle.read(path)}\n## Rotation policy\n\nKeys rotate.\n`;
+    const withUnmarked = `${await bundle.read(path)}\n## Rotation policy\n\nKeys rotate.\n`;
     const { writeFile } = await import("node:fs/promises");
     const { join } = await import("node:path");
     await writeFile(join(bundle.root, path), withUnmarked, "utf8");
@@ -263,10 +256,9 @@ describe("§9.5 invariants & boundaries", () => {
       arguments: { file: FILE, section_id: "sec-b1e8d4", body: "Timeout v2." },
     });
     expect(res.isError).toBe(true);
-    expect(
-      (res as { structuredContent?: { error?: { code?: string } } })
-        .structuredContent?.error?.code,
-    ).toBe("unaddressed_sections");
+    expect((res as { structuredContent?: { error?: { code?: string } } }).structuredContent?.error?.code).toBe(
+      "unaddressed_sections",
+    );
     expect(await bundle.read(path)).toBe(withUnmarked);
     expect(await bundle.git(["rev-parse", "HEAD"])).toBe(headBefore);
   });
@@ -290,9 +282,7 @@ describe("§9.5 invariants & boundaries", () => {
       structured<{
         sections: { id: string; title: string }[];
         unaddressed?: unknown;
-      }>(
-        await client.callTool({ name: "read_note", arguments: { file: FILE } }),
-      );
+      }>(await client.callTool({ name: "read_note", arguments: { file: FILE } }));
     const a = await read();
     const b = await read();
     expect(a.sections.map((s) => s.title)).not.toContain("Rotation policy");

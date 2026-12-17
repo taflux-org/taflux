@@ -10,6 +10,19 @@ Architekturentscheide in `docs/adr/` (§11).
 Verweise auf diese Datei zeigen auf den Anker eines Abschnitts, nicht auf
 seine Nummer (§12). Die Nummern dürfen sich darum ändern.
 
+<a id="tfx-b7aaff8"></a>
+**Code-Stil.** Wie der Code aussieht, entscheidet Biome, nicht der Mensch
+und nicht der Agent ([ADR 0092](adr/0092-biome-formats-the-code-two-spaces-width-120-imports-sorted.md)):
+Biomes Voreinstellungen mit 2 Leerzeichen Einrückung und 120 Zeichen
+Breite, Imports sortiert. `pnpm lint` (`biome ci`) ist rot, sobald eine
+Datei nicht so formatiert ist. Darum formatierst du jede geänderte Datei in
+der Kopie, bevor du sie zurückschreibst (§3), und richtest nichts von Hand
+aus, was der Formatter wieder ändert. Kommentare bricht Biome nicht um: Du
+brichst sie selbst bei etwa 80 Zeichen um, auch wenn der Code 120 nutzt.
+Markdown formatiert Biome nicht: Dort liegen Wissen und Testdaten. Ein `biome-ignore` steht direkt vor der Zeile,
+für die es gilt, auch nach dem Formatieren; der Nutzer genehmigt jedes vor
+dem Commit ([Kommentare im Code](#tfx-4917fc7)).
+
 ---
 
 <a id="tfx-937a6aa"></a>
@@ -124,6 +137,12 @@ mehr, bis der Nutzer neu installiert.
   steuert die Datenbank, Rauthy und die Demo auf dem Mac des Nutzers.
 - **Zurückschreiben** heisst: nur die Dateien, die du geändert oder neu
   angelegt hast, an ihren Ort im Ordner des Nutzers kopieren.
+  - **Vorher formatieren** ([Code-Stil](#tfx-b7aaff8)): in der Kopie
+    `biome check --write <Dateien>` über die geänderten Dateien, danach
+    `biome ci` über die ganze Kopie, ohne Meldung. Biome läuft in der
+    Kopie als eigenes Programm für Linux, in der Fassung aus
+    `pnpm-lock.yaml`, gegen deren Prüfsumme geprüft; `pnpm` läuft dort
+    nicht (§4).
   - **Vorher** mit Checksums (Prüfsummen) belegen, dass der Nutzer diese
     Dateien seit deiner Kopie nicht geändert hat. Weicht eine ab: nichts
     schreiben, melden.

@@ -1,6 +1,6 @@
-import { useEffect, useId, useState, type JSX } from "react";
+import { type JSX, useEffect, useId, useState } from "react";
 
-import { errorText, type Adapter } from "../lib/adapter.js";
+import { type Adapter, errorText } from "../lib/adapter.js";
 import type { Rights } from "../lib/bundle-rights.js";
 import type { TargetCandidate, TargetSearch } from "../lib/edges.js";
 import { useI18n } from "../lib/i18n.js";
@@ -120,9 +120,7 @@ export function RequestException(props: {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
-          {query.trim() !== "" && matches.length === 0 && (
-            <div className="meta">{t("exc.findNone")}</div>
-          )}
+          {query.trim() !== "" && matches.length === 0 && <div className="meta">{t("exc.findNone")}</div>}
           {matches.length > 0 && (
             <div className="rel-matches" role="listbox">
               {matches.map((m) => (

@@ -1,12 +1,11 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { execFileSync } from "node:child_process";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { execFileSync } from "node:child_process";
 import type { Person } from "@taflux/knowledge-store";
-
-import { connectAs, copyKgiRepo, KGI_ALL } from "./helpers.js";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
+import { connectAs, copyKgiRepo, KGI_ALL } from "./helpers.js";
 
 /**
  * Moving and superseding a note across bundles (docs/entwurf/kanten-ueber-bundle-grenzen.md,
@@ -107,9 +106,7 @@ describe("moving a note named places in bundles the person may not read (Teil A)
     const r = await as(KGI_ALL, "file_note", { from: NOTE, to: "geschaeftsleitung" });
     expect(r.isError).toBe(true);
     expect(r.structuredContent?.error?.reason).toBe("file_referenced");
-    expect(String(r.structuredContent?.error?.params?.refs)).toContain(
-      `${REFERRER}#${REFERRER_SECTION}`,
-    );
+    expect(String(r.structuredContent?.error?.params?.refs)).toContain(`${REFERRER}#${REFERRER_SECTION}`);
   });
 
   it("superseding keeps the reference, counts it, and names nothing of Projekt B", async () => {

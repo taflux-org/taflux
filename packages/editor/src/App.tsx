@@ -1,27 +1,23 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from "react";
-import { LeaveGuardProvider, useLeaveGuardState } from "./lib/leave-guard.js";
 import { Menu } from "@ark-ui/react/menu";
+import { type JSX, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Adapter, NoteView, UnaddressedSection } from "./lib/adapter.js";
-import { useOpenOperationalNotices } from "./lib/operational-notices.js";
+import { useAreaDisplay } from "./lib/area-display.js";
+import { useMayChangeAnywhere, useMyArea } from "./lib/bundle-rights.js";
 import {
   corpusNoteOf,
-  folderTree,
-  reviewRows,
-  hasOwnTitle,
   type EdgeBrief,
+  folderTree,
+  hasOwnTitle,
   type MentionBrief,
   type Row,
+  reviewRows,
 } from "./lib/corpus.js";
 import type { TargetCandidate } from "./lib/edges.js";
-import {
-  I18nProvider,
-  makeI18n,
-  SWITCH_ORDER,
-  LOCALE_NAMES,
-  useI18n,
-  type Locale,
-} from "./lib/i18n.js";
+import { I18nProvider, LOCALE_NAMES, type Locale, makeI18n, SWITCH_ORDER, useI18n } from "./lib/i18n.js";
 import { Icon } from "./lib/icons.js";
+import { LeaveGuardProvider, useLeaveGuardState } from "./lib/leave-guard.js";
+import { loadNavRecord, saveNavRecord } from "./lib/nav-store.js";
+import { useOpenOperationalNotices } from "./lib/operational-notices.js";
 import {
   addRecentSearch,
   loadLocale,
@@ -32,70 +28,55 @@ import {
 } from "./lib/preferences.js";
 import {
   CONTEXTS,
+  type Context,
   getFilter,
+  MY_AREA,
+  type ParsedQuery,
   parseQuery,
   rewriteQuery,
   wordHits,
-  MY_AREA,
-  type Context,
-  type ParsedQuery,
 } from "./lib/query.js";
 import { defaultCutoff } from "./lib/review.js";
-import { loadNavRecord, saveNavRecord } from "./lib/nav-store.js";
 import type { NavIntent, Route } from "./lib/route.js";
+import type { SignedInPerson } from "./lib/sign-in.js";
+import { flashSection } from "./lib/ui/flash.js";
+import { TooltipLayer } from "./lib/ui/Tooltips.js";
+import { useHeadHeight } from "./lib/ui/use-head-height.js";
+import { jumpIntoView } from "./lib/ui/use-quick-return.js";
+import { useEdgeProposalCount } from "./lib/use-edge-proposal-count.js";
+import { useEdgeSuggestions } from "./lib/use-edge-suggestions.js";
+import { useEditorData } from "./lib/use-editor-data.js";
+import { useExceptionCounts } from "./lib/use-exception-counts.js";
+import { PAGE_SIZE, useFoundRows } from "./lib/use-found-rows.js";
+import { fetchNote, useOpenNote } from "./lib/use-open-note.js";
+import { useOverview } from "./lib/use-overview.js";
 import {
   backLinkOf,
   currentNav,
+  type NavData,
+  type NavSession,
   pageStateOf,
   snapshotOf,
   useRouteSync,
-  type NavData,
-  type NavSession,
 } from "./lib/use-route.js";
-import { useEditorData } from "./lib/use-editor-data.js";
-import { PAGE_SIZE, useFoundRows } from "./lib/use-found-rows.js";
-import { useOverview } from "./lib/use-overview.js";
-import { useEdgeProposalCount } from "./lib/use-edge-proposal-count.js";
-import { useExceptionCounts } from "./lib/use-exception-counts.js";
-import { fetchNote, useOpenNote } from "./lib/use-open-note.js";
 import { Blank } from "./panels/Blank.js";
-import { NotePanel } from "./panels/NotePanel.js";
-import { HitBar } from "./panels/HitBar.js";
-import { SessionBar } from "./panels/SessionBar.js";
-import { TooltipLayer } from "./lib/ui/Tooltips.js";
-import { SectionLinkContext } from "./panels/Prose.js";
-import { TocOverlay, TocSide } from "./panels/TocOverlay.js";
-import { NoteBar } from "./panels/NoteBar.js";
-import { jumpIntoView } from "./lib/ui/use-quick-return.js";
-import { useHeadHeight } from "./lib/ui/use-head-height.js";
-import { flashSection } from "./lib/ui/flash.js";
-import { QuarantineDetail } from "./panels/QuarantinePanel.js";
-import {
-  ResultList,
-  quarantineKey,
-  unaddressedKey,
-} from "./panels/ResultList.js";
-import { UnaddressedPanel } from "./panels/UnaddressedPanel.js";
-import {
-  SearchField,
-  type CommandAction,
-  type PreviewItem,
-} from "./panels/SearchField.js";
-import {
-  SETTINGS_CATEGORIES,
-  SettingsModal,
-  type SettingsCategory,
-} from "./panels/SettingsModal.js";
-import type { SignedInPerson } from "./lib/sign-in.js";
-import { InboxFiling } from "./panels/InboxFiling.js";
 import { EdgeProposals } from "./panels/EdgeProposals.js";
 import { EdgeSuggestionsWindow } from "./panels/EdgeSuggestions.js";
-import { useEdgeSuggestions } from "./lib/use-edge-suggestions.js";
 import { ExceptionRequests } from "./panels/ExceptionRequests.js";
+import { HitBar } from "./panels/HitBar.js";
+import { InboxFiling } from "./panels/InboxFiling.js";
 import { LapsedExceptions } from "./panels/LapsedExceptions.js";
 import { NewNote } from "./panels/NewNote.js";
-import { useMayChangeAnywhere, useMyArea } from "./lib/bundle-rights.js";
-import { useAreaDisplay } from "./lib/area-display.js";
+import { NoteBar } from "./panels/NoteBar.js";
+import { NotePanel } from "./panels/NotePanel.js";
+import { SectionLinkContext } from "./panels/Prose.js";
+import { QuarantineDetail } from "./panels/QuarantinePanel.js";
+import { quarantineKey, ResultList, unaddressedKey } from "./panels/ResultList.js";
+import { type CommandAction, type PreviewItem, SearchField } from "./panels/SearchField.js";
+import { SessionBar } from "./panels/SessionBar.js";
+import { SETTINGS_CATEGORIES, type SettingsCategory, SettingsModal } from "./panels/SettingsModal.js";
+import { TocOverlay, TocSide } from "./panels/TocOverlay.js";
+import { UnaddressedPanel } from "./panels/UnaddressedPanel.js";
 
 /**
  * The editor shell (editor-ux-konzept-18).
@@ -129,9 +110,7 @@ const EMPTY_IDS: Set<string> = new Set();
 /** The token of a receipt URL (`/editor/quarantine/<token>`), if any. */
 function receiptTokenFromUrl(): string | undefined {
   if (typeof window === "undefined") return undefined;
-  const match = window.location.pathname.match(
-    /\/editor\/quarantine\/([^/?#]+)/,
-  );
+  const match = window.location.pathname.match(/\/editor\/quarantine\/([^/?#]+)/);
   // biome-ignore lint/style/noNonNullAssertion: group 1 of the pattern is not optional, so a match has it.
   return match ? decodeURIComponent(match[1]!) : undefined;
 }
@@ -149,9 +128,7 @@ function scrollTo(id: string): void {
       block: "center",
     });
     flashSection(id);
-    document
-      .getElementById(`row-${id}`)
-      ?.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
+    document.getElementById(`row-${id}`)?.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
   }, 80);
 }
 
@@ -162,9 +139,7 @@ function scrollTo(id: string): void {
 function useWide(): boolean {
   const query = "(min-width: 1400px)";
   const get = (): boolean =>
-    typeof window !== "undefined" &&
-    typeof window.matchMedia === "function" &&
-    window.matchMedia(query).matches;
+    typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(query).matches;
   const [wide, setWide] = useState(get);
   useEffect(() => {
     if (typeof window.matchMedia !== "function") return;
@@ -184,15 +159,11 @@ function isTyping(target: EventTarget | null): boolean {
   const el = target as HTMLElement | null;
   if (!el || typeof el.closest !== "function") return false;
   if (el.isContentEditable) return true;
-  return (
-    el.closest('input, textarea, select, [contenteditable="true"]') !== null
-  );
+  return el.closest('input, textarea, select, [contenteditable="true"]') !== null;
 }
 
 export function App(props: AppProps): JSX.Element {
-  const [locale, setLocaleState] = useState<Locale>(
-    () => props.initialLocale ?? loadLocale() ?? "de-CH",
-  );
+  const [locale, setLocaleState] = useState<Locale>(() => props.initialLocale ?? loadLocale() ?? "de-CH");
   const [showCanonical, setShowCanonicalState] = useState(loadShowCanonical);
 
   // Lets screen readers and hyphenation treat German labels as German.
@@ -238,14 +209,9 @@ function Shell(props: {
   const [initial] = useState(() => {
     const receipt = receiptTokenFromUrl();
     const nav = currentNav();
-    const bareReceipt =
-      receipt !== undefined && window.location.hash.replace(/^#\/?/, "") === "";
+    const bareReceipt = receipt !== undefined && window.location.hash.replace(/^#\/?/, "") === "";
     const page = bareReceipt
-      ? pageStateOf(
-          { page: "list", ctx: "quarantine" },
-          nav.state,
-          "quarantine",
-        )
+      ? pageStateOf({ page: "list", ctx: "quarantine" }, nav.state, "quarantine")
       : // A malformed hash opens the start page, not a guess at what it meant.
         pageStateOf(nav.route ?? { page: "start" }, nav.state, "review");
     return { receipt, page };
@@ -271,9 +237,7 @@ function Shell(props: {
    * The note in view. `file` is missing after a deep link until the server
    * says which note holds the section (`noteFile` below).
    */
-  const [sel, setSel] = useState<{ file?: string; id: string } | null>(
-    initial.page.sel,
-  );
+  const [sel, setSel] = useState<{ file?: string; id: string } | null>(initial.page.sel);
   /** For `jump`, which is stable and must not ask about where it already is. */
   const selRef = useRef(sel);
   selRef.current = sel;
@@ -296,9 +260,7 @@ function Shell(props: {
   /** §4.3: the hit sections of the open note, from the results page. */
   const [hits, setHits] = useState<string[] | null>(initial.page.hits);
   /** §4.4: the review or quarantine session the open entry belongs to. */
-  const [session, setSession] = useState<NavSession | null>(
-    initial.page.session,
-  );
+  const [session, setSession] = useState<NavSession | null>(initial.page.session);
   const [settings, setSettings] = useState<SettingsCategory | null>(null);
   /** «Einordnen»: the inbox window (InboxFiling.tsx). */
   const [filing, setFiling] = useState(false);
@@ -329,26 +291,19 @@ function Shell(props: {
     setToast({ message, isError });
     window.setTimeout(() => setToast(null), TOAST_DURATION_MS);
   }, []);
-  const showError = useCallback(
-    (message: string) => showToast(message, true),
-    [showToast],
-  );
+  const showError = useCallback((message: string) => showToast(message, true), [showToast]);
 
   // The reviewer's cut-off, sent to the server as `since`: for the counts
   // (directory_overview), the open note's waiting sections (note_context)
   // and a review run's check (find_sections with `sections`).
   const reviewSince = `${getFilter(listQ, "confirmed") || defaultCutoff()}T00:00:00Z`;
-  const {
-    quarantine,
-    fullReloadCount,
-    reloadAll,
-    afterMutation,
-    listReload,
-    listAfterOwnWrite,
-  } = useEditorData(adapter, {
-    receiptToken: token,
-    onError: showError,
-  });
+  const { quarantine, fullReloadCount, reloadAll, afterMutation, listReload, listAfterOwnWrite } = useEditorData(
+    adapter,
+    {
+      receiptToken: token,
+      onError: showError,
+    },
+  );
 
   /**
    * The note in view, from the server (`note_context`, Schritt 10, Stufe 4).
@@ -381,29 +336,28 @@ function Shell(props: {
   const noteFileRef = useRef(noteFile);
   noteFileRef.current = noteFile;
   /** A note address whose section no readable note holds (§2.1). */
-  const unknownSection =
-    sel !== null && openNote.status === "missing" && ctx !== "quarantine";
+  const unknownSection = sel !== null && openNote.status === "missing" && ctx !== "quarantine";
 
   const ctxRef = useRef(ctx);
   ctxRef.current = ctx;
   // Back, Forward or a typed address: take over what the entry holds. The
   // leave question has already been asked, by the hook, before this runs.
-  const applyEntry = useCallback((route: Route, data: NavData | null) => {
-    const next = pageStateOf(route, data, ctxRef.current);
-    setStarted(next.started);
-    setCtx(next.ctx);
-    setQ(next.q);
-    setMode(next.mode);
-    setSel(next.sel);
-    setSelQ(next.selQ);
-    setHits(next.hits);
-    setSession(next.session);
-    if (next.sel) scrollTo(next.sel.id);
-  }, [setQ]);
-  const snapshot = snapshotOf(
-    { started, ctx, q, mode, sel, selQ, hits, session },
-    noteFile,
+  const applyEntry = useCallback(
+    (route: Route, data: NavData | null) => {
+      const next = pageStateOf(route, data, ctxRef.current);
+      setStarted(next.started);
+      setCtx(next.ctx);
+      setQ(next.q);
+      setMode(next.mode);
+      setSel(next.sel);
+      setSelQ(next.selQ);
+      setHits(next.hits);
+      setSession(next.session);
+      if (next.sel) scrollTo(next.sel.id);
+    },
+    [setQ],
   );
+  const snapshot = snapshotOf({ started, ctx, q, mode, sel, selQ, hits, session }, noteFile);
   /** Which page is shown; the layout follows it (entwurf-seitenmodell.md §2). */
   const page = snapshot.route.page;
   const { intend, entryKey, from } = useRouteSync({
@@ -438,9 +392,7 @@ function Shell(props: {
     const timer = window.setTimeout(() => {
       // A note page's heading sits in its sticky group (variant E; small, after the path); a quarantine entry's in its own
       // head.
-      const h1 = document.querySelector<HTMLElement>(
-        ".workbody.page .notehead h1, .workbody.page .dhead h1",
-      );
+      const h1 = document.querySelector<HTMLElement>(".workbody.page .notehead h1, .workbody.page .dhead h1");
       if (!h1) return;
       h1.tabIndex = -1;
       // The section in view is scrolled to separately; the heading is sticky.
@@ -483,10 +435,7 @@ function Shell(props: {
   // A field starting with «/» holds a command (SearchField), not a search:
   // the list does not filter by it, and it is not kept as a recent search.
   const parsed = useMemo(() => parseQuery(q.startsWith("/") ? "" : q), [q]);
-  const listParsed = useMemo(
-    () => parseQuery(listQ.startsWith("/") ? "" : listQ),
-    [listQ],
-  );
+  const listParsed = useMemo(() => parseQuery(listQ.startsWith("/") ? "" : listQ), [listQ]);
   // The result list and the review list come from the server, one page at
   // a time (Schritt 10, Stufe 2).
   //
@@ -648,8 +597,7 @@ function Shell(props: {
       // A run's entry is brought wholly into view by the note panel, which
       // knows how tall its review block is (`runSectionId`); centring it
       // here as well would scroll twice, in two directions.
-      const runStep =
-        intent === "review-step" || nextSession?.kind === "review";
+      const runStep = intent === "review-step" || nextSession?.kind === "review";
       if (here) {
         if (toEdit) setEditing(true);
         if (!runStep) scrollTo(id);
@@ -661,11 +609,7 @@ function Shell(props: {
           setSel({ file, id });
           // Within the note the bar stays; any other way in has no hits.
           if (hitList !== undefined) setHits(hitList);
-          else if (
-            intent !== "focus-section" &&
-            intent !== "create-section" &&
-            intent !== "settle"
-          ) {
+          else if (intent !== "focus-section" && intent !== "create-section" && intent !== "settle") {
             setHits(null);
           }
           // A review step stays in its session; within the note too.
@@ -698,9 +642,7 @@ function Shell(props: {
         }
       : null;
   const quarantineSession = (): NavSession | null =>
-    qrows.length > 0
-      ? { kind: "quarantine", items: qrows.map(quarantineKey), mine: [] }
-      : null;
+    qrows.length > 0 ? { kind: "quarantine", items: qrows.map(quarantineKey), mine: [] } : null;
 
   /**
    * The hits of one note on the results page, in file order — or null when
@@ -741,13 +683,7 @@ function Shell(props: {
     setStarted(true);
     const i = key.lastIndexOf("#");
     const file = key.slice(0, i);
-    jump(
-      file,
-      key.slice(i + 1),
-      "open-hit",
-      hitsFor(file, { text: q, rows: typedRows }),
-      reviewSession(typedRows),
-    );
+    jump(file, key.slice(i + 1), "open-hit", hitsFor(file, { text: q, rows: typedRows }), reviewSession(typedRows));
   };
 
   // Switching views clears the selection, so the overview is shown instead of
@@ -846,23 +782,17 @@ function Shell(props: {
     };
     // Asked again after every reload, and when the run grows.
   }, [adapter, listReload, runItemsKey, reviewSince]);
-  const reviewWaits = (key: string): boolean =>
-    !runCheck?.asked.has(key) || runCheck.still.has(key);
-  const quarantineOpen = useMemo(
-    () => new Set(quarantine.map(quarantineKey)),
-    [quarantine],
-  );
+  const reviewWaits = (key: string): boolean => !runCheck?.asked.has(key) || runCheck.still.has(key);
+  const quarantineOpen = useMemo(() => new Set(quarantine.map(quarantineKey)), [quarantine]);
   const sessionKey =
     session?.kind === "review" && page === "note" && sel && noteFile
       ? `${noteFile}#${sel.id}`
       : session?.kind === "quarantine" && page === "quarantine"
         ? selQ
         : null;
-  const sessionPos =
-    session && sessionKey ? session.items.indexOf(sessionKey) : -1;
+  const sessionPos = session && sessionKey ? session.items.indexOf(sessionKey) : -1;
   const waits = (s: NavSession, key: string): boolean =>
-    !s.mine.includes(key) &&
-    (s.kind === "review" ? reviewWaits(key) : quarantineOpen.has(key));
+    !s.mine.includes(key) && (s.kind === "review" ? reviewWaits(key) : quarantineOpen.has(key));
   /**
    * Where ← → may stop: what still waits, and — in review — what the person
    * confirmed in this run (shown, without «Confirm»). A
@@ -872,11 +802,7 @@ function Shell(props: {
     waits(s, key) || (s.kind === "review" && s.mine.includes(key));
   const stepTarget = (dir: 1 | -1): string | null => {
     if (!session || sessionPos < 0) return null;
-    for (
-      let i = sessionPos + dir;
-      i >= 0 && i < session.items.length;
-      i += dir
-    ) {
+    for (let i = sessionPos + dir; i >= 0 && i < session.items.length; i += dir) {
       // biome-ignore lint/style/noNonNullAssertion: the loop keeps i within 0 and session.items.length - 1.
       if (reachable(session, session.items[i]!)) return session.items[i]!;
     }
@@ -899,9 +825,7 @@ function Shell(props: {
   }, [page]);
   const endRun = (s: NavSession): void => {
     const done = s.mine.length;
-    const elsewhere = s.items.filter(
-      (k) => !s.mine.includes(k) && !waits(s, k),
-    ).length;
+    const elsewhere = s.items.filter((k) => !s.mine.includes(k) && !waits(s, k)).length;
     const skipped = s.items.length - done - elsewhere;
     const review = s.kind === "review";
     setEndNote(
@@ -912,14 +836,9 @@ function Shell(props: {
             ...(skipped > 0 ? [t("session.skipped", { count: skipped })] : []),
             ...(elsewhere > 0
               ? [
-                  t(
-                    review
-                      ? "session.reviewElsewhere"
-                      : "session.doneElsewhere",
-                    {
-                      count: elsewhere,
-                    },
-                  ),
+                  t(review ? "session.reviewElsewhere" : "session.doneElsewhere", {
+                    count: elsewhere,
+                  }),
                 ]
               : []),
           ].join(", "),
@@ -936,9 +855,7 @@ function Shell(props: {
    * → stay behind; at the end of the run, the list and the message.
    */
   const finishEntry = (s: NavSession, key: string): void => {
-    const next: NavSession = s.mine.includes(key)
-      ? s
-      : { ...s, mine: [...s.mine, key] };
+    const next: NavSession = s.mine.includes(key) ? s : { ...s, mine: [...s.mine, key] };
     const from = s.items.indexOf(key);
     const ahead = next.items.slice(from + 1).find((k) => waits(next, k));
     if (ahead) openInRun(next, ahead);
@@ -966,9 +883,7 @@ function Shell(props: {
         const fresh = page.map((r) => `${r.file}#${r.id}`).filter((k) => !have.has(k));
         if (fresh.length > 0) {
           setSession((s) =>
-            s && s.kind === "review" && s.items.length === held
-              ? { ...s, items: [...s.items, ...fresh] }
-              : s,
+            s && s.kind === "review" && s.items.length === held ? { ...s, items: [...s.items, ...fresh] } : s,
           );
           return;
         }
@@ -993,9 +908,7 @@ function Shell(props: {
         : quarantine !== firstQuarantine.current;
     if (!fresh) return;
     if (session.mine.includes(sessionKey) || waits(session, sessionKey)) return;
-    const ahead = session.items
-      .slice(sessionPos + 1)
-      .find((k) => waits(session, k));
+    const ahead = session.items.slice(sessionPos + 1).find((k) => waits(session, k));
     if (ahead) openInRun(session, ahead);
     else endRun(session);
     // Runs when a list arrives; the rest is read from this render.
@@ -1070,16 +983,12 @@ function Shell(props: {
   // The three sections confirmed last (start page), from the server.
   const recentReviewed = overview?.recent ?? [];
 
-  const qItem =
-    ctx === "quarantine"
-      ? qrows.find((x) => quarantineKey(x) === selQ)
-      : undefined;
+  const qItem = ctx === "quarantine" ? qrows.find((x) => quarantineKey(x) === selQ) : undefined;
   const listEmpty =
     ctx === "quarantine"
       ? qrows.length === 0 && foreignRows.length === 0
       : rows.length === 0 && similarRows.length === 0;
-  const unfilteredTotal =
-    ctx === "quarantine" ? quarantine.length : found.unfilteredTotal;
+  const unfilteredTotal = ctx === "quarantine" ? quarantine.length : found.unfilteredTotal;
   /** The count of the list: all matches on the server, not the rows loaded. */
   const listCount = ctx === "quarantine" ? qrows.length : found.total;
   // The mixed list counts its two blocks apart, in their headings
@@ -1120,11 +1029,7 @@ function Shell(props: {
     title: x.title,
     depth: x.depth,
   }));
-  const tocReview = new Set(
-    (note?.sections ?? [])
-      .filter((x) => noteRows?.[x.id] !== undefined)
-      .map((x) => x.id),
-  );
+  const tocReview = new Set((note?.sections ?? []).filter((x) => noteRows?.[x.id] !== undefined).map((x) => x.id));
 
   // A link to a section in a text being read: show that section, wherever
   // it lives.
@@ -1155,9 +1060,7 @@ function Shell(props: {
             <UnaddressedPanel
               adapter={adapter}
               file={foreignSel.file}
-              sections={
-                foreignText?.file === foreignSel.file ? foreignText.sections : []
-              }
+              sections={foreignText?.file === foreignSel.file ? foreignText.sections : []}
               outsideBundles={foreignSel.outside_bundles ?? false}
               onToast={showToast}
               onAdopted={() => {
@@ -1252,16 +1155,12 @@ function Shell(props: {
               // link); its buttons at the end.
               <div className="notehead" ref={noteHead}>
                 <NoteBar
-                  {...(back.kind !== "start"
-                    ? { backLabel, onBack: goBack }
-                    : { home: brandButton })}
+                  {...(back.kind !== "start" ? { backLabel, onBack: goBack } : { home: brandButton })}
                   backNavLabel={t("back.nav")}
                   run={sessionBar ?? hitBar ?? undefined}
                   file={fileLine}
                   actions={barActions}
-                  {...(tocButton && !(wide && tocSections.length > 1)
-                    ? { toc: tocButton }
-                    : {})}
+                  {...(tocButton && !(wide && tocSections.length > 1) ? { toc: tocButton } : {})}
                   side={wide && tocSections.length > 1}
                 />
               </div>
@@ -1314,11 +1213,7 @@ function Shell(props: {
     // loading, or the entry was dealt with elsewhere. The list beside it is
     // the way on; the results page itself never comes here.
     return (
-      <div className="detail">
-        {openNote.status === "loading" && (
-          <p className="hintline">{t("app.loading")}</p>
-        )}
-      </div>
+      <div className="detail">{openNote.status === "loading" && <p className="hintline">{t("app.loading")}</p>}</div>
     );
   };
 
@@ -1340,18 +1235,11 @@ function Shell(props: {
   const listWaiting: "stale" | "searching" | undefined =
     ctx !== "quarantine" && found.searching
       ? "searching"
-      : typedText !== "" &&
-          typedText !== "?" &&
-          !typedText.startsWith("/") &&
-          typedText !== listQ.trim()
+      : typedText !== "" && typedText !== "?" && !typedText.startsWith("/") && typedText !== listQ.trim()
         ? "stale"
         : undefined;
   const showEmpty =
-    listEmpty &&
-    listReady &&
-    listWaiting !== "searching" &&
-    !token &&
-    !(ctx === "review" && withheldImports > 0);
+    listEmpty && listReady && listWaiting !== "searching" && !token && !(ctx === "review" && withheldImports > 0);
 
   // The list's scroll position per history entry: for Back from a note (the
   // list is rebuilt) and for a reload of the tab (§3.3). Restored once each
@@ -1377,9 +1265,7 @@ function Shell(props: {
     let frame = 0;
     const onScroll = (): void => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() =>
-        saveNavRecord(entryKey, { listScroll: el.scrollTop }),
-      );
+      frame = requestAnimationFrame(() => saveNavRecord(entryKey, { listScroll: el.scrollTop }));
     };
     el.addEventListener("scroll", onScroll, { passive: true });
     return () => {
@@ -1442,8 +1328,7 @@ function Shell(props: {
   const hitKey = hits?.join() ?? "";
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new set of hits or another note is the trigger: the bar starts again at the section opened.
   useEffect(() => setHitAt(null), [hitKey, noteFile]);
-  const showHitBar =
-    page === "note" && hits !== null && hits.length > 1 && note !== null;
+  const showHitBar = page === "note" && hits !== null && hits.length > 1 && note !== null;
   const hitIndex = ((): number => {
     if (!hits) return 0;
     const at = hits.indexOf(hitAt ?? sel?.id ?? "");
@@ -1698,9 +1583,7 @@ function Shell(props: {
         rows={rows}
         quarantine={qrows}
         selected={null}
-        onSelect={(file, id) =>
-          jump(file, id, "open-hit", hitsFor(file), reviewSession())
-        }
+        onSelect={(file, id) => jump(file, id, "open-hit", hitsFor(file), reviewSession())}
         onSelectQuarantine={(key) => {
           intend("open-entry");
           setSelQ(key);
@@ -1736,9 +1619,7 @@ function Shell(props: {
                 : {}),
             }
           : {})}
-        {...(ctx !== "quarantine" &&
-        allRows.length < found.total &&
-        (!mixed || showAllMixed)
+        {...(ctx !== "quarantine" && allRows.length < found.total && (!mixed || showAllMixed)
           ? {
               more: {
                 remaining: found.total - allRows.length,
@@ -1788,21 +1669,14 @@ function Shell(props: {
         <div className="viewcell">
           {/* Ark menu: keyboard-operable, closes on Escape or a click
                   outside, not on the pointer merely leaving it. */}
-          <Menu.Root
-            lazyMount
-            unmountOnExit
-            positioning={{ placement: "bottom-start", gutter: 4 }}
-          >
+          <Menu.Root lazyMount unmountOnExit positioning={{ placement: "bottom-start", gutter: 4 }}>
             <Menu.Trigger className="viewbtn" title={t("app.viewPick")}>
               {t(`ctx.${ctx}` as "ctx.all")}
               <Icon name="chevDown" size={12} />
             </Menu.Trigger>
             <Menu.Positioner>
               <Menu.Content className="viewmenu">
-                <Menu.RadioItemGroup
-                  value={ctx}
-                  onValueChange={(d) => goCtx(d.value as Context)}
-                >
+                <Menu.RadioItemGroup value={ctx} onValueChange={(d) => goCtx(d.value as Context)}>
                   {ctxButtons.map(({ c, n }) => (
                     <Menu.RadioItem key={c} value={c} asChild>
                       <button type="button" className={ctx === c ? "on" : ""}>
@@ -1815,11 +1689,7 @@ function Shell(props: {
                     <>
                       <Menu.Separator className="viewmenu-sep" />
                       <Menu.RadioItem value="mine" asChild>
-                        <button
-                          type="button"
-                          data-testid="my-area"
-                          className={ctx === "mine" ? "on" : ""}
-                        >
+                        <button type="button" data-testid="my-area" className={ctx === "mine" ? "on" : ""}>
                           {t("ctx.mine")}
                         </button>
                       </Menu.RadioItem>
@@ -1883,31 +1753,16 @@ function Shell(props: {
           others. The trigger is «DE», without a caret: the bar's buttons
           have none, and a two-letter code under a pointer reads as a choice.
           Each language is named in itself. */}
-      <Menu.Root
-        lazyMount
-        unmountOnExit
-        positioning={{ placement: "bottom-end", gutter: 6 }}
-      >
-        <Menu.Trigger
-          className="iconbtn lang"
-          title={t("app.language")}
-          aria-label={t("app.language")}
-        >
+      <Menu.Root lazyMount unmountOnExit positioning={{ placement: "bottom-end", gutter: 6 }}>
+        <Menu.Trigger className="iconbtn lang" title={t("app.language")} aria-label={t("app.language")}>
           {props.locale.slice(0, 2).toUpperCase()}
         </Menu.Trigger>
         <Menu.Positioner>
           <Menu.Content className="viewmenu langmenu">
-            <Menu.RadioItemGroup
-              value={props.locale}
-              onValueChange={(d) => switchLocale(d.value as Locale)}
-            >
+            <Menu.RadioItemGroup value={props.locale} onValueChange={(d) => switchLocale(d.value as Locale)}>
               {SWITCH_ORDER.map((l) => (
                 <Menu.RadioItem key={l} value={l} asChild>
-                  <button
-                    type="button"
-                    lang={l}
-                    className={props.locale === l ? "on" : ""}
-                  >
+                  <button type="button" lang={l} className={props.locale === l ? "on" : ""}>
                     {LOCALE_NAMES[l]}
                     <span className="n">{l.slice(0, 2).toUpperCase()}</span>
                   </button>
@@ -1921,16 +1776,8 @@ function Shell(props: {
       <button
         type="button"
         className="avatar"
-        title={
-          props.person
-            ? `${t("app.account")}: ${props.person.name}`
-            : t("app.account")
-        }
-        aria-label={
-          props.person
-            ? `${t("app.account")}: ${props.person.name}`
-            : t("app.account")
-        }
+        title={props.person ? `${t("app.account")}: ${props.person.name}` : t("app.account")}
+        aria-label={props.person ? `${t("app.account")}: ${props.person.name}` : t("app.account")}
         onClick={() => setSettings("profile")}
       >
         <Icon name="person" size={16} />
@@ -2059,8 +1906,7 @@ function Shell(props: {
               {foreignCount > 0 && (
                 <div className="stackbar">
                   <span>
-                    <b>{t("un.home", { count: foreignCount })}</b> —{" "}
-                    {t("un.homeWhy")}
+                    <b>{t("un.home", { count: foreignCount })}</b> — {t("un.homeWhy")}
                   </span>
                   <button
                     type="button"
@@ -2078,8 +1924,7 @@ function Shell(props: {
               {edgeProposals > 0 && (
                 <div className="stackbar" data-testid="edge-proposals-line">
                   <span>
-                    <b>{t("ep.home", { count: edgeProposals })}</b> —{" "}
-                    {t("ep.homeWhy")}
+                    <b>{t("ep.home", { count: edgeProposals })}</b> — {t("ep.homeWhy")}
                   </span>
                   <button type="button" onClick={() => setDeciding(true)}>
                     {t("ep.homeOpen")}
@@ -2092,33 +1937,30 @@ function Shell(props: {
               {exceptionCounts.toDecide > 0 && (
                 <div className="stackbar" data-testid="exception-requests-line">
                   <span>
-                    <b>{t("exr.home", { count: exceptionCounts.toDecide })}</b> —{" "}
-                    {t("exr.homeWhy")}
+                    <b>{t("exr.home", { count: exceptionCounts.toDecide })}</b> — {t("exr.homeWhy")}
                   </span>
-                  <button type="button" onClick={() => setApproving(true)}>{t("exr.homeOpen")}</button>
+                  <button type="button" onClick={() => setApproving(true)}>
+                    {t("exr.homeOpen")}
+                  </button>
                 </div>
               )}
               {exceptionCounts.lapsed > 0 && (
                 <div className="stackbar" data-testid="lapsed-exceptions-line">
                   <span>
-                    <b>{t("lex.home", { count: exceptionCounts.lapsed })}</b> —{" "}
-                    {t("lex.homeWhy")}
+                    <b>{t("lex.home", { count: exceptionCounts.lapsed })}</b> — {t("lex.homeWhy")}
                   </span>
-                  <button type="button" onClick={() => setLapsedOpen(true)}>{t("lex.homeOpen")}</button>
+                  <button type="button" onClick={() => setLapsedOpen(true)}>
+                    {t("lex.homeOpen")}
+                  </button>
                 </div>
               )}
               {/* Always shown, also at 0: an inbox that only appears when
                   something is wrong grows unnoticed (concept A3). */}
               <div className="stackbar quiet" data-testid="inbox-line">
                 <span>
-                  <b>{t("home.inbox", { count: inboxCount })}</b> —{" "}
-                  {t("home.inboxWhy")}
+                  <b>{t("home.inbox", { count: inboxCount })}</b> — {t("home.inboxWhy")}
                 </span>
-                <button
-                  type="button"
-                  disabled={inboxCount === 0}
-                  onClick={() => setFiling(true)}
-                >
+                <button type="button" disabled={inboxCount === 0} onClick={() => setFiling(true)}>
                   {t("home.inboxOpen")}
                 </button>
               </div>
@@ -2127,10 +1969,11 @@ function Shell(props: {
               {suggestions.items.length > 0 && (
                 <div className="stackbar quiet" data-testid="suggestions-line">
                   <span>
-                    <b>{t("es.home", { count: suggestions.items.length })}</b> —{" "}
-                    {t("es.homeWhy")}
+                    <b>{t("es.home", { count: suggestions.items.length })}</b> — {t("es.homeWhy")}
                   </span>
-                  <button type="button" onClick={() => setSuggestOpen(true)}>{t("es.homeOpen")}</button>
+                  <button type="button" onClick={() => setSuggestOpen(true)}>
+                    {t("es.homeOpen")}
+                  </button>
                 </div>
               )}
               {/* Only for whoever may change somewhere (role maintainer,
@@ -2165,102 +2008,93 @@ function Shell(props: {
                   >
                     <span className="t">{x.title}</span>
                     <span className="p">
-                      {x.noteTitle} · {x.folder} ·{" "}
-                      {formatDate(x.derived.last_reviewed)}
+                      {x.noteTitle} · {x.folder} · {formatDate(x.derived.last_reviewed)}
                     </span>
                   </button>
                 ))}
               </>
             )}
-            {overview === null && (
-              <p className="hintline">{t("app.loading")}</p>
-            )}
+            {overview === null && <p className="hintline">{t("app.loading")}</p>}
           </div>
         </main>
-      ) : (
-        page === "list" ? (
-            <div className="workbody results">
-              {endNote && (
-                <p className="endnote" role="status" data-testid="run-end">
-                  {endNote}
-                  <button
-                    type="button"
-                    className="iconbtn"
-                    aria-label={t("session.dismiss")}
-                    title={t("session.dismiss")}
-                    onClick={() => setEndNote(null)}
-                  >
-                    <Icon name="x" size={12} />
-                  </button>
-                </p>
-              )}
-              {/* Above the list, not beside the field: there its width came and
+      ) : page === "list" ? (
+        <div className="workbody results">
+          {endNote && (
+            <p className="endnote" role="status" data-testid="run-end">
+              {endNote}
+              <button
+                type="button"
+                className="iconbtn"
+                aria-label={t("session.dismiss")}
+                title={t("session.dismiss")}
+                onClick={() => setEndNote(null)}
+              >
+                <Icon name="x" size={12} />
+              </button>
+            </p>
+          )}
+          {/* Above the list, not beside the field: there its width came and
                   went with the text and moved the field. */}
-              {/* The mixed list with hits by meaning counts in its block
+          {/* The mixed list with hits by meaning counts in its block
                   headings («Wortsuche · 3 von 18»), not here. */}
-              {listQ.trim() && !showEmpty && similarCount === 0 && (
-                <p className="rcount" aria-live="polite">
-                  {t("list.count", { count: listCount })}
-                </p>
-              )}
-              <h1 className="sr-only" tabIndex={-1} ref={pageHeading}>
-                {t("results.heading", { view: t(`ctx.${ctx}` as "ctx.all") })}
-              </h1>
-              {showEmpty ? (
-                <Blank
-                  ctx={ctx}
-                  filtered={Boolean(listQ.trim())}
-                  total={unfilteredTotal}
-                  clear={() => setQ("")}
-                  goAll={() => goCtx("all")}
-                  {...(found.offerThorough && !listWaiting
-                    ? { thorough: { onSearch: found.searchThoroughly } }
-                    : {})}
-                />
-              ) : (
-                resultList
-              )}
-            </div>
+          {listQ.trim() && !showEmpty && similarCount === 0 && (
+            <p className="rcount" aria-live="polite">
+              {t("list.count", { count: listCount })}
+            </p>
+          )}
+          <h1 className="sr-only" tabIndex={-1} ref={pageHeading}>
+            {t("results.heading", { view: t(`ctx.${ctx}` as "ctx.all") })}
+          </h1>
+          {showEmpty ? (
+            <Blank
+              ctx={ctx}
+              filtered={Boolean(listQ.trim())}
+              total={unfilteredTotal}
+              clear={() => setQ("")}
+              goAll={() => goCtx("all")}
+              {...(found.offerThorough && !listWaiting ? { thorough: { onSearch: found.searchThoroughly } } : {})}
+            />
           ) : (
-            // A note, a quarantine entry, an unaddressed file: the page alone.
-            // No list beside it and no search above it (§4.6); the way back
-            // is the link, or the browser's Back.
-            <div className="workbody page">
-              {!noteHeadInside && (
-                <nav className="pageback" aria-label={t("back.nav")}>
-                  <button type="button" className="linkish backlink" onClick={goBack}>
-                    <span aria-hidden="true">← </span>
-                    {backLabel}
-                  </button>
-                  {/* A receipt shows its one section. The way to the rest of
+            resultList
+          )}
+        </div>
+      ) : (
+        // A note, a quarantine entry, an unaddressed file: the page alone.
+        // No list beside it and no search above it (§4.6); the way back
+        // is the link, or the browser's Back.
+        <div className="workbody page">
+          {!noteHeadInside && (
+            <nav className="pageback" aria-label={t("back.nav")}>
+              <button type="button" className="linkish backlink" onClick={goBack}>
+                <span aria-hidden="true">← </span>
+                {backLabel}
+              </button>
+              {/* A receipt shows its one section. The way to the rest of
                     quarantine sat in the list; the list is not beside the
                     entry any more, so the way comes here. */}
-                  {token && page === "quarantine" && (
-                    <span className="pageback-note">
-                      {t("list.receipt")}{" "}
-                      <button
-                        type="button"
-                        className="linkish"
-                        onClick={() => {
-                          intend("switch-context");
-                          setToken(undefined);
-                          setSelQ(null);
-                        }}
-                      >
-                        {t("list.receiptAll")}
-                      </button>
-                    </span>
-                  )}
-                </nav>
+              {token && page === "quarantine" && (
+                <span className="pageback-note">
+                  {t("list.receipt")}{" "}
+                  <button
+                    type="button"
+                    className="linkish"
+                    onClick={() => {
+                      intend("switch-context");
+                      setToken(undefined);
+                      setSelQ(null);
+                    }}
+                  >
+                    {t("list.receiptAll")}
+                  </button>
+                </span>
               )}
-              {!noteHeadInside && sessionBar}
-              {!noteHeadInside && hitBar}
-              {/* The note panel guards its ways out with the app's guard. */}
-              <LeaveGuardProvider value={leave}>
-                {renderDetail()}
-              </LeaveGuardProvider>
-            </div>
-          )
+            </nav>
+          )}
+          {!noteHeadInside && sessionBar}
+          {!noteHeadInside && hitBar}
+          {/* The note panel guards its ways out with the app's guard. */}
+          <LeaveGuardProvider value={leave}>{renderDetail()}</LeaveGuardProvider>
+        </div>
       )}
 
       {/* A dismissible reminder instead of a permanent header badge. */}
@@ -2279,22 +2113,14 @@ function Shell(props: {
           >
             {t("toast.open")}
           </button>
-          <button
-            type="button"
-            className="iconbtn"
-            aria-label={t("toast.dismiss")}
-            onClick={() => setRecallOff(true)}
-          >
+          <button type="button" className="iconbtn" aria-label={t("toast.dismiss")} onClick={() => setRecallOff(true)}>
             <Icon name="x" size={13} />
           </button>
         </div>
       )}
 
       {toast && (
-        <div
-          className={`statusline${toast.isError ? " err" : ""}`}
-          role="status"
-        >
+        <div className={`statusline${toast.isError ? " err" : ""}`} role="status">
           {toast.message}
         </div>
       )}
@@ -2314,12 +2140,7 @@ function Shell(props: {
           })
         }
       />
-      <ExceptionRequests
-        adapter={adapter}
-        open={approving}
-        onClose={() => setApproving(false)}
-        onDecided={reloadAll}
-      />
+      <ExceptionRequests adapter={adapter} open={approving} onClose={() => setApproving(false)} onDecided={reloadAll} />
       <LapsedExceptions
         adapter={adapter}
         open={lapsedOpen}

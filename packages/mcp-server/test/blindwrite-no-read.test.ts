@@ -1,16 +1,16 @@
-import { describe, it, expect, beforeEach, afterEach, inject } from "vitest";
-import { cp, mkdtemp, rm } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
+import { cp, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-
-import { resetRuntime } from "@taflux/knowledge-store";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { resetRuntime } from "@taflux/knowledge-store";
+import { afterEach, beforeEach, describe, expect, inject, it } from "vitest";
 
 import { buildServer } from "../src/server.js";
 
 import { KGI_ALL } from "./helpers.js";
+
 /**
  * A write-only endpoint reads nothing — not even through the hint that a
  * new section resembles an existing one (such a hint, «POSSIBLE DUPLICATE …
@@ -22,8 +22,7 @@ import { KGI_ALL } from "./helpers.js";
 
 /** Word for word the rule in brandschutz/fluchtwege.md (sec-99d274). */
 const TEXT =
-  "Fluchtwege sind höchstens 35 m lang (BS-1). In Tiefgaragen messen wir " +
-  "ab dem entferntesten Parkfeld.";
+  "Fluchtwege sind höchstens 35 m lang (BS-1). In Tiefgaragen messen wir " + "ab dem entferntesten Parkfeld.";
 
 let root: string;
 beforeEach(async () => {
@@ -31,11 +30,7 @@ beforeEach(async () => {
   await cp(inject("kgiTree"), root, { recursive: true });
   execFileSync("git", ["init", "-q"], { cwd: root });
   execFileSync("git", ["add", "-A"], { cwd: root });
-  execFileSync(
-    "git",
-    ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "init"],
-    { cwd: root },
-  );
+  execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "init"], { cwd: root });
 });
 afterEach(async () => {
   resetRuntime();
@@ -50,9 +45,7 @@ async function write(profile?: string): Promise<string> {
     bundleRoot: root,
     author: { name: "t", email: "t@t" },
     actor: "agent",
-    ...(profile
-      ? { profile, clientId: "kundenportal", editorBaseUrl: "http://x" }
-      : {}),
+    ...(profile ? { profile, clientId: "kundenportal", editorBaseUrl: "http://x" } : {}),
   });
   const [ct, st] = InMemoryTransport.createLinkedPair();
   const c = new Client({ name: "t", version: "0" });
@@ -112,14 +105,9 @@ describe("a write-only endpoint over HTTP", () => {
     try {
       const addr = server.address();
       const port = typeof addr === "object" && addr ? addr.port : 0;
-      const { StreamableHTTPClientTransport } =
-        await import("@modelcontextprotocol/sdk/client/streamableHttp.js");
+      const { StreamableHTTPClientTransport } = await import("@modelcontextprotocol/sdk/client/streamableHttp.js");
       const c = new Client({ name: "portal", version: "0" });
-      await c.connect(
-        new StreamableHTTPClientTransport(
-          new URL(`http://127.0.0.1:${port}/mcp`),
-        ),
-      );
+      await c.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${port}/mcp`)));
       const r = (await c.callTool({
         name: "create_section",
         arguments: {

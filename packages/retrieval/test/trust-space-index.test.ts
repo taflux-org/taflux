@@ -1,17 +1,7 @@
-import { describe, it, expect, beforeEach } from "vitest";
-
-import {
-  HashingEmbedder,
-  entriesForNote,
-  edgesForNote,
-} from "../src/index.js";
 import { createHash } from "node:crypto";
-import {
-  parseDocument,
-  noteStateOf,
-  type TrustSpace,
-} from "@taflux/knowledge-store";
-import { BundleMap, readableBundlesFor } from "@taflux/knowledge-store";
+import { BundleMap, noteStateOf, parseDocument, readableBundlesFor, type TrustSpace } from "@taflux/knowledge-store";
+import { beforeEach, describe, expect, it } from "vitest";
+import { edgesForNote, entriesForNote, HashingEmbedder } from "../src/index.js";
 import type { PostgresVecIndex } from "../src/postgres-index.js";
 import { pgIndex, rowsOf } from "./pg-index.js";
 
@@ -28,11 +18,9 @@ const UNBUNDLED = readableBundlesFor(new BundleMap([]), "agent");
 const LOCAL: TrustSpace = { name: "local", max_classification: "secret" };
 const CLOUD: TrustSpace = { name: "cloud", max_classification: "internal" };
 
-const BODY_A =
-  "Die ordentliche Kündigungsfrist beträgt drei Monate zum Quartalsende.";
+const BODY_A = "Die ordentliche Kündigungsfrist beträgt drei Monate zum Quartalsende.";
 const BODY_B = "Für diese Person gilt abweichend eine Frist von zwölf Monaten.";
-const hashOf = (b: string) =>
-  `sha256:${createHash("sha256").update(b).digest("hex")}`;
+const hashOf = (b: string) => `sha256:${createHash("sha256").update(b).digest("hex")}`;
 
 // A file plus sidecar before taflux-okf/1 (with `trust: confirmed` stored);
 // the header now: a and b confirmed by a human, c neither confirmed nor with
@@ -73,13 +61,9 @@ function entriesFor(space?: TrustSpace, md = MD) {
   const note = noteStateOf(doc);
   const entries = entriesForNote(FILE, doc, note, undefined, space);
   const admitted = new Set(entries.map((e) => e.section_id));
-  const edges = edgesForNote(
-    FILE,
-    doc,
-    note,
-    () => FILE,
-    space ? admitted : undefined,
-  ).filter((e) => !space || admitted.has(e.dst_id));
+  const edges = edgesForNote(FILE, doc, note, () => FILE, space ? admitted : undefined).filter(
+    (e) => !space || admitted.has(e.dst_id),
+  );
   return { entries, edges };
 }
 
@@ -88,13 +72,8 @@ let index: PostgresVecIndex;
 /**
  * The docs table straight out of the database, past the index's code.
  */
-function rowsOnDisk(
-  of: PostgresVecIndex,
-): Promise<{ section_id: string; classification: string }[]> {
-  return rowsOf(
-    of,
-    "SELECT section_id, classification FROM docs ORDER BY section_id",
-  );
+function rowsOnDisk(of: PostgresVecIndex): Promise<{ section_id: string; classification: string }[]> {
+  return rowsOf(of, "SELECT section_id, classification FROM docs ORDER BY section_id");
 }
 
 describe("the omission happens at build time", () => {
@@ -140,21 +119,14 @@ describe("the row does not exist (not: is filtered)", () => {
     // in any column. With SQLite there was a separate full-text table to
     // check as well; in PostgreSQL the BM25 index (pg_search) is built on
     // the docs rows themselves, so no row means no indexed word either.
-    const all = await rowsOf<{ r: string }>(
-      index,
-      "SELECT to_jsonb(d)::text AS r FROM docs d",
-    );
+    const all = await rowsOf<{ r: string }>(index, "SELECT to_jsonb(d)::text AS r FROM docs d");
     expect(all.some((x) => x.r.includes("zwölf"))).toBe(false);
   });
 
   it("the same source builds a local database that has all three", async () => {
     index = await pgIndex({ embedder: new HashingEmbedder(256) });
     await index.rebuild(entriesFor(LOCAL).entries);
-    expect((await rowsOnDisk(index)).map((r) => r.section_id)).toEqual([
-      "sec-aaaaaa",
-      "sec-bbbbbb",
-      "sec-cccccc",
-    ]);
+    expect((await rowsOnDisk(index)).map((r) => r.section_id)).toEqual(["sec-aaaaaa", "sec-bbbbbb", "sec-cccccc"]);
   });
 
   it("no edge names a section the space does not hold", async () => {
@@ -164,10 +136,7 @@ describe("the row does not exist (not: is filtered)", () => {
     await index.upsertEdges([FILE], edges);
 
     // An edge to the secret section would reveal its id via `outlinks`.
-    const rows = await rowsOf<{ dst_id: string }>(
-      index,
-      "SELECT dst_id FROM edges",
-    );
+    const rows = await rowsOf<{ dst_id: string }>(index, "SELECT dst_id FROM edges");
     expect(rows.map((r) => r.dst_id)).not.toContain("sec-bbbbbb");
 
     const out = await index.outlinks(FILE, "sec-aaaaaa");
@@ -190,13 +159,8 @@ describe("classify runs against the closed index", () => {
   });
 
   it("reports the highest level a set of ids touches", async () => {
-    expect(
-      (await index.classify({ section_ids: ["sec-aaaaaa"] })).classification,
-    ).toBe("internal");
-    expect(
-      (await index.classify({ section_ids: ["sec-aaaaaa", "sec-bbbbbb"] }))
-        .classification,
-    ).toBe("secret");
+    expect((await index.classify({ section_ids: ["sec-aaaaaa"] })).classification).toBe("internal");
+    expect((await index.classify({ section_ids: ["sec-aaaaaa", "sec-bbbbbb"] })).classification).toBe("secret");
   });
 
   it("falls closed on an id this index has never seen", async () => {
@@ -244,9 +208,7 @@ describe("classify runs against the closed index", () => {
 
   it("sees a superseded section that query() would hide", async () => {
     const superseded = entriesFor(LOCAL).entries.map((e) =>
-      e.section_id === "sec-bbbbbb"
-        ? { ...e, validity: "superseded" as const }
-        : e,
+      e.section_id === "sec-bbbbbb" ? { ...e, validity: "superseded" as const } : e,
     );
     await index.rebuild(superseded);
     // A withdrawn secret clause still makes the topic secret.
@@ -263,9 +225,7 @@ describe("a raised classification evicts the row", () => {
   it("removes what the space no longer admits on re-index", async () => {
     index = await pgIndex({ embedder: new HashingEmbedder(256) });
     await index.rebuild(entriesFor(CLOUD).entries);
-    expect((await rowsOnDisk(index)).map((r) => r.section_id)).toEqual([
-      "sec-aaaaaa",
-    ]);
+    expect((await rowsOnDisk(index)).map((r) => r.section_id)).toEqual(["sec-aaaaaa"]);
 
     // The agent raises the surviving section to `confidential` (allowed).
     const doc = parseDocument(header("confidential") + BODY);
@@ -275,9 +235,7 @@ describe("a raised classification evicts the row", () => {
     const keep = new Set(admitted.map((e) => e.section_id));
     await index.upsert(admitted);
     await index.remove(
-      all
-        .filter((e) => !keep.has(e.section_id))
-        .map((e) => ({ file: FILE, section_id: e.section_id })),
+      all.filter((e) => !keep.has(e.section_id)).map((e) => ({ file: FILE, section_id: e.section_id })),
     );
 
     // Without the eviction the old `internal` text would simply stay behind,

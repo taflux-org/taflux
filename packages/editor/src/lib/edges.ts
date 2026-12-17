@@ -33,9 +33,7 @@ export interface RelationTerm {
 }
 
 /** The relation terms of the vocabulary; empty when it cannot be read. */
-export async function loadRelationTerms(
-  adapter: Adapter,
-): Promise<RelationTerm[]> {
+export async function loadRelationTerms(adapter: Adapter): Promise<RelationTerm[]> {
   try {
     const res = await adapter.callTool("list_vocabulary", {});
     if (res.isError) return [];
@@ -51,10 +49,7 @@ export async function loadRelationTerms(
         reverse?: string;
       }[]
     )
-      .filter(
-        (t): t is typeof t & { term: string } =>
-          t.kind === "relation" && typeof t.term === "string",
-      )
+      .filter((t): t is typeof t & { term: string } => t.kind === "relation" && typeof t.term === "string")
       .map((t) => ({
         term: t.term,
         ...(t.description ? { description: t.description } : {}),
@@ -84,9 +79,7 @@ export function contradictionTypes(terms: readonly RelationTerm[]): string[] {
 }
 
 /** Each relation's name read from the target's end (ADR 0044). */
-export function reverseNames(
-  terms: readonly RelationTerm[],
-): Record<string, string> {
+export function reverseNames(terms: readonly RelationTerm[]): Record<string, string> {
   const out: Record<string, string> = {};
   for (const t of terms) if (t.reverse) out[t.term] = t.reverse;
   return out;
@@ -154,10 +147,7 @@ export function parallelTypes(terms: readonly RelationTerm[]): string[] {
  * person types (Schritt 10, Stufe 4): the app asks the server
  * (`find_sections`, `target_words`).
  */
-export type TargetSearch = (
-  query: string,
-  self: { file: string; id: string },
-) => Promise<TargetCandidate[]>;
+export type TargetSearch = (query: string, self: { file: string; id: string }) => Promise<TargetCandidate[]>;
 
 /** A search over a list in hand, by `findTargets` (tests, small lists). */
 export function targetSearchOver(list: readonly TargetCandidate[]): TargetSearch {

@@ -1,18 +1,17 @@
-import { describe, it, expect, afterEach } from "vitest";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-
+import { afterEach, describe, expect, it } from "vitest";
+import { buildServer } from "../src/server.js";
 import {
-  makeBundle,
-  REPO_MD,
-  noteText,
-  confirmedBy,
-  sectionOf,
+  actorAsPerson,
   type Bundle,
   CONFIRMER,
-  actorAsPerson,
+  confirmedBy,
+  makeBundle,
+  noteText,
+  REPO_MD,
+  sectionOf,
 } from "./helpers.js";
-import { buildServer } from "../src/server.js";
 
 /**
  * `confirm_section`, the write side of §E1. Without it, a filtering trust space
@@ -59,10 +58,7 @@ async function connect(over: {
   actor?: "agent" | "human";
   trustSpace?: string;
 }): Promise<{ client: Client; close: () => Promise<void> }> {
-  const asker =
-    (over.actor ?? "human") === "human"
-      ? CONFIRMER
-      : await actorAsPerson(bundle.root, "agent");
+  const asker = (over.actor ?? "human") === "human" ? CONFIRMER : await actorAsPerson(bundle.root, "agent");
   const server = buildServer({
     bundleRoot: bundle.root,
     author: { name: "t", email: "t@taflux.test" },
@@ -148,9 +144,7 @@ describe("without a confirmation, new knowledge never reaches a filtering space"
         seen_classification: "internal",
       });
       expect(r.isError).toBe(false);
-      expect(String(r.structured.classification_confirmed_at)).toMatch(
-        /^\d{4}-\d{2}-\d{2}T/,
-      );
+      expect(String(r.structured.classification_confirmed_at)).toMatch(/^\d{4}-\d{2}-\d{2}T/);
     } finally {
       await editor.close();
     }
@@ -169,10 +163,9 @@ describe("without a confirmation, new knowledge never reaches a filtering space"
     } finally {
       await editor.close();
     }
-    expect(
-      (await sectionOf(bundle, NOTE, "sec-f00001")).state!
-        .classification_confirmed_at,
-    ).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
+    expect((await sectionOf(bundle, NOTE, "sec-f00001")).state!.classification_confirmed_at).toMatch(
+      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/,
+    );
   });
 });
 
@@ -270,9 +263,7 @@ describe("a confirmation attests to one level, not to the section forever", () =
     expect(line.classification_confirmed_at).toBeTruthy();
     expect(line.classification).toBe("internal");
     // And the machine's question sits next to it, with its reason.
-    expect(line.proposed_changes![0]!.reason).toBe(
-      "names an unannounced acquisition",
-    );
+    expect(line.proposed_changes![0]!.reason).toBe("names an unannounced acquisition");
     // The fold does the work.
     expect(await findsInCloud("Reisekosten erstattet")).toBe(false);
   });
@@ -297,7 +288,11 @@ describe("a confirmation attests to one level, not to the section forever", () =
 
     const editor = await connect({ actor: "human" });
     try {
-      const queue = (await call(editor, "list_review_queue", {})).structured.items as { section_id: string; reason: string; reason_code: string }[];
+      const queue = (await call(editor, "list_review_queue", {})).structured.items as {
+        section_id: string;
+        reason: string;
+        reason_code: string;
+      }[];
       expect(queue[0]?.section_id).toBe("sec-f00001");
       expect(queue[0]?.reason).toContain("classification → secret");
       expect(queue[0]?.reason_code).toBe("proposal");
@@ -381,10 +376,7 @@ describe("a confirmation attests to one level, not to the section forever", () =
     } finally {
       await editor.close();
     }
-    expect(
-      (await sectionOf(bundle, NOTE, "sec-f00001")).state!
-        .classification_confirmed_at,
-    ).toBeTruthy();
+    expect((await sectionOf(bundle, NOTE, "sec-f00001")).state!.classification_confirmed_at).toBeTruthy();
     expect(await findsInCloud("Reisekosten erstattet")).toBe(true);
   });
 });
@@ -473,8 +465,7 @@ describe("one confirmation attests to the text and the level it saw — §E1", (
       const stale = await call(editor, "list_review_queue", {
         since: tomorrow,
       });
-      const items =
-        (stale.structured.items as Record<string, unknown>[]) ?? [];
+      const items = (stale.structured.items as Record<string, unknown>[]) ?? [];
       const item = items.find((i) => i.section_id === "sec-f00001");
       expect(item).toBeDefined();
       expect(item!.stale_confirmation).toBe(true);
@@ -513,9 +504,7 @@ describe("the confirmation entry is the server's to write, never the caller's", 
       for (const patch of [
         { last_reviewed: "2099-01-01", tier: "recommended" },
         {
-          verified: [
-            { by: "human:x", at: "2099-01-01T00:00:00Z", hash: "sha256:00" },
-          ],
+          verified: [{ by: "human:x", at: "2099-01-01T00:00:00Z", hash: "sha256:00" }],
         },
       ]) {
         const r = await call(agent, "set_section_state", {
@@ -566,9 +555,9 @@ describe("the queue can tell 'never looked at' from 'looked at a while ago'", ()
     try {
       // A section nobody has read: no entry at all.
       const never = await call(editor, "list_review_queue", {});
-      const a = (
-        (never.structured.items as Record<string, unknown>[]) ?? []
-      ).find((i) => i.section_id === "sec-f00001");
+      const a = ((never.structured.items as Record<string, unknown>[]) ?? []).find(
+        (i) => i.section_id === "sec-f00001",
+      );
       expect(a).toBeDefined();
       expect(a!.last_reviewed).toBeUndefined();
       expect(String(a!.reason)).toContain("never confirmed");
@@ -584,14 +573,12 @@ describe("the queue can tell 'never looked at' from 'looked at a while ago'", ()
       const later = await call(editor, "list_review_queue", {
         since: tomorrow,
       });
-      const b = (
-        (later.structured.items as Record<string, unknown>[]) ?? []
-      ).find((i) => i.section_id === "sec-f00001");
+      const b = ((later.structured.items as Record<string, unknown>[]) ?? []).find(
+        (i) => i.section_id === "sec-f00001",
+      );
       expect(b).toBeDefined();
       // Reported, so the view can put it in the fourth pile …
-      expect(String(b!.last_reviewed).slice(0, 10)).toBe(
-        new Date().toISOString().slice(0, 10),
-      );
+      expect(String(b!.last_reviewed).slice(0, 10)).toBe(new Date().toISOString().slice(0, 10));
       // … and not the date the caller asked for.
       expect(JSON.stringify(later.structured)).not.toContain("2099-01-01");
     } finally {
@@ -649,9 +636,7 @@ describe("refusing a proposal is a write, not an omission", () => {
       });
       expect(r.isError).toBe(false);
       const queue = await call(editor, "list_review_queue", {});
-      expect(JSON.stringify(queue.structured)).not.toContain(
-        "proposed_changes",
-      );
+      expect(JSON.stringify(queue.structured)).not.toContain("proposed_changes");
     } finally {
       await editor.close();
     }

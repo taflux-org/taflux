@@ -1,12 +1,12 @@
-import { describe, it, expect, afterEach } from "vitest";
-import { symlink, mkdir } from "node:fs/promises";
 import { createHash } from "node:crypto";
+import { mkdir, symlink } from "node:fs/promises";
 import { join } from "node:path";
-import { makeBundle, type Bundle } from "./helpers.js";
+import { afterEach, describe, expect, it } from "vitest";
+import { withBundleMapOnce } from "../src/bundle-registry.js";
 import { BundleFileSystem } from "../src/fs-adapter.js";
 import { SystemGit } from "../src/git-adapter.js";
-import { withBundleMapOnce } from "../src/bundle-registry.js";
 import { committedPerDirectory } from "../src/operations/note-context.js";
+import { type Bundle, makeBundle } from "./helpers.js";
 
 /**
  * Three shortcuts on the read path (measured at 20 000 notes:

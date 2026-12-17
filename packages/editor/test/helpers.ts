@@ -1,6 +1,6 @@
-import type { Adapter } from "../src/lib/adapter.js";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { Adapter } from "../src/lib/adapter.js";
 
 export interface RecordedCall {
   name: string;
@@ -15,9 +15,10 @@ export interface FakeResult {
 }
 
 /** An adapter that records every tool call and answers via `handler`. */
-export function fakeAdapter(
-  handler: (name: string, args: Record<string, unknown>) => FakeResult,
-): { adapter: Adapter; calls: RecordedCall[] } {
+export function fakeAdapter(handler: (name: string, args: Record<string, unknown>) => FakeResult): {
+  adapter: Adapter;
+  calls: RecordedCall[];
+} {
   const calls: RecordedCall[] = [];
   const adapter: Adapter = {
     callTool: async (name, args) => {
@@ -26,9 +27,7 @@ export function fakeAdapter(
       return {
         content: [{ type: "text", text: result.text ?? "" }],
         ...(result.isError !== undefined ? { isError: result.isError } : {}),
-        ...(result.structuredContent
-          ? { structuredContent: result.structuredContent }
-          : {}),
+        ...(result.structuredContent ? { structuredContent: result.structuredContent } : {}),
       };
     },
   };
@@ -41,9 +40,7 @@ export function fakeAdapter(
  * apart by their place in `.sbox`.
  */
 export function searchBox(): HTMLInputElement {
-  const box = document.querySelector<HTMLInputElement>(
-    '.sbox input[role="combobox"]',
-  );
+  const box = document.querySelector<HTMLInputElement>('.sbox input[role="combobox"]');
   if (!box) throw new Error("search field not found");
   return box;
 }
@@ -58,9 +55,7 @@ export function searchBox(): HTMLInputElement {
  * pause and on a slowed CPU (Ark UI 5.40.3, Zag.js 1.49.2); the lost keys
  * are this timer in jsdom, not what a person sees.
  */
-export function setupUser(
-  options: Parameters<typeof userEvent.setup>[0] = {},
-): ReturnType<typeof userEvent.setup> {
+export function setupUser(options: Parameters<typeof userEvent.setup>[0] = {}): ReturnType<typeof userEvent.setup> {
   return userEvent.setup({ delay: null, ...options });
 }
 
@@ -72,7 +67,5 @@ export function setupUser(
  * announcement. A test that looks for the one alert of a box would find two.
  */
 export function ownAlerts(): HTMLElement[] {
-  return screen
-    .queryAllByRole("alert")
-    .filter((el) => !el.hasAttribute("data-live-announcer"));
+  return screen.queryAllByRole("alert").filter((el) => !el.hasAttribute("data-live-announcer"));
 }

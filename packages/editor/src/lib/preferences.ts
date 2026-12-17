@@ -109,12 +109,8 @@ export function loadRecentSearches(): string[] {
     // Unreadable storage holds nothing to remove that we could reach.
   }
   try {
-    const parsed = JSON.parse(
-      readSession(STORAGE_KEYS.recentSearches) ?? "[]",
-    ) as unknown;
-    return Array.isArray(parsed)
-      ? parsed.filter((x): x is string => typeof x === "string")
-      : [];
+    const parsed = JSON.parse(readSession(STORAGE_KEYS.recentSearches) ?? "[]") as unknown;
+    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === "string") : [];
   } catch {
     return [];
   }
@@ -122,10 +118,7 @@ export function loadRecentSearches(): string[] {
 
 /** Moves `search` to the front of `recent`, saves and returns the new list. */
 export function addRecentSearch(recent: string[], search: string): string[] {
-  const next = [search, ...recent.filter((r) => r !== search)].slice(
-    0,
-    MAX_RECENT_SEARCHES,
-  );
+  const next = [search, ...recent.filter((r) => r !== search)].slice(0, MAX_RECENT_SEARCHES);
   writeSession(STORAGE_KEYS.recentSearches, JSON.stringify(next));
   return next;
 }

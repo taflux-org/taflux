@@ -1,11 +1,11 @@
 import {
-  WriteRuleError,
-  contradictionInForce,
-  ruleScopeOf,
   type Actor,
   type BundleMap,
+  contradictionInForce,
   type FileSystemPort,
   type RelationRole,
+  ruleScopeOf,
+  WriteRuleError,
 } from "@taflux/knowledge-store";
 
 import { actingRights } from "./acting-rights.js";
@@ -153,21 +153,13 @@ export function assertResolveScopeAdmits(
  * Without sign-in there are no roles (ADR 0014, point 7), and a person's
  * own edges are handled by C3 (relations.ts): neither is refused here.
  */
-export async function proposerMayConfirm(
-  fs: FileSystemPort,
-  actor: Actor,
-  file: string,
-): Promise<boolean> {
+export async function proposerMayConfirm(fs: FileSystemPort, actor: Actor, file: string): Promise<boolean> {
   if (actor === "human") return true;
   const rights = await actingRights(fs, actor);
   return !rights.person || rights.mayConfirm(file);
 }
 
-export async function assertProposerMayConfirm(
-  fs: FileSystemPort,
-  actor: Actor,
-  file: string,
-): Promise<void> {
+export async function assertProposerMayConfirm(fs: FileSystemPort, actor: Actor, file: string): Promise<void> {
   if (await proposerMayConfirm(fs, actor, file)) return;
   throw new WriteRuleError(
     `the person you act for may not confirm in the bundle of "${file}", so ` +
@@ -183,11 +175,7 @@ export async function assertProposerMayConfirm(
  * two texts without a question: an agent says why for an edge that
  * speaks about how two rules hold together.
  */
-const NOTE_ROLES: ReadonlySet<RelationRole> = new Set<RelationRole>([
-  "contradiction",
-  "refinement",
-  "supersedes",
-]);
+const NOTE_ROLES: ReadonlySet<RelationRole> = new Set<RelationRole>(["contradiction", "refinement", "supersedes"]);
 
 export function assertAgentGivesReason(
   actor: Actor,
@@ -211,10 +199,7 @@ export function assertAgentGivesReason(
  */
 export const OPEN_PROPOSALS_MAX = 5;
 
-export function assertProposalRoom(
-  actor: Actor,
-  edges: readonly { state?: string }[] | undefined,
-): void {
+export function assertProposalRoom(actor: Actor, edges: readonly { state?: string }[] | undefined): void {
   if (actor === "human") return;
   const open = (edges ?? []).filter((e) => e.state === "proposed").length;
   if (open < OPEN_PROPOSALS_MAX) return;
@@ -229,16 +214,10 @@ export function assertProposalRoom(
  * ADR 0048, point 5: a proposal a person rejected for exactly these two
  * texts is not proposed again by an agent. A person may set it anyway.
  */
-export function assertNotRejected(
-  actor: Actor,
-  rejected: boolean,
-  rel: string,
-  to: string,
-): void {
+export function assertNotRejected(actor: Actor, rejected: boolean, rel: string, to: string): void {
   if (actor === "human" || !rejected) return;
   throw new WriteRuleError(
-    `a person rejected "${rel}" → ${to} for these two texts; it is not ` +
-      `proposed again until one of them changes.`,
+    `a person rejected "${rel}" → ${to} for these two texts; it is not proposed again until one of them changes.`,
     { reason: "relation_rejected", params: { rel, target: to } },
   );
 }

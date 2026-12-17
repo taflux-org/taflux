@@ -1,7 +1,6 @@
 import pg from "pg";
-
-import type { UnresolvedEdge } from "./entries.js";
 import { ensureCacheSchema } from "./embedding-cache.js";
+import type { UnresolvedEdge } from "./entries.js";
 import { revokeReaderSql } from "./postgres-index.js";
 
 /**
@@ -111,10 +110,7 @@ export class EdgeCache {
   }
 
   /** The cached edges of these notes, by path; a note not found is absent. */
-  async get(
-    space: string,
-    notes: readonly EdgeCacheKey[],
-  ): Promise<Map<string, UnresolvedEdge[]>> {
+  async get(space: string, notes: readonly EdgeCacheKey[]): Promise<Map<string, UnresolvedEdge[]>> {
     await this.ready;
     const out = new Map<string, UnresolvedEdge[]>();
     if (notes.length === 0) return out;
@@ -124,13 +120,7 @@ export class EdgeCache {
          JOIN unnest($3::text[], $4::text[], $5::text[]) AS k(blob, path, context)
            ON k.blob = c.blob AND k.path = c.path AND k.context = c.context
         WHERE c.format = $1 AND c.space = $2`,
-      [
-        EDGE_CACHE_FORMAT,
-        space,
-        notes.map((n) => n.blob),
-        notes.map((n) => n.path),
-        notes.map((n) => n.context),
-      ],
+      [EDGE_CACHE_FORMAT, space, notes.map((n) => n.blob), notes.map((n) => n.path), notes.map((n) => n.context)],
     );
     for (const r of res.rows as { path: string; edges: UnresolvedEdge[] }[]) {
       out.set(r.path, r.edges);

@@ -22,11 +22,7 @@ export interface ConsumerView {
 const FM_RE = /^---\n([\s\S]*?)\n?---\n?/;
 
 /** §11 conformance problems of one file; empty when conformant. */
-export function okfProblems(
-  path: string,
-  text: string,
-  isBundleRoot: (dir: string) => boolean,
-): string[] {
+export function okfProblems(path: string, text: string, isBundleRoot: (dir: string) => boolean): string[] {
   const problems: string[] = [];
   const name = path.split("/").pop()!;
   const m = FM_RE.exec(text);
@@ -37,9 +33,7 @@ export function okfProblems(
       const keys = Object.keys(fm ?? {});
       const dir = path.slice(0, -"/index.md".length);
       if (!isBundleRoot(dir) || keys.some((k) => k !== "okf_version")) {
-        problems.push(
-          `${path}: index.md frontmatter beyond okf_version at a bundle root`,
-        );
+        problems.push(`${path}: index.md frontmatter beyond okf_version at a bundle root`);
       }
     }
     return problems;
@@ -78,15 +72,9 @@ export function consumerView(text: string): ConsumerView {
   const list = Array.isArray(ver) ? ver : ver ? [ver] : [];
   const bys = list.map((v) => String((v as Record<string, unknown>).by));
   const tier =
-    list.length === 0
-      ? "unverified"
-      : bys.some((b) => b.startsWith("human:"))
-        ? "human-reviewed"
-        : "machine-confirmed";
-  const status =
-    (fm.status as ConsumerView["status"] | undefined) ?? "stable";
+    list.length === 0 ? "unverified" : bys.some((b) => b.startsWith("human:")) ? "human-reviewed" : "machine-confirmed";
+  const status = (fm.status as ConsumerView["status"] | undefined) ?? "stable";
   const out: ConsumerView = { type: String(fm.type), tier, status };
-  if (typeof fm.stale_after === "string")
-    out.stale_after = fm.stale_after;
+  if (typeof fm.stale_after === "string") out.stale_after = fm.stale_after;
   return out;
 }

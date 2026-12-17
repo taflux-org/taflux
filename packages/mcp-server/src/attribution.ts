@@ -4,13 +4,13 @@ import { createHash } from "node:crypto";
 import {
   AUDIT_PERSON_DEFAULT,
   AUDIT_PERSON_RETENTION_MONTHS_DEFAULT,
-  GIT_AUTHOR_DEFAULT,
-  REPO_CONFIG_PATH,
-  parseRepoConfig,
   type AuditPersonMode,
   type FileSystemPort,
+  GIT_AUTHOR_DEFAULT,
   type GitAuthorMode,
   type Person,
+  parseRepoConfig,
+  REPO_CONFIG_PATH,
 } from "@taflux/knowledge-store";
 
 /**
@@ -51,10 +51,7 @@ export function runAttributed<T>(a: Attribution, fn: () => T): T {
 }
 
 /** Reads the settings for one call; defaults where `schema/repo.md` says nothing. */
-export async function attributionFor(
-  fs: FileSystemPort,
-  person: Person,
-): Promise<Attribution> {
+export async function attributionFor(fs: FileSystemPort, person: Person): Promise<Attribution> {
   let config: ReturnType<typeof parseRepoConfig> = {};
   try {
     config = parseRepoConfig(await fs.readFile(REPO_CONFIG_PATH));
@@ -67,9 +64,7 @@ export async function attributionFor(
     person,
     gitAuthor: config.git_author ?? GIT_AUTHOR_DEFAULT,
     auditPerson: config.audit_person ?? AUDIT_PERSON_DEFAULT,
-    auditRetentionMonths:
-      config.audit_person_retention_months ??
-      AUDIT_PERSON_RETENTION_MONTHS_DEFAULT,
+    auditRetentionMonths: config.audit_person_retention_months ?? AUDIT_PERSON_RETENTION_MONTHS_DEFAULT,
   };
 }
 
@@ -106,20 +101,12 @@ export function verifierActor(): string | undefined {
 export function lastChangeActor(): string | undefined {
   const a = currentAttribution();
   if (!a) return undefined;
-  return a.gitAuthor === "role"
-    ? pseudonymOf(personActor(a.person))
-    : personActor(a.person);
+  return a.gitAuthor === "role" ? pseudonymOf(personActor(a.person)) : personActor(a.person);
 }
 
 /** `pseudo:<16 hex>` for a `human:<id>` actor. */
 export function pseudonymOf(actor: string): string {
-  return (
-    "pseudo:" +
-    createHash("sha256")
-      .update(`taflux-last-change:${actor}`)
-      .digest("hex")
-      .slice(0, 16)
-  );
+  return `pseudo:${createHash("sha256").update(`taflux-last-change:${actor}`).digest("hex").slice(0, 16)}`;
 }
 
 /**

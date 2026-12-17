@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { loadPeople } from "../src/auth/dev-login.js";
 
@@ -12,8 +12,7 @@ import { loadPeople } from "../src/auth/dev-login.js";
  * checked against Rauthy's OpenAPI description (0.37.2) when written; here
  * the parts that matter for taflux.
  */
-const root = (p: string): string =>
-  fileURLToPath(new URL(`../../../${p}`, import.meta.url));
+const root = (p: string): string => fileURLToPath(new URL(`../../../${p}`, import.meta.url));
 
 interface Plan {
   groups: string[];
@@ -33,9 +32,7 @@ describe("filling Rauthy with the demo", () => {
   it("reads the same persons as Dev-Login, and plans groups, persons and clients", async () => {
     const script = root("docker/auth/rauthy/fill-demo.mjs");
     const m = (await import(script)) as {
-      readPeople: (
-        t: string,
-      ) => { id: string; name: string; groups: string[] }[];
+      readPeople: (t: string) => { id: string; name: string; groups: string[] }[];
       plan: (p: unknown) => Plan;
     };
     const file = root("docker/dev/personen.yaml");
@@ -55,11 +52,7 @@ describe("filling Rauthy with the demo", () => {
     expect(p.groups).toHaveLength(15);
     expect(p.users).toHaveLength(11);
     expect(p.users[0]!.email).toBe("andrea.keller@ingenieurbuero.test");
-    expect(p.users[0]!.update.groups).toEqual([
-      "geschaeftsleitung",
-      "projekt-a",
-      "team-sonnenhalde",
-    ]);
+    expect(p.users[0]!.update.groups).toEqual(["geschaeftsleitung", "projekt-a", "team-sonnenhalde"]);
     const editor = p.clients.find((c) => c.id === "taflux-editor")!;
     // 600 s: Rauthy's refresh token is valid only in the last minute.
     expect(editor.update.access_token_lifetime).toBe(600);
@@ -81,16 +74,8 @@ describe("filling Rauthy with the demo", () => {
       { status: 400 },
     );
     expect(m.isPasswordReuse(reuse)).toBe(true);
-    expect(
-      m.isPasswordReuse(
-        Object.assign(new Error("HTTP 400 other"), { status: 400 }),
-      ),
-    ).toBe(false);
-    expect(
-      m.isPasswordReuse(
-        Object.assign(new Error(reuse.message), { status: 401 }),
-      ),
-    ).toBe(false);
+    expect(m.isPasswordReuse(Object.assign(new Error("HTTP 400 other"), { status: 400 }))).toBe(false);
+    expect(m.isPasswordReuse(Object.assign(new Error(reuse.message), { status: 401 }))).toBe(false);
   });
 });
 
@@ -103,9 +88,7 @@ describe("the identifiers Rauthy gave the persons", () => {
     };
     const { readPersonIds } = await import("../src/demo/person-ids.js");
     const { GROSS_PEOPLE } = await import("../src/demo/fixture-gross.js");
-    const ids = Object.fromEntries(
-      Object.keys(GROSS_PEOPLE).map((p, i) => [p, `Rx${i}abcDEF-123`]),
-    );
+    const ids = Object.fromEntries(Object.keys(GROSS_PEOPLE).map((p, i) => [p, `Rx${i}abcDEF-123`]));
     expect(readPersonIds(m.idsYaml(ids), GROSS_PEOPLE)).toEqual(ids);
   });
 });

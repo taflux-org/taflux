@@ -1,10 +1,10 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import {
-  EDGE_SUGGESTION_MIGRATION_SCRIPT,
-  EdgeSuggestionPolicyError,
   bundlePairTakesPart,
   bundleTakesPart,
+  EDGE_SUGGESTION_MIGRATION_SCRIPT,
+  EdgeSuggestionPolicyError,
   parseEdgeSuggestionPolicy,
   parseVocabulary,
   serializeEdgeSuggestionPolicy,
@@ -60,12 +60,10 @@ describe("the policy of edge suggestions (ADR 0085, ADR 0087)", () => {
   });
 
   it("an entry that names a bundle by its path only is refused: it would exclude nothing, and the bundle would take part", () => {
-    expect(() =>
-      parseEdgeSuggestionPolicy(file("  excluded_bundles:\n    - path: personal\n")),
-    ).toThrow(/bundle_id/);
-    expect(() =>
-      parseEdgeSuggestionPolicy(file("  within_bundle_only:\n    - bundle_id: vorlagen\n")),
-    ).toThrow(/bundle_id/);
+    expect(() => parseEdgeSuggestionPolicy(file("  excluded_bundles:\n    - path: personal\n"))).toThrow(/bundle_id/);
+    expect(() => parseEdgeSuggestionPolicy(file("  within_bundle_only:\n    - bundle_id: vorlagen\n"))).toThrow(
+      /bundle_id/,
+    );
   });
 
   // The old format (ADR 0085): relation types per bundle and `bundles[]`
@@ -73,10 +71,7 @@ describe("the policy of edge suggestions (ADR 0085, ADR 0087)", () => {
   // read as «no longer meant», `enabled: false` would let an excluded
   // bundle take part again. The refusal names the script that rewrites it.
   it("a file of the old format is refused as a whole and names the migration script", () => {
-    for (const block of [
-      "  relations: [betrifft]\n",
-      "  bundles:\n    - path: personal\n      enabled: false\n",
-    ]) {
+    for (const block of ["  relations: [betrifft]\n", "  bundles:\n    - path: personal\n      enabled: false\n"]) {
       expect(() => parseEdgeSuggestionPolicy(file(block))).toThrow(EDGE_SUGGESTION_MIGRATION_SCRIPT);
     }
   });
@@ -115,9 +110,7 @@ describe("the policy of edge suggestions (ADR 0085, ADR 0087)", () => {
   });
 
   it("pairs: within a bundle always; across only with across_bundles and only if neither is «only within», in both directions", () => {
-    const p = parseEdgeSuggestionPolicy(
-      file("  within_bundle_only:\n    - bundle_id: bnd_00aa03\n"),
-    )!;
+    const p = parseEdgeSuggestionPolicy(file("  within_bundle_only:\n    - bundle_id: bnd_00aa03\n"))!;
     expect(bundlePairTakesPart(p, VORLAGEN, VORLAGEN)).toBe(true);
     expect(bundlePairTakesPart(p, VORLAGEN, TRAGWERK)).toBe(false);
     expect(bundlePairTakesPart(p, TRAGWERK, VORLAGEN)).toBe(false);
@@ -130,8 +123,7 @@ describe("the policy of edge suggestions (ADR 0085, ADR 0087)", () => {
   it("a bundle in both lists counts as excluded, and is written back only there", () => {
     const p = parseEdgeSuggestionPolicy(
       file(
-        "  excluded_bundles:\n    - bundle_id: bnd_00aa03\n" +
-          "  within_bundle_only:\n    - bundle_id: bnd_00aa03\n",
+        "  excluded_bundles:\n    - bundle_id: bnd_00aa03\n" + "  within_bundle_only:\n    - bundle_id: bnd_00aa03\n",
       ),
     )!;
     expect(bundleTakesPart(p, VORLAGEN)).toBe(false);
@@ -143,9 +135,7 @@ describe("the policy of edge suggestions (ADR 0085, ADR 0087)", () => {
 
   it("the model is offered every curated type, also those with a role; never a derived one", () => {
     const offered = suggestableRelations(VOCAB);
-    expect(offered).toEqual(
-      ["ausnahme_von", "beruht_auf", "betrifft", "ersetzt", "verfeinert", "widerspricht"],
-    );
+    expect(offered).toEqual(["ausnahme_von", "beruht_auf", "betrifft", "ersetzt", "verfeinert", "widerspricht"]);
     expect(offered).not.toContain("parent");
     expect(offered).not.toContain("mentions");
   });

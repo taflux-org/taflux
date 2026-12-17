@@ -49,8 +49,7 @@ export interface ModelFinding {
 }
 
 /** The sentence a model sees at L0, identical for every delivery. */
-const CONSTANT_NOTE =
-  "Delivery recorded. Ask a human-authenticated client for its status.";
+const CONSTANT_NOTE = "Delivery recorded. Ask a human-authenticated client for its status.";
 
 /**
  * Added wherever a count is given. Counts come from a relevance estimate (the
@@ -73,9 +72,7 @@ function trustLine(count: WithheldCount | undefined): string {
 }
 
 /** The trust omission fields, kept apart from the confidentiality ones. */
-function trustFields(
-  count: WithheldCount | undefined,
-): Record<string, unknown> {
+function trustFields(count: WithheldCount | undefined): Record<string, unknown> {
   if (!count?.checked || count.withheld === 0) return {};
   return { trust_omissions: count.withheld, trust_omissions_liftable: true };
 }
@@ -92,10 +89,7 @@ function trustFields(
  *
  * The wording is hedged because counts are estimates.
  */
-export function modelFinding(
-  record: DeliveryRecord,
-  disclosure: ModelDisclosure,
-): ModelFinding {
+export function modelFinding(record: DeliveryRecord, disclosure: ModelDisclosure): ModelFinding {
   const base = { delivery_id: record.delivery_id };
   // The trust part does not depend on the level: the caller can reveal these
   // sections itself.
@@ -194,7 +188,6 @@ export class DeliveryLog {
    * human channel only: it aggregates what L0 withholds from the model.
    */
   countWithOmissions(): number {
-    return this.records.filter((r) => r.count.checked && r.count.withheld > 0)
-      .length;
+    return this.records.filter((r) => r.count.checked && r.count.withheld > 0).length;
   }
 }

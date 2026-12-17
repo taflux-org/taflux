@@ -1,5 +1,6 @@
 import { parse as parseYaml } from "yaml";
-
+import { parseDocument, serializeDocument } from "./markdown.js";
+import { WriteRuleError } from "./ports.js";
 import type {
   AiReview,
   Classification,
@@ -13,14 +14,12 @@ import type {
   ProposedChange,
   Quarantine,
   Reopened,
+  SectionLastChange,
   SectionState,
   SourceEntry,
   SourceTaflux,
   VerifiedEntry,
-  SectionLastChange,
 } from "./types.js";
-import { WriteRuleError } from "./ports.js";
-import { parseDocument, serializeDocument } from "./markdown.js";
 
 /**
  * The `taflux-okf/1` header (ADR 0068, points 1 to 4 and 14): reading it into a model and
@@ -119,15 +118,7 @@ const NESTED_KEYS = {
   frame: ["features", "hash"],
   defaults: ["owner", "review_interval", "curation_cap"],
   omitted: ["count", "reasons"],
-  source: [
-    "id",
-    "resource",
-    "title",
-    "author",
-    "usage_count",
-    "last_modified",
-    "taflux",
-  ],
+  source: ["id", "resource", "title", "author", "usage_count", "last_modified", "taflux"],
   sourceTaflux: ["doc", "version", "hash", "researched_at", "query"],
 } satisfies Record<string, readonly string[]>;
 
@@ -200,13 +191,10 @@ function emitScalar(value: unknown, key?: string, flow = true): string {
   }
   if (typeof value === "boolean") return value ? "true" : "false";
   if (typeof value !== "string") {
-    throw new WriteRuleError(
-      `header: cannot serialise a ${typeof value} as a scalar${key ? ` (${key})` : ""}`,
-      {
-        reason: "header_scalar",
-        params: { valueType: typeof value, key: key ?? "" },
-      },
-    );
+    throw new WriteRuleError(`header: cannot serialise a ${typeof value} as a scalar${key ? ` (${key})` : ""}`, {
+      reason: "header_scalar",
+      params: { valueType: typeof value, key: key ?? "" },
+    });
   }
   if (key !== undefined && ALWAYS_QUOTED.has(key)) return JSON.stringify(value);
   // JSON's double-quoted string is a valid YAML double-quoted scalar.
@@ -236,10 +224,7 @@ function emitFlowValue(value: unknown, key: string | undefined): string {
  * maps are rejected rather than sorted, so a new field cannot slip in without
  * a decision about its place.
  */
-function nestedOrderFor(
-  key: string | undefined,
-  obj: Record<string, unknown>,
-): readonly string[] {
+function nestedOrderFor(key: string | undefined, obj: Record<string, unknown>): readonly string[] {
   switch (key) {
     case "generated":
       return NESTED_KEYS.generated;
@@ -278,16 +263,13 @@ function nestedOrderFor(
   if ("key" in obj && "to" in obj) return NESTED_KEYS.proposal;
   if ("resource" in obj) return NESTED_KEYS.source;
   if ("id" in obj && "validity" in obj) return SECTION_KEYS;
-  throw new WriteRuleError(
-    `header: no canonical key order for a map under "${key ?? "(list item)"}"`,
-    { reason: "header_map_order", params: { key: key ?? "(list item)" } },
-  );
+  throw new WriteRuleError(`header: no canonical key order for a map under "${key ?? "(list item)"}"`, {
+    reason: "header_map_order",
+    params: { key: key ?? "(list item)" },
+  });
 }
 
-function emitFlowMap(
-  obj: Record<string, unknown>,
-  order: readonly string[],
-): string {
+function emitFlowMap(obj: Record<string, unknown>, order: readonly string[]): string {
   const parts: string[] = [];
   for (const k of order) {
     const v = obj[k];
@@ -295,14 +277,12 @@ function emitFlowMap(
     if (Array.isArray(v) && v.length === 0) continue;
     parts.push(`${k}: ${emitFlowValue(v, k)}`);
   }
-  const extra = Object.keys(obj).filter(
-    (k) => !order.includes(k) && obj[k] !== undefined,
-  );
+  const extra = Object.keys(obj).filter((k) => !order.includes(k) && obj[k] !== undefined);
   if (extra.length > 0) {
-    throw new WriteRuleError(
-      `header: unknown key(s) ${extra.map((k) => `"${k}"`).join(", ")}`,
-      { reason: "header_unknown_key", params: { keys: extra.join(", ") } },
-    );
+    throw new WriteRuleError(`header: unknown key(s) ${extra.map((k) => `"${k}"`).join(", ")}`, {
+      reason: "header_unknown_key",
+      params: { keys: extra.join(", ") },
+    });
   }
   return parts.length === 0 ? "{}" : `{ ${parts.join(", ")} }`;
 }
@@ -323,10 +303,7 @@ function emitFlowMap(
 export function serializeHeader(h: NoteHeader): string {
   const lines: string[] = [];
   const top = h as unknown as Record<string, unknown>;
-  const extra = Object.keys(top).filter(
-    (k) =>
-      !(FILE_KEYS as readonly string[]).includes(k) && top[k] !== undefined,
-  );
+  const extra = Object.keys(top).filter((k) => !(FILE_KEYS as readonly string[]).includes(k) && top[k] !== undefined);
   if (extra.length > 0) {
     throw new WriteRuleError(
       `header: unknown top-level key(s) ${extra.map((k) => `"${k}"`).join(", ")}; ` +
@@ -335,27 +312,22 @@ export function serializeHeader(h: NoteHeader): string {
     );
   }
 
-  if (h.type !== undefined)
-    lines.push(`type: ${emitScalar(h.type, undefined, false)}`);
-  if (h.title !== undefined)
-    lines.push(`title: ${emitScalar(h.title, undefined, false)}`);
+  if (h.type !== undefined) lines.push(`type: ${emitScalar(h.type, undefined, false)}`);
+  if (h.title !== undefined) lines.push(`title: ${emitScalar(h.title, undefined, false)}`);
   if (h.description !== undefined) {
     lines.push(`description: ${emitScalar(h.description, undefined, false)}`);
   }
   if (h.tags !== undefined && h.tags.length > 0) {
     lines.push(`tags: ${emitFlowValue(h.tags, "tags")}`);
   }
-  if (h.status !== undefined)
-    lines.push(`status: ${emitScalar(h.status, undefined, false)}`);
+  if (h.status !== undefined) lines.push(`status: ${emitScalar(h.status, undefined, false)}`);
   if (h.generated !== undefined) {
     lines.push(`generated: ${emitFlowValue(h.generated, "generated")}`);
   }
   if (h.verified !== undefined && h.verified.length > 0) {
     lines.push("verified:");
     for (const v of h.verified) {
-      lines.push(
-        `  - ${emitFlowMap(v as unknown as Record<string, unknown>, NESTED_KEYS.fileVerified)}`,
-      );
+      lines.push(`  - ${emitFlowMap(v as unknown as Record<string, unknown>, NESTED_KEYS.fileVerified)}`);
     }
   }
   if (h.stale_after !== undefined) {
@@ -364,52 +336,33 @@ export function serializeHeader(h: NoteHeader): string {
   if (h.sources !== undefined && h.sources.length > 0) {
     lines.push("sources:");
     for (const s of h.sources) {
-      lines.push(
-        `  - ${emitFlowMap(s as unknown as Record<string, unknown>, NESTED_KEYS.source)}`,
-      );
+      lines.push(`  - ${emitFlowMap(s as unknown as Record<string, unknown>, NESTED_KEYS.source)}`);
     }
   }
   if (h.taflux !== undefined) {
     const t = h.taflux as unknown as Record<string, unknown>;
-    const extraT = Object.keys(t).filter(
-      (k) =>
-        !(TAFLUX_KEYS as readonly string[]).includes(k) && t[k] !== undefined,
-    );
+    const extraT = Object.keys(t).filter((k) => !(TAFLUX_KEYS as readonly string[]).includes(k) && t[k] !== undefined);
     if (extraT.length > 0) {
-      throw new WriteRuleError(
-        `header: unknown key(s) under taflux: ${extraT.join(", ")}`,
-        { reason: "header_unknown_key", params: { keys: extraT.join(", ") } },
-      );
+      throw new WriteRuleError(`header: unknown key(s) under taflux: ${extraT.join(", ")}`, {
+        reason: "header_unknown_key",
+        params: { keys: extraT.join(", ") },
+      });
     }
     lines.push("taflux:");
     if (h.taflux.profile !== undefined) {
-      lines.push(
-        `  profile: ${emitScalar(h.taflux.profile, undefined, false)}`,
-      );
+      lines.push(`  profile: ${emitScalar(h.taflux.profile, undefined, false)}`);
     }
     if (h.taflux.classification !== undefined) {
-      lines.push(
-        `  classification: ${emitScalar(h.taflux.classification, undefined, false)}`,
-      );
+      lines.push(`  classification: ${emitScalar(h.taflux.classification, undefined, false)}`);
     }
     if (h.taflux.proposed_location !== undefined) {
-      lines.push(
-        `  proposed_location: ${emitScalar(h.taflux.proposed_location, undefined, false)}`,
-      );
+      lines.push(`  proposed_location: ${emitScalar(h.taflux.proposed_location, undefined, false)}`);
     }
-    for (const key of [
-      "proposal_for",
-      "proposal_base",
-      "proposal_reason",
-    ] as const) {
+    for (const key of ["proposal_for", "proposal_base", "proposal_reason"] as const) {
       const v = h.taflux[key];
-      if (v !== undefined)
-        lines.push(`  ${key}: ${emitScalar(v, undefined, false)}`);
+      if (v !== undefined) lines.push(`  ${key}: ${emitScalar(v, undefined, false)}`);
     }
-    if (
-      h.taflux.defaults !== undefined &&
-      Object.values(h.taflux.defaults).some((v) => v !== undefined)
-    ) {
+    if (h.taflux.defaults !== undefined && Object.values(h.taflux.defaults).some((v) => v !== undefined)) {
       lines.push(`  defaults: ${emitFlowValue(h.taflux.defaults, "defaults")}`);
     }
     if (h.taflux.omitted !== undefined) {
@@ -420,9 +373,7 @@ export function serializeHeader(h: NoteHeader): string {
     } else {
       lines.push("  sections:");
       for (const s of h.taflux.sections) {
-        lines.push(
-          `    - ${emitFlowMap(s as unknown as Record<string, unknown>, SECTION_KEYS)}`,
-        );
+        lines.push(`    - ${emitFlowMap(s as unknown as Record<string, unknown>, SECTION_KEYS)}`);
       }
     }
   }
@@ -445,9 +396,7 @@ export function readHeader(fm: Record<string, unknown>): {
   unknown: string[];
 } {
   const h: NoteHeader = {};
-  const unknown = Object.keys(fm).filter(
-    (k) => !(FILE_KEYS as readonly string[]).includes(k),
-  );
+  const unknown = Object.keys(fm).filter((k) => !(FILE_KEYS as readonly string[]).includes(k));
   const str = (v: unknown): string | undefined =>
     typeof v === "string" ? v : v instanceof Date ? isoOf(v) : undefined;
 
@@ -458,9 +407,7 @@ export function readHeader(fm: Record<string, unknown>): {
   const description = str(fm.description);
   if (description !== undefined) h.description = description;
   if (Array.isArray(fm.tags)) {
-    h.tags = (fm.tags as unknown[]).filter(
-      (t): t is string => typeof t === "string",
-    );
+    h.tags = (fm.tags as unknown[]).filter((t): t is string => typeof t === "string");
   }
   const statusText = str(fm.status);
   if (statusText !== undefined) h.status = statusText;
@@ -501,16 +448,11 @@ export function readHeader(fm: Record<string, unknown>): {
     if (typeof t.proposed_location === "string") {
       h.taflux.proposed_location = t.proposed_location;
     }
-    for (const key of [
-      "proposal_for",
-      "proposal_base",
-      "proposal_reason",
-    ] as const) {
+    for (const key of ["proposal_for", "proposal_base", "proposal_reason"] as const) {
       if (typeof t[key] === "string") h.taflux[key] = t[key] as string;
     }
     const d = asRecord(t.defaults);
-    if (d)
-      h.taflux.defaults = pick(d, NESTED_KEYS.defaults) as NoteDefaults;
+    if (d) h.taflux.defaults = pick(d, NESTED_KEYS.defaults) as NoteDefaults;
     const o = asRecord(t.omitted);
     if (o) {
       h.taflux.omitted = {
@@ -604,8 +546,7 @@ function readSection(s: Record<string, unknown>): SectionState {
               .map((e) => {
                 const edge = pick(e, NESTED_KEYS.edge);
                 // A note that YAML reads as a number or a date stays text.
-                if (edge.note !== undefined)
-                  edge.note = String(edge.note);
+                if (edge.note !== undefined) edge.note = String(edge.note);
                 if (edge.approval !== undefined) {
                   edge.approval = readApproval(edge.approval);
                 }
@@ -618,9 +559,7 @@ function readSection(s: Record<string, unknown>): SectionState {
         break;
       case "rejected_edges":
         // ADR 0048. Unknown keys are kept (the serialiser refuses them).
-        out[k] = Array.isArray(v)
-          ? v.map((e) => readStamp(e))
-          : v;
+        out[k] = Array.isArray(v) ? v.map((e) => readStamp(e)) : v;
         break;
       case "proposed_changes":
         out[k] = Array.isArray(v)
@@ -699,10 +638,7 @@ function readStamp(v: unknown): unknown {
   return out;
 }
 
-function pick(
-  obj: Record<string, unknown>,
-  keys: readonly string[],
-): Record<string, unknown> {
+function pick(obj: Record<string, unknown>, keys: readonly string[]): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const k of keys) {
     const v = obj[k];
@@ -713,9 +649,7 @@ function pick(
 }
 
 function asRecord(v: unknown): Record<string, unknown> | undefined {
-  return v && typeof v === "object" && !Array.isArray(v)
-    ? (v as Record<string, unknown>)
-    : undefined;
+  return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : undefined;
 }
 
 function isoOf(d: Date): string {
@@ -755,11 +689,7 @@ export function noteStateOf(doc: ParsedDocument): NoteState {
   if (h.taflux?.proposed_location) {
     out.proposed_location = h.taflux.proposed_location;
   }
-  for (const key of [
-    "proposal_for",
-    "proposal_base",
-    "proposal_reason",
-  ] as const) {
+  for (const key of ["proposal_for", "proposal_base", "proposal_reason"] as const) {
     const v = h.taflux?.[key];
     if (v) out[key] = v;
   }
@@ -772,15 +702,11 @@ export function noteStateOf(doc: ParsedDocument): NoteState {
  * body stays byte-for-byte. A ParsedDocument serialises from its AST, so
  * mutating `frontmatter` has no effect; use this instead.
  */
-export function withHeader(
-  doc: ParsedDocument,
-  header: NoteHeader,
-): ParsedDocument {
+export function withHeader(doc: ParsedDocument, header: NoteHeader): ParsedDocument {
   const source = serializeDocument(doc);
   const m = FRONTMATTER_RE.exec(source);
   const body = m ? source.slice(m[0].length) : source;
-  const separatedBody =
-    body === "" ? "" : body.startsWith("\n") ? body : `\n${body}`;
+  const separatedBody = body === "" ? "" : body.startsWith("\n") ? body : `\n${body}`;
   return parseDocument(`---\n${serializeHeader(header)}---\n${separatedBody}`);
 }
 

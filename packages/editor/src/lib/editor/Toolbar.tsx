@@ -1,7 +1,7 @@
-import { useRef, type KeyboardEvent, type ReactNode, type JSX } from "react";
 import { Menu } from "@ark-ui/react/menu";
-import { Icon, type IconName } from "../icons.js";
+import { type JSX, type KeyboardEvent, type ReactNode, useRef } from "react";
 import { useI18n } from "../i18n.js";
+import { Icon, type IconName } from "../icons.js";
 import type { ListKind, ToolbarState } from "./commands.js";
 
 /**
@@ -24,17 +24,7 @@ import type { ListKind, ToolbarState } from "./commands.js";
 export type SectionPlacement = "sibling" | "child";
 
 export type ToolbarAction =
-  | "strong"
-  | "emphasis"
-  | "strike"
-  | "code"
-  | "bullet"
-  | "ordered"
-  | "task"
-  | "quote"
-  | "undo"
-  | "redo"
-  | TableAction;
+  "strong" | "emphasis" | "strike" | "code" | "bullet" | "ordered" | "task" | "quote" | "undo" | "redo" | TableAction;
 
 /** Table operations; they live in the table menu. */
 export type TableAction =
@@ -63,10 +53,7 @@ export interface ToolbarProps {
 }
 
 const mod =
-  typeof navigator !== "undefined" &&
-  /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
-    ? "⌘"
-    : "Ctrl+";
+  typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? "⌘" : "Ctrl+";
 
 export function Toolbar(props: ToolbarProps): JSX.Element {
   const { t } = useI18n();
@@ -102,10 +89,7 @@ export function Toolbar(props: ToolbarProps): JSX.Element {
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>): void {
     const keys = ["ArrowLeft", "ArrowRight", "Home", "End"];
     if (!keys.includes(e.key)) return;
-    const items = Array.from(
-      bar.current?.querySelectorAll<HTMLElement>(".tb-btn:not(:disabled)") ??
-        [],
-    );
+    const items = Array.from(bar.current?.querySelectorAll<HTMLElement>(".tb-btn:not(:disabled)") ?? []);
     const at = items.indexOf(document.activeElement as HTMLElement);
     if (items.length === 0) return;
     e.preventDefault();
@@ -184,10 +168,7 @@ export function Toolbar(props: ToolbarProps): JSX.Element {
                     ] as const
                   ).map(([action, value, label]) => (
                     <Menu.RadioItem key={value} value={value} asChild>
-                      <button
-                        type="button"
-                        onClick={() => props.onAction(action)}
-                      >
+                      <button type="button" onClick={() => props.onAction(action)}>
                         {label}
                       </button>
                     </Menu.RadioItem>
@@ -210,7 +191,6 @@ export function Toolbar(props: ToolbarProps): JSX.Element {
       </Menu.Root>
     );
   }
-
 
   return (
     <div
@@ -289,19 +269,13 @@ export function Toolbar(props: ToolbarProps): JSX.Element {
             <Menu.Positioner>
               <Menu.Content className="moremenu down">
                 <Menu.Item value="sibling" asChild>
-                  <button
-                    type="button"
-                    onClick={() => props.onAddSection?.("sibling")}
-                  >
+                  <button type="button" onClick={() => props.onAddSection?.("sibling")}>
                     {t("tb.addSibling")}
                   </button>
                 </Menu.Item>
                 {props.level < 6 && (
                   <Menu.Item value="child" asChild>
-                    <button
-                      type="button"
-                      onClick={() => props.onAddSection?.("child")}
-                    >
+                    <button type="button" onClick={() => props.onAddSection?.("child")}>
                       {t("tb.addChild")}
                     </button>
                   </Menu.Item>

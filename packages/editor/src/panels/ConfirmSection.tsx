@@ -1,12 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import {
-  errorText,
-  type Adapter,
-  type RelationsView,
-  type SectionView,
-} from "../lib/adapter.js";
-import { useI18n } from "../lib/i18n.js";
+import { type Adapter, errorText, type RelationsView, type SectionView } from "../lib/adapter.js";
 import { useBundleRights } from "../lib/bundle-rights.js";
+import { useI18n } from "../lib/i18n.js";
 
 /**
  * Confirming a section, shared by the section in work and the review block
@@ -50,11 +45,7 @@ export function useSectionRelations(opts: {
         file,
         section_id: sectionId,
       });
-      setView(
-        res.isError
-          ? none
-          : (res.structuredContent as unknown as RelationsView),
-      );
+      setView(res.isError ? none : (res.structuredContent as unknown as RelationsView));
     } catch (e) {
       opts.onError(errorText(e));
       setView(none);
@@ -109,9 +100,7 @@ export function useConfirmSection(opts: {
       const res = await opts.adapter.callTool("confirm_section", {
         file: opts.file,
         section_id: opts.section.id,
-        ...(opts.section.state.classification
-          ? { seen_classification: opts.section.state.classification }
-          : {}),
+        ...(opts.section.state.classification ? { seen_classification: opts.section.state.classification } : {}),
       });
       if (res.isError) {
         opts.onToast(serverMessage(res, t("sec.writeFailed")), true);

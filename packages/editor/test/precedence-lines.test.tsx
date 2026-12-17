@@ -1,16 +1,10 @@
-import { describe, it, expect, afterEach } from "vitest";
-import {
-  render,
-  screen,
-  fireEvent,
-  waitFor,
-  cleanup,
-} from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 
 import { App } from "../src/App.js";
-import { searchBox } from "./helpers.js";
-import { contradictedSectionIds, precedenceBriefs, type Corpus } from "../src/lib/corpus.js";
 import type { Adapter, SectionState } from "../src/lib/adapter.js";
+import { type Corpus, contradictedSectionIds, precedenceBriefs } from "../src/lib/corpus.js";
+import { searchBox } from "./helpers.js";
 import { withFindSections } from "./support/reference-lists.js";
 
 afterEach(() => {
@@ -115,9 +109,7 @@ function corpus(): Corpus {
             state: state({
               // Not in the corpus: unreadable, another space, or gone. The
               // server counts the unreadable ones; nothing is named here.
-              edges: [
-                { type: "ausnahme_von", to: "sec-ff0001", state: "confirmed" },
-              ],
+              edges: [{ type: "ausnahme_von", to: "sec-ff0001", state: "confirmed" }],
             }),
             derived,
           },
@@ -157,12 +149,8 @@ describe("precedenceBriefs: the lines under each section", () => {
         },
       ],
     });
-    expect(b.get(EXC)?.lines).toEqual([
-      expect.objectContaining({ kind: "exception_to" }),
-    ]);
-    expect(b.get(PRECISE)?.lines).toEqual([
-      expect.objectContaining({ kind: "refines" }),
-    ]);
+    expect(b.get(EXC)?.lines).toEqual([expect.objectContaining({ kind: "exception_to" })]);
+    expect(b.get(PRECISE)?.lines).toEqual([expect.objectContaining({ kind: "refines" })]);
   });
 
   it("leaves out archive and what is not in the corpus", () => {
@@ -176,9 +164,7 @@ describe("precedenceBriefs: the lines under each section", () => {
 
   it("a contradiction shows at both ends", () => {
     const c = corpus();
-    c.notes[1]!.sections[0]!.state.edges = [
-      { type: "contradicts", to: RULE, state: "confirmed" },
-    ];
+    c.notes[1]!.sections[0]!.state.edges = [{ type: "contradicts", to: RULE, state: "confirmed" }];
     const b = precedenceBriefs(c);
     expect(b.get(RULE)!.lines[0]!.kind).toBe("contradicts");
     expect(b.get(EXC)!.lines[0]!.kind).toBe("contradicts");
@@ -207,9 +193,7 @@ describe("the result list shows them under the hit", () => {
               file: n.file,
               frontmatter: { title: n.title },
               sections: n.sections,
-              ...(n.hiddenPrecedence
-                ? { precedence_hidden: n.hiddenPrecedence }
-                : {}),
+              ...(n.hiddenPrecedence ? { precedence_hidden: n.hiddenPrecedence } : {}),
             });
           }
           case "list_vocabulary":
@@ -240,9 +224,7 @@ describe("the result list shows them under the hit", () => {
     await waitFor(() => expect(document.querySelector(".prec")).not.toBeNull());
 
     // The rule's lines: the first row of the list that has any.
-    const prec = [...document.querySelectorAll(".prec")].find((p) =>
-      p.textContent?.includes("Ausnahme dazu:"),
-    )!;
+    const prec = [...document.querySelectorAll(".prec")].find((p) => p.textContent?.includes("Ausnahme dazu:"))!;
     expect(prec.textContent).toContain("Ausnahme dazu:");
     expect(prec.textContent).toContain("Spesen im Projekt A");
     expect(prec.textContent).toContain("(gilt dort vor)");
@@ -252,9 +234,7 @@ describe("the result list shows them under the hit", () => {
     // Beside the row, not inside it: a button may not hold another.
     expect(prec.closest("button")).toBeNull();
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "Spesen im Projekt A" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Spesen im Projekt A" }));
     await waitFor(() => expect(window.location.hash).toBe(`#/note/${EXC}`));
   });
 });
@@ -271,18 +251,45 @@ describe("ruled differently in another bundle (ADR 0036)", () => {
     parallelTypes: ["anders_geregelt_in"],
     notes: [
       {
-        file: "a/style.md", title: "A", folder: "a", frontmatter: {}, bundleId: "bnd_a",
-        sections: [{ id: "sec-a10001", title: "Stil A", depth: 1, body: "", derived: { ...derived, scope: "local" },
-          state: state({ id: "sec-a10001", edges: [{ type, to: "bnd_b:sec-b10001", state: "confirmed" }] }) }],
+        file: "a/style.md",
+        title: "A",
+        folder: "a",
+        frontmatter: {},
+        bundleId: "bnd_a",
+        sections: [
+          {
+            id: "sec-a10001",
+            title: "Stil A",
+            depth: 1,
+            body: "",
+            derived: { ...derived, scope: "local" },
+            state: state({ id: "sec-a10001", edges: [{ type, to: "bnd_b:sec-b10001", state: "confirmed" }] }),
+          },
+        ],
       },
       {
-        file: "b/style.md", title: "B", folder: "b", frontmatter: {}, bundleId: "bnd_b",
-        sections: [{ id: "sec-b10001", title: "Stil B", depth: 1, body: "", derived: { ...derived, scope: farScope },
-          state: state({ id: "sec-b10001" }) }],
+        file: "b/style.md",
+        title: "B",
+        folder: "b",
+        frontmatter: {},
+        bundleId: "bnd_b",
+        sections: [
+          {
+            id: "sec-b10001",
+            title: "Stil B",
+            depth: 1,
+            body: "",
+            derived: { ...derived, scope: farScope },
+            state: state({ id: "sec-b10001" }),
+          },
+        ],
       },
     ],
   });
-  const kinds = (c: Corpus) => precedenceBriefs(c).get("sec-a10001")?.lines.map((l) => l.kind);
+  const kinds = (c: Corpus) =>
+    precedenceBriefs(c)
+      .get("sec-a10001")
+      ?.lines.map((l) => l.kind);
 
   it("reads a contradiction between two local rules as parallel, one with a shared side as a contradiction", () => {
     expect(kinds(two("local"))).toEqual(["parallel"]);
@@ -296,7 +303,11 @@ describe("ruled differently in another bundle (ADR 0036)", () => {
   it("marks only the local side; the shared side reads contradicted_locally", () => {
     const c = two("shared");
     expect(kinds(c)).toEqual(["contradicts"]);
-    expect(precedenceBriefs(c).get("sec-b10001")?.lines.map((l) => l.kind)).toEqual(["contradicted_locally"]);
+    expect(
+      precedenceBriefs(c)
+        .get("sec-b10001")
+        ?.lines.map((l) => l.kind),
+    ).toEqual(["contradicted_locally"]);
     expect([...contradictedSectionIds(c)]).toEqual(["sec-a10001"]);
     // Two shared rules: both marked, as before.
     const both: Corpus = {

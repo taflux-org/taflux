@@ -1,4 +1,4 @@
-import type { ReactNode, JSX } from "react";
+import type { JSX, ReactNode } from "react";
 
 /** Line icons from «Konzept 18». Decorative: every use has a text label or a title. */
 const PATHS: Record<string, ReactNode> = {
@@ -90,9 +90,7 @@ const PATHS: Record<string, ReactNode> = {
   listOrdered: (
     <path d="M10 7h10M10 12h10M10 17h10M4.2 5.3 5.3 4.8v4.2M4.2 9h2.2M4.2 12.3a1.1 1.1 0 1 1 2 .6L4.2 15h2.2M4.2 17h2.1l-1.1 1.3a1.1 1.1 0 1 1-1 1.5" />
   ),
-  listTask: (
-    <path d="M3.5 4.5h5v5h-5zM3.5 16.2l1.8 1.8L8.8 14.5M11.5 7h9M11.5 16.5h9" />
-  ),
+  listTask: <path d="M3.5 4.5h5v5h-5zM3.5 16.2l1.8 1.8L8.8 14.5M11.5 7h9M11.5 16.5h9" />,
   quote: <path d="M5 5v14M9 8h11M9 12h11M9 16h7" />,
   undo: <path d="M9 13.5 4.5 9 9 4.5M4.5 9H14a5.5 5.5 0 0 1 0 11h-3" />,
   redo: <path d="M15 13.5 19.5 9 15 4.5M19.5 9H10a5.5 5.5 0 0 0 0 11h3" />,

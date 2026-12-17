@@ -1,15 +1,15 @@
 import {
+  type Classification,
+  type FileSystemPort,
+  getSection,
+  getSectionState,
   listSections,
   noteStateOf,
-  getSectionState,
-  type FileSystemPort,
-  type Classification,
 } from "@taflux/knowledge-store";
 import { loadBundleMap } from "../bundle-registry.js";
 import type { Directory } from "../directory.js";
-import { isKnowledgeFile, readView } from "./notes.js";
 import { bodyHash, validProposal } from "../inbox/proposals.js";
-import { getSection } from "@taflux/knowledge-store";
+import { isKnowledgeFile, readView } from "./notes.js";
 
 /** The target's text now, and whether it changed since the proposal. */
 async function proposalTarget(
@@ -89,9 +89,7 @@ export async function listQuarantineOp(
   const bundles = await loadBundleMap(fs);
   const items: QuarantineItem[] = [];
   const files =
-    (await directory?.narrow((store) =>
-      store.quarantinePaths(args.client_id),
-    )) ?? (await fs.listFiles("."));
+    (await directory?.narrow((store) => store.quarantinePaths(args.client_id))) ?? (await fs.listFiles("."));
 
   for (const rel of files) {
     if (!isKnowledgeFile(rel)) continue;
@@ -101,9 +99,7 @@ export async function listQuarantineOp(
     const doc = readView(md);
     const note = noteStateOf(doc);
     const ns = bundles.bundlePathOf(rel);
-    const proposal = validProposal(note)
-      ? await proposalTarget(fs, note.proposal_for, note.proposal_base)
-      : undefined;
+    const proposal = validProposal(note) ? await proposalTarget(fs, note.proposal_for, note.proposal_base) : undefined;
 
     for (const section of listSections(doc)) {
       const state = getSectionState(note, section.id);
@@ -120,17 +116,13 @@ export async function listQuarantineOp(
         quarantine_token: q.token,
         quarantined_at: q.at,
         ...(state.type ? { type: state.type } : {}),
-        ...(state.classification
-          ? { classification: state.classification }
-          : {}),
+        ...(state.classification ? { classification: state.classification } : {}),
         ...(ns !== null ? { bundle: ns } : {}),
         ...(proposal
           ? {
               // biome-ignore lint/style/noNonNullAssertion: proposal is set only when validProposal(note) holds, and that needs proposal_for.
               proposal_for: note.proposal_for!,
-              ...(note.proposal_reason
-                ? { proposal_reason: note.proposal_reason }
-                : {}),
+              ...(note.proposal_reason ? { proposal_reason: note.proposal_reason } : {}),
               ...proposal,
             }
           : {}),
@@ -138,9 +130,6 @@ export async function listQuarantineOp(
     }
   }
 
-  items.sort(
-    (a, b) =>
-      a.file.localeCompare(b.file) || a.section_id.localeCompare(b.section_id),
-  );
+  items.sort((a, b) => a.file.localeCompare(b.file) || a.section_id.localeCompare(b.section_id));
   return { items };
 }

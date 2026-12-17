@@ -1,12 +1,11 @@
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { BundleInfo, Person } from "@taflux/knowledge-store";
-
-import { connectAs, copyKgiRepo } from "./helpers.js";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
 import { whoMayResolve } from "../src/operations/open-contradictions.js";
+import { connectAs, copyKgiRepo } from "./helpers.js";
 
 /**
  * Where a contradiction with a section the asker may not read is said
@@ -118,9 +117,7 @@ describe("list_open_contradictions, the admin's list", () => {
     const r = await as(personOf("petra.schmid"), "list_open_contradictions", {});
     expect(r.isError).toBeFalsy();
     const pairs = r.structuredContent?.pairs as Pair[];
-    const pair = pairs.find(
-      (p) => p.bundles.join("|") === "brandschutz|projekte/projekt-b",
-    )!;
+    const pair = pairs.find((p) => p.bundles.join("|") === "brandschutz|projekte/projekt-b")!;
     expect(pair).toBeDefined();
     expect(pair.count).toBeGreaterThanOrEqual(1);
     expect(pair.resolvers).toEqual([]);
