@@ -3,7 +3,7 @@
 **Stand:** Vorgelegt und vom Nutzer freigegeben (alle fünf
 Punkte in §4 nach Empfehlung; Hauptbedingung: Filter auf Ordner und andere
 Merkmale wirken weiter). Gebaut, Entscheid in
-[ADR 0040](../adr/0040-suche-nach-bedeutung-im-editor.md), dort auch die
+[ADR 0040](../../adr/0040-suche-nach-bedeutung-im-editor.md), dort auch die
 zwei Abweichungen von diesem Entwurf. Messen vor dem Bau (§5): vom Nutzer
 gestrichen, «wenn zu langsam, optimieren wir später».
 Anlass: Der Nutzer will, dass das Suchfeld des Editors wieder nach
@@ -147,7 +147,7 @@ nur mit Einwilligung des Space, wie bei `search_knowledge`.
 ## 7. Stufe 2: schneller, nur nach Enter, Reranker nur bei Uneinigkeit
 
 **Stand:** gebaut, mit den Entscheiden des Nutzers vom selben
-Tag ([ADR 0041](../adr/0041-reranker-kopf-aus-beiden-armen.md)).
+Tag ([ADR 0041](../../adr/0041-reranker-kopf-aus-beiden-armen.md)).
 Abweichungen vom Plan: §7.10.
 
 <a id="tfx-7b9b00e"></a>
@@ -203,7 +203,7 @@ schneller.
    auf lokalen Systemen).
 8. **`TAFLUX_RERANK_TOP_N` fällt ersatzlos weg.** Ist es noch gesetzt,
    wird es nicht beachtet (es gibt noch keine Systeme im Betrieb). Es
-   verschwindet aus Code, `compose.yaml`, Tests und Dokumentation.
+   verschwindet aus Code, `../../../compose.yaml`, Tests und Dokumentation.
 9. **Die Demo wird grösser und realistischer**, bevor man Prüf-Suchen
    anlegt (eigenes Vorhaben, §7.8).
 
@@ -240,7 +240,7 @@ auslösen können. Zwei Wege, die beides erlauben:
 <a id="tfx-2585362"></a>
 ### 7.4 Änderungen am Code
 
-**`packages/editor`**
+**`../../../packages/editor`**
 
 - `src/App.tsx`: Die Ergebnisliste fragt mit dem **abgeschickten** Text
   (`submittedQ`, gesetzt in `start()`), nicht mehr mit dem getippten `q`.
@@ -275,7 +275,7 @@ auslösen können. Zwei Wege, die beides erlauben:
   («Suche nach Bedeutung …»), ggf. neuer Text der Fusszeile; danach
   `node scripts/gen-i18n-types.mjs`.
 
-**`packages/retrieval`**
+**`../../../packages/retrieval`**
 
 - `src/reranker.ts`, `RerankSettings`: `topN` fällt weg; neu `ftsTop`
   (Vorgabe 3), `vecTop` (Vorgabe 5) und `when`. `rerankHead` bekommt
@@ -302,7 +302,7 @@ auslösen können. Zwei Wege, die beides erlauben:
   `knowledge-store`): `rerank?: boolean`, Vorgabe `true`; `false`
   überspringt den Reranker.
 
-**`packages/mcp-server`**
+**`../../../packages/mcp-server`**
 
 - `src/operations/search-index.ts`, `rerankSettingsFor`: liest
   `TAFLUX_RERANK_FTS_TOP`, `TAFLUX_RERANK_VEC_TOP` und
@@ -317,17 +317,17 @@ auslösen können. Zwei Wege, die beides erlauben:
 
 **Betrieb und Dokumentation**
 
-- `compose.yaml`: `TAFLUX_RERANK_MODEL: qwen3-reranker-0.6b`,
+- `../../../compose.yaml`: `TAFLUX_RERANK_MODEL: qwen3-reranker-0.6b`,
   `TAFLUX_RERANK_FTS_TOP: "3"`, `TAFLUX_RERANK_VEC_TOP: "5"`,
   `TAFLUX_RERANK_WHEN: different-hits`; `TAFLUX_RERANK_TOP_N` entfällt;
   Kommentar oben nachführen.
 - `.env.example`: die drei Werte und `TAFLUX_EDITOR_SEARCH_RERANK`, je mit
   Erklärung.
-- `docs/betrieb-container.md` §1 und §2a: 0.6B laden, umwandeln, starten
+- `../../betrieb-container.md` §1 und §2a: 0.6B laden, umwandeln, starten
   (die Befehle wie für 4B, anderer Name); 4B als Möglichkeit für mehr
   Genauigkeit; **neu:** mehrere Texte gleichzeitig (`--parallel`, mehr
   `-c`), mit Speicherbedarf, ausdrücklich nicht Vorgabe.
-- `docs/betriebshandbuch.md`: dasselbe kurz, mit Verweis.
+- `../../betriebshandbuch.md`: dasselbe kurz, mit Verweis.
 - `TAFLUX_RERANK_TOP_N` aus der ganzen Dokumentation nehmen. Einzige
   Stelle ausser diesem Entwurf: ADR 0005, Zeile 51. ADRs ändert man sonst
   nicht; dort steht danach der Verweis auf ADR 0041 statt des alten
@@ -507,7 +507,7 @@ Qwen3-Reranker-4B.
   denen nichts passt: «Urlaub» → «Ferienanspruch» 0,031, «Aktienkurs» bis
   0,039. Der 4B trennt besser (richtig ab 0,011, Rauschen bis 0,0013),
   braucht aber 1–2 s je Suche. Im Editor liest der Reranker darum nicht
-  mehr ([ADR 0045](../adr/0045-reranker-4b-nur-fuer-agenten.md)), und es
+  mehr ([ADR 0045](../../adr/0045-reranker-4b-nur-fuer-agenten.md)), und es
   gibt dort keinen Wert des Rerankers für eine Grenze.
 - **Punkt 3 (Knick) taugt nicht.** Die grösste Lücke zwischen
   benachbarten Kosinuswerten unter den ersten 10 lag fast immer nach
@@ -528,7 +528,7 @@ Qwen3-Reranker-4B.
    Vorläufig 0,40.
 3. **Die Zahl gilt erst nach weiteren Messungen.** Vorher kommen fünf
    Anfragen dazu, die nach einem Thema der Demo klingen, aber etwas anderes
-   fragen (in `packages/mcp-server/test/quality/queries.ts` die Nummern
+   fragen (in `../../../packages/mcp-server/test/quality/queries.ts` die Nummern
    26–30). Liegt das Rauschen dann höher, wird die Grenze neu vorgelegt.
 4. Die Regel mit dem Knick entfällt.
 
@@ -569,7 +569,7 @@ entkalken», «Wetter morgen» bis 0,316.
    Abschnitten ähnlicher (Mittel aller 0,20–0,33 gegen 0,15–0,19 bei
    einzelnen Wörtern), ihr richtiger Treffer sticht aber stärker heraus.
    Was man daraus machen könnte, steht in
-   [`further_dev/fragen-je-abschnitt-doc2query.md`](../further_dev/fragen-je-abschnitt-doc2query.md).
+   [`further_dev/fragen-je-abschnitt-doc2query.md`](../../further_dev/fragen-je-abschnitt-doc2query.md).
 4. **Die Anfragen 28 und 30 gelten als «mehrdeutig»**, nicht als falsch:
    Ihre Wörter tragen die Bedeutung des Treffers («Rechnung … aufteilen» →
    Teilzahlungen; «Notausgang im Kino» → Fluchtwege in Hallen).
@@ -627,14 +627,14 @@ zuerst nur mit den Füllwörtern gekürzt wird
 keine Fragewörter («wer», «wann»), keine Zusammenziehungen («beim»,
 «aufs») und «daß» statt «dass»; diese stehen in den eigenen Füllwörtern.
 **Entschieden:** Vorgabe im Betrieb Füllwörter und
-Stamm Deutsch, mit diesen eigenen Füllwörtern (`compose.yaml`); für Texte
+Stamm Deutsch, mit diesen eigenen Füllwörtern (`../../../compose.yaml`); für Texte
 in mehreren Sprachen Füllwörter aller Sprachen ohne Stamm
 (`.env.example`). Offen zur Diskussion: eine vollständigere Liste und ein
 Stamm je Sprache des Textes.
 
 **Gebaut:** Der Server holt die beiden Suchen getrennt
 (`IndexPort.meaningArms`), ordnet sie nach der Regel oben (`mixedOrder`,
-`packages/mcp-server/src/operations/find-sections.ts`) und sagt in der
+`../../../packages/mcp-server/src/operations/find-sections.ts`) und sagt in der
 Antwort von `find_sections`, welche Zeilen nur nach Bedeutung kamen
 (`meaning_rows`) und wie viele die erste Ansicht bilden (`compact`). Der
 Editor zeigt die erste Ansicht in zwei Blöcken mit der Überschrift
@@ -682,7 +682,7 @@ Gebaut. Entschieden vom Nutzer, alle Empfehlungen
 übernommen:
 
 1. **Messhilfe im Suchindex.** `PostgresVecIndex.explainQuery`
-   (`packages/retrieval/src/postgres-index.ts`) führt dieselbe Suche aus
+   (`../../../packages/retrieval/src/postgres-index.ts`) führt dieselbe Suche aus
    wie `query` und liefert daneben je Kandidat: den Rang in der Wortsuche
    (BM25), den Rang und den Kosinuswert in der Vektorsuche, den
    zusammengeführten Wert (Reciprocal Rank Fusion, RRF) und den Wert des
@@ -692,7 +692,7 @@ Gebaut. Entschieden vom Nutzer, alle Empfehlungen
    Aufrufer eines Werkzeugs diese Zahlen anfordern; nur das Prüfskript
    ruft sie auf.
 2. **Prüfskript** `pnpm --filter @taflux/mcp-server test:search-quality`
-   (`packages/mcp-server/test/quality/`), ausserhalb von `pnpm test`. Es
+   (`../../../packages/mcp-server/test/quality`), ausserhalb von `pnpm test`. Es
    baut die grosse Demo in einen Ordner unter `/tmp`, liest sie mit den
    echten Modellen in eine eigene Datenbank `taflux_quality` ein und stellt
    jede Anfrage ohne und mit Reranker, über alle Bundles. Ausgabe: eine
@@ -702,7 +702,7 @@ Gebaut. Entschieden vom Nutzer, alle Empfehlungen
    beantworten mehrere Abschnitte der Demo die Frage (etwa «Kündigung»:
    der Austritt in `it/` und in `personal/`). Die Tabelle zeigt den Rang
    des besten davon. Die Liste steht in
-   `packages/mcp-server/test/quality/queries.ts`.
+   `../../../packages/mcp-server/test/quality/queries.ts`.
 4. **Der Reranker liest in der Messung bei jeder Anfrage.** Im Betrieb
    liest er nur, wenn Wortsuche und Vektorsuche verschiedene Abschnitte
    vorne haben (`TAFLUX_RERANK_WHEN=different-hits`). Für die Grenze

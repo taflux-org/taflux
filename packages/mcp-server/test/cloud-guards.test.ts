@@ -11,7 +11,7 @@ import { type Bundle, confirmedBy, makeBundle, noteText } from "./helpers.js";
 
 /**
  * The two safeguards for the database of a filtering trust space (step 12
- * of docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-191c58d,
+ * of docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-191c58d,
  * edges added by Entscheid 22).
  *
  *  - Absicherung 1: a second, independently written check right before a

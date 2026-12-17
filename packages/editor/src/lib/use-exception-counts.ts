@@ -5,7 +5,7 @@ import type { Adapter } from "./adapter.js";
 /**
  * The two numbers of the start page for exceptions across bundles
  * (ADR 0047; E3b,
- * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7, Entscheide 2,
+ * docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7, Entscheide 2,
  * 3 and 16):
  *
  *  - `toDecide`: requests on rules where the person may confirm, asked for

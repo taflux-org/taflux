@@ -3,7 +3,7 @@ import { GROSS_PEOPLE } from "../src/demo/fixture-gross.js";
 import { PersonIdsError, readPersonIds } from "../src/demo/person-ids.js";
 
 /**
- * `taflux demo init --ids <file>` (docs/entwurf/demo-ausbau.md#tfx-ae346ec):
+ * `taflux demo init --ids <file>` (docs/graveyard/entwurf/demo-ausbau.md#tfx-ae346ec):
  * the demo is built with the identifiers an identity provider gave the
  * persons. A file that does not name every person, or names one twice,
  * is refused as a whole: some persons would match the sign-in and others

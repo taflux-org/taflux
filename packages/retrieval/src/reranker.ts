@@ -118,7 +118,7 @@ export interface RerankSettings {
   onError?: (err: unknown) => void;
 }
 
-/** Defaults (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-2585362). */
+/** Defaults (docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md#tfx-2585362). */
 export const DEFAULT_RERANK_FTS_TOP = 3;
 export const DEFAULT_RERANK_VEC_TOP = 5;
 export const DEFAULT_RERANK_WHEN: RerankWhen = "different-hits";

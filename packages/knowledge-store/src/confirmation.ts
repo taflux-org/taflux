@@ -6,7 +6,7 @@ import { relationRole } from "./vocabulary.js";
 /**
  * An edge is a proposal until a person decides it, and a person's
  * confirmation holds for exactly the two texts she saw (ADR 0048;
- * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-421d5af).
+ * docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-421d5af).
  */
 
 /**

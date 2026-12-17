@@ -56,7 +56,7 @@ export interface PolicyCapability {
   no_write_only: boolean;
   /**
    * Where a filtering trust space offers the tool (Schritt 11,
-   * docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-9ebd009 and §2.10). An allowlist:
+   * docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-9ebd009 and §2.10). An allowlist:
    * a tool without an entry is not offered there, so a new tool stays out
    * of the cloud until someone decides otherwise.
    *  - "no": not in a filtering space (the default);

@@ -14,7 +14,7 @@ import { EMBEDDING_PREP_VERSION, revokeReaderSchemaSql, revokeReaderSql } from "
  * their sections, never as a cache, so the same vector is not kept twice per
  * database.
  *
- * Why its own schema (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-96d76fc): the whole derived index (`public`, later `catalog`)
+ * Why its own schema (docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-96d76fc): the whole derived index (`public`, later `catalog`)
  * can then be thrown away with one `DROP SCHEMA … CASCADE` without losing
  * the vectors, which take hours to compute again without a GPU. `init` moves an old
  * `public.embeddings` over once.

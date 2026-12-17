@@ -35,7 +35,7 @@ Text selbst wird schon in `pnpm test` geprüft (`demo-content.test.ts`,
 Die Wikipedia-Artikel liegen in `packages/mcp-server/demo/fachwissen/`
 und sind in git. Neu geholt werden sie nur, wenn sich das Skript oder die
 Liste der Kategorien ändert
-([`entwurf/demo-ausbau.md`](docs/entwurf/demo-ausbau.md#tfx-18da7e3)),
+([`entwurf/demo-ausbau.md`](docs/graveyard/entwurf/demo-ausbau.md#tfx-18da7e3)),
 nicht gleichzeitig mit `test:demo` oder den Prüfungen, die den Ordner
 lesen:
 
@@ -71,7 +71,7 @@ grosse Demo, lesen sie mit den echten Modellen ein (beide müssen laufen,
 [`betrieb-container.md`](docs/betrieb-container.md), §2a «Modelle auf dem
 Mac») und zeigen je Anfrage Rang und Werte, ohne und mit Reranker; noch
 nicht rot oder grün. Was sie messen und warum:
-[`entwurf/suche-nach-bedeutung-im-editor.md`](docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-763abe9).
+[`entwurf/suche-nach-bedeutung-im-editor.md`](docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md#tfx-763abe9).
 
 ```bash
 export TAFLUX_TEST_PG_URL=postgres://postgres:test@127.0.0.1:55432/taflux_test
@@ -248,7 +248,7 @@ caffeinate -ims bash -c 'pnpm build && NODE_OPTIONS=--max-old-space-size=8192 \
 ## 2. PostgreSQL ist Pflicht
 
 Die Tests brauchen einen laufenden PostgreSQL
-([`entwurf/cloud-endpunkt-und-verzeichnis.md`](docs/entwurf/cloud-endpunkt-und-verzeichnis.md), Entscheide 4 und 17). Ohne
+([`entwurf/cloud-endpunkt-und-verzeichnis.md`](docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md), Entscheide 4 und 17). Ohne
 die Umgebungsvariable `TAFLUX_TEST_PG_URL`, oder wenn unter der Adresse
 keine Datenbank antwortet, **scheitert** der Lauf gleich am Anfang mit einer
 Meldung, die sagt, wie man die Datenbank startet. Bis dahin wurden die

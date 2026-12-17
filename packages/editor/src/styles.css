@@ -818,7 +818,7 @@ code {
   min-width: 0;
 }
 /* The list does not answer the field yet: other text typed and not sent,
-   or a search on its way (docs/entwurf/suche-nach-bedeutung-im-editor.md
+   or a search on its way (docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md
    #tfx-341cf45). Blurred like the list behind an open search panel. */
 .rlist.waiting > :not(.searching) {
   filter: blur(var(--search-backdrop-blur))
@@ -3238,7 +3238,7 @@ button.rel-item:hover {
   white-space: nowrap;
 }
 /* «Settings → Bundles» as a folder manager
-   (docs/entwurf/ordner-verwalten.md#tfx-2774268). The row under the pointer
+   (docs/graveyard/entwurf/ordner-verwalten.md#tfx-2774268). The row under the pointer
    or with the focus is marked, so it is clear which row the menu «…» acts
    on; the menu shows there, and always where there is no pointer to hover. */
 .ft-bar {

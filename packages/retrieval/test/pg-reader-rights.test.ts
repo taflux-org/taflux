@@ -95,7 +95,7 @@ describe("reading role: parent tables only (PostgreSQL)", () => {
       await c.query("CREATE TABLE docs_b_one PARTITION OF docs FOR VALUES IN ('bnd_one')");
       await c.query("CREATE TABLE edges (src text)");
       await c.query("CREATE TABLE taflux_meta (v int)");
-      // docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-4e06a1b.
+      // docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-4e06a1b.
       await c.query("CREATE TABLE meta_files (path text)");
       await c.query("CREATE TABLE delivery_omissions (delivery_id text)");
       await c.query("CREATE TABLE term_usage (kind text)");
@@ -149,7 +149,7 @@ describe("reading role: parent tables only (PostgreSQL)", () => {
     expect(await canRead(READER, "docs_b_two")).toBe(false);
   });
 
-  // docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-96d76fc: the vector
+  // docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-96d76fc: the vector
   // cache moves into its own schema `cache`, so the derived index can
   // be thrown away without it. Two halves in one test: the old cache is
   // MOVED, not lost (the useful side), and the reader cannot reach the new

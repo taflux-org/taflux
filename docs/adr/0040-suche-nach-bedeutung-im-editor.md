@@ -5,7 +5,7 @@
 Accepted, 2026-11-23. Löst für das Suchfeld den Entscheid E-UX1 (Variante
 A, wörtliche Suche im Browser) ab, der mit ADR 0024 auf den Server
 übergegangen war. Entwurf und Begründung:
-[`entwurf/suche-nach-bedeutung-im-editor.md`](../entwurf/suche-nach-bedeutung-im-editor.md).
+[`entwurf/suche-nach-bedeutung-im-editor.md`](../graveyard/entwurf/suche-nach-bedeutung-im-editor.md).
 Punkt 5 (wann) geändert durch
 [ADR 0041](0041-reranker-kopf-aus-beiden-armen.md): nach Bedeutung erst
 nach Enter.

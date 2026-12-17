@@ -147,12 +147,12 @@ export const ERROR_REASONS = {
   target_section_missing: ["section", "file", "known"],
   target_without_state: ["file", "section"],
   edge_missing: ["rel", "target"],
-  // settle_relation (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0):
+  // settle_relation (docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0):
   // only an open edge (proposal, removal wish) is decided there; and only
   // by a person.
   edge_not_open: ["rel", "target"],
   edge_settle_human_only: [],
-  // ADR 0048 (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-421d5af): the
+  // ADR 0048 (docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-421d5af): the
   // confirmation of an edge and a rejected edge, written only by a judging
   // path; an agent's proposals limited and explained.
   edge_judgement_form: ["section", "what"],
@@ -161,7 +161,7 @@ export const ERROR_REASONS = {
   relation_proposals_capped: ["max"],
   relation_note_required: ["rel"],
   // An exception across bundles (ADR 0047,
-  // docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-d3c7f81).
+  // docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-d3c7f81).
   approval_form: ["section", "what"],
   authorship_approval: ["file", "section"],
   exception_same_bundle: [],
@@ -217,7 +217,7 @@ export const ERROR_REASONS = {
   file_outside_bundles: ["folder"],
   file_target_exists: ["file"],
   // A move refused for references it cannot rewrite
-  // (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-db682d2): places in
+  // (docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-db682d2): places in
   // bundles the asker may not read are counted (`hidden`), never named:
   // all readable, some hidden, all hidden.
   file_referenced: ["file", "count", "refs", "folder"],

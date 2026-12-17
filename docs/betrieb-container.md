@@ -919,7 +919,7 @@ Commit danach aussieht.
 
 ## 9. Der Cloud-Dienst schreibt, in sein Eingangs-Repo
 
-Aus [`entwurf/cloud-endpunkt-und-verzeichnis.md`](entwurf/cloud-endpunkt-und-verzeichnis.md),
+Aus [`graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md`](graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md),
 Schritte 8 bis 11:
 
 ```yaml

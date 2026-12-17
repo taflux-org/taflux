@@ -326,7 +326,7 @@ describe("M3 — an edge needs two real ends, and it costs a confirmation", () =
   // An edge has its own state and its own judgement (ADR 0048;
   // settle_relation): setting it writes a
   // proposal and leaves both sections as they were, so a vouched-for text
-  // stays in the cloud index (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-421d5af).
+  // stays in the cloud index (docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-421d5af).
   it("attaching an edge reopens no section: it waits as a proposal, a person's too", async () => {
     const { client, close } = await connectAs(bundle.root, "human", {
       person: CONFIRMER,

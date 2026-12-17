@@ -10,7 +10,7 @@ Wer im Editor «Fluchweg» statt «Fluchtweg» tippt, findet mit der Wortsuche
 nichts. Die Suche nach Bedeutung verkraftet Tippfehler meist und zeigt die
 Fluchtwege trotzdem, unter «Ähnliche Abschnitte» (Block 2 der gemischten
 Anzeige,
-[`entwurf/suche-nach-bedeutung-im-editor.md`](../entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4),
+[`entwurf/suche-nach-bedeutung-im-editor.md`](../graveyard/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4),
 §8.3c). Ohne Modelle, oder wenn der Kosinus unter 0,35 liegt, bleibt die
 Liste leer.
 

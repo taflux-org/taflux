@@ -11,7 +11,7 @@ import { buildServer } from "../../src/server.js";
 
 /**
  * Time to the editor's first display, before and after Schritt 10
- * (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-3aff65d).
+ * (docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-3aff65d).
  *
  * Before: the editor read every note at start (`list_notes`, then
  * `read_note` per file, eight at a time) and showed the list only then.

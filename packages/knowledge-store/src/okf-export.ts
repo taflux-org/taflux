@@ -152,14 +152,14 @@ export function exportNote(
   // house. So a note that carries one is not passed
   // through byte for byte, even in an open export.
   const namesAuthors = note.sections.some((s) => s.last_change !== undefined);
-  // ADR 0047 (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7): an
+  // ADR 0047 (docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7): an
   // exception across bundles leaves only when it holds, and without its
   // approval block — the block names persons, like `last_change`, and a
   // receiver could not check it (the rule is not in this export). One that
   // does not hold stays home: there the rule holds, and an `ausnahme_von`
   // would say otherwise. So such a file is not passed through either.
   const approves = note.sections.some((s) => (s.edges ?? []).some((e) => e.approval !== undefined));
-  // ADR 0048 (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-421d5af): the
+  // ADR 0048 (docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-421d5af): the
   // confirmation of an edge and a rejected edge name persons, like
   // `last_change`; they stay home. An edge whose confirmation has lapsed
   // leaves as a proposal. So such a file is not passed through either.

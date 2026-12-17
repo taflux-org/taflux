@@ -48,7 +48,7 @@ git -C daten/entwicklung/bundle log --oneline | head -3
 Erwartet: «Built the demo «ingenieurbuero» in daten/entwicklung/bundle:
 41 knowledge files in 17 bundles, 109 commits.» und die drei jüngsten
 Commits. Die Demo ist das Ingenieurbüro Keller Graf Ingenieure AG mit zehn
-Personen und acht Gruppen ([`entwurf/demo-ingenieurbuero.md`](../entwurf/demo-ingenieurbuero.md)). `admins` in
+Personen und acht Gruppen ([`entwurf/demo-ingenieurbuero.md`](../graveyard/entwurf/demo-ingenieurbuero.md)). `admins` in
 `schema/repo.md` ist die Gruppe `administration`, also Petra Schmid.
 
 `--force` überschreibt einen früheren Stand. Mit diesem Befehl beginnt

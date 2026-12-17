@@ -814,7 +814,7 @@ export class SystemGit implements GitPort {
 
   /**
    * Path → blob id of every file in the tree of a commit (`git ls-tree`;
-   * 0.08 s at 250 000 files, docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-15f5023).
+   * 0.08 s at 250 000 files, docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-15f5023).
    * For the directory's comparison with git (§8, Regel 3). Read-only.
    */
   async blobsAt(sha: string): Promise<Map<string, string>> {

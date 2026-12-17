@@ -1,5 +1,5 @@
 /**
- * The tree of «Settings → Bundles» (docs/entwurf/ordner-verwalten.md#tfx-2774268)
+ * The tree of «Settings → Bundles» (docs/graveyard/entwurf/ordner-verwalten.md#tfx-2774268)
  * and the moves its actions make (#tfx-276bf87), without the interface:
  * renaming, merging and dissolving a folder and creating a subfolder by
  * moving are one `move_notes` each, with pairs worked out here.

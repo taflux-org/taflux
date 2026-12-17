@@ -5,7 +5,7 @@ import { parse as parseYaml } from "yaml";
 
 /**
  * Dev-Login: sign in as a person from a list, for development, tests and
- * demos (ADR 0011, point 10; docs/entwurf/anmeldung.md#tfx-f8fc615, Block 3).
+ * demos (ADR 0011, point 10; docs/graveyard/entwurf/anmeldung.md#tfx-f8fc615, Block 3).
  *
  * WHO reads WHAT, WHEN and WHERE:
  *  - The editor backend reads the list of persons (`TAFLUX_DEV_PEOPLE`, a

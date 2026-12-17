@@ -90,7 +90,7 @@ wenn sich einer der Texte später ändert. In einem Bundle mit
   «Ausnahmen zu genehmigen» im Editor zeigt ihn.
 - **Schreiben ohne bekannte Person ganz verbieten:** verworfen für diesen
   Entscheid. Ohne Anmeldung arbeiten bewusst: wer taflux über stdio
-  startet ([`entwurf/anmeldung.md`](../entwurf/anmeldung.md#tfx-b0a0562)),
+  startet ([`entwurf/anmeldung.md`](../graveyard/entwurf/anmeldung.md#tfx-b0a0562)),
   die Endpunkte für Agenten (ADR 0016) und ein Editor ohne Identity
   Provider (IdP). Ein Verbot träfe sie alle; die Lücke hier schliesst
   Punkt 4.

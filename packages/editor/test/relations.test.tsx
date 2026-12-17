@@ -332,11 +332,11 @@ describe("the relations panel reads the header and edits through MCP", () => {
   });
 
   it("offers «Confirm edge» on a proposed edge this end owns, and confirms it through settle_relation (C4)", async () => {
-    // docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-cb5d03b: confirmed only
+    // docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-cb5d03b: confirmed only
     // by someone who reads both ends and may confirm here. The confirmed
     // incoming «Deploy» gets no button, nor does anything this end does
     // not own. Through settle_relation
-    // (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0), not
+    // (docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0), not
     // set_relation, which needs maintainer.
     const { calls } = renderPanel();
     await screen.findByText("Curated edges");
@@ -405,7 +405,7 @@ describe("the relations panel reads the header and edits through MCP", () => {
   // No edge reopens a section (ADR 0048), and a confirmed edge is only marked for removal
   // unless the person may confirm at its owner. Both sides in one test: the
   // promise of a removal where it happens, the waiting wish where it does
-  // not (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-421d5af).
+  // not (docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-421d5af).
   it("says whether an incoming edge goes at once or waits as a removal wish", async () => {
     const incoming = (id: string, title: string, state: "confirmed" | "proposed") => ({
       rel: "depends_on",

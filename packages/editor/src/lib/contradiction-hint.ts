@@ -6,7 +6,7 @@ type T = ReturnType<typeof useI18n>["t"];
 
 /**
  * What a person can do about an open contradiction of a section she reads
- * (docs/entwurf/demo-ausbau.md#tfx-b86f4b1). Resolving
+ * (docs/graveyard/entwurf/demo-ausbau.md#tfx-b86f4b1). Resolving
  * needs maintainer AND confirmer in BOTH bundles (roles.ts,
  * `resolve_contradiction`), so the reading view does not offer «resolve
  * under Related» to whom the server would refuse it.

@@ -74,7 +74,7 @@ gesucht wird (ADR 0004) regelt dieser Entscheid nicht.
 
 ## References
 
-- [`entwurf/cloud-endpunkt-und-verzeichnis.md`](../entwurf/cloud-endpunkt-und-verzeichnis.md) Teil B (§2), Entscheide
+- [`entwurf/cloud-endpunkt-und-verzeichnis.md`](../graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md) Teil B (§2), Entscheide
   1, 2, 13 bis 15, 22 bis 27.
 - `packages/mcp-server/src/inbox/`, `src/indexer/cloud-guard.ts`,
   `src/indexer/indexer.ts` (`reconcile`), `docker/check-separation.sh`,

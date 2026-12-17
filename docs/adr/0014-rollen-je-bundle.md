@@ -123,7 +123,7 @@ setzen. Es war also ein behaupteter Name, kein geprüfter.
 ## References
 
 - Bauplan mit der Tabelle der Handlungen: [`graveyard/entwurf/rollen.md`](../graveyard/entwurf/rollen.md)
-- [`entwurf/demo-ingenieurbuero.md`](../entwurf/demo-ingenieurbuero.md), §8 «Entscheide», Punkt 3 «Wer
+- [`entwurf/demo-ingenieurbuero.md`](../graveyard/entwurf/demo-ingenieurbuero.md), §8 «Entscheide», Punkt 3 «Wer
   bestätigen darf»
 - [`graveyard/entwurf-meilenstein-5-v1.md`](../graveyard/entwurf-meilenstein-5-v1.md), §5 «Schritt 4 — Rollen und
   Schreibfluss» und §8 «Offene Fragen», Fragen 2 und 3

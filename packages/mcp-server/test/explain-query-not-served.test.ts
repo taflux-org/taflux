@@ -4,7 +4,7 @@ import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
- * Tripwire (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-763abe9,
+ * Tripwire (docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md#tfx-763abe9,
  * point 1): the measuring aid `PostgresVecIndex.explainQuery` reports the
  * values of every section a search ranked, also of sections it did not
  * deliver, and lets the caller force the reranker. It exists for the test

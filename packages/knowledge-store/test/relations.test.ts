@@ -227,7 +227,7 @@ describe("edges carry no trust of their own; the section settles them", () => {
 });
 
 describe("settle_relation decides an open edge, and only an open one", () => {
-  // docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0:
+  // docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0:
   // whoever may confirm decides proposals and removal wishes; what already
   // holds she may not change this way (that is set_relation/delete_relation,
   // role maintainer).

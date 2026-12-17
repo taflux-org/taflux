@@ -170,7 +170,7 @@ export function MoveNote(props: MoveNoteProps): JSX.Element {
         if (stale(res)) return;
         const message = serverMessage(res, t("mv.failed"));
         // Three reasons: all places readable, some, none
-        // (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-db682d2). Each
+        // (docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-db682d2). Each
         // offers superseding.
         if (!REFERENCED.has(errorReason(res) ?? "")) {
           onToast(message, true);

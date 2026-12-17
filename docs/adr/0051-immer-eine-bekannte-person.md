@@ -9,7 +9,7 @@ wird er übergangen) und in der Folge «Die Agenten-Endpunkte laufen ohne
 Anmeldung»;
 [ADR 0014](0014-rollen-je-bundle.md), Punkt 7, im Teil «Ohne Anmeldung …
 gibt es dort keine Rollen»;
-[`entwurf/anmeldung.md`](../entwurf/anmeldung.md#tfx-b0a0562), Entscheide
+[`entwurf/anmeldung.md`](../graveyard/entwurf/anmeldung.md#tfx-b0a0562), Entscheide
 1 (Betriebsart ohne Anmeldung als Vorgabe) und 3 (stdio läuft immer ohne
 Anmeldung).
 
@@ -165,5 +165,5 @@ Worauf es ankommt:
   `packages/knowledge-store/test/policy-cases/call.json`,
   `packages/mcp-server/test/compose-idp.test.ts`
 - ADR 0011, ADR 0014, ADR 0016, ADR 0050
-- [`entwurf/anmeldung.md`](../entwurf/anmeldung.md#tfx-b0a0562),
+- [`entwurf/anmeldung.md`](../graveyard/entwurf/anmeldung.md#tfx-b0a0562),
   [`graveyard/entwurf/agent-im-auftrag.md`](../graveyard/entwurf/agent-im-auftrag.md)

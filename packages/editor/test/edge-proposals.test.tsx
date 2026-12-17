@@ -6,7 +6,7 @@ import { fakeAdapter } from "./helpers.js";
 
 /**
  * «Edges to confirm» from the start page (C5,
- * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0): the open links
+ * docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0): the open links
  * the server lists to the person, each decided with settle_relation.
  * Proposal: «Confirm» confirms, «Discard» rejects. Removal wish: «Remove»
  * grants it (reject), «Keep» turns it down (confirm).

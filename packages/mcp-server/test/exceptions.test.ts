@@ -11,7 +11,7 @@ import { connectAs, copyKgiRepo, KGI_ALL } from "./helpers.js";
 
 /**
  * An exception across bundles with request and approval (ADR 0047;
- * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-d3c7f81, #tfx-344e733,
+ * docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-d3c7f81, #tfx-344e733,
  * #tfx-adbd914, #tfx-0c417e1), on the server (E1).
  *
  * Set up once, in the demo «Ingenieurbüro»:

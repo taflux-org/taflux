@@ -11,7 +11,7 @@ import type { IndexService } from "./port.js";
 
 /**
  * Counting what a filtering endpoint withheld, without a call inward
- * (Entscheid 24; docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-9a4acd9; the user's proposal, worked out).
+ * (Entscheid 24; docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-9a4acd9; the user's proposal, worked out).
  *
  * WHO does WHAT, WHEN, WHERE:
  *  1. The endpoint of a filtering space (the cloud) answers a search and

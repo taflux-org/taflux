@@ -13,7 +13,7 @@ import { type WiringInput, wiringFromEnv } from "../src/indexer/wiring.js";
  * How an endpoint reaches its index: the start rules (indexer/wiring.ts).
  *
  * No endpoint writes an index itself
- * (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69, Entscheide 4 and 20).
+ * (docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69, Entscheide 4 and 20).
  * An old configuration (`TAFLUX_INDEX`, `TAFLUX_PG_URL`) is asserted the
  * other way round below, not deleted: it must not start quietly with
  * another storage.

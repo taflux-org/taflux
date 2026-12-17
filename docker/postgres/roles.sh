@@ -87,9 +87,9 @@ SQL
 done
 
 # The editor's sign-in data (sessions, the copy of the person from the IdP),
-# in PostgreSQL only (docs/entwurf/cloud-endpunkt-und-verzeichnis.md §1.3):
+# in PostgreSQL only (docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md §1.3):
 # a database taflux_auth of its own with a role of its own, apart from the
-# search databases (docs/entwurf/anmeldung.md §5). Only when
+# search databases (docs/graveyard/entwurf/anmeldung.md §5). Only when
 # TAFLUX_PG_AUTH_PASSWORD is set: whoever works without an IdP (single
 # person, dev login) does not need it.
 # The role taflux_auth cannot connect to a search database (CONNECT is

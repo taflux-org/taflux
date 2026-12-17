@@ -15,7 +15,7 @@ import { GROSS_STORY } from "../src/demo/story-gross.js";
 
 /**
  * The text of the large demo, checked without building it
- * (docs/entwurf/demo-ausbau.md#tfx-b9aaa0d, point 4): a build takes
+ * (docs/graveyard/entwurf/demo-ausbau.md#tfx-b9aaa0d, point 4): a build takes
  * minutes and runs in `test:demo`; what can fail in a text file is found
  * here in a second, with file and line.
  */
@@ -171,7 +171,7 @@ describe("the text of the large demo", () => {
     }
   });
 
-  // docs/entwurf/demo-ausbau.md#tfx-ce3038d: 1 to 10 sections per file, 2 to 10 sentences each.
+  // docs/graveyard/entwurf/demo-ausbau.md#tfx-ce3038d: 1 to 10 sections per file, 2 to 10 sentences each.
   it("has the form the design asks for", () => {
     for (const n of notes) {
       expect(n.sections.length, n.file).toBeGreaterThanOrEqual(1);
@@ -184,7 +184,7 @@ describe("the text of the large demo", () => {
     }
   });
 
-  // docs/entwurf/demo-ausbau.md#tfx-ae346ec:
+  // docs/graveyard/entwurf/demo-ausbau.md#tfx-ae346ec:
   // on average 2.5 to 4 sections per file, at least a fifth of the files
   // with more than 4, at least three with more than 7 on two levels.
   it("has long notes too: the mean, the share above 4, three above 7 on two levels", () => {
@@ -226,7 +226,7 @@ describe("the text of the large demo", () => {
 });
 
 describe("the bundles of the two sizes", () => {
-  // docs/entwurf/demo-ausbau.md#tfx-eb3c562: shared for the rules of all, local for the rest.
+  // docs/graveyard/entwurf/demo-ausbau.md#tfx-eb3c562: shared for the rules of all, local for the rest.
   it("the large size: shared and local as designed, four eyes only in brandschutz", () => {
     const shared = Object.values(GROSS_BUNDLES)
       .filter((b) => b.scope === "shared")
@@ -235,7 +235,7 @@ describe("the bundles of the two sizes", () => {
     expect(shared).toEqual([
       "arbeitssicherheit",
       "brandschutz",
-      // Articles of Wikipedia (docs/entwurf/demo-ausbau.md#tfx-18da7e3).
+      // Articles of Wikipedia (docs/graveyard/entwurf/demo-ausbau.md#tfx-18da7e3).
       "fachwissen",
       "geschaeftsleitung",
       "grundlagen",
@@ -256,7 +256,7 @@ describe("the bundles of the two sizes", () => {
   });
 
   // The other half: the small size stays as it was, its tests rely on it
-  // (docs/entwurf/demo-ausbau.md#tfx-b9aaa0d, point 5).
+  // (docs/graveyard/entwurf/demo-ausbau.md#tfx-b9aaa0d, point 5).
   it("the small size: no scope, no four eyes", () => {
     for (const [path, text] of Object.entries(KGI_SCAFFOLD)) {
       expect(text, path).not.toMatch(/^scope:/m);

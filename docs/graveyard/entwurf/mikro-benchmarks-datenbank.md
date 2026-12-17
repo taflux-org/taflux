@@ -2,13 +2,13 @@
 # Entwurf: Micro-Benchmark der Datenbank, Partitions nach Leserkreis
 
 *Entwurf vom 2026-11-30. Folgt auf
-[ADR 0070](../adr/0070-planungsgroesse-1-000-000-notizen-gemessen.md),
+[ADR 0070](../../adr/0070-planungsgroesse-1-000-000-notizen-gemessen.md),
 «Befund 1: Die beiden Ranglisten einer Suche über viele Partitions». Noch
 nichts gemessen. Am 2026-11-30 mit dem Nutzer umgestellt: statt die
 Varianten aus ADR 0070 in voller Grösse zu bauen (Stunden), ein kleiner
 Micro-Benchmark (Minuten) zur Frage, ob Partitions nach Leserkreis die
 Suche tragen ([Verworfen](#tfx-eb4b0ec)). Das Ergebnis steht hier; was
-daraus folgt, in [`entwurf/leserkreis-partitionen.md`](leserkreis-partitionen.md).*
+daraus folgt, in [`entwurf/leserkreis-partitionen.md`](../../entwurf/leserkreis-partitionen.md).*
 
 Ein Micro-Benchmark (Messung eines einzelnen Teils, losgelöst vom Rest des
 Systems) misst hier nur die SQL-Abfragen der Suche, direkt gegen
@@ -26,7 +26,7 @@ pgvector).
 
 Die Tabelle `docs` ist nach Bundle partitioniert (Partitioning: PostgreSQL
 teilt eine Tabelle intern nach einem Spaltenwert in Partitions, also
-Teiltabellen; [ADR 0008](../adr/0008-partitionierung-nach-bundle.md)). Jede
+Teiltabellen; [ADR 0008](../../adr/0008-partitionierung-nach-bundle.md)). Jede
 Partition hat ihren eigenen BM25- und HNSW-Index. Wer 1 000 Bundles lesen
 darf, lässt also bei jeder Suche 1 000 BM25-Indexe und 1 000 HNSW-Indexe
 abfragen.
@@ -81,7 +81,7 @@ bei 100 (kleine 3,3-mal, grosse 2,3-mal). Der Micro-Benchmark
 <a id="tfx-929b97c"></a>
 ## 2. Die Abfragen heute
 
-Alles in `packages/retrieval/src/postgres-index.ts`:
+Alles in `../../../packages/retrieval/src/postgres-index.ts`:
 
 - **Tabelle:** `docs … PARTITION BY LIST (bundle_id)` (Zeile 494), eine
   Partition je Bundle, angelegt in `ensurePartitions` (Zeile 658).
@@ -107,7 +107,7 @@ Alles in `packages/retrieval/src/postgres-index.ts`:
   (`trustCondition`, Zeile 2214). `LIMIT` ist `poolSize`, Vorgabe 50
   (Zeile 354).
 - **HNSW-Rangliste** (`vectorKeys`, ab Zeile 1816) hat zwei Formen
-  (`isTwoPass`, `packages/retrieval/src/vectors.ts`, Zeile 98):
+  (`isTwoPass`, `../../../packages/retrieval/src/vectors.ts`, Zeile 98):
   - **ein Durchgang** (Zeile 1854), wenn der Suchvektor nicht verkürzt ist:
     `ORDER BY <Ausdruck des Index> <=> $1 LIMIT $2`, mit derselben
     Bedingung auf `validity`, Vertrauen und `bundle_id = ANY(…)`. **Diese
@@ -126,7 +126,7 @@ Alles in `packages/retrieval/src/postgres-index.ts`:
   nicht: Jede Partition, die eine Suche liest, enthält nur Zeilen aus
   lesbaren Bundles.
 
-Versionen (`docker/postgres/Dockerfile`, Zeilen 31 bis 35): PostgreSQL 18,
+Versionen (`../../../docker/postgres/Dockerfile`, Zeilen 31 bis 35): PostgreSQL 18,
 pgvector 0.8.7 (Iterative Scan gibt es ab 0.8.0), pg_search 0.26.6.
 
 Das Werkzeug übernimmt die SQL-Texte samt Parametern aus dem Code, indem es
@@ -151,7 +151,7 @@ Darum bekommt jedes Projekt ein eigenes Bundle, auch wenn dieselben
 Menschen es lesen; dazu kommen private Bundles. So entstehen schnell
 hunderte Bundles.
 
-**Idee** (Nutzer, 2026-11-30, s. [`entwurf/leserkreis-partitionen.md`](leserkreis-partitionen.md)): Die Tabelle `docs` wird nicht mehr je Bundle
+**Idee** (Nutzer, 2026-11-30, s. [`entwurf/leserkreis-partitionen.md`](../../entwurf/leserkreis-partitionen.md)): Die Tabelle `docs` wird nicht mehr je Bundle
 partitioniert, sondern je Leserkreis (die sortierte Liste `readers`). Alle
 Bundles mit demselben Leserkreis liegen in einer Partition. Für Menschen
 ändert sich nichts. Schätzung des Nutzers für eine Firma mit 100 Personen,
@@ -246,7 +246,7 @@ einigen zum Aufwärmen:
 Ein Throwaway Test (Wegwerf-Test, wird nicht committet und danach
 gelöscht): `packages/retrieval/test/wegwerf-mikro-db.test.ts`. Er spricht
 mit `pg` direkt mit PostgreSQL. Er läuft auf dem Mac des Nutzers, gegen die
-Test-Datenbank aus `compose.dev.yaml`, und schreibt seine Tabellen nach
+Test-Datenbank aus `../../../compose.dev.yaml`, und schreibt seine Tabellen nach
 `/tmp/taflux-mikro-db/`. Umgebungsvariablen: `TAFLUX_MIKRO=1` (sonst
 übersprungen), `TAFLUX_MIKRO_FORMEN` (`ein,zwei`), `TAFLUX_MIKRO_NEU=1`
 (Datenbank neu bauen).
@@ -254,7 +254,7 @@ Test-Datenbank aus `compose.dev.yaml`, und schreibt seine Tabellen nach
 Die HNSW-Indexe entstehen ohne parallele Worker
 (`max_parallel_maintenance_workers = 0`): Ein paralleler Aufbau legt den
 Graphen in Shared Memory ab, und `/dev/shm` des Containers ist 64 MB gross,
-weil `compose.dev.yaml` kein `shm_size` setzt.
+weil `../../../compose.dev.yaml` kein `shm_size` setzt.
 
 <a id="tfx-0042c49"></a>
 ## 7. Entscheide (Nutzer, 2026-11-30)

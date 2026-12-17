@@ -162,7 +162,7 @@ export const ROLE_RULES: Readonly<Record<string, RoleRule>> = {
   delete_relation: maintain(),
   set_relation_note: maintain(),
   // Deciding a proposed edge is a confirmation, not a change of knowledge
-  // (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0).
+  // (docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0).
   settle_relation: { need: "bundle", role: "confirmer", args: [file()] },
   // ADR 0047: asking for an exception, maintainer and confirmer where it is
   // stored; deciding, confirmer where the rule lives (checked again inside,

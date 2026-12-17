@@ -25,7 +25,7 @@ Die Kategorie «Einstellungen → Bundles» wird eine Verwaltung der Ordner:
 <a id="tfx-4366af5"></a>
 ### 2.1 Was die Kategorie heute zeigt
 
-`packages/editor/src/panels/BundleTree.tsx`:
+`../../../packages/editor/src/panels/BundleTree.tsx`:
 
 - alle Bundles und Ordner untereinander, jede Zeile mit dem ganzen Pfad,
   nichts aufklappbar. Im Bundle `fachwissen` der Demo sind das über 60
@@ -299,7 +299,7 @@ in andere Bundles (an der einzelnen Notiz, [4.2](#tfx-3968f0f)).
 ## 6. Die Werkzeuge des Servers
 
 Neue Werkzeuge, nur für Menschen. Ihre Eingabeschemata sind Zusagen an
-den Aufrufer (`docs/arbeitsweise.md`, «Sicherheitskritische Stellen»);
+den Aufrufer (`../../arbeitsweise.md`, «Sicherheitskritische Stellen»);
 wer handelt und wann, setzt der Server selbst.
 
 - **`move_notes`**: Eingabe eine Liste von Paaren `{ from, to }` (Datei
@@ -383,7 +383,7 @@ Im Code noch nicht nachgesehen, vor dem Bau zu klären:
 ## 10. Entscheide beim Bau
 
 Beim Bau so umgesetzt, wo der Entwurf es nicht genauer sagte
-([ADR 0088](../adr/0088-notes-move-within-a-bundle-bundles-renamed-and-deleted-by-admins.md)):
+([ADR 0088](../../adr/0088-notes-move-within-a-bundle-bundles-renamed-and-deleted-by-admins.md)):
 
 - **«Erste Notiz anlegen»** schreibt zwei Commits derselben Person: Die
   neue Notiz entsteht im Eingang des Bundles, mit dem neuen Ordner als

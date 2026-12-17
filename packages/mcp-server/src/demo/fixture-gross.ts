@@ -1,5 +1,5 @@
 /**
- * Demo «Ingenieurbüro», large size (docs/entwurf/demo-ausbau.md): the same
+ * Demo «Ingenieurbüro», large size (docs/graveyard/entwurf/demo-ausbau.md): the same
  * firm, persons and topics as the small size (fixture-ingenieurbuero.ts),
  * with projects under speaking names, local and shared bundles (ADR 0036)
  * and far more text per note.
@@ -12,7 +12,7 @@
  *
  * The small size stays as it is: the tests build it, and several of them
  * rely on its paths and on Thomas Wyss confirming his own fire rules
- * (no four-eyes there; docs/entwurf/demo-ausbau.md#tfx-b9aaa0d, point 5).
+ * (no four-eyes there; docs/graveyard/entwurf/demo-ausbau.md#tfx-b9aaa0d, point 5).
  */
 
 import { assembleSteps, contentSteps, DemoContentError, grossContentDir, readDemoContent } from "./content.js";
@@ -23,7 +23,7 @@ import { GROSS_STORY } from "./story-gross.js";
 
 /**
  * Persons as in the small size; the project groups carry the speaking
- * names (docs/entwurf/demo-ausbau.md#tfx-b9aaa0d, point 2). `docker/dev/personen.yaml`
+ * names (docs/graveyard/entwurf/demo-ausbau.md#tfx-b9aaa0d, point 2). `docker/dev/personen.yaml`
  * lists both names per person, so one sign-in serves both sizes.
  */
 /** The invented person who writes and confirms the bundle `fachwissen`. */
@@ -60,7 +60,7 @@ export const GROSS_PEOPLE: Scenario["people"] = {
     groups: ["team-rietli", "team-bahnhofplatz-west"],
   },
   // In team-rietli as the fire-safety specialist of the project
-  // (docs/entwurf/demo-ausbau.md#tfx-b86f4b1): resolving needs
+  // (docs/graveyard/entwurf/demo-ausbau.md#tfx-b86f4b1): resolving needs
   // both roles in both bundles, and before, nobody could resolve Rietli
   // against Brandschutz (scenario 11).
   "thomas.wyss": {
@@ -69,7 +69,7 @@ export const GROSS_PEOPLE: Scenario["people"] = {
   },
   "petra.schmid": { name: "Petra Schmid", groups: ["administration"] },
   // Writes and confirms the articles of `fachwissen` and nothing else
-  // (docs/entwurf/demo-ausbau.md#tfx-18da7e3).
+  // (docs/graveyard/entwurf/demo-ausbau.md#tfx-18da7e3).
   [FACHWISSEN_EDITOR]: {
     name: "Max Mustermann",
     groups: ["redaktion-fachwissen"],
@@ -107,7 +107,7 @@ export interface GrossBundle {
 }
 
 /**
- * The bundles of docs/entwurf/demo-ausbau.md#tfx-eb3c562. `geschaeftsleitung` is shared though
+ * The bundles of docs/graveyard/entwurf/demo-ausbau.md#tfx-eb3c562. `geschaeftsleitung` is shared though
  * only the management reads it: its decisions bind everyone, and that is
  * what makes the hidden contradiction of scenario 11 possible.
  */
@@ -146,7 +146,7 @@ export const GROSS_BUNDLES = {
     four_eyes: true,
   },
   // The management maintains Arbeitssicherheit too
-  // (docs/entwurf/demo-ausbau.md#tfx-b86f4b1): without, nobody could resolve
+  // (docs/graveyard/entwurf/demo-ausbau.md#tfx-b86f4b1): without, nobody could resolve
   // its decision against «Nie allein auf eine Baustelle» (scenario 11).
   arbeitssicherheit: {
     path: "arbeitssicherheit",
@@ -256,7 +256,7 @@ export const GROSS_BUNDLES = {
   },
   // Articles of the German Wikipedia (CC BY-SA 4.0), all written and
   // confirmed by one person in one commit: no four-eyes rule here
-  // (docs/entwurf/demo-ausbau.md#tfx-18da7e3).
+  // (docs/graveyard/entwurf/demo-ausbau.md#tfx-18da7e3).
   fachwissen: {
     path: "fachwissen",
     id: "bnd_1c000d",
@@ -441,7 +441,7 @@ export function grossScenario(
   // The articles of `fachwissen` come last, the day after the story's last
   // step: before it, the story's review cycle and scenarios would see them;
   // confirmed on the newest day, none of them is due for review
-  // (docs/entwurf/demo-ausbau.md#tfx-18da7e3, point 6).
+  // (docs/graveyard/entwurf/demo-ausbau.md#tfx-18da7e3, point 6).
   const articles = readFachwissen(fachwissenDir);
   if (articles.length > 0) {
     const last = [...steps].reverse().find((s) => s.kind === "clock");

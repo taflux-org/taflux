@@ -28,8 +28,8 @@ const run = promisify(execFile);
  * `docker/auth/rauthy/fill-demo.mjs --ids <file>`.
  *
  * `--size klein|gross`: the small demo (about 40 short notes, what the tests
- * build) or the large one (docs/entwurf/demo-ausbau.md), the default
- * (docs/entwurf/demo-ausbau.md#tfx-2e9b7f0, point 3). Tests ask for
+ * build) or the large one (docs/graveyard/entwurf/demo-ausbau.md), the default
+ * (docs/graveyard/entwurf/demo-ausbau.md#tfx-2e9b7f0, point 3). Tests ask for
  * `klein` by name.
  *
  * `--exclude-bundles <path>,…`: leave these bundles out (demo/exclude.ts),
@@ -44,7 +44,7 @@ const run = promisify(execFile);
  * the lines for the environment file are printed.
  *
  * The one demo is Keller Graf Ingenieure AG
- * (docs/entwurf/demo-ingenieurbuero.md). `--scenario ingenieurbuero` (also
+ * (docs/graveyard/entwurf/demo-ingenieurbuero.md). `--scenario ingenieurbuero` (also
  * `--szenario`) still names it.
  */
 const SCENARIOS: Record<string, Scenario> = {

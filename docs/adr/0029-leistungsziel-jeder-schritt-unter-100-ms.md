@@ -51,7 +51,7 @@ regelt dieser Entscheid nicht.
 
 ## References
 
-- [`entwurf/cloud-endpunkt-und-verzeichnis.md`](../entwurf/cloud-endpunkt-und-verzeichnis.md) §3.8, Nachtrag.
+- [`entwurf/cloud-endpunkt-und-verzeichnis.md`](../graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md) §3.8, Nachtrag.
 - `packages/retrieval/src/catalog.ts` (`findSections` mit `waiting` und
   `reviewOrder`, `reviewCounts`), `packages/mcp-server/src/operations/
   find-sections.ts` (`reviewPageInDb`), `bundle-registry.ts`

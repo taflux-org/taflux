@@ -16,7 +16,7 @@ import { actorAsPerson, type Bundle, confirmedBy, makeBundle, noteText } from ".
 
 /**
  * The endpoint of a filtering trust space without the folder of the
- * knowledge base (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-68df271, #tfx-9ebd009, #tfx-ccf96e4,
+ * knowledge base (docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-68df271, #tfx-9ebd009, #tfx-ccf96e4,
  * §2.9, §2.10; Schritt 11).
  *
  *  - It starts only with its inbox and its state folder, never with the

@@ -120,6 +120,6 @@ den Leserkreis schon über das Bundle ein (ADR 0009, ADR 0010).
 - Tests: `packages/mcp-server/test/inbox-per-bundle.test.ts`,
   `packages/editor/test/new-note.test.tsx`,
   `packages/editor/test/inbox-filing.test.tsx`
-- Befund und Entscheid: [`entwurf/demo-ingenieurbuero.md`](../entwurf/demo-ingenieurbuero.md) (Abschnitt
+- Befund und Entscheid: [`entwurf/demo-ingenieurbuero.md`](../graveyard/entwurf/demo-ingenieurbuero.md) (Abschnitt
   zum Eingang)
 - ADR 0009, ADR 0010, ADR 0011

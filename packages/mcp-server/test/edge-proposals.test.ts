@@ -14,7 +14,7 @@ import { connectAs, copyKgiRepo, KGI_ALL } from "./helpers.js";
 
 /**
  * The open edges a person may decide, and deciding them
- * (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0, C5 and
+ * (docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0, C5 and
  * `settle_relation`).
  *
  * A person who may confirm but not change is not refused, and nobody sends

@@ -794,7 +794,7 @@ export class Indexer {
       retarget = { ids: [...changedIds], edges: resolveEdges(pointing, locate) };
     }
 
-    // The metadata files (`meta_files`, docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-4e06a1b) change only with a structural path; written then,
+    // The metadata files (`meta_files`, docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-4e06a1b) change only with a structural path; written then,
     // and once into a database that has none yet. Same transaction as the
     // sections: both from `head`. Only for an endpoint without the folder
     // (ADR 0031): every space but the most closed one, whose endpoints have
@@ -806,7 +806,7 @@ export class Indexer {
       : structural || metaChanged || (await t.index.metaFiles()).length === 0
         ? await this.metaFilesAt(tree, head)
         : undefined;
-    // The term counts of a filtering space (`term_usage`, docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-30dad5a Frage 7, §9.4), only over what it admits.
+    // The term counts of a filtering space (`term_usage`, docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-30dad5a Frage 7, §9.4), only over what it admits.
     const termUsage = isFilteringSpace(space)
       ? await this.termUsageFor(t, space, {
           structural,
@@ -1834,7 +1834,7 @@ export class Indexer {
   }
 
   /**
-   * Absicherung 2 (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-191c58d): the nightly comparison.
+   * Absicherung 2 (docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-191c58d): the nightly comparison.
    *
    * WHO: the index service, in the closed area; the cloud container takes
    * no part and never sees git. WHAT: every row of every filtering space's
@@ -2334,7 +2334,7 @@ export class Indexer {
   }
 
   /**
-   * The directory (docs/entwurf/cloud-endpunkt-und-verzeichnis.md Teil C, §9;
+   * The directory (docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md Teil C, §9;
    * Schritt 6): every note of the main repository with every
    * section, also those in quarantine, in the most closed space only
    * (Entscheid 27). Own marker (`catalog.repos.indexed_commit`); a

@@ -132,7 +132,7 @@ Der Suchindex ist aus dem Wissensbaum abgeleitet und jederzeit neu baubar;
 er ist nie die Quelle der Wahrheit. Er liegt immer in
 PostgreSQL (mit den Erweiterungen pgvector, pg_search und pg_trgm, Abbild
 `docker/postgres`), und nur der **Indexdienst** schreibt ihn
-([`entwurf/cloud-endpunkt-und-verzeichnis.md`](docs/entwurf/cloud-endpunkt-und-verzeichnis.md) §1.3). Bis dahin baute
+([`entwurf/cloud-endpunkt-und-verzeichnis.md`](docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md) §1.3). Bis dahin baute
 jeder Prozess ohne weitere Angaben einen eigenen Index in SQLite; das gibt
 es nicht mehr. Ein Server startet nur mit einer der zwei Einstellungen:
 
@@ -353,7 +353,7 @@ Editors (`compose.yaml`, `x-agent-person`).
 
 Fuer die Entwicklung gibt es einen Dev-Login: Im Editor waehlt man eine Person aus
 einer Liste und arbeitet mit ihren Gruppen (ADR 0011,
-[`entwurf/anmeldung.md`](docs/entwurf/anmeldung.md)). Nie im Betrieb verwenden: Jede Person kann
+[`entwurf/anmeldung.md`](docs/graveyard/entwurf/anmeldung.md)). Nie im Betrieb verwenden: Jede Person kann
 sich jede andere aussuchen.
 
 Drei Umgebungsvariablen, fuer **alle** Endpunkte gleich:
@@ -399,7 +399,7 @@ Was dabei gilt:
 
 Im Betrieb meldet man sich bei der Anmeldestelle der Organisation an, dem
 Identity Provider (IdP), zum Beispiel Keycloak oder Rauthy (ADR 0011,
-[`entwurf/anmeldung.md`](docs/entwurf/anmeldung.md), Block 5). Bisher nur fuer das
+[`entwurf/anmeldung.md`](docs/graveyard/entwurf/anmeldung.md), Block 5). Bisher nur fuer das
 Editor-Backend (`TAFLUX_ACTOR=human`); Agenten-Endpunkte starten damit
 noch nicht.
 
@@ -662,7 +662,7 @@ Review.
 
 Gefragt wird der lokale Endpunkt (8849). Der Cloud-Endpunkt (8850) antwortet immer mit dem geschlossensten Raum und `fail_closed: true`:
 Er kennt die geheimen Abschnitte nicht und ruft niemanden im geschlossenen
-Bereich auf (docs/entwurf/cloud-endpunkt-und-verzeichnis.md, Entscheid 24).
+Bereich auf (docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md, Entscheid 24).
 
 Ein schneller, Git-freier Index-Lookup als HTTP-Endpunkt — damit derselbe
 Dienst vom Agenten-Setup, von CascadeFlow und bei einem spaeteren

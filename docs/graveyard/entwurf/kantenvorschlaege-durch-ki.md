@@ -1,12 +1,12 @@
 # Entwurf: Kantenvorschläge durch ein LLM
 
 *Entwurf vom 2026-12-12, aus einem Gespräch mit dem Nutzer. Entschieden in
-[ADR 0085](../adr/0085-edge-suggestions-by-a-language-model-in-a-process-of-their-own.md);
-er löst [ADR 0080](../adr/0080-list-recently-created-and-maybe-outdated.md)
+[ADR 0085](../../adr/0085-edge-suggestions-by-a-language-model-in-a-process-of-their-own.md);
+er löst [ADR 0080](../../adr/0080-list-recently-created-and-maybe-outdated.md)
 ab und für Menschen auch
-[ADR 0079](../adr/0079-staleness-search-after-the-answer-for-people.md).
+[ADR 0079](../../adr/0079-staleness-search-after-the-answer-for-people.md).
 Ein Sprachmodell ausserhalb des internen Netzes ist ein eigener Entwurf:
-[`further_dev/kantenvorschlaege-llm-ausserhalb.md`](../further_dev/kantenvorschlaege-llm-ausserhalb.md).*
+[`further_dev/kantenvorschlaege-llm-ausserhalb.md`](../../further_dev/kantenvorschlaege-llm-ausserhalb.md).*
 
 <a id="tfx-7d63176"></a>
 ## 1. Ausgangslage
@@ -86,10 +86,10 @@ Admins ändern sie unter Einstellungen im Editor (Kategorie
 Das Format hat sich geändert: Arten von Kanten stehen nicht mehr in der
 Policy, und Bundles werden mit ihrer Kennung ausgenommen. Das gültige
 Format steht in
-[ADR 0087](../adr/0087-edge-suggestions-every-type-either-direction-what-set-relation-takes-best-five.md),
+[ADR 0087](../../adr/0087-edge-suggestions-every-type-either-direction-what-set-relation-takes-best-five.md),
 Punkte 1, 6 und 7.
 Eine Datei im alten Format (Schlüssel `relations` und `bundles`) wird als
-Ganzes abgelehnt; `scripts/kantenvorschlaege-policy-migrieren.mjs` schreibt
+Ganzes abgelehnt; `../../../scripts/kantenvorschlaege-policy-migrieren.mjs` schreibt
 sie in das neue Format um.
 
 Ein unbekannter Schlüssel oder ein unlesbarer Wert lässt den Prozess
@@ -121,7 +121,7 @@ in `.taflux/edge-suggestions/state.json`.
 ## 8. Offen
 
 - **Ein LLM ausserhalb des internen Netzes:**
-  [`further_dev/kantenvorschlaege-llm-ausserhalb.md`](../further_dev/kantenvorschlaege-llm-ausserhalb.md).
+  [`further_dev/kantenvorschlaege-llm-ausserhalb.md`](../../further_dev/kantenvorschlaege-llm-ausserhalb.md).
 - **Betrieb bei Infomaniak** (ADR 0084). Lokal laufen `taflux-suggester`
   und die eigene LLM-Brücke `llm-bridge` in Docker Compose; die Brücke
   hängt nicht im Netz `dmz`, damit der Cloud-Endpunkt das Sprachmodell

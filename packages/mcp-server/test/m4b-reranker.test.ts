@@ -269,7 +269,7 @@ describe("search configuration from the environment", () => {
     expect(() => configuredVectorTuning({ TAFLUX_VECTOR_COARSE_DIMENSION: "-1" })).toThrow(/positive integer/);
   });
 
-  // The word search's settings (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4).
+  // The word search's settings (docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4).
   it("reads the word search's stopwords and stemmer; unset or none: every word counts", () => {
     for (const v of [undefined, "", "none"]) {
       const env = v === undefined ? {} : { TAFLUX_FTS_STOPWORDS: v, TAFLUX_FTS_STEMMER: v };
