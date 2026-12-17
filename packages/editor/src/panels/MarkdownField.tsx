@@ -308,6 +308,7 @@ export function MarkdownField(props: MarkdownFieldProps): JSX.Element {
       ) : (
         <div className="btn-row">
           <button
+            type="button"
             className="btn btn-primary"
             disabled={!canSave || busy}
             onClick={() => void attemptSave()}
@@ -316,6 +317,7 @@ export function MarkdownField(props: MarkdownFieldProps): JSX.Element {
           </button>
           {!props.confirmed && (
             <button
+              type="button"
               className="btn"
               disabled={!canSave || busy}
               title={t("md.saveConfirmTitle")}
@@ -326,6 +328,7 @@ export function MarkdownField(props: MarkdownFieldProps): JSX.Element {
           )}
           {dirty && (
             <button
+              type="button"
               className="btn btn-secondary"
               disabled={busy}
               title={t("md.discardTitle", { undo: undoKey() })}
@@ -359,6 +362,7 @@ export function MarkdownField(props: MarkdownFieldProps): JSX.Element {
           </div>
           <div className="btn-row">
             <button
+              type="button"
               className="btn btn-primary"
               disabled={busy}
               // Knowingly over the other text: the base is now what the
@@ -378,6 +382,7 @@ export function MarkdownField(props: MarkdownFieldProps): JSX.Element {
               {t("md.changedKeepMine")}
             </button>
             <button
+              type="button"
               className="btn"
               disabled={busy}
               // Back to the saved text; with nothing unsaved the editor is
@@ -387,6 +392,7 @@ export function MarkdownField(props: MarkdownFieldProps): JSX.Element {
               {t("md.changedTakeStored")}
             </button>
             <button
+              type="button"
               className="btn"
               data-safe=""
               disabled={busy}
@@ -423,6 +429,7 @@ export function MarkdownField(props: MarkdownFieldProps): JSX.Element {
           </ul>
           <div className="btn-row">
             <button
+              type="button"
               className="btn btn-primary"
               disabled={busy}
               onClick={() => void promote()}
@@ -430,6 +437,7 @@ export function MarkdownField(props: MarkdownFieldProps): JSX.Element {
               {t("md.promote")}
             </button>
             <button
+              type="button"
               className="btn"
               disabled={busy}
               onClick={() => void commit(demoteHeadings(pending))}
@@ -437,6 +445,7 @@ export function MarkdownField(props: MarkdownFieldProps): JSX.Element {
               {t("md.demote")}
             </button>
             <button
+              type="button"
               className="btn"
               data-safe=""
               disabled={busy}

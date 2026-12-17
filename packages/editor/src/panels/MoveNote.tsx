@@ -305,6 +305,7 @@ export function MoveNote(props: MoveNoteProps): JSX.Element {
 
   const opener = (
     <button
+      type="button"
       ref={openButton}
       className="btn-tiny"
       onClick={() => {
@@ -372,6 +373,7 @@ export function MoveNote(props: MoveNoteProps): JSX.Element {
           />
           <div className="dialog-actions">
             <button
+              type="button"
               className="btn-primary"
               disabled={busy}
               onClick={() => void move()}
@@ -379,6 +381,7 @@ export function MoveNote(props: MoveNoteProps): JSX.Element {
               {t("mv.move")}
             </button>
             <button
+              type="button"
               className="btn-tiny"
               disabled={busy}
               onClick={() => {
@@ -479,6 +482,7 @@ function SupersedeOffer(props: {
       )}
       <div className="dialog-actions">
         <button
+          type="button"
           className="btn-primary"
           disabled={props.busy}
           onClick={() => props.onSupersede(false)}
@@ -486,6 +490,7 @@ function SupersedeOffer(props: {
           {t("mv.sup.do")}
         </button>
         <button
+          type="button"
           className="btn-tiny"
           disabled={props.busy}
           title={t("mv.sup.doConfirmTitle")}

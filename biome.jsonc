@@ -37,7 +37,16 @@
       // Not yet: about 70 places. Fixing them changes what people with a
       // screen reader or a keyboard get, and some change how the editor
       // looks (a div that becomes a button); that is checked in the browser.
-      "a11y": "off",
+      // The other rules of the group apply.
+      "a11y": {
+        "useAriaPropsSupportedByRole": "off", // not yet: 37 places
+        "useSemanticElements": "off", // not yet: 21 places
+        "noAutofocus": "off", // not yet: 3 places
+        "noStaticElementInteractions": "off", // not yet: 2 places
+        "useFocusableInteractive": "off", // not yet: 2 places
+        "noLabelWithoutControl": "off", // not yet: 2 places
+        "useKeyWithClickEvents": "off" // not yet: 1 place
+      },
       "complexity": {
         "useOptionalChain": "off", // not yet: 27 places
         "noAdjacentSpacesInRegex": "off", // not yet: 3 places

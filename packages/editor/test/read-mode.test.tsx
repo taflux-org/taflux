@@ -273,7 +273,7 @@ describe("tooltips", () => {
       render(
         <>
           <TooltipLayer />
-          <button data-tip="Take this section into work">pen</button>
+          <button type="button" data-tip="Take this section into work">pen</button>
           <span>beside</span>
         </>,
       );
@@ -299,8 +299,8 @@ describe("tooltips from `title` (all of them)", () => {
       render(
         <>
           <TooltipLayer />
-          <button title="Close the hint">×</button>
-          <button title="Bold">
+          <button type="button" title="Close the hint">×</button>
+          <button type="button" title="Bold">
             <svg />
           </button>
         </>,

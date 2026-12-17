@@ -1287,6 +1287,7 @@ function Shell(props: {
           <div className="empty" data-testid="unknown-section">
             <p>{t("nav.unknownSection")}</p>
             <button
+              type="button"
               className="linkish"
               onClick={() => {
                 // Replace, not push: Back should not lead to a dead address.
@@ -1825,6 +1826,7 @@ function Shell(props: {
   // the brand stands only if there is no way back.
   const brandButton = (
     <button
+      type="button"
       className="brand"
       title={t("app.home")}
       onClick={() =>
@@ -1843,6 +1845,7 @@ function Shell(props: {
   const barActions = (
     <div className="qact">
       <button
+        type="button"
         className={`iconbtn${settings ? " on" : ""}`}
         title={t("app.settings")}
         aria-label={t("app.settings")}
@@ -1896,6 +1899,7 @@ function Shell(props: {
       </Menu.Root>
       {/* Opens the settings: who is signed in, with which groups. */}
       <button
+        type="button"
         className="avatar"
         title={
           props.person
@@ -1966,6 +1970,7 @@ function Shell(props: {
             <div className="ctxpick" role="group" aria-label={t("home.lead")}>
               {ctxButtons.map(({ c, n }) => (
                 <button
+                  type="button"
                   key={c}
                   className={`ctxopt${ctx === c ? " on" : ""}`}
                   aria-pressed={ctx === c}
@@ -1977,6 +1982,7 @@ function Shell(props: {
               ))}
               {typeof myArea === "string" && (
                 <button
+                  type="button"
                   className={`ctxopt ctxarea${ctx === "mine" ? " on" : ""}`}
                   aria-pressed={ctx === "mine"}
                   data-testid="my-area"
@@ -1999,6 +2005,7 @@ function Shell(props: {
                     — {t("home.reviewWhy")}
                   </span>
                   <button
+                    type="button"
                     onClick={() => {
                       goCtx("review");
                       setStarted(true);
@@ -2017,6 +2024,7 @@ function Shell(props: {
                     — {t("home.quarWhy")}
                   </span>
                   <button
+                    type="button"
                     onClick={() => {
                       goCtx("quarantine");
                       setStarted(true);
@@ -2033,6 +2041,7 @@ function Shell(props: {
                     {t("un.homeWhy")}
                   </span>
                   <button
+                    type="button"
                     onClick={() => {
                       goCtx("quarantine");
                       setStarted(true);
@@ -2050,7 +2059,7 @@ function Shell(props: {
                     <b>{t("ep.home", { count: edgeProposals })}</b> —{" "}
                     {t("ep.homeWhy")}
                   </span>
-                  <button onClick={() => setDeciding(true)}>
+                  <button type="button" onClick={() => setDeciding(true)}>
                     {t("ep.homeOpen")}
                   </button>
                 </div>
@@ -2064,7 +2073,7 @@ function Shell(props: {
                     <b>{t("exr.home", { count: exceptionCounts.toDecide })}</b> —{" "}
                     {t("exr.homeWhy")}
                   </span>
-                  <button onClick={() => setApproving(true)}>{t("exr.homeOpen")}</button>
+                  <button type="button" onClick={() => setApproving(true)}>{t("exr.homeOpen")}</button>
                 </div>
               )}
               {exceptionCounts.lapsed > 0 && (
@@ -2073,7 +2082,7 @@ function Shell(props: {
                     <b>{t("lex.home", { count: exceptionCounts.lapsed })}</b> —{" "}
                     {t("lex.homeWhy")}
                   </span>
-                  <button onClick={() => setLapsedOpen(true)}>{t("lex.homeOpen")}</button>
+                  <button type="button" onClick={() => setLapsedOpen(true)}>{t("lex.homeOpen")}</button>
                 </div>
               )}
               {/* Always shown, also at 0: an inbox that only appears when
@@ -2084,6 +2093,7 @@ function Shell(props: {
                   {t("home.inboxWhy")}
                 </span>
                 <button
+                  type="button"
                   disabled={inboxCount === 0}
                   onClick={() => setFiling(true)}
                 >
@@ -2098,7 +2108,7 @@ function Shell(props: {
                     <b>{t("es.home", { count: suggestions.items.length })}</b> —{" "}
                     {t("es.homeWhy")}
                   </span>
-                  <button onClick={() => setSuggestOpen(true)}>{t("es.homeOpen")}</button>
+                  <button type="button" onClick={() => setSuggestOpen(true)}>{t("es.homeOpen")}</button>
                 </div>
               )}
               {/* Only for whoever may change somewhere (role maintainer,
@@ -2108,7 +2118,7 @@ function Shell(props: {
                   <span>
                     <b>{t("nn.title")}</b> — {t("nn.why")}
                   </span>
-                  <button onClick={() => setNewNote(true)}>
+                  <button type="button" onClick={() => setNewNote(true)}>
                     {t("nn.open")}
                   </button>
                 </div>
@@ -2120,6 +2130,7 @@ function Shell(props: {
                 <div className="dsec">{t("dash.recent")}</div>
                 {recentReviewed.map((x) => (
                   <button
+                    type="button"
                     key={`${x.file}#${x.id}`}
                     className="prev"
                     onClick={() =>
@@ -2152,6 +2163,7 @@ function Shell(props: {
                 <p className="endnote" role="status" data-testid="run-end">
                   {endNote}
                   <button
+                    type="button"
                     className="iconbtn"
                     aria-label={t("session.dismiss")}
                     title={t("session.dismiss")}
@@ -2195,7 +2207,7 @@ function Shell(props: {
             <div className="workbody page">
               {!noteHeadInside && (
                 <nav className="pageback" aria-label={t("back.nav")}>
-                  <button className="linkish backlink" onClick={goBack}>
+                  <button type="button" className="linkish backlink" onClick={goBack}>
                     <span aria-hidden="true">← </span>
                     {backLabel}
                   </button>
@@ -2206,6 +2218,7 @@ function Shell(props: {
                     <span className="pageback-note">
                       {t("list.receipt")}{" "}
                       <button
+                        type="button"
                         className="linkish"
                         onClick={() => {
                           intend("switch-context");
@@ -2237,6 +2250,7 @@ function Shell(props: {
             {t("toast.recall")} — <b>{pendingReview}</b>
           </span>
           <button
+            type="button"
             className="linkish"
             onClick={() => {
               goCtx("review");
@@ -2246,6 +2260,7 @@ function Shell(props: {
             {t("toast.open")}
           </button>
           <button
+            type="button"
             className="iconbtn"
             aria-label={t("toast.dismiss")}
             onClick={() => setRecallOff(true)}

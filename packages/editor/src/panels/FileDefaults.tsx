@@ -135,6 +135,7 @@ export function FileDefaults(props: FileDefaultsProps): JSX.Element {
   const opener = (
     <>
       <button
+        type="button"
         ref={openButton}
         className="btn-tiny"
         onClick={() => (props.guard ? props.guard(openBox) : openBox())}
@@ -205,6 +206,7 @@ export function FileDefaults(props: FileDefaultsProps): JSX.Element {
           </select>
           <div className="dialog-actions">
             <button
+              type="button"
               className="btn-primary"
               disabled={busy}
               onClick={() => void save()}
@@ -212,6 +214,7 @@ export function FileDefaults(props: FileDefaultsProps): JSX.Element {
               {t("fd.save")}
             </button>
             <button
+              type="button"
               className="btn-tiny"
               disabled={busy}
               onClick={() => setOpen(false)}

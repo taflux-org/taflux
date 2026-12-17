@@ -104,6 +104,7 @@ export function BundleActions(props: BundleActionsProps): JSX.Element {
               {t("ba.import")}
             </button>
             <button
+              type="button"
               className="btn"
               disabled={busy || !admin}
               title={admin ? t("ba.rebuildTitle") : t("set.adminOnly")}
@@ -112,6 +113,7 @@ export function BundleActions(props: BundleActionsProps): JSX.Element {
               {busy ? t("ba.rebuilding") : t("ba.rebuild")}
             </button>
             <button
+              type="button"
               className="btn"
               disabled={checking || !admin}
               title={admin ? t("ba.checkTitle") : t("set.adminOnly")}
@@ -120,6 +122,7 @@ export function BundleActions(props: BundleActionsProps): JSX.Element {
               {checking ? t("ba.checking") : t("ba.check")}
             </button>
             <button
+              type="button"
               className="btn btn-small"
               aria-label={t("ba.helpLabel")}
               aria-expanded={showHelp}
@@ -129,6 +132,7 @@ export function BundleActions(props: BundleActionsProps): JSX.Element {
               ?
             </button>
             <button
+              type="button"
               className="btn btn-danger"
               disabled={!admin}
               title={admin ? t("ba.resetTitle") : t("set.adminOnly")}
@@ -344,13 +348,14 @@ function ImportForm(props: {
       <p className="rel-hint">{t("ba.importHint")}</p>
       <div className="btn-row">
         <button
+          type="button"
           className="btn btn-primary"
           disabled={busy}
           onClick={() => void submit()}
         >
           {busy ? t("ba.importing") : t("ba.importBtn")}
         </button>
-        <button className="btn" disabled={busy} onClick={props.onCancel}>
+        <button type="button" className="btn" disabled={busy} onClick={props.onCancel}>
           {t("ba.cancel")}
         </button>
       </div>
@@ -422,6 +427,7 @@ function ResetForm(props: {
       </label>
       <div className="btn-row">
         <button
+          type="button"
           className="btn btn-danger"
           disabled={busy || phrase !== RESET_PHRASE}
           onClick={() => void submit()}
@@ -433,7 +439,7 @@ function ResetForm(props: {
         >
           {busy ? t("ba.deleting") : t("ba.deleteAll")}
         </button>
-        <button className="btn" disabled={busy} onClick={props.onCancel}>
+        <button type="button" className="btn" disabled={busy} onClick={props.onCancel}>
           {t("ba.cancel")}
         </button>
       </div>

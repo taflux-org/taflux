@@ -82,6 +82,7 @@ export function DeliveriesPanel(props: DeliveriesPanelProps): JSX.Element {
       <header className="panel-head">
         <h2>{t("del.title")}</h2>
         <button
+          type="button"
           className="btn-tiny"
           onClick={() => void load()}
           disabled={loading}

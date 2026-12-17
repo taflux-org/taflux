@@ -106,6 +106,7 @@ export function TocOverlay(props: TocOverlayProps): JSX.Element {
   return (
     <>
       <button
+        type="button"
         ref={button}
         className="tocbtn"
         aria-expanded={props.open}
@@ -200,6 +201,7 @@ export function TocList(
           return (
             <li key={s.id}>
               <button
+                type="button"
                 className={`tocrow${active ? " on" : ""}`}
                 style={{ paddingLeft: `${8 + (s.depth - 1) * 14}px` }}
                 aria-current={active ? "true" : undefined}

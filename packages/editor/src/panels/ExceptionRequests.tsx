@@ -180,6 +180,7 @@ export function ExceptionRequests(props: {
                       />
                       <div className="ep-actions">
                         <button
+                          type="button"
                           className="btn-primary btn-tiny"
                           disabled={busy !== null || reason.trim() === ""}
                           onClick={() => void decide(i, "reject")}
@@ -187,6 +188,7 @@ export function ExceptionRequests(props: {
                           {t("exr.rejectSubmit")}
                         </button>
                         <button
+                          type="button"
                           className="btn-tiny"
                           data-safe=""
                           onClick={() => {
@@ -202,6 +204,7 @@ export function ExceptionRequests(props: {
                     <div className="ep-actions">
                       {(waiting || i.status === "rejected") && (
                         <button
+                          type="button"
                           className="btn-primary btn-tiny"
                           disabled={busy !== null}
                           onClick={() => void decide(i, "approve")}
@@ -211,6 +214,7 @@ export function ExceptionRequests(props: {
                       )}
                       {i.status !== "rejected" && (
                         <button
+                          type="button"
                           className="btn-tiny"
                           disabled={busy !== null}
                           onClick={() => {
@@ -236,7 +240,7 @@ export function ExceptionRequests(props: {
         )}
 
         <div className="dialog-actions">
-          <button className="btn-primary" data-safe="" onClick={props.onClose}>
+          <button type="button" className="btn-primary" data-safe="" onClick={props.onClose}>
             {t("exr.close")}
           </button>
         </div>

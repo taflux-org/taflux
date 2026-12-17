@@ -136,7 +136,7 @@ export function OperationalNoticesPanel(props: {
             </ul>
           )}
           {n.open && (
-            <button className="btn-tiny" disabled={busy} onClick={() => void done(n.reason)}>
+            <button type="button" className="btn-tiny" disabled={busy} onClick={() => void done(n.reason)}>
               {t("ops.markDone")}
             </button>
           )}
@@ -151,10 +151,10 @@ export function OperationalNoticesPanel(props: {
       </label>
       <textarea className="opnotice-report" readOnly value={report} aria-label={t("ops.report")} rows={10} />
       <div className="btn-row">
-        <button className="btn" onClick={() => void copy()}>
+        <button type="button" className="btn" onClick={() => void copy()}>
           {t("ops.copy")}
         </button>
-        <button className="btn" onClick={download}>
+        <button type="button" className="btn" onClick={download}>
           {t("ops.download")}
         </button>
       </div>

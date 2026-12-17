@@ -193,6 +193,7 @@ export function NewNote(props: NewNoteProps): JSX.Element {
         )}
         <div className="dialog-actions">
           <button
+            type="button"
             className="btn-primary"
             disabled={busy}
             onClick={() => void create()}
@@ -200,6 +201,7 @@ export function NewNote(props: NewNoteProps): JSX.Element {
             {busy ? t("nn.creating") : t("nn.create")}
           </button>
           <button
+            type="button"
             className="btn-tiny"
             data-safe=""
             disabled={busy}

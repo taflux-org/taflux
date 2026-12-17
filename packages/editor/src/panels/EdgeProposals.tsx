@@ -151,6 +151,7 @@ export function EdgeProposals(props: {
                   {i.state === "lapsed" && <div className="meta ep-lapsed">{t("ep.lapsed")}</div>}
                   <div className="ep-actions">
                     <button
+                      type="button"
                       className="btn-primary btn-tiny"
                       disabled={busy !== null}
                       onClick={() => void decide(i, removal ? "reject" : "confirm")}
@@ -158,6 +159,7 @@ export function EdgeProposals(props: {
                       {removal ? t("ep.remove") : t("ep.confirm")}
                     </button>
                     <button
+                      type="button"
                       className="btn-tiny"
                       disabled={busy !== null}
                       onClick={() => void decide(i, removal ? "confirm" : "reject")}
@@ -165,6 +167,7 @@ export function EdgeProposals(props: {
                       {removal ? t("ep.keep") : t("ep.reject")}
                     </button>
                     <button
+                      type="button"
                       className="btn-tiny"
                       data-safe=""
                       disabled={busy !== null}
@@ -188,6 +191,7 @@ export function EdgeProposals(props: {
         <div className="dialog-actions">
           {total > shown && (
             <button
+              type="button"
               className="btn-tiny"
               disabled={busy !== null}
               onClick={() => void load(shown)}
@@ -195,7 +199,7 @@ export function EdgeProposals(props: {
               {t("ep.more", { count: total - shown })}
             </button>
           )}
-          <button className="btn-primary" data-safe="" onClick={props.onClose}>
+          <button type="button" className="btn-primary" data-safe="" onClick={props.onClose}>
             {t("ep.close")}
           </button>
         </div>

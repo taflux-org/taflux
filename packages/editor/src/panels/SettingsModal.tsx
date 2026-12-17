@@ -327,6 +327,7 @@ export function SettingsModal(props: SettingsModalProps): JSX.Element {
               <div className="mdrop">
                 {matches.map((m) => (
                   <button
+                    type="button"
                     key={m.id}
                     className="mitem"
                     onClick={() => {
@@ -345,6 +346,7 @@ export function SettingsModal(props: SettingsModalProps): JSX.Element {
                 <div className="mgroup">{t(g.group)}</div>
                 {g.items.map((i) => (
                   <button
+                    type="button"
                     key={i.id}
                     className={`mitem${cat === i.id ? " on" : ""}`}
                     aria-current={cat === i.id}
@@ -368,6 +370,7 @@ export function SettingsModal(props: SettingsModalProps): JSX.Element {
                 <p className="lead">{t(`set.lead.${cat}` as Key)}</p>
               </div>
               <button
+                type="button"
                 className="iconbtn"
                 onClick={close}
                 aria-label={t("set.close")}
@@ -495,6 +498,7 @@ export function SettingsModal(props: SettingsModalProps): JSX.Element {
                 </Setting>
                 <Setting title={t("set.canonicalT")} text={t("set.canonicalP")}>
                   <button
+                    type="button"
                     className={`toggle${props.showCanonical ? " on" : ""}`}
                     aria-pressed={props.showCanonical}
                     aria-label={t("set.canonicalT")}

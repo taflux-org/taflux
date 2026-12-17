@@ -64,12 +64,12 @@ export function Blank(props: {
               </button>
             )}
             {props.filtered && (
-              <button className="btn btn-secondary" onClick={props.clear}>
+              <button type="button" className="btn btn-secondary" onClick={props.clear}>
                 {t("blank.clear")}
               </button>
             )}
             {props.ctx !== "all" && (
-              <button className="btn btn-secondary" onClick={props.goAll}>
+              <button type="button" className="btn btn-secondary" onClick={props.goAll}>
                 {t("list.searchAll")}
               </button>
             )}

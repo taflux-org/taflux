@@ -235,6 +235,7 @@ export function AxesPanel(props: AxesPanelProps): JSX.Element {
           />
           {dirtyType && (
             <button
+              type="button"
               className="btn-tiny axis-type-set"
               disabled={busy}
               onClick={() => void commitType()}

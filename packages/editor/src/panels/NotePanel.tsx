@@ -704,6 +704,7 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
               <> {t("nb.inboxProposed", { path: show.place(inboxEntry.proposed_location) })}</>
             )}{" "}
             <button
+              type="button"
               className="btn btn-small"
               disabled={!rights.mayChange}
               title={
@@ -921,6 +922,7 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
         {!creating && rights.mayChange && (
           <div className="btn-row">
             <button
+              type="button"
               className="btn btn-secondary"
               onClick={() =>
                 guard(() =>
@@ -1592,6 +1594,7 @@ function RestingSection(props: {
         </h2>
         {mayChange && (
           <button
+            type="button"
             className="editmark"
             // A tooltip of our own after 500 ms; the browser's `title`
             // waited up to two seconds.
@@ -1764,6 +1767,7 @@ function RestingSection(props: {
             // (what is missing, and where, in both bundles).
             mayChange ? (
               <button
+                type="button"
                 className="btn btn-primary"
                 disabled={!props.rights.mayConfirm || !!props.resolveLacks}
                 title={
@@ -1778,6 +1782,7 @@ function RestingSection(props: {
             ) : null
           ) : (
             <button
+              type="button"
               className="btn btn-primary"
               // Pending edges must be on screen before they can be confirmed.
               disabled={
@@ -1799,7 +1804,7 @@ function RestingSection(props: {
             </button>
           )}
           {mayChange && (
-            <button className="btn btn-secondary" onClick={props.onTake}>
+            <button type="button" className="btn btn-secondary" onClick={props.onTake}>
               {t("rb.edit")}
             </button>
           )}
@@ -2501,6 +2506,7 @@ function SectionWork(props: {
       return (
         <>
           <button
+            type="button"
             className="btn btn-primary"
             disabled={busy}
             onClick={() => void actions.current?.save().then(finish)}
@@ -2511,6 +2517,7 @@ function SectionWork(props: {
               whoever saves is the author, and another person confirms. */}
           {!confirmed && !rights.fourEyes && !rights.ownArea && (
             <button
+              type="button"
               className="btn btn-secondary"
               disabled={busy || blockedHidden}
               title={blockedHidden ? t("sec.blockedHiddenTitle") : t("md.saveConfirmTitle")}
@@ -2522,6 +2529,7 @@ function SectionWork(props: {
             </button>
           )}
           <button
+            type="button"
             className="btn btn-secondary"
             disabled={busy}
             title={
@@ -2546,6 +2554,7 @@ function SectionWork(props: {
     }
     const close = exit && (
       <button
+        type="button"
         className="btn btn-secondary"
         title={t("sec.closeTitle")}
         onClick={exit}
@@ -2556,7 +2565,7 @@ function SectionWork(props: {
     if (confirmed) {
       return (
         <>
-          <button className="btn btn-primary" disabled>
+          <button type="button" className="btn btn-primary" disabled>
             {t("sec.saved")}
           </button>
           {close}
@@ -2568,6 +2577,7 @@ function SectionWork(props: {
     return (
       <>
         <button
+          type="button"
           className="btn btn-primary"
           // Pending edges must be on screen before they can be confirmed.
           disabled={
@@ -2602,6 +2612,7 @@ function SectionWork(props: {
         {props.onStopEditing && (
           // A quiet ×; the button with words sits beside Save.
           <button
+            type="button"
             className="sec-close"
             aria-label={t("sec.closeX")}
             title={t("sec.closeTitle")}
@@ -2677,7 +2688,7 @@ function SectionWork(props: {
                 <summary>{t("prev.summary")}</summary>
                 <pre>{section.previous_body}</pre>
                 <p className="rel-hint">{t("prev.hint")}</p>
-                <button className="btn-tiny" onClick={() => setMerging(true)}>
+                <button type="button" className="btn-tiny" onClick={() => setMerging(true)}>
                   {t("prev.merge")}
                 </button>
               </details>
@@ -2772,6 +2783,7 @@ function SectionWork(props: {
           >
             <span className="meta">{t("sec.deleteAsk")}</span>
             <button
+              type="button"
               className="btn btn-danger"
               disabled={busy}
               onClick={() => void deleteSection()}
@@ -2779,6 +2791,7 @@ function SectionWork(props: {
               {t("sec.deleteYes")}
             </button>
             <button
+              type="button"
               className="btn btn-secondary"
               data-safe=""
               disabled={busy}
@@ -2793,6 +2806,7 @@ function SectionWork(props: {
                 behind «…» where nobody found it. */}
             <span className="act-add">
               <button
+                type="button"
                 className="btn btn-secondary"
                 disabled={busy}
                 onClick={() => props.onAddSection("sibling")}
@@ -2801,6 +2815,7 @@ function SectionWork(props: {
               </button>
               {section.depth < 6 && (
                 <button
+                  type="button"
                   className="btn btn-secondary"
                   disabled={busy}
                   onClick={() => props.onAddSection("child")}
@@ -2846,6 +2861,7 @@ function LevelProposal(props: {
       <p className="rel-hint">{t("ask.levelHint")}</p>
       <div className="btn-row">
         <button
+          type="button"
           className="btn btn-primary"
           disabled={props.busy}
           onClick={() => props.onAnswer(proposal.to, grantLabel)}
@@ -2853,6 +2869,7 @@ function LevelProposal(props: {
           {grantLabel}
         </button>
         <button
+          type="button"
           className="btn btn-secondary"
           disabled={props.busy || !keep}
           onClick={() => {

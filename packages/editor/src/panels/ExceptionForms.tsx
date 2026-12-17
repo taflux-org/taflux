@@ -98,6 +98,7 @@ export function RequestException(props: {
             · {picked.noteTitle} · {rule?.bundle ?? picked.folder}
           </span>{" "}
           <button
+            type="button"
             className="btn btn-small"
             onClick={() => {
               setPicked(null);
@@ -123,6 +124,7 @@ export function RequestException(props: {
             <div className="rel-matches" role="listbox">
               {matches.map((m) => (
                 <button
+                  type="button"
                   key={`${m.file}#${m.id}`}
                   role="option"
                   aria-selected={false}
@@ -154,10 +156,10 @@ export function RequestException(props: {
       )}
 
       <div className="btn-row">
-        <button className="btn btn-primary" disabled={!ready} onClick={() => void submit()}>
+        <button type="button" className="btn btn-primary" disabled={!ready} onClick={() => void submit()}>
           {t("exc.requestSubmit")}
         </button>
-        <button className="btn btn-secondary" data-safe="" onClick={props.onCancel}>
+        <button type="button" className="btn btn-secondary" data-safe="" onClick={props.onCancel}>
           {t("rel.cancel")}
         </button>
       </div>

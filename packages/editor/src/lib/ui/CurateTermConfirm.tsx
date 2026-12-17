@@ -67,6 +67,7 @@ export function CurateTermConfirm(props: CurateTermConfirmProps): JSX.Element {
             {similar.map((s) => (
               <li key={s.term}>
                 <button
+                  type="button"
                   className="btn-tiny"
                   disabled={props.busy}
                   onClick={() => props.onUseExisting?.(s.term)}
@@ -81,6 +82,7 @@ export function CurateTermConfirm(props: CurateTermConfirmProps): JSX.Element {
       )}
       <div className="dialog-actions">
         <button
+          type="button"
           className="btn-primary btn-tiny"
           disabled={props.busy}
           onClick={props.onCurate}
@@ -88,6 +90,7 @@ export function CurateTermConfirm(props: CurateTermConfirmProps): JSX.Element {
           {t("ax.curateBtn", { term: props.term })}
         </button>
         <button
+          type="button"
           data-safe=""
           className="btn-tiny"
           disabled={props.busy}
