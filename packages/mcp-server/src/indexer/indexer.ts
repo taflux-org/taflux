@@ -1588,7 +1588,7 @@ export class Indexer {
       ({ entries, refs } = entriesAndRefs(
         rel,
         this.parseOnce(rel, md),
-        own ? { path: own.path, bundle_id: own.bundle_id, scope: own.scope ?? "shared" } : undefined,
+        own ? { path: own.path, bundle_id: own.bundle_id, readers: own.readers, scope: own.scope ?? "shared" } : undefined,
         // `breakFirstFilterForTest`: as if the first filter admitted all.
         this.opts.breakFirstFilterForTest ? undefined : space,
       ));
@@ -1623,7 +1623,7 @@ export class Indexer {
         rel,
         md,
         ...(blob ? { blob } : {}),
-        ...(own ? { bundle: { path: own.path, bundle_id: own.bundle_id, scope: own.scope ?? "shared" } } : {}),
+        ...(own ? { bundle: { path: own.path, bundle_id: own.bundle_id, readers: own.readers, scope: own.scope ?? "shared" } } : {}),
       });
     }
     let results: NoteResult[];
@@ -2290,7 +2290,7 @@ export class Indexer {
                   file,
                   readView(md),
                   noteStateOf(parseDocument(md)),
-                  own ? { path: own.path, bundle_id: own.bundle_id } : undefined,
+                  own ? { path: own.path, bundle_id: own.bundle_id, readers: own.readers } : undefined,
                 ).map((e) => [e.section_id, e]),
               );
         for (const id of ids) {

@@ -536,6 +536,7 @@
   "help.axesHead": "Assi e valori d’esempio",
   "help.idEx": "#sec-d1a95a — trova la sezione tramite il suo ID",
   "help.viewNote": "La ricerca avviene sempre all’interno della vista. In «Da verificare» trovi solo ciò che è in attesa di verifica — per cercare ovunque, passa prima a «Tutte le note».",
+  "help.listNote": "Dopo Invio l’elenco mostra due blocchi. La ricerca per parole trova le sezioni con le parole cercate, anche in altre forme («incendi» trova «incendio»), ma non come parte di una parola più lunga. La ricerca per significato trova le sezioni che dicono qualcosa di simile senza queste parole.",
   "help.close": "Chiudi",
   "list.empty": "Nessuna sezione corrisponde. Rimuovi un filtro sopra o cambia vista.",
   "list.emptyQuar": "Nulla in quarantena corrisponde a questa restrizione.",
@@ -554,6 +555,8 @@
   "list.loadingMore": "Caricamento …",
   "list.behind": "L’elenco potrebbe non mostrare ancora le ultime modifiche; il server le sta ancora leggendo.",
   "list.meaningUnavailable": "La ricerca per significato non è disponibile al momento; l’elenco mostra le corrispondenze letterali.",
+  "list.thoroughAsk": "Non trovi quello che cerchi?",
+  "list.thoroughSearch": "Cerca in modo più approfondito",
   "list.searchingMeaning": "Ricerca per significato …",
   "mark.contra": "contraddizione",
   "mark.exception": "eccezione",
@@ -1198,14 +1201,17 @@
     "one": "{count} risultato",
     "other": "{count} risultati"
   },
-  "list.similar": {
-    "one": "{count} simile per significato",
-    "other": "{count} simili per significato"
+  "list.wordsHeading": "Ricerca per parole",
+  "list.similarHeading": "Ricerca per significato",
+  "list.blockShown": "{shown} di {total}",
+  "list.showAll": "Mostra tutti ({parts})",
+  "list.moreWords": {
+    "one": "+{count} ricerca per parole",
+    "other": "+{count} ricerca per parole"
   },
-  "list.similarHeading": "Simili per significato",
-  "list.showAll": {
-    "one": "Mostra tutti (ancora {count})",
-    "other": "Mostra tutti (ancora {count})"
+  "list.moreSimilar": {
+    "one": "+{count} ricerca per significato",
+    "other": "+{count} ricerca per significato"
   },
   "toc.button": "Struttura",
   "toc.title": "Struttura di questa nota",

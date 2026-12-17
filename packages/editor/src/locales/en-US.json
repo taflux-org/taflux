@@ -536,6 +536,7 @@
   "help.axesHead": "Axes and example values",
   "help.idEx": "#sec-d1a95a — finds the section by its id",
   "help.viewNote": "The search always runs inside the view. In “To review” you only find what is up for review — to search everywhere, switch to “All notes” first.",
+  "help.listNote": "After Enter the list shows two blocks. The word search finds sections with the search words, also in other forms of the word («fires» finds «fire»), but not as part of a longer word («firewall»). The search by meaning finds sections that mean something similar without these words.",
   "help.close": "Close",
   "list.empty": "No section matches. Remove a filter above, or switch the view.",
   "list.emptyQuar": "Nothing in quarantine matches this narrowing.",
@@ -554,6 +555,8 @@
   "list.loadingMore": "Loading …",
   "list.behind": "The list may not show the latest changes yet; the server is still reading them.",
   "list.meaningUnavailable": "Search by meaning is not available right now; the list shows the literal matches.",
+  "list.thoroughAsk": "Not what you were looking for?",
+  "list.thoroughSearch": "Search more thoroughly",
   "list.searchingMeaning": "Searching by meaning …",
   "mark.contra": "contradiction",
   "mark.exception": "exception",
@@ -1198,14 +1201,17 @@
     "one": "{count} match",
     "other": "{count} matches"
   },
-  "list.similar": {
-    "one": "{count} similar by meaning",
-    "other": "{count} similar by meaning"
+  "list.wordsHeading": "Word search",
+  "list.similarHeading": "Search by meaning",
+  "list.blockShown": "{shown} of {total}",
+  "list.showAll": "Show all ({parts})",
+  "list.moreWords": {
+    "one": "+{count} word search",
+    "other": "+{count} word search"
   },
-  "list.similarHeading": "Similar by meaning",
-  "list.showAll": {
-    "one": "Show all ({count} more)",
-    "other": "Show all ({count} more)"
+  "list.moreSimilar": {
+    "one": "+{count} search by meaning",
+    "other": "+{count} search by meaning"
   },
   "toc.button": "Outline",
   "toc.title": "Outline of this note",

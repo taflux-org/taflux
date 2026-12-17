@@ -94,6 +94,16 @@ export function registerListTools(reg: RegisterTool, ctx: ToolContext): void {
               "before ranking. Says ranked_by_meaning, or meaning_unavailable " +
               "when it fell back to the literal list. Writes no delivery line.",
           ),
+        thorough: z
+          .boolean()
+          .optional()
+          .describe(
+            "With ranking by meaning and filters: compare the request with " +
+              "every section the filters let through, however many. Ask for " +
+              "it after an answer that said meaning_incomplete (the editor's " +
+              "button «Gründlicher suchen»). Changes no permission: the " +
+              "bundles you may read stay the limit.",
+          ),
         sections: z
           .array(z.object({ file: z.string(), section_id: z.string() }))
           .max(FIND_PAGE_SIZE)
@@ -131,6 +141,7 @@ export function registerListTools(reg: RegisterTool, ctx: ToolContext): void {
                       anyValidity: boolean;
                       strict: boolean;
                       only?: readonly { file: string; section_id: string }[];
+                      thorough?: boolean;
                     },
                   ) => {
                     const index = await ctx.getIndex();
@@ -141,6 +152,7 @@ export function registerListTools(reg: RegisterTool, ctx: ToolContext): void {
                       strict: o.strict,
                       anyValidity: o.anyValidity,
                       ...(o.only ? { only: o.only } : {}),
+                      ...(o.thorough ? { thorough: true } : {}),
                     });
                   },
                 }),
@@ -153,9 +165,11 @@ export function registerListTools(reg: RegisterTool, ctx: ToolContext): void {
                 limit: o.limit,
                 anyValidity: o.anyValidity,
                 ...(o.only ? { only: o.only } : {}),
+                ...(o.thorough ? { thorough: true } : {}),
                 // TAFLUX_EDITOR_SEARCH_RERANK=off: the fused order (ADR 0041).
                 ...(rerankInEditor ? {} : { rerank: false }),
               });
+              if (res.vector_incomplete) o.onIncomplete?.();
               return res.hits.map((h) => ({ file: h.file, section_id: h.section_id }));
             },
           },
@@ -173,6 +187,7 @@ export function registerListTools(reg: RegisterTool, ctx: ToolContext): void {
             ...(args.locale ? { locale: args.locale } : {}),
             ...(args.sections ? { sections: args.sections } : {}),
             ...(args.ranking ? { ranking: args.ranking } : {}),
+            ...(args.thorough ? { thorough: true } : {}),
           },
         );
         const text =

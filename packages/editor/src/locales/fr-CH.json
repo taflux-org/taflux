@@ -536,6 +536,7 @@
   "help.axesHead": "Axes et valeurs d’exemple",
   "help.idEx": "#sec-d1a95a — trouve la section par son ID",
   "help.viewNote": "La recherche se fait toujours à l’intérieur de la vue. Dans « À vérifier », tu ne trouves que ce qui attend une vérification — pour chercher partout, passe d’abord à « Toutes les notes ».",
+  "help.listNote": "Après Entrée, la liste montre deux blocs. La recherche par mots trouve les sections qui contiennent les mots cherchés, aussi sous d’autres formes («incendies» trouve «incendie»), mais pas comme partie d’un mot plus long. La recherche par le sens trouve les sections qui disent quelque chose de semblable sans ces mots.",
   "help.close": "Fermer",
   "list.empty": "Aucune section ne correspond. Retire un filtre ci-dessus ou change de vue.",
   "list.emptyQuar": "Rien en quarantaine ne correspond à cette restriction.",
@@ -554,6 +555,8 @@
   "list.loadingMore": "Chargement…",
   "list.behind": "La liste ne montre peut-être pas encore les dernières modifications ; le serveur est encore en train de les lire.",
   "list.meaningUnavailable": "La recherche par le sens n’est pas disponible pour le moment ; la liste montre les correspondances littérales.",
+  "list.thoroughAsk": "Ce que tu cherches n’y est pas ?",
+  "list.thoroughSearch": "Chercher plus en profondeur",
   "list.searchingMeaning": "Recherche par le sens …",
   "mark.contra": "contradiction",
   "mark.exception": "exception",
@@ -1198,14 +1201,17 @@
     "one": "{count} résultat",
     "other": "{count} résultats"
   },
-  "list.similar": {
-    "one": "{count} similaire par le sens",
-    "other": "{count} similaires par le sens"
+  "list.wordsHeading": "Recherche par mots",
+  "list.similarHeading": "Recherche par le sens",
+  "list.blockShown": "{shown} sur {total}",
+  "list.showAll": "Tout afficher ({parts})",
+  "list.moreWords": {
+    "one": "+{count} recherche par mots",
+    "other": "+{count} recherche par mots"
   },
-  "list.similarHeading": "Similaires par le sens",
-  "list.showAll": {
-    "one": "Tout afficher ({count} de plus)",
-    "other": "Tout afficher ({count} de plus)"
+  "list.moreSimilar": {
+    "one": "+{count} recherche par le sens",
+    "other": "+{count} recherche par le sens"
   },
   "toc.button": "Plan",
   "toc.title": "Plan de cette note",

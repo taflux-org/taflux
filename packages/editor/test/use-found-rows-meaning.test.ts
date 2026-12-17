@@ -143,6 +143,36 @@ describe("the list ranked by meaning", () => {
   });
 });
 
+describe("«Gründlicher suchen» (ADR 0072)", () => {
+  it("offers it only when the answer says the search by meaning is incomplete, asks again with thorough, and forgets it with the next query", async () => {
+    const { adapter: a, calls } = adapter((c) =>
+      c["thorough"] === true
+        ? page(["ranked-all"], { ranked_by_meaning: true })
+        : first(c) === "zahnrad"
+          ? page(["ranked-some"], { ranked_by_meaning: true, meaning_incomplete: true })
+          : page(["ranked-other"], { ranked_by_meaning: true }),
+    );
+    const { result, rerender } = setup(a, ["zahnrad"], { filters: { folder: ["statik"] } });
+    await waitFor(() => expect(result.current.rows?.map((r) => r.id)).toEqual(["ranked-some"]));
+    // The useful half: the question is offered, and the first call was
+    // the usual one.
+    expect(result.current.meaningIncomplete).toBe(true);
+    expect(listCalls(calls)[0]!["thorough"]).toBeUndefined();
+    act(() => result.current.searchThoroughly());
+    await waitFor(() => expect(result.current.rows?.map((r) => r.id)).toEqual(["ranked-all"]));
+    expect(listCalls(calls).at(-1)!["thorough"]).toBe(true);
+    expect(listCalls(calls).at(-1)!["filters"]).toEqual({ folder: ["statik"] });
+    // After the thorough answer the question is gone.
+    expect(result.current.meaningIncomplete).toBe(false);
+    // The other half: a new query is asked the usual way, and an answer
+    // without the flag offers nothing.
+    act(() => rerender({ terms: ["getriebe"] }));
+    await waitFor(() => expect(result.current.rows?.map((r) => r.id)).toEqual(["ranked-other"]));
+    expect(listCalls(calls).at(-1)!["thorough"]).toBeUndefined();
+    expect(result.current.meaningIncomplete).toBe(false);
+  });
+});
+
 describe("answers kept", () => {
   afterEach(() => {
     vi.restoreAllMocks();

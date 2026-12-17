@@ -536,6 +536,7 @@
   "help.axesHead": "Achsen und Beispielwerte",
   "help.idEx": "#sec-d1a95a — findet den Abschnitt über seine ID",
   "help.viewNote": "Gesucht wird immer innerhalb der Ansicht. In «Zur Prüfung» findet man nur, was zur Prüfung liegt — wer überall sucht, wechselt vorher auf «Alle Notizen».",
+  "help.listNote": "Nach Enter zeigt die Liste zwei Blöcke. Die Wortsuche findet Abschnitte mit den Suchwörtern, auch in anderen Wortformen («Brandschutzes» findet «Brandschutz»), aber nicht als Teil eines längeren Worts («Brandschutzpläne»). Die Bedeutungssuche findet Abschnitte, die ohne diese Wörter Ähnliches meinen.",
   "help.close": "Schliessen",
   "list.empty": "Kein Abschnitt passt. Entferne einen Filter oben oder wechsle die Ansicht.",
   "list.emptyQuar": "Nichts in Quarantäne, das auf diese Eingrenzung passt.",
@@ -554,6 +555,8 @@
   "list.loadingMore": "Wird geladen …",
   "list.behind": "Die Liste zeigt die neuesten Änderungen vielleicht noch nicht; der Server liest sie noch ein.",
   "list.meaningUnavailable": "Die Suche nach Bedeutung ist gerade nicht verfügbar; die Liste zeigt die wörtlichen Treffer.",
+  "list.thoroughAsk": "Ist das Gesuchte nicht dabei?",
+  "list.thoroughSearch": "Gründlicher suchen",
   "list.searchingMeaning": "Suche nach Bedeutung …",
   "mark.contra": "Widerspruch",
   "mark.exception": "Ausnahme",
@@ -1198,14 +1201,17 @@
     "one": "{count} Treffer",
     "other": "{count} Treffer"
   },
-  "list.similar": {
-    "one": "{count} ähnlicher nach Bedeutung",
-    "other": "{count} ähnliche nach Bedeutung"
+  "list.wordsHeading": "Wortsuche",
+  "list.similarHeading": "Bedeutungssuche",
+  "list.blockShown": "{shown} von {total}",
+  "list.showAll": "Alle anzeigen ({parts})",
+  "list.moreWords": {
+    "one": "+{count} Wortsuche",
+    "other": "+{count} Wortsuche"
   },
-  "list.similarHeading": "Ähnlich nach Bedeutung",
-  "list.showAll": {
-    "one": "Alle anzeigen ({count} weiterer)",
-    "other": "Alle anzeigen ({count} weitere)"
+  "list.moreSimilar": {
+    "one": "+{count} Bedeutungssuche",
+    "other": "+{count} Bedeutungssuche"
   },
   "toc.button": "Gliederung",
   "toc.title": "Gliederung dieser Notiz",

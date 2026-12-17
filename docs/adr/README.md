@@ -95,7 +95,7 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0005](0005-vektoren-qwen3-mrl-halfvec-reranker.md) | Embeddings mit Qwen3-Embedding-4B, Two-Pass Retrieval (MRL, halfvec), Reranking mit Qwen3-Reranker-4B | Accepted |
 | [0006](0006-schreiben-nacheinander-sperre-je-repository.md) | Schreibvorgänge nacheinander: ein Write Lock je Repository, Dateien atomar ersetzen | Accepted |
 | [0007](0007-indexdienst-ein-schreiber-endpunkte-lesen.md) | Ein Indexdienst schreibt die Suchdatenbanken, die Endpunkte lesen nur | Accepted |
-| [0008](0008-partitionierung-nach-bundle.md) | Suchtabelle partitioniert nach Bundle | Accepted |
+| [0008](0008-partitionierung-nach-bundle.md) | Suchtabelle partitioniert nach Bundle | Superseded by 0071 |
 | [0009](0009-suche-nur-in-lesbaren-bundles.md) | Die Suche bekommt die lesbaren Bundles als Pflichtangabe und filtert vor dem Ranking | Accepted; Punkt 5 superseded by 0017, Punkt 6 by 0022, SQLite by 0030 |
 | [0010](0010-leserkreis-an-der-werkzeuggrenze.md) | Leserkreis an der Werkzeuggrenze: Eingaben, die Wissen bezeichnen, werden vor dem Werkzeug geprüft | Accepted |
 | [0011](0011-anmeldung-beim-idp-agent-im-auftrag.md) | Anmeldung beim IdP des Kunden; ein Agent handelt immer im Auftrag einer Person | Accepted; Punkt 9 superseded by 0017 |
@@ -158,6 +158,9 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0068](0068-okf-header-einzige-wahrheit.md) | Der OKF-Header ist die einzige Wahrheit: eine Datei je Notiz, eine Zeile je Abschnitt, Vertrauen abgeleitet | Accepted |
 | [0069](0069-treffer-einer-suche-mit-einer-abfrage-lesen.md) | Eine Suche liest ihre Treffer, deren Inhaltsverzeichnis und die anderen Enden ihrer Kanten mit je einer Abfrage | Accepted |
 | [0070](0070-planungsgroesse-1-000-000-notizen-gemessen.md) | Planungsgrösse 1 000 000 Notizen, gemessen: der heutige Aufbau trägt sie, mit drei Befunden bei Personen, die sehr viele Bundles lesen dürfen | Accepted |
+| [0071](0071-search-table-partitioned-by-reader-circle.md) | The search table is partitioned by reader circle, not by bundle | Accepted |
+| [0072](0072-narrowed-search-index-first-exact-up-to-a-limit.md) | A search narrowed to folders asks the vector index first, compares one by one up to a limit, and says when it did not; agents may name up to five folders | Accepted |
+| [0073](0073-word-search-reads-the-note-title.md) | The word search reads the title of the note too, at a lower weight than the section's own title | Accepted |
 
 ## Quellen zur Form
 

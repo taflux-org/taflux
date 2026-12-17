@@ -49,6 +49,7 @@ function entry(bundle: string, n: number, section: number): IndexEntry {
     depth: 1,
     bundle: `b/${bundle}`,
     bundle_id: `bnd_${bundle}`,
+    readers: map.readersOf(`b/${bundle}`),
   };
 }
 
@@ -113,9 +114,11 @@ describe("a search reads its candidates with a fixed number of statements", () =
     expect(manyHits!.hits.length).toBe(10);
     expect(fewHits!.hits.length).toBe(4);
     expect(manySql.length).toBe(fewSql.length);
-    // Every statement on docs names bundles (no statement per candidate
-    // searching every partition).
+    // Every statement on docs names bundles (the condition on the rows,
+    // ADR 0009) and reader circles (the partitions to read, ADR 0071): no
+    // statement per candidate searching every partition.
     for (const sql of manySql) expect(sql).toMatch(/bundle_id = ANY/);
+    for (const sql of manySql) expect(sql).toMatch(/readers_key = ANY/);
 
     for (const res of [fewHits!, manyHits!]) {
       // Nothing from the closed bundle, neither as hit nor in the contents.

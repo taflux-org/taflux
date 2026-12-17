@@ -84,7 +84,7 @@ mit Stand je Eintrag).
 | ins Leere | | dangling | | `rel.dangling` |
 | eingehend | | incoming | inward | `rel.incoming`, `rel.inward` «Eingehende Erwähnungen» |
 | Erwähnungen | Verweise | Mentions | links, `referrers` | `rel.mentions`; Code `resolve_referrers`, `move-references` |
-| Ähnlich (Index) | ähnlich nach Bedeutung | Similar | `similar` | `rel.similar`, `list.similar` |
+| Ähnlich (Index) | ähnlich nach Bedeutung | Similar | `similar` | `rel.similar` |
 | Zusammenhang | | Related | `note_context` | `rel.title`; `rb.context` «Ganzer Zusammenhang» |
 | widerspricht | Widerspruch | contradiction | `contradiction` | Rolle; Kantenname `widerspricht`; `VALUE_LABEL` in allen vier Sprachen (I-10) |
 | ausnahme_von | Ausnahme | exception | `exception` | Entsteht nur beim Auflösen (ADR 0018, 0047, 0050) |
@@ -183,8 +183,8 @@ mit Stand je Eintrag).
 | Deutsch | Alternative (deutsch)          | Englisch | Englisch (Alternative) | Beschreibung / Verweise / ADR |
 | --- |--------------------------------| --- | --- | --- |
 | Suche | Suchen                         | Search | `find_sections` (Editor), `search_knowledge` (Agent) | ADR 0040: Suche im Editor ist keine Auslieferung |
-| Suche nach Bedeutung | Vektorsuche, semantische Suche | Search by meaning | `find-sections-meaning`, `semantic` | `list.searchingMeaning`; ADR 0040, 0041 |
-| Wortsuche | Volltext                       | Full-text search | FTS, `pg_search` | `.env` `TAFLUX_FTS_*`; ADR 0004 |
+| Suche nach Bedeutung | Bedeutungssuche, Vektorsuche, semantische Suche | Search by meaning | `find-sections-meaning`, `semantic` | `list.searchingMeaning`; Block der Ergebnisliste «Bedeutungssuche» `list.similarHeading`; ADR 0040, 0041 |
+| Wortsuche | Volltext                       | Word search, Full-text search | FTS, `pg_search` | `.env` `TAFLUX_FTS_*`; Block der Ergebnisliste «Wortsuche» `list.wordsHeading`; ADR 0004 |
 | Treffer |                                | Match / Hit | `hit`, `QueryHit` | `list.count`, `hit.region` |
 | Filter | Eingrenzen                     | Filter / Narrow down | `filter` | `sug.filters`, `panel.narrow` |
 | Ausdruck / Auswahl |                                | Expressions / Pickers | advanced / simple | `mode.toAdvanced` |

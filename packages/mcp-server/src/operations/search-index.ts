@@ -51,8 +51,31 @@ export async function searchKnowledgeOp(
   limit: number,
   /** What the asking principal may read (`readableBundlesFor`). */
   bundles: ReadableBundles,
+  /**
+   * Only these folders (`folders` of `search_knowledge`, ADR 0072), and
+   * whether to compare every section in them (`thorough`).
+   */
+  narrow: { folders?: readonly string[]; thorough?: boolean } = {},
 ): Promise<QueryResult> {
-  return index.query(query, { bundles, mode, limit });
+  return index.query(query, {
+    bundles,
+    mode,
+    limit,
+    ...(narrow.folders ? { paths: folderPrefixes(narrow.folders) } : {}),
+    ...(narrow.thorough ? { thorough: true } : {}),
+  });
+}
+
+/**
+ * The folders an agent named, as path prefixes for the index: without
+ * leading or trailing slashes, each followed by one `/`, so `brand` does
+ * not take in `brandschutz/`. Duplicates dropped. A folder that does not
+ * exist or that the person may not read simply finds nothing: the index
+ * keeps to the readable bundles first, and the answer looks the same in
+ * both cases, so it says nothing about a folder she may not read.
+ */
+export function folderPrefixes(folders: readonly string[]): string[] {
+  return [...new Set(folders.map((f) => `${f.trim().replace(/^\/+|\/+$/g, "")}/`))];
 }
 
 /**
@@ -140,6 +163,16 @@ export interface VectorTuning {
   /** TAFLUX_VECTOR_OVERSAMPLE: coarse candidates per wanted one. */
   oversample?: number;
   /**
+   * TAFLUX_VECTOR_MAX_SCAN_TUPLES: how many sections the vector index reads
+   * at most in a search narrowed to some sections or folders (ADR 0072).
+   */
+  maxScanTuples?: number;
+  /**
+   * TAFLUX_VECTOR_EXACT_LIMIT: up to how many sections a narrowed search
+   * compares one by one when the index found too few (ADR 0072).
+   */
+  exactLimit?: number;
+  /**
    * TAFLUX_FTS_STOPWORDS, TAFLUX_FTS_STEMMER, TAFLUX_FTS_EXTRA_STOPWORDS:
    * how the word search splits words (FtsSettings). Every index of one
    * deployment must get the same, or the endpoints refuse the indexer's
@@ -164,6 +197,14 @@ export function configuredVectorTuning(
   const over = env["TAFLUX_VECTOR_OVERSAMPLE"];
   if (over !== undefined && over !== "") {
     out.oversample = positiveInt(over, "TAFLUX_VECTOR_OVERSAMPLE");
+  }
+  const scan = env["TAFLUX_VECTOR_MAX_SCAN_TUPLES"];
+  if (scan !== undefined && scan !== "") {
+    out.maxScanTuples = positiveInt(scan, "TAFLUX_VECTOR_MAX_SCAN_TUPLES");
+  }
+  const exact = env["TAFLUX_VECTOR_EXACT_LIMIT"];
+  if (exact !== undefined && exact !== "") {
+    out.exactLimit = positiveInt(exact, "TAFLUX_VECTOR_EXACT_LIMIT");
   }
   const fts = configuredFts(env);
   if (fts) out.fts = fts;

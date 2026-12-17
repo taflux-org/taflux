@@ -140,6 +140,7 @@ function contract(name: string, make: () => IndexPort | Promise<IndexPort>) {
           body,
           bundle: `bundles/${bundle}`,
           bundle_id: `bnd_${bundle}`,
+          readers: bundle === "open" ? ["everyone"] : ["curators"],
         });
       // The curated sections match the request word for word, the open ones
       // only partly: unfiltered, the curated ones would take every place.

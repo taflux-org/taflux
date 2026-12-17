@@ -2,6 +2,7 @@ export {
   PostgresVecIndex,
   IndexNotReadyError,
   sectionEmbeddingInput,
+  readersKeyOf,
   EMBEDDING_PREP_VERSION,
   type PostgresVecIndexOptions,
   type NoteRows,
