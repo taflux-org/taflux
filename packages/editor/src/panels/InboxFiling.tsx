@@ -247,6 +247,7 @@ export function InboxFiling(props: InboxFilingProps): JSX.Element {
       labelledBy={titleId}
       wide
     >
+      {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread. */}
       <div className="dialog inbox-filing" aria-labelledby={titleId} {...panel}>
         <div className="if-head">
           <div className="dialog-title" id={titleId}>

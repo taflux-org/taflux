@@ -1749,6 +1749,8 @@ function RestingSection(props: {
           )}
         </div>
       )}
+      {/* biome-ignore lint/a11y/useKeyWithClickEvents: a click into the text takes the section into work at that place; the keyboard does the same through «Edit» and the pen, which are buttons. */}
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: a click into the text takes the section into work at that place; the keyboard does the same through «Edit» and the pen, which are buttons. */}
       <div
         ref={text}
         className="resting-text"
@@ -2159,7 +2161,10 @@ function EdgeLine(props: {
   // ran together («gilt mit Ausnahme von Stand»).
   const [open, close] = t("sec.edgeQuoted", { title: "\u0001" }).split("\u0001");
   return (
-    <span className="edgeline" aria-label={t("sec.edgesLabel")}>
+    <span className="edgeline">
+      {/* Read before the edges, not shown: an `aria-label` on a span is
+          not read out. */}
+      <span className="sr-only">{t("sec.edgesLabel")} </span>
       {props.lead ? " · " : ""}
       {shown.map((e, i) => (
         <span key={`${e.dir}${e.type}${e.id}`}>
@@ -2615,8 +2620,11 @@ function SectionWork(props: {
     <section className="nsec focus" id={`sec-card-${section.id}`} ref={cardRef}>
       {props.trail && props.trail.length > 1 && (
         // Where this section sits: «Reisen › Bahn ›» above «Lange Strecken».
-        <div className="crumbs" aria-label={t("sec.trail")}>
-          {props.trail.join(" › ")} ›
+        <div className="crumbs">
+          {/* Read before the trail, not shown: an `aria-label` on a div is
+              not read out. */}
+          <span className="sr-only">{t("sec.trail")} </span>
+          <span className="crumbs-path">{props.trail.join(" › ")} ›</span>
         </div>
       )}
       <div className="shead">
@@ -2788,6 +2796,7 @@ function SectionWork(props: {
       <div className="act" ref={actBar}>
         {renderPrimaryActions()}
         {confirmDelete ? (
+          // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread.
           <span
             className="inline-confirm"
             aria-label={t("sec.deleteAsk")}

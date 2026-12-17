@@ -1964,7 +1964,9 @@ h1[tabindex="-1"]:focus,
   flex-direction: column;
   gap: 3px;
 }
-.axis > label {
+/* `.axis-label` names a value that is only shown, not a field. */
+.axis > label,
+.axis > .axis-label {
   font-size: 10.5px;
   letter-spacing: 0.04em;
   text-transform: uppercase;

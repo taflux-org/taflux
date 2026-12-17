@@ -59,6 +59,7 @@ export function EdgeSuggestionsWindow(props: {
   for (const i of items) groups.set(i.bundle, [...(groups.get(i.bundle) ?? []), i]);
   return (
     <ActionModal open={props.open} onClose={props.onClose} labelledBy={titleId} wide>
+      {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread. */}
       <div className="dialog suggestions" aria-labelledby={titleId} {...panel}>
         <div className="dialog-title" id={titleId}>
           {t("es.title")}

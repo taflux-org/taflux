@@ -119,6 +119,8 @@ export function TocOverlay(props: TocOverlayProps): JSX.Element {
         <span className="tb-label">{t("toc.button")}</span>
       </button>
       {props.open && (
+        // biome-ignore lint/a11y/noStaticElementInteractions: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread.
+        // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread.
         <div
           {...panel}
           style={placeBelow(button.current)}

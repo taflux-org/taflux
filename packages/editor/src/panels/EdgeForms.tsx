@@ -390,6 +390,7 @@ export function EdgeNoteEditor(props: {
 
   if (asking) {
     return (
+      // biome-ignore lint/a11y/useSemanticElements: a named group of related content, not of form fields; a fieldset would add the browser's form frame and says nothing more to a screen reader.
       <div className="rel-note-edit" role="group" aria-label={t("rel.noteAsk")}>
         <div>{t("rel.noteAsk")}</div>
         <div className="meta">{t("rel.noteAskHint")}</div>
@@ -590,6 +591,7 @@ export function ResolveContradiction(props: {
   }
 
   return (
+    // biome-ignore lint/a11y/useSemanticElements: a named group of related content, not of form fields; a fieldset would add the browser's form frame and says nothing more to a screen reader.
     <div
       className="rel-note-edit rel-resolve"
       role="group"

@@ -128,6 +128,7 @@ export function NewNote(props: NewNoteProps): JSX.Element {
 
   return (
     <ActionModal open={props.open} onClose={close} labelledBy={titleId} wide>
+      {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread. */}
       <div className="dialog new-note" aria-labelledby={titleId} {...panel}>
         <div className="dialog-title" id={titleId}>
           {t("nn.title")}

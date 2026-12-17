@@ -1,18 +1,34 @@
-// Biome replaces ESLint and Prettier (ADR 0091). `pnpm lint` runs `biome ci`.
-//
-// The rules are Biome's recommended ones. A rule is off here for one of two
-// reasons only, and its comment says which:
-// - "not yet": the code does not follow the rule yet, at the number of
-//   places given. It is switched on together with the change of those places.
-// - a reason that holds for this code base, given beside it.
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
-  // Only what git tracks: demo folders, data and private notes stay out.
-  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+
+  // Biome replaces ESLint and Prettier (ADR 0091).
+  // `pnpm lint` runs `biome ci`.
+  //
+  // Rule policy:
+  // - Biome's `recommended` preset is the baseline.
+  // - Every explicitly disabled rule must have a documented reason.
+  // - Temporary rule exceptions ("not yet") must state the number of
+  //   affected locations. Enable the rule as soon as all locations comply.
+  // - Permanent rule exceptions must explain why the rule is unsuitable
+  //   for this codebase.
+  // - Disabled tools and actions must document their rollout status and
+  //   the reason for keeping them disabled.
+  // - Prefer local `biome-ignore` suppressions over global exceptions
+  //   or broad overrides.
+  // - Every `biome-ignore` must explain why the specific violation
+  //   is intentional.
+
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+
   "files": {
-    // JavaScript and TypeScript only. Markdown is knowledge and test data
-    // here (fixtures, demo), not style: a rule or a rewrite there changes
-    // what the tests and the knowledge base read.
+    // Only JavaScript and TypeScript files are in scope.
+    // Markdown files serve as knowledge and test data (e.g. fixtures and
+    // demos), not as source code to be formatted or linted. Rewriting them
+    // could change content consumed by tests or the knowledge base.
     "includes": [
       "**/*.ts",
       "**/*.tsx",
@@ -24,58 +40,73 @@
       "!parked"
     ]
   },
-  // Off until the code base is formatted once in a commit of its own,
-  // listed in .git-blame-ignore-revs (ADR 0091). Switched on now, `biome ci`
-  // would fail on every file that was never formatted.
-  "formatter": { "enabled": false },
-  // Sorting imports would rewrite most files, for the same reason as above.
-  "assist": { "enabled": false },
+
+  // Rollout: not yet enabled.
+  // Enable after formatting the entire codebase in a dedicated commit.
+  // Add that commit to .git-blame-ignore-revs (ADR 0091).
+  // Until then, enabling the formatter would make `biome ci` report
+  // formatting violations in files that have not yet been formatted.
+  "formatter": {
+    "enabled": false
+  },
+
+  // Rollout: not yet enabled.
+  // Import sorting would rewrite many files.
+  // Enable together with the dedicated formatting and cleanup change.
+  // Note: disabling Assist also disables all other Biome assist actions,
+  // not just import sorting.
+  "assist": {
+    "enabled": false
+  },
+
   "linter": {
     "enabled": true,
     "rules": {
       "preset": "recommended",
-      // Not yet: about 70 places. Fixing them changes what people with a
-      // screen reader or a keyboard get, and some change how the editor
-      // looks (a div that becomes a button); that is checked in the browser.
-      // The other rules of the group apply.
-      "a11y": {
-        "useAriaPropsSupportedByRole": "off", // not yet: 37 places
-        "useSemanticElements": "off", // not yet: 21 places
-        "noAutofocus": "off", // not yet: 3 places
-        "noStaticElementInteractions": "off", // not yet: 2 places
-        "useFocusableInteractive": "off", // not yet: 2 places
-        "noLabelWithoutControl": "off", // not yet: 2 places
-        "useKeyWithClickEvents": "off" // not yet: 1 place
-      },
       "correctness": {
-        // An error, not Biome's warning, as with ESLint before: an unused
-        // name is a leftover or a mistake. Names that start with `_` are
-        // meant to be unused and pass.
+        // Treat unused variables as errors, matching the previous ESLint
+        // behavior. Unused names usually indicate leftover or mistaken code.
+        // Names prefixed with `_` are intentionally exempt.
         "noUnusedVariables": "error",
-        // An error: a hook that reads a value it does not list works with an
-        // old one, and the mistake shows only when that value changes.
-        // Where a hook runs on purpose only on some changes (a reload
-        // counter, once per note), a `biome-ignore` at the hook says why.
+
+        // Treat missing or unnecessary hook dependencies as errors.
+        // Incorrect dependencies can cause hooks to use stale values or
+        // trigger unnecessary updates.
+        // When a hook intentionally runs only for specific changes
+        // (e.g. a reload counter or once per note), document the exception
+        // with a local `biome-ignore` comment at the affected hook.
         "useExhaustiveDependencies": "error"
-      },
+      }
     }
   },
+
   "overrides": [
     {
-      // Tests only. These rules guard against a value that may be missing.
-      // In a test a missing value is a failure: `x!.y` and `(x?.y as T).z`
-      // then throw, and the test is red, which is what it should be. The
-      // form the rules ask for (`x?.y`) would carry on with undefined and
-      // could let the test pass.
+      // Test code only.
+      // These exceptions allow tests to fail immediately when their
+      // assumptions about required values or component lifecycles are
+      // violated, instead of enforcing production-code conventions.
       "includes": ["**/test/**", "**/e2e/**"],
       "linter": {
         "rules": {
-          "style": { "noNonNullAssertion": "off" },
+          "style": {
+            // Allow non-null assertions in tests.
+            // Accessing a missing value (e.g. `x!.y`) throws immediately,
+            // making a violated test precondition fail instead of silently
+            // propagating `undefined` through optional chaining.
+            "noNonNullAssertion": "off"
+          },
           "correctness": {
+            // Allow unsafe optional chaining in tests.
+            // Expressions such as `(x?.y as T).z` throw when an expected
+            // value is missing, making the test fail at the point of access.
             "noUnsafeOptionalChaining": "off",
-            // A small component inside a test, built for that test only, is
-            // the usual way to try a hook; the rule is meant for components
-            // made by factories in the product.
+
+            // Allow components and hooks defined inside test functions.
+            // Test-only components are often created locally to exercise
+            // hooks. Their lifecycle is limited to the individual test,
+            // unlike product-code factories that can create new component
+            // identities across renders.
             "noComponentHookFactories": "off"
           }
         }

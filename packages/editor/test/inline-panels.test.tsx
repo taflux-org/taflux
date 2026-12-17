@@ -204,6 +204,7 @@ describe("the hook does not fight the person", () => {
         <button type="button" onClick={() => setOpen(true)}>open</button>
         <input aria-label="elsewhere" />
         {open && (
+          // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread.
           <div aria-label="box" {...panel}>
             <input aria-label="inside" />
             <button type="button" onClick={() => setOpen(false)}>done</button>
@@ -248,6 +249,7 @@ describe("the hook does not fight the person", () => {
         </button>
         <input aria-label="elsewhere" />
         {shown && (
+          // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread.
           <div aria-label="box" {...panel}>
             <input aria-label="inside" />
             <button

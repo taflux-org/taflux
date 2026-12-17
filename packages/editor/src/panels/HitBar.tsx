@@ -43,9 +43,8 @@ export function HitBar(props: HitBarProps): JSX.Element {
   const { t } = useI18n();
   const alt = altKey();
   return (
-    <div
+    <section
       className={`hitbar${props.compact ? " inbar" : ""}`}
-      role="region"
       aria-label={t("hit.region")}
     >
       <span className="hitpos" aria-live="polite">
@@ -92,6 +91,6 @@ export function HitBar(props: HitBarProps): JSX.Element {
       >
         <Icon name="x" size={13} />
       </button>
-    </div>
+    </section>
   );
 }

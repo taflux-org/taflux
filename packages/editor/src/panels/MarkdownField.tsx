@@ -405,6 +405,7 @@ export function MarkdownField(props: MarkdownFieldProps): JSX.Element {
       )}
 
       {pending !== null && (
+        // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread.
         <div
           className="heading-dialog"
           aria-labelledby={headingTitleId}

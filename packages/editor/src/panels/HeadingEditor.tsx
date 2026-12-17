@@ -157,6 +157,7 @@ export function HeadingEditor(props: HeadingEditorProps): JSX.Element {
     <>
       {opener}
       <ActionModal open={open} onClose={close} labelledBy={titleId}>
+        {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread. */}
         <div
           className="dialog heading-editor"
           aria-labelledby={titleId}
