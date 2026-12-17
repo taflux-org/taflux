@@ -2,7 +2,7 @@ import { defineConfig } from "vitest/config";
 
 /**
  * The test searches (`pnpm --filter @taflux/mcp-server test:search-quality`;
- * docs/entwurf/demo-ausbau.md#tfx-2e9b7f0, point 6). Not part of
+ * docs/graveyard/entwurf/demo-ausbau.md#tfx-2e9b7f0, point 6). Not part of
  * `pnpm test`: it builds the large demo and reads it with the real models
  * on this machine, which takes minutes and needs both models running.
  *

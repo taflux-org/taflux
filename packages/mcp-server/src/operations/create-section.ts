@@ -87,7 +87,7 @@ export async function proposeStaleness(
   /**
    * Whether the edge «supersedes» from the new section to this candidate
    * could be set (relation-guards.ts, D1 and D2;
-   * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-4062a47, D3): naming
+   * docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-4062a47, D3): naming
    * the most similar section in any readable bundle would invite an edge
    * the next call refuses.
    */

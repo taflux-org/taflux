@@ -52,7 +52,7 @@ export interface Config {
   /**
    * TAFLUX_STATE_DIR: set, this is the endpoint of a filtering space
    * without the folder of the knowledge base (Schritt 11;
-   * docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-68df271). Needs `inboxDir`.
+   * docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-68df271). Needs `inboxDir`.
    */
   stateDir?: string;
   author: GitAuthor;
@@ -110,7 +110,7 @@ export interface Config {
   inboxFetchToken?: string;
   /**
    * Sign-in by Dev-Login (`TAFLUX_DEV_LOGIN=1`), only over HTTP. Absent: no
-   * sign-in, the actor asks (docs/entwurf/anmeldung.md#tfx-1865a61).
+   * sign-in, the actor asks (docs/graveyard/entwurf/anmeldung.md#tfx-1865a61).
    */
   devLogin?: DevLoginConfig;
   /**
@@ -131,7 +131,7 @@ export interface Config {
   agentTokens?: AgentTokenConfig;
   /**
    * Where an MCP app gets a token for this agent endpoint (RFC 9728;
-   * docs/entwurf/anmeldung.md, Block 6): `TAFLUX_PUBLIC_URL` and
+   * docs/graveyard/entwurf/anmeldung.md, Block 6): `TAFLUX_PUBLIC_URL` and
    * `TAFLUX_AUTH_SERVERS`. Absent: the 401 names no sign-in server.
    */
   protectedResource?: ProtectedResource;
@@ -155,7 +155,7 @@ function groupsMaxAge(raw: string): { groupsMaxAgeMs?: number } {
   return { groupsMaxAgeMs: s * 1000 };
 }
 
-/** The sign-in the environment asks for (docs/entwurf/anmeldung.md#tfx-1865a61). */
+/** The sign-in the environment asks for (docs/graveyard/entwurf/anmeldung.md#tfx-1865a61). */
 export type SignInConfig =
   | { kind: "single"; person: Person }
   | ({ kind: "dev" } & DevLoginConfig)
@@ -259,7 +259,7 @@ export function readSignIn(env: NodeJS.ProcessEnv, actor: Actor = "human"): Sign
       trustedOrigins: list("TAFLUX_TRUSTED_ORIGINS"),
       secret,
       // The sign-in data never goes into the knowledge repository (git) nor
-      // into a trust space's database (docs/entwurf/anmeldung.md#tfx-a635a63).
+      // into a trust space's database (docs/graveyard/entwurf/anmeldung.md#tfx-a635a63).
       database: { kind: "postgres", url: dbUrl },
     };
   }
@@ -802,7 +802,7 @@ async function main(): Promise<void> {
   }
   // stdio runs in single-person mode, or as a write-only endpoint without a
   // person (assertKnownPerson; ADR 0051;
-  // docs/entwurf/anmeldung.md#tfx-b0a0562, decision 3).
+  // docs/graveyard/entwurf/anmeldung.md#tfx-b0a0562, decision 3).
   const single = config.singlePerson;
   const server = buildServer({
     ...config,

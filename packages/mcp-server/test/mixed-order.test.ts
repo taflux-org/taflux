@@ -4,7 +4,7 @@ import { DEFAULT_MEANING_LAYOUT, mixedOrder } from "../src/operations/find-secti
 import { meaningLayout } from "../src/operations/search-index.js";
 
 /**
- * The editor's mixed list (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4,
+ * The editor's mixed list (docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4,
  * §8.3c), on hand-made arms.
  */
 

@@ -9,7 +9,7 @@ import { groupsFromClaims } from "./claims.js";
 
 /**
  * Sign-in at the customer's identity provider over OpenID Connect (OIDC),
- * for the editor (ADR 0011, point 1; docs/entwurf/anmeldung.md, Block 5).
+ * for the editor (ADR 0011, point 1; docs/graveyard/entwurf/anmeldung.md, Block 5).
  *
  * WHO reads WHAT, WHEN and WHERE:
  *  - The person clicks «Sign in» in the editor. The editor backend sends
@@ -20,9 +20,9 @@ import { groupsFromClaims } from "./claims.js";
  *    person's id (`sub`), name and groups from it.
  *  - It writes the person, her tokens and a session into the sign-in
  *    database (`taflux_auth` in PostgreSQL, outside the knowledge
- *    repository and outside every trust space's database; docs/entwurf/anmeldung.md
+ *    repository and outside every trust space's database; docs/graveyard/entwurf/anmeldung.md
  *    §5), and sets a session cookie. There is no SQLite stand-in
- *    (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69, Entscheid 4).
+ *    (docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69, Entscheid 4).
  *  - On every request the editor backend reads the session from that
  *    database. Every 10 minutes (ADR 0011, point 6) it asks the IdP again
  *    with the refresh token and takes the groups from the new ID token. If

@@ -114,7 +114,7 @@ describe("settings for someone who is no admin", () => {
     await waitFor(() => expect(button("+ Neues Bundle").disabled).toBe(true));
     expect(button("+ Neues Bundle").title).toBe(ADMIN_ONLY);
     // The menu «…» shows only what the person may do at that row
-    // (docs/entwurf/ordner-verwalten.md#tfx-5944f4d): here nothing.
+    // (docs/graveyard/entwurf/ordner-verwalten.md#tfx-5944f4d): here nothing.
     expect(screen.queryByRole("button", { name: "Aktionen für «brandschutz»" })).toBeNull();
   });
 

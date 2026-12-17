@@ -7,7 +7,7 @@ import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
 import { connectAs, copyKgiRepo, KGI_ALL } from "./helpers.js";
 
 /**
- * Who confirms an edge (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-cb5d03b,
+ * Who confirms an edge (docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-cb5d03b,
  * Teil C): a person who reads both ends and may confirm
  * where the edge is stored. Confirming a rule in `brandschutz` must not
  * write into Projekt B's files, which the person cannot read, nor read the

@@ -4,7 +4,7 @@
 [ADR 0070](../adr/0070-planungsgroesse-1-000-000-notizen-gemessen.md),
 «Befund 1: Die beiden Ranglisten einer Suche über viele Partitions», und
 auf den Micro-Benchmark in
-[`mikro-benchmarks-datenbank.md`](mikro-benchmarks-datenbank.md#tfx-3b9e2d4).
+[`../graveyard/entwurf/mikro-benchmarks-datenbank.md`](../graveyard/entwurf/mikro-benchmarks-datenbank.md#tfx-3b9e2d4).
 Nichts gebaut. Die Fragen am Ende sind entschieden. Die Entscheide kommen danach in einen ADR, der
 [ADR 0008](../adr/0008-partitionierung-nach-bundle.md) ablösen würde.*
 
@@ -20,7 +20,7 @@ BM25-Index (Volltextsuche) und einen HNSW-Index (Vector Search). Wer
 Suche (ADR 0070).
 
 Der Micro-Benchmark (Ergebnis in
-[`mikro-benchmarks-datenbank.md`](mikro-benchmarks-datenbank.md#tfx-3b9e2d4))
+[`../graveyard/entwurf/mikro-benchmarks-datenbank.md`](../graveyard/entwurf/mikro-benchmarks-datenbank.md#tfx-3b9e2d4))
 zeigt:
 
 - Eine Suche kostet nach der Zahl der Partitions, die sie **fragt**, nicht

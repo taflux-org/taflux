@@ -1,5 +1,5 @@
 /**
- * Demo «Ingenieurbüro» (docs/entwurf/demo-ingenieurbuero.md): Keller Graf
+ * Demo «Ingenieurbüro» (docs/graveyard/entwurf/demo-ingenieurbuero.md): Keller Graf
  * Ingenieure AG, ten persons (and Max Mustermann, who has a role only in
  * the large size), eight groups, seventeen bundles. A second
  * scenario beside the original demo (fixture.ts), played by the same
@@ -61,7 +61,7 @@ export const KGI_PEOPLE: Scenario["people"] = {
   "thomas.wyss": { name: "Thomas Wyss", groups: ["sicherheit", "projekt-d"] },
   "petra.schmid": { name: "Petra Schmid", groups: ["administration"] },
   // Has a role only in the large size (bundle `fachwissen`); here, as in
-  // the Dev-Login list, a person without a group (docs/entwurf/demo-ausbau.md#tfx-18da7e3).
+  // the Dev-Login list, a person without a group (docs/graveyard/entwurf/demo-ausbau.md#tfx-18da7e3).
   "demo-user-max-mustermann": { name: "Max Mustermann", groups: [] },
 };
 
@@ -889,7 +889,7 @@ export const KGI_STEPS: Step[] = [
     note: "Zu- und Abluft übereck statt gegenüber.",
   },
   // By a person: across bundles an exception names who
-  // asked and approved (ADR 0047, docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7,
+  // asked and approved (ADR 0047, docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7,
   // Entscheid 7). Thomas Wyss maintains and confirms in brandschutz
   // (sicherheit) and in Projekt D (projekt-d).
   {

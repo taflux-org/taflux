@@ -3,7 +3,7 @@
 ## Status
 
 Accepted, 2026-11-23. Ändert die Zusage aus
-[`entwurf/cloud-endpunkt-und-verzeichnis.md`](../entwurf/cloud-endpunkt-und-verzeichnis.md) §1.3, Punkt 3 («der Durchgang
+[`entwurf/cloud-endpunkt-und-verzeichnis.md`](../graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md) §1.3, Punkt 3 («der Durchgang
 läuft, bevor das Schreiben antwortet») für den Indexdienst im eigenen
 Prozess (`TAFLUX_INDEXER=inprocess`) und im Testprozess. Über HTTP ändert
 sich nichts.

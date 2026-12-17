@@ -1,7 +1,7 @@
 /**
  * The bundle `fachwissen` of the large demo: articles of the German
  * Wikipedia, written by one person in one commit
- * (docs/entwurf/demo-ausbau.md#tfx-18da7e3).
+ * (docs/graveyard/entwurf/demo-ausbau.md#tfx-18da7e3).
  *
  * WHO writes the texts: `scripts/fachwissen-holen.mjs`, run once by a
  * person; the files lie in `packages/mcp-server/demo/fachwissen/` and are
@@ -220,7 +220,7 @@ async function composeChecked(
  *
  * Why not the tools: through them each section would be a commit of its
  * own, and each confirmation searches every note for edges pointing at it
- * (docs/entwurf/demo-ausbau.md#tfx-ae346ec, «Bauzeit»); with some 10 000
+ * (docs/graveyard/entwurf/demo-ausbau.md#tfx-ae346ec, «Bauzeit»); with some 10 000
  * sections that is hours. So the same building blocks run here in memory,
  * per file:
  *

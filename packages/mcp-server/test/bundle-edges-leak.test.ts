@@ -8,7 +8,7 @@ import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
 import { connectAs, copyKgiRepo, KGI_ALL } from "./helpers.js";
 
 /**
- * Moving and superseding a note across bundles (docs/entwurf/kanten-ueber-bundle-grenzen.md,
+ * Moving and superseding a note across bundles (docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md,
  * Teil A #tfx-db682d2 and Teil B #tfx-a031d5c).
  *
  * Set up per test: a note `grundlagen/querbezug.md` (everyone reads it, the

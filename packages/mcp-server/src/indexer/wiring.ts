@@ -22,7 +22,7 @@ import { POLL_EVERY_MS } from "./service.js";
 
 /**
  * How an endpoint reaches its index
- * (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69, Entscheide 4 and 20).
+ * (docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69, Entscheide 4 and 20).
  * Exactly
  * one of three ways; anything else refuses to start:
  *

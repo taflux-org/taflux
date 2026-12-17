@@ -30,7 +30,7 @@ import { humanOk, noteDoc, sec } from "./helpers.js";
 /**
  * An edge is a proposal until a person decides it, and a person's
  * confirmation holds for exactly the two texts she saw (ADR 0048,
- * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-421d5af): the block
+ * docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-421d5af): the block
  * `confirmation`, the rejected edges kept at the owner, their form and who
  * may write them (commit gate), the export, and what a confirmation of a
  * section settles on the way.

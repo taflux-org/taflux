@@ -24,7 +24,7 @@ der man sieht:
 - dass verschiedene Personen verschiedene Bundles finden,
 - wie Leserkreise und Kanten über Bundle-Grenzen zusammenspielen,
 - wie ein Agent im Auftrag einer Person arbeitet
-  ([`graveyard/entwurf/agent-im-auftrag.md`](../graveyard/entwurf/agent-im-auftrag.md)),
+  ([`graveyard/entwurf/agent-im-auftrag.md`](agent-im-auftrag.md)),
 - und was taflux anzeigt, wenn eine Kante in ein Bundle führt, das jemand
   nicht lesen darf.
 
@@ -155,7 +155,7 @@ Jedes Szenario wird ein Browser-Test oder ein Test gegen den echten Server.
    - **Kanten:** Bei «Lüftung» in Projekt C sieht sie: «1 weitere Kante
      (gilt_nur_mit) führt in ein Bundle, das du nicht lesen darfst.» Ziel,
      Titel und Notiz bleiben verborgen. Dass es dort etwas gibt, gilt im
-     Bedrohungsmodell nicht als Leck ([`entwurf/meilenstein-5.md`](meilenstein-5.md) §2).
+     Bedrohungsmodell nicht als Leck ([`entwurf/meilenstein-5.md`](../../entwurf/meilenstein-5.md) §2).
    - **Reto Brunner** (in `projekt-c` und `projekt-d`) sieht die Kante
      vollständig.
 5. **Agent im Auftrag.** Nina Frei lässt einen Agenten in Claude Desktop
@@ -163,7 +163,7 @@ Jedes Szenario wird ein Browser-Test oder ein Test gegen den echten Server.
    was Nina lesen darf, und legt die Notiz in Projekt E ab. Autorin in git
    ist Nina, mit Vermerk `Taflux-Actor: agent`. Die Notiz ist nicht
    bestätigt, bis Nina oder Fabian Roth sie im Editor bestätigt
-   ([`graveyard/entwurf/agent-im-auftrag.md`](../graveyard/entwurf/agent-im-auftrag.md) §4).
+   ([`graveyard/entwurf/agent-im-auftrag.md`](agent-im-auftrag.md) §4).
 6. **Brandschutz: alle lesen, wenige bestätigen.** Sandra Huber schlägt
    eine Änderung an einer Brandschutzregel vor. Bestätigen kann sie nicht;
    Thomas Wyss oder die Geschäftsleitung bestätigt (§8, Entscheid 3).
@@ -188,7 +188,7 @@ stehen beim jeweiligen Entscheid.*
    bleibt, weil viele Tests auf ihr aufbauen (Pflichtfall 12:
    `taflux demo init` erzeugt byte-genau `docs/example-repo/`). Ein
    Ersatz wäre ein eigener Schritt mit Vergleich Alt gegen Neu
-   ([`arbeitsweise.md`, «Daten ersetzen heisst vergleichen»](../arbeitsweise.md#tfx-dd2025c)).
+   ([`arbeitsweise.md`, «Daten ersetzen heisst vergleichen»](../../arbeitsweise.md#tfx-dd2025c)).
 2. **Hinweis auf ein nicht lesbares Include** (Szenario 4): in der Antwort
    der Suche (ein Feld mit den nicht lesbaren eingeschlossenen Bundles,
    nur Name und Pfad) und in der Ansicht des Bundles im Editor. In den
@@ -220,10 +220,10 @@ stehen beim jeweiligen Entscheid.*
 
 **Gebaut:** `taflux demo init <Ordner> --scenario ingenieurbuero` (auch
 `--szenario`), kurz `pnpm demo:ingenieurbuero` → Ordner
-`demo-ingenieurbuero/`. Beschreibung: `packages/mcp-server/src/demo/fixture-ingenieurbuero.ts`;
+`demo-ingenieurbuero/`. Beschreibung: `../../../packages/mcp-server/src/demo/fixture-ingenieurbuero.ts`;
 derselbe Generator wie die alte Demo (die alte bleibt byte-gleich, Test
 `okf-native.test.ts`). Tests der Szenarien:
-`packages/mcp-server/test/demo-ingenieurbuero.test.ts`.
+`../../../packages/mcp-server/test/demo-ingenieurbuero.test.ts`.
 
 | Szenario (§7) | Stand |
 | --- | --- |
@@ -262,7 +262,7 @@ Darum wartet eine neue Notiz im Eingang ihres Ziel-Bundles
 (`<Bundle>/inbox/`), lesbar nur für dessen Leser. Der allgemeine Eingang
 nimmt nur noch Importe und Notizen in Quarantäne ohne Ziel auf und ist
 nur für `administration` und `geschaeftsleitung` lesbar. Bauplan und
-Regeln: [`graveyard/entwurf/eingang-je-bundle.md`](../graveyard/entwurf/eingang-je-bundle.md).
+Regeln: [`graveyard/entwurf/eingang-je-bundle.md`](eingang-je-bundle.md).
 
 
 <a id="tfx-1c529ea"></a>
@@ -290,5 +290,5 @@ Szenarien 1–8 oben gelten mit diesen Namen:
 Die Szenarien 9–18 stehen in
 [demo-ausbau.md](demo-ausbau.md#tfx-32cb2c1), die Abweichungen beim Bau
 in [demo-ausbau.md](demo-ausbau.md#tfx-ae346ec). Wie man die Demo mit
-Dev-Login, Keycloak oder Rauthy startet: `docker/auth/README.md`,
+Dev-Login, Keycloak oder Rauthy startet: `../../../docker/auth/README.md`,
 «Vorführung «Ingenieurbüro» (Block 7)».

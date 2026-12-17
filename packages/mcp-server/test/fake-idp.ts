@@ -5,7 +5,7 @@ import express from "express";
 import { exportJWK, generateKeyPair, type JWK, SignJWT } from "jose";
 
 /**
- * A minimal OpenID Connect provider for tests (docs/entwurf/anmeldung.md, Block 5):
+ * A minimal OpenID Connect provider for tests (docs/graveyard/entwurf/anmeldung.md, Block 5):
  * discovery, authorization (signs in whoever the test names, no form),
  * token (code and refresh), userinfo, JWKS, and an end_session_endpoint
  * (only named; the browser would go there). RS256 ID tokens with a `groups`

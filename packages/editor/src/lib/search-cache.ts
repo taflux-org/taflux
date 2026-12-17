@@ -2,7 +2,7 @@ import type { Adapter } from "./adapter.js";
 
 /**
  * Answers of the search by meaning, kept so that a search sent again shows
- * at once (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-2585362).
+ * at once (docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md#tfx-2585362).
  *
  * Where: in the memory of this browser tab only, one store per connection
  * (adapter); never in `localStorage` or `sessionStorage`, because a search

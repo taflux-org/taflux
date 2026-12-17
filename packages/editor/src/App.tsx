@@ -225,7 +225,7 @@ function Shell(props: {
    * The text the result list answers: set by Enter («Search now»), and by
    * every change of the text that is not typing (Back, a removed filter, a
    * cleared search). Typing alone leaves the list as it is
-   * (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-341cf45).
+   * (docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md#tfx-341cf45).
    */
   const [listQ, setListQ] = useState(initial.page.q);
   const setQ = useCallback((text: string): void => {
@@ -441,7 +441,7 @@ function Shell(props: {
   //
   // The list answers the text sent, ranked by meaning; the search panel
   // shows the literal hits of the text typed, at every key stroke
-  // (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-d8e30c2).
+  // (docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md#tfx-d8e30c2).
   const found = useFoundRows(adapter, {
     view: ctx,
     parsed: listParsed,
@@ -466,7 +466,7 @@ function Shell(props: {
   });
   const typedRows: Row[] = useMemo(() => typedFound.rows ?? [], [typedFound.rows]);
   const allRows: Row[] = useMemo(() => found.rows ?? [], [found.rows]);
-  // The mixed list (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4):
+  // The mixed list (docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4):
   // the first view, then on request all; hits by words, then by meaning.
   // A new answer shows its first view again.
   const [showAllMixed, setShowAllMixed] = useState(false);
@@ -1316,7 +1316,7 @@ function Shell(props: {
 
   // Enter always searches, even with one hit; a hit opens by choosing it in
   // the search panel (↓ then Enter) or in the list
-  // (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-341cf45).
+  // (docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md#tfx-341cf45).
 
   /**
    * §4.3: which hit the bar stands on. It starts at the section opened and

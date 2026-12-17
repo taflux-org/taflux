@@ -479,7 +479,7 @@ export async function resolveContradictionOp(
       // it lapses when either text changes, as one asked for. Without a
       // person (neither signed in nor single-person mode, ADR 0016) there
       // is nobody to name: refused (fail-closed), with the way to a
-      // person (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7).
+      // person (docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7).
       // Within a
       // bundle nothing changes (ADR 0018).
       // Within a bundle too (ADR 0048, point 4): without a block such an

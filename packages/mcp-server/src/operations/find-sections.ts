@@ -161,7 +161,7 @@ export interface FindResult {
   /** The rows are ranked by meaning (`ranking: "meaning"` was given). */
   ranked_by_meaning?: true;
   /**
-   * The mixed list (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4):
+   * The mixed list (docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4):
    * `meaning_rows` names the rows of this page that came by meaning only
    * (`file#id`); the others came by words. The first `compact` rows of the
    * whole list are the first view (block 1, then block 2); after them the

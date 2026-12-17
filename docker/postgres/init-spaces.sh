@@ -16,7 +16,7 @@
 # `shared_preload_libraries = pg_search` (compose.yaml, service postgres).
 #
 # Which databases this server holds is set by TAFLUX_PG_DATABASES
-# (default: both; docs/entwurf/cloud-endpunkt-und-verzeichnis.md,
+# (default: both; docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md,
 # Schritt 13). In compose.yaml the service postgres holds only
 # taflux_closed (network inside) and postgres-cloud only taflux_cloud
 # (network dmz). With both on one server (the default), one PostgreSQL

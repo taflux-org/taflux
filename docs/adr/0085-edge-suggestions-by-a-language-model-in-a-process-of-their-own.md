@@ -139,7 +139,7 @@ draussen, für keinen der Dienste»).
 
 ## References
 
-- [`entwurf/kantenvorschlaege-durch-ki.md`](../entwurf/kantenvorschlaege-durch-ki.md)
+- [`entwurf/kantenvorschlaege-durch-ki.md`](../graveyard/entwurf/kantenvorschlaege-durch-ki.md)
 - [ADR 0048](0048-kante-oeffnet-keinen-abschnitt-vorschlag-urteil-an-texte-gebunden.md)
 - `packages/mcp-server/src/suggester/`, `packages/mcp-server/src/bin/suggester.ts`,
   `packages/knowledge-store/src/edge-suggestion-policy.ts`,

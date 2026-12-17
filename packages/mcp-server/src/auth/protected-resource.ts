@@ -5,7 +5,7 @@ import type { Request, Response } from "express";
 /**
  * How an MCP app finds out where to sign in (RFC 9728, OAuth 2.0 Protected
  * Resource Metadata; MCP specification, «Authorization»). Part of Block 6
- * that holds for both ways of getting tokens (docs/entwurf/anmeldung.md, Block 4):
+ * that holds for both ways of getting tokens (docs/graveyard/entwurf/anmeldung.md, Block 4):
  * only the address of the sign-in server differs — the customer's IdP
  * (Keycloak, Rauthy) or taflux itself.
  *

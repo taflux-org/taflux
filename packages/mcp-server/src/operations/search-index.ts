@@ -102,7 +102,7 @@ export async function sectionLocator(
 }
 
 // Only the index service writes an index
-// (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69);
+// (docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69);
 // the write paths announce the commit, nothing more (git-adapter
 // `onCommit`).
 
@@ -201,7 +201,7 @@ export function configuredVectorTuning(env: NodeJS.ProcessEnv = process.env): Ve
 
 /**
  * The word search's settings from the environment
- * (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4, §8.3c):
+ * (docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4, §8.3c):
  * comma lists; unset, empty or `none`: every word counts. An unknown
  * language stops the start (normalizeFts).
  */
@@ -318,7 +318,7 @@ export function editorSearchRerank(env: NodeJS.ProcessEnv = process.env): boolea
 
 /**
  * How the editor's mixed list is cut (TAFLUX_MEANING_FETCH, _SHOWN,
- * _MIN_COSINE; docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4).
+ * _MIN_COSINE; docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4).
  * Fail closed: a value that is not a number in range stops the start, so a
  * typo cannot silently show every section by meaning.
  */

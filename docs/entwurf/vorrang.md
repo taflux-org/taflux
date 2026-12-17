@@ -103,7 +103,7 @@ Vorrang, beide werden ausgeliefert. *([ADR 0047](../adr/0047-ausnahme-ueber-bund
 Über Bundle-Grenzen entsteht eine Ausnahme mit Antrag im Bundle der
 Ausnahme und Genehmigung bei den Verantwortlichen der Regel, gebunden an
 den Hash beider Texte; Einzelheiten in
-[`kanten-ueber-bundle-grenzen.md`](kanten-ueber-bundle-grenzen.md#tfx-6c8d63f).)*
+[`../graveyard/entwurf/kanten-ueber-bundle-grenzen.md`](../graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-6c8d63f).)*
 
 **Verbindliche Regeln:** Eine Ausnahme zu einer verbindlichen Regel ist
 erlaubt, aber nur als bestätigte Entscheidung eines Menschen. Ein Agent darf

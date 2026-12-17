@@ -4,7 +4,7 @@ import { AUTH_MD, AUTH_TIMEOUT, type Bundle, connectAs, makeBundle } from "./hel
 
 /**
  * Commits of other processes reach the search through the index service,
- * not through the endpoint (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69).
+ * not through the endpoint (docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69).
  *
  * The index service reads every commit — after a server's own
  * announcement, and

@@ -46,9 +46,9 @@ describe("filling Rauthy with the demo", () => {
     );
     const p = m.plan(people);
     // 8 groups of the small demo and 7 more of the large one: every person
-    // carries both (docs/entwurf/demo-ausbau.md#tfx-b9aaa0d, point 2). Ten
+    // carries both (docs/graveyard/entwurf/demo-ausbau.md#tfx-b9aaa0d, point 2). Ten
     // persons and Max Mustermann with his group `redaktion-fachwissen`, who
-    // writes the articles of the large size (docs/entwurf/demo-ausbau.md#tfx-18da7e3).
+    // writes the articles of the large size (docs/graveyard/entwurf/demo-ausbau.md#tfx-18da7e3).
     expect(p.groups).toHaveLength(15);
     expect(p.users).toHaveLength(11);
     expect(p.users[0]!.email).toBe("andrea.keller@ingenieurbuero.test");
@@ -79,7 +79,7 @@ describe("filling Rauthy with the demo", () => {
   });
 });
 
-// The file for `taflux demo init --ids` (docs/entwurf/demo-ausbau.md#tfx-ae346ec):
+// The file for `taflux demo init --ids` (docs/graveyard/entwurf/demo-ausbau.md#tfx-ae346ec):
 // what the script writes, the demo reads back, one person per line.
 describe("the identifiers Rauthy gave the persons", () => {
   it("are written so that the demo reads them back unchanged", async () => {

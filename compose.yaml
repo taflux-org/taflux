@@ -120,7 +120,7 @@ services:
       # because YAML allows the key `<<` only once per mapping.
       <<: [*search-env, *indexer-client]
       # The search index lives in Postgres (pgvector, pg_search), written
-      # only by the index service (docs/entwurf/cloud-endpunkt-und-verzeichnis.md
+      # only by the index service (docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md
       # §1.3). The editor and the local agent share the database of the most
       # closed space; it is the same index, built from the same tree.
       # Read only: the role taflux_closed may only read this database; the
@@ -682,7 +682,7 @@ networks:
     # boundary runs there, not here.
     #
     # This is the network «inside» of the design (step 13)
-    # (docs/entwurf/cloud-endpunkt-und-verzeichnis.md §2.12). The name stays
+    # (docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md §2.12). The name stays
     # `taflux` so that the add-on files (compose.idp.yaml etc.) keep
     # fitting. Fixed addresses, so that the index service listens only here.
     # A second setup running at the same time (another project name) needs

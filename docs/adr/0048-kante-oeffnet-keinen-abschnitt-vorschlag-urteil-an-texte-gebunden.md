@@ -9,7 +9,7 @@ Setzen bestätigt; wer einen Abschnitt bestätigt, bestätigt dabei nur noch
 Kanten ohne Rolle). Ergänzt [ADR 0018](0018-kante-verfeinert-ausnahme-nur-aus-widerspruch.md)
 und [ADR 0047](0047-ausnahme-ueber-bundle-grenzen-antrag-und-genehmigung.md)
 (Ausnahmen auch innerhalb eines Bundles an die Texte gebunden). Entwurf:
-[`entwurf/kanten-ueber-bundle-grenzen.md`](../entwurf/kanten-ueber-bundle-grenzen.md#tfx-421d5af), §16.
+[`entwurf/kanten-ueber-bundle-grenzen.md`](../graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-421d5af), §16.
 Punkt 4 geändert durch
 [ADR 0050](0050-ausnahme-durch-aufloesen-bei-vier-augen-nur-antrag.md) für
 Ausnahmen zu einer Regel in einem Bundle mit `four_eyes`: Das Auflösen
@@ -187,7 +187,7 @@ Nach ADR 0046 überschnitten sich zwei Werkzeuge: `set_relation` (Rolle
 
 ## References
 
-- [`entwurf/kanten-ueber-bundle-grenzen.md`](../entwurf/kanten-ueber-bundle-grenzen.md#tfx-421d5af), §16;
+- [`entwurf/kanten-ueber-bundle-grenzen.md`](../graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-421d5af), §16;
   ADR 0014, ADR 0018, ADR 0021, ADR 0023, ADR 0036, ADR 0046, ADR 0047.
 - `knowledge-store/src/confirmation.ts`, `knowledge-store/src/approval.ts`,
   `knowledge-store/src/relations.ts`, `mcp-server/src/operations/relations.ts`,

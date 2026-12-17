@@ -179,7 +179,7 @@ describe("§7: window title and focus", () => {
     searchBox().focus();
     fireEvent.change(searchBox(), { target: { value: "kilo" } });
     // The panel shows the hit; the list stays as it was, blurred
-    // (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-341cf45).
+    // (docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md#tfx-341cf45).
     await waitFor(() => expect(document.querySelectorAll("[data-hit]").length).toBe(1));
     expect(document.querySelector(".rlist.waiting")).not.toBeNull();
     expect(document.querySelectorAll(".rrow").length).toBe(before);

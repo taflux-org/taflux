@@ -47,7 +47,7 @@ import { finalizeWrite, loadVocabulary } from "./write-path.js";
 
 /**
  * An exception across bundles with request and approval (ADR 0047;
- * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-d3c7f81, #tfx-344e733,
+ * docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-d3c7f81, #tfx-344e733,
  * #tfx-adbd914):
  *
  *  - `request_exception`: in the project, a person with maintainer and
@@ -126,7 +126,7 @@ function humanOnly(actor: Actor): void {
  * (ADR 0016, `TAFLUX_SINGLE_PERSON_*`; no sign-in there). Without a person
  * the entry would name nobody, and it is exported as a person's review:
  * refused (fail-closed), with the way to a person
- * (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7). An agent
+ * (docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7). An agent
  * endpoint never has one.
  */
 export function exceptionPerson(): string {
@@ -547,7 +547,7 @@ export async function decideExceptionOp(
 }
 
 /**
- * For the OKF export (ADR 0047; docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7):
+ * For the OKF export (ADR 0047; docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7):
  * the exceptions with an approval block in these notes that hold now, as
  * keys `file#section|type|to`. Holds: approved for the current texts of
  * both, and both current. The rule is found by its bundle id; one that is
@@ -615,7 +615,7 @@ export async function holdingConfirmations(
 /**
  * The status of one exception edge `e` of section `sectionId` in `file`,
  * worked out from both files as they are now (E3a,
- * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7, Entscheid 10).
+ * docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7, Entscheid 10).
  * `target_current` is false when the rule cannot be found or is no longer
  * current; its fingerprint then matches no approval (fail-closed).
  */
@@ -670,7 +670,7 @@ export const LAPSED_EXCEPTIONS_MAX = 200;
 
 /**
  * `list_lapsed_exceptions` (E3a,
- * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7, Entscheide 3
+ * docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7, Entscheide 3
  * and 11): the exceptions across bundles, stored in files where the asker
  * holds `confirmer`, that no longer hold — lapsed since a text changed,
  * or rejected. An open request is not listed (Entscheid 3). Built as

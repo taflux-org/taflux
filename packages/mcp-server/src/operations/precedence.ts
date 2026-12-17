@@ -37,7 +37,7 @@ export interface PrecedenceEntry {
    * (`wins: this`); in that bundle the question is open, and there the
    * other side carries `contradicts`.
    *
-   * ADR 0047 (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-331d651): an
+   * ADR 0047 (docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-331d651): an
    * exception across bundles that does not hold is named only at the
    * exception, with `wins: other`: `exception_requested` (asked for, not
    * approved), `exception_lapsed` (approved, but a text changed since),

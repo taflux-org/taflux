@@ -151,7 +151,7 @@ export function registerRelationTools(reg: RegisterTool, ctx: ToolContext): void
     },
   );
 
-  // C4 and C5 (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0): the
+  // C4 and C5 (docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0): the
   // role is
   // `confirmer`, not `maintainer`, and only an open edge is decided.
   reg(

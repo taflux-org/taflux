@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Versuch Block 4 (docs/entwurf/anmeldung.md): Was liefert ein Identity
+// Versuch Block 4 (docs/graveyard/entwurf/anmeldung.md): Was liefert ein Identity
 // Provider (IdP) einer MCP-App, und kann taflux dessen Tokens selbst
 // pruefen? Wegwerf-Werkzeug, kein Produktcode. Nur Node (ab 20), keine
 // Pakete.

@@ -7,7 +7,7 @@ import { pgIndex, pgIndexOn } from "./pg-index.js";
 
 /**
  * The word search's stopwords (Füllwörter) and stemmer
- * (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4, §8.3c).
+ * (docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4, §8.3c).
  * If every word counted, «Wer bezahlt meine Weiterbildung?» would rank
  * «Wer prüft» first because of «wer», and «vom» would match everywhere.
  */

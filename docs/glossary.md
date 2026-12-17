@@ -239,7 +239,7 @@ Wem der Zugriff fehlt, dem wird auch die Auslassung nicht gemeldet. Wie viel ein
 Endpunkt einem Modell sagen darf, steht nicht hier.
 
 Beispiele: die Manifeste der Demo «Ingenieurbüro» (`taflux demo init`;
-Rollen in [`entwurf/demo-ingenieurbuero.md`](entwurf/demo-ingenieurbuero.md) §5).
+Rollen in [`graveyard/entwurf/demo-ingenieurbuero.md`](graveyard/entwurf/demo-ingenieurbuero.md) §5).
 
 Geschrieben wird die Datei von `create_bundle`, die Rollen und `readers` von
 `set_bundle_roles`.

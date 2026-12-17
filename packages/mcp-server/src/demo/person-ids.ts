@@ -1,6 +1,6 @@
 /**
  * The identifiers of the demo's persons at an identity provider
- * (docs/entwurf/demo-ausbau.md#tfx-ae346ec). taflux takes the provider's
+ * (docs/graveyard/entwurf/demo-ausbau.md#tfx-ae346ec). taflux takes the provider's
  * `sub` as the identifier of a signed-in person; Rauthy chooses it at
  * random when it creates the person. A demo built with `human:thomas.wyss`
  * as author would then belong to someone else than the Thomas Wyss who

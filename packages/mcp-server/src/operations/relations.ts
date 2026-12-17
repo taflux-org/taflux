@@ -77,7 +77,7 @@ import { finalizeWrite, loadVocabulary } from "./write-path.js";
  *
  * A typed edge is stored once, at its owning section (`edges`). Changing an
  * edge reopens no section (ADR 0048, point 1;
- * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-421d5af): the edge has a
+ * docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-421d5af): the edge has a
  * state of its own, `set_relation` and `delete_relation` write, and only
  * `settle_relation` judges.
  *
@@ -743,7 +743,7 @@ export async function deleteRelationOp(
 /**
  * `settle_relation`: a person decides an open edge this section owns — a
  * proposal, a confirmation that has lapsed, or a wish to remove a
- * confirmed edge (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0;
+ * confirmed edge (docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0;
  * the only judgement on an edge besides resolving a contradiction,
  * ADR 0048, point 2).
  *
@@ -992,7 +992,7 @@ export interface RelationView {
    * An exception across bundles with a request (ADR 0047), at the section
    * that asked: whether it holds now, and with `rejected` the reason given
    * there (E3a,
-   * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7, Entscheid 10).
+   * docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7, Entscheid 10).
    * Absent for an exception without a block (it holds, as before).
    */
   exception?: {

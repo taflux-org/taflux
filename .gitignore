@@ -8,7 +8,7 @@ dist/
 /demo/
 # `pnpm demo:ingenieurbuero` builds the second demo here.
 /demo-ingenieurbuero/
-# `taflux demo init demo-gross --size gross` (docs/entwurf/demo-ausbau.md).
+# `taflux demo init demo-gross --size gross` (docs/graveyard/entwurf/demo-ausbau.md).
 /demo-gross/
 # Compose: Geheimnisse und lokale Sicherungen bleiben draussen.
 /backups/

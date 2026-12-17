@@ -361,7 +361,7 @@ export async function fileNoteOp(
  * The refusal of a move for references it cannot rewrite: their readers
  * could not follow the new place, or the person may not change their file
  * (Teil B). Places the person may not read are counted, never named
- * (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-db682d2, Teil A). One
+ * (docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-db682d2, Teil A). One
  * reason per case, so that each text is fixed and the
  * editor picks it by the reason, not by the wording.
  */
@@ -428,7 +428,7 @@ export async function retargetIncoming(
    * Whether the person of this call may change a referring file
    * (`actingRights`). A file she may not change is never written; its
    * references count as blocked, as where its readers could not follow
-   * (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-a031d5c, Teil B). Until
+   * (docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-a031d5c, Teil B). Until
    * then a move rewrote links in bundles the
    * mover could not even read, and so ended confirmations there.
    */

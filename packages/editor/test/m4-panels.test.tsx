@@ -79,7 +79,7 @@ describe("the bundle tree tells bundlePaths from ordinary folders", () => {
     const { adapter } = treeAdapter();
     render(<BundleTree adapter={adapter} onOpen={() => {}} onMutated={() => {}} onToast={() => {}} reloadKey={0} />);
     // A tree: the top rows first, each row only with its own name
-    // (docs/entwurf/ordner-verwalten.md#tfx-5745077); below a closed row
+    // (docs/graveyard/entwurf/ordner-verwalten.md#tfx-5745077); below a closed row
     // nothing.
     await waitFor(() => screen.getByText("(bundle root)"));
     expect(screen.getByText("internal")).toBeTruthy();
@@ -150,7 +150,7 @@ describe("the bundle tree tells bundlePaths from ordinary folders", () => {
   });
 
   // A folder exists in git only with a file in it
-  // (docs/entwurf/ordner-verwalten.md#tfx-d21e197): a subfolder comes about
+  // (docs/graveyard/entwurf/ordner-verwalten.md#tfx-d21e197): a subfolder comes about
   // by moving notes into it or with a first note, never on its own.
   it("a subfolder comes about only with a note: «Create» stays off until there is one, and nothing is written before", async () => {
     // A maintainer of «guidelines»: the one who may create a subfolder.
@@ -310,7 +310,7 @@ describe("the inbox is not in «Settings → Bundles»", () => {
   // The inbox shows its fill level and hands filing to the window on the
   // start page (inbox-hint.test.tsx, inbox-filing.test.tsx). Here it took
   // room from the folders and was a second way to the same window
-  // (docs/entwurf/ordner-verwalten.md#tfx-3321786): neither its list nor
+  // (docs/graveyard/entwurf/ordner-verwalten.md#tfx-3321786): neither its list nor
   // the folders of the inboxes are here.
   it("asks for no inbox, shows none, and no folder of an inbox", async () => {
     const { adapter, calls } = fakeAdapter((name) =>

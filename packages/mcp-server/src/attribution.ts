@@ -14,7 +14,7 @@ import {
 } from "@taflux/knowledge-store";
 
 /**
- * Who a tool call is attributed to, while it runs (docs/entwurf/anmeldung.md,
+ * Who a tool call is attributed to, while it runs (docs/graveyard/entwurf/anmeldung.md,
  * «Nachvollziehbarkeit»).
  *
  * WHO sets it: `registerTools` (tools.ts), once per tool call, when a person

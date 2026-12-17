@@ -160,7 +160,7 @@ describe("the start page", () => {
   });
 
   it("shows «Edges to confirm» only when the server lists some to decide (C5)", async () => {
-    // docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0: the server
+    // docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0: the server
     // lists only links the person may decide; at 0 (or an older server
     // without the tool) there is no line.
     const made = appAdapter();
@@ -181,7 +181,7 @@ describe("the start page", () => {
   });
 
   it("shows the two lines for exceptions only with something there, and counts without text (E3b)", async () => {
-    // docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7, Entscheide
+    // docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7, Entscheide
     // 2, 3 and 16: the number to decide comes with count_only, so the
     // server sends no text and records nothing in the audit log.
     const made = appAdapter();

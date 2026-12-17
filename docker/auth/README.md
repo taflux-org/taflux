@@ -154,8 +154,8 @@ Zertifikats von Rauthy.
 
 Die Demo der Keller Graf Ingenieure AG: zehn Personen, rund 180 Notizen in
 18 Bundles, darunter fünf Kundenprojekte und ein Spezialprojekt
-([`entwurf/demo-ingenieurbuero.md`](../../docs/entwurf/demo-ingenieurbuero.md),
-[`entwurf/demo-ausbau.md`](../../docs/entwurf/demo-ausbau.md)). Alle Befehle
+([`entwurf/demo-ingenieurbuero.md`](../../docs/graveyard/entwurf/demo-ingenieurbuero.md),
+[`entwurf/demo-ausbau.md`](../../docs/graveyard/entwurf/demo-ausbau.md)). Alle Befehle
 im Ordner taflux, nach `pnpm build`.
 
 **1. Datenbank vorbereiten.** Der Server braucht eine Datenbank für den
@@ -232,7 +232,7 @@ Kennung. Darum schreibt das Füllskript die Kennungen in eine Datei, und
 die Demo wird mit ihnen gebaut; sonst wären die Autorin einer Notiz und
 die angemeldete Person für taflux zwei verschiedene Menschen, und etwa
 die Vier-Augen-Regel ginge ins Leere
-([`entwurf/demo-ausbau.md`](../../docs/entwurf/demo-ausbau.md#tfx-ae346ec)).
+([`entwurf/demo-ausbau.md`](../../docs/graveyard/entwurf/demo-ausbau.md#tfx-ae346ec)).
 Schritt 2 oben entfällt; stattdessen, Terminal 1:
 
     mkdir -p $HOME/.taflux-state-rauthy
@@ -269,9 +269,9 @@ Zeilen aus `INSTALL.md`, «Starten» (`TAFLUX_EMBEDDER=llama` …).
 [`docs/getting-started-demo/05-demo-szenarien.md`](../../docs/getting-started-demo/05-demo-szenarien.md):
 wer sich anmeldet, wie man die Stelle findet, was man klickt und sieht.
 Was jedes Szenario zeigen soll: die Szenarien in
-[`entwurf/demo-ingenieurbuero.md`](../../docs/entwurf/demo-ingenieurbuero.md#tfx-0c5b3d8)
+[`entwurf/demo-ingenieurbuero.md`](../../docs/graveyard/entwurf/demo-ingenieurbuero.md#tfx-0c5b3d8)
 und
-[`entwurf/demo-ausbau.md`](../../docs/entwurf/demo-ausbau.md#tfx-32cb2c1).
+[`entwurf/demo-ausbau.md`](../../docs/graveyard/entwurf/demo-ausbau.md#tfx-32cb2c1).
 
 **Fehlerseite `invalid_code` nach dem Anmelden:** Rauthy hat den Code
 nicht gegen ein Token getauscht. Im Log von Rauthy steht dann
@@ -284,7 +284,7 @@ und mit dem Befehl oben neu starten.
 
 Das Skript fragt den IdP so, wie es eine MCP-App täte, und prüft die
 Tokens so, wie es taflux täte. Es beantwortet die drei Fragen aus
-[`entwurf/anmeldung.md`](../../docs/entwurf/anmeldung.md), Block 4:
+[`entwurf/anmeldung.md`](../../docs/graveyard/entwurf/anmeldung.md), Block 4:
 
 1. Nimmt der IdP eine MCP-App ohne Administrator auf?
 2. Kann taflux die Tokens direkt prüfen (Signatur, Aussteller, Empfänger)?
@@ -314,7 +314,7 @@ Anführungszeichen `'…'`.** In doppelten `"…"` oder ohne Anführungszeichen
 ersetzt die zsh auf dem Mac `!!` durch den vorigen Befehl; Rauthy meldet
 dann `401 Invalid user credentials`, obwohl das Passwort stimmt.
 
-Ergebnis mit Keycloak: [`entwurf/anmeldung.md`](../../docs/entwurf/anmeldung.md),
+Ergebnis mit Keycloak: [`entwurf/anmeldung.md`](../../docs/graveyard/entwurf/anmeldung.md),
 «Ergebnis des Versuchs mit Keycloak».
 
 ### Einen Agenten-Endpunkt gegen Keycloak prüfen (Block 6, Weg A)

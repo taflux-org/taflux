@@ -246,7 +246,7 @@ export async function confirmSectionOp(
     ),
   );
   // Who confirms here vouches only for edges whose far end she may read
-  // (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-cb5d03b, C1 and C2). Until
+  // (docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-cb5d03b, C1 and C2). Until
   // then an edge became «confirmed» when both
   // ends were, though no one had seen both; and the far end's state was
   // read in bundles the person may not read. Fail-closed: an unreadable far
@@ -349,7 +349,7 @@ export async function confirmSectionOp(
  *
  * Only in files where the person may confirm (`mayConfirm`: reads the file
  * and holds `confirmer` in its bundle;
- * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-cb5d03b, C2): otherwise
+ * docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-cb5d03b, C2): otherwise
  * an edge would be «confirmed» though nobody had seen both ends.
  * An edge left proposed waits for someone who may confirm at its owner and
  * reads both ends (C4, C5).

@@ -6,7 +6,7 @@ import { clearSearchCache, SEARCH_CACHE_SIZE } from "../src/lib/search-cache.js"
 import { useFoundRows } from "../src/lib/use-found-rows.js";
 
 /**
- * The list ranked by meaning (docs/entwurf/suche-nach-bedeutung-im-editor.md
+ * The list ranked by meaning (docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md
  * #tfx-2585362): one answer, ranked, for the text sent; the rows before stay
  * while it is on its way (`searching`); answers kept until the next reload;
  * the search panel (`rank: "words"`) never asks for a ranking.

@@ -8,7 +8,7 @@ and [ADR 0084](../adr/0084-hosts-set-up-with-compose-cloud-init-and-scripts.md) 
 [ADR 0031](../adr/0031-cloud-endpunkt-ohne-geschlossenen-bestand.md)
 (the cloud endpoint holds no closed knowledge, connections only from inside
 out) and on
-[`cloud-endpunkt-und-verzeichnis.md`](cloud-endpunkt-und-verzeichnis.md#tfx-9a4acd9),
+[`../graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md`](../graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-9a4acd9),
 §2.12 «Verbindungen nur von innen nach aussen». A decision would go into a
 new ADR.*
 

@@ -23,7 +23,7 @@ import { fileNameFor } from "./NewNote.js";
 
 /**
  * «Settings → Bundles»: managing folders and bundles
- * (docs/entwurf/ordner-verwalten.md, ADR 0088).
+ * (docs/graveyard/entwurf/ordner-verwalten.md, ADR 0088).
  *
  * **Bundles and ordinary folders look different.** A folder with
  * `.taflux.yaml` is a bundle and a permission boundary; a folder without one
@@ -659,7 +659,7 @@ function refusalOf(
  * A new subfolder: by moving notes of this folder into it, or with a first
  * note. «Create» stays greyed out until one of the two is chosen: a folder
  * without a file cannot exist in git
- * (docs/entwurf/ordner-verwalten.md#tfx-d21e197).
+ * (docs/graveyard/entwurf/ordner-verwalten.md#tfx-d21e197).
  */
 function SubfolderForm(props: {
   adapter: Adapter;
@@ -933,7 +933,7 @@ interface PreviewResult {
 /**
  * Before every move, also of one note: what it would do, in sentences, from
  * the server's preview (`dry_run`). Only «Move» writes; with a problem it
- * stays greyed out (docs/entwurf/ordner-verwalten.md#tfx-840cf4b).
+ * stays greyed out (docs/graveyard/entwurf/ordner-verwalten.md#tfx-840cf4b).
  */
 function MovePreview(props: {
   adapter: Adapter;
@@ -1292,7 +1292,7 @@ function useSuggestionPolicyExists(adapter: Adapter): boolean {
  * Dialog for a new bundle (the admin's). It speaks of who reads and who
  * changes, which a curator can answer, never of a manifest. A folder inside
  * a bundle has its own way: by moving notes into it or with a first note
- * (docs/entwurf/ordner-verwalten.md#tfx-276bf87).
+ * (docs/graveyard/entwurf/ordner-verwalten.md#tfx-276bf87).
  */
 function NewBundleDialog(props: {
   adapter: Adapter;

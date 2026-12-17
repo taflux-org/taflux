@@ -13,7 +13,7 @@
 //   --dry-run       nichts senden, nur die Anfragen als JSON ausgeben
 //   --ids <datei>   die Kennung jeder Person in Rauthy in diese Datei
 //                   schreiben, für `taflux demo init --ids <datei>`
-//                   (docs/entwurf/demo-ausbau.md#tfx-ae346ec)
+//                   (docs/graveyard/entwurf/demo-ausbau.md#tfx-ae346ec)
 //
 // Mehrmals aufrufen schadet nicht: Was es schon gibt, wird angepasst, nicht
 // doppelt angelegt. Ein schon gesetztes Passwort bleibt. Am Ende stehen

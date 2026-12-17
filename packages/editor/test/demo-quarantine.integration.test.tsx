@@ -232,7 +232,7 @@ async function humanAdapter(): Promise<Adapter> {
  * Opens the one literal hit the search panel shows for the text typed.
  * Enter only searches, and the list ranked by meaning
  * holds more than the literal hits
- * (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-341cf45).
+ * (docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md#tfx-341cf45).
  */
 async function openOnlyPanelHit(): Promise<void> {
   const only = await waitFor(

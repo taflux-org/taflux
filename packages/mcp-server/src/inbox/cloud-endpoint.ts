@@ -17,7 +17,7 @@ import { isKnowledgeFile, readView } from "../operations/notes.js";
 
 /**
  * The endpoint of a filtering trust space without the folder of the
- * knowledge base (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-68df271, #tfx-1482647, #tfx-ccf96e4,
+ * knowledge base (docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-68df271, #tfx-1482647, #tfx-ccf96e4,
  * §2.10; Schritt 11).
  *
  * What it has: its inbox repository (TAFLUX_INBOX_DIR), its own folder for
@@ -89,7 +89,7 @@ export class DbMetaFileSystem implements FileSystemPort {
   }
   /**
    * The term counts the index service wrote for this trust space
-   * (`term_usage`, docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-30dad5a Frage 7),
+   * (`term_usage`, docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-30dad5a Frage 7),
    * keyed like `list_vocabulary` keys them (`kind\u0000term`). Counted
    * only over what this space admits. `undefined` when the table cannot be
    * read (a database of an older layout): then the counts stay 0.

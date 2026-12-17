@@ -1,5 +1,5 @@
 # Personen für Dev-Login und die Vorführung mit Rauthy
-# (ADR 0011; docs/entwurf/anmeldung.md §6; docs/entwurf/demo-ingenieurbuero.md).
+# (ADR 0011; docs/graveyard/entwurf/anmeldung.md §6; docs/graveyard/entwurf/demo-ingenieurbuero.md).
 #
 # Nur für Entwicklung, Tests und Vorführung. Mit echtem Identity Provider
 # (TAFLUX_AUTH=oidc) wird diese Datei nicht gelesen. Alle Namen sind erfunden.
@@ -10,7 +10,7 @@
 #
 # Jede Person trägt die Gruppen beider Grössen der Demo: `projekt-a` …
 # `projekt-e` für die kleine, `team-…` für die grosse
-# (docs/entwurf/demo-ausbau.md, §11 Punkt 2). So gilt eine Anmeldung für
+# (docs/graveyard/entwurf/demo-ausbau.md, §11 Punkt 2). So gilt eine Anmeldung für
 # beide, ohne Umschalten.
 #
 # Dieselben Personen und Gruppen stehen im Keycloak-Realm zum Ausprobieren

@@ -8,7 +8,7 @@ import { NoteInput } from "./EdgeForms.js";
 
 /**
  * «Ausnahme beantragen…» under «Zusammenhang» (ADR 0047; E3b,
- * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7, Entscheide 5,
+ * docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7, Entscheide 5,
  * 12 to 14).
  *
  * The person picks the rule in another bundle, gives the reason (required)

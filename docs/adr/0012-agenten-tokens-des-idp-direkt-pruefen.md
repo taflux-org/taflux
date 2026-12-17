@@ -3,7 +3,7 @@
 ## Status
 
 Accepted, 2026-11-17. Präzisiert ADR 0011, Punkt 3, nach dem Versuch mit
-Keycloak und Rauthy (Block 4 in [`entwurf/anmeldung.md`](../entwurf/anmeldung.md)).
+Keycloak und Rauthy (Block 4 in [`entwurf/anmeldung.md`](../graveyard/entwurf/anmeldung.md)).
 
 **Geändert (2026-11-17, abends): Punkte 3 und 4 entfallen, nur noch
 der Regelfall.** Rauthy kann taflux doch als Empfänger eintragen: am
@@ -17,7 +17,7 @@ nicht; sie war schwächer als der Regelfall. **Entschieden: entfernt.**
 `TAFLUX_OIDC_ACCEPTED_AUDIENCES` gibt es nicht mehr; ist die Variable
 gesetzt, startet taflux nicht (damit niemand glaubt, die Apps darauf
 seien zugelassen). Ein IdP, der taflux nicht als Empfänger eintragen
-kann, geht nur über Weg B. Beleg: [`entwurf/anmeldung.md`](../entwurf/anmeldung.md), «Zweiter
+kann, geht nur über Weg B. Beleg: [`entwurf/anmeldung.md`](../graveyard/entwurf/anmeldung.md), «Zweiter
 Versuch mit Rauthy». Die Punkte 3 und 4 und die Abschnitte darunter
 bleiben als Geschichte stehen.
 
@@ -154,7 +154,7 @@ sich selbst anmelden sollen.
 
 ## References
 
-- Versuch und Ergebnisse: [`entwurf/anmeldung.md`](../entwurf/anmeldung.md) («Ergebnis des
+- Versuch und Ergebnisse: [`entwurf/anmeldung.md`](../graveyard/entwurf/anmeldung.md) («Ergebnis des
   Versuchs mit Keycloak», «… mit Rauthy», «Weg A»);
   `docker/auth/README.md`; `docker/auth/versuch/versuch.mjs`
 - Code: `packages/mcp-server/src/auth/agent-tokens.ts`,

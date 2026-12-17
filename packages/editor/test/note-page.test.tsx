@@ -126,7 +126,7 @@ async function openFromResults(view: string, q: string, hit: string): Promise<vo
 /**
  * A search with exactly one hit, sent with Enter, then its one row opened.
  * Enter alone does not open it
- * (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-341cf45).
+ * (docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md#tfx-341cf45).
  */
 async function searchOpensNote(view: string, q: string): Promise<void> {
   render(<App adapter={withFindSections(adapter)} initialLocale="en-US" />);

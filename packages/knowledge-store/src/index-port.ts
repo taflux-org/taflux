@@ -78,7 +78,7 @@ export interface QueryOptions {
   limit?: number;
   /**
    * Also sections that are not current (superseded, archived): the
-   * editor's view «All» (docs/entwurf/suche-nach-bedeutung-im-editor.md).
+   * editor's view «All» (docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md).
    * Default: current sections only, as every agent's search.
    */
   anyValidity?: boolean;
@@ -223,7 +223,7 @@ export interface MeaningArmsOptions {
 
 /**
  * The two arms of a search, each in its own order, for the editor's mixed
- * list (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4).
+ * list (docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4).
  * Never handed to an agent or a model: the server turns it into rows.
  */
 export interface MeaningArms {

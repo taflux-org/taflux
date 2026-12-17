@@ -22,7 +22,7 @@ import { composeExtraNote, loadVocabulary, regenerateDerivedFiles } from "./writ
  * `move_notes` (ADR 0088): several notes to other folders of the SAME
  * bundle, in one commit, all or nothing (ADR 0026). Creating a subfolder by
  * moving, renaming, merging and dissolving a folder are this move with a
- * target the editor works out (docs/entwurf/ordner-verwalten.md#tfx-276bf87).
+ * target the editor works out (docs/graveyard/entwurf/ordner-verwalten.md#tfx-276bf87).
  *
  * Only within one bundle: who may read a note never changes here. Between
  * bundles a note is moved one at a time (`supersede_note`), with the

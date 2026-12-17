@@ -25,7 +25,7 @@ import { humanOk, noteDoc, sec } from "./helpers.js";
 
 /**
  * An exception across bundles with request and approval (ADR 0047,
- * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-0c417e1): the block
+ * docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-0c417e1): the block
  * `approval` on the edge, its status worked out when read, its form and
  * who may write it (commit gate).
  */

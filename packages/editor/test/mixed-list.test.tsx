@@ -6,7 +6,7 @@ import type { Adapter } from "../src/lib/adapter.js";
 import { searchBox } from "./helpers.js";
 
 /**
- * The editor's mixed list (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4,
+ * The editor's mixed list (docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4,
  * §8.3c): the server sends the whole list with `compact` (the
  * first view) and `meaning_rows` (the rows that came by meaning only). The
  * list shows the first view in two blocks, «Word search» and «Search by

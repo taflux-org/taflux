@@ -8,7 +8,7 @@ import { NoteInput } from "./EdgeForms.js";
 
 /**
  * «Ausnahmen zu genehmigen» from the start page (ADR 0047; E3b,
- * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7, Entscheide 2,
+ * docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7, Entscheide 2,
  * 17 and 18).
  *
  * For whoever may confirm where a rule lives: the requests for an

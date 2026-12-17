@@ -1,7 +1,7 @@
 import { clearNavRecords } from "./nav-store.js";
 
 /**
- * The editor's side of sign-in (ADR 0011; docs/entwurf/anmeldung.md, Blocks 3
+ * The editor's side of sign-in (ADR 0011; docs/graveyard/entwurf/anmeldung.md, Blocks 3
  * and 5).
  *
  * WHO reads WHAT, WHEN and WHERE:

@@ -1,5 +1,5 @@
 /**
- * Reads the text of the large demo (docs/entwurf/demo-ausbau.md#tfx-b9aaa0d,
+ * Reads the text of the large demo (docs/graveyard/entwurf/demo-ausbau.md#tfx-b9aaa0d,
  * point 1): one Markdown file per note under `packages/mcp-server/demo/gross/`,
  * at the path the note gets in the demo.
  *

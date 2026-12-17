@@ -14,7 +14,7 @@ import { generateDemo } from "../src/demo/generate.js";
 import { buildServer } from "../src/server.js";
 
 /**
- * The demo «Ingenieurbüro» (docs/entwurf/demo-ingenieurbuero.md#tfx-0c5b3d8): the
+ * The demo «Ingenieurbüro» (docs/graveyard/entwurf/demo-ingenieurbuero.md#tfx-0c5b3d8): the
  * scenarios as tests, each person signed in with her groups. Built once,
  * through the regular write paths, then searched per person.
  */
@@ -88,7 +88,7 @@ const inBundle = (files: string[], bundle: string): boolean => files.some((f) =>
 
 describe("the demo «Ingenieurbüro»", () => {
   // The list carries the groups of both sizes, the small demo's first
-  // (docs/entwurf/demo-ausbau.md#tfx-b9aaa0d, point 2).
+  // (docs/graveyard/entwurf/demo-ausbau.md#tfx-b9aaa0d, point 2).
   it("has the persons and groups of the Dev-Login list (docker/dev/personen.yaml)", async () => {
     const list = await loadPeople(fileURLToPath(new URL("../../../docker/dev/personen.yaml", import.meta.url)));
     expect(list.map((p) => [p.id, p.name, [...p.groups]])).toEqual(

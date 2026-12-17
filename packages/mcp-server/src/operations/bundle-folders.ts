@@ -27,7 +27,7 @@ import { composeExtraNote, loadVocabulary, regenerateDerivedFiles } from "./writ
 
 /**
  * Renaming a bundle or a folder outside the bundles, and deleting an empty
- * bundle (ADR 0088, docs/entwurf/ordner-verwalten.md#tfx-9b998ab). Both are
+ * bundle (ADR 0088, docs/graveyard/entwurf/ordner-verwalten.md#tfx-9b998ab). Both are
  * the admin's (roles.ts), as creating a bundle is.
  *
  * A bundle keeps its id when renamed. Edges and links into other bundles

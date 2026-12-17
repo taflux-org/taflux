@@ -5,7 +5,7 @@ import { BundleTree } from "../src/panels/BundleTree.js";
 import { fakeAdapter } from "./helpers.js";
 
 /**
- * «Settings → Bundles» as a folder manager (docs/entwurf/ordner-verwalten.md,
+ * «Settings → Bundles» as a folder manager (docs/graveyard/entwurf/ordner-verwalten.md,
  * ADR 0088): the tree, and moving notes within a bundle with a preview
  * before and «Undo» after.
  */

@@ -9,7 +9,7 @@ import { type RollingCheck, startRollingCheck } from "./rolling-check.js";
 
 /**
  * The index service in the endpoint's own process (Entscheid 20 of
- * docs/entwurf/cloud-endpunkt-und-verzeichnis.md).
+ * docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md).
  *
  * WHO: an endpoint of the most closed trust space without Compose — the
  * local agent over stdio, the editor while developing — and every test.

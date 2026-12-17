@@ -118,7 +118,7 @@ export function registerListTools(reg: RegisterTool, ctx: ToolContext): void {
             // editor's search field (entwurf suche-nach-bedeutung-im-editor).
             // No delivery line: a person reading in the editor is not a
             // delivery to a model (§3.3).
-            // The mixed list (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4)
+            // The mixed list (docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4)
             // when the editor's search runs without reranker, the default
             // (ADR 0045); with TAFLUX_EDITOR_SEARCH_RERANK=on the ranked list
             // with the reranker below, as before.
@@ -301,7 +301,7 @@ export function registerInboxTool(reg: RegisterTool, ctx: ToolContext): void {
 
 /**
  * The open edges the asker may decide (C5,
- * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0): for the
+ * docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0): for the
  * editor's line «Kanten zu bestätigen» and its window. People only,
  * like the editor's other lists: an agent cannot decide an edge.
  */

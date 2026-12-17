@@ -22,7 +22,7 @@ the HNSW part up to 3.1 s. Rare words do not help: the time goes into
 asking 1 000 indexes, not into the number of hits.
 
 A micro-benchmark on the database alone
-([`entwurf/mikro-benchmarks-datenbank.md`](../entwurf/mikro-benchmarks-datenbank.md#tfx-3b9e2d4))
+([`entwurf/mikro-benchmarks-datenbank.md`](../graveyard/entwurf/mikro-benchmarks-datenbank.md#tfx-3b9e2d4))
 adds three facts:
 
 - A search costs by the number of partitions it **reads**, not by the
@@ -215,7 +215,7 @@ A search narrowed to folders: ADR 0072.
   [`entwurf/leserkreis-partitionen.md`](../entwurf/leserkreis-partitionen.md)
 - Measurement: [ADR 0070](0070-planungsgroesse-1-000-000-notizen-gemessen.md),
   finding 1; micro-benchmark:
-  [`entwurf/mikro-benchmarks-datenbank.md`](../entwurf/mikro-benchmarks-datenbank.md#tfx-3b9e2d4)
+  [`entwurf/mikro-benchmarks-datenbank.md`](../graveyard/entwurf/mikro-benchmarks-datenbank.md#tfx-3b9e2d4)
 - Superseded: [ADR 0008](0008-partitionierung-nach-bundle.md)
 - Code: `packages/retrieval/src/postgres-index.ts` (`initSchema`,
   `ensurePartitions`, `runQuery`, `bm25Keys`, `vectorKeys`,

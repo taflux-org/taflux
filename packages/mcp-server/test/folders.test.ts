@@ -7,7 +7,7 @@ import { type Bundle, connectAs, makeBundle, noteText } from "./helpers.js";
 
 /**
  * Managing folders and bundles (ADR 0088,
- * docs/entwurf/ordner-verwalten.md#tfx-ba1c180): `move_notes` moves notes
+ * docs/graveyard/entwurf/ordner-verwalten.md#tfx-ba1c180): `move_notes` moves notes
  * within one bundle, all or nothing, in one commit; `rename_bundle_folder`
  * gives a bundle a new path and keeps its id; `delete_bundle` deletes an
  * empty one. Two persons, so each rule is seen from both sides: Max may

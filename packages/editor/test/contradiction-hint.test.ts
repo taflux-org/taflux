@@ -5,7 +5,7 @@ import type { EdgeBrief } from "../src/lib/corpus.js";
 import { makeI18n } from "../src/lib/i18n.js";
 
 /**
- * The hints at an open contradiction (docs/entwurf/demo-ausbau.md#tfx-b86f4b1).
+ * The hints at an open contradiction (docs/graveyard/entwurf/demo-ausbau.md#tfx-b86f4b1).
  * Resolving needs maintainer AND confirmer in BOTH bundles, so the note
  * beside the section looks at both. The cases of the large demo.
  */

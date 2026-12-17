@@ -15,7 +15,7 @@ import { fail, ok, type RegisterTool, safeIndex, WRITE_RULES_NOTE } from "./resu
 
 /**
  * An exception across bundles with request and approval (ADR 0047,
- * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-d3c7f81). Three tools,
+ * docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-d3c7f81). Three tools,
  * people only. No input names an approval entry: the server writes those
  * itself, with the person of the call — signed in, or the single person
  * (ADR 0016) — (docs/arbeitsweise.md#tfx-4f13e81).

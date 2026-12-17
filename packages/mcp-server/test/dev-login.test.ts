@@ -13,7 +13,7 @@ import { readConfig, readSignIn } from "../src/server.js";
 import { type Bundle, makeBundle, noteText, REPO_MD } from "./helpers.js";
 
 /**
- * Persons instead of actors: Dev-Login (ADR 0011, docs/entwurf/anmeldung.md,
+ * Persons instead of actors: Dev-Login (ADR 0011, docs/graveyard/entwurf/anmeldung.md,
  * Blocks 1 to 3).
  *
  * Before: an endpoint knew only its fixed actor (`human` or `agent`), and

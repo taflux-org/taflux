@@ -43,7 +43,7 @@ describe("the Keycloak realm matches the list of persons", () => {
   // `sub` as the person. The demo is written with the ids of the list
   // (`human:thomas.wyss`); with an id of Keycloak's choosing, the author of
   // a section and the person signed in would be two different persons, and
-  // four eyes would not hold (docs/entwurf/demo-ausbau.md#tfx-ae346ec).
+  // four eyes would not hold (docs/graveyard/entwurf/demo-ausbau.md#tfx-ae346ec).
   it("each person's Keycloak id is her id in the list", async () => {
     const realm = JSON.parse(await readFile(root("docker/auth/keycloak/taflux-realm.json"), "utf8")) as {
       users: RealmUser[];
