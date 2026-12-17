@@ -415,14 +415,24 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
   }, [focusNext]);
   // A run's entry: focused and wholly in view, at each step. The app does
   // not scroll there itself for a run (App.tsx `jump`).
+  //
+  // Not when the entry was taken with the pen, its heading or «Edit»: that
+  // taking carries a cursor request, and the person wants to write. With
+  // both, the editor's cursor and this reveal would race: whichever
+  // focused last would win (the text or the heading), and the page would
+  // scroll besides. The heading is for a step without a cursor (‹ ›,
+  // «Confirm and continue»): there a second Enter must not confirm the
+  // next entry.
   const runId = props.runSectionId ?? null;
+  const caretForRun = caretFor?.sectionId === runId;
   useEffect(() => {
-    if (!runId) return;
+    if (!runId || caretForRun) return;
     const timer = window.setTimeout(
       () => revealBlock(runId, { always: true }),
       0,
     );
     return () => window.clearTimeout(timer);
+    // Only a new entry reveals; `caretForRun` is read as it was then.
   }, [runId]);
 
   /**
