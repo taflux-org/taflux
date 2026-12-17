@@ -243,7 +243,7 @@ describe("reading by path keeps to the reader circle", () => {
     expect((await call("agent", "directory_overview", {})).isError).toBe(true);
   });
 
-  it("directory_overview names the readable bundles for the tree, and only those (docs/entwurf/ordnerbaum.md#tfx-5d6dabb)", async () => {
+  it("directory_overview names the readable bundles for the tree, and only those (docs/graveyard/entwurf/ordnerbaum.md#tfx-5d6dabb)", async () => {
     // Both sides in one test: the editor needs the readable ones to mark
     // them, and a bundle the asker may not read is not named.
     const res = await call("human", "directory_overview", {});

@@ -160,7 +160,7 @@ export function MoveNote(props: MoveNoteProps): JSX.Element {
 
   const currentFolder = props.file.includes("/") ? props.file.slice(0, props.file.lastIndexOf("/")) : "";
 
-  // The destinations as a folder tree (docs/entwurf/ordnerbaum.md#tfx-104a988),
+  // The destinations as a folder tree (docs/graveyard/entwurf/ordnerbaum.md#tfx-104a988),
   // stable between renders, so the list keeps its highlight while typing.
   // The note's own folder stays in the tree, where it holds its subfolders;
   // choosing it is answered by «already there».
@@ -179,7 +179,7 @@ export function MoveNote(props: MoveNoteProps): JSX.Element {
   const pickable = useCallback((row: FolderRow) => readersOf.has(row.path), [readersOf]);
 
   /**
-   * «Back into the inbox» (docs/entwurf/ordnerbaum.md#tfx-4deff1f): someone
+   * «Back into the inbox» (docs/graveyard/entwurf/ordnerbaum.md#tfx-4deff1f): someone
    * filed the note by mistake, and another person is to file it. It goes
    * into the inbox of its own bundle, where the same people read it, with
    * `file_note` (moving within a bundle, `move_notes`, refuses inboxes by

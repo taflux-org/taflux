@@ -261,7 +261,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
       const frag = token.slice(colon + 1).toLowerCase();
       if (keys.includes(k) && k === "folder") {
         // Every word anywhere in the path, a word at the start of a folder
-        // name first, at most 25 (docs/entwurf/ordnerbaum.md#tfx-6c6ead7).
+        // name first, at most 25 (docs/graveyard/entwurf/ordnerbaum.md#tfx-6c6ead7).
         const ranked = rankFolderPaths(valuesOf(k), frag, (v) => valueLabel(k, v));
         for (const h of ranked.hits) out.push({ type: "pair", key: k, val: h.item, frag });
         moreFolders = ranked.more;
@@ -354,7 +354,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
   /**
    * The folder of the row marked in the list: the tree beside it opens its
    * way and marks it, so the flat list of hits shows where each lies in the
-   * whole (docs/entwurf/ordnerbaum.md#tfx-104a988). Chosen only by Enter or
+   * whole (docs/graveyard/entwurf/ordnerbaum.md#tfx-104a988). Chosen only by Enter or
    * a click, as before.
    */
   const markedItem = marked >= 0 ? navItems[marked] : undefined;
@@ -1019,7 +1019,7 @@ function mark(text: string, frag: string): ReactNode {
  * The folder tree, used in the picker panel and beside `ordner:`
  * suggestions: «all folders», then the tree (FolderTreeView). Every count,
  * «all folders» too, holds the readable notes below, an inbox's left out
- * (docs/entwurf/ordnerbaum.md#tfx-5d6dabb).
+ * (docs/graveyard/entwurf/ordnerbaum.md#tfx-5d6dabb).
  */
 export function FolderTree(props: {
   folders: FolderRow[];

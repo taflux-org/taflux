@@ -154,7 +154,7 @@ describe("settings for an admin", () => {
   it("a bundle he may not read is shown without a count of its notes", async () => {
     open("bundles", true);
     await screen.findByText("personal");
-    // The row of the common folder tree (docs/entwurf/ordnerbaum.md#tfx-104a988).
+    // The row of the common folder tree (docs/graveyard/entwurf/ordnerbaum.md#tfx-104a988).
     const row = screen.getByText("personal").closest(".ftv-row")!;
     expect(row.querySelector(".ns-count")!.textContent).toBe("—");
     await waitFor(() => expect(button("+ Neues Bundle").disabled).toBe(false));

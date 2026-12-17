@@ -54,7 +54,7 @@ export interface TermComboboxProps<T> {
   renderValue?: (item: T) => ReactNode;
   /**
    * Another rule for what the text finds, in its order, with how many were
-   * left out (the folder search rule, docs/entwurf/ordnerbaum.md#tfx-6c6ead7).
+   * left out (the folder search rule, docs/graveyard/entwurf/ordnerbaum.md#tfx-6c6ead7).
    * Pass a stable function: the list is built anew when it changes.
    */
   filter?: (items: readonly T[], text: string) => { items: T[]; more: number };

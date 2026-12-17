@@ -63,7 +63,7 @@ describe("the tree without the interface", () => {
   });
 });
 
-describe("the folders beside the search (docs/entwurf/ordnerbaum.md#tfx-5d6dabb)", () => {
+describe("the folders beside the search (docs/graveyard/entwurf/ordnerbaum.md#tfx-5d6dabb)", () => {
   it("counts the notes below a folder, leaves an inbox out and its notes uncounted, and marks the bundles", () => {
     const rows = overviewRows(
       [
@@ -91,7 +91,7 @@ describe("the folders beside the search (docs/entwurf/ordnerbaum.md#tfx-5d6dabb)
   });
 });
 
-describe("the search rule for folders (docs/entwurf/ordnerbaum.md#tfx-6c6ead7)", () => {
+describe("the search rule for folders (docs/graveyard/entwurf/ordnerbaum.md#tfx-6c6ead7)", () => {
   const paths = [
     "fachwissen/arbeitsschutz/baugrubenverbau",
     "fachwissen/bauingenieurwesen",
@@ -146,7 +146,7 @@ describe("the search rule for folders (docs/entwurf/ordnerbaum.md#tfx-6c6ead7)",
 
 /**
  * Chooses the target of a move in the common picker's tree
- * (docs/entwurf/ordnerbaum.md#tfx-104a988) and waits until «Preview» may go.
+ * (docs/graveyard/entwurf/ordnerbaum.md#tfx-104a988) and waits until «Preview» may go.
  */
 async function chooseTarget(name: string): Promise<void> {
   const tree = await screen.findByRole("tree", { name: "Folders" });
@@ -284,7 +284,7 @@ describe("moving notes in the tree", () => {
   });
 });
 
-describe("the bundle tree on the common folder tree (docs/entwurf/ordnerbaum.md#tfx-5d6dabb)", () => {
+describe("the bundle tree on the common folder tree (docs/graveyard/entwurf/ordnerbaum.md#tfx-5d6dabb)", () => {
   function settingsTree() {
     const opened: string[] = [];
     const made = fakeAdapter((name) => {

@@ -5,7 +5,7 @@ import { type FolderRow, overviewRows } from "../src/lib/folder-tree.js";
 import { FolderPicker } from "../src/lib/ui/FolderPicker.js";
 
 /**
- * Choosing a folder with the common picker (docs/entwurf/ordnerbaum.md#tfx-104a988):
+ * Choosing a folder with the common picker (docs/graveyard/entwurf/ordnerbaum.md#tfx-104a988):
  * nothing typed shows the tree, something typed the hits; with the keyboard
  * as fast as «Move note» was (#tfx-5d6dabb). Ark acts a moment after a key
  * or click, so the checks wait (as in ark-panels.test.tsx).

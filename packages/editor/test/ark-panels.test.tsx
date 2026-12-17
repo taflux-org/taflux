@@ -120,7 +120,7 @@ describe("the move destination is a combobox", () => {
   it("shows where each destination leads, in the tree and in the list of hits, in every browser", async () => {
     const { calls } = moveNote();
     await waitFor(() => expect(calls.some((c) => c.name === "list_bundles")).toBe(true));
-    // Nothing typed: the destinations as a tree (docs/entwurf/ordnerbaum.md#tfx-104a988).
+    // Nothing typed: the destinations as a tree (docs/graveyard/entwurf/ordnerbaum.md#tfx-104a988).
     const tree = await screen.findByRole("tree", { name: "Folders" });
     fireEvent.click(within(tree).getByRole("button", { name: "Open “bundles”" }));
     const row = (await within(tree).findByText("acme")).closest(".ftv-row") as HTMLElement;

@@ -6,7 +6,7 @@ import { SearchField } from "../src/panels/SearchField.js";
 
 /**
  * The folder tree on Ark's tree view, and how the search panel uses it
- * (docs/entwurf/ordnerbaum.md#tfx-104a988). Ark answers a click or a new
+ * (docs/graveyard/entwurf/ordnerbaum.md#tfx-104a988). Ark answers a click or a new
  * value not at once, and an opened branch (a collapsible) drops `hidden`
  * only after it measured itself: each check waits, as the other Ark tests
  * do (ark-panels.test.tsx).
@@ -72,7 +72,7 @@ describe("the folder tree (FolderTreeView)", () => {
   });
 });
 
-describe("folders in the search panel (docs/entwurf/ordnerbaum.md#tfx-104a988)", () => {
+describe("folders in the search panel (docs/graveyard/entwurf/ordnerbaum.md#tfx-104a988)", () => {
   // 30 folders with «bau» at the start of their name, and one with it inside.
   const folders = overviewRows(
     [
