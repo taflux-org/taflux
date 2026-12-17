@@ -422,6 +422,30 @@ taflux schreibt nicht darüber. Der Editor sagt es oben in der Notiz;
 jedes Speichern in diese Datei wird abgelehnt (`uncommitted_change`), bis
 die Änderung von Hand committet oder verworfen ist.
 
+**Speicher der Datenbanken.** PostgreSQL hält gelesene Seiten in seinem
+Cache (`shared_buffers`). taflux setzt ihn für die geschlossene Datenbank
+auf 1 GB (`TAFLUX_PG_SHARED_BUFFERS`) und für die Cloud-Datenbank auf
+256 MB (`TAFLUX_PG_CLOUD_SHARED_BUFFERS`); die Vorgabe von PostgreSQL wären
+128 MB. Die Vektoren und der Index der Wortsuche lesen daraus. Docker muss
+dem Container mindestens so viel Speicher geben, dazu Platz für die
+Abfragen (Docker Desktop: Einstellungen → Resources). Startet `postgres`
+nach einer Erhöhung nicht mehr, steht im Protokoll `could not map anonymous
+shared memory`: dann den Wert senken oder Docker mehr Speicher geben. Die
+Werte sind nicht gemessen; bei der Mini-Firma (rund 10 000 Abschnitte)
+passt der ganze Suchindex hinein, bei 1 000 000 Notizen nur ein Teil.
+
+**Sehr häufige Wörter in der Wortsuche.** Ein Wort, das in fast jedem
+Abschnitt steht, kostet die Wortsuche Zeit (gemessen: 140 ms bei 800 000
+lesbaren Abschnitten) und trägt zur Rangfolge kaum etwas bei. Die
+Stoppwörter (`TAFLUX_FTS_STOPWORDS`, `TAFLUX_FTS_EXTRA_STOPWORDS` in
+`compose.yaml`) fangen nur Füllwörter wie «der», «und», «wer» oder «beim»,
+keine Fachwörter: Ein Wort wie «Brandschutz» in einer Firma für Brandschutz
+fangen sie nicht. Man kann es in `TAFLUX_FTS_EXTRA_STOPWORDS` aufnehmen; dann
+übergeht die Wortsuche es ganz, auch in «Brandschutz Sprinkler», und findet
+es nur noch die Bedeutungssuche. Eine Änderung der Stoppwörter baut den
+Suchindex neu (die Vektoren kommen aus dem Cache). Empfehlung: nur, wenn
+ein einzelnes Wort die Suche spürbar bremst.
+
 Meldungen, die harmlos sind:
 
 - `[taflux] reranker failed, search kept its order` — der Reranker auf dem
