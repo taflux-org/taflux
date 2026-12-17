@@ -61,6 +61,7 @@ export function HitBar(props: HitBarProps): JSX.Element {
       <span className="hitq">{t("hit.for", { q: props.query })}</span>
       <span className="hitnav">
         <button
+          type="button"
           className="iconbtn"
           aria-label={t("hit.prev")}
           aria-keyshortcuts="Alt+ArrowUp"
@@ -71,6 +72,7 @@ export function HitBar(props: HitBarProps): JSX.Element {
           <Icon name="chevUp" size={14} />
         </button>
         <button
+          type="button"
           className="iconbtn"
           aria-label={t("hit.next")}
           aria-keyshortcuts="Alt+ArrowDown"
@@ -82,6 +84,7 @@ export function HitBar(props: HitBarProps): JSX.Element {
         </button>
       </span>
       <button
+        type="button"
         className="iconbtn hitclose"
         aria-label={t("hit.close")}
         title={t("hit.close")}

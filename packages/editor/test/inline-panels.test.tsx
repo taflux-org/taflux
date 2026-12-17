@@ -201,12 +201,12 @@ describe("the hook does not fight the person", () => {
     const panel = useInlinePanel({ open, onClose: () => setOpen(false) });
     return (
       <div>
-        <button onClick={() => setOpen(true)}>open</button>
+        <button type="button" onClick={() => setOpen(true)}>open</button>
         <input aria-label="elsewhere" />
         {open && (
           <div aria-label="box" {...panel}>
             <input aria-label="inside" />
-            <button onClick={() => setOpen(false)}>done</button>
+            <button type="button" onClick={() => setOpen(false)}>done</button>
           </div>
         )}
       </div>
@@ -238,6 +238,7 @@ describe("the hook does not fight the person", () => {
     return (
       <div>
         <button
+          type="button"
           onClick={() => {
             setOpen(true);
             setShown(true);
@@ -250,6 +251,7 @@ describe("the hook does not fight the person", () => {
           <div aria-label="box" {...panel}>
             <input aria-label="inside" />
             <button
+              type="button"
               onClick={() => {
                 setOpen(false);
                 window.setTimeout(() => setShown(false), 30);

@@ -323,10 +323,10 @@ export function CreateSection(props: {
         <p className="cs-where">{where}</p>
         <p className="rel-hint">{inherits}</p>
         <div className="btn-row">
-          <button className="btn btn-primary" onClick={() => toText()}>
+          <button type="button" className="btn btn-primary" onClick={() => toText()}>
             {t("new.next")}
           </button>
-          <button className="btn btn-secondary" onClick={props.onClose}>
+          <button type="button" className="btn btn-secondary" onClick={props.onClose}>
             {t("new.cancel")}
           </button>
         </div>
@@ -374,6 +374,7 @@ export function CreateSection(props: {
       )}
       <div className="btn-row">
         <button
+          type="button"
           className="btn btn-primary"
           disabled={busy}
           onClick={() => void save()}
@@ -381,6 +382,7 @@ export function CreateSection(props: {
           {busy ? t("md.saving") : t("new.create")}
         </button>
         <button
+          type="button"
           className="btn btn-secondary"
           disabled={busy}
           onClick={props.onClose}
@@ -444,6 +446,7 @@ function VocabularyDialog(props: {
                 </span>
               </span>
               <button
+                type="button"
                 className="btn btn-small"
                 disabled={props.busy}
                 onClick={() => props.onUseExisting(n.term)}
@@ -451,6 +454,7 @@ function VocabularyDialog(props: {
                 {t("voc.use")}
               </button>
               <button
+                type="button"
                 className="btn btn-small"
                 disabled={props.busy}
                 onClick={() => props.onSynonym(n.term)}
@@ -465,6 +469,7 @@ function VocabularyDialog(props: {
       )}
       <div className="btn-row">
         <button
+          type="button"
           className="btn btn-primary"
           disabled={props.busy}
           onClick={props.onCreateNew}
@@ -472,6 +477,7 @@ function VocabularyDialog(props: {
           {t("voc.addNew", { term: proposal.written, kind: proposal.kind })}
         </button>
         <button
+          type="button"
           className="btn btn-secondary"
           data-safe=""
           disabled={props.busy}

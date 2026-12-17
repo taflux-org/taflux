@@ -64,6 +64,7 @@ export function BundleMaintenance(props: {
       </p>
       <div className="dialog-actions">
         <button
+          type="button"
           className="btn-primary"
           disabled={busy}
           onClick={() => void run("check_bundle", () => null)}
@@ -71,6 +72,7 @@ export function BundleMaintenance(props: {
           {busy ? t("bm.busy") : t("bm.check")}
         </button>
         <button
+          type="button"
           className="btn"
           disabled={busy}
           title={t("bm.reindexTitle")}
@@ -79,6 +81,7 @@ export function BundleMaintenance(props: {
           {t("bm.reindex")}
         </button>
         <button
+          type="button"
           className="btn"
           disabled={busy}
           title={t("bm.reembedTitle")}
@@ -90,7 +93,7 @@ export function BundleMaintenance(props: {
         >
           {t("bm.reembed")}
         </button>
-        <button className="btn-tiny" data-safe="" disabled={busy} onClick={props.onClose}>
+        <button type="button" className="btn-tiny" data-safe="" disabled={busy} onClick={props.onClose}>
           {t("bm.close")}
         </button>
       </div>

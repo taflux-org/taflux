@@ -554,6 +554,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
           />
           {q && (
             <button
+              type="button"
               className="iconbtn"
               onClick={() => setQ("")}
               aria-label={t("search.clear")}
@@ -564,6 +565,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
           )}
           <span className="smode">
             <button
+              type="button"
               className={`iconbtn${advanced ? " on" : ""}`}
               title={modeLabel}
               aria-label={modeLabel}
@@ -609,7 +611,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
             <p className="hintline">{t("help.viewNote")}</p>
             <p className="hintline">{t("help.listNote")}</p>
             <div className="runrow">
-              <button className="btn btn-secondary" onClick={closeHelp}>
+              <button type="button" className="btn btn-secondary" onClick={closeHelp}>
                 {t("help.close")}
               </button>
             </div>
@@ -634,6 +636,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
                         {items.map((it, i) =>
                           it.kind !== "sug" ? null : (
                             <button
+                              type="button"
                               key={`s${i}`}
                               id={optionId(i)}
                               role="option"
@@ -676,6 +679,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
                         {items.map((it, i) =>
                           it.kind !== "res" ? null : (
                             <button
+                              type="button"
                               key={`r${i}`}
                               id={optionId(i)}
                               role="option"
@@ -747,6 +751,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
                       {navItems.map((it, i) =>
                         it.kind !== "view" ? null : (
                           <button
+                            type="button"
                             key={`v-${it.v.ctx}`}
                             id={optionId(i)}
                             role="option"
@@ -790,6 +795,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
                           it.kind !== "action" ||
                           it.a.group !== group ? null : (
                             <button
+                              type="button"
                               key={it.a.id}
                               id={optionId(i)}
                               role="option"
@@ -820,7 +826,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
               {props.mode === "advanced" && (
                 <div className="advnote">
                   <span>{t("mode.advNote")}</span>
-                  <button className="helprow" onClick={openHelp}>
+                  <button type="button" className="helprow" onClick={openHelp}>
                     <Icon name="help" size={13} />
                     {t("panel.help")}
                   </button>
@@ -862,6 +868,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
               {props.mode === "simple" && (
                 <div className="runrow">
                   <button
+                    type="button"
                     className="btn btn-primary"
                     onClick={() => {
                       setOpen(false);
@@ -870,7 +877,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
                   >
                     {t("panel.run")}
                   </button>
-                  <button className="helprow" onClick={openHelp}>
+                  <button type="button" className="helprow" onClick={openHelp}>
                     <Icon name="help" size={13} />
                     {t("panel.help")}
                   </button>
@@ -893,6 +900,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
                     {browseItems.map((it, i) =>
                       it.kind !== "recent" ? null : (
                         <button
+                          type="button"
                           key={`r-${it.text}`}
                           id={optionId(i)}
                           role="option"
@@ -926,6 +934,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
                   {browseItems.map((it, i) =>
                     it.kind !== "res" ? null : (
                       <button
+                        type="button"
                         key={it.r.key}
                         id={optionId(i)}
                         role="option"
@@ -1085,6 +1094,7 @@ export function FolderTree(props: {
   return (
     <div className="ptree">
       <button
+        type="button"
         className={`fbtn${props.folder === "" ? " on" : ""}`}
         onClick={() => props.setFolder("")}
       >
@@ -1094,6 +1104,7 @@ export function FolderTree(props: {
       </button>
       {props.folders.map((f) => (
         <button
+          type="button"
           key={f.path}
           className={`fbtn${props.folder === f.path ? " on" : ""}`}
           style={{ paddingLeft: 7 + f.depth * 14 }}

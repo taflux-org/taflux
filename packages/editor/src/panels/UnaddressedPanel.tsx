@@ -72,6 +72,7 @@ export function UnaddressedPanel(props: UnaddressedPanelProps): JSX.Element {
       ) : (
         <div className="act">
           <button
+            type="button"
             className="btn btn-primary"
             disabled={busy}
             title={t("un.adoptTitle")}

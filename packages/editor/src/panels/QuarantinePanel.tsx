@@ -177,6 +177,7 @@ export function QuarantineDetail(props: QuarantineDetailProps): JSX.Element {
           <div className="act" ref={actBar}>
             {isProposal && (
               <button
+                type="button"
                 className="btn btn-primary"
                 disabled={busy || item.target_changed === true}
                 title={t("quar.proposalApplyTitle")}
@@ -190,6 +191,7 @@ export function QuarantineDetail(props: QuarantineDetailProps): JSX.Element {
             {!isProposal && (
               <>
                 <button
+                  type="button"
                   className="btn btn-primary"
                   disabled={busy}
                   title={t("quar.releaseTitle")}
@@ -198,6 +200,7 @@ export function QuarantineDetail(props: QuarantineDetailProps): JSX.Element {
                   {t("quar.release")}
                 </button>
                 <button
+                  type="button"
                   className="btn btn-secondary"
                   disabled={busy || !rights.mayConfirm}
                   title={
@@ -221,6 +224,7 @@ export function QuarantineDetail(props: QuarantineDetailProps): JSX.Element {
               >
                 <span className="meta">{t("quar.discardAsk")}</span>
                 <button
+                  type="button"
                   className="btn btn-danger"
                   disabled={busy}
                   onClick={() =>
@@ -230,6 +234,7 @@ export function QuarantineDetail(props: QuarantineDetailProps): JSX.Element {
                   {t("quar.discardYes")}
                 </button>
                 <button
+                  type="button"
                   className="btn btn-secondary"
                   data-safe=""
                   disabled={busy}

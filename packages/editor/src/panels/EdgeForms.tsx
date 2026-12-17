@@ -253,6 +253,7 @@ export function AddRelation(props: {
               · {picked.noteTitle} · {picked.folder}
             </span>{" "}
             <button
+              type="button"
               className="btn btn-small"
               onClick={() => {
                 setPicked(null);
@@ -278,6 +279,7 @@ export function AddRelation(props: {
               <div className="rel-matches" role="listbox">
                 {matches.map((m) => (
                   <button
+                    type="button"
                     key={`${m.file}#${m.id}`}
                     role="option"
                     aria-selected={false}
@@ -316,6 +318,7 @@ export function AddRelation(props: {
 
       <div className="btn-row">
         <button
+          type="button"
           className="btn btn-primary"
           disabled={busy}
           onClick={() => void submit()}
@@ -391,6 +394,7 @@ export function EdgeNoteEditor(props: {
         <div className="meta">{t("rel.noteAskHint")}</div>
         <div className="btn-row">
           <button
+            type="button"
             className="btn btn-primary"
             disabled={busy}
             onClick={() => void save(false)}
@@ -398,6 +402,7 @@ export function EdgeNoteEditor(props: {
             {t("rel.noteSaveOnly")}
           </button>
           <button
+            type="button"
             className="btn btn-secondary"
             disabled={busy}
             onClick={() => void save(true)}
@@ -405,6 +410,7 @@ export function EdgeNoteEditor(props: {
             {t("rel.noteSaveReview")}
           </button>
           <button
+            type="button"
             className="btn btn-small"
             disabled={busy}
             onClick={() => setAsking(false)}
@@ -426,10 +432,11 @@ export function EdgeNoteEditor(props: {
         placeholder={t("rel.notePh")}
       />
       <div className="btn-row">
-        <button className="btn btn-primary" disabled={busy} onClick={onSave}>
+        <button type="button" className="btn btn-primary" disabled={busy} onClick={onSave}>
           {t("rel.noteSave")}
         </button>
         <button
+          type="button"
           className="btn btn-small"
           disabled={busy}
           onClick={props.onCancel}
@@ -628,6 +635,7 @@ export function ResolveContradiction(props: {
       )}
       <div className="btn-row">
         <button
+          type="button"
           className="btn btn-primary"
           disabled={busy || !choice}
           onClick={() => void submit()}
@@ -635,6 +643,7 @@ export function ResolveContradiction(props: {
           {t("rel.resolveSubmit")}
         </button>
         <button
+          type="button"
           className="btn btn-small"
           disabled={busy}
           onClick={props.onCancel}

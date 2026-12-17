@@ -60,6 +60,7 @@ export function NoteBar(props: NoteBarProps): JSX.Element {
         {props.backLabel && props.onBack && (
           <nav className="nb-back" aria-label={props.backNavLabel}>
             <button
+              type="button"
               className="linkish backlink"
               onClick={props.onBack}
               title={props.backLabel}

@@ -1394,6 +1394,7 @@ function NewBundleDialog(props: {
 
       <div className="dialog-actions">
         <button
+          type="button"
           className="btn-primary"
           onClick={() => void submit()}
           disabled={busy || !name.trim() || list(maintainers).length === 0}
@@ -1401,6 +1402,7 @@ function NewBundleDialog(props: {
           {t("bt.create")}
         </button>
         <button
+          type="button"
           className="btn-tiny"
           data-safe=""
           onClick={props.onClose}

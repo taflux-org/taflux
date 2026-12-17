@@ -382,6 +382,7 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
             )}
             <div className="dialog-actions">
               <button
+                type="button"
                 className="btn-primary"
                 disabled={
                   busy ||
@@ -393,6 +394,7 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
                 {t("vp.addBtn", { kind: kindLabel(kind) })}
               </button>
               <button
+                type="button"
                 className="btn-tiny"
                 disabled={busy}
                 onClick={() => setAdding(false)}
@@ -418,6 +420,7 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
       <div className="vocab-kinds">
         {(["type", "tag", "relation"] as const).map((k) => (
           <button
+            type="button"
             key={k}
             className={`btn-tiny${kind === k ? " active" : ""}`}
             onClick={() => setKind(k)}
@@ -455,6 +458,7 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
                 <span key={syn} className="syn">
                   {syn}
                   <button
+                    type="button"
                     className="syn-drop"
                     aria-label={t("vp.dropSyn", { syn })}
                     title={
@@ -520,6 +524,7 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
             </button>
             {!term.role && (
               <button
+                type="button"
                 className="btn-tiny"
                 disabled={locked}
                 onClick={() => void remove(term)}
@@ -551,7 +556,7 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
             <UsageSiteRow key={i} site={s} onOpen={props.onOpenNote} />
           ))}
           <div className="dialog-actions">
-            <button className="btn-tiny" onClick={() => setSites(null)}>
+            <button type="button" className="btn-tiny" onClick={() => setSites(null)}>
               {t("vp.close")}
             </button>
           </div>
@@ -576,6 +581,7 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
           />
           <div className="dialog-actions">
             <button
+              type="button"
               className="btn-primary"
               disabled={busy}
               onClick={() => void saveDescription()}
@@ -583,6 +589,7 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
               {t("vp.save")}
             </button>
             <button
+              type="button"
               className="btn-tiny"
               disabled={busy}
               onClick={() => setDescribing(null)}
@@ -626,6 +633,7 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
           <div className="dialog-actions">
             {renamePreview === null ? (
               <button
+                type="button"
                 className="btn-primary"
                 disabled={
                   busy ||
@@ -638,6 +646,7 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
               </button>
             ) : (
               <button
+                type="button"
                 className="btn-primary"
                 disabled={busy}
                 onClick={() => void runRename(true)}
@@ -646,6 +655,7 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
               </button>
             )}
             <button
+              type="button"
               className="btn-tiny"
               disabled={busy}
               onClick={() => {
@@ -705,6 +715,7 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
           <div className="dialog-actions">
             {preview === null ? (
               <button
+                type="button"
                 className="btn-primary"
                 disabled={busy || !mergeTarget}
                 onClick={() => void runMerge(false)}
@@ -713,6 +724,7 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
               </button>
             ) : (
               <button
+                type="button"
                 className="btn-primary"
                 disabled={busy}
                 onClick={() => void runMerge(true)}
@@ -721,6 +733,7 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
               </button>
             )}
             <button
+              type="button"
               className="btn-tiny"
               disabled={busy}
               onClick={() => {
@@ -752,6 +765,7 @@ function UsageSiteRow(props: {
   if (!props.onOpen) return <div className="rel-item meta">{label}</div>;
   return (
     <button
+      type="button"
       className="rel-item meta usage-site"
       title={t("vp.openNote")}
       onClick={() => props.onOpen!(props.site.file, props.site.section_id)}

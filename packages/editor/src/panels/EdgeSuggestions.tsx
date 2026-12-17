@@ -83,7 +83,7 @@ export function EdgeSuggestionsWindow(props: {
           </p>
         )}
         <div className="dialog-actions">
-          <button className="btn-primary" data-safe="" onClick={props.onClose}>
+          <button type="button" className="btn-primary" data-safe="" onClick={props.onClose}>
             {t("es.close")}
           </button>
         </div>
@@ -429,6 +429,7 @@ export function SuggestionLine(props: {
         <div className="ep-actions">
           {resolvesItem(i) ? (
             <button
+              type="button"
               ref={resolveButton}
               className="btn-primary btn-tiny"
               disabled={busy}
@@ -438,6 +439,7 @@ export function SuggestionLine(props: {
             </button>
           ) : (
             <button
+              type="button"
               className="btn-primary btn-tiny"
               disabled={busy}
               onClick={() => void props.decision.decide(i, "accepted")}
@@ -446,6 +448,7 @@ export function SuggestionLine(props: {
             </button>
           )}
           <button
+            type="button"
             className="btn-tiny"
             disabled={busy}
             onClick={() => void props.decision.decide(i, "rejected")}
@@ -454,6 +457,7 @@ export function SuggestionLine(props: {
           </button>
           {props.withFrom && (
             <button
+              type="button"
               className="btn-tiny"
               disabled={busy}
               onClick={() => props.onOpen(i.from.file, i.from.section_id)}
@@ -462,6 +466,7 @@ export function SuggestionLine(props: {
             </button>
           )}
           <button
+            type="button"
             className="btn-tiny"
             disabled={busy}
             onClick={() => props.onOpen(i.to.file, i.to.section_id)}

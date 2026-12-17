@@ -53,6 +53,7 @@ export function SessionBar(props: SessionBarProps): JSX.Element {
       </span>
       <span className="hitnav">
         <button
+          type="button"
           className="iconbtn"
           aria-label={t("session.prev")}
           title={t("session.prev")}
@@ -62,6 +63,7 @@ export function SessionBar(props: SessionBarProps): JSX.Element {
           <Icon name="chevLeft" size={14} />
         </button>
         <button
+          type="button"
           className="iconbtn"
           aria-label={t("session.next")}
           title={t("session.next")}

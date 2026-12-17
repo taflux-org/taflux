@@ -265,6 +265,7 @@ export function InboxFiling(props: InboxFilingProps): JSX.Element {
             <p className="if-empty">{t("if.empty")}</p>
             <div className="dialog-actions">
               <button
+                type="button"
                 className="btn-primary"
                 data-safe=""
                 onClick={props.onClose}
@@ -295,6 +296,7 @@ export function InboxFiling(props: InboxFilingProps): JSX.Element {
                 )}
                 {" · "}
                 <button
+                  type="button"
                   className="linkish"
                   onClick={() => props.onOpenNote(entry.file)}
                 >
@@ -384,6 +386,7 @@ export function InboxFiling(props: InboxFilingProps): JSX.Element {
 
             <div className="dialog-actions">
               <button
+                type="button"
                 className="btn-primary"
                 disabled={busy || !target}
                 onClick={() => void file()}
@@ -394,6 +397,7 @@ export function InboxFiling(props: InboxFilingProps): JSX.Element {
               </button>
               {count > 1 && (
                 <button
+                  type="button"
                   className="btn-tiny"
                   disabled={busy}
                   onClick={() => setAt((i) => (i + 1) % count)}
@@ -402,6 +406,7 @@ export function InboxFiling(props: InboxFilingProps): JSX.Element {
                 </button>
               )}
               <button
+                type="button"
                 className="btn-tiny if-close"
                 data-safe=""
                 disabled={busy}

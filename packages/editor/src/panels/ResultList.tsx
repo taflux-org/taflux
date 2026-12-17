@@ -182,6 +182,7 @@ export function ResultList(props: ResultListProps): JSX.Element {
             <span key={tk} className="tok">
               {tk}
               <button
+                type="button"
                 aria-label={t("list.removeFilter")}
                 title={t("list.removeFilter")}
                 onClick={() => props.onRemoveToken(tk)}
@@ -220,7 +221,7 @@ export function ResultList(props: ResultListProps): JSX.Element {
       {props.ctx === "quarantine" && props.receipt && (
         <div className="ctx note">
           {t("list.receipt")}{" "}
-          <button className="linkish" onClick={props.onShowAllQuarantine}>
+          <button type="button" className="linkish" onClick={props.onShowAllQuarantine}>
             {t("list.receiptAll")}
           </button>
         </div>
@@ -311,6 +312,7 @@ function QuarantineRows(props: ResultListProps): JSX.Element {
     <>
       {unaddressed.map((u) => (
         <button
+          type="button"
           key={unaddressedKey(u.file)}
           className={rowClass(unaddressedKey(u.file))}
           onClick={() => props.onSelectQuarantine(unaddressedKey(u.file))}
@@ -329,6 +331,7 @@ function QuarantineRows(props: ResultListProps): JSX.Element {
       )}
       {props.quarantine.map((x) => (
         <button
+          type="button"
           key={quarantineKey(x)}
           className={rowClass(quarantineKey(x))}
           onClick={() => props.onSelectQuarantine(quarantineKey(x))}
@@ -412,6 +415,7 @@ function SectionRows(props: ResultListProps): JSX.Element {
         return (
           <div key={g.file} className="grpwrap">
             <button
+              type="button"
               className="grp"
               onClick={() => props.onSelect(g.file, g.rows[0]!.id)}
               title={place(g.file)}
@@ -442,6 +446,7 @@ function SectionRows(props: ResultListProps): JSX.Element {
               return (
                 <Fragment key={key}>
                   <button
+                    type="button"
                     id={`row-${row.id}`}
                     className={`rrow${levelClass}${selectedClass}`}
                     onClick={() => props.onSelect(row.file, row.id)}

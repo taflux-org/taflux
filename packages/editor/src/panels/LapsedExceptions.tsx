@@ -114,6 +114,7 @@ export function LapsedExceptions(props: {
                 <div className="meta">{t(`exc.hint.${i.status}` as "exc.hint.lapsed")}</div>
                 <div className="ep-actions">
                   <button
+                    type="button"
                     className="btn-tiny"
                     data-safe=""
                     onClick={() => props.onOpen(i.file, i.section_id)}
@@ -134,11 +135,11 @@ export function LapsedExceptions(props: {
 
         <div className="dialog-actions">
           {total > shown && (
-            <button className="btn-tiny" onClick={() => void load(shown)}>
+            <button type="button" className="btn-tiny" onClick={() => void load(shown)}>
               {t("lex.more", { count: total - shown })}
             </button>
           )}
-          <button className="btn-primary" data-safe="" onClick={props.onClose}>
+          <button type="button" className="btn-primary" data-safe="" onClick={props.onClose}>
             {t("lex.close")}
           </button>
         </div>

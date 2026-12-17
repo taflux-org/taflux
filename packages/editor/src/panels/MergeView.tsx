@@ -110,6 +110,7 @@ export function MergeView(props: MergeViewProps): JSX.Element {
           />
           <div className="merge-actions">
             <button
+              type="button"
               className="btn-primary"
               disabled={busy || result.trim() === ""}
               onClick={() => props.onResolve(result.trim())}
@@ -117,6 +118,7 @@ export function MergeView(props: MergeViewProps): JSX.Element {
               {t("mg.save")}
             </button>
             <button
+              type="button"
               className="btn-tiny"
               disabled={busy}
               onClick={() => setResult("")}
@@ -124,6 +126,7 @@ export function MergeView(props: MergeViewProps): JSX.Element {
               {t("mg.clear")}
             </button>
             <button
+              type="button"
               className="btn-tiny"
               disabled={busy}
               onClick={props.onCancel}
@@ -158,6 +161,7 @@ function SourceColumn(props: {
         <div key={b.key} className={`merge-block${b.unchanged ? " same" : ""}`}>
           <pre>{b.text}</pre>
           <button
+            type="button"
             className="btn-tiny"
             onClick={() => props.onTake(b.text)}
             disabled={props.busy}

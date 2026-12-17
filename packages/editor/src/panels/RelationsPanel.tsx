@@ -397,6 +397,7 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
   return (
     <div className={`related${notable || open ? "" : " plain"}`} ref={root}>
       <button
+        type="button"
         className="relhead"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
@@ -533,6 +534,7 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
           {/* Adding sits with the curated edges it adds to. */}
           <div className="relfoot">
             <button
+              type="button"
               className="btn btn-secondary"
               onClick={() => setAdding(true)}
             >
@@ -546,6 +548,7 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
               ) : (
                 <>
                   <button
+                    type="button"
                     className="btn btn-secondary"
                     disabled={askBlocked !== null}
                     title={askBlocked ?? t("exc.requestTitle")}
@@ -616,6 +619,7 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
             />
             <div className="btn-row">
               <button
+                type="button"
                 className="btn btn-secondary"
                 data-safe=""
                 onClick={() => setAdding(false)}
@@ -644,6 +648,7 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
             )}
             {neighbours.map((h) => (
               <button
+                type="button"
                 key={`${h.file}#${h.section_id}`}
                 className="relrow"
                 onClick={() => props.onJump(h.file, h.section_id)}
@@ -778,6 +783,7 @@ export function RelationGroup(props: {
         <Fragment key={edgeKey(r)}>
           <div className={`relrow-wrap${isWarning(r) ? " warn" : ""}`}>
             <button
+              type="button"
               className="relrow"
               disabled={r.dangling}
               onClick={() => props.onJump(r.file, r.section_id)}
@@ -837,6 +843,7 @@ export function RelationGroup(props: {
               r.state !== "removed" &&
               !r.dangling && (
                 <button
+                  type="button"
                   className="btn btn-small"
                   title={t("rel.resolveTitle")}
                   onClick={() => props.onResolve!(r)}
@@ -846,6 +853,7 @@ export function RelationGroup(props: {
               )}
             {props.onEditNote && owned(r) && (
               <button
+                type="button"
                 className="btn btn-small"
                 title={t("rel.noteEditTitle")}
                 onClick={() => props.onEditNote!(r)}
@@ -858,6 +866,7 @@ export function RelationGroup(props: {
               (r.state === "proposed" || r.confirmation === "lapsed") &&
               !r.dangling && (
               <button
+                type="button"
                 className="btn btn-small"
                 title={t("rel.confirmEdgeTitle")}
                 onClick={() => void props.onConfirm!(r)}
@@ -867,6 +876,7 @@ export function RelationGroup(props: {
             )}
             {props.onRemove && owned(r) && (
               <button
+                type="button"
                 className="btn btn-small"
                 title={withdraws(r) ? t("exc.withdrawTitle") : t("rel.removeTitle")}
                 onClick={() => void props.onRemove!(r)}
@@ -880,6 +890,7 @@ export function RelationGroup(props: {
               !r.dangling &&
               asking !== edgeKey(r) && (
                 <button
+                  type="button"
                   className="btn btn-small"
                   onClick={() => setAsking(edgeKey(r))}
                 >
@@ -898,6 +909,7 @@ export function RelationGroup(props: {
                 )}
               </span>
               <button
+                type="button"
                 className="btn btn-small"
                 onClick={() => {
                   setAsking(null);
@@ -906,7 +918,7 @@ export function RelationGroup(props: {
               >
                 {t("rel.remove")}
               </button>
-              <button className="btn btn-small" onClick={() => setAsking(null)}>
+              <button type="button" className="btn btn-small" onClick={() => setAsking(null)}>
                 {t("rel.cancel")}
               </button>
             </div>
