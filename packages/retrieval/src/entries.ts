@@ -32,8 +32,10 @@ export function entriesForNote(
   file: string,
   doc: ParsedDocument,
   note: NoteState,
-  /** The bundle the file belongs to, and its stable id. */
-  bundle?: { path: string; bundle_id: string },
+  /**
+   * The bundle the file belongs to, its stable id and its `readers`
+   */
+  bundle?: { path: string; bundle_id: string; readers: readonly string[] },
   /**
    * The trust space this index serves. Sections it does not admit are left
    * out at build time, so no query can return them. Without it, every section
@@ -43,6 +45,9 @@ export function entriesForNote(
   vocab?: Vocabulary,
 ): IndexEntry[] {
   const fileType = headerOf(doc).type;
+  // The note's own title only, not the path shown in its place (ADR 0073).
+  const ownTitle = headerOf(doc).title;
+  const noteTitle = typeof ownTitle === "string" && ownTitle.trim() !== "" ? ownTitle.trim() : undefined;
   const out: IndexEntry[] = [];
   for (const section of listSections(doc)) {
     const state = note.sections.find((s) => s.id === section.id) ?? {
@@ -82,10 +87,12 @@ export function entriesForNote(
     };
     const type = state.type ?? fileType;
     if (type) entry.type = type;
+    if (noteTitle) entry.note_title = noteTitle;
     entry.tier = state.tier;
     if (bundle) {
       entry.bundle = bundle.path;
       entry.bundle_id = bundle.bundle_id;
+      entry.readers = [...bundle.readers];
     }
     out.push(entry);
   }

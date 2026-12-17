@@ -24,10 +24,15 @@ import {
 } from "../src/lib/review-window.js";
 import { withFindSections } from "./support/reference-lists.js";
 
-afterEach(() => {
+afterEach(async () => {
   cleanup();
   window.localStorage.clear();
   window.sessionStorage.clear();
+  // Opening a section scrolls it into view 80 ms later (`scrollTo` in
+  // App.tsx). Let that run while the test document still exists: after the
+  // last test of the file it would otherwise fire into a torn-down
+  // environment («document is not defined»).
+  await new Promise((resolve) => setTimeout(resolve, 100));
 });
 
 /**

@@ -8,7 +8,7 @@ soon as it is covered in an ADR or a commit. (only the reference to the ADR is k
 - Notes live in git. One indexer reads the committed notes and writes one
   search database per trust space; the endpoints (editor, local agent,
   cloud agent) only read.
-- The search table has one partition per bundle. A search combines
+- The search table has one partition per reader circle (ADR 0071). A search combines
   full-text search (BM25) and vector search; agents' searches are reranked.
 - Writes to a repository run one after the other and commit without git's
   index.
@@ -29,21 +29,7 @@ soon as it is covered in an ADR or a commit. (only the reference to the ADR is k
 
 ### 1. Partition the search by reader circle
 
-Today a person who may read 1 000 bundles makes PostgreSQL search 1 000
-partitions. Instead, the search table is partitioned by reader circle (the
-sorted list of groups that may read a bundle, in a new column
-`readers_key`); a person then searches 5 to 20 partitions. All questions
-are decided.
-
-1. Write the ADR that replaces ADR 0008, and present the change to the
-   concept: the reader circle, no longer the bundle, is the unit of the
-   search index.
-2. Check with real vectors before building (demo «Ingenieurbüro» with the
-   real model): recall over 50 and over 10 hits, the query that had a
-   recall of 0 in the micro-benchmark, and the number of reader circles.
-3. Build. A search inside one bundle keeps using the shared indexes. When
-   it dropped candidates from other bundles, the editor offers «Search in
-   more detail», which repeats the search with pgvector's iterative scan.
+Decided in [ADR 0071](docs/adr/0071-search-table-partitioned-by-reader-circle.md).
 
 ### 2. Edge lookups without reading every partition
 
@@ -137,6 +123,10 @@ First measure without a time limit.
 - **Very common words in BM25:** a word in nearly every section costs
   140 ms at 800 000 readable sections. Document in the operations handbook
   whether stop words (`TAFLUX_FTS_STOPWORDS`) catch such words.
+- **Word beginnings in the word search:** a search word of 5 letters or
+  more also finds the words that begin with it, through pg_search
+  `fuzzy(0, t)`, weighted lower than an exact hit. «absturz» then finds
+  «Absturzsicherung», «brandschutz» finds «Brandschutzpläne».
 - **Nightly git maintenance:** today git packs its objects after commits on
   its own (`git maintenance run --auto`), in the middle of the work. A
   nightly run (commit-graph with path filters, incremental repack) with

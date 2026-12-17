@@ -20,6 +20,13 @@ export function Blank(props: {
   total: number;
   clear: () => void;
   goAll: () => void;
+  /**
+   * «Gründlicher suchen» (ADR 0072): the search by meaning did not compare
+   * every section the filters let through, or found nothing in them above
+   * the bound. Offered here too: an empty list is where the sought is most
+   * likely missing, and the list with its own offer is not shown.
+   */
+  thorough?: { onSearch: () => void };
 }): JSX.Element {
   const { t } = useI18n();
   const ctxLabel = t(`ctx.${props.ctx}` as "ctx.all");
@@ -40,8 +47,21 @@ export function Blank(props: {
       <div className="blank">
         <h2>{title}</h2>
         <p>{sub}</p>
-        {(props.filtered || props.ctx !== "all") && (
+        {props.thorough && (
+          <p className="thorough-q" role="status">
+            {t("list.thoroughAsk")}
+          </p>
+        )}
+        {(props.thorough || props.filtered || props.ctx !== "all") && (
           <div className="runrow">
+            {/* The main button when offered: the person searched for
+                something, and this is the way to it; removing the filter
+                comes second. */}
+            {props.thorough && (
+              <button type="button" className="btn btn-primary" onClick={props.thorough.onSearch}>
+                {t("list.thoroughSearch")}
+              </button>
+            )}
             {props.filtered && (
               <button className="btn btn-secondary" onClick={props.clear}>
                 {t("blank.clear")}

@@ -220,7 +220,7 @@ describe("index service (TAFLUX_TEST_PG_URL)", () => {
     expect(Number(above[0]!.n)).toBeGreaterThan(0);
   });
 
-  it("one partition per bundle, and a search for some bundles visits only theirs", async () => {
+  it("one partition per reader circle, the same groups in any order share it, and a search reads only its circles' partitions", async () => {
     const indexer = newIndexer();
     try {
       await indexer.sync();
@@ -232,23 +232,50 @@ describe("index service (TAFLUX_TEST_PG_URL)", () => {
       `SELECT c.relname FROM pg_inherits i JOIN pg_class c ON c.oid = i.inhrelid
          JOIN pg_class p ON p.oid = i.inhparent WHERE p.relname = 'docs'`,
     );
-    const bundles = await query<{ bundle_id: string }>(
+    const circles = await query<{ readers_key: string; bundles: string[] }>(
       dbs.local,
-      "SELECT DISTINCT bundle_id FROM docs",
+      "SELECT readers_key, array_agg(DISTINCT bundle_id ORDER BY bundle_id) AS bundles FROM docs GROUP BY readers_key",
     );
-    expect(parts.length).toBe(bundles.length);
-    const one = bundles[0]!.bundle_id;
+    expect(parts.length).toBe(circles.length);
+    expect(parts.every((p) => /^docs_r_[0-9a-f]{16}$/.test(p.relname))).toBe(true);
+    // The demo has more bundles than circles (bundles share a partition).
+    const bundleCount = circles.reduce((n, c) => n + c.bundles.length, 0);
+    expect(circles.length).toBeLessThan(bundleCount);
+    // The key is the sorted list of groups: the demo writes
+    // `[administration, geschaeftsleitung]` in some manifests and
+    // `[geschaeftsleitung, administration]` in others, and all of them lie
+    // in one partition.
+    for (const c of circles) {
+      if (c.readers_key === "") continue;
+      const groups = JSON.parse(c.readers_key) as string[];
+      expect(groups).toEqual([...new Set(groups)].sort());
+    }
+    const office = circles.find((c) => c.readers_key === '["administration","geschaeftsleitung"]');
+    expect(office?.bundles.length).toBeGreaterThanOrEqual(2);
+    expect(circles.find((c) => c.readers_key === '["geschaeftsleitung","administration"]')).toBeUndefined();
+    // `bundle_circles` names exactly where each bundle's rows lie.
+    const listed = await query<{ bundle_id: string; readers_key: string }>(
+      dbs.local,
+      "SELECT bundle_id, readers_key FROM bundle_circles",
+    );
+    const pairs = (rows: { bundle_id: string; readers_key: string }[]): string[] =>
+      rows.map((r) => JSON.stringify([r.bundle_id, r.readers_key])).sort();
+    expect(pairs(listed)).toEqual(
+      pairs(circles.flatMap((c) => c.bundles.map((b) => ({ bundle_id: b, readers_key: c.readers_key })))),
+    );
     const plan = await query<{ "QUERY PLAN": string }>(
       dbs.local,
-      "EXPLAIN SELECT file FROM docs WHERE bundle_id = ANY($1) AND body ||| 'Entrauchung'",
-      [[one]],
+      `EXPLAIN SELECT file FROM docs
+        WHERE bundle_id = ANY($1) AND readers_key = ANY($2) AND body ||| 'Entrauchung'`,
+      [office!.bundles, [office!.readers_key]],
     );
     const text = plan.map((r) => r["QUERY PLAN"]).join("\n");
     // Exactly one partition scanned, by its BM25 index (the one Postgres
     // created from the index on the parent table).
-    const scanned = text.match(/ on (docs_b_[0-9a-f]{16})/g) ?? [];
+    const scanned = text.match(/ on (docs_r_[0-9a-f]{16})/g) ?? [];
     expect(new Set(scanned).size).toBe(1);
-    expect(text).toMatch(/docs_b_[0-9a-f]{16}_id_title_section_id_body_idx/);
+    // Its name lists the indexed columns, the note's title among them (ADR 0073)
+    expect(text).toMatch(/docs_r_[0-9a-f]{16}_id_title_section_id_body_note_title_idx/);
     // Through pg_search, in either of its two plans: an index scan with its
     // operator (`::paradedb.searchqueryinput`), or its own scan
     // (`Custom Scan (ParadeDB Base Scan)`). The indexes of an empty database

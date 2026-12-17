@@ -515,6 +515,12 @@ function Shell(props: {
     const byMeaning = (r: Row): boolean => found.meaningRows.has(`${r.file}#${r.id}`);
     return { rows: shown.filter((r) => !byMeaning(r)), similarRows: shown.filter(byMeaning) };
   }, [allRows, mixed, showAllMixed, found.compact, found.meaningRows]);
+  /** What «Show all» adds, by words and by meaning (the list comes whole). */
+  const hiddenMixed = useMemo(() => {
+    const hidden = mixed ? allRows.slice(found.compact) : [];
+    const similar = hidden.filter((r) => found.meaningRows.has(`${r.file}#${r.id}`)).length;
+    return { words: hidden.length - similar, similar };
+  }, [allRows, mixed, found.compact, found.meaningRows]);
   // The lines on precedence under each hit, from the server.
   const precedence = found.precedence;
   const quarantineOf = useCallback(
@@ -1024,9 +1030,11 @@ function Shell(props: {
     ctx === "quarantine" ? quarantine.length : found.unfilteredTotal;
   /** The count of the list: all matches on the server, not the rows loaded. */
   const listCount = ctx === "quarantine" ? qrows.length : found.total;
-  // The mixed list counts its two blocks apart: «12 Treffer · 3 ähnliche
-  // nach Bedeutung». The list comes whole (at most 100 rows, one page).
+  // The mixed list counts its two blocks apart, in their headings
+  // («Wortsuche · 3 von 18»). The list comes whole (at most 100 rows, one
+  // page).
   const similarCount = mixed ? found.meaningRows.size : 0;
+  const wordsCount = listCount - similarCount;
 
   const foreignSel =
     ctx === "quarantine" && selQ?.startsWith("unaddr:")
@@ -1649,10 +1657,18 @@ function Shell(props: {
         {...(mixed
           ? {
               similar: similarRows,
+              ...(similarCount > 0 && wordsCount > 0
+                ? {
+                    blocks: {
+                      words: { shown: rows.length, total: wordsCount },
+                      similar: { shown: similarRows.length, total: similarCount },
+                    },
+                  }
+                : {}),
               ...(!showAllMixed && allRows.length > found.compact!
                 ? {
                     showAll: {
-                      count: found.total - found.compact!,
+                      ...hiddenMixed,
                       onShow: () => setShowAllMixed(true),
                     },
                   }
@@ -1672,6 +1688,9 @@ function Shell(props: {
           : {})}
         behind={ctx !== "quarantine" && found.behind}
         meaningUnavailable={ctx !== "quarantine" && found.meaningUnavailable}
+        {...(ctx !== "quarantine" && found.offerThorough && !listWaiting
+          ? { thorough: { onSearch: found.searchThoroughly } }
+          : {})}
         {...(listWaiting ? { waiting: listWaiting } : {})}
         onShowAllQuarantine={() => {
           intend("settle");
@@ -1696,6 +1715,7 @@ function Shell(props: {
    */
   const noteHeadInside = page === "note" && note !== null && !unknownSection;
   useHeadHeight(noteHead, noteHeadInside, noteFile);
+  useListColumnUnderView(started && page === "list");
   /**
    * The results page's view and search: in the app bar's own row, between
    * the brand and the buttons. View and search text define the result
@@ -2060,10 +2080,11 @@ function Shell(props: {
               )}
               {/* Above the list, not beside the field: there its width came and
                   went with the text and moved the field. */}
-              {listQ.trim() && !showEmpty && (
+              {/* The mixed list with hits by meaning counts in its block
+                  headings («Wortsuche · 3 von 18»), not here. */}
+              {listQ.trim() && !showEmpty && similarCount === 0 && (
                 <p className="rcount" aria-live="polite">
-                  {t("list.count", { count: listCount - similarCount })}
-                  {similarCount > 0 && <> · {t("list.similar", { count: similarCount })}</>}
+                  {t("list.count", { count: listCount })}
                 </p>
               )}
               <h1 className="sr-only" tabIndex={-1} ref={pageHeading}>
@@ -2076,6 +2097,9 @@ function Shell(props: {
                   total={unfilteredTotal}
                   clear={() => setQ("")}
                   goAll={() => goCtx("all")}
+                  {...(found.offerThorough && !listWaiting
+                    ? { thorough: { onSearch: found.searchThoroughly } }
+                    : {})}
                 />
               ) : (
                 resultList
@@ -2289,4 +2313,35 @@ function Shell(props: {
       )}
     </div>
   );
+}
+
+/**
+ * The results page's column starts where the view («Alle Notizen») starts,
+ * at any width: the bar is set from the left, so a centred column met it at
+ * one width only. The text of the rows lines up with the button's edge
+ * (13 px inside the column, as the rows' own padding). Without it, as in
+ * tests, the column stays centred (styles.css, `--list-x`).
+ */
+function useListColumnUnderView(on: boolean): void {
+  useEffect(() => {
+    if (!on) return;
+    const root = document.documentElement.style;
+    const set = (): void => {
+      const btn = document.querySelector<HTMLElement>(".qbar2 .viewbtn");
+      if (!btn) return;
+      const x = Math.max(16, Math.round(btn.getBoundingClientRect().left) - 13);
+      root.setProperty("--list-x", `${x}px`);
+      // Inside the scrolling list, whose own padding is 16 px.
+      root.setProperty("--list-x-in", `${x - 16}px`);
+    };
+    set();
+    window.addEventListener("resize", set);
+    // The brand's width changes once its font has loaded.
+    if ("fonts" in document) void document.fonts.ready.then(set);
+    return () => {
+      window.removeEventListener("resize", set);
+      root.removeProperty("--list-x");
+      root.removeProperty("--list-x-in");
+    };
+  }, [on]);
 }

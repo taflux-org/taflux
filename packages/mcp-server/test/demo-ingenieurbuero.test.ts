@@ -33,7 +33,10 @@ beforeAll(async () => {
   await generateDemo(root, KGI_SCENARIO);
 }, 180_000);
 afterAll(async () => {
-  await rm(dir, { recursive: true, force: true });
+  // Retried: git may still write into .git right after the last commit
+  // (its own maintenance), and the first removal then fails with
+  // ENOTEMPTY although every test passed.
+  await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 });
 
 interface Found {

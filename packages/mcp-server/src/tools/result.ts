@@ -117,11 +117,18 @@ export function renderSearch(result: {
   }[];
   toc: { file: string; sections: { section_id: string; title: string }[] }[];
   trust_signal?: string;
+  vector_incomplete?: true;
 }): string {
+  // ADR 0072: said also with no hit, where it matters most.
+  const incomplete = result.vector_incomplete
+    ? "(search by meaning did not compare every section in the folders; " +
+      "something fitting may be missing — ask again with thorough: true)"
+    : undefined;
   if (result.hits.length === 0) {
-    return "No matching sections found.";
+    return incomplete ? `No matching sections found.\n${incomplete}` : "No matching sections found.";
   }
   const lines: string[] = [];
+  if (incomplete) lines.push(`${incomplete}\n`);
   if (result.trust_signal === "weak_match") {
     lines.push("(weak match — no reliable rule found; treat with caution)\n");
   }

@@ -457,6 +457,7 @@ export type Key =
   | "help.axesHead"
   | "help.idEx"
   | "help.viewNote"
+  | "help.listNote"
   | "help.close"
   | "list.empty"
   | "list.emptyQuar"
@@ -469,6 +470,8 @@ export type Key =
   | "list.loadingMore"
   | "list.behind"
   | "list.meaningUnavailable"
+  | "list.thoroughAsk"
+  | "list.thoroughSearch"
   | "list.searchingMeaning"
   | "mark.contra"
   | "mark.exception"
@@ -1038,9 +1041,12 @@ export type Key =
   | "proc.review"
   | "proc.quarantine"
   | "list.count"
-  | "list.similar"
+  | "list.wordsHeading"
   | "list.similarHeading"
+  | "list.blockShown"
   | "list.showAll"
+  | "list.moreWords"
+  | "list.moreSimilar"
   | "toc.button"
   | "toc.title"
   | "toc.inWork"
@@ -1742,8 +1748,10 @@ export interface ParamMap {
   "session.done": { count: string | number };
   "session.doneElsewhere": { count: string | number };
   "list.count": { count: number };
-  "list.similar": { count: number };
-  "list.showAll": { count: number };
+  "list.blockShown": { shown: string | number; total: string | number };
+  "list.showAll": { parts: string | number };
+  "list.moreWords": { count: number };
+  "list.moreSimilar": { count: number };
   "srv.server_only_field": { key: string | number };
   "srv.header_schema": { file: string | number; detail: string | number };
   "srv.header_unknown_key": { keys: string | number };

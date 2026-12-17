@@ -26,6 +26,8 @@ import { catalogNoteFor, termsOfNote } from "./catalog-rows.js";
 export interface NoteBundle {
   path: string;
   bundle_id: string;
+  /** Its reader circle: the partition of its rows (ADR 0071). */
+  readers: readonly string[];
   scope: "local" | "shared";
 }
 
@@ -47,7 +49,7 @@ export function entriesAndRefs(
     rel,
     doc,
     note,
-    bundle ? { path: bundle.path, bundle_id: bundle.bundle_id } : undefined,
+    bundle ? { path: bundle.path, bundle_id: bundle.bundle_id, readers: bundle.readers } : undefined,
     space,
   );
   const refs = unresolvedEdgesForNote(

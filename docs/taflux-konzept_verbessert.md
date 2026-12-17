@@ -1110,7 +1110,7 @@ Im Vokabular steht deshalb je `type` nicht nur der Wert selbst, sondern auch sei
 
 ### Bundles: Berechtigung, Zusammenhang und Vorrang
 
-Das Bundle ist **die** Berechtigungsgrenze des Systems — es gibt keine zweite. Es ist zugleich Index-Raum, Auslieferungseinheit und Repo-Kandidat. Was ein Mensch sieht, bestimmt allein der Leserkreis des Bundles; wie Wissen über Bundle-Grenzen zusammenhängt, sagen Kanten zwischen Abschnitten. Beides ist streng getrennt: Eine Kante bewegt keine Berechtigung.
+Das Bundle ist **die** Berechtigungsgrenze des Systems — es gibt keine zweite. Es ist zugleich Auslieferungseinheit und Repo-Kandidat. Den Index-Raum bildet der Leserkreis: Alle Bundles mit demselben Leserkreis liegen im Suchindex in einer Partition ([ADR 0071](adr/0071-search-table-partitioned-by-reader-circle.md)). Was ein Mensch sieht, bestimmt allein der Leserkreis des Bundles; wie Wissen über Bundle-Grenzen zusammenhängt, sagen Kanten zwischen Abschnitten. Beides ist streng getrennt: Eine Kante bewegt keine Berechtigung.
 
 #### Bundles verschachteln nicht
 
@@ -2520,7 +2520,7 @@ Eine **Kuration** — wenige Personen, die über Bundle-Grenzen lesen dürfen, p
 
 Das Embedding-Retrieval kennt keine Berechtigungen — die Berechtigung darf also **nicht** erst *nach* der Suche filtern, das würde gesperrtes Wissen bereits in den Kandidatenraum holen.
 
-- Im Index ist die Bundle-Kennung der Partitionsschlüssel (ADR 0008); eine Suche besucht nur die Partitionen lesbarer Bundles. Gefiltert wird über die stabile Kennung, nicht über den Pfad, damit ein Umzug keine Index-Migration auslöst.
+- Im Index ist der Leserkreis der Partitionsschlüssel ([ADR 0071](adr/0071-search-table-partitioned-by-reader-circle.md)). Eine Suche liest nur die Partitionen der Leserkreise lesbarer Bundles und filtert darin zusätzlich nach der stabilen Bundle-Kennung, nicht nach dem Pfad, damit ein Umzug keine Index-Migration auslöst. Nötig ist diese zweite Bedingung nur kurz nach der Änderung eines Leserkreises, bis der Indexdienst die Zeilen verschoben hat.
 - Der Suchraum einer Anfrage sind die Bundles, die der Fragende lesen darf, **bei jeder Anfrage frisch aufgelöst** (ADR 0009). Die Leserkreise kommen aus den Manifesten, die Gruppen aus den Verzeichnisgruppen des angemeldeten Menschen. Eine Suche nur in einem gewählten Bundle: [`further_dev/suchraum-herkunft.md`](further_dev/suchraum-herkunft.md).
 - Berechtigung wird damit **strukturell** («welchen Index sehe ich überhaupt») statt **filternd** («was blende ich aus»). Ein vergessener Filter kann nicht leaken, wenn das gesperrte Wissen gar nicht im angefragten Bundle liegt.
 - Weil die Auflösung bei jeder Anfrage geschieht, gilt ein geänderter Leserkreis ab der nächsten Anfrage, ohne Neuaufbau des Index.

@@ -415,11 +415,37 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
         "refinement (`wins: both`) both apply: the more precise one where it " +
         "is meant to, read together with the general one. " +
         "`precedence_hidden` counts such edges whose other side lies in a " +
-        "bundle you may not read: say that there is more, not what it is.",
+        "bundle you may not read: say that there is more, not what it is. " +
+        "`folders` narrows the search to up to five folders (a bundle or a " +
+        "folder inside one, path from the repository root as list_bundles " +
+        "and list_notes give it); use it when the person names where to " +
+        "look, so the hits are not taken up by other folders. With " +
+        "`folders`, `vector_incomplete` says the search by meaning did not " +
+        "compare every section in them and something fitting may be " +
+        "missing; ask again with `thorough: true` if the hits do not answer " +
+        "the question.",
       inputSchema: {
         query: z.string(),
         mode: z.enum(["permissive", "strict"]).optional(),
         limit: z.number().int().positive().max(50).optional(),
+        folders: z
+          .array(z.string().trim().min(1))
+          .min(1)
+          .max(5)
+          .optional()
+          .describe(
+            "Only sections in these folders (path from the repository root, " +
+              "e.g. `brandschutz` or `projekte/alpha/statik`). Narrows the " +
+              "bundles you may read; never widens them. A folder you may not " +
+              "read finds nothing, like one that does not exist.",
+          ),
+        thorough: z
+          .boolean()
+          .optional()
+          .describe(
+            "With `folders`: compare the request with every section in them, " +
+              "however many. Slower; for a second try after vector_incomplete.",
+          ),
       },
     },
     async (args) => {
@@ -444,6 +470,10 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
           args.mode ?? "permissive",
           args.limit ?? 10,
           readable,
+          {
+            ...(args.folders ? { folders: args.folders } : {}),
+            ...(args.thorough ? { thorough: true } : {}),
+          },
         );
         // Precedence from the own index only: it names nothing this space
         // does not admit (docs/entwurf/vorrang.md#tfx-b0d34e4).
@@ -495,6 +525,7 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
           hits: result.hits,
           toc: result.toc,
           ...(result.trust_signal ? { trust_signal: result.trust_signal } : {}),
+          ...(result.vector_incomplete ? { vector_incomplete: true } : {}),
           ...finding.structured,
         });
       } catch (err) {

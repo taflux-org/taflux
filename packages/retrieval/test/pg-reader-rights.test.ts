@@ -107,6 +107,8 @@ describe("reading role: parent tables only (PostgreSQL)", () => {
       await c.query("CREATE TABLE meta_files (path text)");
       await c.query("CREATE TABLE delivery_omissions (delivery_id text)");
       await c.query("CREATE TABLE term_usage (kind text)");
+      // The stages a search goes through (ADR 0071).
+      await c.query("CREATE TABLE bundle_circles (bundle_id text, readers_key text)");
       await c.query("CREATE TABLE embeddings (h text)");
       await c.query("INSERT INTO docs VALUES ('bnd_one', 'text')");
     });
@@ -134,6 +136,8 @@ describe("reading role: parent tables only (PostgreSQL)", () => {
     // The counts the index service writes for it (Entscheid 24).
     expect(await canRead(READER, "delivery_omissions")).toBe(true);
     expect(await canRead(READER, "term_usage")).toBe(true);
+    // A search asks it which partitions to read (ADR 0071).
+    expect(await canRead(READER, "bundle_circles")).toBe(true);
     expect(await canRead(READER, "docs_b_one")).toBe(false);
     expect(await canRead(READER, "embeddings")).toBe(false);
     // Through the parent the reader still gets the rows.

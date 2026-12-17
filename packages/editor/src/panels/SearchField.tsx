@@ -601,6 +601,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
             </dl>
             <p className="hintline">{t("help.idEx")}</p>
             <p className="hintline">{t("help.viewNote")}</p>
+            <p className="hintline">{t("help.listNote")}</p>
             <div className="runrow">
               <button className="btn btn-secondary" onClick={closeHelp}>
                 {t("help.close")}
