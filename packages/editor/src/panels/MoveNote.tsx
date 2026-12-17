@@ -1,7 +1,7 @@
 import { type JSX, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { type Adapter, errorReason } from "../lib/adapter.js";
 import { useAreaDisplay } from "../lib/area-display.js";
-import { buildTree, type FolderRow, visibleRows } from "../lib/folder-tree.js";
+import { buildTree, type FolderRow, ownerOf, visibleRows } from "../lib/folder-tree.js";
 import { useI18n } from "../lib/i18n.js";
 import { newFolderNameProblem } from "../lib/names.js";
 import { ActionModal } from "../lib/ui/ActionModal.js";
@@ -94,6 +94,16 @@ export function MoveNote(props: MoveNoteProps): JSX.Element {
   const [open, setOpen] = useState(false);
   const [destination, setDestination] = useState("");
   const [known, setKnown] = useState<Destination[]>([]);
+  /** The bundles, for the note's own one and its inbox. */
+  const [bundleList, setBundleList] = useState<
+    { path: string; readers: string[]; general_inbox?: boolean; readable?: boolean }[]
+  >([]);
+  /**
+   * The notes waiting in an inbox (list_inbox); null until read. Asked of
+   * the server rather than read off the path: its rule (`isInboxFile`)
+   * stays the only one, as in NotePanel's `useInboxEntry`.
+   */
+  const [waiting, setWaiting] = useState<Set<string> | null>(null);
   const [busy, setBusy] = useState(false);
   /** The note as it was when the box opened; see `noteFingerprint`. */
   const seenFingerprint = useRef<string | undefined>(undefined);
@@ -117,10 +127,19 @@ export function MoveNote(props: MoveNoteProps): JSX.Element {
 
   const load = useCallback(async () => {
     try {
-      const res = await adapter.callTool("list_bundles", {});
+      const [res, inbox] = await Promise.all([
+        adapter.callTool("list_bundles", {}),
+        adapter.callTool("list_inbox", {}).catch(() => null),
+      ]);
+      if (inbox && !inbox.isError) {
+        const list = (inbox.structuredContent?.inbox as { file: string }[] | undefined) ?? [];
+        setWaiting(new Set(list.map((e) => e.file)));
+      }
       if (res.isError) return;
       const listed = res.structuredContent ?? {};
-      const bundles = (listed.bundles as { path: string; readers: string[] }[]) ?? [];
+      const bundles =
+        (listed.bundles as { path: string; readers: string[]; general_inbox?: boolean; readable?: boolean }[]) ?? [];
+      setBundleList(bundles);
       const folders = (listed.plain_folders as string[] | undefined) ?? [];
       setKnown([
         ...bundles.map((b) => ({
@@ -159,8 +178,28 @@ export function MoveNote(props: MoveNoteProps): JSX.Element {
   // folder the tree adds only to hold them is no destination.
   const pickable = useCallback((row: FolderRow) => readersOf.has(row.path), [readersOf]);
 
-  const move = async (): Promise<void> => {
-    const to = destination.trim().replace(/^\/+|\/+$/g, "");
+  /**
+   * «Back into the inbox» (docs/entwurf/ordnerbaum.md#tfx-4deff1f): someone
+   * filed the note by mistake, and another person is to file it. It goes
+   * into the inbox of its own bundle, where the same people read it, with
+   * `file_note` (moving within a bundle, `move_notes`, refuses inboxes by
+   * ADR 0088). Not offered while it waits in an inbox, nor for a note in
+   * the general inbox or the bundle at the repository root, whose inbox
+   * folder could be another bundle.
+   */
+  const owner = ownerOf(props.file, bundleList);
+  const ownInbox =
+    owner &&
+    owner.path !== "" &&
+    !owner.general_inbox &&
+    owner.readable !== false &&
+    waiting !== null &&
+    !waiting.has(props.file)
+      ? `${owner.path}/inbox`
+      : null;
+
+  const move = async (target = destination, done?: string): Promise<void> => {
+    const to = target.trim().replace(/^\/+|\/+$/g, "");
     if (to === currentFolder) {
       onToast(t("mv.alreadyThere"), true);
       return;
@@ -216,7 +255,7 @@ export function MoveNote(props: MoveNoteProps): JSX.Element {
       const reopened = (res.structuredContent?.reopened as string[] | undefined) ?? [];
       onToast(
         [
-          t("mv.moved", { to: landed }),
+          done ?? t("mv.moved", { to: landed }),
           taken > 0 ? t("mv.retargeted", { count: taken }) : "",
           reopened.length > 0 ? t("mv.reopened", { count: reopened.length }) : "",
         ]
@@ -355,6 +394,19 @@ export function MoveNote(props: MoveNoteProps): JSX.Element {
               );
             }}
           />
+          {owner && ownInbox && (
+            <div className="mv-back">
+              <button
+                type="button"
+                className="btn-tiny"
+                disabled={busy}
+                onClick={() => void move(ownInbox, t("mv.backToInboxDone", { bundle: show.place(owner.path) }))}
+              >
+                {t("mv.backToInbox")}
+              </button>
+              <span className="meta">{t("mv.backToInboxHint", { bundle: show.place(owner.path) })}</span>
+            </div>
+          )}
           <div className="dialog-actions">
             <button type="button" className="btn-primary" disabled={busy} onClick={() => void move()}>
               {t("mv.move")}
