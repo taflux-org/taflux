@@ -85,7 +85,9 @@ describe("the bundle tree tells bundlePaths from ordinary folders", () => {
     expect(screen.getByText("internal")).toBeTruthy();
     expect(screen.queryByText("guidelines")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Open “internal”" }));
-    expect(screen.getByText("guidelines")).toBeTruthy();
+    // Ark opens a branch a moment after the click (common folder tree,
+    // docs/entwurf/ordnerbaum.md#tfx-104a988).
+    expect(await screen.findByText("guidelines")).toBeTruthy();
 
     // A bundle carries its readers and its own note count.
     expect(screen.getAllByText("everyone").length).toBeGreaterThan(0);
@@ -104,8 +106,12 @@ describe("the bundle tree tells bundlePaths from ordinary folders", () => {
     fireEvent.change(screen.getByLabelText("Filter folders"), { target: { value: "guide" } });
     // «guidelines» below the closed «internal», and «styleguides»; the
     // matched part is marked; the root, which does not match, is gone.
-    const marks = screen.getAllByText("guide", { selector: "mark" });
-    expect(marks.map((m) => m.parentElement!.textContent)).toEqual(["guidelines", "styleguides"]);
+    await waitFor(() =>
+      expect(screen.getAllByText("guide", { selector: "mark" }).map((m) => m.parentElement!.textContent)).toEqual([
+        "guidelines",
+        "styleguides",
+      ]),
+    );
     expect(screen.getByText("internal")).toBeTruthy();
     expect(screen.queryByText("(bundle root)")).toBeNull();
   });
@@ -166,7 +172,7 @@ describe("the bundle tree tells bundlePaths from ordinary folders", () => {
     );
     render(<BundleTree adapter={adapter} onOpen={() => {}} onMutated={() => {}} onToast={() => {}} reloadKey={0} />);
     fireEvent.click(await screen.findByRole("button", { name: "Open “internal”" }));
-    fireEvent.click(screen.getByRole("button", { name: "Actions for “guidelines”" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Actions for “guidelines”" }));
     fireEvent.click(await screen.findByRole("menuitem", { name: "New subfolder…" }));
     fireEvent.change(screen.getByLabelText("Folder name"), { target: { value: "notes" } });
     // By moving: no note chosen, no preview.
@@ -190,7 +196,7 @@ describe("the bundle tree tells bundlePaths from ordinary folders", () => {
       );
       render(<BundleTree adapter={adapter} onOpen={() => {}} onMutated={() => {}} onToast={() => {}} reloadKey={0} />);
       fireEvent.click(await screen.findByRole("button", { name: "Open “internal”" }));
-      fireEvent.click(screen.getByRole("button", { name: "Actions for “guidelines”" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Actions for “guidelines”" }));
       await screen.findAllByRole("menuitem");
       const names = screen.getAllByRole("menuitem").map((m) => m.textContent ?? "");
       cleanup();
@@ -322,7 +328,10 @@ describe("the inbox is not in «Settings → Bundles»", () => {
     );
     render(<BundleTree adapter={adapter} onOpen={() => {}} onMutated={() => {}} onToast={() => {}} reloadKey={0} />);
     fireEvent.click(await screen.findByRole("button", { name: "Open “internal”" }));
-    fireEvent.click(screen.getByRole("button", { name: "Open “guidelines”" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Open “guidelines”" }));
+    // Wait until «guidelines» is open and has read its notes, so the checks
+    // below see the open folder and not the moment before.
+    await waitFor(() => expect(calls.some((c) => c.name === "list_notes")).toBe(true));
     expect(calls.some((c) => c.name === "list_inbox")).toBe(false);
     expect(screen.queryByText("Retention")).toBeNull();
     expect(screen.queryByText("inbox")).toBeNull();

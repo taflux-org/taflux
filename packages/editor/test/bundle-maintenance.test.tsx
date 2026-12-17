@@ -59,7 +59,7 @@ describe("checking one bundle in the tree", () => {
   it("shows an admin the last check and runs check, read again and vectors for that bundle", async () => {
     const { calls, toasts } = tree(true);
     fireEvent.click(await screen.findByRole("button", { name: "Open “projekte”" }));
-    fireEvent.click(screen.getByRole("button", { name: "Actions for “alpha”" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Actions for “alpha”" }));
     fireEvent.click(await screen.findByRole("menuitem", { name: "Check…" }));
     expect(screen.getByTestId("bundle-check").textContent).toMatch(
       /^Last checked .+: 2 notes differed from git · 1 of them read again in the directory$/,
@@ -84,7 +84,7 @@ describe("checking one bundle in the tree", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Open “projekte”" }));
     await waitFor(() => expect(calls.filter((c) => c.name === "list_bundles").length).toBeGreaterThan(1));
     // No role here and no admin: the row has no menu at all.
-    expect(screen.getByText("alpha")).toBeTruthy();
+    expect(await screen.findByText("alpha")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Actions for “alpha”" })).toBeNull();
     expect(screen.queryByText("Check…")).toBeNull();
   });

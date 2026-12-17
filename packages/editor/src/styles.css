@@ -3264,16 +3264,6 @@ button.rel-item:hover {
   padding: 6px 8px;
   border-radius: 4px;
 }
-.ns-row {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  padding: 3px 0;
-  font-size: 13px;
-}
-.ns-row.plain {
-  opacity: 0.62;
-}
 /* The mark at the start of a folder row (FolderMark.tsx): the bundle in
    the accent colour, as its mark was before; folders quieter. */
 .fmark {
@@ -3284,12 +3274,6 @@ button.rel-item:hover {
 }
 .fmark.bundle {
   color: var(--accent);
-}
-.ns-path {
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .ns-count {
   font-variant-numeric: tabular-nums;
@@ -3322,41 +3306,44 @@ button.rel-item:hover {
   min-width: 200px;
   margin: 0;
 }
-.ft-tree .ft-row {
+/* The bundle tree on the common folder tree (FolderTreeView.tsx): a row
+   and its «…» menu stand side by side in `.ftv-line`, so the menu's clicks
+   and keys do not reach the tree. The menu shows on hover and when the row
+   has the focus, as before. */
+.ft-tree .ftv-line {
+  display: flex;
   align-items: center;
   border-radius: 6px;
-  padding-right: 4px;
 }
-.ft-tree .ft-row.plain {
-  opacity: 1;
+.ft-tree .ftv-line > .ftv-row {
+  flex: 1;
+  min-width: 0;
 }
-.ft-tree .ft-row.plain .ns-path {
-  opacity: 0.75;
-}
-.ft-tree .ft-row:hover,
-.ft-tree .ft-row:focus-within {
+.ft-tree .ftv-line:hover,
+.ft-tree .ftv-line:focus-within {
   background: var(--edge);
 }
-.ft-chevron {
-  border: 0;
+.ft-tree .ftv-row[data-selected] {
+  font-weight: 400;
   background: none;
-  width: 18px;
-  padding: 0;
-  cursor: pointer;
-  color: var(--muted, inherit);
 }
 .ft-menu {
   margin-left: auto;
   opacity: 0;
 }
-.ft-row:hover .ft-menu,
-.ft-row:focus-within .ft-menu {
+.ftv-line:hover .ft-menu,
+.ftv-line:focus-within .ft-menu {
   opacity: 1;
 }
 @media (hover: none) {
   .ft-menu {
     opacity: 1;
   }
+}
+.ft-tree .ftv-meta {
+  display: flex;
+  gap: 6px;
+  align-items: center;
 }
 .ft-tree mark {
   background: var(--accent-soft, #fde68a);
@@ -3370,7 +3357,7 @@ button.rel-item:hover {
   font-size: 13px;
 }
 .ft-more {
-  margin: 4px 0 4px 40px;
+  margin: 2px 0;
 }
 .ft-choose {
   max-height: 260px;

@@ -27,19 +27,39 @@ export function MoreMenu(props: {
   title: string;
   /** Opens upwards (default), because the menu sits at the foot of a card. */
   up?: boolean;
+  /**
+   * Open from outside, such as by the context-menu key on a tree row
+   * (docs/entwurf/ordnerbaum.md#tfx-5d6dabb); with `onOpenChange`.
+   */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /**
+   * Not reached by Tab: in a tree the arrow keys move between rows, and Tab
+   * leaves the tree (Ark's tree view). The menu opens by click or by the
+   * row's context-menu key then.
+   */
+  notTabbable?: boolean;
 }): JSX.Element {
   const up = props.up !== false;
+  const { onOpenChange } = props;
   return (
     <span className="more-wrap">
       <Menu.Root
         lazyMount
         unmountOnExit
+        {...(props.open !== undefined ? { open: props.open } : {})}
+        {...(onOpenChange ? { onOpenChange: (d: { open: boolean }) => onOpenChange(d.open) } : {})}
         positioning={{
           placement: up ? "top-start" : "bottom-start",
           gutter: 6,
         }}
       >
-        <Menu.Trigger className="more" title={props.title} aria-label={props.title}>
+        <Menu.Trigger
+          className="more"
+          title={props.title}
+          aria-label={props.title}
+          {...(props.notTabbable ? { tabIndex: -1 } : {})}
+        >
           <Icon name="dots" size={18} />
         </Menu.Trigger>
         <Menu.Positioner>
