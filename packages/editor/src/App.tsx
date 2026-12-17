@@ -3,16 +3,9 @@ import { type JSX, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import type { Adapter, NoteView, UnaddressedSection } from "./lib/adapter.js";
 import { useAreaDisplay } from "./lib/area-display.js";
 import { useMayChangeAnywhere, useMyArea } from "./lib/bundle-rights.js";
-import {
-  corpusNoteOf,
-  type EdgeBrief,
-  folderTree,
-  hasOwnTitle,
-  type MentionBrief,
-  type Row,
-  reviewRows,
-} from "./lib/corpus.js";
+import { corpusNoteOf, type EdgeBrief, hasOwnTitle, type MentionBrief, type Row, reviewRows } from "./lib/corpus.js";
 import type { TargetCandidate } from "./lib/edges.js";
+import { overviewRows } from "./lib/folder-tree.js";
 import { I18nProvider, LOCALE_NAMES, type Locale, makeI18n, SWITCH_ORDER, useI18n } from "./lib/i18n.js";
 import { Icon } from "./lib/icons.js";
 import { LeaveGuardProvider, useLeaveGuardState } from "./lib/leave-guard.js";
@@ -519,7 +512,7 @@ function Shell(props: {
   // `@mine`, the folders inside it not at all.
   const folders = useMemo(
     () =>
-      folderTree(overview?.folders ?? []).flatMap((f) =>
+      overviewRows(overview?.folders ?? [], overview?.bundles ?? []).flatMap((f) =>
         typeof myArea !== "string"
           ? [f]
           : f.path === myArea

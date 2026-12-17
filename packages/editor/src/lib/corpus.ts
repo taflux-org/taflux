@@ -486,35 +486,6 @@ export function indentLevels(rows: readonly { depth: number }[]): number[] {
   });
 }
 
-/**
- * Every folder holding a note, including ancestors, with a note count per
- * subtree. Each entry stands for one note, or for `notes` of them: since
- * Schritt 10 (Stufe 3) the server sends the count per folder
- * (`directory_overview`) instead of every note.
- */
-export function folderTree(
-  notes: readonly { folder: string; notes?: number }[],
-): { path: string; depth: number; count: number }[] {
-  const counts = new Map<string, number>();
-  for (const n of notes) {
-    if (!n.folder) continue;
-    const weight = n.notes ?? 1;
-    const parts = n.folder.split("/");
-    for (let i = 1; i <= parts.length; i++) {
-      const p = parts.slice(0, i).join("/");
-      counts.set(p, (counts.get(p) ?? 0) + weight);
-    }
-  }
-  return [...counts.keys()]
-    .sort((a, b) => a.localeCompare(b))
-    .map((path) => ({
-      path,
-      depth: path.split("/").length - 1,
-      // biome-ignore lint/style/noNonNullAssertion: path is one of the keys of counts.
-      count: counts.get(path)!,
-    }));
-}
-
 /** One curated edge at a section, as the reading view names it. */
 export interface EdgeBrief {
   /** `out`: this section holds the edge; `in`: another one points here. */

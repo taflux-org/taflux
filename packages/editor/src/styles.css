@@ -3209,12 +3209,16 @@ button.rel-item:hover {
 .ns-row.plain {
   opacity: 0.62;
 }
-.ns-mark {
-  color: var(--accent);
-  font-size: 10px;
-}
-.ns-mark.plain {
+/* The mark at the start of a folder row (FolderMark.tsx): the bundle in
+   the accent colour, as its mark was before; folders quieter. */
+.fmark {
+  display: inline-flex;
+  align-self: center;
+  flex: none;
   color: var(--ink-mute);
+}
+.fmark.bundle {
+  color: var(--accent);
 }
 .ns-path {
   flex: 1;

@@ -1,5 +1,6 @@
 import { Popover } from "@ark-ui/react/popover";
 import { type JSX, type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
+import type { FolderRow } from "../lib/folder-tree.js";
 import { useI18n } from "../lib/i18n.js";
 import { Icon } from "../lib/icons.js";
 import {
@@ -15,6 +16,7 @@ import {
   setFilter,
 } from "../lib/query.js";
 import { CATEGORIES, defaultCutoff } from "../lib/review.js";
+import { FolderMark } from "../lib/ui/FolderMark.js";
 
 /**
  * The search field and its panel.
@@ -51,7 +53,7 @@ export interface SearchFieldProps {
   /** The filtered result set, the same one the list shows. */
   preview: PreviewItem[];
   onPick: (key: string) => void;
-  folders: { path: string; depth: number; count: number }[];
+  folders: FolderRow[];
   totalNotes: number;
   kinds: string[];
   recent: string[];
@@ -1002,7 +1004,7 @@ function mark(text: string, frag: string): ReactNode {
 
 /** The folder tree, used in the picker panel and beside `ordner:` suggestions. */
 export function FolderTree(props: {
-  folders: { path: string; depth: number; count: number }[];
+  folders: FolderRow[];
   total: number;
   folder: string;
   setFolder: (f: string) => void;
@@ -1011,7 +1013,7 @@ export function FolderTree(props: {
   return (
     <div className="ptree">
       <button type="button" className={`fbtn${props.folder === "" ? " on" : ""}`} onClick={() => props.setFolder("")}>
-        <Icon name="folder" size={13} />
+        <Icon name="folders" size={13} />
         {t("panel.allFolders")}
         <span className="n">{props.total}</span>
       </button>
@@ -1024,7 +1026,7 @@ export function FolderTree(props: {
           title={f.path}
           onClick={() => props.setFolder(f.path)}
         >
-          <Icon name="folder" size={13} />
+          <FolderMark kind={f.kind} size={13} />
           {f.path === MY_AREA ? t("ctx.mine") : f.path.split("/").pop()}
           <span className="n">{f.count}</span>
         </button>
