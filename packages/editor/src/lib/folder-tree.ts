@@ -153,6 +153,8 @@ export interface FolderRow {
   depth: number;
   count: number;
   kind: TreeNode["kind"];
+  /** The name shown, where it is not the last part of the path («My area»). */
+  label?: string;
 }
 
 /**

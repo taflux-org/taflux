@@ -515,6 +515,10 @@
   "sug.value": "Valore",
   "sug.best": "Risultati migliori",
   "sug.nothing": "Nessun filtro e nessuna sezione corrisponde a «{input}».",
+  "sug.moreFolders": {
+    "one": "Ancora {count} cartella — continua a scrivere",
+    "other": "Ancora {count} cartelle — continua a scrivere"
+  },
   "foot.select": "↑↓ scegli",
   "foot.apply": "⏎ applica",
   "foot.cmdk": "⌘K apre e chiude",

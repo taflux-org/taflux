@@ -515,6 +515,10 @@
   "sug.value": "Wert",
   "sug.best": "Beste Treffer",
   "sug.nothing": "Kein Filter und kein Abschnitt passt auf «{input}».",
+  "sug.moreFolders": {
+    "one": "{count} weiterer Ordner — tippe weiter",
+    "other": "{count} weitere Ordner — tippe weiter"
+  },
   "foot.select": "↑↓ wählen",
   "foot.apply": "⏎ übernehmen",
   "foot.cmdk": "⌘K öffnet und schliesst",

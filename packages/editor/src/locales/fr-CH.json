@@ -515,6 +515,10 @@
   "sug.value": "Valeur",
   "sug.best": "Meilleurs résultats",
   "sug.nothing": "Aucun filtre et aucune section ne correspond à « {input} ».",
+  "sug.moreFolders": {
+    "one": "{count} autre dossier — continue à taper",
+    "other": "{count} autres dossiers — continue à taper"
+  },
   "foot.select": "↑↓ choisir",
   "foot.apply": "⏎ appliquer",
   "foot.cmdk": "⌘K ouvre et ferme",
