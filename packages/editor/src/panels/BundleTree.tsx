@@ -19,6 +19,7 @@ import {
 } from "../lib/folder-tree.js";
 import { type I18n, useI18n } from "../lib/i18n.js";
 import { newFolderNameProblem } from "../lib/names.js";
+import { FolderPicker } from "../lib/ui/FolderPicker.js";
 import { FolderTreeView, type TreeLeaf } from "../lib/ui/FolderTreeView.js";
 import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
 import { type BundleCheckShown, BundleMaintenance } from "./BundleMaintenance.js";
@@ -982,15 +983,20 @@ function TargetForm(props: {
   onClose: () => void;
 }): JSX.Element {
   const { t } = useI18n();
-  const [filter, setFilter] = useState("");
+  const [text, setText] = useState("");
   const [chosen, setChosen] = useState<string | null>(null);
   const [fresh, setFresh] = useState("");
   const titleId = useId();
   const panel = useInlinePanel({ open: true, onClose: props.onClose });
-  const q = filter.trim().toLowerCase();
-  const shown = props.folders
-    .filter((n) => q === "" || n.path.toLowerCase().includes(q))
-    .sort((a, b) => a.path.localeCompare(b.path));
+  // The folders of this bundle as a tree, chosen with the common picker
+  // (docs/entwurf/ordnerbaum.md#tfx-104a988).
+  const rows = useMemo(
+    (): FolderRow[] =>
+      [...props.folders]
+        .sort((a, b) => a.path.localeCompare(b.path))
+        .map((n) => ({ path: n.path, depth: n.depth, count: n.count ?? 0, kind: n.kind })),
+    [props.folders],
+  );
   const problem = fresh.trim() ? newFolderNameProblem(fresh.trim(), []) : null;
   const target = chosen === null ? null : fresh.trim() ? (chosen ? `${chosen}/${fresh.trim()}` : fresh.trim()) : chosen;
   return (
@@ -999,22 +1005,21 @@ function TargetForm(props: {
       <div className="dialog-title" id={titleId}>
         {props.title}
       </div>
-      <input
-        className="search-box"
-        type="search"
-        aria-label={t("ft.filter")}
+      <FolderPicker
+        label={t("ft.target")}
         placeholder={t("ft.filter")}
-        value={filter}
-        onChange={(e) => setFilter(e.target.value)}
+        rows={rows}
+        value={text}
+        onValueChange={(v) => {
+          setText(v);
+          // Typing again: the folder chosen before is no longer the choice.
+          setChosen(rows.some((r) => r.path === v.trim()) ? v.trim() : null);
+        }}
+        onPick={(path) => {
+          setText(path);
+          setChosen(path);
+        }}
       />
-      <div className="ft-choose" role="radiogroup" aria-label={t("ft.target")}>
-        {shown.map((n) => (
-          <label key={n.path} className="ft-note">
-            <input type="radio" name={titleId} checked={chosen === n.path} onChange={() => setChosen(n.path)} />
-            {n.path}
-          </label>
-        ))}
-      </div>
       <input
         className="search-box"
         aria-label={t("ft.newFolderInChosen")}

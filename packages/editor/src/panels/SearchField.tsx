@@ -1045,7 +1045,8 @@ export function FolderTree(props: {
       <FolderTreeView
         rows={rows}
         label={t("panel.folders")}
-        selected={props.folder}
+        // "" is «all folders» here, which is no row of the tree.
+        {...(props.folder !== "" ? { selected: props.folder } : {})}
         onSelect={props.setFolder}
         {...(props.reveal ? { reveal: props.reveal } : {})}
         meta={(r) => <span className="n">{r.count}</span>}

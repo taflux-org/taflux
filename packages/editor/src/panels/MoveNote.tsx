@@ -1,10 +1,11 @@
 import { type JSX, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { type Adapter, errorReason } from "../lib/adapter.js";
 import { useAreaDisplay } from "../lib/area-display.js";
+import { buildTree, type FolderRow, visibleRows } from "../lib/folder-tree.js";
 import { useI18n } from "../lib/i18n.js";
 import { newFolderNameProblem } from "../lib/names.js";
 import { ActionModal } from "../lib/ui/ActionModal.js";
-import { TermCombobox } from "../lib/ui/TermCombobox.js";
+import { FolderPicker } from "../lib/ui/FolderPicker.js";
 import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
 
 /**
@@ -140,8 +141,23 @@ export function MoveNote(props: MoveNoteProps): JSX.Element {
 
   const currentFolder = props.file.includes("/") ? props.file.slice(0, props.file.lastIndexOf("/")) : "";
 
-  // Stable between renders, so the list keeps its highlight while typing.
-  const destinations = useMemo(() => known.filter((d) => d.path !== currentFolder), [known, currentFolder]);
+  // The destinations as a folder tree (docs/entwurf/ordnerbaum.md#tfx-104a988),
+  // stable between renders, so the list keeps its highlight while typing.
+  // The note's own folder stays in the tree, where it holds its subfolders;
+  // choosing it is answered by «already there».
+  const destinations = useMemo((): FolderRow[] => {
+    const nodes = buildTree(
+      known.filter((d) => d.kind === "bundle").map((d) => ({ path: d.path })),
+      known.filter((d) => d.kind === "folder").map((d) => d.path),
+    );
+    return visibleRows(nodes, { open: new Set(nodes.keys()), filter: "", showEmpty: true })
+      .filter((n) => n.path !== "")
+      .map((n) => ({ path: n.path, depth: n.depth, count: 0, kind: n.kind }));
+  }, [known]);
+  const readersOf = useMemo(() => new Map(known.map((d) => [d.path, d.readers])), [known]);
+  // Offered as before: the bundles and folders `list_bundles` names. A
+  // folder the tree adds only to hold them is no destination.
+  const pickable = useCallback((row: FolderRow) => readersOf.has(row.path), [readersOf]);
 
   const move = async (): Promise<void> => {
     const to = destination.trim().replace(/^\/+|\/+$/g, "");
@@ -308,20 +324,19 @@ export function MoveNote(props: MoveNoteProps): JSX.Element {
           <div className="meta">
             {t("mv.current")} <code>{currentFolder || t("mv.root")}</code>. {t("mv.newFolder")}
           </div>
-          <TermCombobox
-            className="search-box"
-            ariaLabel={t("mv.label")}
+          <FolderPicker
+            label={t("mv.label")}
             placeholder={t("mv.placeholder")}
-            items={destinations}
-            itemToValue={(d) => d.path}
+            rows={destinations}
+            pickable={pickable}
             value={destination}
             onValueChange={(v) => {
               setDestination(v);
               // Another destination: the refusal and its plan were for the last.
               setRefused(null);
             }}
-            onSelect={(d) => {
-              setDestination(d.path);
+            onPick={(path) => {
+              setDestination(path);
               setRefused(null);
             }}
             // An empty list said nothing (an empty box under the field); now it
@@ -329,13 +344,16 @@ export function MoveNote(props: MoveNoteProps): JSX.Element {
             emptyText={t("mv.empty")}
             // Where a destination leads is shown in every browser, not only in
             // those that render a datalist's option text.
-            renderItem={(d) => (
-              <span className="term-combobox-note">
-                {d.kind === "bundle"
-                  ? t("mv.optBundle", { readers: d.readers ? show.readers(d.readers) : "?" })
-                  : t("mv.optFolder")}
-              </span>
-            )}
+            meta={(row) => {
+              const readers = readersOf.get(row.path);
+              return (
+                <span className="term-combobox-note">
+                  {row.kind === "bundle"
+                    ? t("mv.optBundle", { readers: readers ? show.readers(readers) : "?" })
+                    : t("mv.optFolder")}
+                </span>
+              );
+            }}
           />
           <div className="dialog-actions">
             <button type="button" className="btn-primary" disabled={busy} onClick={() => void move()}>

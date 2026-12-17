@@ -47,7 +47,7 @@ describe("the folder tree (FolderTreeView)", () => {
 
   it("a click on the name chooses the folder without opening it; the chevron opens it without choosing", async () => {
     const onSelect = vi.fn();
-    render(<FolderTreeView rows={ROWS} label="Folders" selected="" onSelect={onSelect} />);
+    render(<FolderTreeView rows={ROWS} label="Folders" onSelect={onSelect} />);
     fireEvent.click(screen.getByText("fachwissen"));
     await waitFor(() => expect(onSelect).toHaveBeenCalledWith("fachwissen"));
     expect(visible("arbeitsschutz")).toBe(false);
@@ -62,7 +62,6 @@ describe("the folder tree (FolderTreeView)", () => {
       <FolderTreeView
         rows={ROWS}
         label="Folders"
-        selected=""
         reveal="fachwissen/bauingenieurwesen/geotechnik"
         onSelect={onSelect}
       />,

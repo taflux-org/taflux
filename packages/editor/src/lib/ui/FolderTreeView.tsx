@@ -45,13 +45,21 @@ interface Node<L extends TreeLeaf> {
 
 /** Ark's root; no folder path can be it (a path has no NUL). */
 const ROOT = "\u0000";
+/**
+ * The value of the row whose path is "" (the bundle at the root of an old
+ * repository): Ark drops an empty value when it selects, so that row could
+ * not be chosen. Paths go in and out of this component; only Ark sees this.
+ */
+const ROOT_ROW = "\u0002";
+const toId = (path: string): string => (path === "" ? ROOT_ROW : path);
+const toPath = (id: string): string => (id === ROOT_ROW ? "" : id);
 
 export interface FolderTreeViewProps<L extends TreeLeaf = TreeLeaf> {
   /** The folders in tree order (a parent before its children), with depth. */
   rows: readonly FolderRow[];
   /** The tree's name for a screen reader. */
   label: string;
-  /** The chosen folder; "" for none. Its path is open. */
+  /** The chosen folder, absent for none ("" is the root bundle's row). Its way is open. */
   selected?: string;
   /** Without it no folder is chosen, and a click on the name opens or closes. */
   onSelect?: (path: string) => void;
@@ -82,6 +90,12 @@ export interface FolderTreeViewProps<L extends TreeLeaf = TreeLeaf> {
   renderLeaf?: (leaf: L) => ReactNode;
   /** A key on a leaf, before the tree acts on it. */
   onLeafKey?: (leaf: L, e: KeyboardEvent<HTMLElement>) => void;
+  /**
+   * A letter typed in the tree goes to the field above it instead of
+   * jumping to a name (FolderPicker, docs/entwurf/ordnerbaum.md#tfx-104a988):
+   * whoever types wants to search.
+   */
+  onTypeKey?: (key: string) => void;
 }
 
 const nameOf = (row: FolderRow): string => row.label ?? row.path.slice(row.path.lastIndexOf("/") + 1);
@@ -106,7 +120,7 @@ function toNodes<L extends TreeLeaf>(
       (leaf): Node<L> => ({ id: leaf.id, name: leaf.label, row: null, leaf, branch: false, children: [] }),
     );
     const node: Node<L> = {
-      id: row.path,
+      id: toId(row.path),
       name: nameOf(row),
       row,
       leaf: null,
@@ -115,16 +129,16 @@ function toNodes<L extends TreeLeaf>(
     };
     parent.children.push(node);
     parent.branch = true;
-    if (parent !== root) parentOf.set(row.path, parent.id);
+    if (parent !== root) parentOf.set(node.id, parent.id);
     stack.push({ depth: row.depth, node });
   }
   return { root, parentOf };
 }
 
-/** The rows above `path` in the tree, the top one first. */
-function ancestorsIn(path: string, parentOf: ReadonlyMap<string, string>): string[] {
+/** The rows above a row in the tree, the top one first (Ark's values). */
+function ancestorsIn(id: string, parentOf: ReadonlyMap<string, string>): string[] {
   const out: string[] = [];
-  for (let p = parentOf.get(path); p !== undefined; p = parentOf.get(p)) out.unshift(p);
+  for (let p = parentOf.get(id); p !== undefined; p = parentOf.get(p)) out.unshift(p);
   return out;
 }
 
@@ -148,19 +162,21 @@ export function FolderTreeView<L extends TreeLeaf = TreeLeaf>(props: FolderTreeV
   // (docs/entwurf/ordnerbaum.md#tfx-5d6dabb). What the person opened stays
   // open; a new choice only adds its way.
   const [own, setOwn] = useState<string[]>([]);
-  const expanded = props.expanded ?? own;
-  const setExpanded = props.onExpandedChange ?? setOwn;
+  // Ark's values: paths, but "" as ROOT_ROW.
+  const expanded = (props.expanded ?? own).map(toId);
+  const report = props.onExpandedChange ?? setOwn;
+  const setExpanded = (ids: string[]): void => report(ids.map(toPath));
   const latest = useRef(expanded);
   latest.current = expanded;
   useEffect(() => {
     const way = [
-      ...(props.selected ? ancestorsIn(props.selected, parentOf) : []),
-      ...(props.reveal ? ancestorsIn(props.reveal, parentOf) : []),
+      ...(props.selected !== undefined ? ancestorsIn(toId(props.selected), parentOf) : []),
+      ...(props.reveal !== undefined ? ancestorsIn(toId(props.reveal), parentOf) : []),
     ];
     const open = latest.current;
     if (way.every((p) => open.includes(p))) return;
-    setExpanded([...new Set([...open, ...way])]);
-  }, [props.selected, props.reveal, parentOf, setExpanded]);
+    report([...new Set([...open, ...way])].map(toPath));
+  }, [props.selected, props.reveal, parentOf, report]);
 
   const renderNode = (node: Node<L>, indexPath: number[]): JSX.Element | null => {
     if (node.leaf) {
@@ -176,7 +192,7 @@ export function FolderTreeView<L extends TreeLeaf = TreeLeaf>(props: FolderTreeV
     }
     const row = node.row;
     if (!row) return null;
-    const shown = props.reveal === node.id;
+    const shown = props.reveal !== undefined && toId(props.reveal) === node.id;
     const body = (
       <>
         <FolderMark kind={row.kind} size={13} />
@@ -239,17 +255,26 @@ export function FolderTreeView<L extends TreeLeaf = TreeLeaf>(props: FolderTreeV
       lazyMount
       unmountOnExit
       expandOnClick={choose === undefined}
-      selectedValue={props.selected ? [props.selected] : []}
+      typeahead={props.onTypeKey === undefined}
+      selectedValue={props.selected !== undefined && choose ? [toId(props.selected)] : []}
       onSelectionChange={(d) => {
         const chosen = d.selectedValue[0];
         if (choose && chosen !== undefined && !isLeaf(collection, chosen)) {
-          choose(chosen);
+          choose(toPath(chosen));
         }
       }}
-      expandedValue={[...expanded]}
+      expandedValue={expanded}
       onExpandedChange={(d) => setExpanded(d.expandedValue)}
     >
-      <TreeView.Tree aria-label={props.label}>
+      <TreeView.Tree
+        aria-label={props.label}
+        onKeyDown={(e) => {
+          const typed = props.onTypeKey;
+          if (!typed || e.key.length !== 1 || e.key === " " || e.ctrlKey || e.metaKey || e.altKey) return;
+          e.preventDefault();
+          typed(e.key);
+        }}
+      >
         {collection.rootNode.children.map((node, i) => renderNode(node, [i]))}
       </TreeView.Tree>
     </TreeView.Root>
