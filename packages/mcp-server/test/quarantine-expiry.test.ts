@@ -93,7 +93,7 @@ async function blindWrite(
   const sc = (res as { structuredContent?: Record<string, unknown> })
     .structuredContent;
   if (!sc) throw new Error(`write ${n} failed: ${JSON.stringify(res)}`);
-  return { file: sc["file"] as string, section_id: sc["section_id"] as string };
+  return { file: sc.file as string, section_id: sc.section_id as string };
 }
 
 describe("per-client quarantine quota (§3.5)", () => {
@@ -169,8 +169,8 @@ describe("per-client quarantine quota (§3.5)", () => {
 describe("the expiry run (§3.5)", () => {
   beforeEach(async () => {
     // The run commits, so it needs a git author in the environment.
-    process.env["TAFLUX_GIT_AUTHOR_NAME"] = "Expiry Test";
-    process.env["TAFLUX_GIT_AUTHOR_EMAIL"] = "expiry@taflux.test";
+    process.env.TAFLUX_GIT_AUTHOR_NAME = "Expiry Test";
+    process.env.TAFLUX_GIT_AUTHOR_EMAIL = "expiry@taflux.test";
     await bundle.write(
       "schema/repo.md",
       `---\ntype: schema\ncompany: Test AG\noperator: human:mmuster\nquarantine_expiry_days: 14\n---\n\n## Repository\n`,

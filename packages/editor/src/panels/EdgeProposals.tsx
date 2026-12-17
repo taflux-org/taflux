@@ -65,9 +65,9 @@ export function EdgeProposals(props: {
           return;
         }
         const c = res.structuredContent ?? {};
-        const page = (c["items"] as EdgeProposal[] | undefined) ?? [];
+        const page = (c.items as EdgeProposal[] | undefined) ?? [];
         setItems((before) => (offset === 0 || !before ? page : [...before, ...page]));
-        setTotal((c["total"] as number | undefined) ?? 0);
+        setTotal((c.total as number | undefined) ?? 0);
       } catch (e) {
         setRefusal(errorText(e));
         if (offset === 0) setItems([]);

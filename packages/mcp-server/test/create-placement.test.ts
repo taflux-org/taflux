@@ -139,7 +139,7 @@ describe("create_section placement", () => {
     const before = await bundle.read(FILE);
     const r = await create(bundle, { after_section_id: "sec-zzzzzz" });
     expect(r.isError).toBe(true);
-    const error = r.structuredContent?.["error"] as
+    const error = r.structuredContent?.error as
       { reason?: string } | undefined;
     expect(error?.reason).toBe("section_not_found");
     // Both halves: refused, and nothing written.
@@ -167,10 +167,10 @@ describe("create_section placement", () => {
       placement: "child",
     });
     expect(r.isError).toBe(true);
-    const error = r.structuredContent?.["error"] as
+    const error = r.structuredContent?.error as
       { reason?: string; params?: Record<string, string> } | undefined;
     expect(error?.reason).toBe("heading_level_range");
-    expect(error?.params?.["level"]).toBe("7");
+    expect(error?.params?.level).toBe("7");
     expect(await bundle.read(FILE)).toBe(before);
   });
 });

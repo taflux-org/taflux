@@ -47,7 +47,7 @@ function run(domPos: number | null): { ticked: boolean[]; result: boolean; curso
   });
   const ticked: boolean[] = [];
   next.doc.descendants((n) => {
-    if (n.type.name === "list_item") ticked.push(n.attrs["checked"] === true);
+    if (n.type.name === "list_item") ticked.push(n.attrs.checked === true);
   });
   return { ticked, result, cursor: next.selection.from };
 }

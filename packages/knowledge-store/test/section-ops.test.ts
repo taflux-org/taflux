@@ -129,7 +129,7 @@ describe("splitSection (O-split-id-ownership, O-split-lossless)", () => {
     const second = getSection(res.doc, res.newId)!.body;
     // normalise whitespace: no prose tokens lost
     const norm = (x: string) => x.replace(/\s+/g, " ").trim();
-    expect(norm(first + " " + second)).toBe(norm(before));
+    expect(norm(`${first} ${second}`)).toBe(norm(before));
   });
 
   it("throws on an unknown split marker", () => {

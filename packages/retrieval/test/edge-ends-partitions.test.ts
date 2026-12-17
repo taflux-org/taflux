@@ -115,7 +115,7 @@ async function partitionsRead(index: PostgresVecIndex, fn: () => Promise<unknown
   const walk = (node: Record<string, unknown>): void => {
     const rel = node["Relation Name"];
     if (typeof rel === "string" && rel.startsWith("docs_r_") && Number(node["Actual Loops"]) > 0) read.add(rel);
-    for (const child of (node["Plans"] as Record<string, unknown>[] | undefined) ?? []) walk(child);
+    for (const child of (node.Plans as Record<string, unknown>[] | undefined) ?? []) walk(child);
   };
   for (const s of sent) {
     const r = await pool.query(`EXPLAIN (ANALYZE, FORMAT JSON) ${s.sql}`, s.params);

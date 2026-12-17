@@ -100,7 +100,7 @@ describe("the base a save sends", () => {
     const f = field({
       body: () => next,
       handler: (args) => ({
-        structuredContent: { commit: "c", body: String(args["body"]) },
+        structuredContent: { commit: "c", body: String(args.body) },
       }),
     });
     await act(async () => {
@@ -110,14 +110,14 @@ describe("the base a save sends", () => {
     await act(async () => {
       await f.actions().save();
     });
-    expect(writes(f.calls)[1]!.args["base_body"]).toBe("Neu.");
+    expect(writes(f.calls)[1]!.args.base_body).toBe("Neu.");
     // The other half: once the host reloads, the stored text is the base.
     f.reload("Neuer.");
     next = "Am neusten.";
     await act(async () => {
       await f.actions().save();
     });
-    expect(writes(f.calls)[2]!.args["base_body"]).toBe("Neuer.");
+    expect(writes(f.calls)[2]!.args.base_body).toBe("Neuer.");
   });
 });
 
@@ -217,7 +217,7 @@ describe("turning a heading in the text into a section (promote_heading)", () =>
       fireEvent.click(screen.getByText("Create as new section"));
     });
     const promote = fake.calls.find((c) => c.name === "promote_heading")!;
-    expect(promote.args["base_body"]).toBe("Text.");
+    expect(promote.args.base_body).toBe("Text.");
     expect(stale).toBe(1);
     expect(
       screen.getByText("Someone else changed this section in the meantime"),

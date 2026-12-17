@@ -400,7 +400,7 @@ export function sectionFingerprint(
 export function noteFingerprint(markdown: string): string {
   const doc = parseDocument(markdown);
   const fm = doc.frontmatter as Record<string, unknown>;
-  const taflux = fm["taflux"] as { sections?: unknown } | undefined;
+  const taflux = fm.taflux as { sections?: unknown } | undefined;
   const states = Array.isArray(taflux?.sections)
     ? (taflux!.sections as { id?: unknown; classification?: unknown }[])
     : [];
@@ -414,7 +414,7 @@ export function noteFingerprint(markdown: string): string {
       s.id,
       sectionFingerprint(s.title, s.body, classificationOf(s.id)),
     ]);
-  const title = typeof fm["title"] === "string" ? fm["title"].trim() : "";
+  const title = typeof fm.title === "string" ? fm.title.trim() : "";
   return (
     "sha256:" +
     createHash("sha256")

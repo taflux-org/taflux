@@ -80,7 +80,7 @@ function adapterWith(
             })),
           });
         case "read_note":
-          return ok(NOTES.find((n) => n.file === args["file"])! as never);
+          return ok(NOTES.find((n) => n.file === args.file)! as never);
         case "list_review_queue":
           return ok({
             items: review.map((r) => ({

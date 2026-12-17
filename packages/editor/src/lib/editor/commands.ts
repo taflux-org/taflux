@@ -77,7 +77,7 @@ function kindOf(list: PMNode): ListKind {
   if (list.type.name === "ordered_list") return "ordered";
   let task = false;
   list.forEach((item) => {
-    if (item.attrs["checked"] != null) task = true;
+    if (item.attrs.checked != null) task = true;
   });
   return task ? "task" : "bullet";
 }
@@ -105,12 +105,12 @@ function setItems(
   list.forEach((item) => {
     if (item.type.name === "list_item") {
       // A task keeps its tick when it stays a task.
-      const next = checked === null ? null : (item.attrs["checked"] ?? checked);
+      const next = checked === null ? null : (item.attrs.checked ?? checked);
       const attrs: Record<string, unknown> = { ...item.attrs, checked: next };
       if (listType && "listType" in item.attrs) {
-        attrs["listType"] = listType;
+        attrs.listType = listType;
         if (listType === "bullet" && "label" in item.attrs)
-          attrs["label"] = "•";
+          attrs.label = "•";
       }
       tr.setNodeMarkup(offset, undefined, attrs);
     }
@@ -162,7 +162,7 @@ export function toggleListCommand(kind: ListKind): Command {
     const tr = state.tr;
     const type = kind === "ordered" ? ordered : bullet;
     if (list.node.type !== type) {
-      const spread = list.node.attrs["spread"];
+      const spread = list.node.attrs.spread;
       tr.setNodeMarkup(
         list.pos,
         type,
@@ -251,7 +251,7 @@ export function tableState(state: EditorState): TableState {
   const cell = rect.table.nodeAt(
     rect.map.map[rect.top * rect.map.width + rect.left]!,
   );
-  const align = cell?.attrs["alignment"];
+  const align = cell?.attrs.alignment;
   return {
     inTable: true,
     inHeader: rect.top === 0,
@@ -268,11 +268,11 @@ export function tableState(state: EditorState): TableState {
 export function insertTableCommand(rows = 3, cols = 3): Command {
   return (state, dispatch) => {
     const n = state.schema.nodes;
-    const table = n["table"];
-    const headRow = n["table_header_row"];
-    const head = n["table_header"];
-    const row = n["table_row"];
-    const cell = n["table_cell"];
+    const table = n.table;
+    const headRow = n.table_header_row;
+    const head = n.table_header;
+    const row = n.table_row;
+    const cell = n.table_cell;
     if (!table || !headRow || !head || !row || !cell) return false;
     if (isInTable(state)) return false;
     if (!dispatch) return true;
@@ -307,8 +307,8 @@ export function addRowCommand(where: "above" | "below"): Command {
     const rect = selectedRect(state);
     // Nothing goes above the header row.
     if (where === "above" && rect.top === 0) return false;
-    const row = state.schema.nodes["table_row"];
-    const cell = state.schema.nodes["table_cell"];
+    const row = state.schema.nodes.table_row;
+    const cell = state.schema.nodes.table_cell;
     if (!row || !cell) return false;
     if (!dispatch) return true;
     const index = where === "above" ? rect.top : rect.bottom;
@@ -317,7 +317,7 @@ export function addRowCommand(where: "above" | "below"): Command {
     const cells = Array.from({ length: rect.map.width }, (_, col) => {
       const head = rect.table.nodeAt(rect.map.map[col]!);
       return cell.createAndFill({
-        alignment: head?.attrs["alignment"] ?? null,
+        alignment: head?.attrs.alignment ?? null,
       })!;
     });
     dispatch(state.tr.insert(pos, row.create(null, cells)).scrollIntoView());
@@ -392,7 +392,7 @@ export interface LinkAt {
  * changed nor taken out.
  */
 export function linkAt(state: EditorState): LinkAt | null {
-  const type = state.schema.marks["link"];
+  const type = state.schema.marks.link;
   if (!type) return null;
   const { $from, from, to } = state.selection;
   // At the end of a link the cursor is outside its text: look left too.
@@ -431,13 +431,13 @@ export function linkAt(state: EditorState): LinkAt | null {
   const base = $from.start();
   const range = { from: base + lo, to: base + hi };
   if (from < range.from || to > range.to) return null;
-  return { ...range, href: String(mark.attrs["href"] ?? "") };
+  return { ...range, href: String(mark.attrs.href ?? "") };
 }
 
 /** Takes the link off; the text stays. */
 export const removeLinkCommand: Command = (state, dispatch) => {
   const link = linkAt(state);
-  const type = state.schema.marks["link"];
+  const type = state.schema.marks.link;
   if (!link || !type) return false;
   dispatch?.(state.tr.removeMark(link.from, link.to, type));
   return true;
@@ -447,7 +447,7 @@ export const removeLinkCommand: Command = (state, dispatch) => {
 export function setLinkHrefCommand(href: string): Command {
   return (state, dispatch) => {
     const link = linkAt(state);
-    const type = state.schema.marks["link"];
+    const type = state.schema.marks.link;
     if (!link || !type) return false;
     const target = href.trim();
     if (target === "") return removeLinkCommand(state, dispatch);

@@ -515,7 +515,7 @@ function placeholderOf(
   note: NoteState,
   placeholder: { title: string; text: string },
 ): { doc: ReturnType<typeof parseDocument>; note: NoteState } {
-  const type = doc.frontmatter["type"];
+  const type = doc.frontmatter.type;
   const lines = [
     "---",
     ...(typeof type === "string" ? [`type: ${type}`] : []),

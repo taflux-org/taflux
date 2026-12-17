@@ -2071,7 +2071,7 @@ async function insertNotes(
   );
   // By path, not by position: PostgreSQL does not promise RETURNING in
   // the order of VALUES.
-  const idOf = new Map(ids.map((r) => [r["path"] as string, r["note_id"]]));
+  const idOf = new Map(ids.map((r) => [r.path as string, r.note_id]));
   const sections: unknown[][] = [];
   const links: unknown[][] = [];
   const terms: unknown[][] = [];

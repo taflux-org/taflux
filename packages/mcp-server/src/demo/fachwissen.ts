@@ -159,20 +159,20 @@ export function readFachwissen(dir: string | undefined): FachwissenArticle[] {
     const m = /^---\n([\s\S]*?)\n---\n/.exec(text);
     if (!m) fail(file, "the file starts with frontmatter (---)");
     const front = (parseYaml(m[1]!) ?? {}) as Record<string, unknown>;
-    const title = typeof front["title"] === "string" ? front["title"].trim() : "";
-    const source = String(front["source"] ?? "");
-    const revision = String(front["revision"] ?? "");
+    const title = typeof front.title === "string" ? front.title.trim() : "";
+    const source = String(front.source ?? "");
+    const revision = String(front.revision ?? "");
     if (!title) fail(file, "title is missing");
     if (!SOURCE.test(source)) fail(file, `source is not an article of de.wikipedia.org: "${source}"`);
     if (!/^\d+$/.test(revision)) fail(file, `revision is Wikipedia's revision id, not "${revision}"`);
-    if (front["license"] !== FACHWISSEN_LICENSE) {
+    if (front.license !== FACHWISSEN_LICENSE) {
       fail(file, `license must be "${FACHWISSEN_LICENSE}"`);
     }
     const body = text.slice(m[0].length).trim();
     if (!body || /^\s{0,3}#/.test(body)) {
       fail(file, "the article starts with its lead text, without a heading");
     }
-    const links = front["links"] ?? [];
+    const links = front.links ?? [];
     if (!Array.isArray(links) || !links.every((l) => typeof l === "string")) {
       fail(file, "links is a list of article titles");
     }

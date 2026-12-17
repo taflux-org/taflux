@@ -71,8 +71,8 @@ describe("the open note says it, the list does not", () => {
   it("note_context names the blocked section and the admin groups, nothing of the other end", async () => {
     const r = await as(personOf("thomas.wyss"), "note_context", { file: FILE });
     expect(r.isError).toBeFalsy();
-    expect(r.structuredContent?.["contradicted_hidden"]).toEqual([SECTION]);
-    expect(r.structuredContent?.["admin_groups"]).toEqual(["administration"]);
+    expect(r.structuredContent?.contradicted_hidden).toEqual([SECTION]);
+    expect(r.structuredContent?.admin_groups).toEqual(["administration"]);
     const said = JSON.stringify(r);
     for (const s of SECRETS) expect(said, s).not.toContain(s);
   });
@@ -84,9 +84,9 @@ describe("the open note says it, the list does not", () => {
       groups: ["sicherheit", "projekt-b"],
     };
     const r = await as(both, "note_context", { file: FILE });
-    expect(r.structuredContent?.["contradicted_hidden"]).toBeUndefined();
-    expect(r.structuredContent?.["admin_groups"]).toBeUndefined();
-    expect(r.structuredContent?.["contradicted"]).toContain(SECTION);
+    expect(r.structuredContent?.contradicted_hidden).toBeUndefined();
+    expect(r.structuredContent?.admin_groups).toBeUndefined();
+    expect(r.structuredContent?.contradicted).toContain(SECTION);
   });
 
   it("find_sections counts no edge to an unreadable section any more", async () => {
@@ -95,7 +95,7 @@ describe("the open note says it, the list does not", () => {
       words: ["fluchtwege"],
     });
     expect(r.isError).toBeFalsy();
-    const precedence = (r.structuredContent?.["precedence"] ?? {}) as Record<string, unknown>;
+    const precedence = (r.structuredContent?.precedence ?? {}) as Record<string, unknown>;
     for (const p of Object.values(precedence)) {
       expect(p).not.toHaveProperty("hidden");
     }
@@ -117,7 +117,7 @@ describe("list_open_contradictions, the admin's list", () => {
   it("names the pair nobody can resolve, with what would let a group, and only readable ends", async () => {
     const r = await as(personOf("petra.schmid"), "list_open_contradictions", {});
     expect(r.isError).toBeFalsy();
-    const pairs = r.structuredContent?.["pairs"] as Pair[];
+    const pairs = r.structuredContent?.pairs as Pair[];
     const pair = pairs.find(
       (p) => p.bundles.join("|") === "brandschutz|projekte/projekt-b",
     )!;
@@ -147,7 +147,7 @@ describe("list_open_contradictions, the admin's list", () => {
   it("is refused to a person who is not an admin", async () => {
     const r = await as(personOf("thomas.wyss"), "list_open_contradictions", {});
     expect(r.isError).toBe(true);
-    expect(r.structuredContent?.["pairs"]).toBeUndefined();
+    expect(r.structuredContent?.pairs).toBeUndefined();
   });
 
   it("is not offered to an agent", async () => {

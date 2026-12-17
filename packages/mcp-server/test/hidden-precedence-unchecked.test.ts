@@ -97,7 +97,7 @@ describe("hidden precedence that could not be compared", () => {
     const r = await spaces.hiddenPrecedenceFor([HIT], {}, "d-2");
 
     expect(r).toEqual({ withheld: 0, checked: false });
-    expect(audit.lines.filter((l) => l["kind"] === "omission")).toEqual([
+    expect(audit.lines.filter((l) => l.kind === "omission")).toEqual([
       expect.objectContaining({
         delivery_id: "d-2",
         space: "cloud",

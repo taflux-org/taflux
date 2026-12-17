@@ -31,7 +31,7 @@ export function MyAreaCreate(props: {
         setRefusal(serverMessage(res, t("area.failed")));
         return;
       }
-      const path = res.structuredContent?.["path"];
+      const path = res.structuredContent?.path;
       forgetBundleRights(props.adapter);
       if (typeof path === "string") props.onCreated(path);
     } catch (e) {
@@ -103,10 +103,10 @@ export function UnusedAreas(props: { adapter: Adapter }): JSX.Element {
         }
         const c = res.structuredContent ?? {};
         setData({
-          threshold: (c["threshold_days"] as number | undefined) ?? 365,
-          known: c["known"] === true,
-          total: (c["total"] as number | undefined) ?? 0,
-          areas: (c["areas"] as UnusedArea[] | undefined) ?? [],
+          threshold: (c.threshold_days as number | undefined) ?? 365,
+          known: c.known === true,
+          total: (c.total as number | undefined) ?? 0,
+          areas: (c.areas as UnusedArea[] | undefined) ?? [],
         });
       } catch (e) {
         if (!cancelled) setRefusal(errorText(e));

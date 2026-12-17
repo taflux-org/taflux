@@ -318,7 +318,7 @@ export async function bundlesNamed(
     const f = normalizeBundlePath(folder);
     return map.byPath(f) ?? map.bundleOf(`${f}/_`);
   };
-  const selfFile = typeof args["file"] === "string" ? args["file"] : "";
+  const selfFile = typeof args.file === "string" ? args.file : "";
   for (const { name, kind } of rule.args) {
     const raw = args[name];
     const values = (Array.isArray(raw) ? raw : [raw]).filter(

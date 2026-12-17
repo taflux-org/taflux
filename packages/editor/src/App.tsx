@@ -829,7 +829,7 @@ function Shell(props: {
           });
           // Not answered: the last check stays (no entry looks gone).
           if (res.isError) return;
-          const rows = (res.structuredContent?.["rows"] ?? []) as { file: string; id: string }[];
+          const rows = (res.structuredContent?.rows ?? []) as { file: string; id: string }[];
           for (const r of rows) still.add(`${r.file}#${r.id}`);
         } catch {
           return;
@@ -1048,7 +1048,7 @@ function Shell(props: {
         limit: 8,
       });
       if (res.isError) return [];
-      const rows = (res.structuredContent?.["rows"] ?? []) as Row[];
+      const rows = (res.structuredContent?.rows ?? []) as Row[];
       return rows.map((r) => ({
         file: r.file,
         id: r.id,
@@ -1547,7 +1547,7 @@ function Shell(props: {
       limit: PAGE_SIZE,
     });
     if (res.isError) return [];
-    return (res.structuredContent?.["rows"] ?? []) as Row[];
+    return (res.structuredContent?.rows ?? []) as Row[];
   };
 
   /**

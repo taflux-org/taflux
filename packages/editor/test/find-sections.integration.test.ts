@@ -167,7 +167,7 @@ Genauer gesagt.
 `;
 
 beforeAll(async () => {
-  process.env["TAFLUX_EMBEDDER"] = "hashing";
+  process.env.TAFLUX_EMBEDDER = "hashing";
   const { prepareTestTemplate } = (await import(
     /* @vite-ignore */ PG_TESTING_MODULE
   )) as { prepareTestTemplate: () => Promise<void> };

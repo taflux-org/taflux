@@ -155,11 +155,11 @@ async function call(
 }
 
 const reason = (r: Result): string | undefined =>
-  r.structuredContent?.["error"]?.["reason"];
+  r.structuredContent?.error?.reason;
 
 async function trustOf(file: string, id: string): Promise<string> {
   const r = await call("human", "read_note", { file });
-  return (r.structuredContent!["sections"] as any[]).find((s) => s.id === id)
+  return (r.structuredContent!.sections as any[]).find((s) => s.id === id)
     .derived.trust;
 }
 
@@ -237,7 +237,7 @@ describe("list_vocabulary passes the roles on", () => {
     // Without the roles the editor cannot mark the demo's contradiction.
     const r = await call("human", "list_vocabulary", {});
     const roles = Object.fromEntries(
-      (r.structuredContent!["terms"] as any[])
+      (r.structuredContent!.terms as any[])
         .filter((t) => t.kind === "relation" && t.role)
         .map((t) => [t.term, t.role]),
     );
@@ -262,7 +262,7 @@ describe("list_relations says what resolving could look like", () => {
       file: INTERN,
       section_id: INTERN_ID,
     });
-    const contra = (r.structuredContent!["relations"] as any[]).find(
+    const contra = (r.structuredContent!.relations as any[]).find(
       (x) => x.rel === "widerspricht",
     );
     expect(contra.role).toBe("contradiction");
@@ -280,7 +280,7 @@ describe("list_relations says what resolving could look like", () => {
       section_id: ANREISE,
     });
     expect(
-      (anreise.structuredContent!["relations"] as any[]).find(
+      (anreise.structuredContent!.relations as any[]).find(
         (x) => x.rel === "ausnahme_von",
       ).role,
     ).toBe("exception");
@@ -449,7 +449,7 @@ describe("an exception arises only from resolving a contradiction (ADR 0018)", (
       target: "sec-bf08bd",
     });
     expect(reason(r)).toBe("exception_by_resolving");
-    expect(r.structuredContent!["error"]["params"]).toEqual({
+    expect(r.structuredContent!.error.params).toEqual({
       rel: "ausnahme_von",
       contradiction: "widerspricht",
       refinement: "verfeinert",
@@ -523,7 +523,7 @@ describe("a refinement says both hold (ADR 0018)", () => {
       query: QUERY_DACH,
       limit: 20,
     });
-    const hits = r.structuredContent!["hits"] as any[];
+    const hits = r.structuredContent!.hits as any[];
     const rule = hits.find((h) => h.section_id === ABSTURZ_ID);
     expect(rule.precedence).toEqual([
       expect.objectContaining({
@@ -551,7 +551,7 @@ describe("search hits say who wins", () => {
       query: QUERY,
       limit: 20,
     });
-    const hits = r.structuredContent!["hits"] as any[];
+    const hits = r.structuredContent!.hits as any[];
     const lange = hits.find((h) => h.section_id === LANGE);
     expect(lange.precedence).toEqual(
       expect.arrayContaining([
@@ -604,7 +604,7 @@ describe("search hits say who wins", () => {
       { query: QUERY, limit: 20 },
       "cloud",
     );
-    const lange = (r.structuredContent!["hits"] as any[]).find(
+    const lange = (r.structuredContent!.hits as any[]).find(
       (h) => h.section_id === LANGE,
     );
     expect(lange).toBeDefined();
@@ -621,9 +621,9 @@ describe("search hits say who wins", () => {
       .split("\n")
       .map((l) => JSON.parse(l) as Record<string, unknown>);
     const omission = log.find(
-      (l) => l["kind"] === "omission" && l["reason"] === "contradiction",
+      (l) => l.kind === "omission" && l.reason === "contradiction",
     );
-    expect(omission?.["section_ids"]).toContain(INTERN_ID);
+    expect(omission?.section_ids).toContain(INTERN_ID);
   });
 });
 
@@ -639,7 +639,7 @@ describe("a far side the asker may not read is left out (reader circle)", () => 
       undefined,
       NOT_B,
     );
-    const lange = (agent.structuredContent!["hits"] as any[]).find(
+    const lange = (agent.structuredContent!.hits as any[]).find(
       (h) => h.section_id === LANGE,
     );
     expect(lange).toBeDefined();
@@ -660,7 +660,7 @@ describe("a far side the asker may not read is left out (reader circle)", () => 
     expect(lange.precedence_hidden).toEqual([{ kind: "contradicts", count: 1 }]);
 
     const human = await call("human", "search_knowledge", query);
-    const forHuman = (human.structuredContent!["hits"] as any[]).find(
+    const forHuman = (human.structuredContent!.hits as any[]).find(
       (h) => h.section_id === LANGE,
     );
     expect(forHuman.precedence).toEqual(
@@ -683,7 +683,7 @@ describe("an edge into a bundle the asker may not read is counted, not named (AD
       undefined,
       NOT_E,
     );
-    const rule = (r.structuredContent!["hits"] as any[]).find(
+    const rule = (r.structuredContent!.hits as any[]).find(
       (h) => h.section_id === ABSTURZ_ID,
     );
     expect(rule).toBeDefined();
@@ -707,7 +707,7 @@ describe("an edge into a bundle the asker may not read is counted, not named (AD
       NOT_E,
     );
     expect(hidden.isError, JSON.stringify(hidden)).toBeFalsy();
-    expect(hidden.structuredContent!["precedence_hidden"]).toEqual({
+    expect(hidden.structuredContent!.precedence_hidden).toEqual({
       [ABSTURZ_ID]: [{ kind: "refined_by", count: 1 }],
     });
     const seen = JSON.stringify(hidden);
@@ -720,7 +720,7 @@ describe("an edge into a bundle the asker may not read is counted, not named (AD
       file: ABSTURZ,
       precedence_hidden: true,
     });
-    expect(shown.structuredContent!["precedence_hidden"]).toEqual({});
+    expect(shown.structuredContent!.precedence_hidden).toEqual({});
 
     // Not asked: not counted (the editor asks; other callers pay nothing).
     const plain = await call(
@@ -730,23 +730,23 @@ describe("an edge into a bundle the asker may not read is counted, not named (AD
       undefined,
       NOT_E,
     );
-    expect(plain.structuredContent!["precedence_hidden"]).toBeUndefined();
+    expect(plain.structuredContent!.precedence_hidden).toBeUndefined();
   });
 
   it("list_relations: the edge is left out, its type counted; one who may read sees it", async () => {
     const args = { file: ABSTURZ, section_id: ABSTURZ_ID };
     const hidden = await call("human", "list_relations", args, undefined, NOT_E);
     expect(hidden.isError, JSON.stringify(hidden)).toBeFalsy();
-    expect(hidden.structuredContent!["not_readable"]).toEqual([
+    expect(hidden.structuredContent!.not_readable).toEqual([
       { rel: "verfeinert", count: 1 },
     ]);
     const seen = JSON.stringify(hidden);
     expect(seen).not.toContain(DACH_ID);
     expect(seen).not.toContain("Shed-Dach");
     const shown = await call("human", "list_relations", args);
-    expect(shown.structuredContent!["not_readable"]).toBeUndefined();
+    expect(shown.structuredContent!.not_readable).toBeUndefined();
     expect(
-      (shown.structuredContent!["relations"] as any[]).some(
+      (shown.structuredContent!.relations as any[]).some(
         (x) => x.rel === "verfeinert" && x.section_id === DACH_ID,
       ),
     ).toBe(true);

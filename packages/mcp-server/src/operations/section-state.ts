@@ -379,7 +379,7 @@ export async function confirmSectionOp(
       state,
       getSection(written, args.section_id)!.body,
       noteStateOf(written),
-      written.frontmatter["type"] as string | undefined,
+      written.frontmatter.type as string | undefined,
       vocab,
     ),
     ...(stamped ? { classification_confirmed_at: stamped } : {}),
@@ -578,7 +578,7 @@ function stateResult(
       state,
       getSection(written, sectionId)!.body,
       note,
-      written.frontmatter["type"] as string | undefined,
+      written.frontmatter.type as string | undefined,
       vocab,
     ),
   };
@@ -713,7 +713,7 @@ export async function setSectionStateOp(
     }
   }
 
-  const frontmatterType = doc.frontmatter["type"];
+  const frontmatterType = doc.frontmatter.type;
   const fileType =
     typeof frontmatterType === "string" ? frontmatterType : undefined;
   // The section's own type decides the curation cap, not the file's.

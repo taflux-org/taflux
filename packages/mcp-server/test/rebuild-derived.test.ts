@@ -38,7 +38,7 @@ describe("rebuild_derived regenerates committed derived files", () => {
       },
     });
     const idxPath = (made as { structuredContent?: Record<string, unknown> })
-      .structuredContent!["index_file"] as string;
+      .structuredContent!.index_file as string;
 
     // Corrupt that committed index.md by hand, as a botched manual edit would,
     // then commit so the tree is 'clean' to git.
@@ -55,8 +55,8 @@ describe("rebuild_derived regenerates committed derived files", () => {
     expect(res.isError).toBeFalsy();
     const sc = (res as { structuredContent?: Record<string, unknown> })
       .structuredContent!;
-    expect((sc["rewritten"] as string[]).length).toBeGreaterThan(0);
-    expect(sc["commit"]).toBeTruthy();
+    expect((sc.rewritten as string[]).length).toBeGreaterThan(0);
+    expect(sc.commit).toBeTruthy();
 
     // The index.md now reflects the tree again: it carries okf_version, not the
     // stale body.
@@ -92,8 +92,8 @@ describe("rebuild_derived regenerates committed derived files", () => {
 
     const sc = (res as { structuredContent?: Record<string, unknown> })
       .structuredContent!;
-    expect(sc["commit"]).toBeNull();
-    expect((sc["rewritten"] as string[]).length).toBe(0);
+    expect(sc.commit).toBeNull();
+    expect((sc.rewritten as string[]).length).toBe(0);
     const headAfterSecond = (await bundle.git(["rev-parse", "HEAD"])).trim();
     expect(headAfterSecond).toBe(headAfterFirst);
   });

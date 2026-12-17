@@ -18,7 +18,7 @@ const structured = (res: unknown): S =>
 const isError = (res: unknown): boolean =>
   (res as { isError?: boolean }).isError === true;
 const reason = (res: unknown): unknown =>
-  (structured(res)["error"] as S | undefined)?.["reason"];
+  (structured(res).error as S | undefined)?.reason;
 const titleLine = (md: string): string | undefined =>
   md
     .split("---")[1]!
@@ -64,7 +64,7 @@ describe("create_section: a new note's title is decided, not copied", () => {
       arguments: { ...NEW, note_title: "" },
     });
     expect(isError(res)).toBe(false);
-    const md = await bundle.read(structured(res)["file"] as string);
+    const md = await bundle.read(structured(res).file as string);
     expect(titleLine(md)).toBeUndefined();
     expect(md).toContain("Stand");
     await close();
@@ -76,10 +76,10 @@ describe("create_section: a new note's title is decided, not copied", () => {
       name: "create_section",
       arguments: { ...NEW, note_title: "Projekt Nordlicht" },
     });
-    expect(structured(res)["note_title"]).toEqual({
+    expect(structured(res).note_title).toEqual({
       stored: "Projekt Nordlicht",
     });
-    const md = await bundle.read(structured(res)["file"] as string);
+    const md = await bundle.read(structured(res).file as string);
     expect(titleLine(md)).toBe("title: Projekt Nordlicht");
     await close();
   });
@@ -91,11 +91,11 @@ describe("create_section: a new note's title is decided, not copied", () => {
       arguments: { ...NEW, note_title: "  stand " },
     });
     expect(isError(res)).toBe(false);
-    expect(structured(res)["note_title"]).toEqual({
+    expect(structured(res).note_title).toEqual({
       dropped: "same_as_heading",
     });
     expect(JSON.stringify(res)).toContain("title was NOT stored");
-    const md = await bundle.read(structured(res)["file"] as string);
+    const md = await bundle.read(structured(res).file as string);
     expect(titleLine(md)).toBeUndefined();
     await close();
   });
@@ -107,7 +107,7 @@ describe("create_section: a new note's title is decided, not copied", () => {
       arguments: { ...NEW, file: AUTH, note_title: "Anderer Titel" },
     });
     expect(isError(res)).toBe(false);
-    expect(structured(res)["note_title"]).toBeUndefined();
+    expect(structured(res).note_title).toBeUndefined();
     expect(titleLine(await bundle.read(AUTH))).toBe("title: Auth Service");
     await close();
   });
@@ -123,7 +123,7 @@ describe("set_note_title", () => {
         arguments: { file: AUTH, title: `Authentifizierung (${actor})` },
       });
       expect(isError(res)).toBe(false);
-      expect(structured(res)["title"]).toBe(`Authentifizierung (${actor})`);
+      expect(structured(res).title).toBe(`Authentifizierung (${actor})`);
       expect(titleLine(await bundle.read(AUTH))).toBe(
         `title: Authentifizierung (${actor})`,
       );
@@ -139,7 +139,7 @@ describe("set_note_title", () => {
       arguments: { file: AUTH, title: "" },
     });
     expect(isError(res)).toBe(false);
-    expect(structured(res)["title"]).toBeUndefined();
+    expect(structured(res).title).toBeUndefined();
     expect(titleLine(await bundle.read(AUTH))).toBeUndefined();
     await close();
   });
@@ -151,7 +151,7 @@ describe("set_note_title", () => {
       arguments: { file: AUTH, title: "overview" },
     });
     expect(isError(res)).toBe(false);
-    expect(structured(res)["dropped"]).toBe("same_as_heading");
+    expect(structured(res).dropped).toBe("same_as_heading");
     expect(titleLine(await bundle.read(AUTH))).toBeUndefined();
     await close();
   });
@@ -164,7 +164,7 @@ describe("set_note_title", () => {
       arguments: { file: AUTH, title: "Auth Service" },
     });
     expect(isError(res)).toBe(false);
-    expect(structured(res)["commit"]).toBeUndefined();
+    expect(structured(res).commit).toBeUndefined();
     expect((await bundle.git(["rev-parse", "HEAD"])).trim()).toBe(head);
     await close();
   });

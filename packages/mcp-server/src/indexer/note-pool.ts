@@ -90,7 +90,7 @@ export const NOTE_WORKER_THRESHOLD = 500;
  * itself.
  */
 export function noteWorkerCount(env: NodeJS.ProcessEnv = process.env): number {
-  const raw = env["TAFLUX_INDEX_WORKERS"];
+  const raw = env.TAFLUX_INDEX_WORKERS;
   if (raw !== undefined && raw.trim() !== "") {
     const n = Number(raw);
     return Number.isInteger(n) && n >= 0 ? n : 0;

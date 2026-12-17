@@ -28,7 +28,7 @@ import { installTestIndexHarness } from "../../src/indexer/test-harness.js";
  * Each step after it three times: the first answer may be slower.
  */
 
-const N = Number(process.env["TAFLUX_MEASURE_NOTES"] ?? 2000);
+const N = Number(process.env.TAFLUX_MEASURE_NOTES ?? 2000);
 const report: string[] = [];
 let root = "";
 let harness: { closeAll: () => Promise<void> } | undefined;
@@ -62,7 +62,7 @@ async function time<T>(label: string, f: () => Promise<T>): Promise<T> {
 
 describe(`the editor's first display (${N} notes)`, () => {
   it("before (every note read) and after (one page from the directory)", async () => {
-    process.env["TAFLUX_EMBEDDER"] = "hashing";
+    process.env.TAFLUX_EMBEDDER = "hashing";
     await prepareTestTemplate();
     harness = installTestIndexHarness();
     const { generateDemo } = await import("../../src/demo/generate.js");
@@ -107,7 +107,7 @@ describe(`the editor's first display (${N} notes)`, () => {
       await time("first pass of the index service", () => call("directory_overview"));
 
       // Before: what loadCorpus did.
-      if (!process.env["TAFLUX_MEASURE_SKIP_BEFORE"]) await time("before: list_notes + read_note per note", async () => {
+      if (!process.env.TAFLUX_MEASURE_SKIP_BEFORE) await time("before: list_notes + read_note per note", async () => {
         const listed = (await call("list_notes")).notes as { file: string }[];
         for (let i = 0; i < listed.length; i += 8) {
           await Promise.all(

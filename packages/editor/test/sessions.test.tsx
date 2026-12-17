@@ -124,7 +124,7 @@ function world() {
             })),
           });
         case "read_note":
-          return ok(notes.find((n) => n.file === args["file"])! as never);
+          return ok(notes.find((n) => n.file === args.file)! as never);
         case "list_review_queue":
           return ok({
             items: notes.flatMap((n) =>
@@ -147,7 +147,7 @@ function world() {
           return ok({ items: quarantine });
         case "free_section": {
           const i = quarantine.findIndex(
-            (q) => q.section_id === args["section_id"],
+            (q) => q.section_id === args.section_id,
           );
           if (i >= 0) quarantine.splice(i, 1);
           return ok({ commit: "abcdef1" });
@@ -155,7 +155,7 @@ function world() {
         // Confirming is `confirm_section` since taflux-okf/1 (was a
         // `set_section_state` patch).
         case "confirm_section":
-          confirm(String(args["section_id"]));
+          confirm(String(args.section_id));
           return ok({ commit: "abcdef1" });
         case "list_relations":
           return ok({ relations: [], pending: [] });

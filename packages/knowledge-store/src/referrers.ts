@@ -110,9 +110,9 @@ export function parseReferrerRegister(
   const parsed = parseYamlDoc(text).toJS() as unknown;
   if (!parsed || typeof parsed !== "object") return null;
   const obj = parsed as Record<string, unknown>;
-  const bundleId = obj["bundle_id"];
+  const bundleId = obj.bundle_id;
   if (typeof bundleId !== "string") return null;
-  const raw = obj["references"];
+  const raw = obj.references;
   const references = Array.isArray(raw)
     ? (raw.filter((r) => r && typeof r === "object") as ReferrerEntry[])
     : [];

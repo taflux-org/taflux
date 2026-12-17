@@ -95,7 +95,7 @@ const reason = (r: Result) => r.structuredContent?.error?.reason;
 async function filesFound(person: string, query: string): Promise<string[]> {
   const r = await callAs(person, "search_knowledge", { query, limit: 50 });
   expect(r.isError, JSON.stringify(r)).toBeFalsy();
-  return ((r.structuredContent?.["hits"] ?? []) as { file: string }[]).map((h) => h.file);
+  return ((r.structuredContent?.hits ?? []) as { file: string }[]).map((h) => h.file);
 }
 
 describe("the large demo", () => {
@@ -296,6 +296,6 @@ describe("resolving: who may, and confirming afterwards", () => {
   it("afterwards no contradiction is open, and the admin's list is empty", async () => {
     const r = await callAs("petra.schmid", "list_open_contradictions", {});
     expect(r.isError, JSON.stringify(r)).toBeFalsy();
-    expect(r.structuredContent?.["total"]).toBe(0);
+    expect(r.structuredContent?.total).toBe(0);
   });
 });

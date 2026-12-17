@@ -372,7 +372,7 @@ export function parseTrustSpaces(
 
   let raw: unknown;
   try {
-    raw = parseDocument(markdown).frontmatter["trust_spaces"];
+    raw = parseDocument(markdown).frontmatter.trust_spaces;
   } catch {
     // A broken policy document must not open anything up.
     return defaultTrustSpacePolicy();
@@ -384,33 +384,33 @@ export function parseTrustSpaces(
   for (const item of raw) {
     if (!item || typeof item !== "object") continue;
     const row = item as Record<string, unknown>;
-    const name = typeof row["name"] === "string" ? row["name"].trim() : "";
+    const name = typeof row.name === "string" ? row.name.trim() : "";
     if (name === "" || seen.has(name)) continue;
-    const max = row["max_classification"];
+    const max = row.max_classification;
     if (!isClassification(max)) continue;
     const space: TrustSpace = { name, max_classification: max };
-    if (typeof row["description"] === "string") {
-      space.description = row["description"];
+    if (typeof row.description === "string") {
+      space.description = row.description;
     }
     // An unreadable value means L0; only an absent key takes the (more
     // talkative) default.
-    const disclosure = parseDisclosure(row["disclosure"]);
+    const disclosure = parseDisclosure(row.disclosure);
     if (disclosure) {
       space.disclosure = disclosure;
-    } else if (row["disclosure"] !== undefined) {
+    } else if (row.disclosure !== undefined) {
       space.disclosure = "L0";
     }
     // Same separation: unreadable means `local`, never `external`.
-    const reranker = parseRerankerConsent(row["reranker"]);
+    const reranker = parseRerankerConsent(row.reranker);
     if (reranker) {
       space.reranker = reranker;
-    } else if (row["reranker"] !== undefined) {
+    } else if (row.reranker !== undefined) {
       space.reranker = "local";
     }
     // Same direction: unreadable means write_only.
-    if (row["cloud_access"] === "read_write") {
+    if (row.cloud_access === "read_write") {
       space.cloud_access = "read_write";
-    } else if (row["cloud_access"] !== undefined) {
+    } else if (row.cloud_access !== undefined) {
       space.cloud_access = "write_only";
     }
     seen.add(name);

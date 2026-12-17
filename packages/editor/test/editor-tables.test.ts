@@ -174,7 +174,7 @@ describe("columns", () => {
     const aligns: string[] = [];
     s.doc.descendants((n) => {
       if (n.type.name === "table_header" || n.type.name === "table_cell") {
-        aligns.push(String(n.attrs["alignment"]));
+        aligns.push(String(n.attrs.alignment));
       }
       return true;
     });
@@ -186,7 +186,7 @@ describe("columns", () => {
     let s = run(tableWithCursor("b1"), alignColumnCommand("right"));
     s = run(s, addRowCommand("below"));
     const last = s.doc.child(1).lastChild!;
-    expect(last.child(1).attrs["alignment"]).toBe("right");
+    expect(last.child(1).attrs.alignment).toBe("right");
   });
 });
 

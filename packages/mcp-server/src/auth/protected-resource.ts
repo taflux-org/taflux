@@ -105,7 +105,7 @@ export function readProtectedResource(
    */
   defaultServers: readonly string[] = [],
 ): ProtectedResource | undefined {
-  const named = (env["TAFLUX_AUTH_SERVERS"] ?? "")
+  const named = (env.TAFLUX_AUTH_SERVERS ?? "")
     .split(/[\s,]+/)
     .filter((s) => s !== "");
   const servers = named.length ? named : [...defaultServers];
@@ -123,7 +123,7 @@ export function readProtectedResource(
         "would mislead the apps.",
     );
   }
-  const base = (env["TAFLUX_PUBLIC_URL"] ?? "").trim().replace(/\/+$/, "");
+  const base = (env.TAFLUX_PUBLIC_URL ?? "").trim().replace(/\/+$/, "");
   const ok = (u: string): boolean => {
     try {
       const p = new URL(u).protocol;

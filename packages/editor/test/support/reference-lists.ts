@@ -46,19 +46,19 @@ export async function referenceFind(
   base: Adapter,
   args: Record<string, unknown>,
 ): Promise<ToolResult> {
-  const view = (args["view"] as Context | undefined) ?? "all";
-  const offset = (args["offset"] as number | undefined) ?? 0;
-  const limit = (args["limit"] as number | undefined) ?? 100;
+  const view = (args.view as Context | undefined) ?? "all";
+  const offset = (args.offset as number | undefined) ?? 0;
+  const limit = (args.limit as number | undefined) ?? 100;
   const parsed: ParsedQuery = {
-    terms: ((args["words"] as string[] | undefined) ?? []).map((w) => w.toLowerCase()),
-    filters: (args["filters"] as ParsedQuery["filters"] | undefined) ?? {},
+    terms: ((args.words as string[] | undefined) ?? []).map((w) => w.toLowerCase()),
+    filters: (args.filters as ParsedQuery["filters"] | undefined) ?? {},
   };
   const corpus = await loadCorpus(base);
-  const targetWords = args["target_words"] as string[] | undefined;
+  const targetWords = args.target_words as string[] | undefined;
   if (targetWords) {
     // Choosing an edge's target (Stufe 4): `findTargets` over every
     // section, as NotePanel offered them from the notes loaded at start.
-    const except = args["except"] as { file: string; section_id: string } | undefined;
+    const except = args.except as { file: string; section_id: string } | undefined;
     const candidates = rowsOf(corpus);
     const hits = findTargets(
       targetWords.join(" "),
@@ -74,12 +74,12 @@ export async function referenceFind(
       structuredContent: { rows, total: all.length, offset, limit, precedence: {}, indexed_commit: "reference" },
     };
   }
-  const since = args["since"] as string | undefined;
+  const since = args.since as string | undefined;
   const queue =
     view === "review"
       ? (await loadReviewQueue(base, (since ?? "").slice(0, 10))).items
       : [];
-  const asked = args["sections"] as { file: string; section_id: string }[] | undefined;
+  const asked = args.sections as { file: string; section_id: string }[] | undefined;
   const askedKeys = asked ? new Set(asked.map((x) => `${x.file}#${x.section_id}`)) : undefined;
   const all = applyQuery(
     view === "review" ? reviewRows(queue, corpus) : rowsOf(corpus),
@@ -113,7 +113,7 @@ export async function referenceOverview(
   const corpus = await loadCorpus(base);
   // The review counts as the editor made them from the whole list
   // (Schritt 10): its items, its held-back imports, its inbox.
-  const queue = await loadReviewQueue(base, ((args["since"] as string | undefined) ?? "").slice(0, 10));
+  const queue = await loadReviewQueue(base, ((args.since as string | undefined) ?? "").slice(0, 10));
   const perFolder = new Map<string, number>();
   for (const n of corpus.notes) perFolder.set(n.folder, (perFolder.get(n.folder) ?? 0) + 1);
   const kinds = new Set<string>();
@@ -155,9 +155,9 @@ export async function referenceNoteContext(
   args: Record<string, unknown>,
 ): Promise<ToolResult> {
   const corpus = await loadCorpus(base);
-  const id = args["section_id"] as string | undefined;
+  const id = args.section_id as string | undefined;
   const file =
-    (args["file"] as string | undefined) ??
+    (args.file as string | undefined) ??
     corpus.notes.find((n) => n.sections.some((x) => x.id === id))?.file;
   const n = corpus.notes.find((x) => x.file === file);
   if (!file || !n) {
@@ -191,7 +191,7 @@ export async function referenceNoteContext(
       contradicted: n.sections.filter((x) => contra.has(x.id)).map((x) => x.id),
       // This note's entries of the whole list, as the editor took them.
       review: (
-        await loadReviewQueue(base, ((args["since"] as string | undefined) ?? "").slice(0, 10))
+        await loadReviewQueue(base, ((args.since as string | undefined) ?? "").slice(0, 10))
       ).items.filter((i) => i.file === file),
     },
   };

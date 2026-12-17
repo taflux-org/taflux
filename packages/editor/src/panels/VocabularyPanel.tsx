@@ -223,7 +223,7 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
     try {
       const res = await adapter.callTool("list_vocabulary", {});
       if (res.isError) return;
-      const listed = res.structuredContent?.["terms"] as
+      const listed = res.structuredContent?.terms as
         VocabularyTerm[] | undefined;
       setTerms(listed ?? []);
     } catch (e) {

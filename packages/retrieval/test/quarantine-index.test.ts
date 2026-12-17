@@ -25,7 +25,7 @@ const LOCAL: TrustSpace = { name: "local", max_classification: "secret" };
 const CLOUD: TrustSpace = { name: "cloud", max_classification: "internal" };
 
 const RULE = "Reisekosten werden gegen Beleg erstattet.";
-const HASH = "sha256:" + createHash("sha256").update(RULE).digest("hex");
+const HASH = `sha256:${createHash("sha256").update(RULE).digest("hex")}`;
 
 // sec-aaaaaa is ordinary knowledge (confirmed by a human, so the cloud admits
 // it too) with an edge to sec-ffff01, which is quarantined, so both edge

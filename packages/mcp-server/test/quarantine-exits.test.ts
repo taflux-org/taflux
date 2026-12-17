@@ -92,10 +92,10 @@ async function blindWrite(body = "Blind geschriebener Absatz."): Promise<{
     });
     const sc = (res as { structuredContent?: Record<string, unknown> })
       .structuredContent!;
-    const receipt = sc["quarantine"] as { token: string };
+    const receipt = sc.quarantine as { token: string };
     return {
-      file: sc["file"] as string,
-      section_id: sc["section_id"] as string,
+      file: sc.file as string,
+      section_id: sc.section_id as string,
       token: receipt.token,
     };
   } finally {
@@ -120,7 +120,7 @@ describe("the receipt token resolves to exactly one section", () => {
       });
       const sc = (res as { structuredContent?: Record<string, unknown> })
         .structuredContent!;
-      const items = sc["items"] as {
+      const items = sc.items as {
         file: string;
         section_id: string;
         body: string;
@@ -149,7 +149,7 @@ describe("the receipt token resolves to exactly one section", () => {
         arguments: { token: w.token },
       });
       const items = (res as { structuredContent?: Record<string, unknown> })
-        .structuredContent!["items"] as { quarantined_at?: string }[];
+        .structuredContent!.items as { quarantined_at?: string }[];
       const at = items[0]!.quarantined_at;
       expect(at).toBeDefined();
       expect(at! >= before && at! <= after).toBe(true);
@@ -171,7 +171,7 @@ describe("the receipt token resolves to exactly one section", () => {
       expect(res.isError).toBeFalsy();
       const sc = (res as { structuredContent?: Record<string, unknown> })
         .structuredContent!;
-      expect((sc["items"] as unknown[]).length).toBe(0);
+      expect((sc.items as unknown[]).length).toBe(0);
     } finally {
       await close();
     }

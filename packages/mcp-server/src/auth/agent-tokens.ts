@@ -117,23 +117,23 @@ export async function createAgentTokenVerifier(
         return null;
       }
       const claims = payload as Record<string, unknown>;
-      const sub = String(claims["sub"]);
+      const sub = String(claims.sub);
       const name =
-        (typeof claims["name"] === "string" && claims["name"]) ||
-        (typeof claims["preferred_username"] === "string" &&
-          claims["preferred_username"]) ||
+        (typeof claims.name === "string" && claims.name) ||
+        (typeof claims.preferred_username === "string" &&
+          claims.preferred_username) ||
         sub;
       const email =
-        typeof claims["email"] === "string" &&
-        claims["email_verified"] !== false
-          ? claims["email"]
+        typeof claims.email === "string" &&
+        claims.email_verified !== false
+          ? claims.email
           : undefined;
       // The app as the IdP knows it: `azp` (OIDC), else `client_id`
       // (RFC 9068). More reliable than the name the app gives itself in the
       // MCP handshake, which anyone can choose.
       const app =
-        (typeof claims["azp"] === "string" && claims["azp"]) ||
-        (typeof claims["client_id"] === "string" && claims["client_id"]) ||
+        (typeof claims.azp === "string" && claims.azp) ||
+        (typeof claims.client_id === "string" && claims.client_id) ||
         undefined;
       return {
         id: sub,

@@ -29,7 +29,7 @@ function taskAt(state: EditorState): { node: PMNode; pos: number } | null {
   for (let d = $from.depth; d > 0; d--) {
     const node = $from.node(d);
     if (node.type.name === "list_item") {
-      return node.attrs["checked"] == null
+      return node.attrs.checked == null
         ? null
         : { node, pos: $from.before(d) };
     }
@@ -42,13 +42,13 @@ function toggleAt(state: EditorState, pos: number): Transaction | null {
   if (
     !node ||
     node.type.name !== "list_item" ||
-    node.attrs["checked"] == null
+    node.attrs.checked == null
   ) {
     return null;
   }
   return state.tr.setNodeMarkup(pos, undefined, {
     ...node.attrs,
-    checked: !node.attrs["checked"],
+    checked: !node.attrs.checked,
   });
 }
 
@@ -111,15 +111,15 @@ export function toggleTaskCommand(
 
 function setItemAttrs(li: HTMLElement, node: PMNode): void {
   const a = node.attrs;
-  li.dataset["label"] = String(a["label"] ?? "");
-  li.dataset["listType"] = String(a["listType"] ?? "bullet");
-  li.dataset["spread"] = String(a["spread"] ?? true);
-  if (a["checked"] == null) {
-    delete li.dataset["itemType"];
-    delete li.dataset["checked"];
+  li.dataset.label = String(a.label ?? "");
+  li.dataset.listType = String(a.listType ?? "bullet");
+  li.dataset.spread = String(a.spread ?? true);
+  if (a.checked == null) {
+    delete li.dataset.itemType;
+    delete li.dataset.checked;
   } else {
-    li.dataset["itemType"] = "task";
-    li.dataset["checked"] = String(a["checked"]);
+    li.dataset.itemType = "task";
+    li.dataset.checked = String(a.checked);
   }
 }
 
@@ -137,7 +137,7 @@ class ListItemView implements NodeView {
     label: string,
   ) {
     this.dom = document.createElement("li");
-    this.isTask = node.attrs["checked"] != null;
+    this.isTask = node.attrs.checked != null;
     setItemAttrs(this.dom, node);
     if (!this.isTask) {
       this.contentDOM = this.dom;
@@ -149,7 +149,7 @@ class ListItemView implements NodeView {
     wrap.contentEditable = "false";
     const box = document.createElement("input");
     box.type = "checkbox";
-    box.checked = Boolean(node.attrs["checked"]);
+    box.checked = Boolean(node.attrs.checked);
     box.setAttribute("aria-label", label);
     // Keep the cursor where it is; the click itself toggles.
     box.addEventListener("mousedown", (e) => e.preventDefault());
@@ -173,10 +173,10 @@ class ListItemView implements NodeView {
   update(node: PMNode): boolean {
     if (node.type !== this.node.type) return false;
     // Turning into or out of a task needs a different DOM: rebuild.
-    if ((node.attrs["checked"] != null) !== this.isTask) return false;
+    if ((node.attrs.checked != null) !== this.isTask) return false;
     this.node = node;
     setItemAttrs(this.dom, node);
-    if (this.box) this.box.checked = Boolean(node.attrs["checked"]);
+    if (this.box) this.box.checked = Boolean(node.attrs.checked);
     return true;
   }
 

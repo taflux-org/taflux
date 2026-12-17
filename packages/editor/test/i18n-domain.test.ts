@@ -26,7 +26,7 @@ describe("aliases of all locales", () => {
     });
     expect(collisions).toEqual(["aktuell (xx-XX): current or stale"]);
     // The first meaning stays; the test above is what keeps this from shipping.
-    expect(aliases["aktuell"]).toBe("current");
+    expect(aliases.aktuell).toBe("current");
   });
 
   it("report a collision that only appears once accents are dropped", () => {

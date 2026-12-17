@@ -28,7 +28,7 @@ const run = promisify(execFile);
 export function gitMaintenanceAt(
   env: NodeJS.ProcessEnv = process.env,
 ): string | undefined {
-  const at = env["TAFLUX_GIT_MAINTENANCE_AT"]?.trim();
+  const at = env.TAFLUX_GIT_MAINTENANCE_AT?.trim();
   if (!at) return undefined;
   // A wrong value stops the start: a housekeeping that silently never runs
   // would leave the objects unpacked for good, since the one after commits
@@ -45,7 +45,7 @@ export function gitMaintenanceAt(
 export function nightlyGitMaintenance(
   env: NodeJS.ProcessEnv = process.env,
 ): boolean {
-  return Boolean(env["TAFLUX_GIT_MAINTENANCE_AT"]?.trim());
+  return Boolean(env.TAFLUX_GIT_MAINTENANCE_AT?.trim());
 }
 
 /**

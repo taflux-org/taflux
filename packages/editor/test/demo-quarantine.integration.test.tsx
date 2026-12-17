@@ -120,7 +120,7 @@ beforeAll(async () => {
   // Offline, for every server of this file. The index
   // service of a repository takes the embedder of the first server built
   // for it — here the blind writer of `beforeEach`.
-  process.env["TAFLUX_EMBEDDER"] = "hashing";
+  process.env.TAFLUX_EMBEDDER = "hashing";
   const { prepareTestTemplate } = (await import(
     /* @vite-ignore */ PG_TESTING_MODULE
   )) as PgTestingModule;
@@ -326,9 +326,9 @@ describe("the demo's quarantined note, in the editor against the real server", (
     );
     // Out of the quarantine list, and into the review queue as never read.
     const q = await adapter!.callTool("list_quarantine", {});
-    expect((q.structuredContent!["items"] as unknown[]).length).toBe(0);
+    expect((q.structuredContent!.items as unknown[]).length).toBe(0);
     const rq = await adapter!.callTool("list_review_queue", {});
-    const items = rq.structuredContent!["items"] as {
+    const items = rq.structuredContent!.items as {
       file: string;
       trust: string;
     }[];
@@ -534,7 +534,7 @@ describe("edges while reading and removing an incoming one, against the real ser
   async function openLangeStrecken(): Promise<void> {
     // Incoming edges come from the index (the far end stores nothing): build
     // it, offline.
-    process.env["TAFLUX_EMBEDDER"] = "hashing";
+    process.env.TAFLUX_EMBEDDER = "hashing";
     const a = await humanAdapter();
     // An exception arises only from resolving a contradiction (ADR 0018).
     const open = await a.callTool("set_relation", {

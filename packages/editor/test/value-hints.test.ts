@@ -38,8 +38,8 @@ describe("what a value in the line under the title means", () => {
     for (const old of ["offen", "aperto", "ouvert"]) {
       expect(VALUE_ALIAS[old], old).toBe("unconfirmed");
     }
-    expect(VALUE_ALIAS["nicht_bestätigt"]).toBe("unconfirmed");
-    expect(VALUE_ALIAS["nicht_bestaetigt"]).toBe("unconfirmed");
+    expect(VALUE_ALIAS.nicht_bestätigt).toBe("unconfirmed");
+    expect(VALUE_ALIAS.nicht_bestaetigt).toBe("unconfirmed");
   });
 });
 

@@ -336,7 +336,7 @@ describe("export is filtering, not translating (§6)", () => {
           {
             id: "src-1",
             resource: "imported document d-1",
-            taflux: { doc: "d-1", hash: "sha256:" + "a".repeat(64) },
+            taflux: { doc: "d-1", hash: `sha256:${"a".repeat(64)}` },
           },
         ],
       },

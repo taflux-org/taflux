@@ -42,8 +42,8 @@ describe("set_heading — preview, then write", () => {
     });
     expect(isError(res)).toBe(false);
     const s = structured(res);
-    expect(s["preview"]).toBe(true);
-    expect(s["levels"]).toEqual([
+    expect(s.preview).toBe(true);
+    expect(s.levels).toEqual([
       {
         section_id: "sec-b1e8d4",
         title: "Timeout configuration",
@@ -52,7 +52,7 @@ describe("set_heading — preview, then write", () => {
       },
     ]);
     // It becomes a child of the section before it.
-    expect(s["parents"]).toEqual([
+    expect(s.parents).toEqual([
       {
         section_id: "sec-b1e8d4",
         title: "Timeout configuration",
@@ -77,8 +77,8 @@ describe("set_heading — preview, then write", () => {
       },
     });
     expect(isError(res)).toBe(false);
-    expect(structured(res)["preview"]).toBe(false);
-    expect(structured(res)["commit"]).toMatch(/^[0-9a-f]{7,}/);
+    expect(structured(res).preview).toBe(false);
+    expect(structured(res).commit).toMatch(/^[0-9a-f]{7,}/);
 
     const md = await bundle.read(AUTH);
     expect(md).toContain("### Timeout configuration {#sec-b1e8d4}");
@@ -92,7 +92,7 @@ describe("set_heading — preview, then write", () => {
         name: "list_relations",
         arguments: { file: AUTH, section_id: "sec-b1e8d4" },
       }),
-    )["relations"] as { rel: string; target: string }[];
+    ).relations as { rel: string; target: string }[];
     expect(rels.find((r) => r.rel === "parent")?.target).toContain(
       "sec-a01f22",
     );
@@ -113,8 +113,8 @@ describe("set_heading — preview, then write", () => {
         },
       }),
     );
-    expect(preview["title"]).toEqual({ from: "Overview", to: "Überblick" });
-    expect(preview["reopens"]).toEqual(["sec-a01f22"]);
+    expect(preview.title).toEqual({ from: "Overview", to: "Überblick" });
+    expect(preview.reopens).toEqual(["sec-a01f22"]);
 
     const res = await client.callTool({
       name: "set_heading",
@@ -129,7 +129,7 @@ describe("set_heading — preview, then write", () => {
     expect(await bundle.read(AUTH)).toContain("## Überblick {#sec-a01f22}");
     // Reopened with its reason: the title is not in the text hash, and the
     // section now claims to be about something else.
-    const state = structured(res)["state"] as {
+    const state = structured(res).state as {
       reopened: { reason: string };
       verified: unknown[];
     };
@@ -187,7 +187,7 @@ describe("set_heading — preview, then write", () => {
       },
     });
     expect(isError(res)).toBe(true);
-    const err = structured(res)["error"] as { reason?: string };
+    const err = structured(res).error as { reason?: string };
     expect(err.reason).toBe("heading_unchanged");
     await close();
   });
@@ -206,12 +206,12 @@ describe("set_heading — preview, then write", () => {
       arguments: { file: AUTH, section_id: "sec-c0ffee", level: 5 },
     });
     expect(isError(res)).toBe(true);
-    const err = structured(res)["error"] as {
+    const err = structured(res).error as {
       reason?: string;
       params?: Record<string, unknown>;
     };
     expect(err.reason).toBe("heading_level_subtree");
-    expect(err.params?.["section"]).toBe("sec-d0d0d0");
+    expect(err.params?.section).toBe("sec-d0d0d0");
     await close();
   });
 

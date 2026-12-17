@@ -63,7 +63,7 @@ describe("M3 — import: text arrives, nobody has read it yet", () => {
     });
     expect(isError(res)).toBe(false);
     const result = structured(res);
-    const sections = result["sections"] as {
+    const sections = result.sections as {
       section_id: string;
       title: string;
       level: number;
@@ -77,7 +77,7 @@ describe("M3 — import: text arrives, nobody has read it yet", () => {
       "Accounts",
       "Day two",
     ]);
-    expect(result["wrapped_preamble"]).toBe(true);
+    expect(result.wrapped_preamble).toBe(true);
     expect(sections.map((s) => s.level)).toEqual([2, 2, 3, 2]);
     expect(sections.every((s) => /^sec-[0-9a-f]{6}$/.test(s.section_id))).toBe(
       true,
@@ -95,7 +95,7 @@ describe("M3 — import: text arrives, nobody has read it yet", () => {
           section_id: sections[2]!.section_id,
         },
       }),
-    )["relations"] as { rel: string; section_id: string }[];
+    ).relations as { rel: string; section_id: string }[];
     expect(rels.find((r) => r.rel === "parent")?.section_id).toBe(
       sections[1]!.section_id,
     );
@@ -118,7 +118,7 @@ describe("M3 — import: text arrives, nobody has read it yet", () => {
         name: "read_note",
         arguments: { file: "inbox/onboarding.md" },
       }),
-    )["sections"] as {
+    ).sections as {
       state: {
         curation: string;
         classification: string;
@@ -144,7 +144,7 @@ describe("M3 — import: text arrives, nobody has read it yet", () => {
       },
     });
     // `onboarding` is curated in the fixture; `kubernetes` is not.
-    expect(structured(res)["dropped_tags"]).toEqual(["kubernetes"]);
+    expect(structured(res).dropped_tags).toEqual(["kubernetes"]);
     const md = await bundle.read("inbox/onboarding.md");
     expect(md).toContain("onboarding");
     expect(md).not.toContain("kubernetes");
@@ -162,8 +162,8 @@ describe("M3 — import: text arrives, nobody has read it yet", () => {
       },
     });
     const result = structured(res);
-    expect(result["type"]).toBe("unknown_type");
-    const flag = result["review_flag"] as {
+    expect(result.type).toBe("unknown_type");
+    const flag = result.review_flag as {
       action: string;
       known_types: string[];
     };
@@ -175,7 +175,7 @@ describe("M3 — import: text arrives, nobody has read it yet", () => {
         name: "read_note",
         arguments: { file: "inbox/loose.md" },
       }),
-    )["sections"] as { state: { tier: string } }[];
+    ).sections as { state: { tier: string } }[];
     // A placeholder may never carry weight: nobody has said what this is.
     expect(note[0]!.state.tier).toBe("informational");
     await close();
@@ -193,7 +193,7 @@ describe("M3 — import: text arrives, nobody has read it yet", () => {
         type: "guideline",
       },
     });
-    const sections = structured(res)["sections"] as { title: string }[];
+    const sections = structured(res).sections as { title: string }[];
     expect(sections).toHaveLength(1);
     expect(sections[0]!.title).toBe("Flat note");
     await close();
@@ -221,11 +221,11 @@ describe("M3 — import: text arrives, nobody has read it yet", () => {
         },
       }),
     );
-    expect(first["file"]).toBe("inbox/notes.md");
+    expect(first.file).toBe("inbox/notes.md");
     // The clash is the importer's own housekeeping: overwriting would destroy
     // the first note's ids and every edge pointing at them.
-    expect(second["file"]).toBe("inbox/notes-2.md");
-    expect(second["renamed_from"]).toBe("inbox/notes.md");
+    expect(second.file).toBe("inbox/notes-2.md");
+    expect(second.renamed_from).toBe("inbox/notes.md");
     expect(await bundle.read("inbox/notes.md")).toContain("Day one");
     await close();
   });
@@ -243,8 +243,8 @@ describe("M3 — import: text arrives, nobody has read it yet", () => {
       }),
     );
     // Placed in the inbox, nothing was taken: no "(… was taken)" toast.
-    expect(res["file"]).toBe("inbox/fresh-import.md");
-    expect(res["renamed_from"]).toBeUndefined();
+    expect(res.file).toBe("inbox/fresh-import.md");
+    expect(res.renamed_from).toBeUndefined();
     await close();
   });
 
@@ -259,7 +259,7 @@ describe("M3 — import: text arrives, nobody has read it yet", () => {
         classification: "internal",
       },
     });
-    expect(structured(res)["file"]).toBe(
+    expect(structured(res).file).toBe(
       "internal/guidelines/auth-service-2.md",
     );
     expect(await bundle.read("internal/guidelines/auth-service.md")).toBe(
@@ -307,7 +307,7 @@ describe("M3 — import: text arrives, nobody has read it yet", () => {
         classification: "internal",
       },
     });
-    const sections = structured(res)["sections"] as { section_id: string }[];
+    const sections = structured(res).sections as { section_id: string }[];
     expect(sections.length).toBeGreaterThan(0);
     expect(await bundle.read("inbox/onboarding.md")).toContain(
       "origin: import",
@@ -320,8 +320,8 @@ describe("M3 — import: text arrives, nobody has read it yet", () => {
       arguments: {},
     });
     const q = structured(queue);
-    expect(q["withheld_imports"]).toBeGreaterThanOrEqual(sections.length);
-    const shown = (q["items"] as { section_id: string }[]).map(
+    expect(q.withheld_imports).toBeGreaterThanOrEqual(sections.length);
+    const shown = (q.items as { section_id: string }[]).map(
       (i) => i.section_id,
     );
     for (const s of sections) expect(shown).not.toContain(s.section_id);
@@ -332,7 +332,7 @@ describe("M3 — import: text arrives, nobody has read it yet", () => {
       arguments: { surfaced: [sections[0]!.section_id] },
     });
     const after = (
-      structured(surfaced)["items"] as { section_id: string }[]
+      structured(surfaced).items as { section_id: string }[]
     ).map((i) => i.section_id);
     expect(after).toContain(sections[0]!.section_id);
     expect(after).not.toContain(sections[1]?.section_id ?? "__none__");
@@ -415,12 +415,12 @@ describe("M3 — reset: fenced, committed, never reachable by a machine", () => 
     });
     expect(isError(res)).toBe(false);
     const result = structured(res);
-    expect(result["deleted"]).toContain("internal/guidelines/auth-service.md");
-    expect(result["deleted"]).toContain(
+    expect(result.deleted).toContain("internal/guidelines/auth-service.md");
+    expect(result.deleted).toContain(
       "internal/guidelines/auth-service.facts.yaml",
     );
     // A curated vocabulary is slow human work, and it is not knowledge.
-    expect(result["kept"]).toContain("schema/vocabulary.md");
+    expect(result.kept).toContain("schema/vocabulary.md");
     expect(await bundle.read("schema/vocabulary.md")).toContain("guideline");
     expect(await gone(bundle, "internal/guidelines/auth-service.md")).toBe(
       true,
@@ -428,7 +428,7 @@ describe("M3 — reset: fenced, committed, never reachable by a machine", () => 
 
     const notes = structured(
       await client.callTool({ name: "list_notes", arguments: {} }),
-    )["notes"] as unknown[];
+    ).notes as unknown[];
     expect(notes).toHaveLength(0);
     await close();
   });
@@ -456,7 +456,7 @@ describe("M3 — reset: fenced, committed, never reachable by a machine", () => 
       name: "reset_knowledge",
       arguments: { confirm: "DELETE ALL KNOWLEDGE", scope: "everything" },
     });
-    expect(structured(res)["deleted"]).toContain("schema/vocabulary.md");
+    expect(structured(res).deleted).toContain("schema/vocabulary.md");
     await close();
   });
 
@@ -492,7 +492,7 @@ describe("M3 — reset: fenced, committed, never reachable by a machine", () => 
     expect(isError(res)).toBe(false);
     const notes = structured(
       await client.callTool({ name: "list_notes", arguments: {} }),
-    )["notes"] as unknown[];
+    ).notes as unknown[];
     expect(notes).toHaveLength(1);
     await close();
   });
@@ -505,8 +505,8 @@ describe("M3 — rebuild_index: the derived layer is disposable on purpose", () 
     const res = await client.callTool({ name: "rebuild_index", arguments: {} });
     expect(isError(res)).toBe(false);
     const result = structured(res);
-    expect(result["files"]).toBeGreaterThan(0);
-    expect(result["sections"]).toBeGreaterThan(0);
+    expect(result.files).toBeGreaterThan(0);
+    expect(result.sections).toBeGreaterThan(0);
     // A rebuild is a read of the tree, so it makes no commit of its own.
     expect((await bundle.git(["rev-parse", "HEAD"])).trim()).toBe(head);
     await close();
@@ -524,7 +524,7 @@ describe("M3 — rebuild_index: the derived layer is disposable on purpose", () 
     });
     const withImport = structured(
       await client.callTool({ name: "rebuild_index", arguments: {} }),
-    )["files"] as number;
+    ).files as number;
 
     // Undo the import the way a person debugging would, outside taflux.
     await bundle.git(["revert", "--no-commit", "HEAD"]);
@@ -532,7 +532,7 @@ describe("M3 — rebuild_index: the derived layer is disposable on purpose", () 
 
     const after = structured(
       await client.callTool({ name: "rebuild_index", arguments: {} }),
-    )["files"] as number;
+    ).files as number;
     expect(after).toBe(withImport - 1);
 
     // And the reverted text is gone from search, not merely hidden.
@@ -541,7 +541,7 @@ describe("M3 — rebuild_index: the derived layer is disposable on purpose", () 
         name: "search_knowledge",
         arguments: { query: "Day one laptop", mode: "permissive" },
       }),
-    )["hits"] as { file: string }[];
+    ).hits as { file: string }[];
     expect(hits.some((h) => h.file.includes("onboarding"))).toBe(false);
     await close();
   });

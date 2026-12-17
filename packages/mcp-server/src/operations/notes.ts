@@ -92,7 +92,7 @@ export async function listNotes(
  */
 export function titleOf(rel: string, doc: ParsedDocument | null): string {
   if (!doc) return rel;
-  const fmTitle = doc.frontmatter["title"];
+  const fmTitle = doc.frontmatter.title;
   if (typeof fmTitle === "string" && fmTitle.trim()) return fmTitle;
   // Only an addressed heading may name the file.
   const h1 = listSections(addressableView(doc)).find((s) => s.depth === 1);

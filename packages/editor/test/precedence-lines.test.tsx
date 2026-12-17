@@ -201,8 +201,8 @@ describe("the result list shows them under the hit", () => {
             });
           case "read_note": {
             // The editor asks for the hidden count with every note.
-            expect(args["precedence_hidden"]).toBe(true);
-            const n = c.notes.find((x) => x.file === args["file"])!;
+            expect(args.precedence_hidden).toBe(true);
+            const n = c.notes.find((x) => x.file === args.file)!;
             return ok({
               file: n.file,
               frontmatter: { title: n.title },

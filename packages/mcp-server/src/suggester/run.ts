@@ -292,10 +292,10 @@ export function admitAnswer(
   let dropped = 0;
   for (const item of items) {
     const o = (item ?? {}) as Record<string, unknown>;
-    const other = typeof o["to"] === "string" ? ctx.candidates.get(o["to"]) : undefined;
-    const said = typeof o["rel"] === "string" ? o["rel"] : "";
+    const other = typeof o.to === "string" ? ctx.candidates.get(o.to) : undefined;
+    const said = typeof o.rel === "string" ? o.rel : "";
     const name = ctx.names.find((n) => n.name === said);
-    const note = typeof o["note"] === "string" ? o["note"].trim() : "";
+    const note = typeof o.note === "string" ? o.note.trim() : "";
     const formatOk =
       other !== undefined &&
       name !== undefined &&

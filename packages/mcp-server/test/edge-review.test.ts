@@ -80,15 +80,15 @@ async function note(
       classification,
     }),
   );
-  const filed = okOf(await call("human", KGI_ALL, "file_note", { from: made["file"], to: bundle }));
-  return { file: filed["to"] as string, id: made["section_id"] as string };
+  const filed = okOf(await call("human", KGI_ALL, "file_note", { from: made.file, to: bundle }));
+  return { file: filed.to as string, id: made.section_id as string };
 }
 async function confirm(person: Person, x: { file: string; id: string }, level = "internal"): Promise<void> {
   okOf(await call("human", person, "confirm_section", { file: x.file, section_id: x.id, seen_classification: level }));
 }
 async function trustOf(x: { file: string; id: string }): Promise<string> {
   const r = okOf(await call("human", KGI_ALL, "read_section", { file: x.file, section_id: x.id }));
-  return (r["derived"] as { trust: string }).trust;
+  return (r.derived as { trust: string }).trust;
 }
 async function edgeState(file: string, to: string): Promise<string | undefined> {
   const text = await readFile(join(root, file), "utf8");
@@ -238,7 +238,7 @@ describe("a confirmation holds for exactly the two texts (ADR 0048, point 4)", (
     okOf(await call("human", KGI_ALL, "settle_relation", { ...edge, decision: "confirm" }));
     expect(await readFile(join(root, T.file), "utf8")).toContain("confirmation: { by: human:");
     const view = async () =>
-      (okOf(await call("human", KGI_ALL, "list_relations", { file: T.file, section_id: T.id }))["relations"] as {
+      (okOf(await call("human", KGI_ALL, "list_relations", { file: T.file, section_id: T.id })).relations as {
         rel: string;
         section_id: string;
         confirmation?: string;
@@ -256,7 +256,7 @@ describe("a confirmation holds for exactly the two texts (ADR 0048, point 4)", (
       }),
     );
     expect((await view())?.confirmation).toBe("lapsed");
-    const listed = (okOf(await call("human", KGI_ALL, "list_edge_proposals", {}))["items"] as {
+    const listed = (okOf(await call("human", KGI_ALL, "list_edge_proposals", {})).items as {
       section_id: string;
       target_section_id: string;
       state: string;

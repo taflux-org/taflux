@@ -111,7 +111,7 @@ describe("writing a notice", () => {
 describe("reading the notices", () => {
   const write = (day: string, lines: unknown[]) => {
     mkdirSync(join(root, OPERATIONAL_NOTICES_DIR), { recursive: true });
-    writeFileSync(join(root, OPERATIONAL_NOTICES_DIR, `${day}.jsonl`), lines.map((l) => (typeof l === "string" ? l : JSON.stringify(l))).join("\n") + "\n");
+    writeFileSync(join(root, OPERATIONAL_NOTICES_DIR, `${day}.jsonl`), `${lines.map((l) => (typeof l === "string" ? l : JSON.stringify(l))).join("\n")}\n`);
   };
   const now = Date.parse("2026-11-30T12:00:00Z");
 
@@ -156,12 +156,12 @@ describe("the tools for the admin", () => {
     const at = new Date().toISOString();
     writeFileSync(
       join(bundle.root, OPERATIONAL_NOTICES_DIR, `${at.slice(0, 10)}.jsonl`),
-      [
+      `${[
         { reason: "ops_path_not_nfc", at, count: 1, params: {}, path: "locked/geheim-name.md" },
         { reason: "ops_path_not_nfc", at, count: 1, params: {}, path: "open/offen.md" },
       ]
         .map((l) => JSON.stringify(l))
-        .join("\n") + "\n",
+        .join("\n")}\n`,
     );
   });
   afterEach(async () => {
@@ -181,16 +181,16 @@ describe("the tools for the admin", () => {
   it("shows a path only where the admin may read it, in the report only when asked for", async () => {
     const plain = await call("list_operational_notices", {});
     expect(plain.isError).not.toBe(true);
-    const notices = plain.structuredContent!["notices"] as { reason: string; examples: { path?: string }[] }[];
+    const notices = plain.structuredContent!.notices as { reason: string; examples: { path?: string }[] }[];
     const paths = notices.flatMap((n) => n.examples.map((e) => e.path));
     expect(paths).toContain("open/offen.md");
     expect(paths).not.toContain("locked/geheim-name.md");
     expect(JSON.stringify(plain.structuredContent)).not.toContain("geheim-name");
-    expect(String(plain.structuredContent!["report"])).not.toContain("offen.md");
-    expect(plain.structuredContent!["open"]).toBe(1);
+    expect(String(plain.structuredContent!.report)).not.toContain("offen.md");
+    expect(plain.structuredContent!.open).toBe(1);
 
     const withPaths = await call("list_operational_notices", { with_paths: true });
-    const report = String(withPaths.structuredContent!["report"]);
+    const report = String(withPaths.structuredContent!.report);
     expect(report).toContain("open/offen.md");
     expect(report).not.toContain("geheim-name");
     expect(report).toMatch(/^taflux operations report/);
@@ -200,9 +200,9 @@ describe("the tools for the admin", () => {
     const done = await call("mark_operational_notice_done", { reason: "ops_path_not_nfc" });
     expect(done.isError).not.toBe(true);
     const after = await call("list_operational_notices", {});
-    expect(after.structuredContent!["open"]).toBe(0);
+    expect(after.structuredContent!.open).toBe(0);
     const refused = await call("mark_operational_notice_done", { reason: "ops_nothing" });
     expect(refused.isError).toBe(true);
-    expect((refused.structuredContent!["error"] as { reason: string }).reason).toBe("operational_notice_unknown");
+    expect((refused.structuredContent!.error as { reason: string }).reason).toBe("operational_notice_unknown");
   });
 });

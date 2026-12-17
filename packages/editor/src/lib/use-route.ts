@@ -92,14 +92,14 @@ function isEntryKey(x: unknown): x is string {
 function readSession(raw: unknown): NavSession | undefined {
   if (typeof raw !== "object" || raw === null) return undefined;
   const r = raw as Record<string, unknown>;
-  if (r["kind"] !== "review" && r["kind"] !== "quarantine") return undefined;
-  if (!Array.isArray(r["items"]) || !Array.isArray(r["mine"])) return undefined;
-  const items = r["items"].filter(isEntryKey);
+  if (r.kind !== "review" && r.kind !== "quarantine") return undefined;
+  if (!Array.isArray(r.items) || !Array.isArray(r.mine)) return undefined;
+  const items = r.items.filter(isEntryKey);
   if (items.length === 0) return undefined;
   return {
-    kind: r["kind"],
+    kind: r.kind,
     items,
-    mine: r["mine"].filter(isEntryKey).filter((k) => items.includes(k)),
+    mine: r.mine.filter(isEntryKey).filter((k) => items.includes(k)),
   };
 }
 
@@ -115,20 +115,20 @@ function readHits(raw: unknown): string[] | undefined {
 function readFrom(raw: unknown): NavFrom | undefined {
   if (typeof raw !== "object" || raw === null) return undefined;
   const f = raw as Record<string, unknown>;
-  const ctx = f["ctx"];
+  const ctx = f.ctx;
   if (
-    typeof f["hash"] !== "string" ||
-    typeof f["q"] !== "string" ||
+    typeof f.hash !== "string" ||
+    typeof f.q !== "string" ||
     typeof ctx !== "string" ||
     !(VIEWS as readonly string[]).includes(ctx)
   ) {
     return undefined;
   }
   return {
-    hash: f["hash"],
+    hash: f.hash,
     ctx: ctx as Context,
-    q: f["q"],
-    ...(typeof f["file"] === "string" ? { file: f["file"] } : {}),
+    q: f.q,
+    ...(typeof f.file === "string" ? { file: f.file } : {}),
   };
 }
 
@@ -145,29 +145,29 @@ export interface NavSnapshot {
 export function readNavState(raw: unknown): NavState | null {
   if (typeof raw !== "object" || raw === null) return null;
   const s = raw as Record<string, unknown>;
-  if (s["v"] !== 1 || typeof s["key"] !== "string") return null;
-  const ctx = s["ctx"];
+  if (s.v !== 1 || typeof s.key !== "string") return null;
+  const ctx = s.ctx;
   if (
     typeof ctx !== "string" ||
     !(VIEWS as readonly string[]).includes(ctx)
   ) {
     return null;
   }
-  if (typeof s["q"] !== "string") return null;
-  const mode = s["mode"] === "advanced" ? "advanced" : "simple";
+  if (typeof s.q !== "string") return null;
+  const mode = s.mode === "advanced" ? "advanced" : "simple";
   return {
     v: 1,
-    key: s["key"],
+    key: s.key,
     ctx: ctx as Context,
-    q: s["q"],
+    q: s.q,
     mode,
-    ...(typeof s["selQ"] === "string" ? { selQ: s["selQ"] } : {}),
-    ...(typeof s["file"] === "string" ? { file: s["file"] } : {}),
-    ...(readHits(s["hits"]) ? { hits: readHits(s["hits"])! } : {}),
-    ...(readSession(s["session"])
-      ? { session: readSession(s["session"])! }
+    ...(typeof s.selQ === "string" ? { selQ: s.selQ } : {}),
+    ...(typeof s.file === "string" ? { file: s.file } : {}),
+    ...(readHits(s.hits) ? { hits: readHits(s.hits)! } : {}),
+    ...(readSession(s.session)
+      ? { session: readSession(s.session)! }
       : {}),
-    ...(readFrom(s["from"]) ? { from: readFrom(s["from"])! } : {}),
+    ...(readFrom(s.from) ? { from: readFrom(s.from)! } : {}),
   };
 }
 

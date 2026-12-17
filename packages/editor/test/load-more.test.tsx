@@ -64,8 +64,8 @@ function adapter(opts: { unavailableFirst?: number } = {}): {
                 structuredContent: { error: { reason: "directory_unavailable" } },
               };
             }
-            const offset = (args["offset"] as number | undefined) ?? 0;
-            const limit = (args["limit"] as number | undefined) ?? 100;
+            const offset = (args.offset as number | undefined) ?? 0;
+            const limit = (args.limit as number | undefined) ?? 100;
             const all = Array.from({ length: TOTAL }, (_, i) => row(i));
             return ok({
               rows: all.slice(offset, offset + limit),
@@ -114,7 +114,7 @@ describe("the list loads 100 rows at a time", () => {
     // Everything shown: no button any more.
     expect(screen.queryByRole("button", { name: /^Load more/ })).toBeNull();
     // The second page was asked from where the first ended.
-    expect(made.finds.some((f) => f["offset"] === 100 && f["view"] === "all")).toBe(true);
+    expect(made.finds.some((f) => f.offset === 100 && f.view === "all")).toBe(true);
   });
 
   it("the count above the list is the server's total, not the rows loaded", async () => {

@@ -86,7 +86,7 @@ describe("similar_sections (ADR 0075)", () => {
       },
     });
     await close();
-    const hits = structured(res)["hits"] as { file: string; section_id: string }[];
+    const hits = structured(res).hits as { file: string; section_id: string }[];
     const ids = hits.map((h) => h.section_id);
     expect(ids).toContain("sec-0c0d02");
     expect(ids).not.toContain("sec-0c0d01");

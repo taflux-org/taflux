@@ -38,10 +38,10 @@ const page = (ids: string[], extra: Record<string, unknown> = {}) => ({
   precedence: {},
   ...extra,
 });
-const ranked = (c: Call) => c["ranking"] === "meaning";
-const first = (c: Call) => ((c["words"] as string[] | undefined) ?? [])[0] ?? "";
+const ranked = (c: Call) => c.ranking === "meaning";
+const first = (c: Call) => ((c.words as string[] | undefined) ?? [])[0] ?? "";
 /** The calls for the list itself (the bare count asks with `limit: 1`). */
-const listCalls = (calls: Call[]) => calls.filter((c) => c["limit"] !== 1);
+const listCalls = (calls: Call[]) => calls.filter((c) => c.limit !== 1);
 
 interface Props {
   terms: string[];
@@ -83,8 +83,8 @@ describe("the list ranked by meaning", () => {
     expect(result.current.searching).toBe(false);
     // Both halves: exactly one call for the list, and it is the ranked one.
     expect(listCalls(calls)).toHaveLength(1);
-    expect(listCalls(calls)[0]!["ranking"]).toBe("meaning");
-    expect(listCalls(calls)[0]!["filters"]).toEqual({ folder: ["klein"] });
+    expect(listCalls(calls)[0]!.ranking).toBe("meaning");
+    expect(listCalls(calls)[0]!.filters).toEqual({ folder: ["klein"] });
   });
 
   it("keeps the rows before while the answer is on its way, and says so", async () => {
@@ -146,7 +146,7 @@ describe("the list ranked by meaning", () => {
 describe("«Gründlicher suchen» (ADR 0072)", () => {
   it("offers it only when the answer says the search by meaning is incomplete, asks again with thorough, and forgets it with the next query", async () => {
     const { adapter: a, calls } = adapter((c) =>
-      c["thorough"] === true
+      c.thorough === true
         ? page(["ranked-all"], { ranked_by_meaning: true })
         : first(c) === "zahnrad"
           ? page(["ranked-some"], { ranked_by_meaning: true, meaning_incomplete: true })
@@ -157,18 +157,18 @@ describe("«Gründlicher suchen» (ADR 0072)", () => {
     // The useful half: the question is offered, and the first call was
     // the usual one.
     expect(result.current.meaningIncomplete).toBe(true);
-    expect(listCalls(calls)[0]!["thorough"]).toBeUndefined();
+    expect(listCalls(calls)[0]!.thorough).toBeUndefined();
     act(() => result.current.searchThoroughly());
     await waitFor(() => expect(result.current.rows?.map((r) => r.id)).toEqual(["ranked-all"]));
-    expect(listCalls(calls).at(-1)!["thorough"]).toBe(true);
-    expect(listCalls(calls).at(-1)!["filters"]).toEqual({ folder: ["statik"] });
+    expect(listCalls(calls).at(-1)!.thorough).toBe(true);
+    expect(listCalls(calls).at(-1)!.filters).toEqual({ folder: ["statik"] });
     // After the thorough answer the question is gone.
     expect(result.current.meaningIncomplete).toBe(false);
     // The other half: a new query is asked the usual way, and an answer
     // without the flag offers nothing.
     act(() => rerender({ terms: ["getriebe"] }));
     await waitFor(() => expect(result.current.rows?.map((r) => r.id)).toEqual(["ranked-other"]));
-    expect(listCalls(calls).at(-1)!["thorough"]).toBeUndefined();
+    expect(listCalls(calls).at(-1)!.thorough).toBeUndefined();
     expect(result.current.meaningIncomplete).toBe(false);
   });
 });

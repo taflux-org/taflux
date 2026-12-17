@@ -154,7 +154,7 @@ export function parseInboxSources(value: string | undefined): InboxSource[] {
  * the index service's token, which the editor backend does not have.
  */
 export function inboxSourcesFromEnv(env: NodeJS.ProcessEnv): InboxSource[] {
-  return parseInboxSources(env["TAFLUX_INBOX_SOURCES"]).map((src) => {
+  return parseInboxSources(env.TAFLUX_INBOX_SOURCES).map((src) => {
     if (!isRemoteSource(src.source)) return src;
     assertRemoteSource(src.source, "TAFLUX_INBOX_SOURCES");
     const key = `TAFLUX_INBOX_FETCH_TOKEN_${src.name.toUpperCase().replace(/[^A-Z0-9]/g, "_")}`;
@@ -167,7 +167,7 @@ export function inboxSourcesFromEnv(env: NodeJS.ProcessEnv): InboxSource[] {
 
 /** `TAFLUX_INBOX_POLL_SECONDS`: how often the inboxes are asked; default 10. */
 export function inboxPollSeconds(env: NodeJS.ProcessEnv): number {
-  const raw = env["TAFLUX_INBOX_POLL_SECONDS"]?.trim();
+  const raw = env.TAFLUX_INBOX_POLL_SECONDS?.trim();
   if (!raw) return 10;
   const n = Number(raw);
   if (!Number.isInteger(n) || n < 1 || n > 3600) {
@@ -489,7 +489,7 @@ export class InboxTakeover {
       (typeof t === "string" && canonicalizeTerm(vocab, "type", t)) ||
       UNKNOWN_TYPE;
     const title =
-      typeof fm["title"] === "string" ? fm["title"].slice(0, 300) : "";
+      typeof fm.title === "string" ? fm.title.slice(0, 300) : "";
     const proposed =
       typeof theirNote.proposed_location === "string" &&
       theirNote.proposed_location.length <= 300
@@ -497,7 +497,7 @@ export class InboxTakeover {
         : undefined;
     let doc = parseForWrite(
       createFile({
-        type: type(fm["type"]),
+        type: type(fm.type),
         ...(title ? { title } : {}),
         generated: { by: `taflux-agent/${name}`, at: nowIso() },
       }).markdown,

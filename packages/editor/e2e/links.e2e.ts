@@ -18,7 +18,7 @@ async function savedBody(page: Page): Promise<string> {
   await expect
     .poll(() => page.evaluate(() => window.__calls.length))
     .toBeGreaterThan(0);
-  return page.evaluate(() => String(window.__calls.at(-1)!.args["body"]));
+  return page.evaluate(() => String(window.__calls.at(-1)!.args.body));
 }
 
 const BODY = "Siehe [Bahnregel](bnd_f0a001:sec-85877d) heute.";

@@ -20,7 +20,7 @@ import {
   settleEdgesOnReview,
   removeEdge,
   proposeClassificationRaise,
-  WriteRuleError,
+  type WriteRuleError,
   type Edge,
   type NoteState,
   type RejectedEdge,

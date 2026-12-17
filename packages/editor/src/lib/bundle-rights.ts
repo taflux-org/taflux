@@ -47,12 +47,12 @@ function load(adapter: Adapter): Promise<Listing | null> {
       try {
         const res = await adapter.callTool("list_bundles", {});
         if (res.isError) return null;
-        const rows = res.structuredContent?.["bundles"];
+        const rows = res.structuredContent?.bundles;
         if (!Array.isArray(rows)) return null;
         return {
           rows: (rows as RightsRow[]).filter((r) => typeof r.path === "string"),
-          signedIn: res.structuredContent?.["signed_in"] !== false,
-          admin: res.structuredContent?.["admin"] !== false,
+          signedIn: res.structuredContent?.signed_in !== false,
+          admin: res.structuredContent?.admin !== false,
         };
       } catch {
         return null;

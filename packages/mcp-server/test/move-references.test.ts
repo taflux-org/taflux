@@ -60,12 +60,12 @@ beforeEach(async () => {
     classification: "internal",
   });
   expect(made.isError).toBeFalsy();
-  SPESEN_SECTION = made.structuredContent!["section_id"] as string;
+  SPESEN_SECTION = made.structuredContent!.section_id as string;
   const filed = await h.call("file_note", {
-    from: made.structuredContent!["file"],
+    from: made.structuredContent!.file,
     to: "normen",
   });
-  expect(filed.structuredContent!["to"]).toBe(SPESEN);
+  expect(filed.structuredContent!.to).toBe(SPESEN);
   const edge = await h.call("set_relation", {
     file: KUNDE,
     section_id: "sec-62ede7",
@@ -116,7 +116,7 @@ const trustOf = async (
 ): Promise<string> => {
   const note = await h.call("read_note", { file });
   const sec = (
-    note.structuredContent!["sections"] as {
+    note.structuredContent!.sections as {
       id: string;
       derived: { trust: string };
     }[]
@@ -137,8 +137,8 @@ describe("a move takes the references along", () => {
       to: "brandschutz",
     });
     expect(res.isError).toBeFalsy();
-    expect(res.structuredContent!["to"]).toBe("brandschutz/querverweis.md");
-    expect(res.structuredContent!["retargeted"]).toBe(1);
+    expect(res.structuredContent!.to).toBe("brandschutz/querverweis.md");
+    expect(res.structuredContent!.retargeted).toBe(1);
 
     // The far edge now names the new bundle; nothing else of it changed.
     expect(read(KUNDE)).toContain(`to: ${BRANDSCHUTZ_ID}:${SPESEN_SECTION}`);
@@ -174,7 +174,7 @@ describe("a move takes the references along", () => {
     expect(await trustOf(h, KUNDE, "sec-62ede7")).toBe(trustBefore);
     // The section holding the rewritten edge was not reopened.
     const reopened =
-      (res.structuredContent!["reopened"] as string[] | undefined) ?? [];
+      (res.structuredContent!.reopened as string[] | undefined) ?? [];
     expect(reopened).toEqual([]);
     await h.close();
   }, 30_000);

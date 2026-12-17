@@ -1272,10 +1272,10 @@ export class PostgresVecIndex implements IndexPort {
     const differ = new Set<string>();
     const seen = new Set<string>();
     for (const r of rows.rows) {
-      const key = JSON.stringify([r["bundle_id"], r["file"], r["section_id"]]);
+      const key = JSON.stringify([r.bundle_id, r.file, r.section_id]);
       seen.add(key);
-      if (want.get(key) !== JSON.stringify(cols.map((c) => r[c])) || r["has_vector"] !== true) {
-        differ.add(String(r["file"]));
+      if (want.get(key) !== JSON.stringify(cols.map((c) => r[c])) || r.has_vector !== true) {
+        differ.add(String(r.file));
       }
     }
     for (const [key] of want) if (!seen.has(key)) differ.add(JSON.parse(key)[1]);
@@ -1338,11 +1338,11 @@ export class PostgresVecIndex implements IndexPort {
     const seen = new Set<string>();
     const files = new Set(scope.files);
     for (const r of rows.rows) {
-      const key = JSON.stringify([r["bundle_id"], r["file"], r["section_id"]]);
+      const key = JSON.stringify([r.bundle_id, r.file, r.section_id]);
       seen.add(key);
-      files.add(String(r["file"]));
-      if (want.get(key) !== JSON.stringify(cols.map((c) => r[c])) || r["has_vector"] !== true) {
-        differ.add(String(r["file"]));
+      files.add(String(r.file));
+      if (want.get(key) !== JSON.stringify(cols.map((c) => r[c])) || r.has_vector !== true) {
+        differ.add(String(r.file));
       }
     }
     for (const [key] of want) if (!seen.has(key)) differ.add(JSON.parse(key)[1]);
@@ -2690,7 +2690,7 @@ function oneLineSummary(body: string): string {
   const flat = body.replace(/\s+/g, " ").trim();
   const firstSentence = flat.split(/(?<=[.!?])\s/)[0] ?? flat;
   const words = firstSentence.split(" ").slice(0, 15).join(" ");
-  return words.length < firstSentence.length ? words + "…" : words;
+  return words.length < firstSentence.length ? `${words}…` : words;
 }
 
 /**

@@ -60,7 +60,7 @@ test("typing `# ` makes no heading; the hint says why, and the text stays text",
   await page.getByRole("button", { name: "Save section" }).click();
   await expect.poll(() => calls(page)).toEqual(["write_section"]);
   const body = await page.evaluate(() =>
-    String(window.__calls[0]!.args["body"]),
+    String(window.__calls[0]!.args.body),
   );
   expect(body).not.toMatch(/^#{1,6}\s/m);
   expect(body).toContain("Titel");
@@ -132,7 +132,7 @@ test("a new section: form, text in the real editor, created on save, then opened
     placement: "sibling",
     classification: "internal",
   });
-  expect(String(args["body"])).toContain("Neuer **Text**.");
+  expect(String(args.body)).toContain("Neuer **Text**.");
   // Opened once the reloaded note holds it.
   await expect(page.locator("#sec-card-sec-new001.focus")).toBeVisible();
 });
@@ -156,7 +156,7 @@ test("unsaved text, then «+ Section after»: asked first; Save stores it, then 
   const write = await page.evaluate(
     () => window.__calls.find((c) => c.name === "write_section")!.args,
   );
-  expect(String(write["body"])).toContain("Erster Text. Ergänzt.");
+  expect(String(write.body)).toContain("Erster Text. Ergänzt.");
 });
 
 test("unsaved text, then another section: «Keep editing» stays, «Discard» goes", async ({

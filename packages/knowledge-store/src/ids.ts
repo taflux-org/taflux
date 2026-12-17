@@ -43,7 +43,7 @@ export class IdMinter {
       // Extend the prefix before drawing a new hash, so a collision lengthens
       // the id instead of changing which heading owns the short form.
       for (let len = 6; len <= full.length; len += 2) {
-        const candidate = "sec-" + full.slice(0, len);
+        const candidate = `sec-${full.slice(0, len)}`;
         if (!taken.has(candidate)) {
           return candidate;
         }

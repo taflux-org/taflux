@@ -488,7 +488,7 @@ export function makeI18n(locale: Locale, showCanonical = false): I18n {
   const template = (key: Key, params?: Record<string, unknown>): string => {
     const entry: Entry = dict[key];
     if (typeof entry === "string") return entry;
-    return entry[plural.select(Number(params?.["count"]))] ?? entry.other;
+    return entry[plural.select(Number(params?.count))] ?? entry.other;
   };
   const values = showCanonical ? undefined : VALUE_LABEL[locale];
   const keys = showCanonical ? undefined : KEY_LABEL[locale];
@@ -503,7 +503,7 @@ export function makeI18n(locale: Locale, showCanonical = false): I18n {
     tx: ((key: Key, params?: Record<string, RichValue>) =>
       interpolateRich(template(key, params), params)) as I18n["tx"],
     serverMessage: (res, fallback) => {
-      const error = res.structuredContent?.["error"] as
+      const error = res.structuredContent?.error as
         { reason?: string; params?: Params; message?: string } | undefined;
       const key = error?.reason ? `srv.${error.reason}` : undefined;
       // An identifier this build has no text for (a newer server) falls back
@@ -542,7 +542,7 @@ export function makeI18n(locale: Locale, showCanonical = false): I18n {
       return pair ? pair[many ? 1 : 0] : kind;
     },
     formatDate: (iso) => {
-      if (!iso) return AXIS_LABEL[locale]["never"]!;
+      if (!iso) return AXIS_LABEL[locale].never!;
       const d = new Date(iso.length === 10 ? `${iso}T00:00:00` : iso);
       return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(locale);
     },

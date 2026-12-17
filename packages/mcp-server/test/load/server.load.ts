@@ -78,10 +78,10 @@ function makeLarge(root: string): void {
   mkdirSync(dir, { recursive: true });
   for (let n = 0; n < 300; n++) {
     const para = (k: number) =>
-      Array.from(
+      `${Array.from(
         { length: 60 },
         (_, i) => words[(n * 7 + k * 13 + i * 3) % words.length],
-      ).join(" ") + ".";
+      ).join(" ")}.`;
     // With a taflux header and an id per section: without
     // them the sections were text written past taflux, in no index and no
     // list, so the large stock measured nothing more than the small one.

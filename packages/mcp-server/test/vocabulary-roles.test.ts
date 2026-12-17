@@ -46,7 +46,7 @@ afterEach(async () => {
 
 type Result = { isError?: boolean; structuredContent?: Record<string, unknown> };
 const reasonOf = (r: Result): unknown =>
-  (r.structuredContent?.["error"] as { reason?: string } | undefined)?.reason;
+  (r.structuredContent?.error as { reason?: string } | undefined)?.reason;
 
 describe("terms with a role are protected (ADR 0086)", () => {
   it("removing: refused for a term with a role, even unused; a term without one goes", async () => {

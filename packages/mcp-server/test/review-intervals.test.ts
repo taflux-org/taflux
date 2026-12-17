@@ -63,7 +63,7 @@ const guidelineBlock = async () => {
   return text.slice(at, text.indexOf("- type:", at + 1));
 };
 const reason = (r: Result) =>
-  (r.structuredContent?.["error"] as { reason?: string } | undefined)?.reason;
+  (r.structuredContent?.error as { reason?: string } | undefined)?.reason;
 
 describe("set_review_intervals", () => {
   it("a dry run counts what becomes overdue and writes nothing", async () => {
@@ -79,21 +79,21 @@ describe("set_review_intervals", () => {
       dry_run: true,
     });
     expect(r.isError, JSON.stringify(r)).toBeFalsy();
-    expect(r.structuredContent?.["commit"]).toBeNull();
-    expect(r.structuredContent?.["overdue_now"]).toBeGreaterThan(0);
+    expect(r.structuredContent?.commit).toBeNull();
+    expect(r.structuredContent?.overdue_now).toBeGreaterThan(0);
     // A longer interval makes nothing overdue that was not.
     const longer = await call(KGI_ALL, {
       changes: [{ type: "guideline", interval: "100Y" }],
       dry_run: true,
     });
-    expect(longer.structuredContent?.["overdue_now"]).toBe(0);
+    expect(longer.structuredContent?.overdue_now).toBe(0);
     expect(await vocabulary()).toBe(before);
   });
 
   it("writes the stored form in one commit; empty removes it", async () => {
     const r = await call(KGI_ALL, { changes: [{ type: "guideline", interval: " 9m " }] });
     expect(r.isError, JSON.stringify(r)).toBeFalsy();
-    expect(r.structuredContent?.["commit"]).toBeTruthy();
+    expect(r.structuredContent?.commit).toBeTruthy();
     expect(await guidelineBlock()).toContain("default_review_interval: 9M");
 
     const none = await call(KGI_ALL, { changes: [{ type: "guideline", interval: "" }] });

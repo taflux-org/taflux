@@ -226,12 +226,12 @@ test("a move refused for references offers superseding, with the text, inside th
   await offer.getByRole("button", { name: "Supersede", exact: true }).click();
   const sent = await page.evaluate(() =>
     window.__calls.filter(
-      (c) => c.name === "supersede_note" && !c.args["dry_run"],
+      (c) => c.name === "supersede_note" && !c.args.dry_run,
     ),
   );
   expect(sent).toHaveLength(1);
-  expect(sent[0]!.args["confirm"]).toBeUndefined();
-  expect(sent[0]!.args["placeholder"]).toEqual({
+  expect(sent[0]!.args.confirm).toBeUndefined();
+  expect(sent[0]!.args.placeholder).toEqual({
     title: "Moved to a protected area",
     text: "This content was moved to a bundle with a narrower reader circle.",
   });

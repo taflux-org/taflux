@@ -9,7 +9,7 @@ import {
   withHeader,
   runCommitGate,
   nowIso,
-  BundleMap,
+  type BundleMap,
   type Actor,
   type FileSystemPort,
   type GitPort,

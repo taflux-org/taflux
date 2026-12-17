@@ -47,9 +47,9 @@ export function useEdgeSuggestions(adapter: Adapter, reload: number): EdgeSugges
         if (res.isError) return setState(EMPTY);
         const c = res.structuredContent ?? {};
         setState({
-          items: (c["items"] as EdgeSuggestionItem[] | undefined) ?? [],
-          days: (c["days"] as number | undefined) ?? 30,
-          counts: (c["counts"] as EdgeSuggestions["counts"] | undefined) ?? {},
+          items: (c.items as EdgeSuggestionItem[] | undefined) ?? [],
+          days: (c.days as number | undefined) ?? 30,
+          counts: (c.counts as EdgeSuggestions["counts"] | undefined) ?? {},
         });
       } catch {
         if (!cancelled) setState(EMPTY);

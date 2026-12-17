@@ -86,10 +86,10 @@ describe("the import form", () => {
       target_bundle: "inbox",
     });
     // Paths often contain personal names, and the history is never rewritten.
-    expect(imported.args["source_filename"]).toBeUndefined();
-    expect(imported.args["revision"]).toBe("onboarding");
+    expect(imported.args.source_filename).toBeUndefined();
+    expect(imported.args.revision).toBe("onboarding");
     // No type was typed, so none is sent: the file's own frontmatter decides.
-    expect(imported.args["type"]).toBeUndefined();
+    expect(imported.args.type).toBeUndefined();
   });
 
   it("does not call the tool without a file", async () => {
@@ -203,7 +203,7 @@ describe("the reset form", () => {
       expect(calls.filter((c) => c.name !== "list_bundles")).toHaveLength(1),
     );
     expect(
-      calls.find((c) => c.name === "reset_knowledge")!.args["scope"],
+      calls.find((c) => c.name === "reset_knowledge")!.args.scope,
     ).toBe("everything");
   });
 

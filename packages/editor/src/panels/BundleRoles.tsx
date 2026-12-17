@@ -78,12 +78,12 @@ export function BundleRoles(props: {
       }
       const sc = res.structuredContent ?? {};
       setRows(
-        ((sc["bundles"] as RolesRow[] | undefined) ?? []).filter(
+        ((sc.bundles as RolesRow[] | undefined) ?? []).filter(
           (b) => b.readable !== false,
         ),
       );
-      setAdmin(sc["admin"] === true);
-      setGroups((sc["groups"] as string[] | undefined) ?? []);
+      setAdmin(sc.admin === true);
+      setGroups((sc.groups as string[] | undefined) ?? []);
     } catch (e) {
       props.onToast(errorText(e), true);
     }

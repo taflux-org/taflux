@@ -101,7 +101,7 @@ async function query(url: string, sql: string): Promise<Record<string, unknown>[
 async function markerIn(url: string, table: string): Promise<string | null> {
   try {
     const rows = await query(url, `SELECT indexed_commit FROM ${table}`);
-    return (rows[0]?.["indexed_commit"] as string | null | undefined) ?? null;
+    return (rows[0]?.indexed_commit as string | null | undefined) ?? null;
   } catch {
     return null;
   }

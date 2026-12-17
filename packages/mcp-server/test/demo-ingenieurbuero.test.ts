@@ -81,10 +81,10 @@ async function callAs(
 /** Signs in as `id` and searches. */
 async function searchAs(id: string, query: string): Promise<Found> {
   const res = await callAs(id, "search_knowledge", { query, limit: 50 });
-  const hits = res.structuredContent["hits"] as Found["hits"];
+  const hits = res.structuredContent.hits as Found["hits"];
   return {
     files: hits.map((h) => h.file),
-    unreadable: res.structuredContent["unreadable_includes"],
+    unreadable: res.structuredContent.unreadable_includes,
     hits,
   };
 }
@@ -244,7 +244,7 @@ describe("the demo «Ingenieurbüro»", () => {
     expect(claudia.unreadable).toBeUndefined();
     const lueftung = { file: "projekte/projekt-c/lueftung.md", section_id: "sec-6c0354" };
     const forClaudia = await callAs("claudia.baumann", "list_relations", lueftung);
-    expect(forClaudia.structuredContent["not_readable"]).toEqual([
+    expect(forClaudia.structuredContent.not_readable).toEqual([
       { rel: "gilt_nur_mit", count: 1 },
     ]);
     expect(JSON.stringify(forClaudia)).not.toContain("projekt-d/entrauchung");
@@ -255,7 +255,7 @@ describe("the demo «Ingenieurbüro»", () => {
     );
     expect(inBundle(reto.files, "projekte/projekt-d")).toBe(true);
     const forReto = await callAs("reto.brunner", "list_relations", lueftung);
-    expect(forReto.structuredContent["not_readable"]).toBeUndefined();
+    expect(forReto.structuredContent.not_readable).toBeUndefined();
     expect(JSON.stringify(forReto)).toContain("projekte/projekt-d/entrauchung.md");
   });
 });

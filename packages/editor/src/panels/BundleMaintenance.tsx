@@ -84,7 +84,7 @@ export function BundleMaintenance(props: {
           title={t("bm.reembedTitle")}
           onClick={() =>
             void run("recompute_vectors", (out) =>
-              t("bm.reembedded", { path: props.path, count: Number(out["computed"] ?? 0) }),
+              t("bm.reembedded", { path: props.path, count: Number(out.computed ?? 0) }),
             )
           }
         >

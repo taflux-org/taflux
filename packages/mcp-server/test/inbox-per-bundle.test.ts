@@ -149,9 +149,9 @@ describe("a new note waits in the inbox of its target bundle", () => {
     const anna = await as("agent", "anna");
     const res = await anna.call("create_section", newNote("neu.md", "a"));
     expect(res.isError).toBeFalsy();
-    expect(res.structuredContent?.["file"]).toBe("a/inbox/neu.md");
+    expect(res.structuredContent?.file).toBe("a/inbox/neu.md");
     expect(
-      (res.structuredContent?.["placement"] as { proposed_location: string })
+      (res.structuredContent?.placement as { proposed_location: string })
         .proposed_location,
     ).toBe("a");
     // Before: in the one inbox; Anna would not have seen her own note
@@ -165,9 +165,7 @@ describe("a new note waits in the inbox of its target bundle", () => {
     // The review list names it for Anna, not for Bert.
     const queue = async (c: typeof anna): Promise<string[]> =>
       (
-        (await c.call("list_review_queue", {})).structuredContent?.[
-          "inbox"
-        ] as { file: string }[]
+        (await c.call("list_review_queue", {})).structuredContent?.inbox as { file: string }[]
       ).map((i) => i.file);
     expect(await queue(anna)).toEqual(["a/inbox/neu.md"]);
     expect(await queue(bert)).toEqual([]);
@@ -181,9 +179,9 @@ describe("a new note waits in the inbox of its target bundle", () => {
       "create_section",
       newNote("neu.md", "a/berichte"),
     );
-    expect(res.structuredContent?.["file"]).toBe("a/inbox/neu.md");
+    expect(res.structuredContent?.file).toBe("a/inbox/neu.md");
     expect(
-      (res.structuredContent?.["placement"] as { proposed_location: string })
+      (res.structuredContent?.placement as { proposed_location: string })
         .proposed_location,
     ).toBe("a/berichte");
     await anna.close();
@@ -223,7 +221,7 @@ describe("a new note waits in the inbox of its target bundle", () => {
       type: "guideline",
     });
     expect(res.isError).toBeFalsy();
-    expect(res.structuredContent?.["file"]).toBe("a/x.md");
+    expect(res.structuredContent?.file).toBe("a/x.md");
     await anna.close();
   });
 
@@ -253,7 +251,7 @@ describe("only imports go without a target, into the general inbox", () => {
       classification: "internal",
     });
     expect(res.isError).toBeFalsy();
-    expect(res.structuredContent?.["file"]).toBe("inbox/import.md");
+    expect(res.structuredContent?.file).toBe("inbox/import.md");
     await vera.close();
     const anna = await as("human", "anna");
     expect(
@@ -266,7 +264,7 @@ describe("only imports go without a target, into the general inbox", () => {
       classification: "internal",
       target_bundle: "a",
     });
-    expect(own.structuredContent?.["file"]).toBe("a/inbox/import.md");
+    expect(own.structuredContent?.file).toBe("a/inbox/import.md");
     await anna.close();
   });
 });
@@ -276,7 +274,7 @@ describe("list_bundles says where a person may put a new note", () => {
     const anna = await as("agent", "anna");
     const res = await anna.call("list_bundles", {});
     const rows = (
-      res.structuredContent?.["bundles"] as {
+      res.structuredContent?.bundles as {
         path: string;
         readable: boolean;
         general_inbox: boolean;
@@ -304,7 +302,7 @@ describe("filing moves the note out of the bundle's inbox", () => {
       to: "a",
     });
     expect(res.isError).toBeFalsy();
-    expect(res.structuredContent?.["to"]).toBe("a/neu.md");
+    expect(res.structuredContent?.to).toBe("a/neu.md");
     await expect(stat(join(bundle.root, "a", "inbox"))).rejects.toThrow();
     // «Zuletzt geändert von» (read_note last_change): from git, following
     // the move; the default git_author pseudonym puts her id.
@@ -312,7 +310,7 @@ describe("filing moves the note out of the bundle's inbox", () => {
       file: "a/neu.md",
       last_change: true,
     });
-    const last = read.structuredContent?.["last_change"] as {
+    const last = read.structuredContent?.last_change as {
       by: string;
       at: string;
       actor?: string;
@@ -322,7 +320,7 @@ describe("filing moves the note out of the bundle's inbox", () => {
     expect(Number.isNaN(Date.parse(last.at))).toBe(false);
     // Without asking, no git call and no field.
     const plain = await human.call("read_note", { file: "a/neu.md" });
-    expect(plain.structuredContent?.["last_change"]).toBeUndefined();
+    expect(plain.structuredContent?.last_change).toBeUndefined();
     await human.close();
   });
 });

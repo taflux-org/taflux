@@ -6,7 +6,7 @@ import {
   waitFor,
   cleanup,
 } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import type userEvent from "@testing-library/user-event";
 import { App } from "../src/App.js";
 import { searchBox, setupUser } from "./helpers.js";
 import type { Adapter } from "../src/lib/adapter.js";
@@ -109,7 +109,7 @@ const adapter: Adapter = {
           })),
         });
       case "read_note":
-        return ok(NOTES.find((n) => n.file === args["file"])! as never);
+        return ok(NOTES.find((n) => n.file === args.file)! as never);
       case "list_review_queue":
         return ok({ items: [], withheld_imports: 0, inbox: [] });
       case "list_quarantine":

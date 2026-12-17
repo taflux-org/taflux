@@ -129,7 +129,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       const r = result as
         | { isError?: boolean; structuredContent?: Record<string, unknown> }
         | undefined;
-      const error = r?.structuredContent?.["error"] as
+      const error = r?.structuredContent?.error as
         | { reason?: unknown; params?: unknown }
         | undefined;
       const reason = typeof error?.reason === "string" ? error.reason : "";
@@ -264,7 +264,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
  * message are those of the check that refused.
  */
 function refusalError(d: Extract<Decision, { allow: false }>): TafluxError {
-  const path = d.params["path"] ?? "";
+  const path = d.params.path ?? "";
   switch (d.reason) {
     case "bundle_not_readable":
       return notReadableError(path);

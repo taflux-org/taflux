@@ -97,7 +97,7 @@ interface RawVocabulary {
 /** Parses the `vocabulary` block of `schema/vocabulary.md`. */
 export function parseVocabulary(schemaMarkdown: string): Vocabulary {
   const doc = parseDocument(schemaMarkdown);
-  const raw = (doc.frontmatter["vocabulary"] ?? {}) as RawVocabulary;
+  const raw = (doc.frontmatter.vocabulary ?? {}) as RawVocabulary;
 
   const types = new Map<string, TypeVocabularyEntry>();
   if (Array.isArray(raw.types)) {
@@ -160,19 +160,19 @@ function parseTypeEntry(item: unknown): TypeVocabularyEntry | undefined {
   }
   if (!item || typeof item !== "object") return undefined;
   const fields = item as Record<string, unknown>;
-  const name = asNonEmptyString(fields["type"]);
+  const name = asNonEmptyString(fields.type);
   if (!name) return undefined;
 
   const entry: TypeVocabularyEntry = { type: name };
-  const defaultTier = asTier(fields["default_tier"]);
+  const defaultTier = asTier(fields.default_tier);
   if (defaultTier) entry.default_tier = defaultTier;
-  const interval = asNonEmptyString(fields["default_review_interval"]);
+  const interval = asNonEmptyString(fields.default_review_interval);
   if (interval) entry.default_review_interval = interval;
-  const curationCap = asCuration(fields["curation_cap"]);
+  const curationCap = asCuration(fields.curation_cap);
   if (curationCap) entry.curation_cap = curationCap;
-  const synonyms = asStringList(fields["synonyms"]);
+  const synonyms = asStringList(fields.synonyms);
   if (synonyms) entry.synonyms = synonyms;
-  const description = asNonEmptyString(fields["description"]);
+  const description = asNonEmptyString(fields.description);
   if (description) entry.description = description;
   return entry;
 }
@@ -187,16 +187,16 @@ function parseTermList(raw: unknown): Map<string, TermVocabularyEntry> {
     }
     if (t && typeof t === "object") {
       const fields = t as Record<string, unknown>;
-      const name = asNonEmptyString(fields["term"]);
+      const name = asNonEmptyString(fields.term);
       if (!name) continue;
       const entry: TermVocabularyEntry = { term: name };
-      const synonyms = asStringList(fields["synonyms"]);
+      const synonyms = asStringList(fields.synonyms);
       if (synonyms) entry.synonyms = synonyms;
-      const description = asNonEmptyString(fields["description"]);
+      const description = asNonEmptyString(fields.description);
       if (description) entry.description = description;
-      const reverse = asNonEmptyString(fields["reverse"]);
+      const reverse = asNonEmptyString(fields.reverse);
       if (reverse) entry.reverse = reverse;
-      const role = fields["role"];
+      const role = fields.role;
       if (
         role === "contradiction" ||
         role === "exception" ||
@@ -717,15 +717,15 @@ export function addTermToVocabularyMarkdown(
           { reason: "vocab_reverse_required", params: { term: String(term) } },
         );
       }
-      record["reverse"] = reverse;
+      record.reverse = reverse;
     }
-    if (args.description) record["description"] = args.description;
+    if (args.description) record.description = args.description;
     if (args.kind === "type") {
-      if (args.default_tier) record["default_tier"] = args.default_tier;
+      if (args.default_tier) record.default_tier = args.default_tier;
       if (args.default_review_interval) {
-        record["default_review_interval"] = args.default_review_interval;
+        record.default_review_interval = args.default_review_interval;
       }
-      if (args.curation_cap) record["curation_cap"] = args.curation_cap;
+      if (args.curation_cap) record.curation_cap = args.curation_cap;
     }
     seq.add(record);
   }

@@ -299,7 +299,7 @@ function world(
         case "list_quarantine":
           return ok({ items: [] });
         case "list_relations":
-          if (opts.hold && args["section_id"] === opts.hold.id) {
+          if (opts.hold && args.section_id === opts.hold.id) {
             await opts.hold.until;
           }
           return ok({ relations: [], pending: [] });
@@ -316,7 +316,7 @@ function world(
           });
         case "confirm_section":
           for (const x of sections) {
-            if (x.id === args["section_id"]) x.derived = dv("confirmed");
+            if (x.id === args.section_id) x.derived = dv("confirmed");
           }
           return ok({ commit: "abcdef1" });
         default:

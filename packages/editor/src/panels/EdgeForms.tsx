@@ -157,14 +157,14 @@ export function AddRelation(props: {
           props.onDone();
           return;
         }
-      } else if (res.structuredContent?.["exists"] === true) {
+      } else if (res.structuredContent?.exists === true) {
         props.onInfo?.(t("rel.exists"));
       } else if (props.mayConfirm) {
-        const stored = res.structuredContent?.["target"];
+        const stored = res.structuredContent?.target;
         const done = await props.adapter.callTool("settle_relation", {
           file: props.file,
           section_id: props.sectionId,
-          rel: (res.structuredContent?.["rel"] as string | undefined) ?? rel,
+          rel: (res.structuredContent?.rel as string | undefined) ?? rel,
           target: typeof stored === "string" ? stored : target,
           decision: "confirm",
         });

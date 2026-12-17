@@ -25,7 +25,7 @@ export type CallTool = (
  * (`reasons.ts` in the knowledge store). Branch on this, never on the text.
  */
 export function errorReason(res: ToolResult): string | undefined {
-  const error = res.structuredContent?.["error"] as
+  const error = res.structuredContent?.error as
     { reason?: string } | undefined;
   return error?.reason;
 }

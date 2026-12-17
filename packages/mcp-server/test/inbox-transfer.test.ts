@@ -295,9 +295,9 @@ describe("an endpoint that only writes calls no model (ADR 0083, point 3)", () =
     await new Promise<void>((r) => model.listen(0, "127.0.0.1", r));
     const keys = ["TAFLUX_EMBEDDER", "TAFLUX_EMBED_URL", "TAFLUX_EMBED_DIMENSION"] as const;
     const saved = keys.map((k) => process.env[k]);
-    process.env["TAFLUX_EMBEDDER"] = "llama";
-    process.env["TAFLUX_EMBED_URL"] = `http://127.0.0.1:${(model.address() as AddressInfo).port}/v1/embeddings`;
-    process.env["TAFLUX_EMBED_DIMENSION"] = "8";
+    process.env.TAFLUX_EMBEDDER = "llama";
+    process.env.TAFLUX_EMBED_URL = `http://127.0.0.1:${(model.address() as AddressInfo).port}/v1/embeddings`;
+    process.env.TAFLUX_EMBED_DIMENSION = "8";
     const UNKNOWN = "merkblatt-xyz";
     const asked = () => seen.filter((b) => b.includes(UNKNOWN)).length;
     try {

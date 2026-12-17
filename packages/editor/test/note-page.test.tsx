@@ -89,7 +89,7 @@ const adapter: Adapter = {
           })),
         });
       case "read_note":
-        return ok(NOTES.find((n) => n.file === args["file"])! as never);
+        return ok(NOTES.find((n) => n.file === args.file)! as never);
       case "list_review_queue":
         return ok({
           items: [
@@ -226,7 +226,7 @@ describe("a note without a title of its own", () => {
   };
   const untitledAdapter: Adapter = {
     callTool: async (name, args) =>
-      name === "read_note" && args["file"] === UNTITLED.file
+      name === "read_note" && args.file === UNTITLED.file
         ? { content: [], structuredContent: UNTITLED as never }
         : name === "list_notes"
           ? {
@@ -266,7 +266,7 @@ describe("a note changed past taflux, not committed", () => {
     const marked: Adapter = {
       callTool: async (name, args) => {
         const res = await withFindSections(adapter).callTool(name, args);
-        if (name === "note_context" && args?.["file"] === NOTES[0]!.file) {
+        if (name === "note_context" && args?.file === NOTES[0]!.file) {
           return { ...res, structuredContent: { ...res.structuredContent, uncommitted: true } };
         }
         return res;

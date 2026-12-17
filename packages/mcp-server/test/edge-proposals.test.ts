@@ -115,13 +115,13 @@ async function note(bundle: string, name: string, title: string): Promise<{ file
       classification: "internal",
     }),
   );
-  const filed = okOf(await call("human", KGI_ALL, "file_note", { from: made["file"], to: bundle }));
-  return { file: filed["to"] as string, id: made["section_id"] as string };
+  const filed = okOf(await call("human", KGI_ALL, "file_note", { from: made.file, to: bundle }));
+  return { file: filed.to as string, id: made.section_id as string };
 }
 
 async function list(person: Person, args: Record<string, unknown> = {}): Promise<{ items: Item[]; total: number }> {
   const r = okOf(await call("human", person, "list_edge_proposals", args));
-  return { items: r["items"] as Item[], total: r["total"] as number };
+  return { items: r.items as Item[], total: r.total as number };
 }
 
 /**
@@ -146,7 +146,7 @@ async function edgeState(file: string, to: string): Promise<string | undefined> 
 
 async function trustOf(person: Person, x: { file: string; id: string }): Promise<string> {
   const r = okOf(await call("human", person, "read_section", { file: x.file, section_id: x.id }));
-  return (r["derived"] as { trust: string }).trust;
+  return (r.derived as { trust: string }).trust;
 }
 
 beforeAll(async () => {

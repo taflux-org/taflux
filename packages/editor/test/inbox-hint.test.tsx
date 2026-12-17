@@ -139,7 +139,7 @@ describe("the filing window can start at a given note", () => {
               },
             }
           : name === "file_note"
-            ? { structuredContent: { from: args["from"], to: "alpha/b.md" } }
+            ? { structuredContent: { from: args.from, to: "alpha/b.md" } }
             : { structuredContent: {} },
     );
     render(

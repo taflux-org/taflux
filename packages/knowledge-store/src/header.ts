@@ -179,10 +179,10 @@ function plainIsSafe(s: string, flow: boolean): boolean {
   if (flow && /[{}[\],]/.test(s)) return false;
   try {
     const block = parseYaml(`k: ${s}`) as Record<string, unknown>;
-    if (block?.["k"] !== s) return false;
+    if (block?.k !== s) return false;
     if (!flow) return true;
     const inFlow = parseYaml(`{ k: ${s} }`) as Record<string, unknown>;
-    return inFlow?.["k"] === s;
+    return inFlow?.k === s;
   } catch {
     return false;
   }
@@ -242,41 +242,41 @@ function nestedOrderFor(
 ): readonly string[] {
   switch (key) {
     case "generated":
-      return NESTED_KEYS["generated"]!;
+      return NESTED_KEYS.generated!;
     case "reopened":
-      return NESTED_KEYS["reopened"]!;
+      return NESTED_KEYS.reopened!;
     case "last_change":
-      return NESTED_KEYS["last_change"]!;
+      return NESTED_KEYS.last_change!;
     case "quarantine":
-      return NESTED_KEYS["quarantine"]!;
+      return NESTED_KEYS.quarantine!;
     case "ai_review":
-      return NESTED_KEYS["ai_review"]!;
+      return NESTED_KEYS.ai_review!;
     case "frame":
-      return NESTED_KEYS["frame"]!;
+      return NESTED_KEYS.frame!;
     case "defaults":
-      return NESTED_KEYS["defaults"]!;
+      return NESTED_KEYS.defaults!;
     case "omitted":
-      return NESTED_KEYS["omitted"]!;
+      return NESTED_KEYS.omitted!;
     case "taflux":
-      return NESTED_KEYS["sourceTaflux"]!;
+      return NESTED_KEYS.sourceTaflux!;
     case "approval":
-      return NESTED_KEYS["approval"]!;
+      return NESTED_KEYS.approval!;
     case "requested":
     case "approved":
     case "rejected":
     case "confirmation":
-      return NESTED_KEYS["approvalStamp"]!;
+      return NESTED_KEYS.approvalStamp!;
     case "rejected_edge":
-      return NESTED_KEYS["rejectedEdge"]!;
+      return NESTED_KEYS.rejectedEdge!;
     default:
       break;
   }
   // List items carry no key; recognise them by shape.
-  if ("hash" in obj && "by" in obj) return NESTED_KEYS["verified"]!;
-  if ("by" in obj && "at" in obj) return NESTED_KEYS["fileVerified"]!;
-  if ("type" in obj && "to" in obj) return NESTED_KEYS["edge"]!;
-  if ("key" in obj && "to" in obj) return NESTED_KEYS["proposal"]!;
-  if ("resource" in obj) return NESTED_KEYS["source"]!;
+  if ("hash" in obj && "by" in obj) return NESTED_KEYS.verified!;
+  if ("by" in obj && "at" in obj) return NESTED_KEYS.fileVerified!;
+  if ("type" in obj && "to" in obj) return NESTED_KEYS.edge!;
+  if ("key" in obj && "to" in obj) return NESTED_KEYS.proposal!;
+  if ("resource" in obj) return NESTED_KEYS.source!;
   if ("id" in obj && "validity" in obj) return SECTION_KEYS;
   throw new WriteRuleError(
     `header: no canonical key order for a map under "${key ?? "(list item)"}"`,
@@ -354,7 +354,7 @@ export function serializeHeader(h: NoteHeader): string {
     lines.push("verified:");
     for (const v of h.verified) {
       lines.push(
-        `  - ${emitFlowMap(v as unknown as Record<string, unknown>, NESTED_KEYS["fileVerified"]!)}`,
+        `  - ${emitFlowMap(v as unknown as Record<string, unknown>, NESTED_KEYS.fileVerified!)}`,
       );
     }
   }
@@ -365,7 +365,7 @@ export function serializeHeader(h: NoteHeader): string {
     lines.push("sources:");
     for (const s of h.sources) {
       lines.push(
-        `  - ${emitFlowMap(s as unknown as Record<string, unknown>, NESTED_KEYS["source"]!)}`,
+        `  - ${emitFlowMap(s as unknown as Record<string, unknown>, NESTED_KEYS.source!)}`,
       );
     }
   }
@@ -426,7 +426,7 @@ export function serializeHeader(h: NoteHeader): string {
       }
     }
   }
-  return lines.join("\n") + "\n";
+  return `${lines.join("\n")}\n`;
 }
 
 // ---------------------------------------------------------------------------
@@ -451,54 +451,54 @@ export function readHeader(fm: Record<string, unknown>): {
   const str = (v: unknown): string | undefined =>
     typeof v === "string" ? v : v instanceof Date ? isoOf(v) : undefined;
 
-  if (str(fm["type"]) !== undefined) h.type = str(fm["type"])!;
-  if (str(fm["title"]) !== undefined) h.title = str(fm["title"])!;
-  if (str(fm["description"]) !== undefined) {
-    h.description = str(fm["description"])!;
+  if (str(fm.type) !== undefined) h.type = str(fm.type)!;
+  if (str(fm.title) !== undefined) h.title = str(fm.title)!;
+  if (str(fm.description) !== undefined) {
+    h.description = str(fm.description)!;
   }
-  if (Array.isArray(fm["tags"])) {
-    h.tags = (fm["tags"] as unknown[]).filter(
+  if (Array.isArray(fm.tags)) {
+    h.tags = (fm.tags as unknown[]).filter(
       (t): t is string => typeof t === "string",
     );
   }
-  if (str(fm["status"]) !== undefined) h.status = str(fm["status"])!;
-  const gen = asRecord(fm["generated"]);
-  if (gen && typeof gen["by"] === "string") {
-    h.generated = { by: gen["by"], at: str(gen["at"]) ?? "" };
+  if (str(fm.status) !== undefined) h.status = str(fm.status)!;
+  const gen = asRecord(fm.generated);
+  if (gen && typeof gen.by === "string") {
+    h.generated = { by: gen.by, at: str(gen.at) ?? "" };
   }
-  const ver = fm["verified"];
+  const ver = fm.verified;
   // OKF §5.2: a bare mapping is a one-element list.
   const verList = Array.isArray(ver) ? ver : ver ? [ver] : [];
   if (verList.length > 0) {
     h.verified = verList
       .map(asRecord)
       .filter((v): v is Record<string, unknown> => v !== undefined)
-      .map((v) => ({ by: String(v["by"] ?? ""), at: str(v["at"]) ?? "" }));
+      .map((v) => ({ by: String(v.by ?? ""), at: str(v.at) ?? "" }));
   }
-  if (str(fm["stale_after"]) !== undefined) {
-    h.stale_after = str(fm["stale_after"])!;
+  if (str(fm.stale_after) !== undefined) {
+    h.stale_after = str(fm.stale_after)!;
   }
-  if (Array.isArray(fm["sources"])) {
-    h.sources = (fm["sources"] as unknown[])
+  if (Array.isArray(fm.sources)) {
+    h.sources = (fm.sources as unknown[])
       .map(asRecord)
       .filter((s): s is Record<string, unknown> => s !== undefined)
       .map(readSource);
   }
-  const t = asRecord(fm["taflux"]);
+  const t = asRecord(fm.taflux);
   if (t) {
-    const sections = Array.isArray(t["sections"])
-      ? (t["sections"] as unknown[])
+    const sections = Array.isArray(t.sections)
+      ? (t.sections as unknown[])
           .map(asRecord)
           .filter((s): s is Record<string, unknown> => s !== undefined)
           .map(readSection)
       : [];
     h.taflux = { sections };
-    if (typeof t["profile"] === "string") h.taflux.profile = t["profile"];
-    if (typeof t["classification"] === "string") {
-      h.taflux.classification = t["classification"] as Classification;
+    if (typeof t.profile === "string") h.taflux.profile = t.profile;
+    if (typeof t.classification === "string") {
+      h.taflux.classification = t.classification as Classification;
     }
-    if (typeof t["proposed_location"] === "string") {
-      h.taflux.proposed_location = t["proposed_location"];
+    if (typeof t.proposed_location === "string") {
+      h.taflux.proposed_location = t.proposed_location;
     }
     for (const key of [
       "proposal_for",
@@ -507,14 +507,14 @@ export function readHeader(fm: Record<string, unknown>): {
     ] as const) {
       if (typeof t[key] === "string") h.taflux[key] = t[key] as string;
     }
-    const d = asRecord(t["defaults"]);
+    const d = asRecord(t.defaults);
     if (d)
-      h.taflux.defaults = pick(d, NESTED_KEYS["defaults"]!) as NoteDefaults;
-    const o = asRecord(t["omitted"]);
+      h.taflux.defaults = pick(d, NESTED_KEYS.defaults!) as NoteDefaults;
+    const o = asRecord(t.omitted);
     if (o) {
       h.taflux.omitted = {
-        count: Number(o["count"] ?? 0),
-        reasons: Array.isArray(o["reasons"]) ? (o["reasons"] as string[]) : [],
+        count: Number(o.count ?? 0),
+        reasons: Array.isArray(o.reasons) ? (o.reasons as string[]) : [],
       };
     }
     for (const k of Object.keys(t)) {
@@ -529,13 +529,13 @@ export function readHeader(fm: Record<string, unknown>): {
 function readSource(s: Record<string, unknown>): SourceEntry {
   const out = pick(
     s,
-    NESTED_KEYS["source"]!.filter((k) => k !== "taflux"),
+    NESTED_KEYS.source!.filter((k) => k !== "taflux"),
   ) as unknown as SourceEntry;
-  const t = asRecord(s["taflux"]);
-  if (t) out.taflux = pick(t, NESTED_KEYS["sourceTaflux"]!) as SourceTaflux;
+  const t = asRecord(s.taflux);
+  if (t) out.taflux = pick(t, NESTED_KEYS.sourceTaflux!) as SourceTaflux;
   // Keep unknown keys so the gate's round trip notices them.
   for (const k of Object.keys(s)) {
-    if (!NESTED_KEYS["source"]!.includes(k)) {
+    if (!NESTED_KEYS.source!.includes(k)) {
       (out as unknown as Record<string, unknown>)[k] = s[k];
     }
   }
@@ -555,9 +555,9 @@ function readSection(s: Record<string, unknown>): SectionState {
               .map(
                 (e) =>
                   ({
-                    by: String(e["by"] ?? ""),
-                    at: isoish(e["at"]),
-                    hash: String(e["hash"] ?? ""),
+                    by: String(e.by ?? ""),
+                    at: isoish(e.at),
+                    hash: String(e.hash ?? ""),
                   }) satisfies VerifiedEntry,
               )
           : v;
@@ -566,9 +566,9 @@ function readSection(s: Record<string, unknown>): SectionState {
         const c = asRecord(v);
         out[k] = c
           ? ({
-              by: String(c["by"] ?? ""),
-              at: isoish(c["at"]),
-              hash: String(c["hash"] ?? ""),
+              by: String(c.by ?? ""),
+              at: isoish(c.at),
+              hash: String(c.hash ?? ""),
             } satisfies SectionLastChange)
           : v;
         break;
@@ -577,9 +577,9 @@ function readSection(s: Record<string, unknown>): SectionState {
         const r = asRecord(v);
         out[k] = r
           ? ({
-              at: isoish(r["at"]),
-              reason: r["reason"],
-              ...(r["by"] !== undefined ? { by: String(r["by"]) } : {}),
+              at: isoish(r.at),
+              reason: r.reason,
+              ...(r.by !== undefined ? { by: String(r.by) } : {}),
             } as Reopened)
           : v;
         break;
@@ -588,9 +588,9 @@ function readSection(s: Record<string, unknown>): SectionState {
         const q = asRecord(v);
         out[k] = q
           ? ({
-              by: String(q["by"] ?? ""),
-              at: isoish(q["at"]),
-              token: String(q["token"] ?? ""),
+              by: String(q.by ?? ""),
+              at: isoish(q.at),
+              token: String(q.token ?? ""),
             } satisfies Quarantine)
           : v;
         break;
@@ -601,15 +601,15 @@ function readSection(s: Record<string, unknown>): SectionState {
               .map(asRecord)
               .filter((e): e is Record<string, unknown> => e !== undefined)
               .map((e) => {
-                const edge = pick(e, NESTED_KEYS["edge"]!);
+                const edge = pick(e, NESTED_KEYS.edge!);
                 // A note that YAML reads as a number or a date stays text.
-                if (edge["note"] !== undefined)
-                  edge["note"] = String(edge["note"]);
-                if (edge["approval"] !== undefined) {
-                  edge["approval"] = readApproval(edge["approval"]);
+                if (edge.note !== undefined)
+                  edge.note = String(edge.note);
+                if (edge.approval !== undefined) {
+                  edge.approval = readApproval(edge.approval);
                 }
-                if (edge["confirmation"] !== undefined) {
-                  edge["confirmation"] = readStamp(edge["confirmation"]);
+                if (edge.confirmation !== undefined) {
+                  edge.confirmation = readStamp(edge.confirmation);
                 }
                 return edge as unknown as Edge;
               })
@@ -627,8 +627,8 @@ function readSection(s: Record<string, unknown>): SectionState {
               .map(asRecord)
               .filter((e): e is Record<string, unknown> => e !== undefined)
               .map((e) => {
-                const p = pick(e, NESTED_KEYS["proposal"]!);
-                if (p["at"] !== undefined) p["at"] = isoish(p["at"]);
+                const p = pick(e, NESTED_KEYS.proposal!);
+                if (p.at !== undefined) p.at = isoish(p.at);
                 return p as unknown as ProposedChange;
               })
           : v;
@@ -637,13 +637,13 @@ function readSection(s: Record<string, unknown>): SectionState {
         out[k] = asRecord(v)
           ? (pick(
               asRecord(v)!,
-              NESTED_KEYS["ai_review"]!,
+              NESTED_KEYS.ai_review!,
             ) as unknown as AiReview)
           : v;
         break;
       case "frame":
         out[k] = asRecord(v)
-          ? (pick(asRecord(v)!, NESTED_KEYS["frame"]!) as unknown as Frame)
+          ? (pick(asRecord(v)!, NESTED_KEYS.frame!) as unknown as Frame)
           : v;
         break;
       case "classification_confirmed_at":
@@ -740,7 +740,7 @@ export function rawHeaderText(source: string): string | null {
   const m = FRONTMATTER_RE.exec(source);
   if (!m) return null;
   const inner = m[1]!;
-  return inner === "" ? "" : inner.endsWith("\n") ? inner : inner + "\n";
+  return inner === "" ? "" : inner.endsWith("\n") ? inner : `${inner}\n`;
 }
 
 /** The header model of a parsed document. */

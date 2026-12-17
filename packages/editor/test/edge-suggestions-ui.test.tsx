@@ -300,7 +300,7 @@ describe("the edges to decide when confirming a section (ADR 0087)", () => {
     // ✕ rejects, and the rejection is kept: settle_relation, never delete_relation.
     fireEvent.click(screen.getAllByRole("button", { name: "Reject" })[0]!);
     await waitFor(() => expect(changed).toHaveLength(2));
-    expect(made.calls.filter((c) => c.name === "settle_relation").map((c) => c.args["decision"])).toEqual([
+    expect(made.calls.filter((c) => c.name === "settle_relation").map((c) => c.args.decision)).toEqual([
       "confirm",
       "reject",
     ]);
@@ -528,7 +528,7 @@ describe("EdgeSuggestionSetting (ADR 0085, ADR 0087)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(s.closed()).toBe(1));
-    expect(made.calls.filter((c) => c.name === "set_edge_suggestion_policy").map((c) => c.args["list_days"])).toEqual([14, 14]);
+    expect(made.calls.filter((c) => c.name === "set_edge_suggestion_policy").map((c) => c.args.list_days)).toEqual([14, 14]);
   });
 });
 
@@ -545,7 +545,7 @@ describe("ReviewCadence (ADR 0081)", () => {
   it("an admin changes intervals: the bar's first «Save» shows the number that becomes overdue, the second saves", async () => {
     const made = fakeAdapter((name, args) =>
       name === "set_review_intervals"
-        ? { structuredContent: { overdue_now: 7, commit: args["dry_run"] ? null : "c" } }
+        ? { structuredContent: { overdue_now: 7, commit: args.dry_run ? null : "c" } }
         : name === "list_vocabulary"
           ? vocab
           : { structuredContent: {} },

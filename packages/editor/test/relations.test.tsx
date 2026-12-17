@@ -139,7 +139,7 @@ describe("a heading in the body is a question, not a silent save", () => {
 
     await waitFor(() => expect(calls).toHaveLength(1));
     expect(calls[0]!.name).toBe("write_section");
-    expect(calls[0]!.args["body"]).toBe(
+    expect(calls[0]!.args.body).toBe(
       "Intro text.\n\n**Test 3**\n\nthis is the content of test 2\n",
     );
   });
@@ -200,7 +200,7 @@ describe("saving and vouching are two acts, with two buttons", () => {
     const { calls } = renderField(false);
     fireEvent.click(screen.getByText("Save section"));
     await waitFor(() => expect(calls).toHaveLength(1));
-    expect(calls[0]!.args["confirm"]).toBeUndefined();
+    expect(calls[0]!.args.confirm).toBeUndefined();
   });
 
   it("the second button saves and confirms in one call", async () => {
@@ -208,7 +208,7 @@ describe("saving and vouching are two acts, with two buttons", () => {
     fireEvent.click(screen.getByText("Save + confirm"));
     await waitFor(() => expect(calls).toHaveLength(1));
     expect(calls[0]!.name).toBe("write_section");
-    expect(calls[0]!.args["confirm"]).toBe(true);
+    expect(calls[0]!.args.confirm).toBe(true);
   });
 
   it("a heading still stops both buttons", async () => {
@@ -561,7 +561,7 @@ describe("the relations panel reads the header and edits through MCP", () => {
       target: "ops.md#sec-777777",
     });
     // No note typed: none sent.
-    expect(args["note"]).toBeUndefined();
+    expect(args.note).toBeUndefined();
   });
 });
 
@@ -865,7 +865,7 @@ describe("a person sets an edge: type from the vocabulary, target by title, a no
       expect(calls.some((c) => c.name === "set_relation_note")).toBe(true),
     );
     expect(
-      calls.find((c) => c.name === "set_relation_note")!.args["reopen"],
+      calls.find((c) => c.name === "set_relation_note")!.args.reopen,
     ).toBe(false);
   });
 
@@ -1251,9 +1251,9 @@ describe("a contradiction is resolved where it is shown (docs/entwurf/vorrang.md
       expect(calls.some((c) => c.name === "resolve_contradiction")).toBe(true),
     );
     const args = calls.find((c) => c.name === "resolve_contradiction")!.args;
-    expect(args["outcome"]).toBe("drop");
-    expect(args["winner"]).toBeUndefined();
-    expect(args["note"]).toBeUndefined();
+    expect(args.outcome).toBe("drop");
+    expect(args.winner).toBeUndefined();
+    expect(args.note).toBeUndefined();
   });
 
   it("shows who wins on a decided exception, at both ends", async () => {
@@ -1344,7 +1344,7 @@ describe("collapsed, the related block does not ask the index (concept A5)", () 
     await screen.findByText("Token lifetime");
     const asked = made.calls.filter((c) => c.name === "similar_sections");
     expect(asked).toHaveLength(1);
-    expect(asked[0]!.args["except"]).toEqual({ file: note.file, section_id: "sec-a01f22" });
+    expect(asked[0]!.args.except).toEqual({ file: note.file, section_id: "sec-a01f22" });
     expect(made.calls.some((c) => c.name === "search_knowledge")).toBe(false);
   });
 });
@@ -1464,7 +1464,7 @@ describe("an unknown type asks before it is invented", () => {
   it("shows the near misses and offers all three answers", async () => {
     const { adapter, calls } = fakeAdapter((name, args) => {
       if (name !== "create_section") return { structuredContent: {} };
-      if (!args["type_decision"]) {
+      if (!args.type_decision) {
         return {
           isError: true,
           structuredContent: {
@@ -1496,7 +1496,7 @@ describe("an unknown type asks before it is invented", () => {
       expect(calls.filter((c) => c.name === "create_section").length).toBe(2),
     );
     const creates = calls.filter((c) => c.name === "create_section");
-    expect(creates[1]!.args["type_decision"]).toEqual({
+    expect(creates[1]!.args.type_decision).toEqual({
       kind: "synonym_of",
       term: "guideline",
     });
@@ -1504,7 +1504,7 @@ describe("an unknown type asks before it is invented", () => {
 
   it("can still add a genuinely new term", async () => {
     const { adapter, calls } = fakeAdapter((name, args) => {
-      if (name === "create_section" && !args["type_decision"]) {
+      if (name === "create_section" && !args.type_decision) {
         return {
           isError: true,
           structuredContent: {
@@ -1532,9 +1532,7 @@ describe("an unknown type asks before it is invented", () => {
       expect(calls.filter((c) => c.name === "create_section").length).toBe(2),
     );
     expect(
-      calls.filter((c) => c.name === "create_section")[1]!.args[
-        "type_decision"
-      ],
+      calls.filter((c) => c.name === "create_section")[1]!.args.type_decision,
     ).toEqual({ kind: "create_new" });
   });
 });

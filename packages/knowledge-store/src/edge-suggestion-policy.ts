@@ -141,7 +141,7 @@ function bundleList(v: unknown, key: string): EdgeSuggestionBundleRef[] {
     for (const k of Object.keys(e)) {
       if (!REF_KEYS.has(k)) throw new EdgeSuggestionPolicyError(`unknown key "${k}" in ${key}`);
     }
-    const id = typeof e["bundle_id"] === "string" ? e["bundle_id"].trim() : "";
+    const id = typeof e.bundle_id === "string" ? e.bundle_id.trim() : "";
     // A path where the id belongs would match no bundle: the entry would
     // exclude nothing, and the bundle would take part (fail-closed: refused).
     if (!isBundleId(id)) {
@@ -149,10 +149,10 @@ function bundleList(v: unknown, key: string): EdgeSuggestionBundleRef[] {
     }
     if (seen.has(id)) throw new EdgeSuggestionPolicyError(`bundle "${id}" named twice in ${key}`);
     seen.add(id);
-    if (e["path"] !== undefined && typeof e["path"] !== "string") {
+    if (e.path !== undefined && typeof e.path !== "string") {
       throw new EdgeSuggestionPolicyError(`the path of "${id}" in ${key} must be text`);
     }
-    const path = typeof e["path"] === "string" ? e["path"].trim() : "";
+    const path = typeof e.path === "string" ? e.path.trim() : "";
     out.push({ bundle_id: id, ...(path ? { path } : {}) });
   }
   return out;
@@ -178,7 +178,7 @@ export function parseEdgeSuggestionPolicy(
   } catch {
     throw new EdgeSuggestionPolicyError("the front matter cannot be read");
   }
-  const raw = front["edge_suggestions"];
+  const raw = front.edge_suggestions;
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
     throw new EdgeSuggestionPolicyError("the key edge_suggestions is missing");
   }
@@ -211,11 +211,11 @@ export function parseEdgeSuggestionPolicy(
   if (across !== undefined) out.across_bundles = across;
   const areas = booleanOf(o, "my_areas");
   if (areas !== undefined) out.my_areas = areas;
-  if (o["visible_to_groups"] !== undefined) {
-    out.visible_to_groups = stringList(o["visible_to_groups"], "visible_to_groups");
+  if (o.visible_to_groups !== undefined) {
+    out.visible_to_groups = stringList(o.visible_to_groups, "visible_to_groups");
   }
-  out.excluded_bundles = bundleList(o["excluded_bundles"], "excluded_bundles");
-  out.within_bundle_only = bundleList(o["within_bundle_only"], "within_bundle_only");
+  out.excluded_bundles = bundleList(o.excluded_bundles, "excluded_bundles");
+  out.within_bundle_only = bundleList(o.within_bundle_only, "within_bundle_only");
   return out;
 }
 

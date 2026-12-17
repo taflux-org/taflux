@@ -128,7 +128,7 @@ export async function main(argv: string[]): Promise<number> {
 
   const root = resolve(args.root);
   const out = resolve(args.out);
-  if (out.startsWith(root + "/") || out === root) {
+  if (out.startsWith(`${root}/`) || out === root) {
     process.stderr.write(
       `refusing to export into the repository itself: the export is a build ` +
         `artifact and must not be committed back.\n`,

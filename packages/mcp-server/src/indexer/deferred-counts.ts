@@ -442,46 +442,46 @@ export function parseRequest(line: string): CountRequest | null {
   const o = v as Record<string, unknown>;
   const str = (x: unknown, max: number): x is string =>
     typeof x === "string" && x.length > 0 && x.length <= max;
-  if (!str(o["delivery_id"], 200) || !str(o["space"], 100)) return null;
-  if (o["kind"] === "confidentiality") {
-    if (typeof o["query"] !== "string" || o["query"].length > 4000) return null;
-    const limit = o["limit"];
+  if (!str(o.delivery_id, 200) || !str(o.space, 100)) return null;
+  if (o.kind === "confidentiality") {
+    if (typeof o.query !== "string" || o.query.length > 4000) return null;
+    const limit = o.limit;
     if (limit !== undefined && (typeof limit !== "number" || limit < 1 || limit > 100)) {
       return null;
     }
     return {
-      delivery_id: o["delivery_id"],
+      delivery_id: o.delivery_id,
       kind: "confidentiality",
-      space: o["space"],
-      at: String(o["at"] ?? ""),
-      query: o["query"],
+      space: o.space,
+      at: String(o.at ?? ""),
+      query: o.query,
       ...(typeof limit === "number" ? { limit } : {}),
     };
   }
-  if (o["kind"] === "contradiction") {
-    const hits = o["hits"];
+  if (o.kind === "contradiction") {
+    const hits = o.hits;
     if (!Array.isArray(hits) || hits.length > 100) return null;
     const clean: CountRequest["hits"] = [];
     for (const h of hits) {
       const x = h as Record<string, unknown>;
-      const state = x?.["state"] as Record<string, unknown> | undefined;
-      if (!str(x?.["file"], 1000) || !str(x?.["section_id"], 100)) return null;
+      const state = x?.state as Record<string, unknown> | undefined;
+      if (!str(x?.file, 1000) || !str(x?.section_id, 100)) return null;
       clean.push({
-        file: x["file"] as string,
-        section_id: x["section_id"] as string,
-        state: { validity: String(state?.["validity"] ?? "") },
+        file: x.file as string,
+        section_id: x.section_id as string,
+        state: { validity: String(state?.validity ?? "") },
       });
     }
-    const t = (o["terms"] ?? {}) as Record<string, unknown>;
+    const t = (o.terms ?? {}) as Record<string, unknown>;
     const terms: PrecedenceTerms = {};
     for (const k of ["contradiction", "exception", "refinement"] as const) {
       if (str(t[k], 100)) terms[k] = t[k] as string;
     }
     return {
-      delivery_id: o["delivery_id"],
+      delivery_id: o.delivery_id,
       kind: "contradiction",
-      space: o["space"],
-      at: String(o["at"] ?? ""),
+      space: o.space,
+      at: String(o.at ?? ""),
       hits: clean,
       terms,
     };

@@ -35,7 +35,7 @@ function open(admin: boolean, wouldReopen: number) {
       };
     if (name === "list_vocabulary") return { structuredContent: { terms: [] } };
     if (name === "run_review_cycle") {
-      if (args["dry_run"] === false) ran = true;
+      if (args.dry_run === false) ran = true;
       return {
         structuredContent: {
           due: [{}, {}, {}],
@@ -44,7 +44,7 @@ function open(admin: boolean, wouldReopen: number) {
             { bundle: "vorlagen", open: 8, due: 3, selected: wouldReopen },
           ],
           cap: 10,
-          dry_run: args["dry_run"] === true,
+          dry_run: args.dry_run === true,
           commits: [],
         },
       };

@@ -66,7 +66,7 @@ async function find(args: Record<string, unknown>): Promise<Res> {
 }
 
 const rowsOf = (r: Res) =>
-  (r.structuredContent?.["rows"] ?? []) as {
+  (r.structuredContent?.rows ?? []) as {
     id: string;
     derived: { last_reviewed?: string };
   }[];
@@ -121,7 +121,7 @@ describe("find_sections without a usable directory", () => {
 
 describe("find_sections and the asker's own commit", () => {
   it("says it is behind when the directory has not read the newest commit", async () => {
-    expect((await find({})).structuredContent?.["behind"]).toBeUndefined();
+    expect((await find({})).structuredContent?.behind).toBeUndefined();
     // By hand, not announced to the index service: its marker stays behind.
     await bundle.write("regeln/b.md", noteText({
       title: "Neu",
@@ -135,7 +135,7 @@ describe("find_sections and the asker's own commit", () => {
     const res = await find({ commit: head });
     const waited = Date.now() - t0;
     expect(res.isError).not.toBe(true);
-    expect(res.structuredContent?.["behind"]).toBe(true);
+    expect(res.structuredContent?.behind).toBe(true);
     // It waited, and not longer than the limit (plus the call itself).
     expect(waited).toBeGreaterThanOrEqual(OWN_COMMIT_WAIT_MS - 200);
     expect(waited).toBeLessThan(OWN_COMMIT_WAIT_MS + 4000);
@@ -156,7 +156,7 @@ describe("find_sections and the asker's own commit", () => {
     const t0 = Date.now();
     const res = await find({ fresh: true });
     expect(Date.now() - t0).toBeGreaterThanOrEqual(OWN_COMMIT_WAIT_MS - 200);
-    expect(res.structuredContent?.["behind"]).toBe(true);
+    expect(res.structuredContent?.behind).toBe(true);
   }, 30_000);
 
   it("does not wait for a commit the directory has read", async () => {
@@ -165,9 +165,9 @@ describe("find_sections and the asker's own commit", () => {
     const t0 = Date.now();
     const res = await find({ commit: head });
     expect(Date.now() - t0).toBeLessThan(OWN_COMMIT_WAIT_MS);
-    expect(res.structuredContent?.["behind"]).toBeUndefined();
+    expect(res.structuredContent?.behind).toBeUndefined();
     const fresh = await find({ fresh: true });
-    expect(fresh.structuredContent?.["behind"]).toBeUndefined();
+    expect(fresh.structuredContent?.behind).toBeUndefined();
   });
 });
 

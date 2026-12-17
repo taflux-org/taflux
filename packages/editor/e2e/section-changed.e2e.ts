@@ -89,5 +89,5 @@ test("my own saves one after the other are never taken for someone else's change
   await expect(page.getByText(panelTitle)).toBeHidden();
   const w = await writes(page);
   expect(w).toHaveLength(3);
-  expect(w[2]!["base_body"]).toBe(w[1]!["body"]);
+  expect(w[2]!.base_body).toBe(w[1]!.body);
 });

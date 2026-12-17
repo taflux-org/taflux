@@ -38,7 +38,7 @@ function adapter(page: { rows: ReturnType<typeof row>[]; meaning: string[]; comp
     callTool: async (name, args) => {
       switch (name) {
         case "find_sections": {
-          if (args["ranking"] !== "meaning") {
+          if (args.ranking !== "meaning") {
             return ok({ rows: [], total: 0, offset: 0, limit: 100, precedence: {}, indexed_commit: "c" });
           }
           return ok({

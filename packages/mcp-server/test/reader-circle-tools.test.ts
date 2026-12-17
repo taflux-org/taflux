@@ -70,7 +70,7 @@ async function call(
 }
 
 function reason(res: Res): unknown {
-  return (res.structuredContent?.["error"] as { reason?: string } | undefined)
+  return (res.structuredContent?.error as { reason?: string } | undefined)
     ?.reason;
 }
 
@@ -195,7 +195,7 @@ describe("reading by path keeps to the reader circle", () => {
 
   it("list_notes: no titles from bundles the asker may not read", async () => {
     const agent = await call("agent", "list_notes", {});
-    const files = (agent.structuredContent!["notes"] as { file: string }[]).map(
+    const files = (agent.structuredContent!.notes as { file: string }[]).map(
       (n) => n.file,
     );
     expect(files).not.toContain("personal/zebra.md");
@@ -203,7 +203,7 @@ describe("reading by path keeps to the reader circle", () => {
     expect(files).toContain("open/zebra.md");
     const human = await call("human", "list_notes", {});
     const forHuman = (
-      human.structuredContent!["notes"] as { file: string }[]
+      human.structuredContent!.notes as { file: string }[]
     ).map((n) => n.file);
     expect(forHuman).toContain("personal/zebra.md");
     expect(forHuman).not.toContain("locked/zebra.md");
@@ -211,7 +211,7 @@ describe("reading by path keeps to the reader circle", () => {
 
   it("list_review_queue: only waiting sections the asker may read", async () => {
     const files = (r: Res): string[] =>
-      (r.structuredContent!["items"] as { file: string }[]).map((i) => i.file);
+      (r.structuredContent!.items as { file: string }[]).map((i) => i.file);
     const agent = files(await call("agent", "list_review_queue", {}));
     expect(agent).not.toContain("personal/zebra.md");
     expect(agent).toContain("open/zebra.md");
@@ -229,11 +229,11 @@ describe("reading by path keeps to the reader circle", () => {
     await bundle.git(["commit", "-q", "-m", "inbox notes"]);
     const res = await call("human", "list_inbox", {});
     expect(res.isError, JSON.stringify(res.structuredContent)).not.toBe(true);
-    const inbox = res.structuredContent!["inbox"] as { file: string }[];
+    const inbox = res.structuredContent!.inbox as { file: string }[];
     expect(inbox.map((i) => i.file)).toContain("personal/inbox/neu.md");
     expect(inbox.map((i) => i.file)).not.toContain("locked/inbox/neu.md");
     const queue = await call("human", "list_review_queue", {});
-    expect(inbox).toEqual(queue.structuredContent!["inbox"]);
+    expect(inbox).toEqual(queue.structuredContent!.inbox);
     // An agent is not offered it (people only); list_review_queue stays.
     const agent = await call("agent", "list_inbox", {});
     expect(agent.isError).toBe(true);
@@ -244,7 +244,7 @@ describe("reading by path keeps to the reader circle", () => {
     // Both halves: the readable notes are there, the locked one is not —
     // not its row, and not in the count.
     const files = (r: Res): string[] =>
-      (r.structuredContent!["rows"] as { file: string }[]).map((i) => i.file);
+      (r.structuredContent!.rows as { file: string }[]).map((i) => i.file);
     for (const view of ["all", "review", "quarantine"] as const) {
       const res = await call("human", "find_sections", { view, words: ["zebra"] });
       expect(res.isError, JSON.stringify(res.structuredContent)).not.toBe(true);
@@ -254,7 +254,7 @@ describe("reading by path keeps to the reader circle", () => {
         expect(got, view).toContain("open/zebra.md");
       }
       expect(got, view).not.toContain("locked/zebra.md");
-      expect(res.structuredContent!["total"], view).toBe(got.length);
+      expect(res.structuredContent!.total, view).toBe(got.length);
     }
     // And no agent gets the tool at all: it returns text in quarantine.
     const agent = await call("agent", "find_sections", {});
@@ -264,7 +264,7 @@ describe("reading by path keeps to the reader circle", () => {
   it("directory_overview: counts and folders only of bundles the asker may read (Schritt 10)", async () => {
     const res = await call("human", "directory_overview", {});
     expect(res.isError, JSON.stringify(res.structuredContent)).not.toBe(true);
-    const folders = (res.structuredContent!["folders"] as { folder: string }[]).map(
+    const folders = (res.structuredContent!.folders as { folder: string }[]).map(
       (f) => f.folder,
     );
     expect(folders).toContain("personal");
@@ -284,7 +284,7 @@ describe("reading by path keeps to the reader circle", () => {
     expect(JSON.stringify(byId.structuredContent)).not.toContain("Zebra vault");
     const open = await call("human", "note_context", { section_id: "sec-0a0b01" });
     expect(open.isError, JSON.stringify(open.structuredContent)).not.toBe(true);
-    expect(open.structuredContent!["file"]).toBe("personal/zebra.md");
+    expect(open.structuredContent!.file).toBe("personal/zebra.md");
     expect((await call("agent", "note_context", { file: "open/zebra.md" })).isError).toBe(true);
   });
 });

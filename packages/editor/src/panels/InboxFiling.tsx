@@ -97,12 +97,12 @@ export function InboxFiling(props: InboxFilingProps): JSX.Element {
       ]);
       if (!tree.isError) {
         const listed = tree.structuredContent ?? {};
-        setBundles((listed["bundles"] as BundleNode[] | undefined) ?? []);
-        setFolders((listed["plain_folders"] as string[] | undefined) ?? []);
+        setBundles((listed.bundles as BundleNode[] | undefined) ?? []);
+        setFolders((listed.plain_folders as string[] | undefined) ?? []);
       }
       const list = queue.isError
         ? []
-        : ((queue.structuredContent?.["inbox"] as InboxEntry[] | undefined) ??
+        : ((queue.structuredContent?.inbox as InboxEntry[] | undefined) ??
             []);
       setEntries(list);
       setAt(Math.max(0, list.findIndex((e) => e.file === startAt)));
@@ -203,7 +203,7 @@ export function InboxFiling(props: InboxFilingProps): JSX.Element {
         return;
       }
       onToast(t("bt.filedInto", { where: target }));
-      const to = res.structuredContent?.["to"];
+      const to = res.structuredContent?.to;
       props.onFiled(typeof to === "string" ? { from: entry.file, to } : undefined);
       const rest = (entries ?? []).filter((e) => e.file !== entry.file);
       // The last one filed: the toast has said where, nothing is left to

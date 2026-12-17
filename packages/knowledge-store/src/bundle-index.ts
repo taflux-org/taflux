@@ -117,7 +117,7 @@ export function generateBundleIndex(
   if (nested.length > 0) {
     lines.push(`# Subdirectories`, ``);
     for (const b of nested) {
-      const sub = relativeLink(ns, b.path) + "/";
+      const sub = `${relativeLink(ns, b.path)}/`;
       lines.push(
         `* [${b.path}](${sub}) - its own bundle (\`${b.bundle_id}\`), with its own ` +
           `reader circle and its own index`,

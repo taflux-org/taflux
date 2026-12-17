@@ -20,7 +20,7 @@ import {
 } from "@taflux/knowledge-store";
 import { loadBundleMap } from "../bundle-registry.js";
 import type { IndexPort } from "@taflux/knowledge-store";
-import { type ReviewFlag } from "./create-section.js";
+import type { ReviewFlag } from "./create-section.js";
 import { resolvePlacement } from "./inbox.js";
 import { assertNewFileName, numberedName } from "./names.js";
 import { finalizeWrite, loadVocabulary } from "./write-path.js";

@@ -161,7 +161,7 @@ async function cloudFinds(query: string, sectionId: string): Promise<boolean> {
       name: "search_knowledge",
       arguments: { query, limit: 50 },
     })) as Result;
-    const hits = (r.structuredContent?.["hits"] ?? []) as {
+    const hits = (r.structuredContent?.hits ?? []) as {
       section_id: string;
     }[];
     return hits.some((h) => h.section_id === sectionId);
@@ -182,7 +182,7 @@ describe("Pflichtfall 3 — write_section on a confirmed section (MCP half)", ()
       body: "The client timeout is 45 seconds.",
     });
     expect(r.isError).toBeFalsy();
-    expect(r.structuredContent!["derived"].trust).toBe("confirmed_other_text");
+    expect(r.structuredContent!.derived.trust).toBe("confirmed_other_text");
 
     const { fold, note } = await auth();
     expect(fold.status).toBe("draft");
@@ -553,7 +553,7 @@ describe("a person asks for a fresh review (request_review)", () => {
       section_id: "sec-b1e8d4",
     });
     expect(r.isError).toBeFalsy();
-    expect(r.structuredContent!["derived"].trust).toBe("unconfirmed");
+    expect(r.structuredContent!.derived.trust).toBe("unconfirmed");
     expect(await bundle.read(AUTH)).toMatch(
       /reopened: \{ at: \S+, reason: request, by: human:mmuster \}/,
     );
@@ -569,7 +569,7 @@ describe("a person asks for a fresh review (request_review)", () => {
       section_id: "sec-b1e8d4",
       seen_classification: "internal",
     });
-    expect(again.structuredContent!["derived"].trust).toBe("confirmed");
+    expect(again.structuredContent!.derived.trust).toBe("confirmed");
   });
 
   it("is refused to an agent, and writes nothing", async () => {
@@ -607,7 +607,7 @@ describe("file defaults (set_file_defaults)", () => {
       defaults: { review_interval: "1m", owner: "team-platform" },
     });
     expect(r.isError).toBeFalsy();
-    expect(r.structuredContent!["defaults"]).toEqual({
+    expect(r.structuredContent!.defaults).toEqual({
       owner: "team-platform",
       review_interval: "1M",
     });
@@ -619,7 +619,7 @@ describe("file defaults (set_file_defaults)", () => {
 
     // read_note hands them to the editor.
     const note = await call("human", "read_note", { file: AUTH });
-    expect(note.structuredContent!["defaults"]).toEqual({
+    expect(note.structuredContent!.defaults).toEqual({
       owner: "team-platform",
       review_interval: "1M",
     });

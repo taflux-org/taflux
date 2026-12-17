@@ -139,10 +139,10 @@ export function BundleTree(props: BundleTreeProps): JSX.Element {
       const tree = await adapter.callTool("list_bundles", {});
       if (!tree.isError) {
         const listed = tree.structuredContent ?? {};
-        setBundles((listed["bundles"] as BundleNode[] | undefined) ?? []);
-        setPlainFolders((listed["plain_folders"] as string[] | undefined) ?? []);
-        setTreeWarnings((listed["warnings"] as string[] | undefined) ?? []);
-        setTreeFindings((listed["findings"] as TreeFinding[] | undefined) ?? null);
+        setBundles((listed.bundles as BundleNode[] | undefined) ?? []);
+        setPlainFolders((listed.plain_folders as string[] | undefined) ?? []);
+        setTreeWarnings((listed.warnings as string[] | undefined) ?? []);
+        setTreeFindings((listed.findings as TreeFinding[] | undefined) ?? null);
         setTreeChecked(true);
       }
     } catch (e) {
@@ -164,7 +164,7 @@ export function BundleTree(props: BundleTreeProps): JSX.Element {
   const notesUnder = async (path: string): Promise<NoteEntry[]> => {
     const res = await adapter.callTool("list_notes", path === "" ? {} : { prefix: path });
     if (res.isError) throw new Error(errorText(res));
-    const all = (res.structuredContent?.["notes"] as NoteEntry[] | undefined) ?? [];
+    const all = (res.structuredContent?.notes as NoteEntry[] | undefined) ?? [];
     return all.filter(
       (n) =>
         (path === "" || n.file.startsWith(`${path}/`)) && !isInboxFolder(dirOf(n.file), bundles),
@@ -712,13 +712,13 @@ function SubfolderForm(props: {
         setRefusal(serverMessage(made, t("ft.failed")));
         return;
       }
-      const file = String(made.structuredContent?.["file"]);
+      const file = String(made.structuredContent?.file);
       const filed = await props.adapter.callTool("file_note", { from: file, to: target });
       if (filed.isError) {
         setRefusal(serverMessage(filed, t("ft.failed")));
         return;
       }
-      await props.onCreated(String(filed.structuredContent?.["to"] ?? file));
+      await props.onCreated(String(filed.structuredContent?.to ?? file));
     } catch (e) {
       setRefusal(errorText(e));
     } finally {
@@ -1236,24 +1236,24 @@ function treeFindingText(f: TreeFinding, i18n: I18n): string {
   switch (f.reason) {
     case "tree_nested":
       return t("srv.tree_nested", {
-        path: path(p["path"]),
-        outer: path(p["outer"]),
+        path: path(p.path),
+        outer: path(p.outer),
       });
     case "tree_no_bundle":
-      return t("srv.tree_no_bundle", { file: String(p["file"]) });
+      return t("srv.tree_no_bundle", { file: String(p.file) });
     case "tree_several_bundles":
       return t("srv.tree_several_bundles", {
-        file: String(p["file"]),
-        count: p["count"] ?? "",
-        owners: String(p["owners"] ?? "")
+        file: String(p.file),
+        count: p.count ?? "",
+        owners: String(p.owners ?? "")
           .split("\n")
           .map(path)
           .join(", "),
       });
     case "tree_root_manifest":
       return t("srv.tree_root_manifest", {
-        manifest: String(p["manifest"]),
-        dir: String(p["dir"]),
+        manifest: String(p.manifest),
+        dir: String(p.dir),
       });
     default:
       return f.message;
@@ -1272,7 +1272,7 @@ function useSuggestionPolicyExists(adapter: Adapter): boolean {
     void (async () => {
       try {
         const res = await adapter.callTool("get_edge_suggestion_policy", {});
-        if (!cancelled && !res.isError) setExists(res.structuredContent?.["configured"] === true);
+        if (!cancelled && !res.isError) setExists(res.structuredContent?.configured === true);
       } catch {
         // No switch.
       }
@@ -1335,8 +1335,8 @@ function NewBundleDialog(props: {
         maintainers: list(maintainers),
       };
       const groups = list(readers);
-      if (groups.length) args["readers"] = groups;
-      if (withPolicy && !suggest) args["edge_suggestions"] = false;
+      if (groups.length) args.readers = groups;
+      if (withPolicy && !suggest) args.edge_suggestions = false;
       const res = await props.adapter.callTool("create_bundle", args);
       if (res.isError) {
         props.onToast(serverMessage(res, t("bt.bundleFailed")), true);

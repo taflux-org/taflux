@@ -92,7 +92,7 @@ export function startRollingCheck(
  * check off unseen.
  */
 export function checkCycleDaysFromEnv(env: NodeJS.ProcessEnv = process.env): number {
-  const raw = env["TAFLUX_INDEXER_CHECK_CYCLE_DAYS"]?.trim();
+  const raw = env.TAFLUX_INDEXER_CHECK_CYCLE_DAYS?.trim();
   if (raw === undefined || raw === "") return DEFAULT_CHECK_CYCLE_DAYS;
   const days = Number(raw);
   if (!Number.isFinite(days) || days < 0) {

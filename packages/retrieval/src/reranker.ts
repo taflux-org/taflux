@@ -48,7 +48,7 @@ export class HttpReranker implements RerankerPort {
     const headers: Record<string, string> = {
       "content-type": "application/json",
     };
-    if (this.apiKey) headers["authorization"] = `Bearer ${this.apiKey}`;
+    if (this.apiKey) headers.authorization = `Bearer ${this.apiKey}`;
     const res = await fetch(this.url, {
       method: "POST",
       headers,

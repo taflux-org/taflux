@@ -46,7 +46,7 @@ test("an edit at the end leaves everything else byte-identical", async ({
     .poll(() => page.evaluate(() => window.__calls.length))
     .toBeGreaterThan(0);
   const body = await page.evaluate(() =>
-    String(window.__calls.at(-1)!.args["body"]),
+    String(window.__calls.at(-1)!.args.body),
   );
   // remark ends a document with a newline; the store inserts the body as a
   // syntax tree, where it makes no difference.
@@ -63,7 +63,7 @@ test("ticking a checkbox changes exactly that one character", async ({
     .poll(() => page.evaluate(() => window.__calls.length))
     .toBeGreaterThan(0);
   const body = await page.evaluate(() =>
-    String(window.__calls.at(-1)!.args["body"]),
+    String(window.__calls.at(-1)!.args.body),
   );
   expect(body.trimEnd()).toBe(CANONICAL.replace("- [ ] offen", "- [x] offen"));
 });

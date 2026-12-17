@@ -23,7 +23,7 @@ type Res = {
 
 /** The identifier and its values; `code` and the English text left out. */
 function errorOf(res: Res): { reason?: string; params?: Record<string, unknown> } {
-  const error = (res.structuredContent?.["error"] ?? {}) as {
+  const error = (res.structuredContent?.error ?? {}) as {
     reason?: string;
     params?: Record<string, unknown>;
   };
@@ -117,7 +117,7 @@ describe("a new note's name follows the rule (ADR 0063)", () => {
 
     const ok = await create("chat_summary-2026-08-19.md");
     expect(ok.isError).toBeFalsy();
-    expect(ok.structuredContent?.["file"]).toBe(
+    expect(ok.structuredContent?.file).toBe(
       `${BUNDLE_ROOT}/inbox/chat_summary-2026-08-19.md`,
     );
     expect((await create(`${"a".repeat(60)}.md`)).isError).toBeFalsy();
@@ -151,7 +151,7 @@ describe("a new note's name follows the rule (ADR 0063)", () => {
     expect((await create(waiting, "Dritter")).isError).toBeFalsy();
     expect(await bundle.read(waiting)).toContain("## Dritter");
     const third = await create("summary-2.md", "Zweiter");
-    expect(third.structuredContent?.["file"]).toBe(`${BUNDLE_ROOT}/inbox/summary-2.md`);
+    expect(third.structuredContent?.file).toBe(`${BUNDLE_ROOT}/inbox/summary-2.md`);
   });
 
   it("an import follows the rule, also onto a path that exists", async () => {
@@ -180,7 +180,7 @@ describe("a new folder's name follows the rule (ADR 0063)", () => {
   async function waiting(): Promise<string> {
     const res = await create("ablegen.md");
     expect(res.isError).toBeFalsy();
-    return String(res.structuredContent?.["file"]);
+    return String(res.structuredContent?.file);
   }
 
   it("file_note refuses a new folder outside the rule and takes an existing one as it is spelled", async () => {

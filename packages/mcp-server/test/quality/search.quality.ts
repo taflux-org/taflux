@@ -90,7 +90,7 @@ const GAP_K = 10;
  * search vector of 256). Without the key the models answer 401.
  */
 function modelEnv(): NodeJS.ProcessEnv {
-  const key = process.env["TAFLUX_MODEL_API_KEY"] ?? process.env["TAFLUX_EMBED_API_KEY"];
+  const key = process.env.TAFLUX_MODEL_API_KEY ?? process.env.TAFLUX_EMBED_API_KEY;
   if (!key) {
     throw new Error(
       "TAFLUX_MODEL_API_KEY is not set. On the Mac: " +
@@ -106,8 +106,8 @@ function modelEnv(): NodeJS.ProcessEnv {
     TAFLUX_EMBED_TRUNCATABLE: d("TAFLUX_EMBED_TRUNCATABLE", "true"),
     TAFLUX_VECTOR_COARSE_DIMENSION: d("TAFLUX_VECTOR_COARSE_DIMENSION", "256"),
     TAFLUX_EMBED_API_KEY: key,
-    ...(process.env["TAFLUX_EMBED_QUERY_INSTRUCTION"] !== undefined
-      ? { TAFLUX_EMBED_QUERY_INSTRUCTION: process.env["TAFLUX_EMBED_QUERY_INSTRUCTION"] }
+    ...(process.env.TAFLUX_EMBED_QUERY_INSTRUCTION !== undefined
+      ? { TAFLUX_EMBED_QUERY_INSTRUCTION: process.env.TAFLUX_EMBED_QUERY_INSTRUCTION }
       : {}),
     TAFLUX_RERANKER: "local",
     TAFLUX_RERANK_URL: d("TAFLUX_RERANK_URL", "http://127.0.0.1:8082/v1/rerank"),
@@ -308,9 +308,9 @@ function adjustedRow(q: QualityQuery, n: number, off: Measured): string[] {
  * search not in block 1, with a cosine at least the bound. Measured only.
  */
 const MIX = {
-  fetch: Number(process.env["TAFLUX_MEANING_FETCH"] ?? 6),
-  shown: Number(process.env["TAFLUX_MEANING_SHOWN"] ?? 3),
-  minCosine: Number(process.env["TAFLUX_MEANING_MIN_COSINE"] ?? 0.35),
+  fetch: Number(process.env.TAFLUX_MEANING_FETCH ?? 6),
+  shown: Number(process.env.TAFLUX_MEANING_SHOWN ?? 3),
+  minCosine: Number(process.env.TAFLUX_MEANING_MIN_COSINE ?? 0.35),
 };
 
 function mixed(c: readonly QueryExplainCandidate[]): {
@@ -409,7 +409,7 @@ beforeAll(async () => {
     await embedder.embed(["Probe"], "query");
   } catch (err) {
     throw new Error(
-      `The embedding model does not answer at ${env["TAFLUX_EMBED_URL"]}: ${(err as Error).message}. ` +
+      `The embedding model does not answer at ${env.TAFLUX_EMBED_URL}: ${(err as Error).message}. ` +
         "Start it as in docs/betrieb-container.md, «Modelle auf dem Mac».",
     );
   }
@@ -418,7 +418,7 @@ beforeAll(async () => {
     await rerank.reranker.rerank("Probe", ["Probe", "Kantine"]);
   } catch (err) {
     throw new Error(
-      `The reranker does not answer at ${env["TAFLUX_RERANK_URL"]}: ${(err as Error).message}. ` +
+      `The reranker does not answer at ${env.TAFLUX_RERANK_URL}: ${(err as Error).message}. ` +
         "Start it as in docs/betrieb-container.md, «Modelle auf dem Mac».",
     );
   }
@@ -429,7 +429,7 @@ beforeAll(async () => {
   await generateDemo(root, grossScenario());
   console.log(`Demo gebaut in ${((Date.now() - t0) / 1000).toFixed(0)} s: ${root}`);
 
-  const url = await prepareDatabase(process.env["TAFLUX_QUALITY_FRESH"] === "1");
+  const url = await prepareDatabase(process.env.TAFLUX_QUALITY_FRESH === "1");
   const policy = parseTrustSpaces(await readFile(join(root, TRUST_SPACES_PATH), "utf8"));
   const closed = mostClosedSpace(policy).name;
   const tuning = configuredVectorTuning(env);

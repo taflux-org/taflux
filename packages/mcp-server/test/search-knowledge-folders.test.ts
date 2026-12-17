@@ -70,7 +70,7 @@ async function search(args: Record<string, unknown>): Promise<Res> {
 }
 
 const idsOf = (r: Res) =>
-  ((r.structuredContent?.["hits"] ?? []) as { section_id: string }[]).map((h) => h.section_id);
+  ((r.structuredContent?.hits ?? []) as { section_id: string }[]).map((h) => h.section_id);
 
 describe("search_knowledge with folders", () => {
   it("finds the folder's section though 60 elsewhere match better, and nothing outside the folders", async () => {

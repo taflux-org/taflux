@@ -32,7 +32,7 @@ const BODY_A =
   "Die ordentliche Kündigungsfrist beträgt drei Monate zum Quartalsende.";
 const BODY_B = "Für diese Person gilt abweichend eine Frist von zwölf Monaten.";
 const hashOf = (b: string) =>
-  "sha256:" + createHash("sha256").update(b).digest("hex");
+  `sha256:${createHash("sha256").update(b).digest("hex")}`;
 
 // A file plus sidecar before taflux-okf/1 (with `trust: confirmed` stored);
 // the header now: a and b confirmed by a human, c neither confirmed nor with

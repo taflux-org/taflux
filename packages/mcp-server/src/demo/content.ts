@@ -134,23 +134,23 @@ export function parseDemoNote(text: string, file: string): ContentNote {
       fail(file, 1, `unknown field "${k}" in the frontmatter`);
     }
   }
-  const key = String(front["key"] ?? "");
-  const by = String(front["by"] ?? "");
-  const type = String(front["type"] ?? "");
+  const key = String(front.key ?? "");
+  const by = String(front.by ?? "");
+  const type = String(front.type ?? "");
   if (!key) fail(file, 1, "the frontmatter needs key");
-  const blind = front["as"] === "blind";
+  const blind = front.as === "blind";
   if (!by && !blind) fail(file, 1, "the frontmatter needs by");
   if (by && blind) fail(file, 1, "a blind note has no by: no person writes it");
-  if (front["inbox"] !== undefined && typeof front["inbox"] !== "boolean") {
+  if (front.inbox !== undefined && typeof front.inbox !== "boolean") {
     fail(file, 1, "inbox is true or false");
   }
-  if (blind && front["inbox"] !== true) {
+  if (blind && front.inbox !== true) {
     fail(file, 1, "a blind note stays in the inbox (inbox: true)");
   }
   if (!type) fail(file, 1, "the frontmatter needs type");
-  const created = dateOf(front["created"], file, 1, "created");
-  const noteAs = asOf(front["as"], file, 1);
-  const noteLevel = levelOf(front["classification"], file, 1);
+  const created = dateOf(front.created, file, 1, "created");
+  const noteAs = asOf(front.as, file, 1);
+  const noteLevel = levelOf(front.classification, file, 1);
 
   let noteTitle: string | undefined;
   const sections: ContentSection[] = [];
@@ -195,11 +195,11 @@ export function parseDemoNote(text: string, file: string): ContentNote {
         : {};
     if (Object.keys(fields).length) i = j;
     const confirmed: ContentSection["confirmed"] = [];
-    const ownConfirmed = fields["confirmed"] !== undefined;
+    const ownConfirmed = fields.confirmed !== undefined;
     const confirmedText =
-      fields["confirmed"] === "none"
+      fields.confirmed === "none"
         ? ""
-        : (fields["confirmed"] ?? String(front["confirmed"] ?? ""));
+        : (fields.confirmed ?? String(front.confirmed ?? ""));
     for (const c of confirmedText.split(",")) {
       if (!c.trim()) continue;
       const [cby, cat, ...more] = c.trim().split(/\s+/);
@@ -213,21 +213,21 @@ export function parseDemoNote(text: string, file: string): ContentNote {
     }
     cur = {
       key:
-        fields["key"] ??
+        fields.key ??
         (sections.length === 0 ? key : `${key}.${sections.length + 1}`),
       title: h[2]!,
       depth: depth as 2 | 3,
       body: "",
-      by: fields["by"] ?? by,
-      as: fields["as"] !== undefined ? asOf(fields["as"], file, n) : noteAs,
+      by: fields.by ?? by,
+      as: fields.as !== undefined ? asOf(fields.as, file, n) : noteAs,
       created:
-        fields["created"] !== undefined
-          ? dateOf(fields["created"], file, n, "created")
+        fields.created !== undefined
+          ? dateOf(fields.created, file, n, "created")
           : created,
-      type: fields["type"] ?? type,
+      type: fields.type ?? type,
       classification:
-        fields["classification"] !== undefined
-          ? levelOf(fields["classification"], file, n)
+        fields.classification !== undefined
+          ? levelOf(fields.classification, file, n)
           : noteLevel,
       confirmed,
       line: n,
@@ -265,7 +265,7 @@ export function parseDemoNote(text: string, file: string): ContentNote {
   if (blind && sections[0]!.confirmed.length) {
     fail(file, sections[0]!.line, "a blind note is not confirmed");
   }
-  return { file, key, noteTitle, sections, inbox: front["inbox"] === true };
+  return { file, key, noteTitle, sections, inbox: front.inbox === true };
 }
 
 /** All note files below `dir`, in path order. */

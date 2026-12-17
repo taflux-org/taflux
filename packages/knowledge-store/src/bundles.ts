@@ -294,7 +294,7 @@ export function isBundleId(s: string): boolean {
 /** A fresh, opaque bundle id; it must not encode the path, which can change. */
 export function newBundleId(taken: ReadonlySet<string> = new Set()): string {
   for (;;) {
-    const candidate = "bnd_" + randomSalt(3).toString("hex");
+    const candidate = `bnd_${randomSalt(3).toString("hex")}`;
     if (!taken.has(candidate)) return candidate;
   }
 }
@@ -331,7 +331,7 @@ export function isWithinPath(ancestor: string, path: string): boolean {
   const a = normalizeBundlePath(ancestor);
   const p = normalizeBundlePath(path);
   if (a === "") return true;
-  return p === a || p.startsWith(a + "/");
+  return p === a || p.startsWith(`${a}/`);
 }
 
 /** Every enclosing directory of `file`, nearest first, ending at the root "". */
@@ -373,7 +373,7 @@ export function parseManifest(
   const parsed = parseYamlDoc(text).toJS() as unknown;
   if (!parsed || typeof parsed !== "object") return null;
   const obj = parsed as Record<string, unknown>;
-  const id = obj["bundle_id"];
+  const id = obj.bundle_id;
   if (typeof id !== "string" || !isBundleId(id)) {
     throw new WriteRuleError(
       `a bundle manifest must carry a valid \`bundle_id\` (got ${JSON.stringify(id)})`,
@@ -383,7 +383,7 @@ export function parseManifest(
   // `includes` is not read: a manifest that has it still loads, and the key
   // has no effect (ADR 0017). Refusing it would break existing trees;
   // reading it would bring back a rule that does not exist.
-  const rawReaders = obj["readers"];
+  const rawReaders = obj.readers;
   const readers = Array.isArray(rawReaders)
     ? rawReaders.filter(
         (v): v is string => typeof v === "string" && v.trim() !== "",
@@ -406,23 +406,23 @@ export function parseManifest(
     Array.isArray(v)
       ? v.filter((g): g is string => typeof g === "string" && g.trim() !== "")
       : undefined;
-  const maintainers = groupList(obj["maintainers"]);
+  const maintainers = groupList(obj.maintainers);
   if (maintainers) out.maintainers = maintainers;
-  const confirmers = groupList(obj["confirmers"]);
+  const confirmers = groupList(obj.confirmers);
   if (confirmers) out.confirmers = confirmers;
-  if (typeof obj["four_eyes"] === "boolean") out.four_eyes = obj["four_eyes"];
+  if (typeof obj.four_eyes === "boolean") out.four_eyes = obj.four_eyes;
   // Anything but the two words is refused, not read as `shared`: the value
   // decides whether a contradiction blocks a confirmation (ADR 0036), and
   // a typo must not change that unseen.
-  if (obj["scope"] !== undefined) {
-    if (obj["scope"] !== "local" && obj["scope"] !== "shared") {
+  if (obj.scope !== undefined) {
+    if (obj.scope !== "local" && obj.scope !== "shared") {
       throw new WriteRuleError(
         `a bundle manifest's \`scope\` is \`local\` or \`shared\`, not ` +
-          `${JSON.stringify(obj["scope"])}`,
-        { reason: "manifest_scope_invalid", params: { value: String(obj["scope"]) } },
+          `${JSON.stringify(obj.scope)}`,
+        { reason: "manifest_scope_invalid", params: { value: String(obj.scope) } },
       );
     }
-    out.scope = obj["scope"];
+    out.scope = obj.scope;
   }
   return out;
 }
@@ -450,11 +450,11 @@ export function serializeManifest(
     return String(doc);
   }
   const plain: Record<string, unknown> = { bundle_id: manifest.bundle_id };
-  plain["readers"] = manifest.readers;
-  if (manifest.maintainers) plain["maintainers"] = manifest.maintainers;
-  if (manifest.confirmers) plain["confirmers"] = manifest.confirmers;
-  if (manifest.four_eyes !== undefined) plain["four_eyes"] = manifest.four_eyes;
-  if (manifest.scope !== undefined) plain["scope"] = manifest.scope;
+  plain.readers = manifest.readers;
+  if (manifest.maintainers) plain.maintainers = manifest.maintainers;
+  if (manifest.confirmers) plain.confirmers = manifest.confirmers;
+  if (manifest.four_eyes !== undefined) plain.four_eyes = manifest.four_eyes;
+  if (manifest.scope !== undefined) plain.scope = manifest.scope;
   return String(new Document(plain));
 }
 

@@ -119,10 +119,10 @@ function stampWellFormed(st: unknown, keys: readonly string[]): boolean {
   const o = st as Record<string, unknown>;
   if (Object.keys(o).some((k) => !keys.includes(k))) return false;
   return (
-    STAMP_BY.test(String(o["by"])) &&
-    STAMP_AT.test(String(o["at"])) &&
-    FINGERPRINT.test(String(o["s"])) &&
-    FINGERPRINT.test(String(o["t"]))
+    STAMP_BY.test(String(o.by)) &&
+    STAMP_AT.test(String(o.at)) &&
+    FINGERPRINT.test(String(o.s)) &&
+    FINGERPRINT.test(String(o.t))
   );
 }
 
@@ -155,12 +155,12 @@ export function assertEdgeJudgementForm(file: string, note: NoteState, vocab: Vo
       if (
         !o ||
         typeof o !== "object" ||
-        typeof o["type"] !== "string" ||
-        o["type"] === "" ||
-        typeof o["to"] !== "string" ||
-        o["to"] === "" ||
+        typeof o.type !== "string" ||
+        o.type === "" ||
+        typeof o.to !== "string" ||
+        o.to === "" ||
         !stampWellFormed(
-          { by: o["by"], at: o["at"], s: o["s"], t: o["t"] },
+          { by: o.by, at: o.at, s: o.s, t: o.t },
           ["by", "at", "s", "t"],
         ) ||
         Object.keys(o).some((k) => !["type", "to", "by", "at", "s", "t"].includes(k))
