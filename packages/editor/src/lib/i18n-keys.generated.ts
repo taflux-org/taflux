@@ -138,6 +138,9 @@ export type Key =
   | "mv.placeholder"
   | "mv.label"
   | "mv.move"
+  | "mv.backToInbox"
+  | "mv.backToInboxHint"
+  | "mv.backToInboxDone"
   | "mv.cancel"
   | "mv.foot"
   | "mv.sup.title"
@@ -1552,6 +1555,8 @@ export interface ParamMap {
   "voc.notIn": { term: string | number };
   "voc.close": { kind: string | number; term: string | number };
   "voc.addNew": { term: string | number; kind: string | number };
+  "mv.backToInboxHint": { bundle: string | number };
+  "mv.backToInboxDone": { bundle: string | number };
   "mv.sup.mode.superseded": { to: string | number };
   "mv.sup.mode.placeholder": { to: string | number };
   "mv.sup.retarget": { count: number };

@@ -296,11 +296,23 @@ Schritte, je mit den fünf Prüfungen:
 5. **Zurück in den Eingang.** Anforderung des Nutzers: Eine Notiz muss
    wieder in den Eingang ihres Bundles gelegt werden können, etwa wenn
    jemand sie versehentlich eingeordnet hat und eine andere Person sie
-   einordnen soll. Das muss gehen, auch wenn der Code es heute nicht
-   kann. Heute lehnt `move_notes` Ziele in einem Eingang ab (Grund
-   `move_notes_inbox`). Ob «Notiz verschieben» (`file_note`) es zulässt,
-   klärt zuerst ein Throwaway Test. Danach wird ein Weg vorgelegt, mit
-   Empfehlung: das Verschieben nach `<bundle>/inbox` und vielleicht ein
-   eigener Knopf an der Notiz.
+   einordnen soll. Ein Throwaway Test gegen den echten Server hat gezeigt:
+   `file_note` legt eine Notiz schon heute nach `<bundle>/inbox`, und sie
+   steht danach in `list_inbox`. Es fehlte nur der Weg in der Oberfläche.
+   Entschieden:
+   - Im Dialog «Diese Notiz verschieben» gibt es «Zurück in den Eingang».
+     Es legt die Notiz mit `file_note` in den Eingang ihres eigenen
+     Bundles. Nicht angeboten wird es, solange die Notiz in einem Eingang
+     wartet (das sagt `list_inbox`, die Regel des Servers), für eine Notiz
+     im allgemeinen Eingang und für das Bundle an der Wurzel des
+     Repositorys, dessen Ordner `inbox` ein anderes Bundle sein kann.
+   - Der Eingang erscheint weiterhin in keinem Ordnerbaum (ADR 0093). Den
+     Pfad von Hand zu tippen geht weiterhin.
+   - Die Notiz bekommt keinen Vorschlag: Der alte Ort war der Fehler, und
+     ein Vorschlag bräuchte ein neues Eingabefeld an `file_note`.
+   - Das Verschieben im Baum (`move_notes`) bleibt für Eingänge gesperrt
+     (ADR 0088).
+   - Die Suche `ordner:…` findet weiterhin auch Notizen im Eingang; die
+     Zahl im Baum zählt sie nicht mit (ADR 0093, «Consequences»).
 
 Offen ist nichts.

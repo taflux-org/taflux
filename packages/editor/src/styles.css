@@ -574,6 +574,14 @@ code {
   font-size: 11.5px;
   color: var(--ink-mute);
 }
+/* «Back into the inbox» in the move window (MoveNote.tsx): the button,
+   and beside it where the note then waits. */
+.mv-back {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 10px;
+}
 /* Choosing a folder (FolderPicker.tsx): the field, and below it the tree
    while nothing is typed; the hits drop down from the field as any
    combobox list. */
