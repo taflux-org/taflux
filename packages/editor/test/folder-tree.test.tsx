@@ -1,6 +1,16 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { buildTree, movesInto, movesUnder, reversed, visibleRows } from "../src/lib/folder-tree.js";
+import {
+  buildTree,
+  FOLDER_HITS_SHOWN,
+  matchFolderPath,
+  movesInto,
+  movesUnder,
+  overviewRows,
+  rankFolderPaths,
+  reversed,
+  visibleRows,
+} from "../src/lib/folder-tree.js";
 import { BundleTree } from "../src/panels/BundleTree.js";
 import { fakeAdapter } from "./helpers.js";
 
@@ -50,6 +60,87 @@ describe("the tree without the interface", () => {
       { from: "wissen/a/b/y.md", to: "wissen/c/b/y.md" },
     ]);
     expect(reversed(rename)[0]).toEqual({ from: "wissen/c/x.md", to: "wissen/a/x.md" });
+  });
+});
+
+describe("the folders beside the search (docs/entwurf/ordnerbaum.md#tfx-5d6dabb)", () => {
+  it("counts the notes below a folder, leaves an inbox out and its notes uncounted, and marks the bundles", () => {
+    const rows = overviewRows(
+      [
+        { folder: "fachwissen/arbeitsschutz", notes: 3 },
+        { folder: "fachwissen/inbox", notes: 2 },
+        { folder: "projekte/holzbau", notes: 1 },
+      ],
+      ["fachwissen", "projekte/holzbau"],
+    );
+    // The inbox has its way through the start page: no row, no count.
+    expect(rows.map((r) => r.path)).not.toContain("fachwissen/inbox");
+    expect(rows).toEqual([
+      // A bundle whose notes all lie in subfolders is still a row, marked.
+      { path: "fachwissen", depth: 0, count: 3, kind: "bundle" },
+      { path: "fachwissen/arbeitsschutz", depth: 1, count: 3, kind: "folder" },
+      // A folder outside every bundle: navigation only.
+      { path: "projekte", depth: 0, count: 1, kind: "container" },
+      { path: "projekte/holzbau", depth: 1, count: 1, kind: "bundle" },
+    ]);
+  });
+
+  it("offers no folder without a readable note: filtering by it would find nothing", () => {
+    const rows = overviewRows([{ folder: "fachwissen", notes: 1 }], ["fachwissen", "leer"]);
+    expect(rows.map((r) => r.path)).toEqual(["fachwissen"]);
+  });
+});
+
+describe("the search rule for folders (docs/entwurf/ordnerbaum.md#tfx-6c6ead7)", () => {
+  const paths = [
+    "fachwissen/arbeitsschutz/baugrubenverbau",
+    "fachwissen/bauingenieurwesen",
+    "fachwissen/bauingenieurwesen/geotechnik",
+    "fachwissen/bauingenieurwesen/wasserbau",
+    "normen",
+    "projekte/holzbau-brandschutz",
+  ];
+
+  it("finds a word anywhere in the whole path, case left aside, and marks every place", () => {
+    expect(matchFolderPath("fachwissen/bauingenieurwesen/geotechnik", "BAU")).toEqual({
+      ranges: [[11, 14]],
+      atNameStart: true,
+    });
+    expect(matchFolderPath("projekte/holzbau-brandschutz", "bau")).toEqual({ ranges: [[13, 16]], atNameStart: false });
+    expect(matchFolderPath("normen", "bau")).toBeNull();
+    // Nothing typed: every folder, nothing marked.
+    expect(matchFolderPath("normen", "  ")).toEqual({ ranges: [], atNameStart: false });
+  });
+
+  it("with several words every one must stand in the path, in any order; one missing word is no hit", () => {
+    expect(matchFolderPath("fachwissen/bauingenieurwesen/wasserbau", "wasser bau")).toEqual({
+      ranges: [
+        [11, 14],
+        [29, 38],
+      ],
+      atNameStart: true,
+    });
+    expect(matchFolderPath("fachwissen/bauingenieurwesen/geotechnik", "bau wasser")).toBeNull();
+  });
+
+  it("puts paths with a word at the start of a folder name first, each group alphabetical", () => {
+    const { hits, more } = rankFolderPaths(paths, "bau", (p) => p);
+    expect(hits.map((h) => h.item)).toEqual([
+      "fachwissen/arbeitsschutz/baugrubenverbau",
+      "fachwissen/bauingenieurwesen",
+      "fachwissen/bauingenieurwesen/geotechnik",
+      "fachwissen/bauingenieurwesen/wasserbau",
+      "projekte/holzbau-brandschutz",
+    ]);
+    expect(more).toBe(0);
+  });
+
+  it("shows at most 25 hits and says how many more there are", () => {
+    expect(FOLDER_HITS_SHOWN).toBe(25);
+    const many = Array.from({ length: 30 }, (_, i) => `ordner/teil-${String(i).padStart(2, "0")}`);
+    const { hits, more } = rankFolderPaths(many, "teil", (p) => p);
+    expect(hits).toHaveLength(25);
+    expect(more).toBe(5);
   });
 });
 

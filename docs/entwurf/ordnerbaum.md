@@ -61,11 +61,15 @@ Befunde:
 
 Vom Nutzer im Gespräch entschieden:
 
-1. **`directory_overview` liefert je Ordner `bundle: true`**, wenn der
-   Ordner ein Bundle ist. Der Nutzer hat diese Änderung an der
-   Schnittstelle des Werkzeugs ausdrücklich erlaubt
+1. **`directory_overview` liefert eine Liste `bundles`**: die Pfade der
+   Bundles, die die Person lesen darf, in derselben Schreibweise wie die
+   Ordner in `folders`. Der Nutzer hat diese Änderung an der Schnittstelle
+   des Werkzeugs ausdrücklich erlaubt
    ([`arbeitsweise.md`, «Sicherheitskritische Stellen»](../arbeitsweise.md#tfx-4f13e81)).
-   Der Server liefert die Angabe nur für Ordner, die er ohnehin liefert.
+   Zuerst war ein Feld `bundle: true` je Ordner entschieden. Das reicht
+   nicht: `folders` nennt nur Ordner, in denen direkt Notizen liegen. Ein
+   Bundle, dessen Notizen alle in Unterordnern liegen, steht dort nicht und
+   hätte kein Feld bekommen.
 2. **Der Baum im Filter-Panel ist zugeklappt.** Offen ist nur der Pfad zum
    gewählten Ordner. Wie Liste und Baum beim Tippen zusammenspielen, steht
    in §6.
@@ -76,6 +80,11 @@ Vom Nutzer im Gespräch entschieden:
 4. **Eine Bedeutung für die Zahl:** Überall zählt sie die Notizen, die die
    Person lesen darf, in diesem Ordner und in allen darunter, ohne den
    Eingang. Darf die Person ein Bundle nicht lesen, steht «—» wie heute.
+   **Die Eingangsordner** (`<bundle>/inbox`) erscheinen darum auch im
+   Filter-Panel nicht mehr als Zeilen, wie schon in den Einstellungen. Der
+   allgemeine Eingang (das Bundle `inbox`) ist ein Bundle und bleibt eine
+   Zeile, wie in den Einstellungen. Suchen bleibt möglich: Wer
+   `ordner:brandschutz/inbox` tippt, findet die Notizen weiterhin.
 5. **Zielwahl mit `FolderPicker`**, als eigener Schritt nach dem Modell,
    dem Filter-Panel und den Einstellungen. Bedingung: Mit der Tastatur
    ist sie so schnell wie heute beim Verschieben. Man tippt ein Teilwort
@@ -262,14 +271,27 @@ Liste trifft; Enter übernimmt dann den getippten Pfad wie heute.
 
 Schritte, je mit den fünf Prüfungen:
 
-1. Modell zusammenführen (§3), Suchregel (§5), `bundle: true` in
-   `directory_overview`, Icons (§4). Sichtbar ändern sich nur die Zahlen
-   in den Einstellungen (§2, Punkt 4).
+1. Modell zusammenführen (§3), Suchregel (§5), die Liste `bundles` in
+   `directory_overview`, Icons (§4). Sichtbar ändert sich: Im
+   Filter-Panel stehen die Icons, die Eingangsordner fehlen, und die
+   Zahlen zählen den Eingang nicht mehr. In den Einstellungen und beim
+   Ablegen aus dem Eingang ersetzen die Icons ◆ und ▫. Die Zahlen in den
+   Einstellungen ändern sich erst mit Schritt 3, weil sie dort heute aus
+   `list_bundles` kommen.
 2. `FolderTreeView` bauen; das Filter-Panel umstellen (§6).
 3. Einstellungen → Bundles umstellen. Die Tests in `m4-panels.test.tsx`
    und `folder-tree.test.tsx`, die Zeilen über `getByRole("button")`
    suchen, werden auf `treeitem` umgeschrieben, nicht abgeschwächt.
 4. `FolderPicker` bauen; `TargetForm`, `InboxFiling` und `MoveNote`
    umstellen.
+5. **Zurück in den Eingang.** Anforderung des Nutzers: Eine Notiz muss
+   wieder in den Eingang ihres Bundles gelegt werden können, etwa wenn
+   jemand sie versehentlich eingeordnet hat und eine andere Person sie
+   einordnen soll. Das muss gehen, auch wenn der Code es heute nicht
+   kann. Heute lehnt `move_notes` Ziele in einem Eingang ab (Grund
+   `move_notes_inbox`). Ob «Notiz verschieben» (`file_note`) es zulässt,
+   klärt zuerst ein Throwaway Test. Danach wird ein Weg vorgelegt, mit
+   Empfehlung: das Verschieben nach `<bundle>/inbox` und vielleicht ein
+   eigener Knopf an der Notiz.
 
 Offen ist nichts.

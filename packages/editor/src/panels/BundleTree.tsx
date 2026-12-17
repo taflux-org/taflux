@@ -16,6 +16,7 @@ import {
 } from "../lib/folder-tree.js";
 import { type I18n, useI18n } from "../lib/i18n.js";
 import { newFolderNameProblem } from "../lib/names.js";
+import { FolderMark } from "../lib/ui/FolderMark.js";
 import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
 import { type BundleCheckShown, BundleMaintenance } from "./BundleMaintenance.js";
 import { type MoreItem, MoreMenu } from "./MoreMenu.js";
@@ -78,16 +79,6 @@ export interface BundleTreeProps {
   /** «Roles…»: the category «Roles per bundle». */
   onOpenRoles?: () => void;
   reloadKey: number;
-}
-
-/** The bundle a path lies in: the longest bundle path that contains it. */
-export function bundleOf(path: string, bundles: readonly BundleNode[]): BundleNode | undefined {
-  let best: BundleNode | undefined;
-  for (const b of bundles) {
-    const inside = b.path === "" || path === b.path || path.startsWith(`${b.path}/`);
-    if (inside && (!best || b.path.length > best.path.length)) best = b;
-  }
-  return best;
 }
 
 interface NoteEntry {
@@ -547,12 +538,7 @@ export function BundleTree(props: BundleTreeProps): JSX.Element {
                 >
                   {isOpen ? "▾" : "▸"}
                 </button>
-                <span
-                  className={`ns-mark${n.kind === "bundle" ? "" : " plain"}`}
-                  title={n.kind === "bundle" ? t("bt.isBundle") : t("bt.plainFolder")}
-                >
-                  {n.kind === "bundle" ? "◆" : "▫"}
-                </span>
+                <FolderMark kind={n.kind} />
                 <span className="ns-path">{nameShown(n)}</span>
                 {b && (
                   <>

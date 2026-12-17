@@ -3,7 +3,6 @@ import type { Adapter, ReviewItem, SectionDerived, SectionState, Trust } from ".
 import {
   type Corpus,
   folderOf,
-  folderTree,
   groupByNote,
   indentLevels,
   loadCorpus,
@@ -12,6 +11,7 @@ import {
   rowsOf,
 } from "../src/lib/corpus.js";
 import { contradictionTypes } from "../src/lib/edges.js";
+import { overviewRows } from "../src/lib/folder-tree.js";
 import { makeI18n } from "../src/lib/i18n.js";
 import {
   applyQuery,
@@ -223,9 +223,18 @@ describe("the list keeps every row, and indents only under what is visible", () 
     expect(folderOf("bundles/acme/steuern/x.md")).toBe("acme/steuern");
     expect(folderOf("inbox/x.md")).toBe("inbox");
     expect(folderOf("x.md")).toBe("");
-    expect(folderTree([{ folder: "acme/steuern" }, { folder: "acme" }])).toEqual([
-      { path: "acme", depth: 0, count: 2 },
-      { path: "acme/steuern", depth: 1, count: 1 },
+    // The count holds the notes below a folder too.
+    expect(
+      overviewRows(
+        [
+          { folder: "acme/steuern", notes: 1 },
+          { folder: "acme", notes: 1 },
+        ],
+        [],
+      ),
+    ).toEqual([
+      { path: "acme", depth: 0, count: 2, kind: "container" },
+      { path: "acme/steuern", depth: 1, count: 1, kind: "container" },
     ]);
   });
 });

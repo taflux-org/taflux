@@ -1,12 +1,13 @@
 import { type JSX, useCallback, useEffect, useId, useLayoutEffect, useMemo, useState } from "react";
 import { type Adapter, errorText } from "../lib/adapter.js";
 import { useAreaDisplay } from "../lib/area-display.js";
+import { ownerOf } from "../lib/folder-tree.js";
 import { useI18n } from "../lib/i18n.js";
 import { newFolderNameProblem } from "../lib/names.js";
 import { ActionModal } from "../lib/ui/ActionModal.js";
+import { FolderMark } from "../lib/ui/FolderMark.js";
 import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
 import type { BundleNode, InboxEntry } from "./BundleTree.js";
-import { bundleOf } from "./BundleTree.js";
 
 /**
  * «Einordnen» from the start page: the inbox, one note at a time, in a
@@ -113,7 +114,7 @@ export function InboxFiling(props: InboxFilingProps): JSX.Element {
   }, [props.open, load]);
 
   const entry = entries && entries.length > 0 ? entries[at % entries.length] : undefined;
-  const home = entry ? bundleOf(entry.file, bundles) : undefined;
+  const home = entry ? ownerOf(entry.file, bundles) : undefined;
 
   // Every place the note may go, with who reads it there: bundles and the
   // plain folders in them, that the person may read. A note waits in its own
@@ -123,7 +124,7 @@ export function InboxFiling(props: InboxFilingProps): JSX.Element {
   const destinations = useMemo((): Destination[] => {
     if (!entry) return [];
     const away = (path: string): boolean => {
-      const b = bundleOf(path, bundles);
+      const b = ownerOf(path, bundles);
       if (!b || b.general_inbox || b.readable === false) return false;
       const rel = b.path === "" ? path : path.slice(b.path.length + 1);
       return rel !== "inbox" && !rel.startsWith("inbox/");
@@ -139,11 +140,11 @@ export function InboxFiling(props: InboxFilingProps): JSX.Element {
       ...folders
         // Only folders inside a bundle: outside one nothing may be written
         // (the `bundles/` container itself, `schema/`).
-        .filter((f) => bundleOf(f, bundles) !== undefined && away(f))
+        .filter((f) => ownerOf(f, bundles) !== undefined && away(f))
         .map((f) => ({
           path: f,
           kind: "folder" as const,
-          readers: bundleOf(f, bundles)?.readers ?? [],
+          readers: ownerOf(f, bundles)?.readers ?? [],
         })),
     ];
     return list.sort((a, b) => a.path.localeCompare(b.path));
@@ -299,8 +300,8 @@ export function InboxFiling(props: InboxFilingProps): JSX.Element {
                       onChange={() => setChoice(d.path)}
                     />
                     <span className="if-opt-path">
-                      <span className="if-mark" aria-hidden="true">
-                        {d.kind === "bundle" ? "◆" : "▫"}
+                      <span className="if-mark">
+                        <FolderMark kind={d.kind} />
                       </span>
                       {show.place(d.path) || t("bt.root")}
                     </span>
