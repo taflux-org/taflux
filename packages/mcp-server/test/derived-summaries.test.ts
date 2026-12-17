@@ -138,6 +138,12 @@ async function bigBundle(n: number): Promise<string> {
   git(root, "init", "-q");
   git(root, "config", "user.email", "t@t");
   git(root, "config", "user.name", "t");
+  // No automatic housekeeping: 10 000 new objects pass git's limit for
+  // `gc --auto`, which then repacks `.git/objects` in the background, and
+  // the cleanup in afterAll fails with «ENOTEMPTY» while it still writes
+  // (as in src/demo/generate.ts, isolatedGitEnv).
+  git(root, "config", "gc.auto", "0");
+  git(root, "config", "maintenance.auto", "false");
   await writeFile(join(root, ".gitignore"), ".taflux/\n");
   await mkdir(join(root, "gross"), { recursive: true });
   await writeFile(
