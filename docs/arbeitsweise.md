@@ -228,10 +228,13 @@ langsamer machen kann) und der Bau der grossen Demo (`test:demo`, nur bei
 2. die geänderten Dateien in den Ordner des Nutzers zurückschreiben (§3);
 3. dem Nutzer den Befehl geben, kopierfertig in der Antwort:
    `cd /Volumes/priv/taflux-public && bash scripts/pruefungen.sh` (Punkt 4);
+   in derselben Antwort jedes neue oder geänderte `biome-ignore` zur
+   Genehmigung vorlegen ([Kommentare im Code](#tfx-4917fc7));
 4. auf seine Ausgabe warten. Du vergleichst sie mit der Baseline. Bei einem
    Fehler klärst du zuerst die Ursache und behebst sie;
-5. **erst wenn alle fünf grün sind und der Nutzer «OK» gibt**, die
-   Commit-Nachricht ausgeben. Vorher keine, auch keinen Entwurf.
+5. **erst wenn alle fünf grün sind, der Nutzer jedes neue oder geänderte
+   `biome-ignore` genehmigt hat und «OK» gibt**, die Commit-Nachricht
+   ausgeben. Vorher keine, auch keinen Entwurf.
 
 **6. Sonderfall: nur Dokumente geändert.** Ändern sich ausschliesslich
 Dateien unter `docs/`, laufen die fünf Prüfungen nicht. Du schreibst
@@ -358,6 +361,17 @@ durch.
   Anker auf die Begründung (§12).
 - Kennzeichne fail-closed-Stellen (im Zweifel ablehnen) als solche und nenne,
   was abgelehnt wird.
+- **Jedes `biome-ignore` genehmigt der Nutzer vor dem Commit.** Ein
+  `biome-ignore` schaltet eine Prüfung von Biome an einer Stelle ab. Was
+  danach dort steht, prüft keine Maschine mehr; es bleibt nur der Grund im
+  Kommentar, und ob er stimmt, entscheidet ein Mensch. Darum legst du jedes
+  neue oder geänderte `biome-ignore` vor, mit Datei, Zeile, Regel und
+  Grund, so dass der Nutzer es ohne den Code verstehen kann. Stellen mit
+  demselben Grund stehen zusammen unter diesem Grund, jede mit Datei und
+  Zeile. Lehnt der Nutzer eines ab, baust du die Stelle um oder legst sie
+  erneut vor; ohne seine Genehmigung gibt es keine Commit-Nachricht (§4,
+  Punkt 5). Die Liste in der Kopie:
+  `git diff -U0 | grep -E '^(\+\+\+|\+.*biome-ignore)'`.
 
 <a id="tfx-4f13e81"></a>
 ## 7. Sicherheitskritische Stellen
