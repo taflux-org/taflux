@@ -1,0 +1,171 @@
+import type { JSX, RefObject } from "react";
+import { useI18n } from "../lib/i18n.js";
+import { Icon } from "../lib/icons.js";
+import type { Context } from "../lib/query.js";
+import { Blank } from "../panels/Blank.js";
+import { ResultList } from "../panels/ResultList.js";
+import type { ResultLists } from "./use-result-lists.js";
+
+/** The list does not answer the field: see `listWaitingOf`. */
+export type ListWaiting = "stale" | "searching" | undefined;
+
+/**
+ * Whether the list answers the field: other text typed and not sent
+ * (`stale`), or the answer to the text sent still on its way (`searching`).
+ * An empty field, a command and the help leave the list as it was, sharp.
+ */
+export function listWaitingOf(ctx: Context, searching: boolean, q: string, listQ: string): ListWaiting {
+  const typed = q.trim();
+  if (ctx !== "quarantine" && searching) return "searching";
+  return typed !== "" && typed !== "?" && !typed.startsWith("/") && typed !== listQ.trim() ? "stale" : undefined;
+}
+
+/**
+ * The results page: the whole page is the list. Nothing is open beside it,
+ * so no row is marked as the open one. Instead of an empty list it shows
+ * its empty state, where the two causes (stack done, or the narrowing hides
+ * everything) are worded apart.
+ */
+export function ResultsPage(props: {
+  ctx: Context;
+  listQ: string;
+  lists: ResultLists;
+  listWaiting: ListWaiting;
+  showEmpty: boolean;
+  /** The count of the list: all matches on the server, not the rows loaded. */
+  listCount: number;
+  unfilteredTotal: number;
+  pageHeading: RefObject<HTMLHeadingElement | null>;
+  endNote: string | null;
+  dismissEndNote: () => void;
+  place: (path: string) => string;
+  /** The text sent has words, not only filters. */
+  hasTerms: boolean;
+  /** The filters in the field (`key:value`), each removable. */
+  tokens: string[];
+  onRemoveToken: (token: string) => void;
+  withheldImports: number;
+  /** A receipt URL shows its one section. */
+  receipt: boolean;
+  unaddressed: { file: string; title: string; count: number }[];
+  onSelect: (file: string, id: string) => void;
+  onSelectQuarantine: (key: string) => void;
+  onShowAllQuarantine: () => void;
+  onClear: () => void;
+  onGoAll: () => void;
+}): JSX.Element {
+  const { t } = useI18n();
+  const { ctx, listQ, lists, listWaiting } = props;
+  const { found, allRows, rows, similarRows, mixed, showAllMixed, hiddenMixed } = lists;
+  const listed = ctx !== "quarantine";
+  // The mixed list counts its two blocks apart, in their headings
+  // («Wortsuche · 3 von 18»). The list comes whole (at most 100 rows, one
+  // page).
+  const similarCount = mixed ? found.meaningRows.size : 0;
+  const wordsCount = props.listCount - similarCount;
+  const thorough = found.offerThorough && !listWaiting ? { thorough: { onSearch: found.searchThoroughly } } : {};
+
+  const list =
+    listed && found.unavailable && found.rows === null ? (
+      // The directory is not ready yet (Entscheid 32): said, and asked
+      // again shortly by the list itself.
+      <div className="rlist">
+        <div className="empty-list" role="status">
+          {t("srv.directory_unavailable")}
+        </div>
+      </div>
+    ) : !listed || found.rows !== null ? (
+      <ResultList
+        ctx={ctx}
+        place={props.place}
+        rows={rows}
+        quarantine={lists.qrows}
+        selected={null}
+        onSelect={props.onSelect}
+        onSelectQuarantine={props.onSelectQuarantine}
+        hasTerms={props.hasTerms}
+        tokens={props.tokens}
+        onRemoveToken={props.onRemoveToken}
+        withheld={props.withheldImports}
+        receipt={props.receipt}
+        unaddressed={props.unaddressed}
+        {...(found.precedence ? { precedence: found.precedence } : {})}
+        {...(mixed
+          ? {
+              similar: similarRows,
+              ...(similarCount > 0 && wordsCount > 0
+                ? {
+                    blocks: {
+                      words: { shown: rows.length, total: wordsCount },
+                      similar: { shown: similarRows.length, total: similarCount },
+                    },
+                  }
+                : {}),
+              ...(!showAllMixed && found.compact !== undefined && allRows.length > found.compact
+                ? { showAll: { ...hiddenMixed, onShow: () => lists.setShowAllMixed(true) } }
+                : {}),
+            }
+          : {})}
+        {...(listed && allRows.length < found.total && (!mixed || showAllMixed)
+          ? {
+              more: {
+                remaining: found.total - allRows.length,
+                loading: found.loadingMore,
+                onMore: found.loadMore,
+              },
+            }
+          : {})}
+        behind={listed && found.behind}
+        meaningUnavailable={listed && found.meaningUnavailable}
+        {...(listed ? thorough : {})}
+        {...(listWaiting ? { waiting: listWaiting } : {})}
+        onShowAllQuarantine={props.onShowAllQuarantine}
+      />
+    ) : (
+      <div className="rlist">
+        <div className="empty-list">{t("app.loading")}</div>
+      </div>
+    );
+
+  return (
+    <div className="workbody results">
+      {props.endNote && (
+        <p className="endnote" role="status" data-testid="run-end">
+          {props.endNote}
+          <button
+            type="button"
+            className="iconbtn"
+            aria-label={t("session.dismiss")}
+            title={t("session.dismiss")}
+            onClick={props.dismissEndNote}
+          >
+            <Icon name="x" size={12} />
+          </button>
+        </p>
+      )}
+      {/* Above the list, not beside the field: there its width came and went
+          with the text and moved the field. The mixed list with hits by
+          meaning counts in its block headings, not here. */}
+      {listQ.trim() && !props.showEmpty && similarCount === 0 && (
+        <p className="rcount" aria-live="polite">
+          {t("list.count", { count: props.listCount })}
+        </p>
+      )}
+      <h1 className="sr-only" tabIndex={-1} ref={props.pageHeading}>
+        {t("results.heading", { view: t(`ctx.${ctx}` as "ctx.all") })}
+      </h1>
+      {props.showEmpty ? (
+        <Blank
+          ctx={ctx}
+          filtered={Boolean(listQ.trim())}
+          total={props.unfilteredTotal}
+          clear={props.onClear}
+          goAll={props.onGoAll}
+          {...thorough}
+        />
+      ) : (
+        list
+      )}
+    </div>
+  );
+}
