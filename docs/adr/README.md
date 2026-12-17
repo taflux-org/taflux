@@ -162,6 +162,9 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0072](0072-narrowed-search-index-first-exact-up-to-a-limit.md) | A search narrowed to folders asks the vector index first, compares one by one up to a limit, and says when it did not; agents may name up to five folders | Accepted |
 | [0073](0073-word-search-reads-the-note-title.md) | The word search reads the title of the note too, at a lower weight than the section's own title | Accepted |
 | [0074](0074-edge-ends-and-section-lookups-read-only-their-partitions.md) | Edge ends and section lookups read only their partitions | Accepted |
+| [0075](0075-similar-sections-in-the-editor-without-reranker-and-delivery.md) | Similar sections in the editor's panel come from a search of their own, without reranker and without a delivery line | Accepted |
+| [0076](0076-word-search-finds-word-beginnings.md) | The word search finds word beginnings, weighted below an exact hit | Accepted |
+| [0077](0077-index-service-reads-an-announced-commit-at-once.md) | The index service reads an announced commit at once | Accepted |
 
 ## Quellen zur Form
 

@@ -199,6 +199,15 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
     { args: [], output: "filtered" },
     { reads: true, in_filtering: "read_write" },
   ),
+  // The sections similar to one a person reads, for the editor's panel
+  // «Zusammenhang» (ADR 0075): the same index and readable bundles as
+  // search_knowledge, without reranker and without a delivery line, since
+  // a person reading is no delivery to a model (ADR 0040). People only.
+  cap(
+    "similar_sections",
+    { args: [], output: "filtered" },
+    { reads: true, human_only: true },
+  ),
 
   // Read section text, ids or titles from the working tree.
   cap(

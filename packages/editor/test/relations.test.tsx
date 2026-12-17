@@ -1281,9 +1281,10 @@ describe("a contradiction is resolved where it is shown (docs/entwurf/vorrang.md
 });
 
 describe("collapsed, the related block does not ask the index (concept A5)", () => {
-  it("calls search_knowledge only once the block is opened", async () => {
-    // Each search_knowledge call is logged as a delivery: no call while
-    // collapsed, but opening still loads the neighbours.
+  it("asks similar_sections only once the block is opened, never search_knowledge", async () => {
+    // No call while collapsed, but opening still loads the neighbours.
+    // Through similar_sections, without reranker and without a line in the
+    // log of deliveries (ADR 0075); search_knowledge is the agents' search.
     const made = fakeAdapter((name) =>
       name === "list_relations"
         ? { structuredContent: { relations: [], pending: [] } }
@@ -1324,13 +1325,14 @@ describe("collapsed, the related block does not ask the index (concept A5)", () 
     await waitFor(() =>
       expect(made.calls.some((c) => c.name === "list_relations")).toBe(true),
     );
-    expect(made.calls.some((c) => c.name === "search_knowledge")).toBe(false);
+    expect(made.calls.some((c) => c.name === "similar_sections")).toBe(false);
 
     fireEvent.click(screen.getByRole("button", { name: /Related/ }));
     await screen.findByText("Token lifetime");
-    expect(
-      made.calls.filter((c) => c.name === "search_knowledge"),
-    ).toHaveLength(1);
+    const asked = made.calls.filter((c) => c.name === "similar_sections");
+    expect(asked).toHaveLength(1);
+    expect(asked[0]!.args["except"]).toEqual({ file: note.file, section_id: "sec-a01f22" });
+    expect(made.calls.some((c) => c.name === "search_knowledge")).toBe(false);
   });
 });
 

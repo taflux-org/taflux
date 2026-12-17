@@ -2034,13 +2034,33 @@ export class PostgresVecIndex implements IndexPort {
     // (ADR 0072).
     if (ids) params.push([...ids]);
     const narrowSql = ids ? `AND id = ANY($${params.length}::bigint[])` : "";
+    // Word beginnings (ADR 0076): a word of 5 letters or more also finds
+    // the words that begin with it («absturz» → «Absturzsicherung»),
+    // weighted below an exact hit in the same field. Only in a search for a
+    // person (`scope`); the counts per trust space stay exact.
+    //
+    // As a regular expression per word (`word.*`) on the words of the index:
+    // `fuzzy(0, t)` treats distance 0 as an exact word and found no longer
+    // one. The words hold only letters and digits (`wordBeginnings`), so no
+    // pattern syntax can come in; each is a parameter.
+    let prefixSql = "";
+    if (scope) {
+      for (const word of wordBeginnings(text).split(" ").filter(Boolean).slice(0, MAX_BEGINNINGS)) {
+        params.push(`${word}.*`);
+        const p = `pdb.regex($${params.length}::text)`;
+        prefixSql += `
+               OR title @@@ ${p}::pdb.boost(2)
+               OR note_title @@@ ${p}::pdb.boost(1)
+               OR body @@@ ${p}::pdb.boost(0.5)`;
+      }
+    }
     const res = await this.pool.query(
       `SELECT file, section_id, bundle_id, readers_key
          FROM docs
         WHERE (title ||| $1::pdb.boost(5)
                OR section_id ||| $1::pdb.boost(5)
                OR note_title ||| $1::pdb.boost(2)
-               OR body ||| $2::text)
+               OR body ||| $2::text${prefixSql})
           AND ${condition}
           ${scope ? "AND bundle_id = ANY($4::text[]) AND readers_key = ANY($5::text[])" : ""}
           ${narrowSql}
@@ -2869,6 +2889,21 @@ $taflux$`;
 /** A string literal for SQL; the names here come from `partitionName`. */
 function pgString(v: string): string {
   return `'${v.replace(/'/g, "''")}'`;
+}
+
+/** At most so many words of a request count as word beginnings (ADR 0076). */
+const MAX_BEGINNINGS = 8;
+
+/**
+ * The words of a request that also count as word beginnings (ADR 0076):
+ * 5 letters or more, so a short word like «bau» does not take in half the
+ * vocabulary. `''` when none.
+ */
+export function wordBeginnings(text: string): string {
+  const words = text
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((w) => [...w].length >= 5);
+  return [...new Set(words.map((w) => w.toLowerCase()))].join(" ");
 }
 
 /** A pool or a client in a transaction. */

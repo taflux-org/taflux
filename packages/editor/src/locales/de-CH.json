@@ -536,7 +536,7 @@
   "help.axesHead": "Achsen und Beispielwerte",
   "help.idEx": "#sec-d1a95a — findet den Abschnitt über seine ID",
   "help.viewNote": "Gesucht wird immer innerhalb der Ansicht. In «Zur Prüfung» findet man nur, was zur Prüfung liegt — wer überall sucht, wechselt vorher auf «Alle Notizen».",
-  "help.listNote": "Nach Enter zeigt die Liste zwei Blöcke. Die Wortsuche findet Abschnitte mit den Suchwörtern, auch in anderen Wortformen («Brandschutzes» findet «Brandschutz»), aber nicht als Teil eines längeren Worts («Brandschutzpläne»). Die Bedeutungssuche findet Abschnitte, die ohne diese Wörter Ähnliches meinen.",
+  "help.listNote": "Nach Enter zeigt die Liste zwei Blöcke. Die Wortsuche findet Abschnitte mit den Suchwörtern, auch in anderen Wortformen («Brandschutzes» findet «Brandschutz») und, ab 5 Buchstaben, als Anfang eines längeren Worts («Absturz» findet «Absturzsicherung»), aber nicht mitten in einem Wort («Sicherung»). Die Bedeutungssuche findet Abschnitte, die ohne diese Wörter Ähnliches meinen.",
   "help.close": "Schliessen",
   "list.empty": "Kein Abschnitt passt. Entferne einen Filter oben oder wechsle die Ansicht.",
   "list.emptyQuar": "Nichts in Quarantäne, das auf diese Eingrenzung passt.",

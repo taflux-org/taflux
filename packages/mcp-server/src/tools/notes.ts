@@ -533,6 +533,63 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
       }
     },
   );
+
+  registerSimilarSections(reg, ctx);
+}
+
+/**
+ * `similar_sections` (ADR 0075): what the editor's panel «Zusammenhang»
+ * lists under «Ähnlich». The hybrid search over the readable bundles,
+ * without reranker, the section itself left out. No delivery line and no
+ * precedence: a person reads the hits, and opens them to see more.
+ */
+function registerSimilarSections(reg: RegisterTool, ctx: ToolContext): void {
+  reg(
+    "similar_sections",
+    {
+      title: "Sections similar to a text",
+      description:
+        "For people in the editor: the sections most similar to `query` " +
+        "(usually the title and text of the section being read), from the " +
+        "bundles the person may read, best first. `except` leaves that " +
+        "section itself out. Without reranker, and not logged as a " +
+        "delivery: nothing goes to a model.",
+      inputSchema: {
+        query: z.string().trim().min(1).max(2000),
+        except: z.object({ file: z.string(), section_id: z.string() }).optional(),
+        limit: z.number().int().positive().max(10).optional(),
+      },
+    },
+    async (args) => {
+      try {
+        const index = await ctx.getIndex();
+        // Resolved from the manifests on every call, as in search_knowledge.
+        const readable = readableBundlesFor(await loadBundleMap(ctx.fs), askerOf(ctx));
+        const limit = args.limit ?? 6;
+        // One more, so leaving the section itself out still gives `limit`.
+        const found = await index.query(args.query, {
+          bundles: readable,
+          mode: "permissive",
+          limit: limit + 1,
+          rerank: false,
+        });
+        const hits = found.hits
+          .filter(
+            (h) =>
+              !args.except ||
+              h.file !== args.except.file ||
+              h.section_id !== args.except.section_id,
+          )
+          .slice(0, limit);
+        const text = hits.length
+          ? hits.map((h) => `- ${h.file}#${h.section_id} — ${h.title}`).join("\n")
+          : "No similar section.";
+        return ok(text, { hits });
+      } catch (err) {
+        return fail(err);
+      }
+    },
+  );
 }
 
 /**
