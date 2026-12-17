@@ -421,6 +421,7 @@ function LinkBar(props: {
     setValue(props.href);
   }, [props.href]);
   return (
+    // biome-ignore lint/a11y/useSemanticElements: a named group of related content, not of form fields; a fieldset would add the browser's form frame and says nothing more to a screen reader.
     <div className="md-link" role="group" aria-label={t("md.link")}>
       <span className="md-link-label">{t("md.link")}</span>
       {editing ? (
@@ -435,6 +436,7 @@ function LinkBar(props: {
           <input
             aria-label={t("md.linkTarget")}
             value={value}
+            // biome-ignore lint/a11y/noAutofocus: the field appears on the person's click on the link; the focus belongs in it.
             autoFocus
             onChange={(e) => setValue(e.target.value)}
             onKeyDown={(e) => {

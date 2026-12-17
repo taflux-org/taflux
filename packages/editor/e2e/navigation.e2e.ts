@@ -1172,9 +1172,11 @@ test("reading: a note opens with nothing in work; the pen takes a section, «Clo
   await take(page, "sec-a00004");
   const c = card(page, "sec-a00004");
   // Where it sits, above its heading: note › parent ›
-  await expect(c.getByLabel("Place in the note")).toHaveText(
+  // Shown without its name; a screen reader reads the name first.
+  await expect(c.locator(".crumbs .crumbs-path")).toHaveText(
     "Spesenreglement › Bahnfahrten ›",
   );
+  await expect(c.locator(".crumbs .sr-only")).toHaveText("Place in the note");
   await c.getByRole("button", { name: "Close" }).click();
   await expect(page.locator(".nsec.focus")).toHaveCount(0);
   // Taking a section adds no step for Back, and nor does giving it back.

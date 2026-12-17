@@ -354,8 +354,13 @@ export function SettingsModal(props: SettingsModalProps): JSX.Element {
                   >
                     {t(`set.${i.id}` as Key)}
                     {i.id === "operational_notices" && openOperationalNotices !== undefined && openOperationalNotices > 0 && (
-                      <span className="opnotice-count" aria-label={t("ops.openCount", { count: openOperationalNotices })}>
-                        {openOperationalNotices}
+                      <span className="opnotice-count">
+                        {/* The digit is seen, the sentence is read: an
+                            `aria-label` on a span is not read out. */}
+                        <span aria-hidden="true">{openOperationalNotices}</span>
+                        <span className="sr-only">
+                          {t("ops.openCount", { count: openOperationalNotices })}
+                        </span>
                       </span>
                     )}
                   </button>
@@ -521,7 +526,7 @@ export function SettingsModal(props: SettingsModalProps): JSX.Element {
             {/* Fixed at the bottom of the right part, it does not scroll
                 with a long form: saving is never at the end of the page. */}
             {dirty && !leaving && (
-              <div className="msave-bar" role="region" aria-label={t("set.unsaved")}>
+              <section className="msave-bar" aria-label={t("set.unsaved")}>
                 <span className="hint">{t("set.unsaved")}</span>
                 <button
                   type="button"
@@ -539,7 +544,7 @@ export function SettingsModal(props: SettingsModalProps): JSX.Element {
                 >
                   {t("set.save")}
                 </button>
-              </div>
+              </section>
             )}
             {leaving && (
               <div className="msave-bar" role="alertdialog" aria-label={t("set.discardAsk")}>
@@ -568,6 +573,7 @@ export function SettingsModal(props: SettingsModalProps): JSX.Element {
                 <button
                   type="button"
                   className="btn btn-primary"
+                  // biome-ignore lint/a11y/noAutofocus: the question appears when the person leaves with unsaved changes; Enter is meant to save and go on.
                   autoFocus
                   disabled={saving}
                   onClick={() => void saveAndGo(leaving.to)}
@@ -922,6 +928,7 @@ function BundleList(props: {
       </ul>
       {adding ? (
         <select
+          // biome-ignore lint/a11y/noAutofocus: the choice appears on the person's click on «add»; the focus belongs in it.
           autoFocus
           aria-label={t("es.listAdd", { list: props.title })}
           value=""

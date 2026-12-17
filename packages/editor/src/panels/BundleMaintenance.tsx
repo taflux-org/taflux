@@ -55,6 +55,7 @@ export function BundleMaintenance(props: {
   };
 
   return (
+    // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread.
     <div className="dialog bundle-maintenance" aria-labelledby={titleId} {...panel}>
       <div className="dialog-title" id={titleId}>
         {t("bm.title", { path: props.path || t("bt.root") })}

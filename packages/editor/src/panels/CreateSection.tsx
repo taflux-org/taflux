@@ -249,6 +249,7 @@ export function CreateSection(props: {
 
   if (step === "form") {
     return (
+      // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread.
       <div className="create-section" aria-labelledby={headId} {...formPanel}>
         <div className="eyebrow cs-head" id={headId}>
           {placement === "child" && anchor ? t("new.headChild") : t("new.head")}
@@ -335,7 +336,8 @@ export function CreateSection(props: {
   }
 
   return (
-    <div className="create-section cs-draft" aria-labelledby={headId}>
+    // biome-ignore lint/a11y/useSemanticElements: a named group of related content, not of form fields; a fieldset would add the browser's form frame and says nothing more to a screen reader.
+    <div className="create-section cs-draft" role="group" aria-labelledby={headId}>
       <div className="eyebrow cs-head" id={headId}>
         {t("new.draftHead")}
       </div>
@@ -426,6 +428,7 @@ function VocabularyDialog(props: {
   // A decision about vocabulary: focus starts on Cancel, the safe choice.
   const panel = useInlinePanel({ open: true, onClose: props.onCancel });
   return (
+    // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread.
     <div className="vocab-dialog" aria-labelledby={titleId} {...panel}>
       <div className="eyebrow" id={titleId}>
         {t("voc.notIn", { term: proposal.written })}

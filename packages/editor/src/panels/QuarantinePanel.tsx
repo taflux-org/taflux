@@ -217,6 +217,7 @@ export function QuarantineDetail(props: QuarantineDetailProps): JSX.Element {
               </>
             )}
             {confirmingDiscard ? (
+              // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread.
               <span
                 className="inline-confirm"
                 aria-label={t("quar.discardAsk")}

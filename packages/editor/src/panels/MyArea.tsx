@@ -42,6 +42,7 @@ export function MyAreaCreate(props: {
   };
 
   return (
+    // biome-ignore lint/a11y/useSemanticElements: a named group of related content, not of form fields; a fieldset would add the browser's form frame and says nothing more to a screen reader.
     <div className="my-area-create" role="group" aria-label={t("area.title")}>
       <b>{t("area.title")}</b>
       <p>{t("area.lead")}</p>

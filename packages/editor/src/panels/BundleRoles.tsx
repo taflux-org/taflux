@@ -219,6 +219,7 @@ export function BundleRoles(props: {
         </tbody>
       </table>
       {admin && editing !== null && (
+        // biome-ignore lint/a11y/useSemanticElements: a named group of related content, not of form fields; a fieldset would add the browser's form frame and says nothing more to a screen reader.
         <div
           className="dialog roles-edit"
           role="group"

@@ -149,8 +149,11 @@ describe("reading a note", () => {
     await waitFor(() =>
       expect(card("sec-aa0003").className).toContain("focus"),
     );
-    const trail = screen.getByLabelText("Place in the note");
-    expect(trail.textContent).toBe("Spesen › Reisen ›");
+    // Read as «Place in the note Spesen › Reisen ›», seen without the
+    // name: an `aria-label` on the div was not read out.
+    const trail = card("sec-aa0003").querySelector<HTMLElement>(".crumbs")!;
+    expect(within(trail).getByText("Place in the note").className).toBe("sr-only");
+    expect(trail.querySelector(".crumbs-path")!.textContent).toBe("Spesen › Reisen ›");
   });
 
   it("«Close» gives it back to reading", async () => {

@@ -129,7 +129,12 @@ describe("the number of open notices in the settings", () => {
 
   it("shows an admin how many are open beside «Operational notices»", async () => {
     settings(true, 2);
-    await waitFor(() => expect(screen.getByLabelText("2 open operational notices")).toBeTruthy());
+    // A screen reader reads the sentence, the eye sees the digit: an
+    // `aria-label` on the span was not read out.
+    const said = await screen.findByText("2 open operational notices");
+    expect(said.className).toBe("sr-only");
+    const digit = said.parentElement?.querySelector('[aria-hidden="true"]');
+    expect(digit?.textContent).toBe("2");
   });
 
   it("asks nothing and shows no number for someone who is no admin", async () => {
@@ -137,6 +142,7 @@ describe("the number of open notices in the settings", () => {
     await waitFor(() => expect(made.calls.some((c) => c.name === "list_bundles")).toBe(true));
     await new Promise((r) => setTimeout(r, 50));
     expect(made.calls.some((c) => c.name === "list_operational_notices")).toBe(false);
-    expect(screen.queryByLabelText("2 open operational notices")).toBeNull();
+    expect(screen.queryByText("2 open operational notices")).toBeNull();
+    expect(document.querySelector(".opnotice-count")).toBeNull();
   });
 });

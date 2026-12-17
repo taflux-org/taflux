@@ -1861,13 +1861,21 @@ function Shell(props: {
         className={`iconbtn${settings ? " on" : ""}`}
         title={t("app.settings")}
         aria-label={t("app.settings")}
+        // The button's name replaces its content for a screen reader, so the
+        // count is read as its description; without, it is not read at all.
+        {...(openOperationalNotices !== undefined && openOperationalNotices > 0
+          ? { "aria-describedby": "app-opnotice-count" }
+          : {})}
         onClick={() => setSettings("bundles")}
       >
         <Icon name="gear" />
         {/* Open operational notices, admins only (ADR 0065). */}
         {openOperationalNotices !== undefined && openOperationalNotices > 0 && (
-          <span className="opnotice-count" aria-label={t("ops.openCount", { count: openOperationalNotices })}>
-            {openOperationalNotices}
+          <span className="opnotice-count">
+            <span aria-hidden="true">{openOperationalNotices}</span>
+            <span className="sr-only" id="app-opnotice-count">
+              {t("ops.openCount", { count: openOperationalNotices })}
+            </span>
           </span>
         )}
       </button>
@@ -1980,6 +1988,7 @@ function Shell(props: {
             <div className="homebrand">
               taflux<i>.</i>
             </div>
+            {/* biome-ignore lint/a11y/useSemanticElements: a named group of related content, not of form fields; a fieldset would add the browser's form frame and says nothing more to a screen reader. */}
             <div className="ctxpick" role="group" aria-label={t("home.lead")}>
               {ctxButtons.map(({ c, n }) => (
                 <button

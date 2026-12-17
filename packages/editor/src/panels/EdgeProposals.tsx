@@ -117,6 +117,7 @@ export function EdgeProposals(props: {
 
   return (
     <ActionModal open={props.open} onClose={props.onClose} labelledBy={titleId} wide>
+      {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread. */}
       <div className="dialog edge-proposals" aria-labelledby={titleId} {...panel}>
         <div className="dialog-title" id={titleId}>
           {t("ep.title")}

@@ -353,6 +353,7 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
           first. */}
       <div className="vocab-add">
         {adding ? (
+          // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread.
           <div className="dialog" aria-label={t("vp.addLabel")} {...addPanel}>
             <div className="dialog-title">
               {t("vp.createA", { kind: kindLabel(kind) })}
@@ -544,6 +545,7 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
       ))}
 
       {sites && (
+        // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread.
         <div className="dialog" aria-label={t("vp.sitesLabel")} {...sitesPanel}>
           <div className="dialog-title">
             {t("vp.sitesTitle", {
@@ -565,6 +567,7 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
       )}
 
       {describing && (
+        // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread.
         <div
           className="dialog"
           aria-label={t("vp.describeLabel")}
@@ -602,6 +605,7 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
       )}
 
       {renaming && (
+        // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread.
         <div
           className="dialog"
           aria-label={t("vp.renameLabel")}
@@ -672,6 +676,7 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
       )}
 
       {mergeFrom && (
+        // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread.
         <div className="dialog" aria-label={t("vp.mergeLabel")} {...mergePanel}>
           <div className="dialog-title">
             {t("vp.mergeTitle", { term: mergeFrom.term })}

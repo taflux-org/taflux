@@ -340,14 +340,14 @@ export function AxesPanel(props: AxesPanelProps): JSX.Element {
           (ADR 0049, point 2; BundleRoles.tsx). */}
 
       <div className="axis axis-trust">
-        <label>{axisLabel("reviewed")}</label>
+        <span className="axis-label">{axisLabel("reviewed")}</span>
         <span className={`trust-chip trust-${props.derived.trust}`}>
           {valueLabel("reviewed", props.derived.trust)}
         </span>
       </div>
 
       <div className="axis axis-last">
-        <label>{axisLabel("lastReviewed")}</label>
+        <span className="axis-label">{axisLabel("lastReviewed")}</span>
         <span className="trust-chip">
           {formatDate(props.derived.last_reviewed)}
         </span>

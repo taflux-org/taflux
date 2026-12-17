@@ -49,6 +49,7 @@ export function CurateTermConfirm(props: CurateTermConfirmProps): JSX.Element {
   const similar = props.similar ?? [];
 
   return (
+    // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread.
     <div
       className="dialog curate-confirm"
       aria-label={t("ax.unknownLabel")}

@@ -126,6 +126,7 @@ export function ExceptionRequests(props: {
 
   return (
     <ActionModal open={props.open} onClose={props.onClose} labelledBy={titleId} wide>
+      {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread. */}
       <div className="dialog exception-requests" aria-labelledby={titleId} {...panel}>
         <div className="dialog-title" id={titleId}>
           {t("exr.title")}
@@ -170,6 +171,7 @@ export function ExceptionRequests(props: {
                     </div>
                   )}
                   {rejecting === key ? (
+                    // biome-ignore lint/a11y/useSemanticElements: a named group of related content, not of form fields; a fieldset would add the browser's form frame and says nothing more to a screen reader.
                     <div className="exr-reject" role="group">
                       <label htmlFor={reasonId}>{t("exr.reason")}</label>
                       <NoteInput

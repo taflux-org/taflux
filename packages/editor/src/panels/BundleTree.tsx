@@ -518,7 +518,10 @@ export function BundleTree(props: BundleTreeProps): JSX.Element {
         />
       )}
 
-      <div className="ft-tree" role="tree" aria-label={t("bt.bundles")}>
+      {/* No ARIA tree: a tree promises moving by the arrow keys, and here
+          Tab goes from button to button. The chevron's own name says
+          whether a folder opens or closes. */}
+      <div className="ft-tree">
         {rows.map((n) => {
           const isOpen = filter.trim() !== "" || open.has(n.path);
           const b = n.kind === "bundle" ? (n.bundle as BundleNode) : undefined;
@@ -527,12 +530,9 @@ export function BundleTree(props: BundleTreeProps): JSX.Element {
           const page = pages.get(n.path) ?? 1;
           const owner = bundleOfNode(n);
           return (
-            <div key={n.path || "(root)"} role="none">
+            <div key={n.path || "(root)"}>
               <div
                 className={`ft-row ns-row${n.kind === "bundle" ? "" : " plain"}`}
-                role="treeitem"
-                aria-level={n.depth + 1}
-                aria-expanded={isOpen}
                 title={n.path || t("bt.root")}
                 style={{ paddingLeft: `${4 + n.depth * 16}px` }}
               >
@@ -578,13 +578,11 @@ export function BundleTree(props: BundleTreeProps): JSX.Element {
                 )}
               </div>
               {noteRows && (
-                <div role="group">
+                <div>
                   {noteRows.slice(0, page * PAGE).map((x) => (
                     <div
                       key={x.file}
                       className="ft-note"
-                      role="treeitem"
-                      aria-level={n.depth + 2}
                       style={{ paddingLeft: `${24 + (n.depth + 1) * 16}px` }}
                     >
                       {owner && mayChange(n) && !owner.general_inbox && (
@@ -621,7 +619,7 @@ export function BundleTree(props: BundleTreeProps): JSX.Element {
       )}
 
       {selection && selected > 0 && (
-        <div className="ft-selection" role="region" aria-label={t("ft.selectionLabel")}>
+        <section className="ft-selection" aria-label={t("ft.selectionLabel")}>
           <span>
             {selection.all
               ? t("ft.selectedAll", { count: selected, folder: selection.all })
@@ -644,7 +642,7 @@ export function BundleTree(props: BundleTreeProps): JSX.Element {
           <button type="button" className="btn" onClick={() => setSelection(null)}>
             {t("ft.clearSelection")}
           </button>
-        </div>
+        </section>
       )}
     </div>
   );
@@ -732,6 +730,7 @@ function SubfolderForm(props: {
   };
 
   return (
+    // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread.
     <div className="dialog" aria-labelledby={titleId} {...panel}>
       <div className="dialog-title" id={titleId}>
         {t("ft.subfolderIn", { folder: props.node.name || props.node.path })}
@@ -829,6 +828,7 @@ function RenameFolderForm(props: {
   const parent = dirOf(props.node.path);
   const next = parent ? `${parent}/${name.trim()}` : name.trim();
   return (
+    // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread.
     <div className="dialog" aria-labelledby={titleId} {...panel}>
       <div className="dialog-title" id={titleId}>
         {t("ft.renameTitle", { folder: props.node.name })}
@@ -882,6 +882,7 @@ function TargetForm(props: {
   const target =
     chosen === null ? null : fresh.trim() ? (chosen ? `${chosen}/${fresh.trim()}` : fresh.trim()) : chosen;
   return (
+    // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread.
     <div className="dialog" aria-labelledby={titleId} {...panel}>
       <div className="dialog-title" id={titleId}>
         {props.title}
@@ -1003,6 +1004,7 @@ function MovePreview(props: {
 
   const targets = [...new Set(moves.map((m) => dirOf(m.to)))];
   return (
+    // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread.
     <div className="dialog" aria-labelledby={titleId} {...panel} data-testid="move-preview">
       <div className="dialog-title" id={titleId}>
         {props.title}
@@ -1097,6 +1099,7 @@ function RenameBundleForm(props: {
     }
   };
   return (
+    // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread.
     <div className="dialog" aria-labelledby={titleId} {...panel}>
       <div className="dialog-title" id={titleId}>
         {t("ft.renameBundleTitle", { folder: props.node.path })}
@@ -1176,6 +1179,7 @@ function DeleteBundleForm(props: {
     }
   };
   return (
+    // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread.
     <div className="dialog" aria-label={t("ft.deleteAsk", { folder: props.node.path })} {...panel}>
       <div className="dialog-title">{t("ft.deleteAsk", { folder: props.node.path })}</div>
       {refusal && (
@@ -1361,6 +1365,7 @@ function NewBundleDialog(props: {
   const panel = useInlinePanel({ open: true, onClose: props.onClose });
 
   return (
+    // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread.
     <div className="dialog" aria-labelledby={titleId} {...panel}>
       <div className="dialog-title" id={titleId}>
         {props.parent

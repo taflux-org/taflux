@@ -634,6 +634,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
                     aria-label={t("search.listLabel")}
                   >
                     {suggestions.length > 0 && (
+                      // biome-ignore lint/a11y/useSemanticElements: a named group of related content, not of form fields; a fieldset would add the browser's form frame and says nothing more to a screen reader.
                       <div role="group" aria-labelledby={sugHeadId}>
                         <div className="sugsec" id={sugHeadId}>
                           {t("sug.filters")}
@@ -679,6 +680,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
                       </div>
                     )}
                     {results.length > 0 && (
+                      // biome-ignore lint/a11y/useSemanticElements: a named group of related content, not of form fields; a fieldset would add the browser's form frame and says nothing more to a screen reader.
                       <div role="group" aria-labelledby={resHeadId}>
                         <div className="sugsec" id={resHeadId}>
                           {t("sug.best")} — {ctxLabel}
@@ -752,6 +754,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
                   className="cmdlist"
                 >
                   {navItems.some((it) => it.kind === "view") && (
+                    // biome-ignore lint/a11y/useSemanticElements: a named group of related content, not of form fields; a fieldset would add the browser's form frame and says nothing more to a screen reader.
                     <div role="group" aria-labelledby={viewHeadId}>
                       <div className="psec" id={viewHeadId}>
                         {t("panel.views")}
@@ -789,6 +792,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
                     navItems.some(
                       (it) => it.kind === "action" && it.a.group === group,
                     ) ? (
+                      // biome-ignore lint/a11y/useSemanticElements: a named group of related content, not of form fields; a fieldset would add the browser's form frame and says nothing more to a screen reader.
                       <div
                         key={group}
                         role="group"
@@ -895,12 +899,14 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
               <p className="hintline first">{t("panel.cmdHint")}</p>
               {/* One list for the arrow keys: recent searches (empty field
                   only), then what is in this view. */}
+              {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: the name is set only together with the role `listbox` (both follow `browseItems`); Biome cannot follow the condition. */}
               <div
                 role={browseItems.length > 0 ? "listbox" : undefined}
                 id={browseItems.length > 0 ? listId : undefined}
-                aria-label={t("search.listLabel")}
+                aria-label={browseItems.length > 0 ? t("search.listLabel") : undefined}
               >
                 {recentItems.length > 0 && (
+                  // biome-ignore lint/a11y/useSemanticElements: a named group of related content, not of form fields; a fieldset would add the browser's form frame and says nothing more to a screen reader.
                   <div role="group" aria-labelledby={recentHeadId}>
                     <div className="psec" id={recentHeadId}>
                       {t("panel.recent")}
@@ -923,6 +929,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
                     )}
                   </div>
                 )}
+                {/* biome-ignore lint/a11y/useSemanticElements: a named group of related content, not of form fields; a fieldset would add the browser's form frame and says nothing more to a screen reader. */}
                 <div role="group" aria-labelledby={resHeadId}>
                   <div className="psec" id={resHeadId}>
                     {props.preview.length > MAX_PREVIEW_ITEMS
