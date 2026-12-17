@@ -50,11 +50,13 @@ export function FolderPicker(props: FolderPickerProps): JSX.Element {
   const { t } = useI18n();
   const wrap = useRef<HTMLDivElement | null>(null);
   const field = useRef<HTMLInputElement | null>(null);
+  const { rows, pickable } = props;
   const text = props.value.trim();
-  const chosen = props.rows.find((r) => r.path === text);
+  // Chosen is only a folder that may be chosen: the path of a row that only
+  // holds others («bundles») is a search like any other text.
+  const chosen = rows.find((r) => r.path === text && (!pickable || pickable(r)));
   const treeMode = text === "" || chosen !== undefined;
 
-  const { rows, pickable } = props;
   const filter = useCallback(
     (items: readonly FolderRow[], typed: string) => {
       const offered = pickable ? items.filter(pickable) : items;
