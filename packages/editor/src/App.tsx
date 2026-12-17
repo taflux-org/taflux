@@ -1542,7 +1542,6 @@ function Shell(props: {
       preview={preview}
       onPick={pick}
       folders={folders}
-      totalNotes={overview?.notes ?? 0}
       kinds={kinds}
       recent={recent}
     />

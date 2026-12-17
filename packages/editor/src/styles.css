@@ -515,6 +515,71 @@ code {
   font-size: 11.5px;
   color: var(--ink-mute);
 }
+/* The folder tree (FolderTreeView.tsx, Ark tree view). Rows look like
+   «all folders» above them; Ark sets --depth (1 at the top) on each row or
+   branch, and data-selected / data-state on the rows. */
+.ftv-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 7px 3px calc((var(--depth, 1) - 1) * 14px + 2px);
+  border-radius: 7px;
+  font-size: 13px;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.ftv-row:hover {
+  background: #f0ece0;
+}
+.ftv-row[data-selected] {
+  color: var(--ink);
+  font-weight: 500;
+  background: #ece8db;
+}
+/* The folder of the row marked in the list beside the tree. */
+.ftv-row.shown {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.ftv-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.ftv-chevron {
+  display: inline-flex;
+  flex: none;
+  width: 14px;
+  justify-content: center;
+  color: var(--ink-mute);
+  transition: transform 0.12s;
+}
+.ftv-chevron[data-state="open"] {
+  transform: rotate(90deg);
+}
+.ftv-text {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1;
+  min-width: 0;
+}
+.ftv-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ftv-meta {
+  margin-left: auto;
+}
+.ftv-meta .n {
+  font-size: 11.5px;
+  color: var(--ink-mute);
+}
+/* «x more folders — keep typing» under the hits for `ordner:`. */
+.sugmore {
+  padding: 4px 10px 6px;
+  font-size: 12px;
+  color: var(--ink-mute);
+}
 .recent,
 .prev {
   display: block;

@@ -1,6 +1,6 @@
 import { Popover } from "@ark-ui/react/popover";
 import { type JSX, type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
-import type { FolderRow } from "../lib/folder-tree.js";
+import { FOLDER_HITS_SHOWN, type FolderRow, rankFolderPaths } from "../lib/folder-tree.js";
 import { useI18n } from "../lib/i18n.js";
 import { Icon } from "../lib/icons.js";
 import {
@@ -16,7 +16,7 @@ import {
   setFilter,
 } from "../lib/query.js";
 import { CATEGORIES, defaultCutoff } from "../lib/review.js";
-import { FolderMark } from "../lib/ui/FolderMark.js";
+import { FolderTreeView } from "../lib/ui/FolderTreeView.js";
 
 /**
  * The search field and its panel.
@@ -54,7 +54,6 @@ export interface SearchFieldProps {
   preview: PreviewItem[];
   onPick: (key: string) => void;
   folders: FolderRow[];
-  totalNotes: number;
   kinds: string[];
   recent: string[];
   /**
@@ -113,8 +112,6 @@ export interface ViewChoice {
 }
 
 const MAX_SUGGESTIONS = 8;
-/** Beside the folder tree fewer suggestions suffice; the tree shows all. */
-const MAX_FOLDER_SUGGESTIONS = 5;
 const MAX_PREVIEW_ITEMS = 5;
 
 /** Filter keys offered in a view. Quarantined sections have no state yet. */
@@ -252,8 +249,9 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
   const folderMode = tokenKey === "folder";
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: `props.kinds` and `props.folders` stand for `valuesOf`, which is a new function on every render.
-  const suggestions = useMemo((): Suggestion[] => {
-    if (!suggesting) return [];
+  const { list: suggestions, moreFolders } = useMemo((): { list: Suggestion[]; moreFolders: number } => {
+    if (!suggesting) return { list: [], moreFolders: 0 };
+    let moreFolders = 0;
     const out: Suggestion[] = [];
     const keys = keysFor(ctx);
     const colon = token.indexOf(":");
@@ -261,7 +259,13 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
       // `key:frag` → values of that key.
       const k = normalizeKey(token.slice(0, colon)) as FilterKey;
       const frag = token.slice(colon + 1).toLowerCase();
-      if (keys.includes(k)) {
+      if (keys.includes(k) && k === "folder") {
+        // Every word anywhere in the path, a word at the start of a folder
+        // name first, at most 25 (docs/entwurf/ordnerbaum.md#tfx-6c6ead7).
+        const ranked = rankFolderPaths(valuesOf(k), frag, (v) => valueLabel(k, v));
+        for (const h of ranked.hits) out.push({ type: "pair", key: k, val: h.item, frag });
+        moreFolders = ranked.more;
+      } else if (keys.includes(k)) {
         for (const v of valuesOf(k)) {
           const matches = valueLabel(k, v).toLowerCase().includes(frag) || v.toLowerCase().includes(frag);
           if (matches) out.push({ type: "pair", key: k, val: v, frag });
@@ -284,7 +288,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
         }
       }
     }
-    return out.slice(0, folderMode ? MAX_FOLDER_SUGGESTIONS : MAX_SUGGESTIONS);
+    return { list: out.slice(0, folderMode ? FOLDER_HITS_SHOWN : MAX_SUGGESTIONS), moreFolders };
   }, [token, suggesting, folderMode, ctx, props.kinds, props.folders, keyLabel, valueLabel]);
 
   const words = q.split(/\s+/).filter((w) => w && !w.includes(":") && w !== "?");
@@ -347,6 +351,17 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
    * one sees what Enter does. With the mouse on a row, Enter runs nothing.
    */
   const marked = cur >= 0 ? cur : command && hov < 0 && navItems.length ? 0 : -1;
+  /**
+   * The folder of the row marked in the list: the tree beside it opens its
+   * way and marks it, so the flat list of hits shows where each lies in the
+   * whole (docs/entwurf/ordnerbaum.md#tfx-104a988). Chosen only by Enter or
+   * a click, as before.
+   */
+  const markedItem = marked >= 0 ? navItems[marked] : undefined;
+  const shownFolder =
+    markedItem?.kind === "sug" && markedItem.s.key === "folder" && markedItem.s.type === "pair"
+      ? markedItem.s.val
+      : undefined;
 
   // ARIA combobox (phase 4): the input announces the suggestion list and the
   // highlighted entry. Only attributes; the keyboard logic above is unchanged
@@ -631,6 +646,9 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
                             </button>
                           ),
                         )}
+                        {moreFolders > 0 && (
+                          <div className="sugmore">{t("sug.moreFolders", { count: moreFolders })}</div>
+                        )}
                       </div>
                     )}
                     {results.length > 0 && (
@@ -672,9 +690,9 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
                   <div className="psec">{t("panel.folders")}</div>
                   <FolderTree
                     folders={props.folders}
-                    total={props.totalNotes}
                     folder={folder}
                     setFolder={(f) => updateFilter("folder", f)}
+                    reveal={shownFolder}
                   />
                 </div>
               )}
@@ -782,12 +800,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
                 {props.mode === "simple" && ctx !== "quarantine" && (
                   <div>
                     <div className="psec">{t("panel.folders")}</div>
-                    <FolderTree
-                      folders={props.folders}
-                      total={props.totalNotes}
-                      folder={folder}
-                      setFolder={(f) => updateFilter("folder", f)}
-                    />
+                    <FolderTree folders={props.folders} folder={folder} setFolder={(f) => updateFilter("folder", f)} />
                     <p className="hintline">{t("panel.folderHint")}</p>
                   </div>
                 )}
@@ -1002,35 +1015,41 @@ function mark(text: string, frag: string): ReactNode {
   );
 }
 
-/** The folder tree, used in the picker panel and beside `ordner:` suggestions. */
+/**
+ * The folder tree, used in the picker panel and beside `ordner:`
+ * suggestions: «all folders», then the tree (FolderTreeView). Every count,
+ * «all folders» too, holds the readable notes below, an inbox's left out
+ * (docs/entwurf/ordnerbaum.md#tfx-5d6dabb).
+ */
 export function FolderTree(props: {
   folders: FolderRow[];
-  total: number;
   folder: string;
   setFolder: (f: string) => void;
+  /** A folder to show without choosing it (the row marked in the list). */
+  reveal?: string | undefined;
 }): JSX.Element {
   const { t } = useI18n();
+  const mine = t("ctx.mine");
+  const rows = useMemo(
+    () => props.folders.map((f) => (f.path === MY_AREA ? { ...f, label: mine } : f)),
+    [props.folders, mine],
+  );
+  const total = rows.reduce((sum, r) => (r.depth === 0 ? sum + r.count : sum), 0);
   return (
     <div className="ptree">
       <button type="button" className={`fbtn${props.folder === "" ? " on" : ""}`} onClick={() => props.setFolder("")}>
         <Icon name="folders" size={13} />
         {t("panel.allFolders")}
-        <span className="n">{props.total}</span>
+        <span className="n">{total}</span>
       </button>
-      {props.folders.map((f) => (
-        <button
-          type="button"
-          key={f.path}
-          className={`fbtn${props.folder === f.path ? " on" : ""}`}
-          style={{ paddingLeft: 7 + f.depth * 14 }}
-          title={f.path}
-          onClick={() => props.setFolder(f.path)}
-        >
-          <FolderMark kind={f.kind} size={13} />
-          {f.path === MY_AREA ? t("ctx.mine") : f.path.split("/").pop()}
-          <span className="n">{f.count}</span>
-        </button>
-      ))}
+      <FolderTreeView
+        rows={rows}
+        label={t("panel.folders")}
+        selected={props.folder}
+        onSelect={props.setFolder}
+        {...(props.reveal ? { reveal: props.reveal } : {})}
+        meta={(r) => <span className="n">{r.count}</span>}
+      />
     </div>
   );
 }

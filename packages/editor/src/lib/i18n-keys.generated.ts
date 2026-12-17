@@ -436,6 +436,7 @@ export type Key =
   | "sug.value"
   | "sug.best"
   | "sug.nothing"
+  | "sug.moreFolders"
   | "foot.select"
   | "foot.apply"
   | "foot.cmdk"
@@ -1636,6 +1637,7 @@ export interface ParamMap {
   "panel.inContextN": { n: string | number };
   "panel.inContextFirstN": { n: string | number; total: string | number };
   "sug.nothing": { input: string | number };
+  "sug.moreFolders": { count: number };
   "list.withheld": { count: number };
   "list.loadMore": { count: number };
   "blank.filtered": { view: string | number };
