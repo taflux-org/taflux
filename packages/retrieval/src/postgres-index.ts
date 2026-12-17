@@ -1057,7 +1057,7 @@ export class PostgresVecIndex implements IndexPort {
           edgeOwners,
         ]);
       }
-      if (change.retarget && change.retarget.ids.length) {
+      if (change.retarget?.ids.length) {
         // Also rows of the changed notes themselves: they are written again
         // below with the notes' edges.
         await client.query("DELETE FROM edges WHERE dst_id = ANY($1)", [

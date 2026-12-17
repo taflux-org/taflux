@@ -583,7 +583,7 @@ export function setHeading(
     // title that looks like a marker cannot smuggle in another id.
     const parsed = processor().parse(`# ${title.replace(MARKER_RE, "")}`)
       .children[0];
-    if (!parsed || parsed.type !== "heading" || parsed.children.length === 0) {
+    if (parsed?.type !== "heading" || parsed.children.length === 0) {
       throw new WriteRuleError(
         `set_heading: "${title}" is not a usable title.`,
         {

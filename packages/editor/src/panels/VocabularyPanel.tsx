@@ -553,6 +553,7 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
           </div>
           <div className="meta">{t("vp.sitesFoot")}</div>
           {sites.sites.map((s, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: shown only, never reordered under kept state; the rows hold no state, so the position is their identity.
             <UsageSiteRow key={i} site={s} onOpen={props.onOpenNote} />
           ))}
           <div className="dialog-actions">
@@ -626,6 +627,7 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
                 {t("vp.willRewrite", { count: renamePreview.length })}
               </div>
               {renamePreview.map((s, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: shown only, never reordered under kept state; the rows hold no state, so the position is their identity.
                 <UsageSiteRow key={i} site={s} onOpen={props.onOpenNote} />
               ))}
             </>
@@ -707,6 +709,7 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
                 {t("vp.willRewrite", { count: preview.length })}
               </div>
               {preview.map((s, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: shown only, never reordered under kept state; the rows hold no state, so the position is their identity.
                 <UsageSiteRow key={i} site={s} onOpen={props.onOpenNote} />
               ))}
             </>

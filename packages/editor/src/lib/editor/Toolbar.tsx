@@ -114,7 +114,9 @@ export function Toolbar(props: ToolbarProps): JSX.Element {
     if (e.key === "ArrowLeft") next = (at - 1 + items.length) % items.length;
     if (e.key === "Home") next = 0;
     if (e.key === "End") next = items.length - 1;
-    items.forEach((el, i) => (el.tabIndex = i === next ? 0 : -1));
+    items.forEach((el, i) => {
+      el.tabIndex = i === next ? 0 : -1;
+    });
     items[next]!.focus();
   }
 
@@ -221,7 +223,9 @@ export function Toolbar(props: ToolbarProps): JSX.Element {
         const items = bar.current?.querySelectorAll<HTMLElement>(".tb-btn");
         if (!items) return;
         const current = e.target as HTMLElement;
-        items.forEach((el) => (el.tabIndex = el === current ? 0 : -1));
+        items.forEach((el) => {
+          el.tabIndex = el === current ? 0 : -1;
+        });
       }}
     >
       <span className="tb-group">

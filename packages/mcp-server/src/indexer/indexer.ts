@@ -738,7 +738,9 @@ export class Indexer {
     // (ADR 0059), then the edges resolved again.
     if (locate.prepare) {
       await locate.prepare(refsOf.flat());
-      notes.forEach((n, i) => (n.edges = resolveEdges(refsOf[i]!, locate)));
+      notes.forEach((n, i) => {
+        n.edges = resolveEdges(refsOf[i]!, locate);
+      });
     }
 
     // A filtering space (Absicherung 1, Entscheid 22; entwurf §2.11):
@@ -976,7 +978,9 @@ export class Indexer {
             if (key) computed.push({ ...key, edges: r.refs });
           }
           await locate.prepare(refsOf.flat());
-          notes.forEach((n, k) => (n.edges = resolveEdges(refsOf[k]!, locate)));
+          notes.forEach((n, k) => {
+            n.edges = resolveEdges(refsOf[k]!, locate);
+          });
           // Counted before Absicherung 1 takes rows out: the counter admits
           // on its own, as `termUsageFor`.
           for (const n of notes) x.counter?.add(n, texts.get(n.file)!, 1);
@@ -2124,7 +2128,9 @@ export class Indexer {
         }
         if (locate.prepare) {
           await locate.prepare(refsOf.flat());
-          notes.forEach((n, i) => (n.edges = resolveEdges(refsOf[i]!, locate)));
+          notes.forEach((n, i) => {
+            n.edges = resolveEdges(refsOf[i]!, locate);
+          });
         }
         if (guardFilters(space)) {
           for (const n of notes) n.entries = n.entries.filter((e) => cloudRowRefusal(space, e) === null);

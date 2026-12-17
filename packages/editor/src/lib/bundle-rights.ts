@@ -255,7 +255,7 @@ export function useMyAreaRow(
     let cancelled = false;
     void load(adapter).then((l) => {
       if (cancelled) return;
-      if (!l || !l.signedIn) return setArea(undefined);
+      if (!l?.signedIn) return setArea(undefined);
       const row = l.rows.find((r) => r.my_area === true);
       setArea(row ? { path: row.path, entry: row.readers?.[0] ?? "" } : null);
     });

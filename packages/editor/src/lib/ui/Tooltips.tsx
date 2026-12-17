@@ -51,7 +51,7 @@ export function TooltipLayer(): JSX.Element | null {
     const over = (e: PointerEvent): void => {
       const el =
         (e.target as Element | null)?.closest?.("[data-tip], [title]") ?? null;
-      if (el && el.hasAttribute("title") && !(el instanceof SVGElement)) {
+      if (el?.hasAttribute("title") && !(el instanceof SVGElement)) {
         adopt(el);
       }
       if (el === current) return;

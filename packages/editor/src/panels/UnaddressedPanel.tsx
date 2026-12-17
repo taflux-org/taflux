@@ -59,6 +59,7 @@ export function UnaddressedPanel(props: UnaddressedPanelProps): JSX.Element {
     <div className="unaddressed">
       <div className="banner q">{t("un.banner")}</div>
       {props.sections.map((s, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: shown only, never reordered under kept state; the rows hold no state, so the position is their identity.
         <div key={`${i}-${s.title}`} className="unaddressed-section">
           <div className="unaddressed-title">{s.title}</div>
           {/* One text node, never rendered. */}

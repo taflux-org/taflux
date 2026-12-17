@@ -367,7 +367,7 @@ async function mergeTerms(
   fs: FileSystemPort,
   git: GitPort,
   author: GitAuthor,
-  index: IndexPort | undefined,
+  _index: IndexPort | undefined,
   actor: Actor,
   args: {
     kind: VocabularyKind;

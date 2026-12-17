@@ -76,7 +76,9 @@ function apply(state: EditorState, command: Command): EditorState {
 function outline(node: PMNode): unknown {
   if (node.isText) return node.text;
   const kids: unknown[] = [];
-  node.forEach((c) => kids.push(outline(c)));
+  node.forEach((c) => {
+    kids.push(outline(c));
+  });
   const attrs =
     node.type.name === "list_item" && node.attrs.checked !== null
       ? `[${node.attrs.checked ? "x" : " "}]`

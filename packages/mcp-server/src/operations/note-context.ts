@@ -130,7 +130,7 @@ export async function committedPerDirectory(
 ): Promise<true | undefined> {
   try {
     const lists = await deps.directory?.lists?.();
-    if (!lists || !lists.head || lists.marker !== lists.head) return undefined;
+    if (!lists?.head || lists.marker !== lists.head) return undefined;
     const bundleMap = await loadBundleMap(deps.fs);
     const readable = [...readableBundlesFor(bundleMap, deps.who).ids, ""];
     const blob = await lists.store.blobOf(file, readable);
@@ -210,11 +210,21 @@ export async function noteContextOp(
   const mentions: Record<string, MentionBrief[]> = {};
   const addEdge = (id: string, b: EdgeBrief): void => {
     if (!own.has(id)) return;
-    (edges[id] ??= []).push(b);
+    let list = edges[id];
+    if (!list) {
+      list = [];
+      edges[id] = list;
+    }
+    list.push(b);
   };
   const addMention = (to: string, b: MentionBrief): void => {
     if (!own.has(to)) return;
-    (mentions[to] ??= []).push(b);
+    let list = mentions[to];
+    if (!list) {
+      list = [];
+      mentions[to] = list;
+    }
+    list.push(b);
   };
   const mentionsOf = (src: { file: string; id: string; title: string; body: string }): void => {
     const seen = new Set<string>();

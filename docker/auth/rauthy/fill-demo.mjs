@@ -57,14 +57,21 @@ export function readPeople(text) {
   let cur = null;
   for (const raw of text.split("\n")) {
     const line = raw.replace(/#.*$/, "").trimEnd();
-    let m;
-    if ((m = /^\s*-\s+id:\s*(\S+)\s*$/.exec(line))) {
-      cur = { id: m[1], name: "", groups: [] };
+    const id = /^\s*-\s+id:\s*(\S+)\s*$/.exec(line);
+    if (id) {
+      cur = { id: id[1], name: "", groups: [] };
       people.push(cur);
-    } else if (cur && (m = /^\s+name:\s*(.+?)\s*$/.exec(line))) {
-      cur.name = m[1];
-    } else if (cur && (m = /^\s+gruppen:\s*\[(.*)\]\s*$/.exec(line))) {
-      cur.groups = m[1]
+      continue;
+    }
+    if (!cur) continue;
+    const name = /^\s+name:\s*(.+?)\s*$/.exec(line);
+    if (name) {
+      cur.name = name[1];
+      continue;
+    }
+    const groups = /^\s+gruppen:\s*\[(.*)\]\s*$/.exec(line);
+    if (groups) {
+      cur.groups = groups[1]
         .split(",")
         .map((g) => g.trim())
         .filter(Boolean);

@@ -543,8 +543,8 @@ describe("get_delivery_status is app-only", () => {
         name: "get_delivery_status",
         arguments: { delivery_id: "dlv-ffffffffffff" },
       })) as { structuredContent?: Record<string, unknown> };
-      expect((res.structuredContent ?? {}).known).toBe(false);
-      expect((res.structuredContent ?? {}).withheld).toBeUndefined();
+      expect(res.structuredContent?.known).toBe(false);
+      expect(res.structuredContent?.withheld).toBeUndefined();
     } finally {
       await human.close();
     }
@@ -723,14 +723,14 @@ describe("the deliveries view — point 8", () => {
         name: "list_deliveries",
         arguments: {},
       })) as { structuredContent?: Record<string, unknown> };
-      const rows = (res.structuredContent ?? {}).deliveries as
+      const rows = res.structuredContent?.deliveries as
         Record<string, unknown>[] | undefined;
       const row = rows?.find((r) => r.delivery_id === id);
       expect(row).toBeDefined();
       expect(row!.space).toBe("cloud");
       expect(row!.withheld).toBe(1);
       expect(row!.query).toBe(SECRET_QUERY);
-      expect((res.structuredContent ?? {}).with_omissions).toBe(1);
+      expect(res.structuredContent?.with_omissions).toBe(1);
     } finally {
       await editor.close();
     }
@@ -791,7 +791,7 @@ describe("the deliveries view — point 8", () => {
         name: "list_deliveries",
         arguments: {},
       })) as { structuredContent?: Record<string, unknown> };
-      const rows = (res.structuredContent ?? {}).deliveries as Record<
+      const rows = res.structuredContent?.deliveries as Record<
         string,
         unknown
       >[];
@@ -842,7 +842,7 @@ describe("the deliveries view — point 8", () => {
         name: "get_delivery_status",
         arguments: { delivery_id: "dlv-ffffffffffff" },
       })) as { structuredContent?: Record<string, unknown> };
-      expect((res.structuredContent ?? {}).known).toBe(false);
+      expect(res.structuredContent?.known).toBe(false);
     } finally {
       await editor.close();
     }

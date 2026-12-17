@@ -380,7 +380,7 @@ export async function listExceptionRequestsOp(
         const far = await resolveRef({ fs, bundles: view.map, index: ctx.index }, ref);
         if (!far.file || !view.mayReadFile(far.file)) continue;
         const t = await sectionAt(fs, far.file, ref.sectionId);
-        if (!t || t.validity !== "current") continue;
+        if (t?.validity !== "current") continue;
         const s = fingerprintIn(doc, note, sec.id)!;
         const status = exceptionStatus(e.approval, { s, t: t.fingerprint }) as Exclude<
           ExceptionStatus,
@@ -579,7 +579,7 @@ export async function holdingExceptions(
         if (!s || !ref) continue;
         const farFile = (await resolveRef({ fs, bundles }, ref)).file ?? (ref.file || undefined);
         const t = farFile ? await sectionAt(fs, farFile, ref.sectionId) : undefined;
-        if (!t || t.validity !== "current") continue;
+        if (t?.validity !== "current") continue;
         if (exceptionHolds(exceptionStatus(e.approval, { s, t: t.fingerprint }))) {
           out.add(`${file}#${state.id}|${e.type}|${e.to}`);
         }

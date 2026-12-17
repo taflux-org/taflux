@@ -111,7 +111,7 @@ describe("full gate (§5)", () => {
 
   it("Pflichtfall 2: rejects a multi-line section entry", () => {
     const multi = src().replace(
-      /    - \{ id: sec-aaaaaa, (.*) \}\n/,
+      / {4}- \{ id: sec-aaaaaa, (.*) \}\n/,
       (_m, rest: string) =>
         "    - id: sec-aaaaaa\n" +
         rest

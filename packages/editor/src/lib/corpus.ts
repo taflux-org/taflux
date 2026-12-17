@@ -802,7 +802,10 @@ export function precedenceBriefs(corpus: Corpus): Map<string, PrecedenceBrief> {
     other: PrecedenceLine["others"][number],
   ): void => {
     let kinds = byId.get(id);
-    if (!kinds) byId.set(id, (kinds = new Map()));
+    if (!kinds) {
+      kinds = new Map();
+      byId.set(id, kinds);
+    }
     const line = kinds.get(kind);
     if (line) line.others.push(other);
     else kinds.set(kind, { kind, others: [other] });

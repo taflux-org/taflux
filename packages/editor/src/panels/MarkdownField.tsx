@@ -415,8 +415,8 @@ export function MarkdownField(props: MarkdownFieldProps): JSX.Element {
           </div>
           <p className="rel-hint">{t("md.headingLead")}</p>
           <ul className="heading-list">
-            {pendingHeadings.map((h, i) => (
-              <li key={`${h.line}-${i}`}>
+            {pendingHeadings.map((h) => (
+              <li key={h.line}>
                 <strong>{h.title}</strong>
                 <span className="meta">
                   {" "}

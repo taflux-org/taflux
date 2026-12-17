@@ -336,7 +336,10 @@ export async function hiddenFromDirectory(
     if (!kind) continue;
     const key = `${r.path}#${r.section_id}`;
     let m = left.get(key);
-    if (!m) left.set(key, (m = new Map()));
+    if (!m) {
+      m = new Map();
+      left.set(key, m);
+    }
     m.set(kind, (m.get(kind) ?? 0) + 1);
   }
   for (const [key, m] of left) {

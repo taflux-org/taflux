@@ -277,7 +277,7 @@ describe("an agent endpoint with sign-in", () => {
     expect((await read()).structuredContent?.error).toBeUndefined();
     // And a person taken off the list is signed out at once.
     await writePeople(
-      PEOPLE.replace(/  - id: anna[\s\S]*?\n(?=  - id: bert)/, ""),
+      PEOPLE.replace(/ {2}- id: anna[\s\S]*?\n(?= {2}- id: bert)/, ""),
     );
     await expect(read()).rejects.toThrow();
     await anna.client.close().catch(() => undefined);

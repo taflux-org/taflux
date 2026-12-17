@@ -47,12 +47,6 @@
         "noLabelWithoutControl": "off", // not yet: 2 places
         "useKeyWithClickEvents": "off" // not yet: 1 place
       },
-      "complexity": {
-        "useOptionalChain": "off", // not yet: 27 places
-        "noAdjacentSpacesInRegex": "off", // not yet: 3 places
-        "useMathMinMax": "off", // not yet: 2 places
-        "noUselessFragments": "off" // not yet: 2 places
-      },
       "correctness": {
         // An error, not Biome's warning, as with ESLint before: an unused
         // name is a leftover or a mistake. Names that start with `_` are
@@ -60,18 +54,13 @@
         "noUnusedVariables": "error",
         // Not yet: 82 places. Adding a dependency changes when an effect
         // runs, so each place is looked at on its own.
-        "useExhaustiveDependencies": "off",
-        "noUnusedFunctionParameters": "off" // not yet: 15 places
+        "useExhaustiveDependencies": "off"
       },
       "style": {
         "noNonNullAssertion": "off" // not yet in src/ (tests: see below)
       },
       "suspicious": {
-        "noExplicitAny": "off", // not yet: places not counted
-        "noAssignInExpressions": "off", // not yet: 13 places
-        "useIterableCallbackReturn": "off", // not yet: 10 places
-        "noArrayIndexKey": "off", // not yet: 12 places
-        "noTemplateCurlyInString": "off" // not yet: 7 places
+        "noExplicitAny": "off" // not yet: places not counted
       }
     }
   },

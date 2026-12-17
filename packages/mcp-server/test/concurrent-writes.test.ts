@@ -313,9 +313,9 @@ describe("concurrent writes through the tools", () => {
 
     expect(res.filter((r) => r.isError)).toEqual([]);
     const inGit = git(`show HEAD:${REISEN}`);
-    ids.forEach((_, i) =>
-      expect(inGit).toContain(`Instanz ${i % 2}, Absatz ${i}.`),
-    );
+    ids.forEach((_, i) => {
+      expect(inGit).toContain(`Instanz ${i % 2}, Absatz ${i}.`);
+    });
     expect(commits() - before).toBe(ids.length);
     expect(dirty()).toEqual([]);
     await a.close();

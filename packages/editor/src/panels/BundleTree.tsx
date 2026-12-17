@@ -1217,6 +1217,7 @@ function TreeWarnings(props: {
       </div>
       <ul>
         {warnings.map((w, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: shown only, never reordered under kept state; the rows hold no state, so the position is their identity.
           <li key={i}>{w}</li>
         ))}
       </ul>

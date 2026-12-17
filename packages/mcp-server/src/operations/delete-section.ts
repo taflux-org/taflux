@@ -69,7 +69,7 @@ export async function deleteSectionOp(
   fs: FileSystemPort,
   git: GitPort,
   author: GitAuthor,
-  index: IndexPort | undefined,
+  _index: IndexPort | undefined,
   args: { file: string; section_id: string },
   actor: Actor = "agent",
 ): Promise<DeleteResult> {

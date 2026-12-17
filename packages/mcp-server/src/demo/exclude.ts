@@ -78,7 +78,9 @@ export function excludeBundles(
     if (step.kind === "note" && inExcluded(step.file)) gone.add(step.key);
     if (step.kind === "import" && inExcluded(step.file)) {
       gone.add(step.key);
-      step.section_keys.forEach((k) => gone.add(k));
+      step.section_keys.forEach((k) => {
+        gone.add(k);
+      });
     }
     if (step.kind === "section" && gone.has(step.note)) gone.add(step.key);
   }
