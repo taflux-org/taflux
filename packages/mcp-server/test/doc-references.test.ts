@@ -1,6 +1,6 @@
-import { describe, it, expect } from "vitest";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
+import { describe, expect, it } from "vitest";
 
 /**
  * References from the code into the documents: a
@@ -53,17 +53,21 @@ for (const d of docs) {
 // documents) is not the repository, and git is not at hand in the Docker
 // build (.dockerignore). A new folder at the top that git holds must be
 // added to TOP_DIRS. Left out as well: the graveyard (kept as it was),
-// the handovers (not published), and files that are not text.
+// the handovers (not published), files that are not text, and the
+// articles of Wikipedia for the demo (docs/graveyard/entwurf/demo-ausbau.md#tfx-18da7e3):
+// they are foreign text, not documents of this project, and chemical
+// notation like «[Al(H2O)6]3+(aq)» reads as a Markdown link.
 const TOP_DIRS = [".github", "docker", "docs", "fixtures", "packages"];
 const SKIP_DIRS = new Set(["node_modules", "dist", ".git", "test-results", "playwright-report"]);
-const SKIP_PATHS = ["docs/graveyard/", "docs/uebergabe/", "docs/example-repo/"];
-const TEXT = /\.(ts|tsx|mjs|cjs|js|json|ya?ml|md|sh|html|css|txt|toml)$|(^|\/)(Dockerfile|\.dockerignore|\.gitignore|\.env\.example)$/;
+const SKIP_PATHS = ["docs/graveyard/", "docs/uebergabe/", "docs/example-repo/", "packages/mcp-server/demo/fachwissen/"];
+const TEXT =
+  /\.(ts|tsx|mjs|cjs|js|json|ya?ml|md|sh|html|css|txt|toml)$|(^|\/)(Dockerfile|\.dockerignore|\.gitignore|\.env\.example)$/;
 function walkAll(dir: string, out: string[] = []): string[] {
   for (const e of readdirSync(dir)) {
     if (SKIP_DIRS.has(e)) continue;
     const p = join(dir, e);
     const rel = relative(ROOT, p);
-    if (SKIP_PATHS.some((s) => rel + "/" === s || rel.startsWith(s))) continue;
+    if (SKIP_PATHS.some((s) => `${rel}/` === s || rel.startsWith(s))) continue;
     const st = statSync(p);
     if (st.isDirectory()) {
       if (dir === ROOT && !TOP_DIRS.includes(e)) continue;
@@ -85,9 +89,9 @@ function scan(check: (line: string, push: (what: string) => void) => void): Find
   for (const f of code) {
     readFileSync(f, "utf8")
       .split("\n")
-      .forEach((line, i) =>
-        check(line, (what) => out.push({ file: relative(ROOT, f), line: i + 1, what })),
-      );
+      .forEach((line, i) => {
+        check(line, (what) => out.push({ file: relative(ROOT, f), line: i + 1, what }));
+      });
   }
   return out;
 }

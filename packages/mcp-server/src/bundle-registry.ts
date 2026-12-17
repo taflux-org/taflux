@@ -1,43 +1,37 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { parseDocument as parseYamlDoc } from "yaml";
-
-import { BundleFileSystem } from "./fs-adapter.js";
-import { SystemGit, headFromDotGit } from "./git-adapter.js";
-import { GitTreeFileSystem } from "./indexer/git-tree-fs.js";
-
-import { oncePerCall, withReadOnlyCall } from "./per-call.js";
 import {
-  SummaryStore,
-  sameSummary,
-  titleOf,
-  type NoteSummary,
-} from "./note-summaries.js";
-import {
-  BundleMap,
-  RoleRegistry,
-  EVERYONE,
-  KNOWN_PRINCIPALS,
-  MANIFEST_FILENAME,
-  INBOX_BUNDLE,
-  parseManifest,
-  serializeManifest,
-  manifestPathFor,
-  bundleIndexPathFor,
-  normalizeBundlePath,
-  newBundleId,
-  generateBundleIndex,
-  parseDocument,
-  listSections,
-  collectOutgoingReferences,
-  serializeReferrerRegister,
-  referrerPathFor,
-  isWithinPath,
   type BundleInfo,
   type BundleManifest,
+  BundleMap,
+  bundleIndexPathFor,
+  collectOutgoingReferences,
+  EVERYONE,
   type FileSystemPort,
   type GitPort,
+  generateBundleIndex,
+  INBOX_BUNDLE,
+  isWithinPath,
+  KNOWN_PRINCIPALS,
+  listSections,
+  MANIFEST_FILENAME,
+  manifestPathFor,
+  newBundleId,
+  normalizeBundlePath,
+  parseDocument,
+  parseManifest,
+  RoleRegistry,
+  type RuleScope,
+  referrerPathFor,
+  serializeManifest,
+  serializeReferrerRegister,
 } from "@taflux/knowledge-store";
+import { parseDocument as parseYamlDoc } from "yaml";
+import { BundleFileSystem } from "./fs-adapter.js";
+import { headFromDotGit, SystemGit } from "./git-adapter.js";
+import { GitTreeFileSystem } from "./indexer/git-tree-fs.js";
+import { type NoteSummary, SummaryStore, sameSummary, titleOf } from "./note-summaries.js";
+import { oncePerCall, withReadOnlyCall } from "./per-call.js";
 
 /**
  * The bundle tree as the server sees it, derived from the files: a folder is a
@@ -62,21 +56,17 @@ export function isKnowledgePath(rel: string): boolean {
  */
 export const SCHEMA_ROLES_PATH = "schema/roles.md";
 
-export async function loadRoleRegistry(
-  fs: FileSystemPort,
-): Promise<RoleRegistry> {
+export async function loadRoleRegistry(fs: FileSystemPort): Promise<RoleRegistry> {
   const text = await fs.readFile(SCHEMA_ROLES_PATH);
   if (!text) return new RoleRegistry();
   const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
   if (!m) return new RoleRegistry();
   const parsed = parseYamlDoc(m[1] ?? "").toJS() as unknown;
   if (!parsed || typeof parsed !== "object") return new RoleRegistry();
-  const raw = (parsed as Record<string, unknown>)["groups"];
+  const raw = (parsed as Record<string, unknown>).groups;
   if (!raw || typeof raw !== "object") return new RoleRegistry();
   const groups: Record<string, string[]> = {};
-  for (const [name, members] of Object.entries(
-    raw as Record<string, unknown>,
-  )) {
+  for (const [name, members] of Object.entries(raw as Record<string, unknown>)) {
     if (Array.isArray(members)) {
       groups[name] = members.filter((v): v is string => typeof v === "string");
     }
@@ -129,9 +119,11 @@ export function withBundleMapOnce<T>(f: () => Promise<T>): Promise<T> {
 }
 
 export async function loadBundleMap(fs: FileSystemPort): Promise<BundleMap> {
-  return oncePerCall(fs, "bundleMap", async () =>
-    (fs instanceof BundleFileSystem ? await committedBundleMap(fs.rootPath) : undefined) ??
-    readBundleMap(fs),
+  return oncePerCall(
+    fs,
+    "bundleMap",
+    async () =>
+      (fs instanceof BundleFileSystem ? await committedBundleMap(fs.rootPath) : undefined) ?? readBundleMap(fs),
   );
 }
 
@@ -162,9 +154,13 @@ async function committedBundleMap(root: string): Promise<BundleMap | undefined> 
   let map: Promise<BundleMap> | undefined;
   if (kept) {
     try {
-      const { stdout } = await execFileP("git", ["-C", root, "diff", "--name-only", "--no-renames", "-z", kept.commit, head], {
-        maxBuffer: 256 * 1024 * 1024,
-      });
+      const { stdout } = await execFileP(
+        "git",
+        ["-C", root, "diff", "--name-only", "--no-renames", "-z", kept.commit, head],
+        {
+          maxBuffer: 256 * 1024 * 1024,
+        },
+      );
       const changed = stdout.split("\0").filter((p) => p !== "");
       if (!changed.some((p) => MANIFEST_RE.test(p) || p === SCHEMA_ROLES_PATH)) map = kept.map;
     } catch {
@@ -183,9 +179,7 @@ async function committedBundleMap(root: string): Promise<BundleMap | undefined> 
 
 async function readBundleMap(fs: FileSystemPort): Promise<BundleMap> {
   // Only the manifests, where the file system can (Schritt 10).
-  const files = fs.listNamed
-    ? await fs.listNamed(".taflux.yaml")
-    : await fs.listFiles(".");
+  const files = fs.listNamed ? await fs.listNamed(".taflux.yaml") : await fs.listFiles(".");
   // A view of one commit (the index service's `GitTreeFileSystem`) reads
   // every manifest and the roles with one git process instead of one each
   // (17 of the 31 git processes of a small pass at the demo).
@@ -208,9 +202,7 @@ async function readBundleMap(fs: FileSystemPort): Promise<BundleMap> {
       readers: manifest.readers,
       ...(manifest.maintainers ? { maintainers: manifest.maintainers } : {}),
       ...(manifest.confirmers ? { confirmers: manifest.confirmers } : {}),
-      ...(manifest.four_eyes !== undefined
-        ? { four_eyes: manifest.four_eyes }
-        : {}),
+      ...(manifest.four_eyes !== undefined ? { four_eyes: manifest.four_eyes } : {}),
       ...(manifest.scope !== undefined ? { scope: manifest.scope } : {}),
     });
   }
@@ -220,14 +212,14 @@ async function readBundleMap(fs: FileSystemPort): Promise<BundleMap> {
 /** The note's one-line `description`, shown in index entries (OKF §8). */
 export function descriptionOfMarkdown(text: string | null): string | undefined {
   if (!text) return undefined;
-  const d = parseDocument(text).frontmatter["description"];
+  const d = parseDocument(text).frontmatter.description;
   return typeof d === "string" && d.trim() ? d.trim() : undefined;
 }
 
 export function titleOfMarkdown(rel: string, text: string | null): string {
   if (!text) return rel;
   const doc = parseDocument(text);
-  const fmTitle = doc.frontmatter["title"];
+  const fmTitle = doc.frontmatter.title;
   if (typeof fmTitle === "string" && fmTitle.trim()) return fmTitle;
   const h1 = listSections(doc).find((s) => s.depth === 1);
   return h1?.title ?? rel;
@@ -281,9 +273,7 @@ async function summariesOfFolder(
   const out: { file: string; summary: NoteSummary | null }[] = [];
   const inUse = new Set<string>();
   for (const [file, hash] of [...hashes].sort((a, b) => a[0].localeCompare(b[0]))) {
-    const got = await store.get(bundleId, hash, async () =>
-      opts.pending?.has(file) ? opts.pending.get(file)! : fs.readFile(file),
-    );
+    const got = await store.get(bundleId, hash, async () => opts.pending?.get(file) ?? fs.readFile(file));
     // Gone from the disk (moved, deleted in this write): not listed.
     if (got === null) {
       if (changed.has(file)) continue;
@@ -331,9 +321,7 @@ export async function regenerateBundleIndexes(
   for (const ns of wanted) {
     const bundle = bundles.byPath(ns);
     if (!bundle) continue;
-    const notes = (
-      await summariesOfFolder(fs, ns, bundle.bundle_id, store, opts)
-    ).map(({ file, summary }) => ({
+    const notes = (await summariesOfFolder(fs, ns, bundle.bundle_id, store, opts)).map(({ file, summary }) => ({
       file,
       title: titleOf(file, summary),
       ...(summary?.description ? { description: summary.description } : {}),
@@ -367,9 +355,7 @@ export async function regenerateReferrerRegisters(
   for (const ns of wanted) {
     const bundle = bundles.byPath(ns);
     if (!bundle) continue;
-    const notes = (
-      await summariesOfFolder(fs, ns, bundle.bundle_id, store, opts)
-    ).flatMap(({ file, summary }) =>
+    const notes = (await summariesOfFolder(fs, ns, bundle.bundle_id, store, opts)).flatMap(({ file, summary }) =>
       summary ? [{ file, state: { sections: summary.sections } }] : [],
     );
     const references = collectOutgoingReferences(
@@ -391,9 +377,7 @@ export async function regenerateReferrerRegisters(
   return out;
 }
 
-function derivedOptions(
-  x: ReadonlyMap<string, string> | DerivedOptions | undefined,
-): DerivedOptions {
+function derivedOptions(x: ReadonlyMap<string, string> | DerivedOptions | undefined): DerivedOptions {
   if (x === undefined) return {};
   if (x instanceof Map) return { pending: x };
   return x as DerivedOptions;
@@ -426,8 +410,13 @@ export async function regenerateDerived(
   const store = opts.store ?? (await SummaryStore.forFs(fs));
   const wanted: string[] = [];
   for (const [ns, paths] of byBundle) {
+    // biome-ignore lint/style/noNonNullAssertion: byBundle is keyed by bundlePathOf, which names a bundle of the same map.
     const bundle = bundles.byPath(ns)!;
-    if (opts.onlyPending && opts.pending && (await unchangedForDerived(fs, ns, bundle.bundle_id, paths, opts.pending, store))) {
+    if (
+      opts.onlyPending &&
+      opts.pending &&
+      (await unchangedForDerived(fs, ns, bundle.bundle_id, paths, opts.pending, store))
+    ) {
       continue;
     }
     wanted.push(ns);
@@ -479,8 +468,11 @@ export function newBundleFiles(
   bundlePath: string,
   existing: BundleMap,
   readers: string[] = [],
-  /** Roles beside reading (ADR 0014); written only when given. */
-  roles: { maintainers?: string[]; confirmers?: string[] } = {},
+  /**
+   * Roles beside reading (ADR 0014) and where its rules hold (ADR 0036);
+   * written only when given.
+   */
+  roles: { maintainers?: string[]; confirmers?: string[]; scope?: RuleScope } = {},
 ): NewBundleFiles {
   const ns = normalizeBundlePath(bundlePath);
   const taken = new Set(existing.all().map((b) => b.bundle_id));
@@ -491,6 +483,7 @@ export function newBundleFiles(
     readers: effectiveReaders,
     ...(roles.maintainers ? { maintainers: roles.maintainers } : {}),
     ...(roles.confirmers ? { confirmers: roles.confirmers } : {}),
+    ...(roles.scope ? { scope: roles.scope } : {}),
   };
   // Readers are always written explicitly, so the manifest is understandable
   // on its own without knowing the default.
@@ -499,6 +492,7 @@ export function newBundleFiles(
     readers: effectiveReaders,
     ...(roles.maintainers ? { maintainers: roles.maintainers } : {}),
     ...(roles.confirmers ? { confirmers: roles.confirmers } : {}),
+    ...(roles.scope ? { scope: roles.scope } : {}),
   };
   return {
     manifestPath: manifestPathFor(ns),
@@ -507,4 +501,4 @@ export function newBundleFiles(
   };
 }
 
-export { EVERYONE, MANIFEST_FILENAME, INBOX_BUNDLE, bundleIndexPathFor };
+export { bundleIndexPathFor, EVERYONE, INBOX_BUNDLE, MANIFEST_FILENAME };

@@ -1,21 +1,19 @@
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-
-import { describe, it, expect, afterEach } from "vitest";
 import { HashingEmbedder } from "@taflux/retrieval";
-
-import { wiringFromEnv, type WiringInput } from "../src/indexer/wiring.js";
-import { IndexerClient } from "../src/indexer/client.js";
-import { InProcessIndexService } from "../src/indexer/in-process.js";
+import { afterEach, describe, expect, it } from "vitest";
 import { NullAuditLog } from "../src/audit.js";
+import { IndexerClient } from "../src/indexer/client.js";
 import { DeferredCountService } from "../src/indexer/deferred-counts.js";
+import { InProcessIndexService } from "../src/indexer/in-process.js";
+import { type WiringInput, wiringFromEnv } from "../src/indexer/wiring.js";
 
 /**
  * How an endpoint reaches its index: the start rules (indexer/wiring.ts).
  *
  * No endpoint writes an index itself
- * (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69, Entscheide 4 and 20).
+ * (docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69, Entscheide 4 and 20).
  * An old configuration (`TAFLUX_INDEX`, `TAFLUX_PG_URL`) is asserted the
  * other way round below, not deleted: it must not start quietly with
  * another storage.
@@ -32,10 +30,7 @@ afterEach(() => {
   root = undefined;
 });
 
-function input(
-  env: NodeJS.ProcessEnv,
-  opts: { spaceName?: string; cloud?: boolean } = {},
-): WiringInput {
+function input(env: NodeJS.ProcessEnv, opts: { spaceName?: string; cloud?: boolean } = {}): WiringInput {
   root = mkdtempSync(join(tmpdir(), "taflux-wiring-"));
   if (opts.cloud) {
     mkdirSync(join(root, "schema"));
@@ -63,18 +58,14 @@ describe("the index wiring refuses what it cannot do safely", () => {
 
   it("no setting at all refuses to start: no endpoint builds an index of its own", () => {
     expect(() => wiringFromEnv(input({}))).toThrow(/TAFLUX_PG_URL is not set/);
-    expect(() => wiringFromEnv(input({ TAFLUX_PG_URL: PG }))).toThrow(
-      /no index service/,
-    );
+    expect(() => wiringFromEnv(input({ TAFLUX_PG_URL: PG }))).toThrow(/no index service/);
   });
 
   it("refuses a half or unknown configuration instead of falling back", () => {
-    expect(() =>
-      wiringFromEnv(input({ TAFLUX_PG_URL: PG, TAFLUX_INDEXER_URL: "http://i" })),
-    ).toThrow(/go together/);
-    expect(() =>
-      wiringFromEnv(input({ TAFLUX_PG_URL: PG, TAFLUX_INDEXER: "in-process" })),
-    ).toThrow(/must be "inprocess" or unset/);
+    expect(() => wiringFromEnv(input({ TAFLUX_PG_URL: PG, TAFLUX_INDEXER_URL: "http://i" }))).toThrow(/go together/);
+    expect(() => wiringFromEnv(input({ TAFLUX_PG_URL: PG, TAFLUX_INDEXER: "in-process" }))).toThrow(
+      /must be "inprocess" or unset/,
+    );
     expect(() =>
       wiringFromEnv(
         input({
@@ -91,12 +82,7 @@ describe("the index wiring refuses what it cannot do safely", () => {
   // write the database a filtering space reads.
   it("an in-process index service in a filtering space refuses to start", () => {
     expect(() =>
-      wiringFromEnv(
-        input(
-          { TAFLUX_PG_URL: PG, TAFLUX_INDEXER: "inprocess" },
-          { spaceName: "cloud", cloud: true },
-        ),
-      ),
+      wiringFromEnv(input({ TAFLUX_PG_URL: PG, TAFLUX_INDEXER: "inprocess" }, { spaceName: "cloud", cloud: true })),
     ).toThrow(/trust space "cloud": refusing to start/);
   });
 
@@ -104,10 +90,7 @@ describe("the index wiring refuses what it cannot do safely", () => {
   // starts, with that space's database alone.
   it("in the most closed space the in-process service starts, with the own database only", async () => {
     const w = wiringFromEnv(
-      input(
-        { TAFLUX_PG_URL: PG, TAFLUX_INDEXER: "inprocess" },
-        { spaceName: "local", cloud: true },
-      ),
+      input({ TAFLUX_PG_URL: PG, TAFLUX_INDEXER: "inprocess" }, { spaceName: "local", cloud: true }),
     );
     try {
       expect(w.service).toBeInstanceOf(InProcessIndexService);
@@ -133,9 +116,7 @@ describe("the index wiring refuses what it cannot do safely", () => {
     const w = wiringFromEnv({ ...input(service), writeOnly: true });
     expect(w.service).toBeInstanceOf(IndexerClient);
     expect(w.ownUrl).toBeUndefined();
-    expect(() => wiringFromEnv(input(service))).toThrow(
-      /TAFLUX_PG_URL is not set/,
-    );
+    expect(() => wiringFromEnv(input(service))).toThrow(/TAFLUX_PG_URL is not set/);
   });
 
   it("behind a separate index service the endpoint only talks to it", () => {
@@ -171,9 +152,7 @@ describe("the index wiring refuses what it cannot do safely", () => {
   // What it gets instead: its own database to read, and a request log in
   // its own folder that the index service reads from inside.
   it("an endpoint of a filtering space asks for counts through its own log", async () => {
-    const w = wiringFromEnv(
-      input({ TAFLUX_PG_URL: PG }, { spaceName: "cloud", cloud: true }),
-    );
+    const w = wiringFromEnv(input({ TAFLUX_PG_URL: PG }, { spaceName: "cloud", cloud: true }));
     try {
       expect(w.service).toBeInstanceOf(DeferredCountService);
       expect(w.ownUrl).toBe(PG);
@@ -183,8 +162,6 @@ describe("the index wiring refuses what it cannot do safely", () => {
       await w.close?.();
     }
     // Without a database of its own it has nothing to read.
-    expect(() =>
-      wiringFromEnv(input({}, { spaceName: "cloud", cloud: true })),
-    ).toThrow(/TAFLUX_PG_URL/);
+    expect(() => wiringFromEnv(input({}, { spaceName: "cloud", cloud: true }))).toThrow(/TAFLUX_PG_URL/);
   });
 });

@@ -1,17 +1,8 @@
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import {
-  cleanup,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
-
-import {
-  SettingsModal,
-  type SettingsCategory,
-} from "../src/panels/SettingsModal.js";
-import { fakeAdapter } from "./helpers.js";
 import { I18nProvider } from "../src/lib/i18n.js";
+import { type SettingsCategory, SettingsModal } from "../src/panels/SettingsModal.js";
+import { fakeAdapter } from "./helpers.js";
 
 afterEach(() => cleanup());
 
@@ -91,8 +82,7 @@ function open(cat: SettingsCategory, admin: boolean) {
         },
       };
     if (name === "list_inbox") return { structuredContent: { inbox: [] } };
-    if (name === "list_deliveries")
-      return { structuredContent: { deliveries: [], available: true } };
+    if (name === "list_deliveries") return { structuredContent: { deliveries: [], available: true } };
     return { structuredContent: {} };
   });
   render(
@@ -102,7 +92,6 @@ function open(cat: SettingsCategory, admin: boolean) {
         initial={cat}
         close={() => {}}
         locale="de-CH"
-        onFileInbox={() => {}}
         setLocale={() => {}}
         showCanonical={false}
         setShowCanonical={() => {}}
@@ -116,15 +105,17 @@ function open(cat: SettingsCategory, admin: boolean) {
   return fake;
 }
 
-const button = (name: string | RegExp) =>
-  screen.getByRole("button", { name }) as HTMLButtonElement;
+const button = (name: string | RegExp) => screen.getByRole("button", { name }) as HTMLButtonElement;
 
 describe("settings for someone who is no admin", () => {
-  it("bundles: «+ Ordner» greyed out, with the reason", async () => {
+  it("bundles: «+ Neues Bundle» greyed out, with the reason; a row without a role has no menu", async () => {
     open("bundles", false);
     await screen.findByText("brandschutz");
-    await waitFor(() => expect(button("+ Ordner").disabled).toBe(true));
-    expect(button("+ Ordner").title).toBe(ADMIN_ONLY);
+    await waitFor(() => expect(button("+ Neues Bundle").disabled).toBe(true));
+    expect(button("+ Neues Bundle").title).toBe(ADMIN_ONLY);
+    // The menu «…» shows only what the person may do at that row
+    // (docs/graveyard/entwurf/ordner-verwalten.md#tfx-5944f4d): here nothing.
+    expect(screen.queryByRole("button", { name: "Aktionen für «brandschutz»" })).toBeNull();
   });
 
   it("import and index: rebuilding and resetting greyed out; importing too without the role maintainer", async () => {
@@ -144,12 +135,12 @@ describe("settings for someone who is no admin", () => {
 
   it("accountability: shown, not changeable", async () => {
     open("accountability", false);
-    await waitFor(() =>
-      expect(
-        (screen.getAllByRole("combobox")[0] as HTMLSelectElement).disabled,
-      ).toBe(true),
-    );
-    expect(button("Speichern").disabled).toBe(true);
+    await waitFor(() => expect((screen.getAllByRole("combobox")[0] as HTMLSelectElement).disabled).toBe(true));
+    // Every field greyed out, and nothing to save: the form has no «Save»
+    // of its own, and the bar of the dialog comes only for an admin.
+    for (const c of screen.getAllByRole("combobox")) expect((c as HTMLSelectElement).disabled).toBe(true);
+    expect((screen.getByRole("spinbutton") as HTMLInputElement).disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: /Speichern/ })).toBeNull();
   });
 
   it("deliveries: not even asked for; the page says why", async () => {
@@ -163,21 +154,20 @@ describe("settings for an admin", () => {
   it("a bundle he may not read is shown without a count of its notes", async () => {
     open("bundles", true);
     await screen.findByText("personal");
-    const row = screen.getByText("personal").closest(".ns-row")!;
+    // The row of the common folder tree (docs/graveyard/entwurf/ordnerbaum.md#tfx-104a988).
+    const row = screen.getByText("personal").closest(".ftv-row")!;
     expect(row.querySelector(".ns-count")!.textContent).toBe("—");
-    await waitFor(() =>
-      expect(
-        screen
-          .getAllByRole("button", { name: "+ Ordner" })
-          .every((b) => !(b as HTMLButtonElement).disabled),
-      ).toBe(true),
-    );
+    await waitFor(() => expect(button("+ Neues Bundle").disabled).toBe(false));
+    // The admin manages the bundle; a subfolder in it is its maintainers'
+    // — and he may not even read it.
+    fireEvent.click(button("Aktionen für «personal»"));
+    await screen.findAllByRole("menuitem");
+    const entries = screen.getAllByRole("menuitem").map((m) => m.textContent);
+    expect(entries).toEqual(["Umbenennen…", "Löschen", "Prüfen…", "Rollen…"]);
   });
 
   it("deliveries are shown", async () => {
     const { calls } = open("delivery", true);
-    await waitFor(() =>
-      expect(calls.some((c) => c.name === "list_deliveries")).toBe(true),
-    );
+    await waitFor(() => expect(calls.some((c) => c.name === "list_deliveries")).toBe(true));
   });
 });

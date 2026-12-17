@@ -1,5 +1,5 @@
-import type { Tier } from "./types.js";
 import { normalizeBundlePath } from "./bundles.js";
+import type { Tier } from "./types.js";
 
 /**
  * Precedence between two sections that disagree is decided per pair by a

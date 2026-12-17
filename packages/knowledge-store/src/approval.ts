@@ -1,19 +1,12 @@
 import { isHumanActor } from "./derive.js";
 import { WriteRuleError } from "./ports.js";
-import type {
-  ApprovalStamp,
-  Edge,
-  EdgeApproval,
-  NoteState,
-  RejectionStamp,
-  Vocabulary,
-} from "./types.js";
+import type { ApprovalStamp, Edge, EdgeApproval, NoteState, RejectionStamp, Vocabulary } from "./types.js";
 import { termForRole } from "./vocabulary.js";
 
 /**
  * An exception across bundles: request in the project, approval by whoever
  * may confirm where the rule lives, both bound to the fingerprints of the
- * two texts (ADR 0047; docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-0c417e1).
+ * two texts (ADR 0047; docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-0c417e1).
  */
 
 /**
@@ -63,7 +56,7 @@ export function exceptionStatus(
 
 /**
  * The block as the search index and the directory store it (ADR 0047;
- * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7, Entscheid 1):
+ * docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7, Entscheid 1):
  * only what `exceptionStatus` needs, times and fingerprints, never who
  * asked or decided. Canonical JSON in a fixed key order, so two passes over
  * the same file give the same text (the consistency check compares it).
@@ -71,14 +64,13 @@ export function exceptionStatus(
  */
 export function indexedApproval(approval: EdgeApproval | undefined): string | null {
   if (!approval) return null;
-  const stamp = (st: ApprovalStamp | undefined) =>
-    st ? { at: st.at, s: st.s, t: st.t } : undefined;
+  const stamp = (st: ApprovalStamp | undefined) => (st ? { at: st.at, s: st.s, t: st.t } : undefined);
   const out: Record<string, unknown> = {};
   const requested = stamp(approval.requested);
   const approved = stamp(approval.approved);
-  if (requested) out["requested"] = requested;
-  if (approved) out["approved"] = approved;
-  if (approval.rejected) out["rejected"] = { at: approval.rejected.at };
+  if (requested) out.requested = requested;
+  if (approved) out.approved = approved;
+  if (approval.rejected) out.rejected = { at: approval.rejected.at };
   return JSON.stringify(out);
 }
 
@@ -108,10 +100,10 @@ const STAMP_AT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/;
 const FINGERPRINT = /^sha256:[0-9a-f]{64}$/;
 
 function formError(file: string, section: string, what: string): WriteRuleError {
-  return new WriteRuleError(
-    `relations: ${file}#${section}: the approval of an exception ${what}`,
-    { reason: "approval_form", params: { section, what } },
-  );
+  return new WriteRuleError(`relations: ${file}#${section}: the approval of an exception ${what}`, {
+    reason: "approval_form",
+    params: { section, what },
+  });
 }
 
 /**
@@ -171,8 +163,7 @@ export function assertApprovalForm(file: string, note: NoteState, vocab: Vocabul
   }
 }
 
-const keyOf = (sectionId: string, e: Pick<Edge, "type" | "to">): string =>
-  `${sectionId}\u0000${e.type}\u0000${e.to}`;
+const keyOf = (sectionId: string, e: Pick<Edge, "type" | "to">): string => `${sectionId}\u0000${e.type}\u0000${e.to}`;
 
 const stampKey = (st: ApprovalStamp | RejectionStamp | undefined): string =>
   st === undefined ? "" : JSON.stringify(st);

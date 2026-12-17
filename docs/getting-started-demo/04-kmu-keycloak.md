@@ -250,7 +250,7 @@ tc up -d backup
 tc logs backup | tail -5
 ```
 
-Erwartet: «taflux-backup bereit (Ziel: s3, …)». Vom Mac aus nachsehen:
+Erwartet: «taflux-backup ready (profile: …, target: s3, …)». Vom Mac aus nachsehen:
 
 ```bash
 set -a; source <(grep -E '^(RESTIC_|AWS_)' .env.kmu); set +a

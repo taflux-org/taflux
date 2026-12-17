@@ -1,6 +1,6 @@
 #!/bin/bash
 # Checks the separation of the networks
-# (docs/entwurf/cloud-endpunkt-und-verzeichnis.md, Schritt 13, Entscheid 16):
+# (docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md, Schritt 13, Entscheid 16):
 # from the cloud container, the connections to the PostgreSQL with
 # taflux_closed, to the index service and to the editor's server must
 # fail. As the counter-check, its own database (postgres-cloud) must be

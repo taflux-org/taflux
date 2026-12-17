@@ -1,14 +1,14 @@
 import {
-  REPO_CONFIG_PATH,
-  TafluxError,
-  normalizeBundlePath,
-  parseRef,
-  parseRepoConfig,
-  personHasGroupIn,
   type BundleInfo,
   type BundleMap,
   type FileSystemPort,
+  normalizeBundlePath,
   type Person,
+  parseRef,
+  parseRepoConfig,
+  personHasGroupIn,
+  REPO_CONFIG_PATH,
+  TafluxError,
 } from "@taflux/knowledge-store";
 
 import { inboxRoot } from "./operations/inbox.js";
@@ -107,6 +107,7 @@ const maintain = (...args: ReturnType<typeof file>[]): RoleRule => ({
 export const ROLE_RULES: Readonly<Record<string, RoleRule>> = {
   // Reading, listing, proposing a term (writes nothing).
   search_knowledge: { need: "none" },
+  similar_sections: { need: "none" },
   list_notes: { need: "none" },
   read_note: { need: "none" },
   read_section: { need: "none" },
@@ -161,7 +162,7 @@ export const ROLE_RULES: Readonly<Record<string, RoleRule>> = {
   delete_relation: maintain(),
   set_relation_note: maintain(),
   // Deciding a proposed edge is a confirmation, not a change of knowledge
-  // (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0).
+  // (docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0).
   settle_relation: { need: "bundle", role: "confirmer", args: [file()] },
   // ADR 0047: asking for an exception, maintainer and confirmer where it is
   // stored; deciding, confirmer where the rule lives (checked again inside,
@@ -204,6 +205,32 @@ export const ROLE_RULES: Readonly<Record<string, RoleRule>> = {
   // The log of deliveries holds everyone's search queries: admins only.
   list_deliveries: { need: "admin" },
   create_bundle: { need: "admin" },
+  // ADR 0088: renaming a bundle and deleting an empty one are the admin's,
+  // as creating one. Moving notes needs the maintainer role in their one
+  // bundle: move_notes checks every note itself (many files in one input,
+  // which `args` cannot name).
+  rename_bundle_folder: { need: "admin" },
+  delete_bundle: { need: "admin" },
+  move_notes: { need: "none" },
+  // Anyone signed in makes her own area (ADR 0078); the operation itself
+  // refuses without a person.
+  create_my_area: { need: "none" },
+  // Names persons by their id: admins only (ADR 0078).
+  list_unused_areas: { need: "admin" },
+  // Edge suggestions (ADR 0085): the list filters by reader circle, role
+  // and the policy's groups itself; deciding writes only the log, the edge
+  // goes through set_relation and its own rule. The policy is read by
+  // everyone (the settings show it) and changed by admins.
+  list_edge_suggestions: { need: "none" },
+  settle_edge_suggestion: { need: "none" },
+  // ADR 0087: several at once. The list it accepts from is the asker's
+  // own (check 3: confirmer at the owner, reads both ends), and every
+  // edge passes set_relation's checks; so no role is asked here.
+  accept_edge_suggestions: { need: "none" },
+  get_edge_suggestion_policy: { need: "none" },
+  set_edge_suggestion_policy: { need: "admin" },
+  // The vocabulary's meaning for everyone (ADR 0081).
+  set_review_intervals: { need: "admin" },
   set_bundle_roles: { need: "admin" },
   set_accountability: { need: "admin" },
   add_vocabulary_term: { need: "admin" },
@@ -239,16 +266,11 @@ export function roleRuleOf(name: string): RoleRule | undefined {
 
 /** Tools of the capability table without a role rule (for a test). */
 export function toolsWithoutRoleRule(): string[] {
-  return TOOL_CAPABILITIES.map((t) => t.name).filter(
-    (n) => ROLE_RULES[n] === undefined,
-  );
+  return TOOL_CAPABILITIES.map((t) => t.name).filter((n) => ROLE_RULES[n] === undefined);
 }
 
 /** Whether the person is an admin of the repository. */
-export async function personIsAdmin(
-  fs: FileSystemPort,
-  person: Person,
-): Promise<boolean> {
+export async function personIsAdmin(fs: FileSystemPort, person: Person): Promise<boolean> {
   const config = parseRepoConfig(await fs.readFile(REPO_CONFIG_PATH));
   return personHasGroupIn(config.admins ?? [], person);
 }
@@ -291,20 +313,15 @@ export async function bundlesNamed(
     const f = normalizeBundlePath(folder);
     return map.byPath(f) ?? map.bundleOf(`${f}/_`);
   };
-  const selfFile = typeof args["file"] === "string" ? args["file"] : "";
+  const selfFile = typeof args.file === "string" ? args.file : "";
   for (const { name, kind } of rule.args) {
     const raw = args[name];
-    const values = (Array.isArray(raw) ? raw : [raw]).filter(
-      (v): v is string => typeof v === "string" && v !== "",
-    );
+    const values = (Array.isArray(raw) ? raw : [raw]).filter((v): v is string => typeof v === "string" && v !== "");
     for (const value of values) {
       if (kind === "file") {
         // A note that does not exist yet lands where its target says
         // (inbox.ts): the role counts there, not at the requested path.
-        if (
-          rule.newNoteTarget !== undefined &&
-          (await fs.readFile(value)) === null
-        ) {
+        if (rule.newNoteTarget !== undefined && (await fs.readFile(value)) === null) {
           const target = args[rule.newNoteTarget];
           const named = typeof target === "string" && target.trim() !== "";
           if (!named && !rule.generalInboxAllowed) continue;
@@ -319,11 +336,7 @@ export async function bundlesNamed(
         const b = holderOf(value);
         if (b) out.push({ input: name, value, bundle: b });
       } else {
-        const r = parseRef(
-          value,
-          selfFile,
-          map.bundlePathOf(selfFile) ?? undefined,
-        );
+        const r = parseRef(value, selfFile, map.bundlePathOf(selfFile) ?? undefined);
         if (!r) continue;
         const b = r.bundleId ? map.byId(r.bundleId) : map.bundleOf(r.file ?? "");
         if (b) out.push({ input: name, value, bundle: b });

@@ -1,14 +1,11 @@
-import { useEffect, useId, useRef, useState } from "react";
-import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
-import { TermCombobox } from "../lib/ui/TermCombobox.js";
-import { errorText, type Adapter, type TermProposal } from "../lib/adapter.js";
+import { type JSX, useEffect, useId, useRef, useState } from "react";
+import { type Adapter, errorText, type TermProposal } from "../lib/adapter.js";
+import { type TafluxEditorHandle, TafluxMarkdownEditor } from "../lib/editor/TafluxMarkdownEditor.js";
+import type { SectionPlacement } from "../lib/editor/Toolbar.js";
 import { findHeadings } from "../lib/headings.js";
 import { useI18n } from "../lib/i18n.js";
-import {
-  TafluxMarkdownEditor,
-  type TafluxEditorHandle,
-} from "../lib/editor/TafluxMarkdownEditor.js";
-import type { SectionPlacement } from "../lib/editor/Toolbar.js";
+import { TermCombobox } from "../lib/ui/TermCombobox.js";
+import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
 
 /**
  * Adds a section to an existing note, in two steps: a short form (title, type,
@@ -52,10 +49,7 @@ export interface SectionAnchor {
 const PLACEHOLDER_TYPE = "unknown_type";
 
 /** The level the server will derive; shown, never sent. */
-export function previewLevel(
-  anchor: SectionAnchor | undefined,
-  placement: SectionPlacement,
-): number {
+export function previewLevel(anchor: SectionAnchor | undefined, placement: SectionPlacement): number {
   if (!anchor) return 2;
   return placement === "child" ? anchor.depth + 1 : anchor.depth;
 }
@@ -65,9 +59,7 @@ export function previewLevel(
  * by the server as `secret` (fail-closed), so that is what the new section
  * gets too — never a lower level than the store already assumes.
  */
-export function inheritedClassification(
-  anchor: SectionAnchor | undefined,
-): string {
+export function inheritedClassification(anchor: SectionAnchor | undefined): string {
   if (!anchor) return "internal";
   return anchor.classification ?? "secret";
 }
@@ -90,9 +82,7 @@ export function CreateSection(props: {
   const anchorType = anchor?.type;
   const [step, setStep] = useState<"form" | "text">("form");
   const [title, setTitle] = useState("");
-  const [type, setType] = useState(
-    anchorType && anchorType !== PLACEHOLDER_TYPE ? anchorType : "guideline",
-  );
+  const [type, setType] = useState(anchorType && anchorType !== PLACEHOLDER_TYPE ? anchorType : "guideline");
   const [knownTypes, setKnownTypes] = useState<string[]>([]);
   /** Known types and their synonyms, lower case; null until loaded. */
   const [acceptedTypes, setAcceptedTypes] = useState<Set<string> | null>(null);
@@ -122,19 +112,13 @@ export function CreateSection(props: {
         const res = await props.adapter.callTool("list_vocabulary", {});
         if (res.isError || cancelled) return;
         const terms =
-          (res.structuredContent?.["terms"] as
-            | { kind: string; term: string; synonyms?: string[] }[]
-            | undefined) ?? [];
+          (res.structuredContent?.terms as { kind: string; term: string; synonyms?: string[] }[] | undefined) ?? [];
         const types = terms.filter((x) => x.kind === "type");
         setKnownTypes(types.map((x) => x.term));
         // An empty vocabulary checks nothing: every type would be «unknown».
         if (types.length === 0) return;
         setAcceptedTypes(
-          new Set(
-            types
-              .flatMap((x) => [x.term, ...(x.synonyms ?? [])])
-              .map((x) => x.toLocaleLowerCase()),
-          ),
+          new Set(types.flatMap((x) => [x.term, ...(x.synonyms ?? [])]).map((x) => x.toLocaleLowerCase())),
         );
       } catch {
         // Suggestions are optional.
@@ -171,11 +155,7 @@ export function CreateSection(props: {
       props.onToast(t("new.needTitle"), true);
       return;
     }
-    if (
-      !anyway &&
-      acceptedTypes !== null &&
-      !acceptedTypes.has(type.trim().toLocaleLowerCase())
-    ) {
+    if (!anyway && acceptedTypes !== null && !acceptedTypes.has(type.trim().toLocaleLowerCase())) {
       setTypeUnknown(true);
       return;
     }
@@ -214,9 +194,7 @@ export function CreateSection(props: {
         ...(decision ? { type_decision: decision } : {}),
       });
       if (res.isError) {
-        const vocabularyProposal = res.structuredContent?.[
-          "vocabulary_proposal"
-        ] as TermProposal | undefined;
+        const vocabularyProposal = res.structuredContent?.vocabulary_proposal as TermProposal | undefined;
         if (vocabularyProposal) {
           setProposal(vocabularyProposal);
           return;
@@ -224,7 +202,7 @@ export function CreateSection(props: {
         props.onToast(serverMessage(res, t("new.failed")), true);
         return;
       }
-      const id = String(res.structuredContent?.["section_id"] ?? "");
+      const id = String(res.structuredContent?.section_id ?? "");
       props.onToast(t("new.created", { id }));
       setProposal(null);
       props.onCreated(id);
@@ -251,6 +229,7 @@ export function CreateSection(props: {
 
   if (step === "form") {
     return (
+      // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread.
       <div className="create-section" aria-labelledby={headId} {...formPanel}>
         <div className="eyebrow cs-head" id={headId}>
           {placement === "child" && anchor ? t("new.headChild") : t("new.head")}
@@ -312,11 +291,7 @@ export function CreateSection(props: {
               >
                 {t("new.typeChange")}
               </button>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => toText(true)}
-              >
+              <button type="button" className="btn btn-secondary" onClick={() => toText(true)}>
                 {t("new.typeAnyway")}
               </button>
             </div>
@@ -325,10 +300,10 @@ export function CreateSection(props: {
         <p className="cs-where">{where}</p>
         <p className="rel-hint">{inherits}</p>
         <div className="btn-row">
-          <button className="btn btn-primary" onClick={() => toText()}>
+          <button type="button" className="btn btn-primary" onClick={() => toText()}>
             {t("new.next")}
           </button>
-          <button className="btn btn-secondary" onClick={props.onClose}>
+          <button type="button" className="btn btn-secondary" onClick={props.onClose}>
             {t("new.cancel")}
           </button>
         </div>
@@ -337,7 +312,8 @@ export function CreateSection(props: {
   }
 
   return (
-    <div className="create-section cs-draft" aria-labelledby={headId}>
+    // biome-ignore lint/a11y/useSemanticElements: a named group of related content, not of form fields; a fieldset would add the browser's form frame and says nothing more to a screen reader.
+    <div className="create-section cs-draft" role="group" aria-labelledby={headId}>
       <div className="eyebrow cs-head" id={headId}>
         {t("new.draftHead")}
       </div>
@@ -375,18 +351,10 @@ export function CreateSection(props: {
         </p>
       )}
       <div className="btn-row">
-        <button
-          className="btn btn-primary"
-          disabled={busy}
-          onClick={() => void save()}
-        >
+        <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void save()}>
           {busy ? t("md.saving") : t("new.create")}
         </button>
-        <button
-          className="btn btn-secondary"
-          disabled={busy}
-          onClick={props.onClose}
-        >
+        <button type="button" className="btn btn-secondary" disabled={busy} onClick={props.onClose}>
           {t("new.discard")}
         </button>
       </div>
@@ -426,15 +394,14 @@ function VocabularyDialog(props: {
   // A decision about vocabulary: focus starts on Cancel, the safe choice.
   const panel = useInlinePanel({ open: true, onClose: props.onCancel });
   return (
+    // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread.
     <div className="vocab-dialog" aria-labelledby={titleId} {...panel}>
       <div className="eyebrow" id={titleId}>
         {t("voc.notIn", { term: proposal.written })}
       </div>
       {proposal.near_misses.length > 0 ? (
         <>
-          <p className="rel-hint">
-            {t("voc.close", { kind: proposal.kind, term: proposal.written })}
-          </p>
+          <p className="rel-hint">{t("voc.close", { kind: proposal.kind, term: proposal.written })}</p>
           {proposal.near_misses.map((n) => (
             <div key={n.term} className="rel-row">
               <span className="rel-item">
@@ -446,6 +413,7 @@ function VocabularyDialog(props: {
                 </span>
               </span>
               <button
+                type="button"
                 className="btn btn-small"
                 disabled={props.busy}
                 onClick={() => props.onUseExisting(n.term)}
@@ -453,6 +421,7 @@ function VocabularyDialog(props: {
                 {t("voc.use")}
               </button>
               <button
+                type="button"
                 className="btn btn-small"
                 disabled={props.busy}
                 onClick={() => props.onSynonym(n.term)}
@@ -466,19 +435,10 @@ function VocabularyDialog(props: {
         <p className="rel-hint">{t("voc.nothingClose")}</p>
       )}
       <div className="btn-row">
-        <button
-          className="btn btn-primary"
-          disabled={props.busy}
-          onClick={props.onCreateNew}
-        >
+        <button type="button" className="btn btn-primary" disabled={props.busy} onClick={props.onCreateNew}>
           {t("voc.addNew", { term: proposal.written, kind: proposal.kind })}
         </button>
-        <button
-          className="btn btn-secondary"
-          data-safe=""
-          disabled={props.busy}
-          onClick={props.onCancel}
-        >
+        <button type="button" className="btn btn-secondary" data-safe="" disabled={props.busy} onClick={props.onCancel}>
           {t("new.cancel")}
         </button>
       </div>

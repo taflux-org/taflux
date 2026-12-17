@@ -1,9 +1,9 @@
+import { lift, toggleMark, wrapIn } from "@milkdown/prose/commands";
+import { redo, redoDepth, undo, undoDepth } from "@milkdown/prose/history";
+import type { MarkType, NodeType, Node as PMNode } from "@milkdown/prose/model";
+import { liftListItem, wrapInList } from "@milkdown/prose/schema-list";
 import type { EditorState, Transaction } from "@milkdown/prose/state";
 import { TextSelection } from "@milkdown/prose/state";
-import type { MarkType, Node as PMNode, NodeType } from "@milkdown/prose/model";
-import { toggleMark, wrapIn, lift } from "@milkdown/prose/commands";
-import { wrapInList, liftListItem } from "@milkdown/prose/schema-list";
-import { undo, redo, undoDepth, redoDepth } from "@milkdown/prose/history";
 import {
   addColumnAfter,
   addColumnBefore,
@@ -60,9 +60,7 @@ export function toggleMarkCommand(name: MarkName): Command {
 // ---- lists ------------------------------------------------------------------
 
 /** The innermost list around the selection, with its position. */
-function currentList(
-  state: EditorState,
-): { node: PMNode; pos: number; depth: number } | null {
+function currentList(state: EditorState): { node: PMNode; pos: number; depth: number } | null {
   const { $from } = state.selection;
   for (let d = $from.depth; d > 0; d--) {
     const node = $from.node(d);
@@ -77,7 +75,7 @@ function kindOf(list: PMNode): ListKind {
   if (list.type.name === "ordered_list") return "ordered";
   let task = false;
   list.forEach((item) => {
-    if (item.attrs["checked"] != null) task = true;
+    if (item.attrs.checked != null) task = true;
   });
   return task ? "task" : "bullet";
 }
@@ -105,12 +103,11 @@ function setItems(
   list.forEach((item) => {
     if (item.type.name === "list_item") {
       // A task keeps its tick when it stays a task.
-      const next = checked === null ? null : (item.attrs["checked"] ?? checked);
+      const next = checked === null ? null : (item.attrs.checked ?? checked);
       const attrs: Record<string, unknown> = { ...item.attrs, checked: next };
       if (listType && "listType" in item.attrs) {
-        attrs["listType"] = listType;
-        if (listType === "bullet" && "label" in item.attrs)
-          attrs["label"] = "•";
+        attrs.listType = listType;
+        if (listType === "bullet" && "label" in item.attrs) attrs.label = "•";
       }
       tr.setNodeMarkup(offset, undefined, attrs);
     }
@@ -162,19 +159,10 @@ export function toggleListCommand(kind: ListKind): Command {
     const tr = state.tr;
     const type = kind === "ordered" ? ordered : bullet;
     if (list.node.type !== type) {
-      const spread = list.node.attrs["spread"];
-      tr.setNodeMarkup(
-        list.pos,
-        type,
-        spread === undefined ? undefined : { spread },
-      );
+      const spread = list.node.attrs.spread;
+      tr.setNodeMarkup(list.pos, type, spread === undefined ? undefined : { spread });
     }
-    setItems(
-      tr,
-      list.pos,
-      kind === "task" ? false : null,
-      kind === "ordered" ? "ordered" : "bullet",
-    );
+    setItems(tr, list.pos, kind === "task" ? false : null, kind === "ordered" ? "ordered" : "bullet");
     dispatch(tr.scrollIntoView());
     return true;
   };
@@ -193,9 +181,7 @@ export function isQuoteActive(state: EditorState): boolean {
 export const toggleQuoteCommand: Command = (state, dispatch) => {
   const quote = nodeType(state, "blockquote");
   if (!quote) return false;
-  return isQuoteActive(state)
-    ? lift(state, dispatch)
-    : wrapIn(quote)(state, dispatch);
+  return isQuoteActive(state) ? lift(state, dispatch) : wrapIn(quote)(state, dispatch);
 };
 
 // ---- history ---------------------------------------------------------------
@@ -249,16 +235,14 @@ export function tableState(state: EditorState): TableState {
   if (!isInTable(state)) return NO_TABLE;
   const rect = selectedRect(state);
   const cell = rect.table.nodeAt(
+    // biome-ignore lint/style/noNonNullAssertion: TableMap.map holds width × height cell positions, and the index is within them.
     rect.map.map[rect.top * rect.map.width + rect.left]!,
   );
-  const align = cell?.attrs["alignment"];
+  const align = cell?.attrs.alignment;
   return {
     inTable: true,
     inHeader: rect.top === 0,
-    align:
-      align === "left" || align === "center" || align === "right"
-        ? align
-        : null,
+    align: align === "left" || align === "center" || align === "right" ? align : null,
     columns: rect.map.width,
     bodyRows: rect.map.height - 1,
   };
@@ -268,11 +252,11 @@ export function tableState(state: EditorState): TableState {
 export function insertTableCommand(rows = 3, cols = 3): Command {
   return (state, dispatch) => {
     const n = state.schema.nodes;
-    const table = n["table"];
-    const headRow = n["table_header_row"];
-    const head = n["table_header"];
-    const row = n["table_row"];
-    const cell = n["table_cell"];
+    const table = n.table;
+    const headRow = n.table_header_row;
+    const head = n.table_header;
+    const row = n.table_row;
+    const cell = n.table_cell;
     if (!table || !headRow || !head || !row || !cell) return false;
     if (isInTable(state)) return false;
     if (!dispatch) return true;
@@ -280,11 +264,13 @@ export function insertTableCommand(rows = 3, cols = 3): Command {
     const plain = { alignment: null };
     const header = headRow.create(
       null,
+      // biome-ignore lint/style/noNonNullAssertion: createAndFill fails only if the content cannot be filled; a cell with a plain paragraph always can.
       Array.from({ length: cols }, () => head.createAndFill(plain)!),
     );
     const body = Array.from({ length: Math.max(1, rows - 1) }, () =>
       row.create(
         null,
+        // biome-ignore lint/style/noNonNullAssertion: createAndFill fails only if the content cannot be filled; a cell with a plain paragraph always can.
         Array.from({ length: cols }, () => cell.createAndFill(plain)!),
       ),
     );
@@ -307,17 +293,19 @@ export function addRowCommand(where: "above" | "below"): Command {
     const rect = selectedRect(state);
     // Nothing goes above the header row.
     if (where === "above" && rect.top === 0) return false;
-    const row = state.schema.nodes["table_row"];
-    const cell = state.schema.nodes["table_cell"];
+    const row = state.schema.nodes.table_row;
+    const cell = state.schema.nodes.table_cell;
     if (!row || !cell) return false;
     if (!dispatch) return true;
     const index = where === "above" ? rect.top : rect.bottom;
     let pos = rect.tableStart;
     for (let i = 0; i < index; i++) pos += rect.table.child(i).nodeSize;
     const cells = Array.from({ length: rect.map.width }, (_, col) => {
+      // biome-ignore lint/style/noNonNullAssertion: TableMap.map holds width × height cell positions, and the index is within them.
       const head = rect.table.nodeAt(rect.map.map[col]!);
+      // biome-ignore lint/style/noNonNullAssertion: createAndFill fails only if the content cannot be filled; a cell with a plain paragraph always can.
       return cell.createAndFill({
-        alignment: head?.attrs["alignment"] ?? null,
+        alignment: head?.attrs.alignment ?? null,
       })!;
     });
     dispatch(state.tr.insert(pos, row.create(null, cells)).scrollIntoView());
@@ -327,9 +315,7 @@ export function addRowCommand(where: "above" | "below"): Command {
 
 export function addColumnCommand(where: "left" | "right"): Command {
   return (state, dispatch) =>
-    isInTable(state)
-      ? (where === "left" ? addColumnBefore : addColumnAfter)(state, dispatch)
-      : false;
+    isInTable(state) ? (where === "left" ? addColumnBefore : addColumnAfter)(state, dispatch) : false;
 }
 
 /** Deletes the cursor's body row; the header row stays. */
@@ -360,6 +346,7 @@ export function alignColumnCommand(align: Align): Command {
     const seen = new Set<number>();
     for (let r = 0; r < rect.map.height; r++) {
       for (let c = rect.left; c < rect.right; c++) {
+        // biome-ignore lint/style/noNonNullAssertion: TableMap.map holds width × height cell positions, and the index is within them.
         const rel = rect.map.map[r * rect.map.width + c]!;
         if (seen.has(rel)) continue;
         seen.add(rel);
@@ -392,7 +379,7 @@ export interface LinkAt {
  * changed nor taken out.
  */
 export function linkAt(state: EditorState): LinkAt | null {
-  const type = state.schema.marks["link"];
+  const type = state.schema.marks.link;
   if (!type) return null;
   const { $from, from, to } = state.selection;
   // At the end of a link the cursor is outside its text: look left too.
@@ -411,6 +398,7 @@ export function linkAt(state: EditorState): LinkAt | null {
     pos = end;
   }
   if (index < 0) return null;
+  // biome-ignore lint/style/noNonNullAssertion: index was set only for a child whose marks include the type (loop above).
   const mark = type.isInSet(parent.child(index).marks)!;
   // Grow over neighbours carrying the same link (a bold word in a link).
   let first = index;
@@ -421,23 +409,20 @@ export function linkAt(state: EditorState): LinkAt | null {
     lo -= parent.child(first).nodeSize;
   }
   let hi = start + parent.child(index).nodeSize;
-  while (
-    last < parent.childCount - 1 &&
-    mark.isInSet(parent.child(last + 1).marks)
-  ) {
+  while (last < parent.childCount - 1 && mark.isInSet(parent.child(last + 1).marks)) {
     last++;
     hi += parent.child(last).nodeSize;
   }
   const base = $from.start();
   const range = { from: base + lo, to: base + hi };
   if (from < range.from || to > range.to) return null;
-  return { ...range, href: String(mark.attrs["href"] ?? "") };
+  return { ...range, href: String(mark.attrs.href ?? "") };
 }
 
 /** Takes the link off; the text stays. */
 export const removeLinkCommand: Command = (state, dispatch) => {
   const link = linkAt(state);
-  const type = state.schema.marks["link"];
+  const type = state.schema.marks.link;
   if (!link || !type) return false;
   dispatch?.(state.tr.removeMark(link.from, link.to, type));
   return true;
@@ -447,17 +432,13 @@ export const removeLinkCommand: Command = (state, dispatch) => {
 export function setLinkHrefCommand(href: string): Command {
   return (state, dispatch) => {
     const link = linkAt(state);
-    const type = state.schema.marks["link"];
+    const type = state.schema.marks.link;
     if (!link || !type) return false;
     const target = href.trim();
     if (target === "") return removeLinkCommand(state, dispatch);
     const old = type.isInSet(state.doc.resolve(link.from + 1).marks());
     const tr = state.tr.removeMark(link.from, link.to, type);
-    tr.addMark(
-      link.from,
-      link.to,
-      type.create({ ...(old?.attrs ?? {}), href: target }),
-    );
+    tr.addMark(link.from, link.to, type.create({ ...(old?.attrs ?? {}), href: target }));
     dispatch?.(tr);
     return true;
   };

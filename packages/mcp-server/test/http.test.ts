@@ -1,10 +1,9 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import type { Server } from "node:http";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-
-import { makeBundle, REPO_MD, type Bundle } from "./helpers.js";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createHttpApp } from "../src/http.js";
-import type { Server } from "node:http";
+import { type Bundle, makeBundle, REPO_MD } from "./helpers.js";
 
 const AUTH = "internal/guidelines/auth-service.md";
 
@@ -112,16 +111,7 @@ describe("/health — liveness for a container runtime", () => {
     // readable by anyone who can reach the port. A probe that answered
     // "cloud, read-only, 1420 sections" would hand out an inventory for free.
     const body = await (await fetch(baseUrl.replace("/mcp", "/health"))).text();
-    for (const leak of [
-      "cloud",
-      "local",
-      "secret",
-      "read-write",
-      "read-only",
-      "agent",
-      "human",
-      bundle.root,
-    ]) {
+    for (const leak of ["cloud", "local", "secret", "read-write", "read-only", "agent", "human", bundle.root]) {
       expect(body).not.toContain(leak);
     }
     // One key, one value. Anything added here needs the argument above made

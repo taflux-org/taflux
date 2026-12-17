@@ -1,15 +1,14 @@
-import { describe, it, expect, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
-
-import { BundleTree } from "../src/panels/BundleTree.js";
-import { checkLine } from "../src/panels/BundleMaintenance.js";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 import { makeI18n } from "../src/lib/i18n.js";
+import { checkLine } from "../src/panels/BundleMaintenance.js";
+import { BundleTree } from "../src/panels/BundleTree.js";
 import { fakeAdapter } from "./helpers.js";
 
 /**
- * «Prüfen…» beside a bundle (ADR 0064): the last result of the rolling
- * check and the three things an admin does for one bundle. Admins only:
- * the button is not shown to anyone else (not greyed out).
+ * «Prüfen…» in the menu of a bundle (ADR 0064): the last result of the
+ * rolling check and the three things an admin does for one bundle. Admins
+ * only: the entry is not shown to anyone else (not greyed out).
  */
 
 afterEach(cleanup);
@@ -40,15 +39,14 @@ function tree(admin: boolean) {
       };
     }
     if (name === "list_inbox") return { structuredContent: { inbox: [] } };
-    if (name === "recompute_vectors") return { structuredContent: { path: "projekte/alpha", forgotten: 3, computed: 3 } };
+    if (name === "recompute_vectors")
+      return { structuredContent: { path: "projekte/alpha", forgotten: 3, computed: 3 } };
     return { structuredContent: {} };
   });
   render(
     <BundleTree
       adapter={made.adapter}
-      activeFile={null}
       onOpen={() => {}}
-      onFileInbox={() => {}}
       onMutated={() => {}}
       onToast={(m) => toasts.push(m)}
       reloadKey={0}
@@ -60,7 +58,9 @@ function tree(admin: boolean) {
 describe("checking one bundle in the tree", () => {
   it("shows an admin the last check and runs check, read again and vectors for that bundle", async () => {
     const { calls, toasts } = tree(true);
-    fireEvent.click(await screen.findByText("Check…"));
+    fireEvent.click(await screen.findByRole("button", { name: "Open “projekte”" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Actions for “alpha”" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Check…" }));
     expect(screen.getByTestId("bundle-check").textContent).toMatch(
       /^Last checked .+: 2 notes differed from git · 1 of them read again in the directory$/,
     );
@@ -81,8 +81,11 @@ describe("checking one bundle in the tree", () => {
 
   it("shows no «Check…» to someone who is no admin", async () => {
     const { calls } = tree(false);
-    await screen.findByText("+ folder");
+    fireEvent.click(await screen.findByRole("button", { name: "Open “projekte”" }));
     await waitFor(() => expect(calls.filter((c) => c.name === "list_bundles").length).toBeGreaterThan(1));
+    // No role here and no admin: the row has no menu at all.
+    expect(await screen.findByText("alpha")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Actions for “alpha”" })).toBeNull();
     expect(screen.queryByText("Check…")).toBeNull();
   });
 

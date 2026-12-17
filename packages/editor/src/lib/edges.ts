@@ -24,7 +24,7 @@ export interface RelationTerm {
   description?: string;
   synonyms: string[];
   /** What the code reads into it (docs/entwurf/vorrang.md#tfx-5aeddbd). */
-  role?: "contradiction" | "exception" | "supersedes" | "refinement" | "parallel";
+  role?: "contradiction" | "exception" | "supersedes" | "refinement" | "parallel" | "related";
   /**
    * The name read from the target's end (ADR 0044): «gilt mit Ausnahme von»
    * for `ausnahme_von`. A symmetric term names itself (`widerspricht`).
@@ -33,13 +33,11 @@ export interface RelationTerm {
 }
 
 /** The relation terms of the vocabulary; empty when it cannot be read. */
-export async function loadRelationTerms(
-  adapter: Adapter,
-): Promise<RelationTerm[]> {
+export async function loadRelationTerms(adapter: Adapter): Promise<RelationTerm[]> {
   try {
     const res = await adapter.callTool("list_vocabulary", {});
     if (res.isError) return [];
-    const terms = res.structuredContent?.["terms"];
+    const terms = res.structuredContent?.terms;
     if (!Array.isArray(terms)) return [];
     return (
       terms as {
@@ -51,9 +49,9 @@ export async function loadRelationTerms(
         reverse?: string;
       }[]
     )
-      .filter((t) => t.kind === "relation" && typeof t.term === "string")
+      .filter((t): t is typeof t & { term: string } => t.kind === "relation" && typeof t.term === "string")
       .map((t) => ({
-        term: t.term!,
+        term: t.term,
         ...(t.description ? { description: t.description } : {}),
         synonyms: Array.isArray(t.synonyms) ? t.synonyms : [],
         ...(t.role ? { role: t.role } : {}),
@@ -71,7 +69,8 @@ export async function loadRelationTerms(
  */
 export function contradictionTypes(terms: readonly RelationTerm[]): string[] {
   const byRole = terms.filter((t) => t.role === "contradiction");
-  if (byRole.length === 1) return [byRole[0]!.term];
+  const [only, second] = byRole;
+  if (only && !second) return [only.term];
   const out = new Set<string>([CONTRADICTION_MARKER]);
   for (const t of terms) {
     if (t.synonyms.includes(CONTRADICTION_MARKER)) out.add(t.term);
@@ -80,9 +79,7 @@ export function contradictionTypes(terms: readonly RelationTerm[]): string[] {
 }
 
 /** Each relation's name read from the target's end (ADR 0044). */
-export function reverseNames(
-  terms: readonly RelationTerm[],
-): Record<string, string> {
+export function reverseNames(terms: readonly RelationTerm[]): Record<string, string> {
   const out: Record<string, string> = {};
   for (const t of terms) if (t.reverse) out[t.term] = t.reverse;
   return out;
@@ -108,7 +105,8 @@ export function edgeName(
 /** The relation names that mean an exception (`role: exception`). */
 export function exceptionTypes(terms: readonly RelationTerm[]): string[] {
   const byRole = terms.filter((t) => t.role === "exception");
-  return byRole.length === 1 ? [byRole[0]!.term] : [];
+  const [only, second] = byRole;
+  return only && !second ? [only.term] : [];
 }
 
 /**
@@ -119,7 +117,8 @@ export function exceptionTypes(terms: readonly RelationTerm[]): string[] {
  */
 export function supersedeTypes(terms: readonly RelationTerm[]): string[] {
   const byRole = terms.filter((t) => t.role === "supersedes");
-  return byRole.length === 1 ? [byRole[0]!.term] : [];
+  const [only, second] = byRole;
+  return only && !second ? [only.term] : [];
 }
 
 /**
@@ -129,7 +128,8 @@ export function supersedeTypes(terms: readonly RelationTerm[]): string[] {
  */
 export function refinementTypes(terms: readonly RelationTerm[]): string[] {
   const byRole = terms.filter((t) => t.role === "refinement");
-  return byRole.length === 1 ? [byRole[0]!.term] : [];
+  const [only, second] = byRole;
+  return only && !second ? [only.term] : [];
 }
 
 /**
@@ -138,7 +138,8 @@ export function refinementTypes(terms: readonly RelationTerm[]): string[] {
  */
 export function parallelTypes(terms: readonly RelationTerm[]): string[] {
   const byRole = terms.filter((t) => t.role === "parallel");
-  return byRole.length === 1 ? [byRole[0]!.term] : [];
+  const [only, second] = byRole;
+  return only && !second ? [only.term] : [];
 }
 
 /**
@@ -146,10 +147,7 @@ export function parallelTypes(terms: readonly RelationTerm[]): string[] {
  * person types (Schritt 10, Stufe 4): the app asks the server
  * (`find_sections`, `target_words`).
  */
-export type TargetSearch = (
-  query: string,
-  self: { file: string; id: string },
-) => Promise<TargetCandidate[]>;
+export type TargetSearch = (query: string, self: { file: string; id: string }) => Promise<TargetCandidate[]>;
 
 /** A search over a list in hand, by `findTargets` (tests, small lists). */
 export function targetSearchOver(list: readonly TargetCandidate[]): TargetSearch {

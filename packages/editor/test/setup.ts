@@ -15,6 +15,7 @@ if (typeof CSS.escape !== "function") {
   // Minimal CSS.escape (https://drafts.csswg.org/cssom/#serialize-an-identifier).
   CSS.escape = (value: string): string =>
     String(value).replace(
+      // biome-ignore lint/suspicious/noControlCharactersInRegex: CSS.escape escapes exactly these control characters (CSSOM spec); the regex has to name them.
       /([\0-\x1f\x7f]|^-?\d)|^-$|[^\0-\x1f\x7f-\uFFFF\w-]/g,
       (ch, ctrl: string | undefined) => {
         if (ch === "\0") return "\uFFFD";
@@ -87,7 +88,53 @@ if (typeof Range.prototype.getBoundingClientRect !== "function") {
  * editor URL, as a fresh tab does; a test about addresses sets its own.
  */
 import { beforeEach } from "vitest";
+
 beforeEach(() => {
   window.history.replaceState(null, "", "/");
   window.sessionStorage.clear();
+});
+
+/**
+ * Timers still waiting when a test file ends are cleared before jsdom is
+ * torn down. The app and Ark UI (zag) defer work by a timer: `scrollTo` in
+ * App.tsx by 80 ms, the focus trap of a dialog by a tick. When a file ends
+ * inside that delay, the timer runs after jsdom is gone and throws
+ * «document is not defined» — an unhandled error that fails the whole
+ * Vitest run (exit 1) although every test passed. Seen under load, as in
+ * the build of the Docker image. No test checks anything after its file
+ * has ended, so nothing it asserts is lost.
+ */
+import { afterAll } from "vitest";
+
+type Clear = (id: unknown) => void;
+const pendingTimers = new Map<unknown, Clear>();
+function trackTimers(host: { setTimeout: unknown; clearTimeout: unknown }): void {
+  const set = host.setTimeout as (h: unknown, ms?: number, ...args: unknown[]) => unknown;
+  const clear = host.clearTimeout as Clear;
+  host.setTimeout = (handler: unknown, ms?: number, ...args: unknown[]): unknown => {
+    // A string handler (eval) is left as it is; nothing here uses one.
+    if (typeof handler !== "function") return set(handler, ms, ...args);
+    const id = set(
+      (...a: unknown[]) => {
+        pendingTimers.delete(id);
+        handler(...a);
+      },
+      ms,
+      ...args,
+    );
+    pendingTimers.set(id, clear);
+    return id;
+  };
+  host.clearTimeout = (id: unknown): void => {
+    pendingTimers.delete(id);
+    clear(id);
+  };
+}
+const hostWindow = window as unknown as { setTimeout: unknown; clearTimeout: unknown };
+const sameHost = hostWindow.setTimeout === globalThis.setTimeout;
+trackTimers(globalThis as unknown as { setTimeout: unknown; clearTimeout: unknown });
+if (!sameHost) trackTimers(hostWindow);
+afterAll(() => {
+  for (const [id, clear] of pendingTimers) clear(id);
+  pendingTimers.clear();
 });

@@ -1,45 +1,38 @@
 import {
-  IdMinter,
+  type Actor,
   addEdge,
+  type Edge,
+  type FileSystemPort,
   formatTo,
+  type GitAuthor,
+  type GitPort,
+  IdMinter,
+  type IndexPort,
   linkHref,
   listSections,
+  NoteChangedError,
+  type NoteState,
+  normalizeBundlePath,
+  noteFingerprint,
   noteStateOf,
   parseDocument,
   refOfEdge,
   replaceSectionBody,
   rewriteLinks,
-  termForRole,
-  withSections,
-  normalizeBundlePath,
-  TafluxError,
-  WriteRuleError,
-  type Actor,
-  type Edge,
-  type FileSystemPort,
-  type GitAuthor,
-  type GitPort,
-  type IndexPort,
-  type NoteState,
   type SectionState,
-  noteFingerprint,
-  NoteChangedError,
+  TafluxError,
+  termForRole,
+  WriteRuleError,
+  withSections,
 } from "@taflux/knowledge-store";
-import { directoryOf } from "../directory.js";
 import { loadBundleMap } from "../bundle-registry.js";
-import { isKnowledgeFile, parseForWrite, readView } from "./notes.js";
+import { directoryOf } from "../directory.js";
+import { actingRights, splitByReadable } from "./acting-rights.js";
 import { retargetIncoming } from "./inbox.js";
 import { assertNewFolderNames } from "./names.js";
-import { actingRights, splitByReadable } from "./acting-rights.js";
-import {
-  confirmingPerson,
-  confirmSectionOp,
-} from "./section-state.js";
-import {
-  composeExtraNote,
-  finalizeWrite,
-  loadVocabulary,
-} from "./write-path.js";
+import { isKnowledgeFile, parseForWrite, readView } from "./notes.js";
+import { confirmingPerson, confirmSectionOp } from "./section-state.js";
+import { composeExtraNote, finalizeWrite, loadVocabulary } from "./write-path.js";
 
 /**
  * `supersede_note`: moves a note by
@@ -113,7 +106,7 @@ export interface SupersedeResult {
    * References that stay with the old note: their readers could not follow
    * the new place, or the person may not change their file (Teil B). Only
    * those the person may read are named here; the others are counted in
-   * `kept_hidden` (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-db682d2,
+   * `kept_hidden` (docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-db682d2,
    * Teil A).
    */
   kept: string[];
@@ -144,13 +137,7 @@ export const DEFAULT_PLACEHOLDER = {
 /** One line, 1–200 characters, nothing that would make Markdown structure. */
 function assertPlaceholderLine(value: string, max: number): string {
   const v = value.trim();
-  if (
-    v === "" ||
-    v.length > max ||
-    /[\r\n]/.test(v) ||
-    /^[#>\-*+|`~=]/.test(v) ||
-    /\{#/.test(v)
-  ) {
+  if (v === "" || v.length > max || /[\r\n]/.test(v) || /^[#>\-*+|`~=]/.test(v) || /\{#/.test(v)) {
     throw new WriteRuleError(
       `the placeholder's title and text are one plain line each ` +
         `(at most ${max} characters, no Markdown structure)`,
@@ -194,10 +181,7 @@ export async function supersedeNoteOp(
   }
   // «Changed in the meantime» (ADR 0019): the person chose the target
   // from the content she saw. If it changed since, nothing moves.
-  if (
-    args.base_fingerprint !== undefined &&
-    noteFingerprint(md) !== args.base_fingerprint
-  ) {
+  if (args.base_fingerprint !== undefined && noteFingerprint(md) !== args.base_fingerprint) {
     throw new NoteChangedError(args.from);
   }
   // Checked first: a refusal after the copy was committed would leave half
@@ -213,25 +197,21 @@ export async function supersedeNoteOp(
   const bundles = await loadBundleMap(fs);
   const toNs = normalizeBundlePath(args.to);
   const probe = toNs === "" ? "x.md" : `${toNs}/x.md`;
-  if (
-    bundles.size > 0 &&
-    !bundles.byPath(toNs) &&
-    bundles.bundlePathOf(probe) === null
-  ) {
-    throw new WriteRuleError(
-      `"${toNs}" is not inside any bundle — create one first`,
-      { reason: "file_outside_bundles", params: { folder: String(toNs) } },
-    );
+  if (bundles.size > 0 && !bundles.byPath(toNs) && bundles.bundlePathOf(probe) === null) {
+    throw new WriteRuleError(`"${toNs}" is not inside any bundle — create one first`, {
+      reason: "file_outside_bundles",
+      params: { folder: String(toNs) },
+    });
   }
   // A new folder must follow the rule for new names (ADR 0063).
   await assertNewFolderNames(fs, toNs);
   const basename = args.from.replace(/^.*\//, "");
   const destination = toNs === "" ? basename : `${toNs}/${basename}`;
   if ((await fs.readFile(destination)) !== null) {
-    throw new WriteRuleError(
-      `"${destination}" already exists; superseding never overwrites a note`,
-      { reason: "file_target_exists", params: { file: String(destination) } },
-    );
+    throw new WriteRuleError(`"${destination}" already exists; superseding never overwrites a note`, {
+      reason: "file_target_exists",
+      params: { file: String(destination) },
+    });
   }
 
   const oldDoc = parseForWrite(md, args.from);
@@ -239,10 +219,10 @@ export async function supersedeNoteOp(
   // Blind-written text has not been seen by anyone: copying it into another
   // bundle would release it there without the quarantine decision.
   if (oldNote.sections.some((s) => s.quarantine)) {
-    throw new WriteRuleError(
-      `${args.from} holds text in quarantine; release or discard it first`,
-      { reason: "supersede_quarantined", params: { file: String(args.from) } },
-    );
+    throw new WriteRuleError(`${args.from} holds text in quarantine; release or discard it first`, {
+      reason: "supersede_quarantined",
+      params: { file: String(args.from) },
+    });
   }
 
   const vocab = await loadVocabulary(fs);
@@ -251,22 +231,17 @@ export async function supersedeNoteOp(
   const sourceInfo = bundles.bundleOf(args.from);
   const targetInfo = bundles.bundleOf(destination);
   const narrows =
-    source !== null &&
-    target !== null &&
-    !bundles.roles.covers(bundles.readersOf(target), bundles.readersOf(source));
+    source !== null && target !== null && !bundles.roles.covers(bundles.readersOf(target), bundles.readersOf(source));
   const mode: SupersedeMode = narrows ? "placeholder" : "superseded";
 
   // New ids, unique in the whole base: section ids name a section wherever
   // it is referenced from, not only within its file.
   const idsOf = async (rel: string): Promise<string[]> => {
     const text = await fs.readFile(rel);
-    return text === null
-      ? []
-      : listSections(readView(text)).flatMap((s) => (s.id ? [s.id] : []));
+    return text === null ? [] : listSections(readView(text)).flatMap((s) => (s.id ? [s.id] : []));
   };
   // Since Schritt 7: the directory's ids, plus those of files changed since.
-  const taken =
-    (await directoryOf(fs)?.sectionIds?.(idsOf)) ?? new Set<string>();
+  const taken = (await directoryOf(fs)?.sectionIds?.(idsOf)) ?? new Set<string>();
   if (taken.size === 0) {
     for (const rel of await fs.listFiles(".")) {
       if (!isKnowledgeFile(rel)) continue;
@@ -288,8 +263,7 @@ export async function supersedeNoteOp(
   // and bodies stay byte for byte. A marker is `{#sec-…}` and occurs nowhere
   // else, so a plain replacement cannot touch text.
   let newText = md;
-  for (const [o, n] of idMap)
-    newText = newText.split(`{#${o}}`).join(`{#${n}}`);
+  for (const [o, n] of idMap) newText = newText.split(`{#${o}}`).join(`{#${n}}`);
   let newDoc = parseDocument(newText);
   const fromRoot = sourceInfo?.path;
   for (const sec of listSections(newDoc)) {
@@ -300,24 +274,14 @@ export async function supersedeNoteOp(
     // the new place.
     let next = rewriteLinks(body, args.from, fromRoot, (ref, raw) => {
       if (idMap.has(ref.sectionId) && (ref.file === args.from || !ref.file)) {
-        return linkHref(
-          { file: destination, sectionId: newId(ref.sectionId) },
-          destination,
-          { from: null, to: null },
-        );
+        return linkHref({ file: destination, sectionId: newId(ref.sectionId) }, destination, { from: null, to: null });
       }
       if (raw.startsWith("/") && ref.file && ref.file !== args.from) {
         const far = bundles.bundleOf(ref.file);
-        return linkHref(
-          { file: ref.file, sectionId: ref.sectionId },
-          destination,
-          {
-            from: targetInfo
-              ? { path: targetInfo.path, bundle_id: targetInfo.bundle_id }
-              : null,
-            to: far ? { path: far.path, bundle_id: far.bundle_id } : null,
-          },
-        );
+        return linkHref({ file: ref.file, sectionId: ref.sectionId }, destination, {
+          from: targetInfo ? { path: targetInfo.path, bundle_id: targetInfo.bundle_id } : null,
+          to: far ? { path: far.path, bundle_id: far.bundle_id } : null,
+        });
       }
       return undefined;
     });
@@ -348,9 +312,7 @@ export async function supersedeNoteOp(
       validity: s.validity,
       ...(s.superseded_by
         ? {
-            superseded_by: s.superseded_by.includes(":")
-              ? s.superseded_by
-              : newId(s.superseded_by),
+            superseded_by: s.superseded_by.includes(":") ? s.superseded_by : newId(s.superseded_by),
           }
         : {}),
       ...(s.retention ? { retention: s.retention } : {}),
@@ -375,6 +337,7 @@ export async function supersedeNoteOp(
       );
       out = {
         ...out,
+        // biome-ignore lint/style/noNonNullAssertion: pointBack is false when supersedes is undefined.
         edges: addEdge(out.edges, supersedes!, back, "confirmed"),
       };
     }
@@ -415,16 +378,7 @@ export async function supersedeNoteOp(
 
   // ---- references from elsewhere ----------------------------------------
   const rights = await actingRights(fs, actor);
-  const retarget = await retargetIncoming(
-    fs,
-    bundles,
-    vocab,
-    args.from,
-    destination,
-    actor,
-    rights.mayChange,
-    newId,
-  );
+  const retarget = await retargetIncoming(fs, bundles, vocab, args.from, destination, actor, rights.mayChange, newId);
   const kept = splitByReadable(retarget.blocked, rights.mayRead);
 
   const plan: SupersedeResult = {
@@ -442,16 +396,7 @@ export async function supersedeNoteOp(
   };
   if (args.dry_run) return plan;
 
-  const oldWrite = await composeExtraNote(
-    fs,
-    vocab,
-    args.from,
-    oldNext.doc,
-    oldNext.note,
-    oldNote,
-    bundles,
-    { actor },
-  );
+  const oldWrite = await composeExtraNote(fs, vocab, args.from, oldNext.doc, oldNext.note, oldNote, bundles, { actor });
   const { commit } = await finalizeWrite(
     fs,
     git,
@@ -468,7 +413,6 @@ export async function supersedeNoteOp(
     // is not taken for a new approval and refused.
     { actor, previous: null, carried: [oldNote] },
   );
-
 
   const result: SupersedeResult = { ...plan, commit };
   if (!args.confirm) return result;
@@ -489,11 +433,7 @@ export async function supersedeNoteOp(
       confirmed.push(s.id);
     } catch (e) {
       const reason =
-        e instanceof TafluxError && e.detail?.reason
-          ? e.detail.reason
-          : e instanceof Error
-            ? e.message
-            : String(e);
+        e instanceof TafluxError && e.detail?.reason ? e.detail.reason : e instanceof Error ? e.message : String(e);
       notConfirmed.push({ section: s.id, reason });
     }
   }
@@ -508,14 +448,14 @@ export async function supersedeNoteOp(
  * The old note as a placeholder without content: every heading at its level
  * and id, its title and text replaced, retired with retention `history`, no
  * edges (an edge note is text too), no sources. The confirmations stay as
- * they are (append-only); they no longer match the text, which is right.
+ * they are, never rewritten; they no longer match the text, which is right.
  */
 function placeholderOf(
   doc: ReturnType<typeof parseDocument>,
   note: NoteState,
   placeholder: { title: string; text: string },
 ): { doc: ReturnType<typeof parseDocument>; note: NoteState } {
-  const type = doc.frontmatter["type"];
+  const type = doc.frontmatter.type;
   const lines = [
     "---",
     ...(typeof type === "string" ? [`type: ${type}`] : []),
@@ -541,9 +481,7 @@ function placeholderOf(
       retention: "history",
       tier: s.tier,
       classification: s.classification,
-      ...(s.classification_confirmed_at
-        ? { classification_confirmed_at: s.classification_confirmed_at }
-        : {}),
+      ...(s.classification_confirmed_at ? { classification_confirmed_at: s.classification_confirmed_at } : {}),
       curation: s.curation,
       ...(s.owner ? { owner: s.owner } : {}),
       ...(s.verified ? { verified: s.verified } : {}),
@@ -552,9 +490,6 @@ function placeholderOf(
   });
   return {
     doc: next,
-    note: withSections(
-      { sections: [], ...(note.defaults ? { defaults: note.defaults } : {}) },
-      sections,
-    ),
+    note: withSections({ sections: [], ...(note.defaults ? { defaults: note.defaults } : {}) }, sections),
   };
 }

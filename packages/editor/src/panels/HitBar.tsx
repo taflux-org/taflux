@@ -1,3 +1,4 @@
+import type { JSX } from "react";
 import { useI18n } from "../lib/i18n.js";
 import { Icon } from "../lib/icons.js";
 
@@ -32,9 +33,7 @@ export interface HitBarProps {
 
 /** Alt on Windows and Linux, ⌥ on a Mac — for the tooltip only. */
 function altKey(): string {
-  const mac =
-    typeof navigator !== "undefined" &&
-    /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+  const mac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
   return mac ? "⌥" : "Alt+";
 }
 
@@ -42,15 +41,9 @@ export function HitBar(props: HitBarProps): JSX.Element {
   const { t } = useI18n();
   const alt = altKey();
   return (
-    <div
-      className={`hitbar${props.compact ? " inbar" : ""}`}
-      role="region"
-      aria-label={t("hit.region")}
-    >
+    <section className={`hitbar${props.compact ? " inbar" : ""}`} aria-label={t("hit.region")}>
       <span className="hitpos" aria-live="polite">
-        <span className="pos-full">
-          {t("hit.position", { n: props.position, total: props.total })}
-        </span>
+        <span className="pos-full">{t("hit.position", { n: props.position, total: props.total })}</span>
         {props.compact && (
           <span className="pos-short" aria-hidden="true">
             {props.position} / {props.total}
@@ -60,6 +53,7 @@ export function HitBar(props: HitBarProps): JSX.Element {
       <span className="hitq">{t("hit.for", { q: props.query })}</span>
       <span className="hitnav">
         <button
+          type="button"
           className="iconbtn"
           aria-label={t("hit.prev")}
           aria-keyshortcuts="Alt+ArrowUp"
@@ -70,6 +64,7 @@ export function HitBar(props: HitBarProps): JSX.Element {
           <Icon name="chevUp" size={14} />
         </button>
         <button
+          type="button"
           className="iconbtn"
           aria-label={t("hit.next")}
           aria-keyshortcuts="Alt+ArrowDown"
@@ -81,6 +76,7 @@ export function HitBar(props: HitBarProps): JSX.Element {
         </button>
       </span>
       <button
+        type="button"
         className="iconbtn hitclose"
         aria-label={t("hit.close")}
         title={t("hit.close")}
@@ -88,6 +84,6 @@ export function HitBar(props: HitBarProps): JSX.Element {
       >
         <Icon name="x" size={13} />
       </button>
-    </div>
+    </section>
   );
 }

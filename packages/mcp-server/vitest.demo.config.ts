@@ -2,7 +2,7 @@ import { defineConfig } from "vitest/config";
 
 /**
  * The large demo (`pnpm --filter @taflux/mcp-server test:demo`;
- * docs/entwurf/demo-ausbau.md#tfx-b9aaa0d, point 4). Not part of
+ * docs/graveyard/entwurf/demo-ausbau.md#tfx-b9aaa0d, point 4). Not part of
  * `pnpm test`: it builds the demo through the regular write paths, which
  * takes minutes. Runs before handing back a change to the demo's text or
  * generator (docs/arbeitsweise.md#tfx-1635859).

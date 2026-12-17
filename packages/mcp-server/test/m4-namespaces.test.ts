@@ -1,18 +1,11 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import {
-  makeBundle,
-  connectAs,
-  REPO_MD,
-  type Bundle,
-  CONFIRMER,
-} from "./helpers.js";
+import { type Bundle, CONFIRMER, connectAs, makeBundle, REPO_MD } from "./helpers.js";
 
 const AUTH = "internal/guidelines/auth-service.md";
 
 function structured(res: unknown): Record<string, unknown> {
-  return (res as { structuredContent: Record<string, unknown> })
-    .structuredContent;
+  return (res as { structuredContent: Record<string, unknown> }).structuredContent;
 }
 function isError(res: unknown): boolean {
   return (res as { isError?: boolean }).isError === true;
@@ -56,10 +49,10 @@ const BUNDLE_ROOT = "internal";
 describe("M4 — bundlePaths: a folder becomes one by carrying a manifest", () => {
   it("a folder holding notes becomes a bundle, with a generated index", async () => {
     const result = await migrate();
-    expect(String(result["bundle_id"])).toMatch(/^bnd_[0-9a-f]{6}$/);
+    expect(String(result.bundle_id)).toMatch(/^bnd_[0-9a-f]{6}$/);
 
     const manifest = await bundle.read(`${BUNDLE_ROOT}/.taflux.yaml`);
-    expect(manifest).toContain(result["bundle_id"] as string);
+    expect(manifest).toContain(result.bundle_id as string);
     expect(manifest).toContain("everyone");
 
     // The generated index declares the OKF version — which is what makes
@@ -130,11 +123,11 @@ describe("M4 — bundlePaths: a folder becomes one by carrying a manifest", () =
     const { client, close } = await connectAs(bundle.root, "human");
     const res = await client.callTool({ name: "list_bundles", arguments: {} });
     const s = structured(res);
-    const paths = (s["bundles"] as { path: string }[]).map((b) => b.path);
+    const paths = (s.bundles as { path: string }[]).map((b) => b.path);
     expect(paths).toEqual([BUNDLE_ROOT]);
     // `internal/guidelines` holds notes but has no manifest: navigation
     // inside the bundle, never a permission boundary.
-    expect(s["plain_folders"]).toContain("internal/guidelines");
+    expect(s.plain_folders).toContain("internal/guidelines");
     await close();
   });
 
@@ -172,16 +165,12 @@ describe("M4 — bundlePaths: a folder becomes one by carrying a manifest", () =
       });
       expect(isError(res)).toBe(false);
     }
-    const s = structured(
-      await client.callTool({ name: "list_bundles", arguments: {} }),
-    );
-    const paths = (s["bundles"] as { path: string }[]).map((b) => b.path);
+    const s = structured(await client.callTool({ name: "list_bundles", arguments: {} }));
+    const paths = (s.bundles as { path: string }[]).map((b) => b.path);
     expect(paths).toEqual(["bundles/retail", "bundles/wholesale"]);
     // Each is a bundle root in its own right and declares its own version.
     for (const p of paths) {
-      expect(await bundle.read(`${p}/index.md`)).toContain(
-        'okf_version: "0.2"',
-      );
+      expect(await bundle.read(`${p}/index.md`)).toContain('okf_version: "0.2"');
     }
     await close();
   });
@@ -217,10 +206,7 @@ describe("M4 — bundlePaths: a folder becomes one by carrying a manifest", () =
     // Groups are curated next to the vocabulary. Today their members are the
     // two server-set actors; when an identity provider arrives, this table
     // changes and the rules above it do not.
-    await bundle.write(
-      "schema/roles.md",
-      `---\ntype: schema\ngroups:\n  curators: [human]\n---\n\n# Roles\n`,
-    );
+    await bundle.write("schema/roles.md", `---\ntype: schema\ngroups:\n  curators: [human]\n---\n\n# Roles\n`);
     await bundle.git(["add", "-A"]);
     await bundle.git(["commit", "-q", "-m", "roles"]);
 
@@ -242,13 +228,13 @@ describe("M4 — bundlePaths: a folder becomes one by carrying a manifest", () =
       },
     });
     expect(isError(narrow)).toBe(false);
-    expect(structured(narrow)["readers"]).toEqual(["curators"]);
+    expect(structured(narrow).readers).toEqual(["curators"]);
 
     // Allowed — there are legitimate intermediate states, most obviously the
     // days before a planned repository cut. But said out loud: `readers` is
     // honoured by taflux, not by git, and anyone who may clone this
     // repository reads both bundles, history included.
-    const warnings = structured(narrow)["warnings"] as string[];
+    const warnings = structured(narrow).warnings as string[];
     expect(warnings.length).toBeGreaterThan(0);
     expect(warnings.join("\n")).toMatch(/tool-deep only/);
     expect(warnings.join("\n")).toMatch(/own repository/);
@@ -273,7 +259,7 @@ describe("M4 — bundlePaths: a folder becomes one by carrying a manifest", () =
         maintainers: ["everyone"],
       },
     });
-    expect(structured(second)["warnings"]).toEqual([]);
+    expect(structured(second).warnings).toEqual([]);
     await close();
   });
 });
@@ -296,15 +282,13 @@ describe("M4 — the inbox: the target is stated at creation, the human confirms
     });
     expect(isError(res)).toBe(false);
     const s = structured(res);
-    expect(s["file"]).toBe(`${BUNDLE_ROOT}/inbox/retention.md`);
-    const placement = s["placement"] as { proposed_location: string };
+    expect(s.file).toBe(`${BUNDLE_ROOT}/inbox/retention.md`);
+    const placement = s.placement as { proposed_location: string };
     expect(placement.proposed_location).toBe("internal/guidelines");
 
     // The proposal is in the header's taflux block (it was in the sidecar
     // before taflux-okf/1) — the note already knows where it is going.
-    expect(await bundle.read(`${BUNDLE_ROOT}/inbox/retention.md`)).toContain(
-      "proposed_location: internal/guidelines",
-    );
+    expect(await bundle.read(`${BUNDLE_ROOT}/inbox/retention.md`)).toContain("proposed_location: internal/guidelines");
     await close();
   });
 
@@ -329,10 +313,8 @@ describe("M4 — the inbox: the target is stated at creation, the human confirms
         arguments: { query: "expense limits meals" },
       }),
     );
-    const hits = found["hits"] as { file: string }[];
-    expect(hits.some((h) => h.file.startsWith(`${BUNDLE_ROOT}/inbox/`))).toBe(
-      true,
-    );
+    const hits = found.hits as { file: string }[];
+    expect(hits.some((h) => h.file.startsWith(`${BUNDLE_ROOT}/inbox/`))).toBe(true);
     await close();
   });
 
@@ -355,10 +337,10 @@ describe("M4 — the inbox: the target is stated at creation, the human confirms
     });
     // The section stays with its note: moving a filed note is a separate,
     // human act.
-    expect(structured(res)["file"]).toBe(AUTH);
+    expect(structured(res).file).toBe(AUTH);
     // But the discarded request is reported, not dropped in silence — the
     // caller asked for one reader circle and got another.
-    const placement = structured(res)["placement"] as {
+    const placement = structured(res).placement as {
       ignored_target?: string;
     };
     expect(placement.ignored_target).toBe("internal/guidelines");
@@ -383,7 +365,7 @@ describe("M4 — the inbox: the target is stated at creation, the human confirms
         target_bundle: "",
       },
     });
-    expect(structured(res)["placement"]).toBeUndefined();
+    expect(structured(res).placement).toBeUndefined();
     await close();
   });
 
@@ -405,10 +387,8 @@ describe("M4 — the inbox: the target is stated at creation, the human confirms
     await agent.close();
 
     const human = await connectAs(bundle.root, "human");
-    const queue = structured(
-      await human.client.callTool({ name: "list_review_queue", arguments: {} }),
-    );
-    const inbox = queue["inbox"] as {
+    const queue = structured(await human.client.callTool({ name: "list_review_queue", arguments: {} }));
+    const inbox = queue.inbox as {
       file: string;
       proposed_location: string;
     }[];
@@ -423,27 +403,18 @@ describe("M4 — the inbox: the target is stated at creation, the human confirms
       },
     });
     expect(isError(res)).toBe(false);
-    expect(structured(res)["to"]).toBe("internal/guidelines/retention.md");
+    expect(structured(res).to).toBe("internal/guidelines/retention.md");
 
     // One commit, and git records it as a rename — the honest shape: the note
     // did not die and get reborn, it moved. Before taflux-okf/1 the sidecar
     // moved with it; there is one file now, and no sidecar anywhere.
-    const files = await bundle.git([
-      "show",
-      "--name-status",
-      "--format=",
-      "HEAD",
-    ]);
-    expect(files).toMatch(
-      /R\d*\s+internal\/inbox\/retention\.md\s+internal\/guidelines\/retention\.md/,
-    );
+    const files = await bundle.git(["show", "--name-status", "--format=", "HEAD"]);
+    expect(files).toMatch(/R\d*\s+internal\/inbox\/retention\.md\s+internal\/guidelines\/retention\.md/);
     expect(files).not.toMatch(/\.meta\.yaml/);
 
     // The proposal is spent; leaving it would point at the folder the note
     // now sits in.
-    expect(await bundle.read("internal/guidelines/retention.md")).not.toContain(
-      "proposed_location",
-    );
+    expect(await bundle.read("internal/guidelines/retention.md")).not.toContain("proposed_location");
     await human.close();
   });
 
@@ -477,10 +448,8 @@ describe("M4 — the inbox: the target is stated at creation, the human confirms
       arguments: { from: `${BUNDLE_ROOT}/inbox/retention.md`, to: BUNDLE_ROOT },
     });
     expect(isError(res)).toBe(false);
-    expect(structured(res)["to"]).toBe(`${BUNDLE_ROOT}/retention.md`);
-    expect(await bundle.read(`${BUNDLE_ROOT}/retention.md`)).toContain(
-      "Retention",
-    );
+    expect(structured(res).to).toBe(`${BUNDLE_ROOT}/retention.md`);
+    expect(await bundle.read(`${BUNDLE_ROOT}/retention.md`)).toContain("Retention");
     await human.close();
   });
 
@@ -494,18 +463,12 @@ describe("M4 — the inbox: the target is stated at creation, the human confirms
       arguments: { from: AUTH, to: "internal/archiv" },
     });
     expect(isError(res)).toBe(false);
-    expect(structured(res)["to"]).toBe("internal/archiv/auth-service.md");
-    expect(await bundle.read("internal/archiv/auth-service.md")).toContain(
-      "Auth Service",
-    );
+    expect(structured(res).to).toBe("internal/archiv/auth-service.md");
+    expect(await bundle.read("internal/archiv/auth-service.md")).toContain("Auth Service");
     // Still the same bundle: an ordinary folder is not a boundary.
-    const tree = structured(
-      await client.callTool({ name: "list_bundles", arguments: {} }),
-    );
-    expect((tree["bundles"] as { path: string }[]).map((b) => b.path)).toEqual([
-      BUNDLE_ROOT,
-    ]);
-    expect(tree["plain_folders"]).toContain("internal/archiv");
+    const tree = structured(await client.callTool({ name: "list_bundles", arguments: {} }));
+    expect((tree.bundles as { path: string }[]).map((b) => b.path)).toEqual([BUNDLE_ROOT]);
+    expect(tree.plain_folders).toContain("internal/archiv");
     await close();
   });
 
@@ -541,7 +504,7 @@ describe("M4 — the inbox: the target is stated at creation, the human confirms
         arguments: { file: `${BUNDLE_ROOT}/inbox/retention.md` },
       }),
     );
-    const target = (note["sections"] as { id: string }[])[0]!.id;
+    const target = (note.sections as { id: string }[])[0]!.id;
     await human.client.callTool({
       name: "set_relation",
       arguments: {
@@ -560,7 +523,7 @@ describe("M4 — the inbox: the target is stated at creation, the human confirms
       },
     });
     expect(isError(res)).toBe(false);
-    expect(structured(res)["retargeted"]).toBe(0);
+    expect(structured(res).retargeted).toBe(0);
     // The edge resolves at the new place.
     const rel = structured(
       await human.client.callTool({
@@ -568,9 +531,9 @@ describe("M4 — the inbox: the target is stated at creation, the human confirms
         arguments: { file: AUTH, section_id: "sec-a01f22" },
       }),
     );
-    const edge = (
-      rel["relations"] as { rel: string; file: string; dangling: boolean }[]
-    ).find((r) => r.rel === "see_also")!;
+    const edge = (rel.relations as { rel: string; file: string; dangling: boolean }[]).find(
+      (r) => r.rel === "see_also",
+    )!;
     expect(edge.dangling).toBe(false);
     expect(edge.file).toBe("internal/guidelines/retention.md");
     await human.close();
@@ -596,7 +559,7 @@ describe("M4 — addressing survives a move", () => {
       }),
     );
     await close();
-    return { file: String(res["file"]), id: String(res["section_id"]) };
+    return { file: String(res.file), id: String(res.section_id) };
   }
 
   it("stores the bundle id as the address across files, and no path at all", async () => {
@@ -687,9 +650,7 @@ describe("M4 — addressing survives a move", () => {
         arguments: { file: AUTH, section_id: "sec-a01f22" },
       }),
     );
-    const edge = (
-      s["relations"] as { rel: string; file: string; dangling: boolean }[]
-    ).find((r) => r.rel === "see_also")!;
+    const edge = (s.relations as { rel: string; file: string; dangling: boolean }[]).find((r) => r.rel === "see_also")!;
     expect(edge.dangling).toBe(false);
     expect(edge.file).toBe("internal/guidelines/aufbewahrung.md");
     // Nothing was written: no repair commit, the file is byte-identical.
@@ -701,7 +662,7 @@ describe("M4 — addressing survives a move", () => {
         name: "read_section",
         arguments: { file: AUTH, section_id: "sec-a01f22" },
       }),
-    )["derived"] as { trust: string };
+    ).derived as { trust: string };
     expect(read.trust).toBe("confirmed");
     await second.close();
   });
@@ -749,10 +710,8 @@ describe("M4 — reach, visibility and the referrer register", () => {
         arguments: { from: inboxFile, to: ns },
       });
       const file = `${ns}/${ns.split("/")[1]}-note.md`;
-      const note = structured(
-        await client.callTool({ name: "read_note", arguments: { file } }),
-      );
-      ids[ns] = { file, id: (note["sections"] as { id: string }[])[0]!.id };
+      const note = structured(await client.callTool({ name: "read_note", arguments: { file } }));
+      ids[ns] = { file, id: (note.sections as { id: string }[])[0]!.id };
     }
 
     const res = await client.callTool({
@@ -766,13 +725,12 @@ describe("M4 — reach, visibility and the referrer register", () => {
     });
     expect(isError(res), JSON.stringify(structured(res))).toBe(false);
     const beta = (
-      structured(
-        await client.callTool({ name: "list_bundles", arguments: {} }),
-      )["bundles"] as { path: string; bundle_id: string }[]
+      structured(await client.callTool({ name: "list_bundles", arguments: {} })).bundles as {
+        path: string;
+        bundle_id: string;
+      }[]
     ).find((b) => b.path === "bundles/beta")!;
-    expect(await bundle.read(ids["bundles/alpha"]!.file)).toContain(
-      `to: ${beta.bundle_id}:${ids["bundles/beta"]!.id}`,
-    );
+    expect(await bundle.read(ids["bundles/alpha"]!.file)).toContain(`to: ${beta.bundle_id}:${ids["bundles/beta"]!.id}`);
     await close();
   });
 
@@ -795,10 +753,8 @@ describe("M4 — reach, visibility and the referrer register", () => {
     expect(register).toContain("bundle_id:");
     expect(register).toMatch(/references:\s*\[\s*\]/);
 
-    const run = structured(
-      await client.callTool({ name: "resolve_referrers", arguments: {} }),
-    );
-    expect(run["broken"]).toEqual([]);
+    const run = structured(await client.callTool({ name: "resolve_referrers", arguments: {} }));
+    expect(run.broken).toEqual([]);
     await close();
   });
 });
@@ -807,22 +763,16 @@ describe("M4 — vocabulary management", () => {
   it("lists every term with the count that makes a merge honest", async () => {
     await migrate();
     const { client, close } = await connectAs(bundle.root, "human");
-    const s = structured(
-      await client.callTool({ name: "list_vocabulary", arguments: {} }),
-    );
-    const terms = s["terms"] as {
+    const s = structured(await client.callTool({ name: "list_vocabulary", arguments: {} }));
+    const terms = s.terms as {
       kind: string;
       term: string;
       usage: number;
       synonyms: string[];
     }[];
-    const guideline = terms.find(
-      (t) => t.kind === "type" && t.term === "guideline",
-    );
+    const guideline = terms.find((t) => t.kind === "type" && t.term === "guideline");
     expect(guideline!.usage).toBe(1);
-    const principle = terms.find(
-      (t) => t.kind === "type" && t.term === "principle",
-    );
+    const principle = terms.find((t) => t.kind === "type" && t.term === "principle");
     expect(principle!.usage).toBe(0);
     expect(principle!.synonyms).toContain("grundsatz");
     await close();
@@ -837,8 +787,8 @@ describe("M4 — vocabulary management", () => {
         arguments: { kind: "type", from: "guideline", into: "principle" },
       }),
     );
-    expect(preview["preview"]).toBe(true);
-    expect((preview["sites"] as unknown[]).length).toBe(1);
+    expect(preview.preview).toBe(true);
+    expect((preview.sites as unknown[]).length).toBe(1);
     // Nothing was written.
     expect(await bundle.read(AUTH)).toContain("type: guideline");
 
@@ -853,7 +803,7 @@ describe("M4 — vocabulary management", () => {
         },
       }),
     );
-    expect(done["preview"]).toBe(false);
+    expect(done.preview).toBe(false);
     expect(await bundle.read(AUTH)).toContain("type: principle");
     // The old term survives as a synonym, so every reference to it still
     // resolves — a merge renames, it does not erase.
@@ -870,8 +820,8 @@ describe("M4 — vocabulary management", () => {
         arguments: { kind: "type", term: "guideline" },
       }),
     );
-    expect((res["sites"] as unknown[]).length).toBe(1);
-    expect(res["commit"]).toBeUndefined();
+    expect((res.sites as unknown[]).length).toBe(1);
+    expect(res.commit).toBeUndefined();
 
     // An unused one goes.
     const gone = structured(
@@ -880,10 +830,8 @@ describe("M4 — vocabulary management", () => {
         arguments: { kind: "type", term: "principle" },
       }),
     );
-    expect(gone["sites"]).toBeUndefined();
-    expect(await bundle.read("schema/vocabulary.md")).not.toContain(
-      "principle",
-    );
+    expect(gone.sites).toBeUndefined();
+    expect(await bundle.read("schema/vocabulary.md")).not.toContain("principle");
     await close();
   });
 
@@ -902,12 +850,8 @@ describe("M4 — the actor filter, not a second protocol", () => {
   it("an agent sees nineteen tools, a human fifty-eight", async () => {
     const agent = await connectAs(bundle.root, "agent");
     const human = await connectAs(bundle.root, "human");
-    const agentTools = (await agent.client.listTools()).tools.map(
-      (t) => t.name,
-    );
-    const humanTools = (await human.client.listTools()).tools.map(
-      (t) => t.name,
-    );
+    const agentTools = (await agent.client.listTools()).tools.map((t) => t.name);
+    const humanTools = (await human.client.listTools()).tools.map((t) => t.name);
 
     // set_heading is offered to both (renaming is a natural agent request),
     // set_relation_note too (an agent gives the reason for its proposal),
@@ -917,9 +861,29 @@ describe("M4 — the actor filter, not a second protocol", () => {
     expect(agentTools).not.toContain("propose_change");
     // The tools offered to people only: quarantine, review, filing,
     // contradictions and exceptions, accountability, the editor's lists from
-    // the directory, the checks and the operational notices; the
-    // expectations below name the ones an agent must not see.
-    expect(humanTools).toHaveLength(62);
+    // the directory, the checks, the operational notices and the similar
+    // sections of the panel «Zusammenhang» (ADR 0075), the own area and
+    // the areas without a sign-in (ADR 0078), the edge suggestions and
+    // their policy (ADR 0085, in place of the list «maybe outdated» of ADR
+    // 0080); the expectations below name the ones an agent must not see.
+    // accept_edge_suggestions (ADR 0087) is one of them, and move_notes,
+    // rename_bundle_folder and delete_bundle (ADR 0088).
+    expect(humanTools).toHaveLength(74);
+    for (const t of ["move_notes", "rename_bundle_folder", "delete_bundle"]) {
+      expect(humanTools).toContain(t);
+      expect(agentTools).not.toContain(t);
+    }
+    expect(humanTools).toContain("similar_sections");
+    expect(agentTools).not.toContain("similar_sections");
+    expect(humanTools).toContain("create_my_area");
+    expect(agentTools).not.toContain("create_my_area");
+    expect(agentTools).not.toContain("list_unused_areas");
+    expect(agentTools).not.toContain("list_edge_suggestions");
+    expect(agentTools).not.toContain("settle_edge_suggestion");
+    expect(agentTools).not.toContain("accept_edge_suggestions");
+    expect(agentTools).not.toContain("get_edge_suggestion_policy");
+    expect(agentTools).not.toContain("set_edge_suggestion_policy");
+    expect(agentTools).not.toContain("set_review_intervals");
     expect(agentTools).not.toContain("list_operational_notices");
     expect(agentTools).not.toContain("mark_operational_notice_done");
     expect(agentTools).not.toContain("check_bundle");
@@ -977,7 +941,6 @@ describe("M4 — the actor filter, not a second protocol", () => {
 });
 
 describe("M4 — attribution is asked for where the claim is made", () => {
-
   it("a signed-in person confirms under her own name", async () => {
     await migrate();
     const { client, close } = await connectAs(bundle.root, "human", {
@@ -993,15 +956,10 @@ describe("M4 — attribution is asked for where the claim is made", () => {
   });
 
   it("an operator in schema/repo.md has no effect, and set_operator is gone", async () => {
-    await bundle.write(
-      "schema/repo.md",
-      "---\ntype: schema\noperator: human:mmuster\n---\n\n## Repo\n",
-    );
+    await bundle.write("schema/repo.md", "---\ntype: schema\noperator: human:mmuster\n---\n\n## Repo\n");
     await migrate();
     const { client, close } = await connectAs(bundle.root, "human");
-    expect((await client.listTools()).tools.map((t) => t.name)).not.toContain(
-      "set_operator",
-    );
+    expect((await client.listTools()).tools.map((t) => t.name)).not.toContain("set_operator");
     // Every server has a person (ADR 0051); nothing goes under the
     // operator.
     await client.callTool({
@@ -1017,9 +975,7 @@ describe("M4 — attribution is asked for where the claim is made", () => {
   it("an agent may not set roles", async () => {
     await migrate();
     const { client, close } = await connectAs(bundle.root, "agent");
-    expect((await client.listTools()).tools.map((t) => t.name)).not.toContain(
-      "set_bundle_roles",
-    );
+    expect((await client.listTools()).tools.map((t) => t.name)).not.toContain("set_bundle_roles");
     await close();
   });
 
@@ -1085,7 +1041,7 @@ describe("M4 — a near-duplicate is reported where the caller will see it", () 
     const text = textOf(second);
     expect(text).toMatch(/POSSIBLE DUPLICATE/);
     expect(text).toMatch(/superseded_by/);
-    expect(structured(second)["staleness_proposal"]).toBeTruthy();
+    expect(structured(second).staleness_proposal).toBeTruthy();
     await close();
   });
 });
@@ -1093,19 +1049,12 @@ describe("M4 — a near-duplicate is reported where the caller will see it", () 
 describe("M4 — a failed commit leaves nothing behind", () => {
   it("refuses to start against a directory that is not a git repository", async () => {
     const { assertBundleRootIsRepo } = await import("../src/server.js");
-    await expect(
-      assertBundleRootIsRepo(
-        { isRepo: async () => false },
-        "/tmp/taflux/knowledge",
-      ),
-    ).rejects.toThrow(/not a git repository/);
+    await expect(assertBundleRootIsRepo({ isRepo: async () => false }, "/tmp/taflux/knowledge")).rejects.toThrow(
+      /not a git repository/,
+    );
     // And the message says how to fix it, rather than only what is wrong.
-    await expect(
-      assertBundleRootIsRepo({ isRepo: async () => false }, "/tmp/x"),
-    ).rejects.toThrow(/git init/);
-    await expect(
-      assertBundleRootIsRepo({ isRepo: async () => true }, "/tmp/x"),
-    ).resolves.toBeUndefined();
+    await expect(assertBundleRootIsRepo({ isRepo: async () => false }, "/tmp/x")).rejects.toThrow(/git init/);
+    await expect(assertBundleRootIsRepo({ isRepo: async () => true }, "/tmp/x")).resolves.toBeUndefined();
   });
 
   it("rolls the new note back when the commit fails", async () => {
@@ -1136,17 +1085,9 @@ describe("M4 — a failed commit leaves nothing behind", () => {
     // error, finds the file exists anyway, and retries under a different
     // name — which is how one instruction becomes two notes.
     const { readFile } = await import("node:fs/promises");
+    await expect(readFile(`${bundle.root}/${BUNDLE_ROOT}/inbox/finanzamt_master_summary.md`, "utf8")).rejects.toThrow();
     await expect(
-      readFile(
-        `${bundle.root}/${BUNDLE_ROOT}/inbox/finanzamt_master_summary.md`,
-        "utf8",
-      ),
-    ).rejects.toThrow();
-    await expect(
-      readFile(
-        `${bundle.root}/${BUNDLE_ROOT}/inbox/finanzamt_master_summary.meta.yaml`,
-        "utf8",
-      ),
+      readFile(`${bundle.root}/${BUNDLE_ROOT}/inbox/finanzamt_master_summary.meta.yaml`, "utf8"),
     ).rejects.toThrow();
     await close();
   });
@@ -1171,15 +1112,15 @@ describe("M4 — a note created without a type stays editable", () => {
       },
     });
     expect(isError(created)).toBe(false);
-    const flag = structured(created)["review_flag"] as { action: string };
+    const flag = structured(created).review_flag as { action: string };
     expect(flag.action).toMatch(/set_section_state/);
 
     // …and that instruction has to be followable. It was not: the gate
     // refused every write to the file because the placeholder is not a
     // curated term, so the note was frozen by the very rule meant to get it
     // reviewed.
-    const file = String(structured(created)["file"]);
-    const sectionId = String(structured(created)["section_id"]);
+    const file = String(structured(created).file);
+    const sectionId = String(structured(created).section_id);
     const retyped = await client.callTool({
       name: "set_section_state",
       arguments: {
@@ -1191,9 +1132,7 @@ describe("M4 — a note created without a type stays editable", () => {
     expect(isError(retyped)).toBe(false);
     // The type sits on the section line (it was in the sidecar before
     // taflux-okf/1).
-    expect(await bundle.read(file)).toContain(
-      `id: ${sectionId}, type: guideline`,
-    );
+    expect(await bundle.read(file)).toContain(`id: ${sectionId}, type: guideline`);
     await close();
   });
 
@@ -1226,7 +1165,7 @@ describe("M4 — a term can be corrected, not only created", () => {
       name: "rename_vocabulary_term",
       arguments: { kind: "type", from: "guideline", to: "richtlinie" },
     });
-    expect(structured(preview)["preview"]).toBe(true);
+    expect(structured(preview).preview).toBe(true);
 
     const done = await client.callTool({
       name: "rename_vocabulary_term",
@@ -1264,7 +1203,7 @@ describe("M4 — a term can be corrected, not only created", () => {
     });
     expect(isError(done), JSON.stringify(structured(done))).toBe(false);
     const listed = await client.callTool({ name: "list_vocabulary", arguments: {} });
-    const terms = structured(listed)["terms"] as { term: string; reverse?: string }[];
+    const terms = structured(listed).terms as { term: string; reverse?: string }[];
     expect(terms.find((t) => t.term === "siehe_auch")?.reverse).toBe("see also");
     await close();
   });
@@ -1297,9 +1236,7 @@ describe("M4 — a term can be corrected, not only created", () => {
         description: "Eine Regel, der Menschen folgen.",
       },
     });
-    expect(await bundle.read("schema/vocabulary.md")).toContain(
-      "Eine Regel, der Menschen folgen.",
-    );
+    expect(await bundle.read("schema/vocabulary.md")).toContain("Eine Regel, der Menschen folgen.");
     // Correctable, not write-once: a definition nobody can improve stays wrong.
     await client.callTool({
       name: "describe_vocabulary_term",
@@ -1318,10 +1255,7 @@ describe("the tree's shape is reported on read and refused on write", () => {
     // older versions) could not be repaired with `git mv`. No tool creates a
     // root manifest any more, so it is written directly.
     await migrate();
-    await bundle.write(
-      ".taflux.yaml",
-      "bundle_id: bnd_aa0011\nreaders: [everyone]\n",
-    );
+    await bundle.write(".taflux.yaml", "bundle_id: bnd_aa0011\nreaders: [everyone]\n");
     // A manifest counts from its commit (ADR 0060).
     await bundle.git(["add", "-A"]);
     await bundle.git(["commit", "-q", "-m", "root manifest"]);
@@ -1332,11 +1266,11 @@ describe("the tree's shape is reported on read and refused on write", () => {
         arguments: {},
       });
       expect(isError(res)).toBe(false);
-      const warnings = (structured(res)["warnings"] as string[]) ?? [];
+      const warnings = (structured(res).warnings as string[]) ?? [];
       expect(warnings.join(" ")).toMatch(/container of bundles/);
       // The same findings, named for a client that shows them in its own
       // language: one entry per sentence, in the same order.
-      const findings = structured(res)["findings"] as {
+      const findings = structured(res).findings as {
         reason: string;
         params: Record<string, unknown>;
         message: string;
@@ -1354,9 +1288,7 @@ describe("the tree's shape is reported on read and refused on write", () => {
           params: { path: BUNDLE_ROOT, outer: "" },
         }),
       );
-      expect(findings).toContainEqual(
-        expect.objectContaining({ reason: "tree_several_bundles" }),
-      );
+      expect(findings).toContainEqual(expect.objectContaining({ reason: "tree_several_bundles" }));
     } finally {
       await close();
     }
@@ -1368,10 +1300,7 @@ describe("the tree's shape is reported on read and refused on write", () => {
     // a bundle. The message names the way out, because the caller did
     // nothing wrong; the tree did.
     await migrate();
-    await bundle.write(
-      ".taflux.yaml",
-      "bundle_id: bnd_aa0011\nreaders: [everyone]\n",
-    );
+    await bundle.write(".taflux.yaml", "bundle_id: bnd_aa0011\nreaders: [everyone]\n");
     // A manifest counts from its commit (ADR 0060).
     await bundle.git(["add", "-A"]);
     await bundle.git(["commit", "-q", "-m", "root manifest"]);

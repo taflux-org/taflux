@@ -1,4 +1,4 @@
-import { CONTEXTS, type Context } from "./query.js";
+import { type Context, VIEWS } from "./query.js";
 
 /**
  * Addresses of the editor's pages (entwurf-seitenmodell.md §2, §3).
@@ -39,7 +39,7 @@ export function isSectionIdLike(s: string): boolean {
 }
 
 function isContext(s: string): s is Context {
-  return (CONTEXTS as readonly string[]).includes(s);
+  return (VIEWS as readonly string[]).includes(s);
 }
 
 /**
@@ -60,13 +60,9 @@ export function parseRoute(hash: string): Route | null {
   if (rest.length > 0) return null;
   switch (page) {
     case "list":
-      return arg !== undefined && isContext(arg)
-        ? { page: "list", ctx: arg }
-        : null;
+      return arg !== undefined && isContext(arg) ? { page: "list", ctx: arg } : null;
     case "note":
-      return arg !== undefined && isSectionIdLike(arg)
-        ? { page: "note", sectionId: arg }
-        : null;
+      return arg !== undefined && isSectionIdLike(arg) ? { page: "note", sectionId: arg } : null;
     case "quarantine":
     case "unaddressed":
       return arg === undefined ? { page } : null;
@@ -135,12 +131,7 @@ export type HistoryMode = "push" | "replace";
  * change of page (push). (Until step 7 it also softened «open-hit» while the
  * list stood beside the note; that layout is gone.)
  */
-export function historyMode(
-  intent: NavIntent,
-  from: Route,
-  to: Route,
-  sameNote = false,
-): HistoryMode {
+export function historyMode(intent: NavIntent, from: Route, to: Route, sameNote = false): HistoryMode {
   switch (intent) {
     case "refine":
     case "focus-section":

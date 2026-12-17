@@ -1,20 +1,9 @@
-import { describe, it, expect, afterEach, vi } from "vitest";
 import { act, cleanup, render } from "@testing-library/react";
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { clearNavRecords, loadNavRecord, NAV_PREFIX, saveNavRecord } from "../src/lib/nav-store.js";
 import type { NavIntent, Route } from "../src/lib/route.js";
-import {
-  pageStateOf,
-  snapshotOf,
-  useRouteSync,
-  type NavData,
-  type PageState,
-} from "../src/lib/use-route.js";
-import {
-  NAV_PREFIX,
-  clearNavRecords,
-  loadNavRecord,
-  saveNavRecord,
-} from "../src/lib/nav-store.js";
+import { type NavData, type PageState, pageStateOf, snapshotOf, useRouteSync } from "../src/lib/use-route.js";
 
 /**
  * The history hook in jsdom: which moves write an entry, what Back hands
@@ -150,6 +139,38 @@ describe("which moves leave a step for Back", () => {
     expect(window.history.length).toBe(before);
   });
 
+  it("an intent made before the previous render's effect ran still adds a step", () => {
+    // A click right after a render, before that render's useEffect ran
+    // (search results arriving, then a hit clicked at once). React runs the
+    // pending effect first; it must not spend the click's intent, or the
+    // note replaces the list's entry and has no way Back. The layout effect
+    // below calls in exactly that window.
+    let bump: (n: number) => void = () => {};
+    function Host(): null {
+      const [p, setP] = useState(LIST);
+      const [n, setN] = useState(0);
+      bump = setN;
+      const { intend } = useRouteSync({
+        snapshot: snapshotOf(p),
+        apply: (route, data) => setP(pageStateOf(route, data, "all")),
+        leave: { hasUnsaved: () => false, guard: (go: () => void) => go() },
+      });
+      useLayoutEffect(() => {
+        if (n !== 1) return;
+        intend("open-hit");
+        setP(noteOf("sec-aaaaaa"));
+      }, [n, intend]);
+      return null;
+    }
+    render(<Host />);
+    const before = window.history.length;
+    act(() => bump(1));
+    // Both halves: a step was added, and it knows where it came from.
+    expect(window.history.length).toBe(before + 1);
+    expect(window.location.hash).toBe("#/note/sec-aaaaaa");
+    expect(window.history.state.from?.hash).toBe("#/list/all");
+  });
+
   it("a push gets its own entry key, a replace keeps it", () => {
     const h = mount(LIST);
     const first = window.history.state.key;
@@ -221,9 +242,7 @@ describe("Back hands back the page of the entry", () => {
     await back();
     await act(async () => {
       window.dispatchEvent(new HashChangeEvent("hashchange"));
-      window.dispatchEvent(
-        new PopStateEvent("popstate", { state: window.history.state }),
-      );
+      window.dispatchEvent(new PopStateEvent("popstate", { state: window.history.state }));
     });
     expect(h.applied).toHaveLength(1);
   });
@@ -298,13 +317,9 @@ describe("§3.2: Back with unsaved text", () => {
 describe("the session record of an entry (§3.3)", () => {
   it("lives in sessionStorage under taflux.nav.<key>, never in localStorage", () => {
     saveNavRecord("k1", { listScroll: 120 });
-    expect(window.sessionStorage.getItem(`${NAV_PREFIX}k1`)).toBe(
-      '{"listScroll":120}',
-    );
+    expect(window.sessionStorage.getItem(`${NAV_PREFIX}k1`)).toBe('{"listScroll":120}');
     expect(loadNavRecord("k1")).toEqual({ listScroll: 120 });
-    expect(
-      Object.keys(window.localStorage).some((k) => k.startsWith("taflux.nav")),
-    ).toBe(false);
+    expect(Object.keys(window.localStorage).some((k) => k.startsWith("taflux.nav"))).toBe(false);
   });
 
   it("a damaged record restores nothing rather than something wrong", () => {

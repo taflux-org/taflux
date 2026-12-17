@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { errorText, type Adapter } from "../lib/adapter.js";
+import { type JSX, useEffect, useState } from "react";
+import { type Adapter, errorText } from "../lib/adapter.js";
 import { useI18n } from "../lib/i18n.js";
 
 /**
@@ -57,7 +57,7 @@ export function ContradictionsPanel(props: {
           setError(serverMessage(res, t("oc.failed")));
           return;
         }
-        setPairs(((res.structuredContent ?? {})["pairs"] as Pair[] | undefined) ?? []);
+        setPairs((res.structuredContent?.pairs as Pair[] | undefined) ?? []);
       } catch (e) {
         if (!cancelled) setError(errorText(e));
       }
@@ -103,6 +103,7 @@ export function ContradictionsPanel(props: {
       <button
         type="button"
         className="linkish"
+        // biome-ignore lint/style/noNonNullAssertion: inside `e.file && e.section_id`.
         onClick={() => props.onOpenNote?.(e.file!, e.section_id)}
       >
         {e.title || e.section_id}
@@ -115,14 +116,13 @@ export function ContradictionsPanel(props: {
       <summary>{t("oc.show", { count: p.count })}</summary>
       <ul>
         {p.items.map((it, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: shown only, never reordered under kept state; the rows hold no state, so the position is their identity.
           <li key={i}>
             {end(it.a)} ↔ {end(it.b)}
           </li>
         ))}
       </ul>
-      {p.count > p.items.length && (
-        <p className="hint">{t("oc.more", { count: p.count - p.items.length })}</p>
-      )}
+      {p.count > p.items.length && <p className="hint">{t("oc.more", { count: p.count - p.items.length })}</p>}
     </details>
   );
 
@@ -137,8 +137,7 @@ export function ContradictionsPanel(props: {
           <ul className="oc-list">
             {stuck.map((p) => (
               <li key={name(p)} data-testid="oc-stuck">
-                <strong>{name(p)}</strong>: {t("oc.count", { count: p.count })}.{" "}
-                {t("oc.noGroup")}
+                <strong>{name(p)}</strong>: {t("oc.count", { count: p.count })}. {t("oc.noGroup")}
                 <ul className="oc-hints">
                   {(p.hints ?? []).map((h) => (
                     <li key={`${h.group}-${h.bundle}`}>

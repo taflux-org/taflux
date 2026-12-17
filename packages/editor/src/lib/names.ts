@@ -59,8 +59,7 @@ export function newFolderNameProblem(
     .replace(/\\/g, "/")
     .split("/")
     .filter((p) => p !== "");
-  for (let i = 0; i < parts.length; i++) {
-    const part = parts[i]!;
+  for (const [i, part] of parts.entries()) {
     if (isAllowedName(part)) continue;
     if (seen.has(parts.slice(0, i + 1).join("/"))) continue;
     return { name: part, suggestion: suggestName(part) };

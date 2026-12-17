@@ -1,43 +1,39 @@
+import type { EmbedderPort, IndexPort, QueryResult } from "@taflux/knowledge-store";
 import {
-  REPO_CONFIG_PATH,
-  type ParsedDocument,
-  BundleMap,
-  parseDocument,
-  type Ref,
-  parseTrustSpaces,
+  type BundleMap,
+  type Classification,
+  type ClassifyInput,
+  type FileSystemPort,
   mostClosedSpace,
+  type ParsedDocument,
+  parseDocument,
+  parseTrustSpaces,
+  REPO_CONFIG_PATH,
+  type ReadableBundles,
+  type Ref,
+  spaceAllowsExternalReranker,
   spaceForClassification,
   TRUST_SPACES_PATH,
-  type FileSystemPort,
-  type Classification,
   type TrustSpace,
   type TrustSpacePolicy,
-  type ClassifyInput,
-  spaceAllowsExternalReranker,
-  type ReadableBundles,
 } from "@taflux/knowledge-store";
 import {
-  HashingEmbedder,
-  OllamaEmbedder,
-  LlamaServerEmbedder,
-  HttpReranker,
   DEFAULT_RERANK_FTS_TOP,
+  DEFAULT_RERANK_MAX_CHARS,
   DEFAULT_RERANK_VEC_TOP,
   DEFAULT_RERANK_WHEN,
-  DEFAULT_RERANK_MAX_CHARS,
-  RERANK_WHEN_VALUES,
-  normalizeFts,
   type FtsSettings,
+  HashingEmbedder,
+  HttpReranker,
+  LlamaServerEmbedder,
+  normalizeFts,
+  OllamaEmbedder,
+  RERANK_WHEN_VALUES,
   type RerankSettings,
   type RerankWhen,
 } from "@taflux/retrieval";
-import type {
-  IndexPort,
-  EmbedderPort,
-  QueryResult,
-} from "@taflux/knowledge-store";
-import { isKnowledgeFile } from "./notes.js";
 import { DEFAULT_MEANING_LAYOUT, type MeaningLayout } from "./find-sections.js";
+import { isKnowledgeFile } from "./notes.js";
 
 /**
  * Search and the derived index: `search_knowledge`, the embedder and
@@ -51,8 +47,31 @@ export async function searchKnowledgeOp(
   limit: number,
   /** What the asking principal may read (`readableBundlesFor`). */
   bundles: ReadableBundles,
+  /**
+   * Only these folders (`folders` of `search_knowledge`, ADR 0072), and
+   * whether to compare every section in them (`thorough`).
+   */
+  narrow: { folders?: readonly string[]; thorough?: boolean } = {},
 ): Promise<QueryResult> {
-  return index.query(query, { bundles, mode, limit });
+  return index.query(query, {
+    bundles,
+    mode,
+    limit,
+    ...(narrow.folders ? { paths: folderPrefixes(narrow.folders) } : {}),
+    ...(narrow.thorough ? { thorough: true } : {}),
+  });
+}
+
+/**
+ * The folders an agent named, as path prefixes for the index: without
+ * leading or trailing slashes, each followed by one `/`, so `brand` does
+ * not take in `brandschutz/`. Duplicates dropped. A folder that does not
+ * exist or that the person may not read simply finds nothing: the index
+ * keeps to the readable bundles first, and the answer looks the same in
+ * both cases, so it says nothing about a folder she may not read.
+ */
+export function folderPrefixes(folders: readonly string[]): string[] {
+  return [...new Set(folders.map((f) => `${f.trim().replace(/^\/+|\/+$/g, "")}/`))];
 }
 
 /**
@@ -79,13 +98,11 @@ export async function sectionLocator(
       if (s.id) where.set(`${bundle.bundle_id}:${s.id}`, rel);
     }
   }
-  return (ref) =>
-    ref.file ||
-    (ref.bundleId ? where.get(`${ref.bundleId}:${ref.sectionId}`) : undefined);
+  return (ref) => ref.file || (ref.bundleId ? where.get(`${ref.bundleId}:${ref.sectionId}`) : undefined);
 }
 
 // Only the index service writes an index
-// (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69);
+// (docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69);
 // the write paths announce the commit, nothing more (git-adapter
 // `onCommit`).
 
@@ -105,10 +122,8 @@ export async function sectionLocator(
  * pick the wrong model and
  * fill the index with vectors nobody asked for.
  */
-export function buildEmbedder(
-  env: NodeJS.ProcessEnv = process.env,
-): EmbedderPort {
-  const kind = env["TAFLUX_EMBEDDER"] ?? "ollama";
+export function buildEmbedder(env: NodeJS.ProcessEnv = process.env): EmbedderPort {
+  const kind = env.TAFLUX_EMBEDDER ?? "ollama";
   if (kind === "hashing") return new HashingEmbedder(256);
   if (kind === "ollama") return new OllamaEmbedder();
   if (kind === "llama") {
@@ -117,20 +132,18 @@ export function buildEmbedder(
       required(env, "TAFLUX_EMBED_DIMENSION", "TAFLUX_EMBEDDER=llama"),
       "TAFLUX_EMBED_DIMENSION",
     );
-    const instruction = env["TAFLUX_EMBED_QUERY_INSTRUCTION"];
-    const apiKey = env["TAFLUX_EMBED_API_KEY"];
+    const instruction = env.TAFLUX_EMBED_QUERY_INSTRUCTION;
+    const apiKey = env.TAFLUX_EMBED_API_KEY;
     return new LlamaServerEmbedder({
       url,
-      model: env["TAFLUX_EMBED_MODEL"] ?? "qwen3-embedding-4b",
+      model: env.TAFLUX_EMBED_MODEL ?? "qwen3-embedding-4b",
       dimension,
       truncatable: flag(env, "TAFLUX_EMBED_TRUNCATABLE"),
       ...(instruction !== undefined ? { queryInstruction: instruction } : {}),
       ...(apiKey ? { apiKey } : {}),
     });
   }
-  throw new Error(
-    `Unknown TAFLUX_EMBEDDER "${kind}" — use "ollama" (default), "llama" or "hashing"`,
-  );
+  throw new Error(`Unknown TAFLUX_EMBEDDER "${kind}" — use "ollama" (default), "llama" or "hashing"`);
 }
 
 /** The vector layout of every index this process builds. */
@@ -139,6 +152,16 @@ export interface VectorTuning {
   coarseDimension?: number;
   /** TAFLUX_VECTOR_OVERSAMPLE: coarse candidates per wanted one. */
   oversample?: number;
+  /**
+   * TAFLUX_VECTOR_MAX_SCAN_TUPLES: how many sections the vector index reads
+   * at most in a search narrowed to some sections or folders (ADR 0072).
+   */
+  maxScanTuples?: number;
+  /**
+   * TAFLUX_VECTOR_EXACT_LIMIT: up to how many sections a narrowed search
+   * compares one by one when the index found too few (ADR 0072).
+   */
+  exactLimit?: number;
   /**
    * TAFLUX_FTS_STOPWORDS, TAFLUX_FTS_STEMMER, TAFLUX_FTS_EXTRA_STOPWORDS:
    * how the word search splits words (FtsSettings). Every index of one
@@ -153,17 +176,23 @@ export interface VectorTuning {
  * spaces: they hold the same vectors, and in the auxiliary ones memory is
  * what the shortening saves.
  */
-export function configuredVectorTuning(
-  env: NodeJS.ProcessEnv = process.env,
-): VectorTuning {
+export function configuredVectorTuning(env: NodeJS.ProcessEnv = process.env): VectorTuning {
   const out: VectorTuning = {};
-  const coarse = env["TAFLUX_VECTOR_COARSE_DIMENSION"];
+  const coarse = env.TAFLUX_VECTOR_COARSE_DIMENSION;
   if (coarse !== undefined && coarse !== "") {
     out.coarseDimension = positiveInt(coarse, "TAFLUX_VECTOR_COARSE_DIMENSION");
   }
-  const over = env["TAFLUX_VECTOR_OVERSAMPLE"];
+  const over = env.TAFLUX_VECTOR_OVERSAMPLE;
   if (over !== undefined && over !== "") {
     out.oversample = positiveInt(over, "TAFLUX_VECTOR_OVERSAMPLE");
+  }
+  const scan = env.TAFLUX_VECTOR_MAX_SCAN_TUPLES;
+  if (scan !== undefined && scan !== "") {
+    out.maxScanTuples = positiveInt(scan, "TAFLUX_VECTOR_MAX_SCAN_TUPLES");
+  }
+  const exact = env.TAFLUX_VECTOR_EXACT_LIMIT;
+  if (exact !== undefined && exact !== "") {
+    out.exactLimit = positiveInt(exact, "TAFLUX_VECTOR_EXACT_LIMIT");
   }
   const fts = configuredFts(env);
   if (fts) out.fts = fts;
@@ -172,7 +201,7 @@ export function configuredVectorTuning(
 
 /**
  * The word search's settings from the environment
- * (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4, §8.3c):
+ * (docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4, §8.3c):
  * comma lists; unset, empty or `none`: every word counts. An unknown
  * language stops the start (normalizeFts).
  */
@@ -180,9 +209,12 @@ export function configuredFts(env: NodeJS.ProcessEnv = process.env): FtsSettings
   const list = (name: string): string[] => {
     const v = (env[name] ?? "").trim();
     if (v === "" || v.toLowerCase() === "none") return [];
-    return v.split(",").map((x) => x.trim()).filter(Boolean);
+    return v
+      .split(",")
+      .map((x) => x.trim())
+      .filter(Boolean);
   };
-  const stemmer = (env["TAFLUX_FTS_STEMMER"] ?? "").trim();
+  const stemmer = (env.TAFLUX_FTS_STEMMER ?? "").trim();
   try {
     return normalizeFts({
       stopwords: list("TAFLUX_FTS_STOPWORDS"),
@@ -221,12 +253,10 @@ export function rerankSettingsFor(
   space: TrustSpace | undefined,
   env: NodeJS.ProcessEnv = process.env,
 ): RerankSettings | undefined {
-  const kind = env["TAFLUX_RERANKER"] ?? "none";
+  const kind = env.TAFLUX_RERANKER ?? "none";
   if (kind === "none" || kind === "") return undefined;
   if (kind !== "local" && kind !== "external") {
-    throw new Error(
-      `Unknown TAFLUX_RERANKER "${kind}" — use "none" (default), "local" or "external"`,
-    );
+    throw new Error(`Unknown TAFLUX_RERANKER "${kind}" — use "none" (default), "local" or "external"`);
   }
   // Fail-closed: no space known, or no explicit consent, means no external
   // reranker. Checked here, before any search, rather than inside the
@@ -237,43 +267,33 @@ export function rerankSettingsFor(
         "set `reranker: external` for that space in schema/trust-spaces.md, or use a local reranker",
     );
   }
-  const apiKey = env["TAFLUX_RERANK_API_KEY"];
+  const apiKey = env.TAFLUX_RERANK_API_KEY;
   const reranker = new HttpReranker({
     url: required(env, "TAFLUX_RERANK_URL", `TAFLUX_RERANKER=${kind}`),
-    model: env["TAFLUX_RERANK_MODEL"] ?? "qwen3-reranker-4b",
+    model: env.TAFLUX_RERANK_MODEL ?? "qwen3-reranker-4b",
     location: kind,
     ...(apiKey ? { apiKey } : {}),
   });
-  const ftsTop = env["TAFLUX_RERANK_FTS_TOP"];
-  const vecTop = env["TAFLUX_RERANK_VEC_TOP"];
-  const maxChars = env["TAFLUX_RERANK_MAX_CHARS"];
+  const ftsTop = env.TAFLUX_RERANK_FTS_TOP;
+  const vecTop = env.TAFLUX_RERANK_VEC_TOP;
+  const maxChars = env.TAFLUX_RERANK_MAX_CHARS;
   return {
     reranker,
-    ftsTop: ftsTop
-      ? positiveInt(ftsTop, "TAFLUX_RERANK_FTS_TOP")
-      : DEFAULT_RERANK_FTS_TOP,
-    vecTop: vecTop
-      ? positiveInt(vecTop, "TAFLUX_RERANK_VEC_TOP")
-      : DEFAULT_RERANK_VEC_TOP,
+    ftsTop: ftsTop ? positiveInt(ftsTop, "TAFLUX_RERANK_FTS_TOP") : DEFAULT_RERANK_FTS_TOP,
+    vecTop: vecTop ? positiveInt(vecTop, "TAFLUX_RERANK_VEC_TOP") : DEFAULT_RERANK_VEC_TOP,
     when: rerankWhen(env),
-    maxChars: maxChars
-      ? positiveInt(maxChars, "TAFLUX_RERANK_MAX_CHARS")
-      : DEFAULT_RERANK_MAX_CHARS,
+    maxChars: maxChars ? positiveInt(maxChars, "TAFLUX_RERANK_MAX_CHARS") : DEFAULT_RERANK_MAX_CHARS,
     // A failing reranker keeps the fused order; the operator learns it here.
     onError: (err) =>
-      console.error(
-        `[taflux] reranker failed, search kept its order: ${(err as Error).message ?? String(err)}`,
-      ),
+      console.error(`[taflux] reranker failed, search kept its order: ${(err as Error).message ?? String(err)}`),
   };
 }
 
 function rerankWhen(env: NodeJS.ProcessEnv): RerankWhen {
-  const v = env["TAFLUX_RERANK_WHEN"];
+  const v = env.TAFLUX_RERANK_WHEN;
   if (v === undefined || v === "") return DEFAULT_RERANK_WHEN;
   if (!(RERANK_WHEN_VALUES as readonly string[]).includes(v)) {
-    throw new Error(
-      `Unknown TAFLUX_RERANK_WHEN "${v}" — use ${RERANK_WHEN_VALUES.map((w) => `"${w}"`).join(", ")}`,
-    );
+    throw new Error(`Unknown TAFLUX_RERANK_WHEN "${v}" — use ${RERANK_WHEN_VALUES.map((w) => `"${w}"`).join(", ")}`);
   }
   return v as RerankWhen;
 }
@@ -288,17 +308,17 @@ function rerankWhen(env: NodeJS.ProcessEnv): RerankWhen {
  * Unknown values stop the server (fail closed: a typo must not switch it).
  */
 export function editorSearchRerank(env: NodeJS.ProcessEnv = process.env): boolean {
-  const v = (env["TAFLUX_EDITOR_SEARCH_RERANK"] ?? "").toLowerCase();
+  const v = (env.TAFLUX_EDITOR_SEARCH_RERANK ?? "").toLowerCase();
   if (v === "on") return true;
   if (v === "" || v === "off") return false;
   throw new Error(
-    `Unknown TAFLUX_EDITOR_SEARCH_RERANK "${env["TAFLUX_EDITOR_SEARCH_RERANK"]}" — use "off" (default) or "on"`,
+    `Unknown TAFLUX_EDITOR_SEARCH_RERANK "${env.TAFLUX_EDITOR_SEARCH_RERANK}" — use "off" (default) or "on"`,
   );
 }
 
 /**
  * How the editor's mixed list is cut (TAFLUX_MEANING_FETCH, _SHOWN,
- * _MIN_COSINE; docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4).
+ * _MIN_COSINE; docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4).
  * Fail closed: a value that is not a number in range stops the start, so a
  * typo cannot silently show every section by meaning.
  */
@@ -312,8 +332,18 @@ export function meaningLayout(env: NodeJS.ProcessEnv = process.env): MeaningLayo
   };
   const int = (n: number): boolean => Number.isInteger(n) && n >= 1 && n <= 50;
   const fetch = num("TAFLUX_MEANING_FETCH", DEFAULT_MEANING_LAYOUT.fetch, int, "a whole number from 1 to 50");
-  const shown = num("TAFLUX_MEANING_SHOWN", DEFAULT_MEANING_LAYOUT.shown, (n) => int(n) && n <= fetch, `a whole number from 1 to TAFLUX_MEANING_FETCH (${fetch})`);
-  const minCosine = num("TAFLUX_MEANING_MIN_COSINE", DEFAULT_MEANING_LAYOUT.minCosine, (n) => n >= -1 && n <= 1, "a number from -1 to 1, e.g. 0.35");
+  const shown = num(
+    "TAFLUX_MEANING_SHOWN",
+    DEFAULT_MEANING_LAYOUT.shown,
+    (n) => int(n) && n <= fetch,
+    `a whole number from 1 to TAFLUX_MEANING_FETCH (${fetch})`,
+  );
+  const minCosine = num(
+    "TAFLUX_MEANING_MIN_COSINE",
+    DEFAULT_MEANING_LAYOUT.minCosine,
+    (n) => n >= -1 && n <= 1,
+    "a number from -1 to 1, e.g. 0.35",
+  );
   return { fetch, shown, minCosine };
 }
 
@@ -341,9 +371,7 @@ function flag(env: NodeJS.ProcessEnv, key: string): boolean {
 // the index service fills it (`indexer/wiring.ts`).
 
 /** The curated space policy; the default policy if the file is missing. */
-export async function loadTrustSpaces(
-  fs: FileSystemPort,
-): Promise<TrustSpacePolicy> {
+export async function loadTrustSpaces(fs: FileSystemPort): Promise<TrustSpacePolicy> {
   return parseTrustSpaces(await fs.readFile(TRUST_SPACES_PATH));
 }
 
@@ -375,15 +403,13 @@ export async function classifyOp(
     fail_closed: true,
   };
   if (!index.classify) return failClosed;
-  let match;
+  let match: Awaited<ReturnType<NonNullable<typeof index.classify>>>;
   try {
     match = await index.classify(input);
   } catch {
     return failClosed;
   }
-  const space = match.fail_closed
-    ? closed
-    : spaceForClassification(policy, match.classification);
+  const space = match.fail_closed ? closed : spaceForClassification(policy, match.classification);
   return {
     classification: match.classification,
     space: space.name,
@@ -426,9 +452,5 @@ const MANIFEST_PATH_RE = /(^|\/)\.taflux\.yaml$/;
  * `structureEffect`.
  */
 export function changesStructure(path: string): boolean {
-  return (
-    path.startsWith("schema/") ||
-    MANIFEST_PATH_RE.test(path) ||
-    path === TRUST_SPACES_PATH
-  );
+  return path.startsWith("schema/") || MANIFEST_PATH_RE.test(path) || path === TRUST_SPACES_PATH;
 }

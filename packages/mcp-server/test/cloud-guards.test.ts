@@ -1,22 +1,17 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import pg from "pg";
-
-import { HashingEmbedder, PostgresVecIndex, entriesForNote } from "@taflux/retrieval";
 import { noteStateOf, parseDocument } from "@taflux/knowledge-store";
-import {
-  freshTestDatabase,
-  type TestDatabase,
-} from "@taflux/retrieval/testing";
-
-import { confirmedBy, makeBundle, noteText, type Bundle } from "./helpers.js";
-import { Indexer } from "../src/indexer/indexer.js";
-import { SystemGit } from "../src/git-adapter.js";
+import { entriesForNote, HashingEmbedder, PostgresVecIndex } from "@taflux/retrieval";
+import { freshTestDatabase, type TestDatabase } from "@taflux/retrieval/testing";
+import pg from "pg";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { NullAuditLog } from "../src/audit.js";
+import { SystemGit } from "../src/git-adapter.js";
+import { Indexer } from "../src/indexer/indexer.js";
 import { readView } from "../src/operations/notes.js";
+import { type Bundle, confirmedBy, makeBundle, noteText } from "./helpers.js";
 
 /**
  * The two safeguards for the database of a filtering trust space (step 12
- * of docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-191c58d,
+ * of docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-191c58d,
  * edges added by Entscheid 22).
  *
  *  - Absicherung 1: a second, independently written check right before a
@@ -73,9 +68,7 @@ trust_spaces:
 function note(level: "secret" | "internal"): string {
   return noteText({
     title: "Spesen",
-    body:
-      `## Regel {#${OPEN}}\n\n${OPEN_TEXT}\n\n` +
-      `## Pauschale {#${SECRET}}\n\n${SECRET_TEXT}`,
+    body: `## Regel {#${OPEN}}\n\n${OPEN_TEXT}\n\n` + `## Pauschale {#${SECRET}}\n\n${SECRET_TEXT}`,
     sections: [
       {
         id: OPEN,
@@ -99,9 +92,7 @@ let local: TestDatabase;
 let cloud: TestDatabase;
 let lines: string[];
 
-function newIndexer(
-  opts: { breakFirstFilterForTest?: boolean; git?: SystemGit } = {},
-): Indexer {
+function newIndexer(opts: { breakFirstFilterForTest?: boolean; git?: SystemGit } = {}): Indexer {
   return new Indexer({
     git: new SystemGit(bundle.root),
     embedder: new HashingEmbedder(64),
@@ -126,16 +117,12 @@ async function rows<T>(url: string, sql: string): Promise<T[]> {
 }
 
 const sectionIds = async (url: string) =>
-  (await rows<{ section_id: string }>(url, "SELECT section_id FROM docs")).map(
-    (r) => r.section_id,
-  );
+  (await rows<{ section_id: string }>(url, "SELECT section_id FROM docs")).map((r) => r.section_id);
 const edgeEnds = async (url: string) =>
-  (
-    await rows<{ src_id: string; dst_id: string }>(
-      url,
-      "SELECT src_id, dst_id FROM edges",
-    )
-  ).flatMap((r) => [r.src_id, r.dst_id]);
+  (await rows<{ src_id: string; dst_id: string }>(url, "SELECT src_id, dst_id FROM edges")).flatMap((r) => [
+    r.src_id,
+    r.dst_id,
+  ]);
 
 async function commit(level: "secret" | "internal", message: string) {
   await bundle.write(FILE, note(level));
@@ -168,16 +155,9 @@ describe("Absicherung 1: no row and no edge the cloud does not admit", () => {
       await indexer.close();
     }
     // The premise: the edges exist, in the most closed database.
-    const localEdges = await rows<{ src_id: string; dst_id: string }>(
-      local.url,
-      "SELECT src_id, dst_id FROM edges",
-    );
-    expect(localEdges).toContainEqual(
-      expect.objectContaining({ src_id: OPEN, dst_id: SECRET }),
-    );
-    expect(localEdges).toContainEqual(
-      expect.objectContaining({ src_id: OTHER, dst_id: SECRET }),
-    );
+    const localEdges = await rows<{ src_id: string; dst_id: string }>(local.url, "SELECT src_id, dst_id FROM edges");
+    expect(localEdges).toContainEqual(expect.objectContaining({ src_id: OPEN, dst_id: SECRET }));
+    expect(localEdges).toContainEqual(expect.objectContaining({ src_id: OTHER, dst_id: SECRET }));
     // The rule: the cloud holds the open section, and nothing names the
     // secret one — no row, no end of an edge.
     expect((await sectionIds(cloud.url)).sort()).toEqual([OPEN, OTHER]);
@@ -193,22 +173,13 @@ describe("Absicherung 1: no row and no edge the cloud does not admit", () => {
       // A human lowers the level to internal (confirmed): now admitted.
       await commit("internal", "lowered");
       const r = await indexer.sync();
-      expect(r.spaces.find((s) => s.space === "cloud")!.mode).toBe(
-        "incremental",
-      );
+      expect(r.spaces.find((s) => s.space === "cloud")!.mode).toBe("incremental");
       expect((await sectionIds(cloud.url)).sort()).toEqual([OPEN, SECRET, OTHER]);
-      const back = await rows<{ src_id: string; dst_id: string }>(
-        cloud.url,
-        "SELECT src_id, dst_id FROM edges",
-      );
-      expect(back).toContainEqual(
-        expect.objectContaining({ src_id: OPEN, dst_id: SECRET }),
-      );
+      const back = await rows<{ src_id: string; dst_id: string }>(cloud.url, "SELECT src_id, dst_id FROM edges");
+      expect(back).toContainEqual(expect.objectContaining({ src_id: OPEN, dst_id: SECRET }));
       // Also from the note that did not change: only because every note's
       // edges were computed again when the cloud admitted a new section.
-      expect(back).toContainEqual(
-        expect.objectContaining({ src_id: OTHER, dst_id: SECRET }),
-      );
+      expect(back).toContainEqual(expect.objectContaining({ src_id: OTHER, dst_id: SECRET }));
 
       // Raised again: the row goes, and so does every edge naming it.
       await commit("secret", "raised");
@@ -239,9 +210,7 @@ describe("Absicherung 1: no row and no edge the cloud does not admit", () => {
     expect((await sectionIds(cloud.url)).sort()).toEqual([OPEN, OTHER]);
     expect(await edgeEnds(cloud.url)).not.toContain(SECRET);
     // The most closed space is not filtered, and keeps everything.
-    expect(await sectionIds(local.url)).toEqual(
-      expect.arrayContaining([OPEN, SECRET]),
-    );
+    expect(await sectionIds(local.url)).toEqual(expect.arrayContaining([OPEN, SECRET]));
   });
 });
 
@@ -253,27 +222,26 @@ describe("Absicherung 2: the nightly comparison with git", () => {
       // A writer past both filters (a fault in both, L1): the secret
       // section and the edge pointing at it land in the cloud database.
       const md = note("secret");
-      const all = entriesForNote(
-        FILE,
-        readView(md),
-        noteStateOf(parseDocument(md)),
-      );
+      const all = entriesForNote(FILE, readView(md), noteStateOf(parseDocument(md)));
       const rogue = new PostgresVecIndex({
         embedder: new HashingEmbedder(64),
         url: cloud.url,
       });
       try {
         await rogue.upsert(all.filter((e) => e.section_id === SECRET));
-        await rogue.upsertEdges([FILE], [
-          {
-            src_file: FILE,
-            src_id: OPEN,
-            rel: "see_also",
-            dst_file: FILE,
-            dst_id: SECRET,
-            origin: "stored",
-          },
-        ]);
+        await rogue.upsertEdges(
+          [FILE],
+          [
+            {
+              src_file: FILE,
+              src_id: OPEN,
+              rel: "see_also",
+              dst_file: FILE,
+              dst_id: SECRET,
+              origin: "stored",
+            },
+          ],
+        );
       } finally {
         await rogue.close();
       }
@@ -282,18 +250,12 @@ describe("Absicherung 2: the nightly comparison with git", () => {
       expect(await edgeEnds(cloud.url)).toContain(SECRET);
 
       const report = await indexer.reconcile();
-      expect(report).toEqual([
-        { space: "cloud", checked: 3, deleted: 1, edges: 1 },
-      ]);
+      expect(report).toEqual([{ space: "cloud", checked: 3, deleted: 1, edges: 1 }]);
       expect((await sectionIds(cloud.url)).sort()).toEqual([OPEN, OTHER]);
       expect(await edgeEnds(cloud.url)).not.toContain(SECRET);
-      expect(lines.join("\n")).toContain(
-        `Absicherung 2: cloud: ${FILE}#${SECRET} deleted`,
-      );
+      expect(lines.join("\n")).toContain(`Absicherung 2: cloud: ${FILE}#${SECRET} deleted`);
       // The most closed space is not compared: it may hold everything.
-      expect(await sectionIds(local.url)).toEqual(
-      expect.arrayContaining([OPEN, SECRET]),
-    );
+      expect(await sectionIds(local.url)).toEqual(expect.arrayContaining([OPEN, SECRET]));
     } finally {
       await indexer.close();
     }
@@ -316,9 +278,7 @@ describe("Absicherung 2: the nightly comparison with git", () => {
         batched.push(...paths);
         return showMany(sha, paths);
       };
-      expect(await indexer.reconcile()).toEqual([
-        { space: "cloud", checked: 2, deleted: 0, edges: 0 },
-      ]);
+      expect(await indexer.reconcile()).toEqual([{ space: "cloud", checked: 2, deleted: 0, edges: 0 }]);
       expect(shown).not.toContain(FILE);
       expect(shown).not.toContain(OTHER_FILE);
       expect(batched).toEqual(expect.arrayContaining([FILE, OTHER_FILE]));
@@ -332,9 +292,7 @@ describe("Absicherung 2: the nightly comparison with git", () => {
     try {
       await indexer.sync();
       const before = await sectionIds(cloud.url);
-      expect(await indexer.reconcile()).toEqual([
-        { space: "cloud", checked: 2, deleted: 0, edges: 0 },
-      ]);
+      expect(await indexer.reconcile()).toEqual([{ space: "cloud", checked: 2, deleted: 0, edges: 0 }]);
       expect(await sectionIds(cloud.url)).toEqual(before);
     } finally {
       await indexer.close();
@@ -348,16 +306,11 @@ describe("cloud_access: write_only (Schritt 11)", () => {
     try {
       await indexer.sync();
       expect(await sectionIds(cloud.url)).toContain(OPEN);
-      expect(
-        (await rows(cloud.url, "SELECT path FROM meta_files")).length,
-      ).toBeGreaterThan(0);
+      expect((await rows(cloud.url, "SELECT path FROM meta_files")).length).toBeGreaterThan(0);
 
       // The operator switches the space to write_only (the default: the
       // line is simply gone).
-      await bundle.write(
-        "schema/trust-spaces.md",
-        POLICY.replace("    cloud_access: read_write\n", ""),
-      );
+      await bundle.write("schema/trust-spaces.md", POLICY.replace("    cloud_access: read_write\n", ""));
       await bundle.git(["add", "-A"]);
       await bundle.git(["commit", "-q", "-m", "write_only"]);
       await indexer.sync();

@@ -1,67 +1,58 @@
 import { createHash } from "node:crypto";
-
-import pg from "pg";
 import {
+  type BundleMap,
+  bundleTreeFindings,
+  type ClassifyInput,
+  cloudAccessOf,
+  type EdgeEntry,
+  type EmbedderPort,
+  type IndexEntry,
+  isFilteringSpace,
+  manifestPathFor,
+  mostClosedSpace,
   noteStateOf,
+  type ParsedDocument,
   parseDocument,
   parseTrustSpaces,
-  mostClosedSpace,
-  isFilteringSpace,
-  cloudAccessOf,
+  type QueryHit,
+  type Ref,
   spaceAdmits,
   TRUST_SPACES_PATH,
-  bundleTreeFindings,
-  manifestPathFor,
-  type BundleMap,
-  type ClassifyInput,
-  type EdgeEntry,
-  type IndexEntry,
-  type ParsedDocument,
-  type Ref,
-  type EmbedderPort,
-  type QueryHit,
   type TrustSpace,
   type TrustSpacePolicy,
   type WithheldCount,
 } from "@taflux/knowledge-store";
 import {
-  PostgresVecIndex,
-  type FtsSettings,
+  type BundleCheck,
+  CATALOG_LAYOUT,
   CachingEmbedder,
-  entriesForNote,
-  resolveEdges,
+  type CatalogNote,
   EdgeCache,
   type EdgeCacheKey,
-  PostgresCatalog,
-  CATALOG_LAYOUT,
-  type CatalogNote,
-  type BundleCheck,
-  sectionEmbeddingInput,
-  type NoteRows,
+  entriesForNote,
+  type FtsSettings,
   type FullWrite,
+  type NoteRows,
+  PostgresCatalog,
+  PostgresVecIndex,
+  resolveEdges,
+  sectionEmbeddingInput,
   type UnresolvedEdge,
 } from "@taflux/retrieval";
-
-import type { SystemGit, ChangedPath } from "../git-adapter.js";
-import { loadBundleMap } from "../bundle-registry.js";
-import { isKnowledgeFile, readView } from "../operations/notes.js";
-import {
-  sectionLocator,
-  classifyOp,
-  structureEffect,
-} from "../operations/search-index.js";
-import {
-  precedenceFor,
-  type PrecedenceTerms,
-} from "../operations/precedence.js";
+import pg from "pg";
 import type { AuditPort } from "../audit.js";
-import { GitTreeFileSystem } from "./git-tree-fs.js";
+import { loadBundleMap } from "../bundle-registry.js";
+import type { ChangedPath, SystemGit } from "../git-adapter.js";
 import { operationalNoticesFor } from "../operational-notices.js";
-import { metaFilesOf } from "./meta-files.js";
-import { cloudRowRefusal, guardFilters } from "./cloud-guard.js";
+import { isKnowledgeFile, readView } from "../operations/notes.js";
+import { type PrecedenceTerms, precedenceFor } from "../operations/precedence.js";
+import { classifyOp, sectionLocator, structureEffect } from "../operations/search-index.js";
 import { catalogNoteFor } from "./catalog-rows.js";
-import { entriesAndRefs, termsOfParsed, type NoteJob, type NoteResult } from "./note-work.js";
+import { cloudRowRefusal, guardFilters } from "./cloud-guard.js";
+import { GitTreeFileSystem } from "./git-tree-fs.js";
+import { metaFilesOf } from "./meta-files.js";
 import { NOTE_WORKER_THRESHOLD, NotePool, noteWorkerCount, noteWorkerScript } from "./note-pool.js";
+import { entriesAndRefs, type NoteJob, type NoteResult, termsOfParsed } from "./note-work.js";
 
 /**
  * The index service (indexer) (entwurf §7a).
@@ -233,9 +224,7 @@ type Locator = ((ref: Ref) => string | undefined) & {
 
 export class Indexer {
   private readonly targets: Target[];
-  private catalog:
-    | { url: string; store: PostgresCatalog; compared: boolean }
-    | undefined;
+  private catalog: { url: string; store: PostgresCatalog; compared: boolean } | undefined;
   private readonly embedder: CachingEmbedder;
   /**
    * The edges of every note under its blob hash (ADR 0053), in the same
@@ -266,21 +255,22 @@ export class Indexer {
   private readonly lockPool: pg.Pool;
 
   constructor(private readonly opts: IndexerOptions) {
-    if (opts.spaces.length === 0) {
+    const first = opts.spaces[0];
+    if (first === undefined) {
       throw new Error("the index service needs at least one space database");
     }
     const script = opts.noteWorkers?.script === undefined ? noteWorkerScript() : opts.noteWorkers.script;
     const count = opts.noteWorkers?.count ?? noteWorkerCount();
     this.notePool = script && count > 0 ? new NotePool(script, count) : undefined;
-    this.lockPool = new pg.Pool({ connectionString: opts.spaces[0]!.url, max: 1 });
+    this.lockPool = new pg.Pool({ connectionString: first.url, max: 1 });
     // A lost idle connection must not end the process (as PostgresVecIndex).
     this.lockPool.on("error", () => undefined);
     this.log = opts.log ?? ((l) => console.error(`[taflux-indexer] ${l}`));
     // The vector cache lives in the most closed space's database; which one
     // that is, the policy says. Until the policy is read, the first
     // configured space is assumed and checked on the first pass.
-    this.embedder = new CachingEmbedder(opts.embedder, opts.spaces[0]!.url);
-    this.edgeCache = new EdgeCache(opts.spaces[0]!.url);
+    this.embedder = new CachingEmbedder(opts.embedder, first.url);
+    this.edgeCache = new EdgeCache(first.url);
     this.targets = opts.spaces.map((config) => ({
       config,
       index: new PostgresVecIndex({
@@ -292,12 +282,8 @@ export class Indexer {
         // edges out; the indexer keeps them stored (so they return when the
         // far end does) and the read hides them.
         hideEdgesToMissing: true,
-        ...(opts.coarseDimension !== undefined
-          ? { coarseDimension: opts.coarseDimension }
-          : {}),
-        ...(opts.oversample !== undefined
-          ? { oversample: opts.oversample }
-          : {}),
+        ...(opts.coarseDimension !== undefined ? { coarseDimension: opts.coarseDimension } : {}),
+        ...(opts.oversample !== undefined ? { oversample: opts.oversample } : {}),
         ...(opts.fts ? { fts: opts.fts } : {}),
       }),
     }));
@@ -359,9 +345,7 @@ export class Indexer {
       await lock.query("SELECT pg_advisory_lock(hashtext('taflux-indexer'))");
       return await this.passLocked();
     } finally {
-      await lock
-        .query("SELECT pg_advisory_unlock(hashtext('taflux-indexer'))")
-        .catch(() => undefined);
+      await lock.query("SELECT pg_advisory_unlock(hashtext('taflux-indexer'))").catch(() => undefined);
       lock.release();
     }
   }
@@ -394,9 +378,7 @@ export class Indexer {
     const policy = await this.policy(tree, head);
     this.checkSpaces(policy);
     // The spaces whose rows a pass works out (not those that only write).
-    this.passSpaces = policy.spaces.filter(
-      (s) => !(isFilteringSpace(s) && cloudAccessOf(s) === "write_only"),
-    );
+    this.passSpaces = policy.spaces.filter((s) => !(isFilteringSpace(s) && cloudAccessOf(s) === "write_only"));
     const report: PassReport = {
       commit: head,
       spaces: [],
@@ -408,8 +390,7 @@ export class Indexer {
     const closed = mostClosedSpace(policy).name;
     this.closedUrl = this.targets.find((t) => t.config.name === closed)?.config.url;
     const ordered = [...this.targets].sort(
-      (a, b) =>
-        Number(b.config.name === closed) - Number(a.config.name === closed),
+      (a, b) => Number(b.config.name === closed) - Number(a.config.name === closed),
     );
     // First every space works out its rows and vectors, one after another
     // (the vectors in that order); then every space writes, and the
@@ -430,6 +411,7 @@ export class Indexer {
     // (ADR 0067).
     const full: { t: Target; space: TrustSpace }[] = [];
     for (const t of ordered) {
+      // biome-ignore lint/style/noNonNullAssertion: checkSpaces(policy) above throws for a configured space the policy does not declare.
       const space = policy.spaces.find((s) => s.name === t.config.name)!;
       const r = await this.passFor(t, space, tree, head, {
         ...(together ? { defer: (w: () => Promise<void>) => writes.push(w) } : {}),
@@ -497,16 +479,12 @@ export class Indexer {
     // day, among which a line that matters is hard to find. A failure
     // writes its own line
     // (service.ts «pass failed», «catalog: pass failed» above).
-    if (!report.idle) this.log(
-      `commit ${head.slice(0, 12)}: ` +
-        report.spaces
-          .map(
-            (s) =>
-              `${s.space} ${s.mode} (${s.notes} note(s), ${s.removed} removed)`,
-          )
-          .join(", ") +
-        `; vectors computed ${report.vectors.computed} of ${report.vectors.asked}`,
-    );
+    if (!report.idle)
+      this.log(
+        `commit ${head.slice(0, 12)}: ` +
+          report.spaces.map((s) => `${s.space} ${s.mode} (${s.notes} note(s), ${s.removed} removed)`).join(", ") +
+          `; vectors computed ${report.vectors.computed} of ${report.vectors.asked}`,
+      );
     return report;
   }
 
@@ -566,10 +544,7 @@ export class Indexer {
         sections: 0,
       };
     }
-    const full =
-      this.forceFull.has(t.config.name) ||
-      marker === null ||
-      !(await this.hasCommit(marker));
+    const full = this.forceFull.has(t.config.name) || marker === null || !(await this.hasCommit(marker));
     // «Bundle neu einlesen» (ADR 0064): its notes, read as if changed.
     const reread = this.rereadNow.bundles;
     const rereadFiles =
@@ -657,6 +632,7 @@ export class Indexer {
     // after; then everything.
     let moved: string[] = [];
     if (!structural && effects.includes("bundle")) {
+      // biome-ignore lint/style/noNonNullAssertion: structural is false here, and full (part of structural) is true when marker is null.
       const found = await this.notesWhoseBundleChanged(tree, marker!, bundles, blobs);
       if (found === undefined) structural = true;
       else moved = found;
@@ -688,9 +664,7 @@ export class Indexer {
       toRead = await allNotes();
       removed = [];
     } else {
-      toRead = changes
-        .filter((c) => c.status !== "D" && isKnowledgeFile(c.path))
-        .map((c) => c.path);
+      toRead = changes.filter((c) => c.status !== "D" && isKnowledgeFile(c.path)).map((c) => c.path);
       // The notes of a bundle whose manifest changed, as modified notes
       // (ADR 0055): for the pass before the commit (term counts) and the
       // ids whose place changed.
@@ -738,7 +712,10 @@ export class Indexer {
     // (ADR 0059), then the edges resolved again.
     if (locate.prepare) {
       await locate.prepare(refsOf.flat());
-      notes.forEach((n, i) => (n.edges = resolveEdges(refsOf[i]!, locate)));
+      notes.forEach((n, i) => {
+        // biome-ignore lint/style/noNonNullAssertion: refsOf gets one entry for each note pushed to notes, in the same order.
+        n.edges = resolveEdges(refsOf[i]!, locate);
+      });
     }
 
     // A filtering space (Absicherung 1, Entscheid 22; entwurf §2.11):
@@ -761,9 +738,7 @@ export class Indexer {
           const why = cloudRowRefusal(space, e);
           if (why) {
             refused += 1;
-            this.log(
-              `Absicherung 1: ${space.name}: ${n.file}#${e.section_id} not written (${why})`,
-            );
+            this.log(`Absicherung 1: ${space.name}: ${n.file}#${e.section_id} not written (${why})`);
           }
           return why === null;
         });
@@ -780,7 +755,8 @@ export class Indexer {
     // cost 180 000 rows, 6.7 of 8 s at 10 000 notes (ADR 0054, Context).
     const changedIds = structural
       ? new Set<string>()
-      : await this.idsWhosePlaceChanged(t, tree, marker!, changes, notes, texts, filtering, new Set(moved));
+      : // biome-ignore lint/style/noNonNullAssertion: structural is false here, and full (part of structural) is true when marker is null.
+        await this.idsWhosePlaceChanged(t, tree, marker!, changes, notes, texts, filtering, new Set(moved));
     let retarget: { ids: string[]; edges: EdgeEntry[] } | undefined;
     if (changedIds.size > 0) {
       const own = new Set([...notes.map((n) => n.file), ...removed]);
@@ -788,6 +764,7 @@ export class Indexer {
       // directory at this space's marker (ADR 0059): every other note is
       // unchanged since then and points at none of them. Reading every
       // note's edges would cost 1.3 s of a write at 100 000 notes.
+      // biome-ignore lint/style/noNonNullAssertion: changedIds is empty when structural is true; otherwise full is false, and full is true when marker is null.
       const narrowed = await this.notesWithEdgesTo(marker!, [...changedIds]);
       if (narrowed) await need(narrowed);
       const rest = narrowed
@@ -795,7 +772,10 @@ export class Indexer {
         : (await allNotes()).filter((rel) => !own.has(rel));
       if (!narrowed) await need(rest);
       const cached = useCache
-        ? await this.cachedEdges(space.name, rest.flatMap((rel) => keyOf(rel) ?? []))
+        ? await this.cachedEdges(
+            space.name,
+            rest.flatMap((rel) => keyOf(rel) ?? []),
+          )
         : new Map<string, UnresolvedEdge[]>();
       await tree.prefetch(rest.filter((rel) => !cached.has(rel)));
       const pointing: UnresolvedEdge[] = [];
@@ -814,7 +794,7 @@ export class Indexer {
       retarget = { ids: [...changedIds], edges: resolveEdges(pointing, locate) };
     }
 
-    // The metadata files (`meta_files`, docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-4e06a1b) change only with a structural path; written then,
+    // The metadata files (`meta_files`, docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-4e06a1b) change only with a structural path; written then,
     // and once into a database that has none yet. Same transaction as the
     // sections: both from `head`. Only for an endpoint without the folder
     // (ADR 0031): every space but the most closed one, whose endpoints have
@@ -826,7 +806,7 @@ export class Indexer {
       : structural || metaChanged || (await t.index.metaFiles()).length === 0
         ? await this.metaFilesAt(tree, head)
         : undefined;
-    // The term counts of a filtering space (`term_usage`, docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-30dad5a Frage 7, §9.4), only over what it admits.
+    // The term counts of a filtering space (`term_usage`, docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-30dad5a Frage 7, §9.4), only over what it admits.
     const termUsage = isFilteringSpace(space)
       ? await this.termUsageFor(t, space, {
           structural,
@@ -976,9 +956,13 @@ export class Indexer {
             if (key) computed.push({ ...key, edges: r.refs });
           }
           await locate.prepare(refsOf.flat());
-          notes.forEach((n, k) => (n.edges = resolveEdges(refsOf[k]!, locate)));
+          notes.forEach((n, k) => {
+            // biome-ignore lint/style/noNonNullAssertion: refsOf gets one entry for each note pushed to notes, in the same order.
+            n.edges = resolveEdges(refsOf[k]!, locate);
+          });
           // Counted before Absicherung 1 takes rows out: the counter admits
           // on its own, as `termUsageFor`.
+          // biome-ignore lint/style/noNonNullAssertion: each note was made from an entry of texts, under that entry's path.
           for (const n of notes) x.counter?.add(n, texts.get(n.file)!, 1);
           if (x.filtering) {
             for (const n of notes) {
@@ -1012,15 +996,19 @@ export class Indexer {
         // the cache), then every space writes at the same time (ADR 0057).
         // `lastStats` holds the last call only: read after each.
         for (const x of live()) {
+          // biome-ignore lint/style/noNonNullAssertion: rowsOf got an entry for every space live when the rows were worked out, and live() only shrinks.
           await x.t.index.warmVectors(rowsOf.get(x.space.name)!.flatMap((n) => n.entries));
           vectors.asked += this.embedder.lastStats.asked;
           vectors.computed += this.embedder.lastStats.computed;
           this.embedder.lastStats = { asked: 0, computed: 0 };
         }
         const writing = live();
+        // biome-ignore lint/style/noNonNullAssertion: a space is live only while it has not failed, and beginFullWrite either set its writer or failed it. rowsOf has an entry for each live space.
         const added = await Promise.allSettled(writing.map((x) => x.writer!.add(rowsOf.get(x.space.name)!)));
         for (let k = 0; k < writing.length; k++) {
+          // biome-ignore lint/style/noNonNullAssertion: Promise.allSettled gives one result per element of the array it was given, in order.
           const a = added[k]!;
+          // biome-ignore lint/style/noNonNullAssertion: Promise.allSettled gives one result per element of the array it was given, in order.
           if (a.status === "rejected") await fail(writing[k]!, a.reason);
         }
         this.embedder.lastStats = { asked: 0, computed: 0 };
@@ -1040,6 +1028,7 @@ export class Indexer {
               ? []
               : undefined
             : await this.metaFilesAt(tree, head);
+          // biome-ignore lint/style/noNonNullAssertion: a space is live only while it has not failed, and beginFullWrite either set its writer or failed it.
           await x.writer!.finish({
             commit: head,
             ...(metaFiles ? { metaFiles } : {}),
@@ -1049,7 +1038,9 @@ export class Indexer {
         }),
       );
       for (let k = 0; k < finishing.length; k++) {
+        // biome-ignore lint/style/noNonNullAssertion: Promise.allSettled gives one result per element of the array it was given, in order.
         const f = finished[k]!;
+        // biome-ignore lint/style/noNonNullAssertion: Promise.allSettled gives one result per element of the array it was given, in order.
         if (f.status === "rejected") await fail(finishing[k]!, f.reason);
       }
     } catch (err) {
@@ -1061,8 +1052,8 @@ export class Indexer {
       await this.storeEdges(x.space.name, [], keep);
       this.forceFull.delete(x.t.config.name);
     }
-    const failed = per.find((x) => x.failed);
-    if (failed) throw failed.failed!.error;
+    const failed = per.find((x) => x.failed)?.failed;
+    if (failed) throw failed.error;
     return per.map((x) => {
       const { refused, ...rest } = x.report;
       return x.filtering ? { ...rest, refused } : rest;
@@ -1096,10 +1087,7 @@ export class Indexer {
     const counter = this.termCounter(space);
     const add = counter.add;
     const stored = p.structural ? undefined : await t.index.termUsage();
-    const noneStored =
-      !stored ||
-      (stored.counts.length === 0 && (await t.index.hasSections()));
-    if (p.structural || noneStored || p.marker === null) {
+    if (p.structural || !stored || (stored.counts.length === 0 && (await t.index.hasSections())) || p.marker === null) {
       const tree = p.tree;
       for (const rel of (await tree.listFiles(".")).filter(isKnowledgeFile)) {
         const md = p.texts.get(rel) ?? (await tree.readFile(rel));
@@ -1107,7 +1095,7 @@ export class Indexer {
         add(this.rowsFor(rel, md, p.bundles, space, p.locate), md, 1);
       }
     } else {
-      for (const u of stored!.counts) counter.set(u.kind, u.term, u.count);
+      for (const u of stored.counts) counter.set(u.kind, u.term, u.count);
       const before = new GitTreeFileSystem(this.opts.git, p.marker);
       const old = new Set<string>();
       for (const c of p.changes) {
@@ -1120,6 +1108,7 @@ export class Indexer {
         if (md === null) continue;
         add(this.rowsFor(rel, md, p.bundles, space, p.locate), md, -1);
       }
+      // biome-ignore lint/style/noNonNullAssertion: each of p.notes was made from an entry of p.texts, under that entry's path (passFor).
       for (const n of p.notes) add(n, p.texts.get(n.file)!, 1);
     }
     return counter.result();
@@ -1139,9 +1128,7 @@ export class Indexer {
     const key = (kind: string, term: string) => `${kind}\u0000${term}`;
     const add = (rows: NoteRows, md: string, sign: 1 | -1): void => {
       const admitted = new Set(
-        rows.entries
-          .filter((e) => !guardFilters(space) || cloudRowRefusal(space, e) === null)
-          .map((e) => e.section_id),
+        rows.entries.filter((e) => !guardFilters(space) || cloudRowRefusal(space, e) === null).map((e) => e.section_id),
       );
       if (admitted.size === 0) return;
       // From a worker when one worked the text out (ADR 0056), else from the
@@ -1171,19 +1158,14 @@ export class Indexer {
   }
 
   /** The metadata files at `commit`, read once per pass for every space. */
-  private async metaFilesAt(
-    tree: GitTreeFileSystem,
-    commit: string,
-  ): Promise<{ path: string; content: string }[]> {
+  private async metaFilesAt(tree: GitTreeFileSystem, commit: string): Promise<{ path: string; content: string }[]> {
     if (this.metaAt?.commit !== commit) {
       this.metaAt = { commit, files: await metaFilesOf(tree) };
     }
     return this.metaAt.files;
   }
 
-  private metaAt:
-    | { commit: string; files: { path: string; content: string }[] }
-    | undefined;
+  private metaAt: { commit: string; files: { path: string; content: string }[] } | undefined;
 
   /** One note's sections and edges as `space` admits them. */
   /**
@@ -1359,9 +1341,7 @@ export class Indexer {
     locate.prepare = async (edges) => {
       const ids = [
         ...new Set(
-          edges.flatMap((e) =>
-            !e.ref.file && e.ref.bundleId && !asked.has(e.ref.sectionId) ? [e.ref.sectionId] : [],
-          ),
+          edges.flatMap((e) => (!e.ref.file && e.ref.bundleId && !asked.has(e.ref.sectionId) ? [e.ref.sectionId] : [])),
         ),
       ];
       if (ids.length === 0) return;
@@ -1447,8 +1427,7 @@ export class Indexer {
     whole: ReadonlySet<string>,
   ): Promise<Set<string>> {
     const out = new Set<string>();
-    const idsIn = (doc: ParsedDocument): Set<string> =>
-      new Set(doc.sections.flatMap((x) => (x.id ? [x.id] : [])));
+    const idsIn = (doc: ParsedDocument): Set<string> => new Set(doc.sections.flatMap((x) => (x.id ? [x.id] : [])));
     // The text before the commit: parsed on its own (`parseOnce` keeps one
     // text per path, the one at `head`).
     const idsOf = (md: string | null | undefined): Set<string> =>
@@ -1457,19 +1436,13 @@ export class Indexer {
     const knowledge = changes.filter(
       (c) => isKnowledgeFile(c.path) || (c.from !== undefined && isKnowledgeFile(c.from)),
     );
-    await before.prefetch(
-      knowledge.filter((c) => c.status !== "A").map((c) => c.from ?? c.path),
-    );
+    await before.prefetch(knowledge.filter((c) => c.status !== "A").map((c) => c.from ?? c.path));
     for (const c of knowledge) {
       const nowText = c.status === "D" ? null : (texts.get(c.path) ?? (await tree.readFile(c.path)));
       // The text at `head` parsed once per pass, as for its rows.
       const done = nowText === null ? undefined : this.computedFor(c.path, nowText);
       const now =
-        nowText === null
-          ? new Set<string>()
-          : done
-            ? new Set(done.ids)
-            : idsIn(this.parseOnce(c.path, nowText));
+        nowText === null ? new Set<string>() : done ? new Set(done.ids) : idsIn(this.parseOnce(c.path, nowText));
       const wasText = c.status === "A" ? null : await before.readFile(c.from ?? c.path);
       // Unchanged text (a note of a bundle whose manifest changed, ADR
       // 0055): the same ids, without a second parse — 16 s of the pass for
@@ -1531,7 +1504,9 @@ export class Indexer {
         before = await loadBundleMap(beforeTree);
         beforeBlobs = await beforeTree.blobs();
       } catch (err) {
-        this.log(`bundle pass: manifests at ${marker.slice(0, 12)} not readable, reading everything: ${(err as Error).message}`);
+        this.log(
+          `bundle pass: manifests at ${marker.slice(0, 12)} not readable, reading everything: ${(err as Error).message}`,
+        );
         return undefined;
       }
       const sound = (map: BundleMap, files: ReadonlyMap<string, string>) =>
@@ -1588,7 +1563,9 @@ export class Indexer {
       ({ entries, refs } = entriesAndRefs(
         rel,
         this.parseOnce(rel, md),
-        own ? { path: own.path, bundle_id: own.bundle_id, scope: own.scope ?? "shared" } : undefined,
+        own
+          ? { path: own.path, bundle_id: own.bundle_id, readers: own.readers, scope: own.scope ?? "shared" }
+          : undefined,
         // `breakFirstFilterForTest`: as if the first filter admitted all.
         this.opts.breakFirstFilterForTest ? undefined : space,
       ));
@@ -1623,7 +1600,9 @@ export class Indexer {
         rel,
         md,
         ...(blob ? { blob } : {}),
-        ...(own ? { bundle: { path: own.path, bundle_id: own.bundle_id, scope: own.scope ?? "shared" } } : {}),
+        ...(own
+          ? { bundle: { path: own.path, bundle_id: own.bundle_id, readers: own.readers, scope: own.scope ?? "shared" } }
+          : {}),
       });
     }
     let results: NoteResult[];
@@ -1638,9 +1617,9 @@ export class Indexer {
       this.log(`note workers failed, working the notes out here: ${(err as Error).message}`);
       return;
     }
-    for (let i = 0; i < jobs.length; i++) {
+    for (const [i, job] of jobs.entries()) {
       const r = results[i];
-      if (r && !r.error) this.computed.set(jobs[i]!.rel, { md: jobs[i]!.md, result: r });
+      if (r && !r.error) this.computed.set(job.rel, { md: job.md, result: r });
     }
   }
 
@@ -1653,9 +1632,7 @@ export class Indexer {
   /** For `sectionLocator`: the section ids, from a worker when there. */
   private idsOnly = (rel: string, md: string): ParsedDocument => {
     const done = this.computedFor(rel, md);
-    return done
-      ? ({ sections: done.ids.map((id) => ({ id })) } as unknown as ParsedDocument)
-      : this.parseOnce(rel, md);
+    return done ? ({ sections: done.ids.map((id) => ({ id })) } as unknown as ParsedDocument) : this.parseOnce(rel, md);
   };
 
   private computed = new Map<string, { md: string; result: NoteResult }>();
@@ -1667,10 +1644,7 @@ export class Indexer {
    * The cached edges of these notes (ADR 0053). A failure of the cache is
    * no failure of the pass: then every note is read, as before the cache.
    */
-  private async cachedEdges(
-    space: string,
-    keys: readonly EdgeCacheKey[],
-  ): Promise<Map<string, UnresolvedEdge[]>> {
+  private async cachedEdges(space: string, keys: readonly EdgeCacheKey[]): Promise<Map<string, UnresolvedEdge[]>> {
     try {
       return await this.edgeCache.get(space, keys);
     } catch (err) {
@@ -1700,10 +1674,7 @@ export class Indexer {
   }
 
   /** The trust-space policy as committed at `commit`. */
-  private async policy(
-    tree: GitTreeFileSystem,
-    commit: string,
-  ): Promise<TrustSpacePolicy> {
+  private async policy(tree: GitTreeFileSystem, commit: string): Promise<TrustSpacePolicy> {
     if (this.policyAt?.commit !== commit) {
       this.policyAt = {
         commit,
@@ -1722,12 +1693,12 @@ export class Indexer {
     for (const t of this.targets) {
       if (!policy.spaces.some((s) => s.name === t.config.name)) {
         throw new Error(
-          `space "${t.config.name}" is configured for the index service but ` +
-            `not declared in ${TRUST_SPACES_PATH}`,
+          `space "${t.config.name}" is configured for the index service but ` + `not declared in ${TRUST_SPACES_PATH}`,
         );
       }
     }
     const closed = mostClosedSpace(policy).name;
+    // biome-ignore lint/style/noNonNullAssertion: the constructor throws when no space is configured.
     if (this.opts.spaces[0]!.name !== closed) {
       throw new Error(
         `the first configured space must be the most closed one ("${closed}"): ` +
@@ -1794,8 +1765,7 @@ export class Indexer {
       let ids: string[] = [];
       const result = await t.index.countWithheld(
         { text: query, ...(limit === undefined ? {} : { limit }) },
-        (section) =>
-          spaceAdmits(mine, section) && section.trust_admits_cloud === true,
+        (section) => spaceAdmits(mine, section) && section.trust_admits_cloud === true,
         (found) => {
           ids = found;
         },
@@ -1844,6 +1814,7 @@ export class Indexer {
       for (const [hit, entries] of all) {
         const visible = new Set((seen.get(hit) ?? []).map((e) => e.other));
         for (const e of entries) {
+          // biome-ignore lint/style/noNonNullAssertion: precedenceFor names the other end as file#section_id.
           if (!visible.has(e.other)) hidden.push(e.other.split("#")[1]!);
         }
       }
@@ -1863,7 +1834,7 @@ export class Indexer {
   }
 
   /**
-   * Absicherung 2 (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-191c58d): the nightly comparison.
+   * Absicherung 2 (docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-191c58d): the nightly comparison.
    *
    * WHO: the index service, in the closed area; the cloud container takes
    * no part and never sees git. WHAT: every row of every filtering space's
@@ -1898,9 +1869,7 @@ export class Indexer {
       await lock.query("SELECT pg_advisory_lock(hashtext('taflux-indexer'))");
       return await this.checkLocked();
     } finally {
-      await lock
-        .query("SELECT pg_advisory_unlock(hashtext('taflux-indexer'))")
-        .catch(() => undefined);
+      await lock.query("SELECT pg_advisory_unlock(hashtext('taflux-indexer'))").catch(() => undefined);
       lock.release();
     }
   }
@@ -2022,6 +1991,7 @@ export class Indexer {
     const last = new Map((await this.bundleChecks()).map((c) => [c.bundle_id, c.checked_at]));
     const never = units.find((u) => !last.has(u.bundle_id));
     if (never) return { unit: never, units: units.length };
+    // biome-ignore lint/style/noNonNullAssertion: `never` above returns when a unit has no entry in last, and units is not empty.
     const oldest = [...units].sort((a, b) => (last.get(a.bundle_id)! < last.get(b.bundle_id)! ? -1 : 1))[0]!;
     return { unit: oldest, units: units.length };
   }
@@ -2046,9 +2016,7 @@ export class Indexer {
       await lock.query("SELECT pg_advisory_lock(hashtext('taflux-indexer'))");
       return await this.checkBundleLocked(bundleId);
     } finally {
-      await lock
-        .query("SELECT pg_advisory_unlock(hashtext('taflux-indexer'))")
-        .catch(() => undefined);
+      await lock.query("SELECT pg_advisory_unlock(hashtext('taflux-indexer'))").catch(() => undefined);
       lock.release();
     }
   }
@@ -2076,9 +2044,7 @@ export class Indexer {
       // The bundle's own folder (ADR 0066); the notes outside every bundle,
       // or a bundle at the root, need every file of the commit.
       const listed = own && own.path !== "" ? await tree.listFiles(own.path) : await tree.listFiles(".");
-      const files = listed.filter(
-        (p) => isKnowledgeFile(p) && (bundles.bundleOf(p)?.bundle_id ?? "") === bundleId,
-      );
+      const files = listed.filter((p) => isKnowledgeFile(p) && (bundles.bundleOf(p)?.bundle_id ?? "") === bundleId);
       return { bundles, files, prefix: own ? own.path : null };
     };
     const scopeOf = (files: string[], prefix: string | null) => ({
@@ -2089,6 +2055,7 @@ export class Indexer {
     });
     const report: BundleCheckReport = {
       bundle_id: bundleId,
+      // biome-ignore lint/style/noNonNullAssertion: a bundle id not in knownIds threw TafluxBundleUnknown above.
       path: outside ? "" : headBundles.all().find((b) => b.bundle_id === bundleId)!.path,
       commit: head,
       spaces: [],
@@ -2124,7 +2091,10 @@ export class Indexer {
         }
         if (locate.prepare) {
           await locate.prepare(refsOf.flat());
-          notes.forEach((n, i) => (n.edges = resolveEdges(refsOf[i]!, locate)));
+          notes.forEach((n, i) => {
+            // biome-ignore lint/style/noNonNullAssertion: refsOf gets one entry for each note pushed to notes, in the same order.
+            n.edges = resolveEdges(refsOf[i]!, locate);
+          });
         }
         if (guardFilters(space)) {
           for (const n of notes) n.entries = n.entries.filter((e) => cloudRowRefusal(space, e) === null);
@@ -2135,7 +2105,11 @@ export class Indexer {
         ? notes.flatMap((n) =>
             n.edges
               .filter((e) => !mine.has(e.dst_file))
-              .map((e) => ({ bundle_id: bundles.bundleOf(e.dst_file)?.bundle_id ?? "", file: e.dst_file, section_id: e.dst_id })),
+              .map((e) => ({
+                bundle_id: bundles.bundleOf(e.dst_file)?.bundle_id ?? "",
+                file: e.dst_file,
+                section_id: e.dst_id,
+              })),
           )
         : [];
       const found = await t.index.differingFilesOf(
@@ -2200,6 +2174,7 @@ export class Indexer {
               catalogNoteFor(
                 p,
                 md,
+                // biome-ignore lint/style/noNonNullAssertion: elsewhere keeps only the paths that blobs has.
                 blobs.get(p)!,
                 b ? { path: b.path, bundle_id: b.bundle_id, scope: b.scope ?? "shared" } : null,
                 (line) => this.log(`consistency: ${line}`),
@@ -2220,43 +2195,36 @@ export class Indexer {
         path: report.path,
         checked_at: new Date().toISOString(),
         commit: head,
-        differing:
-          report.spaces.reduce((n, x) => n + x.differing_notes, 0) + (report.directory?.differing_notes ?? 0),
+        differing: report.spaces.reduce((n, x) => n + x.differing_notes, 0) + (report.directory?.differing_notes ?? 0),
         repaired: report.directory?.repaired ?? 0,
         doubled: report.doubled_ids,
       });
     }
     // Operational notices for the admins (ADR 0065): a cache that differs
     // from git is an error in taflux; a doubled id is one in the knowledge.
-    const differs =
-      report.spaces.reduce((n, x) => n + x.differing_notes, 0) + (report.directory?.differing_notes ?? 0);
+    const differs = report.spaces.reduce((n, x) => n + x.differing_notes, 0) + (report.directory?.differing_notes ?? 0);
     const where = report.path || "(outside bundles)";
-    if (differs > 0) operationalNoticesFor(this.opts.git.root).note("ops_check_differs", { bundle: where, count: differs });
+    if (differs > 0)
+      operationalNoticesFor(this.opts.git.root).note("ops_check_differs", { bundle: where, count: differs });
     if (report.doubled_ids > 0) {
       operationalNoticesFor(this.opts.git.root).note("ops_doubled_id", { bundle: where, count: report.doubled_ids });
     }
     return report;
   }
 
-  async reconcile(): Promise<
-    { space: string; checked: number; deleted: number; edges: number }[]
-  > {
+  async reconcile(): Promise<{ space: string; checked: number; deleted: number; edges: number }[]> {
     while (this.running) await this.running.catch(() => undefined);
     const lock = await this.lockPool.connect();
     try {
       await lock.query("SELECT pg_advisory_lock(hashtext('taflux-indexer'))");
       return await this.reconcileLocked();
     } finally {
-      await lock
-        .query("SELECT pg_advisory_unlock(hashtext('taflux-indexer'))")
-        .catch(() => undefined);
+      await lock.query("SELECT pg_advisory_unlock(hashtext('taflux-indexer'))").catch(() => undefined);
       lock.release();
     }
   }
 
-  private async reconcileLocked(): Promise<
-    { space: string; checked: number; deleted: number; edges: number }[]
-  > {
+  private async reconcileLocked(): Promise<{ space: string; checked: number; deleted: number; edges: number }[]> {
     const policy = await this.currentPolicy();
     const out: { space: string; checked: number; deleted: number; edges: number }[] = [];
     for (const t of this.targets) {
@@ -2290,22 +2258,16 @@ export class Indexer {
                   file,
                   readView(md),
                   noteStateOf(parseDocument(md)),
-                  own ? { path: own.path, bundle_id: own.bundle_id } : undefined,
+                  own ? { path: own.path, bundle_id: own.bundle_id, readers: own.readers } : undefined,
                 ).map((e) => [e.section_id, e]),
               );
         for (const id of ids) {
           const d = derived.get(id);
           const why =
-            md === null
-              ? "file not in git"
-              : d === undefined
-                ? "section not in the file"
-                : cloudRowRefusal(space, d);
+            md === null ? "file not in git" : d === undefined ? "section not in the file" : cloudRowRefusal(space, d);
           if (why) {
             bad.push({ file, section_id: id });
-            this.log(
-              `Absicherung 2: ${space.name}: ${file}#${id} deleted (${why})`,
-            );
+            this.log(`Absicherung 2: ${space.name}: ${file}#${id} deleted (${why})`);
           }
         }
       }
@@ -2372,7 +2334,7 @@ export class Indexer {
   }
 
   /**
-   * The directory (docs/entwurf/cloud-endpunkt-und-verzeichnis.md Teil C, §9;
+   * The directory (docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md Teil C, §9;
    * Schritt 6): every note of the main repository with every
    * section, also those in quarantine, in the most closed space only
    * (Entscheid 27). Own marker (`catalog.repos.indexed_commit`); a
@@ -2381,11 +2343,7 @@ export class Indexer {
    * the directory are compared with `git ls-tree` and every file that
    * differs is read again (§8, Regel 3).
    */
-  private async catalogPass(
-    url: string,
-    tree: GitTreeFileSystem,
-    head: string,
-  ): Promise<boolean> {
+  private async catalogPass(url: string, tree: GitTreeFileSystem, head: string): Promise<boolean> {
     // Returns whether the directory was read or written (PassReport.idle).
     if (this.catalog?.url !== url) {
       await this.catalog?.store.close();
@@ -2401,6 +2359,7 @@ export class Indexer {
       !(await this.hasCommit(marker));
     let changes: ChangedPath[] = [];
     if (!full && marker !== head) {
+      // biome-ignore lint/style/noNonNullAssertion: full is true when marker is null.
       changes = await this.diffSince(marker!, head);
       // Only what changes every note (ADR 0033, 0034): the vocabulary,
       // roles and repo settings change no row of the directory.
@@ -2428,14 +2387,16 @@ export class Indexer {
     /** The notes of these bundles at `head`: their folders, or every file for `''` or a root bundle. */
     const notesOf = async (ids: ReadonlySet<string>): Promise<string[]> => {
       const dirs = [...ids].map((id) => bundles.all().find((b) => b.bundle_id === id)?.path ?? "");
-      const listed = whole || dirs.some((d) => d === "")
-        ? await tree.listFiles(".")
-        : (await Promise.all(dirs.map((d) => tree.listFiles(d)))).flat();
+      const listed =
+        whole || dirs.some((d) => d === "")
+          ? await tree.listFiles(".")
+          : (await Promise.all(dirs.map((d) => tree.listFiles(d)))).flat();
       return listed.filter((p) => isKnowledgeFile(p) && ids.has(bundles.bundleOf(p)?.bundle_id ?? ""));
     };
     // A changed manifest: the notes of that bundle, as in `passFor` (ADR 0055).
     let moved: string[] = [];
     if (bundleChanged) {
+      // biome-ignore lint/style/noNonNullAssertion: bundleChanged is true only when full was false, and full starts true when marker is null.
       const found = await this.notesWhoseBundleChanged(tree, marker!, bundles, blobs);
       if (found === undefined) full = true;
       else moved = found;
@@ -2530,22 +2491,18 @@ export class Indexer {
     // (about 0.55 s per pass at 1 000 000 notes, estimated).
     const wrote = this.catalog.compared
       ? new Set(
-          [
-            ...changes.flatMap((c) => (c.from !== undefined ? [c.path, c.from] : [c.path])),
-            ...moved,
-          ].map((p) => bundles.bundleOf(p)?.bundle_id ?? ""),
+          [...changes.flatMap((c) => (c.from !== undefined ? [c.path, c.from] : [c.path])), ...moved].map(
+            (p) => bundles.bundleOf(p)?.bundle_id ?? "",
+          ),
         )
       : undefined;
-    const compare =
-      wrote === undefined ? [...blobs.keys()].filter(isKnowledgeFile) : await notesOf(wrote);
+    const compare = wrote === undefined ? [...blobs.keys()].filter(isKnowledgeFile) : await notesOf(wrote);
     const held = wrote === undefined ? await store.blobs() : await store.blobsOf([...wrote]);
     await need([...compare, ...held.keys()]);
     const differ = compare.filter((p) => held.get(p) !== blobs.get(p));
     const extra = [...held.keys()].filter((p) => !blobs.has(p));
     if (differ.length || extra.length) {
-      this.log(
-        `catalog: ${differ.length + extra.length} note(s) differed from git; read again`,
-      );
+      this.log(`catalog: ${differ.length + extra.length} note(s) differed from git; read again`);
       const notes = await build(differ);
       await directoryWrite(store.apply({ commit: head, removed: extra, notes }));
     }
@@ -2640,4 +2597,3 @@ export interface ConsistencyReport {
   /** Section ids that appear twice in a note (in the directory's pass). */
   doubled_ids: number;
 }
-

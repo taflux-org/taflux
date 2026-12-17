@@ -1,15 +1,13 @@
-import { testPgUrl } from "@taflux/retrieval/testing";
-import { describe, it, expect, beforeEach, afterEach, inject } from "vitest";
+import { execSync } from "node:child_process";
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { execSync } from "node:child_process";
-import pg from "pg";
-
 import { HashingEmbedder } from "@taflux/retrieval";
-
-import { SystemGit } from "../src/git-adapter.js";
+import { testPgUrl } from "@taflux/retrieval/testing";
+import pg from "pg";
+import { afterEach, beforeEach, describe, expect, inject, it } from "vitest";
 import { NullAuditLog } from "../src/audit.js";
+import { SystemGit } from "../src/git-adapter.js";
 import { Indexer } from "../src/indexer/indexer.js";
 import { NotePool } from "../src/indexer/note-pool.js";
 

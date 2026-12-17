@@ -1,5 +1,5 @@
-import { describe, it, expect, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 
 import { App } from "../src/App.js";
 import type { Adapter } from "../src/lib/adapter.js";
@@ -64,8 +64,8 @@ function adapter(opts: { unavailableFirst?: number } = {}): {
                 structuredContent: { error: { reason: "directory_unavailable" } },
               };
             }
-            const offset = (args["offset"] as number | undefined) ?? 0;
-            const limit = (args["limit"] as number | undefined) ?? 100;
+            const offset = (args.offset as number | undefined) ?? 0;
+            const limit = (args.limit as number | undefined) ?? 100;
             const all = Array.from({ length: TOTAL }, (_, i) => row(i));
             return ok({
               rows: all.slice(offset, offset + limit),
@@ -79,7 +79,14 @@ function adapter(opts: { unavailableFirst?: number } = {}): {
           case "list_notes":
             return ok({ notes: [] });
           case "directory_overview":
-            return ok({ notes: TOTAL, folders: [{ folder: "acme", notes: TOTAL }], kinds: [], unaddressed: [], recent: [], review: { waiting: 0, withheld_imports: 0, inbox: 0 } });
+            return ok({
+              notes: TOTAL,
+              folders: [{ folder: "acme", notes: TOTAL }],
+              kinds: [],
+              unaddressed: [],
+              recent: [],
+              review: { waiting: 0, withheld_imports: 0, inbox: 0 },
+            });
           case "list_review_queue":
             return ok({ items: [], withheld_imports: 0, inbox: [] });
           case "list_quarantine":
@@ -114,7 +121,7 @@ describe("the list loads 100 rows at a time", () => {
     // Everything shown: no button any more.
     expect(screen.queryByRole("button", { name: /^Load more/ })).toBeNull();
     // The second page was asked from where the first ended.
-    expect(made.finds.some((f) => f["offset"] === 100 && f["view"] === "all")).toBe(true);
+    expect(made.finds.some((f) => f.offset === 100 && f.view === "all")).toBe(true);
   });
 
   it("the count above the list is the server's total, not the rows loaded", async () => {
@@ -133,9 +140,7 @@ describe("a directory not ready yet", () => {
     render(<App adapter={made.adapter} initialLocale="en-US" />);
     fireEvent.click(await screen.findByRole("button", { name: /^All notes/ }));
     fireEvent.keyDown(searchBox(), { key: "Enter" });
-    expect(
-      await screen.findByText(/The list is not ready yet/),
-    ).toBeTruthy();
+    expect(await screen.findByText(/The list is not ready yet/)).toBeTruthy();
     // Asked again by itself, after a pause, without any click.
     await waitFor(() => expect(document.querySelectorAll(".rrow").length).toBe(100), {
       timeout: 15_000,

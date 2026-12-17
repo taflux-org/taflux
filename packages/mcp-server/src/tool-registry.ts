@@ -1,15 +1,5 @@
-import type {
-  Actor,
-  PolicyCapability,
-  PolicyEndpoint,
-  TrustSpace,
-} from "@taflux/knowledge-store";
-import {
-  authorize,
-  isFilteringSpace,
-  modelDisclosureFor,
-  spaceAdmitsEgress,
-} from "@taflux/knowledge-store";
+import type { Actor, PolicyCapability, PolicyEndpoint, TrustSpace } from "@taflux/knowledge-store";
+import { authorize, isFilteringSpace, modelDisclosureFor, spaceAdmitsEgress } from "@taflux/knowledge-store";
 
 /**
  * The tool registry (§Endpunkt-Profile).
@@ -88,9 +78,7 @@ export function resolveProfile(name: string | undefined): EndpointProfile {
     case "read_only":
       return PROFILES.read_only;
     default:
-      return name === undefined || name.trim() === ""
-        ? PROFILES.read_write
-        : PROFILES.read_only;
+      return name === undefined || name.trim() === "" ? PROFILES.read_write : PROFILES.read_only;
   }
 }
 
@@ -194,49 +182,30 @@ export interface ReaderCircle {
  */
 export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
   // Reads through the retrieval index, so the separated indexes protect it.
-  cap(
-    "search_knowledge",
-    { args: [], output: "filtered" },
-    { reads: true, in_filtering: "read_write" },
-  ),
+  cap("search_knowledge", { args: [], output: "filtered" }, { reads: true, in_filtering: "read_write" }),
+  // The sections similar to one a person reads, for the editor's panel
+  // «Zusammenhang» (ADR 0075): the same index and readable bundles as
+  // search_knowledge, without reranker and without a delivery line, since
+  // a person reading is no delivery to a model (ADR 0040). People only.
+  cap("similar_sections", { args: [], output: "filtered" }, { reads: true, human_only: true }),
 
   // Read section text, ids or titles from the working tree.
-  cap(
-    "list_notes",
-    { args: [], output: "filtered" },
-    { reads: true, worktree: true },
-  ),
-  cap(
-    "read_note",
-    { args: [{ name: "file", kind: "file" }], output: "addressed" },
-    { reads: true, worktree: true },
-  ),
-  cap(
-    "read_section",
-    { args: [{ name: "file", kind: "file" }], output: "addressed" },
-    { reads: true, worktree: true },
-  ),
+  cap("list_notes", { args: [], output: "filtered" }, { reads: true, worktree: true }),
+  cap("read_note", { args: [{ name: "file", kind: "file" }], output: "addressed" }, { reads: true, worktree: true }),
+  cap("read_section", { args: [{ name: "file", kind: "file" }], output: "addressed" }, { reads: true, worktree: true }),
   cap(
     "list_relations",
     { args: [{ name: "file", kind: "file" }], output: "filtered" },
     { reads: true, worktree: true },
   ),
-  cap(
-    "list_review_queue",
-    { args: [], output: "filtered" },
-    { reads: true, worktree: true },
-  ),
+  cap("list_review_queue", { args: [], output: "filtered" }, { reads: true, worktree: true }),
   // The editor's lists, from the directory of the most closed space
   // (Schritt 10). People only: it returns text of every
   // readable section, also in quarantine, which no search serves an agent.
   // Never in a filtering space (in_filtering "no"): the directory lives in
   // the closed database only. `worktree`: the review view reads the files
   // the directory names, as list_review_queue does.
-  cap(
-    "find_sections",
-    { args: [], output: "filtered" },
-    { reads: true, worktree: true, human_only: true },
-  ),
+  cap("find_sections", { args: [], output: "filtered" }, { reads: true, worktree: true, human_only: true }),
   // Its counts and short lists, from the same directory (Stufe 3): titles
   // of notes and of the three sections confirmed last, so `filtered`.
   // A note with what other notes store about it (Stufe 4): titles of the
@@ -247,31 +216,19 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
     { args: [{ name: "file", kind: "file" }], output: "filtered" },
     { reads: true, worktree: true, human_only: true },
   ),
-  cap(
-    "directory_overview",
-    { args: [], output: "filtered" },
-    { reads: true, worktree: true, human_only: true },
-  ),
+  cap("directory_overview", { args: [], output: "filtered" }, { reads: true, worktree: true, human_only: true }),
   // The notes in an inbox (Aufgabe C): titles and proposed
   // places of the readable bundles' inbox notes, so `filtered`. People
   // only, as the editor's other lists; agents have list_review_queue.
   // `worktree`: it reads the inbox notes and the files changed since the
   // directory's marker.
-  cap(
-    "list_inbox",
-    { args: [], output: "filtered" },
-    { reads: true, worktree: true, human_only: true },
-  ),
+  cap("list_inbox", { args: [], output: "filtered" }, { reads: true, worktree: true, human_only: true }),
 
   // The open edges the asker may decide (C5): titles of both
   // ends and the note, filtered to files where the asker holds confirmer
   // and far ends she may read, so `filtered`. People only: an agent cannot
   // decide an edge. `worktree`: it reads the files the directory names.
-  cap(
-    "list_edge_proposals",
-    { args: [], output: "filtered" },
-    { reads: true, worktree: true, human_only: true },
-  ),
+  cap("list_edge_proposals", { args: [], output: "filtered" }, { reads: true, worktree: true, human_only: true }),
 
   // An exception across bundles (ADR 0047). Asking: the exception's file
   // and the rule, both readable. Listing: the one tool that shows text of
@@ -300,11 +257,7 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
   // of sections in files where the asker holds confirmer, the rule's title
   // only where she may read it, so `filtered`. People only, as the
   // editor's other lists.
-  cap(
-    "list_lapsed_exceptions",
-    { args: [], output: "filtered" },
-    { reads: true, worktree: true, human_only: true },
-  ),
+  cap("list_lapsed_exceptions", { args: [], output: "filtered" }, { reads: true, worktree: true, human_only: true }),
   cap(
     "decide_exception",
     { args: [{ name: "target", kind: "ref" }], output: "addressed" },
@@ -315,21 +268,9 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
   // spaces keep them.
   // In a filtering space only with cloud_access: read_write (§2.10): the
   // vocabulary and the bundle names come from its database.
-  cap(
-    "list_vocabulary",
-    { args: [], output: "structure" },
-    { reads: true, in_filtering: "read_write" },
-  ),
-  cap(
-    "list_bundles",
-    { args: [], output: "structure" },
-    { reads: true, in_filtering: "read_write" },
-  ),
-  cap(
-    "propose_vocabulary_term",
-    { args: [], output: "structure" },
-    { in_filtering: "read_write" },
-  ),
+  cap("list_vocabulary", { args: [], output: "structure" }, { reads: true, in_filtering: "read_write" }),
+  cap("list_bundles", { args: [], output: "structure" }, { reads: true, in_filtering: "read_write" }),
+  cap("propose_vocabulary_term", { args: [], output: "structure" }, { in_filtering: "read_write" }),
 
   // The confirmation path (§E1): an attestation by a person, reading and
   // rewriting the file's header by path. Visible to both channels since it
@@ -352,11 +293,7 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
     { args: [], output: "structure" },
     { reads: true, visibility: "app", in_filtering: "both" },
   ),
-  cap(
-    "list_deliveries",
-    { args: [], output: "structure" },
-    { reads: true, visibility: "app", in_filtering: "both" },
-  ),
+  cap("list_deliveries", { args: [], output: "structure" }, { reads: true, visibility: "app", in_filtering: "both" }),
 
   // Writers that only echo the caller's input, never the replaced text, so
   // they count as non-reading.
@@ -443,7 +380,7 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
     { reads: true, writes: true, worktree: true },
   ),
   // A person decides an open edge
-  // (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0): both ends
+  // (docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0): both ends
   // checked as for set_relation; human only, like confirm_section.
   cap(
     "settle_relation",
@@ -497,11 +434,7 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
   ),
 
   // Human-only tools.
-  cap(
-    "resolve_referrers",
-    { args: [], output: "repo_wide" },
-    { reads: true, worktree: true, human_only: true },
-  ),
+  cap("resolve_referrers", { args: [], output: "repo_wide" }, { reads: true, worktree: true, human_only: true }),
   // The rolling review cycle, started by hand: writes
   // `reopened` into notes of every bundle, so it is offered only where
   // writing is.
@@ -512,11 +445,7 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
   ),
   // Writes schema/vocabulary.md and commits (it was not
   // marked as writing, so a read-only endpoint offered it).
-  cap(
-    "describe_vocabulary_term",
-    { args: [], output: "structure" },
-    { reads: true, writes: true, human_only: true },
-  ),
+  cap("describe_vocabulary_term", { args: [], output: "structure" }, { reads: true, writes: true, human_only: true }),
   cap(
     "import_note",
     {
@@ -545,11 +474,7 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
   // bundles and the groups that may resolve them, repository-wide; of each
   // end only what the asker may read. Human only: an agent never learns
   // which bundles hold what it may not read.
-  cap(
-    "list_open_contradictions",
-    { args: [], output: "structure" },
-    { reads: true, human_only: true },
-  ),
+  cap("list_open_contradictions", { args: [], output: "structure" }, { reads: true, human_only: true }),
   cap(
     "rebuild_derived",
     { args: [], output: "repo_wide" },
@@ -560,31 +485,52 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
       human_only: true,
     },
   ),
-  cap(
-    "reset_knowledge",
-    { args: [], output: "repo_wide" },
-    { writes: true, human_only: true },
-  ),
+  cap("reset_knowledge", { args: [], output: "repo_wide" }, { writes: true, human_only: true }),
   // Who may read, change and confirm in a bundle (ADR 0014): admins only
   // (roles.ts). Reads no knowledge, so an admin need not read the bundle.
-  cap(
-    "set_bundle_roles",
-    { args: [], output: "structure" },
-    { writes: true, human_only: true },
-  ),
+  cap("set_bundle_roles", { args: [], output: "structure" }, { writes: true, human_only: true }),
   // Accountability settings: every person may read
   // them in the editor — they say what is recorded about her; only admins
   // change them (roles.ts, ADR 0014); agents neither.
-  cap(
-    "get_accountability",
-    { args: [], output: "structure" },
-    { reads: true, human_only: true },
-  ),
+  cap("get_accountability", { args: [], output: "structure" }, { reads: true, human_only: true }),
   cap(
     "set_accountability",
     { args: [], output: "structure" },
     { reads: true, writes: true, worktree: true, human_only: true },
   ),
+  cap(
+    "create_my_area",
+    { args: [], output: "structure" },
+    {
+      reads: true,
+      writes: true,
+      worktree: true,
+      human_only: true,
+    },
+  ),
+  cap(
+    "set_review_intervals",
+    { args: [], output: "structure" },
+    { reads: true, writes: true, worktree: true, human_only: true },
+  ),
+  // Edge suggestions by a language model (ADR 0085): the editor's list,
+  // the decision (writes only the log; the edge goes through set_relation)
+  // and the policy.
+  cap("list_edge_suggestions", { args: [], output: "structure" }, { reads: true, human_only: true }),
+  cap("settle_edge_suggestion", { args: [], output: "structure" }, { reads: true, human_only: true }),
+  // ADR 0087: several suggestions, set and confirmed in one commit.
+  cap(
+    "accept_edge_suggestions",
+    { args: [], output: "structure" },
+    { reads: true, writes: true, worktree: true, human_only: true },
+  ),
+  cap("get_edge_suggestion_policy", { args: [], output: "structure" }, { reads: true, human_only: true }),
+  cap(
+    "set_edge_suggestion_policy",
+    { args: [], output: "structure" },
+    { reads: true, writes: true, worktree: true, human_only: true },
+  ),
+  cap("list_unused_areas", { args: [], output: "structure" }, { reads: true, human_only: true }),
   cap(
     "create_bundle",
     { args: [], output: "structure" },
@@ -595,6 +541,14 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
       human_only: true,
     },
   ),
+  // ADR 0088: managing folders and bundles in the settings.
+  cap("move_notes", { args: [], output: "structure" }, { reads: true, writes: true, worktree: true, human_only: true }),
+  cap(
+    "rename_bundle_folder",
+    { args: [], output: "structure" },
+    { reads: true, writes: true, worktree: true, human_only: true },
+  ),
+  cap("delete_bundle", { args: [], output: "structure" }, { writes: true, worktree: true, human_only: true }),
   cap(
     "file_note",
     {
@@ -628,11 +582,7 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
       human_only: true,
     },
   ),
-  cap(
-    "add_vocabulary_term",
-    { args: [], output: "structure" },
-    { writes: true, human_only: true },
-  ),
+  cap("add_vocabulary_term", { args: [], output: "structure" }, { writes: true, human_only: true }),
   cap(
     "merge_vocabulary_terms",
     { args: [], output: "repo_wide" },
@@ -653,11 +603,7 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
       human_only: true,
     },
   ),
-  cap(
-    "remove_vocabulary_term",
-    { args: [], output: "structure" },
-    { writes: true, human_only: true },
-  ),
+  cap("remove_vocabulary_term", { args: [], output: "structure" }, { writes: true, human_only: true }),
   // Quarantine review (E5-a §3.4): no agent is involved with blind-written
   // text.
   cap(
@@ -792,10 +738,7 @@ export function policyEndpoint(shape: EndpointShape): PolicyEndpoint {
  * The gate over a capability instead of a name, so tests can check shapes no
  * registered tool has yet.
  */
-export function offersCapability(
-  shape: EndpointShape,
-  t: ToolCapability,
-): boolean {
+export function offersCapability(shape: EndpointShape, t: ToolCapability): boolean {
   // Decided by `authorize()` (ADR 0021; policy.ts, `offer`).
   return authorize({
     action: { kind: "offer", tool: t.name, capability: policyCapability(t) },
@@ -813,9 +756,7 @@ export { spaceAdmitsEgress };
 
 /** The tool names this endpoint offers, in table order. */
 export function toolsFor(shape: EndpointShape): string[] {
-  return TOOL_CAPABILITIES.filter((t) => offers(shape, t.name)).map(
-    (t) => t.name,
-  );
+  return TOOL_CAPABILITIES.filter((t) => offers(shape, t.name)).map((t) => t.name);
 }
 
 /**
@@ -828,17 +769,13 @@ export function assertProfileInvariants(shape: EndpointShape): void {
   if (shape.profile.mode === "read_only") {
     const writers = offered.filter((t) => t.writes).map((t) => t.name);
     if (writers.length) {
-      throw new Error(
-        `read-only profile offers writing tools: ${writers.join(", ")}`,
-      );
+      throw new Error(`read-only profile offers writing tools: ${writers.join(", ")}`);
     }
   }
   if (shape.profile.mode === "write_only") {
     const readers = offered.filter((t) => t.reads).map((t) => t.name);
     if (readers.length) {
-      throw new Error(
-        `write-only profile offers reading tools: ${readers.join(", ")}`,
-      );
+      throw new Error(`write-only profile offers reading tools: ${readers.join(", ")}`);
     }
     const altering = offered.filter((t) => t.no_write_only).map((t) => t.name);
     if (altering.length) {
@@ -850,13 +787,10 @@ export function assertProfileInvariants(shape: EndpointShape): void {
     }
   }
   const channel = channelOf(shape.actor);
-  const wrongChannel = offered.filter(
-    (t) => t.visibility !== "both" && t.visibility !== channel,
-  );
+  const wrongChannel = offered.filter((t) => t.visibility !== "both" && t.visibility !== channel);
   if (wrongChannel.length) {
     throw new Error(
-      `${channel} channel offers tools declared for the other side: ` +
-        wrongChannel.map((t) => t.name).join(", "),
+      `${channel} channel offers tools declared for the other side: ${wrongChannel.map((t) => t.name).join(", ")}`,
     );
   }
   if (shape.space && isFilteringSpace(shape.space)) {
@@ -871,9 +805,7 @@ export function assertProfileInvariants(shape: EndpointShape): void {
   if (!spaceAdmitsEgress(shape.space)) {
     const outbound = offered.filter((t) => t.network).map((t) => t.name);
     if (outbound.length) {
-      const where = shape.space
-        ? `trust space "${shape.space.name}"`
-        : "an unresolved trust space";
+      const where = shape.space ? `trust space "${shape.space.name}"` : "an unresolved trust space";
       throw new Error(
         `${where} holds secret sections and offers outbound tools: ` +
           `${outbound.join(", ")}. The query itself is the exfiltration.`,
@@ -895,8 +827,7 @@ export function assertProfileInvariants(shape: EndpointShape): void {
 }
 
 /** Why a section was left out of a delivery; each has its own secrecy needs. */
-export type OmissionReason =
-  "trust" | "validity" | "confidentiality" | "contradiction" | "permission";
+export type OmissionReason = "trust" | "validity" | "confidentiality" | "contradiction" | "permission";
 
 /** L0 nothing · L1 existence · L2 + count and reason · L3 + id and pointer. */
 export type DisclosureLevel = "L0" | "L1" | "L2" | "L3";

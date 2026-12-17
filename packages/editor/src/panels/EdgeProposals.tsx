@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useId, useState } from "react";
+import { type JSX, useCallback, useEffect, useId, useState } from "react";
 
-import { errorText, type Adapter } from "../lib/adapter.js";
+import { type Adapter, errorText } from "../lib/adapter.js";
 import { useI18n } from "../lib/i18n.js";
 import { ActionModal } from "../lib/ui/ActionModal.js";
 import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
 
 /**
  * «Kanten zu bestätigen» from the start page (C5,
- * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0). Not
+ * docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0). Not
  * in the view «Zu prüfen»: that view and its run confirm the TEXT of a
  * section, and a link there would put two acts behind one button.
  *
@@ -65,9 +65,9 @@ export function EdgeProposals(props: {
           return;
         }
         const c = res.structuredContent ?? {};
-        const page = (c["items"] as EdgeProposal[] | undefined) ?? [];
+        const page = (c.items as EdgeProposal[] | undefined) ?? [];
         setItems((before) => (offset === 0 || !before ? page : [...before, ...page]));
-        setTotal((c["total"] as number | undefined) ?? 0);
+        setTotal((c.total as number | undefined) ?? 0);
       } catch (e) {
         setRefusal(errorText(e));
         if (offset === 0) setItems([]);
@@ -83,8 +83,7 @@ export function EdgeProposals(props: {
     void load(0);
   }, [props.open, load]);
 
-  const keyOf = (i: EdgeProposal): string =>
-    `${i.file}#${i.section_id}|${i.rel}|${i.target}`;
+  const keyOf = (i: EdgeProposal): string => `${i.file}#${i.section_id}|${i.rel}|${i.target}`;
 
   const decide = async (i: EdgeProposal, decision: "confirm" | "reject"): Promise<void> => {
     setBusy(keyOf(i));
@@ -117,6 +116,7 @@ export function EdgeProposals(props: {
 
   return (
     <ActionModal open={props.open} onClose={props.onClose} labelledBy={titleId} wide>
+      {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread. */}
       <div className="dialog edge-proposals" aria-labelledby={titleId} {...panel}>
         <div className="dialog-title" id={titleId}>
           {t("ep.title")}
@@ -124,9 +124,7 @@ export function EdgeProposals(props: {
         <p className="meta">{t("ep.lead")}</p>
 
         {items === null && <p className="meta">{t("ep.loading")}</p>}
-        {items !== null && items.length === 0 && !refusal && (
-          <p className="if-empty">{t("ep.empty")}</p>
-        )}
+        {items !== null && items.length === 0 && !refusal && <p className="if-empty">{t("ep.empty")}</p>}
 
         {items !== null && items.length > 0 && (
           <ul className="ep-list">
@@ -151,6 +149,7 @@ export function EdgeProposals(props: {
                   {i.state === "lapsed" && <div className="meta ep-lapsed">{t("ep.lapsed")}</div>}
                   <div className="ep-actions">
                     <button
+                      type="button"
                       className="btn-primary btn-tiny"
                       disabled={busy !== null}
                       onClick={() => void decide(i, removal ? "reject" : "confirm")}
@@ -158,6 +157,7 @@ export function EdgeProposals(props: {
                       {removal ? t("ep.remove") : t("ep.confirm")}
                     </button>
                     <button
+                      type="button"
                       className="btn-tiny"
                       disabled={busy !== null}
                       onClick={() => void decide(i, removal ? "confirm" : "reject")}
@@ -165,6 +165,7 @@ export function EdgeProposals(props: {
                       {removal ? t("ep.keep") : t("ep.reject")}
                     </button>
                     <button
+                      type="button"
                       className="btn-tiny"
                       data-safe=""
                       disabled={busy !== null}
@@ -187,15 +188,11 @@ export function EdgeProposals(props: {
 
         <div className="dialog-actions">
           {total > shown && (
-            <button
-              className="btn-tiny"
-              disabled={busy !== null}
-              onClick={() => void load(shown)}
-            >
+            <button type="button" className="btn-tiny" disabled={busy !== null} onClick={() => void load(shown)}>
               {t("ep.more", { count: total - shown })}
             </button>
           )}
-          <button className="btn-primary" data-safe="" onClick={props.onClose}>
+          <button type="button" className="btn-primary" data-safe="" onClick={props.onClose}>
             {t("ep.close")}
           </button>
         </div>

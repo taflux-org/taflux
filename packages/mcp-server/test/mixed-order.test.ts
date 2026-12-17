@@ -1,17 +1,16 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 
-import { mixedOrder, DEFAULT_MEANING_LAYOUT } from "../src/operations/find-sections.js";
+import { DEFAULT_MEANING_LAYOUT, mixedOrder } from "../src/operations/find-sections.js";
 import { meaningLayout } from "../src/operations/search-index.js";
 
 /**
- * The editor's mixed list (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4,
+ * The editor's mixed list (docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4,
  * §8.3c), on hand-made arms.
  */
 
 const k = (id: string) => ({ file: `${id}.md`, section_id: id });
 const v = (id: string, cosine: number) => ({ ...k(id), cosine });
-const ids = (o: ReturnType<typeof mixedOrder>) =>
-  o.order.map((x) => (x.byMeaning ? `~${x.section_id}` : x.section_id));
+const ids = (o: ReturnType<typeof mixedOrder>) => o.order.map((x) => (x.byMeaning ? `~${x.section_id}` : x.section_id));
 
 describe("mixedOrder", () => {
   it("block 1: the 3 best word hits and every hit of both arms, by summed rank; block 2: 3 more by meaning", () => {

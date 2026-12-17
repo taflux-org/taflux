@@ -1,18 +1,7 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import {
-  parseDocument,
-  noteStateOf,
-  getSectionState,
-  resetRuntime,
-} from "@taflux/knowledge-store";
+import { getSectionState, noteStateOf, parseDocument, resetRuntime } from "@taflux/knowledge-store";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import {
-  makeBundle,
-  connectAs,
-  REPO_MD,
-  type Bundle,
-  CONFIRMER,
-} from "./helpers.js";
+import { type Bundle, CONFIRMER, connectAs, makeBundle, REPO_MD } from "./helpers.js";
 
 /**
  * A note on an edge: one line saying why two sections belong together.
@@ -32,7 +21,12 @@ const A = "sec-a01f22";
 const B = "sec-b1e8d4";
 const NOTE = "Die Zeitlimits gelten für jeden Aufruf aus der Übersicht.";
 
-type Result = { isError?: boolean; structuredContent?: Record<string, any> };
+type Result = {
+  isError?: boolean;
+  structuredContent?: Record<string, unknown> & { pending?: { note: string }[] };
+};
+type SectionRow = { id: string; derived: { trust: string } };
+type RelationRow = { rel: string; note?: string; incoming?: boolean };
 
 let bundle: Bundle;
 beforeEach(async () => {
@@ -46,16 +40,8 @@ afterEach(async () => {
   await bundle.cleanup();
 });
 
-async function call(
-  actor: "agent" | "human",
-  name: string,
-  args: Record<string, unknown>,
-): Promise<Result> {
-  const { client, close } = await connectAs(
-    bundle.root,
-    actor,
-    actor === "human" ? { person: CONFIRMER } : {},
-  );
+async function call(actor: "agent" | "human", name: string, args: Record<string, unknown>): Promise<Result> {
+  const { client, close } = await connectAs(bundle.root, actor, actor === "human" ? { person: CONFIRMER } : {});
   try {
     return (await client.callTool({ name, arguments: args })) as Result;
   } finally {
@@ -70,8 +56,7 @@ async function stateOf(id: string) {
 
 async function trustOf(id: string): Promise<string> {
   const r = await call("human", "read_note", { file: AUTH });
-  return (r.structuredContent!["sections"] as any[]).find((s) => s.id === id)
-    .derived.trust;
+  return (r.structuredContent!.sections as SectionRow[]).find((s) => s.id === id)!.derived.trust;
 }
 
 async function confirmBoth(): Promise<void> {
@@ -96,26 +81,20 @@ describe("a note is set together with the edge", () => {
     expect(r.isError).toBeFalsy();
     // A proposal, a person's too (ADR 0048, point 2). The note is stored
     // the same way.
-    expect(await bundle.read(AUTH)).toContain(
-      `edges: [{ type: see_also, to: ${B}, state: proposed, note: ${NOTE} }]`,
-    );
+    expect(await bundle.read(AUTH)).toContain(`edges: [{ type: see_also, to: ${B}, state: proposed, note: ${NOTE} }]`);
 
     const own = await call("human", "list_relations", {
       file: AUTH,
       section_id: A,
     });
-    const out = (own.structuredContent!["relations"] as any[]).find(
-      (x) => x.rel === "see_also",
-    );
+    const out = (own.structuredContent!.relations as RelationRow[]).find((x) => x.rel === "see_also")!;
     expect(out.note).toBe(NOTE);
 
     const far = await call("human", "list_relations", {
       file: AUTH,
       section_id: B,
     });
-    const inward = (far.structuredContent!["relations"] as any[]).find(
-      (x) => x.rel === "see_also" && x.incoming,
-    );
+    const inward = (far.structuredContent!.relations as RelationRow[]).find((x) => x.rel === "see_also" && x.incoming);
     expect(inward?.note).toBe(NOTE);
   });
 
@@ -140,9 +119,7 @@ describe("a note is set together with the edge", () => {
       file: AUTH,
       section_id: A,
     });
-    expect(list.structuredContent!["pending"][0].note).toBe(
-      "Beide nennen dieselben Zeitlimits.",
-    );
+    expect(list.structuredContent!.pending![0]!.note).toBe("Beide nennen dieselben Zeitlimits.");
   });
 
   it("refuses a note over 200 characters or on several lines, and writes nothing", async () => {
@@ -201,8 +178,8 @@ describe("a note is set together with the edge", () => {
         ...extra,
       });
       expect(r.isError, JSON.stringify(r)).toBeFalsy();
-      expect(r.structuredContent!["exists"]).toBe(true);
-      expect(r.structuredContent!["commit"]).toBe("");
+      expect(r.structuredContent!.exists).toBe(true);
+      expect(r.structuredContent!.commit).toBe("");
     }
     // An agent proposing what a person already confirmed: nothing either.
     const agent = await call("agent", "set_relation", {
@@ -211,7 +188,7 @@ describe("a note is set together with the edge", () => {
       rel: "see_also",
       target: B,
     });
-    expect(agent.structuredContent!["exists"]).toBe(true);
+    expect(agent.structuredContent!.exists).toBe(true);
     expect(await bundle.git(["rev-parse", "HEAD"])).toBe(head);
   });
 });
@@ -238,7 +215,7 @@ describe("changing the note (set_relation_note)", () => {
       note: "Neu begründet.",
     });
     expect(r.isError).toBeFalsy();
-    expect(r.structuredContent!["reopened"]).toBe(false);
+    expect(r.structuredContent!.reopened).toBe(false);
     expect((await stateOf(A)).edges![0]).toEqual({
       type: "see_also",
       to: B,
@@ -258,7 +235,7 @@ describe("changing the note (set_relation_note)", () => {
       note: "Neu begründet.",
       reopen: true,
     });
-    expect(r.structuredContent!["reopened"]).toBe(true);
+    expect(r.structuredContent!.reopened).toBe(true);
     expect(await trustOf(A)).toBe("unconfirmed");
     expect(await trustOf(B)).toBe("unconfirmed");
     expect((await stateOf(B)).reopened?.reason).toBe("edge");
@@ -273,7 +250,7 @@ describe("changing the note (set_relation_note)", () => {
       target: B,
       note: NOTE,
     });
-    expect(same.structuredContent!["commit"]).toBe("");
+    expect(same.structuredContent!.commit).toBe("");
     expect(await bundle.git(["rev-parse", "HEAD"])).toBe(head);
 
     await call("human", "set_relation_note", {

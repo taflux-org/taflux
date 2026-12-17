@@ -1,19 +1,15 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import pg from "pg";
 import { HashingEmbedder } from "@taflux/retrieval";
-import {
-  freshTestDatabase,
-  type TestDatabase,
-} from "@taflux/retrieval/testing";
-
-import { confirmedBy, makeBundle, noteText, type Bundle } from "./helpers.js";
-import { Indexer } from "../src/indexer/indexer.js";
-import { SystemGit } from "../src/git-adapter.js";
+import { freshTestDatabase, type TestDatabase } from "@taflux/retrieval/testing";
+import pg from "pg";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { NullAuditLog } from "../src/audit.js";
+import { SystemGit } from "../src/git-adapter.js";
+import { Indexer } from "../src/indexer/indexer.js";
+import { type Bundle, confirmedBy, makeBundle, noteText } from "./helpers.js";
 
 /**
  * The directory written by the index service (Teil C, Schritt 6;
- * docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-be51de3, #tfx-fbeb052):
+ * docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-be51de3, #tfx-fbeb052):
  *  - every note and section of the main repository, also in quarantine;
  *  - only in the most closed space's database (Entscheid 27);
  *  - read piece by piece it equals a rebuild (§8, Regel 1);
@@ -37,9 +33,7 @@ trust_spaces:
 const OPEN_TEXT = "Reisekosten werden gegen Beleg erstattet.";
 const NOTE = noteText({
   title: "Spesen",
-  body:
-    `## Regel {#sec-a10001}\n\n${OPEN_TEXT}\n\n` +
-    `## Neu {#sec-a10002}\n\nAus der Cloud, wartet.`,
+  body: `## Regel {#sec-a10001}\n\n${OPEN_TEXT}\n\n## Neu {#sec-a10002}\n\nAus der Cloud, wartet.`,
   sections: [
     {
       id: "sec-a10001",
@@ -138,9 +132,7 @@ describe("the directory, written by the index service", () => {
       { section_id: "sec-a10002", quarantine_by: "cloud" },
     ]);
     // The search index has no row for the quarantined section.
-    expect(
-      await q(local.url, "SELECT 1 FROM docs WHERE section_id = 'sec-a10002'"),
-    ).toEqual([]);
+    expect(await q(local.url, "SELECT 1 FROM docs WHERE section_id = 'sec-a10002'")).toEqual([]);
     // The edge is in the directory.
     expect(
       await q(
@@ -149,19 +141,14 @@ describe("the directory, written by the index service", () => {
       ),
     ).toEqual([{ kind: "edge", rel: "see_also", dst_section_id: "sec-a10002" }]);
     // No directory in the filtering space's database (Entscheid 27).
-    expect(
-      await q(cloud.url, "SELECT 1 FROM pg_namespace WHERE nspname = 'catalog'"),
-    ).toEqual([]);
+    expect(await q(cloud.url, "SELECT 1 FROM pg_namespace WHERE nspname = 'catalog'")).toEqual([]);
   });
 
   it("read piece by piece, it equals a rebuild (§8, Regel 1)", async () => {
     const ix = indexer();
     try {
       await ix.sync();
-      await bundle.write(
-        "richtlinien/spesen.md",
-        NOTE.replace("Aus der Cloud, wartet.", "Geändert."),
-      );
+      await bundle.write("richtlinien/spesen.md", NOTE.replace("Aus der Cloud, wartet.", "Geändert."));
       await bundle.write(
         "richtlinien/zweite.md",
         noteText({ title: "Zweite", body: "## Z {#sec-c10001}\n\nText.", sections: [{ id: "sec-c10001" }] }),
@@ -215,9 +202,7 @@ describe("the directory, written by the index service", () => {
       await second.close();
     }
     expect(await dump(local.url)).toEqual(before);
-    expect(
-      await q(local.url, "SELECT 1 FROM catalog.notes WHERE path = 'gibt/es-nicht.md'"),
-    ).toEqual([]);
+    expect(await q(local.url, "SELECT 1 FROM catalog.notes WHERE path = 'gibt/es-nicht.md'")).toEqual([]);
     expect(lines.some((l) => /catalog: \d+ note\(s\) differed from git/.test(l))).toBe(true);
   });
 
@@ -238,8 +223,6 @@ describe("the directory, written by the index service", () => {
       await ix.close();
     }
     expect(lines.some((l) => /sec-d10001 appears twice/.test(l))).toBe(true);
-    expect(
-      await q(local.url, "SELECT 1 FROM catalog.notes WHERE path = 'richtlinien/spesen.md'"),
-    ).toHaveLength(1);
+    expect(await q(local.url, "SELECT 1 FROM catalog.notes WHERE path = 'richtlinien/spesen.md'")).toHaveLength(1);
   });
 });

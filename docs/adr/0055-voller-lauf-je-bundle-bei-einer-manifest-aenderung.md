@@ -48,7 +48,7 @@ fremden Manifesten.
   betroffenen Bundles nennt.
 - Eine Tree-id je Bundle, mit der ein abgebrochener Lauf weitermachen
   könnte, regelt er nicht
-  ([`further_dev/repository-je-bundle.md`](../further_dev/repository-je-bundle.md)).
+  ([`graveyard/repository-je-bundle.md`](../graveyard/repository-je-bundle.md)).
 - Die Arbeit eines gewöhnlichen Schreibvorgangs je Bundle regelt er nicht.
 - Einen Bestand mit einem einzigen grossen Bundle macht er nicht schneller.
 
@@ -120,7 +120,7 @@ fremden Manifesten.
   stehen veraltete Zeilen in der Datenbank, bis jemand «Neu einlesen»
   drückt.
 - **Ein git-Repository je Bundle**
-  ([`further_dev/repository-je-bundle.md`](../further_dev/repository-je-bundle.md)).
+  ([`graveyard/repository-je-bundle.md`](../graveyard/repository-je-bundle.md)).
   Trennt auch die gewöhnlichen Schreibvorgänge, ist aber ein Umbau von
   Ablage, Commits und `schema/`. Nicht jetzt.
 

@@ -1,6 +1,6 @@
 /**
  * The identifiers of the demo's persons at an identity provider
- * (docs/entwurf/demo-ausbau.md#tfx-ae346ec). taflux takes the provider's
+ * (docs/graveyard/entwurf/demo-ausbau.md#tfx-ae346ec). taflux takes the provider's
  * `sub` as the identifier of a signed-in person; Rauthy chooses it at
  * random when it creates the person. A demo built with `human:thomas.wyss`
  * as author would then belong to someone else than the Thomas Wyss who
@@ -23,10 +23,7 @@ export class PersonIdsError extends Error {}
  * All persons or none: a file that names only some would build a demo in
  * which some persons match the sign-in and others silently do not.
  */
-export function readPersonIds(
-  text: string,
-  people: Scenario["people"],
-): Record<string, string> {
+export function readPersonIds(text: string, people: Scenario["people"]): Record<string, string> {
   const raw = (parseYaml(text) ?? {}) as Record<string, unknown>;
   if (typeof raw !== "object" || Array.isArray(raw)) {
     throw new PersonIdsError("the file is a list of «person: identifier» lines");

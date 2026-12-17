@@ -4,7 +4,7 @@
  * repository a test builds gets an index service with a fresh database per
  * trust space, as in the deployment (test/index-harness.setup.ts).
  *
- * One run, PostgreSQL only (docs/entwurf/cloud-endpunkt-und-verzeichnis.md
+ * One run, PostgreSQL only (docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md
  * §1.3, Entscheide 4 and 17); without TAFLUX_TEST_PG_URL it fails, because
  * a skipped run looks like a passed one.
  */
@@ -22,14 +22,14 @@ const LEAK_FILES = [
   "m4b-profiles",
   "m4b-delivery",
   "m4b-reranker",
-  // Teil B of docs/entwurf/cloud-endpunkt-und-verzeichnis.md:
+  // Teil B of docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md:
   // the database of a filtering space holds nothing it does not admit,
   // the inbox repository runs nothing inside, and the endpoint without the
   // folder has no path to the main repository.
   "cloud-guards",
   "inbox-repo",
   "cloud-folderless",
-  // docs/entwurf/kanten-ueber-bundle-grenzen.md, Teile A and B: moving and
+  // docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md, Teile A and B: moving and
   // superseding name nothing of a bundle the person may
   // not read, and never write a file she may not change.
   "bundle-edges-leak",
@@ -50,11 +50,11 @@ const pkg = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 function run(label, extraArgs, env) {
   console.log(`\n=== test:leak — ${label} ===\n`);
-  const r = spawnSync(
-    "pnpm",
-    ["exec", "vitest", "run", ...extraArgs, ...LEAK_FILES],
-    { cwd: pkg, stdio: "inherit", env: { ...process.env, ...env } },
-  );
+  const r = spawnSync("pnpm", ["exec", "vitest", "run", ...extraArgs, ...LEAK_FILES], {
+    cwd: pkg,
+    stdio: "inherit",
+    env: { ...process.env, ...env },
+  });
   return r.status ?? 1;
 }
 

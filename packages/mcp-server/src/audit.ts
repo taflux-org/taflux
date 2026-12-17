@@ -1,11 +1,4 @@
-import {
-  appendFile,
-  mkdir,
-  readFile,
-  readdir,
-  rm,
-  writeFile,
-} from "node:fs/promises";
+import { appendFile, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 /**
@@ -117,6 +110,53 @@ export type AuditEntry =
         due: number;
         selected: number;
       }[];
+    }
+  | {
+      /**
+       * One bundle added to or removed from a list of the policy of edge
+       * suggestions (ADR 0087): «excluded» (its texts never go to the
+       * model) or «only within its own bundle». Both directions, so the
+       * log shows since when a bundle was excluded; removing from
+       * «excluded» is the one after which texts go to the model. From
+       * the settings and from `create_bundle`. Who did it goes, as for
+       * every change, into the person log when schema/repo.md asks for it.
+       */
+      kind: "suggestion_policy_list";
+      at: string;
+      list: "excluded_bundles" | "within_bundle_only";
+      bundle_id: string;
+      /** The bundle's path when it changed, for a person reading the log. */
+      bundle: string;
+      change: "added" | "removed";
+      commit: string;
+    }
+  | {
+      /**
+       * Notes moved within one bundle (ADR 0088): which bundle and how
+       * many, no paths: they can tell content, and git holds them.
+       */
+      kind: "notes_moved";
+      at: string;
+      bundle_id: string;
+      count: number;
+      commit: string;
+    }
+  | {
+      /** A bundle given a new path (ADR 0088); its id stays. */
+      kind: "bundle_renamed";
+      at: string;
+      bundle_id: string;
+      from: string;
+      to: string;
+      commit: string;
+    }
+  | {
+      /** An empty bundle deleted (ADR 0088). */
+      kind: "bundle_deleted";
+      at: string;
+      bundle_id: string;
+      bundle: string;
+      commit: string;
     };
 
 export interface AuditPort {
@@ -247,10 +287,7 @@ export type PersonExceptionShown = {
 };
 
 export interface PersonAuditPort {
-  append(
-    entry: PersonChange | PersonRefusal | PersonExceptionShown,
-    retentionMonths: number,
-  ): Promise<void>;
+  append(entry: PersonChange | PersonRefusal | PersonExceptionShown, retentionMonths: number): Promise<void>;
 }
 
 export const PERSON_AUDIT_DIR = join(AUDIT_DIR, "person");
@@ -262,10 +299,7 @@ export class FilePersonAuditLog implements PersonAuditPort {
 
   constructor(private readonly root: string) {}
 
-  async append(
-    entry: PersonChange | PersonRefusal | PersonExceptionShown,
-    retentionMonths: number,
-  ): Promise<void> {
+  async append(entry: PersonChange | PersonRefusal | PersonExceptionShown, retentionMonths: number): Promise<void> {
     try {
       const dir = join(this.root, PERSON_AUDIT_DIR);
       await mkdir(dir, { recursive: true });
@@ -273,11 +307,7 @@ export class FilePersonAuditLog implements PersonAuditPort {
       // here so this log never lands in git even if the other was never
       // written.
       await new FileAuditLog(this.root).ensureIgnoredOnce();
-      await appendFile(
-        join(dir, `${entry.at.slice(0, 10)}.jsonl`),
-        `${JSON.stringify(entry)}\n`,
-        "utf8",
-      );
+      await appendFile(join(dir, `${entry.at.slice(0, 10)}.jsonl`), `${JSON.stringify(entry)}\n`, "utf8");
       await this.prune(entry.at, retentionMonths);
     } catch (err) {
       this.lastError = err instanceof Error ? err : new Error(String(err));
@@ -296,6 +326,7 @@ export class FilePersonAuditLog implements PersonAuditPort {
     const dir = join(this.root, PERSON_AUDIT_DIR);
     for (const name of await readdir(dir)) {
       const m = /^(\d{4}-\d{2}-\d{2})\.jsonl$/.exec(name);
+      // biome-ignore lint/style/noNonNullAssertion: group 1 of the pattern is not optional, so a match always has it.
       if (m && m[1]! < cutoff) await rm(join(dir, name), { force: true });
     }
   }
@@ -303,13 +334,9 @@ export class FilePersonAuditLog implements PersonAuditPort {
 
 /** The first day that is still kept: today minus `months` calendar months. */
 export function personRetentionCutoff(now: Date, months: number): string {
-  const first = new Date(
-    Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - months, 1),
-  );
+  const first = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - months, 1));
   // The same day of that month, or its last day (31 March → 28 February).
-  const last = new Date(
-    Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0),
-  ).getUTCDate();
+  const last = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
   first.setUTCDate(Math.min(now.getUTCDate(), last));
   return first.toISOString().slice(0, 10);
 }
@@ -395,7 +422,5 @@ export async function readDeliveries(
       }
     }
   }
-  return [...deliveries.values()]
-    .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0))
-    .slice(0, limit);
+  return [...deliveries.values()].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0)).slice(0, limit);
 }

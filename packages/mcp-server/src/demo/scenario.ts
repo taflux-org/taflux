@@ -7,6 +7,9 @@
 /** Who acts. `blind` is a write-only endpoint (quarantine). */
 export type As = "agent" | "human" | "blind";
 
+import type { Classification } from "@taflux/knowledge-store";
+import type { FachwissenArticle } from "./fachwissen.js";
+
 /**
  * One step of the story. Sections are named by a key; `{{key}}` in a body is
  * replaced by the section's stable address `bnd_…:sec-…` when it is written.
@@ -28,7 +31,7 @@ export type Step =
       note_title: string;
       title: string;
       body: string;
-      classification?: "public" | "internal" | "confidential" | "secret";
+      classification?: Classification;
       /** Leave it in the inbox (not filed). */
       stay_in_inbox?: boolean;
       /** The person who writes it, or on whose behalf (Scenario.people). */
@@ -44,7 +47,7 @@ export type Step =
       type?: string;
       title: string;
       body: string;
-      classification?: "public" | "internal" | "confidential" | "secret";
+      classification?: Classification;
       by?: string;
     }
   | {
@@ -54,7 +57,7 @@ export type Step =
       markdown: string;
       document_id: string;
       revision: string;
-      classification: "public" | "internal" | "confidential" | "secret";
+      classification: Classification;
       /** Keys for the imported sections, in heading order. */
       section_keys: string[];
     }
@@ -114,6 +117,20 @@ export type Step =
    * contradiction from before two projects became local (scenario 12).
    */
   | { kind: "scope"; bundle: string; scope: "local" | "shared" }
+  /**
+   * A person writes and confirms articles into a bundle, all in one commit
+   * (fachwissen.ts; docs/graveyard/entwurf/demo-ausbau.md#tfx-18da7e3). She must hold
+   * both roles there.
+   */
+  | {
+      kind: "articles";
+      by: string;
+      bundle: string;
+      articles: readonly FachwissenArticle[];
+      /** Tests only: how many articles get a text link, how many edges. */
+      textLinks?: number;
+      edgeArticles?: number;
+    }
   /** A person asks for a fresh review (`request_review`, human only). */
   | { kind: "request"; key: string }
   | {
@@ -128,7 +145,7 @@ export type Step =
 /**
  * A scenario for the generator (generate.ts): its bundles, the files written
  * before any knowledge, the story, and who acts. The one demo is
- * «Ingenieurbüro» (fixture-ingenieurbuero.ts, docs/entwurf/demo-ingenieurbuero.md).
+ * «Ingenieurbüro» (fixture-ingenieurbuero.ts, docs/graveyard/entwurf/demo-ingenieurbuero.md).
  */
 export interface Scenario {
   name: string;
@@ -153,4 +170,3 @@ export interface Scenario {
    */
   personIds?: Readonly<Record<string, string>>;
 }
-

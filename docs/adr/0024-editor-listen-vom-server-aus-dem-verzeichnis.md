@@ -87,7 +87,7 @@ ADR 0029.
 
 ## References
 
-- [`entwurf/cloud-endpunkt-und-verzeichnis.md`](../entwurf/cloud-endpunkt-und-verzeichnis.md) §0.2 (Entscheide 31–37),
+- [`entwurf/cloud-endpunkt-und-verzeichnis.md`](../graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md) §0.2 (Entscheide 31–37),
   §3.6–§3.8.
 - `packages/mcp-server/src/operations/find-sections.ts`,
   `operations/note-context.ts`, `tools/lists.ts`, `tools/notes.ts`.

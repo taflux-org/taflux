@@ -1,15 +1,9 @@
 import { appendFile, mkdir, open, stat } from "node:fs/promises";
 import { dirname } from "node:path";
-
-import pg from "pg";
-
-import type {
-  ClassifyInput,
-  QueryHit,
-  WithheldCount,
-} from "@taflux/knowledge-store";
+import type { ClassifyInput, QueryHit, WithheldCount } from "@taflux/knowledge-store";
 import type { PostgresVecIndex } from "@taflux/retrieval";
-
+import pg from "pg";
+import { COUNTS_TIMEOUT_MS, isRemoteSource } from "../inbox/transfer.js";
 import type { PrecedenceTerms } from "../operations/precedence.js";
 import type { ClassifyResult } from "../operations/search-index.js";
 import type { Indexer } from "./indexer.js";
@@ -17,7 +11,7 @@ import type { IndexService } from "./port.js";
 
 /**
  * Counting what a filtering endpoint withheld, without a call inward
- * (Entscheid 24; docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-9a4acd9; the user's proposal, worked out).
+ * (Entscheid 24; docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-9a4acd9; the user's proposal, worked out).
  *
  * WHO does WHAT, WHEN, WHERE:
  *  1. The endpoint of a filtering space (the cloud) answers a search and
@@ -89,8 +83,7 @@ export class DeferredCountService implements IndexService {
 
   private db(): pg.Pool {
     if (!this.pool) {
-      const url =
-        typeof this.opts.ownUrl === "function" ? this.opts.ownUrl() : this.opts.ownUrl;
+      const url = typeof this.opts.ownUrl === "function" ? this.opts.ownUrl() : this.opts.ownUrl;
       if (url === undefined) throw new Error("no database at this endpoint");
       this.pool = new pg.Pool({ connectionString: url, max: 2 });
       this.pool.on("error", () => undefined);
@@ -148,12 +141,7 @@ export class DeferredCountService implements IndexService {
     return undefined;
   }
 
-  async withheld(
-    space: string,
-    query: string,
-    limit: number | undefined,
-    deliveryId: string,
-  ): Promise<WithheldCount> {
+  async withheld(space: string, query: string, limit: number | undefined, deliveryId: string): Promise<WithheldCount> {
     return this.ask({
       delivery_id: deliveryId,
       kind: "confidentiality",
@@ -185,10 +173,7 @@ export class DeferredCountService implements IndexService {
   }
 
   /** The count the service wrote later, for `get_delivery_status`. */
-  async answered(
-    deliveryId: string,
-    kind: "confidentiality" | "contradiction",
-  ): Promise<WithheldCount | undefined> {
+  async answered(deliveryId: string, kind: "confidentiality" | "contradiction"): Promise<WithheldCount | undefined> {
     try {
       const res = await this.db().query(
         "SELECT withheld, checked FROM delivery_omissions WHERE delivery_id = $1 AND kind = $2",
@@ -236,19 +221,32 @@ export class DeferredCountService implements IndexService {
  * dropped (`Indexer.hiddenPrecedence`), so the count cannot be used to ask
  * about sections the space does not admit.
  */
+/**
+ * Where the index service reads the count requests of one filtering space:
+ * a file on this machine (Compose on one host), or the cloud endpoint's
+ * `GET /counts/requests` with the token the index service also shows to
+ * remove taken-over files (ADR 0083).
+ */
+export interface CountSource {
+  space: string;
+  /** A path, or an http(s) address of `/counts/requests`. */
+  requestFile: string;
+  /** For an address: TAFLUX_INBOX_TOKEN_<NAME>. */
+  token?: string;
+  index: Pick<PostgresVecIndex, "writeOmissionCount" | "omissionCount">;
+}
+
 export class CountAnswerer {
   private timer: NodeJS.Timeout | undefined;
   private readonly offsets = new Map<string, number>();
+  /** The last failure per source, logged once. */
+  private readonly failed = new Map<string, string>();
   private busy = false;
 
   constructor(
     private readonly indexer: Indexer,
     /** Per filtering space: its request log, and its database. */
-    private readonly sources: {
-      space: string;
-      requestFile: string;
-      index: Pick<PostgresVecIndex, "writeOmissionCount" | "omissionCount">;
-    }[],
+    private readonly sources: CountSource[],
     private readonly log: (line: string) => void = () => undefined,
   ) {}
 
@@ -272,18 +270,13 @@ export class CountAnswerer {
     let answered = 0;
     try {
       for (const src of this.sources) {
-        for (const req of await this.newLines(src.requestFile)) {
+        for (const req of await this.newLines(src)) {
           if (req.space !== src.space) continue;
           // Answered already (a restart reads the log again from the start).
           if (await src.index.omissionCount(req.delivery_id, req.kind)) continue;
           const count =
             req.kind === "confidentiality"
-              ? await this.indexer.withheld(
-                  src.space,
-                  req.query ?? "",
-                  req.limit,
-                  req.delivery_id,
-                )
+              ? await this.indexer.withheld(src.space, req.query ?? "", req.limit, req.delivery_id)
               : await this.indexer.hiddenPrecedence(
                   src.space,
                   (req.hits ?? []) as unknown as QueryHit[],
@@ -307,43 +300,109 @@ export class CountAnswerer {
     return answered;
   }
 
-  private async newLines(file: string): Promise<CountRequest[]> {
-    let size: number;
+  private async newLines(src: CountSource): Promise<CountRequest[]> {
+    const key = src.requestFile;
+    const from = this.offsets.get(key) ?? 0;
+    let chunk: RequestChunk;
     try {
-      size = (await stat(file)).size;
-    } catch {
+      chunk = isRemoteSource(src.requestFile)
+        ? await fetchRequestChunk(src.requestFile, src.token ?? "", from)
+        : await readRequestChunk(src.requestFile, from);
+      this.failed.delete(key);
+    } catch (err) {
+      // An endpoint that cannot be reached is logged once per kind of
+      // failure, not every 0.5 s; the next round tries again.
+      const msg = String(err);
+      if (this.failed.get(key) !== msg) {
+        this.failed.set(key, msg);
+        this.log(`count requests of ${src.space}: ${msg}`);
+      }
       return [];
     }
-    let from = this.offsets.get(file) ?? 0;
-    // The file was replaced or cut: read it from the start again.
-    if (size < from) from = 0;
-    if (size === from) return [];
-    // At most 1 MB per round, so a flooded log cannot stall the service.
-    const length = Math.min(size - from, 1024 * 1024);
-    const fh = await open(file, "r");
-    let text: string;
-    try {
-      const buf = Buffer.alloc(length);
-      await fh.read(buf, 0, length, from);
-      text = buf.toString("utf8");
-    } finally {
-      await fh.close();
-    }
-    // Only whole lines; the rest is read next round.
-    const end = text.lastIndexOf("\n");
-    if (end < 0) {
-      // A single line longer than the round: skip it.
-      if (length === 1024 * 1024) this.offsets.set(file, from + length);
-      return [];
-    }
-    this.offsets.set(file, from + Buffer.byteLength(text.slice(0, end + 1)));
+    this.offsets.set(key, chunk.next);
     const out: CountRequest[] = [];
-    for (const line of text.slice(0, end).split("\n")) {
+    for (const line of chunk.lines) {
       const req = parseRequest(line);
       if (req) out.push(req);
     }
     return out;
   }
+}
+
+/** The most one read of a request log returns, so a flooded log cannot stall the service. */
+export const COUNT_CHUNK_BYTES = 1024 * 1024;
+
+/**
+ * Whole lines of a request log after byte `after`. `from` is where the read
+ * started: 0 again when the file is shorter than `after` (replaced or cut).
+ * `next` is where the next read starts. Read by the index service from a
+ * file on the same machine, and by the cloud endpoint for
+ * `GET /counts/requests` (ADR 0083): the same rule on both ways.
+ */
+export interface RequestChunk {
+  from: number;
+  next: number;
+  lines: string[];
+}
+
+export async function readRequestChunk(file: string, after: number): Promise<RequestChunk> {
+  let size: number;
+  try {
+    size = (await stat(file)).size;
+  } catch {
+    return { from: after, next: after, lines: [] };
+  }
+  const from = size < after ? 0 : after;
+  if (size === from) return { from, next: from, lines: [] };
+  const length = Math.min(size - from, COUNT_CHUNK_BYTES);
+  const fh = await open(file, "r");
+  let text: string;
+  try {
+    const buf = Buffer.alloc(length);
+    await fh.read(buf, 0, length, from);
+    text = buf.toString("utf8");
+  } finally {
+    await fh.close();
+  }
+  // Only whole lines; the rest is read next round.
+  const end = text.lastIndexOf("\n");
+  if (end < 0) {
+    // A single line longer than one read: skipped.
+    const next = length === COUNT_CHUNK_BYTES ? from + length : from;
+    return { from, next, lines: [] };
+  }
+  return {
+    from,
+    next: from + Buffer.byteLength(text.slice(0, end + 1)),
+    lines: text.slice(0, end).split("\n"),
+  };
+}
+
+/**
+ * The index service's half of `GET /counts/requests` on the cloud endpoint
+ * (ADR 0083). The answer is checked for its shape; a wrong one throws, and
+ * the offset stays where it was.
+ */
+export async function fetchRequestChunk(url: string, token: string, after: number): Promise<RequestChunk> {
+  const u = new URL(url);
+  u.searchParams.set("after", String(after));
+  const res = await fetch(u, {
+    headers: { authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(COUNTS_TIMEOUT_MS),
+  });
+  if (!res.ok) throw new Error(`${u.origin}: status ${res.status}`);
+  const body = (await res.json()) as Partial<RequestChunk>;
+  const int = (x: unknown): x is number => Number.isInteger(x) && (x as number) >= 0;
+  if (
+    !int(body.from) ||
+    !int(body.next) ||
+    body.next < body.from ||
+    !Array.isArray(body.lines) ||
+    !body.lines.every((l) => typeof l === "string")
+  ) {
+    throw new Error(`${u.origin}: not an answer of /counts/requests`);
+  }
+  return { from: body.from, next: body.next, lines: body.lines };
 }
 
 /** A request line, or null when it is not one (shape and size checked). */
@@ -356,48 +415,47 @@ export function parseRequest(line: string): CountRequest | null {
   }
   if (!v || typeof v !== "object") return null;
   const o = v as Record<string, unknown>;
-  const str = (x: unknown, max: number): x is string =>
-    typeof x === "string" && x.length > 0 && x.length <= max;
-  if (!str(o["delivery_id"], 200) || !str(o["space"], 100)) return null;
-  if (o["kind"] === "confidentiality") {
-    if (typeof o["query"] !== "string" || o["query"].length > 4000) return null;
-    const limit = o["limit"];
+  const str = (x: unknown, max: number): x is string => typeof x === "string" && x.length > 0 && x.length <= max;
+  if (!str(o.delivery_id, 200) || !str(o.space, 100)) return null;
+  if (o.kind === "confidentiality") {
+    if (typeof o.query !== "string" || o.query.length > 4000) return null;
+    const limit = o.limit;
     if (limit !== undefined && (typeof limit !== "number" || limit < 1 || limit > 100)) {
       return null;
     }
     return {
-      delivery_id: o["delivery_id"],
+      delivery_id: o.delivery_id,
       kind: "confidentiality",
-      space: o["space"],
-      at: String(o["at"] ?? ""),
-      query: o["query"],
+      space: o.space,
+      at: String(o.at ?? ""),
+      query: o.query,
       ...(typeof limit === "number" ? { limit } : {}),
     };
   }
-  if (o["kind"] === "contradiction") {
-    const hits = o["hits"];
+  if (o.kind === "contradiction") {
+    const hits = o.hits;
     if (!Array.isArray(hits) || hits.length > 100) return null;
     const clean: CountRequest["hits"] = [];
     for (const h of hits) {
       const x = h as Record<string, unknown>;
-      const state = x?.["state"] as Record<string, unknown> | undefined;
-      if (!str(x?.["file"], 1000) || !str(x?.["section_id"], 100)) return null;
+      const state = x?.state as Record<string, unknown> | undefined;
+      if (!str(x?.file, 1000) || !str(x?.section_id, 100)) return null;
       clean.push({
-        file: x["file"] as string,
-        section_id: x["section_id"] as string,
-        state: { validity: String(state?.["validity"] ?? "") },
+        file: x.file as string,
+        section_id: x.section_id as string,
+        state: { validity: String(state?.validity ?? "") },
       });
     }
-    const t = (o["terms"] ?? {}) as Record<string, unknown>;
+    const t = (o.terms ?? {}) as Record<string, unknown>;
     const terms: PrecedenceTerms = {};
     for (const k of ["contradiction", "exception", "refinement"] as const) {
       if (str(t[k], 100)) terms[k] = t[k] as string;
     }
     return {
-      delivery_id: o["delivery_id"],
+      delivery_id: o.delivery_id,
       kind: "contradiction",
-      space: o["space"],
-      at: String(o["at"] ?? ""),
+      space: o.space,
+      at: String(o.at ?? ""),
       hits: clean,
       terms,
     };

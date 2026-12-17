@@ -1,35 +1,28 @@
-import { describe, it, expect } from "vitest";
-
+import { describe, expect, it } from "vitest";
+import type { Adapter, ReviewItem, SectionDerived, SectionState, Trust } from "../src/lib/adapter.js";
 import {
-  applyQuery,
-  axisValue,
-  getFilter,
-  parseQuery,
-  rewriteQuery,
-  setFilter,
-  type QueryFormat,
-} from "../src/lib/query.js";
-import { makeI18n } from "../src/lib/i18n.js";
-import {
+  type Corpus,
   folderOf,
-  folderTree,
   groupByNote,
   indentLevels,
   loadCorpus,
   loadQuarantine,
   reviewRows,
   rowsOf,
-  type Corpus,
 } from "../src/lib/corpus.js";
 import { contradictionTypes } from "../src/lib/edges.js";
+import { overviewRows } from "../src/lib/folder-tree.js";
+import { makeI18n } from "../src/lib/i18n.js";
+import {
+  applyQuery,
+  axisValue,
+  getFilter,
+  parseQuery,
+  type QueryFormat,
+  rewriteQuery,
+  setFilter,
+} from "../src/lib/query.js";
 import { CATEGORIES } from "../src/lib/review.js";
-import type {
-  Adapter,
-  ReviewItem,
-  SectionDerived,
-  SectionState,
-  Trust,
-} from "../src/lib/adapter.js";
 
 /**
  * editor-ux-konzept-18 §4, the pure functions:
@@ -72,12 +65,8 @@ function derived(trust: Trust = "unconfirmed"): SectionDerived {
 
 describe("the query language takes either language and stores neither", () => {
   it("parses German and English to the same canonical filter", () => {
-    const a = parseQuery(
-      "klassifizierung:vertraulich gültigkeit:abgelöst spesen",
-    );
-    const b = parseQuery(
-      "classification:confidential validity:superseded spesen",
-    );
+    const a = parseQuery("klassifizierung:vertraulich gültigkeit:abgelöst spesen");
+    const b = parseQuery("classification:confidential validity:superseded spesen");
     expect(a).toEqual(b);
     expect(a.filters).toEqual({
       classification: ["confidential"],
@@ -109,19 +98,12 @@ describe("the query language takes either language and stores neither", () => {
     expect(q).toBe("klassifizierung:intern ");
     expect(getFilter(q, "classification")).toBe("internal");
     // Removing is setting to nothing, and the rest of the query survives.
-    q = setFilter(
-      "hebesatz klassifizierung:intern ",
-      "classification",
-      "",
-      fmt(de),
-    );
+    q = setFilter("hebesatz klassifizierung:intern ", "classification", "", fmt(de));
     expect(q).toBe("hebesatz ");
   });
 
   it("a language switch rewrites the filters and keeps the words", () => {
-    expect(rewriteQuery("spesen klassifizierung:intern", fmt(en))).toBe(
-      "spesen classification:internal ",
-    );
+    expect(rewriteQuery("spesen klassifizierung:intern", fmt(en))).toBe("spesen classification:internal ");
   });
 
   it("the original-form switch shows canonical values even in de-CH", () => {
@@ -160,14 +142,8 @@ describe("a view brings its own condition, not a token", () => {
   ];
 
   it("'current' means confirmed and current, with nothing in the query", () => {
-    expect(
-      applyQuery(rows, parseQuery(""), "current").map((r) => r.id),
-    ).toEqual(["a"]);
-    expect(applyQuery(rows, parseQuery(""), "all").map((r) => r.id)).toEqual([
-      "a",
-      "b",
-      "c",
-    ]);
+    expect(applyQuery(rows, parseQuery(""), "current").map((r) => r.id)).toEqual(["a"]);
+    expect(applyQuery(rows, parseQuery(""), "all").map((r) => r.id)).toEqual(["a", "b", "c"]);
   });
 
   it("'review' locks nothing — confirmed rows belong in the stack too", () => {
@@ -218,9 +194,7 @@ describe("a view brings its own condition, not a token", () => {
         derived: derived(),
       },
     ];
-    expect(
-      applyQuery(r, parseQuery("ordner:acme/steuern"), "all").map((x) => x.id),
-    ).toEqual(["1", "2"]);
+    expect(applyQuery(r, parseQuery("ordner:acme/steuern"), "all").map((x) => x.id)).toEqual(["1", "2"]);
   });
 });
 
@@ -228,9 +202,7 @@ describe("the list keeps every row, and indents only under what is visible", () 
   it("indentation counts visible ancestors, not heading depth", () => {
     // h1, h2, h3, h2 → 0, 1, 2, 1. A lone h3 whose h2 was filtered away
     // stands flush left: an indent must point at something on screen.
-    expect(
-      indentLevels([{ depth: 1 }, { depth: 2 }, { depth: 3 }, { depth: 2 }]),
-    ).toEqual([0, 1, 2, 1]);
+    expect(indentLevels([{ depth: 1 }, { depth: 2 }, { depth: 3 }, { depth: 2 }])).toEqual([0, 1, 2, 1]);
     expect(indentLevels([{ depth: 3 }])).toEqual([0]);
     expect(indentLevels([{ depth: 1 }, { depth: 3 }])).toEqual([0, 1]);
   });
@@ -251,11 +223,18 @@ describe("the list keeps every row, and indents only under what is visible", () 
     expect(folderOf("bundles/acme/steuern/x.md")).toBe("acme/steuern");
     expect(folderOf("inbox/x.md")).toBe("inbox");
     expect(folderOf("x.md")).toBe("");
+    // The count holds the notes below a folder too.
     expect(
-      folderTree([{ folder: "acme/steuern" }, { folder: "acme" }]),
+      overviewRows(
+        [
+          { folder: "acme/steuern", notes: 1 },
+          { folder: "acme", notes: 1 },
+        ],
+        [],
+      ),
     ).toEqual([
-      { path: "acme", depth: 0, count: 2 },
-      { path: "acme/steuern", depth: 1, count: 1 },
+      { path: "acme", depth: 0, count: 2, kind: "container" },
+      { path: "acme/steuern", depth: 1, count: 1, kind: "container" },
     ]);
   });
 });
@@ -305,11 +284,7 @@ describe("the review stack is grouped by document and drops nothing (E-UX2)", ()
       },
     ],
   };
-  const item = (
-    file: string,
-    id: string,
-    over: Partial<ReviewItem> = {},
-  ): ReviewItem => ({
+  const item = (file: string, id: string, over: Partial<ReviewItem> = {}): ReviewItem => ({
     file,
     section_id: id,
     title: id,
@@ -332,9 +307,7 @@ describe("the review stack is grouped by document and drops nothing (E-UX2)", ()
     ];
     const rows = reviewRows(items, corpus);
     expect(rows).toHaveLength(items.length);
-    expect(new Set(rows.map((r) => `${r.file}#${r.id}`)).size).toBe(
-      items.length,
-    );
+    expect(new Set(rows.map((r) => `${r.file}#${r.id}`)).size).toBe(items.length);
     expect(rows.find((r) => r.id === "s9")!.title).toBe("Gone");
   });
 
@@ -348,9 +321,7 @@ describe("the review stack is grouped by document and drops nothing (E-UX2)", ()
       // a.md: s2 never read (rank 1), s1 asked about (rank 0) → a.md first
       item("bundles/acme/a.md", "s2"),
       item("bundles/acme/a.md", "s1", {
-        proposed_changes: [
-          { key: "classification", to: "secret", at: "2026-01-01" },
-        ],
+        proposed_changes: [{ key: "classification", to: "secret", at: "2026-01-01" }],
       }),
     ];
     const rows = reviewRows(items, corpus);
@@ -369,14 +340,8 @@ describe("the review stack is grouped by document and drops nothing (E-UX2)", ()
       ],
       corpus,
     );
-    expect(
-      applyQuery(rows, parseQuery("prüfgrund:vor_stichtag"), "review").map(
-        (r) => r.id,
-      ),
-    ).toEqual(["s3"]);
-    expect(
-      applyQuery(rows, parseQuery("reason:never"), "review").map((r) => r.id),
-    ).toEqual(["s1"]);
+    expect(applyQuery(rows, parseQuery("prüfgrund:vor_stichtag"), "review").map((r) => r.id)).toEqual(["s3"]);
+    expect(applyQuery(rows, parseQuery("reason:never"), "review").map((r) => r.id)).toEqual(["s1"]);
   });
 });
 
@@ -416,8 +381,7 @@ describe("loading goes through the same read tools as everything else", () => {
                 ],
               },
             };
-          if (name === "list_quarantine")
-            return { content: [], structuredContent: { items: [] } };
+          if (name === "list_quarantine") return { content: [], structuredContent: { items: [] } };
           return { content: [], structuredContent: {} };
         },
       },
@@ -431,11 +395,7 @@ describe("loading goes through the same read tools as everything else", () => {
     const corpus = await loadCorpus(adapter);
     // Then the vocabulary, for the relation names that mean a contradiction
     // (since the edge note; before, the calls ended at read_note).
-    expect(calls.map((c) => c.name)).toEqual([
-      "list_notes",
-      "read_note",
-      "list_vocabulary",
-    ]);
+    expect(calls.map((c) => c.name)).toEqual(["list_notes", "read_note", "list_vocabulary"]);
     expect(rowsOf(corpus)[0]!.noteTitle).toBe("From frontmatter");
     expect(calls.some((c) => c.name === "search_knowledge")).toBe(false);
   });
@@ -498,9 +458,7 @@ describe("a contradiction marks both ends, though only one end stores it", () =>
 
   it("an open contradiction is review work: category «contradiction», first in urgency", () => {
     const rows = rowsOf(corpus("confirmed"));
-    expect(
-      rows.filter((r) => r.category === "contradiction").map((r) => r.id),
-    ).toEqual(["sec-aaaaaa", "sec-bbbbbb"]);
+    expect(rows.filter((r) => r.category === "contradiction").map((r) => r.id)).toEqual(["sec-aaaaaa", "sec-bbbbbb"]);
     expect(CATEGORIES[0]).toBe("contradiction");
     // prüfgrund:widerspruch finds them in any view.
     const found = applyQuery(rows, parseQuery("prüfgrund:widerspruch"), "all");
@@ -548,10 +506,7 @@ describe("a contradiction marks both ends, though only one end stores it", () =>
       })),
     };
     const rows = rowsOf(decided);
-    expect(rows.filter((r) => r.exception).map((r) => r.id)).toEqual([
-      "sec-aaaaaa",
-      "sec-bbbbbb",
-    ]);
+    expect(rows.filter((r) => r.exception).map((r) => r.id)).toEqual(["sec-aaaaaa", "sec-bbbbbb"]);
     expect(rows.some((r) => r.contradicted)).toBe(false);
   });
 
@@ -593,12 +548,8 @@ describe("a contradiction marks both ends, though only one end stores it", () =>
   });
 
   it("a proposed contradiction counts; a removed one does not", () => {
-    expect(
-      rowsOf(corpus("proposed")).filter((r) => r.contradicted),
-    ).toHaveLength(2);
-    expect(
-      rowsOf(corpus("removed")).filter((r) => r.contradicted),
-    ).toHaveLength(0);
+    expect(rowsOf(corpus("proposed")).filter((r) => r.contradicted)).toHaveLength(2);
+    expect(rowsOf(corpus("removed")).filter((r) => r.contradicted)).toHaveLength(0);
   });
 });
 
@@ -622,13 +573,8 @@ describe("the reviewed axis has the three derived values", () => {
         derived: derived("confirmed_other_text"),
       },
     ];
-    for (const q of [
-      "reviewed:confirmed_other_text",
-      "geprüft:bestätigt_andere_fassung",
-    ]) {
-      expect(applyQuery(rows, parseQuery(q), "all").map((r) => r.id)).toEqual([
-        "b",
-      ]);
+    for (const q of ["reviewed:confirmed_other_text", "geprüft:bestätigt_andere_fassung"]) {
+      expect(applyQuery(rows, parseQuery(q), "all").map((r) => r.id)).toEqual(["b"]);
     }
   });
 });

@@ -132,7 +132,7 @@ Der Suchindex ist aus dem Wissensbaum abgeleitet und jederzeit neu baubar;
 er ist nie die Quelle der Wahrheit. Er liegt immer in
 PostgreSQL (mit den Erweiterungen pgvector, pg_search und pg_trgm, Abbild
 `docker/postgres`), und nur der **Indexdienst** schreibt ihn
-([`entwurf/cloud-endpunkt-und-verzeichnis.md`](docs/entwurf/cloud-endpunkt-und-verzeichnis.md) §1.3). Bis dahin baute
+([`entwurf/cloud-endpunkt-und-verzeichnis.md`](docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md) §1.3). Bis dahin baute
 jeder Prozess ohne weitere Angaben einen eigenen Index in SQLite; das gibt
 es nicht mehr. Ein Server startet nur mit einer der zwei Einstellungen:
 
@@ -161,6 +161,34 @@ Postgres aus dem Compose-Betrieb ist von hier aus **nicht** erreichbar, mit
 Absicht: Es hängt nur am internen Netz und hat keinen Port nach aussen.
 Vorsicht mit `127.0.0.1:5432`: Läuft auf dem Rechner schon ein Postgres für
 etwas anderes, landet die Verbindung dort.
+
+**Suche mit Filter oder in Ordnern** ([ADR 0072](docs/adr/0072-narrowed-search-index-first-exact-up-to-a-limit.md)):
+Ist eine Suche auf einen Teil der Abschnitte eingeschränkt (Filter im
+Editor, `folders` bei `search_knowledge`), fragt die Suche nach Bedeutung
+zuerst den Vektorindex. Zwei Einstellungen bestimmen, wie weit:
+
+- `TAFLUX_VECTOR_MAX_SCAN_TUPLES` (Vorgabe 20 000): wie viele Abschnitte
+  der Vektorindex höchstens liest, bis er genug Abschnitte aus der
+  Einschränkung gefunden hat.
+- `TAFLUX_VECTOR_EXACT_LIMIT` (Vorgabe 20 000): Findet der Index zu wenige,
+  vergleicht der Server die Anfrage mit jedem Abschnitt der Einschränkung,
+  solange es höchstens so viele sind. Sind es mehr, liefert er, was der
+  Index gefunden hat, und der Editor fragt «Ist das Gesuchte nicht dabei?»
+  mit dem Knopf «Gründlicher suchen».
+
+Beide Werte sind Schätzungen. Höher heisst: vollständiger, aber langsamer.
+
+### Wohin die Zeit eines Aufrufs geht
+
+`TAFLUX_TIMING` nennt Werkzeuge, deren Aufrufe der Server mit ihren
+Teilschritten ins Log schreibt, eine Zeile je Aufruf; mehrere durch Kommas
+getrennt, oder `all` für alle. Ohne die Variable schreibt er nichts. Beispiel:
+
+```
+[taflux] timing set_relation 182 ms: lock 4 · authorize 2 · … · derived-files 43 · write-files 11 · commit 51
+```
+
+Jede Zahl ist die Zeit seit der vorigen Marke (ADR 0074).
 
 Die Tests brauchen PostgreSQL und scheitern ohne: [TEST.md](TEST.md).
 Sichern und Wiederherstellen im Compose-Betrieb:
@@ -325,7 +353,7 @@ Editors (`compose.yaml`, `x-agent-person`).
 
 Fuer die Entwicklung gibt es einen Dev-Login: Im Editor waehlt man eine Person aus
 einer Liste und arbeitet mit ihren Gruppen (ADR 0011,
-[`entwurf/anmeldung.md`](docs/entwurf/anmeldung.md)). Nie im Betrieb verwenden: Jede Person kann
+[`entwurf/anmeldung.md`](docs/graveyard/entwurf/anmeldung.md)). Nie im Betrieb verwenden: Jede Person kann
 sich jede andere aussuchen.
 
 Drei Umgebungsvariablen, fuer **alle** Endpunkte gleich:
@@ -371,7 +399,7 @@ Was dabei gilt:
 
 Im Betrieb meldet man sich bei der Anmeldestelle der Organisation an, dem
 Identity Provider (IdP), zum Beispiel Keycloak oder Rauthy (ADR 0011,
-[`entwurf/anmeldung.md`](docs/entwurf/anmeldung.md), Block 5). Bisher nur fuer das
+[`entwurf/anmeldung.md`](docs/graveyard/entwurf/anmeldung.md), Block 5). Bisher nur fuer das
 Editor-Backend (`TAFLUX_ACTOR=human`); Agenten-Endpunkte starten damit
 noch nicht.
 
@@ -634,7 +662,7 @@ Review.
 
 Gefragt wird der lokale Endpunkt (8849). Der Cloud-Endpunkt (8850) antwortet immer mit dem geschlossensten Raum und `fail_closed: true`:
 Er kennt die geheimen Abschnitte nicht und ruft niemanden im geschlossenen
-Bereich auf (docs/entwurf/cloud-endpunkt-und-verzeichnis.md, Entscheid 24).
+Bereich auf (docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md, Entscheid 24).
 
 Ein schneller, Git-freier Index-Lookup als HTTP-Endpunkt — damit derselbe
 Dienst vom Agenten-Setup, von CascadeFlow und bei einem spaeteren

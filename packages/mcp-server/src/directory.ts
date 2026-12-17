@@ -1,10 +1,10 @@
-import { CATALOG_LAYOUT, PostgresCatalog, type CatalogFindRow } from "@taflux/retrieval";
+import { CATALOG_LAYOUT, type CatalogFindRow, PostgresCatalog } from "@taflux/retrieval";
 import type { SystemGit } from "./git-adapter.js";
 import { isKnowledgeFile } from "./operations/notes.js";
 
 /**
  * The directory as the server's workflows use it (Teil C, Schritt 7;
- * docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-f3ec6f1, #tfx-be51de3).
+ * docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-f3ec6f1, #tfx-be51de3).
  *
  * The directory tells *which* files matter; the server then reads those
  * files, because the file is the truth (§8, Regel 4). To be exact even when
@@ -20,24 +20,18 @@ export interface Directory {
    * The files to read instead of all: the directory's candidates, without
    * those since removed, plus every knowledge file changed since its marker.
    */
-  narrow(
-    candidates: (store: PostgresCatalog) => Promise<string[]>,
-  ): Promise<string[] | undefined>;
+  narrow(candidates: (store: PostgresCatalog) => Promise<string[]>): Promise<string[] | undefined>;
   /**
    * Every section id: the directory's for unchanged files, `idsOf` for
    * each file changed since its marker. Exact; `undefined` without it.
    */
-  sectionIds?(
-    idsOf: (path: string) => Promise<string[]>,
-  ): Promise<Set<string> | undefined>;
+  sectionIds?(idsOf: (path: string) => Promise<string[]>): Promise<Set<string> | undefined>;
   /**
    * Usage of each term (key `kind\u0000term`): the directory's counts for
    * every unchanged file, `countFile` for each file changed since its
    * marker. Exact; `undefined` when the directory cannot be used.
    */
-  termCounts?(
-    countFile: (path: string) => Promise<Map<string, number>>,
-  ): Promise<Map<string, number> | undefined>;
+  termCounts?(countFile: (path: string) => Promise<Map<string, number>>): Promise<Map<string, number> | undefined>;
   /**
    * The directory itself, for the editor's lists (Schritt 10,
    * `find_sections`). Unlike the methods above there is no reading every
@@ -112,9 +106,10 @@ export class CatalogDirectory implements Directory {
    * The knowledge files changed and the paths removed since the
    * directory's marker; `undefined` without a usable marker.
    */
-  private async since(
-    known?: { marker: string | null; head: string | null },
-  ): Promise<{ changed: string[]; removed: string[] } | undefined> {
+  private async since(known?: {
+    marker: string | null;
+    head: string | null;
+  }): Promise<{ changed: string[]; removed: string[] } | undefined> {
     const [marker, head] = known
       ? [known.marker, known.head]
       : await Promise.all([this.store.indexedCommit(), this.git.head()]);
@@ -123,12 +118,8 @@ export class CatalogDirectory implements Directory {
     if (!(await this.git.hasCommit(marker))) return undefined;
     const diff = await this.git.diffNameStatus(marker, head);
     return {
-      changed: diff
-        .filter((c) => c.status !== "D" && isKnowledgeFile(c.path))
-        .map((c) => c.path),
-      removed: diff.flatMap((c) =>
-        c.status === "D" ? [c.path] : c.status === "R" && c.from ? [c.from] : [],
-      ),
+      changed: diff.filter((c) => c.status !== "D" && isKnowledgeFile(c.path)).map((c) => c.path),
+      removed: diff.flatMap((c) => (c.status === "D" ? [c.path] : c.status === "R" && c.from ? [c.from] : [])),
     };
   }
 
@@ -141,31 +132,23 @@ export class CatalogDirectory implements Directory {
     this.store = new PostgresCatalog(url, { readOnly: true });
   }
 
-  async narrow(
-    candidates: (store: PostgresCatalog) => Promise<string[]>,
-  ): Promise<string[] | undefined> {
+  async narrow(candidates: (store: PostgresCatalog) => Promise<string[]>): Promise<string[] | undefined> {
     try {
       const since = await this.since();
       if (!since) return undefined;
       const removed = new Set(since.removed);
-      const listed = (await candidates(this.store)).filter(
-        (p) => !removed.has(p),
-      );
+      const listed = (await candidates(this.store)).filter((p) => !removed.has(p));
       return [...new Set([...listed, ...since.changed])].sort();
     } catch {
       return undefined;
     }
   }
 
-  async sectionIds(
-    idsOf: (path: string) => Promise<string[]>,
-  ): Promise<Set<string> | undefined> {
+  async sectionIds(idsOf: (path: string) => Promise<string[]>): Promise<Set<string> | undefined> {
     try {
       const since = await this.since();
       if (!since) return undefined;
-      const ids = new Set(
-        await this.store.sectionIds([...since.changed, ...since.removed]),
-      );
+      const ids = new Set(await this.store.sectionIds([...since.changed, ...since.removed]));
       for (const p of since.changed) for (const id of await idsOf(p)) ids.add(id);
       return ids;
     } catch {
@@ -179,10 +162,7 @@ export class CatalogDirectory implements Directory {
     try {
       const since = await this.since();
       if (!since) return undefined;
-      const counts = await this.store.termCounts([
-        ...since.changed,
-        ...since.removed,
-      ]);
+      const counts = await this.store.termCounts([...since.changed, ...since.removed]);
       for (const path of since.changed) {
         for (const [k, n] of await countFile(path)) {
           counts.set(k, (counts.get(k) ?? 0) + n);
@@ -315,7 +295,5 @@ export async function filesToRead(
   fs: { listFiles(g: string): Promise<string[]> },
   candidates: (store: import("@taflux/retrieval").PostgresCatalog) => Promise<string[]>,
 ): Promise<string[]> {
-  return (
-    (await directoryOf(fs)?.narrow(candidates)) ?? (await fs.listFiles("."))
-  );
+  return (await directoryOf(fs)?.narrow(candidates)) ?? (await fs.listFiles("."));
 }

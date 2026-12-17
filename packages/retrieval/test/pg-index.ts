@@ -1,16 +1,13 @@
-import { afterAll, afterEach, beforeEach } from "vitest";
 import pg from "pg";
+import { afterAll, afterEach, beforeEach } from "vitest";
 
-import {
-  PostgresVecIndex,
-  type PostgresVecIndexOptions,
-} from "../src/postgres-index.js";
+import { PostgresVecIndex, type PostgresVecIndexOptions } from "../src/postgres-index.js";
 import { freshTestDatabase, type TestDatabase } from "../src/testing.js";
 
 /**
  * A PostgreSQL index on a fresh database of its own, for one test: every
  * test here runs against the index the deployment runs
- * (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69, Entscheid 4).
+ * (docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69, Entscheid 4).
  * Indexes are closed and databases dropped after the file.
  */
 const indexes: PostgresVecIndex[] = [];
@@ -30,9 +27,7 @@ afterEach(async () => {
 const databases = new Map<PostgresVecIndex, TestDatabase>();
 const toDrop: TestDatabase[] = [];
 
-export async function pgIndex(
-  opts: Omit<PostgresVecIndexOptions, "url">,
-): Promise<PostgresVecIndex> {
+export async function pgIndex(opts: Omit<PostgresVecIndexOptions, "url">): Promise<PostgresVecIndex> {
   const db = await freshTestDatabase("r");
   toDrop.push(db);
   const index = new PostgresVecIndex({ ...opts, url: db.url });
@@ -46,10 +41,7 @@ export async function pgIndex(
  * Another index on the same database as `of`: what a second process, or a
  * restart, opens. Replaces the SQLite file (`path`) these tests used for it.
  */
-export function pgIndexOn(
-  of: PostgresVecIndex,
-  opts: Omit<PostgresVecIndexOptions, "url">,
-): PostgresVecIndex {
+export function pgIndexOn(of: PostgresVecIndex, opts: Omit<PostgresVecIndexOptions, "url">): PostgresVecIndex {
   const db = databases.get(of);
   if (!db) throw new Error("pgIndexOn: index not made by pgIndex");
   const index = new PostgresVecIndex({ ...opts, url: db.url });

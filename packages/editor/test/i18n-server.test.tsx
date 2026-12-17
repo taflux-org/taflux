@@ -1,13 +1,9 @@
-import { describe, it, expect, afterEach } from "vitest";
-import { render, screen, cleanup, waitFor } from "@testing-library/react";
-import {
-  ERROR_REASONS,
-  TREE_FINDING_REASONS,
-  REVIEW_REASONS,
-} from "@taflux/knowledge-store";
+import { ERROR_REASONS, REVIEW_REASONS, TREE_FINDING_REASONS } from "@taflux/knowledge-store";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 import { checkLocales } from "../scripts/gen-i18n-types.mjs";
-import { I18nProvider, makeI18n } from "../src/lib/i18n.js";
 import { errorReason, type ReviewItem } from "../src/lib/adapter.js";
+import { I18nProvider, makeI18n } from "../src/lib/i18n.js";
 import { BundleTree } from "../src/panels/BundleTree.js";
 import { reviewReasonText } from "../src/panels/NotePanel.js";
 import { fakeAdapter } from "./helpers.js";
@@ -32,9 +28,7 @@ describe("every identifier the server can send", () => {
     for (const [reason, params] of Object.entries(registries)) {
       const shape = shapes.get(`srv.${reason}`);
       expect(shape, `srv.${reason}`).toBeDefined();
-      expect([...shape!.params].sort(), `srv.${reason}`).toEqual(
-        [...params].sort(),
-      );
+      expect([...shape!.params].sort(), `srv.${reason}`).toEqual([...params].sort());
     }
   });
 
@@ -42,9 +36,7 @@ describe("every identifier the server can send", () => {
     for (const reason of REVIEW_REASONS) {
       const shape = shapes.get(`rq.${reason}`);
       expect(shape, `rq.${reason}`).toBeDefined();
-      expect([...shape!.params]).toEqual(
-        reason === "proposal" ? ["changes"] : [],
-      );
+      expect([...shape!.params]).toEqual(reason === "proposal" ? ["changes"] : []);
     }
   });
 });
@@ -79,19 +71,12 @@ describe("serverMessage", () => {
   });
 
   it("falls back to the text, then to the local fallback", () => {
-    expect(
-      en.serverMessage(
-        { content: [{ type: "text", text: "plain" }] },
-        "fallback",
-      ),
-    ).toBe("plain");
+    expect(en.serverMessage({ content: [{ type: "text", text: "plain" }] }, "fallback")).toBe("plain");
     expect(en.serverMessage({ content: [] }, "fallback")).toBe("fallback");
   });
 
   it("errorReason reads the identifier, and nothing when there is none", () => {
-    expect(errorReason(failed({ reason: "operator_missing" }))).toBe(
-      "operator_missing",
-    );
+    expect(errorReason(failed({ reason: "operator_missing" }))).toBe("operator_missing");
     expect(errorReason(failed({ message: "…set_operator…" }))).toBeUndefined();
   });
 });
@@ -118,22 +103,10 @@ describe("tree-shape findings", () => {
     );
     render(
       <I18nProvider locale="de-CH">
-        <BundleTree
-          adapter={adapter}
-          activeFile={null}
-          onOpen={() => {}}
-          onFileInbox={() => {}}
-          onMutated={() => {}}
-          onToast={() => {}}
-          reloadKey={0}
-        />
+        <BundleTree adapter={adapter} onOpen={() => {}} onMutated={() => {}} onToast={() => {}} reloadKey={0} />
       </I18nProvider>,
     );
-    await waitFor(() =>
-      screen.getByText(
-        /«bundles\/a» ist ein Bundle im Bundle unter «\(Repository-Wurzel\)»/,
-      ),
-    );
+    await waitFor(() => screen.getByText(/«bundles\/a» ist ein Bundle im Bundle unter «\(Repository-Wurzel\)»/));
     expect(screen.queryByText(/is a bundle inside/)).toBeNull();
   });
 });
@@ -150,9 +123,7 @@ describe("why a section is up for review", () => {
   });
 
   it("is translated from its identifier", () => {
-    expect(reviewReasonText(item({ reason_code: "never" }), de)).toBe(
-      "noch nie von einem Menschen bestätigt",
-    );
+    expect(reviewReasonText(item({ reason_code: "never" }), de)).toBe("noch nie von einem Menschen bestätigt");
   });
 
   it("names a proposal's axis and value in the interface language", () => {

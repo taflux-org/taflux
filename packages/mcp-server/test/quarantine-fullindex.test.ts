@@ -1,20 +1,16 @@
-import { describe, it, expect, afterEach } from "vitest";
-import { mkdtemp, writeFile, mkdir, rm } from "node:fs/promises";
+import { execSync } from "node:child_process";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { execSync } from "node:child_process";
-import pg from "pg";
-
-import { PostgresVecIndex, HashingEmbedder } from "@taflux/retrieval";
-import {
-  freshTestDatabase,
-  type TestDatabase,
-} from "@taflux/retrieval/testing";
 import { DEFAULT_SPACE_NAME } from "@taflux/knowledge-store";
-import { noteText, confirmedBy } from "./helpers.js";
-import { Indexer } from "../src/indexer/indexer.js";
-import { SystemGit } from "../src/git-adapter.js";
+import { HashingEmbedder, PostgresVecIndex } from "@taflux/retrieval";
+import { freshTestDatabase, type TestDatabase } from "@taflux/retrieval/testing";
+import pg from "pg";
+import { afterEach, describe, expect, it } from "vitest";
 import { NullAuditLog } from "../src/audit.js";
+import { SystemGit } from "../src/git-adapter.js";
+import { Indexer } from "../src/indexer/indexer.js";
+import { confirmedBy, noteText } from "./helpers.js";
 
 /**
  * E5-a §3.1, destination side: an edge from an ordinary section to a
@@ -42,12 +38,7 @@ const MD = noteText({
       id: "sec-a11111",
       classification: "public",
       classification_confirmed_at: "2026-05-01T09:00:00Z",
-      verified: [
-        confirmedBy(
-          "Reisekosten werden gegen Beleg erstattet.",
-          "2026-05-01T00:00:00Z",
-        ),
-      ],
+      verified: [confirmedBy("Reisekosten werden gegen Beleg erstattet.", "2026-05-01T00:00:00Z")],
       edges: [{ type: "see_also", to: "sec-ffff01", state: "confirmed" }],
     },
     {
@@ -86,10 +77,7 @@ describe("the most closed index never shows an edge pointing at a quarantined se
     root = await mkdtemp(join(tmpdir(), "taflux-q-"));
     await mkdir(join(root, "guidelines"), { recursive: true });
     await writeFile(join(root, "guidelines", "spesen.md"), MD, "utf8");
-    execSync(
-      "git init -q && git add -A && git -c user.name=t -c user.email=t@t commit -qm seed",
-      { cwd: root },
-    );
+    execSync("git init -q && git add -A && git -c user.name=t -c user.email=t@t commit -qm seed", { cwd: root });
     db = await freshTestDatabase("q");
     const indexer = new Indexer({
       git: new SystemGit(root),
@@ -106,15 +94,9 @@ describe("the most closed index never shows an edge pointing at a quarantined se
       await indexer.close();
     }
 
-    const docIds = (
-      await rows<{ section_id: string }>(db.url, "SELECT section_id FROM docs")
-    ).map((r) => r.section_id);
-    const all = (
-      await rows<{ r: string }>(db.url, "SELECT to_jsonb(d)::text AS r FROM docs d")
-    ).map((r) => r.r);
-    const edgeDsts = (
-      await rows<{ dst_id: string }>(db.url, "SELECT dst_id FROM edges")
-    ).map((r) => r.dst_id);
+    const docIds = (await rows<{ section_id: string }>(db.url, "SELECT section_id FROM docs")).map((r) => r.section_id);
+    const all = (await rows<{ r: string }>(db.url, "SELECT to_jsonb(d)::text AS r FROM docs d")).map((r) => r.r);
+    const edgeDsts = (await rows<{ dst_id: string }>(db.url, "SELECT dst_id FROM edges")).map((r) => r.dst_id);
 
     // The confirmed section is indexed; the quarantined one is not.
     expect(docIds).toContain("sec-a11111");

@@ -144,7 +144,7 @@ lesen.
 
 > **Entfallen.** SQLite gibt es nicht mehr; jeder Betrieb
 > hat PostgreSQL und einen Indexdienst, der allein schreibt
-> ([`entwurf/cloud-endpunkt-und-verzeichnis.md`](../../entwurf/cloud-endpunkt-und-verzeichnis.md) §1.3, ADR 0007, 0028). Der
+> ([`entwurf/cloud-endpunkt-und-verzeichnis.md`](cloud-endpunkt-und-verzeichnis.md) §1.3, ADR 0007, 0028). Der
 > Rest dieses Abschnitts und Punkt 4 in §3 beschreiben den Stand davor.
 
 Ohne PostgreSQL baut jeder Prozess seinen eigenen Index in SQLite, beim

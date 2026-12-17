@@ -1,13 +1,13 @@
 import {
   authorize,
-  WriteRuleError,
-  getSection,
-  sectionFingerprint,
   type BundleMap,
+  type Decision,
   type GitPort,
+  getSection,
   type ParsedDocument,
   type SectionState,
-  type Decision,
+  sectionFingerprint,
+  WriteRuleError,
 } from "@taflux/knowledge-store";
 import { pseudonymOf } from "../attribution.js";
 
@@ -92,10 +92,7 @@ async function authorOf(
 }
 
 /** Saving and confirming in one step, refused in a four-eyes bundle. */
-export function assertNotSaveAndConfirm(
-  bundles: BundleMap,
-  file: string,
-): void {
+export function assertNotSaveAndConfirm(bundles: BundleMap, file: string): void {
   refuseUnless(
     authorize({
       action: { kind: "confirm", tool: "write_section", same_step: true },
@@ -113,13 +110,12 @@ export function assertNotSaveAndConfirm(
 /** A refusal as an error with a fixed text. */
 function refuseUnless(d: Decision): void {
   if (d.allow) return;
-  const file = d.params["file"] ?? "";
-  const section = d.params["section"] ?? "";
+  const file = d.params.file ?? "";
+  const section = d.params.section ?? "";
   switch (d.reason) {
     case "four_eyes_self":
       throw new WriteRuleError(
-        `four-eyes: you changed ${file}#${section} last, so in this bundle ` +
-          `another person confirms it.`,
+        `four-eyes: you changed ${file}#${section} last, so in this bundle another person confirms it.`,
         { reason: "four_eyes_self", params: { section, file } },
       );
     case "four_eyes_unknown":

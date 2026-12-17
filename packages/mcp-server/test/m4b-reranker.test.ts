@@ -1,14 +1,9 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-
-import { makeBundle, noteText, confirmedBy, type Bundle, actorAsPerson } from "./helpers.js";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { buildEmbedder, configuredVectorTuning, rerankSettingsFor } from "../src/operations.js";
 import { buildServer } from "../src/server.js";
-import {
-  buildEmbedder,
-  configuredVectorTuning,
-  rerankSettingsFor,
-} from "../src/operations.js";
+import { actorAsPerson, type Bundle, confirmedBy, makeBundle, noteText } from "./helpers.js";
 
 /**
  * The reranker reads the full text of every candidate at search time:
@@ -25,12 +20,9 @@ import {
  */
 
 const NOTE = "internal/guidelines/kuendigung.md";
-const STANDARD =
-  "Die ordentliche Kündigungsfrist beträgt drei Monate zum Quartalsende.";
-const SPECIAL =
-  "Für diese Person gilt abweichend eine Kündigungsfrist von zwölf Monaten.";
-const TRIAL =
-  "Während der Probezeit beträgt die Kündigungsfrist sieben Tage, in Monaten gerechnet keinen.";
+const STANDARD = "Die ordentliche Kündigungsfrist beträgt drei Monate zum Quartalsende.";
+const SPECIAL = "Für diese Person gilt abweichend eine Kündigungsfrist von zwölf Monaten.";
+const TRIAL = "Während der Probezeit beträgt die Kündigungsfrist sieben Tage, in Monaten gerechnet keinen.";
 const AT = "2026-05-01T09:00:00Z";
 
 const NOTE_MD = noteText({
@@ -92,9 +84,7 @@ async function setup(policyText: string): Promise<void> {
   await bundle.git(["commit", "-q", "-m", "policy + note"]);
 }
 
-async function search(
-  trustSpace: string,
-): Promise<{ isError: boolean; text: string; ids: string[] }> {
+async function search(trustSpace: string): Promise<{ isError: boolean; text: string; ids: string[] }> {
   const asker = await actorAsPerson(bundle.root, "agent");
   const server = buildServer({
     currentPerson: () => asker,
@@ -232,12 +222,8 @@ describe("search configuration from the environment", () => {
   });
 
   it("refuses half or unknown reranker settings instead of guessing", () => {
-    expect(() => rerankSettingsFor(undefined, { TAFLUX_RERANKER: "local" })).toThrow(
-      /TAFLUX_RERANK_URL/,
-    );
-    expect(() => rerankSettingsFor(undefined, { TAFLUX_RERANKER: "cohere" })).toThrow(
-      /Unknown TAFLUX_RERANKER/,
-    );
+    expect(() => rerankSettingsFor(undefined, { TAFLUX_RERANKER: "local" })).toThrow(/TAFLUX_RERANK_URL/);
+    expect(() => rerankSettingsFor(undefined, { TAFLUX_RERANKER: "cohere" })).toThrow(/Unknown TAFLUX_RERANKER/);
     for (const [key, value] of [
       ["TAFLUX_RERANK_FTS_TOP", "drei"],
       ["TAFLUX_RERANK_VEC_TOP", "0"],
@@ -280,12 +266,10 @@ describe("search configuration from the environment", () => {
         TAFLUX_VECTOR_OVERSAMPLE: "4",
       }),
     ).toEqual({ coarseDimension: 256, oversample: 4 });
-    expect(() => configuredVectorTuning({ TAFLUX_VECTOR_COARSE_DIMENSION: "-1" })).toThrow(
-      /positive integer/,
-    );
+    expect(() => configuredVectorTuning({ TAFLUX_VECTOR_COARSE_DIMENSION: "-1" })).toThrow(/positive integer/);
   });
 
-  // The word search's settings (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4).
+  // The word search's settings (docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4).
   it("reads the word search's stopwords and stemmer; unset or none: every word counts", () => {
     for (const v of [undefined, "", "none"]) {
       const env = v === undefined ? {} : { TAFLUX_FTS_STOPWORDS: v, TAFLUX_FTS_STEMMER: v };

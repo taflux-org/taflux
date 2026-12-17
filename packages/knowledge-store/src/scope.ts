@@ -30,8 +30,7 @@ export function contradictionInForce(
   a: { bundleId: string | undefined; scope: RuleScope },
   b: { bundleId: string | undefined; scope: RuleScope },
 ): boolean {
-  const separate =
-    a.bundleId !== undefined && b.bundleId !== undefined && a.bundleId !== b.bundleId;
+  const separate = a.bundleId !== undefined && b.bundleId !== undefined && a.bundleId !== b.bundleId;
   return !(separate && a.scope === "local" && b.scope === "local");
 }
 
@@ -53,7 +52,6 @@ export function contradictionBlocks(
   other: { bundleId: string | undefined; scope: RuleScope },
 ): boolean {
   if (!contradictionInForce(self, other)) return false;
-  const separate =
-    self.bundleId !== undefined && other.bundleId !== undefined && self.bundleId !== other.bundleId;
+  const separate = self.bundleId !== undefined && other.bundleId !== undefined && self.bundleId !== other.bundleId;
   return !(separate && self.scope === "shared" && other.scope === "local");
 }

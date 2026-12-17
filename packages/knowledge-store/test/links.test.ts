@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import {
   anchorHash,
@@ -7,9 +7,9 @@ import {
   deriveSection,
   extractMentions,
   linkHref,
+  type NoteState,
   parseRef,
   rewriteLinks,
-  type NoteState,
 } from "../src/index.js";
 
 /**
@@ -23,13 +23,7 @@ const ALPHA = { path: "bundles/alpha", bundle_id: "bnd_f0a003" };
 
 describe("the bundle-relative link form (OKF §6.1)", () => {
   it("resolves `/path.md#sec-…` against the bundle root of the linking file", () => {
-    expect(
-      parseRef(
-        "/reisen.md#sec-7eab5e",
-        "bundles/foundation/spesen.md",
-        "bundles/foundation",
-      ),
-    ).toEqual({
+    expect(parseRef("/reisen.md#sec-7eab5e", "bundles/foundation/spesen.md", "bundles/foundation")).toEqual({
       file: "bundles/foundation/reisen.md",
       sectionId: "sec-7eab5e",
     });
@@ -41,9 +35,7 @@ describe("the bundle-relative link form (OKF §6.1)", () => {
   });
 
   it("without a bundle root keeps no file: it is found by its id", () => {
-    expect(
-      parseRef("/reisen.md#sec-7eab5e", "bundles/foundation/spesen.md"),
-    ).toEqual({
+    expect(parseRef("/reisen.md#sec-7eab5e", "bundles/foundation/spesen.md")).toEqual({
       file: "",
       sectionId: "sec-7eab5e",
     });
@@ -55,9 +47,7 @@ describe("the bundle-relative link form (OKF §6.1)", () => {
       "bundles/foundation/spesen.md",
       "bundles/foundation",
     );
-    expect(refs).toEqual([
-      { file: "bundles/foundation/reisen.md", sectionId: "sec-7eab5e" },
-    ]);
+    expect(refs).toEqual([{ file: "bundles/foundation/reisen.md", sectionId: "sec-7eab5e" }]);
   });
 });
 
@@ -80,26 +70,17 @@ describe("the href taflux writes", () => {
     ).toBe("/reisen.md#sec-7eab5e");
   });
   it("another bundle: the bundle id, which OKF has no form for", () => {
-    expect(
-      linkHref(to, "bundles/alpha/kunde.md", { from: ALPHA, to: FOUNDATION }),
-    ).toBe("bnd_f0a001:sec-7eab5e");
+    expect(linkHref(to, "bundles/alpha/kunde.md", { from: ALPHA, to: FOUNDATION })).toBe("bnd_f0a001:sec-7eab5e");
   });
 });
 
 describe("rewriting links", () => {
   it("changes only the targets the map answers, and keeps the texts", () => {
-    const body =
-      "A [eins](bnd_f0a001:sec-7eab5e), B [zwei](/x.md#sec-111111), C [web](https://example.com).";
-    const out = rewriteLinks(
-      body,
-      "bundles/alpha/k.md",
-      "bundles/alpha",
-      (ref) =>
-        ref.sectionId === "sec-7eab5e" ? "bnd_f0a002:sec-7eab5e" : undefined,
+    const body = "A [eins](bnd_f0a001:sec-7eab5e), B [zwei](/x.md#sec-111111), C [web](https://example.com).";
+    const out = rewriteLinks(body, "bundles/alpha/k.md", "bundles/alpha", (ref) =>
+      ref.sectionId === "sec-7eab5e" ? "bnd_f0a002:sec-7eab5e" : undefined,
     );
-    expect(out).toBe(
-      "A [eins](bnd_f0a002:sec-7eab5e), B [zwei](/x.md#sec-111111), C [web](https://example.com).",
-    );
+    expect(out).toBe("A [eins](bnd_f0a002:sec-7eab5e), B [zwei](/x.md#sec-111111), C [web](https://example.com).");
   });
 });
 
@@ -111,9 +92,7 @@ describe("a confirmation covers the text, not the address of its links", () => {
     expect(anchorHash(before)).toBe(anchorHash(after));
     expect(bodyHash(before)).not.toBe(bodyHash(after));
     // Another target section is another text.
-    expect(anchorHash(before)).not.toBe(
-      anchorHash("Abweichend von der [Bahnregel](bnd_f0a001:sec-999999)."),
-    );
+    expect(anchorHash(before)).not.toBe(anchorHash("Abweichend von der [Bahnregel](bnd_f0a001:sec-999999)."));
   });
 
   it("a new confirmation writes the anchor hash and survives a moved target", () => {

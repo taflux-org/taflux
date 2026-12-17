@@ -1,32 +1,29 @@
-import { mkdtemp, writeFile, mkdir, rm, readFile, cp } from "node:fs/promises";
-import { inject } from "vitest";
-import { tmpdir } from "node:os";
-import { join, dirname } from "node:path";
 import { execFile } from "node:child_process";
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { promisify } from "node:util";
-
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-
 import {
   bodyHash,
   composeHeader,
   deriveSection,
+  type NoteState,
   noteStateOf,
+  type Person,
   parseDocument,
+  personForActor,
+  type SectionState,
   serializeDocument,
   withHeader,
-  type NoteState,
-  type SectionState,
-  type Person,
-  personForActor,
 } from "@taflux/knowledge-store";
-
-import { buildServer } from "../src/server.js";
-import { BundleFileSystem } from "../src/fs-adapter.js";
-import { loadRoleRegistry } from "../src/bundle-registry.js";
+import { inject } from "vitest";
 import { runAttributed } from "../src/attribution.js";
+import { loadRoleRegistry } from "../src/bundle-registry.js";
 import { KGI_GROUPS } from "../src/demo/fixture-ingenieurbuero.js";
+import { BundleFileSystem } from "../src/fs-adapter.js";
+import { buildServer } from "../src/server.js";
 
 /**
  * A note in the taflux-okf/1 format, composed exactly as the write path does
@@ -59,19 +56,12 @@ export function noteText(args: {
     })) as SectionState[],
     ...(args.defaults ? { defaults: args.defaults } : {}),
     ...(args.sources ? { sources: args.sources } : {}),
-    ...(args.proposed_location
-      ? { proposed_location: args.proposed_location }
-      : {}),
+    ...(args.proposed_location ? { proposed_location: args.proposed_location } : {}),
   };
   return serializeDocument(
     withHeader(
       base,
-      composeHeader(
-        base,
-        note,
-        undefined,
-        args.generated ?? { by: "human:seed", at: "2026-07-01T00:00:00Z" },
-      ),
+      composeHeader(base, note, undefined, args.generated ?? { by: "human:seed", at: "2026-07-01T00:00:00Z" }),
     ),
   );
 }
@@ -119,11 +109,7 @@ export async function makeBundle(): Promise<Bundle> {
   await git(["config", "maintenance.auto", "false"]);
 
   await mkdir(join(root, "internal", "guidelines"), { recursive: true });
-  await writeFile(
-    join(root, "internal", "guidelines", "auth-service.md"),
-    AUTH_MD,
-    "utf8",
-  );
+  await writeFile(join(root, "internal", "guidelines", "auth-service.md"), AUTH_MD, "utf8");
   // A reserved file that list_notes must skip. Without frontmatter, since OKF
   // §8 only allows `okf_version` in a bundle-root index.md.
   await writeFile(join(root, "index.md"), "# Bundle\n", "utf8");
@@ -150,7 +136,9 @@ export async function makeBundle(): Promise<Bundle> {
       await mkdir(dirname(join(root, rel)), { recursive: true });
       await writeFile(join(root, rel), text, "utf8");
     },
-    cleanup: () => rm(root, { recursive: true, force: true }),
+    cleanup: async () => {
+      await rm(root, { recursive: true, force: true });
+    },
   };
 }
 
@@ -159,10 +147,7 @@ export async function makeBundle(): Promise<Bundle> {
  * now. Every server runs with a known person (ADR 0051); a test that is
  * not about who asks gets this one. Roles apply to her.
  */
-export async function actorAsPerson(
-  root: string,
-  actor: "agent" | "human",
-): Promise<Person> {
+export async function actorAsPerson(root: string, actor: "agent" | "human"): Promise<Person> {
   const roles = await loadRoleRegistry(new BundleFileSystem(root));
   return personForActor(actor, roles);
 }
@@ -185,13 +170,9 @@ export async function connect(root: string): Promise<{
     author: { name: "taflux-agent", email: "agent@taflux.test" },
     currentPerson: () => person,
   });
-  const [clientTransport, serverTransport] =
-    InMemoryTransport.createLinkedPair();
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
   const client = new Client({ name: "test-client", version: "0.0.0" });
-  await Promise.all([
-    server.connect(serverTransport),
-    client.connect(clientTransport),
-  ]);
+  await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
   return {
     client,
     close: async () => {
@@ -214,8 +195,7 @@ export const AUTH_MD = noteText({
   type: "guideline",
   title: "Auth Service",
   body:
-    `## Overview {#sec-a01f22}\n\n${AUTH_OVERVIEW}\n\n` +
-    `## Timeout configuration {#sec-b1e8d4}\n\n${AUTH_TIMEOUT}`,
+    `## Overview {#sec-a01f22}\n\n${AUTH_OVERVIEW}\n\n` + `## Timeout configuration {#sec-b1e8d4}\n\n${AUTH_TIMEOUT}`,
   defaults: { owner: "team-platform", review_interval: "3M" },
   sections: [
     {
@@ -274,13 +254,9 @@ export async function connectAs(
     actor,
     currentPerson: () => person,
   });
-  const [clientTransport, serverTransport] =
-    InMemoryTransport.createLinkedPair();
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
   const client = new Client({ name: "test-client", version: "0.0.0" });
-  await Promise.all([
-    server.connect(serverTransport),
-    client.connect(clientTransport),
-  ]);
+  await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
   return {
     client,
     close: async () => {
@@ -321,15 +297,12 @@ export async function sectionOf(
   const doc = parseDocument(text);
   const state = noteStateOf(doc).sections.find((s) => s.id === id);
   const body = doc.sections.find((s) => s.id === id)?.body;
-  const d =
-    state && body !== undefined ? deriveSection(state, body) : undefined;
+  const d = state && body !== undefined ? deriveSection(state, body) : undefined;
   return { state, trust: d?.trust, okf: d?.okf, text };
 }
 
-const KUENDIGUNG_STANDARD =
-  "Die ordentliche Kündigungsfrist beträgt drei Monate zum Quartalsende.";
-const KUENDIGUNG_SPECIAL =
-  "Für diese Person gilt abweichend eine Kündigungsfrist von zwölf Monaten.";
+const KUENDIGUNG_STANDARD = "Die ordentliche Kündigungsfrist beträgt drei Monate zum Quartalsende.";
+const KUENDIGUNG_SPECIAL = "Für diese Person gilt abweichend eine Kündigungsfrist von zwölf Monaten.";
 const KUENDIGUNG_AT = "2026-05-01T09:00:00Z";
 
 /**

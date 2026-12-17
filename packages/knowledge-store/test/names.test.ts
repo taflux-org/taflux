@@ -1,10 +1,10 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import {
   ERROR_REASONS,
-  NAME_MAX,
   isAllowedFileName,
   isAllowedName,
+  NAME_MAX,
   suggestFileName,
   suggestName,
 } from "../src/index.js";

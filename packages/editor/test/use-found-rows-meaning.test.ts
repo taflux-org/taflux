@@ -1,13 +1,12 @@
-import { describe, it, expect, afterEach, vi } from "vitest";
-import { renderHook, waitFor, act } from "@testing-library/react";
-
-import { useFoundRows } from "../src/lib/use-found-rows.js";
-import { SEARCH_CACHE_SIZE, clearSearchCache } from "../src/lib/search-cache.js";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Adapter } from "../src/lib/adapter.js";
 import type { Context, ParsedQuery } from "../src/lib/query.js";
+import { clearSearchCache, SEARCH_CACHE_SIZE } from "../src/lib/search-cache.js";
+import { useFoundRows } from "../src/lib/use-found-rows.js";
 
 /**
- * The list ranked by meaning (docs/entwurf/suche-nach-bedeutung-im-editor.md
+ * The list ranked by meaning (docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md
  * #tfx-2585362): one answer, ranked, for the text sent; the rows before stay
  * while it is on its way (`searching`); answers kept until the next reload;
  * the search panel (`rank: "words"`) never asks for a ranking.
@@ -15,9 +14,10 @@ import type { Context, ParsedQuery } from "../src/lib/query.js";
 
 type Call = Record<string, unknown>;
 
-function adapter(
-  answer: (a: Call) => Record<string, unknown> | Promise<Record<string, unknown>>,
-): { adapter: Adapter; calls: Call[] } {
+function adapter(answer: (a: Call) => Record<string, unknown> | Promise<Record<string, unknown>>): {
+  adapter: Adapter;
+  calls: Call[];
+} {
   const calls: Call[] = [];
   return {
     calls,
@@ -38,10 +38,10 @@ const page = (ids: string[], extra: Record<string, unknown> = {}) => ({
   precedence: {},
   ...extra,
 });
-const ranked = (c: Call) => c["ranking"] === "meaning";
-const first = (c: Call) => ((c["words"] as string[] | undefined) ?? [])[0] ?? "";
+const ranked = (c: Call) => c.ranking === "meaning";
+const first = (c: Call) => ((c.words as string[] | undefined) ?? [])[0] ?? "";
 /** The calls for the list itself (the bare count asks with `limit: 1`). */
-const listCalls = (calls: Call[]) => calls.filter((c) => c["limit"] !== 1);
+const listCalls = (calls: Call[]) => calls.filter((c) => c.limit !== 1);
 
 interface Props {
   terms: string[];
@@ -76,15 +76,13 @@ describe("the list ranked by meaning", () => {
       ranked(c) ? page(["ranked-1", "literal-1"], { ranked_by_meaning: true }) : page(["literal-1"]),
     );
     const { result } = setup(a, ["zahnrad"], { filters: { folder: ["klein"] } });
-    await waitFor(() =>
-      expect(result.current.rows?.map((r) => r.id)).toEqual(["ranked-1", "literal-1"]),
-    );
+    await waitFor(() => expect(result.current.rows?.map((r) => r.id)).toEqual(["ranked-1", "literal-1"]));
     expect(result.current.rankedByMeaning).toBe(true);
     expect(result.current.searching).toBe(false);
     // Both halves: exactly one call for the list, and it is the ranked one.
     expect(listCalls(calls)).toHaveLength(1);
-    expect(listCalls(calls)[0]!["ranking"]).toBe("meaning");
-    expect(listCalls(calls)[0]!["filters"]).toEqual({ folder: ["klein"] });
+    expect(listCalls(calls)[0]!.ranking).toBe("meaning");
+    expect(listCalls(calls)[0]!.filters).toEqual({ folder: ["klein"] });
   });
 
   it("keeps the rows before while the answer is on its way, and says so", async () => {
@@ -143,6 +141,36 @@ describe("the list ranked by meaning", () => {
   });
 });
 
+describe("«Gründlicher suchen» (ADR 0072)", () => {
+  it("offers it only when the answer says the search by meaning is incomplete, asks again with thorough, and forgets it with the next query", async () => {
+    const { adapter: a, calls } = adapter((c) =>
+      c.thorough === true
+        ? page(["ranked-all"], { ranked_by_meaning: true })
+        : first(c) === "zahnrad"
+          ? page(["ranked-some"], { ranked_by_meaning: true, meaning_incomplete: true })
+          : page(["ranked-other"], { ranked_by_meaning: true }),
+    );
+    const { result, rerender } = setup(a, ["zahnrad"], { filters: { folder: ["statik"] } });
+    await waitFor(() => expect(result.current.rows?.map((r) => r.id)).toEqual(["ranked-some"]));
+    // The useful half: the question is offered, and the first call was
+    // the usual one.
+    expect(result.current.meaningIncomplete).toBe(true);
+    expect(listCalls(calls)[0]!.thorough).toBeUndefined();
+    act(() => result.current.searchThoroughly());
+    await waitFor(() => expect(result.current.rows?.map((r) => r.id)).toEqual(["ranked-all"]));
+    expect(listCalls(calls).at(-1)!.thorough).toBe(true);
+    expect(listCalls(calls).at(-1)!.filters).toEqual({ folder: ["statik"] });
+    // After the thorough answer the question is gone.
+    expect(result.current.meaningIncomplete).toBe(false);
+    // The other half: a new query is asked the usual way, and an answer
+    // without the flag offers nothing.
+    act(() => rerender({ terms: ["getriebe"] }));
+    await waitFor(() => expect(result.current.rows?.map((r) => r.id)).toEqual(["ranked-other"]));
+    expect(listCalls(calls).at(-1)!.thorough).toBeUndefined();
+    expect(result.current.meaningIncomplete).toBe(false);
+  });
+});
+
 describe("answers kept", () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -150,9 +178,7 @@ describe("answers kept", () => {
   });
 
   it("a search sent again shows at once, without asking; a reload empties the store", async () => {
-    const { adapter: a, calls } = adapter((c) =>
-      page([`ranked-${first(c)}`], { ranked_by_meaning: true }),
-    );
+    const { adapter: a, calls } = adapter((c) => page([`ranked-${first(c)}`], { ranked_by_meaning: true }));
     const { result, rerender } = setup(a, ["eins"]);
     await waitFor(() => expect(result.current.rows?.map((r) => r.id)).toEqual(["ranked-eins"]));
     act(() => rerender({ terms: ["zwei"] }));
@@ -190,18 +216,14 @@ describe("answers kept", () => {
     }
     const before = listCalls(calls).filter((c) => first(c) === "w0").length;
     act(() => rerender({ terms: ["w0"] }));
-    await waitFor(() =>
-      expect(listCalls(calls).filter((c) => first(c) === "w0").length).toBe(before + 1),
-    );
+    await waitFor(() => expect(listCalls(calls).filter((c) => first(c) === "w0").length).toBe(before + 1));
   });
 
   it("an answer older than the duration is asked again; 0 keeps nothing", async () => {
     let now = 1_000_000;
     vi.spyOn(Date, "now").mockImplementation(() => now);
     window.localStorage.setItem("taflux.searchCacheMinutes", "2");
-    const { adapter: a, calls } = adapter((c) =>
-      page([`ranked-${first(c)}`], { ranked_by_meaning: true }),
-    );
+    const { adapter: a, calls } = adapter((c) => page([`ranked-${first(c)}`], { ranked_by_meaning: true }));
     const asked = (w: string) => listCalls(calls).filter((c) => first(c) === w).length;
     const { result, rerender } = setup(a, ["eins"]);
     await waitFor(() => expect(result.current.rows?.map((r) => r.id)).toEqual(["ranked-eins"]));
@@ -227,9 +249,7 @@ describe("answers kept", () => {
   });
 
   it("cleared by hand: the same search is asked again", async () => {
-    const { adapter: a, calls } = adapter((c) =>
-      page([`ranked-${first(c)}`], { ranked_by_meaning: true }),
-    );
+    const { adapter: a, calls } = adapter((c) => page([`ranked-${first(c)}`], { ranked_by_meaning: true }));
     const asked = (w: string) => listCalls(calls).filter((c) => first(c) === w).length;
     const { result, rerender } = setup(a, ["eins"]);
     await waitFor(() => expect(result.current.rows?.map((r) => r.id)).toEqual(["ranked-eins"]));

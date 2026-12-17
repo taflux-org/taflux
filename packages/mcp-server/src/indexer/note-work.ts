@@ -1,17 +1,17 @@
 import {
   addressableView,
-  noteStateOf,
-  parseDocument,
   type IndexEntry,
+  noteStateOf,
   type ParsedDocument,
+  parseDocument,
   type TrustSpace,
 } from "@taflux/knowledge-store";
 import {
-  entriesForNote,
-  unresolvedEdgesForNote,
   type CatalogNote,
   type CatalogTerm,
+  entriesForNote,
   type UnresolvedEdge,
+  unresolvedEdgesForNote,
 } from "@taflux/retrieval";
 
 import { catalogNoteFor, termsOfNote } from "./catalog-rows.js";
@@ -26,6 +26,8 @@ import { catalogNoteFor, termsOfNote } from "./catalog-rows.js";
 export interface NoteBundle {
   path: string;
   bundle_id: string;
+  /** Its reader circle: the partition of its rows (ADR 0071). */
+  readers: readonly string[];
   scope: "local" | "shared";
 }
 
@@ -47,16 +49,10 @@ export function entriesAndRefs(
     rel,
     doc,
     note,
-    bundle ? { path: bundle.path, bundle_id: bundle.bundle_id } : undefined,
+    bundle ? { path: bundle.path, bundle_id: bundle.bundle_id, readers: bundle.readers } : undefined,
     space,
   );
-  const refs = unresolvedEdgesForNote(
-    rel,
-    doc,
-    note,
-    new Set(entries.map((e) => e.section_id)),
-    bundle?.path,
-  );
+  const refs = unresolvedEdgesForNote(rel, doc, note, new Set(entries.map((e) => e.section_id)), bundle?.path);
   return { entries, refs };
 }
 
@@ -109,12 +105,7 @@ export function computeNote(job: NoteJob, ctx: NoteWorkContext): NoteResult {
     const parsed = parseDocument(job.md);
     const spaces: NoteResult["spaces"] = {};
     for (const space of ctx.spaces) {
-      spaces[space.name] = entriesAndRefs(
-        job.rel,
-        parsed,
-        job.bundle,
-        ctx.breakFirstFilter ? undefined : space,
-      );
+      spaces[space.name] = entriesAndRefs(job.rel, parsed, job.bundle, ctx.breakFirstFilter ? undefined : space);
     }
     const out: NoteResult = {
       rel: job.rel,

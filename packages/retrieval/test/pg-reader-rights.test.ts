@@ -1,11 +1,10 @@
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import pg from "pg";
-
-import { testPgUrl } from "../src/testing.js";
-import { READER_RIGHTS_SQL, revokeReaderSql } from "../src/postgres-index.js";
-import { CachingEmbedder } from "../src/embedding-cache.js";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { EdgeCache } from "../src/edge-cache.js";
 import { HashingEmbedder } from "../src/embedder.js";
+import { CachingEmbedder } from "../src/embedding-cache.js";
+import { READER_RIGHTS_SQL, revokeReaderSql } from "../src/postgres-index.js";
+import { testPgUrl } from "../src/testing.js";
 
 /**
  * The reading role reads the parent tables only (ADR 0022): `docs`, `edges`,
@@ -41,10 +40,7 @@ function urlFor(user: string, db: string): string {
   return u.toString();
 }
 
-async function as<T>(
-  user: string,
-  fn: (c: pg.Client) => Promise<T>,
-): Promise<T> {
+async function as<T>(user: string, fn: (c: pg.Client) => Promise<T>): Promise<T> {
   const c = new pg.Client({ connectionString: urlFor(user, READER) });
   await c.connect();
   try {
@@ -95,18 +91,18 @@ describe("reading role: parent tables only (PostgreSQL)", () => {
     );
     await db.end();
     await as(OWNER, async (c) => {
-      await c.query(
-        "CREATE TABLE docs (bundle_id text, body text) PARTITION BY LIST (bundle_id)",
-      );
-      await c.query(
-        "CREATE TABLE docs_b_one PARTITION OF docs FOR VALUES IN ('bnd_one')",
-      );
+      await c.query("CREATE TABLE docs (bundle_id text, body text) PARTITION BY LIST (bundle_id)");
+      await c.query("CREATE TABLE docs_b_one PARTITION OF docs FOR VALUES IN ('bnd_one')");
       await c.query("CREATE TABLE edges (src text)");
       await c.query("CREATE TABLE taflux_meta (v int)");
-      // docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-4e06a1b.
+      // docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-4e06a1b.
       await c.query("CREATE TABLE meta_files (path text)");
       await c.query("CREATE TABLE delivery_omissions (delivery_id text)");
       await c.query("CREATE TABLE term_usage (kind text)");
+      // The stages a search goes through (ADR 0071).
+      await c.query("CREATE TABLE bundle_circles (bundle_id text, readers_key text)");
+      // Where the far ends of edges lie (ADR 0074).
+      await c.query("CREATE TABLE doc_files (file text, bundle_id text)");
       await c.query("CREATE TABLE embeddings (h text)");
       await c.query("INSERT INTO docs VALUES ('bnd_one', 'text')");
     });
@@ -134,6 +130,10 @@ describe("reading role: parent tables only (PostgreSQL)", () => {
     // The counts the index service writes for it (Entscheid 24).
     expect(await canRead(READER, "delivery_omissions")).toBe(true);
     expect(await canRead(READER, "term_usage")).toBe(true);
+    // A search asks it which partitions to read (ADR 0071).
+    expect(await canRead(READER, "bundle_circles")).toBe(true);
+    // The bundle of a file, for the far ends of edges (ADR 0074).
+    expect(await canRead(READER, "doc_files")).toBe(true);
     expect(await canRead(READER, "docs_b_one")).toBe(false);
     expect(await canRead(READER, "embeddings")).toBe(false);
     // Through the parent the reader still gets the rows.
@@ -143,15 +143,13 @@ describe("reading role: parent tables only (PostgreSQL)", () => {
 
   it("a partition created later is closed by revokeReaderSql, despite old default privileges", async () => {
     await as(OWNER, async (c) => {
-      await c.query(
-        "CREATE TABLE docs_b_two PARTITION OF docs FOR VALUES IN ('bnd_two')",
-      );
+      await c.query("CREATE TABLE docs_b_two PARTITION OF docs FOR VALUES IN ('bnd_two')");
       await c.query(revokeReaderSql("docs_b_two"));
     });
     expect(await canRead(READER, "docs_b_two")).toBe(false);
   });
 
-  // docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-96d76fc: the vector
+  // docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-96d76fc: the vector
   // cache moves into its own schema `cache`, so the derived index can
   // be thrown away without it. Two halves in one test: the old cache is
   // MOVED, not lost (the useful side), and the reader cannot reach the new
@@ -175,31 +173,20 @@ describe("reading role: parent tables only (PostgreSQL)", () => {
         input_hash text NOT NULL, model text NOT NULL,
         prep_version integer NOT NULL, vector halfvec NOT NULL,
         PRIMARY KEY (input_hash, model, prep_version))`);
-      await c.query(
-        "INSERT INTO embeddings VALUES ('old', 'm/3', 1, '[1,2,3]')",
-      );
+      await c.query("INSERT INTO embeddings VALUES ('old', 'm/3', 1, '[1,2,3]')");
     });
     // The premise: the old place was readable under the old privileges.
     expect(await canRead(READER, "embeddings")).toBe(true);
 
-    const cache = new CachingEmbedder(
-      new HashingEmbedder(8),
-      urlFor(OWNER, READER),
-    );
+    const cache = new CachingEmbedder(new HashingEmbedder(8), urlFor(OWNER, READER));
     await cache.embed(["a section text"]);
     await cache.close();
 
-    const rows = await as(OWNER, (c) =>
-      c.query(
-        "SELECT input_hash FROM cache.embeddings ORDER BY input_hash",
-      ),
-    );
+    const rows = await as(OWNER, (c) => c.query("SELECT input_hash FROM cache.embeddings ORDER BY input_hash"));
     // The row from before is still there, next to the new one.
     expect(rows.rows.map((r) => r.input_hash)).toContain("old");
     expect(rows.rows).toHaveLength(2);
-    const gone = await as(OWNER, (c) =>
-      c.query("SELECT to_regclass('public.embeddings') AS t"),
-    );
+    const gone = await as(OWNER, (c) => c.query("SELECT to_regclass('public.embeddings') AS t"));
     expect(gone.rows[0].t).toBeNull();
     expect(await canRead(READER, "cache.embeddings")).toBe(false);
   });

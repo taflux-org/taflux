@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useId, useState } from "react";
+import { type JSX, useCallback, useEffect, useId, useState } from "react";
 
-import { errorText, type Adapter } from "../lib/adapter.js";
+import { type Adapter, errorText } from "../lib/adapter.js";
 import { useI18n } from "../lib/i18n.js";
 import { ActionModal } from "../lib/ui/ActionModal.js";
 import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
@@ -8,7 +8,7 @@ import { NoteInput } from "./EdgeForms.js";
 
 /**
  * «Ausnahmen zu genehmigen» from the start page (ADR 0047; E3b,
- * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7, Entscheide 2,
+ * docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7, Entscheide 2,
  * 17 and 18).
  *
  * For whoever may confirm where a rule lives: the requests for an
@@ -70,7 +70,7 @@ export function ExceptionRequests(props: {
         setItems([]);
         return;
       }
-      setItems((res.structuredContent?.["items"] as ExceptionRequest[] | undefined) ?? []);
+      setItems((res.structuredContent?.items as ExceptionRequest[] | undefined) ?? []);
     } catch (e) {
       setRefusal(errorText(e));
       setItems([]);
@@ -126,6 +126,7 @@ export function ExceptionRequests(props: {
 
   return (
     <ActionModal open={props.open} onClose={props.onClose} labelledBy={titleId} wide>
+      {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread. */}
       <div className="dialog exception-requests" aria-labelledby={titleId} {...panel}>
         <div className="dialog-title" id={titleId}>
           {t("exr.title")}
@@ -133,9 +134,7 @@ export function ExceptionRequests(props: {
         <p className="meta">{t("exr.lead")}</p>
 
         {items === null && <p className="meta">{t("exr.loading")}</p>}
-        {items !== null && items.length === 0 && !refusal && (
-          <p className="if-empty">{t("exr.empty")}</p>
-        )}
+        {items !== null && items.length === 0 && !refusal && <p className="if-empty">{t("exr.empty")}</p>}
 
         {items !== null && items.length > 0 && (
           <ul className="ep-list">
@@ -149,8 +148,7 @@ export function ExceptionRequests(props: {
                   </div>
                   <div className="exr-side">
                     <div className="eyebrow">
-                      {t("exr.exception", { bundle: i.bundle })} ·{" "}
-                      {valueLabel("classification", i.classification)}
+                      {t("exr.exception", { bundle: i.bundle })} · {valueLabel("classification", i.classification)}
                     </div>
                     <b>{i.title}</b>
                     <div className="exr-text">{i.text}</div>
@@ -165,21 +163,16 @@ export function ExceptionRequests(props: {
                     {i.note && <> — {i.note}</>}
                   </div>
                   {i.status === "rejected" && i.rejected && (
-                    <div className="meta exr-rejected">
-                      {t("exr.rejectedBecause", { note: i.rejected.note })}
-                    </div>
+                    <div className="meta exr-rejected">{t("exr.rejectedBecause", { note: i.rejected.note })}</div>
                   )}
                   {rejecting === key ? (
+                    // biome-ignore lint/a11y/useSemanticElements: a named group of related content, not of form fields; a fieldset would add the browser's form frame and says nothing more to a screen reader.
                     <div className="exr-reject" role="group">
                       <label htmlFor={reasonId}>{t("exr.reason")}</label>
-                      <NoteInput
-                        id={reasonId}
-                        value={reason}
-                        onChange={setReason}
-                        placeholder={t("exr.reasonPh")}
-                      />
+                      <NoteInput id={reasonId} value={reason} onChange={setReason} placeholder={t("exr.reasonPh")} />
                       <div className="ep-actions">
                         <button
+                          type="button"
                           className="btn-primary btn-tiny"
                           disabled={busy !== null || reason.trim() === ""}
                           onClick={() => void decide(i, "reject")}
@@ -187,6 +180,7 @@ export function ExceptionRequests(props: {
                           {t("exr.rejectSubmit")}
                         </button>
                         <button
+                          type="button"
                           className="btn-tiny"
                           data-safe=""
                           onClick={() => {
@@ -202,6 +196,7 @@ export function ExceptionRequests(props: {
                     <div className="ep-actions">
                       {(waiting || i.status === "rejected") && (
                         <button
+                          type="button"
                           className="btn-primary btn-tiny"
                           disabled={busy !== null}
                           onClick={() => void decide(i, "approve")}
@@ -211,6 +206,7 @@ export function ExceptionRequests(props: {
                       )}
                       {i.status !== "rejected" && (
                         <button
+                          type="button"
                           className="btn-tiny"
                           disabled={busy !== null}
                           onClick={() => {
@@ -236,7 +232,7 @@ export function ExceptionRequests(props: {
         )}
 
         <div className="dialog-actions">
-          <button className="btn-primary" data-safe="" onClick={props.onClose}>
+          <button type="button" className="btn-primary" data-safe="" onClick={props.onClose}>
             {t("exr.close")}
           </button>
         </div>

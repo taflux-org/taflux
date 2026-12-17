@@ -1,10 +1,4 @@
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  type KeyboardEvent,
-  type RefObject,
-} from "react";
+import { type KeyboardEvent, type RefObject, useEffect, useLayoutEffect, useRef } from "react";
 
 /**
  * Behaviour for the inline boxes (`.dialog`, `.vocab-dialog`, …): boxes that
@@ -41,14 +35,13 @@ export interface InlinePanelOptions {
 }
 
 export interface InlinePanelProps<T extends HTMLElement> {
-  ref: RefObject<T>;
+  ref: RefObject<T | null>;
   role: "group";
   "data-inline-panel": "";
   onKeyDown: (e: KeyboardEvent<HTMLElement>) => void;
 }
 
-const FIELDS =
-  "input:not([type=hidden]):not(:disabled), textarea:not(:disabled), select:not(:disabled)";
+const FIELDS = "input:not([type=hidden]):not(:disabled), textarea:not(:disabled), select:not(:disabled)";
 
 function firstFocus(root: HTMLElement): HTMLElement | null {
   return (
@@ -147,9 +140,7 @@ function holdReturnFocus(pick: () => HTMLElement | null): void {
   timers.push(window.setTimeout(disarm, RETURN_FOCUS_WINDOW_MS));
 }
 
-export function useInlinePanel<T extends HTMLElement = HTMLDivElement>(
-  opts: InlinePanelOptions,
-): InlinePanelProps<T> {
+export function useInlinePanel<T extends HTMLElement = HTMLDivElement>(opts: InlinePanelOptions): InlinePanelProps<T> {
   const ref = useRef<T>(null);
   const cameFrom = useRef<HTMLElement | null>(null);
   const latest = useRef(opts);
@@ -163,8 +154,7 @@ export function useInlinePanel<T extends HTMLElement = HTMLDivElement>(
     // StrictMode replays effects; by then focus is already inside the box
     // and must not replace the real origin.
     if (ref.current?.contains(active)) return;
-    cameFrom.current =
-      active instanceof HTMLElement && active !== document.body ? active : null;
+    cameFrom.current = active instanceof HTMLElement && active !== document.body ? active : null;
   }, [opts.open]);
 
   useEffect(() => {
@@ -184,8 +174,7 @@ export function useInlinePanel<T extends HTMLElement = HTMLDivElement>(
     return () => {
       undoHold?.();
       const from = cameFrom.current;
-      const pick = () =>
-        latest.current.returnFocus?.() ?? (from?.isConnected ? from : null);
+      const pick = () => latest.current.returnFocus?.() ?? (from?.isConnected ? from : null);
       const back = pick();
       if (back && focusLost(document)) back.focus();
       holdReturnFocus(pick);

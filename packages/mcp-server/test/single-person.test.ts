@@ -1,13 +1,11 @@
 import type { Server } from "node:http";
-
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { Person } from "@taflux/knowledge-store";
-
-import { makeBundle, noteText, type Bundle } from "./helpers.js";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createHttpApp } from "../src/http.js";
 import { assertKnownPerson, readConfig, readSignIn } from "../src/server.js";
+import { type Bundle, makeBundle, noteText } from "./helpers.js";
 
 /**
  * Single-person mode (ADR 0016): one person runs taflux
@@ -35,12 +33,7 @@ describe("starting in single-person mode: what must not run", () => {
   it("unset is no sign-in; set completely, the person", () => {
     expect(readSignIn({}, "human")).toBeUndefined();
     expect(readSignIn(ENV, "human")).toEqual({ kind: "single", person: RETO });
-    expect(
-      readSignIn(
-        { ...ENV, TAFLUX_SINGLE_PERSON_GROUPS: "inhaber, team" },
-        "human",
-      ),
-    ).toEqual({
+    expect(readSignIn({ ...ENV, TAFLUX_SINGLE_PERSON_GROUPS: "inhaber, team" }, "human")).toEqual({
       kind: "single",
       person: { ...RETO, groups: ["inhaber", "team"] },
     });
@@ -52,18 +45,12 @@ describe("starting in single-person mode: what must not run", () => {
       delete env[key];
       expect(() => readSignIn(env, "human")).toThrow(new RegExp(key));
     }
-    expect(() =>
-      readSignIn({ ...ENV, TAFLUX_SINGLE_PERSON_ID: "Reto B" }, "human"),
-    ).toThrow(/lowercase/);
+    expect(() => readSignIn({ ...ENV, TAFLUX_SINGLE_PERSON_ID: "Reto B" }, "human")).toThrow(/lowercase/);
   });
 
   it("refuses to start beside Dev-Login or an identity provider", () => {
-    expect(() =>
-      readSignIn({ ...ENV, TAFLUX_DEV_LOGIN: "1" }, "human"),
-    ).toThrow(/together/);
-    expect(() => readSignIn({ ...ENV, TAFLUX_AUTH: "oidc" }, "human")).toThrow(
-      /together/,
-    );
+    expect(() => readSignIn({ ...ENV, TAFLUX_DEV_LOGIN: "1" }, "human")).toThrow(/together/);
+    expect(() => readSignIn({ ...ENV, TAFLUX_AUTH: "oidc" }, "human")).toThrow(/together/);
   });
 
   // The agent acts on her behalf (ADR 0051; see below).
@@ -94,9 +81,7 @@ describe("starting in single-person mode: what must not run", () => {
 
   it("the HTTP app refuses it beside Dev-Login, too, and takes it at an agent endpoint", () => {
     const base = { bundleRoot: "/x", author: { name: "t", email: "t@t" } };
-    expect(() =>
-      createHttpApp({ ...base, actor: "agent", singlePerson: RETO }),
-    ).not.toThrow();
+    expect(() => createHttpApp({ ...base, actor: "agent", singlePerson: RETO })).not.toThrow();
     expect(() =>
       createHttpApp({
         ...base,
@@ -123,37 +108,25 @@ describe("without a known person taflux does not start", () => {
   it("refuses with a message naming what to set; the write-only endpoint is the one exception", () => {
     for (const actor of ["agent", "human"]) {
       for (const transport of ["http", "stdio"]) {
-        expect(() =>
-          readConfig({ ...env, TAFLUX_ACTOR: actor, TAFLUX_TRANSPORT: transport }),
-        ).toThrow(/known person[\s\S]*TAFLUX_AUTH=oidc[\s\S]*TAFLUX_SINGLE_PERSON_ID/);
+        expect(() => readConfig({ ...env, TAFLUX_ACTOR: actor, TAFLUX_TRANSPORT: transport })).toThrow(
+          /known person[\s\S]*TAFLUX_AUTH=oidc[\s\S]*TAFLUX_SINGLE_PERSON_ID/,
+        );
       }
     }
     // The other side: a write-only endpoint (a program such as a customer
     // portal) reads nothing; what it writes waits in quarantine.
-    expect(
-      readConfig({ ...env, TAFLUX_PROFILE: "write-only", TAFLUX_TRANSPORT: "http" })
-        .profile,
-    ).toBe("write-only");
-    expect(() =>
-      assertKnownPerson(undefined, { writeOnly: true, stdio: false }),
-    ).not.toThrow();
+    expect(readConfig({ ...env, TAFLUX_PROFILE: "write-only", TAFLUX_TRANSPORT: "http" }).profile).toBe("write-only");
+    expect(() => assertKnownPerson(undefined, { writeOnly: true, stdio: false })).not.toThrow();
   });
 
   it("over stdio refuses Dev-Login and an identity provider instead of dropping them", () => {
     for (const kind of ["dev", "oidc", "oidc-agent"] as const) {
-      expect(() =>
-        assertKnownPerson({ kind } as never, { writeOnly: false, stdio: true }),
-      ).toThrow(/stdio carries no sign-in/);
-      expect(() =>
-        assertKnownPerson({ kind } as never, { writeOnly: false, stdio: false }),
-      ).not.toThrow();
+      expect(() => assertKnownPerson({ kind } as never, { writeOnly: false, stdio: true })).toThrow(
+        /stdio carries no sign-in/,
+      );
+      expect(() => assertKnownPerson({ kind } as never, { writeOnly: false, stdio: false })).not.toThrow();
     }
-    expect(() =>
-      assertKnownPerson(
-        { kind: "single", person: RETO },
-        { writeOnly: false, stdio: true },
-      ),
-    ).not.toThrow();
+    expect(() => assertKnownPerson({ kind: "single", person: RETO }, { writeOnly: false, stdio: true })).not.toThrow();
   });
 
   it("the HTTP app and buildServer refuse it as well, except for the write-only endpoint", async () => {
@@ -161,35 +134,22 @@ describe("without a known person taflux does not start", () => {
     for (const actor of ["agent", "human"] as const) {
       expect(() => createHttpApp({ ...base, actor })).toThrow(/known person/);
     }
-    expect(() =>
-      createHttpApp({ ...base, actor: "agent", profile: "write-only", clientId: "portal" }),
-    ).not.toThrow();
+    expect(() => createHttpApp({ ...base, actor: "agent", profile: "write-only", clientId: "portal" })).not.toThrow();
     const { buildServer } = await import("../src/server.js");
-    expect(() => buildServer({ ...base, actor: "agent" })).toThrow(
-      /needs currentPerson/,
-    );
+    expect(() => buildServer({ ...base, actor: "agent" })).toThrow(/needs currentPerson/);
   });
 });
 
 async function seedTwoBundles(bundle: Bundle): Promise<void> {
-  await bundle.write(
-    "schema/repo.md",
-    "---\ntype: schema\ncompany: Test\nadmins: [inhaber]\n---\n\n# Repo\n",
-  );
-  await bundle.write(
-    "schema/roles.md",
-    "---\ntype: schema\ngroups:\n  inhaber: []\n  andere: []\n---\n\n# Roles\n",
-  );
+  await bundle.write("schema/repo.md", "---\ntype: schema\ncompany: Test\nadmins: [inhaber]\n---\n\n# Repo\n");
+  await bundle.write("schema/roles.md", "---\ntype: schema\ngroups:\n  inhaber: []\n  andere: []\n---\n\n# Roles\n");
   // `wissen`: hers. `fremd`: she reads it, but changes and confirms
   // nothing there — the roles apply to her as to anyone.
   await bundle.write(
     "wissen/.taflux.yaml",
     "bundle_id: bnd_0c0c01\nreaders:\n  - everyone\nmaintainers:\n  - inhaber\n",
   );
-  await bundle.write(
-    "fremd/.taflux.yaml",
-    "bundle_id: bnd_0c0c02\nreaders:\n  - everyone\nmaintainers:\n  - andere\n",
-  );
+  await bundle.write("fremd/.taflux.yaml", "bundle_id: bnd_0c0c02\nreaders:\n  - everyone\nmaintainers:\n  - andere\n");
   for (const [file, id] of [
     ["wissen/regel.md", "sec-0c0001"],
     ["fremd/regel.md", "sec-0c0002"],
@@ -208,10 +168,7 @@ async function seedTwoBundles(bundle: Bundle): Promise<void> {
 }
 
 /** Starts an endpoint in single-person mode for Reto; resolves to its base URL. */
-async function listenAs(
-  bundle: Bundle,
-  actor: "agent" | "human",
-): Promise<{ server: Server; base: string }> {
+async function listenAs(bundle: Bundle, actor: "agent" | "human"): Promise<{ server: Server; base: string }> {
   const app = createHttpApp({
     bundleRoot: bundle.root,
     author: { name: "t", email: "t@taflux.test" },
@@ -259,17 +216,16 @@ describe("working in single-person mode", () => {
         arguments: { file: "wissen/regel.md", section_id: "sec-0c0001" },
       })) as { isError?: boolean };
       expect(ok.isError, JSON.stringify(ok)).toBeFalsy();
-      expect(await bundle.read("wissen/regel.md")).toMatch(
-        /id: sec-0c0001, [^\n]*verified: \[\{ by: human:reto,/,
-      );
+      expect(await bundle.read("wissen/regel.md")).toMatch(/id: sec-0c0001, [^\n]*verified: \[\{ by: human:reto,/);
       const refused = (await client.callTool({
         name: "confirm_section",
         arguments: { file: "fremd/regel.md", section_id: "sec-0c0002" },
-      })) as { isError?: boolean; structuredContent?: any };
+      })) as {
+        isError?: boolean;
+        structuredContent?: { error?: { reason?: string } };
+      };
       expect(refused.isError).toBe(true);
-      expect(refused.structuredContent?.error?.reason).toBe(
-        "role_missing_confirmer",
-      );
+      expect(refused.structuredContent?.error?.reason).toBe("role_missing_confirmer");
     } finally {
       await client.close();
     }
@@ -314,11 +270,12 @@ describe("an agent endpoint in single-person mode acts on her behalf (ADR 0051)"
           section_id: "sec-0c0002",
           body: "Geändert.",
         },
-      })) as { isError?: boolean; structuredContent?: any };
+      })) as {
+        isError?: boolean;
+        structuredContent?: { error?: { reason?: string } };
+      };
       expect(write.isError).toBe(true);
-      expect(write.structuredContent?.error?.reason).toBe(
-        "role_missing_maintainer",
-      );
+      expect(write.structuredContent?.error?.reason).toBe("role_missing_maintainer");
       expect(await bundle.read("fremd/regel.md")).toBe(before);
 
       const confirm = (await client.callTool({

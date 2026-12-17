@@ -1,7 +1,7 @@
 # Text der Abschnitte nur einmal in der Datenbank
 
 *Zurückgestellt (Besprechung zu
-[`entwurf/cloud-endpunkt-und-verzeichnis.md`](../entwurf/cloud-endpunkt-und-verzeichnis.md)). Eigenständiges Vorhaben,
+[`entwurf/cloud-endpunkt-und-verzeichnis.md`](../graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md)). Eigenständiges Vorhaben,
 **nur anzugehen, wenn es nötig ist** (Vorbedingung unten).*
 
 ## Worum es geht

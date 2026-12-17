@@ -1,20 +1,20 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import {
-  parseDocument,
-  noteStateOf,
-  headerOf,
-  serializeHeader,
-  canonicalHeaderMismatch,
-  rawHeaderText,
-  upsertSectionState,
-  getSectionState,
-  ownerOf,
-  createFile,
   bodyHash,
+  canonicalHeaderMismatch,
+  createFile,
+  getSectionState,
+  headerOf,
   type NoteState,
+  noteStateOf,
+  ownerOf,
+  parseDocument,
+  rawHeaderText,
+  serializeHeader,
+  upsertSectionState,
 } from "../src/index.js";
-import { noteDoc, sec, humanOk } from "./helpers.js";
+import { humanOk, noteDoc, sec } from "./helpers.js";
 
 /**
  * The `taflux-okf/1` header (ADR 0068, points 1 to 4 and 14): one file, one canonical
@@ -103,26 +103,17 @@ describe("the canonical form (§2.4)", () => {
   // Was S-preserve: "serialize preserves key order and comments". Comments
   // could not survive a canonical round trip, so they are refused instead.
   it("rejects a comment in the header", () => {
-    const commented = EXAMPLE.replace(
-      "taflux:\n",
-      "# a note for the reviewer\ntaflux:\n",
-    );
+    const commented = EXAMPLE.replace("taflux:\n", "# a note for the reviewer\ntaflux:\n");
     expect(canonicalHeaderMismatch(commented)).not.toBeNull();
   });
 
   it("rejects an unknown top-level key (ADR 0068, point 3: everything taflux has goes under taflux:)", () => {
-    const extra = EXAMPLE.replace(
-      "status: draft\n",
-      "status: draft\nowner: x\n",
-    );
+    const extra = EXAMPLE.replace("status: draft\n", "status: draft\nowner: x\n");
     expect(canonicalHeaderMismatch(extra)).toMatch(/owner/);
   });
 
   it("rejects an unknown key in a section line", () => {
-    const extra = EXAMPLE.replace(
-      "curation: human_only, edges",
-      "curation: human_only, trust: confirmed, edges",
-    );
+    const extra = EXAMPLE.replace("curation: human_only, edges", "curation: human_only, trust: confirmed, edges");
     expect(canonicalHeaderMismatch(extra)).toMatch(/trust/);
   });
 
@@ -175,12 +166,8 @@ describe("reading", () => {
   });
 
   it("reads a bare `verified` mapping as a one-element list (OKF §5.2)", () => {
-    const doc = parseDocument(
-      "---\ntype: guideline\nverified: { by: human:eva, at: 2026-06-25T09:00:00Z }\n---\n",
-    );
-    expect(headerOf(doc).verified).toEqual([
-      { by: "human:eva", at: "2026-06-25T09:00:00Z" },
-    ]);
+    const doc = parseDocument("---\ntype: guideline\nverified: { by: human:eva, at: 2026-06-25T09:00:00Z }\n---\n");
+    expect(headerOf(doc).verified).toEqual([{ by: "human:eva", at: "2026-06-25T09:00:00Z" }]);
   });
 
   it("upsertSectionState replaces existing and appends new", () => {
@@ -216,10 +203,7 @@ describe("writing", () => {
       body: "## A {#sec-aaaaaa}\n\na\n\n## B {#sec-bbbbbb}\n\nb",
       note,
     });
-    expect(noteStateOf(doc).sections.map((s) => s.id)).toEqual([
-      "sec-aaaaaa",
-      "sec-bbbbbb",
-    ]);
+    expect(noteStateOf(doc).sections.map((s) => s.id)).toEqual(["sec-aaaaaa", "sec-bbbbbb"]);
   });
 
   it("composes a header that passes its own round trip", () => {

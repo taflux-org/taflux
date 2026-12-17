@@ -1,13 +1,13 @@
 import {
-  parseDocument,
   addressableView,
-  getSection,
-  noteStateOf,
+  type BundleMap,
   deriveSection,
-  isWithinPath,
-  BundleMap,
   type FileSystemPort,
+  getSection,
   type IndexPort,
+  isWithinPath,
+  noteStateOf,
+  parseDocument,
   type Ref,
   type Trust,
   type Validity,
@@ -75,10 +75,7 @@ async function sectionLivesIn(
 }
 
 /** Resolves one reference to the file that holds it. */
-export async function resolveRef(
-  ctx: ResolveContext,
-  ref: Ref,
-): Promise<ResolvedRef> {
+export async function resolveRef(ctx: ResolveContext, ref: Ref): Promise<ResolvedRef> {
   const found = (
     stage: ResolutionStage,
     file: string,
@@ -103,11 +100,9 @@ export async function resolveRef(
 
   const bundle = ref.bundleId ? ctx.bundles.byId(ref.bundleId) : undefined;
   if (ctx.index?.lookupSection) {
-    const located = await ctx.index.lookupSection(ref.sectionId);
-    if (
-      located &&
-      (!bundle || ctx.bundles.bundlePathOf(located.file) === bundle.path)
-    ) {
+    // With the bundle, the index reads only its partitions (ADR 0074).
+    const located = await ctx.index.lookupSection(ref.sectionId, bundle?.bundle_id);
+    if (located && (!bundle || ctx.bundles.bundlePathOf(located.file) === bundle.path)) {
       const info = await sectionLivesIn(ctx.fs, located.file, ref.sectionId);
       if (info) return found("id_index", located.file, info);
     }

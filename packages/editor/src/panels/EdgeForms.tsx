@@ -1,12 +1,7 @@
-import { useEffect, useId, useState } from "react";
-import { errorText, type Adapter, type RelationView } from "../lib/adapter.js";
+import { type JSX, useEffect, useId, useState } from "react";
+import { type Adapter, errorText, type RelationView } from "../lib/adapter.js";
+import { EDGE_NOTE_MAX, type RelationTerm, type TargetCandidate, type TargetSearch } from "../lib/edges.js";
 import { useI18n } from "../lib/i18n.js";
-import {
-  EDGE_NOTE_MAX,
-  type RelationTerm,
-  type TargetCandidate,
-  type TargetSearch,
-} from "../lib/edges.js";
 
 /**
  * Setting an edge, and changing its note.
@@ -33,13 +28,9 @@ export function NoteInput(props: {
         maxLength={EDGE_NOTE_MAX}
         placeholder={props.placeholder}
         // One line: a pasted line break would be refused by the server.
-        onChange={(e) =>
-          props.onChange(e.target.value.replace(/[\r\n]+/g, " "))
-        }
+        onChange={(e) => props.onChange(e.target.value.replace(/[\r\n]+/g, " "))}
       />
-      <div className="meta rel-note-count">
-        {t("rel.noteCount", { n: props.value.length, max: EDGE_NOTE_MAX })}
-      </div>
+      <div className="meta rel-note-count">{t("rel.noteCount", { n: props.value.length, max: EDGE_NOTE_MAX })}</div>
     </>
   );
 }
@@ -90,14 +81,13 @@ export function AddRelation(props: {
   };
 
   // The terms may arrive after the form opened.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only when the terms arrive: a relation the person already picked (`rel`) must not be replaced.
   useEffect(() => {
     if (!rel && terms[0]) setRel(terms[0].term);
   }, [props.terms]);
 
   const chosen = terms.find((x) => x.term === rel);
-  const canResolveNow =
-    chosen?.role === "contradiction" &&
-    props.terms.some((x) => x.role === "exception");
+  const canResolveNow = chosen?.role === "contradiction" && props.terms.some((x) => x.role === "exception");
   const resolving = canResolveNow && asException;
   const [matches, setMatches] = useState<TargetCandidate[]>([]);
   const search = props.targets;
@@ -114,11 +104,7 @@ export function AddRelation(props: {
       cancelled = true;
     };
   }, [search, query, picked, props.file, props.sectionId]);
-  const target = props.targets
-    ? picked
-      ? `${picked.file}#${picked.id}`
-      : ""
-    : typed.trim();
+  const target = props.targets ? (picked ? `${picked.file}#${picked.id}` : "") : typed.trim();
 
   async function submit(): Promise<void> {
     if (!target) {
@@ -157,14 +143,14 @@ export function AddRelation(props: {
           props.onDone();
           return;
         }
-      } else if (res.structuredContent?.["exists"] === true) {
+      } else if (res.structuredContent?.exists === true) {
         props.onInfo?.(t("rel.exists"));
       } else if (props.mayConfirm) {
-        const stored = res.structuredContent?.["target"];
+        const stored = res.structuredContent?.target;
         const done = await props.adapter.callTool("settle_relation", {
           file: props.file,
           section_id: props.sectionId,
-          rel: (res.structuredContent?.["rel"] as string | undefined) ?? rel,
+          rel: (res.structuredContent?.rel as string | undefined) ?? rel,
           target: typeof stored === "string" ? stored : target,
           decision: "confirm",
         });
@@ -203,9 +189,7 @@ export function AddRelation(props: {
           </option>
         ))}
       </select>
-      {chosen?.description && (
-        <div className="meta rel-term-desc">{chosen.description}</div>
-      )}
+      {chosen?.description && <div className="meta rel-term-desc">{chosen.description}</div>}
       {canResolveNow && (
         <div className="rel-as-exception">
           <label htmlFor={ids.asException}>
@@ -253,6 +237,7 @@ export function AddRelation(props: {
               · {picked.noteTitle} · {picked.folder}
             </span>{" "}
             <button
+              type="button"
               className="btn btn-small"
               onClick={() => {
                 setPicked(null);
@@ -271,13 +256,12 @@ export function AddRelation(props: {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
-            {query.trim() !== "" && matches.length === 0 && (
-              <div className="meta">{t("rel.findNone")}</div>
-            )}
+            {query.trim() !== "" && matches.length === 0 && <div className="meta">{t("rel.findNone")}</div>}
             {matches.length > 0 && (
               <div className="rel-matches" role="listbox">
                 {matches.map((m) => (
                   <button
+                    type="button"
                     key={`${m.file}#${m.id}`}
                     role="option"
                     aria-selected={false}
@@ -307,19 +291,10 @@ export function AddRelation(props: {
       )}
 
       <label htmlFor={ids.note}>{t("rel.note")}</label>
-      <NoteInput
-        id={ids.note}
-        value={note}
-        onChange={setNote}
-        placeholder={t("rel.notePh")}
-      />
+      <NoteInput id={ids.note} value={note} onChange={setNote} placeholder={t("rel.notePh")} />
 
       <div className="btn-row">
-        <button
-          className="btn btn-primary"
-          disabled={busy}
-          onClick={() => void submit()}
-        >
+        <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void submit()}>
           {t("rel.submit")}
         </button>
       </div>
@@ -386,29 +361,18 @@ export function EdgeNoteEditor(props: {
 
   if (asking) {
     return (
+      // biome-ignore lint/a11y/useSemanticElements: a named group of related content, not of form fields; a fieldset would add the browser's form frame and says nothing more to a screen reader.
       <div className="rel-note-edit" role="group" aria-label={t("rel.noteAsk")}>
         <div>{t("rel.noteAsk")}</div>
         <div className="meta">{t("rel.noteAskHint")}</div>
         <div className="btn-row">
-          <button
-            className="btn btn-primary"
-            disabled={busy}
-            onClick={() => void save(false)}
-          >
+          <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void save(false)}>
             {t("rel.noteSaveOnly")}
           </button>
-          <button
-            className="btn btn-secondary"
-            disabled={busy}
-            onClick={() => void save(true)}
-          >
+          <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => void save(true)}>
             {t("rel.noteSaveReview")}
           </button>
-          <button
-            className="btn btn-small"
-            disabled={busy}
-            onClick={() => setAsking(false)}
-          >
+          <button type="button" className="btn btn-small" disabled={busy} onClick={() => setAsking(false)}>
             {t("rel.cancel")}
           </button>
         </div>
@@ -419,21 +383,12 @@ export function EdgeNoteEditor(props: {
   return (
     <div className="rel-note-edit">
       <label htmlFor={id}>{t("rel.note")}</label>
-      <NoteInput
-        id={id}
-        value={note}
-        onChange={setNote}
-        placeholder={t("rel.notePh")}
-      />
+      <NoteInput id={id} value={note} onChange={setNote} placeholder={t("rel.notePh")} />
       <div className="btn-row">
-        <button className="btn btn-primary" disabled={busy} onClick={onSave}>
+        <button type="button" className="btn btn-primary" disabled={busy} onClick={onSave}>
           {t("rel.noteSave")}
         </button>
-        <button
-          className="btn btn-small"
-          disabled={busy}
-          onClick={props.onCancel}
-        >
+        <button type="button" className="btn btn-small" disabled={busy} onClick={props.onCancel}>
           {t("rel.cancel")}
         </button>
       </div>
@@ -441,12 +396,8 @@ export function EdgeNoteEditor(props: {
   );
 }
 
-type ResolveChoice =
-  | "exception_this"
-  | "exception_other"
-  | "supersede_this"
-  | "supersede_other"
-  | "drop" | "parallel";
+export type ResolveChoice =
+  "exception_this" | "exception_other" | "supersede_this" | "supersede_other" | "drop" | "parallel";
 
 /**
  * Resolving a contradiction (docs/entwurf/vorrang.md#tfx-c0e7128, #tfx-1e284a9): which rule is in force,
@@ -460,6 +411,24 @@ export function ResolveContradiction(props: {
   sectionId: string;
   thisTitle: string;
   edge: RelationView;
+  /**
+   * The choice to start with, where it is known better than the bundle
+   * structure can tell: what a language model advised for its suggestion
+   * (ADR 0087). The person may choose another.
+   */
+  initial?: ResolveChoice;
+  /**
+   * Runs before resolving; false stops it. A suggestion of the model has
+   * no contradiction yet: it is set here, at the moment of resolving, so
+   * a cancelled form leaves none behind.
+   */
+  before?: () => Promise<boolean>;
+  /**
+   * Takes the place of «the edge was wrong» where there is no edge yet, a
+   * suggestion of the model: nothing is set, the suggestion is rejected
+   * (ADR 0087, point 3).
+   */
+  onDrop?: () => void;
   onDone: () => void;
   onCancel: () => void;
   onError: (message: string) => void;
@@ -467,11 +436,8 @@ export function ResolveContradiction(props: {
   const { t, serverMessage } = useI18n();
   const r = props.edge.resolve;
   const suggested: ResolveChoice | null =
-    r?.suggestion.winner === "this"
-      ? "exception_this"
-      : r?.suggestion.winner === "other"
-        ? "exception_other"
-        : null;
+    props.initial ??
+    (r?.suggestion.winner === "this" ? "exception_this" : r?.suggestion.winner === "other" ? "exception_other" : null);
   const [choice, setChoice] = useState<ResolveChoice | null>(suggested);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -523,27 +489,32 @@ export function ResolveContradiction(props: {
 
   async function submit(): Promise<void> {
     if (!choice) return;
+    if (choice === "drop" && props.onDrop) {
+      props.onDrop();
+      return;
+    }
     setBusy(true);
     try {
+      if (props.before && !(await props.before())) return;
       const [outcome, winner] =
         choice === "drop"
           ? (["drop", undefined] as const)
           : choice === "parallel"
             ? (["parallel", undefined] as const)
-          : choice === "exception_this"
-            ? (["exception", "this"] as const)
-            : choice === "exception_other"
-              ? (["exception", "other"] as const)
-              : choice === "supersede_this"
-                ? (["supersede", "this"] as const)
-                : (["supersede", "other"] as const);
+            : choice === "exception_this"
+              ? (["exception", "this"] as const)
+              : choice === "exception_other"
+                ? (["exception", "other"] as const)
+                : choice === "supersede_this"
+                  ? (["supersede", "this"] as const)
+                  : (["supersede", "other"] as const);
       const res = await props.adapter.callTool("resolve_contradiction", {
         file: props.file,
         section_id: props.sectionId,
         other: `${props.edge.file}#${props.edge.section_id}`,
         outcome,
         ...(winner ? { winner } : {}),
-        ...(note.trim() ? { note: note.trim() } : {}),
+        ...(note.trim() && choice !== "drop" ? { note: note.trim() } : {}),
       });
       if (res.isError) {
         props.onError(serverMessage(res, t("rel.resolveFailed")));
@@ -558,18 +529,12 @@ export function ResolveContradiction(props: {
   }
 
   return (
-    <div
-      className="rel-note-edit rel-resolve"
-      role="group"
-      aria-label={t("rel.resolveTitle")}
-    >
+    // biome-ignore lint/a11y/useSemanticElements: a named group of related content, not of form fields; a fieldset would add the browser's form frame and says nothing more to a screen reader.
+    <div className="rel-note-edit rel-resolve" role="group" aria-label={t("rel.resolveTitle")}>
       <div className="dialog-title">{t("rel.resolveTitle")}</div>
       {hintText && <div className="meta">{hintText}</div>}
       {options.map((o) => (
-        <label
-          key={o.value}
-          className={`rel-resolve-option${o.allowed ? "" : " disabled"}`}
-        >
+        <label key={o.value} className={`rel-resolve-option${o.allowed ? "" : " disabled"}`}>
           <input
             type="radio"
             name={name}
@@ -579,35 +544,26 @@ export function ResolveContradiction(props: {
             onChange={() => setChoice(o.value)}
           />{" "}
           {o.label}
-          {!o.allowed && (
-            <span className="meta"> — {t("rel.resolveNotAllowed")}</span>
-          )}
+          {!o.allowed && <span className="meta"> — {t("rel.resolveNotAllowed")}</span>}
         </label>
       ))}
-      {hint === "binding" &&
-        (choice === "exception_this" || choice === "exception_other") && (
-          <div className="meta warn">{t("rel.resolveBindingWarn")}</div>
-        )}
-      <label htmlFor={noteId}>{t("rel.resolveNote")}</label>
-      <NoteInput
-        id={noteId}
-        value={note}
-        onChange={setNote}
-        placeholder={t("rel.resolveNotePh")}
-      />
+      {hint === "binding" && (choice === "exception_this" || choice === "exception_other") && (
+        <div className="meta warn">{t("rel.resolveBindingWarn")}</div>
+      )}
+      {/* «The edge was wrong» keeps no note: the server stores none for it
+          (the edge goes; git shows who removed it), and a field nobody
+          reads would claim the reason is recorded. */}
+      {choice !== "drop" && (
+        <>
+          <label htmlFor={noteId}>{t("rel.resolveNote")}</label>
+          <NoteInput id={noteId} value={note} onChange={setNote} placeholder={t("rel.resolveNotePh")} />
+        </>
+      )}
       <div className="btn-row">
-        <button
-          className="btn btn-primary"
-          disabled={busy || !choice}
-          onClick={() => void submit()}
-        >
+        <button type="button" className="btn btn-primary" disabled={busy || !choice} onClick={() => void submit()}>
           {t("rel.resolveSubmit")}
         </button>
-        <button
-          className="btn btn-small"
-          disabled={busy}
-          onClick={props.onCancel}
-        >
+        <button type="button" className="btn btn-small" disabled={busy} onClick={props.onCancel}>
           {t("rel.cancel")}
         </button>
       </div>

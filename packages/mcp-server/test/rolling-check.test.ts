@@ -1,20 +1,18 @@
-import { testPgUrl } from "@taflux/retrieval/testing";
-import { describe, it, expect, beforeEach, afterEach, inject } from "vitest";
+import { execSync } from "node:child_process";
 import { appendFileSync, cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { execSync } from "node:child_process";
-import pg from "pg";
-
 import { HashingEmbedder } from "@taflux/retrieval";
-
-import { SystemGit } from "../src/git-adapter.js";
+import { testPgUrl } from "@taflux/retrieval/testing";
+import pg from "pg";
+import { afterEach, beforeEach, describe, expect, inject, it } from "vitest";
 import { NullAuditLog } from "../src/audit.js";
-import { Indexer, type BundleCheckReport } from "../src/indexer/indexer.js";
-import { checkCycleDaysFromEnv, startRollingCheck } from "../src/indexer/rolling-check.js";
-import { BundleFileSystem } from "../src/fs-adapter.js";
-import { operationalNoticesFor, readOperationalNotices } from "../src/operational-notices.js";
 import { loadBundleMap } from "../src/bundle-registry.js";
+import { BundleFileSystem } from "../src/fs-adapter.js";
+import { SystemGit } from "../src/git-adapter.js";
+import { type BundleCheckReport, Indexer } from "../src/indexer/indexer.js";
+import { checkCycleDaysFromEnv, startRollingCheck } from "../src/indexer/rolling-check.js";
+import { operationalNoticesFor, readOperationalNotices } from "../src/operational-notices.js";
 
 /**
  * The rolling check per bundle (ADR 0064).
@@ -85,8 +83,7 @@ async function idOf(path: string): Promise<string> {
   return (await loadBundleMap(new BundleFileSystem(root))).byPath(path)!.bundle_id;
 }
 
-const differing = (r: BundleCheckReport, space: string) =>
-  r.spaces.find((s) => s.space === space)?.differing_notes;
+const differing = (r: BundleCheckReport, space: string) => r.spaces.find((s) => s.space === space)?.differing_notes;
 
 describe("the rolling check per bundle (ADR 0064)", () => {
   beforeEach(async () => {
@@ -129,7 +126,10 @@ describe("the rolling check per bundle (ADR 0064)", () => {
       }
       // The units together hold every row and every note, once.
       for (const s of whole.spaces) {
-        expect(reports.reduce((n, r) => n + (r.spaces.find((x) => x.space === s.space)?.rows ?? 0), 0), s.space).toBe(s.rows);
+        expect(
+          reports.reduce((n, r) => n + (r.spaces.find((x) => x.space === s.space)?.rows ?? 0), 0),
+          s.space,
+        ).toBe(s.rows);
       }
       expect(reports.reduce((n, r) => n + (r.directory?.notes ?? 0), 0)).toBe(whole.directory!.notes);
       expect(reports.reduce((n, r) => n + r.doubled_ids, 0)).toBe(whole.doubled_ids);
@@ -192,11 +192,13 @@ describe("the rolling check per bundle (ADR 0064)", () => {
     const blobOf = async (path: string) =>
       (await query<{ blob: string }>(dbs.local, "SELECT blob FROM catalog.notes WHERE path = $1", [path]))[0]?.blob;
     const pathsIn = async (bundle: string, n: number) =>
-      (await query<{ path: string }>(
-        dbs.local,
-        "SELECT path FROM catalog.notes WHERE path LIKE $1 ORDER BY path LIMIT $2",
-        [`${bundle}/%`, n],
-      )).map((r) => r.path);
+      (
+        await query<{ path: string }>(
+          dbs.local,
+          "SELECT path FROM catalog.notes WHERE path LIKE $1 ORDER BY path LIMIT $2",
+          [`${bundle}/%`, n],
+        )
+      ).map((r) => r.path);
     const indexer = newIndexer();
     let inY = "";
     let rightY: string | undefined;
@@ -256,7 +258,8 @@ describe("the rolling check per bundle (ADR 0064)", () => {
     try {
       await indexer.sync();
       const x = await idOf(X);
-      const n = (await query<{ n: string }>(dbs.local, "SELECT count(*) AS n FROM docs WHERE bundle_id = $1", [x]))[0]!.n;
+      const n = (await query<{ n: string }>(dbs.local, "SELECT count(*) AS n FROM docs WHERE bundle_id = $1", [x]))[0]!
+        .n;
       const r = await indexer.reembed(x);
       expect(r.forgotten).toBeGreaterThan(0);
       expect(r.report.vectors.computed).toBeGreaterThan(0);
@@ -275,7 +278,11 @@ describe("the timing of the rolling check (ADR 0064)", () => {
   it("a round started by hand checks every unit, one after another; switched off it checks none", async () => {
     const checked: string[] = [];
     const fake = {
-      checkUnits: async () => [{ bundle_id: "bnd_000001", path: "a" }, { bundle_id: "bnd_000002", path: "b" }, { bundle_id: "", path: "" }],
+      checkUnits: async () => [
+        { bundle_id: "bnd_000001", path: "a" },
+        { bundle_id: "bnd_000002", path: "b" },
+        { bundle_id: "", path: "" },
+      ],
       nextCheckUnit: async () => undefined,
       checkBundle: async (id: string) => {
         checked.push(id);

@@ -15,10 +15,10 @@ import {
   edgesOfSection,
   headerOf,
   indexedApproval,
-  sectionFingerprint,
   listSections,
   reviewIntervalOf,
   sectionAdmittedTo,
+  sectionFingerprint,
   trustAdmitsCloud,
 } from "@taflux/knowledge-store";
 
@@ -32,8 +32,10 @@ export function entriesForNote(
   file: string,
   doc: ParsedDocument,
   note: NoteState,
-  /** The bundle the file belongs to, and its stable id. */
-  bundle?: { path: string; bundle_id: string },
+  /**
+   * The bundle the file belongs to, its stable id and its `readers`
+   */
+  bundle?: { path: string; bundle_id: string; readers: readonly string[] },
   /**
    * The trust space this index serves. Sections it does not admit are left
    * out at build time, so no query can return them. Without it, every section
@@ -43,6 +45,9 @@ export function entriesForNote(
   vocab?: Vocabulary,
 ): IndexEntry[] {
   const fileType = headerOf(doc).type;
+  // The note's own title only, not the path shown in its place (ADR 0073).
+  const ownTitle = headerOf(doc).title;
+  const noteTitle = typeof ownTitle === "string" && ownTitle.trim() !== "" ? ownTitle.trim() : undefined;
   const out: IndexEntry[] = [];
   for (const section of listSections(doc)) {
     const state = note.sections.find((s) => s.id === section.id) ?? {
@@ -52,18 +57,13 @@ export function entriesForNote(
       classification: "secret" as const,
       curation: "human_only" as const,
     };
-    const d = deriveSection(
-      state,
-      section.body,
-      reviewIntervalOf(state, note, vocab, fileType),
-    );
+    const d = deriveSection(state, section.body, reviewIntervalOf(state, note, vocab, fileType));
     // Quarantined sections (E5-a) get no row in any index, including the full
     // local index; `sectionAdmittedTo` refuses them without a space too.
     if (!sectionAdmittedTo(space, state, d)) continue;
     // Pending level proposals apply here, once, for every consumer of the row.
     const admission = admissionInputFor(state);
-    const classification = (admission.classification ??
-      "secret") as Classification;
+    const classification = (admission.classification ?? "secret") as Classification;
     const entry: IndexEntry = {
       file,
       section_id: section.id,
@@ -82,10 +82,12 @@ export function entriesForNote(
     };
     const type = state.type ?? fileType;
     if (type) entry.type = type;
+    if (noteTitle) entry.note_title = noteTitle;
     entry.tier = state.tier;
     if (bundle) {
       entry.bundle = bundle.path;
       entry.bundle_id = bundle.bundle_id;
+      entry.readers = [...bundle.readers];
     }
     out.push(entry);
   }
@@ -138,10 +140,7 @@ export function edgesForNote(
   /** The root of the file's bundle, for `/path.md#sec-…` links. */
   bundleRoot?: string,
 ): EdgeEntry[] {
-  return resolveEdges(
-    unresolvedEdgesForNote(file, doc, note, admitted, bundleRoot),
-    locate,
-  );
+  return resolveEdges(unresolvedEdgesForNote(file, doc, note, admitted, bundleRoot), locate);
 }
 
 /** The first step of `edgesForNote`: every edge, its far end not located. */
@@ -161,14 +160,7 @@ export function unresolvedEdgesForNote(
     // Quarantined sections emit no edges in any index, so their ids cannot
     // leak through `backlinks`.
     if (state?.quarantine !== undefined) continue;
-    for (const e of edgesOfSection(
-      doc,
-      state,
-      file,
-      section.id,
-      structural,
-      bundleRoot,
-    )) {
+    for (const e of edgesOfSection(doc, state, file, section.id, structural, bundleRoot)) {
       const edge: UnresolvedEdge = {
         src_file: file,
         src_id: section.id,
@@ -194,10 +186,7 @@ export function unresolvedEdgesForNote(
  * The second step of `edgesForNote`: each far end located (`locate`), an
  * edge whose far end is nowhere left out (dangling).
  */
-export function resolveEdges(
-  edges: readonly UnresolvedEdge[],
-  locate: (ref: Ref) => string | undefined,
-): EdgeEntry[] {
+export function resolveEdges(edges: readonly UnresolvedEdge[], locate: (ref: Ref) => string | undefined): EdgeEntry[] {
   const out: EdgeEntry[] = [];
   for (const e of edges) {
     const dst = e.ref.file || locate(e.ref);

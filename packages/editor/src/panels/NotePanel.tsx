@@ -1,88 +1,55 @@
+import { type JSX, type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
-import { flashSection } from "../lib/ui/flash.js";
-import { ActionModal } from "../lib/ui/ActionModal.js";
-import {
+  type Adapter,
   errorReason,
   errorText,
-  type Adapter,
   type HiddenPrecedence,
   type NoteView,
-  type ReviewItem,
   type RelationView,
+  type ReviewItem,
   type SectionState,
   type SectionView,
 } from "../lib/adapter.js";
-import { useI18n, type I18n } from "../lib/i18n.js";
-import { AXIS_FIELD, type AxisKey } from "../lib/query.js";
-import { Icon } from "../lib/icons.js";
-import {
-  BASE_AXES,
-  axisValue,
-  baseValuesOf,
-  type BaseAxis,
-  type MentionBrief,
-  type Row,
-} from "../lib/corpus.js";
-import { CATEGORIES, type Category } from "../lib/review.js";
-import {
-  afterConfirm,
-  initialOpen,
-  isBlock,
-  nextOpenAfter,
-  type WindowInput,
-} from "../lib/review-window.js";
-import {
-  contradictionTypes,
-  loadRelationTerms,
-  type RelationTerm,
-  type TargetSearch,
-} from "../lib/edges.js";
-import { ResolveContradiction } from "./EdgeForms.js";
-import { CreateSection, type SectionAnchor } from "./CreateSection.js";
-import type { SectionPlacement } from "../lib/editor/Toolbar.js";
-import {
-  MarkdownField,
-  undoKey,
-  type MarkdownActions,
-} from "./MarkdownField.js";
-import { MergeView } from "./MergeView.js";
-import { FileDefaults } from "./FileDefaults.js";
-import { MoveNote } from "./MoveNote.js";
-import { AxesPanel } from "./AxesPanel.js";
-import { MoreMenu } from "./MoreMenu.js";
-import { HeadingEditor } from "./HeadingEditor.js";
-import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
-import type { EdgeBrief } from "../lib/corpus.js";
-import { useConfirmSection, useSectionRelations } from "./ConfirmSection.js";
-import {
-  useBundleRights,
-  useRightsLookup,
-  type Rights,
-} from "../lib/bundle-rights.js";
+import { useAreaDisplay } from "../lib/area-display.js";
+import { type Rights, useBundleRights, useRightsLookup } from "../lib/bundle-rights.js";
 import {
   blockedSummary,
+  type ContradictionHint,
   contradictionEdge,
   contradictionHint,
-  type ContradictionHint,
 } from "../lib/contradiction-hint.js";
+import type { EdgeBrief } from "../lib/corpus.js";
+import { axisValue, BASE_AXES, type BaseAxis, baseValuesOf, type MentionBrief, type Row } from "../lib/corpus.js";
+import { contradictionTypes, loadRelationTerms, type RelationTerm, type TargetSearch } from "../lib/edges.js";
+import { type CaretAnchor, type CaretRequest, captureAnchor } from "../lib/editor/caretAnchor.js";
+import type { SectionPlacement } from "../lib/editor/Toolbar.js";
+import { type I18n, useI18n } from "../lib/i18n.js";
+import { Icon } from "../lib/icons.js";
 import { EnsureLeaveGuard, useLeaveGuard } from "../lib/leave-guard.js";
+import { AXIS_FIELD, type AxisKey } from "../lib/query.js";
+import { CATEGORIES, type Category } from "../lib/review.js";
+import { afterConfirm, initialOpen, isBlock, nextOpenAfter, type WindowInput } from "../lib/review-window.js";
+import { ActionModal } from "../lib/ui/ActionModal.js";
+import { flashSection } from "../lib/ui/flash.js";
 import { jumpIntoView } from "../lib/ui/use-quick-return.js";
-import {
-  captureAnchor,
-  type CaretAnchor,
-  type CaretRequest,
-} from "../lib/editor/caretAnchor.js";
+import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
+import type { EdgeSuggestionItem, EdgeSuggestions } from "../lib/use-edge-suggestions.js";
+import { AxesPanel } from "./AxesPanel.js";
+import { useConfirmSection, useSectionRelations } from "./ConfirmSection.js";
+import { CreateSection, type SectionAnchor } from "./CreateSection.js";
+import { ResolveContradiction } from "./EdgeForms.js";
+import { EdgeSuggestionBox } from "./EdgeSuggestions.js";
+import { EdgesToDecide } from "./EdgesToDecide.js";
+import { FileDefaults } from "./FileDefaults.js";
+import { HeadingEditor } from "./HeadingEditor.js";
+import { type MarkdownActions, MarkdownField, undoKey } from "./MarkdownField.js";
+import { MergeView } from "./MergeView.js";
+import { MoreMenu } from "./MoreMenu.js";
+import { MoveNote } from "./MoveNote.js";
 import { Prose } from "./Prose.js";
+import { QuarantineDetail } from "./QuarantinePanel.js";
 import { RelationGroup, RelationsPanel } from "./RelationsPanel.js";
 import { UnaddressedPanel } from "./UnaddressedPanel.js";
-import { QuarantineDetail } from "./QuarantinePanel.js";
 
 /**
  * A note: every section rendered as reading text, exactly one of them in work
@@ -136,6 +103,14 @@ export interface NotePanelProps {
    * work, where «Confirm» stood).
    */
   waitingIds?: ReadonlySet<string>;
+  /**
+   * The edge suggestions the person may decide (ADR 0085): the section
+   * that would own the edge carries the hint in its line; the hint opens
+   * the box with the decision.
+   */
+  suggestions?: EdgeSuggestions;
+  /** After a decision there: the list and the start page ask again. */
+  onSuggestionDecided?: () => void;
   /**
    * The queue rows of the waiting sections, by id, in every view: their
    * category gives the label in the line and the counts at the top.
@@ -226,19 +201,23 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
    * is greyed out (ConfirmSection.tsx). The server checks every call.
    */
   const rights = useBundleRights(props.adapter, note.file);
-  const inboxEntry = useInboxEntry(
-    props.onFileInbox ? props.adapter : null,
-    note.file,
-  );
-  const frontmatterTitle = note.frontmatter["title"];
-  const title =
-    props.noteTitle ??
-    (typeof frontmatterTitle === "string" ? frontmatterTitle : note.file);
+  const show = useAreaDisplay(props.adapter);
+  const inboxEntry = useInboxEntry(props.onFileInbox ? props.adapter : null, note.file);
+  const frontmatterTitle = note.frontmatter.title;
+  const title = props.noteTitle ?? (typeof frontmatterTitle === "string" ? frontmatterTitle : note.file);
   /**
    * The floating «Edit» button over a resting section: where it sits (in the
    * section card) and the click that put it there. At most one.
    */
   const [floating, setFloating] = useState<FloatingEdit | null>(null);
+  // The section in work as of this render, read by the effect below when its
+  // update is applied. React runs a pending effect of an earlier render
+  // before it renders the next change: with the pen pressed right after the
+  // note opened, the opening's effect would compare the pen's request with
+  // «nothing in work» and drop it, and the cursor would not reach the text.
+  // Set before `caretFor`, so that state's updates see this render's value.
+  const activeNow = useRef(props.activeSectionId);
+  activeNow.current = props.activeSectionId;
   /**
    * Where the cursor goes in the editor of the section just taken into work:
    * at the click for «Edit», at the start for heading and pen. Sections
@@ -251,14 +230,16 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
   } | null>(null);
 
   // Another section in work, or the note reloaded: the button's place is gone.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another section in work or a reload of the note (`note`) is the trigger: the floating button's place is gone.
   useEffect(() => {
     setFloating(null);
   }, [props.activeSectionId, note]);
 
   // A cursor request belongs to the taking that made it. Once another section
   // is in work it is spent: coming back by the list must not focus.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another section in work is the trigger: it spends the cursor request.
   useEffect(() => {
-    setCaretFor((c) => (c && c.sectionId !== props.activeSectionId ? null : c));
+    setCaretFor((c) => (c && c.sectionId !== activeNow.current ? null : c));
   }, [props.activeSectionId]);
 
   // The button goes on Escape, on a press anywhere but on it, and when text
@@ -295,9 +276,7 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
    * reload lands the section still counts as waiting there; it must not
    * open again in the meantime, nor be counted at the top.
    */
-  const [confirmedHere, setConfirmedHere] = useState<ReadonlySet<string>>(
-    () => new Set(),
-  );
+  const [confirmedHere, setConfirmedHere] = useState<ReadonlySet<string>>(() => new Set());
   const waitingIds = props.waitingIds;
   useEffect(() => {
     // Gone from the queue: forget it, so it can wait again later (an edit).
@@ -311,14 +290,8 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
     const ids = new Set(readable.map((s) => s.id));
     return {
       order: readable.map((s) => s.id),
-      waiting: new Set(
-        [...(waitingIds ?? [])].filter(
-          (id) => ids.has(id) && !confirmedHere.has(id),
-        ),
-      ),
-      contradicted: new Set(
-        [...(props.contradictedIds ?? [])].filter((id) => ids.has(id)),
-      ),
+      waiting: new Set([...(waitingIds ?? [])].filter((id) => ids.has(id) && !confirmedHere.has(id))),
+      contradicted: new Set([...(props.contradictedIds ?? [])].filter((id) => ids.has(id))),
     };
   }, [note.sections, waitingIds, props.contradictedIds, confirmedHere]);
   /**
@@ -333,33 +306,24 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
     for (const id of windowInput.contradicted) {
       const edge = contradictionEdge(props.edgeBriefs?.get(id) ?? []);
       if (!edge) continue;
-      out.set(
-        id,
-        contradictionHint(edge, rightsAt(note.file), rightsAt(edge.file), t),
-      );
+      out.set(id, contradictionHint(edge, rightsAt(note.file), rightsAt(edge.file), t));
     }
     return out;
   }, [rightsAt, windowInput.contradicted, props.edgeBriefs, note.file, t]);
-  const run = props.runSectionId !== undefined && props.runSectionId !== null;
-  const hasBlocks =
-    windowInput.waiting.size > 0 || windowInput.contradicted.size > 0;
+  const runId = props.runSectionId ?? null;
+  const run = runId !== null;
+  const hasBlocks = windowInput.waiting.size > 0 || windowInput.contradicted.size > 0;
   /**
    * The open review blocks. `null` until there is something waiting: the
    * queue may arrive after the note, and the window opens once, when it
    * does (rule 1 «beim Öffnen»), not again on every reload.
    */
-  const [openBlocks, setOpenBlocks] = useState<ReadonlySet<string> | null>(
-    () =>
-      run
-        ? new Set([props.runSectionId!])
-        : hasBlocks
-          ? initialOpen(windowInput)
-          : null,
+  const [openBlocks, setOpenBlocks] = useState<ReadonlySet<string> | null>(() =>
+    runId !== null ? new Set([runId]) : hasBlocks ? initialOpen(windowInput) : null,
   );
   /** Review blocks the person closed: they stay closed (rule 4). */
-  const [closedBlocks, setClosedBlocks] = useState<ReadonlySet<string>>(
-    () => new Set(),
-  );
+  const [closedBlocks, setClosedBlocks] = useState<ReadonlySet<string>>(() => new Set());
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when a run ends or the note gets review blocks; `openBlocks` and `windowInput` are read as they are then, so blocks the person changed are not opened again.
   useEffect(() => {
     if (run) return;
     if (openBlocks === null && hasBlocks) {
@@ -367,15 +331,14 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
     }
   }, [run, hasBlocks]);
   // In a run only the current entry stands open; each step starts afresh.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: each step of a run (`props.runSectionId`, `run`) is the trigger: only the current entry stands open.
   useEffect(() => {
-    if (!run) return;
-    setOpenBlocks(new Set([props.runSectionId!]));
+    if (runId === null) return;
+    setOpenBlocks(new Set([runId]));
     setClosedBlocks(new Set());
   }, [props.runSectionId, run]);
   /** Details of sections that do not wait, opened by the person. */
-  const [openDetails, setOpenDetails] = useState<ReadonlySet<string>>(
-    () => new Set(),
-  );
+  const [openDetails, setOpenDetails] = useState<ReadonlySet<string>>(() => new Set());
   const [justConfirmed, setJustConfirmed] = useState<string | null>(null);
   useEffect(() => {
     if (!justConfirmed) return;
@@ -393,14 +356,21 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
   }, [focusNext]);
   // A run's entry: focused and wholly in view, at each step. The app does
   // not scroll there itself for a run (App.tsx `jump`).
-  const runId = props.runSectionId ?? null;
+  //
+  // Not when the entry was taken with the pen, its heading or «Edit»: that
+  // taking carries a cursor request, and the person wants to write. With
+  // both, the editor's cursor and this reveal would race: whichever
+  // focused last would win (the text or the heading), and the page would
+  // scroll besides. The heading is for a step without a cursor (‹ ›,
+  // «Confirm and continue»): there a second Enter must not confirm the
+  // next entry.
+  const caretForRun = caretFor?.sectionId === runId;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only a new entry reveals; `caretForRun` is read as it was then.
   useEffect(() => {
-    if (!runId) return;
-    const timer = window.setTimeout(
-      () => revealBlock(runId, { always: true }),
-      0,
-    );
+    if (!runId || caretForRun) return;
+    const timer = window.setTimeout(() => revealBlock(runId, { always: true }), 0);
     return () => window.clearTimeout(timer);
+    // Only a new entry reveals; `caretForRun` is read as it was then.
   }, [runId]);
 
   /**
@@ -430,9 +400,7 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
   }, [props.activeSectionId, runId]);
 
   const expandedOf = (id: string): boolean =>
-    isBlock(windowInput, id)
-      ? (openBlocks?.has(id) ?? false)
-      : openDetails.has(id);
+    isBlock(windowInput, id) ? (openBlocks?.has(id) ?? false) : openDetails.has(id);
   const toggle = (id: string): void => {
     if (isBlock(windowInput, id)) {
       const isOpen = openBlocks?.has(id) ?? false;
@@ -461,12 +429,7 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
     setConfirmedHere((c) => new Set([...c, id]));
     setJustConfirmed(id);
     if (!run) {
-      const after = afterConfirm(
-        windowInput,
-        openBlocks ?? new Set(),
-        closedBlocks,
-        id,
-      );
+      const after = afterConfirm(windowInput, openBlocks ?? new Set(), closedBlocks, id);
       setOpenBlocks(after.open);
       const target = nextOpenAfter(windowInput.order, after.open, id);
       if (target) setFocusNext({ id: target });
@@ -479,9 +442,7 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
     at: "open" | "resolve";
   } | null>(null);
   useEffect(() => {
-    setRelationsFor((r) =>
-      r && r.sectionId !== props.activeSectionId ? null : r,
-    );
+    setRelationsFor((r) => (r && r.sectionId !== props.activeSectionId ? null : r));
   }, [props.activeSectionId]);
 
   /** The open section dialog: relative to which section, and how. */
@@ -505,20 +466,15 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
 
   const siblingIds = note.sections.map((s) => ({ id: s.id, title: s.title }));
 
-  const anchorIndex = creating?.anchorId
-    ? note.sections.findIndex((s) => s.id === creating.anchorId)
-    : -1;
-  const anchorSection =
-    anchorIndex >= 0 ? note.sections[anchorIndex] : undefined;
+  const anchorIndex = creating?.anchorId ? note.sections.findIndex((s) => s.id === creating.anchorId) : -1;
+  const anchorSection = anchorIndex >= 0 ? note.sections[anchorIndex] : undefined;
   const anchor: SectionAnchor | undefined = anchorSection
     ? {
         id: anchorSection.id,
         title: anchorSection.title,
         depth: anchorSection.depth,
         ...(anchorSection.state.type ? { type: anchorSection.state.type } : {}),
-        ...(anchorSection.state.classification
-          ? { classification: anchorSection.state.classification }
-          : {}),
+        ...(anchorSection.state.classification ? { classification: anchorSection.state.classification } : {}),
       }
     : undefined;
 
@@ -548,9 +504,7 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
             props.onMutated();
           }}
           onToast={props.onToast}
-          {...(props.readNewSectionBody
-            ? { readBody: props.readNewSectionBody }
-            : {})}
+          {...(props.readNewSectionBody ? { readBody: props.readNewSectionBody } : {})}
         />
       )}
     </ActionModal>
@@ -566,10 +520,7 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
    * file name: the user decided a missing title is shown, so one can see it
    * is missing and set it.
    */
-  const ownTitle =
-    typeof frontmatterTitle === "string" && frontmatterTitle.trim()
-      ? frontmatterTitle
-      : null;
+  const ownTitle = typeof frontmatterTitle === "string" && frontmatterTitle.trim() ? frontmatterTitle : null;
   const defaultsButton = (
     <FileDefaults
       adapter={props.adapter}
@@ -585,7 +536,7 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
   const fileLine = (
     <div className="p note-file">
       <div className="nf-line">
-        <span className="nf-path">{note.file}</span>
+        <span className="nf-path">{show.place(note.file)}</span>
         {props.toc && <span className="tocwrap">{props.toc}</span>}
         {rights.mayChange && (
           <MoveNote
@@ -597,9 +548,7 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
                 id: s.id,
                 title: s.title,
                 body: s.body,
-                ...(s.state.classification
-                  ? { classification: s.state.classification }
-                  : {}),
+                ...(s.state.classification ? { classification: s.state.classification } : {}),
               }))}
             onToast={props.onToast}
             {...(note.fingerprint ? { noteFingerprint: note.fingerprint } : {})}
@@ -624,6 +573,13 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
       </div>
     </div>
   );
+
+  const { onStopEditing, onFinishEditing } = props;
+  const unaddressed = note.unaddressed ?? [];
+  const contraOf = (id: string) => {
+    const hint = contraHints.get(id);
+    return hint ? { resolveLacks: hint.lacks, contraNote: hint } : {};
+  };
 
   return (
     <div className="detail">
@@ -667,11 +623,12 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
           <div className="banner q" role="note" data-testid="inbox-note">
             {rights.generalInbox
               ? t("nb.inboxGeneral")
-              : t("nb.inboxBundle", { bundle: rights.bundle || "/" })}
+              : t("nb.inboxBundle", { bundle: show.place(rights.bundle || "/") })}
             {inboxEntry.proposed_location && (
-              <> {t("nb.inboxProposed", { path: inboxEntry.proposed_location })}</>
+              <> {t("nb.inboxProposed", { path: show.place(inboxEntry.proposed_location) })}</>
             )}{" "}
             <button
+              type="button"
               className="btn btn-small"
               disabled={!rights.mayChange}
               title={
@@ -689,25 +646,19 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
         )}
         {/* The requested section is gone: the file changed after the list was
             loaded. Say so instead of silently showing nothing in work. */}
-        {props.activeSectionId !== null &&
-          !note.sections.some((s) => s.id === props.activeSectionId) && (
-            <div className="banner q" role="note">
-              {t("note.idMissing", { id: props.activeSectionId })}
-            </div>
-          )}
+        {props.activeSectionId !== null && !note.sections.some((s) => s.id === props.activeSectionId) && (
+          <div className="banner q" role="note">
+            {t("note.idMissing", { id: props.activeSectionId })}
+          </div>
+        )}
         {/* Text written past taflux, shown so a person can adopt it. */}
-        {(note.unaddressed?.length ?? 0) > 0 && (
-          <details
-            className="unaddressed-note"
-            open={note.sections.length === 0}
-          >
-            <summary>
-              {t("un.summary", { count: note.unaddressed!.length })}
-            </summary>
+        {unaddressed.length > 0 && (
+          <details className="unaddressed-note" open={note.sections.length === 0}>
+            <summary>{t("un.summary", { count: unaddressed.length })}</summary>
             <UnaddressedPanel
               adapter={props.adapter}
               file={note.file}
-              sections={note.unaddressed!}
+              sections={unaddressed}
               outsideBundles={props.outsideBundles ?? false}
               mayChange={rights.mayChange}
               onToast={props.onToast}
@@ -757,37 +708,23 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
                 note={note}
                 section={s}
                 siblingIds={siblingIds}
-                {...(props.searchTargets
-                  ? { searchTargets: props.searchTargets }
-                  : {})}
+                {...(props.searchTargets ? { searchTargets: props.searchTargets } : {})}
                 review={props.reviewRows?.[s.id]}
                 reviewing={props.reviewing ?? false}
                 trail={[title, ...ancestorsOf(note.sections, index)]}
-                {...(props.onStopEditing
-                  ? { onStopEditing: () => props.onStopEditing!() }
-                  : {})}
-                {...(props.onFinishEditing
-                  ? { onFinished: () => props.onFinishEditing!() }
-                  : {})}
+                {...(onStopEditing ? { onStopEditing: () => onStopEditing() } : {})}
+                {...(onFinishEditing ? { onFinished: () => onFinishEditing() } : {})}
                 onMutated={props.onMutated}
                 onToast={props.onToast}
                 onConfirmed={() => props.onConfirmed?.(s.id)}
-                onJump={(file, id) =>
-                  guard(() =>
-                    props.onJump
-                      ? props.onJump(file, id)
-                      : props.onSectionFocus(id),
-                  )
-                }
+                onJump={(file, id) => guard(() => (props.onJump ? props.onJump(file, id) : props.onSectionFocus(id)))}
                 caret={caretFor?.sectionId === s.id ? caretFor.caret : null}
-                {...(relationsFor?.sectionId === s.id
-                  ? { relationsRequest: relationsFor.at }
-                  : {})}
+                {...(relationsFor?.sectionId === s.id ? { relationsRequest: relationsFor.at } : {})}
+                suggestionItems={props.suggestions?.items.filter((i) => i.from.section_id === s.id) ?? []}
+                {...(props.onSuggestionDecided ? { onSuggestionDecided: props.onSuggestionDecided } : {})}
                 // The new section is opened once it exists, which closes
                 // this one: unsaved text is settled first.
-                onAddSection={(placement) =>
-                  guard(() => setCreating({ anchorId: s.id, placement }))
-                }
+                onAddSection={(placement) => guard(() => setCreating({ anchorId: s.id, placement }))}
               />
             ) : (
               <RestingSection
@@ -796,16 +733,11 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
                 section={s}
                 rights={rights}
                 waiting={windowInput.waiting.has(s.id)}
-                {...(props.waitingRows?.[s.id]
-                  ? { row: props.waitingRows[s.id] }
-                  : {})}
+                suggestionItems={props.suggestions?.items.filter((i) => i.from.section_id === s.id) ?? []}
+                onSuggestionDecided={() => props.onSuggestionDecided?.()}
+                {...(props.waitingRows?.[s.id] ? { row: props.waitingRows[s.id] } : {})}
                 contradicted={windowInput.contradicted.has(s.id)}
-                {...(contraHints.has(s.id)
-                  ? {
-                      resolveLacks: contraHints.get(s.id)!.lacks,
-                      contraNote: contraHints.get(s.id)!,
-                    }
-                  : {})}
+                {...contraOf(s.id)}
                 blockedHidden={note.contradicted_hidden?.includes(s.id) ?? false}
                 adminGroups={note.admin_groups ?? []}
                 hiddenEdges={note.precedence_hidden?.[s.id] ?? []}
@@ -814,9 +746,9 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
                 // one section at a time is open in any way,
                 // and unsaved text there is asked about as on every way out.
                 onToggle={() =>
-                  props.activeSectionId !== null && props.onFinishEditing
+                  props.activeSectionId !== null && onFinishEditing
                     ? guard(() => {
-                        props.onFinishEditing!();
+                        onFinishEditing();
                         toggle(s.id);
                       })
                     : toggle(s.id)
@@ -838,13 +770,7 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
                     props.onSectionFocus(s.id);
                   })
                 }
-                onJump={(file, id) =>
-                  guard(() =>
-                    props.onJump
-                      ? props.onJump(file, id)
-                      : props.onSectionFocus(id),
-                  )
-                }
+                onJump={(file, id) => guard(() => (props.onJump ? props.onJump(file, id) : props.onSectionFocus(id)))}
                 onTake={() =>
                   guard(() => {
                     setCaretFor({ sectionId: s.id, caret: "start" });
@@ -879,6 +805,7 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
         {!creating && rights.mayChange && (
           <div className="btn-row">
             <button
+              type="button"
               className="btn btn-secondary"
               onClick={() =>
                 guard(() =>
@@ -919,14 +846,14 @@ function LastChangeLine(props: {
     actor?: string;
   } | null>(null);
   const { adapter, file, note } = props;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `note` is the trigger: it changes with every reload of the note, and the last change is asked again.
   useEffect(() => {
     let gone = false;
     setLast(null);
     void adapter
       .callTool("read_note", { file, last_change: true })
       .then((res) => {
-        const l = res.structuredContent?.["last_change"] as
-          { by?: unknown; at?: unknown; actor?: unknown } | undefined;
+        const l = res.structuredContent?.last_change as { by?: unknown; at?: unknown; actor?: unknown } | undefined;
         if (gone || res.isError || !l) return;
         if (typeof l.by !== "string" || typeof l.at !== "string") return;
         setLast({
@@ -955,13 +882,11 @@ function LastChangeLine(props: {
  * Index of the last section in the subtree of `sections[i]`: the sections
  * after it that are deeper, up to the next one on its level or above.
  */
-export function subtreeEnd(
-  sections: readonly { depth: number }[],
-  i: number,
-): number {
+export function subtreeEnd(sections: readonly { depth: number }[], i: number): number {
+  // biome-ignore lint/style/noNonNullAssertion: callers pass the index of a section of `sections`.
   const depth = sections[i]!.depth;
   let end = i;
-  while (end + 1 < sections.length && sections[end + 1]!.depth > depth) end++;
+  for (let next = sections[end + 1]; next && next.depth > depth; next = sections[end + 1]) end++;
   return end;
 }
 
@@ -988,14 +913,12 @@ function levelBase(sections: readonly { depth: number }[]): {
  * The titles of the headings above section `index`, outermost first. The
  * note's title is not among them: the host puts the note's name in front.
  */
-export function ancestorsOf(
-  sections: readonly { depth: number; title: string }[],
-  index: number,
-): string[] {
+export function ancestorsOf(sections: readonly { depth: number; title: string }[], index: number): string[] {
   const { skip } = levelBase(sections);
   const out: string[] = [];
   let depth = sections[index]?.depth ?? 0;
   for (let i = index - 1; i >= skip; i--) {
+    // biome-ignore lint/style/noNonNullAssertion: i runs from index - 1 down to skip, which is not below 0; within sections.
     const s = sections[i]!;
     if (s.depth < depth) {
       out.unshift(s.title);
@@ -1006,9 +929,7 @@ export function ancestorsOf(
 }
 
 /** The last section on the note's top level (its smallest heading level). */
-export function lastTopLevelSection<T extends { depth: number }>(
-  sections: readonly T[],
-): T | undefined {
+export function lastTopLevelSection<T extends { depth: number }>(sections: readonly T[]): T | undefined {
   if (sections.length === 0) return undefined;
   const top = Math.min(...sections.map((s) => s.depth));
   return [...sections].reverse().find((s) => s.depth === top);
@@ -1034,19 +955,13 @@ const HINTED_VALUES = new Set([
  * What a value of an axis means, for its tooltip: «offen» in
  * the line under a title said nothing, and nothing explained it.
  */
-export function valueHint(
-  i18n: Pick<I18n, "t" | "valueLabel">,
-  axis: string,
-  value: string,
-): string | undefined {
+export function valueHint(i18n: Pick<I18n, "t" | "valueLabel">, axis: string, value: string): string | undefined {
   const label = i18n.valueLabel(axis, value);
   if (axis === "kind") return i18n.t("vh.kind", { value: label });
   if (axis === "classification") {
     return i18n.t("vh.classification", { value: label });
   }
-  return HINTED_VALUES.has(value)
-    ? i18n.t(`vh.${value}` as "vh.current")
-    : undefined;
+  return HINTED_VALUES.has(value) ? i18n.t(`vh.${value}` as "vh.current") : undefined;
 }
 
 /**
@@ -1058,11 +973,7 @@ export function valueHint(
  * Trust is named only for a section that does not wait for review: a
  * waiting one carries its label instead (short, `rb.tag.*`).
  */
-function useDeviations(
-  section: SectionView,
-  base: BaseValues,
-  waiting: boolean,
-): Deviation[] {
+function useDeviations(section: SectionView, base: BaseValues, waiting: boolean): Deviation[] {
   return deviationsOf(section, base, waiting, useI18n());
 }
 
@@ -1072,6 +983,9 @@ export interface Deviation {
   warn: boolean;
   /** What the value means, as a tooltip. */
   hint?: string;
+  /** A hint that opens something below the line (ADR 0080). */
+  onClick?: () => void;
+  open?: boolean;
 }
 
 /** `useDeviations` without React, for tests. */
@@ -1097,11 +1011,7 @@ export function deviationsOf(
   // A superseded section is not to be reviewed any more: its label
   // «Superseded by …» says what matters, a red «not confirmed» beside it
   // asked for work nobody should do.
-  if (
-    section.derived.trust !== "confirmed" &&
-    !waiting &&
-    section.state.validity !== "superseded"
-  ) {
+  if (section.derived.trust !== "confirmed" && !waiting && section.state.validity !== "superseded") {
     const hint = valueHint(i18n, "reviewed", section.derived.trust);
     out.push({
       text: valueLabel("reviewed", section.derived.trust),
@@ -1123,9 +1033,7 @@ function visibleArea(el: HTMLElement): { top: number; bottom: number } {
     scroller = scroller.parentElement;
   }
   const frame =
-    scroller && scroller !== document.body
-      ? scroller.getBoundingClientRect()
-      : { top: 0, bottom: window.innerHeight };
+    scroller && scroller !== document.body ? scroller.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
   const head = document.querySelector(".notebar")?.getBoundingClientRect();
   return {
     top: Math.max(frame.top, head ? head.bottom : frame.top),
@@ -1176,12 +1084,9 @@ function howto(rights: Rights, t: ReturnType<typeof useI18n>["t"]): string {
   const list = (groups: string[]): string => groups.join(", ") || "—";
   if (rights.mayChange && rights.mayConfirm) return t("rb.howto");
   if (rights.mayChange) {
-    return rights.signedIn
-      ? t("rb.howtoChange", { groups: list(rights.confirmers) })
-      : t("rb.howtoChangeNoSignIn");
+    return rights.signedIn ? t("rb.howtoChange", { groups: list(rights.confirmers) }) : t("rb.howtoChangeNoSignIn");
   }
-  if (rights.mayConfirm)
-    return t("rb.howtoConfirm", { groups: list(rights.maintainers) });
+  if (rights.mayConfirm) return t("rb.howtoConfirm", { groups: list(rights.maintainers) });
   return t("rb.howtoRead", {
     confirmers: list(rights.confirmers),
     maintainers: list(rights.maintainers),
@@ -1224,23 +1129,14 @@ function NoteSummary(props: {
   for (const s of props.sections) {
     const contra = props.contradicted.has(s.id);
     if (!contra && !props.waiting.has(s.id)) continue;
-    const c: Category = contra
-      ? "contradiction"
-      : (props.rows?.[s.id]?.category ?? "never");
+    const c: Category = contra ? "contradiction" : (props.rows?.[s.id]?.category ?? "never");
     counts.set(c, (counts.get(c) ?? 0) + 1);
   }
   const present = CATEGORIES.filter((c) => counts.has(c));
   // Blocked sections named once; the hint by role only for the others
   // (lib/contradiction-hint.ts, blockedSummary).
-  const { line: blockedLine, othersWait } = blockedSummary(
-    props.sections,
-    props.waiting,
-    props.contradicted,
-    t,
-  );
-  const baseParts = BASE_AXES.filter((a) => props.base[a] !== undefined).map(
-    (a) => valueLabel(a, props.base[a]),
-  );
+  const { line: blockedLine, othersWait } = blockedSummary(props.sections, props.waiting, props.contradicted, t);
+  const baseParts = BASE_AXES.filter((a) => props.base[a] !== undefined).map((a) => valueLabel(a, props.base[a]));
   // One section: its own line says it all.
   const showBase = props.sections.length > 1 && baseParts.length > 0;
   if (!showBase && present.length === 0) return null;
@@ -1267,12 +1163,12 @@ function NoteSummary(props: {
             {present
               .map((c) =>
                 t(`rb.count.${c}` as "rb.count.never", {
+                  // biome-ignore lint/style/noNonNullAssertion: present holds only categories that counts has.
                   count: counts.get(c)!,
                 }),
               )
               .join(", ")}
-            .
-            {blockedLine && <> {blockedLine}</>}
+            .{blockedLine && <> {blockedLine}</>}
             {!seen && (
               <>
                 {" "}
@@ -1296,8 +1192,7 @@ function NoteSummary(props: {
             <ul className="nwhy" id={whyId}>
               {present.map((c) => (
                 <li key={c}>
-                  <b>{t(`cat.${c}` as "cat.never")}:</b>{" "}
-                  {t(`cat.hint.${c}` as "cat.hint.never")}
+                  <b>{t(`cat.${c}` as "cat.never")}:</b> {t(`cat.hint.${c}` as "cat.hint.never")}
                 </li>
               ))}
             </ul>
@@ -1341,8 +1236,7 @@ export function headingLevel(depth: number): {
 }
 
 /** What a click in a resting text must leave alone. */
-const INTERACTIVE =
-  "a, button, input, select, textarea, label, summary, [role='button'], [contenteditable='true']";
+const INTERACTIVE = "a, button, input, select, textarea, label, summary, [role='button'], [contenteditable='true']";
 
 /** Drawn this far, a press is a drag (selecting), not a click. */
 const DRAG_PX = 4;
@@ -1384,6 +1278,9 @@ function RestingSection(props: {
   onTake: () => void;
   /** Waits for review. */
   waiting: boolean;
+  /** Edges a language model suggests from this section (ADR 0085). */
+  suggestionItems: EdgeSuggestionItem[];
+  onSuggestionDecided: () => void;
   /** Its queue row, for the label (category) and the reason. */
   row?: Row;
   /** Touched by an open contradiction: marked red, «Resolve…» for «Confirm». */
@@ -1433,11 +1330,26 @@ function RestingSection(props: {
   const mayChange = props.rights.mayChange;
   const block = props.waiting || props.contradicted;
   const openBlock = block && props.expanded;
-  const deviations = useDeviations(
+  const listed = useDeviations(
     section,
     props.base,
-    block || props.justConfirmed,
+    // In the own area «not confirmed» asks for nothing (ADR 0078).
+    block || props.justConfirmed || props.rights.ownArea === true,
   );
+  const [suggestOpen, setSuggestOpen] = useState(false);
+  const deviations: Deviation[] =
+    props.suggestionItems.length > 0
+      ? [
+          ...listed,
+          {
+            text: t("es.mark"),
+            warn: true,
+            hint: t("es.markHint"),
+            onClick: () => setSuggestOpen((o) => !o),
+            open: suggestOpen,
+          },
+        ]
+      : listed;
   const card = useRef<HTMLElement>(null);
   const text = useRef<HTMLDivElement>(null);
   const pressed = useRef<{ x: number; y: number } | null>(null);
@@ -1514,11 +1426,7 @@ function RestingSection(props: {
       : null;
 
   return (
-    <section
-      className={`nsec resting${openBlock ? " rblock" : ""}`}
-      id={`sec-card-${section.id}`}
-      ref={card}
-    >
+    <section className={`nsec resting${openBlock ? " rblock" : ""}`} id={`sec-card-${section.id}`} ref={card}>
       <div className="shead">
         <h2
           {...headingLevel(section.depth)}
@@ -1529,6 +1437,7 @@ function RestingSection(props: {
         </h2>
         {mayChange && (
           <button
+            type="button"
             className="editmark"
             // A tooltip of our own after 500 ms; the browser's `title`
             // waited up to two seconds.
@@ -1547,11 +1456,7 @@ function RestingSection(props: {
             {successor ? (
               <>
                 {t("sec.supersededBy")}{" "}
-                <button
-                  type="button"
-                  className="linkish"
-                  onClick={() => props.onJump?.(successor.file, successor.id)}
-                >
+                <button type="button" className="linkish" onClick={() => props.onJump?.(successor.file, successor.id)}>
                   {successor.title}
                 </button>
               </>
@@ -1569,18 +1474,25 @@ function RestingSection(props: {
         {deviations.map((d, i) => (
           <span key={d.text} className={d.warn ? "w" : ""}>
             {i || superseded || label || props.justConfirmed ? " · " : ""}
-            <span {...(d.hint ? { title: d.hint } : {})}>{d.text}</span>
+            {d.onClick ? (
+              <button
+                type="button"
+                className="linkish dhint"
+                aria-expanded={d.open === true}
+                {...(d.hint ? { title: d.hint } : {})}
+                onClick={d.onClick}
+              >
+                {d.text} {d.open ? "▾" : "▸"}
+              </button>
+            ) : (
+              <span {...(d.hint ? { title: d.hint } : {})}>{d.text}</span>
+            )}
           </span>
         ))}
         {props.edges.length > 0 && (
           <EdgeLine
             edges={props.edges}
-            lead={
-              deviations.length > 0 ||
-              superseded ||
-              Boolean(label) ||
-              props.justConfirmed
-            }
+            lead={deviations.length > 0 || superseded || Boolean(label) || props.justConfirmed}
             {...(props.onJump ? { onJump: props.onJump } : {})}
           />
         )}
@@ -1594,6 +1506,17 @@ function RestingSection(props: {
           {t("rb.details")} {props.expanded ? "▾" : "▸"}
         </button>
       </div>
+      {suggestOpen && props.suggestionItems.length > 0 && (
+        <EdgeSuggestionBox
+          adapter={props.adapter}
+          items={props.suggestionItems}
+          onDecided={() => {
+            setSuggestOpen(false);
+            props.onSuggestionDecided();
+          }}
+          onOpen={(file, id) => props.onJump?.(file, id)}
+        />
+      )}
       {props.expanded && (
         <div className="rdetails" id={detailsId}>
           <MetaLines
@@ -1624,22 +1547,22 @@ function RestingSection(props: {
               {mayChange && <p className="rel-hint">{t("rb.answerInWork")}</p>}
             </div>
           )}
-          {openBlock && pending.length > 0 && (
-            <div className="review-box" role="note">
-              <div className="eyebrow">{t("sec.pendingHead")}</div>
-              <ul className="heading-list">
-                {pending.map((r) => (
-                  <li key={`${r.rel}-${r.target}-${r.state ?? ""}`}>
-                    {r.state === "removed"
-                      ? t("sec.pendingRemove")
-                      : t("sec.pendingAdd")}{" "}
-                    <strong>{r.rel}</strong> → {r.title ?? r.target}
-                    {r.note && <div className="rel-note">{r.note}</div>}
-                  </li>
-                ))}
-              </ul>
-              <p className="rel-hint">{t("sec.pendingHint")}</p>
-            </div>
+          {openBlock && (
+            <EdgesToDecide
+              adapter={props.adapter}
+              file={props.file}
+              sectionId={section.id}
+              sectionTitle={section.title}
+              pending={pending}
+              suggestions={props.suggestionItems}
+              mayConfirm={props.rights.mayConfirm}
+              onChanged={() => {
+                void relations.reload();
+                props.onSuggestionDecided();
+                props.onMutated();
+              }}
+              onOpen={(file, id) => props.onJump?.(file, id)}
+            />
           )}
           {openBlock && section.previous_body !== undefined && (
             <details className="previous-body">
@@ -1649,6 +1572,8 @@ function RestingSection(props: {
           )}
         </div>
       )}
+      {/* biome-ignore lint/a11y/useKeyWithClickEvents: a click into the text takes the section into work at that place; the keyboard does the same through «Edit» and the pen, which are buttons. */}
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: a click into the text takes the section into work at that place; the keyboard does the same through «Edit» and the pen, which are buttons. */}
       <div
         ref={text}
         className="resting-text"
@@ -1659,13 +1584,10 @@ function RestingSection(props: {
       >
         <Prose text={section.body} />
       </div>
-      {openBlock && props.blockedHidden && !props.contradicted && (
-        <BlockedHiddenNote adminGroups={props.adminGroups} />
-      )}
+      {openBlock && props.blockedHidden && !props.contradicted && <BlockedHiddenNote adminGroups={props.adminGroups} />}
       {openBlock && props.contradicted && props.contraNote && (
         <p className="rwarn blocked-hidden" role="note" data-testid="contra-note">
-          <strong>{t("sec.blockedHiddenHead")}</strong>{" "}
-          {props.contraNote.blocked} {props.contraNote.how}
+          <strong>{t("sec.blockedHiddenHead")}</strong> {props.contraNote.blocked} {props.contraNote.how}
         </p>
       )}
       {openBlock && (
@@ -1678,12 +1600,10 @@ function RestingSection(props: {
             // (what is missing, and where, in both bundles).
             mayChange ? (
               <button
+                type="button"
                 className="btn btn-primary"
                 disabled={!props.rights.mayConfirm || !!props.resolveLacks}
-                title={
-                  props.resolveLacks ??
-                  (props.rights.mayConfirm ? undefined : t("sec.mayNotResolve"))
-                }
+                title={props.resolveLacks ?? (props.rights.mayConfirm ? undefined : t("sec.mayNotResolve"))}
                 onClick={() => setResolving(true)}
               >
                 <ContraMark />
@@ -1692,14 +1612,10 @@ function RestingSection(props: {
             ) : null
           ) : (
             <button
+              type="button"
               className="btn btn-primary"
               // Pending edges must be on screen before they can be confirmed.
-              disabled={
-                confirmer.busy ||
-                !relations.loaded ||
-                !confirmer.allowed ||
-                props.blockedHidden
-              }
+              disabled={confirmer.busy || !relations.loaded || !confirmer.allowed || props.blockedHidden}
               title={
                 props.blockedHidden
                   ? t("sec.blockedHiddenTitle")
@@ -1713,7 +1629,7 @@ function RestingSection(props: {
             </button>
           )}
           {mayChange && (
-            <button className="btn btn-secondary" onClick={props.onTake}>
+            <button type="button" className="btn btn-secondary" onClick={props.onTake}>
               {t("rb.edit")}
             </button>
           )}
@@ -1793,10 +1709,7 @@ function ResolveFromReading(props: {
   }, [props.adapter]);
   const types = terms ? contradictionTypes(terms) : [];
   const edge = relations.view?.relations.find(
-    (r) =>
-      (r.role === "contradiction" || types.includes(r.rel)) &&
-      r.state !== "removed" &&
-      !r.dangling,
+    (r) => (r.role === "contradiction" || types.includes(r.rel)) && r.state !== "removed" && !r.dangling,
   );
   const settled = relations.loaded && terms !== null;
   const onFallback = props.onFallback;
@@ -1805,12 +1718,7 @@ function ResolveFromReading(props: {
   }, [settled, edge, onFallback]);
   if (!edge) return null;
   return (
-    <ActionModal
-      open
-      onClose={props.onClose}
-      label={t("rel.resolveTitle")}
-      wide
-    >
+    <ActionModal open onClose={props.onClose} label={t("rel.resolveTitle")} wide>
       <ResolveContradiction
         adapter={props.adapter}
         file={props.file}
@@ -1841,12 +1749,7 @@ function BlockedHiddenNote(props: { adminGroups: readonly string[] }): JSX.Eleme
   return (
     <p className="rwarn blocked-hidden" role="note" data-testid="blocked-hidden">
       <strong>{t("sec.blockedHiddenHead")}</strong> {t("sec.blockedHidden")}
-      {props.adminGroups.length > 0 && (
-        <>
-          {" "}
-          {t("sec.blockedHiddenAsk", { groups: props.adminGroups.join(", ") })}
-        </>
-      )}
+      {props.adminGroups.length > 0 && <> {t("sec.blockedHiddenAsk", { groups: props.adminGroups.join(", ") })}</>}
     </p>
   );
 }
@@ -1891,16 +1794,13 @@ export function ContraMark(): JSX.Element {
 }
 
 /** An agent's proposed axis change, as text («Classification → secret»). */
-function ProposalLine(props: {
-  proposal: NonNullable<SectionState["proposed_changes"]>[number];
-}): JSX.Element {
+function ProposalLine(props: { proposal: NonNullable<SectionState["proposed_changes"]>[number] }): JSX.Element {
   const { keyLabel, valueLabel } = useI18n();
   const p = props.proposal;
   const key = KEY_OF_FIELD[p.key];
   return (
     <>
-      {key ? keyLabel(key) : p.key}:{" "}
-      {p.from ? (key ? valueLabel(key, p.from) : p.from) : "—"} →{" "}
+      {key ? keyLabel(key) : p.key}: {p.from ? (key ? valueLabel(key, p.from) : p.from) : "—"} →{" "}
       <strong>{key ? valueLabel(key, p.to) : p.to}</strong>
       {p.reason ? ` — ${p.reason}` : ""}
     </>
@@ -1917,11 +1817,7 @@ function hintTitle(hint: string | undefined): { title?: string } {
   return hint ? { title: hint } : {};
 }
 
-function MetaLines(props: {
-  section: SectionView;
-  base: BaseValues;
-  showLevel: boolean;
-}): JSX.Element {
+function MetaLines(props: { section: SectionView; base: BaseValues; showLevel: boolean }): JSX.Element {
   const i18n = useI18n();
   const { t, axisLabel, valueLabel, formatDate } = i18n;
   const { state, derived } = props.section;
@@ -1930,30 +1826,19 @@ function MetaLines(props: {
   // An axis the section has no value for is left out, except the level: in
   // a review block «Classification: —» says that none was seen.
   const axes = BASE_AXES.filter(
-    (a) =>
-      axisValue(state, a) !== undefined ||
-      (a === "classification" && props.showLevel),
+    (a) => axisValue(state, a) !== undefined || (a === "classification" && props.showLevel),
   );
   return (
     <div className="rmeta">
       <div>
         {axes.map((axis, i) => {
           const v = axisValue(state, axis);
-          const same =
-            v !== undefined &&
-            v === props.base[axis] &&
-            !(axis === "classification" && props.showLevel);
+          const same = v !== undefined && v === props.base[axis] && !(axis === "classification" && props.showLevel);
           return (
             <span key={axis} className={same ? "same" : ""} data-axis={axis}>
               {i ? " · " : ""}
               {axisLabel(axis)}:{" "}
-              {v === undefined ? (
-                "—"
-              ) : (
-                <span {...hintTitle(valueHint(i18n, axis, v))}>
-                  {valueLabel(axis, v)}
-                </span>
-              )}
+              {v === undefined ? "—" : <span {...hintTitle(valueHint(i18n, axis, v))}>{valueLabel(axis, v)}</span>}
             </span>
           );
         })}
@@ -1963,10 +1848,7 @@ function MetaLines(props: {
         {/* Whether a person confirmed this text: «last reviewed» alone
             reads as if it were. */}
         <span data-axis="reviewed">
-          {axisLabel("reviewed")}:{" "}
-          <span {...hintTitle(trustHint)}>
-            {valueLabel("reviewed", derived.trust)}
-          </span>
+          {axisLabel("reviewed")}: <span {...hintTitle(trustHint)}>{valueLabel("reviewed", derived.trust)}</span>
         </span>{" "}
         · {axisLabel("lastReviewed")}: {formatDate(derived.last_reviewed)}
       </div>
@@ -2018,12 +1900,7 @@ function LightContext(props: {
   }));
   return (
     <div className="rcontext">
-      <RelationGroup
-        title={t("rel.curated")}
-        items={curated}
-        selfTitle={props.section.title}
-        onJump={jump}
-      />
+      <RelationGroup title={t("rel.curated")} items={curated} selfTitle={props.section.title} onJump={jump} />
       <RelationGroup title={t("rel.inward")} items={inward} onJump={jump} />
       {props.onWhole && (
         <button type="button" className="linkish" onClick={props.onWhole}>
@@ -2048,6 +1925,7 @@ function EdgeLine(props: {
   lead: boolean;
   onJump?: (file: string, sectionId: string) => void;
 }): JSX.Element {
+  const { onJump } = props;
   const { t } = useI18n();
   const shown = props.edges.slice(0, EDGE_LINE_MAX);
   const more = props.edges.length - shown.length;
@@ -2056,7 +1934,10 @@ function EdgeLine(props: {
   // ran together («gilt mit Ausnahme von Stand»).
   const [open, close] = t("sec.edgeQuoted", { title: "\u0001" }).split("\u0001");
   return (
-    <span className="edgeline" aria-label={t("sec.edgesLabel")}>
+    <span className="edgeline">
+      {/* Read before the edges, not shown: an `aria-label` on a span is
+          not read out. */}
+      <span className="sr-only">{t("sec.edgesLabel")} </span>
       {props.lead ? " · " : ""}
       {shown.map((e, i) => (
         <span key={`${e.dir}${e.type}${e.id}`}>
@@ -2066,14 +1947,10 @@ function EdgeLine(props: {
               durch»), not «← ausnahme von» or «← hat Ausnahme», which are not
               understood. */}
           {e.name}{" "}
-          {e.title && props.onJump ? (
+          {e.title && onJump ? (
             <>
               {open}
-              <button
-                type="button"
-                className="linkish"
-                onClick={() => props.onJump!(e.file, e.id)}
-              >
+              <button type="button" className="linkish" onClick={() => onJump(e.file, e.id)}>
                 {e.title}
               </button>
               {close}
@@ -2102,15 +1979,11 @@ function ReviewCallout(props: { row: Row }): JSX.Element {
         <b>{t("sec.reviewCallout")}</b>{" "}
         {category ? (
           <>
-            {t(`cat.${category}` as "cat.never")}.{" "}
-            {t(`cat.hint.${category}` as "cat.hint.never")}
+            {t(`cat.${category}` as "cat.never")}. {t(`cat.hint.${category}` as "cat.hint.never")}
           </>
         ) : null}
         {props.row.review?.reason ? (
-          <span className="callout-reason">
-            {" "}
-            {reviewReasonText(props.row.review, i18n)}
-          </span>
+          <span className="callout-reason"> {reviewReasonText(props.row.review, i18n)}</span>
         ) : null}
       </span>
     </div>
@@ -2129,9 +2002,7 @@ export function reviewReasonText(item: ReviewItem, i18n: I18n): string {
     case "proposal": {
       const changes = (item.proposed_changes ?? []).map((p) => {
         const key = KEY_OF_FIELD[p.key];
-        return key
-          ? `${keyLabel(key)} → ${valueLabel(key, p.to)}`
-          : `${p.key} → ${p.to}`;
+        return key ? `${keyLabel(key)} → ${valueLabel(key, p.to)}` : `${p.key} → ${p.to}`;
       });
       return t("rq.proposal", { changes: changes.join(", ") });
     }
@@ -2170,6 +2041,9 @@ function SectionWork(props: {
   onFinished?: () => void;
   /** Taken from the reading view to its context, or to «Resolve…». */
   relationsRequest?: "open" | "resolve";
+  /** Edges a language model suggests from this section (ADR 0085). */
+  suggestionItems?: EdgeSuggestionItem[];
+  onSuggestionDecided?: () => void;
 }): JSX.Element {
   const { section } = props;
   const { t, serverMessage } = useI18n();
@@ -2227,8 +2101,7 @@ function SectionWork(props: {
   const deletePanel = useInlinePanel<HTMLSpanElement>({
     open: confirmDelete,
     onClose: () => setConfirmDelete(false),
-    returnFocus: () =>
-      actBar.current?.querySelector<HTMLElement>(".more") ?? null,
+    returnFocus: () => actBar.current?.querySelector<HTMLElement>(".more") ?? null,
   });
   const [addRequest, setAddRequest] = useState(0);
   const actions = useRef<MarkdownActions | null>(null);
@@ -2247,9 +2120,7 @@ function SectionWork(props: {
         const card = document.getElementById(`sec-card-${section.id}`);
         jumpIntoView(card, { behavior: "smooth", block: "center" });
         // Without scrolling again: the line above already brought it here.
-        card
-          ?.querySelector<HTMLElement>(".ProseMirror")
-          ?.focus({ preventScroll: true });
+        card?.querySelector<HTMLElement>(".ProseMirror")?.focus({ preventScroll: true });
       },
     });
     return () => register(null);
@@ -2264,12 +2135,8 @@ function SectionWork(props: {
       try {
         const res = await props.adapter.callTool("list_vocabulary", {});
         if (res.isError || cancelled) return;
-        const terms =
-          (res.structuredContent?.["terms"] as
-            { kind: string; term: string }[] | undefined) ?? [];
-        setKnownTypes(
-          terms.filter((x) => x.kind === "type").map((x) => x.term),
-        );
+        const terms = (res.structuredContent?.terms as { kind: string; term: string }[] | undefined) ?? [];
+        setKnownTypes(terms.filter((x) => x.kind === "type").map((x) => x.term));
       } catch {
         // Suggestions are optional.
       }
@@ -2279,10 +2146,7 @@ function SectionWork(props: {
     };
   }, [props.adapter]);
 
-  async function writeState(
-    patch: Record<string, string>,
-    done: string,
-  ): Promise<boolean> {
+  async function writeState(patch: Record<string, string>, done: string): Promise<boolean> {
     // The values shown for the changed keys (ADR 0019); see AxesPanel.
     const seen = section.state as unknown as Record<string, unknown>;
     const base: Record<string, string | null> = {};
@@ -2293,11 +2157,7 @@ function SectionWork(props: {
     return call("set_section_state", { patch, base }, done);
   }
 
-  async function call(
-    tool: string,
-    args: Record<string, unknown>,
-    done: string,
-  ): Promise<boolean> {
+  async function call(tool: string, args: Record<string, unknown>, done: string): Promise<boolean> {
     setBusy(true);
     try {
       const res = await props.adapter.callTool(tool, {
@@ -2379,14 +2239,10 @@ function SectionWork(props: {
    * then, and an unconfirmed section is already waiting for a review.
    */
   const requestReview = (): void =>
-    void call("request_review", {}, t("sec.reviewRequested")).then(
-      (ok) => ok && props.onMutated(),
-    );
+    void call("request_review", {}, t("sec.reviewRequested")).then((ok) => ok && props.onMutated());
 
   const moreItems = [
-    ...(confirmed
-      ? [{ label: t("sec.requestReview"), run: requestReview }]
-      : []),
+    ...(confirmed ? [{ label: t("sec.requestReview"), run: requestReview }] : []),
     { label: t("sec.addEdge"), run: () => setAddRequest((n) => n + 1) },
     { label: t("sec.delete"), danger: true, run: () => setConfirmDelete(true) },
   ];
@@ -2412,6 +2268,7 @@ function SectionWork(props: {
       return (
         <>
           <button
+            type="button"
             className="btn btn-primary"
             disabled={busy}
             onClick={() => void actions.current?.save().then(finish)}
@@ -2420,26 +2277,22 @@ function SectionWork(props: {
           </button>
           {/* Not offered where the four-eyes principle holds (ADR 0019):
               whoever saves is the author, and another person confirms. */}
-          {!confirmed && !rights.fourEyes && (
+          {!confirmed && !rights.fourEyes && !rights.ownArea && (
             <button
+              type="button"
               className="btn btn-secondary"
               disabled={busy || blockedHidden}
               title={blockedHidden ? t("sec.blockedHiddenTitle") : t("md.saveConfirmTitle")}
-              onClick={() =>
-                void actions.current?.saveAndConfirm().then(finish)
-              }
+              onClick={() => void actions.current?.saveAndConfirm().then(finish)}
             >
               {t("sec.saveConfirm")}
             </button>
           )}
           <button
+            type="button"
             className="btn btn-secondary"
             disabled={busy}
-            title={
-              props.onFinished
-                ? t("md.discardLeaveTitle")
-                : t("md.discardTitle", { undo: undoKey() })
-            }
+            title={props.onFinished ? t("md.discardLeaveTitle") : t("md.discardTitle", { undo: undoKey() })}
             onClick={() => {
               if (props.onFinished) {
                 actions.current?.discard({ quiet: true });
@@ -2456,39 +2309,30 @@ function SectionWork(props: {
       );
     }
     const close = exit && (
-      <button
-        className="btn btn-secondary"
-        title={t("sec.closeTitle")}
-        onClick={exit}
-      >
+      <button type="button" className="btn btn-secondary" title={t("sec.closeTitle")} onClick={exit}>
         {t("sec.close")}
       </button>
     );
     if (confirmed) {
       return (
         <>
-          <button className="btn btn-primary" disabled>
+          <button type="button" className="btn btn-primary" disabled>
             {t("sec.saved")}
           </button>
           {close}
         </>
       );
     }
+    // The own area asks for no confirmation (ADR 0078): only «Close».
+    if (rights.ownArea) return <>{close}</>;
     return (
       <>
         <button
+          type="button"
           className="btn btn-primary"
           // Pending edges must be on screen before they can be confirmed.
-          disabled={
-            busy || confirmer.busy || !relLoaded || !confirmer.allowed || blockedHidden
-          }
-          title={
-            blockedHidden
-              ? t("sec.blockedHiddenTitle")
-              : confirmer.allowed
-                ? undefined
-                : t("sec.mayNotConfirm")
-          }
+          disabled={busy || confirmer.busy || !relLoaded || !confirmer.allowed || blockedHidden}
+          title={blockedHidden ? t("sec.blockedHiddenTitle") : confirmer.allowed ? undefined : t("sec.mayNotConfirm")}
           onClick={() => void confirmer.confirm()}
         >
           {props.reviewing ? t("sec.confirmNext") : t("sec.confirm")}
@@ -2502,8 +2346,11 @@ function SectionWork(props: {
     <section className="nsec focus" id={`sec-card-${section.id}`} ref={cardRef}>
       {props.trail && props.trail.length > 1 && (
         // Where this section sits: «Reisen › Bahn ›» above «Lange Strecken».
-        <div className="crumbs" aria-label={t("sec.trail")}>
-          {props.trail.join(" › ")} ›
+        <div className="crumbs">
+          {/* Read before the trail, not shown: an `aria-label` on a div is
+              not read out. */}
+          <span className="sr-only">{t("sec.trail")} </span>
+          <span className="crumbs-path">{props.trail.join(" › ")} ›</span>
         </div>
       )}
       <div className="shead">
@@ -2511,6 +2358,7 @@ function SectionWork(props: {
         {props.onStopEditing && (
           // A quiet ×; the button with words sits beside Save.
           <button
+            type="button"
             className="sec-close"
             aria-label={t("sec.closeX")}
             title={t("sec.closeTitle")}
@@ -2535,8 +2383,7 @@ function SectionWork(props: {
         />
       </div>
       <div className="m">
-        {section.state.type ? `${section.state.type} · ` : ""}h{section.depth} ·{" "}
-        <code>#{section.id}</code>
+        {section.state.type ? `${section.state.type} · ` : ""}h{section.depth} · <code>#{section.id}</code>
       </div>
 
       <div className="secbody">
@@ -2549,9 +2396,7 @@ function SectionWork(props: {
               proposal={p}
               current={section.state.classification}
               busy={busy}
-              onAnswer={(classification, done) =>
-                writeAndReload({ classification }, done)
-              }
+              onAnswer={(classification, done) => writeAndReload({ classification }, done)}
             />
           ))}
 
@@ -2561,8 +2406,7 @@ function SectionWork(props: {
               <ul>
                 {otherProposals.map((p) => (
                   <li key={`${p.key}-${p.at}`}>
-                    <code>{p.key}</code>: {p.from ?? "—"} →{" "}
-                    <strong>{p.to}</strong>
+                    <code>{p.key}</code>: {p.from ?? "—"} → <strong>{p.to}</strong>
                     {p.reason ? ` — ${p.reason}` : ""}
                   </li>
                 ))}
@@ -2586,7 +2430,7 @@ function SectionWork(props: {
                 <summary>{t("prev.summary")}</summary>
                 <pre>{section.previous_body}</pre>
                 <p className="rel-hint">{t("prev.hint")}</p>
-                <button className="btn-tiny" onClick={() => setMerging(true)}>
+                <button type="button" className="btn-tiny" onClick={() => setMerging(true)}>
                   {t("prev.merge")}
                 </button>
               </details>
@@ -2608,9 +2452,7 @@ function SectionWork(props: {
               actions.current = a;
               return null;
             }}
-            onDiscarded={() =>
-              props.onToast(t("md.discarded", { undo: undoKey() }))
-            }
+            onDiscarded={() => props.onToast(t("md.discarded", { undo: undoKey() }))}
             onSaved={(commit) => {
               props.onToast(`${t("sec.saved")} · ${commit.slice(0, 7)}`);
               props.onMutated();
@@ -2635,23 +2477,23 @@ function SectionWork(props: {
         </div>
       </div>
 
-      {/* Pending edge changes are confirmed together with the section. */}
-      {!confirmed && pending.length > 0 && (
-        <div className="review-box" role="note">
-          <div className="eyebrow">{t("sec.pendingHead")}</div>
-          <ul className="heading-list">
-            {pending.map((r) => (
-              <li key={`${r.rel}-${r.target}-${r.state ?? ""}`}>
-                {r.state === "removed"
-                  ? t("sec.pendingRemove")
-                  : t("sec.pendingAdd")}{" "}
-                <strong>{r.rel}</strong> → {r.title ?? r.target}
-              </li>
-            ))}
-          </ul>
-          <p className="rel-hint">{t("sec.pendingHint")}</p>
-        </div>
-      )}
+      {/* The edges that need a decision, each decided at once; those
+          without a role are confirmed with the section (EdgesToDecide.tsx). */}
+      <EdgesToDecide
+        adapter={props.adapter}
+        file={props.file}
+        sectionId={section.id}
+        sectionTitle={section.title}
+        pending={pending}
+        suggestions={props.suggestionItems ?? []}
+        mayConfirm={rights.mayConfirm}
+        onChanged={() => {
+          void loadRelations();
+          props.onSuggestionDecided?.();
+          props.onMutated();
+        }}
+        onOpen={props.onJump}
+      />
 
       <RelationsPanel
         adapter={props.adapter}
@@ -2668,26 +2510,18 @@ function SectionWork(props: {
         {...(props.relationsRequest ? { request: props.relationsRequest } : {})}
       />
 
-      {blockedHidden && !confirmed && (
-        <BlockedHiddenNote adminGroups={props.note.admin_groups ?? []} />
-      )}
+      {blockedHidden && !confirmed && <BlockedHiddenNote adminGroups={props.note.admin_groups ?? []} />}
       <div className="act" ref={actBar}>
         {renderPrimaryActions()}
         {confirmDelete ? (
-          <span
-            className="inline-confirm"
-            aria-label={t("sec.deleteAsk")}
-            {...deletePanel}
-          >
+          // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread.
+          <span className="inline-confirm" aria-label={t("sec.deleteAsk")} {...deletePanel}>
             <span className="meta">{t("sec.deleteAsk")}</span>
-            <button
-              className="btn btn-danger"
-              disabled={busy}
-              onClick={() => void deleteSection()}
-            >
+            <button type="button" className="btn btn-danger" disabled={busy} onClick={() => void deleteSection()}>
               {t("sec.deleteYes")}
             </button>
             <button
+              type="button"
               className="btn btn-secondary"
               data-safe=""
               disabled={busy}
@@ -2702,6 +2536,7 @@ function SectionWork(props: {
                 behind «…» where nobody found it. */}
             <span className="act-add">
               <button
+                type="button"
                 className="btn btn-secondary"
                 disabled={busy}
                 onClick={() => props.onAddSection("sibling")}
@@ -2710,6 +2545,7 @@ function SectionWork(props: {
               </button>
               {section.depth < 6 && (
                 <button
+                  type="button"
                   className="btn btn-secondary"
                   disabled={busy}
                   onClick={() => props.onAddSection("child")}
@@ -2755,6 +2591,7 @@ function LevelProposal(props: {
       <p className="rel-hint">{t("ask.levelHint")}</p>
       <div className="btn-row">
         <button
+          type="button"
           className="btn btn-primary"
           disabled={props.busy}
           onClick={() => props.onAnswer(proposal.to, grantLabel)}
@@ -2762,14 +2599,12 @@ function LevelProposal(props: {
           {grantLabel}
         </button>
         <button
+          type="button"
           className="btn btn-secondary"
           disabled={props.busy || !keep}
           onClick={() => {
             if (!keep) return;
-            props.onAnswer(
-              keep,
-              t("ask.refuse", { keep: valueLabel("classification", keep) }),
-            );
+            props.onAnswer(keep, t("ask.refuse", { keep: valueLabel("classification", keep) }));
           }}
         >
           {t("ask.refuse", { keep: valueLabel("classification", keep ?? "?") })}
@@ -2784,13 +2619,8 @@ function LevelProposal(props: {
  * of the server rather than read off the path: the server's rule
  * (`isInboxFile`) stays the only one. Null adapter: not asked.
  */
-function useInboxEntry(
-  adapter: Adapter | null,
-  file: string,
-): { file: string; proposed_location?: string } | null {
-  const [entry, setEntry] = useState<{ file: string; proposed_location?: string } | null>(
-    null,
-  );
+function useInboxEntry(adapter: Adapter | null, file: string): { file: string; proposed_location?: string } | null {
+  const [entry, setEntry] = useState<{ file: string; proposed_location?: string } | null>(null);
   useEffect(() => {
     setEntry(null);
     if (!adapter) return;
@@ -2799,9 +2629,7 @@ function useInboxEntry(
       .callTool("list_inbox", {})
       .then((res) => {
         if (cancelled || res.isError) return;
-        const list = res.structuredContent?.["inbox"] as
-          | { file: string; proposed_location?: string }[]
-          | undefined;
+        const list = res.structuredContent?.inbox as { file: string; proposed_location?: string }[] | undefined;
         setEntry(list?.find((e) => e.file === file) ?? null);
       })
       .catch(() => {});

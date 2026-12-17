@@ -1,43 +1,35 @@
-import { testPgUrl } from "@taflux/retrieval/testing";
-import { describe, it, expect, beforeEach, afterEach, inject } from "vitest";
+import { execSync } from "node:child_process";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import {
-  cpSync,
-  existsSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { execSync } from "node:child_process";
-import pg from "pg";
-
-import {
   CLASSIFICATION_ORDER,
-  parseTrustSpaces,
-  spaceAdmits,
-  readableBundlesFor,
   type Classification,
+  parseTrustSpaces,
+  readableBundlesFor,
+  spaceAdmits,
 } from "@taflux/knowledge-store";
 import { HashingEmbedder } from "@taflux/retrieval";
-
+import { testPgUrl } from "@taflux/retrieval/testing";
+import pg from "pg";
+import { afterEach, beforeEach, describe, expect, inject, it } from "vitest";
+import { type AuditPort, NullAuditLog } from "../src/audit.js";
+import { loadBundleMap } from "../src/bundle-registry.js";
+import { BundleFileSystem } from "../src/fs-adapter.js";
 import { SystemGit } from "../src/git-adapter.js";
 import { InProcessIndexService } from "../src/indexer/in-process.js";
-import { MetaFileSystem } from "../src/indexer/meta-files.js";
-import { NullAuditLog, type AuditPort } from "../src/audit.js";
 import { Indexer } from "../src/indexer/indexer.js";
+import { MetaFileSystem } from "../src/indexer/meta-files.js";
 import { createIndexerService } from "../src/indexer/service.js";
-import { buildServer } from "../src/server.js";
-import { makeSpaceIndexes } from "../src/tools.js";
-import { BundleFileSystem } from "../src/fs-adapter.js";
-import { loadBundleMap } from "../src/bundle-registry.js";
 import { loadTrustSpaces } from "../src/operations/search-index.js";
 import { loadVocabulary } from "../src/operations/write-path.js";
+import { buildServer } from "../src/server.js";
+import { makeSpaceIndexes } from "../src/tools.js";
 
 import { KGI_ALL } from "./helpers.js";
+
 /**
  * The index service (indexer) against real databases (entwurf §7a).
  *
@@ -67,11 +59,7 @@ function urlFor(db: string): string {
   return u.toString();
 }
 
-async function query<T = Record<string, unknown>>(
-  url: string,
-  sql: string,
-  params: unknown[] = [],
-): Promise<T[]> {
+async function query<T = Record<string, unknown>>(url: string, sql: string, params: unknown[] = []): Promise<T[]> {
   const c = new pg.Client({ connectionString: url });
   await c.connect();
   try {
@@ -88,10 +76,7 @@ class MemoryAudit implements AuditPort {
   }
 }
 
-function newIndexer(
-  audit: AuditPort = new NullAuditLog(),
-  log: (line: string) => void = () => undefined,
-): Indexer {
+function newIndexer(audit: AuditPort = new NullAuditLog(), log: (line: string) => void = () => undefined): Indexer {
   return new Indexer({
     git: new SystemGit(root),
     embedder: new HashingEmbedder(256),
@@ -104,21 +89,15 @@ function newIndexer(
   });
 }
 
-const git = (args: string) =>
-  execSync(`git ${args}`, { cwd: root, encoding: "utf8" }).trim();
+const git = (args: string) => execSync(`git ${args}`, { cwd: root, encoding: "utf8" }).trim();
 
 describe("index service (TAFLUX_TEST_PG_URL)", () => {
   beforeEach(async () => {
     root = mkdtempSync(join(tmpdir(), "taflux-indexer-"));
     cpSync(EXAMPLE, root, { recursive: true });
-    const ignore = existsSync(join(root, ".gitignore"))
-      ? readFileSync(join(root, ".gitignore"), "utf8")
-      : "";
+    const ignore = existsSync(join(root, ".gitignore")) ? readFileSync(join(root, ".gitignore"), "utf8") : "";
     writeFileSync(join(root, ".gitignore"), `${ignore}\n.taflux/\n`);
-    execSync(
-      "git init -q && git add -A && git -c user.name=t -c user.email=t@t commit -qm init",
-      { cwd: root },
-    );
+    execSync("git init -q && git add -A && git -c user.name=t -c user.email=t@t commit -qm init", { cwd: root });
     admin = new pg.Client({ connectionString: PG_URL });
     await admin.connect();
     const tag = Math.random().toString(36).slice(2, 8);
@@ -154,20 +133,11 @@ describe("index service (TAFLUX_TEST_PG_URL)", () => {
       ]);
       const head = git("rev-parse HEAD");
       for (const url of [dbs.local, dbs.cloud]) {
-        const [m] = await query<{ indexed_commit: string }>(
-          url,
-          "SELECT indexed_commit FROM taflux_meta",
-        );
+        const [m] = await query<{ indexed_commit: string }>(url, "SELECT indexed_commit FROM taflux_meta");
         expect(m!.indexed_commit).toBe(head);
       }
-      const local = await query<{ n: string }>(
-        dbs.local,
-        "SELECT count(*) AS n FROM docs",
-      );
-      const cloud = await query<{ n: string }>(
-        dbs.cloud,
-        "SELECT count(*) AS n FROM docs",
-      );
+      const local = await query<{ n: string }>(dbs.local, "SELECT count(*) AS n FROM docs");
+      const cloud = await query<{ n: string }>(dbs.cloud, "SELECT count(*) AS n FROM docs");
       expect(Number(local[0]!.n)).toBeGreaterThan(Number(cloud[0]!.n));
       expect(Number(cloud[0]!.n)).toBeGreaterThan(0);
       // Second half: the vectors were computed once, for the closed space;
@@ -185,9 +155,7 @@ describe("index service (TAFLUX_TEST_PG_URL)", () => {
     } finally {
       await indexer.close();
     }
-    const policy = parseTrustSpaces(
-      readFileSync(join(root, "schema/trust-spaces.md"), "utf8"),
-    );
+    const policy = parseTrustSpaces(readFileSync(join(root, "schema/trust-spaces.md"), "utf8"));
     const cloud = policy.spaces.find((s) => s.name === "cloud")!;
     const rows = await query<{
       section_id: string;
@@ -201,13 +169,9 @@ describe("index service (TAFLUX_TEST_PG_URL)", () => {
       "SELECT section_id, classification, classification_confirmed, trust, trust_admits_cloud, validity FROM docs",
     );
     expect(rows.length).toBeGreaterThan(0);
-    const ceiling = CLASSIFICATION_ORDER.indexOf(
-      cloud.max_classification as Classification,
-    );
+    const ceiling = CLASSIFICATION_ORDER.indexOf(cloud.max_classification as Classification);
     for (const r of rows) {
-      expect(
-        CLASSIFICATION_ORDER.indexOf(r.classification as Classification),
-      ).toBeLessThanOrEqual(ceiling);
+      expect(CLASSIFICATION_ORDER.indexOf(r.classification as Classification)).toBeLessThanOrEqual(ceiling);
       expect(spaceAdmits(cloud, r)).toBe(true);
     }
     // And the local database does hold sections above the cloud ceiling, so
@@ -220,7 +184,7 @@ describe("index service (TAFLUX_TEST_PG_URL)", () => {
     expect(Number(above[0]!.n)).toBeGreaterThan(0);
   });
 
-  it("one partition per bundle, and a search for some bundles visits only theirs", async () => {
+  it("one partition per reader circle, the same groups in any order share it, and a search reads only its circles' partitions", async () => {
     const indexer = newIndexer();
     try {
       await indexer.sync();
@@ -232,23 +196,50 @@ describe("index service (TAFLUX_TEST_PG_URL)", () => {
       `SELECT c.relname FROM pg_inherits i JOIN pg_class c ON c.oid = i.inhrelid
          JOIN pg_class p ON p.oid = i.inhparent WHERE p.relname = 'docs'`,
     );
-    const bundles = await query<{ bundle_id: string }>(
+    const circles = await query<{ readers_key: string; bundles: string[] }>(
       dbs.local,
-      "SELECT DISTINCT bundle_id FROM docs",
+      "SELECT readers_key, array_agg(DISTINCT bundle_id ORDER BY bundle_id) AS bundles FROM docs GROUP BY readers_key",
     );
-    expect(parts.length).toBe(bundles.length);
-    const one = bundles[0]!.bundle_id;
+    expect(parts.length).toBe(circles.length);
+    expect(parts.every((p) => /^docs_r_[0-9a-f]{16}$/.test(p.relname))).toBe(true);
+    // The demo has more bundles than circles (bundles share a partition).
+    const bundleCount = circles.reduce((n, c) => n + c.bundles.length, 0);
+    expect(circles.length).toBeLessThan(bundleCount);
+    // The key is the sorted list of groups: the demo writes
+    // `[administration, geschaeftsleitung]` in some manifests and
+    // `[geschaeftsleitung, administration]` in others, and all of them lie
+    // in one partition.
+    for (const c of circles) {
+      if (c.readers_key === "") continue;
+      const groups = JSON.parse(c.readers_key) as string[];
+      expect(groups).toEqual([...new Set(groups)].sort());
+    }
+    const office = circles.find((c) => c.readers_key === '["administration","geschaeftsleitung"]');
+    expect(office?.bundles.length).toBeGreaterThanOrEqual(2);
+    expect(circles.find((c) => c.readers_key === '["geschaeftsleitung","administration"]')).toBeUndefined();
+    // `bundle_circles` names exactly where each bundle's rows lie.
+    const listed = await query<{ bundle_id: string; readers_key: string }>(
+      dbs.local,
+      "SELECT bundle_id, readers_key FROM bundle_circles",
+    );
+    const pairs = (rows: { bundle_id: string; readers_key: string }[]): string[] =>
+      rows.map((r) => JSON.stringify([r.bundle_id, r.readers_key])).sort();
+    expect(pairs(listed)).toEqual(
+      pairs(circles.flatMap((c) => c.bundles.map((b) => ({ bundle_id: b, readers_key: c.readers_key })))),
+    );
     const plan = await query<{ "QUERY PLAN": string }>(
       dbs.local,
-      "EXPLAIN SELECT file FROM docs WHERE bundle_id = ANY($1) AND body ||| 'Entrauchung'",
-      [[one]],
+      `EXPLAIN SELECT file FROM docs
+        WHERE bundle_id = ANY($1) AND readers_key = ANY($2) AND body ||| 'Entrauchung'`,
+      [office!.bundles, [office!.readers_key]],
     );
     const text = plan.map((r) => r["QUERY PLAN"]).join("\n");
     // Exactly one partition scanned, by its BM25 index (the one Postgres
     // created from the index on the parent table).
-    const scanned = text.match(/ on (docs_b_[0-9a-f]{16})/g) ?? [];
+    const scanned = text.match(/ on (docs_r_[0-9a-f]{16})/g) ?? [];
     expect(new Set(scanned).size).toBe(1);
-    expect(text).toMatch(/docs_b_[0-9a-f]{16}_id_title_section_id_body_idx/);
+    // Its name lists the indexed columns, the note's title among them (ADR 0073)
+    expect(text).toMatch(/docs_r_[0-9a-f]{16}_id_title_section_id_body_note_title_idx/);
     // Through pg_search, in either of its two plans: an index scan with its
     // operator (`::paradedb.searchqueryinput`), or its own scan
     // (`Custom Scan (ParadeDB Base Scan)`). The indexes of an empty database
@@ -304,17 +295,14 @@ describe("index service (TAFLUX_TEST_PG_URL)", () => {
         [REISEN, id],
       );
       expect(rows[0]!.body).toContain("Neu eingelesen nach dem Commit.");
-      const [m] = await query<{ indexed_commit: string }>(
-        dbs.local,
-        "SELECT indexed_commit FROM taflux_meta",
-      );
+      const [m] = await query<{ indexed_commit: string }>(dbs.local, "SELECT indexed_commit FROM taflux_meta");
       expect(m!.indexed_commit).toBe(git("rev-parse HEAD"));
     } finally {
       await indexer.close();
     }
   });
 
-  // §8, rule 1 of docs/entwurf/cloud-endpunkt-und-verzeichnis.md: only git is
+  // §8, rule 1 of docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md: only git is
   // the truth; every row in a database is derived
   // and may be thrown away at any time. That only holds if reading
   // everything anew gives the same rows as reading commit after commit:
@@ -322,14 +310,8 @@ describe("index service (TAFLUX_TEST_PG_URL)", () => {
   // keeps an old edge, stays green.
   it("rebuilt from scratch gives the same rows as read commit by commit (rule 1)", async () => {
     const snapshot = async (url: string) => {
-      const docs = await query<{ r: string }>(
-        url,
-        "SELECT (to_jsonb(d) - 'id')::text AS r FROM docs d ORDER BY 1",
-      );
-      const edges = await query<{ r: string }>(
-        url,
-        "SELECT (to_jsonb(e) - 'id')::text AS r FROM edges e ORDER BY 1",
-      );
+      const docs = await query<{ r: string }>(url, "SELECT (to_jsonb(d) - 'id')::text AS r FROM docs d ORDER BY 1");
+      const edges = await query<{ r: string }>(url, "SELECT (to_jsonb(e) - 'id')::text AS r FROM edges e ORDER BY 1");
       return { docs: docs.map((x) => x.r), edges: edges.map((x) => x.r) };
     };
     const indexer = newIndexer();
@@ -339,17 +321,12 @@ describe("index service (TAFLUX_TEST_PG_URL)", () => {
       // deleted note, a new note (a copy under another name, so its ids
       // collide with nothing only if the indexer keeps files apart).
       const reisen = readFileSync(join(root, REISEN), "utf8");
-      writeFileSync(
-        join(root, REISEN),
-        reisen.replace(/\n\n([^\n#][^\n]*)/, "\n\n$1 Ergänzt am 2026-11-20."),
-      );
+      writeFileSync(join(root, REISEN), reisen.replace(/\n\n([^\n#][^\n]*)/, "\n\n$1 Ergänzt am 2026-11-20."));
       git("-c user.name=t -c user.email=t@t commit -qam changed");
       git(`rm -q ${WERTE}`);
       git("-c user.name=t -c user.email=t@t commit -qm gone");
       const incremental = await indexer.sync();
-      expect(incremental.spaces.every((s) => s.mode === "incremental")).toBe(
-        true,
-      );
+      expect(incremental.spaces.every((s) => s.mode === "incremental")).toBe(true);
       const stepwise = {
         local: await snapshot(dbs.local),
         cloud: await snapshot(dbs.cloud),
@@ -368,7 +345,7 @@ describe("index service (TAFLUX_TEST_PG_URL)", () => {
     }
   });
 
-  // Step 5 of docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-4e06a1b: the
+  // Step 5 of docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-4e06a1b: the
   // metadata an endpoint without the folder needs, in a
   // table of every database, by a fixed list. Both halves: exactly the
   // list goes in (the useful side), and what is not on it stays out — a
@@ -382,10 +359,7 @@ describe("index service (TAFLUX_TEST_PG_URL)", () => {
 
     it("the database of an endpoint without the folder holds exactly the list; the most closed one none (ADR 0034)", async () => {
       // The counter-check needs something to keep out.
-      writeFileSync(
-        join(root, "schema", "notiz.md"),
-        "# Eine Notiz unter schema\n\nKein Metadatum.\n",
-      );
+      writeFileSync(join(root, "schema", "notiz.md"), "# Eine Notiz unter schema\n\nKein Metadatum.\n");
       git("add -A");
       git("-c user.name=t -c user.email=t@t commit -qm notiz");
       const indexer = newIndexer();
@@ -419,9 +393,7 @@ describe("index service (TAFLUX_TEST_PG_URL)", () => {
         const repo = rows.find((r) => r.path === "schema/repo.md")!.content;
         // The source has company, admins and git_author; only the two
         // quarantine fields go out.
-        expect(readFileSync(join(root, "schema/repo.md"), "utf8")).toContain(
-          "admins:",
-        );
+        expect(readFileSync(join(root, "schema/repo.md"), "utf8")).toContain("admins:");
         expect(repo).not.toContain("admins");
         expect(repo).not.toContain("company");
         expect(repo).not.toContain("git_author");
@@ -429,9 +401,7 @@ describe("index service (TAFLUX_TEST_PG_URL)", () => {
         expect(repo).toContain("quarantine_quota_per_client: 50");
         // The others byte for byte as committed.
         const vocab = rows.find((r) => r.path === "schema/vocabulary.md")!;
-        expect(vocab.content).toBe(
-          readFileSync(join(root, "schema/vocabulary.md"), "utf8"),
-        );
+        expect(vocab.content).toBe(readFileSync(join(root, "schema/vocabulary.md"), "utf8"));
       }
     });
 
@@ -454,18 +424,12 @@ describe("index service (TAFLUX_TEST_PG_URL)", () => {
       // manifests name the readers, schema/roles.md the groups of an
       // actor without sign-in.
       const person = { id: "p", name: "P", groups: ["projekt-a"] };
-      expect(readableBundlesFor(viaMeta, person).ids).toEqual(
-        readableBundlesFor(viaFolder, person).ids,
-      );
-      expect(readableBundlesFor(viaMeta, "agent").ids).toEqual(
-        readableBundlesFor(viaFolder, "agent").ids,
-      );
+      expect(readableBundlesFor(viaMeta, person).ids).toEqual(readableBundlesFor(viaFolder, person).ids);
+      expect(readableBundlesFor(viaMeta, "agent").ids).toEqual(readableBundlesFor(viaFolder, "agent").ids);
       expect(readableBundlesFor(viaMeta, "agent").ids.length).toBeGreaterThan(0);
       // Nothing outside the list exists there, and nothing can be written.
       expect(await meta.readFile(REISEN)).toBeNull();
-      await expect(meta.writeFile("schema/vocabulary.md", "x")).rejects.toThrow(
-        /writes no file/,
-      );
+      await expect(meta.writeFile("schema/vocabulary.md", "x")).rejects.toThrow(/writes no file/);
     });
 
     it("a change of a structural file moves them; an edit of a note leaves them", async () => {
@@ -480,18 +444,13 @@ describe("index service (TAFLUX_TEST_PG_URL)", () => {
         expect(await metaRows(dbs.cloud)).toEqual(before);
 
         const vocab = readFileSync(join(root, "schema/vocabulary.md"), "utf8");
-        writeFileSync(
-          join(root, "schema/vocabulary.md"),
-          `${vocab}\nGeändert am 2026-11-20.\n`,
-        );
+        writeFileSync(join(root, "schema/vocabulary.md"), `${vocab}\nGeändert am 2026-11-20.\n`);
         git("-c user.name=t -c user.email=t@t commit -qam vocab");
         await indexer.sync();
         const after = await metaRows(dbs.cloud);
         const head = git("rev-parse HEAD");
         expect(after.every((r) => r.commit === head)).toBe(true);
-        expect(
-          after.find((r) => r.path === "schema/vocabulary.md")!.content,
-        ).toContain("Geändert am 2026-11-20.");
+        expect(after.find((r) => r.path === "schema/vocabulary.md")!.content).toContain("Geändert am 2026-11-20.");
       } finally {
         await indexer.close();
       }
@@ -505,14 +464,9 @@ describe("index service (TAFLUX_TEST_PG_URL)", () => {
       git(`rm -q ${WERTE}`);
       git("-c user.name=t -c user.email=t@t commit -qm gone");
       const report = await indexer.sync();
-      expect(
-        report.spaces.every((s) => s.mode === "incremental" && s.removed === 1),
-      ).toBe(true);
+      expect(report.spaces.every((s) => s.mode === "incremental" && s.removed === 1)).toBe(true);
       for (const url of [dbs.local, dbs.cloud]) {
-        const rows = await query(
-          url,
-          `SELECT 1 FROM docs WHERE file = '${WERTE}'`,
-        );
+        const rows = await query(url, `SELECT 1 FROM docs WHERE file = '${WERTE}'`);
         expect(rows).toEqual([]);
       }
       const again = await indexer.sync();
@@ -563,13 +517,10 @@ describe("index service (TAFLUX_TEST_PG_URL)", () => {
       const viaService = await indexer.withheld("cloud", query, 20, "d-1");
       expect(viaService.checked).toBe(true);
       const endpointAudit = new MemoryAudit();
-      const endpoint = makeSpaceIndexes(
-        new BundleFileSystem(root),
-        new HashingEmbedder(256),
-        "cloud",
-        endpointAudit,
-        { service: new InProcessIndexService(indexer), ownUrl: dbs.cloud },
-      );
+      const endpoint = makeSpaceIndexes(new BundleFileSystem(root), new HashingEmbedder(256), "cloud", endpointAudit, {
+        service: new InProcessIndexService(indexer),
+        ownUrl: dbs.cloud,
+      });
       expect(await endpoint.withheldFor(query, 20, "d-2")).toEqual(viaService);
       expect(endpointAudit.lines).toEqual([]);
       if (viaService.withheld > 0) {
@@ -630,18 +581,13 @@ describe("index service (TAFLUX_TEST_PG_URL)", () => {
     const dbName = new URL(dbs.cloud).pathname.slice(1);
     const role = `reader_${dbName}`;
     await admin.query(`CREATE ROLE ${role} LOGIN PASSWORD 'r'`);
-    await query(
-      dbs.cloud,
-      `GRANT SELECT ON ALL TABLES IN SCHEMA public TO ${role}`,
-    );
+    await query(dbs.cloud, `GRANT SELECT ON ALL TABLES IN SCHEMA public TO ${role}`);
     const u = new URL(dbs.cloud);
     u.username = role;
     u.password = "r";
     const readerUrl = u.toString();
     try {
-      await expect(query(readerUrl, "DELETE FROM docs")).rejects.toThrow(
-        /permission denied/,
-      );
+      await expect(query(readerUrl, "DELETE FROM docs")).rejects.toThrow(/permission denied/);
       const { PostgresVecIndex } = await import("@taflux/retrieval");
       const index = new PostgresVecIndex({
         url: readerUrl,
@@ -649,10 +595,7 @@ describe("index service (TAFLUX_TEST_PG_URL)", () => {
         readOnly: true,
         hideEdgesToMissing: true,
       });
-      const bundles = readableBundlesFor(
-        await loadBundleMap(new BundleFileSystem(root)),
-        "agent",
-      );
+      const bundles = readableBundlesFor(await loadBundleMap(new BundleFileSystem(root)), "agent");
       const r = await index.query("Entrauchung", {
         bundles,
         mode: "permissive",
@@ -664,9 +607,7 @@ describe("index service (TAFLUX_TEST_PG_URL)", () => {
       await index.close();
     } finally {
       // Privileges live in the cloud database; drop them there first.
-      await query(dbs.cloud, `DROP OWNED BY ${role} CASCADE`).catch(
-        () => undefined,
-      );
+      await query(dbs.cloud, `DROP OWNED BY ${role} CASCADE`).catch(() => undefined);
       await admin.query(`DROP ROLE IF EXISTS ${role}`).catch(() => undefined);
     }
   });

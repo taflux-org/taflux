@@ -1,23 +1,14 @@
-import { describe, it, expect, beforeEach, afterEach, inject } from "vitest";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import {
-  appendFileSync,
-  cpSync,
-  existsSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-} from "node:fs";
+import { execSync } from "node:child_process";
+import { appendFileSync, cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { execSync } from "node:child_process";
-
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import type { Person } from "@taflux/knowledge-store";
-
-import { buildServer } from "../src/server.js";
+import { afterEach, beforeEach, describe, expect, inject, it } from "vitest";
 import { BundleFileSystem } from "../src/fs-adapter.js";
 import { supersedeNoteOp } from "../src/operations/supersede-note.js";
+import { buildServer } from "../src/server.js";
 import { KGI_ALL } from "./helpers.js";
 
 /**
@@ -62,12 +53,8 @@ let root: string;
 let MESSUNG = "";
 let INTERN_TAGE = "";
 const read = (file: string) => readFileSync(join(root, file), "utf8");
-const head = () =>
-  execSync("git rev-parse HEAD", { cwd: root, encoding: "utf8" }).trim();
-const commits = () =>
-  Number(
-    execSync("git rev-list --count HEAD", { cwd: root, encoding: "utf8" }),
-  );
+const head = () => execSync("git rev-parse HEAD", { cwd: root, encoding: "utf8" }).trim();
+const commits = () => Number(execSync("git rev-list --count HEAD", { cwd: root, encoding: "utf8" }));
 
 type Call = (
   name: string,
@@ -77,10 +64,7 @@ type Call = (
   structuredContent?: Record<string, unknown>;
 }>;
 
-async function endpoint(
-  actor: "human" | "agent",
-  person: Person,
-): Promise<{ call: Call; close: () => Promise<void> }> {
+async function endpoint(actor: "human" | "agent", person: Person): Promise<{ call: Call; close: () => Promise<void> }> {
   const server = buildServer({
     bundleRoot: root,
     author: { name: "t", email: "t@t" },
@@ -112,10 +96,7 @@ const ok = (r: { isError?: boolean; structuredContent?: unknown }) =>
 beforeEach(async () => {
   root = mkdtempSync(join(tmpdir(), "taflux-supersede-"));
   cpSync(EXAMPLE, root, { recursive: true });
-  execSync(
-    "git init -q && git add -A && git -c user.name=t -c user.email=t@t commit -qm init",
-    { cwd: root },
-  );
+  execSync("git init -q && git add -A && git -c user.name=t -c user.email=t@t commit -qm init", { cwd: root });
   execSync(
     "git mv projekte/projekt-b/fluchtwege.md projekte/projekt-b/fluchtweg-2ug.md && git -c user.name=t -c user.email=t@t commit -qm rename",
     { cwd: root },
@@ -132,7 +113,7 @@ beforeEach(async () => {
     type: "guideline",
   });
   ok(messung);
-  MESSUNG = messung.structuredContent!["section_id"] as string;
+  MESSUNG = messung.structuredContent!.section_id as string;
   const agent = await endpoint("agent", KGI_ALL);
   ok(
     await agent.call("set_relation", {
@@ -161,7 +142,7 @@ beforeEach(async () => {
     await h.call("write_section", {
       file: KUNDE,
       section_id: "sec-62ede7",
-      body: `${String(stand.structuredContent!["body"]).trim()} Siehe [Fluchtwegnorm](${NORMEN}:${LANGE}).`,
+      body: `${String(stand.structuredContent!.body).trim()} Siehe [Fluchtwegnorm](${NORMEN}:${LANGE}).`,
     }),
   );
   ok(
@@ -181,7 +162,7 @@ beforeEach(async () => {
     type: "guideline",
   });
   ok(tage);
-  INTERN_TAGE = tage.structuredContent!["section_id"] as string;
+  INTERN_TAGE = tage.structuredContent!.section_id as string;
   ok(
     await h.call("set_file_defaults", {
       file: INTERN,
@@ -200,11 +181,8 @@ afterEach(() => {
 });
 
 type Map_ = { from: string; to: string }[];
-const newIdOf = (
-  res: { structuredContent?: Record<string, unknown> },
-  old: string,
-) =>
-  (res.structuredContent!["sections"] as Map_).find((x) => x.from === old)!.to;
+const newIdOf = (res: { structuredContent?: Record<string, unknown> }, old: string) =>
+  (res.structuredContent!.sections as Map_).find((x) => x.from === old)!.to;
 
 describe("supersede_note: the destination has a narrower reader circle", () => {
   it("dry run: says «placeholder», what moves and what stays — and writes nothing", async () => {
@@ -217,12 +195,12 @@ describe("supersede_note: the destination has a narrower reader circle", () => {
     });
     ok(res);
     const r = res.structuredContent!;
-    expect(r["mode"]).toBe("placeholder");
-    expect(r["to"]).toBe("personal/fluchtwege-norm.md");
+    expect(r.mode).toBe("placeholder");
+    expect(r.to).toBe("personal/fluchtwege-norm.md");
     // Every referring bundle is wider than `personal`: every reference stays
     // with the old note.
-    expect(r["retargeted"]).toBe(0);
-    const kept = (r["kept"] as string[]).join(" ");
+    expect(r.retargeted).toBe(0);
+    const kept = (r.kept as string[]).join(" ");
     expect(kept).toContain(RULE);
     expect(kept).toContain(KUNDE);
     expect(kept).toContain(PROJ_C);
@@ -251,9 +229,7 @@ describe("supersede_note: the destination has a narrower reader circle", () => {
     expect(copy).toContain(`## Fluchtweglänge {#${lange}}`);
     expect(copy).toContain("Gemessen wird entlang der Gehlinie.");
     // The edge within the note follows its target's copy.
-    expect(copy).toContain(
-      `to: ${lange}, state: proposed, note: Die Messregel gilt für jede Länge.`,
-    );
+    expect(copy).toContain(`to: ${lange}, state: proposed, note: Die Messregel gilt für jede Länge.`);
     // No confirmation is copied.
     expect(copy).not.toMatch(/verified: \[/);
 
@@ -265,9 +241,7 @@ describe("supersede_note: the destination has a narrower reader circle", () => {
     expect(old).not.toContain("Fluchtweglänge");
     expect(old).not.toContain("Messregel");
     expect(old).toContain("In geschützten Bereich verlegt");
-    expect(old).toMatch(
-      new RegExp(`id: ${LANGE}, [^\\n]*validity: retired, retention: history`),
-    );
+    expect(old).toMatch(new RegExp(`id: ${LANGE}, [^\\n]*validity: retired, retention: history`));
     // No pointer to where it went: that alone would tell the wider bundle.
     expect(old).not.toContain("superseded_by");
     expect(old).not.toContain("bnd_");
@@ -287,11 +261,9 @@ describe("supersede_note: the destination has a narrower reader circle", () => {
       to: "personal",
     });
     ok(res);
-    expect(res.structuredContent!["mode"]).toBe("placeholder");
-    expect(res.structuredContent!["edges_dropped"]).toEqual([]);
-    expect(read(res.structuredContent!["to"] as string)).toContain(
-      "type: gilt_nur_mit, to: bnd_1c00d1:sec-513b6f",
-    );
+    expect(res.structuredContent!.mode).toBe("placeholder");
+    expect(res.structuredContent!.edges_dropped).toEqual([]);
+    expect(read(res.structuredContent!.to as string)).toContain("type: gilt_nur_mit, to: bnd_1c00d1:sec-513b6f");
     await h.close();
   }, 30_000);
 
@@ -310,7 +282,7 @@ describe("supersede_note: the destination has a narrower reader circle", () => {
       },
     });
     ok(res);
-    expect(res.structuredContent!["mode"]).toBe("placeholder");
+    expect(res.structuredContent!.mode).toBe("placeholder");
     // Project A's readers may not all read `personal`: its link keeps the
     // old address, which now holds the placeholder.
     expect(read(KUNDE)).toContain(`](${NORMEN}:${LANGE})`);
@@ -327,7 +299,7 @@ describe("supersede_note: nobody loses access", () => {
       to: "brandschutz",
     });
     ok(res);
-    expect(res.structuredContent!["mode"]).toBe("superseded");
+    expect(res.structuredContent!.mode).toBe("superseded");
     const bahn = newIdOf(res, INTERN_BAHN);
     const old = read(INTERN);
     // Text stays (the destination is read by everyone who read it here).
@@ -337,21 +309,17 @@ describe("supersede_note: nobody loses access", () => {
         `id: ${INTERN_BAHN}, [^\\n]*validity: superseded, superseded_by: ${BRANDSCHUTZ}:${bahn}, retention: history`,
       ),
     );
-    const copy = read(res.structuredContent!["to"] as string);
+    const copy = read(res.structuredContent!.to as string);
     // The contradiction into brandschutz comes along.
     expect(copy).toContain(`id: ${bahn}`);
-    expect(copy).toMatch(
-      new RegExp(`type: widerspricht, to: ${BRANDSCHUTZ}:sec-99d274`),
-    );
+    expect(copy).toMatch(new RegExp(`type: widerspricht, to: ${BRANDSCHUTZ}:sec-99d274`));
     // «supersedes» back to the old note in projekt-b, though not every
     // reader of brandschutz may read projekt-b: it leads away from the copy
     // and says nothing about where the note went; whoever may not read
     // projekt-b sees that there is an edge, not where (ADR 0017).
-    expect(res.structuredContent!["supersedes_edge"]).toBe(true);
-    expect(copy).toMatch(
-      new RegExp(`type: ersetzt, to: bnd_1c00b1:${INTERN_BAHN}`),
-    );
-    expect(res.structuredContent!["edges_dropped"]).toEqual([]);
+    expect(res.structuredContent!.supersedes_edge).toBe(true);
+    expect(copy).toMatch(new RegExp(`type: ersetzt, to: bnd_1c00b1:${INTERN_BAHN}`));
+    expect(res.structuredContent!.edges_dropped).toEqual([]);
     // The file defaults go with the note.
     expect(copy).toContain("defaults: { owner: bauleitung }");
     await h.close();
@@ -367,7 +335,7 @@ describe("supersede_note: nobody loses access", () => {
       to: "brandschutz",
     });
     ok(res);
-    expect(res.structuredContent!["mode"]).toBe("superseded");
+    expect(res.structuredContent!.mode).toBe("superseded");
     const lange = newIdOf(res, LANGE);
     const old = read(REISEN);
     expect(old).toContain("Gemessen wird entlang der Gehlinie.");
@@ -381,8 +349,8 @@ describe("supersede_note: nobody loses access", () => {
     expect(read(RULE)).toContain(lange);
     expect(read(RULE)).not.toContain(`${NORMEN}:${LANGE}`);
     expect(read(PROJ_C)).toContain(`to: ${BRANDSCHUTZ}:${lange}`);
-    expect(res.structuredContent!["kept"]).toEqual([]);
-    expect(res.structuredContent!["supersedes_edge"]).toBe(true);
+    expect(res.structuredContent!.kept).toEqual([]);
+    expect(res.structuredContent!.supersedes_edge).toBe(true);
     await h.close();
   }, 30_000);
 
@@ -407,32 +375,26 @@ describe("supersede_note and confirm", () => {
     ok(res);
     const tage = newIdOf(res, INTERN_TAGE);
     const bahn = newIdOf(res, INTERN_BAHN);
-    expect(res.structuredContent!["confirmed"]).toEqual([tage]);
-    const not = res.structuredContent!["not_confirmed"] as {
+    expect(res.structuredContent!.confirmed).toEqual([tage]);
+    const not = res.structuredContent!.not_confirmed as {
       section: string;
       reason: string;
     }[];
     expect(not.map((x) => x.section)).toEqual([bahn]);
     expect(not[0]!.reason).toBe("contradiction_open");
-    const copy = read(res.structuredContent!["to"] as string);
+    const copy = read(res.structuredContent!.to as string);
     // Confirmed by the signed-in person (ADR 0014; was the operator).
     expect(copy).toMatch(
-      new RegExp(
-        `id: ${tage}, [^\\n]*classification_confirmed_at: \\S+[^\\n]*verified: \\[\\{ by: human:test.alle,`,
-      ),
+      new RegExp(`id: ${tage}, [^\\n]*classification_confirmed_at: \\S+[^\\n]*verified: \\[\\{ by: human:test.alle,`),
     );
     await h.close();
   }, 30_000);
-
 });
 
 describe("supersede_note refuses", () => {
   it("text in quarantine: copying it would release it without the decision", async () => {
     // A section laid down by hand, then taken in: it starts quarantined.
-    appendFileSync(
-      join(root, "it/ablage.md"),
-      "\n## Von Hand\n\nNiemand hat das gelesen.\n",
-    );
+    appendFileSync(join(root, "it/ablage.md"), "\n## Von Hand\n\nNiemand hat das gelesen.\n");
     execSync("git -c user.name=t -c user.email=t@t commit -qam hand", {
       cwd: root,
     });

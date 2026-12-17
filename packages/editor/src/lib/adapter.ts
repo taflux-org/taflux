@@ -8,16 +8,15 @@
  * `actor: "human"` server-side.
  */
 
+import type { Classification } from "./classification.js";
+
 export interface ToolResult {
   content: { type: string; text?: string }[];
   structuredContent?: Record<string, unknown>;
   isError?: boolean;
 }
 
-export type CallTool = (
-  name: string,
-  args: Record<string, unknown>,
-) => Promise<ToolResult>;
+export type CallTool = (name: string, args: Record<string, unknown>) => Promise<ToolResult>;
 
 /** A thrown value as display text. */
 /**
@@ -25,8 +24,7 @@ export type CallTool = (
  * (`reasons.ts` in the knowledge store). Branch on this, never on the text.
  */
 export function errorReason(res: ToolResult): string | undefined {
-  const error = res.structuredContent?.["error"] as
-    { reason?: string } | undefined;
+  const error = res.structuredContent?.error as { reason?: string } | undefined;
   return error?.reason;
 }
 
@@ -84,7 +82,7 @@ export interface SectionState {
   superseded_by?: string;
   retention?: "lesson" | "history" | "reference";
   tier?: "binding" | "recommended" | "informational";
-  classification?: "public" | "internal" | "confidential" | "secret";
+  classification?: Classification;
   classification_confirmed_at?: string;
   curation: "human_only" | "human_on_doubt" | "ai_curated";
   quarantine?: { by: string; at: string; token: string };
@@ -234,7 +232,7 @@ export interface RelationView {
   /** Typed edges: why the two sections belong together. */
   note?: string;
   /** What the code reads into the edge type (vocabulary `role`). */
-  role?: "contradiction" | "exception" | "supersedes" | "refinement" | "parallel";
+  role?: "contradiction" | "exception" | "supersedes" | "refinement" | "parallel" | "related";
   /** Incoming typed edges: the name read from this end (ADR 0044). */
   reverse?: string;
   /**
@@ -333,8 +331,7 @@ export interface ReviewItem {
   proposed_changes?: SectionState["proposed_changes"];
   reason: string;
   /** `reason` as an identifier; absent from servers older than this editor. */
-  reason_code?:
-    "proposal" | "import" | "outdated" | "pending_edges" | "never" | "reopened";
+  reason_code?: "proposal" | "import" | "outdated" | "pending_edges" | "never" | "reopened";
 }
 
 export interface ReviewQueueView {
@@ -357,7 +354,7 @@ export interface QuarantineItem {
   /** When the blind write landed. Server-set, output only (E-UX4). */
   quarantined_at?: string;
   type?: string;
-  classification?: "public" | "internal" | "confidential" | "secret";
+  classification?: Classification;
   bundle?: string;
   /**
    * A proposal to an existing section (Schritt 9): the section

@@ -1,33 +1,18 @@
-import {
-  describe,
-  it,
-  expect,
-  beforeAll,
-  afterAll,
-  beforeEach,
-  afterEach,
-} from "vitest";
-import {
-  render,
-  screen,
-  fireEvent,
-  waitFor,
-  cleanup,
-  within,
-} from "@testing-library/react";
+import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-import userEvent from "@testing-library/user-event";
 import { App } from "../src/App.js";
-import { BundleTree } from "../src/panels/BundleTree.js";
-import { I18nProvider } from "../src/lib/i18n.js";
 import type { Adapter } from "../src/lib/adapter.js";
-import { searchBox } from "./helpers.js";
+import { I18nProvider } from "../src/lib/i18n.js";
+import { BundleTree } from "../src/panels/BundleTree.js";
+import { searchBox, setupUser } from "./helpers.js";
 
 /**
  * The real server, in process: this test is the editor against the actual
@@ -48,7 +33,16 @@ interface ServerModule {
     close: () => Promise<void>;
   };
 }
-const SERVER_MODULE = "../../mcp-server/src/server.js";
+/**
+ * The path of a sibling package's source, from this file. The module
+ * runner of Vitest resolves a relative specifier in `import(variable)`
+ * against the test's id inside the package (`/test/…`), not against the
+ * file on disk: "../../retrieval/src/testing.js" became
+ * "/retrieval/src/testing.js" and the whole file failed to load. An
+ * absolute path on disk is the same for every resolver.
+ */
+const fromHere = (relative: string): string => fileURLToPath(new URL(relative, import.meta.url));
+const SERVER_MODULE = fromHere("../../mcp-server/src/server.js");
 /** The demo generator, by path for the same reason. */
 interface DemoModule {
   generateDemo: (root: string, scenario: unknown) => Promise<unknown>;
@@ -57,7 +51,7 @@ interface FixtureModule {
   KGI_SCENARIO: unknown;
   KGI_GROUPS: readonly string[];
 }
-const DEMO_MODULE = "../../mcp-server/src/demo/generate.js";
+const DEMO_MODULE = fromHere("../../mcp-server/src/demo/generate.js");
 /**
  * Every server gets its index from an index service; in
  * tests one per repository, in the test process, on a fresh PostgreSQL
@@ -66,12 +60,12 @@ const DEMO_MODULE = "../../mcp-server/src/demo/generate.js";
 interface HarnessModule {
   installTestIndexHarness: () => { closeAll: () => Promise<void> };
 }
-const HARNESS_MODULE = "../../mcp-server/src/indexer/test-harness.js";
+const HARNESS_MODULE = fromHere("../../mcp-server/src/indexer/test-harness.js");
 interface PgTestingModule {
   prepareTestTemplate: () => Promise<void>;
 }
-const PG_TESTING_MODULE = "../../retrieval/src/testing.js";
-const FIXTURE_MODULE = "../../mcp-server/src/demo/fixture-ingenieurbuero.js";
+const PG_TESTING_MODULE = fromHere("../../retrieval/src/testing.js");
+const FIXTURE_MODULE = fromHere("../../mcp-server/src/demo/fixture-ingenieurbuero.js");
 
 interface DemoPerson {
   id: string;
@@ -110,21 +104,13 @@ beforeAll(async () => {
   // Offline, for every server of this file. The index
   // service of a repository takes the embedder of the first server built
   // for it — here the blind writer of `beforeEach`.
-  process.env["TAFLUX_EMBEDDER"] = "hashing";
-  const { prepareTestTemplate } = (await import(
-    /* @vite-ignore */ PG_TESTING_MODULE
-  )) as PgTestingModule;
+  process.env.TAFLUX_EMBEDDER = "hashing";
+  const { prepareTestTemplate } = (await import(/* @vite-ignore */ PG_TESTING_MODULE)) as PgTestingModule;
   await prepareTestTemplate();
-  const { installTestIndexHarness } = (await import(
-    /* @vite-ignore */ HARNESS_MODULE
-  )) as HarnessModule;
+  const { installTestIndexHarness } = (await import(/* @vite-ignore */ HARNESS_MODULE)) as HarnessModule;
   harness = installTestIndexHarness();
-  const { generateDemo } = (await import(
-    /* @vite-ignore */ DEMO_MODULE
-  )) as DemoModule;
-  const { KGI_SCENARIO, KGI_GROUPS } = (await import(
-    /* @vite-ignore */ FIXTURE_MODULE
-  )) as FixtureModule;
+  const { generateDemo } = (await import(/* @vite-ignore */ DEMO_MODULE)) as DemoModule;
+  const { KGI_SCENARIO, KGI_GROUPS } = (await import(/* @vite-ignore */ FIXTURE_MODULE)) as FixtureModule;
   const dir = mkdtempSync(join(tmpdir(), "taflux-demo-kgi-"));
   await generateDemo(join(dir, "repo"), KGI_SCENARIO);
   demoTree = join(dir, "repo");
@@ -146,19 +132,10 @@ beforeEach(async () => {
     GIT_CONFIG_GLOBAL: "/dev/null",
     GIT_CONFIG_NOSYSTEM: "1",
   };
-  const git = (...args: string[]) =>
-    execFileSync("git", ["-C", root, ...args], { env, stdio: "ignore" });
+  const git = (...args: string[]) => execFileSync("git", ["-C", root, ...args], { env, stdio: "ignore" });
   git("init", "-q", "-b", "main");
   git("add", "-A");
-  git(
-    "-c",
-    "user.name=demo",
-    "-c",
-    "user.email=demo@example.test",
-    "commit",
-    "-qm",
-    "demo",
-  );
+  git("-c", "user.name=demo", "-c", "user.email=demo@example.test", "commit", "-qm", "demo");
   FILE = await blindWrite();
 }, 60_000);
 
@@ -178,9 +155,7 @@ afterEach(async () => {
 
 /** The portal's note: blind-written, without a bundle; returns its file. */
 async function blindWrite(): Promise<string> {
-  const { buildServer } = (await import(
-    /* @vite-ignore */ SERVER_MODULE
-  )) as ServerModule;
+  const { buildServer } = (await import(/* @vite-ignore */ SERVER_MODULE)) as ServerModule;
   const server = buildServer({
     bundleRoot: root,
     author: { name: "portal", email: "portal@example.test" },
@@ -198,9 +173,7 @@ async function blindWrite(): Promise<string> {
         note_title: TITLE,
         file: "hinweis.md",
         title: TITLE,
-        body:
-          "Die Bauherrschaft fragt, ob wir die Tiefgarage von Projekt A " +
-          "ohne Rauchversuch abnehmen können.",
+        body: "Die Bauherrschaft fragt, ob wir die Tiefgarage von Projekt A " + "ohne Rauchversuch abnehmen können.",
         type: "guideline",
         classification: "internal",
       },
@@ -217,9 +190,7 @@ async function blindWrite(): Promise<string> {
 }
 
 async function humanAdapter(): Promise<Adapter> {
-  const { buildServer } = (await import(
-    /* @vite-ignore */ SERVER_MODULE
-  )) as ServerModule;
+  const { buildServer } = (await import(/* @vite-ignore */ SERVER_MODULE)) as ServerModule;
   const server = buildServer({
     bundleRoot: root,
     author: { name: "demo", email: "demo@example.test" },
@@ -261,7 +232,7 @@ async function humanAdapter(): Promise<Adapter> {
  * Opens the one literal hit the search panel shows for the text typed.
  * Enter only searches, and the list ranked by meaning
  * holds more than the literal hits
- * (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-341cf45).
+ * (docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md#tfx-341cf45).
  */
 async function openOnlyPanelHit(): Promise<void> {
   const only = await waitFor(
@@ -278,17 +249,9 @@ async function openOnlyPanelHit(): Promise<void> {
 /** From the start page into the quarantine list, and onto the demo note. */
 async function openQuarantined(): Promise<void> {
   render(<App adapter={await humanAdapter()} initialLocale="de-CH" />);
-  fireEvent.click(
-    await screen.findByRole(
-      "button",
-      { name: /^Quarantäne/ },
-      { timeout: 15_000 },
-    ),
-  );
+  fireEvent.click(await screen.findByRole("button", { name: /^Quarantäne/ }, { timeout: 15_000 }));
   fireEvent.keyDown(searchBox(), { key: "Enter" });
-  fireEvent.click(
-    await screen.findByText(TITLE, { selector: "h4" }, { timeout: 10_000 }),
-  );
+  fireEvent.click(await screen.findByText(TITLE, { selector: "h4" }, { timeout: 10_000 }));
   // The blind-written text is shown before any action.
   await screen.findByText(/ohne Rauchversuch/);
 }
@@ -316,9 +279,9 @@ describe("the demo's quarantined note, in the editor against the real server", (
     );
     // Out of the quarantine list, and into the review queue as never read.
     const q = await adapter!.callTool("list_quarantine", {});
-    expect((q.structuredContent!["items"] as unknown[]).length).toBe(0);
+    expect((q.structuredContent!.items as unknown[]).length).toBe(0);
     const rq = await adapter!.callTool("list_review_queue", {});
-    const items = rq.structuredContent!["items"] as {
+    const items = rq.structuredContent!.items as {
       file: string;
       trust: string;
     }[];
@@ -328,16 +291,12 @@ describe("the demo's quarantined note, in the editor against the real server", (
   it("«Freigeben und bestätigen» frees it and records the human confirmation", async () => {
     await openQuarantined();
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "Freigeben und bestätigen" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Freigeben und bestätigen" }));
     await waitFor(() => expect(header()).not.toContain("quarantine:"), {
       timeout: 10_000,
     });
     // Attributed to the signed-in person, anchored to this text.
-    expect(header()).toMatch(
-      /verified: \[\{ by: human:demo, at: \S+, hash: "sha256:[0-9a-f]{64}" \}\]/,
-    );
+    expect(header()).toMatch(/verified: \[\{ by: human:demo, at: \S+, hash: "sha256:[0-9a-f]{64}" \}\]/);
   }, 30_000);
 });
 
@@ -348,19 +307,9 @@ describe("the demo's open contradiction, in the review list against the real ser
   // adapter would hide that.
   it("puts both sides first, under «Widerspruch klären»", async () => {
     render(<App adapter={await humanAdapter()} initialLocale="de-CH" />);
-    fireEvent.click(
-      await screen.findByRole(
-        "button",
-        { name: /^Zur Prüfung/ },
-        { timeout: 15_000 },
-      ),
-    );
+    fireEvent.click(await screen.findByRole("button", { name: /^Zur Prüfung/ }, { timeout: 15_000 }));
     fireEvent.keyDown(searchBox(), { key: "Enter" });
-    const marked = await screen.findAllByText(
-      "Widerspruch klären",
-      {},
-      { timeout: 10_000 },
-    );
+    const marked = await screen.findAllByText("Widerspruch klären", {}, { timeout: 10_000 });
     expect(marked).toHaveLength(2);
     // The list is grouped by note and the notes ordered by their most urgent
     // row: the two notes that hold the sides come first.
@@ -370,10 +319,7 @@ describe("the demo's open contradiction, in the review list against the real ser
         .filter((r) => r.textContent?.includes("Widerspruch klären"))
         .map((r) => r.querySelector("h4")?.textContent),
     );
-    expect(first.sort()).toEqual([
-      "Fluchtweglänge im 2. UG",
-      "Länge der Fluchtwege",
-    ]);
+    expect(first.sort()).toEqual(["Fluchtweglänge im 2. UG", "Länge der Fluchtwege"]);
   }, 30_000);
 });
 
@@ -383,19 +329,9 @@ describe("the quarantined note, reached from «Alle Notizen» instead of the qua
   // «Quarantäne».
   it("is marked in the search, and decided on in the note as in the quarantine list", async () => {
     render(<App adapter={await humanAdapter()} initialLocale="de-CH" />);
-    fireEvent.click(
-      await screen.findByRole(
-        "button",
-        { name: /^Alle Notizen/ },
-        { timeout: 15_000 },
-      ),
-    );
+    fireEvent.click(await screen.findByRole("button", { name: /^Alle Notizen/ }, { timeout: 15_000 }));
     fireEvent.change(searchBox(), { target: { value: "Kundenportal" } });
-    await screen.findByText(
-      /Quarantäne · in keinem Index/,
-      {},
-      { timeout: 10_000 },
-    );
+    await screen.findByText(/Quarantäne · in keinem Index/, {}, { timeout: 10_000 });
     await openOnlyPanelHit();
 
     // The note page: the banner, the text as plain text, the three exits.
@@ -406,13 +342,9 @@ describe("the quarantined note, reached from «Alle Notizen» instead of the qua
         timeout: 10_000,
       },
     );
-    expect(screen.getByTestId("quarantine-body").textContent).toContain(
-      "ohne Rauchversuch",
-    );
+    expect(screen.getByTestId("quarantine-body").textContent).toContain("ohne Rauchversuch");
     expect(screen.getByRole("button", { name: "Freigeben" })).toBeTruthy();
-    expect(
-      screen.getByRole("button", { name: "Freigeben und bestätigen" }),
-    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Freigeben und bestätigen" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Bestätigen" })).toBeNull();
     // «Wohin?»: freeing moves nothing.
     expect(screen.getByText(/bleibt in inbox/)).toBeTruthy();
@@ -449,13 +381,7 @@ describe("file defaults («Vorgaben…»), in the editor against the real server
     });
     expect(set.isError).toBeFalsy();
     render(<App adapter={a} initialLocale="de-CH" />);
-    fireEvent.click(
-      await screen.findByRole(
-        "button",
-        { name: /^Alle Notizen/ },
-        { timeout: 15_000 },
-      ),
-    );
+    fireEvent.click(await screen.findByRole("button", { name: /^Alle Notizen/ }, { timeout: 15_000 }));
     fireEvent.change(searchBox(), { target: { value: "80 Plätzen" } });
     await openOnlyPanelHit();
     await waitFor(() => expect(window.location.hash).toContain("sec-62ede7"), {
@@ -463,8 +389,7 @@ describe("file defaults («Vorgaben…»), in the editor against the real server
     });
     await screen.findByRole("button", { name: "Datei…" }, { timeout: 10_000 });
   }
-  const field = (label: string) =>
-    screen.getByLabelText(label) as HTMLInputElement;
+  const field = (label: string) => screen.getByLabelText(label) as HTMLInputElement;
   // A modal window: it is there one render after the click.
   const opened = async (): Promise<void> => {
     fireEvent.click(await screen.findByRole("button", { name: "Datei…" }));
@@ -485,13 +410,9 @@ describe("file defaults («Vorgaben…»), in the editor against the real server
     fireEvent.change(field("Prüfintervall"), { target: { value: "6m" } });
     fireEvent.click(screen.getByRole("button", { name: "Speichern" }));
     const file = () => readFileSync(join(root, INTERN), "utf8");
-    await waitFor(
-      () =>
-        expect(file()).toContain(
-          "defaults: { owner: team-reisen, review_interval: 6M }",
-        ),
-      { timeout: 10_000 },
-    );
+    await waitFor(() => expect(file()).toContain("defaults: { owner: team-reisen, review_interval: 6M }"), {
+      timeout: 10_000,
+    });
     // Opened again, the window shows what the file now holds; it is asked
     // until the reload has brought the new values.
     // The window closes when the server answers, and the file is on disk
@@ -503,11 +424,8 @@ describe("file defaults («Vorgaben…»), in the editor against the real server
     await waitFor(
       async () => {
         if (!screen.queryByLabelText("Zuständig")) await opened();
-        const ok =
-          field("Zuständig").value === "team-reisen" &&
-          field("Prüfintervall").value === "6M";
-        if (!ok)
-          fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
+        const ok = field("Zuständig").value === "team-reisen" && field("Prüfintervall").value === "6M";
+        if (!ok) fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
         expect(ok).toBe(true);
       },
       { timeout: 10_000 },
@@ -524,7 +442,7 @@ describe("edges while reading and removing an incoming one, against the real ser
   async function openLangeStrecken(): Promise<void> {
     // Incoming edges come from the index (the far end stores nothing): build
     // it, offline.
-    process.env["TAFLUX_EMBEDDER"] = "hashing";
+    process.env.TAFLUX_EMBEDDER = "hashing";
     const a = await humanAdapter();
     // An exception arises only from resolving a contradiction (ADR 0018).
     const open = await a.callTool("set_relation", {
@@ -546,13 +464,7 @@ describe("edges while reading and removing an incoming one, against the real ser
     const built = await a.callTool("rebuild_index", {});
     expect(built.isError).toBeFalsy();
     render(<App adapter={a} initialLocale="de-CH" />);
-    fireEvent.click(
-      await screen.findByRole(
-        "button",
-        { name: /^Alle Notizen/ },
-        { timeout: 15_000 },
-      ),
-    );
+    fireEvent.click(await screen.findByRole("button", { name: /^Alle Notizen/ }, { timeout: 15_000 }));
     fireEvent.change(searchBox(), {
       target: { value: "Länge der Fluchtwege" },
     });
@@ -575,16 +487,13 @@ describe("edges while reading and removing an incoming one, against the real ser
       // ADR 0044: each end by its vocabulary name, the other section's title
       // in quotes, not «← widerspricht Fluchtweglänge …» or «← ausnahme von
       // Stand», which are not understood.
-      expect(line.textContent).toContain(
-        "widerspricht «Fluchtweglänge im 2. UG»",
-      );
+      expect(line.textContent).toContain("widerspricht «Fluchtweglänge im 2. UG»");
       expect(line.textContent).toContain("gilt mit Ausnahme von «Stand»");
       expect(line.textContent).not.toContain("←");
     });
     // «Details ▸» names them the same way: it read «← ausnahme von» there
     // while the line above was right.
-    const here = (sel: string) =>
-      document.querySelectorAll<HTMLElement>(`#sec-card-${LANGE} ${sel}`);
+    const here = (sel: string) => document.querySelectorAll<HTMLElement>(`#sec-card-${LANGE} ${sel}`);
     // The page settles which sections are open review blocks after the
     // note's context arrives; a click before that is undone. Click until
     // «Details» stays open.
@@ -596,49 +505,40 @@ describe("edges while reading and removing an incoming one, against the real ser
       expect(here(".rcontext").length).toBe(1);
     });
     await waitFor(() => {
-      const labels = [...here(".rcontext .relrow .k")].map((k) =>
-        (k.textContent ?? "").trim(),
-      );
+      const labels = [...here(".rcontext .relrow .k")].map((k) => (k.textContent ?? "").trim());
       const said = JSON.stringify(labels);
       expect(labels, said).toContain("widerspricht");
       expect(labels, said).toContain("gilt mit Ausnahme von");
-      expect(labels.some((k) => k.includes("←")), said).toBe(false);
+      expect(
+        labels.some((k) => k.includes("←")),
+        said,
+      ).toBe(false);
     });
   }, 30_000);
 
   it("removes an incoming edge at its owner, after asking", async () => {
     await openLangeStrecken();
     fireEvent.click(
-      within(
-        document.querySelector<HTMLElement>(`#sec-card-${LANGE}`)!,
-      ).getByRole("button", { name: "Diesen Abschnitt in Arbeit nehmen" }),
+      within(document.querySelector<HTMLElement>(`#sec-card-${LANGE}`)!).getByRole("button", {
+        name: "Diesen Abschnitt in Arbeit nehmen",
+      }),
     );
     // In work the section is drawn anew: look it up again.
-    await waitFor(() =>
-      expect(document.querySelector(`#sec-card-${LANGE}.focus`)).not.toBeNull(),
-    );
+    await waitFor(() => expect(document.querySelector(`#sec-card-${LANGE}.focus`)).not.toBeNull());
     const card = document.querySelector<HTMLElement>(`#sec-card-${LANGE}`)!;
-    fireEvent.click(
-      await within(card).findByRole("button", { name: /Zusammenhang/ }),
-    );
+    fireEvent.click(await within(card).findByRole("button", { name: /Zusammenhang/ }));
     const rowOf = (): HTMLElement | undefined =>
-      [
-        ...document.querySelectorAll<HTMLElement>(
-          `#sec-card-${LANGE} .relrow-wrap`,
-        ),
-      ].find((w) => w.textContent?.includes("Fluchtweglänge im 2. UG"));
+      [...document.querySelectorAll<HTMLElement>(`#sec-card-${LANGE} .relrow-wrap`)].find((w) =>
+        w.textContent?.includes("Fluchtweglänge im 2. UG"),
+      );
     await waitFor(() => expect(rowOf()).toBeDefined(), { timeout: 10_000 });
     const row = rowOf()!;
     fireEvent.click(within(row).getByRole("button", { name: "Entfernen…" }));
     await within(card).findByText(/gehört zu «Fluchtweglänge im 2. UG»/);
     fireEvent.click(
-      within(document.querySelector(".rel-ask") as HTMLElement).getByRole(
-        "button",
-        { name: "Entfernen" },
-      ),
+      within(document.querySelector(".rel-ask") as HTMLElement).getByRole("button", { name: "Entfernen" }),
     );
-    const intern = () =>
-      readFileSync(join(root, "projekte/projekt-b/fluchtwege.md"), "utf8");
+    const intern = () => readFileSync(join(root, "projekte/projekt-b/fluchtwege.md"), "utf8");
     await waitFor(() => expect(intern()).not.toContain("widerspricht"), {
       timeout: 10_000,
     });
@@ -653,13 +553,7 @@ describe("reviewing while reading, against the real server", () => {
 
   it("one click in the review block confirms; the header holds the person's `verified` entry", async () => {
     render(<App adapter={await humanAdapter()} initialLocale="de-CH" />);
-    fireEvent.click(
-      await screen.findByRole(
-        "button",
-        { name: /^Alle Notizen/ },
-        { timeout: 15_000 },
-      ),
-    );
+    fireEvent.click(await screen.findByRole("button", { name: /^Alle Notizen/ }, { timeout: 15_000 }));
     fireEvent.change(searchBox(), {
       target: { value: "Brandabschnitte planen" },
     });
@@ -667,8 +561,7 @@ describe("reviewing while reading, against the real server", () => {
     await waitFor(() => expect(window.location.hash).toContain(SORGFALT), {
       timeout: 10_000,
     });
-    const card = (): HTMLElement =>
-      document.querySelector<HTMLElement>(`#sec-card-${SORGFALT}`)!;
+    const card = (): HTMLElement => document.querySelector<HTMLElement>(`#sec-card-${SORGFALT}`)!;
     // Open as a review block, read, not in work.
     await waitFor(() => expect(card().className).toContain("rblock"), {
       timeout: 10_000,
@@ -694,11 +587,7 @@ describe("reviewing while reading, against the real server", () => {
     // load (the full run) that took longer than the one second
     // this waited by default, so the mark came after the test had looked.
     // The mark stays four seconds once shown.
-    await waitFor(
-      () =>
-        expect(card().querySelector(".rdone")?.textContent).toBe("bestätigt ✓"),
-      { timeout: 10_000 },
-    );
+    await waitFor(() => expect(card().querySelector(".rdone")?.textContent).toBe("bestätigt ✓"), { timeout: 10_000 });
   }, 30_000);
 });
 
@@ -713,13 +602,7 @@ describe("a move between two bundles everyone reads, against the real server (AD
 
   it("goes through; brandschutz's reference follows", async () => {
     render(<App adapter={await humanAdapter()} initialLocale="de-CH" />);
-    fireEvent.click(
-      await screen.findByRole(
-        "button",
-        { name: /^Alle Notizen/ },
-        { timeout: 15_000 },
-      ),
-    );
+    fireEvent.click(await screen.findByRole("button", { name: /^Alle Notizen/ }, { timeout: 15_000 }));
     fireEvent.change(searchBox(), {
       target: { value: "nächsten sicheren Ausgang" },
     });
@@ -727,12 +610,8 @@ describe("a move between two bundles everyone reads, against the real server (AD
     await waitFor(() => expect(window.location.hash).toContain(GRUNDSATZ), {
       timeout: 10_000,
     });
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Verschieben…" }),
-    );
-    await userEvent
-      .setup()
-      .type(await screen.findByLabelText("Zielordner"), "grundlagen");
+    fireEvent.click(await screen.findByRole("button", { name: "Verschieben…" }));
+    await setupUser().type(await screen.findByLabelText("Zielordner"), "grundlagen");
     fireEvent.click(screen.getByRole("button", { name: "Verschieben" }));
     await waitFor(() => expect(existsSync(join(root, MOVED))).toBe(true), {
       timeout: 15_000,
@@ -741,10 +620,7 @@ describe("a move between two bundles everyone reads, against the real server (AD
     // after (operations/inbox.ts); read right after the moved note appears,
     // it could be too early.
     await waitFor(
-      () =>
-        expect(
-          readFileSync(join(root, "brandschutz/fluchtwege.md"), "utf8"),
-        ).toContain(`bnd_1c0001:${GRUNDSATZ}`),
+      () => expect(readFileSync(join(root, "brandschutz/fluchtwege.md"), "utf8")).toContain(`bnd_1c0001:${GRUNDSATZ}`),
       { timeout: 15_000 },
     );
     expect(existsSync(join(root, REISEN))).toBe(false);
@@ -761,32 +637,16 @@ describe("superseding into a narrower reader circle, in the demo", () => {
 
   it("offers the placeholder, and after «Ablösen» nothing of the text stays in brandschutz", async () => {
     render(<App adapter={await humanAdapter()} initialLocale="de-CH" />);
-    fireEvent.click(
-      await screen.findByRole(
-        "button",
-        { name: /^Alle Notizen/ },
-        { timeout: 15_000 },
-      ),
-    );
+    fireEvent.click(await screen.findByRole("button", { name: /^Alle Notizen/ }, { timeout: 15_000 }));
     fireEvent.change(searchBox(), {
       target: { value: "Zuluftöffnungen" },
     });
     await openOnlyPanelHit();
-    await screen.findByRole(
-      "button",
-      { name: "Verschieben…" },
-      { timeout: 10_000 },
-    );
+    await screen.findByRole("button", { name: "Verschieben…" }, { timeout: 10_000 });
     fireEvent.click(screen.getByRole("button", { name: "Verschieben…" }));
-    await userEvent
-      .setup()
-      .type(await screen.findByLabelText("Zielordner"), "personal");
+    await setupUser().type(await screen.findByLabelText("Zielordner"), "personal");
     fireEvent.click(screen.getByRole("button", { name: "Verschieben" }));
-    const box = await screen.findByRole(
-      "group",
-      { name: "Stattdessen ablösen" },
-      { timeout: 10_000 },
-    );
+    const box = await screen.findByRole("group", { name: "Stattdessen ablösen" }, { timeout: 10_000 });
     await within(box).findByText(/Platzhalter ohne Inhalt/);
     expect(box.textContent).toContain("Im git-Verlauf bleibt der alte Text");
     // The reason (ADR 0017): the readers could not follow. The text also
@@ -801,9 +661,7 @@ describe("superseding into a narrower reader circle, in the demo", () => {
     await waitFor(
       () => {
         expect(existsSync(join(root, "personal/entrauchung.md"))).toBe(true);
-        expect(readFileSync(join(root, EINSATZ), "utf8")).toContain(
-          "In geschützten Bereich verlegt",
-        );
+        expect(readFileSync(join(root, EINSATZ), "utf8")).toContain("In geschützten Bereich verlegt");
       },
       { timeout: 15_000 },
     );
@@ -816,32 +674,16 @@ describe("superseding into a narrower reader circle, in the demo", () => {
   // through the regular path, and the page follows.
   it("«Ablösen und bestätigen»: the copy confirmed by the person; the page follows", async () => {
     render(<App adapter={await humanAdapter()} initialLocale="de-CH" />);
-    fireEvent.click(
-      await screen.findByRole(
-        "button",
-        { name: /^Alle Notizen/ },
-        { timeout: 15_000 },
-      ),
-    );
+    fireEvent.click(await screen.findByRole("button", { name: /^Alle Notizen/ }, { timeout: 15_000 }));
     fireEvent.change(searchBox(), {
       target: { value: "Zuluftöffnungen" },
     });
     await openOnlyPanelHit();
-    await screen.findByRole(
-      "button",
-      { name: "Verschieben…" },
-      { timeout: 10_000 },
-    );
+    await screen.findByRole("button", { name: "Verschieben…" }, { timeout: 10_000 });
     fireEvent.click(screen.getByRole("button", { name: "Verschieben…" }));
-    await userEvent
-      .setup()
-      .type(await screen.findByLabelText("Zielordner"), "personal");
+    await setupUser().type(await screen.findByLabelText("Zielordner"), "personal");
     fireEvent.click(screen.getByRole("button", { name: "Verschieben" }));
-    const box = await screen.findByRole(
-      "group",
-      { name: "Stattdessen ablösen" },
-      { timeout: 10_000 },
-    );
+    const box = await screen.findByRole("group", { name: "Stattdessen ablösen" }, { timeout: 10_000 });
     fireEvent.click(
       await within(box).findByRole("button", {
         name: "Ablösen und bestätigen",
@@ -851,20 +693,8 @@ describe("superseding into a narrower reader circle, in the demo", () => {
     await waitFor(() => expect(existsSync(join(root, COPY))).toBe(true), {
       timeout: 15_000,
     });
-    await waitFor(
-      () =>
-        expect(readFileSync(join(root, COPY), "utf8")).toMatch(
-          /by: human:demo/,
-        ),
-      { timeout: 15_000 },
-    );
-    await waitFor(
-      () =>
-        expect(document.querySelector(".note-file")?.textContent).toContain(
-          COPY,
-        ),
-      { timeout: 15_000 },
-    );
+    await waitFor(() => expect(readFileSync(join(root, COPY), "utf8")).toMatch(/by: human:demo/), { timeout: 15_000 });
+    await waitFor(() => expect(document.querySelector(".note-file")?.textContent).toContain(COPY), { timeout: 15_000 });
   }, 40_000);
 });
 
@@ -878,28 +708,21 @@ describe("creating a bundle in the settings, against the real server", () => {
       <I18nProvider locale="de-CH">
         <BundleTree
           adapter={adapter}
-          activeFile={null}
           onOpen={() => {}}
-          onFileInbox={() => {}}
           onMutated={() => {}}
           onToast={(m) => toasts.push(m)}
           reloadKey={0}
         />
       </I18nProvider>,
     );
-    // At the top level: «+ Ordner» beside a bundle makes a folder inside
-    // it, where a bundle is refused (bundles do not nest).
-    const add = await screen.findByRole(
-      "button",
-      { name: "+ Neues Bundle oder Ordner (oberste Ebene)" },
-      { timeout: 10_000 },
-    );
+    // At the top level: a bundle inside a bundle is refused (bundles do
+    // not nest).
+    const add = await screen.findByRole("button", { name: "+ Neues Bundle" }, { timeout: 10_000 });
     await waitFor(() => expect(add).toHaveProperty("disabled", false));
     fireEvent.click(add);
     fireEvent.change(screen.getByLabelText("Ordnername"), {
       target: { value: "wissen-neu" },
     });
-    fireEvent.click(screen.getByRole("radio", { name: "Bundle" }));
     fireEvent.change(screen.getByLabelText("Lesergruppen"), {
       target: { value: "administration" },
     });

@@ -1,21 +1,20 @@
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Person } from "@taflux/knowledge-store";
-
-import { connectAs, copyKgiRepo, KGI_ALL } from "./helpers.js";
-import { BundleFileSystem } from "../src/fs-adapter.js";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { loadBundleMap } from "../src/bundle-registry.js";
+import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
 import { CatalogDirectory } from "../src/directory.js";
+import { BundleFileSystem } from "../src/fs-adapter.js";
 import { SystemGit } from "../src/git-adapter.js";
 import { testIndexHarness } from "../src/indexer/test-harness.js";
 import { listEdgeProposalsOp } from "../src/operations/edge-proposals.js";
-import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
+import { connectAs, copyKgiRepo, KGI_ALL } from "./helpers.js";
 
 /**
  * The open edges a person may decide, and deciding them
- * (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0, C5 and
+ * (docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0, C5 and
  * `settle_relation`).
  *
  * A person who may confirm but not change is not refused, and nobody sends
@@ -115,13 +114,13 @@ async function note(bundle: string, name: string, title: string): Promise<{ file
       classification: "internal",
     }),
   );
-  const filed = okOf(await call("human", KGI_ALL, "file_note", { from: made["file"], to: bundle }));
-  return { file: filed["to"] as string, id: made["section_id"] as string };
+  const filed = okOf(await call("human", KGI_ALL, "file_note", { from: made.file, to: bundle }));
+  return { file: filed.to as string, id: made.section_id as string };
 }
 
 async function list(person: Person, args: Record<string, unknown> = {}): Promise<{ items: Item[]; total: number }> {
   const r = okOf(await call("human", person, "list_edge_proposals", args));
-  return { items: r["items"] as Item[], total: r["total"] as number };
+  return { items: r.items as Item[], total: r.total as number };
 }
 
 /**
@@ -146,7 +145,7 @@ async function edgeState(file: string, to: string): Promise<string | undefined> 
 
 async function trustOf(person: Person, x: { file: string; id: string }): Promise<string> {
   const r = okOf(await call("human", person, "read_section", { file: x.file, section_id: x.id }));
-  return (r["derived"] as { trust: string }).trust;
+  return (r.derived as { trust: string }).trust;
 }
 
 beforeAll(async () => {
@@ -222,9 +221,7 @@ describe("list_edge_proposals shows the open edges a person may decide, and no o
   it("names to Martin the two edges in brandschutz he sees whole, and nothing of Projekt B", async () => {
     const r = await call("human", martin, "list_edge_proposals", {});
     const { items, total } = okOf(r) as { items: Item[]; total: number };
-    expect(pairs(items)).toEqual(
-      [`${T.id}→${U.id}:proposed`, `${U.id}→${T.id}:removed`].sort(),
-    );
+    expect(pairs(items)).toEqual([`${T.id}→${U.id}:proposed`, `${U.id}→${T.id}:removed`].sort());
     expect(total).toBe(base.martin + 2);
     const p1 = items.find((i) => i.target_section_id === U.id)!;
     expect(p1).toMatchObject({
@@ -246,11 +243,7 @@ describe("list_edge_proposals shows the open edges a person may decide, and no o
   it("names the three with a role or a removal wish to whoever may confirm in both bundles; none without a role (ADR 0048)", async () => {
     const all = await list(both);
     expect(pairs(all.items)).toEqual(
-      [
-        `${T.id}→${U.id}:proposed`,
-        `${T.id}→${S.id}:proposed`,
-        `${U.id}→${T.id}:removed`,
-      ].sort(),
+      [`${T.id}→${U.id}:proposed`, `${T.id}→${S.id}:proposed`, `${U.id}→${T.id}:removed`].sort(),
     );
     expect(all.total).toBe(base.both + 3);
     // P2 (S → T, «betrifft») is Sandra's to decide, but has no role: not

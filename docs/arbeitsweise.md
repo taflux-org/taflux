@@ -10,6 +10,19 @@ Architekturentscheide in `docs/adr/` (§11).
 Verweise auf diese Datei zeigen auf den Anker eines Abschnitts, nicht auf
 seine Nummer (§12). Die Nummern dürfen sich darum ändern.
 
+<a id="tfx-b7aaff8"></a>
+**Code-Stil.** Wie der Code aussieht, entscheidet Biome, nicht der Mensch
+und nicht der Agent ([ADR 0092](adr/0092-biome-formats-the-code-two-spaces-width-120-imports-sorted.md)):
+Biomes Voreinstellungen mit 2 Leerzeichen Einrückung und 120 Zeichen
+Breite, Imports sortiert. `pnpm lint` (`biome ci`) ist rot, sobald eine
+Datei nicht so formatiert ist. Darum formatierst du jede geänderte Datei in
+der Kopie, bevor du sie zurückschreibst (§3), und richtest nichts von Hand
+aus, was der Formatter wieder ändert. Kommentare bricht Biome nicht um: Du
+brichst sie selbst bei etwa 80 Zeichen um, auch wenn der Code 120 nutzt.
+Markdown formatiert Biome nicht: Dort liegen Wissen und Testdaten. Ein `biome-ignore` steht direkt vor der Zeile,
+für die es gilt, auch nach dem Formatieren; der Nutzer genehmigt jedes vor
+dem Commit ([Kommentare im Code](#tfx-4917fc7)).
+
 ---
 
 <a id="tfx-937a6aa"></a>
@@ -124,6 +137,12 @@ mehr, bis der Nutzer neu installiert.
   steuert die Datenbank, Rauthy und die Demo auf dem Mac des Nutzers.
 - **Zurückschreiben** heisst: nur die Dateien, die du geändert oder neu
   angelegt hast, an ihren Ort im Ordner des Nutzers kopieren.
+  - **Vorher formatieren** ([Code-Stil](#tfx-b7aaff8)): in der Kopie
+    `biome check --write <Dateien>` über die geänderten Dateien, danach
+    `biome ci` über die ganze Kopie, ohne Meldung. Biome läuft in der
+    Kopie als eigenes Programm für Linux, in der Fassung aus
+    `pnpm-lock.yaml`, gegen deren Prüfsumme geprüft; `pnpm` läuft dort
+    nicht (§4).
   - **Vorher** mit Checksums (Prüfsummen) belegen, dass der Nutzer diese
     Dateien seit deiner Kopie nicht geändert hat. Weicht eine ab: nichts
     schreiben, melden.
@@ -222,13 +241,19 @@ langsamer machen kann) und der Bau der grossen Demo (`test:demo`, nur bei
 
 **5. Ende eines Auftrags, in dieser Reihenfolge:**
 
-1. die geänderten Dateien in den Ordner des Nutzers zurückschreiben (§3);
-2. dem Nutzer den Befehl geben, kopierfertig in der Antwort:
+1. hat der Auftrag einen Entwurf unter `docs/entwurf/` gebaut, den Nutzer
+   fragen, ob der Entwurf in den Graveyard kommt (mit Empfehlung), und bei
+   Ja verschieben ([Entwurf in den Graveyard](#tfx-59db44f));
+2. die geänderten Dateien in den Ordner des Nutzers zurückschreiben (§3);
+3. dem Nutzer den Befehl geben, kopierfertig in der Antwort:
    `cd /Volumes/priv/taflux-public && bash scripts/pruefungen.sh` (Punkt 4);
-3. auf seine Ausgabe warten. Du vergleichst sie mit der Baseline. Bei einem
+   in derselben Antwort jedes neue oder geänderte `biome-ignore` zur
+   Genehmigung vorlegen ([Kommentare im Code](#tfx-4917fc7));
+4. auf seine Ausgabe warten. Du vergleichst sie mit der Baseline. Bei einem
    Fehler klärst du zuerst die Ursache und behebst sie;
-4. **erst wenn alle fünf grün sind und der Nutzer «OK» gibt**, die
-   Commit-Nachricht ausgeben. Vorher keine, auch keinen Entwurf.
+5. **erst wenn alle fünf grün sind, der Nutzer jedes neue oder geänderte
+   `biome-ignore` genehmigt hat und «OK» gibt**, die Commit-Nachricht
+   ausgeben. Vorher keine, auch keinen Entwurf.
 
 **6. Sonderfall: nur Dokumente geändert.** Ändern sich ausschliesslich
 Dateien unter `docs/`, laufen die fünf Prüfungen nicht. Du schreibst
@@ -338,7 +363,13 @@ durch.
   oder die Regel heute tut und warum, genügt; wer wissen will, wann und wie
   es vorher war, schaut in die git-Historie. Ausgenommen sind Daten, die
   Teil der Sache sind (Testdaten, Fristen, Fassungen fremder Software).
-  Die ADRs sind die Geschichte der Entscheide: Sie behalten Daten,
+  Sie stehen für sich: Sie sagen, was der Code tut und warum. Sie
+  dürfen auf einen ADR oder Entwurf verweisen, mit Anker; nur dort stehen
+  Daten und Verlauf ([Entscheide (ADR) und wohin Offenes
+  gehört](#tfx-b613b6e)). Wer was wann geändert hat, zeigt die Historie von
+  git (`git log`, `git blame`). Bestehende Kommentare mit Datum werden nicht
+  ohne Auftrag umgeschrieben. Die ADRs sind die Geschichte der Entscheide: 
+  Sie behalten Daten,
   verworfene Alternativen und «superseded by …». Wird ein Entscheid
   abgelöst, ergänzt du die Statuszeile des alten ADR, statt seinen Text
   umzuschreiben.
@@ -349,6 +380,17 @@ durch.
   Anker auf die Begründung (§12).
 - Kennzeichne fail-closed-Stellen (im Zweifel ablehnen) als solche und nenne,
   was abgelehnt wird.
+- **Jedes `biome-ignore` genehmigt der Nutzer vor dem Commit.** Ein
+  `biome-ignore` schaltet eine Prüfung von Biome an einer Stelle ab. Was
+  danach dort steht, prüft keine Maschine mehr; es bleibt nur der Grund im
+  Kommentar, und ob er stimmt, entscheidet ein Mensch. Darum legst du jedes
+  neue oder geänderte `biome-ignore` vor, mit Datei, Zeile, Regel und
+  Grund, so dass der Nutzer es ohne den Code verstehen kann. Stellen mit
+  demselben Grund stehen zusammen unter diesem Grund, jede mit Datei und
+  Zeile. Lehnt der Nutzer eines ab, baust du die Stelle um oder legst sie
+  erneut vor; ohne seine Genehmigung gibt es keine Commit-Nachricht (§4,
+  Punkt 5). Die Liste in der Kopie:
+  `git diff -U0 | grep -E '^(\+\+\+|\+.*biome-ignore)'`.
 
 <a id="tfx-4f13e81"></a>
 ## 7. Sicherheitskritische Stellen

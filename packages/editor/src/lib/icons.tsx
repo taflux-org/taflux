@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { JSX, ReactNode } from "react";
 
 /** Line icons from «Konzept 18». Decorative: every use has a text label or a title. */
 const PATHS: Record<string, ReactNode> = {
@@ -14,7 +14,33 @@ const PATHS: Record<string, ReactNode> = {
       <path d="M4.5 12c0-.6.1-1.1.2-1.6L3.1 9.2l1.8-3.1 1.9.7c.7-.6 1.6-1.1 2.5-1.4l.3-2h3.6l.3 2c.9.3 1.8.8 2.5 1.4l1.9-.7 1.8 3.1-1.6 1.2c.1.5.2 1 .2 1.6s-.1 1.1-.2 1.6l1.6 1.2-1.8 3.1-1.9-.7c-.7.6-1.6 1.1-2.5 1.4l-.3 2H9.6l-.3-2a7.6 7.6 0 0 1-2.5-1.4l-1.9.7-1.8-3.1 1.6-1.2c-.1-.5-.2-1-.2-1.6z" />
     </>
   ),
+  // ---- folder tree (docs/graveyard/entwurf/ordnerbaum.md#tfx-1e443ee) ----
+  // A folder inside a bundle.
   folder: <path d="M3 7h6l2 2h10v10H3z" />,
+  // A bundle: a package, so it does not read as one more folder; a bundle
+  // is the boundary of a reader circle, a folder is navigation only.
+  bundle: (
+    <>
+      <path d="M12 3.5 19.5 7.5v9L12 20.5 4.5 16.5v-9z" />
+      <path d="M4.5 7.5 12 11.5l7.5-4M12 11.5v9M8.2 5.5l7.5 4" />
+    </>
+  ),
+  // A folder outside every bundle: dashed, it holds bundles but no reader circle of its own.
+  folderNav: <path d="M3 7h6l2 2h10v10H3z" strokeDasharray="2.2 2.4" />,
+  // A note as a leaf of the tree.
+  note: (
+    <>
+      <path d="M6 3.5h8l4 4v13H6z" />
+      <path d="M14 3.5v4h4M9 12h6M9 15.5h6" />
+    </>
+  ),
+  // «All folders».
+  folders: (
+    <>
+      <path d="M3 9.5h5l2 2h8v8H3z" />
+      <path d="M6 9.5V6.5h5l2 2h8v8h-3" />
+    </>
+  ),
   chev: <path d="M9 6l6 6-6 6" />,
   chevDown: <path d="M6 9l6 6 6-6" />,
   chevUp: <path d="M6 15l6-6 6 6" />,
@@ -90,9 +116,7 @@ const PATHS: Record<string, ReactNode> = {
   listOrdered: (
     <path d="M10 7h10M10 12h10M10 17h10M4.2 5.3 5.3 4.8v4.2M4.2 9h2.2M4.2 12.3a1.1 1.1 0 1 1 2 .6L4.2 15h2.2M4.2 17h2.1l-1.1 1.3a1.1 1.1 0 1 1-1 1.5" />
   ),
-  listTask: (
-    <path d="M3.5 4.5h5v5h-5zM3.5 16.2l1.8 1.8L8.8 14.5M11.5 7h9M11.5 16.5h9" />
-  ),
+  listTask: <path d="M3.5 4.5h5v5h-5zM3.5 16.2l1.8 1.8L8.8 14.5M11.5 7h9M11.5 16.5h9" />,
   quote: <path d="M5 5v14M9 8h11M9 12h11M9 16h7" />,
   undo: <path d="M9 13.5 4.5 9 9 4.5M4.5 9H14a5.5 5.5 0 0 1 0 11h-3" />,
   redo: <path d="M15 13.5 19.5 9 15 4.5M19.5 9H10a5.5 5.5 0 0 0 0 11h3" />,

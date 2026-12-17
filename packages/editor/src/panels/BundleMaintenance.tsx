@@ -1,5 +1,5 @@
-import { useId, useState } from "react";
-import { errorText, type Adapter } from "../lib/adapter.js";
+import { type JSX, useId, useState } from "react";
+import { type Adapter, errorText } from "../lib/adapter.js";
 import { useI18n } from "../lib/i18n.js";
 import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
 
@@ -55,6 +55,7 @@ export function BundleMaintenance(props: {
   };
 
   return (
+    // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread.
     <div className="dialog bundle-maintenance" aria-labelledby={titleId} {...panel}>
       <div className="dialog-title" id={titleId}>
         {t("bm.title", { path: props.path || t("bt.root") })}
@@ -64,6 +65,7 @@ export function BundleMaintenance(props: {
       </p>
       <div className="dialog-actions">
         <button
+          type="button"
           className="btn-primary"
           disabled={busy}
           onClick={() => void run("check_bundle", () => null)}
@@ -71,6 +73,7 @@ export function BundleMaintenance(props: {
           {busy ? t("bm.busy") : t("bm.check")}
         </button>
         <button
+          type="button"
           className="btn"
           disabled={busy}
           title={t("bm.reindexTitle")}
@@ -79,18 +82,19 @@ export function BundleMaintenance(props: {
           {t("bm.reindex")}
         </button>
         <button
+          type="button"
           className="btn"
           disabled={busy}
           title={t("bm.reembedTitle")}
           onClick={() =>
             void run("recompute_vectors", (out) =>
-              t("bm.reembedded", { path: props.path, count: Number(out["computed"] ?? 0) }),
+              t("bm.reembedded", { path: props.path, count: Number(out.computed ?? 0) }),
             )
           }
         >
           {t("bm.reembed")}
         </button>
-        <button className="btn-tiny" data-safe="" disabled={busy} onClick={props.onClose}>
+        <button type="button" className="btn-tiny" data-safe="" disabled={busy} onClick={props.onClose}>
           {t("bm.close")}
         </button>
       </div>

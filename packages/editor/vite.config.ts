@@ -1,5 +1,5 @@
-import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { defineConfig } from "vite";
 
 /**
  * Where the editor's backend lives.
@@ -17,7 +17,7 @@ import react from "@vitejs/plugin-react";
  *
  *     TAFLUX_EDITOR_BACKEND=http://127.0.0.1:8849 pnpm dev
  */
-const backend = process.env["TAFLUX_EDITOR_BACKEND"] ?? "http://127.0.0.1:8848";
+const backend = process.env.TAFLUX_EDITOR_BACKEND ?? "http://127.0.0.1:8848";
 
 export default defineConfig({
   plugins: [react()],

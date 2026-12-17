@@ -1,18 +1,10 @@
-import { describe, it, expect, afterEach } from "vitest";
-import {
-  render,
-  screen,
-  fireEvent,
-  waitFor,
-  cleanup,
-  within,
-} from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 import { MoreMenu } from "../src/panels/MoreMenu.js";
 import { MoveNote } from "../src/panels/MoveNote.js";
-import { VocabularyPanel } from "../src/panels/VocabularyPanel.js";
 import { SettingsModal } from "../src/panels/SettingsModal.js";
-import { fakeAdapter } from "./helpers.js";
+import { VocabularyPanel } from "../src/panels/VocabularyPanel.js";
+import { fakeAdapter, setupUser } from "./helpers.js";
 
 afterEach(() => cleanup());
 
@@ -43,19 +35,13 @@ describe("the «…» menu", () => {
 
   it("works with the keyboard alone", async () => {
     const { ran, trigger } = menu();
-    const user = userEvent.setup();
+    const user = setupUser();
     trigger.focus();
     await user.keyboard("{Enter}");
     const list = await screen.findByRole("menu");
     // Ark moves focus into the menu a frame after it opens.
-    await waitFor(() =>
-      expect(list.contains(document.activeElement)).toBe(true),
-    );
-    await waitFor(() =>
-      expect(list.querySelector("[data-highlighted]")?.textContent).toBe(
-        "Rename",
-      ),
-    );
+    await waitFor(() => expect(list.contains(document.activeElement)).toBe(true));
+    await waitFor(() => expect(list.querySelector("[data-highlighted]")?.textContent).toBe("Rename"));
     await user.keyboard("{ArrowDown}");
     await user.keyboard("{Enter}");
     await waitFor(() => expect(ran).toEqual(["duplicate"]));
@@ -66,12 +52,10 @@ describe("the «…» menu", () => {
 
   it("Escape closes it and gives focus back to «…»", async () => {
     const { ran, trigger } = menu();
-    const user = userEvent.setup();
+    const user = setupUser();
     await user.click(trigger);
     const list = await screen.findByRole("menu");
-    await waitFor(() =>
-      expect(list.contains(document.activeElement)).toBe(true),
-    );
+    await waitFor(() => expect(list.contains(document.activeElement)).toBe(true));
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
     await waitFor(() => expect(document.activeElement).toBe(trigger));
@@ -80,12 +64,10 @@ describe("the «…» menu", () => {
 
   it("a click outside closes it without running anything", async () => {
     const { ran, trigger } = menu();
-    const user = userEvent.setup();
+    const user = setupUser();
     await user.click(trigger);
     const list = await screen.findByRole("menu");
-    await waitFor(() =>
-      expect(list.contains(document.activeElement)).toBe(true),
-    );
+    await waitFor(() => expect(list.contains(document.activeElement)).toBe(true));
     // Ark (zag interact-outside) installs its pointerdown listener only after
     // a frame *and* a further setTimeout(0) — later than focus moves into the
     // menu. A single click right after the focus check can land before the
@@ -103,7 +85,7 @@ describe("the «…» menu", () => {
     // Screen readers and scripts click without pointer events. Ark alone
     // would then act on the highlighted entry; the menu must not.
     const { ran, trigger } = menu();
-    const user = userEvent.setup();
+    const user = setupUser();
     trigger.focus();
     await user.keyboard("{Enter}"); // highlights «Rename»
     await screen.findByRole("menu");
@@ -128,44 +110,39 @@ describe("the move destination is a combobox", () => {
 
   function moveNote() {
     const made = fakeAdapter((name) =>
-      name === "list_bundles"
-        ? { structuredContent: TREE }
-        : { structuredContent: { to: "x" } },
+      name === "list_bundles" ? { structuredContent: TREE } : { structuredContent: { to: "x" } },
     );
-    render(
-      <MoveNote
-        adapter={made.adapter}
-        file="finanzamt.md"
-        onMoved={() => {}}
-        onToast={() => {}}
-      />,
-    );
+    render(<MoveNote adapter={made.adapter} file="finanzamt.md" onMoved={() => {}} onToast={() => {}} />);
     fireEvent.click(screen.getByText("Move…"));
     return made;
   }
 
-  it("shows where each destination leads, in every browser", async () => {
+  it("shows where each destination leads, in the tree and in the list of hits, in every browser", async () => {
     const { calls } = moveNote();
-    await waitFor(() =>
-      expect(calls.some((c) => c.name === "list_bundles")).toBe(true),
-    );
-    const user = userEvent.setup();
-    await user.click(screen.getByLabelText("Destination folder"));
+    await waitFor(() => expect(calls.some((c) => c.name === "list_bundles")).toBe(true));
+    // Nothing typed: the destinations as a tree (docs/graveyard/entwurf/ordnerbaum.md#tfx-104a988).
+    const tree = await screen.findByRole("tree", { name: "Folders" });
+    fireEvent.click(within(tree).getByRole("button", { name: "Open “bundles”" }));
+    const row = (await within(tree).findByText("acme")).closest(".ftv-row") as HTMLElement;
+    expect(row.textContent).toMatch(/team-a, team-b/);
+    // Typed: the hits as a list. «bundles» only holds «bundles/acme» in the
+    // tree; list_bundles does not name it, so it is no destination.
+    const user = setupUser();
+    await user.type(screen.getByLabelText("Destination folder"), "s");
     const list = await screen.findByRole("listbox");
-    const bundle = within(list).getByRole("option", { name: /bundles\/acme/ });
-    expect(bundle.textContent).toMatch(/team-a, team-b/);
-    expect(within(list).getAllByRole("option").length).toBe(3);
+    // Found by its text: the typed «s» is marked in its own element, and the
+    // name the test library works out from that reads «bundle s /acme».
+    const options = within(list).getAllByRole("option");
+    const bundle = options.find((o) => o.textContent?.includes("bundles/acme"));
+    expect(bundle?.textContent).toMatch(/team-a, team-b/);
+    expect(options.length).toBe(3);
   });
 
-  it("filters by what is typed, prefix first, and a pick fills the field", async () => {
+  it("filters by the folder search rule, and a pick fills the field", async () => {
     const { calls } = moveNote();
-    await waitFor(() =>
-      expect(calls.some((c) => c.name === "list_bundles")).toBe(true),
-    );
-    const user = userEvent.setup();
-    const field = screen.getByLabelText(
-      "Destination folder",
-    ) as HTMLInputElement;
+    await waitFor(() => expect(calls.some((c) => c.name === "list_bundles")).toBe(true));
+    const user = setupUser();
+    const field = screen.getByLabelText("Destination folder") as HTMLInputElement;
     await user.type(field, "2025");
     const list = await screen.findByRole("listbox");
     const options = within(list).getAllByRole("option");
@@ -177,11 +154,8 @@ describe("the move destination is a combobox", () => {
 
   it("a new folder is still just typed, without a curate step", async () => {
     const { calls } = moveNote();
-    const user = userEvent.setup();
-    await user.type(
-      await screen.findByLabelText("Destination folder"),
-      "neu/ordner",
-    );
+    const user = setupUser();
+    await user.type(await screen.findByLabelText("Destination folder"), "neu/ordner");
     expect(screen.queryByText(/not a curated/)).toBeNull();
     fireEvent.click(screen.getByText("Move"));
     await waitFor(() =>
@@ -205,17 +179,9 @@ describe("the merge target is a combobox of existing terms", () => {
 
   function vocab() {
     const made = fakeAdapter((name) =>
-      name === "list_vocabulary"
-        ? { structuredContent: VOCAB }
-        : { structuredContent: { preview: true, sites: [] } },
+      name === "list_vocabulary" ? { structuredContent: VOCAB } : { structuredContent: { preview: true, sites: [] } },
     );
-    render(
-      <VocabularyPanel
-        adapter={made.adapter}
-        onToast={() => {}}
-        onMutated={() => {}}
-      />,
-    );
+    render(<VocabularyPanel adapter={made.adapter} onToast={() => {}} onMutated={() => {}} />);
     return made;
   }
 
@@ -229,7 +195,7 @@ describe("the merge target is a combobox of existing terms", () => {
   it("offers only other terms of the same kind", async () => {
     vocab();
     const field = await openMerge("guideline");
-    const user = userEvent.setup();
+    const user = setupUser();
     await user.click(field);
     const list = await screen.findByRole("listbox");
     const names = within(list)
@@ -241,14 +207,10 @@ describe("the merge target is a combobox of existing terms", () => {
   it("an unknown target is flagged and cannot be previewed", async () => {
     const { calls } = vocab();
     const field = await openMerge("guideline");
-    const user = userEvent.setup();
+    const user = setupUser();
     await user.type(field, "nonsense");
-    expect(
-      screen.getByText('"nonsense" is not an existing term of this kind'),
-    ).toBeTruthy();
-    expect(
-      (screen.getByText("Show what changes") as HTMLButtonElement).disabled,
-    ).toBe(true);
+    expect(screen.getByText('"nonsense" is not an existing term of this kind')).toBeTruthy();
+    expect((screen.getByText("Show what changes") as HTMLButtonElement).disabled).toBe(true);
     await user.keyboard("{Escape}{Enter}");
     expect(calls.some((c) => c.name === "merge_vocabulary_terms")).toBe(false);
   });
@@ -256,14 +218,16 @@ describe("the merge target is a combobox of existing terms", () => {
   it("resolves case and synonyms like the server, and sends the term", async () => {
     const { calls } = vocab();
     const field = await openMerge("principle");
-    const user = userEvent.setup();
+    const user = setupUser();
     await user.type(field, "Richtlinie");
     expect(screen.queryByText(/is not an existing term/)).toBeNull();
     fireEvent.click(screen.getByText("Show what changes"));
     await waitFor(() =>
-      expect(
-        calls.find((c) => c.name === "merge_vocabulary_terms")?.args,
-      ).toMatchObject({ kind: "type", from: "principle", into: "guideline" }),
+      expect(calls.find((c) => c.name === "merge_vocabulary_terms")?.args).toMatchObject({
+        kind: "type",
+        from: "principle",
+        into: "guideline",
+      }),
     );
   });
 });
@@ -289,7 +253,6 @@ describe("the settings are a modal that stacks with what is inside", () => {
         initial="kinds"
         close={() => closed++}
         locale="en-US"
-        onFileInbox={() => {}}
         setLocale={() => {}}
         showCanonical={false}
         setShowCanonical={() => {}}
@@ -299,7 +262,7 @@ describe("the settings are a modal that stacks with what is inside", () => {
         reloadKey={0}
       />,
     );
-    const user = userEvent.setup();
+    const user = setupUser();
     await screen.findByText("guideline");
     const mergeButton = screen.getAllByText("merge into…")[0]!;
     mergeButton.focus();
@@ -310,7 +273,9 @@ describe("the settings are a modal that stacks with what is inside", () => {
     expect(field.getAttribute("aria-expanded")).toBe("true");
 
     await user.keyboard("{Escape}");
-    expect(field.getAttribute("aria-expanded")).toBe("false");
+    // The list closes after the key event, not within it, and setupUser
+    // waits for no timer after a key: wait for it here.
+    await waitFor(() => expect(field.getAttribute("aria-expanded")).toBe("false"));
     expect(closed).toBe(0);
 
     // Second Escape: the inline merge box (not the modal) closes, and

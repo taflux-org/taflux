@@ -1,5 +1,5 @@
-import { useId, useMemo, useState, type ReactNode, type Ref } from "react";
 import { Combobox, createListCollection } from "@ark-ui/react/combobox";
+import { type JSX, type KeyboardEvent, type ReactNode, type Ref, useId, useMemo, useState } from "react";
 import { Icon } from "../icons.js";
 
 /**
@@ -48,6 +48,21 @@ export interface TermComboboxProps<T> {
   /** Extra information per entry, e.g. where a folder lives. */
   renderItem?: (item: T) => ReactNode;
   /**
+   * How an entry's value is shown (an icon, the typed words marked); the
+   * value itself by default. Its text stays the value, for screen readers.
+   */
+  renderValue?: (item: T) => ReactNode;
+  /**
+   * Another rule for what the text finds, in its order, with how many were
+   * left out (the folder search rule, docs/graveyard/entwurf/ordnerbaum.md#tfx-6c6ead7).
+   * Pass a stable function: the list is built anew when it changes.
+   */
+  filter?: (items: readonly T[], text: string) => { items: T[]; more: number };
+  /** The line under the list when `filter` left entries out. */
+  moreText?: (count: number) => ReactNode;
+  /** A key in the field, after Ark's own handling. */
+  onInputKeyDown?: (e: KeyboardEvent<HTMLInputElement>) => void;
+  /**
    * Keeps the list closed, e.g. while a follow-up step below the field has
    * the person's attention; otherwise the open list would still catch Escape.
    */
@@ -77,9 +92,7 @@ export interface TermComboboxProps<T> {
  */
 const UNKNOWN_VALUE = "__term-combobox-unknown__";
 
-type Entry<T> =
-  | { kind: "item"; value: string; item: T }
-  | { kind: "unknown"; value: string; term: string };
+type Entry<T> = { kind: "item"; value: string; item: T } | { kind: "unknown"; value: string; term: string };
 
 /** The item whose term equals `text`, ignoring case and surrounding space. */
 export function findTerm<T>(
@@ -93,11 +106,7 @@ export function findTerm<T>(
 }
 
 /** Case-insensitive substring filter, prefix matches first, order kept otherwise. */
-export function filterTerms<T>(
-  items: readonly T[],
-  text: string,
-  itemToValue: (item: T) => string = String,
-): T[] {
+export function filterTerms<T>(items: readonly T[], text: string, itemToValue: (item: T) => string = String): T[] {
   const needle = text.trim().toLocaleLowerCase();
   if (needle === "") return [...items];
   const prefix: T[] = [];
@@ -119,21 +128,25 @@ export function TermCombobox<T>(props: TermComboboxProps<T>): JSX.Element {
 
   const term = props.value.trim();
   const showUnknown =
-    props.unknownLabel !== undefined &&
-    term !== "" &&
-    findTerm(props.items, term, toValue) === undefined;
+    props.unknownLabel !== undefined && term !== "" && findTerm(props.items, term, toValue) === undefined;
 
   const exact = findTerm(props.items, term, toValue) !== undefined;
   const filterText = props.dropdown && exact ? "" : props.value;
-  const entries = useMemo<Entry<T>[]>(() => {
-    const list: Entry<T>[] = filterTerms(props.items, filterText, toValue).map(
-      (item) => ({ kind: "item", value: toValue(item), item }),
-    );
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `toValue` is left out: callers pass inline functions, and the list would be rebuilt on every render.
+  const { entries, more } = useMemo(() => {
+    const found = props.filter
+      ? props.filter(props.items, filterText)
+      : { items: filterTerms(props.items, filterText, toValue), more: 0 };
+    const list: Entry<T>[] = found.items.map((item) => ({
+      kind: "item",
+      value: toValue(item),
+      item,
+    }));
     if (showUnknown) list.push({ kind: "unknown", value: UNKNOWN_VALUE, term });
-    return list;
+    return { entries: list, more: found.more };
     // `toValue` is left out on purpose: callers pass inline functions whose
     // meaning is stable but whose identity is not.
-  }, [props.items, filterText, showUnknown, term]);
+  }, [props.items, props.filter, filterText, showUnknown, term]);
 
   const collection = useMemo(
     () =>
@@ -197,13 +210,11 @@ export function TermCombobox<T>(props: TermComboboxProps<T>): JSX.Element {
               props.onEnter?.(props.value);
             }
             if (e.key === "Escape" && !open) props.onEscape?.();
+            props.onInputKeyDown?.(e);
           }}
         />
         {props.dropdown && (
-          <Combobox.Trigger
-            className="term-combobox-trigger"
-            aria-label={props.dropdownLabel}
-          >
+          <Combobox.Trigger className="term-combobox-trigger" aria-label={props.dropdownLabel}>
             <Icon name="chevDown" size={15} />
           </Combobox.Trigger>
         )}
@@ -212,16 +223,9 @@ export function TermCombobox<T>(props: TermComboboxProps<T>): JSX.Element {
         // Only the hint «nothing matches» in it: a note, not a choice, so it
         // lets clicks through to what it lies over (styles.css); in the move
         // window it would cover «Move».
-        className={
-          entries.length === 0
-            ? "term-combobox-positioner only-hint"
-            : "term-combobox-positioner"
-        }
+        className={entries.length === 0 ? "term-combobox-positioner only-hint" : "term-combobox-positioner"}
       >
-        <Combobox.Content
-          className="term-combobox-content"
-          aria-label={props.ariaLabel}
-        >
+        <Combobox.Content className="term-combobox-content" aria-label={props.ariaLabel}>
           {entries.length === 0 && props.emptyText !== undefined && (
             <div className="term-combobox-empty" data-part="empty">
               {props.emptyText}
@@ -231,25 +235,26 @@ export function TermCombobox<T>(props: TermComboboxProps<T>): JSX.Element {
             <Combobox.Item
               key={entry.value}
               item={entry}
-              className={
-                entry.kind === "unknown"
-                  ? "term-combobox-item term-combobox-unknown"
-                  : "term-combobox-item"
-              }
+              className={entry.kind === "unknown" ? "term-combobox-item term-combobox-unknown" : "term-combobox-item"}
               {...(entry.kind === "unknown" ? { "data-unknown": "" } : {})}
             >
               {entry.kind === "unknown" ? (
-                <Combobox.ItemText>
-                  {props.unknownLabel?.(entry.term)}
-                </Combobox.ItemText>
+                <Combobox.ItemText>{props.unknownLabel?.(entry.term)}</Combobox.ItemText>
               ) : (
                 <>
-                  <Combobox.ItemText>{entry.value}</Combobox.ItemText>
+                  <Combobox.ItemText>
+                    {props.renderValue ? props.renderValue(entry.item) : entry.value}
+                  </Combobox.ItemText>
                   {props.renderItem?.(entry.item)}
                 </>
               )}
             </Combobox.Item>
           ))}
+          {more > 0 && props.moreText && (
+            <div className="term-combobox-more" data-part="more">
+              {props.moreText(more)}
+            </div>
+          )}
         </Combobox.Content>
       </Combobox.Positioner>
     </Combobox.Root>

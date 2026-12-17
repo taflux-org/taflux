@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 /** GFM tables in the real editor: insert, edit, rows/columns, alignment. */
 
@@ -9,21 +9,12 @@ async function open(page: Page, body: string): Promise<void> {
 
 async function savedBody(page: Page): Promise<string> {
   await page.getByRole("button", { name: "Save section" }).click();
-  await expect
-    .poll(() => page.evaluate(() => window.__calls.length))
-    .toBeGreaterThan(0);
-  return page.evaluate(() => String(window.__calls.at(-1)!.args["body"]));
+  await expect.poll(() => page.evaluate(() => window.__calls.length)).toBeGreaterThan(0);
+  return page.evaluate(() => String(window.__calls.at(-1)!.args.body));
 }
 
-async function tableMenu(
-  page: Page,
-  item: string,
-  role: "menuitem" | "menuitemradio" = "menuitem",
-): Promise<void> {
-  await page
-    .getByRole("toolbar", { name: "Formatting" })
-    .getByRole("button", { name: "Table", exact: true })
-    .click();
+async function tableMenu(page: Page, item: string, role: "menuitem" | "menuitemradio" = "menuitem"): Promise<void> {
+  await page.getByRole("toolbar", { name: "Formatting" }).getByRole("button", { name: "Table", exact: true }).click();
   await page.getByRole(role, { name: item }).click();
   // Focus goes back into the text once the menu is gone.
   await expect(page.locator(".ProseMirror")).toBeFocused();
@@ -51,9 +42,7 @@ test("insert a table, fill it with Tab, save as GFM", async ({ page }) => {
   // (not `<br />`).
   expect(body).not.toContain("<br");
   expect(body).not.toMatch(/\| :-/);
-  expect(body).toMatch(
-    /^Vorher\.\n\n\| Stelle \| Wert \| Notiz \|\n\| -+ \| -+ \| -+ \|\n\| x +\| +\| +\|/m,
-  );
+  expect(body).toMatch(/^Vorher\.\n\n\| Stelle \| Wert \| Notiz \|\n\| -+ \| -+ \| -+ \|\n\| x +\| +\| +\|/m);
 });
 
 test("row and column operations, header stays first", async ({ page }) => {
@@ -62,22 +51,13 @@ test("row and column operations, header stays first", async ({ page }) => {
   await tableMenu(page, "Row below");
   await tableMenu(page, "Column right");
   await expect(page.locator(".ProseMirror tr")).toHaveCount(3);
-  await expect(
-    page.locator(".ProseMirror tr").first().locator("th"),
-  ).toHaveCount(3);
+  await expect(page.locator(".ProseMirror tr").first().locator("th")).toHaveCount(3);
 
   // In the header row, «row above» and «delete row» are not possible.
   await page.locator(".ProseMirror th").first().click();
-  await page
-    .getByRole("toolbar", { name: "Formatting" })
-    .getByRole("button", { name: "Table", exact: true })
-    .click();
-  await expect(
-    page.getByRole("menuitem", { name: "Row above" }),
-  ).toBeDisabled();
-  await expect(
-    page.getByRole("menuitem", { name: "Delete row" }),
-  ).toBeDisabled();
+  await page.getByRole("toolbar", { name: "Formatting" }).getByRole("button", { name: "Table", exact: true }).click();
+  await expect(page.getByRole("menuitem", { name: "Row above" })).toBeDisabled();
+  await expect(page.getByRole("menuitem", { name: "Delete row" })).toBeDisabled();
   await page.keyboard.press("Escape");
 });
 
@@ -92,13 +72,8 @@ test("alignment is per column and saved as :-: / -:", async ({ page }) => {
 
   // The menu shows the current alignment.
   await page.locator(".ProseMirror td").nth(1).click();
-  await page
-    .getByRole("toolbar", { name: "Formatting" })
-    .getByRole("button", { name: "Table", exact: true })
-    .click();
-  await expect(
-    page.getByRole("menuitemradio", { name: "Center column" }),
-  ).toHaveAttribute("aria-checked", "true");
+  await page.getByRole("toolbar", { name: "Formatting" }).getByRole("button", { name: "Table", exact: true }).click();
+  await expect(page.getByRole("menuitemradio", { name: "Center column" })).toHaveAttribute("aria-checked", "true");
 });
 
 test("delete a column and the whole table", async ({ page }) => {
@@ -112,22 +87,16 @@ test("delete a column and the whole table", async ({ page }) => {
   expect((await savedBody(page)).trim()).toBe("Text.");
 });
 
-test("the table button shows when the cursor is in a table", async ({
-  page,
-}) => {
+test("the table button shows when the cursor is in a table", async ({ page }) => {
   await open(page, "Text.\n\n| A |\n| - |\n| a |");
-  const btn = page
-    .getByRole("toolbar", { name: "Formatting" })
-    .getByRole("button", { name: "Table", exact: true });
+  const btn = page.getByRole("toolbar", { name: "Formatting" }).getByRole("button", { name: "Table", exact: true });
   await page.getByText("Text.").click();
   await expect(btn).toHaveAttribute("aria-pressed", "false");
   await page.locator(".ProseMirror td").first().click();
   await expect(btn).toHaveAttribute("aria-pressed", "true");
 });
 
-test("an empty paragraph is saved as nothing, not as <br />", async ({
-  page,
-}) => {
+test("an empty paragraph is saved as nothing, not as <br />", async ({ page }) => {
   await open(page, "eins\n\nzwei");
   await page.getByText("eins").click();
   await expect(page.locator(".ProseMirror")).toBeFocused();

@@ -1,14 +1,8 @@
 import { createHash } from "node:crypto";
-
+import type { EmbedderPort, EmbedKind } from "@taflux/knowledge-store";
 import pg from "pg";
 
-import type { EmbedderPort, EmbedKind } from "@taflux/knowledge-store";
-
-import {
-  EMBEDDING_PREP_VERSION,
-  revokeReaderSql,
-  revokeReaderSchemaSql,
-} from "./postgres-index.js";
+import { EMBEDDING_PREP_VERSION, revokeReaderSchemaSql, revokeReaderSql } from "./postgres-index.js";
 
 /**
  * A cache of section vectors in the most closed database (entwurf §6).
@@ -20,7 +14,7 @@ import {
  * their sections, never as a cache, so the same vector is not kept twice per
  * database.
  *
- * Why its own schema (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-96d76fc): the whole derived index (`public`, later `catalog`)
+ * Why its own schema (docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-96d76fc): the whole derived index (`public`, later `catalog`)
  * can then be thrown away with one `DROP SCHEMA … CASCADE` without losing
  * the vectors, which take hours to compute again without a GPU. `init` moves an old
  * `public.embeddings` over once.
@@ -46,17 +40,18 @@ export class CachingEmbedder implements EmbedderPort {
   private readonly ready: Promise<void>;
   private readonly pool: pg.Pool;
   private readonly ownsPool: boolean;
+  private readonly portion: number;
 
   constructor(
     private readonly inner: EmbedderPort,
     /** The most closed database: a connection string, or an open pool. */
     db: string | pg.Pool,
+    /** Tests only: texts per portion (EMBEDDING_CACHE_PORTION). */
+    opts: { portion?: number } = {},
   ) {
+    this.portion = opts.portion ?? EMBEDDING_CACHE_PORTION;
     this.ownsPool = typeof db === "string";
-    this.pool =
-      typeof db === "string"
-        ? new pg.Pool({ connectionString: db, max: 2 })
-        : db;
+    this.pool = typeof db === "string" ? new pg.Pool({ connectionString: db, max: 2 }) : db;
     // See PostgresVecIndex: a lost idle connection must not end the process.
     if (this.ownsPool) {
       this.pool.on("error", (err) => {
@@ -106,7 +101,8 @@ export class CachingEmbedder implements EmbedderPort {
   async embed(texts: string[], kind?: EmbedKind): Promise<number[][]> {
     if (kind === "query") return this.inner.embed(texts, kind);
     await this.ready;
-    const hashes = texts.map(inputHash);
+    const inputs = texts.map((text) => ({ text, hash: inputHash(text) }));
+    const hashes = inputs.map((input) => input.hash);
     const found = new Map<string, number[]>();
     if (hashes.length) {
       const res = await this.pool.query(
@@ -118,44 +114,64 @@ export class CachingEmbedder implements EmbedderPort {
         found.set(r.input_hash, parseVector(r.v));
       }
     }
-    const missing: number[] = [];
-    hashes.forEach((h, i) => {
-      if (!found.has(h)) missing.push(i);
-    });
+    const missing = inputs.filter((input) => !found.has(input.hash));
     if (missing.length) {
-      // Each distinct missing text once, even if it occurs several times.
-      const unique = [...new Set(missing.map((i) => hashes[i]!))];
-      const textOf = new Map(missing.map((i) => [hashes[i]!, texts[i]!]));
-      const vectors = await this.inner.embed(
-        unique.map((h) => textOf.get(h)!),
-        kind,
-      );
-      for (let j = 0; j < unique.length; j++) found.set(unique[j]!, vectors[j]!);
-      // In groups of EMBEDDING_CACHE_INSERT_BATCH, one statement each. One INSERT per
-      // vector would send 40 000 statements in the first pass over 10 000
-      // notes (40 000 sections), 5.8 s of its 41 s.
-      for (let j = 0; j < unique.length; j += EMBEDDING_CACHE_INSERT_BATCH) {
-        const part = unique.slice(j, j + EMBEDDING_CACHE_INSERT_BATCH);
-        await this.pool.query(
-          `INSERT INTO cache.embeddings (input_hash, model, prep_version, vector)
-           SELECT k.h, $1::text, $2::integer, k.v::halfvec
-             FROM unnest($3::text[], $4::text[]) AS k(h, v)
-           ON CONFLICT DO NOTHING`,
-          [
-            this.modelKey(),
-            EMBEDDING_PREP_VERSION,
-            part,
-            part.map((h) => `[${found.get(h)!.join(",")}]`),
-          ],
+      // Each distinct missing text once, even if it occurs several times:
+      // the map keeps one entry per hash.
+      const unique = [...new Map(missing.map((m) => [m.hash, m.text]))];
+      // In portions: each portion goes to the model, and its vectors go
+      // into the table before the next portion is asked for. A stopped
+      // pass loses at most one portion; the next pass finds the rest here,
+      // and the table's row count shows how far a pass is. In one call,
+      // every vector would stay in memory until the last one: some 10 000
+      // new sections with the real model on a Mac are an hour without a
+      // row written, all of it lost on a stop.
+      for (let p = 0; p < unique.length; p += this.portion) {
+        const part = unique.slice(p, p + this.portion);
+        const vectors = await this.inner.embed(
+          part.map(([, text]) => text),
+          kind,
         );
+        const rows = part.map(([hash], j): [string, number[]] => [
+          hash,
+          // biome-ignore lint/style/noNonNullAssertion: embed returns one vector per text, in the order of the texts.
+          vectors[j]!,
+        ]);
+        for (const [hash, vector] of rows) found.set(hash, vector);
+        await this.store(rows);
       }
     }
     this.lastStats = { asked: texts.length, computed: missing.length };
+    // biome-ignore lint/style/noNonNullAssertion: every hash is in `found`, read from the cache above or computed in the loop.
     return hashes.map((h) => found.get(h)!);
   }
 
   /** How many vectors the last call needed from the model; for tests and logs. */
   lastStats: { asked: number; computed: number } = { asked: 0, computed: 0 };
+
+  /**
+   * Writes the vectors with their hashes, in groups of
+   * EMBEDDING_CACHE_INSERT_BATCH, one statement each. One INSERT per vector
+   * would send 40 000 statements in the first pass over 10 000 notes
+   * (40 000 sections), 5.8 s of its 41 s.
+   */
+  private async store(rows: readonly (readonly [string, number[]])[]): Promise<void> {
+    for (let j = 0; j < rows.length; j += EMBEDDING_CACHE_INSERT_BATCH) {
+      const part = rows.slice(j, j + EMBEDDING_CACHE_INSERT_BATCH);
+      await this.pool.query(
+        `INSERT INTO cache.embeddings (input_hash, model, prep_version, vector)
+         SELECT k.h, $1::text, $2::integer, k.v::halfvec
+           FROM unnest($3::text[], $4::text[]) AS k(h, v)
+         ON CONFLICT DO NOTHING`,
+        [
+          this.modelKey(),
+          EMBEDDING_PREP_VERSION,
+          part.map(([hash]) => hash),
+          part.map(([, vector]) => `[${vector.join(",")}]`),
+        ],
+      );
+    }
+  }
 
   /**
    * «Vektoren neu berechnen» (entwurf §5): forgets every cached vector of
@@ -174,19 +190,16 @@ export class CachingEmbedder implements EmbedderPort {
   async forgetInputs(texts: readonly string[]): Promise<number> {
     await this.ready;
     if (texts.length === 0) return 0;
-    const res = await this.pool.query(
-      "DELETE FROM cache.embeddings WHERE model = $1 AND input_hash = ANY($2)",
-      [this.modelKey(), [...new Set(texts.map(inputHash))]],
-    );
+    const res = await this.pool.query("DELETE FROM cache.embeddings WHERE model = $1 AND input_hash = ANY($2)", [
+      this.modelKey(),
+      [...new Set(texts.map(inputHash))],
+    ]);
     return res.rowCount ?? 0;
   }
 
   async forgetModel(): Promise<number> {
     await this.ready;
-    const res = await this.pool.query(
-      "DELETE FROM cache.embeddings WHERE model = $1",
-      [this.modelKey()],
-    );
+    const res = await this.pool.query("DELETE FROM cache.embeddings WHERE model = $1", [this.modelKey()]);
     return res.rowCount ?? 0;
   }
 }
@@ -229,6 +242,13 @@ export async function ensureCacheSchema(pool: pg.Pool): Promise<void> {
  * 8 MB.
  */
 const EMBEDDING_CACHE_INSERT_BATCH = 200;
+
+/**
+ * Texts the cache gives the model before it writes their vectors: one
+ * INSERT each (EMBEDDING_CACHE_INSERT_BATCH). With the real model on a
+ * Mac some 70 s of work, the most a stopped pass loses.
+ */
+const EMBEDDING_CACHE_PORTION = 200;
 
 function inputHash(text: string): string {
   return createHash("sha256").update(text, "utf8").digest("hex");

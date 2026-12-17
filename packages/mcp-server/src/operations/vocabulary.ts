@@ -1,53 +1,85 @@
+import type { EmbedderPort, IndexPort } from "@taflux/knowledge-store";
 import {
-  parseDocument,
-  normalizeIds,
-  assertAllAddressed,
-  serializeDocument,
-  noteStateOf,
-  headerOf,
-  withHeader,
-  composeHeader,
-  nowIso,
-  upsertSectionState,
-  canonicalizeTerm,
-  termsOf,
-  proposeTerm,
-  addTermToVocabularyMarkdown,
-  removeTermFromVocabularyMarkdown,
-  setTermDescriptionInVocabularyMarkdown,
-  vocabularyEntry,
-  isDerivedRelation,
-  TafluxError,
-  isKnownTerm,
-  runCommitGate,
-  WriteRuleError,
-  type FileSystemPort,
-  type GitPort,
-  type GitAuthor,
-  type NoteState,
-  type ParsedDocument,
-  type Tier,
   type Actor,
-  type TermProposal,
-  type VocabularyKind,
+  addTermToVocabularyMarkdown,
+  assertAllAddressed,
   type Curation,
+  canonicalizeTerm,
+  composeHeader,
+  type FileSystemPort,
+  type GitAuthor,
+  type GitPort,
+  headerOf,
+  isDerivedRelation,
+  isKnownTerm,
+  type NoteState,
+  normalizeIds,
+  noteStateOf,
+  nowIso,
+  type ParsedDocument,
+  parseDocument,
+  proposeTerm,
   type RelationRole,
+  relationRole,
+  removeTermFromVocabularyMarkdown,
+  runCommitGate,
+  serializeDocument,
+  setTermDescriptionInVocabularyMarkdown,
+  setTermFieldInVocabularyMarkdown,
+  TafluxError,
+  type TermProposal,
+  type Tier,
+  termsOf,
+  upsertSectionState,
+  type VocabularyKind,
+  vocabularyEntry,
+  WriteRuleError,
+  withHeader,
 } from "@taflux/knowledge-store";
 import { generatedHumanActor } from "../attribution.js";
 import { loadBundleMap } from "../bundle-registry.js";
-import type { IndexPort, EmbedderPort } from "@taflux/knowledge-store";
+import { type Directory, filesToRead } from "../directory.js";
 import { isKnowledgeFile } from "./notes.js";
-import {
-  EMPTY_VOCABULARY,
-  SCHEMA_VOCAB_PATH,
-  loadVocabulary,
-} from "./write-path.js";
-import { filesToRead, type Directory } from "../directory.js";
+import { EMPTY_VOCABULARY, loadVocabulary, SCHEMA_VOCAB_PATH } from "./write-path.js";
 
 /**
  * Vocabulary operations: proposing, adding, listing, merging, renaming,
  * describing and removing curated terms. All changes are human-only.
  */
+
+/**
+ * ADR 0086: a relation term with a role is protected. The code finds the
+ * meaning of «contradiction», «exception» or «related» only through it;
+ * removed or merged away, nobody could resolve a contradiction as an
+ * exception any more, and nobody would learn it. Its own step before the
+ * write, so a test reaches it alone. Renaming stays allowed and takes the
+ * role along (renameVocabularyTermOp): the name is the company's.
+ */
+export function assertTermNotProtected(
+  vocab: Awaited<ReturnType<typeof loadVocabulary>>,
+  kind: VocabularyKind,
+  term: string,
+  how: "remove" | "merge",
+): void {
+  if (kind !== "relation") return;
+  // A synonym of a protected term is not the term: removing it is fine.
+  if (canonicalizeTerm(vocab, kind, term) !== term) return;
+  const role = relationRole(vocab, term);
+  if (role === undefined) return;
+  if (how === "remove") {
+    throw new WriteRuleError(
+      `"${term}" has the role "${role}": the code reads that meaning from it, ` +
+        `so it cannot be removed. Rename it if the company calls it differently.`,
+      { reason: "vocab_role_protected", params: { term, role } },
+    );
+  }
+  throw new WriteRuleError(
+    `"${term}" has the role "${role}" and cannot be merged into another term: ` +
+      `the role would be lost. Merge the other term into "${term}" instead, or ` +
+      `rename "${term}".`,
+    { reason: "vocab_role_protected_merge", params: { term, role } },
+  );
+}
 
 /** Key of a term in the usage counts. */
 function usageKey(kind: string, term: string): string {
@@ -126,17 +158,14 @@ export async function addVocabularyTermOp(
   const vocab = await loadVocabulary(fs);
   const existing = canonicalizeTerm(vocab, args.kind, args.term);
   if (existing && !args.synonym_of) {
-    throw new WriteRuleError(
-      `"${args.term}" already resolves to the curated ${args.kind} "${existing}"`,
-      {
-        reason: "term_resolves",
-        params: {
-          term: String(args.term),
-          kind: String(args.kind),
-          existing: String(existing),
-        },
+    throw new WriteRuleError(`"${args.term}" already resolves to the curated ${args.kind} "${existing}"`, {
+      reason: "term_resolves",
+      params: {
+        term: String(args.term),
+        kind: String(args.kind),
+        existing: String(existing),
       },
-    );
+    });
   }
 
   const current = (await fs.readFile(SCHEMA_VOCAB_PATH)) ?? EMPTY_VOCABULARY;
@@ -146,9 +175,7 @@ export async function addVocabularyTermOp(
     ...(args.synonym_of ? { synonymOf: args.synonym_of } : {}),
     ...(args.description ? { description: args.description } : {}),
     ...(args.default_tier ? { default_tier: args.default_tier } : {}),
-    ...(args.default_review_interval
-      ? { default_review_interval: args.default_review_interval }
-      : {}),
+    ...(args.default_review_interval ? { default_review_interval: args.default_review_interval } : {}),
     ...(args.curation_cap ? { curation_cap: args.curation_cap } : {}),
     ...(args.reverse ? { reverse: args.reverse } : {}),
   });
@@ -214,9 +241,7 @@ export async function listVocabularyOp(
         ...(entry?.description ? { description: entry.description } : {}),
         synonyms: entry?.synonyms ?? [],
         ...(entry?.default_tier ? { default_tier: entry.default_tier } : {}),
-        ...(entry?.default_review_interval
-          ? { default_review_interval: entry.default_review_interval }
-          : {}),
+        ...(entry?.default_review_interval ? { default_review_interval: entry.default_review_interval } : {}),
         ...(entry?.curation_cap ? { curation_cap: entry.curation_cap } : {}),
         ...(entry?.role ? { role: entry.role } : {}),
         ...(entry?.reverse ? { reverse: entry.reverse } : {}),
@@ -235,13 +260,8 @@ export async function listVocabularyOp(
  * counted here. Exact, so «remove only when unused» still holds; without
  * the directory, every file is read as before.
  */
-async function countVocabularyUsage(
-  fs: FileSystemPort,
-  directory?: Directory,
-): Promise<Map<string, number>> {
-  const fromDirectory = await directory?.termCounts?.((path) =>
-    countFileUsage(fs, path),
-  );
+async function countVocabularyUsage(fs: FileSystemPort, directory?: Directory): Promise<Map<string, number>> {
+  const fromDirectory = await directory?.termCounts?.((path) => countFileUsage(fs, path));
   if (fromDirectory) return fromDirectory;
   const counts = new Map<string, number>();
   for (const rel of await fs.listFiles(".")) {
@@ -254,10 +274,7 @@ async function countVocabularyUsage(
 }
 
 /** The usage counts of one file. */
-async function countFileUsage(
-  fs: FileSystemPort,
-  rel: string,
-): Promise<Map<string, number>> {
+async function countFileUsage(fs: FileSystemPort, rel: string): Promise<Map<string, number>> {
   const counts = new Map<string, number>();
   const bump = (kind: string, term: string): void => {
     const key = usageKey(kind, term);
@@ -267,9 +284,9 @@ async function countFileUsage(
     const md = await fs.readFile(rel);
     if (md === null) return counts;
     const doc = parseDocument(md);
-    const fileType = doc.frontmatter["type"];
+    const fileType = doc.frontmatter.type;
     if (typeof fileType === "string" && fileType.trim()) bump("type", fileType);
-    const tags = doc.frontmatter["tags"];
+    const tags = doc.frontmatter.tags;
     if (Array.isArray(tags)) {
       for (const t of tags) if (typeof t === "string") bump("tag", t);
     }
@@ -317,6 +334,29 @@ export async function mergeVocabularyTermsOp(
     confirm?: boolean;
   },
 ): Promise<MergeTermsResult> {
+  // Refused before the preview too: a preview of a merge that is never
+  // allowed would only mislead.
+  assertTermNotProtected(await loadVocabulary(fs), args.kind, args.from, "merge");
+  return mergeTerms(fs, git, author, index, actor, args);
+}
+
+/**
+ * The merge itself. Also the middle step of a rename, which carries the
+ * role to the new name itself and therefore may merge a protected term.
+ */
+async function mergeTerms(
+  fs: FileSystemPort,
+  git: GitPort,
+  author: GitAuthor,
+  _index: IndexPort | undefined,
+  actor: Actor,
+  args: {
+    kind: VocabularyKind;
+    from: string;
+    into: string;
+    confirm?: boolean;
+  },
+): Promise<MergeTermsResult> {
   if (actor !== "human") {
     throw new WriteRuleError(
       `merging vocabulary terms rewrites notes across the bundle and changes ` +
@@ -326,13 +366,10 @@ export async function mergeVocabularyTermsOp(
   }
   const vocab = await loadVocabulary(fs);
   if (!isKnownTerm(vocab, args.kind, args.into)) {
-    throw new WriteRuleError(
-      `"${args.into}" is not a curated ${args.kind}; merge into an existing term`,
-      {
-        reason: "merge_target_unknown",
-        params: { term: String(args.into), kind: String(args.kind) },
-      },
-    );
+    throw new WriteRuleError(`"${args.into}" is not a curated ${args.kind}; merge into an existing term`, {
+      reason: "merge_target_unknown",
+      params: { term: String(args.into), kind: String(args.kind) },
+    });
   }
   if (args.from === args.into) {
     throw new WriteRuleError(`a term cannot be merged into itself`, {
@@ -371,11 +408,7 @@ export async function mergeVocabularyTermsOp(
       sites.push({ file: rel, where: "file_tag" });
       nextDoc = withHeader(nextDoc, {
         ...headerOf(nextDoc),
-        tags: [
-          ...new Set(
-            (header.tags ?? []).map((t) => (t === args.from ? args.into : t)),
-          ),
-        ],
+        tags: [...new Set((header.tags ?? []).map((t) => (t === args.from ? args.into : t)))],
       });
     }
 
@@ -385,17 +418,13 @@ export async function mergeVocabularyTermsOp(
         sites.push({ file: rel, section_id: state.id, where: "section_type" });
         note = upsertSectionState(note, { ...state, type: args.into });
       }
-      if (
-        args.kind === "relation" &&
-        (state.edges ?? []).some((e) => e.type === args.from)
-      ) {
+      if (args.kind === "relation" && (state.edges ?? []).some((e) => e.type === args.from)) {
         sites.push({ file: rel, section_id: state.id, where: "relation" });
+        // biome-ignore lint/style/noNonNullAssertion: state is one of previous.sections, and upsertSectionState keeps every id in note.
         const current = note.sections.find((x) => x.id === state.id)!;
         note = upsertSectionState(note, {
           ...current,
-          edges: (current.edges ?? []).map((e) =>
-            e.type === args.from ? { ...e, type: args.into } : e,
-          ),
+          edges: (current.edges ?? []).map((e) => (e.type === args.from ? { ...e, type: args.into } : e)),
         });
       }
     }
@@ -450,8 +479,7 @@ export async function mergeVocabularyTermsOp(
   const commit = paths.length
     ? await git.commit(
         paths,
-        `taflux: merge ${args.kind} "${args.from}" into "${args.into}" ` +
-          `(${sites.length} site(s))`,
+        `taflux: merge ${args.kind} "${args.from}" into "${args.into}" ` + `(${sites.length} site(s))`,
         author,
       )
     : vocabWrite.commit;
@@ -485,23 +513,16 @@ export async function removeVocabularyTermOp(
   directory?: Directory,
 ): Promise<RemoveTermResult> {
   if (actor !== "human") {
-    throw new WriteRuleError(`the curated vocabulary is human-only`,
-      { reason: "vocab_human_only" },
-    );
+    throw new WriteRuleError(`the curated vocabulary is human-only`, { reason: "vocab_human_only" });
   }
+  assertTermNotProtected(await loadVocabulary(fs), args.kind, args.term, "remove");
   const usage = await countVocabularyUsage(fs, directory);
   const count = usage.get(usageKey(args.kind, args.term)) ?? 0;
   if (count > 0) {
     const sites = await findVocabularySites(fs, args.kind, args.term);
     return { kind: args.kind, term: args.term, sites };
   }
-  const commit = await deleteVocabularyTerm(
-    fs,
-    git,
-    author,
-    args.kind,
-    args.term,
-  );
+  const commit = await deleteVocabularyTerm(fs, git, author, args.kind, args.term);
   return { kind: args.kind, term: args.term, commit };
 }
 
@@ -512,33 +533,35 @@ async function deleteVocabularyTerm(
   author: GitAuthor,
   kind: VocabularyKind,
   term: string,
+  /** A rename: the role the removed term had, now on the new name. */
+  carry?: { term: string; role: RelationRole },
 ): Promise<string> {
   const current = await fs.readFile(SCHEMA_VOCAB_PATH);
   if (current === null) {
-    throw new TafluxError("not_found", `no ${SCHEMA_VOCAB_PATH} to edit`,
-      { reason: "vocab_file_missing", params: { file: SCHEMA_VOCAB_PATH } },
-    );
+    throw new TafluxError("not_found", `no ${SCHEMA_VOCAB_PATH} to edit`, {
+      reason: "vocab_file_missing",
+      params: { file: SCHEMA_VOCAB_PATH },
+    });
   }
-  const next = removeTermFromVocabularyMarkdown(current, kind, term);
-  if (next === current) {
+  const removed = removeTermFromVocabularyMarkdown(current, kind, term);
+  if (removed === current) {
     throw new WriteRuleError(`"${term}" is not a curated ${kind}`, {
       reason: "term_unknown",
       params: { term: String(term), kind: String(kind) },
     });
   }
+  const next = carry ? setTermFieldInVocabularyMarkdown(removed, kind, carry.term, "role", carry.role) : removed;
   await fs.writeFile(SCHEMA_VOCAB_PATH, next);
   return git.commit(
     [SCHEMA_VOCAB_PATH],
-    `taflux: remove ${kind} "${term}" from the vocabulary (unused)`,
+    carry
+      ? `taflux: rename ${kind} "${term}" to "${carry.term}" (role ${carry.role})`
+      : `taflux: remove ${kind} "${term}" from the vocabulary (unused)`,
     author,
   );
 }
 
-async function findVocabularySites(
-  fs: FileSystemPort,
-  kind: VocabularyKind,
-  term: string,
-): Promise<UsageSite[]> {
+async function findVocabularySites(fs: FileSystemPort, kind: VocabularyKind, term: string): Promise<UsageSite[]> {
   const sites: UsageSite[] = [];
   // Since Schritt 7: only the notes the directory lists for the term. The
   // directory leaves derived relations out (as the counts do): all files.
@@ -551,11 +574,11 @@ async function findVocabularySites(
     const md = await fs.readFile(rel);
     if (md === null) continue;
     const front = parseDocument(md).frontmatter;
-    if (kind === "type" && front["type"] === term) {
+    if (kind === "type" && front.type === term) {
       sites.push({ file: rel, where: "file_type" });
     }
     if (kind === "tag") {
-      const tags = front["tags"];
+      const tags = front.tags;
       if (Array.isArray(tags) && tags.includes(term)) {
         sites.push({ file: rel, where: "file_tag" });
       }
@@ -564,10 +587,7 @@ async function findVocabularySites(
       if (kind === "type" && state.type === term) {
         sites.push({ file: rel, section_id: state.id, where: "section_type" });
       }
-      if (
-        kind === "relation" &&
-        (state.edges ?? []).some((e) => e.type === term)
-      ) {
+      if (kind === "relation" && (state.edges ?? []).some((e) => e.type === term)) {
         sites.push({ file: rel, section_id: state.id, where: "relation" });
       }
     }
@@ -598,9 +618,7 @@ export async function renameVocabularyTermOp(
   args: { kind: VocabularyKind; from: string; to: string; confirm?: boolean },
 ): Promise<RenameTermResult> {
   if (actor !== "human") {
-    throw new WriteRuleError(`the curated vocabulary is human-only`,
-      { reason: "vocab_human_only" },
-    );
+    throw new WriteRuleError(`the curated vocabulary is human-only`, { reason: "vocab_human_only" });
   }
   const to = args.to.trim();
   if (!to)
@@ -643,24 +661,33 @@ export async function renameVocabularyTermOp(
     kind: args.kind,
     term: to,
     ...(entry?.description ? { description: entry.description } : {}),
-    // A relation keeps its name from the other end (ADR 0044).
-    ...(entry?.reverse ? { reverse: entry.reverse } : {}),
+    // A relation keeps its name from the other end (ADR 0044). One that
+    // read the same both ways still does under its new name: the role
+    // `related` requires it (ADR 0086), and «widerspricht» renamed would
+    // otherwise read as the old name from the other end.
+    ...(entry?.reverse ? { reverse: entry.reverse === args.from ? to : entry.reverse } : {}),
   });
 
-  await mergeVocabularyTermsOp(fs, git, author, index, actor, {
+  await mergeTerms(fs, git, author, index, actor, {
     kind: args.kind,
     from: args.from,
     into: to,
     confirm: true,
   });
 
-  // The merge left the old spelling as a synonym; a rename removes it.
+  // The merge left the old spelling as a synonym; a rename removes it. A
+  // role goes along to the new name in the same commit (ADR 0086): renamed
+  // without it, «widerspricht» would no longer be a contradiction, and
+  // nothing would say so. It is set only after the merge: while the old
+  // name still has it, a second claim of the role stops every write
+  // (vocab_role_claimed).
   const commit = await deleteVocabularyTerm(
     fs,
     git,
     author,
     args.kind,
     args.from,
+    entry?.role ? { term: to, role: entry.role } : undefined,
   );
   return {
     kind: args.kind,
@@ -688,9 +715,7 @@ export async function describeVocabularyTermOp(
   args: { kind: VocabularyKind; term: string; description: string },
 ): Promise<DescribeTermResult> {
   if (actor !== "human") {
-    throw new WriteRuleError(`the curated vocabulary is human-only`,
-      { reason: "vocab_human_only" },
-    );
+    throw new WriteRuleError(`the curated vocabulary is human-only`, { reason: "vocab_human_only" });
   }
   const vocab = await loadVocabulary(fs);
   const canonical = canonicalizeTerm(vocab, args.kind, args.term);
@@ -702,22 +727,14 @@ export async function describeVocabularyTermOp(
   }
   const current = await fs.readFile(SCHEMA_VOCAB_PATH);
   if (current === null) {
-    throw new TafluxError("not_found", `no ${SCHEMA_VOCAB_PATH} to edit`,
-      { reason: "vocab_file_missing", params: { file: SCHEMA_VOCAB_PATH } },
-    );
+    throw new TafluxError("not_found", `no ${SCHEMA_VOCAB_PATH} to edit`, {
+      reason: "vocab_file_missing",
+      params: { file: SCHEMA_VOCAB_PATH },
+    });
   }
-  const next = setTermDescriptionInVocabularyMarkdown(
-    current,
-    args.kind,
-    canonical,
-    args.description.trim(),
-  );
+  const next = setTermDescriptionInVocabularyMarkdown(current, args.kind, canonical, args.description.trim());
   await fs.writeFile(SCHEMA_VOCAB_PATH, next);
-  const commit = await git.commit(
-    [SCHEMA_VOCAB_PATH],
-    `taflux: describe ${args.kind} "${canonical}"`,
-    author,
-  );
+  const commit = await git.commit([SCHEMA_VOCAB_PATH], `taflux: describe ${args.kind} "${canonical}"`, author);
   return {
     kind: args.kind,
     term: canonical,

@@ -1,20 +1,16 @@
-import { describe, it, expect, afterAll } from "vitest";
-import { spawn, type ChildProcess } from "node:child_process";
+import { type ChildProcess, execFileSync, spawn } from "node:child_process";
+import { existsSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { existsSync } from "node:fs";
-import { execFileSync } from "node:child_process";
-
-import {
-  freshTestDatabase,
-  type TestDatabase,
-} from "@taflux/retrieval/testing";
+import { freshTestDatabase, type TestDatabase } from "@taflux/retrieval/testing";
+import { afterAll, describe, expect, it } from "vitest";
 
 /**
- * Regression guard: when tsup code-splits the entry, dist/server.js becomes a
- * re-export barrel, the main guard never matches and the process silently exits
- * 0. Unit tests import from source and miss this, so this test runs the built
+ * Regression guard: if the bundler moves the code of server.ts into a shared
+ * chunk, dist/server.js becomes a re-export barrel, the main guard never
+ * matches and the process silently exits 0. tsdown always splits shared code
+ * into chunks (ADR 0090), so only this test notices. Unit tests import from source and miss this, so this test runs the built
  * artifact.
  *
  * Skipped when dist/ has not been built; CI builds first.
@@ -31,11 +27,7 @@ afterAll(async () => {
   await db?.drop();
 });
 
-async function waitForPort(
-  url: string,
-  body: string,
-  timeoutMs = 8000,
-): Promise<number> {
+async function waitForPort(url: string, body: string, timeoutMs = 8000): Promise<number> {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
     try {

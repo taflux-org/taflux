@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-import { main as exportMain } from "./export-okf.js";
-import { main as demoMain } from "./demo.js";
 import { loadPeople, signDevToken } from "../auth/dev-login.js";
+import { main as demoMain } from "./demo.js";
+import { main as exportMain } from "./export-okf.js";
 
 /**
  * `taflux`: one entry point for the repository tools.
@@ -38,8 +38,8 @@ export async function main(argv: string[]): Promise<number> {
  */
 async function devTokenMain(args: string[]): Promise<number> {
   const id = args[0];
-  const secret = process.env["TAFLUX_DEV_SECRET"] ?? "";
-  const peopleFile = process.env["TAFLUX_DEV_PEOPLE"] ?? "";
+  const secret = process.env.TAFLUX_DEV_SECRET ?? "";
+  const peopleFile = process.env.TAFLUX_DEV_PEOPLE ?? "";
   if (!id || secret.length < 32 || peopleFile === "") {
     process.stderr.write(
       "taflux dev-token <person-id>\n" +

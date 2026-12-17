@@ -1,25 +1,26 @@
 import {
-  normalizeIds,
-  getSection,
-  noteStateOf,
-  getSectionState,
-  upsertSectionState,
   appendProcessVerification,
-  reopenSection,
-  selectDue,
-  nowIso,
-  parseDocument,
-  SectionNotFoundError,
-  WriteRuleError,
+  type DueBundle,
   type FileSystemPort,
-  type GitPort,
   type GitAuthor,
+  type GitPort,
+  getSection,
+  getSectionState,
   type IndexPort,
   type NoteState,
+  normalizeIds,
+  noteStateOf,
+  nowIso,
   type ParsedDocument,
+  parseDocument,
   type ReopenReason,
-  type DueBundle,
+  reopenSection,
+  SectionNotFoundError,
   type SourceEntry,
+  selectDue,
+  upsertSectionState,
+  type Vocabulary,
+  WriteRuleError,
 } from "@taflux/knowledge-store";
 import { loadBundleMap } from "../bundle-registry.js";
 import { directoryOf } from "../directory.js";
@@ -47,10 +48,7 @@ import { finalizeWrite, loadVocabulary } from "./write-path.js";
  * `generated.by`.
  */
 
-async function loadNote(
-  fs: FileSystemPort,
-  file: string,
-): Promise<{ doc: ParsedDocument; note: NoteState }> {
+async function loadNote(fs: FileSystemPort, file: string): Promise<{ doc: ParsedDocument; note: NoteState }> {
   const md = await fs.readFile(file);
   if (md === null) throw new SectionNotFoundError(file, "", []);
   const { doc } = normalizeIds(parseForWrite(md, file), file);
@@ -61,7 +59,7 @@ async function commitRun(
   fs: FileSystemPort,
   git: GitPort,
   author: GitAuthor,
-  index: IndexPort | undefined,
+  _index: IndexPort | undefined,
   file: string,
   doc: ParsedDocument,
   previous: NoteState,
@@ -71,19 +69,12 @@ async function commitRun(
 ): Promise<string> {
   const vocab = await loadVocabulary(fs);
   const bundles = await loadBundleMap(fs);
-  const { commit } = await finalizeWrite(
-    fs,
-    git,
-    author,
-    vocab,
-    file,
-    doc,
-    next,
-    message,
-    [],
-    bundles,
-    { actor: "agent", previous, internalRun: true, generatedBy: by },
-  );
+  const { commit } = await finalizeWrite(fs, git, author, vocab, file, doc, next, message, [], bundles, {
+    actor: "agent",
+    previous,
+    internalRun: true,
+    generatedBy: by,
+  });
   return commit;
 }
 
@@ -180,9 +171,21 @@ export async function reviewCycleOp(
   git: GitPort,
   author: GitAuthor,
   index: IndexPort | undefined,
-  args: { cap: number; by?: string; dry_run?: boolean },
+  args: {
+    cap: number;
+    by?: string;
+    dry_run?: boolean;
+    /**
+     * Another vocabulary than the stored one, for a dry run only: what a
+     * changed review interval would make overdue (ADR 0081).
+     */
+    vocab?: Vocabulary;
+  },
 ): Promise<ReviewCycleResult> {
-  const vocab = await loadVocabulary(fs);
+  if (args.vocab && !args.dry_run) {
+    throw new Error("reviewCycleOp: a vocabulary of its own only in a dry run");
+  }
+  const vocab = args.vocab ?? (await loadVocabulary(fs));
   const bundleMap = await loadBundleMap(fs);
   const notes: { file: string; doc: ParsedDocument; note: NoteState }[] = [];
   // Only the files that can hold an overdue or a cycle-reopened section,
@@ -200,9 +203,7 @@ export async function reviewCycleOp(
           all,
           dueCutoff(now, [
             ...(await store.ownReviewIntervals(all)),
-            ...[...vocab.types.values()].flatMap((t) =>
-              t.default_review_interval ? [t.default_review_interval] : [],
-            ),
+            ...[...vocab.types.values()].flatMap((t) => (t.default_review_interval ? [t.default_review_interval] : [])),
           ]),
         ),
       )
@@ -280,6 +281,7 @@ export function dueCutoff(now: string, intervals: readonly string[]): string {
   let minDays = Number.POSITIVE_INFINITY;
   for (const i of intervals) {
     const m = /^(\d+)\s*([DWMY])$/i.exec(i.trim());
+    // biome-ignore lint/style/noNonNullAssertion: the pattern allows only D, W, M or Y in group 2, and unitDays has each.
     if (m) minDays = Math.min(minDays, Number(m[1]) * unitDays[m[2]!.toUpperCase()]!);
   }
   if (minDays === Number.POSITIVE_INFINITY) return new Date(0).toISOString();
@@ -306,10 +308,10 @@ export async function attachSourceOp(
 ): Promise<{ commit: string }> {
   const { doc, note } = await loadNote(fs, args.file);
   if ((note.sources ?? []).some((s) => s.id === args.source.id)) {
-    throw new WriteRuleError(
-      `${args.file} already has a source "${args.source.id}"`,
-      { reason: "source_exists", params: { file: args.file, source: args.source.id } },
-    );
+    throw new WriteRuleError(`${args.file} already has a source "${args.source.id}"`, {
+      reason: "source_exists",
+      params: { file: args.file, source: args.source.id },
+    });
   }
   let next: NoteState = {
     ...note,

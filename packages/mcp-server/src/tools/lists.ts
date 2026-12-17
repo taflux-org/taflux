@@ -1,21 +1,13 @@
+import { personEntry, readableBundlesFor } from "@taflux/knowledge-store";
 import { z } from "zod";
-
-import { loadVocabulary } from "../operations/write-path.js";
-import {
-  FIND_PAGE_SIZE,
-  findSectionsOp,
-  overviewOp,
-} from "../operations/find-sections.js";
-import { listInboxOp } from "../operations/review-queue.js";
-import {
-  EDGE_PROPOSALS_MAX,
-  listEdgeProposalsOp,
-} from "../operations/edge-proposals.js";
 import { loadBundleMap } from "../bundle-registry.js";
+import { EDGE_PROPOSALS_MAX, listEdgeProposalsOp } from "../operations/edge-proposals.js";
+import { FIND_PAGE_SIZE, findSectionsOp, overviewOp } from "../operations/find-sections.js";
+import { listInboxOp } from "../operations/review-queue.js";
 import { editorSearchRerank, meaningLayout } from "../operations/search-index.js";
-import { readableBundlesFor } from "@taflux/knowledge-store";
+import { loadVocabulary } from "../operations/write-path.js";
 import { askerOf, type ToolContext } from "./context.js";
-import { ok, fail, safeIndex, type RegisterTool } from "./result.js";
+import { fail, ok, type RegisterTool, safeIndex } from "./result.js";
 
 const values = z.array(z.string()).optional();
 
@@ -80,8 +72,7 @@ export function registerListTools(reg: RegisterTool, ctx: ToolContext): void {
           .boolean()
           .optional()
           .describe(
-            "Right after your own write: wait (up to five seconds) for the " +
-              "newest commit, which holds it.",
+            "Right after your own write: wait (up to five seconds) for the " + "newest commit, which holds it.",
           ),
         locale: z.string().optional(),
         ranking: z
@@ -93,6 +84,16 @@ export function registerListTools(reg: RegisterTool, ctx: ToolContext): void {
               "the literal hits after them; one page. Every filter applies " +
               "before ranking. Says ranked_by_meaning, or meaning_unavailable " +
               "when it fell back to the literal list. Writes no delivery line.",
+          ),
+        thorough: z
+          .boolean()
+          .optional()
+          .describe(
+            "With ranking by meaning and filters: compare the request with " +
+              "every section the filters let through, however many. Ask for " +
+              "it after an answer that said meaning_incomplete (the editor's " +
+              "button «Gründlicher suchen»). Changes no permission: the " +
+              "bundles you may read stay the limit.",
           ),
         sections: z
           .array(z.object({ file: z.string(), section_id: z.string() }))
@@ -117,7 +118,7 @@ export function registerListTools(reg: RegisterTool, ctx: ToolContext): void {
             // editor's search field (entwurf suche-nach-bedeutung-im-editor).
             // No delivery line: a person reading in the editor is not a
             // delivery to a model (§3.3).
-            // The mixed list (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4)
+            // The mixed list (docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4)
             // when the editor's search runs without reranker, the default
             // (ADR 0045); with TAFLUX_EDITOR_SEARCH_RERANK=on the ranked list
             // with the reranker below, as before.
@@ -131,6 +132,7 @@ export function registerListTools(reg: RegisterTool, ctx: ToolContext): void {
                       anyValidity: boolean;
                       strict: boolean;
                       only?: readonly { file: string; section_id: string }[];
+                      thorough?: boolean;
                     },
                   ) => {
                     const index = await ctx.getIndex();
@@ -141,6 +143,7 @@ export function registerListTools(reg: RegisterTool, ctx: ToolContext): void {
                       strict: o.strict,
                       anyValidity: o.anyValidity,
                       ...(o.only ? { only: o.only } : {}),
+                      ...(o.thorough ? { thorough: true } : {}),
                     });
                   },
                 }),
@@ -153,9 +156,11 @@ export function registerListTools(reg: RegisterTool, ctx: ToolContext): void {
                 limit: o.limit,
                 anyValidity: o.anyValidity,
                 ...(o.only ? { only: o.only } : {}),
+                ...(o.thorough ? { thorough: true } : {}),
                 // TAFLUX_EDITOR_SEARCH_RERANK=off: the fused order (ADR 0041).
                 ...(rerankInEditor ? {} : { rerank: false }),
               });
+              if (res.vector_incomplete) o.onIncomplete?.();
               return res.hits.map((h) => ({ file: h.file, section_id: h.section_id }));
             },
           },
@@ -163,7 +168,7 @@ export function registerListTools(reg: RegisterTool, ctx: ToolContext): void {
             ...(args.words ? { words: args.words } : {}),
             ...(args.target_words ? { targetWords: args.target_words } : {}),
             ...(args.except ? { except: args.except } : {}),
-            ...(args.filters ? { filters: stripUndefined(args.filters) } : {}),
+            ...(args.filters ? { filters: await withOwnArea(ctx, stripUndefined(args.filters)) } : {}),
             ...(args.view ? { view: args.view } : {}),
             ...(args.offset !== undefined ? { offset: args.offset } : {}),
             ...(args.limit !== undefined ? { limit: args.limit } : {}),
@@ -173,6 +178,7 @@ export function registerListTools(reg: RegisterTool, ctx: ToolContext): void {
             ...(args.locale ? { locale: args.locale } : {}),
             ...(args.sections ? { sections: args.sections } : {}),
             ...(args.ranking ? { ranking: args.ranking } : {}),
+            ...(args.thorough ? { thorough: true } : {}),
           },
         );
         const text =
@@ -187,6 +193,27 @@ export function registerListTools(reg: RegisterTool, ctx: ToolContext): void {
       }
     },
   );
+}
+
+/**
+ * The folder value that names the asker's own area (ADR 0078). Its folder
+ * carries the identity provider's id, which the editor never shows; the
+ * editor writes `@mine` and this resolves it. A real folder name starts
+ * with a letter or digit (ADR 0063), so `@mine` never names one. Without
+ * an area, or for an agent without a person, it stays `@mine` and finds
+ * nothing.
+ */
+export const MY_AREA = "@mine";
+
+async function withOwnArea<T extends { folder?: string[] }>(ctx: ToolContext, filters: T): Promise<T> {
+  if (!filters.folder?.includes(MY_AREA) || !ctx.person) return filters;
+  const entry = personEntry(ctx.person);
+  const area = (await loadBundleMap(ctx.fs)).all().find((b) => b.readers.length === 1 && b.readers[0] === entry);
+  if (!area) return filters;
+  return {
+    ...filters,
+    folder: filters.folder.map((f) => (f === MY_AREA ? area.path : f)),
+  };
 }
 
 /** The counts and short lists of the start page and the search field. */
@@ -208,13 +235,9 @@ export function registerOverviewListTool(reg: RegisterTool, ctx: ToolContext): v
           .boolean()
           .optional()
           .describe(
-            "Right after your own write: wait (up to five seconds) for the " +
-              "newest commit, which holds it.",
+            "Right after your own write: wait (up to five seconds) for the " + "newest commit, which holds it.",
           ),
-        since: z
-          .string()
-          .optional()
-          .describe("ISO date: the review counts as list_review_queue with this since."),
+        since: z.string().optional().describe("ISO date: the review counts as list_review_queue with this since."),
       },
     },
     async (args) => {
@@ -278,7 +301,7 @@ export function registerInboxTool(reg: RegisterTool, ctx: ToolContext): void {
 
 /**
  * The open edges the asker may decide (C5,
- * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0): for the
+ * docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0): for the
  * editor's line «Kanten zu bestätigen» and its window. People only,
  * like the editor's other lists: an agent cannot decide an edge.
  */
@@ -322,10 +345,12 @@ export function registerEdgeProposalsTool(reg: RegisterTool, ctx: ToolContext): 
   );
 }
 
-function stripUndefined<T extends Record<string, unknown>>(o: T): {
+function stripUndefined<T extends Record<string, unknown>>(
+  o: T,
+): {
   [K in keyof T]: Exclude<T[K], undefined>;
 } {
-  return Object.fromEntries(
-    Object.entries(o).filter(([, v]) => v !== undefined),
-  ) as { [K in keyof T]: Exclude<T[K], undefined> };
+  return Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as {
+    [K in keyof T]: Exclude<T[K], undefined>;
+  };
 }

@@ -28,11 +28,7 @@ import { useEffect, useState } from "react";
  * Only the body is held, never the identity: another file or section always
  * rebuilds, or one section's text would appear in another.
  */
-export function useHeldResetKey(
-  identity: string,
-  body: string,
-  dirty: boolean,
-): string {
+export function useHeldResetKey(identity: string, body: string, dirty: boolean): string {
   const live = `${identity}#${body}`;
   const [held, setHeld] = useState(live);
   // While clean, follow the stored text; the last clean key is what is held

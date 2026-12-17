@@ -1,18 +1,11 @@
-import { describe, it, expect, vi, afterEach } from "vitest";
-import {
-  render,
-  screen,
-  fireEvent,
-  waitFor,
-  cleanup,
-  within,
-} from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { AxesPanel } from "../src/panels/AxesPanel.js";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { SectionDerived, SectionState } from "../src/lib/adapter.js";
 import { CurateTermConfirm } from "../src/lib/ui/CurateTermConfirm.js";
 import { filterTerms, findTerm } from "../src/lib/ui/TermCombobox.js";
-import type { SectionDerived, SectionState } from "../src/lib/adapter.js";
-import { fakeAdapter, type RecordedCall } from "./helpers.js";
+import { AxesPanel } from "../src/panels/AxesPanel.js";
+import { fakeAdapter, type RecordedCall, setupUser } from "./helpers.js";
 
 afterEach(() => cleanup());
 
@@ -63,7 +56,7 @@ describe("AxesPanel writes through set_section_state (E-editor-writes-through-mc
     expect((calls[0]!.args.patch as SectionState).tier).toBe("binding");
     // With the value shown before the change (ADR 0019): if someone else
     // changed the tier since, the server writes nothing.
-    expect(calls[0]!.args["base"]).toEqual({ tier: "recommended" });
+    expect(calls[0]!.args.base).toEqual({ tier: "recommended" });
   });
 
   // Where a rule holds is set at its bundle only (ADR 0049, point 2), no
@@ -126,11 +119,7 @@ describe("AxesPanel writes through set_section_state (E-editor-writes-through-mc
     fireEvent.change(screen.getByLabelText("Classification"), {
       target: { value: "public" },
     });
-    await waitFor(() =>
-      expect(onError).toHaveBeenCalledWith(
-        "lowering classification is human-only",
-      ),
-    );
+    await waitFor(() => expect(onError).toHaveBeenCalledWith("lowering classification is human-only"));
   });
 });
 
@@ -142,11 +131,9 @@ describe("the Kind field commits only on purpose", () => {
   const typed: SectionState = { ...baseState, type: "unknown_type" };
   const KNOWN = ["guideline", "test", "testcase"];
 
-  function setup(
-    opts: { knownTypes?: string[]; onNotice?: (m: string) => void } = {},
-  ) {
+  function setup(opts: { knownTypes?: string[]; onNotice?: (m: string) => void } = {}) {
     const made = fakeAdapter(() => ({ structuredContent: {} }));
-    const user = userEvent.setup();
+    const user = setupUser();
     const props = {
       adapter: made.adapter,
       file: "a.md",
@@ -171,10 +158,8 @@ describe("the Kind field commits only on purpose", () => {
     await user.type(field, text);
   }
 
-  const written = (calls: RecordedCall[]) =>
-    calls.filter((c) => c.name === "set_section_state");
-  const confirmBox = () =>
-    screen.queryByRole("group", { name: "Unknown type" });
+  const written = (calls: RecordedCall[]) => calls.filter((c) => c.name === "set_section_state");
+  const confirmBox = () => screen.queryByRole("group", { name: "Unknown type" });
 
   it("picking a curated entry writes it", async () => {
     const { user, field, calls } = setup();
@@ -211,9 +196,7 @@ describe("the Kind field commits only on purpose", () => {
     expect(field.value).toBe("aaa");
     expect(confirmBox()).toBeNull();
     expect(screen.getByText("not curated")).toBeTruthy();
-    expect(field.getAttribute("aria-describedby")).toBe(
-      screen.getByText("not curated").id,
-    );
+    expect(field.getAttribute("aria-describedby")).toBe(screen.getByText("not curated").id);
     expect(calls.length).toBe(0);
   });
 
@@ -243,9 +226,7 @@ describe("the Kind field commits only on purpose", () => {
   it("the hint entry only opens the confirmation", async () => {
     const { user, field, calls } = setup();
     await typeInto(user, field, "aaa");
-    await user.click(
-      screen.getByRole("option", { name: /"aaa" is not a curated type/ }),
-    );
+    await user.click(screen.getByRole("option", { name: /"aaa" is not a curated type/ }));
     expect(confirmBox()).toBeTruthy();
     expect(field.value).toBe("aaa");
     expect(calls.length).toBe(0);
@@ -257,10 +238,7 @@ describe("the Kind field commits only on purpose", () => {
     await user.click(screen.getByText("Set"));
     await user.click(screen.getByText('Curate "aaa" and use it'));
     await waitFor(() => expect(written(calls).length).toBe(1));
-    expect(calls.map((c) => c.name)).toEqual([
-      "add_vocabulary_term",
-      "set_section_state",
-    ]);
+    expect(calls.map((c) => c.name)).toEqual(["add_vocabulary_term", "set_section_state"]);
     expect(calls[0]!.args).toEqual({ kind: "type", term: "aaa" });
   });
 
@@ -303,7 +281,9 @@ describe("the Kind field commits only on purpose", () => {
     await typeInto(user, field, "gui");
     expect(field.getAttribute("aria-expanded")).toBe("true");
     await user.keyboard("{Escape}");
-    expect(field.getAttribute("aria-expanded")).toBe("false");
+    // The list closes after the key event, not within it, and setupUser
+    // waits for no timer after a key: wait for it here.
+    await waitFor(() => expect(field.getAttribute("aria-expanded")).toBe("false"));
     expect(field.value).toBe("gui");
     await user.keyboard("{Escape}");
     expect(field.value).toBe("unknown_type");
@@ -339,17 +319,9 @@ describe("the Kind field commits only on purpose", () => {
       onNotice: (m) => notices.push(m),
     });
     await typeInto(user, field, "aaa");
-    view.rerender(
-      <AxesPanel
-        {...props}
-        state={{ ...typed, id: "sec-other", type: "guideline" }}
-      />,
-    );
+    view.rerender(<AxesPanel {...props} state={{ ...typed, id: "sec-other", type: "guideline" }} />);
     expect(notices).toEqual(['Unsaved change to "Kind" discarded']);
-    expect(
-      (screen.getByRole("combobox", { name: "Kind" }) as HTMLInputElement)
-        .value,
-    ).toBe("guideline");
+    expect((screen.getByRole("combobox", { name: "Kind" }) as HTMLInputElement).value).toBe("guideline");
     expect(calls.length).toBe(0);
   });
 
@@ -390,10 +362,7 @@ describe("the Kind field commits only on purpose", () => {
     const useBtn = screen.getByText('Use "guideline" instead');
     const curateBtn = screen.getByText('Curate "aaa" and use it');
     // Listed before the curate button, as an equal choice.
-    expect(
-      useBtn.compareDocumentPosition(curateBtn) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    expect(useBtn.compareDocumentPosition(curateBtn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(useBtn);
     expect(used).toEqual(["guideline"]);
   });
@@ -401,9 +370,7 @@ describe("the Kind field commits only on purpose", () => {
 
 describe("term matching", () => {
   it("filters by substring, ignoring case, prefix matches first", () => {
-    expect(
-      filterTerms(["contest", "test", "Testcase", "other"], "TEST"),
-    ).toEqual(["test", "Testcase", "contest"]);
+    expect(filterTerms(["contest", "test", "Testcase", "other"], "TEST")).toEqual(["test", "Testcase", "contest"]);
     expect(filterTerms(["a", "b"], "  ")).toEqual(["a", "b"]);
   });
 

@@ -9,10 +9,7 @@ import type { NoteState, SectionState } from "./types.js";
  * A copy of the state with new sections and all file-level keys. Every pure
  * edit uses it, so a new file-level key cannot be forgotten in one of them.
  */
-export function withSections(
-  note: NoteState,
-  sections: SectionState[],
-): NoteState {
+export function withSections(note: NoteState, sections: SectionState[]): NoteState {
   const out: NoteState = { sections };
   if (note.defaults !== undefined) out.defaults = note.defaults;
   if (note.proposed_location !== undefined) {
@@ -25,18 +22,12 @@ export function withSections(
   return out;
 }
 
-export function getSectionState(
-  note: NoteState,
-  id: string,
-): SectionState | undefined {
+export function getSectionState(note: NoteState, id: string): SectionState | undefined {
   return note.sections.find((s) => s.id === id);
 }
 
 /** Replaces or appends the entry for `state.id`. Pure. */
-export function upsertSectionState(
-  note: NoteState,
-  state: SectionState,
-): NoteState {
+export function upsertSectionState(note: NoteState, state: SectionState): NoteState {
   const sections = note.sections.map((s) => ({ ...s }));
   const idx = sections.findIndex((s) => s.id === state.id);
   if (idx >= 0) sections[idx] = { ...state };
@@ -45,10 +36,7 @@ export function upsertSectionState(
 }
 
 /** The owner of a section: its own, else the file default. */
-export function ownerOf(
-  note: NoteState,
-  state: SectionState,
-): string | undefined {
+export function ownerOf(note: NoteState, state: SectionState): string | undefined {
   return state.owner ?? note.defaults?.owner;
 }
 

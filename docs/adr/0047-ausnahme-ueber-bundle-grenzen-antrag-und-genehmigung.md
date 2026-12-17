@@ -7,7 +7,7 @@ Accepted, 2026-11-26. Ergänzt
 ein zweiter Weg zur Ausnahme) und
 [ADR 0010](0010-leserkreis-an-der-werkzeuggrenze.md) (eine gewollte Stelle,
 an der der Server Text ausserhalb des Leserkreises zeigt). Entwurf:
-[`entwurf/kanten-ueber-bundle-grenzen.md`](../entwurf/kanten-ueber-bundle-grenzen.md),
+[`entwurf/kanten-ueber-bundle-grenzen.md`](../graveyard/entwurf/kanten-ueber-bundle-grenzen.md),
 Teil E. Punkt 8 geändert durch
 [ADR 0050](0050-ausnahme-durch-aufloesen-bei-vier-augen-nur-antrag.md): Hat
 das Bundle der Regel `four_eyes`, schreibt das Auflösen nur den Antrag.
@@ -104,6 +104,6 @@ Existenz ([`entwurf/vorrang.md`](../entwurf/vorrang.md#tfx-b0d34e4)).
 
 ## References
 
-- [`entwurf/kanten-ueber-bundle-grenzen.md`](../entwurf/kanten-ueber-bundle-grenzen.md),
+- [`entwurf/kanten-ueber-bundle-grenzen.md`](../graveyard/entwurf/kanten-ueber-bundle-grenzen.md),
   Teil E und §10; ADR 0010, ADR 0018, ADR 0020, ADR 0036, ADR 0044,
   ADR 0046.

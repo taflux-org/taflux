@@ -1,26 +1,25 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-
-import { makeBundle, type Bundle, actorAsPerson } from "./helpers.js";
+import { isFilteringSpace, type TrustSpace } from "@taflux/knowledge-store";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildServer, readConfig } from "../src/server.js";
 import {
-  TOOL_CAPABILITIES,
-  PROFILES,
   assertProfileInvariants,
   capabilityOf,
   channelOf,
-  type ToolCapability,
-  uiMetaFor,
   disclosureFor,
+  type EndpointShape,
   offers,
   offersCapability,
+  PROFILES,
   resolveProfile,
   spaceAdmitsEgress,
+  TOOL_CAPABILITIES,
+  type ToolCapability,
   toolsFor,
-  type EndpointShape,
+  uiMetaFor,
 } from "../src/tool-registry.js";
-import { isFilteringSpace, type TrustSpace } from "@taflux/knowledge-store";
+import { actorAsPerson, type Bundle, makeBundle } from "./helpers.js";
 
 const OPEN: TrustSpace = { name: "local", max_classification: "secret" };
 const FILTERED: TrustSpace = { name: "cloud", max_classification: "internal" };
@@ -45,26 +44,20 @@ function shape(over: Partial<EndpointShape> = {}): EndpointShape {
  */
 describe("the CI assurances", () => {
   it("the set of writing tools under the reading profile is empty", () => {
-    const offered = toolsFor(
-      shape({ profile: PROFILES.read_only, actor: "human" }),
-    );
+    const offered = toolsFor(shape({ profile: PROFILES.read_only, actor: "human" }));
     expect(offered.filter((n) => capabilityOf(n)!.writes)).toEqual([]);
   });
 
   it("describing a vocabulary term writes, so the reading profile does not offer it", () => {
     // It commits to schema/vocabulary.md: not marked as writing, the
     // assurance above could not see it.
-    const offered = toolsFor(
-      shape({ profile: PROFILES.read_only, actor: "human" }),
-    );
+    const offered = toolsFor(shape({ profile: PROFILES.read_only, actor: "human" }));
     expect(offered).not.toContain("describe_vocabulary_term");
   });
 
   it("the set of reading tools under the writing profile is empty", () => {
     // The mirror image, for mode b2.
-    const offered = toolsFor(
-      shape({ profile: PROFILES.write_only, actor: "human" }),
-    );
+    const offered = toolsFor(shape({ profile: PROFILES.write_only, actor: "human" }));
     expect(offered.filter((n) => capabilityOf(n)!.reads)).toEqual([]);
   });
 
@@ -98,9 +91,7 @@ describe("the CI assurances", () => {
     for (const actor of ["agent", "human"] as const) {
       for (const profile of Object.values(PROFILES)) {
         for (const space of [OPEN, FILTERED, undefined]) {
-          expect(() =>
-            assertProfileInvariants({ actor, profile, space }),
-          ).not.toThrow();
+          expect(() => assertProfileInvariants({ actor, profile, space })).not.toThrow();
         }
       }
     }
@@ -144,8 +135,16 @@ describe("the CI assurances", () => {
     // list_exception_requests and decide_exception (ADR 0047); 59 since
     // list_lapsed_exceptions (E3a); 61 since check_bundle and
     // recompute_vectors (ADR 0064); 63 since
-    // list_operational_notices and mark_operational_notice_done (ADR 0065, same day).
-    expect(names).toHaveLength(63);
+    // list_operational_notices and mark_operational_notice_done (ADR 0065, same day);
+    // 64 since similar_sections (ADR 0075); 66 since create_my_area and
+    // list_unused_areas (ADR 0078); 69 since list_staleness_proposals,
+    // settle_staleness_proposal and set_staleness_list_days (ADR 0080); 70
+    // since set_review_intervals (ADR 0081); 71 since those three gave way
+    // to list_edge_suggestions, settle_edge_suggestion,
+    // get_edge_suggestion_policy and set_edge_suggestion_policy (ADR 0085);
+    // 72 with accept_edge_suggestions (ADR 0087); 75 with move_notes,
+    // rename_bundle_folder and delete_bundle (ADR 0088).
+    expect(names).toHaveLength(75);
   });
 });
 
@@ -162,10 +161,8 @@ describe("the protocol boundary — app-only and model-only tools", () => {
 
   // `offersCapability` is the real gate, taking a capability instead of a name.
   // Reimplementing the rule in the test would only prove the test can copy it.
-  const offeredWith = (
-    cap: ToolCapability,
-    actor: "agent" | "human",
-  ): boolean => offersCapability(shape({ actor }), cap);
+  const offeredWith = (cap: ToolCapability, actor: "agent" | "human"): boolean =>
+    offersCapability(shape({ actor }), cap);
 
   it("derives the channel from the server-set actor, not from the client", () => {
     expect(channelOf("agent")).toBe("model");
@@ -241,9 +238,7 @@ describe("the outbound channel — point 6", () => {
   });
 
   it("falls closed when no space is resolved", () => {
-    expect(offersCapability(shape({ space: undefined }), webSearch)).toBe(
-      false,
-    );
+    expect(offersCapability(shape({ space: undefined }), webSearch)).toBe(false);
   });
 
   it("refuses it under the implicit single space of an unconfigured bundle", () => {
@@ -262,12 +257,8 @@ describe("the outbound channel — point 6", () => {
     // space is the restrictive one for reach; the closed space is the
     // restrictive one for egress.
     const readNote = capabilityOf("read_note")!;
-    expect(
-      offersCapability(shape({ space: OPEN, actor: "human" }), readNote),
-    ).toBe(true);
-    expect(
-      offersCapability(shape({ space: FILTERED, actor: "human" }), readNote),
-    ).toBe(false);
+    expect(offersCapability(shape({ space: OPEN, actor: "human" }), readNote)).toBe(true);
+    expect(offersCapability(shape({ space: FILTERED, actor: "human" }), readNote)).toBe(false);
     expect(offersCapability(shape({ space: OPEN }), webSearch)).toBe(false);
     expect(offersCapability(shape({ space: FILTERED }), webSearch)).toBe(true);
   });
@@ -296,12 +287,7 @@ describe("the outbound channel — point 6", () => {
     expect(spaceAdmitsEgress(broken)).toBe(false);
     // So a broken row is refused by both gates rather than by neither.
     expect(offersCapability(shape({ space: broken }), webSearch)).toBe(false);
-    expect(
-      offersCapability(
-        shape({ space: broken, actor: "human" }),
-        capabilityOf("read_note")!,
-      ),
-    ).toBe(false);
+    expect(offersCapability(shape({ space: broken, actor: "human" }), capabilityOf("read_note")!)).toBe(false);
   });
 
   it("no registered tool carries network today, and this is the tripwire", () => {
@@ -343,13 +329,7 @@ describe("the disclosure matrix", () => {
   });
 
   it("logs L3 in every row, whatever the channel says", () => {
-    for (const reason of [
-      "trust",
-      "validity",
-      "confidentiality",
-      "contradiction",
-      "permission",
-    ] as const) {
+    for (const reason of ["trust", "validity", "confidentiality", "contradiction", "permission"] as const) {
       expect(disclosureFor(reason, "log", FILTERED)).toBe("L3");
     }
   });
@@ -369,9 +349,7 @@ describe("the disclosure matrix", () => {
       // when an answer may be incomplete.
       expect(disclosureFor(reason, "model", FILTERED)).toBe("L2");
       // Silence is still reachable, and reaching it is what the exception does.
-      expect(
-        disclosureFor(reason, "model", { ...FILTERED, disclosure: "L0" }),
-      ).toBe("L0");
+      expect(disclosureFor(reason, "model", { ...FILTERED, disclosure: "L0" })).toBe("L0");
       // Filtering space, L1 as a deliberate customer decision.
       expect(disclosureFor(reason, "model", FILTERED_L1)).toBe("L1");
       // The human column is a function of permission, not of the space.
@@ -384,16 +362,9 @@ describe("the disclosure matrix", () => {
     // L2 (a count and a reason) is allowed in the cloud space and is the
     // default (docs/betriebshandbuch.md §5.6). L3 (ids and pointers, i.e.
     // content) must never be.
-    for (const space of [
-      FILTERED,
-      FILTERED_L1,
-      { ...FILTERED, disclosure: "L0" as const },
-      undefined,
-    ]) {
+    for (const space of [FILTERED, FILTERED_L1, { ...FILTERED, disclosure: "L0" as const }, undefined]) {
       for (const reason of ["confidentiality", "contradiction"] as const) {
-        expect(["L0", "L1", "L2"]).toContain(
-          disclosureFor(reason, "model", space),
-        );
+        expect(["L0", "L1", "L2"]).toContain(disclosureFor(reason, "model", space));
       }
     }
   });
@@ -417,11 +388,7 @@ trust_spaces:
 `;
 
 async function connect(
-  over: {
-    actor?: "agent" | "human";
-    trustSpace?: string;
-    profile?: string;
-  } = {},
+  over: { actor?: "agent" | "human"; trustSpace?: string; profile?: string } = {},
 ): Promise<{ client: Client; close: () => Promise<void> }> {
   const asker = await actorAsPerson(bundle.root, over.actor ?? "agent");
   const server = buildServer({
@@ -486,9 +453,7 @@ describe("one instance under a profile, not a second server", () => {
       const text = (res.content ?? []).map((c2) => c2.text ?? "").join(" ");
       expect(text.toLowerCase()).toMatch(/not found|unknown|invalid/);
       // And nothing was written: the body on disk is untouched.
-      expect(
-        await bundle.read("internal/guidelines/auth-service.md"),
-      ).toContain("The client timeout is 30 seconds.");
+      expect(await bundle.read("internal/guidelines/auth-service.md")).toContain("The client timeout is 30 seconds.");
     } finally {
       await c.close();
     }
@@ -498,9 +463,7 @@ describe("one instance under a profile, not a second server", () => {
     const full = await connect({ actor: "human" });
     const limited = await connect({ actor: "human", profile: "read-only" });
     try {
-      const a = new Set(
-        (await full.client.listTools()).tools.map((t) => t.name),
-      );
+      const a = new Set((await full.client.listTools()).tools.map((t) => t.name));
       const b = (await limited.client.listTools()).tools.map((t) => t.name);
       // An endpoint may restrict, never extend. Stated as a subset relation
       // rather than as a list, so it keeps holding as tools are added.
@@ -538,9 +501,7 @@ describe("one instance under a profile, not a second server", () => {
       TAFLUX_SINGLE_PERSON_NAME: "Tester",
       TAFLUX_SINGLE_PERSON_GROUPS: "everyone",
     };
-    expect(readConfig({ ...base, TAFLUX_PROFILE: "read-only" }).profile).toBe(
-      "read-only",
-    );
+    expect(readConfig({ ...base, TAFLUX_PROFILE: "read-only" }).profile).toBe("read-only");
     expect(readConfig(base).profile).toBeUndefined();
   });
 
@@ -548,12 +509,8 @@ describe("one instance under a profile, not a second server", () => {
     const before = await connect({ actor: "human" });
     const after = await connect({ actor: "human", profile: "read-write" });
     try {
-      const a = (await before.client.listTools()).tools
-        .map((t) => t.name)
-        .sort();
-      const b = (await after.client.listTools()).tools
-        .map((t) => t.name)
-        .sort();
+      const a = (await before.client.listTools()).tools.map((t) => t.name).sort();
+      const b = (await after.client.listTools()).tools.map((t) => t.name).sort();
       expect(a).toEqual(b);
     } finally {
       await before.close();

@@ -1,36 +1,31 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
+import {
+  assertDomainVocabulary,
+  assertOkfIndexConformance,
+  assertOkfMinimum,
+  assertSectionTypes,
+  type BundleInfo,
+  BundleMap,
+  bundleScopeOf,
+  collectOutgoingReferences,
+  type Edge,
+  EVERYONE,
+  formatRef,
+  formatTo,
+  generateBundleIndex,
+  isBundleRef,
+  notesOfBundle,
+  PLACEHOLDER_TYPE,
+  parseDocument,
+  parseRef,
+  parseReferrerRegister,
+  parseVocabulary,
+  refOfEdge,
+  serializeReferrerRegister,
+} from "../src/index.js";
 import { sec } from "./helpers.js";
 
-import {
-  assertSectionTypes,
-  assertDomainVocabulary,
-  parseVocabulary,
-  PLACEHOLDER_TYPE,
-  BundleMap,
-  EVERYONE,
-  parseRef,
-  formatRef,
-  refOfEdge,
-  formatTo,
-  isBundleRef,
-  generateBundleIndex,
-  notesOfBundle,
-  assertOkfIndexConformance,
-  bundleScopeOf,
-  assertOkfMinimum,
-  parseDocument,
-  collectOutgoingReferences,
-  serializeReferrerRegister,
-  parseReferrerRegister,
-  type BundleInfo,
-  type Edge,
-} from "../src/index.js";
-
-function ns(
-  path: string,
-  id: string,
-  extra: Partial<BundleInfo> = {},
-): BundleInfo {
+function ns(path: string, id: string, extra: Partial<BundleInfo> = {}): BundleInfo {
   return { path, bundle_id: id, readers: [EVERYONE], ...extra };
 }
 
@@ -63,9 +58,7 @@ describe("addressing: the id is the identity, no path is stored", () => {
   });
 
   it("refuses a cross-file target without a bundle id rather than storing a path", () => {
-    expect(() =>
-      formatTo({ file: "loose/x.md", sectionId: "sec-b1e8d4" }, "a.md"),
-    ).toThrow(/bundle id/);
+    expect(() => formatTo({ file: "loose/x.md", sectionId: "sec-b1e8d4" }, "a.md")).toThrow(/bundle id/);
   });
 
   it("parses a stored edge back into a reference", () => {
@@ -79,12 +72,10 @@ describe("addressing: the id is the identity, no path is stored", () => {
       file: "",
       sectionId: "sec-b1e8d4",
     });
-    expect(
-      refOfEdge(
-        { type: "see_also", to: "sec-b1e8d4", state: "confirmed" },
-        "internal/x.md",
-      ),
-    ).toEqual({ file: "internal/x.md", sectionId: "sec-b1e8d4" });
+    expect(refOfEdge({ type: "see_also", to: "sec-b1e8d4", state: "confirmed" }, "internal/x.md")).toEqual({
+      file: "internal/x.md",
+      sectionId: "sec-b1e8d4",
+    });
   });
 
   it("still reads the path form as input (tool arguments, body links)", () => {
@@ -107,58 +98,41 @@ describe("addressing: the id is the identity, no path is stored", () => {
   });
 
   it("the address survives a move: nothing stored names the path", () => {
-    const before = formatTo(
-      { bundleId: "bnd_7f3a91", file: "old/place.md", sectionId: "sec-b1e8d4" },
-      "x.md",
-    );
-    const after = formatTo(
-      { bundleId: "bnd_7f3a91", file: "new/place.md", sectionId: "sec-b1e8d4" },
-      "x.md",
-    );
+    const before = formatTo({ bundleId: "bnd_7f3a91", file: "old/place.md", sectionId: "sec-b1e8d4" }, "x.md");
+    const after = formatTo({ bundleId: "bnd_7f3a91", file: "new/place.md", sectionId: "sec-b1e8d4" }, "x.md");
     expect(after).toBe(before);
   });
 });
 
 describe("OKF conformance: index files (§8, §11.3, §12)", () => {
-  const map = new BundleMap([
-    ns("", "bnd_000001"),
-    ns("bundles/alpha", "bnd_000004"),
-  ]);
+  const map = new BundleMap([ns("", "bnd_000001"), ns("bundles/alpha", "bnd_000004")]);
 
   it("permits okf_version in a bundle-root index.md, and nothing else", () => {
     const doc = parseDocument(`---\nokf_version: "0.2"\n---\n\n# Notes\n`);
     expect(() => assertOkfIndexConformance("index.md", doc, map)).not.toThrow();
     // A bundle root need not be the top of the tree: §3 lists "a subdirectory
     // within a larger repository" as a distribution form.
-    expect(() =>
-      assertOkfIndexConformance("bundles/alpha/index.md", doc, map),
-    ).not.toThrow();
+    expect(() => assertOkfIndexConformance("bundles/alpha/index.md", doc, map)).not.toThrow();
   });
 
   it("refuses any second key — §8's exception is scoped to okf_version", () => {
     // `type: index` parses, and the file looks fine. It is simply not
     // conformant any more, which is the kind of breakage nobody notices until
     // a foreign consumer rejects the bundle.
-    const doc = parseDocument(
-      `---\nokf_version: "0.2"\ntype: index\ngenerated_by: taflux\n---\n\n# Notes\n`,
-    );
-    expect(() => assertOkfIndexConformance("index.md", doc, map)).toThrow(
-      /may carry `okf_version` and nothing else/,
-    );
+    const doc = parseDocument(`---\nokf_version: "0.2"\ntype: index\ngenerated_by: taflux\n---\n\n# Notes\n`);
+    expect(() => assertOkfIndexConformance("index.md", doc, map)).toThrow(/may carry `okf_version` and nothing else/);
   });
 
   it("refuses frontmatter in an ordinary subdirectory index.md", () => {
     const doc = parseDocument(`---\nokf_version: "0.2"\n---\n\n# Something\n`);
-    expect(() =>
-      assertOkfIndexConformance("bundles/alpha/metrics/index.md", doc, map),
-    ).toThrow(/only do so at a BUNDLE ROOT/);
+    expect(() => assertOkfIndexConformance("bundles/alpha/metrics/index.md", doc, map)).toThrow(
+      /only do so at a BUNDLE ROOT/,
+    );
   });
 
   it("leaves a frontmatter-less index alone anywhere", () => {
     const doc = parseDocument(`# Just a listing\n\n* [a](a.md) - a\n`);
-    expect(() =>
-      assertOkfIndexConformance("projekte/index.md", doc, map),
-    ).not.toThrow();
+    expect(() => assertOkfIndexConformance("projekte/index.md", doc, map)).not.toThrow();
   });
 
   it("does not demand `type` on a reserved filename (§9.1 covers non-reserved)", () => {
@@ -166,19 +140,13 @@ describe("OKF conformance: index files (§8, §11.3, §12)", () => {
     expect(() => assertOkfMinimum("index.md", doc)).not.toThrow();
     expect(() => assertOkfMinimum("log.md", doc)).not.toThrow();
     // An ordinary concept still needs one.
-    expect(() => assertOkfMinimum("internal/auth.md", doc)).toThrow(
-      /non-empty/,
-    );
+    expect(() => assertOkfMinimum("internal/auth.md", doc)).toThrow(/non-empty/);
   });
 
   it("a bundle's files are simply the files under it", () => {
     // Trivial, and that is the point: bundles do not nest, so there is no inner
     // tree to subtract and no question of which bundle claims what.
-    const files = [
-      "bundles/alpha/index.md",
-      "bundles/alpha/metrics/revenue.md",
-      "bundles/beta/index.md",
-    ];
+    const files = ["bundles/alpha/index.md", "bundles/alpha/metrics/revenue.md", "bundles/beta/index.md"];
     expect(bundleScopeOf("bundles/alpha", files)).toEqual([
       "bundles/alpha/index.md",
       "bundles/alpha/metrics/revenue.md",
@@ -187,9 +155,7 @@ describe("OKF conformance: index files (§8, §11.3, §12)", () => {
 });
 
 describe("the generated index.md", () => {
-  const all = [
-    ns("bundles/alpha", "bnd_7f3a91"),
-  ];
+  const all = [ns("bundles/alpha", "bnd_7f3a91")];
   const notes = [
     { file: "bundles/alpha/styleguide.md", title: "Alpha styleguide" },
     { file: "bundles/alpha/metrics/revenue.md", title: "Revenue" },
@@ -217,9 +183,7 @@ describe("the generated index.md", () => {
       { file: "bundles/alpha/styleguide.md", title: "Alpha styleguide" },
       { file: "bundles/beta/other.md", title: "Elsewhere" },
     ];
-    expect(
-      notesOfBundle("bundles/alpha", notes, all).map((n) => n.file),
-    ).toEqual(["bundles/alpha/styleguide.md"]);
+    expect(notesOfBundle("bundles/alpha", notes, all).map((n) => n.file)).toEqual(["bundles/alpha/styleguide.md"]);
   });
 
   it("lists the bundle's notes with links relative to its own root", () => {
@@ -256,10 +220,7 @@ describe("the generated index.md", () => {
 });
 
 describe("the referrer register", () => {
-  const map = new BundleMap([
-    ns("bundles/alpha", "bnd_7f3a91"),
-    ns("bundles/rules", "bnd_000009"),
-  ]);
+  const map = new BundleMap([ns("bundles/alpha", "bnd_7f3a91"), ns("bundles/rules", "bnd_000009")]);
 
   const notes = [
     {
@@ -328,9 +289,7 @@ describe("the placeholder type is tolerated, never curated", () => {
     // The write path sets this itself when a caller omits the type. Refusing it
     // froze the note: every later write was rejected, including the re-typing
     // the create response instructs the caller to perform.
-    const doc = parseDocument(
-      `---\ntype: ${PLACEHOLDER_TYPE}\ntitle: X\n---\n\n## X {#sec-aaa111}\n\nText.\n`,
-    );
+    const doc = parseDocument(`---\ntype: ${PLACEHOLDER_TYPE}\ntitle: X\n---\n\n## X {#sec-aaa111}\n\nText.\n`);
     expect(() => assertDomainVocabulary("a.md", doc, vocab)).not.toThrow();
     expect(() =>
       assertSectionTypes(
@@ -346,9 +305,7 @@ describe("the placeholder type is tolerated, never curated", () => {
   it("still refuses an invented type at both levels", () => {
     // Tolerating the placeholder must not open the door generally.
     const doc = parseDocument(`---\ntype: erfunden\ntitle: X\n---\n\nText.\n`);
-    expect(() => assertDomainVocabulary("a.md", doc, vocab)).toThrow(
-      /not in the curated vocabulary/,
-    );
+    expect(() => assertDomainVocabulary("a.md", doc, vocab)).toThrow(/not in the curated vocabulary/);
     expect(() =>
       assertSectionTypes(
         "a.md",

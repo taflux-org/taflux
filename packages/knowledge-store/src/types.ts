@@ -56,8 +56,7 @@ export type OkfTier = "unverified" | "machine-confirmed" | "human-reviewed";
  * `request` is a person asking for a fresh review (for instance by someone
  * else), app-only, with `by` naming that person.
  */
-export type ReopenReason =
-  "interval" | "source" | "neighbor" | "hint" | "edge" | "heading" | "request";
+export type ReopenReason = "interval" | "source" | "neighbor" | "hint" | "edge" | "heading" | "request";
 
 /**
  * One verification event, anchored to the text it covers. `by` is an OKF
@@ -228,8 +227,7 @@ export interface Frame {
 export type SectionOrigin = "import";
 
 /** The axes an agent may ask about. Deriving keys are not on this list. */
-export type ProposableKey =
-  "classification" | "validity" | "retention" | "curation";
+export type ProposableKey = "classification" | "validity" | "retention" | "curation";
 
 /** One axis change an agent proposes and a human settles. */
 export interface ProposedChange {
@@ -488,7 +486,13 @@ export type RelationRole =
   // ADR 0036: both rules hold, each where it is meant
   // to; no precedence, no block. Arises only from resolving a
   // contradiction (outcome `parallel`).
-  | "parallel";
+  | "parallel"
+  // ADR 0086: the two texts deal with the same thing, nothing more. Says
+  // nothing about which text holds; the only type allowed between two
+  // sections in two bundles that each hold only for themselves (`scope:
+  // local`). Reads the same from both ends (`reverse` is the term itself).
+  // For confirming it counts as an edge without a role (ADR 0048, point 3).
+  | "related";
 
 /**
  * Where a rule is meant to hold (ADR 0036): `local` only in its own

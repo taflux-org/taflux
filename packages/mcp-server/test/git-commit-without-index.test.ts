@@ -1,14 +1,12 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { execFile } from "node:child_process";
-import { promisify } from "node:util";
-import { chmod, mkdir, rm, stat, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
+import { chmod, mkdir, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-
+import { promisify } from "node:util";
 import { resetRuntime, setClock } from "@taflux/knowledge-store";
-
-import { makeBundle, type Bundle } from "./helpers.js";
-import { NothingToCommitError, SystemGit, cleanMessage, isGitLockBusy } from "../src/git-adapter.js";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { cleanMessage, isGitLockBusy, NothingToCommitError, SystemGit } from "../src/git-adapter.js";
+import { type Bundle, makeBundle } from "./helpers.js";
 
 const run = promisify(execFile);
 
@@ -85,9 +83,11 @@ describe("commit without git's index (ADR 0062)", () => {
     expect(ranCommit(calls)).toBe(false);
     expect(calls.map((a) => a[0])).not.toContain("add");
     expect((await b.git(["rev-parse", "HEAD"])).trim()).toBe(sha);
-    expect((await b.git(["show", "--name-status", "--format=", "HEAD"])).trim().split("\n").sort()).toEqual(
-      ["A\tneu/tief/a.md", "D\tindex.md", "M\tinternal/guidelines/auth-service.md"],
-    );
+    expect((await b.git(["show", "--name-status", "--format=", "HEAD"])).trim().split("\n").sort()).toEqual([
+      "A\tneu/tief/a.md",
+      "D\tindex.md",
+      "M\tinternal/guidelines/auth-service.md",
+    ]);
     await inStep(b);
     // A folder left empty disappears, as with git commit.
     await rm(join(b.root, "neu"), { recursive: true });
@@ -106,7 +106,16 @@ describe("commit without git's index (ADR 0062)", () => {
       // ended with «/» (after «a-b.md» and «a.md», before «a0»), bytes, not
       // letters («Z» before «a», «ä» after «y»). No «z.md» beside «Z.md»:
       // on macOS that is one file.
-      const tricky = ["neu/a.md", "neu/a-b.md", "neu/a/x.md", "neu/a.b", "neu/a0.md", "neu/ä.md", "neu/Z.md", "neu/y.md"];
+      const tricky = [
+        "neu/a.md",
+        "neu/a-b.md",
+        "neu/a/x.md",
+        "neu/a.b",
+        "neu/a0.md",
+        "neu/ä.md",
+        "neu/Z.md",
+        "neu/y.md",
+      ];
       await b.write("internal/guidelines/auth-service.md", "geändert\n");
       for (const f of tricky) await b.write(f, `${f}\n`);
       await rm(join(b.root, "index.md"));
@@ -132,15 +141,19 @@ describe("commit without git's index (ADR 0062)", () => {
     const b = await bundle();
     const git = new SystemGit(b.root);
     // git hands back another id than taflux computed.
-    const g = git as unknown as { gitInput: (args: string[], input: string | Buffer, env?: Record<string, string>) => Promise<{ stdout: string }> };
+    const g = git as unknown as {
+      gitInput: (args: string[], input: string | Buffer, env?: Record<string, string>) => Promise<{ stdout: string }>;
+    };
     const orig = g.gitInput.bind(git);
     g.gitInput = async (args, input, env) =>
-      args.includes("tree") && args.includes("--stdin-paths") ? { stdout: `${"0".repeat(40)}\n` } : orig(args, input, env);
+      args.includes("tree") && args.includes("--stdin-paths")
+        ? { stdout: `${"0".repeat(40)}\n` }
+        : orig(args, input, env);
     const calls = counted(git);
     await b.write("internal/guidelines/auth-service.md", "trotzdem\n");
     await git.commit(["internal/guidelines/auth-service.md"], "trotzdem", AUTHOR);
     expect(ranCommit(calls)).toBe(true);
-    expect((await b.git(["show", "HEAD:internal/guidelines/auth-service.md"]))).toBe("trotzdem\n");
+    expect(await b.git(["show", "HEAD:internal/guidelines/auth-service.md"])).toBe("trotzdem\n");
     expect(existsSync(join(b.root, ".git", "index.lock"))).toBe(false);
     expect(await git.commitWithIndexBecause()).toBe("git refused a tree taflux built");
     await inStep(b);
@@ -186,7 +199,18 @@ describe("commit without git's index (ADR 0062)", () => {
     counted(git, async (args) => {
       if (args[0] !== "update-ref") return;
       expect(existsSync(join(b.root, ".git", "index.lock"))).toBe(true);
-      hand = await run("git", ["-C", b.root, "-c", "user.name=h", "-c", "user.email=h@h", "commit", "-q", "-m", "von Hand"]).then(
+      hand = await run("git", [
+        "-C",
+        b.root,
+        "-c",
+        "user.name=h",
+        "-c",
+        "user.email=h@h",
+        "commit",
+        "-q",
+        "-m",
+        "von Hand",
+      ]).then(
         () => "committed",
         (err: { stderr?: string }) => err.stderr ?? "failed",
       );

@@ -1,37 +1,37 @@
 import {
+  type Actor,
+  type ApprovalStamp,
   addressableView,
+  type Edge,
+  type ExceptionStatus,
+  edgeConfirmationStatus,
   exceptionHolds,
   exceptionStatus,
-  edgeConfirmationStatus,
+  type FileSystemPort,
   formatTo,
+  type GitAuthor,
+  type GitPort,
   getSection,
   getSectionState,
+  type IndexPort,
   listSections,
-  noteStateOf,
+  type NoteState,
   normalizeEdgeNote,
   normalizeIds,
+  noteStateOf,
   nowIso,
+  type ParsedDocument,
+  type Person,
   parseDocument,
   parseRef,
+  type RejectionStamp,
   refOfEdge,
   relationRole,
+  SectionNotFoundError,
   sectionFingerprint,
   termForRole,
   upsertSectionState,
-  SectionNotFoundError,
   WriteRuleError,
-  type Actor,
-  type ApprovalStamp,
-  type Edge,
-  type ExceptionStatus,
-  type FileSystemPort,
-  type GitAuthor,
-  type GitPort,
-  type IndexPort,
-  type NoteState,
-  type ParsedDocument,
-  type Person,
-  type RejectionStamp,
 } from "@taflux/knowledge-store";
 
 import { verifierActor } from "../attribution.js";
@@ -41,14 +41,13 @@ import { readerView } from "../reader-circle.js";
 import { resolveRef } from "../ref-resolver.js";
 import { actingRights } from "./acting-rights.js";
 import { assertPairConsistent } from "./contradictions.js";
-import { isKnowledgeFile } from "./notes.js";
-import { parseForWrite } from "./notes.js";
+import { isKnowledgeFile, parseForWrite } from "./notes.js";
 import { assertScopeAdmits } from "./relation-guards.js";
 import { finalizeWrite, loadVocabulary } from "./write-path.js";
 
 /**
  * An exception across bundles with request and approval (ADR 0047;
- * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-d3c7f81, #tfx-344e733,
+ * docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-d3c7f81, #tfx-344e733,
  * #tfx-adbd914):
  *
  *  - `request_exception`: in the project, a person with maintainer and
@@ -104,6 +103,7 @@ async function sectionAt(fs: FileSystemPort, file: string, id: string): Promise<
     body: s.body,
     classification: state?.classification ?? "secret",
     validity: state?.validity ?? "current",
+    // biome-ignore lint/style/noNonNullAssertion: getSection found the section just above in the same view, so fingerprintIn finds it too.
     fingerprint: fingerprintIn(doc, note, id)!,
     ...(b ? { bundleId: b.bundle_id, bundlePath: b.path } : {}),
   };
@@ -114,10 +114,9 @@ function humanOnly(actor: Actor): void {
   // stays for any other way in: a request or an approval is a person's
   // act, and an agent never sees the text of S.
   if (actor !== "human") {
-    throw new WriteRuleError(
-      "an exception across bundles is asked for and decided by a person only",
-      { reason: "exception_human_only" },
-    );
+    throw new WriteRuleError("an exception across bundles is asked for and decided by a person only", {
+      reason: "exception_human_only",
+    });
   }
 }
 
@@ -127,7 +126,7 @@ function humanOnly(actor: Actor): void {
  * (ADR 0016, `TAFLUX_SINGLE_PERSON_*`; no sign-in there). Without a person
  * the entry would name nobody, and it is exported as a person's review:
  * refused (fail-closed), with the way to a person
- * (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7). An agent
+ * (docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7). An agent
  * endpoint never has one.
  */
 export function exceptionPerson(): string {
@@ -178,10 +177,9 @@ export async function requestExceptionOp(
   }
   const note = normalizeEdgeNote(args.note ?? "");
   if (note === undefined) {
-    throw new WriteRuleError(
-      "a request for an exception needs its reason: those who decide read it",
-      { reason: "exception_note_required" },
-    );
+    throw new WriteRuleError("a request for an exception needs its reason: those who decide read it", {
+      reason: "exception_note_required",
+    });
   }
   const md = await fs.readFile(args.file);
   if (md === null) throw new SectionNotFoundError(args.file, args.section_id, []);
@@ -225,8 +223,7 @@ export async function requestExceptionOp(
   const to = formatTo({ bundleId: t.bundleId, file: t.file, sectionId: t.id }, args.file);
   if ((state.edges ?? []).some((e) => e.type === exception && e.to === to)) {
     throw new WriteRuleError(
-      `${args.file}#${args.section_id} is already an exception to ${to}. To ask ` +
-        `again, remove it first.`,
+      `${args.file}#${args.section_id} is already an exception to ${to}. To ask again, remove it first.`,
       { reason: "exception_exists", params: { target: to } },
     );
   }
@@ -239,9 +236,11 @@ export async function requestExceptionOp(
     relationRole(vocab, exception),
     { file: args.file, sectionId: args.section_id },
     { file: t.file, sectionId: t.id },
+    termForRole(vocab, "related"),
   );
   await assertPairConsistent(fs, bundles, index, vocab, exception, args.file, args.section_id, t.file, t.id);
 
+  // biome-ignore lint/style/noNonNullAssertion: getSection found the section above, and after normalizeIds every section has an id, so addressableView keeps it.
   const s = fingerprintIn(doc, previous, args.section_id)!;
   const requested: ApprovalStamp = { by, at: nowIso(), s, t: t.fingerprint };
   const edge: Edge = {
@@ -343,14 +342,12 @@ export async function listExceptionRequestsOp(
     .all()
     .filter(
       (b) =>
-        view.mayReadBundle(b.bundle_id) &&
-        (!signedIn || view.map.personHasRole(b.path, "confirmer", person as Person)),
+        view.mayReadBundle(b.bundle_id) && (!signedIn || view.map.personHasRole(b.path, "confirmer", person as Person)),
     );
   if (decides.length === 0) return { items: [], waiting: 0 };
   const ids = new Set(decides.map((b) => b.bundle_id));
   const paths =
-    (await ctx.directory?.narrow((store) => store.exceptionPaths(exception, [...ids]))) ??
-    (await fs.listFiles("."));
+    (await ctx.directory?.narrow((store) => store.exceptionPaths(exception, [...ids]))) ?? (await fs.listFiles("."));
 
   const items: ExceptionRequestView[] = [];
   for (const file of [...new Set(paths)].sort((a, b) => a.localeCompare(b))) {
@@ -379,12 +376,10 @@ export async function listExceptionRequestsOp(
         const far = await resolveRef({ fs, bundles: view.map, index: ctx.index }, ref);
         if (!far.file || !view.mayReadFile(far.file)) continue;
         const t = await sectionAt(fs, far.file, ref.sectionId);
-        if (!t || t.validity !== "current") continue;
+        if (t?.validity !== "current") continue;
+        // biome-ignore lint/style/noNonNullAssertion: sec is one of the sections of addressableView(doc).
         const s = fingerprintIn(doc, note, sec.id)!;
-        const status = exceptionStatus(e.approval, { s, t: t.fingerprint }) as Exclude<
-          ExceptionStatus,
-          "legacy"
-        >;
+        const status = exceptionStatus(e.approval, { s, t: t.fingerprint }) as Exclude<ExceptionStatus, "legacy">;
         const { requested, approved, rejected } = e.approval;
         items.push({
           exception: `${own.bundle_id}:${sec.id}`,
@@ -411,8 +406,11 @@ export async function listExceptionRequestsOp(
     }
   }
   // Waiting first (asked for, then lapsed), then the decided ones.
-  const rank: Record<string, number> = { requested: 0, lapsed: 1, rejected: 2, approved: 3 };
-  items.sort((a, b) => rank[a.status]! - rank[b.status]! || a.exception.localeCompare(b.exception));
+  const rank = { requested: 0, lapsed: 1, rejected: 2, approved: 3 } satisfies Record<
+    ExceptionRequestView["status"],
+    number
+  >;
+  items.sort((a, b) => rank[a.status] - rank[b.status] || a.exception.localeCompare(b.exception));
   const waiting = items.filter((i) => i.status === "requested" || i.status === "lapsed").length;
   if (ctx.countOnly) return { items: [], waiting };
   await ctx.onShown?.(items.map((i) => ({ exception: i.exception, target: i.target })));
@@ -460,10 +458,9 @@ export async function decideExceptionOp(
   const bundles = await loadBundleMap(fs);
   const exception = termForRole(vocab, "exception");
   const missing = (): WriteRuleError =>
-    new WriteRuleError(
-      `there is no request for an exception ${args.exception} → ${args.target}`,
-      { reason: "exception_request_missing" },
-    );
+    new WriteRuleError(`there is no request for an exception ${args.exception} → ${args.target}`, {
+      reason: "exception_request_missing",
+    });
   if (!exception || !person) throw missing();
   const view = await readerView(fs, person);
 
@@ -472,12 +469,7 @@ export async function decideExceptionOp(
   if (!tRef?.bundleId) throw missing();
   const tBundle = bundles.byId(tRef.bundleId);
   const tFile = (await resolveRef({ fs, bundles, index }, tRef)).file;
-  if (
-    !tBundle ||
-    !tFile ||
-    !view.mayReadFile(tFile) ||
-    !bundles.personHasRole(tBundle.path, "confirmer", person)
-  ) {
+  if (!tBundle || !tFile || !view.mayReadFile(tFile) || !bundles.personHasRole(tBundle.path, "confirmer", person)) {
     throw missing();
   }
   const t = await sectionAt(fs, tFile, tRef.sectionId);
@@ -502,12 +494,11 @@ export async function decideExceptionOp(
     throw new WriteRuleError("both sections must be current", { reason: "exception_not_current" });
   }
   if (across && (state.classification ?? "secret") === "secret") throw missing();
-  const s = fingerprintIn(doc, previous, sRef.sectionId)!;
+  const s = fingerprintIn(doc, previous, sRef.sectionId);
   if (args.seen_s !== s || args.seen_t !== t.fingerprint) {
-    throw new WriteRuleError(
-      "the exception or the rule has changed since you saw it; look at it again",
-      { reason: "exception_request_changed" },
-    );
+    throw new WriteRuleError("the exception or the rule has changed since you saw it; look at it again", {
+      reason: "exception_request_changed",
+    });
   }
   let next = edge.approval;
   if (args.decision === "approve") {
@@ -530,6 +521,7 @@ export async function decideExceptionOp(
     const rejected: RejectionStamp = { by, at: nowIso(), note: reason };
     next = { ...next, rejected };
   }
+  // biome-ignore lint/style/noNonNullAssertion: edge was found in state.edges above.
   const edges = state.edges!.map((e) => (e === edge ? { ...e, approval: next } : e));
   const after = upsertSectionState(previous, { ...state, edges });
   const { commit } = await finalizeWrite(
@@ -555,7 +547,7 @@ export async function decideExceptionOp(
 }
 
 /**
- * For the OKF export (ADR 0047; docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7):
+ * For the OKF export (ADR 0047; docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7):
  * the exceptions with an approval block in these notes that hold now, as
  * keys `file#section|type|to`. Holds: approved for the current texts of
  * both, and both current. The rule is found by its bundle id; one that is
@@ -578,7 +570,7 @@ export async function holdingExceptions(
         if (!s || !ref) continue;
         const farFile = (await resolveRef({ fs, bundles }, ref)).file ?? (ref.file || undefined);
         const t = farFile ? await sectionAt(fs, farFile, ref.sectionId) : undefined;
-        if (!t || t.validity !== "current") continue;
+        if (t?.validity !== "current") continue;
         if (exceptionHolds(exceptionStatus(e.approval, { s, t: t.fingerprint }))) {
           out.add(`${file}#${state.id}|${e.type}|${e.to}`);
         }
@@ -623,7 +615,7 @@ export async function holdingConfirmations(
 /**
  * The status of one exception edge `e` of section `sectionId` in `file`,
  * worked out from both files as they are now (E3a,
- * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7, Entscheid 10).
+ * docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7, Entscheid 10).
  * `target_current` is false when the rule cannot be found or is no longer
  * current; its fingerprint then matches no approval (fail-closed).
  */
@@ -637,8 +629,7 @@ export async function edgeExceptionStatus(
   const s = fingerprintIn(at.doc, at.note, at.sectionId) ?? "";
   const ref = refOfEdge(e, at.file);
   const farFile = ref
-    ? ((await resolveRef({ fs, bundles: ctx.bundles, index: ctx.index }, ref)).file ??
-      (ref.file || undefined))
+    ? ((await resolveRef({ fs, bundles: ctx.bundles, index: ctx.index }, ref)).file ?? (ref.file || undefined))
     : undefined;
   const t = farFile && ref ? await sectionAt(fs, farFile, ref.sectionId) : undefined;
   return {
@@ -679,7 +670,7 @@ export const LAPSED_EXCEPTIONS_MAX = 200;
 
 /**
  * `list_lapsed_exceptions` (E3a,
- * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7, Entscheide 3
+ * docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7, Entscheide 3
  * and 11): the exceptions across bundles, stored in files where the asker
  * holds `confirmer`, that no longer hold — lapsed since a text changed,
  * or rejected. An open request is not listed (Entscheid 3). Built as
@@ -706,8 +697,7 @@ export async function listLapsedExceptionsOp(
   const vocab = await loadVocabulary(fs);
   const rights = await actingRights(fs, actor);
   const paths =
-    (await ctx.directory?.narrow((store) => store.approvalPaths(args.readable))) ??
-    (await fs.listFiles("."));
+    (await ctx.directory?.narrow((store) => store.approvalPaths(args.readable))) ?? (await fs.listFiles("."));
 
   const items: LapsedExceptionView[] = [];
   for (const file of [...new Set(paths)].sort((a, b) => a.localeCompare(b))) {
@@ -742,9 +732,7 @@ export async function listLapsedExceptionsOp(
           rel: e.type,
           target: e.to,
           status: st.status,
-          ...(st.status === "rejected" && e.approval.rejected
-            ? { rejected_note: e.approval.rejected.note }
-            : {}),
+          ...(st.status === "rejected" && e.approval.rejected ? { rejected_note: e.approval.rejected.note } : {}),
           ...(readsRule && st.target_title !== undefined ? { target_title: st.target_title } : {}),
         });
       }
@@ -752,10 +740,7 @@ export async function listLapsedExceptionsOp(
   }
 
   const offset = Math.max(0, Math.floor(args.offset ?? 0));
-  const limit = Math.min(
-    LAPSED_EXCEPTIONS_MAX,
-    Math.max(1, Math.floor(args.limit ?? LAPSED_EXCEPTIONS_MAX)),
-  );
+  const limit = Math.min(LAPSED_EXCEPTIONS_MAX, Math.max(1, Math.floor(args.limit ?? LAPSED_EXCEPTIONS_MAX)));
   return { items: items.slice(offset, offset + limit), total: items.length, offset };
 }
 

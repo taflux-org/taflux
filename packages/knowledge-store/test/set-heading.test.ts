@@ -1,11 +1,5 @@
-import { describe, it, expect } from "vitest";
-import {
-  parseDocument,
-  serializeDocument,
-  setHeading,
-  deriveStructuralEdges,
-  WriteRuleError,
-} from "../src/index.js";
+import { describe, expect, it } from "vitest";
+import { deriveStructuralEdges, parseDocument, serializeDocument, setHeading, WriteRuleError } from "../src/index.js";
 
 /**
  * setHeading: title and level of one heading; the subtree follows a level
@@ -39,8 +33,7 @@ const DOC = [
   "",
 ].join("\n");
 
-const depths = (md: string) =>
-  parseDocument(md).sections.map((s) => `${s.id.slice(4, 5)}${s.depth}`);
+const depths = (md: string) => parseDocument(md).sections.map((s) => `${s.id.slice(4, 5)}${s.depth}`);
 
 const parentOf = (md: string, id: string): string | null => {
   const edges = deriveStructuralEdges(parseDocument(md), "a.md").get(id) ?? [];
@@ -55,21 +48,14 @@ describe("setHeading: title", () => {
     });
     const out = serializeDocument(doc);
     expect(levels).toEqual([]);
-    expect(out).toBe(
-      DOC.replace(
-        "## Steuern {#sec-bbbbbb}",
-        "## Steuern und Abgaben {#sec-bbbbbb}",
-      ),
-    );
+    expect(out).toBe(DOC.replace("## Steuern {#sec-bbbbbb}", "## Steuern und Abgaben {#sec-bbbbbb}"));
   });
 
   it("keeps inline Markdown in the title", () => {
     const { doc } = setHeading(parseDocument(DOC), "sec-cccccc", {
       title: "Details zu `computeAggregate`",
     });
-    expect(serializeDocument(doc)).toContain(
-      "### Details zu `computeAggregate` {#sec-cccccc}",
-    );
+    expect(serializeDocument(doc)).toContain("### Details zu `computeAggregate` {#sec-cccccc}");
   });
 
   it("cannot smuggle in another id through the title", () => {
@@ -83,9 +69,7 @@ describe("setHeading: title", () => {
 
   it("refuses an empty or multi-line title", () => {
     for (const title of ["", "  ", "zwei\nZeilen"]) {
-      expect(() =>
-        setHeading(parseDocument(DOC), "sec-bbbbbb", { title }),
-      ).toThrow(WriteRuleError);
+      expect(() => setHeading(parseDocument(DOC), "sec-bbbbbb", { title })).toThrow(WriteRuleError);
     }
   });
 });
@@ -119,14 +103,7 @@ describe("setHeading: level moves the subtree along", () => {
       ["d", 4, 5],
       ["e", 3, 4],
     ]);
-    expect(depths(serializeDocument(doc))).toEqual([
-      "a1",
-      "b3",
-      "c4",
-      "d5",
-      "e4",
-      "f2",
-    ]);
+    expect(depths(serializeDocument(doc))).toEqual(["a1", "b3", "c4", "d5", "e4", "f2"]);
   });
 
   it("text and task lists in bodies stay byte-identical", () => {
@@ -156,12 +133,8 @@ describe("setHeading: level moves the subtree along", () => {
   });
 
   it("refuses a level outside 1–6", () => {
-    expect(() =>
-      setHeading(parseDocument(DOC), "sec-bbbbbb", { level: 0 }),
-    ).toThrow(WriteRuleError);
-    expect(() =>
-      setHeading(parseDocument(DOC), "sec-bbbbbb", { level: 7 }),
-    ).toThrow(WriteRuleError);
+    expect(() => setHeading(parseDocument(DOC), "sec-bbbbbb", { level: 0 })).toThrow(WriteRuleError);
+    expect(() => setHeading(parseDocument(DOC), "sec-bbbbbb", { level: 7 })).toThrow(WriteRuleError);
   });
 
   it("title and level together, one result", () => {

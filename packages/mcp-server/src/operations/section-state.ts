@@ -1,66 +1,57 @@
+import type { EmbedderPort, IndexPort } from "@taflux/knowledge-store";
 import {
-  parseDocument,
-  normalizeIds,
-  unaddressedSections,
+  type Actor,
+  AUDIT_PERSON_DEFAULT,
+  AUDIT_PERSON_MODES,
+  AUDIT_PERSON_RETENTION_MONTHS_DEFAULT,
+  type AuditPersonMode,
+  applyStateChange,
   assertFileInBundle,
   assertStateTransition,
-  listSections,
-  getSection,
-  noteStateOf,
-  getSectionState,
-  upsertSectionState,
-  applyStateChange,
-  confirmSection,
-  leaveQuarantine,
-  reopenSection,
-  edgeClass,
-  curationCapForType,
   canonicalizeTerm,
-  proposeTerm,
-  nowIso,
-  randomSalt,
-  TafluxError,
-  REPO_CONFIG_PATH,
-  parseRepoConfig,
-  serializeRepoConfig,
-  GIT_AUTHOR_MODES,
-  AUDIT_PERSON_MODES,
-  GIT_AUTHOR_DEFAULT,
-  AUDIT_PERSON_DEFAULT,
-  AUDIT_PERSON_RETENTION_MONTHS_DEFAULT,
-  type GitAuthorMode,
-  type AuditPersonMode,
-  SectionNotFoundError,
-  WriteRuleError,
+  confirmSection,
+  curationCapForType,
+  edgeClass,
   type FileSystemPort,
-  type GitPort,
+  GIT_AUTHOR_DEFAULT,
+  GIT_AUTHOR_MODES,
   type GitAuthor,
+  type GitAuthorMode,
+  type GitPort,
+  getSection,
+  getSectionState,
+  leaveQuarantine,
+  listSections,
   type NoteState,
-  type SectionState,
-  type Actor,
+  normalizeIds,
+  noteStateOf,
+  nowIso,
+  parseDocument,
+  parseRepoConfig,
+  proposeTerm,
+  REPO_CONFIG_PATH,
+  randomSalt,
+  reopenSection,
   SectionChangedError,
+  SectionNotFoundError,
+  type SectionState,
+  serializeRepoConfig,
+  TafluxError,
+  unaddressedSections,
+  upsertSectionState,
+  WriteRuleError,
 } from "@taflux/knowledge-store";
-import { filesToRead } from "../directory.js";
 import { verifierActor } from "../attribution.js";
-import { NoteStore, isConfirmedIn } from "../relations-sync.js";
-import {
-  assertNoOpenContradiction,
-  mayReadForRefusal,
-  openContradictions,
-} from "./contradictions.js";
 import { loadBundleMap } from "../bundle-registry.js";
-import { actingRights } from "./acting-rights.js";
+import { filesToRead } from "../directory.js";
 import { resolveRef } from "../ref-resolver.js";
-import type { IndexPort, EmbedderPort } from "@taflux/knowledge-store";
-import {
-  isKnowledgeFile,
-  parseForWrite,
-  derivedOf,
-  type SectionDerived,
-} from "./notes.js";
+import { isConfirmedIn, NoteStore } from "../relations-sync.js";
+import { actingRights } from "./acting-rights.js";
+import { assertNoOpenContradiction, mayReadForRefusal, openContradictions } from "./contradictions.js";
+import { assertFourEyes } from "./four-eyes.js";
+import { derivedOf, isKnowledgeFile, parseForWrite, type SectionDerived } from "./notes.js";
 import { VocabularyDecisionRequired } from "./type-decision.js";
 import { finalizeWrite, loadVocabulary } from "./write-path.js";
-import { assertFourEyes } from "./four-eyes.js";
 
 /**
  * State changes of a section: `set_section_state`, `confirm_section`, the
@@ -116,15 +107,12 @@ export interface Accountability {
   audit_person_retention_months: number;
 }
 
-export async function getAccountabilityOp(
-  fs: FileSystemPort,
-): Promise<Accountability> {
+export async function getAccountabilityOp(fs: FileSystemPort): Promise<Accountability> {
   const c = parseRepoConfig(await fs.readFile(REPO_CONFIG_PATH));
   return {
     git_author: c.git_author ?? GIT_AUTHOR_DEFAULT,
     audit_person: c.audit_person ?? AUDIT_PERSON_DEFAULT,
-    audit_person_retention_months:
-      c.audit_person_retention_months ?? AUDIT_PERSON_RETENTION_MONTHS_DEFAULT,
+    audit_person_retention_months: c.audit_person_retention_months ?? AUDIT_PERSON_RETENTION_MONTHS_DEFAULT,
   };
 }
 
@@ -143,29 +131,19 @@ export async function setAccountabilityOp(
 ): Promise<Accountability & { commit: string | null }> {
   if (actor !== "human") {
     throw new WriteRuleError(
-      "the accountability settings decide what is recorded about persons; " +
-        "only a person may change them",
+      "the accountability settings decide what is recorded about persons; " + "only a person may change them",
       { reason: "accountability_human_only" },
     );
   }
   const bad: string[] = [];
-  if (
-    args.git_author !== undefined &&
-    !GIT_AUTHOR_MODES.includes(args.git_author)
-  ) {
+  if (args.git_author !== undefined && !GIT_AUTHOR_MODES.includes(args.git_author)) {
     bad.push(`git_author must be one of ${GIT_AUTHOR_MODES.join(", ")}`);
   }
-  if (
-    args.audit_person !== undefined &&
-    !AUDIT_PERSON_MODES.includes(args.audit_person)
-  ) {
+  if (args.audit_person !== undefined && !AUDIT_PERSON_MODES.includes(args.audit_person)) {
     bad.push(`audit_person must be one of ${AUDIT_PERSON_MODES.join(", ")}`);
   }
   const months = args.audit_person_retention_months;
-  if (
-    months !== undefined &&
-    !(Number.isInteger(months) && months >= 1 && months <= 120)
-  ) {
+  if (months !== undefined && !(Number.isInteger(months) && months >= 1 && months <= 120)) {
     bad.push("audit_person_retention_months must be a whole number 1–120");
   }
   if (bad.length) {
@@ -178,30 +156,20 @@ export async function setAccountabilityOp(
   const next = {
     ...config,
     ...(args.git_author !== undefined ? { git_author: args.git_author } : {}),
-    ...(args.audit_person !== undefined
-      ? { audit_person: args.audit_person }
-      : {}),
+    ...(args.audit_person !== undefined ? { audit_person: args.audit_person } : {}),
     ...(months !== undefined ? { audit_person_retention_months: months } : {}),
   };
   const text = serializeRepoConfig(next, previous);
   let commit: string | null = null;
   if (text !== previous) {
     await fs.writeFile(REPO_CONFIG_PATH, text);
-    commit = await git.commit(
-      [REPO_CONFIG_PATH],
-      "taflux: set_accountability",
-      author,
-    );
+    commit = await git.commit([REPO_CONFIG_PATH], "taflux: set_accountability", author);
   }
   return { ...(await getAccountabilityOp(fs)), commit };
 }
 
 /** Loads a note for a state write: the document, its state, the bundles. */
-async function loadForStateWrite(
-  fs: FileSystemPort,
-  file: string,
-  sectionId: string,
-) {
+async function loadForStateWrite(fs: FileSystemPort, file: string, sectionId: string) {
   const md = await fs.readFile(file);
   if (md === null) throw new SectionNotFoundError(file, sectionId, []);
   const { doc } = normalizeIds(parseForWrite(md, file), file);
@@ -258,15 +226,7 @@ export async function confirmSectionOp(
   const wasQuarantined = before?.quarantine !== undefined;
   // Four-eyes (ADR 0019): not the person who changed it last, and not when
   // that cannot be told for sure.
-  await assertFourEyes(
-    git,
-    bundles,
-    args.file,
-    doc,
-    before,
-    args.section_id,
-    operator,
-  );
+  await assertFourEyes(git, bundles, args.file, doc, before, args.section_id, operator);
 
   // Far ends of edges, to settle proposals only toward confirmed sections.
   const store = new NoteStore(fs);
@@ -286,7 +246,7 @@ export async function confirmSectionOp(
     ),
   );
   // Who confirms here vouches only for edges whose far end she may read
-  // (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-cb5d03b, C1 and C2). Until
+  // (docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-cb5d03b, C1 and C2). Until
   // then an edge became «confirmed» when both
   // ends were, though no one had seen both; and the far end's state was
   // read in bundles the person may not read. Fail-closed: an unreadable far
@@ -308,24 +268,18 @@ export async function confirmSectionOp(
       : { file: args.file, sectionId: e.to };
     farConfirmed.set(
       e.to,
-      ref.file && rights.mayRead(ref.file)
-        ? await isConfirmedIn(store, ref.file, ref.sectionId)
-        : false,
+      ref.file && rights.mayRead(ref.file) ? await isConfirmedIn(store, ref.file, ref.sectionId) : false,
     );
   }
 
   const confirmed = confirmSection(note, args.section_id, actor, {
     by: operator,
     at,
+    // biome-ignore lint/style/noNonNullAssertion: loadForStateWrite throws when the section is not in doc.
     body: getSection(doc, args.section_id)!.body,
-    ...(args.seen_classification !== undefined
-      ? { seenClassification: args.seen_classification }
-      : {}),
+    ...(args.seen_classification !== undefined ? { seenClassification: args.seen_classification } : {}),
     selfFile: args.file,
-    isConfirmed: (ref) =>
-      farConfirmed.get(
-        ref.bundleId ? `${ref.bundleId}:${ref.sectionId}` : ref.sectionId,
-      ) ?? false,
+    isConfirmed: (ref) => farConfirmed.get(ref.bundleId ? `${ref.bundleId}:${ref.sectionId}` : ref.sectionId) ?? false,
     // ADR 0048, point 3: only edges without a role are settled on the
     // way; one with a role is decided on purpose (settle_relation).
     settlesEdge: (e) => edgeClass(vocab, e.type) === 0,
@@ -364,6 +318,7 @@ export async function confirmSectionOp(
     { actor, previous: note, confirming: true },
   );
 
+  // biome-ignore lint/style/noNonNullAssertion: confirmSection keeps the state of the section it confirms.
   const state = getSectionState(confirmed, args.section_id)!;
   const stamped =
     state.classification_confirmed_at !== before?.classification_confirmed_at
@@ -377,9 +332,10 @@ export async function confirmSectionOp(
     state,
     derived: derivedOf(
       state,
+      // biome-ignore lint/style/noNonNullAssertion: the commit gate wrote this section, so the written file has it.
       getSection(written, args.section_id)!.body,
       noteStateOf(written),
-      written.frontmatter["type"] as string | undefined,
+      written.frontmatter.type as string | undefined,
       vocab,
     ),
     ...(stamped ? { classification_confirmed_at: stamped } : {}),
@@ -393,7 +349,7 @@ export async function confirmSectionOp(
  *
  * Only in files where the person may confirm (`mayConfirm`: reads the file
  * and holds `confirmer` in its bundle;
- * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-cb5d03b, C2): otherwise
+ * docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-cb5d03b, C2): otherwise
  * an edge would be «confirmed» though nobody had seen both ends.
  * An edge left proposed waits for someone who may confirm at its owner and
  * reads both ends (C4, C5).
@@ -410,9 +366,7 @@ async function settleIncomingProposals(
 ): Promise<number> {
   let settled = 0;
   // Since Schritt 7: only the notes that point at this section.
-  for (const rel of (
-    await filesToRead(fs, (st) => st.pathsLinkingTo([sectionId]))
-  ).sort()) {
+  for (const rel of (await filesToRead(fs, (st) => st.pathsLinkingTo([sectionId]))).sort()) {
     if (!isKnowledgeFile(rel)) continue;
     if (!mayConfirm(rel)) continue;
     const entry = await store.get(rel);
@@ -432,9 +386,8 @@ async function settleIncomingProposals(
       if (!(await isConfirmedIn(store, rel, s.id))) continue;
       note = upsertSectionState(note, {
         ...s,
-        edges: s.edges!.map((e) =>
-          settling(e) ? { ...e, state: "confirmed" as const } : e,
-        ),
+        // biome-ignore lint/style/noNonNullAssertion: only a section with an edge to settle comes here.
+        edges: s.edges!.map((e) => (settling(e) ? { ...e, state: "confirmed" as const } : e)),
       });
       changed = true;
       settled++;
@@ -453,7 +406,7 @@ export async function freeSectionOp(
   fs: FileSystemPort,
   git: GitPort,
   author: GitAuthor,
-  index: IndexPort | undefined,
+  _index: IndexPort | undefined,
   actor: Actor,
   args: { file: string; section_id: string },
 ): Promise<SetStateResult> {
@@ -471,8 +424,7 @@ export async function freeSectionOp(
   // Name the caller error instead of silently doing nothing.
   if (getSectionState(note, args.section_id)?.quarantine === undefined) {
     throw new WriteRuleError(
-      `free_section: ${args.file}#${args.section_id} is not in quarantine, ` +
-        `so there is nothing to free.`,
+      `free_section: ${args.file}#${args.section_id} is not in quarantine, so there is nothing to free.`,
       {
         reason: "not_quarantined",
         params: { file: String(args.file), section: String(args.section_id) },
@@ -511,7 +463,7 @@ export async function requestReviewOp(
   fs: FileSystemPort,
   git: GitPort,
   author: GitAuthor,
-  index: IndexPort | undefined,
+  _index: IndexPort | undefined,
   actor: Actor,
   args: { file: string; section_id: string },
 ): Promise<SetStateResult> {
@@ -534,8 +486,7 @@ export async function requestReviewOp(
   });
   if (!reopened) {
     throw new WriteRuleError(
-      `request_review: ${args.file}#${args.section_id} is not confirmed, ` +
-        `so it is already waiting for a review.`,
+      `request_review: ${args.file}#${args.section_id} is not confirmed, so it is already waiting for a review.`,
       {
         reason: "not_confirmed",
         params: { file: String(args.file), section: String(args.section_id) },
@@ -568,6 +519,7 @@ function stateResult(
 ): SetStateResult {
   const written = parseDocument(markdown);
   const note = noteStateOf(written);
+  // biome-ignore lint/style/noNonNullAssertion: the commit gate refuses a section without a state line, so the written file has one for it.
   const state = getSectionState(note, sectionId)!;
   return {
     file,
@@ -576,9 +528,10 @@ function stateResult(
     state,
     derived: derivedOf(
       state,
+      // biome-ignore lint/style/noNonNullAssertion: the state above was found for this section, and the commit gate keeps state lines and sections together.
       getSection(written, sectionId)!.body,
       note,
-      written.frontmatter["type"] as string | undefined,
+      written.frontmatter.type as string | undefined,
       vocab,
     ),
   };
@@ -609,7 +562,7 @@ export async function adoptUnaddressedSectionsOp(
   fs: FileSystemPort,
   git: GitPort,
   author: GitAuthor,
-  index: IndexPort | undefined,
+  _index: IndexPort | undefined,
   actor: Actor,
   args: { file: string },
 ): Promise<AdoptResult> {
@@ -634,10 +587,10 @@ export async function adoptUnaddressedSectionsOp(
   const parsed = parseDocument(md);
   const foreign = unaddressedSections(parsed);
   if (foreign.length === 0) {
-    throw new WriteRuleError(
-      `${args.file} has no section without a stored id; there is nothing to adopt.`,
-      { reason: "nothing_to_adopt", params: { file: String(args.file) } },
-    );
+    throw new WriteRuleError(`${args.file} has no section without a stored id; there is nothing to adopt.`, {
+      reason: "nothing_to_adopt",
+      params: { file: String(args.file) },
+    });
   }
   const previous = noteStateOf(parsed);
   const { doc, assigned } = normalizeIds(parsed, args.file);
@@ -671,8 +624,7 @@ export async function adoptUnaddressedSectionsOp(
     args.file,
     doc,
     note,
-    `taflux: adopt ${assigned.length} section(s) written past taflux in ` +
-      `${args.file} into quarantine`,
+    `taflux: adopt ${assigned.length} section(s) written past taflux in ` + `${args.file} into quarantine`,
     [],
     bundles,
     { actor, previous },
@@ -691,7 +643,7 @@ export async function setSectionStateOp(
   fs: FileSystemPort,
   git: GitPort,
   author: GitAuthor,
-  index: IndexPort | undefined,
+  _index: IndexPort | undefined,
   actor: Actor,
   args: SetStateArgs,
   embedder?: EmbedderPort,
@@ -702,9 +654,7 @@ export async function setSectionStateOp(
   // «Changed in the meantime» (ADR 0019): only the keys the caller names
   // in `base`; a change to another axis by someone else is no conflict.
   if (args.base) {
-    const stored = getSectionState(note, args.section_id) as unknown as
-      | Record<string, unknown>
-      | undefined;
+    const stored = getSectionState(note, args.section_id) as unknown as Record<string, unknown> | undefined;
     for (const [key, seen] of Object.entries(args.base)) {
       const now = stored?.[key];
       if ((typeof now === "string" ? now : null) !== seen) {
@@ -713,26 +663,16 @@ export async function setSectionStateOp(
     }
   }
 
-  const frontmatterType = doc.frontmatter["type"];
-  const fileType =
-    typeof frontmatterType === "string" ? frontmatterType : undefined;
+  const frontmatterType = doc.frontmatter.type;
+  const fileType = typeof frontmatterType === "string" ? frontmatterType : undefined;
   // The section's own type decides the curation cap, not the file's.
   const effectiveTypeForCap =
-    getSectionState(note, args.section_id)?.type ??
-    (args.patch.type as string | undefined) ??
-    fileType;
-  const typeCap = effectiveTypeForCap
-    ? curationCapForType(vocab, effectiveTypeForCap)
-    : undefined;
+    getSectionState(note, args.section_id)?.type ?? (args.patch.type as string | undefined) ?? fileType;
+  const typeCap = effectiveTypeForCap ? curationCapForType(vocab, effectiveTypeForCap) : undefined;
   const fileCap = note.defaults?.curation_cap;
   // The tighter of the two ceilings applies.
   const rank = { human_only: 0, human_on_doubt: 1, ai_curated: 2 } as const;
-  const curationCap =
-    typeCap && fileCap
-      ? rank[typeCap] <= rank[fileCap]
-        ? typeCap
-        : fileCap
-      : (typeCap ?? fileCap);
+  const curationCap = typeCap && fileCap ? (rank[typeCap] <= rank[fileCap] ? typeCap : fileCap) : (typeCap ?? fileCap);
 
   const patch = { ...args.patch };
   // Where a rule holds is set at its bundle only (ADR 0049, point 2); the
@@ -741,9 +681,7 @@ export async function setSectionStateOp(
   if (typeof patch.type === "string") {
     const canonical = canonicalizeTerm(vocab, "type", patch.type);
     if (!canonical) {
-      throw new VocabularyDecisionRequired(
-        await proposeTerm(vocab, "type", patch.type, { embedder }),
-      );
+      throw new VocabularyDecisionRequired(await proposeTerm(vocab, "type", patch.type, { embedder }));
     }
     patch.type = canonical;
   }

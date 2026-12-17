@@ -2,10 +2,10 @@ import { randomBytes } from "node:crypto";
 import type { Server } from "node:http";
 
 import express from "express";
-import { SignJWT, exportJWK, generateKeyPair, type JWK } from "jose";
+import { exportJWK, generateKeyPair, type JWK, SignJWT } from "jose";
 
 /**
- * A minimal OpenID Connect provider for tests (docs/entwurf/anmeldung.md, Block 5):
+ * A minimal OpenID Connect provider for tests (docs/graveyard/entwurf/anmeldung.md, Block 5):
  * discovery, authorization (signs in whoever the test names, no form),
  * token (code and refresh), userinfo, JWKS, and an end_session_endpoint
  * (only named; the browser would go there). RS256 ID tokens with a `groups`
@@ -55,10 +55,7 @@ export async function startFakeIdp(users: FakeUser[]): Promise<FakeIdp> {
     use: "sig",
   };
   const byId = new Map(users.map((u) => [u.sub, { ...u }]));
-  const codes = new Map<
-    string,
-    { sub: string; nonce?: string; redirect: string }
-  >();
+  const codes = new Map<string, { sub: string; nonce?: string; redirect: string }>();
   const refresh = new Map<string, string>();
   const access = new Map<string, string>();
   let current = users[0]?.sub ?? "";
@@ -112,10 +109,7 @@ export async function startFakeIdp(users: FakeUser[]): Promise<FakeIdp> {
       subject_types_supported: ["public"],
       id_token_signing_alg_values_supported: ["RS256"],
       code_challenge_methods_supported: ["S256"],
-      token_endpoint_auth_methods_supported: [
-        "client_secret_basic",
-        "client_secret_post",
-      ],
+      token_endpoint_auth_methods_supported: ["client_secret_basic", "client_secret_post"],
       scopes_supported: ["openid", "email", "profile", "groups"],
     });
   });
@@ -124,35 +118,35 @@ export async function startFakeIdp(users: FakeUser[]): Promise<FakeIdp> {
   });
   app.get("/authorize", (req, res) => {
     const q = req.query as Record<string, string>;
-    if (q["client_id"] !== clientId) {
+    if (q.client_id !== clientId) {
       res.status(400).send("unknown client");
       return;
     }
     const code = randomBytes(12).toString("hex");
     codes.set(code, {
       sub: current,
-      redirect: q["redirect_uri"] ?? "",
-      ...(q["nonce"] ? { nonce: q["nonce"] } : {}),
+      redirect: q.redirect_uri ?? "",
+      ...(q.nonce ? { nonce: q.nonce } : {}),
     });
-    const to = new URL(q["redirect_uri"] ?? "");
+    const to = new URL(q.redirect_uri ?? "");
     to.searchParams.set("code", code);
-    if (q["state"]) to.searchParams.set("state", q["state"]);
+    if (q.state) to.searchParams.set("state", q.state);
     res.redirect(302, to.toString());
   });
   app.post("/token", async (req, res) => {
     const body = req.body as Record<string, string>;
-    if (body["grant_type"] === "authorization_code") {
-      const c = codes.get(body["code"] ?? "");
-      codes.delete(body["code"] ?? "");
-      if (!c || c.redirect !== body["redirect_uri"]) {
+    if (body.grant_type === "authorization_code") {
+      const c = codes.get(body.code ?? "");
+      codes.delete(body.code ?? "");
+      if (!c || c.redirect !== body.redirect_uri) {
         res.status(400).json({ error: "invalid_grant" });
         return;
       }
       res.json(await tokensFor(c.sub, c.nonce));
       return;
     }
-    if (body["grant_type"] === "refresh_token") {
-      const sub = refresh.get(body["refresh_token"] ?? "");
+    if (body.grant_type === "refresh_token") {
+      const sub = refresh.get(body.refresh_token ?? "");
       if (!sub) {
         res.status(400).json({ error: "invalid_grant" });
         return;
@@ -202,10 +196,7 @@ export async function startFakeIdp(users: FakeUser[]): Promise<FakeIdp> {
     accessToken: async (sub, aud, over = {}) => {
       const { key, expiresIn, ...claims } = over;
       const u = byId.get(sub);
-      const signWith =
-        key === "other"
-          ? (await generateKeyPair("RS256")).privateKey
-          : privateKey;
+      const signWith = key === "other" ? (await generateKeyPair("RS256")).privateKey : privateKey;
       return new SignJWT({
         name: u?.name,
         email: u?.email,
@@ -214,7 +205,7 @@ export async function startFakeIdp(users: FakeUser[]): Promise<FakeIdp> {
         ...claims,
       })
         .setProtectedHeader({ alg: "RS256", kid: "k1" })
-        .setIssuer(String(claims["iss"] ?? issuer))
+        .setIssuer(String(claims.iss ?? issuer))
         .setSubject(sub)
         .setAudience(aud)
         .setIssuedAt()

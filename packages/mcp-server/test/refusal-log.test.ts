@@ -1,16 +1,14 @@
-import { describe, it, expect, beforeEach, afterEach, inject } from "vitest";
-import { cp, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
+import { cp, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-
-import { resetRuntime, type Person } from "@taflux/knowledge-store";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-
-import { buildServer } from "../src/server.js";
-import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
+import { type Person, resetRuntime } from "@taflux/knowledge-store";
+import { afterEach, beforeEach, describe, expect, inject, it } from "vitest";
 import { AUDIT_DIR, PERSON_AUDIT_DIR } from "../src/audit.js";
+import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
+import { buildServer } from "../src/server.js";
 
 /**
  * Every refusal of the decision point lands in the audit log (ADR 0021): only
@@ -31,8 +29,7 @@ const PETRA = person("petra.schmid");
 const THOMAS = person("thomas.wyss");
 
 let root: string;
-const git = (...args: string[]) =>
-  execFileSync("git", args, { cwd: root, encoding: "utf8" });
+const git = (...args: string[]) => execFileSync("git", args, { cwd: root, encoding: "utf8" });
 
 beforeEach(async () => {
   root = await mkdtemp(join(tmpdir(), "taflux-refusal-"));
@@ -77,8 +74,7 @@ async function lines(dir: string): Promise<Record<string, unknown>[]> {
   }
   return out;
 }
-const refusals = async () =>
-  (await lines(AUDIT_DIR)).filter((l) => l["kind"] === "refusal");
+const refusals = async () => (await lines(AUDIT_DIR)).filter((l) => l.kind === "refusal");
 
 describe("refusals of the decision point are logged", () => {
   it("reader circle: tool, reason and path; no text, no person", async () => {
@@ -150,9 +146,7 @@ describe("the person, only when schema/repo.md asks for it", () => {
   it("audit_person: changes — a line in the person log, with tool and reason only", async () => {
     await call(PETRA, "set_accountability", { audit_person: "changes" });
     await call(PETRA, "read_note", { file: "personal/loehne.md" });
-    const mine = (await lines(PERSON_AUDIT_DIR)).filter(
-      (l) => l["kind"] === "refusal",
-    );
+    const mine = (await lines(PERSON_AUDIT_DIR)).filter((l) => l.kind === "refusal");
     expect(mine).toEqual([
       expect.objectContaining({
         person: "petra.schmid",
@@ -165,8 +159,6 @@ describe("the person, only when schema/repo.md asks for it", () => {
 
   it("default (never): no line in the person log", async () => {
     await call(PETRA, "read_note", { file: "personal/loehne.md" });
-    expect(
-      (await lines(PERSON_AUDIT_DIR)).filter((l) => l["kind"] === "refusal"),
-    ).toEqual([]);
+    expect((await lines(PERSON_AUDIT_DIR)).filter((l) => l.kind === "refusal")).toEqual([]);
   });
 });

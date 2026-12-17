@@ -3,6 +3,8 @@
 ## Status
 
 Accepted. Grundsatz 2026-11-11; Bauweise nach Versuch 2026-11-16.
+Superseded by [ADR 0071](0071-search-table-partitioned-by-reader-circle.md)
+(2026-12-11): partitioniert wird nach Leserkreis, nicht mehr nach Bundle.
 
 ## Context
 

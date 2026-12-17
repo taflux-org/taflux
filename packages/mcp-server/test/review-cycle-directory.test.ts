@@ -1,20 +1,19 @@
-import { describe, it, expect, beforeAll, afterAll, afterEach } from "vitest";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { resetRuntime, setClock, type FileSystemPort } from "@taflux/knowledge-store";
-
-import { buildServer } from "../src/server.js";
-import { testIndexHarness } from "../src/indexer/test-harness.js";
-import { BundleFileSystem } from "../src/fs-adapter.js";
+import { type FileSystemPort, resetRuntime, setClock } from "@taflux/knowledge-store";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { CatalogDirectory, registerDirectory } from "../src/directory.js";
+import { BundleFileSystem } from "../src/fs-adapter.js";
 import { SystemGit } from "../src/git-adapter.js";
-import { reviewCycleOp, dueCutoff } from "../src/operations/runs.js";
+import { testIndexHarness } from "../src/indexer/test-harness.js";
 import { isKnowledgeFile } from "../src/operations/notes.js";
-import { confirmedBy, noteText, copyKgiRepo, KGI_ALL } from "./helpers.js";
+import { dueCutoff, reviewCycleOp } from "../src/operations/runs.js";
+import { buildServer } from "../src/server.js";
+import { confirmedBy, copyKgiRepo, KGI_ALL, noteText } from "./helpers.js";
 
 /**
  * The review cycle reads only the files the directory names (Aufgabe D): those
@@ -73,7 +72,12 @@ beforeAll(async () => {
   git("commit", "-q", "-m", "hand");
   // The demo tree has roles; since ADR 0051 they apply (a person in every group).
   const asker = KGI_ALL;
-  const server = buildServer({ currentPerson: () => asker, bundleRoot: root, author: { name: "t", email: "t@taflux.test" }, actor: "human" });
+  const server = buildServer({
+    currentPerson: () => asker,
+    bundleRoot: root,
+    author: { name: "t", email: "t@taflux.test" },
+    actor: "human",
+  });
   const [a, b] = InMemoryTransport.createLinkedPair();
   const client = new Client({ name: "cycle-dir-test", version: "0" });
   await Promise.all([server.connect(b), client.connect(a)]);

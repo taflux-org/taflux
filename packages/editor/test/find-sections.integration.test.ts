@@ -1,47 +1,40 @@
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-
 import { bodyHash } from "@taflux/knowledge-store";
-import type { Adapter } from "../src/lib/adapter.js";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { Adapter, ReviewItem } from "../src/lib/adapter.js";
 import {
+  type Corpus,
   contradictedSectionIds,
   edgeBriefs,
-  incomingMentions,
-  folderTree,
+  folderOf,
   hasOwnTitle,
+  incomingMentions,
   loadCorpus,
-  unaddressedNotes,
   loadReviewQueue,
   precedenceBriefs,
+  type Row,
   reviewRows,
   rowsOf,
-  type Corpus,
-  type Row,
+  unaddressedNotes,
 } from "../src/lib/corpus.js";
 import {
-  AXIS_VALUES,
-  applyQuery,
-  foldText,
-  parseQuery,
-  type Context,
-} from "../src/lib/query.js";
-import { CATEGORIES, categoryOf, defaultCutoff } from "../src/lib/review.js";
-import {
-  findTargets,
   contradictionTypes,
   exceptionTypes,
-  refinementTypes,
+  findTargets,
   parallelTypes,
-  supersedeTypes,
   type RelationTerm,
+  refinementTypes,
+  supersedeTypes,
 } from "../src/lib/edges.js";
-import { folderOf } from "../src/lib/corpus.js";
-import type { ReviewItem } from "../src/lib/adapter.js";
+import { overviewRows } from "../src/lib/folder-tree.js";
+import { AXIS_VALUES, applyQuery, type Context, foldText, parseQuery } from "../src/lib/query.js";
+import { CATEGORIES, categoryOf, defaultCutoff } from "../src/lib/review.js";
 
 /**
  * `find_sections` gives the rows the editor worked out in the browser
@@ -74,15 +67,24 @@ interface ServerModule {
     close: () => Promise<void>;
   };
 }
-const SERVER_MODULE = "../../mcp-server/src/server.js";
-const DEMO_MODULE = "../../mcp-server/src/demo/generate.js";
-const FIXTURE_MODULE = "../../mcp-server/src/demo/fixture-ingenieurbuero.js";
-const HARNESS_MODULE = "../../mcp-server/src/indexer/test-harness.js";
-const PG_TESTING_MODULE = "../../retrieval/src/testing.js";
+/**
+ * The path of a sibling package's source, from this file. The module
+ * runner of Vitest resolves a relative specifier in `import(variable)`
+ * against the test's id inside the package (`/test/…`), not against the
+ * file on disk: "../../retrieval/src/testing.js" became
+ * "/retrieval/src/testing.js" and the whole file failed to load. An
+ * absolute path on disk is the same for every resolver.
+ */
+const fromHere = (relative: string): string => fileURLToPath(new URL(relative, import.meta.url));
+const SERVER_MODULE = fromHere("../../mcp-server/src/server.js");
+const DEMO_MODULE = fromHere("../../mcp-server/src/demo/generate.js");
+const FIXTURE_MODULE = fromHere("../../mcp-server/src/demo/fixture-ingenieurbuero.js");
+const HARNESS_MODULE = fromHere("../../mcp-server/src/indexer/test-harness.js");
+const PG_TESTING_MODULE = fromHere("../../retrieval/src/testing.js");
 // By a variable, not a literal: the editor's typecheck must not pull in
 // the server's sources (see demo-quarantine.integration.test.tsx).
-const FIND_MODULE = "../../mcp-server/src/operations/find-sections.js";
-const CATALOG_MODULE = "../../retrieval/src/catalog.js";
+const FIND_MODULE = fromHere("../../mcp-server/src/operations/find-sections.js");
+const CATALOG_MODULE = fromHere("../../retrieval/src/catalog.js");
 
 let root = "";
 let adapter: Adapter;
@@ -102,8 +104,9 @@ taflux:
 
 ## ${"Größe und Maße".normalize(form)} {#${id}}
 
-${"Die Straße in Zürich: Ärger über Öl, ÜBERMASS und GROẞE Maße. L’école française : « déjà vu », garçon, cœur, Noël, Hélène, être."
-  .normalize(form)}
+${"Die Straße in Zürich: Ärger über Öl, ÜBERMASS und GROẞE Maße. L’école française : « déjà vu », garçon, cœur, Noël, Hélène, être.".normalize(
+  form,
+)}
 
 Siehe [genauer](/kantenfaelle.md#sec-5d0006) und [Regel A](/kantenfaelle.md#sec-5d0001), dazu #sec-5d0003 ohne Link.
 `;
@@ -156,21 +159,22 @@ Genauer gesagt.
 `;
 
 beforeAll(async () => {
-  process.env["TAFLUX_EMBEDDER"] = "hashing";
-  const { prepareTestTemplate } = (await import(
-    /* @vite-ignore */ PG_TESTING_MODULE
-  )) as { prepareTestTemplate: () => Promise<void> };
+  process.env.TAFLUX_EMBEDDER = "hashing";
+  const { prepareTestTemplate } = (await import(/* @vite-ignore */ PG_TESTING_MODULE)) as {
+    prepareTestTemplate: () => Promise<void>;
+  };
   await prepareTestTemplate();
-  const { installTestIndexHarness } = (await import(
-    /* @vite-ignore */ HARNESS_MODULE
-  )) as { installTestIndexHarness: () => { closeAll: () => Promise<void> } };
+  const { installTestIndexHarness } = (await import(/* @vite-ignore */ HARNESS_MODULE)) as {
+    installTestIndexHarness: () => { closeAll: () => Promise<void> };
+  };
   harness = installTestIndexHarness();
   const { generateDemo } = (await import(/* @vite-ignore */ DEMO_MODULE)) as {
     generateDemo: (root: string, scenario: unknown) => Promise<unknown>;
   };
-  const { KGI_SCENARIO, KGI_GROUPS } = (await import(
-    /* @vite-ignore */ FIXTURE_MODULE
-  )) as { KGI_SCENARIO: unknown; KGI_GROUPS: readonly string[] };
+  const { KGI_SCENARIO, KGI_GROUPS } = (await import(/* @vite-ignore */ FIXTURE_MODULE)) as {
+    KGI_SCENARIO: unknown;
+    KGI_GROUPS: readonly string[];
+  };
   root = join(mkdtempSync(join(tmpdir(), "taflux-find-")), "repo");
   await generateDemo(root, KGI_SCENARIO);
   const firstBundle = execFileSync("git", ["-C", root, "ls-files", "*/.taflux.yaml"], {
@@ -193,8 +197,7 @@ beforeAll(async () => {
   );
   writeFileSync(join(root, "ausserhalb.md"), "# Ausserhalb\n\nIn keinem Bundle.\n");
   const env = { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" };
-  const git = (...args: string[]) =>
-    execFileSync("git", ["-C", root, ...args], { env, stdio: "ignore" });
+  const git = (...args: string[]) => execFileSync("git", ["-C", root, ...args], { env, stdio: "ignore" });
   git("add", "-A");
   git("-c", "user.name=demo", "-c", "user.email=demo@example.test", "commit", "-qm", "special characters");
 
@@ -209,8 +212,7 @@ beforeAll(async () => {
   const client = new Client({ name: "find-it", version: "0" });
   await Promise.all([server.connect(st), client.connect(ct)]);
   adapter = {
-    callTool: async (name, args) =>
-      (await client.callTool({ name, arguments: args })) as never,
+    callTool: async (name, args) => (await client.callTool({ name, arguments: args })) as never,
   };
   close = async () => {
     await client.close();
@@ -269,7 +271,11 @@ function browserRows(q: string, view: Context): Row[] {
   const base = view === "review" ? reviewRows(queue, corpus) : rowsOf(corpus);
   const rows = applyQuery(base, parseQuery(q), view);
   if (view !== "review") return rows;
-  const untitled = new Set(rowsOf(corpus).filter((r) => r.noteUntitled).map((r) => r.file));
+  const untitled = new Set(
+    rowsOf(corpus)
+      .filter((r) => r.noteUntitled)
+      .map((r) => r.file),
+  );
   return rows.map((r) => (untitled.has(r.file) ? { ...r, noteUntitled: true } : r));
 }
 
@@ -316,14 +322,45 @@ function words(): string[] {
 }
 
 const SPECIAL_WORDS = [
-  "straße", "STRASSE", "strasse", "größe", "GRÖSSE", "maße", "ẞ", "groẞe",
-  "zürich", "ZÜRICH", "ärger", "ÄRGER", "öl", "übermass", "prüfung",
-  "école", "ÉCOLE", "déjà", "garçon", "GARÇON", "cœur", "CŒUR", "noël",
-  "hélène", "être", "«", "»", "l’école", "française",
+  "straße",
+  "STRASSE",
+  "strasse",
+  "größe",
+  "GRÖSSE",
+  "maße",
+  "ẞ",
+  "groẞe",
+  "zürich",
+  "ZÜRICH",
+  "ärger",
+  "ÄRGER",
+  "öl",
+  "übermass",
+  "prüfung",
+  "école",
+  "ÉCOLE",
+  "déjà",
+  "garçon",
+  "GARÇON",
+  "cœur",
+  "CŒUR",
+  "noël",
+  "hélène",
+  "être",
+  "«",
+  "»",
+  "l’école",
+  "française",
   // Typed decomposed (NFD), as macOS may send it.
-  "école".normalize("NFD"), "zürich".normalize("NFD"), "GARÇON".normalize("NFD"),
+  "école".normalize("NFD"),
+  "zürich".normalize("NFD"),
+  "GARÇON".normalize("NFD"),
   // Characters with a meaning in SQL's LIKE: taken as they are.
-  "%", "_", "\\", "100%", "a_b",
+  "%",
+  "_",
+  "\\",
+  "100%",
+  "a_b",
 ];
 
 const VIEWS: Context[] = ["all", "current", "review"];
@@ -344,7 +381,8 @@ describe("find_sections gives the rows the browser worked out", () => {
     for (const view of VIEWS) {
       const s = await serverRows("", view);
       const b = browserRows("", view);
-      const sa = s.rows.map(shown), ba = b.map(shown);
+      const sa = s.rows.map(shown),
+        ba = b.map(shown);
       for (let i = 0; i < Math.max(sa.length, ba.length); i++) {
         if (JSON.stringify(sa[i]) !== JSON.stringify(ba[i])) {
           console.log("DIFF", view, i, JSON.stringify(sa[i]), "\nBROWSER", JSON.stringify(ba[i]));
@@ -360,9 +398,10 @@ describe("find_sections gives the rows the browser worked out", () => {
     for (const w of words()) {
       for (const view of VIEWS) {
         const s = await serverRows(w, view);
-        expect(s.rows.map((r) => `${r.file}#${r.id}`), `${view} «${w}»`).toEqual(
-          browserRows(w, view).map((r) => `${r.file}#${r.id}`),
-        );
+        expect(
+          s.rows.map((r) => `${r.file}#${r.id}`),
+          `${view} «${w}»`,
+        ).toEqual(browserRows(w, view).map((r) => `${r.file}#${r.id}`));
       }
     }
   }, 600_000);
@@ -370,9 +409,10 @@ describe("find_sections gives the rows the browser worked out", () => {
   it("for German and French special characters, composed or decomposed, in text and query", async () => {
     for (const w of SPECIAL_WORDS) {
       const s = await serverRows(w, "all");
-      expect(s.rows.map((r) => r.id), `«${w}»`).toEqual(
-        browserRows(w, "all").map((r) => r.id),
-      );
+      expect(
+        s.rows.map((r) => r.id),
+        `«${w}»`,
+      ).toEqual(browserRows(w, "all").map((r) => r.id));
     }
     // And the half that must not get lost: they are found at all, in the
     // note stored composed AND the one stored decomposed.
@@ -393,7 +433,7 @@ describe("find_sections gives the rows the browser worked out", () => {
     const kinds = new Set<string>();
     for (const n of corpus.notes) for (const s of n.sections) if (s.state.type) kinds.add(s.state.type);
     for (const k of kinds) queries.push(`kind:${k}`);
-    for (const f of folderTree(corpus.notes)) queries.push(`folder:${f.path}`);
+    for (const f of overviewRows(perNote(corpus), [])) queries.push(`folder:${f.path}`);
     for (const c of CATEGORIES) queries.push(`reason:${c}`);
     queries.push("confirmed:2026-01-01", `confirmed:${cutoff}`, "confirmed:2099-01-01");
     queries.push("classification:internal validity:current", "bindingness:binding reviewed:confirmed");
@@ -402,7 +442,8 @@ describe("find_sections gives the rows the browser worked out", () => {
     for (const q of queries) {
       for (const view of VIEWS) {
         const s = await serverRows(q, view);
-        const sa = s.rows.map(shown), ba = browserRows(q, view).map(shown);
+        const sa = s.rows.map(shown),
+          ba = browserRows(q, view).map(shown);
         for (let i = 0; i < Math.max(sa.length, ba.length); i++) {
           if (JSON.stringify(sa[i]) !== JSON.stringify(ba[i])) {
             console.log("DIFF", view, q, i, JSON.stringify(sa[i]), "\nBROWSER", JSON.stringify(ba[i]));
@@ -455,8 +496,9 @@ describe("find_sections gives the rows the browser worked out", () => {
     };
     expect(o.notes).toBe(corpus.notes.length);
     // The tree from the server's counts per folder, as the editor builds
-    // it now: the same as from every note before.
-    expect(folderTree(o.folders)).toEqual(folderTree(corpus.notes));
+    // it now: the same as from every note before. Without bundles, so no
+    // folder is left out as an inbox and the counts are compared whole.
+    expect(overviewRows(o.folders, [])).toEqual(overviewRows(perNote(corpus), []));
     const kinds = new Set<string>();
     for (const n of corpus.notes) for (const x of n.sections) if (x.state.type) kinds.add(x.state.type);
     expect(o.kinds).toEqual([...kinds].sort());
@@ -478,7 +520,10 @@ describe("find_sections gives the rows the browser worked out", () => {
     // The hand-written cases are there, so the comparison above means
     // something: one in a bundle with two sections, one in no bundle.
     expect(o.unaddressed.map((u) => [u.file.split("/").pop(), u.count, u.outside_bundles ?? false])).toEqual(
-      expect.arrayContaining([["fremd.md", 2, false], ["ausserhalb.md", 1, true]]),
+      expect.arrayContaining([
+        ["fremd.md", 2, false],
+        ["ausserhalb.md", 1, true],
+      ]),
     );
     // The demo has notes without a title of their own; said in every row.
     expect(corpus.notes.some((n) => !hasOwnTitle(n.frontmatter))).toBe(true);
@@ -508,7 +553,10 @@ describe("find_sections gives the rows the browser worked out", () => {
       expect(sc.contradicted, n.file).toEqual(n.sections.filter((x) => contra.has(x.id)).map((x) => x.id));
       expect(sc.title, n.file).toBe(n.title);
       expect(sc.outside_bundles ?? false, n.file).toBe(n.outsideBundles ?? false);
-      expect(sc.sections.map((x) => x.id), n.file).toEqual(n.sections.map((x) => x.id));
+      expect(
+        sc.sections.map((x) => x.id),
+        n.file,
+      ).toEqual(n.sections.map((x) => x.id));
       withEdges += Object.keys(sc.edges).length;
       withMentions += Object.keys(sc.mentions).length;
       // Named by one of its section ids instead of the file: the same note.
@@ -536,7 +584,16 @@ describe("find_sections gives the rows the browser worked out", () => {
       folder: r.folder,
     }));
     const self = candidates[0]!;
-    const queries = [...words().slice(0, 60), "projekte", "projekt-b", "brandschutz flucht", "ZÜRICH", "école", "5d0001", "sec-5d0003"];
+    const queries = [
+      ...words().slice(0, 60),
+      "projekte",
+      "projekt-b",
+      "brandschutz flucht",
+      "ZÜRICH",
+      "école",
+      "5d0001",
+      "sec-5d0003",
+    ];
     for (const q of queries) {
       const res = await adapter.callTool("find_sections", {
         target_words: q.split(/\s+/).filter(Boolean),
@@ -554,9 +611,7 @@ describe("find_sections gives the rows the browser worked out", () => {
     // categoryOf, the relation names per role and folderOf exist twice:
     // the browser cannot import the server's modules (node-only), and the
     // server cannot import the editor's (React). Held equal here.
-    const server = (await import(
-      /* @vite-ignore */ FIND_MODULE
-    )) as {
+    const server = (await import(/* @vite-ignore */ FIND_MODULE)) as {
       categoryOf: (i: ReviewItem) => string;
       roleTypes: (v: { relations: Map<string, unknown> }) => {
         contradiction: string[];
@@ -567,7 +622,14 @@ describe("find_sections gives the rows the browser worked out", () => {
       CATEGORIES: readonly string[];
     };
     expect([...server.CATEGORIES]).toEqual([...CATEGORIES]);
-    const base = { file: "a.md", section_id: "sec-000001", title: "t", validity: "current", reason: "", reason_code: "never" } as unknown as ReviewItem;
+    const base = {
+      file: "a.md",
+      section_id: "sec-000001",
+      title: "t",
+      validity: "current",
+      reason: "",
+      reason_code: "never",
+    } as unknown as ReviewItem;
     for (const proposed of [[], [{}]]) {
       for (const outdated of [false, true]) {
         for (const reviewed of [undefined, "2026-01-01T00:00:00Z"]) {
@@ -587,7 +649,10 @@ describe("find_sections gives the rows the browser worked out", () => {
     const vocabs: RelationTerm[][] = [
       [],
       [{ term: "widerspricht", synonyms: [], role: "contradiction" }],
-      [{ term: "widerspricht", synonyms: ["contradicts"] }, { term: "gegen", synonyms: ["contradicts"] }],
+      [
+        { term: "widerspricht", synonyms: ["contradicts"] },
+        { term: "gegen", synonyms: ["contradicts"] },
+      ],
       [
         { term: "a", synonyms: [], role: "contradiction" },
         { term: "b", synonyms: ["contradicts"], role: "contradiction" },
@@ -620,17 +685,18 @@ describe("find_sections gives the rows the browser worked out", () => {
     const { readFileSync } = await import("node:fs");
     const src = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
     const pattern = (text: string) => /const LINK_TARGET = (\/.*\/g);/.exec(text)?.[1];
-    expect(pattern(src("../../mcp-server/src/operations/note-context.ts"))).toBe(
-      pattern(src("../src/lib/corpus.ts")),
-    );
+    expect(pattern(src("../../mcp-server/src/operations/note-context.ts"))).toBe(pattern(src("../src/lib/corpus.ts")));
   });
 
   it("the fold is the same in the browser and on the server", async () => {
-    const { foldWord } = (await import(
-      /* @vite-ignore */ CATALOG_MODULE
-    )) as { foldWord: (w: string) => string };
+    const { foldWord } = (await import(/* @vite-ignore */ CATALOG_MODULE)) as { foldWord: (w: string) => string };
     for (const w of [...SPECIAL_WORDS, "İstanbul", "ΣΊΣΥΦΟΣ", "ǅ", "ﬀ"]) {
       expect(foldText(w), w).toBe(foldWord(w));
     }
   });
 });
+
+/** Every note as one entry of `directory_overview`'s `folders`. */
+function perNote(corpus: Corpus): { folder: string; notes: number }[] {
+  return corpus.notes.map((n) => ({ folder: n.folder, notes: 1 }));
+}

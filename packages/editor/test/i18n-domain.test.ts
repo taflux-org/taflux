@@ -1,10 +1,5 @@
-import { describe, it, expect } from "vitest";
-import {
-  KEY_ALIASES,
-  VALUE_ALIASES,
-  buildAliases,
-  makeI18n,
-} from "../src/lib/i18n.js";
+import { describe, expect, it } from "vitest";
+import { buildAliases, KEY_ALIASES, makeI18n, VALUE_ALIASES } from "../src/lib/i18n.js";
 import { normalizeKey, normalizeValue, parseQuery } from "../src/lib/query.js";
 
 /**
@@ -26,7 +21,7 @@ describe("aliases of all locales", () => {
     });
     expect(collisions).toEqual(["aktuell (xx-XX): current or stale"]);
     // The first meaning stays; the test above is what keeps this from shipping.
-    expect(aliases["aktuell"]).toBe("current");
+    expect(aliases.aktuell).toBe("current");
   });
 
   it("report a collision that only appears once accents are dropped", () => {
@@ -72,27 +67,14 @@ describe("German spellings", () => {
 
 describe("the classification key", () => {
   it("is shown as Classification in every language", () => {
-    expect(makeI18n("en-US").axisLabel("classification")).toBe(
-      "Classification",
-    );
-    expect(makeI18n("de-CH").axisLabel("classification")).toBe(
-      "Klassifizierung",
-    );
-    expect(makeI18n("de-CH").keyLabel("classification")).toBe(
-      "klassifizierung",
-    );
+    expect(makeI18n("en-US").axisLabel("classification")).toBe("Classification");
+    expect(makeI18n("de-CH").axisLabel("classification")).toBe("Klassifizierung");
+    expect(makeI18n("de-CH").keyLabel("classification")).toBe("klassifizierung");
     expect(makeI18n("de-CH").t("ba.classification")).toBe("Klassifizierung");
   });
 
   it("still accepts visibility, sichtbarkeit and the short klasse", () => {
-    for (const k of [
-      "classification",
-      "klassifizierung",
-      "classificazione",
-      "visibility",
-      "sichtbarkeit",
-      "klasse",
-    ]) {
+    for (const k of ["classification", "klassifizierung", "classificazione", "visibility", "sichtbarkeit", "klasse"]) {
       expect(parseQuery(`${k}:intern`).filters).toEqual({
         classification: ["internal"],
       });
@@ -111,9 +93,10 @@ describe("Italian and French spellings", () => {
     for (const v of ["jamais_vérifié", "jamais_verifie", "mai_verificato"]) {
       expect(normalizeValue("reason", v)).toBe("never");
     }
-    expect(
-      parseQuery("classificazione:interno gestione:solo_umano").filters,
-    ).toEqual({ classification: ["internal"], maintenance: ["human_only"] });
+    expect(parseQuery("classificazione:interno gestione:solo_umano").filters).toEqual({
+      classification: ["internal"],
+      maintenance: ["human_only"],
+    });
     expect(parseQuery("validite:remplace verifie:confirme").filters).toEqual({
       validity: ["superseded"],
       reviewed: ["confirmed"],
@@ -129,9 +112,7 @@ describe("Italian and French spellings", () => {
     expect(fr.keyLabel("validity")).toBe("validité");
     expect(fr.valueLabel("validity", "withdrawn")).toBe("retiré");
     expect(fr.valueLabel("validity", "retired")).toBe("désaffecté");
-    expect(makeI18n("fr-CH", true).valueLabel("validity", "retired")).toBe(
-      "retired",
-    );
+    expect(makeI18n("fr-CH", true).valueLabel("validity", "retired")).toBe("retired");
   });
 
   it("never translate kind or folders", () => {
@@ -142,15 +123,9 @@ describe("Italian and French spellings", () => {
 
 describe("display", () => {
   it("translates only where a table exists and the canonical switch is off", () => {
-    expect(makeI18n("de-CH").valueLabel("validity", "superseded")).toBe(
-      "abgelöst",
-    );
-    expect(makeI18n("de-CH", true).valueLabel("validity", "superseded")).toBe(
-      "superseded",
-    );
-    expect(makeI18n("en-US").valueLabel("validity", "superseded")).toBe(
-      "superseded",
-    );
+    expect(makeI18n("de-CH").valueLabel("validity", "superseded")).toBe("abgelöst");
+    expect(makeI18n("de-CH", true).valueLabel("validity", "superseded")).toBe("superseded");
+    expect(makeI18n("en-US").valueLabel("validity", "superseded")).toBe("superseded");
     expect(makeI18n("en-US").keyLabel("validity")).toBe("validity");
   });
 });

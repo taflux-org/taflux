@@ -46,13 +46,16 @@ export class NotePool {
           else resolve();
         };
         const step = (): void => {
-          if (next >= jobs.length) return done();
+          if (next >= jobs.length) {
+            done();
+            return;
+          }
           from = next;
           next += chunk;
           w.postMessage({ jobs: jobs.slice(from, from + chunk), ctx });
         };
         const onMessage = (results: NoteResult[]): void => {
-          for (let i = 0; i < results.length; i++) out[from + i] = results[i]!;
+          for (const [i, r] of results.entries()) out[from + i] = r;
           step();
         };
         const onError = (err: Error): void => done(err);
@@ -87,7 +90,7 @@ export const NOTE_WORKER_THRESHOLD = 500;
  * itself.
  */
 export function noteWorkerCount(env: NodeJS.ProcessEnv = process.env): number {
-  const raw = env["TAFLUX_INDEX_WORKERS"];
+  const raw = env.TAFLUX_INDEX_WORKERS;
   if (raw !== undefined && raw.trim() !== "") {
     const n = Number(raw);
     return Number.isInteger(n) && n >= 0 ? n : 0;

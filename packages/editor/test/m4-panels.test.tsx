@@ -1,30 +1,20 @@
-import { describe, it, expect, afterEach } from "vitest";
-import {
-  render,
-  screen,
-  fireEvent,
-  waitFor,
-  cleanup,
-} from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-
-import { BundleTree } from "../src/panels/BundleTree.js";
-import { VocabularyPanel } from "../src/panels/VocabularyPanel.js";
-import { MergeView, buildBlocks } from "../src/panels/MergeView.js";
-import { NotePanel } from "../src/panels/NotePanel.js";
-import { BundleActions } from "../src/panels/BundleActions.js";
-import { MoveNote } from "../src/panels/MoveNote.js";
-import { AxesPanel } from "../src/panels/AxesPanel.js";
 import { RESET_CONFIRMATION } from "@taflux/knowledge-store";
-import { fakeAdapter } from "./helpers.js";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { AxesPanel } from "../src/panels/AxesPanel.js";
+import { BundleActions } from "../src/panels/BundleActions.js";
+import { BundleTree } from "../src/panels/BundleTree.js";
+import { buildBlocks, MergeView } from "../src/panels/MergeView.js";
+import { MoveNote } from "../src/panels/MoveNote.js";
+import { NotePanel } from "../src/panels/NotePanel.js";
+import { VocabularyPanel } from "../src/panels/VocabularyPanel.js";
+import { fakeAdapter, setupUser } from "./helpers.js";
 
 afterEach(() => cleanup());
 
 /** Clicks «Confirm» once it is enabled, i.e. once the pending edges are loaded. */
 async function clickConfirm(): Promise<void> {
-  const button = (await waitFor(() =>
-    screen.getByText("Confirm"),
-  )) as HTMLButtonElement;
+  const button = (await waitFor(() => screen.getByText("Confirm"))) as HTMLButtonElement;
   await waitFor(() => expect(button.disabled).toBe(false));
   fireEvent.click(button);
 }
@@ -71,15 +61,15 @@ const INBOX = {
 function treeAdapter(overrides: Record<string, unknown> = {}) {
   return fakeAdapter((name) => {
     if (name === "list_bundles") return { structuredContent: TREE };
+    if (name === "get_edge_suggestion_policy" && overrides.policy) return { structuredContent: { configured: true } };
     if (name === "list_inbox") return { structuredContent: INBOX };
     if (name === "file_note")
       return (
-        (overrides["file_note"] as never) ?? {
+        (overrides.file_note as never) ?? {
           structuredContent: { to: "internal/guidelines/retention.md" },
         }
       );
-    if (name === "create_bundle")
-      return { structuredContent: { path: "x", bundle_id: "bnd_aaaaaa" } };
+    if (name === "create_bundle") return { structuredContent: { path: "x", bundle_id: "bnd_aaaaaa" } };
     return { structuredContent: {} };
   });
 }
@@ -87,28 +77,43 @@ function treeAdapter(overrides: Record<string, unknown> = {}) {
 describe("the bundle tree tells bundlePaths from ordinary folders", () => {
   it("shows both, distinguishably, with note counts and reader circles", async () => {
     const { adapter } = treeAdapter();
-    render(
-      <BundleTree
-        adapter={adapter}
-        activeFile={null}
-        onOpen={() => {}}
-        onFileInbox={() => {}}
-        onMutated={() => {}}
-        onToast={() => {}}
-        reloadKey={0}
-      />,
-    );
-    await waitFor(() => screen.getByText("internal/guidelines"));
+    render(<BundleTree adapter={adapter} onOpen={() => {}} onMutated={() => {}} onToast={() => {}} reloadKey={0} />);
+    // A tree: the top rows first, each row only with its own name
+    // (docs/graveyard/entwurf/ordner-verwalten.md#tfx-5745077); below a closed row
+    // nothing.
+    await waitFor(() => screen.getByText("(bundle root)"));
+    expect(screen.getByText("internal")).toBeTruthy();
+    expect(screen.queryByText("guidelines")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Open “internal”" }));
+    // Ark opens a branch a moment after the click (common folder tree,
+    // docs/graveyard/entwurf/ordnerbaum.md#tfx-104a988).
+    expect(await screen.findByText("guidelines")).toBeTruthy();
 
-    // A bundle carries its id, its readers and its own note count.
-    expect(screen.getByText("(bundle root)")).toBeTruthy();
+    // A bundle carries its readers and its own note count.
     expect(screen.getAllByText("everyone").length).toBeGreaterThan(0);
     // An inherited circle says so, so nobody reads it as a local decision.
     expect(screen.getByText(/everyone \(inherited\)/)).toBeTruthy();
 
-    // Ordinary folders appear in their own group, marked as navigation only.
+    // Ordinary folders are marked as navigation only.
     expect(screen.getByText("styleguides")).toBeTruthy();
     expect(screen.getByText(/Navigation only/)).toBeTruthy();
+  });
+
+  it("the filter finds a folder below closed ones and shows the rows above it", async () => {
+    const { adapter } = treeAdapter();
+    render(<BundleTree adapter={adapter} onOpen={() => {}} onMutated={() => {}} onToast={() => {}} reloadKey={0} />);
+    await waitFor(() => screen.getByText("(bundle root)"));
+    fireEvent.change(screen.getByLabelText("Filter folders"), { target: { value: "guide" } });
+    // «guidelines» below the closed «internal», and «styleguides»; the
+    // matched part is marked; the root, which does not match, is gone.
+    await waitFor(() =>
+      expect(screen.getAllByText("guide", { selector: "mark" }).map((m) => m.parentElement!.textContent)).toEqual([
+        "guidelines",
+        "styleguides",
+      ]),
+    );
+    expect(screen.getByText("internal")).toBeTruthy();
+    expect(screen.queryByText("(bundle root)")).toBeNull();
   });
 
   it("surfaces a tree-shape warning from the response on screen", async () => {
@@ -118,28 +123,14 @@ describe("the bundle tree tells bundlePaths from ordinary folders", () => {
         return {
           structuredContent: {
             ...TREE,
-            warnings: [
-              "the repository root carries a manifest: move it into a folder of its own",
-            ],
+            warnings: ["the repository root carries a manifest: move it into a folder of its own"],
           },
         };
       if (name === "list_inbox") return { structuredContent: INBOX };
       return { structuredContent: {} };
     });
-    render(
-      <BundleTree
-        adapter={adapter}
-        activeFile={null}
-        onOpen={() => {}}
-        onFileInbox={() => {}}
-        onMutated={() => {}}
-        onToast={() => {}}
-        reloadKey={0}
-      />,
-    );
-    await waitFor(() =>
-      screen.getByText(/the repository root carries a manifest/),
-    );
+    render(<BundleTree adapter={adapter} onOpen={() => {}} onMutated={() => {}} onToast={() => {}} reloadKey={0} />);
+    await waitFor(() => screen.getByText(/the repository root carries a manifest/));
     expect(screen.getByText(/1 tree-shape warning/)).toBeTruthy();
   });
 
@@ -147,109 +138,133 @@ describe("the bundle tree tells bundlePaths from ordinary folders", () => {
     // "no warnings" and "never checked" must not look identical: the operator
     // repairing a tree by hand needs to see the list is empty, not absent.
     const { adapter } = treeAdapter(); // `TREE` has no `warnings` key ⇒ clean
-    render(
-      <BundleTree
-        adapter={adapter}
-        activeFile={null}
-        onOpen={() => {}}
-        onFileInbox={() => {}}
-        onMutated={() => {}}
-        onToast={() => {}}
-        reloadKey={0}
-      />,
-    );
+    render(<BundleTree adapter={adapter} onOpen={() => {}} onMutated={() => {}} onToast={() => {}} reloadKey={0} />);
     await waitFor(() => screen.getByText(/Tree shape checked — no problems/));
   });
 
-  it("the folder dialog asks about readers, not about manifests", async () => {
+  it("the dialog for a new bundle asks about readers, not about manifests", async () => {
     const { adapter } = treeAdapter();
-    render(
-      <BundleTree
-        adapter={adapter}
-        activeFile={null}
-        onOpen={() => {}}
-        onFileInbox={() => {}}
-        onMutated={() => {}}
-        onToast={() => {}}
-        reloadKey={0}
-      />,
-    );
-    await waitFor(() => screen.getAllByText("+ folder"));
-    fireEvent.click(screen.getAllByText("+ folder")[0]!);
+    render(<BundleTree adapter={adapter} onOpen={() => {}} onMutated={() => {}} onToast={() => {}} reloadKey={0} />);
+    fireEvent.click(await screen.findByRole("button", { name: "+ New bundle" }));
 
-    expect(
-      screen.getByText("Does the reader circle change here?"),
-    ).toBeTruthy();
+    // It asks who reads and who changes, what a curator can answer.
+    expect(screen.getByLabelText("Reader groups")).toBeTruthy();
+    expect(screen.getByLabelText("maintainers – may change")).toBeTruthy();
     // The machinery is never the question put to a curator.
     expect(screen.queryByText(/manifest/i)).toBeNull();
     expect(screen.queryByText(/\.taflux\.yaml/)).toBeNull();
   });
 
-  it("an ordinary folder is not created through a tool — it just exists", async () => {
-    const messages: string[] = [];
-    const { adapter, calls } = treeAdapter();
-    render(
-      <BundleTree
-        adapter={adapter}
-        activeFile={null}
-        onOpen={() => {}}
-        onFileInbox={() => {}}
-        onMutated={() => {}}
-        onToast={(m) => messages.push(m)}
-        reloadKey={0}
-      />,
+  // A folder exists in git only with a file in it
+  // (docs/graveyard/entwurf/ordner-verwalten.md#tfx-d21e197): a subfolder comes about
+  // by moving notes into it or with a first note, never on its own.
+  it("a subfolder comes about only with a note: «Create» stays off until there is one, and nothing is written before", async () => {
+    // A maintainer of «guidelines»: the one who may create a subfolder.
+    const { adapter, calls } = fakeAdapter((name) =>
+      name === "list_bundles"
+        ? {
+            structuredContent: {
+              ...TREE,
+              bundles: [TREE.bundles[0], { ...TREE.bundles[1]!, may_change: true }],
+            },
+          }
+        : { structuredContent: {} },
     );
-    await waitFor(() => screen.getAllByText("+ folder"));
-    fireEvent.click(screen.getAllByText("+ folder")[0]!);
-    fireEvent.change(screen.getByLabelText("Folder name"), {
-      target: { value: "notes" },
-    });
-    fireEvent.click(screen.getByText("Create"));
+    render(<BundleTree adapter={adapter} onOpen={() => {}} onMutated={() => {}} onToast={() => {}} reloadKey={0} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Open “internal”" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Actions for “guidelines”" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "New subfolder…" }));
+    fireEvent.change(screen.getByLabelText("Folder name"), { target: { value: "notes" } });
+    // By moving: no note chosen, no preview.
+    expect((screen.getByRole("button", { name: "Preview" }) as HTMLButtonElement).disabled).toBe(true);
+    // With a first note: not without its title and text.
+    fireEvent.click(screen.getByLabelText("Create a first note in it"));
+    const create = screen.getByRole("button", { name: "Create" }) as HTMLButtonElement;
+    expect(create.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Title of the note"), { target: { value: "Erste" } });
+    expect(create.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("First text"), { target: { value: "Text." } });
+    expect(create.disabled).toBe(false);
+    const writes = ["create_section", "file_note", "move_notes", "create_bundle"];
+    expect(calls.some((c) => writes.includes(c.name))).toBe(false);
+  });
 
-    await waitFor(() => expect(messages.length).toBeGreaterThan(0));
-    expect(messages[0]).toMatch(/ordinary folder/);
-    expect(calls.some((c) => c.name === "create_bundle")).toBe(false);
+  it("the menu shows what the person may do there: the maintainer the folders, the admin the bundle", async () => {
+    const entries = async (tree: Record<string, unknown>): Promise<string[]> => {
+      const { adapter } = fakeAdapter((name) =>
+        name === "list_bundles" ? { structuredContent: tree } : { structuredContent: {} },
+      );
+      render(<BundleTree adapter={adapter} onOpen={() => {}} onMutated={() => {}} onToast={() => {}} reloadKey={0} />);
+      fireEvent.click(await screen.findByRole("button", { name: "Open “internal”" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Actions for “guidelines”" }));
+      await screen.findAllByRole("menuitem");
+      const names = screen.getAllByRole("menuitem").map((m) => m.textContent ?? "");
+      cleanup();
+      return names;
+    };
+    const guidelines = TREE.bundles[1]!;
+    // A maintainer who is no admin: folders and notes, not the bundle.
+    const maintainer = await entries({
+      ...TREE,
+      admin: false,
+      bundles: [TREE.bundles[0], { ...guidelines, may_change: true }],
+    });
+    expect(maintainer).toEqual(["New subfolder…", "Select all notes"]);
+    // An admin who may not change the notes: the bundle, not its folders.
+    const admin = await entries({
+      ...TREE,
+      admin: true,
+      bundles: [TREE.bundles[0], { ...guidelines, may_change: false }],
+    });
+    expect(admin).toEqual(["Rename…", "Delete", "Check…"]);
   });
 
   it("creating a bundle goes through create_bundle with its readers", async () => {
     const { adapter, calls } = treeAdapter();
-    render(
-      <BundleTree
-        adapter={adapter}
-        activeFile={null}
-        onOpen={() => {}}
-        onFileInbox={() => {}}
-        onMutated={() => {}}
-        onToast={() => {}}
-        reloadKey={0}
-      />,
-    );
-    await waitFor(() => screen.getAllByText("+ folder"));
-    fireEvent.click(screen.getAllByText("+ folder")[0]!);
+    render(<BundleTree adapter={adapter} onOpen={() => {}} onMutated={() => {}} onToast={() => {}} reloadKey={0} />);
+    fireEvent.click(await screen.findByRole("button", { name: "+ New bundle" }));
     fireEvent.change(screen.getByLabelText("Folder name"), {
       target: { value: "legal" },
     });
-    fireEvent.click(screen.getByLabelText(/different group reads/i));
     fireEvent.change(screen.getByLabelText("Reader groups"), {
       target: { value: "curators, legal" },
     });
     // A bundle needs groups that may change it (ADR 0014); without them
     // «Create» stays off (the server refuses such a bundle).
-    expect((screen.getByText("Create") as HTMLButtonElement).disabled).toBe(
-      true,
-    );
+    expect((screen.getByText("Create") as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(screen.getByLabelText("maintainers – may change"), {
       target: { value: "legal" },
     });
     fireEvent.click(screen.getByText("Create"));
 
-    await waitFor(() =>
-      expect(calls.some((c) => c.name === "create_bundle")).toBe(true),
-    );
+    await waitFor(() => expect(calls.some((c) => c.name === "create_bundle")).toBe(true));
     const call = calls.find((c) => c.name === "create_bundle")!;
-    expect(call.args["path"]).toBe("legal");
-    expect(call.args["readers"]).toEqual(["curators", "legal"]);
-    expect(call.args["maintainers"]).toEqual(["legal"]);
+    expect(call.args.path).toBe("legal");
+    expect(call.args.readers).toEqual(["curators", "legal"]);
+    expect(call.args.maintainers).toEqual(["legal"]);
+    // Without a policy of edge suggestions the switch is not shown and
+    // nothing is sent for it (ADR 0087).
+    expect(screen.queryByLabelText("Edge suggestions by a language model")).toBeNull();
+    expect(call.args).not.toHaveProperty("edge_suggestions");
+  });
+
+  it("with a policy: the switch is on by default; off, the bundle is created excluded in the same call (ADR 0087)", async () => {
+    for (const off of [false, true]) {
+      const { adapter, calls } = treeAdapter({ policy: true });
+      render(<BundleTree adapter={adapter} onOpen={() => {}} onMutated={() => {}} onToast={() => {}} reloadKey={0} />);
+      fireEvent.click(await screen.findByRole("button", { name: "+ New bundle" }));
+      fireEvent.change(screen.getByLabelText("Folder name"), { target: { value: "legal" } });
+      fireEvent.change(screen.getByLabelText("maintainers – may change"), { target: { value: "legal" } });
+      const box = (await screen.findByLabelText("Edge suggestions by a language model")) as HTMLInputElement;
+      expect(box.checked).toBe(true);
+      if (off) fireEvent.click(box);
+      fireEvent.click(screen.getByText("Create"));
+      await waitFor(() => expect(calls.some((c) => c.name === "create_bundle")).toBe(true));
+      const call = calls.find((c) => c.name === "create_bundle")!;
+      if (off) expect(call.args.edge_suggestions).toBe(false);
+      else expect(call.args).not.toHaveProperty("edge_suggestions");
+      cleanup();
+    }
   });
 });
 
@@ -269,19 +284,9 @@ describe("an empty tree offers the one act that can start it", () => {
   }
 
   it("does not leave the user in a dead end", async () => {
-    // "+ folder" only appears beside an existing bundle.
+    // The bar with «+ New bundle» belongs to a tree with bundles.
     const { adapter, calls } = emptyAdapter();
-    render(
-      <BundleTree
-        adapter={adapter}
-        activeFile={null}
-        onOpen={() => {}}
-        onFileInbox={() => {}}
-        onMutated={() => {}}
-        onToast={() => {}}
-        reloadKey={0}
-      />,
-    );
+    render(<BundleTree adapter={adapter} onOpen={() => {}} onMutated={() => {}} onToast={() => {}} reloadKey={0} />);
     // An empty tree needs a way to create the first bundle.
     await waitFor(() => screen.getByText("Create the first bundle"));
     expect(screen.getByText(/No bundles yet/)).toBeTruthy();
@@ -292,68 +297,45 @@ describe("an empty tree offers the one act that can start it", () => {
     fireEvent.change(screen.getByLabelText("Folder name"), {
       target: { value: "bundles/acme" },
     });
-    fireEvent.click(screen.getByLabelText("Bundle"));
     fireEvent.change(screen.getByLabelText("maintainers – may change"), {
       target: { value: "acme" },
     });
     fireEvent.click(screen.getByText("Create"));
-    await waitFor(() =>
-      expect(calls.some((c) => c.name === "create_bundle")).toBe(true),
-    );
+    await waitFor(() => expect(calls.some((c) => c.name === "create_bundle")).toBe(true));
   });
 
   it("says nothing about bundlePaths — that was a rename artefact", async () => {
     const { adapter } = emptyAdapter();
-    render(
-      <BundleTree
-        adapter={adapter}
-        activeFile={null}
-        onOpen={() => {}}
-        onFileInbox={() => {}}
-        onMutated={() => {}}
-        onToast={() => {}}
-        reloadKey={0}
-      />,
-    );
+    render(<BundleTree adapter={adapter} onOpen={() => {}} onMutated={() => {}} onToast={() => {}} reloadKey={0} />);
     await waitFor(() => screen.getByText(/No bundles yet/));
     expect(screen.queryByText(/bundlePaths/)).toBeNull();
   });
 });
 
-describe("the inbox is a waiting room, not a collecting basin", () => {
-  // Filing happens in the window only, so there are not two paths for the
-  // same act. Filing is tested in inbox-filing.test.tsx («files in one click…», «shows the note and
-  // preselects its proposal…», «says a refusal in the window…»); here the
-  // list informs and hands over.
-  it("shows its fill level permanently and hands filing to the window", async () => {
-    const { adapter, calls } = treeAdapter();
-    let opened = 0;
-    render(
-      <BundleTree
-        adapter={adapter}
-        activeFile={null}
-        onOpen={() => {}}
-        onFileInbox={() => {
-          opened += 1;
-        }}
-        onMutated={() => {}}
-        onToast={() => {}}
-        reloadKey={0}
-      />,
+describe("the inbox is not in «Settings → Bundles»", () => {
+  // The inbox shows its fill level and hands filing to the window on the
+  // start page (inbox-hint.test.tsx, inbox-filing.test.tsx). Here it took
+  // room from the folders and was a second way to the same window
+  // (docs/graveyard/entwurf/ordner-verwalten.md#tfx-3321786): neither its list nor
+  // the folders of the inboxes are here.
+  it("asks for no inbox, shows none, and no folder of an inbox", async () => {
+    const { adapter, calls } = fakeAdapter((name) =>
+      name === "list_bundles"
+        ? { structuredContent: { ...TREE, plain_folders: [...TREE.plain_folders, "internal/guidelines/inbox"] } }
+        : name === "list_inbox"
+          ? { structuredContent: INBOX }
+          : { structuredContent: {} },
     );
-    await waitFor(() => screen.getByText("Retention"));
-    // The count is always there — not a badge that appears when it is too late.
-    const heading = screen.getByText("Inbox").closest(".inbox-head")!;
-    expect(heading.querySelector(".inbox-count")!.textContent).toBe("2");
-
-    // The proposal is still visible — as information on the entry, not as
-    // a second filing path beside the window.
-    expect(screen.getByText(/→ internal\/guidelines/)).toBeTruthy();
-
-    // One button, one way: the window files; the list never does.
-    fireEvent.click(screen.getByText("File"));
-    expect(opened).toBe(1);
-    expect(calls.some((c) => c.name === "file_note")).toBe(false);
+    render(<BundleTree adapter={adapter} onOpen={() => {}} onMutated={() => {}} onToast={() => {}} reloadKey={0} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Open “internal”" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Open “guidelines”" }));
+    // Wait until «guidelines» is open and has read its notes, so the checks
+    // below see the open folder and not the moment before.
+    await waitFor(() => expect(calls.some((c) => c.name === "list_notes")).toBe(true));
+    expect(calls.some((c) => c.name === "list_inbox")).toBe(false);
+    expect(screen.queryByText("Retention")).toBeNull();
+    expect(screen.queryByText("inbox")).toBeNull();
+    expect(screen.queryByText("Inbox")).toBeNull();
   });
 });
 
@@ -376,13 +358,7 @@ const VOCAB = {
 describe("vocabulary management", () => {
   it("lists terms with the counts, synonyms and per-type defaults", async () => {
     const { adapter } = fakeAdapter(() => ({ structuredContent: VOCAB }));
-    render(
-      <VocabularyPanel
-        adapter={adapter}
-        onToast={() => {}}
-        onMutated={() => {}}
-      />,
-    );
+    render(<VocabularyPanel adapter={adapter} onToast={() => {}} onMutated={() => {}} />);
     await waitFor(() => screen.getByText("guideline"));
     expect(screen.getByText("4")).toBeTruthy();
     // Each synonym is now its own element with a remove control beside it.
@@ -394,18 +370,29 @@ describe("vocabulary management", () => {
 
   it("shows tags and relations too, not only types", async () => {
     const { adapter } = fakeAdapter(() => ({ structuredContent: VOCAB }));
-    render(
-      <VocabularyPanel
-        adapter={adapter}
-        onToast={() => {}}
-        onMutated={() => {}}
-      />,
-    );
+    render(<VocabularyPanel adapter={adapter} onToast={() => {}} onMutated={() => {}} />);
     await waitFor(() => screen.getByText("guideline"));
     // The switcher's label follows the interface language ("Relations" /
     // "Relationen"); the value it sends stays `relation`.
     fireEvent.click(screen.getByText("Relations"));
     expect(screen.getByText("see_also")).toBeTruthy();
+  });
+
+  it("a relation with a role offers no «merge» and no «remove», and says why; one without a role keeps both (ADR 0086)", async () => {
+    const withRole = {
+      terms: [
+        { kind: "relation", term: "see_also", synonyms: [], usage: 7 },
+        { kind: "relation", term: "widerspricht", synonyms: [], role: "contradiction", usage: 0 },
+      ],
+    };
+    const { adapter } = fakeAdapter(() => ({ structuredContent: withRole }));
+    render(<VocabularyPanel adapter={adapter} initialKind="relation" onToast={() => {}} onMutated={() => {}} />);
+    await waitFor(() => screen.getByText("widerspricht"));
+    expect(screen.getAllByText(/can be renamed, but not removed or merged/)).toHaveLength(1);
+    // Two terms, but merge and remove only once: at «see_also».
+    expect(screen.getAllByText("merge into…")).toHaveLength(1);
+    expect(screen.getAllByText("remove")).toHaveLength(1);
+    expect(screen.getAllByText("rename…")).toHaveLength(2);
   });
 
   it("previews a merge before writing anything, then commits it", async () => {
@@ -414,7 +401,7 @@ describe("vocabulary management", () => {
       if (name === "merge_vocabulary_terms") {
         return {
           structuredContent: {
-            preview: args["confirm"] !== true,
+            preview: args.confirm !== true,
             sites: [
               {
                 file: "internal/guidelines/a.md",
@@ -428,35 +415,21 @@ describe("vocabulary management", () => {
       }
       return { structuredContent: {} };
     });
-    render(
-      <VocabularyPanel
-        adapter={adapter}
-        onToast={() => {}}
-        onMutated={() => {}}
-      />,
-    );
+    render(<VocabularyPanel adapter={adapter} onToast={() => {}} onMutated={() => {}} />);
     await waitFor(() => screen.getByText("guideline"));
     fireEvent.click(screen.getAllByText("merge into…")[0]!);
-    const user = userEvent.setup();
+    const user = setupUser();
     await user.type(screen.getByLabelText("Merge into"), "principle");
     fireEvent.click(screen.getByText("Show what changes"));
 
     // The preview is not politeness: a merge rewrites many notes at once.
     await waitFor(() => screen.getByText(/2 sites will be rewritten/));
     const first = calls.find((c) => c.name === "merge_vocabulary_terms")!;
-    expect(first.args["confirm"]).toBe(false);
+    expect(first.args.confirm).toBe(false);
 
     fireEvent.click(screen.getByText("Merge 2 sites"));
-    await waitFor(() =>
-      expect(
-        calls.filter((c) => c.name === "merge_vocabulary_terms").length,
-      ).toBe(2),
-    );
-    expect(
-      calls.filter((c) => c.name === "merge_vocabulary_terms")[1]!.args[
-        "confirm"
-      ],
-    ).toBe(true);
+    await waitFor(() => expect(calls.filter((c) => c.name === "merge_vocabulary_terms").length).toBe(2));
+    expect(calls.filter((c) => c.name === "merge_vocabulary_terms")[1]!.args.confirm).toBe(true);
   });
 
   it("a term still in use is not removed; the sites are shown instead", async () => {
@@ -471,13 +444,7 @@ describe("vocabulary management", () => {
       }
       return { structuredContent: {} };
     });
-    render(
-      <VocabularyPanel
-        adapter={adapter}
-        onToast={() => {}}
-        onMutated={() => {}}
-      />,
-    );
+    render(<VocabularyPanel adapter={adapter} onToast={() => {}} onMutated={() => {}} />);
     await waitFor(() => screen.getByText("guideline"));
     fireEvent.click(screen.getAllByText("remove")[0]!);
     await waitFor(() => screen.getByText(/is still used in 1 place/));
@@ -492,22 +459,12 @@ describe("the three-way merge", () => {
   it("splits on paragraphs and marks the ones both sides agree on", () => {
     const blocks = buildBlocks(ORIGINAL, PROPOSAL);
     const shared = blocks.filter((b) => b.unchanged).map((b) => b.text);
-    expect(shared).toEqual([
-      "Retries are capped at three.",
-      "Retries are capped at three.",
-    ]);
+    expect(shared).toEqual(["Retries are capped at three.", "Retries are capped at three."]);
     expect(blocks.filter((b) => !b.unchanged)).toHaveLength(2);
   });
 
   it("starts from the proposal, so every click is a step away from no-change", () => {
-    render(
-      <MergeView
-        previousBody={ORIGINAL}
-        proposedBody={PROPOSAL}
-        onResolve={() => {}}
-        onCancel={() => {}}
-      />,
-    );
+    render(<MergeView previousBody={ORIGINAL} proposedBody={PROPOSAL} onResolve={() => {}} onCancel={() => {}} />);
     const result = screen.getByLabelText("Merged text") as HTMLTextAreaElement;
     expect(result.value).toBe(PROPOSAL);
   });
@@ -532,9 +489,7 @@ describe("the three-way merge", () => {
 
     fireEvent.click(screen.getByText("Save result"));
     await waitFor(() => expect(saved).not.toBeNull());
-    expect(saved).toBe(
-      "Timeout is 30 seconds.\n\nRetries are capped at three.",
-    );
+    expect(saved).toBe("Timeout is 30 seconds.\n\nRetries are capped at three.");
   });
 });
 
@@ -561,8 +516,7 @@ describe("confirming is the signed-in person's (ADR 0014)", () => {
   // person lacks the role confirmer.
   function rolesAdapter(mayConfirm: boolean | undefined) {
     return fakeAdapter((name) => {
-      if (name === "list_relations")
-        return { structuredContent: { pending: [] } };
+      if (name === "list_relations") return { structuredContent: { pending: [] } };
       if (name === "list_bundles")
         return {
           structuredContent: {
@@ -571,15 +525,12 @@ describe("confirming is the signed-in person's (ADR 0014)", () => {
                 path: "bundles/retail",
                 bundle_id: "bnd_000002",
                 readers: ["everyone"],
-                ...(mayConfirm === undefined
-                  ? {}
-                  : { may_confirm: mayConfirm, may_change: true }),
+                ...(mayConfirm === undefined ? {} : { may_confirm: mayConfirm, may_change: true }),
               },
             ],
           },
         };
-      if (name === "confirm_section")
-        return { structuredContent: { derived: { trust: "confirmed" } } };
+      if (name === "confirm_section") return { structuredContent: { derived: { trust: "confirmed" } } };
       return { structuredContent: {} };
     });
   }
@@ -601,22 +552,16 @@ describe("confirming is the signed-in person's (ADR 0014)", () => {
     const { adapter, calls } = rolesAdapter(true);
     renderNote(adapter);
     await clickConfirm();
-    await waitFor(() =>
-      expect(calls.filter((c) => c.name === "confirm_section").length).toBe(1),
-    );
+    await waitFor(() => expect(calls.filter((c) => c.name === "confirm_section").length).toBe(1));
     expect(calls.some((c) => c.name === "set_operator")).toBe(false);
   });
 
   it("without the role confirmer, «Confirm» is greyed out and says why", async () => {
     const { adapter, calls } = rolesAdapter(false);
     renderNote(adapter);
-    const button = (await waitFor(() =>
-      screen.getByText("Confirm"),
-    )) as HTMLButtonElement;
+    const button = (await waitFor(() => screen.getByText("Confirm"))) as HTMLButtonElement;
     await waitFor(() =>
-      expect(button.title).toBe(
-        "You may not confirm here: that needs the confirmer role in this bundle.",
-      ),
+      expect(button.title).toBe("You may not confirm here: that needs the confirmer role in this bundle."),
     );
     expect(button.disabled).toBe(true);
     fireEvent.click(button);
@@ -638,17 +583,9 @@ describe("the reset dialog says why it is locked", () => {
 
   it("does not put the required phrase in the placeholder", async () => {
     const { adapter } = fakeAdapter(() => ({ structuredContent: {} }));
-    render(
-      <BundleActions
-        adapter={adapter}
-        onChanged={() => {}}
-        onToast={() => {}}
-      />,
-    );
+    render(<BundleActions adapter={adapter} onChanged={() => {}} onToast={() => {}} />);
     fireEvent.click(screen.getByText(/Reset/i));
-    const field = screen.getByLabelText(
-      "Confirmation phrase",
-    ) as HTMLInputElement;
+    const field = screen.getByLabelText("Confirmation phrase") as HTMLInputElement;
 
     // A placeholder showing the phrase would look like a filled field.
     expect(field.value).toBe("");
@@ -658,34 +595,20 @@ describe("the reset dialog says why it is locked", () => {
 
   it("names what is still wrong while the phrase is incomplete", async () => {
     const { adapter } = fakeAdapter(() => ({ structuredContent: {} }));
-    render(
-      <BundleActions
-        adapter={adapter}
-        onChanged={() => {}}
-        onToast={() => {}}
-      />,
-    );
+    render(<BundleActions adapter={adapter} onChanged={() => {}} onToast={() => {}} />);
     fireEvent.click(screen.getByText(/Reset/i));
     fireEvent.change(screen.getByLabelText("Confirmation phrase"), {
       target: { value: "DELETE ALL KNOWLE" },
     });
     expect(screen.getByText(/not the phrase yet/)).toBeTruthy();
-    expect(
-      (screen.getByText("Delete everything") as HTMLButtonElement).disabled,
-    ).toBe(true);
+    expect((screen.getByText("Delete everything") as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("unlocks on the exact phrase and sends it verbatim", async () => {
     const { adapter, calls } = fakeAdapter(() => ({
       structuredContent: { deleted: ["a.md"] },
     }));
-    render(
-      <BundleActions
-        adapter={adapter}
-        onChanged={() => {}}
-        onToast={() => {}}
-      />,
-    );
+    render(<BundleActions adapter={adapter} onChanged={() => {}} onToast={() => {}} />);
     fireEvent.click(screen.getByText(/Reset/i));
     fireEvent.change(screen.getByLabelText("Confirmation phrase"), {
       target: { value: "DELETE ALL KNOWLEDGE" },
@@ -695,13 +618,9 @@ describe("the reset dialog says why it is locked", () => {
     expect(screen.queryByText(/The field is empty/)).toBeNull();
 
     fireEvent.click(button);
-    await waitFor(() =>
-      expect(calls.some((c) => c.name === "reset_knowledge")).toBe(true),
-    );
+    await waitFor(() => expect(calls.some((c) => c.name === "reset_knowledge")).toBe(true));
     // Exactly what the server checks against — no trimming, no normalising.
-    expect(
-      calls.find((c) => c.name === "reset_knowledge")!.args["confirm"],
-    ).toBe("DELETE ALL KNOWLEDGE");
+    expect(calls.find((c) => c.name === "reset_knowledge")!.args.confirm).toBe("DELETE ALL KNOWLEDGE");
   });
 });
 
@@ -723,27 +642,16 @@ describe("moving a note is not an inbox privilege", () => {
     const { adapter, calls } = moveAdapter({
       structuredContent: { to: "steuern/finanzamt.md" },
     });
-    render(
-      <MoveNote
-        adapter={adapter}
-        file="finanzamt.md"
-        onMoved={() => {}}
-        onToast={() => {}}
-      />,
-    );
+    render(<MoveNote adapter={adapter} file="finanzamt.md" onMoved={() => {}} onToast={() => {}} />);
     fireEvent.click(screen.getByText("Move…"));
     await waitFor(() => screen.getByLabelText("Destination folder"));
 
     // Free text, not a picker: an ordinary folder does not exist until a note
     // is filed into it, so a list could never offer the first one.
-    await userEvent
-      .setup()
-      .type(await screen.findByLabelText("Destination folder"), "steuern");
+    await setupUser().type(await screen.findByLabelText("Destination folder"), "steuern");
     fireEvent.click(screen.getByText("Move"));
 
-    await waitFor(() =>
-      expect(calls.some((c) => c.name === "file_note")).toBe(true),
-    );
+    await waitFor(() => expect(calls.some((c) => c.name === "file_note")).toBe(true));
     expect(calls.find((c) => c.name === "file_note")!.args).toEqual({
       from: "finanzamt.md",
       to: "steuern",
@@ -780,9 +688,7 @@ describe("moving a note is not an inbox privilege", () => {
       />,
     );
     fireEvent.click(screen.getByText("Move…"));
-    await userEvent
-      .setup()
-      .type(await screen.findByLabelText("Destination folder"), "steuern");
+    await setupUser().type(await screen.findByLabelText("Destination folder"), "steuern");
     fireEvent.click(screen.getByText("Move"));
     await waitFor(() => expect(stale).toBe(1));
     expect(calls.find((c) => c.name === "file_note")!.args).toEqual({
@@ -815,9 +721,7 @@ describe("moving a note is not an inbox privilege", () => {
       />,
     );
     fireEvent.click(screen.getByText("Move…"));
-    await userEvent
-      .setup()
-      .type(await screen.findByLabelText("Destination folder"), "steuern");
+    await setupUser().type(await screen.findByLabelText("Destination folder"), "steuern");
     fireEvent.click(screen.getByText("Move"));
     await waitFor(() => expect(messages.length).toBe(1));
     expect(messages[0]).toMatch(/superseded/);
@@ -837,9 +741,7 @@ describe("moving a note is not an inbox privilege", () => {
       />,
     );
     fireEvent.click(screen.getByText("Move…"));
-    await userEvent
-      .setup()
-      .type(await screen.findByLabelText("Destination folder"), "steuern");
+    await setupUser().type(await screen.findByLabelText("Destination folder"), "steuern");
     fireEvent.click(screen.getByText("Move"));
     await waitFor(() => expect(messages.length).toBe(1));
     expect(calls.some((c) => c.name === "file_note")).toBe(false);
@@ -892,28 +794,22 @@ describe("the two edits a note actually needs", () => {
           }
         : { structuredContent: { state: {} } },
     );
-    const field = (await waitFor(() =>
-      screen.getByLabelText("Kind"),
-    )) as HTMLInputElement;
+    const field = (await waitFor(() => screen.getByLabelText("Kind"))) as HTMLInputElement;
     // Wait for the curated list, so this exercises the already-curated path.
-    await waitFor(() =>
-      expect(calls.some((c) => c.name === "list_vocabulary")).toBe(true),
-    );
+    await waitFor(() => expect(calls.some((c) => c.name === "list_vocabulary")).toBe(true));
 
     // Nothing to save yet, so no button.
     expect(screen.queryByText("Set")).toBeNull();
 
     // The Kind field is a combobox that reacts to real typing, not to a bare
     // change event, hence user-event.
-    const user = userEvent.setup();
+    const user = setupUser();
     await user.clear(field);
     await user.type(field, "guideline");
     expect(screen.getByText("Set")).toBeTruthy();
 
     await user.keyboard("{Enter}");
-    await waitFor(() =>
-      expect(calls.some((c) => c.name === "set_section_state")).toBe(true),
-    );
+    await waitFor(() => expect(calls.some((c) => c.name === "set_section_state")).toBe(true));
   });
 
   it("lets the placeholder type be corrected, with the curated ones suggested", async () => {
@@ -931,22 +827,18 @@ describe("the two edits a note actually needs", () => {
     });
 
     // `unknown_type` is a placeholder and must be correctable.
-    const field = (await waitFor(() =>
-      screen.getByLabelText("Kind"),
-    )) as HTMLInputElement;
+    const field = (await waitFor(() => screen.getByLabelText("Kind"))) as HTMLInputElement;
     expect(field.value).toBe("unknown_type");
 
-    const user = userEvent.setup();
+    const user = setupUser();
     await user.clear(field);
     await user.type(field, "guideline");
     // Visible commit: a button appears the moment the value differs.
     await user.click(screen.getByText("Set"));
-    await waitFor(() =>
-      expect(calls.some((c) => c.name === "set_section_state")).toBe(true),
-    );
+    await waitFor(() => expect(calls.some((c) => c.name === "set_section_state")).toBe(true));
     expect(
       (
-        calls.find((c) => c.name === "set_section_state")!.args["patch"] as {
+        calls.find((c) => c.name === "set_section_state")!.args.patch as {
           type: string;
         }
       ).type,
@@ -962,9 +854,7 @@ describe("the two edits a note actually needs", () => {
     // ordinary edits.
     expect(screen.getByText("Delete this section?")).toBeTruthy();
     fireEvent.click(screen.getByText("Yes, delete"));
-    await waitFor(() =>
-      expect(calls.some((c) => c.name === "delete_section")).toBe(true),
-    );
+    await waitFor(() => expect(calls.some((c) => c.name === "delete_section")).toBe(true));
   });
 
   it("shows the refusal when something still points at the section", async () => {
@@ -1022,9 +912,7 @@ describe("a person asks for a fresh review", () => {
     render(
       <NotePanel
         adapter={made.adapter}
-        note={
-          { file: "a.md", frontmatter: {}, sections: [section(trust)] } as never
-        }
+        note={{ file: "a.md", frontmatter: {}, sections: [section(trust)] } as never}
         activeSectionId="sec-aaa111"
         onSectionFocus={() => {}}
         onMutated={() => mutated.push(1)}
@@ -1038,14 +926,10 @@ describe("a person asks for a fresh review", () => {
     const { calls, mutated } = panel("confirmed");
     // Not a button of its own: rare, and it takes the section out of the
     // cloud index until someone confirms it again.
-    expect(
-      screen.queryByRole("button", { name: "Ask for a fresh review" }),
-    ).toBeNull();
+    expect(screen.queryByRole("button", { name: "Ask for a fresh review" })).toBeNull();
     fireEvent.click(await waitFor(() => screen.getByLabelText("More actions")));
     fireEvent.click(await screen.findByText("Ask for a fresh review"));
-    await waitFor(() =>
-      expect(calls.some((c) => c.name === "request_review")).toBe(true),
-    );
+    await waitFor(() => expect(calls.some((c) => c.name === "request_review")).toBe(true));
     expect(calls.find((c) => c.name === "request_review")!.args).toEqual({
       file: "a.md",
       section_id: "sec-aaa111",
@@ -1093,7 +977,7 @@ describe("an empty vocabulary is not a closed door", () => {
       />,
     );
     const field = screen.getByLabelText("Kind") as HTMLInputElement;
-    const user = userEvent.setup();
+    const user = setupUser();
     await user.clear(field);
     await user.type(field, "guideline");
 
@@ -1103,14 +987,9 @@ describe("an empty vocabulary is not a closed door", () => {
     expect(calls.some((c) => c.name === "set_section_state")).toBe(false);
 
     fireEvent.click(screen.getByText(/Curate "guideline" and use it/));
-    await waitFor(() =>
-      expect(calls.some((c) => c.name === "add_vocabulary_term")).toBe(true),
-    );
+    await waitFor(() => expect(calls.some((c) => c.name === "add_vocabulary_term")).toBe(true));
     // Curated first, because the commit gate checks the vocabulary.
-    expect(calls.map((c) => c.name)).toEqual([
-      "add_vocabulary_term",
-      "set_section_state",
-    ]);
+    expect(calls.map((c) => c.name)).toEqual(["add_vocabulary_term", "set_section_state"]);
   });
 
   it("applies a curated type straight away", async () => {
@@ -1127,55 +1006,34 @@ describe("an empty vocabulary is not a closed door", () => {
         onError={() => {}}
       />,
     );
-    const user = userEvent.setup();
+    const user = setupUser();
     const field = screen.getByLabelText("Kind");
     await user.clear(field);
     await user.type(field, "guideline");
     await user.click(screen.getByText("Set"));
-    await waitFor(() =>
-      expect(calls.some((c) => c.name === "set_section_state")).toBe(true),
-    );
+    await waitFor(() => expect(calls.some((c) => c.name === "set_section_state")).toBe(true));
     expect(calls.some((c) => c.name === "add_vocabulary_term")).toBe(false);
   });
 
   it("the vocabulary panel can seed an empty vocabulary", async () => {
     const { adapter, calls } = fakeAdapter((name) =>
-      name === "list_vocabulary"
-        ? { structuredContent: { terms: [] } }
-        : { structuredContent: {} },
+      name === "list_vocabulary" ? { structuredContent: { terms: [] } } : { structuredContent: {} },
     );
-    render(
-      <VocabularyPanel
-        adapter={adapter}
-        onToast={() => {}}
-        onMutated={() => {}}
-      />,
-    );
+    render(<VocabularyPanel adapter={adapter} onToast={() => {}} onMutated={() => {}} />);
     await waitFor(() => screen.getByText(/No Types curated yet/));
     fireEvent.click(screen.getByText("+ new Type"));
     fireEvent.change(screen.getByLabelText("New term"), {
       target: { value: "guideline" },
     });
     fireEvent.click(screen.getByText("Add Type"));
-    await waitFor(() =>
-      expect(calls.some((c) => c.name === "add_vocabulary_term")).toBe(true),
-    );
+    await waitFor(() => expect(calls.some((c) => c.name === "add_vocabulary_term")).toBe(true));
   });
 
   it("a new relation needs its name from the other end (ADR 0044)", async () => {
     const { adapter, calls } = fakeAdapter((name) =>
-      name === "list_vocabulary"
-        ? { structuredContent: { terms: [] } }
-        : { structuredContent: {} },
+      name === "list_vocabulary" ? { structuredContent: { terms: [] } } : { structuredContent: {} },
     );
-    render(
-      <VocabularyPanel
-        adapter={adapter}
-        initialKind="relation"
-        onToast={() => {}}
-        onMutated={() => {}}
-      />,
-    );
+    render(<VocabularyPanel adapter={adapter} initialKind="relation" onToast={() => {}} onMutated={() => {}} />);
     await waitFor(() => screen.getByText(/new Relation/));
     fireEvent.click(screen.getByText(/new Relation/));
     fireEvent.change(screen.getByLabelText("New term"), {
@@ -1189,9 +1047,11 @@ describe("an empty vocabulary is not a closed door", () => {
     expect(add.disabled).toBe(false);
     fireEvent.click(add);
     await waitFor(() =>
-      expect(
-        calls.find((c) => c.name === "add_vocabulary_term")?.args,
-      ).toMatchObject({ kind: "relation", term: "ersetzt", reverse: "abgelöst durch" }),
+      expect(calls.find((c) => c.name === "add_vocabulary_term")?.args).toMatchObject({
+        kind: "relation",
+        term: "ersetzt",
+        reverse: "abgelöst durch",
+      }),
     );
   });
 });
@@ -1234,9 +1094,7 @@ describe("a named usage site is a way to get there", () => {
     // Naming the site and then leaving the reader to find it is half an answer.
     const site = await waitFor(() => screen.getByTitle("Open this note"));
     fireEvent.click(site);
-    expect(opened).toEqual([
-      { file: "steuern/research/finanzamt.md", section: "sec-d1a95a" },
-    ]);
+    expect(opened).toEqual([{ file: "steuern/research/finanzamt.md", section: "sec-d1a95a" }]);
   });
 
   it("degrades to plain text when no handler is given", async () => {
@@ -1249,13 +1107,7 @@ describe("a named usage site is a way to get there", () => {
             },
           },
     );
-    render(
-      <VocabularyPanel
-        adapter={adapter}
-        onToast={() => {}}
-        onMutated={() => {}}
-      />,
-    );
+    render(<VocabularyPanel adapter={adapter} onToast={() => {}} onMutated={() => {}} />);
     await waitFor(() => screen.getByText("xxx"));
     fireEvent.click(screen.getByText("remove"));
     await waitFor(() => screen.getByText(/a\.md/));
@@ -1277,33 +1129,19 @@ describe("a synonym can be acted on, renamed, described", () => {
 
   function panel(handler: Parameters<typeof fakeAdapter>[0]) {
     const made = fakeAdapter(handler);
-    render(
-      <VocabularyPanel
-        adapter={made.adapter}
-        onToast={() => {}}
-        onMutated={() => {}}
-      />,
-    );
+    render(<VocabularyPanel adapter={made.adapter} onToast={() => {}} onMutated={() => {}} />);
     return made;
   }
 
   it("removes a single synonym, which had no control at all before", async () => {
     // A synonym left over from a merge must be removable on its own.
     const { calls } = panel((name) =>
-      name === "list_vocabulary"
-        ? { structuredContent: TERMS }
-        : { structuredContent: {} },
+      name === "list_vocabulary" ? { structuredContent: TERMS } : { structuredContent: {} },
     );
-    const drop = await waitFor(() =>
-      screen.getByLabelText("Remove the synonym guideline1"),
-    );
+    const drop = await waitFor(() => screen.getByLabelText("Remove the synonym guideline1"));
     fireEvent.click(drop);
-    await waitFor(() =>
-      expect(calls.some((c) => c.name === "remove_vocabulary_term")).toBe(true),
-    );
-    expect(
-      calls.find((c) => c.name === "remove_vocabulary_term")!.args,
-    ).toEqual({
+    await waitFor(() => expect(calls.some((c) => c.name === "remove_vocabulary_term")).toBe(true));
+    expect(calls.find((c) => c.name === "remove_vocabulary_term")!.args).toEqual({
       kind: "type",
       term: "guideline1",
     });
@@ -1315,10 +1153,8 @@ describe("a synonym can be acted on, renamed, described", () => {
       if (name === "rename_vocabulary_term") {
         return {
           structuredContent: {
-            preview: args["confirm"] !== true,
-            sites: [
-              { file: "a.md", section_id: "sec-1", where: "section_type" },
-            ],
+            preview: args.confirm !== true,
+            sites: [{ file: "a.md", section_id: "sec-1", where: "section_type" }],
           },
         };
       }
@@ -1333,28 +1169,18 @@ describe("a synonym can be acted on, renamed, described", () => {
     await waitFor(() => screen.getByText(/1 site will be rewritten/));
 
     fireEvent.click(screen.getByText("Rename 1 site"));
-    await waitFor(() =>
-      expect(
-        calls.filter((c) => c.name === "rename_vocabulary_term").length,
-      ).toBe(2),
-    );
+    await waitFor(() => expect(calls.filter((c) => c.name === "rename_vocabulary_term").length).toBe(2));
   });
 
   it("lets a description be corrected, not only given once", async () => {
     const { calls } = panel((name) =>
-      name === "list_vocabulary"
-        ? { structuredContent: TERMS }
-        : { structuredContent: {} },
+      name === "list_vocabulary" ? { structuredContent: TERMS } : { structuredContent: {} },
     );
     fireEvent.click(await waitFor(() => screen.getByText("describe…")));
     fireEvent.change(screen.getByLabelText("Description"), {
       target: { value: "Eine Regel, der Menschen folgen." },
     });
     fireEvent.click(screen.getByText("Save"));
-    await waitFor(() =>
-      expect(calls.some((c) => c.name === "describe_vocabulary_term")).toBe(
-        true,
-      ),
-    );
+    await waitFor(() => expect(calls.some((c) => c.name === "describe_vocabulary_term")).toBe(true));
   });
 });

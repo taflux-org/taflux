@@ -1,3 +1,4 @@
+import type { JSX } from "react";
 import { useI18n } from "../lib/i18n.js";
 import type { Context } from "../lib/query.js";
 
@@ -20,6 +21,13 @@ export function Blank(props: {
   total: number;
   clear: () => void;
   goAll: () => void;
+  /**
+   * «Gründlicher suchen» (ADR 0072): the search by meaning did not compare
+   * every section the filters let through, or found nothing in them above
+   * the bound. Offered here too: an empty list is where the sought is most
+   * likely missing, and the list with its own offer is not shown.
+   */
+  thorough?: { onSearch: () => void };
 }): JSX.Element {
   const { t } = useI18n();
   const ctxLabel = t(`ctx.${props.ctx}` as "ctx.all");
@@ -40,15 +48,28 @@ export function Blank(props: {
       <div className="blank">
         <h2>{title}</h2>
         <p>{sub}</p>
-        {(props.filtered || props.ctx !== "all") && (
+        {props.thorough && (
+          <p className="thorough-q" role="status">
+            {t("list.thoroughAsk")}
+          </p>
+        )}
+        {(props.thorough || props.filtered || props.ctx !== "all") && (
           <div className="runrow">
+            {/* The main button when offered: the person searched for
+                something, and this is the way to it; removing the filter
+                comes second. */}
+            {props.thorough && (
+              <button type="button" className="btn btn-primary" onClick={props.thorough.onSearch}>
+                {t("list.thoroughSearch")}
+              </button>
+            )}
             {props.filtered && (
-              <button className="btn btn-secondary" onClick={props.clear}>
+              <button type="button" className="btn btn-secondary" onClick={props.clear}>
                 {t("blank.clear")}
               </button>
             )}
             {props.ctx !== "all" && (
-              <button className="btn btn-secondary" onClick={props.goAll}>
+              <button type="button" className="btn btn-secondary" onClick={props.goAll}>
                 {t("list.searchAll")}
               </button>
             )}
@@ -65,16 +86,12 @@ export function Blank(props: {
 }
 
 type EmptyTextKey =
-  | "blank.review"
-  | "blank.reviewSub"
-  | "blank.quar"
-  | "blank.quarSub"
-  | "blank.none"
-  | "blank.noneSub";
+  "blank.review" | "blank.reviewSub" | "blank.quar" | "blank.quarSub" | "blank.none" | "blank.noneSub";
 
 const EMPTY_TEXT: Record<Context, [title: EmptyTextKey, sub: EmptyTextKey]> = {
   all: ["blank.none", "blank.noneSub"],
   current: ["blank.none", "blank.noneSub"],
   review: ["blank.review", "blank.reviewSub"],
   quarantine: ["blank.quar", "blank.quarSub"],
+  mine: ["blank.none", "blank.noneSub"],
 };

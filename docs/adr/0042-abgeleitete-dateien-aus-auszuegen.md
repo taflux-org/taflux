@@ -128,5 +128,5 @@ Verzeichnis); der Server im Betrieb fragt dafür den Index.
   `packages/mcp-server/src/bundle-registry.ts` (`regenerateDerived`),
   `packages/mcp-server/src/git-adapter.ts` (`blobsUnder`).
 - ADR 0039 (Schreiben wartet nicht auf den Indexdienst).
-- [`entwurf/demo-ausbau.md`](../entwurf/demo-ausbau.md#tfx-ae346ec)
+- [`entwurf/demo-ausbau.md`](../graveyard/entwurf/demo-ausbau.md#tfx-ae346ec)
   (Anlass: Bau der grossen Demo).

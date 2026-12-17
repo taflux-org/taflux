@@ -1,16 +1,27 @@
 import { execFile, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import type { Stats } from "node:fs";
-import { access, constants, copyFile, lstat, mkdtemp, open, readFile, rename, rm, unlink, writeFile } from "node:fs/promises";
+import {
+  access,
+  constants,
+  copyFile,
+  lstat,
+  mkdtemp,
+  open,
+  readFile,
+  rename,
+  rm,
+  unlink,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { isAbsolute, join } from "node:path";
 import { promisify } from "node:util";
-
-import { oncePerCall } from "./per-call.js";
+import type { GitAuthor, GitPort, LastChange } from "@taflux/knowledge-store";
+import { nowIso, TafluxError } from "@taflux/knowledge-store";
+import { nightlyGitMaintenance } from "./git-maintenance.js";
 import { operationalNoticesFor } from "./operational-notices.js";
-
-import type { GitPort, GitAuthor, LastChange } from "@taflux/knowledge-store";
-import { TafluxError, nowIso } from "@taflux/knowledge-store";
+import { oncePerCall } from "./per-call.js";
 
 const run = promisify(execFile);
 
@@ -28,9 +39,7 @@ const GIT_LOCK_RETRY_DELAYS_MS = [50, 100, 200, 400, 800];
  */
 export function isGitLockBusy(err: unknown): boolean {
   const stderr =
-    typeof err === "object" && err !== null && "stderr" in err
-      ? String((err as { stderr?: unknown }).stderr)
-      : "";
+    typeof err === "object" && err !== null && "stderr" in err ? String((err as { stderr?: unknown }).stderr) : "";
   return /Unable to create '[^']*\.lock': File exists/.test(stderr);
 }
 
@@ -113,11 +122,7 @@ export class SystemGit implements GitPort {
    * commit, a path that is no plain file, ...) commits as before
    * (`commitWithIndex`), with the errors git gives there.
    */
-  async commit(
-    paths: string[],
-    message: string,
-    author: GitAuthor,
-  ): Promise<string> {
+  async commit(paths: string[], message: string, author: GitAuthor): Promise<string> {
     if (paths.length === 0) {
       throw new NothingToCommitError();
     }
@@ -136,7 +141,9 @@ export class SystemGit implements GitPort {
     const key = `${this.root}\u0000${kind}`;
     if (loggedWithIndex.has(key)) return;
     loggedWithIndex.add(key);
-    process.stderr.write(`[taflux] git: ${this.root} commits through git's index (${reason}), the slower way (ADR 0062)\n`);
+    process.stderr.write(
+      `[taflux] git: ${this.root} commits through git's index (${reason}), the slower way (ADR 0062)\n`,
+    );
   }
 
   /**
@@ -172,7 +179,14 @@ export class SystemGit implements GitPort {
   }
 
   private async readCommitSetup(): Promise<CommitSetup> {
-    const { stdout } = await this.git(["rev-parse", "--show-object-format", "--git-path", "hooks", "--git-path", "index"]);
+    const { stdout } = await this.git([
+      "rev-parse",
+      "--show-object-format",
+      "--git-path",
+      "hooks",
+      "--git-path",
+      "index",
+    ]);
     const [format = "", hooks = "", index = ""] = stdout.split("\n");
     const abs = (p: string) => (isAbsolute(p) ? p : join(this.root, p));
     const config = new Map<string, string>();
@@ -202,14 +216,14 @@ export class SystemGit implements GitPort {
     const withIndex = !checksTrees
       ? "git does not check the trees taflux builds"
       : bool("commit.gpgsign", false)
-      ? "commit.gpgSign"
-      : cleanup !== undefined && cleanup !== "default" && cleanup !== "whitespace"
-        ? `commit.cleanup=${cleanup}`
-        : encoding !== undefined && encoding !== "utf-8" && encoding !== "utf8"
-          ? `i18n.commitEncoding=${encoding}`
-          : fmt !== "sha1" && fmt !== "sha256"
-            ? `object format ${fmt}`
-            : undefined;
+        ? "commit.gpgSign"
+        : cleanup !== undefined && cleanup !== "default" && cleanup !== "whitespace"
+          ? `commit.cleanup=${cleanup}`
+          : encoding !== undefined && encoding !== "utf-8" && encoding !== "utf8"
+            ? `i18n.commitEncoding=${encoding}`
+            : fmt !== "sha1" && fmt !== "sha256"
+              ? `object format ${fmt}`
+              : undefined;
     return {
       hooksDir: abs(hooks.trim()),
       indexFile: abs(index.trim()),
@@ -248,9 +262,7 @@ export class SystemGit implements GitPort {
   ): Promise<{ sha: string; parent: string } | undefined> {
     const unique = [...new Set(paths)];
     if (!unique.every(isPlainPath)) return undefined;
-    const fullMessage = cleanMessage(
-      author.trailers?.length ? `${message}\n\n${author.trailers.join("\n")}` : message,
-    );
+    const fullMessage = cleanMessage(author.trailers?.length ? `${message}\n\n${author.trailers.join("\n")}` : message);
     if (fullMessage === "") return undefined;
     const because = await this.commitWithIndexBecause();
     if (because) {
@@ -284,18 +296,14 @@ export class SystemGit implements GitPort {
         throw new NothingToCommitError();
       }
       const at = nowIso();
-      const { stdout: made } = await this.gitInput(
-        ["commit-tree", built.tree, "-p", built.head],
-        fullMessage,
-        {
-          GIT_AUTHOR_DATE: at,
-          GIT_COMMITTER_DATE: at,
-          GIT_AUTHOR_NAME: author.name,
-          GIT_AUTHOR_EMAIL: author.email,
-          GIT_COMMITTER_NAME: (author.committer ?? author).name,
-          GIT_COMMITTER_EMAIL: (author.committer ?? author).email,
-        },
-      );
+      const { stdout: made } = await this.gitInput(["commit-tree", built.tree, "-p", built.head], fullMessage, {
+        GIT_AUTHOR_DATE: at,
+        GIT_COMMITTER_DATE: at,
+        GIT_AUTHOR_NAME: author.name,
+        GIT_AUTHOR_EMAIL: author.email,
+        GIT_COMMITTER_NAME: (author.committer ?? author).name,
+        GIT_COMMITTER_EMAIL: (author.committer ?? author).email,
+      });
       const sha = made.trim();
       assertSha(sha);
       // The changed entries into a copy of the index, in the lock file.
@@ -417,6 +425,7 @@ export class SystemGit implements GitPort {
         }),
       );
       for (const [i, d] of here.entries()) {
+        // biome-ignore lint/style/noNonNullAssertion: Promise.all gives one result per element of here, in order.
         const r = read[i]!;
         if (r === "conflict") return undefined;
         listed.set(d, r);
@@ -471,6 +480,7 @@ export class SystemGit implements GitPort {
       const { stdout } = await this.gitInput(["hash-object", "-w", "--stdin-paths"], `${onDisk.join("\n")}\n`);
       const ids = stdout.split("\n").filter((x) => x !== "");
       if (ids.length !== onDisk.length) throw new Error("git hash-object: unexpected output");
+      // biome-ignore lint/style/noNonNullAssertion: every path in onDisk got its mode when it was pushed, and ids has one id per path (checked just above).
       for (const [i, p] of onDisk.entries()) changes.push({ path: p, mode: modes.get(p)!, blob: ids[i]! });
     }
     // Only what differs from HEAD.
@@ -512,6 +522,7 @@ export class SystemGit implements GitPort {
       result.set(d, id);
     }
     await this.writeTrees(built);
+    // biome-ignore lint/style/noNonNullAssertion: need holds "", the root is in byDepth, and the root is never set to null.
     const tree = result.get("")!;
     assertSha(tree);
     return { head, tree, changes: effective };
@@ -558,11 +569,14 @@ export class SystemGit implements GitPort {
           `${files.join("\n")}\n`,
         ));
       } catch (err) {
-        throw new TreeRefused(`git refused a tree taflux built: ${String((err as { stderr?: unknown }).stderr ?? (err as Error).message).trim()}`);
+        throw new TreeRefused(
+          `git refused a tree taflux built: ${String((err as { stderr?: unknown }).stderr ?? (err as Error).message).trim()}`,
+        );
       }
       const ids = stdout.split("\n").filter((x) => x !== "");
       for (const [i, t] of trees.entries()) {
-        if (ids[i] !== t.id) throw new TreeRefused(`git wrote tree ${ids[i] ?? "(none)"} where taflux computed ${t.id}`);
+        if (ids[i] !== t.id)
+          throw new TreeRefused(`git wrote tree ${ids[i] ?? "(none)"} where taflux computed ${t.id}`);
       }
     } finally {
       await rm(dir, { recursive: true, force: true });
@@ -602,10 +616,13 @@ export class SystemGit implements GitPort {
    * (`git maintenance run --auto`; it packs loose objects only when there
    * are many, and works on in the background). Without it, commits without
    * the index would never pack their objects. Not awaited; a failure is
-   * not the write's.
+   * not the write's. Left out when it runs at night instead
+   * (`TAFLUX_GIT_MAINTENANCE_AT`, git-maintenance.ts).
    */
   private maintain(setup: CommitSetup): void {
-    if (!setup.maintenance || maintaining.has(this.root)) return;
+    if (!setup.maintenance || nightlyGitMaintenance() || maintaining.has(this.root)) {
+      return;
+    }
     maintaining.add(this.root);
     this.git(["maintenance", "run", "--auto", "--quiet"])
       .catch(() => undefined)
@@ -645,23 +662,13 @@ export class SystemGit implements GitPort {
    * status`, `git commit -- <paths>`. Used where the commit without the
    * index (ADR 0062) does not apply (see `commit`).
    */
-  private async commitWithIndex(
-    paths: string[],
-    message: string,
-    author: GitAuthor,
-  ): Promise<string> {
-
+  private async commitWithIndex(paths: string[], message: string, author: GitAuthor): Promise<string> {
     // 1. Stage exactly the given paths.
     await this.gitWhenFree(["add", "--", ...paths]);
 
     // Detect a genuine no-op before attempting the commit, so we can surface a
     // typed result rather than letting git's non-zero exit read as a crash.
-    const { stdout: status } = await this.git([
-      "status",
-      "--porcelain",
-      "--",
-      ...paths,
-    ]);
+    const { stdout: status } = await this.git(["status", "--porcelain", "--", ...paths]);
     if (status.trim() === "") {
       throw new NothingToCommitError();
     }
@@ -677,6 +684,9 @@ export class SystemGit implements GitPort {
         `user.name=${author.name}`,
         "-c",
         `user.email=${author.email}`,
+        // `git commit` starts the housekeeping itself; at night instead
+        // when TAFLUX_GIT_MAINTENANCE_AT is set (git-maintenance.ts).
+        ...(nightlyGitMaintenance() ? ["-c", "maintenance.auto=false"] : []),
         "commit",
         "-m",
         message,
@@ -730,29 +740,28 @@ export class SystemGit implements GitPort {
    * sections out of the index, and a rename must take them out under the
    * old path (docs/entwurf/datenbank-und-skalierung.md#tfx-cb7c4e2).
    */
-  async diffNameStatus(
-    from: string | null,
-    to: string,
-  ): Promise<ChangedPath[]> {
+  async diffNameStatus(from: string | null, to: string): Promise<ChangedPath[]> {
     assertSha(to);
     if (from !== null) assertSha(from);
     const args =
-      from === null
-        ? ["ls-tree", "-r", "-z", "--name-only", to]
-        : ["diff", "--name-status", "-z", "-M", from, to];
+      from === null ? ["ls-tree", "-r", "-z", "--name-only", to] : ["diff", "--name-status", "-z", "-M", from, to];
     const { stdout } = await this.git(args);
     const parts = stdout.split("\0").filter((x) => x !== "");
     if (from === null) return parts.map((path) => ({ status: "A", path }));
     const out: ChangedPath[] = [];
-    for (let i = 0; i < parts.length;) {
+    for (let i = 0; i < parts.length; ) {
+      // biome-ignore lint/style/noNonNullAssertion: i < parts.length.
       const code = parts[i++]!;
       const kind = code[0];
       if (kind === "R" || kind === "C") {
+        // biome-ignore lint/style/noNonNullAssertion: git diff --name-status -z writes a path after each status code, two after R and C.
         const before = parts[i++]!;
+        // biome-ignore lint/style/noNonNullAssertion: git diff --name-status -z writes a path after each status code, two after R and C.
         const after = parts[i++]!;
         if (kind === "R") out.push({ status: "R", path: after, from: before });
         else out.push({ status: "A", path: after });
       } else {
+        // biome-ignore lint/style/noNonNullAssertion: git diff --name-status -z writes a path after each status code, two after R and C.
         const path = parts[i++]!;
         // T (type change) and anything unexpected count as a modification:
         // the file is read again, which is always correct.
@@ -777,13 +786,7 @@ export class SystemGit implements GitPort {
     // (differs, missing, not a plain file, a filter such as core.autocrlf
     // that changes the bytes) is decided by `git status`, as before.
     if (await this.sameAsHead(path).catch(() => false)) return true;
-    const { stdout } = await this.git([
-      "status",
-      "--porcelain",
-      "--untracked-files=all",
-      "--",
-      path,
-    ]);
+    const { stdout } = await this.git(["status", "--porcelain", "--untracked-files=all", "--", path]);
     return stdout.trim() === "";
   }
 
@@ -794,17 +797,13 @@ export class SystemGit implements GitPort {
     const stat = await lstat(abs);
     if (!stat.isFile()) return false;
     const setup = await this.commitSetup();
-    const { stdout } = await this.git(
-      ["ls-tree", "-z", "--full-tree", "HEAD", "--", path],
-      { GIT_LITERAL_PATHSPECS: "1" },
-    );
+    const { stdout } = await this.git(["ls-tree", "-z", "--full-tree", "HEAD", "--", path], {
+      GIT_LITERAL_PATHSPECS: "1",
+    });
     const entry = parseLsTree(stdout).blobs.get(path);
     if (entry === undefined) return false;
     const body = await readFile(abs);
-    const id = createHash(setup.objectFormat)
-      .update(`blob ${body.length}\0`)
-      .update(body)
-      .digest("hex");
+    const id = createHash(setup.objectFormat).update(`blob ${body.length}\0`).update(body).digest("hex");
     return id === entry;
   }
 
@@ -815,7 +814,7 @@ export class SystemGit implements GitPort {
 
   /**
    * Path → blob id of every file in the tree of a commit (`git ls-tree`;
-   * 0.08 s at 250 000 files, docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-15f5023).
+   * 0.08 s at 250 000 files, docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-15f5023).
    * For the directory's comparison with git (§8, Regel 3). Read-only.
    */
   async blobsAt(sha: string): Promise<Map<string, string>> {
@@ -902,10 +901,7 @@ export class SystemGit implements GitPort {
    * of a git process that is still running. git's own message tells the
    * person what to do.
    */
-  private async gitWhenFree(
-    args: string[],
-    extraEnv: Record<string, string> = {},
-  ) {
+  private async gitWhenFree(args: string[], extraEnv: Record<string, string> = {}) {
     for (let attempt = 0; ; attempt++) {
       try {
         return await this.git(args, extraEnv);
@@ -1069,10 +1065,9 @@ export class SystemGit implements GitPort {
     assertSha(head);
     const p = prefix.replace(/\/+$/, "");
     const whole = p === "" || p === ".";
-    const { stdout } = await this.git(
-      ["ls-tree", "-r", "-z", "--full-tree", head, ...(whole ? [] : ["--", p])],
-      { GIT_LITERAL_PATHSPECS: "1" },
-    );
+    const { stdout } = await this.git(["ls-tree", "-r", "-z", "--full-tree", head, ...(whole ? [] : ["--", p])], {
+      GIT_LITERAL_PATHSPECS: "1",
+    });
     const out: { path: string; blob: string }[] = [];
     for (const [path, blob] of parseLsTree(stdout).blobs) {
       if (whole || path.startsWith(`${p}/`)) out.push({ path, blob });

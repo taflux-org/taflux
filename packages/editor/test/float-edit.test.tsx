@@ -1,25 +1,8 @@
-import { describe, it, expect, afterEach } from "vitest";
-import {
-  act,
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
-import { useEffect, useRef, type ReactNode } from "react";
-import {
-  anchorAt,
-  collapse,
-  findAnchor,
-  locateAnchor,
-  rawIndex,
-} from "../src/lib/editor/caretAnchor.js";
-import {
-  LeaveGuardProvider,
-  useLeaveGuard,
-  useLeaveGuardState,
-} from "../src/lib/leave-guard.js";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { type JSX, type ReactNode, useEffect, useRef } from "react";
+import { afterEach, describe, expect, it } from "vitest";
+import { anchorAt, collapse, findAnchor, locateAnchor, rawIndex } from "../src/lib/editor/caretAnchor.js";
+import { LeaveGuardProvider, useLeaveGuard, useLeaveGuardState } from "../src/lib/leave-guard.js";
 import { NotePanel } from "../src/panels/NotePanel.js";
 import { fakeAdapter } from "./helpers.js";
 
@@ -105,11 +88,7 @@ const NOTE = {
   frontmatter: {},
   sections: [
     section("sec-aaa111", "Erster", "Erster Text."),
-    section(
-      "sec-bbb222",
-      "Zweiter",
-      "Zweiter Text mit einem [Link](https://example.org) darin.",
-    ),
+    section("sec-bbb222", "Zweiter", "Zweiter Text mit einem [Link](https://example.org) darin."),
   ],
 };
 
@@ -126,7 +105,7 @@ function renderNote(wrap?: (children: ReactNode) => ReactNode) {
       onToast={() => {}}
     />
   );
-  render(<>{wrap ? wrap(panel) : panel}</>);
+  render(wrap ? wrap(panel) : panel);
   return { focused };
 }
 

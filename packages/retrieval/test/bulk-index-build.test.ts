@@ -1,7 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { BundleMap, type IndexEntry, readableBundlesFor } from "@taflux/knowledge-store";
 import type pg from "pg";
-
-import { BundleMap, readableBundlesFor, type IndexEntry } from "@taflux/knowledge-store";
+import { describe, expect, it } from "vitest";
 
 import { HashingEmbedder } from "../src/index.js";
 import { BULK_INDEXES, type PostgresVecIndex } from "../src/postgres-index.js";

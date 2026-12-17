@@ -1,16 +1,18 @@
-import { describe, it, expect, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor, cleanup, within } from "@testing-library/react";
-
-import { RelationsPanel } from "../src/panels/RelationsPanel.js";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { JSX } from "react";
+import { afterEach, describe, expect, it } from "vitest";
+import type { NoteView } from "../src/lib/adapter.js";
+import { ALLOWED, type Rights } from "../src/lib/bundle-rights.js";
+import { targetSearchOver } from "../src/lib/edges.js";
+import { RequestException } from "../src/panels/ExceptionForms.js";
 import { ExceptionRequests } from "../src/panels/ExceptionRequests.js";
 import { LapsedExceptions } from "../src/panels/LapsedExceptions.js";
-import type { NoteView } from "../src/lib/adapter.js";
-import { targetSearchOver } from "../src/lib/edges.js";
-import { fakeAdapter, type FakeResult } from "./helpers.js";
+import { RelationsPanel } from "../src/panels/RelationsPanel.js";
+import { type FakeResult, fakeAdapter } from "./helpers.js";
 
 /**
  * Exceptions across bundles in the editor (ADR 0047; E3b,
- * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7, Entscheide 2,
+ * docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7, Entscheide 2,
  * 3, 5, 10 to 14 and 16 to 19): asking under «Zusammenhang», the status at
  * the edge, and the two windows of the start page.
  */
@@ -70,12 +72,13 @@ const bundles = (signedIn = true): FakeResult => ({
   },
 });
 
-function panel(opts: { relations?: unknown[]; classification?: "internal" | "secret" | null; signedIn?: boolean } = {}) {
+function panel(
+  opts: { relations?: unknown[]; classification?: "internal" | "secret" | null; signedIn?: boolean } = {},
+) {
   const made = fakeAdapter((name) => {
     if (name === "list_vocabulary") return { structuredContent: { terms } };
     if (name === "list_bundles") return bundles(opts.signedIn ?? true);
-    if (name === "list_relations")
-      return { structuredContent: { relations: opts.relations ?? [], pending: [] } };
+    if (name === "list_relations") return { structuredContent: { relations: opts.relations ?? [], pending: [] } };
     return { structuredContent: { hits: [], commit: "abc", status: "requested" } };
   });
   const errors: string[] = [];
@@ -157,6 +160,42 @@ describe("«Request an exception…» under «Zusammenhang» (Entscheide 5, 12 t
   });
 });
 
+describe("the rules offered follow the own bundle once it is known", () => {
+  it("leaves out the own bundle's rules when `ownBundle` arrives after the form opened", async () => {
+    // `rightsOf` stays the same function, so only `ownBundle` changes.
+    // Both sides: the rule in the own bundle goes, the rule in the other
+    // bundle stays offered.
+    const rightsOf = (file: string): Rights => ({
+      ...ALLOWED,
+      bundle: file.startsWith(`${OWN}/`) ? OWN : RULES,
+    });
+    const form = (ownBundle: string | undefined): JSX.Element => (
+      <RequestException
+        adapter={fakeAdapter(() => ({ structuredContent: {} })).adapter}
+        file={`${OWN}/ausnahme.md`}
+        sectionId="sec-5a0001"
+        ownBundle={ownBundle}
+        targets={targets}
+        rightsOf={rightsOf}
+        onDone={() => {}}
+        onCancel={() => {}}
+        onError={() => {}}
+      />
+    );
+    const offered = (): (string | null)[] => screen.queryAllByRole("option").map((o) => o.textContent);
+    const { rerender } = render(form(undefined));
+    fireEvent.change(screen.getByPlaceholderText("Find the rule: title or document"), {
+      target: { value: "Regel" },
+    });
+    // Not known yet: nothing tells the own bundle's rules apart.
+    await waitFor(() => expect(offered()).toHaveLength(2));
+
+    rerender(form(OWN));
+    await waitFor(() => expect(offered()).toHaveLength(1));
+    expect(offered()).toEqual([expect.stringContaining("Regel T")]);
+  });
+});
+
 describe("the status of an exception at its edge (Entscheide 10, 14 and 19)", () => {
   it("requested: the rule applies, nobody wins yet, and removing withdraws the request", async () => {
     panel({ relations: [exceptionEdge({ status: "requested" })] });
@@ -229,9 +268,7 @@ function requestsBox(items: unknown[], refuse = false) {
     }
     return { structuredContent: {} };
   });
-  render(
-    <ExceptionRequests adapter={made.adapter} open onClose={() => {}} onDecided={() => decided.push(1)} />,
-  );
+  render(<ExceptionRequests adapter={made.adapter} open onClose={() => {}} onDecided={() => decided.push(1)} />);
   return { ...made, decided };
 }
 
@@ -242,7 +279,15 @@ describe("the window «Exceptions to approve» (Entscheide 2, 17 and 18)", () =>
     requestsBox([REQUEST]);
     await waitFor(() => expect(requestRows()).toHaveLength(1));
     const row = requestRows()[0]!;
-    for (const s of ["Ausnahme S", "Im 2. UG genügen 0,9 m.", "Regel T", "Fluchtwege sind 1,2 m breit.", "sandra.huber", "Sonderbewilligung", "«projekte/projekt-b»"]) {
+    for (const s of [
+      "Ausnahme S",
+      "Im 2. UG genügen 0,9 m.",
+      "Regel T",
+      "Fluchtwege sind 1,2 m breit.",
+      "sandra.huber",
+      "Sonderbewilligung",
+      "«projekte/projekt-b»",
+    ]) {
       expect(row.textContent).toContain(s);
     }
   });
@@ -281,7 +326,12 @@ describe("the window «Exceptions to approve» (Entscheide 2, 17 and 18)", () =>
   it("offers by state: approved only «Reject…», rejected «Approve after all»", async () => {
     requestsBox([
       { ...REQUEST, status: "approved" },
-      { ...REQUEST, exception: "bnd_1c00b1:sec-5a0002", status: "rejected", rejected: { by: "human:thomas.wyss", at: "2026-11-27T10:00:00Z", note: "zu schmal" } },
+      {
+        ...REQUEST,
+        exception: "bnd_1c00b1:sec-5a0002",
+        status: "rejected",
+        rejected: { by: "human:thomas.wyss", at: "2026-11-27T10:00:00Z", note: "zu schmal" },
+      },
     ]);
     await waitFor(() => expect(requestRows()).toHaveLength(2));
     const [approved, rejected] = requestRows();
@@ -310,8 +360,26 @@ describe("the window «Exceptions that no longer apply» (Entscheide 3, 11 and 1
         ? {
             structuredContent: {
               items: [
-                { file: `${OWN}/ausnahme.md`, section_id: "sec-5a0001", title: "Ausnahme S", bundle: OWN, rel: "ausnahme_von", target: "bnd_1c0004:sec-7a0001", status: "lapsed", target_title: "Regel T" },
-                { file: `${OWN}/ausnahme.md`, section_id: "sec-5a0002", title: "Ausnahme S2", bundle: OWN, rel: "ausnahme_von", target: "bnd_1c0004:sec-7a0009", status: "rejected", rejected_note: "zu schmal" },
+                {
+                  file: `${OWN}/ausnahme.md`,
+                  section_id: "sec-5a0001",
+                  title: "Ausnahme S",
+                  bundle: OWN,
+                  rel: "ausnahme_von",
+                  target: "bnd_1c0004:sec-7a0001",
+                  status: "lapsed",
+                  target_title: "Regel T",
+                },
+                {
+                  file: `${OWN}/ausnahme.md`,
+                  section_id: "sec-5a0002",
+                  title: "Ausnahme S2",
+                  bundle: OWN,
+                  rel: "ausnahme_von",
+                  target: "bnd_1c0004:sec-7a0009",
+                  status: "rejected",
+                  rejected_note: "zu schmal",
+                },
               ],
               total: 2,
               offset: 0,
@@ -319,7 +387,9 @@ describe("the window «Exceptions that no longer apply» (Entscheide 3, 11 and 1
           }
         : { structuredContent: {} },
     );
-    render(<LapsedExceptions adapter={made.adapter} open onClose={() => {}} onOpen={(f, id) => opened.push(`${f}#${id}`)} />);
+    render(
+      <LapsedExceptions adapter={made.adapter} open onClose={() => {}} onOpen={(f, id) => opened.push(`${f}#${id}`)} />,
+    );
     const rows = await screen.findAllByTestId("lapsed-exception");
     expect(rows).toHaveLength(2);
     expect(rows[0]!.textContent).toContain("Regel T");

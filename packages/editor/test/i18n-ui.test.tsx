@@ -1,11 +1,5 @@
-import { describe, it, expect, afterEach } from "vitest";
-import {
-  render,
-  screen,
-  fireEvent,
-  waitFor,
-  cleanup,
-} from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 import { App } from "../src/App.js";
 import { loadLocale } from "../src/lib/preferences.js";
 import { fakeAdapter } from "./helpers.js";
@@ -56,9 +50,7 @@ describe("the language switch in the header", () => {
     // Straight to French, past Italian; the interface follows, and the
     // choice is remembered under the old key.
     fireEvent.click(items[2]!);
-    expect(
-      await screen.findByRole("button", { name: "Paramètres" }),
-    ).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Paramètres" })).toBeTruthy();
     expect(languageButton().textContent).toBe("FR");
     expect(window.localStorage.getItem("taflux.locale")).toBe("fr-CH");
     expect(document.documentElement.lang).toBe("fr-CH");
@@ -81,11 +73,7 @@ describe("the language setting", () => {
       "Français (Suisse)",
     ]);
     fireEvent.change(select, { target: { value: "it-CH" } });
-    await waitFor(() =>
-      expect(
-        screen.getByRole("heading", { name: "Lingua e regione" }),
-      ).toBeTruthy(),
-    );
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Lingua e regione" })).toBeTruthy());
   });
 });
 
@@ -94,9 +82,7 @@ describe("the stored language", () => {
     window.localStorage.setItem("taflux.locale", "it-CH");
     const { adapter } = emptyBackend();
     render(<App adapter={withFindSections(adapter)} />);
-    expect(
-      await screen.findByRole("button", { name: "Impostazioni" }),
-    ).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Impostazioni" })).toBeTruthy();
   });
 
   it("falls back to the default for a value it does not know", async () => {
@@ -105,9 +91,7 @@ describe("the stored language", () => {
     expect(loadLocale()).toBeNull();
     const { adapter } = emptyBackend();
     render(<App adapter={withFindSections(adapter)} />);
-    expect(
-      await screen.findByRole("button", { name: "Einstellungen" }),
-    ).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Einstellungen" })).toBeTruthy();
   });
 });
 

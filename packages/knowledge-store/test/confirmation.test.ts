@@ -1,36 +1,36 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import {
-  parseDocument,
-  noteStateOf,
-  headerOf,
-  serializeHeader,
-  serializeDocument,
+  assertApprovalAuthorship,
+  assertEdgeJudgementAuthorship,
   canonicalHeaderMismatch,
-  rawHeaderText,
-  runCommitGate,
-  parseVocabulary,
-  exportNote,
+  type Edge,
   edgeClass,
   edgeConfirmationStatus,
+  exportNote,
+  headerOf,
+  type NoteState,
+  noteStateOf,
+  parseDocument,
+  parseVocabulary,
+  proposeClassificationRaise,
+  type RejectedEdge,
+  rawHeaderText,
   rejectedFor,
-  assertEdgeJudgementAuthorship,
-  assertApprovalAuthorship,
+  removeEdge,
+  runCommitGate,
+  serializeDocument,
+  serializeHeader,
   settleEdge,
   settleEdgesOnReview,
-  removeEdge,
-  proposeClassificationRaise,
-  WriteRuleError,
-  type Edge,
-  type NoteState,
-  type RejectedEdge,
+  type WriteRuleError,
 } from "../src/index.js";
-import { noteDoc, sec, humanOk } from "./helpers.js";
+import { humanOk, noteDoc, sec } from "./helpers.js";
 
 /**
  * An edge is a proposal until a person decides it, and a person's
  * confirmation holds for exactly the two texts she saw (ADR 0048,
- * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-421d5af): the block
+ * docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-421d5af): the block
  * `confirmation`, the rejected edges kept at the owner, their form and who
  * may write them (commit gate), the export, and what a confirmation of a
  * section settles on the way.
@@ -115,9 +115,7 @@ describe("a confirmation holds for exactly the two texts (ADR 0048, point 4)", (
   it("is stored in the edge's one line and read back as written; a rejected edge too", () => {
     const text = serializeDocument(withEdges([refines()], [rejection]));
     expect(canonicalHeaderMismatch(text)).toBeNull();
-    expect(text).toContain(
-      `confirmation: { by: ${ANNA}, at: 2026-11-27T10:00:00Z, s: "${S1}", t: "${T1}" }`,
-    );
+    expect(text).toContain(`confirmation: { by: ${ANNA}, at: 2026-11-27T10:00:00Z, s: "${S1}", t: "${T1}" }`);
     expect(text).toContain(
       `rejected_edges: [{ type: betrifft, to: ${TO}, by: ${BEAT}, at: 2026-11-27T11:00:00Z, s: "${S1}", t: "${T1}" }]`,
     );
@@ -143,12 +141,8 @@ describe("the gate holds the form of a confirmation and of a rejected edge", () 
     expect(reason(() => gate([refines({ type: "betrifft" })]))).toBe("edge_judgement_form");
     expect(reason(() => gate([refines({ type: "ausnahme_von" })]))).toBe("edge_judgement_form");
     expect(reason(() => gate([refines({ state: "proposed" })]))).toBe("edge_judgement_form");
-    expect(reason(() => gate([refines({ confirmation: { ...stamp, by: "agent:x" } })]))).toBe(
-      "edge_judgement_form",
-    );
-    expect(reason(() => gate([refines({ confirmation: { ...stamp, t: "sha256:kurz" } })]))).toBe(
-      "edge_judgement_form",
-    );
+    expect(reason(() => gate([refines({ confirmation: { ...stamp, by: "agent:x" } })]))).toBe("edge_judgement_form");
+    expect(reason(() => gate([refines({ confirmation: { ...stamp, t: "sha256:kurz" } })]))).toBe("edge_judgement_form");
     expect(reason(() => gate([], [{ ...rejection, by: "agent:x" }]))).toBe("edge_judgement_form");
   });
 });
@@ -278,7 +272,12 @@ describe("confirming a section settles only edges without a role on the way (ADR
       { type: "verfeinert", to: "sec-333333", state: "proposed" },
       { type: "widerspricht", to: "sec-444444", state: "removed" },
     ];
-    const out = settleEdgesOnReview(edges, "k.md", () => true, (e) => edgeClass(VOCAB, e.type) === 0)!;
+    const out = settleEdgesOnReview(
+      edges,
+      "k.md",
+      () => true,
+      (e) => edgeClass(VOCAB, e.type) === 0,
+    )!;
     expect(out).toEqual([
       { type: "betrifft", to: "sec-111111", state: "confirmed" },
       { type: "verfeinert", to: "sec-333333", state: "proposed" },
@@ -289,11 +288,7 @@ describe("confirming a section settles only edges without a role on the way (ADR
 
 describe("the OKF export keeps no judgement stamps (ADR 0048, point 8)", () => {
   const exported = (holds?: (file: string, id: string, e: Edge) => boolean) =>
-    exportNote(
-      "k.md",
-      withEdges([refines()], [rejection]),
-      holds ? { confirmationHolds: holds } : {},
-    )!.markdown;
+    exportNote("k.md", withEdges([refines()], [rejection]), holds ? { confirmationHolds: holds } : {})!.markdown;
 
   it("drops the block and the rejected edges; a confirmation that holds stays confirmed", () => {
     const md = exported(() => true);
@@ -324,7 +319,10 @@ describe("a lower section superseding or refining a higher one: the level is ask
       { key: "classification", from: "public", to: "secret", reason: "ersetzt einen Abschnitt «secret»", at },
     ]);
     expect(proposeClassificationRaise(s, "public", "x", at)).toBe(s);
-    expect(proposeClassificationRaise(sec({ id: "sec-aaaaaa", classification: "secret" }), "internal", "x", at).proposed_changes).toBeUndefined();
+    expect(
+      proposeClassificationRaise(sec({ id: "sec-aaaaaa", classification: "secret" }), "internal", "x", at)
+        .proposed_changes,
+    ).toBeUndefined();
     // A pending raise at least as high stays.
     expect(proposeClassificationRaise(raised, "internal", "y", at)).toBe(raised);
   });

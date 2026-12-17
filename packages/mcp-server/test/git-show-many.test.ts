@@ -1,11 +1,10 @@
-import { describe, it, expect, afterEach } from "vitest";
-import { writeFile, mkdir } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-
-import { makeBundle, type Bundle } from "./helpers.js";
+import { afterEach, describe, expect, it } from "vitest";
 import { SHOW_MANY_BY_BLOB, SystemGit } from "../src/git-adapter.js";
 import { GitTreeFileSystem } from "../src/indexer/git-tree-fs.js";
 import { gitBlobHash } from "../src/note-summaries.js";
+import { type Bundle, makeBundle } from "./helpers.js";
 
 /**
  * Many files at one commit with one `git cat-file --batch` (Schritt 10), for
@@ -136,7 +135,8 @@ describe("one listing of the tree", () => {
   it("a view of a commit lists its tree once for paths, blobs and reads, and gives what the separate listings give", async () => {
     bundle = await makeBundle();
     await mkdir(join(bundle.root, "viele"), { recursive: true });
-    for (let i = 0; i < SHOW_MANY_BY_BLOB + 5; i++) await writeFile(join(bundle.root, "viele", `n-${i}.md`), `Notiz ${i}.\n`, "utf8");
+    for (let i = 0; i < SHOW_MANY_BY_BLOB + 5; i++)
+      await writeFile(join(bundle.root, "viele", `n-${i}.md`), `Notiz ${i}.\n`, "utf8");
     await bundle.git(["add", "-A"]);
     await bundle.git(["commit", "-q", "-m", "viele"]);
     const git = new SystemGit(bundle.root);
@@ -164,7 +164,17 @@ describe("one listing of the tree", () => {
 
   it("blobsUnder lists only the folder, takes its name literally, and gives what the whole listing filtered gave", async () => {
     bundle = await makeBundle();
-    const files = ["a/z.md", "a*/x.md", "ab/y.md", "a b/w.md", "räume/é.md", "a/tief/t.md", "oben.md", "a/mit\ttab.md", "a/mit leer.md"];
+    const files = [
+      "a/z.md",
+      "a*/x.md",
+      "ab/y.md",
+      "a b/w.md",
+      "räume/é.md",
+      "a/tief/t.md",
+      "oben.md",
+      "a/mit\ttab.md",
+      "a/mit leer.md",
+    ];
     for (const p of files) {
       await mkdir(join(bundle.root, p, ".."), { recursive: true });
       await writeFile(join(bundle.root, p), `${p}\n`, "utf8");
@@ -182,12 +192,13 @@ describe("one listing of the tree", () => {
         .filter(([path]) => prefix === "" || path.startsWith(`${prefix}/`))
         .map(([path, blob]) => ({ path, blob }))
         .sort((x, y) => x.path.localeCompare(y.path));
-    const now = async (prefix: string) =>
-      (await git.blobsUnder(prefix)).sort((x, y) => x.path.localeCompare(y.path));
+    const now = async (prefix: string) => (await git.blobsUnder(prefix)).sort((x, y) => x.path.localeCompare(y.path));
     for (const prefix of ["a", "a*", "ab", "a b", "räume", "a/tief", "fehlt", ""]) {
       expect(await now(prefix), prefix).toEqual(before(prefix));
     }
-    expect((await now("a")).map((x) => x.path).sort()).toEqual(["a/mit\ttab.md", "a/mit leer.md", "a/tief/t.md", "a/z.md"].sort());
+    expect((await now("a")).map((x) => x.path).sort()).toEqual(
+      ["a/mit\ttab.md", "a/mit leer.md", "a/tief/t.md", "a/z.md"].sort(),
+    );
     expect((await now("a*")).map((x) => x.path)).toEqual(["a*/x.md"]);
     expect(await now("a/")).toEqual(await now("a"));
 

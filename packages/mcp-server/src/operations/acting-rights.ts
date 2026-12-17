@@ -7,7 +7,7 @@ import { readerView } from "../reader-circle.js";
  * What the person of this call may do with a file that a tool reaches
  * WITHOUT naming it as an input: a file that refers to a moved note, a file
  * whose proposals a confirmation settles
- * (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-06efa36, Grundsätze 1–3).
+ * (docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-06efa36, Grundsätze 1–3).
  *
  * The checks at the tool boundary (`authorize`, roles.ts) see only the
  * inputs. Before this, such side files were read and written without any
@@ -28,10 +28,7 @@ export interface ActingRights {
   mayConfirm(file: string): boolean;
 }
 
-export async function actingRights(
-  fs: FileSystemPort,
-  actor: Actor,
-): Promise<ActingRights> {
+export async function actingRights(fs: FileSystemPort, actor: Actor): Promise<ActingRights> {
   const person = currentAttribution()?.person;
   const view = await readerView(fs, person ?? actor);
   const holds = (file: string, role: "maintainer" | "confirmer"): boolean => {

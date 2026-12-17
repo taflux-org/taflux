@@ -1,17 +1,17 @@
-import { describe, it, expect } from "vitest";
-import { Schema, type Node as PMNode } from "@milkdown/prose/model";
+import { type Node as PMNode, Schema } from "@milkdown/prose/model";
 import { EditorState, TextSelection } from "@milkdown/prose/state";
 import { tableNodes } from "@milkdown/prose/tables";
+import { describe, expect, it } from "vitest";
 import {
-  insertTableCommand,
-  addRowCommand,
   addColumnCommand,
-  deleteRowCommand,
-  deleteColumnCommand,
-  deleteTableCommand,
+  addRowCommand,
   alignColumnCommand,
-  tableState,
   type Command,
+  deleteColumnCommand,
+  deleteRowCommand,
+  deleteTableCommand,
+  insertTableCommand,
+  tableState,
 } from "../src/lib/editor/commands.js";
 
 /**
@@ -58,16 +58,11 @@ function refuses(state: EditorState, command: Command): void {
 function grid(doc: PMNode): string[][] {
   const out: string[][] = [];
   doc.descendants((node) => {
-    if (
-      node.type.name === "table_header_row" ||
-      node.type.name === "table_row"
-    ) {
+    if (node.type.name === "table_header_row" || node.type.name === "table_row") {
       const row: string[] = [];
-      node.forEach((cell) =>
-        row.push(
-          (node.type.name === "table_header_row" ? "#" : "") + cell.textContent,
-        ),
-      );
+      node.forEach((cell) => {
+        row.push((node.type.name === "table_header_row" ? "#" : "") + cell.textContent);
+      });
       out.push(row);
       return false;
     }
@@ -82,14 +77,8 @@ function tableWithCursor(at: string): EditorState {
   const doc = schema.node("doc", null, [
     p("vorher"),
     schema.node("table", null, [
-      schema.node("table_header_row", null, [
-        cell("table_header", "A"),
-        cell("table_header", "B"),
-      ]),
-      schema.node("table_row", null, [
-        cell("table_cell", "a1"),
-        cell("table_cell", "b1"),
-      ]),
+      schema.node("table_header_row", null, [cell("table_header", "A"), cell("table_header", "B")]),
+      schema.node("table_row", null, [cell("table_cell", "a1"), cell("table_cell", "b1")]),
     ]),
   ]);
   const state = EditorState.create({ doc });
@@ -104,10 +93,7 @@ describe("inserting a table", () => {
   it("inserts header + two rows of three after the current block", () => {
     const doc = schema.node("doc", null, [p("text")]);
     const s0 = EditorState.create({ doc });
-    const s = run(
-      s0.apply(s0.tr.setSelection(TextSelection.create(doc, 3))),
-      insertTableCommand(),
-    );
+    const s = run(s0.apply(s0.tr.setSelection(TextSelection.create(doc, 3))), insertTableCommand());
     expect(grid(s.doc)).toEqual([
       ["#", "#", "#"],
       ["", "", ""],
@@ -174,7 +160,7 @@ describe("columns", () => {
     const aligns: string[] = [];
     s.doc.descendants((n) => {
       if (n.type.name === "table_header" || n.type.name === "table_cell") {
-        aligns.push(String(n.attrs["alignment"]));
+        aligns.push(String(n.attrs.alignment));
       }
       return true;
     });
@@ -186,7 +172,7 @@ describe("columns", () => {
     let s = run(tableWithCursor("b1"), alignColumnCommand("right"));
     s = run(s, addRowCommand("below"));
     const last = s.doc.child(1).lastChild!;
-    expect(last.child(1).attrs["alignment"]).toBe("right");
+    expect(last.child(1).attrs.alignment).toBe("right");
   });
 });
 

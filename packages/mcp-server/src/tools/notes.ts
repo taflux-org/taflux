@@ -1,46 +1,31 @@
-import { z } from "zod";
 import {
-  REPO_CONFIG_PATH,
-  TafluxError,
+  isPersonEntry,
   parseRepoConfig,
-  termForRole,
+  REPO_CONFIG_PATH,
   readableBundlesFor,
+  TafluxError,
+  termForRole,
   type Validity,
 } from "@taflux/knowledge-store";
+import { z } from "zod";
 import { loadBundleMap } from "../bundle-registry.js";
+import { contradictionKindReader, sectionsBlockedByHidden } from "../operations/contradictions.js";
+import { committedPerDirectory, fileOfSection, noteContextOp } from "../operations/note-context.js";
+import { hiddenFromDirectory, type PrecedenceHidden, precedenceFor } from "../operations/precedence.js";
+import { type ReviewItem, reviewFactsOfFile, reviewItemOf } from "../operations/review-queue.js";
 import { loadVocabulary } from "../operations/write-path.js";
-import {
-  precedenceFor,
-  type PrecedenceHidden,
-} from "../operations/precedence.js";
 import {
   listNotes,
   readNote,
   readSection,
+  searchKnowledgeOp,
   withPreviousBodies,
   writeSection,
-  searchKnowledgeOp,
 } from "../operations.js";
+import { notReadableError, readerView } from "../reader-circle.js";
 import { askerOf, type ToolContext } from "./context.js";
 import { deliveryFinding } from "./delivery-finding.js";
-import {
-  ok,
-  fail,
-  WRITE_RULES_NOTE,
-  renderNote,
-  renderSearch,
-  safeIndex,
-  type RegisterTool,
-} from "./result.js";
-import { readerView, notReadableError } from "../reader-circle.js";
-import { hiddenFromDirectory } from "../operations/precedence.js";
-import { committedPerDirectory, fileOfSection, noteContextOp } from "../operations/note-context.js";
-import { contradictionKindReader, sectionsBlockedByHidden } from "../operations/contradictions.js";
-import {
-  reviewFactsOfFile,
-  reviewItemOf,
-  type ReviewItem,
-} from "../operations/review-queue.js";
+import { fail, ok, type RegisterTool, renderNote, renderSearch, safeIndex, WRITE_RULES_NOTE } from "./result.js";
 
 /** Reading and writing notes and sections, and searching knowledge. */
 export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
@@ -119,25 +104,19 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
           human: ctx.actor === "human",
         });
         if (!read) {
-          return fail(
-            new TafluxError("not_found", `note not found: ${args.file}`),
-          );
+          return fail(new TafluxError("not_found", `note not found: ${args.file}`));
         }
         const note = await withPreviousBodies(read, ctx.git);
         // «Zuletzt geändert von» from git, instead of a list of changes in
         // the file. Only on request: the editor reads
         // every note at start and asks for this only for the open one.
-        const last = args.last_change
-          ? await ctx.git.lastChange?.(note.file)
-          : undefined;
+        const last = args.last_change ? await ctx.git.lastChange?.(note.file) : undefined;
         // The editor's result list says «… more in a bundle you may not
         // read» under a hit. The
         // editor knows the edges between notes it may read, not those that
         // come FROM a note it may not read; those only the index knows.
         // Same count as `precedence_hidden` in search_knowledge.
-        const hidden = args.precedence_hidden
-          ? await hiddenPrecedenceOf(ctx, note.file, note.sections)
-          : undefined;
+        const hidden = args.precedence_hidden ? await hiddenPrecedenceOf(ctx, note.file, note.sections) : undefined;
         return ok(renderNote(note.file, note.sections), {
           ...(last ? { last_change: last } : {}),
           ...(hidden === null ? { precedence_hidden_unchecked: true } : {}),
@@ -172,8 +151,7 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
           .string()
           .optional()
           .describe(
-            "Instead of file: an id of one of the note's sections, for an " +
-              "address or a link that carries no file.",
+            "Instead of file: an id of one of the note's sections, for an " + "address or a link that carries no file.",
           ),
         since: z
           .string()
@@ -193,8 +171,7 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
           who: askerOf(ctx),
           ...(vocab ? { vocab } : {}),
         };
-        const file =
-          args.file ?? (args.section_id ? await fileOfSection(deps, args.section_id) : undefined);
+        const file = args.file ?? (args.section_id ? await fileOfSection(deps, args.section_id) : undefined);
         if (!file) {
           return fail(
             new TafluxError("not_found", `no readable note holds ${args.section_id ?? "(nothing given)"}`, {
@@ -235,11 +212,7 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
         const candidates = note.sections
           .filter((s) => s.state.validity === "current")
           .map((s) => s.id)
-          .filter(
-            (id) =>
-              hidden === null ||
-              (hidden?.[id] ?? []).some((h) => h.kind === "contradicts"),
-          );
+          .filter((id) => hidden === null || (hidden?.[id] ?? []).some((h) => h.kind === "contradicts"));
         const blockedHidden = await sectionsBlockedByHidden(
           ctx.fs,
           candidates.length ? await safeIndex(ctx) : undefined,
@@ -260,9 +233,17 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
               : false;
         // This note's entries of the review list (Schritt 10: the editor no
         // longer loads the whole list at start and after every save).
-        const ns = (await loadBundleMap(ctx.fs)).bundlePathOf(file);
+        const map = await loadBundleMap(ctx.fs);
+        const ns = map.bundlePathOf(file);
+        // Nothing in an area is put before anyone (ADR 0078, point 11).
+        const holder = map.bundleOf(file);
+        const inArea =
+          holder !== undefined &&
+          holder.readers.length === 1 &&
+          // biome-ignore lint/style/noNonNullAssertion: the length is checked to be 1 just before.
+          isPersonEntry(holder.readers[0]!);
         const review: ReviewItem[] = [];
-        for (const [id, f] of reviewFactsOfFile(md)) {
+        for (const [id, f] of inArea ? [] : reviewFactsOfFile(md)) {
           const item = reviewItemOf(file, id, f, ns, args.since, new Set());
           if (item && item !== "withheld") review.push(item);
         }
@@ -306,11 +287,7 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
     },
     async (args) => {
       try {
-        const { file, section, state, derived } = await readSection(
-          ctx.fs,
-          args.file,
-          args.section_id,
-        );
+        const { file, section, state, derived } = await readSection(ctx.fs, args.file, args.section_id);
         const text =
           `${"#".repeat(section.depth)} ${section.title} {#${section.id}}\n\n` +
           `${section.body}\n\n` +
@@ -370,9 +347,7 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
         );
         const text =
           `Wrote ${result.file}#${result.section_id} in commit ${result.commit}.` +
-          (result.assigned_ids.length
-            ? ` Assigned ids: ${result.assigned_ids.join(", ")}.`
-            : "") +
+          (result.assigned_ids.length ? ` Assigned ids: ${result.assigned_ids.join(", ")}.` : "") +
           (ctx.actor !== "human"
             ? ` This is a PROPOSAL: no human has confirmed this text, so it ` +
               `counts as unconfirmed; the commit holding the replaced text is ` +
@@ -415,11 +390,37 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
         "refinement (`wins: both`) both apply: the more precise one where it " +
         "is meant to, read together with the general one. " +
         "`precedence_hidden` counts such edges whose other side lies in a " +
-        "bundle you may not read: say that there is more, not what it is.",
+        "bundle you may not read: say that there is more, not what it is. " +
+        "`folders` narrows the search to up to five folders (a bundle or a " +
+        "folder inside one, path from the repository root as list_bundles " +
+        "and list_notes give it); use it when the person names where to " +
+        "look, so the hits are not taken up by other folders. With " +
+        "`folders`, `vector_incomplete` says the search by meaning did not " +
+        "compare every section in them and something fitting may be " +
+        "missing; ask again with `thorough: true` if the hits do not answer " +
+        "the question.",
       inputSchema: {
         query: z.string(),
         mode: z.enum(["permissive", "strict"]).optional(),
         limit: z.number().int().positive().max(50).optional(),
+        folders: z
+          .array(z.string().trim().min(1))
+          .min(1)
+          .max(5)
+          .optional()
+          .describe(
+            "Only sections in these folders (path from the repository root, " +
+              "e.g. `brandschutz` or `projekte/alpha/statik`). Narrows the " +
+              "bundles you may read; never widens them. A folder you may not " +
+              "read finds nothing, like one that does not exist.",
+          ),
+        thorough: z
+          .boolean()
+          .optional()
+          .describe(
+            "With `folders`: compare the request with every section in them, " +
+              "however many. Slower; for a second try after vector_incomplete.",
+          ),
       },
     },
     async (args) => {
@@ -432,8 +433,7 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
         const bundleMap = await loadBundleMap(ctx.fs);
         const readable = readableBundlesFor(bundleMap, askerOf(ctx));
         const readableIds = new Set(readable.ids);
-        const mayRead = (file: string): boolean =>
-          readableIds.has(bundleMap.bundleOf(file)?.bundle_id ?? "");
+        const mayRead = (file: string): boolean => readableIds.has(bundleMap.bundleOf(file)?.bundle_id ?? "");
         // The search reaches every readable bundle and nothing else
         // (ADR 0017), so there is no gap of that kind to name. Edges into
         // unreadable bundles are counted per hit instead
@@ -444,6 +444,10 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
           args.mode ?? "permissive",
           args.limit ?? 10,
           readable,
+          {
+            ...(args.folders ? { folders: args.folders } : {}),
+            ...(args.thorough ? { thorough: true } : {}),
+          },
         );
         // Precedence from the own index only: it names nothing this space
         // does not admit (docs/entwurf/vorrang.md#tfx-b0d34e4).
@@ -478,25 +482,69 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
         };
         // Computed for every delivery, not only when it would be shown, so
         // timing reveals nothing and the audit log has no gaps.
-        const finding = await deliveryFinding(
-          ctx,
-          args.query,
-          args.limit,
-          args.mode ?? "permissive",
-        );
+        const finding = await deliveryFinding(ctx, args.query, args.limit, args.mode ?? "permissive");
         // An exception or contradiction whose other side this space does not
         // admit goes to the log only (L3), never to the model.
-        await ctx.spaces?.hiddenPrecedenceFor(
-          found.hits,
-          terms,
-          String(finding.structured["delivery_id"] ?? ""),
-        );
+        await ctx.spaces?.hiddenPrecedenceFor(found.hits, terms, String(finding.structured.delivery_id ?? ""));
         return ok(`${renderSearch(result)}\n\n${finding.text}`, {
           hits: result.hits,
           toc: result.toc,
           ...(result.trust_signal ? { trust_signal: result.trust_signal } : {}),
+          ...(result.vector_incomplete ? { vector_incomplete: true } : {}),
           ...finding.structured,
         });
+      } catch (err) {
+        return fail(err);
+      }
+    },
+  );
+
+  registerSimilarSections(reg, ctx);
+}
+
+/**
+ * `similar_sections` (ADR 0075): what the editor's panel «Zusammenhang»
+ * lists under «Ähnlich». The hybrid search over the readable bundles,
+ * without reranker, the section itself left out. No delivery line and no
+ * precedence: a person reads the hits, and opens them to see more.
+ */
+function registerSimilarSections(reg: RegisterTool, ctx: ToolContext): void {
+  reg(
+    "similar_sections",
+    {
+      title: "Sections similar to a text",
+      description:
+        "For people in the editor: the sections most similar to `query` " +
+        "(usually the title and text of the section being read), from the " +
+        "bundles the person may read, best first. `except` leaves that " +
+        "section itself out. Without reranker, and not logged as a " +
+        "delivery: nothing goes to a model.",
+      inputSchema: {
+        query: z.string().trim().min(1).max(2000),
+        except: z.object({ file: z.string(), section_id: z.string() }).optional(),
+        limit: z.number().int().positive().max(10).optional(),
+      },
+    },
+    async (args) => {
+      try {
+        const index = await ctx.getIndex();
+        // Resolved from the manifests on every call, as in search_knowledge.
+        const readable = readableBundlesFor(await loadBundleMap(ctx.fs), askerOf(ctx));
+        const limit = args.limit ?? 6;
+        // One more, so leaving the section itself out still gives `limit`.
+        const found = await index.query(args.query, {
+          bundles: readable,
+          mode: "permissive",
+          limit: limit + 1,
+          rerank: false,
+        });
+        const hits = found.hits
+          .filter((h) => !args.except || h.file !== args.except.file || h.section_id !== args.except.section_id)
+          .slice(0, limit);
+        const text = hits.length
+          ? hits.map((h) => `- ${h.file}#${h.section_id} — ${h.title}`).join("\n")
+          : "No similar section.";
+        return ok(text, { hits });
       } catch (err) {
         return fail(err);
       }
@@ -523,7 +571,7 @@ async function hiddenPrecedenceOf(
     contradiction: termForRole(vocab, "contradiction"),
     exception: termForRole(vocab, "exception"),
     refinement: termForRole(vocab, "refinement"),
-          parallel: termForRole(vocab, "parallel"),
+    parallel: termForRole(vocab, "parallel"),
   };
   const subjects = sections.map((s) => ({
     file,
@@ -545,15 +593,14 @@ async function hiddenPrecedenceOf(
       // Falls through to the index.
     }
   }
-  let index;
+  let index: Awaited<ReturnType<typeof ctx.getIndex>>;
   try {
     index = await ctx.getIndex();
   } catch {
     return null;
   }
   const readable = new Set(readableIds);
-  const mayRead = (f: string): boolean =>
-    readable.has(bundleMap.bundleOf(f)?.bundle_id ?? "");
+  const mayRead = (f: string): boolean => readable.has(bundleMap.bundleOf(f)?.bundle_id ?? "");
   const hidden = new Map<string, PrecedenceHidden[]>();
   await precedenceFor(
     index,

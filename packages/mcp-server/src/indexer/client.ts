@@ -1,8 +1,4 @@
-import type {
-  ClassifyInput,
-  QueryHit,
-  WithheldCount,
-} from "@taflux/knowledge-store";
+import type { ClassifyInput, QueryHit, WithheldCount } from "@taflux/knowledge-store";
 
 import type { PrecedenceTerms } from "../operations/precedence.js";
 import type { ClassifyResult } from "../operations/search-index.js";
@@ -24,11 +20,7 @@ export class IndexerClient implements IndexService {
     private readonly timeoutMs = 10_000,
   ) {}
 
-  private async post(
-    path: string,
-    body: unknown,
-    timeoutMs = this.timeoutMs,
-  ): Promise<unknown> {
+  private async post(path: string, body: unknown, timeoutMs = this.timeoutMs): Promise<unknown> {
     const res = await fetch(new URL(path, this.url), {
       method: "POST",
       headers: {
@@ -101,12 +93,7 @@ export class IndexerClient implements IndexService {
     return this.get("/checks", 10_000);
   }
 
-  async withheld(
-    space: string,
-    query: string,
-    limit: number | undefined,
-    deliveryId: string,
-  ): Promise<WithheldCount> {
+  async withheld(space: string, query: string, limit: number | undefined, deliveryId: string): Promise<WithheldCount> {
     try {
       const r = (await this.post("/withheld", {
         space,
@@ -161,16 +148,12 @@ export class IndexerClient implements IndexService {
  * the other throws — half a configuration must not quietly fall back to
  * another way of reaching an index (`wiring.ts`).
  */
-export function indexerClientFromEnv(
-  env: NodeJS.ProcessEnv = process.env,
-): IndexerClient | undefined {
-  const url = env["TAFLUX_INDEXER_URL"]?.trim();
-  const token = env["TAFLUX_INDEXER_TOKEN"]?.trim();
+export function indexerClientFromEnv(env: NodeJS.ProcessEnv = process.env): IndexerClient | undefined {
+  const url = env.TAFLUX_INDEXER_URL?.trim();
+  const token = env.TAFLUX_INDEXER_TOKEN?.trim();
   if (!url && !token) return undefined;
   if (!url || !token) {
-    throw new Error(
-      "TAFLUX_INDEXER_URL and TAFLUX_INDEXER_TOKEN go together: set both, or neither",
-    );
+    throw new Error("TAFLUX_INDEXER_URL and TAFLUX_INDEXER_TOKEN go together: set both, or neither");
   }
   return new IndexerClient(url, token);
 }

@@ -1,19 +1,17 @@
 import {
-  composeHeader,
-  parseDocument,
-  withHeader,
   bodyHash,
+  composeHeader,
   type NoteState,
   type ParsedDocument,
+  parseDocument,
   type SectionState,
   type VerifiedEntry,
   type Vocabulary,
+  withHeader,
 } from "../src/index.js";
 
 /** A section line with the required axes; override what the test is about. */
-export function sec(
-  over: Partial<SectionState> & { id: string },
-): SectionState {
+export function sec(over: Partial<SectionState> & { id: string }): SectionState {
   return {
     validity: "current",
     tier: "recommended",
@@ -24,20 +22,12 @@ export function sec(
 }
 
 /** A human confirmation entry for a body. */
-export function humanOk(
-  body: string,
-  at = "2026-09-12T10:00:00Z",
-  by = "human:eva",
-): VerifiedEntry {
+export function humanOk(body: string, at = "2026-09-12T10:00:00Z", by = "human:eva"): VerifiedEntry {
   return { by, at, hash: bodyHash(body) };
 }
 
 /** A process confirmation entry for a body. */
-export function processOk(
-  body: string,
-  at = "2026-09-13T02:00:00Z",
-  by = "process:nightly",
-): VerifiedEntry {
+export function processOk(body: string, at = "2026-09-13T02:00:00Z", by = "process:nightly"): VerifiedEntry {
   return { by, at, hash: bodyHash(body) };
 }
 
@@ -54,18 +44,10 @@ export function noteDoc(args: {
   vocab?: Vocabulary;
   generated?: { by: string; at: string };
 }): ParsedDocument {
-  const front = [
-    `type: ${args.type ?? "guideline"}`,
-    ...(args.title ? [`title: ${args.title}`] : []),
-  ].join("\n");
+  const front = [`type: ${args.type ?? "guideline"}`, ...(args.title ? [`title: ${args.title}`] : [])].join("\n");
   const base = parseDocument(`---\n${front}\n---\n\n${args.body.trim()}\n`);
   return withHeader(
     base,
-    composeHeader(
-      base,
-      args.note,
-      args.vocab,
-      args.generated ?? { by: "human:eva", at: "2026-09-01T00:00:00Z" },
-    ),
+    composeHeader(base, args.note, args.vocab, args.generated ?? { by: "human:eva", at: "2026-09-01T00:00:00Z" }),
   );
 }

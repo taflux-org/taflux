@@ -7,7 +7,7 @@ Superseded by [ADR 0045](0045-reranker-4b-nur-fuer-agenten.md)
 (2026-11-26). Ändert ADR 0040 Punkt 5 (wann die Rangfolge nach
 Bedeutung kommt) und ADR 0005 Punkt 4 (welche Treffer der Reranker liest,
 welches Modell). Entwurf und Begründung:
-[`entwurf/suche-nach-bedeutung-im-editor.md`](../entwurf/suche-nach-bedeutung-im-editor.md#tfx-9b94837)
+[`entwurf/suche-nach-bedeutung-im-editor.md`](../graveyard/entwurf/suche-nach-bedeutung-im-editor.md#tfx-9b94837)
 (§7, «Stufe 2»).
 
 ## Context

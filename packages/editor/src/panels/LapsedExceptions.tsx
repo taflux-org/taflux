@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useId, useState } from "react";
+import { type JSX, useCallback, useEffect, useId, useState } from "react";
 
-import { errorText, type Adapter } from "../lib/adapter.js";
+import { type Adapter, errorText } from "../lib/adapter.js";
 import { useI18n } from "../lib/i18n.js";
 import { ActionModal } from "../lib/ui/ActionModal.js";
 import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
 
 /**
  * «Ausnahmen, die nicht mehr gelten» from the start page (ADR 0047; E3b,
- * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7, Entscheide 3,
+ * docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7, Entscheide 3,
  * 11 and 19).
  *
  * For whoever may confirm in the project: its exceptions from rules in
@@ -54,9 +54,9 @@ export function LapsedExceptions(props: {
           return;
         }
         const c = res.structuredContent ?? {};
-        const page = (c["items"] as LapsedException[] | undefined) ?? [];
+        const page = (c.items as LapsedException[] | undefined) ?? [];
         setItems((before) => (offset === 0 || !before ? page : [...before, ...page]));
-        setTotal((c["total"] as number | undefined) ?? 0);
+        setTotal((c.total as number | undefined) ?? 0);
       } catch (e) {
         setRefusal(errorText(e));
         if (offset === 0) setItems([]);
@@ -78,6 +78,7 @@ export function LapsedExceptions(props: {
 
   return (
     <ActionModal open={props.open} onClose={props.onClose} labelledBy={titleId} wide>
+      {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread. */}
       <div className="dialog lapsed-exceptions" aria-labelledby={titleId} {...panel}>
         <div className="dialog-title" id={titleId}>
           {t("lex.title")}
@@ -85,18 +86,12 @@ export function LapsedExceptions(props: {
         <p className="meta">{t("lex.lead")}</p>
 
         {items === null && <p className="meta">{t("lex.loading")}</p>}
-        {items !== null && items.length === 0 && !refusal && (
-          <p className="if-empty">{t("lex.empty")}</p>
-        )}
+        {items !== null && items.length === 0 && !refusal && <p className="if-empty">{t("lex.empty")}</p>}
 
         {items !== null && items.length > 0 && (
           <ul className="ep-list">
             {items.map((i) => (
-              <li
-                key={`${i.file}#${i.section_id}|${i.target}`}
-                className="ep-item"
-                data-testid="lapsed-exception"
-              >
+              <li key={`${i.file}#${i.section_id}|${i.target}`} className="ep-item" data-testid="lapsed-exception">
                 <div className="ep-pair">
                   <b>{i.title}</b>
                   {i.bundle !== undefined && <span className="meta"> ({i.bundle || t("bt.root")})</span>}
@@ -114,6 +109,7 @@ export function LapsedExceptions(props: {
                 <div className="meta">{t(`exc.hint.${i.status}` as "exc.hint.lapsed")}</div>
                 <div className="ep-actions">
                   <button
+                    type="button"
                     className="btn-tiny"
                     data-safe=""
                     onClick={() => props.onOpen(i.file, i.section_id)}
@@ -134,11 +130,11 @@ export function LapsedExceptions(props: {
 
         <div className="dialog-actions">
           {total > shown && (
-            <button className="btn-tiny" onClick={() => void load(shown)}>
+            <button type="button" className="btn-tiny" onClick={() => void load(shown)}>
               {t("lex.more", { count: total - shown })}
             </button>
           )}
-          <button className="btn-primary" data-safe="" onClick={props.onClose}>
+          <button type="button" className="btn-primary" data-safe="" onClick={props.onClose}>
             {t("lex.close")}
           </button>
         </div>

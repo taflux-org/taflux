@@ -1,6 +1,5 @@
-import { describe, it, expect } from "vitest";
-
-import { BundleMap, readableBundlesFor, type IndexEntry } from "@taflux/knowledge-store";
+import { BundleMap, type IndexEntry, readableBundlesFor } from "@taflux/knowledge-store";
+import { describe, expect, it } from "vitest";
 
 import { HashingEmbedder } from "../src/index.js";
 import { normalizeFts } from "../src/postgres-index.js";
@@ -8,7 +7,7 @@ import { pgIndex, pgIndexOn } from "./pg-index.js";
 
 /**
  * The word search's stopwords (Füllwörter) and stemmer
- * (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4, §8.3c).
+ * (docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4, §8.3c).
  * If every word counted, «Wer bezahlt meine Weiterbildung?» would rank
  * «Wer prüft» first because of «wer», and «vom» would match everywhere.
  */
@@ -39,10 +38,7 @@ const corpus = [
   entry({ section_id: "sec-e", title: "Fluchtwege", body: "Die Länge der Fluchtwege." }),
 ];
 
-async function wordHits(
-  index: Awaited<ReturnType<typeof pgIndex>>,
-  q: string,
-): Promise<string[]> {
+async function wordHits(index: Awaited<ReturnType<typeof pgIndex>>, q: string): Promise<string[]> {
   const { explain } = await index.explainQuery(q, { bundles: UNBUNDLED, rerank: false });
   return explain.candidates
     .filter((c) => c.ftsRank !== undefined)
@@ -82,13 +78,17 @@ describe("stopwords in the word search", () => {
     expect(await wordHits(extra, "wer")).toEqual([]);
   });
 
-  it("a stemmer finds the plural from the singular", async () => {
+  it("a stemmer finds another form of the word, where a word beginning does not", async () => {
+    // «Fluchtweg» finds «Fluchtwege» without a stemmer too, as the beginning
+    // of the longer word (ADR 0076). «Fluchtwegen» is no beginning of
+    // «Fluchtwege»: only the stemmer brings both to «fluchtweg».
     const plain = await pgIndex({ embedder: new HashingEmbedder(16) });
     await plain.rebuild(corpus);
-    expect(await wordHits(plain, "Fluchtweg")).toEqual([]);
+    expect(await wordHits(plain, "Fluchtweg")).toEqual(["sec-e"]);
+    expect(await wordHits(plain, "Fluchtwegen")).toEqual([]);
     const stem = await pgIndex({ embedder: new HashingEmbedder(16), fts: { stemmer: "German" } });
     await stem.rebuild(corpus);
-    expect(await wordHits(stem, "Fluchtweg")).toEqual(["sec-e"]);
+    expect(await wordHits(stem, "Fluchtwegen")).toEqual(["sec-e"]);
   });
 });
 

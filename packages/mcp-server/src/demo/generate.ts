@@ -1,45 +1,35 @@
-import { mkdir, writeFile, readdir, rm, stat } from "node:fs/promises";
-import { join, dirname } from "node:path";
 import { execFile } from "node:child_process";
+import { mkdir, readdir, rm, stat, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import { promisify } from "node:util";
-
+import type { Actor, Person } from "@taflux/knowledge-store";
 import {
-  setDeterministicRuntime,
-  linkHref,
-  setClock,
-  resetRuntime,
   type FileSystemPort,
   type GitAuthor,
   type IndexPort,
+  linkHref,
+  nowIso,
+  resetRuntime,
+  setClock,
+  setDeterministicRuntime,
 } from "@taflux/knowledge-store";
-
-import { BundleFileSystem } from "../fs-adapter.js";
-import { SystemGit } from "../git-adapter.js";
-import { loadBundleMap } from "../bundle-registry.js";
-import { createSectionOp } from "../operations/create-section.js";
-import { fileNoteOp } from "../operations/inbox.js";
-import { importNoteOp } from "../operations/import-note.js";
-import { setRelationOp, setRelationNoteOp, settleRelationOp } from "../operations/relations.js";
-import { resolveContradictionOp } from "../operations/contradictions.js";
-import {
-  confirmSectionOp,
-  requestReviewOp,
-  setSectionStateOp,
-} from "../operations/section-state.js";
-import { writeSection } from "../operations/write-section.js";
-import { setFileDefaultsOp } from "../operations/file-defaults.js";
-import {
-  attachSourceOp,
-  processVerifyOp,
-  reopenOp,
-  reviewCycleOp,
-} from "../operations/runs.js";
-import { nowIso } from "@taflux/knowledge-store";
-import type { Scenario, Step } from "./scenario.js";
-import { KGI_SCENARIO } from "./fixture-ingenieurbuero.js";
 import { runAttributed } from "../attribution.js";
 import { authorFor } from "../auth/git-author.js";
-import type { Actor, Person } from "@taflux/knowledge-store";
+import { loadBundleMap } from "../bundle-registry.js";
+import { BundleFileSystem } from "../fs-adapter.js";
+import { SystemGit } from "../git-adapter.js";
+import { resolveContradictionOp } from "../operations/contradictions.js";
+import { createSectionOp } from "../operations/create-section.js";
+import { setFileDefaultsOp } from "../operations/file-defaults.js";
+import { importNoteOp } from "../operations/import-note.js";
+import { fileNoteOp } from "../operations/inbox.js";
+import { setRelationNoteOp, setRelationOp, settleRelationOp } from "../operations/relations.js";
+import { attachSourceOp, processVerifyOp, reopenOp, reviewCycleOp } from "../operations/runs.js";
+import { confirmSectionOp, requestReviewOp, setSectionStateOp } from "../operations/section-state.js";
+import { writeSection } from "../operations/write-section.js";
+import { writeArticles } from "./fachwissen.js";
+import { KGI_SCENARIO } from "./fixture-ingenieurbuero.js";
+import type { Scenario, Step } from "./scenario.js";
 
 const run = promisify(execFile);
 
@@ -100,14 +90,9 @@ async function exists(path: string): Promise<boolean> {
  * the regular write paths, one commit per step. Deterministic: a fixed clock,
  * seeded ids and isolated git make two runs byte-identical.
  */
-export async function generateDemo(
-  root: string,
-  scenario: Scenario = KGI_SCENARIO,
-): Promise<DemoResult> {
+export async function generateDemo(root: string, scenario: Scenario = KGI_SCENARIO): Promise<DemoResult> {
   if ((await exists(root)) && (await readdir(root)).length > 0) {
-    throw new Error(
-      `${root} is not empty; use --force to delete and rebuild it`,
-    );
+    throw new Error(`${root} is not empty; use --force to delete and rebuild it`);
   }
   await mkdir(root, { recursive: true });
 
@@ -149,11 +134,7 @@ async function play(root: string, scenario: Scenario): Promise<DemoResult> {
    * agent step is marked `Taflux-Actor: agent`. Without `by`: the demo
    * author, and no confirmation (it needs a person, ADR 0014).
    */
-  async function as<T>(
-    by: string | undefined,
-    actor: Actor,
-    fn: (author: GitAuthor) => Promise<T>,
-  ): Promise<T> {
+  async function as<T>(by: string | undefined, actor: Actor, fn: (author: GitAuthor) => Promise<T>): Promise<T> {
     if (!by) return fn(demoAuthor);
     const p = scenario.people[by];
     if (!p) throw new Error(`demo fixture: unknown person "${by}"`);
@@ -169,16 +150,7 @@ async function play(root: string, scenario: Scenario): Promise<DemoResult> {
         auditPerson: "never",
         auditRetentionMonths: 12,
       },
-      () =>
-        fn(
-          authorFor(
-            demoAuthor,
-            person,
-            actor,
-            actor === "agent" ? "Claude Desktop" : undefined,
-            "name",
-          ),
-        ),
+      () => fn(authorFor(demoAuthor, person, actor, actor === "agent" ? "Claude Desktop" : undefined, "name")),
     );
   }
   const index: IndexPort | undefined = undefined;
@@ -189,11 +161,7 @@ async function play(root: string, scenario: Scenario): Promise<DemoResult> {
     await mkdir(dirname(join(root, path)), { recursive: true });
     await writeFile(join(root, path), text, "utf8");
   }
-  await git.commit(
-    Object.keys(SCAFFOLD).sort(),
-    "taflux demo: schema and bundles",
-    author,
-  );
+  await git.commit(Object.keys(SCAFFOLD).sort(), "taflux demo: schema and bundles", author);
   commits++;
 
   const at: Record<string, Located> = {};
@@ -202,8 +170,7 @@ async function play(root: string, scenario: Scenario): Promise<DemoResult> {
     if (!l) throw new Error(`demo fixture: unknown key "${key}"`);
     return l;
   };
-  const bundleIdOf = async (file: string): Promise<string> =>
-    (await loadBundleMap(fs)).bundleOf(file)?.bundle_id ?? "";
+  const bundleIdOf = async (file: string): Promise<string> => (await loadBundleMap(fs)).bundleOf(file)?.bundle_id ?? "";
   /**
    * `{{key}}` → `bnd_…:sec-…`; `{{/key}}` → the link href taflux writes from
    * `fromFile` (`/path.md#sec-…` inside one bundle).
@@ -211,6 +178,7 @@ async function play(root: string, scenario: Scenario): Promise<DemoResult> {
   const expand = async (text: string, fromFile?: string): Promise<string> => {
     let out = text;
     for (const m of text.matchAll(/\{\{([^}]+)\}\}/g)) {
+      // biome-ignore lint/style/noNonNullAssertion: group 1 of the pattern is not optional, so a match always has it.
       const raw = m[1]!;
       if (raw.startsWith("/") && fromFile) {
         const l = loc(raw.slice(1));
@@ -233,13 +201,10 @@ async function play(root: string, scenario: Scenario): Promise<DemoResult> {
     }
     return out;
   };
-  const resolvePatch = (
-    patch: Record<string, unknown>,
-  ): Record<string, unknown> => {
+  const resolvePatch = (patch: Record<string, unknown>): Record<string, unknown> => {
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(patch)) {
-      out[k] =
-        typeof v === "string" && v.startsWith("@") ? loc(v.slice(1)).id : v;
+      out[k] = typeof v === "string" && v.startsWith("@") ? loc(v.slice(1)).id : v;
     }
     return out;
   };
@@ -255,9 +220,8 @@ async function play(root: string, scenario: Scenario): Promise<DemoResult> {
         return 0;
 
       case "note": {
-        const bundle = Object.values(BUNDLES).find((b) =>
-          step.file.startsWith(`${b.path}/`),
-        )!;
+        // biome-ignore lint/style/noNonNullAssertion: the demo content puts every note in one of BUNDLES.
+        const bundle = Object.values(BUNDLES).find((b) => step.file.startsWith(`${b.path}/`))!;
         const actor: Actor = step.as === "human" ? "human" : "agent";
         return as(step.by, actor, async (author) => {
           const created = await createSectionOp(
@@ -271,9 +235,7 @@ async function play(root: string, scenario: Scenario): Promise<DemoResult> {
               title: step.title,
               body: await expand(step.body),
               type: step.type,
-              ...(step.classification
-                ? { classification: step.classification }
-                : {}),
+              ...(step.classification ? { classification: step.classification } : {}),
               // A blind writer (a portal) names no bundle: its note waits in
               // the general inbox (ADR 0013, point 3). Every
               // other new note names its bundle and waits in that inbox.
@@ -316,9 +278,7 @@ async function play(root: string, scenario: Scenario): Promise<DemoResult> {
               type: step.type ?? note.type,
               ...(step.after ? { after_section_id: loc(step.after).id } : {}),
               ...(step.placement ? { placement: step.placement } : {}),
-              ...(step.classification
-                ? { classification: step.classification }
-                : {}),
+              ...(step.classification ? { classification: step.classification } : {}),
             },
             step.as === "human" ? "human" : "agent",
           );
@@ -332,9 +292,8 @@ async function play(root: string, scenario: Scenario): Promise<DemoResult> {
       }
 
       case "import": {
-        const bundle = Object.values(BUNDLES).find((b) =>
-          step.file.startsWith(`${b.path}/`),
-        )!;
+        // biome-ignore lint/style/noNonNullAssertion: the demo content puts every note in one of BUNDLES.
+        const bundle = Object.values(BUNDLES).find((b) => step.file.startsWith(`${b.path}/`))!;
         const imported = await importNoteOp(fs, git, author, index, "human", {
           file: step.file,
           markdown: step.markdown,
@@ -349,27 +308,19 @@ async function play(root: string, scenario: Scenario): Promise<DemoResult> {
         });
         imported.sections.forEach((s, i) => {
           const key = step.section_keys[i];
-          if (key)
-            at[key] = { file: filed.to, id: s.section_id, type: imported.type };
+          if (key) at[key] = { file: filed.to, id: s.section_id, type: imported.type };
         });
         return 2;
       }
 
       case "state": {
         const l = loc(step.key);
-        await setSectionStateOp(
-          fs,
-          git,
-          author,
-          index,
-          step.as === "human" ? "human" : "agent",
-          {
-            file: l.file,
-            section_id: l.id,
-            patch: resolvePatch(step.patch),
-            ...(step.reason ? { reason: step.reason } : {}),
-          },
-        );
+        await setSectionStateOp(fs, git, author, index, step.as === "human" ? "human" : "agent", {
+          file: l.file,
+          section_id: l.id,
+          patch: resolvePatch(step.patch),
+          ...(step.reason ? { reason: step.reason } : {}),
+        });
         return 1;
       }
 
@@ -393,9 +344,7 @@ async function play(root: string, scenario: Scenario): Promise<DemoResult> {
         const l = loc(step.key);
         const actor: Actor = step.as === "human" ? "human" : "agent";
         const body = await expand(step.body, l.file);
-        await as(step.by, actor, (author) =>
-          writeSection(fs, git, author, l.file, l.id, body, actor),
-        );
+        await as(step.by, actor, (author) => writeSection(fs, git, author, l.file, l.id, body, actor));
         return 1;
       }
 
@@ -429,19 +378,40 @@ async function play(root: string, scenario: Scenario): Promise<DemoResult> {
         return 1;
       }
 
+      case "articles": {
+        // The generator calls no tool, so the role check the tools run
+        // before every call (roles.ts) does not happen by itself. Done here,
+        // fail-closed: without both roles nothing is written.
+        const p = scenario.people[step.by];
+        if (!p) throw new Error(`demo fixture: unknown person "${step.by}"`);
+        const person: Person = {
+          id: scenario.personIds?.[step.by] ?? step.by,
+          name: p.name,
+          groups: p.groups,
+        };
+        const map = await loadBundleMap(fs);
+        for (const role of ["maintainer", "confirmer"] as const) {
+          if (!map.personHasRole(step.bundle, role, person)) {
+            throw new Error(`demo fixture: ${step.by} is no ${role} of ${step.bundle} and may not write its articles`);
+          }
+        }
+        return as(step.by, "human", (author) =>
+          writeArticles(fs, git, author, {
+            bundle: step.bundle,
+            articles: step.articles,
+            ...(step.textLinks !== undefined ? { textLinks: step.textLinks } : {}),
+            ...(step.edgeArticles !== undefined ? { edgeArticles: step.edgeArticles } : {}),
+          }),
+        );
+      }
+
       case "scope": {
         // An operator edits the manifest by hand, as in the operations
         // manual; the write paths have no tool for it (ADR 0036).
         const path = `${step.bundle}/.taflux.yaml`;
         const text = (await fs.readFile(path)) ?? "";
-        const kept = text
-          .split("\n")
-          .filter((line) => line !== "" && !line.startsWith("scope:"));
-        await writeFile(
-          join(root, path),
-          `${[...kept, `scope: ${step.scope}`].join("\n")}\n`,
-          "utf8",
-        );
+        const kept = text.split("\n").filter((line) => line !== "" && !line.startsWith("scope:"));
+        await writeFile(join(root, path), `${[...kept, `scope: ${step.scope}`].join("\n")}\n`, "utf8");
         await git.commit([path], `taflux demo: ${step.bundle} is ${step.scope}`, author);
         return 1;
       }

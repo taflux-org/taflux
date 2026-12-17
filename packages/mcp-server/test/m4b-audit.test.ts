@@ -1,14 +1,8 @@
-import { describe, it, expect, afterEach } from "vitest";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-
-import { makeBundle, type Bundle } from "./helpers.js";
-import {
-  FileAuditLog,
-  auditPathFor,
-  AUDIT_DIR,
-  type AuditEntry,
-} from "../src/audit.js";
+import { afterEach, describe, expect, it } from "vitest";
+import { AUDIT_DIR, type AuditEntry, auditPathFor, FileAuditLog } from "../src/audit.js";
+import { type Bundle, makeBundle } from "./helpers.js";
 
 /**
  * The audit log (Milestone 4b, point 9): recorded at L3 whatever the model was
@@ -32,10 +26,7 @@ const line = (over: Partial<AuditEntry> = {}): AuditEntry =>
     ...over,
   }) as AuditEntry;
 
-async function readLog(
-  root: string,
-  iso = "2026-05-01T09:00:00Z",
-): Promise<Record<string, unknown>[]> {
+async function readLog(root: string, iso = "2026-05-01T09:00:00Z"): Promise<Record<string, unknown>[]> {
   const text = await readFile(auditPathFor(root, iso), "utf8");
   return text
     .trim()
@@ -54,8 +45,8 @@ describe("the log is append-only JSONL, one file per day", () => {
 
     const day1 = await readLog(bundle.root);
     expect(day1).toHaveLength(2);
-    expect(day1[0]!["delivery_id"]).toBe("dlv-000000000000");
-    expect(day1[1]!["delivery_id"]).toBe("dlv-111111111111");
+    expect(day1[0]!.delivery_id).toBe("dlv-000000000000");
+    expect(day1[1]!.delivery_id).toBe("dlv-111111111111");
     expect(await readLog(bundle.root, "2026-05-02T00:00:00Z")).toHaveLength(1);
     expect(log.lastError).toBeUndefined();
   });
@@ -76,8 +67,8 @@ describe("the log is append-only JSONL, one file per day", () => {
       section_ids: ["sec-c10002", "sec-c10003"],
     });
     const [entry] = await readLog(bundle.root);
-    expect(entry!["section_ids"]).toEqual(["sec-c10002", "sec-c10003"]);
-    expect(entry!["reason"]).toBe("confidentiality");
+    expect(entry!.section_ids).toEqual(["sec-c10002", "sec-c10003"]);
+    expect(entry!.reason).toBe("confidentiality");
   });
 
   it("records roles and spaces, never a person", async () => {
@@ -115,9 +106,7 @@ describe("the log is operations, not knowledge", () => {
   it("lands under .taflux/, which is outside any knowledge path", async () => {
     bundle = await makeBundle();
     await new FileAuditLog(bundle.root).append(line());
-    expect(auditPathFor(bundle.root, "2026-05-01T09:00:00Z")).toContain(
-      AUDIT_DIR,
-    );
+    expect(auditPathFor(bundle.root, "2026-05-01T09:00:00Z")).toContain(AUDIT_DIR);
     // Not a note, not a schema, not a bundle root: nothing indexes it.
     expect(AUDIT_DIR.startsWith(".")).toBe(true);
   });

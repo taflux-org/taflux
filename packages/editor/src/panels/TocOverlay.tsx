@@ -1,9 +1,4 @@
-import {
-  useEffect,
-  useRef,
-  type CSSProperties,
-  type KeyboardEvent,
-} from "react";
+import { type CSSProperties, type JSX, type KeyboardEvent, useEffect, useRef } from "react";
 import { useI18n } from "../lib/i18n.js";
 import { Icon } from "../lib/icons.js";
 import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
@@ -85,15 +80,12 @@ export function TocOverlay(props: TocOverlayProps): JSX.Element {
     };
     document.addEventListener("pointerdown", onDown);
     return () => document.removeEventListener("pointerdown", onDown);
-  }, [props.open]);
+  }, [props.open, props.onOpenChange, panel.ref]);
 
   // ↑ / ↓ move through the list, as in any list of choices.
   const onListKey = (e: KeyboardEvent<HTMLElement>): void => {
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-    const rows = [
-      ...(panel.ref.current?.querySelectorAll<HTMLElement>("button.tocrow") ??
-        []),
-    ];
+    const rows = [...(panel.ref.current?.querySelectorAll<HTMLElement>("button.tocrow") ?? [])];
     const at = rows.indexOf(document.activeElement as HTMLElement);
     const next = rows[at + (e.key === "ArrowDown" ? 1 : -1)];
     if (next) {
@@ -105,6 +97,7 @@ export function TocOverlay(props: TocOverlayProps): JSX.Element {
   return (
     <>
       <button
+        type="button"
         ref={button}
         className="tocbtn"
         aria-expanded={props.open}
@@ -117,6 +110,8 @@ export function TocOverlay(props: TocOverlayProps): JSX.Element {
         <span className="tb-label">{t("toc.button")}</span>
       </button>
       {props.open && (
+        // biome-ignore lint/a11y/noStaticElementInteractions: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread.
+        // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread.
         <div
           {...panel}
           style={placeBelow(button.current)}
@@ -163,9 +158,7 @@ function placeBelow(button: HTMLElement | null): CSSProperties | undefined {
 }
 
 function altKey(): string {
-  const mac =
-    typeof navigator !== "undefined" &&
-    /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+  const mac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
   return mac ? "⌥" : "Alt+";
 }
 
@@ -175,17 +168,14 @@ function altKey(): string {
  * screens.
  */
 export function TocList(
-  props: Pick<
-    TocOverlayProps,
-    "sections" | "activeId" | "unsavedId" | "reviewIds" | "hitIds" | "contraIds"
-  > & { onPick: (sectionId: string) => void },
+  props: Pick<TocOverlayProps, "sections" | "activeId" | "unsavedId" | "reviewIds" | "hitIds" | "contraIds"> & {
+    onPick: (sectionId: string) => void;
+  },
 ): JSX.Element {
   const { t } = useI18n();
   const contra = (id: string): boolean => props.contraIds?.has(id) ?? false;
   const anyContra = props.sections.some((s) => contra(s.id));
-  const anyWaiting = props.sections.some(
-    (s) => props.reviewIds.has(s.id) && !contra(s.id),
-  );
+  const anyWaiting = props.sections.some((s) => props.reviewIds.has(s.id) && !contra(s.id));
   const anyReview = anyWaiting || anyContra;
   const anyHit = props.sections.some((s) => props.hitIds.has(s.id));
   return (
@@ -199,6 +189,7 @@ export function TocList(
           return (
             <li key={s.id}>
               <button
+                type="button"
                 className={`tocrow${active ? " on" : ""}`}
                 style={{ paddingLeft: `${8 + (s.depth - 1) * 14}px` }}
                 aria-current={active ? "true" : undefined}
@@ -241,10 +232,7 @@ export function TocList(
                     </span>
                   )}
                   {anyHit && (
-                    <span
-                      className="mark"
-                      {...(hit ? { "data-tip": t("toc.hitLong") } : {})}
-                    >
+                    <span className="mark" {...(hit ? { "data-tip": t("toc.hitLong") } : {})}>
                       {hit && (
                         <>
                           <Icon name="search" size={14} />
@@ -288,16 +276,7 @@ export function TocList(
  * is; below that width the button beside the path opens the same list.
  */
 export function TocSide(
-  props: Pick<
-    TocOverlayProps,
-    | "sections"
-    | "activeId"
-    | "unsavedId"
-    | "reviewIds"
-    | "hitIds"
-    | "onPick"
-    | "contraIds"
-  >,
+  props: Pick<TocOverlayProps, "sections" | "activeId" | "unsavedId" | "reviewIds" | "hitIds" | "onPick" | "contraIds">,
 ): JSX.Element {
   const { t } = useI18n();
   return (

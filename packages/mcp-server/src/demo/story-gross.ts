@@ -1,10 +1,10 @@
 /**
  * The story of the large demo beyond the notes
- * (docs/entwurf/demo-ausbau.md#tfx-32cb2c1): edges, contradictions, resolutions, agent, inbox, review cycle. Each
+ * (docs/graveyard/entwurf/demo-ausbau.md#tfx-32cb2c1): edges, contradictions, resolutions, agent, inbox, review cycle. Each
  * step has a day; the generator puts notes, confirmations and these steps in
  * the order of their days (content.ts, `assembleSteps`).
  *
- * Grows with the deliveries of docs/entwurf/demo-ausbau.md#tfx-38f54e2,
+ * Grows with the deliveries of docs/graveyard/entwurf/demo-ausbau.md#tfx-38f54e2,
  * point 4: `brandschutz`
  * first, then the projects, then the rest.
  */
@@ -124,6 +124,9 @@ export const GROSS_STORY: DatedStep[] = [
       note: "Zu- und Abluft übereck statt gegenüber.",
     },
   },
+  // West's ventilation and Ost's smoke extraction share the garage. Both
+  // projects hold only for themselves (`scope: local`), so «betrifft» is
+  // the one type allowed between them (ADR 0086).
   {
     at: "2025-02-17T14:00:00Z",
     step: {
@@ -131,7 +134,7 @@ export const GROSS_STORY: DatedStep[] = [
       as: "human",
       by: "reto.brunner",
       key: "bw.lueftung",
-      rel: "gilt_nur_mit",
+      rel: "betrifft",
       to: "bo.entrauchung",
     },
   },

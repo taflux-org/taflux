@@ -1,7 +1,7 @@
 import { clearNavRecords } from "./nav-store.js";
 
 /**
- * The editor's side of sign-in (ADR 0011; docs/entwurf/anmeldung.md, Blocks 3
+ * The editor's side of sign-in (ADR 0011; docs/graveyard/entwurf/anmeldung.md, Blocks 3
  * and 5).
  *
  * WHO reads WHAT, WHEN and WHERE:
@@ -26,9 +26,7 @@ export interface SignedInPerson {
  * `single`: single-person mode (ADR 0016). The person is set in the
  * server's environment; there is no sign-in page and no «Sign out».
  */
-export type SignIn =
-  | { mode: "none" }
-  | { mode: "dev" | "oidc" | "single"; person?: SignedInPerson };
+export type SignIn = { mode: "none" } | { mode: "dev" | "oidc" | "single"; person?: SignedInPerson };
 
 /** The mode of the last answer, so «Sign out» uses the matching route. */
 let currentMode: SignIn["mode"] = "none";
@@ -67,9 +65,7 @@ async function askBackend(base: string): Promise<SignIn> {
   if (b.mode !== "dev" && b.mode !== "oidc" && b.mode !== "single") {
     return { mode: "none" };
   }
-  return res.ok && b.person
-    ? { mode: b.mode, person: b.person }
-    : { mode: b.mode };
+  return res.ok && b.person ? { mode: b.mode, person: b.person } : { mode: b.mode };
 }
 
 export async function devPeople(base = ""): Promise<SignedInPerson[]> {
@@ -119,17 +115,12 @@ export async function idpSignIn(base = ""): Promise<string> {
  */
 export async function signOut(base = ""): Promise<string> {
   try {
-    const res = await fetch(
-      currentMode === "oidc"
-        ? `${base}/auth/end-session`
-        : `${base}/auth/logout`,
-      {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "content-type": "application/json" },
-        body: "{}",
-      },
-    );
+    const res = await fetch(currentMode === "oidc" ? `${base}/auth/end-session` : `${base}/auth/logout`, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "content-type": "application/json" },
+      body: "{}",
+    });
     if (currentMode === "oidc" && res.ok) {
       const { url } = (await res.json()) as { url?: unknown };
       if (typeof url === "string" && /^https?:\/\//.test(url)) return url;

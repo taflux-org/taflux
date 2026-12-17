@@ -1,19 +1,8 @@
-import { describe, it, expect, afterEach } from "vitest";
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
-import {
-  CreateSection,
-  type SectionAnchor,
-} from "../src/panels/CreateSection.js";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { CreateSection, type SectionAnchor } from "../src/panels/CreateSection.js";
 import { NotePanel } from "../src/panels/NotePanel.js";
-import userEvent from "@testing-library/user-event";
-import { fakeAdapter, type RecordedCall } from "./helpers.js";
+import { fakeAdapter, ownAlerts, type RecordedCall, setupUser } from "./helpers.js";
 
 afterEach(() => cleanup());
 
@@ -39,14 +28,8 @@ const created = () => ({
   structuredContent: { section_id: "sec-new001", commit: "abc1234" },
 });
 
-function renderDialog(opts: {
-  anchor?: SectionAnchor;
-  placement?: "sibling" | "child";
-  body?: string;
-}) {
-  const fake = fakeAdapter((name) =>
-    name === "create_section" ? created() : { structuredContent: {} },
-  );
+function renderDialog(opts: { anchor?: SectionAnchor; placement?: "sibling" | "child"; body?: string }) {
+  const fake = fakeAdapter((name) => (name === "create_section" ? created() : { structuredContent: {} }));
   const toasts: string[] = [];
   const createdIds: string[] = [];
   render(
@@ -64,17 +47,14 @@ function renderDialog(opts: {
   return { ...fake, toasts, createdIds };
 }
 
-const creates = (calls: RecordedCall[]) =>
-  calls.filter((c) => c.name === "create_section");
+const creates = (calls: RecordedCall[]) => calls.filter((c) => c.name === "create_section");
 
 describe("the section dialog", () => {
   it("names its fields with labels, has no text area and no «Meant for»", () => {
     renderDialog({ anchor: ANCHOR });
     // Labels, not placeholders: the type is prefilled and would be nameless.
     expect(screen.getByLabelText("Title")).toBeTruthy();
-    expect((screen.getByLabelText("Type") as HTMLInputElement).value).toBe(
-      "principle",
-    );
+    expect((screen.getByLabelText("Type") as HTMLInputElement).value).toBe("principle");
     expect(document.querySelector(".create-section textarea")).toBeNull();
     expect(screen.queryByText(/Meant for/i)).toBeNull();
   });
@@ -96,14 +76,8 @@ describe("the section dialog", () => {
     });
     expect(screen.getByText("New subsection")).toBeTruthy();
     // The level is a preview; it is never sent.
-    expect(
-      screen.getByText("Subsection of “Zusammenfassung”, level 3"),
-    ).toBeTruthy();
-    expect(
-      screen.getByText(
-        "Classification: confidential, taken from “Zusammenfassung”.",
-      ),
-    ).toBeTruthy();
+    expect(screen.getByText("Subsection of “Zusammenfassung”, level 3")).toBeTruthy();
+    expect(screen.getByText("Classification: confidential, taken from “Zusammenfassung”.")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Title"), {
       target: { value: "Details" },
     });
@@ -134,9 +108,9 @@ describe("the section dialog", () => {
     fireEvent.click(screen.getByText("Continue to text"));
     fireEvent.click(screen.getByText("Create section"));
     await waitFor(() => expect(creates(calls)).toHaveLength(1));
-    expect(creates(calls)[0]!.args["classification"]).toBe("secret");
+    expect(creates(calls)[0]!.args.classification).toBe("secret");
     // A placeholder type is not inherited; without one it stays guideline.
-    expect(creates(calls)[0]!.args["type"]).toBe("guideline");
+    expect(creates(calls)[0]!.args.type).toBe("guideline");
   });
 
   it("an empty note: appended, internal, no anchor and no placement", async () => {
@@ -149,7 +123,7 @@ describe("the section dialog", () => {
     fireEvent.click(screen.getByText("Create section"));
     await waitFor(() => expect(creates(calls)).toHaveLength(1));
     const args = creates(calls)[0]!.args;
-    expect(args["classification"]).toBe("internal");
+    expect(args.classification).toBe("internal");
     expect(args).not.toHaveProperty("after_section_id");
     expect(args).not.toHaveProperty("placement");
   });
@@ -182,23 +156,22 @@ describe("the section dialog", () => {
         readBody={() => "Text."}
       />,
     );
-    await waitFor(() =>
-      expect(fake.calls.some((c) => c.name === "list_vocabulary")).toBe(true),
-    );
+    await waitFor(() => expect(fake.calls.some((c) => c.name === "list_vocabulary")).toBe(true));
     fireEvent.change(screen.getByLabelText("Title"), {
       target: { value: "Neu" },
     });
     const type = screen.getByLabelText("Type") as HTMLInputElement;
-    const user = userEvent.setup();
+    const user = setupUser();
     await user.clear(type);
     await user.type(type, "aaaa");
     fireEvent.click(screen.getByText("Continue to text"));
     // Still the form: the question, with a way back to the field.
-    const alert = await screen.findByRole("alert");
+    await waitFor(() => expect(ownAlerts()).toHaveLength(1));
+    const alert = ownAlerts()[0]!;
     expect(alert.textContent).toMatch(/“aaaa” is not in the vocabulary/);
     expect(document.querySelector(".cs-draft")).toBeNull();
     fireEvent.click(within(alert).getByText("Change type"));
-    expect(screen.queryByRole("alert")).toBeNull();
+    expect(ownAlerts()).toEqual([]);
     expect(document.activeElement).toBe(type);
     // A synonym counts as known: on to the text.
     await user.clear(type);
@@ -228,13 +201,11 @@ describe("the section dialog", () => {
         readBody={() => "Text."}
       />,
     );
-    await waitFor(() =>
-      expect(fake.calls.some((c) => c.name === "list_vocabulary")).toBe(true),
-    );
+    await waitFor(() => expect(fake.calls.some((c) => c.name === "list_vocabulary")).toBe(true));
     fireEvent.change(screen.getByLabelText("Title"), {
       target: { value: "Neu" },
     });
-    const user = userEvent.setup();
+    const user = setupUser();
     const type = screen.getByLabelText("Type");
     await user.clear(type);
     await user.type(type, "aaaa");
@@ -263,7 +234,8 @@ describe("the section dialog", () => {
       });
       fireEvent.click(screen.getByText("Continue to text"));
       fireEvent.click(screen.getByText("Create section"));
-      expect(screen.getByRole("alert").textContent).toMatch(said);
+      expect(ownAlerts()).toHaveLength(1);
+      expect(ownAlerts()[0]!.textContent).toMatch(said);
       expect(creates(calls)).toHaveLength(0);
       cleanup();
     }
@@ -276,20 +248,13 @@ describe("the section dialog", () => {
     });
     fireEvent.click(screen.getByText("Continue to text"));
     fireEvent.click(screen.getByText("Change title or type"));
-    expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe(
-      "Neu",
-    );
+    expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe("Neu");
   });
 });
 
 // ---- in the note ------------------------------------------------------------
 
-const section = (
-  id: string,
-  title: string,
-  depth: number,
-  extra: Record<string, unknown> = {},
-) => ({
+const section = (id: string, title: string, depth: number, extra: Record<string, unknown> = {}) => ({
   id,
   title,
   depth,
@@ -307,21 +272,11 @@ const section = (
 const NOTE = {
   file: "a.md",
   frontmatter: {},
-  sections: [
-    section("sec-aaa111", "A", 2),
-    section("sec-aaa222", "A1", 3),
-    section("sec-bbb111", "B", 2),
-  ],
+  sections: [section("sec-aaa111", "A", 2), section("sec-aaa222", "A1", 3), section("sec-bbb111", "B", 2)],
 };
 
-function renderNote(opts: {
-  active: string | null;
-  note?: typeof NOTE;
-  onSectionFocus?: (id: string) => void;
-}) {
-  const fake = fakeAdapter((name) =>
-    name === "create_section" ? created() : { structuredContent: {} },
-  );
+function renderNote(opts: { active: string | null; note?: typeof NOTE; onSectionFocus?: (id: string) => void }) {
+  const fake = fakeAdapter((name) => (name === "create_section" ? created() : { structuredContent: {} }));
   const view = render(
     <NotePanel
       adapter={fake.adapter}
@@ -389,9 +344,7 @@ describe("adding a section in the note", () => {
 describe("the new section opens once the note holds it", () => {
   it("not before the reload brings it, then exactly once", async () => {
     const focused: string[] = [];
-    const fake = fakeAdapter((name) =>
-      name === "create_section" ? created() : { structuredContent: {} },
-    );
+    const fake = fakeAdapter((name) => (name === "create_section" ? created() : { structuredContent: {} }));
     const props = {
       adapter: fake.adapter,
       activeSectionId: "sec-aaa111",

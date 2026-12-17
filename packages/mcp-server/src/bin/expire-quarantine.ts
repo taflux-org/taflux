@@ -2,35 +2,30 @@
 import { resolve } from "node:path";
 
 import {
-  parseDocument,
-  serializeDocument,
-  noteStateOf,
   composeHeader,
-  withHeader,
-  runCommitGate,
-  nowIso,
-  unaddressedSections,
-  listSections,
-  getSectionState,
   deleteSection,
+  getSectionState,
+  listSections,
+  type NoteState,
+  noteStateOf,
+  nowIso,
+  type ParsedDocument,
+  parseDocument,
   parseRepoConfig,
   QUARANTINE_EXPIRY_DAYS_DEFAULT,
   REPO_CONFIG_PATH,
-  type ParsedDocument,
-  type NoteState,
+  runCommitGate,
+  serializeDocument,
+  unaddressedSections,
+  withHeader,
 } from "@taflux/knowledge-store";
-
-import { BundleFileSystem } from "../fs-adapter.js";
-import { SystemGit } from "../git-adapter.js";
 import { FileAuditLog } from "../audit.js";
 import { isKnowledgePath, loadBundleMap } from "../bundle-registry.js";
-import {
-  loadVocabulary,
-  snapshotPaths,
-  commitOrRollback,
-} from "../operations/write-path.js";
-import { writeLockFor, WriteBusyError } from "../write-lock.js";
+import { BundleFileSystem } from "../fs-adapter.js";
+import { SystemGit } from "../git-adapter.js";
 import { indexerClientFromEnv } from "../indexer/client.js";
+import { commitOrRollback, loadVocabulary, snapshotPaths } from "../operations/write-path.js";
+import { WriteBusyError, writeLockFor } from "../write-lock.js";
 
 /**
  * `taflux-expire-quarantine`: deletes blind-written sections that stayed in
@@ -126,17 +121,11 @@ export async function main(argv: string[]): Promise<number> {
   }
 }
 
-async function expire(
-  args: NonNullable<ReturnType<typeof parseArgs>>,
-  root: string,
-): Promise<number> {
+async function expire(args: NonNullable<ReturnType<typeof parseArgs>>, root: string): Promise<number> {
   const fs = new BundleFileSystem(root);
 
   const repo = parseRepoConfig(await fs.readFile(REPO_CONFIG_PATH));
-  const windowDays =
-    args.olderThanDays ??
-    repo.quarantine_expiry_days ??
-    QUARANTINE_EXPIRY_DAYS_DEFAULT;
+  const windowDays = args.olderThanDays ?? repo.quarantine_expiry_days ?? QUARANTINE_EXPIRY_DAYS_DEFAULT;
   const now = Date.now();
   const cutoffMs = windowDays * 24 * 60 * 60 * 1000;
   const stamp = new Date().toISOString().slice(0, 10);
@@ -147,10 +136,7 @@ async function expire(
   const undated: Doomed[] = [];
   // Changes per file, so a file with several expired sections is rewritten
   // once.
-  const edits = new Map<
-    string,
-    { doc: ParsedDocument; note: NoteState; previous: NoteState }
-  >();
+  const edits = new Map<string, { doc: ParsedDocument; note: NoteState; previous: NoteState }>();
 
   for (const rel of await fs.listFiles(".")) {
     if (!isKnowledgePath(rel)) continue;
@@ -243,8 +229,8 @@ async function expire(
     return 0;
   }
 
-  const name = process.env["TAFLUX_GIT_AUTHOR_NAME"];
-  const email = process.env["TAFLUX_GIT_AUTHOR_EMAIL"];
+  const name = process.env.TAFLUX_GIT_AUTHOR_NAME;
+  const email = process.env.TAFLUX_GIT_AUTHOR_EMAIL;
   if (!name || !email) {
     process.stderr.write(
       `changes computed but not committed: set TAFLUX_GIT_AUTHOR_NAME and ` +
@@ -261,10 +247,7 @@ async function expire(
   // before it rewritten on disk and uncommitted.
   const rewrites: { path: string; text: string }[] = [];
   for (const [rel, edit] of edits) {
-    const finalDoc = withHeader(
-      edit.doc,
-      composeHeader(edit.doc, edit.note, vocab, { by, at: nowIso() }),
-    );
+    const finalDoc = withHeader(edit.doc, composeHeader(edit.doc, edit.note, vocab, { by, at: nowIso() }));
     // Every file the run rewrites passes the gate, like every other write.
     runCommitGate(rel, finalDoc, vocab, {
       bundles,
@@ -285,10 +268,7 @@ async function expire(
 
   // Announced to the index service like every other commit.
   const indexer = indexerClientFromEnv();
-  const git = new SystemGit(
-    root,
-    indexer ? { onCommit: (sha) => indexer.changed(sha) } : {},
-  );
+  const git = new SystemGit(root, indexer ? { onCommit: (sha) => indexer.changed(sha) } : {});
   const commit = await commitOrRollback(
     fs,
     git,
@@ -322,16 +302,11 @@ async function expire(
 
 // Start only when run directly, not when imported by tests.
 const invoked = process.argv[1] ?? "";
-if (
-  invoked.includes("taflux-expire-quarantine") ||
-  invoked.endsWith("expire-quarantine.js")
-) {
+if (invoked.includes("taflux-expire-quarantine") || invoked.endsWith("expire-quarantine.js")) {
   main(process.argv.slice(2)).then(
     (code) => process.exit(code),
     (err) => {
-      process.stderr.write(
-        `${err instanceof Error ? err.stack : String(err)}\n`,
-      );
+      process.stderr.write(`${err instanceof Error ? err.stack : String(err)}\n`);
       process.exit(1);
     },
   );

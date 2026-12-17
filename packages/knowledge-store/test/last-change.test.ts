@@ -1,14 +1,14 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import {
-  assertAuthorship,
   applyStateChange,
-  parseDocument,
-  noteStateOf,
-  sectionFingerprint,
+  assertAuthorship,
   exportNote,
   type NoteState,
+  noteStateOf,
+  parseDocument,
   type SectionState,
+  sectionFingerprint,
 } from "../src/index.js";
 
 /**
@@ -52,12 +52,7 @@ describe("the gate lets a write name only its own person", () => {
       }),
     ).toThrow(/last_change/);
     expect(() =>
-      assertAuthorship(
-        "a.md",
-        note({ last_change: ANNA }),
-        note({ last_change: ANNA }),
-        { actor: "agent" },
-      ),
+      assertAuthorship("a.md", note({ last_change: ANNA }), note({ last_change: ANNA }), { actor: "agent" }),
     ).not.toThrow();
   });
 
@@ -71,14 +66,9 @@ describe("the gate lets a write name only its own person", () => {
 });
 
 it("no state patch can set it: it is written only by the write path", () => {
-  expect(() =>
-    applyStateChange(
-      note({}),
-      base.id,
-      { last_change: ANNA } as Partial<SectionState>,
-      "human",
-    ),
-  ).toThrow(/last_change is written only by the server/);
+  expect(() => applyStateChange(note({}), base.id, { last_change: ANNA } as Partial<SectionState>, "human")).toThrow(
+    /last_change is written only by the server/,
+  );
 });
 
 it("survives the header round trip", () => {

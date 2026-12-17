@@ -1,5 +1,5 @@
-import type { GitAuthor } from "./types.js";
 import type { ErrorDetail } from "./reasons.js";
+import type { GitAuthor } from "./types.js";
 
 /**
  * Filesystem port. The library never imports `fs`; the server provides the
@@ -97,11 +97,10 @@ export class SectionNotFoundError extends TafluxError {
     public readonly knownIds: string[],
   ) {
     const known = knownIds.length ? knownIds.join(", ") : "(none)";
-    super(
-      "section_not_found",
-      `section "${sectionId}" not found in ${file}. Known ids: ${known}`,
-      { reason: "section_not_found", params: { section: sectionId, file } },
-    );
+    super("section_not_found", `section "${sectionId}" not found in ${file}. Known ids: ${known}`, {
+      reason: "section_not_found",
+      params: { section: sectionId, file },
+    });
     this.name = "SectionNotFoundError";
   }
 }
@@ -161,9 +160,7 @@ export class HeadingInBodyError extends TafluxError {
     public readonly sectionId: string,
     public readonly headings: { level: number; title: string }[],
   ) {
-    const headingList = headings
-      .map((h) => `${"#".repeat(h.level)} ${h.title}`)
-      .join("; ");
+    const headingList = headings.map((h) => `${"#".repeat(h.level)} ${h.title}`).join("; ");
     super(
       "heading_in_body",
       `the body of "${sectionId}" in ${file} contains ${headings.length} markdown ` +
@@ -244,10 +241,7 @@ export class SplitPointError extends TafluxError {
     public readonly sectionId: string,
     public readonly at: string,
   ) {
-    super(
-      "split_point_not_found",
-      `split point ${JSON.stringify(at)} was not found in section "${sectionId}"`,
-    );
+    super("split_point_not_found", `split point ${JSON.stringify(at)} was not found in section "${sectionId}"`);
     this.name = "SplitPointError";
   }
 }

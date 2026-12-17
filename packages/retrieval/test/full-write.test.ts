@@ -1,7 +1,6 @@
-import { describe, it, expect } from "vitest";
-import type pg from "pg";
-
 import type { IndexEntry } from "@taflux/knowledge-store";
+import type pg from "pg";
+import { describe, expect, it } from "vitest";
 
 import { HashingEmbedder } from "../src/index.js";
 import { BULK_INDEXES, type NoteRows, type PostgresVecIndex } from "../src/postgres-index.js";
@@ -39,7 +38,16 @@ const note = (file: string, id: string, body: string, to?: string): NoteRows => 
   file,
   entries: [entry(file, id, body)],
   edges: to
-    ? [{ src_file: file, src_id: id, rel: "betrifft", dst_file: to.split("#")[0]!, dst_id: to.split("#")[1]!, origin: "text" }]
+    ? [
+        {
+          src_file: file,
+          src_id: id,
+          rel: "betrifft",
+          dst_file: to.split("#")[0]!,
+          dst_id: to.split("#")[1]!,
+          origin: "text",
+        },
+      ]
     : [],
 });
 
@@ -92,7 +100,12 @@ describe("a full pass written in portions (ADR 0067)", () => {
 
   it("after abort nothing of the pass stays: the old rows and the marker do", async () => {
     const index = await pgIndex({ embedder: new HashingEmbedder(16) });
-    await index.applyChanges({ notes: [note("a.md", "sec-a1", "Fluchtwege")], removed: [], commit: "c1", replaceAll: true });
+    await index.applyChanges({
+      notes: [note("a.md", "sec-a1", "Fluchtwege")],
+      removed: [],
+      commit: "c1",
+      replaceAll: true,
+    });
 
     const w = await index.beginFullWrite();
     await w.add([note("b.md", "sec-b1", "Notausgänge")]);
@@ -106,11 +119,11 @@ describe("a full pass written in portions (ADR 0067)", () => {
     expect(await index.indexedCommit()).toBe("c2");
   });
 
-  it("a bundle's partition made in a write that rolled back is made again by the next write", async () => {
+  it("a reader circle's partition made in a write that rolled back is made again by the next write", async () => {
     const index = await pgIndex({ embedder: new HashingEmbedder(16) });
     const inBundle = (file: string, id: string): NoteRows => ({
       file,
-      entries: [{ ...entry(file, id, "Brandschutz"), bundle_id: "bnd_f0f0f0" }],
+      entries: [{ ...entry(file, id, "Brandschutz"), bundle_id: "bnd_f0f0f0", readers: ["planung"] }],
       edges: [],
     });
     const w = await index.beginFullWrite();

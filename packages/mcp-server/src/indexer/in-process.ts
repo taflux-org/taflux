@@ -1,19 +1,15 @@
-import type {
-  ClassifyInput,
-  QueryHit,
-  WithheldCount,
-} from "@taflux/knowledge-store";
+import type { ClassifyInput, QueryHit, WithheldCount } from "@taflux/knowledge-store";
 
 import type { PrecedenceTerms } from "../operations/precedence.js";
 import type { ClassifyResult } from "../operations/search-index.js";
 import type { Indexer } from "./indexer.js";
-import type { IndexService } from "./port.js";
 import { PassQueue } from "./pass-queue.js";
-import { startRollingCheck, type RollingCheck } from "./rolling-check.js";
+import type { IndexService } from "./port.js";
+import { type RollingCheck, startRollingCheck } from "./rolling-check.js";
 
 /**
  * The index service in the endpoint's own process (Entscheid 20 of
- * docs/entwurf/cloud-endpunkt-und-verzeichnis.md).
+ * docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md).
  *
  * WHO: an endpoint of the most closed trust space without Compose — the
  * local agent over stdio, the editor while developing — and every test.
@@ -106,12 +102,7 @@ export class InProcessIndexService implements IndexService {
     });
   }
 
-  async withheld(
-    space: string,
-    query: string,
-    limit: number | undefined,
-    deliveryId: string,
-  ): Promise<WithheldCount> {
+  async withheld(space: string, query: string, limit: number | undefined, deliveryId: string): Promise<WithheldCount> {
     await this.settled();
     return this.indexer.withheld(space, query, limit, deliveryId);
   }

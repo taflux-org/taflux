@@ -17,9 +17,11 @@
 /** Scales a vector to length 1; the zero vector stays zero. */
 export function normalize(vec: ArrayLike<number>): number[] {
   let norm = 0;
+  // biome-ignore lint/style/noNonNullAssertion: i < vec.length; a hot loop, so no copy of the vector to iterate.
   for (let i = 0; i < vec.length; i++) norm += vec[i]! * vec[i]!;
   norm = Math.sqrt(norm);
   const out = new Array<number>(vec.length);
+  // biome-ignore lint/style/noNonNullAssertion: i < vec.length; a hot loop, so no copy of the vector to iterate.
   for (let i = 0; i < vec.length; i++) out[i] = norm === 0 ? 0 : vec[i]! / norm;
   return out;
 }
@@ -41,8 +43,11 @@ export function cosine(a: ArrayLike<number>, b: ArrayLike<number>): number {
   let nb = 0;
   const n = Math.min(a.length, b.length);
   for (let i = 0; i < n; i++) {
+    // biome-ignore lint/style/noNonNullAssertion: i < n, the shorter length of a and b; a hot loop, so no copy to iterate.
     dot += a[i]! * b[i]!;
+    // biome-ignore lint/style/noNonNullAssertion: i < n, the shorter length of a and b; a hot loop, so no copy to iterate.
     na += a[i]! * a[i]!;
+    // biome-ignore lint/style/noNonNullAssertion: i < n, the shorter length of a and b; a hot loop, so no copy to iterate.
     nb += b[i]! * b[i]!;
   }
   if (na === 0 || nb === 0) return 0;

@@ -1,19 +1,18 @@
-import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-
-import {
-  parseDocument,
-  serializeDocument,
-  normalizeIds,
-  replaceSectionBody,
-  getSection,
-  listSections,
-  insertSection,
-  sectionExists,
-} from "../src/index.js";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
 import { IdMinter } from "../src/ids.js";
+import {
+  getSection,
+  insertSection,
+  listSections,
+  normalizeIds,
+  parseDocument,
+  replaceSectionBody,
+  sectionExists,
+  serializeDocument,
+} from "../src/index.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const fixtures = join(__dirname, "..", "..", "..", "fixtures");
@@ -39,25 +38,17 @@ describe("§9.1 parsing & stable IDs", () => {
     const before = src.split("\n");
     const after = out.split("\n");
     expect(after.length).toBe(before.length);
-    const changed = before
-      .map((line, i) => (line !== after[i] ? i : -1))
-      .filter((i) => i >= 0);
+    const changed = before.map((line, i) => (line !== after[i] ? i : -1)).filter((i) => i >= 0);
     expect(changed).toHaveLength(1);
     const changedLine = after[changed[0]!]!;
-    expect(changedLine).toMatch(
-      /## Notes without an id yet \{#sec-[0-9a-f]{6}\}/,
-    );
+    expect(changedLine).toMatch(/## Notes without an id yet \{#sec-[0-9a-f]{6}\}/);
   });
 
   it("P-id-stability: editing a body leaves its id unchanged", () => {
     const doc = parseDocument(read("auth-service.md"));
     const before = getSection(doc, "sec-b1e8d4");
     expect(before).toBeDefined();
-    const edited = replaceSectionBody(
-      doc,
-      "sec-b1e8d4",
-      "The client timeout is 60 seconds.",
-    );
+    const edited = replaceSectionBody(doc, "sec-b1e8d4", "The client timeout is 60 seconds.");
     const after = getSection(edited, "sec-b1e8d4");
     expect(after?.id).toBe("sec-b1e8d4");
     expect(after?.title).toBe(before?.title);
@@ -68,10 +59,7 @@ describe("§9.1 parsing & stable IDs", () => {
     const src = read("auth-service.md");
     const before = listSections(parseDocument(src));
     // auth-service.md has exactly one marker-less heading (Rotation policy).
-    const { doc, assigned } = normalizeIds(
-      parseDocument(src),
-      "auth-service.md",
-    );
+    const { doc, assigned } = normalizeIds(parseDocument(src), "auth-service.md");
     expect(assigned).toHaveLength(1);
 
     const after = listSections(doc);
@@ -84,10 +72,7 @@ describe("§9.1 parsing & stable IDs", () => {
 
     // Re-normalizing an already-normalized doc assigns nothing further.
     const serialized = serializeDocument(doc);
-    const { assigned: assigned2 } = normalizeIds(
-      parseDocument(serialized),
-      "auth-service.md",
-    );
+    const { assigned: assigned2 } = normalizeIds(parseDocument(serialized), "auth-service.md");
     expect(assigned2).toHaveLength(0);
   });
 
@@ -100,10 +85,7 @@ describe("§9.1 parsing & stable IDs", () => {
 
     // Retitling: changing heading text must not change the id. Simulate by
     // parsing a variant where a title differs but the marker is the same.
-    const variant = read("values.md").replace(
-      "## Principle {#sec-100002}",
-      "## Guiding principle {#sec-100002}",
-    );
+    const variant = read("values.md").replace("## Principle {#sec-100002}", "## Guiding principle {#sec-100002}");
     const vDoc = parseDocument(variant);
     const renamed = getSection(vDoc, "sec-100002");
     expect(renamed?.id).toBe("sec-100002");

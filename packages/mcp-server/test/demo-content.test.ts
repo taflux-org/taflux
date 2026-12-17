@@ -1,26 +1,21 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import {
   contentSteps,
   DemoContentError,
-  moment,
   grossContentDir,
+  moment,
   parseDemoNote,
   readDemoContent,
 } from "../src/demo/content.js";
-import {
-  GROSS_BUNDLES,
-  GROSS_PEOPLE,
-  GROSS_SCAFFOLD,
-  grossScenario,
-} from "../src/demo/fixture-gross.js";
+import { GROSS_BUNDLES, GROSS_PEOPLE, GROSS_SCAFFOLD, grossScenario } from "../src/demo/fixture-gross.js";
 import { KGI_SCAFFOLD } from "../src/demo/fixture-ingenieurbuero.js";
-import { GROSS_STORY } from "../src/demo/story-gross.js";
 import type { Step } from "../src/demo/scenario.js";
+import { GROSS_STORY } from "../src/demo/story-gross.js";
 
 /**
  * The text of the large demo, checked without building it
- * (docs/entwurf/demo-ausbau.md#tfx-b9aaa0d, point 4): a build takes
+ * (docs/graveyard/entwurf/demo-ausbau.md#tfx-b9aaa0d, point 4): a build takes
  * minutes and runs in `test:demo`; what can fail in a text file is found
  * here in a second, with file and line.
  */
@@ -62,9 +57,7 @@ describe("a note file of the large demo", () => {
   it("is read with its defaults and the fields under each heading", () => {
     const n = parseDemoNote(NOTE, "brandschutz/x.md");
     expect(n.noteTitle).toBe("Titel der Notiz");
-    expect(
-      n.sections.map((s) => [s.key, s.depth, s.by, s.created, s.type, s.classification]),
-    ).toEqual([
+    expect(n.sections.map((s) => [s.key, s.depth, s.by, s.created, s.type, s.classification])).toEqual([
       ["bs.x", 2, "thomas.wyss", "2024-03-11", "policy", "internal"],
       ["bs.x-unter", 3, "thomas.wyss", "2025-02-03", "policy", "internal"],
       ["bs.x.3", 2, "thomas.wyss", "2025-05-05", "policy", "internal"],
@@ -92,11 +85,27 @@ describe("a note file of the large demo", () => {
   it.each([
     ["no frontmatter", NOTE.replace(/^---\n/, ""), "starts with frontmatter"],
     ["unknown field above", NOTE.replace("type: policy", "type: policy\nowner: x"), 'unknown field "owner"'],
-    ["unknown field under a heading", NOTE.replace("<!-- confirmed", "<!-- bestaetigt: x; confirmed"), 'unknown field "bestaetigt"'],
-    ["text before the first section", NOTE.replace("# Titel der Notiz", "# Titel der Notiz\nLose Zeile."), "text before the first section"],
+    [
+      "unknown field under a heading",
+      NOTE.replace("<!-- confirmed", "<!-- bestaetigt: x; confirmed"),
+      'unknown field "bestaetigt"',
+    ],
+    [
+      "text before the first section",
+      NOTE.replace("# Titel der Notiz", "# Titel der Notiz\nLose Zeile."),
+      "text before the first section",
+    ],
     ["a ### first", NOTE.replace("## Erster Abschnitt", "### Erster Abschnitt"), "needs a ## before it"],
-    ["a section written before the one above it", NOTE.replace("created: 2025-02-03", "created: 2023-01-01"), "created earlier than the section before it"],
-    ["confirmed before written", NOTE.replace("andrea.keller 2024-04-02", "andrea.keller 2024-01-02"), "confirmed before it was written"],
+    [
+      "a section written before the one above it",
+      NOTE.replace("created: 2025-02-03", "created: 2023-01-01"),
+      "created earlier than the section before it",
+    ],
+    [
+      "confirmed before written",
+      NOTE.replace("andrea.keller 2024-04-02", "andrea.keller 2024-01-02"),
+      "confirmed before it was written",
+    ],
     ["confirmations out of order", NOTE.replace("martin.graf 2026-02-16", "martin.graf 2024-04-01"), "from old to new"],
     ["a section without text", NOTE.replace("Satz fünf. Satz sechs.", ""), "has no text"],
     ["a date that is not one", NOTE.replace("created: 2024-03-11", "created: März"), "is a date"],
@@ -119,9 +128,7 @@ describe("a note file of the large demo", () => {
     ]);
     // Written after the confirmation in the frontmatter: not confirmed by it.
     const later = parseDemoNote(
-      text
-        .replace("created: 2025-02-03", "created: 2025-07-01")
-        .replace("created: 2025-05-05", "created: 2025-08-01"),
+      text.replace("created: 2025-02-03", "created: 2025-07-01").replace("created: 2025-05-05", "created: 2025-08-01"),
       "brandschutz/x.md",
     );
     expect(later.sections[1]!.confirmed).toEqual([]);
@@ -139,8 +146,7 @@ describe("the text of the large demo", () => {
   const notes = readDemoContent(grossContentDir());
   const sections = notes.flatMap((n) => n.sections.map((s) => ({ note: n, s })));
   const keys = new Set(sections.map(({ s }) => s.key));
-  const bundleOf = (file: string) =>
-    Object.values(GROSS_BUNDLES).find((b) => file.startsWith(`${b.path}/`));
+  const bundleOf = (file: string) => Object.values(GROSS_BUNDLES).find((b) => file.startsWith(`${b.path}/`));
 
   it("builds a scenario: every file in a bundle, every person known", () => {
     expect(notes.length).toBeGreaterThan(0);
@@ -150,9 +156,7 @@ describe("the text of the large demo", () => {
   // And only once they exist: a step before the section is written fails
   // the build minutes in, with a message that names no date.
   it("every story step names sections the text has, written before the step", () => {
-    const writtenAt = new Map(
-      sections.map(({ s }) => [s.key, moment(s.created, "write")]),
-    );
+    const writtenAt = new Map(sections.map(({ s }) => [s.key, moment(s.created, "write")]));
     for (const { at, step } of GROSS_STORY) {
       const when = moment(at, "story");
       const named = [
@@ -167,7 +171,7 @@ describe("the text of the large demo", () => {
     }
   });
 
-  // docs/entwurf/demo-ausbau.md#tfx-ce3038d: 1 to 10 sections per file, 2 to 10 sentences each.
+  // docs/graveyard/entwurf/demo-ausbau.md#tfx-ce3038d: 1 to 10 sections per file, 2 to 10 sentences each.
   it("has the form the design asks for", () => {
     for (const n of notes) {
       expect(n.sections.length, n.file).toBeGreaterThanOrEqual(1);
@@ -180,7 +184,7 @@ describe("the text of the large demo", () => {
     }
   });
 
-  // docs/entwurf/demo-ausbau.md#tfx-ae346ec:
+  // docs/graveyard/entwurf/demo-ausbau.md#tfx-ae346ec:
   // on average 2.5 to 4 sections per file, at least a fifth of the files
   // with more than 4, at least three with more than 7 on two levels.
   it("has long notes too: the mean, the share above 4, three above 7 on two levels", () => {
@@ -190,10 +194,7 @@ describe("the text of the large demo", () => {
     expect(mean).toBeLessThanOrEqual(4);
     expect(counts.filter((c) => c > 4).length / counts.length).toBeGreaterThanOrEqual(0.2);
     const long = notes.filter(
-      (n) =>
-        n.sections.length > 7 &&
-        n.sections.some((s) => s.depth === 2) &&
-        n.sections.some((s) => s.depth === 3),
+      (n) => n.sections.length > 7 && n.sections.some((s) => s.depth === 2) && n.sections.some((s) => s.depth === 3),
     );
     expect(long.length, long.map((n) => n.file).join(", ")).toBeGreaterThanOrEqual(3);
   });
@@ -225,7 +226,7 @@ describe("the text of the large demo", () => {
 });
 
 describe("the bundles of the two sizes", () => {
-  // docs/entwurf/demo-ausbau.md#tfx-eb3c562: shared for the rules of all, local for the rest.
+  // docs/graveyard/entwurf/demo-ausbau.md#tfx-eb3c562: shared for the rules of all, local for the rest.
   it("the large size: shared and local as designed, four eyes only in brandschutz", () => {
     const shared = Object.values(GROSS_BUNDLES)
       .filter((b) => b.scope === "shared")
@@ -234,6 +235,8 @@ describe("the bundles of the two sizes", () => {
     expect(shared).toEqual([
       "arbeitssicherheit",
       "brandschutz",
+      // Articles of Wikipedia (docs/graveyard/entwurf/demo-ausbau.md#tfx-18da7e3).
+      "fachwissen",
       "geschaeftsleitung",
       "grundlagen",
       "it",
@@ -253,7 +256,7 @@ describe("the bundles of the two sizes", () => {
   });
 
   // The other half: the small size stays as it was, its tests rely on it
-  // (docs/entwurf/demo-ausbau.md#tfx-b9aaa0d, point 5).
+  // (docs/graveyard/entwurf/demo-ausbau.md#tfx-b9aaa0d, point 5).
   it("the small size: no scope, no four eyes", () => {
     for (const [path, text] of Object.entries(KGI_SCAFFOLD)) {
       expect(text, path).not.toMatch(/^scope:/m);

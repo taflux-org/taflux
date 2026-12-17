@@ -48,6 +48,7 @@ export function collapse(raw: string): { text: string; map: number[] } {
   const map: number[] = [];
   let text = "";
   for (let k = 0; k < raw.length; k++) {
+    // biome-ignore lint/style/noNonNullAssertion: k < raw.length; indexed by UTF-16 unit on purpose, as the offsets are, so no iteration by code point.
     const ch = raw[k]!;
     const ws = /\s/.test(ch);
     if (ws && text.endsWith(" ")) {
@@ -63,7 +64,7 @@ export function collapse(raw: string): { text: string; map: number[] } {
 
 /** The raw index of collapsed index `i`: the first raw index mapped to it. */
 export function rawIndex(map: readonly number[], i: number): number {
-  for (let k = 0; k < map.length; k++) if (map[k]! >= i) return k;
+  for (const [k, v] of map.entries()) if (v >= i) return k;
   return map.length - 1;
 }
 
@@ -119,13 +120,12 @@ export function textNodes(root: Node): Text[] {
  * text). Uses `caretPositionFromPoint` (standard) or `caretRangeFromPoint`
  * (WebKit/Blink).
  */
-export function captureAnchor(
-  root: Element,
-  x: number,
-  y: number,
-): CaretAnchor | null {
+export function captureAnchor(root: Element, x: number, y: number): CaretAnchor | null {
   const doc = root.ownerDocument as Document & {
-    caretPositionFromPoint?: (x: number, y: number) => {
+    caretPositionFromPoint?: (
+      x: number,
+      y: number,
+    ) => {
       offsetNode: Node;
       offset: number;
     } | null;
@@ -162,10 +162,7 @@ export function captureAnchor(
  * nearest point that can be found: the counted offset, clamped to the text.
  * Null only when `root` has no text at all.
  */
-export function locateAnchor(
-  root: Node,
-  anchor: CaretAnchor,
-): { node: Text; offset: number } | null {
+export function locateAnchor(root: Node, anchor: CaretAnchor): { node: Text; offset: number } | null {
   const nodes = textNodes(root);
   if (nodes.length === 0) return null;
   const { text, map } = collapse(nodes.map((n) => n.data).join(""));
@@ -176,6 +173,7 @@ export function locateAnchor(
     if (raw <= n.data.length) return { node: n, offset: raw };
     raw -= n.data.length;
   }
+  // biome-ignore lint/style/noNonNullAssertion: nodes is not empty (returned above when it is).
   const last = nodes[nodes.length - 1]!;
   return { node: last, offset: last.data.length };
 }
@@ -184,10 +182,7 @@ export function locateAnchor(
 export function scrollParent(el: Element): Element {
   for (let p = el.parentElement; p; p = p.parentElement) {
     const overflow = getComputedStyle(p).overflowY;
-    if (
-      (overflow === "auto" || overflow === "scroll") &&
-      p.scrollHeight > p.clientHeight
-    ) {
+    if ((overflow === "auto" || overflow === "scroll") && p.scrollHeight > p.clientHeight) {
       return p;
     }
   }

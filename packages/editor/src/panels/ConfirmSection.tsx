@@ -1,12 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import {
-  errorText,
-  type Adapter,
-  type RelationsView,
-  type SectionView,
-} from "../lib/adapter.js";
-import { useI18n } from "../lib/i18n.js";
+import { type Adapter, errorText, type RelationsView, type SectionView } from "../lib/adapter.js";
 import { useBundleRights } from "../lib/bundle-rights.js";
+import { useI18n } from "../lib/i18n.js";
 
 /**
  * Confirming a section, shared by the section in work and the review block
@@ -37,6 +32,7 @@ export function useSectionRelations(opts: {
   const enabled = opts.enabled ?? true;
   const [view, setView] = useState<RelationsView | null>(null);
   const [loaded, setLoaded] = useState(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `opts.onError` is an inline function at every caller (NotePanel.tsx); with it, `reload` would change on every render and the effect below would ask the server each time.
   const reload = useCallback(async (): Promise<void> => {
     const none: RelationsView = {
       file,
@@ -49,11 +45,7 @@ export function useSectionRelations(opts: {
         file,
         section_id: sectionId,
       });
-      setView(
-        res.isError
-          ? none
-          : (res.structuredContent as unknown as RelationsView),
-      );
+      setView(res.isError ? none : (res.structuredContent as unknown as RelationsView));
     } catch (e) {
       opts.onError(errorText(e));
       setView(none);
@@ -108,9 +100,7 @@ export function useConfirmSection(opts: {
       const res = await opts.adapter.callTool("confirm_section", {
         file: opts.file,
         section_id: opts.section.id,
-        ...(opts.section.state.classification
-          ? { seen_classification: opts.section.state.classification }
-          : {}),
+        ...(opts.section.state.classification ? { seen_classification: opts.section.state.classification } : {}),
       });
       if (res.isError) {
         opts.onToast(serverMessage(res, t("sec.writeFailed")), true);

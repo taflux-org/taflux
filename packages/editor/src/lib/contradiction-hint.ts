@@ -6,7 +6,7 @@ type T = ReturnType<typeof useI18n>["t"];
 
 /**
  * What a person can do about an open contradiction of a section she reads
- * (docs/entwurf/demo-ausbau.md#tfx-b86f4b1). Resolving
+ * (docs/graveyard/entwurf/demo-ausbau.md#tfx-b86f4b1). Resolving
  * needs maintainer AND confirmer in BOTH bundles (roles.ts,
  * `resolve_contradiction`), so the reading view does not offer «resolve
  * under Related» to whom the server would refuse it.
@@ -27,9 +27,7 @@ export interface ContradictionHint {
 }
 
 /** The open contradiction among a section's edges, if its other end is readable. */
-export function contradictionEdge(
-  edges: readonly EdgeBrief[],
-): EdgeBrief | undefined {
+export function contradictionEdge(edges: readonly EdgeBrief[]): EdgeBrief | undefined {
   return edges.find((e) => e.role === "contradiction" && e.title !== "" && e.file !== "");
 }
 
@@ -41,12 +39,7 @@ function missing(r: Rights): Missing | null {
   return r.mayChange ? "confirm" : "change";
 }
 
-export function contradictionHint(
-  edge: EdgeBrief,
-  here: Rights,
-  there: Rights,
-  t: T,
-): ContradictionHint {
+export function contradictionHint(edge: EdgeBrief, here: Rights, there: Rights, t: T): ContradictionHint {
   const otherBundle = there.bundle ?? "";
   // Here first, then there; each bundle named once, also when both ends lie
   // in the same bundle.
@@ -58,8 +51,7 @@ export function contradictionHint(
     seen.add(name);
     const m = missing(r);
     if (m === "change") parts.push(t("rb.contra.missChange", { bundle: name }));
-    else if (m === "confirm")
-      parts.push(t("rb.contra.missConfirm", { bundle: name }));
+    else if (m === "confirm") parts.push(t("rb.contra.missConfirm", { bundle: name }));
     else if (m === "both") parts.push(t("rb.contra.missBoth", { bundle: name }));
   }
   const blocked = t("rb.contra.blocked", {
@@ -117,12 +109,11 @@ export function blockedSummary(
   t: T,
 ): { line: string | null; othersWait: boolean } {
   const blocked = sections.filter((s) => contradicted.has(s.id));
-  const othersWait = sections.some(
-    (s) => waiting.has(s.id) && !contradicted.has(s.id),
-  );
+  const othersWait = sections.some((s) => waiting.has(s.id) && !contradicted.has(s.id));
   const line =
     blocked.length === 1
-      ? t("rb.contra.one", { section: blocked[0]!.title })
+      ? // biome-ignore lint/style/noNonNullAssertion: inside `blocked.length === 1`.
+        t("rb.contra.one", { section: blocked[0]!.title })
       : blocked.length > 1
         ? t("rb.contra.many", { n: blocked.length })
         : null;

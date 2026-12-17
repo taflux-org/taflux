@@ -1,8 +1,7 @@
-import { describe, it, expect, afterEach } from "vitest";
-import { render, screen, waitFor, cleanup } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 import { HeadingEditor } from "../src/panels/HeadingEditor.js";
-import { fakeAdapter } from "./helpers.js";
+import { fakeAdapter, setupUser } from "./helpers.js";
 
 afterEach(() => cleanup());
 
@@ -37,16 +36,13 @@ const PREVIEW = {
   reopens: ["sec-b"],
 };
 
-function setup(
-  handler?: Parameters<typeof fakeAdapter>[0],
-  extra: { confirmed?: boolean } = {},
-) {
+function setup(handler?: Parameters<typeof fakeAdapter>[0], extra: { confirmed?: boolean } = {}) {
   const changed: string[] = [];
   const errors: string[] = [];
   const made = fakeAdapter(
     handler ??
       ((_n, args) =>
-        args["confirm"]
+        args.confirm
           ? {
               structuredContent: {
                 ...PREVIEW,
@@ -68,7 +64,7 @@ function setup(
       onError={(m) => errors.push(m)}
     />,
   );
-  return { ...made, changed, errors, user: userEvent.setup() };
+  return { ...made, changed, errors, user: setupUser() };
 }
 
 describe("the heading editor", () => {
@@ -76,36 +72,24 @@ describe("the heading editor", () => {
     const { user } = setup();
     await user.click(screen.getByRole("button", { name: "Edit heading" }));
     expect(screen.getByRole("group", { name: "Edit heading" })).toBeTruthy();
-    await waitFor(() =>
-      expect(document.activeElement).toBe(screen.getByLabelText("Title")),
-    );
-    expect((screen.getByLabelText("Level") as HTMLSelectElement).value).toBe(
-      "3",
-    );
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Title")));
+    expect((screen.getByLabelText("Level") as HTMLSelectElement).value).toBe("3");
   });
 
   it("shows what changes before writing, then applies with confirm", async () => {
     const { user, calls, changed } = setup();
     await user.click(screen.getByRole("button", { name: "Edit heading" }));
     // Nothing changed yet: «Apply», disabled; the preview only for a level.
-    expect((screen.getByText("Apply") as HTMLButtonElement).disabled).toBe(
-      true,
-    );
+    expect((screen.getByText("Apply") as HTMLButtonElement).disabled).toBe(true);
     expect(screen.queryByText("Show what changes")).toBeNull();
     await user.selectOptions(screen.getByLabelText("Level"), "2");
     await user.click(screen.getByText("Show what changes"));
 
     await screen.findByText('"Details": h3 → h2');
     expect(screen.getByText('"Mehr": h4 → h3')).toBeTruthy();
-    expect(
-      screen.getByText('"Details": under "Steuern" → under the top level'),
-    ).toBeTruthy();
-    expect(
-      screen.getByText('"Nachbar": under "Steuern" → under "Details"'),
-    ).toBeTruthy();
-    expect(
-      screen.getByText(/confirmed; the change reopens it for review/),
-    ).toBeTruthy();
+    expect(screen.getByText('"Details": under "Steuern" → under the top level')).toBeTruthy();
+    expect(screen.getByText('"Nachbar": under "Steuern" → under "Details"')).toBeTruthy();
+    expect(screen.getByText(/confirmed; the change reopens it for review/)).toBeTruthy();
     // The preview wrote nothing and sent only the level as a change. Every call
     // (ADR 0019) also carries the heading as it was
     // when the dialog opened (`base_title`, `base_level`): that is not a
@@ -135,14 +119,8 @@ describe("the heading editor", () => {
     });
     // Closed; focus is back on the pen.
     // A modal window: it leaves one render later.
-    await waitFor(() =>
-      expect(screen.queryByRole("group", { name: "Edit heading" })).toBeNull(),
-    );
-    await waitFor(() =>
-      expect(document.activeElement).toBe(
-        screen.getByRole("button", { name: "Edit heading" }),
-      ),
-    );
+    await waitFor(() => expect(screen.queryByRole("group", { name: "Edit heading" })).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Edit heading" })));
   });
 
   it("editing after the preview voids it", async () => {
@@ -185,25 +163,17 @@ describe("the heading editor", () => {
     await user.click(screen.getByRole("button", { name: "Edit heading" }));
     expect(screen.queryByText(/the change reopens it for review/)).toBeNull();
     await user.type(screen.getByLabelText("Title"), " neu");
-    expect(
-      screen.getByText(/confirmed; the change reopens it for review/),
-    ).toBeTruthy();
-    expect((screen.getByText("Apply") as HTMLButtonElement).disabled).toBe(
-      false,
-    );
+    expect(screen.getByText(/confirmed; the change reopens it for review/)).toBeTruthy();
+    expect((screen.getByText("Apply") as HTMLButtonElement).disabled).toBe(false);
   });
 
   it("an empty title can be neither applied nor previewed", async () => {
     const { user } = setup();
     await user.click(screen.getByRole("button", { name: "Edit heading" }));
     await user.clear(screen.getByLabelText("Title"));
-    expect((screen.getByText("Apply") as HTMLButtonElement).disabled).toBe(
-      true,
-    );
+    expect((screen.getByText("Apply") as HTMLButtonElement).disabled).toBe(true);
     await user.selectOptions(screen.getByLabelText("Level"), "2");
-    expect(
-      (screen.getByText("Show what changes") as HTMLButtonElement).disabled,
-    ).toBe(true);
+    expect((screen.getByText("Show what changes") as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("shows the server's refusal in the interface language", async () => {
@@ -222,23 +192,17 @@ describe("the heading editor", () => {
     await user.selectOptions(screen.getByLabelText("Level"), "6");
     await user.click(screen.getByText("Show what changes"));
     await waitFor(() => expect(errors.length).toBe(1));
-    expect(errors[0]).toBe(
-      'This would put the subsection "Tief" (sec-z) at level 7; levels run from 1 to 6.',
-    );
+    expect(errors[0]).toBe('This would put the subsection "Tief" (sec-z) at level 7; levels run from 1 to 6.');
   });
 
   it("Escape cancels without writing", async () => {
     const { user, calls } = setup();
     await user.click(screen.getByRole("button", { name: "Edit heading" }));
     // Escape where the person is: in the title field, once the window is up.
-    await waitFor(() =>
-      expect(document.activeElement).toBe(screen.getByLabelText("Title")),
-    );
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Title")));
     await user.keyboard("{Escape}");
     // A modal window: it leaves one render later.
-    await waitFor(() =>
-      expect(screen.queryByRole("group", { name: "Edit heading" })).toBeNull(),
-    );
+    await waitFor(() => expect(screen.queryByRole("group", { name: "Edit heading" })).toBeNull());
     expect(calls).toEqual([]);
   });
 
@@ -270,7 +234,7 @@ describe("the heading editor", () => {
         onStale={() => (stale += 1)}
       />,
     );
-    const user = userEvent.setup();
+    const user = setupUser();
     await user.click(screen.getByRole("button", { name: "Edit heading" }));
     const field = screen.getByLabelText("Title");
     await user.clear(field);
@@ -278,8 +242,6 @@ describe("the heading editor", () => {
     await waitFor(() => expect(stale).toBe(1));
     expect(errors).toHaveLength(1);
     expect(errors[0]).toMatch(/Someone else saved this section/);
-    await waitFor(() =>
-      expect(screen.queryByRole("group", { name: "Edit heading" })).toBeNull(),
-    );
+    await waitFor(() => expect(screen.queryByRole("group", { name: "Edit heading" })).toBeNull());
   });
 });

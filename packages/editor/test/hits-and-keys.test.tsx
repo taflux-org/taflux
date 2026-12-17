@@ -1,15 +1,9 @@
-import { describe, it, expect, afterEach } from "vitest";
-import {
-  render,
-  screen,
-  fireEvent,
-  waitFor,
-  cleanup,
-} from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it } from "vitest";
 import { App } from "../src/App.js";
-import { searchBox } from "./helpers.js";
 import type { Adapter } from "../src/lib/adapter.js";
+import { searchBox, setupUser } from "./helpers.js";
 import { withFindSections } from "./support/reference-lists.js";
 
 afterEach(() => {
@@ -109,7 +103,7 @@ const adapter: Adapter = {
           })),
         });
       case "read_note":
-        return ok(NOTES.find((n) => n.file === args["file"])! as never);
+        return ok(NOTES.find((n) => n.file === args.file)! as never);
       case "list_review_queue":
         return ok({ items: [], withheld_imports: 0, inbox: [] });
       case "list_quarantine":
@@ -133,8 +127,7 @@ async function send(q: string): Promise<void> {
   fireEvent.keyDown(searchBox(), { key: "Enter" });
 }
 
-const hitBar = () =>
-  screen.queryByRole("region", { name: "Matches in this note" });
+const hitBar = () => screen.queryByRole("region", { name: "Matches in this note" });
 
 describe("Enter searches, also with one hit", () => {
   it("one hit sent: the list shows it, the note stays shut", async () => {
@@ -152,8 +145,8 @@ describe("Enter searches, also with one hit", () => {
     await send("");
     fireEvent.change(searchBox(), { target: { value: "finanzamt" } });
     const prev = await waitFor(() => {
-      const b = Array.from(document.querySelectorAll<HTMLElement>("[data-hit]")).find(
-        (el) => el.textContent?.includes("Finanzamt"),
+      const b = Array.from(document.querySelectorAll<HTMLElement>("[data-hit]")).find((el) =>
+        el.textContent?.includes("Finanzamt"),
       );
       expect(b).toBeTruthy();
       return b!;
@@ -190,9 +183,7 @@ describe("§4.3: the match bar", () => {
   async function openKilometer(): Promise<void> {
     await startOn("All notes");
     await send("pauschale");
-    fireEvent.click(
-      await screen.findByText("Kilometerpauschale", { selector: "h4" }),
-    );
+    fireEvent.click(await screen.findByText("Kilometerpauschale", { selector: "h4" }));
     await waitFor(() => expect(window.location.hash).toBe("#/note/sec-aa0002"));
   }
 
@@ -203,9 +194,7 @@ describe("§4.3: the match bar", () => {
     });
     expect(bar.textContent).toContain("Match 1 of 2 in this note");
     expect(bar.textContent).toContain("for “pauschale”");
-    expect(
-      screen.getByRole("button", { name: "Previous match" }),
-    ).toHaveProperty("disabled", true);
+    expect(screen.getByRole("button", { name: "Previous match" })).toHaveProperty("disabled", true);
   });
 
   it("↓ moves to the next hit: no new address, no step, nothing taken into work", async () => {
@@ -218,13 +207,8 @@ describe("§4.3: the match bar", () => {
     expect(window.history.length).toBe(length);
     // Nothing is in work: a note opened from a hit shows for reading.
     expect(document.querySelector(".nsec.focus")).toBeNull();
-    expect(
-      document.querySelector("#sec-card-sec-aa0004")!.className,
-    ).not.toContain("focus");
-    expect(screen.getByRole("button", { name: "Next match" })).toHaveProperty(
-      "disabled",
-      true,
-    );
+    expect(document.querySelector("#sec-card-sec-aa0004")!.className).not.toContain("focus");
+    expect(screen.getByRole("button", { name: "Next match" })).toHaveProperty("disabled", true);
   });
 
   it("the hits come from the results page, in file order, and stay in the entry", async () => {
@@ -241,9 +225,7 @@ describe("§4.3: the match bar", () => {
     await openKilometer();
     await screen.findByRole("region", { name: "Matches in this note" });
     const length = window.history.length;
-    fireEvent.click(
-      screen.getByRole("button", { name: "Close the match bar" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Close the match bar" }));
     expect(hitBar()).toBeNull();
     await waitFor(() => expect(window.history.state.hits).toBeUndefined());
     expect(window.history.length).toBe(length);
@@ -252,9 +234,7 @@ describe("§4.3: the match bar", () => {
   it("not without a search: every section would be a «hit»", async () => {
     await startOn("All notes");
     await send("");
-    fireEvent.click(
-      await screen.findByText("Kilometerpauschale", { selector: "h4" }),
-    );
+    fireEvent.click(await screen.findByText("Kilometerpauschale", { selector: "h4" }));
     await waitFor(() => expect(window.location.hash).toBe("#/note/sec-aa0002"));
     expect(hitBar()).toBeNull();
   });
@@ -278,7 +258,7 @@ describe("the arrow keys reach the preview of the full panel", () => {
     // they moved to command mode («/»).
     await startOn("All notes");
     await send("");
-    const user = userEvent.setup();
+    const user = setupUser();
     const box = searchBox();
     await user.click(box);
     await user.keyboard("{ArrowDown}");
@@ -294,7 +274,7 @@ describe("the arrow keys reach the preview of the full panel", () => {
   it("with text ending in a space", async () => {
     await startOn("All notes");
     await send("");
-    const user = userEvent.setup();
+    const user = setupUser();
     const box = searchBox();
     await user.click(box);
     await user.type(box, "pauschale ");
@@ -307,9 +287,7 @@ describe("⌘K on a page without a search field", () => {
   it("goes to the results of the same view, with the search open; Back returns", async () => {
     await startOn("All notes");
     await send("pauschale");
-    fireEvent.click(
-      await screen.findByText("Kilometerpauschale", { selector: "h4" }),
-    );
+    fireEvent.click(await screen.findByText("Kilometerpauschale", { selector: "h4" }));
     await waitFor(() => expect(window.location.hash).toBe("#/note/sec-aa0002"));
     fireEvent.keyDown(document, { key: "k", metaKey: true });
     await waitFor(() => expect(window.location.hash).toBe("#/list/all"));
@@ -322,9 +300,7 @@ describe("⌘K on a page without a search field", () => {
   it("the request is spent: the next time the list shows, the panel stays shut", async () => {
     await startOn("All notes");
     await send("pauschale");
-    fireEvent.click(
-      await screen.findByText("Kilometerpauschale", { selector: "h4" }),
-    );
+    fireEvent.click(await screen.findByText("Kilometerpauschale", { selector: "h4" }));
     await waitFor(() => expect(window.location.hash).toBe("#/note/sec-aa0002"));
     fireEvent.keyDown(document, { key: "k", ctrlKey: true });
     await waitFor(() => expect(window.location.hash).toBe("#/list/all"));
@@ -344,39 +320,27 @@ describe("⌘K on a page without a search field", () => {
 describe("command mode: «/» in the search field", () => {
   // Replaces idea A (views at the top of every panel): the views moved here,
   // so the plain panel is short enough to show its preview.
-  async function slash(
-    text: string,
-  ): Promise<ReturnType<typeof userEvent.setup>> {
+  async function slash(text: string): Promise<ReturnType<typeof userEvent.setup>> {
     await startOn("All notes");
     await send("");
-    const user = userEvent.setup();
+    const user = setupUser();
     await user.click(searchBox());
     await user.type(searchBox(), text);
     return user;
   }
-  const viewNames = () =>
-    [...document.querySelectorAll(".viewrow .t")].map((v) => v.textContent);
+  const viewNames = () => [...document.querySelectorAll(".viewrow .t")].map((v) => v.textContent);
 
   it("«/» lists the four views, the one shown marked; the plain panel has none, only the hint", async () => {
     await startOn("All notes");
     await send("");
-    const user = userEvent.setup();
+    const user = setupUser();
     await user.click(searchBox());
     // Both halves: no views without «/», and a hint that says where they are.
     expect(viewNames()).toEqual([]);
-    expect(document.body.textContent).toContain(
-      "Type / for views and commands",
-    );
+    expect(document.body.textContent).toContain("Type / for views and commands");
     await user.type(searchBox(), "/");
-    expect(viewNames()).toEqual([
-      "All notes",
-      "Current notes",
-      "To review",
-      "Quarantine",
-    ]);
-    expect(
-      document.querySelector(".viewrow")!.getAttribute("aria-current"),
-    ).toBe("true");
+    expect(viewNames()).toEqual(["All notes", "Current notes", "To review", "Quarantine"]);
+    expect(document.querySelector(".viewrow")!.getAttribute("aria-current")).toBe("true");
   });
 
   it("«/rev» Enter switches to «To review», empties the field; Back returns", async () => {
@@ -395,9 +359,7 @@ describe("command mode: «/» in the search field", () => {
     fireEvent.keyDown(searchBox(), { key: "Enter" });
     await new Promise((r) => setTimeout(r, 30));
     expect(window.location.hash).toBe("#/list/all");
-    expect(window.sessionStorage.getItem("taflux.recent") ?? "").not.toContain(
-      "/zz",
-    );
+    expect(window.sessionStorage.getItem("taflux.recent") ?? "").not.toContain("/zz");
   });
 
   it("the list does not filter by a command while it is typed", async () => {
@@ -407,22 +369,15 @@ describe("command mode: «/» in the search field", () => {
 
   it("recent searches are not commands: «/» does not list them", async () => {
     // They stay in the plain panel, next to what is in this view.
-    window.sessionStorage.setItem(
-      "taflux.recent",
-      JSON.stringify(["pauschale"]),
-    );
+    window.sessionStorage.setItem("taflux.recent", JSON.stringify(["pauschale"]));
     await slash("/");
-    expect(document.querySelectorAll('[role="listbox"] .recent')).toHaveLength(
-      0,
-    );
+    expect(document.querySelectorAll('[role="listbox"] .recent')).toHaveLength(0);
     expect(document.body.textContent).not.toContain("Recent searches");
   });
 
   it("the settings are commands: «/cad» Enter opens «Review cadence»", async () => {
     await slash("/cad");
-    const names = [...document.querySelectorAll(".actionrow .t")].map(
-      (n) => n.textContent,
-    );
+    const names = [...document.querySelectorAll(".actionrow .t")].map((n) => n.textContent);
     expect(names).toEqual(["Review cadence"]);
     fireEvent.keyDown(searchBox(), { key: "Enter" });
     const dialog = await screen.findByRole("dialog");
@@ -430,23 +385,21 @@ describe("command mode: «/» in the search field", () => {
     expect(searchBox().value).toBe("");
   });
 
-  // Ten since «Nachvollziehbarkeit» (accountability); twelve
-  // since «Betriebsmeldungen» (operational notices, ADR 0065).
-  it("all twelve settings are found by «/settings»", async () => {
+  // Every category of the settings dialog; «Kantenvorschläge» is one of
+  // its own (ADR 0087, point 11).
+  it("all thirteen settings are found by «/settings»", async () => {
     await slash("/settings");
-    expect(document.querySelectorAll(".actionrow")).toHaveLength(12);
+    expect(document.querySelectorAll(".actionrow")).toHaveLength(13);
   });
 
   it("from a note: ⌘K, «/qu», Enter — to quarantine without the mouse", async () => {
     await startOn("All notes");
     await send("pauschale");
-    fireEvent.click(
-      await screen.findByText("Kilometerpauschale", { selector: "h4" }),
-    );
+    fireEvent.click(await screen.findByText("Kilometerpauschale", { selector: "h4" }));
     await waitFor(() => expect(window.location.hash).toBe("#/note/sec-aa0002"));
     fireEvent.keyDown(document, { key: "k", metaKey: true });
     await waitFor(() => expect(document.activeElement).toBe(searchBox()));
-    const user = userEvent.setup();
+    const user = setupUser();
     await user.clear(searchBox());
     await user.type(searchBox(), "/qu");
     await user.keyboard("{Enter}");
@@ -458,9 +411,7 @@ describe("§10.1: Alt+↑ / Alt+↓ move the match bar", () => {
   async function openKilometer(): Promise<void> {
     await startOn("All notes");
     await send("pauschale");
-    fireEvent.click(
-      await screen.findByText("Kilometerpauschale", { selector: "h4" }),
-    );
+    fireEvent.click(await screen.findByText("Kilometerpauschale", { selector: "h4" }));
     await screen.findByRole("region", { name: "Matches in this note" });
   }
 
@@ -510,28 +461,26 @@ describe("§10.1: Alt+↑ / Alt+↓ move the match bar", () => {
       shiftKey: true,
     });
     expect(hitBar()!.textContent).toContain("Match 1 of 2");
-    expect(
-      screen
-        .getByRole("button", { name: "Next match" })
-        .getAttribute("aria-keyshortcuts"),
-    ).toBe("Alt+ArrowDown");
+    expect(screen.getByRole("button", { name: "Next match" }).getAttribute("aria-keyshortcuts")).toBe("Alt+ArrowDown");
   });
 });
 
 describe("recent searches in the panel's list", () => {
   it("come first, before the preview; Enter puts the search back", async () => {
     // Until command mode the four views stood before them.
-    window.sessionStorage.setItem(
-      "taflux.recent",
-      JSON.stringify(["pauschale"]),
-    );
+    window.sessionStorage.setItem("taflux.recent", JSON.stringify(["pauschale"]));
     await startOn("All notes");
     await send("");
-    const user = userEvent.setup();
+    const user = setupUser();
     await user.click(searchBox());
-    const order = [
-      ...document.querySelectorAll('[role="listbox"] [role="option"]'),
-    ].map((o) => (o.className.includes("recent") ? "recent" : "preview"));
+    // The preview rows come from the adapter a moment after the click: read
+    // the order once the two rows this test checks are there.
+    await waitFor(() =>
+      expect(document.querySelectorAll('[role="listbox"] [role="option"]').length).toBeGreaterThanOrEqual(2),
+    );
+    const order = [...document.querySelectorAll('[role="listbox"] [role="option"]')].map((o) =>
+      o.className.includes("recent") ? "recent" : "preview",
+    );
     expect(order[0]).toBe("recent");
     expect(order[1]).toBe("preview");
     await user.keyboard("{ArrowDown}{Enter}");
@@ -543,22 +492,22 @@ describe("recent searches in the panel's list", () => {
   it("one mark only: a real mouse move points at a row, ↓ goes on from it", async () => {
     await startOn("All notes");
     await send("");
-    const user = userEvent.setup();
+    const user = setupUser();
     await user.click(searchBox());
-    const rows = [
-      ...document.querySelectorAll('[role="listbox"] [role="option"]'),
-    ];
+    // The preview rows come from the adapter a moment after the click: read
+    // the rows once the three this test uses are there, or under load a
+    // row is missing and the test fails before it checks anything.
+    await waitFor(() =>
+      expect(document.querySelectorAll('[role="listbox"] [role="option"]').length).toBeGreaterThanOrEqual(3),
+    );
+    const rows = [...document.querySelectorAll('[role="listbox"] [role="option"]')];
     fireEvent.mouseMove(rows[1]!, { clientX: 10, clientY: 10 });
     fireEvent.mouseMove(rows[1]!, { clientX: 12, clientY: 11 });
     // Both halves: pointed at, and not chosen for Enter.
     expect(rows[1]!.className).toMatch(/\bhov\b/);
-    expect(
-      document.querySelectorAll('[role="option"][aria-selected="true"]'),
-    ).toHaveLength(0);
+    expect(document.querySelectorAll('[role="option"][aria-selected="true"]')).toHaveLength(0);
     await user.keyboard("{ArrowDown}");
-    expect(
-      document.querySelectorAll('[role="option"][aria-selected="true"]'),
-    ).toHaveLength(1);
+    expect(document.querySelectorAll('[role="option"][aria-selected="true"]')).toHaveLength(1);
     expect(rows[2]!.getAttribute("aria-selected")).toBe("true");
     expect(document.querySelectorAll('[role="option"].hov')).toHaveLength(0);
   });
@@ -566,11 +515,15 @@ describe("recent searches in the panel's list", () => {
   it("a report of the pointer at the same place points at nothing", async () => {
     await startOn("All notes");
     await send("");
-    const user = userEvent.setup();
+    const user = setupUser();
     await user.click(searchBox());
-    const rows = [
-      ...document.querySelectorAll('[role="listbox"] [role="option"]'),
-    ];
+    // The preview rows come from the adapter a moment after the click: read
+    // the rows once the three this test uses are there, or under load a
+    // row is missing and the test fails before it checks anything.
+    await waitFor(() =>
+      expect(document.querySelectorAll('[role="listbox"] [role="option"]').length).toBeGreaterThanOrEqual(3),
+    );
+    const rows = [...document.querySelectorAll('[role="listbox"] [role="option"]')];
     await user.keyboard("{ArrowDown}");
     // The pointer rests at (10, 10); a row comes to lie under it, and the
     // browser reports the old place again, now over that row.

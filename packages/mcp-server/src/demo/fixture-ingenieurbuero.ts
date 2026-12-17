@@ -1,6 +1,7 @@
 /**
- * Demo «Ingenieurbüro» (docs/entwurf/demo-ingenieurbuero.md): Keller Graf
- * Ingenieure AG, ten persons, eight groups, seventeen bundles. A second
+ * Demo «Ingenieurbüro» (docs/graveyard/entwurf/demo-ingenieurbuero.md): Keller Graf
+ * Ingenieure AG, ten persons (and Max Mustermann, who has a role only in
+ * the large size), eight groups, seventeen bundles. A second
  * scenario beside the original demo (fixture.ts), played by the same
  * generator (generate.ts) through the regular write paths.
  *
@@ -59,6 +60,9 @@ export const KGI_PEOPLE: Scenario["people"] = {
   },
   "thomas.wyss": { name: "Thomas Wyss", groups: ["sicherheit", "projekt-d"] },
   "petra.schmid": { name: "Petra Schmid", groups: ["administration"] },
+  // Has a role only in the large size (bundle `fachwissen`); here, as in
+  // the Dev-Login list, a person without a group (docs/graveyard/entwurf/demo-ausbau.md#tfx-18da7e3).
+  "demo-user-max-mustermann": { name: "Max Mustermann", groups: [] },
 };
 
 export const KGI_GROUPS = [
@@ -207,7 +211,7 @@ function manifest(b: KgiBundle): string {
   return `${lines.join("\n")}\n`;
 }
 
-export const KGI_SCAFFOLD: Record<string, string> = {
+export const KGI_SCAFFOLD = {
   ".gitignore": ".taflux/\n",
   "schema/repo.md": `---
 type: schema
@@ -257,7 +261,8 @@ vocabulary:
   relations:
     - term: betrifft
       reverse: betrifft
-      description: Ändert sich einer der beiden Abschnitte, gehört der andere angesehen. Gilt in beide Richtungen.
+      description: Ändert sich einer der beiden Abschnitte, gehört der andere angesehen. Gilt in beide Richtungen. Die einzige Art zwischen zwei Bundles, die je nur für sich gelten.
+      role: related
     - term: ersetzt
       reverse: abgelöst durch
       description: Ablösung — deckungsgleich mit superseded_by.
@@ -318,13 +323,8 @@ Die Gruppen heissen gleich wie beim Identity Provider (Rauthy, Keycloak).
 Mitglieder stehen hier keine: Wer in welcher Gruppe ist, sagt die Anmeldung.
 \`everyone\` ist eingebaut: jede angemeldete Person.
 `,
-  ...Object.fromEntries(
-    Object.values(KGI_BUNDLES).map((b) => [
-      `${b.path}/.taflux.yaml`,
-      manifest(b),
-    ]),
-  ),
-};
+  ...Object.fromEntries(Object.values(KGI_BUNDLES).map((b) => [`${b.path}/.taflux.yaml`, manifest(b)])),
+} satisfies Record<string, string>;
 
 const B = KGI_BUNDLES;
 
@@ -355,14 +355,7 @@ function note(
 }
 
 /** A further section in a note. */
-function section(
-  key: string,
-  by: string,
-  noteKey: string,
-  after: string,
-  title: string,
-  body: string,
-): Step {
+function section(key: string, by: string, noteKey: string, after: string, title: string, body: string): Step {
   return {
     kind: "section",
     key,
@@ -466,8 +459,7 @@ export const KGI_STEPS: Step[] = [
     "concept",
     "Fluchtwege nach BS-1 (Zusammenfassung)",
     "Fluchtweglänge",
-    "Nach der erfundenen Norm BS-1 darf ein Fluchtweg bis zum nächsten " +
-      "sicheren Ausgang höchstens 35 m lang sein.",
+    "Nach der erfundenen Norm BS-1 darf ein Fluchtweg bis zum nächsten " + "sicheren Ausgang höchstens 35 m lang sein.",
   ),
 
   note(
@@ -524,8 +516,7 @@ export const KGI_STEPS: Step[] = [
     "bs.entrauchung",
     "bs.entrauchung",
     "Prüfung der Entrauchung",
-    "Vor der Abnahme wird die Entrauchung mit einem Rauchversuch geprüft. " +
-      "Das Protokoll gehört ins Projekt.",
+    "Vor der Abnahme wird die Entrauchung mit einem Rauchversuch geprüft. " + "Das Protokoll gehört ins Projekt.",
   ),
   note(
     "bs.fluchtwege",
@@ -535,8 +526,7 @@ export const KGI_STEPS: Step[] = [
     "policy",
     "Fluchtwege",
     "Länge der Fluchtwege",
-    "Fluchtwege sind höchstens 35 m lang (BS-1). In Tiefgaragen messen wir " +
-      "ab dem entferntesten Parkfeld.",
+    "Fluchtwege sind höchstens 35 m lang (BS-1). In Tiefgaragen messen wir " + "ab dem entferntesten Parkfeld.",
   ),
   note(
     "bs.brandabschnitt",
@@ -558,8 +548,7 @@ export const KGI_STEPS: Step[] = [
     "policy",
     "Absturzsicherung",
     "Absturzsicherung",
-    "Ab 2 m Absturzhöhe ist ein Seitenschutz Pflicht. Ist das nicht möglich, " +
-      "tragen alle eine Auffangsicherung.",
+    "Ab 2 m Absturzhöhe ist ein Seitenschutz Pflicht. Ist das nicht möglich, " + "tragen alle eine Auffangsicherung.",
   ),
   note(
     "as.notfall",
@@ -606,8 +595,7 @@ export const KGI_STEPS: Step[] = [
     "principle",
     "Strategie 2026",
     "Schwerpunkte",
-    "Mehr Umbauten im Bestand, weniger Neubauten. Brandschutz als eigene " +
-      "Stärke ausbauen.",
+    "Mehr Umbauten im Bestand, weniger Neubauten. Brandschutz als eigene " + "Stärke ausbauen.",
     "confidential",
   ),
   note(
@@ -618,8 +606,7 @@ export const KGI_STEPS: Step[] = [
     "concept",
     "GL-Protokolle",
     "Sitzung vom 16. März",
-    "Beschlossen: zweite Projektleitung für D und E prüfen; Offerte " +
-      "Schulhaus Nord bis Ende Monat.",
+    "Beschlossen: zweite Projektleitung für D und E prüfen; Offerte " + "Schulhaus Nord bis Ende Monat.",
     "confidential",
   ),
 
@@ -631,8 +618,7 @@ export const KGI_STEPS: Step[] = [
     "policy",
     "Lohnsystem",
     "Lohnbänder",
-    "Löhne folgen vier Bändern nach Funktion und Erfahrung. Anpassungen " +
-      "einmal im Jahr, im Januar.",
+    "Löhne folgen vier Bändern nach Funktion und Erfahrung. Anpassungen " + "einmal im Jahr, im Januar.",
     "confidential",
   ),
   note(
@@ -667,8 +653,7 @@ export const KGI_STEPS: Step[] = [
     "guideline",
     "Abrechnung",
     "Rechnungsstellung",
-    "Rechnungen monatlich nach Aufwand oder nach Phasenabschluss, je nach " +
-      "Vertrag. Zahlungsfrist 30 Tage.",
+    "Rechnungen monatlich nach Aufwand oder nach Phasenabschluss, je nach " + "Vertrag. Zahlungsfrist 30 Tage.",
   ),
 
   note(
@@ -679,8 +664,7 @@ export const KGI_STEPS: Step[] = [
     "guideline",
     "Post und Ablage",
     "Eingehende Post",
-    "Post wird am Eingangstag gescannt und dem Projekt zugeordnet. " +
-      "Originale von Verträgen gehen ins Archiv.",
+    "Post wird am Eingangstag gescannt und dem Projekt zugeordnet. " + "Originale von Verträgen gehen ins Archiv.",
   ),
   note(
     "ad.ferien",
@@ -690,8 +674,7 @@ export const KGI_STEPS: Step[] = [
     "guideline",
     "Ferienplanung",
     "Ferien",
-    "Ferien bis Ende Januar eintragen. Pro Projekt bleibt eine Person " +
-      "erreichbar.",
+    "Ferien bis Ende Januar eintragen. Pro Projekt bleibt eine Person " + "erreichbar.",
   ),
 
   note(
@@ -729,8 +712,7 @@ export const KGI_STEPS: Step[] = [
     "concept",
     "Projekt A – Wohnüberbauung Lindenhof",
     "Stand",
-    "Bauprojekt. Tiefgarage mit 80 Plätzen; Entrauchung maschinell, wie im " +
-      "Brandschutz festgelegt.",
+    "Bauprojekt. Tiefgarage mit 80 Plätzen; Entrauchung maschinell, wie im " + "Brandschutz festgelegt.",
   ),
   note(
     "pa.statik",
@@ -762,8 +744,7 @@ export const KGI_STEPS: Step[] = [
     "concept",
     "Projekt B – Geschäftshaus Seeblick",
     "Stand",
-    "Vorprojekt. Zwei Untergeschosse, Tiefgarage mit natürlicher " +
-      "Entrauchung über Lichtschächte.",
+    "Vorprojekt. Zwei Untergeschosse, Tiefgarage mit natürlicher " + "Entrauchung über Lichtschächte.",
   ),
   note(
     "pb.fluchtweg",
@@ -773,8 +754,7 @@ export const KGI_STEPS: Step[] = [
     "policy",
     "Projekt B – Fluchtwege",
     "Fluchtweglänge im 2. UG",
-    "Im 2. UG lassen wir 40 m Fluchtweg zu, weil eine Sprinkleranlage " +
-      "geplant ist.",
+    "Im 2. UG lassen wir 40 m Fluchtweg zu, weil eine Sprinkleranlage " + "geplant ist.",
   ),
   note(
     "pb.baugrund",
@@ -806,8 +786,7 @@ export const KGI_STEPS: Step[] = [
     "concept",
     "Projekt C – Lüftung Tiefgarage",
     "Lüftung",
-    "Lüftung und Entrauchung der Tiefgarage teilen sich die Abluftschächte " +
-      "mit Projekt D.",
+    "Lüftung und Entrauchung der Tiefgarage teilen sich die Abluftschächte " + "mit Projekt D.",
   ),
   note(
     "pc.termine",
@@ -828,8 +807,7 @@ export const KGI_STEPS: Step[] = [
     "concept",
     "Projekt D – Wohnhaus Bachweg Ost",
     "Stand",
-    "Bauprojekt, Nachbar von Projekt C. Gemeinsame Tiefgarage mit 120 " +
-      "Plätzen.",
+    "Bauprojekt, Nachbar von Projekt C. Gemeinsame Tiefgarage mit 120 " + "Plätzen.",
   ),
   note(
     "pd.entrauchung",
@@ -862,8 +840,7 @@ export const KGI_STEPS: Step[] = [
     "concept",
     "Projekt E – Werkhof Süd",
     "Stand",
-    "Ausführung. Einstellhalle für Fahrzeuge, Tiefgarage für Personal; " +
-      "Entrauchung natürlich über Tore.",
+    "Ausführung. Einstellhalle für Fahrzeuge, Tiefgarage für Personal; " + "Entrauchung natürlich über Tore.",
   ),
   note(
     "pe.dach",
@@ -912,7 +889,7 @@ export const KGI_STEPS: Step[] = [
     note: "Zu- und Abluft übereck statt gegenüber.",
   },
   // By a person: across bundles an exception names who
-  // asked and approved (ADR 0047, docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7,
+  // asked and approved (ADR 0047, docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7,
   // Entscheid 7). Thomas Wyss maintains and confirms in brandschutz
   // (sicherheit) and in Projekt D (projekt-d).
   {

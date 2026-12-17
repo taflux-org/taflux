@@ -1,8 +1,8 @@
-import { describe, it, expect, afterEach } from "vitest";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
 
-import { connectAs, makeBundle, noteText, type Bundle, copyKgiRepo, KGI_ALL } from "./helpers.js";
+import { type Bundle, connectAs, copyKgiRepo, KGI_ALL, makeBundle, noteText } from "./helpers.js";
 
 /**
  * A file changed past taflux and not committed. taflux must not commit
@@ -35,7 +35,7 @@ describe("a file changed past taflux, not committed", () => {
     try {
       const ctx = (await c.client.callTool({ name: "note_context", arguments: { file: FILE } })) as Res;
       expect(ctx.isError, JSON.stringify(ctx)).not.toBe(true);
-      expect(ctx.structuredContent?.["uncommitted"]).toBe(true);
+      expect(ctx.structuredContent?.uncommitted).toBe(true);
 
       const write = (await c.client.callTool({
         name: "create_section",
@@ -56,7 +56,7 @@ describe("a file changed past taflux, not committed", () => {
       })) as Res;
       expect(again.isError, JSON.stringify(again)).not.toBe(true);
       const after = (await c.client.callTool({ name: "note_context", arguments: { file: FILE } })) as Res;
-      expect(after.structuredContent?.["uncommitted"]).toBeUndefined();
+      expect(after.structuredContent?.uncommitted).toBeUndefined();
     } finally {
       await c.close();
     }

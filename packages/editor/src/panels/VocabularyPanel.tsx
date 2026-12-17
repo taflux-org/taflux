@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type JSX, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type Adapter, errorText } from "../lib/adapter.js";
 import { useIsAdmin } from "../lib/bundle-rights.js";
 import { useI18n } from "../lib/i18n.js";
-import { errorText, type Adapter } from "../lib/adapter.js";
 import { TermCombobox } from "../lib/ui/TermCombobox.js";
 import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
 
@@ -21,6 +21,8 @@ export interface VocabularyTerm {
   synonyms: string[];
   /** Relations: the name read from the target's end (ADR 0044). */
   reverse?: string;
+  /** Relations: what the code reads into the term; such a term is protected (ADR 0086). */
+  role?: string;
   default_tier?: string;
   default_review_interval?: string;
   curation_cap?: string;
@@ -53,9 +55,7 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
   const { t, valueLabel, kindLabel, serverMessage } = useI18n();
   const { adapter, onToast } = props;
   const [terms, setTerms] = useState<VocabularyTerm[]>([]);
-  const [kind, setKind] = useState<"type" | "tag" | "relation">(
-    props.initialKind ?? "type",
-  );
+  const [kind, setKind] = useState<"type" | "tag" | "relation">(props.initialKind ?? "type");
   const [busy, setBusy] = useState(false);
   // Changing the vocabulary is the admin's (ADR 0014): the buttons are
   // greyed out for everyone else, with the reason.
@@ -124,8 +124,7 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
         onToast(serverMessage(res, t("vp.dropSynFailed")), true);
         return;
       }
-      const result = res.structuredContent as
-        { sites?: UsageSite[] } | undefined;
+      const result = res.structuredContent as { sites?: UsageSite[] } | undefined;
       if (result?.sites) {
         setSites({ term: syn, sites: result.sites });
         return;
@@ -196,9 +195,7 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
       const res = await adapter.callTool("add_vocabulary_term", {
         kind,
         term,
-        ...(newDescription.trim()
-          ? { description: newDescription.trim() }
-          : {}),
+        ...(newDescription.trim() ? { description: newDescription.trim() } : {}),
         ...(kind === "relation" ? { reverse: newReverse.trim() } : {}),
       });
       if (res.isError) {
@@ -221,8 +218,7 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
     try {
       const res = await adapter.callTool("list_vocabulary", {});
       if (res.isError) return;
-      const listed = res.structuredContent?.["terms"] as
-        VocabularyTerm[] | undefined;
+      const listed = res.structuredContent?.terms as VocabularyTerm[] | undefined;
       setTerms(listed ?? []);
     } catch (e) {
       onToast(errorText(e), true);
@@ -240,13 +236,7 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
   // The server still decides; this only keeps a doomed preview from being sent.
   const mergeTargets = useMemo(
     () =>
-      mergeFrom
-        ? terms
-            .filter(
-              (x) => x.kind === mergeFrom.kind && x.term !== mergeFrom.term,
-            )
-            .map((x) => x.term)
-        : [],
+      mergeFrom ? terms.filter((x) => x.kind === mergeFrom.kind && x.term !== mergeFrom.term).map((x) => x.term) : [],
     [terms, mergeFrom],
   );
   const mergeTarget = useMemo(() => {
@@ -256,8 +246,7 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
     const hit = terms.find(
       (x) =>
         x.kind === mergeFrom.kind &&
-        (x.term.toLowerCase() === needle ||
-          x.synonyms.some((syn) => syn.trim().toLowerCase() === needle)),
+        (x.term.toLowerCase() === needle || x.synonyms.some((syn) => syn.trim().toLowerCase() === needle)),
     );
     return hit && hit.term !== mergeFrom.term ? hit.term : undefined;
   }, [terms, mergeFrom, mergeInto]);
@@ -310,8 +299,7 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
         onToast(serverMessage(res, t("vp.removeFailed")), true);
         return;
       }
-      const result = res.structuredContent as
-        { sites?: UsageSite[] } | undefined;
+      const result = res.structuredContent as { sites?: UsageSite[] } | undefined;
       if (result?.sites) {
         // Still in use: show where instead of removing.
         setSites({ term: term.term, sites: result.sites });
@@ -351,10 +339,9 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
           first. */}
       <div className="vocab-add">
         {adding ? (
+          // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread.
           <div className="dialog" aria-label={t("vp.addLabel")} {...addPanel}>
-            <div className="dialog-title">
-              {t("vp.createA", { kind: kindLabel(kind) })}
-            </div>
+            <div className="dialog-title">{t("vp.createA", { kind: kindLabel(kind) })}</div>
             <input
               className="search-box"
               placeholder={kind === "type" ? "guideline" : "term"}
@@ -380,34 +367,21 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
             )}
             <div className="dialog-actions">
               <button
+                type="button"
                 className="btn-primary"
-                disabled={
-                  busy ||
-                  newTerm.trim() === "" ||
-                  (kind === "relation" && newReverse.trim() === "")
-                }
+                disabled={busy || newTerm.trim() === "" || (kind === "relation" && newReverse.trim() === "")}
                 onClick={() => void addTerm()}
               >
                 {t("vp.addBtn", { kind: kindLabel(kind) })}
               </button>
-              <button
-                className="btn-tiny"
-                disabled={busy}
-                onClick={() => setAdding(false)}
-              >
+              <button type="button" className="btn-tiny" disabled={busy} onClick={() => setAdding(false)}>
                 {t("vp.cancel")}
               </button>
             </div>
             <div className="meta">{t("vp.addFoot")}</div>
           </div>
         ) : (
-          <button
-            ref={addButton}
-            className="btn-tiny"
-            disabled={!admin}
-            {...lockTitle}
-            onClick={() => setAdding(true)}
-          >
+          <button ref={addButton} className="btn-tiny" disabled={!admin} {...lockTitle} onClick={() => setAdding(true)}>
             {t("vp.newBtn", { kind: kindLabel(kind) })}
           </button>
         )}
@@ -415,21 +389,13 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
 
       <div className="vocab-kinds">
         {(["type", "tag", "relation"] as const).map((k) => (
-          <button
-            key={k}
-            className={`btn-tiny${kind === k ? " active" : ""}`}
-            onClick={() => setKind(k)}
-          >
+          <button type="button" key={k} className={`btn-tiny${kind === k ? " active" : ""}`} onClick={() => setKind(k)}>
             {kindLabel(k, true)}
           </button>
         ))}
       </div>
 
-      {shown.length === 0 && (
-        <div className="rel-item meta">
-          {t("vp.empty", { kind: kindLabel(kind, true) })}
-        </div>
-      )}
+      {shown.length === 0 && <div className="rel-item meta">{t("vp.empty", { kind: kindLabel(kind, true) })}</div>}
 
       {shown.map((term) => (
         <div key={`${term.kind}:${term.term}`} className="vocab-row">
@@ -440,11 +406,7 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
             </span>
           </div>
           {term.description && <div className="meta">{term.description}</div>}
-          {term.reverse && (
-            <div className="meta">
-              {t("vp.reverseShown", { reverse: term.reverse })}
-            </div>
-          )}
+          {term.reverse && <div className="meta">{t("vp.reverseShown", { reverse: term.reverse })}</div>}
           {/* Synonyms can be dropped individually, e.g. leftovers of a merge. */}
           {term.synonyms.length > 0 && (
             <div className="meta syn-row">
@@ -453,13 +415,10 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
                 <span key={syn} className="syn">
                   {syn}
                   <button
+                    type="button"
                     className="syn-drop"
                     aria-label={t("vp.dropSyn", { syn })}
-                    title={
-                      admin
-                        ? t("vp.dropSynTitle", { syn, term: term.term })
-                        : t("set.adminOnly")
-                    }
+                    title={admin ? t("vp.dropSynTitle", { syn, term: term.term }) : t("set.adminOnly")}
                     disabled={locked}
                     onClick={() => void dropSynonym(syn)}
                   >
@@ -469,23 +428,29 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
               ))}
             </div>
           )}
-          {term.kind === "type" &&
-            (term.default_tier || term.default_review_interval) && (
-              <div className="meta">{typeDefaults(term)}</div>
-            )}
+          {term.kind === "type" && (term.default_tier || term.default_review_interval) && (
+            <div className="meta">{typeDefaults(term)}</div>
+          )}
+          {/* ADR 0086: the code reads a meaning from a term with a role;
+              removed or merged away, nobody could resolve a contradiction
+              any more. The server refuses both; the editor does not offer
+              them and says why. Renaming stays. */}
+          {term.role && <div className="meta">{t("vp.roleProtected")}</div>}
           <div className="vocab-actions">
-            <button
-              className="btn-tiny"
-              disabled={locked}
-              {...lockTitle}
-              onClick={() => {
-                setMergeFrom(term);
-                setMergeInto("");
-                setPreview(null);
-              }}
-            >
-              {t("vp.mergeBtn")}
-            </button>
+            {!term.role && (
+              <button
+                className="btn-tiny"
+                disabled={locked}
+                {...lockTitle}
+                onClick={() => {
+                  setMergeFrom(term);
+                  setMergeInto("");
+                  setPreview(null);
+                }}
+              >
+                {t("vp.mergeBtn")}
+              </button>
+            )}
             <button
               className="btn-tiny"
               disabled={locked}
@@ -509,25 +474,23 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
             >
               {t("vp.describeBtn")}
             </button>
-            <button
-              className="btn-tiny"
-              disabled={locked}
-              onClick={() => void remove(term)}
-              title={
-                !admin
-                  ? t("set.adminOnly")
-                  : term.usage > 0
-                    ? t("vp.removeInUse")
-                    : t("vp.removeFree")
-              }
-            >
-              {t("vp.removeBtn")}
-            </button>
+            {!term.role && (
+              <button
+                type="button"
+                className="btn-tiny"
+                disabled={locked}
+                onClick={() => void remove(term)}
+                title={!admin ? t("set.adminOnly") : term.usage > 0 ? t("vp.removeInUse") : t("vp.removeFree")}
+              >
+                {t("vp.removeBtn")}
+              </button>
+            )}
           </div>
         </div>
       ))}
 
       {sites && (
+        // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread.
         <div className="dialog" aria-label={t("vp.sitesLabel")} {...sitesPanel}>
           <div className="dialog-title">
             {t("vp.sitesTitle", {
@@ -537,10 +500,11 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
           </div>
           <div className="meta">{t("vp.sitesFoot")}</div>
           {sites.sites.map((s, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: shown only, never reordered under kept state; the rows hold no state, so the position is their identity.
             <UsageSiteRow key={i} site={s} onOpen={props.onOpenNote} />
           ))}
           <div className="dialog-actions">
-            <button className="btn-tiny" onClick={() => setSites(null)}>
+            <button type="button" className="btn-tiny" onClick={() => setSites(null)}>
               {t("vp.close")}
             </button>
           </div>
@@ -548,14 +512,9 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
       )}
 
       {describing && (
-        <div
-          className="dialog"
-          aria-label={t("vp.describeLabel")}
-          {...describePanel}
-        >
-          <div className="dialog-title">
-            {t("vp.describeTitle", { term: describing.term })}
-          </div>
+        // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread.
+        <div className="dialog" aria-label={t("vp.describeLabel")} {...describePanel}>
+          <div className="dialog-title">{t("vp.describeTitle", { term: describing.term })}</div>
           <input
             className="search-box"
             placeholder={t("vp.describePh")}
@@ -564,18 +523,10 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
             onChange={(e) => setDescriptionDraft(e.target.value)}
           />
           <div className="dialog-actions">
-            <button
-              className="btn-primary"
-              disabled={busy}
-              onClick={() => void saveDescription()}
-            >
+            <button type="button" className="btn-primary" disabled={busy} onClick={() => void saveDescription()}>
               {t("vp.save")}
             </button>
-            <button
-              className="btn-tiny"
-              disabled={busy}
-              onClick={() => setDescribing(null)}
-            >
+            <button type="button" className="btn-tiny" disabled={busy} onClick={() => setDescribing(null)}>
               {t("vp.cancel")}
             </button>
           </div>
@@ -583,14 +534,9 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
       )}
 
       {renaming && (
-        <div
-          className="dialog"
-          aria-label={t("vp.renameLabel")}
-          {...renamePanel}
-        >
-          <div className="dialog-title">
-            {t("vp.renameTitle", { term: renaming.term })}
-          </div>
+        // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread.
+        <div className="dialog" aria-label={t("vp.renameLabel")} {...renamePanel}>
+          <div className="dialog-title">{t("vp.renameTitle", { term: renaming.term })}</div>
           <div className="meta">{t("vp.renameFoot")}</div>
           <input
             className="search-box"
@@ -604,10 +550,9 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
           />
           {renamePreview !== null && (
             <>
-              <div className="meta">
-                {t("vp.willRewrite", { count: renamePreview.length })}
-              </div>
+              <div className="meta">{t("vp.willRewrite", { count: renamePreview.length })}</div>
               {renamePreview.map((s, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: shown only, never reordered under kept state; the rows hold no state, so the position is their identity.
                 <UsageSiteRow key={i} site={s} onOpen={props.onOpenNote} />
               ))}
             </>
@@ -615,26 +560,20 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
           <div className="dialog-actions">
             {renamePreview === null ? (
               <button
+                type="button"
                 className="btn-primary"
-                disabled={
-                  busy ||
-                  renameTo.trim() === "" ||
-                  renameTo.trim() === renaming.term
-                }
+                disabled={busy || renameTo.trim() === "" || renameTo.trim() === renaming.term}
                 onClick={() => void runRename(false)}
               >
                 {t("vp.showChanges")}
               </button>
             ) : (
-              <button
-                className="btn-primary"
-                disabled={busy}
-                onClick={() => void runRename(true)}
-              >
+              <button type="button" className="btn-primary" disabled={busy} onClick={() => void runRename(true)}>
                 {t("vp.renameN", { count: renamePreview.length })}
               </button>
             )}
             <button
+              type="button"
               className="btn-tiny"
               disabled={busy}
               onClick={() => {
@@ -649,10 +588,9 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
       )}
 
       {mergeFrom && (
+        // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread.
         <div className="dialog" aria-label={t("vp.mergeLabel")} {...mergePanel}>
-          <div className="dialog-title">
-            {t("vp.mergeTitle", { term: mergeFrom.term })}
-          </div>
+          <div className="dialog-title">{t("vp.mergeTitle", { term: mergeFrom.term })}</div>
           <TermCombobox
             className="search-box"
             ariaLabel={t("vp.mergeIntoLabel")}
@@ -682,10 +620,9 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
             <div className="meta">{t("vp.mergeFoot")}</div>
           ) : (
             <>
-              <div className="meta">
-                {t("vp.willRewrite", { count: preview.length })}
-              </div>
+              <div className="meta">{t("vp.willRewrite", { count: preview.length })}</div>
               {preview.map((s, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: shown only, never reordered under kept state; the rows hold no state, so the position is their identity.
                 <UsageSiteRow key={i} site={s} onOpen={props.onOpenNote} />
               ))}
             </>
@@ -694,6 +631,7 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
           <div className="dialog-actions">
             {preview === null ? (
               <button
+                type="button"
                 className="btn-primary"
                 disabled={busy || !mergeTarget}
                 onClick={() => void runMerge(false)}
@@ -701,15 +639,12 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
                 {t("vp.showChanges")}
               </button>
             ) : (
-              <button
-                className="btn-primary"
-                disabled={busy}
-                onClick={() => void runMerge(true)}
-              >
+              <button type="button" className="btn-primary" disabled={busy} onClick={() => void runMerge(true)}>
                 {t("vp.mergeN", { count: preview.length })}
               </button>
             )}
             <button
+              type="button"
               className="btn-tiny"
               disabled={busy}
               onClick={() => {
@@ -730,20 +665,19 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
  * One usage site of a term. A button rather than a link, because navigating
  * the browser would discard unsaved edits. Plain text without `onOpen`.
  */
-function UsageSiteRow(props: {
-  site: UsageSite;
-  onOpen?: (file: string, sectionId?: string) => void;
-}): JSX.Element {
+function UsageSiteRow(props: { site: UsageSite; onOpen?: (file: string, sectionId?: string) => void }): JSX.Element {
   const { t } = useI18n();
   const { file, section_id, where } = props.site;
   const anchor = section_id ? `#${section_id}` : "";
   const label = `${file}${anchor} — ${where}`;
-  if (!props.onOpen) return <div className="rel-item meta">{label}</div>;
+  const { onOpen } = props;
+  if (!onOpen) return <div className="rel-item meta">{label}</div>;
   return (
     <button
+      type="button"
       className="rel-item meta usage-site"
       title={t("vp.openNote")}
-      onClick={() => props.onOpen!(props.site.file, props.site.section_id)}
+      onClick={() => onOpen(props.site.file, props.site.section_id)}
     >
       {label}
     </button>

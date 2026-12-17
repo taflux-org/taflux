@@ -1,4 +1,4 @@
-import type { RefObject } from "react";
+import type { JSX, RefObject } from "react";
 import { useI18n } from "../i18n.js";
 import { useInlinePanel } from "./useInlinePanel.js";
 
@@ -49,15 +49,10 @@ export function CurateTermConfirm(props: CurateTermConfirmProps): JSX.Element {
   const similar = props.similar ?? [];
 
   return (
-    <div
-      className="dialog curate-confirm"
-      aria-label={t("ax.unknownLabel")}
-      {...panel}
-    >
+    // biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread.
+    <div className="dialog curate-confirm" aria-label={t("ax.unknownLabel")} {...panel}>
       <div className="meta">
-        {props.noneCurated
-          ? t("ax.curateNone", { term: props.term })
-          : t("ax.curateUnknown", { term: props.term })}{" "}
+        {props.noneCurated ? t("ax.curateNone", { term: props.term }) : t("ax.curateUnknown", { term: props.term })}{" "}
         {t("ax.curateTail")}
       </div>
       {similar.length > 0 && (
@@ -67,6 +62,7 @@ export function CurateTermConfirm(props: CurateTermConfirmProps): JSX.Element {
             {similar.map((s) => (
               <li key={s.term}>
                 <button
+                  type="button"
                   className="btn-tiny"
                   disabled={props.busy}
                   onClick={() => props.onUseExisting?.(s.term)}
@@ -80,19 +76,10 @@ export function CurateTermConfirm(props: CurateTermConfirmProps): JSX.Element {
         </div>
       )}
       <div className="dialog-actions">
-        <button
-          className="btn-primary btn-tiny"
-          disabled={props.busy}
-          onClick={props.onCurate}
-        >
+        <button type="button" className="btn-primary btn-tiny" disabled={props.busy} onClick={props.onCurate}>
           {t("ax.curateBtn", { term: props.term })}
         </button>
-        <button
-          data-safe=""
-          className="btn-tiny"
-          disabled={props.busy}
-          onClick={props.onCancel}
-        >
+        <button type="button" data-safe="" className="btn-tiny" disabled={props.busy} onClick={props.onCancel}>
           {t("ax.cancel")}
         </button>
       </div>

@@ -1,12 +1,6 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import {
-  makeBundle,
-  connectAs,
-  noteText,
-  REPO_MD,
-  type Bundle,
-} from "./helpers.js";
+import { type Bundle, connectAs, makeBundle, noteText, REPO_MD } from "./helpers.js";
 
 /**
  * The reader circle reaches the search (Meilenstein 5).
@@ -20,8 +14,7 @@ import {
  */
 
 function structured(res: unknown): Record<string, unknown> {
-  return (res as { structuredContent: Record<string, unknown> })
-    .structuredContent;
+  return (res as { structuredContent: Record<string, unknown> }).structuredContent;
 }
 
 const ROLES = `---\ntype: schema\ngroups:\n  menschen: [human]\n---\n\n# Roles\n`;
@@ -73,7 +66,7 @@ async function search(actor: "agent" | "human"): Promise<string[]> {
     arguments: { query: "zebra crossing notes" },
   });
   await close();
-  const hits = structured(res)["hits"] as { file: string }[];
+  const hits = structured(res).hits as { file: string }[];
   return hits.map((h) => h.file);
 }
 
@@ -105,14 +98,11 @@ describe("search_knowledge keeps to the reader circle", () => {
             name: "search_knowledge",
             arguments: { query: "zebra crossing notes" },
           }),
-        )["hits"] as { file: string }[]
+        ).hits as { file: string }[]
       ).map((h) => h.file);
     expect(await files()).not.toContain("personal/zebra.md");
     const manifest = await bundle.read("personal/.taflux.yaml");
-    const widened = manifest.replace(
-      /readers:\n(\s+)- menschen/,
-      "readers:\n$1- everyone",
-    );
+    const widened = manifest.replace(/readers:\n(\s+)- menschen/, "readers:\n$1- everyone");
     expect(widened).not.toBe(manifest);
     await bundle.write("personal/.taflux.yaml", widened);
     await bundle.git(["add", "-A"]);
@@ -146,10 +136,7 @@ describe("inclusions are retired: no `unreadable_includes`, and `create_bundle` 
     await close();
     expect(await bundle.read("projc/.taflux.yaml")).not.toContain("includes");
     const manifest = await bundle.read("projd/.taflux.yaml");
-    const narrowed = manifest.replace(
-      /readers:\n(\s+)- everyone/,
-      "readers:\n$1- menschen",
-    );
+    const narrowed = manifest.replace(/readers:\n(\s+)- everyone/, "readers:\n$1- menschen");
     expect(narrowed).not.toBe(manifest);
     await bundle.write("projd/.taflux.yaml", narrowed);
     await bundle.git(["add", "-A"]);
@@ -168,9 +155,7 @@ describe("inclusions are retired: no `unreadable_includes`, and `create_bundle` 
       expect(res.structuredContent).not.toHaveProperty("unreadable_includes");
       expect(res.content[0]!.text).not.toContain("included by");
       if (actor === "agent") {
-        const files = (res.structuredContent["hits"] as { file: string }[]).map(
-          (h) => h.file,
-        );
+        const files = (res.structuredContent.hits as { file: string }[]).map((h) => h.file);
         expect(files.filter((f) => f.startsWith("projd/"))).toEqual([]);
       }
     }

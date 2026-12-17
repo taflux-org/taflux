@@ -9,7 +9,10 @@ Geltung seines Bundles abweichen) abgelöst durch
 [ADR 0049](0049-projektregel-blockiert-keine-firmenregel-geltung-nur-am-bundle.md)
 (2026-11-27). Ergänzt [`entwurf/vorrang.md`](../entwurf/vorrang.md) (Entscheid 1 und
 §3, Zustände eines Paares) und ADR 0018 (eine Ausnahme entsteht nur beim
-Auflösen).
+Auflösen). Welche Kanten zwischen zwei Bundles mit `scope: local` entstehen
+dürfen, regelt neu
+[ADR 0086](0086-between-two-local-bundles-only-related-and-terms-with-a-role-are-protected.md)
+(2026-12-14): nur die Art mit der Rolle `related`.
 
 ## Context
 

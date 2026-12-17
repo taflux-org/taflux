@@ -67,7 +67,7 @@ services:
       TAFLUX_AUTH_SECRET: ${TAFLUX_AUTH_SECRET:?in .env setzen (32+ Zeichen)}
       # Die Anmeldedaten (Sitzungen, Kopie der Person aus dem IdP) liegen in
       # der eigenen Datenbank taflux_auth, ausserhalb der Wissensbasis und
-      # der Suchdatenbanken (docs/entwurf/anmeldung.md §5). Verlust ist harmlos:
+      # der Suchdatenbanken (docs/graveyard/entwurf/anmeldung.md §5). Verlust ist harmlos:
       # Jede Person meldet sich neu an.
       TAFLUX_AUTH_DB_URL: postgres://taflux_auth:${TAFLUX_PG_AUTH_PASSWORD:?in .env setzen}@postgres:5432/taflux_auth
       # Einzelperson und IdP schliessen sich aus (ADR 0016): leer lassen.

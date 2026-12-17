@@ -1,29 +1,21 @@
-import { describe, it, expect } from "vitest";
-import { readFile, readdir } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-
 import {
-  parseDocument,
-  noteStateOf,
-  parseVocabulary,
-  runCommitGate,
+  BundleMap,
   canonicalHeaderMismatch,
   isKnowledgePath,
+  noteStateOf,
+  parseDocument,
+  parseVocabulary,
   type Ref,
+  readableBundlesFor,
+  runCommitGate,
 } from "@taflux/knowledge-store";
-import {
-  PostgresVecIndex,
-  HashingEmbedder,
-  entriesForNote,
-  edgesForNote,
-} from "@taflux/retrieval";
+import { edgesForNote, entriesForNote, HashingEmbedder, PostgresVecIndex } from "@taflux/retrieval";
 import { freshTestDatabase } from "@taflux/retrieval/testing";
-import {
-  okfProblems,
-  consumerView,
-} from "../../knowledge-store/test/okf-consumer.js";
-import { BundleMap, readableBundlesFor } from "@taflux/knowledge-store";
+import { describe, expect, it } from "vitest";
+import { consumerView, okfProblems } from "../../knowledge-store/test/okf-consumer.js";
 
 // These tests index no bundle manifests: every entry belongs to no bundle,
 // and in a tree without bundles everything is readable (readableBundlesFor).
@@ -45,11 +37,7 @@ const UNBUNDLED = readableBundlesFor(new BundleMap([]), "agent");
 const HERE = fileURLToPath(new URL(".", import.meta.url));
 const BUNDLE = join(HERE, "..", "..", "..", "fixtures", "okf-example");
 
-async function walk(
-  root: string,
-  dir = root,
-  out: string[] = [],
-): Promise<string[]> {
+async function walk(root: string, dir = root, out: string[] = []): Promise<string[]> {
   for (const e of await readdir(dir, { withFileTypes: true })) {
     if (e.name === ".git" || e.name === "node_modules") continue;
     // macOS writes `.DS_Store` into folders opened in the Finder, again and
@@ -73,10 +61,7 @@ describe("G-okf-interop-ci (fixture-bound)", () => {
       expect(okfProblems(rel, md, (d) => d === "")).toEqual([]);
     }
     // Nothing confirmed in the fixture: a foreign reader sees it as such.
-    const glossary = await readFile(
-      join(BUNDLE, "knowledge/glossary.md"),
-      "utf8",
-    );
+    const glossary = await readFile(join(BUNDLE, "knowledge/glossary.md"), "utf8");
     expect(consumerView(glossary)).toEqual({
       type: "concept",
       tier: "unverified",
@@ -86,9 +71,7 @@ describe("G-okf-interop-ci (fixture-bound)", () => {
 
   it("passes the gate, indexes, and keeps the cross-file mention", async () => {
     const files = await walk(BUNDLE);
-    const vocab = parseVocabulary(
-      await readFile(join(BUNDLE, "schema/vocabulary.md"), "utf8"),
-    );
+    const vocab = parseVocabulary(await readFile(join(BUNDLE, "schema/vocabulary.md"), "utf8"));
     const notes = [];
     for (const rel of files) {
       if (!rel.endsWith(".md") || !isKnowledgePath(rel)) continue;
@@ -96,9 +79,7 @@ describe("G-okf-interop-ci (fixture-bound)", () => {
       const md = await readFile(join(BUNDLE, rel), "utf8");
       expect(canonicalHeaderMismatch(md), rel).toBeNull();
       const doc = parseDocument(md);
-      expect(() =>
-        runCommitGate(rel, doc, vocab, { treeFiles: files }),
-      ).not.toThrow();
+      expect(() => runCommitGate(rel, doc, vocab, { treeFiles: files })).not.toThrow();
       notes.push({ rel, doc, note: noteStateOf(doc) });
     }
     const idToFile = new Map<string, string>();
@@ -113,9 +94,7 @@ describe("G-okf-interop-ci (fixture-bound)", () => {
       embedder: new HashingEmbedder(256),
       url: db.url,
     });
-    await index.rebuild(
-      notes.flatMap((n) => entriesForNote(n.rel, n.doc, n.note)),
-    );
+    await index.rebuild(notes.flatMap((n) => entriesForNote(n.rel, n.doc, n.note)));
     await index.upsertEdges(
       notes.map((n) => n.rel),
       notes.flatMap((n) => edgesForNote(n.rel, n.doc, n.note, locate)),

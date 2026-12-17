@@ -1,6 +1,6 @@
 import { Dialog } from "@ark-ui/react/dialog";
 import { Portal } from "@ark-ui/react/portal";
-import { useId, useRef } from "react";
+import { type JSX, useId, useRef } from "react";
 import { useI18n } from "../i18n.js";
 import type { LeaveGuard } from "../leave-guard.js";
 
@@ -47,11 +47,7 @@ export function LeaveQuestion(props: { guard: LeaveGuard }): JSX.Element {
     >
       <Portal>
         <Dialog.Positioner className="scrim">
-          <Dialog.Content
-            className="leave-modal"
-            aria-labelledby={titleId}
-            aria-describedby={hintId}
-          >
+          <Dialog.Content className="leave-modal" aria-labelledby={titleId} aria-describedby={hintId}>
             <Dialog.Title className="leave-modal-title" id={titleId}>
               {t("leave.ask", { title: question?.title ?? "" })}
             </Dialog.Title>
@@ -59,12 +55,7 @@ export function LeaveQuestion(props: { guard: LeaveGuard }): JSX.Element {
               {t("leave.hint")}
             </Dialog.Description>
             <div className="btn-row">
-              <button
-                type="button"
-                className="btn btn-primary"
-                disabled={busy}
-                onClick={() => answer("save")}
-              >
+              <button type="button" className="btn btn-primary" disabled={busy} onClick={() => answer("save")}>
                 {busy ? t("md.saving") : t("leave.save")}
               </button>
               <button

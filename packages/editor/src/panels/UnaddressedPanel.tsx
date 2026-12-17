@@ -1,9 +1,5 @@
-import { useState } from "react";
-import {
-  errorText,
-  type Adapter,
-  type UnaddressedSection,
-} from "../lib/adapter.js";
+import { type JSX, useState } from "react";
+import { type Adapter, errorText, type UnaddressedSection } from "../lib/adapter.js";
 import { useI18n } from "../lib/i18n.js";
 
 /**
@@ -44,8 +40,7 @@ export function UnaddressedPanel(props: UnaddressedPanelProps): JSX.Element {
         props.onToast(serverMessage(res, t("un.refused")), true);
         return;
       }
-      const ids =
-        (res.structuredContent?.["section_ids"] as string[] | undefined) ?? [];
+      const ids = (res.structuredContent?.section_ids as string[] | undefined) ?? [];
       props.onToast(t("un.adopted", { count: ids.length }));
       await props.onAdopted();
     } catch (e) {
@@ -59,6 +54,7 @@ export function UnaddressedPanel(props: UnaddressedPanelProps): JSX.Element {
     <div className="unaddressed">
       <div className="banner q">{t("un.banner")}</div>
       {props.sections.map((s, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: shown only, never reordered under kept state; the rows hold no state, so the position is their identity.
         <div key={`${i}-${s.title}`} className="unaddressed-section">
           <div className="unaddressed-title">{s.title}</div>
           {/* One text node, never rendered. */}
@@ -72,6 +68,7 @@ export function UnaddressedPanel(props: UnaddressedPanelProps): JSX.Element {
       ) : (
         <div className="act">
           <button
+            type="button"
             className="btn btn-primary"
             disabled={busy}
             title={t("un.adoptTitle")}

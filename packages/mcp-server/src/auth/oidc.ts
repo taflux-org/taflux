@@ -1,17 +1,15 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-
-import pg from "pg";
-import { betterAuth, type BetterAuthOptions } from "better-auth";
-import { genericOAuth } from "better-auth/plugins";
+import type { Person } from "@taflux/knowledge-store";
+import { type BetterAuthOptions, betterAuth } from "better-auth";
 import { getMigrations } from "better-auth/db/migration";
 import { fromNodeHeaders, toNodeHandler } from "better-auth/node";
-
-import type { Person } from "@taflux/knowledge-store";
+import { genericOAuth } from "better-auth/plugins";
+import pg from "pg";
 import { groupsFromClaims } from "./claims.js";
 
 /**
  * Sign-in at the customer's identity provider over OpenID Connect (OIDC),
- * for the editor (ADR 0011, point 1; docs/entwurf/anmeldung.md, Block 5).
+ * for the editor (ADR 0011, point 1; docs/graveyard/entwurf/anmeldung.md, Block 5).
  *
  * WHO reads WHAT, WHEN and WHERE:
  *  - The person clicks «Sign in» in the editor. The editor backend sends
@@ -22,9 +20,9 @@ import { groupsFromClaims } from "./claims.js";
  *    person's id (`sub`), name and groups from it.
  *  - It writes the person, her tokens and a session into the sign-in
  *    database (`taflux_auth` in PostgreSQL, outside the knowledge
- *    repository and outside every trust space's database; docs/entwurf/anmeldung.md
+ *    repository and outside every trust space's database; docs/graveyard/entwurf/anmeldung.md
  *    §5), and sets a session cookie. There is no SQLite stand-in
- *    (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69, Entscheid 4).
+ *    (docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69, Entscheid 4).
  *  - On every request the editor backend reads the session from that
  *    database. Every 10 minutes (ADR 0011, point 6) it asks the IdP again
  *    with the refresh token and takes the groups from the new ID token. If
@@ -71,9 +69,7 @@ function jwtPayload(token: string): Record<string, unknown> | null {
   try {
     const part = token.split(".")[1];
     if (!part) return null;
-    return JSON.parse(
-      Buffer.from(part, "base64url").toString("utf8"),
-    ) as Record<string, unknown>;
+    return JSON.parse(Buffer.from(part, "base64url").toString("utf8")) as Record<string, unknown>;
   } catch {
     return null;
   }
@@ -89,9 +85,12 @@ export interface OidcRuntime {
    * at the IdP too (OIDC RP-Initiated Logout 1.0). `url` is null when the IdP
    * offers no `end_session_endpoint`; `setCookies` clear the session cookie.
    */
-  endSession(
-    req: IncomingMessage,
-  ): Promise<{ url: string | null; setCookies: string[] }>;
+  endSession(req: IncomingMessage): Promise<{ url: string | null; setCookies: string[] }>;
+  /**
+   * When each person last signed in or had her groups refreshed, by her id
+   * at the IdP (ADR 0078: areas without a sign-in).
+   */
+  lastSignIns(): Promise<ReadonlyMap<string, Date>>;
   close(): Promise<void>;
 }
 
@@ -163,9 +162,8 @@ export async function createOidc(cfg: OidcConfig): Promise<OidcRuntime> {
   // the IdP's keys) and at a refresh (token straight from the IdP's token
   // endpoint). The row's `updatedAt` says how old they are.
   const accountOf = async (userId: string): Promise<IdpAccount | null> =>
-    ((await ctx.internalAdapter.findAccounts(userId)) as IdpAccount[]).find(
-      (a) => a.providerId === OIDC_PROVIDER_ID,
-    ) ?? null;
+    ((await ctx.internalAdapter.findAccounts(userId)) as IdpAccount[]).find((a) => a.providerId === OIDC_PROVIDER_ID) ??
+    null;
 
   // One refresh per person at a time: refresh tokens may rotate, and two
   // refreshes with the same token would sign the person out.
@@ -187,7 +185,7 @@ export async function createOidc(cfg: OidcConfig): Promise<OidcRuntime> {
         if (!tokens.idToken) return null;
         const claims = jwtPayload(tokens.idToken);
         // OIDC Core §12.2: the new ID token must name the same person.
-        if (!claims || String(claims["sub"] ?? "") !== account.accountId) {
+        if (!claims || String(claims.sub ?? "") !== account.accountId) {
           return null;
         }
         return groupsFromClaims(claims, cfg.groupsClaim);
@@ -209,8 +207,7 @@ export async function createOidc(cfg: OidcConfig): Promise<OidcRuntime> {
       const res = await fetch(cfg.discoveryUrl);
       if (!res.ok) throw new Error(`discovery: HTTP ${res.status}`);
       const doc = (await res.json()) as { end_session_endpoint?: unknown };
-      return typeof doc.end_session_endpoint === "string" &&
-        doc.end_session_endpoint !== ""
+      return typeof doc.end_session_endpoint === "string" && doc.end_session_endpoint !== ""
         ? doc.end_session_endpoint
         : null;
     })().catch((e: unknown) => {
@@ -249,10 +246,7 @@ export async function createOidc(cfg: OidcConfig): Promise<OidcRuntime> {
           u.searchParams.set("client_id", cfg.clientId);
           // Must be registered at the IdP (Keycloak: «Valid post logout
           // redirect URIs»; Rauthy: post_logout_redirect_uris).
-          u.searchParams.set(
-            "post_logout_redirect_uri",
-            `${cfg.publicUrl.replace(/\/+$/, "")}/`,
-          );
+          u.searchParams.set("post_logout_redirect_uri", `${cfg.publicUrl.replace(/\/+$/, "")}/`);
           url = u.toString();
         }
       }
@@ -274,9 +268,7 @@ export async function createOidc(cfg: OidcConfig): Promise<OidcRuntime> {
       } else {
         const claims = jwtPayload(account.idToken);
         groups =
-          claims && String(claims["sub"] ?? "") === account.accountId
-            ? groupsFromClaims(claims, cfg.groupsClaim)
-            : null;
+          claims && String(claims.sub ?? "") === account.accountId ? groupsFromClaims(claims, cfg.groupsClaim) : null;
       }
       if (!groups) return null;
       return {
@@ -286,9 +278,25 @@ export async function createOidc(cfg: OidcConfig): Promise<OidcRuntime> {
         ...(session.user.email ? { email: session.user.email } : {}),
       };
     },
+    async lastSignIns() {
+      // The account row is written at every sign-in and every refresh of
+      // the groups (personFor), so its `updatedAt` is the last time the
+      // person was there. Read through better-auth, which knows its columns.
+      const rows = (await ctx.adapter.findMany({
+        model: "account",
+        where: [{ field: "providerId", value: OIDC_PROVIDER_ID }],
+        limit: 1_000_000,
+      })) as IdpAccount[];
+      const out = new Map<string, Date>();
+      for (const r of rows) {
+        const at = new Date(r.updatedAt);
+        const had = out.get(r.accountId);
+        if (!had || at > had) out.set(r.accountId, at);
+      }
+      return out;
+    },
     async close() {
       await pool.end();
     },
   };
 }
-

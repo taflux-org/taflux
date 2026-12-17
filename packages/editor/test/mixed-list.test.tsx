@@ -1,17 +1,17 @@
-import { describe, it, expect, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 
 import { App } from "../src/App.js";
 import type { Adapter } from "../src/lib/adapter.js";
 import { searchBox } from "./helpers.js";
 
 /**
- * The editor's mixed list (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4,
+ * The editor's mixed list (docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4,
  * §8.3c): the server sends the whole list with `compact` (the
  * first view) and `meaning_rows` (the rows that came by meaning only). The
- * list shows the first view, the hits by words, then under their own
- * heading the ones by meaning; «Show all» shows the rest, in the same two
- * blocks.
+ * list shows the first view in two blocks, «Word search» and «Search by
+ * meaning», each under its own heading with how many rows it shows of how
+ * many; «Show all» shows the rest, in the same two blocks.
  */
 
 function row(id: string, title: string) {
@@ -29,7 +29,13 @@ function row(id: string, title: string) {
 }
 
 // Server order: block 1 (w1, w2), block 2 (m1), then the rest: w3, m2.
-const ROWS = [row("sec-aa0001", "Wort eins"), row("sec-aa0002", "Wort zwei"), row("sec-bb0001", "Bedeutung eins"), row("sec-aa0003", "Wort drei"), row("sec-bb0002", "Bedeutung zwei")];
+const ROWS = [
+  row("sec-aa0001", "Wort eins"),
+  row("sec-aa0002", "Wort zwei"),
+  row("sec-bb0001", "Bedeutung eins"),
+  row("sec-aa0003", "Wort drei"),
+  row("sec-bb0002", "Bedeutung zwei"),
+];
 const BY_MEANING = ["bundles/acme/sec-bb0001.md#sec-bb0001", "bundles/acme/sec-bb0002.md#sec-bb0002"];
 
 function adapter(page: { rows: ReturnType<typeof row>[]; meaning: string[]; compact: number }): Adapter {
@@ -38,7 +44,7 @@ function adapter(page: { rows: ReturnType<typeof row>[]; meaning: string[]; comp
     callTool: async (name, args) => {
       switch (name) {
         case "find_sections": {
-          if (args["ranking"] !== "meaning") {
+          if (args.ranking !== "meaning") {
             return ok({ rows: [], total: 0, offset: 0, limit: 100, precedence: {}, indexed_commit: "c" });
           }
           return ok({
@@ -54,7 +60,14 @@ function adapter(page: { rows: ReturnType<typeof row>[]; meaning: string[]; comp
           });
         }
         case "directory_overview":
-          return ok({ notes: 5, folders: [{ folder: "acme", notes: 5 }], kinds: [], unaddressed: [], recent: [], review: { waiting: 0, withheld_imports: 0, inbox: 0 } });
+          return ok({
+            notes: 5,
+            folders: [{ folder: "acme", notes: 5 }],
+            kinds: [],
+            unaddressed: [],
+            recent: [],
+            review: { waiting: 0, withheld_imports: 0, inbox: 0 },
+          });
         case "list_review_queue":
           return ok({ items: [], withheld_imports: 0, inbox: [] });
         case "list_quarantine":
@@ -84,28 +97,37 @@ describe("the mixed list", () => {
   it("shows the first view in two blocks, counts them apart, and shows the rest on request", async () => {
     await search(adapter({ rows: ROWS, meaning: BY_MEANING, compact: 3 }), "wort");
     await waitFor(() => expect(titles()).toEqual(["Wort eins", "Wort zwei", "Bedeutung eins"]));
-    // The heading stands between the blocks.
-    const heading = screen.getByRole("heading", { name: "Similar by meaning" });
+    // Each block has its heading, with the rows shown of the rows there are.
+    expect(screen.getByRole("heading", { name: "Word search · 2 of 3" })).toBeTruthy();
+    const heading = screen.getByRole("heading", { name: "Search by meaning · 1 of 2" });
     const rowsAfter = Array.from(document.querySelectorAll(".rrow")).filter(
       (r) => heading.compareDocumentPosition(r) & Node.DOCUMENT_POSITION_FOLLOWING,
     );
     expect(rowsAfter.map((r) => r.querySelector("h4")?.textContent)).toEqual(["Bedeutung eins"]);
-    // Counted apart, from the whole list.
-    expect(screen.getByText(/3 matches · 2 similar by meaning/)).toBeTruthy();
+    // Counted in the headings only; above the list the way to the other
+    // block, and «Show all» there as under the list.
+    expect(document.querySelector(".rcount")).toBeNull();
+    expect(screen.getByRole("button", { name: "Search by meaning" })).toBeTruthy();
+    const showAll = screen.getAllByRole("button", {
+      name: "Show all (+1 word search · +1 search by meaning)",
+    });
+    expect(showAll).toHaveLength(2);
     // The rest: words stay with words, meaning with meaning.
-    fireEvent.click(screen.getByRole("button", { name: "Show all (2 more)" }));
+    fireEvent.click(showAll[0]!);
     await waitFor(() =>
       expect(titles()).toEqual(["Wort eins", "Wort zwei", "Wort drei", "Bedeutung eins", "Bedeutung zwei"]),
     );
     expect(screen.queryByRole("button", { name: /^Show all/ })).toBeNull();
+    expect(screen.getByRole("heading", { name: "Word search · 3" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Search by meaning · 2" })).toBeTruthy();
   });
 
   it("nothing by words is no empty list when something came by meaning", async () => {
     const only = [row("sec-bb0001", "Bedeutung eins")];
     await search(adapter({ rows: only, meaning: [BY_MEANING[0]!], compact: 1 }), "urlaub");
     await waitFor(() => expect(titles()).toEqual(["Bedeutung eins"]));
-    expect(screen.getByRole("heading", { name: "Similar by meaning" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Search by meaning · 1" })).toBeTruthy();
     expect(document.querySelector(".empty-list")).toBeNull();
-    expect(screen.getByText(/0 matches · 1 similar by meaning/)).toBeTruthy();
+    expect(document.querySelector(".rcount")).toBeNull();
   });
 });

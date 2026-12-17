@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 /**
  * Addresses, Back/Forward and the leave question at the Back button, on the
@@ -27,8 +27,7 @@ const card = (page: Page, id: string) => page.locator(`#sec-card-${id}`);
 const editor = (page: Page) => page.locator(".ProseMirror").first();
 const leaveQuestion = (page: Page, title: string) =>
   page.getByRole("alertdialog", { name: `Unsaved changes in “${title}”` });
-const historyLength = (page: Page) =>
-  page.evaluate(() => window.history.length);
+const historyLength = (page: Page) => page.evaluate(() => window.history.length);
 
 /** Takes a section into work with its pen. */
 async function take(page: Page, id: string): Promise<void> {
@@ -36,14 +35,11 @@ async function take(page: Page, id: string): Promise<void> {
   if (/\bfocus\b/.test((await card(page, id).getAttribute("class")) ?? "")) {
     return;
   }
-  await card(page, id)
-    .getByRole("button", { name: "Take this section into work" })
-    .click();
+  await card(page, id).getByRole("button", { name: "Take this section into work" }).click();
   await expect(card(page, id)).toHaveClass(/focus/);
 }
 
-const backLink = (page: Page) =>
-  page.getByRole("navigation", { name: "Back" }).getByRole("button").first();
+const backLink = (page: Page) => page.getByRole("navigation", { name: "Back" }).getByRole("button").first();
 
 async function openApp(page: Page): Promise<void> {
   await page.goto("/?view=app");
@@ -71,14 +67,10 @@ async function dirtyIn(page: Page, title: string, id: string): Promise<void> {
   // Wait until the text counts as unsaved, as a person sees it («Cancel and
   // close» shows only then): Back pressed in the same instant as the last
   // key would race the change being reported.
-  await expect(
-    card(page, id).getByRole("button", { name: "Cancel and close" }),
-  ).toBeVisible();
+  await expect(card(page, id).getByRole("button", { name: "Cancel and close" })).toBeVisible();
 }
 
-test("search → hit → note → Back: text and list are back; Forward opens the note again", async ({
-  page,
-}) => {
+test("search → hit → note → Back: text and list are back; Forward opens the note again", async ({ page }) => {
   await search(page, "pauschale");
   await row(page, "Kilometerpauschale").click();
   await expect(page).toHaveURL(/#\/note\/sec-a00002$/);
@@ -98,9 +90,7 @@ test("search → hit → note → Back: text and list are back; Forward opens th
   await expect(page.locator(".nsec.focus")).toHaveCount(0);
 });
 
-test("Back from the results leads to the start page, not through each keystroke", async ({
-  page,
-}) => {
+test("Back from the results leads to the start page, not through each keystroke", async ({ page }) => {
   await openApp(page);
   await page.getByRole("button", { name: "All notes" }).click();
   const before = await historyLength(page);
@@ -115,9 +105,7 @@ test("Back from the results leads to the start page, not through each keystroke"
   await expect(page.locator(".home")).toBeVisible();
 });
 
-test("another context on the results page is a step Back returns from", async ({
-  page,
-}) => {
+test("another context on the results page is a step Back returns from", async ({ page }) => {
   await search(page, "");
   await page.locator(".viewbtn").click();
   await page.getByRole("menuitemradio", { name: /To review/ }).click();
@@ -132,13 +120,9 @@ test("taking another section of the note adds no step", async ({ page }) => {
   await row(page, "Kilometerpauschale").click();
   await expect(page).toHaveURL(/#\/note\/sec-a00002$/);
   const before = await historyLength(page);
-  await card(page, "sec-a00003")
-    .getByRole("heading", { name: "Bahnfahrten" })
-    .click();
+  await card(page, "sec-a00003").getByRole("heading", { name: "Bahnfahrten" }).click();
   await expect(page).toHaveURL(/#\/note\/sec-a00003$/);
-  await card(page, "sec-a00002")
-    .getByRole("heading", { name: "Kilometerpauschale" })
-    .click();
+  await card(page, "sec-a00002").getByRole("heading", { name: "Kilometerpauschale" }).click();
   await expect(page).toHaveURL(/#\/note\/sec-a00002$/);
   expect(await historyLength(page)).toBe(before);
   // Back goes to the list, not through the sections.
@@ -146,18 +130,12 @@ test("taking another section of the note adds no step", async ({ page }) => {
   await expect(page).toHaveURL(/#\/list\/all$/);
 });
 
-test("a relation into another note → Back → the previous note, at the previous section", async ({
-  page,
-}) => {
+test("a relation into another note → Back → the previous note, at the previous section", async ({ page }) => {
   await search(page, "");
   await row(page, "Kilometerpauschale").click();
   await take(page, "sec-a00002");
-  await card(page, "sec-a00002")
-    .getByRole("button", { name: "Related" })
-    .click();
-  await card(page, "sec-a00002")
-    .locator(".relrow", { hasText: "Finanzamt" })
-    .click();
+  await card(page, "sec-a00002").getByRole("button", { name: "Related" }).click();
+  await card(page, "sec-a00002").locator(".relrow", { hasText: "Finanzamt" }).click();
   await expect(page).toHaveURL(/#\/note\/sec-b00001$/);
   await expect(page.locator(".notehead h1")).toHaveText("Finanzamt");
 
@@ -170,17 +148,13 @@ test("a relation into another note → Back → the previous note, at the previo
   await expect(page.locator(".nsec.focus")).toHaveCount(0);
 });
 
-test("an edge: its note is shown, and a new one is set by type, title and note", async ({
-  page,
-}) => {
+test("an edge: its note is shown, and a new one is set by type, title and note", async ({ page }) => {
   await search(page, "");
   await row(page, "Kilometerpauschale").click();
   await take(page, "sec-a00002");
   const c = card(page, "sec-a00002");
   await c.getByRole("button", { name: "Related" }).click();
-  await expect(
-    c.getByText("Die Pauschale meldet die Buchhaltung dem Finanzamt."),
-  ).toBeVisible();
+  await expect(c.getByText("Die Pauschale meldet die Buchhaltung dem Finanzamt.")).toBeVisible();
 
   await c.getByRole("button", { name: "+ Add relation" }).click();
   // A modal window.
@@ -207,9 +181,7 @@ test("a contradiction is resolved from the related block", async ({ page }) => {
   // A modal window.
   const w = page.getByRole("dialog", { name: "Resolve the contradiction" });
   await expect(w.getByText(/Only the content can decide/)).toBeVisible();
-  await w
-    .getByLabel(/«Bahnfahrten» is an exception to «Kilometerpauschale»/)
-    .check();
+  await w.getByLabel(/«Bahnfahrten» is an exception to «Kilometerpauschale»/).check();
   await w.getByPlaceholder(/management decision/).fill("Entscheid Buchhaltung");
   await w.getByRole("button", { name: "Resolve", exact: true }).click();
   await expect(w).toHaveCount(0);
@@ -231,15 +203,11 @@ test("no search text in the address, at any step", async ({ page }) => {
   expect(page.url()).not.toContain("spesen");
 });
 
-test("a reload restores the results page: context, text and scroll position", async ({
-  page,
-}) => {
+test("a reload restores the results page: context, text and scroll position", async ({ page }) => {
   await search(page, "");
   const rows = page.locator(".workbody .rlist .rows");
   await rows.evaluate((el) => (el.scrollTop = 600));
-  await expect
-    .poll(() => rows.evaluate((el) => el.scrollTop))
-    .toBeGreaterThan(500);
+  await expect.poll(() => rows.evaluate((el) => el.scrollTop)).toBeGreaterThan(500);
   await searchBox(page).fill("notiz");
   await rows.evaluate((el) => (el.scrollTop = 300));
   // The scroll position is saved on the next frame.
@@ -251,18 +219,13 @@ test("a reload restores the results page: context, text and scroll position", as
   await expect.poll(() => rows.evaluate((el) => el.scrollTop)).toBe(300);
   // In the session store of the tab, not in a lasting one.
   const stores = await page.evaluate(() => ({
-    session: Object.keys(sessionStorage).filter((k) =>
-      k.startsWith("taflux.nav."),
-    ).length,
-    local: Object.keys(localStorage).filter((k) => k.startsWith("taflux.nav."))
-      .length,
+    session: Object.keys(sessionStorage).filter((k) => k.startsWith("taflux.nav.")).length,
+    local: Object.keys(localStorage).filter((k) => k.startsWith("taflux.nav.")).length,
   }));
   expect(stores).toEqual({ session: 1, local: 0 });
 });
 
-test("a reload restores the note page, and Back still leads to the results", async ({
-  page,
-}) => {
+test("a reload restores the note page, and Back still leads to the results", async ({ page }) => {
   await search(page, "pauschale");
   await row(page, "Kilometerpauschale").click();
   await expect(page).toHaveURL(/#\/note\/sec-a00002$/);
@@ -272,17 +235,13 @@ test("a reload restores the note page, and Back still leads to the results", asy
   await expect(page.locator(".nsec.focus")).toHaveCount(0);
   // The search survives the reload. The note page has no search field
   // (§4.6); the link back names the search.
-  await expect(backLink(page)).toHaveText(
-    "← Results for “pauschale” (2 matches)",
-  );
+  await expect(backLink(page)).toHaveText("← Results for “pauschale” (2 matches)");
   await page.goBack();
   await expect(page).toHaveURL(/#\/list\/all$/);
   await expect(searchBox(page)).toHaveValue("pauschale");
 });
 
-test("a deep link in a new tab opens the note; an unknown id says so, calmly", async ({
-  context,
-}) => {
+test("a deep link in a new tab opens the note; an unknown id says so, calmly", async ({ context }) => {
   const tab = await context.newPage();
   await tab.goto("/?view=app#/note/sec-b00002");
   // For reading.
@@ -292,13 +251,8 @@ test("a deep link in a new tab opens the note; an unknown id says so, calmly", a
 
   const other = await context.newPage();
   await other.goto("/?view=app#/note/sec-ffffff");
-  await expect(other.getByTestId("unknown-section")).toContainText(
-    "This section does not exist",
-  );
-  await other
-    .getByTestId("unknown-section")
-    .getByRole("button", { name: "Search", exact: true })
-    .click();
+  await expect(other.getByTestId("unknown-section")).toContainText("This section does not exist");
+  await other.getByTestId("unknown-section").getByRole("button", { name: "Search", exact: true }).click();
   await expect(other).toHaveURL(/#\/list\/all$/);
   // Replaced, not pushed: Back does not lead to the dead address again.
   await other.goBack();
@@ -313,9 +267,7 @@ test("a malformed address opens the start page", async ({ page }) => {
 
 // ---- §3.2: the Back button with unsaved text ---------------------------------
 
-test("Back with unsaved text: the question comes, the address stays", async ({
-  page,
-}) => {
+test("Back with unsaved text: the question comes, the address stays", async ({ page }) => {
   await search(page, "");
   await dirtyIn(page, "Kilometerpauschale", "sec-a00002");
   await page.goBack();
@@ -324,15 +276,11 @@ test("Back with unsaved text: the question comes, the address stays", async ({
   await expect(editor(page)).toContainText("Entwurf.");
 });
 
-test("«Keep editing» stays, with the text and the address", async ({
-  page,
-}) => {
+test("«Keep editing» stays, with the text and the address", async ({ page }) => {
   await search(page, "");
   await dirtyIn(page, "Kilometerpauschale", "sec-a00002");
   await page.goBack();
-  await leaveQuestion(page, "Kilometerpauschale")
-    .getByRole("button", { name: "Keep editing" })
-    .click();
+  await leaveQuestion(page, "Kilometerpauschale").getByRole("button", { name: "Keep editing" }).click();
   await expect(leaveQuestion(page, "Kilometerpauschale")).toHaveCount(0);
   await expect(page).toHaveURL(/#\/note\/sec-a00002$/);
   await expect(editor(page)).toContainText("Entwurf.");
@@ -341,21 +289,15 @@ test("«Keep editing» stays, with the text and the address", async ({
   await expect(leaveQuestion(page, "Kilometerpauschale")).toBeVisible();
 });
 
-test("«Discard» goes exactly one step back, and asks no second time", async ({
-  page,
-}) => {
+test("«Discard» goes exactly one step back, and asks no second time", async ({ page }) => {
   await search(page, "");
   await dirtyIn(page, "Kilometerpauschale", "sec-a00002");
   await page.goBack();
-  await leaveQuestion(page, "Kilometerpauschale")
-    .getByRole("button", { name: "Discard" })
-    .click();
+  await leaveQuestion(page, "Kilometerpauschale").getByRole("button", { name: "Discard" }).click();
   await expect(page).toHaveURL(/#\/list\/all$/);
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
   await expect(page.locator(".home")).toHaveCount(0);
-  const writes = await page.evaluate(
-    () => window.__calls.filter((c) => c.name === "write_section").length,
-  );
+  const writes = await page.evaluate(() => window.__calls.filter((c) => c.name === "write_section").length);
   expect(writes).toBe(0);
 });
 
@@ -363,28 +305,18 @@ test("«Save» stores the text, then takes the step", async ({ page }) => {
   await search(page, "");
   await dirtyIn(page, "Kilometerpauschale", "sec-a00002");
   await page.goBack();
-  await leaveQuestion(page, "Kilometerpauschale")
-    .getByRole("button", { name: "Save" })
-    .click();
+  await leaveQuestion(page, "Kilometerpauschale").getByRole("button", { name: "Save" }).click();
   await expect(page).toHaveURL(/#\/list\/all$/);
-  const body = await page.evaluate(
-    () => window.__calls.find((c) => c.name === "write_section")?.args["body"],
-  );
+  const body = await page.evaluate(() => window.__calls.find((c) => c.name === "write_section")?.args.body);
   expect(String(body)).toContain("Entwurf.");
 });
 
-test("Forward with unsaved text asks too; «Discard» lands on the page ahead", async ({
-  page,
-}) => {
+test("Forward with unsaved text asks too; «Discard» lands on the page ahead", async ({ page }) => {
   await search(page, "");
   await row(page, "Kilometerpauschale").click();
   await take(page, "sec-a00002");
-  await card(page, "sec-a00002")
-    .getByRole("button", { name: "Related" })
-    .click();
-  await card(page, "sec-a00002")
-    .locator(".relrow", { hasText: "Finanzamt" })
-    .click();
+  await card(page, "sec-a00002").getByRole("button", { name: "Related" }).click();
+  await card(page, "sec-a00002").locator(".relrow", { hasText: "Finanzamt" }).click();
   await expect(page).toHaveURL(/#\/note\/sec-b00001$/);
   await page.goBack();
   await expect(page).toHaveURL(/#\/note\/sec-a00002$/);
@@ -392,16 +324,12 @@ test("Forward with unsaved text asks too; «Discard» lands on the page ahead", 
   await card(page, "sec-a00002").locator(".ProseMirror").click();
   await page.keyboard.press("Control+End");
   await page.keyboard.type(" Entwurf.");
-  await expect(
-    card(page, "sec-a00002").getByRole("button", { name: "Cancel and close" }),
-  ).toBeVisible();
+  await expect(card(page, "sec-a00002").getByRole("button", { name: "Cancel and close" })).toBeVisible();
 
   await page.goForward();
   await expect(leaveQuestion(page, "Kilometerpauschale")).toBeVisible();
   await expect(page).toHaveURL(/#\/note\/sec-a00002$/);
-  await leaveQuestion(page, "Kilometerpauschale")
-    .getByRole("button", { name: "Discard" })
-    .click();
+  await leaveQuestion(page, "Kilometerpauschale").getByRole("button", { name: "Discard" }).click();
   await expect(page).toHaveURL(/#\/note\/sec-b00001$/);
   await expect(page.locator(".notehead h1")).toHaveText("Finanzamt");
 });
@@ -420,9 +348,7 @@ test("the tab's own question still guards a reload", async ({ page }) => {
 
 // ---- review on today's layout: confirm → next replaces --------------------------
 
-test("review: «Confirm and continue» goes to the next entry in another note; Back → the list", async ({
-  page,
-}) => {
+test("review: «Confirm and continue» goes to the next entry in another note; Back → the list", async ({ page }) => {
   await openApp(page);
   await page
     .getByRole("button", { name: /^To review/ })
@@ -445,21 +371,15 @@ test("review: «Confirm and continue» goes to the next entry in another note; B
 
 // ---- step 2: the results page ---------------------------------------------------
 
-test("the results page is the list alone, over the whole width", async ({
-  page,
-}) => {
+test("the results page is the list alone, over the whole width", async ({ page }) => {
   await search(page, "");
   await expect(page.locator(".workbody.results .rlist")).toBeVisible();
   await expect(page.locator(".workbody .detail")).toHaveCount(0);
-  const width = await page
-    .locator(".workbody.results .rlist")
-    .evaluate((el) => el.clientWidth);
+  const width = await page.locator(".workbody.results .rlist").evaluate((el) => el.clientWidth);
   expect(width).toBeGreaterThan(page.viewportSize()!.width * 0.9);
 });
 
-test("a hit far down → note → Back: the list is back at the same scroll position", async ({
-  page,
-}) => {
+test("a hit far down → note → Back: the list is back at the same scroll position", async ({ page }) => {
   await search(page, "");
   const rows = page.locator(".workbody .rlist .rows");
   await row(page, "Notiz 30").scrollIntoViewIfNeeded();
@@ -474,9 +394,7 @@ test("a hit far down → note → Back: the list is back at the same scroll posi
   await expect(row(page, "Notiz 30")).toBeInViewport();
 });
 
-test("the note title in the list opens the note at its first hit", async ({
-  page,
-}) => {
+test("the note title in the list opens the note at its first hit", async ({ page }) => {
   await search(page, "pauschale");
   await page.locator(".grp", { hasText: "Spesenreglement" }).click();
   await expect(page).toHaveURL(/#\/note\/sec-a00002$/);
@@ -489,48 +407,34 @@ test("the window title names the view, not the search", async ({ page }) => {
 
 // ---- step 3: the note page -------------------------------------------------------
 
-test("the note page is the note alone; the link back names the search", async ({
-  page,
-}) => {
+test("the note page is the note alone; the link back names the search", async ({ page }) => {
   await search(page, "pauschale");
   await row(page, "Kilometerpauschale").click();
   await expect(page.locator(".workbody.page .detail")).toBeVisible();
   await expect(page.locator(".rlist")).toHaveCount(0);
   await expect(searchBox(page)).toHaveCount(0);
-  await expect(backLink(page)).toHaveText(
-    "← Results for “pauschale” (2 matches)",
-  );
+  await expect(backLink(page)).toHaveText("← Results for “pauschale” (2 matches)");
   // §7: the note's heading has the focus, and the title does not name it.
   await expect(page.locator(".notehead h1")).toBeFocused();
   await expect(page).toHaveTitle("Note — taflux");
 });
 
-test("the link back is the Back button: same step, same leave question", async ({
-  page,
-}) => {
+test("the link back is the Back button: same step, same leave question", async ({ page }) => {
   await search(page, "");
   await dirtyIn(page, "Kilometerpauschale", "sec-a00002");
   await backLink(page).click();
   await expect(leaveQuestion(page, "Kilometerpauschale")).toBeVisible();
   await expect(page).toHaveURL(/#\/note\/sec-a00002$/);
-  await leaveQuestion(page, "Kilometerpauschale")
-    .getByRole("button", { name: "Discard" })
-    .click();
+  await leaveQuestion(page, "Kilometerpauschale").getByRole("button", { name: "Discard" }).click();
   await expect(page).toHaveURL(/#\/list\/all$/);
 });
 
-test("after a relation, the link back names the previous note", async ({
-  page,
-}) => {
+test("after a relation, the link back names the previous note", async ({ page }) => {
   await search(page, "");
   await row(page, "Kilometerpauschale").click();
   await take(page, "sec-a00002");
-  await card(page, "sec-a00002")
-    .getByRole("button", { name: "Related" })
-    .click();
-  await card(page, "sec-a00002")
-    .locator(".relrow", { hasText: "Finanzamt" })
-    .click();
+  await card(page, "sec-a00002").getByRole("button", { name: "Related" }).click();
+  await card(page, "sec-a00002").locator(".relrow", { hasText: "Finanzamt" }).click();
   await expect(page).toHaveURL(/#\/note\/sec-b00001$/);
   await expect(backLink(page)).toHaveText("← Previous note “Spesenreglement”");
   await backLink(page).click();
@@ -540,9 +444,7 @@ test("after a relation, the link back names the previous note", async ({
 
 // ---- before step 4: Escape, ⌘K, arrow keys ---------------------------------------
 
-test("Escape leaves the text: the focus is out of the editor, the text stays", async ({
-  page,
-}) => {
+test("Escape leaves the text: the focus is out of the editor, the text stays", async ({ page }) => {
   await search(page, "");
   await dirtyIn(page, "Kilometerpauschale", "sec-a00002");
   await expect(editor(page)).toBeFocused();
@@ -555,9 +457,7 @@ test("Escape leaves the text: the focus is out of the editor, the text stays", a
   await expect(leaveQuestion(page, "Kilometerpauschale")).toBeVisible();
 });
 
-test("⌘K in the editor of a note: to the search, open, with the text", async ({
-  page,
-}) => {
+test("⌘K in the editor of a note: to the search, open, with the text", async ({ page }) => {
   await search(page, "pauschale");
   await row(page, "Kilometerpauschale").click();
   await take(page, "sec-a00002");
@@ -568,9 +468,7 @@ test("⌘K in the editor of a note: to the search, open, with the text", async (
   await expect(searchBox(page)).toHaveValue("pauschale");
 });
 
-test("the arrow keys reach the panel's preview with an empty field", async ({
-  page,
-}) => {
+test("the arrow keys reach the panel's preview with an empty field", async ({ page }) => {
   // The first ↓ reaches the preview (no recent searches here). For a while
   // (idea A) four views came first; they moved to command mode («/»).
   await search(page, "");
@@ -584,9 +482,7 @@ test("the arrow keys reach the panel's preview with an empty field", async ({
 
 // ---- step 4: the match bar --------------------------------------------------------
 
-test("the match bar: ↓ scrolls to the next hit and marks it, without taking it", async ({
-  page,
-}) => {
+test("the match bar: ↓ scrolls to the next hit and marks it, without taking it", async ({ page }) => {
   await search(page, "pauschale");
   await row(page, "Kilometerpauschale").click();
   const bar = page.getByRole("region", { name: "Matches in this note" });
@@ -602,9 +498,7 @@ test("the match bar: ↓ scrolls to the next hit and marks it, without taking it
   expect(await historyLength(page)).toBe(before);
 });
 
-test("a search with one hit, sent: the list shows it; the panel opens it", async ({
-  page,
-}) => {
+test("a search with one hit, sent: the list shows it; the panel opens it", async ({ page }) => {
   // Enter always searches (ADR 0041); a hit opens by
   // choosing it in the search panel.
   await openApp(page);
@@ -623,9 +517,7 @@ test("a search with one hit, sent: the list shows it; the panel opens it", async
   await expect(row(page, "Finanzamt")).toBeVisible();
 });
 
-test("typing leaves the list as it was, blurred; Enter shows a spinner, then the list", async ({
-  page,
-}) => {
+test("typing leaves the list as it was, blurred; Enter shows a spinner, then the list", async ({ page }) => {
   await page.goto("/?view=app&meaningDelay=800");
   await page.getByRole("button", { name: "All notes" }).click();
   await searchBox(page).fill("pauschale");
@@ -646,9 +538,7 @@ test("typing leaves the list as it was, blurred; Enter shows a spinner, then the
 
 // ---- idea A and §10.1 --------------------------------------------------------------
 
-test("⌘K, «/rev», Enter: from a note to «To review» without the mouse", async ({
-  page,
-}) => {
+test("⌘K, «/rev», Enter: from a note to «To review» without the mouse", async ({ page }) => {
   await search(page, "pauschale");
   await row(page, "Kilometerpauschale").click();
   await expect(page).toHaveURL(/#\/note\/sec-a00002$/);
@@ -663,9 +553,7 @@ test("⌘K, «/rev», Enter: from a note to «To review» without the mouse", as
   await expect(searchBox(page)).toHaveValue("");
 });
 
-test("Alt+↓ moves the match bar on the page, not in the editor", async ({
-  page,
-}) => {
+test("Alt+↓ moves the match bar on the page, not in the editor", async ({ page }) => {
   await search(page, "pauschale");
   await row(page, "Kilometerpauschale").click();
   const bar = page.getByRole("region", { name: "Matches in this note" });
@@ -690,10 +578,7 @@ test("hover, then ↓: one row is lit, not two", async ({ page }) => {
   await page.keyboard.press("ArrowDown");
   // Counted by what is drawn: rows whose background is the highlight colour.
   const lit = await rows.evaluateAll(
-    (els) =>
-      els.filter(
-        (e) => getComputedStyle(e).backgroundColor === "rgb(242, 238, 226)",
-      ).length,
+    (els) => els.filter((e) => getComputedStyle(e).backgroundColor === "rgb(242, 238, 226)").length,
   );
   expect(lit).toBe(1);
 });
@@ -705,12 +590,9 @@ test("hover, then ↓: one row is lit, not two", async ({ page }) => {
 // by Enter — «/rev» + Enter would start the review run.
 
 const panelRows = (page: Page) => page.locator('[role="listbox"] [role="option"]');
-const chosen = (page: Page) =>
-  page.locator('[role="listbox"] [role="option"][aria-selected="true"]');
+const chosen = (page: Page) => page.locator('[role="listbox"] [role="option"][aria-selected="true"]');
 
-test("a resting mouse chooses nothing: a row that appears under it is not Enter's", async ({
-  page,
-}) => {
+test("a resting mouse chooses nothing: a row that appears under it is not Enter's", async ({ page }) => {
   await search(page, "pauschale");
   await row(page, "Kilometerpauschale").click();
   await page.keyboard.press("ControlOrMeta+k");
@@ -746,9 +628,7 @@ test("a resting mouse chooses nothing: a row that appears under it is not Enter'
   await expect(page).toHaveURL(/#\/list\/review$/);
 });
 
-test("a real mouse move takes the ↓ choice away; Enter then starts the search", async ({
-  page,
-}) => {
+test("a real mouse move takes the ↓ choice away; Enter then starts the search", async ({ page }) => {
   await search(page, "");
   await searchBox(page).click();
   await page.keyboard.press("ArrowDown");
@@ -762,9 +642,7 @@ test("a real mouse move takes the ↓ choice away; Enter then starts the search"
   await expect(panelRows(page)).toHaveCount(0);
 });
 
-test("command mode: Enter's row is marked; after a real mouse move Enter runs nothing", async ({
-  page,
-}) => {
+test("command mode: Enter's row is marked; after a real mouse move Enter runs nothing", async ({ page }) => {
   await search(page, "pauschale");
   await row(page, "Kilometerpauschale").click();
   await page.keyboard.press("ControlOrMeta+k");
@@ -796,9 +674,7 @@ test("command mode: Enter's row is marked; after a real mouse move Enter runs no
 
 // ---- step 5: the review run ---------------------------------------------------------
 
-test("review run: → moves on without confirming; confirming the last ends at the list", async ({
-  page,
-}) => {
+test("review run: → moves on without confirming; confirming the last ends at the list", async ({ page }) => {
   await openApp(page);
   await page
     .getByRole("button", { name: /^To review/ })
@@ -808,9 +684,7 @@ test("review run: → moves on without confirming; confirming the last ends at t
   await row(page, "Fristen").click();
   const bar = page.getByRole("region", { name: "Review run" });
   await expect(bar).toContainText("Review 1 of 2");
-  await bar
-    .getByRole("button", { name: "Next entry, without confirming" })
-    .click();
+  await bar.getByRole("button", { name: "Next entry, without confirming" }).click();
   await expect(page).toHaveURL(/#\/note\/sec-a00002$/);
   await expect(bar).toContainText("Review 2 of 2");
   await page.getByRole("button", { name: "Confirm and continue" }).click();
@@ -818,9 +692,33 @@ test("review run: → moves on without confirming; confirming the last ends at t
   await expect(page.getByTestId("run-end")).toHaveText("1 reviewed, 1 skipped");
 });
 
-test("the search field does not move while one types", async ({
-  page,
-}) => {
+test("review run: the pen of another entry puts the cursor into its text, not on its heading", async ({ page }) => {
+  // In a run, taking another section with its pen makes it the run's entry
+  // too. The entry's heading takes the focus at each step (NotePanel,
+  // `revealBlock`); the pen asks for the cursor in the text. The pen wins:
+  // the person wants to write. Both halves: the cursor is in the text, and
+  // it stays there once the page has settled (the reveal comes in a timer).
+  await page.goto("/?view=app&wait=many");
+  await page
+    .getByRole("button", { name: /^To review/ })
+    .first()
+    .click();
+  await searchBox(page).press("Enter");
+  await row(page, "Pflichten").click();
+  const run = page.getByRole("region", { name: "Review run" });
+  await expect(run).toContainText(/Review \d+ of \d+/);
+  for (const id of ["sec-e00002", "sec-e00001", "sec-e00003"]) {
+    await card(page, id).getByRole("button", { name: "Take this section into work" }).click();
+    await expect(page).toHaveURL(new RegExp(`#/note/${id}$`));
+    const text = card(page, id).locator(".ProseMirror");
+    await expect(text).toBeFocused();
+    await settledArea(page);
+    await expect(text).toBeFocused();
+    await expect(card(page, id).locator(".shead h2")).not.toBeFocused();
+  }
+});
+
+test("the search field does not move while one types", async ({ page }) => {
   // Measured on the visible frame: the input inside it narrows by the «×»
   // that appears with text, which is not a jump.
   await search(page, "");
@@ -836,9 +734,7 @@ test("the search field does not move while one types", async ({
 
 // ---- step 6: the table of contents ------------------------------------------------
 
-test("contents: Alt+I opens it, unsaved text is marked •, a click scrolls and closes", async ({
-  page,
-}) => {
+test("contents: Alt+I opens it, unsaved text is marked •, a click scrolls and closes", async ({ page }) => {
   await search(page, "");
   await dirtyIn(page, "Kilometerpauschale", "sec-a00002");
   // In the text Alt+I is the editor's; Escape leaves the text first.
@@ -860,24 +756,15 @@ test("contents: Alt+I opens it, unsaved text is marked •, a click scrolls and 
 
 // The button sits at the right end of the head's row, where the run's
 // buttons are: beside the path the user did not find it on a small screen.
-test("outline: the button sits at the right end of the head, and covers nothing", async ({
-  page,
-}) => {
+test("outline: the button sits at the right end of the head, and covers nothing", async ({ page }) => {
   await search(page, "");
   await row(page, "Kilometerpauschale").click();
   await settledArea(page);
-  const button = page
-    .locator(".notehead .nb-toc")
-    .getByRole("button", { name: /^Outline/ });
+  const button = page.locator(".notehead .nb-toc").getByRole("button", { name: /^Outline/ });
   await expect(button).toBeVisible();
-  await expect(
-    page.locator(".note-file").getByRole("button", { name: /^Outline/ }),
-  ).toHaveCount(0);
+  await expect(page.locator(".note-file").getByRole("button", { name: /^Outline/ })).toHaveCount(0);
   const own = await button.boundingBox();
-  const move = await page
-    .locator(".note-file")
-    .getByRole("button", { name: /^Move/ })
-    .boundingBox();
+  const move = await page.locator(".note-file").getByRole("button", { name: /^Move/ }).boundingBox();
   expect(own!.x).toBeGreaterThan(move!.x + move!.width);
   // The review reminder bottom right and the button do not overlap.
   const reminder = await page.locator(".recall").boundingBox();
@@ -893,9 +780,7 @@ test("outline: the button sits at the right end of the head, and covers nothing"
 
 // ---- step 7: clean-up ---------------------------------------------------------------
 
-test("on a narrow screen the results list fills the page", async ({
-  page,
-}) => {
+test("on a narrow screen the results list fills the page", async ({ page }) => {
   // A rule from the old layout (list above the note on small screens) capped
   // the list at 40% of the height; with the results page alone it left most
   // of a phone screen empty.
@@ -906,9 +791,7 @@ test("on a narrow screen the results list fills the page", async ({
   expect(list!.height).toBeGreaterThan(body!.height * 0.9);
 });
 
-test("contents: Escape closes it, nothing taken into work (§8)", async ({
-  page,
-}) => {
+test("contents: Escape closes it, nothing taken into work (§8)", async ({ page }) => {
   await search(page, "");
   await row(page, "Kilometerpauschale").click();
   await page
@@ -924,18 +807,14 @@ test("contents: Escape closes it, nothing taken into work (§8)", async ({
   await expect(page).toHaveURL(/#\/note\/sec-a00002$/);
 });
 
-test("⌘K with unsaved text: the leave question first, the text stays on «Keep editing»", async ({
-  page,
-}) => {
+test("⌘K with unsaved text: the leave question first, the text stays on «Keep editing»", async ({ page }) => {
   // An App way out that is not the history (`guard` around the ⌘K step).
   await search(page, "");
   await dirtyIn(page, "Kilometerpauschale", "sec-a00002");
   await page.keyboard.press("Escape");
   await page.keyboard.press("ControlOrMeta+k");
   await expect(leaveQuestion(page, "Kilometerpauschale")).toBeVisible();
-  await leaveQuestion(page, "Kilometerpauschale")
-    .getByRole("button", { name: "Keep editing" })
-    .click();
+  await leaveQuestion(page, "Kilometerpauschale").getByRole("button", { name: "Keep editing" }).click();
   await expect(page).toHaveURL(/#\/note\/sec-a00002$/);
   await expect(editor(page)).toContainText("Entwurf.");
 });
@@ -974,15 +853,11 @@ async function shown(page: Page): Promise<{ bar: number; top: number }> {
 // depend on how one got there. Asserted the other way round.
 // B2: no app bar above a note; its buttons stand at the end
 // of the head's one row, and the head stays.
-test("E: on a note page the head stays while scrolling: one row, the app's buttons at its end", async ({
-  page,
-}) => {
+test("E: on a note page the head stays while scrolling: one row, the app's buttons at its end", async ({ page }) => {
   await page.goto(`/?view=app${LONG}`);
   await expect(page.locator(".notehead h1")).toBeAttached();
   await expect(page.locator(".notehead .qbar")).toHaveCount(0);
-  await expect(
-    page.locator(".notehead .nb-act").getByRole("button", { name: "Settings" }),
-  ).toBeVisible();
+  await expect(page.locator(".notehead .nb-act").getByRole("button", { name: "Settings" })).toBeVisible();
   const before = await shown(page);
   expect(before.bar).toBeGreaterThan(40);
   await scroller(page).hover();
@@ -990,18 +865,14 @@ test("E: on a note page the head stays while scrolling: one row, the app's butto
   await expect.poll(async () => (await shown(page)).top).toBeGreaterThan(300);
   expect((await shown(page)).bar).toBe(before.bar);
   // The head's height reaches CSS: a jump lands just below it.
-  const headH = await scroller(page).evaluate((el) =>
-    parseFloat(getComputedStyle(el).getPropertyValue("--head-h")),
-  );
+  const headH = await scroller(page).evaluate((el) => parseFloat(getComputedStyle(el).getPropertyValue("--head-h")));
   const head = await page.locator(".notehead").boundingBox();
   expect(Math.abs(headH - head!.height)).toBeLessThan(2);
 });
 
 // The note's title stands small after the path, in the file line that
 // stays with the group, and wraps rather than being cut.
-test("E: the file's title stands small below the path, in the row of the link back", async ({
-  page,
-}) => {
+test("E: the file's title stands small below the path, in the row of the link back", async ({ page }) => {
   await search(page, "");
   await row(page, "Kilometerpauschale").click();
   // In the file's lines, the only heading of the head.
@@ -1020,9 +891,7 @@ test("E: the file's title stands small below the path, in the row of the link ba
   expect(back!.y).toBeLessThan(box!.y + box!.height);
   expect(back!.y + back!.height).toBeGreaterThan(path!.y);
   // Small: below every section heading.
-  const size = await title.evaluate((el) =>
-    parseFloat(getComputedStyle(el).fontSize),
-  );
+  const size = await title.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
   expect(size).toBeLessThan(16.5);
 });
 
@@ -1042,9 +911,7 @@ test("E: a long title wraps on a narrow screen, whole; opened from the start, no
   await expect(page.locator(".notehead .nb-home .brand")).toBeVisible();
 });
 
-test("E: the way back is a sign on a narrow screen, its full name for screen readers", async ({
-  page,
-}) => {
+test("E: the way back is a sign on a narrow screen, its full name for screen readers", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   await search(page, "");
   await row(page, "Kilometerpauschale").click();
@@ -1054,9 +921,7 @@ test("E: the way back is a sign on a narrow screen, its full name for screen rea
   expect(box!.width).toBeLessThan(44);
 });
 
-test("E: the results page keeps its app bar above, outside any note", async ({
-  page,
-}) => {
+test("E: the results page keeps its app bar above, outside any note", async ({ page }) => {
   await search(page, "");
   await expect(page.locator(".app > .qbar")).toHaveCount(1);
   await expect(page.locator(".notehead")).toHaveCount(0);
@@ -1068,19 +933,14 @@ test("E: a jump leaves the app bar where it is", async ({ page }) => {
   await settledArea(page);
   const before = (await shown(page)).bar;
   await page.getByRole("button", { name: /^Outline/ }).click();
-  await page
-    .getByRole("group", { name: "Outline of this note" })
-    .locator(".tocrow", { hasText: "Pflicht 6" })
-    .click();
+  await page.getByRole("group", { name: "Outline of this note" }).locator(".tocrow", { hasText: "Pflicht 6" }).click();
   await settledArea(page);
   expect((await shown(page)).top).toBeGreaterThan(200);
   expect((await shown(page)).bar).toBe(before);
   await expect(card(page, "sec-e00007")).toBeInViewport();
 });
 
-test("E: the navigation buttons stay at the same height, jump after jump", async ({
-  page,
-}) => {
+test("E: the navigation buttons stay at the same height, jump after jump", async ({ page }) => {
   // Match bar: open a note with two hits, then ↓ ↑ ↓.
   await search(page, "pauschale");
   await row(page, "Kilometerpauschale").click();
@@ -1089,8 +949,7 @@ test("E: the navigation buttons stay at the same height, jump after jump", async
   await settledArea(page);
   const next = bar.getByRole("button", { name: "Next match" });
   const prev = bar.getByRole("button", { name: "Previous match" });
-  const at = async (): Promise<number> =>
-    Math.round((await next.boundingBox())!.y);
+  const at = async (): Promise<number> => Math.round((await next.boundingBox())!.y);
   const first = await at();
   for (const button of [next, prev, next]) {
     await button.click();
@@ -1101,9 +960,7 @@ test("E: the navigation buttons stay at the same height, jump after jump", async
   }
 });
 
-test("E: in a review run ‹ › keep the buttons at the same height", async ({
-  page,
-}) => {
+test("E: in a review run ‹ › keep the buttons at the same height", async ({ page }) => {
   await openApp(page);
   await page
     .getByRole("button", { name: /^To review/ })
@@ -1130,9 +987,7 @@ test("E: in a review run ‹ › keep the buttons at the same height", async ({
 
 // ---- reading, levels, outline ------------------------------------
 
-test("reading: a note opens with nothing in work; the pen takes a section, «Close» gives it back", async ({
-  page,
-}) => {
+test("reading: a note opens with nothing in work; the pen takes a section, «Close» gives it back", async ({ page }) => {
   await search(page, "");
   await row(page, "Kilometerpauschale").click();
   await expect(card(page, "sec-a00002")).toBeVisible();
@@ -1142,9 +997,9 @@ test("reading: a note opens with nothing in work; the pen takes a section, «Clo
   await take(page, "sec-a00004");
   const c = card(page, "sec-a00004");
   // Where it sits, above its heading: note › parent ›
-  await expect(c.getByLabel("Place in the note")).toHaveText(
-    "Spesenreglement › Bahnfahrten ›",
-  );
+  // Shown without its name; a screen reader reads the name first.
+  await expect(c.locator(".crumbs .crumbs-path")).toHaveText("Spesenreglement › Bahnfahrten ›");
+  await expect(c.locator(".crumbs .sr-only")).toHaveText("Place in the note");
   await c.getByRole("button", { name: "Close" }).click();
   await expect(page.locator(".nsec.focus")).toHaveCount(0);
   // Taking a section adds no step for Back, and nor does giving it back.
@@ -1152,9 +1007,7 @@ test("reading: a note opens with nothing in work; the pen takes a section, «Clo
   await expect(page).toHaveURL(/#\/list\/all$/);
 });
 
-test("reading: Escape leaves the text first, a second Escape gives the section back", async ({
-  page,
-}) => {
+test("reading: Escape leaves the text first, a second Escape gives the section back", async ({ page }) => {
   await search(page, "");
   await row(page, "Kilometerpauschale").click();
   await take(page, "sec-a00003");
@@ -1171,14 +1024,10 @@ test("reading: with unsaved text, the × asks first", async ({ page }) => {
   await search(page, "");
   await dirtyIn(page, "Kilometerpauschale", "sec-a00002");
   const c = card(page, "sec-a00002");
-  await expect(
-    c.getByRole("button", { name: "Close", exact: true }),
-  ).toHaveCount(0);
+  await expect(c.getByRole("button", { name: "Close", exact: true })).toHaveCount(0);
   await c.getByRole("button", { name: "Stop editing" }).click();
   await expect(leaveQuestion(page, "Kilometerpauschale")).toBeVisible();
-  await leaveQuestion(page, "Kilometerpauschale")
-    .getByRole("button", { name: "Keep editing" })
-    .click();
+  await leaveQuestion(page, "Kilometerpauschale").getByRole("button", { name: "Keep editing" }).click();
   await expect(card(page, "sec-a00002")).toHaveClass(/focus/);
   await expect(editor(page)).toContainText("Entwurf.");
 });
@@ -1201,9 +1050,7 @@ test("review: the entry opens for reading, as the one open review block; «Edit�
   await expect(page.locator(".nsec.focus")).toHaveCount(0);
   await expect(page.locator(".nsec.rblock")).toHaveCount(1);
   await expect(c.locator("h2")).toBeFocused();
-  await expect(
-    c.getByRole("button", { name: "Confirm and continue" }),
-  ).toBeVisible();
+  await expect(c.getByRole("button", { name: "Confirm and continue" })).toBeVisible();
   await c.getByRole("button", { name: "Edit" }).click();
   await expect(c).toHaveClass(/focus/);
   await c.getByRole("button", { name: "Close" }).click();
@@ -1213,9 +1060,7 @@ test("review: the entry opens for reading, as the one open review block; «Edit�
 // A section one level down is not indented and has no guide line; the
 // heading sizes say the level. Asserted the other way round so an indent
 // does not come back unnoticed.
-test("levels: a section one level down is not indented and has no guide line", async ({
-  page,
-}) => {
+test("levels: a section one level down is not indented and has no guide line", async ({ page }) => {
   await search(page, "");
   await row(page, "Kilometerpauschale").click();
   const upper = await card(page, "sec-a00003").boundingBox();
@@ -1233,9 +1078,7 @@ test("levels: a section one level down is not indented and has no guide line", a
   expect(await size("sec-a00004")).toBeLessThan(await size("sec-a00003"));
 });
 
-test("outline: on a wide screen it is a column beside the note; a click scrolls there", async ({
-  page,
-}) => {
+test("outline: on a wide screen it is a column beside the note; a click scrolls there", async ({ page }) => {
   await page.setViewportSize({ width: 1500, height: 900 });
   await page.goto(`/?view=app${LONG}`);
   const side = page.getByRole("navigation", { name: "Outline of this note" });
@@ -1249,10 +1092,7 @@ test("outline: on a wide screen it is a column beside the note; a click scrolls 
   // before, at a fixed distance from the top), and the head's file lines
   // start where the text starts.
   const label = await side.locator(".psec").boundingBox();
-  const first = await page
-    .locator(".dwrap > :not(.toc-side)")
-    .first()
-    .boundingBox();
+  const first = await page.locator(".dwrap > :not(.toc-side)").first().boundingBox();
   expect(Math.abs(label!.y - first!.y)).toBeLessThan(4);
   const file = await page.locator(".notehead .nb-file").boundingBox();
   expect(Math.abs(file!.x - text!.x)).toBeLessThan(2);
@@ -1263,9 +1103,7 @@ test("outline: on a wide screen it is a column beside the note; a click scrolls 
   await expect(page.locator(".nsec.focus")).toHaveCount(0);
 });
 
-test("outline: below 1400 px there is no column, only the button, at the head's right end", async ({
-  page,
-}) => {
+test("outline: below 1400 px there is no column, only the button, at the head's right end", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`/?view=app${LONG}`);
   // At the right end of the head's row, as tall as the run's buttons.
@@ -1281,9 +1119,7 @@ test("outline: below 1400 px there is no column, only the button, at the head's 
   await expect(page.locator(".toc-side")).toHaveCount(0);
 });
 
-test("outline: opened far down with Alt+I, the note stays where it was", async ({
-  page,
-}) => {
+test("outline: opened far down with Alt+I, the note stays where it was", async ({ page }) => {
   // The button sits beside the path and scrolls away; the box must not pull
   // the note back to the top when the focus goes in.
   await page.goto(`/?view=app${LONG}`);
@@ -1313,9 +1149,7 @@ test("reading: one click on «Confirm» in the review block confirms, without ta
   await expect(c.locator(".rdone")).toHaveText("confirmed ✓");
   await expect(c).not.toHaveClass(/rblock/);
   await expect(page.locator(".nsec.focus")).toHaveCount(0);
-  const confirms = await page.evaluate(() =>
-    window.__calls.filter((x) => x.name === "confirm_section"),
-  );
+  const confirms = await page.evaluate(() => window.__calls.filter((x) => x.name === "confirm_section"));
   expect(confirms).toEqual([
     {
       name: "confirm_section",
@@ -1345,9 +1179,7 @@ test("the pen's tooltip comes after half a second", async ({ page }) => {
   });
 });
 
-test("every tooltip comes after half a second, also those set as `title`", async ({
-  page,
-}) => {
+test("every tooltip comes after half a second, also those set as `title`", async ({ page }) => {
   await search(page, "");
   await row(page, "Kilometerpauschale").click();
   await take(page, "sec-a00002");
@@ -1360,14 +1192,10 @@ test("every tooltip comes after half a second, also those set as `title`", async
   await expect(page.locator(".tip")).toHaveText(/^Bold/, { timeout: 900 });
 });
 
-test("a link to a section in a text being read shows that section", async ({
-  page,
-}) => {
+test("a link to a section in a text being read shows that section", async ({ page }) => {
   await page.goto(`/?view=app#/note/sec-b00001`);
   // «Finanzamt» links to «Kilometerpauschale» as «Kilometergeld» (harness).
-  await page
-    .locator(".resting-text a.seclink", { hasText: "Kilometergeld" })
-    .click();
+  await page.locator(".resting-text a.seclink", { hasText: "Kilometergeld" }).click();
   await expect(page).toHaveURL(/#\/note\/sec-a00002$/);
   await expect(page.locator(".notehead h1")).toHaveText("Spesenreglement");
 });

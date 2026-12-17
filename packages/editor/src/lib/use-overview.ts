@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { errorReason, type Adapter } from "./adapter.js";
+import { type Adapter, errorReason } from "./adapter.js";
 import type { Row } from "./corpus.js";
 
 /**
@@ -8,7 +8,7 @@ import type { Row } from "./corpus.js";
  * the server (Teil C, Schritt 10, Stufe 3): `directory_overview`.
  *
  * Until Stufe 3 the editor counted them over every note loaded at start:
- * the folder tree (`folderTree`), how many notes (`totalNotes`), the kinds
+ * the folder tree (now `overviewRows`), how many notes (`totalNotes`), the kinds
  * for the search field, the notes with text written past taflux
  * (`unaddressedNotes`) and the three sections confirmed last. A test holds
  * the server's answer equal to those counts on the demo.
@@ -21,6 +21,11 @@ import type { Row } from "./corpus.js";
 export interface Overview {
   notes: number;
   folders: { folder: string; notes: number }[];
+  /**
+   * The readable bundles, as folders like `folders` (the tree marks them).
+   * Absent from a server without the list: then no folder is marked.
+   */
+  bundles?: string[];
   kinds: string[];
   unaddressed: { file: string; title: string; count: number; outside_bundles?: true }[];
   recent: Row[];
@@ -46,15 +51,13 @@ export function useOverview(
   const { reload, ownWrite, since, onError } = opts;
   const [overview, setOverview] = useState<Overview | null>(null);
   const [retry, setRetry] = useState(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `ownWrite` and `onError` change with `reload` or not at all; `reload` and `retry` are the trigger.
   useEffect(() => {
     let cancelled = false;
     let timer: number | undefined;
     void (async () => {
       try {
-        const res = await adapter.callTool(
-          "directory_overview",
-          ownWrite ? { fresh: true, since } : { since },
-        );
+        const res = await adapter.callTool("directory_overview", ownWrite ? { fresh: true, since } : { since });
         if (cancelled) return;
         if (res.isError) {
           if (errorReason(res) === "directory_unavailable") {

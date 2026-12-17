@@ -110,11 +110,13 @@ export const ERROR_REASONS = {
   // ADR 0036: a contradiction between two rules that each hold only in
   // their own bundle is none; set_relation refuses to record one.
   contradiction_between_local: ["other"],
-  // docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-4062a47: no exception,
-  // refinement or replacement between two rules that each hold only in
-  // their own bundle; an agent proposes only what the person it
-  // acts for could confirm.
-  relation_between_local: ["rel", "other"],
+  // ADR 0086: between two sections in two bundles that each hold only for
+  // themselves only the type with the role `related` (`related` names it);
+  // an agent proposes only what the person it acts for could confirm.
+  relation_between_local: ["rel", "other", "related"],
+  // ADR 0086: no term has the role `related`, so no edge at all is
+  // possible between two such sections (fail-closed).
+  relation_related_missing: ["other"],
   // Block 4: resolving a contradiction between two such
   // rules as an exception or a replacement; its own text, because the one
   // of set_relation («leave them unconnected») does not fit resolving.
@@ -145,12 +147,12 @@ export const ERROR_REASONS = {
   target_section_missing: ["section", "file", "known"],
   target_without_state: ["file", "section"],
   edge_missing: ["rel", "target"],
-  // settle_relation (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0):
+  // settle_relation (docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0):
   // only an open edge (proposal, removal wish) is decided there; and only
   // by a person.
   edge_not_open: ["rel", "target"],
   edge_settle_human_only: [],
-  // ADR 0048 (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-421d5af): the
+  // ADR 0048 (docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-421d5af): the
   // confirmation of an edge and a rejected edge, written only by a judging
   // path; an agent's proposals limited and explained.
   edge_judgement_form: ["section", "what"],
@@ -159,7 +161,7 @@ export const ERROR_REASONS = {
   relation_proposals_capped: ["max"],
   relation_note_required: ["rel"],
   // An exception across bundles (ADR 0047,
-  // docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-d3c7f81).
+  // docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-d3c7f81).
   approval_form: ["section", "what"],
   authorship_approval: ["file", "section"],
   exception_same_bundle: [],
@@ -183,6 +185,21 @@ export const ERROR_REASONS = {
   root_manifest_blocks: ["manifest", "dir"],
   readers_empty: ["bundle"],
   group_undeclared: ["group"],
+  // «My area» (ADR 0078).
+  area_exists: ["path"],
+  area_needs_person: [],
+  area_folder_taken: ["path"],
+  // Edge suggestions by a language model (ADR 0085).
+  suggestion_not_open: [],
+  suggestion_policy_invalid: ["detail"],
+  // ADR 0087: the suggestion was taken back by a better one of a later run.
+  suggestion_withdrawn: [],
+  // ADR 0087: «accept all» takes only types without a role.
+  suggestion_accept_role: ["rel"],
+  // ADR 0087: «accept all» wrote nothing, because these would fail.
+  suggestion_accept_failed: ["count"],
+  // Review intervals (ADR 0081).
+  review_interval_invalid: ["interval"],
   // `include_not_bundle`, `include_self`, `include_wider`: inclusions are
   // retired (ADR 0017).
   // The reader circle at the tool boundary: the addressed file
@@ -200,7 +217,7 @@ export const ERROR_REASONS = {
   file_outside_bundles: ["folder"],
   file_target_exists: ["file"],
   // A move refused for references it cannot rewrite
-  // (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-db682d2): places in
+  // (docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-db682d2): places in
   // bundles the asker may not read are counted (`hidden`), never named:
   // all readable, some hidden, all hidden.
   file_referenced: ["file", "count", "refs", "folder"],
@@ -217,6 +234,11 @@ export const ERROR_REASONS = {
   vocab_role_claimed: ["role", "terms"],
   vocab_reverse_missing: ["terms"],
   vocab_reverse_required: ["term"],
+  // ADR 0086: the term with the role `related` reads the same both ways.
+  vocab_related_reverse: ["term", "reverse"],
+  // ADR 0086: a term with a role is neither removed nor merged away.
+  vocab_role_protected: ["term", "role"],
+  vocab_role_protected_merge: ["term", "role"],
   vocab_type_file: ["type", "file"],
   vocab_tag_file: ["tag", "file"],
   vocab_type_section: ["type", "section", "file"],
@@ -312,6 +334,27 @@ export const ERROR_REASONS = {
   outcome_needs_winner: ["outcome"],
   facts_not_mapping: ["file", "section"],
   source_exists: ["file", "source"],
+  // Managing folders and bundles (ADR 0088).
+  move_notes_human_only: [],
+  move_notes_empty: ["max"],
+  move_notes_not_a_note: ["file"],
+  move_notes_same_place: ["file"],
+  move_notes_name_changes: ["file"],
+  move_notes_other_bundle: ["file"],
+  move_notes_inbox: ["file"],
+  move_notes_not_maintainer: ["file"],
+  move_notes_duplicate: ["file"],
+  move_notes_refused: ["count"],
+  bundle_rename_human_only: [],
+  bundle_rename_not_found: ["path"],
+  bundle_rename_protected: ["path"],
+  bundle_rename_target_invalid: ["path"],
+  bundle_rename_target_exists: ["path"],
+  bundle_rename_inside_bundle: ["path"],
+  bundle_delete_human_only: [],
+  bundle_delete_not_found: ["bundle"],
+  bundle_delete_protected: ["bundle"],
+  bundle_delete_not_empty: ["bundle", "count"],
 } as const satisfies Record<string, readonly string[]>;
 
 /** Reasons of a tree-shape finding (`list_bundles` → `findings`). */
@@ -346,23 +389,18 @@ export const OPERATIONAL_NOTICES = {
   ops_path_not_nfc: { severity: "hint", params: [] },
   ops_name_case_only: { severity: "hint", params: [] },
   ops_doubled_id: { severity: "knowledge", params: ["bundle", "count"] },
-} as const satisfies Record<
-  string,
-  { severity: "error" | "hint" | "knowledge"; params: readonly string[] }
->;
+  // ADR 0086: no term has the role `related`; between two bundles that
+  // each hold only for themselves no edge can be set. An error in the
+  // vocabulary: taflux cannot remove the term (point 5), so it was never
+  // there or was removed by hand.
+  ops_related_term_missing: { severity: "knowledge", params: [] },
+} as const satisfies Record<string, { severity: "error" | "hint" | "knowledge"; params: readonly string[] }>;
 
 export type OperationalNoticeReason = keyof typeof OPERATIONAL_NOTICES;
 export type OperationalNoticeSeverity = (typeof OPERATIONAL_NOTICES)[OperationalNoticeReason]["severity"];
 
 /** Why an item is in the review queue (`list_review_queue` → `reason_code`). */
-export const REVIEW_REASONS = [
-  "proposal",
-  "import",
-  "outdated",
-  "reopened",
-  "pending_edges",
-  "never",
-] as const;
+export const REVIEW_REASONS = ["proposal", "import", "outdated", "reopened", "pending_edges", "never"] as const;
 
 export type ErrorReason = keyof typeof ERROR_REASONS;
 export type TreeFindingReason = keyof typeof TREE_FINDING_REASONS;
@@ -379,9 +417,7 @@ type Detail<T extends Record<string, readonly string[]>> = {
  * tree-shape finding may travel as an error detail too: the write path
  * refuses with the same sentence the read path reports.
  */
-export type ErrorDetail =
-  | Detail<typeof ERROR_REASONS>
-  | Detail<typeof TREE_FINDING_REASONS>;
+export type ErrorDetail = Detail<typeof ERROR_REASONS> | Detail<typeof TREE_FINDING_REASONS>;
 
 /** One tree-shape finding: the identifier, its values, and the English sentence. */
 export type TreeFinding = Detail<typeof TREE_FINDING_REASONS> & {

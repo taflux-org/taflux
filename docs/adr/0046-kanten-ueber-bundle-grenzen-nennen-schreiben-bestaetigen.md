@@ -4,10 +4,13 @@
 
 Accepted, 2026-11-26. Punkt 3 teilweise abgelöst durch
 [ADR 0048](0048-kante-oeffnet-keinen-abschnitt-vorschlag-urteil-an-texte-gebunden.md)
-(2026-11-27). Ergänzt
+(2026-11-27). Punkt 4, erster Spiegelstrich («Begriffe ohne Rolle bleiben
+erlaubt»), abgelöst durch
+[ADR 0086](0086-between-two-local-bundles-only-related-and-terms-with-a-role-are-protected.md)
+(2026-12-14). Ergänzt
 [ADR 0036](0036-widersprueche-ueber-bundle-grenzen.md) (die beiden Punkte
 unter «Out of Scope») und [ADR 0014](0014-rollen-je-bundle.md). Entwurf:
-[`entwurf/kanten-ueber-bundle-grenzen.md`](../entwurf/kanten-ueber-bundle-grenzen.md),
+[`entwurf/kanten-ueber-bundle-grenzen.md`](../graveyard/entwurf/kanten-ueber-bundle-grenzen.md),
 Teile A bis D.
 
 ## Context
@@ -129,7 +132,7 @@ keine Liste aller Personen (ADR 0036, Context).
 
 ## References
 
-- [`entwurf/kanten-ueber-bundle-grenzen.md`](../entwurf/kanten-ueber-bundle-grenzen.md),
+- [`entwurf/kanten-ueber-bundle-grenzen.md`](../graveyard/entwurf/kanten-ueber-bundle-grenzen.md),
   Teile A bis D; ADR 0010, ADR 0014, ADR 0017, ADR 0036, ADR 0044.
 - `packages/mcp-server/src/operations/acting-rights.ts` (`actingRights`,
   `splitByReadable`), `operations/inbox.ts` (`retargetIncoming`,

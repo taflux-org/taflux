@@ -1,15 +1,15 @@
 import {
-  applyFileDefaults,
-  normalizeIds,
-  noteStateOf,
-  SectionNotFoundError,
   type Actor,
+  applyFileDefaults,
   type FileDefaultsPatch,
   type FileSystemPort,
   type GitAuthor,
   type GitPort,
   type IndexPort,
   type NoteDefaults,
+  normalizeIds,
+  noteStateOf,
+  SectionNotFoundError,
 } from "@taflux/knowledge-store";
 import { loadBundleMap } from "../bundle-registry.js";
 import { isKnowledgeFile, parseForWrite } from "./notes.js";
@@ -33,7 +33,7 @@ export async function setFileDefaultsOp(
   fs: FileSystemPort,
   git: GitPort,
   author: GitAuthor,
-  index: IndexPort | undefined,
+  _index: IndexPort | undefined,
   actor: Actor,
   args: { file: string; defaults: FileDefaultsPatch },
 ): Promise<FileDefaultsResult> {

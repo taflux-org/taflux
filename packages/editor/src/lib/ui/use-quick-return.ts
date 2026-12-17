@@ -4,10 +4,7 @@
  */
 
 /** Scrolls `el` into view as a jump. */
-export function jumpIntoView(
-  el: Element | null | undefined,
-  options: ScrollIntoViewOptions,
-): void {
+export function jumpIntoView(el: Element | null | undefined, options: ScrollIntoViewOptions): void {
   if (!el) return;
   el.scrollIntoView?.(options);
 }

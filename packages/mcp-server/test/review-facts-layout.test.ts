@@ -1,5 +1,5 @@
-import { describe, it, expect } from "vitest";
 import { CATALOG_LAYOUT } from "@taflux/retrieval";
+import { describe, expect, it } from "vitest";
 
 import { reviewFactsOfFile } from "../src/operations/review-queue.js";
 import { confirmedBy, noteText } from "./helpers.js";
@@ -20,7 +20,7 @@ import { confirmedBy, noteText } from "./helpers.js";
  * review cycle; the facts below did not change with it (6 before).
  * Layout 8 (ADR 0047, E2) added a column (`links.approval`)
  * for the approval of an exception; the facts did not change with it
- * either (7 before; docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7).
+ * either (7 before; docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7).
  * Layout 9 (ADR 0049): `scope` is the bundle's only, a
  * section's own no longer counts; the facts did not change with it (8
  * before).
@@ -45,7 +45,9 @@ const NOTE = noteText({
       id: "sec-8a0002",
       classification_confirmed_at: "2026-10-01T09:00:00Z",
       verified: [confirmedBy("Vorschlag.")],
-      proposed_changes: [{ key: "classification", from: "internal", to: "confidential", reason: "Löhne", at: "2026-10-02T09:00:00Z" }],
+      proposed_changes: [
+        { key: "classification", from: "internal", to: "confidential", reason: "Löhne", at: "2026-10-02T09:00:00Z" },
+      ],
     },
     { id: "sec-8a0003", origin: "import" },
     {

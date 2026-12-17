@@ -1,11 +1,11 @@
+import type { Actor } from "@taflux/knowledge-store";
 import type express from "express";
 import type { Request, Response } from "express";
-import type { Actor } from "@taflux/knowledge-store";
 
 /**
  * How an MCP app finds out where to sign in (RFC 9728, OAuth 2.0 Protected
  * Resource Metadata; MCP specification, «Authorization»). Part of Block 6
- * that holds for both ways of getting tokens (docs/entwurf/anmeldung.md, Block 4):
+ * that holds for both ways of getting tokens (docs/graveyard/entwurf/anmeldung.md, Block 4):
  * only the address of the sign-in server differs — the customer's IdP
  * (Keycloak, Rauthy) or taflux itself.
  *
@@ -28,6 +28,23 @@ export interface ProtectedResource {
   authorizationServers: string[];
 }
 
+/**
+ * The sign-in servers as the IdP names itself. Without `TAFLUX_AUTH_SERVERS`
+ * the address is first taken from `TAFLUX_OIDC_DISCOVERY_URL` (`issuerOf`),
+ * before the IdP has been asked. Rauthy names its issuer with a slash at the
+ * end, its discovery address has none. An app compares the two character by
+ * character (RFC 8414, §3.3) and refuses to sign in at all («Issuer
+ * mismatch» in mcp-remote). So once the token check has read the IdP's own
+ * name (`AgentTokenVerifier.issuer`), that name replaces the one taken from
+ * the address; any other server named stays as named.
+ */
+export function withIdpIssuer(r: ProtectedResource, fromAddress: string, issuer: string): ProtectedResource {
+  return {
+    ...r,
+    authorizationServers: r.authorizationServers.map((s) => (s === fromAddress ? issuer : s)),
+  };
+}
+
 /** The metadata path for a resource: `/.well-known/…` with its path behind. */
 export function metadataPath(resource: string): string {
   const path = new URL(resource).pathname.replace(/\/+$/, "");
@@ -40,15 +57,10 @@ export function metadataUrl(r: ProtectedResource): string {
 
 /** The 401 challenge of an agent endpoint. */
 export function challengeFor(r: ProtectedResource | undefined): string {
-  return r
-    ? `Bearer realm="taflux", resource_metadata="${metadataUrl(r)}"`
-    : 'Bearer realm="taflux"';
+  return r ? `Bearer realm="taflux", resource_metadata="${metadataUrl(r)}"` : 'Bearer realm="taflux"';
 }
 
-export function registerProtectedResource(
-  app: express.Express,
-  r: ProtectedResource,
-): void {
+export function registerProtectedResource(app: express.Express, r: ProtectedResource): void {
   const doc = {
     resource: r.resource,
     authorization_servers: r.authorizationServers,
@@ -84,9 +96,7 @@ export function readProtectedResource(
    */
   defaultServers: readonly string[] = [],
 ): ProtectedResource | undefined {
-  const named = (env["TAFLUX_AUTH_SERVERS"] ?? "")
-    .split(/[\s,]+/)
-    .filter((s) => s !== "");
+  const named = (env.TAFLUX_AUTH_SERVERS ?? "").split(/[\s,]+/).filter((s) => s !== "");
   const servers = named.length ? named : [...defaultServers];
   if (servers.length === 0) return undefined;
   if (actor !== "agent") {
@@ -102,7 +112,7 @@ export function readProtectedResource(
         "would mislead the apps.",
     );
   }
-  const base = (env["TAFLUX_PUBLIC_URL"] ?? "").trim().replace(/\/+$/, "");
+  const base = (env.TAFLUX_PUBLIC_URL ?? "").trim().replace(/\/+$/, "");
   const ok = (u: string): boolean => {
     try {
       const p = new URL(u).protocol;

@@ -1,12 +1,11 @@
-import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
-
-import { makeBundle, connectAs, noteText, type Bundle } from "./helpers.js";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { BundleFileSystem } from "../src/fs-adapter.js";
 import { numberedName } from "../src/operations/names.js";
+import { type Bundle, connectAs, makeBundle, noteText } from "./helpers.js";
 
 /**
  * The rule for new names (ADR 0063): a new file or folder name uses only
@@ -23,7 +22,7 @@ type Res = {
 
 /** The identifier and its values; `code` and the English text left out. */
 function errorOf(res: Res): { reason?: string; params?: Record<string, unknown> } {
-  const error = (res.structuredContent?.["error"] ?? {}) as {
+  const error = (res.structuredContent?.error ?? {}) as {
     reason?: string;
     params?: Record<string, unknown>;
   };
@@ -65,11 +64,7 @@ afterEach(async () => {
   await bundle.cleanup();
 });
 
-async function call(
-  actor: "agent" | "human",
-  name: string,
-  args: Record<string, unknown>,
-): Promise<Res> {
+async function call(actor: "agent" | "human", name: string, args: Record<string, unknown>): Promise<Res> {
   const { client, close } = await connectAs(bundle.root, actor);
   try {
     return (await client.callTool({ name, arguments: args })) as Res;
@@ -117,18 +112,14 @@ describe("a new note's name follows the rule (ADR 0063)", () => {
 
     const ok = await create("chat_summary-2026-08-19.md");
     expect(ok.isError).toBeFalsy();
-    expect(ok.structuredContent?.["file"]).toBe(
-      `${BUNDLE_ROOT}/inbox/chat_summary-2026-08-19.md`,
-    );
+    expect(ok.structuredContent?.file).toBe(`${BUNDLE_ROOT}/inbox/chat_summary-2026-08-19.md`);
     expect((await create(`${"a".repeat(60)}.md`)).isError).toBeFalsy();
   });
 
   it("leaves an existing note's name alone: a section is added to it", async () => {
     const res = await create(`${BUNDLE_ROOT}/Alt Ordner/Alte Notiz.md`, "Neu");
     expect(res.isError).toBeFalsy();
-    expect(await bundle.read(`${BUNDLE_ROOT}/Alt Ordner/Alte Notiz.md`)).toContain(
-      "## Neu",
-    );
+    expect(await bundle.read(`${BUNDLE_ROOT}/Alt Ordner/Alte Notiz.md`)).toContain("## Neu");
   });
 
   it("refuses a name taken in the inbox instead of writing into the waiting note", async () => {
@@ -151,7 +142,7 @@ describe("a new note's name follows the rule (ADR 0063)", () => {
     expect((await create(waiting, "Dritter")).isError).toBeFalsy();
     expect(await bundle.read(waiting)).toContain("## Dritter");
     const third = await create("summary-2.md", "Zweiter");
-    expect(third.structuredContent?.["file"]).toBe(`${BUNDLE_ROOT}/inbox/summary-2.md`);
+    expect(third.structuredContent?.file).toBe(`${BUNDLE_ROOT}/inbox/summary-2.md`);
   });
 
   it("an import follows the rule, also onto a path that exists", async () => {
@@ -180,7 +171,7 @@ describe("a new folder's name follows the rule (ADR 0063)", () => {
   async function waiting(): Promise<string> {
     const res = await create("ablegen.md");
     expect(res.isError).toBeFalsy();
-    return String(res.structuredContent?.["file"]);
+    return String(res.structuredContent?.file);
   }
 
   it("file_note refuses a new folder outside the rule and takes an existing one as it is spelled", async () => {

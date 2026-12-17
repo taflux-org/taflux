@@ -1,7 +1,7 @@
 # Erweiterung: Fragen je Abschnitt beim Einlesen erzeugen (doc2query)
 
 *Notiz, nicht eingeplant. Entstanden aus den Prüf-Suchen gegen die
-grosse Demo ([`entwurf/suche-nach-bedeutung-im-editor.md`](../entwurf/suche-nach-bedeutung-im-editor.md#tfx-b41c7e2),
+grosse Demo ([`entwurf/suche-nach-bedeutung-im-editor.md`](../graveyard/entwurf/suche-nach-bedeutung-im-editor.md#tfx-b41c7e2),
 §8.3b). Vom Nutzer als spätere Möglichkeit festgehalten; verworfen wurden zwei andere Wege (unten).*
 
 ## Was heute gilt

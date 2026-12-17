@@ -1,6 +1,6 @@
-import { describe, it, expect } from "vitest";
 import { Schema } from "@milkdown/prose/model";
 import { EditorState, type Transaction } from "@milkdown/prose/state";
+import { describe, expect, it } from "vitest";
 
 import { toggleTaskAtCursor } from "../src/lib/editor/taskList.js";
 
@@ -29,10 +29,7 @@ const schema = new Schema({
 const p = (t: string) => schema.node("paragraph", null, t ? [schema.text(t)] : []);
 const task = (t: string) => schema.node("list_item", { checked: false }, [p(t)]);
 // bullet_list at 0; «first» is text 3–8, «second» text 12–18, then «after».
-const doc = schema.node("doc", null, [
-  schema.node("bullet_list", null, [task("first"), task("second")]),
-  p("after"),
-]);
+const doc = schema.node("doc", null, [schema.node("bullet_list", null, [task("first"), task("second")]), p("after")]);
 const END_OF_SECOND = 18;
 const IN_AFTER = 22;
 
@@ -47,7 +44,7 @@ function run(domPos: number | null): { ticked: boolean[]; result: boolean; curso
   });
   const ticked: boolean[] = [];
   next.doc.descendants((n) => {
-    if (n.type.name === "list_item") ticked.push(n.attrs["checked"] === true);
+    if (n.type.name === "list_item") ticked.push(n.attrs.checked === true);
   });
   return { ticked, result, cursor: next.selection.from };
 }

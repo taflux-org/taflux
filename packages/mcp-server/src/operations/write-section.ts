@@ -1,36 +1,32 @@
 import {
-  normalizeIds,
-  listSections,
-  getSection,
-  replaceSectionBody,
-  noteStateOf,
-  getSectionState,
-  upsertSectionState,
-  confirmSection,
-  assertNoHeadingInBody,
-  assertActorMayWriteBody,
-  nowIso,
-  SectionNotFoundError,
-  SectionChangedError,
-  sameSectionText,
-  type FileSystemPort,
-  type GitPort,
-  type GitAuthor,
-  type NoteState,
-  type SectionState,
   type Actor,
+  assertActorMayWriteBody,
+  assertNoHeadingInBody,
+  confirmSection,
+  type FileSystemPort,
+  type GitAuthor,
+  type GitPort,
+  getSection,
+  getSectionState,
+  listSections,
+  type NoteState,
+  normalizeIds,
+  noteStateOf,
+  nowIso,
+  replaceSectionBody,
+  SectionChangedError,
+  SectionNotFoundError,
+  type SectionState,
+  sameSectionText,
+  upsertSectionState,
 } from "@taflux/knowledge-store";
 import { loadBundleMap } from "../bundle-registry.js";
-import { parseForWrite, derivedOf, type SectionDerived } from "./notes.js";
-import { confirmingPerson } from "./section-state.js";
-import {
-  assertNoOpenContradiction,
-  mayReadForRefusal,
-  openContradictions,
-} from "./contradictions.js";
 import { NoteStore } from "../relations-sync.js";
-import { finalizeWrite, loadVocabulary } from "./write-path.js";
+import { assertNoOpenContradiction, mayReadForRefusal, openContradictions } from "./contradictions.js";
 import { assertNotSaveAndConfirm } from "./four-eyes.js";
+import { derivedOf, parseForWrite, type SectionDerived } from "./notes.js";
+import { confirmingPerson } from "./section-state.js";
+import { finalizeWrite, loadVocabulary } from "./write-path.js";
 
 export interface WriteResult {
   /** The section state after the write. */
@@ -122,11 +118,7 @@ export async function writeSection(
     const next: SectionState = { ...state };
     if (actor === "human") {
       delete next.previous;
-    } else if (
-      previousBody.trim() !== newBody.trim() &&
-      next.previous === undefined &&
-      git.head
-    ) {
+    } else if (previousBody.trim() !== newBody.trim() && next.previous === undefined && git.head) {
       const head = await git.head();
       if (head) next.previous = head;
     }
@@ -201,7 +193,7 @@ export async function writeSection(
             writtenState,
             writtenBody,
             writtenNote,
-            written.frontmatter["type"] as string | undefined,
+            written.frontmatter.type as string | undefined,
             vocab,
           ),
         }

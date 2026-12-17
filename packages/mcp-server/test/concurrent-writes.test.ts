@@ -1,35 +1,20 @@
-import { describe, it, expect, beforeEach, afterEach, inject } from "vitest";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import {
-  cpSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  utimesSync,
-  writeFileSync,
-} from "node:fs";
+import { execSync, spawnSync } from "node:child_process";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { hostname, tmpdir } from "node:os";
 import { join } from "node:path";
-import { execSync, spawnSync } from "node:child_process";
-
-import { testIndexHarness } from "../src/indexer/test-harness.js";
 import { fileURLToPath } from "node:url";
-
-import { buildServer } from "../src/server.js";
-import { BundleFileSystem } from "../src/fs-adapter.js";
-import {
-  WriteLock,
-  WriteBusyError,
-  WRITE_LOCK_PATH,
-  writeLockFor,
-} from "../src/write-lock.js";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { afterEach, beforeEach, describe, expect, inject, it } from "vitest";
 import { main as expireMain } from "../src/bin/expire-quarantine.js";
+import { BundleFileSystem } from "../src/fs-adapter.js";
+import { testIndexHarness } from "../src/indexer/test-harness.js";
+import { buildServer } from "../src/server.js";
+import { WRITE_LOCK_PATH, WriteBusyError, WriteLock, writeLockFor } from "../src/write-lock.js";
 
 import { KGI_ALL } from "./helpers.js";
+
 /**
  * Concurrent writes.
  *
@@ -52,14 +37,21 @@ import { KGI_ALL } from "./helpers.js";
  */
 
 const EXAMPLE = inject("kgiTree");
-const TSX = fileURLToPath(new URL("../node_modules/.bin/tsx", import.meta.url));
+/**
+ * The server runs in ONE process: node with tsx as loader. The launcher
+ * `node_modules/.bin/tsx` starts the server as a second process; stopping
+ * the launcher left that one running (a server and its database
+ * connections after every load test).
+ */
+const NODE_TSX = [process.execPath, "--import", "tsx"] as const;
+/** The package folder, where `--import tsx` finds tsx. */
+const PACKAGE_DIR = fileURLToPath(new URL("../", import.meta.url));
 const SERVER_SRC = fileURLToPath(new URL("../src/server.ts", import.meta.url));
 const REISEN = "brandschutz/entrauchung.md";
 const AUTHOR = { name: "t", email: "t@t" };
 
 let root: string;
-const git = (args: string) =>
-  execSync(`git ${args}`, { cwd: root, encoding: "utf8" });
+const git = (args: string) => execSync(`git ${args}`, { cwd: root, encoding: "utf8" });
 const commits = () => Number(git("rev-list --count HEAD").trim());
 const read = (file: string) => readFileSync(join(root, file), "utf8");
 /** Changes outside the operations log; empty means everything is committed. */
@@ -77,10 +69,7 @@ beforeEach(() => {
   if (!/^\.taflux\/?$/m.test(ignore)) {
     writeFileSync(join(root, ".gitignore"), `${ignore}\n.taflux/\n`);
   }
-  execSync(
-    "git init -q && git add -A && git -c user.name=t -c user.email=t@t commit -qm init",
-    { cwd: root },
-  );
+  execSync("git init -q && git add -A && git -c user.name=t -c user.email=t@t commit -qm init", { cwd: root });
 });
 
 /** Two more sections in REISEN, so it has four (the demo note has two). */
@@ -129,8 +118,7 @@ async function human(): Promise<Endpoint> {
   const c = new Client({ name: "t", version: "0" });
   await Promise.all([server.connect(st), c.connect(ct)]);
   return {
-    call: async (name, args) =>
-      (await c.callTool({ name, arguments: args })) as Res,
+    call: async (name, args) => (await c.callTool({ name, arguments: args })) as Res,
     close: async () => {
       await c.close();
       await server.close();
@@ -154,8 +142,9 @@ async function humanInChildProcess(): Promise<Endpoint> {
   // Since ADR 0051 stdio needs a person: the same one as in-process.
   const person = KGI_ALL;
   const transport = new StdioClientTransport({
-    command: TSX,
-    args: [SERVER_SRC],
+    command: NODE_TSX[0],
+    args: [NODE_TSX[1], NODE_TSX[2], SERVER_SRC],
+    cwd: PACKAGE_DIR,
     env: {
       ...(process.env as Record<string, string>),
       TAFLUX_BUNDLE_ROOT: root,
@@ -174,24 +163,19 @@ async function humanInChildProcess(): Promise<Endpoint> {
   const c = new Client({ name: "child", version: "0" });
   await c.connect(transport);
   return {
-    call: async (name, args) =>
-      (await c.callTool({ name, arguments: args })) as Res,
+    call: async (name, args) => (await c.callTool({ name, arguments: args })) as Res,
     close: () => c.close(),
   };
 }
 
 async function sectionIds(h: Endpoint, file: string): Promise<string[]> {
   const note = await h.call("read_note", { file });
-  return (note.structuredContent!["sections"] as { id: string }[]).map(
-    (s) => s.id,
-  );
+  return (note.structuredContent!.sections as { id: string }[]).map((s) => s.id);
 }
 
 async function bodyOf(h: Endpoint, file: string, id: string): Promise<string> {
   const note = await h.call("read_note", { file });
-  return (
-    note.structuredContent!["sections"] as { id: string; body: string }[]
-  ).find((s) => s.id === id)!.body;
+  return (note.structuredContent!.sections as { id: string; body: string }[]).find((s) => s.id === id)!.body;
 }
 
 const write = (h: Endpoint, file: string, section_id: string, body: string) =>
@@ -206,9 +190,7 @@ describe("concurrent writes through the tools", () => {
     const before = commits();
     const texts = ids.map((_, i) => `Gleichzeitig geschrieben, Absatz ${i}.`);
 
-    const res = await Promise.all(
-      ids.map((id, i) => write(h, REISEN, id, texts[i]!)),
-    );
+    const res = await Promise.all(ids.map((id, i) => write(h, REISEN, id, texts[i]!)));
 
     expect(res.map((r) => r.isError ?? false)).toEqual(ids.map(() => false));
     const onDisk = read(REISEN);
@@ -243,9 +225,7 @@ describe("concurrent writes through the tools", () => {
     );
     const before = commits();
 
-    const res = await Promise.all(
-      targets.map((t) => write(h, t.file, t.id, t.text)),
-    );
+    const res = await Promise.all(targets.map((t) => write(h, t.file, t.id, t.text)));
 
     expect(res.filter((r) => r.isError)).toEqual([]);
     for (const t of targets) {
@@ -261,10 +241,7 @@ describe("concurrent writes through the tools", () => {
     const h = await human();
     const id = (await sectionIds(h, REISEN))[1]!;
     const before = commits();
-    const texts = Array.from(
-      { length: 6 },
-      (_, i) => `Version ${i} der Regel.`,
-    );
+    const texts = Array.from({ length: 6 }, (_, i) => `Version ${i} der Regel.`);
 
     const res = await Promise.all(texts.map((t) => write(h, REISEN, id, t)));
 
@@ -276,9 +253,7 @@ describe("concurrent writes through the tools", () => {
     expect(texts).toContain(body.trim());
     expect(read(REISEN)).toBe(git(`show HEAD:${REISEN}`));
     // Every other section survived the six rewrites.
-    expect(read(REISEN)).toContain(
-      "Für Tiefgaragen ab 600 m² planen wir maschinell",
-    );
+    expect(read(REISEN)).toContain("Für Tiefgaragen ab 600 m² planen wir maschinell");
     expect(dirty()).toEqual([]);
     await h.close();
   });
@@ -292,21 +267,14 @@ describe("concurrent writes through the tools", () => {
     const before = commits();
 
     const res = await Promise.all(
-      ids.map((id, i) =>
-        write(
-          i % 2 === 0 ? a : b,
-          REISEN,
-          id,
-          `Instanz ${i % 2}, Absatz ${i}.`,
-        ),
-      ),
+      ids.map((id, i) => write(i % 2 === 0 ? a : b, REISEN, id, `Instanz ${i % 2}, Absatz ${i}.`)),
     );
 
     expect(res.filter((r) => r.isError)).toEqual([]);
     const inGit = git(`show HEAD:${REISEN}`);
-    ids.forEach((_, i) =>
-      expect(inGit).toContain(`Instanz ${i % 2}, Absatz ${i}.`),
-    );
+    ids.forEach((_, i) => {
+      expect(inGit).toContain(`Instanz ${i % 2}, Absatz ${i}.`);
+    });
     expect(commits() - before).toBe(ids.length);
     expect(dirty()).toEqual([]);
     await a.close();
@@ -320,12 +288,7 @@ describe("concurrent writes through the tools", () => {
     await here.call("search_knowledge", { query: "Entrauchung" });
     const there = await humanInChildProcess();
     try {
-      const files = [
-        "brandschutz/entrauchung.md",
-        "grundlagen/leitbild.md",
-        "normen/tragwerk.md",
-        "it/ablage.md",
-      ];
+      const files = ["brandschutz/entrauchung.md", "grundlagen/leitbild.md", "normen/tragwerk.md", "it/ablage.md"];
       const targets = await Promise.all(
         files.map(async (file) => ({
           file,
@@ -342,9 +305,7 @@ describe("concurrent writes through the tools", () => {
         })),
       );
 
-      const res = await Promise.all(
-        jobs.map((j) => write(j.ep, j.file, j.id, j.text)),
-      );
+      const res = await Promise.all(jobs.map((j) => write(j.ep, j.file, j.id, j.text)));
 
       expect(res.filter((r) => r.isError)).toEqual([]);
       for (const j of jobs) {
@@ -454,9 +415,7 @@ describe("the lock file", () => {
 
     const res = await write(h, REISEN, id, "Darf nicht ankommen.");
     expect(res.isError).toBe(true);
-    expect(
-      (res.structuredContent!["error"] as { reason?: string }).reason,
-    ).toBe("write_busy");
+    expect((res.structuredContent!.error as { reason?: string }).reason).toBe("write_busy");
     expect(read(REISEN)).toBe(text);
     expect(commits()).toBe(before);
     // Readers take no lock.
@@ -489,15 +448,15 @@ describe("the lock file", () => {
       expect(commits()).toBe(before);
 
       rmSync(join(root, WRITE_LOCK_PATH));
-      process.env["TAFLUX_GIT_AUTHOR_NAME"] = AUTHOR.name;
-      process.env["TAFLUX_GIT_AUTHOR_EMAIL"] = AUTHOR.email;
+      process.env.TAFLUX_GIT_AUTHOR_NAME = AUTHOR.name;
+      process.env.TAFLUX_GIT_AUTHOR_EMAIL = AUTHOR.email;
       expect(await expireMain(["--root", root, "--commit"])).toBe(0);
       expect(dirty()).toEqual([]);
     } finally {
       process.stderr.write = origErr;
       process.stdout.write = origOut;
-      delete process.env["TAFLUX_GIT_AUTHOR_NAME"];
-      delete process.env["TAFLUX_GIT_AUTHOR_EMAIL"];
+      delete process.env.TAFLUX_GIT_AUTHOR_NAME;
+      delete process.env.TAFLUX_GIT_AUTHOR_EMAIL;
     }
   });
 });
@@ -517,9 +476,7 @@ describe("another program using git in the same repository", () => {
     const res = await write(h, REISEN, id, "Trotz fremdem git angekommen.");
 
     expect(res.isError).toBeFalsy();
-    expect(git(`show HEAD:${REISEN}`)).toContain(
-      "Trotz fremdem git angekommen.",
-    );
+    expect(git(`show HEAD:${REISEN}`)).toContain("Trotz fremdem git angekommen.");
     expect(commits() - before).toBe(1);
     expect(dirty()).toEqual([]);
     await h.close();
@@ -574,8 +531,6 @@ describe("atomic replacement of a file", () => {
     // The reader did run alongside the writes.
     expect(seen.size).toBeGreaterThan(0);
     // No temporary file is left next to the note.
-    expect(
-      (await fs.listFiles("grundlagen")).filter((p) => p.endsWith(".tmp")),
-    ).toEqual([]);
+    expect((await fs.listFiles("grundlagen")).filter((p) => p.endsWith(".tmp"))).toEqual([]);
   });
 });

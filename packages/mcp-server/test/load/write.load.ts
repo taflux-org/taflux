@@ -1,27 +1,17 @@
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { spawn, execFileSync, type ChildProcess } from "node:child_process";
+import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { cpus, tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { bodyHash } from "@taflux/knowledge-store";
-import {
-  freshTestDatabase,
-  prepareTestTemplate,
-  type TestDatabase,
-} from "@taflux/retrieval/testing";
-
-import { noteText } from "../helpers.js";
+import { freshTestDatabase, prepareTestTemplate, type TestDatabase } from "@taflux/retrieval/testing";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { loadBundleMap, regenerateBundleIndexes, regenerateReferrerRegisters } from "../../src/bundle-registry.js";
 import { BundleFileSystem } from "../../src/fs-adapter.js";
 import { SystemGit } from "../../src/git-adapter.js";
-import {
-  loadBundleMap,
-  regenerateBundleIndexes,
-  regenerateReferrerRegisters,
-} from "../../src/bundle-registry.js";
+import { noteText } from "../helpers.js";
 
 /**
  * How long a write takes, on a small stock and on a large one
@@ -69,16 +59,20 @@ import {
  * includes what a freshly started server does once.
  */
 
-const LARGE = Number(process.env["TAFLUX_LOAD_WRITE_NOTES"] ?? 0);
-const SMALL = Number(process.env["TAFLUX_LOAD_WRITE_SMALL"] ?? 20);
-const ROUNDS = Number(process.env["TAFLUX_LOAD_WRITE_ROUNDS"] ?? 6);
+const LARGE = Number(process.env.TAFLUX_LOAD_WRITE_NOTES ?? 0);
+const SMALL = Number(process.env.TAFLUX_LOAD_WRITE_SMALL ?? 20);
+const ROUNDS = Number(process.env.TAFLUX_LOAD_WRITE_ROUNDS ?? 6);
 
-const TSX = fileURLToPath(
-  new URL("../../node_modules/.bin/tsx", import.meta.url),
-);
-const SERVER_SRC = fileURLToPath(
-  new URL("../../src/server.ts", import.meta.url),
-);
+/**
+ * The server runs in ONE process: node with tsx as loader. The launcher
+ * `node_modules/.bin/tsx` starts the server as a second process; stopping
+ * the launcher left that one running (a server and its database
+ * connections after every load test).
+ */
+const NODE_TSX = [process.execPath, "--import", "tsx"] as const;
+/** The package folder, where `--import tsx` finds tsx. */
+const PACKAGE_DIR = fileURLToPath(new URL("../../", import.meta.url));
+const SERVER_SRC = fileURLToPath(new URL("../../src/server.ts", import.meta.url));
 
 const BULK = "bestand";
 const BULK_ID = "bnd_10ad01";
@@ -113,19 +107,16 @@ function lorem(seed: number, words: number): string {
     out.push(LOREM[(seed * 7 + i * 3 + (seed >> 3)) % LOREM.length]!);
   }
   const s = out.join(" ");
-  return s.charAt(0).toUpperCase() + s.slice(1) + ".";
+  return `${s.charAt(0).toUpperCase() + s.slice(1)}.`;
 }
 
 /** Eight hex digits: the demo's ids have six, so none can be the same. */
-const bulkId = (n: number, k: number) =>
-  `sec-b1${(n * 4 + k).toString(16).padStart(6, "0")}`;
+const bulkId = (n: number, k: number) => `sec-b1${(n * 4 + k).toString(16).padStart(6, "0")}`;
 
 /** One note of `bestand/`: four sections, each confirmed by a person. */
 function bulkNote(n: number, at: string): string {
   const bodies = [0, 1, 2, 3].map((k) => lorem(n * 4 + k, 60));
-  const body = bodies
-    .map((b, k) => `## Teil ${k + 1} {#${bulkId(n, k)}}\n\n${b}\n`)
-    .join("\n");
+  const body = bodies.map((b, k) => `## Teil ${k + 1} {#${bulkId(n, k)}}\n\n${b}\n`).join("\n");
   return noteText({
     type: "guideline",
     title: `Bestand ${n}`,
@@ -139,19 +130,17 @@ function bulkNote(n: number, at: string): string {
 }
 
 const git = (cwd: string, ...args: string[]) =>
-  execFileSync(
-    "git",
-    ["-C", cwd, "-c", "user.name=t", "-c", "user.email=t@t", ...args],
-    { encoding: "utf8", maxBuffer: 256 * 1024 * 1024 },
-  );
+  execFileSync("git", ["-C", cwd, "-c", "user.name=t", "-c", "user.email=t@t", ...args], {
+    encoding: "utf8",
+    maxBuffer: 256 * 1024 * 1024,
+  });
 
 /** The demo tree, generated once per run (with its history). */
 let demoTree: string | undefined;
 async function demo(): Promise<string> {
   if (!demoTree) {
     const { generateDemo } = await import("../../src/demo/generate.js");
-    const { KGI_SCENARIO } =
-      await import("../../src/demo/fixture-ingenieurbuero.js");
+    const { KGI_SCENARIO } = await import("../../src/demo/fixture-ingenieurbuero.js");
     const dir = mkdtempSync(join(tmpdir(), "taflux-wload-demo-"));
     await generateDemo(join(dir, "repo"), KGI_SCENARIO);
     demoTree = join(dir, "repo");
@@ -174,10 +163,7 @@ async function buildStock(notes: number, label: string): Promise<string> {
   // such a note is refused (header_schema).
   const at = new Date(Date.now() - 86_400_000).toISOString().replace(/\.\d{3}Z$/, "Z");
   for (let n = 0; n < notes; n++) {
-    writeFileSync(
-      join(root, BULK, `notiz-${String(n).padStart(5, "0")}.md`),
-      bulkNote(n, at),
-    );
+    writeFileSync(join(root, BULK, `notiz-${String(n).padStart(5, "0")}.md`), bulkNote(n, at));
   }
   git(root, "add", "-A");
   git(root, "commit", "-q", "-m", `bestand: ${notes} notes`);
@@ -209,7 +195,8 @@ async function startServer(root: string, label: string): Promise<Stock> {
   const db = await freshTestDatabase(`wload_${label}`);
   databases.push(db);
   const port = 9100 + Math.floor(Math.random() * 800);
-  const child = spawn(TSX, [SERVER_SRC], {
+  const child = spawn(NODE_TSX[0], [NODE_TSX[1], NODE_TSX[2], SERVER_SRC], {
+    cwd: PACKAGE_DIR,
     env: {
       ...process.env,
       TAFLUX_TRANSPORT: "http",
@@ -264,11 +251,7 @@ interface Called {
   error: string;
 }
 
-async function call(
-  c: Client,
-  name: string,
-  args: Record<string, unknown>,
-): Promise<Called> {
+async function call(c: Client, name: string, args: Record<string, unknown>): Promise<Called> {
   const t0 = performance.now();
   try {
     const r = (await c.callTool({ name, arguments: args }, undefined, {
@@ -292,7 +275,7 @@ async function untilDirectory(c: Client): Promise<number> {
   const t0 = performance.now();
   for (;;) {
     const r = await call(c, "find_sections", { view: "all", limit: 1 });
-    if (r.ok && r.sc["behind"] !== true) return performance.now() - t0;
+    if (r.ok && r.sc.behind !== true) return performance.now() - t0;
     if (performance.now() - t0 > SEEN_TIMEOUT_MS) {
       throw new Error(`directory did not reach the newest commit: ${r.error}`);
     }
@@ -308,7 +291,7 @@ async function untilSearch(c: Client, word: string, sectionId: string): Promise<
     // Lorem ipsum, five other hits could rank as high as the one with the
     // word (not found in 10 minutes with 5).
     const r = await call(c, "search_knowledge", { query: word, limit: 50 });
-    const hits = (r.sc["hits"] ?? []) as { section_id: string }[];
+    const hits = (r.sc.hits ?? []) as { section_id: string }[];
     if (r.ok && hits.some((h) => h.section_id === sectionId)) {
       return performance.now() - t0;
     }
@@ -324,7 +307,7 @@ async function untilFirstPass(c: Client, sections: number): Promise<number> {
   const t0 = performance.now();
   for (;;) {
     const r = await call(c, "find_sections", { view: "all", limit: 1 });
-    if (r.ok && r.sc["behind"] !== true && Number(r.sc["total"]) >= sections) {
+    if (r.ok && r.sc.behind !== true && Number(r.sc.total) >= sections) {
       return performance.now() - t0;
     }
     if (performance.now() - t0 > CALL_TIMEOUT_MS) {
@@ -352,21 +335,18 @@ const report: string[] = [];
 /** The notes of a bundle that a round may use, with their sections. */
 async function notesOf(c: Client, bundle: string): Promise<{ file: string; ids: string[] }[]> {
   const listed = await call(c, "list_notes", {});
-  const files = ((listed.sc["notes"] ?? []) as { file: string }[])
+  const files = ((listed.sc.notes ?? []) as { file: string }[])
     .map((n) => n.file)
     .filter(
       (f) =>
-        f.startsWith(`${bundle}/`) &&
-        !f.includes("/inbox/") &&
-        !f.endsWith("/index.md") &&
-        !f.includes("/messung-"),
+        f.startsWith(`${bundle}/`) && !f.includes("/inbox/") && !f.endsWith("/index.md") && !f.includes("/messung-"),
     )
     .sort();
   const out: { file: string; ids: string[] }[] = [];
   // At most as many as the rounds need (one more for the link target).
   for (const file of files.slice(0, ROUNDS + 1)) {
     const r = await call(c, "read_note", { file });
-    const ids = ((r.sc["sections"] ?? []) as { id: string }[]).map((s) => s.id);
+    const ids = ((r.sc.sections ?? []) as { id: string }[]).map((s) => s.id);
     if (ids.length > 0) out.push({ file, ids });
   }
   return out;
@@ -421,10 +401,10 @@ async function round(
       type: "guideline",
       after_section_id: note.ids[note.ids.length - 1],
     },
-    (sc) => ({ word: word("neu"), id: String(sc["section_id"]) }),
+    (sc) => ({ word: word("neu"), id: String(sc.section_id) }),
   );
   if (!created) return;
-  const sectionId = String(created["section_id"]);
+  const sectionId = String(created.section_id);
 
   await step(
     "2 write_section",
@@ -467,20 +447,18 @@ async function round(
       type: "guideline",
       target_bundle: bundle,
     },
-    (sc) => ({ word: word("notiz"), id: String(sc["section_id"]) }),
+    (sc) => ({ word: word("notiz"), id: String(sc.section_id) }),
   );
   if (!fresh) return;
 
   await step("7 file_note", "file_note", {
-    from: String(fresh["file"]),
+    from: String(fresh.file),
     to: bundle,
   });
 }
 
-const pct = (xs: number[], p: number) =>
-  [...xs].sort((a, b) => a - b)[Math.floor((p / 100) * (xs.length - 1))] ?? 0;
-const fmt = (x: number | undefined) =>
-  x === undefined ? "     –" : x.toFixed(0).padStart(6);
+const pct = (xs: number[], p: number) => [...xs].sort((a, b) => a - b)[Math.floor((p / 100) * (xs.length - 1))] ?? 0;
+const fmt = (x: number | undefined) => (x === undefined ? "     –" : x.toFixed(0).padStart(6));
 
 function table(): string {
   const lines: string[] = [];
@@ -495,9 +473,7 @@ function table(): string {
     const later = all.filter((s) => s.round > 0);
     const col = (f: (s: Sample) => number | undefined) => {
       const xs = later.map(f).filter((x): x is number => x !== undefined);
-      return xs.length === 0
-        ? "     – /      –"
-        : `${fmt(pct(xs, 50))} / ${fmt(Math.max(...xs))}`;
+      return xs.length === 0 ? "     – /      –" : `${fmt(pct(xs, 50))} / ${fmt(Math.max(...xs))}`;
     };
     lines.push(
       `${stock.padEnd(6)} ${bundle.padEnd(12)} ${kind.padEnd(28)} | ` +
@@ -550,18 +526,22 @@ describe.skipIf(!(LARGE > 0))("write load", () => {
         if (stock) rmSync(join(stock.root, ".."), { recursive: true, force: true });
       });
 
-      it("the same writes in the demo bundle and in the large bundle", async () => {
-        const c = client!;
-        const stamp = Date.now().toString(36);
-        for (const bundle of [DEMO_BUNDLE, BULK]) {
-          const notesHere = await notesOf(c, bundle);
-          expect(notesHere.length, `notes in ${bundle}`).toBeGreaterThan(1);
-          for (let r = 0; r < ROUNDS; r++) {
-            await round(c, label, bundle, notesHere, r, stamp);
+      it(
+        "the same writes in the demo bundle and in the large bundle",
+        async () => {
+          const c = client!;
+          const stamp = Date.now().toString(36);
+          for (const bundle of [DEMO_BUNDLE, BULK]) {
+            const notesHere = await notesOf(c, bundle);
+            expect(notesHere.length, `notes in ${bundle}`).toBeGreaterThan(1);
+            for (let r = 0; r < ROUNDS; r++) {
+              await round(c, label, bundle, notesHere, r, stamp);
+            }
           }
-        }
-        expect(errors).toEqual([]);
-      }, 4 * CALL_TIMEOUT_MS);
+          expect(errors).toEqual([]);
+        },
+        4 * CALL_TIMEOUT_MS,
+      );
     });
   }
 });

@@ -1,24 +1,19 @@
 import { isHumanActor } from "./derive.js";
 import { WriteRuleError } from "./ports.js";
-import type {
-  ApprovalStamp,
-  Edge,
-  NoteState,
-  RejectedEdge,
-  RelationRole,
-  Vocabulary,
-} from "./types.js";
+import type { ApprovalStamp, Edge, NoteState, RejectedEdge, RelationRole, Vocabulary } from "./types.js";
 import { relationRole } from "./vocabulary.js";
 
 /**
  * An edge is a proposal until a person decides it, and a person's
  * confirmation holds for exactly the two texts she saw (ADR 0048;
- * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-421d5af).
+ * docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-421d5af).
  */
 
 /**
- * - 0: no role (e.g. «betrifft»): a proposal only widens the search; it may
- *   stay a proposal, and a confirmation of a section settles it on the way.
+ * - 0: no role, or the role `related` (e.g. «betrifft», ADR 0086): a
+ *   proposal only widens the search; it may stay a proposal, and a
+ *   confirmation of a section settles it on the way. `related` says
+ *   nothing about which text holds, like a type without a role.
  * - 1: `refinement`, `supersedes`: they say how two rules hold together.
  * - 2: `contradiction`, `parallel`, `exception`: a disagreement and how it
  *   was decided.
@@ -28,7 +23,7 @@ import { relationRole } from "./vocabulary.js";
 export type EdgeClass = 0 | 1 | 2;
 
 export function edgeClassOfRole(role: RelationRole | undefined): EdgeClass {
-  if (role === undefined) return 0;
+  if (role === undefined || role === "related") return 0;
   if (role === "refinement" || role === "supersedes") return 1;
   return 2;
 }
@@ -77,10 +72,7 @@ export function edgeConfirmationStatus(
   if (edge.state === "proposed" || edge.state === "removed") return "open";
   const c = edge.confirmation;
   if (!c) return "legacy";
-  return current.s !== undefined &&
-    current.t !== undefined &&
-    c.s === current.s &&
-    c.t === current.t
+  return current.s !== undefined && current.t !== undefined && c.s === current.s && c.t === current.t
     ? "confirmed"
     : "lapsed";
 }
@@ -96,9 +88,7 @@ export function rejectedFor(
   current: { s: string | undefined; t: string | undefined },
 ): RejectedEdge | undefined {
   if (current.s === undefined || current.t === undefined) return undefined;
-  return (rejected ?? []).find(
-    (r) => r.type === type && r.to === to && r.s === current.s && r.t === current.t,
-  );
+  return (rejected ?? []).find((r) => r.type === type && r.to === to && r.s === current.s && r.t === current.t);
 }
 
 const STAMP_BY = /^human:\S+$/;
@@ -117,10 +107,10 @@ function stampWellFormed(st: unknown, keys: readonly string[]): boolean {
   const o = st as Record<string, unknown>;
   if (Object.keys(o).some((k) => !keys.includes(k))) return false;
   return (
-    STAMP_BY.test(String(o["by"])) &&
-    STAMP_AT.test(String(o["at"])) &&
-    FINGERPRINT.test(String(o["s"])) &&
-    FINGERPRINT.test(String(o["t"]))
+    STAMP_BY.test(String(o.by)) &&
+    STAMP_AT.test(String(o.at)) &&
+    FINGERPRINT.test(String(o.s)) &&
+    FINGERPRINT.test(String(o.t))
   );
 }
 
@@ -153,14 +143,11 @@ export function assertEdgeJudgementForm(file: string, note: NoteState, vocab: Vo
       if (
         !o ||
         typeof o !== "object" ||
-        typeof o["type"] !== "string" ||
-        o["type"] === "" ||
-        typeof o["to"] !== "string" ||
-        o["to"] === "" ||
-        !stampWellFormed(
-          { by: o["by"], at: o["at"], s: o["s"], t: o["t"] },
-          ["by", "at", "s", "t"],
-        ) ||
+        typeof o.type !== "string" ||
+        o.type === "" ||
+        typeof o.to !== "string" ||
+        o.to === "" ||
+        !stampWellFormed({ by: o.by, at: o.at, s: o.s, t: o.t }, ["by", "at", "s", "t"]) ||
         Object.keys(o).some((k) => !["type", "to", "by", "at", "s", "t"].includes(k))
       ) {
         throw formError(file, s.id, "a rejected edge is malformed");
@@ -188,8 +175,7 @@ function stampsIn(notes: readonly (NoteState | null | undefined)[]): {
   return { confirmations, rejections };
 }
 
-const keyOf = (sectionId: string, e: Pick<Edge, "type" | "to">): string =>
-  `${sectionId}\u0000${e.type}\u0000${e.to}`;
+const keyOf = (sectionId: string, e: Pick<Edge, "type" | "to">): string => `${sectionId}\u0000${e.type}\u0000${e.to}`;
 
 export interface EdgeJudgementWho {
   actor: string;
@@ -246,7 +232,12 @@ export function assertEdgeJudgementAuthorship(
   for (const s of next.sections) {
     for (const e of s.edges ?? []) {
       if (e.confirmation) {
-        check(s.id, e.confirmation.by, !before.confirmations.has(stampOf(e.confirmation)), "the confirmation of an edge");
+        check(
+          s.id,
+          e.confirmation.by,
+          !before.confirmations.has(stampOf(e.confirmation)),
+          "the confirmation of an edge",
+        );
       } else if (e.state === "confirmed" && blocked.has(keyOf(s.id, e)) && !judging) {
         throw new WriteRuleError(
           `authorship: ${file}#${s.id}: the confirmation of "${e.type}" → ${e.to} ` +

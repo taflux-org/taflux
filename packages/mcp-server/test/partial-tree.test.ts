@@ -1,17 +1,24 @@
-import { testPgUrl } from "@taflux/retrieval/testing";
-import { describe, it, expect, beforeEach, afterEach, inject } from "vitest";
-import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execSync } from "node:child_process";
+import {
+  appendFileSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { execSync } from "node:child_process";
-import pg from "pg";
-
 import { HashingEmbedder } from "@taflux/retrieval";
-
-import { SystemGit } from "../src/git-adapter.js";
+import { testPgUrl } from "@taflux/retrieval/testing";
+import pg from "pg";
+import { afterEach, beforeEach, describe, expect, inject, it } from "vitest";
 import { NullAuditLog } from "../src/audit.js";
-import { Indexer } from "../src/indexer/indexer.js";
+import { SystemGit } from "../src/git-adapter.js";
 import { GitTreeFileSystem, WHOLE_LIST_FROM } from "../src/indexer/git-tree-fs.js";
+import { Indexer } from "../src/indexer/indexer.js";
 
 /**
  * A small pass without the list of every file (ADR 0066). Both sides:
@@ -165,9 +172,15 @@ describe("a small pass without the list of every file (ADR 0066)", () => {
       await indexer.sync();
       // A new bundle in a new folder: the map must know it.
       mkdirSync(join(root, "neu"), { recursive: true });
-      writeFileSync(join(root, "neu", ".taflux.yaml"), "bundle_id: bnd_0e0e0e\nreaders:\n  - everyone\nmaintainers:\n  - everyone\n");
+      writeFileSync(
+        join(root, "neu", ".taflux.yaml"),
+        "bundle_id: bnd_0e0e0e\nreaders:\n  - everyone\nmaintainers:\n  - everyone\n",
+      );
       const note = readFileSync(join(root, someNote()), "utf8");
-      writeFileSync(join(root, "neu", "kopie.md"), note.replace(/sec-[0-9a-f]{6}/g, (m) => `sec-9${m.slice(5)}`));
+      writeFileSync(
+        join(root, "neu", "kopie.md"),
+        note.replace(/sec-[0-9a-f]{6}/g, (m) => `sec-9${m.slice(5)}`),
+      );
       commit("neues Bundle");
       await indexer.sync();
       const check = await indexer.checkConsistency();
@@ -176,7 +189,10 @@ describe("a small pass without the list of every file (ADR 0066)", () => {
       const c = new pg.Client({ connectionString: dbs.local });
       await c.connect();
       try {
-        const rows = await c.query("SELECT DISTINCT bundle_id FROM docs WHERE file = 'neu/kopie.md' AND bundle_id = ANY($1)", [["bnd_0e0e0e"]]);
+        const rows = await c.query(
+          "SELECT DISTINCT bundle_id FROM docs WHERE file = 'neu/kopie.md' AND bundle_id = ANY($1)",
+          [["bnd_0e0e0e"]],
+        );
         expect(rows.rows).toEqual([{ bundle_id: "bnd_0e0e0e" }]);
       } finally {
         await c.end();

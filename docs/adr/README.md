@@ -24,9 +24,12 @@ Unterabschnitt von Context), **Considered Options** und **References**.
   ihn ein neuer ADR, und der alte bekommt den Status «Superseded by ADR
   nnnn». Nur Form und Sprache dürfen nachgebessert werden, nicht der
   Inhalt des Entscheids.
-- **Sprache:** einfaches Deutsch, Fachbegriffe englisch, wie in der IT
-  üblich; Begriff zuerst, Abkürzung in Klammern dahinter, und im selben Satz
-  ihren Zweck oder Nutzen ([`arbeitsweise.md`, «Verständlich schreiben»](../arbeitsweise.md#tfx-2c8a278)).
+- **Sprache:** Ein ADR ist auf Englisch geschrieben, einfach und klar, wie
+  die bestehenden ADRs. Sinngemäss gilt
+  [`arbeitsweise.md`, «Verständlich schreiben»](../arbeitsweise.md#tfx-2c8a278):
+  ein Fachbegriff beim ersten Vorkommen mit Abkürzung in Klammern und im
+  selben Satz mit seinem Zweck oder Nutzen, keine Bilder aus dem Code.
+  Dieses README selbst bleibt auf Deutsch.
 
 ## Vorlage
 
@@ -95,7 +98,7 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0005](0005-vektoren-qwen3-mrl-halfvec-reranker.md) | Embeddings mit Qwen3-Embedding-4B, Two-Pass Retrieval (MRL, halfvec), Reranking mit Qwen3-Reranker-4B | Accepted |
 | [0006](0006-schreiben-nacheinander-sperre-je-repository.md) | Schreibvorgänge nacheinander: ein Write Lock je Repository, Dateien atomar ersetzen | Accepted |
 | [0007](0007-indexdienst-ein-schreiber-endpunkte-lesen.md) | Ein Indexdienst schreibt die Suchdatenbanken, die Endpunkte lesen nur | Accepted |
-| [0008](0008-partitionierung-nach-bundle.md) | Suchtabelle partitioniert nach Bundle | Accepted |
+| [0008](0008-partitionierung-nach-bundle.md) | Suchtabelle partitioniert nach Bundle | Superseded by 0071 |
 | [0009](0009-suche-nur-in-lesbaren-bundles.md) | Die Suche bekommt die lesbaren Bundles als Pflichtangabe und filtert vor dem Ranking | Accepted; Punkt 5 superseded by 0017, Punkt 6 by 0022, SQLite by 0030 |
 | [0010](0010-leserkreis-an-der-werkzeuggrenze.md) | Leserkreis an der Werkzeuggrenze: Eingaben, die Wissen bezeichnen, werden vor dem Werkzeug geprüft | Accepted |
 | [0011](0011-anmeldung-beim-idp-agent-im-auftrag.md) | Anmeldung beim IdP des Kunden; ein Agent handelt immer im Auftrag einer Person | Accepted; Punkt 9 superseded by 0017 |
@@ -156,6 +159,30 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0066](0066-kleiner-lauf-ohne-den-ganzen-baum.md) | Ein kleiner Lauf liest nur die Dateien und Ordner, die er braucht, nicht den ganzen Baum des Commits | Accepted |
 | [0067](0067-voller-lauf-in-portionen.md) | Ein voller Lauf schreibt in Portionen: zuerst das Verzeichnis, dann jede Portion in die offene Transaktion jedes Raums | Accepted |
 | [0068](0068-okf-header-einzige-wahrheit.md) | Der OKF-Header ist die einzige Wahrheit: eine Datei je Notiz, eine Zeile je Abschnitt, Vertrauen abgeleitet | Accepted |
+| [0069](0069-treffer-einer-suche-mit-einer-abfrage-lesen.md) | Eine Suche liest ihre Treffer, deren Inhaltsverzeichnis und die anderen Enden ihrer Kanten mit je einer Abfrage | Accepted |
+| [0070](0070-planungsgroesse-1-000-000-notizen-gemessen.md) | Planungsgrösse 1 000 000 Notizen, gemessen: der heutige Aufbau trägt sie, mit drei Befunden bei Personen, die sehr viele Bundles lesen dürfen | Accepted |
+| [0071](0071-search-table-partitioned-by-reader-circle.md) | The search table is partitioned by reader circle, not by bundle | Accepted |
+| [0072](0072-narrowed-search-index-first-exact-up-to-a-limit.md) | A search narrowed to folders asks the vector index first, compares one by one up to a limit, and says when it did not; agents may name up to five folders | Accepted |
+| [0073](0073-word-search-reads-the-note-title.md) | The word search reads the title of the note too, at a lower weight than the section's own title | Accepted |
+| [0074](0074-edge-ends-and-section-lookups-read-only-their-partitions.md) | Edge ends and section lookups read only their partitions | Accepted |
+| [0075](0075-similar-sections-in-the-editor-without-reranker-and-delivery.md) | Similar sections in the editor's panel come from a search of their own, without reranker and without a delivery line | Accepted |
+| [0076](0076-word-search-finds-word-beginnings.md) | The word search finds word beginnings, weighted below an exact hit | Accepted |
+| [0077](0077-index-service-reads-an-announced-commit-at-once.md) | The index service reads an announced commit at once | Accepted |
+| [0078](0078-my-area-a-bundle-read-by-one-person.md) | «My area»: a bundle read by one person | Accepted |
+| [0079](0079-staleness-search-after-the-answer-for-people.md) | The staleness search runs after the answer for people | Partly superseded by ADR 0085 |
+| [0080](0080-list-recently-created-and-maybe-outdated.md) | The list «recently created and maybe outdated» | Superseded by ADR 0085 |
+| [0081](0081-review-interval-of-a-type-set-by-an-admin.md) | The review interval of a type is set by an admin in the editor | Accepted |
+| [0082](0082-confirmation-list-keeps-only-entries-a-fixed-rule-selects.md) | The confirmation list of a section keeps only the entries a fixed rule selects | Accepted |
+| [0083](0083-cloud-endpoint-on-a-host-of-its-own-inside-fetches-over-https.md) | The cloud endpoint runs on a host of its own; the inside fetches its inbox and its count requests over HTTPS | Accepted |
+| [0084](0084-hosts-set-up-with-compose-cloud-init-and-scripts.md) | The hosts are set up with Docker Compose, cloud-init and scripts; the DMZ host is replaced, not changed, and has no SSH | Accepted |
+| [0085](0085-edge-suggestions-by-a-language-model-in-a-process-of-their-own.md) | Edges are suggested by a language model, in a process of their own, into a log; people accept or reject them | Accepted |
+| [0086](0086-between-two-local-bundles-only-related-and-terms-with-a-role-are-protected.md) | Between two bundles with scope local only the type with the role `related`; a term with a role is protected | Accepted |
+| [0087](0087-edge-suggestions-every-type-either-direction-what-set-relation-takes-best-five.md) | Edge suggestions: every type, either direction, only what `set_relation` takes, the best five per section | Accepted |
+| [0088](0088-notes-move-within-a-bundle-bundles-renamed-and-deleted-by-admins.md) | Notes move within their bundle in one commit, with a preview; bundles are renamed and deleted by admins | Accepted |
+| [0089](0089-node-26-pnpm-installed-by-npm-on-debian-bookworm.md) | taflux runs on Node 26; the image installs pnpm with npm in the version `packageManager` names, on Debian bookworm | Accepted |
+| [0090](0090-tsdown-builds-the-packages-instead-of-tsup.md) | tsdown builds knowledge-store, retrieval and mcp-server instead of tsup | Accepted |
+| [0091](0091-biome-lints-instead-of-eslint-no-formatter-yet-typescript-7-only.md) | Biome lints instead of ESLint; no formatter yet; TypeScript 7 is the only TypeScript | Accepted; point 6 superseded by 0092 |
+| [0092](0092-biome-formats-the-code-two-spaces-width-120-imports-sorted.md) | Biome formats the code: Biome's defaults with 2 spaces and width 120, imports sorted | Accepted |
 
 ## Quellen zur Form
 

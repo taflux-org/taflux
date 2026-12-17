@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import {
   addInterval,
@@ -7,18 +7,18 @@ import {
   confirmSection,
   deriveSection,
   foldNote,
-  noteStateOf,
-  replaceSectionBody,
-  reopenSection,
-  selectDue,
-  trustAdmitsCloud,
-  sectionAdmittedTo,
-  parseVocabulary,
   type NoteState,
+  noteStateOf,
+  parseVocabulary,
+  reopenSection,
+  replaceSectionBody,
   type SectionState,
+  sectionAdmittedTo,
+  selectDue,
   type TrustSpace,
+  trustAdmitsCloud,
 } from "../src/index.js";
-import { noteDoc, sec, humanOk, processOk } from "./helpers.js";
+import { humanOk, noteDoc, processOk, sec } from "./helpers.js";
 
 /**
  * Derivations (ADR 0068, point 15). Replaces the former aggregate tests: the
@@ -28,39 +28,25 @@ import { noteDoc, sec, humanOk, processOk } from "./helpers.js";
  */
 
 const BODIES = ["Eins.", "Zwei.", "Drei.", "Vier.", "Fünf."];
-const ids = [
-  "sec-aaaaa1",
-  "sec-aaaaa2",
-  "sec-aaaaa3",
-  "sec-aaaaa4",
-  "sec-aaaaa5",
-];
+const ids = ["sec-aaaaa1", "sec-aaaaa2", "sec-aaaaa3", "sec-aaaaa4", "sec-aaaaa5"];
 const body = BODIES.map((b, i) => `## T${i} {#${ids[i]}}\n\n${b}`).join("\n\n");
 
 function confirmedAll(n = 5, at = "2026-09-12T10:00:00Z"): SectionState[] {
-  return ids
-    .slice(0, n)
-    .map((id, i) => sec({ id, verified: [humanOk(BODIES[i]!, at)] }));
+  return ids.slice(0, n).map((id, i) => sec({ id, verified: [humanOk(BODIES[i]!, at)] }));
 }
 
 const CLOUD: TrustSpace = { name: "cloud", max_classification: "internal" };
 
 describe("§3.2 per section", () => {
   it("bestätigt: a human entry for this text, newer than reopened", () => {
-    const d = deriveSection(
-      sec({ id: "sec-a", verified: [humanOk("t")] }),
-      "t",
-    );
+    const d = deriveSection(sec({ id: "sec-a", verified: [humanOk("t")] }), "t");
     expect(d.trust).toBe("confirmed");
     expect(d.okf).toBe("human-reviewed");
     expect(d.last_reviewed).toBe("2026-09-12T10:00:00Z");
   });
 
   it("bestätigt, nicht diese Fassung: only an older text was confirmed", () => {
-    const d = deriveSection(
-      sec({ id: "sec-a", verified: [humanOk("alt")] }),
-      "neu",
-    );
+    const d = deriveSection(sec({ id: "sec-a", verified: [humanOk("alt")] }), "neu");
     expect(d.trust).toBe("confirmed_other_text");
     expect(d.okf).toBe("unverified");
     // The last sighting still counts as last_reviewed.
@@ -68,20 +54,13 @@ describe("§3.2 per section", () => {
   });
 
   it("machine-confirmed: only process entries for this text", () => {
-    const d = deriveSection(
-      sec({ id: "sec-a", verified: [processOk("t")] }),
-      "t",
-    );
+    const d = deriveSection(sec({ id: "sec-a", verified: [processOk("t")] }), "t");
     expect(d.trust).toBe("unconfirmed");
     expect(d.okf).toBe("machine-confirmed");
   });
 
   it("stale_after: latest valid entry plus the interval", () => {
-    const d = deriveSection(
-      sec({ id: "sec-a", verified: [humanOk("t", "2026-09-12T10:00:00Z")] }),
-      "t",
-      "3M",
-    );
+    const d = deriveSection(sec({ id: "sec-a", verified: [humanOk("t", "2026-09-12T10:00:00Z")] }), "t", "3M");
     expect(d.stale_after).toBe("2026-12-12T10:00:00Z");
   });
 });
@@ -120,13 +99,7 @@ describe("cloud eligibility (§3.2, fail-closed)", () => {
   it("the local full index is not filtered by trust", () => {
     const s = sec({ id: "sec-a" });
     expect(sectionAdmittedTo(undefined, s, deriveSection(s, "t"))).toBe(true);
-    expect(
-      sectionAdmittedTo(
-        { name: "local", max_classification: "secret" },
-        s,
-        deriveSection(s, "t"),
-      ),
-    ).toBe(true);
+    expect(sectionAdmittedTo({ name: "local", max_classification: "secret" }, s, deriveSection(s, "t"))).toBe(true);
   });
 
   it("a quarantined section is in no index at all", () => {
@@ -160,16 +133,11 @@ describe("§3.3 the fold", () => {
     sections[1] = sec({ id: ids[1]!, verified: [processOk(BODIES[1]!)] });
     sections[3] = sec({
       id: ids[3]!,
-      verified: [
-        humanOk(BODIES[3]!),
-        processOk(BODIES[3]!, "2026-09-14T02:00:00Z"),
-      ],
+      verified: [humanOk(BODIES[3]!), processOk(BODIES[3]!, "2026-09-14T02:00:00Z")],
     });
     const doc = noteDoc({ body, note: { sections } });
     const fold = foldNote(doc, noteStateOf(doc));
-    expect(fold.verified).toEqual([
-      { by: "process:nightly", at: "2026-09-13T02:00:00Z" },
-    ]);
+    expect(fold.verified).toEqual([{ by: "process:nightly", at: "2026-09-13T02:00:00Z" }]);
     expect(fold.status).toBe("draft");
   });
 
@@ -181,10 +149,7 @@ describe("§3.3 the fold", () => {
     });
     sections[4] = sec({
       id: ids[4]!,
-      verified: [
-        humanOk(BODIES[4]!, "2026-09-20T00:00:00Z", "human:max"),
-        processOk(BODIES[4]!),
-      ],
+      verified: [humanOk(BODIES[4]!, "2026-09-20T00:00:00Z", "human:max"), processOk(BODIES[4]!)],
     });
     const doc = noteDoc({ body, note: { sections } });
     expect(foldNote(doc, noteStateOf(doc)).verified).toEqual([
@@ -215,9 +180,7 @@ describe("§3.3 the fold", () => {
       body: body.split("\n\n## T2")[0]!,
       note: { sections },
     });
-    expect(foldNote(doc, noteStateOf(doc)).stale_after).toBe(
-      "2026-10-12T10:00:00Z",
-    );
+    expect(foldNote(doc, noteStateOf(doc)).stale_after).toBe("2026-10-12T10:00:00Z");
   });
 
   it("stale_after falls back to the defaults, then to the type", () => {
@@ -230,9 +193,7 @@ describe("§3.3 the fold", () => {
       note: one,
       vocab,
     });
-    expect(foldNote(doc1, noteStateOf(doc1), vocab).stale_after).toBe(
-      "2027-03-12T10:00:00Z",
-    );
+    expect(foldNote(doc1, noteStateOf(doc1), vocab).stale_after).toBe("2027-03-12T10:00:00Z");
     const withDefault: NoteState = {
       ...one,
       defaults: { review_interval: "2W" },
@@ -242,9 +203,7 @@ describe("§3.3 the fold", () => {
       note: withDefault,
       vocab,
     });
-    expect(foldNote(doc2, noteStateOf(doc2), vocab).stale_after).toBe(
-      "2026-09-26T10:00:00Z",
-    );
+    expect(foldNote(doc2, noteStateOf(doc2), vocab).stale_after).toBe("2026-09-26T10:00:00Z");
   });
 
   it("taflux.classification: the highest level, retired text and pending raises included", () => {
@@ -288,9 +247,7 @@ describe("the write paths and the derivations together", () => {
     expect(before.verified).toBeDefined();
     const edited = replaceSectionBody(doc, ids[0]!, "Eins, neu.");
     const note = noteStateOf(edited);
-    expect(deriveSection(note.sections[0]!, "Eins, neu.").trust).toBe(
-      "confirmed_other_text",
-    );
+    expect(deriveSection(note.sections[0]!, "Eins, neu.").trust).toBe("confirmed_other_text");
     const after = foldNote(edited, note);
     expect(after.status).toBe("draft");
     expect(after.verified).toBeUndefined();
@@ -347,11 +304,7 @@ describe("the write paths and the derivations together", () => {
 
   // Pflichtfall 4
   it("confirming it again: a new entry with the current hash, file stable again", () => {
-    const doc = replaceSectionBody(
-      noteDoc({ body, note: { sections: confirmedAll() } }),
-      ids[0]!,
-      "Eins, neu.",
-    );
+    const doc = replaceSectionBody(noteDoc({ body, note: { sections: confirmedAll() } }), ids[0]!, "Eins, neu.");
     const next = confirmSection(noteStateOf(doc), ids[0]!, "human", {
       by: "human:eva",
       at: "2026-10-01T00:00:00Z",
@@ -370,11 +323,7 @@ describe("the write paths and the derivations together", () => {
       review_interval: "1M",
     }));
     const doc = noteDoc({ body, note: { sections } });
-    const { due, selected } = selectDue(
-      [{ file: "a.md", doc, note: noteStateOf(doc) }],
-      "2026-03-01T00:00:00Z",
-      2,
-    );
+    const { due, selected } = selectDue([{ file: "a.md", doc, note: noteStateOf(doc) }], "2026-03-01T00:00:00Z", 2);
     expect(due).toHaveLength(5);
     expect(selected).toHaveLength(2);
     let note = noteStateOf(doc);
@@ -385,15 +334,11 @@ describe("the write paths and the derivations together", () => {
         body: BODIES[ids.indexOf(d.id)]!,
       }).note;
     }
-    const trusts = note.sections.map(
-      (s, i) => deriveSection(s, BODIES[i]!).trust,
-    );
+    const trusts = note.sections.map((s, i) => deriveSection(s, BODIES[i]!).trust);
     expect(trusts.filter((t) => t === "unconfirmed")).toHaveLength(2);
     expect(trusts.filter((t) => t === "confirmed")).toHaveLength(3);
     // The ones not selected stay confirmed and export a past stale_after.
-    expect(
-      foldNote(doc, noteStateOf(doc)).stale_after! < "2026-03-01T00:00:00Z",
-    ).toBe(true);
+    expect(foldNote(doc, noteStateOf(doc)).stale_after! < "2026-03-01T00:00:00Z").toBe(true);
   });
 
   // ADR 0023, point 3: `cap`
@@ -404,11 +349,7 @@ describe("the write paths and the derivations together", () => {
       review_interval: "1M",
     }));
     const doc = noteDoc({ body, note: { sections } });
-    const first = selectDue(
-      [{ file: "a.md", doc, note: noteStateOf(doc) }],
-      "2026-03-01T00:00:00Z",
-      2,
-    );
+    const first = selectDue([{ file: "a.md", doc, note: noteStateOf(doc) }], "2026-03-01T00:00:00Z", 2);
     expect(first.selected).toHaveLength(2);
     let note = noteStateOf(doc);
     for (const d of first.selected) {
@@ -419,15 +360,9 @@ describe("the write paths and the derivations together", () => {
       }).note;
     }
     // Next day, nobody reviewed: two are open, the cap is two — nothing more.
-    const second = selectDue(
-      [{ file: "a.md", doc, note }],
-      "2026-03-02T00:00:00Z",
-      2,
-    );
+    const second = selectDue([{ file: "a.md", doc, note }], "2026-03-02T00:00:00Z", 2);
     expect(second.selected).toEqual([]);
-    expect(second.bundles).toEqual([
-      { bundle: "", open: 2, due: 3, selected: 0 },
-    ]);
+    expect(second.bundles).toEqual([{ bundle: "", open: 2, due: 3, selected: 0 }]);
     // Someone confirms one again: the next run reopens exactly one.
     const back = first.selected[0]!;
     note = confirmSection(note, back.id, "human", {
@@ -435,11 +370,7 @@ describe("the write paths and the derivations together", () => {
       at: "2026-03-02T09:00:00Z",
       body: BODIES[ids.indexOf(back.id)]!,
     });
-    const third = selectDue(
-      [{ file: "a.md", doc, note }],
-      "2026-03-03T00:00:00Z",
-      2,
-    );
+    const third = selectDue([{ file: "a.md", doc, note }], "2026-03-03T00:00:00Z", 2);
     expect(third.selected).toHaveLength(1);
   });
 
@@ -457,8 +388,7 @@ describe("the write paths and the derivations together", () => {
         body: BODIES[ids.indexOf(id)]!,
       }).note;
     }
-    const bundleOf = (f: string) =>
-      f.startsWith("personal/") ? "personal" : "vorlagen";
+    const bundleOf = (f: string) => (f.startsWith("personal/") ? "personal" : "vorlagen");
     const r = selectDue(
       [
         { file: "personal/a.md", doc, note: full },
@@ -469,10 +399,7 @@ describe("the write paths and the derivations together", () => {
       undefined,
       bundleOf,
     );
-    expect(r.selected.map((d) => d.file)).toEqual([
-      "vorlagen/a.md",
-      "vorlagen/a.md",
-    ]);
+    expect(r.selected.map((d) => d.file)).toEqual(["vorlagen/a.md", "vorlagen/a.md"]);
     expect(r.bundles).toEqual([
       { bundle: "personal", open: 2, due: 3, selected: 0 },
       { bundle: "vorlagen", open: 0, due: 5, selected: 2 },
@@ -490,11 +417,7 @@ describe("the write paths and the derivations together", () => {
       reason: "request",
       body: BODIES[0]!,
     }).note;
-    const r = selectDue(
-      [{ file: "a.md", doc, note }],
-      "2026-03-02T00:00:00Z",
-      2,
-    );
+    const r = selectDue([{ file: "a.md", doc, note }], "2026-03-02T00:00:00Z", 2);
     expect(r.selected).toHaveLength(2);
     expect(r.bundles[0]!.open).toBe(0);
   });
@@ -521,18 +444,10 @@ describe("the write paths and the derivations together", () => {
 
 describe("intervals become absolute instants", () => {
   it("adds months, days, weeks and years", () => {
-    expect(addInterval("2026-01-31T00:00:00Z", "1D")).toBe(
-      "2026-02-01T00:00:00Z",
-    );
-    expect(addInterval("2026-01-01T00:00:00Z", "2W")).toBe(
-      "2026-01-15T00:00:00Z",
-    );
-    expect(addInterval("2026-01-15T00:00:00Z", "3M")).toBe(
-      "2026-04-15T00:00:00Z",
-    );
-    expect(addInterval("2026-01-15T00:00:00Z", "1Y")).toBe(
-      "2027-01-15T00:00:00Z",
-    );
+    expect(addInterval("2026-01-31T00:00:00Z", "1D")).toBe("2026-02-01T00:00:00Z");
+    expect(addInterval("2026-01-01T00:00:00Z", "2W")).toBe("2026-01-15T00:00:00Z");
+    expect(addInterval("2026-01-15T00:00:00Z", "3M")).toBe("2026-04-15T00:00:00Z");
+    expect(addInterval("2026-01-15T00:00:00Z", "1Y")).toBe("2027-01-15T00:00:00Z");
   });
 
   it("returns null for something it cannot read, rather than guessing", () => {

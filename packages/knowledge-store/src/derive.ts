@@ -1,5 +1,17 @@
 import { createHash } from "node:crypto";
-
+import { isHumanActor, isProcessActor } from "./actor-kinds.js";
+import { CLASSIFICATION_ORDER, classificationRank, TOP_CLASSIFICATION } from "./classification.js";
+import { headerOf, type NoteHeader, PROFILE } from "./header.js";
+import { isoSeconds } from "./runtime.js";
+import {
+  admissionInputFor,
+  effectiveClassification,
+  hasPendingClassificationProposal,
+  isClassificationConfirmed,
+  isFilteringSpace,
+  spaceAdmits,
+  type TrustSpace,
+} from "./trust-spaces.js";
 import type {
   Classification,
   FileFold,
@@ -13,21 +25,8 @@ import type {
   VerifiedEntry,
   Vocabulary,
 } from "./types.js";
+import { compactNoteVerified } from "./verified-compaction.js";
 import { defaultReviewIntervalForType } from "./vocabulary.js";
-import {
-  CLASSIFICATION_ORDER,
-  admissionInputFor,
-  classificationRank,
-  effectiveClassification,
-  isClassificationConfirmed,
-  isFilteringSpace,
-  hasPendingClassificationProposal,
-  spaceAdmits,
-  TOP_CLASSIFICATION,
-  type TrustSpace,
-} from "./trust-spaces.js";
-import { PROFILE, type NoteHeader, headerOf } from "./header.js";
-import { isoSeconds } from "./runtime.js";
 
 /**
  * Derivations (ADR 0068, point 15). Trust is not stored: it is computed from
@@ -46,12 +45,7 @@ import { isoSeconds } from "./runtime.js";
  * (`reason: heading`).
  */
 export function bodyHash(body: string): string {
-  return (
-    "sha256:" +
-    createHash("sha256")
-      .update(body.replace(/\r\n/g, "\n").trim())
-      .digest("hex")
-  );
+  return `sha256:${createHash("sha256").update(body.replace(/\r\n/g, "\n").trim()).digest("hex")}`;
 }
 
 /**
@@ -61,14 +55,13 @@ export function bodyHash(body: string): string {
  *
  * Written by every confirmation: when a note moves, the
  * links to it in other notes get its new address, which changes their bytes
- * but not what a person read and vouched for. `verified` is append-only, so
- * older entries keep their exact B and still count by it; a section whose
+ * but not what a person read and vouched for. An entry in `verified` is
+ * never rewritten (ADR 0082 drops some, changes none), so a kept older
+ * entry keeps its exact B and still counts by it; a section whose
  * entry has no B goes back to review once when a move rewrites its link.
  */
 export function anchorHash(body: string): string {
-  return bodyHash(
-    body.replace(/\]\(\s*[^)\s]*?(sec-[0-9a-f]{6,})\s*\)/g, "]($1)"),
-  );
+  return bodyHash(body.replace(/\]\(\s*[^)\s]*?(sec-[0-9a-f]{6,})\s*\)/g, "]($1)"));
 }
 
 /** Whether a stored entry's hash is this body's: exact, or by `anchorHash`. */
@@ -76,13 +69,7 @@ function hashMatches(hash: string, B: string, A: string): boolean {
   return hash === B || hash === A;
 }
 
-export function isHumanActor(by: string): boolean {
-  return by.startsWith("human:");
-}
-
-export function isProcessActor(by: string): boolean {
-  return by.startsWith("process:");
-}
+export { isHumanActor, isProcessActor };
 
 /** Everything §3.2 derives for one section. */
 export interface SectionDerivation {
@@ -106,6 +93,7 @@ export function addInterval(instant: string, interval: string): string | null {
   const match = /^(\d+)\s*([DWMY])$/i.exec(interval.trim());
   if (!match) return null;
   const n = Number(match[1]);
+  // biome-ignore lint/style/noNonNullAssertion: group 2 of the interval pattern is not optional, so a match always has it.
   const unit = match[2]!.toUpperCase();
   const d = new Date(instant);
   if (Number.isNaN(d.getTime())) return null;
@@ -155,9 +143,7 @@ export function deriveSection(
 
   const humanAll = entries.filter((e) => isHumanActor(e.by));
   const H = humanAll.filter((e) => hashMatches(e.hash, B, A));
-  const P = entries.filter(
-    (e) => isProcessActor(e.by) && hashMatches(e.hash, B, A),
-  );
+  const P = entries.filter((e) => isProcessActor(e.by) && hashMatches(e.hash, B, A));
   const Hvalid = H.filter((e) => instantMs(e.at) > R);
   const Pvalid = P.filter((e) => instantMs(e.at) > R);
 
@@ -167,11 +153,7 @@ export function deriveSection(
     : humanAll.some((e) => !hashMatches(e.hash, B, A))
       ? "confirmed_other_text"
       : "unconfirmed";
-  const okf: OkfTier = confirmed
-    ? "human-reviewed"
-    : Pvalid.length > 0
-      ? "machine-confirmed"
-      : "unverified";
+  const okf: OkfTier = confirmed ? "human-reviewed" : Pvalid.length > 0 ? "machine-confirmed" : "unverified";
 
   const out: SectionDerivation = {
     hash: B,
@@ -246,11 +228,7 @@ export function trustAdmitsCloud(
  *    rule of `trustAdmitsCloud` holds;
  *  - without a space (the local full index) everything else is in.
  */
-export function sectionAdmittedTo(
-  space: TrustSpace | undefined,
-  state: SectionState,
-  d: SectionDerivation,
-): boolean {
+export function sectionAdmittedTo(space: TrustSpace | undefined, state: SectionState, d: SectionDerivation): boolean {
   if (state.quarantine !== undefined) return false;
   if (!space) return true;
   if (!spaceAdmits(space, admissionInputFor(state))) return false;
@@ -291,21 +269,11 @@ export function bodiesOf(doc: ParsedDocument): Map<string, string> {
  * lower level than the text it heads. The export removes retired text first
  * and then recomputes, so the exported value is exact.
  */
-export function foldNote(
-  doc: ParsedDocument,
-  note: NoteState,
-  vocab?: Vocabulary,
-): FileFold {
+export function foldNote(doc: ParsedDocument, note: NoteState, vocab?: Vocabulary): FileFold {
   const fileType = headerOf(doc).type;
   const bodies = bodiesOf(doc);
   const live = note.sections.filter((s) => s.validity !== "retired");
-  const ders = live.map((s) =>
-    deriveSection(
-      s,
-      bodies.get(s.id) ?? "",
-      reviewIntervalOf(s, note, vocab, fileType),
-    ),
-  );
+  const ders = live.map((s) => deriveSection(s, bodies.get(s.id) ?? "", reviewIntervalOf(s, note, vocab, fileType)));
 
   let status: FileFold["status"];
   if (live.length === 0) {
@@ -338,9 +306,7 @@ export function foldNote(
     }
   }
 
-  const stale = earliest(
-    ders.map((d) => d.stale_after).filter((x): x is string => !!x),
-  );
+  const stale = earliest(ders.map((d) => d.stale_after).filter((x): x is string => !!x));
   if (stale) out.stale_after = stale;
   return out;
 }
@@ -354,18 +320,14 @@ function oldestPerActor(entries: VerifiedEntry[]): FileVerified[] {
       byActor.set(e.by, e.at);
     }
   }
-  return [...byActor.entries()]
-    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-    .map(([by, at]) => ({ by, at }));
+  return [...byActor.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([by, at]) => ({ by, at }));
 }
 
 /**
  * The highest level over the sections, pending raises included (fail-closed,
  * like `admissionInputFor`). An unreadable level counts as the top.
  */
-export function maxClassification(
-  sections: readonly SectionState[],
-): Classification {
+export function maxClassification(sections: readonly SectionState[]): Classification {
   let rank = -1;
   for (const s of sections) {
     const r = classificationRank(effectiveClassification(s));
@@ -373,22 +335,26 @@ export function maxClassification(
     if (eff > rank) rank = eff;
   }
   // An empty file heads no text; `public` claims nothing about any.
-  return rank < 0
-    ? "public"
-    : (CLASSIFICATION_ORDER[rank] ?? TOP_CLASSIFICATION);
+  return rank < 0 ? "public" : (CLASSIFICATION_ORDER[rank] ?? TOP_CLASSIFICATION);
 }
 
 /**
  * The complete header of a note: authored fields from the document, primary
- * state from `note`, derived fields recomputed, `generated` as given.
+ * state from `written` with each `verified` list compacted (ADR 0082),
+ * derived fields recomputed, `generated` as given.
  */
 export function composeHeader(
   doc: ParsedDocument,
-  note: NoteState,
+  written: NoteState,
   vocab: Vocabulary | undefined,
   generated: Generated | undefined,
 ): NoteHeader {
   const prev = headerOf(doc);
+  // Every write keeps in each section only the confirmations the fixed rule
+  // selects (ADR 0082), before the file-level fields are trimmed: the gate
+  // recomputes those from the written lists and would refuse a file-level
+  // `verified` folded from entries the lines no longer hold.
+  const note = compactNoteVerified(written);
   const fold = foldNote(doc, note, vocab);
   const h: NoteHeader = {};
   if (prev.type !== undefined) h.type = prev.type;
@@ -403,15 +369,11 @@ export function composeHeader(
   h.taflux = {
     profile: PROFILE,
     classification: fold.classification,
-    ...(note.proposed_location
-      ? { proposed_location: note.proposed_location }
-      : {}),
+    ...(note.proposed_location ? { proposed_location: note.proposed_location } : {}),
     ...(note.proposal_for ? { proposal_for: note.proposal_for } : {}),
     ...(note.proposal_base ? { proposal_base: note.proposal_base } : {}),
     ...(note.proposal_reason ? { proposal_reason: note.proposal_reason } : {}),
-    ...(note.defaults && Object.values(note.defaults).some((v) => v)
-      ? { defaults: note.defaults }
-      : {}),
+    ...(note.defaults && Object.values(note.defaults).some((v) => v) ? { defaults: note.defaults } : {}),
     sections: orderLikeHeadings(doc, note.sections),
   };
   return h;
@@ -421,10 +383,7 @@ export function composeHeader(
  * Section lines follow the heading order (§2.3). Lines without a heading keep
  * their place at the end, so the gate can name them instead of losing them.
  */
-export function orderLikeHeadings(
-  doc: ParsedDocument,
-  sections: readonly SectionState[],
-): SectionState[] {
+export function orderLikeHeadings(doc: ParsedDocument, sections: readonly SectionState[]): SectionState[] {
   const pos = new Map<string, number>();
   doc.sections.forEach((s, i) => {
     if (s.id) pos.set(s.id, i);
@@ -449,9 +408,5 @@ export function deriveSectionOf(
   const state = note.sections.find((s) => s.id === id);
   if (!state) return undefined;
   const body = doc.sections.find((s) => s.id === id)?.body ?? "";
-  return deriveSection(
-    state,
-    body,
-    reviewIntervalOf(state, note, vocab, headerOf(doc).type),
-  );
+  return deriveSection(state, body, reviewIntervalOf(state, note, vocab, headerOf(doc).type));
 }

@@ -1,44 +1,33 @@
 import { randomUUID } from "node:crypto";
-import express, { type Request, type Response } from "express";
+import { createReadStream } from "node:fs";
+import { join } from "node:path";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
-
-import type {
-  GitAuthor,
-  Actor,
-  TrustSpacePolicy,
-} from "@taflux/knowledge-store";
+import type { Actor, GitAuthor, Person, TrustSpacePolicy } from "@taflux/knowledge-store";
 import { mostClosedSpace } from "@taflux/knowledge-store";
-import { buildServer } from "./server.js";
-import { EmptyFileSystem } from "./inbox/cloud-endpoint.js";
-import { createHash, timingSafeEqual } from "node:crypto";
+import express, { type Request, type Response } from "express";
+import { AUDIT_DIR, FileAuditLog } from "./audit.js";
+import type { AgentTokenVerifier } from "./auth/agent-tokens.js";
 import {
-  InboxRequestError,
-  openInboxRepo,
-  removeFromInbox,
-} from "./inbox/inbox-repo.js";
-import { resolveProfile } from "./tool-registry.js";
-import { BundleFileSystem } from "./fs-adapter.js";
-import { buildEmbedder, loadTrustSpaces } from "./operations.js";
-import { resolveIndexWiring } from "./indexer/wiring.js";
-import { FileAuditLog } from "./audit.js";
-import type { Person } from "@taflux/knowledge-store";
-import {
-  DEV_COOKIE,
-  DEV_TOKEN_TTL_SECONDS,
   bearerToken,
   cookieValue,
+  DEV_COOKIE,
+  DEV_TOKEN_TTL_SECONDS,
+  type DevLoginConfig,
   loadPeople,
   personForToken,
   signDevToken,
-  type DevLoginConfig,
 } from "./auth/dev-login.js";
 import type { OidcRuntime } from "./auth/oidc.js";
-import type { AgentTokenVerifier } from "./auth/agent-tokens.js";
-import {
-  challengeFor,
-  registerProtectedResource,
-  type ProtectedResource,
-} from "./auth/protected-resource.js";
+import { challengeFor, type ProtectedResource, registerProtectedResource } from "./auth/protected-resource.js";
+import { BundleFileSystem } from "./fs-adapter.js";
+import { EmptyFileSystem } from "./inbox/cloud-endpoint.js";
+import { InboxRequestError, openInboxRepo, removeFromInbox } from "./inbox/inbox-repo.js";
+import { BUNDLE_MAX_BYTES, bearerMatcher, inboxBundle, requireToken } from "./inbox/transfer.js";
+import { COUNT_REQUESTS_FILE, readRequestChunk } from "./indexer/deferred-counts.js";
+import { resolveIndexWiring } from "./indexer/wiring.js";
+import { buildEmbedder, loadTrustSpaces } from "./operations.js";
+import { buildServer } from "./server.js";
+import { resolveProfile } from "./tool-registry.js";
 
 /**
  * Streamable HTTP transport (§1, §6.1) for browser clients such as the editor,
@@ -53,8 +42,10 @@ export interface HttpServerConfig {
   inboxDir?: string;
   /** Without the folder of the knowledge base (server.ts, Config.stateDir). */
   stateDir?: string;
-  /** Key for POST /inbox/remove (server.ts, Config.inboxToken). */
+  /** Key for POST /inbox/remove and GET /counts/requests (server.ts, Config.inboxToken). */
   inboxToken?: string;
+  /** Key for GET /inbox/bundle (server.ts, Config.inboxFetchToken; ADR 0083). */
+  inboxFetchToken?: string;
   author: GitAuthor;
   /** "agent" (default), or "human" for the editor backend. */
   actor?: Actor;
@@ -111,8 +102,7 @@ export function createHttpApp(config: HttpServerConfig): express.Express {
     config.stateDir === undefined
   ) {
     throw new Error(
-      "a write-only endpoint requires TAFLUX_CLIENT_ID: refusing to start an " +
-        "anonymous blind writer.",
+      "a write-only endpoint requires TAFLUX_CLIENT_ID: refusing to start an " + "anonymous blind writer.",
     );
   }
   const signIn = signInFor(config, actor);
@@ -121,21 +111,14 @@ export function createHttpApp(config: HttpServerConfig): express.Express {
   }
   // Fail-closed, as in server.ts (readSinglePerson): one answer to «who is
   // it». At an agent endpoint the agent acts on her behalf (ADR 0051).
-  if (
-    config.singlePerson &&
-    (config.oidcRuntime || config.devLogin || config.agentTokens)
-  ) {
-    throw new Error(
-      "Single-person mode beside another sign-in: refusing to start",
-    );
+  if (config.singlePerson && (config.oidcRuntime || config.devLogin || config.agentTokens)) {
+    throw new Error("Single-person mode beside another sign-in: refusing to start");
   }
   if (config.oidcRuntime && actor !== "human") {
     throw new Error("OIDC sign-in pages are for the editor backend only");
   }
   if (config.agentTokens && (actor !== "agent" || config.devLogin)) {
-    throw new Error(
-      "IdP tokens are for agent endpoints, and never beside Dev-Login",
-    );
+    throw new Error("IdP tokens are for agent endpoints, and never beside Dev-Login");
   }
   // A known person, or the write-only endpoint (ADR 0051; server.ts,
   // assertKnownPerson). Checked here as well, so no caller starts an
@@ -155,7 +138,7 @@ export function createHttpApp(config: HttpServerConfig): express.Express {
   } else registerNoSignInRoutes(app);
 
   // Each MCP session gets its own server and transport, keyed by session id.
-  // With sign-in the session also belongs to one person (docs/entwurf/anmeldung.md
+  // With sign-in the session also belongs to one person (docs/graveyard/entwurf/anmeldung.md
   // §2): `holder` carries her, refreshed on every request so changed groups
   // apply at once, and a request of another person on the same session is
   // refused.
@@ -195,22 +178,19 @@ export function createHttpApp(config: HttpServerConfig): express.Express {
     const sessionId = req.header("mcp-session-id");
     let session = sessionId ? sessions.get(sessionId) : undefined;
     if (session && person && session.holder.person?.id !== person.id) {
-      res
-        .status(403)
-        .json({ error: "this MCP session belongs to another person" });
+      res.status(403).json({ error: "this MCP session belongs to another person" });
       return;
     }
     if (session) {
       session.holder.person = person;
     } else {
       const holder = { person };
-      const transport: StreamableHTTPServerTransport =
-        new StreamableHTTPServerTransport({
-          sessionIdGenerator: () => randomUUID(),
-          onsessioninitialized: (id: string) => {
-            sessions.set(id, { transport, holder });
-          },
-        });
+      const transport: StreamableHTTPServerTransport = new StreamableHTTPServerTransport({
+        sessionIdGenerator: () => randomUUID(),
+        onsessioninitialized: (id: string) => {
+          sessions.set(id, { transport, holder });
+        },
+      });
       transport.onclose = () => {
         if (transport.sessionId) sessions.delete(transport.sessionId);
       };
@@ -224,10 +204,9 @@ export function createHttpApp(config: HttpServerConfig): express.Express {
         ...(config.clientId ? { clientId: config.clientId } : {}),
         ...(config.inboxDir ? { inboxDir: config.inboxDir } : {}),
         ...(config.stateDir ? { stateDir: config.stateDir } : {}),
-        ...(config.editorBaseUrl
-          ? { editorBaseUrl: config.editorBaseUrl }
-          : {}),
+        ...(config.editorBaseUrl ? { editorBaseUrl: config.editorBaseUrl } : {}),
         ...(signIn ? { currentPerson: () => holder.person } : {}),
+        ...(config.oidcRuntime ? { signInActivity: config.oidcRuntime } : {}),
       });
       await server.connect(transport);
     }
@@ -245,9 +224,7 @@ export function createHttpApp(config: HttpServerConfig): express.Express {
       return;
     }
     if (person && session.holder.person?.id !== person.id) {
-      res
-        .status(403)
-        .json({ error: "this MCP session belongs to another person" });
+      res.status(403).json({ error: "this MCP session belongs to another person" });
       return;
     }
     await session.transport.handleRequest(req, res);
@@ -275,10 +252,7 @@ export function createHttpApp(config: HttpServerConfig): express.Express {
  * see secret sections and would wrongly answer `public`. The answer contains
  * only a level and a space name.
  */
-export function registerClassifyRoute(
-  app: express.Express,
-  config: HttpServerConfig,
-): void {
+export function registerClassifyRoute(app: express.Express, config: HttpServerConfig): void {
   if (config.stateDir !== undefined) {
     // Without the folder (Schritt 11): no policy, no closed index, not
     // even the name of the most closed space. Not answered here; a gate
@@ -305,53 +279,47 @@ export function registerClassifyRoute(
 
   // Parses raw text itself so that every malformed body still gets a JSON
   // answer (the closed space) rather than an HTML error page.
-  app.post(
-    "/classify",
-    express.text({ type: "*/*", limit: "1mb" }),
-    async (req: Request, res: Response) => {
-      let policy: TrustSpacePolicy;
-      try {
-        policyPromise ??= loadTrustSpaces(fs);
-        policy = await policyPromise;
-      } catch {
-        policyPromise = undefined;
-        // Without a policy there is no space name to answer with.
-        res.status(503).json({ error: "trust space policy unavailable" });
-        return;
-      }
-      const closedName = mostClosedSpace(policy).name;
-      const closed = {
-        classification: "secret",
-        space: closedName,
-        fail_closed: true,
-      };
+  app.post("/classify", express.text({ type: "*/*", limit: "1mb" }), async (req: Request, res: Response) => {
+    let policy: TrustSpacePolicy;
+    try {
+      policyPromise ??= loadTrustSpaces(fs);
+      policy = await policyPromise;
+    } catch {
+      policyPromise = undefined;
+      // Without a policy there is no space name to answer with.
+      res.status(503).json({ error: "trust space policy unavailable" });
+      return;
+    }
+    const closedName = mostClosedSpace(policy).name;
+    const closed = {
+      classification: "secret",
+      space: closedName,
+      fail_closed: true,
+    };
 
-      const request = parseClassifyRequest(req.body);
-      if (!request) {
-        res.json(closed);
-        return;
-      }
-      const { text, ids } = request;
+    const request = parseClassifyRequest(req.body);
+    if (!request) {
+      res.json(closed);
+      return;
+    }
+    const { text, ids } = request;
 
-      try {
-        // The closed database is asked at the index service; no endpoint
-        // builds a closed index for this.
-        const answer = await indexer.classify({
-          ...(text !== undefined ? { text } : {}),
-          ...(ids && ids.length ? { section_ids: ids } : {}),
-        });
-        res.json(answer ?? closed);
-      } catch {
-        res.json(closed);
-      }
-    },
-  );
+    try {
+      // The closed database is asked at the index service; no endpoint
+      // builds a closed index for this.
+      const answer = await indexer.classify({
+        ...(text !== undefined ? { text } : {}),
+        ...(ids?.length ? { section_ids: ids } : {}),
+      });
+      res.json(answer ?? closed);
+    } catch {
+      res.json(closed);
+    }
+  });
 }
 
 /** The text and/or section ids of a classify request, or null if unusable. */
-function parseClassifyRequest(
-  rawBody: unknown,
-): { text: string | undefined; ids: string[] | undefined } | null {
+function parseClassifyRequest(rawBody: unknown): { text: string | undefined; ids: string[] | undefined } | null {
   let body: unknown;
   try {
     body = typeof rawBody === "string" ? JSON.parse(rawBody) : rawBody;
@@ -360,11 +328,9 @@ function parseClassifyRequest(
   }
   if (!body || typeof body !== "object" || Array.isArray(body)) return null;
   const fields = body as Record<string, unknown>;
-  const text = typeof fields["text"] === "string" ? fields["text"] : undefined;
-  const ids = Array.isArray(fields["section_ids"])
-    ? (fields["section_ids"] as unknown[]).filter(
-        (v): v is string => typeof v === "string",
-      )
+  const text = typeof fields.text === "string" ? fields.text : undefined;
+  const ids = Array.isArray(fields.section_ids)
+    ? (fields.section_ids as unknown[]).filter((v): v is string => typeof v === "string")
     : undefined;
   if (text === undefined && (ids === undefined || ids.length === 0)) {
     return null;
@@ -383,9 +349,7 @@ export function startHttpServer(config: HttpServerConfig): Promise<{
   const port = config.port ?? 8848;
   return new Promise((resolve, reject) => {
     const httpServer = app.listen(port);
-    httpServer.once("listening", () =>
-      resolve({ close: () => httpServer.close() }),
-    );
+    httpServer.once("listening", () => resolve({ close: () => httpServer.close() }));
     httpServer.once("error", (err: NodeJS.ErrnoException) => {
       reject(
         err.code === "EADDRINUSE"
@@ -400,15 +364,12 @@ export function startHttpServer(config: HttpServerConfig): Promise<{
 }
 
 /**
- * How an endpoint learns who asks, per request (docs/entwurf/anmeldung.md#tfx-37b2266):
+ * How an endpoint learns who asks, per request (docs/graveyard/entwurf/anmeldung.md#tfx-37b2266):
  * the editor backend (`human`) only from its cookie, an agent endpoint only
  * from a `Bearer` token. The kind of sign-in decides the actor, never a
  * value the client sends (ADR 0011, point 4). Undefined: no sign-in.
  */
-function signInFor(
-  config: HttpServerConfig,
-  actor: Actor,
-): ((req: Request) => Promise<Person | null>) | undefined {
+function signInFor(config: HttpServerConfig, actor: Actor): ((req: Request) => Promise<Person | null>) | undefined {
   const single = config.singlePerson;
   if (single) return () => Promise.resolve(single);
   const oidc = config.oidcRuntime;
@@ -422,16 +383,14 @@ function signInFor(
   return (req) =>
     personForToken(
       dev,
-      actor === "human"
-        ? cookieValue(req.header("cookie"), DEV_COOKIE)
-        : bearerToken(req.header("authorization")),
+      actor === "human" ? cookieValue(req.header("cookie"), DEV_COOKIE) : bearerToken(req.header("authorization")),
     );
 }
 
 /**
  * The OIDC routes: `/auth/me` answers who is signed in; everything else
  * under `/auth` (sign-in, callback from the identity provider, sign-out)
- * is better-auth's (docs/entwurf/anmeldung.md#tfx-1865a61). No JSON parser here: better-auth
+ * is better-auth's (docs/graveyard/entwurf/anmeldung.md#tfx-1865a61). No JSON parser here: better-auth
  * reads the request body itself.
  */
 function registerOidcRoutes(app: express.Express, oidc: OidcRuntime): void {
@@ -467,11 +426,12 @@ function registerOidcRoutes(app: express.Express, oidc: OidcRuntime): void {
         res.json({ url });
       })
       .catch(() => {
-        if (!res.headersSent)
-          res.status(500).json({ error: "sign-out failed" });
+        if (!res.headersSent) res.status(500).json({ error: "sign-out failed" });
       });
   });
-  app.all("/auth/*", (req: Request, res: Response) => {
+  // Express 5 needs a name for the wildcard; a bare `/auth/*` matches
+  // nothing there, and every sign-in route of better-auth would answer 404.
+  app.all("/auth/*splat", (req: Request, res: Response) => {
     oidc.handler(req, res).catch(() => {
       if (!res.headersSent) res.status(500).json({ error: "sign-in failed" });
     });
@@ -483,10 +443,7 @@ function registerOidcRoutes(app: express.Express, oidc: OidcRuntime): void {
  * There is no sign-in and no sign-out: she is set in the server's
  * environment, and the editor says so instead of offering «Sign out».
  */
-function registerSinglePersonRoutes(
-  app: express.Express,
-  person: Person,
-): void {
+function registerSinglePersonRoutes(app: express.Express, person: Person): void {
   app.get("/auth/me", (_req: Request, res: Response) => {
     res.json({
       mode: "single",
@@ -510,16 +467,10 @@ function registerNoSignInRoutes(app: express.Express): void {
  * cookie; an agent endpoint answers `/auth/me` for its bearer token, so a
  * client can check its token.
  */
-function registerDevLoginRoutes(
-  app: express.Express,
-  dev: DevLoginConfig,
-  actor: Actor,
-): void {
+function registerDevLoginRoutes(app: express.Express, dev: DevLoginConfig, actor: Actor): void {
   app.use("/auth", express.json({ limit: "16kb" }));
   const tokenOf = (req: Request): string | undefined =>
-    actor === "human"
-      ? cookieValue(req.header("cookie"), DEV_COOKIE)
-      : bearerToken(req.header("authorization"));
+    actor === "human" ? cookieValue(req.header("cookie"), DEV_COOKIE) : bearerToken(req.header("authorization"));
   const publicPerson = (p: Person) => ({
     id: p.id,
     name: p.name,
@@ -564,14 +515,7 @@ function registerDevLoginRoutes(
       res.status(404).json({ error: "no such person" });
       return;
     }
-    res.set(
-      "Set-Cookie",
-      devCookie(
-        req,
-        signDevToken(dev.secret, person.id),
-        DEV_TOKEN_TTL_SECONDS,
-      ),
-    );
+    res.set("Set-Cookie", devCookie(req, signDevToken(dev.secret, person.id), DEV_TOKEN_TTL_SECONDS));
     res.json({ mode: "dev", person: publicPerson(person) });
   });
 
@@ -588,8 +532,7 @@ function registerDevLoginRoutes(
  * would drop it.
  */
 function devCookie(req: Request, value: string, maxAge: number): string {
-  const https =
-    req.secure || req.header("x-forwarded-proto")?.split(",")[0] === "https";
+  const https = req.secure || req.header("x-forwarded-proto")?.split(",")[0] === "https";
   return (
     `${DEV_COOKIE}=${encodeURIComponent(value)}; HttpOnly; SameSite=Lax; ` +
     `Path=/; Max-Age=${maxAge}` +
@@ -607,10 +550,7 @@ function devCookie(req: Request, value: string, maxAge: number): string {
  * Only with TAFLUX_INBOX_DIR, and then only with TAFLUX_INBOX_TOKEN (start
  * refused without). The answer is a status and one word, nothing more.
  */
-export function registerInboxRoute(
-  app: express.Express,
-  config: HttpServerConfig,
-): void {
+export function registerInboxRoute(app: express.Express, config: HttpServerConfig): void {
   if (!config.inboxDir) return;
   const token = config.inboxToken ?? "";
   if (token.length < 16) {
@@ -619,45 +559,104 @@ export function registerInboxRoute(
         "the index service shows it to remove taken-over files. Refusing to start.",
     );
   }
-  const expected = createHash("sha256").update(token).digest();
+  const indexServiceMay = bearerMatcher(token);
   // Removing touches only the inbox repository itself, never metadata.
   const repo = openInboxRepo(config.inboxDir, new EmptyFileSystem());
-  app.post(
-    "/inbox/remove",
-    express.json({ limit: "4kb" }),
-    async (req: Request, res: Response) => {
-      const given = /^Bearer (.+)$/.exec(req.get("authorization") ?? "")?.[1] ?? "";
-      const digest = createHash("sha256").update(given).digest();
-      if (!timingSafeEqual(digest, expected)) {
-        res.status(401).json({ outcome: "unauthorized" });
-        return;
-      }
-      const body = (req.body ?? {}) as Record<string, unknown>;
-      const { path, blob, main_commit } = body;
-      if (
-        typeof path !== "string" ||
-        typeof blob !== "string" ||
-        typeof main_commit !== "string"
-      ) {
+  registerTransferRoutes(app, config, indexServiceMay);
+  app.post("/inbox/remove", express.json({ limit: "4kb" }), async (req: Request, res: Response) => {
+    if (!indexServiceMay(req.get("authorization"))) {
+      res.status(401).json({ outcome: "unauthorized" });
+      return;
+    }
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const { path, blob, main_commit } = body;
+    if (typeof path !== "string" || typeof blob !== "string" || typeof main_commit !== "string") {
+      res.status(400).json({ outcome: "bad_request" });
+      return;
+    }
+    try {
+      const outcome = await removeFromInbox(repo, path, blob, main_commit, config.author);
+      res.status(200).json({ outcome });
+    } catch (err) {
+      if (err instanceof InboxRequestError) {
         res.status(400).json({ outcome: "bad_request" });
         return;
       }
+      res.status(500).json({ outcome: "failed" });
+    }
+  });
+}
+
+/**
+ * The two routes through which the inside fetches from a cloud endpoint on
+ * a host of its own (ADR 0083); the firewall allows only connections
+ * opened from inside.
+ *
+ *  - `GET /inbox/bundle?have=<commit>`: the new commits of the inbox as a
+ *    `git bundle`, for the editor backend, with TAFLUX_INBOX_FETCH_TOKEN.
+ *    Off without that token (the inbox is then read from a shared folder).
+ *    A token of its own: whoever holds it reads the inbox but cannot remove
+ *    files from it.
+ *  - `GET /counts/requests?after=<byte>`: whole lines of the request log,
+ *    for the index service, with the token it shows to remove files.
+ *
+ * The answers say nothing beyond what was asked: a status, the bundle, or
+ * the lines.
+ */
+function registerTransferRoutes(
+  app: express.Express,
+  config: HttpServerConfig,
+  indexServiceMay: (authorization: string | undefined) => boolean,
+): void {
+  // biome-ignore lint/style/noNonNullAssertion: called only in the branch of the inbox, where config.inboxDir is set.
+  const inboxDir = config.inboxDir!;
+  if (config.inboxFetchToken !== undefined) {
+    const editorMay = bearerMatcher(
+      requireToken(config.inboxFetchToken, "TAFLUX_INBOX_FETCH_TOKEN", "GET /inbox/bundle"),
+    );
+    app.get("/inbox/bundle", async (req: Request, res: Response) => {
+      if (!editorMay(req.get("authorization"))) {
+        res.status(401).end();
+        return;
+      }
+      const have = typeof req.query.have === "string" ? req.query.have : undefined;
       try {
-        const outcome = await removeFromInbox(
-          repo,
-          path,
-          blob,
-          main_commit,
-          config.author,
-        );
-        res.status(200).json({ outcome });
-      } catch (err) {
-        if (err instanceof InboxRequestError) {
-          res.status(400).json({ outcome: "bad_request" });
+        const got = await inboxBundle(inboxDir, have);
+        if (got.status !== 200) {
+          if (got.status === 413) {
+            console.error(`taflux: inbox bundle of ${got.bytes} bytes refused (limit ${BUNDLE_MAX_BYTES})`);
+          }
+          res.status(got.status).end();
           return;
         }
-        res.status(500).json({ outcome: "failed" });
+        res.status(200).type("application/octet-stream");
+        const stream = createReadStream(got.file);
+        const done = () => void got.cleanup();
+        res.on("close", done);
+        stream.on("error", () => {
+          res.destroy();
+        });
+        stream.pipe(res);
+      } catch {
+        res.status(500).end();
       }
-    },
-  );
+    });
+  }
+  const requestFile = join(config.bundleRoot, AUDIT_DIR, COUNT_REQUESTS_FILE);
+  app.get("/counts/requests", async (req: Request, res: Response) => {
+    if (!indexServiceMay(req.get("authorization"))) {
+      res.status(401).end();
+      return;
+    }
+    const after = Number(req.query.after ?? "0");
+    if (!Number.isInteger(after) || after < 0) {
+      res.status(400).end();
+      return;
+    }
+    try {
+      res.status(200).json(await readRequestChunk(requestFile, after));
+    } catch {
+      res.status(500).end();
+    }
+  });
 }

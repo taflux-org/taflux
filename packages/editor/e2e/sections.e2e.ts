@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 /**
  * Adding sections, the typed-heading guard and the leave question, in the
@@ -30,38 +30,28 @@ async function newLineAtEnd(page: Page): Promise<void> {
   await page.keyboard.press("Enter");
 }
 
-const calls = (page: Page) =>
-  page.evaluate(() => window.__calls.map((c) => c.name));
+const calls = (page: Page) => page.evaluate(() => window.__calls.map((c) => c.name));
 
 /** A modal now; it was an inline box that scrolled itself into view. */
-const leaveQuestion = (page: Page) =>
-  page.getByRole("alertdialog", { name: "Unsaved changes in “Erster”" });
+const leaveQuestion = (page: Page) => page.getByRole("alertdialog", { name: "Unsaved changes in “Erster”" });
 
 // ---- the typed heading -------------------------------------------------------
 
-test("typing `# ` makes no heading; the hint says why, and the text stays text", async ({
-  page,
-}) => {
+test("typing `# ` makes no heading; the hint says why, and the text stays text", async ({ page }) => {
   await openField(page, "Text.");
   await newLineAtEnd(page);
   await page.keyboard.type("# Titel");
   // Both halves: no heading in the editor, and the reason on screen.
   await expect(editor(page).locator("h1,h2,h3,h4,h5,h6")).toHaveCount(0);
-  await expect(page.getByRole("status")).toContainText(
-    "Headings cannot be typed here",
-  );
+  await expect(page.getByRole("status")).toContainText("Headings cannot be typed here");
   await expect(editor(page)).toContainText("# Titel");
   // A bare body field has nowhere to add a section: no buttons in the hint.
-  await expect(
-    page.getByRole("status").getByRole("button", { name: /Add/ }),
-  ).toHaveCount(0);
+  await expect(page.getByRole("status").getByRole("button", { name: /Add/ })).toHaveCount(0);
 
   // Saved as text: no promote step, and no line that reads as a heading.
   await page.getByRole("button", { name: "Save section" }).click();
   await expect.poll(() => calls(page)).toEqual(["write_section"]);
-  const body = await page.evaluate(() =>
-    String(window.__calls[0]!.args["body"]),
-  );
+  const body = await page.evaluate(() => String(window.__calls[0]!.args.body));
   expect(body).not.toMatch(/^#{1,6}\s/m);
   expect(body).toContain("Titel");
 });
@@ -92,22 +82,16 @@ test("the hint can be closed", async ({ page }) => {
 
 // ---- adding a section ----------------------------------------------------------
 
-test("the toolbar's Section menu opens the dialog, nothing is inserted", async ({
-  page,
-}) => {
+test("the toolbar's Section menu opens the dialog, nothing is inserted", async ({ page }) => {
   await openNote(page);
   await page.getByRole("button", { name: "Add a section" }).click();
   await page.getByRole("menuitem", { name: "Add subsection" }).click();
-  await expect(
-    page.getByRole("group", { name: "New subsection" }),
-  ).toBeVisible();
+  await expect(page.getByRole("group", { name: "New subsection" })).toBeVisible();
   await expect(editor(page).locator("h1,h2,h3,h4,h5,h6")).toHaveCount(0);
   expect(await calls(page)).not.toContain("create_section");
 });
 
-test("a new section: form, text in the real editor, created on save, then opened", async ({
-  page,
-}) => {
+test("a new section: form, text in the real editor, created on save, then opened", async ({ page }) => {
   await openNote(page);
   await page.getByRole("button", { name: "+ Section after" }).click();
   const dialog = page.getByRole("group", { name: "New section" });
@@ -123,25 +107,21 @@ test("a new section: form, text in the real editor, created on save, then opened
   await draft.getByRole("button", { name: "Create section" }).click();
 
   await expect.poll(() => calls(page)).toContain("create_section");
-  const args = await page.evaluate(
-    () => window.__calls.find((c) => c.name === "create_section")!.args,
-  );
+  const args = await page.evaluate(() => window.__calls.find((c) => c.name === "create_section")!.args);
   expect(args).toMatchObject({
     title: "Dritter",
     after_section_id: "sec-aaa111",
     placement: "sibling",
     classification: "internal",
   });
-  expect(String(args["body"])).toContain("Neuer **Text**.");
+  expect(String(args.body)).toContain("Neuer **Text**.");
   // Opened once the reloaded note holds it.
   await expect(page.locator("#sec-card-sec-new001.focus")).toBeVisible();
 });
 
 // ---- the leave question ----------------------------------------------------------
 
-test("unsaved text, then «+ Section after»: asked first; Save stores it, then the dialog", async ({
-  page,
-}) => {
+test("unsaved text, then «+ Section after»: asked first; Save stores it, then the dialog", async ({ page }) => {
   await openNote(page);
   await editor(page).click();
   await page.keyboard.press("Control+End");
@@ -153,15 +133,11 @@ test("unsaved text, then «+ Section after»: asked first; Save stores it, then 
   await leaveQuestion(page).getByRole("button", { name: "Save" }).click();
 
   await expect(page.getByRole("group", { name: "New section" })).toBeVisible();
-  const write = await page.evaluate(
-    () => window.__calls.find((c) => c.name === "write_section")!.args,
-  );
-  expect(String(write["body"])).toContain("Erster Text. Ergänzt.");
+  const write = await page.evaluate(() => window.__calls.find((c) => c.name === "write_section")!.args);
+  expect(String(write.body)).toContain("Erster Text. Ergänzt.");
 });
 
-test("unsaved text, then another section: «Keep editing» stays, «Discard» goes", async ({
-  page,
-}) => {
+test("unsaved text, then another section: «Keep editing» stays, «Discard» goes", async ({ page }) => {
   await openNote(page);
   await editor(page).click();
   await page.keyboard.press("Control+End");
@@ -169,9 +145,7 @@ test("unsaved text, then another section: «Keep editing» stays, «Discard» go
 
   await page.getByRole("heading", { name: "Zweiter" }).click();
   await expect(leaveQuestion(page)).toBeVisible();
-  await leaveQuestion(page)
-    .getByRole("button", { name: "Keep editing" })
-    .click();
+  await leaveQuestion(page).getByRole("button", { name: "Keep editing" }).click();
   await expect(leaveQuestion(page)).toHaveCount(0);
   await expect(editor(page)).toContainText("Entwurf.");
 
@@ -193,18 +167,14 @@ test("the hint's buttons go through the leave question too", async ({ page }) =>
 
 // ---- a reload while the text is unsaved -------------------------------------------
 
-test("a reload that changes the stored text does not replace unsaved text", async ({
-  page,
-}) => {
+test("a reload that changes the stored text does not replace unsaved text", async ({ page }) => {
   await openNote(page);
   await editor(page).click();
   await page.keyboard.press("Control+End");
   await page.keyboard.type(" Ungespeichert.");
 
   // A write elsewhere in the file re-serialized this section's stored body.
-  await page.evaluate(() =>
-    window.__reload("sec-aaa111", "Erster Text, normalisiert."),
-  );
+  await page.evaluate(() => window.__reload("sec-aaa111", "Erster Text, normalisiert."));
   await page.waitForTimeout(300);
   await expect(editor(page)).toContainText("Erster Text. Ungespeichert.");
 
@@ -215,9 +185,7 @@ test("a reload that changes the stored text does not replace unsaved text", asyn
 
 // ---- no jump back -----------------------------------------------------------
 
-test("choosing a section far below: the question does not scroll the page back", async ({
-  page,
-}) => {
+test("choosing a section far below: the question does not scroll the page back", async ({ page }) => {
   await page.goto("/?view=note&long=1");
   await expect(editor(page)).toBeVisible();
   await editor(page).click();
@@ -244,9 +212,7 @@ test("choosing a section far below: the question does not scroll the page back",
   await expect(third).toBeInViewport();
 });
 
-test("«Keep editing» goes back to the unsaved text — that is where it is", async ({
-  page,
-}) => {
+test("«Keep editing» goes back to the unsaved text — that is where it is", async ({ page }) => {
   await page.goto("/?view=note&long=1");
   await expect(editor(page)).toBeVisible();
   await editor(page).click();
@@ -255,9 +221,7 @@ test("«Keep editing» goes back to the unsaved text — that is where it is", a
   const third = page.getByRole("heading", { name: "Dritter" });
   await third.scrollIntoViewIfNeeded();
   await third.click();
-  await leaveQuestion(page)
-    .getByRole("button", { name: "Keep editing" })
-    .click();
+  await leaveQuestion(page).getByRole("button", { name: "Keep editing" }).click();
   await expect(editor(page)).toBeInViewport();
   await expect(editor(page)).toBeFocused();
   await expect(editor(page)).toContainText("Ungespeichert.");
@@ -266,16 +230,10 @@ test("«Keep editing» goes back to the unsaved text — that is where it is", a
 // ---- «Edit» next to a click, and the cursor where the click was -------------
 
 /** Clicks the first character of `word` inside the paragraph `paragraph`. */
-async function clickWord(
-  page: Page,
-  paragraph: string,
-  word: string,
-): Promise<{ x: number; y: number }> {
+async function clickWord(page: Page, paragraph: string, word: string): Promise<{ x: number; y: number }> {
   const point = await page.evaluate(
     ([para, w]) => {
-      const p = [...document.querySelectorAll(".resting-text p")].find(
-        (el) => el.textContent === para,
-      )!;
+      const p = [...document.querySelectorAll(".resting-text p")].find((el) => el.textContent === para)!;
       p.scrollIntoView({ block: "center" });
       const node = p.firstChild as Text;
       const i = node.data.indexOf(w);
@@ -313,9 +271,7 @@ const caretWord = (page: Page) =>
     };
   });
 
-test("a click in a resting text shows «Edit»; only the button takes the section", async ({
-  page,
-}) => {
+test("a click in a resting text shows «Edit»; only the button takes the section", async ({ page }) => {
   await page.goto("/?view=note&long=1");
   await expect(editor(page)).toBeVisible();
   await clickWord(page, "Absatz 7 mit Text.", "Text");
@@ -329,18 +285,14 @@ test("a click in a resting text shows «Edit»; only the button takes the sectio
   await expect(edit).toHaveCount(0);
 });
 
-test("«Edit» puts the cursor at the clicked word and keeps that line where it was", async ({
-  page,
-}) => {
+test("«Edit» puts the cursor at the clicked word and keeps that line where it was", async ({ page }) => {
   await page.goto("/?view=note&long=1");
   await expect(editor(page)).toBeVisible();
   const click = await clickWord(page, "Absatz 23 mit Text.", "mit");
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   await expect(page.locator("#sec-card-sec-bbb222 .ProseMirror")).toBeFocused();
 
-  await expect
-    .poll(async () => (await caretWord(page)).line)
-    .toBe("Absatz 23 mit Text.");
+  await expect.poll(async () => (await caretWord(page)).line).toBe("Absatz 23 mit Text.");
   const caret = await caretWord(page);
   expect(caret.inEditor).toBe(true);
   // Both halves: the right word (among 40 «mit Text.»), at the same height.
@@ -357,14 +309,10 @@ test("selecting text with the mouse shows no «Edit»", async ({ page }) => {
   await page.mouse.down();
   await page.mouse.move(from.x + 80, from.y, { steps: 5 });
   await page.mouse.up();
-  await expect(
-    page.getByRole("button", { name: "Edit", exact: true }),
-  ).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
 });
 
-test("with unsaved text elsewhere, «Edit» asks first, then puts the cursor", async ({
-  page,
-}) => {
+test("with unsaved text elsewhere, «Edit» asks first, then puts the cursor", async ({ page }) => {
   await page.goto("/?view=note&long=1");
   await expect(editor(page)).toBeVisible();
   await editor(page).click();
@@ -377,17 +325,13 @@ test("with unsaved text elsewhere, «Edit» asks first, then puts the cursor", a
   await leaveQuestion(page).getByRole("button", { name: "Save" }).click();
 
   await expect(page.locator("#sec-card-sec-bbb222 .ProseMirror")).toBeFocused();
-  await expect
-    .poll(async () => (await caretWord(page)).line)
-    .toBe("Absatz 30 mit Text.");
+  await expect.poll(async () => (await caretWord(page)).line).toBe("Absatz 30 mit Text.");
   expect((await caretWord(page)).word).toBe("Text");
 });
 
 // ---- heading and pen: cursor at the start; requests are used once -----------
 
-test("the heading takes the section with the cursor at the start of its text", async ({
-  page,
-}) => {
+test("the heading takes the section with the cursor at the start of its text", async ({ page }) => {
   await openNote(page);
   await page.getByRole("heading", { name: "Zweiter" }).click();
   const second = page.locator("#sec-card-sec-bbb222 .ProseMirror");
@@ -398,16 +342,11 @@ test("the heading takes the section with the cursor at the start of its text", a
 
 test("the pen does the same", async ({ page }) => {
   await openNote(page);
-  await page
-    .locator("#sec-card-sec-bbb222")
-    .getByRole("button", { name: "Take this section into work" })
-    .click();
+  await page.locator("#sec-card-sec-bbb222").getByRole("button", { name: "Take this section into work" }).click();
   await expect(page.locator("#sec-card-sec-bbb222 .ProseMirror")).toBeFocused();
 });
 
-test("after saving, the cursor request is not carried out again", async ({
-  page,
-}) => {
+test("after saving, the cursor request is not carried out again", async ({ page }) => {
   await page.goto("/?view=note&long=1");
   await expect(editor(page)).toBeVisible();
   await clickWord(page, "Absatz 23 mit Text.", "mit");
@@ -421,18 +360,13 @@ test("after saving, the cursor request is not carried out again", async ({
   await page.mouse.wheel(0, 600);
   await page.waitForTimeout(300);
   const before = await page.evaluate(() => window.scrollY);
-  await page
-    .locator("#sec-card-sec-bbb222")
-    .getByRole("button", { name: "Save", exact: true })
-    .click();
+  await page.locator("#sec-card-sec-bbb222").getByRole("button", { name: "Save", exact: true }).click();
   await expect.poll(() => calls(page)).toContain("write_section");
   await page.waitForTimeout(500);
   expect(await page.evaluate(() => window.scrollY)).toBe(before);
 });
 
-test("coming back from outside (list, search) does not focus: the request was spent", async ({
-  page,
-}) => {
+test("coming back from outside (list, search) does not focus: the request was spent", async ({ page }) => {
   await openNote(page);
   await page.getByRole("heading", { name: "Zweiter" }).click();
   await expect(page.locator("#sec-card-sec-bbb222 .ProseMirror")).toBeFocused();
@@ -446,9 +380,7 @@ test("coming back from outside (list, search) does not focus: the request was sp
   await expect(second).not.toBeFocused();
 });
 
-test("«Edit» stays opaque on hover and brings no tooltip over the text", async ({
-  page,
-}) => {
+test("«Edit» stays opaque on hover and brings no tooltip over the text", async ({ page }) => {
   await page.goto("/?view=note&long=1");
   await expect(editor(page)).toBeVisible();
   await clickWord(page, "Absatz 7 mit Text.", "Text");
@@ -467,16 +399,12 @@ test("«Edit» stays opaque on hover and brings no tooltip over the text", async
 
 // ---- heading sizes by level --------------------------------------------------
 
-test("section headings show their level: h1 > h2 > h3 > h4, from h4 on bold", async ({
-  page,
-}) => {
+test("section headings show their level: h1 > h2 > h3 > h4, from h4 on bold", async ({ page }) => {
   await page.goto("/?view=note&levels=1");
   await expect(editor(page)).toBeVisible();
   const look = await page.evaluate(() =>
     [1, 2, 3, 4, 5].map((n) => {
-      const h = document.querySelector<HTMLElement>(
-        `#sec-card-sec-lvl00${n} .shead h2`,
-      )!;
+      const h = document.querySelector<HTMLElement>(`#sec-card-sec-lvl00${n} .shead h2`)!;
       const style = getComputedStyle(h);
       return {
         size: parseFloat(style.fontSize),
@@ -501,9 +429,7 @@ test("section headings show their level: h1 > h2 > h3 > h4, from h4 on bold", as
   expect(h3.weight).toBeLessThan(600);
   // The note title stays above every section heading.
   await expect(page.locator(".dhead h1")).toHaveCount(1);
-  const title = await page.evaluate(() =>
-    parseFloat(getComputedStyle(document.querySelector(".dhead h1")!).fontSize),
-  );
+  const title = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector(".dhead h1")!).fontSize));
   expect(title).toBeGreaterThan(h1.size);
   // Assistive technology hears the level (the note title is level 1).
   expect(look.map((l) => l.level)).toEqual(["2", "3", "4", "5", "6"]);

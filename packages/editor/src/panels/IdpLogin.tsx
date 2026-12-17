@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { type JSX, useState } from "react";
 
 import type { Key } from "../lib/i18n-keys.generated.js";
 import { idpSignIn } from "../lib/sign-in.js";
 
 /**
- * The sign-in page with an identity provider (ADR 0011; docs/entwurf/anmeldung.md,
+ * The sign-in page with an identity provider (ADR 0011; docs/graveyard/entwurf/anmeldung.md,
  * Block 5): one button. A click sends the browser to the IdP (Keycloak,
  * Rauthy, the customer's own); after signing in there it comes back to the
  * editor, signed in.

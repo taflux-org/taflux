@@ -1,22 +1,15 @@
-import { describe, it, expect } from "vitest";
 import { isSectionId } from "@taflux/knowledge-store";
-import {
-  historyMode,
-  isSectionIdLike,
-  parseRoute,
-  routeHash,
-  type NavIntent,
-  type Route,
-} from "../src/lib/route.js";
+import { describe, expect, it } from "vitest";
+import { CONTEXTS } from "../src/lib/query.js";
+import { historyMode, isSectionIdLike, type NavIntent, parseRoute, type Route, routeHash } from "../src/lib/route.js";
 import {
   backLinkOf,
+  type NavData,
+  type PageState,
   pageStateOf,
   readNavState,
   snapshotOf,
-  type NavData,
-  type PageState,
 } from "../src/lib/use-route.js";
-import { CONTEXTS } from "../src/lib/query.js";
 
 /**
  * Addresses of the editor's pages (entwurf-seitenmodell.md §2, §3.1).
@@ -85,9 +78,7 @@ describe("a route names a page and nothing else", () => {
     // The route type has no field for either; the only free text in a hash is
     // the section id, and that is an opaque, checked id.
     for (const r of routes) {
-      expect(routeHash(r)).toMatch(
-        /^#\/(?:|list\/[a-z]+|note\/sec-[0-9a-f]+|quarantine|unaddressed)$/,
-      );
+      expect(routeHash(r)).toMatch(/^#\/(?:|list\/[a-z]+|note\/sec-[0-9a-f]+|quarantine|unaddressed)$/);
     }
   });
 });
@@ -101,120 +92,29 @@ describe("§3.1: Back leads to where one decided to go", () => {
   const quar: Route = { page: "quarantine" };
 
   // [what happens, intent, from, to, same note?, expected]
-  const table: [
-    string,
-    NavIntent,
-    Route,
-    Route,
-    boolean,
-    "push" | "replace",
-  ][] = [
-    [
-      "start → results (search sent)",
-      "open-results",
-      start,
-      all,
-      false,
-      "push",
-    ],
-    [
-      "start → results (context chosen)",
-      "switch-context",
-      start,
-      review,
-      false,
-      "push",
-    ],
+  const table: [string, NavIntent, Route, Route, boolean, "push" | "replace"][] = [
+    ["start → results (search sent)", "open-results", start, all, false, "push"],
+    ["start → results (context chosen)", "switch-context", start, review, false, "push"],
     ["search text or filter changed", "refine", all, all, false, "replace"],
     // Not in §3.1 as written.
-    [
-      "another context on the results page",
-      "switch-context",
-      all,
-      review,
-      false,
-      "push",
-    ],
-    [
-      "choosing the context already shown",
-      "switch-context",
-      all,
-      all,
-      false,
-      "replace",
-    ],
-    [
-      "a context on the start page itself",
-      "switch-context",
-      start,
-      start,
-      false,
-      "replace",
-    ],
+    ["another context on the results page", "switch-context", all, review, false, "push"],
+    ["choosing the context already shown", "switch-context", all, all, false, "replace"],
+    ["a context on the start page itself", "switch-context", start, start, false, "replace"],
     ["hit opened → note", "open-hit", all, noteA, false, "push"],
     ["section taken into work", "focus-section", noteA, noteB, true, "replace"],
     ["relation into another note", "follow-edge", noteA, noteB, false, "push"],
-    [
-      "relation into the same note",
-      "follow-edge",
-      noteA,
-      noteB,
-      true,
-      "replace",
-    ],
-    [
-      "review: confirm → next, in another note",
-      "review-step",
-      noteA,
-      noteB,
-      false,
-      "replace",
-    ],
-    [
-      "review: the last one confirmed → list",
-      "review-step",
-      noteA,
-      review,
-      false,
-      "replace",
-    ],
-    [
-      "new section created and opened",
-      "create-section",
-      noteA,
-      noteB,
-      true,
-      "replace",
-    ],
+    ["relation into the same note", "follow-edge", noteA, noteB, true, "replace"],
+    ["review: confirm → next, in another note", "review-step", noteA, noteB, false, "replace"],
+    ["review: the last one confirmed → list", "review-step", noteA, review, false, "replace"],
+    ["new section created and opened", "create-section", noteA, noteB, true, "replace"],
     // The list does not stand beside the note. The one way
     // from a note to a section by «open-hit» is the settings' «open note»
     // link: a deliberate move, so Back returns from it.
-    [
-      "settings link from a note to another of its sections",
-      "open-hit",
-      noteA,
-      noteB,
-      true,
-      "push",
-    ],
+    ["settings link from a note to another of its sections", "open-hit", noteA, noteB, true, "push"],
     ["quarantine entry opened", "open-entry", review, quar, false, "push"],
-    [
-      "another quarantine entry beside the open one",
-      "open-entry",
-      quar,
-      quar,
-      false,
-      "replace",
-    ],
+    ["another quarantine entry beside the open one", "open-entry", quar, quar, false, "replace"],
     ["the brand: back to start", "home", noteA, start, false, "push"],
-    [
-      "a receipt resolved, an entry done",
-      "settle",
-      quar,
-      review,
-      false,
-      "replace",
-    ],
+    ["a receipt resolved, an entry done", "settle", quar, review, false, "replace"],
   ];
 
   it.each(table)("%s", (_what, intent, from, to, sameNote, expected) => {
@@ -333,9 +233,7 @@ describe("an entry restores the page it was written for", () => {
   });
 
   it("a deep link knows only the id; the note opens in «All notes»", () => {
-    expect(
-      pageStateOf({ page: "note", sectionId: "sec-aaaaaa" }, null, "review"),
-    ).toEqual({
+    expect(pageStateOf({ page: "note", sectionId: "sec-aaaaaa" }, null, "review")).toEqual({
       started: true,
       ctx: "all",
       q: "",
@@ -348,30 +246,14 @@ describe("an entry restores the page it was written for", () => {
   });
 
   it("a note never opens in the quarantine context, which shows no notes", () => {
-    const p = pageStateOf(
-      { page: "note", sectionId: "sec-aaaaaa" },
-      { ...data, ctx: "quarantine" },
-      "quarantine",
-    );
+    const p = pageStateOf({ page: "note", sectionId: "sec-aaaaaa" }, { ...data, ctx: "quarantine" }, "quarantine");
     expect(p.ctx).toBe("all");
     expect(p.sel?.id).toBe("sec-aaaaaa");
   });
 
   it("a quarantine address does not open an unaddressed file, nor the reverse", () => {
-    expect(
-      pageStateOf(
-        { page: "quarantine" },
-        { ...data, selQ: "unaddr:x.md" },
-        "all",
-      ).selQ,
-    ).toBeNull();
-    expect(
-      pageStateOf(
-        { page: "unaddressed" },
-        { ...data, selQ: "x.md#sec-aaaaaa" },
-        "all",
-      ).selQ,
-    ).toBeNull();
+    expect(pageStateOf({ page: "quarantine" }, { ...data, selQ: "unaddr:x.md" }, "all").selQ).toBeNull();
+    expect(pageStateOf({ page: "unaddressed" }, { ...data, selQ: "x.md#sec-aaaaaa" }, "all").selQ).toBeNull();
   });
 
   it("the search text lives in the entry's state, never in its route", () => {
@@ -384,13 +266,15 @@ describe("an entry restores the page it was written for", () => {
     expect(readNavState(null)).toBeNull();
     expect(readNavState("x")).toBeNull();
     expect(readNavState({ v: 2, key: "k", ctx: "all", q: "" })).toBeNull();
-    expect(
-      readNavState({ v: 1, key: "k", ctx: "everything", q: "" }),
-    ).toBeNull();
+    expect(readNavState({ v: 1, key: "k", ctx: "everything", q: "" })).toBeNull();
     expect(readNavState({ v: 1, key: "k", ctx: "all" })).toBeNull();
-    expect(
-      readNavState({ v: 1, key: "k", ctx: "all", q: "a", mode: "x", file: 3 }),
-    ).toEqual({ v: 1, key: "k", ctx: "all", q: "a", mode: "simple" });
+    expect(readNavState({ v: 1, key: "k", ctx: "all", q: "a", mode: "x", file: 3 })).toEqual({
+      v: 1,
+      key: "k",
+      ctx: "all",
+      q: "a",
+      mode: "simple",
+    });
   });
 });
 

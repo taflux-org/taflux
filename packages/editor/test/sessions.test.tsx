@@ -1,14 +1,8 @@
-import { describe, it, expect, afterEach } from "vitest";
-import {
-  render,
-  screen,
-  fireEvent,
-  waitFor,
-  cleanup,
-} from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 import { App } from "../src/App.js";
-import { searchBox } from "./helpers.js";
 import type { Adapter } from "../src/lib/adapter.js";
+import { searchBox } from "./helpers.js";
 import { withFindSections } from "./support/reference-lists.js";
 
 afterEach(() => {
@@ -124,7 +118,7 @@ function world() {
             })),
           });
         case "read_note":
-          return ok(notes.find((n) => n.file === args["file"])! as never);
+          return ok(notes.find((n) => n.file === args.file)! as never);
         case "list_review_queue":
           return ok({
             items: notes.flatMap((n) =>
@@ -146,16 +140,14 @@ function world() {
         case "list_quarantine":
           return ok({ items: quarantine });
         case "free_section": {
-          const i = quarantine.findIndex(
-            (q) => q.section_id === args["section_id"],
-          );
+          const i = quarantine.findIndex((q) => q.section_id === args.section_id);
           if (i >= 0) quarantine.splice(i, 1);
           return ok({ commit: "abcdef1" });
         }
         // Confirming is `confirm_section` since taflux-okf/1 (was a
         // `set_section_state` patch).
         case "confirm_section":
-          confirm(String(args["section_id"]));
+          confirm(String(args.section_id));
           return ok({ commit: "abcdef1" });
         case "list_relations":
           return ok({ relations: [], pending: [] });
@@ -183,9 +175,7 @@ const run = () => screen.queryByRole("region", { name: "Review run" });
  */
 async function confirmHere(): Promise<void> {
   await waitFor(() =>
-    expect(
-      screen.getByRole("button", { name: "Confirm and continue" }),
-    ).toHaveProperty("disabled", false),
+    expect(screen.getByRole("button", { name: "Confirm and continue" })).toHaveProperty("disabled", false),
   );
   fireEvent.click(screen.getByRole("button", { name: "Confirm and continue" }));
 }
@@ -195,9 +185,7 @@ describe("§4.4: the review run", () => {
     const w = world();
     await openReview(w.adapter, "Alpha");
     await waitFor(() => expect(run()?.textContent).toContain("Review 1 of 3"));
-    fireEvent.click(
-      screen.getByRole("button", { name: "Next entry, without confirming" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Next entry, without confirming" }));
     await waitFor(() => expect(window.location.hash).toBe("#/note/sec-a00002"));
     expect(run()!.textContent).toContain("Review 2 of 3");
     expect(w.calls).not.toContain("confirm_section");
@@ -214,9 +202,7 @@ describe("§4.4: the review run", () => {
     }
     await confirmHere();
     await waitFor(() => expect(window.location.hash).toBe("#/list/review"));
-    expect(screen.getByTestId("run-end").textContent).toContain(
-      "All 3 reviewed",
-    );
+    expect(screen.getByTestId("run-end").textContent).toContain("All 3 reviewed");
     expect(window.history.length).toBe(length);
   });
 
@@ -224,17 +210,13 @@ describe("§4.4: the review run", () => {
     const w = world();
     await openReview(w.adapter, "Alpha");
     await waitFor(() => expect(run()).not.toBeNull());
-    fireEvent.click(
-      screen.getByRole("button", { name: "Next entry, without confirming" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Next entry, without confirming" }));
     await waitFor(() => expect(window.location.hash).toBe("#/note/sec-a00002"));
     await confirmHere();
     await waitFor(() => expect(window.location.hash).toBe("#/note/sec-b00001"));
     await confirmHere();
     await waitFor(() => expect(window.location.hash).toBe("#/list/review"));
-    expect(screen.getByTestId("run-end").textContent).toBe(
-      "2 reviewed, 1 skipped",
-    );
+    expect(screen.getByTestId("run-end").textContent).toBe("2 reviewed, 1 skipped");
   });
 
   it("one confirmed elsewhere meanwhile is skipped and named apart", async () => {
@@ -248,9 +230,7 @@ describe("§4.4: the review run", () => {
     await waitFor(() => expect(window.location.hash).toBe("#/note/sec-b00001"));
     await confirmHere();
     await waitFor(() => expect(window.location.hash).toBe("#/list/review"));
-    expect(screen.getByTestId("run-end").textContent).toBe(
-      "2 reviewed, 1 confirmed elsewhere",
-    );
+    expect(screen.getByTestId("run-end").textContent).toBe("2 reviewed, 1 confirmed elsewhere");
   });
 
   it("← onto an entry confirmed in this run shows it, without «Confirm»", async () => {
@@ -265,11 +245,7 @@ describe("§4.4: the review run", () => {
       }),
     );
     await waitFor(() => expect(window.location.hash).toBe("#/note/sec-a00001"));
-    await waitFor(() =>
-      expect(
-        screen.queryByRole("button", { name: "Confirm and continue" }),
-      ).toBeNull(),
-    );
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Confirm and continue" })).toBeNull());
     expect(run()!.textContent).toContain("Review 1 of 3");
   });
 
@@ -306,15 +282,11 @@ describe("§4.4: the quarantine run", () => {
     expect(bar.textContent).toContain("Entry 1 of 2");
     fireEvent.click(screen.getByRole("button", { name: "Release" }));
     await waitFor(() =>
-      expect(
-        screen.getByRole("region", { name: "Quarantine run" }).textContent,
-      ).toContain("Entry 2 of 2"),
+      expect(screen.getByRole("region", { name: "Quarantine run" }).textContent).toContain("Entry 2 of 2"),
     );
     fireEvent.click(screen.getByRole("button", { name: "Release" }));
     await waitFor(() => expect(window.location.hash).toBe("#/list/quarantine"));
-    expect(screen.getByTestId("run-end").textContent).toContain(
-      "All 2 dealt with",
-    );
+    expect(screen.getByTestId("run-end").textContent).toContain("All 2 dealt with");
   });
 });
 
@@ -327,8 +299,7 @@ describe("runs as commands («/»)", () => {
     await waitFor(() => expect(window.location.hash).toBe("#/list/all"));
     fireEvent.change(searchBox(), { target: { value: text } });
   }
-  const actions = () =>
-    [...document.querySelectorAll(".actionrow")].map((a) => a.textContent);
+  const actions = () => [...document.querySelectorAll(".actionrow")].map((a) => a.textContent);
 
   it("«/start» offers the review run with what waits; Enter opens its first entry", async () => {
     await slashCommand("/start");
@@ -365,12 +336,8 @@ describe("the match count sits above the list, not beside the field", () => {
     fireEvent.click(screen.getByRole("button", { name: /^All notes/ }));
     fireEvent.change(searchBox(), { target: { value: "beta" } });
     fireEvent.keyDown(searchBox(), { key: "Enter" });
-    await waitFor(() =>
-      expect(document.querySelector(".rcount")?.textContent).toBe("1 match"),
-    );
+    await waitFor(() => expect(document.querySelector(".rcount")?.textContent).toBe("1 match"));
     // Both halves: in the list, and not in the bar beside the field.
-    expect(document.querySelector(".qbar2")!.textContent).not.toMatch(
-      /\d+ match/,
-    );
+    expect(document.querySelector(".qbar2")!.textContent).not.toMatch(/\d+ match/);
   });
 });

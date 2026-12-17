@@ -1,6 +1,6 @@
-import { useEffect, useId, useState } from "react";
+import { type JSX, useEffect, useId, useState } from "react";
 
-import { errorText, type Adapter } from "../lib/adapter.js";
+import { type Adapter, errorText } from "../lib/adapter.js";
 import type { Rights } from "../lib/bundle-rights.js";
 import type { TargetCandidate, TargetSearch } from "../lib/edges.js";
 import { useI18n } from "../lib/i18n.js";
@@ -8,7 +8,7 @@ import { NoteInput } from "./EdgeForms.js";
 
 /**
  * «Ausnahme beantragen…» under «Zusammenhang» (ADR 0047; E3b,
- * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7, Entscheide 5,
+ * docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7, Entscheide 5,
  * 12 to 14).
  *
  * The person picks the rule in another bundle, gives the reason (required)
@@ -42,16 +42,19 @@ export function RequestException(props: {
   const [busy, setBusy] = useState(false);
   const ids = { target: useId(), note: useId() };
 
-  const otherBundle = (c: TargetCandidate): boolean => {
-    const b = props.rightsOf(c.file).bundle;
-    return b !== undefined && b !== props.ownBundle;
-  };
-
+  // The filter lives in the effect, so the effect lists what it reads: an
+  // `ownBundle` that arrives after the form opened asks again, and the
+  // rules of the own bundle do not stay offered.
+  const { rightsOf, ownBundle } = props;
   useEffect(() => {
     if (picked) {
       setMatches([]);
       return;
     }
+    const otherBundle = (c: TargetCandidate): boolean => {
+      const b = rightsOf(c.file).bundle;
+      return b !== undefined && b !== ownBundle;
+    };
     let cancelled = false;
     void props.targets(query, { file: props.file, id: props.sectionId }).then((found) => {
       if (!cancelled) setMatches(found.filter(otherBundle));
@@ -59,7 +62,7 @@ export function RequestException(props: {
     return () => {
       cancelled = true;
     };
-  }, [props.targets, props.rightsOf, query, picked, props.file, props.sectionId]);
+  }, [props.targets, rightsOf, ownBundle, query, picked, props.file, props.sectionId]);
 
   const rule = picked ? props.rightsOf(picked.file) : null;
   const ready = picked !== null && note.trim() !== "" && !busy;
@@ -98,6 +101,7 @@ export function RequestException(props: {
             · {picked.noteTitle} · {rule?.bundle ?? picked.folder}
           </span>{" "}
           <button
+            type="button"
             className="btn btn-small"
             onClick={() => {
               setPicked(null);
@@ -116,13 +120,12 @@ export function RequestException(props: {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
-          {query.trim() !== "" && matches.length === 0 && (
-            <div className="meta">{t("exc.findNone")}</div>
-          )}
+          {query.trim() !== "" && matches.length === 0 && <div className="meta">{t("exc.findNone")}</div>}
           {matches.length > 0 && (
             <div className="rel-matches" role="listbox">
               {matches.map((m) => (
                 <button
+                  type="button"
                   key={`${m.file}#${m.id}`}
                   role="option"
                   aria-selected={false}
@@ -154,10 +157,10 @@ export function RequestException(props: {
       )}
 
       <div className="btn-row">
-        <button className="btn btn-primary" disabled={!ready} onClick={() => void submit()}>
+        <button type="button" className="btn btn-primary" disabled={!ready} onClick={() => void submit()}>
           {t("exc.requestSubmit")}
         </button>
-        <button className="btn btn-secondary" data-safe="" onClick={props.onCancel}>
+        <button type="button" className="btn btn-secondary" data-safe="" onClick={props.onCancel}>
           {t("rel.cancel")}
         </button>
       </div>

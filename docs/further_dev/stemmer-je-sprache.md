@@ -2,7 +2,7 @@
 
 *Notiz, nicht eingeplant. Entstanden aus der Diskussion nach den
 Füllwörtern in der Wortsuche (ADR 0045,
-[`entwurf/suche-nach-bedeutung-im-editor.md`](../entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4),
+[`entwurf/suche-nach-bedeutung-im-editor.md`](../graveyard/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4),
 §8.3c). Die zwei Entscheide unten hat der Nutzer getroffen.*
 
 ## Was heute gilt

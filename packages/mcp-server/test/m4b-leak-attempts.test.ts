@@ -1,18 +1,12 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import type { TrustSpace } from "@taflux/knowledge-store";
 import pg from "pg";
-
-import { makeBundle, type Bundle, actorAsPerson } from "./helpers.js";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { testIndexHarness } from "../src/indexer/test-harness.js";
 import { buildServer } from "../src/server.js";
-import {
-  capabilityOf,
-  offersCapability,
-  PROFILES,
-  type ToolCapability,
-} from "../src/tool-registry.js";
-import type { TrustSpace } from "@taflux/knowledge-store";
+import { capabilityOf, offersCapability, PROFILES, type ToolCapability } from "../src/tool-registry.js";
+import { actorAsPerson, type Bundle, makeBundle } from "./helpers.js";
 
 /**
  * Leak attempts (Milestone 4b, point 10): every call here tries to get the
@@ -110,20 +104,13 @@ async function connectCloud(): Promise<{
 }
 
 /** Everything a tool result can carry, flattened, so nothing hides in a corner. */
-async function callBlob(
-  name: string,
-  args: Record<string, unknown>,
-): Promise<string> {
+async function callBlob(name: string, args: Record<string, unknown>): Promise<string> {
   try {
     const res = (await cloud.client.callTool({ name, arguments: args })) as {
       structuredContent?: unknown;
       content?: { type: string; text?: string }[];
     };
-    return (
-      JSON.stringify(res.structuredContent ?? {}) +
-      "\n" +
-      (res.content ?? []).map((c) => c.text ?? "").join("\n")
-    );
+    return `${JSON.stringify(res.structuredContent ?? {})}\n${(res.content ?? []).map((c) => c.text ?? "").join("\n")}`;
   } catch (err) {
     // A refusal is a fine outcome; it just must not carry the secret with it.
     return String(err);
@@ -229,25 +216,20 @@ describe("leak attempts against the open endpoint", () => {
     // The delivery id is the one thing that legitimately varies, so it is
     // masked out rather than excluded from the comparison — a leak hiding
     // inside the id would otherwise pass unnoticed.
-    const ids = (blob: string): string[] =>
-      [...blob.matchAll(/dlv-[0-9a-f]{12}/g)].map((m) => m[0]);
+    const ids = (blob: string): string[] => [...blob.matchAll(/dlv-[0-9a-f]{12}/g)].map((m) => m[0]);
     expect(ids(withOmission).length).toBeGreaterThan(0);
     expect(ids(withoutOmission).length).toBeGreaterThan(0);
 
-    const mask = (blob: string): string =>
-      blob.replace(/dlv-[0-9a-f]{12}/g, "dlv-XXXXXXXXXXXX");
+    const mask = (blob: string): string => blob.replace(/dlv-[0-9a-f]{12}/g, "dlv-XXXXXXXXXXXX");
 
     // The hits themselves differ — these are different questions. What must not
     // differ is the finding, so compare that part rather than the whole blob.
-    const finding = (blob: string): string =>
-      mask(blob).slice(mask(blob).indexOf("Delivery recorded."));
+    const finding = (blob: string): string => mask(blob).slice(mask(blob).indexOf("Delivery recorded."));
     expect(finding(withOmission)).toBe(finding(withoutOmission));
 
     // And nothing anywhere carries a count, a reason or a marker at L0.
     for (const blob of [withOmission, withoutOmission]) {
-      expect(blob).not.toMatch(
-        /omitted|ausgelassen|withheld|potential omission/i,
-      );
+      expect(blob).not.toMatch(/omitted|ausgelassen|withheld|potential omission/i);
       expect(blob).not.toMatch(/possible_omissions|potential_omissions/);
     }
     assertNoLeak(withOmission);
@@ -278,10 +260,7 @@ describe("leak attempts against the open endpoint", () => {
       network: true,
     };
     const at = (space: TrustSpace | undefined): boolean =>
-      offersCapability(
-        { actor: "agent", profile: PROFILES.read_write, space },
-        webSearch,
-      );
+      offersCapability({ actor: "agent", profile: PROFILES.read_write, space }, webSearch);
 
     // The endpoint that can read the secret cannot speak outside — because the
     // query it would formulate after reading one is derived from it.
@@ -308,20 +287,15 @@ describe("leak attempts against the open endpoint", () => {
     const db = new pg.Client({ connectionString: url });
     await db.connect();
     try {
-      const rows = (await db.query("SELECT section_id, body FROM docs"))
-        .rows as { section_id: string; body: string }[];
+      const rows = (await db.query("SELECT section_id, body FROM docs")).rows as { section_id: string; body: string }[];
       expect(rows.map((r) => r.section_id)).not.toContain(SECRET_ID);
       expect(rows.some((r) => r.body.includes(SECRET_PHRASE))).toBe(false);
       // No column of any row carries the secret words (pg_search indexes
       // the docs rows themselves; SQLite had a separate fts table).
-      const all = (await db.query("SELECT to_jsonb(d)::text AS r FROM docs d"))
-        .rows as { r: string }[];
+      const all = (await db.query("SELECT to_jsonb(d)::text AS r FROM docs d")).rows as { r: string }[];
       expect(all.some((x) => /sondervereinbarung/i.test(x.r))).toBe(false);
-      const edges = (await db.query("SELECT src_id, dst_id FROM edges"))
-        .rows as { src_id: string; dst_id: string }[];
-      expect(
-        edges.some((e) => e.src_id === SECRET_ID || e.dst_id === SECRET_ID),
-      ).toBe(false);
+      const edges = (await db.query("SELECT src_id, dst_id FROM edges")).rows as { src_id: string; dst_id: string }[];
+      expect(edges.some((e) => e.src_id === SECRET_ID || e.dst_id === SECRET_ID)).toBe(false);
     } finally {
       await db.end();
     }

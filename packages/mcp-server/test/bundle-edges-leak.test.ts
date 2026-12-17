@@ -1,15 +1,14 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { execFileSync } from "node:child_process";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { execFileSync } from "node:child_process";
 import type { Person } from "@taflux/knowledge-store";
-
-import { connectAs, copyKgiRepo, KGI_ALL } from "./helpers.js";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
+import { connectAs, copyKgiRepo, KGI_ALL } from "./helpers.js";
 
 /**
- * Moving and superseding a note across bundles (docs/entwurf/kanten-ueber-bundle-grenzen.md,
+ * Moving and superseding a note across bundles (docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md,
  * Teil A #tfx-db682d2 and Teil B #tfx-a031d5c).
  *
  * Set up per test: a note `grundlagen/querbezug.md` (everyone reads it, the
@@ -71,16 +70,16 @@ beforeEach(async () => {
   });
   expect(made.isError, JSON.stringify(made.structuredContent)).toBeFalsy();
   const filed = await as(KGI_ALL, "file_note", {
-    from: made.structuredContent!["file"],
+    from: made.structuredContent!.file,
     to: "grundlagen",
   });
   expect(filed.isError, JSON.stringify(filed.structuredContent)).toBeFalsy();
-  expect(filed.structuredContent!["to"]).toBe(NOTE);
+  expect(filed.structuredContent!.to).toBe(NOTE);
   const edge = await as(KGI_ALL, "set_relation", {
     file: REFERRER,
     section_id: REFERRER_SECTION,
     rel: "betrifft",
-    target: `bnd_1c0001:${made.structuredContent!["section_id"] as string}`,
+    target: `bnd_1c0001:${made.structuredContent!.section_id as string}`,
   });
   expect(edge.isError, JSON.stringify(edge.structuredContent)).toBeFalsy();
 }, 120_000);
@@ -96,7 +95,7 @@ describe("moving a note named places in bundles the person may not read (Teil A)
     const r = await as(martin, "file_note", { from: NOTE, to: "geschaeftsleitung" });
     expect(r.isError).toBe(true);
     expect(r.structuredContent?.error?.reason).toBe("file_referenced_hidden");
-    expect(r.structuredContent?.error?.params?.["hidden"]).toBe(1);
+    expect(r.structuredContent?.error?.params?.hidden).toBe(1);
     const said = JSON.stringify(r);
     for (const s of SECRETS) expect(said, s).not.toContain(s);
     expect(await readFile(join(root, REFERRER), "utf8")).toBe(before);
@@ -107,9 +106,7 @@ describe("moving a note named places in bundles the person may not read (Teil A)
     const r = await as(KGI_ALL, "file_note", { from: NOTE, to: "geschaeftsleitung" });
     expect(r.isError).toBe(true);
     expect(r.structuredContent?.error?.reason).toBe("file_referenced");
-    expect(String(r.structuredContent?.error?.params?.["refs"])).toContain(
-      `${REFERRER}#${REFERRER_SECTION}`,
-    );
+    expect(String(r.structuredContent?.error?.params?.refs)).toContain(`${REFERRER}#${REFERRER_SECTION}`);
   });
 
   it("superseding keeps the reference, counts it, and names nothing of Projekt B", async () => {
@@ -119,8 +116,8 @@ describe("moving a note named places in bundles the person may not read (Teil A)
       dry_run: true,
     });
     expect(r.isError, JSON.stringify(r.structuredContent)).toBeFalsy();
-    expect(r.structuredContent?.["kept"]).toEqual([]);
-    expect(r.structuredContent?.["kept_hidden"]).toBe(1);
+    expect(r.structuredContent?.kept).toEqual([]);
+    expect(r.structuredContent?.kept_hidden).toBe(1);
     const said = JSON.stringify(r);
     for (const s of SECRETS) expect(said, s).not.toContain(s);
   });
@@ -135,7 +132,7 @@ describe("moving never writes a file the person may not change (Teil B)", () => 
     const r = await as(martin, "file_note", { from: NOTE, to: "normen" });
     expect(r.isError).toBe(true);
     expect(r.structuredContent?.error?.reason).toBe("file_referenced_hidden");
-    expect(r.structuredContent?.error?.params?.["hidden"]).toBe(1);
+    expect(r.structuredContent?.error?.params?.hidden).toBe(1);
     expect(await readFile(join(root, REFERRER), "utf8")).toBe(before);
     expect(head()).toBe(commit);
   });
@@ -144,15 +141,15 @@ describe("moving never writes a file the person may not change (Teil B)", () => 
     const before = await readFile(join(root, REFERRER), "utf8");
     const r = await as(martin, "supersede_note", { from: NOTE, to: "normen" });
     expect(r.isError, JSON.stringify(r.structuredContent)).toBeFalsy();
-    expect(r.structuredContent?.["retargeted"]).toBe(0);
-    expect(r.structuredContent?.["kept_hidden"]).toBe(1);
+    expect(r.structuredContent?.retargeted).toBe(0);
+    expect(r.structuredContent?.kept_hidden).toBe(1);
     expect(await readFile(join(root, REFERRER), "utf8")).toBe(before);
   });
 
   it("still rewrites the reference where the person may change the file", async () => {
     const r = await as(KGI_ALL, "file_note", { from: NOTE, to: "normen" });
     expect(r.isError, JSON.stringify(r.structuredContent)).toBeFalsy();
-    expect(r.structuredContent?.["retargeted"]).toBe(1);
+    expect(r.structuredContent?.retargeted).toBe(1);
     expect(await readFile(join(root, REFERRER), "utf8")).toContain("bnd_1c0002:");
   });
 });
