@@ -453,6 +453,11 @@ services:
       - archive_timeout=300
       - -c
       - wal_compression=zstd
+      # The cache of PostgreSQL (default 128 MB). The vectors and the BM25
+      # index of the search read from it; Docker must give the container
+      # this much memory and more (Docker Desktop: Settings → Resources).
+      - -c
+      - shared_buffers=${TAFLUX_PG_SHARED_BUFFERS:-1GB}
     volumes:
       # From postgres:18 on PGDATA is versioned (/var/lib/postgresql/18/docker)
       # and the volume is mounted on the parent directory.
@@ -488,7 +493,14 @@ services:
       # Only because the entrypoint writes the pgBackRest configuration;
       # it is not used here (no archive_mode).
       BACKUP_CIPHER_PASS: ${BACKUP_CIPHER_PASS:?set it in .env}
-    command: ["postgres", "-c", "shared_preload_libraries=pg_search"]
+    # The cache: smaller than the closed database's, the cloud space holds
+    # only what it admits (TAFLUX_PG_SHARED_BUFFERS there).
+    command:
+      - postgres
+      - -c
+      - shared_preload_libraries=pg_search
+      - -c
+      - shared_buffers=${TAFLUX_PG_CLOUD_SHARED_BUFFERS:-256MB}
     volumes:
       - pgdata-cloud:/var/lib/postgresql
     networks: [dmz]
