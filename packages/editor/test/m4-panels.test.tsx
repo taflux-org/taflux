@@ -86,7 +86,7 @@ describe("the bundle tree tells bundlePaths from ordinary folders", () => {
     expect(screen.queryByText("guidelines")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Open “internal”" }));
     // Ark opens a branch a moment after the click (common folder tree,
-    // docs/entwurf/ordnerbaum.md#tfx-104a988).
+    // docs/graveyard/entwurf/ordnerbaum.md#tfx-104a988).
     expect(await screen.findByText("guidelines")).toBeTruthy();
 
     // A bundle carries its readers and its own note count.

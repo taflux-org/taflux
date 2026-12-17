@@ -46,7 +46,7 @@ Befunde:
   (`packages/mcp-server/src/operations/bundles.ts`, `own`).
 - Der Filter kennt den Unterschied zwischen Bundle und Ordner nicht, weil
   `directory_overview` ihn nicht liefert. ADR 0088 verlangt aber, dass
-  beide verschieden aussehen ([ADR 0088](../adr/0088-notes-move-within-a-bundle-bundles-renamed-and-deleted-by-admins.md)).
+  beide verschieden aussehen ([ADR 0088](../../adr/0088-notes-move-within-a-bundle-bundles-renamed-and-deleted-by-admins.md)).
 - `BundleTree.tsx` verzichtet bewusst auf einen ARIA-Baum: «ein Baum
   verspricht Pfeiltasten, hier geht Tab von Knopf zu Knopf». Mit der Tree
   View von Ark bekommt der Baum die Pfeiltasten; der Grund fällt weg.
@@ -65,7 +65,7 @@ Vom Nutzer im Gespräch entschieden:
    Bundles, die die Person lesen darf, in derselben Schreibweise wie die
    Ordner in `folders`. Der Nutzer hat diese Änderung an der Schnittstelle
    des Werkzeugs ausdrücklich erlaubt
-   ([`arbeitsweise.md`, «Sicherheitskritische Stellen»](../arbeitsweise.md#tfx-4f13e81)).
+   ([`arbeitsweise.md`, «Sicherheitskritische Stellen»](../../arbeitsweise.md#tfx-4f13e81)).
    Zuerst war ein Feld `bundle: true` je Ordner entschieden. Das reicht
    nicht: `folders` nennt nur Ordner, in denen direkt Notizen liegen. Ein
    Bundle, dessen Notizen alle in Unterordnern liegen, steht dort nicht und

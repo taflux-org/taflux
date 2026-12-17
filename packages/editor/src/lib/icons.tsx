@@ -14,7 +14,7 @@ const PATHS: Record<string, ReactNode> = {
       <path d="M4.5 12c0-.6.1-1.1.2-1.6L3.1 9.2l1.8-3.1 1.9.7c.7-.6 1.6-1.1 2.5-1.4l.3-2h3.6l.3 2c.9.3 1.8.8 2.5 1.4l1.9-.7 1.8 3.1-1.6 1.2c.1.5.2 1 .2 1.6s-.1 1.1-.2 1.6l1.6 1.2-1.8 3.1-1.9-.7c-.7.6-1.6 1.1-2.5 1.4l-.3 2H9.6l-.3-2a7.6 7.6 0 0 1-2.5-1.4l-1.9.7-1.8-3.1 1.6-1.2c-.1-.5-.2-1-.2-1.6z" />
     </>
   ),
-  // ---- folder tree (docs/entwurf/ordnerbaum.md#tfx-1e443ee) ----
+  // ---- folder tree (docs/graveyard/entwurf/ordnerbaum.md#tfx-1e443ee) ----
   // A folder inside a bundle.
   folder: <path d="M3 7h6l2 2h10v10H3z" />,
   // A bundle: a package, so it does not read as one more folder; a bundle

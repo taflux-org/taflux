@@ -75,7 +75,7 @@ export function InboxFiling(props: InboxFilingProps): JSX.Element {
   const [folders, setFolders] = useState<string[]>([]);
   const [at, setAt] = useState(0);
   const [choice, setChoice] = useState<string>("");
-  /** The text in the picker's field (docs/entwurf/ordnerbaum.md#tfx-104a988). */
+  /** The text in the picker's field (docs/graveyard/entwurf/ordnerbaum.md#tfx-104a988). */
   const [text, setText] = useState("");
   const [other, setOther] = useState("");
   const [busy, setBusy] = useState(false);

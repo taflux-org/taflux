@@ -7,7 +7,7 @@ import { FolderMark } from "./FolderMark.js";
 
 /**
  * The folder tree, the same at every place that shows one
- * (docs/entwurf/ordnerbaum.md#tfx-104a988), on Ark's tree view: the arrow
+ * (docs/graveyard/entwurf/ordnerbaum.md#tfx-104a988), on Ark's tree view: the arrow
  * keys move between rows (↑/↓) and open or close them (→/←), letters jump
  * to a name, Enter chooses. Only the row in focus is reached by Tab.
  *
@@ -21,7 +21,7 @@ import { FolderMark } from "./FolderMark.js";
  * a thousand folders only the open ones are drawn.
  *
  * It loads nothing: each place hands in its own rows and leaves
- * (docs/entwurf/ordnerbaum.md#tfx-a53d534), because the places show
+ * (docs/graveyard/entwurf/ordnerbaum.md#tfx-a53d534), because the places show
  * different folders to different people on purpose.
  */
 
@@ -92,7 +92,7 @@ export interface FolderTreeViewProps<L extends TreeLeaf = TreeLeaf> {
   onLeafKey?: (leaf: L, e: KeyboardEvent<HTMLElement>) => void;
   /**
    * A letter typed in the tree goes to the field above it instead of
-   * jumping to a name (FolderPicker, docs/entwurf/ordnerbaum.md#tfx-104a988):
+   * jumping to a name (FolderPicker, docs/graveyard/entwurf/ordnerbaum.md#tfx-104a988):
    * whoever types wants to search.
    */
   onTypeKey?: (key: string) => void;
@@ -159,7 +159,7 @@ export function FolderTreeView<L extends TreeLeaf = TreeLeaf>(props: FolderTreeV
   }, [props.rows, withLeaves, props.leaves]);
 
   // Closed but for the way to the chosen folder and to the one to show
-  // (docs/entwurf/ordnerbaum.md#tfx-5d6dabb). What the person opened stays
+  // (docs/graveyard/entwurf/ordnerbaum.md#tfx-5d6dabb). What the person opened stays
   // open; a new choice only adds its way.
   const [own, setOwn] = useState<string[]>([]);
   // Ark's values: paths, but "" as ROOT_ROW.

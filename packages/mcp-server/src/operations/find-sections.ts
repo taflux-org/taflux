@@ -1023,7 +1023,7 @@ export interface OverviewResult {
    * The readable bundles, as navigation folders like `folders`: the editor
    * marks them in its tree. A list of its own, because a bundle whose
    * notes all lie in subfolders is not among `folders`
-   * (docs/entwurf/ordnerbaum.md#tfx-5d6dabb). Only readable ones: as in
+   * (docs/graveyard/entwurf/ordnerbaum.md#tfx-5d6dabb). Only readable ones: as in
    * `list_bundles`, someone who may not read a bundle is not told that
    * its folder is one.
    */

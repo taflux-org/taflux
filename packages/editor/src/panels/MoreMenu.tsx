@@ -29,7 +29,7 @@ export function MoreMenu(props: {
   up?: boolean;
   /**
    * Open from outside, such as by the context-menu key on a tree row
-   * (docs/entwurf/ordnerbaum.md#tfx-5d6dabb); with `onOpenChange`.
+   * (docs/graveyard/entwurf/ordnerbaum.md#tfx-5d6dabb); with `onOpenChange`.
    */
   open?: boolean;
   onOpenChange?: (open: boolean) => void;

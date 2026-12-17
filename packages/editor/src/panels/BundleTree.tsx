@@ -129,7 +129,7 @@ export function BundleTree(props: BundleTreeProps): JSX.Element {
   const [menuOpen, setMenuOpen] = useState<string | null>(null);
   /**
    * Readable notes per folder from `directory_overview`, as the search
-   * panel counts them (docs/entwurf/ordnerbaum.md#tfx-5d6dabb). Null until
+   * panel counts them (docs/graveyard/entwurf/ordnerbaum.md#tfx-5d6dabb). Null until
    * read, or when the directory is not ready: then no row shows a count.
    */
   const [overview, setOverview] = useState<{ folder: string; notes: number }[] | null>(null);
@@ -198,7 +198,7 @@ export function BundleTree(props: BundleTreeProps): JSX.Element {
   /** Every row in tree order, empty bundles left out unless asked for. */
   const allRows = visibleRows(nodes, { open: new Set(nodes.keys()), filter: "", showEmpty });
   /**
-   * The search rule over the path as shown (docs/entwurf/ordnerbaum.md#tfx-6c6ead7):
+   * The search rule over the path as shown (docs/graveyard/entwurf/ordnerbaum.md#tfx-6c6ead7):
    * the hits and the rows above them. Open is the way to the topmost hit
    * of each branch; a hit below another stays closed under it, so a word
    * that stands in a whole branch does not open all of it.
@@ -409,7 +409,10 @@ export function BundleTree(props: BundleTreeProps): JSX.Element {
       </span>
     );
   };
-  /** The context-menu key (or Shift+F10) on a row opens its «…» menu (docs/entwurf/ordnerbaum.md#tfx-5d6dabb). */
+  /**
+   * The context-menu key (or Shift+F10) on a row opens its «…» menu
+   * (docs/graveyard/entwurf/ordnerbaum.md#tfx-5d6dabb).
+   */
   const onRowKey = (row: FolderRow, e: React.KeyboardEvent<HTMLElement>): void => {
     if (e.key !== "ContextMenu" && !(e.shiftKey && e.key === "F10")) return;
     const n = nodes.get(row.path);
@@ -712,7 +715,7 @@ export function BundleTree(props: BundleTreeProps): JSX.Element {
       {/* An ARIA tree (Ark): ↑/↓ move between rows, →/← open and close,
           Tab leaves the tree. On a note Space ticks and Enter opens; the
           context-menu key opens a row's «…» menu
-          (docs/entwurf/ordnerbaum.md#tfx-5d6dabb). */}
+          (docs/graveyard/entwurf/ordnerbaum.md#tfx-5d6dabb). */}
       <div className="ft-tree">
         <FolderTreeView<NoteLeaf>
           rows={folderRows}
@@ -989,7 +992,7 @@ function TargetForm(props: {
   const titleId = useId();
   const panel = useInlinePanel({ open: true, onClose: props.onClose });
   // The folders of this bundle as a tree, chosen with the common picker
-  // (docs/entwurf/ordnerbaum.md#tfx-104a988).
+  // (docs/graveyard/entwurf/ordnerbaum.md#tfx-104a988).
   const rows = useMemo(
     (): FolderRow[] =>
       [...props.folders]

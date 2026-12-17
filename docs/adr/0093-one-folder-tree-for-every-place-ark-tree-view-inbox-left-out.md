@@ -3,7 +3,7 @@
 ## Status
 
 Accepted and decided by the user, 2026-12-17. Design:
-[`entwurf/ordnerbaum.md`](../entwurf/ordnerbaum.md).
+[`graveyard/entwurf/ordnerbaum.md`](../graveyard/entwurf/ordnerbaum.md).
 
 ## Context
 

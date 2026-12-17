@@ -78,7 +78,10 @@ function box(opts: { refuse?: boolean; inbox?: unknown[] } = {}) {
   return { ...made, toasts, filed, closed, opened };
 }
 
-/** The destination field of the common picker (docs/entwurf/ordnerbaum.md#tfx-104a988). */
+/**
+ * The destination field of the common picker
+ * (docs/graveyard/entwurf/ordnerbaum.md#tfx-104a988).
+ */
 const where = (): HTMLInputElement => screen.getByRole("combobox", { name: "Where to?" }) as HTMLInputElement;
 /** The row of a destination in the picker's tree. */
 const row = (name: string): HTMLElement =>

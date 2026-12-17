@@ -1,6 +1,6 @@
 /**
  * The one model of a folder tree in the editor
- * (docs/entwurf/ordnerbaum.md#tfx-a53d534): «Settings → Bundles»
+ * (docs/graveyard/entwurf/ordnerbaum.md#tfx-a53d534): «Settings → Bundles»
  * (docs/graveyard/entwurf/ordner-verwalten.md#tfx-2774268) and the folders
  * beside the search build their trees here, each from its own data. Also
  * the moves the bundle tree's actions make (#tfx-276bf87), without the
@@ -32,7 +32,7 @@ export interface TreeNode {
   depth: number;
   /**
    * The notes in this folder and below it, an inbox's left out
-   * (docs/entwurf/ordnerbaum.md#tfx-5d6dabb); only where `buildTree` was
+   * (docs/graveyard/entwurf/ordnerbaum.md#tfx-5d6dabb); only where `buildTree` was
    * given counts.
    */
   count?: number;
@@ -161,7 +161,7 @@ export interface FolderRow {
  * The folders beside the search, from `directory_overview`: the readable
  * notes per folder and the readable bundles. Built as the bundle tree is,
  * so both show the same folders the same way: an inbox folder is left
- * out and its notes are not counted (docs/entwurf/ordnerbaum.md#tfx-5d6dabb);
+ * out and its notes are not counted (docs/graveyard/entwurf/ordnerbaum.md#tfx-5d6dabb);
  * the inbox has its way through the start page. A folder without a
  * readable note is not offered: filtering by it would find nothing.
  */
@@ -233,7 +233,7 @@ export interface PathMatch {
 
 /**
  * The search rule for folders, the same at every place that offers them
- * (docs/entwurf/ordnerbaum.md#tfx-6c6ead7): the query split at spaces,
+ * (docs/graveyard/entwurf/ordnerbaum.md#tfx-6c6ead7): the query split at spaces,
  * case left aside; a folder is a hit when every word stands somewhere in
  * its whole path. So «bau» finds `fachwissen/bauingenieurwesen/geotechnik`
  * and «bau wasser» `fachwissen/bauingenieurwesen/wasserbau`. An empty
@@ -251,12 +251,15 @@ export function matchFolderPath(path: string, query: string): PathMatch | null {
   return { ranges, atNameStart };
 }
 
-/** How many hits a flat list of folders shows (docs/entwurf/ordnerbaum.md#tfx-5d6dabb). */
+/**
+ * How many hits a flat list of folders shows
+ * (docs/graveyard/entwurf/ordnerbaum.md#tfx-5d6dabb).
+ */
 export const FOLDER_HITS_SHOWN = 25;
 
 /**
  * The hits of a search among folders, in the order a flat list shows
- * them (docs/entwurf/ordnerbaum.md#tfx-6c6ead7): first the paths in which
+ * them (docs/graveyard/entwurf/ordnerbaum.md#tfx-6c6ead7): first the paths in which
  * a word stands at the start of a folder name, then the rest, each group
  * alphabetical. At most `limit`; `more` says how many were left out, for
  * «x more — keep typing».

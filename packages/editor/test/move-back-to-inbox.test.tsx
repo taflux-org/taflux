@@ -4,7 +4,7 @@ import { MoveNote } from "../src/panels/MoveNote.js";
 import { fakeAdapter } from "./helpers.js";
 
 /**
- * «Back into the inbox» (docs/entwurf/ordnerbaum.md#tfx-4deff1f): a note
+ * «Back into the inbox» (docs/graveyard/entwurf/ordnerbaum.md#tfx-4deff1f): a note
  * filed by mistake goes back into the inbox of its own bundle, for someone
  * else to file. `file_note` does it (a throwaway test against the real
  * server showed it takes `<bundle>/inbox`); the editor offers the way.

@@ -7,7 +7,7 @@ import { TermCombobox } from "./TermCombobox.js";
 
 /**
  * Choosing a folder, the same at every place that asks for one
- * (docs/entwurf/ordnerbaum.md#tfx-104a988). A field, and below it:
+ * (docs/graveyard/entwurf/ordnerbaum.md#tfx-104a988). A field, and below it:
  *
  * - with nothing typed, or the path of a folder: the tree, closed but for
  *   the way to that folder. ↓ in the field goes into the tree; a letter in
@@ -80,7 +80,7 @@ export function FolderPicker(props: FolderPickerProps): JSX.Element {
       <span className="fp-hit" title={row.path}>
         <FolderMark kind={row.kind} size={13} />
         {/* Cut at the front when too long, so the folder's own name stays
-            (docs/entwurf/ordnerbaum.md#tfx-104a988); the full path is the title. */}
+            (docs/graveyard/entwurf/ordnerbaum.md#tfx-104a988); the full path is the title. */}
         <span className="fp-path">
           <bdi>{parts}</bdi>
         </span>
