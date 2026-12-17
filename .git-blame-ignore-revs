@@ -1,0 +1,8 @@
+# Commits that only rewrite notation (Biome autofixes), no change in
+# behaviour. git blame skips them once this is set:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+# GitHub reads this file by itself.
+
+# useLiteralKeys, useTemplate, useImportType, useConst (ADR 0091)
+d444a4dad347576798018fe6038b8dccce789419
+11d2472e26cf992e31faf1a3a352e00bf0fa6249
