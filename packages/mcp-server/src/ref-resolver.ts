@@ -103,7 +103,8 @@ export async function resolveRef(
 
   const bundle = ref.bundleId ? ctx.bundles.byId(ref.bundleId) : undefined;
   if (ctx.index?.lookupSection) {
-    const located = await ctx.index.lookupSection(ref.sectionId);
+    // With the bundle, the index reads only its partitions (ADR 0074).
+    const located = await ctx.index.lookupSection(ref.sectionId, bundle?.bundle_id);
     if (
       located &&
       (!bundle || ctx.bundles.bundlePathOf(located.file) === bundle.path)

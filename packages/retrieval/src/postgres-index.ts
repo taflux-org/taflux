@@ -433,7 +433,8 @@ export class PostgresVecIndex implements IndexPort {
   // 4 (ADR 0047): `docs.fingerprint`, `edges.approval`.
   // 5 (ADR 0071): `docs` partitioned by `readers_key`, `bundle_circles`.
   // 6 (ADR 0073): `docs.note_title` in the BM25 index.
-  private static readonly SCHEMA_VERSION = 6;
+  // 7 (ADR 0074): `doc_files`.
+  private static readonly SCHEMA_VERSION = 7;
 
   /**
    * What the stored vectors depend on beyond their length, and how the word
@@ -505,6 +506,7 @@ export class PostgresVecIndex implements IndexPort {
         await client.query("DROP TABLE IF EXISTS docs CASCADE");
         await client.query("DROP TABLE IF EXISTS edges");
         await client.query("DROP TABLE IF EXISTS bundle_circles");
+        await client.query("DROP TABLE IF EXISTS doc_files");
         await client.query("DROP TABLE IF EXISTS meta_files");
         await client.query("DROP TABLE IF EXISTS term_usage");
         await client.query("DELETE FROM taflux_meta");
@@ -561,6 +563,16 @@ export class PostgresVecIndex implements IndexPort {
           bundle_id text NOT NULL,
           readers_key text NOT NULL,
           PRIMARY KEY (bundle_id, readers_key)
+        )`);
+      // The bundle of every file that has sections here (ADR 0074): where a
+      // section of a known file lies, without reading every partition.
+      // Written with the sections (`insertRows`); a file with no section
+      // left loses its row (`dropFiles`, `pruneFiles`). So it holds no path
+      // of a file this space does not hold.
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS doc_files (
+          file text PRIMARY KEY,
+          bundle_id text NOT NULL
         )`);
       await client.query(
         "CREATE INDEX IF NOT EXISTS docs_section_id ON docs (section_id)",
@@ -841,6 +853,44 @@ export class PostgresVecIndex implements IndexPort {
         [[...pairs.values()].map((p) => p[0]), [...pairs.values()].map((p) => p[1])],
       );
     }
+    const files = new Map<string, string>();
+    for (const e of entries) files.set(e.file, e.bundle_id ?? "");
+    if (files.size > 0) {
+      await client.query(
+        `INSERT INTO doc_files (file, bundle_id)
+           SELECT * FROM unnest($1::text[], $2::text[])
+         ON CONFLICT (file) DO UPDATE SET bundle_id = excluded.bundle_id`,
+        [[...files.keys()], [...files.values()]],
+      );
+    }
+  }
+
+  /**
+   * Deletes the rows of `doc_files` of these files under which no section is
+   * stored any more (ADR 0074), after single sections were deleted. Before
+   * `pruneCircles`: the circles of the file's bundle say which partitions
+   * to look in, so one statement per file reads only those.
+   */
+  private async pruneFiles(client: pg.PoolClient, files: Iterable<string>): Promise<void> {
+    for (const file of new Set(files)) {
+      const place = await client.query<{ bundle_id: string }>(
+        "SELECT bundle_id FROM doc_files WHERE file = $1",
+        [file],
+      );
+      const bundle = place.rows[0]?.bundle_id;
+      if (bundle === undefined) continue;
+      const keys = await circlesOfBundles(client, [bundle]);
+      const held =
+        keys.length > 0 &&
+        ((
+          await client.query(
+            `SELECT 1 FROM docs
+              WHERE readers_key = ANY($1::text[]) AND bundle_id = $2 AND file = $3 LIMIT 1`,
+            [keys, bundle, file],
+          )
+        ).rowCount ?? 0) > 0;
+      if (!held) await client.query("DELETE FROM doc_files WHERE file = $1", [file]);
+    }
   }
 
   /**
@@ -887,6 +937,7 @@ export class PostgresVecIndex implements IndexPort {
         );
         gone.push(...r.rows.map((x) => x.bundle_id));
       }
+      await this.pruneFiles(client, keys.map((k) => k.file));
       await this.pruneCircles(client, gone);
       await client.query("COMMIT");
     } catch (err) {
@@ -972,6 +1023,9 @@ export class PostgresVecIndex implements IndexPort {
           [touched],
         );
         emptied.push(...gone.rows.map((r) => r.bundle_id));
+        // Every section of these files went; `insertRows` below writes the
+        // rows of those that still have some.
+        await client.query("DELETE FROM doc_files WHERE file = ANY($1)", [touched]);
         await client.query("DELETE FROM edges WHERE src_file = ANY($1)", [
           touched,
         ]);
@@ -1107,6 +1161,7 @@ export class PostgresVecIndex implements IndexPort {
       await client.query("DELETE FROM docs");
       await client.query("DELETE FROM edges");
       await client.query("DELETE FROM bundle_circles");
+      await client.query("DELETE FROM doc_files");
     }
     return rebuildIndexes;
   }
@@ -1347,13 +1402,8 @@ export class PostgresVecIndex implements IndexPort {
    * bundles themselves stay the condition on the rows; this list only
    * chooses partitions.
    */
-  private async circlesOf(bundleIds: readonly string[]): Promise<string[]> {
-    if (bundleIds.length === 0) return [];
-    const res = await this.pool.query<{ readers_key: string }>(
-      "SELECT DISTINCT readers_key FROM bundle_circles WHERE bundle_id = ANY($1::text[])",
-      [[...bundleIds]],
-    );
-    return res.rows.map((r) => r.readers_key).sort();
+  private circlesOf(bundleIds: readonly string[]): Promise<string[]> {
+    return circlesOfBundles(this.pool, bundleIds);
   }
 
   /**
@@ -1378,6 +1428,7 @@ export class PostgresVecIndex implements IndexPort {
         sections += r.rowCount ?? 0;
         gone.push(...r.rows.map((x) => x.bundle_id));
       }
+      await this.pruneFiles(client, keys.map((k) => k.file));
       await this.pruneCircles(client, gone);
       const edges = await pruneEdgesToMissing(client);
       await client.query("COMMIT");
@@ -1417,13 +1468,31 @@ export class PostgresVecIndex implements IndexPort {
    * Where a section id lives now, used to repair stale path hints. Ids are
    * unique, but should a duplicate appear, the first by path is returned.
    */
-  async lookupSection(sectionId: string): Promise<SectionLocation | undefined> {
+  async lookupSection(
+    sectionId: string,
+    bundleId?: string,
+  ): Promise<SectionLocation | undefined> {
     await this.ready;
-    const res = await this.pool.query(
-      `SELECT section_id, bundle_id, file, title, validity, trust
-         FROM docs WHERE section_id = $1 ORDER BY file LIMIT 1`,
-      [sectionId],
-    );
+    // With the bundle, only the partitions of its circles (ADR 0074).
+    // Without, every partition: an address without a bundle is rare.
+    let res: pg.QueryResult;
+    if (bundleId !== undefined) {
+      const keys = await this.circlesOf([bundleId]);
+      if (keys.length === 0) return undefined;
+      res = await this.pool.query(
+        `SELECT section_id, bundle_id, file, title, validity, trust
+           FROM docs
+          WHERE readers_key = ANY($1::text[]) AND bundle_id = $2 AND section_id = $3
+          ORDER BY file LIMIT 1`,
+        [keys, bundleId, sectionId],
+      );
+    } else {
+      res = await this.pool.query(
+        `SELECT section_id, bundle_id, file, title, validity, trust
+           FROM docs WHERE section_id = $1 ORDER BY file LIMIT 1`,
+        [sectionId],
+      );
+    }
     const row = res.rows[0] as
       | {
           section_id: string;
@@ -1451,33 +1520,61 @@ export class PostgresVecIndex implements IndexPort {
    * quarantined section — which this database does not hold — would list
    * every edge pointing at it, so the stored edge would confirm that the
    * section exists and who refers to it (E5-a §3.1).
+   *
+   * Both checks read only the partitions of the ends' bundles (ADR 0074):
+   * the asked end through `heldHere`, the far ends through `resolveEdges`,
+   * which marks an end it does not find as dangling. Written as `EXISTS`
+   * in the edge query, PostgreSQL asked every partition for each edge.
    */
   async backlinks(file: string, sectionId: string): Promise<EdgeHit[]> {
     await this.ready;
+    if (this.hideEdgesToMissing && !(await this.heldHere(file, sectionId))) return [];
     const res = await this.pool.query(
       `SELECT src_file AS file, src_id AS section_id, rel, origin, state, note, approval
          FROM edges e WHERE dst_file = $1 AND dst_id = $2
-          ${this.hideEdgesToMissing ? HELD_FAR_END("e.src_file", "e.src_id") : ""}
-          ${this.hideEdgesToMissing ? HELD_FAR_END("e.dst_file", "e.dst_id") : ""}
         ORDER BY rel, src_file, src_id`,
       [file, sectionId],
     );
     // The asked section is the target (T) of every edge here.
-    return this.resolveEdges(res.rows as RawEdgeRow[], { file, sectionId, is: "t" });
+    return this.heldEnds(
+      await this.resolveEdges(res.rows as RawEdgeRow[], { file, sectionId, is: "t" }),
+    );
   }
 
   async outlinks(file: string, sectionId: string): Promise<EdgeHit[]> {
     await this.ready;
+    if (this.hideEdgesToMissing && !(await this.heldHere(file, sectionId))) return [];
     const res = await this.pool.query(
       `SELECT dst_file AS file, dst_id AS section_id, rel, origin, state, note, approval
          FROM edges e WHERE src_file = $1 AND src_id = $2
-          ${this.hideEdgesToMissing ? HELD_FAR_END("e.dst_file", "e.dst_id") : ""}
-          ${this.hideEdgesToMissing ? HELD_FAR_END("e.src_file", "e.src_id") : ""}
         ORDER BY rel, dst_file, dst_id`,
       [file, sectionId],
     );
     // The asked section owns every edge here (S).
-    return this.resolveEdges(res.rows as RawEdgeRow[], { file, sectionId, is: "s" });
+    return this.heldEnds(
+      await this.resolveEdges(res.rows as RawEdgeRow[], { file, sectionId, is: "s" }),
+    );
+  }
+
+  /** With `hideEdgesToMissing`, only edges whose far end is held here. */
+  private heldEnds(hits: EdgeHit[]): EdgeHit[] {
+    return this.hideEdgesToMissing ? hits.filter((h) => !h.dangling) : hits;
+  }
+
+  /**
+   * Whether this database holds the section, reading only the partitions
+   * of its file's bundle (ADR 0074).
+   */
+  private async heldHere(file: string, sectionId: string): Promise<boolean> {
+    const place = await placesOfFiles(this.pool, [file]);
+    if (place.keys.length === 0) return false;
+    const res = await this.pool.query(
+      `SELECT 1 FROM docs
+        WHERE readers_key = ANY($1::text[]) AND bundle_id = ANY($2::text[])
+          AND file = $3 AND section_id = $4 LIMIT 1`,
+      [place.keys, place.bundles, file, sectionId],
+    );
+    return (res.rowCount ?? 0) > 0;
   }
 
   /**
@@ -1494,22 +1591,31 @@ export class PostgresVecIndex implements IndexPort {
     const out: EdgeHit[] = [];
     let askedFp: string | null | undefined;
     if (rows.some((r) => r.approval)) {
-      const own = await this.pool.query(
-        "SELECT fingerprint FROM docs WHERE file = $1 AND section_id = $2 LIMIT 1",
-        [asked.file, asked.sectionId],
-      );
+      const place = await placesOfFiles(this.pool, [asked.file]);
+      const own =
+        place.keys.length === 0
+          ? { rows: [] }
+          : await this.pool.query(
+              `SELECT fingerprint FROM docs
+                WHERE readers_key = ANY($1::text[]) AND bundle_id = ANY($2::text[])
+                  AND file = $3 AND section_id = $4 LIMIT 1`,
+              [place.keys, place.bundles, asked.file, asked.sectionId],
+            );
       askedFp = (own.rows[0] as { fingerprint: string | null } | undefined)?.fingerprint ?? null;
     }
-    // Every far end in one statement, not one per edge (ADR 0069): each
-    // statement searches every partition, because `edges` does not know the
-    // far end's bundle; one per edge cost that once per edge.
+    // Every far end in one statement, not one per edge (ADR 0069), and only
+    // in the partitions of the far files' bundles (ADR 0074): `doc_files`
+    // names the bundles, `bundle_circles` their circles. A far file without
+    // a row there is not held here: its ends are dangling.
     type Far = { file: string; section_id: string; title: string; validity: string; trust: string; fingerprint: string | null };
     const far = new Map<string, Far>();
-    if (rows.length > 0) {
+    const place = rows.length > 0 ? await placesOfFiles(this.pool, rows.map((r) => r.file)) : undefined;
+    if (place && place.keys.length > 0) {
       const res = await this.pool.query(
         `SELECT file, section_id, title, validity, trust, fingerprint FROM docs
-          WHERE (file, section_id) IN (SELECT * FROM unnest($1::text[], $2::text[]))`,
-        [rows.map((r) => r.file), rows.map((r) => r.section_id)],
+          WHERE readers_key = ANY($3::text[]) AND bundle_id = ANY($4::text[])
+            AND (file, section_id) IN (SELECT * FROM unnest($1::text[], $2::text[]))`,
+        [rows.map((r) => r.file), rows.map((r) => r.section_id), place.keys, place.bundles],
       );
       for (const f of res.rows as Far[]) {
         const key = keyOf(f.file, f.section_id);
@@ -1568,6 +1674,7 @@ export class PostgresVecIndex implements IndexPort {
       await client.query("DELETE FROM docs");
       await client.query("DELETE FROM edges");
       await client.query("DELETE FROM bundle_circles");
+      await client.query("DELETE FROM doc_files");
       await client.query("COMMIT");
     } catch (err) {
       await this.rollback(client);
@@ -2687,7 +2794,6 @@ export function sectionEmbeddingInput(e: { title: string; body: string }): strin
 /** Version of `sectionEmbeddingInput`; see there. */
 export const EMBEDDING_PREP_VERSION = 1;
 
-/** SQL condition: the far end of an edge is a section this database holds. */
 /**
  * The rights of the reading role (ADR 0022).
  *
@@ -2695,8 +2801,9 @@ export const EMBEDDING_PREP_VERSION = 1;
  * `taflux_closed`, `taflux_cloud` reads `taflux_cloud`; docker/postgres/
  * roles.sh). WHAT: SELECT on `docs`, `edges`, `taflux_meta`, `meta_files`
  * (the metadata an endpoint without the folder reads,
- * docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-4e06a1b), `term_usage` (counts only, §6 Frage 7) and `bundle_circles`
- * (the circles a search reads, ADR 0071), nothing else — no
+ * docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-4e06a1b), `term_usage` (counts only, §6 Frage 7), `bundle_circles`
+ * (the circles a search reads, ADR 0071) and `doc_files` (the bundle of a
+ * file, for the far ends of edges, ADR 0074), nothing else — no
  * partition, not the embedding cache, which only the index service reads.
  *
  * Why the parent only: PostgreSQL checks the rights of the table a query
@@ -2715,7 +2822,7 @@ BEGIN
   IF reader <> current_user
      AND EXISTS (SELECT FROM pg_roles WHERE rolname = reader) THEN
     EXECUTE format('REVOKE ALL ON ALL TABLES IN SCHEMA public FROM %I', reader);
-    EXECUTE format('GRANT SELECT ON docs, edges, taflux_meta, meta_files, term_usage, delivery_omissions, bundle_circles TO %I', reader);
+    EXECUTE format('GRANT SELECT ON docs, edges, taflux_meta, meta_files, term_usage, delivery_omissions, bundle_circles, doc_files TO %I', reader);
   END IF;
 END
 $taflux$`;
@@ -2764,8 +2871,42 @@ function pgString(v: string): string {
   return `'${v.replace(/'/g, "''")}'`;
 }
 
-function HELD_FAR_END(fileCol: string, idCol: string): string {
-  return `AND EXISTS (SELECT 1 FROM docs d WHERE d.file = ${fileCol} AND d.section_id = ${idCol})`;
+/** A pool or a client in a transaction. */
+type Queryable = { query(text: string, values?: unknown[]): Promise<pg.QueryResult> };
+
+/**
+ * The reader circles under which the rows of these bundles are stored
+ * (ADR 0071), from `bundle_circles`.
+ */
+async function circlesOfBundles(q: Queryable, bundleIds: readonly string[]): Promise<string[]> {
+  if (bundleIds.length === 0) return [];
+  const res = await q.query(
+    "SELECT DISTINCT readers_key FROM bundle_circles WHERE bundle_id = ANY($1::text[])",
+    [[...bundleIds]],
+  );
+  return (res.rows as { readers_key: string }[]).map((r) => r.readers_key).sort();
+}
+
+/**
+ * Where the sections of these files lie (ADR 0074): their bundles from
+ * `doc_files` and those bundles' circles. A query with both reads only the
+ * partitions it needs. Files this database does not hold add nothing.
+ */
+async function placesOfFiles(
+  q: Queryable,
+  files: readonly string[],
+): Promise<{ bundles: string[]; keys: string[] }> {
+  const res = await q.query(
+    `SELECT DISTINCT f.bundle_id, c.readers_key
+       FROM doc_files f JOIN bundle_circles c ON c.bundle_id = f.bundle_id
+      WHERE f.file = ANY($1::text[])`,
+    [[...new Set(files)]],
+  );
+  const rows = res.rows as { bundle_id: string; readers_key: string }[];
+  return {
+    bundles: [...new Set(rows.map((r) => r.bundle_id))].sort(),
+    keys: [...new Set(rows.map((r) => r.readers_key))].sort(),
+  };
 }
 
 async function insertEdge(client: pg.PoolClient, e: EdgeEntry): Promise<void> {

@@ -111,21 +111,15 @@ const ALLOWED: Record<string, Record<string, string>> = {
       "returns where a section id lives, for resolving a reference; the " +
       "reader circle checks the reference at the tool boundary (ADR 0010), " +
       "and the resolver reads the section from the file, not from here",
-    resolveEdges:
-      "title and state of an edge's far end; precedence.ts and " +
-      "relations.ts leave out every far end the asker may not read " +
-      "(`mayRead`, `readerView`) and count it only (ADR 0017); since " +
-      "2026-11-27 (ADR 0047, E2) also the fingerprint of both ends, a " +
-      "hash that leaves the method only as the status of an exception " +
-      "(docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7)",
     // `rowsByKeys` and `stage` are not on the list: they name the bundles
-    // of the hits themselves (ADR 0069).
+    // of the hits themselves (ADR 0069). Nor is `resolveEdges`: since
+    // ADR 0074 it names the bundles of the far ends (from `doc_files`),
+    // which are not the readable ones. precedence.ts and relations.ts
+    // still leave out every far end the asker may not read (`mayRead`,
+    // `readerView`) and count it only (ADR 0017).
     classify:
       "classification per trust space, run by the index service; returns a " +
       "level, never a section (ADR 0007, point 7)",
-    HELD_FAR_END:
-      "an EXISTS test that returns no row, only whether the far end is in " +
-      "this trust space",
     storedSections:
       "every stored section with its admission state, for the index " +
       "service only (decided 2026-11-20): which sections a filtering space " +
@@ -148,6 +142,11 @@ const ALLOWED: Record<string, Record<string, string>> = {
       "Absicherung 2); called only from the index service's writes " +
       "applyChanges and purgeSections (until 2026-11-29 the statement was " +
       "in each of them)",
+    pruneFiles:
+      "whether a file still has a section, inside the index service's " +
+      "writes remove and purgeSections (ADR 0074, 2026-12-11): a yes or no " +
+      "that decides whether the file's row in doc_files goes; never a row, " +
+      "and no tool calls it",
     holdsSection:
       "whether one section is held, for the index service checking a hit a " +
       "filtering endpoint sent (Entscheid 24, 2026-11-20); returns a yes " +
