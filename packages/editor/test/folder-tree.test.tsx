@@ -144,6 +144,18 @@ describe("the search rule for folders (docs/entwurf/ordnerbaum.md#tfx-6c6ead7)",
   });
 });
 
+/**
+ * Chooses the target of a move in the common picker's tree
+ * (docs/entwurf/ordnerbaum.md#tfx-104a988) and waits until «Preview» may go.
+ */
+async function chooseTarget(name: string): Promise<void> {
+  const tree = await screen.findByRole("tree", { name: "Folders" });
+  fireEvent.click(within(tree).getByText(name));
+  await waitFor(() =>
+    expect((screen.getByRole("button", { name: "Preview" }) as HTMLButtonElement).disabled).toBe(false),
+  );
+}
+
 describe("moving notes in the tree", () => {
   function tree() {
     const made = fakeAdapter((name, args) => {
@@ -196,7 +208,7 @@ describe("moving notes in the tree", () => {
     const bar = screen.getByRole("region", { name: "Selected notes" });
     expect(bar.textContent).toContain("1 note selected");
     fireEvent.click(within(bar).getByRole("button", { name: "Move to…" }));
-    fireEvent.click(screen.getByRole("radio", { name: "wissen" }));
+    await chooseTarget("wissen");
     fireEvent.change(screen.getByLabelText("New folder inside the chosen one (optional)"), {
       target: { value: "neu" },
     });
@@ -260,7 +272,7 @@ describe("moving notes in the tree", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Open “wissen”" }));
     fireEvent.click(await screen.findByRole("checkbox", { name: "Select “Eins”" }));
     fireEvent.click(screen.getByRole("button", { name: "Move to…" }));
-    fireEvent.click(screen.getByRole("radio", { name: "wissen" }));
+    await chooseTarget("wissen");
     fireEvent.change(screen.getByLabelText("New folder inside the chosen one (optional)"), {
       target: { value: "neu" },
     });
