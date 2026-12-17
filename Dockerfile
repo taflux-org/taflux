@@ -75,14 +75,16 @@ FROM pg AS verify
 COPY --from=deps /usr/local/bin/node /usr/local/bin/node
 COPY --from=deps /usr/local/lib/node_modules /usr/local/lib/node_modules
 # pnpm came along in node_modules above, as npm installed it in stage 1:
-# no second download, and the same version as in stage 1.
+# no second download, and the same version as in stage 1. pnpm is a native
+# program: its install script put the one for this platform at
+# node_modules/pnpm/pnpm, the file npm links as `pnpm` in stage 1.
 # libatomic1: the Node binary copied above links against libatomic.so.1;
 # the node image has it, the PostgreSQL image does not. Without it node
 # does not start, and every check below fails with exit code 127.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends git ca-certificates libatomic1 \
  && rm -rf /var/lib/apt/lists/* \
- && ln -s ../lib/node_modules/pnpm/bin/pnpm.cjs /usr/local/bin/pnpm
+ && ln -s ../lib/node_modules/pnpm/pnpm /usr/local/bin/pnpm
 WORKDIR /app
 COPY --from=build /app /app
 ENV TAFLUX_EMBEDDER=hashing
