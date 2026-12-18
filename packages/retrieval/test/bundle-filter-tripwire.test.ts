@@ -63,7 +63,7 @@ const ALLOWED: Record<string, Record<string, string>> = {
   "retrieval/src/catalog.ts": {
     sectionPlaces:
       "bundle, id and file of every section, for the index service only " +
-      "(2026-11-22): it resolves edge targets `bnd_…:sec-…` in a small pass " +
+      "(2026-11-22): it resolves edge targets `taflux://bnd_…/sec-…` in a small pass " +
       "as it did by reading every note; no tool calls it and no endpoint " +
       "gets its rows",
     sectionPlacesOf:
@@ -86,9 +86,11 @@ const ALLOWED: Record<string, Record<string, string>> = {
       "paths only, for the index service (ADR 0059, 2026-11-29): the notes " +
       "whose edges a small pass rewrites when an id moves; no tool calls " +
       "it and no endpoint gets its rows",
-    sectionIds:
-      "ids only, never a title or text: a new id must be unique in the " +
-      "whole base (supersede), as reading every file gave before",
+    takenSectionIds:
+      "which of a write's new candidate ids are taken, never a title, text " +
+      "or path (ADR 0099): a new id must be unique in the whole base, as " +
+      "reading every file gives without the directory; the caller sees at " +
+      "most that its id moved one step, for candidates it did not choose",
     termCounts:
       "a count per term over the whole repository, as list_vocabulary has " +
       "always given it (Schritt 7); a number, never a section or a path",

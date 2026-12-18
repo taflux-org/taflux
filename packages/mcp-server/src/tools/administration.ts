@@ -21,7 +21,7 @@ import {
 import { reviewCycleSettings, runReviewCycle } from "../review-cycle.js";
 import { askerOf, type ToolContext } from "./context.js";
 import { auditPolicyLists } from "./edge-suggestions.js";
-import { fail, ok, type RegisterTool, safeIndex } from "./result.js";
+import { fail, ok, type RegisterTool, rewrittenLinksLine, safeIndex } from "./result.js";
 
 /**
  * Human-only administration: import, index rebuilds, reset, operator, bundles,
@@ -105,6 +105,7 @@ export function registerAdministrationTools(reg: RegisterTool, ctx: ToolContext)
           `as type "${result.type}" in commit ${result.commit}.` +
           (result.dropped_tags ? ` Uncurated tags were not written: ${result.dropped_tags.join(", ")}.` : "") +
           (result.renamed_from ? ` ("${result.renamed_from}" was taken.)` : "") +
+          rewrittenLinksLine(result.rewritten_links ?? []) +
           (result.review_flag ? ` ${result.review_flag.action}` : "");
         return ok(text, { ...result });
       } catch (err) {
@@ -871,7 +872,7 @@ export function registerAdministrationTools(reg: RegisterTool, ctx: ToolContext)
       description:
         "Walks every bundle's referrer register and resolves the " +
         "references that LEAVE it. An edge is stored once, at its owner, and " +
-        "names `bnd_…:sec-…`, never a path; inside a repository the index " +
+        "names `taflux://bnd_…/sec-…`, never a path; inside a repository the index " +
         "answers who points where. Across bundles that may live elsewhere " +
         "the outgoing half is published and this run checks it: what cannot " +
         "be found is reported as a review event. Same mechanism as the " +

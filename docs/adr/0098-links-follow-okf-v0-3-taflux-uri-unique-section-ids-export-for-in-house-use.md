@@ -3,11 +3,14 @@
 ## Status
 
 Accepted, 2026-12-18, decided by the user. Design:
-[`entwurf/okf-links.md`](../entwurf/okf-links.md#tfx-0c5e7a3) (decisions
+[`graveyard/entwurf/okf-links.md`](../graveyard/entwurf/okf-links.md#tfx-0c5e7a3) (decisions
 E-L1 to E-L7). Adds to ADR 0096 for links, and replaces there the
 deviation from OKF v0.3 §11.2 (links without `/` read from the repository
 root). Relaxes ADR 0068, point 12 («the export does not translate») for
-one option of the export.
+one option of the export. Point 6 amended by
+[ADR 0099](0099-section-ids-start-with-four-hex-digits-and-are-checked-against-the-whole-base.md)
+(ids of 4 hex digits, the search without a database, no report of
+duplicate ids).
 
 ## Context
 
@@ -121,7 +124,7 @@ No data exists in operation; demo and test data are generated anew.
 
 ## References
 
-- [`entwurf/okf-links.md`](../entwurf/okf-links.md)
+- [`graveyard/entwurf/okf-links.md`](../graveyard/entwurf/okf-links.md)
 - [`okf/okf-v0.3.md`](../okf/okf-v0.3.md), §6, §11.2
 - ADR 0068, ADR 0070, ADR 0088, ADR 0096, ADR 0097
 - RFC 3986, RFC 7595

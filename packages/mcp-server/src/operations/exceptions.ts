@@ -2,6 +2,7 @@ import {
   type Actor,
   type ApprovalStamp,
   addressableView,
+  bundleAddress,
   type Edge,
   type ExceptionStatus,
   edgeConfirmationStatus,
@@ -23,7 +24,6 @@ import {
   type ParsedDocument,
   type Person,
   parseDocument,
-  parseRef,
   type RejectionStamp,
   refOfEdge,
   relationRole,
@@ -38,11 +38,12 @@ import { verifierActor } from "../attribution.js";
 import { loadBundleMap } from "../bundle-registry.js";
 import type { Directory } from "../directory.js";
 import { readerView } from "../reader-circle.js";
-import { resolveRef } from "../ref-resolver.js";
+import { parseTargetRef, resolveRef } from "../ref-resolver.js";
 import { actingRights } from "./acting-rights.js";
 import { assertPairConsistent } from "./contradictions.js";
 import { isKnowledgeFile, parseForWrite } from "./notes.js";
 import { assertScopeAdmits } from "./relation-guards.js";
+import { withUniqueIds } from "./unique-ids.js";
 import { finalizeWrite, loadVocabulary } from "./write-path.js";
 
 /**
@@ -183,17 +184,17 @@ export async function requestExceptionOp(
   }
   const md = await fs.readFile(args.file);
   if (md === null) throw new SectionNotFoundError(args.file, args.section_id, []);
-  const { doc } = normalizeIds(parseForWrite(md, args.file), args.file);
+  const { doc } = await withUniqueIds(fs, (ids) => normalizeIds(parseForWrite(md, args.file), args.file, ids));
   const previous = noteStateOf(doc);
   const state = getSectionState(previous, args.section_id);
   if (!state || !getSection(doc, args.section_id)) {
     throw new SectionNotFoundError(args.file, args.section_id, []);
   }
-  const parsed = parseRef(args.target, args.file, bundles.bundlePathOf(args.file) ?? undefined);
-  const far = parsed ? await resolveRef({ fs, bundles, index }, parsed) : undefined;
-  const farFile = far?.file ?? parsed?.file;
-  const t = parsed && farFile ? await sectionAt(fs, farFile, parsed.sectionId) : undefined;
-  if (!parsed || !t) {
+  const parsed = parseTargetRef(args.target, args.file, bundles);
+  const far = await resolveRef({ fs, bundles, index }, parsed);
+  const farFile = far.file ?? parsed.file;
+  const t = farFile ? await sectionAt(fs, farFile, parsed.sectionId) : undefined;
+  if (!t) {
     throw new WriteRuleError(`there is no section ${args.target}`, {
       reason: "target_section_missing",
       params: { section: args.target, file: "", known: "" },
@@ -276,9 +277,9 @@ export async function requestExceptionOp(
 
 /** One request as those who decide see it (ADR 0047, point 4). */
 export interface ExceptionRequestView {
-  /** The exception, `bnd_…:sec-…`: its bundle and id, never its path. */
+  /** The exception, `taflux://bnd_…/sec-…`: its bundle and id, never its path. */
   exception: string;
-  /** The rule as stored at the exception, `bnd_…:sec-…`. */
+  /** The rule as stored at the exception, `taflux://bnd_…/sec-…`. */
   target: string;
   status: Exclude<ExceptionStatus, "legacy">;
   title: string;
@@ -382,9 +383,9 @@ export async function listExceptionRequestsOp(
         const status = exceptionStatus(e.approval, { s, t: t.fingerprint }) as Exclude<ExceptionStatus, "legacy">;
         const { requested, approved, rejected } = e.approval;
         items.push({
-          exception: `${own.bundle_id}:${sec.id}`,
+          exception: bundleAddress(own.bundle_id, sec.id),
           // Always with the bundle, as decide_exception expects it.
-          target: `${tBundle}:${ref.sectionId}`,
+          target: bundleAddress(tBundle, ref.sectionId),
           status,
           title: sec.title,
           text: sec.body,
@@ -465,7 +466,7 @@ export async function decideExceptionOp(
   const view = await readerView(fs, person);
 
   // The rule: she may read it and confirm where it lives.
-  const tRef = parseRef(args.target, "", undefined);
+  const tRef = parseTargetRef(args.target, "", { bundlePathOf: () => null });
   if (!tRef?.bundleId) throw missing();
   const tBundle = bundles.byId(tRef.bundleId);
   const tFile = (await resolveRef({ fs, bundles, index }, tRef)).file;
@@ -475,7 +476,7 @@ export async function decideExceptionOp(
   const t = await sectionAt(fs, tFile, tRef.sectionId);
 
   // The exception: found by its bundle and id, not by a path she gives.
-  const sRef = parseRef(args.exception, "", undefined);
+  const sRef = parseTargetRef(args.exception, "", { bundlePathOf: () => null });
   // Also within the rule's bundle (ADR 0048, point 4).
   if (!sRef?.bundleId) throw missing();
   const across = sRef.bundleId !== tRef.bundleId;
@@ -483,7 +484,7 @@ export async function decideExceptionOp(
   if (!sFile || bundles.bundleOf(sFile)?.bundle_id !== sRef.bundleId) throw missing();
   const md = await fs.readFile(sFile);
   if (md === null || !t) throw missing();
-  const { doc } = normalizeIds(parseForWrite(md, sFile), sFile);
+  const { doc } = await withUniqueIds(fs, (ids) => normalizeIds(parseForWrite(md, sFile), sFile, ids));
   const previous = noteStateOf(doc);
   const state = getSectionState(previous, sRef.sectionId);
   const to = formatTo({ bundleId: tRef.bundleId, file: tFile, sectionId: tRef.sectionId }, sFile);
@@ -648,7 +649,7 @@ export interface LapsedExceptionView {
   /** The exception's bundle path; absent outside every bundle. */
   bundle?: string;
   rel: string;
-  /** The rule as stored at the exception (`bnd_…:sec-…`). */
+  /** The rule as stored at the exception (`taflux://bnd_…/sec-…`). */
   target: string;
   /** `lapsed`: a text changed since the approval; `rejected`: refused there. */
   status: "lapsed" | "rejected";

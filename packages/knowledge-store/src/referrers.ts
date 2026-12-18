@@ -23,7 +23,7 @@ export function referrerPathFor(bundle: string): string {
 
 /** One published outgoing reference. */
 export interface ReferrerEntry {
-  /** Address of the far end, `bnd_7f3a91:sec-b1e8d4`. */
+  /** Address of the far end, `taflux://bnd_7f3a91/sec-b1e8d4`. */
   target: string;
   /** Which of our sections points there. */
   from_section: string;

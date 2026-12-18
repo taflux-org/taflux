@@ -74,7 +74,7 @@ describe("M3 — import: text arrives, nobody has read it yet", () => {
     expect(sections.map((s) => s.title)).toEqual(["Onboarding", "Day one", "Accounts", "Day two"]);
     expect(result.wrapped_preamble).toBe(true);
     expect(sections.map((s) => s.level)).toEqual([2, 2, 3, 2]);
-    expect(sections.every((s) => /^sec-[0-9a-f]{6}$/.test(s.section_id))).toBe(true);
+    expect(sections.every((s) => /^sec-[0-9a-f]{4,}$/.test(s.section_id))).toBe(true);
     // An id the source already carried is kept: it may already be cited.
     expect(sections.map((s) => s.section_id)).toContain("sec-abc123");
 

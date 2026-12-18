@@ -23,6 +23,7 @@ import {
 } from "@taflux/knowledge-store";
 import { loadBundleMap } from "../bundle-registry.js";
 import { parseForWrite } from "./notes.js";
+import { withUniqueIds } from "./unique-ids.js";
 import { finalizeWrite, loadVocabulary } from "./write-path.js";
 
 /**
@@ -109,7 +110,7 @@ export async function setHeadingOp(
   if (md === null) {
     throw new SectionNotFoundError(args.file, args.section_id, []);
   }
-  const { doc } = normalizeIds(parseForWrite(md, args.file), args.file);
+  const { doc } = await withUniqueIds(fs, (ids) => normalizeIds(parseForWrite(md, args.file), args.file, ids));
   const before = getSection(doc, args.section_id);
   if (!before) {
     throw new SectionNotFoundError(

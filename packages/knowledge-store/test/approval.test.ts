@@ -49,7 +49,7 @@ const rejectedLater = { by: BEAT, at: "2026-11-26T12:00:00Z", note: "Feuerpolize
 const rejectedEarlier = { by: BEAT, at: "2026-11-26T10:30:00Z", note: "Erst Beleg" };
 
 const body = "## A {#sec-aaaaaa}\n\nText A.\n\n## B {#sec-bbbbbb}\n\nText B.";
-const TO = "bnd_1c0004:sec-cccccc";
+const TO = "taflux://bnd_1c0004/sec-cccccc";
 
 function withEdges(edges: Edge[]) {
   return noteDoc({
@@ -244,7 +244,7 @@ describe("E2: the OKF export takes an exception across bundles only when it hold
 
   it("keeps a holding exception without the block (no person, no hash)", () => {
     const md = exported(() => true);
-    expect(md).toContain("type: ausnahme_von, to: bnd_1c0004:sec-cccccc, state: confirmed, note: ");
+    expect(md).toContain("type: ausnahme_von, to: taflux://bnd_1c0004/sec-cccccc, state: confirmed, note: ");
     expect(md).not.toContain("approval");
     expect(md).not.toContain("human:anna");
   });

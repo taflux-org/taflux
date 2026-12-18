@@ -25,7 +25,16 @@ import {
 import { notReadableError, readerView } from "../reader-circle.js";
 import { askerOf, type ToolContext } from "./context.js";
 import { deliveryFinding } from "./delivery-finding.js";
-import { fail, ok, type RegisterTool, renderNote, renderSearch, safeIndex, WRITE_RULES_NOTE } from "./result.js";
+import {
+  fail,
+  ok,
+  type RegisterTool,
+  renderNote,
+  renderSearch,
+  rewrittenLinksLine,
+  safeIndex,
+  WRITE_RULES_NOTE,
+} from "./result.js";
 
 /** Reading and writing notes and sections, and searching knowledge. */
 export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
@@ -344,10 +353,12 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
           ctx.actor,
           args.confirm === true,
           args.base_body,
+          await safeIndex(ctx),
         );
         const text =
           `Wrote ${result.file}#${result.section_id} in commit ${result.commit}.` +
           (result.assigned_ids.length ? ` Assigned ids: ${result.assigned_ids.join(", ")}.` : "") +
+          rewrittenLinksLine(result.rewritten_links) +
           (ctx.actor !== "human"
             ? ` This is a PROPOSAL: no human has confirmed this text, so it ` +
               `counts as unconfirmed; the commit holding the replaced text is ` +
@@ -360,6 +371,7 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
           commit: result.commit,
           body: result.body,
           assigned_ids: result.assigned_ids,
+          rewritten_links: result.rewritten_links,
           // Report the side effects: an agent's write records the commit of
           // the replaced text (`previous`); trust follows from the hash.
           ...(result.state ? { state: result.state } : {}),

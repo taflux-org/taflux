@@ -52,6 +52,8 @@ import { noteText } from "./helpers.js";
  */
 const ENTRIES_OF_FORMAT: Record<number, string> = {
   1: "e711345c1e72e020c94e678ac62ade6e9a932011f21e23a56b67265291850760",
+  // ADR 0098: links read by OKF v0.3, taflux://… across bundles.
+  2: "b8b99669fed979dd71506311cf15c87e59242c8af7980108f41580f211fa2708",
 };
 
 const PG_URL = testPgUrl();
@@ -225,7 +227,7 @@ describe("edge cache of the index service (ADR 0053)", () => {
         newNote(LINKING_ID, "Verweis", [
           {
             id: LINKING_ID,
-            edges: [{ type: "betrifft", to: `${BRANDSCHUTZ_ID}:${NEW_ID}`, state: "confirmed" }],
+            edges: [{ type: "betrifft", to: `taflux://${BRANDSCHUTZ_ID}/${NEW_ID}`, state: "confirmed" }],
           },
         ]),
       );
@@ -351,7 +353,7 @@ describe("edge cache of the index service (ADR 0053)", () => {
             id: ZA,
             edges: [XA, XB, WA].map((id) => ({
               type: "betrifft",
-              to: `${BRANDSCHUTZ_ID}:${id}`,
+              to: `taflux://${BRANDSCHUTZ_ID}/${id}`,
               state: "confirmed" as const,
             })),
           },

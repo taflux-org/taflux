@@ -30,7 +30,7 @@ const SPESEN = "normen/querverweis.md";
 const KUNDE = "projekte/projekt-a/stand.md";
 /** The fire norm: linked from SPESEN, pointed at from `brandschutz`. */
 const REISEN = "normen/brandschutznorm.md";
-const REISEN_SECTION = "sec-3495c2";
+const REISEN_SECTION = "sec-3495";
 const NORMEN_ID = "bnd_1c0002";
 const BRANDSCHUTZ_ID = "bnd_1c0004";
 let SPESEN_SECTION = "";
@@ -64,9 +64,9 @@ beforeEach(async () => {
   expect(filed.structuredContent!.to).toBe(SPESEN);
   const edge = await h.call("set_relation", {
     file: KUNDE,
-    section_id: "sec-62ede7",
+    section_id: "sec-62ed",
     rel: "betrifft",
-    target: `${NORMEN_ID}:${SPESEN_SECTION}`,
+    target: `taflux://${NORMEN_ID}/${SPESEN_SECTION}`,
     note: "Ansatz im Projekt vereinbart.",
   });
   expect(edge.isError, JSON.stringify(edge.structuredContent)).toBeFalsy();
@@ -119,7 +119,7 @@ const trustOf = async (h: Awaited<ReturnType<typeof human>>, file: string, id: s
 describe("a move takes the references along", () => {
   it("rewrites the edge in another bundle and the note's own bundle-relative link, in one commit", async () => {
     const h = await human();
-    expect(read(KUNDE)).toContain(`to: ${NORMEN_ID}:${SPESEN_SECTION}`);
+    expect(read(KUNDE)).toContain(`to: taflux://${NORMEN_ID}/${SPESEN_SECTION}`);
     const commits = Number(execSync("git rev-list --count HEAD", { cwd: root, encoding: "utf8" }));
 
     const res = await h.call("file_note", {
@@ -131,12 +131,12 @@ describe("a move takes the references along", () => {
     expect(res.structuredContent!.retargeted).toBe(1);
 
     // The far edge now names the new bundle; nothing else of it changed.
-    expect(read(KUNDE)).toContain(`to: ${BRANDSCHUTZ_ID}:${SPESEN_SECTION}`);
+    expect(read(KUNDE)).toContain(`to: taflux://${BRANDSCHUTZ_ID}/${SPESEN_SECTION}`);
     expect(read(KUNDE)).toContain("Ansatz im Projekt vereinbart.");
     // The moved note's own `/brandschutznorm.md#…` link would now point
     // into `brandschutz`: it names `normen` by its id instead.
     const moved = read("brandschutz/querverweis.md");
-    expect(moved).toContain(`[Rauchabzug](${NORMEN_ID}:${REISEN_SECTION})`);
+    expect(moved).toContain(`[Rauchabzug](taflux://${NORMEN_ID}/${REISEN_SECTION})`);
     expect(existsSync(join(root, SPESEN))).toBe(false);
     // One commit for all of it.
     expect(Number(execSync("git rev-list --count HEAD", { cwd: root, encoding: "utf8" }))).toBe(commits + 1);
@@ -151,13 +151,13 @@ describe("a move takes the references along", () => {
 
   it("a confirmed section stays confirmed: the edge changed address, not meaning", async () => {
     const h = await human();
-    const trustBefore = await trustOf(h, KUNDE, "sec-62ede7");
+    const trustBefore = await trustOf(h, KUNDE, "sec-62ed");
     const res = await h.call("file_note", {
       from: SPESEN,
       to: "brandschutz",
     });
     expect(res.isError).toBeFalsy();
-    expect(await trustOf(h, KUNDE, "sec-62ede7")).toBe(trustBefore);
+    expect(await trustOf(h, KUNDE, "sec-62ed")).toBe(trustBefore);
     // The section holding the rewritten edge was not reopened.
     const reopened = (res.structuredContent!.reopened as string[] | undefined) ?? [];
     expect(reopened).toEqual([]);
@@ -198,7 +198,7 @@ describe("a move takes the references along", () => {
     });
     expect(res.isError, JSON.stringify(res.structuredContent)).toBeFalsy();
     expect(read(SPESEN)).not.toContain(`](/brandschutznorm.md#${REISEN_SECTION})`);
-    expect(read(SPESEN)).toContain(`(${BRANDSCHUTZ_ID}:${REISEN_SECTION})`);
+    expect(read(SPESEN)).toContain(`(taflux://${BRANDSCHUTZ_ID}/${REISEN_SECTION})`);
     await h.close();
   }, 30_000);
 });

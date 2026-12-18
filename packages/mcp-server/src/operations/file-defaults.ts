@@ -13,6 +13,7 @@ import {
 } from "@taflux/knowledge-store";
 import { loadBundleMap } from "../bundle-registry.js";
 import { isKnowledgeFile, parseForWrite } from "./notes.js";
+import { withUniqueIds } from "./unique-ids.js";
 import { finalizeWrite, loadVocabulary } from "./write-path.js";
 
 export interface FileDefaultsResult {
@@ -42,7 +43,7 @@ export async function setFileDefaultsOp(
   }
   const md = await fs.readFile(args.file);
   if (md === null) throw new SectionNotFoundError(args.file, "", []);
-  const { doc } = normalizeIds(parseForWrite(md, args.file), args.file);
+  const { doc } = await withUniqueIds(fs, (ids) => normalizeIds(parseForWrite(md, args.file), args.file, ids));
   const note = noteStateOf(doc);
   const next = applyFileDefaults(note, args.defaults, actor);
   const vocab = await loadVocabulary(fs);

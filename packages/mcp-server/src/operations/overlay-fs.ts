@@ -46,6 +46,19 @@ export class OverlayFs implements FileSystemPort {
     return [...listed].sort();
   }
 
+  /** The base's matches, corrected by the files changed or deleted here. */
+  async findFixed(needles: readonly string[]): Promise<Map<string, string[]>> {
+    if (!this.base.findFixed) throw new Error("the file system below cannot be searched");
+    const base = await this.base.findFixed(needles);
+    const found = new Map<string, string[]>();
+    for (const n of needles) {
+      const files = new Set((base.get(n) ?? []).filter((p) => !this.changes.has(p)));
+      for (const [p, text] of this.changes) if (text?.includes(n)) files.add(p);
+      if (files.size > 0) found.set(n, [...files].sort());
+    }
+    return found;
+  }
+
   async listNamed(name: string): Promise<string[]> {
     const listed = new Set(
       this.base.listNamed

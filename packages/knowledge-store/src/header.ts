@@ -79,6 +79,7 @@ export const TAFLUX_KEYS = [
   "proposal_reason",
   "defaults",
   "omitted",
+  "links_removed",
   "sections",
 ] as const;
 
@@ -164,6 +165,12 @@ export interface NoteHeader {
      * why. Never in the repository; the gate refuses it there.
      */
     omitted?: { count: number; reasons: string[] };
+    /**
+     * Export only, with `--links remove` (ADR 0098): how many links to
+     * sections outside the export were removed from the text. Never in
+     * the repository; the gate refuses it there.
+     */
+    links_removed?: number;
     sections: SectionState[];
   };
 }
@@ -396,6 +403,9 @@ export function serializeHeader(h: NoteHeader): string {
     if (h.taflux.omitted !== undefined) {
       lines.push(`  omitted: ${emitFlowValue(h.taflux.omitted, "omitted")}`);
     }
+    if (h.taflux.links_removed !== undefined) {
+      lines.push(`  links_removed: ${h.taflux.links_removed}`);
+    }
     if (h.taflux.sections.length === 0) {
       lines.push("  sections: []");
     } else {
@@ -494,6 +504,7 @@ export function readHeader(fm: Record<string, unknown>): {
         reasons: Array.isArray(o.reasons) ? (o.reasons as string[]) : [],
       };
     }
+    if (t.links_removed !== undefined) h.taflux.links_removed = Number(t.links_removed);
     for (const k of Object.keys(t)) {
       if (!(TAFLUX_KEYS as readonly string[]).includes(k)) {
         unknown.push(`${STATE_KEY}.${k}`);

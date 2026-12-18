@@ -20,7 +20,7 @@ import { KGI_ALL } from "./helpers.js";
  * text. The safe half: the blind writer gets nothing of it.
  */
 
-/** Word for word the rule in brandschutz/fluchtwege.md (sec-99d274). */
+/** Word for word the rule in brandschutz/fluchtwege.md (sec-99d2). */
 const TEXT =
   "Fluchtwege sind höchstens 35 m lang (BS-1). In Tiefgaragen messen wir " + "ab dem entferntesten Parkfeld.";
 
@@ -75,12 +75,12 @@ describe("a blind write learns nothing about the knowledge base", () => {
   it("an ordinary writer is told of the near duplicate; a blind writer is not", async () => {
     const ordinary = await write();
     expect(ordinary).toContain("POSSIBLE DUPLICATE");
-    expect(ordinary).toContain("sec-99d274");
+    expect(ordinary).toContain("sec-99d2");
 
     const blind = await write("write-only");
     expect(blind).toContain("QUARANTINED");
     expect(blind).not.toContain("POSSIBLE DUPLICATE");
-    expect(blind).not.toContain("sec-99d274");
+    expect(blind).not.toContain("sec-99d2");
     expect(blind).not.toContain("staleness_proposal");
   });
 });

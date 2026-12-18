@@ -43,7 +43,7 @@ const LUKAS = person("lukas.meier");
 
 const LEITBILD = "grundlagen/leitbild.md";
 const BRANDABSCHNITTE = "brandschutz/brandabschnitte.md";
-const PLANEN = "sec-86ae85";
+const PLANEN = "sec-86ae";
 
 type BundleRow = { path: string; notes?: number; notes_in_subtree?: number };
 type Result = {
@@ -158,7 +158,7 @@ describe("confirmer", () => {
       section_id: PLANEN,
     });
     expect(ok.isError, JSON.stringify(ok)).toBeFalsy();
-    expect(await file(BRANDABSCHNITTE)).toMatch(/id: sec-86ae85, [^\n]*verified: \[\{ by: human:martin\.graf/);
+    expect(await file(BRANDABSCHNITTE)).toMatch(/id: sec-86ae, [^\n]*verified: \[\{ by: human:martin\.graf/);
     const write = await call(MARTIN, "write_section", {
       file: BRANDABSCHNITTE,
       section_id: PLANEN,
@@ -196,7 +196,7 @@ describe("confirmer", () => {
   it("an agent never confirms, also for a person who may", async () => {
     const r = await call(THOMAS, "confirm_section", { file: BRANDABSCHNITTE, section_id: PLANEN }, "agent");
     expect(r.isError).toBe(true);
-    expect(await file(BRANDABSCHNITTE)).not.toMatch(/sec-86ae85[^\n]*verified/);
+    expect(await file(BRANDABSCHNITTE)).not.toMatch(/sec-86ae[^\n]*verified/);
   });
 
   it("request_review: maintainer OR confirmer", async () => {
@@ -204,7 +204,7 @@ describe("confirmer", () => {
     // «Prüfung der Entrauchung», confirmed in the demo.
     const args = {
       file: "brandschutz/entrauchung.md",
-      section_id: "sec-78f3a9",
+      section_id: "sec-78f3",
     };
     const lukas = await call(LUKAS, "request_review", args);
     expect(reason(lukas)).toBe("role_missing_maintainer");
@@ -217,14 +217,14 @@ describe("confirmer", () => {
     // maintains and confirms project B, but not brandschutz.
     const args = {
       file: "projekte/projekt-b/fluchtwege.md",
-      section_id: "sec-18d2af",
-      other: "brandschutz/fluchtwege.md#sec-99d274",
+      section_id: "sec-18d2",
+      other: "brandschutz/fluchtwege.md#sec-99d2",
       outcome: "drop",
     };
     const lukas = await call(LUKAS, "resolve_contradiction", args);
     expect(reason(lukas)).toBe("role_missing_maintainer");
     expect(params(lukas)).toEqual({
-      path: "brandschutz/fluchtwege.md#sec-99d274",
+      path: "brandschutz/fluchtwege.md#sec-99d2",
     });
   });
 });

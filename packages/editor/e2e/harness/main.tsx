@@ -273,7 +273,7 @@ const appNotes: AppNote[] = [
         depth: 1,
         // A link to a section in another note (followed in the
         // reading view instead of opened as a page).
-        body: "Das Finanzamt erhebt Steuern, auch auf das [Kilometergeld](bnd_a1b2c3:sec-a00002).",
+        body: "Das Finanzamt erhebt Steuern, auch auf das [Kilometergeld](taflux://bnd_a1b2c3/sec-a00002).",
         state: appState("sec-b00001"),
         derived: UNCONFIRMED,
       },
@@ -518,7 +518,7 @@ const appAdapter: Adapter = {
             {
               section: "sec-a00002",
               rel: "references",
-              to: "bnd_x:sec-b00001",
+              to: "taflux://bnd_0000aa/sec-b00001",
             },
           ],
           supersedes_edge: false,

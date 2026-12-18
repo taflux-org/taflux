@@ -100,6 +100,7 @@ export {
   type SectionDerivation,
   sectionAdmittedTo,
   trustAdmitsCloud,
+  withoutLinkAddresses,
 } from "./derive.js";
 export {
   bundlePairTakesPart,
@@ -171,7 +172,7 @@ export {
   TAFLUX_KEYS,
   withHeader,
 } from "./header.js";
-export { IdMinter } from "./ids.js";
+export { IdMinter, type IdPolicy, idCandidates, minterFor, SECTION_ID_MIN_DIGITS } from "./ids.js";
 export {
   IMPORT_FALLBACK_TYPE,
   type ImportOptions,
@@ -253,12 +254,17 @@ export {
   withSections,
 } from "./note-state.js";
 export {
+  assertExportSpace,
   type ExportedFile,
   type ExportInput,
+  type ExportLinks,
+  ExportRefusedError,
   type ExportResult,
   exportBundleToOkf,
   exportNote,
+  type LinkOutsideReason,
   omissionReasonFor,
+  type PlaceOfFile,
   serializeOkfVersion,
 } from "./okf-export.js";
 // The decision point for permissions (ADR 0021).
@@ -320,6 +326,7 @@ export {
 } from "./referrers.js";
 export {
   addEdge,
+  bundleAddress,
   deriveStructuralEdges,
   EDGE_NOTE_MAX,
   edgesOfSection,
@@ -327,22 +334,29 @@ export {
   findEdge,
   formatRef,
   formatTo,
-  isBundleRef,
+  isBundleAddress,
   isDerivedRelation,
   isEdgeNote,
   isStructuralRelation,
   linkHref,
+  linkTargetPath,
   normalizeEdgeNote,
+  parseBundleAddress,
+  parseLinkTarget,
   parseRef,
   pendingEdges,
+  REF_FORMS,
   type Ref,
   type ResolvedEdge,
   refKey,
   refOfEdge,
+  refOfStored,
   removeEdge,
   rewriteLinks,
+  rewriteLinkTargets,
   STRUCTURAL_RELATIONS,
   type StructuralRelation,
+  sectionLinkTargets,
   setEdgeNote,
   settleEdge,
   settleEdgesOnReview,

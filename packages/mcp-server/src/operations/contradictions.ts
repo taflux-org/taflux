@@ -2,6 +2,7 @@ import {
   type Actor,
   addEdge,
   type BundleMap,
+  bundleAddress,
   contradictionBlocks,
   type Edge,
   type FileSystemPort,
@@ -13,7 +14,6 @@ import {
   normalizeIds,
   noteStateOf,
   nowIso,
-  parseRef,
   type Ref,
   refOfEdge,
   removeEdge,
@@ -30,13 +30,14 @@ import { currentAttribution, verifierActor } from "../attribution.js";
 import { loadBundleMap } from "../bundle-registry.js";
 import { filesToRead } from "../directory.js";
 import { readerView } from "../reader-circle.js";
-import { resolveRef } from "../ref-resolver.js";
+import { parseTargetRef, resolveRef } from "../ref-resolver.js";
 import { NoteStore } from "../relations-sync.js";
 import { approvalByResolving, exceptionPerson } from "./exceptions.js";
 import { fingerprintIn } from "./fingerprints.js";
 import { isKnowledgeFile, parseForWrite } from "./notes.js";
 import { type ContradictionKind, contradictionKindOf } from "./precedence.js";
 import { assertResolveScopeAdmits } from "./relation-guards.js";
+import { withUniqueIds } from "./unique-ids.js";
 import { finalizeWrite, loadVocabulary } from "./write-path.js";
 
 /**
@@ -176,8 +177,8 @@ export async function openContradictions(
         if (e.type !== contra || e.state === "removed") continue;
         const points =
           rel === file
-            ? e.to === sectionId || e.to === `${bundleId}:${sectionId}`
-            : bundleId !== undefined && e.to === `${bundleId}:${sectionId}`;
+            ? e.to === sectionId || (bundleId !== undefined && e.to === bundleAddress(bundleId, sectionId))
+            : bundleId !== undefined && e.to === bundleAddress(bundleId, sectionId);
         if (!points) continue;
         if (!blocks(rel)) continue;
         const readable = mayRead(rel);
@@ -344,7 +345,7 @@ export async function resolveContradictionOp(
 
   const md = await fs.readFile(args.file);
   if (md === null) throw new SectionNotFoundError(args.file, args.section_id, []);
-  const { doc } = normalizeIds(parseForWrite(md, args.file), args.file);
+  const { doc } = await withUniqueIds(fs, (ids) => normalizeIds(parseForWrite(md, args.file), args.file, ids));
   const store = new NoteStore(fs);
   store.seed(args.file, doc, noteStateOf(doc));
 
@@ -357,8 +358,8 @@ export async function resolveContradictionOp(
     };
   };
   const self = endOf(args.file, args.section_id);
-  const parsed = parseRef(args.other, args.file, bundles.bundlePathOf(args.file) ?? undefined);
-  const farFile = parsed ? ((parsed.file || (await resolveRef({ fs, bundles, index }, parsed)).file) ?? "") : "";
+  const parsed = parseTargetRef(args.other, args.file, bundles);
+  const farFile = (parsed.file || (await resolveRef({ fs, bundles, index }, parsed)).file) ?? "";
   const missing = (): WriteRuleError =>
     new WriteRuleError(
       `there is no open contradiction between ${args.file}#${args.section_id} ` + `and ${args.other}`,

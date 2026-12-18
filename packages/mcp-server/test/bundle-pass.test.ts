@@ -26,7 +26,7 @@ import { noteText } from "./helpers.js";
  *    a full pass would write, finds no differing note in any space nor in
  *    the directory.
  * And the edge across bundles the demo has: a confirmed «ausnahme_von»
- * from another bundle names `bnd_1c0004:sec-bf08bd` in `brandschutz/`. It
+ * from another bundle names `taflux://bnd_1c0004/sec-bf08` in `brandschutz/`. It
  * goes with a new `bundle_id` and comes back with the old one, though the
  * note it starts in is not read.
  *
@@ -47,7 +47,7 @@ const EXAMPLE = inject("kgiTree");
 const X = "brandschutz";
 const X_MANIFEST = `${X}/.taflux.yaml`;
 /** The edge across bundles into X (see above). */
-const ACROSS = { src_id: "sec-513b6f", dst_id: "sec-bf08bd" };
+const ACROSS = { src_id: "sec-513b", dst_id: "sec-bf08" };
 
 let root: string;
 let dbs: { local: string; cloud: string };

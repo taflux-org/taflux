@@ -22,8 +22,8 @@ import { connectAs, copyKgiRepo } from "./helpers.js";
  * 2. UG» (Projekt B, only projekt-b reads it).
  */
 const FILE = "brandschutz/fluchtwege.md";
-const SECTION = "sec-99d274";
-const SECRETS = ["Fluchtweglänge im 2. UG", "projekte/projekt-b", "sec-18d2af", "Sprinkler im 2. UG"];
+const SECTION = "sec-99d2";
+const SECRETS = ["Fluchtweglänge im 2. UG", "projekte/projekt-b", "sec-18d2", "Sprinkler im 2. UG"];
 
 const personOf = (id: keyof typeof KGI_PEOPLE): Person => ({
   id,
@@ -134,7 +134,7 @@ describe("list_open_contradictions, the admin's list", () => {
     // only the bundle's path, which she sees in «Roles per bundle» anyway.
     const said = JSON.stringify(pair.items);
     expect(said).toContain(SECTION);
-    for (const s of ["Fluchtweglänge im 2. UG", "sec-18d2af", "Sprinkler im 2. UG"]) {
+    for (const s of ["Fluchtweglänge im 2. UG", "sec-18d2", "Sprinkler im 2. UG"]) {
       expect(said, s).not.toContain(s);
     }
     // Those nobody can resolve come first.

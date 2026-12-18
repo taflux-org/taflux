@@ -7,7 +7,7 @@ import { useI18n } from "../lib/i18n.js";
  * Setting an edge, and changing its note.
  *
  * A person picks the type from the curated vocabulary (with what it means),
- * finds the target by title instead of typing `bnd_…:sec-…`, and may say in
+ * finds the target by title instead of typing `taflux://bnd_…/sec-…`, and may say in
  * one line why the two belong together.
  */
 

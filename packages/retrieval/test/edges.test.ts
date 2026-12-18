@@ -23,7 +23,7 @@ x-taflux-state:
   profile: taflux-okf/2
   classification: internal
   sections:
-    - { id: sec-a01f22, type: guideline, validity: current, tier: recommended, classification: internal, curation: human_only, edges: [{ type: see_also, to: "bnd_a1b2c3:sec-999999", state: proposed }] }
+    - { id: sec-a01f22, type: guideline, validity: current, tier: recommended, classification: internal, curation: human_only, edges: [{ type: see_also, to: "taflux://bnd_a1b2c3/sec-999999", state: proposed }] }
     - { id: sec-b1e8d4, type: guideline, validity: current, tier: recommended, classification: internal, curation: human_only }
 ---
 
@@ -43,7 +43,7 @@ x-taflux-state:
   profile: taflux-okf/2
   classification: internal
   sections:
-    - { id: sec-999999, validity: current, tier: recommended, classification: internal, curation: human_only, edges: [{ type: see_also, to: "bnd_a1b2c3:sec-a01f22", state: proposed, note: Der Betrieb braucht die Zeitlimits. }] }
+    - { id: sec-999999, validity: current, tier: recommended, classification: internal, curation: human_only, edges: [{ type: see_also, to: "taflux://bnd_a1b2c3/sec-a01f22", state: proposed, note: Der Betrieb braucht die Zeitlimits. }] }
 ---
 
 ## Runbook {#sec-999999}

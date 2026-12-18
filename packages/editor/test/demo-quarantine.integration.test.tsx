@@ -384,7 +384,7 @@ describe("file defaults («Vorgaben…»), in the editor against the real server
     fireEvent.click(await screen.findByRole("button", { name: /^Alle Notizen/ }, { timeout: 15_000 }));
     fireEvent.change(searchBox(), { target: { value: "80 Plätzen" } });
     await openOnlyPanelHit();
-    await waitFor(() => expect(window.location.hash).toContain("sec-62ede7"), {
+    await waitFor(() => expect(window.location.hash).toContain("sec-62ed"), {
       timeout: 10_000,
     });
     await screen.findByRole("button", { name: "Datei…" }, { timeout: 10_000 });
@@ -437,7 +437,7 @@ describe("file defaults («Vorgaben…»), in the editor against the real server
 describe("edges while reading and removing an incoming one, against the real server", () => {
   // «Länge der Fluchtwege» (brandschutz): project B contradicts it (in the
   // demo), and project A decides an exception to it (set here).
-  const LANGE = "sec-99d274";
+  const LANGE = "sec-99d2";
 
   async function openLangeStrecken(): Promise<void> {
     // Incoming edges come from the index (the far end stores nothing): build
@@ -447,14 +447,14 @@ describe("edges while reading and removing an incoming one, against the real ser
     // An exception arises only from resolving a contradiction (ADR 0018).
     const open = await a.callTool("set_relation", {
       file: "projekte/projekt-a/stand.md",
-      section_id: "sec-62ede7",
+      section_id: "sec-62ed",
       rel: "widerspricht",
       target: `brandschutz/fluchtwege.md#${LANGE}`,
     });
     expect(open.isError, JSON.stringify(open)).toBeFalsy();
     const ex = await a.callTool("resolve_contradiction", {
       file: "projekte/projekt-a/stand.md",
-      section_id: "sec-62ede7",
+      section_id: "sec-62ed",
       other: `brandschutz/fluchtwege.md#${LANGE}`,
       outcome: "exception",
       winner: "this",
@@ -549,7 +549,7 @@ describe("reviewing while reading, against the real server", () => {
   // «Brandabschnitte planen» (brandschutz) was never confirmed: it waits
   // for a person's review.
   const WERTE = "brandschutz/brandabschnitte.md";
-  const SORGFALT = "sec-86ae85";
+  const SORGFALT = "sec-86ae";
 
   it("one click in the review block confirms; the header holds the person's `verified` entry", async () => {
     render(<App adapter={await humanAdapter()} initialLocale="de-CH" />);
@@ -568,7 +568,7 @@ describe("reviewing while reading, against the real server", () => {
     });
     expect(document.querySelector(".nsec.focus")).toBeNull();
     const before = readFileSync(join(root, WERTE), "utf8");
-    expect(before).not.toMatch(/sec-86ae85[^\n]*by: human:demo/);
+    expect(before).not.toMatch(/sec-86ae[^\n]*by: human:demo/);
     const confirm = within(card()).getByRole("button", { name: "Bestätigen" });
     await waitFor(() => expect(confirm).toHaveProperty("disabled", false), {
       timeout: 10_000,
@@ -578,7 +578,7 @@ describe("reviewing while reading, against the real server", () => {
     await waitFor(
       () =>
         expect(readFileSync(join(root, WERTE), "utf8")).toMatch(
-          /id: sec-86ae85, [^\n]*classification_confirmed_at: \S+[^\n]*verified: \[[^\n]*\{ by: human:demo, at: \S+, hash: "sha256:[0-9a-f]{64}" \}\]/,
+          /id: sec-86ae, [^\n]*classification_confirmed_at: \S+[^\n]*verified: \[[^\n]*\{ by: human:demo, at: \S+, hash: "sha256:[0-9a-f]{64}" \}\]/,
         ),
       { timeout: 10_000 },
     );
@@ -598,7 +598,7 @@ describe("reviewing while reading, against the real server", () => {
 describe("a move between two bundles everyone reads, against the real server (ADR 0017)", () => {
   const REISEN = "normen/fluchtwege-norm.md";
   const MOVED = "grundlagen/fluchtwege-norm.md";
-  const GRUNDSATZ = "sec-95814e";
+  const GRUNDSATZ = "sec-9581";
 
   it("goes through; brandschutz's reference follows", async () => {
     render(<App adapter={await humanAdapter()} initialLocale="de-CH" />);
@@ -620,7 +620,10 @@ describe("a move between two bundles everyone reads, against the real server (AD
     // after (operations/inbox.ts); read right after the moved note appears,
     // it could be too early.
     await waitFor(
-      () => expect(readFileSync(join(root, "brandschutz/fluchtwege.md"), "utf8")).toContain(`bnd_1c0001:${GRUNDSATZ}`),
+      () =>
+        expect(readFileSync(join(root, "brandschutz/fluchtwege.md"), "utf8")).toContain(
+          `taflux://bnd_1c0001/${GRUNDSATZ}`,
+        ),
       { timeout: 15_000 },
     );
     expect(existsSync(join(root, REISEN))).toBe(false);

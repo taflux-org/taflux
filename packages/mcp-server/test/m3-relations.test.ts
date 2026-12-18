@@ -61,9 +61,13 @@ describe("M3 — typed edges: stored once at the owner, the rest computed", () =
     await close();
   });
 
-  it("turns a link in the text into a mentions edge, and an agent's text is unconfirmed", async () => {
+  // The link names its target from the repository root, as the tools name
+  // paths. taflux writes it in the unambiguous form (here: the same file)
+  // and says so; read by OKF v0.3 the written form points where the agent
+  // meant (docs/graveyard/entwurf/okf-links.md#tfx-3503b19).
+  it("turns a link in the text into a mentions edge, written unambiguously; an agent's text is unconfirmed", async () => {
     const { client, close } = await connect(bundle.root);
-    await client.callTool({
+    const written = await client.callTool({
       name: "write_section",
       arguments: {
         file: AUTH,
@@ -71,6 +75,10 @@ describe("M3 — typed edges: stored once at the owner, the rest computed", () =
         body: `Thirty seconds; see [the overview](${AUTH}#sec-a01f22).`,
       },
     });
+    expect(structured(written).rewritten_links).toEqual([
+      { section_id: "sec-b1e8d4", from: `${AUTH}#sec-a01f22`, to: "#sec-a01f22" },
+    ]);
+    expect(await bundle.read(AUTH)).toContain("see [the overview](#sec-a01f22).");
     const own = structured(
       await client.callTool({
         name: "list_relations",
@@ -258,18 +266,26 @@ describe("M3 — typed edges: stored once at the owner, the rest computed", () =
     await close();
   });
 
-  it("a human's own text is not a proposal: nothing is pending", async () => {
+  // Saved and confirmed in one act, with a link taflux rewrites on the way:
+  // the confirmation covers the text the person wrote (`anchorHash` leaves
+  // out the address of a link), so it holds for the rewritten one.
+  it("a human's own text is not a proposal: nothing is pending; a rewritten link keeps the confirmation", async () => {
     const { client, close } = await connectAs(bundle.root, "human", {
       person: CONFIRMER,
     });
-    await client.callTool({
+    const written = await client.callTool({
       name: "write_section",
       arguments: {
         file: AUTH,
         section_id: "sec-b1e8d4",
         body: `Thirty seconds; see [overview](${AUTH}#sec-a01f22) and nothing else.`,
+        confirm: true,
       },
     });
+    expect(isError(written), JSON.stringify(written)).toBe(false);
+    expect((structured(written).rewritten_links as unknown[]).length).toBe(1);
+    expect(await bundle.read(AUTH)).toContain("[overview](#sec-a01f22)");
+    expect((await sectionOf(bundle, AUTH, "sec-b1e8d4")).trust).toBe("confirmed");
     const view = structured(
       await client.callTool({
         name: "list_relations",

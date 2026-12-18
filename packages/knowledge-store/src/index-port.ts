@@ -175,7 +175,7 @@ export interface EdgeEntry {
 }
 
 /**
- * Where a section id currently lives. Resolves `bnd_…:sec-…` addresses to a
+ * Where a section id currently lives. Resolves `taflux://bnd_…/sec-…` addresses to a
  * file without scanning the bundle.
  */
 export interface SectionLocation {

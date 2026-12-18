@@ -20,7 +20,7 @@ const PROPOSAL = {
   title: "Regel T",
   bundle: "brandschutz",
   rel: "betrifft",
-  target: "bnd_1c0004:sec-bbbbbb",
+  target: "taflux://bnd_1c0004/sec-bbbbbb",
   state: "proposed",
   note: "Beide nennen Fluchtwege",
   target_file: "brandschutz/regel-u.md",
@@ -33,7 +33,7 @@ const REMOVAL = {
   file: "brandschutz/regel-u.md",
   section_id: "sec-bbbbbb",
   title: "Regel U",
-  target: "bnd_1c0004:sec-aaaaaa",
+  target: "taflux://bnd_1c0004/sec-aaaaaa",
   state: "removed",
   note: undefined,
   target_file: "brandschutz/regel-t.md",
@@ -120,7 +120,7 @@ describe("the window «Edges to confirm»", () => {
       file: "brandschutz/regel-t.md",
       section_id: "sec-aaaaaa",
       rel: "betrifft",
-      target: "bnd_1c0004:sec-bbbbbb",
+      target: "taflux://bnd_1c0004/sec-bbbbbb",
       decision: "confirm",
     });
     expect(decided).toHaveLength(1);

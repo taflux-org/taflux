@@ -143,7 +143,7 @@ beteiligt ist, bekommt eine kurze Angabe dazu:
 
 ```json
 "precedence": [
-  { "kind": "exception_to", "other": "bnd_f0a001:sec-85877d",
+  { "kind": "exception_to", "other": "taflux://bnd_f0a001/sec-85877d",
     "title": "Lange Strecken", "wins": "this",
     "note": "Entscheid GL vom 12.11.2026" },
   { "kind": "contradicts", "other": "…", "title": "…", "wins": "open",

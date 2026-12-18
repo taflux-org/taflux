@@ -8,9 +8,12 @@ import {
   isWithinPath,
   noteStateOf,
   parseDocument,
+  parseRef,
+  REF_FORMS,
   type Ref,
   type Trust,
   type Validity,
+  WriteRuleError,
 } from "@taflux/knowledge-store";
 
 import { isKnowledgePath } from "./bundle-registry.js";
@@ -18,7 +21,7 @@ import { isKnowledgePath } from "./bundle-registry.js";
 /**
  * Resolving section addresses.
  *
- * A stored edge names `sec-…` (same file) or `bnd_…:sec-…`; no path is
+ * A stored edge names `sec-…` (same file) or `taflux://bnd_…/sec-…`; no path is
  * stored, so a `git mv` cannot leave a stale one behind and there is nothing
  * to repair. Resolution, cheapest first:
  *
@@ -72,6 +75,25 @@ async function sectionLivesIn(
         }
       : {}),
   };
+}
+
+/**
+ * Reads a target a tool was given (`parseRef`: a path without `/` from the
+ * repository root), or refuses it with `reference_invalid` and the forms it
+ * accepts. The former `bnd_…:sec-…` is refused here too
+ * (docs/graveyard/entwurf/okf-links.md#tfx-0c5e7a3, E-L3): agents learn the form from
+ * the tool descriptions, and a second spelling read for old habits would be
+ * read forever.
+ */
+export function parseTargetRef(target: string, file: string, bundles: Pick<BundleMap, "bundlePathOf">): Ref {
+  const parsed = parseRef(target, file, bundles.bundlePathOf(file) ?? undefined);
+  if (!parsed) {
+    throw new WriteRuleError(`"${target}" is not a valid reference (expected ${REF_FORMS})`, {
+      reason: "reference_invalid",
+      params: { target: String(target) },
+    });
+  }
+  return parsed;
 }
 
 /** Resolves one reference to the file that holds it. */

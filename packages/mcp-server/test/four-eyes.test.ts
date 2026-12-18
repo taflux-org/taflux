@@ -39,7 +39,7 @@ const MARTIN = person("martin.graf");
 const PETRA = person("petra.schmid");
 
 const FILE = "brandschutz/brandabschnitte.md";
-const ID = "sec-86ae85";
+const ID = "sec-86ae";
 
 type Result = {
   isError?: boolean;

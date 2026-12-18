@@ -116,7 +116,7 @@ async function note(bundle: string, name: string, title: string, body?: string):
 /** The requests of S and S2 only, and how many of these wait. */
 async function requests(person: Person): Promise<{ items: Request[]; waiting: number }> {
   const r = okOf(await call("human", person, "list_exception_requests", {}));
-  const ours = new Set([`${PROJEKT_B}:${S.id}`, `${PROJEKT_B}:${S2.id}`]);
+  const ours = new Set([`taflux://${PROJEKT_B}/${S.id}`, `taflux://${PROJEKT_B}/${S2.id}`]);
   const items = (r.items as Request[]).filter((i) => ours.has(i.exception));
   return {
     items,
@@ -211,14 +211,19 @@ afterAll(async () => {
 
 describe("request_exception: the project asks, and writes only its own file (ADR 0047, point 1)", () => {
   it("refuses an agent, a request without reason, within one bundle, and a person without the roles", async () => {
-    const args = { file: S.file, section_id: S.id, target: `${BRANDSCHUTZ}:${T.id}`, note: "Sonderbewilligung" };
+    const args = {
+      file: S.file,
+      section_id: S.id,
+      target: `taflux://${BRANDSCHUTZ}/${T.id}`,
+      note: "Sonderbewilligung",
+    };
     expect((await call("agent", sandra, "request_exception", args)).isError).toBe(true);
     expect(reason(await call("human", sandra, "request_exception", { ...args, note: "  " }))).toBe(
       "exception_note_required",
     );
-    expect(reason(await call("human", sandra, "request_exception", { ...args, target: `${PROJEKT_B}:${S2.id}` }))).toBe(
-      "exception_same_bundle",
-    );
+    expect(
+      reason(await call("human", sandra, "request_exception", { ...args, target: `taflux://${PROJEKT_B}/${S2.id}` })),
+    ).toBe("exception_same_bundle");
     // Thomas reads nothing of Projekt B: refused before the tool runs.
     expect((await call("human", thomas, "request_exception", args)).isError).toBe(true);
     // No endpoint runs without a person (ADR 0051).
@@ -230,12 +235,12 @@ describe("request_exception: the project asks, and writes only its own file (ADR
       await call("human", sandra, "request_exception", {
         file: S.file,
         section_id: S.id,
-        target: `${BRANDSCHUTZ}:${T.id}`,
+        target: `taflux://${BRANDSCHUTZ}/${T.id}`,
         note: "Sonderbewilligung Feuerpolizei 2026-10",
       }),
     );
     expect(r.status).toBe("requested");
-    const line = await exceptionLine(S.file, `${BRANDSCHUTZ}:${T.id}`);
+    const line = await exceptionLine(S.file, `taflux://${BRANDSCHUTZ}/${T.id}`);
     expect(line).toMatch(
       /state: confirmed, note: Sonderbewilligung Feuerpolizei 2026-10, approval: \{ requested: \{ by: human:sandra\.huber, at: [^,]+, s: "sha256:[0-9a-f]{64}", t: "sha256:[0-9a-f]{64}" \} \}/,
     );
@@ -246,7 +251,7 @@ describe("request_exception: the project asks, and writes only its own file (ADR
         await call("human", sandra, "request_exception", {
           file: S.file,
           section_id: S.id,
-          target: `${BRANDSCHUTZ}:${T.id}`,
+          target: `taflux://${BRANDSCHUTZ}/${T.id}`,
           note: "nochmals",
         }),
       ),
@@ -289,8 +294,8 @@ describe("list_exception_requests: the one section, to whoever may decide (ADR 0
     expect(items).toHaveLength(1);
     expect(waiting).toBe(1);
     expect(items[0]).toMatchObject({
-      exception: `${PROJEKT_B}:${S.id}`,
-      target: `${BRANDSCHUTZ}:${T.id}`,
+      exception: `taflux://${PROJEKT_B}/${S.id}`,
+      target: `taflux://${BRANDSCHUTZ}/${T.id}`,
       status: "requested",
       title: "Ausnahme S",
       text: "Im 2. UG genügen 0,9 m.",
@@ -326,7 +331,7 @@ describe("list_exception_requests: the one section, to whoever may decide (ADR 0
       .split("\n")
       .filter((l) => l.includes('"exception_shown"'));
     expect(lines.length).toBeGreaterThan(0);
-    expect(lines.some((l) => l.includes(`${PROJEKT_B}:${S.id}`))).toBe(true);
+    expect(lines.some((l) => l.includes(`taflux://${PROJEKT_B}/${S.id}`))).toBe(true);
     for (const l of lines) expect(l).not.toContain("thomas");
   });
 
@@ -383,7 +388,7 @@ describe("decide_exception: approval for exactly the texts seen (ADR 0047, point
     });
     expect(okOf(r).status).toBe("approved");
     expect(JSON.stringify(r)).not.toContain(S.file);
-    const line = await exceptionLine(S.file, `${BRANDSCHUTZ}:${T.id}`);
+    const line = await exceptionLine(S.file, `taflux://${BRANDSCHUTZ}/${T.id}`);
     expect(line).toMatch(/approved: \{ by: human:thomas\.wyss, at: [^,]+, s: "sha256:/);
     // Only the edge's line differs (and the file's `generated`).
     const changed = (await text(S.file)).split("\n").filter((l, i) => l !== before.split("\n")[i]);
@@ -445,7 +450,7 @@ describe("decide_exception: approval for exactly the texts seen (ADR 0047, point
         file: S.file,
         section_id: S.id,
         status: "lapsed",
-        target: `${BRANDSCHUTZ}:${T.id}`,
+        target: `taflux://${BRANDSCHUTZ}/${T.id}`,
         target_title: "Regel T",
       }),
     ]);
@@ -469,7 +474,7 @@ describe("decide_exception: approval for exactly the texts seen (ADR 0047, point
     expect(okOf(await call("human", thomas, "decide_exception", { ...base, note: "0,8 m reicht nicht" })).status).toBe(
       "rejected",
     );
-    expect(await exceptionLine(S.file, `${BRANDSCHUTZ}:${T.id}`)).toMatch(
+    expect(await exceptionLine(S.file, `taflux://${BRANDSCHUTZ}/${T.id}`)).toMatch(
       /rejected: \{ by: human:thomas\.wyss, at: [^,]+, note: "0,8 m reicht nicht" \}/,
     );
     expect((await requests(thomas)).waiting).toBe(0);
@@ -499,7 +504,7 @@ describe("decide_exception: approval for exactly the texts seen (ADR 0047, point
         file: S.file,
         section_id: S.id,
         rel: "ausnahme_von",
-        target: `${BRANDSCHUTZ}:${T.id}`,
+        target: `taflux://${BRANDSCHUTZ}/${T.id}`,
       }),
     );
     expect((await requests(thomas)).items).toEqual([]);
@@ -513,11 +518,11 @@ describe("four eyes and the way over resolve_contradiction (ADR 0047, points 7 a
       await call("human", both, "request_exception", {
         file: S2.file,
         section_id: S2.id,
-        target: `${BRANDSCHUTZ}:${T.id}`,
+        target: `taflux://${BRANDSCHUTZ}/${T.id}`,
         note: "Technikraum, Prüfung 2026-11",
       }),
     );
-    const [req] = (await requests(both)).items.filter((i) => i.exception === `${PROJEKT_B}:${S2.id}`);
+    const [req] = (await requests(both)).items.filter((i) => i.exception === `taflux://${PROJEKT_B}/${S2.id}`);
     const args = {
       exception: req!.exception,
       target: req!.target,
@@ -538,7 +543,7 @@ describe("four eyes and the way over resolve_contradiction (ADR 0047, points 7 a
         file: S2.file,
         section_id: S2.id,
         rel: "ausnahme_von",
-        target: `${BRANDSCHUTZ}:${T.id}`,
+        target: `taflux://${BRANDSCHUTZ}/${T.id}`,
       }),
     );
   });
@@ -549,22 +554,22 @@ describe("four eyes and the way over resolve_contradiction (ADR 0047, points 7 a
         file: S2.file,
         section_id: S2.id,
         rel: "widerspricht",
-        target: `${BRANDSCHUTZ}:${T.id}`,
+        target: `taflux://${BRANDSCHUTZ}/${T.id}`,
       }),
     );
     const resolve = {
       file: S2.file,
       section_id: S2.id,
-      other: `${BRANDSCHUTZ}:${T.id}`,
+      other: `taflux://${BRANDSCHUTZ}/${T.id}`,
       outcome: "exception",
       winner: "this",
       note: "Technikraum",
     };
     okOf(await call("human", both, "resolve_contradiction", resolve));
-    expect(await exceptionLine(S2.file, `${BRANDSCHUTZ}:${T.id}`)).toMatch(
+    expect(await exceptionLine(S2.file, `taflux://${BRANDSCHUTZ}/${T.id}`)).toMatch(
       /approval: \{ requested: \{ by: human:test\.sicherheit-b, [^}]+\}, approved: \{ by: human:test\.sicherheit-b, /,
     );
-    const mine = (await requests(both)).items.find((i) => i.exception === `${PROJEKT_B}:${S2.id}`);
+    const mine = (await requests(both)).items.find((i) => i.exception === `taflux://${PROJEKT_B}/${S2.id}`);
     expect(mine?.status).toBe("approved");
   });
 
@@ -576,7 +581,7 @@ describe("four eyes and the way over resolve_contradiction (ADR 0047, points 7 a
   it("with four eyes in the rule's bundle, resolving writes only the request, and someone else approves (ADR 0050)", async () => {
     const S3 = await note("projekte/projekt-b", "ausnahme-s3", "Ausnahme S3", "Im Lager genügen 1,0 m.");
     const S4 = await note("projekte/projekt-b", "ausnahme-s4", "Ausnahme S4", "Im Archiv genügen 1,1 m.");
-    const target = `${BRANDSCHUTZ}:${T.id}`;
+    const target = `taflux://${BRANDSCHUTZ}/${T.id}`;
     for (const s of [S3, S4]) {
       okOf(
         await call("human", both, "set_relation", {
@@ -607,7 +612,7 @@ describe("four eyes and the way over resolve_contradiction (ADR 0047, points 7 a
       expect((await atS(both, S3))?.exception?.status).toBe("requested");
 
       const item = (okOf(await call("human", thomas, "list_exception_requests", {})).items as Request[]).find(
-        (i) => i.exception === `${PROJEKT_B}:${S3.id}`,
+        (i) => i.exception === `taflux://${PROJEKT_B}/${S3.id}`,
       );
       expect(item?.status).toBe("requested");
       const args = {
@@ -641,7 +646,7 @@ describe("four eyes and the way over resolve_contradiction (ADR 0047, points 7 a
   // (no attribution: no person). The guard stays for such a caller.
   it("without a person, resolving as an exception to a rule in a bundle with four eyes is refused; without four eyes it is written as before (ADR 0050)", async () => {
     const U = await note("brandschutz", "regel-u", "Regel U", "Türen im Fluchtweg sind 0,9 m breit.");
-    const target = `${BRANDSCHUTZ}:${T.id}`;
+    const target = `taflux://${BRANDSCHUTZ}/${T.id}`;
     okOf(
       await call("human", KGI_ALL, "set_relation", {
         file: U.file,

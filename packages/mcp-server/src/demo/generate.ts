@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import { promisify } from "node:util";
 import type { Actor, Person } from "@taflux/knowledge-store";
 import {
+  bundleAddress,
   type FileSystemPort,
   type GitAuthor,
   type IndexPort,
@@ -172,7 +173,7 @@ async function play(root: string, scenario: Scenario): Promise<DemoResult> {
   };
   const bundleIdOf = async (file: string): Promise<string> => (await loadBundleMap(fs)).bundleOf(file)?.bundle_id ?? "";
   /**
-   * `{{key}}` → `bnd_…:sec-…`; `{{/key}}` → the link href taflux writes from
+   * `{{key}}` → `taflux://bnd_…/sec-…`; `{{/key}}` → the link href taflux writes from
    * `fromFile` (`/path.md#sec-…` inside one bundle).
    */
   const expand = async (text: string, fromFile?: string): Promise<string> => {
@@ -197,7 +198,7 @@ async function play(root: string, scenario: Scenario): Promise<DemoResult> {
         continue;
       }
       const l = loc(raw.replace(/^\//, ""));
-      out = out.replace(m[0], `${await bundleIdOf(l.file)}:${l.id}`);
+      out = out.replace(m[0], bundleAddress(await bundleIdOf(l.file), l.id));
     }
     return out;
   };

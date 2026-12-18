@@ -25,8 +25,8 @@ const link = (href: string) => schema.marks.link!.create({ href });
 const doc = schema.node("doc", null, [
   schema.node("paragraph", null, [
     schema.text("Siehe "),
-    schema.text("Bahn", [link("bnd_f0a001:sec-85877d")]),
-    schema.text("regel", [link("bnd_f0a001:sec-85877d"), schema.marks.strong!.create()]),
+    schema.text("Bahn", [link("taflux://bnd_f0a001/sec-85877d")]),
+    schema.text("regel", [link("taflux://bnd_f0a001/sec-85877d"), schema.marks.strong!.create()]),
     schema.text(" heute."),
   ]),
 ]);
@@ -58,7 +58,7 @@ describe("links in the text", () => {
     expect(linkAt(at(9))).toEqual({
       from: 7,
       to: 16,
-      href: "bnd_f0a001:sec-85877d",
+      href: "taflux://bnd_f0a001/sec-85877d",
     });
     // Right at the end of the link, too.
     expect(linkAt(at(16))?.from).toBe(7);

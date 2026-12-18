@@ -128,7 +128,7 @@ describe("structural relations are computed from the heading levels", () => {
 describe("mentions follow the body text", () => {
   it("finds markdown links and bare jump-marks, but not heading attributes", () => {
     const refs = extractMentions(
-      "See [x](other.md#sec-112233), [y](bnd_7f3a91:sec-aabbcc) and #sec-445566 but not {#sec-778899}.",
+      "See [x](other.md#sec-112233), [y](taflux://bnd_7f3a91/sec-aabbcc) and #sec-445566 but not {#sec-778899}.",
       "self.md",
     );
     expect(refs.map((r) => `${r.bundleId ?? r.file}#${r.sectionId}`)).toEqual([
@@ -164,7 +164,7 @@ describe("a typed edge is stored once, at its owner", () => {
   it("lists stored edges after the computed ones, with their state", () => {
     const state = sec({
       id: "sec-a01f22",
-      edges: [{ type: "see_also", to: "bnd_7f3a91:sec-999999", state: "proposed" }],
+      edges: [{ type: "see_also", to: "taflux://bnd_7f3a91/sec-999999", state: "proposed" }],
     });
     const all = edgesOfSection(doc(), state, "auth.md", "sec-a01f22");
     const stored = all.filter((e) => e.origin === "stored");
@@ -190,10 +190,10 @@ describe("a typed edge is stored once, at its owner", () => {
 
 describe("edges carry no trust of their own; the section settles them", () => {
   const edges: Edge[] = [
-    { type: "see_also", to: "bnd_aaaaaa:sec-111111", state: "proposed" },
-    { type: "see_also", to: "bnd_bbbbbb:sec-222222", state: "proposed" },
-    { type: "see_also", to: "bnd_cccccc:sec-333333", state: "removed" },
-    { type: "see_also", to: "bnd_dddddd:sec-444444", state: "confirmed" },
+    { type: "see_also", to: "taflux://bnd_aaaaaa/sec-111111", state: "proposed" },
+    { type: "see_also", to: "taflux://bnd_bbbbbb/sec-222222", state: "proposed" },
+    { type: "see_also", to: "taflux://bnd_cccccc/sec-333333", state: "removed" },
+    { type: "see_also", to: "taflux://bnd_dddddd/sec-444444", state: "confirmed" },
   ];
 
   it("settles a proposed edge only when the far section is already confirmed", () => {
@@ -472,27 +472,42 @@ describe("the commit gate guards the header against drift", () => {
   it("rejects an uncurated edge type and a stored derived one", () => {
     expect(() =>
       gate({
-        edges: [{ type: "implies", to: "bnd_aaaaaa:sec-b1e8d4", state: "confirmed" }],
+        edges: [{ type: "implies", to: "taflux://bnd_aaaaaa/sec-b1e8d4", state: "confirmed" }],
       }),
     ).toThrow(/not in the curated relation vocabulary/);
     expect(() =>
       gate({
-        edges: [{ type: "mentions", to: "bnd_aaaaaa:sec-b1e8d4", state: "confirmed" }],
+        edges: [{ type: "mentions", to: "taflux://bnd_aaaaaa/sec-b1e8d4", state: "confirmed" }],
       }),
     ).toThrow(/computed on read/);
     expect(() =>
       gate({
-        edges: [{ type: "see_also", to: "bnd_aaaaaa:sec-999999", state: "confirmed" }],
+        edges: [{ type: "see_also", to: "taflux://bnd_aaaaaa/sec-999999", state: "confirmed" }],
       }),
     ).not.toThrow();
   });
 
-  it("rejects a malformed edge target", () => {
+  // A stored edge names `sec-…` or `taflux://<bundle>/<section>`, nothing
+  // else (docs/graveyard/entwurf/okf-links.md#tfx-0c5e7a3, E-L2, E-L3): not the former
+  // `bnd_…:sec-…`, which is no URI, and not a path, which breaks on a move.
+  it("rejects a malformed edge target, the former bnd_…:sec-… and a path; stores the taflux address", () => {
+    for (const to of ["not-a-reference", "bnd_aaaaaa:sec-999999", "other.md#sec-999999", "/other.md#sec-999999"]) {
+      expect(() => gate({ edges: [{ type: "see_also", to, state: "confirmed" }] }), to).toThrow(
+        /is not sec-… or taflux:\/\/bnd_…\/sec-…/,
+      );
+    }
     expect(() =>
-      gate({
-        edges: [{ type: "see_also", to: "not-a-reference", state: "confirmed" }],
-      }),
-    ).toThrow(/is not sec-… or bnd_…:sec-…/);
+      gate({ edges: [{ type: "see_also", to: "taflux://bnd_aaaaaa/sec-999999", state: "confirmed" }] }),
+    ).not.toThrow();
+    expect(() => gate({ edges: [{ type: "see_also", to: "sec-a01f22", state: "confirmed" }] })).not.toThrow();
+  });
+
+  it("rejects the former bnd_…:sec-… as superseded_by; takes the taflux address", () => {
+    const superseded = { validity: "superseded", retention: "history" } as const;
+    expect(() => gate({ ...superseded, superseded_by: "bnd_aaaaaa:sec-999999" })).toThrow(
+      /superseded_by must be sec-… or taflux:\/\/bnd_…\/sec-…/,
+    );
+    expect(() => gate({ ...superseded, superseded_by: "taflux://bnd_aaaaaa/sec-999999" })).not.toThrow();
   });
 });
 

@@ -125,10 +125,11 @@ own indexed commit and its own nightly comparison.
 - A bundle id is `bnd_` plus 6 random hex digits, unique only within its
   repository (`knowledge-store/src/bundles.ts` lines 268–273). Across two
   repositories two bundles can get the same id.
-- A section id `sec-…` is unique within its note; a section is addressed by
-  file and id.
-- An edge target is `sec-…` or `bnd_…:sec-…` (`knowledge-store/src/gate.ts`
-  lines 297, 387): there is no way to name another repository.
+- A section id `sec-…` is unique in the whole base of one repository
+  (ADR 0099); a section is addressed by file and id.
+- An edge target is `sec-…` or `taflux://bnd_…/sec-…` (ADR 0098;
+  `knowledge-store/src/gate.ts`, `refOfStored`): there is no way to name
+  another repository.
 
 <a id="tfx-767ab75"></a>
 ## 3. Target picture

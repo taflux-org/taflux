@@ -22,11 +22,11 @@ import { connectAs, copyKgiRepo, KGI_ALL } from "./helpers.js";
  *    so does such an edge arise.
  */
 const ALPHA = "projekte/projekt-a/stand.md";
-const ANREISE = "sec-62ede7";
+const ANREISE = "sec-62ed";
 const B_FILE = "projekte/projekt-b/fluchtwege.md";
-const B_SECTION = "sec-18d2af";
+const B_SECTION = "sec-18d2";
 const BRAND = "brandschutz/fluchtwege.md";
-const LANGE = "sec-99d274";
+const LANGE = "sec-99d2";
 
 type RelationRow = {
   section_id: string;
@@ -87,7 +87,7 @@ describe("A: a contradiction between two local rules of different bundles is non
         file: ALPHA,
         section_id: ANREISE,
         rel: "widerspricht",
-        target: `bnd_1c00b1:${B_SECTION}`,
+        target: `taflux://bnd_1c00b1/${B_SECTION}`,
       }),
       "set",
     );
@@ -100,7 +100,9 @@ describe("A: a contradiction between two local rules of different bundles is non
       await call("human", "confirm_section", { file: ALPHA, section_id: ANREISE, seen_classification: "internal" }),
       "confirm while local",
     );
-    expect(await readFile(join(root, ALPHA), "utf8")).toContain(`type: widerspricht, to: bnd_1c00b1:${B_SECTION}`);
+    expect(await readFile(join(root, ALPHA), "utf8")).toContain(
+      `type: widerspricht, to: taflux://bnd_1c00b1/${B_SECTION}`,
+    );
     const rel = await call("human", "list_relations", { file: ALPHA, section_id: ANREISE });
     const edge = (rel.structuredContent!.relations as RelationRow[]).find((r) => r.section_id === B_SECTION)!;
     expect(edge.role).toBe("contradiction");
@@ -128,18 +130,18 @@ describe("A: a contradiction between two local rules of different bundles is non
       file: ALPHA,
       section_id: ANREISE,
       rel: "widerspricht",
-      target: `bnd_1c00b1:${B_SECTION}`,
+      target: `taflux://bnd_1c00b1/${B_SECTION}`,
     });
     expect(refused.isError).toBe(true);
     expect(reason(refused)).toBe("contradiction_between_local");
-    expect(await readFile(join(root, ALPHA), "utf8")).not.toContain(`to: bnd_1c00b1:${B_SECTION}`);
+    expect(await readFile(join(root, ALPHA), "utf8")).not.toContain(`to: taflux://bnd_1c00b1/${B_SECTION}`);
     ok(await call("human", "set_bundle_roles", { bundle: "projekte/projekt-a", scope: "shared" }), "a shared");
     ok(
       await call("human", "set_relation", {
         file: ALPHA,
         section_id: ANREISE,
         rel: "widerspricht",
-        target: `bnd_1c00b1:${B_SECTION}`,
+        target: `taflux://bnd_1c00b1/${B_SECTION}`,
       }),
       "set after",
     );
@@ -158,7 +160,7 @@ describe("A: a contradiction between two local rules of different bundles is non
         file: ALPHA,
         section_id: ANREISE,
         rel: "widerspricht",
-        target: `bnd_1c00b1:${B_SECTION}`,
+        target: `taflux://bnd_1c00b1/${B_SECTION}`,
       }),
       "set",
     );
@@ -216,8 +218,8 @@ describe("A: a contradiction between two local rules of different bundles is non
       "exception after shared",
     );
     const after = await readFile(join(root, ALPHA), "utf8");
-    expect(after).toContain(`type: ausnahme_von, to: bnd_1c00b1:${B_SECTION}`);
-    expect(after).not.toContain(`type: widerspricht, to: bnd_1c00b1:${B_SECTION}`);
+    expect(after).toContain(`type: ausnahme_von, to: taflux://bnd_1c00b1/${B_SECTION}`);
+    expect(after).not.toContain(`type: widerspricht, to: taflux://bnd_1c00b1/${B_SECTION}`);
   });
 
   // ADR 0049, point 2: where a rule holds is set at its bundle
@@ -237,7 +239,7 @@ describe("A: a contradiction between two local rules of different bundles is non
     // file, its bundle says nothing (shared).
     ok(await bundleOf("projekte/projekt-b"), "scope b");
     const text = await readFile(join(root, ALPHA), "utf8");
-    const withOwn = text.replace("- { id: sec-62ede7,", "- { id: sec-62ede7, scope: local,");
+    const withOwn = text.replace("- { id: sec-62ed,", "- { id: sec-62ed, scope: local,");
     expect(withOwn).not.toBe(text);
     await writeFile(join(root, ALPHA), withOwn);
     execFileSync("git", ["-C", root, "commit", "-qam", "section scope"], {
@@ -264,7 +266,7 @@ describe("A: a contradiction between two local rules of different bundles is non
         file: ALPHA,
         section_id: ANREISE,
         rel: "widerspricht",
-        target: `bnd_1c00b1:${B_SECTION}`,
+        target: `taflux://bnd_1c00b1/${B_SECTION}`,
       }),
       "set",
     );
@@ -357,7 +359,7 @@ describe("B: resolved as «both hold, each for itself»", () => {
     ok(resolved, "resolve");
     const text = await readFile(join(root, B_FILE), "utf8");
     expect(text).toContain("type: anders_geregelt_in");
-    expect(text).not.toContain(`type: widerspricht, to: bnd_1c0004:${LANGE}`);
+    expect(text).not.toContain(`type: widerspricht, to: taflux://bnd_1c0004/${LANGE}`);
 
     ok(
       await call(
@@ -377,7 +379,7 @@ describe("B: resolved as «both hold, each for itself»", () => {
       file: ALPHA,
       section_id: ANREISE,
       rel: "anders_geregelt_in",
-      target: `bnd_1c00b1:${B_SECTION}`,
+      target: `taflux://bnd_1c00b1/${B_SECTION}`,
     });
     expect(r.isError).toBe(true);
     expect(reason(r)).toBe("parallel_by_resolving");

@@ -997,7 +997,7 @@ x-taflux-state:
 | `id` | ja | Abschnitts-ID, muss einer Überschrift entsprechen |
 | `type` | nein | der kuratierte Typ des Abschnitts; legt Prüfintervall und Pflegedeckel fest |
 | `validity` | ja | Achse 1: `current \| superseded \| retired` |
-| `superseded_by` | bei `superseded` | Abschnitts-ID oder `bnd_…:sec-…`; sonst verboten |
+| `superseded_by` | bei `superseded` | Abschnitts-ID oder `taflux://bnd_…/sec-…`; sonst verboten |
 | `retention` | nein | Achse 2; verboten bei `current` |
 | `tier` | ja | Achse 4 |
 | `classification` | ja | Achse 0 |
@@ -1179,7 +1179,7 @@ Firmenweit gilt «Blau», Projekt Alpha schreibt «Grün». Das entscheidet kein
 
 #### Kennung, Verweise und das Referrer-Register
 
-**Die Adresse eines Abschnitts enthält die stabile Bundle-Kennung, nicht den Pfad.** Ein Verweis über Dateigrenzen lautet `bnd_7f3a91:sec-b1e8d4`, einer in derselben Datei schlicht `sec-b1e8d4`. Ein Pfad wird nicht gespeichert: Er wäre nicht die Identität, und wäre er es, zerlegte die erste Umstrukturierung die Basis.
+**Die Adresse eines Abschnitts enthält die stabile Bundle-Kennung, nicht den Pfad.** Ein Verweis über Dateigrenzen lautet `taflux://bnd_7f3a91/sec-b1e8d4`, einer in derselben Datei schlicht `sec-b1e8d4` ([ADR 0098](adr/0098-links-follow-okf-v0-3-taflux-uri-unique-section-ids-export-for-in-house-use.md)). Ein Pfad wird nicht gespeichert: Er wäre nicht die Identität, und wäre er es, zerlegte die erste Umstrukturierung die Basis.
 
 Aufgelöst wird das Billigste zuerst: dieselbe Datei, dann der Kennungs-Index (Abschnitts-ID → Datei), dann die Bundle-Kennung, sonst `dangling`. Weil kein Pfad gespeichert ist, hinterlässt ein Verschieben nichts zu reparieren: kein Commit, keine geänderte Datei — und keine entwertete Bestätigung. Ein einziges Verschieben darf nicht reihenweise Bestätigungen entwerten, die inhaltlich weiter gelten.
 
@@ -1863,7 +1863,7 @@ Das ist bewusst die billige Variante. Sie hält das Versprechen «meldet, wenn e
 
 Kanten sind nicht Teil der teuren Governance-Hälfte, sondern ihr billiger Vorläufer — und auf ihnen beruht [USP 3](#die-fünf-usps). Der Unterbau ist ohnehin vorhanden: Der Referenzgraph existiert (`superseded_by`, Links), und die Vektorähnlichkeit liefert die Kandidaten.
 
-Eine Kante steht **einmal**, in der Abschnittszeile ihres Ausgangs (`edges: [{ type, to, state, note? }]`): Typ, Ziel (`sec-…` in derselben Datei, `bnd_…:sec-…` über Dateigrenzen), Zustand (`proposed | confirmed | removed`) und, wenn jemand sie begründet hat, eine Notiz. Das Ziel speichert nichts; wer auf einen Abschnitt zeigt, beantwortet der Index, samt Notiz. Struktur (Eltern, Geschwister, vorher/nachher) und Erwähnungen im Text werden aus der Datei berechnet und nicht gespeichert. Das Typvokabular ist klein und geschlossen:
+Eine Kante steht **einmal**, in der Abschnittszeile ihres Ausgangs (`edges: [{ type, to, state, note? }]`): Typ, Ziel (`sec-…` in derselben Datei, `taflux://bnd_…/sec-…` über Dateigrenzen), Zustand (`proposed | confirmed | removed`) und, wenn jemand sie begründet hat, eine Notiz. Das Ziel speichert nichts; wer auf einen Abschnitt zeigt, beantwortet der Index, samt Notiz. Struktur (Eltern, Geschwister, vorher/nachher) und Erwähnungen im Text werden aus der Datei berechnet und nicht gespeichert. Das Typvokabular ist klein und geschlossen:
 
 | Kante          | Bedeutung                                                   |
 | -------------- | ----------------------------------------------------------- |

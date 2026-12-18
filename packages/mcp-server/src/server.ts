@@ -889,9 +889,9 @@ export function lazyDirectory(
         return undefined;
       }
     },
-    async sectionIds(idsOf) {
+    async takenIds(candidates, idsOf) {
       try {
-        return await (await open())?.sectionIds(idsOf);
+        return await (await open())?.takenIds(candidates, idsOf);
       } catch {
         return undefined;
       }

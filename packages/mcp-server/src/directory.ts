@@ -22,10 +22,14 @@ export interface Directory {
    */
   narrow(candidates: (store: PostgresCatalog) => Promise<string[]>): Promise<string[] | undefined>;
   /**
-   * Every section id: the directory's for unchanged files, `idsOf` for
-   * each file changed since its marker. Exact; `undefined` without it.
+   * Which of `candidates` are section ids: the directory's answer for
+   * unchanged files, `idsOf` for each file changed since its marker. Exact;
+   * `undefined` without it (ADR 0099).
    */
-  sectionIds?(idsOf: (path: string) => Promise<string[]>): Promise<Set<string> | undefined>;
+  takenIds?(
+    candidates: readonly string[],
+    idsOf: (path: string) => Promise<string[]>,
+  ): Promise<Set<string> | undefined>;
   /**
    * Usage of each term (key `kind\u0000term`): the directory's counts for
    * every unchanged file, `countFile` for each file changed since its
@@ -144,12 +148,16 @@ export class CatalogDirectory implements Directory {
     }
   }
 
-  async sectionIds(idsOf: (path: string) => Promise<string[]>): Promise<Set<string> | undefined> {
+  async takenIds(
+    candidates: readonly string[],
+    idsOf: (path: string) => Promise<string[]>,
+  ): Promise<Set<string> | undefined> {
     try {
       const since = await this.since();
       if (!since) return undefined;
-      const ids = new Set(await this.store.sectionIds([...since.changed, ...since.removed]));
-      for (const p of since.changed) for (const id of await idsOf(p)) ids.add(id);
+      const wanted = new Set(candidates);
+      const ids = new Set(await this.store.takenSectionIds(candidates, [...since.changed, ...since.removed]));
+      for (const p of since.changed) for (const id of await idsOf(p)) if (wanted.has(id)) ids.add(id);
       return ids;
     } catch {
       return undefined;

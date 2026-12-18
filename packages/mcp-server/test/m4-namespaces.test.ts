@@ -582,7 +582,7 @@ describe("M4 — addressing survives a move", () => {
     expect(md).toMatch(
       new RegExp(
         // `proposed` (ADR 0048, point 2), a person's too.
-        `\\{ type: see_also, to: bnd_[0-9a-f]{6}:${other.id}, state: proposed \\}`,
+        `\\{ type: see_also, to: taflux://bnd_[0-9a-f]{6}/${other.id}, state: proposed \\}`,
       ),
     );
     expect(md).not.toContain(other.file);
@@ -730,7 +730,9 @@ describe("M4 — reach, visibility and the referrer register", () => {
         bundle_id: string;
       }[]
     ).find((b) => b.path === "bundles/beta")!;
-    expect(await bundle.read(ids["bundles/alpha"]!.file)).toContain(`to: ${beta.bundle_id}:${ids["bundles/beta"]!.id}`);
+    expect(await bundle.read(ids["bundles/alpha"]!.file)).toContain(
+      `to: taflux://${beta.bundle_id}/${ids["bundles/beta"]!.id}`,
+    );
     await close();
   });
 

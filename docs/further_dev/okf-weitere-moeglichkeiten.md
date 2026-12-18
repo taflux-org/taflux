@@ -15,7 +15,7 @@ Verweis.
 **Was taflux tut:** Sind alle lebenden Abschnitte einer Notiz abgelöst,
 rechnet taflux `status: deprecated` (`foldNote` in `derive.ts`). Den
 Nachfolger kennt nur jede Abschnittszeile (`superseded_by: sec-…` oder
-`bnd_…:sec-…`). Ein fremder Leser erfährt also, *dass* die Datei überholt
+`taflux://bnd_…/sec-…`). Ein fremder Leser erfährt also, *dass* die Datei überholt
 ist, aber nicht, *wodurch*.
 
 **Vorschlag:** Liegen die Nachfolger aller abgelösten Abschnitte in genau
@@ -142,7 +142,7 @@ nimmt den Pfad eines Links unbesehen als Ort des Ziels (`resolveEdges` in
 1. Beim Schreiben eines Abschnitts (`write_section`, `create_section`,
    Editor) ersetzt taflux jeden Link mit Pfad, dessen Ziel eine
    Abschnitts-Kennung ist, durch die Form, die `linkHref` schreibt: `/…`
-   im selben Bundle, `bnd_…:sec-…` in einem anderen, `#sec-…` in derselben
+   im selben Bundle, `taflux://bnd_…/sec-…` in einem anderen, `#sec-…` in derselben
    Datei. Den Ort findet taflux über die Kennung (`resolveRef`), nicht über
    den Pfad. Findet es die Kennung nirgends, bleibt der Link, wie er ist.
 2. Danach liest taflux einen Link ohne `/` nach v0.3, ab dem Ordner der

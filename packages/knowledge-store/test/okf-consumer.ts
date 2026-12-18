@@ -112,3 +112,26 @@ export function consumerView(text: string): ConsumerView {
   if (typeof fm.stale_after === "string") out.stale_after = fm.stale_after;
   return out;
 }
+
+/**
+ * §6: where a link in the concept at `from` (a path from the bundle root)
+ * points. A URI with a scheme is external (its target is not in the bundle);
+ * `/` is the bundle root; any other path is relative to the folder of
+ * `from`. Null for a path that leaves the bundle.
+ */
+export function consumerLinkTarget(href: string, from: string): { path: string; fragment: string } | "external" | null {
+  if (/^[a-z][a-z0-9+.-]*:/i.test(href)) {
+    new URL(href); // §6: a URI; throws if it is not one
+    return "external";
+  }
+  const [rawPath = "", fragment = ""] = href.split("#");
+  const base = rawPath.startsWith("/") ? [] : from.split("/").slice(0, -1);
+  for (const seg of decodeURIComponent(rawPath).split("/")) {
+    if (seg === "" || seg === ".") continue;
+    if (seg === "..") {
+      if (base.length === 0) return null;
+      base.pop();
+    } else base.push(seg);
+  }
+  return { path: base.length === 0 ? from : base.join("/"), fragment };
+}

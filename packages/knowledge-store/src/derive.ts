@@ -62,7 +62,17 @@ export function bodyHash(body: string): string {
  * entry has no B goes back to review once when a move rewrites its link.
  */
 export function anchorHash(body: string): string {
-  return bodyHash(body.replace(/\]\(\s*[^)\s]*?(sec-[0-9a-f]{6,})\s*\)/g, "]($1)"));
+  return bodyHash(withoutLinkAddresses(body));
+}
+
+/**
+ * A text with the addresses of its section links left out:
+ * `[text](…sec-b1e8d4)` becomes `[text](sec-b1e8d4)`. What a person reads
+ * is the same wherever the linked section lives; `anchorHash` and the
+ * `base_body` check of write_section compare by it.
+ */
+export function withoutLinkAddresses(body: string): string {
+  return body.replace(/\]\(\s*[^)\s]*?(sec-[0-9a-f]{4,})\s*\)/g, "]($1)");
 }
 
 /** Whether a stored entry's hash is this body's: exact, or by `anchorHash`. */
@@ -356,7 +366,7 @@ export function contentFingerprint(doc: ParsedDocument): string {
   const m = /^---\n[\s\S]*?\n?---\n?/.exec(source);
   const text = (m ? source.slice(m[0].length) : source)
     .replace(/\r\n/g, "\n")
-    .replace(/\]\(\s*[^)\s]*?(sec-[0-9a-f]{6,})\s*\)/g, "]($1)")
+    .replace(/\]\(\s*[^)\s]*?(sec-[0-9a-f]{4,})\s*\)/g, "]($1)")
     .trim();
   return `sha256:${createHash("sha256")
     .update(JSON.stringify([h.title ?? "", h.description ?? "", text]))

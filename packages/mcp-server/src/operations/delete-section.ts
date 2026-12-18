@@ -15,6 +15,7 @@ import {
 import { parseDocument as parseYamlDoc } from "yaml";
 import { loadBundleMap } from "../bundle-registry.js";
 import { parseForWrite } from "./notes.js";
+import { withUniqueIds } from "./unique-ids.js";
 import { finalizeWrite, loadVocabulary } from "./write-path.js";
 
 /**
@@ -76,7 +77,7 @@ export async function deleteSectionOp(
   if (md === null) {
     throw new SectionNotFoundError(args.file, args.section_id, []);
   }
-  const { doc } = normalizeIds(parseForWrite(md, args.file), args.file);
+  const { doc } = await withUniqueIds(fs, (ids) => normalizeIds(parseForWrite(md, args.file), args.file, ids));
   if (!getSection(doc, args.section_id)) {
     throw new SectionNotFoundError(
       args.file,

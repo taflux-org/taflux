@@ -12,7 +12,7 @@ import type { FachwissenArticle } from "./fachwissen.js";
 
 /**
  * One step of the story. Sections are named by a key; `{{key}}` in a body is
- * replaced by the section's stable address `bnd_…:sec-…` when it is written.
+ * replaced by the section's stable address `taflux://bnd_…/sec-…` when it is written.
  */
 export type Step =
   | { kind: "clock"; at: string }

@@ -239,7 +239,7 @@ describe("bundle fachwissen of the large demo", () => {
     expect(noteStateOf(melder).sections[0]!.edges).toEqual([
       {
         type: FACHWISSEN_EDGE_TYPE,
-        to: `${GROSS_BUNDLES.fachwissen.id}:${firstId(abschnitt)}`,
+        to: `taflux://${GROSS_BUNDLES.fachwissen.id}/${firstId(abschnitt)}`,
         state: "confirmed",
         note: FACHWISSEN_EDGE_NOTE,
       },

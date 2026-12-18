@@ -896,6 +896,7 @@ export type Key =
   | "srv.edge_note_human_only"
   | "srv.relation_exists"
   | "srv.reference_invalid"
+  | "srv.section_lookup_unavailable"
   | "srv.section_without_state"
   | "srv.target_note_missing"
   | "srv.target_section_missing"

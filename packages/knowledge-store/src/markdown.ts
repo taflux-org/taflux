@@ -7,7 +7,7 @@ import remarkStringify from "remark-stringify";
 import { type Processor, unified } from "unified";
 import { parse as parseYaml } from "yaml";
 import { STATE_KEY } from "./header-keys.js";
-import { IdMinter, isSectionId } from "./ids.js";
+import { type IdPolicy, isSectionId, minterFor } from "./ids.js";
 import {
   HeadingInBodyError,
   SectionNotFoundError,
@@ -53,7 +53,7 @@ function processor(): MdProcessor {
 }
 
 /** Trailing id marker of a heading, e.g. "Timeout {#sec-b1e8d4}"; captures the id. */
-const MARKER_RE = /\s*\{#(sec-[0-9a-f]{6}(?:[0-9a-f]{2})*)\}\s*$/;
+const MARKER_RE = /\s*\{#(sec-[0-9a-f]{4,})\}\s*$/;
 
 /** Internal AST wrapper carried on ParsedDocument._ast. */
 interface Ast {
@@ -214,14 +214,20 @@ export function parseDocument(markdown: string): ParsedDocument {
 /**
  * Assigns ids to sections without one (§4.3). Existing ids never change
  * (P-id-immutable). Returns the new ids so the write can persist them.
+ * With `policy`, the ids it reports taken elsewhere are skipped as well
+ * (unique in the whole base, ADR 0099).
  */
-export function normalizeIds(doc: ParsedDocument, relPath: string): { doc: ParsedDocument; assigned: string[] } {
+export function normalizeIds(
+  doc: ParsedDocument,
+  relPath: string,
+  policy?: IdPolicy,
+): { doc: ParsedDocument; assigned: string[] } {
   const ast = doc._ast as Ast;
   const spans = computeSpans(ast.root);
-  const taken = new Set<string>();
+  const taken = new Set<string>(policy?.reserved);
   for (const s of doc.sections) if (s.id) taken.add(s.id);
 
-  const minter = new IdMinter(relPath);
+  const minter = minterFor(relPath, policy);
   const assigned: string[] = [];
   const newSections = doc.sections.map((s) => ({ ...s }));
   // The markers go on copies of the headings, not on the caller's nodes
@@ -426,13 +432,15 @@ function reslicedBody(ast: Ast, sectionIdx: number): string {
 export function insertSection(
   doc: ParsedDocument,
   args: { title: string; body: string; afterId?: string; depth?: number },
+  /** See `normalizeIds`. */
+  policy?: IdPolicy,
 ): { doc: ParsedDocument; id: string } {
   const ast = doc._ast as Ast;
   const depth = clampDepth(args.depth ?? 2);
 
-  const taken = new Set<string>();
+  const taken = new Set<string>(policy?.reserved);
   for (const s of doc.sections) if (s.id) taken.add(s.id);
-  const id = new IdMinter("insert").mint(taken);
+  const id = minterFor("insert", policy).mint(taken);
 
   const headingText = `${"#".repeat(depth)} ${args.title} {#${id}}`;
   const fragment = args.body.trim() ? `${headingText}\n\n${args.body.trim()}\n` : `${headingText}\n`;
@@ -604,6 +612,8 @@ export function splitSectionBody(
   doc: ParsedDocument,
   id: string,
   args: { at: string; newTitle: string },
+  /** See `normalizeIds`. */
+  policy?: IdPolicy,
 ): {
   doc: ParsedDocument;
   newId: string;
@@ -628,12 +638,16 @@ export function splitSectionBody(
   const secondBody = body.slice(boundary).replace(/^\s+/, "").replace(/\s+$/, "");
 
   const next = replaceSectionBody(doc, id, firstBody);
-  const inserted = insertSection(next, {
-    title: args.newTitle,
-    body: secondBody,
-    afterId: id,
-    depth: section.depth,
-  });
+  const inserted = insertSection(
+    next,
+    {
+      title: args.newTitle,
+      body: secondBody,
+      afterId: id,
+      depth: section.depth,
+    },
+    policy,
+  );
 
   return {
     doc: inserted.doc,
@@ -704,6 +718,8 @@ export function promoteHeadings(
   doc: ParsedDocument,
   id: string,
   body: string,
+  /** See `normalizeIds`. */
+  policy?: IdPolicy,
 ): { doc: ParsedDocument; promoted: PromotedSection[] } {
   const section = doc.sections.find((s) => s.id === id);
   if (!section) {
@@ -734,12 +750,16 @@ export function promoteHeadings(
   let afterId = id;
   for (const part of parts) {
     const depth = part.level > parentDepth ? Math.min(6, parentDepth + 1) : parentDepth;
-    const inserted = insertSection(next, {
-      title: part.title,
-      body: part.text,
-      afterId,
-      depth,
-    });
+    const inserted = insertSection(
+      next,
+      {
+        title: part.title,
+        body: part.text,
+        afterId,
+        depth,
+      },
+      policy,
+    );
     next = inserted.doc;
     promoted.push({ id: inserted.id, title: part.title, depth });
     afterId = inserted.id;

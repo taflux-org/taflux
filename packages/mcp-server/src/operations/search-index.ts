@@ -75,7 +75,7 @@ export function folderPrefixes(folders: readonly string[]): string[] {
 }
 
 /**
- * Resolves `bnd_…:sec-…` to the file holding it, by one scan of the tree. An
+ * Resolves `taflux://bnd_…/sec-…` to the file holding it, by one scan of the tree. An
  * edge stores no path (ADR 0068, point 7), so whoever needs one asks the tree.
  */
 export async function sectionLocator(

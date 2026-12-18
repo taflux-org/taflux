@@ -41,7 +41,7 @@ describe("§9.1 parsing & stable IDs", () => {
     const changed = before.map((line, i) => (line !== after[i] ? i : -1)).filter((i) => i >= 0);
     expect(changed).toHaveLength(1);
     const changedLine = after[changed[0]!]!;
-    expect(changedLine).toMatch(/## Notes without an id yet \{#sec-[0-9a-f]{6}\}/);
+    expect(changedLine).toMatch(/## Notes without an id yet \{#sec-[0-9a-f]{4}\}/);
   });
 
   it("P-id-stability: editing a body leaves its id unchanged", () => {
@@ -92,9 +92,10 @@ describe("§9.1 parsing & stable IDs", () => {
     expect(renamed?.title).toBe("Guiding principle");
   });
 
-  it("P-id-collision: forced hash-prefix collision extends length", () => {
-    // Same salt + relPath produces a deterministic stream; if the first 6-char
-    // prefix is already taken, mint must extend to 8/10.
+  it("P-id-collision: a taken id moves one step along its candidates (ADR 0099)", () => {
+    // Same salt + relPath produces a deterministic stream; if the first
+    // 4-digit id is already taken, mint takes the next candidate of the
+    // same hash (plus one), not an unrelated id.
     const salt = Buffer.alloc(16, 7);
     const minter = new IdMinter("x.md", salt);
     const first = minter.mint(new Set());
@@ -105,27 +106,25 @@ describe("§9.1 parsing & stable IDs", () => {
     const second = minter2.mint(taken);
     expect(second).not.toBe(first);
     expect(second.startsWith("sec-")).toBe(true);
-    // All minted ids are valid hex of even length >= 6.
-    expect(second).toMatch(/^sec-[0-9a-f]{6}([0-9a-f]{2})*$/);
+    // A step of 1 to 15 along the same hash, not an unrelated id.
+    const step = parseInt(second.slice(4), 16) - parseInt(first.slice(4), 16);
+    expect(step).toBeGreaterThanOrEqual(1);
+    expect(step).toBeLessThanOrEqual(15);
   });
 
-  it("P-id-collision: explicit prefix clash forces 8-char extension", () => {
-    // Construct a `taken` set that contains the 6-char form the minter would
-    // produce, forcing it to extend. We discover that form first, then re-mint
-    // with it taken but using a set that also blocks the next few counters.
+  it("P-id-collision: the short id and its step taken, the id gets one more digit", () => {
     const salt = Buffer.alloc(16, 42);
-    const probe = new IdMinter("dup.md", salt);
-    const short = probe.mint(new Set()); // e.g. sec-abcdef (6 chars)
-    expect(short).toMatch(/^sec-[0-9a-f]{6}$/);
+    const drawn: string[] = [];
+    const short = new IdMinter("dup.md", salt, drawn).mint(new Set()); // e.g. sec-abcd
+    expect(short).toMatch(/^sec-[0-9a-f]{4}$/);
+    const [, stepped, longer] = drawn;
 
-    // Now block that exact 6-char id and re-mint from the same deterministic
-    // stream: the first seed's 6-char prefix collides, so it must extend.
-    const again = new IdMinter("dup.md", salt);
-    const extended = again.mint(new Set([short]));
-    // Either it extended the same hash to 8 chars, or advanced counter; in both
-    // cases it must be unique and valid.
-    expect(extended).not.toBe(short);
-    expect(extended).toMatch(/^sec-[0-9a-f]{6}([0-9a-f]{2})*$/);
+    // Block both from the same deterministic stream: the id grows by one
+    // digit of the hash after the stepped candidate.
+    const extended = new IdMinter("dup.md", salt).mint(new Set([short, stepped!]));
+    expect(extended).toBe(longer);
+    expect(extended.startsWith(stepped!)).toBe(true);
+    expect(extended.length).toBe(stepped!.length + 1);
   });
 
   it("P-nested-headings: a body stops at the next heading of any depth", () => {
@@ -167,7 +166,7 @@ describe("§9.1 parsing & stable IDs", () => {
       body: "Page the on-call immediately.",
       depth: 2,
     });
-    expect(id).toMatch(/^sec-[0-9a-f]{6}/);
+    expect(id).toMatch(/^sec-[0-9a-f]{4}/);
     expect(sectionExists(doc2, id)).toBe(true);
     const s = getSection(doc2, id);
     expect(s?.title).toBe("Incident response");

@@ -263,7 +263,7 @@ describe("ruled differently in another bundle (ADR 0036)", () => {
             depth: 1,
             body: "",
             derived: { ...derived, scope: "local" },
-            state: state({ id: "sec-a10001", edges: [{ type, to: "bnd_b:sec-b10001", state: "confirmed" }] }),
+            state: state({ id: "sec-a10001", edges: [{ type, to: "taflux://bnd_b/sec-b10001", state: "confirmed" }] }),
           },
         ],
       },

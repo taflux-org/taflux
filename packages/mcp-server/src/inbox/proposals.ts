@@ -23,6 +23,7 @@ import { loadBundleMap } from "../bundle-registry.js";
 import { quarantineStamp, UNKNOWN_TYPE } from "../operations/create-section.js";
 import { inboxPathFor } from "../operations/inbox.js";
 import { parseForWrite, readView } from "../operations/notes.js";
+import { withUniqueIds } from "../operations/unique-ids.js";
 import { finalizeWrite, loadVocabulary } from "../operations/write-path.js";
 import { writeSection } from "../operations/write-section.js";
 
@@ -108,12 +109,11 @@ export async function proposeChangeOp(
     }).markdown,
     file,
   );
-  doc = normalizeIds(doc, file).doc;
-  const inserted = insertSection(doc, {
-    title: "Proposed change",
-    body: args.body,
-    depth: 2,
-  });
+  doc = (await withUniqueIds(fs, (ids) => normalizeIds(doc, file, ids))).doc;
+  const into = doc;
+  const inserted = await withUniqueIds(fs, (ids) =>
+    insertSection(into, { title: "Proposed change", body: args.body, depth: 2 }, ids),
+  );
   const state: SectionState = {
     id: inserted.id,
     type: UNKNOWN_TYPE,

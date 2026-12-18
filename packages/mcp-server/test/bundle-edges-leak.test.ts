@@ -25,7 +25,7 @@ import { connectAs, copyKgiRepo, KGI_ALL } from "./helpers.js";
  */
 const NOTE = "grundlagen/querbezug.md";
 const REFERRER = "projekte/projekt-b/fluchtwege.md";
-const REFERRER_SECTION = "sec-18d2af";
+const REFERRER_SECTION = "sec-18d2";
 const SECRETS = ["projekte/projekt-b", "fluchtwege.md", REFERRER_SECTION, "Fluchtweglänge"];
 
 const martin: Person = {
@@ -79,7 +79,7 @@ beforeEach(async () => {
     file: REFERRER,
     section_id: REFERRER_SECTION,
     rel: "betrifft",
-    target: `bnd_1c0001:${made.structuredContent!.section_id as string}`,
+    target: `taflux://bnd_1c0001/${made.structuredContent!.section_id as string}`,
   });
   expect(edge.isError, JSON.stringify(edge.structuredContent)).toBeFalsy();
 }, 120_000);
@@ -150,6 +150,6 @@ describe("moving never writes a file the person may not change (Teil B)", () => 
     const r = await as(KGI_ALL, "file_note", { from: NOTE, to: "normen" });
     expect(r.isError, JSON.stringify(r.structuredContent)).toBeFalsy();
     expect(r.structuredContent?.retargeted).toBe(1);
-    expect(await readFile(join(root, REFERRER), "utf8")).toContain("bnd_1c0002:");
+    expect(await readFile(join(root, REFERRER), "utf8")).toContain("taflux://bnd_1c0002/");
   });
 });

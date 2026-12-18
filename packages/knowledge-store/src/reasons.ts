@@ -140,6 +140,9 @@ export const ERROR_REASONS = {
   edge_note_human_only: [],
   relation_exists: ["rel", "target"],
   reference_invalid: ["target"],
+  // Neither the database nor git can say where a section id is used
+  // (ADR 0099): nothing is written rather than an id unchecked.
+  section_lookup_unavailable: [],
   // `reference_readers` and `reference_not_included` went with the rule
   // that an edge may only point into an included bundle (ADR 0017).
   section_without_state: ["section"],

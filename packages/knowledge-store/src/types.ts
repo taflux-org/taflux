@@ -137,7 +137,7 @@ export interface Quarantine {
 export type EdgeState = "proposed" | "confirmed" | "removed";
 export interface Edge {
   type: string;
-  /** `sec-…` in the same file, or `bnd_…:sec-…`. */
+  /** `sec-…` in the same file, or `taflux://bnd_…/sec-…` (ADR 0098). */
   to: string;
   state: EdgeState;
   /**
@@ -265,7 +265,7 @@ export interface SectionState {
    */
   type?: string;
   validity: Validity;
-  /** Required iff `validity` is `superseded`: `sec-…` or `bnd_…:sec-…`. */
+  /** Required iff `validity` is `superseded`: `sec-…` or `taflux://bnd_…/sec-…`. */
   superseded_by?: string;
   /** Forbidden on `current`. */
   retention?: Retention;

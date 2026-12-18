@@ -25,6 +25,7 @@ import {
 import { loadBundleMap } from "../bundle-registry.js";
 import { directoryOf } from "../directory.js";
 import { isKnowledgeFile, parseForWrite } from "./notes.js";
+import { withUniqueIds } from "./unique-ids.js";
 import { finalizeWrite, loadVocabulary } from "./write-path.js";
 
 /**
@@ -51,7 +52,7 @@ import { finalizeWrite, loadVocabulary } from "./write-path.js";
 async function loadNote(fs: FileSystemPort, file: string): Promise<{ doc: ParsedDocument; note: NoteState }> {
   const md = await fs.readFile(file);
   if (md === null) throw new SectionNotFoundError(file, "", []);
-  const { doc } = normalizeIds(parseForWrite(md, file), file);
+  const { doc } = await withUniqueIds(fs, (ids) => normalizeIds(parseForWrite(md, file), file, ids));
   return { doc, note: noteStateOf(doc) };
 }
 

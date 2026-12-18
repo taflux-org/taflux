@@ -88,7 +88,7 @@ describe("splitSection (O-split-id-ownership, O-split-lossless)", () => {
     // original id retained
     expect(getSection(res.doc, "sec-a01f22")).toBeDefined();
     // new id minted and present
-    expect(res.newId).toMatch(/^sec-[0-9a-f]{6}/);
+    expect(res.newId).toMatch(/^sec-[0-9a-f]{4}/);
     expect(getSection(res.doc, res.newId)).toBeDefined();
     // the new line copies the axes (ADR 0068, point 11: written out) but carries no
     // confirmation: `verified` is not copied, so it derives as unconfirmed

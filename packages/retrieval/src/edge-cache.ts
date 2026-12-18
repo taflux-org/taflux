@@ -20,8 +20,11 @@ import { revokeReaderSql } from "./postgres-index.js";
  * changes what an entry holds turns it red there, and the remedy is to raise
  * this number (for the demo's notes; a change that leaves them alike goes
  * unseen).
+ *
+ * 2: links in a text are read by OKF v0.3 (a path without `/` from the
+ * file's folder) and a section in another bundle is `taflux://…` (ADR 0098).
  */
-export const EDGE_CACHE_FORMAT = 1;
+export const EDGE_CACHE_FORMAT = 2;
 
 /** The key of one note's entry, besides space and format. */
 export interface EdgeCacheKey {

@@ -13,7 +13,7 @@ import {
   formatRef,
   formatTo,
   generateBundleIndex,
-  isBundleRef,
+  isBundleAddress,
   notesOfBundle,
   PLACEHOLDER_TYPE,
   parseDocument,
@@ -44,7 +44,7 @@ describe("addressing: the id is the identity, no path is stored", () => {
         },
         "bundles/beta/x.md",
       ),
-    ).toBe("bnd_7f3a91:sec-b1e8d4");
+    ).toBe("taflux://bnd_7f3a91/sec-b1e8d4");
     expect(
       formatTo(
         {
@@ -64,7 +64,7 @@ describe("addressing: the id is the identity, no path is stored", () => {
   it("parses a stored edge back into a reference", () => {
     const e: Edge = {
       type: "see_also",
-      to: "bnd_7f3a91:sec-b1e8d4",
+      to: "taflux://bnd_7f3a91/sec-b1e8d4",
       state: "confirmed",
     };
     expect(refOfEdge(e, "internal/x.md")).toEqual({
@@ -78,11 +78,11 @@ describe("addressing: the id is the identity, no path is stored", () => {
     });
   });
 
-  it("still reads the path form as input (tool arguments, body links)", () => {
+  it("still reads the path form as tool input, from the repository root", () => {
     const ref = parseRef("internal/auth.md#sec-b1e8d4", "self.md");
     expect(ref).toEqual({ file: "internal/auth.md", sectionId: "sec-b1e8d4" });
     expect(formatRef(ref!)).toBe("internal/auth.md#sec-b1e8d4");
-    expect(isBundleRef("internal/auth.md#sec-b1e8d4")).toBe(false);
+    expect(isBundleAddress("internal/auth.md#sec-b1e8d4")).toBe(false);
   });
 
   it("resolves a bare #sec against the file it is written in", () => {
@@ -245,13 +245,13 @@ describe("the referrer register", () => {
               // leaves the bundle: published
               {
                 type: "see_also",
-                to: "bnd_000009:sec-bbb222",
+                to: "taflux://bnd_000009/sec-bbb222",
                 state: "confirmed",
               },
               // stays inside the bundle: the index answers it
               {
                 type: "see_also",
-                to: "bnd_7f3a91:sec-ccc333",
+                to: "taflux://bnd_7f3a91/sec-ccc333",
                 state: "confirmed",
               },
               // within the file: never leaves it
@@ -271,7 +271,7 @@ describe("the referrer register", () => {
       (id) => map.byId(id),
     );
     expect(entries).toHaveLength(1);
-    expect(entries[0]!.target).toBe("bnd_000009:sec-bbb222");
+    expect(entries[0]!.target).toBe("taflux://bnd_000009/sec-bbb222");
     expect(entries[0]!.from_section).toBe("sec-aaa111");
   });
 
@@ -280,7 +280,7 @@ describe("the referrer register", () => {
       bundle_id: "bnd_7f3a91",
       references: [
         {
-          target: "bnd_000009:sec-bbb222",
+          target: "taflux://bnd_000009/sec-bbb222",
           from_section: "sec-aaa111",
           from_file: "bundles/alpha/styleguide.md",
           rel: "see_also",

@@ -14,7 +14,7 @@ import { isOwner, isReviewInterval } from "./file-defaults.js";
 import { canonicalHeaderMismatch, headerOf, noteStateOf, PROFILE, readHeader, STATE_KEY } from "./header.js";
 import { findHeadingsInBody, isSectionId, listSections, serializeDocument } from "./markdown.js";
 import { WriteRuleError } from "./ports.js";
-import { EDGE_NOTE_MAX, isDerivedRelation, isEdgeNote, refOfEdge } from "./relations.js";
+import { EDGE_NOTE_MAX, isDerivedRelation, isEdgeNote, refOfEdge, refOfStored } from "./relations.js";
 import type { Actor, Edge, NoteState, ParsedDocument, SectionState, VerifiedEntry, Vocabulary } from "./types.js";
 import { compactVerified } from "./verified-compaction.js";
 import { canonicalizeTerm, isKnownTerm, relationRoleClaims, termForRole } from "./vocabulary.js";
@@ -161,6 +161,9 @@ export function assertProfileSchema(file: string, doc: ParsedDocument, note: Not
   if (header.taflux!.omitted !== undefined) {
     fail(`${STATE_KEY}.omitted is written by the export only, never in the repository`);
   }
+  if (header.taflux?.links_removed !== undefined) {
+    fail(`${STATE_KEY}.links_removed is written by the export only, never in the repository`);
+  }
   // biome-ignore lint/style/noNonNullAssertion: fail() throws (its type is never) when the header has no taflux block, just above.
   if (header.taflux!.profile !== PROFILE) {
     fail(
@@ -232,12 +235,11 @@ function assertSectionLine(s: SectionState, sourceIds: ReadonlySet<string>, fail
   if (s.validity !== "superseded" && s.superseded_by !== undefined) {
     fail(at("superseded_by is only allowed on a superseded section"));
   }
-  if (
-    s.superseded_by !== undefined &&
-    !isSectionId(s.superseded_by) &&
-    !/^bnd_[0-9a-f]+:sec-[0-9a-f]+$/.test(s.superseded_by)
-  ) {
-    fail(at(`superseded_by must be sec-… or bnd_…:sec-…`));
+  // A stored address is `sec-…` or `taflux://<bundle>/<section>` (ADR 0098):
+  // a path would break when the file moves, and the former `bnd_…:sec-…`
+  // is no URI. Refused here, so no other form reaches a reader.
+  if (s.superseded_by !== undefined && !refOfStored(s.superseded_by, "")) {
+    fail(at(`superseded_by must be sec-… or taflux://bnd_…/sec-…`));
   }
   if (s.retention !== undefined) {
     if (s.validity === "current") fail(at("retention is not allowed on a current section"));
@@ -292,7 +294,7 @@ function assertSectionLine(s: SectionState, sourceIds: ReadonlySet<string>, fail
   }
   for (const e of s.edges ?? []) {
     if (!EDGE_STATE.includes(e.state)) fail(at(`edge state must be one of ${EDGE_STATE.join(" | ")}`));
-    if (!refOfEdge(e, "")) fail(at(`edge target "${e.to}" is not sec-… or bnd_…:sec-…`));
+    if (!refOfEdge(e, "")) fail(at(`edge target "${e.to}" is not sec-… or taflux://bnd_…/sec-…`));
     if (e.note !== undefined && !isEdgeNote(e.note))
       fail(at(`edge note must be one line of 1–${EDGE_NOTE_MAX} characters without leading or trailing spaces`));
   }

@@ -165,7 +165,7 @@ beforeAll(async () => {
       file: U.file,
       section_id: U.id,
       rel: "betrifft",
-      target: `${BRANDSCHUTZ}:${T.id}`,
+      target: `taflux://${BRANDSCHUTZ}/${T.id}`,
     }),
   );
   okOf(
@@ -173,7 +173,7 @@ beforeAll(async () => {
       file: U.file,
       section_id: U.id,
       rel: "betrifft",
-      target: `${BRANDSCHUTZ}:${T.id}`,
+      target: `taflux://${BRANDSCHUTZ}/${T.id}`,
       decision: "confirm",
     }),
   );
@@ -182,14 +182,14 @@ beforeAll(async () => {
       file: U.file,
       section_id: U.id,
       rel: "betrifft",
-      target: `${BRANDSCHUTZ}:${T.id}`,
+      target: `taflux://${BRANDSCHUTZ}/${T.id}`,
     }),
   );
-  expect(await edgeState(U.file, `${BRANDSCHUTZ}:${T.id}`)).toBe("removed");
+  expect(await edgeState(U.file, `taflux://${BRANDSCHUTZ}/${T.id}`)).toBe("removed");
   for (const [from, to, rel] of [
-    [T, `${BRANDSCHUTZ}:${U.id}`, "verfeinert"],
-    [T, `${PROJEKT_B}:${S.id}`, "verfeinert"],
-    [S, `${BRANDSCHUTZ}:${T.id}`, "betrifft"],
+    [T, `taflux://${BRANDSCHUTZ}/${U.id}`, "verfeinert"],
+    [T, `taflux://${PROJEKT_B}/${S.id}`, "verfeinert"],
+    [S, `taflux://${BRANDSCHUTZ}/${T.id}`, "betrifft"],
   ] as const) {
     okOf(
       await call("agent", both, "set_relation", {
@@ -208,8 +208,8 @@ beforeAll(async () => {
       seen_classification: "internal",
     }),
   );
-  expect(await edgeState(T.file, `${BRANDSCHUTZ}:${U.id}`)).toBe("proposed");
-  expect(await edgeState(T.file, `${PROJEKT_B}:${S.id}`)).toBe("proposed");
+  expect(await edgeState(T.file, `taflux://${BRANDSCHUTZ}/${U.id}`)).toBe("proposed");
+  expect(await edgeState(T.file, `taflux://${PROJEKT_B}/${S.id}`)).toBe("proposed");
   expect(await trustOf(martin, T)).toBe("confirmed");
 }, 240_000);
 
@@ -228,7 +228,7 @@ describe("list_edge_proposals shows the open edges a person may decide, and no o
       file: T.file,
       title: "Regel T",
       rel: "verfeinert",
-      target: `${BRANDSCHUTZ}:${U.id}`,
+      target: `taflux://${BRANDSCHUTZ}/${U.id}`,
       target_file: U.file,
       target_title: "Regel U",
     });
@@ -301,7 +301,7 @@ describe("settle_relation: whoever may confirm decides an open edge, and nothing
       file: T.file,
       section_id: T.id,
       rel: "verfeinert",
-      target: `${BRANDSCHUTZ}:${U.id}`,
+      target: `taflux://${BRANDSCHUTZ}/${U.id}`,
       decision: "confirm",
     };
     const r = await call("human", sandra, "settle_relation", args);
@@ -317,7 +317,7 @@ describe("settle_relation: whoever may confirm decides an open edge, and nothing
       file: T.file,
       section_id: T.id,
       rel: "verfeinert",
-      target: `${PROJEKT_B}:${S.id}`,
+      target: `taflux://${PROJEKT_B}/${S.id}`,
       decision: "confirm",
     });
     expect(r.isError).toBe(true);
@@ -332,11 +332,11 @@ describe("settle_relation: whoever may confirm decides an open edge, and nothing
         file: T.file,
         section_id: T.id,
         rel: "verfeinert",
-        target: `${BRANDSCHUTZ}:${U.id}`,
+        target: `taflux://${BRANDSCHUTZ}/${U.id}`,
         decision: "confirm",
       }),
     );
-    expect(await edgeState(T.file, `${BRANDSCHUTZ}:${U.id}`)).toBe("confirmed");
+    expect(await edgeState(T.file, `taflux://${BRANDSCHUTZ}/${U.id}`)).toBe("confirmed");
     // No section reopened: T confirmed as before, U's file not touched.
     expect(await trustOf(martin, T)).toBe("confirmed");
     expect(await readFile(join(root, U.file), "utf8")).toBe(uBefore);
@@ -349,12 +349,12 @@ describe("settle_relation: whoever may confirm decides an open edge, and nothing
       file: T.file,
       section_id: T.id,
       rel: "verfeinert",
-      target: `${BRANDSCHUTZ}:${U.id}`,
+      target: `taflux://${BRANDSCHUTZ}/${U.id}`,
       decision: "reject",
     });
     expect(r.isError).toBe(true);
     expect(r.structuredContent?.error?.reason).toBe("edge_not_open");
-    expect(await edgeState(T.file, `${BRANDSCHUTZ}:${U.id}`)).toBe("confirmed");
+    expect(await edgeState(T.file, `taflux://${BRANDSCHUTZ}/${U.id}`)).toBe("confirmed");
   });
 
   it("grants the removal wish when Martin rejects it, and drops a proposal Sandra rejects", async () => {
@@ -364,22 +364,22 @@ describe("settle_relation: whoever may confirm decides an open edge, and nothing
         file: U.file,
         section_id: U.id,
         rel: "betrifft",
-        target: `${BRANDSCHUTZ}:${T.id}`,
+        target: `taflux://${BRANDSCHUTZ}/${T.id}`,
         decision: "reject",
       }),
     );
-    expect(await edgeState(U.file, `${BRANDSCHUTZ}:${T.id}`)).toBeUndefined();
+    expect(await edgeState(U.file, `taflux://${BRANDSCHUTZ}/${T.id}`)).toBeUndefined();
     expect(await readFile(join(root, T.file), "utf8")).toBe(tBefore);
     okOf(
       await call("human", sandra, "settle_relation", {
         file: S.file,
         section_id: S.id,
         rel: "betrifft",
-        target: `${BRANDSCHUTZ}:${T.id}`,
+        target: `taflux://${BRANDSCHUTZ}/${T.id}`,
         decision: "reject",
       }),
     );
-    expect(await edgeState(S.file, `${BRANDSCHUTZ}:${T.id}`)).toBeUndefined();
+    expect(await edgeState(S.file, `taflux://${BRANDSCHUTZ}/${T.id}`)).toBeUndefined();
     expect((await list(martin)).total).toBe(base.martin);
     expect(pairs((await list(both)).items)).toEqual([`${T.id}→${S.id}:proposed`]);
   });

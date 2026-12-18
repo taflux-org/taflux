@@ -15,7 +15,7 @@ import type { EdgeBrief, MentionBrief } from "./corpus.js";
  * those; a test holds them equal to the old way on the demo.
  *
  * A note named only by a section id (the address `#/note/sec-…` after a
- * reload, a link into another bundle `bnd_…:sec-…`) is asked for by that
+ * reload, a link into another bundle `taflux://bnd_…/sec-…`) is asked for by that
  * id; the server finds the file. The address carries no file on purpose
  * (route.ts: paths stay out of the browser history).
  */

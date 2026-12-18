@@ -54,7 +54,19 @@ export const WRITE_RULES_NOTE =
   "unconfirmed until a person confirms it again. The agent can never confirm, " +
   "never lower a section's classification (raising is allowed), and never " +
   "reinterpret a current section as superseded or retired. New sections are " +
-  "always unconfirmed and curation: human_only.";
+  "always unconfirmed and curation: human_only. " +
+  "A link to a section in a text is stored as #sec-… (same note), " +
+  "/path/note.md#sec-… (same bundle, from the bundle root) or " +
+  "taflux://bnd_…/sec-… (another bundle). A link you write with a path from " +
+  "the repository root, from the note's folder or by its id alone is " +
+  "rewritten to that form; the answer lists it in rewritten_links.";
+
+/** The rewritten links of a write, as a sentence for the answer text. */
+export function rewrittenLinksLine(links: readonly { from: string; to: string }[]): string {
+  return links.length === 0
+    ? ""
+    : ` Rewrote ${links.length} link(s): ${links.map((l) => `${l.from} → ${l.to}`).join(", ")}.`;
+}
 
 /**
  * The index for a write, or undefined if it cannot be built (e.g. embedder

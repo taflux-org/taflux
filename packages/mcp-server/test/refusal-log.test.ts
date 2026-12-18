@@ -115,13 +115,13 @@ describe("refusals of the decision point are logged", () => {
     await call(PETRA, "set_bundle_roles", { bundle: "brandschutz", four_eyes: true });
     const w = await call(THOMAS, "write_section", {
       file: "brandschutz/brandabschnitte.md",
-      section_id: "sec-86ae85",
+      section_id: "sec-86ae",
       body: "Text von Thomas.",
     });
     expect(w.isError).toBeFalsy();
     const c = await call(THOMAS, "confirm_section", {
       file: "brandschutz/brandabschnitte.md",
-      section_id: "sec-86ae85",
+      section_id: "sec-86ae",
     });
     expect(c.isError).toBe(true);
     const log = await refusals();
@@ -129,7 +129,7 @@ describe("refusals of the decision point are logged", () => {
       expect.objectContaining({
         tool: "confirm_section",
         reason: "four_eyes_self",
-        params: { section: "sec-86ae85", file: "brandschutz/brandabschnitte.md" },
+        params: { section: "sec-86ae", file: "brandschutz/brandabschnitte.md" },
       }),
     ]);
     expect(JSON.stringify(log)).not.toContain("Text von Thomas");

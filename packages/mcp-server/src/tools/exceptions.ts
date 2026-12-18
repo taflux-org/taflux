@@ -29,7 +29,7 @@ export function registerExceptionTools(reg: RegisterTool, ctx: ToolContext): voi
         "Human only, with a person (signed in, or the single-person mode); " +
         "needs maintainer and confirmer in the bundle of " +
         "`file`. Section `section_id` of `file` is to hold instead of the rule " +
-        "`target` (`bnd_…:sec-…`) in another bundle. `note` (one line, " +
+        "`target` (`taflux://bnd_…/sec-…`) in another bundle. `note` (one line, " +
         "required) says why; those who decide read it. Whoever may confirm in " +
         "the rule's bundle then sees the title, text and level of this one " +
         "section, the name of its bundle, who asked and why — not its path, " +

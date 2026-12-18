@@ -16,16 +16,19 @@ import {
   noteFingerprint,
   noteStateOf,
   type Person,
+  parseLinkTarget,
   personEntry,
   refOfEdge,
   replaceSectionBody,
   rewriteLinks,
+  sectionLinkTargets,
   TafluxError,
   upsertSectionState,
   WriteRuleError,
 } from "@taflux/knowledge-store";
 import { everyReaderCanFollow, loadBundleMap } from "../bundle-registry.js";
 import { filesToRead } from "../directory.js";
+import { resolveRef } from "../ref-resolver.js";
 import { actingRights, splitByReadable } from "./acting-rights.js";
 import { assertNewFileName, assertNewFolderNames } from "./names.js";
 import { isKnowledgeFile, parseForWrite, readView } from "./notes.js";
@@ -215,7 +218,7 @@ export async function fileNoteOp(
   fs: FileSystemPort,
   git: GitPort,
   author: GitAuthor,
-  _index: IndexPort | undefined,
+  index: IndexPort | undefined,
   actor: Actor,
   args: {
     from: string;
@@ -288,31 +291,32 @@ export async function fileNoteOp(
   // The proposal has been acted on: the header is rewritten without it, in
   // the same commit as the move, and passes the gate at its new place.
   let parsed = parseForWrite(md, args.from);
-  // The note's own bundle-relative links (`/path.md#sec-…`) name a place in
-  // the bundle it leaves: they get the form that is right from the new
-  // place. Only links that resolve to an existing file are touched.
+  // The note's own links `/path.md#sec-…` name a place in the bundle it
+  // leaves, and a `taflux://…` may name the bundle it enters: both get the
+  // form that is right from the new place (ADR 0098, point 2). Only links
+  // that resolve to an existing section are touched. A link without `/`
+  // stays as it is (docs/graveyard/entwurf/okf-links.md#tfx-e75b9c0): taflux writes
+  // none, and what a foreign program wrote is not taflux's to reinterpret.
   {
     const here = bundles.bundleOf(args.from);
     const there = bundles.bundleOf(destination);
     for (const sec of listSections(parsed)) {
       if (!sec.id) continue;
       const body = parsed.sections.find((x) => x.id === sec.id)?.body ?? "";
-      const pending: { ref: { file: string; sectionId: string } }[] = [];
-      rewriteLinks(body, args.from, here?.path, (ref, raw) => {
-        if (raw.startsWith("/") && ref.file && ref.file !== args.from) {
-          pending.push({ ref });
-        }
-        return undefined;
-      });
-      const exists = new Set<string>();
-      for (const p of pending) {
-        if ((await fs.readFile(p.ref.file)) !== null) exists.add(p.ref.file);
+      const found = new Map<string, string>();
+      for (const raw of sectionLinkTargets(body)) {
+        if (found.has(raw) || !(raw.startsWith("/") || /^taflux:/i.test(raw))) continue;
+        const ref = parseLinkTarget(raw, args.from, here?.path ?? "");
+        if (!ref || ref.file === args.from) continue;
+        const where = (await resolveRef({ fs, bundles, index }, ref)).file;
+        if (where) found.set(raw, where);
       }
-      if (exists.size === 0) continue;
-      const next = rewriteLinks(body, args.from, here?.path, (ref, raw) => {
-        if (!raw.startsWith("/") || !exists.has(ref.file)) return undefined;
-        const far = bundles.bundleOf(ref.file);
-        return linkHref({ file: ref.file, sectionId: ref.sectionId }, destination, {
+      if (found.size === 0) continue;
+      const next = rewriteLinks(body, args.from, here?.path ?? "", (ref, raw) => {
+        const file = found.get(raw);
+        if (file === undefined) return undefined;
+        const far = bundles.bundleOf(file);
+        return linkHref({ file, sectionId: ref.sectionId }, destination, {
           from: there ? { path: there.path, bundle_id: there.bundle_id } : null,
           to: far ? { path: far.path, bundle_id: far.bundle_id } : null,
         });
@@ -471,7 +475,7 @@ export async function retargetIncoming(
     if (rel === from || rel === destination || !isKnowledgeFile(rel)) continue;
     const text = await fs.readFile(rel);
     if (text === null) continue;
-    const root = bundles.bundlePathOf(rel) ?? undefined;
+    const root = bundles.bundlePathOf(rel) ?? "";
     const here = bundles.bundleOf(rel);
     let doc = parseForWrite(text, rel);
     const previous = noteStateOf(doc);
@@ -519,6 +523,8 @@ export async function retargetIncoming(
       let n = 0;
       let blockedHere = false;
       const next = rewriteLinks(body, rel, root, (ref, raw) => {
+        // A link without `/` stays as it is (see above).
+        if (!(raw.startsWith("/") || /^taflux:/i.test(raw))) return undefined;
         if (!hits(ref)) return undefined;
         const href = linkHref({ file: destination, sectionId: mapId(ref.sectionId) }, rel, {
           from: here ? { path: here.path, bundle_id: here.bundle_id } : null,

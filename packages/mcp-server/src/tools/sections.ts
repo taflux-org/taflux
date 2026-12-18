@@ -9,7 +9,15 @@ import {
   type TypeDecision,
 } from "../operations.js";
 import type { ToolContext } from "./context.js";
-import { fail, ok, quarantineFor, type RegisterTool, safeIndex, WRITE_RULES_NOTE } from "./result.js";
+import {
+  fail,
+  ok,
+  quarantineFor,
+  type RegisterTool,
+  rewrittenLinksLine,
+  safeIndex,
+  WRITE_RULES_NOTE,
+} from "./result.js";
 
 /**
  * Creating sections, changing their state, deleting them and promoting
@@ -268,6 +276,7 @@ export function registerSectionTools(reg: RegisterTool, ctx: ToolContext): void 
               `say enough. `
             : "") +
           `state: ${JSON.stringify(result.state)}` +
+          rewrittenLinksLine(result.rewritten_links) +
           (result.review_flag ? ` — REVIEW NEEDED: ${result.review_flag.reason}. ${result.review_flag.action}` : "") +
           // The near-duplicate warning goes into the text as well, because
           // agents read the text rather than structuredContent.
@@ -308,6 +317,7 @@ export function registerSectionTools(reg: RegisterTool, ctx: ToolContext): void 
           state: result.state,
           derived: result.derived,
           body: result.body,
+          ...(result.rewritten_links.length ? { rewritten_links: result.rewritten_links } : {}),
           ...(result.staleness_proposal ? { staleness_proposal: result.staleness_proposal } : {}),
           ...(result.review_flag ? { review_flag: result.review_flag } : {}),
           ...(result.placement ? { placement: result.placement } : {}),
@@ -331,7 +341,7 @@ export function registerSectionTools(reg: RegisterTool, ctx: ToolContext): void 
         "classification, drive current→superseded/retired (propose only), " +
         "reactivate non-current content, or move curation toward autonomy; " +
         "those are human-only. Into 'superseded' requires a valid superseded_by " +
-        "(sec-… in the same file or bnd_…:sec-…). Any other key is rejected. " +
+        "(sec-… in the same file or taflux://bnd_…/sec-…). Any other key is rejected. " +
         WRITE_RULES_NOTE,
       inputSchema: {
         file: z.string(),
@@ -491,7 +501,8 @@ export function registerSectionTools(reg: RegisterTool, ctx: ToolContext): void 
           `Promoted ${result.promoted.length} heading(s) out of ` +
           `${result.file}#${result.section_id}: ` +
           result.promoted.map((p) => `${p.section_id} (h${p.level}) "${p.title}"`).join(", ") +
-          ` in commit ${result.commit}.`;
+          ` in commit ${result.commit}.` +
+          rewrittenLinksLine(result.rewritten_links);
         return ok(text, { ...result });
       } catch (err) {
         return fail(err);

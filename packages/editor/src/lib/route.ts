@@ -35,7 +35,7 @@ export type Route =
  * «unknown section» message verbatim.
  */
 export function isSectionIdLike(s: string): boolean {
-  return /^sec-[0-9a-f]{6}(?:[0-9a-f]{2})*$/.test(s);
+  return /^sec-[0-9a-f]{4,}$/.test(s);
 }
 
 function isContext(s: string): s is Context {

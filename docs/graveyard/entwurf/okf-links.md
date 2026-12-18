@@ -1,11 +1,11 @@
 # Entwurf: Links nach OKF v0.3 und Adressen `taflux://`
 
 *Stand 2026-12-18. Die Entscheide stehen in §2 und in
-[ADR 0098](../adr/0098-links-follow-okf-v0-3-taflux-uri-unique-section-ids-export-for-in-house-use.md),
-der [ADR 0096](../adr/0096-taflux-writes-okf-v0-3-and-reads-what-others-write-in-it.md)
+[ADR 0098](../../adr/0098-links-follow-okf-v0-3-taflux-uri-unique-section-ids-export-for-in-house-use.md),
+der [ADR 0096](../../adr/0096-taflux-writes-okf-v0-3-and-reads-what-others-write-in-it.md)
 bei den Links ergänzt. Herkunft:
-[`okf-v0.3.md`](okf-v0.3.md#tfx-a1f6978), E7. Spezifikation:
-[`../okf/okf-v0.3.md`](../okf/okf-v0.3.md), §6 und §11.2.*
+[`okf-v0.3.md`](../../entwurf/okf-v0.3.md#tfx-a1f6978), E7. Spezifikation:
+[`../okf/okf-v0.3.md`](../../okf/okf-v0.3.md), §6 und §11.2.*
 
 <a id="tfx-f1143fb"></a>
 ## 1. Ziel
@@ -214,13 +214,21 @@ Lesart.
 <a id="tfx-c48a0f2"></a>
 ### 3.5 Kennungen
 
-Jeder Schreibweg, der Kennungen vergibt, fragt den Index nur nach den
-**neuen** Kennungen; `IdMinter` verlängert jede, die schon vergeben ist
-(6 → 8 → … Zeichen). Ist das Verzeichnis nicht erreichbar, durchsucht der
-Schreibweg die Dateien, wie `supersede_note` heute. Das Gate kann es nicht
-prüfen, weil es nur die geänderten Dateien sieht. Der Indexdienst meldet
-doppelte Kennungen, die trotzdem entstehen (zwei Schreibvorgänge
-gleichzeitig).
+Jeder Schreibweg, der Kennungen vergibt, fragt nur nach den **neuen**
+Kennungen. Das Gate kann es nicht prüfen, weil es nur die geänderten
+Dateien sieht. Beim Bauen entschieden und in
+[ADR 0099](../../adr/0099-section-ids-start-with-four-hex-digits-and-are-checked-against-the-whole-base.md)
+festgehalten:
+
+- Eine Kennung beginnt mit 4 Hex-Ziffern. Ist sie vergeben, wird
+  abwechselnd ein Schritt von 1 bis 15 addiert (aus einer Ziffer des Hashs)
+  und eine Ziffer des Hashs angehängt.
+- Welche Kennungen vergeben sind, beantwortet die Datenbank; antwortet sie
+  nicht, ein `git grep` über alle Dateien in git; scheitert auch das, wird
+  nichts geschrieben (`section_lookup_unavailable`).
+- Der Indexdienst meldet keine doppelten Kennungen: Jeder Schreibvorgang
+  läuft unter der Schreibsperre des Repositorys, zwei gleichzeitige
+  können keine doppelte Kennung erzeugen.
 
 <a id="tfx-2a9d4f6"></a>
 ## 4. Tests
@@ -277,3 +285,38 @@ umgeschrieben; ihre Aussage bleibt.
    Beschreibungen der Werkzeuge, `export-okf.ts`, Demo-Generator.
 4. Editor: `Prose.tsx`, `corpus.ts`.
 5. Dokumentation: README (EN, DE) und Glossar, wo die alte Form steht.
+
+<a id="tfx-9bef76f"></a>
+## 7. Ergänzungen beim Bauen
+
+Entschieden mit dem Nutzer oder aus einer Sicherheitsaussage gefolgt, als
+der Entwurf gebaut wurde.
+
+- **E-L1, Schema:** Auch das Schema `taflux:` wird ohne Rücksicht auf
+  Gross- und Kleinschreibung gelesen (RFC 3986 §3.1); taflux schreibt es
+  klein.
+- **§3.2, Suche über die Kennung:** zuerst der Index; ohne Index
+  `git grep` über alle Dateien; scheitert auch das, wird nichts geschrieben
+  (wie §3.5).
+- **§3.2, nur Lesbares:** Ein Ort wird nur übernommen, wenn die
+  schreibende Person die Zieldatei lesen darf. Sonst nennte die
+  umgeschriebene Adresse (und `rewritten_links`) den Ort eines Abschnitts,
+  den sie nicht sehen darf; der Link bleibt, wie er geschrieben wurde.
+- **§3.2, Quarantäne:** Beim blinden Schreiben (`create_section` in
+  Quarantäne) werden keine Links umgeschrieben; der schreibende Client
+  erfährt nur seine Quittung. Die Übernahme aus der Quarantäne
+  (`free_section`) macht die Links eindeutig, im Namen der Person, die
+  freigibt.
+- **E-L5, Gründe:** Zu den vier Gründen kommt `invalid_link` (ein Ziel, das
+  es nicht gibt, auch die alte Form `bnd_…:sec-…`). Ein Link auf einen
+  Abschnitt, der wegfällt, weil sein Nachfolger in derselben Datei
+  wegfällt, zählt mit dem Grund `successor`, wie in
+  `x-taflux-state.omitted`.
+- **E-L5, Meldung:** Die Kommandozeile meldet auf Englisch, wie alle ihre
+  Ausgaben: «The export is not complete: …», «No links to sections outside
+  the export found.», «This copy contains N section(s) classified secret.
+  It is meant for in-house use and must not leave the house.»
+- **§3.4, Editor:** `targetId` liest die Adresse mit einer Kopie der Regel
+  von `parseBundleAddress`, nicht mit einem Import: ein Import aus
+  `@taflux/knowledge-store` zöge Module für Node in den Browser. Ein Test
+  hält beide gleich.

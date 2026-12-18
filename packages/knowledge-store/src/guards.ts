@@ -1,6 +1,7 @@
 import { isLowerClassification } from "./classification.js";
 import { sectionExists } from "./markdown.js";
 import { ReferenceError_, WriteRuleError } from "./ports.js";
+import { isBundleAddress } from "./relations.js";
 import type { Actor, ParsedDocument, SectionState } from "./types.js";
 
 /**
@@ -87,8 +88,8 @@ export function assertNoForbiddenAgentTransition(prev: SectionState | undefined,
 
 /**
  * A superseded section's `superseded_by` must exist in the same document. The
- * cross-file form `bnd_…:sec-…` is accepted here and resolved by the caller
- * that has the tree (the library sees one file).
+ * cross-file form `taflux://bnd_…/sec-…` is accepted here and resolved by the
+ * caller that has the tree (the library sees one file).
  */
 export function assertSupersededRefExists(doc: ParsedDocument, state: SectionState): void {
   if (state.validity !== "superseded") return;
@@ -97,7 +98,7 @@ export function assertSupersededRefExists(doc: ParsedDocument, state: SectionSta
       reason: "superseded_needs_target",
     });
   }
-  if (/^bnd_[0-9a-f]+:sec-[0-9a-f]+$/.test(state.superseded_by)) return;
+  if (isBundleAddress(state.superseded_by)) return;
   if (!sectionExists(doc, state.superseded_by)) {
     throw new ReferenceError_(
       `superseded_by "${state.superseded_by}" does not point to an existing section in this file`,

@@ -56,7 +56,7 @@ export interface UnaddressedSection {
 /** A typed edge as the header stores it, once, at its owner (entwurf §2.5). */
 export interface Edge {
   type: string;
-  /** `sec-…` in the same file, or `bnd_…:sec-…`. */
+  /** `sec-…` in the same file, or `taflux://bnd_…/sec-…`. */
   to: string;
   state: "proposed" | "confirmed" | "removed";
   /** Why the two sections belong together (one line, at most 200 chars). */

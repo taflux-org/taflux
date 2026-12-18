@@ -100,7 +100,7 @@ function panel(
 const exceptionEdge = (exception?: { status: string; rejected_note?: string }) => ({
   rel: "ausnahme_von",
   role: "exception",
-  target: "bnd_1c0004:sec-7a0001",
+  target: "taflux://bnd_1c0004/sec-7a0001",
   file: `${RULES}/regel-t.md`,
   section_id: "sec-7a0001",
   origin: "stored",
@@ -234,8 +234,8 @@ describe("the status of an exception at its edge (Entscheide 10, 14 and 19)", ()
 });
 
 const REQUEST = {
-  exception: "bnd_1c00b1:sec-5a0001",
-  target: "bnd_1c0004:sec-7a0001",
+  exception: "taflux://bnd_1c00b1/sec-5a0001",
+  target: "taflux://bnd_1c0004/sec-7a0001",
   status: "requested",
   title: "Ausnahme S",
   text: "Im 2. UG genügen 0,9 m.",
@@ -328,7 +328,7 @@ describe("the window «Exceptions to approve» (Entscheide 2, 17 and 18)", () =>
       { ...REQUEST, status: "approved" },
       {
         ...REQUEST,
-        exception: "bnd_1c00b1:sec-5a0002",
+        exception: "taflux://bnd_1c00b1/sec-5a0002",
         status: "rejected",
         rejected: { by: "human:thomas.wyss", at: "2026-11-27T10:00:00Z", note: "zu schmal" },
       },
@@ -366,7 +366,7 @@ describe("the window «Exceptions that no longer apply» (Entscheide 3, 11 and 1
                   title: "Ausnahme S",
                   bundle: OWN,
                   rel: "ausnahme_von",
-                  target: "bnd_1c0004:sec-7a0001",
+                  target: "taflux://bnd_1c0004/sec-7a0001",
                   status: "lapsed",
                   target_title: "Regel T",
                 },
@@ -376,7 +376,7 @@ describe("the window «Exceptions that no longer apply» (Entscheide 3, 11 and 1
                   title: "Ausnahme S2",
                   bundle: OWN,
                   rel: "ausnahme_von",
-                  target: "bnd_1c0004:sec-7a0009",
+                  target: "taflux://bnd_1c0004/sec-7a0009",
                   status: "rejected",
                   rejected_note: "zu schmal",
                 },
@@ -395,7 +395,7 @@ describe("the window «Exceptions that no longer apply» (Entscheide 3, 11 and 1
     expect(rows[0]!.textContent).toContain("Regel T");
     expect(rows[0]!.textContent).toContain("Waits for a new approval");
     // The rule the person may not read: its address, not a title.
-    expect(rows[1]!.textContent).toContain("bnd_1c0004:sec-7a0009");
+    expect(rows[1]!.textContent).toContain("taflux://bnd_1c0004/sec-7a0009");
     expect(rows[1]!.textContent).toContain("Reason: zu schmal");
     expect(rows[1]!.textContent).toContain("withdraw the request and ask again");
     fireEvent.click(within(rows[0]!).getByRole("button", { name: "Open" }));

@@ -18,6 +18,7 @@ import {
   parseDocument,
   parseEdgeSuggestionPolicy,
   type RelationName,
+  refOfStored,
   relationNames,
   relationRole,
   ruleScopeOf,
@@ -173,8 +174,8 @@ async function sectionAt(fs: FileSystemPort, file: string, id: string): Promise<
   };
 }
 
-/** The section id an edge points at (`sec-…` or `bnd_…:sec-…`). */
-const targetId = (to: string): string => to.slice(to.lastIndexOf(":") + 1);
+/** The section id an edge points at (`sec-…` or `taflux://bnd_…/sec-…`). */
+const targetId = (to: string): string => refOfStored(to, "")?.sectionId ?? to;
 
 /**
  * Check 1, before the model: whether a section may go to the model as a

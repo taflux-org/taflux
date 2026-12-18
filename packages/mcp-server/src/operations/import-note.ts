@@ -20,10 +20,12 @@ import {
   WriteRuleError,
 } from "@taflux/knowledge-store";
 import { loadBundleMap } from "../bundle-registry.js";
+import { actingRights } from "./acting-rights.js";
 import type { ReviewFlag } from "./create-section.js";
 import { resolvePlacement } from "./inbox.js";
 import { assertNewFileName, numberedName } from "./names.js";
-import { finalizeWrite, loadVocabulary } from "./write-path.js";
+import { withUniqueIds } from "./unique-ids.js";
+import { finalizeWrite, loadVocabulary, normalizeLinks, type RewrittenLink } from "./write-path.js";
 
 export interface ImportResult {
   file: string;
@@ -31,6 +33,8 @@ export interface ImportResult {
   type: string;
   commit: string;
   sections: { section_id: string; title: string; level: number }[];
+  /** Links taflux wrote in the unambiguous form (`normalizeLinks`). */
+  rewritten_links?: RewrittenLink[];
   /** Present when the source's type was not curated and the placeholder ran. */
   review_flag?: ReviewFlag;
   /** Source tags that are not curated; not written, shown for a decision. */
@@ -74,7 +78,7 @@ export async function importNoteOp(
   fs: FileSystemPort,
   git: GitPort,
   author: GitAuthor,
-  _index: IndexPort | undefined,
+  index: IndexPort | undefined,
   actor: Actor,
   args: {
     file: string;
@@ -139,7 +143,19 @@ export async function importNoteOp(
 
   // Import deliberately assigns ids to foreign text (hence no parseForWrite);
   // it arrives as `origin: import`, unconfirmed.
-  const { doc } = normalizeIds(parseDocument(plan.markdown), file);
+  const { doc: fresh } = await withUniqueIds(fs, (ids) => normalizeIds(parseDocument(plan.markdown), file, ids));
+  // The links of the imported text, unambiguous where they name a section
+  // the importing person may read (docs/graveyard/entwurf/okf-links.md#tfx-3503b19).
+  const linked = await normalizeLinks(
+    fs,
+    index,
+    bundles,
+    file,
+    fresh,
+    listSections(fresh).map((s) => s.id),
+    (await actingRights(fs, actor)).mayRead,
+  );
+  const doc = linked.doc;
   let note: NoteState = {
     sections: [],
     sources: [plan.provenance],
@@ -182,6 +198,7 @@ export async function importNoteOp(
       level: s.depth,
     })),
   };
+  if (linked.rewritten.length > 0) result.rewritten_links = linked.rewritten;
   if (plan.usedFallbackType) {
     result.review_flag = {
       reason: "unknown_type",

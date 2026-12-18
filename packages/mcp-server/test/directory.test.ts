@@ -296,10 +296,11 @@ describe("Schritt 7, part 2: the other workflows read what the directory names, 
         const got = await filesToRead(counted.fs, (st) => st.pathsLinkingTo([id]));
         for (const w of want) expect(got).toContain(w);
       }
-      // 3. Section ids: the same set as reading every file.
+      // 3. Section ids (ADR 0099): of candidates, the same ones taken as
+      // reading every file finds; one nobody has is free.
       const all = new Set<string>();
       for (const p of await allFiles()) for (const id of await idsOf(p)) all.add(id);
-      const got = await dir.sectionIds((p) => idsOf(p));
+      const got = await dir.takenIds([...all, "sec-fffff0"], (p) => idsOf(p));
       expect(got && [...got].sort()).toEqual([...all].sort());
     };
 
@@ -315,8 +316,8 @@ describe("Schritt 7, part 2: the other workflows read what the directory names, 
       );
       git("commit", "-qam", "by hand");
       await check();
-      const ids = await dir.sectionIds((p) => idsOf(p));
-      expect(ids?.has("sec-abc999")).toBe(true);
+      const ids = await dir.takenIds(["sec-abc999", "sec-fffff0"], (p) => idsOf(p));
+      expect(ids && [...ids]).toEqual(["sec-abc999"]);
     } finally {
       await dir.close();
     }

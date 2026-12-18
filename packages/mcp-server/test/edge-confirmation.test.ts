@@ -112,18 +112,18 @@ beforeEach(async () => {
     file: S.file,
     section_id: S.id,
     rel: "betrifft",
-    target: `${BRANDSCHUTZ}:${T.id}`,
+    target: `taflux://${BRANDSCHUTZ}/${T.id}`,
   });
   expect(p1.isError, JSON.stringify(p1.structuredContent)).toBeFalsy();
   const p2 = await call("agent", both, "set_relation", {
     file: T.file,
     section_id: T.id,
     rel: "betrifft",
-    target: `${PROJEKT_B}:${S2.id}`,
+    target: `taflux://${PROJEKT_B}/${S2.id}`,
   });
   expect(p2.isError, JSON.stringify(p2.structuredContent)).toBeFalsy();
-  expect(await edgeState(S.file, `${BRANDSCHUTZ}:${T.id}`)).toBe("proposed");
-  expect(await edgeState(T.file, `${PROJEKT_B}:${S2.id}`)).toBe("proposed");
+  expect(await edgeState(S.file, `taflux://${BRANDSCHUTZ}/${T.id}`)).toBe("proposed");
+  expect(await edgeState(T.file, `taflux://${PROJEKT_B}/${S2.id}`)).toBe("proposed");
   for (const x of [S, S2]) {
     const r = await confirm(sandra, x);
     expect(r.isError, JSON.stringify(r.structuredContent)).toBeFalsy();
@@ -143,17 +143,17 @@ describe("confirming a section settles only edges the person sees whole (C1, C2)
     expect(r.isError, JSON.stringify(r.structuredContent)).toBeFalsy();
     // C2: nothing written into Projekt B.
     expect(await readFile(join(root, S.file), "utf8")).toBe(before);
-    expect(await edgeState(S.file, `${BRANDSCHUTZ}:${T.id}`)).toBe("proposed");
+    expect(await edgeState(S.file, `taflux://${BRANDSCHUTZ}/${T.id}`)).toBe("proposed");
     // C1: T's own edge into Projekt B stays a proposal.
-    expect(await edgeState(T.file, `${PROJEKT_B}:${S2.id}`)).toBe("proposed");
+    expect(await edgeState(T.file, `taflux://${PROJEKT_B}/${S2.id}`)).toBe("proposed");
     expect(JSON.stringify(r)).not.toContain(S.id);
   });
 
   it("settles both edges when the person reads both ends and may confirm at each owner", async () => {
     const r = await confirm(both, T);
     expect(r.isError, JSON.stringify(r.structuredContent)).toBeFalsy();
-    expect(await edgeState(S.file, `${BRANDSCHUTZ}:${T.id}`)).toBe("confirmed");
-    expect(await edgeState(T.file, `${PROJEKT_B}:${S2.id}`)).toBe("confirmed");
+    expect(await edgeState(S.file, `taflux://${BRANDSCHUTZ}/${T.id}`)).toBe("confirmed");
+    expect(await edgeState(T.file, `taflux://${PROJEKT_B}/${S2.id}`)).toBe("confirmed");
   });
 });
 
@@ -177,21 +177,21 @@ describe("a person's edge is a proposal, and only settle_relation confirms it (A
       file: G.file,
       section_id: G.id,
       rel: "betrifft",
-      target: `${BRANDSCHUTZ}:${T.id}`,
+      target: `taflux://${BRANDSCHUTZ}/${T.id}`,
     };
     const set = await call("human", petra, "set_relation", edge);
     expect(set.isError, JSON.stringify(set.structuredContent)).toBeFalsy();
-    expect(await edgeState(G.file, `${BRANDSCHUTZ}:${T.id}`)).toBe("proposed");
+    expect(await edgeState(G.file, `taflux://${BRANDSCHUTZ}/${T.id}`)).toBe("proposed");
     // Martin may maintain and confirm here: setting it again writes nothing.
     const again = await call("human", martin, "set_relation", edge);
     expect(again.isError, JSON.stringify(again.structuredContent)).toBeFalsy();
     expect(again.structuredContent!.exists).toBe(true);
-    expect(await edgeState(G.file, `${BRANDSCHUTZ}:${T.id}`)).toBe("proposed");
+    expect(await edgeState(G.file, `taflux://${BRANDSCHUTZ}/${T.id}`)).toBe("proposed");
     // Petra may not decide it; Martin may.
     const refused = await call("human", petra, "settle_relation", { ...edge, decision: "confirm" });
     expect(refused.isError).toBe(true);
     const settled = await call("human", martin, "settle_relation", { ...edge, decision: "confirm" });
     expect(settled.isError, JSON.stringify(settled.structuredContent)).toBeFalsy();
-    expect(await edgeState(G.file, `${BRANDSCHUTZ}:${T.id}`)).toBe("confirmed");
+    expect(await edgeState(G.file, `taflux://${BRANDSCHUTZ}/${T.id}`)).toBe("confirmed");
   });
 });

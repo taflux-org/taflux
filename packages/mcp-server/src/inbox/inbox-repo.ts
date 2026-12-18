@@ -60,6 +60,12 @@ export class InboxFileSystem implements FileSystemPort {
     private readonly inbox: FileSystemPort,
   ) {}
 
+  /** Notes live in the inbox repository only: it is searched there. */
+  async findFixed(needles: readonly string[]): Promise<Map<string, string[]>> {
+    if (!this.inbox.findFixed) throw new Error("the inbox repository cannot be searched");
+    return this.inbox.findFixed(needles);
+  }
+
   readFile(relPath: string): Promise<string | null> {
     return isMetaPath(relPath) ? this.meta.readFile(relPath) : this.inbox.readFile(relPath);
   }
