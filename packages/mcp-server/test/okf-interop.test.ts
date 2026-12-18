@@ -23,7 +23,7 @@ const UNBUNDLED = readableBundlesFor(new BundleMap([]), "agent");
 
 /**
  * G-okf-interop-ci, fixture-bound: the example bundle passes the taflux gate,
- * an independent OKF consumer (written from docs/okf/okf-v0.2.md) finds it
+ * an independent OKF consumer (written from docs/okf/okf-v0.3.md) finds it
  * conformant, and it indexes and answers a query.
  *
  * Before taflux-okf/1 the fixture had sidecars and the test rebuilt the

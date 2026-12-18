@@ -28,8 +28,8 @@ const hashOf = (b: string) => `sha256:${createHash("sha256").update(b).digest("h
 const header = (levelA: string): string => `---
 title: Kündigungsfristen
 type: guideline
-taflux:
-  profile: taflux-okf/1
+x-taflux-state:
+  profile: taflux-okf/2
   classification: secret
   sections:
     - { id: sec-aaaaaa, validity: current, tier: recommended, classification: ${levelA}, classification_confirmed_at: 2026-05-01T09:00:00Z, curation: human_only, verified: [{ by: human:eva, at: 2026-05-01T09:00:00Z, hash: "${hashOf(BODY_A)}" }], edges: [{ type: see_also, to: sec-bbbbbb, state: confirmed }] }

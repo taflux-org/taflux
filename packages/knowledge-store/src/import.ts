@@ -19,6 +19,9 @@ import { canonicalizeTerm, defaultTierForType } from "./vocabulary.js";
  * Pure text in, text out; the caller mints ids, builds the sidecar and commits.
  */
 
+/** The keys of a source header the import takes over (ADR 0096). */
+const IMPORT_KEPT_KEYS: readonly string[] = ["type", "title", "description", "resource", "tags"];
+
 /** The placeholder type for content nobody has classified yet. */
 export const IMPORT_FALLBACK_TYPE = "unknown_type";
 
@@ -51,6 +54,13 @@ export interface ImportPlan {
   tier?: Tier;
   /** Uncurated source tags; not written, but reported to the user. */
   droppedTags: string[];
+  /**
+   * Keys of the source's header that the import does not take over
+   * (ADR 0096, point 8): trust and lifecycle (`generated`, `verified`,
+   * `status`, `stale_after`, `superseded_by`), `sources`, and every key
+   * taflux does not know. Reported, so nobody believes they arrived.
+   */
+  droppedFields: string[];
   /** True when loose text before the first heading was given a note of its own. */
   wrappedPreamble: boolean;
   /** Document id, revision and a hash over the extracted text. Never a path. */
@@ -108,6 +118,12 @@ export function planImport(opts: ImportOptions): ImportPlan {
   const firstOwnHeading = wrappedPreamble ? title : headings[0]?.title;
   const front: Record<string, unknown> = { type };
   if (noteTitleKept(title, firstOwnHeading)) front.title = title;
+  // Text that describes the note or names its asset (OKF v0.3 §4.1); no
+  // claim about trust, so it is kept (ADR 0096, point 7).
+  const description = oneLine(source.frontmatter.description);
+  if (description) front.description = description;
+  const resource = oneLine(source.frontmatter.resource);
+  if (resource) front.resource = resource;
   if (keptTags.length) front.tags = keptTags;
   const yamlText = new Document(front).toString().trimEnd();
   const markdown = `---\n${yamlText}\n---\n\n${opening}${rest}`;
@@ -118,6 +134,9 @@ export function planImport(opts: ImportOptions): ImportPlan {
     type,
     usedFallbackType,
     droppedTags,
+    droppedFields: Object.keys(source.frontmatter)
+      .filter((k) => !IMPORT_KEPT_KEYS.includes(k))
+      .sort(),
     wrappedPreamble,
     provenance: importProvenance({
       markdown: opts.markdown,
@@ -179,7 +198,9 @@ export function importedSectionState(args: {
 
 /** Splits source tags into curated (canonicalised, deduplicated) and dropped. */
 function partitionTags(tags: unknown, vocabulary: Vocabulary): { kept: string[]; dropped: string[] } {
-  const rawTags = Array.isArray(tags) ? tags.filter((t): t is string => typeof t === "string") : [];
+  // OKF v0.3 §11.2: one tag is a list of one, never split at commas.
+  const list = Array.isArray(tags) ? tags : tags === undefined || tags === null || tags === "" ? [] : [tags];
+  const rawTags = list.filter((t): t is string => typeof t === "string");
   const kept: string[] = [];
   const dropped: string[] = [];
   for (const tag of rawTags) {
@@ -196,6 +217,13 @@ function partitionTags(tags: unknown, vocabulary: Vocabulary): { kept: string[];
 function stripFrontmatter(markdown: string): string {
   const m = /^---\r?\n[\s\S]*?\r?\n---\r?\n?/.exec(markdown);
   return m ? markdown.slice(m[0].length) : markdown;
+}
+
+/** A non-empty one-line text, or undefined (a header value of another shape). */
+function oneLine(v: unknown): string | undefined {
+  if (typeof v !== "string") return undefined;
+  const t = v.replace(/\s+/g, " ").trim();
+  return t === "" ? undefined : t;
 }
 
 /** Whether an imported title says more than the note's first heading. */

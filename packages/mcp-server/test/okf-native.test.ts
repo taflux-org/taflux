@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join, relative, sep } from "node:path";
 import { deriveSection, foldNote, noteStateOf, parseDocument, resetRuntime, setClock } from "@taflux/knowledge-store";
 import { afterEach, beforeEach, describe, expect, inject, it, vi } from "vitest";
+import { consumerView } from "../../knowledge-store/test/okf-consumer.js";
 import { main as exportMain } from "../src/bin/export-okf.js";
 import { generateDemo } from "../src/demo/generate.js";
 import { BundleFileSystem } from "../src/fs-adapter.js";
@@ -536,5 +537,37 @@ describe("file defaults (set_file_defaults)", () => {
     });
     expect(agent.isError).toBe(true);
     expect(await bundle.git(["rev-parse", "HEAD"])).toBe(head);
+  });
+});
+
+// ADR 0095, the tripwire through the real write paths: an OKF v0.3 reader
+// counts only confirmations not older than `generated.at`. Both sides in one
+// test: a change of text moves `generated`, a confirmation does not, and the
+// reader then sees what taflux sees.
+describe("an OKF v0.3 reader reads a confirmed note as human-reviewed (ADR 0095)", () => {
+  const generatedLine = async (): Promise<string> =>
+    (await bundle.read(AUTH)).split("\n").find((l) => l.startsWith("generated:")) ?? "";
+
+  it("a new text moves generated, the confirmation keeps it, and the reader agrees with the fold", async () => {
+    const seeded = await generatedLine();
+    const w = await call("agent", "write_section", {
+      file: AUTH,
+      section_id: "sec-b1e8d4",
+      body: "The client timeout is 45 seconds.",
+    });
+    expect(w.isError).toBeFalsy();
+    const written = await generatedLine();
+    expect(written).not.toBe(seeded);
+    expect(consumerView(await bundle.read(AUTH)).tier).toBe("unverified");
+
+    const c = await call("human", "confirm_section", {
+      file: AUTH,
+      section_id: "sec-b1e8d4",
+      seen_classification: "internal",
+    });
+    expect(c.isError).toBeFalsy();
+    expect(await generatedLine()).toBe(written);
+    expect((await auth()).fold.status).toBe("stable");
+    expect(consumerView(await bundle.read(AUTH)).tier).toBe("human-reviewed");
   });
 });

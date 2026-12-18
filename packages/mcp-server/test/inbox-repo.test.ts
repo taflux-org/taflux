@@ -211,7 +211,7 @@ describe("the editor backend takes files over", () => {
       `---
 type: guideline
 title: Gefälscht
-taflux:
+x-taflux-state:
   sections:
     - id: sec-f00001
       type: guideline
@@ -255,7 +255,7 @@ Inhalt.
     await mkdir(join(inboxDir, "internal"), { recursive: true });
     const plain = `---
 type: guideline
-taflux:
+x-taflux-state:
   sections:
     - id: sec-f00002
       type: guideline

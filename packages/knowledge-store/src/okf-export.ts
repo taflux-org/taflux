@@ -8,7 +8,7 @@ import { isFilteringSpace, type TrustSpace } from "./trust-spaces.js";
 import type { Edge, NoteState, ParsedDocument, SectionState, Vocabulary } from "./types.js";
 
 /**
- * Export of a bundle as OKF v0.2 (ADR 0068, point 12): FILTERING, not
+ * Export of a bundle as OKF v0.3 (ADR 0068, point 12): FILTERING, not
  * translating.
  *
  * Every file in the repository already is an OKF concept with honest native
@@ -21,7 +21,7 @@ import type { Edge, NoteState, ParsedDocument, SectionState, Vocabulary } from "
  *  3. the fold (§3.3) is recomputed over the rest — so `status`, `verified`
  *     and `stale_after` describe exactly the exported text;
  *  4. `taflux.omitted: { count, reasons }` where something was removed;
- *  5. `plain`: drop the `taflux:` block and `sources[].taflux`; the native
+ *  5. `plain`: drop the `x-taflux-state:` block and `sources[].x-taflux-source`; the native
  *     fields stay right because they were computed before.
  *
  * Without a filter (an open space, nothing retired, nothing quarantined) the

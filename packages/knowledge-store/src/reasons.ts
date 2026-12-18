@@ -43,7 +43,7 @@ export const ERROR_REASONS = {
   superseded_target_missing: ["target"],
   delete_referenced: ["section", "referrers"],
   server_only_field: ["key"],
-  // The taflux-okf/1 header and the commit gate
+  // The taflux-okf/2 header and the commit gate
   header_schema: ["file", "detail"],
   header_unknown_key: ["keys"],
   header_not_canonical: ["file"],

@@ -75,14 +75,15 @@ export function generateBundleIndex(input: BundleIndexInput): GeneratedBundleInd
     )
     .sort((a, b) => a.path.localeCompare(b.path));
 
-  // OKF §8: a bundle-root index may carry only the `okf_version` key; any
-  // other key breaks conformance (§11.3). taflux's own data lives in
-  // `.taflux.yaml`.
+  // OKF v0.3 §8.1: a bundle-root index may also carry `title`,
+  // `description` and `license`; taflux keeps no such data yet
+  // (docs/further_dev/okf-bundle-metadaten.md), so it writes the version
+  // only. taflux's own data lives in `.taflux.yaml`.
   const yamlText = new Document({ okf_version: OKF_VERSION }).toString().trimEnd();
 
   const lines: string[] = [`---`, yamlText, `---`, ``];
 
-  // The "generated" note goes into the body, since §8 allows no extra key.
+  // The "generated" note goes into the body: §8.1 has no key for it.
   lines.push(`# Notes`, ``);
   if (own.length === 0) {
     lines.push(`* _No notes in this bundle yet._`, ``);

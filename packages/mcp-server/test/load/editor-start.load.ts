@@ -49,7 +49,7 @@ function note(n: number): string {
   const body = ids
     .map((id, k) => `## Teil ${k} der Notiz ${n} {#${id}}\n\nText ${n} ${k}: Regel, Frist, Beleg.\n`)
     .join("\n");
-  return `---\ntitle: Notiz ${n}\ntype: guideline\ntaflux:\n  sections:\n${states}\n---\n\n${body}`;
+  return `---\ntitle: Notiz ${n}\ntype: guideline\nx-taflux-state:\n  sections:\n${states}\n---\n\n${body}`;
 }
 
 async function time<T>(label: string, f: () => Promise<T>): Promise<T> {

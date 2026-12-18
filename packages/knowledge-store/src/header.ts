@@ -1,4 +1,5 @@
 import { parse as parseYaml } from "yaml";
+import { SOURCE_KEY, STATE_KEY } from "./header-keys.js";
 import { parseDocument, serializeDocument } from "./markdown.js";
 import { WriteRuleError } from "./ports.js";
 import type {
@@ -22,7 +23,8 @@ import type {
 } from "./types.js";
 
 /**
- * The `taflux-okf/1` header (ADR 0068, points 1 to 4 and 14): reading it into a model and
+ * The `taflux-okf/2` header (ADR 0068, points 1 to 4 and 14; key names
+ * ADR 0097): reading it into a model and
  * writing it back in ONE canonical form.
  *
  * Canonical means deterministic: the same data gives byte-identical text, so
@@ -39,23 +41,35 @@ import type {
  * `plainIsSafe`), so the two can never disagree about what a string means.
  */
 
-export const PROFILE = "taflux-okf/1";
+export const PROFILE = "taflux-okf/2";
+
+export { SOURCE_KEY, STATE_KEY };
 
 /** File-level keys in canonical order (§2.2). Nothing else is allowed (E3). */
 export const FILE_KEYS = [
   "type",
   "title",
   "description",
+  // OKF v0.3 §4.1: the asset the concept describes. Kept as written; only
+  // an import sets it (ADR 0096, point 6).
+  "resource",
   "tags",
   "status",
   "generated",
   "verified",
   "stale_after",
   "sources",
-  "taflux",
+  "x-taflux-state",
 ] as const;
 
-/** Keys of the `taflux:` block in canonical order. */
+/**
+ * The top-level keys of the MODEL (`NoteHeader`): the same as FILE_KEYS,
+ * but the taflux block is `taflux` in the code and `x-taflux-state` in the
+ * file. Only the reader and the serialiser know the file's name.
+ */
+const MODEL_KEYS: readonly string[] = FILE_KEYS.map((k) => (k === STATE_KEY ? "taflux" : k));
+
+/** Keys of the taflux block (`x-taflux-state:`) in canonical order. */
 export const TAFLUX_KEYS = [
   "profile",
   "classification",
@@ -118,7 +132,7 @@ const NESTED_KEYS = {
   frame: ["features", "hash"],
   defaults: ["owner", "review_interval", "curation_cap"],
   omitted: ["count", "reasons"],
-  source: ["id", "resource", "title", "author", "usage_count", "last_modified", "taflux"],
+  source: ["id", "resource", "title", "author", "usage_count", "last_modified", SOURCE_KEY],
   sourceTaflux: ["doc", "version", "hash", "researched_at", "query"],
 } satisfies Record<string, readonly string[]>;
 
@@ -130,6 +144,7 @@ export interface NoteHeader {
   type?: string;
   title?: string;
   description?: string;
+  resource?: string;
   tags?: string[];
   status?: string;
   generated?: Generated;
@@ -171,12 +186,26 @@ function plainIsSafe(s: string, flow: boolean): boolean {
   try {
     const block = parseYaml(`k: ${s}`) as Record<string, unknown>;
     if (block?.k !== s) return false;
+    if (looksLikeYaml11Scalar(s)) return false;
     if (!flow) return true;
     const inFlow = parseYaml(`{ k: ${s} }`) as Record<string, unknown>;
     return inFlow?.k === s;
   } catch {
     return false;
   }
+}
+
+/**
+ * Whether a YAML 1.1 parser reads `s` as a boolean, a number or null. OKF
+ * v0.3 §4 asks producers to quote values that look like those: a reader on
+ * YAML 1.1 (PyYAML, for one) reads an unquoted `title: yes` as `true`,
+ * though YAML 1.2 reads it as text. Instants are left out on purpose: §5
+ * requires readers to accept them unquoted, and quoting them would rewrite
+ * the header of every file (ADR 0096, point 5).
+ */
+function looksLikeYaml11Scalar(s: string): boolean {
+  const v = (parseYaml(`k: ${s}`, { version: "1.1" }) as Record<string, unknown> | null)?.k;
+  return typeof v === "boolean" || typeof v === "number" || v === null;
 }
 
 function emitScalar(value: unknown, key?: string, flow = true): string {
@@ -242,7 +271,7 @@ function nestedOrderFor(key: string | undefined, obj: Record<string, unknown>): 
       return NESTED_KEYS.defaults;
     case "omitted":
       return NESTED_KEYS.omitted;
-    case "taflux":
+    case SOURCE_KEY:
       return NESTED_KEYS.sourceTaflux;
     case "approval":
       return NESTED_KEYS.approval;
@@ -297,26 +326,21 @@ function emitFlowMap(obj: Record<string, unknown>, order: readonly string[]): st
  *  - file level in block style, in the order of FILE_KEYS;
  *  - `tags` as one flow list; `generated` as one flow map;
  *  - `verified` and `sources` entries one flow line each;
- *  - `taflux.sections` one flow line per section, keys in SECTION_KEYS order;
+ *  - `x-taflux-state.sections` one flow line per section, keys in SECTION_KEYS order;
  *  - optional keys left out, never written empty.
  */
 export function serializeHeader(h: NoteHeader): string {
   const lines: string[] = [];
   const top = h as unknown as Record<string, unknown>;
-  const extra = Object.keys(top).filter((k) => !(FILE_KEYS as readonly string[]).includes(k) && top[k] !== undefined);
-  if (extra.length > 0) {
-    throw new WriteRuleError(
-      `header: unknown top-level key(s) ${extra.map((k) => `"${k}"`).join(", ")}; ` +
-        `everything taflux records goes under \`taflux:\` (E3)`,
-      { reason: "header_unknown_key", params: { keys: extra.join(", ") } },
-    );
-  }
+  const extra = Object.keys(top).filter((k) => !MODEL_KEYS.includes(k) && top[k] !== undefined);
+  if (extra.length > 0) throw unknownTopLevel(extra);
 
   if (h.type !== undefined) lines.push(`type: ${emitScalar(h.type, undefined, false)}`);
   if (h.title !== undefined) lines.push(`title: ${emitScalar(h.title, undefined, false)}`);
   if (h.description !== undefined) {
     lines.push(`description: ${emitScalar(h.description, undefined, false)}`);
   }
+  if (h.resource !== undefined) lines.push(`resource: ${emitScalar(h.resource, undefined, false)}`);
   if (h.tags !== undefined && h.tags.length > 0) {
     lines.push(`tags: ${emitFlowValue(h.tags, "tags")}`);
   }
@@ -336,19 +360,23 @@ export function serializeHeader(h: NoteHeader): string {
   if (h.sources !== undefined && h.sources.length > 0) {
     lines.push("sources:");
     for (const s of h.sources) {
-      lines.push(`  - ${emitFlowMap(s as unknown as Record<string, unknown>, NESTED_KEYS.source)}`);
+      // The model keeps taflux's pointer as `taflux`; the file names it
+      // SOURCE_KEY.
+      const { taflux: pointer, ...rest } = s;
+      const entry: Record<string, unknown> = pointer === undefined ? rest : { ...rest, [SOURCE_KEY]: pointer };
+      lines.push(`  - ${emitFlowMap(entry, NESTED_KEYS.source)}`);
     }
   }
   if (h.taflux !== undefined) {
     const t = h.taflux as unknown as Record<string, unknown>;
     const extraT = Object.keys(t).filter((k) => !(TAFLUX_KEYS as readonly string[]).includes(k) && t[k] !== undefined);
     if (extraT.length > 0) {
-      throw new WriteRuleError(`header: unknown key(s) under taflux: ${extraT.join(", ")}`, {
+      throw new WriteRuleError(`header: unknown key(s) under ${STATE_KEY}: ${extraT.join(", ")}`, {
         reason: "header_unknown_key",
         params: { keys: extraT.join(", ") },
       });
     }
-    lines.push("taflux:");
+    lines.push(`${STATE_KEY}:`);
     if (h.taflux.profile !== undefined) {
       lines.push(`  profile: ${emitScalar(h.taflux.profile, undefined, false)}`);
     }
@@ -406,8 +434,13 @@ export function readHeader(fm: Record<string, unknown>): {
   if (titleText !== undefined) h.title = titleText;
   const description = str(fm.description);
   if (description !== undefined) h.description = description;
-  if (Array.isArray(fm.tags)) {
-    h.tags = (fm.tags as unknown[]).filter((t): t is string => typeof t === "string");
+  const resource = str(fm.resource);
+  if (resource !== undefined) h.resource = resource;
+  // OKF v0.3 §11.2: one item counts as a list of one, and a text under
+  // `tags` is one tag, never split at commas.
+  const tagList = listOf(fm.tags);
+  if (tagList.length > 0) {
+    h.tags = tagList.filter((t): t is string => typeof t === "string");
   }
   const statusText = str(fm.status);
   if (statusText !== undefined) h.status = statusText;
@@ -426,13 +459,14 @@ export function readHeader(fm: Record<string, unknown>): {
   }
   const staleAfter = str(fm.stale_after);
   if (staleAfter !== undefined) h.stale_after = staleAfter;
-  if (Array.isArray(fm.sources)) {
-    h.sources = (fm.sources as unknown[])
+  const sourceList = listOf(fm.sources);
+  if (sourceList.length > 0) {
+    h.sources = sourceList
       .map(asRecord)
       .filter((s): s is Record<string, unknown> => s !== undefined)
       .map(readSource);
   }
-  const t = asRecord(fm.taflux);
+  const t = asRecord(fm[STATE_KEY]);
   if (t) {
     const sections = Array.isArray(t.sections)
       ? (t.sections as unknown[])
@@ -462,7 +496,7 @@ export function readHeader(fm: Record<string, unknown>): {
     }
     for (const k of Object.keys(t)) {
       if (!(TAFLUX_KEYS as readonly string[]).includes(k)) {
-        unknown.push(`taflux.${k}`);
+        unknown.push(`${STATE_KEY}.${k}`);
       }
     }
   }
@@ -472,13 +506,15 @@ export function readHeader(fm: Record<string, unknown>): {
 function readSource(s: Record<string, unknown>): SourceEntry {
   const out = pick(
     s,
-    NESTED_KEYS.source.filter((k) => k !== "taflux"),
+    NESTED_KEYS.source.filter((k) => k !== SOURCE_KEY),
   ) as unknown as SourceEntry;
-  const t = asRecord(s.taflux);
+  const t = asRecord(s[SOURCE_KEY]);
   if (t) out.taflux = pick(t, NESTED_KEYS.sourceTaflux) as SourceTaflux;
-  // Keep unknown keys so the gate's round trip notices them.
+  // Keep unknown keys so the gate's round trip notices them. A key named
+  // `taflux` (the name before ADR 0097) would land on the model's pointer;
+  // it is dropped instead, which the round trip notices as well.
   for (const k of Object.keys(s)) {
-    if (!NESTED_KEYS.source.includes(k)) {
+    if (!NESTED_KEYS.source.includes(k) && k !== "taflux") {
       (out as unknown as Record<string, unknown>)[k] = s[k];
     }
   }
@@ -648,6 +684,23 @@ function pick(obj: Record<string, unknown>, keys: readonly string[]): Record<str
   return out;
 }
 
+/**
+ * A list field as a list (OKF v0.3 §11.2): absent, null and empty are none;
+ * a single item is a list of one.
+ */
+function listOf(v: unknown): unknown[] {
+  if (v === undefined || v === null || v === "") return [];
+  return Array.isArray(v) ? v : [v];
+}
+
+function unknownTopLevel(keys: readonly string[]): WriteRuleError {
+  return new WriteRuleError(
+    `header: unknown top-level key(s) ${keys.map((k) => `"${k}"`).join(", ")}; ` +
+      `everything taflux records goes under \`${STATE_KEY}:\` (ADR 0097)`,
+    { reason: "header_unknown_key", params: { keys: keys.join(", ") } },
+  );
+}
+
 function asRecord(v: unknown): Record<string, unknown> | undefined {
   return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : undefined;
 }
@@ -726,19 +779,15 @@ export function canonicalHeaderMismatch(source: string): string | null {
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
     return "(not a mapping)";
   }
+  // Unknown top-level keys are a mismatch, named. Checked on the file's own
+  // keys: the model calls the taflux block `taflux`, so a file still
+  // carrying a key `taflux` must not pass as the block.
+  const unknownKeys = Object.keys(parsed as object).filter((k) => !(FILE_KEYS as readonly string[]).includes(k));
+  if (unknownKeys.length > 0) return `(${unknownTopLevel(unknownKeys).message})`;
   const { header } = readHeader(parsed as Record<string, unknown>);
   let canonical: string;
   try {
-    canonical = serializeHeader({
-      ...header,
-      // Unknown top-level keys make the serialiser throw; surface them as a
-      // mismatch with their names.
-      ...Object.fromEntries(
-        Object.keys(parsed as object)
-          .filter((k) => !(FILE_KEYS as readonly string[]).includes(k))
-          .map((k) => [k, (parsed as Record<string, unknown>)[k]]),
-      ),
-    } as NoteHeader);
+    canonical = serializeHeader(header);
   } catch (err) {
     return `(${(err as Error).message})`;
   }

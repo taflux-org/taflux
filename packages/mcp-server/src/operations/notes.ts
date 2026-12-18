@@ -236,7 +236,7 @@ export function parseForWrite(markdown: string, file: string): ParsedDocument {
   const unknown = readHeader(doc.frontmatter).unknown;
   if (unknown.length > 0) {
     throw new WriteRuleError(
-      `${file} carries header key(s) outside taflux-okf/1: ${unknown.join(", ")}. ` +
+      `${file} carries header key(s) outside taflux-okf/2: ${unknown.join(", ")}. ` +
         `A write would drop them; move them under \`taflux:\` by hand or remove them.`,
       { reason: "header_unknown_key", params: { keys: unknown.join(", ") } },
     );

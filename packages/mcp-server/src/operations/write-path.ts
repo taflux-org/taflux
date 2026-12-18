@@ -5,6 +5,7 @@ import {
   type FileSystemPort,
   type GitAuthor,
   type GitPort,
+  generatedFor,
   getSectionState,
   type NoteState,
   noteStateOf,
@@ -132,6 +133,33 @@ export interface WriteMeta {
    * fresh `last_change` even when unchanged, if its entry is stale.
    */
   savedSection?: string;
+  /**
+   * The note's text before this write, when it is not at the path being
+   * written (a note filed out of the inbox). `generated` compares with it
+   * (ADR 0095); without it, with the file at the path, and a note new there
+   * would get a new `generated` though its content did not change.
+   */
+  contentBefore?: string;
+}
+
+/**
+ * `generated` for a write of `doc` to `file` (ADR 0095): kept when the
+ * content is as before, else this write's actor and instant. Every path
+ * that composes the header of an existing note goes through it or through
+ * `generatedFor` (also demo/fachwissen.ts, bin/expire-quarantine.ts and the
+ * merge of terms in vocabulary.ts): one that set `generated` anew on a
+ * confirmation would make an OKF v0.3 reader read the confirmed note as
+ * unverified.
+ */
+export async function generatedOfWrite(
+  fs: FileSystemPort,
+  file: string,
+  doc: ParsedDocument,
+  meta: Pick<WriteMeta, "actor" | "generatedBy" | "contentBefore">,
+): Promise<{ by: string; at: string }> {
+  const candidate = { by: await generatedActorFor(fs, meta), at: nowIso() };
+  const old = meta.contentBefore ?? (await fs.readFile(file));
+  return generatedFor(old === null ? null : parseDocument(old), doc, candidate);
 }
 
 /**
@@ -217,7 +245,8 @@ export async function generatedActorFor(
 
 /**
  * Finishes a write: composes the header (derived fields recomputed,
- * `generated` set to this write), runs the commit gate, writes the note,
+ * `generated` set to this write when it changes the content, ADR 0095),
+ * runs the commit gate, writes the note,
  * `extras` and regenerated files, and commits them together — text and
  * header in ONE commit (§4).
  */
@@ -234,7 +263,7 @@ export async function finalizeWrite(
   bundles: BundleMap | undefined,
   meta: WriteMeta,
 ): Promise<{ commit: string; markdown: string; doc: ParsedDocument }> {
-  const generated = { by: await generatedActorFor(fs, meta), at: nowIso() };
+  const generated = await generatedOfWrite(fs, file, doc, meta);
   const stamped = await stampLastChange(fs, file, doc, note, meta.savedSection);
   const finalDoc = withHeader(doc, composeHeader(doc, stamped, vocab, generated));
   const markdown = serializeDocument(finalDoc);
@@ -293,9 +322,9 @@ export async function composeExtraNote(
   note: NoteState,
   previous: NoteState,
   bundles: BundleMap | undefined,
-  meta: Pick<WriteMeta, "actor" | "generatedBy" | "internalRun" | "approving" | "settling">,
+  meta: Pick<WriteMeta, "actor" | "generatedBy" | "internalRun" | "approving" | "settling" | "contentBefore">,
 ): Promise<ExtraWrite> {
-  const generated = { by: await generatedActorFor(fs, meta), at: nowIso() };
+  const generated = await generatedOfWrite(fs, file, doc, meta);
   const stamped = await stampLastChange(fs, file, doc, note);
   const finalDoc = withHeader(doc, composeHeader(doc, stamped, vocab, generated));
   const person = lastChangeActor();

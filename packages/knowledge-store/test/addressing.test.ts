@@ -107,24 +107,36 @@ describe("addressing: the id is the identity, no path is stored", () => {
 describe("OKF conformance: index files (§8, §11.3, §12)", () => {
   const map = new BundleMap([ns("", "bnd_000001"), ns("bundles/alpha", "bnd_000004")]);
 
-  it("permits okf_version in a bundle-root index.md, and nothing else", () => {
-    const doc = parseDocument(`---\nokf_version: "0.2"\n---\n\n# Notes\n`);
+  it("permits okf_version in a bundle-root index.md", () => {
+    const doc = parseDocument(`---\nokf_version: "0.3"\n---\n\n# Notes\n`);
     expect(() => assertOkfIndexConformance("index.md", doc, map)).not.toThrow();
     // A bundle root need not be the top of the tree: §3 lists "a subdirectory
     // within a larger repository" as a distribution form.
     expect(() => assertOkfIndexConformance("bundles/alpha/index.md", doc, map)).not.toThrow();
   });
 
-  it("refuses any second key — §8's exception is scoped to okf_version", () => {
+  it("permits the bundle metadata of OKF v0.3 §8.1 and extension keys (ADR 0096)", () => {
+    // A bundle written by another OKF producer describes itself this way;
+    // refusing it would refuse a conformant bundle.
+    const doc = parseDocument(
+      `---\nokf_version: "0.3"\ntitle: Acme finance\ndescription: Revenue and profit.\n` +
+        `license: CC-BY-4.0\nx-acme-owner: team:finance\n---\n\n# Notes\n`,
+    );
+    expect(() => assertOkfIndexConformance("index.md", doc, map)).not.toThrow();
+  });
+
+  it("refuses any other key — §8.1 names the keys a bundle root may carry", () => {
     // `type: index` parses, and the file looks fine. It is simply not
     // conformant any more, which is the kind of breakage nobody notices until
     // a foreign consumer rejects the bundle.
-    const doc = parseDocument(`---\nokf_version: "0.2"\ntype: index\ngenerated_by: taflux\n---\n\n# Notes\n`);
-    expect(() => assertOkfIndexConformance("index.md", doc, map)).toThrow(/may carry `okf_version` and nothing else/);
+    const doc = parseDocument(`---\nokf_version: "0.3"\ntype: index\ngenerated_by: taflux\n---\n\n# Notes\n`);
+    expect(() => assertOkfIndexConformance("index.md", doc, map)).toThrow(
+      /and nothing else; "index.md" also carries `type`, `generated_by`/,
+    );
   });
 
   it("refuses frontmatter in an ordinary subdirectory index.md", () => {
-    const doc = parseDocument(`---\nokf_version: "0.2"\n---\n\n# Something\n`);
+    const doc = parseDocument(`---\nokf_version: "0.3"\n---\n\n# Something\n`);
     expect(() => assertOkfIndexConformance("bundles/alpha/metrics/index.md", doc, map)).toThrow(
       /only do so at a BUNDLE ROOT/,
     );
@@ -169,7 +181,7 @@ describe("the generated index.md", () => {
     });
     expect(out.file).toBe("bundles/alpha/index.md");
     const front = out.markdown.split("---")[1]!;
-    expect(front).toContain('okf_version: "0.2"');
+    expect(front).toContain('okf_version: "0.3"');
     // The bundle id belongs in .taflux.yaml, which is taflux's own file.
     expect(front).not.toContain("bundle_id");
     expect(front).not.toContain("type:");

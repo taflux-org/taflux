@@ -6,6 +6,7 @@ import remarkParse from "remark-parse";
 import remarkStringify from "remark-stringify";
 import { type Processor, unified } from "unified";
 import { parse as parseYaml } from "yaml";
+import { STATE_KEY } from "./header-keys.js";
 import { IdMinter, isSectionId } from "./ids.js";
 import {
   HeadingInBodyError,
@@ -387,7 +388,7 @@ export function sectionFingerprint(title: string, body: string, classification: 
 export function noteFingerprint(markdown: string): string {
   const doc = parseDocument(markdown);
   const fm = doc.frontmatter as Record<string, unknown>;
-  const taflux = fm.taflux as { sections?: unknown } | undefined;
+  const taflux = fm[STATE_KEY] as { sections?: unknown } | undefined;
   const listed = taflux?.sections;
   const states = Array.isArray(listed) ? (listed as { id?: unknown; classification?: unknown }[]) : [];
   const classificationOf = (id: string): string => {

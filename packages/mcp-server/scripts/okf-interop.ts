@@ -1,12 +1,12 @@
 /**
  * §6 OKF interoperability harness (G-okf-interop-ci).
  *
- * Reads an OKF bundle in the taflux-okf/1 profile, and checks it from both
+ * Reads an OKF bundle in the taflux-okf/2 profile, and checks it from both
  * sides:
  *   1. taflux  — every knowledge file passes the commit gate (round trip,
  *                derivations, vocabulary);
  *   2. OKF     — an independent consumer, written from the pinned spec text
- *                (docs/okf/okf-v0.2.md) with a plain YAML parser, finds every
+ *                (docs/okf/okf-v0.3.md) with a plain YAML parser, finds every
  *                file conformant (§11);
  *   3. index   — the sections are indexed (hashing embedder) and a sample
  *                query returns a cited hit, in a fresh PostgreSQL test

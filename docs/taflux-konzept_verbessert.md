@@ -585,19 +585,19 @@ Dazu der **offene Code.** taflux steht vollständig unter der Apache License 2.0
 
 ### Eine Datei pro Wissenseinheit
 
-Jede Wissenseinheit ist **genau eine Datei**: `<name>.md`, ein vollständiges OKF-v0.2-Konzept. Ihr YAML-Header trägt zweierlei — die OKF-Felder der Datei, nativ und mit OKF-Bedeutung geschrieben, und unter dem einen Schlüssel `taflux:` den Zustand **jedes Abschnitts**, eine Zeile je Überschrift.
+Jede Wissenseinheit ist **genau eine Datei**: `<name>.md`, ein vollständiges OKF-v0.3-Konzept. Ihr YAML-Header trägt zweierlei — die OKF-Felder der Datei, nativ und mit OKF-Bedeutung geschrieben, und unter dem einen Schlüssel `x-taflux-state:` den Zustand **jedes Abschnitts**, eine Zeile je Überschrift.
 
 | Teil der Datei | Inhalt | Wer schreibt |
 | --- | --- | --- |
 | OKF-Felder (`type`, `title`, `description`, `tags`, `status`, `generated`, `verified`, `stale_after`, `sources`) | was jeder OKF-Consumer liest; `status`, `verified` und `stale_after` sind aus den Abschnitten gefaltet | Server bei jedem Schreibvorgang |
-| `taflux:` | Profil, die abgeleitete Höchststufe der Vertraulichkeit, die Datei-Vorgaben und `sections` — je Abschnitt die sechs Achsen, Bestätigungen, Kanten, offene Fragen | KI beim Anlegen (Achsen 0, 1, 4); Mensch über Editor oder verbal im Chat (MCP) |
+| `x-taflux-state:` | Profil, die abgeleitete Höchststufe der Vertraulichkeit, die Datei-Vorgaben und `sections` — je Abschnitt die sechs Achsen, Bestätigungen, Kanten, offene Fragen | KI beim Anlegen (Achsen 0, 1, 4); Mensch über Editor oder verbal im Chat (MCP) |
 | Prosa | Abschnitte entlang der Überschriften, jede mit stabiler ID | Mensch (Editor/Git), Agent über MCP |
 
 Daraus folgen drei Eigenschaften, die das Ganze tragen:
 
 - **Kein Übersetzen, nirgends.** Die Datei ist in jedem Moment ein vertrauenskorrektes OKF-Konzept. Ein fremder Consumer liest `verified` und leitet daraus die Stufe ab, die tatsächlich gedeckt ist — nie eine höhere ([Die OKF-Abbildung](#die-okf-abbildung)).
 - **Eine Zeile je Abschnitt.** Der Zustand eines Abschnitts ist eine Zeile im Diff und eine Zeile im `grep`. `grep -rn "classification: secret" --include=*.md` findet jeden geheimen Abschnitt samt ID, weil die Stufe an jedem Abschnitt ausgeschrieben steht und nie vererbt wird.
-- **Jede Wahrheit genau einmal.** Gespeichert wird, was primär ist; Abgeleitetes nur dort, wo ein fremder Consumer es braucht (die OKF-Felder der Datei und `taflux.classification`). Das Commit-Gate rechnet es nach.
+- **Jede Wahrheit genau einmal.** Gespeichert wird, was primär ist; Abgeleitetes nur dort, wo ein fremder Consumer es braucht (die OKF-Felder der Datei und `x-taflux-state.classification`). Das Commit-Gate rechnet es nach.
 
 Der Header wird nie von Hand editiert. Er wird über den Editor gepflegt («Klassifizierung: intern ▾», «Gilt: aktuell ▾») oder verbal im Chat, wo der Agent den entsprechenden MCP-Aufruf absetzt; geschrieben wird er ausschliesslich vom kanonischen Serialisierer der Kern-Bibliothek ([Der Header konkret](#der-header-konkret)).
 
@@ -611,17 +611,17 @@ Die Dateistruktur folgt **Googles Open Knowledge Format (OKF)** — dem im Juni 
 
 **Was OKF verlangt (bewusst minimal):** Ein Bundle ist konform, wenn jede nicht-reservierte `.md`-Datei parsebares YAML-Frontmatter mit nicht-leerem `type` hat und `index.md`/`log.md` — falls vorhanden — ihrer Struktur folgen. Einziges Pflichtfeld ist `type`. Produzenten dürfen Zusatzschlüssel ergänzen, und Consumer dürfen ein Bundle wegen unbekannter Schlüssel, unbekannter `type`-Werte, fehlender optionaler Felder oder gebrochener Querverweise **nicht** ablehnen.
 
-**Eine Index-Datei trägt kein Frontmatter — mit genau einer Ausnahme.** Die `index.md` einer Bundle-Wurzel darf `okf_version: "0.2"` deklarieren, und sonst nichts. Die Ausnahme gilt dem *Schlüssel*, nicht dem Block: Ein zusätzliches `type:` oder ein Produzenten-Schlüssel parst weiterhin anstandslos und macht das Bundle trotzdem unkonform — die Sorte Bruch, die niemand bemerkt, bis ein fremder Consumer ablehnt. Alles, was taflux über ein Bundle festhalten will, steht deshalb in `.taflux.yaml`; das ist tafluxs eigene Datei und für die Konformität unsichtbar, weil sie keine `.md`-Datei ist. Dasselbe gilt für die reservierten `<name>.facts.yaml`.
+**Eine Index-Datei trägt kein Frontmatter — mit genau einer Ausnahme.** Die `index.md` einer Bundle-Wurzel darf das Bundle beschreiben: `okf_version: "0.3"`, dazu nach OKF v0.3 `title`, `description`, `license` und Schlüssel mit `x-`, und sonst nichts. taflux schreibt heute nur `okf_version` ([ADR 0096](adr/0096-taflux-writes-okf-v0-3-and-reads-what-others-write-in-it.md)). Die Ausnahme gilt den *Schlüsseln*, nicht dem Block: Ein zusätzliches `type:` parst weiterhin anstandslos und macht das Bundle trotzdem unkonform — die Sorte Bruch, die niemand bemerkt, bis ein fremder Consumer ablehnt. Alles, was taflux über ein Bundle festhalten will, steht deshalb in `.taflux.yaml`; das ist tafluxs eigene Datei und für die Konformität unsichtbar, weil sie keine `.md`-Datei ist. Dasselbe gilt für die reservierten `<name>.facts.yaml`.
 
 **Bundle-Wurzel heisst «Verzeichnis mit Manifest», nicht «oberstes Verzeichnis».** Das Format nennt das Unterverzeichnis eines grösseren Repositoriums ausdrücklich als Verteilungsform. Eine `index.md` in einem gewöhnlichen Navigationsordner *innerhalb* eines Bundles trägt daher kein Frontmatter — und genau deshalb dürfen [Bundles nicht verschachteln](#bundles-verschachteln-nicht).
 
 **Ausliefern ist Filtern, nicht Übersetzen.** Das Verzeichnis *ist* bereits ein konformes Bundle, und jede Datei trägt ihren Vertrauenszustand schon in den genormten Feldern: `verified` mit Akteur und Zeitpunkt, `status`, `stale_after` als absoluter Zeitpunkt. `git clone` war immer die Auslieferung — für den Raum, in dem das Repository liegt. Was das Haus verlässt, wird nur **gefiltert**: `taflux export --bundle <pfad> --space <raum> --out <ziel>` entfernt, was der Zielraum nicht sehen darf, und was stillgelegt ist, und rechnet die Faltung über den Rest neu.
 
-1. Abschnitte mit `validity: retired` aus Text **und** `taflux.sections` entfernen.
+1. Abschnitte mit `validity: retired` aus Text **und** `x-taflux-state.sections` entfernen.
 2. Abschnitte, die im Zielraum nicht sichtbar sind, ebenso entfernen; eine abgelöste Fassung, deren Nachfolger dabei wegfällt, gleich mit.
 3. Die Faltung über den Rest neu rechnen.
-4. `taflux.omitted: { count, reasons }` ergänzen, wo etwas entfernt wurde.
-5. Optional `--plain`: den `taflux:`-Block und `sources[].taflux` entfernen. Die OKF-Felder bleiben korrekt, weil sie vor dem Entfernen gerechnet wurden.
+4. `x-taflux-state.omitted: { count, reasons }` ergänzen, wo etwas entfernt wurde.
+5. Optional `--plain`: den `x-taflux-state:`-Block und `sources[].x-taflux-source` entfernen. Die OKF-Felder bleiben korrekt, weil sie vor dem Entfernen gerechnet wurden.
 
 Ohne Filter — offener Raum, nichts stillgelegt — ist der Export byte-gleich mit dem Repository. Diese Gleichheit ist der Nachweis, dass das Repository nativ ist, und läuft als Test in der CI.
 
@@ -642,7 +642,7 @@ Drei Entscheidungen darin tragen:
 
 **Vom OKF-Minimum bleiben sie jedoch nicht ausgenommen.** Generator- und Schema-Dateien schreiben weiterhin valides Frontmatter mit den reservierten `type`-Werten `view` bzw. `schema`, die dafür im Vokabular stehen. Sonst wäre das Bundle in genau diesen Pfaden nicht mehr konform, und der CI-Lauf aus Meilenstein 2 würde es zu Recht melden — die Ausnahme betrifft die *Strenge*, nicht die *Konformität*.
 
-**`generated.at` bedeutet «letzte sinnvolle Datei-Änderung»** und hat mit fachlicher Gültigkeit nichts zu tun. Gültigkeit lebt ausschliesslich in der Abschnittszeile (`validity`). Diese beiden nie vermischen. (In v0.1 hiess dieses Feld `timestamp`; wer ältere Bundles einliest, muss beide kennen — ebenso, dass Zitatlisten im Fliesstext durch `sources` im Frontmatter abgelöst wurden.)
+**`generated.at` bedeutet «letzte sinnvolle Datei-Änderung»** und hat mit fachlicher Gültigkeit nichts zu tun. taflux setzt `generated` darum nur, wenn sich der Inhalt ändert: Titel, Beschreibung, Text oder Überschriften. Eine Bestätigung, eine Kante, eine Einstufung oder ein umgeschriebener Link auf einen verschobenen Abschnitt ändern es nicht ([ADR 0095](adr/0095-generated-only-on-a-change-of-content-file-verified-with-the-latest-time-per-actor.md)). Gültigkeit lebt ausschliesslich in der Abschnittszeile (`validity`). Diese beiden nie vermischen. (In v0.1 hiess dieses Feld `timestamp`; wer ältere Bundles einliest, muss beide kennen — ebenso, dass Zitatlisten im Fliesstext durch `sources` im Frontmatter abgelöst wurden.)
 
 ### Die OKF-Abbildung
 
@@ -651,8 +651,8 @@ Der Standard führt seine Signale **je Konzept, also je Datei**; dieser Entwurf 
 #### Nativ, ein Namensraum, jede Wahrheit einmal
 
 - **OKF-Felder werden nativ und mit OKF-Bedeutung geschrieben**, nie umgedeutet: `type`, `title`, `description`, `tags`, `status`, `generated`, `verified`, `stale_after`, `sources`. Was dort steht, heisst für taflux dasselbe wie für jeden anderen Consumer.
-- **Alles taflux-Eigene steht unter genau einem Schlüssel `taflux:`.** Keine Präfixe, keine weiteren Schlüssel auf oberster Ebene. Ein OKF-Consumer ignoriert ihn, wie der Standard es vorschreibt; ein taflux-fähiger liest dort den Zustand je Abschnitt.
-- **Jede Wahrheit wird genau einmal gespeichert.** Primär sind die Abschnittszeilen, `sources`, `generated` und die beschreibenden Felder. `status`, `verified`, `stale_after` und `taflux.classification` sind aus den Abschnitten **abgeleitet** und stehen nur deshalb im Header, weil ein fremder Consumer sie dort sucht. Das Commit-Gate rechnet sie bei jedem Commit nach und lehnt jede Abweichung ab.
+- **Alles taflux-Eigene steht unter genau einem Schlüssel `x-taflux-state:`.** Keine weiteren Schlüssel auf oberster Ebene; in einem Eintrag von `sources` heisst der Schlüssel `x-taflux-source`. Die Form `x-<producer>-<name>` empfiehlt OKF v0.3 für eigene Schlüssel; Schlüssel mit `x-` definiert keine künftige OKF-Fassung ([ADR 0097](adr/0097-taflux-keys-x-taflux-state-and-x-taflux-source.md)). Ein OKF-Consumer ignoriert ihn, wie der Standard es vorschreibt; ein taflux-fähiger liest dort den Zustand je Abschnitt.
+- **Jede Wahrheit wird genau einmal gespeichert.** Primär sind die Abschnittszeilen, `sources`, `generated` und die beschreibenden Felder. `status`, `verified`, `stale_after` und `x-taflux-state.classification` sind aus den Abschnitten **abgeleitet** und stehen nur deshalb im Header, weil ein fremder Consumer sie dort sucht. Das Commit-Gate rechnet sie bei jedem Commit nach und lehnt jede Abweichung ab.
 
 #### Vertrauen je Abschnitt: abgeleitet, nicht gespeichert
 
@@ -678,7 +678,7 @@ Gefaltet wird über alle Abschnitte, die nicht stillgelegt sind.
 | `status` | `deprecated`, wenn **alle** abgelöst sind; sonst `draft`, wenn **mindestens einer** nicht *human-reviewed* ist; sonst `stable` | Ein Dokument mit einem überholten Abschnitt ist nicht überholt — aber sehr wohl unvollständig geprüft, und genau das heisst `draft` |
 | `verified` | Stufe der Datei = **niedrigste** Stufe ihrer Abschnitte (siehe unten) | Ein Consumer leitet aus der Datei nie eine höhere Stufe ab als die ihres schwächsten Abschnitts |
 | `stale_after` | **frühestes** über die Abschnitte; weglassen, wenn keiner eines hat | Das schwächste Glied bestimmt die Frische |
-| `taflux.classification` | **höchste** Stufe | Für Consumer, die die Datei am Stück lesen |
+| `x-taflux-state.classification` | **höchste** Stufe | Für Consumer, die die Datei am Stück lesen |
 
 **`status` wird immer explizit geschrieben, nie weggelassen.** Fehlt das Feld, gilt im Standard `stable` — die Umkehrung der Vorgabe dieses Entwurfs, nach der Ungeprüftes nicht auslieferungsbereit ist. Ein weggelassenes Feld wäre ein Fail-open im Schreibpfad. Der Schlüssel `status` gehört ausschliesslich OKF; der Lebenszyklus eines Abschnitts ist die eigene Achse `validity` ([Achse 1](#achse-1--gültigkeit-validity)).
 
@@ -686,7 +686,7 @@ Gefaltet wird über alle Abschnitte, die nicht stillgelegt sind.
 
 Consumer leiten die Stufe aus den Akteuren ab: kein `verified` ⇒ *unverified*, ausschliesslich Nicht-`human:`-Akteure ⇒ *machine-confirmed*, ein `human:<id>` ⇒ *human-reviewed*. Die Datei schreibt deshalb genau die Einträge, die ihre tatsächliche Stufe tragen:
 
-- ***human-reviewed*** — jeder Abschnitt ist von einem Menschen bestätigt: je beteiligtem `human:`-Akteur ein Eintrag mit dem **ältesten** gültigen Zeitpunkt, dazu je `process:`-Akteur einer.
+- ***human-reviewed*** — jeder Abschnitt ist von einem Menschen bestätigt: je beteiligtem `human:`-Akteur ein Eintrag mit dem **jüngsten** gültigen Zeitpunkt, dazu je `process:`-Akteur einer. Der jüngste, weil ein Leser nach OKF v0.3 nur Bestätigungen zählt, die nicht älter sind als `generated.at` ([ADR 0095](adr/0095-generated-only-on-a-change-of-content-file-verified-with-the-latest-time-per-actor.md)).
 - ***machine-confirmed*** — mindestens ein Abschnitt trägt nur eine maschinelle Prüfung: **nur** die `process:`-Einträge. Ein einziger `human:`-Eintrag in der Liste höbe die ganze Datei auf *human-reviewed* — für einen Abschnitt, den kein Mensch gesehen hat.
 - ***unverified*** — mindestens ein Abschnitt ist ungeprüft: kein `verified`.
 
@@ -703,7 +703,7 @@ Zwei Fälle, die bewusst so bleiben:
 
 #### `sources`: Herkunft, Belege und eine Falle
 
-Ein Eintrag verlangt nur `resource` — eine Adresse, ein bundle-relativer Pfad oder ein Mengenausdruck, dem ein Consumer nicht folgen kann. Optional kommen `id`, `title` sowie die Signale `author`, `usage_count` und `last_modified` hinzu. Abschnitte verweisen über `sources: [<id>]` auf die Einträge ihrer Datei. Was taflux selbst über eine Quelle wissen muss, steht im Eintrag unter `taflux:` — der Herkunftszeiger eines Imports (`doc`, `version`, `hash`; nie ein Dateipfad im Klartext) und bei einer Recherche `researched_at` und `query`, mit der URL in `resource`.
+Ein Eintrag verlangt nur `resource` — eine Adresse, ein bundle-relativer Pfad oder ein Mengenausdruck, dem ein Consumer nicht folgen kann. Optional kommen `id`, `title` sowie die Signale `author`, `usage_count` und `last_modified` hinzu. Abschnitte verweisen über `sources: [<id>]` auf die Einträge ihrer Datei. Was taflux selbst über eine Quelle wissen muss, steht im Eintrag unter `x-taflux-state:` — der Herkunftszeiger eines Imports (`doc`, `version`, `hash`; nie ein Dateipfad im Klartext) und bei einer Recherche `researched_at` und `query`, mit der URL in `resource`.
 
 - **`last_modified` ist der Ausgabekanal des [Source Watchers](#der-source-watcher-fremdänderungen-als-prüfereignis).** Was Meilenstein 11 intern über Fassung und Hash feststellt, wird zusätzlich hier geschrieben. Damit sieht auch ein fremder Consumer, dass die Quelle sich bewegt hat — der Mechanismus wird zur portablen Aussage.
 - **Belege je Aussage statt je Abschnitt.** Eine einzelne Behauptung wird über eine Markdown-Fussnote zugeordnet, deren Bezeichner ein `sources[].id` ist; aufgelöst wird über den passenden Eintrag, nicht über den Fussnotentext. Die Bezeichner sind schlüssel- statt positionsbasiert, weil ein Positionsindex beim Umsortieren still falsch zuordnet — und diese Dokumente werden von Agenten laufend umgeschrieben. Das verfeinert den Beleg an der Antwort.
@@ -729,12 +729,12 @@ Daraus folgt: **Es gibt keinen kanonischen Export, sondern einen je Vertrauensra
 
 Zwei Konsequenzen, die zum Mechanismus gehören:
 
-- **Die Auslassung wird mitexportiert.** `taflux.omitted: { count, reasons }` nennt Zahl und Grund der in dieser Sicht ausgelassenen Abschnitte — dieselbe Regel wie bei der [sichtbaren Auslassung](#die-fünf-usps) im Retrieval, nur für den Dateipfad statt für die Antwort.
+- **Die Auslassung wird mitexportiert.** `x-taflux-state.omitted: { count, reasons }` nennt Zahl und Grund der in dieser Sicht ausgelassenen Abschnitte — dieselbe Regel wie bei der [sichtbaren Auslassung](#die-fünf-usps) im Retrieval, nur für den Dateipfad statt für die Antwort.
 - **Der Export läuft durch denselben Audit-Pfad.** Wer wann welches Bundle in welchen Vertrauensraum exportiert hat, ist ein protokolliertes Ereignis wie jede Modellwahl.
 
-**Anschluss an das entstehende Governance-Profil.** Wo es ohne Schmerzen geht, werden die Feldnamen an das OKF-Profil von data-olympus angeglichen — `id`, `supersedes`/`superseded_by`; ihren Lebenszyklus führt taflux als `validity`, weil der Schlüssel `status` OKF gehört. Dabei ist zu beachten, dass dieses Profil aus der v0.1-Zeit stammt: Wer es einliest, bildet `timestamp` auf `generated.at` ab und Zitatlisten im Fliesstext auf `sources`. Das kostet nichts und erweitert USP 5 um konkrete Anschlussfähigkeit: Bundles sind dann nicht nur OKF-konform, sondern auch für dessen Werkzeuge lesbar, und bei einem Kunden, der bereits so arbeitet, kann dieses System als Aufsatz statt als Ersatz auftreten. Die Abweichung bleibt dort, wo sie inhaltlich begründet ist — sechs Achsen pro *Abschnitt* im `taflux:`-Namensraum statt einiger Felder pro Dokument. Der `tier`-Gedanke stammt ohnehin aus ihrem Profil.
+**Anschluss an das entstehende Governance-Profil.** Wo es ohne Schmerzen geht, werden die Feldnamen an das OKF-Profil von data-olympus angeglichen — `id`, `supersedes`/`superseded_by`; ihren Lebenszyklus führt taflux als `validity`, weil der Schlüssel `status` OKF gehört. Dabei ist zu beachten, dass dieses Profil aus der v0.1-Zeit stammt: Wer es einliest, bildet `timestamp` auf `generated.at` ab und Zitatlisten im Fliesstext auf `sources`. Das kostet nichts und erweitert USP 5 um konkrete Anschlussfähigkeit: Bundles sind dann nicht nur OKF-konform, sondern auch für dessen Werkzeuge lesbar, und bei einem Kunden, der bereits so arbeitet, kann dieses System als Aufsatz statt als Ersatz auftreten. Die Abweichung bleibt dort, wo sie inhaltlich begründet ist — sechs Achsen pro *Abschnitt* im `x-taflux-state:`-Namensraum statt einiger Felder pro Dokument. Der `tier`-Gedanke stammt ohnehin aus ihrem Profil.
 
-*Vorbehalt bewusst akzeptiert:* OKF ist ein Entwurf in Version 0.2 (der Text liegt angepinnt unter [`okf/okf-v0.2.md`](okf/okf-v0.2.md)); künftige Major-Versionen dürfen Pflichtfelder und Reserved-Filenames ändern. Anpassungen am Commit-Gate sind dann nachzuziehen — ein kalkulierter, überschaubarer Wartungsposten.
+*Vorbehalt bewusst akzeptiert:* OKF ist ein Entwurf in Version 0.3 (der Text liegt angepinnt unter [`okf/okf-v0.3.md`](okf/okf-v0.3.md); die abgelöste Fassung unter [`okf/okf-v0.2.md`](okf/okf-v0.2.md)); vor Version 1.0 darf jede Fassung Breaking Changes bringen, künftige Major-Versionen dürfen Pflichtfelder und Reserved-Filenames ändern. Anpassungen am Commit-Gate sind dann nachzuziehen — ein kalkulierter, überschaubarer Wartungsposten.
 
 ### Stabile Abschnitts-IDs
 
@@ -767,18 +767,18 @@ Höherstufungen der Vertraulichkeit darf die KI dagegen jederzeit auch an Besteh
 
 #### Vorgaben werden übernommen, nicht vererbt
 
-Vorgabewerte gibt es auf drei Ebenen — **Bundle** (etwa `owner`, das Prüfintervall-Regime, der `confidential`-Cloud-Schalter), **Datei** (`taflux.defaults`) und **`type`** im Vokabular. Sie sind Vorschläge beim Anlegen, keine Regeln beim Lesen:
+Vorgabewerte gibt es auf drei Ebenen — **Bundle** (etwa `owner`, das Prüfintervall-Regime, der `confidential`-Cloud-Schalter), **Datei** (`x-taflux-state.defaults`) und **`type`** im Vokabular. Sie sind Vorschläge beim Anlegen, keine Regeln beim Lesen:
 
 - **Vertraulichkeit, Verbindlichkeit und Pflegezuständigkeit stehen an jedem Abschnitt ausgeschrieben.** Beim Anlegen werden sie übernommen — die Stufe vom Abschnitt, neben dem der neue entsteht, sonst von der vertraulichsten Stufe der Datei, sonst `internal`; `tier` aus der `type`-Vorgabe. Danach gilt der Wert am Abschnitt und nichts anderes. Ein Agent darf beim Anlegen höher einstufen, nie niedriger.
-- **`taflux.defaults` enthält nur, was keine Sicherheitsangabe ist:** `owner` (wer für den Inhalt zuständig ist), `review_interval` (wie lange eine Bestätigung gilt, z.B. `3M`) und die Obergrenze `curation_cap` (wie weit Maschinen pflegen dürfen). Sie gelten für jeden Abschnitt der Datei ohne eigenen Wert; gelesen wird in der Reihenfolge Abschnitt → Datei → Typ im Vokabular. Gesetzt werden sie nur von einem Menschen, mit `set_file_defaults` oder im Editor unter «Datei…» neben dem Dateipfad. Ein kürzeres Intervall legt bestätigte Abschnitte früher wieder vor; eine Obergrenze unter der Pflege eines Abschnitts wird abgelehnt, mit Nennung der Abschnitte.
+- **`x-taflux-state.defaults` enthält nur, was keine Sicherheitsangabe ist:** `owner` (wer für den Inhalt zuständig ist), `review_interval` (wie lange eine Bestätigung gilt, z.B. `3M`) und die Obergrenze `curation_cap` (wie weit Maschinen pflegen dürfen). Sie gelten für jeden Abschnitt der Datei ohne eigenen Wert; gelesen wird in der Reihenfolge Abschnitt → Datei → Typ im Vokabular. Gesetzt werden sie nur von einem Menschen, mit `set_file_defaults` oder im Editor unter «Datei…» neben dem Dateipfad. Ein kürzeres Intervall legt bestätigte Abschnitte früher wieder vor; eine Obergrenze unter der Pflege eines Abschnitts wird abgelehnt, mit Nennung der Abschnitte.
 - **Der Titel einer Notiz** (OKF `title` im Kopf) benennt das ganze Dokument, nicht seinen ersten Abschnitt. Übernähme der Server die erste Überschrift als Titel, sagte die Seite es zweimal («Stand» über «Stand»). Legt `create_section` eine neue Datei an, muss `note_title` angegeben sein (leerer Text = kein Titel); fehlt es, lehnt der Server ab (`note_title_required`). Geändert oder entfernt wird der Titel mit `set_note_title` (Mensch und Agent, wie `set_heading`) oder im Editor im Fenster «Datei…». Ein Titel gleich der ersten Überschrift (ohne Gross-/Kleinschreibung und Leerraum) wird auf keinem dieser Wege gespeichert; die Antwort sagt es. Eine Zeile, höchstens 200 Zeichen. Der Titel hat keine eigene Vertraulichkeitsstufe: Er steht überall, wo die Notiz aufgeführt ist, auch für Leser, die nicht jeden Abschnitt sehen; die Werkzeugbeschreibungen warnen davor. Ohne Titel zeigt der Editor «ohne Titel» (im Kopf und in den Gruppenköpfen der Listen, dort mit dem Dateinamen). Offen: `import_note` übernimmt den Titel der Quelle unverändert, auch wenn er der ersten Überschrift gleicht; bestehende Dateien mit übernommenem Titel werden nicht bereinigt.
 - **Eine Bestätigung gilt immer genau einem Abschnitt.** Es gibt weder eine Datei- noch eine Bundle-Bestätigung — eine dateiweite Bestätigung wäre exakt die Sammelbestätigung, die aus gutem Grund ausgeschlossen ist.
 
 Weil nichts vererbt wird, gibt es keine Operation, die mit einem einzigen Wert still viele Abschnitte umstuft: Wer eine Stufe ändert, ändert sie an einem Abschnitt, und `grep` findet jeden Abschnitt einer Stufe ohne Auswertung von Vorgaben.
 
-**Achse 5 kennt Vorgaben, aber nur als Deckel.** Im Vokabular steht je `type`, wie viel Pflegezuständigkeit ein Abschnitt dieser Art höchstens erreichen darf; `taflux.defaults.curation_cap` kann denselben Deckel weiter senken, es gilt der strengere. Der Ist-Wert wird immer am einzelnen Abschnitt gesetzt: Eine dateiweite Freigabe an eine Automatik wäre eine Sammelentscheidung.
+**Achse 5 kennt Vorgaben, aber nur als Deckel.** Im Vokabular steht je `type`, wie viel Pflegezuständigkeit ein Abschnitt dieser Art höchstens erreichen darf; `x-taflux-state.defaults.curation_cap` kann denselben Deckel weiter senken, es gilt der strengere. Der Ist-Wert wird immer am einzelnen Abschnitt gesetzt: Eine dateiweite Freigabe an eine Automatik wäre eine Sammelentscheidung.
 
-**Aggregation nach oben.** Wo ein Konsument eine *ganze Datei* am Stück liest — OKF-Export, Fremdwerkzeug, Dateivorschau —, gilt sie als so vertraulich wie ihr vertraulichster Abschnitt; der Header führt diese Stufe als `taflux.classification`. Der Cloud-Index kennt diesen Fall nicht, weil er abschnittsweise gebaut wird; für alles, was Dateien ungeteilt ausliefert, ist das Maximum die verbindliche Regel.
+**Aggregation nach oben.** Wo ein Konsument eine *ganze Datei* am Stück liest — OKF-Export, Fremdwerkzeug, Dateivorschau —, gilt sie als so vertraulich wie ihr vertraulichster Abschnitt; der Header führt diese Stufe als `x-taflux-state.classification`. Der Cloud-Index kennt diesen Fall nicht, weil er abschnittsweise gebaut wird; für alles, was Dateien ungeteilt ausliefert, ist das Maximum die verbindliche Regel.
 
 #### Achse 0 — Vertraulichkeit (`classification`)
 
@@ -965,19 +965,19 @@ Dieser Schalter fällt fast gratis ab, sobald Achse 3 existiert — und ist das 
 
 ### Der Header konkret
 
-Profil `taflux-okf/1`, ein Ausschnitt aus dem Demo-Repository (`bundles/foundation/spesen.md`, gekürzt):
+Profil `taflux-okf/2`, ein Ausschnitt aus dem Demo-Repository (`bundles/foundation/spesen.md`, gekürzt):
 
 ```yaml
 ---
 type: policy
 title: Erstattung
 status: stable
-generated: { by: human:demo, at: 2026-06-01T09:00:19Z }
+generated: { by: human:demo, at: 2026-06-01T09:00:05Z }
 verified:
-  - { by: human:demo, at: 2026-06-01T09:00:09Z }
+  - { by: human:demo, at: 2026-06-01T09:00:15Z }
 stale_after: 2026-09-01T09:00:09Z
-taflux:
-  profile: taflux-okf/1
+x-taflux-state:
+  profile: taflux-okf/2
   classification: internal
   sections:
     - { id: sec-27f9fd, type: policy, validity: current, tier: binding, classification: internal, classification_confirmed_at: 2026-06-01T09:00:09Z, curation: human_only, review_interval: 3M, verified: [{ by: human:demo, at: 2026-06-01T09:00:09Z, hash: "sha256:7dcf…" }] }
@@ -986,7 +986,7 @@ taflux:
 ---
 ```
 
-**Dateiebene.** `type`, `title`, `description`, `tags` sind primär (`type` und `tags` aus dem Vokabular). `status`, `verified` und `stale_after` sind die [Faltung](#die-faltung-auf-die-datei). `generated` wird bei jedem Schreibvorgang gesetzt — `by` ist der Akteur des Vorgangs, `at` der Zeitpunkt — und nie aus `verified` abgeleitet. `sources` führt die Quelleinträge der Datei, auf die Abschnitte per `id` verweisen. Unter `taflux:` stehen das Profil, die abgeleitete Höchststufe `classification`, die Vorgaben `defaults` (`owner`, `review_interval`, `curation_cap`), beim Inbox-Eingang `proposed_location` und die Abschnittszeilen.
+**Dateiebene.** `type`, `title`, `description`, `tags` sind primär (`type` und `tags` aus dem Vokabular). `status`, `verified` und `stale_after` sind die [Faltung](#die-faltung-auf-die-datei). `generated` wird gesetzt, wenn ein Schreibvorgang den Inhalt ändert (Titel, Beschreibung, Text, Überschriften) — `by` ist der Akteur dieser Änderung, `at` ihr Zeitpunkt — und nie aus `verified` abgeleitet; `verified` nennt je Akteur den jüngsten gültigen Zeitpunkt ([ADR 0095](adr/0095-generated-only-on-a-change-of-content-file-verified-with-the-latest-time-per-actor.md)). `sources` führt die Quelleinträge der Datei, auf die Abschnitte per `id` verweisen. Unter `x-taflux-state:` stehen das Profil, die abgeleitete Höchststufe `classification`, die Vorgaben `defaults` (`owner`, `review_interval`, `curation_cap`), beim Inbox-Eingang `proposed_location` und die Abschnittszeilen.
 
 **Die Abschnittszeile**, eine je Überschrift mit ID, in der Reihenfolge der Überschriften und mit fester Schlüsselreihenfolge. Fehlende optionale Schlüssel werden weggelassen, nie leer geschrieben.
 
@@ -1046,7 +1046,7 @@ Bestätigen ist die häufige, nachgelagerte, **nicht-blockierende** Kuration. Si
 
 **Vertraulichkeit (Achse 0):** Höherstufung jederzeit; Herabstufung nur durch den Menschen, protokolliert.
 
-**Pflegezuständigkeit (Achse 5):** In Richtung `human_only` jederzeit, auch automatisch — restriktiv und damit unkritisch. In Richtung `human_on_doubt` oder `ai_curated` ausschliesslich durch einen Menschen, nur an einem Abschnitt, den schon einmal ein Mensch bestätigt hat, höchstens bis zum strengeren der Deckel aus `type` und `taflux.defaults.curation_cap`, und protokolliert. Auch als Vorschlag ist dieser Weg automatisch versperrt: Ein Vorschlag, der die eigene Zuständigkeit erweitert, ist der Anfang derselben Kette.
+**Pflegezuständigkeit (Achse 5):** In Richtung `human_only` jederzeit, auch automatisch — restriktiv und damit unkritisch. In Richtung `human_on_doubt` oder `ai_curated` ausschliesslich durch einen Menschen, nur an einem Abschnitt, den schon einmal ein Mensch bestätigt hat, höchstens bis zum strengeren der Deckel aus `type` und `x-taflux-state.defaults.curation_cap`, und protokolliert. Auch als Vorschlag ist dieser Weg automatisch versperrt: Ein Vorschlag, der die eigene Zuständigkeit erweitert, ist der Anfang derselben Kette.
 
 ### Verzeichnisstruktur
 
@@ -1432,7 +1432,7 @@ Damit ist eine Konvertierung Modellausgabe, die anschliessend als Quelle committ
 
 **Lizenzen sind Sache des Übernehmenden.** Wer ein fremdes Werk übernimmt — eine Norm, ein Herstellerhandbuch, ein Regelwerk —, verantwortet, ob er das darf. Das ist dieselbe Verantwortung wie beim Ablegen in einem Dokumentenmanagement, und das System übernimmt sie ausdrücklich nicht: keine Vorgabewert-Regel, keine Prüfung, keine Zusicherung. Was es tut, ist ein Hinweis am Übernahme-Übergang — *hochgeladene Dokumente werden mit KI verarbeitet und dauerhaft in einer Historie abgelegt; Lizenzbestimmungen beachten* — und derselbe Hinweis im rechtlichen Vorbehalt. Wer ein Werk nicht halten darf, hält stattdessen fest, was daraus für die Firma folgt; das ist ohnehin der bessere Inhalt einer kuratierten Basis.
 
-**Jeder importierte Abschnitt trägt einen Herkunftszeiger** auf das Quelldokument — einen `sources`-Eintrag der Datei mit Dokumentkennung des Quellsystems, Fassung und einem Hash über den extrahierten Text unter `taflux:` (`doc`, `version`, `hash`), nie den Dateipfad im Klartext, weil Pfadnamen in Projektarchiven regelmässig Personennamen enthalten. Der Zeiger ist die Voraussetzung für alles Weitere.
+**Jeder importierte Abschnitt trägt einen Herkunftszeiger** auf das Quelldokument — einen `sources`-Eintrag der Datei mit Dokumentkennung des Quellsystems, Fassung und einem Hash über den extrahierten Text unter `x-taflux-state:` (`doc`, `version`, `hash`), nie den Dateipfad im Klartext, weil Pfadnamen in Projektarchiven regelmässig Personennamen enthalten. Der Zeiger ist die Voraussetzung für alles Weitere.
 
 ### Recherche als Schreibvorgang
 
@@ -1555,7 +1555,7 @@ Mit der Kopplung reguliert sich der Zyklus selbst: Wird fleissig geprüft, läuf
 
 Die Obergrenze (ADR 0023) gilt **je Bundle**, weil jedes Bundle eigene Bestätigende hat; ein Team, das nicht prüft, hält nur seinen eigenen Umlauf an. Gezählt wird, was der Zyklus selbst geöffnet hat und noch niemand bestätigt hat. Den Lauf startet der Server des Editors einmal täglich; von Hand mit `run_review_cycle` (admin).
 
-**Das Prüfintervall gehört an den `type`, nicht an das System.** Ein Konfigurationswert oder ein Dienstleisterkontakt gehört quartalsweise angeschaut; Unternehmenswerte und arc42-Architekturentscheidungen stehen jahrelang richtig. Ein einziges globales Intervall erzeugt deshalb entweder unnötige Prüflast oder ist für das Volatile zu lang. Die Vorgabewerte stehen darum pro `type` im Vokabular (etwa: `service` und `guideline` drei Monate, `arc42-section` und `concept` zwölf, `value` und `vision` vierundzwanzig) und pro Datei (`taflux.defaults`) und pro Abschnitt überschreibbar.
+**Das Prüfintervall gehört an den `type`, nicht an das System.** Ein Konfigurationswert oder ein Dienstleisterkontakt gehört quartalsweise angeschaut; Unternehmenswerte und arc42-Architekturentscheidungen stehen jahrelang richtig. Ein einziges globales Intervall erzeugt deshalb entweder unnötige Prüflast oder ist für das Volatile zu lang. Die Vorgabewerte stehen darum pro `type` im Vokabular (etwa: `service` und `guideline` drei Monate, `arc42-section` und `concept` zwölf, `value` und `vision` vierundzwanzig) und pro Datei (`x-taflux-state.defaults`) und pro Abschnitt überschreibbar.
 
 **Mit dem [maschinelle Pflege](#maschinelle-pflege-erneuern-und-fortschreiben) trägt derselbe Eintrag zwei weitere Vorgaben:** den Autonomie-Deckel — wie viel Pflegezuständigkeit ein Abschnitt dieser Art höchstens erreichen darf, etwa `policy` keine, `guideline` begrenzt, `faq` und `concept` weitgehend — und den Grenzwert der Erneuerungskette. Beide sind Vorgaben wie das Intervall; der Deckel kann je Datei weiter gesenkt werden, es gilt der strengere. Weil `type` und `tag` die [Freigabe-Warteschlange](#der-fluss) durchlaufen, ist damit auch der Deckel menschlich freigegeben.
 
@@ -1833,7 +1833,7 @@ write_section / create_section / set_section_state / confirm_section über MCP
     1. OKF-Minimum: parsebares Frontmatter, nicht-leeres type
     2. keine *.meta.yaml im Baum
     3. Vokabular: type, tags, Kantentypen freigegeben?
-    4. Schema taflux-okf/1: genau eine Zeile je Überschrift mit ID, keine
+    4. Schema taflux-okf/2: genau eine Zeile je Überschrift mit ID, keine
        Zeile ohne Überschrift, IDs eindeutig, Pflichtfelder, superseded_by
        und retention passend, sources-Verweise auflösbar
     5. kanonische Form: Parsen und erneut Serialisieren ergibt den Header
@@ -2679,12 +2679,12 @@ Faustregel: Je mehr eine Aufgabe «Standard-Glue-Code» ist, desto stärker der 
 
 *Ziel: der vollständige Einzelplatz-Stand.*
 
-- Alle sechs Achsen im OKF-Header (Profil `taflux-okf/1`), eine Zeile je Abschnitt; Vertrauen abgeleitet aus `verified` je Abschnitt; `tier` mit Vorgabewerten je `type`; Vorgaben werden beim Anlegen übernommen, nicht vererbt; `review_interval` und `owner` im Schema (die Zyklus-Logik darauf folgt in Meilenstein 3).
+- Alle sechs Achsen im OKF-Header (Profil `taflux-okf/2`), eine Zeile je Abschnitt; Vertrauen abgeleitet aus `verified` je Abschnitt; `tier` mit Vorgabewerten je `type`; Vorgaben werden beim Anlegen übernommen, nicht vererbt; `review_interval` und `owner` im Schema (die Zyklus-Logik darauf folgt in Meilenstein 3).
 - **`taflux demo`:** erzeugt aus einer Fixture-Beschreibung über die regulären Schreibpfade ein vollständiges Demo-Repository; dieselbe Ausgabe ist das Golden-Fixture der CI.
 - MCP-Tools `set_section_state` (mit Übergangsvalidierung), `delete_section`, `create_section`, `split_section`.
 - Retrieval: lokaler Embedder (Ollama) + `sqlite-vec` + FTS5 + RRF; Gültigkeitsfilter; Strict-/Permissiv-Schalter, an die menschliche Sitzungseinstellung gebunden; gestaffelter Auslieferungsumfang (Titelzeilen ab etwa fünf Kandidaten, Volltext für die besten); Wertgewichtung nach `type` und `tier`.
 - **Belegte Antworten:** Herkunft im Rückgabeformat, Zitieranweisung im Agenten-Skill, Sprungmarke in den Editor.
-- **Commit-Gate mit CI-geprüfter OKF-Interoperabilität:** OKF-Validator plus Vokabular-Prüfung (mit Ausnahme der Pfade `_views/` und `schema/`), und ein CI-Lauf, der einen Beispiel-Bundle lintet, indiziert und abfragt und ihn durch einen unabhängigen OKF-Consumer prüft, geschrieben gegen den angepinnten Spezifikationstext ([`okf/okf-v0.2.md`](okf/okf-v0.2.md)). Dazu die Prüfung, dass die abgeleiteten Felder im Header der Faltung aus [Die OKF-Abbildung](#die-okf-abbildung) entsprechen — sie werden bei jedem Schreibvorgang im selben Commit neu gerechnet und dürfen nie davon abweichen. Bewusst früh, weil ein später entdeckter Konformitätsbruch jedes bereits geschriebene Bundle beträfe.
+- **Commit-Gate mit CI-geprüfter OKF-Interoperabilität:** OKF-Validator plus Vokabular-Prüfung (mit Ausnahme der Pfade `_views/` und `schema/`), und ein CI-Lauf, der einen Beispiel-Bundle lintet, indiziert und abfragt und ihn durch einen unabhängigen OKF-Consumer prüft, geschrieben gegen den angepinnten Spezifikationstext ([`okf/okf-v0.3.md`](okf/okf-v0.3.md)). Dazu die Prüfung, dass die abgeleiteten Felder im Header der Faltung aus [Die OKF-Abbildung](#die-okf-abbildung) entsprechen — sie werden bei jedem Schreibvorgang im selben Commit neu gerechnet und dürfen nie davon abweichen. Bewusst früh, weil ein später entdeckter Konformitätsbruch jedes bereits geschriebene Bundle beträfe.
 - **Konsultation sicherstellen:** Skill-Anweisung für beliebige Agenten, feste Konsultation in der Referenz-Integration, Hook-Rezepte als Dokumentation.
 - **Trennungsregel** für das Nebeneinander mit einem Bestandsarchiv im Agenten-Skill.
 - LLM-gemeldeter Veraltungsverdacht (kein Determinismus): Vorschlag, nie stilles Setzen.
@@ -3148,7 +3148,7 @@ Die Aufwände sind Planungsgrössen, keine Zusagen. Die realistische Bandbreite 
 - Löst eine Wiedereröffnung dieselbe Reindexierung aus wie eine manuelle Änderung, sodass der Abschnitt den Cloud-Index wirklich verlässt?
 - Werden `_views/` und `schema/` vom Domänen-Schema ausgenommen, tragen aber weiterhin valides OKF-Frontmatter — und meldet der OKF-CI-Lauf es, wenn nicht?
 
-**Das Profil `taflux-okf/1` testen:**
+**Das Profil `taflux-okf/2` testen:**
 
 - Ergibt jede Datei geparst und neu serialisiert byte-gleich sich selbst?
 - Lehnt das Gate ab: einen Abschnittseintrag über mehrere Zeilen, eine Überschrift ohne Zeile, eine Zeile ohne Überschrift, jede `*.meta.yaml`, `status: current` (falscher Wertebereich), ein abweichendes `verified` auf Dateiebene, einen von Hand ergänzten `human:`-Eintrag?
@@ -3159,7 +3159,7 @@ Die Aufwände sind Planungsgrössen, keine Zusagen. Die realistische Bandbreite 
 - Ist ein vom Zyklus wiedereröffneter Abschnitt unbestätigt trotz gültigem Hash, und wird nur wiedereröffnet, was die Obergrenze zulässt?
 - Bleibt nach einem Erneuern durch `process:taflux-renewal` die Stufe *human-reviewed*, und rückt `stale_after` vor?
 - Wird ein Agent über MCP abgewiesen, wenn er `verified`, `classification_confirmed_at`, eine niedrigere `classification` oder eine `curation` Richtung Autonomie setzen will?
-- Ist der Export im offenen Raum ohne Stillgelegtes byte-gleich mit dem Repository — und enthält ein Export in einen gefilterten Raum kein `secret`, weder im Text noch im Header noch in der Faltung, dafür `taflux.omitted`?
+- Ist der Export im offenen Raum ohne Stillgelegtes byte-gleich mit dem Repository — und enthält ein Export in einen gefilterten Raum kein `secret`, weder im Text noch im Header noch in der Faltung, dafür `x-taflux-state.omitted`?
 - Ergibt `taflux demo init` zweimal byte-gleiche Bäume, besteht jedes Demo-Bundle das Gate, und ist jede Demo-Datei für einen unabhängigen OKF-Consumer konform?
 - Entfernt das Löschen eines Abschnitts Text, Zeile und seine Einträge in `<name>.facts.yaml`?
 

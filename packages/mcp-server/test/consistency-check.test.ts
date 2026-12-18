@@ -110,7 +110,7 @@ beforeAll(async () => {
     "    - { id: sec-9d0001, validity: current, tier: binding, classification: internal, curation: human_only }";
   await writeFile(
     join(root, "grundlagen", "doppelt.md"),
-    `---\ntitle: Doppelt\ntaflux:\n  sections:\n${st}\n---\n\n## Erst {#sec-9d0001}\n\nA.\n\n## Kopie {#sec-9d0001}\n\nB.\n`,
+    `---\ntitle: Doppelt\nx-taflux-state:\n  sections:\n${st}\n---\n\n## Erst {#sec-9d0001}\n\nA.\n\n## Kopie {#sec-9d0001}\n\nB.\n`,
   );
   execFileSync("git", ["-C", root, "add", "-A"], { env });
   execFileSync(
@@ -246,10 +246,10 @@ describe("the consistency check", () => {
       );
     };
     const ziel = (extra: boolean) =>
-      `---\ntitle: Ziel\ntaflux:\n  sections:\n${st("sec-9e0001")}${extra ? `\n${st("sec-9e0002")}` : ""}\n---\n\n## Alt {#sec-9e0001}\n\nA.\n` +
+      `---\ntitle: Ziel\nx-taflux-state:\n  sections:\n${st("sec-9e0001")}${extra ? `\n${st("sec-9e0002")}` : ""}\n---\n\n## Alt {#sec-9e0001}\n\nA.\n` +
       (extra ? "\n## Neu {#sec-9e0002}\n\nB.\n" : "");
     const quelle = (edges: string) =>
-      `---\ntitle: Quelle\ntaflux:\n  sections:\n${st("sec-9e0003", edges)}\n---\n\n## Quelle {#sec-9e0003}\n\nC.\n`;
+      `---\ntitle: Quelle\nx-taflux-state:\n  sections:\n${st("sec-9e0003", edges)}\n---\n\n## Quelle {#sec-9e0003}\n\nC.\n`;
     await writeFile(join(root, "geschaeftsleitung", "ziel.md"), ziel(false));
     await writeFile(join(root, "grundlagen", "quelle.md"), quelle(""));
     commit("ziel und quelle");

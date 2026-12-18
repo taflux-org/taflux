@@ -26,7 +26,7 @@ import { loadVocabulary } from "../operations/write-path.js";
 import { inboxRoot, isInboxFile } from "../operations.js";
 
 /**
- * `taflux export` (also `taflux-export`): writes one bundle out as OKF v0.2.
+ * `taflux export` (also `taflux-export`): writes one bundle out as OKF v0.3.
  * FILTERING, not translating (entwurf §6): every file already is an OKF
  * concept; the export removes retired sections and what the target space
  * does not admit, recomputes the fold, and states the omission.
@@ -84,12 +84,12 @@ function parseArgs(argv: string[]): Args | null {
 
 function usage(): void {
   process.stderr.write(
-    `taflux export — write a bundle out as OKF v0.2 (filtered, not translated)\n\n` +
+    `taflux export — write a bundle out as OKF v0.3 (filtered, not translated)\n\n` +
       `  --bundle <path>    bundle to export ("" for the repo root)\n` +
       `  --space <name>     target trust space (required; see schema/trust-spaces.md)\n` +
       `  --out <dir>        destination directory (created; must not be inside the repo)\n` +
       `  --root <dir>       repository root (default: cwd)\n` +
-      `  --plain            drop the taflux: block and sources[].taflux\n`,
+      `  --plain            drop the x-taflux-state: block and sources[].x-taflux-source\n`,
   );
 }
 

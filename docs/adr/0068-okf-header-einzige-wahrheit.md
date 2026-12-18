@@ -10,6 +10,9 @@ Den Betreiber (`operator`) als Bestätiger in Punkt 16 ersetzt ADR 0014
 (Punkt 7): Es bestätigt die angemeldete Person.
 Die Inklusionen im Demo (Punkt 13) entfallen mit ADR 0017; das Bundle
 `inbox` ersetzt ADR 0013 (Eingang je Bundle).
+Den Namen des Schlüssels in Punkt 3 ersetzt ADR 0097 (`x-taflux-state`,
+Profil `taflux-okf/2`); in Punkt 15 den Zeitpunkt in Datei-`verified` und
+die Bedeutung von `generated` ADR 0095; die OKF-Fassung (v0.3) ADR 0096.
 
 ## Context
 

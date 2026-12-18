@@ -11,7 +11,7 @@ import { CLASSIFICATION_ORDER } from "./classification.js";
 import { assertEdgeJudgementAuthorship, assertEdgeJudgementForm } from "./confirmation.js";
 import { foldNote, isHumanActor, isProcessActor } from "./derive.js";
 import { isOwner, isReviewInterval } from "./file-defaults.js";
-import { canonicalHeaderMismatch, headerOf, noteStateOf, PROFILE, readHeader } from "./header.js";
+import { canonicalHeaderMismatch, headerOf, noteStateOf, PROFILE, readHeader, STATE_KEY } from "./header.js";
 import { findHeadingsInBody, isSectionId, listSections, serializeDocument } from "./markdown.js";
 import { WriteRuleError } from "./ports.js";
 import { EDGE_NOTE_MAX, isDerivedRelation, isEdgeNote, refOfEdge } from "./relations.js";
@@ -28,7 +28,7 @@ import { canonicalizeTerm, isKnownTerm, relationRoleClaims, termForRole } from "
  *  1. OKF minimum: parsable header, non-empty `type`;
  *  2. no `*.meta.yaml` anywhere in the tree (the sidecar is gone, E1);
  *  3. vocabulary: file type, tags, section types, edge types;
- *  4. schema `taflux-okf/1`: one line per heading with an id and no line
+ *  4. schema `taflux-okf/2`: one line per heading with an id and no line
  *     without a heading, unique ids, required fields and their values,
  *     dependencies (`superseded_by`, `retention`), `sources` references;
  *  5. canonical form: parse + serialise gives the header byte for byte;
@@ -61,9 +61,15 @@ export function isReservedOkfPath(rel: string): boolean {
   return INDEX_RE.test(rel) || LOG_RE.test(rel);
 }
 
+/** The keys OKF v0.3 §8.1 defines for a bundle-root `index.md`. */
+const BUNDLE_ROOT_INDEX_KEYS: readonly string[] = ["okf_version", "title", "description", "license"];
+
 /**
- * OKF §6/§9.3: an `index.md` has no frontmatter, except a bundle-root index,
- * which may declare `okf_version` and nothing else (§11).
+ * OKF v0.3 §8, §8.1: an `index.md` has no frontmatter, except a bundle-root
+ * index, which may describe the bundle with `okf_version`, `title`,
+ * `description`, `license` and extension keys (`x-…`), and nothing else.
+ * Any other key there would be read by no OKF reader as anything, and a
+ * `type:` would make the index look like a concept (ADR 0096).
  *
  * Conformance is checked per bundle, and a bundle does not claim the bundles
  * nested inside it: a nested bundle's root index would otherwise count as a
@@ -86,12 +92,12 @@ export function assertOkfIndexConformance(file: string, doc: ParsedDocument, bun
       { reason: "index_frontmatter", params: { file, dir: here } },
     );
   }
-  // Only the `okf_version` key is allowed (§8, §11.3).
-  const extra = keys.filter((k) => k !== "okf_version");
+  const extra = keys.filter((k) => !BUNDLE_ROOT_INDEX_KEYS.includes(k) && !k.startsWith("x-"));
   if (extra.length > 0) {
     const extraKeys = extra.map((k) => `\`${k}\``).join(", ");
     throw new WriteRuleError(
-      `OKF §8: a bundle-root index.md may carry \`okf_version\` and nothing else; ` +
+      `OKF §8.1: a bundle-root index.md may carry \`okf_version\`, \`title\`, ` +
+        `\`description\`, \`license\` and \`x-…\` keys, and nothing else; ` +
         `"${file}" also carries ${extraKeys}. ` +
         `Anything taflux wants to record about the bundle belongs in ` +
         `${MANIFEST_FILENAME}, which is taflux's own file and not OKF's business.`,
@@ -137,7 +143,7 @@ export function assertOkfMinimum(file: string, doc: ParsedDocument): void {
 }
 
 /**
- * Stage 4, schema `taflux-okf/1` (§2.3, §5 step 4).
+ * Stage 4, schema `taflux-okf/2` (§2.3, §5 step 4).
  *
  * Reject the line, not repair it: the gate is the last point before the text
  * becomes history, and a repair here would be a write nobody asked for.
@@ -150,16 +156,16 @@ export function assertProfileSchema(file: string, doc: ParsedDocument, note: Not
       params: { file, detail: msg },
     });
   };
-  if (!header.taflux) fail("the header has no `taflux:` block");
+  if (!header.taflux) fail(`the header has no \`${STATE_KEY}:\` block`);
   // biome-ignore lint/style/noNonNullAssertion: fail() throws (its type is never) when the header has no taflux block, just above.
   if (header.taflux!.omitted !== undefined) {
-    fail("taflux.omitted is written by the export only, never in the repository");
+    fail(`${STATE_KEY}.omitted is written by the export only, never in the repository`);
   }
   // biome-ignore lint/style/noNonNullAssertion: fail() throws (its type is never) when the header has no taflux block, just above.
   if (header.taflux!.profile !== PROFILE) {
     fail(
       // biome-ignore lint/style/noNonNullAssertion: fail() throws (its type is never) when the header has no taflux block, just above.
-      `taflux.profile must be "${PROFILE}" (got "${String(header.taflux!.profile)}")`,
+      `${STATE_KEY}.profile must be "${PROFILE}" (got "${String(header.taflux!.profile)}")`,
     );
   }
   // The same rules as the write path (file-defaults.ts), so a hand edit
@@ -168,13 +174,13 @@ export function assertProfileSchema(file: string, doc: ParsedDocument, note: Not
   const defaults = header.taflux!.defaults;
   if (defaults !== undefined) {
     if (defaults.owner !== undefined && !isOwner(String(defaults.owner))) {
-      fail("taflux.defaults.owner must be a short name on one line");
+      fail(`${STATE_KEY}.defaults.owner must be a short name on one line`);
     }
     if (defaults.review_interval !== undefined && !isReviewInterval(String(defaults.review_interval))) {
-      fail(`taflux.defaults.review_interval "${String(defaults.review_interval)}" is not 14D, 2W, 3M or 1Y`);
+      fail(`${STATE_KEY}.defaults.review_interval "${String(defaults.review_interval)}" is not 14D, 2W, 3M or 1Y`);
     }
     if (defaults.curation_cap !== undefined && !CURATION.includes(defaults.curation_cap)) {
-      fail(`taflux.defaults.curation_cap "${String(defaults.curation_cap)}" is unknown`);
+      fail(`${STATE_KEY}.defaults.curation_cap "${String(defaults.curation_cap)}" is unknown`);
     }
   }
 
@@ -187,12 +193,12 @@ export function assertProfileSchema(file: string, doc: ParsedDocument, note: Not
     seen.add(s.id);
   }
   for (const id of headingIds) {
-    if (!seen.has(id)) fail(`heading {#${id}} has no line in taflux.sections`);
+    if (!seen.has(id)) fail(`heading {#${id}} has no line in ${STATE_KEY}.sections`);
   }
   const headingSet = new Set(headingIds);
   for (const s of note.sections) {
     if (!headingSet.has(s.id)) {
-      fail(`taflux.sections has a line for "${s.id}" but no heading carries that id`);
+      fail(`${STATE_KEY}.sections has a line for "${s.id}" but no heading carries that id`);
     }
   }
   const sourceIds = new Set((note.sources ?? []).map((x) => x.id));
@@ -550,7 +556,7 @@ export function assertDerivedMatch(file: string, doc: ParsedDocument, note: Note
   }
   if ((h.stale_after ?? null) !== (fold.stale_after ?? null)) diffs.push("stale_after");
   if (h.taflux?.classification !== fold.classification) {
-    diffs.push(`taflux.classification (${String(h.taflux?.classification)} ≠ ${fold.classification})`);
+    diffs.push(`${STATE_KEY}.classification (${String(h.taflux?.classification)} ≠ ${fold.classification})`);
   }
   if (diffs.length > 0) {
     throw new WriteRuleError(
@@ -752,7 +758,7 @@ export function runCommitGate(file: string, doc: ParsedDocument, vocab: Vocabula
   if (unknown.length > 0) {
     throw new WriteRuleError(
       `${file}: unknown header key(s) ${unknown.join(", ")}. Everything taflux ` +
-        `records goes under \`taflux:\` (E3).`,
+        `records goes under \`${STATE_KEY}:\` (ADR 0097).`,
       { reason: "header_unknown_key", params: { keys: unknown.join(", ") } },
     );
   }

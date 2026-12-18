@@ -324,7 +324,11 @@ export async function fileNoteOp(
   const filed: NoteState = { ...previous };
   delete filed.proposed_location;
   const vocab = await loadVocabulary(fs);
-  const moved = await composeExtraNote(fs, vocab, destination, parsed, filed, previous, bundles, { actor });
+  // Compared with the text in the inbox: filing is no change of content.
+  const moved = await composeExtraNote(fs, vocab, destination, parsed, filed, previous, bundles, {
+    actor,
+    contentBefore: md,
+  });
 
   if (!fs.deleteFile) {
     throw new WriteRuleError(`this filesystem cannot delete, so a note cannot be moved out of the inbox`, {

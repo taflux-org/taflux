@@ -50,12 +50,7 @@ import { parse as parseYaml } from "yaml";
 import { lastChangeActor } from "../attribution.js";
 import { loadBundleMap } from "../bundle-registry.js";
 import { confirmingPerson } from "../operations/section-state.js";
-import {
-  generatedActorFor,
-  loadVocabulary,
-  regenerateDerivedFiles,
-  stampLastChange,
-} from "../operations/write-path.js";
+import { generatedOfWrite, loadVocabulary, regenerateDerivedFiles, stampLastChange } from "../operations/write-path.js";
 import { DemoContentError } from "./content.js";
 
 /** One article as `fachwissen-holen.mjs` wrote it. */
@@ -194,10 +189,9 @@ async function composeChecked(
   note: NoteState,
   meta: { previous: NoteState | null; confirming?: boolean },
 ): Promise<{ doc: ParsedDocument; markdown: string }> {
-  const generated = {
-    by: await generatedActorFor(fs, { actor: "human" }),
-    at: nowIso(),
-  };
+  // As finalizeWrite (ADR 0095): kept when the text on disk is the same,
+  // so the confirmation in step 3 does not move it past itself.
+  const generated = await generatedOfWrite(fs, file, doc, { actor: "human" });
   const stamped = await stampLastChange(fs, file, doc, note);
   const finalDoc = withHeader(doc, composeHeader(doc, stamped, vocab, generated));
   const person = lastChangeActor();

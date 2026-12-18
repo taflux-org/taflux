@@ -35,6 +35,8 @@ export interface ImportResult {
   review_flag?: ReviewFlag;
   /** Source tags that are not curated; not written, shown for a decision. */
   dropped_tags?: string[];
+  /** Keys of the source's header not taken over (ADR 0096, point 8). */
+  dropped_fields?: string[];
   /** True when loose text before the first heading was given a note. */
   wrapped_preamble?: boolean;
   /** Set when the requested path was taken and a free one was chosen. */
@@ -191,6 +193,7 @@ export async function importNoteOp(
     };
   }
   if (plan.droppedTags.length) result.dropped_tags = plan.droppedTags;
+  if (plan.droppedFields.length) result.dropped_fields = plan.droppedFields;
   if (plan.wrappedPreamble) result.wrapped_preamble = true;
   // Against the placed path, not the requested one: an import into a
   // bundle always lands in its inbox, and that alone is no clash.

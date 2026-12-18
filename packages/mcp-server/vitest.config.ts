@@ -21,6 +21,19 @@ export default defineConfig({
     env: {
       // Tests run offline: use the deterministic hashing embedder, never Ollama.
       TAFLUX_EMBEDDER: "hashing",
+      // git's housekeeping after a commit (`gc --auto`, `maintenance run
+      // --auto`, ADR 0062) runs in the background, not awaited, and may still
+      // write into .git/objects while a test deletes its repository:
+      // «ENOTEMPTY» in the cleanup, at random. Off for every git the tests
+      // and the servers they build start (git reads GIT_CONFIG_* from the
+      // environment), instead of in each test file that creates a
+      // repository. git-maintenance.test.ts runs the housekeeping
+      // explicitly and is not affected.
+      GIT_CONFIG_COUNT: "2",
+      GIT_CONFIG_KEY_0: "gc.auto",
+      GIT_CONFIG_VALUE_0: "0",
+      GIT_CONFIG_KEY_1: "maintenance.auto",
+      GIT_CONFIG_VALUE_1: "false",
     },
   },
 });

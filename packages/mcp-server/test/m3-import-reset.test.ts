@@ -270,10 +270,10 @@ describe("M3 — import: text arrives, nobody has read it yet", () => {
 
     // The pointer is a `sources` entry of the note (OKF §5.1), with the
     // document, its revision and a hash over the extracted text under
-    // `taflux`; every imported section names it.
+    // `x-taflux-source` (ADR 0097); every imported section names it.
     const md = await bundle.read("inbox/onboarding.md");
     expect(md).toMatch(
-      /- \{ id: src-[0-9a-f]{6}, resource: imported document dms-4711 \(v3\), taflux: \{ doc: dms-4711, version: v3, hash: "sha256:[0-9a-f]{64}" \} \}/,
+      /- \{ id: src-[0-9a-f]{6}, resource: imported document dms-4711 \(v3\), x-taflux-source: \{ doc: dms-4711, version: v3, hash: "sha256:[0-9a-f]{64}" \} \}/,
     );
     expect(md).toMatch(/origin: import, sources: \[src-[0-9a-f]{6}\]/);
 

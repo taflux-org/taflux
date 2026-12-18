@@ -17,7 +17,7 @@ Browser, ohne git zu kennen.
   Cloud-Agent bekommt nur, was sein Trust Space (Vertrauensraum) zulässt;
   der Rest kommt nie in seinen Index.
 - **Ein offenes Format.** Jede Datei ist ein gültiges Konzept im Open
-  Knowledge Format (OKF) v0.2. Ein Export entfernt, was der Empfänger nicht
+  Knowledge Format (OKF) v0.3. Ein Export entfernt, was der Empfänger nicht
   sehen darf; er übersetzt nichts.
 
 ---

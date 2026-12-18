@@ -19,8 +19,8 @@ import { pgIndex } from "./pg-index.js";
 const NOTE = `---
 title: Auth
 type: guideline
-taflux:
-  profile: taflux-okf/1
+x-taflux-state:
+  profile: taflux-okf/2
   classification: internal
   sections:
     - { id: sec-a01f22, type: guideline, validity: current, tier: recommended, classification: internal, curation: human_only, edges: [{ type: see_also, to: "bnd_a1b2c3:sec-999999", state: proposed }] }
@@ -39,8 +39,8 @@ More text.
 const OPS = `---
 title: Ops
 type: guideline
-taflux:
-  profile: taflux-okf/1
+x-taflux-state:
+  profile: taflux-okf/2
   classification: internal
   sections:
     - { id: sec-999999, validity: current, tier: recommended, classification: internal, curation: human_only, edges: [{ type: see_also, to: "bnd_a1b2c3:sec-a01f22", state: proposed, note: Der Betrieb braucht die Zeitlimits. }] }

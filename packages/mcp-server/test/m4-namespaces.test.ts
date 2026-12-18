@@ -58,7 +58,7 @@ describe("M4 — bundlePaths: a folder becomes one by carrying a manifest", () =
     // The generated index declares the OKF version — which is what makes
     // the bundle a bundle in its own right.
     const index = await bundle.read(`${BUNDLE_ROOT}/index.md`);
-    expect(index).toContain('okf_version: "0.2"');
+    expect(index).toContain('okf_version: "0.3"');
     expect(index).toContain("never edited by hand");
 
     // And nothing else. OKF §8 scopes its exception to that one key, so a
@@ -170,7 +170,7 @@ describe("M4 — bundlePaths: a folder becomes one by carrying a manifest", () =
     expect(paths).toEqual(["bundles/retail", "bundles/wholesale"]);
     // Each is a bundle root in its own right and declares its own version.
     for (const p of paths) {
-      expect(await bundle.read(`${p}/index.md`)).toContain('okf_version: "0.2"');
+      expect(await bundle.read(`${p}/index.md`)).toContain('okf_version: "0.3"');
     }
     await close();
   });
