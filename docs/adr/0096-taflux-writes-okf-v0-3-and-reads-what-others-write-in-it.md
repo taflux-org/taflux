@@ -8,6 +8,9 @@ for footnotes exists. Design:
 and D, decisions E5 and E6). Supersedes in ADR 0068 the sentence «Jede
 `.md` ist jederzeit ein vollständiges OKF-v0.2-Konzept» (Consequences):
 the version is v0.3.
+How taflux reads a link without `/` in a section text (Out of Scope,
+last point; Consequences, first point) is decided by
+[ADR 0098](0098-links-follow-okf-v0-3-taflux-uri-unique-section-ids-export-for-in-house-use.md): from the file's directory, as OKF v0.3 says.
 
 ## Context
 
@@ -76,7 +79,7 @@ What an import must not do stays as it is: nothing imported is reviewed
 7. **The import keeps `description` and `resource`.** It does not take
    over the foreign `sources`: their footnotes `[^id]` stand in the text,
    which taflux cannot yet tie to a section
-   ([`further_dev/fussnoten-je-abschnitt.md`](../further_dev/fussnoten-je-abschnitt.md)).
+   ([`entwurf/fussnoten-je-abschnitt.md`](../entwurf/fussnoten-je-abschnitt.md)).
 8. **The import never takes over trust or lifecycle:** `generated`,
    `verified`, `status`, `stale_after`, `superseded_by`. It names what it
    dropped (these, `sources`, `usage_window`) and every unknown key in its
@@ -100,7 +103,7 @@ instead.
 
 **Take over the foreign `sources` and tie each section to the sources of
 its footnotes.** Put back by the user: footnotes in taflux need a concept
-of their own, per section (`further_dev/fussnoten-je-abschnitt.md`).
+of their own, per section (`entwurf/fussnoten-je-abschnitt.md`).
 
 **Quote instants too.** Rejected (point 5).
 

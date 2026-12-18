@@ -244,7 +244,7 @@ liest. Heute wäre dieser Test rot; das ist der Stolperdraht für Paket A.
   - behält `description` und `resource` (Paket D);
   - übernimmt **keine** fremden `sources` und ordnet keine Fussnoten zu
     (E5, entschieden: erst ein Konzept, siehe
-    [`fussnoten-je-abschnitt.md`](../further_dev/fussnoten-je-abschnitt.md));
+    [`fussnoten-je-abschnitt.md`](fussnoten-je-abschnitt.md));
   - übernimmt **nie** `verified`, `generated`, `status`, `stale_after` und
     `superseded_by`. Was davon in der Quelle stand, nennt die Antwort unter
     `dropped_fields`, zusammen mit unbekannten Schlüsseln. Grund: siehe
@@ -289,7 +289,7 @@ Werkzeug (es gibt noch keine Daten; Demo und Testdaten werden neu
 erzeugt), E6 ja. **E3:** umbenennen in `x-taflux-state` (Block) und
 `x-taflux-source` (in einem Eintrag von `sources`), Profil `taflux-okf/2`
 (ADR 0097); die Empfehlung «behalten» unten ist überholt. **E5:** Fussnoten erst nach einem eigenen Konzept
-([`fussnoten-je-abschnitt.md`](../further_dev/fussnoten-je-abschnitt.md));
+([`fussnoten-je-abschnitt.md`](fussnoten-je-abschnitt.md));
 bis dahin übernimmt der Import keine fremden `sources`. **E7:** Verweise
 über Bundle-Grenzen werden echte URIs im Schema `taflux:`; Form, Lesen von
 Pfaden ohne `/` und Umsetzung in einem eigenen Chat mit Entwurf. Die

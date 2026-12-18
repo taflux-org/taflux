@@ -23,8 +23,10 @@ needing git.
   A cloud agent gets only what its trust space admits; the rest never
   enters its index.
 - **An open format.** Every file is a valid Open Knowledge Format (OKF)
-  v0.3 concept. An export filters what the receiver may not see; it does
-  not translate.
+  v0.3 concept. An export comes only from the unrestricted trust space,
+  the one that admits every classification up to `secret`. It leaves out
+  what is retired and changes nothing else, except, on request, links to
+  sections it leaves out.
 
 ---
 

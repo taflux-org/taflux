@@ -597,7 +597,7 @@ describe("import: text arrives, and nothing is invented to let it in", () => {
       expect(plan.markdown).not.toMatch(new RegExp(`^${key}:`, "m"));
     }
     expect(plan.droppedFields).toEqual(["generated", "sources", "stale_after", "status", "verified", "x-acme-owner"]);
-    // The footnote stays as text in the section (docs/further_dev/fussnoten-je-abschnitt.md).
+    // The footnote stays as text in the section (docs/entwurf/fussnoten-je-abschnitt.md).
     expect(plan.markdown).toContain("[^s1]: Example");
   });
 
