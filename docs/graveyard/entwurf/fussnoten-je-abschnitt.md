@@ -1,16 +1,17 @@
 # Fussnoten und Belege je Abschnitt
 
 Entschieden am 2026-12-18: Variante C (Abschnitt «Entscheid» unten),
-noch nicht gebaut. Entstanden beim Umstieg auf OKF v0.3
-([`okf-v0.3.md`](okf-v0.3.md), Entscheid E5). Bis zum
-Bau übernimmt `import_note` keine fremden `sources` und keine Zuordnung von
-Fussnoten; der Text einer Fussnote bleibt als Text im Abschnitt stehen.
+ergänzt am 2026-12-19 (Abschnitt «Ergänzungen vor dem Bau»), gebaut am
+2026-12-19; Entscheid in [ADR 0100](../../adr/0100-a-footnote-cites-a-source-entry-and-taflux-writes-its-definition-in-the-section.md).
+Entstanden beim Umstieg auf OKF v0.3 ([`okf-v0.3.md`](../../entwurf/okf-v0.3.md),
+Entscheid E5). Die Abschnitte «Was taflux heute kann» und «Offene Fragen»
+beschreiben den Stand vor dem Bau.
 
 ## Worum es geht
 
 OKF v0.3 belegt eine einzelne Aussage mit einer Markdown-Fussnote, deren
 Kennung die `id` eines Eintrags in `sources` ist
-([`okf/okf-v0.3.md`](../okf/okf-v0.3.md), §4.2 und §5.1):
+([`okf/okf-v0.3.md`](../../okf/okf-v0.3.md), §4.2 und §5.1):
 
 ```markdown
 Die Tabelle wird täglich geteilt.[^ga4-schema]
@@ -184,6 +185,8 @@ fällt weg.
 braucht dafür einen eigenen ADR. Ein Markdown-Programm ohne taflux zeigt
 `[^id]` ohne Definition als gewöhnlichen Text.
 
+<a id="tfx-6f17b4e"></a>
+
 ## Entscheid (2026-12-18)
 
 Variante C, mit diesen Regeln:
@@ -252,6 +255,95 @@ Variante C, mit diesen Regeln:
 8. **Export:** vertagt auf einen späteren Auftrag
    (`docs/uebergabe/todo.md`, Abschnitt C1).
 
+<a id="tfx-86b6f58"></a>
+
+## Ergänzungen vor dem Bau (2026-12-19)
+
+Vom Nutzer entschieden, bevor der Bau begann. Sie ergänzen den Entscheid
+oben; ADR 0100 hält beides fest.
+
+1. **Nur `http:` und `https:` werden zum Link** (zu Punkt 1). Eine
+   `resource` in einer anderen Form, auch `taflux://…`, steht als Text in
+   der Definition. Grund: Ein Link in einer Definition würde sonst vom
+   Eindeutig-Machen der Links (`normalizeLinks`, ADR 0098) erfasst und
+   könnte umgeschrieben werden; die Definition wiche dann von ihrer
+   kanonischen Form ab, und das Gate lehnte den Abschnitt ab.
+2. **Titel gleich `resource`:** Die Definition enthält den Text nur
+   einmal. Beispiel: Der Import legt für `[^1]: Müller 2019, S. 12` einen
+   Eintrag mit diesem Text als `title` und als `resource` an (Punkt 5);
+   die Definition lautet `[^1]: Müller 2019, S. 12`, nicht zweimal.
+3. **Kein Altbestand:** Es gibt nur generierte Demos, keine Daten mit
+   Fussnoten aus der Zeit vor dem Bau. Das Gate prüft darum jeden
+   Abschnitt jeder Datei streng, ohne Übergang und ohne Umstellungsbefehl.
+   Die Demos werden nach dem Bau neu erzeugt.
+4. **Definition ohne Verweis:** Steht in einem Abschnitt eine Definition,
+   zu der im selben Abschnitt kein Verweis gehört, nimmt der Schreibweg
+   sie heraus und meldet das; das Gate lehnt sie ab. Die Kennung bleibt
+   als Herkunft in der Zeile `sources` (Punkt 7).
+5. **Eine Quelle ändern (Punkt 3) mit dem Werkzeug `set_source`.**
+   Eingaben: Datei, Kennung der Quelle, neuer Titel und/oder neue
+   `resource`, und der Fingerabdruck der Notiz aus `read_note` (`base`).
+   Hat jemand die Notiz seit dem Lesen geändert, schreibt taflux nichts.
+   Ein Agent darf es aufrufen. Beispiel: Die Adresse eines PDFs der
+   Brandschutzbehörde ist tot; der Agent setzt die neue Adresse. Im selben
+   Commit bekommt der Abschnitt mit der Fussnote die neue Definition und
+   verliert damit seine Bestätigung; ein Abschnitt, der die Quelle nur als
+   Herkunft nennt, wird mit `reopened: { reason: source }` wieder
+   eröffnet. Ein Feld in `write_section` wurde verworfen: Ein Aufruf, der
+   dem Namen nach einen Abschnitt schreibt, änderte sonst auch andere.
+6. **Neue Quellen in `write_section` und `create_section`** (zu Punkt 4):
+   Beide nehmen `sources: [{ id, title?, resource }]` an. So kann ein
+   Agent einen Satz mit `[^neu]` belegen und im selben Aufruf sagen, was
+   die Quelle `neu` ist. Fehlt die Angabe, lehnt taflux ab und nennt die
+   Kennung, für die Titel und `resource` fehlen.
+7. **Entfernen nur im Editor** (zu Punkt 7): ein Werkzeug
+   `remove_source`, das der Server nur Menschen anbietet (`human_only`, wie
+   `confirm_section`); einem KI-Client listet er es nicht auf. (Beim Bau
+   geändert: vorgesehen war `visibility: "app"`. Werkzeuge mit dieser
+   Sichtbarkeit sind nach einer bestehenden Regel reine Ansichten, die
+   nichts schreiben; `human_only` hat für einen Agenten dieselbe Wirkung.) Grund (Nutzer): Ein Agent könnte es falsch verwenden, es wird
+   selten gebraucht, und was entfernt ist, sieht danach niemand mehr.
+   Zwei Formen:
+   - mit Abschnitt: Die Kennung fällt aus der Zeile `sources` dieses
+     Abschnitts. Abgelehnt, solange sein Text eine Fussnote auf sie hat.
+     Der Eintrag im Header bleibt, damit die Quelle zur Auswahl bleibt.
+     Die Bestätigung bleibt, weil sich der Text nicht ändert.
+   - ohne Abschnitt: Der Eintrag im Header fällt weg. Abgelehnt, solange
+     ein Abschnitt ihn nennt. Ist es eine Quelle eines importierten
+     Dokuments (Punkt 8), warnt der Editor vor dem Entfernen.
+8. **Fremde Quellen ohne Fussnote beim Import** (zu Punkt 5): Der Import
+   übernimmt alle Einträge in `sources` der fremden Datei mit ihren
+   OKF-Feldern (`id`, `resource`, `title`, `author`, `usage_count`,
+   `last_modified`). Jeder bekommt im taflux-Teil des Eintrags
+   (`x-taflux-source`, ADR 0097) das neue Feld `imported_with`: die
+   Kennung des Eintrags, den der Import für das Dokument selbst anlegt.
+   Es heisst «kam mit diesem importierten Dokument». Einträge mit Fussnote
+   stehen zusätzlich in der Zeile `sources` der Abschnitte, die sie
+   verwenden. Einträge ohne Fussnote stehen nur im Header; der Editor
+   zeigt sie als «Quellen des importierten Dokuments» und bietet sie beim
+   Einfügen eines Belegs an. Bisher verwarf der Import alle fremden
+   `sources` (ADR 0096, Punkt 8).
+9. **Export (zu Punkt 8):** Eine Quelle, die kein Abschnitt nennt, geht
+   nur mit, wenn die ganze Notiz exportiert wird. Fehlt ein Abschnitt in
+   der Kopie, bleibt sie weg: Sie hat keine eigene Vertraulichkeit, und
+   ihr Titel könnte mehr verraten als die weggelassenen Abschnitte. Der
+   übrige Befund zum Export (`docs/uebergabe/todo.md`, C1) bleibt offen.
+10. **`set_source` durch einen Agenten und `curation: human_only`:** Ein
+    Agent darf den Text eines Abschnitts mit `curation: human_only` nicht
+    ändern, auch nicht dessen Definition. Zitiert ein solcher Abschnitt die
+    Quelle mit einer Fussnote, lehnt taflux den Aufruf eines Agenten ab und
+    nennt die Abschnitte. Abschnitte, die die Quelle nur als Herkunft
+    nennen, sperren nicht: Ihr Text ändert sich nicht. Weil taflux jeden
+    neuen und importierten Abschnitt mit `human_only` anlegt, ändert in der
+    Praxis meist ein Mensch eine Quelle.
+11. **Blindes Schreiben** (Schreibzugriff ohne Lesezugriff, Abschnitt in
+    Quarantäne): Ein solcher Aufruf zitiert nur Quellen, die er selbst
+    mitgibt; einen Verweis auf eine andere Kennung lehnt taflux ab, gleich
+    ob die Datei sie hat oder nicht. Ist die Kennung einer mitgegebenen
+    Quelle in der Datei schon vergeben, bekommt sie still eine freie
+    Kennung (`x-2`, `x-3`, …), und der Verweis wird angepasst. Grund: Eine
+    Meldung «Quelle x gibt es schon» verriete etwas über die Datei.
+
 ## Editor (am 2026-12-18 im Code nachgesehen)
 
 Ein Mensch gibt nie eine Definition ein, sondern eine Quelle. Im
@@ -290,6 +382,12 @@ Bearbeiten-Modus erscheint die Definition nicht.
 - **Liste der Belege unter dem Abschnitt:** zeigt die Quellen aus der
   Zeile `sources` des Abschnitts, mit und ohne Fussnote. Dort entfernt man
   eine Quelle ausdrücklich (Entscheid, Punkt 7).
+- **Cursor am Verweis** (beim Bau ergänzt, Nutzer 2026-12-19, nach einem
+  Throwaway Test in Chromium): Ein Klick auf einen Verweis markiert ihn;
+  ein Klick rechts neben ihn in dieselbe Zeile setzt den Cursor dahinter.
+  Tippt man, während ein Verweis markiert ist, kommt der Text hinter ihn,
+  der Verweis bleibt (Variante A); sonst ersetzte der erste Buchstabe den
+  Beleg. Löschen geht mit Rück- und Entf-Taste.
 - **Leseansicht:** bleibt wie heute (`Prose.tsx`, Zeilen 108 bis 114 und
   231).
 

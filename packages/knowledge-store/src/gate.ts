@@ -11,6 +11,7 @@ import { CLASSIFICATION_ORDER } from "./classification.js";
 import { assertEdgeJudgementAuthorship, assertEdgeJudgementForm } from "./confirmation.js";
 import { foldNote, isHumanActor, isProcessActor } from "./derive.js";
 import { isOwner, isReviewInterval } from "./file-defaults.js";
+import { footnoteFindings } from "./footnotes.js";
 import { canonicalHeaderMismatch, headerOf, noteStateOf, PROFILE, readHeader, STATE_KEY } from "./header.js";
 import { findHeadingsInBody, isSectionId, listSections, serializeDocument } from "./markdown.js";
 import { WriteRuleError } from "./ports.js";
@@ -31,6 +32,7 @@ import { canonicalizeTerm, isKnownTerm, relationRoleClaims, termForRole } from "
  *  4. schema `taflux-okf/2`: one line per heading with an id and no line
  *     without a heading, unique ids, required fields and their values,
  *     dependencies (`superseded_by`, `retention`), `sources` references;
+ *     footnotes per section (ADR 0100);
  *  5. canonical form: parse + serialise gives the header byte for byte;
  *  6. derivations: the derived fields equal a recomputation;
  *  7. authorship: new `human:` entries only in a confirmation, new
@@ -317,6 +319,32 @@ export function assertSectionStructure(file: string, doc: ParsedDocument): void 
           params: { section: section.id, file, level: headings[0]!.level, title: headings[0]!.title },
         },
       );
+    }
+  }
+}
+
+/**
+ * Stage 4c, footnotes (ADR 0100, point 4): in every section, each reference
+ * `[^id]` has exactly one definition in the same section, the one taflux
+ * writes from the `sources` entry `id`, and `id` stands in the section's
+ * `sources` line; no definition stands without a reference. Otherwise a
+ * reader of one section (a hit, the cloud index, an export) would see a
+ * reference without a target, or a changed entry would change the evidence
+ * of a section without taking its confirmation away.
+ *
+ * Fail-closed: refuses the file; it does not repair it.
+ */
+export function assertSectionFootnotes(file: string, doc: ParsedDocument, note: NoteState): void {
+  const sources = note.sources ?? [];
+  const lines = new Map(note.sections.map((s) => [s.id, s.sources] as const));
+  for (const section of listSections(doc)) {
+    if (!section.id) continue;
+    const finding = footnoteFindings(section.body, lines.get(section.id), sources)[0];
+    if (finding) {
+      throw new WriteRuleError(`footnotes: ${file}#${section.id}: ${finding.detail}`, {
+        reason: "footnote_rule",
+        params: { file, section: section.id, label: finding.label, detail: finding.detail },
+      });
     }
   }
 }
@@ -772,6 +800,7 @@ export function runCommitGate(file: string, doc: ParsedDocument, vocab: Vocabula
   // 4
   assertProfileSchema(file, doc, note);
   assertSectionStructure(file, doc);
+  assertSectionFootnotes(file, doc, note);
   // 5
   assertCanonicalHeader(file, doc);
   // 6

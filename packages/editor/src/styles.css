@@ -4707,3 +4707,46 @@ button.rel-item:hover {
   display: block;
   margin: 10px 0 4px;
 }
+
+/* Sources and footnotes (ADR 0100): the picker, the list under a section,
+   the sources of the note no section names. */
+.src-picker input[type="search"],
+.src-form input {
+  font: inherit;
+  padding: 3px 6px;
+  border: 1px solid var(--edge-2);
+  border-radius: 6px;
+}
+.src-picker input[type="search"] {
+  width: 100%;
+  margin: 6px 0;
+}
+.src-form {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+}
+.src-form label {
+  display: grid;
+  gap: 2px;
+  font-size: 12.5px;
+  color: var(--ink-mute);
+}
+.src-list {
+  list-style: none;
+  margin: 4px 0;
+  padding: 0;
+  font-size: 12.5px;
+}
+.src-list li {
+  margin: 3px 0;
+  overflow-wrap: anywhere;
+}
+.sec-sources,
+.note-sources {
+  margin: 8px 0;
+}
+.milkdown-host sup[data-type="footnote_reference"] {
+  cursor: pointer;
+  color: var(--accent, inherit);
+}

@@ -42,7 +42,16 @@ export const STRINGIFY_OPTIONS = {
   resourceLink: false,
 } as const;
 
-type MdProcessor = Processor<Root, undefined, undefined, Root, string>;
+export type MdProcessor = Processor<Root, undefined, undefined, Root, string>;
+
+/**
+ * The store's Markdown processor: parser and writer with the options above.
+ * Exported so footnote definitions are written by this one writer
+ * (`footnotes.ts`, ADR 0100).
+ */
+export function markdownProcessor(): MdProcessor {
+  return processor();
+}
 
 function processor(): MdProcessor {
   return unified()

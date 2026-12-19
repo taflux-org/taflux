@@ -134,7 +134,7 @@ const NESTED_KEYS = {
   defaults: ["owner", "review_interval", "curation_cap"],
   omitted: ["count", "reasons"],
   source: ["id", "resource", "title", "author", "usage_count", "last_modified", SOURCE_KEY],
-  sourceTaflux: ["doc", "version", "hash", "researched_at", "query"],
+  sourceTaflux: ["doc", "version", "hash", "researched_at", "query", "imported_with"],
 } satisfies Record<string, readonly string[]>;
 
 /** Keys whose values are always quoted (§2.4: hashes in quotes). */

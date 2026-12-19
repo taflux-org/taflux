@@ -23,6 +23,7 @@ import { axisValue, BASE_AXES, type BaseAxis, baseValuesOf, type MentionBrief, t
 import { contradictionTypes, loadRelationTerms, type RelationTerm, type TargetSearch } from "../lib/edges.js";
 import { type CaretAnchor, type CaretRequest, captureAnchor } from "../lib/editor/caretAnchor.js";
 import type { SectionPlacement } from "../lib/editor/Toolbar.js";
+import { noteSources } from "../lib/footnotes.js";
 import { type I18n, useI18n } from "../lib/i18n.js";
 import { Icon } from "../lib/icons.js";
 import { EnsureLeaveGuard, useLeaveGuard } from "../lib/leave-guard.js";
@@ -49,6 +50,7 @@ import { MoveNote } from "./MoveNote.js";
 import { Prose } from "./Prose.js";
 import { QuarantineDetail } from "./QuarantinePanel.js";
 import { RelationGroup, RelationsPanel } from "./RelationsPanel.js";
+import { NoteSources, SectionSources } from "./Sources.js";
 import { UnaddressedPanel } from "./UnaddressedPanel.js";
 
 /**
@@ -666,6 +668,15 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
             />
           </details>
         )}
+        <NoteSources
+          adapter={props.adapter}
+          file={note.file}
+          sources={noteSources(note.frontmatter)}
+          sections={note.sections.map((s) => ({ id: s.id, body: s.body, lineIds: s.state.sources ?? [] }))}
+          mayChange={rights.mayChange}
+          onChanged={props.onMutated}
+          onToast={props.onToast}
+        />
         {note.sections.map((s, index) => (
           <div
             key={s.id}
@@ -2048,6 +2059,7 @@ function SectionWork(props: {
   const { section } = props;
   const { t, serverMessage } = useI18n();
   const cardRef = useRef<HTMLElement>(null);
+  const noteSourcesOf = useMemo(() => noteSources(props.note.frontmatter), [props.note.frontmatter]);
   const rights = useBundleRights(props.adapter, props.file);
 
   // Escape hands the section back, unless the key belongs to a field, an
@@ -2448,6 +2460,13 @@ function SectionWork(props: {
             onAddSection={props.onAddSection}
             caret={props.caret ?? null}
             onStale={() => props.onMutated()}
+            sources={noteSourcesOf}
+            noteSections={props.note.sections}
+            {...(props.note.fingerprint ? { fingerprint: props.note.fingerprint } : {})}
+            onSourceChanged={() => {
+              props.onToast(t("src.changed"));
+              props.onMutated();
+            }}
             renderActions={(a) => {
               actions.current = a;
               return null;
@@ -2458,6 +2477,19 @@ function SectionWork(props: {
               props.onMutated();
             }}
             onError={(m) => props.onToast(m, true)}
+          />
+          <SectionSources
+            adapter={props.adapter}
+            file={props.file}
+            sectionId={section.id}
+            lineIds={section.state.sources ?? []}
+            body={section.body}
+            sources={noteSourcesOf}
+            sections={props.note.sections}
+            {...(props.note.fingerprint ? { fingerprint: props.note.fingerprint } : {})}
+            dirty={dirty}
+            onChanged={props.onMutated}
+            onToast={props.onToast}
           />
         </div>
 

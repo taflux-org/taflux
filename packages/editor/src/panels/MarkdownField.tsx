@@ -4,9 +4,11 @@ import type { CaretRequest } from "../lib/editor/caretAnchor.js";
 import { useHeldResetKey } from "../lib/editor/heldResetKey.js";
 import { type TafluxEditorHandle, TafluxMarkdownEditor } from "../lib/editor/TafluxMarkdownEditor.js";
 import type { SectionPlacement } from "../lib/editor/Toolbar.js";
+import { mintSourceId, type NoteSource, referencesIn, sourceLabel } from "../lib/footnotes.js";
 import { demoteHeadings, findHeadings, placementOf } from "../lib/headings.js";
 import { useI18n } from "../lib/i18n.js";
 import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
+import { FootnoteBar, SourceEditor, SourcePicker } from "./Sources.js";
 
 /**
  * One section body in work: the editor (`TafluxMarkdownEditor`) plus saving
@@ -88,6 +90,17 @@ export interface MarkdownFieldProps {
   onAddSection?: (placement: SectionPlacement) => void;
   /** Where the cursor goes once the editor is built (see caretAnchor.ts). */
   caret?: CaretRequest;
+  /**
+   * The note's sources, for footnotes (ADR 0100). Without them there is no
+   * «Source» button.
+   */
+  sources?: readonly NoteSource[];
+  /** The note's stored sections, to say how many cite a source. */
+  noteSections?: readonly { id: string; body: string }[];
+  /** The note's fingerprint, the base for changing a source. */
+  fingerprint?: string;
+  /** A source was changed (`set_source`): the note is to be read again. */
+  onSourceChanged?: () => void;
 }
 
 export function MarkdownField(props: MarkdownFieldProps): JSX.Element {
@@ -98,6 +111,14 @@ export function MarkdownField(props: MarkdownFieldProps): JSX.Element {
   const [busy, setBusy] = useState(false);
   /** A body held back because it contains a heading. */
   const [pending, setPending] = useState<string | null>(null);
+  /**
+   * Sources created in the picker and cited in the text, not saved yet:
+   * they go with the next save (`sources` of write_section).
+   */
+  const [newSources, setNewSources] = useState<NoteSource[]>([]);
+  const [picking, setPicking] = useState(false);
+  const [changingSource, setChangingSource] = useState<NoteSource | null>(null);
+  const known: NoteSource[] = [...(props.sources ?? []), ...newSources];
   /** A save refused because someone else changed the section meanwhile. */
   const [changed, setChanged] = useState<{
     mine: string;
@@ -131,6 +152,15 @@ export function MarkdownField(props: MarkdownFieldProps): JSX.Element {
   }, [dirty, props.initialBody]);
   // Another section: its own start, never the last one's.
   const identity = `${props.file}#${props.sectionId}`;
+  // New sources belong to the text they were cited in: another section
+  // starts without them (React's way to reset state when an input changes).
+  const [sourcesFor, setSourcesFor] = useState(identity);
+  if (sourcesFor !== identity) {
+    setSourcesFor(identity);
+    setNewSources([]);
+    setPicking(false);
+    setChangingSource(null);
+  }
   const lastIdentity = useRef(identity);
   if (lastIdentity.current !== identity) {
     lastIdentity.current = identity;
@@ -197,12 +227,25 @@ export function MarkdownField(props: MarkdownFieldProps): JSX.Element {
   async function commit(body: string, confirm = false): Promise<boolean> {
     setBusy(true);
     try {
+      // Only the new sources the text still cites: the server refuses one
+      // it does not (a reference deleted again before saving).
+      const cited = referencesIn(body);
+      const bringing = newSources.filter((s) => cited.includes(s.id));
       const res = await props.adapter.callTool("write_section", {
         file: props.file,
         section_id: props.sectionId,
         body,
         base_body: base.current,
         ...(confirm ? { confirm: true } : {}),
+        ...(bringing.length > 0
+          ? {
+              sources: bringing.map((s) => ({
+                id: s.id,
+                resource: s.resource,
+                ...(s.title ? { title: s.title } : {}),
+              })),
+            }
+          : {}),
       });
       if (res.isError) {
         if (errorReason(res) === "section_changed") {
@@ -219,6 +262,7 @@ export function MarkdownField(props: MarkdownFieldProps): JSX.Element {
       base.current = typeof written === "string" ? written : body;
       adopted.current = props.initialBody;
       editor.current?.markSaved(currentBody() ?? body);
+      setNewSources([]);
       setPending(null);
       setChanged(null);
       props.onSaved(String(res.structuredContent?.commit ?? ""));
@@ -281,8 +325,65 @@ export function MarkdownField(props: MarkdownFieldProps): JSX.Element {
           onDirtyChange={setDirty}
           {...(props.onAddSection ? { onAddSection: props.onAddSection } : {})}
           caret={props.caret ?? null}
+          {...(props.sources
+            ? {
+                onCite: () => setPicking(true),
+                describeFootnote: (label: string) => {
+                  const s = known.find((x) => x.id === label);
+                  return s ? sourceLabel(s) : undefined;
+                },
+                renderFootnote: (label: string) => {
+                  const saved = props.sources?.find((x) => x.id === label);
+                  return (
+                    <FootnoteBar
+                      label={label}
+                      source={known.find((x) => x.id === label)}
+                      mayChange={saved !== undefined && !dirty && !busy}
+                      onChange={() => saved && setChangingSource(saved)}
+                    />
+                  );
+                },
+              }
+            : {})}
         />
       </div>
+      {picking && (
+        <SourcePicker
+          sources={known}
+          onClose={() => {
+            setPicking(false);
+            editor.current?.focus();
+          }}
+          onPick={(id) => {
+            setPicking(false);
+            editor.current?.insertFootnote(id);
+          }}
+          onCreate={({ title, resource }) => {
+            const id = mintSourceId(
+              title || resource,
+              known.map((x) => x.id),
+            );
+            setNewSources((list) => [...list, { id, resource, ...(title ? { title } : {}) }]);
+            setPicking(false);
+            editor.current?.insertFootnote(id);
+          }}
+        />
+      )}
+      {changingSource && (
+        <SourceEditor
+          adapter={props.adapter}
+          file={props.file}
+          source={changingSource}
+          sections={props.noteSections ?? []}
+          {...(props.fingerprint ? { fingerprint: props.fingerprint } : {})}
+          onClose={() => setChangingSource(null)}
+          onDone={() => {
+            setChangingSource(null);
+            props.onSourceChanged?.();
+          }}
+          onError={props.onError}
+        />
+      )}
       {props.renderActions ? (
         props.renderActions({
           dirty: canSave,

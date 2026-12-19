@@ -158,6 +158,10 @@ export const ROLE_RULES: Readonly<Record<string, RoleRule>> = {
   promote_heading: maintain(),
   set_heading: maintain(),
   set_note_title: maintain(),
+  // Sources (ADR 0100): changing one changes the text of the sections that
+  // cite it; removing one changes what a section names as its origin.
+  set_source: maintain(),
+  remove_source: maintain(),
   set_relation: maintain(),
   delete_relation: maintain(),
   set_relation_note: maintain(),

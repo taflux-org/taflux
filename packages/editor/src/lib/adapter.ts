@@ -89,6 +89,8 @@ export interface SectionState {
   owner?: string;
   review_interval?: string;
   origin?: string;
+  /** Ids of the note's `sources` entries the section rests on (ADR 0100). */
+  sources?: string[];
   reopened?: { at: string; reason: string };
   verified?: VerifiedEntry[];
   edges?: Edge[];

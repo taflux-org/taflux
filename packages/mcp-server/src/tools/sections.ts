@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { applyProposalOp, proposeChangeOp } from "../inbox/proposals.js";
+import { removeSourceOp, setSourceOp } from "../operations/sources.js";
 import {
   createSectionOp,
   deleteSectionOp,
@@ -11,10 +12,12 @@ import {
 import type { ToolContext } from "./context.js";
 import {
   fail,
+  footnotesLine,
   ok,
   quarantineFor,
   type RegisterTool,
   rewrittenLinksLine,
+  SOURCES_INPUT,
   safeIndex,
   WRITE_RULES_NOTE,
 } from "./result.js";
@@ -228,6 +231,7 @@ export function registerSectionTools(reg: RegisterTool, ctx: ToolContext): void 
               "written type under `term`) or create_new. The last two change " +
               "the curated vocabulary and are human-only.",
           ),
+        sources: SOURCES_INPUT,
       },
     },
     async (args) => {
@@ -252,6 +256,7 @@ export function registerSectionTools(reg: RegisterTool, ctx: ToolContext): void 
             ...(args.tier ? { tier: args.tier } : {}),
             ...(args.type_decision ? { type_decision: args.type_decision as TypeDecision } : {}),
             ...(args.target_bundle ? { target_bundle: args.target_bundle } : {}),
+            ...(args.sources ? { sources: args.sources } : {}),
           },
           ctx.actor,
           ctx.embedder,
@@ -277,6 +282,7 @@ export function registerSectionTools(reg: RegisterTool, ctx: ToolContext): void 
             : "") +
           `state: ${JSON.stringify(result.state)}` +
           rewrittenLinksLine(result.rewritten_links) +
+          footnotesLine(result.footnotes, result.added_sources) +
           (result.review_flag ? ` — REVIEW NEEDED: ${result.review_flag.reason}. ${result.review_flag.action}` : "") +
           // The near-duplicate warning goes into the text as well, because
           // agents read the text rather than structuredContent.
@@ -318,6 +324,8 @@ export function registerSectionTools(reg: RegisterTool, ctx: ToolContext): void 
           derived: result.derived,
           body: result.body,
           ...(result.rewritten_links.length ? { rewritten_links: result.rewritten_links } : {}),
+          ...(result.footnotes ? { footnotes: result.footnotes } : {}),
+          ...(result.added_sources ? { added_sources: result.added_sources } : {}),
           ...(result.staleness_proposal ? { staleness_proposal: result.staleness_proposal } : {}),
           ...(result.review_flag ? { review_flag: result.review_flag } : {}),
           ...(result.placement ? { placement: result.placement } : {}),
@@ -577,6 +585,83 @@ export function registerSectionTools(reg: RegisterTool, ctx: ToolContext): void 
           ? `Preview, nothing written: ${parts.join("; ")}. Call again with confirm: true to write it.`
           : `Changed ${result.file}#${result.section_id}: ${parts.join("; ")} ` + `in commit ${result.commit}.`;
         return ok(text, { ...result });
+      } catch (err) {
+        return fail(err);
+      }
+    },
+  );
+
+  reg(
+    "set_source",
+    {
+      title: "Change a source of a note",
+      description:
+        "Change the title and/or resource (URL or description) of one entry " +
+        "in a note's sources, in one commit. Every section that cites it " +
+        "with a footnote [^id] gets the new footnote definition, so its text " +
+        "changes and it loses its confirmation; a section that names the " +
+        "source only as where it came from is reopened for review. An agent " +
+        "is refused if a citing section is maintained by humans " +
+        "(curation human_only); the answer names them. Give base_fingerprint " +
+        "from read_note: if the note changed since, nothing is written.",
+      inputSchema: {
+        file: z.string(),
+        source_id: z.string(),
+        title: z.string().optional().describe("New title, one line; an empty text removes the title."),
+        resource: z.string().optional().describe("New resource: a URL (http/https) or a description, one line."),
+        base_fingerprint: z
+          .string()
+          .optional()
+          .describe("The note's fingerprint from read_note; if it changed since, the error is note_changed."),
+      },
+    },
+    async (args) => {
+      try {
+        const result = await setSourceOp(ctx.fs, ctx.git, ctx.author, ctx.actor, {
+          file: args.file,
+          source_id: args.source_id,
+          ...(args.title !== undefined ? { title: args.title } : {}),
+          ...(args.resource !== undefined ? { resource: args.resource } : {}),
+          ...(args.base_fingerprint !== undefined ? { base_fingerprint: args.base_fingerprint } : {}),
+        });
+        const text =
+          `Changed source ${result.source_id} of ${result.file} in commit ${result.commit}.` +
+          (result.changed_sections.length
+            ? ` New footnote definition, confirmation gone: ${result.changed_sections.join(", ")}.`
+            : "") +
+          (result.reopened_sections.length ? ` Reopened for review: ${result.reopened_sections.join(", ")}.` : "");
+        return ok(text, { ...result });
+      } catch (err) {
+        return fail(err);
+      }
+    },
+  );
+
+  reg(
+    "remove_source",
+    {
+      title: "Remove a source",
+      description:
+        "People only. With section_id: the source no longer counts as where " +
+        "that section came from; refused while its text cites it. Without: " +
+        "the entry leaves the note's sources; refused while a section names it.",
+      inputSchema: {
+        file: z.string(),
+        source_id: z.string(),
+        section_id: z.string().optional(),
+      },
+    },
+    async (args) => {
+      try {
+        const result = await removeSourceOp(ctx.fs, ctx.git, ctx.author, ctx.actor, {
+          file: args.file,
+          source_id: args.source_id,
+          ...(args.section_id !== undefined ? { section_id: args.section_id } : {}),
+        });
+        return ok(
+          `Removed source ${result.source_id} from ${result.file}${result.section_id ? `#${result.section_id}` : ""} in commit ${result.commit}.`,
+          { ...result },
+        );
       } catch (err) {
         return fail(err);
       }

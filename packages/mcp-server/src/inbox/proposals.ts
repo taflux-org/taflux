@@ -4,6 +4,7 @@ import {
   assertCreateInvariants,
   createFile,
   type FileSystemPort,
+  footnotesOf,
   type GitAuthor,
   type GitPort,
   getSection,
@@ -23,6 +24,7 @@ import { loadBundleMap } from "../bundle-registry.js";
 import { quarantineStamp, UNKNOWN_TYPE } from "../operations/create-section.js";
 import { inboxPathFor } from "../operations/inbox.js";
 import { parseForWrite, readView } from "../operations/notes.js";
+import { citeInBody } from "../operations/sources.js";
 import { withUniqueIds } from "../operations/unique-ids.js";
 import { finalizeWrite, loadVocabulary } from "../operations/write-path.js";
 import { writeSection } from "../operations/write-section.js";
@@ -111,8 +113,19 @@ export async function proposeChangeOp(
   );
   doc = (await withUniqueIds(fs, (ids) => normalizeIds(doc, file, ids))).doc;
   const into = doc;
+  // Footnotes (ADR 0100): the proposal may cite what the target section
+  // cites, the sources the proposer saw in its text, with their entries
+  // copied into the proposal note so it passes the gate on its own. A
+  // reference to anything else is refused like an unknown one: the answer
+  // says nothing about the rest of the target note.
+  const tmd = await fs.readFile(args.file);
+  const tdoc = tmd === null ? undefined : readView(tmd);
+  const tbody = tdoc ? (getSection(tdoc, args.section_id)?.body ?? "") : "";
+  const citable = new Set(footnotesOf(tbody).references);
+  const tsources = tdoc ? (noteStateOf(tdoc).sources ?? []).filter((s) => citable.has(s.id)) : [];
+  const cited = citeInBody("(proposal)", args.body, tsources, [], new Map(), citable);
   const inserted = await withUniqueIds(fs, (ids) =>
-    insertSection(into, { title: "Proposed change", body: args.body, depth: 2 }, ids),
+    insertSection(into, { title: "Proposed change", body: cited.body, depth: 2 }, ids),
   );
   const state: SectionState = {
     id: inserted.id,
@@ -122,12 +135,14 @@ export async function proposeChangeOp(
     classification: "internal",
     curation: "human_only",
     quarantine: stamp.field,
+    ...(cited.references.length > 0 ? { sources: cited.references } : {}),
   };
   assertCreateInvariants(state);
   const note: NoteState = {
     proposal_for: target,
     proposal_base: bodyHash(args.base_body),
     ...(reason ? { proposal_reason: reason } : {}),
+    ...(cited.references.length > 0 ? { sources: tsources.filter((x) => cited.references.includes(x.id)) } : {}),
     sections: [state],
   };
   const { commit } = await finalizeWrite(

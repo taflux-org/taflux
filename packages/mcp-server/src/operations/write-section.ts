@@ -29,6 +29,7 @@ import { assertNoOpenContradiction, mayReadForRefusal, openContradictions } from
 import { assertNotSaveAndConfirm } from "./four-eyes.js";
 import { derivedOf, parseForWrite, type SectionDerived } from "./notes.js";
 import { confirmingPerson } from "./section-state.js";
+import { addNewSources, citeInBody, footnotesReport, type SourceInput, withCitedLine } from "./sources.js";
 import { withUniqueIds } from "./unique-ids.js";
 import { finalizeWrite, loadVocabulary, normalizeLinks, type RewrittenLink } from "./write-path.js";
 
@@ -44,6 +45,10 @@ export interface WriteResult {
   assigned_ids: string[];
   /** Links taflux wrote in the unambiguous form (`normalizeLinks`). */
   rewritten_links: RewrittenLink[];
+  /** Footnote definitions taflux wrote, replaced or took out (ADR 0100). */
+  footnotes?: { inserted: string[]; replaced: string[]; removed: string[] };
+  /** Ids of `sources` entries this write added. */
+  added_sources?: string[];
 }
 
 /**
@@ -81,6 +86,8 @@ export async function writeSection(
   baseBody?: string,
   /** Where a link's section lives, by its id (`normalizeLinks`). */
   index?: IndexPort,
+  /** New `sources` entries the text cites (ADR 0100, point 5). */
+  newSources?: readonly SourceInput[],
 ): Promise<WriteResult> {
   const md = await fs.readFile(file);
   if (md === null) {
@@ -114,6 +121,11 @@ export async function writeSection(
   // promote_heading instead.
   assertNoHeadingInBody(file, sectionId, body);
 
+  // The footnotes before the text goes into the tree: parsed alone, a
+  // reference without its definition would become plain text (ADR 0100).
+  const withSources = addNewSources(file, previous, newSources);
+  const cited = citeInBody(sectionId, body, withSources.note.sources ?? [], withSources.added, withSources.renames);
+
   const vocab = await loadVocabulary(fs);
   const bundles = await loadBundleMap(fs);
   const linked = await normalizeLinks(
@@ -121,7 +133,7 @@ export async function writeSection(
     index,
     bundles,
     file,
-    replaceSectionBody(normalized, sectionId, body),
+    replaceSectionBody(normalized, sectionId, cited.body),
     [sectionId],
     (await actingRights(fs, actor)).mayRead,
   );
@@ -134,9 +146,9 @@ export async function writeSection(
   const state = getSectionState(previous, sectionId);
   assertActorMayWriteBody(file, sectionId, state, actor);
 
-  let note: NoteState = previous;
+  let note: NoteState = withCitedLine(withSources.note, sectionId, cited.references);
   if (state) {
-    const next: SectionState = { ...state };
+    const next: SectionState = { ...(getSectionState(note, sectionId) ?? state) };
     if (actor === "human") {
       delete next.previous;
     } else if (previousBody.trim() !== newBody.trim() && next.previous === undefined && git.head) {
@@ -208,6 +220,8 @@ export async function writeSection(
     body: writtenBody,
     assigned_ids: assigned,
     rewritten_links: linked.rewritten,
+    ...(footnotesReport(cited.changes) ? { footnotes: cited.changes } : {}),
+    ...(withSources.added.length > 0 ? { added_sources: withSources.added } : {}),
     ...(writtenState
       ? {
           state: writtenState,

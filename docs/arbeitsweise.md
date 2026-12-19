@@ -22,7 +22,7 @@ Verbindliche Arbeitsanweisung für Mensch und KI bei der Softwareentwicklung von
 - Dokumentationsabweichungen als Befund melden, nicht selbst auflösen. Berichte nennen Datei und Zeile.
 - **Throwaway Tests** (Wegwerf-Tests) sind ohne Rückfrage erlaubt, wenn sie weder Datenbanken mit echten Daten noch Git verändern.
   - Eigene Datei mit `wegwerf` im Namen; nie committen und nach Gebrauch vom Nutzer löschen lassen.
-  - Nutzer führt den Test auf seinem Mac aus. Datei zurückschreiben, kopierfertigen Befehl liefern und Ausgabe auswerten.
+  - Die KI führt den Test selbst aus, und zwar nur in ihrer Arbeitskopie im Container (Abschnitt «Arbeitskopie und Dateien»), nie im Nutzerordner und nie in der Linux-Shell auf dem Mac des Nutzers. Lässt er sich dort nicht ausführen, führt ihn der Nutzer auf seinem Mac aus: Datei zurückschreiben, kopierfertigen Befehl liefern, Ausgabe nach `docs/uebergabe/lauf.log` schreiben lassen und auswerten.
   - Die eigens je Lauf angelegte und gelöschte Test-Datenbank aus `compose.dev.yaml` darf verwendet werden.
 
 <a id="tfx-64b85bd"></a>
@@ -35,7 +35,10 @@ Verbindliche Arbeitsanweisung für Mensch und KI bei der Softwareentwicklung von
   - `node_modules/`, `dist/`
   - `demo/`, `demo-gross/`, `demo-ingenieurbuero/`
   - `backups/`, `docs/example-repo/`
-- In der Arbeitskopie keine Tests, Prüfungen oder Builds ausführen. `pnpm install` ist dort nicht nötig.
+- In der Arbeitskopie im Container darf die KI `pnpm install` (für Linux), Builds, gezielte Tests und Throwaway Tests ausführen, um Fehler vor dem Zurückschreiben zu finden. Die Arbeitskopie ist vom Nutzerordner getrennt; ihr `node_modules/` wird nie zurückgeschrieben.
+- Nie Tests, Builds oder Installationen im Nutzerordner oder in der Linux-Shell auf dem Mac des Nutzers (`mnt/`) ausführen.
+- **PostgreSQL nicht selbst bauen oder installieren.** Für Tests mit Datenbank gibt es ein fertiges Abbild mit `pg_search` und `pgvector`, gebaut mit `docker/postgres/Dockerfile`: `../taflux-docker/taflux-pg-test-amd64.tar.gz` neben dem Projektordner. Nur dieses Abbild in die Arbeitskopie holen und verwenden; den Ordner `taflux-docker` nur lesend anfragen.
+- **Tests in der Arbeitskopie begrenzen:** Jeden Lauf mit einer Zeitgrenze starten (z. B. `timeout 200`) und die ganze Ausgabe in eine Logdatei der Arbeitskopie schreiben. Läuft er in die Zeitgrenze, abbrechen und das Log auswerten, statt zu warten oder blind zu wiederholen. Eventuell loop mit check auf error im log und kill prozess.
 - Git nur in der Arbeitskopie verwenden (`git diff`, `git add -A` zur Änderungsübersicht). Im Nutzerprojekt keine Git-Befehle; Branch und Commit erstellt der Nutzer.
 - Im Nutzerordner niemals schreiben in:
   - `node_modules/`, `dist/`
@@ -72,7 +75,7 @@ Verbindliche Arbeitsanweisung für Mensch und KI bei der Softwareentwicklung von
 
 ### 5.2 Prüfungen ausführen
 
-- **Alle Tests, Builds und Prüfungen führt der Nutzer auf seinem Mac aus**, nie in der Arbeitskopie. Er schickt die Ausgabe; Testzahlen und Exit Codes auswerten.
+- **Massgebend sind die Tests und Prüfungen auf dem Mac des Nutzers.** Er führt sie aus und schickt die Ausgabe; Testzahlen und Exit Codes auswerten. Tests in der Arbeitskopie im Container (Abschnitt «Arbeitskopie und Dateien») dienen nur dazu, Fehler früher zu finden; sie ersetzen weder die gezielten Tests noch die fünf Prüfungen auf dem Mac.
 
 - In Blöcken arbeiten: Bibliothek, Server, Editor, Dokumentation.
 
@@ -85,6 +88,9 @@ Verbindliche Arbeitsanweisung für Mensch und KI bei der Softwareentwicklung von
   ```
 
 - **Grün bedeutet Exit Code 0.** Eine hohe Zahl bestandener Tests bei Exit Code 1 ist rot. Fehler beheben oder im ersten Absatz melden.
+
+- **Log-Ausgabe Wegwerftests in eine Datei:** Der Test leitet die ganze Ausgabe nach `docs/uebergabe/lauf.log` um (`L=docs/uebergabe/lauf.log`, `> $L 2>&1`). Der Ordner ist im `.gitignore`, aber für die KI lesbar; der Nutzer muss nichts kopieren.
+- **Bei Rot zuerst das Log lesen:** Testoutput in `lauf.log` nachlesen. Bleibt die Ursache danach unklar, einen Throwaway Test mit Ausgaben (`console.log` mit festem Präfix, z. B. `WEGWERF`) schreiben, der den Zustand Schritt für Schritt ins Log schreibt. Nicht raten und nicht auf Vermutung bauen.
 
 <a id="tfx-1635859"></a>
 

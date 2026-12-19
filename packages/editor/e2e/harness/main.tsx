@@ -110,6 +110,23 @@ let stored: HarnessSection[] = [
   ),
   ...(long ? [sectionOf("sec-ccc333", "Dritter", "Ganz unten.")] : []),
 ];
+// `?sources=1`: the first section cites a source of the note by a footnote,
+// with the definition taflux writes (ADR 0100).
+const withSources = params.get("sources") === "1";
+const HARNESS_SOURCES = [{ id: "vkf", title: "VKF Richtlinie", resource: "https://vkf.example/r.pdf" }];
+if (withSources) {
+  stored = [
+    {
+      ...sectionOf(
+        "sec-aaa111",
+        "Erster",
+        "Fluchtwege frei halten.[^vkf]\n\n[^vkf]: VKF Richtlinie, <https://vkf.example/r.pdf>",
+      ),
+      state: { ...sectionOf("sec-aaa111", "", "").state, sources: ["vkf"] },
+    },
+    ...stored.slice(1),
+  ];
+}
 // `?levels=1`: one section per heading level 1 to 5, for how levels look.
 if (params.get("levels") === "1") {
   stored = [1, 2, 3, 4, 5].map((depth) => ({
@@ -199,7 +216,7 @@ function NoteHost(): JSX.Element {
   return (
     <NotePanel
       adapter={noteAdapter}
-      note={{ file: "notes/a.md", frontmatter: {}, sections } as never}
+      note={{ file: "notes/a.md", frontmatter: withSources ? { sources: HARNESS_SOURCES } : {}, sections } as never}
       activeSectionId={active}
       onSectionFocus={(id) => setActive(id)}
       onMutated={() => setSections(stored)}

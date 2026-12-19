@@ -125,6 +125,19 @@ export {
   isReviewInterval,
 } from "./file-defaults.js";
 export {
+  canonicalDefinition,
+  type DefinitionChanges,
+  definitionsChanged,
+  type FootnoteFinding,
+  type FoundDefinition,
+  footnoteFindings,
+  footnotesOf,
+  isFootnoteLabel,
+  type SectionFootnotes,
+  withCanonicalDefinitions,
+  withRenamedReferences,
+} from "./footnotes.js";
+export {
   type Authorship,
   assertAuthorship,
   assertCanonicalHeader,
@@ -136,6 +149,7 @@ export {
   assertOkfMinimum,
   assertProfileSchema,
   assertRelationVocabulary,
+  assertSectionFootnotes,
   assertSectionStructure,
   assertSectionTypes,
   bundleScopeOf,
@@ -223,6 +237,7 @@ export {
   insertSection,
   isSectionId,
   listSections,
+  markdownProcessor,
   normalizeIds,
   noteFingerprint,
   type PromotedSection,

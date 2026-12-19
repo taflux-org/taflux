@@ -122,6 +122,8 @@ const PATHS: Record<string, ReactNode> = {
   redo: <path d="M15 13.5 19.5 9 15 4.5M19.5 9H10a5.5 5.5 0 0 0 0 11h3" />,
   section: <path d="M4 6h16M4 11h9M4 16h9M17.5 13v8M13.5 17h8" />,
   table: <path d="M4 5h16v14H4zM4 10h16M4 14.5h16M10 5v14" />,
+  // A raised mark after a line of text: a footnote citing a source.
+  cite: <path d="M3 15h11M3 19h8M17 4v7M17 4h3.5" />,
   person: (
     <>
       <circle cx="12" cy="8.5" r="3.5" />

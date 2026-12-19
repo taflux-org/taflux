@@ -353,6 +353,21 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
     { args: [{ name: "file", kind: "file" }], output: "addressed" },
     { reads: true, writes: true, worktree: true },
   ),
+  // Sources and footnotes (ADR 0100). set_source returns the sections it
+  // changed or reopened, so it reads; both channels: an agent may take
+  // trust away. remove_source is for people only, like confirm_section: an
+  // agent's endpoint does not list it, since what is removed is out of
+  // sight and a model has no need of it.
+  cap(
+    "set_source",
+    { args: [{ name: "file", kind: "file" }], output: "addressed" },
+    { reads: true, writes: true, worktree: true, no_write_only: true },
+  ),
+  cap(
+    "remove_source",
+    { args: [{ name: "file", kind: "file" }], output: "addressed" },
+    { reads: true, writes: true, worktree: true, human_only: true },
+  ),
   // Returns stored titles (preview), so it reads; both channels, since
   // «rename this section» is a natural request to the agent too.
   cap(

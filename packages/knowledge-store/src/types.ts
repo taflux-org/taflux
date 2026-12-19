@@ -337,6 +337,12 @@ export interface SourceTaflux {
   /** Research: when the web was read; `resource` is then the URL. */
   researched_at?: string;
   query?: string;
+  /**
+   * Import: the id of the import's own entry, on every foreign entry taken
+   * over with it, meaning «came with this imported document» (ADR 0100,
+   * point 8).
+   */
+  imported_with?: string;
 }
 
 /** One OKF `sources` entry (§5.1) with taflux's pointer under `taflux`. */

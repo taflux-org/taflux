@@ -849,7 +849,7 @@ describe("M4 — vocabulary management", () => {
 });
 
 describe("M4 — the actor filter, not a second protocol", () => {
-  it("an agent sees nineteen tools, a human fifty-eight", async () => {
+  it("an agent sees twenty tools, a human seventy-six", async () => {
     const agent = await connectAs(bundle.root, "agent");
     const human = await connectAs(bundle.root, "human");
     const agentTools = (await agent.client.listTools()).tools.map((t) => t.name);
@@ -859,7 +859,8 @@ describe("M4 — the actor filter, not a second protocol", () => {
     // set_relation_note too (an agent gives the reason for its proposal),
     // and set_note_title.
     // propose_change is offered in filtering trust spaces only (Schritt 11).
-    expect(agentTools).toHaveLength(19);
+    // set_source too (ADR 0100: an agent may take trust away).
+    expect(agentTools).toHaveLength(20);
     expect(agentTools).not.toContain("propose_change");
     // The tools offered to people only: quarantine, review, filing,
     // contradictions and exceptions, accountability, the editor's lists from
@@ -869,8 +870,10 @@ describe("M4 — the actor filter, not a second protocol", () => {
     // their policy (ADR 0085, in place of the list «maybe outdated» of ADR
     // 0080); the expectations below name the ones an agent must not see.
     // accept_edge_suggestions (ADR 0087) is one of them, and move_notes,
-    // rename_bundle_folder and delete_bundle (ADR 0088).
-    expect(humanTools).toHaveLength(74);
+    // rename_bundle_folder and delete_bundle (ADR 0088); set_source and
+    // remove_source (ADR 0100), the second for people only.
+    expect(humanTools).toHaveLength(76);
+    expect(agentTools).not.toContain("remove_source");
     for (const t of ["move_notes", "rename_bundle_folder", "delete_bundle"]) {
       expect(humanTools).toContain(t);
       expect(agentTools).not.toContain(t);

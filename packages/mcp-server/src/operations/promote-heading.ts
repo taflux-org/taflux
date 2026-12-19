@@ -24,6 +24,7 @@ import {
 import { loadBundleMap } from "../bundle-registry.js";
 import { actingRights } from "./acting-rights.js";
 import { parseForWrite } from "./notes.js";
+import { citeAcrossHeadings, withCitedLine } from "./sources.js";
 import { withUniqueIds } from "./unique-ids.js";
 import { finalizeWrite, loadVocabulary, normalizeLinks, type RewrittenLink } from "./write-path.js";
 
@@ -92,8 +93,10 @@ export async function promoteHeadingsOp(
 
   const note = noteStateOf(doc);
   const parentState = getSectionState(note, args.section_id);
+  // Footnotes per part, before the body is split (ADR 0100).
+  const cited = citeAcrossHeadings(args.section_id, args.body, note.sources ?? []);
   const { doc: promotedDoc, promoted } = await withUniqueIds(fs, (ids) =>
-    promoteHeadings(doc, args.section_id, args.body, ids),
+    promoteHeadings(doc, args.section_id, cited.body, ids),
   );
   // The links of the parent and of every promoted text, unambiguous
   // (docs/graveyard/entwurf/okf-links.md#tfx-3503b19).
@@ -108,8 +111,9 @@ export async function promoteHeadingsOp(
   );
   const nextDoc = linked.doc;
 
-  let nextNote = note;
-  for (const p of promoted) {
+  let nextNote = withCitedLine(note, args.section_id, cited.parts[0] ?? []);
+  for (const [i, p] of promoted.entries()) {
+    const refs = cited.parts[i + 1] ?? [];
     const state: SectionState = {
       id: p.id,
       ...(parentState?.type ? { type: parentState.type } : {}),
@@ -118,6 +122,7 @@ export async function promoteHeadingsOp(
       // Fail-closed: without a parent line, the most closed level.
       classification: parentState?.classification ?? "secret",
       curation: "human_only",
+      ...(refs.length > 0 ? { sources: refs } : {}),
     };
     assertCreateInvariants(state);
     nextNote = upsertSectionState(nextNote, state);

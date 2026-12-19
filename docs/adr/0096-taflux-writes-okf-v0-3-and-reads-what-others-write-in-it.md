@@ -79,7 +79,7 @@ What an import must not do stays as it is: nothing imported is reviewed
 7. **The import keeps `description` and `resource`.** It does not take
    over the foreign `sources`: their footnotes `[^id]` stand in the text,
    which taflux cannot yet tie to a section
-   ([`entwurf/fussnoten-je-abschnitt.md`](../entwurf/fussnoten-je-abschnitt.md)).
+   ([`graveyard/entwurf/fussnoten-je-abschnitt.md`](../graveyard/entwurf/fussnoten-je-abschnitt.md)).
 8. **The import never takes over trust or lifecycle:** `generated`,
    `verified`, `status`, `stale_after`, `superseded_by`. It names what it
    dropped (these, `sources`, `usage_window`) and every unknown key in its
@@ -103,7 +103,7 @@ instead.
 
 **Take over the foreign `sources` and tie each section to the sources of
 its footnotes.** Put back by the user: footnotes in taflux need a concept
-of their own, per section (`entwurf/fussnoten-je-abschnitt.md`).
+of their own, per section (`graveyard/entwurf/fussnoten-je-abschnitt.md`).
 
 **Quote instants too.** Rejected (point 5).
 

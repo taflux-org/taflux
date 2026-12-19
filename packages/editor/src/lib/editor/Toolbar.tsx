@@ -50,6 +50,11 @@ export interface ToolbarProps {
   onAddSection?: (placement: SectionPlacement) => void;
   /** The section menu has closed and is gone; focus may move now. */
   onMenuClosed?: () => void;
+  /**
+   * Opens the choice of a source for a footnote at the cursor (ADR 0100).
+   * Without it the «Source» button is not shown.
+   */
+  onCite?: () => void;
 }
 
 const mod =
@@ -236,7 +241,24 @@ export function Toolbar(props: ToolbarProps): JSX.Element {
         })}
         {button("quote", "quote", t("tb.quote"), { pressed: s.quote })}
       </span>
-      <span className="tb-group">{tableMenu()}</span>
+      <span className="tb-group">
+        {tableMenu()}
+        {props.onCite && (
+          <button
+            type="button"
+            className="tb-btn"
+            data-action="cite"
+            aria-label={t("tb.cite")}
+            title={t("tb.cite")}
+            tabIndex={-1}
+            disabled={props.disabled}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => props.onCite?.()}
+          >
+            <Icon name="cite" size={17} />
+          </button>
+        )}
+      </span>
       <span className="tb-group">
         {button("undo", "undo", t("tb.undo"), {
           shortcut: `${mod}Z`,

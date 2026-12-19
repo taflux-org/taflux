@@ -231,8 +231,8 @@ Ports nehmen.
 
 ## Wer darf was
 
-    :8848  TAFLUX_ACTOR=human          -> human   50 Werkzeuge, fuer den Editor
-    :8849  TAFLUX_ACTOR nicht gesetzt  -> agent   19 Werkzeuge, lokaler Agent
+    :8848  TAFLUX_ACTOR=human          -> human   76 Werkzeuge, fuer den Editor
+    :8849  TAFLUX_ACTOR nicht gesetzt  -> agent   20 Werkzeuge, lokaler Agent
     :8850  TAFLUX_TRUST_SPACE=cloud    -> agent   Cloud-Agent, gefilterter Raum (§5)
 
 Dieselbe Belegung wie im Compose-Betrieb, damit ein Client nicht

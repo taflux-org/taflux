@@ -8,12 +8,13 @@ import {
 } from "@milkdown/preset-commonmark";
 import { gfm } from "@milkdown/preset-gfm";
 import { closeHistory } from "@milkdown/prose/history";
-import { Slice } from "@milkdown/prose/model";
-import { Plugin, TextSelection } from "@milkdown/prose/state";
+import { Fragment, type Node as PmNode, Slice } from "@milkdown/prose/model";
+import { NodeSelection, Plugin, TextSelection } from "@milkdown/prose/state";
 import type { EditorView } from "@milkdown/prose/view";
 import { nord } from "@milkdown/theme-nord";
 import { $inputRule, $prose, getMarkdown } from "@milkdown/utils";
-import { forwardRef, type JSX, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { forwardRef, type JSX, type ReactNode, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { withPlaceholderDefinitions } from "../footnotes.js";
 import { useI18n } from "../i18n.js";
 import { type CaretAnchor, type CaretRequest, locateAnchor, scrollParent } from "./caretAnchor.js";
 import {
@@ -61,6 +62,11 @@ export interface TafluxEditorHandle {
   /** Declares the current text (or `text`) the saved one. */
   markSaved: (text?: string) => void;
   focus: () => void;
+  /**
+   * Puts a footnote reference `[^label]` at the cursor (ADR 0100); taflux
+   * writes its definition on save. False before the editor is ready.
+   */
+  insertFootnote: (label: string) => boolean;
 }
 
 export interface TafluxMarkdownEditorProps {
@@ -85,6 +91,12 @@ export interface TafluxMarkdownEditorProps {
    * a section opened from the list or the search. Read once per build.
    */
   caret?: CaretRequest;
+  /** Opens the choice of a source for a footnote at the cursor. */
+  onCite?: () => void;
+  /** Title and resource of a cited source, shown when pointing at its reference. */
+  describeFootnote?: (label: string) => string | undefined;
+  /** Shown while a footnote reference is selected (a click on it). */
+  renderFootnote?: (label: string) => ReactNode;
 }
 
 /** Shortcuts of Milkdown's heading keymap that turn a block into a heading. */
@@ -143,6 +155,11 @@ export const TafluxMarkdownEditor = forwardRef<TafluxEditorHandle, TafluxMarkdow
     const caretDone = useRef<CaretRequest>(null);
     /** A heading was typed and refused; shown until dismissed or acted on. */
     const [headingHint, setHeadingHint] = useState(false);
+    /** Read at use time, like `labels`. */
+    const describe = useRef(props.describeFootnote);
+    describe.current = props.describeFootnote;
+    /** The label of the footnote reference a click selected, if any. */
+    const [footnote, setFootnote] = useState<string | null>(null);
 
     useEffect(() => {
       onDirtyChange.current?.(dirty);
@@ -166,6 +183,8 @@ export const TafluxMarkdownEditor = forwardRef<TafluxEditorHandle, TafluxMarkdow
               return {
                 update: (v, prev) => {
                   setTb(toolbarState(v.state));
+                  setFootnote(selectedFootnote(v.state.selection));
+                  nameFootnotes(v.dom, describe.current);
                   if (!prev.doc.eq(v.state.doc)) {
                     const now = editorRef.current?.action(getMarkdown());
                     setDirty(now !== undefined && now !== baseline.current);
@@ -177,12 +196,36 @@ export const TafluxMarkdownEditor = forwardRef<TafluxEditorHandle, TafluxMarkdow
       );
 
       const taskList = $prose(() => taskListPlugin(() => labels.current.task));
+      // Typing while a footnote reference is selected (a click on it) would
+      // replace it, and a slip of a key would delete a citation. The text
+      // goes after it; Backspace and Delete still remove it (ADR 0100,
+      // docs/graveyard/entwurf/fussnoten-je-abschnitt.md, section «Editor»).
+      const footnoteGuard = $prose(
+        () =>
+          new Plugin({
+            props: {
+              handleTextInput: (view, _from, _to, text) => {
+                const { selection } = view.state;
+                if (!(selection instanceof NodeSelection) || selection.node.type.name !== "footnote_reference") {
+                  return false;
+                }
+                const tr = view.state.tr.insertText(text, selection.to);
+                tr.setSelection(TextSelection.create(tr.doc, selection.to + text.length));
+                view.dispatch(tr.scrollIntoView());
+                return true;
+              },
+            },
+          }),
+      );
       const headingGuard = $inputRule(() => headingGuardRule(() => setHeadingHint(true)));
 
       const made = Editor.make()
         .config((ctx) => {
           ctx.set(rootCtx, host);
-          ctx.set(defaultValueCtx, props.initialValue);
+          // With a placeholder definition for every reference, so a text
+          // saved without definitions still reads its references as such;
+          // all definitions leave the document right after (ADR 0100).
+          ctx.set(defaultValueCtx, withPlaceholderDefinitions(props.initialValue));
           // Write Markdown the way the store does (keeps Milkdown's handlers).
           ctx.update(remarkStringifyOptionsCtx, (prev) => ({
             ...prev,
@@ -204,6 +247,7 @@ export const TafluxMarkdownEditor = forwardRef<TafluxEditorHandle, TafluxMarkdow
         .use(gfm)
         .use(history)
         .use(taskList)
+        .use(footnoteGuard)
         .use(headingGuard)
         .use(observer);
       // Milkdown writes every empty paragraph as a literal `<br />` (to keep
@@ -222,6 +266,12 @@ export const TafluxMarkdownEditor = forwardRef<TafluxEditorHandle, TafluxMarkdow
             return;
           }
           editorRef.current = editor;
+          // Before the baseline: otherwise every section with a footnote
+          // would count as changed as soon as it opened.
+          if (viewRef.current) {
+            stripDefinitions(viewRef.current);
+            nameFootnotes(viewRef.current.dom, describe.current);
+          }
           baseline.current = editor.action(getMarkdown());
           setDirty(false);
           if (viewRef.current) setTb(toolbarState(viewRef.current.state));
@@ -295,8 +345,9 @@ export const TafluxMarkdownEditor = forwardRef<TafluxEditorHandle, TafluxMarkdow
         const saved = baseline.current;
         editor.action((ctx) => {
           const view = ctx.get(editorViewCtx);
-          const doc = ctx.get(parserCtx)(saved);
-          if (!doc) return;
+          const parsed = ctx.get(parserCtx)(withPlaceholderDefinitions(saved));
+          if (!parsed) return;
+          const doc = withoutDefinitions(parsed);
           // Its own undo step: without closing the group, a discard right
           // after typing (within the history's 500 ms) merges with the
           // typing, and ⌘Z would take both back.
@@ -314,6 +365,22 @@ export const TafluxMarkdownEditor = forwardRef<TafluxEditorHandle, TafluxMarkdow
         setDirty(false);
       },
       focus: () => viewRef.current?.focus(),
+      insertFootnote: (label) => {
+        const view = viewRef.current;
+        const type = view?.state.schema.nodes.footnote_reference;
+        if (!view || !type) return false;
+        const node = type.create({ label });
+        const { selection } = view.state;
+        // A selected node (a click on another reference, or the cursor
+        // keys landing on one) stays: the new reference goes after it.
+        const tr =
+          selection instanceof NodeSelection
+            ? view.state.tr.insert(selection.to, node)
+            : view.state.tr.replaceSelectionWith(node, false);
+        view.dispatch(tr.scrollIntoView());
+        view.focus();
+        return true;
+      },
     }));
 
     return (
@@ -332,8 +399,10 @@ export const TafluxMarkdownEditor = forwardRef<TafluxEditorHandle, TafluxMarkdow
               refocus.current = false;
               viewRef.current?.focus();
             }}
+            {...(props.onCite ? { onCite: props.onCite } : {})}
           />
         )}
+        {footnote !== null && props.renderFootnote?.(footnote)}
         {headingHint && (
           <HeadingHint
             level={props.level}
@@ -472,6 +541,53 @@ function HeadingHint(props: {
       </button>
     </div>
   );
+}
+
+/**
+ * Pointing at a reference names its source: the reference itself shows only
+ * its label. The title goes on the element Milkdown drew, after each update.
+ */
+function nameFootnotes(dom: HTMLElement, describe: ((label: string) => string | undefined) | undefined): void {
+  if (!describe) return;
+  for (const sup of dom.querySelectorAll<HTMLElement>('sup[data-type="footnote_reference"]')) {
+    const text = describe(sup.dataset.label ?? "");
+    if (text && sup.title !== text) sup.title = text;
+  }
+}
+
+/** The label of a selected footnote reference (a click on the atom), else null. */
+function selectedFootnote(selection: unknown): string | null {
+  if (!(selection instanceof NodeSelection)) return null;
+  const node = selection.node;
+  return node.type.name === "footnote_reference" ? String(node.attrs.label ?? "") : null;
+}
+
+/**
+ * Takes every footnote definition out of the document, as a step the undo
+ * history does not hold: a person never edits a definition, taflux writes
+ * it from the source (ADR 0100). Without this, Milkdown would show it as a
+ * block of text at the end.
+ */
+function stripDefinitions(view: EditorView): void {
+  const ranges: [number, number][] = [];
+  view.state.doc.descendants((node, pos) => {
+    if (node.type.name !== "footnote_definition") return true;
+    ranges.push([pos, pos + node.nodeSize]);
+    return false;
+  });
+  if (ranges.length === 0) return;
+  let tr = view.state.tr;
+  for (const [from, to] of ranges.reverse()) tr = tr.delete(from, to);
+  view.dispatch(tr.setMeta("addToHistory", false));
+}
+
+/** The parsed document without its footnote definitions (see `stripDefinitions`). */
+function withoutDefinitions(doc: PmNode): PmNode {
+  const kept: PmNode[] = [];
+  doc.forEach((child) => {
+    if (child.type.name !== "footnote_definition") kept.push(child);
+  });
+  return kept.length === doc.childCount ? doc : doc.copy(Fragment.fromArray(kept));
 }
 
 /**

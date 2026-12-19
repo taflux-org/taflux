@@ -337,6 +337,18 @@ export const ERROR_REASONS = {
   outcome_needs_winner: ["outcome"],
   facts_not_mapping: ["file", "section"],
   source_exists: ["file", "source"],
+  // Footnotes and sources per section (ADR 0100).
+  footnote_rule: ["file", "section", "label", "detail"],
+  footnote_source_unknown: ["section", "labels"],
+  footnote_label_invalid: ["label"],
+  source_resource_missing: ["source"],
+  source_not_cited: ["source"],
+  source_not_found: ["file", "source"],
+  source_unchanged: ["file", "source"],
+  source_in_use: ["file", "source", "sections"],
+  source_cited: ["file", "section", "source"],
+  source_remove_human_only: [],
+  source_note_changed: ["file"],
   // Managing folders and bundles (ADR 0088).
   move_notes_human_only: [],
   move_notes_empty: ["max"],

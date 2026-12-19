@@ -594,7 +594,8 @@ describe("import: text arrives, and nothing is invented to let it in", () => {
 
   // ADR 0096, points 3, 7 and 8. Both sides in one test: what describes
   // the note arrives, what claims trust or lifecycle stays out and is named.
-  it("keeps description, resource and a single tag; names trust, lifecycle, sources and unknown keys as dropped", () => {
+  // Since ADR 0100, point 8, `sources` arrives too, with its footnotes.
+  it("keeps description, resource, a single tag and sources; names trust, lifecycle and unknown keys as dropped", () => {
     const plan = planImport({
       markdown:
         "---\ntype: guideline\ntags: security\ndescription: Steps to triage an alert.\n" +
@@ -611,9 +612,14 @@ describe("import: text arrives, and nothing is invented to let it in", () => {
     for (const key of ["status", "generated", "verified", "stale_after", "sources", "x-acme-owner"]) {
       expect(plan.markdown).not.toMatch(new RegExp(`^${key}:`, "m"));
     }
-    expect(plan.droppedFields).toEqual(["generated", "sources", "stale_after", "status", "verified", "x-acme-owner"]);
-    // The footnote stays as text in the section (docs/entwurf/fussnoten-je-abschnitt.md).
-    expect(plan.markdown).toContain("[^s1]: Example");
+    expect(plan.droppedFields).toEqual(["generated", "stale_after", "status", "verified", "x-acme-owner"]);
+    // The entry arrives (a single map read as a list of one); the reference
+    // stays, the definition leaves the text: the write path writes it from
+    // the entry (docs/graveyard/entwurf/fussnoten-je-abschnitt.md#tfx-86b6f58, point 8).
+    expect(plan.sources.map((s) => [s.id, s.resource])).toEqual([["s1", "https://example.org"]]);
+    expect(plan.markdown).toContain("T.[^s1]");
+    expect(plan.markdown).not.toContain("[^s1]: Example");
+    expect(plan.footnotes.replaced).toEqual([{ label: "s1", text: "Example" }]);
   });
 
   it("seeds every note unconfirmed and human_only, pointing at its source", () => {

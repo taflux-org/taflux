@@ -303,12 +303,20 @@ export function exportNote(
   if (keptSections.length === 0 && note.sections.length > 0) return null;
 
   // Sources referenced only by removed sections go too: their descriptor may
-  // say more than the omission count.
+  // say more than the omission count. A source no section names (one that
+  // came with an imported document, ADR 0100, point 9) has no
+  // classification of its own; it leaves only with the whole note.
   const usedSources = new Set(keptSections.flatMap((s) => s.sources ?? []));
+  const namedAnywhere = new Set(note.sections.flatMap((s) => s.sources ?? []));
+  const whole = removedIds.length === 0;
   const keptNote = withSections(
     {
       ...note,
-      ...(note.sources ? { sources: note.sources.filter((src) => usedSources.has(src.id)) } : {}),
+      ...(note.sources
+        ? {
+            sources: note.sources.filter((src) => usedSources.has(src.id) || (whole && !namedAnywhere.has(src.id))),
+          }
+        : {}),
     },
     keptSections,
   );
