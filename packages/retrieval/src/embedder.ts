@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import type { EmbedKind, EmbedderPort } from "@taflux/knowledge-store";
+import type { EmbedderPort, EmbedKind } from "@taflux/knowledge-store";
 
 import { normalize } from "./vectors.js";
 
@@ -15,11 +15,8 @@ export class OllamaEmbedder implements EmbedderPort {
   private readonly host: string;
   private readonly model: string;
 
-  constructor(
-    opts: { host?: string; model?: string; dimension?: number } = {},
-  ) {
-    this.host =
-      opts.host ?? process.env["OLLAMA_HOST"] ?? "http://127.0.0.1:11434";
+  constructor(opts: { host?: string; model?: string; dimension?: number } = {}) {
+    this.host = opts.host ?? process.env.OLLAMA_HOST ?? "http://127.0.0.1:11434";
     this.model = opts.model ?? "nomic-embed-text";
     this.dimension = opts.dimension ?? 768;
     this.identity = `ollama:${this.model}`;
@@ -35,9 +32,7 @@ export class OllamaEmbedder implements EmbedderPort {
         body: JSON.stringify({ model: this.model, prompt: text }),
       });
       if (!res.ok) {
-        throw new Error(
-          `Ollama embeddings failed (${res.status}): ${await res.text()}`,
-        );
+        throw new Error(`Ollama embeddings failed (${res.status}): ${await res.text()}`);
       }
       const json = (await res.json()) as { embedding?: number[] };
       if (!json.embedding || !Array.isArray(json.embedding)) {
@@ -81,7 +76,8 @@ export class HashingEmbedder implements EmbedderPort {
     for (const token of tokens) {
       const hash = createHash("sha256").update(token).digest();
       const idx = hash.readUInt32BE(0) % this.dimension;
-      const sign = (hash[4]! & 1) === 0 ? 1 : -1;
+      const sign = (hash.readUInt8(4) & 1) === 0 ? 1 : -1;
+      // biome-ignore lint/style/noNonNullAssertion: idx is a remainder of this.dimension, the length of vec.
       vec[idx]! += sign;
     }
     let norm = 0;
@@ -96,8 +92,7 @@ export class HashingEmbedder implements EmbedderPort {
  * purpose: the model card recommends English instructions even for
  * multilingual text, and the sections themselves are embedded without one.
  */
-export const DEFAULT_QUERY_INSTRUCTION =
-  "Given a search request, retrieve the knowledge-base sections that answer it";
+export const DEFAULT_QUERY_INSTRUCTION = "Given a search request, retrieve the knowledge-base sections that answer it";
 
 export interface LlamaServerEmbedderOptions {
   /**
@@ -177,16 +172,14 @@ export class LlamaServerEmbedder implements EmbedderPort {
       const headers: Record<string, string> = {
         "content-type": "application/json",
       };
-      if (this.apiKey) headers["authorization"] = `Bearer ${this.apiKey}`;
+      if (this.apiKey) headers.authorization = `Bearer ${this.apiKey}`;
       const res = await fetch(this.url, {
         method: "POST",
         headers,
         body: JSON.stringify({ model: this.model, input: batch }),
       });
       if (!res.ok) {
-        throw new Error(
-          `Embedding service failed (${res.status}): ${(await res.text()).slice(0, 300)}`,
-        );
+        throw new Error(`Embedding service failed (${res.status}): ${(await res.text()).slice(0, 300)}`);
       }
       const json = (await res.json()) as {
         data?: { embedding?: unknown; index?: number }[];

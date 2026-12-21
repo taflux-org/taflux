@@ -1,6 +1,6 @@
-import { describe, it, expect, afterEach } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
-import { makeBundle, connectAs, noteText, type Bundle } from "./helpers.js";
+import { type Bundle, connectAs, makeBundle, noteText } from "./helpers.js";
 
 /**
  * `create_section` places a new section relative to its anchor by intent
@@ -34,9 +34,11 @@ const LEVELS_MD = noteText({
     "",
     "b",
   ].join("\n"),
-  sections: ["sec-aaaaa1", "sec-aaaaa2", "sec-aaaaa3", "sec-bbbbb1"].map(
-    (id) => ({ id, type: "guideline", tier: "binding" as const }),
-  ),
+  sections: ["sec-aaaaa1", "sec-aaaaa2", "sec-aaaaa3", "sec-bbbbb1"].map((id) => ({
+    id,
+    type: "guideline",
+    tier: "binding" as const,
+  })),
 });
 
 type Result = {
@@ -60,15 +62,10 @@ async function seeded(): Promise<Bundle> {
 /** The headings of the file in order, as `h<level> <title>`. */
 async function outline(b: Bundle): Promise<string[]> {
   const md = await b.read(FILE);
-  return [...md.matchAll(/^(#{1,6}) (.+?) \{#/gm)].map(
-    (m) => `h${m[1]!.length} ${m[2]}`,
-  );
+  return [...md.matchAll(/^(#{1,6}) (.+?) \{#/gm)].map((m) => `h${m[1]!.length} ${m[2]}`);
 }
 
-async function create(
-  b: Bundle,
-  extra: Record<string, unknown>,
-): Promise<Result> {
+async function create(b: Bundle, extra: Record<string, unknown>): Promise<Result> {
   const { client, close } = await connectAs(b.root, "human");
   try {
     return (await client.callTool({
@@ -93,13 +90,7 @@ describe("create_section placement", () => {
     bundle = await seeded();
     const r = await create(bundle, { after_section_id: "sec-aaaaa1" });
     expect(r.isError).not.toBe(true);
-    expect(await outline(bundle)).toEqual([
-      "h1 A",
-      "h2 A1",
-      "h3 A1x",
-      "h1 NEW",
-      "h1 B",
-    ]);
+    expect(await outline(bundle)).toEqual(["h1 A", "h2 A1", "h3 A1x", "h1 NEW", "h1 B"]);
   });
 
   it("behind an h3 as sibling: stays on level 3 under the same parent", async () => {
@@ -109,13 +100,7 @@ describe("create_section placement", () => {
       placement: "sibling",
     });
     expect(r.isError).not.toBe(true);
-    expect(await outline(bundle)).toEqual([
-      "h1 A",
-      "h2 A1",
-      "h3 A1x",
-      "h3 NEW",
-      "h1 B",
-    ]);
+    expect(await outline(bundle)).toEqual(["h1 A", "h2 A1", "h3 A1x", "h3 NEW", "h1 B"]);
   });
 
   it("as child of an h1: one level deeper, behind the existing subsections", async () => {
@@ -125,13 +110,7 @@ describe("create_section placement", () => {
       placement: "child",
     });
     expect(r.isError).not.toBe(true);
-    expect(await outline(bundle)).toEqual([
-      "h1 A",
-      "h2 A1",
-      "h3 A1x",
-      "h2 NEW",
-      "h1 B",
-    ]);
+    expect(await outline(bundle)).toEqual(["h1 A", "h2 A1", "h3 A1x", "h2 NEW", "h1 B"]);
   });
 
   it("refuses an unknown anchor instead of appending at the end", async () => {
@@ -139,8 +118,7 @@ describe("create_section placement", () => {
     const before = await bundle.read(FILE);
     const r = await create(bundle, { after_section_id: "sec-zzzzzz" });
     expect(r.isError).toBe(true);
-    const error = r.structuredContent?.["error"] as
-      { reason?: string } | undefined;
+    const error = r.structuredContent?.error as { reason?: string } | undefined;
     expect(error?.reason).toBe("section_not_found");
     // Both halves: refused, and nothing written.
     expect(await bundle.read(FILE)).toBe(before);
@@ -156,10 +134,7 @@ describe("create_section placement", () => {
 
   it("refuses a child below an h6, naming the level", async () => {
     bundle = await seeded();
-    await bundle.write(
-      FILE,
-      LEVELS_MD.replace("### A1x {#sec-aaaaa3}", "###### A1x {#sec-aaaaa3}"),
-    );
+    await bundle.write(FILE, LEVELS_MD.replace("### A1x {#sec-aaaaa3}", "###### A1x {#sec-aaaaa3}"));
     await bundle.git(["commit", "-qam", "deep"]);
     const before = await bundle.read(FILE);
     const r = await create(bundle, {
@@ -167,10 +142,9 @@ describe("create_section placement", () => {
       placement: "child",
     });
     expect(r.isError).toBe(true);
-    const error = r.structuredContent?.["error"] as
-      { reason?: string; params?: Record<string, string> } | undefined;
+    const error = r.structuredContent?.error as { reason?: string; params?: Record<string, string> } | undefined;
     expect(error?.reason).toBe("heading_level_range");
-    expect(error?.params?.["level"]).toBe("7");
+    expect(error?.params?.level).toBe("7");
     expect(await bundle.read(FILE)).toBe(before);
   });
 });

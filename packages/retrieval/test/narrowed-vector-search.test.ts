@@ -1,11 +1,5 @@
-import { describe, it, expect } from "vitest";
-
-import {
-  BundleMap,
-  RoleRegistry,
-  readableBundlesFor,
-  type IndexEntry,
-} from "@taflux/knowledge-store";
+import { BundleMap, type IndexEntry, RoleRegistry, readableBundlesFor } from "@taflux/knowledge-store";
+import { describe, expect, it } from "vitest";
 
 import { HashingEmbedder } from "../src/index.js";
 import type { NoteRows, PostgresVecIndex } from "../src/postgres-index.js";
@@ -27,10 +21,7 @@ import { pgIndex } from "./pg-index.js";
  * sections of the folder come back when they are compared.
  */
 
-const MAP = new BundleMap(
-  [{ path: "big", bundle_id: "bnd_big", readers: ["everyone"] }],
-  new RoleRegistry({}),
-);
+const MAP = new BundleMap([{ path: "big", bundle_id: "bnd_big", readers: ["everyone"] }], new RoleRegistry({}));
 const READER = readableBundlesFor(MAP, "agent");
 
 function note(file: string, id: string, body: string): NoteRows {
@@ -86,7 +77,10 @@ async function staged(opts: { exactLimit: number }): Promise<PostgresVecIndex> {
 }
 
 const farOf = (hits: { file: string }[]) =>
-  hits.map((h) => h.file).filter((f) => f.startsWith("big/far/")).sort();
+  hits
+    .map((h) => h.file)
+    .filter((f) => f.startsWith("big/far/"))
+    .sort();
 
 describe("a search narrowed to a folder (ADR 0072)", () => {
   it("more sections let through than exactLimit: says vector_incomplete; with thorough every one is compared", async () => {

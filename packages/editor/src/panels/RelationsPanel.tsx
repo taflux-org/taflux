@@ -1,36 +1,19 @@
+import { Fragment, type JSX, useCallback, useEffect, useId, useRef, useState } from "react";
 import {
-  Fragment,
-  useCallback,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type JSX,
-} from "react";
-import {
-  errorText,
   type Adapter,
+  errorText,
   type NoteView,
-  type RelationView,
   type RelationsView,
+  type RelationView,
   type SearchHit,
 } from "../lib/adapter.js";
-import { useI18n } from "../lib/i18n.js";
 import { ALLOWED, useBundleRights, useRightsLookup } from "../lib/bundle-rights.js";
+import { contradictionTypes, loadRelationTerms, type RelationTerm, type TargetSearch } from "../lib/edges.js";
+import { useI18n } from "../lib/i18n.js";
 import { Icon } from "../lib/icons.js";
-import { jumpIntoView } from "../lib/ui/use-quick-return.js";
 import { ActionModal } from "../lib/ui/ActionModal.js";
-import {
-  contradictionTypes,
-  loadRelationTerms,
-  type RelationTerm,
-  type TargetSearch,
-} from "../lib/edges.js";
-import {
-  AddRelation,
-  EdgeNoteEditor,
-  ResolveContradiction,
-} from "./EdgeForms.js";
+import { jumpIntoView } from "../lib/ui/use-quick-return.js";
+import { AddRelation, EdgeNoteEditor, ResolveContradiction } from "./EdgeForms.js";
 import { RequestException } from "./ExceptionForms.js";
 
 /**
@@ -110,19 +93,15 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
   const addTitleId = useId();
   const requestTitleId = useId();
   /** `resolve` was asked for and waits for the edges and terms to arrive. */
-  const [resolveWanted, setResolveWanted] = useState(
-    props.request === "resolve",
-  );
+  const [resolveWanted, setResolveWanted] = useState(props.request === "resolve");
 
   // Only on mount: the request belongs to the taking that made it.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only on mount: the request belongs to the taking that made it.
   useEffect(() => {
     if (!props.request) return;
     setOpen(true);
     // After the app's own scroll to the section (80 ms, App.tsx scrollTo).
-    const timer = window.setTimeout(
-      () => jumpIntoView(root.current, { behavior: "smooth", block: "center" }),
-      200,
-    );
+    const timer = window.setTimeout(() => jumpIntoView(root.current, { behavior: "smooth", block: "center" }), 200);
     return () => window.clearTimeout(timer);
   }, []);
 
@@ -146,6 +125,7 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
     }
   }, [props.addRequest]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: keyed on the section id: a reload of the note gives `active` a new object, and the relations would be asked again each time. `props.onError` may be an inline function.
   const loadOwn = useCallback(async (): Promise<void> => {
     if (!active) {
       setOwnView(null);
@@ -172,10 +152,17 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
     if (!controlled) void loadOwn();
   }, [controlled, loadOwn]);
 
+  // The neighbours of the text as stored: asked again for another section
+  // and when its saved title or text changed, not on a reload of the note
+  // that leaves them as they were (a reload gives `active` a new object).
+  const { adapter } = props;
+  const activeId = active?.id;
+  const activeTitle = active?.title;
+  const activeBody = active?.body;
   useEffect(() => {
     let cancelled = false;
     async function run(): Promise<void> {
-      if (!active || !open) {
+      if (activeId === undefined || !open) {
         setNeighbours([]);
         return;
       }
@@ -183,16 +170,14 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
         // Not search_knowledge: that is the agents' search, with reranker
         // and a line in the log of deliveries; a person reading is no
         // delivery (ADR 0075).
-        const res = await props.adapter.callTool("similar_sections", {
-          query: `${active.title} ${active.body}`.slice(0, 500),
-          except: { file: note.file, section_id: active.id },
+        const res = await adapter.callTool("similar_sections", {
+          query: `${activeTitle} ${activeBody}`.slice(0, 500),
+          except: { file: note.file, section_id: activeId },
           limit: 6,
         });
         if (res.isError) return;
-        const hits =
-          (res.structuredContent?.["hits"] as SearchHit[] | undefined) ?? [];
-        const isSelf = (h: SearchHit): boolean =>
-          h.file === note.file && h.section_id === active.id;
+        const hits = (res.structuredContent?.hits as SearchHit[] | undefined) ?? [];
+        const isSelf = (h: SearchHit): boolean => h.file === note.file && h.section_id === activeId;
         if (!cancelled) setNeighbours(hits.filter((h) => !isSelf(h)));
       } catch {
         // The index is optional; no neighbours is not worth an error.
@@ -202,7 +187,7 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
     return () => {
       cancelled = true;
     };
-  }, [active?.id, note.file, open]);
+  }, [adapter, activeId, activeTitle, activeBody, note.file, open]);
 
   // Confirming an edge (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-cb5d03b,
   // C4): a person who may confirm where the edge is stored decides the
@@ -245,8 +230,8 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
     mayConfirm: boolean,
   ): Promise<void> {
     if (!mayConfirm) return;
-    const target = res.structuredContent?.["target"];
-    const edges = res.structuredContent?.["edges"] as { type: string; to: string; state?: string }[] | undefined;
+    const target = res.structuredContent?.target;
+    const edges = res.structuredContent?.edges as { type: string; to: string; state?: string }[] | undefined;
     if (typeof target !== "string") return;
     if (!edges?.some((e) => e.type === owner.rel && e.to === target && e.state === "removed")) return;
     const done = await props.adapter.callTool("settle_relation", {
@@ -257,9 +242,7 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
       decision: "reject",
     });
     if (done.isError) {
-      props.onError(
-        t("rel.removalWaits", { reason: serverMessage(done, t("rel.removeFailed")) }),
-      );
+      props.onError(t("rel.removalWaits", { reason: serverMessage(done, t("rel.removeFailed")) }));
     }
   }
 
@@ -306,7 +289,7 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
   function removesAtOnce(r: RelationView): boolean {
     if (r.state === "proposed") return true;
     const there = lookup?.(r.file);
-    return there !== undefined && there.mayConfirm && there.signedIn;
+    return there?.mayConfirm === true && there.signedIn === true;
   }
 
   async function removeIncoming(r: RelationView): Promise<void> {
@@ -326,7 +309,7 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
       await grantRemoval(
         res,
         { file: r.file, sectionId: r.section_id, rel: r.rel },
-        there !== undefined && there.mayConfirm && there.signedIn,
+        there?.mayConfirm === true && there.signedIn === true,
       );
       await reload();
       props.onMutated();
@@ -361,24 +344,18 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
   const structure = relations.filter((r) => STRUCTURAL.includes(r.rel));
   const mentions = relations.filter((r) => r.rel === "mentions");
   const inward = relations.filter((r) => r.rel === "mentioned_by");
-  const curated = relations.filter(
-    (r) => !STRUCTURAL.includes(r.rel) && !MENTION_RELS.includes(r.rel),
-  );
+  const curated = relations.filter((r) => !STRUCTURAL.includes(r.rel) && !MENTION_RELS.includes(r.rel));
   const pending = view?.pending ?? [];
   const contraTypes = contradictionTypes(terms);
-  const isContraEdge = (r: RelationView): boolean =>
-    r.role === "contradiction" || contraTypes.includes(r.rel);
+  const isContraEdge = (r: RelationView): boolean => r.role === "contradiction" || contraTypes.includes(r.rel);
   // A contradiction between two rules that each hold only in their own
   // bundle is none (ADR 0036): not counted, not marked; it can still be
   // resolved (as «both hold», or dropped). One that blocks only the other
   // side (ADR 0049, `blocks: false`) is not counted here either; it says
   // so under the edge, and can still be resolved from here.
-  const isContra = (r: RelationView): boolean =>
-    isContraEdge(r) && r.in_force !== false && r.blocks !== false;
+  const isContra = (r: RelationView): boolean => isContraEdge(r) && r.in_force !== false && r.blocks !== false;
   const contradictions = relations.filter(isContra).length;
-  const superseded =
-    active.state.validity === "superseded" ||
-    relations.some((r) => r.rel === "superseded_by");
+  const superseded = active.state.validity === "superseded" || relations.some((r) => r.rel === "superseded_by");
   const notable = contradictions > 0 || superseded || pending.length > 0;
 
   // «Ausnahme beantragen…» (ADR 0047; E3b, Entscheide 5, 13 and 14):
@@ -394,23 +371,16 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
       ? t("exc.needsConfirmer", { groups: rights.confirmers.join(", ") || "—" })
       : null;
 
+  const notReadable = view?.not_readable ?? [];
+
   return (
     <div className={`related${notable || open ? "" : " plain"}`} ref={root}>
-      <button
-        className="relhead"
-        aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
-      >
+      <button type="button" className="relhead" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
         <span className={`chev${open ? " open" : ""}`}>
           <Icon name="chev" size={12} />
         </span>
         {t("rel.title")}
-        {contradictions > 0 && (
-          <span className="rc">
-            {" "}
-            · {t("rel.contra", { count: contradictions })}
-          </span>
-        )}
+        {contradictions > 0 && <span className="rc"> · {t("rel.contra", { count: contradictions })}</span>}
         {superseded && <span className="rc"> · {t("rel.superseded")}</span>}
         {pending.length > 0 && (
           <span className="rel-badge" title={t("rel.pendingHead")}>
@@ -458,12 +428,7 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
             // window names the edge, since the list is behind it.
             renderEditor={(r) =>
               editing === `resolve\u0000${edgeKey(r)}` ? (
-                <ActionModal
-                  open
-                  onClose={() => setEditing(null)}
-                  label={t("rel.resolveTitle")}
-                  wide
-                >
+                <ActionModal open onClose={() => setEditing(null)} label={t("rel.resolveTitle")} wide>
                   <ResolveContradiction
                     adapter={props.adapter}
                     file={note.file}
@@ -480,11 +445,7 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
                   />
                 </ActionModal>
               ) : editing === edgeKey(r) ? (
-                <ActionModal
-                  open
-                  onClose={() => setEditing(null)}
-                  label={t("rel.noteEditHead")}
-                >
+                <ActionModal open onClose={() => setEditing(null)} label={t("rel.noteEditHead")}>
                   <div className="dialog-title">{t("rel.noteEditHead")}</div>
                   <div className="am-context">
                     {active.title} — {r.rel} → {r.title ?? r.target}
@@ -494,10 +455,7 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
                     file={note.file}
                     sectionId={active.id}
                     edge={r}
-                    askReview={
-                      active.derived.trust === "confirmed" ||
-                      r.trust === "confirmed"
-                    }
+                    askReview={active.derived.trust === "confirmed" || r.trust === "confirmed"}
                     onDone={() => {
                       setEditing(null);
                       void reload();
@@ -513,39 +471,37 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
           {/* An edge may point into any bundle (ADR 0017). What the person may not read is left out by the
               server; that there is more is said here, by type and number,
               so the list is not taken for complete. */}
-          {(view?.not_readable?.length ?? 0) > 0 && (
+          {notReadable.length > 0 && (
             <div className="rel-item meta rel-not-readable">
               {t("rel.notReadable", {
-                count: view!.not_readable!.reduce((n, x) => n + x.count, 0),
-                types: view!.not_readable!.map((x) => x.rel).join(", "),
+                count: notReadable.reduce((n, x) => n + x.count, 0),
+                types: notReadable.map((x) => x.rel).join(", "),
               })}
               {/* ADR 0036: a contradiction among them
                   may block confirming this section, and the person cannot
                   see it here. Says who can resolve it, nothing of the
                   other end (the server names nothing of it either). */}
-              {view!.not_readable!.some((x) => contraTypes.includes(x.rel)) && (
-                <div className="rel-not-readable-contradiction">
-                  {t("rel.notReadableContradiction")}
-                </div>
+              {notReadable.some((x) => contraTypes.includes(x.rel)) && (
+                <div className="rel-not-readable-contradiction">{t("rel.notReadableContradiction")}</div>
               )}
             </div>
           )}
           {/* Adding sits with the curated edges it adds to. */}
           <div className="relfoot">
-            <button
-              className="btn btn-secondary"
-              onClick={() => setAdding(true)}
-            >
+            <button type="button" className="btn btn-secondary" onClick={() => setAdding(true)}>
               {t("rel.add")}
             </button>
-            {hasExceptionType && rights.mayChange && props.targets && (
-              unclassifiedOrSecret ? (
+            {hasExceptionType &&
+              rights.mayChange &&
+              props.targets &&
+              (unclassifiedOrSecret ? (
                 <span className="meta exc-secret" data-testid="exception-secret-hint">
                   {t("exc.secretHint")}
                 </span>
               ) : (
                 <>
                   <button
+                    type="button"
                     className="btn btn-secondary"
                     disabled={askBlocked !== null}
                     title={askBlocked ?? t("exc.requestTitle")}
@@ -555,17 +511,11 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
                   </button>
                   {askBlocked && <span className="meta exc-blocked">{askBlocked}</span>}
                 </>
-              )
-            )}
+              ))}
           </div>
 
           {props.targets && (
-            <ActionModal
-              open={requesting}
-              onClose={() => setRequesting(false)}
-              labelledBy={requestTitleId}
-              wide
-            >
+            <ActionModal open={requesting} onClose={() => setRequesting(false)} labelledBy={requestTitleId} wide>
               <div className="dialog-title" id={requestTitleId}>
                 {t("exc.requestHead")}
               </div>
@@ -589,12 +539,7 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
           )}
 
           {/* A modal window. */}
-          <ActionModal
-            open={adding}
-            onClose={() => setAdding(false)}
-            labelledBy={addTitleId}
-            wide
-          >
+          <ActionModal open={adding} onClose={() => setAdding(false)} labelledBy={addTitleId} wide>
             <div className="dialog-title" id={addTitleId}>
               {t("rel.addTitle")}
             </div>
@@ -615,22 +560,13 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
               onError={props.onError}
             />
             <div className="btn-row">
-              <button
-                className="btn btn-secondary"
-                data-safe=""
-                onClick={() => setAdding(false)}
-              >
+              <button type="button" className="btn btn-secondary" data-safe="" onClick={() => setAdding(false)}>
                 {t("rel.cancel")}
               </button>
             </div>
           </ActionModal>
 
-          <RelationGroup
-            title={t("rel.inward")}
-            hint={t("rel.inwardHint")}
-            items={inward}
-            onJump={props.onJump}
-          />
+          <RelationGroup title={t("rel.inward")} hint={t("rel.inwardHint")} items={inward} onJump={props.onJump} />
           <RelationGroup
             title={t("rel.mentions")}
             hint={t("rel.mentionsHint")}
@@ -639,11 +575,10 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
           />
           <div className="rel-group">
             <div className="eyebrow">{t("rel.similar")}</div>
-            {neighbours.length === 0 && (
-              <div className="rel-item meta">{t("rel.similarNone")}</div>
-            )}
+            {neighbours.length === 0 && <div className="rel-item meta">{t("rel.similarNone")}</div>}
             {neighbours.map((h) => (
               <button
+                type="button"
                 key={`${h.file}#${h.section_id}`}
                 className="relrow"
                 onClick={() => props.onJump(h.file, h.section_id)}
@@ -652,8 +587,7 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
                 <span>
                   <span className="t">{h.title}</span>
                   <span className="sub">
-                    {valueLabel("validity", h.state.validity)} /{" "}
-                    {valueLabel("reviewed", h.state.trust)}
+                    {valueLabel("validity", h.state.validity)} / {valueLabel("reviewed", h.state.trust)}
                   </span>
                 </span>
                 <span className="origin">{t("rel.origin.index")}</span>
@@ -672,9 +606,7 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
               aria-expanded={showStructure}
               onClick={() => setShowStructure((v) => !v)}
             >
-              {showStructure
-                ? t("rel.structureHide")
-                : t("rel.structureShow", { count: structure.length })}
+              {showStructure ? t("rel.structureHide") : t("rel.structureShow", { count: structure.length })}
             </button>
           )}
           {showStructure && (
@@ -718,6 +650,7 @@ export function RelationGroup(props: {
   selfTitle?: string;
   onResolve?: (r: RelationView) => void;
 }): JSX.Element | null {
+  const { onResolve, onEditNote, onConfirm, onRemove, onRemoveIncoming } = props;
   const { t, valueLabel } = useI18n();
   /** The incoming edge whose removal is being asked about. */
   const [asking, setAsking] = useState<string | null>(null);
@@ -725,9 +658,7 @@ export function RelationGroup(props: {
   const edgeDetails = (r: RelationView): string[] => {
     const details: string[] = [];
     if (r.validity) {
-      details.push(
-        `${valueLabel("validity", r.validity)} / ${valueLabel("reviewed", r.trust)}`,
-      );
+      details.push(`${valueLabel("validity", r.validity)} / ${valueLabel("reviewed", r.trust)}`);
     }
     if (r.dangling) details.push(t("rel.dangling"));
     // A settled edge says nothing; an open one says what is open.
@@ -756,17 +687,12 @@ export function RelationGroup(props: {
     if (r.role !== "exception" || r.state === "removed") return null;
     // Asked for, lapsed or rejected, the rule holds (ADR 0047): no winner.
     if (r.exception && r.exception.status !== "approved") return null;
-    const name = r.incoming
-      ? (r.title ?? r.target)
-      : (props.selfTitle ?? t("rel.thisSection"));
+    const name = r.incoming ? (r.title ?? r.target) : (props.selfTitle ?? t("rel.thisSection"));
     return t("rel.winsHere", { winner: name });
   };
   const isWarning = (r: RelationView): boolean =>
-    r.role === "contradiction" ||
-    (props.warnTypes ?? ["contradicts"]).includes(r.rel) ||
-    r.rel === "superseded_by";
-  const owned = (r: RelationView): boolean =>
-    !r.incoming && r.state !== "removed";
+    r.role === "contradiction" || (props.warnTypes ?? ["contradicts"]).includes(r.rel) || r.rel === "superseded_by";
+  const owned = (r: RelationView): boolean => !r.incoming && r.state !== "removed";
   /** Removing an exception asked for, or rejected, withdraws the request (E3b, Entscheid 14). */
   const withdraws = (r: RelationView): boolean =>
     r.exception?.status === "requested" || r.exception?.status === "rejected";
@@ -778,14 +704,12 @@ export function RelationGroup(props: {
         <Fragment key={edgeKey(r)}>
           <div className={`relrow-wrap${isWarning(r) ? " warn" : ""}`}>
             <button
+              type="button"
               className="relrow"
               disabled={r.dangling}
               onClick={() => props.onJump(r.file, r.section_id)}
             >
-              <span
-                className="k"
-                title={r.incoming ? t("rel.incomingTitle") : undefined}
-              >
+              <span className="k" title={r.incoming ? t("rel.incomingTitle") : undefined}>
                 {label(r)}
               </span>
               <span>
@@ -796,10 +720,7 @@ export function RelationGroup(props: {
                 </span>
                 {winner(r) && <span className="rel-wins">{winner(r)}</span>}
                 {r.exception && (
-                  <span
-                    className={`rel-note rel-exc rel-exc-${r.exception.status}`}
-                    data-testid="exception-status"
-                  >
+                  <span className={`rel-note rel-exc rel-exc-${r.exception.status}`} data-testid="exception-status">
                     {t(`exc.status.${r.exception.status}` as "exc.status.requested")}
                     {r.exception.status === "rejected" && r.exception.rejected_note && (
                       <> {t("exc.rejectedBecause", { note: r.exception.rejected_note })}</>
@@ -813,100 +734,82 @@ export function RelationGroup(props: {
                   </span>
                 )}
                 {r.note && <span className="rel-note">{r.note}</span>}
-                {r.in_force === false && (
-                  <span className="rel-note meta rel-not-in-force">
-                    {t("rel.notInForce")}
-                  </span>
-                )}
+                {r.in_force === false && <span className="rel-note meta rel-not-in-force">{t("rel.notInForce")}</span>}
                 {r.blocks === false && (
-                  <span className="rel-note meta rel-contradicted-locally">
-                    {t("rel.contradictedLocally")}
-                  </span>
+                  <span className="rel-note meta rel-contradicted-locally">{t("rel.contradictedLocally")}</span>
                 )}
               </span>
               {/* The stored value (stored, incoming, …) is English; shown in
                 the person's language. */}
-              <span className="origin">
-                {t(`rel.origin.${r.origin}` as "rel.origin.stored")}
-              </span>
+              <span className="origin">{t(`rel.origin.${r.origin}` as "rel.origin.stored")}</span>
             </button>
             {/* Only the owner's own edges can be changed here; an incoming
               edge belongs to the section it starts from. */}
-            {props.onResolve &&
-              props.isContradiction?.(r) &&
-              r.state !== "removed" &&
-              !r.dangling && (
-                <button
-                  className="btn btn-small"
-                  title={t("rel.resolveTitle")}
-                  onClick={() => props.onResolve!(r)}
-                >
-                  {t("rel.resolve")}
-                </button>
-              )}
-            {props.onEditNote && owned(r) && (
+            {onResolve && props.isContradiction?.(r) && r.state !== "removed" && !r.dangling && (
               <button
+                type="button"
+                className="btn btn-small"
+                title={t("rel.resolveTitle")}
+                onClick={() => onResolve(r)}
+              >
+                {t("rel.resolve")}
+              </button>
+            )}
+            {onEditNote && owned(r) && (
+              <button
+                type="button"
                 className="btn btn-small"
                 title={t("rel.noteEditTitle")}
-                onClick={() => props.onEditNote!(r)}
+                onClick={() => onEditNote(r)}
               >
                 {t("rel.noteEdit")}
               </button>
             )}
-            {props.onConfirm &&
-              owned(r) &&
-              (r.state === "proposed" || r.confirmation === "lapsed") &&
-              !r.dangling && (
+            {onConfirm && owned(r) && (r.state === "proposed" || r.confirmation === "lapsed") && !r.dangling && (
               <button
+                type="button"
                 className="btn btn-small"
                 title={t("rel.confirmEdgeTitle")}
-                onClick={() => void props.onConfirm!(r)}
+                onClick={() => void onConfirm(r)}
               >
                 {t("rel.confirmEdge")}
               </button>
             )}
-            {props.onRemove && owned(r) && (
+            {onRemove && owned(r) && (
               <button
+                type="button"
                 className="btn btn-small"
                 title={withdraws(r) ? t("exc.withdrawTitle") : t("rel.removeTitle")}
-                onClick={() => void props.onRemove!(r)}
+                onClick={() => void onRemove(r)}
               >
                 {withdraws(r) ? t("exc.withdraw") : t("rel.remove")}
               </button>
             )}
-            {props.onRemoveIncoming &&
-              r.incoming &&
-              r.state !== "removed" &&
-              !r.dangling &&
-              asking !== edgeKey(r) && (
-                <button
-                  className="btn btn-small"
-                  onClick={() => setAsking(edgeKey(r))}
-                >
-                  {t("rel.removeIncoming")}
-                </button>
-              )}
+            {onRemoveIncoming && r.incoming && r.state !== "removed" && !r.dangling && asking !== edgeKey(r) && (
+              <button type="button" className="btn btn-small" onClick={() => setAsking(edgeKey(r))}>
+                {t("rel.removeIncoming")}
+              </button>
+            )}
           </div>
-          {asking === edgeKey(r) && props.onRemoveIncoming && (
+          {asking === edgeKey(r) && onRemoveIncoming && (
+            // biome-ignore lint/a11y/useSemanticElements: a named group of related content, not of form fields; a fieldset would add the browser's form frame and says nothing more to a screen reader.
             <div className="rel-ask" role="group">
               <span>
-                {t(
-                  props.removesAtOnce?.(r)
-                    ? "rel.removeIncomingAsk"
-                    : "rel.removeIncomingAskWish",
-                  { title: r.title ?? r.target },
-                )}
+                {t(props.removesAtOnce?.(r) ? "rel.removeIncomingAsk" : "rel.removeIncomingAskWish", {
+                  title: r.title ?? r.target,
+                })}
               </span>
               <button
+                type="button"
                 className="btn btn-small"
                 onClick={() => {
                   setAsking(null);
-                  void props.onRemoveIncoming!(r);
+                  void onRemoveIncoming(r);
                 }}
               >
                 {t("rel.remove")}
               </button>
-              <button className="btn btn-small" onClick={() => setAsking(null)}>
+              <button type="button" className="btn btn-small" onClick={() => setAsking(null)}>
                 {t("rel.cancel")}
               </button>
             </div>

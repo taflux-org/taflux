@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 /**
  * Reviewing while reading: what jsdom cannot show — where things are on screen
@@ -14,10 +14,7 @@ import { test, expect, type Page } from "@playwright/test";
 const searchBox = (page: Page) => page.locator('.sbox input[role="combobox"]');
 const card = (page: Page, id: string) => page.locator(`#sec-card-${id}`);
 const P = (n: number) => `sec-e0000${n}`;
-const confirms = (page: Page) =>
-  page.evaluate(
-    () => window.__calls.filter((c) => c.name === "confirm_section").length,
-  );
+const confirms = (page: Page) => page.evaluate(() => window.__calls.filter((c) => c.name === "confirm_section").length);
 
 async function openNote(page: Page, q: string, extra = ""): Promise<void> {
   await page.goto(`/?view=app&wait=many${extra}`);
@@ -53,12 +50,8 @@ async function placeOf(
   areaBottom: number;
 }> {
   return page.evaluate((id) => {
-    const el = document
-      .getElementById(`sec-card-${id}`)!
-      .getBoundingClientRect();
-    const sc = document
-      .querySelector(".workbody.page .detail")!
-      .getBoundingClientRect();
+    const el = document.getElementById(`sec-card-${id}`)!.getBoundingClientRect();
+    const sc = document.querySelector(".workbody.page .detail")!.getBoundingClientRect();
     // The whole sticky group: the file line stays in it too.
     const head = document.querySelector(".notehead")!.getBoundingClientRect();
     return {
@@ -70,54 +63,38 @@ async function placeOf(
   }, id);
 }
 
-test("five waiting sections stand open; one click confirms; the next one after it opens", async ({
-  page,
-}) => {
+test("five waiting sections stand open; one click confirms; the next one after it opens", async ({ page }) => {
   await openNote(page, "Pflichten");
   await expect(page.locator(".nsec.rblock")).toHaveCount(5);
   await expect(card(page, P(6))).not.toHaveClass(/rblock/);
-  await card(page, P(1))
-    .getByRole("button", { name: "Confirm", exact: true })
-    .click();
+  await card(page, P(1)).getByRole("button", { name: "Confirm", exact: true }).click();
   await expect(card(page, P(1)).locator(".rdone")).toHaveText("confirmed ✓");
   await expect(card(page, P(6))).toHaveClass(/rblock/);
   await expect(page.locator(".nsec.rblock")).toHaveCount(5);
   expect(await confirms(page)).toBe(1);
 });
 
-test("after confirming, the focus is on the next block's heading, and the whole block is in view", async ({
-  page,
-}) => {
+test("after confirming, the focus is on the next block's heading, and the whole block is in view", async ({ page }) => {
   await openNote(page, "Pflichten");
   await settled(page);
-  await card(page, P(3))
-    .getByRole("button", { name: "Confirm", exact: true })
-    .click();
+  await card(page, P(3)).getByRole("button", { name: "Confirm", exact: true }).click();
   await expect(card(page, P(4)).locator("h2")).toBeFocused();
   await settled(page);
   const at = await placeOf(page, P(4));
   // Heading, metadata, text and buttons: all of it on screen.
   expect(at.top).toBeGreaterThanOrEqual(at.areaTop - 1);
   expect(at.bottom).toBeLessThanOrEqual(at.areaBottom + 1);
-  await expect(
-    card(page, P(4)).getByRole("button", { name: "Confirm", exact: true }),
-  ).toBeInViewport();
+  await expect(card(page, P(4)).getByRole("button", { name: "Confirm", exact: true })).toBeInViewport();
 });
 
-test("a block taller than the window: its heading stands at the top, below the line that stays", async ({
-  page,
-}) => {
+test("a block taller than the window: its heading stands at the top, below the line that stays", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 320 });
   await openNote(page, "Pflichten");
   await settled(page);
   const before = await placeOf(page, P(2));
   // The test means something only if the block does not fit.
-  expect(before.bottom - before.top).toBeGreaterThan(
-    before.areaBottom - before.areaTop,
-  );
-  await card(page, P(1))
-    .getByRole("button", { name: "Confirm", exact: true })
-    .click();
+  expect(before.bottom - before.top).toBeGreaterThan(before.areaBottom - before.areaTop);
+  await card(page, P(1)).getByRole("button", { name: "Confirm", exact: true }).click();
   await expect(card(page, P(2)).locator("h2")).toBeFocused();
   await settled(page);
   const h = await card(page, P(2)).locator("h2").boundingBox();
@@ -127,9 +104,7 @@ test("a block taller than the window: its heading stands at the top, below the l
   expect(h!.y).toBeLessThan(at.areaTop + 140);
 });
 
-test("keyboard: Enter on «Confirm» confirms one section; a second Enter confirms nothing more", async ({
-  page,
-}) => {
+test("keyboard: Enter on «Confirm» confirms one section; a second Enter confirms nothing more", async ({ page }) => {
   await openNote(page, "Pflichten");
   const button = card(page, P(1)).getByRole("button", {
     name: "Confirm",
@@ -144,18 +119,14 @@ test("keyboard: Enter on «Confirm» confirms one section; a second Enter confir
   expect(await confirms(page)).toBe(1);
 });
 
-test("a block opening above the view does not move the text one reads", async ({
-  page,
-}) => {
+test("a block opening above the view does not move the text one reads", async ({ page }) => {
   await openNote(page, "Pflichten");
   await settled(page);
   // «Pflicht 1» closed by the person, then read further down: «Pflicht 4»
   // at the top of the view, «Pflicht 1» above it.
   await card(page, P(2)).locator(".dtoggle").click();
   await expect(card(page, P(2))).not.toHaveClass(/rblock/);
-  await card(page, P(5)).evaluate((el) =>
-    el.scrollIntoView({ block: "start" }),
-  );
+  await card(page, P(5)).evaluate((el) => el.scrollIntoView({ block: "start" }));
   await settled(page);
   await expect(card(page, P(2))).not.toBeInViewport();
   const before = await card(page, P(5)).boundingBox();
@@ -176,15 +147,9 @@ test("an open contradiction: red «!» in the line and in the outline, «Resolve
   await openNote(page, "Kilometerpauschale", "&contra=1");
   const c = card(page, "sec-a00002");
   await expect(c.locator(".dev .contra svg")).toBeVisible();
-  await expect(
-    c.getByRole("button", { name: "Confirm", exact: true }),
-  ).toHaveCount(0);
+  await expect(c.getByRole("button", { name: "Confirm", exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: /^Outline/ }).click();
-  await expect(
-    page
-      .locator(".tocrow", { hasText: "Kilometerpauschale" })
-      .locator(".mark.contra svg"),
-  ).toBeVisible();
+  await expect(page.locator(".tocrow", { hasText: "Kilometerpauschale" }).locator(".mark.contra svg")).toBeVisible();
   await page.keyboard.press("Escape");
   await c.getByRole("button", { name: /Resolve…/ }).click();
   // The form of «Resolve…» is a modal window over the page, and the
@@ -201,9 +166,7 @@ test("an open contradiction: red «!» in the line and in the outline, «Resolve
 
 // ---- superseding instead of moving ------------------------------
 
-test("a move refused for references offers superseding, with the text, inside the box", async ({
-  page,
-}) => {
+test("a move refused for references offers superseding, with the text, inside the box", async ({ page }) => {
   await page.goto("/?view=app");
   await page.getByRole("button", { name: "All notes" }).click();
   await searchBox(page).fill("Kilometerpauschale");
@@ -224,14 +187,10 @@ test("a move refused for references offers superseding, with the text, inside th
   const width = page.viewportSize()!.width;
   expect(box!.x + box!.width).toBeLessThanOrEqual(width);
   await offer.getByRole("button", { name: "Supersede", exact: true }).click();
-  const sent = await page.evaluate(() =>
-    window.__calls.filter(
-      (c) => c.name === "supersede_note" && !c.args["dry_run"],
-    ),
-  );
+  const sent = await page.evaluate(() => window.__calls.filter((c) => c.name === "supersede_note" && !c.args.dry_run));
   expect(sent).toHaveLength(1);
-  expect(sent[0]!.args["confirm"]).toBeUndefined();
-  expect(sent[0]!.args["placeholder"]).toEqual({
+  expect(sent[0]!.args.confirm).toBeUndefined();
+  expect(sent[0]!.args.placeholder).toEqual({
     title: "Moved to a protected area",
     text: "This content was moved to a bundle with a narrower reader circle.",
   });

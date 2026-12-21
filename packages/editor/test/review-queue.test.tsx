@@ -1,16 +1,9 @@
-import { describe, it, expect, afterEach } from "vitest";
-import {
-  render,
-  screen,
-  fireEvent,
-  waitFor,
-  cleanup,
-  within,
-} from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 import { App } from "../src/App.js";
-import { searchBox } from "./helpers.js";
-import { categoryOf } from "../src/lib/review.js";
 import type { Adapter, ReviewItem } from "../src/lib/adapter.js";
+import { categoryOf } from "../src/lib/review.js";
+import { searchBox } from "./helpers.js";
 import { withFindSections } from "./support/reference-lists.js";
 
 afterEach(() => cleanup());
@@ -113,9 +106,7 @@ function noteFor(item: ReviewItem) {
         body: BODIES[item.section_id]!,
         state: state({
           id: item.section_id,
-          ...(item.proposed_changes
-            ? { proposed_changes: item.proposed_changes }
-            : {}),
+          ...(item.proposed_changes ? { proposed_changes: item.proposed_changes } : {}),
         }),
         // Derived by the server since taflux-okf/1 (were state fields).
         derived: {
@@ -152,9 +143,7 @@ function appAdapter(
             notes: items.map((i) => ({ file: i.file, title: i.title })),
           });
         case "read_note":
-          return ok(
-            noteFor(items.find((i) => i.file === args["file"])!) as never,
-          );
+          return ok(noteFor(items.find((i) => i.file === args.file)!) as never);
         case "list_review_queue":
           return ok({ items, withheld_imports: 0, inbox: [] });
         case "list_quarantine":
@@ -175,9 +164,7 @@ function appAdapter(
 /** From the start page into the review view, through the stack line. */
 async function openReview(): Promise<void> {
   fireEvent.click(await screen.findByRole("button", { name: "Review" }));
-  await waitFor(() =>
-    expect(document.querySelectorAll(".rrow").length).toBeGreaterThan(0),
-  );
+  await waitFor(() => expect(document.querySelectorAll(".rrow").length).toBeGreaterThan(0));
 }
 
 describe("the review view shows every queue row, grouped by document", () => {
@@ -186,14 +173,10 @@ describe("the review view shows every queue row, grouped by document", () => {
     const { adapter } = appAdapter();
     render(<App adapter={withFindSections(adapter)} initialLocale="en-US" />);
     await openReview();
-    await waitFor(() =>
-      expect(document.querySelectorAll(".rrow").length).toBe(ALL.length),
-    );
+    await waitFor(() => expect(document.querySelectorAll(".rrow").length).toBe(ALL.length));
     for (const item of ALL) {
       expect(
-        Array.from(document.querySelectorAll(".rrow h4")).filter(
-          (h) => h.textContent === item.title,
-        ),
+        Array.from(document.querySelectorAll(".rrow h4")).filter((h) => h.textContent === item.title),
       ).toHaveLength(1);
     }
     expect(document.querySelectorAll(".grp").length).toBe(ALL.length);
@@ -210,12 +193,8 @@ describe("the review view shows every queue row, grouped by document", () => {
 
   it("a pending question outranks every other reason to be here", () => {
     // Unchanged from A0: the only row that costs something while it waits.
-    expect(
-      categoryOf({ ...STALE, proposed_changes: ASKED.proposed_changes }),
-    ).toBe("asked");
-    expect(categoryOf({ ...STALE, confirmation_outdated: true })).toBe(
-      "outdated",
-    );
+    expect(categoryOf({ ...STALE, proposed_changes: ASKED.proposed_changes })).toBe("asked");
+    expect(categoryOf({ ...STALE, confirmation_outdated: true })).toBe("outdated");
     expect(categoryOf(NEVER)).toBe("never");
     expect(categoryOf(WITHDRAWN)).toBe("withdrawn");
   });
@@ -239,8 +218,8 @@ describe("the cut-off is the reviewer's, and it reaches the server", () => {
     render(<App adapter={recording} initialLocale="en-US" />);
     await openReview();
     for (const tool of ["directory_overview", "find_sections"]) {
-      const first = outer.find((c) => c.name === tool && c.args["since"] !== undefined);
-      expect(String(first?.args["since"]), tool).toMatch(/^\d{4}-\d{2}-\d{2}T00:00:00Z$/);
+      const first = outer.find((c) => c.name === tool && c.args.since !== undefined);
+      expect(String(first?.args.since), tool).toMatch(/^\d{4}-\d{2}-\d{2}T00:00:00Z$/);
     }
     expect(outer.some((c) => c.name === "list_review_queue")).toBe(false);
 
@@ -253,7 +232,7 @@ describe("the cut-off is the reviewer's, and it reaches the server", () => {
     await waitFor(() => {
       for (const tool of ["directory_overview", "find_sections"]) {
         expect(
-          outer.some((c) => c.name === tool && c.args["since"] === "2025-01-01T00:00:00Z"),
+          outer.some((c) => c.name === tool && c.args.since === "2025-01-01T00:00:00Z"),
           tool,
         ).toBe(true);
       }
@@ -274,13 +253,9 @@ describe("confirming shows the section first, and confirms one section", () => {
     await openReview();
     fireEvent.click(screen.getByText("Neue Regel", { selector: "h4" }));
 
-    const button = (await screen.findByText(
-      "Confirm and continue",
-    )) as HTMLButtonElement;
+    const button = (await screen.findByText("Confirm and continue")) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
-    expect(
-      screen.getAllByText(/Reisekosten werden bis 80 Euro/).length,
-    ).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Reisekosten werden bis 80 Euro/).length).toBeGreaterThan(0);
     release();
     await waitFor(() => expect(button.disabled).toBe(false));
   });
@@ -292,28 +267,20 @@ describe("confirming shows the section first, and confirms one section", () => {
     render(<App adapter={withFindSections(adapter)} initialLocale="en-US" />);
     await openReview();
     fireEvent.click(screen.getByText("Neue Regel", { selector: "h4" }));
-    const button = (await screen.findByText(
-      "Confirm and continue",
-    )) as HTMLButtonElement;
+    const button = (await screen.findByText("Confirm and continue")) as HTMLButtonElement;
     await waitFor(() => expect(button.disabled).toBe(false));
     fireEvent.click(button);
 
-    await waitFor(() =>
-      expect(calls.some((c) => c.name === "confirm_section")).toBe(true),
-    );
+    await waitFor(() => expect(calls.some((c) => c.name === "confirm_section")).toBe(true));
     // The next entry is open, read off the page itself: its address, and
     // the open review block (a run opens it for reading).
     await waitFor(() => expect(window.location.hash).toBe("#/note/sec-e00001"));
     await waitFor(() =>
-      expect(
-        document.querySelector("#sec-card-sec-e00001.rblock h2")?.textContent,
-      ).toBe("Angezweifelt"),
+      expect(document.querySelector("#sec-card-sec-e00001.rblock h2")?.textContent).toBe("Angezweifelt"),
     );
     expect(document.querySelector(".nsec.focus")).toBeNull();
     // … and still exactly one write happened.
-    const writes = calls.filter(
-      (c) => c.name === "confirm_section" || c.name === "set_section_state",
-    );
+    const writes = calls.filter((c) => c.name === "confirm_section" || c.name === "set_section_state");
     expect(writes).toHaveLength(1);
     // No timestamp, no hash: those are the server's to write;
     // the level on screen is sent as seen (entwurf E8).
@@ -339,9 +306,7 @@ describe("answering a machine's question is a decision about the level", () => {
     await openReview();
     fireEvent.click(screen.getByText("Erstattung", { selector: "h4" }));
     const block = await waitFor(() => {
-      const el = document.querySelector<HTMLElement>(
-        "#sec-card-sec-a00001.rblock",
-      );
+      const el = document.querySelector<HTMLElement>("#sec-card-sec-a00001.rblock");
       expect(el).not.toBeNull();
       return el!;
     });
@@ -355,12 +320,8 @@ describe("answering a machine's question is a decision about the level", () => {
   it("grants by writing the level asked for", async () => {
     const calls = await openAsked();
     fireEvent.click(await screen.findByText("Grant — set confidential"));
-    await waitFor(() =>
-      expect(calls.some((c) => c.name === "set_section_state")).toBe(true),
-    );
-    expect(
-      calls.find((c) => c.name === "set_section_state")!.args["patch"],
-    ).toEqual({
+    await waitFor(() => expect(calls.some((c) => c.name === "set_section_state")).toBe(true));
+    expect(calls.find((c) => c.name === "set_section_state")!.args.patch).toEqual({
       classification: "confidential",
     });
   });
@@ -370,12 +331,8 @@ describe("answering a machine's question is a decision about the level", () => {
     // the question and lets the section back into the filtering spaces.
     const calls = await openAsked();
     fireEvent.click(await screen.findByText("Refuse — keep internal"));
-    await waitFor(() =>
-      expect(calls.some((c) => c.name === "set_section_state")).toBe(true),
-    );
-    expect(
-      calls.find((c) => c.name === "set_section_state")!.args["patch"],
-    ).toEqual({
+    await waitFor(() => expect(calls.some((c) => c.name === "set_section_state")).toBe(true));
+    expect(calls.find((c) => c.name === "set_section_state")!.args.patch).toEqual({
       classification: "internal",
     });
   });

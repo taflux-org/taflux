@@ -1,27 +1,22 @@
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
-import pg from "pg";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { readableBundlesFor, termForRole } from "@taflux/knowledge-store";
 import { HashingEmbedder, PostgresCatalog, PostgresVecIndex } from "@taflux/retrieval";
-
-import { buildServer } from "../src/server.js";
-import { configuredVectorTuning } from "../src/operations.js";
-import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
-import { testIndexHarness } from "../src/indexer/test-harness.js";
-import { copyKgiRepo, KGI_ALL } from "./helpers.js";
-import { BundleFileSystem } from "../src/fs-adapter.js";
+import pg from "pg";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { loadBundleMap } from "../src/bundle-registry.js";
+import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
+import { BundleFileSystem } from "../src/fs-adapter.js";
+import { testIndexHarness } from "../src/indexer/test-harness.js";
+import { hiddenFromDirectory, type PrecedenceHidden, precedenceFor } from "../src/operations/precedence.js";
 import { loadVocabulary } from "../src/operations/write-path.js";
-import {
-  hiddenFromDirectory,
-  precedenceFor,
-  type PrecedenceHidden,
-} from "../src/operations/precedence.js";
+import { configuredVectorTuning } from "../src/operations.js";
+import { buildServer } from "../src/server.js";
+import { copyKgiRepo, KGI_ALL } from "./helpers.js";
 
 /**
  * `precedence_hidden` from the directory gives the counts the search index
@@ -46,14 +41,24 @@ beforeAll(async () => {
   const contra = termForRole(vocab, "contradiction")!;
   const st = (id: string, validity: string, edges = "") =>
     `    - { id: ${id}, validity: ${validity}, tier: binding, classification: internal, curation: human_only${edges} }`;
-  await writeFile(join(root, "geschaeftsleitung", "verdeckt.md"), `---\ntitle: Verdeckt\ntaflux:\n  sections:\n${st("sec-6e0001", "current")}\n${st("sec-6e0002", "retired")}\n---\n\n## Gilt {#sec-6e0001}\n\nA.\n\n## Archiv {#sec-6e0002}\n\nB.\n`);
+  await writeFile(
+    join(root, "geschaeftsleitung", "verdeckt.md"),
+    `---\ntitle: Verdeckt\ntaflux:\n  sections:\n${st("sec-6e0001", "current")}\n${st("sec-6e0002", "retired")}\n---\n\n## Gilt {#sec-6e0001}\n\nA.\n\n## Archiv {#sec-6e0002}\n\nB.\n`,
+  );
   // A bare id names a section of the same file (OKF), so the last edge
   // points nowhere and counts in neither.
   const gl = (await loadBundleMap(new BundleFileSystem(root))).byPath("geschaeftsleitung")!.bundle_id;
-  await writeFile(join(root, "grundlagen", "offen.md"), `---\ntitle: Offen\ntaflux:\n  sections:\n${st("sec-6e0003", "current", `, edges: [{ type: ${exc}, to: "${gl}:sec-6e0001", state: confirmed }, { type: ${exc}, to: "${gl}:sec-6e0002", state: confirmed }, { type: ${contra}, to: "${gl}:sec-6e0002", state: confirmed }, { type: ${contra}, to: sec-6e0001, state: confirmed }]`)}\n---\n\n## Offen {#sec-6e0003}\n\nC.\n`);
+  await writeFile(
+    join(root, "grundlagen", "offen.md"),
+    `---\ntitle: Offen\ntaflux:\n  sections:\n${st("sec-6e0003", "current", `, edges: [{ type: ${exc}, to: "${gl}:sec-6e0001", state: confirmed }, { type: ${exc}, to: "${gl}:sec-6e0002", state: confirmed }, { type: ${contra}, to: "${gl}:sec-6e0002", state: confirmed }, { type: ${contra}, to: sec-6e0001, state: confirmed }]`)}\n---\n\n## Offen {#sec-6e0003}\n\nC.\n`,
+  );
   const env = { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" };
   execFileSync("git", ["-C", root, "add", "-A"], { env });
-  execFileSync("git", ["-C", root, "-c", "user.name=t", "-c", "user.email=t@taflux.test", "commit", "-q", "-m", "hidden"], { env });
+  execFileSync(
+    "git",
+    ["-C", root, "-c", "user.name=t", "-c", "user.email=t@taflux.test", "commit", "-q", "-m", "hidden"],
+    { env },
+  );
   // One call reads the repository into index and directory (harness).
   // The demo tree has roles; since ADR 0051 they apply (a person in every group).
   const asker = KGI_ALL;
@@ -97,7 +102,9 @@ describe("hidden precedence edges, from the directory and from the index", () =>
     };
     const db = new pg.Client({ connectionString: url });
     await db.connect();
-    const all = (await db.query<{ b: string }>("SELECT DISTINCT bundle_id AS b FROM catalog.sections")).rows.map((r) => r.b);
+    const all = (await db.query<{ b: string }>("SELECT DISTINCT bundle_id AS b FROM catalog.sections")).rows.map(
+      (r) => r.b,
+    );
     await db.end();
     const sections = (
       await store.findSections({ readable: all, roles: { contradiction: [], exception: [] } })
@@ -124,7 +131,9 @@ describe("hidden precedence edges, from the directory and from the index", () =>
     // not three (the archived far end does not count).
     const outsider = Object.entries(KGI_PEOPLE!).find(([, p]) => {
       const ids = new Set(readableBundlesFor(bundleMap, { id: "x", name: "x", groups: p.groups }).ids);
-      return ids.has(bundleMap.byPath("grundlagen")!.bundle_id) && !ids.has(bundleMap.byPath("geschaeftsleitung")!.bundle_id);
+      return (
+        ids.has(bundleMap.byPath("grundlagen")!.bundle_id) && !ids.has(bundleMap.byPath("geschaeftsleitung")!.bundle_id)
+      );
     });
     expect(outsider).toBeDefined();
     const ids = readableBundlesFor(bundleMap, { id: "x", name: "x", groups: outsider![1].groups }).ids;

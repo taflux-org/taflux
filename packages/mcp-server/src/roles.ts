@@ -1,14 +1,14 @@
 import {
-  REPO_CONFIG_PATH,
-  TafluxError,
-  normalizeBundlePath,
-  parseRef,
-  parseRepoConfig,
-  personHasGroupIn,
   type BundleInfo,
   type BundleMap,
   type FileSystemPort,
+  normalizeBundlePath,
   type Person,
+  parseRef,
+  parseRepoConfig,
+  personHasGroupIn,
+  REPO_CONFIG_PATH,
+  TafluxError,
 } from "@taflux/knowledge-store";
 
 import { inboxRoot } from "./operations/inbox.js";
@@ -266,16 +266,11 @@ export function roleRuleOf(name: string): RoleRule | undefined {
 
 /** Tools of the capability table without a role rule (for a test). */
 export function toolsWithoutRoleRule(): string[] {
-  return TOOL_CAPABILITIES.map((t) => t.name).filter(
-    (n) => ROLE_RULES[n] === undefined,
-  );
+  return TOOL_CAPABILITIES.map((t) => t.name).filter((n) => ROLE_RULES[n] === undefined);
 }
 
 /** Whether the person is an admin of the repository. */
-export async function personIsAdmin(
-  fs: FileSystemPort,
-  person: Person,
-): Promise<boolean> {
+export async function personIsAdmin(fs: FileSystemPort, person: Person): Promise<boolean> {
   const config = parseRepoConfig(await fs.readFile(REPO_CONFIG_PATH));
   return personHasGroupIn(config.admins ?? [], person);
 }
@@ -318,20 +313,15 @@ export async function bundlesNamed(
     const f = normalizeBundlePath(folder);
     return map.byPath(f) ?? map.bundleOf(`${f}/_`);
   };
-  const selfFile = typeof args["file"] === "string" ? args["file"] : "";
+  const selfFile = typeof args.file === "string" ? args.file : "";
   for (const { name, kind } of rule.args) {
     const raw = args[name];
-    const values = (Array.isArray(raw) ? raw : [raw]).filter(
-      (v): v is string => typeof v === "string" && v !== "",
-    );
+    const values = (Array.isArray(raw) ? raw : [raw]).filter((v): v is string => typeof v === "string" && v !== "");
     for (const value of values) {
       if (kind === "file") {
         // A note that does not exist yet lands where its target says
         // (inbox.ts): the role counts there, not at the requested path.
-        if (
-          rule.newNoteTarget !== undefined &&
-          (await fs.readFile(value)) === null
-        ) {
+        if (rule.newNoteTarget !== undefined && (await fs.readFile(value)) === null) {
           const target = args[rule.newNoteTarget];
           const named = typeof target === "string" && target.trim() !== "";
           if (!named && !rule.generalInboxAllowed) continue;
@@ -346,11 +336,7 @@ export async function bundlesNamed(
         const b = holderOf(value);
         if (b) out.push({ input: name, value, bundle: b });
       } else {
-        const r = parseRef(
-          value,
-          selfFile,
-          map.bundlePathOf(selfFile) ?? undefined,
-        );
+        const r = parseRef(value, selfFile, map.bundlePathOf(selfFile) ?? undefined);
         if (!r) continue;
         const b = r.bundleId ? map.byId(r.bundleId) : map.bundleOf(r.file ?? "");
         if (b) out.push({ input: name, value, bundle: b });

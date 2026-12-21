@@ -1,11 +1,9 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { type Person, parseEdgeSuggestionPolicy } from "@taflux/knowledge-store";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
-
-import { parseEdgeSuggestionPolicy, type Person } from "@taflux/knowledge-store";
-
-import { makeBundle, connectAs, noteText, type Bundle } from "./helpers.js";
+import { type Bundle, connectAs, makeBundle, noteText } from "./helpers.js";
 
 /**
  * Managing folders and bundles (ADR 0088,
@@ -43,11 +41,9 @@ async function call(who: Person, name: string, args: Record<string, unknown>): P
     await close();
   }
 }
-const reasonOf = (res: Res): unknown =>
-  (res.structuredContent?.["error"] as { reason?: string } | undefined)?.reason;
+const reasonOf = (res: Res): unknown => (res.structuredContent?.error as { reason?: string } | undefined)?.reason;
 const exists = (rel: string): boolean => existsSync(join(bundle.root, rel));
-const commits = async (): Promise<number> =>
-  Number((await bundle.git(["rev-list", "--count", "HEAD"])).trim());
+const commits = async (): Promise<number> => Number((await bundle.git(["rev-list", "--count", "HEAD"])).trim());
 
 beforeEach(async () => {
   bundle = await makeBundle();
@@ -62,7 +58,7 @@ beforeEach(async () => {
       maintainers: ["team"],
     });
     expect(res.isError, JSON.stringify(res.structuredContent)).not.toBe(true);
-    ids[path] = String(res.structuredContent!["bundle_id"]);
+    ids[path] = String(res.structuredContent!.bundle_id);
   }
   await bundle.write("wissen/a/eins.md", note("Eins", "sec-111111", "Siehe [zwei](/a/zwei.md#sec-222222)."));
   await bundle.write("wissen/a/zwei.md", note("Zwei", "sec-222222", "Text zwei."));
@@ -118,7 +114,7 @@ describe("move_notes (ADR 0088)", () => {
       { from: "wissen/a/zwei.md", to: "wissen/c/zwei.md" },
     ];
     const preview = await call(MAX, "move_notes", { moves, dry_run: true });
-    const problems = preview.structuredContent!["problems"] as { from: string; reason: string }[];
+    const problems = preview.structuredContent!.problems as { from: string; reason: string }[];
     expect(problems).toEqual([expect.objectContaining({ from: "wissen/a/zwei.md", reason: "file_target_exists" })]);
     const refused = await call(MAX, "move_notes", { moves });
     expect(reasonOf(refused)).toBe("move_notes_refused");
@@ -132,12 +128,12 @@ describe("move_notes (ADR 0088)", () => {
       moves: [{ from: "wissen/a/eins.md", to: "andere/eins.md" }],
       dry_run: true,
     });
-    expect((other.structuredContent!["problems"] as { reason: string }[])[0]!.reason).toBe("move_notes_other_bundle");
+    expect((other.structuredContent!.problems as { reason: string }[])[0]!.reason).toBe("move_notes_other_bundle");
     const inbox = await call(MAX, "move_notes", {
       moves: [{ from: "andere/inbox/wartet.md", to: "andere/wartet.md" }],
       dry_run: true,
     });
-    expect((inbox.structuredContent!["problems"] as { reason: string }[])[0]!.reason).toBe("move_notes_inbox");
+    expect((inbox.structuredContent!.problems as { reason: string }[])[0]!.reason).toBe("move_notes_inbox");
     const within = await call(MAX, "move_notes", {
       moves: [{ from: "andere/x.md", to: "andere/neu/x.md" }],
     });
@@ -157,12 +153,12 @@ describe("move_notes (ADR 0088)", () => {
       moves: [{ from: "wissen/a/zwei.md", to: "wissen/neu/zwei.md" }],
       dry_run: true,
     });
-    expect((anna.structuredContent!["problems"] as { reason: string }[])[0]!.reason).toBe("move_notes_not_maintainer");
+    expect((anna.structuredContent!.problems as { reason: string }[])[0]!.reason).toBe("move_notes_not_maintainer");
     const max = await call(MAX, "move_notes", {
       moves: [{ from: "wissen/a/zwei.md", to: "wissen/neu/zwei.md" }],
       dry_run: true,
     });
-    expect(max.structuredContent!["problems"]).toEqual([]);
+    expect(max.structuredContent!.problems).toEqual([]);
   });
 });
 
@@ -172,7 +168,7 @@ describe("rename_bundle_folder (ADR 0088)", () => {
     const res = await call(ANNA, "rename_bundle_folder", { from: "wissen", to: "bereich/wissen" });
     expect(res.isError, JSON.stringify(res.structuredContent)).not.toBe(true);
     expect(await commits()).toBe(before + 1);
-    expect(await bundle.read("bereich/wissen/.taflux.yaml")).toContain(`bundle_id: ${ids["wissen"]}`);
+    expect(await bundle.read("bereich/wissen/.taflux.yaml")).toContain(`bundle_id: ${ids.wissen}`);
     expect(exists("bereich/wissen/a/eins.md")).toBe(true);
     expect(exists("wissen/a/eins.md")).toBe(false);
     // Links within the bundle start at its root: unchanged.
@@ -203,14 +199,14 @@ describe("delete_bundle (ADR 0088)", () => {
   it("deletes an empty bundle and takes it out of the policy in the same commit; one with notes stays", async () => {
     await bundle.write(
       "schema/edge-suggestions.md",
-      `---\ntype: schema\nedge_suggestions:\n  excluded_bundles:\n    - bundle_id: ${ids["leer"]}\n      path: leer\n---\n\nx\n`,
+      `---\ntype: schema\nedge_suggestions:\n  excluded_bundles:\n    - bundle_id: ${ids.leer}\n      path: leer\n---\n\nx\n`,
     );
     await bundle.git(["add", "-A"]);
     await bundle.git(["commit", "-q", "-m", "policy"]);
-    const full = await call(ANNA, "delete_bundle", { bundle_id: ids["wissen"] });
+    const full = await call(ANNA, "delete_bundle", { bundle_id: ids.wissen });
     expect(reasonOf(full)).toBe("bundle_delete_not_empty");
     const before = await commits();
-    const res = await call(ANNA, "delete_bundle", { bundle_id: ids["leer"] });
+    const res = await call(ANNA, "delete_bundle", { bundle_id: ids.leer });
     expect(res.isError, JSON.stringify(res.structuredContent)).not.toBe(true);
     expect(await commits()).toBe(before + 1);
     expect(exists("leer/.taflux.yaml")).toBe(false);
@@ -219,7 +215,7 @@ describe("delete_bundle (ADR 0088)", () => {
   });
 
   it("the admin deletes, the maintainer who is no admin does not", async () => {
-    const max = await call(MAX, "delete_bundle", { bundle_id: ids["leer"] });
+    const max = await call(MAX, "delete_bundle", { bundle_id: ids.leer });
     expect(max.isError).toBe(true);
     expect(exists("leer/.taflux.yaml")).toBe(true);
   });

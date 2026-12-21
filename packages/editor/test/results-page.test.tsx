@@ -1,14 +1,8 @@
-import { describe, it, expect, afterEach } from "vitest";
-import {
-  render,
-  screen,
-  fireEvent,
-  waitFor,
-  cleanup,
-} from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 import { App } from "../src/App.js";
-import { searchBox } from "./helpers.js";
 import type { Adapter } from "../src/lib/adapter.js";
+import { searchBox } from "./helpers.js";
 import { withFindSections } from "./support/reference-lists.js";
 
 afterEach(() => {
@@ -62,9 +56,7 @@ const NOTES = [
 ];
 
 /** `review`: what waits for review; empty means the stack is done. */
-function adapterWith(
-  review: { file: string; section_id: string; title: string }[],
-): Adapter {
+function adapterWith(review: { file: string; section_id: string; title: string }[]): Adapter {
   return {
     callTool: async (name, args) => {
       const ok = (structuredContent: Record<string, unknown>) => ({
@@ -80,7 +72,7 @@ function adapterWith(
             })),
           });
         case "read_note":
-          return ok(NOTES.find((n) => n.file === args["file"])! as never);
+          return ok(NOTES.find((n) => n.file === args.file)! as never);
         case "list_review_queue":
           return ok({
             items: review.map((r) => ({
@@ -110,11 +102,7 @@ const WAITING = [
   },
 ];
 
-async function toResults(
-  adapter: Adapter,
-  view: string,
-  q = "",
-): Promise<void> {
+async function toResults(adapter: Adapter, view: string, q = ""): Promise<void> {
   render(<App adapter={withFindSections(adapter)} initialLocale="en-US" />);
   await screen.findByTestId("inbox-line");
   fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${view}`) }));
@@ -126,9 +114,7 @@ async function toResults(
 describe("the results page is the list alone", () => {
   it("over the whole width: no detail pane beside it", async () => {
     await toResults(adapterWith(WAITING), "All notes");
-    await waitFor(() =>
-      expect(document.querySelectorAll(".rrow").length).toBe(2),
-    );
+    await waitFor(() => expect(document.querySelectorAll(".rrow").length).toBe(2));
     expect(document.querySelector(".workbody.results")).not.toBeNull();
     // Both halves: the list is there, and nothing sits beside it.
     expect(document.querySelector(".workbody .detail")).toBeNull();
@@ -136,9 +122,7 @@ describe("the results page is the list alone", () => {
 
   it("a hit leaves it: the note opens on a page of its own", async () => {
     await toResults(adapterWith(WAITING), "All notes");
-    fireEvent.click(
-      await screen.findByText("Kilometerpauschale", { selector: "h4" }),
-    );
+    fireEvent.click(await screen.findByText("Kilometerpauschale", { selector: "h4" }));
     await waitFor(() => expect(window.location.hash).toBe("#/note/sec-aa0002"));
     expect(document.querySelector(".workbody.results")).toBeNull();
   });
@@ -149,9 +133,7 @@ describe("its empty states tell the two causes apart", () => {
     await toResults(adapterWith([]), "To review");
     const empty = await screen.findByTestId("results-empty");
     expect(empty.textContent).toContain("Nothing left in the review stack.");
-    expect(
-      screen.getByRole("button", { name: "Search all notes" }),
-    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Search all notes" })).toBeTruthy();
     expect(document.querySelector(".rlist")).toBeNull();
   });
 
@@ -161,21 +143,15 @@ describe("its empty states tell the two causes apart", () => {
     expect(empty.textContent).toContain("No section in “All notes” matches");
     // Not worded as a done stack.
     expect(empty.textContent).not.toContain("Nothing left");
-    fireEvent.click(
-      screen.getByRole("button", { name: "Clear the narrowing" }),
-    );
-    await waitFor(() =>
-      expect(document.querySelectorAll(".rrow").length).toBe(2),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Clear the narrowing" }));
+    await waitFor(() => expect(document.querySelectorAll(".rrow").length).toBe(2));
     expect(screen.queryByTestId("results-empty")).toBeNull();
   });
 
   it("«Search all notes» is a step Back returns from", async () => {
     await toResults(adapterWith([]), "To review");
     const before = window.history.length;
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Search all notes" }),
-    );
+    fireEvent.click(await screen.findByRole("button", { name: "Search all notes" }));
     await waitFor(() => expect(window.location.hash).toBe("#/list/all"));
     expect(window.history.length).toBe(before + 1);
   });
@@ -184,9 +160,7 @@ describe("its empty states tell the two causes apart", () => {
 describe("§7: window title and focus", () => {
   it("the title names the page and the view, never the search text", async () => {
     await toResults(adapterWith(WAITING), "All notes", "kündigung");
-    await waitFor(() =>
-      expect(document.title).toBe("All notes — Results — taflux"),
-    );
+    await waitFor(() => expect(document.title).toBe("All notes — Results — taflux"));
     expect(document.title.toLowerCase()).not.toContain("kündigung");
   });
 

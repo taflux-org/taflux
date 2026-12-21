@@ -1,18 +1,10 @@
-import {
-  createContext,
-  createElement,
-  Fragment,
-  useContext,
-  useMemo,
-  type ReactNode,
-  type JSX,
-} from "react";
-import en from "../locales/en-US.json";
+import { createContext, createElement, Fragment, type JSX, type ReactNode, useContext, useMemo } from "react";
 import de from "../locales/de-CH.json";
-import it from "../locales/it-CH.json";
+import en from "../locales/en-US.json";
 import fr from "../locales/fr-CH.json";
-import type { Key, ParamMap } from "./i18n-keys.generated.js";
+import it from "../locales/it-CH.json";
 import type { ToolResult } from "./adapter.js";
+import type { Key, ParamMap } from "./i18n-keys.generated.js";
 
 export type { Key } from "./i18n-keys.generated.js";
 
@@ -51,15 +43,11 @@ export const LOCALE_NAMES: Record<Locale, string> = {
 /**
  * Order of the header's language menu: the national languages, then English.
  */
-export const SWITCH_ORDER: readonly Locale[] = [
-  "de-CH",
-  "it-CH",
-  "fr-CH",
-  "en-US",
-];
+export const SWITCH_ORDER: readonly Locale[] = ["de-CH", "it-CH", "fr-CH", "en-US"];
 
 export function nextLocale(locale: Locale): Locale {
   const i = SWITCH_ORDER.indexOf(locale);
+  // biome-ignore lint/style/noNonNullAssertion: the remainder keeps the index within SWITCH_ORDER.
   return SWITCH_ORDER[(i + 1) % SWITCH_ORDER.length]!;
 }
 
@@ -85,17 +73,13 @@ const DICTS = {
 } satisfies Record<Locale, Dict>;
 
 type Params = Record<string, string | number>;
-type TArgs<K extends Key> = K extends keyof ParamMap
-  ? [params: ParamMap[K]]
-  : [];
+type TArgs<K extends Key> = K extends keyof ParamMap ? [params: ParamMap[K]] : [];
 
 const PLACEHOLDER = /\{([A-Za-z][A-Za-z0-9_]*)\}/g;
 
 function interpolate(text: string, params: Params | undefined): string {
   if (!params) return text;
-  return text.replace(PLACEHOLDER, (whole, name: string) =>
-    name in params ? String(params[name]) : whole,
-  );
+  return text.replace(PLACEHOLDER, (whole, name: string) => (name in params ? String(params[name]) : whole));
 }
 
 /**
@@ -120,9 +104,7 @@ export type RichValue =
 type RichArgs<K extends Key> = K extends keyof ParamMap
   ? [
       params: {
-        [P in keyof ParamMap[K]]: ParamMap[K][P] extends number
-          ? number
-          : RichValue;
+        [P in keyof ParamMap[K]]: ParamMap[K][P] extends number ? number : RichValue;
       },
     ]
   : [];
@@ -133,26 +115,28 @@ function richNode(value: RichValue, key: number): ReactNode {
   const tag = tags[0];
   // Fail closed: anything but exactly one listed element is refused rather
   // than rendered, so a cast cannot smuggle in a link or a script.
+  // biome-ignore lint/style/noNonNullAssertion: includes() is reached only if tags.length === 1, so tag is its one key.
   if (tags.length !== 1 || !(MARKUP as readonly string[]).includes(tag!)) {
     throw new Error(`tx: markup must be one of ${MARKUP.join(", ")}`);
   }
   return createElement(
+    // biome-ignore lint/style/noNonNullAssertion: past the fail-closed check above, tags holds exactly one key: tag.
     tag!,
     { key },
+    // biome-ignore lint/style/noNonNullAssertion: past the fail-closed check above, tags holds exactly one key: tag.
     String((value as unknown as Record<string, string>)[tag!]),
   );
 }
 
-function interpolateRich(
-  text: string,
-  params: Record<string, RichValue> | undefined,
-): ReactNode {
+function interpolateRich(text: string, params: Record<string, RichValue> | undefined): ReactNode {
   const parts: ReactNode[] = [];
   let last = 0;
   for (const m of text.matchAll(PLACEHOLDER)) {
+    // biome-ignore lint/style/noNonNullAssertion: group 1 of PLACEHOLDER is not optional, so a match has it.
     const name = m[1]!;
     if (!params || !(name in params)) continue;
     parts.push(text.slice(last, m.index));
+    // biome-ignore lint/style/noNonNullAssertion: checked `name in params` just above.
     parts.push(richNode(params[name]!, parts.length));
     last = m.index + m[0].length;
   }
@@ -295,10 +279,7 @@ const KEY_LABEL: Record<Locale, Record<string, string>> = {
  * Only the label is translated; the value sent to a tool stays `type`, `tag`
  * or `relation`. English uses "Type" rather than the data-model word "kind".
  */
-const KIND_LABEL: Record<
-  Locale,
-  Record<string, [one: string, many: string]>
-> = {
+const KIND_LABEL: Record<Locale, Record<string, [one: string, many: string]>> = {
   "en-US": {
     type: ["Type", "Types"],
     tag: ["Tag", "Tags"],
@@ -375,10 +356,7 @@ const AXIS_LABEL: Record<Locale, Record<string, string>> = {
 function spellings(word: string): string[] {
   const lower = word.toLowerCase();
   const bare = lower.normalize("NFD").replace(/\p{M}/gu, "");
-  const umlaut = lower
-    .replace(/ä/g, "ae")
-    .replace(/ö/g, "oe")
-    .replace(/ü/g, "ue");
+  const umlaut = lower.replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue");
   return [...new Set([lower, bare, umlaut])];
 }
 
@@ -394,14 +372,10 @@ export interface AliasTable {
  * rather than resolved: whichever won would silently turn a typed filter into
  * a different one. The test on `collisions` keeps that from shipping.
  */
-export function buildAliases(
-  tables: Record<string, Record<string, string | readonly string[]>>,
-): AliasTable {
+export function buildAliases(tables: Record<string, Record<string, string | readonly string[]>>): AliasTable {
   const aliases: Record<string, string> = {};
   const collisions: string[] = [];
-  const canonical = new Set(
-    Object.values(tables).flatMap((table) => Object.keys(table)),
-  );
+  const canonical = new Set(Object.values(tables).flatMap((table) => Object.keys(table)));
   for (const [locale, table] of Object.entries(tables)) {
     for (const [target, displays] of Object.entries(table)) {
       const words = typeof displays === "string" ? [displays] : displays;
@@ -410,9 +384,7 @@ export function buildAliases(
         if (known !== undefined && known !== target) {
           collisions.push(`${spelling} (${locale}): ${known} or ${target}`);
         } else if (canonical.has(spelling) && spelling !== target) {
-          collisions.push(
-            `${spelling} (${locale}): canonical ${spelling} or ${target}`,
-          );
+          collisions.push(`${spelling} (${locale}): canonical ${spelling} or ${target}`);
         } else {
           aliases[spelling] = target;
         }
@@ -488,23 +460,20 @@ export function makeI18n(locale: Locale, showCanonical = false): I18n {
   const template = (key: Key, params?: Record<string, unknown>): string => {
     const entry: Entry = dict[key];
     if (typeof entry === "string") return entry;
-    return entry[plural.select(Number(params?.["count"]))] ?? entry.other;
+    return entry[plural.select(Number(params?.count))] ?? entry.other;
   };
   const values = showCanonical ? undefined : VALUE_LABEL[locale];
   const keys = showCanonical ? undefined : KEY_LABEL[locale];
   const pretty = (v: string): string => v.replace(/_/g, " ");
-  const kindLabelOf = (kind: string): string =>
-    KIND_LABEL[locale][kind]?.[0] ?? kind;
+  const kindLabelOf = (kind: string): string => KIND_LABEL[locale][kind]?.[0] ?? kind;
   return {
     locale,
     showCanonical,
-    t: ((key: Key, params?: Params) =>
-      interpolate(template(key, params), params)) as I18n["t"],
+    t: ((key: Key, params?: Params) => interpolate(template(key, params), params)) as I18n["t"],
     tx: ((key: Key, params?: Record<string, RichValue>) =>
       interpolateRich(template(key, params), params)) as I18n["tx"],
     serverMessage: (res, fallback) => {
-      const error = res.structuredContent?.["error"] as
-        { reason?: string; params?: Params; message?: string } | undefined;
+      const error = res.structuredContent?.error as { reason?: string; params?: Params; message?: string } | undefined;
       const key = error?.reason ? `srv.${error.reason}` : undefined;
       // An identifier this build has no text for (a newer server) falls back
       // to the English message rather than showing nothing.
@@ -512,6 +481,7 @@ export function makeI18n(locale: Locale, showCanonical = false): I18n {
         // Values the server sends raw are shown as the interface shows them
         // elsewhere: axis values (`…Value`) and the vocabulary sort (`kind`).
         const params = Object.fromEntries(
+          // biome-ignore lint/style/noNonNullAssertion: key is set only if error has a reason (above), and this runs only with key.
           Object.entries(error!.params ?? {}).map(([name, v]) => [
             name,
             name.endsWith("Value")
@@ -542,7 +512,8 @@ export function makeI18n(locale: Locale, showCanonical = false): I18n {
       return pair ? pair[many ? 1 : 0] : kind;
     },
     formatDate: (iso) => {
-      if (!iso) return AXIS_LABEL[locale]["never"]!;
+      // biome-ignore lint/style/noNonNullAssertion: every locale of AXIS_LABEL has the key never.
+      if (!iso) return AXIS_LABEL[locale].never!;
       const d = new Date(iso.length === 10 ? `${iso}T00:00:00` : iso);
       return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(locale);
     },
@@ -551,18 +522,12 @@ export function makeI18n(locale: Locale, showCanonical = false): I18n {
 
 const I18nContext = createContext<I18n>(makeI18n("en-US"));
 
-export function I18nProvider(props: {
-  locale: Locale;
-  showCanonical?: boolean;
-  children: ReactNode;
-}): JSX.Element {
+export function I18nProvider(props: { locale: Locale; showCanonical?: boolean; children: ReactNode }): JSX.Element {
   const value = useMemo(
     () => makeI18n(props.locale, props.showCanonical ?? false),
     [props.locale, props.showCanonical],
   );
-  return (
-    <I18nContext.Provider value={value}>{props.children}</I18nContext.Provider>
-  );
+  return <I18nContext.Provider value={value}>{props.children}</I18nContext.Provider>;
 }
 
 export function useI18n(): I18n {

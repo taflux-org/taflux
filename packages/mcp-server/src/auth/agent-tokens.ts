@@ -1,5 +1,5 @@
-import { createRemoteJWKSet, jwtVerify, type JWTPayload } from "jose";
 import type { Person } from "@taflux/knowledge-store";
+import { createRemoteJWKSet, type JWTPayload, jwtVerify } from "jose";
 
 import { groupsFromClaims } from "./claims.js";
 
@@ -43,18 +43,7 @@ export interface AgentTokenVerifier {
 }
 
 /** Asymmetric algorithms only: with `HS256` the secret would be shared. */
-const ALGORITHMS = [
-  "RS256",
-  "RS384",
-  "RS512",
-  "PS256",
-  "PS384",
-  "PS512",
-  "ES256",
-  "ES384",
-  "ES512",
-  "EdDSA",
-];
+const ALGORITHMS = ["RS256", "RS384", "RS512", "PS256", "PS384", "PS512", "ES256", "ES384", "ES512", "EdDSA"];
 
 /** The issuer a discovery address belongs to (OIDC Discovery §4). */
 export function issuerOf(discoveryUrl: string): string {
@@ -84,16 +73,10 @@ export async function createAgentTokenVerifier(
   // address has none before `/.well-known`. One slash at the end is the
   // only difference allowed; tokens must then carry the issuer exactly as
   // the IdP names it.
-  const same = (a: string, b: string): boolean =>
-    a.replace(/\/$/, "") === b.replace(/\/$/, "");
-  if (
-    typeof doc.issuer !== "string" ||
-    !same(doc.issuer, expected) ||
-    typeof doc.jwks_uri !== "string"
-  ) {
+  const same = (a: string, b: string): boolean => a.replace(/\/$/, "") === b.replace(/\/$/, "");
+  if (typeof doc.issuer !== "string" || !same(doc.issuer, expected) || typeof doc.jwks_uri !== "string") {
     throw new Error(
-      `the identity provider names issuer ${String(doc.issuer)}, its address ` +
-        `says ${expected}; refusing to start`,
+      `the identity provider names issuer ${String(doc.issuer)}, its address ` + `says ${expected}; refusing to start`,
     );
   }
   const keys = createRemoteJWKSet(new URL(doc.jwks_uri));
@@ -117,23 +100,18 @@ export async function createAgentTokenVerifier(
         return null;
       }
       const claims = payload as Record<string, unknown>;
-      const sub = String(claims["sub"]);
+      const sub = String(claims.sub);
       const name =
-        (typeof claims["name"] === "string" && claims["name"]) ||
-        (typeof claims["preferred_username"] === "string" &&
-          claims["preferred_username"]) ||
+        (typeof claims.name === "string" && claims.name) ||
+        (typeof claims.preferred_username === "string" && claims.preferred_username) ||
         sub;
-      const email =
-        typeof claims["email"] === "string" &&
-        claims["email_verified"] !== false
-          ? claims["email"]
-          : undefined;
+      const email = typeof claims.email === "string" && claims.email_verified !== false ? claims.email : undefined;
       // The app as the IdP knows it: `azp` (OIDC), else `client_id`
       // (RFC 9068). More reliable than the name the app gives itself in the
       // MCP handshake, which anyone can choose.
       const app =
-        (typeof claims["azp"] === "string" && claims["azp"]) ||
-        (typeof claims["client_id"] === "string" && claims["client_id"]) ||
+        (typeof claims.azp === "string" && claims.azp) ||
+        (typeof claims.client_id === "string" && claims.client_id) ||
         undefined;
       return {
         id: sub,

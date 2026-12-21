@@ -1,18 +1,12 @@
-import { describe, it, expect, afterEach, vi } from "vitest";
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "../src/App.js";
+import type { Adapter } from "../src/lib/adapter.js";
+import { makeI18n } from "../src/lib/i18n.js";
+import { readSignIn, signOut } from "../src/lib/sign-in.js";
 import { DevLogin } from "../src/panels/DevLogin.js";
 import { IdpLogin } from "../src/panels/IdpLogin.js";
-import { readSignIn, signOut } from "../src/lib/sign-in.js";
-import { makeI18n } from "../src/lib/i18n.js";
-import type { Adapter } from "../src/lib/adapter.js";
 import { withFindSections } from "./support/reference-lists.js";
 
 /**
@@ -62,24 +56,12 @@ describe("readSignIn: what the backend says at start", () => {
     ["no route (older backend)", () => json(404, {}), { mode: "none" }],
     ["no sign-in", () => json(200, { mode: "none" }), { mode: "none" }],
     ["sign-in on, nobody", () => json(401, { mode: "dev" }), { mode: "dev" }],
-    [
-      "sign-in on, Anna",
-      () => json(200, { mode: "dev", person: ANNA }),
-      { mode: "dev", person: ANNA },
-    ],
+    ["sign-in on, Anna", () => json(200, { mode: "dev", person: ANNA }), { mode: "dev", person: ANNA }],
     // Block 5: the same with an identity provider.
     ["IdP, nobody", () => json(401, { mode: "oidc" }), { mode: "oidc" }],
-    [
-      "IdP, Anna",
-      () => json(200, { mode: "oidc", person: ANNA }),
-      { mode: "oidc", person: ANNA },
-    ],
+    ["IdP, Anna", () => json(200, { mode: "oidc", person: ANNA }), { mode: "oidc", person: ANNA }],
     // Single-person mode (ADR 0016): always signed in.
-    [
-      "single person",
-      () => json(200, { mode: "single", person: ANNA }),
-      { mode: "single", person: ANNA },
-    ],
+    ["single person", () => json(200, { mode: "single", person: ANNA }), { mode: "single", person: ANNA }],
     ["unknown mode", () => json(200, { mode: "saml" }), { mode: "none" }],
   ])("%s", async (_label, answer, expected) => {
     stubFetch(answer);
@@ -121,9 +103,7 @@ describe("the Dev-Login page", () => {
     stubFetch(() => json(503, {}));
     const { t } = makeI18n("de-CH");
     render(<DevLogin t={t} onSignedIn={() => undefined} />);
-    expect(
-      await screen.findByText(/Die Liste der Personen ist nicht lesbar/),
-    ).toBeTruthy();
+    expect(await screen.findByText(/Die Liste der Personen ist nicht lesbar/)).toBeTruthy();
   });
 });
 
@@ -131,9 +111,7 @@ describe("signed in: the account settings", () => {
   it("name the person and her groups, and offer «Sign out»", async () => {
     stubFetch(() => json(200, { mode: "dev" }));
     render(<App adapter={withFindSections(adapter)} person={ANNA} initialLocale="en-US" />);
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Account: Anna A" }),
-    );
+    fireEvent.click(await screen.findByRole("button", { name: "Account: Anna A" }));
     const dialog = await screen.findByRole("dialog", { name: "Settings" });
     expect(dialog.textContent).toContain("Signed in as");
     expect(dialog.textContent).toContain("Anna A · groups: projekt-a");
@@ -144,9 +122,7 @@ describe("signed in: the account settings", () => {
     stubFetch(() => json(200, { mode: "single", person: ANNA }));
     await readSignIn();
     render(<App adapter={withFindSections(adapter)} person={ANNA} initialLocale="en-US" />);
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Account: Anna A" }),
-    );
+    fireEvent.click(await screen.findByRole("button", { name: "Account: Anna A" }));
     const dialog = await screen.findByRole("dialog", { name: "Settings" });
     expect(dialog.textContent).toContain("Anna A · groups: projekt-a");
     expect(dialog.textContent).toContain("TAFLUX_SINGLE_PERSON_*");
@@ -185,9 +161,7 @@ describe("the sign-in page with an identity provider (Block 5)", () => {
     const go = vi.fn();
     render(<IdpLogin t={makeI18n("en-US").t} go={go} />);
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
-    await waitFor(() =>
-      expect(go).toHaveBeenCalledWith("https://idp.test/authorize?x=1"),
-    );
+    await waitFor(() => expect(go).toHaveBeenCalledWith("https://idp.test/authorize?x=1"));
     expect(sent).toEqual([
       {
         url: "/auth/sign-in/social",
@@ -203,9 +177,7 @@ describe("the sign-in page with an identity provider (Block 5)", () => {
     render(<IdpLogin t={makeI18n("de-CH").t} go={go} />);
     const button = screen.getByRole("button", { name: "Anmelden" });
     fireEvent.click(button);
-    expect(
-      await screen.findByText(/Die Anmeldung konnte nicht beginnen/),
-    ).toBeTruthy();
+    expect(await screen.findByText(/Die Anmeldung konnte nicht beginnen/)).toBeTruthy();
     expect(go).not.toHaveBeenCalled();
     expect((button as HTMLButtonElement).disabled).toBe(false);
   });
@@ -213,9 +185,7 @@ describe("the sign-in page with an identity provider (Block 5)", () => {
   it("signing out through the IdP goes on to the IdP's sign-out page", async () => {
     stubFetch(() => json(200, { mode: "oidc", person: ANNA }));
     await readSignIn();
-    const { calls } = stubFetch(() =>
-      json(200, { url: "https://idp.test/logout?id_token_hint=x" }),
-    );
+    const { calls } = stubFetch(() => json(200, { url: "https://idp.test/logout?id_token_hint=x" }));
     expect(await signOut()).toBe("https://idp.test/logout?id_token_hint=x");
     expect(calls).toEqual([{ url: "/auth/end-session", method: "POST" }]);
   });

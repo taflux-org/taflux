@@ -1,21 +1,21 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import {
-  parseDocument,
-  serializeDocument,
-  listSections,
-  replaceSectionBody,
-  insertSection,
-  setHeading,
-  removeSection,
-  normalizeIds,
-  exportBundleToOkf,
   EVERYONE,
+  exportBundleToOkf,
+  insertSection,
+  listSections,
+  normalizeIds,
   type ParsedDocument,
+  parseDocument,
+  removeSection,
+  replaceSectionBody,
   type SectionState,
+  serializeDocument,
+  setHeading,
   type TrustSpace,
 } from "../src/index.js";
-import { noteDoc, sec, humanOk } from "./helpers.js";
+import { humanOk, noteDoc, sec } from "./helpers.js";
 
 /**
  * The editing functions never change the document they are given. Each

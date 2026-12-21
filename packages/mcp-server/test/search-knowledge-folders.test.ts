@@ -1,9 +1,9 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
-
-import { PostgresVecIndex } from "@taflux/retrieval";
 import type { QueryOptions } from "@taflux/knowledge-store";
 
-import { makeBundle, connectAs, noteText, REPO_MD, type Bundle } from "./helpers.js";
+import { PostgresVecIndex } from "@taflux/retrieval";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+import { type Bundle, connectAs, makeBundle, noteText, REPO_MD } from "./helpers.js";
 
 /**
  * `search_knowledge` with `folders` (ADR 0072): an agent narrows its search
@@ -69,8 +69,7 @@ async function search(args: Record<string, unknown>): Promise<Res> {
   }
 }
 
-const idsOf = (r: Res) =>
-  ((r.structuredContent?.["hits"] ?? []) as { section_id: string }[]).map((h) => h.section_id);
+const idsOf = (r: Res) => ((r.structuredContent?.hits ?? []) as { section_id: string }[]).map((h) => h.section_id);
 
 describe("search_knowledge with folders", () => {
   it("finds the folder's section though 60 elsewhere match better, and nothing outside the folders", async () => {

@@ -25,9 +25,7 @@ const args = json ? JSON.parse(json) : {};
 const HEADERS = {
   "content-type": "application/json",
   accept: "application/json, text/event-stream",
-  ...(process.env.TOKEN
-    ? { authorization: `Bearer ${process.env.TOKEN}` }
-    : {}),
+  ...(process.env.TOKEN ? { authorization: `Bearer ${process.env.TOKEN}` } : {}),
 };
 
 /** Liest die Antwort: als JSON oder als Server-Sent Events (SSE). */
@@ -51,9 +49,7 @@ async function post(message, session) {
     body: JSON.stringify(message),
   });
   if (!res.ok && res.status !== 202) {
-    throw new Error(
-      `${message.method}: HTTP ${res.status} ${await res.text()}`,
-    );
+    throw new Error(`${message.method}: HTTP ${res.status} ${await res.text()}`);
   }
   return { res, json: res.status === 202 ? null : await body(res) };
 }

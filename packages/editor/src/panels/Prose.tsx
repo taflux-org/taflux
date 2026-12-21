@@ -1,15 +1,8 @@
-import { createContext, useContext, type ReactNode, type JSX } from "react";
-import { unified } from "unified";
-import remarkParse from "remark-parse";
+import type { AlignType, ListItem, PhrasingContent, Root, RootContent, Table } from "mdast";
+import { createContext, type JSX, type ReactNode, useContext } from "react";
 import remarkGfm from "remark-gfm";
-import type {
-  Root,
-  RootContent,
-  PhrasingContent,
-  ListItem,
-  Table,
-  AlignType,
-} from "mdast";
+import remarkParse from "remark-parse";
+import { unified } from "unified";
 
 /**
  * The Markdown renderer for resting sections: the same GFM dialect the editor
@@ -33,16 +26,11 @@ import type {
  * Such a target is an address in the knowledge base, not a page: opened in
  * a new tab it led nowhere. The host shows the section.
  */
-export const SectionLinkContext = createContext<
-  ((sectionId: string) => void) | null
->(null);
+export const SectionLinkContext = createContext<((sectionId: string) => void) | null>(null);
 
 const SECTION_TARGET = /(?:^|[#:])(sec-[0-9a-f]{6,})$/;
 
-function SectionLink(props: {
-  sectionId: string;
-  children: ReactNode;
-}): JSX.Element {
+function SectionLink(props: { sectionId: string; children: ReactNode }): JSX.Element {
   const go = useContext(SectionLinkContext);
   if (!go) return <span className="seclink">{props.children}</span>;
   return (
@@ -59,14 +47,9 @@ function SectionLink(props: {
   );
 }
 
-export function Prose(props: {
-  text: string;
-  className?: string;
-}): JSX.Element {
+export function Prose(props: { text: string; className?: string }): JSX.Element {
   const tree = parser.parse(props.text.replace(/\r\n/g, "\n")) as Root;
-  return (
-    <div className={props.className ?? "prose"}>{blocks(tree.children)}</div>
-  );
+  return <div className={props.className ?? "prose"}>{blocks(tree.children)}</div>;
 }
 
 const parser = unified().use(remarkParse).use(remarkGfm);
@@ -99,9 +82,7 @@ function block(node: RootContent, key: number): ReactNode {
       return <blockquote key={key}>{blocks(node.children)}</blockquote>;
     case "list": {
       const items = node.children.map((item, j) => listItem(item, j));
-      const task = node.children.some(
-        (item) => typeof item.checked === "boolean",
-      );
+      const task = node.children.some((item) => typeof item.checked === "boolean");
       const cls = task ? "task-list" : undefined;
       return node.ordered ? (
         <ol key={key} className={cls} start={node.start ?? undefined}>
@@ -139,12 +120,8 @@ function block(node: RootContent, key: number): ReactNode {
 
 function listItem(item: ListItem, key: number): ReactNode {
   // A tight list item holds one paragraph; unwrap it so it is not spaced.
-  const content =
-    item.spread === false &&
-    item.children.length === 1 &&
-    item.children[0]!.type === "paragraph"
-      ? inline(item.children[0]!.children)
-      : blocks(item.children);
+  const only = item.children.length === 1 ? item.children[0] : undefined;
+  const content = item.spread === false && only?.type === "paragraph" ? inline(only.children) : blocks(item.children);
   if (typeof item.checked !== "boolean") return <li key={key}>{content}</li>;
   return (
     <li key={key} className="task-item" data-checked={item.checked}>
@@ -165,8 +142,7 @@ function listItem(item: ListItem, key: number): ReactNode {
 
 function table(node: Table, key: number): ReactNode {
   const [head, ...rows] = node.children;
-  const align = (i: number): AlignType | undefined =>
-    node.align?.[i] ?? undefined;
+  const align = (i: number): AlignType | undefined => node.align?.[i] ?? undefined;
   const style = (i: number) => {
     const a = align(i);
     return a ? { textAlign: a } : undefined;
@@ -178,6 +154,7 @@ function table(node: Table, key: number): ReactNode {
           <thead>
             <tr>
               {head.children.map((cell, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: a table cell or row is identified by its position.
                 <th key={i} style={style(i)}>
                   {inline(cell.children)}
                 </th>
@@ -188,8 +165,10 @@ function table(node: Table, key: number): ReactNode {
         {rows.length > 0 && (
           <tbody>
             {rows.map((row, r) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: a table cell or row is identified by its position.
               <tr key={r}>
                 {row.children.map((cell, i) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: a table cell or row is identified by its position.
                   <td key={i} style={style(i)}>
                     {inline(cell.children)}
                   </td>
@@ -225,6 +204,7 @@ function phrasing(node: PhrasingContent, key: number): ReactNode {
       const section = SECTION_TARGET.exec(node.url);
       if (section) {
         return (
+          // biome-ignore lint/style/noNonNullAssertion: group 1 of the section pattern is not optional, so a match has it.
           <SectionLink key={key} sectionId={section[1]!}>
             {inline(node.children)}
           </SectionLink>

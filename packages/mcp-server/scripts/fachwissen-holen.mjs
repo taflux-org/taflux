@@ -36,8 +36,7 @@ import { fileURLToPath } from "node:url";
 const API = "https://de.wikipedia.org/w/api.php";
 // Wikimedia asks every client to name itself and a contact
 // (https://meta.wikimedia.org/wiki/User-Agent_policy).
-const USER_AGENT =
-  "taflux-demo-fachwissen/1.0 (https://github.com/taflux-org/taflux-public)";
+const USER_AGENT = "taflux-demo-fachwissen/1.0 (https://github.com/taflux-org/taflux-public)";
 const OUT = join(dirname(fileURLToPath(import.meta.url)), "..", "demo", "fachwissen");
 
 /** The categories, in this order: the first ones fill the demo first. */
@@ -394,11 +393,7 @@ async function main() {
     fetched.add(a.title);
     const links = linksOf(a, dir, catalog);
     await mkdir(join(OUT, ...dir), { recursive: true });
-    await writeFile(
-      join(OUT, ...dir, `${slugOf(a.title, taken)}.md`),
-      fileText(a, parts, retrieved, links),
-      "utf8",
-    );
+    await writeFile(join(OUT, ...dir, `${slugOf(a.title, taken)}.md`), fileText(a, parts, retrieved, links), "utf8");
     written.push(links);
     files++;
     sections += 1 + parts.sections.length;

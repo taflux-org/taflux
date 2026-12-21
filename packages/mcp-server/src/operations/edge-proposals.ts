@@ -1,27 +1,26 @@
 import {
+  type Actor,
   addressableView,
-  listSections,
-  noteStateOf,
-  parseDocument,
-  refOfEdge,
-  relationRole,
   bindsConfirmation,
   edgeClassOfRole,
   edgeConfirmationStatus,
-  termsOf,
-  type Actor,
   type FileSystemPort,
   type IndexPort,
-  type RelationRole,
+  listSections,
   type NoteState,
+  noteStateOf,
   type ParsedDocument,
+  parseDocument,
+  type RelationRole,
+  refOfEdge,
+  relationRole,
+  termsOf,
 } from "@taflux/knowledge-store";
-import { fingerprintIn } from "./fingerprints.js";
-
 import { loadBundleMap } from "../bundle-registry.js";
 import type { Directory } from "../directory.js";
 import { resolveRef } from "../ref-resolver.js";
 import { actingRights } from "./acting-rights.js";
+import { fingerprintIn } from "./fingerprints.js";
 import { isKnowledgeFile, stateOrClosed } from "./notes.js";
 import { loadVocabulary } from "./write-path.js";
 
@@ -126,11 +125,7 @@ export async function listEdgeProposalsOp(
       const md = await fs.readFile(file);
       titles.set(
         file,
-        md === null
-          ? null
-          : new Map(
-              listSections(addressableView(parseDocument(md))).map((s) => [s.id, s.title]),
-            ),
+        md === null ? null : new Map(listSections(addressableView(parseDocument(md))).map((s) => [s.id, s.title])),
       );
     }
     return titles.get(file)?.get(id);
@@ -196,9 +191,6 @@ export async function listEdgeProposalsOp(
   }
 
   const offset = Math.max(0, Math.floor(args.offset ?? 0));
-  const limit = Math.min(
-    EDGE_PROPOSALS_MAX,
-    Math.max(1, Math.floor(args.limit ?? EDGE_PROPOSALS_MAX)),
-  );
+  const limit = Math.min(EDGE_PROPOSALS_MAX, Math.max(1, Math.floor(args.limit ?? EDGE_PROPOSALS_MAX)));
   return { items: items.slice(offset, offset + limit), total: items.length, offset };
 }

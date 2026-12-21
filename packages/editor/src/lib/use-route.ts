@@ -1,14 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { LeaveGuard } from "./leave-guard.js";
-import { VIEWS, type Context } from "./query.js";
-import {
-  historyMode,
-  isSectionIdLike,
-  parseRoute,
-  routeHash,
-  type NavIntent,
-  type Route,
-} from "./route.js";
+import { type Context, VIEWS } from "./query.js";
+import { historyMode, isSectionIdLike, type NavIntent, parseRoute, type Route, routeHash } from "./route.js";
 
 /**
  * The browser history of the editor (entwurf-seitenmodell.md §3).
@@ -92,43 +85,41 @@ function isEntryKey(x: unknown): x is string {
 function readSession(raw: unknown): NavSession | undefined {
   if (typeof raw !== "object" || raw === null) return undefined;
   const r = raw as Record<string, unknown>;
-  if (r["kind"] !== "review" && r["kind"] !== "quarantine") return undefined;
-  if (!Array.isArray(r["items"]) || !Array.isArray(r["mine"])) return undefined;
-  const items = r["items"].filter(isEntryKey);
+  if (r.kind !== "review" && r.kind !== "quarantine") return undefined;
+  if (!Array.isArray(r.items) || !Array.isArray(r.mine)) return undefined;
+  const items = r.items.filter(isEntryKey);
   if (items.length === 0) return undefined;
   return {
-    kind: r["kind"],
+    kind: r.kind,
     items,
-    mine: r["mine"].filter(isEntryKey).filter((k) => items.includes(k)),
+    mine: r.mine.filter(isEntryKey).filter((k) => items.includes(k)),
   };
 }
 
 /** Section ids only: anything else in a stored list is dropped, not shown. */
 function readHits(raw: unknown): string[] | undefined {
   if (!Array.isArray(raw)) return undefined;
-  const ids = raw.filter(
-    (x): x is string => typeof x === "string" && isSectionIdLike(x),
-  );
+  const ids = raw.filter((x): x is string => typeof x === "string" && isSectionIdLike(x));
   return ids.length > 0 ? ids : undefined;
 }
 
 function readFrom(raw: unknown): NavFrom | undefined {
   if (typeof raw !== "object" || raw === null) return undefined;
   const f = raw as Record<string, unknown>;
-  const ctx = f["ctx"];
+  const ctx = f.ctx;
   if (
-    typeof f["hash"] !== "string" ||
-    typeof f["q"] !== "string" ||
+    typeof f.hash !== "string" ||
+    typeof f.q !== "string" ||
     typeof ctx !== "string" ||
     !(VIEWS as readonly string[]).includes(ctx)
   ) {
     return undefined;
   }
   return {
-    hash: f["hash"],
+    hash: f.hash,
     ctx: ctx as Context,
-    q: f["q"],
-    ...(typeof f["file"] === "string" ? { file: f["file"] } : {}),
+    q: f.q,
+    ...(typeof f.file === "string" ? { file: f.file } : {}),
   };
 }
 
@@ -145,29 +136,27 @@ export interface NavSnapshot {
 export function readNavState(raw: unknown): NavState | null {
   if (typeof raw !== "object" || raw === null) return null;
   const s = raw as Record<string, unknown>;
-  if (s["v"] !== 1 || typeof s["key"] !== "string") return null;
-  const ctx = s["ctx"];
-  if (
-    typeof ctx !== "string" ||
-    !(VIEWS as readonly string[]).includes(ctx)
-  ) {
+  if (s.v !== 1 || typeof s.key !== "string") return null;
+  const ctx = s.ctx;
+  if (typeof ctx !== "string" || !(VIEWS as readonly string[]).includes(ctx)) {
     return null;
   }
-  if (typeof s["q"] !== "string") return null;
-  const mode = s["mode"] === "advanced" ? "advanced" : "simple";
+  if (typeof s.q !== "string") return null;
+  const mode = s.mode === "advanced" ? "advanced" : "simple";
+  const hits = readHits(s.hits);
+  const session = readSession(s.session);
+  const from = readFrom(s.from);
   return {
     v: 1,
-    key: s["key"],
+    key: s.key,
     ctx: ctx as Context,
-    q: s["q"],
+    q: s.q,
     mode,
-    ...(typeof s["selQ"] === "string" ? { selQ: s["selQ"] } : {}),
-    ...(typeof s["file"] === "string" ? { file: s["file"] } : {}),
-    ...(readHits(s["hits"]) ? { hits: readHits(s["hits"])! } : {}),
-    ...(readSession(s["session"])
-      ? { session: readSession(s["session"])! }
-      : {}),
-    ...(readFrom(s["from"]) ? { from: readFrom(s["from"])! } : {}),
+    ...(typeof s.selQ === "string" ? { selQ: s.selQ } : {}),
+    ...(typeof s.file === "string" ? { file: s.file } : {}),
+    ...(hits ? { hits } : {}),
+    ...(session ? { session } : {}),
+    ...(from ? { from } : {}),
   };
 }
 
@@ -275,19 +264,12 @@ export function useRouteSync(options: {
     const cur = current.current;
     const hash = routeHash(snapshot.route);
     const curRoute = cur ? parseRoute(new URL(cur.url).hash) : null;
-    if (
-      cur &&
-      curRoute &&
-      routeHash(curRoute) === hash &&
-      sameData(cur.state, snapshot.data)
-    ) {
+    if (cur && curRoute && routeHash(curRoute) === hash && sameData(cur.state, snapshot.data)) {
       if (entryKey !== cur.state.key) publish(cur.state);
       return;
     }
     const mode =
-      cur && curRoute && intent
-        ? historyMode(intent.intent, curRoute, snapshot.route, intent.sameNote)
-        : "replace";
+      cur && curRoute && intent ? historyMode(intent.intent, curRoute, snapshot.route, intent.sameNote) : "replace";
     const key = mode === "push" || !cur ? newEntryKey() : cur.state.key;
     const origin: NavFrom | undefined =
       mode === "push" && cur && curRoute
@@ -333,11 +315,7 @@ export function useRouteSync(options: {
       const cur = current.current;
       // `hashchange` follows `popstate` for the same move, and follows our
       // own `pushState` below. Both leave the location where we already are.
-      if (
-        cur &&
-        window.location.href === cur.url &&
-        readNavState(window.history.state)?.key === cur.state.key
-      ) {
+      if (cur && window.location.href === cur.url && readNavState(window.history.state)?.key === cur.state.key) {
         return;
       }
       if (bypass.current) {
@@ -371,7 +349,7 @@ export function useRouteSync(options: {
       window.removeEventListener("popstate", onMove);
       window.removeEventListener("hashchange", onMove);
     };
-  }, []);
+  }, [publish]);
 
   return { intend, entryKey, from };
 }
@@ -401,11 +379,7 @@ export interface PageState {
  * A note never opens in the quarantine context: that context lists entries,
  * not notes, and shows no note beside them (`App.tsx` `renderDetail`).
  */
-export function pageStateOf(
-  route: Route,
-  data: NavData | null,
-  fallbackCtx: Context,
-): PageState {
+export function pageStateOf(route: Route, data: NavData | null, fallbackCtx: Context): PageState {
   const q = data?.q ?? "";
   const mode = data?.mode ?? "simple";
   switch (route.page) {
@@ -448,8 +422,7 @@ export function pageStateOf(
       };
     }
     case "quarantine": {
-      const selQ =
-        data?.selQ && !data.selQ.startsWith("unaddr:") ? data.selQ : null;
+      const selQ = data?.selQ && !data.selQ.startsWith("unaddr:") ? data.selQ : null;
       return {
         started: true,
         ctx: "quarantine",
@@ -512,10 +485,7 @@ export function snapshotOf(p: PageState, noteFile?: string): NavSnapshot {
 }
 
 /** What the «back» link of a page names (§4.1). */
-export type BackLink =
-  | { kind: "start" }
-  | { kind: "list"; ctx: Context; q: string }
-  | { kind: "note"; file?: string };
+export type BackLink = { kind: "start" } | { kind: "list"; ctx: Context; q: string } | { kind: "note"; file?: string };
 
 /**
  * The «back» link for an entry reached from `from`. Without an origin (a deep

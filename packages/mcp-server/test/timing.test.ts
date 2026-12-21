@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import { mark, runTimed } from "../src/timing.js";
 
@@ -9,12 +9,12 @@ import { mark, runTimed } from "../src/timing.js";
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 afterEach(() => {
-  delete process.env["TAFLUX_TIMING"];
+  delete process.env.TAFLUX_TIMING;
 });
 
 describe("the timing log", () => {
   it("writes one line with the stages of a named tool, marks from nested calls included", async () => {
-    process.env["TAFLUX_TIMING"] = "set_relation, other";
+    process.env.TAFLUX_TIMING = "set_relation, other";
     const lines: string[] = [];
     const nested = async () => {
       await wait(5);
@@ -35,15 +35,19 @@ describe("the timing log", () => {
   });
 
   it("writes nothing for a tool it does not name, and a mark outside a timed call is ignored", async () => {
-    process.env["TAFLUX_TIMING"] = "set_relation";
+    process.env.TAFLUX_TIMING = "set_relation";
     const lines: string[] = [];
     mark("outside");
-    await runTimed("read_note", async () => mark("x"), (l) => lines.push(l));
+    await runTimed(
+      "read_note",
+      async () => mark("x"),
+      (l) => lines.push(l),
+    );
     expect(lines).toEqual([]);
   });
 
   it("`all` times every tool; a failing call still writes its line", async () => {
-    process.env["TAFLUX_TIMING"] = "all";
+    process.env.TAFLUX_TIMING = "all";
     const lines: string[] = [];
     await expect(
       runTimed(

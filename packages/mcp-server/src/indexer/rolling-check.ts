@@ -53,8 +53,7 @@ export function startRollingCheck(
       const id = queued ?? due?.unit.bundle_id;
       if (id !== undefined) {
         const r = await indexer.checkBundle(id);
-        const differ =
-          r.spaces.reduce((n, x) => n + x.differing_notes, 0) + (r.directory?.differing_notes ?? 0);
+        const differ = r.spaces.reduce((n, x) => n + x.differing_notes, 0) + (r.directory?.differing_notes ?? 0);
         if (differ > 0 || r.doubled_ids > 0) {
           opts.log(
             `check of bundle ${r.path || "(outside bundles)"}: ${differ} note(s) differ` +
@@ -92,7 +91,7 @@ export function startRollingCheck(
  * check off unseen.
  */
 export function checkCycleDaysFromEnv(env: NodeJS.ProcessEnv = process.env): number {
-  const raw = env["TAFLUX_INDEXER_CHECK_CYCLE_DAYS"]?.trim();
+  const raw = env.TAFLUX_INDEXER_CHECK_CYCLE_DAYS?.trim();
   if (raw === undefined || raw === "") return DEFAULT_CHECK_CYCLE_DAYS;
   const days = Number(raw);
   if (!Number.isFinite(days) || days < 0) {

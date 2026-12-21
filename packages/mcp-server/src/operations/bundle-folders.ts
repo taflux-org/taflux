@@ -1,20 +1,20 @@
 import {
-  BUNDLE_INDEX_FILENAME,
-  EDGE_SUGGESTIONS_PATH,
-  MANIFEST_FILENAME,
-  REFERRER_FILENAME,
-  bundleTreeProblems,
-  isWithinPath,
-  normalizeBundlePath,
-  noteStateOf,
-  parseEdgeSuggestionPolicy,
-  serializeEdgeSuggestionPolicy,
-  WriteRuleError,
   type Actor,
+  BUNDLE_INDEX_FILENAME,
   type BundleMap,
+  bundleTreeProblems,
+  EDGE_SUGGESTIONS_PATH,
   type FileSystemPort,
   type GitAuthor,
   type GitPort,
+  isWithinPath,
+  MANIFEST_FILENAME,
+  normalizeBundlePath,
+  noteStateOf,
+  parseEdgeSuggestionPolicy,
+  REFERRER_FILENAME,
+  serializeEdgeSuggestionPolicy,
+  WriteRuleError,
 } from "@taflux/knowledge-store";
 
 import { loadBundleMap } from "../bundle-registry.js";
@@ -58,13 +58,9 @@ function protectedPath(bundles: BundleMap, path: string): boolean {
 }
 
 /** The policy's text with each bundle's path as it is after `bundles`. */
-async function policyAfter(
-  fs: FileSystemPort,
-  bundles: BundleMap,
-  drop?: string,
-): Promise<string | null> {
+async function policyAfter(fs: FileSystemPort, bundles: BundleMap, drop?: string): Promise<string | null> {
   const text = await fs.readFile(EDGE_SUGGESTIONS_PATH);
-  let policy;
+  let policy: ReturnType<typeof parseEdgeSuggestionPolicy>;
   try {
     policy = parseEdgeSuggestionPolicy(text);
   } catch {
@@ -177,13 +173,7 @@ export async function renameBundleFolderOp(
 
   const generated = await regenerateDerivedFiles(overlay, after, [...overlay.changes.keys()], undefined, git);
   for (const g of generated) await overlay.writeFile(g.path, g.text);
-  const commit = await writeOverlay(
-    fs,
-    git,
-    author,
-    overlay,
-    `taflux: rename_bundle_folder ${from} -> ${to}`,
-  );
+  const commit = await writeOverlay(fs, git, author, overlay, `taflux: rename_bundle_folder ${from} -> ${to}`);
   return { dry_run: false, commit, ...result };
 }
 
@@ -196,9 +186,7 @@ export async function renameBundleFolderOp(
 export function assertRenameAdmitted(bundles: BundleMap, from: string, to: string): void {
   const isBundle = bundles.byPath(from) !== undefined;
   const isContainer =
-    from !== "" &&
-    bundles.bundleOf(`${from}/_`) === undefined &&
-    bundles.all().some((b) => isWithinPath(from, b.path));
+    from !== "" && bundles.bundleOf(`${from}/_`) === undefined && bundles.all().some((b) => isWithinPath(from, b.path));
   if (from === "" || (!isBundle && !isContainer)) {
     throw new WriteRuleError(
       `"${from}" is neither a bundle nor a folder that holds bundles; a folder ` +
@@ -208,8 +196,7 @@ export function assertRenameAdmitted(bundles: BundleMap, from: string, to: strin
   }
   if (protectedPath(bundles, from)) {
     throw new WriteRuleError(
-      `"${from}" holds the general inbox or the personal areas, whose places ` +
-        `taflux sets itself`,
+      `"${from}" holds the general inbox or the personal areas, whose places taflux sets itself`,
       { reason: "bundle_rename_protected", params: { path: from } },
     );
   }
@@ -278,10 +265,10 @@ export async function deleteBundleOp(
   const own = files.filter((p) => OWN_FILES.has(p.slice(prefix.length)));
   const others = files.length - own.length;
   if (others > 0) {
-    throw new WriteRuleError(
-      `"${b.path}" still holds ${others} file(s); only an empty bundle is deleted`,
-      { reason: "bundle_delete_not_empty", params: { bundle: b.path, count: others } },
-    );
+    throw new WriteRuleError(`"${b.path}" still holds ${others} file(s); only an empty bundle is deleted`, {
+      reason: "bundle_delete_not_empty",
+      params: { bundle: b.path, count: others },
+    });
   }
   const overlay = new OverlayFs(fs);
   for (const p of own) await overlay.deleteFile(p);

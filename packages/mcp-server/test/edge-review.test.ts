@@ -1,11 +1,10 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Person } from "@taflux/knowledge-store";
-
-import { connectAs, copyKgiRepo, KGI_ALL } from "./helpers.js";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
+import { connectAs, copyKgiRepo, KGI_ALL } from "./helpers.js";
 
 /**
  * An edge opens no section, writing is not judging, and a person's
@@ -80,15 +79,15 @@ async function note(
       classification,
     }),
   );
-  const filed = okOf(await call("human", KGI_ALL, "file_note", { from: made["file"], to: bundle }));
-  return { file: filed["to"] as string, id: made["section_id"] as string };
+  const filed = okOf(await call("human", KGI_ALL, "file_note", { from: made.file, to: bundle }));
+  return { file: filed.to as string, id: made.section_id as string };
 }
 async function confirm(person: Person, x: { file: string; id: string }, level = "internal"): Promise<void> {
   okOf(await call("human", person, "confirm_section", { file: x.file, section_id: x.id, seen_classification: level }));
 }
 async function trustOf(x: { file: string; id: string }): Promise<string> {
   const r = okOf(await call("human", KGI_ALL, "read_section", { file: x.file, section_id: x.id }));
-  return (r["derived"] as { trust: string }).trust;
+  return (r.derived as { trust: string }).trust;
 }
 async function edgeState(file: string, to: string): Promise<string | undefined> {
   const text = await readFile(join(root, file), "utf8");
@@ -238,11 +237,13 @@ describe("a confirmation holds for exactly the two texts (ADR 0048, point 4)", (
     okOf(await call("human", KGI_ALL, "settle_relation", { ...edge, decision: "confirm" }));
     expect(await readFile(join(root, T.file), "utf8")).toContain("confirmation: { by: human:");
     const view = async () =>
-      (okOf(await call("human", KGI_ALL, "list_relations", { file: T.file, section_id: T.id }))["relations"] as {
-        rel: string;
-        section_id: string;
-        confirmation?: string;
-      }[]).find((r) => r.rel === "verfeinert" && r.section_id === U.id);
+      (
+        okOf(await call("human", KGI_ALL, "list_relations", { file: T.file, section_id: T.id })).relations as {
+          rel: string;
+          section_id: string;
+          confirmation?: string;
+        }[]
+      ).find((r) => r.rel === "verfeinert" && r.section_id === U.id);
     expect((await view())?.confirmation).toBe("confirmed");
     expect(reasonOf(await call("human", KGI_ALL, "settle_relation", { ...edge, decision: "confirm" }))).toBe(
       "edge_not_open",
@@ -256,11 +257,13 @@ describe("a confirmation holds for exactly the two texts (ADR 0048, point 4)", (
       }),
     );
     expect((await view())?.confirmation).toBe("lapsed");
-    const listed = (okOf(await call("human", KGI_ALL, "list_edge_proposals", {}))["items"] as {
-      section_id: string;
-      target_section_id: string;
-      state: string;
-    }[]).filter((i) => i.section_id === T.id && i.target_section_id === U.id);
+    const listed = (
+      okOf(await call("human", KGI_ALL, "list_edge_proposals", {})).items as {
+        section_id: string;
+        target_section_id: string;
+        state: string;
+      }[]
+    ).filter((i) => i.section_id === T.id && i.target_section_id === U.id);
     expect(listed.map((i) => i.state)).toEqual(["lapsed"]);
     // The edge still works as before: still a refinement, still in the file.
     expect(await edgeState(T.file, `${BRANDSCHUTZ}:${U.id}`)).toBe("confirmed");

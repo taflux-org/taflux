@@ -1,15 +1,13 @@
-import { describe, it, expect, beforeEach, afterEach, inject } from "vitest";
-import { cp, mkdtemp, readFile, rm } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
+import { cp, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-
-import { resetRuntime, type Person } from "@taflux/knowledge-store";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-
-import { buildServer } from "../src/server.js";
+import { type Person, resetRuntime } from "@taflux/knowledge-store";
+import { afterEach, beforeEach, describe, expect, inject, it } from "vitest";
 import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
+import { buildServer } from "../src/server.js";
 import { KGI_ALL } from "./helpers.js";
 
 /**
@@ -25,11 +23,7 @@ beforeEach(async () => {
   await cp(inject("kgiTree"), root, { recursive: true });
   execFileSync("git", ["init", "-q"], { cwd: root });
   execFileSync("git", ["add", "-A"], { cwd: root });
-  execFileSync(
-    "git",
-    ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "init"],
-    { cwd: root },
-  );
+  execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "init"], { cwd: root });
 });
 afterEach(async () => {
   resetRuntime();
@@ -62,8 +56,7 @@ const guidelineBlock = async () => {
   const at = text.indexOf("- type: guideline");
   return text.slice(at, text.indexOf("- type:", at + 1));
 };
-const reason = (r: Result) =>
-  (r.structuredContent?.["error"] as { reason?: string } | undefined)?.reason;
+const reason = (r: Result) => (r.structuredContent?.error as { reason?: string } | undefined)?.reason;
 
 describe("set_review_intervals", () => {
   it("a dry run counts what becomes overdue and writes nothing", async () => {
@@ -79,21 +72,21 @@ describe("set_review_intervals", () => {
       dry_run: true,
     });
     expect(r.isError, JSON.stringify(r)).toBeFalsy();
-    expect(r.structuredContent?.["commit"]).toBeNull();
-    expect(r.structuredContent?.["overdue_now"]).toBeGreaterThan(0);
+    expect(r.structuredContent?.commit).toBeNull();
+    expect(r.structuredContent?.overdue_now).toBeGreaterThan(0);
     // A longer interval makes nothing overdue that was not.
     const longer = await call(KGI_ALL, {
       changes: [{ type: "guideline", interval: "100Y" }],
       dry_run: true,
     });
-    expect(longer.structuredContent?.["overdue_now"]).toBe(0);
+    expect(longer.structuredContent?.overdue_now).toBe(0);
     expect(await vocabulary()).toBe(before);
   });
 
   it("writes the stored form in one commit; empty removes it", async () => {
     const r = await call(KGI_ALL, { changes: [{ type: "guideline", interval: " 9m " }] });
     expect(r.isError, JSON.stringify(r)).toBeFalsy();
-    expect(r.structuredContent?.["commit"]).toBeTruthy();
+    expect(r.structuredContent?.commit).toBeTruthy();
     expect(await guidelineBlock()).toContain("default_review_interval: 9M");
 
     const none = await call(KGI_ALL, { changes: [{ type: "guideline", interval: "" }] });
@@ -102,19 +95,15 @@ describe("set_review_intervals", () => {
   });
 
   it("refuses an unreadable interval, an unknown type, and anyone but an admin", async () => {
-    expect(
-      reason(await call(KGI_ALL, { changes: [{ type: "guideline", interval: "9 Monate" }] })),
-    ).toBe("review_interval_invalid");
-    expect(
-      reason(await call(KGI_ALL, { changes: [{ type: "gibtsnicht", interval: "9M" }] })),
-    ).toBe("term_unknown");
+    expect(reason(await call(KGI_ALL, { changes: [{ type: "guideline", interval: "9 Monate" }] }))).toBe(
+      "review_interval_invalid",
+    );
+    expect(reason(await call(KGI_ALL, { changes: [{ type: "gibtsnicht", interval: "9M" }] }))).toBe("term_unknown");
     const thomas: Person = {
       id: "thomas.wyss",
       name: KGI_PEOPLE["thomas.wyss"]!.name,
       groups: [...KGI_PEOPLE["thomas.wyss"]!.groups],
     };
-    expect(
-      reason(await call(thomas, { changes: [{ type: "guideline", interval: "9M" }] })),
-    ).toBe("role_missing_admin");
+    expect(reason(await call(thomas, { changes: [{ type: "guideline", interval: "9M" }] }))).toBe("role_missing_admin");
   });
 });

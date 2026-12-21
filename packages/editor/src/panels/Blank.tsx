@@ -64,12 +64,12 @@ export function Blank(props: {
               </button>
             )}
             {props.filtered && (
-              <button className="btn btn-secondary" onClick={props.clear}>
+              <button type="button" className="btn btn-secondary" onClick={props.clear}>
                 {t("blank.clear")}
               </button>
             )}
             {props.ctx !== "all" && (
-              <button className="btn btn-secondary" onClick={props.goAll}>
+              <button type="button" className="btn btn-secondary" onClick={props.goAll}>
                 {t("list.searchAll")}
               </button>
             )}
@@ -86,12 +86,7 @@ export function Blank(props: {
 }
 
 type EmptyTextKey =
-  | "blank.review"
-  | "blank.reviewSub"
-  | "blank.quar"
-  | "blank.quarSub"
-  | "blank.none"
-  | "blank.noneSub";
+  "blank.review" | "blank.reviewSub" | "blank.quar" | "blank.quarSub" | "blank.none" | "blank.noneSub";
 
 const EMPTY_TEXT: Record<Context, [title: EmptyTextKey, sub: EmptyTextKey]> = {
   all: ["blank.none", "blank.noneSub"],

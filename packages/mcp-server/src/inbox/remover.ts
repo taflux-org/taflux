@@ -31,8 +31,7 @@ interface Pending {
   commit: string;
 }
 
-const TRAILER_RE =
-  /^Taflux-Inbox: ([a-z0-9][a-z0-9_-]{0,31}):(.+) ([0-9a-f]{40,64})$/gm;
+const TRAILER_RE = /^Taflux-Inbox: ([a-z0-9][a-z0-9_-]{0,31}):(.+) ([0-9a-f]{40,64})$/gm;
 
 /** Reads TAFLUX_INBOX_REMOVE_<NAME> with TAFLUX_INBOX_TOKEN_<NAME>. */
 export function removerTargetsFromEnv(env: NodeJS.ProcessEnv): RemoverTarget[] {
@@ -40,13 +39,11 @@ export function removerTargetsFromEnv(env: NodeJS.ProcessEnv): RemoverTarget[] {
   for (const [key, value] of Object.entries(env)) {
     const m = /^TAFLUX_INBOX_REMOVE_([A-Z0-9_]+)$/.exec(key);
     if (!m || !value?.trim()) continue;
+    // biome-ignore lint/style/noNonNullAssertion: group 1 of the pattern is not optional, so a match always has it.
     const name = m[1]!.toLowerCase();
     const token = env[`TAFLUX_INBOX_TOKEN_${m[1]}`]?.trim() ?? "";
     if (token.length < 16) {
-      throw new Error(
-        `${key} needs TAFLUX_INBOX_TOKEN_${m[1]} (at least 16 characters). ` +
-          "Refusing to start.",
-      );
+      throw new Error(`${key} needs TAFLUX_INBOX_TOKEN_${m[1]} (at least 16 characters). Refusing to start.`);
     }
     out.push({ name, url: value.trim(), token });
   }
@@ -63,16 +60,13 @@ export class InboxRemover {
   constructor(
     private readonly root: string,
     private readonly targets: RemoverTarget[],
-    private readonly log: (line: string) => void = (l) =>
-      console.error(`taflux-indexer: ${l}`),
+    private readonly log: (line: string) => void = (l) => console.error(`taflux-indexer: ${l}`),
     private readonly fetchFn: typeof fetch = fetch,
   ) {}
 
   start(everyMs = 10_000): void {
     const tick = (): void => {
-      void this.once().catch((err) =>
-        this.log(`inbox removal failed: ${(err as Error).message}`),
-      );
+      void this.once().catch((err) => this.log(`inbox removal failed: ${(err as Error).message}`));
     };
     tick();
     this.timer = setInterval(tick, everyMs);
@@ -109,10 +103,7 @@ export class InboxRemover {
         const told = `${key}|${status}`;
         if (!this.told.has(told)) {
           this.told.add(told);
-          this.log(
-            `inbox ${p.name}: removing ${p.path} answered ${status}; ` +
-              "asking again next round",
-          );
+          this.log(`inbox ${p.name}: removing ${p.path} answered ${status}; asking again next round`);
         }
       }
     }
@@ -122,13 +113,9 @@ export class InboxRemover {
     let head: string;
     try {
       head = (
-        await run(
-          "git",
-          ["-C", this.root, "rev-parse", "--verify", "-q", "HEAD"],
-          {
-            encoding: "utf8",
-          },
-        )
+        await run("git", ["-C", this.root, "rev-parse", "--verify", "-q", "HEAD"], {
+          encoding: "utf8",
+        })
       ).stdout.trim();
     } catch {
       return; // no commit yet
@@ -137,21 +124,14 @@ export class InboxRemover {
     const range = this.last ? [`${this.last}..${head}`] : [head];
     const { stdout } = await run(
       "git",
-      [
-        "-C",
-        this.root,
-        "log",
-        "--format=%H%x1f%B%x1e",
-        "-F",
-        "--grep=Taflux-Inbox: ",
-        ...range,
-      ],
+      ["-C", this.root, "log", "--format=%H%x1f%B%x1e", "-F", "--grep=Taflux-Inbox: ", ...range],
       { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
     );
     for (const record of stdout.split("\x1e")) {
       const [commit, body] = record.trim().split("\x1f");
       if (!commit || !body) continue;
       for (const m of body.matchAll(TRAILER_RE)) {
+        // biome-ignore lint/style/noNonNullAssertion: groups 1 to 3 of TRAILER_RE are not optional, so a match always has them.
         const p: Pending = { name: m[1]!, path: m[2]!, blob: m[3]!, commit };
         if (!this.targets.some((t) => t.name === p.name)) continue;
         this.pending.set(`${p.name}:${p.path} ${p.blob}`, p);

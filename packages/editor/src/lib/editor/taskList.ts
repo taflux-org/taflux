@@ -1,11 +1,7 @@
-import { Plugin, PluginKey, TextSelection } from "@milkdown/prose/state";
-import type { EditorState, Transaction } from "@milkdown/prose/state";
 import type { Node as PMNode } from "@milkdown/prose/model";
-import type {
-  EditorView,
-  NodeView,
-  ViewMutationRecord,
-} from "@milkdown/prose/view";
+import type { EditorState, Transaction } from "@milkdown/prose/state";
+import { Plugin, PluginKey, TextSelection } from "@milkdown/prose/state";
+import type { EditorView, NodeView, ViewMutationRecord } from "@milkdown/prose/view";
 
 /**
  * Clickable checkboxes for GFM task items in the editor.
@@ -29,9 +25,7 @@ function taskAt(state: EditorState): { node: PMNode; pos: number } | null {
   for (let d = $from.depth; d > 0; d--) {
     const node = $from.node(d);
     if (node.type.name === "list_item") {
-      return node.attrs["checked"] == null
-        ? null
-        : { node, pos: $from.before(d) };
+      return node.attrs.checked == null ? null : { node, pos: $from.before(d) };
     }
   }
   return null;
@@ -39,16 +33,12 @@ function taskAt(state: EditorState): { node: PMNode; pos: number } | null {
 
 function toggleAt(state: EditorState, pos: number): Transaction | null {
   const node = state.doc.nodeAt(pos);
-  if (
-    !node ||
-    node.type.name !== "list_item" ||
-    node.attrs["checked"] == null
-  ) {
+  if (node?.type.name !== "list_item" || node.attrs.checked == null) {
     return null;
   }
   return state.tr.setNodeMarkup(pos, undefined, {
     ...node.attrs,
-    checked: !node.attrs["checked"],
+    checked: !node.attrs.checked,
   });
 }
 
@@ -77,9 +67,7 @@ export function toggleTaskAtCursor(
   ) {
     // Same document, other selection: the transaction built on it applies
     // to the view's state and leaves the cursor where the person put it.
-    decided = state.apply(
-      state.tr.setSelection(TextSelection.create(state.doc, domPos)),
-    );
+    decided = state.apply(state.tr.setSelection(TextSelection.create(state.doc, domPos)));
   }
   return toggleTaskCommand(decided, dispatch);
 }
@@ -97,10 +85,7 @@ function domCursorPos(view: EditorView): number | null {
 }
 
 /** Mod-Enter in a task item: tick or untick it. */
-export function toggleTaskCommand(
-  state: EditorState,
-  dispatch?: (tr: Transaction) => void,
-): boolean {
+export function toggleTaskCommand(state: EditorState, dispatch?: (tr: Transaction) => void): boolean {
   const task = taskAt(state);
   if (!task) return false;
   const tr = toggleAt(state, task.pos);
@@ -111,15 +96,15 @@ export function toggleTaskCommand(
 
 function setItemAttrs(li: HTMLElement, node: PMNode): void {
   const a = node.attrs;
-  li.dataset["label"] = String(a["label"] ?? "");
-  li.dataset["listType"] = String(a["listType"] ?? "bullet");
-  li.dataset["spread"] = String(a["spread"] ?? true);
-  if (a["checked"] == null) {
-    delete li.dataset["itemType"];
-    delete li.dataset["checked"];
+  li.dataset.label = String(a.label ?? "");
+  li.dataset.listType = String(a.listType ?? "bullet");
+  li.dataset.spread = String(a.spread ?? true);
+  if (a.checked == null) {
+    delete li.dataset.itemType;
+    delete li.dataset.checked;
   } else {
-    li.dataset["itemType"] = "task";
-    li.dataset["checked"] = String(a["checked"]);
+    li.dataset.itemType = "task";
+    li.dataset.checked = String(a.checked);
   }
 }
 
@@ -137,7 +122,7 @@ class ListItemView implements NodeView {
     label: string,
   ) {
     this.dom = document.createElement("li");
-    this.isTask = node.attrs["checked"] != null;
+    this.isTask = node.attrs.checked != null;
     setItemAttrs(this.dom, node);
     if (!this.isTask) {
       this.contentDOM = this.dom;
@@ -149,7 +134,7 @@ class ListItemView implements NodeView {
     wrap.contentEditable = "false";
     const box = document.createElement("input");
     box.type = "checkbox";
-    box.checked = Boolean(node.attrs["checked"]);
+    box.checked = Boolean(node.attrs.checked);
     box.setAttribute("aria-label", label);
     // Keep the cursor where it is; the click itself toggles.
     box.addEventListener("mousedown", (e) => e.preventDefault());
@@ -173,26 +158,22 @@ class ListItemView implements NodeView {
   update(node: PMNode): boolean {
     if (node.type !== this.node.type) return false;
     // Turning into or out of a task needs a different DOM: rebuild.
-    if ((node.attrs["checked"] != null) !== this.isTask) return false;
+    if ((node.attrs.checked != null) !== this.isTask) return false;
     this.node = node;
     setItemAttrs(this.dom, node);
-    if (this.box) this.box.checked = Boolean(node.attrs["checked"]);
+    if (this.box) this.box.checked = Boolean(node.attrs.checked);
     return true;
   }
 
   stopEvent(event: Event): boolean {
-    return Boolean(
-      this.boxWrap &&
-      event.target instanceof Node &&
-      this.boxWrap.contains(event.target),
-    );
+    return Boolean(this.boxWrap && event.target instanceof Node && this.boxWrap.contains(event.target));
   }
 
   ignoreMutation(m: ViewMutationRecord): boolean {
     if (m.type === "selection") return false;
     // Our own attribute changes and anything inside the checkbox.
     if (m.target === this.dom && m.type === "attributes") return true;
-    return Boolean(this.boxWrap && this.boxWrap.contains(m.target));
+    return Boolean(this.boxWrap?.contains(m.target));
   }
 }
 
@@ -201,8 +182,7 @@ export function taskListPlugin(label: () => string): Plugin {
     key: taskListKey,
     props: {
       nodeViews: {
-        list_item: (node, view, getPos) =>
-          new ListItemView(node, view, getPos, label()),
+        list_item: (node, view, getPos) => new ListItemView(node, view, getPos, label()),
       },
       handleKeyDown(view, event) {
         const mod = event.metaKey || event.ctrlKey;

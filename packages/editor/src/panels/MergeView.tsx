@@ -1,4 +1,4 @@
-import { useMemo, useState, type JSX } from "react";
+import { type JSX, useMemo, useState } from "react";
 import { useI18n } from "../lib/i18n.js";
 
 /**
@@ -44,20 +44,24 @@ export function buildBlocks(previous: string, proposed: string): Block[] {
   const after = paragraphs(proposed);
   const beforeSet = new Set(before);
   const afterSet = new Set(after);
-  const originalBlocks = before.map((text, i): Block => ({
-    key: `o${i}`,
-    side: "original",
-    index: i,
-    text,
-    unchanged: afterSet.has(text),
-  }));
-  const proposalBlocks = after.map((text, i): Block => ({
-    key: `p${i}`,
-    side: "proposal",
-    index: i,
-    text,
-    unchanged: beforeSet.has(text),
-  }));
+  const originalBlocks = before.map(
+    (text, i): Block => ({
+      key: `o${i}`,
+      side: "original",
+      index: i,
+      text,
+      unchanged: afterSet.has(text),
+    }),
+  );
+  const proposalBlocks = after.map(
+    (text, i): Block => ({
+      key: `p${i}`,
+      side: "proposal",
+      index: i,
+      text,
+      unchanged: beforeSet.has(text),
+    }),
+  );
   return [...originalBlocks, ...proposalBlocks];
 }
 
@@ -74,10 +78,10 @@ export function MergeView(props: MergeViewProps): JSX.Element {
   const proposal = blocks.filter((b) => b.side === "proposal");
 
   const busy = props.busy ?? false;
-  const append = (text: string): void =>
-    setResult((r) => (r.trim() === "" ? text : `${r.trim()}\n\n${text}`));
+  const append = (text: string): void => setResult((r) => (r.trim() === "" ? text : `${r.trim()}\n\n${text}`));
 
   return (
+    // biome-ignore lint/a11y/useSemanticElements: a named group of related content, not of form fields; a fieldset would add the browser's form frame and says nothing more to a screen reader.
     <div className="merge-view" role="group" aria-label={t("mg.label")}>
       <div className="merge-hint">{t("mg.hint")}</div>
 
@@ -110,24 +114,17 @@ export function MergeView(props: MergeViewProps): JSX.Element {
           />
           <div className="merge-actions">
             <button
+              type="button"
               className="btn-primary"
               disabled={busy || result.trim() === ""}
               onClick={() => props.onResolve(result.trim())}
             >
               {t("mg.save")}
             </button>
-            <button
-              className="btn-tiny"
-              disabled={busy}
-              onClick={() => setResult("")}
-            >
+            <button type="button" className="btn-tiny" disabled={busy} onClick={() => setResult("")}>
               {t("mg.clear")}
             </button>
-            <button
-              className="btn-tiny"
-              disabled={busy}
-              onClick={props.onCancel}
-            >
+            <button type="button" className="btn-tiny" disabled={busy} onClick={props.onCancel}>
               {t("mg.close")}
             </button>
           </div>
@@ -151,17 +148,11 @@ function SourceColumn(props: {
   return (
     <section className="merge-col" aria-label={props.label}>
       <div className="eyebrow">{props.heading}</div>
-      {props.blocks.length === 0 && (
-        <div className="meta">{props.emptyText}</div>
-      )}
+      {props.blocks.length === 0 && <div className="meta">{props.emptyText}</div>}
       {props.blocks.map((b) => (
         <div key={b.key} className={`merge-block${b.unchanged ? " same" : ""}`}>
           <pre>{b.text}</pre>
-          <button
-            className="btn-tiny"
-            onClick={() => props.onTake(b.text)}
-            disabled={props.busy}
-          >
+          <button type="button" className="btn-tiny" onClick={() => props.onTake(b.text)} disabled={props.busy}>
             {t("mg.take")}
           </button>
         </div>

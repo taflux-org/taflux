@@ -1,6 +1,6 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { makeBundle, connectAs, noteText, type Bundle } from "./helpers.js";
+import { type Bundle, connectAs, makeBundle, noteText } from "./helpers.js";
 
 /**
  * «Changed in the meantime» (ADR 0019).
@@ -27,7 +27,9 @@ const START = "The client timeout is 30 seconds.";
 
 type Result = {
   isError?: boolean;
-  structuredContent?: Record<string, any>;
+  structuredContent?: Record<string, unknown> & {
+    error?: { reason?: string; params?: unknown };
+  };
 };
 
 let bundle: Bundle;
@@ -39,12 +41,7 @@ afterEach(async () => {
   await bundle.cleanup();
 });
 
-async function write(
-  actor: "agent" | "human",
-  sectionId: string,
-  body: string,
-  baseBody?: string,
-): Promise<Result> {
+async function write(actor: "agent" | "human", sectionId: string, body: string, baseBody?: string): Promise<Result> {
   const { client, close } = await connectAs(bundle.root, actor);
   try {
     return (await client.callTool({
@@ -61,14 +58,12 @@ async function write(
   }
 }
 
-const reason = (r: Result): string | undefined =>
-  r.structuredContent?.["error"]?.["reason"];
+const reason = (r: Result): string | undefined => r.structuredContent?.error?.reason;
 const ok = (r: Result): void => {
   expect(r.isError, JSON.stringify(r)).toBeFalsy();
 };
 
-const commits = async (): Promise<number> =>
-  Number((await bundle.git(["rev-list", "--count", "HEAD"])).trim());
+const commits = async (): Promise<number> => Number((await bundle.git(["rev-list", "--count", "HEAD"])).trim());
 
 describe("a save from an outdated text is refused", () => {
   it("the second of two people who read the same text gets section_changed, and the first one's text stays", async () => {
@@ -80,7 +75,7 @@ describe("a save from an outdated text is refused", () => {
     const beat = await write("human", TIMEOUT, "Timeout: 60 seconds.", START);
     expect(beat.isError).toBe(true);
     expect(reason(beat)).toBe("section_changed");
-    expect(beat.structuredContent?.["error"]?.["params"]).toEqual({
+    expect(beat.structuredContent?.error?.params).toEqual({
       section: TIMEOUT,
       file: FILE,
     });
@@ -109,7 +104,7 @@ describe("a save from an outdated text is refused", () => {
   it("saving from the current text goes through, and the next save builds on it", async () => {
     const first = await write("human", TIMEOUT, "Timeout: 45 seconds.", START);
     expect(first.isError, JSON.stringify(first)).toBeFalsy();
-    const written = String(first.structuredContent?.["body"]);
+    const written = String(first.structuredContent?.body);
     const second = await write("human", TIMEOUT, "Timeout: 50 seconds.", written);
     expect(second.isError, JSON.stringify(second)).toBeFalsy();
     expect(await bundle.read(FILE)).toContain("Timeout: 50 seconds.");
@@ -153,22 +148,12 @@ describe("what does not count as a change", () => {
   });
 
   it("line endings and surrounding blank lines are not a change", async () => {
-    const r = await write(
-      "human",
-      TIMEOUT,
-      "Timeout: 45 seconds.",
-      `\n${START}\r\n\n`,
-    );
+    const r = await write("human", TIMEOUT, "Timeout: 45 seconds.", `\n${START}\r\n\n`);
     expect(r.isError, JSON.stringify(r)).toBeFalsy();
   });
 
   it("a changed word is a change", async () => {
-    const r = await write(
-      "human",
-      TIMEOUT,
-      "Timeout: 45 seconds.",
-      "The client timeout is 31 seconds.",
-    );
+    const r = await write("human", TIMEOUT, "Timeout: 45 seconds.", "The client timeout is 31 seconds.");
     expect(reason(r)).toBe("section_changed");
   });
 });
@@ -191,10 +176,7 @@ describe("without base_body (optional)", () => {
  * (`set_heading`) and turning headings in a body into sections
  * (`promote_heading`, which truncates the parent body).
  */
-async function call(
-  name: string,
-  args: Record<string, unknown>,
-): Promise<Result> {
+async function call(name: string, args: Record<string, unknown>): Promise<Result> {
   const { client, close } = await connectAs(bundle.root, "human");
   try {
     return (await client.callTool({
@@ -314,10 +296,8 @@ describe("set_note_title from an outdated title", () => {
 });
 
 describe("set_section_state from outdated values", () => {
-  const setState = (
-    patch: Record<string, string>,
-    base?: Record<string, string | null>,
-  ) => call("set_section_state", { patch, ...(base ? { base } : {}) });
+  const setState = (patch: Record<string, string>, base?: Record<string, string | null>) =>
+    call("set_section_state", { patch, ...(base ? { base } : {}) });
 
   it("someone changed the same axis meanwhile: refused, their value stays", async () => {
     ok(await setState({ tier: "recommended" }, { tier: "binding" }));
@@ -349,7 +329,7 @@ describe("moving a note that changed since it was read", () => {
         name: "read_note",
         arguments: { file: FILE },
       })) as Result;
-      return String(r.structuredContent?.["fingerprint"]);
+      return String(r.structuredContent?.fingerprint);
     } finally {
       await close();
     }
@@ -385,9 +365,7 @@ describe("moving a note that changed since it was read", () => {
 
     const now = await move(await fingerprint());
     ok(now);
-    expect(String(now.structuredContent?.["to"])).toBe(
-      "internal/archiv/auth-service.md",
-    );
+    expect(String(now.structuredContent?.to)).toBe("internal/archiv/auth-service.md");
   });
 
   it("superseding checks the same, before anything else (also a dry run)", async () => {

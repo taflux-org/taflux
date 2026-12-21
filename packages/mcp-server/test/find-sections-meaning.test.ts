@@ -1,10 +1,9 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
-
 import { PostgresVecIndex } from "@taflux/retrieval";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { makeBundle, connectAs, noteText, REPO_MD, type Bundle } from "./helpers.js";
+import { type Bundle, connectAs, makeBundle, noteText, REPO_MD } from "./helpers.js";
 
 /**
  * The editor's search field by meaning (docs/entwurf/suche-nach-bedeutung-
@@ -64,8 +63,7 @@ beforeEach(async () => {
     note(
       "Getriebe",
       "sec-7b0001",
-      "Ein langer Text über Wellen, Lager, Schmierung, Gehäuse und Dichtungen; " +
-        "nebenbei auch ein Zahnrad.",
+      "Ein langer Text über Wellen, Lager, Schmierung, Gehäuse und Dichtungen; " + "nebenbei auch ein Zahnrad.",
     ),
   );
   await bundle.write(
@@ -96,8 +94,7 @@ async function find(args: Record<string, unknown>): Promise<Res> {
   }
 }
 
-const idsOf = (r: Res) =>
-  ((r.structuredContent?.["rows"] ?? []) as { id: string }[]).map((x) => x.id);
+const idsOf = (r: Res) => ((r.structuredContent?.rows ?? []) as { id: string }[]).map((x) => x.id);
 
 describe("find_sections ranked by meaning", () => {
   it("a filter on a folder finds that folder's section, though 60 elsewhere match better", async () => {
@@ -119,19 +116,19 @@ describe("find_sections ranked by meaning", () => {
     // takes the narrowed way (ADR 0072: the index with the list as a
     // condition, exact when it finds too few), never the unnarrowed one.
     const arms = PostgresVecIndex.prototype as unknown as Record<string, (...a: unknown[]) => Promise<unknown>>;
-    const bm25 = arms["bm25Keys"]!;
-    const exact = arms["narrowedVectorKeys"]!;
-    const approx = arms["vectorKeys"]!;
+    const bm25 = arms.bm25Keys!;
+    const exact = arms.narrowedVectorKeys!;
+    const approx = arms.vectorKeys!;
     const calls: string[] = [];
-    arms["bm25Keys"] = function (this: unknown, ...a: unknown[]) {
+    arms.bm25Keys = function (this: unknown, ...a: unknown[]) {
       calls.push(a[4] ? "bm25 with only" : "bm25 without only");
       return bm25.apply(this, a);
     };
-    arms["narrowedVectorKeys"] = function (this: unknown, ...a: unknown[]) {
+    arms.narrowedVectorKeys = function (this: unknown, ...a: unknown[]) {
       calls.push("vector narrowed to only");
       return exact.apply(this, a);
     };
-    arms["vectorKeys"] = function (this: unknown, ...a: unknown[]) {
+    arms.vectorKeys = function (this: unknown, ...a: unknown[]) {
       calls.push("vector by index");
       return approx.apply(this, a);
     };
@@ -143,7 +140,7 @@ describe("find_sections ranked by meaning", () => {
       Object.assign(arms, { bm25Keys: bm25, narrowedVectorKeys: exact, vectorKeys: approx });
     }
     expect(calls.sort()).toEqual(["bm25 with only", "vector narrowed to only"]);
-    expect(r.structuredContent?.["ranked_by_meaning"]).toBe(true);
+    expect(r.structuredContent?.ranked_by_meaning).toBe(true);
     // The filter reached the search before ranking: only klein's sections.
     expect(seen).toHaveLength(1);
     expect(seen[0]!.only?.map((o) => o.section_id).sort()).toEqual(["sec-7b0001", "sec-7b0002"]);
@@ -158,7 +155,7 @@ describe("find_sections ranked by meaning", () => {
 
   it("without filters ranks over every readable bundle, one page", async () => {
     const r = await find({ words: ["Zahnrad"], ranking: "meaning" });
-    expect(r.structuredContent?.["ranked_by_meaning"]).toBe(true);
+    expect(r.structuredContent?.ranked_by_meaning).toBe(true);
     const ids = idsOf(r);
     expect(ids.length).toBeGreaterThan(50);
     expect(ids.length).toBeLessThanOrEqual(100);
@@ -167,16 +164,12 @@ describe("find_sections ranked by meaning", () => {
   it("never shows a section of a bundle the asker may not read", async () => {
     const all = idsOf(await find({ words: ["Zahnrad", "geheim"], ranking: "meaning" }));
     expect(all).not.toContain("sec-7c0001");
-    const narrowed = idsOf(
-      await find({ words: ["geheim"], ranking: "meaning", filters: { folder: ["geheim"] } }),
-    );
+    const narrowed = idsOf(await find({ words: ["geheim"], ranking: "meaning", filters: { folder: ["geheim"] } }));
     expect(narrowed).toEqual([]);
   });
 
   it("the view «all» finds an archived section, the view «current» does not", async () => {
-    const all = idsOf(
-      await find({ words: ["altes Zahnrad"], ranking: "meaning", filters: { folder: ["klein"] } }),
-    );
+    const all = idsOf(await find({ words: ["altes Zahnrad"], ranking: "meaning", filters: { folder: ["klein"] } }));
     expect(all).toContain("sec-7b0002");
     const current = idsOf(
       await find({
@@ -200,7 +193,7 @@ describe("find_sections ranked by meaning", () => {
     // above the bound. The list is empty; asked thoroughly, it shows the
     // sections of klein/ nearest by meaning, and only those.
     const quick = await find({ words: ["qxzvwk"], ranking: "meaning", filters: { folder: ["klein"] } });
-    expect(quick.structuredContent?.["ranked_by_meaning"]).toBe(true);
+    expect(quick.structuredContent?.ranked_by_meaning).toBe(true);
     expect(idsOf(quick)).toEqual([]);
     const thorough = await find({
       words: ["qxzvwk"],
@@ -210,7 +203,7 @@ describe("find_sections ranked by meaning", () => {
     });
     expect(idsOf(thorough).length).toBeGreaterThan(0);
     expect(idsOf(thorough).every((id) => id.startsWith("sec-7b"))).toBe(true);
-    expect(thorough.structuredContent?.["meaning_rows"]).toEqual(
+    expect(thorough.structuredContent?.meaning_rows).toEqual(
       expect.arrayContaining([expect.stringMatching(/^klein\//)]),
     );
   });
@@ -220,8 +213,8 @@ describe("find_sections ranked by meaning", () => {
     PostgresVecIndex.prototype.meaningArms = () => Promise.reject(new Error("no embedding service"));
     try {
       const r = await find({ words: ["Zahnrad"], ranking: "meaning", filters: { folder: ["klein"] } });
-      expect(r.structuredContent?.["meaning_unavailable"]).toBe(true);
-      expect(r.structuredContent?.["ranked_by_meaning"]).toBeUndefined();
+      expect(r.structuredContent?.meaning_unavailable).toBe(true);
+      expect(r.structuredContent?.ranked_by_meaning).toBeUndefined();
       expect(idsOf(r)).toContain("sec-7b0001");
     } finally {
       PostgresVecIndex.prototype.meaningArms = original;
@@ -231,9 +224,9 @@ describe("find_sections ranked by meaning", () => {
   it("the mixed list says which rows came by meaning and how many make the first view", async () => {
     const r = await find({ words: ["Zahnrad"], ranking: "meaning" });
     const sc = r.structuredContent!;
-    const rows = (sc["rows"] ?? []) as { file: string; id: string }[];
-    const byMeaning = new Set(sc["meaning_rows"] as string[]);
-    const compact = sc["compact"] as number;
+    const rows = (sc.rows ?? []) as { file: string; id: string }[];
+    const byMeaning = new Set(sc.meaning_rows as string[]);
+    const compact = sc.compact as number;
     // Block 1 holds at least the 3 best word hits; the first view is at
     // most block 1 (≤ 6) and block 2 (≤ 3).
     expect(compact).toBeGreaterThanOrEqual(3);
@@ -248,8 +241,8 @@ describe("find_sections ranked by meaning", () => {
 
   it("without ranking the list stays literal, as before", async () => {
     const r = await find({ words: ["Zahnrad"], filters: { folder: ["klein"] } });
-    expect(r.structuredContent?.["ranked_by_meaning"]).toBeUndefined();
-    expect(r.structuredContent?.["meaning_unavailable"]).toBeUndefined();
+    expect(r.structuredContent?.ranked_by_meaning).toBeUndefined();
+    expect(r.structuredContent?.meaning_unavailable).toBeUndefined();
     expect(idsOf(r).sort()).toEqual(["sec-7b0001", "sec-7b0002"]);
   });
 });
@@ -289,7 +282,7 @@ describe("the editor's switch for the reranker (TAFLUX_EDITOR_SEARCH_RERANK, ADR
   it("on: the editor's search keeps the index's reranker", async () => {
     const seen = await rerankSeen("on");
     expect("find_sections" in seen).toBe(true);
-    expect(seen["find_sections"]).toBeUndefined();
+    expect(seen.find_sections).toBeUndefined();
     // With the reranker the ranked list of before, not the mixed one.
     expect("find_sections arms" in seen).toBe(false);
   });
@@ -302,7 +295,7 @@ describe("the editor's switch for the reranker (TAFLUX_EDITOR_SEARCH_RERANK, ADR
       expect("find_sections" in seen, String(env)).toBe(false);
       expect(seen["find_sections arms"], String(env)).toBe(true);
       expect("search_knowledge" in seen, String(env)).toBe(true);
-      expect(seen["search_knowledge"], String(env)).toBeUndefined();
+      expect(seen.search_knowledge, String(env)).toBeUndefined();
     }
   });
 

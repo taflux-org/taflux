@@ -17,36 +17,35 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parse as parseYaml } from "yaml";
-
 import {
   addEdge,
   assertCreateInvariants,
+  type BundleMap,
   composeHeader,
   confirmSection,
   edgeClass,
+  type FileSystemPort,
+  type GitAuthor,
+  type GitPort,
   getSection,
   importedSectionState,
+  linkHref,
   listSections,
-  noteStateOf,
+  type NoteState,
   normalizeIds,
+  noteStateOf,
   nowIso,
+  type ParsedDocument,
   parseDocument,
   planImport,
-  linkHref,
   replaceSectionBody,
   runCommitGate,
   serializeDocument,
   upsertSectionState,
-  withHeader,
-  type BundleMap,
-  type FileSystemPort,
-  type GitAuthor,
-  type GitPort,
-  type NoteState,
-  type ParsedDocument,
   type Vocabulary,
+  withHeader,
 } from "@taflux/knowledge-store";
+import { parse as parseYaml } from "yaml";
 
 import { lastChangeActor } from "../attribution.js";
 import { loadBundleMap } from "../bundle-registry.js";
@@ -149,6 +148,7 @@ export function readFachwissen(dir: string | undefined): FachwissenArticle[] {
   return names.map((file) => {
     const parts = file.split("/");
     const folders = parts.slice(0, -1);
+    // biome-ignore lint/style/noNonNullAssertion: split always returns at least one part.
     if (!FILE_NAME.test(parts[parts.length - 1]!) || !folders.every((f) => FOLDER_NAME.test(f))) {
       fail(file, "a name breaks the rule for new names (ADR 0063)");
     }
@@ -158,21 +158,22 @@ export function readFachwissen(dir: string | undefined): FachwissenArticle[] {
     const text = readFileSync(join(dir, file), "utf8").replace(/\r\n/g, "\n");
     const m = /^---\n([\s\S]*?)\n---\n/.exec(text);
     if (!m) fail(file, "the file starts with frontmatter (---)");
+    // biome-ignore lint/style/noNonNullAssertion: group 1 of the frontmatter pattern is not optional, so a match always has it.
     const front = (parseYaml(m[1]!) ?? {}) as Record<string, unknown>;
-    const title = typeof front["title"] === "string" ? front["title"].trim() : "";
-    const source = String(front["source"] ?? "");
-    const revision = String(front["revision"] ?? "");
+    const title = typeof front.title === "string" ? front.title.trim() : "";
+    const source = String(front.source ?? "");
+    const revision = String(front.revision ?? "");
     if (!title) fail(file, "title is missing");
     if (!SOURCE.test(source)) fail(file, `source is not an article of de.wikipedia.org: "${source}"`);
     if (!/^\d+$/.test(revision)) fail(file, `revision is Wikipedia's revision id, not "${revision}"`);
-    if (front["license"] !== FACHWISSEN_LICENSE) {
+    if (front.license !== FACHWISSEN_LICENSE) {
       fail(file, `license must be "${FACHWISSEN_LICENSE}"`);
     }
     const body = text.slice(m[0].length).trim();
     if (!body || /^\s{0,3}#/.test(body)) {
       fail(file, "the article starts with its lead text, without a heading");
     }
-    const links = front["links"] ?? [];
+    const links = front.links ?? [];
     if (!Array.isArray(links) || !links.every((l) => typeof l === "string")) {
       fail(file, "links is a list of article titles");
     }
@@ -271,7 +272,10 @@ export async function writeArticles(
 
   // Step 1 for all articles first: the references need the ids of their
   // targets.
-  const planned = new Map<string, { a: FachwissenArticle; file: string; doc: ParsedDocument; note: NoteState }>();
+  const planned = new Map<
+    string,
+    { a: FachwissenArticle; file: string; doc: ParsedDocument; note: NoteState; firstId: string }
+  >();
   const firstOf = new Map<string, { file: string; id: string }>();
   const idCount = new Map<string, number>();
   for (const a of articles) {
@@ -305,8 +309,10 @@ export async function writeArticles(
       note = upsertSectionState(note, state);
       idCount.set(s.id, (idCount.get(s.id) ?? 0) + 1);
     }
-    planned.set(a.title, { a, file, doc, note });
-    firstOf.set(a.title, { file, id: listSections(doc)[0]!.id });
+    // biome-ignore lint/style/noNonNullAssertion: the body is not empty and starts with lead text (checked when the articles are read), and planImport gives that text a section of its own.
+    const firstId = listSections(doc)[0]!.id;
+    planned.set(a.title, { a, file, doc, note, firstId });
+    firstOf.set(a.title, { file, id: firstId });
   }
 
   // Step 2: the references. An edge names its target by bundle and
@@ -323,19 +329,21 @@ export async function writeArticles(
   let edgeArticles = 0;
   for (const p of planned.values()) {
     const targets = targetsOf(p.a);
-    if (targets.length === 0) continue;
-    const first = listSections(p.doc)[0]!;
+    const target = targets[0];
+    if (target === undefined) continue;
     if (textLinks < maxTextLinks) {
-      const t = targets[0]!;
-      const title = p.a.links.find((l) => firstOf.get(l) === t)!;
-      const href = linkHref({ file: t.file, sectionId: t.id }, p.file, { from: self, to: self });
-      const body = getSection(p.doc, first.id)!.body.trimEnd();
-      p.doc = replaceSectionBody(p.doc, first.id, `${body}\n\nSiehe auch: [${title}](${href})\n`);
+      // biome-ignore lint/style/noNonNullAssertion: the targets come from p.a.links through firstOf.
+      const title = p.a.links.find((l) => firstOf.get(l) === target)!;
+      const href = linkHref({ file: target.file, sectionId: target.id }, p.file, { from: self, to: self });
+      // biome-ignore lint/style/noNonNullAssertion: firstId is a section of p.doc (step 1).
+      const body = getSection(p.doc, p.firstId)!.body.trimEnd();
+      p.doc = replaceSectionBody(p.doc, p.firstId, `${body}\n\nSiehe auch: [${title}](${href})\n`);
       textLinks++;
     } else if (edgeArticles < maxEdgeArticles) {
       const unique = targets.filter((t) => idCount.get(t.id) === 1);
       if (unique.length === 0) continue;
-      const state = p.note.sections.find((x) => x.id === first.id)!;
+      // biome-ignore lint/style/noNonNullAssertion: step 1 wrote a state for every section of p.doc.
+      const state = p.note.sections.find((x) => x.id === p.firstId)!;
       let edges = state.edges;
       for (const t of unique) {
         edges = addEdge(edges, FACHWISSEN_EDGE_TYPE, `${info.bundle_id}:${t.id}`, "proposed", FACHWISSEN_EDGE_NOTE);
@@ -359,17 +367,18 @@ export async function writeArticles(
     const before = noteStateOf(imported.doc);
     let confirmed = before;
     for (const s of listSections(imported.doc)) {
+      // biome-ignore lint/style/noNonNullAssertion: step 1 wrote a state for every section, and composeChecked writes them into the header that noteStateOf reads.
       const state = confirmed.sections.find((x) => x.id === s.id)!;
       confirmed = confirmSection(confirmed, s.id, "human", {
         by,
         at: nowIso(),
+        // biome-ignore lint/style/noNonNullAssertion: s is one of the sections of imported.doc.
         body: getSection(imported.doc, s.id)!.body,
         seenClassification: state.classification,
         selfFile: p.file,
         // Every far end is a section of this commit, confirmed here too.
         isConfirmed: (ref) =>
-          (ref.bundleId === undefined || ref.bundleId === info.bundle_id) &&
-          confirmedIds.has(ref.sectionId),
+          (ref.bundleId === undefined || ref.bundleId === info.bundle_id) && confirmedIds.has(ref.sectionId),
         // As confirm_section: only edges without a role settle on review
         // (ADR 0048, point 3); «betrifft» has none.
         settlesEdge: (e) => edgeClass(vocab, e.type) === 0,

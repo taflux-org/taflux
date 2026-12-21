@@ -1,11 +1,10 @@
-import { describe, it, expect, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor, cleanup, within } from "@testing-library/react";
-
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import type { EdgeSuggestionItem, EdgeSuggestions } from "../src/lib/use-edge-suggestions.js";
 import { EdgeSuggestionBox, EdgeSuggestionsWindow } from "../src/panels/EdgeSuggestions.js";
 import { EdgesToDecide } from "../src/panels/EdgesToDecide.js";
 import { EdgeSuggestionSetting, ReviewCadence, SettingsModal } from "../src/panels/SettingsModal.js";
-import type { EdgeSuggestionItem, EdgeSuggestions } from "../src/lib/use-edge-suggestions.js";
-import { fakeAdapter, type FakeResult } from "./helpers.js";
+import { type FakeResult, fakeAdapter } from "./helpers.js";
 
 /**
  * Edge suggestions by a language model (ADR 0085, ADR 0087): «Accept» sets
@@ -66,11 +65,7 @@ describe("EdgeSuggestionsWindow", () => {
     expect(await screen.findByText(/Die neue Regel ersetzt die alte/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Accept" }));
     await waitFor(() => expect(s.decided).toHaveLength(1));
-    expect(s.writes().map((c) => c.name)).toEqual([
-      "set_relation",
-      "settle_relation",
-      "settle_edge_suggestion",
-    ]);
+    expect(s.writes().map((c) => c.name)).toEqual(["set_relation", "settle_relation", "settle_edge_suggestion"]);
     const edge = { file: "team/neu.md", section_id: "sec-aaaaaa", rel: "ersetzt", target: "team/alt.md#sec-bbbbbb" };
     expect(s.writes()[0]!.args).toEqual({ ...edge, note: item.note });
     expect(s.writes()[1]!.args).toEqual({ ...edge, decision: "confirm" });
@@ -108,9 +103,7 @@ describe("EdgeSuggestionBox on the note", () => {
     );
     fireEvent.click(await screen.findByRole("button", { name: "Reject" }));
     await waitFor(() => expect(decided).toHaveLength(1));
-    expect(made.calls.filter((c) => c.name !== "list_bundles").map((c) => c.name)).toEqual([
-      "settle_edge_suggestion",
-    ]);
+    expect(made.calls.filter((c) => c.name !== "list_bundles").map((c) => c.name)).toEqual(["settle_edge_suggestion"]);
   });
 });
 
@@ -211,11 +204,7 @@ describe("the window: groups, «accept all», a withdrawn suggestion, «Resolve�
     expect(chosen?.value).toBe("exception_this");
     fireEvent.click(screen.getByRole("button", { name: /^Resolve$/ }));
     await waitFor(() => expect(s.decided).toHaveLength(1));
-    expect(s.writes().map((c) => c.name)).toEqual([
-      "set_relation",
-      "resolve_contradiction",
-      "settle_edge_suggestion",
-    ]);
+    expect(s.writes().map((c) => c.name)).toEqual(["set_relation", "resolve_contradiction", "settle_edge_suggestion"]);
     expect(s.writes()[0]!.args).toMatchObject({ rel: "widerspricht", target: "team/b.md#sec-000009" });
     expect(s.writes()[1]!.args).toMatchObject({ outcome: "exception", winner: "this" });
   });
@@ -279,7 +268,11 @@ describe("the edges to decide when confirming a section (ADR 0087)", () => {
         file="team/a.md"
         sectionId="sec-aaaaaa"
         sectionTitle="A"
-        pending={[pendingEdge("betrifft", "related"), pendingEdge("verfeinert", "refinement"), pendingEdge("widerspricht", "contradiction")]}
+        pending={[
+          pendingEdge("betrifft", "related"),
+          pendingEdge("verfeinert", "refinement"),
+          pendingEdge("widerspricht", "contradiction"),
+        ]}
         suggestions={[plain("sec-000001", "team", "beruht_auf")]}
         mayConfirm
         onChanged={() => changed.push(1)}
@@ -300,7 +293,7 @@ describe("the edges to decide when confirming a section (ADR 0087)", () => {
     // ✕ rejects, and the rejection is kept: settle_relation, never delete_relation.
     fireEvent.click(screen.getAllByRole("button", { name: "Reject" })[0]!);
     await waitFor(() => expect(changed).toHaveLength(2));
-    expect(made.calls.filter((c) => c.name === "settle_relation").map((c) => c.args["decision"])).toEqual([
+    expect(made.calls.filter((c) => c.name === "settle_relation").map((c) => c.args.decision)).toEqual([
       "confirm",
       "reject",
     ]);
@@ -390,9 +383,7 @@ describe("EdgeSuggestionSetting (ADR 0085, ADR 0087)", () => {
     );
     render(<EdgeSuggestionSetting adapter={made.adapter} admin onToast={() => {}} />);
     fireEvent.click(await screen.findByRole("button", { name: "Switch on" }));
-    await waitFor(() =>
-      expect(made.calls.filter((c) => c.name === "set_edge_suggestion_policy")).toHaveLength(1),
-    );
+    await waitFor(() => expect(made.calls.filter((c) => c.name === "set_edge_suggestion_policy")).toHaveLength(1));
     expect(made.calls.find((c) => c.name === "set_edge_suggestion_policy")!.args).toMatchObject({
       across_bundles: true,
       my_areas: true,
@@ -439,17 +430,12 @@ describe("EdgeSuggestionSetting (ADR 0085, ADR 0087)", () => {
     // In one list, it is no longer offered for the other.
     fireEvent.click(screen.getByRole("button", { name: "Add a bundle to “Only within their own bundle”" }));
     const other = screen.getByRole("combobox", { name: "Add a bundle to “Only within their own bundle”" });
-    expect([...other.querySelectorAll("option")].map((o) => o.textContent)).toEqual([
-      "Choose a bundle…",
-      "vorlagen",
-    ]);
+    expect([...other.querySelectorAll("option")].map((o) => o.textContent)).toEqual(["Choose a bundle…", "vorlagen"]);
     fireEvent.change(other, { target: { value: "bnd_000002" } });
     fireEvent.click(screen.getByRole("button", { name: "Remove vorlagen from the list" }));
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
-    await waitFor(() =>
-      expect(made.calls.filter((c) => c.name === "set_edge_suggestion_policy")).toHaveLength(1),
-    );
+    await waitFor(() => expect(made.calls.filter((c) => c.name === "set_edge_suggestion_policy")).toHaveLength(1));
     expect(made.calls.find((c) => c.name === "set_edge_suggestion_policy")!.args).toMatchObject({
       excluded_bundles: [{ bundle_id: "bnd_000001", path: "personal" }],
       within_bundle_only: [],
@@ -492,9 +478,7 @@ describe("EdgeSuggestionSetting (ADR 0085, ADR 0087)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
     // «Save changes» in the bar saves the policy.
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
-    await waitFor(() =>
-      expect(made.calls.filter((c) => c.name === "set_edge_suggestion_policy")).toHaveLength(1),
-    );
+    await waitFor(() => expect(made.calls.filter((c) => c.name === "set_edge_suggestion_policy")).toHaveLength(1));
     expect(made.calls.find((c) => c.name === "set_edge_suggestion_policy")!.args).toMatchObject({ list_days: 14 });
     // After «Discard» the dialog closes.
     fireEvent.change(screen.getByLabelText("Days a suggestion stays listed"), { target: { value: "7" } });
@@ -528,7 +512,9 @@ describe("EdgeSuggestionSetting (ADR 0085, ADR 0087)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(s.closed()).toBe(1));
-    expect(made.calls.filter((c) => c.name === "set_edge_suggestion_policy").map((c) => c.args["list_days"])).toEqual([14, 14]);
+    expect(made.calls.filter((c) => c.name === "set_edge_suggestion_policy").map((c) => c.args.list_days)).toEqual([
+      14, 14,
+    ]);
   });
 });
 
@@ -545,7 +531,7 @@ describe("ReviewCadence (ADR 0081)", () => {
   it("an admin changes intervals: the bar's first «Save» shows the number that becomes overdue, the second saves", async () => {
     const made = fakeAdapter((name, args) =>
       name === "set_review_intervals"
-        ? { structuredContent: { overdue_now: 7, commit: args["dry_run"] ? null : "c" } }
+        ? { structuredContent: { overdue_now: 7, commit: args.dry_run ? null : "c" } }
         : name === "list_vocabulary"
           ? vocab
           : { structuredContent: {} },
@@ -575,9 +561,7 @@ describe("ReviewCadence (ADR 0081)", () => {
     expect(preview.textContent).toContain("A second “Save changes” below saves.");
     expect(made.calls.filter((c) => c.name === "set_review_intervals")).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
-    await waitFor(() =>
-      expect(made.calls.filter((c) => c.name === "set_review_intervals")).toHaveLength(2),
-    );
+    await waitFor(() => expect(made.calls.filter((c) => c.name === "set_review_intervals")).toHaveLength(2));
     const [dry, real] = made.calls.filter((c) => c.name === "set_review_intervals");
     expect(dry!.args).toEqual({ changes: [{ type: "concept", interval: "9M" }], dry_run: true });
     expect(real!.args).toEqual({ changes: [{ type: "concept", interval: "9M" }] });

@@ -15,10 +15,7 @@ export interface RankedList {
   keys: string[];
 }
 
-export function reciprocalRankFusion(
-  lists: RankedList[],
-  k: number = RRF_K,
-): Map<string, number> {
+export function reciprocalRankFusion(lists: RankedList[], k: number = RRF_K): Map<string, number> {
   const scores = new Map<string, number>();
   for (const list of lists) {
     list.keys.forEach((key, rank) => {
@@ -30,10 +27,7 @@ export function reciprocalRankFusion(
 }
 
 /** Sort keys by fused score, descending; ties broken by key for determinism. */
-export function fuseAndRank(
-  lists: RankedList[],
-  k: number = RRF_K,
-): { key: string; score: number }[] {
+export function fuseAndRank(lists: RankedList[], k: number = RRF_K): { key: string; score: number }[] {
   const scores = reciprocalRankFusion(lists, k);
   return [...scores.entries()]
     .map(([key, score]) => ({ key, score }))

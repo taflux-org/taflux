@@ -1,12 +1,11 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Person } from "@taflux/knowledge-store";
-
-import { connectAs, copyKgiRepo, KGI_ALL } from "./helpers.js";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
+import { connectAs, copyKgiRepo, KGI_ALL } from "./helpers.js";
 
 /**
  * Where a rule holds (scope) and «both hold, each for itself» (ADR 0036). Two
@@ -29,9 +28,18 @@ const B_SECTION = "sec-18d2af";
 const BRAND = "brandschutz/fluchtwege.md";
 const LANGE = "sec-99d274";
 
+type RelationRow = {
+  section_id: string;
+  role?: string;
+  in_force?: boolean;
+  resolve?: Record<string, unknown>;
+  blocks?: boolean;
+};
 type Result = {
   isError?: boolean;
-  structuredContent?: Record<string, any>;
+  structuredContent?: Record<string, unknown> & {
+    error?: { reason?: string; code?: string; params?: Record<string, unknown> };
+  };
 };
 
 let dir: string;
@@ -61,29 +69,40 @@ async function call(
     await c.close();
   }
 }
-const reason = (r: Result): string | undefined => r.structuredContent?.["error"]?.["reason"];
+const reason = (r: Result): string | undefined => r.structuredContent?.error?.reason;
 const ok = (r: Result, what: string): void => expect(r.isError, `${what}: ${JSON.stringify(r)}`).toBeFalsy();
 /** The kinds of the lines under a section in the result list (find_sections). */
 async function listKinds(id: string): Promise<string[]> {
   const r = await call("human", "find_sections", { view: "all", words: [id], fresh: true });
   ok(r, "find_sections");
-  const p = (r.structuredContent!["precedence"] as Record<string, { lines: { kind: string }[] }>)[id];
+  const p = (r.structuredContent!.precedence as Record<string, { lines: { kind: string }[] }>)[id];
   return (p?.lines ?? []).map((l) => l.kind);
 }
 const bundleOf = (p: string) => call("human", "set_bundle_roles", { bundle: p, scope: "local" });
 
 describe("A: a contradiction between two local rules of different bundles is none", () => {
   it("blocks nothing while both are local, and blocks again once one is shared", async () => {
-    ok(await call("human", "set_relation", { file: ALPHA, section_id: ANREISE, rel: "widerspricht", target: `bnd_1c00b1:${B_SECTION}` }), "set");
+    ok(
+      await call("human", "set_relation", {
+        file: ALPHA,
+        section_id: ANREISE,
+        rel: "widerspricht",
+        target: `bnd_1c00b1:${B_SECTION}`,
+      }),
+      "set",
+    );
     ok(await bundleOf("projekte/projekt-a"), "scope a");
     ok(await bundleOf("projekte/projekt-b"), "scope b");
 
     // Both halves: the confirmation goes through, and the edge stays in
     // the file (nothing is rewritten; it only does not count).
-    ok(await call("human", "confirm_section", { file: ALPHA, section_id: ANREISE, seen_classification: "internal" }), "confirm while local");
+    ok(
+      await call("human", "confirm_section", { file: ALPHA, section_id: ANREISE, seen_classification: "internal" }),
+      "confirm while local",
+    );
     expect(await readFile(join(root, ALPHA), "utf8")).toContain(`type: widerspricht, to: bnd_1c00b1:${B_SECTION}`);
     const rel = await call("human", "list_relations", { file: ALPHA, section_id: ANREISE });
-    const edge = (rel.structuredContent!["relations"] as any[]).find((r) => r.section_id === B_SECTION);
+    const edge = (rel.structuredContent!.relations as RelationRow[]).find((r) => r.section_id === B_SECTION)!;
     expect(edge.role).toBe("contradiction");
     expect(edge.in_force).toBe(false);
     // The result list says «ruled differently», not «contradiction open»
@@ -92,7 +111,11 @@ describe("A: a contradiction between two local rules of different bundles is non
 
     // Projekt B's rules hold beyond it again: the contradiction counts.
     ok(await call("human", "set_bundle_roles", { bundle: "projekte/projekt-b", scope: "shared" }), "shared");
-    const blocked = await call("human", "confirm_section", { file: ALPHA, section_id: ANREISE, seen_classification: "internal" });
+    const blocked = await call("human", "confirm_section", {
+      file: ALPHA,
+      section_id: ANREISE,
+      seen_classification: "internal",
+    });
     expect(blocked.isError).toBe(true);
     expect(reason(blocked)).toBe("contradiction_open");
   });
@@ -101,12 +124,25 @@ describe("A: a contradiction between two local rules of different bundles is non
   it("refuses to record a new one; once one bundle holds beyond itself it may be recorded", async () => {
     ok(await bundleOf("projekte/projekt-a"), "scope a");
     ok(await bundleOf("projekte/projekt-b"), "scope b");
-    const refused = await call("human", "set_relation", { file: ALPHA, section_id: ANREISE, rel: "widerspricht", target: `bnd_1c00b1:${B_SECTION}` });
+    const refused = await call("human", "set_relation", {
+      file: ALPHA,
+      section_id: ANREISE,
+      rel: "widerspricht",
+      target: `bnd_1c00b1:${B_SECTION}`,
+    });
     expect(refused.isError).toBe(true);
     expect(reason(refused)).toBe("contradiction_between_local");
     expect(await readFile(join(root, ALPHA), "utf8")).not.toContain(`to: bnd_1c00b1:${B_SECTION}`);
     ok(await call("human", "set_bundle_roles", { bundle: "projekte/projekt-a", scope: "shared" }), "a shared");
-    ok(await call("human", "set_relation", { file: ALPHA, section_id: ANREISE, rel: "widerspricht", target: `bnd_1c00b1:${B_SECTION}` }), "set after");
+    ok(
+      await call("human", "set_relation", {
+        file: ALPHA,
+        section_id: ANREISE,
+        rel: "widerspricht",
+        target: `bnd_1c00b1:${B_SECTION}`,
+      }),
+      "set after",
+    );
   });
 
   // Block 4, point 1: resolve_contradiction writes no exception and no
@@ -117,14 +153,22 @@ describe("A: a contradiction between two local rules of different bundles is non
   it("cannot be resolved as an exception or a replacement while both are local", async () => {
     // Recorded while both are shared, then both
     // bundles become local.
-    ok(await call("human", "set_relation", { file: ALPHA, section_id: ANREISE, rel: "widerspricht", target: `bnd_1c00b1:${B_SECTION}` }), "set");
+    ok(
+      await call("human", "set_relation", {
+        file: ALPHA,
+        section_id: ANREISE,
+        rel: "widerspricht",
+        target: `bnd_1c00b1:${B_SECTION}`,
+      }),
+      "set",
+    );
     ok(await bundleOf("projekte/projekt-a"), "scope a");
     ok(await bundleOf("projekte/projekt-b"), "scope b");
     const before = await readFile(join(root, ALPHA), "utf8");
     const flags = async (): Promise<Record<string, unknown>> => {
       const rel = await call("human", "list_relations", { file: ALPHA, section_id: ANREISE });
       ok(rel, "list_relations");
-      return (rel.structuredContent!["relations"] as any[]).find((r) => r.section_id === B_SECTION).resolve;
+      return (rel.structuredContent!.relations as RelationRow[]).find((r) => r.section_id === B_SECTION)!.resolve!;
     };
     expect(await flags()).toMatchObject({
       exception_this_wins: false,
@@ -147,7 +191,7 @@ describe("A: a contradiction between two local rules of different bundles is non
       });
       expect(r.isError, `${outcome} ${winner}`).toBe(true);
       expect(reason(r)).toBe("resolve_between_local");
-      expect(r.structuredContent?.["error"]?.["params"]?.["other"]).toBe(`${B_FILE}#${B_SECTION}`);
+      expect(r.structuredContent?.error?.params?.other).toBe(`${B_FILE}#${B_SECTION}`);
     }
     // Nothing written: the contradiction stays as it was.
     expect(await readFile(join(root, ALPHA), "utf8")).toBe(before);
@@ -209,11 +253,21 @@ describe("A: a contradiction between two local rules of different bundles is non
     });
     const read = await call("human", "read_note", { file: ALPHA });
     ok(read, "read_note");
-    const sec = (read.structuredContent!["sections"] as any[]).find((x) => x.id === ANREISE);
+    const sec = (read.structuredContent!.sections as { id: string; derived: { scope: string } }[]).find(
+      (x) => x.id === ANREISE,
+    )!;
     expect(sec.derived.scope).toBe("shared");
     // The bundle's scope counts: shared against local, so the
     // contradiction may be recorded.
-    ok(await call("human", "set_relation", { file: ALPHA, section_id: ANREISE, rel: "widerspricht", target: `bnd_1c00b1:${B_SECTION}` }), "set");
+    ok(
+      await call("human", "set_relation", {
+        file: ALPHA,
+        section_id: ANREISE,
+        rel: "widerspricht",
+        target: `bnd_1c00b1:${B_SECTION}`,
+      }),
+      "set",
+    );
   });
 
   // ADR 0049, point 1: a contradiction between a rule that
@@ -222,12 +276,28 @@ describe("A: a contradiction between two local rules of different bundles is non
   // Thomas Wyss, who cannot read Projekt B, can confirm the rule.
   // Both sides in one test (docs/arbeitsweise.md#tfx-277dd97).
   it("between a shared and a local rule of different bundles, blocks only the local one", async () => {
-    const thomas: Person = { id: "thomas.wyss", name: KGI_PEOPLE["thomas.wyss"]!.name, groups: [...KGI_PEOPLE["thomas.wyss"]!.groups] };
+    const thomas: Person = {
+      id: "thomas.wyss",
+      name: KGI_PEOPLE["thomas.wyss"]!.name,
+      groups: [...KGI_PEOPLE["thomas.wyss"]!.groups],
+    };
     ok(await bundleOf("projekte/projekt-b"), "scope b");
 
     // The rule (shared) can be confirmed; the project's rule (local) not.
-    ok(await call("human", "confirm_section", { file: BRAND, section_id: LANGE, seen_classification: "internal" }, thomas), "confirm the rule");
-    const project = await call("human", "confirm_section", { file: B_FILE, section_id: B_SECTION, seen_classification: "internal" });
+    ok(
+      await call(
+        "human",
+        "confirm_section",
+        { file: BRAND, section_id: LANGE, seen_classification: "internal" },
+        thomas,
+      ),
+      "confirm the rule",
+    );
+    const project = await call("human", "confirm_section", {
+      file: B_FILE,
+      section_id: B_SECTION,
+      seen_classification: "internal",
+    });
     expect(project.isError).toBe(true);
     expect(reason(project)).toBe("contradiction_open");
 
@@ -238,29 +308,43 @@ describe("A: a contradiction between two local rules of different bundles is non
     const at = async (file: string, id: string, far: string) => {
       const r = await call("human", "list_relations", { file, section_id: id });
       ok(r, "list_relations");
-      return (r.structuredContent!["relations"] as any[]).find((x) => x.section_id === far);
+      return (r.structuredContent!.relations as RelationRow[]).find((x) => x.section_id === far)!;
     };
     expect((await at(BRAND, LANGE, B_SECTION)).blocks).toBe(false);
     expect((await at(B_FILE, B_SECTION, LANGE)).blocks).toBeUndefined();
     // Someone who cannot read Projekt B is told only how many, and which kind.
     const read = await call("human", "read_note", { file: BRAND, precedence_hidden: true }, thomas);
     ok(read, "read_note");
-    expect((read.structuredContent!["precedence_hidden"] as Record<string, unknown>)[LANGE]).toEqual([
+    expect((read.structuredContent!.precedence_hidden as Record<string, unknown>)[LANGE]).toEqual([
       { kind: "contradicted_locally", count: 1 },
     ]);
 
     // Projekt B holds beyond itself again: the rule is blocked again.
     ok(await call("human", "set_bundle_roles", { bundle: "projekte/projekt-b", scope: "shared" }), "b shared");
-    const again = await call("human", "confirm_section", { file: BRAND, section_id: LANGE, seen_classification: "internal" }, thomas);
+    const again = await call(
+      "human",
+      "confirm_section",
+      { file: BRAND, section_id: LANGE, seen_classification: "internal" },
+      thomas,
+    );
     expect(reason(again)).toBe("contradiction_open_hidden");
   });
 });
 
 describe("B: resolved as «both hold, each for itself»", () => {
   it("turns the edge into anders_geregelt_in, and the confirmation is no longer blocked", async () => {
-    const thomas: Person = { id: "thomas.wyss", name: KGI_PEOPLE["thomas.wyss"]!.name, groups: [...KGI_PEOPLE["thomas.wyss"]!.groups] };
+    const thomas: Person = {
+      id: "thomas.wyss",
+      name: KGI_PEOPLE["thomas.wyss"]!.name,
+      groups: [...KGI_PEOPLE["thomas.wyss"]!.groups],
+    };
     // Before: blocked by the contradiction from Projekt B (the demo's).
-    const before = await call("human", "confirm_section", { file: BRAND, section_id: LANGE, seen_classification: "internal" }, thomas);
+    const before = await call(
+      "human",
+      "confirm_section",
+      { file: BRAND, section_id: LANGE, seen_classification: "internal" },
+      thomas,
+    );
     expect(reason(before)).toBe("contradiction_open_hidden");
 
     const resolved = await call("human", "resolve_contradiction", {
@@ -275,13 +359,26 @@ describe("B: resolved as «both hold, each for itself»", () => {
     expect(text).toContain("type: anders_geregelt_in");
     expect(text).not.toContain(`type: widerspricht, to: bnd_1c0004:${LANGE}`);
 
-    ok(await call("human", "confirm_section", { file: BRAND, section_id: LANGE, seen_classification: "internal" }, thomas), "confirm after");
+    ok(
+      await call(
+        "human",
+        "confirm_section",
+        { file: BRAND, section_id: LANGE, seen_classification: "internal" },
+        thomas,
+      ),
+      "confirm after",
+    );
     // The result list names the edge at both ends as «ruled differently».
     expect(await listKinds(B_SECTION)).toEqual(["parallel"]);
   });
 
   it("arises only from resolving: set directly, it is refused", async () => {
-    const r = await call("human", "set_relation", { file: ALPHA, section_id: ANREISE, rel: "anders_geregelt_in", target: `bnd_1c00b1:${B_SECTION}` });
+    const r = await call("human", "set_relation", {
+      file: ALPHA,
+      section_id: ANREISE,
+      rel: "anders_geregelt_in",
+      target: `bnd_1c00b1:${B_SECTION}`,
+    });
     expect(r.isError).toBe(true);
     expect(reason(r)).toBe("parallel_by_resolving");
   });

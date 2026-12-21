@@ -1,19 +1,18 @@
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import pg from "pg";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-
-import { buildServer } from "../src/server.js";
-import { testIndexHarness } from "../src/indexer/test-harness.js";
 import { termForRole } from "@taflux/knowledge-store";
-import { copyKgiRepo, KGI_ALL } from "./helpers.js";
-import { BundleFileSystem } from "../src/fs-adapter.js";
+import pg from "pg";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { loadBundleMap } from "../src/bundle-registry.js";
+import { BundleFileSystem } from "../src/fs-adapter.js";
+import { testIndexHarness } from "../src/indexer/test-harness.js";
 import { loadVocabulary } from "../src/operations/write-path.js";
+import { buildServer } from "../src/server.js";
+import { copyKgiRepo, KGI_ALL } from "./helpers.js";
 
 /**
  * «Konsistenz prüfen»: compares the search index of
@@ -107,16 +106,26 @@ beforeAll(async () => {
   const env = { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" };
   // A section id twice in one note (an error in the knowledge base, made
   // by hand): counted, not refused.
-  const st = "    - { id: sec-9d0001, validity: current, tier: binding, classification: internal, curation: human_only }";
+  const st =
+    "    - { id: sec-9d0001, validity: current, tier: binding, classification: internal, curation: human_only }";
   await writeFile(
     join(root, "grundlagen", "doppelt.md"),
     `---\ntitle: Doppelt\ntaflux:\n  sections:\n${st}\n---\n\n## Erst {#sec-9d0001}\n\nA.\n\n## Kopie {#sec-9d0001}\n\nB.\n`,
   );
   execFileSync("git", ["-C", root, "add", "-A"], { env });
-  execFileSync("git", ["-C", root, "-c", "user.name=t", "-c", "user.email=t@taflux.test", "commit", "-q", "-m", "doppelt"], { env });
+  execFileSync(
+    "git",
+    ["-C", root, "-c", "user.name=t", "-c", "user.email=t@taflux.test", "commit", "-q", "-m", "doppelt"],
+    { env },
+  );
   // The demo tree has roles; since ADR 0051 they apply (a person in every group).
   const asker = KGI_ALL;
-  const server = buildServer({ currentPerson: () => asker, bundleRoot: root, author: { name: "t", email: "t@taflux.test" }, actor: "human" });
+  const server = buildServer({
+    currentPerson: () => asker,
+    bundleRoot: root,
+    author: { name: "t", email: "t@taflux.test" },
+    actor: "human",
+  });
   const [a, b] = InMemoryTransport.createLinkedPair();
   client = new Client({ name: "consistency-test", version: "0" });
   await Promise.all([server.connect(b), client.connect(a)]);
@@ -174,9 +183,11 @@ describe("the consistency check", () => {
       await db.connect();
       // By key: `docs` is split into one table per bundle, where a row
       // position (ctid) is not unique.
-      const one = (await db.query<{ file: string; section_id: string }>(
-        "SELECT file, section_id FROM docs ORDER BY file, section_id LIMIT 1",
-      )).rows[0]!;
+      const one = (
+        await db.query<{ file: string; section_id: string }>(
+          "SELECT file, section_id FROM docs ORDER BY file, section_id LIMIT 1",
+        )
+      ).rows[0]!;
       await db.query("UPDATE docs SET title = title || ' (von Hand)' WHERE file = $1 AND section_id = $2", [
         one.file,
         one.section_id,
@@ -203,7 +214,9 @@ describe("the consistency check", () => {
     for (const s of second.spaces.filter((x) => x.rows > 0)) expect(s.differing_notes, s.space).toBe(1);
 
     for (const path of second.differ) {
-      const res = (await client.callTool({ name: "rebuild_index", arguments: { bundle: path } })) as { isError?: boolean };
+      const res = (await client.callTool({ name: "rebuild_index", arguments: { bundle: path } })) as {
+        isError?: boolean;
+      };
       expect(res.isError, path).not.toBe(true);
     }
     const after = await check();
@@ -226,7 +239,11 @@ describe("the consistency check", () => {
     const env = { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" };
     const commit = (m: string) => {
       execFileSync("git", ["-C", root, "add", "-A"], { env });
-      execFileSync("git", ["-C", root, "-c", "user.name=t", "-c", "user.email=t@taflux.test", "commit", "-q", "-m", m], { env });
+      execFileSync(
+        "git",
+        ["-C", root, "-c", "user.name=t", "-c", "user.email=t@taflux.test", "commit", "-q", "-m", m],
+        { env },
+      );
     };
     const ziel = (extra: boolean) =>
       `---\ntitle: Ziel\ntaflux:\n  sections:\n${st("sec-9e0001")}${extra ? `\n${st("sec-9e0002")}` : ""}\n---\n\n## Alt {#sec-9e0001}\n\nA.\n` +
@@ -243,7 +260,9 @@ describe("the consistency check", () => {
     await writeFile(join(root, "geschaeftsleitung", "ziel.md"), ziel(true));
     await writeFile(
       join(root, "grundlagen", "quelle.md"),
-      quelle(`, edges: [{ type: ${exc}, to: "${gl}:sec-9e0001", state: confirmed }, { type: ${exc}, to: "${gl}:sec-9e0002", state: confirmed }]`),
+      quelle(
+        `, edges: [{ type: ${exc}, to: "${gl}:sec-9e0001", state: confirmed }, { type: ${exc}, to: "${gl}:sec-9e0002", state: confirmed }]`,
+      ),
     );
     commit("zwei kanten");
     service.changed();
@@ -274,7 +293,11 @@ describe("the consistency check", () => {
     const env = { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" };
     const commit = (m: string) => {
       execFileSync("git", ["-C", root, "add", "-A"], { env });
-      execFileSync("git", ["-C", root, "-c", "user.name=t", "-c", "user.email=t@taflux.test", "commit", "-q", "-m", m], { env });
+      execFileSync(
+        "git",
+        ["-C", root, "-c", "user.name=t", "-c", "user.email=t@taflux.test", "commit", "-q", "-m", m],
+        { env },
+      );
     };
     const service = testIndexHarness()!.serviceFor(root)! as unknown as { changed(): void; settled(): Promise<void> };
     service.changed();

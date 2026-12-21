@@ -43,6 +43,7 @@ export function useEditorData(
   const [fullReloadCount, setFullReloadCount] = useState(0);
   const [lightReloadCount, setLightReloadCount] = useState(0);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the two reload counters are the trigger: the quarantine is read again after each reload.
   useEffect(() => {
     let cancelled = false;
     void (async () => {

@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 /**
  * Reading is where a note rests: editing only on a
@@ -44,42 +44,27 @@ async function editViaDetails(page: Page, id: string): Promise<void> {
   await c.locator(".ProseMirror").click();
   await page.keyboard.press("Control+End");
   await page.keyboard.type(" Neu.");
-  await expect(
-    c.getByRole("button", { name: "Cancel and close" }),
-  ).toBeVisible();
+  await expect(c.getByRole("button", { name: "Cancel and close" })).toBeVisible();
 }
 
-test("«Save» stores the text and goes back to reading, details closed", async ({
-  page,
-}) => {
+test("«Save» stores the text and goes back to reading, details closed", async ({ page }) => {
   await openBahn(page);
   await editViaDetails(page, "sec-a00003");
-  await card(page, "sec-a00003")
-    .getByRole("button", { name: "Save", exact: true })
-    .click();
+  await card(page, "sec-a00003").getByRole("button", { name: "Save", exact: true }).click();
   await expect(inWork(page)).toHaveCount(0);
   const c = card(page, "sec-a00003");
   await expect(c).toContainText("Neu.");
   await expect(c.locator(".rdetails")).toHaveCount(0);
-  await expect(c.getByRole("button", { name: /^Details/ })).toHaveAttribute(
-    "aria-expanded",
-    "false",
-  );
-  const writes = await page.evaluate(
-    () => window.__calls.filter((x) => x.name === "write_section").length,
-  );
+  await expect(c.getByRole("button", { name: /^Details/ })).toHaveAttribute("aria-expanded", "false");
+  const writes = await page.evaluate(() => window.__calls.filter((x) => x.name === "write_section").length);
   expect(writes).toBe(1);
 });
 
 // «Cancel and close», beside Save.
-test("«Cancel and close» goes back to reading, without the text and without a question", async ({
-  page,
-}) => {
+test("«Cancel and close» goes back to reading, without the text and without a question", async ({ page }) => {
   await openBahn(page);
   await editViaDetails(page, "sec-a00003");
-  await card(page, "sec-a00003")
-    .getByRole("button", { name: "Cancel and close" })
-    .click();
+  await card(page, "sec-a00003").getByRole("button", { name: "Cancel and close" }).click();
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
   await expect(inWork(page)).toHaveCount(0);
   await expect(card(page, "sec-a00003")).not.toContainText("Neu.");
@@ -87,9 +72,7 @@ test("«Cancel and close» goes back to reading, without the text and without a 
   await expect(page.getByText("Changes discarded")).toBeVisible();
 });
 
-test("«Details» of another section ends the work here; unsaved text is asked about first", async ({
-  page,
-}) => {
+test("«Details» of another section ends the work here; unsaved text is asked about first", async ({ page }) => {
   await openBahn(page);
   await editViaDetails(page, "sec-a00003");
   // Unsaved: the leave question comes first; «Keep editing» changes nothing.
@@ -102,13 +85,9 @@ test("«Details» of another section ends the work here; unsaved text is asked a
   await expect(card(page, "sec-a00003")).toHaveClass(/focus/);
   await expect(card(page, "sec-a00004").locator(".rdetails")).toHaveCount(0);
   // Saved: the details open, and the section in work goes back to reading.
-  await card(page, "sec-a00003")
-    .getByRole("button", { name: "Save", exact: true })
-    .click();
+  await card(page, "sec-a00003").getByRole("button", { name: "Save", exact: true }).click();
   await expect(inWork(page)).toHaveCount(0);
-  await card(page, "sec-a00003")
-    .getByRole("button", { name: "Take this section into work" })
-    .click();
+  await card(page, "sec-a00003").getByRole("button", { name: "Take this section into work" }).click();
   await expect(card(page, "sec-a00003")).toHaveClass(/focus/);
   await card(page, "sec-a00004")
     .getByRole("button", { name: /^Details/ })
@@ -147,14 +126,10 @@ test("a hit opened from the results is marked by a stripe that fades; its headin
   // The page's heading has the focus (§7), without a ring.
   const h1 = page.locator(".notehead h1");
   await expect(h1).toBeFocused();
-  expect(await h1.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe(
-    "none",
-  );
+  expect(await h1.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe("none");
 });
 
-test("the file line stays in view while scrolling; the outline opens from there", async ({
-  page,
-}) => {
+test("the file line stays in view while scrolling; the outline opens from there", async ({ page }) => {
   await page.goto("/?view=app#/note/sec-e00001");
   const line = page.locator(".notehead .note-file");
   await expect(line).toBeVisible();
@@ -163,14 +138,10 @@ test("the file line stays in view while scrolling; the outline opens from there"
   await page.waitForTimeout(400);
   await expect(line).toBeInViewport();
   await page.getByRole("button", { name: /^Outline/ }).click();
-  await expect(
-    page.getByRole("group", { name: "Outline of this note" }),
-  ).toBeVisible();
+  await expect(page.getByRole("group", { name: "Outline of this note" })).toBeVisible();
 });
 
-test("the boxes of the note page are modal windows: heading, new section, defaults", async ({
-  page,
-}) => {
+test("the boxes of the note page are modal windows: heading, new section, defaults", async ({ page }) => {
   await openBahn(page);
   const c = card(page, "sec-a00003");
   await c.getByRole("button", { name: "Take this section into work" }).click();
@@ -203,9 +174,7 @@ test("the boxes of the note page are modal windows: heading, new section, defaul
   await expect(defaults).toHaveCount(0);
 });
 
-test("the results page: brand, view and search in one row; the page as light as the start page", async ({
-  page,
-}) => {
+test("the results page: brand, view and search in one row; the page as light as the start page", async ({ page }) => {
   await search(page, "");
   const bar = page.locator(".app > .qbar");
   const brand = await bar.locator(".brand").boundingBox();
@@ -216,8 +185,7 @@ test("the results page: brand, view and search in one row; the page as light as 
   expect(Math.abs(mid(brand!) - mid(view!))).toBeLessThan(6);
   expect(Math.abs(mid(view!) - mid(field!))).toBeLessThan(6);
   const colours = await page.evaluate(() => {
-    const bg = (sel: string) =>
-      getComputedStyle(document.querySelector(sel)!).backgroundColor;
+    const bg = (sel: string) => getComputedStyle(document.querySelector(sel)!).backgroundColor;
     const probe = document.createElement("div");
     probe.style.color = "var(--raised)";
     document.body.append(probe);
@@ -233,9 +201,7 @@ test("the note's end: one line, not a dashed and a solid one; the head's buttons
 }) => {
   await openBahn(page);
   const last = page.locator(".sec-wrap").last().locator(".nsec");
-  expect(
-    await last.evaluate((el) => getComputedStyle(el).borderBottomStyle),
-  ).toBe("none");
+  expect(await last.evaluate((el) => getComputedStyle(el).borderBottomStyle)).toBe("none");
   await expect(page.locator(".dwrap hr.hairline")).toHaveCount(1);
   const font = await page
     .getByRole("button", { name: "File settings…" })

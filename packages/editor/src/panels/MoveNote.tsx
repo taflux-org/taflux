@@ -1,19 +1,11 @@
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  type JSX,
-} from "react";
-import { errorReason, type Adapter } from "../lib/adapter.js";
+import { type JSX, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { type Adapter, errorReason } from "../lib/adapter.js";
+import { useAreaDisplay } from "../lib/area-display.js";
 import { useI18n } from "../lib/i18n.js";
 import { newFolderNameProblem } from "../lib/names.js";
-import { TermCombobox } from "../lib/ui/TermCombobox.js";
 import { ActionModal } from "../lib/ui/ActionModal.js";
+import { TermCombobox } from "../lib/ui/TermCombobox.js";
 import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
-import { useAreaDisplay } from "../lib/area-display.js";
 
 /**
  * Moves a note that is already filed.
@@ -47,11 +39,7 @@ export interface MoveSection {
 
 /** What `supersede_note` reports, as far as the box uses it. */
 /** The refusals of a move for references it cannot rewrite. */
-const REFERENCED = new Set([
-  "file_referenced",
-  "file_referenced_partly_hidden",
-  "file_referenced_hidden",
-]);
+const REFERENCED = new Set(["file_referenced", "file_referenced_partly_hidden", "file_referenced_hidden"]);
 
 interface SupersedePlan {
   to: string;
@@ -109,9 +97,7 @@ export function MoveNote(props: MoveNoteProps): JSX.Element {
   /** The note as it was when the box opened; see `noteFingerprint`. */
   const seenFingerprint = useRef<string | undefined>(undefined);
   const base = (): Record<string, string> =>
-    seenFingerprint.current
-      ? { base_fingerprint: seenFingerprint.current }
-      : {};
+    seenFingerprint.current ? { base_fingerprint: seenFingerprint.current } : {};
   /** Refused because the note changed: say so, close, reload. */
   const stale = (res: Parameters<typeof errorReason>[0]): boolean => {
     if (errorReason(res) !== "note_changed") return false;
@@ -133,9 +119,8 @@ export function MoveNote(props: MoveNoteProps): JSX.Element {
       const res = await adapter.callTool("list_bundles", {});
       if (res.isError) return;
       const listed = res.structuredContent ?? {};
-      const bundles =
-        (listed["bundles"] as { path: string; readers: string[] }[]) ?? [];
-      const folders = (listed["plain_folders"] as string[] | undefined) ?? [];
+      const bundles = (listed.bundles as { path: string; readers: string[] }[]) ?? [];
+      const folders = (listed.plain_folders as string[] | undefined) ?? [];
       setKnown([
         ...bundles.map((b) => ({
           path: b.path,
@@ -153,15 +138,10 @@ export function MoveNote(props: MoveNoteProps): JSX.Element {
     if (open) void load();
   }, [open, load]);
 
-  const currentFolder = props.file.includes("/")
-    ? props.file.slice(0, props.file.lastIndexOf("/"))
-    : "";
+  const currentFolder = props.file.includes("/") ? props.file.slice(0, props.file.lastIndexOf("/")) : "";
 
   // Stable between renders, so the list keeps its highlight while typing.
-  const destinations = useMemo(
-    () => known.filter((d) => d.path !== currentFolder),
-    [known, currentFolder],
-  );
+  const destinations = useMemo(() => known.filter((d) => d.path !== currentFolder), [known, currentFolder]);
 
   const move = async (): Promise<void> => {
     const to = destination.trim().replace(/^\/+|\/+$/g, "");
@@ -215,17 +195,14 @@ export function MoveNote(props: MoveNoteProps): JSX.Element {
         setRefused({ message, to, plan });
         return;
       }
-      const landed = String(res.structuredContent?.["to"] ?? to);
-      const taken = Number(res.structuredContent?.["retargeted"] ?? 0);
-      const reopened =
-        (res.structuredContent?.["reopened"] as string[] | undefined) ?? [];
+      const landed = String(res.structuredContent?.to ?? to);
+      const taken = Number(res.structuredContent?.retargeted ?? 0);
+      const reopened = (res.structuredContent?.reopened as string[] | undefined) ?? [];
       onToast(
         [
           t("mv.moved", { to: landed }),
           taken > 0 ? t("mv.retargeted", { count: taken }) : "",
-          reopened.length > 0
-            ? t("mv.reopened", { count: reopened.length })
-            : "",
+          reopened.length > 0 ? t("mv.reopened", { count: reopened.length }) : "",
         ]
           .filter(Boolean)
           .join(" "),
@@ -243,9 +220,7 @@ export function MoveNote(props: MoveNoteProps): JSX.Element {
     setBusy(true);
     try {
       const seen = Object.fromEntries(
-        (props.sections ?? [])
-          .filter((s) => s.classification)
-          .map((s) => [s.id, s.classification!]),
+        (props.sections ?? []).flatMap((s) => (s.classification ? [[s.id, s.classification] as const] : [])),
       );
       const res = await adapter.callTool("supersede_note", {
         from: props.file,
@@ -265,15 +240,9 @@ export function MoveNote(props: MoveNoteProps): JSX.Element {
       onToast(
         [
           t("mv.sup.done", { to: done.to }),
-          done.retargeted > 0
-            ? t("mv.retargeted", { count: done.retargeted })
-            : "",
-          (done.confirmed?.length ?? 0) > 0
-            ? t("mv.sup.confirmed", { count: done.confirmed!.length })
-            : "",
-          (done.not_confirmed?.length ?? 0) > 0
-            ? t("mv.sup.notConfirmed", { count: done.not_confirmed!.length })
-            : "",
+          done.retargeted > 0 ? t("mv.retargeted", { count: done.retargeted }) : "",
+          done.confirmed?.length ? t("mv.sup.confirmed", { count: done.confirmed.length }) : "",
+          done.not_confirmed?.length ? t("mv.sup.notConfirmed", { count: done.not_confirmed.length }) : "",
         ]
           .filter(Boolean)
           .join(" "),
@@ -281,10 +250,7 @@ export function MoveNote(props: MoveNoteProps): JSX.Element {
       setOpen(false);
       setRefused(null);
       setDestination("");
-      props.onMoved(
-        done.to,
-        Object.fromEntries(done.sections.map((x) => [x.from, x.to])),
-      );
+      props.onMoved(done.to, Object.fromEntries(done.sections.map((x) => [x.from, x.to])));
     } finally {
       setBusy(false);
     }
@@ -305,6 +271,7 @@ export function MoveNote(props: MoveNoteProps): JSX.Element {
 
   const opener = (
     <button
+      type="button"
       ref={openButton}
       className="btn-tiny"
       onClick={() => {
@@ -333,13 +300,13 @@ export function MoveNote(props: MoveNoteProps): JSX.Element {
         labelledBy={titleId}
         wide
       >
+        {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread. */}
         <div className="dialog" aria-labelledby={titleId} {...panel}>
           <div className="dialog-title" id={titleId}>
             {t("mv.title")}
           </div>
           <div className="meta">
-            {t("mv.current")} <code>{currentFolder || t("mv.root")}</code>.{" "}
-            {t("mv.newFolder")}
+            {t("mv.current")} <code>{currentFolder || t("mv.root")}</code>. {t("mv.newFolder")}
           </div>
           <TermCombobox
             className="search-box"
@@ -371,14 +338,11 @@ export function MoveNote(props: MoveNoteProps): JSX.Element {
             )}
           />
           <div className="dialog-actions">
-            <button
-              className="btn-primary"
-              disabled={busy}
-              onClick={() => void move()}
-            >
+            <button type="button" className="btn-primary" disabled={busy} onClick={() => void move()}>
               {t("mv.move")}
             </button>
             <button
+              type="button"
               className="btn-tiny"
               disabled={busy}
               onClick={() => {
@@ -390,11 +354,8 @@ export function MoveNote(props: MoveNoteProps): JSX.Element {
             </button>
           </div>
           {refused && (
-            <div
-              className="mv-refused"
-              role="group"
-              aria-label={t("mv.sup.title")}
-            >
+            // biome-ignore lint/a11y/useSemanticElements: a named group of related content, not of form fields; a fieldset would add the browser's form frame and says nothing more to a screen reader.
+            <div className="mv-refused" role="group" aria-label={t("mv.sup.title")}>
               <p className="meta warn">{refused.message}</p>
               {refused.plan && (
                 <SupersedeOffer
@@ -439,18 +400,9 @@ function SupersedeOffer(props: {
         })}
       </p>
       <ul className="mv-sup-facts">
-        {plan.retargeted > 0 && (
-          <li>{t("mv.sup.retarget", { count: plan.retargeted })}</li>
-        )}
+        {plan.retargeted > 0 && <li>{t("mv.sup.retarget", { count: plan.retargeted })}</li>}
         {keptCount > 0 && (
-          <li>
-            {t(
-              plan.mode === "superseded"
-                ? "mv.sup.keptFollow"
-                : "mv.sup.keptStay",
-              { count: keptCount },
-            )}
-          </li>
+          <li>{t(plan.mode === "superseded" ? "mv.sup.keptFollow" : "mv.sup.keptStay", { count: keptCount })}</li>
         )}
         {plan.edges_dropped.length > 0 && (
           <li>
@@ -467,10 +419,7 @@ function SupersedeOffer(props: {
             <div key={s.id} className="mv-sup-sec">
               <strong>{s.title}</strong>
               {s.classification && (
-                <span className="meta">
-                  {" "}
-                  · {props.valueLabel("classification", s.classification)}
-                </span>
+                <span className="meta"> · {props.valueLabel("classification", s.classification)}</span>
               )}
               <div className="mv-sup-body">{s.body}</div>
             </div>
@@ -478,14 +427,11 @@ function SupersedeOffer(props: {
         </details>
       )}
       <div className="dialog-actions">
-        <button
-          className="btn-primary"
-          disabled={props.busy}
-          onClick={() => props.onSupersede(false)}
-        >
+        <button type="button" className="btn-primary" disabled={props.busy} onClick={() => props.onSupersede(false)}>
           {t("mv.sup.do")}
         </button>
         <button
+          type="button"
           className="btn-tiny"
           disabled={props.busy}
           title={t("mv.sup.doConfirmTitle")}

@@ -1,13 +1,11 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { rm, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-
-import { buildServer } from "../src/server.js";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { main as expireMain } from "../src/bin/expire-quarantine.js";
-import { makeBundle, type Bundle, actorAsPerson } from "./helpers.js";
-import { sectionOf } from "./helpers.js";
-import { writeFile, rm } from "node:fs/promises";
-import { join } from "node:path";
+import { buildServer } from "../src/server.js";
+import { actorAsPerson, type Bundle, makeBundle, sectionOf } from "./helpers.js";
 
 /**
  * E5-a §3.5 — the per-client quota and the expiry run.
@@ -75,10 +73,7 @@ async function humanEndpoint(): Promise<{
   };
 }
 
-async function blindWrite(
-  client: Client,
-  n: number,
-): Promise<{ file: string; section_id: string }> {
+async function blindWrite(client: Client, n: number): Promise<{ file: string; section_id: string }> {
   const res = await client.callTool({
     name: "create_section",
     arguments: {
@@ -90,10 +85,9 @@ async function blindWrite(
       classification: "internal",
     },
   });
-  const sc = (res as { structuredContent?: Record<string, unknown> })
-    .structuredContent;
+  const sc = (res as { structuredContent?: Record<string, unknown> }).structuredContent;
   if (!sc) throw new Error(`write ${n} failed: ${JSON.stringify(res)}`);
-  return { file: sc["file"] as string, section_id: sc["section_id"] as string };
+  return { file: sc.file as string, section_id: sc.section_id as string };
 }
 
 describe("per-client quarantine quota (§3.5)", () => {
@@ -126,9 +120,7 @@ describe("per-client quarantine quota (§3.5)", () => {
         },
       });
       expect(res.isError).toBe(true);
-      const text = ((res as { content?: { text?: string }[] }).content ?? [])
-        .map((c) => c.text ?? "")
-        .join(" ");
+      const text = ((res as { content?: { text?: string }[] }).content ?? []).map((c) => c.text ?? "").join(" ");
       expect(text).toMatch(/quota reached/i);
     } finally {
       await close();
@@ -169,8 +161,8 @@ describe("per-client quarantine quota (§3.5)", () => {
 describe("the expiry run (§3.5)", () => {
   beforeEach(async () => {
     // The run commits, so it needs a git author in the environment.
-    process.env["TAFLUX_GIT_AUTHOR_NAME"] = "Expiry Test";
-    process.env["TAFLUX_GIT_AUTHOR_EMAIL"] = "expiry@taflux.test";
+    process.env.TAFLUX_GIT_AUTHOR_NAME = "Expiry Test";
+    process.env.TAFLUX_GIT_AUTHOR_EMAIL = "expiry@taflux.test";
     await bundle.write(
       "schema/repo.md",
       `---\ntype: schema\ncompany: Test AG\noperator: human:mmuster\nquarantine_expiry_days: 14\n---\n\n## Repository\n`,
@@ -182,15 +174,10 @@ describe("the expiry run (§3.5)", () => {
   /** Force a section's `quarantine.at` back by `days` by rewriting the header. */
   async function ageSection(file: string, sectionId: string, days: number) {
     const raw = await bundle.read(file);
-    const old = new Date(Date.now() - days * 24 * 60 * 60 * 1000)
-      .toISOString()
-      .replace(/\.\d{3}Z$/, "Z");
+    const old = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString().replace(/\.\d{3}Z$/, "Z");
     // Only the instant inside `quarantine: { by: …, at: … }`, in the
     // canonical second-precise form, so the header stays canonical.
-    await bundle.write(
-      file,
-      raw.replace(/(quarantine: \{ by: [^,]+, at: )[^,]+/g, `$1${old}`),
-    );
+    await bundle.write(file, raw.replace(/(quarantine: \{ by: [^,]+, at: )[^,]+/g, `$1${old}`));
     await bundle.git(["add", "-A"]);
     await bundle.git(["commit", "-q", "-m", `age ${sectionId}`]);
   }
@@ -242,9 +229,7 @@ describe("the expiry run (§3.5)", () => {
     const gitLock = join(bundle.root, ".git", "index.lock");
     await writeFile(gitLock, "");
     try {
-      await expect(
-        expireMain(["--root", bundle.root, "--commit"]),
-      ).rejects.toThrow(/index\.lock/);
+      await expect(expireMain(["--root", bundle.root, "--commit"])).rejects.toThrow(/index\.lock/);
     } finally {
       await rm(gitLock, { force: true });
     }
@@ -272,13 +257,7 @@ describe("the expiry run (§3.5)", () => {
     expect(notYet).toBe(0);
     expect(await stateOf(s.file, s.section_id)).toBeDefined();
 
-    const now = await expireMain([
-      "--root",
-      bundle.root,
-      "--older-than",
-      "3",
-      "--commit",
-    ]);
+    const now = await expireMain(["--root", bundle.root, "--older-than", "3", "--commit"]);
     expect(now).toBe(0);
     expect(await stateOf(s.file, s.section_id)).toBeUndefined();
   });

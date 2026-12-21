@@ -1,25 +1,15 @@
-import { describe, it, expect, afterEach, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { type JSX, type ReactNode, useEffect, useRef } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  act,
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
-import { useEffect, useRef, type ReactNode, type JSX } from "react";
-import {
+  type DirtyWork,
+  type LeaveGuard,
   LeaveGuardProvider,
   useLeaveGuard,
   useLeaveGuardState,
-  type DirtyWork,
-  type LeaveGuard,
 } from "../src/lib/leave-guard.js";
+import { type MarkdownActions, MarkdownField } from "../src/panels/MarkdownField.js";
 import { NotePanel } from "../src/panels/NotePanel.js";
-import {
-  MarkdownField,
-  type MarkdownActions,
-} from "../src/panels/MarkdownField.js";
 import { fakeAdapter } from "./helpers.js";
 
 afterEach(() => cleanup());
@@ -38,15 +28,10 @@ afterEach(() => cleanup());
  */
 
 /** Gives the test a handle on the guard, inside the same provider. */
-function Harness(props: {
-  children: ReactNode;
-  onGuard: (g: LeaveGuard) => void;
-}): JSX.Element {
+function Harness(props: { children: ReactNode; onGuard: (g: LeaveGuard) => void }): JSX.Element {
   const guard = useLeaveGuardState();
   props.onGuard(guard);
-  return (
-    <LeaveGuardProvider value={guard}>{props.children}</LeaveGuardProvider>
-  );
+  return <LeaveGuardProvider value={guard}>{props.children}</LeaveGuardProvider>;
 }
 
 /** Registers dirty work while mounted, as the section in work does. */
@@ -117,9 +102,7 @@ describe("the guard", () => {
     // «Keep editing» takes the person back to the text — once the modal is
     // closed, so its focus trap does not take the focus back.
     expect(calls.reveal).toBe(0);
-    await waitFor(() =>
-      expect(calls).toEqual({ save: 0, discard: 0, reveal: 1 }),
-    );
+    await waitFor(() => expect(calls).toEqual({ save: 0, discard: 0, reveal: 1 }));
     expect(guard().question).toBeNull();
   });
 
@@ -276,11 +259,7 @@ describe("every way out of the section asks first", () => {
   it("Escape is «keep editing», and focus starts there", async () => {
     const { focused } = renderDirtyNote();
     fireEvent.click(screen.getByText("Zweiter"));
-    await waitFor(() =>
-      expect(document.activeElement).toBe(
-        screen.getByRole("button", { name: "Keep editing" }),
-      ),
-    );
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Keep editing" })));
     fireEvent.keyDown(document.activeElement!, { key: "Escape" });
     await waitFor(() => expect(question()).toBeNull());
     expect(focused).toEqual([]);

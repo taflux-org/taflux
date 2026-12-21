@@ -1,9 +1,10 @@
-import { useRef, useState, type JSX } from "react";
-import { errorText, type Adapter } from "../lib/adapter.js";
+import { type JSX, useRef, useState } from "react";
+import { type Adapter, errorText } from "../lib/adapter.js";
+import { useIsAdmin, useMayChangeAnywhere } from "../lib/bundle-rights.js";
+import { CLASSIFICATION_ORDER } from "../lib/classification.js";
+import { useI18n } from "../lib/i18n.js";
 import { isAllowedFileName, suggestFileName, suggestName } from "../lib/names.js";
 import { BundlePicker, GENERAL_INBOX } from "./BundlePicker.js";
-import { useIsAdmin, useMayChangeAnywhere } from "../lib/bundle-rights.js";
-import { useI18n } from "../lib/i18n.js";
 import { ContradictionsPanel } from "./ContradictionsPanel.js";
 
 /**
@@ -78,8 +79,8 @@ export function BundleActions(props: BundleActionsProps): JSX.Element {
       const result = res.structuredContent ?? {};
       props.onToast(
         t("ba.reindexed", {
-          notes: t("ba.notesN", { count: Number(result["files"]) }),
-          sections: t("ba.sectionsN", { count: Number(result["sections"]) }),
+          notes: t("ba.notesN", { count: Number(result.files) }),
+          sections: t("ba.sectionsN", { count: Number(result.sections) }),
         }),
       );
       props.onChanged();
@@ -104,6 +105,7 @@ export function BundleActions(props: BundleActionsProps): JSX.Element {
               {t("ba.import")}
             </button>
             <button
+              type="button"
               className="btn"
               disabled={busy || !admin}
               title={admin ? t("ba.rebuildTitle") : t("set.adminOnly")}
@@ -112,6 +114,7 @@ export function BundleActions(props: BundleActionsProps): JSX.Element {
               {busy ? t("ba.rebuilding") : t("ba.rebuild")}
             </button>
             <button
+              type="button"
               className="btn"
               disabled={checking || !admin}
               title={admin ? t("ba.checkTitle") : t("set.adminOnly")}
@@ -120,6 +123,7 @@ export function BundleActions(props: BundleActionsProps): JSX.Element {
               {checking ? t("ba.checking") : t("ba.check")}
             </button>
             <button
+              type="button"
               className="btn btn-small"
               aria-label={t("ba.helpLabel")}
               aria-expanded={showHelp}
@@ -129,6 +133,7 @@ export function BundleActions(props: BundleActionsProps): JSX.Element {
               ?
             </button>
             <button
+              type="button"
               className="btn btn-danger"
               disabled={!admin}
               title={admin ? t("ba.resetTitle") : t("set.adminOnly")}
@@ -187,9 +192,7 @@ function RevertHelp(): JSX.Element {
   return (
     <div className="revert-help">
       <div className="eyebrow">{t("ba.revertHead")}</div>
-      <p className="rel-hint">
-        {tx("ba.revertLead", { button: { strong: t("ba.rebuild") } })}
-      </p>
+      <p className="rel-hint">{tx("ba.revertLead", { button: { strong: t("ba.rebuild") } })}</p>
       <pre>
         {`# undo the last 2 commits, keeping them in the history
 git revert --no-commit HEAD~2..HEAD
@@ -253,10 +256,7 @@ function ImportForm(props: {
     // before anything is sent.
     const name = path.trim().replace(/^.*\//, "");
     if (!isAllowedFileName(name)) {
-      props.onToast(
-        t("srv.file_name_invalid", { name, suggestion: suggestFileName(name) }),
-        true,
-      );
+      props.onToast(t("srv.file_name_invalid", { name, suggestion: suggestFileName(name) }), true);
       return;
     }
     setBusy(true);
@@ -276,18 +276,16 @@ function ImportForm(props: {
         return;
       }
       const result = res.structuredContent ?? {};
-      const sections = (result["sections"] as unknown[]) ?? [];
-      const dropped = result["dropped_tags"] as string[] | undefined;
-      const renamed = result["renamed_from"] as string | undefined;
+      const sections = (result.sections as unknown[]) ?? [];
+      const dropped = result.dropped_tags as string[] | undefined;
+      const renamed = result.renamed_from as string | undefined;
       props.onToast(
         t("ba.imported", {
           count: sections.length,
-          file: String(result["file"]),
+          file: String(result.file),
         }) +
           (renamed ? t("ba.importedRenamed", { renamed }) : "") +
-          (dropped
-            ? t("ba.importedDropped", { dropped: dropped.join(", ") })
-            : ""),
+          (dropped ? t("ba.importedDropped", { dropped: dropped.join(", ") }) : ""),
       );
       props.onDone();
     } catch (e) {
@@ -307,12 +305,7 @@ function ImportForm(props: {
         aria-label={t("ba.fileLabel")}
         onChange={(e) => void pick(e.target.files?.[0])}
       />
-      <BundlePicker
-        adapter={props.adapter}
-        value={importTarget}
-        onChange={setImportTarget}
-        allowGeneral
-      />
+      <BundlePicker adapter={props.adapter} value={importTarget} onChange={setImportTarget} allowGeneral />
       <input
         className="search-box"
         placeholder={t("ba.pathPh")}
@@ -332,25 +325,19 @@ function ImportForm(props: {
           aria-label={t("ba.classification")}
           onChange={(e) => setClassification(e.target.value)}
         >
-          {(["public", "internal", "confidential", "secret"] as const).map(
-            (v) => (
-              <option key={v} value={v}>
-                {valueLabel("classification", v)}
-              </option>
-            ),
-          )}
+          {CLASSIFICATION_ORDER.map((v) => (
+            <option key={v} value={v}>
+              {valueLabel("classification", v)}
+            </option>
+          ))}
         </select>
       </label>
       <p className="rel-hint">{t("ba.importHint")}</p>
       <div className="btn-row">
-        <button
-          className="btn btn-primary"
-          disabled={busy}
-          onClick={() => void submit()}
-        >
+        <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void submit()}>
           {busy ? t("ba.importing") : t("ba.importBtn")}
         </button>
-        <button className="btn" disabled={busy} onClick={props.onCancel}>
+        <button type="button" className="btn" disabled={busy} onClick={props.onCancel}>
           {t("ba.cancel")}
         </button>
       </div>
@@ -380,7 +367,7 @@ function ResetForm(props: {
         props.onToast(serverMessage(res, t("ba.resetFailed")), true);
         return;
       }
-      const deleted = (res.structuredContent?.["deleted"] as unknown[]) ?? [];
+      const deleted = (res.structuredContent?.deleted as unknown[]) ?? [];
       props.onToast(t("ba.deleted", { count: deleted.length }));
       props.onDone();
     } catch (e) {
@@ -393,9 +380,7 @@ function ResetForm(props: {
   return (
     <div className="section reset-box">
       <div className="eyebrow">{t("ba.resetHead")}</div>
-      <p className="rel-hint">
-        {tx("ba.resetLead", { phrase: { strong: RESET_PHRASE } })}
-      </p>
+      <p className="rel-hint">{tx("ba.resetLead", { phrase: { strong: RESET_PHRASE } })}</p>
       {/* The placeholder must not show the phrase: at a glance it would look
           like a filled field. */}
       <input
@@ -413,27 +398,20 @@ function ResetForm(props: {
         </p>
       )}
       <label className="axis">
-        <input
-          type="checkbox"
-          checked={everything}
-          onChange={(e) => setEverything(e.target.checked)}
-        />
+        <input type="checkbox" checked={everything} onChange={(e) => setEverything(e.target.checked)} />
         <span>{t("ba.alsoVocab")}</span>
       </label>
       <div className="btn-row">
         <button
+          type="button"
           className="btn btn-danger"
           disabled={busy || phrase !== RESET_PHRASE}
           onClick={() => void submit()}
-          title={
-            phrase === RESET_PHRASE
-              ? t("ba.deleteTitle")
-              : t("ba.lockedTitle", { phrase: RESET_PHRASE })
-          }
+          title={phrase === RESET_PHRASE ? t("ba.deleteTitle") : t("ba.lockedTitle", { phrase: RESET_PHRASE })}
         >
           {busy ? t("ba.deleting") : t("ba.deleteAll")}
         </button>
-        <button className="btn" disabled={busy} onClick={props.onCancel}>
+        <button type="button" className="btn" disabled={busy} onClick={props.onCancel}>
           {t("ba.cancel")}
         </button>
       </div>

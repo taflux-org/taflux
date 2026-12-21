@@ -22,7 +22,7 @@ interface Run {
 const current = new AsyncLocalStorage<Run>();
 
 function enabledFor(tool: string): boolean {
-  const raw = process.env["TAFLUX_TIMING"]?.trim();
+  const raw = process.env.TAFLUX_TIMING?.trim();
   if (!raw) return false;
   const names = raw.split(",").map((s) => s.trim());
   return names.includes("all") || names.includes(tool);

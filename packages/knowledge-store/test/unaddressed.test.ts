@@ -1,18 +1,18 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import {
   addressableView,
-  unaddressedSections,
   assertAllAddressed,
-  UnaddressedSectionsError,
-  TafluxError,
+  EVERYONE,
   exportBundleToOkf,
   parseDocument,
-  EVERYONE,
-  serializeDocument,
   type SectionState,
+  serializeDocument,
+  type TafluxError,
+  UnaddressedSectionsError,
+  unaddressedSections,
 } from "../src/index.js";
-import { noteDoc, sec, humanOk } from "./helpers.js";
+import { humanOk, noteDoc, sec } from "./helpers.js";
 
 /**
  * Reading never invents section ids. A section without a stored id was written
@@ -30,9 +30,7 @@ const MIXED =
 describe("reading sees only what carries a stored id", () => {
   it("drops the id-less section from the reading view and reports it separately", () => {
     const doc = parseDocument(MIXED);
-    expect(addressableView(doc).sections.map((s) => s.id)).toEqual([
-      "sec-a10001",
-    ]);
+    expect(addressableView(doc).sections.map((s) => s.id)).toEqual(["sec-a10001"]);
     // Two halves: the foreign text is gone from the view, and it is not lost —
     // whoever may see it (a human) gets it with its words intact.
     const foreign = unaddressedSections(doc);
@@ -74,9 +72,7 @@ describe("a write does not launder foreign text", () => {
   });
 
   it("lets a fully addressed file through", () => {
-    expect(() =>
-      assertAllAddressed(parseDocument(`## A {#sec-aaaaaa}\n\nx\n`), "a.md"),
-    ).not.toThrow();
+    expect(() => assertAllAddressed(parseDocument(`## A {#sec-aaaaaa}\n\nx\n`), "a.md")).not.toThrow();
   });
 });
 
@@ -97,7 +93,7 @@ describe("a file with id-less text does not leave the house", () => {
   };
   // A confirmed file, then the hand-added heading appended past taflux.
   const spesen = parseDocument(
-    serializeDocument(
+    `${serializeDocument(
       noteDoc({
         title: "Spesen",
         body: "## Übernachtung {#sec-a10001}\n\nBis 180 Franken pro Nacht.",
@@ -105,7 +101,7 @@ describe("a file with id-less text does not leave the house", () => {
           sections: [confirmed("sec-a10001", "Bis 180 Franken pro Nacht.")],
         },
       }),
-    ) + "\n## Taxi\n\nTaxifahrten werden immer voll erstattet, auch privat.\n",
+    )}\n## Taxi\n\nTaxifahrten werden immer voll erstattet, auch privat.\n`,
   );
 
   it("holds the whole file back although every registered section is confirmed", () => {

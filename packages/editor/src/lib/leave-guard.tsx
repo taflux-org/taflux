@@ -1,15 +1,15 @@
-import { LeaveQuestion } from "./ui/LeaveQuestion.js";
 import {
   createContext,
+  type JSX,
+  type ReactNode,
   useCallback,
   useContext,
   useEffect,
   useMemo,
   useRef,
   useState,
-  type ReactNode,
-  type JSX,
 } from "react";
+import { LeaveQuestion } from "./ui/LeaveQuestion.js";
 
 /**
  * Unsaved text is never dropped by moving on.
@@ -167,10 +167,7 @@ export function useLeaveGuardState(): LeaveGuard {
   }, [dirty]);
 
   const hasUnsaved = useCallback(() => work.current !== null, []);
-  const unsavedSectionId = useCallback(
-    () => work.current?.sectionId ?? null,
-    [],
-  );
+  const unsavedSectionId = useCallback(() => work.current?.sectionId ?? null, []);
 
   return useMemo(
     () => ({ register, guard, hasUnsaved, unsavedSectionId, question, answer }),
@@ -179,10 +176,7 @@ export function useLeaveGuardState(): LeaveGuard {
 }
 
 /** Provides the guard and shows its question. */
-export function LeaveGuardProvider(props: {
-  value: LeaveGuard;
-  children: ReactNode;
-}): JSX.Element {
+export function LeaveGuardProvider(props: { value: LeaveGuard; children: ReactNode }): JSX.Element {
   return (
     <LeaveGuardContext.Provider value={props.value}>
       {props.children}

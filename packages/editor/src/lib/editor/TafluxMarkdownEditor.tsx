@@ -1,19 +1,5 @@
-import {
-  forwardRef,
-  useEffect,
-  useImperativeHandle,
-  useRef,
-  useState,
-  type JSX,
-} from "react";
-import {
-  Editor,
-  rootCtx,
-  defaultValueCtx,
-  editorViewCtx,
-  parserCtx,
-  remarkStringifyOptionsCtx,
-} from "@milkdown/core";
+import { defaultValueCtx, Editor, editorViewCtx, parserCtx, remarkStringifyOptionsCtx, rootCtx } from "@milkdown/core";
+import { history } from "@milkdown/plugin-history";
 import {
   commonmark,
   headingKeymap,
@@ -21,48 +7,39 @@ import {
   wrapInHeadingInputRule,
 } from "@milkdown/preset-commonmark";
 import { gfm } from "@milkdown/preset-gfm";
-import { nord } from "@milkdown/theme-nord";
-import { history } from "@milkdown/plugin-history";
 import { closeHistory } from "@milkdown/prose/history";
 import { Slice } from "@milkdown/prose/model";
 import { Plugin, TextSelection } from "@milkdown/prose/state";
 import type { EditorView } from "@milkdown/prose/view";
+import { nord } from "@milkdown/theme-nord";
 import { $inputRule, $prose, getMarkdown } from "@milkdown/utils";
+import { forwardRef, type JSX, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { useI18n } from "../i18n.js";
+import { type CaretAnchor, type CaretRequest, locateAnchor, scrollParent } from "./caretAnchor.js";
 import {
-  Toolbar,
-  type SectionPlacement,
-  type ToolbarAction,
-} from "./Toolbar.js";
-import { headingGuardRule } from "./headingGuard.js";
-import {
-  locateAnchor,
-  scrollParent,
-  type CaretAnchor,
-  type CaretRequest,
-} from "./caretAnchor.js";
-import { taskListPlugin } from "./taskList.js";
-import { EDITOR_STRINGIFY_OPTIONS } from "./markdownStyle.js";
-import {
-  insertTableCommand,
-  addRowCommand,
   addColumnCommand,
+  addRowCommand,
   alignColumnCommand,
-  deleteRowCommand,
+  type Command,
   deleteColumnCommand,
+  deleteRowCommand,
   deleteTableCommand,
+  insertTableCommand,
   NO_TABLE,
   redoCommand,
+  removeLinkCommand,
+  setLinkHrefCommand,
+  type ToolbarState,
   toggleListCommand,
   toggleMarkCommand,
   toggleQuoteCommand,
   toolbarState,
   undoCommand,
-  removeLinkCommand,
-  setLinkHrefCommand,
-  type Command,
-  type ToolbarState,
 } from "./commands.js";
+import { headingGuardRule } from "./headingGuard.js";
+import { EDITOR_STRINGIFY_OPTIONS } from "./markdownStyle.js";
+import { type SectionPlacement, Toolbar, type ToolbarAction } from "./Toolbar.js";
+import { taskListPlugin } from "./taskList.js";
 
 /**
  * The Markdown editor of taflux, encapsulated: Milkdown (commonmark + GFM +
@@ -111,14 +88,7 @@ export interface TafluxMarkdownEditorProps {
 }
 
 /** Shortcuts of Milkdown's heading keymap that turn a block into a heading. */
-const HEADING_SHORTCUTS = [
-  "TurnIntoH1",
-  "TurnIntoH2",
-  "TurnIntoH3",
-  "TurnIntoH4",
-  "TurnIntoH5",
-  "TurnIntoH6",
-] as const;
+const HEADING_SHORTCUTS = ["TurnIntoH1", "TurnIntoH2", "TurnIntoH3", "TurnIntoH4", "TurnIntoH5", "TurnIntoH6"] as const;
 
 const TABLE_ACTIONS = new Set<ToolbarAction>([
   "tableInsert",
@@ -147,259 +117,252 @@ const EMPTY_STATE: ToolbarState = {
   link: null,
 };
 
-export const TafluxMarkdownEditor = forwardRef<
-  TafluxEditorHandle,
-  TafluxMarkdownEditorProps
->(function TafluxMarkdownEditor(props, ref) {
-  const { t } = useI18n();
-  const hostRef = useRef<HTMLDivElement | null>(null);
-  const editorRef = useRef<Editor | null>(null);
-  const viewRef = useRef<EditorView | null>(null);
-  const baseline = useRef<string | null>(null);
-  const [dirty, setDirty] = useState(false);
-  const [tb, setTb] = useState<ToolbarState>(EMPTY_STATE);
-  // Read at use time, so a language switch applies without a rebuild.
-  const labels = useRef({ task: "" });
-  labels.current = { task: t("tb.taskDone") };
-  /** Focus back into the text once the section menu has closed. */
-  const refocus = useRef(false);
-  const onDirtyChange = useRef(props.onDirtyChange);
-  onDirtyChange.current = props.onDirtyChange;
-  const caret = useRef(props.caret);
-  caret.current = props.caret;
-  /**
-   * The request last carried out. A request is used once: the editor is
-   * rebuilt after every save (the stored text changes), and carrying it out
-   * again would put the cursor back at the old click and scroll there.
-   */
-  const caretDone = useRef<CaretRequest>(null);
-  /** A heading was typed and refused; shown until dismissed or acted on. */
-  const [headingHint, setHeadingHint] = useState(false);
+export const TafluxMarkdownEditor = forwardRef<TafluxEditorHandle, TafluxMarkdownEditorProps>(
+  function TafluxMarkdownEditor(props, ref) {
+    const { t } = useI18n();
+    const hostRef = useRef<HTMLDivElement | null>(null);
+    const editorRef = useRef<Editor | null>(null);
+    const viewRef = useRef<EditorView | null>(null);
+    const baseline = useRef<string | null>(null);
+    const [dirty, setDirty] = useState(false);
+    const [tb, setTb] = useState<ToolbarState>(EMPTY_STATE);
+    // Read at use time, so a language switch applies without a rebuild.
+    const labels = useRef({ task: "" });
+    labels.current = { task: t("tb.taskDone") };
+    /** Focus back into the text once the section menu has closed. */
+    const refocus = useRef(false);
+    const onDirtyChange = useRef(props.onDirtyChange);
+    onDirtyChange.current = props.onDirtyChange;
+    const caret = useRef(props.caret);
+    caret.current = props.caret;
+    /**
+     * The request last carried out. A request is used once: the editor is
+     * rebuilt after every save (the stored text changes), and carrying it out
+     * again would put the cursor back at the old click and scroll there.
+     */
+    const caretDone = useRef<CaretRequest>(null);
+    /** A heading was typed and refused; shown until dismissed or acted on. */
+    const [headingHint, setHeadingHint] = useState(false);
 
-  useEffect(() => {
-    onDirtyChange.current?.(dirty);
-  }, [dirty]);
+    useEffect(() => {
+      onDirtyChange.current?.(dirty);
+    }, [dirty]);
 
-  useEffect(() => {
-    let disposed = false;
-    // A hint about the previous content does not apply to new content.
-    setHeadingHint(false);
-    const host = hostRef.current;
-    if (!host) return;
+    // biome-ignore lint/correctness/useExhaustiveDependencies: built once per content (`resetKey`); a rebuild for a new `initialValue` would throw away the cursor and the undo history.
+    useEffect(() => {
+      let disposed = false;
+      // A hint about the previous content does not apply to new content.
+      setHeadingHint(false);
+      const host = hostRef.current;
+      if (!host) return;
 
-    // Reports every state change to React: toolbar state on each update,
-    // dirty only when the document changed.
-    const observer = $prose(
-      () =>
-        new Plugin({
-          view: (view) => {
-            viewRef.current = view;
-            return {
-              update: (v, prev) => {
-                setTb(toolbarState(v.state));
-                if (!prev.doc.eq(v.state.doc)) {
-                  const now = editorRef.current?.action(getMarkdown());
-                  setDirty(now !== undefined && now !== baseline.current);
-                }
-              },
-            };
-          },
-        }),
-    );
-
-    const taskList = $prose(() => taskListPlugin(() => labels.current.task));
-    const headingGuard = $inputRule(() =>
-      headingGuardRule(() => setHeadingHint(true)),
-    );
-
-    const made = Editor.make()
-      .config((ctx) => {
-        ctx.set(rootCtx, host);
-        ctx.set(defaultValueCtx, props.initialValue);
-        // Write Markdown the way the store does (keeps Milkdown's handlers).
-        ctx.update(remarkStringifyOptionsCtx, (prev) => ({
-          ...prev,
-          ...EDITOR_STRINGIFY_OPTIONS,
-        }));
-        // ⌘⌥1…6 would make a heading as silently as `# ` did. The rest of
-        // the keymap stays: Backspace at the start of a pasted heading still
-        // turns it back into text.
-        ctx.update(headingKeymap.key, (prev) => {
-          const next = { ...prev };
-          for (const name of HEADING_SHORTCUTS) {
-            next[name] = { ...prev[name], shortcuts: [] };
-          }
-          return next;
-        });
-      })
-      .config(nord)
-      .use(commonmark)
-      .use(gfm)
-      .use(history)
-      .use(taskList)
-      .use(headingGuard)
-      .use(observer);
-    // Milkdown writes every empty paragraph as a literal `<br />` (to keep
-    // blank lines); the store would keep that as raw HTML, and an empty
-    // table cell would read `<br />`. Without the plugin an empty paragraph
-    // is just empty.
-    // Milkdown's own `# ` rule goes too, or the guard would only add a hint
-    // to a heading that is made anyway (see headingGuard.ts).
-    void made
-      .remove(remarkPreserveEmptyLinePlugin)
-      .then((editor) => editor.remove(wrapInHeadingInputRule))
-      .then((editor) => editor.create())
-      .then((editor) => {
-        if (disposed) {
-          void editor.destroy();
-          return;
-        }
-        editorRef.current = editor;
-        baseline.current = editor.action(getMarkdown());
-        setDirty(false);
-        if (viewRef.current) setTb(toolbarState(viewRef.current.state));
-        const anchor = caret.current;
-        // After layout, so the toolbar above the text is already in place.
-        if (anchor && anchor !== caretDone.current) {
-          caretDone.current = anchor;
-          requestAnimationFrame(() => {
-            if (!disposed && viewRef.current) placeCaret(viewRef.current, anchor);
-          });
-        }
-      })
-      .catch(() => {
-        // jsdom cannot run Milkdown; hosts there use their own test seam.
-      });
-
-    return () => {
-      disposed = true;
-      const editor = editorRef.current;
-      if (editor) void editor.destroy();
-      editorRef.current = null;
-      viewRef.current = null;
-    };
-    // Rebuilt only when the host says the content is new (`resetKey`).
-  }, [props.resetKey]);
-
-  function run(command: Command): void {
-    const view = viewRef.current;
-    if (!view) return;
-    command(view.state, view.dispatch);
-    view.focus();
-  }
-
-  function onAction(action: ToolbarAction): void {
-    const commands: Partial<Record<ToolbarAction, Command>> = {
-      strong: toggleMarkCommand("strong"),
-      emphasis: toggleMarkCommand("emphasis"),
-      strike: toggleMarkCommand("strike_through"),
-      code: toggleMarkCommand("inlineCode"),
-      bullet: toggleListCommand("bullet"),
-      ordered: toggleListCommand("ordered"),
-      task: toggleListCommand("task"),
-      quote: toggleQuoteCommand,
-      undo: undoCommand,
-      redo: redoCommand,
-      tableInsert: insertTableCommand(3, 3),
-      rowAbove: addRowCommand("above"),
-      rowBelow: addRowCommand("below"),
-      colLeft: addColumnCommand("left"),
-      colRight: addColumnCommand("right"),
-      alignLeft: alignColumnCommand("left"),
-      alignCenter: alignColumnCommand("center"),
-      alignRight: alignColumnCommand("right"),
-      rowDelete: deleteRowCommand,
-      colDelete: deleteColumnCommand,
-      tableDelete: deleteTableCommand,
-    };
-    const command = commands[action];
-    if (!command) return;
-    run(command);
-    // Table actions come from a menu, which takes focus back to its button
-    // when it closes; return it to the text once the menu is gone.
-    if (TABLE_ACTIONS.has(action)) refocus.current = true;
-  }
-
-  useImperativeHandle(ref, () => ({
-    getMarkdown: () => editorRef.current?.action(getMarkdown()) ?? null,
-    discard: () => {
-      const editor = editorRef.current;
-      if (!editor || baseline.current === null) return false;
-      const saved = baseline.current;
-      editor.action((ctx) => {
-        const view = ctx.get(editorViewCtx);
-        const doc = ctx.get(parserCtx)(saved);
-        if (!doc) return;
-        // Its own undo step: without closing the group, a discard right
-        // after typing (within the history's 500 ms) merges with the
-        // typing, and ⌘Z would take both back.
-        const size = view.state.doc.content.size;
-        view.dispatch(
-          closeHistory(
-            view.state.tr.replace(0, size, new Slice(doc.content, 0, 0)),
-          ),
-        );
-        // …and typing right after it starts a step of its own, too.
-        view.dispatch(closeHistory(view.state.tr));
-        view.focus();
-      });
-      setDirty(false);
-      return true;
-    },
-    markSaved: (text) => {
-      baseline.current =
-        text ?? editorRef.current?.action(getMarkdown()) ?? baseline.current;
-      setDirty(false);
-    },
-    focus: () => viewRef.current?.focus(),
-  }));
-
-  return (
-    <div className="md-editor">
-      {props.toolbar !== false && (
-        <Toolbar
-          state={tb}
-          level={props.level}
-          disabled={props.disabled ?? false}
-          onAction={onAction}
-          {...(props.onAddSection ? { onAddSection: props.onAddSection } : {})}
-          // The menu gives focus back to its button when it closes; once it
-          // is gone, focus goes back into the text (table actions).
-          onMenuClosed={() => {
-            if (!refocus.current) return;
-            refocus.current = false;
-            viewRef.current?.focus();
-          }}
-        />
-      )}
-      {headingHint && (
-        <HeadingHint
-          level={props.level}
-          {...(props.onAddSection
-            ? {
-                onAddSection: (p: SectionPlacement) => {
-                  setHeadingHint(false);
-                  props.onAddSection?.(p);
+      // Reports every state change to React: toolbar state on each update,
+      // dirty only when the document changed.
+      const observer = $prose(
+        () =>
+          new Plugin({
+            view: (view) => {
+              viewRef.current = view;
+              return {
+                update: (v, prev) => {
+                  setTb(toolbarState(v.state));
+                  if (!prev.doc.eq(v.state.doc)) {
+                    const now = editorRef.current?.action(getMarkdown());
+                    setDirty(now !== undefined && now !== baseline.current);
+                  }
                 },
-              }
-            : {})}
-          onClose={() => {
-            setHeadingHint(false);
-            viewRef.current?.focus();
-          }}
-        />
-      )}
-      {tb.link && props.disabled !== true && (
-        <LinkBar
-          href={tb.link.href}
-          onChange={(href) => run(setLinkHrefCommand(href))}
-          onRemove={() => run(removeLinkCommand)}
-        />
-      )}
-      <div className="milkdown-host" ref={hostRef} />
-    </div>
-  );
-});
+              };
+            },
+          }),
+      );
+
+      const taskList = $prose(() => taskListPlugin(() => labels.current.task));
+      const headingGuard = $inputRule(() => headingGuardRule(() => setHeadingHint(true)));
+
+      const made = Editor.make()
+        .config((ctx) => {
+          ctx.set(rootCtx, host);
+          ctx.set(defaultValueCtx, props.initialValue);
+          // Write Markdown the way the store does (keeps Milkdown's handlers).
+          ctx.update(remarkStringifyOptionsCtx, (prev) => ({
+            ...prev,
+            ...EDITOR_STRINGIFY_OPTIONS,
+          }));
+          // ⌘⌥1…6 would make a heading as silently as `# ` did. The rest of
+          // the keymap stays: Backspace at the start of a pasted heading still
+          // turns it back into text.
+          ctx.update(headingKeymap.key, (prev) => {
+            const next = { ...prev };
+            for (const name of HEADING_SHORTCUTS) {
+              next[name] = { ...prev[name], shortcuts: [] };
+            }
+            return next;
+          });
+        })
+        .config(nord)
+        .use(commonmark)
+        .use(gfm)
+        .use(history)
+        .use(taskList)
+        .use(headingGuard)
+        .use(observer);
+      // Milkdown writes every empty paragraph as a literal `<br />` (to keep
+      // blank lines); the store would keep that as raw HTML, and an empty
+      // table cell would read `<br />`. Without the plugin an empty paragraph
+      // is just empty.
+      // Milkdown's own `# ` rule goes too, or the guard would only add a hint
+      // to a heading that is made anyway (see headingGuard.ts).
+      void made
+        .remove(remarkPreserveEmptyLinePlugin)
+        .then((editor) => editor.remove(wrapInHeadingInputRule))
+        .then((editor) => editor.create())
+        .then((editor) => {
+          if (disposed) {
+            void editor.destroy();
+            return;
+          }
+          editorRef.current = editor;
+          baseline.current = editor.action(getMarkdown());
+          setDirty(false);
+          if (viewRef.current) setTb(toolbarState(viewRef.current.state));
+          const anchor = caret.current;
+          // After layout, so the toolbar above the text is already in place.
+          if (anchor && anchor !== caretDone.current) {
+            caretDone.current = anchor;
+            requestAnimationFrame(() => {
+              if (!disposed && viewRef.current) placeCaret(viewRef.current, anchor);
+            });
+          }
+        })
+        .catch(() => {
+          // jsdom cannot run Milkdown; hosts there use their own test seam.
+        });
+
+      return () => {
+        disposed = true;
+        const editor = editorRef.current;
+        if (editor) void editor.destroy();
+        editorRef.current = null;
+        viewRef.current = null;
+      };
+      // Rebuilt only when the host says the content is new (`resetKey`).
+    }, [props.resetKey]);
+
+    function run(command: Command): void {
+      const view = viewRef.current;
+      if (!view) return;
+      command(view.state, view.dispatch);
+      view.focus();
+    }
+
+    function onAction(action: ToolbarAction): void {
+      const commands: Partial<Record<ToolbarAction, Command>> = {
+        strong: toggleMarkCommand("strong"),
+        emphasis: toggleMarkCommand("emphasis"),
+        strike: toggleMarkCommand("strike_through"),
+        code: toggleMarkCommand("inlineCode"),
+        bullet: toggleListCommand("bullet"),
+        ordered: toggleListCommand("ordered"),
+        task: toggleListCommand("task"),
+        quote: toggleQuoteCommand,
+        undo: undoCommand,
+        redo: redoCommand,
+        tableInsert: insertTableCommand(3, 3),
+        rowAbove: addRowCommand("above"),
+        rowBelow: addRowCommand("below"),
+        colLeft: addColumnCommand("left"),
+        colRight: addColumnCommand("right"),
+        alignLeft: alignColumnCommand("left"),
+        alignCenter: alignColumnCommand("center"),
+        alignRight: alignColumnCommand("right"),
+        rowDelete: deleteRowCommand,
+        colDelete: deleteColumnCommand,
+        tableDelete: deleteTableCommand,
+      };
+      const command = commands[action];
+      if (!command) return;
+      run(command);
+      // Table actions come from a menu, which takes focus back to its button
+      // when it closes; return it to the text once the menu is gone.
+      if (TABLE_ACTIONS.has(action)) refocus.current = true;
+    }
+
+    useImperativeHandle(ref, () => ({
+      getMarkdown: () => editorRef.current?.action(getMarkdown()) ?? null,
+      discard: () => {
+        const editor = editorRef.current;
+        if (!editor || baseline.current === null) return false;
+        const saved = baseline.current;
+        editor.action((ctx) => {
+          const view = ctx.get(editorViewCtx);
+          const doc = ctx.get(parserCtx)(saved);
+          if (!doc) return;
+          // Its own undo step: without closing the group, a discard right
+          // after typing (within the history's 500 ms) merges with the
+          // typing, and ⌘Z would take both back.
+          const size = view.state.doc.content.size;
+          view.dispatch(closeHistory(view.state.tr.replace(0, size, new Slice(doc.content, 0, 0))));
+          // …and typing right after it starts a step of its own, too.
+          view.dispatch(closeHistory(view.state.tr));
+          view.focus();
+        });
+        setDirty(false);
+        return true;
+      },
+      markSaved: (text) => {
+        baseline.current = text ?? editorRef.current?.action(getMarkdown()) ?? baseline.current;
+        setDirty(false);
+      },
+      focus: () => viewRef.current?.focus(),
+    }));
+
+    return (
+      <div className="md-editor">
+        {props.toolbar !== false && (
+          <Toolbar
+            state={tb}
+            level={props.level}
+            disabled={props.disabled ?? false}
+            onAction={onAction}
+            {...(props.onAddSection ? { onAddSection: props.onAddSection } : {})}
+            // The menu gives focus back to its button when it closes; once it
+            // is gone, focus goes back into the text (table actions).
+            onMenuClosed={() => {
+              if (!refocus.current) return;
+              refocus.current = false;
+              viewRef.current?.focus();
+            }}
+          />
+        )}
+        {headingHint && (
+          <HeadingHint
+            level={props.level}
+            {...(props.onAddSection
+              ? {
+                  onAddSection: (p: SectionPlacement) => {
+                    setHeadingHint(false);
+                    props.onAddSection?.(p);
+                  },
+                }
+              : {})}
+            onClose={() => {
+              setHeadingHint(false);
+              viewRef.current?.focus();
+            }}
+          />
+        )}
+        {tb.link && props.disabled !== true && (
+          <LinkBar
+            href={tb.link.href}
+            onChange={(href) => run(setLinkHrefCommand(href))}
+            onRemove={() => run(removeLinkCommand)}
+          />
+        )}
+        <div className="milkdown-host" ref={hostRef} />
+      </div>
+    );
+  },
+);
 
 /**
  * Shown while the cursor is in a link: where it points, and the
@@ -407,11 +370,7 @@ export const TafluxMarkdownEditor = forwardRef<
  * Milkdown shows a link as plain underlined text and offers neither. Taking
  * a link out also takes out the «mention» it makes, on save.
  */
-function LinkBar(props: {
-  href: string;
-  onChange: (href: string) => void;
-  onRemove: () => void;
-}): JSX.Element {
+function LinkBar(props: { href: string; onChange: (href: string) => void; onRemove: () => void }): JSX.Element {
   const { t } = useI18n();
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(props.href);
@@ -420,6 +379,7 @@ function LinkBar(props: {
     setValue(props.href);
   }, [props.href]);
   return (
+    // biome-ignore lint/a11y/useSemanticElements: a named group of related content, not of form fields; a fieldset would add the browser's form frame and says nothing more to a screen reader.
     <div className="md-link" role="group" aria-label={t("md.link")}>
       <span className="md-link-label">{t("md.link")}</span>
       {editing ? (
@@ -434,6 +394,7 @@ function LinkBar(props: {
           <input
             aria-label={t("md.linkTarget")}
             value={value}
+            // biome-ignore lint/a11y/noAutofocus: the field appears on the person's click on the link; the focus belongs in it.
             autoFocus
             onChange={(e) => setValue(e.target.value)}
             onKeyDown={(e) => {
@@ -490,19 +451,11 @@ function HeadingHint(props: {
       <span className="md-hint-text">{t("md.headingBlocked")}</span>
       {props.onAddSection && (
         <span className="md-hint-actions">
-          <button
-            type="button"
-            className="btn btn-small"
-            onClick={() => props.onAddSection?.("sibling")}
-          >
+          <button type="button" className="btn btn-small" onClick={() => props.onAddSection?.("sibling")}>
             {t("tb.addSibling")}
           </button>
           {props.level < 6 && (
-            <button
-              type="button"
-              className="btn btn-small"
-              onClick={() => props.onAddSection?.("child")}
-            >
+            <button type="button" className="btn btn-small" onClick={() => props.onAddSection?.("child")}>
               {t("tb.addChild")}
             </button>
           )}
@@ -530,9 +483,7 @@ function placeCaret(view: EditorView, request: CaretAnchor | "start"): void {
   if (request === "start") {
     // Focus without scrolling: the host already brought the section into
     // view when it was chosen.
-    view.dispatch(
-      view.state.tr.setSelection(TextSelection.atStart(view.state.doc)),
-    );
+    view.dispatch(view.state.tr.setSelection(TextSelection.atStart(view.state.doc)));
     view.focus();
     return;
   }
@@ -547,9 +498,7 @@ function placeCaret(view: EditorView, request: CaretAnchor | "start"): void {
   }
   const { doc } = view.state;
   const safe = Math.max(0, Math.min(pos, doc.content.size));
-  view.dispatch(
-    view.state.tr.setSelection(TextSelection.near(doc.resolve(safe))),
-  );
+  view.dispatch(view.state.tr.setSelection(TextSelection.near(doc.resolve(safe))));
   view.focus();
   const scroller = scrollParent(view.dom);
   const top = view.coordsAtPos(view.state.selection.head).top;

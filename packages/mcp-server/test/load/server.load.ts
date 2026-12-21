@@ -1,18 +1,13 @@
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { spawn, execSync, type ChildProcess } from "node:child_process";
+import { type ChildProcess, execSync, spawn } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { mkdtemp } from "node:fs/promises";
 import { cpus, tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-
-import {
-  freshTestDatabase,
-  prepareTestTemplate,
-  type TestDatabase,
-} from "@taflux/retrieval/testing";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { freshTestDatabase, prepareTestTemplate, type TestDatabase } from "@taflux/retrieval/testing";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 /**
  * Load test against a server in its own process over HTTP, as the agent and
@@ -42,9 +37,7 @@ import {
 const NODE_TSX = [process.execPath, "--import", "tsx"] as const;
 /** The package folder, where `--import tsx` finds tsx. */
 const PACKAGE_DIR = fileURLToPath(new URL("../../", import.meta.url));
-const SERVER_SRC = fileURLToPath(
-  new URL("../../src/server.ts", import.meta.url),
-);
+const SERVER_SRC = fileURLToPath(new URL("../../src/server.ts", import.meta.url));
 const FILE = "brandschutz/fluchtwege.md";
 
 /** The demo tree, generated once per run. */
@@ -52,8 +45,7 @@ let demoTree: string | undefined;
 async function demo(): Promise<string> {
   if (!demoTree) {
     const { generateDemo } = await import("../../src/demo/generate.js");
-    const { KGI_SCENARIO } =
-      await import("../../src/demo/fixture-ingenieurbuero.js");
+    const { KGI_SCENARIO } = await import("../../src/demo/fixture-ingenieurbuero.js");
     const dir = await mkdtemp(join(tmpdir(), "taflux-load-demo-"));
     await generateDemo(join(dir, "repo"), KGI_SCENARIO);
     demoTree = join(dir, "repo");
@@ -64,8 +56,7 @@ async function demo(): Promise<string> {
 /** One line per measurement, collected and printed at the end. */
 const report: string[] = [];
 
-const pct = (xs: number[], p: number) =>
-  [...xs].sort((a, b) => a - b)[Math.floor((p / 100) * (xs.length - 1))] ?? 0;
+const pct = (xs: number[], p: number) => [...xs].sort((a, b) => a - b)[Math.floor((p / 100) * (xs.length - 1))] ?? 0;
 
 const WORDS =
   "Regel Ausnahme Beleg Fluchtweg Tiefgarage Brandabschnitt Frist Antrag " +
@@ -78,10 +69,7 @@ function makeLarge(root: string): void {
   mkdirSync(dir, { recursive: true });
   for (let n = 0; n < 300; n++) {
     const para = (k: number) =>
-      Array.from(
-        { length: 60 },
-        (_, i) => words[(n * 7 + k * 13 + i * 3) % words.length],
-      ).join(" ") + ".";
+      `${Array.from({ length: 60 }, (_, i) => words[(n * 7 + k * 13 + i * 3) % words.length]).join(" ")}.`;
     // With a taflux header and an id per section: without
     // them the sections were text written past taflux, in no index and no
     // list, so the large stock measured nothing more than the small one.
@@ -118,10 +106,7 @@ async function startStock(size: "small" | "large"): Promise<Stock> {
     filter: (src) => !src.includes(`${join("repo", ".git")}`),
   });
   if (size === "large") makeLarge(root);
-  execSync(
-    "git init -q && git add -A && git -c user.name=t -c user.email=t@t commit -qm init",
-    { cwd: root },
-  );
+  execSync("git init -q && git add -A && git -c user.name=t -c user.email=t@t commit -qm init", { cwd: root });
   const port = 9100 + Math.floor(Math.random() * 800);
   // The server needs PostgreSQL and an index service: the
   // one in its own process, as the local agent without Compose. Every write
@@ -182,9 +167,7 @@ async function load(
   total: number,
   conc: number,
 ): Promise<number> {
-  const cs = await Promise.all(
-    Array.from({ length: conc }, () => connect(stock.url)),
-  );
+  const cs = await Promise.all(Array.from({ length: conc }, () => connect(stock.url)));
   const lat: number[] = [];
   let next = 0;
   let errors = 0;
@@ -225,18 +208,14 @@ async function race(
   label: string,
   targets: { file: string; section_id: string; body: string }[],
 ): Promise<void> {
-  const git = (a: string) =>
-    execSync(`git ${a}`, { cwd: stock.root, encoding: "utf8" });
+  const git = (a: string) => execSync(`git ${a}`, { cwd: stock.root, encoding: "utf8" });
   const before = Number(git("rev-list --count HEAD"));
   const cs = await Promise.all(targets.map(() => connect(stock.url)));
   const t0 = performance.now();
   const res = await Promise.all(
     targets.map((t, i) =>
       cs[i]!.callTool({ name: "write_section", arguments: t }).then(
-        (r) =>
-          r.isError
-            ? JSON.stringify(r.content).slice(0, 200)
-            : ("ok" as string),
+        (r) => (r.isError ? JSON.stringify(r.content).slice(0, 200) : ("ok" as string)),
         (e: unknown) => String(e),
       ),
     ),
@@ -253,15 +232,11 @@ async function race(
     })) as {
       structuredContent?: { sections: { id: string; body: string }[] };
     };
-    const body = note.structuredContent?.sections.find(
-      (s) => s.id === t.section_id,
-    )?.body;
+    const body = note.structuredContent?.sections.find((s) => s.id === t.section_id)?.body;
     if (body?.includes(t.body)) inFile.push(t.body);
   }
   await r.close();
-  const inGit = targets.filter((t) =>
-    git(`show HEAD:${t.file}`).includes(t.body),
-  );
+  const inGit = targets.filter((t) => git(`show HEAD:${t.file}`).includes(t.body));
   const dirty = git("status --porcelain")
     .split("\n")
     .filter((l) => l && !l.includes(".taflux") && !l.endsWith(".gitignore"));
@@ -281,10 +256,7 @@ async function race(
 
 afterAll(() => {
   // Printed so the numbers can go straight into a report.
-  console.log(
-    `\nLoad test, ${cpus().length} cores, node ${process.version}\n` +
-      report.join("\n"),
-  );
+  console.log(`\nLoad test, ${cpus().length} cores, node ${process.version}\n${report.join("\n")}`);
 });
 
 for (const size of ["small", "large"] as const) {
@@ -301,22 +273,10 @@ for (const size of ["small", "large"] as const) {
     it("reads", async () => {
       let errors = 0;
       for (const c of [1, 8, 32]) {
-        errors += await load(
-          stock,
-          `read_note (${size})`,
-          () => ["read_note", { file: FILE }],
-          c * 20,
-          c,
-        );
+        errors += await load(stock, `read_note (${size})`, () => ["read_note", { file: FILE }], c * 20, c);
       }
       for (const c of [1, 8, 32]) {
-        errors += await load(
-          stock,
-          `list_notes (${size})`,
-          () => ["list_notes", {}],
-          c * 5,
-          c,
-        );
+        errors += await load(stock, `list_notes (${size})`, () => ["list_notes", {}], c * 5, c);
       }
       for (const c of [1, 8]) {
         errors += await load(
@@ -333,13 +293,7 @@ for (const size of ["small", "large"] as const) {
         );
       }
       for (const c of [1, 8]) {
-        errors += await load(
-          stock,
-          `list_review_queue (${size})`,
-          () => ["list_review_queue", {}],
-          c * 3,
-          c,
-        );
+        errors += await load(stock, `list_review_queue (${size})`, () => ["list_review_queue", {}], c * 3, c);
       }
       expect(errors).toBe(0);
     });

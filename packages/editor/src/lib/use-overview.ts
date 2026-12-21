@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { errorReason, type Adapter } from "./adapter.js";
+import { type Adapter, errorReason } from "./adapter.js";
 import type { Row } from "./corpus.js";
 
 /**
@@ -46,15 +46,13 @@ export function useOverview(
   const { reload, ownWrite, since, onError } = opts;
   const [overview, setOverview] = useState<Overview | null>(null);
   const [retry, setRetry] = useState(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `ownWrite` and `onError` change with `reload` or not at all; `reload` and `retry` are the trigger.
   useEffect(() => {
     let cancelled = false;
     let timer: number | undefined;
     void (async () => {
       try {
-        const res = await adapter.callTool(
-          "directory_overview",
-          ownWrite ? { fresh: true, since } : { since },
-        );
+        const res = await adapter.callTool("directory_overview", ownWrite ? { fresh: true, since } : { since });
         if (cancelled) return;
         if (res.isError) {
           if (errorReason(res) === "directory_unavailable") {

@@ -29,8 +29,7 @@ export interface TreeNode {
 
 export const INBOX_FOLDER = "inbox";
 
-export const dirOf = (path: string): string =>
-  path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "";
+export const dirOf = (path: string): string => (path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "");
 const nameOf = (path: string): string => path.slice(path.lastIndexOf("/") + 1);
 const within = (ancestor: string, path: string): boolean =>
   ancestor === "" || path === ancestor || path.startsWith(`${ancestor}/`);
@@ -60,10 +59,7 @@ export function isInboxFolder(path: string, bundles: readonly TreeBundle[]): boo
  * (path "") stands at the top as a row of its own, not as the parent of
  * every other row.
  */
-export function buildTree(
-  bundles: readonly TreeBundle[],
-  plainFolders: readonly string[],
-): Map<string, TreeNode> {
+export function buildTree(bundles: readonly TreeBundle[], plainFolders: readonly string[]): Map<string, TreeNode> {
   const nodes = new Map<string, TreeNode>();
   for (const b of bundles) {
     nodes.set(b.path, {
@@ -117,15 +113,16 @@ export function buildTree(
     }
   }
   const sorted = [...nodes.values()].sort((a, b) => a.path.localeCompare(b.path));
+  // biome-ignore lint/style/noNonNullAssertion: every parent path has a node: the loop above adds the folders on the way.
   for (const n of sorted) if (n.parent !== null) nodes.get(n.parent)!.children.push(n.path);
+  // biome-ignore lint/style/noNonNullAssertion: every parent path has a node: the loop above adds the folders on the way.
   const depthOf = (n: TreeNode): number => (n.parent === null ? 0 : depthOf(nodes.get(n.parent)!) + 1);
   for (const n of nodes.values()) n.depth = depthOf(n);
   return nodes;
 }
 
 /** A bundle without any note, in its folders or its inbox. */
-export const isEmptyBundle = (n: TreeNode): boolean =>
-  n.kind === "bundle" && n.bundle?.notes_in_subtree === 0;
+export const isEmptyBundle = (n: TreeNode): boolean => n.kind === "bundle" && n.bundle?.notes_in_subtree === 0;
 
 /**
  * The rows to show, in order. With a filter: every row whose name holds
@@ -143,12 +140,14 @@ export function visibleRows(
     keep = new Set();
     for (const n of nodes.values()) {
       if (!shown(n) || !n.name.toLowerCase().includes(q)) continue;
+      // biome-ignore lint/style/noNonNullAssertion: every parent path has a node: the loop above adds the folders on the way.
       for (let p: string | null = n.path; p !== null; p = nodes.get(p)!.parent) keep.add(p);
     }
   }
   const out: TreeNode[] = [];
   const walk = (paths: readonly string[]): void => {
     for (const p of paths) {
+      // biome-ignore lint/style/noNonNullAssertion: the paths come from the children lists, and each child has a node.
       const n = nodes.get(p)!;
       if (!shown(n) || (keep && !keep.has(p))) continue;
       out.push(n);

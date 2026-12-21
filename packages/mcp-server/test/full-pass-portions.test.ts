@@ -1,15 +1,13 @@
-import { testPgUrl } from "@taflux/retrieval/testing";
-import { describe, it, expect, beforeEach, afterEach, inject } from "vitest";
+import { execSync } from "node:child_process";
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { execSync } from "node:child_process";
+import { type FullWrite, HashingEmbedder, PostgresCatalog, PostgresVecIndex } from "@taflux/retrieval";
+import { testPgUrl } from "@taflux/retrieval/testing";
 import pg from "pg";
-
-import { HashingEmbedder, PostgresCatalog, PostgresVecIndex, type FullWrite } from "@taflux/retrieval";
-
-import { SystemGit } from "../src/git-adapter.js";
+import { afterEach, beforeEach, describe, expect, inject, it } from "vitest";
 import { NullAuditLog } from "../src/audit.js";
+import { SystemGit } from "../src/git-adapter.js";
 import { Indexer } from "../src/indexer/indexer.js";
 import { operationalNoticesFor, readOperationalNotices } from "../src/operational-notices.js";
 
@@ -73,7 +71,7 @@ async function query(url: string, sql: string): Promise<Record<string, unknown>[
 async function markerIn(url: string, table: string): Promise<string | null> {
   try {
     const rows = await query(url, `SELECT indexed_commit FROM ${table}`);
-    return (rows[0]?.["indexed_commit"] as string | null | undefined) ?? null;
+    return (rows[0]?.indexed_commit as string | null | undefined) ?? null;
   } catch {
     return null;
   }
@@ -85,7 +83,7 @@ async function heldBy(url: string): Promise<string> {
   const meta = await query(url, "SELECT path, md5(content) AS c FROM meta_files ORDER BY path");
   const [docs] = await query(url, "SELECT count(*)::int AS n FROM docs");
   const [edges] = await query(url, "SELECT count(*)::int AS n FROM edges");
-  return JSON.stringify({ terms, meta, docs: docs!["n"], edges: edges!["n"] });
+  return JSON.stringify({ terms, meta, docs: docs!.n, edges: edges!.n });
 }
 
 /** Counts the portions each database took in a full pass. */
@@ -146,8 +144,8 @@ describe("a full pass in portions (ADR 0067)", () => {
     try {
       const portions = await portionsOf(() => small.sync());
       // The premise: several portions per space.
-      expect(portions["local"]).toBeGreaterThan(3);
-      expect(portions["cloud"]).toBe(portions["local"]);
+      expect(portions.local).toBeGreaterThan(3);
+      expect(portions.cloud).toBe(portions.local);
       const check = await small.checkConsistency();
       expect(check.spaces.map((x) => `${x.space}: ${x.differing_notes}`)).toEqual(["local: 0", "cloud: 0"]);
       expect(check.directory?.differing_notes).toBe(0);

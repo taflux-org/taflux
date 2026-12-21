@@ -1,37 +1,30 @@
-import { describe, it, expect, beforeEach, afterEach, inject } from "vitest";
-import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
+import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-
-import {
-  getSectionState,
-  listSections,
-  noteStateOf,
-  parseDocument,
-  resetRuntime,
-  type IndexPort,
-  type Person,
-  type QueryHit,
-} from "@taflux/knowledge-store";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-
-import { buildServer } from "../src/server.js";
+import {
+  getSectionState,
+  type IndexPort,
+  listSections,
+  noteStateOf,
+  type Person,
+  parseDocument,
+  type QueryHit,
+  resetRuntime,
+} from "@taflux/knowledge-store";
+import { afterEach, beforeEach, describe, expect, inject, it } from "vitest";
+import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
 import { BundleFileSystem } from "../src/fs-adapter.js";
 import { SystemGit } from "../src/git-adapter.js";
-import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
+import { buildServer } from "../src/server.js";
+import { type LlmPort, llmSettingsFromEnv, OpenAiCompatibleLlm } from "../src/suggester/llm.js";
+import { FileSuggesterState, FileSuggestionLog, type SettledLine, SUGGESTION_DIR } from "../src/suggester/log.js";
 import { MAX_ATTEMPTS, Suggester } from "../src/suggester/run.js";
-import {
-  FileSuggesterState,
-  FileSuggestionLog,
-  SUGGESTION_DIR,
-  type SettledLine,
-} from "../src/suggester/log.js";
-import { OpenAiCompatibleLlm, llmSettingsFromEnv, type LlmPort } from "../src/suggester/llm.js";
 import { KGI_ALL } from "./helpers.js";
 
 /**
@@ -88,7 +81,10 @@ async function sectionsOf(file: string): Promise<{ file: string; id: string; tit
 }
 
 /** An index that returns fixed hits, filtered by the bundles it is asked for. */
-function fakeIndex(hits: { file: string; id: string; title: string }[], bundleOf: Map<string, string>): Pick<IndexPort, "query"> {
+function fakeIndex(
+  hits: { file: string; id: string; title: string }[],
+  bundleOf: Map<string, string>,
+): Pick<IndexPort, "query"> {
   return {
     query: async (_q, opts) => ({
       hits: hits
@@ -172,7 +168,13 @@ async function client(who: Person, actor: "human" | "agent" = "human") {
       structuredContent?: Record<string, unknown>;
       content?: { text?: string }[];
     };
-  return { call, close: async () => { await c.close(); await server.close(); } };
+  return {
+    call,
+    close: async () => {
+      await c.close();
+      await server.close();
+    },
+  };
 }
 
 describe("the staleness search for people is gone; an agent keeps «POSSIBLE DUPLICATE» (ADR 0085)", () => {
@@ -191,7 +193,7 @@ describe("the staleness search for people is gone; an agent keeps «POSSIBLE DUP
     const h = await human.call("create_section", args("brandschutz/kopie-mensch.md"));
     await human.close();
     expect(h.isError).toBeFalsy();
-    expect(h.structuredContent?.["staleness_proposal"]).toBeUndefined();
+    expect(h.structuredContent?.staleness_proposal).toBeUndefined();
     expect(existsSync(join(root, ".taflux", "staleness"))).toBe(false);
 
     const agent = await client(KGI_ALL, "agent");
@@ -210,7 +212,9 @@ describe("the suggestion process (ADR 0085)", () => {
     const [from] = await sectionsOf("brandschutz/fluchtwege.md");
     const others = [...(await sectionsOf("brandschutz/entrauchung.md")), ...(await sectionsOf("personal/loehne.md"))];
     const target = others[0]!;
-    const llm = fakeLlm(() => ({ suggestions: [{ to: target.id, rel: "betrifft", note: "Beide regeln die Tiefgarage." }] }));
+    const llm = fakeLlm(() => ({
+      suggestions: [{ to: target.id, rel: "betrifft", note: "Beide regeln die Tiefgarage." }],
+    }));
     const s = suggester(fakeIndex([from!, ...others], ids), llm);
 
     // The first round starts from now: nothing old is suggested for.
@@ -225,7 +229,12 @@ describe("the suggestion process (ADR 0085)", () => {
 
     const lines = await new FileSuggestionLog(root).read("");
     expect(lines).toHaveLength(1);
-    expect(lines[0]).toMatchObject({ kind: "suggested", rel: "betrifft", from: { section_id: from!.id }, to: { section_id: target.id } });
+    expect(lines[0]).toMatchObject({
+      kind: "suggested",
+      rel: "betrifft",
+      from: { section_id: from!.id },
+      to: { section_id: target.id },
+    });
 
     // A commit that only touches the header (here: the policy file) queues nothing.
     await writeFile(join(root, "schema/edge-suggestions.md"), POLICY("  max_open_per_section: 4\n"));
@@ -262,7 +271,9 @@ describe("the suggestion process (ADR 0085)", () => {
     const ids = await bundleIds();
     const [from] = await sectionsOf("brandschutz/fluchtwege.md");
     const others = await sectionsOf("brandschutz/entrauchung.md");
-    const llm = fakeLlm(() => ({ suggestions: [{ to: others[0]!.id, rel: "betrifft", note: "Beide regeln die Tiefgarage." }] }));
+    const llm = fakeLlm(() => ({
+      suggestions: [{ to: others[0]!.id, rel: "betrifft", note: "Beide regeln die Tiefgarage." }],
+    }));
     const s = suggester(fakeIndex([from!, ...others], ids), llm);
     await s.round();
     await changeText("brandschutz/fluchtwege.md", from!.id, "Eins.");
@@ -302,7 +313,9 @@ describe("the suggestion process (ADR 0085)", () => {
     const ids = await bundleIds();
     const [from] = await sectionsOf("brandschutz/fluchtwege.md");
     const others = await sectionsOf("brandschutz/entrauchung.md");
-    const llm = fakeLlm(() => ({ suggestions: [{ to: others[0]!.id, rel: "betrifft", note: "Beide regeln die Tiefgarage." }] }));
+    const llm = fakeLlm(() => ({
+      suggestions: [{ to: others[0]!.id, rel: "betrifft", note: "Beide regeln die Tiefgarage." }],
+    }));
     const index = fakeIndex([from!, ...others], ids);
     // A model server that is down answers the search with an error.
     let failures = 0;
@@ -490,8 +503,10 @@ describe("what the process suggests (ADR 0087)", () => {
     const list = await thomas.call("list_edge_suggestions");
     await thomas.close();
     expect(late.isError).toBe(true);
-    expect((late.structuredContent?.["error"] as { reason?: string }).reason).toBe("suggestion_withdrawn");
-    expect((list.structuredContent?.["items"] as { to: { section_id: string } }[]).map((i) => i.to.section_id)).toEqual([b!.id]);
+    expect((late.structuredContent?.error as { reason?: string }).reason).toBe("suggestion_withdrawn");
+    expect((list.structuredContent?.items as { to: { section_id: string } }[]).map((i) => i.to.section_id)).toEqual([
+      b!.id,
+    ]);
   });
 
   it("a ranking that cannot be read keeps the open ones and writes no new one", async () => {
@@ -516,7 +531,11 @@ describe("what the process suggests (ADR 0087)", () => {
 });
 
 describe("«accept all» and the switch when a bundle is made (ADR 0087)", () => {
-  async function twoSuggestions(): Promise<{ from: { file: string; id: string }; a: { id: string }; b: { id: string } }> {
+  async function twoSuggestions(): Promise<{
+    from: { file: string; id: string };
+    a: { id: string };
+    b: { id: string };
+  }> {
     await setPolicy();
     const files = ["brandschutz/fluchtwege.md", "brandschutz/entrauchung.md", "brandschutz/brandabschnitte.md"];
     const [from, a, b] = await firsts(...files);
@@ -554,8 +573,8 @@ describe("«accept all» and the switch when a bundle is made (ADR 0087)", () =>
     )!.edges!.filter((e) => e.type === "betrifft");
     expect(edges.map((e) => e.state)).toEqual(["confirmed", "confirmed"]);
     // The «verfeinert» suggestion stays: an edge with a role is decided alone.
-    expect((list.structuredContent?.["items"] as { rel: string }[]).map((i) => i.rel)).toEqual(["verfeinert"]);
-    expect(list.structuredContent?.["counts"]).toEqual({ betrifft: { accepted: 2, rejected: 0 } });
+    expect((list.structuredContent?.items as { rel: string }[]).map((i) => i.rel)).toEqual(["verfeinert"]);
+    expect(list.structuredContent?.counts).toEqual({ betrifft: { accepted: 2, rejected: 0 } });
   });
 
   it("all or nothing: one edge with a role refuses the whole call, names it, and writes nothing", async () => {
@@ -571,12 +590,12 @@ describe("«accept all» and the switch when a bundle is made (ADR 0087)", () =>
     const list = await thomas.call("list_edge_suggestions");
     await thomas.close();
     expect(r.isError).toBe(true);
-    expect((r.structuredContent?.["error"] as { reason?: string }).reason).toBe("suggestion_accept_failed");
-    expect(r.structuredContent?.["failed"]).toEqual([
+    expect((r.structuredContent?.error as { reason?: string }).reason).toBe("suggestion_accept_failed");
+    expect(r.structuredContent?.failed).toEqual([
       expect.objectContaining({ to_section_id: b.id, rel: "verfeinert", reason: "suggestion_accept_role" }),
     ]);
     expect(git("rev-parse", "HEAD").trim()).toBe(head);
-    expect(list.structuredContent?.["items"]).toHaveLength(3);
+    expect(list.structuredContent?.items).toHaveLength(3);
   });
 
   it("a bundle made with the switch off is excluded in the same commit, with a line in the audit log; without a policy nothing changes", async () => {
@@ -598,16 +617,21 @@ describe("«accept all» and the switch when a bundle is made (ADR 0087)", () =>
     const view = await petra.call("get_edge_suggestion_policy");
     await petra.close();
     expect(made.isError, JSON.stringify(made.structuredContent)).toBeFalsy();
-    const id = made.structuredContent?.["bundle_id"] as string;
+    const id = made.structuredContent?.bundle_id as string;
     expect(git("show", "--name-only", "--format=", "HEAD").split("\n")).toEqual(
       expect.arrayContaining(["vertraulich/.taflux.yaml", "schema/edge-suggestions.md"]),
     );
-    expect((view.structuredContent?.["policy"] as { excluded_bundles: unknown[] }).excluded_bundles).toContainEqual({
+    expect((view.structuredContent?.policy as { excluded_bundles: unknown[] }).excluded_bundles).toContainEqual({
       bundle_id: id,
       path: "vertraulich",
     });
-    expect((await auditLines()).filter((l) => l["kind"] === "suggestion_policy_list")).toEqual([
-      expect.objectContaining({ list: "excluded_bundles", bundle_id: id, change: "added", commit: made.structuredContent?.["commit"] }),
+    expect((await auditLines()).filter((l) => l.kind === "suggestion_policy_list")).toEqual([
+      expect.objectContaining({
+        list: "excluded_bundles",
+        bundle_id: id,
+        change: "added",
+        commit: made.structuredContent?.commit,
+      }),
     ]);
   });
 });
@@ -620,7 +644,9 @@ describe("the editor's list and the policy (ADR 0085)", () => {
     const ids = await bundleIds();
     const [from] = await sectionsOf("brandschutz/fluchtwege.md");
     const others = await sectionsOf("brandschutz/entrauchung.md");
-    const llm = fakeLlm(() => ({ suggestions: [{ to: others[0]!.id, rel: "betrifft", note: "Beide regeln die Tiefgarage." }] }));
+    const llm = fakeLlm(() => ({
+      suggestions: [{ to: others[0]!.id, rel: "betrifft", note: "Beide regeln die Tiefgarage." }],
+    }));
     const s = suggester(fakeIndex([from!, ...others], ids), llm);
     await s.round();
     await changeText("brandschutz/fluchtwege.md", from!.id, "Ergänzt.");
@@ -630,27 +656,27 @@ describe("the editor's list and the policy (ADR 0085)", () => {
     const p = await petra.call("list_edge_suggestions");
     await petra.close();
     expect(p.isError).toBeFalsy();
-    expect(p.structuredContent?.["items"]).toEqual([]);
+    expect(p.structuredContent?.items).toEqual([]);
 
     const thomas = await client(THOMAS);
     const t = await thomas.call("list_edge_suggestions");
-    expect(t.structuredContent?.["items"]).toHaveLength(1);
+    expect(t.structuredContent?.items).toHaveLength(1);
     const settle = { from_section_id: from!.id, to_section_id: others[0]!.id, rel: "betrifft" };
     expect((await thomas.call("settle_edge_suggestion", { ...settle, decision: "reject" })).isError).toBeFalsy();
     const again = await thomas.call("settle_edge_suggestion", { ...settle, decision: "reject" });
     expect(again.isError).toBe(true);
     const after = await thomas.call("list_edge_suggestions");
     await thomas.close();
-    expect(after.structuredContent?.["items"]).toEqual([]);
-    expect(after.structuredContent?.["counts"]).toEqual({ betrifft: { accepted: 0, rejected: 1 } });
+    expect(after.structuredContent?.items).toEqual([]);
+    expect(after.structuredContent?.counts).toEqual({ betrifft: { accepted: 0, rejected: 1 } });
     expect(existsSync(join(root, SUGGESTION_DIR))).toBe(true);
   });
 
   it("the policy: read by everyone, changed by an admin as a commit, a value out of range refused; each list change in the audit log", async () => {
     const thomas = await client(THOMAS);
     const view = await thomas.call("get_edge_suggestion_policy");
-    expect(view.structuredContent?.["configured"]).toBe(false);
-    const choices = view.structuredContent?.["bundles"] as { bundle_id: string; path: string }[];
+    expect(view.structuredContent?.configured).toBe(false);
+    const choices = view.structuredContent?.bundles as { bundle_id: string; path: string }[];
     expect(choices).toContainEqual({ bundle_id: PERSONAL_ID, path: "personal" });
     const policy = {
       list_days: 30,
@@ -680,12 +706,12 @@ describe("the editor's list and the policy (ADR 0085)", () => {
     expect(unknown.isError).toBe(true);
     const ok = await petra.call("set_edge_suggestion_policy", policy);
     expect(ok.isError).toBeFalsy();
-    const commit = ok.structuredContent?.["commit"] as string;
+    const commit = ok.structuredContent?.commit as string;
     expect(commit).toBeTruthy();
     const read = await petra.call("get_edge_suggestion_policy");
-    expect(read.structuredContent?.["configured"]).toBe(true);
+    expect(read.structuredContent?.configured).toBe(true);
     // The path comes from the bundle map; the file names it for reading.
-    expect((read.structuredContent?.["policy"] as { excluded_bundles: unknown }).excluded_bundles).toEqual([
+    expect((read.structuredContent?.policy as { excluded_bundles: unknown }).excluded_bundles).toEqual([
       { bundle_id: PERSONAL_ID, path: "personal" },
     ]);
     expect(git("log", "-1", "--format=%s").trim()).toContain("set_edge_suggestion_policy");
@@ -693,14 +719,26 @@ describe("the editor's list and the policy (ADR 0085)", () => {
     const again = await petra.call("set_edge_suggestion_policy", { ...policy, excluded_bundles: [] });
     await petra.close();
     const lines = await auditLines();
-    expect(lines.filter((l) => l["kind"] === "suggestion_policy_list")).toEqual([
-      expect.objectContaining({ list: "excluded_bundles", bundle_id: PERSONAL_ID, bundle: "personal", change: "added", commit }),
-      expect.objectContaining({ list: "within_bundle_only", bundle_id: "bnd_1c0003", bundle: "vorlagen", change: "added", commit }),
+    expect(lines.filter((l) => l.kind === "suggestion_policy_list")).toEqual([
+      expect.objectContaining({
+        list: "excluded_bundles",
+        bundle_id: PERSONAL_ID,
+        bundle: "personal",
+        change: "added",
+        commit,
+      }),
+      expect.objectContaining({
+        list: "within_bundle_only",
+        bundle_id: "bnd_1c0003",
+        bundle: "vorlagen",
+        change: "added",
+        commit,
+      }),
       expect.objectContaining({
         list: "excluded_bundles",
         bundle_id: PERSONAL_ID,
         change: "removed",
-        commit: again.structuredContent?.["commit"],
+        commit: again.structuredContent?.commit,
       }),
     ]);
   });
@@ -716,8 +754,8 @@ describe("the editor's list and the policy (ADR 0085)", () => {
     const view = await thomas.call("get_edge_suggestion_policy");
     const list = await thomas.call("list_edge_suggestions");
     await thomas.close();
-    expect(view.structuredContent?.["configured"]).toBe(false);
-    expect(String(view.structuredContent?.["error"])).toContain("scripts/kantenvorschlaege-policy-migrieren.mjs");
+    expect(view.structuredContent?.configured).toBe(false);
+    expect(String(view.structuredContent?.error)).toContain("scripts/kantenvorschlaege-policy-migrieren.mjs");
     expect(list.isError).toBe(true);
   });
 });
@@ -737,10 +775,18 @@ async function auditLines(): Promise<Record<string, unknown>[]> {
 
 describe("the language model (ADR 0085, variant A)", () => {
   it("only a model through the model bridge: external refuses the start, local needs address and model", () => {
-    expect(() => llmSettingsFromEnv({ TAFLUX_LLM: "external", TAFLUX_LLM_URL: "https://x", TAFLUX_LLM_MODEL: "m" })).toThrow(/not built/);
+    expect(() =>
+      llmSettingsFromEnv({ TAFLUX_LLM: "external", TAFLUX_LLM_URL: "https://x", TAFLUX_LLM_MODEL: "m" }),
+    ).toThrow(/not built/);
     expect(() => llmSettingsFromEnv({ TAFLUX_LLM: "local", TAFLUX_LLM_MODEL: "m" })).toThrow(/TAFLUX_LLM_URL/);
     expect(() => llmSettingsFromEnv({})).toThrow(/"local"/);
-    expect(llmSettingsFromEnv({ TAFLUX_LLM: "local", TAFLUX_LLM_URL: "http://models:8083/v1/chat/completions", TAFLUX_LLM_MODEL: "m" })).toEqual({
+    expect(
+      llmSettingsFromEnv({
+        TAFLUX_LLM: "local",
+        TAFLUX_LLM_URL: "http://models:8083/v1/chat/completions",
+        TAFLUX_LLM_MODEL: "m",
+      }),
+    ).toEqual({
       url: "http://models:8083/v1/chat/completions",
       model: "m",
     });
@@ -764,8 +810,8 @@ describe("the language model (ADR 0085, variant A)", () => {
         model: "m",
       });
       expect(await llm.complete("sys", "user", { type: "object" })).toEqual({ suggestions: [] });
-      expect(body["model"]).toBe("m");
-      expect((body["response_format"] as { type: string }).type).toBe("json_schema");
+      expect(body.model).toBe("m");
+      expect((body.response_format as { type: string }).type).toBe("json_schema");
     } finally {
       await new Promise<void>((r) => server.close(() => r()));
     }

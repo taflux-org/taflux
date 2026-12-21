@@ -1,15 +1,10 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { buildServer } from "../src/server.js";
-import {
-  toolsFor,
-  PROFILES,
-  type EndpointShape,
-} from "../src/tool-registry.js";
-import { makeBundle, type Bundle, actorAsPerson, STARTER } from "./helpers.js";
-import { sectionOf } from "./helpers.js";
+import { type EndpointShape, PROFILES, toolsFor } from "../src/tool-registry.js";
+import { actorAsPerson, type Bundle, makeBundle, STARTER, sectionOf } from "./helpers.js";
 
 /**
  * E5-a §3.2: a blind write lands in quarantine, and the write-only endpoint is
@@ -143,10 +138,9 @@ describe("create_section quarantines only under the blind-write profile", () => 
           classification: "internal",
         },
       });
-      const sc = (res as { structuredContent?: Record<string, unknown> })
-        .structuredContent!;
-      file = sc["file"] as string;
-      sectionId = sc["section_id"] as string;
+      const sc = (res as { structuredContent?: Record<string, unknown> }).structuredContent!;
+      file = sc.file as string;
+      sectionId = sc.section_id as string;
     } finally {
       await close();
     }
@@ -174,10 +168,9 @@ describe("create_section quarantines only under the blind-write profile", () => 
           classification: "internal",
         },
       });
-      const sc = (res as { structuredContent?: Record<string, unknown> })
-        .structuredContent!;
-      file = sc["file"] as string;
-      sectionId = sc["section_id"] as string;
+      const sc = (res as { structuredContent?: Record<string, unknown> }).structuredContent!;
+      file = sc.file as string;
+      sectionId = sc.section_id as string;
     } finally {
       await close();
     }
@@ -205,13 +198,10 @@ describe("create_section quarantines only under the blind-write profile", () => 
           classification: "internal",
         },
       });
-      sc = (res as { structuredContent?: Record<string, unknown> })
-        .structuredContent!;
+      sc = (res as { structuredContent?: Record<string, unknown> }).structuredContent!;
       // The receipt reaches the client in both the text and the structured
       // content; the text is what an agent actually reads.
-      const textOut = (
-        (res as { content?: { type: string; text?: string }[] }).content ?? []
-      )
+      const textOut = ((res as { content?: { type: string; text?: string }[] }).content ?? [])
         .map((c) => c.text ?? "")
         .join(" ");
       expect(textOut).toMatch(/editor\/quarantine\//);
@@ -219,8 +209,7 @@ describe("create_section quarantines only under the blind-write profile", () => 
       await close();
     }
 
-    const receipt = sc["quarantine"] as
-      { token: string; editor_url: string; client_id: string } | undefined;
+    const receipt = sc.quarantine as { token: string; editor_url: string; client_id: string } | undefined;
     expect(receipt).toBeDefined();
     expect(receipt!.token).toMatch(/^qtok-/);
     expect(receipt!.editor_url).toContain(receipt!.token);
@@ -228,7 +217,7 @@ describe("create_section quarantines only under the blind-write profile", () => 
 
     // The token binds to exactly this section: it is stored on the section's
     // sidecar entry, which is how the editor resolves it back to one section.
-    const st = await stateOf(sc["file"] as string, sc["section_id"] as string);
+    const st = await stateOf(sc.file as string, sc.section_id as string);
     expect(st?.quarantine?.token).toBe(receipt!.token);
   });
 });

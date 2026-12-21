@@ -1,17 +1,9 @@
 packages:
   - "packages/*"
 
-# pnpm 10 reads `overrides` from HERE; pnpm 9 reads `pnpm.overrides` from
-# package.json and ignores this key. Both copies are kept deliberately so the
-# workspace installs identically under either version — dropping the old one
-# would break anyone still on 9, dropping the new one leaves 10 users silently
-# without the pinned transitive versions.
+# pnpm reads `overrides` from here only; the `pnpm` field of package.json
+# is not read (pnpm 11 and newer).
 overrides:
-  "remark-frontmatter>mdast-util-frontmatter": "^2.0.1"
-  "remark-frontmatter>micromark-extension-frontmatter": "^2.0.0"
-  "remark-frontmatter>@types/mdast": "^4.0.4"
-  "remark-frontmatter>unified": "^11.0.5"
-  "mdast-util-frontmatter>@types/mdast": "^4.0.4"
   # better-auth lists vue only as an optional peer. Without this entry pnpm
   # installs vue 3.5.41 for it and never moves it within that range; its
   # @vue/server-renderer has a known XSS hole (GHSA-g2v6-rqmx-r4w6) that
@@ -20,6 +12,9 @@ overrides:
   # entry is redundant once better-auth itself requires vue >= 3.5.42.
   "better-auth>vue": "^3.5.47"
 
-# Packages whose install script may run.
-onlyBuiltDependencies:
-  - esbuild
+# Packages whose install script may run (true) or not (false). An install
+# script not named here stops `pnpm install` (strictDepBuilds), so a new
+# dependency with one is decided here, not run unnoticed. Today only
+# esbuild has one: it fetches its binary for the platform.
+allowBuilds:
+  esbuild: true

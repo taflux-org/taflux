@@ -4,15 +4,15 @@ import {
   acceptSuggestionsOp,
   getPolicyOp,
   listSuggestionsOp,
-  setPolicyOp,
-  settleSuggestionOp,
   type PolicyListChange,
   type SuggestionDeps,
+  setPolicyOp,
+  settleSuggestionOp,
 } from "../operations/edge-suggestions.js";
 import { AcceptRefused } from "../operations/relations.js";
 import { askerOf, type ToolContext } from "./context.js";
 import { noteRelatedMissing } from "./relations.js";
-import { ok, fail, safeIndex, type RegisterTool } from "./result.js";
+import { fail, ok, type RegisterTool, safeIndex } from "./result.js";
 
 /**
  * One audit line per bundle added to or removed from a list of the
@@ -148,7 +148,8 @@ export function registerEdgeSuggestionTools(reg: RegisterTool, ctx: ToolContext)
         noteRelatedMissing(ctx, err);
         const r = fail(err);
         if (err instanceof AcceptRefused) {
-          r.structuredContent["failed"] = err.failed.map((f) => ({
+          r.structuredContent.failed = err.failed.map((f) => ({
+            // biome-ignore lint/style/noNonNullAssertion: f.index is the position of the failed suggestion in args.suggestions.
             ...args.suggestions[f.index]!,
             reason: f.reason,
             ...(f.params ? { params: f.params } : {}),

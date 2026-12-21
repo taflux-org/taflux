@@ -1,39 +1,35 @@
 import {
-  listSections,
-  noteStateOf,
-  refOfEdge,
-  formatTo,
-  linkHref,
-  rewriteLinks,
-  replaceSectionBody,
-  upsertSectionState,
-  deriveSection,
-  TafluxError,
-  normalizeBundlePath,
-  BundleMap,
-  INBOX_BUNDLE,
-  WriteRuleError,
-  type FileSystemPort,
-  type GitPort,
-  type GitAuthor,
-  type NoteState,
   type Actor,
+  type BundleMap,
+  deriveSection,
+  type FileSystemPort,
+  formatTo,
+  type GitAuthor,
+  type GitPort,
+  INBOX_BUNDLE,
   type IndexPort,
+  linkHref,
+  listSections,
+  NoteChangedError,
+  type NoteState,
+  normalizeBundlePath,
+  noteFingerprint,
+  noteStateOf,
   type Person,
   personEntry,
-  noteFingerprint,
-  NoteChangedError,
+  refOfEdge,
+  replaceSectionBody,
+  rewriteLinks,
+  TafluxError,
+  upsertSectionState,
+  WriteRuleError,
 } from "@taflux/knowledge-store";
-import { filesToRead } from "../directory.js";
 import { everyReaderCanFollow, loadBundleMap } from "../bundle-registry.js";
-import { isKnowledgeFile, parseForWrite, readView } from "./notes.js";
+import { filesToRead } from "../directory.js";
 import { actingRights, splitByReadable } from "./acting-rights.js";
 import { assertNewFileName, assertNewFolderNames } from "./names.js";
-import {
-  composeExtraNote,
-  loadVocabulary,
-  regenerateDerivedFiles,
-} from "./write-path.js";
+import { isKnowledgeFile, parseForWrite, readView } from "./notes.js";
+import { composeExtraNote, loadVocabulary, regenerateDerivedFiles } from "./write-path.js";
 
 /**
  * The inboxes: where new and imported notes wait until a human files them.
@@ -52,11 +48,7 @@ import {
 
 /** The general inbox: the bundle named `inbox`, or its fallback folder. */
 export function inboxRoot(bundles?: BundleMap): string {
-  const named = bundles
-    ?.all()
-    .find(
-      (b) => b.path === INBOX_BUNDLE || b.path.endsWith(`/${INBOX_BUNDLE}`),
-    );
+  const named = bundles?.all().find((b) => b.path === INBOX_BUNDLE || b.path.endsWith(`/${INBOX_BUNDLE}`));
   if (named) return named.path;
   // No inbox bundle: a plain folder in the first bundle, sharing that
   // bundle's readers (the old fallback, unchanged).
@@ -115,16 +107,9 @@ export async function resolvePlacement(
     // The target is not honoured for an existing file, but a contradicting
     // one is reported so the caller learns about the different reader circle.
     const here = bundles?.bundlePathOf(requestedFile);
-    const wanted =
-      targetBundle === undefined
-        ? undefined
-        : normalizeBundlePath(targetBundle);
+    const wanted = targetBundle === undefined ? undefined : normalizeBundlePath(targetBundle);
     const contradicts =
-      wanted !== undefined &&
-      wanted !== INBOX_BUNDLE &&
-      here !== undefined &&
-      here !== null &&
-      wanted !== here;
+      wanted !== undefined && wanted !== INBOX_BUNDLE && here !== undefined && here !== null && wanted !== here;
     return {
       file: requestedFile,
       routed: false,
@@ -137,8 +122,7 @@ export async function resolvePlacement(
   assertNewFileName(requestedFile);
 
   const general = inboxRoot(bundles);
-  const target =
-    targetBundle === undefined ? "" : normalizeBundlePath(targetBundle);
+  const target = targetBundle === undefined ? "" : normalizeBundlePath(targetBundle);
   const untargeted =
     targetBundle === undefined ||
     targetBundle.trim() === "" ||
@@ -181,17 +165,12 @@ export async function resolvePlacement(
     );
   }
   const base = requestedFile.replace(/^.*\//, "");
-  if (
-    opts.person &&
-    holder.readers.length === 1 &&
-    holder.readers[0] === personEntry(opts.person)
-  ) {
+  if (opts.person && holder.readers.length === 1 && holder.readers[0] === personEntry(opts.person)) {
     // Still `routed`: a name already taken there is refused with a free one,
     // never written into the note that has it.
     return { file: `${target}/${base}`, routed: true, in_place: true };
   }
-  const folder =
-    holder.path === "" ? INBOX_BUNDLE : `${holder.path}/${INBOX_BUNDLE}`;
+  const folder = holder.path === "" ? INBOX_BUNDLE : `${holder.path}/${INBOX_BUNDLE}`;
   const file = `${folder}/${base}`;
   // A bundle nested at <bundle>/inbox would take the note into another
   // reader circle (at the root: the general inbox itself).
@@ -236,7 +215,7 @@ export async function fileNoteOp(
   fs: FileSystemPort,
   git: GitPort,
   author: GitAuthor,
-  index: IndexPort | undefined,
+  _index: IndexPort | undefined,
   actor: Actor,
   args: {
     from: string;
@@ -261,24 +240,17 @@ export async function fileNoteOp(
   }
   // «Changed in the meantime» (ADR 0019): the person chose the target
   // from the content she saw. If it changed since, nothing moves.
-  if (
-    args.base_fingerprint !== undefined &&
-    noteFingerprint(md) !== args.base_fingerprint
-  ) {
+  if (args.base_fingerprint !== undefined && noteFingerprint(md) !== args.base_fingerprint) {
     throw new NoteChangedError(args.from);
   }
   const bundles = await loadBundleMap(fs);
   const toNs = normalizeBundlePath(args.to);
   const probe = toNs === "" ? "x.md" : `${toNs}/x.md`;
-  if (
-    bundles.size > 0 &&
-    !bundles.byPath(toNs) &&
-    bundles.bundlePathOf(probe) === null
-  ) {
-    throw new WriteRuleError(
-      `"${toNs}" is not inside any bundle — create one first`,
-      { reason: "file_outside_bundles", params: { folder: String(toNs) } },
-    );
+  if (bundles.size > 0 && !bundles.byPath(toNs) && bundles.bundlePathOf(probe) === null) {
+    throw new WriteRuleError(`"${toNs}" is not inside any bundle — create one first`, {
+      reason: "file_outside_bundles",
+      params: { folder: String(toNs) },
+    });
   }
   // A folder that does not exist yet comes into being here: its name must
   // follow the rule for new names (ADR 0063). The note keeps its own name.
@@ -289,10 +261,10 @@ export async function fileNoteOp(
   const basename = args.from.replace(/^.*\//, "");
   const destination = toNs === "" ? basename : `${toNs}/${basename}`;
   if ((await fs.readFile(destination)) !== null) {
-    throw new WriteRuleError(
-      `"${destination}" already exists; filing never overwrites a note`,
-      { reason: "file_target_exists", params: { file: String(destination) } },
-    );
+    throw new WriteRuleError(`"${destination}" already exists; filing never overwrites a note`, {
+      reason: "file_target_exists",
+      params: { file: String(destination) },
+    });
   }
 
   // References are taken along: every edge and link to the note in another
@@ -302,15 +274,7 @@ export async function fileNoteOp(
   // (`everyReaderCanFollow`).
   const vocabForRefs = await loadVocabulary(fs);
   const rights = await actingRights(fs, actor);
-  const retarget = await retargetIncoming(
-    fs,
-    bundles,
-    vocabForRefs,
-    args.from,
-    destination,
-    actor,
-    rights.mayChange,
-  );
+  const retarget = await retargetIncoming(fs, bundles, vocabForRefs, args.from, destination, actor, rights.mayChange);
   if (retarget.blocked.length > 0) {
     throw referencedError(args.from, String(toNs), retarget.blocked, rights.mayRead);
   }
@@ -348,14 +312,10 @@ export async function fileNoteOp(
       const next = rewriteLinks(body, args.from, here?.path, (ref, raw) => {
         if (!raw.startsWith("/") || !exists.has(ref.file)) return undefined;
         const far = bundles.bundleOf(ref.file);
-        return linkHref(
-          { file: ref.file, sectionId: ref.sectionId },
-          destination,
-          {
-            from: there ? { path: there.path, bundle_id: there.bundle_id } : null,
-            to: far ? { path: far.path, bundle_id: far.bundle_id } : null,
-          },
-        );
+        return linkHref({ file: ref.file, sectionId: ref.sectionId }, destination, {
+          from: there ? { path: there.path, bundle_id: there.bundle_id } : null,
+          to: far ? { path: far.path, bundle_id: far.bundle_id } : null,
+        });
       });
       if (next !== body) parsed = replaceSectionBody(parsed, sec.id, next);
     }
@@ -364,22 +324,12 @@ export async function fileNoteOp(
   const filed: NoteState = { ...previous };
   delete filed.proposed_location;
   const vocab = await loadVocabulary(fs);
-  const moved = await composeExtraNote(
-    fs,
-    vocab,
-    destination,
-    parsed,
-    filed,
-    previous,
-    bundles,
-    { actor },
-  );
+  const moved = await composeExtraNote(fs, vocab, destination, parsed, filed, previous, bundles, { actor });
 
   if (!fs.deleteFile) {
-    throw new WriteRuleError(
-      `this filesystem cannot delete, so a note cannot be moved out of the inbox`,
-      { reason: "inbox_cannot_delete" },
-    );
+    throw new WriteRuleError(`this filesystem cannot delete, so a note cannot be moved out of the inbox`, {
+      reason: "inbox_cannot_delete",
+    });
   }
   await fs.writeFile(destination, moved.text);
   await fs.deleteFile(args.from);
@@ -387,28 +337,15 @@ export async function fileNoteOp(
   const referrers = retarget.writes.map((r) => r.path);
 
   const after = await loadBundleMap(fs);
-  const generated = await regenerateDerivedFiles(
-    fs,
-    after,
-    [destination, args.from, ...referrers],
-    undefined,
-    git,
-  );
+  const generated = await regenerateDerivedFiles(fs, after, [destination, args.from, ...referrers], undefined, git);
   for (const g of generated) await fs.writeFile(g.path, g.text);
 
-  const paths = [
-    args.from,
-    destination,
-    ...referrers,
-    ...generated.map((g) => g.path),
-  ];
+  const paths = [args.from, destination, ...referrers, ...generated.map((g) => g.path)];
   const commit = await git.commit(
     paths,
-    `taflux: file_note ${args.from} -> ${destination}` +
-      (narrows ? " (narrows the reader circle)" : ""),
+    `taflux: file_note ${args.from} -> ${destination}${narrows ? " (narrows the reader circle)" : ""}`,
     author,
   );
-
 
   return {
     from: args.from,
@@ -441,8 +378,7 @@ export function referencedError(
       ? `${named.length} place(s) (${shown})`
       : named.length === 0
         ? `${hidden} place(s) in bundles you may not read`
-        : `${named.length} place(s) (${shown}) and ${hidden} more in bundles ` +
-          `you may not read`;
+        : `${named.length} place(s) (${shown}) and ${hidden} more in bundles you may not read`;
   const message =
     `"${file}" is referenced from ${what} that this move cannot rewrite: ` +
     `their readers could not all follow "${folder}", or you may not change ` +
@@ -523,8 +459,7 @@ export async function retargetIncoming(
   const own = bundles.bundleOf(from)?.bundle_id;
   const target = bundles.bundleOf(destination);
   const hits = (ref: { file: string; bundleId?: string; sectionId: string }) =>
-    ids.has(ref.sectionId) &&
-    (ref.file === from || (!ref.file && ref.bundleId === own));
+    ids.has(ref.sectionId) && (ref.file === from || (!ref.file && ref.bundleId === own));
 
   // Since Schritt 7: only the notes that point at one of these sections.
   for (const listed of await filesToRead(fs, (st) => st.pathsLinkingTo([...ids]))) {
@@ -542,8 +477,7 @@ export async function retargetIncoming(
     // A rewritten edge or link may only name the new place where every
     // reader of this file can follow (`everyReaderCanFollow`). Edges and
     // links alike: the gate does not read links (ADR 0017).
-    const mayPoint =
-      mayChange(rel) && everyReaderCanFollow(bundles, here?.path, target?.path);
+    const mayPoint = mayChange(rel) && everyReaderCanFollow(bundles, here?.path, target?.path);
     let linkBlocked = false;
 
     for (const s of previous.sections) {
@@ -582,16 +516,10 @@ export async function retargetIncoming(
       let blockedHere = false;
       const next = rewriteLinks(body, rel, root, (ref, raw) => {
         if (!hits(ref)) return undefined;
-        const href = linkHref(
-          { file: destination, sectionId: mapId(ref.sectionId) },
-          rel,
-          {
-            from: here ? { path: here.path, bundle_id: here.bundle_id } : null,
-            to: target
-              ? { path: target.path, bundle_id: target.bundle_id }
-              : null,
-          },
-        );
+        const href = linkHref({ file: destination, sectionId: mapId(ref.sectionId) }, rel, {
+          from: here ? { path: here.path, bundle_id: here.bundle_id } : null,
+          to: target ? { path: target.path, bundle_id: target.bundle_id } : null,
+        });
         if (href === raw) return undefined;
         if (!mayPoint) {
           blockedHere = true;
@@ -626,16 +554,7 @@ export async function retargetIncoming(
     }
     if (changed === 0) continue;
     try {
-      const write = await composeExtraNote(
-        fs,
-        vocab,
-        rel,
-        doc,
-        note,
-        previous,
-        bundles,
-        { actor },
-      );
+      const write = await composeExtraNote(fs, vocab, rel, doc, note, previous, bundles, { actor });
       out.writes.push(write);
       out.count += changed;
     } catch (e) {

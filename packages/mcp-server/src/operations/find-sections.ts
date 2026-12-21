@@ -1,31 +1,21 @@
 import {
-  TafluxError,
   exceptionStatusIndexed,
-  readableBundlesFor,
-  isPersonEntry,
   type FileSystemPort,
+  isPersonEntry,
+  type MeaningArms,
   type Person,
   type Principal,
+  readableBundlesFor,
+  TafluxError,
   type Vocabulary,
-  type MeaningArms,
 } from "@taflux/knowledge-store";
-import {
-  foldWord,
-  type CatalogFind,
-  type CatalogFindRow,
-  type PostgresCatalog,
-} from "@taflux/retrieval";
+import { type CatalogFind, type CatalogFindRow, foldWord, type PostgresCatalog } from "@taflux/retrieval";
 
 import { loadBundleMap } from "../bundle-registry.js";
-import { contradictionKindOf, exceptionKind } from "./precedence.js";
-import { isInboxFile } from "./inbox.js";
 import type { Directory } from "../directory.js";
-import {
-  listReviewQueueOp,
-  reviewItemOf,
-  type ReviewFacts,
-  type ReviewItem,
-} from "./review-queue.js";
+import { isInboxFile } from "./inbox.js";
+import { contradictionKindOf, exceptionKind } from "./precedence.js";
+import { listReviewQueueOp, type ReviewFacts, type ReviewItem, reviewItemOf } from "./review-queue.js";
 
 /**
  * `find_sections`: the editor's lists, read from the directory one page at a time.
@@ -125,14 +115,7 @@ export interface FoundRow {
 }
 
 /** The review categories, in the editor's order (review.ts). */
-export const CATEGORIES = [
-  "contradiction",
-  "asked",
-  "never",
-  "outdated",
-  "stale",
-  "withdrawn",
-] as const;
+export const CATEGORIES = ["contradiction", "asked", "never", "outdated", "stale", "withdrawn"] as const;
 export type Category = (typeof CATEGORIES)[number];
 
 /** Copy of `categoryOf` (editor review.ts); a test holds both equal. */
@@ -212,8 +195,7 @@ export function roleTypes(vocab: Vocabulary | undefined): {
   supersedes: string[];
 } {
   const relations = [...(vocab?.relations ?? new Map()).entries()];
-  const byRole = (role: string): string[] =>
-    relations.filter(([, e]) => e?.role === role).map(([t]) => t);
+  const byRole = (role: string): string[] => relations.filter(([, e]) => e?.role === role).map(([t]) => t);
   const contradiction = (() => {
     const claims = byRole("contradiction");
     if (claims.length === 1) return claims;
@@ -417,16 +399,14 @@ export function reviewable(
   const areas = new Set(
     bundleMap
       .all()
+      // biome-ignore lint/style/noNonNullAssertion: the length is checked to be 1 just before.
       .filter((b) => b.readers.length === 1 && isPersonEntry(b.readers[0]!))
       .map((b) => b.bundle_id),
   );
   return readable.filter((id) => !areas.has(id));
 }
 
-export async function findSectionsOp(
-  deps: FindDeps,
-  args: FindArgs,
-): Promise<FindResult> {
+export async function findSectionsOp(deps: FindDeps, args: FindArgs): Promise<FindResult> {
   const lists = await deps.directory?.lists?.();
   if (!lists) {
     throw new TafluxError(
@@ -437,7 +417,7 @@ export async function findSectionsOp(
     );
   }
   let behind = false;
-  const waitFor = args.commit ?? (args.fresh ? lists.head ?? undefined : undefined);
+  const waitFor = args.commit ?? (args.fresh ? (lists.head ?? undefined) : undefined);
   if (waitFor) {
     behind = !(await lists.waitFor(waitFor, OWN_COMMIT_WAIT_MS));
   }
@@ -459,8 +439,7 @@ export async function findSectionsOp(
   let rows: FoundRow[];
   let total: number;
   let rankedByMeaningFlag = false;
-  let meaningUnavailable =
-    args.ranking === "meaning" && words.length > 0 && !deps.meaning && !deps.meaningArms;
+  let meaningUnavailable = args.ranking === "meaning" && words.length > 0 && !deps.meaning && !deps.meaningArms;
   let meaningRows: string[] | undefined;
   let compact: number | undefined;
   let meaningIncomplete = false;
@@ -489,12 +468,8 @@ export async function findSectionsOp(
       const filtersOf = (w: string[]): CatalogFind => ({
         readable,
         words: w,
-        ...(args.targetWords
-          ? { targetWords: args.targetWords.map((w) => foldWord(w)) }
-          : {}),
-        ...(args.except
-          ? { except: { path: args.except.file, section_id: args.except.section_id } }
-          : {}),
+        ...(args.targetWords ? { targetWords: args.targetWords.map((w) => foldWord(w)) } : {}),
+        ...(args.except ? { except: { path: args.except.file, section_id: args.except.section_id } } : {}),
         ...(f.kind ? { types: f.kind } : {}),
         ...(f.classification ? { classification: f.classification } : {}),
         ...(() => {
@@ -508,9 +483,7 @@ export async function findSectionsOp(
           return v ? { trust: v } : {};
         })(),
         ...(f.folder ? { folders: f.folder } : {}),
-        ...(f.confirmed?.[0] !== undefined
-          ? { confirmedBefore: instantOf(f.confirmed[0]) }
-          : {}),
+        ...(f.confirmed?.[0] !== undefined ? { confirmedBefore: instantOf(f.confirmed[0]) } : {}),
         ...(view === "quarantine" ? { quarantined: true } : {}),
         ...(reason ? { contradictedOnly: true } : {}),
         roles,
@@ -524,16 +497,22 @@ export async function findSectionsOp(
       let res: { rows: CatalogFindRow[]; total: number };
       if (byMeaning && deps.meaningArms) {
         try {
-          const mixed = await mixedByMeaning(lists.store, deps.meaningArms, deps.meaningLayout ?? DEFAULT_MEANING_LAYOUT, {
-            words: args.words!.join(" "),
-            filtersOf,
-            narrowed: Object.keys(f).length > 0 || args.except !== undefined,
-            anyValidity: implied.validity === undefined,
-            strict: implied.trust === "confirmed",
-            offset,
-            limit,
-            thorough: args.thorough === true,
-          });
+          const mixed = await mixedByMeaning(
+            lists.store,
+            deps.meaningArms,
+            deps.meaningLayout ?? DEFAULT_MEANING_LAYOUT,
+            {
+              // biome-ignore lint/style/noNonNullAssertion: byMeaning needs words.length > 0, and words comes from args.words.
+              words: args.words!.join(" "),
+              filtersOf,
+              narrowed: Object.keys(f).length > 0 || args.except !== undefined,
+              anyValidity: implied.validity === undefined,
+              strict: implied.trust === "confirmed",
+              offset,
+              limit,
+              thorough: args.thorough === true,
+            },
+          );
           res = mixed;
           meaningRows = mixed.meaningRows;
           compact = mixed.compact;
@@ -545,7 +524,9 @@ export async function findSectionsOp(
         }
       } else if (byMeaning) {
         try {
+          // biome-ignore lint/style/noNonNullAssertion: byMeaning needs deps.meaning or deps.meaningArms, and this is the branch without deps.meaningArms.
           const ranked = await rankedByMeaning(lists.store, deps.meaning!, {
+            // biome-ignore lint/style/noNonNullAssertion: byMeaning needs words.length > 0, and words comes from args.words.
             words: args.words!.join(" "),
             filtersOf,
             narrowed: Object.keys(f).length > 0 || args.except !== undefined,
@@ -565,9 +546,7 @@ export async function findSectionsOp(
       } else {
         res = await lists.store.findSections({ ...filtersOf(words), limit, offset });
       }
-      rows = res.rows.map(toRow).map((r) =>
-        r.contradicted ? { ...r, category: "contradiction" as const } : r,
-      );
+      rows = res.rows.map(toRow).map((r) => (r.contradicted ? { ...r, category: "contradiction" as const } : r));
       if (view === "quarantine" && f.arrived?.[0]) {
         // The quarantine list filtered by arrival in the browser; the
         // directory's rows carry the time, so the filter stays here.
@@ -710,10 +689,7 @@ async function rankedByMeaning(
   });
   const order: { file: string; section_id: string }[] = [];
   const seen = new Set<string>();
-  for (const k of [
-    ...ranked,
-    ...literal.rows.map((r) => ({ file: r.path, section_id: r.section_id })),
-  ]) {
+  for (const k of [...ranked, ...literal.rows.map((r) => ({ file: r.path, section_id: r.section_id }))]) {
     const key = `${k.file}#${k.section_id}`;
     if (seen.has(key)) continue;
     seen.add(key);
@@ -760,21 +736,16 @@ async function reviewPage(
   );
   const bundleMap = await loadBundleMap(deps.fs);
   const mayRead = new Set(readable);
-  const asked = args.sections
-    ? new Set(args.sections.map((x) => `${x.file}#${x.section_id}`))
-    : undefined;
+  const asked = args.sections ? new Set(args.sections.map((x) => `${x.file}#${x.section_id}`)) : undefined;
   const items = queue.items.filter(
     (i) =>
-      mayRead.has(bundleMap.bundleOf(i.file)?.bundle_id ?? "") &&
-      (!asked || asked.has(`${i.file}#${i.section_id}`)),
+      mayRead.has(bundleMap.bundleOf(i.file)?.bundle_id ?? "") && (!asked || asked.has(`${i.file}#${i.section_id}`)),
   );
   // Rows the list did not bring (a file changed since the directory's
   // marker, or no usable directory), and with words every text: fetched.
   // Without words the texts are left out: the list may hold thousands of
   // rows, one page is shown (its texts fetched below).
-  const missing = items.filter(
-    (i) => page.words.length > 0 || !fromList.has(`${i.file}#${i.section_id}`),
-  );
+  const missing = items.filter((i) => page.words.length > 0 || !fromList.has(`${i.file}#${i.section_id}`));
   const joined = missing.length
     ? await store.findSections({
         readable,
@@ -824,8 +795,7 @@ async function reviewPage(
   // A document's urgency comes from all its rows on the list, before any
   // filter, as in reviewRows: a document with an open contradiction stays
   // first even when the filter shows only its other sections.
-  const rank = (c: Category | undefined): number =>
-    c === undefined ? 99 : CATEGORIES.indexOf(c);
+  const rank = (c: Category | undefined): number => (c === undefined ? 99 : CATEGORIES.indexOf(c));
   const urgency = new Map<string, number>();
   for (const r of rows) {
     urgency.set(r.file, Math.min(urgency.get(r.file) ?? 99, rank(r.category)));
@@ -847,9 +817,7 @@ async function reviewPage(
   }
   if (f.folder) {
     const vals = f.folder;
-    out = out.filter((r) =>
-      vals.some((v) => r.folder === v || r.folder.startsWith(`${v}/`)),
-    );
+    out = out.filter((r) => vals.some((v) => r.folder === v || r.folder.startsWith(`${v}/`)));
   }
   if (f.reason) {
     const wanted = f.reason;
@@ -988,14 +956,13 @@ async function precedenceOf(
   type Kind = (typeof kinds)[number];
   const ids = new Set(current.map((r) => r.id));
   const byId = new Map<string, Map<Kind, FoundPrecedence["lines"][number]>>();
-  const add = (
-    id: string,
-    kind: Kind,
-    other: FoundPrecedence["lines"][number]["others"][number],
-  ): void => {
+  const add = (id: string, kind: Kind, other: FoundPrecedence["lines"][number]["others"][number]): void => {
     if (!ids.has(id)) return;
     let m = byId.get(id);
-    if (!m) byId.set(id, (m = new Map()));
+    if (!m) {
+      m = new Map();
+      byId.set(id, m);
+    }
     const line = m.get(kind);
     if (line) line.others.push(other);
     else m.set(kind, { kind, others: [other] });
@@ -1005,15 +972,19 @@ async function precedenceOf(
     const there = { file: e.dst_path, id: e.dst_id, title: e.dst_title, proposed };
     const here = { file: e.src_path, id: e.src_id, title: e.src_title, proposed };
     if (exception.has(e.rel)) {
-      const status = e.approval
-        ? exceptionStatusIndexed(e.approval, { s: e.src_fp, t: e.dst_fp })
-        : undefined;
+      const status = e.approval ? exceptionStatusIndexed(e.approval, { s: e.src_fp, t: e.dst_fp }) : undefined;
       const out = exceptionKind("out", status);
       if (out) add(e.src_id, out as Kind, there);
       if (exceptionKind("in", status)) add(e.dst_id, "has_exception", here);
     } else if (contra.has(e.rel)) {
-      const src = { bundleId: e.src_bundle || undefined, scope: e.src_scope === "local" ? "local" as const : "shared" as const };
-      const dst = { bundleId: e.dst_bundle || undefined, scope: e.dst_scope === "local" ? "local" as const : "shared" as const };
+      const src = {
+        bundleId: e.src_bundle || undefined,
+        scope: e.src_scope === "local" ? ("local" as const) : ("shared" as const),
+      };
+      const dst = {
+        bundleId: e.dst_bundle || undefined,
+        scope: e.dst_scope === "local" ? ("local" as const) : ("shared" as const),
+      };
       // Each end for itself (ADR 0049): a shared rule contradicted by a
       // local rule of another bundle is `contradicted_locally`, the local
       // one `contradicts`.
@@ -1146,11 +1117,7 @@ async function reviewCountsOf(
       inbox: candidates.filter((p) => isInboxFile(p, bundleMap)).length,
     };
   }
-  const queue = await listReviewQueueOp(
-    deps.fs,
-    { ...(since ? { since } : {}), readable: all },
-    deps.directory,
-  );
+  const queue = await listReviewQueueOp(deps.fs, { ...(since ? { since } : {}), readable: all }, deps.directory);
   const mayRead = new Set(readable);
   const ok = (f: string) => mayRead.has(bundleMap.bundleOf(f)?.bundle_id ?? "");
   const mayReview = new Set(toReview);

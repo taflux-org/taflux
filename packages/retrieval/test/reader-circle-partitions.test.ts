@@ -1,16 +1,9 @@
-import { describe, it, expect } from "vitest";
+import { BundleMap, type IndexEntry, type Person, RoleRegistry, readableBundlesFor } from "@taflux/knowledge-store";
 import type pg from "pg";
-
-import {
-  BundleMap,
-  RoleRegistry,
-  readableBundlesFor,
-  type IndexEntry,
-  type Person,
-} from "@taflux/knowledge-store";
+import { describe, expect, it } from "vitest";
 
 import { HashingEmbedder } from "../src/index.js";
-import { readersKeyOf, type NoteRows, type PostgresVecIndex } from "../src/postgres-index.js";
+import { type NoteRows, type PostgresVecIndex, readersKeyOf } from "../src/postgres-index.js";
 import { pgIndex } from "./pg-index.js";
 
 /**
@@ -119,11 +112,7 @@ describe("partitions by reader circle (ADR 0071)", () => {
     const index = await written(BEFORE);
     // a and b share the circle [planung], c has its own.
     expect(await partitions(index)).toBe(2);
-    expect(await circles(index)).toEqual([
-      'bnd_a ["planung"]',
-      'bnd_b ["planung"]',
-      'bnd_c ["statik"]',
-    ]);
+    expect(await circles(index)).toEqual(['bnd_a ["planung"]', 'bnd_b ["planung"]', 'bnd_c ["statik"]']);
     expect(await found(index, BEFORE, PLANER)).toEqual(["a", "b"]);
     expect(await found(index, BEFORE, STATIKER)).toEqual(["c"]);
   });
@@ -133,11 +122,7 @@ describe("partitions by reader circle (ADR 0071)", () => {
     // What the index service does after a manifest change (ADR 0055): the
     // bundle's notes anew, with the new readers.
     await index.applyChanges({ notes: [note(AFTER, "b", 1), note(AFTER, "b", 2)], removed: [], commit: "c2" });
-    expect(await circles(index)).toEqual([
-      'bnd_a ["planung"]',
-      'bnd_b ["statik"]',
-      'bnd_c ["statik"]',
-    ]);
+    expect(await circles(index)).toEqual(['bnd_a ["planung"]', 'bnd_b ["statik"]', 'bnd_c ["statik"]']);
     const old = await poolOf(index).query(
       `SELECT 1 FROM docs WHERE readers_key = '["planung"]' AND bundle_id = ANY($1::text[])`,
       [["bnd_b"]],

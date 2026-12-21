@@ -29,9 +29,7 @@ function strayBrace(text) {
 function describe(locale, entries) {
   const problems = [];
   const shapes = new Map();
-  const categories = new Set(
-    new Intl.PluralRules(locale).resolvedOptions().pluralCategories,
-  );
+  const categories = new Set(new Intl.PluralRules(locale).resolvedOptions().pluralCategories);
   for (const [key, value] of Object.entries(entries)) {
     if (typeof value === "string") {
       if (strayBrace(value)) problems.push(`${key}: stray brace in "${value}"`);
@@ -84,10 +82,7 @@ export function checkLocales(dir = LOCALES_DIR) {
     .readdirSync(dir)
     .filter((f) => f.endsWith(".json"))
     .sort();
-  const source = describe(
-    SOURCE_LOCALE,
-    readLocale(dir, `${SOURCE_LOCALE}.json`),
-  );
+  const source = describe(SOURCE_LOCALE, readLocale(dir, `${SOURCE_LOCALE}.json`));
   const problems = source.problems.map((p) => `${SOURCE_LOCALE}: ${p}`);
   const sameSet = (a, b) => a.size === b.size && [...a].every((x) => b.has(x));
   for (const file of files) {
@@ -105,9 +100,7 @@ export function checkLocales(dir = LOCALES_DIR) {
         continue;
       }
       if (want.plural !== shape.plural) {
-        problems.push(
-          `${locale}: ${key} must ${want.plural ? "" : "not "}be a plural object, as in ${SOURCE_LOCALE}`,
-        );
+        problems.push(`${locale}: ${key} must ${want.plural ? "" : "not "}be a plural object, as in ${SOURCE_LOCALE}`);
       } else if (!sameSet(want.params, shape.params)) {
         problems.push(
           `${locale}: ${key} has placeholders {${[...shape.params].join(", ")}}, ${SOURCE_LOCALE} has {${[...want.params].join(", ")}}`,
@@ -132,9 +125,7 @@ export function render(source) {
   for (const [key, shape] of source.shapes) {
     if (shape.params.size === 0) continue;
     const fields = [...shape.params].map((p) =>
-      shape.plural && p === PLURAL_PARAM
-        ? `${p}: number`
-        : `${p}: string | number`,
+      shape.plural && p === PLURAL_PARAM ? `${p}: number` : `${p}: string | number`,
     );
     const line = `  ${JSON.stringify(key)}: { ${fields.join("; ")} };`;
     // Break long entries the way Prettier would, so formatting the source
@@ -180,9 +171,6 @@ function main(argv) {
   return 0;
 }
 
-if (
-  process.argv[1] &&
-  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
-) {
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   process.exitCode = main(process.argv.slice(2));
 }

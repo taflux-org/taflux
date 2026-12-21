@@ -1,26 +1,18 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import {
-  freshTestDatabase,
-  type TestDatabase,
-} from "@taflux/retrieval/testing";
-
-import { confirmedBy, makeBundle, noteText, type Bundle, actorAsPerson } from "./helpers.js";
-import { buildServer, readConfig } from "../src/server.js";
-import { createHttpApp } from "../src/http.js";
-import { Indexer } from "../src/indexer/indexer.js";
-import { SystemGit } from "../src/git-adapter.js";
+import { freshTestDatabase, type TestDatabase } from "@taflux/retrieval/testing";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { NullAuditLog } from "../src/audit.js";
+import { SystemGit } from "../src/git-adapter.js";
+import { createHttpApp } from "../src/http.js";
+import { assertCloudAccessMatches, DbMetaFileSystem, EmptyFileSystem } from "../src/inbox/cloud-endpoint.js";
+import { Indexer } from "../src/indexer/indexer.js";
 import { buildEmbedder, configuredVectorTuning } from "../src/operations.js";
-import {
-  DbMetaFileSystem,
-  EmptyFileSystem,
-  assertCloudAccessMatches,
-} from "../src/inbox/cloud-endpoint.js";
+import { buildServer, readConfig } from "../src/server.js";
+import { actorAsPerson, type Bundle, confirmedBy, makeBundle, noteText } from "./helpers.js";
 
 /**
  * The endpoint of a filtering trust space without the folder of the
@@ -39,9 +31,7 @@ const SECRET_TEXT = "Die Pauschale der Geschäftsleitung beträgt 900 Franken.";
 const OPEN_TEXT = "Reisekosten werden gegen Beleg erstattet.";
 const NOTE = noteText({
   title: "Spesen",
-  body:
-    `## Regel {#sec-a10001}\n\n${OPEN_TEXT}\n\n` +
-    `## Pauschale {#sec-b20002}\n\n${SECRET_TEXT}`,
+  body: `## Regel {#sec-a10001}\n\n${OPEN_TEXT}\n\n` + `## Pauschale {#sec-b20002}\n\n${SECRET_TEXT}`,
   sections: [
     {
       id: "sec-a10001",
@@ -135,9 +125,7 @@ describe("start refusals (§2.8, §2.10)", () => {
   });
 
   it("refuses the folder of the knowledge base", () => {
-    expect(() => readConfig(env({ TAFLUX_BUNDLE_ROOT: "/bundle" }))).toThrow(
-      /TAFLUX_BUNDLE_ROOT is set/,
-    );
+    expect(() => readConfig(env({ TAFLUX_BUNDLE_ROOT: "/bundle" }))).toThrow(/TAFLUX_BUNDLE_ROOT is set/);
   });
 
   it("refuses a state or inbox folder that holds the knowledge base", async () => {
@@ -156,17 +144,15 @@ describe("start refusals (§2.8, §2.10)", () => {
   });
 
   it("refuses a database under write_only, and none under read_write", () => {
-    expect(() =>
-      readConfig(env({ TAFLUX_PG_URL: "postgres://x@y/z" })),
-    ).toThrow(/TAFLUX_PG_URL is set under the profile write-only/);
-    expect(() => readConfig(env({ TAFLUX_PROFILE: "read-write" }))).toThrow(
-      /TAFLUX_PG_URL is not set/,
+    expect(() => readConfig(env({ TAFLUX_PG_URL: "postgres://x@y/z" }))).toThrow(
+      /TAFLUX_PG_URL is set under the profile write-only/,
     );
+    expect(() => readConfig(env({ TAFLUX_PROFILE: "read-write" }))).toThrow(/TAFLUX_PG_URL is not set/);
   });
 
   it("refuses without a state folder", () => {
     const e = env({});
-    delete (e as Record<string, string | undefined>)["TAFLUX_STATE_DIR"];
+    delete (e as Record<string, string | undefined>).TAFLUX_STATE_DIR;
     expect(() => readConfig(e)).toThrow(/TAFLUX_STATE_DIR is not set/);
   });
 });
@@ -253,9 +239,7 @@ describe("read_write", () => {
     } finally {
       await meta.close();
     }
-    await expect(
-      assertCloudAccessMatches(new EmptyFileSystem(), "cloud"),
-    ).rejects.toThrow(/holds no trust spaces/);
+    await expect(assertCloudAccessMatches(new EmptyFileSystem(), "cloud")).rejects.toThrow(/holds no trust spaces/);
   });
 
   it("reads metadata and sections from its database, and nothing else", async () => {
@@ -327,9 +311,7 @@ describe("read_write: term counts from term_usage", () => {
   const spesen = (secretClass: string) =>
     noteText({
       title: "Spesen",
-      body:
-        `## Regel {#sec-a10001}\n\n${OPEN_TEXT}\n\n` +
-        `## Pauschale {#sec-b20002}\n\n${SECRET_TEXT}`,
+      body: `## Regel {#sec-a10001}\n\n${OPEN_TEXT}\n\n` + `## Pauschale {#sec-b20002}\n\n${SECRET_TEXT}`,
       sections: [
         {
           id: "sec-a10001",
@@ -392,9 +374,7 @@ describe("read_write: term counts from term_usage", () => {
       })) as {
         structuredContent?: { terms?: { kind: string; term: string; usage: number }[] };
       };
-      return Object.fromEntries(
-        (res.structuredContent?.terms ?? []).map((t) => [`${t.kind}:${t.term}`, t.usage]),
-      );
+      return Object.fromEntries((res.structuredContent?.terms ?? []).map((t) => [`${t.kind}:${t.term}`, t.usage]));
     } finally {
       await c.close();
     }
@@ -428,9 +408,7 @@ describe("read_write: term counts from term_usage", () => {
     // A note that was counted goes away: its terms are taken off.
     await bundle.git(["rm", "-q", "richtlinien/spesen.md"]);
     await bundle.git(["commit", "-q", "-m", "gone"]);
-    expect(
-      (await indexer.sync()).spaces.find((s) => s.space === "cloud")?.mode,
-    ).toBe("incremental");
+    expect((await indexer.sync()).spaces.find((s) => s.space === "cloud")?.mode).toBe("incremental");
     u = await usage();
     expect(u["type:guideline"]).toBe(0);
     expect(u["type:principle"]).toBe(0);

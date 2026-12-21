@@ -1,12 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  WriteRuleError,
-  edgeClass,
-  parseVocabulary,
-  relationNames,
-  relationRole,
-} from "../src/index.js";
+import { edgeClass, parseVocabulary, relationNames, relationRole, WriteRuleError } from "../src/index.js";
 
 /**
  * The role `related` (ADR 0086): the one type allowed between two sections
@@ -14,8 +8,7 @@ import {
  * its role, never by its name: every company names its types itself.
  */
 
-const vocab = (relations: string) =>
-  parseVocabulary(`---\ntype: schema\nvocabulary:\n  relations:\n${relations}---\n`);
+const vocab = (relations: string) => parseVocabulary(`---\ntype: schema\nvocabulary:\n  relations:\n${relations}---\n`);
 
 describe("the role related (ADR 0086)", () => {
   it("is read from the vocabulary under any name, and counts as an edge without a role for confirming", () => {

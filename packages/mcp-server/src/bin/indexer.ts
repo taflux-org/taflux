@@ -1,15 +1,14 @@
 #!/usr/bin/env node
 import { resolve } from "node:path";
-
-import { SystemGit } from "../git-adapter.js";
 import { FileAuditLog } from "../audit.js";
-import { buildEmbedder, configuredVectorTuning } from "../operations.js";
-import { Indexer, type IndexerSpaceConfig } from "../indexer/indexer.js";
-import { createIndexerService } from "../indexer/service.js";
-import { checkCycleDaysFromEnv } from "../indexer/rolling-check.js";
-import { CountAnswerer } from "../indexer/deferred-counts.js";
+import { SystemGit } from "../git-adapter.js";
 import { InboxRemover, removerTargetsFromEnv } from "../inbox/remover.js";
 import { countSourceSettings } from "../inbox/transfer.js";
+import { CountAnswerer } from "../indexer/deferred-counts.js";
+import { Indexer, type IndexerSpaceConfig } from "../indexer/indexer.js";
+import { checkCycleDaysFromEnv } from "../indexer/rolling-check.js";
+import { createIndexerService } from "../indexer/service.js";
+import { buildEmbedder, configuredVectorTuning } from "../operations.js";
 
 /**
  * `taflux-indexer`: the index service (entwurf §7a). Runs once per
@@ -47,17 +46,13 @@ function required(key: string): string {
   return v;
 }
 
-export function spacesFromEnv(
-  env: NodeJS.ProcessEnv = process.env,
-): IndexerSpaceConfig[] {
-  const names = (env["TAFLUX_INDEXER_SPACES"] ?? "")
+export function spacesFromEnv(env: NodeJS.ProcessEnv = process.env): IndexerSpaceConfig[] {
+  const names = (env.TAFLUX_INDEXER_SPACES ?? "")
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
   if (names.length === 0) {
-    throw new Error(
-      "taflux-indexer needs TAFLUX_INDEXER_SPACES (space names, most closed first)",
-    );
+    throw new Error("taflux-indexer needs TAFLUX_INDEXER_SPACES (space names, most closed first)");
   }
   return names.map((name) => {
     const key = `TAFLUX_PG_URL_${name.toUpperCase().replace(/[^A-Z0-9]/g, "_")}`;
@@ -68,10 +63,7 @@ export function spacesFromEnv(
 }
 
 /** The count sources of the configured spaces (`countSourceSettings`). */
-function countSourcesFromEnv(
-  indexer: Indexer,
-  env: NodeJS.ProcessEnv = process.env,
-) {
+function countSourcesFromEnv(indexer: Indexer, env: NodeJS.ProcessEnv = process.env) {
   return countSourceSettings(
     spacesFromEnv(env).map((s) => s.name),
     env,
@@ -81,8 +73,8 @@ function countSourcesFromEnv(
 export async function main(): Promise<void> {
   const root = resolve(required("TAFLUX_BUNDLE_ROOT"));
   const token = required("TAFLUX_INDEXER_TOKEN");
-  const port = Number(process.env["TAFLUX_INDEXER_PORT"] ?? "8850");
-  const host = process.env["TAFLUX_INDEXER_HOST"] ?? "127.0.0.1";
+  const port = Number(process.env.TAFLUX_INDEXER_PORT ?? "8850");
+  const host = process.env.TAFLUX_INDEXER_HOST ?? "127.0.0.1";
   const tuning = configuredVectorTuning();
   const indexer = new Indexer({
     git: new SystemGit(root),
@@ -91,7 +83,7 @@ export async function main(): Promise<void> {
     audit: new FileAuditLog(root),
     ...tuning,
   });
-  const reconcileAt = process.env["TAFLUX_INDEXER_RECONCILE_AT"]?.trim();
+  const reconcileAt = process.env.TAFLUX_INDEXER_RECONCILE_AT?.trim();
   // The rolling check (ADR 0064): days per round over every bundle; 0 off.
   const checkCycleDays = checkCycleDaysFromEnv();
   const service = createIndexerService({
@@ -109,17 +101,13 @@ export async function main(): Promise<void> {
   // inside, answered with numbers into each space's database.
   const counts = countSourcesFromEnv(indexer);
   if (counts.length) {
-    new CountAnswerer(indexer, counts, (l) =>
-      console.error(`[taflux-indexer] ${l}`),
-    ).start();
+    new CountAnswerer(indexer, counts, (l) => console.error(`[taflux-indexer] ${l}`)).start();
   }
   // Files the editor backend took over from an inbox repository: the
   // endpoint of that space is asked to remove them (Schritt 8).
   const removers = removerTargetsFromEnv(process.env);
   if (removers.length) {
-    new InboxRemover(root, removers, (l) =>
-      console.error(`[taflux-indexer] ${l}`),
-    ).start();
+    new InboxRemover(root, removers, (l) => console.error(`[taflux-indexer] ${l}`)).start();
   }
   service.app.listen(port, host, () => {
     console.error(`[taflux-indexer] listening on ${host}:${port}`);

@@ -1,6 +1,6 @@
-import { useEffect, useState, type JSX } from "react";
+import { type JSX, useEffect, useState } from "react";
 
-import { errorText, type Adapter } from "../lib/adapter.js";
+import { type Adapter, errorText } from "../lib/adapter.js";
 import { forgetBundleRights } from "../lib/bundle-rights.js";
 import { useI18n } from "../lib/i18n.js";
 
@@ -31,7 +31,7 @@ export function MyAreaCreate(props: {
         setRefusal(serverMessage(res, t("area.failed")));
         return;
       }
-      const path = res.structuredContent?.["path"];
+      const path = res.structuredContent?.path;
       forgetBundleRights(props.adapter);
       if (typeof path === "string") props.onCreated(path);
     } catch (e) {
@@ -42,6 +42,7 @@ export function MyAreaCreate(props: {
   };
 
   return (
+    // biome-ignore lint/a11y/useSemanticElements: a named group of related content, not of form fields; a fieldset would add the browser's form frame and says nothing more to a screen reader.
     <div className="my-area-create" role="group" aria-label={t("area.title")}>
       <b>{t("area.title")}</b>
       <p>{t("area.lead")}</p>
@@ -53,12 +54,7 @@ export function MyAreaCreate(props: {
         </p>
       )}
       <div className="dialog-actions">
-        <button
-          type="button"
-          className="btn-primary btn-tiny"
-          disabled={busy}
-          onClick={() => void create()}
-        >
+        <button type="button" className="btn-primary btn-tiny" disabled={busy} onClick={() => void create()}>
           {t("area.create")}
         </button>
         <button type="button" className="btn-tiny" onClick={props.onCancel}>
@@ -103,10 +99,10 @@ export function UnusedAreas(props: { adapter: Adapter }): JSX.Element {
         }
         const c = res.structuredContent ?? {};
         setData({
-          threshold: (c["threshold_days"] as number | undefined) ?? 365,
-          known: c["known"] === true,
-          total: (c["total"] as number | undefined) ?? 0,
-          areas: (c["areas"] as UnusedArea[] | undefined) ?? [],
+          threshold: (c.threshold_days as number | undefined) ?? 365,
+          known: c.known === true,
+          total: (c.total as number | undefined) ?? 0,
+          areas: (c.areas as UnusedArea[] | undefined) ?? [],
         });
       } catch (e) {
         if (!cancelled) setRefusal(errorText(e));
@@ -127,9 +123,7 @@ export function UnusedAreas(props: { adapter: Adapter }): JSX.Element {
         </p>
       )}
       {data && !data.known && <p className="hint">{t("area.unusedUnknown")}</p>}
-      {data && data.areas.length === 0 && (
-        <p className="if-empty">{t("area.unusedNone", { total: data.total })}</p>
-      )}
+      {data && data.areas.length === 0 && <p className="if-empty">{t("area.unusedNone", { total: data.total })}</p>}
       {data && data.areas.length > 0 && (
         <table>
           <thead>

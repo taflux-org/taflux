@@ -31,9 +31,8 @@ export function SessionBar(props: SessionBarProps): JSX.Element {
   const { t } = useI18n();
   const review = props.kind === "review";
   return (
-    <div
+    <section
       className={`hitbar sessionbar${props.compact ? " inbar" : ""}`}
-      role="region"
       aria-label={review ? t("session.region") : t("session.regionQuarantine")}
     >
       <span className="hitpos" aria-live="polite">
@@ -53,6 +52,7 @@ export function SessionBar(props: SessionBarProps): JSX.Element {
       </span>
       <span className="hitnav">
         <button
+          type="button"
           className="iconbtn"
           aria-label={t("session.prev")}
           title={t("session.prev")}
@@ -62,6 +62,7 @@ export function SessionBar(props: SessionBarProps): JSX.Element {
           <Icon name="chevLeft" size={14} />
         </button>
         <button
+          type="button"
           className="iconbtn"
           aria-label={t("session.next")}
           title={t("session.next")}
@@ -71,6 +72,6 @@ export function SessionBar(props: SessionBarProps): JSX.Element {
           <Icon name="chevRight" size={14} />
         </button>
       </span>
-    </div>
+    </section>
   );
 }

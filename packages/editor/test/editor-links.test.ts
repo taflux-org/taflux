@@ -1,12 +1,7 @@
-import { describe, it, expect } from "vitest";
 import { Schema } from "@milkdown/prose/model";
 import { EditorState, TextSelection } from "@milkdown/prose/state";
-import {
-  linkAt,
-  removeLinkCommand,
-  setLinkHrefCommand,
-  type Command,
-} from "../src/lib/editor/commands.js";
+import { describe, expect, it } from "vitest";
+import { type Command, linkAt, removeLinkCommand, setLinkHrefCommand } from "../src/lib/editor/commands.js";
 
 /**
  * Links in the section text: the editor showed a link as text
@@ -31,10 +26,7 @@ const doc = schema.node("doc", null, [
   schema.node("paragraph", null, [
     schema.text("Siehe "),
     schema.text("Bahn", [link("bnd_f0a001:sec-85877d")]),
-    schema.text("regel", [
-      link("bnd_f0a001:sec-85877d"),
-      schema.marks.strong!.create(),
-    ]),
+    schema.text("regel", [link("bnd_f0a001:sec-85877d"), schema.marks.strong!.create()]),
     schema.text(" heute."),
   ]),
 ]);
@@ -55,7 +47,7 @@ const hrefs = (s: EditorState): string[] => {
   const out: string[] = [];
   s.doc.descendants((n) => {
     const m = n.marks.find((x) => x.type.name === "link");
-    if (m) out.push(`${n.text}→${m.attrs["href"]}`);
+    if (m) out.push(`${n.text}→${m.attrs.href}`);
   });
   return out;
 };
@@ -92,10 +84,7 @@ describe("links in the text", () => {
 
   it("points the whole link at a new target; an empty one removes it", () => {
     const next = apply(at(9), setLinkHrefCommand("/reisen.md#sec-85877d"));
-    expect(hrefs(next)).toEqual([
-      "Bahn→/reisen.md#sec-85877d",
-      "regel→/reisen.md#sec-85877d",
-    ]);
+    expect(hrefs(next)).toEqual(["Bahn→/reisen.md#sec-85877d", "regel→/reisen.md#sec-85877d"]);
     expect(hrefs(apply(at(9), setLinkHrefCommand("  ")))).toEqual([]);
   });
 });

@@ -1,6 +1,6 @@
-import { describe, it, expect, afterEach } from "vitest";
-import { render, cleanup } from "@testing-library/react";
+import { cleanup, render } from "@testing-library/react";
 import type { ReactNode } from "react";
+import { afterEach, describe, expect, it } from "vitest";
 import { MARKUP, makeI18n, type RichValue } from "../src/lib/i18n.js";
 
 /**
@@ -22,9 +22,7 @@ function html(node: ReactNode): string {
 
 describe("tx", () => {
   it("puts a value into one of the listed elements", () => {
-    expect(
-      html(en.tx("bt.noBundlesWhere", { path: { code: "bundles/" } })),
-    ).toBe(
+    expect(html(en.tx("bt.noBundlesWhere", { path: { code: "bundles/" } }))).toBe(
       "Put it under <code>bundles/</code> — the repository itself is a container and never a bundle.",
     );
   });
@@ -43,61 +41,47 @@ describe("tx", () => {
   });
 
   it("takes plain text and numbers like t does", () => {
-    expect(html(en.tx("ax.curateBtn", { term: "policy" }))).toBe(
-      'Curate "policy" and use it',
-    );
-    expect(html(en.tx("ax.curateBtn", { term: 7 }))).toBe(
-      'Curate "7" and use it',
-    );
+    expect(html(en.tx("ax.curateBtn", { term: "policy" }))).toBe('Curate "policy" and use it');
+    expect(html(en.tx("ax.curateBtn", { term: 7 }))).toBe('Curate "7" and use it');
   });
 
   it("chooses the plural form by count and marks up the rest", () => {
-    expect(
-      html(de.tx("vp.sitesTitle", { count: 1, term: { em: "Weisung" } })),
-    ).toBe("«<em>Weisung</em>» wird noch an 1 Stelle verwendet");
-    expect(
-      html(de.tx("vp.sitesTitle", { count: 3, term: { em: "Weisung" } })),
-    ).toBe("«<em>Weisung</em>» wird noch an 3 Stellen verwendet");
+    expect(html(de.tx("vp.sitesTitle", { count: 1, term: { em: "Weisung" } }))).toBe(
+      "«<em>Weisung</em>» wird noch an 1 Stelle verwendet",
+    );
+    expect(html(de.tx("vp.sitesTitle", { count: 3, term: { em: "Weisung" } }))).toBe(
+      "«<em>Weisung</em>» wird noch an 3 Stellen verwendet",
+    );
   });
 
   it("takes a translated text as a value, which is all the nesting there is", () => {
     // A key inside a locale file pointing at another key would be a template
     // language; passing `t(...)` in from the code gives the same result.
-    expect(
-      html(fr.tx("ba.revertLead", { button: { strong: fr.t("ba.rebuild") } })),
-    ).toContain("puis appuie sur <strong>Reconstruire l’index</strong>.");
+    expect(html(fr.tx("ba.revertLead", { button: { strong: fr.t("ba.rebuild") } }))).toContain(
+      "puis appuie sur <strong>Reconstruire l’index</strong>.",
+    );
   });
 
   it("allows exactly strong, em, code, kbd and mark", () => {
     expect([...MARKUP]).toEqual(["strong", "em", "code", "kbd", "mark"]);
     for (const tag of MARKUP) {
       const value = { [tag]: "x" } as unknown as RichValue;
-      expect(html(en.tx("ax.curateBtn", { term: value }))).toBe(
-        `Curate "<${tag}>x</${tag}>" and use it`,
-      );
+      expect(html(en.tx("ax.curateBtn", { term: value }))).toBe(`Curate "<${tag}>x</${tag}>" and use it`);
     }
   });
 
   it("escapes markup that arrives as text", () => {
-    expect(
-      html(en.tx("ax.curateBtn", { term: { strong: "<a href=x>y</a>" } })),
-    ).toBe('Curate "<strong>&lt;a href=x&gt;y&lt;/a&gt;</strong>" and use it');
-    expect(html(en.tx("ax.curateBtn", { term: "<script>" }))).toBe(
-      'Curate "&lt;script&gt;" and use it',
+    expect(html(en.tx("ax.curateBtn", { term: { strong: "<a href=x>y</a>" } }))).toBe(
+      'Curate "<strong>&lt;a href=x&gt;y&lt;/a&gt;</strong>" and use it',
     );
+    expect(html(en.tx("ax.curateBtn", { term: "<script>" }))).toBe('Curate "&lt;script&gt;" and use it');
   });
 
   it("refuses any other element at run time, also when the type is cast away", () => {
-    for (const bad of [
-      { a: "x" },
-      { script: "x" },
-      { pre: "x" },
-      { strong: "x", em: "y" },
-      {},
-    ]) {
-      expect(() =>
-        en.tx("ax.curateBtn", { term: bad as unknown as RichValue }),
-      ).toThrow(/markup must be one of strong, em, code, kbd, mark/);
+    for (const bad of [{ a: "x" }, { script: "x" }, { pre: "x" }, { strong: "x", em: "y" }, {}]) {
+      expect(() => en.tx("ax.curateBtn", { term: bad as unknown as RichValue })).toThrow(
+        /markup must be one of strong, em, code, kbd, mark/,
+      );
     }
   });
 

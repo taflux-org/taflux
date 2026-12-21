@@ -6,7 +6,7 @@ import { PostgresVecIndex } from "@taflux/retrieval";
 import { BundleFileSystem } from "../fs-adapter.js";
 import { SystemGit } from "../git-adapter.js";
 import { buildEmbedder, configuredVectorTuning } from "../operations.js";
-import { OpenAiCompatibleLlm, llmSettingsFromEnv } from "../suggester/llm.js";
+import { llmSettingsFromEnv, OpenAiCompatibleLlm } from "../suggester/llm.js";
 import { FileSuggesterState, FileSuggestionLog } from "../suggester/log.js";
 import { Suggester } from "../suggester/run.js";
 
@@ -33,7 +33,7 @@ function required(key: string): string {
 }
 
 export function pollSecondsFromEnv(env: NodeJS.ProcessEnv = process.env): number {
-  const raw = env["TAFLUX_SUGGESTER_POLL_SECONDS"]?.trim();
+  const raw = env.TAFLUX_SUGGESTER_POLL_SECONDS?.trim();
   if (!raw) return 30;
   const n = Number(raw);
   if (!Number.isInteger(n) || n < 5 || n > 3600) {

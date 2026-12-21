@@ -1,5 +1,5 @@
-import type { JSX } from "react";
 import { Menu } from "@ark-ui/react/menu";
+import type { JSX } from "react";
 import { Icon } from "../lib/icons.js";
 
 /**
@@ -39,11 +39,7 @@ export function MoreMenu(props: {
           gutter: 6,
         }}
       >
-        <Menu.Trigger
-          className="more"
-          title={props.title}
-          aria-label={props.title}
-        >
+        <Menu.Trigger className="more" title={props.title} aria-label={props.title}>
           <Icon name="dots" size={18} />
         </Menu.Trigger>
         <Menu.Positioner>

@@ -48,7 +48,7 @@ export class HttpReranker implements RerankerPort {
     const headers: Record<string, string> = {
       "content-type": "application/json",
     };
-    if (this.apiKey) headers["authorization"] = `Bearer ${this.apiKey}`;
+    if (this.apiKey) headers.authorization = `Bearer ${this.apiKey}`;
     const res = await fetch(this.url, {
       method: "POST",
       headers,
@@ -61,9 +61,7 @@ export class HttpReranker implements RerankerPort {
       signal: AbortSignal.timeout(this.timeoutMs),
     });
     if (!res.ok) {
-      throw new Error(
-        `Rerank service failed (${res.status}): ${(await res.text()).slice(0, 300)}`,
-      );
+      throw new Error(`Rerank service failed (${res.status}): ${(await res.text()).slice(0, 300)}`);
     }
     const json = (await res.json()) as {
       results?: { index?: unknown; relevance_score?: unknown }[];
@@ -104,11 +102,7 @@ export class HttpReranker implements RerankerPort {
  *   in another order than in F.
  */
 export type RerankWhen = "always" | "different-hits" | "different-order";
-export const RERANK_WHEN_VALUES: readonly RerankWhen[] = [
-  "always",
-  "different-hits",
-  "different-order",
-];
+export const RERANK_WHEN_VALUES: readonly RerankWhen[] = ["always", "different-hits", "different-order"];
 
 export interface RerankSettings {
   reranker: RerankerPort;
@@ -166,17 +160,14 @@ export interface RerankArms<T> {
  * arm with hits counts as different hits («Urlaub» has no literal hit, and the vectors alone put «Fluchtwege» before
  * «Ferien»).
  */
-export function rerankWanted(
-  when: RerankWhen,
-  fts: readonly string[],
-  vec: readonly string[],
-): boolean {
+export function rerankWanted(when: RerankWhen, fts: readonly string[], vec: readonly string[]): boolean {
   if (when === "always") return true;
   if (fts.length === 0 && vec.length === 0) return false;
   if (fts.length === 0 || vec.length === 0) return true;
   const at = fts.map((k) => vec.indexOf(k));
   if (at.some((i) => i < 0)) return true;
   if (when === "different-hits") return false;
+  // biome-ignore lint/style/noNonNullAssertion: n > 0, so at[n - 1] is the element before.
   return at.some((i, n) => n > 0 && i < at[n - 1]!);
 }
 
@@ -253,6 +244,7 @@ export async function rerankHead<T>(
   }
   observe?.({ fts, vec, wanted: true, head, scores });
   const order = head
+    // biome-ignore lint/style/noNonNullAssertion: scores holds one score per entry of head, in its order.
     .map((c, i) => ({ c, i, s: scores[i]! * weightOf(c) }))
     .sort((a, b) => b.s - a.s || a.i - b.i)
     .map((x) => x.c);

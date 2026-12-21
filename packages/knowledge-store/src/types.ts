@@ -56,8 +56,7 @@ export type OkfTier = "unverified" | "machine-confirmed" | "human-reviewed";
  * `request` is a person asking for a fresh review (for instance by someone
  * else), app-only, with `by` naming that person.
  */
-export type ReopenReason =
-  "interval" | "source" | "neighbor" | "hint" | "edge" | "heading" | "request";
+export type ReopenReason = "interval" | "source" | "neighbor" | "hint" | "edge" | "heading" | "request";
 
 /**
  * One verification event, anchored to the text it covers. `by` is an OKF
@@ -228,8 +227,7 @@ export interface Frame {
 export type SectionOrigin = "import";
 
 /** The axes an agent may ask about. Deriving keys are not on this list. */
-export type ProposableKey =
-  "classification" | "validity" | "retention" | "curation";
+export type ProposableKey = "classification" | "validity" | "retention" | "curation";
 
 /** One axis change an agent proposes and a human settles. */
 export interface ProposedChange {

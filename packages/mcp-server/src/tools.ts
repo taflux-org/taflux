@@ -1,46 +1,40 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { withWriteScope } from "./fs-adapter.js";
-import {
-  offers,
-  capabilityOf,
-  uiMetaFor,
-  assertProfileInvariants,
-  PROFILES,
-  type EndpointShape,
-} from "./tool-registry.js";
-import type { ToolContext } from "./tools/context.js";
-import { registerNoteTools } from "./tools/notes.js";
+import { authorize, type Decision, type ErrorDetail, POLICY_REASONS, TafluxError } from "@taflux/knowledge-store";
 import { withBundleMapOnce } from "./bundle-registry.js";
-import { registerListTools } from "./tools/lists.js";
-import { registerConfirmationTools } from "./tools/confirmation.js";
-import { registerDeliveryTools } from "./tools/deliveries.js";
-import { registerSectionTools } from "./tools/sections.js";
-import { registerExceptionTools } from "./tools/exceptions.js";
-import { registerRelationTools } from "./tools/relations.js";
-import { registerOverviewTools } from "./tools/overview.js";
-import { registerAdministrationTools } from "./tools/administration.js";
-import { registerEdgeSuggestionTools } from "./tools/edge-suggestions.js";
-import { registerOperationalNoticeTools } from "./tools/operational-notices.js";
-import { registerFolderTools } from "./tools/folders.js";
-import { registerVocabularyTools } from "./tools/vocabulary.js";
-import { fail } from "./tools/result.js";
-import { notReadableError } from "./reader-circle.js";
-import { roleMissingError, type RoleName } from "./roles.js";
+import { withWriteScope } from "./fs-adapter.js";
 import { callInputFor } from "./policy-input.js";
-import { WriteLock, WriteBusyError } from "./write-lock.js";
+import { notReadableError } from "./reader-circle.js";
+import { type RoleName, roleMissingError } from "./roles.js";
 import {
-  authorize,
-  POLICY_REASONS,
-  TafluxError,
-  type Decision,
-  type ErrorDetail,
-} from "@taflux/knowledge-store";
+  assertProfileInvariants,
+  capabilityOf,
+  type EndpointShape,
+  offers,
+  PROFILES,
+  uiMetaFor,
+} from "./tool-registry.js";
+import { registerAdministrationTools } from "./tools/administration.js";
+import { registerConfirmationTools } from "./tools/confirmation.js";
+import type { ToolContext } from "./tools/context.js";
+import { registerDeliveryTools } from "./tools/deliveries.js";
+import { registerEdgeSuggestionTools } from "./tools/edge-suggestions.js";
+import { registerExceptionTools } from "./tools/exceptions.js";
+import { registerFolderTools } from "./tools/folders.js";
+import { registerListTools } from "./tools/lists.js";
+import { registerNoteTools } from "./tools/notes.js";
+import { registerOperationalNoticeTools } from "./tools/operational-notices.js";
+import { registerOverviewTools } from "./tools/overview.js";
+import { registerRelationTools } from "./tools/relations.js";
+import { fail } from "./tools/result.js";
+import { registerSectionTools } from "./tools/sections.js";
+import { registerVocabularyTools } from "./tools/vocabulary.js";
+import { WriteBusyError, WriteLock } from "./write-lock.js";
 
 export {
   makeSpaceIndexes,
-  type ToolContext,
   type SpaceIndex,
   type SpaceIndexes,
+  type ToolContext,
 } from "./tools/context.js";
 
 import { attributionFor, runAttributed } from "./attribution.js";
@@ -70,6 +64,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         // Each writing call checks that what it overwrites was committed
         // (fs-adapter.ts, `withWriteScope`).
         const git = ctx.git;
+        // biome-ignore lint/style/noNonNullAssertion: the check just before found the method; it is called on git so that it keeps its this.
         const isCommitted = git?.isCommitted ? (rel: string) => git.isCommitted!(rel) : undefined;
         return await lock.run(() => {
           mark("lock");
@@ -126,12 +121,8 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     const h = handler as (...a: unknown[]) => Promise<unknown>;
     return async (...a: unknown[]) => {
       const result = await h(...a);
-      const r = result as
-        | { isError?: boolean; structuredContent?: Record<string, unknown> }
-        | undefined;
-      const error = r?.structuredContent?.["error"] as
-        | { reason?: unknown; params?: unknown }
-        | undefined;
+      const r = result as { isError?: boolean; structuredContent?: Record<string, unknown> } | undefined;
+      const error = r?.structuredContent?.error as { reason?: unknown; params?: unknown } | undefined;
       const reason = typeof error?.reason === "string" ? error.reason : "";
       if (r?.isError && POLICY_REASONS.has(reason)) {
         const at = new Date().toISOString();
@@ -148,9 +139,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
         });
         const person = ctx.person;
         if (person) {
-          const attribution = await attributionFor(ctx.fs, person).catch(
-            () => undefined,
-          );
+          const attribution = await attributionFor(ctx.fs, person).catch(() => undefined);
           if (attribution?.auditPerson === "changes") {
             await ctx.personAudit?.append(
               {
@@ -175,11 +164,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
   // `schema/repo.md`, read here once per call — inside the write lock for a
   // writer. After a successful write the person log gets a line, when the
   // settings ask for it.
-  const attributed = (
-    name: string,
-    writes: boolean,
-    handler: unknown,
-  ): unknown => {
+  const attributed = (name: string, writes: boolean, handler: unknown): unknown => {
     const h = handler as (...a: unknown[]) => Promise<unknown>;
     return async (...a: unknown[]) => {
       const person = ctx.person;
@@ -214,34 +199,21 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     // Visibility is already enforced by `offers`; the metadata lets
     // conforming hosts enforce it as well.
     const ui = uiMetaFor(name);
-    const withMeta = ui
-      ? { ...(spec as Record<string, unknown>), _meta: { ui } }
-      : spec;
+    const withMeta = ui ? { ...(spec as Record<string, unknown>), _meta: { ui } } : spec;
     // The reader circle is checked first, and inside the write lock for a
     // writer, so a manifest changed by another writer cannot slip between
     // the check and the write (reader-circle.ts says why it sits here).
     const writes = capabilityOf(name)?.writes === true;
-    const checked = logged(
-      name,
-      attributed(name, writes, authorized(name, handler)),
-    );
+    const checked = logged(name, attributed(name, writes, authorized(name, handler)));
     // A read-only tool reads the bundle map once per call
     // (bundle-registry.ts, `withBundleMapOnce`); a writer as before.
     const guarded = writes
       ? serialised(checked)
-      : (...a: unknown[]) =>
-          withBundleMapOnce(() => (checked as (...x: unknown[]) => Promise<unknown>)(...a));
+      : (...a: unknown[]) => withBundleMapOnce(() => (checked as (...x: unknown[]) => Promise<unknown>)(...a));
     // Where the time of a call goes, if TAFLUX_TIMING names the tool
     // (timing.ts).
-    const timed = (...a: unknown[]) =>
-      runTimed(name, () => (guarded as (...x: unknown[]) => Promise<unknown>)(...a));
-    return (
-      server.registerTool as unknown as (
-        n: string,
-        s: unknown,
-        h: unknown,
-      ) => unknown
-    )(name, withMeta, timed);
+    const timed = (...a: unknown[]) => runTimed(name, () => (guarded as (...x: unknown[]) => Promise<unknown>)(...a));
+    return (server.registerTool as unknown as (n: string, s: unknown, h: unknown) => unknown)(name, withMeta, timed);
   }) as unknown as typeof server.registerTool;
 
   registerNoteTools(reg, ctx);
@@ -264,17 +236,14 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
  * message are those of the check that refused.
  */
 function refusalError(d: Extract<Decision, { allow: false }>): TafluxError {
-  const path = d.params["path"] ?? "";
+  const path = d.params.path ?? "";
   switch (d.reason) {
     case "bundle_not_readable":
       return notReadableError(path);
     case "role_missing_maintainer":
     case "role_missing_confirmer":
     case "role_missing_admin":
-      return roleMissingError(
-        d.reason.slice("role_missing_".length) as RoleName,
-        path,
-      );
+      return roleMissingError(d.reason.slice("role_missing_".length) as RoleName, path);
     default:
       // Not reachable for a registered tool today (an offer refused means
       // the tool was never registered); kept so a new reason is a refusal,

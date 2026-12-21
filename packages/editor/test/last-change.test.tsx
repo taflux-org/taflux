@@ -1,5 +1,5 @@
-import { describe, it, expect, afterEach } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 
 import { NotePanel } from "../src/panels/NotePanel.js";
 import { fakeAdapter } from "./helpers.js";
@@ -69,9 +69,7 @@ describe("who changed the note last", () => {
 
   it("says when an agent made the change", async () => {
     show({ by: "anna", at: "2026-11-17T14:03:00+01:00", actor: "agent" });
-    expect((await screen.findByTestId("last-change")).textContent).toMatch(
-      /by anna, through an agent\.$/,
-    );
+    expect((await screen.findByTestId("last-change")).textContent).toMatch(/by anna, through an agent\.$/);
   });
 
   it("shows nothing without history", async () => {

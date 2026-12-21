@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import { headingLevel } from "../src/panels/NotePanel.js";
 
 /**
@@ -18,9 +18,7 @@ describe("heading level", () => {
   });
 
   it("aria-level one below the note title, never beyond 6", () => {
-    expect([1, 2, 5, 6].map((d) => headingLevel(d)["aria-level"])).toEqual([
-      2, 3, 6, 6,
-    ]);
+    expect([1, 2, 5, 6].map((d) => headingLevel(d)["aria-level"])).toEqual([2, 3, 6, 6]);
   });
 
   it("out-of-range depths are clamped, not passed on", () => {

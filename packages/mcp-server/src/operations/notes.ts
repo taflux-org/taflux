@@ -1,31 +1,31 @@
 import {
-  ruleScopeOf,
-  type RuleScope,
-  parseDocument,
   addressableView,
-  unaddressedSections,
   assertAllAddressed,
-  listSections,
-  getSection,
-  noteStateOf,
-  headerOf,
-  readHeader,
-  deriveSection,
-  reviewIntervalOf,
-  ownerOf,
   bundleTreeProblems,
-  SectionNotFoundError,
-  WriteRuleError,
+  deriveSection,
   type FileSystemPort,
-  type NoteState,
-  type SectionState,
-  type Section,
-  type ParsedDocument,
-  type Trust,
-  type OkfTier,
-  type Vocabulary,
+  getSection,
+  headerOf,
+  listSections,
   type NoteDefaults,
+  type NoteState,
   noteFingerprint,
+  noteStateOf,
+  type OkfTier,
+  ownerOf,
+  type ParsedDocument,
+  parseDocument,
+  type RuleScope,
+  readHeader,
+  reviewIntervalOf,
+  ruleScopeOf,
+  type Section,
+  SectionNotFoundError,
+  type SectionState,
+  type Trust,
+  unaddressedSections,
+  type Vocabulary,
+  WriteRuleError,
 } from "@taflux/knowledge-store";
 import { loadBundleMap } from "../bundle-registry.js";
 
@@ -71,8 +71,7 @@ export async function listNotes(
     const doc = text === null ? null : parseDocument(text);
     const readable = doc ? addressableView(doc).sections.length : 0;
     const foreign = doc ? unaddressedSections(doc).length : 0;
-    const outside =
-      bundles.size > 0 && bundleTreeProblems(bundlePaths, [rel]).length > 0;
+    const outside = bundles.size > 0 && bundleTreeProblems(bundlePaths, [rel]).length > 0;
     if (!opts.human && (outside || readable === 0)) continue;
     notes.push({
       file: rel,
@@ -92,7 +91,7 @@ export async function listNotes(
  */
 export function titleOf(rel: string, doc: ParsedDocument | null): string {
   if (!doc) return rel;
-  const fmTitle = doc.frontmatter["title"];
+  const fmTitle = doc.frontmatter.title;
   if (typeof fmTitle === "string" && fmTitle.trim()) return fmTitle;
   // Only an addressed heading may name the file.
   const h1 = listSections(addressableView(doc)).find((s) => s.depth === 1);
@@ -154,9 +153,7 @@ export async function withPreviousBodies(
       continue;
     }
     const old = await git.show(s.state.previous, view.file);
-    const body = old
-      ? parseDocument(old).sections.find((x) => x.id === s.id)?.body
-      : undefined;
+    const body = old ? parseDocument(old).sections.find((x) => x.id === s.id)?.body : undefined;
     sections.push(body !== undefined ? { ...s, previous_body: body } : s);
   }
   return { ...view, sections };

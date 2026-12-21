@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 /** Checkboxes for GFM task items in the real editor. */
 
@@ -9,17 +9,13 @@ async function open(page: Page, body: string): Promise<void> {
 
 async function savedBody(page: Page): Promise<string> {
   await page.getByRole("button", { name: "Save section" }).click();
-  await expect
-    .poll(() => page.evaluate(() => window.__calls.length))
-    .toBeGreaterThan(0);
-  return page.evaluate(() => String(window.__calls.at(-1)!.args["body"]));
+  await expect.poll(() => page.evaluate(() => window.__calls.length)).toBeGreaterThan(0);
+  return page.evaluate(() => String(window.__calls.at(-1)!.args.body));
 }
 
 const boxes = (page: Page) => page.locator(".ProseMirror input[type=checkbox]");
 
-test("task items show real checkboxes, ordinary items none", async ({
-  page,
-}) => {
+test("task items show real checkboxes, ordinary items none", async ({ page }) => {
   await open(page, "- [ ] open\n- [x] done\n\n- plain");
   await expect(boxes(page)).toHaveCount(2);
   await expect(boxes(page).nth(0)).not.toBeChecked();
@@ -27,9 +23,7 @@ test("task items show real checkboxes, ordinary items none", async ({
   await expect(boxes(page).nth(0)).toHaveAttribute("aria-label", "Done");
 });
 
-test("clicking a box ticks it, marks the text changed, and is saved", async ({
-  page,
-}) => {
+test("clicking a box ticks it, marks the text changed, and is saved", async ({ page }) => {
   await open(page, "- [ ] open\n- [x] done");
   await expect(page.getByRole("button", { name: "Saved" })).toBeDisabled();
   await boxes(page).nth(0).click();
@@ -45,10 +39,7 @@ test("a tick is one undo step", async ({ page }) => {
   await open(page, "- [ ] open");
   await boxes(page).first().click();
   await expect(boxes(page).first()).toBeChecked();
-  await page
-    .getByRole("toolbar", { name: "Formatting" })
-    .getByRole("button", { name: "Undo", exact: true })
-    .click();
+  await page.getByRole("toolbar", { name: "Formatting" }).getByRole("button", { name: "Undo", exact: true }).click();
   await expect(boxes(page).first()).not.toBeChecked();
   await expect(page.getByRole("button", { name: "Saved" })).toBeDisabled();
 });
@@ -64,9 +55,7 @@ test("Mod-Enter ticks the task under the cursor", async ({ page }) => {
   // cursor is not in "second" here, the click lost the race; if it is and
   // the wrong box ticks, the product did. Do not wrap it in a poll — that
   // would absorb exactly the race it is meant to expose.
-  const anchorText = await page.evaluate(
-    () => getSelection()?.anchorNode?.textContent ?? "<no selection>",
-  );
+  const anchorText = await page.evaluate(() => getSelection()?.anchorNode?.textContent ?? "<no selection>");
   expect(anchorText).toContain("second");
   await page.keyboard.press("ControlOrMeta+Enter");
   await expect(boxes(page).nth(1)).toBeChecked();
@@ -76,9 +65,7 @@ test("Mod-Enter ticks the task under the cursor", async ({ page }) => {
   await expect(boxes(page).nth(1)).not.toBeChecked();
 });
 
-test("the Checklist button turns a list into tasks, with boxes", async ({
-  page,
-}) => {
+test("the Checklist button turns a list into tasks, with boxes", async ({ page }) => {
   await open(page, "- a\n- b");
   await page.getByText("a", { exact: true }).click();
   await page

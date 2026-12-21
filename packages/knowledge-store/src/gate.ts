@@ -1,52 +1,23 @@
-import type {
-  Actor,
-  Edge,
-  NoteState,
-  ParsedDocument,
-  SectionState,
-  VerifiedEntry,
-  Vocabulary,
-} from "./types.js";
-import { isOwner, isReviewInterval } from "./file-defaults.js";
-import { WriteRuleError } from "./ports.js";
-import {
-  listSections,
-  findHeadingsInBody,
-  serializeDocument,
-  isSectionId,
-} from "./markdown.js";
-import {
-  canonicalizeTerm,
-  isKnownTerm,
-  relationRoleClaims,
-  termForRole,
-} from "./vocabulary.js";
-import {
-  EDGE_NOTE_MAX,
-  isDerivedRelation,
-  isEdgeNote,
-  refOfEdge,
-} from "./relations.js";
-import {
-  PROFILE,
-  canonicalHeaderMismatch,
-  headerOf,
-  noteStateOf,
-  readHeader,
-} from "./header.js";
-import { foldNote, isHumanActor, isProcessActor } from "./derive.js";
-import { compactVerified } from "./verified-compaction.js";
-import { CLASSIFICATION_ORDER } from "./trust-spaces.js";
-import { assertActor } from "./bundles.js";
 import { assertApprovalAuthorship, assertApprovalForm } from "./approval.js";
-import { assertEdgeJudgementAuthorship, assertEdgeJudgementForm } from "./confirmation.js";
 import {
-  BundleMap,
-  MANIFEST_FILENAME,
+  assertActor,
+  type BundleMap,
   bundleTreeFindings,
   isWithinPath,
+  MANIFEST_FILENAME,
   normalizeBundlePath,
 } from "./bundles.js";
+import { CLASSIFICATION_ORDER } from "./classification.js";
+import { assertEdgeJudgementAuthorship, assertEdgeJudgementForm } from "./confirmation.js";
+import { foldNote, isHumanActor, isProcessActor } from "./derive.js";
+import { isOwner, isReviewInterval } from "./file-defaults.js";
+import { canonicalHeaderMismatch, headerOf, noteStateOf, PROFILE, readHeader } from "./header.js";
+import { findHeadingsInBody, isSectionId, listSections, serializeDocument } from "./markdown.js";
+import { WriteRuleError } from "./ports.js";
+import { EDGE_NOTE_MAX, isDerivedRelation, isEdgeNote, refOfEdge } from "./relations.js";
+import type { Actor, Edge, NoteState, ParsedDocument, SectionState, VerifiedEntry, Vocabulary } from "./types.js";
+import { compactVerified } from "./verified-compaction.js";
+import { canonicalizeTerm, isKnownTerm, relationRoleClaims, termForRole } from "./vocabulary.js";
 
 /**
  * The commit gate (ADR 0068, point 17), run before every commit and as a CI
@@ -98,11 +69,7 @@ export function isReservedOkfPath(rel: string): boolean {
  * nested inside it: a nested bundle's root index would otherwise count as a
  * subdirectory index with forbidden frontmatter.
  */
-export function assertOkfIndexConformance(
-  file: string,
-  doc: ParsedDocument,
-  bundles?: BundleMap,
-): void {
+export function assertOkfIndexConformance(file: string, doc: ParsedDocument, bundles?: BundleMap): void {
   if (!isIndexPath(file)) return;
   const keys = Object.keys(doc.frontmatter);
   if (keys.length === 0) return;
@@ -110,9 +77,7 @@ export function assertOkfIndexConformance(
   const here = normalizeBundlePath(dir);
   // A bundle root is any directory with a manifest (OKF §3 allows bundles in
   // subdirectories).
-  const isBundleRoot = bundles
-    ? bundles.byPath(here) !== undefined
-    : here === "";
+  const isBundleRoot = bundles ? bundles.byPath(here) !== undefined : here === "";
   if (!isBundleRoot) {
     throw new WriteRuleError(
       `OKF §8: "${file}" carries frontmatter, but an index.md may only do so at a ` +
@@ -139,38 +104,35 @@ export function assertOkfIndexConformance(
  * The files of one bundle. Bundles do not nest (a directory is either a bundle
  * or a container of bundles), so these are simply the files below it.
  */
-export function bundleScopeOf(
-  bundle: string,
-  files: readonly string[],
-): string[] {
+export function bundleScopeOf(bundle: string, files: readonly string[]): string[] {
   const ns = normalizeBundlePath(bundle);
   return files.filter((f) => isWithinPath(ns, f)).sort();
 }
 
 /** Stage 1 — OKF minimum. Applies to every `.md`. */
 export function assertOkfMinimum(file: string, doc: ParsedDocument): void {
-  const type = doc.frontmatter["type"];
+  const type = doc.frontmatter.type;
   const hasType = typeof type === "string" && type.trim() !== "";
   // OKF §9.1/§9.2 require `type` on non-reserved files only, so a hand-written
   // `index.md` or `log.md` may lack it.
   if (!hasType && isReservedOkfPath(file)) return;
   if (!hasType) {
-    throw new WriteRuleError(
-      `OKF minimum: ${file} must carry a non-empty "type" in its frontmatter`,
-      { reason: "okf_type_missing", params: { file } },
-    );
+    throw new WriteRuleError(`OKF minimum: ${file} must carry a non-empty "type" in its frontmatter`, {
+      reason: "okf_type_missing",
+      params: { file },
+    });
   }
   if (isViewPath(file) && type !== "view") {
-    throw new WriteRuleError(
-      `OKF minimum: files under _views/** must carry type: "view" (got "${type}")`,
-      { reason: "okf_type_view", params: { type: String(type) } },
-    );
+    throw new WriteRuleError(`OKF minimum: files under _views/** must carry type: "view" (got "${type}")`, {
+      reason: "okf_type_view",
+      params: { type: String(type) },
+    });
   }
   if (isSchemaPath(file) && type !== "schema") {
-    throw new WriteRuleError(
-      `OKF minimum: files under schema/** must carry type: "schema" (got "${type}")`,
-      { reason: "okf_type_schema", params: { type: String(type) } },
-    );
+    throw new WriteRuleError(`OKF minimum: files under schema/** must carry type: "schema" (got "${type}")`, {
+      reason: "okf_type_schema",
+      params: { type: String(type) },
+    });
   }
 }
 
@@ -180,11 +142,7 @@ export function assertOkfMinimum(file: string, doc: ParsedDocument): void {
  * Reject the line, not repair it: the gate is the last point before the text
  * becomes history, and a repair here would be a write nobody asked for.
  */
-export function assertProfileSchema(
-  file: string,
-  doc: ParsedDocument,
-  note: NoteState,
-): void {
+export function assertProfileSchema(file: string, doc: ParsedDocument, note: NoteState): void {
   const header = headerOf(doc);
   const fail = (msg: string): never => {
     throw new WriteRuleError(`schema ${PROFILE}: ${file}: ${msg}`, {
@@ -193,38 +151,30 @@ export function assertProfileSchema(
     });
   };
   if (!header.taflux) fail("the header has no `taflux:` block");
+  // biome-ignore lint/style/noNonNullAssertion: fail() throws (its type is never) when the header has no taflux block, just above.
   if (header.taflux!.omitted !== undefined) {
-    fail(
-      "taflux.omitted is written by the export only, never in the repository",
-    );
+    fail("taflux.omitted is written by the export only, never in the repository");
   }
+  // biome-ignore lint/style/noNonNullAssertion: fail() throws (its type is never) when the header has no taflux block, just above.
   if (header.taflux!.profile !== PROFILE) {
     fail(
+      // biome-ignore lint/style/noNonNullAssertion: fail() throws (its type is never) when the header has no taflux block, just above.
       `taflux.profile must be "${PROFILE}" (got "${String(header.taflux!.profile)}")`,
     );
   }
   // The same rules as the write path (file-defaults.ts), so a hand edit
   // cannot put a value there that no tool would write.
+  // biome-ignore lint/style/noNonNullAssertion: fail() throws (its type is never) when the header has no taflux block, just above.
   const defaults = header.taflux!.defaults;
   if (defaults !== undefined) {
     if (defaults.owner !== undefined && !isOwner(String(defaults.owner))) {
       fail("taflux.defaults.owner must be a short name on one line");
     }
-    if (
-      defaults.review_interval !== undefined &&
-      !isReviewInterval(String(defaults.review_interval))
-    ) {
-      fail(
-        `taflux.defaults.review_interval "${String(defaults.review_interval)}" is not 14D, 2W, 3M or 1Y`,
-      );
+    if (defaults.review_interval !== undefined && !isReviewInterval(String(defaults.review_interval))) {
+      fail(`taflux.defaults.review_interval "${String(defaults.review_interval)}" is not 14D, 2W, 3M or 1Y`);
     }
-    if (
-      defaults.curation_cap !== undefined &&
-      !CURATION.includes(defaults.curation_cap)
-    ) {
-      fail(
-        `taflux.defaults.curation_cap "${String(defaults.curation_cap)}" is unknown`,
-      );
+    if (defaults.curation_cap !== undefined && !CURATION.includes(defaults.curation_cap)) {
+      fail(`taflux.defaults.curation_cap "${String(defaults.curation_cap)}" is unknown`);
     }
   }
 
@@ -242,9 +192,7 @@ export function assertProfileSchema(
   const headingSet = new Set(headingIds);
   for (const s of note.sections) {
     if (!headingSet.has(s.id)) {
-      fail(
-        `taflux.sections has a line for "${s.id}" but no heading carries that id`,
-      );
+      fail(`taflux.sections has a line for "${s.id}" but no heading carries that id`);
     }
   }
   const sourceIds = new Set((note.sources ?? []).map((x) => x.id));
@@ -260,33 +208,17 @@ const VALIDITY = ["current", "superseded", "retired"];
 const RETENTION = ["lesson", "history", "reference"];
 const TIER = ["binding", "recommended", "informational"];
 const CURATION = ["human_only", "human_on_doubt", "ai_curated"];
-const REOPEN = [
-  "interval",
-  "source",
-  "neighbor",
-  "hint",
-  "edge",
-  "heading",
-  "request",
-];
+const REOPEN = ["interval", "source", "neighbor", "hint", "edge", "heading", "request"];
 const EDGE_STATE = ["proposed", "confirmed", "removed"];
 const PROPOSABLE = ["classification", "validity", "retention", "curation"];
 const INSTANT_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
 const HASH_RE = /^sha256:[0-9a-f]{64}$/;
 
-function assertSectionLine(
-  s: SectionState,
-  sourceIds: ReadonlySet<string>,
-  fail: (msg: string) => never,
-): void {
+function assertSectionLine(s: SectionState, sourceIds: ReadonlySet<string>, fail: (msg: string) => never): void {
   const at = (what: string): string => `section "${s.id}": ${what}`;
   if (!isSectionId(s.id)) fail(at("id is not a section id"));
   if (!VALIDITY.includes(s.validity)) {
-    fail(
-      at(
-        `validity must be one of ${VALIDITY.join(" | ")} (got "${String(s.validity)}")`,
-      ),
-    );
+    fail(at(`validity must be one of ${VALIDITY.join(" | ")} (got "${String(s.validity)}")`));
   }
   if (s.validity === "superseded" && !s.superseded_by) {
     fail(at("validity superseded requires superseded_by"));
@@ -302,63 +234,35 @@ function assertSectionLine(
     fail(at(`superseded_by must be sec-… or bnd_…:sec-…`));
   }
   if (s.retention !== undefined) {
-    if (s.validity === "current")
-      fail(at("retention is not allowed on a current section"));
-    if (!RETENTION.includes(s.retention))
-      fail(at(`retention must be one of ${RETENTION.join(" | ")}`));
+    if (s.validity === "current") fail(at("retention is not allowed on a current section"));
+    if (!RETENTION.includes(s.retention)) fail(at(`retention must be one of ${RETENTION.join(" | ")}`));
   }
-  if (!TIER.includes(s.tier))
-    fail(at(`tier must be one of ${TIER.join(" | ")}`));
+  if (!TIER.includes(s.tier)) fail(at(`tier must be one of ${TIER.join(" | ")}`));
   if (!(CLASSIFICATION_ORDER as readonly string[]).includes(s.classification)) {
-    fail(
-      at(`classification must be one of ${CLASSIFICATION_ORDER.join(" | ")}`),
-    );
+    fail(at(`classification must be one of ${CLASSIFICATION_ORDER.join(" | ")}`));
   }
-  if (
-    s.classification_confirmed_at !== undefined &&
-    !INSTANT_RE.test(s.classification_confirmed_at)
-  ) {
-    fail(
-      at(
-        "classification_confirmed_at must be an instant like 2026-09-12T10:00:00Z",
-      ),
-    );
+  if (s.classification_confirmed_at !== undefined && !INSTANT_RE.test(s.classification_confirmed_at)) {
+    fail(at("classification_confirmed_at must be an instant like 2026-09-12T10:00:00Z"));
   }
-  if (!CURATION.includes(s.curation))
-    fail(at(`curation must be one of ${CURATION.join(" | ")}`));
+  if (!CURATION.includes(s.curation)) fail(at(`curation must be one of ${CURATION.join(" | ")}`));
   if (s.quarantine !== undefined) {
-    if (
-      !s.quarantine.by ||
-      !s.quarantine.token ||
-      !INSTANT_RE.test(s.quarantine.at)
-    ) {
+    if (!s.quarantine.by || !s.quarantine.token || !INSTANT_RE.test(s.quarantine.at)) {
       fail(at("quarantine needs by, at (instant) and token"));
     }
   }
   if (s.review_interval !== undefined && !isReviewInterval(s.review_interval))
     fail(at(`review_interval "${s.review_interval}" is not 14D, 2W, 3M or 1Y`));
-  if (s.owner !== undefined && !isOwner(s.owner))
-    fail(at(`owner must be a short name on one line`));
-  if (s.origin !== undefined && s.origin !== "import")
-    fail(at(`origin must be "import"`));
+  if (s.owner !== undefined && !isOwner(s.owner)) fail(at(`owner must be a short name on one line`));
+  if (s.origin !== undefined && s.origin !== "import") fail(at(`origin must be "import"`));
   // A typo is refused, not read as `shared`: the value decides whether a
   // contradiction blocks a confirmation (ADR 0036).
-  if (s.scope !== undefined && s.scope !== "local" && s.scope !== "shared")
-    fail(at(`scope must be local or shared`));
+  if (s.scope !== undefined && s.scope !== "local" && s.scope !== "shared") fail(at(`scope must be local or shared`));
   for (const id of s.sources ?? []) {
-    if (!sourceIds.has(id))
-      fail(
-        at(`sources names "${id}", which is not a sources entry of the file`),
-      );
+    if (!sourceIds.has(id)) fail(at(`sources names "${id}", which is not a sources entry of the file`));
   }
   if (s.reopened !== undefined) {
-    if (
-      !REOPEN.includes(s.reopened.reason) ||
-      !INSTANT_RE.test(s.reopened.at)
-    ) {
-      fail(
-        at(`reopened needs an instant and a reason (${REOPEN.join(" | ")})`),
-      );
+    if (!REOPEN.includes(s.reopened.reason) || !INSTANT_RE.test(s.reopened.at)) {
+      fail(at(`reopened needs an instant and a reason (${REOPEN.join(" | ")})`));
     }
     // A person's request names the person; a run's reopening names nobody.
     if ((s.reopened.reason === "request") !== (s.reopened.by !== undefined)) {
@@ -374,45 +278,37 @@ function assertSectionLine(
     } catch {
       fail(at(`verified.by "${v.by}" is not an OKF actor`));
     }
-    if (!INSTANT_RE.test(v.at))
-      fail(at(`verified.at "${v.at}" is not an instant`));
-    if (!HASH_RE.test(v.hash))
-      fail(at(`verified.hash must be sha256:<64 hex>`));
+    if (!INSTANT_RE.test(v.at)) fail(at(`verified.at "${v.at}" is not an instant`));
+    if (!HASH_RE.test(v.hash)) fail(at(`verified.hash must be sha256:<64 hex>`));
   }
   for (const p of s.proposed_changes ?? []) {
-    if (!PROPOSABLE.includes(p.key))
-      fail(at(`proposed_changes.key "${p.key}" is not proposable`));
+    if (!PROPOSABLE.includes(p.key)) fail(at(`proposed_changes.key "${p.key}" is not proposable`));
   }
   for (const e of s.edges ?? []) {
-    if (!EDGE_STATE.includes(e.state))
-      fail(at(`edge state must be one of ${EDGE_STATE.join(" | ")}`));
-    if (!refOfEdge(e, ""))
-      fail(at(`edge target "${e.to}" is not sec-… or bnd_…:sec-…`));
+    if (!EDGE_STATE.includes(e.state)) fail(at(`edge state must be one of ${EDGE_STATE.join(" | ")}`));
+    if (!refOfEdge(e, "")) fail(at(`edge target "${e.to}" is not sec-… or bnd_…:sec-…`));
     if (e.note !== undefined && !isEdgeNote(e.note))
-      fail(
-        at(
-          `edge note must be one line of 1–${EDGE_NOTE_MAX} characters ` +
-            `without leading or trailing spaces`,
-        ),
-      );
+      fail(at(`edge note must be one line of 1–${EDGE_NOTE_MAX} characters without leading or trailing spaces`));
   }
 }
 
 /** Stage 4b: a heading inside a body would become a phantom section. */
-export function assertSectionStructure(
-  file: string,
-  doc: ParsedDocument,
-): void {
+export function assertSectionStructure(file: string, doc: ParsedDocument): void {
   for (const section of listSections(doc)) {
     if (!section.id) continue;
     const headings = findHeadingsInBody(section.body);
     if (headings.length > 0) {
       throw new WriteRuleError(
         `structure: the body of "${section.id}" in ${file} contains a level-` +
+          // biome-ignore lint/style/noNonNullAssertion: inside `headings.length > 0`.
           `${headings[0]!.level} heading ("${headings[0]!.title}"). Each heading is ` +
           `its own section — promote it instead of nesting it.`,
-      { reason: "body_nested_heading", params: { section: section.id, file, level: headings[0]!.level, title: headings[0]!.title } },
-    );
+        {
+          reason: "body_nested_heading",
+          // biome-ignore lint/style/noNonNullAssertion: inside `headings.length > 0`.
+          params: { section: section.id, file, level: headings[0]!.level, title: headings[0]!.title },
+        },
+      );
     }
   }
 }
@@ -427,29 +323,21 @@ export function assertSectionStructure(
  * files are checked by the write that sets the edge, which can read the far
  * file.
  */
-export function assertRelationVocabulary(
-  file: string,
-  note: NoteState,
-  vocab: Vocabulary,
-): void {
+export function assertRelationVocabulary(file: string, note: NoteState, vocab: Vocabulary): void {
   for (const [role, terms] of relationRoleClaims(vocab)) {
     if (terms.length > 1) {
       throw new WriteRuleError(
         `vocabulary: the role "${role}" is claimed by ${terms.join(", ")}; ` +
           `one relation term per role, or the code cannot tell which one means it`,
-      { reason: "vocab_role_claimed", params: { role, terms: terms.join(", ") } },
-    );
+        { reason: "vocab_role_claimed", params: { role, terms: terms.join(", ") } },
+      );
     }
   }
   const contra = termForRole(vocab, "contradiction");
   const exception = termForRole(vocab, "exception");
   const refinement = termForRole(vocab, "refinement");
   const live = (s: { edges?: Edge[] }, type: string | undefined): string[] =>
-    type === undefined
-      ? []
-      : (s.edges ?? [])
-          .filter((e) => e.type === type && e.state !== "removed")
-          .map((e) => e.to);
+    type === undefined ? [] : (s.edges ?? []).filter((e) => e.type === type && e.state !== "removed").map((e) => e.to);
   for (const state of note.sections) {
     const open = new Set(live(state, contra));
     for (const to of live(state, exception)) {
@@ -457,16 +345,15 @@ export function assertRelationVocabulary(
         throw new WriteRuleError(
           `relations: ${file}#${state.id} both contradicts ${to} and is an ` +
             `exception to it; a pair is either open or decided`,
-      { reason: "pair_both", params: { section: state.id, other: to } },
-    );
+          { reason: "pair_both", params: { section: state.id, other: to } },
+        );
       }
       const back = note.sections.find((s) => s.id === to);
       if (back && live(back, exception).includes(state.id)) {
         throw new WriteRuleError(
-          `relations: ${file}#${state.id} and ${to} are each an exception to ` +
-            `the other; one of them has to win`,
-      { reason: "exception_mutual", params: { section: state.id, other: to } },
-    );
+          `relations: ${file}#${state.id} and ${to} are each an exception to the other; one of them has to win`,
+          { reason: "exception_mutual", params: { section: state.id, other: to } },
+        );
       }
     }
   }
@@ -476,8 +363,7 @@ export function assertRelationVocabulary(
   for (const state of note.sections) {
     for (const to of live(state, refinement)) {
       const back = note.sections.find((s) => s.id === to);
-      const otherWay = (type: string | undefined): boolean =>
-        back !== undefined && live(back, type).includes(state.id);
+      const otherWay = (type: string | undefined): boolean => back !== undefined && live(back, type).includes(state.id);
       const disagreement =
         live(state, contra).includes(to) ||
         live(state, exception).includes(to) ||
@@ -492,8 +378,7 @@ export function assertRelationVocabulary(
       }
       if (otherWay(refinement)) {
         throw new WriteRuleError(
-          `relations: ${file}#${state.id} and ${to} refine each other; one ` +
-            `of them is the more precise`,
+          `relations: ${file}#${state.id} and ${to} refine each other; one of them is the more precise`,
           { reason: "refinement_mutual", params: { section: state.id, other: to } },
         );
       }
@@ -506,8 +391,7 @@ export function assertRelationVocabulary(
   for (const state of note.sections) {
     for (const to of live(state, parallel)) {
       const back = note.sections.find((s) => s.id === to);
-      const otherWay = (type: string | undefined): boolean =>
-        back !== undefined && live(back, type).includes(state.id);
+      const otherWay = (type: string | undefined): boolean => back !== undefined && live(back, type).includes(state.id);
       if (
         live(state, contra).includes(to) ||
         live(state, exception).includes(to) ||
@@ -526,18 +410,17 @@ export function assertRelationVocabulary(
   for (const state of note.sections) {
     for (const e of state.edges ?? []) {
       if (isDerivedRelation(e.type)) {
-        throw new WriteRuleError(
-          `relations: "${e.type}" on ${file}#${state.id} is computed on read and ` +
-            `never stored`,
-      { reason: "relation_derived", params: { rel: e.type } },
-    );
+        throw new WriteRuleError(`relations: "${e.type}" on ${file}#${state.id} is computed on read and never stored`, {
+          reason: "relation_derived",
+          params: { rel: e.type },
+        });
       }
       if (!isKnownTerm(vocab, "relation", e.type)) {
         throw new WriteRuleError(
           `domain vocabulary: relation "${e.type}" on ${file}#${state.id} is not ` +
             `in the curated relation vocabulary`,
-      { reason: "relation_uncurated", params: { rel: e.type, section: state.id } },
-    );
+          { reason: "relation_uncurated", params: { rel: e.type, section: state.id } },
+        );
       }
     }
   }
@@ -567,11 +450,9 @@ export function assertFileInBundle(file: string, bundles: BundleMap): void {
     // One finding travels with its identifier, so the editor can translate
     // it. Several keep the joined English text: picking one identifier
     // would silently drop the others from the translated display.
+    // biome-ignore lint/style/noNonNullAssertion: inside `findings.length > 0`.
     const { message: _first, ...detail } = findings[0]!;
-    throw new WriteRuleError(
-      findings.map((f) => f.message).join(" "),
-      findings.length === 1 ? detail : undefined,
-    );
+    throw new WriteRuleError(findings.map((f) => f.message).join(" "), findings.length === 1 ? detail : undefined);
   }
 }
 
@@ -584,33 +465,25 @@ export function assertFileInBundle(file: string, bundles: BundleMap): void {
 export const PLACEHOLDER_TYPE = "unknown_type";
 
 /** Stage 2, file type and tags. Skipped for `_views/**` and `schema/**`. */
-export function assertDomainVocabulary(
-  file: string,
-  doc: ParsedDocument,
-  vocab: Vocabulary,
-): void {
+export function assertDomainVocabulary(file: string, doc: ParsedDocument, vocab: Vocabulary): void {
   if (isViewPath(file) || isSchemaPath(file)) return;
 
-  const type = doc.frontmatter["type"];
-  if (
-    typeof type === "string" &&
-    type !== PLACEHOLDER_TYPE &&
-    !vocab.types.has(type)
-  ) {
-    throw new WriteRuleError(
-      `domain vocabulary: type "${type}" in ${file} is not in the curated vocabulary`,
-      { reason: "vocab_type_file", params: { type, file } },
-    );
+  const type = doc.frontmatter.type;
+  if (typeof type === "string" && type !== PLACEHOLDER_TYPE && !vocab.types.has(type)) {
+    throw new WriteRuleError(`domain vocabulary: type "${type}" in ${file} is not in the curated vocabulary`, {
+      reason: "vocab_type_file",
+      params: { type, file },
+    });
   }
 
-  const tags = doc.frontmatter["tags"];
+  const tags = doc.frontmatter.tags;
   if (Array.isArray(tags)) {
     for (const tag of tags) {
       if (typeof tag === "string" && !isKnownTerm(vocab, "tag", tag)) {
-        throw new WriteRuleError(
-          `domain vocabulary: tag "${tag}" in ${file} is not in the curated vocabulary`,
-      { reason: "vocab_tag_file", params: { tag, file } },
-    );
+        throw new WriteRuleError(`domain vocabulary: tag "${tag}" in ${file} is not in the curated vocabulary`, {
+          reason: "vocab_tag_file",
+          params: { tag, file },
+        });
       }
     }
   }
@@ -620,27 +493,22 @@ export function assertDomainVocabulary(
  * Stage 2c, section types: each must be curated and stored in its canonical
  * form (a stored synonym is a write-path bug).
  */
-export function assertSectionTypes(
-  file: string,
-  note: NoteState,
-  vocab: Vocabulary,
-): void {
+export function assertSectionTypes(file: string, note: NoteState, vocab: Vocabulary): void {
   for (const state of note.sections) {
     if (state.type === undefined || state.type === PLACEHOLDER_TYPE) continue;
     const canonical = canonicalizeTerm(vocab, "type", state.type);
     if (!canonical) {
       throw new WriteRuleError(
-        `domain vocabulary: section type "${state.type}" on ${file}#${state.id} ` +
-          `is not in the curated vocabulary`,
-      { reason: "vocab_type_section", params: { type: String(state.type), section: state.id, file } },
-    );
+        `domain vocabulary: section type "${state.type}" on ${file}#${state.id} is not in the curated vocabulary`,
+        { reason: "vocab_type_section", params: { type: String(state.type), section: state.id, file } },
+      );
     }
     if (canonical !== state.type) {
       throw new WriteRuleError(
         `domain vocabulary: section type "${state.type}" on ${file}#${state.id} ` +
           `is a synonym of "${canonical}"; writes must store the canonical term`,
-      { reason: "vocab_type_synonym", params: { type: String(state.type), canonical } },
-    );
+        { reason: "vocab_type_synonym", params: { type: String(state.type), canonical } },
+      );
     }
   }
 }
@@ -672,28 +540,17 @@ export function assertCanonicalHeader(file: string, doc: ParsedDocument): void {
 }
 
 /** Stage 6: every derived field equals its recomputation (E7). */
-export function assertDerivedMatch(
-  file: string,
-  doc: ParsedDocument,
-  note: NoteState,
-  vocab?: Vocabulary,
-): void {
+export function assertDerivedMatch(file: string, doc: ParsedDocument, note: NoteState, vocab?: Vocabulary): void {
   const h = headerOf(doc);
   const fold = foldNote(doc, note, vocab);
   const diffs: string[] = [];
-  if (h.status !== fold.status)
-    diffs.push(`status (${String(h.status)} ≠ ${fold.status})`);
-  if (
-    JSON.stringify(h.verified ?? null) !== JSON.stringify(fold.verified ?? null)
-  ) {
+  if (h.status !== fold.status) diffs.push(`status (${String(h.status)} ≠ ${fold.status})`);
+  if (JSON.stringify(h.verified ?? null) !== JSON.stringify(fold.verified ?? null)) {
     diffs.push("verified");
   }
-  if ((h.stale_after ?? null) !== (fold.stale_after ?? null))
-    diffs.push("stale_after");
+  if ((h.stale_after ?? null) !== (fold.stale_after ?? null)) diffs.push("stale_after");
   if (h.taflux?.classification !== fold.classification) {
-    diffs.push(
-      `taflux.classification (${String(h.taflux?.classification)} ≠ ${fold.classification})`,
-    );
+    diffs.push(`taflux.classification (${String(h.taflux?.classification)} ≠ ${fold.classification})`);
   }
   if (diffs.length > 0) {
     throw new WriteRuleError(
@@ -762,22 +619,13 @@ export interface Authorship {
  *    drops would let a writer choose which history stays visible;
  *  - a new or changed `classification_confirmed_at` only from a human.
  */
-export function assertAuthorship(
-  file: string,
-  previous: NoteState | null,
-  next: NoteState,
-  who: Authorship,
-): void {
+export function assertAuthorship(file: string, previous: NoteState | null, next: NoteState, who: Authorship): void {
   assertApprovalAuthorship(file, previous, next, who);
   assertEdgeJudgementAuthorship(file, previous, next, who);
-  const before = new Map(
-    (previous?.sections ?? []).map((s) => [s.id, s] as const),
-  );
+  const before = new Map((previous?.sections ?? []).map((s) => [s.id, s] as const));
   for (const s of next.sections) {
     const old = before.get(s.id);
-    const oldKeys = new Set(
-      (old?.verified ?? []).map((v) => `${v.by}|${v.at}|${v.hash}`),
-    );
+    const oldKeys = new Set((old?.verified ?? []).map((v) => `${v.by}|${v.at}|${v.hash}`));
     for (const v of s.verified ?? []) {
       if (oldKeys.has(`${v.by}|${v.at}|${v.hash}`)) continue;
       if (isHumanActor(v.by) && !(who.confirming && who.actor === "human")) {
@@ -790,16 +638,15 @@ export function assertAuthorship(
       }
       if (isProcessActor(v.by) && !who.internalRun) {
         throw new WriteRuleError(
-          `authorship: ${file}#${s.id} gains a process verified entry (${v.by}) ` +
-            `outside an internal run.`,
+          `authorship: ${file}#${s.id} gains a process verified entry (${v.by}) outside an internal run.`,
           { reason: "authorship_process", params: { file, section: s.id } },
         );
       }
       if (!isHumanActor(v.by) && !isProcessActor(v.by)) {
-        throw new WriteRuleError(
-          `authorship: ${file}#${s.id}: a verified entry must be by human: or process:`,
-          { reason: "authorship_process", params: { file, section: s.id } },
-        );
+        throw new WriteRuleError(`authorship: ${file}#${s.id}: a verified entry must be by human: or process:`, {
+          reason: "authorship_process",
+          params: { file, section: s.id },
+        });
       }
     }
     assertVerifiedCompacted(file, s.id, old?.verified ?? [], s.verified ?? []);
@@ -810,11 +657,7 @@ export function assertAuthorship(
     const lc = s.last_change;
     const wasLc = old?.last_change;
     const same =
-      lc !== undefined &&
-      wasLc !== undefined &&
-      lc.by === wasLc.by &&
-      lc.at === wasLc.at &&
-      lc.hash === wasLc.hash;
+      lc !== undefined && wasLc !== undefined && lc.by === wasLc.by && lc.at === wasLc.at && lc.hash === wasLc.hash;
     if (lc !== undefined && !same && lc.by !== who.person) {
       throw new WriteRuleError(
         `authorship: ${file}#${s.id}: last_change may name only the person ` +
@@ -828,19 +671,16 @@ export function assertAuthorship(
         s.classification_confirmed_at !== old.classification_confirmed_at &&
         who.actor !== "human"
       ) {
-        throw new WriteRuleError(
-          `authorship: ${file}#${s.id}: classification_confirmed_at is set only by a human`,
-          { reason: "authorship_human", params: { file, section: s.id } },
-        );
+        throw new WriteRuleError(`authorship: ${file}#${s.id}: classification_confirmed_at is set only by a human`, {
+          reason: "authorship_human",
+          params: { file, section: s.id },
+        });
       }
-    } else if (
-      s.classification_confirmed_at !== undefined &&
-      who.actor !== "human"
-    ) {
-      throw new WriteRuleError(
-        `authorship: ${file}#${s.id}: classification_confirmed_at is set only by a human`,
-        { reason: "authorship_human", params: { file, section: s.id } },
-      );
+    } else if (s.classification_confirmed_at !== undefined && who.actor !== "human") {
+      throw new WriteRuleError(`authorship: ${file}#${s.id}: classification_confirmed_at is set only by a human`, {
+        reason: "authorship_human",
+        params: { file, section: s.id },
+      });
     }
   }
 }
@@ -895,21 +735,11 @@ export interface GateOptions {
 
 /** True for files that are knowledge notes (not schema, views, index, log). */
 export function isKnowledgePath(file: string): boolean {
-  return (
-    file.endsWith(".md") &&
-    !isViewPath(file) &&
-    !isSchemaPath(file) &&
-    !isReservedOkfPath(file)
-  );
+  return file.endsWith(".md") && !isViewPath(file) && !isSchemaPath(file) && !isReservedOkfPath(file);
 }
 
 /** Runs the full gate for one file. */
-export function runCommitGate(
-  file: string,
-  doc: ParsedDocument,
-  vocab: Vocabulary,
-  opts: GateOptions = {},
-): void {
+export function runCommitGate(file: string, doc: ParsedDocument, vocab: Vocabulary, opts: GateOptions = {}): void {
   // 0 + 1
   assertOkfMinimum(file, doc);
   assertOkfIndexConformance(file, doc, opts.bundles);

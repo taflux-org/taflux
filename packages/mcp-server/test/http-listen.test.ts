@@ -1,9 +1,8 @@
 import { createServer } from "node:net";
 
-import { describe, it, expect } from "vitest";
-
-import { makeBundle } from "./helpers.js";
+import { describe, expect, it } from "vitest";
 import { startHttpServer } from "../src/http.js";
+import { makeBundle } from "./helpers.js";
 
 /**
  * The start waits for the port and names a taken one, rather than print

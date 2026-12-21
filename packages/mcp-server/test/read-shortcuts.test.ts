@@ -1,12 +1,12 @@
-import { describe, it, expect, afterEach } from "vitest";
-import { symlink, mkdir } from "node:fs/promises";
 import { createHash } from "node:crypto";
+import { mkdir, symlink } from "node:fs/promises";
 import { join } from "node:path";
-import { makeBundle, type Bundle } from "./helpers.js";
+import { afterEach, describe, expect, it } from "vitest";
+import { withBundleMapOnce } from "../src/bundle-registry.js";
 import { BundleFileSystem } from "../src/fs-adapter.js";
 import { SystemGit } from "../src/git-adapter.js";
-import { withBundleMapOnce } from "../src/bundle-registry.js";
 import { committedPerDirectory } from "../src/operations/note-context.js";
+import { type Bundle, makeBundle } from "./helpers.js";
 
 /**
  * Three shortcuts on the read path (measured at 20 000 notes:
@@ -40,12 +40,12 @@ describe("the manifests, found through `find`", () => {
     const fs = new BundleFileSystem(bundle.root);
     const expected = [".taflux.yaml", "a/b/c/d/e/.taflux.yaml", "outside/.taflux.yaml"];
     expect(await fs.listNamed(".taflux.yaml")).toEqual(expected);
-    const path = process.env["PATH"];
-    process.env["PATH"] = "/nonexistent";
+    const path = process.env.PATH;
+    process.env.PATH = "/nonexistent";
     try {
       expect(await fs.listNamed(".taflux.yaml")).toEqual(expected);
     } finally {
-      process.env["PATH"] = path;
+      process.env.PATH = path;
     }
   });
 });
@@ -127,7 +127,7 @@ describe("«not committed» from the directory, git otherwise", () => {
     expect(same.asked[0]?.path).toBe(file);
     expect(same.asked[0]?.readable).toContain("");
 
-    expect(await committedPerDirectory(depsWith(fs, "c1", "c1", gitsOwn).deps, file, md + "x")).toBeUndefined();
+    expect(await committedPerDirectory(depsWith(fs, "c1", "c1", gitsOwn).deps, file, `${md}x`)).toBeUndefined();
     expect(await committedPerDirectory(depsWith(fs, "c0", "c1", gitsOwn).deps, file, md)).toBeUndefined();
     expect(await committedPerDirectory(depsWith(fs, "c1", "c1", null).deps, file, md)).toBeUndefined();
   });

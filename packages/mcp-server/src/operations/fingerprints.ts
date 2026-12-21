@@ -1,15 +1,15 @@
 import {
   addressableView,
-  getSection,
-  noteStateOf,
-  parseDocument,
-  sectionFingerprint,
+  type BundleMap,
   type FileSystemPort,
+  getSection,
   type IndexPort,
   type NoteState,
+  noteStateOf,
   type ParsedDocument,
+  parseDocument,
   type Ref,
-  type BundleMap,
+  sectionFingerprint,
 } from "@taflux/knowledge-store";
 
 import { resolveRef } from "../ref-resolver.js";

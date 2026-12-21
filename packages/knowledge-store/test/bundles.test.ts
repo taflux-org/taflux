@@ -1,29 +1,25 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import {
-  BundleMap,
-  RoleRegistry,
-  EVERYONE,
-  bundlePathOf,
-  isWithinPath,
-  parseManifest,
-  serializeManifest,
-  newBundleId,
-  isBundleId,
-  assertReadersDeclared,
-  repoScopeWarnings,
-  bundleTreeProblems,
-  bundleTreeFindings,
   assertBundleTreeSound,
-  repoRootBundleWarning,
+  assertReadersDeclared,
   type BundleInfo,
+  BundleMap,
+  bundlePathOf,
+  bundleTreeFindings,
+  bundleTreeProblems,
+  EVERYONE,
+  isBundleId,
+  isWithinPath,
+  newBundleId,
+  parseManifest,
+  RoleRegistry,
+  repoRootBundleWarning,
+  repoScopeWarnings,
+  serializeManifest,
 } from "../src/index.js";
 
-function ns(
-  path: string,
-  bundle_id: string,
-  extra: Partial<BundleInfo> = {},
-): BundleInfo {
+function ns(path: string, bundle_id: string, extra: Partial<BundleInfo> = {}): BundleInfo {
   return { path, bundle_id, readers: [EVERYONE], ...extra };
 }
 
@@ -31,12 +27,8 @@ describe("bundles do not nest, and not every folder is one", () => {
   it("a file belongs to the bundle whose directory contains it", () => {
     const bundlePaths = new Set(["bundles/retail", "bundles/wholesale"]);
     // An ordinary folder inside a bundle does not open a new one.
-    expect(bundlePathOf("bundles/retail/metrics/revenue.md", bundlePaths)).toBe(
-      "bundles/retail",
-    );
-    expect(bundlePathOf("bundles/wholesale/index.md", bundlePaths)).toBe(
-      "bundles/wholesale",
-    );
+    expect(bundlePathOf("bundles/retail/metrics/revenue.md", bundlePaths)).toBe("bundles/retail");
+    expect(bundlePathOf("bundles/wholesale/index.md", bundlePaths)).toBe("bundles/wholesale");
   });
 
   it("a file in the container directory belongs to no bundle", () => {
@@ -54,13 +46,9 @@ describe("bundles do not nest, and not every folder is one", () => {
     const map = new BundleMap([ns("bundles/retail", "bnd_000002")]);
     // Inside: the inner index.md would be a subdirectory index of the outer
     // bundle, which §8 forbids frontmatter on.
-    expect(
-      map.nestingConflicts("bundles/retail/metrics").map((b) => b.path),
-    ).toEqual(["bundles/retail"]);
+    expect(map.nestingConflicts("bundles/retail/metrics").map((b) => b.path)).toEqual(["bundles/retail"]);
     // Around: same collision from the other side.
-    expect(map.nestingConflicts("bundles").map((b) => b.path)).toEqual([
-      "bundles/retail",
-    ]);
+    expect(map.nestingConflicts("bundles").map((b) => b.path)).toEqual(["bundles/retail"]);
     // Beside: fine, that is the container layout.
     expect(map.nestingConflicts("bundles/wholesale")).toEqual([]);
   });
@@ -94,21 +82,14 @@ describe("bundle ids and manifests", () => {
   // key; without this test, reading it again would look like a small,
   // reasonable extension.
   it("a manifest with the retired `includes` loads; the key has no effect and stays as written", () => {
-    const old =
-      "bundle_id: bnd_7f3a91\nincludes:\n  - shared/rules\nreaders:\n  - projekt-alpha\n";
+    const old = "bundle_id: bnd_7f3a91\nincludes:\n  - shared/rules\nreaders:\n  - projekt-alpha\n";
     const back = parseManifest(old)!;
     expect(back).toEqual({ bundle_id: "bnd_7f3a91", readers: ["projekt-alpha"] });
     expect(Object.keys(back)).not.toContain("includes");
     // A rewrite (new readers) changes the readers and leaves the old key alone.
-    const rewritten = serializeManifest(
-      { ...back, readers: ["projekt-alpha", "projekt-beta"] },
-      old,
-    );
+    const rewritten = serializeManifest({ ...back, readers: ["projekt-alpha", "projekt-beta"] }, old);
     expect(rewritten).toContain("includes:\n  - shared/rules");
-    expect(parseManifest(rewritten)!.readers).toEqual([
-      "projekt-alpha",
-      "projekt-beta",
-    ]);
+    expect(parseManifest(rewritten)!.readers).toEqual(["projekt-alpha", "projekt-beta"]);
     expect(Object.keys(parseManifest(rewritten)!)).not.toContain("includes");
   });
 
@@ -148,23 +129,14 @@ describe("reader circles are declared, never inherited", () => {
   });
 
   it("an undeclared group contains nobody rather than everybody", () => {
-    const closed = new BundleMap(
-      [ns("bundles/x", "bnd_000001", { readers: ["typo-group"] })],
-      roles,
-    );
+    const closed = new BundleMap([ns("bundles/x", "bnd_000001", { readers: ["typo-group"] })], roles);
     expect(closed.mayRead("bundles/x", "human")).toBe(false);
   });
 
   it("refuses an undeclared group, and refuses an empty list", () => {
-    expect(() =>
-      assertReadersDeclared("bundles/x", ["curatrs"], roles),
-    ).toThrow(/not declared/);
-    expect(() => assertReadersDeclared("bundles/x", [], roles)).toThrow(
-      /has to be given/,
-    );
-    expect(() =>
-      assertReadersDeclared("bundles/x", ["curators"], roles),
-    ).not.toThrow();
+    expect(() => assertReadersDeclared("bundles/x", ["curatrs"], roles)).toThrow(/not declared/);
+    expect(() => assertReadersDeclared("bundles/x", [], roles)).toThrow(/has to be given/);
+    expect(() => assertReadersDeclared("bundles/x", ["curators"], roles)).not.toThrow();
   });
 
   it("warns when a narrower bundle shares a repository with a wider one", () => {
@@ -178,10 +150,7 @@ describe("reader circles are declared, never inherited", () => {
 
   it("says nothing when every bundle in the repository reads alike", () => {
     const uniform = new BundleMap(
-      [
-        ns("bundles/a", "bnd_000001", { readers: [EVERYONE] }),
-        ns("bundles/b", "bnd_000002", { readers: [EVERYONE] }),
-      ],
+      [ns("bundles/a", "bnd_000001", { readers: [EVERYONE] }), ns("bundles/b", "bnd_000002", { readers: [EVERYONE] })],
       roles,
     );
     expect(repoScopeWarnings(uniform.all(), roles)).toEqual([]);
@@ -197,19 +166,10 @@ describe("reader circles are declared, never inherited", () => {
 //  - a search reaches exactly the readable bundles: readable-bundles.test.ts.
 describe("inclusions are retired: the map knows no reach between bundles", () => {
   it("a BundleMap built from a manifest with `includes` offers nothing that reads it", () => {
-    const map = new BundleMap([
-      ns("bundles/alpha", "bnd_000004"),
-      ns("bundles/rules", "bnd_000002"),
-    ]);
+    const map = new BundleMap([ns("bundles/alpha", "bnd_000004"), ns("bundles/rules", "bnd_000002")]);
     // Asserted structurally: the methods that read inclusions are gone, so a
     // caller cannot bring the rule back by accident.
-    for (const gone of [
-      "mayReference",
-      "includesDirectly",
-      "searchSpace",
-      "visibleSearchSpace",
-      "includeCount",
-    ]) {
+    for (const gone of ["mayReference", "includesDirectly", "searchSpace", "visibleSearchSpace", "includeCount"]) {
       expect(gone in map).toBe(false);
     }
   });
@@ -222,12 +182,7 @@ describe("every knowledge file belongs to exactly one bundle", () => {
   it("accepts containers nested as deep as they like", () => {
     // Directories without manifest and notes are containers, at any depth, and
     // may hold bundles and containers side by side.
-    expect(
-      bundleTreeProblems(flat, [
-        "bundles/acme/werte.md",
-        "bundles/guidelines/reisekosten/spesen.md",
-      ]),
-    ).toEqual([]);
+    expect(bundleTreeProblems(flat, ["bundles/acme/werte.md", "bundles/guidelines/reisekosten/spesen.md"])).toEqual([]);
   });
 
   it("warns about a manifest in the repository root without refusing writes", () => {
@@ -243,12 +198,10 @@ describe("every knowledge file belongs to exactly one bundle", () => {
 
   it("refuses a bundle inside a bundle, before any note exists there", () => {
     // Caught even without notes, and blamed on the manifest, not a later note.
-    expect(
-      bundleTreeProblems(["bundles/acme", "bundles/acme/inner"], []),
-    ).toHaveLength(1);
-    expect(
-      bundleTreeProblems(["bundles/acme", "bundles/acme/inner"], [])[0],
-    ).toMatch(/is a bundle inside the bundle at "bundles\/acme"/);
+    expect(bundleTreeProblems(["bundles/acme", "bundles/acme/inner"], [])).toHaveLength(1);
+    expect(bundleTreeProblems(["bundles/acme", "bundles/acme/inner"], [])[0]).toMatch(
+      /is a bundle inside the bundle at "bundles\/acme"/,
+    );
   });
 
   it("names both failures a file can have, and they are not the same failure", () => {
@@ -257,10 +210,7 @@ describe("every knowledge file belongs to exactly one bundle", () => {
     const orphan = bundleTreeProblems(flat, ["bundles/guidelines/liste.md"]);
     expect(orphan.join(" ")).toMatch(/is in no bundle/);
 
-    const both = bundleTreeProblems(
-      ["bundles/acme", "bundles/acme/inner"],
-      ["bundles/acme/inner/x.md"],
-    );
+    const both = bundleTreeProblems(["bundles/acme", "bundles/acme/inner"], ["bundles/acme/inner/x.md"]);
     expect(both.join(" ")).toMatch(/inside 2 bundles/);
   });
 
@@ -271,12 +221,8 @@ describe("every knowledge file belongs to exactly one bundle", () => {
     const bundles = ["", "bundles/acme", "bundles/acme/inner"];
     const files = ["bundles/acme/inner/x.md", "loose.md", "bundles/acme/y.md"];
     const findings = bundleTreeFindings(bundles, files);
-    expect(findings.map((f) => f.message)).toEqual(
-      bundleTreeProblems(bundles, files),
-    );
-    expect(
-      findings.map((f) => ({ reason: f.reason, params: f.params })),
-    ).toEqual(
+    expect(findings.map((f) => f.message)).toEqual(bundleTreeProblems(bundles, files));
+    expect(findings.map((f) => ({ reason: f.reason, params: f.params }))).toEqual(
       expect.arrayContaining([
         { reason: "tree_nested", params: { path: "bundles/acme", outer: "" } },
         {
@@ -309,9 +255,7 @@ describe("every knowledge file belongs to exactly one bundle", () => {
     // has to open, or it cannot be repaired; a write into it must not go
     // through, or the breakage spreads.
     expect(() => assertBundleTreeSound(flat, [])).not.toThrow();
-    expect(() => assertBundleTreeSound(["", "bundles/acme"], [])).toThrow(
-      /bundle inside the bundle/,
-    );
+    expect(() => assertBundleTreeSound(["", "bundles/acme"], [])).toThrow(/bundle inside the bundle/);
   });
 });
 
@@ -331,9 +275,7 @@ describe("roles in the manifest (ADR 0014)", () => {
   });
 
   it("without maintainers nobody changes; without confirmers the maintainers confirm", () => {
-    const none = new BundleMap([
-      { path: "a", bundle_id: "bnd_1a2b3c", readers: ["x"] },
-    ]);
+    const none = new BundleMap([{ path: "a", bundle_id: "bnd_1a2b3c", readers: ["x"] }]);
     expect(none.personHasRole("a", "maintainer", person(["x"]))).toBe(false);
     expect(none.personHasRole("a", "confirmer", person(["x"]))).toBe(false);
     const same = new BundleMap([
@@ -362,8 +304,6 @@ describe("roles in the manifest (ADR 0014)", () => {
     expect(map.personHasRole("a", "maintainer", person(["f"]))).toBe(false);
     expect(map.personHasRole("a", "confirmer", person(["f"]))).toBe(true);
     expect(map.personHasRole("a", "confirmer", person(["x"]))).toBe(false);
-    expect(map.personHasRole("unknown", "maintainer", person(["x"]))).toBe(
-      false,
-    );
+    expect(map.personHasRole("unknown", "maintainer", person(["x"]))).toBe(false);
   });
 });

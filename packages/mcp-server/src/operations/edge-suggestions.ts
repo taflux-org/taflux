@@ -1,40 +1,40 @@
 import {
-  EDGE_SUGGESTIONS_PATH,
-  EDGE_SUGGESTION_DEFAULTS,
-  EdgeSuggestionPolicyError,
-  TafluxError,
-  WriteRuleError,
-  bundlePairTakesPart,
-  isPersonalArea,
-  parseEdgeSuggestionPolicy,
-  readableBundlesFor,
-  relationRole,
-  serializeEdgeSuggestionPolicy,
   type Actor,
   type BundleMap,
+  bundlePairTakesPart,
+  EDGE_SUGGESTION_DEFAULTS,
+  EDGE_SUGGESTIONS_PATH,
   type EdgeSuggestionBundleRef,
   type EdgeSuggestionPolicy,
+  EdgeSuggestionPolicyError,
   type FileSystemPort,
   type GitAuthor,
   type GitPort,
   type IndexPort,
+  isPersonalArea,
   type Person,
   type Principal,
+  parseEdgeSuggestionPolicy,
   type RelationRole,
+  readableBundlesFor,
+  relationRole,
+  serializeEdgeSuggestionPolicy,
+  TafluxError,
+  WriteRuleError,
 } from "@taflux/knowledge-store";
 
 import { loadBundleMap } from "../bundle-registry.js";
 import type { Directory } from "../directory.js";
-import { acceptEdgesOp } from "./relations.js";
-import { loadVocabulary } from "./write-path.js";
 import {
   openSuggestions,
-  suggestionKey,
-  wasWithdrawn,
   type SettledLine,
   type SuggestedLine,
   type SuggestionLogPort,
+  suggestionKey,
+  wasWithdrawn,
 } from "../suggester/log.js";
+import { acceptEdgesOp } from "./relations.js";
+import { loadVocabulary } from "./write-path.js";
 
 /**
  * The editor's side of the edge suggestions (ADR 0085, ADR 0087): the
@@ -123,10 +123,7 @@ function inPolicyGroups(policy: EdgeSuggestionPolicy, person: Person | undefined
   return person.groups.some((g) => policy.visible_to_groups.includes(g));
 }
 
-export async function listSuggestionsOp(
-  deps: SuggestionDeps,
-  now: Date = new Date(),
-): Promise<SuggestionList> {
+export async function listSuggestionsOp(deps: SuggestionDeps, now: Date = new Date()): Promise<SuggestionList> {
   const policy = await policyOf(deps.fs);
   if (!policy) {
     return { configured: false, days: EDGE_SUGGESTION_DEFAULTS.list_days, items: [], counts: {} };
@@ -136,7 +133,11 @@ export async function listSuggestionsOp(
   const counts: SuggestionList["counts"] = {};
   for (const l of lines) {
     if (l.kind !== "settled" || l.at < since) continue;
-    const c = (counts[l.rel] ??= { accepted: 0, rejected: 0 });
+    let c = counts[l.rel];
+    if (!c) {
+      c = { accepted: 0, rejected: 0 };
+      counts[l.rel] = c;
+    }
     c[l.outcome] += 1;
   }
   const base = { configured: true, days: policy.list_days, counts };
@@ -165,8 +166,7 @@ export async function listSuggestionsOp(
     const holder = map.bundleOf(from.file);
     // The policy as it is now: a bundle excluded since is not shown.
     if (!holder || !bundlePairTakesPart(policy, holder, map.bundleOf(to.file))) continue;
-    const mayDecide =
-      deps.person === undefined || map.personHasRole(holder.path, "confirmer", deps.person);
+    const mayDecide = deps.person === undefined || map.personHasRole(holder.path, "confirmer", deps.person);
     if (!mayDecide) continue;
     const role = relationRole(vocab, s.rel);
     items.push({
@@ -213,6 +213,7 @@ async function settledLine(
 ): Promise<SettledLine> {
   const policy = await policyOf(deps.fs);
   const since = new Date(now.getTime() - (policy?.list_days ?? 30) * DAY).toISOString();
+  // biome-ignore lint/style/noNonNullAssertion: both callers use deps.log right away, so it is set.
   const suggested = openSuggestions(await deps.log!.read(since), since).get(
     suggestionKey(args.from_section_id, args.to_section_id, args.rel),
   )!;
@@ -248,10 +249,7 @@ export async function settleSuggestionOp(
 ): Promise<{ settled: true }> {
   const list = await listSuggestionsOp(deps, now);
   const item = list.items.find(
-    (i) =>
-      i.from.section_id === args.from_section_id &&
-      i.to.section_id === args.to_section_id &&
-      i.rel === args.rel,
+    (i) => i.from.section_id === args.from_section_id && i.to.section_id === args.to_section_id && i.rel === args.rel,
   );
   if (!item || !deps.log) throw await notOpen(deps, args);
   await deps.log.append(await settledLine(deps, args, args.outcome, now));
@@ -288,10 +286,7 @@ export async function acceptSuggestionsOp(
   const items: SuggestionItem[] = [];
   for (const k of keys) {
     const item = list.items.find(
-      (i) =>
-        i.from.section_id === k.from_section_id &&
-        i.to.section_id === k.to_section_id &&
-        i.rel === k.rel,
+      (i) => i.from.section_id === k.from_section_id && i.to.section_id === k.to_section_id && i.rel === k.rel,
     );
     if (!item || !deps.log) throw await notOpen(deps, k);
     items.push(item);
@@ -312,6 +307,7 @@ export async function acceptSuggestionsOp(
   );
   // After the commit: a crash in between leaves the suggestions listed,
   // and accepting them again finds the edges confirmed and writes nothing.
+  // biome-ignore lint/style/noNonNullAssertion: every key passed the check of deps.log in the loop above, and keys is not empty.
   for (const k of keys) await deps.log!.append(await settledLine(deps, k, "accepted", now));
   return { commit, accepted: keys.length };
 }
@@ -439,6 +435,7 @@ export async function setPolicyOp(
   const text = serializeEdgeSuggestionPolicy(checkedLists(policy, map));
   let written: EdgeSuggestionPolicy;
   try {
+    // biome-ignore lint/style/noNonNullAssertion: text is a string, and only a missing text gives null.
     written = parseEdgeSuggestionPolicy(text)!;
   } catch (err) {
     throw invalid(String((err as Error).message));

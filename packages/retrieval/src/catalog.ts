@@ -654,9 +654,7 @@ export class PostgresCatalog {
       const client = await this.pool.connect();
       try {
         await client.query("BEGIN");
-        await client.query(
-          "SELECT pg_advisory_xact_lock(hashtext('taflux_catalog_schema'))",
-        );
+        await client.query("SELECT pg_advisory_xact_lock(hashtext('taflux_catalog_schema'))");
         await client.query(CATALOG_SCHEMA_SQL);
         await client.query(CATALOG_READER_RIGHTS_SQL);
         await client.query("COMMIT");
@@ -692,15 +690,13 @@ export class PostgresCatalog {
     const client = await this.pool.connect();
     try {
       await this.beginWrite(client, change.replaceAll === true);
-      const gone = [
-        ...new Set([...change.removed, ...change.notes.map((n) => n.path)]),
-      ];
+      const gone = [...new Set([...change.removed, ...change.notes.map((n) => n.path)])];
       // After `replaceAll` nothing is left to delete (ADR 0067).
       if (gone.length && !change.replaceAll) {
-        await client.query(
-          "DELETE FROM catalog.notes WHERE repo_id = $1 AND path = ANY($2)",
-          [CATALOG_REPO_MAIN, gone],
-        );
+        await client.query("DELETE FROM catalog.notes WHERE repo_id = $1 AND path = ANY($2)", [
+          CATALOG_REPO_MAIN,
+          gone,
+        ]);
       }
       await insertNotes(client, change.notes, change.commit);
       await this.finishWrite(client, change.commit);
@@ -764,21 +760,18 @@ export class PostgresCatalog {
 
   private async beginWrite(client: pg.PoolClient, replaceAll: boolean): Promise<void> {
     await client.query("BEGIN");
-    await client.query(
-      "SELECT pg_advisory_xact_lock(hashtext('taflux_catalog_write'))",
-    );
+    await client.query("SELECT pg_advisory_xact_lock(hashtext('taflux_catalog_write'))");
     if (replaceAll) {
-      await client.query("DELETE FROM catalog.notes WHERE repo_id = $1", [
-        CATALOG_REPO_MAIN,
-      ]);
+      await client.query("DELETE FROM catalog.notes WHERE repo_id = $1", [CATALOG_REPO_MAIN]);
     }
   }
 
   private async finishWrite(client: pg.PoolClient, commit: string): Promise<void> {
-    await client.query(
-      "UPDATE catalog.repos SET indexed_commit = $2, layout = $3 WHERE repo_id = $1",
-      [CATALOG_REPO_MAIN, commit, CATALOG_LAYOUT],
-    );
+    await client.query("UPDATE catalog.repos SET indexed_commit = $2, layout = $3 WHERE repo_id = $1", [
+      CATALOG_REPO_MAIN,
+      commit,
+      CATALOG_LAYOUT,
+    ]);
     await client.query("COMMIT");
   }
 
@@ -1261,10 +1254,7 @@ export class PostgresCatalog {
   }
 
   /** Which notes hold these section ids, among the readable bundles. */
-  async sectionsByIds(
-    ids: string[],
-    readable: readonly string[],
-  ): Promise<CatalogSectionRow[]> {
+  async sectionsByIds(ids: string[], readable: readonly string[]): Promise<CatalogSectionRow[]> {
     if (ids.length === 0 || readable.length === 0) return [];
     const res = await this.pool.query<CatalogSectionRow>(
       `SELECT n.path, s.bundle_id, s.section_id, s.title, s.validity, s.trust,
@@ -1313,11 +1303,7 @@ export class PostgresCatalog {
   }
 
   /** Sections whose title or text contain `word` (part of a word, §3.3). */
-  async sectionsMatching(
-    word: string,
-    readable: readonly string[],
-    limit = 50,
-  ): Promise<CatalogSectionRow[]> {
+  async sectionsMatching(word: string, readable: readonly string[], limit = 50): Promise<CatalogSectionRow[]> {
     if (readable.length === 0 || word.trim() === "") return [];
     const res = await this.pool.query<CatalogSectionRow>(
       `SELECT n.path, s.bundle_id, s.section_id, s.title, s.validity, s.trust,
@@ -1331,7 +1317,6 @@ export class PostgresCatalog {
     );
     return res.rows;
   }
-
 
   /**
    * The editor's lists (Schritt 10, `find_sections`): the sections of the
@@ -1414,9 +1399,7 @@ export class PostgresCatalog {
         `SELECT n.path, l.src_section_id, l.src_bundle_id, l.kind, l.rel, l.state, l.origin, l.dst_bundle_id, l.dst_section_id, l.note, l.ord, l.approval FROM ${x}.links l JOIN ${x}.notes n USING (note_id)`;
       const termsOf = (x: string): string =>
         `SELECT n.path, t.section_id, t.bundle_id, t.kind, t.term FROM ${x}.section_terms t JOIN ${x}.notes n USING (note_id)`;
-      const parts = [notesOf, sectionsOf, linksOf, termsOf].map(
-        (sel, k) => `SELECT path FROM (${cmp(sel)}) p${k}`,
-      );
+      const parts = [notesOf, sectionsOf, linksOf, termsOf].map((sel, k) => `SELECT path FROM (${cmp(sel)}) p${k}`);
       const res = await client.query<{ path: string }>(
         `SELECT DISTINCT path FROM (${parts.join(" UNION ")}) a ORDER BY 1`,
       );
@@ -1463,9 +1446,7 @@ export class PostgresCatalog {
         `SELECT n.path, l.src_section_id, l.src_bundle_id, l.kind, l.rel, l.state, l.origin, l.dst_bundle_id, l.dst_section_id, l.note, l.ord, l.approval FROM ${x}.links l JOIN ${x}.notes n USING (note_id) WHERE (n.bundle_id = ANY($1) OR n.path = ANY($2) OR ($3::text[] IS NOT NULL AND NOT (n.bundle_id = ANY($3))))`;
       const termsOf = (x: string): string =>
         `SELECT n.path, t.section_id, t.bundle_id, t.kind, t.term FROM ${x}.section_terms t JOIN ${x}.notes n USING (note_id) WHERE (n.bundle_id = ANY($1) OR n.path = ANY($2) OR ($3::text[] IS NOT NULL AND NOT (n.bundle_id = ANY($3))))`;
-      const parts = [notesOf, sectionsOf, linksOf, termsOf].map(
-        (sel, k) => `SELECT path FROM (${cmp(sel)}) p${k}`,
-      );
+      const parts = [notesOf, sectionsOf, linksOf, termsOf].map((sel, k) => `SELECT path FROM (${cmp(sel)}) p${k}`);
       const res = await client.query<{ path: string }>(
         `SELECT DISTINCT path FROM (${parts.join(" UNION ")}) a ORDER BY 1`,
         [[...scope.bundleIds], [...scope.paths], scope.notIn ? [...scope.notIn] : null],
@@ -1522,9 +1503,7 @@ export class PostgresCatalog {
       where.push(`(${OWN_TYPE_SQL}) = ANY(${p([...q.types])})`);
     }
     if (q.folders) {
-      const ors = q.folders.map(
-        (f) => `(${FOLDER_SQL} = ${p(f)} OR ${FOLDER_SQL} LIKE ${p(`${escapeLike(f)}/%`)})`,
-      );
+      const ors = q.folders.map((f) => `(${FOLDER_SQL} = ${p(f)} OR ${FOLDER_SQL} LIKE ${p(`${escapeLike(f)}/%`)})`);
       where.push(`(${ors.join(" OR ") || "false"})`);
     }
     if (q.confirmedBefore !== undefined) {
@@ -1544,8 +1523,7 @@ export class PostgresCatalog {
     if (ro && (!q.waiting || !/^[A-Za-z0-9-]+$/.test(ro.collation))) {
       throw new Error("reviewOrder needs waiting and a plain collation name");
     }
-    const page =
-      q.limit === undefined ? "" : `LIMIT ${p(q.limit)} OFFSET ${p(q.offset ?? 0)}`;
+    const page = q.limit === undefined ? "" : `LIMIT ${p(q.limit)} OFFSET ${p(q.offset ?? 0)}`;
     const withs = `WITH live AS (
          SELECT l.src_section_id AS src, l.dst_section_id AS dst, l.rel,
                 f.scope AS src_scope, f.bundle_id AS src_bundle,
@@ -1613,6 +1591,7 @@ export class PostgresCatalog {
       // whether a row passes the view's other filters; the reasons filter
       // the category, which only `base` knows.
       const cats = p([...ro.categories]);
+      // biome-ignore lint/style/noNonNullAssertion: reviewOrder requires q.waiting (checked above), and q.waiting pushed waitingSql into where.
       const waitingOnly = where.find((w) => w.startsWith(WAITING_HEAD))!;
       const filters = where.filter((w) => w !== where[0] && w !== waitingOnly);
       const reasons = ro.reasons ? `AND category = ANY(${p([...ro.reasons])})` : "";
@@ -1691,8 +1670,7 @@ export class PostgresCatalog {
         ORDER BY n.path COLLATE "und-x-icu", n.path, s.position`;
     }
     const res = await this.pool.query<CatalogFindRow & { total: string }>(sql, params);
-    const total =
-      q.waiting && !ro ? res.rows.length : res.rows[0] ? Number(res.rows[0].total) : 0;
+    const total = q.waiting && !ro ? res.rows.length : res.rows[0] ? Number(res.rows[0].total) : 0;
     if (res.rows.length === 0 && (q.offset ?? 0) > 0) {
       // Past the end: the count still has to be told.
       const again = await this.findSections({ ...q, offset: 0, limit: 1 });
@@ -1758,11 +1736,7 @@ export class PostgresCatalog {
    * «recently confirmed», three of them). By the text of the instant, as
    * the editor ordered them; equal instants in list order.
    */
-  async lastConfirmed(
-    readable: readonly string[],
-    n: number,
-    roles: CatalogFind["roles"],
-  ): Promise<CatalogFindRow[]> {
+  async lastConfirmed(readable: readonly string[], n: number, roles: CatalogFind["roles"]): Promise<CatalogFindRow[]> {
     const top = await this.pool.query<{ path: string; section_id: string }>(
       `SELECT n.path, s.section_id
          FROM catalog.sections s JOIN catalog.notes n USING (note_id)
@@ -1775,8 +1749,7 @@ export class PostgresCatalog {
     const found = await this.findSections({ readable, only: top.rows, roles });
     const at = new Map(top.rows.map((r, i) => [`${r.path}#${r.section_id}`, i]));
     return found.rows.sort(
-      (a, b) =>
-        (at.get(`${a.path}#${a.section_id}`) ?? 0) - (at.get(`${b.path}#${b.section_id}`) ?? 0),
+      (a, b) => (at.get(`${a.path}#${a.section_id}`) ?? 0) - (at.get(`${b.path}#${b.section_id}`) ?? 0),
     );
   }
 
@@ -1947,10 +1920,7 @@ export class PostgresCatalog {
    * between two unreadable bundles: the list counts them (bundle ids and
    * scope only); the tool is for admins and humans only.
    */
-  async contradictionEdges(
-    rels: readonly string[],
-    readable: readonly string[],
-  ): Promise<CatalogContradictionRow[]> {
+  async contradictionEdges(rels: readonly string[], readable: readonly string[]): Promise<CatalogContradictionRow[]> {
     if (rels.length === 0) return [];
     const res = await this.pool.query<CatalogContradictionRow>(
       `SELECT f.bundle_id AS src_bundle, f.scope AS src_scope,
@@ -1979,10 +1949,7 @@ export class PostgresCatalog {
     return res.rows;
   }
 
-  async liveEdges(
-    sectionIds: readonly string[],
-    readable: readonly string[],
-  ): Promise<CatalogEdgeRow[]> {
+  async liveEdges(sectionIds: readonly string[], readable: readonly string[]): Promise<CatalogEdgeRow[]> {
     if (sectionIds.length === 0 || readable.length === 0) return [];
     const res = await this.pool.query<CatalogEdgeRow>(
       `SELECT fn.path AS src_path, l.src_section_id AS src_id, f.title AS src_title,
@@ -2071,7 +2038,7 @@ async function insertNotes(
   );
   // By path, not by position: PostgreSQL does not promise RETURNING in
   // the order of VALUES.
-  const idOf = new Map(ids.map((r) => [r["path"] as string, r["note_id"]]));
+  const idOf = new Map(ids.map((r) => [r.path as string, r.note_id]));
   const sections: unknown[][] = [];
   const links: unknown[][] = [];
   const terms: unknown[][] = [];
@@ -2081,11 +2048,7 @@ async function insertNotes(
     for (const s of n.sections) {
       if (seen.has(s.section_id)) continue;
       seen.add(s.section_id);
-      sections.push([
-        noteId,
-        n.bundle_id,
-        ...SECTION_COLS.map((c) => (c === "scope" ? (s.scope ?? "shared") : s[c])),
-      ]);
+      sections.push([noteId, n.bundle_id, ...SECTION_COLS.map((c) => (c === "scope" ? (s.scope ?? "shared") : s[c]))]);
     }
     for (const [ord, l] of n.links.entries()) {
       links.push([
@@ -2109,7 +2072,20 @@ async function insertNotes(
   await insertRows(
     client,
     `${schema}.links`,
-    ["note_id", "src_section_id", "src_bundle_id", "kind", "rel", "state", "origin", "dst_bundle_id", "dst_section_id", "note", "ord", "approval"],
+    [
+      "note_id",
+      "src_section_id",
+      "src_bundle_id",
+      "kind",
+      "rel",
+      "state",
+      "origin",
+      "dst_bundle_id",
+      "dst_section_id",
+      "note",
+      "ord",
+      "approval",
+    ],
     links,
   );
   await insertRows(client, `${schema}.section_terms`, ["note_id", "section_id", "bundle_id", "kind", "term"], terms);

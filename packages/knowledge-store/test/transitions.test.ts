@@ -1,18 +1,18 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
-  assertStateTransition,
-  getSectionState,
-  applyStateChange,
   admissionInputFor,
+  applyStateChange,
+  assertStateTransition,
   bodyHash,
   confirmSection,
   deriveSection,
-  parseDocument,
+  getSectionState,
+  type NoteState,
   normalizeIds,
-  WriteRuleError,
+  parseDocument,
   ReferenceError_,
   type SectionState,
-  type NoteState,
+  WriteRuleError,
 } from "../src/index.js";
 
 function state(over: Partial<SectionState> = {}): SectionState {
@@ -27,9 +27,7 @@ function state(over: Partial<SectionState> = {}): SectionState {
 }
 
 const DOC = normalizeIds(
-  parseDocument(
-    `---\ntype: guideline\n---\n\n## A {#sec-aaaaaa}\n\nbody a\n\n## B {#sec-bbbbbb}\n\nbody b\n`,
-  ),
+  parseDocument(`---\ntype: guideline\n---\n\n## A {#sec-aaaaaa}\n\nbody a\n\n## B {#sec-bbbbbb}\n\nbody b\n`),
   "x.md",
 ).doc;
 
@@ -69,9 +67,9 @@ describe("confirmation is not a patch (T-agent-no-confirm)", () => {
       { frame: { features: ["x"], hash: "h" } },
       { previous: "abc123" },
     ]) {
-      expect(() =>
-        applyStateChange(one, "sec-aaaaaa", patch, "human", { doc: DOC }),
-      ).toThrow(/written only by the server/);
+      expect(() => applyStateChange(one, "sec-aaaaaa", patch, "human", { doc: DOC })).toThrow(
+        /written only by the server/,
+      );
     }
   });
 
@@ -109,9 +107,7 @@ describe("assertStateTransition — validity (T-agent-no-supersede, T-reactivati
   it("rejects agent current → superseded", () => {
     const prev = state();
     const next = state({ validity: "superseded", superseded_by: "sec-bbbbbb" });
-    expect(() => assertStateTransition(prev, next, "agent", DOC)).toThrow(
-      WriteRuleError,
-    );
+    expect(() => assertStateTransition(prev, next, "agent", DOC)).toThrow(WriteRuleError);
   });
 
   it("allows human current → superseded with a valid ref", () => {
@@ -123,17 +119,13 @@ describe("assertStateTransition — validity (T-agent-no-supersede, T-reactivati
   it("rejects a dangling superseded_by (T-superseded-ref)", () => {
     const prev = state();
     const next = state({ validity: "superseded", superseded_by: "sec-nope99" });
-    expect(() => assertStateTransition(prev, next, "human", DOC)).toThrow(
-      ReferenceError_,
-    );
+    expect(() => assertStateTransition(prev, next, "human", DOC)).toThrow(ReferenceError_);
   });
 
   it("reactivation superseded → current is human-only", () => {
     const prev = state({ validity: "superseded", superseded_by: "sec-bbbbbb" });
     const next = state({ validity: "current" });
-    expect(() => assertStateTransition(prev, next, "agent", DOC)).toThrow(
-      /human-only/,
-    );
+    expect(() => assertStateTransition(prev, next, "agent", DOC)).toThrow(/human-only/);
     expect(() => assertStateTransition(prev, next, "human", DOC)).not.toThrow();
   });
 
@@ -148,44 +140,20 @@ describe("assertStateTransition — validity (T-agent-no-supersede, T-reactivati
 describe("assertStateTransition — classification (T-agent-no-downgrade)", () => {
   it("lets a human move the level in either direction", () => {
     const prev = state({ classification: "confidential" });
-    expect(() =>
-      assertStateTransition(
-        prev,
-        state({ classification: "internal" }),
-        "human",
-        DOC,
-      ),
-    ).not.toThrow();
-    expect(() =>
-      assertStateTransition(
-        prev,
-        state({ classification: "secret" }),
-        "human",
-        DOC,
-      ),
-    ).not.toThrow();
+    expect(() => assertStateTransition(prev, state({ classification: "internal" }), "human", DOC)).not.toThrow();
+    expect(() => assertStateTransition(prev, state({ classification: "secret" }), "human", DOC)).not.toThrow();
   });
 
   it("refuses an agent both ways, and says why each is refused", () => {
     // A direct agent raise means `applyStateChange` did not turn it into a
     // proposal; it is refused with its own message, distinct from a lowering.
     const prev = state({ classification: "confidential" });
-    expect(() =>
-      assertStateTransition(
-        prev,
-        state({ classification: "internal" }),
-        "agent",
-        DOC,
-      ),
-    ).toThrow(/human-only/);
-    expect(() =>
-      assertStateTransition(
-        prev,
-        state({ classification: "secret" }),
-        "agent",
-        DOC,
-      ),
-    ).toThrow(/recorded as a proposal/);
+    expect(() => assertStateTransition(prev, state({ classification: "internal" }), "agent", DOC)).toThrow(
+      /human-only/,
+    );
+    expect(() => assertStateTransition(prev, state({ classification: "secret" }), "agent", DOC)).toThrow(
+      /recorded as a proposal/,
+    );
   });
 
   it("refuses an agent write that clears the level-confirmation", () => {
@@ -198,9 +166,7 @@ describe("assertStateTransition — classification (T-agent-no-downgrade)", () =
     expect(() => assertStateTransition(prev, cleared, "agent", DOC)).toThrow(
       /may not clear classification_confirmed_at/,
     );
-    expect(() =>
-      assertStateTransition(prev, cleared, "human", DOC),
-    ).not.toThrow();
+    expect(() => assertStateTransition(prev, cleared, "human", DOC)).not.toThrow();
   });
 
   it("does not assert a content confirmation implies a level-confirmation", () => {
@@ -216,12 +182,7 @@ describe("assertStateTransition — classification (T-agent-no-downgrade)", () =
       classification: "internal",
     });
     expect(() =>
-      assertStateTransition(
-        state({ verified: [entry], classification: "secret" }),
-        confirmedNoLevel,
-        "human",
-        DOC,
-      ),
+      assertStateTransition(state({ verified: [entry], classification: "secret" }), confirmedNoLevel, "human", DOC),
     ).not.toThrow();
   });
 });
@@ -233,9 +194,7 @@ describe("assertStateTransition — curation (T-curation-no-autonomy)", () => {
     expect(() => assertStateTransition(prev, up, "agent", DOC)).toThrow();
     const prev2 = state({ curation: "ai_curated" });
     const down = state({ curation: "human_only" });
-    expect(() =>
-      assertStateTransition(prev2, down, "agent", DOC),
-    ).not.toThrow();
+    expect(() => assertStateTransition(prev2, down, "agent", DOC)).not.toThrow();
   });
 });
 
@@ -245,25 +204,16 @@ describe("applyStateChange — curation cap", () => {
       sections: [state({ curation: "human_only" })],
     };
     expect(() =>
-      applyStateChange(
-        sidecar,
-        "sec-aaaaaa",
-        { curation: "ai_curated" },
-        "human",
-        { curationCap: "human_on_doubt", doc: DOC },
-      ),
+      applyStateChange(sidecar, "sec-aaaaaa", { curation: "ai_curated" }, "human", {
+        curationCap: "human_on_doubt",
+        doc: DOC,
+      }),
     ).toThrow(/curation_cap/);
   });
 
   it("applies a legal patch and returns a new sidecar", () => {
     const sidecar: NoteState = { sections: [state()] };
-    const next = applyStateChange(
-      sidecar,
-      "sec-aaaaaa",
-      { tier: "binding" },
-      "agent",
-      { doc: DOC },
-    );
+    const next = applyStateChange(sidecar, "sec-aaaaaa", { tier: "binding" }, "agent", { doc: DOC });
     expect(next.sections[0]!.tier).toBe("binding");
     expect(sidecar.sections[0]!.tier).toBe("recommended"); // pure
   });
@@ -287,16 +237,9 @@ describe("returning to current revokes the retirement", () => {
       },
       "human",
     );
-    expect(getSectionState(superseded, "sec-aaa111")?.validity).toBe(
-      "superseded",
-    );
+    expect(getSectionState(superseded, "sec-aaa111")?.validity).toBe("superseded");
 
-    const back = applyStateChange(
-      superseded,
-      "sec-aaa111",
-      { validity: "current" },
-      "human",
-    );
+    const back = applyStateChange(superseded, "sec-aaa111", { validity: "current" }, "human");
     const state = getSectionState(back, "sec-aaa111")!;
     expect(state.validity).toBe("current");
     // Both are gone: a successor that no longer succeeds anything would be a
@@ -316,12 +259,7 @@ describe("returning to current revokes the retirement", () => {
       },
       "human",
     );
-    const touched = applyStateChange(
-      superseded,
-      "sec-aaa111",
-      { classification: "public" },
-      "human",
-    );
+    const touched = applyStateChange(superseded, "sec-aaa111", { classification: "public" }, "human");
     expect(getSectionState(touched, "sec-aaa111")?.retention).toBe("history");
   });
 });
@@ -356,23 +294,15 @@ describe("classification_confirmed_at — the confirmation of the level (§E1)",
       { classification_confirmed_at: "2026-05-01T09:00:00Z" },
       "human",
     );
-    expect(next.sections[0]!.classification_confirmed_at).toBe(
-      "2026-05-01T09:00:00Z",
-    );
+    expect(next.sections[0]!.classification_confirmed_at).toBe("2026-05-01T09:00:00Z");
   });
 
   it("turns an agent's raise into a proposal and leaves the record alone", () => {
     // The stored level stays the person's; the raise becomes a proposal.
-    const next = applyStateChange(
-      confirmed,
-      "sec-a",
-      { classification: "secret" },
-      "agent",
-      {
-        reason: "mentions an unannounced acquisition",
-        now: () => "2026-06-01T10:00:00Z",
-      },
-    );
+    const next = applyStateChange(confirmed, "sec-a", { classification: "secret" }, "agent", {
+      reason: "mentions an unannounced acquisition",
+      now: () => "2026-06-01T10:00:00Z",
+    });
     const s = next.sections[0]!;
     expect(s.classification).toBe("internal");
     expect(s.classification_confirmed_at).toBe("2026-05-01T09:00:00Z");
@@ -389,12 +319,7 @@ describe("classification_confirmed_at — the confirmation of the level (§E1)",
 
   it("folds the pending raise fail-closed, so asking costs no confidentiality", () => {
     // The pending raise already applies, so there is no leak window.
-    const next = applyStateChange(
-      confirmed,
-      "sec-a",
-      { classification: "secret" },
-      "agent",
-    );
+    const next = applyStateChange(confirmed, "sec-a", { classification: "secret" }, "agent");
     const input = admissionInputFor(next.sections[0]!);
     expect(input.classification).toBe("secret");
     expect(input.classification_confirmed).toBe(false);
@@ -403,26 +328,14 @@ describe("classification_confirmed_at — the confirmation of the level (§E1)",
   it("only folds raises: a lowering is still refused outright", () => {
     // Recording a wish to lower would be a machine asking for a door to be
     // opened, with nothing but the queue holding it shut in the meantime.
-    expect(() =>
-      applyStateChange(
-        confirmed,
-        "sec-a",
-        { classification: "public" },
-        "agent",
-      ),
-    ).toThrow(/human-only/);
+    expect(() => applyStateChange(confirmed, "sec-a", { classification: "public" }, "agent")).toThrow(/human-only/);
   });
 
   it("a human answering the question clears it, either way", () => {
     // Granting it and refusing it both settle it. Leaving the proposal behind
     // would keep the section folded out of every filtering space after the
     // question had been answered — the quiet-loss direction.
-    const asked = applyStateChange(
-      confirmed,
-      "sec-a",
-      { classification: "secret" },
-      "agent",
-    );
+    const asked = applyStateChange(confirmed, "sec-a", { classification: "secret" }, "agent");
     const granted = applyStateChange(
       asked,
       "sec-a",
@@ -435,29 +348,14 @@ describe("classification_confirmed_at — the confirmation of the level (§E1)",
     expect(granted.sections[0]!.proposed_changes).toBeUndefined();
     expect(granted.sections[0]!.classification).toBe("secret");
 
-    const refused = applyStateChange(
-      asked,
-      "sec-a",
-      { classification_confirmed_at: "2026-06-02T08:00:00Z" },
-      "human",
-    );
+    const refused = applyStateChange(asked, "sec-a", { classification_confirmed_at: "2026-06-02T08:00:00Z" }, "human");
     expect(refused.sections[0]!.proposed_changes).toBeUndefined();
     expect(refused.sections[0]!.classification).toBe("internal");
   });
 
   it("keeps one open question per axis, not a pile", () => {
-    let s = applyStateChange(
-      confirmed,
-      "sec-a",
-      { classification: "secret" },
-      "agent",
-    );
-    s = applyStateChange(
-      s,
-      "sec-a",
-      { classification: "confidential" },
-      "agent",
-    );
+    let s = applyStateChange(confirmed, "sec-a", { classification: "secret" }, "agent");
+    s = applyStateChange(s, "sec-a", { classification: "confidential" }, "agent");
     expect(s.sections[0]!.proposed_changes).toHaveLength(1);
     expect(s.sections[0]!.proposed_changes![0]!.to).toBe("confidential");
   });
@@ -465,16 +363,10 @@ describe("classification_confirmed_at — the confirmation of the level (§E1)",
   it("re-dates it when a human decides a level, rather than clearing it", () => {
     // The human who changes the level has decided it, so the stamp is renewed
     // (otherwise lowering a level would hide the section from the cloud).
-    const next = applyStateChange(
-      confirmed,
-      "sec-a",
-      { classification: "public" },
-      "human",
-      { now: () => "2026-09-08T12:00:00Z" },
-    );
-    expect(next.sections[0]!.classification_confirmed_at).toBe(
-      "2026-09-08T12:00:00Z",
-    );
+    const next = applyStateChange(confirmed, "sec-a", { classification: "public" }, "human", {
+      now: () => "2026-09-08T12:00:00Z",
+    });
+    expect(next.sections[0]!.classification_confirmed_at).toBe("2026-09-08T12:00:00Z");
     expect(next.sections[0]!.classification).toBe("public");
   });
 
@@ -486,16 +378,10 @@ describe("classification_confirmed_at — the confirmation of the level (§E1)",
 
   it("does not renew when the value written is the one already there", () => {
     // Re-confirming an unchanged level is `confirm_section`'s job.
-    const next = applyStateChange(
-      confirmed,
-      "sec-a",
-      { classification: "internal", tier: "recommended" },
-      "human",
-      { now: () => "2026-09-08T12:00:00Z" },
-    );
-    expect(next.sections[0]!.classification_confirmed_at).toBe(
-      "2026-05-01T09:00:00Z",
-    );
+    const next = applyStateChange(confirmed, "sec-a", { classification: "internal", tier: "recommended" }, "human", {
+      now: () => "2026-09-08T12:00:00Z",
+    });
+    expect(next.sections[0]!.classification_confirmed_at).toBe("2026-05-01T09:00:00Z");
   });
 
   // Was: "does not date a level at section creation" via a patch on an
@@ -505,28 +391,17 @@ describe("classification_confirmed_at — the confirmation of the level (§E1)",
   // without a line is refused rather than inventing one.
   it("refuses a patch for a section without a state line", () => {
     expect(() =>
-      applyStateChange(
-        { sections: [] },
-        "sec-new",
-        { classification: "internal" },
-        "human",
-        { now: () => "2026-09-08T12:00:00Z" },
-      ),
+      applyStateChange({ sections: [] }, "sec-new", { classification: "internal" }, "human", {
+        now: () => "2026-09-08T12:00:00Z",
+      }),
     ).toThrow(/no state line/);
   });
 
   it("keeps it across a change that is not a change of level", () => {
     // The counterpart that makes the two above mean something. Revocation tied
     // to any edit would drop sections out of every open space on a tier change.
-    const next = applyStateChange(
-      confirmed,
-      "sec-a",
-      { tier: "recommended" },
-      "agent",
-    );
-    expect(next.sections[0]!.classification_confirmed_at).toBe(
-      "2026-05-01T09:00:00Z",
-    );
+    const next = applyStateChange(confirmed, "sec-a", { tier: "recommended" }, "agent");
+    expect(next.sections[0]!.classification_confirmed_at).toBe("2026-05-01T09:00:00Z");
   });
 
   it("refuses a patch that changes the level and keeps the old timestamp", () => {
@@ -561,12 +436,8 @@ describe("the anchor of a confirmation (derived trust)", () => {
     // Three states, and the middle one is the one a date alone cannot
     // express: confirmed, dated, and no longer describing the text on disk.
     const anchored = state({ verified: [entry("the text as reviewed")] });
-    expect(deriveSection(anchored, "the text as reviewed").trust).toBe(
-      "confirmed",
-    );
-    expect(deriveSection(anchored, "rewritten since").trust).toBe(
-      "confirmed_other_text",
-    );
+    expect(deriveSection(anchored, "the text as reviewed").trust).toBe("confirmed");
+    expect(deriveSection(anchored, "rewritten since").trust).toBe("confirmed_other_text");
     // Unconfirmed is not "other text": there is no confirmation at all.
     expect(deriveSection(state(), "anything").trust).toBe("unconfirmed");
   });
@@ -574,9 +445,7 @@ describe("the anchor of a confirmation (derived trust)", () => {
   it("does not invalidate a line-ending change", () => {
     // The anchor must notice a change of text, not a change of file format.
     const anchored = state({ verified: [entry("line one\nline two")] });
-    expect(deriveSection(anchored, "line one\r\nline two\n").trust).toBe(
-      "confirmed",
-    );
+    expect(deriveSection(anchored, "line one\r\nline two\n").trust).toBe("confirmed");
   });
 
   // Was: "treats a pre-anchor confirmation as current, not as broken". Every
@@ -594,10 +463,7 @@ describe("the anchor of a confirmation (derived trust)", () => {
     });
     expect(deriveSection(s, "t").trust).toBe("unconfirmed");
     const again = state({
-      verified: [
-        entry("t", "2026-05-01T00:00:00Z"),
-        entry("t", "2026-06-02T00:00:00Z"),
-      ],
+      verified: [entry("t", "2026-05-01T00:00:00Z"), entry("t", "2026-06-02T00:00:00Z")],
       reopened: { at: "2026-06-01T00:00:00Z", reason: "interval" },
     });
     expect(deriveSection(again, "t").trust).toBe("confirmed");

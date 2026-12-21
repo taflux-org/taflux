@@ -1,23 +1,15 @@
-import {
-  parseDocument as parseYamlDoc,
-  isMap,
-  isSeq,
-  YAMLMap,
-  YAMLSeq,
-  Document,
-} from "yaml";
-
-import type {
-  Vocabulary,
-  VocabularyKind,
-  TypeVocabularyEntry,
-  TermVocabularyEntry,
-  Tier,
-  Curation,
-  RelationRole,
-} from "./types.js";
+import { Document, isMap, isSeq, parseDocument as parseYamlDoc, YAMLMap, YAMLSeq } from "yaml";
 import { parseDocument } from "./markdown.js";
 import { WriteRuleError } from "./ports.js";
+import type {
+  Curation,
+  RelationRole,
+  TermVocabularyEntry,
+  Tier,
+  TypeVocabularyEntry,
+  Vocabulary,
+  VocabularyKind,
+} from "./types.js";
 
 /**
  * The curated vocabulary, authored in the frontmatter of `schema/vocabulary.md`
@@ -58,22 +50,14 @@ const RESERVED = new Set(["view", "schema"]);
 const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;
 
 const TIERS = new Set<Tier>(["binding", "recommended", "informational"]);
-const CURATIONS = new Set<Curation>([
-  "human_only",
-  "human_on_doubt",
-  "ai_curated",
-]);
+const CURATIONS = new Set<Curation>(["human_only", "human_on_doubt", "ai_curated"]);
 
 function asTier(v: unknown): Tier | undefined {
-  return typeof v === "string" && TIERS.has(v as Tier)
-    ? (v as Tier)
-    : undefined;
+  return typeof v === "string" && TIERS.has(v as Tier) ? (v as Tier) : undefined;
 }
 
 function asCuration(v: unknown): Curation | undefined {
-  return typeof v === "string" && CURATIONS.has(v as Curation)
-    ? (v as Curation)
-    : undefined;
+  return typeof v === "string" && CURATIONS.has(v as Curation) ? (v as Curation) : undefined;
 }
 
 function asNonEmptyString(v: unknown): string | undefined {
@@ -82,9 +66,7 @@ function asNonEmptyString(v: unknown): string | undefined {
 
 function asStringList(v: unknown): string[] | undefined {
   if (!Array.isArray(v)) return undefined;
-  const out = v.filter(
-    (x): x is string => typeof x === "string" && x.trim() !== "",
-  );
+  const out = v.filter((x): x is string => typeof x === "string" && x.trim() !== "");
   return out.length ? out : undefined;
 }
 
@@ -97,7 +79,7 @@ interface RawVocabulary {
 /** Parses the `vocabulary` block of `schema/vocabulary.md`. */
 export function parseVocabulary(schemaMarkdown: string): Vocabulary {
   const doc = parseDocument(schemaMarkdown);
-  const raw = (doc.frontmatter["vocabulary"] ?? {}) as RawVocabulary;
+  const raw = (doc.frontmatter.vocabulary ?? {}) as RawVocabulary;
 
   const types = new Map<string, TypeVocabularyEntry>();
   if (Array.isArray(raw.types)) {
@@ -109,9 +91,7 @@ export function parseVocabulary(schemaMarkdown: string): Vocabulary {
 
   const tagEntries = parseTermList(raw.tags);
   const relations = parseTermList(raw.relations);
-  const withoutReverse = [...relations.values()]
-    .filter((e) => !e.reverse)
-    .map((e) => e.term);
+  const withoutReverse = [...relations.values()].filter((e) => !e.reverse).map((e) => e.term);
   if (withoutReverse.length) {
     throw new WriteRuleError(
       `vocabulary: the relation term(s) ${withoutReverse.join(", ")} have no ` +
@@ -129,11 +109,9 @@ export function parseVocabulary(schemaMarkdown: string): Vocabulary {
   // texts deal with the same thing», which reads the same from both ends;
   // a different name at the other end would claim a direction that `set_relation`
   // between two such bundles never checks. Refused like a missing reverse.
-  const relatedOneWay = [...relations.values()].filter(
-    (e) => e.role === "related" && e.reverse !== e.term,
-  );
-  if (relatedOneWay.length) {
-    const e = relatedOneWay[0]!;
+  const relatedOneWay = [...relations.values()].filter((e) => e.role === "related" && e.reverse !== e.term);
+  const e = relatedOneWay[0];
+  if (e) {
     throw new WriteRuleError(
       `vocabulary: the relation term "${e.term}" has the role "related" and ` +
         `must read the same from both ends: set its \`reverse\` to "${e.term}" ` +
@@ -160,19 +138,19 @@ function parseTypeEntry(item: unknown): TypeVocabularyEntry | undefined {
   }
   if (!item || typeof item !== "object") return undefined;
   const fields = item as Record<string, unknown>;
-  const name = asNonEmptyString(fields["type"]);
+  const name = asNonEmptyString(fields.type);
   if (!name) return undefined;
 
   const entry: TypeVocabularyEntry = { type: name };
-  const defaultTier = asTier(fields["default_tier"]);
+  const defaultTier = asTier(fields.default_tier);
   if (defaultTier) entry.default_tier = defaultTier;
-  const interval = asNonEmptyString(fields["default_review_interval"]);
+  const interval = asNonEmptyString(fields.default_review_interval);
   if (interval) entry.default_review_interval = interval;
-  const curationCap = asCuration(fields["curation_cap"]);
+  const curationCap = asCuration(fields.curation_cap);
   if (curationCap) entry.curation_cap = curationCap;
-  const synonyms = asStringList(fields["synonyms"]);
+  const synonyms = asStringList(fields.synonyms);
   if (synonyms) entry.synonyms = synonyms;
-  const description = asNonEmptyString(fields["description"]);
+  const description = asNonEmptyString(fields.description);
   if (description) entry.description = description;
   return entry;
 }
@@ -187,16 +165,16 @@ function parseTermList(raw: unknown): Map<string, TermVocabularyEntry> {
     }
     if (t && typeof t === "object") {
       const fields = t as Record<string, unknown>;
-      const name = asNonEmptyString(fields["term"]);
+      const name = asNonEmptyString(fields.term);
       if (!name) continue;
       const entry: TermVocabularyEntry = { term: name };
-      const synonyms = asStringList(fields["synonyms"]);
+      const synonyms = asStringList(fields.synonyms);
       if (synonyms) entry.synonyms = synonyms;
-      const description = asNonEmptyString(fields["description"]);
+      const description = asNonEmptyString(fields.description);
       if (description) entry.description = description;
-      const reverse = asNonEmptyString(fields["reverse"]);
+      const reverse = asNonEmptyString(fields.reverse);
       if (reverse) entry.reverse = reverse;
-      const role = fields["role"];
+      const role = fields.role;
       if (
         role === "contradiction" ||
         role === "exception" ||
@@ -214,26 +192,17 @@ function parseTermList(raw: unknown): Map<string, TermVocabularyEntry> {
 }
 
 /** The type's default `tier`, used when create_section omits one. */
-export function defaultTierForType(
-  vocab: Vocabulary,
-  type: string,
-): Tier | undefined {
+export function defaultTierForType(vocab: Vocabulary, type: string): Tier | undefined {
   return vocab.types.get(type)?.default_tier;
 }
 
 /** The type's default `review_interval`, used for `stale_after`. */
-export function defaultReviewIntervalForType(
-  vocab: Vocabulary,
-  type: string,
-): string | undefined {
+export function defaultReviewIntervalForType(vocab: Vocabulary, type: string): string | undefined {
   return vocab.types.get(type)?.default_review_interval;
 }
 
 /** The type's `curation_cap`: the maximum autonomy a human may set. */
-export function curationCapForType(
-  vocab: Vocabulary,
-  type: string,
-): Curation | undefined {
+export function curationCapForType(vocab: Vocabulary, type: string): Curation | undefined {
   return vocab.types.get(type)?.curation_cap;
 }
 
@@ -254,21 +223,13 @@ export function termsOf(vocab: Vocabulary, kind: VocabularyKind): string[] {
   }
 }
 
-export function describeTerm(
-  vocab: Vocabulary,
-  kind: VocabularyKind,
-  term: string,
-): string | undefined {
+export function describeTerm(vocab: Vocabulary, kind: VocabularyKind, term: string): string | undefined {
   if (kind === "type") return vocab.types.get(term)?.description;
   if (kind === "tag") return vocab.tagEntries.get(term)?.description;
   return vocab.relations.get(term)?.description;
 }
 
-export function synonymsOf(
-  vocab: Vocabulary,
-  kind: VocabularyKind,
-  term: string,
-): string[] {
+export function synonymsOf(vocab: Vocabulary, kind: VocabularyKind, term: string): string[] {
   if (kind === "type") return vocab.types.get(term)?.synonyms ?? [];
   if (kind === "tag") return vocab.tagEntries.get(term)?.synonyms ?? [];
   return vocab.relations.get(term)?.synonyms ?? [];
@@ -279,11 +240,7 @@ export function synonymsOf(
  * trimmed, but otherwise exact: fuzzy matching belongs in `proposeTerm`, where
  * a human decides.
  */
-export function canonicalizeTerm(
-  vocab: Vocabulary,
-  kind: VocabularyKind,
-  written: string,
-): string | undefined {
+export function canonicalizeTerm(vocab: Vocabulary, kind: VocabularyKind, written: string): string | undefined {
   const needle = written.trim().toLowerCase();
   if (!needle) return undefined;
   for (const term of termsOf(vocab, kind)) {
@@ -295,11 +252,7 @@ export function canonicalizeTerm(
   return undefined;
 }
 
-export function isKnownTerm(
-  vocab: Vocabulary,
-  kind: VocabularyKind,
-  written: string,
-): boolean {
+export function isKnownTerm(vocab: Vocabulary, kind: VocabularyKind, written: string): boolean {
   return canonicalizeTerm(vocab, kind, written) !== undefined;
 }
 
@@ -324,9 +277,7 @@ export interface VocabularyEntryView {
 export const CONTRADICTION_SYNONYM = "contradicts";
 
 /** The terms that claim each role; more than one is a conflict. */
-export function relationRoleClaims(
-  vocab: Vocabulary,
-): Map<RelationRole, string[]> {
+export function relationRoleClaims(vocab: Vocabulary): Map<RelationRole, string[]> {
   const out = new Map<RelationRole, string[]>();
   for (const [term, entry] of vocab.relations) {
     if (!entry.role) continue;
@@ -340,16 +291,12 @@ export function relationRoleClaims(
  * when several claim it: then the vocabulary is wrong, and the gate says
  * so on the next write).
  */
-export function termForRole(
-  vocab: Vocabulary,
-  role: RelationRole,
-): string | undefined {
+export function termForRole(vocab: Vocabulary, role: RelationRole): string | undefined {
   const claims = relationRoleClaims(vocab).get(role) ?? [];
   if (claims.length === 1) return claims[0];
   if (claims.length > 1) return undefined;
   if (role === "contradiction") {
-    if (vocab.relations.has(CONTRADICTION_SYNONYM))
-      return CONTRADICTION_SYNONYM;
+    if (vocab.relations.has(CONTRADICTION_SYNONYM)) return CONTRADICTION_SYNONYM;
     for (const [term, entry] of vocab.relations) {
       if (entry.synonyms?.includes(CONTRADICTION_SYNONYM)) return term;
     }
@@ -358,18 +305,8 @@ export function termForRole(
 }
 
 /** The role of a stored edge type, if any. */
-export function relationRole(
-  vocab: Vocabulary,
-  term: string,
-): RelationRole | undefined {
-  for (const role of [
-    "contradiction",
-    "exception",
-    "supersedes",
-    "refinement",
-    "parallel",
-    "related",
-  ] as const) {
+export function relationRole(vocab: Vocabulary, term: string): RelationRole | undefined {
+  for (const role of ["contradiction", "exception", "supersedes", "refinement", "parallel", "related"] as const) {
     if (termForRole(vocab, role) === term) return role;
   }
   return undefined;
@@ -428,9 +365,7 @@ export function vocabularyEntry(
       ...(entry.description ? { description: entry.description } : {}),
       synonyms: entry.synonyms ?? [],
       ...(entry.default_tier ? { default_tier: entry.default_tier } : {}),
-      ...(entry.default_review_interval
-        ? { default_review_interval: entry.default_review_interval }
-        : {}),
+      ...(entry.default_review_interval ? { default_review_interval: entry.default_review_interval } : {}),
       ...(entry.curation_cap ? { curation_cap: entry.curation_cap } : {}),
     };
   }
@@ -465,14 +400,11 @@ function itemName(item: unknown, nameKey: string): string {
  * for unused terms; removing a used one would make its notes fail the commit
  * gate.
  */
-export function removeTermFromVocabularyMarkdown(
-  markdown: string,
-  kind: VocabularyKind,
-  term: string,
-): string {
+export function removeTermFromVocabularyMarkdown(markdown: string, kind: VocabularyKind, term: string): string {
   const fmMatch = FRONTMATTER_RE.exec(markdown);
   if (!fmMatch) return markdown;
   const rest = markdown.slice(fmMatch[0].length);
+  // biome-ignore lint/style/noNonNullAssertion: group 1 of FRONTMATTER_RE is not optional, so a match always has it.
   const doc = parseYamlDoc(fmMatch[1]!);
   const vocabMap = doc.get("vocabulary");
   if (!isMap(vocabMap)) return markdown;
@@ -486,9 +418,7 @@ export function removeTermFromVocabularyMarkdown(
     if (!isMap(item)) continue;
     const synonyms = item.get("synonyms");
     if (!isSeq(synonyms)) continue;
-    const kept = stringItems(synonyms).filter(
-      (s) => s.toLowerCase() !== term.toLowerCase(),
-    );
+    const kept = stringItems(synonyms).filter((s) => s.toLowerCase() !== term.toLowerCase());
     if (kept.length === 0) item.delete("synonyms");
     else item.set("synonyms", kept);
   }
@@ -504,13 +434,7 @@ export function setTermDescriptionInVocabularyMarkdown(
   term: string,
   description: string,
 ): string {
-  return setTermFieldInVocabularyMarkdown(
-    markdown,
-    kind,
-    term,
-    "description",
-    description === "" ? null : description,
-  );
+  return setTermFieldInVocabularyMarkdown(markdown, kind, term, "description", description === "" ? null : description);
 }
 
 /**
@@ -526,19 +450,15 @@ export function setTermFieldInVocabularyMarkdown(
   value: string | null,
 ): string {
   const fmMatch = FRONTMATTER_RE.exec(markdown);
-  if (!fmMatch) throw new WriteRuleError(`${term}: no frontmatter to edit`,
-      { reason: "vocab_no_frontmatter", params: { term } },
-    );
+  if (!fmMatch)
+    throw new WriteRuleError(`${term}: no frontmatter to edit`, { reason: "vocab_no_frontmatter", params: { term } });
   const rest = markdown.slice(fmMatch[0].length);
+  // biome-ignore lint/style/noNonNullAssertion: group 1 of FRONTMATTER_RE is not optional, so a match always has it.
   const doc = parseYamlDoc(fmMatch[1]!);
   const vocabMap = doc.get("vocabulary");
-  if (!isMap(vocabMap)) throw new WriteRuleError(`no vocabulary block`,
-      { reason: "vocab_no_block" },
-    );
+  if (!isMap(vocabMap)) throw new WriteRuleError(`no vocabulary block`, { reason: "vocab_no_block" });
   const list = (vocabMap as YAMLMap).get(LIST_KEY[kind]);
-  if (!isSeq(list)) throw new WriteRuleError(`no ${kind} list`,
-      { reason: "vocab_no_list", params: { kind } },
-    );
+  if (!isSeq(list)) throw new WriteRuleError(`no ${kind} list`, { reason: "vocab_no_list", params: { kind } });
 
   const keyName = NAME_KEY[kind];
   const items = (list as YAMLSeq).items as unknown[];
@@ -566,11 +486,7 @@ export function setTermFieldInVocabularyMarkdown(
 }
 
 /** The text embedded for near-miss detection: term, synonyms, description. */
-export function embeddableText(
-  vocab: Vocabulary,
-  kind: VocabularyKind,
-  term: string,
-): string {
+export function embeddableText(vocab: Vocabulary, kind: VocabularyKind, term: string): string {
   const desc = describeTerm(vocab, kind, term);
   const syn = synonymsOf(vocab, kind, term);
   return [term, ...syn, desc ?? ""].filter(Boolean).join(" — ");
@@ -606,10 +522,7 @@ const NAME_KEY: Record<VocabularyKind, string> = {
  * text. Comments and key order are preserved, since the file is hand-written.
  * Whether a term should be added is a human decision (see `proposeTerm`).
  */
-export function addTermToVocabularyMarkdown(
-  markdown: string,
-  args: AddTermArgs,
-): string {
+export function addTermToVocabularyMarkdown(markdown: string, args: AddTermArgs): string {
   const term = args.term.trim();
   if (!term)
     throw new WriteRuleError("a vocabulary term may not be empty", {
@@ -617,6 +530,7 @@ export function addTermToVocabularyMarkdown(
     });
 
   const fmMatch = FRONTMATTER_RE.exec(markdown);
+  // biome-ignore lint/style/noNonNullAssertion: group 1 of FRONTMATTER_RE is not optional, so a match always has it.
   const frontText = fmMatch ? fmMatch[1]! : "type: schema";
   const rest = fmMatch ? markdown.slice(fmMatch[0].length) : markdown;
 
@@ -639,9 +553,7 @@ export function addTermToVocabularyMarkdown(
     (seq.items as unknown[]).find((item) => {
       if (isMap(item)) return item.get(nameKey) === name;
       const scalar = item as { value?: unknown };
-      return typeof scalar.value === "string"
-        ? scalar.value === name
-        : item === name;
+      return typeof scalar.value === "string" ? scalar.value === name : item === name;
     });
 
   if (args.synonymOf) {
@@ -672,8 +584,7 @@ export function addTermToVocabularyMarkdown(
     }
     const existing = map.get("synonyms");
     const list = isSeq(existing) ? stringItems(existing) : [];
-    const listed = (s: string): boolean =>
-      list.some((x) => x.toLowerCase() === s.toLowerCase());
+    const listed = (s: string): boolean => list.some((x) => x.toLowerCase() === s.toLowerCase());
     if (!listed(term)) list.push(term);
 
     // In a merge the term is still a primary entry. Remove that entry, so the
@@ -690,21 +601,16 @@ export function addTermToVocabularyMarkdown(
           }
         }
       }
-      (seq as { items: unknown[] }).items = (seq.items as unknown[]).filter(
-        (i) => i !== ownEntry,
-      );
+      (seq as { items: unknown[] }).items = (seq.items as unknown[]).filter((i) => i !== ownEntry);
     }
 
     map.set("synonyms", list);
   } else {
     if (findItem(term) !== undefined) {
-      throw new WriteRuleError(
-        `"${term}" is already in the ${args.kind} vocabulary`,
-        {
-          reason: "term_exists",
-          params: { term: String(term), kind: String(args.kind) },
-        },
-      );
+      throw new WriteRuleError(`"${term}" is already in the ${args.kind} vocabulary`, {
+        reason: "term_exists",
+        params: { term: String(term), kind: String(args.kind) },
+      });
     }
     const record: Record<string, unknown> = { [nameKey]: term };
     if (args.kind === "relation") {
@@ -717,15 +623,15 @@ export function addTermToVocabularyMarkdown(
           { reason: "vocab_reverse_required", params: { term: String(term) } },
         );
       }
-      record["reverse"] = reverse;
+      record.reverse = reverse;
     }
-    if (args.description) record["description"] = args.description;
+    if (args.description) record.description = args.description;
     if (args.kind === "type") {
-      if (args.default_tier) record["default_tier"] = args.default_tier;
+      if (args.default_tier) record.default_tier = args.default_tier;
       if (args.default_review_interval) {
-        record["default_review_interval"] = args.default_review_interval;
+        record.default_review_interval = args.default_review_interval;
       }
-      if (args.curation_cap) record["curation_cap"] = args.curation_cap;
+      if (args.curation_cap) record.curation_cap = args.curation_cap;
     }
     seq.add(record);
   }

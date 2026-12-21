@@ -1,26 +1,18 @@
-import {
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-  type JSX,
-} from "react";
-import { useI18n } from "../lib/i18n.js";
 import { Popover } from "@ark-ui/react/popover";
+import { type JSX, type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useI18n } from "../lib/i18n.js";
 import { Icon } from "../lib/icons.js";
 import {
   AXIS_KEYS,
   AXIS_VALUES,
+  type AxisKey,
   CONTEXT_IMPLIES,
+  type Context,
+  type FilterKey,
   getFilter,
   MY_AREA,
   normalizeKey,
   setFilter,
-  type AxisKey,
-  type Context,
-  type FilterKey,
 } from "../lib/query.js";
 import { CATEGORIES, defaultCutoff } from "../lib/review.js";
 
@@ -154,10 +146,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
   trackPointer();
   const { q, setQ, ctx } = props;
   const { t, keyLabel, valueLabel } = useI18n();
-  const fmt = useMemo(
-    () => ({ key: keyLabel, value: valueLabel }),
-    [keyLabel, valueLabel],
-  );
+  const fmt = useMemo(() => ({ key: keyLabel, value: valueLabel }), [keyLabel, valueLabel]);
   const [open, setOpen] = useState(false);
   /**
    * Index of the item chosen with ↑/↓, the one Enter runs; -1 means the input
@@ -182,8 +171,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
     return AXIS_VALUES[k as Exclude<AxisKey, "kind">];
   };
 
-  const updateFilter = (key: FilterKey, value: string): void =>
-    setQ(setFilter(q, key, value, fmt));
+  const updateFilter = (key: FilterKey, value: string): void => setQ(setFilter(q, key, value, fmt));
 
   useEffect(() => {
     if (!props.openRequest) return;
@@ -233,6 +221,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
   // view rather than a "first run" flag, because StrictMode runs effects twice
   // on mount.
   const prevCtx = useRef(ctx);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs on a view change only; `props.big` is read as it is then.
   useEffect(() => {
     if (prevCtx.current === ctx) return;
     prevCtx.current = ctx;
@@ -256,13 +245,11 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
    */
   const command = q.startsWith("/");
   const cmdText = q.slice(1).trim().toLocaleLowerCase();
-  const suggesting =
-    !command && (token.replace(/:.*/, "").length >= 1 || token.includes(":"));
-  const tokenKey = token.includes(":")
-    ? normalizeKey(token.slice(0, token.indexOf(":")))
-    : "";
+  const suggesting = !command && (token.replace(/:.*/, "").length >= 1 || token.includes(":"));
+  const tokenKey = token.includes(":") ? normalizeKey(token.slice(0, token.indexOf(":"))) : "";
   const folderMode = tokenKey === "folder";
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `props.kinds` and `props.folders` stand for `valuesOf`, which is a new function on every render.
   const suggestions = useMemo((): Suggestion[] => {
     if (!suggesting) return [];
     const out: Suggestion[] = [];
@@ -274,9 +261,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
       const frag = token.slice(colon + 1).toLowerCase();
       if (keys.includes(k)) {
         for (const v of valuesOf(k)) {
-          const matches =
-            valueLabel(k, v).toLowerCase().includes(frag) ||
-            v.toLowerCase().includes(frag);
+          const matches = valueLabel(k, v).toLowerCase().includes(frag) || v.toLowerCase().includes(frag);
           if (matches) out.push({ type: "pair", key: k, val: v, frag });
         }
       }
@@ -298,22 +283,10 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
       }
     }
     return out.slice(0, folderMode ? MAX_FOLDER_SUGGESTIONS : MAX_SUGGESTIONS);
-  }, [
-    token,
-    suggesting,
-    folderMode,
-    ctx,
-    props.kinds,
-    props.folders,
-    keyLabel,
-    valueLabel,
-  ]);
+  }, [token, suggesting, folderMode, ctx, props.kinds, props.folders, keyLabel, valueLabel]);
 
-  const words = q
-    .split(/\s+/)
-    .filter((w) => w && !w.includes(":") && w !== "?");
-  const results =
-    suggesting && words.length ? props.preview.slice(0, MAX_PREVIEW_ITEMS) : [];
+  const words = q.split(/\s+/).filter((w) => w && !w.includes(":") && w !== "?");
+  const results = suggesting && words.length ? props.preview.slice(0, MAX_PREVIEW_ITEMS) : [];
   const items: PanelItem[] = [
     ...suggestions.map((s) => ({ kind: "sug" as const, s })),
     ...results.map((r) => ({ kind: "res" as const, r })),
@@ -353,21 +326,15 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
   // keys reach them. The views moved to command mode («/»).
   const recentItems: PanelItem[] =
     !suggesting && !command && !help && !q.trim()
-      ? props.recent
-          .slice(0, 5)
-          .map((text) => ({ kind: "recent" as const, text }))
+      ? props.recent.slice(0, 5).map((text) => ({ kind: "recent" as const, text }))
       : [];
   const browseItems: PanelItem[] =
     !suggesting && !command && !help
-      ? [
-          ...recentItems,
-          ...props.preview
-            .slice(0, MAX_PREVIEW_ITEMS)
-            .map((r) => ({ kind: "res" as const, r })),
-        ]
+      ? [...recentItems, ...props.preview.slice(0, MAX_PREVIEW_ITEMS).map((r) => ({ kind: "res" as const, r }))]
       : [];
   const navItems = command ? commandItems : suggesting ? items : browseItems;
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `token` and `q` are the trigger: new text sets the highlight back to none.
   useEffect(() => {
     setCur(-1);
     setHov(-1);
@@ -394,11 +361,9 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
   // panel that can scroll.
   useEffect(() => {
     if (cur >= 0) {
-      document
-        .getElementById(optionId(cur))
-        ?.scrollIntoView?.({ block: "nearest" });
+      document.getElementById(`${listId}-opt-${cur}`)?.scrollIntoView?.({ block: "nearest" });
     }
-  }, [cur]);
+  }, [cur, listId]);
 
   function focus(): void {
     inp.current?.focus();
@@ -435,7 +400,8 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
     const completion =
       s.type === "key"
         ? `${keyLabel(s.key)}:`
-        : `${keyLabel(s.key)}:${valueLabel(s.key, s.val!)} `;
+        : // biome-ignore lint/style/noNonNullAssertion: a suggestion of type "value" carries its val.
+          `${keyLabel(s.key)}:${valueLabel(s.key, s.val!)} `;
     const prefix = parts.join(" ");
     const separator = parts.filter(Boolean).length ? " " : "";
     setQ(`${prefix}${separator}${completion}`);
@@ -477,9 +443,10 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
     }
     if (e.key === "Enter") {
       // Without a highlighted item, Enter starts the search.
-      if (open && cur >= 0 && navItems[cur]) {
+      const item = cur >= 0 ? navItems[cur] : undefined;
+      if (open && item) {
         e.preventDefault();
-        apply(navItems[cur]!);
+        apply(item);
       } else {
         setOpen(false);
         props.onStart();
@@ -540,9 +507,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
             aria-autocomplete="list"
             aria-expanded={listOpen}
             aria-controls={listOpen ? listId : undefined}
-            aria-activedescendant={
-              listOpen && marked >= 0 && navItems[marked] ? optionId(marked) : undefined
-            }
+            aria-activedescendant={listOpen && marked >= 0 && navItems[marked] ? optionId(marked) : undefined}
             aria-label={t("search.placeholder", { view: ctxLabel })}
             placeholder={t("search.placeholder", { view: ctxLabel })}
             onChange={(e) => {
@@ -554,6 +519,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
           />
           {q && (
             <button
+              type="button"
               className="iconbtn"
               onClick={() => setQ("")}
               aria-label={t("search.clear")}
@@ -564,6 +530,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
           )}
           <span className="smode">
             <button
+              type="button"
               className={`iconbtn${advanced ? " on" : ""}`}
               title={modeLabel}
               aria-label={modeLabel}
@@ -609,7 +576,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
             <p className="hintline">{t("help.viewNote")}</p>
             <p className="hintline">{t("help.listNote")}</p>
             <div className="runrow">
-              <button className="btn btn-secondary" onClick={closeHelp}>
+              <button type="button" className="btn btn-secondary" onClick={closeHelp}>
                 {t("help.close")}
               </button>
             </div>
@@ -621,12 +588,9 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
             <div className={folderMode ? "sugcols" : ""}>
               <div>
                 {items.length > 0 && (
-                  <div
-                    role="listbox"
-                    id={listId}
-                    aria-label={t("search.listLabel")}
-                  >
+                  <div role="listbox" id={listId} aria-label={t("search.listLabel")}>
                     {suggestions.length > 0 && (
+                      // biome-ignore lint/a11y/useSemanticElements: a named group of related content, not of form fields; a fieldset would add the browser's form frame and says nothing more to a screen reader.
                       <div role="group" aria-labelledby={sugHeadId}>
                         <div className="sugsec" id={sugHeadId}>
                           {t("sug.filters")}
@@ -634,6 +598,8 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
                         {items.map((it, i) =>
                           it.kind !== "sug" ? null : (
                             <button
+                              type="button"
+                              // biome-ignore lint/suspicious/noArrayIndexKey: the options are addressed by position (optionId(i), aria-activedescendant); the key follows the same position.
                               key={`s${i}`}
                               id={optionId(i)}
                               role="option"
@@ -652,23 +618,21 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
                                   <>
                                     {keyLabel(it.s.key)}:
                                     {mark(
+                                      // biome-ignore lint/style/noNonNullAssertion: a suggestion of type "value" carries its val.
                                       valueLabel(it.s.key, it.s.val!),
                                       it.s.frag,
                                     )}
                                   </>
                                 )}
                               </span>
-                              <span className="r">
-                                {it.s.type === "key"
-                                  ? t("sug.key")
-                                  : t("sug.value")}
-                              </span>
+                              <span className="r">{it.s.type === "key" ? t("sug.key") : t("sug.value")}</span>
                             </button>
                           ),
                         )}
                       </div>
                     )}
                     {results.length > 0 && (
+                      // biome-ignore lint/a11y/useSemanticElements: a named group of related content, not of form fields; a fieldset would add the browser's form frame and says nothing more to a screen reader.
                       <div role="group" aria-labelledby={resHeadId}>
                         <div className="sugsec" id={resHeadId}>
                           {t("sug.best")} — {ctxLabel}
@@ -676,6 +640,8 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
                         {items.map((it, i) =>
                           it.kind !== "res" ? null : (
                             <button
+                              type="button"
+                              // biome-ignore lint/suspicious/noArrayIndexKey: the options are addressed by position (optionId(i), aria-activedescendant); the key follows the same position.
                               key={`r${i}`}
                               id={optionId(i)}
                               role="option"
@@ -689,9 +655,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
                                 <span className="t">{it.r.title}</span>
                                 <span className="p"> {it.r.sub}</span>
                               </span>
-                              {it.r.right && (
-                                <span className="r">{it.r.right}</span>
-                              )}
+                              {it.r.right && <span className="r">{it.r.right}</span>}
                             </button>
                           ),
                         )}
@@ -699,11 +663,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
                     )}
                   </div>
                 )}
-                {!items.length && (
-                  <div className="pbody muted">
-                    {t("sug.nothing", { input: token })}
-                  </div>
-                )}
+                {!items.length && <div className="pbody muted">{t("sug.nothing", { input: token })}</div>}
               </div>
               {folderMode && (
                 <div className="treecol">
@@ -733,13 +693,9 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
               {navItems.length === 0 ? (
                 <p className="hintline first">{t("cmd.none")}</p>
               ) : (
-                <div
-                  role="listbox"
-                  id={listId}
-                  aria-label={t("cmd.label")}
-                  className="cmdlist"
-                >
+                <div role="listbox" id={listId} aria-label={t("cmd.label")} className="cmdlist">
                   {navItems.some((it) => it.kind === "view") && (
+                    // biome-ignore lint/a11y/useSemanticElements: a named group of related content, not of form fields; a fieldset would add the browser's form frame and says nothing more to a screen reader.
                     <div role="group" aria-labelledby={viewHeadId}>
                       <div className="psec" id={viewHeadId}>
                         {t("panel.views")}
@@ -747,6 +703,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
                       {navItems.map((it, i) =>
                         it.kind !== "view" ? null : (
                           <button
+                            type="button"
                             key={`v-${it.v.ctx}`}
                             id={optionId(i)}
                             role="option"
@@ -758,38 +715,25 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
                             onMouseMove={(e) => pointAt(i, e)}
                             onClick={() => apply(it)}
                           >
-                            <span className="t">
-                              {t(`ctx.${it.v.ctx}` as "ctx.all")}
-                            </span>
-                            {it.v.count !== undefined && it.v.count > 0 && (
-                              <span className="n">{it.v.count}</span>
-                            )}
-                            {it.v.ctx === ctx && (
-                              <span className="p">{t("panel.viewShown")}</span>
-                            )}
+                            <span className="t">{t(`ctx.${it.v.ctx}` as "ctx.all")}</span>
+                            {it.v.count !== undefined && it.v.count > 0 && <span className="n">{it.v.count}</span>}
+                            {it.v.ctx === ctx && <span className="p">{t("panel.viewShown")}</span>}
                           </button>
                         ),
                       )}
                     </div>
                   )}
                   {(["process", "settings"] as const).map((group) =>
-                    navItems.some(
-                      (it) => it.kind === "action" && it.a.group === group,
-                    ) ? (
-                      <div
-                        key={group}
-                        role="group"
-                        aria-labelledby={`${listId}-${group}`}
-                      >
+                    navItems.some((it) => it.kind === "action" && it.a.group === group) ? (
+                      // biome-ignore lint/a11y/useSemanticElements: a named group of related content, not of form fields; a fieldset would add the browser's form frame and says nothing more to a screen reader.
+                      <div key={group} role="group" aria-labelledby={`${listId}-${group}`}>
                         <div className="psec" id={`${listId}-${group}`}>
-                          {group === "process"
-                            ? t("cmd.processes")
-                            : t("app.settings")}
+                          {group === "process" ? t("cmd.processes") : t("app.settings")}
                         </div>
                         {navItems.map((it, i) =>
-                          it.kind !== "action" ||
-                          it.a.group !== group ? null : (
+                          it.kind !== "action" || it.a.group !== group ? null : (
                             <button
+                              type="button"
                               key={it.a.id}
                               id={optionId(i)}
                               role="option"
@@ -799,9 +743,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
                               onClick={() => apply(it)}
                             >
                               <span className="t">{it.a.label}</span>
-                              {it.a.count !== undefined && it.a.count > 0 && (
-                                <span className="n">{it.a.count}</span>
-                              )}
+                              {it.a.count !== undefined && it.a.count > 0 && <span className="n">{it.a.count}</span>}
                             </button>
                           ),
                         )}
@@ -820,28 +762,19 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
               {props.mode === "advanced" && (
                 <div className="advnote">
                   <span>{t("mode.advNote")}</span>
-                  <button className="helprow" onClick={openHelp}>
+                  <button type="button" className="helprow" onClick={openHelp}>
                     <Icon name="help" size={13} />
                     {t("panel.help")}
                   </button>
                 </div>
               )}
-              <div
-                className={
-                  props.mode === "simple" && ctx !== "quarantine" ? "pcols" : ""
-                }
-              >
+              <div className={props.mode === "simple" && ctx !== "quarantine" ? "pcols" : ""}>
                 <div>
                   {props.mode === "simple" && ctx === "quarantine" && (
                     <QuarantinePickers q={q} updateFilter={updateFilter} />
                   )}
                   {props.mode === "simple" && ctx !== "quarantine" && (
-                    <AxisPickers
-                      q={q}
-                      ctx={ctx}
-                      valuesOf={valuesOf}
-                      updateFilter={updateFilter}
-                    />
+                    <AxisPickers q={q} ctx={ctx} valuesOf={valuesOf} updateFilter={updateFilter} />
                   )}
                 </div>
                 {props.mode === "simple" && ctx !== "quarantine" && (
@@ -862,6 +795,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
               {props.mode === "simple" && (
                 <div className="runrow">
                   <button
+                    type="button"
                     className="btn btn-primary"
                     onClick={() => {
                       setOpen(false);
@@ -870,7 +804,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
                   >
                     {t("panel.run")}
                   </button>
-                  <button className="helprow" onClick={openHelp}>
+                  <button type="button" className="helprow" onClick={openHelp}>
                     <Icon name="help" size={13} />
                     {t("panel.help")}
                   </button>
@@ -880,12 +814,14 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
               <p className="hintline first">{t("panel.cmdHint")}</p>
               {/* One list for the arrow keys: recent searches (empty field
                   only), then what is in this view. */}
+              {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: the name is set only together with the role `listbox` (both follow `browseItems`); Biome cannot follow the condition. */}
               <div
                 role={browseItems.length > 0 ? "listbox" : undefined}
                 id={browseItems.length > 0 ? listId : undefined}
-                aria-label={t("search.listLabel")}
+                aria-label={browseItems.length > 0 ? t("search.listLabel") : undefined}
               >
                 {recentItems.length > 0 && (
+                  // biome-ignore lint/a11y/useSemanticElements: a named group of related content, not of form fields; a fieldset would add the browser's form frame and says nothing more to a screen reader.
                   <div role="group" aria-labelledby={recentHeadId}>
                     <div className="psec" id={recentHeadId}>
                       {t("panel.recent")}
@@ -893,6 +829,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
                     {browseItems.map((it, i) =>
                       it.kind !== "recent" ? null : (
                         <button
+                          type="button"
                           key={`r-${it.text}`}
                           id={optionId(i)}
                           role="option"
@@ -907,6 +844,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
                     )}
                   </div>
                 )}
+                {/* biome-ignore lint/a11y/useSemanticElements: a named group of related content, not of form fields; a fieldset would add the browser's form frame and says nothing more to a screen reader. */}
                 <div role="group" aria-labelledby={resHeadId}>
                   <div className="psec" id={resHeadId}>
                     {props.preview.length > MAX_PREVIEW_ITEMS
@@ -918,14 +856,11 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
                         ? t("panel.inContextN", { n: props.preview.length })
                         : t("panel.inContext")}
                   </div>
-                  {props.preview.length === 0 && (
-                    <p className="hintline first">
-                      {t("panel.inContextEmpty")}
-                    </p>
-                  )}
+                  {props.preview.length === 0 && <p className="hintline first">{t("panel.inContextEmpty")}</p>}
                   {browseItems.map((it, i) =>
                     it.kind !== "res" ? null : (
                       <button
+                        type="button"
                         key={it.r.key}
                         id={optionId(i)}
                         role="option"
@@ -1007,11 +942,7 @@ function AxisPickers(props: {
               >
                 <option value="">{t("panel.any")}</option>
                 {CATEGORIES.map((c) => (
-                  <option
-                    key={c}
-                    value={c}
-                    title={t(`cat.hint.${c}` as "cat.hint.never")}
-                  >
+                  <option key={c} value={c} title={t(`cat.hint.${c}` as "cat.hint.never")}>
                     {t(`cat.${c}` as "cat.never")}
                   </option>
                 ))}
@@ -1020,17 +951,12 @@ function AxisPickers(props: {
           </>
         )}
       </div>
-      {Object.keys(implied).length > 0 && (
-        <p className="hintline">{t("panel.impliedNote", { view: ctxLabel })}</p>
-      )}
+      {Object.keys(implied).length > 0 && <p className="hintline">{t("panel.impliedNote", { view: ctxLabel })}</p>}
     </>
   );
 }
 
-function QuarantinePickers(props: {
-  q: string;
-  updateFilter: (key: FilterKey, value: string) => void;
-}): JSX.Element {
+function QuarantinePickers(props: { q: string; updateFilter: (key: FilterKey, value: string) => void }): JSX.Element {
   const { t } = useI18n();
   return (
     <>
@@ -1084,16 +1010,14 @@ export function FolderTree(props: {
   const { t } = useI18n();
   return (
     <div className="ptree">
-      <button
-        className={`fbtn${props.folder === "" ? " on" : ""}`}
-        onClick={() => props.setFolder("")}
-      >
+      <button type="button" className={`fbtn${props.folder === "" ? " on" : ""}`} onClick={() => props.setFolder("")}>
         <Icon name="folder" size={13} />
         {t("panel.allFolders")}
         <span className="n">{props.total}</span>
       </button>
       {props.folders.map((f) => (
         <button
+          type="button"
           key={f.path}
           className={`fbtn${props.folder === f.path ? " on" : ""}`}
           style={{ paddingLeft: 7 + f.depth * 14 }}

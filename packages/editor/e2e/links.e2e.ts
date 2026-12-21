@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 /**
  * Links in the section text. Milkdown shows a link as
@@ -15,18 +15,14 @@ async function open(page: Page, body: string): Promise<void> {
 
 async function savedBody(page: Page): Promise<string> {
   await page.getByRole("button", { name: "Save section" }).click();
-  await expect
-    .poll(() => page.evaluate(() => window.__calls.length))
-    .toBeGreaterThan(0);
-  return page.evaluate(() => String(window.__calls.at(-1)!.args["body"]));
+  await expect.poll(() => page.evaluate(() => window.__calls.length)).toBeGreaterThan(0);
+  return page.evaluate(() => String(window.__calls.at(-1)!.args.body));
 }
 
 const BODY = "Siehe [Bahnregel](bnd_f0a001:sec-85877d) heute.";
 const bar = (page: Page) => page.getByRole("group", { name: "Link" });
 
-test("the bar shows where a link points, only while the cursor is in it", async ({
-  page,
-}) => {
+test("the bar shows where a link points, only while the cursor is in it", async ({ page }) => {
   await open(page, BODY);
   await expect(bar(page)).toHaveCount(0);
   await page.locator(".ProseMirror a", { hasText: "Bahnregel" }).click();
@@ -57,7 +53,5 @@ test("«Change target…» points the link elsewhere", async ({ page }) => {
   const field = bar(page).getByLabel("Link target");
   await field.fill("reisen.md#sec-7eab5e");
   await field.press("Enter");
-  expect((await savedBody(page)).trim()).toBe(
-    "Siehe [Bahnregel](reisen.md#sec-7eab5e) heute.",
-  );
+  expect((await savedBody(page)).trim()).toBe("Siehe [Bahnregel](reisen.md#sec-7eab5e) heute.");
 });

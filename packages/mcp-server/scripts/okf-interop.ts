@@ -19,43 +19,32 @@
  * Exit non-zero on any failure so CI fails loudly.
  */
 
-import { readFile, readdir } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
-
 import {
-  parseDocument,
-  noteStateOf,
-  parseVocabulary,
-  runCommitGate,
   assertOkfMinimum,
+  BundleMap,
   isKnowledgePath,
-  isViewPath,
   isSchemaPath,
+  isViewPath,
+  noteStateOf,
+  parseDocument,
+  parseVocabulary,
+  readableBundlesFor,
+  runCommitGate,
   type Vocabulary,
 } from "@taflux/knowledge-store";
-import {
-  PostgresVecIndex,
-  HashingEmbedder,
-  entriesForNote,
-} from "@taflux/retrieval";
-import {
-  freshTestDatabase,
-  prepareTestTemplate,
-} from "@taflux/retrieval/testing";
+import { entriesForNote, HashingEmbedder, PostgresVecIndex } from "@taflux/retrieval";
+import { freshTestDatabase, prepareTestTemplate } from "@taflux/retrieval/testing";
 // The consumer checker is test code of the library, on purpose not exported
 // from it: it must not share code with the reader it checks.
 import { okfProblems } from "../../knowledge-store/test/okf-consumer.js";
-import { BundleMap, readableBundlesFor } from "@taflux/knowledge-store";
 
 // These tests index no bundle manifests: every entry belongs to no bundle,
 // and in a tree without bundles everything is readable (readableBundlesFor).
 const UNBUNDLED = readableBundlesFor(new BundleMap([]), "agent");
 
-async function walk(
-  root: string,
-  dir = root,
-  out: string[] = [],
-): Promise<string[]> {
+async function walk(root: string, dir = root, out: string[] = []): Promise<string[]> {
   for (const e of await readdir(dir, { withFileTypes: true })) {
     if (e.name === ".git" || e.name === "node_modules") continue;
     const abs = join(dir, e.name);
@@ -82,8 +71,7 @@ async function main(bundleRoot: string): Promise<void> {
     // The bundle root is the walk root: "" is the only bundle-root index.
     problems.push(...okfProblems(rel, md, (d) => d === "" || d === "."));
     if (!isKnowledgePath(rel) || isViewPath(rel) || isSchemaPath(rel)) {
-      if (!/(^|\/)index\.md$/.test(rel))
-        assertOkfMinimum(rel, parseDocument(md));
+      if (!/(^|\/)index\.md$/.test(rel)) assertOkfMinimum(rel, parseDocument(md));
       linted++;
       continue;
     }
@@ -102,7 +90,7 @@ async function main(bundleRoot: string): Promise<void> {
     embedder: new HashingEmbedder(256),
     url: db.url,
   });
-  let result;
+  let result: Awaited<ReturnType<typeof index.query>>;
   try {
     await index.rebuild(allEntries);
     result = await index.query("hybrid retrieval RRF", {
@@ -113,10 +101,10 @@ async function main(bundleRoot: string): Promise<void> {
     await index.close();
     await db.drop();
   }
-  if (result.hits.length === 0) {
+  const cited = result.hits[0];
+  if (cited === undefined) {
     throw new Error("OKF interop: query returned no hits");
   }
-  const cited = result.hits[0]!;
   console.log(
     `OKF interop (fixture-bound): linted ${linted} files, OKF-conformant, ` +
       `indexed ${allEntries.length} sections, ` +
@@ -126,9 +114,6 @@ async function main(bundleRoot: string): Promise<void> {
 
 const root = process.argv[2] ?? "fixtures/okf-example";
 main(root).catch((err) => {
-  console.error(
-    "OKF interop FAILED:",
-    err instanceof Error ? err.message : err,
-  );
+  console.error("OKF interop FAILED:", err instanceof Error ? err.message : err);
   process.exit(1);
 });

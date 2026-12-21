@@ -14,17 +14,12 @@
  * rely on its paths and on Thomas Wyss confirming his own fire rules
  * (no four-eyes there; docs/entwurf/demo-ausbau.md#tfx-b9aaa0d, point 5).
  */
-import type { Scenario } from "./scenario.js";
-import { KGI_SCAFFOLD } from "./fixture-ingenieurbuero.js";
-import {
-  assembleSteps,
-  contentSteps,
-  DemoContentError,
-  grossContentDir,
-  readDemoContent,
-} from "./content.js";
-import { GROSS_STORY } from "./story-gross.js";
+
+import { assembleSteps, contentSteps, DemoContentError, grossContentDir, readDemoContent } from "./content.js";
 import { fachwissenContentDir, readFachwissen } from "./fachwissen.js";
+import { KGI_SCAFFOLD } from "./fixture-ingenieurbuero.js";
+import type { Scenario } from "./scenario.js";
+import { GROSS_STORY } from "./story-gross.js";
 
 /**
  * Persons as in the small size; the project groups carry the speaking
@@ -310,12 +305,8 @@ export const DEFAULT_SINGLE_PERSON: SinglePerson = {
  * stays, and no bundle keeps the four-eyes rule: with one person nobody
  * else could confirm.
  */
-export function singlePersonBundles(
-  group: string,
-): Record<string, GrossBundle> {
-  const one = (list: readonly string[]): string[] => [
-    ...new Set(list.map((g) => (g === "everyone" ? g : group))),
-  ];
+export function singlePersonBundles(group: string): Record<string, GrossBundle> {
+  const one = (list: readonly string[]): string[] => [...new Set(list.map((g) => (g === "everyone" ? g : group)))];
   const bundles: Record<string, GrossBundle> = GROSS_BUNDLES;
   return Object.fromEntries(
     Object.entries(bundles).map(([k, b]): [string, GrossBundle] => [
@@ -404,8 +395,8 @@ git_author: name
 ---
 
 ${single ? singlePersonRepoText(single) : REPO_TEXT_FIRM}`,
-    "schema/vocabulary.md": KGI_SCAFFOLD["schema/vocabulary.md"]!,
-    "schema/trust-spaces.md": KGI_SCAFFOLD["schema/trust-spaces.md"]!,
+    "schema/vocabulary.md": KGI_SCAFFOLD["schema/vocabulary.md"],
+    "schema/trust-spaces.md": KGI_SCAFFOLD["schema/trust-spaces.md"],
     "schema/roles.md": `---
 type: schema
 groups:
@@ -413,12 +404,7 @@ ${groups.map((g) => `  ${g}: []`).join("\n")}
 ---
 
 ${single ? singlePersonRolesText(single) : ROLES_TEXT_FIRM}`,
-    ...Object.fromEntries(
-      Object.values(bundles).map((b) => [
-        `${b.path}/.taflux.yaml`,
-        grossManifest(b),
-      ]),
-    ),
+    ...Object.fromEntries(Object.values(bundles).map((b) => [`${b.path}/.taflux.yaml`, grossManifest(b)])),
   };
 }
 
@@ -491,13 +477,8 @@ export function grossScenario(
     bundles: singlePersonBundles(single.group),
     scaffold: grossScaffold(single),
     people: Object.fromEntries(
-      Object.keys(GROSS_PEOPLE).map((k) => [
-        k,
-        { name: single.name, groups: [single.group] },
-      ]),
+      Object.keys(GROSS_PEOPLE).map((k) => [k, { name: single.name, groups: [single.group] }]),
     ),
-    personIds: Object.fromEntries(
-      Object.keys(GROSS_PEOPLE).map((k) => [k, single.id]),
-    ),
+    personIds: Object.fromEntries(Object.keys(GROSS_PEOPLE).map((k) => [k, single.id])),
   };
 }

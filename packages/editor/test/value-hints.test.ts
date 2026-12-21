@@ -1,6 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 
-import { VALUE_ALIAS, makeI18n } from "../src/lib/i18n.js";
+import { makeI18n, VALUE_ALIAS } from "../src/lib/i18n.js";
 import { deviationsOf, valueHint } from "../src/panels/NotePanel.js";
 
 /**
@@ -25,11 +25,17 @@ describe("what a value in the line under the title means", () => {
   });
 
   it("every value of every axis says what it means", () => {
-    expect(valueHint(de, "classification", "confidential")).toContain(
-      "«vertraulich»",
-    );
+    expect(valueHint(de, "classification", "confidential")).toContain("«vertraulich»");
     expect(valueHint(de, "kind", "policy")).toContain("policy");
-    for (const v of ["superseded", "retired", "binding", "recommended", "informational", "human_only", "confirmed_other_text"]) {
+    for (const v of [
+      "superseded",
+      "retired",
+      "binding",
+      "recommended",
+      "informational",
+      "human_only",
+      "confirmed_other_text",
+    ]) {
       expect(valueHint(de, "x", v), v).toBeTruthy();
     }
   });
@@ -38,8 +44,8 @@ describe("what a value in the line under the title means", () => {
     for (const old of ["offen", "aperto", "ouvert"]) {
       expect(VALUE_ALIAS[old], old).toBe("unconfirmed");
     }
-    expect(VALUE_ALIAS["nicht_bestätigt"]).toBe("unconfirmed");
-    expect(VALUE_ALIAS["nicht_bestaetigt"]).toBe("unconfirmed");
+    expect(VALUE_ALIAS.nicht_bestätigt).toBe("unconfirmed");
+    expect(VALUE_ALIAS.nicht_bestaetigt).toBe("unconfirmed");
   });
 });
 

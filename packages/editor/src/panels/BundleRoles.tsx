@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState, type JSX } from "react";
-import { errorText, type Adapter } from "../lib/adapter.js";
-import { useI18n } from "../lib/i18n.js";
-import { forgetBundleRights } from "../lib/bundle-rights.js";
+import { type JSX, useCallback, useEffect, useState } from "react";
+import { type Adapter, errorText } from "../lib/adapter.js";
 import { useAreaDisplay } from "../lib/area-display.js";
+import { forgetBundleRights } from "../lib/bundle-rights.js";
+import { useI18n } from "../lib/i18n.js";
 
 /**
  * Roles per bundle (ADR 0014), in the settings under
@@ -69,6 +69,7 @@ export function BundleRoles(props: {
   });
   const [busy, setBusy] = useState(false);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `props.onToast` may be an inline function (the tests pass one); with it, `load` would change on every render and the effect below would read the list each time. `t` and `serverMessage` change only with the language.
   const load = useCallback(async (): Promise<void> => {
     try {
       const res = await props.adapter.callTool("list_bundles", {});
@@ -77,13 +78,9 @@ export function BundleRoles(props: {
         return;
       }
       const sc = res.structuredContent ?? {};
-      setRows(
-        ((sc["bundles"] as RolesRow[] | undefined) ?? []).filter(
-          (b) => b.readable !== false,
-        ),
-      );
-      setAdmin(sc["admin"] === true);
-      setGroups((sc["groups"] as string[] | undefined) ?? []);
+      setRows(((sc.bundles as RolesRow[] | undefined) ?? []).filter((b) => b.readable !== false));
+      setAdmin(sc.admin === true);
+      setGroups((sc.groups as string[] | undefined) ?? []);
     } catch (e) {
       props.onToast(errorText(e), true);
     }
@@ -100,9 +97,7 @@ export function BundleRoles(props: {
     setDraft({
       readers: row.readers.join(", "),
       maintainers: (row.maintainers ?? []).join(", "),
-      confirmers: row.confirmers_declared
-        ? (row.confirmers ?? []).join(", ")
-        : "",
+      confirmers: row.confirmers_declared ? (row.confirmers ?? []).join(", ") : "",
       fourEyes: row.four_eyes === true,
       local: row.scope === "local",
     });
@@ -121,9 +116,7 @@ export function BundleRoles(props: {
         four_eyes: draft.fourEyes,
         // Sent only when changed: a manifest without the key stays
         // without it (`shared` is its value then).
-        ...(draft.local !== (before?.scope === "local")
-          ? { scope: draft.local ? "local" : "shared" }
-          : {}),
+        ...(draft.local !== (before?.scope === "local") ? { scope: draft.local ? "local" : "shared" } : {}),
       });
       if (res.isError) {
         props.onToast(serverMessage(res, t("roles.saveFailed")), true);
@@ -141,10 +134,7 @@ export function BundleRoles(props: {
     }
   }
 
-  const field = (
-    key: "readers" | "maintainers" | "confirmers",
-    label: string,
-  ): JSX.Element => (
+  const field = (key: "readers" | "maintainers" | "confirmers", label: string): JSX.Element => (
     <label className="roles-field">
       <span className="eyebrow">{label}</span>
       <input
@@ -158,9 +148,7 @@ export function BundleRoles(props: {
 
   return (
     <div className="bundle-roles">
-      <p className="hint">
-        {admin ? t("roles.adminHint") : t("roles.readOnly")}
-      </p>
+      <p className="hint">{admin ? t("roles.adminHint") : t("roles.readOnly")}</p>
       <table>
         <thead>
           <tr>
@@ -178,16 +166,8 @@ export function BundleRoles(props: {
             <tr key={row.bundle_id} data-bundle={row.path}>
               <td>{show.place(row.path) || "/"}</td>
               <td>{show.readers(row.readers)}</td>
-              <td>
-                {(row.maintainers ?? []).length > 0
-                  ? show.readers(row.maintainers ?? [])
-                  : t("roles.nobody")}
-              </td>
-              <td>
-                {row.confirmers_declared
-                  ? show.readers(row.confirmers ?? [])
-                  : t("roles.likeMaintainers")}
-              </td>
+              <td>{(row.maintainers ?? []).length > 0 ? show.readers(row.maintainers ?? []) : t("roles.nobody")}</td>
+              <td>{row.confirmers_declared ? show.readers(row.confirmers ?? []) : t("roles.likeMaintainers")}</td>
               <td>
                 {/* Shown here; switched in the dialog «Edit». */}
                 <input
@@ -218,14 +198,9 @@ export function BundleRoles(props: {
         </tbody>
       </table>
       {admin && editing !== null && (
-        <div
-          className="dialog roles-edit"
-          role="group"
-          aria-label={t("roles.editFor", { path: editing || "/" })}
-        >
-          <div className="dialog-title">
-            {t("roles.editFor", { path: editing || "/" })}
-          </div>
+        // biome-ignore lint/a11y/useSemanticElements: a named group of related content, not of form fields; a fieldset would add the browser's form frame and says nothing more to a screen reader.
+        <div className="dialog roles-edit" role="group" aria-label={t("roles.editFor", { path: editing || "/" })}>
+          <div className="dialog-title">{t("roles.editFor", { path: editing || "/" })}</div>
           {field("readers", t("roles.th.readers"))}
           {field("maintainers", t("roles.th.maintainers"))}
           {field("confirmers", t("roles.th.confirmers"))}
@@ -234,9 +209,7 @@ export function BundleRoles(props: {
             <input
               type="checkbox"
               checked={draft.fourEyes}
-              onChange={(e) =>
-                setDraft({ ...draft, fourEyes: e.target.checked })
-              }
+              onChange={(e) => setDraft({ ...draft, fourEyes: e.target.checked })}
             />{" "}
             {t("roles.th.fourEyes")}
           </label>
@@ -250,9 +223,7 @@ export function BundleRoles(props: {
             {t("roles.scopeLocalToggle")}
           </label>
           <p className="meta">{t("roles.scopeHint")}</p>
-          <p className="meta">
-            {t("roles.groups", { groups: groups.join(", ") || "—" })}
-          </p>
+          <p className="meta">{t("roles.groups", { groups: groups.join(", ") || "—" })}</p>
           <div className="dialog-actions">
             <button
               type="button"
@@ -262,12 +233,7 @@ export function BundleRoles(props: {
             >
               {t("roles.save")}
             </button>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              disabled={busy}
-              onClick={() => setEditing(null)}
-            >
+            <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => setEditing(null)}>
               {t("roles.cancel")}
             </button>
           </div>

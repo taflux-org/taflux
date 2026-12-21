@@ -47,12 +47,12 @@ function load(adapter: Adapter): Promise<Listing | null> {
       try {
         const res = await adapter.callTool("list_bundles", {});
         if (res.isError) return null;
-        const rows = res.structuredContent?.["bundles"];
+        const rows = res.structuredContent?.bundles;
         if (!Array.isArray(rows)) return null;
         return {
           rows: (rows as RightsRow[]).filter((r) => typeof r.path === "string"),
-          signedIn: res.structuredContent?.["signed_in"] !== false,
-          admin: res.structuredContent?.["admin"] !== false,
+          signedIn: res.structuredContent?.signed_in !== false,
+          admin: res.structuredContent?.admin !== false,
         };
       } catch {
         return null;
@@ -110,11 +110,7 @@ export const ALLOWED: Rights = {
 };
 
 /** The rights in the bundle a file lies in: the longest bundle path above it. */
-export function rightsOf(
-  file: string,
-  rows: readonly RightsRow[],
-  signedIn = true,
-): Rights {
+export function rightsOf(file: string, rows: readonly RightsRow[], signedIn = true): Rights {
   let best: RightsRow | undefined;
   for (const r of rows) {
     const inside = r.path === "" || file.startsWith(`${r.path}/`);
@@ -139,19 +135,12 @@ export function rightsOf(
  * before. For hints that concern two bundles, as a contradiction between
  * two sections (resolving needs both roles in both, roles.ts).
  */
-export function useRightsLookup(
-  adapter: Adapter,
-): ((file: string) => Rights) | null {
-  const [lookup, setLookup] = useState<((file: string) => Rights) | null>(
-    null,
-  );
+export function useRightsLookup(adapter: Adapter): ((file: string) => Rights) | null {
+  const [lookup, setLookup] = useState<((file: string) => Rights) | null>(null);
   useEffect(() => {
     let cancelled = false;
     void load(adapter).then((l) => {
-      if (!cancelled)
-        setLookup(() =>
-          l ? (file: string) => rightsOf(file, l.rows, l.signedIn) : () => ALLOWED,
-        );
+      if (!cancelled) setLookup(() => (l ? (file: string) => rightsOf(file, l.rows, l.signedIn) : () => ALLOWED));
     });
     return () => {
       cancelled = true;
@@ -165,8 +154,7 @@ export function useBundleRights(adapter: Adapter, file: string): Rights {
   useEffect(() => {
     let cancelled = false;
     void load(adapter).then((l) => {
-      if (!cancelled)
-        setRights(l ? rightsOf(file, l.rows, l.signedIn) : ALLOWED);
+      if (!cancelled) setRights(l ? rightsOf(file, l.rows, l.signedIn) : ALLOWED);
     });
     return () => {
       cancelled = true;
@@ -187,13 +175,7 @@ export function useMayChangeAnywhere(adapter: Adapter): boolean {
     void load(adapter).then((l) => {
       if (!cancelled && l)
         setMay(
-          l.rows.length === 0 ||
-            l.rows.some(
-              (r) =>
-                r.may_change !== false &&
-                r.readable !== false &&
-                !r.general_inbox,
-            ),
+          l.rows.length === 0 || l.rows.some((r) => r.may_change !== false && r.readable !== false && !r.general_inbox),
         );
     });
     return () => {
@@ -237,12 +219,8 @@ export function useMyArea(adapter: Adapter): string | null | undefined {
  * The person's own area with her entry in readers (`person:<id>`): null
  * without one, undefined while asking or without sign-in.
  */
-export function useMyAreaRow(
-  adapter: Adapter,
-): { path: string; entry: string } | null | undefined {
-  const [area, setArea] = useState<{ path: string; entry: string } | null | undefined>(
-    undefined,
-  );
+export function useMyAreaRow(adapter: Adapter): { path: string; entry: string } | null | undefined {
+  const [area, setArea] = useState<{ path: string; entry: string } | null | undefined>(undefined);
   const [version, setVersion] = useState(0);
   useEffect(() => {
     const again = (): void => setVersion((v) => v + 1);
@@ -251,11 +229,12 @@ export function useMyAreaRow(
       forgotten.delete(again);
     };
   }, []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `version` is the trigger: it counts up when the rights were forgotten, and the area is read again.
   useEffect(() => {
     let cancelled = false;
     void load(adapter).then((l) => {
       if (cancelled) return;
-      if (!l || !l.signedIn) return setArea(undefined);
+      if (!l?.signedIn) return setArea(undefined);
       const row = l.rows.find((r) => r.my_area === true);
       setArea(row ? { path: row.path, entry: row.readers?.[0] ?? "" } : null);
     });

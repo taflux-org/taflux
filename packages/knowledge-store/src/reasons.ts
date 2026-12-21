@@ -394,23 +394,13 @@ export const OPERATIONAL_NOTICES = {
   // vocabulary: taflux cannot remove the term (point 5), so it was never
   // there or was removed by hand.
   ops_related_term_missing: { severity: "knowledge", params: [] },
-} as const satisfies Record<
-  string,
-  { severity: "error" | "hint" | "knowledge"; params: readonly string[] }
->;
+} as const satisfies Record<string, { severity: "error" | "hint" | "knowledge"; params: readonly string[] }>;
 
 export type OperationalNoticeReason = keyof typeof OPERATIONAL_NOTICES;
 export type OperationalNoticeSeverity = (typeof OPERATIONAL_NOTICES)[OperationalNoticeReason]["severity"];
 
 /** Why an item is in the review queue (`list_review_queue` → `reason_code`). */
-export const REVIEW_REASONS = [
-  "proposal",
-  "import",
-  "outdated",
-  "reopened",
-  "pending_edges",
-  "never",
-] as const;
+export const REVIEW_REASONS = ["proposal", "import", "outdated", "reopened", "pending_edges", "never"] as const;
 
 export type ErrorReason = keyof typeof ERROR_REASONS;
 export type TreeFindingReason = keyof typeof TREE_FINDING_REASONS;
@@ -427,9 +417,7 @@ type Detail<T extends Record<string, readonly string[]>> = {
  * tree-shape finding may travel as an error detail too: the write path
  * refuses with the same sentence the read path reports.
  */
-export type ErrorDetail =
-  | Detail<typeof ERROR_REASONS>
-  | Detail<typeof TREE_FINDING_REASONS>;
+export type ErrorDetail = Detail<typeof ERROR_REASONS> | Detail<typeof TREE_FINDING_REASONS>;
 
 /** One tree-shape finding: the identifier, its values, and the English sentence. */
 export type TreeFinding = Detail<typeof TREE_FINDING_REASONS> & {

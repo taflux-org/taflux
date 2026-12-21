@@ -1,19 +1,17 @@
-import { describe, it, expect, afterEach, vi } from "vitest";
-
 import { resetRuntime, setClock } from "@taflux/knowledge-store";
-
-import { makeBundle, type Bundle } from "./helpers.js";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { AuditEntry, AuditPort } from "../src/audit.js";
 import { BundleFileSystem } from "../src/fs-adapter.js";
 import { SystemGit } from "../src/git-adapter.js";
-import type { AuditEntry, AuditPort } from "../src/audit.js";
 import {
   msUntil,
+  REVIEW_CYCLE_DEFAULTS,
   reviewCycleSettings,
   runReviewCycle,
   startReviewCycle,
-  REVIEW_CYCLE_DEFAULTS,
 } from "../src/review-cycle.js";
 import { WriteLock } from "../src/write-lock.js";
+import { type Bundle, makeBundle } from "./helpers.js";
 
 /**
  * Who starts the rolling review cycle, and when
@@ -75,18 +73,10 @@ describe("settings: off unless asked, and a wrong value stops the start", () => 
   });
 
   it("refuses what it cannot read, rather than not running quietly", () => {
-    expect(() => reviewCycleSettings({ TAFLUX_REVIEW_CYCLE: "yes" })).toThrow(
-      /on" or "off/,
-    );
-    expect(() =>
-      reviewCycleSettings({ TAFLUX_REVIEW_CYCLE_AT: "3 Uhr" }),
-    ).toThrow(/HH:MM/);
-    expect(() =>
-      reviewCycleSettings({ TAFLUX_REVIEW_CYCLE_AT: "24:00" }),
-    ).toThrow(/HH:MM/);
-    expect(() => reviewCycleSettings({ TAFLUX_REVIEW_CYCLE_CAP: "0" })).toThrow(
-      /at least 1/,
-    );
+    expect(() => reviewCycleSettings({ TAFLUX_REVIEW_CYCLE: "yes" })).toThrow(/on" or "off/);
+    expect(() => reviewCycleSettings({ TAFLUX_REVIEW_CYCLE_AT: "3 Uhr" })).toThrow(/HH:MM/);
+    expect(() => reviewCycleSettings({ TAFLUX_REVIEW_CYCLE_AT: "24:00" })).toThrow(/HH:MM/);
+    expect(() => reviewCycleSettings({ TAFLUX_REVIEW_CYCLE_CAP: "0" })).toThrow(/at least 1/);
   });
 });
 
@@ -129,12 +119,7 @@ describe("the timer runs it once a day at the set time", () => {
     const { deps: d, audit } = await deps(new WriteLock(undefined));
     const clock = () => new Date(2026, 10, 19, 2, 59, 0);
     const lines: string[] = [];
-    const t = startReviewCycle(
-      d,
-      { enabled: true, at: "03:00", cap: 10 },
-      (l) => lines.push(l),
-      clock,
-    );
+    const t = startReviewCycle(d, { enabled: true, at: "03:00", cap: 10 }, (l) => lines.push(l), clock);
     await vi.advanceTimersByTimeAsync(59_000);
     expect(audit.entries).toEqual([]);
     await vi.advanceTimersByTimeAsync(1_000);
@@ -146,8 +131,6 @@ describe("the timer runs it once a day at the set time", () => {
     });
     t.stop();
     expect(lines.filter((l) => l.includes("failed"))).toEqual([]);
-    expect(audit.entries).toEqual([
-      expect.objectContaining({ kind: "review_cycle", trigger: "timer" }),
-    ]);
+    expect(audit.entries).toEqual([expect.objectContaining({ kind: "review_cycle", trigger: "timer" })]);
   });
 });

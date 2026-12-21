@@ -1,67 +1,52 @@
+import type { EmbedderPort, IndexPort, QueryResult } from "@taflux/knowledge-store";
 import {
-  normalizeIds,
-  listSections,
-  getSection,
-  insertSection,
-  noteStateOf,
-  parseDocument,
-  getSectionState,
-  upsertSectionState,
-  headerOf,
-  classificationRank,
-  nowIso,
-  randomSalt,
+  type Actor,
   assertCreateInvariants,
-  createFile,
-  noteTitleFor,
-  defaultTierForType,
+  type Classification,
+  type Curation,
   canonicalizeTerm,
-  termsOf,
-  REPO_CONFIG_PATH,
+  classificationRank,
+  createFile,
+  defaultTierForType,
+  type FileSystemPort,
+  type GitAuthor,
+  type GitPort,
+  getSection,
+  getSectionState,
+  headerOf,
+  insertSection,
+  isPersonEntry,
+  listSections,
+  type NoteState,
+  normalizeIds,
+  noteStateOf,
+  noteTitleFor,
+  nowIso,
+  type Person,
+  parseDocument,
   parseRepoConfig,
   QUARANTINE_QUOTA_PER_CLIENT_DEFAULT,
-  WriteRuleError,
-  SectionNotFoundError,
-  type FileSystemPort,
-  type GitPort,
-  type GitAuthor,
-  type SectionState,
-  type NoteState,
-  type Classification,
-  type Validity,
-  type Tier,
-  type Actor,
-  type Curation,
-  readableBundlesFor,
-  isPersonEntry,
-  type Person,
+  REPO_CONFIG_PATH,
   type ReadableBundles,
+  randomSalt,
+  readableBundlesFor,
+  SectionNotFoundError,
+  type SectionState,
+  type Tier,
+  termsOf,
+  upsertSectionState,
+  type Validity,
+  WriteRuleError,
 } from "@taflux/knowledge-store";
 import { loadBundleMap } from "../bundle-registry.js";
 import type { Directory } from "../directory.js";
-import type {
-  EmbedderPort,
-  IndexPort,
-  QueryResult,
-} from "@taflux/knowledge-store";
+import { mark } from "../timing.js";
 import { resolvePlacement } from "./inbox.js";
 import { freeNameBeside } from "./names.js";
+import { derivedOf, isKnowledgeFile, parseForWrite, readView, type SectionDerived } from "./notes.js";
 import { proposerMayConfirm, scopeAdmits } from "./relation-guards.js";
-import {
-  derivedOf,
-  isKnowledgeFile,
-  parseForWrite,
-  readView,
-  type SectionDerived,
-} from "./notes.js";
 import { applyTypeDecision } from "./type-decision.js";
-import {
-  finalizeWrite,
-  generatedActorFor,
-  loadVocabulary,
-  type ExtraWrite,
-} from "./write-path.js";
-import { mark } from "../timing.js";
+import { type ExtraWrite, finalizeWrite, generatedActorFor, loadVocabulary } from "./write-path.js";
 
 /**
  * `create_section`: adds a section to a note, creating the note if needed.
@@ -147,7 +132,8 @@ function withinOwnArea(
   candidateFile: string,
 ): boolean {
   const own = bundles.bundleOf(newFile);
-  if (!own || own.readers.length !== 1 || !isPersonEntry(own.readers[0]!)) {
+  // biome-ignore lint/style/noNonNullAssertion: the length is checked to be 1 just before.
+  if (own?.readers.length !== 1 || !isPersonEntry(own.readers[0]!)) {
     return true;
   }
   return bundles.bundleOf(candidateFile)?.bundle_id === own.bundle_id;
@@ -217,8 +203,7 @@ export function depthForPlacement(
   if (afterId === undefined) {
     if (placement === "child") {
       throw new WriteRuleError(
-        'create_section: placement "child" needs after_section_id ' +
-          "(the section the new one goes under).",
+        'create_section: placement "child" needs after_section_id ' + "(the section the new one goes under).",
         { reason: "placement_child_needs_after" },
       );
     }
@@ -237,8 +222,7 @@ export function depthForPlacement(
   const depth = placement === "child" ? anchor.depth + 1 : anchor.depth;
   if (depth > 6) {
     throw new WriteRuleError(
-      `create_section: a subsection of an h6 would be level ${depth}; ` +
-        `there are only levels 1 to 6.`,
+      `create_section: a subsection of an h6 would be level ${depth}; there are only levels 1 to 6.`,
       { reason: "heading_level_range", params: { level: String(depth) } },
     );
   }
@@ -323,9 +307,7 @@ export async function enumerateQuarantined(
   opts: { directory?: Directory; by?: string } = {},
 ): Promise<{ file: string; section_id: string; state: SectionState }[]> {
   const out: { file: string; section_id: string; state: SectionState }[] = [];
-  const files =
-    (await opts.directory?.narrow((store) => store.quarantinePaths(opts.by))) ??
-    (await fs.listFiles("."));
+  const files = (await opts.directory?.narrow((store) => store.quarantinePaths(opts.by))) ?? (await fs.listFiles("."));
   for (const rel of files) {
     if (!isKnowledgeFile(rel)) continue;
     const md = await fs.readFile(rel);
@@ -358,8 +340,7 @@ export async function quarantineStamp(
   quarantine: { clientId: string; editorBaseUrl?: string },
 ): Promise<QuarantineStamp> {
   const repo = parseRepoConfig(await fs.readFile(REPO_CONFIG_PATH));
-  const limit =
-    repo.quarantine_quota_per_client ?? QUARANTINE_QUOTA_PER_CLIENT_DEFAULT;
+  const limit = repo.quarantine_quota_per_client ?? QUARANTINE_QUOTA_PER_CLIENT_DEFAULT;
   const openForClient = (await enumerateQuarantined(fs)).filter(
     (q) => q.state.quarantine?.by === quarantine.clientId,
   ).length;
@@ -432,15 +413,13 @@ export async function createSectionOp(
   // Also enforced by the schema; this gives a precise message for
   // whitespace-only input.
   if (!args.title || args.title.trim() === "") {
-    throw new WriteRuleError(
-      "create_section requires a non-empty `title` (the section heading text).",
-      { reason: "title_required" },
-    );
+    throw new WriteRuleError("create_section requires a non-empty `title` (the section heading text).", {
+      reason: "title_required",
+    });
   }
   if (!args.body || args.body.trim() === "") {
     throw new WriteRuleError(
-      "create_section requires a non-empty `body`: the full markdown content " +
-        "of the section, not just a title.",
+      "create_section requires a non-empty `body`: the full markdown content " + "of the section, not just a title.",
       { reason: "body_required" },
     );
   }
@@ -453,18 +432,12 @@ export async function createSectionOp(
   // of its target bundle. A section added to an existing note stays there.
   // Without a target only a quarantined (blind) note may land, in the
   // general inbox (ADR 0013, point 3).
-  const placement = await resolvePlacement(
-    fs,
-    args.file,
-    args.target_bundle,
-    bundles,
-    {
-      allowGeneral: quarantine !== undefined,
-      // Only the person writing herself, never an agent or a blind write:
-      // their new notes wait in the inbox for her (ADR 0078).
-      ...(actor === "human" && person && !quarantine ? { person } : {}),
-    },
-  );
+  const placement = await resolvePlacement(fs, args.file, args.target_bundle, bundles, {
+    allowGeneral: quarantine !== undefined,
+    // Only the person writing herself, never an agent or a blind write:
+    // their new notes wait in the inbox for her (ADR 0078).
+    ...(actor === "human" && person && !quarantine ? { person } : {}),
+  });
   const targetFile = placement.file;
   mark("placement");
 
@@ -483,14 +456,7 @@ export async function createSectionOp(
     if (canonical) {
       effectiveType = canonical;
     } else {
-      const decided = await applyTypeDecision(
-        fs,
-        vocab,
-        args.type,
-        args.type_decision,
-        actor,
-        embedder,
-      );
+      const decided = await applyTypeDecision(fs, vocab, args.type, args.type_decision, actor, embedder);
       effectiveType = decided.type;
       if (decided.extra) extras.push(decided.extra);
       if (decided.vocab) effectiveVocab = decided.vocab;
@@ -503,8 +469,7 @@ export async function createSectionOp(
   const isNew = md === null;
   if (!isNew && quarantine?.newFileOnly) {
     throw new WriteRuleError(
-      `${targetFile} is already waiting for a person to review it; put the ` +
-        "section in a new note.",
+      `${targetFile} is already waiting for a person to review it; put the section in a new note.`,
       { reason: "inbox_note_exists", params: { file: targetFile } },
     );
   }
@@ -512,10 +477,7 @@ export async function createSectionOp(
   // into the waiting note, someone else's text, without a word (ADR 0063).
   // Refused, with a free name; the editor takes it.
   if (!isNew && placement.routed) {
-    const suggestion = (await freeNameBeside(fs, targetFile)).replace(
-      /^.*\//,
-      "",
-    );
+    const suggestion = (await freeNameBeside(fs, targetFile)).replace(/^.*\//, "");
     throw new WriteRuleError(
       `a note ${targetFile} is already waiting in the inbox, and this call ` +
         `creates a new note. For a new note give another name, for example ` +
@@ -544,9 +506,7 @@ export async function createSectionOp(
       generated: {
         by: await generatedActorFor(fs, {
           actor,
-          ...(quarantine
-            ? { generatedBy: `taflux-agent/${quarantine.clientId}` }
-            : {}),
+          ...(quarantine ? { generatedBy: `taflux-agent/${quarantine.clientId}` } : {}),
         }),
         at: nowIso(),
       },
@@ -560,34 +520,21 @@ export async function createSectionOp(
     title: args.title,
     body: args.body,
     afterId: args.after_section_id,
-    depth: depthForPlacement(
-      normalized.sections,
-      targetFile,
-      args.after_section_id,
-      args.placement,
-    ),
+    depth: depthForPlacement(normalized.sections, targetFile, args.after_section_id, args.placement),
   });
   const newId = inserted.id;
 
   // ADR 0068, point 11: the axes are written out on the new line, taken over from what is
   // there — never inherited at read time.
   const note = noteStateOf(normalized);
-  const anchor = args.after_section_id
-    ? getSectionState(note, args.after_section_id)
-    : undefined;
-  const fileLevel =
-    note.sections.length > 0
-      ? headerOf(normalized).taflux?.classification
-      : undefined;
-  const takenOver: Classification =
-    anchor?.classification ?? fileLevel ?? "internal";
+  const anchor = args.after_section_id ? getSectionState(note, args.after_section_id) : undefined;
+  const fileLevel = note.sections.length > 0 ? headerOf(normalized).taflux?.classification : undefined;
+  const takenOver: Classification = anchor?.classification ?? fileLevel ?? "internal";
   const asked = args.classification;
   const classification: Classification =
     asked === undefined
       ? takenOver
-      : actor === "human" ||
-          (classificationRank(asked) ?? -1) >=
-            (classificationRank(takenOver) ?? 99)
+      : actor === "human" || (classificationRank(asked) ?? -1) >= (classificationRank(takenOver) ?? 99)
         ? asked
         : // An agent may raise the level of a new section, never lower it
           // below what it would take over; fail-closed toward the higher one.
@@ -598,10 +545,7 @@ export async function createSectionOp(
   const validity: Validity = args.validity ?? "current";
   const tier: Tier = usedFallbackType
     ? "informational"
-    : (args.tier ??
-      defaultTierForType(effectiveVocab, effectiveType) ??
-      anchor?.tier ??
-      "informational");
+    : (args.tier ?? defaultTierForType(effectiveVocab, effectiveType) ?? anchor?.tier ?? "informational");
   const newState: SectionState = {
     id: newId,
     type: effectiveType,
@@ -642,12 +586,9 @@ export async function createSectionOp(
     {
       actor,
       previous,
-      ...(quarantine
-        ? { generatedBy: `taflux-agent/${quarantine.clientId}` }
-        : {}),
+      ...(quarantine ? { generatedBy: `taflux-agent/${quarantine.clientId}` } : {}),
     },
   );
-
 
   const body = getSection(inserted.doc, newId)?.body ?? args.body;
   const writtenDoc = parseDocument(markdown);
@@ -657,13 +598,7 @@ export async function createSectionOp(
     section_id: newId,
     commit,
     state: newState,
-    derived: derivedOf(
-      newState,
-      body,
-      writtenNote,
-      writtenDoc.frontmatter["type"] as string | undefined,
-      effectiveVocab,
-    ),
+    derived: derivedOf(newState, body, writtenNote, writtenDoc.frontmatter.type as string | undefined, effectiveVocab),
     body,
   };
   if (quarantineReceipt) result.quarantine = quarantineReceipt;
@@ -671,9 +606,7 @@ export async function createSectionOp(
     result.placement = {
       requested: args.file,
       landed_in: targetFile,
-      ...(placement.proposed_location
-        ? { proposed_location: placement.proposed_location }
-        : {}),
+      ...(placement.proposed_location ? { proposed_location: placement.proposed_location } : {}),
     };
   }
   if (placement.ignored_target) {
@@ -712,8 +645,7 @@ export async function createSectionOp(
       `${args.title}\n\n${args.body}`,
       readableBundlesFor(mapNow, person ?? actor),
       async (file) =>
-        scopeAdmits(mapNow, "supersedes", { file: targetFile }, { file }) &&
-        withinOwnArea(mapNow, targetFile, file),
+        scopeAdmits(mapNow, "supersedes", { file: targetFile }, { file }) && withinOwnArea(mapNow, targetFile, file),
     );
   };
   // The hint «POSSIBLE DUPLICATE» is for an agent, in the answer: it can

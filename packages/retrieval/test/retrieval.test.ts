@@ -1,9 +1,9 @@
-import { describe, it, expect, beforeEach } from "vitest";
-import { HashingEmbedder, fuseAndRank } from "../src/index.js";
-import type { PostgresVecIndex } from "../src/postgres-index.js";
-import { pgIndex } from "./pg-index.js";
 import type { IndexEntry } from "@taflux/knowledge-store";
 import { BundleMap, readableBundlesFor } from "@taflux/knowledge-store";
+import { beforeEach, describe, expect, it } from "vitest";
+import { fuseAndRank, HashingEmbedder } from "../src/index.js";
+import type { PostgresVecIndex } from "../src/postgres-index.js";
+import { pgIndex } from "./pg-index.js";
 
 // These tests index no bundle manifests: every entry belongs to no bundle,
 // and in a tree without bundles everything is readable (readableBundlesFor).
@@ -36,10 +36,7 @@ beforeEach(async () => {
 
 describe("RRF (R-hybrid-rrf)", () => {
   it("ranks a key high when both arms rank it high", () => {
-    const ranked = fuseAndRank([
-      { keys: ["a", "b", "c"] },
-      { keys: ["b", "a", "d"] },
-    ]);
+    const ranked = fuseAndRank([{ keys: ["a", "b", "c"] }, { keys: ["b", "a", "d"] }]);
     // 'a' and 'b' appear in both; 'b' is rank0+rank1, 'a' is rank0+rank1 too.
     expect(ranked[0]!.key === "a" || ranked[0]!.key === "b").toBe(true);
     const cScore = ranked.find((r) => r.key === "c")!.score;
@@ -187,9 +184,7 @@ describe("trust signal (R-trust-signal)", () => {
       mode: "permissive",
     });
     // still returns something, but flags the weak match
-    expect(res.trust_signal === "weak_match" || res.hits.length === 0).toBe(
-      true,
-    );
+    expect(res.trust_signal === "weak_match" || res.hits.length === 0).toBe(true);
   });
 });
 
@@ -249,8 +244,6 @@ describe("deletion chain + rebuild (O-delete-index-purge, R-rebuild-deterministi
       mode: "permissive",
     });
 
-    expect(after.hits.map((h) => h.section_id)).toEqual(
-      before.hits.map((h) => h.section_id),
-    );
+    expect(after.hits.map((h) => h.section_id)).toEqual(before.hits.map((h) => h.section_id));
   });
 });

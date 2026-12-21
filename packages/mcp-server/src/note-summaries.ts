@@ -18,12 +18,7 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import {
-  listSections,
-  noteStateOf,
-  parseDocument,
-  type FileSystemPort,
-} from "@taflux/knowledge-store";
+import { type FileSystemPort, listSections, noteStateOf, parseDocument } from "@taflux/knowledge-store";
 
 /**
  * Raise when what a summary holds or how it is read from a note changes:
@@ -43,10 +38,7 @@ export interface NoteSummary {
 /** The git blob hash of a text: the hash `git ls-tree` and `hash-object` give. */
 export function gitBlobHash(text: string): string {
   const body = Buffer.from(text, "utf8");
-  return createHash("sha1")
-    .update(`blob ${body.length}\0`)
-    .update(body)
-    .digest("hex");
+  return createHash("sha1").update(`blob ${body.length}\0`).update(body).digest("hex");
 }
 
 /** How many notes were parsed for a summary in this process (tests). */
@@ -59,17 +51,16 @@ export function summaryParses(): number {
 export function summarizeNote(text: string): NoteSummary {
   parses++;
   const doc = parseDocument(text);
-  const fmTitle = doc.frontmatter["title"];
+  const fmTitle = doc.frontmatter.title;
   const title =
-    typeof fmTitle === "string" && fmTitle.trim()
-      ? fmTitle
-      : listSections(doc).find((s) => s.depth === 1)?.title;
-  const d = doc.frontmatter["description"];
+    typeof fmTitle === "string" && fmTitle.trim() ? fmTitle : listSections(doc).find((s) => s.depth === 1)?.title;
+  const d = doc.frontmatter.description;
   const description = typeof d === "string" && d.trim() ? d.trim() : undefined;
   const sections = noteStateOf(doc)
     .sections.filter((s) => (s.edges ?? []).length > 0)
     .map((s) => ({
       id: s.id,
+      // biome-ignore lint/style/noNonNullAssertion: the filter above keeps only sections with edges.
       edges: s.edges!.map((e) => ({ type: e.type, to: e.to })),
     }));
   return {
@@ -132,9 +123,7 @@ export class SummaryStore {
     } catch {
       ignored = false;
     }
-    return new SummaryStore(
-      ignored ? join(root, ".taflux", "cache", `summaries-v${SUMMARY_VERSION}`) : null,
-    );
+    return new SummaryStore(ignored ? join(root, ".taflux", "cache", `summaries-v${SUMMARY_VERSION}`) : null);
   }
 
   private async bundleMap(bundleId: string): Promise<Map<string, NoteSummary>> {
@@ -146,9 +135,10 @@ export class SummaryStore {
     if (this.dir && !this.loaded.has(bundleId)) {
       this.loaded.add(bundleId);
       try {
-        const raw = JSON.parse(
-          await readFile(join(this.dir, `${bundleId}.json`), "utf8"),
-        ) as Record<string, NoteSummary>;
+        const raw = JSON.parse(await readFile(join(this.dir, `${bundleId}.json`), "utf8")) as Record<
+          string,
+          NoteSummary
+        >;
         for (const [h, s] of Object.entries(raw)) {
           m.set(h, s);
           remember(h, s);

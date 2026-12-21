@@ -1,48 +1,48 @@
 import {
-  EDGE_NOTE_MAX,
-  EDGE_SUGGESTIONS_PATH,
+  type BundleInfo,
+  type BundleMap,
   bodyHash,
   bundlePairTakesPart,
-  bundleTakesPart,
   bundlesOfInternalRun,
+  bundleTakesPart,
   contradictionInForce,
   describeTerm,
+  EDGE_NOTE_MAX,
+  EDGE_SUGGESTIONS_PATH,
+  type EdgeSuggestionPolicy,
+  type FileSystemPort,
   getSectionState,
+  type IndexPort,
   listSections,
   noteStateOf,
   parseDocument,
   parseEdgeSuggestionPolicy,
+  type RelationName,
   relationNames,
   relationRole,
   ruleScopeOf,
+  type SectionState,
   suggestableRelations,
   termForRole,
-  type BundleInfo,
-  type BundleMap,
-  type EdgeSuggestionPolicy,
-  type FileSystemPort,
-  type IndexPort,
-  type RelationName,
-  type SectionState,
   type Vocabulary,
 } from "@taflux/knowledge-store";
 
 import { loadBundleMap } from "../bundle-registry.js";
 import type { ChangedPath } from "../git-adapter.js";
 import { isKnowledgeFile } from "../operations/notes.js";
-import { loadVocabulary } from "../operations/write-path.js";
 import { scopeAdmits } from "../operations/relation-guards.js";
+import { loadVocabulary } from "../operations/write-path.js";
 import type { LlmPort } from "./llm.js";
 import {
   openSuggestions,
-  suggestionKey,
-  wasRejected,
   type SuggestedLine,
-  type WithdrawnLine,
   type SuggesterStatePort,
   type SuggestionEnd,
   type SuggestionLine,
   type SuggestionLogPort,
+  suggestionKey,
+  type WithdrawnLine,
+  wasRejected,
 } from "./log.js";
 
 /**
@@ -278,13 +278,10 @@ export interface AnswerContext {
  * else is dropped and counted. A note that tried to instruct the model
  * can at most produce a wrong suggestion a person rejects.
  */
-export function admitAnswer(
-  raw: unknown,
-  ctx: AnswerContext,
-): { lines: SuggestedLine[]; dropped: number } {
+export function admitAnswer(raw: unknown, ctx: AnswerContext): { lines: SuggestedLine[]; dropped: number } {
   const items =
     raw && typeof raw === "object" && Array.isArray((raw as { suggestions?: unknown }).suggestions)
-      ? ((raw as { suggestions: unknown[] }).suggestions)
+      ? (raw as { suggestions: unknown[] }).suggestions
       : null;
   if (!items) return { lines: [], dropped: 1 };
   const open = openSuggestions(ctx.lines, ctx.since);
@@ -292,10 +289,10 @@ export function admitAnswer(
   let dropped = 0;
   for (const item of items) {
     const o = (item ?? {}) as Record<string, unknown>;
-    const other = typeof o["to"] === "string" ? ctx.candidates.get(o["to"]) : undefined;
-    const said = typeof o["rel"] === "string" ? o["rel"] : "";
+    const other = typeof o.to === "string" ? ctx.candidates.get(o.to) : undefined;
+    const said = typeof o.rel === "string" ? o.rel : "";
     const name = ctx.names.find((n) => n.name === said);
-    const note = typeof o["note"] === "string" ? o["note"].trim() : "";
+    const note = typeof o.note === "string" ? o.note.trim() : "";
     const formatOk =
       other !== undefined &&
       name !== undefined &&
@@ -315,10 +312,7 @@ export function admitAnswer(
       stored !== null &&
       !open.has(suggestionKey(owner.section_id, target.section_id, stored.rel)) &&
       !out.some(
-        (l) =>
-          l.from.section_id === owner.section_id &&
-          l.to.section_id === target.section_id &&
-          l.rel === stored.rel,
+        (l) => l.from.section_id === owner.section_id && l.to.section_id === target.section_id && l.rel === stored.rel,
       ) &&
       !wasRejected(ctx.lines, owner, target, stored.rel) &&
       out.length < ctx.roomInBundle;
@@ -536,6 +530,7 @@ export class Suggester {
     }
     const quietMs = policy.quiet_minutes * 60_000;
     const due = ids.filter(
+      // biome-ignore lint/style/noNonNullAssertion: ids are the keys of state.pending.
       (id) => now.getTime() - new Date(state.pending[id]!.since).getTime() >= quietMs,
     );
     if (due.length === 0) return;
@@ -546,6 +541,7 @@ export class Suggester {
     const since = new Date(now.getTime() - policy.list_days * DAY).toISOString();
     const perBundle = new Map<string, number>();
     for (const id of due) {
+      // biome-ignore lint/style/noNonNullAssertion: due is taken from ids, the keys of state.pending.
       const entry = state.pending[id]!;
       const file = entry.file;
       delete state.pending[id];
@@ -562,7 +558,9 @@ export class Suggester {
         } else {
           // Queued again: it waits one more quiet time.
           state.pending[id] = { file, since: now.toISOString(), attempts };
-          this.say(`${file}#${id}: attempt ${attempts} of ${MAX_ATTEMPTS} failed, tried again after the quiet time: ${why}`);
+          this.say(
+            `${file}#${id}: attempt ${attempts} of ${MAX_ATTEMPTS} failed, tried again after the quiet time: ${why}`,
+          );
         }
       }
     }
@@ -593,9 +591,7 @@ export class Suggester {
 
     // Check 1: the search itself only draws from bundles that may be
     // candidates; each hit is checked again, with its state.
-    const bundles = bundlesOfInternalRun(map, (p) =>
-      bundlePairTakesPart(policy, fromBundle, map.byPath(p)),
-    );
+    const bundles = bundlesOfInternalRun(map, (p) => bundlePairTakesPart(policy, fromBundle, map.byPath(p)));
     const result = await this.deps.index.query(`${from.title}\n\n${from.body}`, {
       bundles,
       mode: "permissive",
@@ -616,17 +612,12 @@ export class Suggester {
     const end = (s: SectionAt): SuggestionEnd => ({ file: s.file, section_id: s.id, hash: s.hash });
 
     const prompt = buildPrompt(policy, vocab, names, from, candidates);
-    const raw = await this.deps.llm.complete(
-      prompt.system,
-      prompt.user,
-      answerSchema(names.map((n) => n.name)),
-    );
+    const raw = await this.deps.llm.complete(prompt.system, prompt.user, answerSchema(names.map((n) => n.name)));
     const admitted = admitAnswer(raw, {
       from: end(from),
       candidates: new Map(candidates.map((c) => [c.id, end(c)])),
       names,
-      acceptable: (term, owner, target) =>
-        acceptableAs(vocab, map, term, { end: owner }, { end: target }),
+      acceptable: (term, owner, target) => acceptableAs(vocab, map, term, { end: owner }, { end: target }),
       linked,
       lines,
       roomInBundle: policy.max_per_run_per_bundle - used,

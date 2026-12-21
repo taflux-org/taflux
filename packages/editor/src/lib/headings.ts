@@ -27,6 +27,7 @@ function fenceRanges(lines: string[]): boolean[] {
   for (const line of lines) {
     const fence = /^\s{0,3}(`{3,}|~{3,})/.exec(line);
     if (fence) {
+      // biome-ignore lint/style/noNonNullAssertion: group 1 of the fence pattern is three or more fence characters, so it and its first character exist.
       const marker = fence[1]![0]!;
       if (open === null) open = marker;
       else if (open === marker) open = null;
@@ -39,19 +40,12 @@ function fenceRanges(lines: string[]): boolean[] {
 }
 
 /** Whether line `i` is the text line of a setext heading (`Title` over `---`). */
-function isSetextHeading(
-  lines: string[],
-  fenced: boolean[],
-  i: number,
-): boolean {
+function isSetextHeading(lines: string[], fenced: boolean[], i: number): boolean {
+  // biome-ignore lint/style/noNonNullAssertion: callers pass the index of a line.
   const line = lines[i]!;
   const next = lines[i + 1];
   return (
-    next !== undefined &&
-    !fenced[i + 1] &&
-    line.trim() !== "" &&
-    SETEXT_UNDERLINE.test(next) &&
-    !LIST_ITEM.test(line)
+    next !== undefined && !fenced[i + 1] && line.trim() !== "" && SETEXT_UNDERLINE.test(next) && !LIST_ITEM.test(line)
   );
 }
 
@@ -64,18 +58,19 @@ export function findHeadings(markdown: string): DetectedHeading[] {
   const fenced = fenceRanges(lines);
   const out: DetectedHeading[] = [];
 
-  for (let i = 0; i < lines.length; i++) {
+  for (const [i, line] of lines.entries()) {
     if (fenced[i]) continue;
-    const line = lines[i]!;
 
     const atx = ATX_HEADING.exec(line);
     if (atx) {
+      // biome-ignore lint/style/noNonNullAssertion: groups 1 and 2 of ATX_HEADING are not optional, so a match has both.
       out.push({ level: atx[1]!.length, title: atx[2]!.trim(), line: i });
       continue;
     }
 
     if (isSetextHeading(lines, fenced, i)) {
       out.push({
+        // biome-ignore lint/style/noNonNullAssertion: a setext heading is a line followed by its underline, so line i + 1 exists.
         level: lines[i + 1]!.trim().startsWith("=") ? 1 : 2,
         title: line.trim(),
         line: i,
@@ -97,6 +92,7 @@ export function demoteHeadings(markdown: string): string {
   const out: string[] = [];
 
   for (let i = 0; i < lines.length; i++) {
+    // biome-ignore lint/style/noNonNullAssertion: i < lines.length; an index loop because a setext heading skips its underline (i++ below).
     const line = lines[i]!;
     if (fenced[i]) {
       out.push(line);
@@ -104,6 +100,7 @@ export function demoteHeadings(markdown: string): string {
     }
     const atx = ATX_HEADING.exec(line);
     if (atx) {
+      // biome-ignore lint/style/noNonNullAssertion: group 2 of ATX_HEADING is not optional, so a match has it.
       out.push(`**${atx[2]!.trim()}**`);
       continue;
     }
@@ -119,9 +116,6 @@ export function demoteHeadings(markdown: string): string {
 }
 
 /** How a promoted heading will be placed, for the preview text. */
-export function placementOf(
-  headingLevel: number,
-  parentLevel: number,
-): "child" | "sibling" {
+export function placementOf(headingLevel: number, parentLevel: number): "child" | "sibling" {
   return headingLevel > parentLevel ? "child" : "sibling";
 }

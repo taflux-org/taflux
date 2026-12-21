@@ -32,7 +32,7 @@ export function refreshOpenOperationalNotices(adapter: Adapter): Promise<void> {
   s.loading = (async () => {
     try {
       const res = await adapter.callTool("list_operational_notices", {});
-      s.open = res.isError ? undefined : Number(res.structuredContent?.["open"] ?? 0);
+      s.open = res.isError ? undefined : Number(res.structuredContent?.open ?? 0);
     } catch {
       s.open = undefined;
     }

@@ -1,25 +1,25 @@
 import {
-  parseDocument,
-  normalizeIds,
-  listSections,
-  getSection,
-  noteStateOf,
-  getSectionState,
-  reopenSection,
-  deriveSection,
-  nowIso,
-  assertActorMayWriteBody,
-  setHeading,
-  SectionNotFoundError,
-  SectionChangedError,
-  WriteRuleError,
-  type FileSystemPort,
-  type GitPort,
-  type GitAuthor,
-  type IndexPort,
-  type ParsedDocument,
-  type SectionState,
   type Actor,
+  assertActorMayWriteBody,
+  deriveSection,
+  type FileSystemPort,
+  type GitAuthor,
+  type GitPort,
+  getSection,
+  getSectionState,
+  type IndexPort,
+  listSections,
+  normalizeIds,
+  noteStateOf,
+  nowIso,
+  type ParsedDocument,
+  parseDocument,
+  reopenSection,
+  SectionChangedError,
+  SectionNotFoundError,
+  type SectionState,
+  setHeading,
+  WriteRuleError,
 } from "@taflux/knowledge-store";
 import { loadBundleMap } from "../bundle-registry.js";
 import { parseForWrite } from "./notes.js";
@@ -76,10 +76,12 @@ function parentsOf(doc: ParsedDocument): Map<string, string | null> {
   const stack: { id: string; depth: number }[] = [];
   for (const s of listSections(doc)) {
     if (!s.id) continue;
-    while (stack.length > 0 && stack[stack.length - 1]!.depth >= s.depth) {
+    let top = stack.at(-1);
+    while (top !== undefined && top.depth >= s.depth) {
       stack.pop();
+      top = stack.at(-1);
     }
-    out.set(s.id, stack.length > 0 ? stack[stack.length - 1]!.id : null);
+    out.set(s.id, top !== undefined ? top.id : null);
     stack.push({ id: s.id, depth: s.depth });
   }
   return out;
@@ -89,7 +91,7 @@ export async function setHeadingOp(
   fs: FileSystemPort,
   git: GitPort,
   author: GitAuthor,
-  index: IndexPort | undefined,
+  _index: IndexPort | undefined,
   actor: Actor,
   args: {
     file: string;
@@ -121,34 +123,33 @@ export async function setHeadingOp(
   // preview never describes a change from a state that is gone. Titles are
   // compared trimmed, as `titleChanges` below compares them.
   if (
-    (args.base_title !== undefined &&
-      args.base_title.trim() !== before.title) ||
+    (args.base_title !== undefined && args.base_title.trim() !== before.title) ||
     (args.base_level !== undefined && args.base_level !== before.depth)
   ) {
     throw new SectionChangedError(args.file, args.section_id);
   }
 
-  const titleChanges =
-    args.title !== undefined && args.title.trim() !== before.title;
+  const titleChanges = args.title !== undefined && args.title.trim() !== before.title;
   const levelChanges = args.level !== undefined && args.level !== before.depth;
   if (!titleChanges && !levelChanges) {
     throw new WriteRuleError(
-      `set_heading: ${args.file}#${args.section_id} already has this title ` +
-        `and level; nothing to change.`,
+      `set_heading: ${args.file}#${args.section_id} already has this title and level; nothing to change.`,
       { reason: "heading_unchanged" },
     );
   }
 
   const { doc: nextDoc, levels } = setHeading(doc, args.section_id, {
+    // biome-ignore lint/style/noNonNullAssertion: titleChanges is false when args.title is undefined.
     ...(titleChanges ? { title: args.title! } : {}),
+    // biome-ignore lint/style/noNonNullAssertion: levelChanges is false when args.level is undefined.
     ...(levelChanges ? { level: args.level! } : {}),
   });
+  // biome-ignore lint/style/noNonNullAssertion: setHeading keeps the section's id, and it was found above.
   const after = getSection(nextDoc, args.section_id)!;
 
   // Who gets a new parent: compare before and after for every section.
   const titles = new Map(listSections(nextDoc).map((s) => [s.id, s.title]));
-  const ref = (id: string | null | undefined) =>
-    id ? { section_id: id, title: titles.get(id) ?? id } : null;
+  const ref = (id: string | null | undefined) => (id ? { section_id: id, title: titles.get(id) ?? id } : null);
   const was = parentsOf(doc);
   const now = parentsOf(nextDoc);
   const parents: HeadingParentChange[] = [];
@@ -166,10 +167,7 @@ export async function setHeadingOp(
 
   const note = noteStateOf(doc);
   const state = getSectionState(note, args.section_id);
-  const reopens =
-    state && deriveSection(state, before.body).okf !== "unverified"
-      ? [args.section_id]
-      : [];
+  const reopens = state && deriveSection(state, before.body).okf !== "unverified" ? [args.section_id] : [];
 
   const result: SetHeadingResult = {
     file: args.file,
@@ -205,10 +203,7 @@ export async function setHeadingOp(
   const vocab = await loadVocabulary(fs);
   const bundles = await loadBundleMap(fs);
 
-  const what = [
-    titleChanges ? "title" : "",
-    levelChanges ? `level ${before.depth}->${args.level}` : "",
-  ]
+  const what = [titleChanges ? "title" : "", levelChanges ? `level ${before.depth}->${args.level}` : ""]
     .filter(Boolean)
     .join(", ");
   const { commit, markdown } = await finalizeWrite(
@@ -235,6 +230,7 @@ export async function setHeadingOp(
         }
       : null,
     commit,
+    // biome-ignore lint/style/noNonNullAssertion: the commit gate refuses a section without a state line, so the written file has one for it.
     state: getSectionState(noteStateOf(written), args.section_id)!,
   };
 }

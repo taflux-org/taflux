@@ -1,13 +1,13 @@
 import {
   contradictionBlocks,
   contradictionInForce,
-  exceptionHolds,
-  type RuleScope,
-  exceptionStatusIndexed,
   type EdgeHit,
   type ExceptionStatus,
+  exceptionHolds,
+  exceptionStatusIndexed,
   type IndexPort,
   type QueryHit,
+  type RuleScope,
 } from "@taflux/knowledge-store";
 
 /**
@@ -104,10 +104,7 @@ export function contradictionKindOf(
 }
 
 /** The entry of an exception that does not hold, seen from the exception. */
-const NOT_HOLDING: Record<
-  Exclude<ExceptionStatus, "approved" | "legacy">,
-  PrecedenceEntry["kind"]
-> = {
+const NOT_HOLDING: Record<Exclude<ExceptionStatus, "approved" | "legacy">, PrecedenceEntry["kind"]> = {
   requested: "exception_requested",
   lapsed: "exception_lapsed",
   rejected: "exception_rejected",
@@ -178,11 +175,7 @@ export async function precedenceFor(
     if (h.state.validity !== "current") continue;
     const entries: PrecedenceEntry[] = [];
     const left = new Map<PrecedenceEntry["kind"], number>();
-    const add = (
-      e: EdgeHit,
-      kind: PrecedenceEntry["kind"],
-      wins: PrecedenceEntry["wins"],
-    ): void => {
+    const add = (e: EdgeHit, kind: PrecedenceEntry["kind"], wins: PrecedenceEntry["wins"]): void => {
       if (!mayRead(e.file)) {
         left.set(kind, (left.get(kind) ?? 0) + 1);
         return;
@@ -202,10 +195,10 @@ export async function precedenceFor(
     for (const e of await index.outlinks(h.file, h.section_id)) {
       if (!live(e)) continue;
       if (e.rel === terms.exception) {
+        // biome-ignore lint/style/noNonNullAssertion: for dir out, exceptionKind returns a kind for every status: NOT_HOLDING names each one that does not hold.
         const kind = exceptionKind("out", e.exception)!;
         add(e, kind, kind === "exception_to" ? "this" : "other");
-      }
-      else if (e.rel === terms.contradiction) await contradiction(e);
+      } else if (e.rel === terms.contradiction) await contradiction(e);
       else if (e.rel === terms.refinement) add(e, "refines", "both");
       else if (e.rel === terms.parallel) add(e, "parallel", "both");
     }
@@ -213,8 +206,7 @@ export async function precedenceFor(
       if (!live(e)) continue;
       if (e.rel === terms.exception) {
         if (exceptionKind("in", e.exception)) add(e, "has_exception", "other");
-      }
-      else if (e.rel === terms.contradiction) await contradiction(e);
+      } else if (e.rel === terms.contradiction) await contradiction(e);
       else if (e.rel === terms.refinement) add(e, "refined_by", "both");
       else if (e.rel === terms.parallel) add(e, "parallel", "both");
     }
@@ -239,21 +231,21 @@ export function renderPrecedence(entries: readonly PrecedenceEntry[]): string {
           ? `  ↳ exception to ${who}: THIS one applies where it is meant to`
           : p.kind === "exception_requested"
             ? `  ↳ an exception to ${who} is asked for, not approved: THAT rule applies`
-          : p.kind === "exception_lapsed"
-            ? `  ↳ the exception to ${who} has lapsed (a text changed since it was approved): THAT rule applies`
-          : p.kind === "exception_rejected"
-            ? `  ↳ the exception to ${who} was rejected: THAT rule applies`
-          : p.kind === "has_exception"
-            ? `  ↳ ${who} is an exception to this: THAT one applies where it is meant to`
-            : p.kind === "refines"
-              ? `  ↳ states ${who} more precisely: BOTH apply`
-              : p.kind === "refined_by"
-                ? `  ↳ ${who} states this more precisely: BOTH apply, read it too`
-                : p.kind === "parallel"
-                  ? `  ↳ ${who} rules the same differently: BOTH apply, each only where it is meant to — do not mix them`
-                : p.kind === "contradicted_locally"
-                  ? `  ↳ ${who} contradicts this but holds only in its own bundle: THIS one applies everywhere else; in that bundle it is open`
-                  : `  ↳ contradicts ${who}: OPEN, not decided — name both, do not pick one`;
+            : p.kind === "exception_lapsed"
+              ? `  ↳ the exception to ${who} has lapsed (a text changed since it was approved): THAT rule applies`
+              : p.kind === "exception_rejected"
+                ? `  ↳ the exception to ${who} was rejected: THAT rule applies`
+                : p.kind === "has_exception"
+                  ? `  ↳ ${who} is an exception to this: THAT one applies where it is meant to`
+                  : p.kind === "refines"
+                    ? `  ↳ states ${who} more precisely: BOTH apply`
+                    : p.kind === "refined_by"
+                      ? `  ↳ ${who} states this more precisely: BOTH apply, read it too`
+                      : p.kind === "parallel"
+                        ? `  ↳ ${who} rules the same differently: BOTH apply, each only where it is meant to — do not mix them`
+                        : p.kind === "contradicted_locally"
+                          ? `  ↳ ${who} contradicts this but holds only in its own bundle: THIS one applies everywhere else; in that bundle it is open`
+                          : `  ↳ contradicts ${who}: OPEN, not decided — name both, do not pick one`;
       return p.note ? `${head} — ${p.note}` : head;
     })
     .join("\n");
@@ -261,12 +253,7 @@ export function renderPrecedence(entries: readonly PrecedenceEntry[]): string {
 
 /** The left-out edges as text: how many of which kind, nothing more. */
 export function renderPrecedenceHidden(hidden: readonly PrecedenceHidden[]): string {
-  return hidden
-    .map(
-      (h) =>
-        `  ↳ ${h.count} more (${h.kind}) with a section in a bundle you may not read`,
-    )
-    .join("\n");
+  return hidden.map((h) => `  ↳ ${h.count} more (${h.kind}) with a section in a bundle you may not read`).join("\n");
 }
 
 /**
@@ -302,9 +289,7 @@ export async function hiddenFromDirectory(
   readableIds: readonly string[],
 ): Promise<Map<string, PrecedenceHidden[]>> {
   const out = new Map<string, PrecedenceHidden[]>();
-  const rels = [terms.exception, terms.contradiction, terms.refinement, terms.parallel].filter(
-    (r): r is string => !!r,
-  );
+  const rels = [terms.exception, terms.contradiction, terms.refinement, terms.parallel].filter((r): r is string => !!r);
   const current = hits.filter((h) => h.state.validity === "current");
   const rows = await store.hiddenPrecedence(
     current.map((h) => ({ path: h.file, section_id: h.section_id })),
@@ -321,26 +306,36 @@ export async function hiddenFromDirectory(
     rel === terms.exception
       ? exceptionKind(dir, status)
       : rel === terms.contradiction
-        ? !inForce ? "parallel" : blocks ? "contradicts" : "contradicted_locally"
+        ? !inForce
+          ? "parallel"
+          : blocks
+            ? "contradicts"
+            : "contradicted_locally"
         : rel === terms.refinement
-          ? dir === "out" ? "refines" : "refined_by"
+          ? dir === "out"
+            ? "refines"
+            : "refined_by"
           : rel === terms.parallel
             ? "parallel"
             : undefined;
   const left = new Map<string, Map<PrecedenceEntry["kind"], number>>();
   for (const r of rows) {
-    const status = r.approval
-      ? exceptionStatusIndexed(r.approval, { s: r.src_fp, t: r.dst_fp })
-      : undefined;
+    const status = r.approval ? exceptionStatusIndexed(r.approval, { s: r.src_fp, t: r.dst_fp }) : undefined;
     const kind = kindOf(r.dir, r.rel, r.in_force !== false, r.blocks !== false, status);
     if (!kind) continue;
     const key = `${r.path}#${r.section_id}`;
     let m = left.get(key);
-    if (!m) left.set(key, (m = new Map()));
+    if (!m) {
+      m = new Map();
+      left.set(key, m);
+    }
     m.set(kind, (m.get(kind) ?? 0) + 1);
   }
   for (const [key, m] of left) {
-    out.set(key, [...m].map(([kind, count]) => ({ kind, count })));
+    out.set(
+      key,
+      [...m].map(([kind, count]) => ({ kind, count })),
+    );
   }
   return out;
 }

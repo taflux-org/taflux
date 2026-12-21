@@ -1,16 +1,9 @@
-import { describe, it, expect, afterEach } from "vitest";
-import {
-  render,
-  screen,
-  fireEvent,
-  waitFor,
-  cleanup,
-  within,
-} from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 import { App } from "../src/App.js";
-import { searchBox, setupUser } from "./helpers.js";
-import { Prose } from "../src/panels/Prose.js";
 import type { Adapter } from "../src/lib/adapter.js";
+import { Prose } from "../src/panels/Prose.js";
+import { searchBox, setupUser } from "./helpers.js";
 import { withFindSections } from "./support/reference-lists.js";
 
 afterEach(() => {
@@ -128,7 +121,7 @@ function appAdapter(): { adapter: Adapter; calls: Call[] } {
               })),
             });
           case "read_note":
-            return ok(NOTES.find((n) => n.file === args["file"])! as never);
+            return ok(NOTES.find((n) => n.file === args.file)! as never);
           case "list_review_queue":
             return ok({ items: [], withheld_imports: 0, inbox: [] });
           case "list_quarantine":
@@ -149,9 +142,7 @@ async function startSearch(locale: "de-CH" | "en-US" = "en-US", view?: string) {
   // Waits for the notes. The list comes from `find_sections`, answered
   // here by the reference (support/reference-lists.ts), which reads the
   // notes too: at least twice.
-  await waitFor(() =>
-    expect(made.calls.filter((c) => c.name === "read_note").length).toBeGreaterThanOrEqual(2),
-  );
+  await waitFor(() => expect(made.calls.filter((c) => c.name === "read_note").length).toBeGreaterThanOrEqual(2));
   if (view) fireEvent.click(screen.getByRole("button", { name: view }));
   fireEvent.keyDown(searchBox(), { key: "Enter" });
   return made;
@@ -233,15 +224,12 @@ describe("the start page", () => {
 describe("the list is grouped by document and indented by visible ancestors", () => {
   it("names each document once and indents only under a visible parent", async () => {
     await startSearch("en-US", "All notes");
-    await waitFor(() =>
-      expect(document.querySelectorAll(".rrow").length).toBe(4),
-    );
-    expect(
-      Array.from(document.querySelectorAll(".grp b")).map((b) => b.textContent),
-    ).toEqual(["Spesenreglement", "Finanzamt"]);
-    const km = screen
-      .getByText("Kilometerpauschale", { selector: "h4" })
-      .closest(".rrow")!;
+    await waitFor(() => expect(document.querySelectorAll(".rrow").length).toBe(4));
+    expect(Array.from(document.querySelectorAll(".grp b")).map((b) => b.textContent)).toEqual([
+      "Spesenreglement",
+      "Finanzamt",
+    ]);
+    const km = screen.getByText("Kilometerpauschale", { selector: "h4" }).closest(".rrow")!;
     expect(km.className).toContain("lv1");
   });
 
@@ -250,9 +238,7 @@ describe("the list is grouped by document and indented by visible ancestors", ()
     const input = searchBox();
     fireEvent.change(input, { target: { value: "kilometer" } });
     fireEvent.keyDown(input, { key: "Enter" });
-    await waitFor(() =>
-      expect(document.querySelectorAll(".rrow").length).toBe(1),
-    );
+    await waitFor(() => expect(document.querySelectorAll(".rrow").length).toBe(1));
     expect(document.querySelector(".rrow")!.className).not.toContain("lv");
   });
 });
@@ -260,20 +246,14 @@ describe("the list is grouped by document and indented by visible ancestors", ()
 describe("a view carries its own condition", () => {
   it("'Current notes' shows only confirmed and current, with locked pickers and an empty field", async () => {
     await startSearch("en-US", "Current notes");
-    await waitFor(() =>
-      expect(document.querySelectorAll(".rrow").length).toBe(2),
-    );
+    await waitFor(() => expect(document.querySelectorAll(".rrow").length).toBe(2));
     // The condition is not a token in the text.
     expect(searchBox().value).toBe("");
     fireEvent.focus(searchBox());
-    const reviewed = (await screen.findByLabelText(
-      "reviewed",
-    )) as HTMLSelectElement;
+    const reviewed = (await screen.findByLabelText("reviewed")) as HTMLSelectElement;
     expect(reviewed.disabled).toBe(true);
     expect(reviewed.value).toBe("confirmed");
-    expect(
-      (screen.getByLabelText("classification") as HTMLSelectElement).disabled,
-    ).toBe(false);
+    expect((screen.getByLabelText("classification") as HTMLSelectElement).disabled).toBe(false);
   });
 
   it("a picker writes the filter into the text, in the interface language", async () => {
@@ -284,9 +264,7 @@ describe("a view carries its own condition", () => {
     });
     expect(searchBox().value).toBe("klassifizierung:vertraulich ");
     fireEvent.keyDown(searchBox(), { key: "Enter" });
-    await waitFor(() =>
-      expect(document.querySelectorAll(".rrow").length).toBe(1),
-    );
+    await waitFor(() => expect(document.querySelectorAll(".rrow").length).toBe(1));
   });
 });
 
@@ -297,12 +275,8 @@ describe("the language switch", () => {
       target: { value: "spesen classification:internal" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Language" }));
-    fireEvent.click(
-      await screen.findByRole("menuitemradio", { name: /Deutsch/ }),
-    );
-    await waitFor(() =>
-      expect(searchBox().value).toBe("spesen klassifizierung:intern "),
-    );
+    fireEvent.click(await screen.findByRole("menuitemradio", { name: /Deutsch/ }));
+    await waitFor(() => expect(searchBox().value).toBe("spesen klassifizierung:intern "));
   });
 });
 
@@ -310,9 +284,7 @@ describe("settings offer only what exists", () => {
   it("has no quarantine switch and no claim about semantic search (§5 B3, B4)", async () => {
     const { adapter } = appAdapter();
     render(<App adapter={withFindSections(adapter)} initialLocale="de-CH" />);
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Einstellungen" }),
-    );
+    fireEvent.click(await screen.findByRole("button", { name: "Einstellungen" }));
     const dialog = await screen.findByRole("dialog", { name: "Einstellungen" });
     expect(dialog.textContent).not.toMatch(/Quarantäne verwenden/);
     expect(dialog.textContent).not.toMatch(/Semantische Suche/);
@@ -322,9 +294,7 @@ describe("settings offer only what exists", () => {
     // ADR 0014.
     const { adapter, calls } = appAdapter();
     render(<App adapter={withFindSections(adapter)} initialLocale="de-CH" />);
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Einstellungen" }),
-    );
+    fireEvent.click(await screen.findByRole("button", { name: "Einstellungen" }));
     const before = calls.length;
     fireEvent.click(screen.getByRole("button", { name: "Rollen je Bundle" }));
     await screen.findByText("readers – dürfen lesen");
@@ -332,25 +302,14 @@ describe("settings offer only what exists", () => {
     // without a sign-in (ADR 0078), which is a read as well.
     await new Promise((r) => setTimeout(r, 20));
     expect(
-      calls
-        .slice(before)
-        .filter(
-          (c) =>
-            !["list_bundles", "list_inbox", "list_unused_areas"].includes(c.name),
-        ),
+      calls.slice(before).filter((c) => !["list_bundles", "list_inbox", "list_unused_areas"].includes(c.name)),
     ).toEqual([]);
   });
 });
 
 describe("resting sections are rendered without HTML", () => {
   it("renders Markdown as elements and refuses script links", () => {
-    render(
-      <Prose
-        text={
-          "**fett** und [ok](https://example.org) und [böse](javascript:alert(1)) <b>roh</b>"
-        }
-      />,
-    );
+    render(<Prose text={"**fett** und [ok](https://example.org) und [böse](javascript:alert(1)) <b>roh</b>"} />);
     expect(screen.getByText("fett").tagName).toBe("STRONG");
     const links = document.querySelectorAll("a");
     expect(links).toHaveLength(1);
@@ -363,9 +322,7 @@ describe("resting sections are rendered without HTML", () => {
 
 /** Two animation frames, the time Ark takes to register a layer. */
 const nextFrames = (): Promise<void> =>
-  new Promise((resolve) =>
-    requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-  );
+  new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
 
 /**
  * Phase 3 (Ark UI): the view menu, the settings dialog and the search help
@@ -381,21 +338,11 @@ describe("menus and dialogs behave like menus and dialogs", () => {
     trigger.focus();
     await user.keyboard("{Enter}");
     const menu = await screen.findByRole("menu");
-    expect(
-      screen
-        .getByRole("menuitemradio", { name: /^To review/ })
-        .getAttribute("aria-checked"),
-    ).toBe("true");
+    expect(screen.getByRole("menuitemradio", { name: /^To review/ }).getAttribute("aria-checked")).toBe("true");
     // The keyboard opens on the first entry; one down is «Current notes».
-    await waitFor(() =>
-      expect(menu.querySelector("[data-highlighted]")?.textContent).toContain(
-        "All notes",
-      ),
-    );
+    await waitFor(() => expect(menu.querySelector("[data-highlighted]")?.textContent).toContain("All notes"));
     await user.keyboard("{ArrowDown}");
-    expect(menu.querySelector("[data-highlighted]")?.textContent).toContain(
-      "Current notes",
-    );
+    expect(menu.querySelector("[data-highlighted]")?.textContent).toContain("Current notes");
     await user.keyboard("{Enter}");
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
     expect(screen.getByRole("button", { name: "Current notes" })).toBeTruthy();
@@ -418,9 +365,7 @@ describe("menus and dialogs behave like menus and dialogs", () => {
     await user.click(trigger);
     const menu = await screen.findByRole("menu");
     // Ark listens for Escape from the frame after opening on.
-    await waitFor(() =>
-      expect(menu.contains(document.activeElement)).toBe(true),
-    );
+    await waitFor(() => expect(menu.contains(document.activeElement)).toBe(true));
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
     await waitFor(() => expect(document.activeElement).toBe(trigger));
@@ -434,11 +379,7 @@ describe("menus and dialogs behave like menus and dialogs", () => {
     await user.click(opener);
     const dialog = await screen.findByRole("dialog", { name: "Settings" });
     expect(dialog.getAttribute("aria-modal")).toBe("true");
-    await waitFor(() =>
-      expect(document.activeElement).toBe(
-        screen.getByRole("textbox", { name: "Search settings" }),
-      ),
-    );
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Search settings" })));
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(document.activeElement).toBe(opener));
@@ -450,9 +391,7 @@ describe("menus and dialogs behave like menus and dialogs", () => {
     const user = setupUser();
     await user.click(await screen.findByRole("button", { name: "Settings" }));
     const dialog = await screen.findByRole("dialog", { name: "Settings" });
-    await waitFor(() =>
-      expect(dialog.contains(document.activeElement)).toBe(true),
-    );
+    await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
     for (let i = 0; i < 40; i++) {
       await user.tab();
       expect(dialog.contains(document.activeElement)).toBe(true);

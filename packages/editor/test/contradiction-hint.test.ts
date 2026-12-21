@@ -1,13 +1,8 @@
-import { describe, it, expect } from "vitest";
-
-import { makeI18n } from "../src/lib/i18n.js";
+import { describe, expect, it } from "vitest";
 import { ALLOWED, type Rights } from "../src/lib/bundle-rights.js";
-import {
-  blockedSummary,
-  contradictionEdge,
-  contradictionHint,
-} from "../src/lib/contradiction-hint.js";
+import { blockedSummary, contradictionEdge, contradictionHint } from "../src/lib/contradiction-hint.js";
 import type { EdgeBrief } from "../src/lib/corpus.js";
+import { makeI18n } from "../src/lib/i18n.js";
 
 /**
  * The hints at an open contradiction (docs/entwurf/demo-ausbau.md#tfx-b86f4b1).
@@ -90,9 +85,7 @@ describe("the note beside a section with an open contradiction", () => {
       de,
     );
     expect(h.how).toContain("dir fehlt «ändern» und «bestätigen» in brandschutz.");
-    expect(h.how).toContain(
-      "Beide Rollen haben in projekte/rietli: team-rietli; in brandschutz: sicherheit.",
-    );
+    expect(h.how).toContain("Beide Rollen haben in projekte/rietli: team-rietli; in brandschutz: sicherheit.");
     // geschaeftsleitung only confirms in brandschutz: not named.
     expect(h.how).not.toContain("geschaeftsleitung");
     expect(h.lacks).toContain("Beide Rollen haben");

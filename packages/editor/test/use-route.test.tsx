@@ -1,20 +1,9 @@
-import { describe, it, expect, afterEach, vi } from "vitest";
 import { act, cleanup, render } from "@testing-library/react";
 import { useLayoutEffect, useState } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { clearNavRecords, loadNavRecord, NAV_PREFIX, saveNavRecord } from "../src/lib/nav-store.js";
 import type { NavIntent, Route } from "../src/lib/route.js";
-import {
-  pageStateOf,
-  snapshotOf,
-  useRouteSync,
-  type NavData,
-  type PageState,
-} from "../src/lib/use-route.js";
-import {
-  NAV_PREFIX,
-  clearNavRecords,
-  loadNavRecord,
-  saveNavRecord,
-} from "../src/lib/nav-store.js";
+import { type NavData, type PageState, pageStateOf, snapshotOf, useRouteSync } from "../src/lib/use-route.js";
 
 /**
  * The history hook in jsdom: which moves write an entry, what Back hands
@@ -253,9 +242,7 @@ describe("Back hands back the page of the entry", () => {
     await back();
     await act(async () => {
       window.dispatchEvent(new HashChangeEvent("hashchange"));
-      window.dispatchEvent(
-        new PopStateEvent("popstate", { state: window.history.state }),
-      );
+      window.dispatchEvent(new PopStateEvent("popstate", { state: window.history.state }));
     });
     expect(h.applied).toHaveLength(1);
   });
@@ -330,13 +317,9 @@ describe("§3.2: Back with unsaved text", () => {
 describe("the session record of an entry (§3.3)", () => {
   it("lives in sessionStorage under taflux.nav.<key>, never in localStorage", () => {
     saveNavRecord("k1", { listScroll: 120 });
-    expect(window.sessionStorage.getItem(`${NAV_PREFIX}k1`)).toBe(
-      '{"listScroll":120}',
-    );
+    expect(window.sessionStorage.getItem(`${NAV_PREFIX}k1`)).toBe('{"listScroll":120}');
     expect(loadNavRecord("k1")).toEqual({ listScroll: 120 });
-    expect(
-      Object.keys(window.localStorage).some((k) => k.startsWith("taflux.nav")),
-    ).toBe(false);
+    expect(Object.keys(window.localStorage).some((k) => k.startsWith("taflux.nav"))).toBe(false);
   });
 
   it("a damaged record restores nothing rather than something wrong", () => {

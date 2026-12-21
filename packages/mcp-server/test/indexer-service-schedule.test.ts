@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import type { Indexer } from "../src/indexer/indexer.js";
 import { createIndexerService } from "../src/indexer/service.js";

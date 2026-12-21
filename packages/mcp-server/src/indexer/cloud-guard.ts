@@ -1,8 +1,4 @@
-import {
-  CLASSIFICATION_ORDER,
-  type IndexEntry,
-  type TrustSpace,
-} from "@taflux/knowledge-store";
+import { CLASSIFICATION_ORDER, type IndexEntry, type TrustSpace } from "@taflux/knowledge-store";
 
 /**
  * Absicherung 1 (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-191c58d): a second check, written apart from the
@@ -31,10 +27,7 @@ import {
  */
 export function cloudRowRefusal(
   space: TrustSpace,
-  row: Pick<
-    IndexEntry,
-    "classification" | "classification_confirmed" | "trust_admits_cloud"
-  >,
+  row: Pick<IndexEntry, "classification" | "classification_confirmed" | "trust_admits_cloud">,
 ): string | null {
   const order: readonly string[] = CLASSIFICATION_ORDER;
   const ceiling = order.indexOf(space.max_classification);

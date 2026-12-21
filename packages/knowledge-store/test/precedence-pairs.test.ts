@@ -1,17 +1,17 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import {
+  BundleMap,
+  type Edge,
+  parseDocument,
   parseVocabulary,
-  termForRole,
+  RoleRegistry,
   relationRole,
-  vocabularyEntry,
   runCommitGate,
   serializeDocument,
-  parseDocument,
   suggestPrecedence,
-  BundleMap,
-  RoleRegistry,
-  type Edge,
+  termForRole,
+  vocabularyEntry,
 } from "../src/index.js";
 import { noteDoc, sec } from "./helpers.js";
 
@@ -23,9 +23,7 @@ import { noteDoc, sec } from "./helpers.js";
  */
 
 const vocab = (relations: string) =>
-  parseVocabulary(
-    `---\ntype: schema\nvocabulary:\n  types:\n    - type: guideline\n  relations:\n${relations}---\n`,
-  );
+  parseVocabulary(`---\ntype: schema\nvocabulary:\n  types:\n    - type: guideline\n  relations:\n${relations}---\n`);
 
 const ROLES = vocab(
   "    - { term: widerspricht, role: contradiction, reverse: widerspricht }\n" +
@@ -44,15 +42,11 @@ describe("roles in the vocabulary", () => {
     expect(relationRole(ROLES, "verfeinert")).toBe("refinement");
     expect(relationRole(ROLES, "ausnahme_von")).toBe("exception");
     expect(relationRole(ROLES, "betrifft")).toBeUndefined();
-    expect(vocabularyEntry(ROLES, "relation", "widerspricht")?.role).toBe(
-      "contradiction",
-    );
+    expect(vocabularyEntry(ROLES, "relation", "widerspricht")?.role).toBe("contradiction");
   });
 
   it("still knows a contradiction by the synonym `contradicts` when no term claims the role", () => {
-    const old = vocab(
-      "    - { term: widerspricht, synonyms: [contradicts], reverse: widerspricht }\n",
-    );
+    const old = vocab("    - { term: widerspricht, synonyms: [contradicts], reverse: widerspricht }\n");
     expect(termForRole(old, "contradiction")).toBe("widerspricht");
     expect(termForRole(old, "exception")).toBeUndefined();
   });
@@ -83,18 +77,14 @@ describe("the gate keeps a pair either open or decided", () => {
           noteDoc({
             body,
             note: {
-              sections: [
-                sec({ id: "sec-aaaaaa", edges: a }),
-                sec({ id: "sec-bbbbbb", edges: b }),
-              ],
+              sections: [sec({ id: "sec-aaaaaa", edges: a }), sec({ id: "sec-bbbbbb", edges: b })],
             },
           }),
         ),
       ),
       ROLES,
     );
-  const e = (type: string, to: string, state: Edge["state"] = "confirmed") =>
-    ({ type, to, state }) as Edge;
+  const e = (type: string, to: string, state: Edge["state"] = "confirmed") => ({ type, to, state }) as Edge;
 
   it("passes an exception, and a contradiction, each on its own", () => {
     expect(() => gate([e("ausnahme_von", "sec-bbbbbb")])).not.toThrow();
@@ -102,25 +92,17 @@ describe("the gate keeps a pair either open or decided", () => {
   });
 
   it("refuses a pair that is both open and decided", () => {
-    expect(() =>
-      gate([e("widerspricht", "sec-bbbbbb"), e("ausnahme_von", "sec-bbbbbb")]),
-    ).toThrow(/either open or decided/);
+    expect(() => gate([e("widerspricht", "sec-bbbbbb"), e("ausnahme_von", "sec-bbbbbb")])).toThrow(
+      /either open or decided/,
+    );
     // A removed contradiction (an agent asked to drop it) no longer counts.
-    expect(() =>
-      gate([
-        e("widerspricht", "sec-bbbbbb", "removed"),
-        e("ausnahme_von", "sec-bbbbbb"),
-      ]),
-    ).not.toThrow();
+    expect(() => gate([e("widerspricht", "sec-bbbbbb", "removed"), e("ausnahme_von", "sec-bbbbbb")])).not.toThrow();
   });
 
   it("refuses two sections that are each an exception to the other", () => {
-    expect(() =>
-      gate(
-        [e("ausnahme_von", "sec-bbbbbb")],
-        [e("ausnahme_von", "sec-aaaaaa")],
-      ),
-    ).toThrow(/one of them has to win/);
+    expect(() => gate([e("ausnahme_von", "sec-bbbbbb")], [e("ausnahme_von", "sec-aaaaaa")])).toThrow(
+      /one of them has to win/,
+    );
   });
 });
 
@@ -151,19 +133,13 @@ describe("the bundle structure suggests no winner, a person decides", () => {
       ),
     ).toEqual({ winner: null, hint: "binding" });
     expect(
-      suggestPrecedence(
-        { bundle: "bundles/internal", tier: "binding" },
-        { bundle: "bundles/foundation" },
-      ),
+      suggestPrecedence({ bundle: "bundles/internal", tier: "binding" }, { bundle: "bundles/foundation" }),
     ).toEqual({ winner: null, hint: "binding" });
   });
 
   it("inside one bundle only the content can decide", () => {
     expect(
-      suggestPrecedence(
-        { bundle: "bundles/foundation", tier: "binding" },
-        { bundle: "bundles/foundation/" },
-      ),
+      suggestPrecedence({ bundle: "bundles/foundation", tier: "binding" }, { bundle: "bundles/foundation/" }),
     ).toEqual({ winner: null, hint: "same_bundle" });
   });
 });
@@ -178,46 +154,33 @@ describe("a refinement says both hold (ADR 0018)", () => {
           noteDoc({
             body,
             note: {
-              sections: [
-                sec({ id: "sec-aaaaaa", edges: a }),
-                sec({ id: "sec-bbbbbb", edges: b }),
-              ],
+              sections: [sec({ id: "sec-aaaaaa", edges: a }), sec({ id: "sec-bbbbbb", edges: b })],
             },
           }),
         ),
       ),
       ROLES,
     );
-  const e = (type: string, to: string, state: Edge["state"] = "confirmed") =>
-    ({ type, to, state }) as Edge;
+  const e = (type: string, to: string, state: Edge["state"] = "confirmed") => ({ type, to, state }) as Edge;
 
   it("passes a refinement on its own, and beside an edge without a role", () => {
     expect(() => gate([e("verfeinert", "sec-bbbbbb")])).not.toThrow();
-    expect(() =>
-      gate([e("verfeinert", "sec-bbbbbb"), e("betrifft", "sec-bbbbbb")]),
-    ).not.toThrow();
+    expect(() => gate([e("verfeinert", "sec-bbbbbb"), e("betrifft", "sec-bbbbbb")])).not.toThrow();
   });
 
   it("refuses a refinement beside a contradiction or an exception of the same pair, in either direction", () => {
-    expect(() =>
-      gate([e("verfeinert", "sec-bbbbbb"), e("widerspricht", "sec-bbbbbb")]),
-    ).toThrow(/a refinement says both hold/);
-    expect(() =>
-      gate([e("verfeinert", "sec-bbbbbb")], [e("ausnahme_von", "sec-aaaaaa")]),
-    ).toThrow(/a refinement says both hold/);
+    expect(() => gate([e("verfeinert", "sec-bbbbbb"), e("widerspricht", "sec-bbbbbb")])).toThrow(
+      /a refinement says both hold/,
+    );
+    expect(() => gate([e("verfeinert", "sec-bbbbbb")], [e("ausnahme_von", "sec-aaaaaa")])).toThrow(
+      /a refinement says both hold/,
+    );
     // A removed contradiction no longer counts.
-    expect(() =>
-      gate([
-        e("verfeinert", "sec-bbbbbb"),
-        e("widerspricht", "sec-bbbbbb", "removed"),
-      ]),
-    ).not.toThrow();
+    expect(() => gate([e("verfeinert", "sec-bbbbbb"), e("widerspricht", "sec-bbbbbb", "removed")])).not.toThrow();
   });
 
   it("refuses two sections that refine each other", () => {
-    expect(() =>
-      gate([e("verfeinert", "sec-bbbbbb")], [e("verfeinert", "sec-aaaaaa")]),
-    ).toThrow(/refine each other/);
+    expect(() => gate([e("verfeinert", "sec-bbbbbb")], [e("verfeinert", "sec-aaaaaa")])).toThrow(/refine each other/);
   });
 });
 
@@ -254,8 +217,6 @@ describe("an edge may point into a bundle with a narrower reader circle (ADR 001
         }),
       ),
     );
-    expect(() =>
-      runCommitGate("regeln/k.md", doc, ROLES, { bundles }),
-    ).not.toThrow();
+    expect(() => runCommitGate("regeln/k.md", doc, ROLES, { bundles })).not.toThrow();
   });
 });

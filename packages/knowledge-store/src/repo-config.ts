@@ -70,15 +70,8 @@ export interface RepoConfig {
 
 export type GitAuthorMode = "name" | "pseudonym" | "role";
 export type AuditPersonMode = "never" | "changes";
-export const GIT_AUTHOR_MODES: readonly GitAuthorMode[] = [
-  "name",
-  "pseudonym",
-  "role",
-];
-export const AUDIT_PERSON_MODES: readonly AuditPersonMode[] = [
-  "never",
-  "changes",
-];
+export const GIT_AUTHOR_MODES: readonly GitAuthorMode[] = ["name", "pseudonym", "role"];
+export const AUDIT_PERSON_MODES: readonly AuditPersonMode[] = ["never", "changes"];
 export const GIT_AUTHOR_DEFAULT: GitAuthorMode = "pseudonym";
 export const AUDIT_PERSON_DEFAULT: AuditPersonMode = "never";
 export const AUDIT_PERSON_RETENTION_MONTHS_DEFAULT = 12;
@@ -93,9 +86,7 @@ export const QUARANTINE_EXPIRY_DAYS_DEFAULT = 14;
 export const QUARANTINE_QUOTA_PER_CLIENT_DEFAULT = 50;
 
 /** Parses `schema/repo.md`; a missing or unreadable file yields an empty config. */
-export function parseRepoConfig(
-  markdown: string | null | undefined,
-): RepoConfig {
+export function parseRepoConfig(markdown: string | null | undefined): RepoConfig {
   if (!markdown || markdown.trim() === "") return {};
   let front: Record<string, unknown>;
   try {
@@ -104,42 +95,36 @@ export function parseRepoConfig(
     return {};
   }
   const out: RepoConfig = {};
-  const company = front["company"];
+  const company = front.company;
   if (typeof company === "string" && company.trim() !== "") {
     out.company = company.trim();
   }
-  const admins = front["admins"];
+  const admins = front.admins;
   if (Array.isArray(admins)) {
-    out.admins = admins.filter(
-      (g): g is string => typeof g === "string" && g.trim() !== "",
-    );
+    out.admins = admins.filter((g): g is string => typeof g === "string" && g.trim() !== "");
   }
   // Invalid values fall back to the defaults instead of failing the read.
-  const expiry = front["quarantine_expiry_days"];
+  const expiry = front.quarantine_expiry_days;
   if (typeof expiry === "number" && Number.isFinite(expiry) && expiry > 0) {
     out.quarantine_expiry_days = Math.floor(expiry);
   }
-  const quota = front["quarantine_quota_per_client"];
+  const quota = front.quarantine_quota_per_client;
   if (typeof quota === "number" && Number.isFinite(quota) && quota > 0) {
     out.quarantine_quota_per_client = Math.floor(quota);
   }
-  const gitAuthor = front["git_author"];
+  const gitAuthor = front.git_author;
   if (GIT_AUTHOR_MODES.includes(gitAuthor as GitAuthorMode)) {
     out.git_author = gitAuthor as GitAuthorMode;
   }
-  const auditPerson = front["audit_person"];
+  const auditPerson = front.audit_person;
   if (AUDIT_PERSON_MODES.includes(auditPerson as AuditPersonMode)) {
     out.audit_person = auditPerson as AuditPersonMode;
   }
-  const retention = front["audit_person_retention_months"];
-  if (
-    typeof retention === "number" &&
-    Number.isFinite(retention) &&
-    retention > 0
-  ) {
+  const retention = front.audit_person_retention_months;
+  if (typeof retention === "number" && Number.isFinite(retention) && retention > 0) {
     out.audit_person_retention_months = Math.floor(retention);
   }
-  const unused = front["area_unused_days"];
+  const unused = front.area_unused_days;
   if (typeof unused === "number" && Number.isFinite(unused) && unused > 0) {
     out.area_unused_days = Math.floor(unused);
   }
@@ -147,10 +132,7 @@ export function parseRepoConfig(
 }
 
 /** Serialises a config to `schema/repo.md`, keeping the existing prose body. */
-export function serializeRepoConfig(
-  config: RepoConfig,
-  previousText?: string | null,
-): string {
+export function serializeRepoConfig(config: RepoConfig, previousText?: string | null): string {
   const front = [
     "---",
     "type: schema",
@@ -165,13 +147,9 @@ export function serializeRepoConfig(
     ...(config.git_author ? [`git_author: ${config.git_author}`] : []),
     ...(config.audit_person ? [`audit_person: ${config.audit_person}`] : []),
     ...(config.audit_person_retention_months !== undefined
-      ? [
-          `audit_person_retention_months: ${config.audit_person_retention_months}`,
-        ]
+      ? [`audit_person_retention_months: ${config.audit_person_retention_months}`]
       : []),
-    ...(config.area_unused_days !== undefined
-      ? [`area_unused_days: ${config.area_unused_days}`]
-      : []),
+    ...(config.area_unused_days !== undefined ? [`area_unused_days: ${config.area_unused_days}`] : []),
     "---",
   ].join("\n");
   const body = previousText?.includes("---")

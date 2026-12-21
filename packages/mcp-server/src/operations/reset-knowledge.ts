@@ -1,13 +1,13 @@
-import {
-  RESET_CONFIRMATION,
-  isSchemaPath,
-  WriteRuleError,
-  type FileSystemPort,
-  type GitPort,
-  type GitAuthor,
-  type Actor,
-} from "@taflux/knowledge-store";
 import type { IndexPort } from "@taflux/knowledge-store";
+import {
+  type Actor,
+  type FileSystemPort,
+  type GitAuthor,
+  type GitPort,
+  isSchemaPath,
+  RESET_CONFIRMATION,
+  WriteRuleError,
+} from "@taflux/knowledge-store";
 
 export interface ResetResult {
   deleted: string[];
@@ -34,22 +34,18 @@ export async function resetKnowledgeOp(
   args: { confirm: string; scope?: "knowledge" | "everything" },
 ): Promise<ResetResult> {
   if (actor !== "human") {
-    throw new WriteRuleError(`only a human may reset the knowledge base`,
-      { reason: "reset_human_only" },
-    );
+    throw new WriteRuleError(`only a human may reset the knowledge base`, { reason: "reset_human_only" });
   }
   if (args.confirm !== RESET_CONFIRMATION) {
     throw new WriteRuleError(
-      `reset_knowledge requires confirm: "${RESET_CONFIRMATION}" exactly. ` +
-        `Nothing was deleted.`,
+      `reset_knowledge requires confirm: "${RESET_CONFIRMATION}" exactly. Nothing was deleted.`,
       { reason: "reset_phrase_wrong", params: { phrase: RESET_CONFIRMATION } },
     );
   }
   if (!fs.deleteFile) {
-    throw new WriteRuleError(
-      `this file system cannot delete files, so reset_knowledge is unavailable`,
-      { reason: "reset_cannot_delete" },
-    );
+    throw new WriteRuleError(`this file system cannot delete files, so reset_knowledge is unavailable`, {
+      reason: "reset_cannot_delete",
+    });
   }
 
   const scope = args.scope ?? "knowledge";
@@ -77,11 +73,7 @@ export async function resetKnowledgeOp(
 
   let commit: string | undefined;
   if (deleted.length > 0) {
-    commit = await git.commit(
-      deleted,
-      `taflux: reset ${scope} (${deleted.length} files)`,
-      author,
-    );
+    commit = await git.commit(deleted, `taflux: reset ${scope} (${deleted.length} files)`, author);
   }
 
   // The index is not emptied here: no endpoint writes an

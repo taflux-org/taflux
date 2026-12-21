@@ -1,11 +1,5 @@
-import { describe, it, expect, afterEach } from "vitest";
-import {
-  render,
-  screen,
-  fireEvent,
-  waitFor,
-  cleanup,
-} from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 
 import { FileDefaults } from "../src/panels/FileDefaults.js";
 import { fakeAdapter } from "./helpers.js";
@@ -76,21 +70,13 @@ describe("file defaults in the editor", () => {
       // «Maintenance» as on the axis (glossar-de-en.md, I-8).
       "Most maintenance by machines allowed",
     )) as HTMLSelectElement;
-    expect([...select.options].map((o) => o.value)).toEqual([
-      "",
-      "human_only",
-      "human_on_doubt",
-      "ai_curated",
-    ]);
+    expect([...select.options].map((o) => o.value)).toEqual(["", "human_only", "human_on_doubt", "ai_curated"]);
   });
 });
 
 // The window («File settings…») holds the note's own title too, set through set_note_title.
 describe("the note's title in the «File settings…» window", () => {
-  function titled(
-    noteTitle: string | undefined,
-    reply: Record<string, unknown> = {},
-  ) {
+  function titled(noteTitle: string | undefined, reply: Record<string, unknown> = {}) {
     const saved: number[] = [];
     const toasts: string[] = [];
     const made = fakeAdapter(() => ({ structuredContent: reply }));
@@ -109,9 +95,7 @@ describe("the note's title in the «File settings…» window", () => {
   it("shows the stored title, and sends only it when only it changed", async () => {
     const { calls, saved } = titled("Projekt Nordlicht");
     fireEvent.click(screen.getByText("File settings…"));
-    const field = (await screen.findByLabelText(
-      "Title of the note",
-    )) as HTMLInputElement;
+    const field = (await screen.findByLabelText("Title of the note")) as HTMLInputElement;
     expect(field.value).toBe("Projekt Nordlicht");
     fireEvent.change(field, { target: { value: "  Nordlicht  " } });
     fireEvent.click(screen.getByText("Save"));
@@ -159,9 +143,7 @@ describe("the note's title in the «File settings…» window", () => {
     });
     fireEvent.click(screen.getByText("Save"));
     await waitFor(() =>
-      expect(toasts).toEqual([
-        "Not stored: the title equals the first heading. The note stays untitled.",
-      ]),
+      expect(toasts).toEqual(["Not stored: the title equals the first heading. The note stays untitled."]),
     );
   });
 

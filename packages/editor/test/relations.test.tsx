@@ -1,25 +1,14 @@
-import { describe, it, expect, afterEach } from "vitest";
-import {
-  render,
-  screen,
-  fireEvent,
-  waitFor,
-  cleanup,
-  within,
-} from "@testing-library/react";
-
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { JSX } from "react";
+import { afterEach, describe, expect, it } from "vitest";
+import type { NoteView } from "../src/lib/adapter.js";
+import { targetSearchOver } from "../src/lib/edges.js";
+import { demoteHeadings, findHeadings, placementOf } from "../src/lib/headings.js";
+import { CreateSection } from "../src/panels/CreateSection.js";
+import { MarkdownField } from "../src/panels/MarkdownField.js";
 import { NotePanel } from "../src/panels/NotePanel.js";
 import { RelationsPanel } from "../src/panels/RelationsPanel.js";
-import { MarkdownField } from "../src/panels/MarkdownField.js";
-import { CreateSection } from "../src/panels/CreateSection.js";
-import {
-  findHeadings,
-  demoteHeadings,
-  placementOf,
-} from "../src/lib/headings.js";
-import type { NoteView } from "../src/lib/adapter.js";
 import { fakeAdapter } from "./helpers.js";
-import { targetSearchOver } from "../src/lib/edges.js";
 
 afterEach(() => cleanup());
 
@@ -52,21 +41,13 @@ const note: NoteView = {
 
 describe("heading detection in a body", () => {
   it("finds ATX and setext headings but ignores fenced code", () => {
-    const body =
-      "Intro.\n\n## Test 3\n\n```\n# not a heading\n```\n\nUnderlined\n---\n";
-    expect(findHeadings(body).map((h) => h.title)).toEqual([
-      "Test 3",
-      "Underlined",
-    ]);
+    const body = "Intro.\n\n## Test 3\n\n```\n# not a heading\n```\n\nUnderlined\n---\n";
+    expect(findHeadings(body).map((h) => h.title)).toEqual(["Test 3", "Underlined"]);
   });
 
   it("demotes headings to bold text, keeping the words", () => {
-    expect(demoteHeadings("Intro.\n\n### Test 3\n\nBody.\n")).toBe(
-      "Intro.\n\n**Test 3**\n\nBody.\n",
-    );
-    expect(demoteHeadings("Title\n===\n\nBody.\n")).toBe(
-      "**Title**\n\nBody.\n",
-    );
+    expect(demoteHeadings("Intro.\n\n### Test 3\n\nBody.\n")).toBe("Intro.\n\n**Test 3**\n\nBody.\n");
+    expect(demoteHeadings("Title\n===\n\nBody.\n")).toBe("**Title**\n\nBody.\n");
   });
 
   it("places a deeper heading as a child and an equal one as a sibling", () => {
@@ -79,9 +60,7 @@ describe("heading detection in a body", () => {
 describe("a heading in the body is a question, not a silent save", () => {
   const body = "Intro text.\n\n### Test 3\n\nthis is the content of test 2\n";
 
-  function renderField(
-    handler: Parameters<typeof fakeAdapter>[0],
-  ): ReturnType<typeof fakeAdapter> {
+  function renderField(handler: Parameters<typeof fakeAdapter>[0]): ReturnType<typeof fakeAdapter> {
     const made = fakeAdapter(handler);
     render(
       <MarkdownField
@@ -139,9 +118,7 @@ describe("a heading in the body is a question, not a silent save", () => {
 
     await waitFor(() => expect(calls).toHaveLength(1));
     expect(calls[0]!.name).toBe("write_section");
-    expect(calls[0]!.args["body"]).toBe(
-      "Intro text.\n\n**Test 3**\n\nthis is the content of test 2\n",
-    );
+    expect(calls[0]!.args.body).toBe("Intro text.\n\n**Test 3**\n\nthis is the content of test 2\n");
   });
 
   it("cancelling writes nothing at all", async () => {
@@ -150,18 +127,13 @@ describe("a heading in the body is a question, not a silent save", () => {
     await screen.findByText(/contains a heading/i);
     fireEvent.click(screen.getByText("Cancel and edit"));
 
-    await waitFor(() =>
-      expect(screen.queryByText(/contains a heading/i)).toBeNull(),
-    );
+    await waitFor(() => expect(screen.queryByText(/contains a heading/i)).toBeNull());
     expect(calls).toHaveLength(0);
   });
 });
 
 describe("saving and vouching are two acts, with two buttons", () => {
-  function renderField(
-    confirmed: boolean,
-    body = "Plain text with no heading.",
-  ): ReturnType<typeof fakeAdapter> {
+  function renderField(confirmed: boolean, body = "Plain text with no heading."): ReturnType<typeof fakeAdapter> {
     const made = fakeAdapter(() => ({
       structuredContent: {
         commit: "abc",
@@ -200,7 +172,7 @@ describe("saving and vouching are two acts, with two buttons", () => {
     const { calls } = renderField(false);
     fireEvent.click(screen.getByText("Save section"));
     await waitFor(() => expect(calls).toHaveLength(1));
-    expect(calls[0]!.args["confirm"]).toBeUndefined();
+    expect(calls[0]!.args.confirm).toBeUndefined();
   });
 
   it("the second button saves and confirms in one call", async () => {
@@ -208,7 +180,7 @@ describe("saving and vouching are two acts, with two buttons", () => {
     fireEvent.click(screen.getByText("Save + confirm"));
     await waitFor(() => expect(calls).toHaveLength(1));
     expect(calls[0]!.name).toBe("write_section");
-    expect(calls[0]!.args["confirm"]).toBe(true);
+    expect(calls[0]!.args.confirm).toBe(true);
   });
 
   it("a heading still stops both buttons", async () => {
@@ -247,9 +219,7 @@ describe("a machine rewrite keeps the version it replaced", () => {
       />,
     );
     expect(screen.getByText(/An agent rewrote this text/)).toBeTruthy();
-    expect(
-      screen.getByText("The auth service issues short-lived tokens."),
-    ).toBeTruthy();
+    expect(screen.getByText("The auth service issues short-lived tokens.")).toBeTruthy();
   });
 });
 
@@ -349,9 +319,7 @@ describe("the relations panel reads the header and edits through MCP", () => {
     expect(screen.getByText("1 pending")).toBeTruthy();
     expect(screen.getByText(/new see_also/)).toBeTruthy();
     // The reason stands under the proposal and under the edge itself.
-    expect(
-      screen.getAllByText("Beide nennen dieselben Schlüssel."),
-    ).toHaveLength(2);
+    expect(screen.getAllByText("Beide nennen dieselben Schlüssel.")).toHaveLength(2);
   });
 
   it("offers Remove only on edges this end owns", async () => {
@@ -374,9 +342,7 @@ describe("the relations panel reads the header and edits through MCP", () => {
     await screen.findByText("Curated edges");
     expect(screen.getAllByText("Confirm edge")).toHaveLength(1);
     fireEvent.click(screen.getByText("Confirm edge"));
-    await waitFor(() =>
-      expect(calls.some((c) => c.name === "settle_relation")).toBe(true),
-    );
+    await waitFor(() => expect(calls.some((c) => c.name === "settle_relation")).toBe(true));
     expect(calls.find((c) => c.name === "settle_relation")!.args).toEqual({
       file: "auth.md",
       section_id: "sec-a01f22",
@@ -392,32 +358,21 @@ describe("the relations panel reads the header and edits through MCP", () => {
     await screen.findByText("Curated edges");
     fireEvent.click(screen.getByText("Remove"));
 
-    await waitFor(() =>
-      expect(calls.some((c) => c.name === "delete_relation")).toBe(true),
-    );
-    expect(calls.find((c) => c.name === "delete_relation")!.args).toMatchObject(
-      {
-        file: "auth.md",
-        section_id: "sec-a01f22",
-        rel: "see_also",
-        target: "bnd_a1b2c3:sec-888888",
-      },
-    );
+    await waitFor(() => expect(calls.some((c) => c.name === "delete_relation")).toBe(true));
+    expect(calls.find((c) => c.name === "delete_relation")!.args).toMatchObject({
+      file: "auth.md",
+      section_id: "sec-a01f22",
+      rel: "see_also",
+      target: "bnd_a1b2c3:sec-888888",
+    });
   });
 
   it("orders the groups: curated, inward mentions, mentions, similar, structure", async () => {
     renderPanel();
     await screen.findByText("Curated edges");
     fireEvent.click(screen.getByRole("button", { name: /^Show structure/ }));
-    const heads = [...document.querySelectorAll(".relbody .eyebrow")].map(
-      (e) => e.textContent,
-    );
-    const order = [
-      "Curated edges",
-      "Inward mentions",
-      "Similar (index)",
-      "Structure",
-    ];
+    const heads = [...document.querySelectorAll(".relbody .eyebrow")].map((e) => e.textContent);
+    const order = ["Curated edges", "Inward mentions", "Similar (index)", "Structure"];
     expect(heads.filter((h) => order.includes(h ?? ""))).toEqual(order);
   });
 
@@ -428,12 +383,8 @@ describe("the relations panel reads the header and edits through MCP", () => {
     // Nothing is written before the answer.
     expect(calls.some((c) => c.name === "delete_relation")).toBe(false);
     const ask = screen.getByText(/belongs to “Deploy”/).closest(".rel-ask")!;
-    fireEvent.click(
-      within(ask as HTMLElement).getByRole("button", { name: "Remove" }),
-    );
-    await waitFor(() =>
-      expect(calls.some((c) => c.name === "delete_relation")).toBe(true),
-    );
+    fireEvent.click(within(ask as HTMLElement).getByRole("button", { name: "Remove" }));
+    await waitFor(() => expect(calls.some((c) => c.name === "delete_relation")).toBe(true));
     expect(calls.find((c) => c.name === "delete_relation")!.args).toEqual({
       file: "ops.md",
       section_id: "sec-777777",
@@ -505,9 +456,7 @@ describe("the relations panel reads the header and edits through MCP", () => {
       // The rights arrive after the edges; the wording follows them. Until
       // they are here the question says «waits» (fail-closed), so the case
       // without confirmer must not be read before they arrived.
-      await waitFor(() =>
-        expect(made.calls.some((c) => c.name === "list_bundles")).toBe(true),
-      );
+      await waitFor(() => expect(made.calls.some((c) => c.name === "list_bundles")).toBe(true));
       await new Promise((r) => setTimeout(r, 0));
     };
     /** Opens the question for the edge with this title and returns its words. */
@@ -515,8 +464,7 @@ describe("the relations panel reads the header and edits through MCP", () => {
       const row = screen.getByText(title).closest(".relrow-wrap") as HTMLElement;
       fireEvent.click(within(row).getByRole("button", { name: "Remove…" }));
     };
-    const question = (): string =>
-      document.querySelector(".rel-ask > span")?.textContent ?? "";
+    const question = (): string => document.querySelector(".rel-ask > span")?.textContent ?? "";
 
     // Without confirmer there: the confirmed edge waits, the proposal goes.
     await show(false);
@@ -535,9 +483,7 @@ describe("the relations panel reads the header and edits through MCP", () => {
     // With confirmer there: the confirmed edge goes at once too.
     await show(true);
     askAbout("Deploy");
-    await waitFor(() =>
-      expect(question()).toBe("The edge belongs to “Deploy” and is removed there."),
-    );
+    await waitFor(() => expect(question()).toBe("The edge belongs to “Deploy” and is removed there."));
   });
 
   // Typing the address is the way when the host passes no sections to pick
@@ -552,16 +498,14 @@ describe("the relations panel reads the header and edits through MCP", () => {
     });
     fireEvent.click(screen.getByText("Add relation"));
 
-    await waitFor(() =>
-      expect(calls.some((c) => c.name === "set_relation")).toBe(true),
-    );
+    await waitFor(() => expect(calls.some((c) => c.name === "set_relation")).toBe(true));
     const args = calls.find((c) => c.name === "set_relation")!.args;
     expect(args).toMatchObject({
       rel: "see_also",
       target: "ops.md#sec-777777",
     });
     // No note typed: none sent.
-    expect(args["note"]).toBeUndefined();
+    expect(args.note).toBeUndefined();
   });
 });
 
@@ -617,8 +561,7 @@ describe("a person sets an edge: type from the vocabulary, target by title, a no
     const made = fakeAdapter((name) => {
       if (name === "list_vocabulary") return { structuredContent: { terms } };
       // The form does not ask list_bundles (ADR 0017).
-      if (name === "list_relations")
-        return { structuredContent: { relations, pending: [] } };
+      if (name === "list_relations") return { structuredContent: { relations, pending: [] } };
       return { structuredContent: { hits: [], commit: "abc" } };
     });
     const withTrust: NoteView = {
@@ -659,22 +602,11 @@ describe("a person sets an edge: type from the vocabulary, target by title, a no
   it("offers only the curated relation terms, and says what the chosen one means", async () => {
     renderWith();
     fireEvent.click(await screen.findByText("+ Add relation"));
-    const select = (await screen.findByLabelText(
-      "Kind of edge",
-    )) as HTMLSelectElement;
-    await waitFor(() =>
-      expect([...select.options].map((o) => o.value)).toEqual([
-        "betrifft",
-        "widerspricht",
-      ]),
-    );
-    expect(
-      screen.getByText("Ändert sich dieser Abschnitt, gehört jener angesehen."),
-    ).toBeTruthy();
+    const select = (await screen.findByLabelText("Kind of edge")) as HTMLSelectElement;
+    await waitFor(() => expect([...select.options].map((o) => o.value)).toEqual(["betrifft", "widerspricht"]));
+    expect(screen.getByText("Ändert sich dieser Abschnitt, gehört jener angesehen.")).toBeTruthy();
     fireEvent.change(select, { target: { value: "widerspricht" } });
-    expect(
-      screen.getByText("Beide sagen zur selben Frage Verschiedenes."),
-    ).toBeTruthy();
+    expect(screen.getByText("Beide sagen zur selben Frage Verschiedenes.")).toBeTruthy();
   });
 
   // An edge may point into any bundle the person may read (ADR 0017), so
@@ -682,9 +614,7 @@ describe("a person sets an edge: type from the vocabulary, target by title, a no
   it("finds the target by title, leaves out itself, offers other bundles too, and sends the note", async () => {
     const { calls } = renderWith();
     fireEvent.click(await screen.findByText("+ Add relation"));
-    const select = (await screen.findByLabelText(
-      "Kind of edge",
-    )) as HTMLSelectElement;
+    const select = (await screen.findByLabelText("Kind of edge")) as HTMLSelectElement;
     await waitFor(() => expect(select.options.length).toBe(2));
     fireEvent.change(select, { target: { value: "widerspricht" } });
 
@@ -697,9 +627,7 @@ describe("a person sets an edge: type from the vocabulary, target by title, a no
     await screen.findByText(/No matching section/);
 
     fireEvent.change(find, { target: { value: "lange" } });
-    fireEvent.click(
-      await screen.findByRole("option", { name: /Lange Strecken/ }),
-    );
+    fireEvent.click(await screen.findByRole("option", { name: /Lange Strecken/ }));
     expect(screen.getByText("Change")).toBeTruthy();
 
     fireEvent.change(screen.getByPlaceholderText(/Why do the two/), {
@@ -708,9 +636,7 @@ describe("a person sets an edge: type from the vocabulary, target by title, a no
     expect(screen.getByText("45 of 200 characters")).toBeTruthy();
     fireEvent.click(screen.getByText("Add relation"));
 
-    await waitFor(() =>
-      expect(calls.some((c) => c.name === "set_relation")).toBe(true),
-    );
+    await waitFor(() => expect(calls.some((c) => c.name === "set_relation")).toBe(true));
     expect(calls.find((c) => c.name === "set_relation")!.args).toEqual({
       file: "bundles/internal/reisen-intern.md",
       section_id: "sec-c13b0a",
@@ -748,9 +674,7 @@ describe("a person sets an edge: type from the vocabulary, target by title, a no
       target: { value: "bundles/foundation/reisen.md#sec-85877d" },
     });
     fireEvent.click(screen.getByText("Add relation"));
-    await waitFor(() =>
-      expect(infos).toEqual(["This edge exists already; nothing changed."]),
-    );
+    await waitFor(() => expect(infos).toEqual(["This edge exists already; nothing changed."]));
     expect(errors).toEqual([]);
   });
 
@@ -812,9 +736,7 @@ describe("a person sets an edge: type from the vocabulary, target by title, a no
     ]);
     await screen.findByText("Klärung mit der Geschäftsleitung offen.");
     // The far end's own edge shows its note too, but cannot be edited here.
-    expect(
-      screen.getByText("Ansatz im Kundenvertrag vereinbart."),
-    ).toBeTruthy();
+    expect(screen.getByText("Ansatz im Kundenvertrag vereinbart.")).toBeTruthy();
     expect(screen.getAllByText("Remark…")).toHaveLength(1);
     // `widerspricht` has the synonym `contradicts`: it counts as one.
     await screen.findByText(/1 contradiction/);
@@ -823,14 +745,10 @@ describe("a person sets an edge: type from the vocabulary, target by title, a no
   it("saves a changed remark without asking when neither end is confirmed", async () => {
     const { calls } = renderWith([contradiction]);
     fireEvent.click(await screen.findByText("Remark…"));
-    const input = screen.getByDisplayValue(
-      "Klärung mit der Geschäftsleitung offen.",
-    );
+    const input = screen.getByDisplayValue("Klärung mit der Geschäftsleitung offen.");
     fireEvent.change(input, { target: { value: "Geklärt: gilt intern." } });
     fireEvent.click(screen.getByText("Save remark"));
-    await waitFor(() =>
-      expect(calls.some((c) => c.name === "set_relation_note")).toBe(true),
-    );
+    await waitFor(() => expect(calls.some((c) => c.name === "set_relation_note")).toBe(true));
     expect(screen.queryByText(/reviewed again/)).toBeNull();
     expect(calls.find((c) => c.name === "set_relation_note")!.args).toEqual({
       file: "bundles/internal/reisen-intern.md",
@@ -845,10 +763,9 @@ describe("a person sets an edge: type from the vocabulary, target by title, a no
   it("asks whether both need a new review when one end is confirmed; «No» is the first answer", async () => {
     const { calls } = renderWith([contradiction], { trust: "confirmed" });
     fireEvent.click(await screen.findByText("Remark…"));
-    fireEvent.change(
-      screen.getByDisplayValue("Klärung mit der Geschäftsleitung offen."),
-      { target: { value: "Geklärt." } },
-    );
+    fireEvent.change(screen.getByDisplayValue("Klärung mit der Geschäftsleitung offen."), {
+      target: { value: "Geklärt." },
+    });
     fireEvent.click(screen.getByText("Save remark"));
     await screen.findByText(/reviewed again because of the changed remark/);
     // Nothing written while the question is open.
@@ -856,34 +773,21 @@ describe("a person sets an edge: type from the vocabulary, target by title, a no
     const answers = screen
       .getAllByRole("button")
       .map((b) => b.textContent)
-      .filter(
-        (x) => x === "No, just save" || x === "Yes, send both for review",
-      );
+      .filter((x) => x === "No, just save" || x === "Yes, send both for review");
     expect(answers).toEqual(["No, just save", "Yes, send both for review"]);
     fireEvent.click(screen.getByText("No, just save"));
-    await waitFor(() =>
-      expect(calls.some((c) => c.name === "set_relation_note")).toBe(true),
-    );
-    expect(
-      calls.find((c) => c.name === "set_relation_note")!.args["reopen"],
-    ).toBe(false);
+    await waitFor(() => expect(calls.some((c) => c.name === "set_relation_note")).toBe(true));
+    expect(calls.find((c) => c.name === "set_relation_note")!.args.reopen).toBe(false);
   });
 
   it("«Yes» sends both back for review; emptying the note removes it", async () => {
     const { calls } = renderWith([{ ...contradiction, trust: "confirmed" }]);
     fireEvent.click(await screen.findByText("Remark…"));
-    fireEvent.change(
-      screen.getByDisplayValue("Klärung mit der Geschäftsleitung offen."),
-      { target: { value: "" } },
-    );
+    fireEvent.change(screen.getByDisplayValue("Klärung mit der Geschäftsleitung offen."), { target: { value: "" } });
     fireEvent.click(screen.getByText("Save remark"));
     fireEvent.click(await screen.findByText("Yes, send both for review"));
-    await waitFor(() =>
-      expect(calls.some((c) => c.name === "set_relation_note")).toBe(true),
-    );
-    expect(
-      calls.find((c) => c.name === "set_relation_note")!.args,
-    ).toMatchObject({ note: null, reopen: true });
+    await waitFor(() => expect(calls.some((c) => c.name === "set_relation_note")).toBe(true));
+    expect(calls.find((c) => c.name === "set_relation_note")!.args).toMatchObject({ note: null, reopen: true });
   });
 
   it("an unchanged remark writes nothing", async () => {
@@ -908,9 +812,7 @@ describe("a contradiction is resolved where it is shown (docs/entwurf/vorrang.md
   const self: NoteView = {
     ...note,
     file: "bundles/internal/reisen-intern.md",
-    sections: [
-      { ...note.sections[0]!, id: "sec-c13b0a", title: "Bahn erste Klasse" },
-    ],
+    sections: [{ ...note.sections[0]!, id: "sec-c13b0a", title: "Bahn erste Klasse" }],
   };
   const contradiction = {
     rel: "widerspricht",
@@ -937,8 +839,7 @@ describe("a contradiction is resolved where it is shown (docs/entwurf/vorrang.md
   function renderWith(relations: unknown[]): ReturnType<typeof fakeAdapter> {
     const made = fakeAdapter((name) => {
       if (name === "list_vocabulary") return { structuredContent: { terms } };
-      if (name === "list_relations")
-        return { structuredContent: { relations, pending: [] } };
+      if (name === "list_relations") return { structuredContent: { relations, pending: [] } };
       return { structuredContent: { hits: [], commit: "abc" } };
     });
     render(
@@ -968,10 +869,7 @@ describe("a contradiction is resolved where it is shown (docs/entwurf/vorrang.md
       expect(r.checked).toBe(false);
       expect(r.disabled).toBe(false);
     }
-    expect(
-      (screen.getByRole("button", { name: "Resolve" }) as HTMLButtonElement)
-        .disabled,
-    ).toBe(true);
+    expect((screen.getByRole("button", { name: "Resolve" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   // A dead guard, kept tested (docs/arbeitsweise.md#tfx-277dd97): the
@@ -987,20 +885,14 @@ describe("a contradiction is resolved where it is shown (docs/entwurf/vorrang.md
     ]);
     fireEvent.click(await screen.findByText("Resolve…"));
     expect(
-      (
-        screen.getByLabelText(
-          /«Lange Strecken» is an exception to «Bahn erste Klasse»/,
-        ) as HTMLInputElement
-      ).disabled,
+      (screen.getByLabelText(/«Lange Strecken» is an exception to «Bahn erste Klasse»/) as HTMLInputElement).disabled,
     ).toBe(true);
   });
 
   it("does not offer the exception type when adding an edge (ADR 0018)", async () => {
     renderWith([]);
     fireEvent.click(await screen.findByText("+ Add relation"));
-    const select = (await screen.findByLabelText(
-      "Kind of edge",
-    )) as HTMLSelectElement;
+    const select = (await screen.findByLabelText("Kind of edge")) as HTMLSelectElement;
     await waitFor(() => expect(select.options.length).toBe(1));
     expect([...select.options].map((o) => o.value)).toEqual(["widerspricht"]);
   });
@@ -1010,16 +902,10 @@ describe("a contradiction is resolved where it is shown (docs/entwurf/vorrang.md
   it("with «widerspricht», offers to resolve as an exception right away, and sends both calls in order", async () => {
     const { calls } = renderWith([]);
     fireEvent.click(await screen.findByText("+ Add relation"));
-    const box = (await screen.findByLabelText(
-      "Resolve as an exception right away",
-    )) as HTMLInputElement;
+    const box = (await screen.findByLabelText("Resolve as an exception right away")) as HTMLInputElement;
     expect(box.checked).toBe(false);
     fireEvent.click(box);
-    fireEvent.click(
-      screen.getByLabelText(
-        "The chosen section is the exception and takes precedence where it applies",
-      ),
-    );
+    fireEvent.click(screen.getByLabelText("The chosen section is the exception and takes precedence where it applies"));
     fireEvent.change(screen.getByLabelText("Target"), {
       target: { value: "bundles/foundation/reisen.md#sec-85877d" },
     });
@@ -1027,9 +913,7 @@ describe("a contradiction is resolved where it is shown (docs/entwurf/vorrang.md
       target: { value: "Entscheid GL" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Add relation" }));
-    await waitFor(() =>
-      expect(calls.map((c) => c.name)).toContain("resolve_contradiction"),
-    );
+    await waitFor(() => expect(calls.map((c) => c.name)).toContain("resolve_contradiction"));
     const set = calls.find((c) => c.name === "set_relation")!;
     const resolve = calls.find((c) => c.name === "resolve_contradiction")!;
     expect(calls.indexOf(set)).toBeLessThan(calls.indexOf(resolve));
@@ -1051,9 +935,7 @@ describe("a contradiction is resolved where it is shown (docs/entwurf/vorrang.md
       target: { value: "bundles/foundation/reisen.md#sec-85877d" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Add relation" }));
-    await waitFor(() =>
-      expect(calls.map((c) => c.name)).toContain("set_relation"),
-    );
+    await waitFor(() => expect(calls.map((c) => c.name)).toContain("set_relation"));
     expect(calls.map((c) => c.name)).not.toContain("resolve_contradiction");
   });
 
@@ -1061,10 +943,8 @@ describe("a contradiction is resolved where it is shown (docs/entwurf/vorrang.md
     const errors: string[] = [];
     const made = fakeAdapter((name) => {
       if (name === "list_vocabulary") return { structuredContent: { terms } };
-      if (name === "list_relations")
-        return { structuredContent: { relations: [], pending: [] } };
-      if (name === "resolve_contradiction")
-        return { isError: true, text: "refused" };
+      if (name === "list_relations") return { structuredContent: { relations: [], pending: [] } };
+      if (name === "resolve_contradiction") return { isError: true, text: "refused" };
       return { structuredContent: { commit: "abc" } };
     });
     render(
@@ -1079,9 +959,7 @@ describe("a contradiction is resolved where it is shown (docs/entwurf/vorrang.md
       />,
     );
     fireEvent.click(await screen.findByText("+ Add relation"));
-    fireEvent.click(
-      await screen.findByLabelText("Resolve as an exception right away"),
-    );
+    fireEvent.click(await screen.findByLabelText("Resolve as an exception right away"));
     fireEvent.change(screen.getByLabelText("Target"), {
       target: { value: "bundles/foundation/reisen.md#sec-85877d" },
     });
@@ -1119,9 +997,7 @@ describe("a contradiction is resolved where it is shown (docs/entwurf/vorrang.md
       />,
     );
     expect(
-      await screen.findByText(
-        "3 more edges (verfeinert, widerspricht) lead into bundles you may not read.",
-      ),
+      await screen.findByText("3 more edges (verfeinert, widerspricht) lead into bundles you may not read."),
     ).toBeTruthy();
   });
 
@@ -1149,42 +1025,33 @@ describe("a contradiction is resolved where it is shown (docs/entwurf/vorrang.md
         />,
       );
     };
-    const hint = "At least one of them is a contradiction. While it is open, this section cannot be confirmed. Someone who may read both sections can resolve it.";
+    const hint =
+      "At least one of them is a contradiction. While it is open, this section cannot be confirmed. Someone who may read both sections can resolve it.";
     const first = await panel([{ rel: "widerspricht", count: 1 }]);
     expect(await screen.findByText(hint)).toBeTruthy();
     first.unmount();
     await panel([{ rel: "verfeinert", count: 1 }]);
-    expect(
-      await screen.findByText("1 more edge (verfeinert) leads into a bundle you may not read."),
-    ).toBeTruthy();
+    expect(await screen.findByText("1 more edge (verfeinert) leads into a bundle you may not read.")).toBeTruthy();
     expect(screen.queryByText(hint)).toBeNull();
   });
 
   it("sends the decision through resolve_contradiction, with the note", async () => {
     const { calls } = renderWith([contradiction]);
     fireEvent.click(await screen.findByText("Resolve…"));
-    fireEvent.click(
-      screen.getByLabelText(
-        /«Bahn erste Klasse» is an exception to «Lange Strecken»/,
-      ),
-    );
+    fireEvent.click(screen.getByLabelText(/«Bahn erste Klasse» is an exception to «Lange Strecken»/));
     fireEvent.change(screen.getByPlaceholderText(/management decision/), {
       target: { value: "Entscheid GL vom 12.11.2026" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Resolve" }));
-    await waitFor(() =>
-      expect(calls.some((c) => c.name === "resolve_contradiction")).toBe(true),
-    );
-    expect(calls.find((c) => c.name === "resolve_contradiction")!.args).toEqual(
-      {
-        file: "bundles/internal/reisen-intern.md",
-        section_id: "sec-c13b0a",
-        other: "bundles/foundation/reisen.md#sec-85877d",
-        outcome: "exception",
-        winner: "this",
-        note: "Entscheid GL vom 12.11.2026",
-      },
-    );
+    await waitFor(() => expect(calls.some((c) => c.name === "resolve_contradiction")).toBe(true));
+    expect(calls.find((c) => c.name === "resolve_contradiction")!.args).toEqual({
+      file: "bundles/internal/reisen-intern.md",
+      section_id: "sec-c13b0a",
+      other: "bundles/foundation/reisen.md#sec-85877d",
+      outcome: "exception",
+      winner: "this",
+      note: "Entscheid GL vom 12.11.2026",
+    });
   });
 
   // ADR 0036: both hold, each where it is meant to.
@@ -1193,9 +1060,7 @@ describe("a contradiction is resolved where it is shown (docs/entwurf/vorrang.md
     fireEvent.click(await screen.findByText("Resolve…"));
     fireEvent.click(screen.getByLabelText(/^Both hold, each in its own area/));
     fireEvent.click(screen.getByRole("button", { name: "Resolve" }));
-    await waitFor(() =>
-      expect(calls.some((c) => c.name === "resolve_contradiction")).toBe(true),
-    );
+    await waitFor(() => expect(calls.some((c) => c.name === "resolve_contradiction")).toBe(true));
     expect(calls.find((c) => c.name === "resolve_contradiction")!.args).toEqual({
       file: "bundles/internal/reisen-intern.md",
       section_id: "sec-c13b0a",
@@ -1235,9 +1100,7 @@ describe("a contradiction is resolved where it is shown (docs/entwurf/vorrang.md
   });
 
   it("is offered at the far end too, and «the edge was wrong» sends no winner", async () => {
-    const { calls } = renderWith([
-      { ...contradiction, origin: "incoming" as const, incoming: true },
-    ]);
+    const { calls } = renderWith([{ ...contradiction, origin: "incoming" as const, incoming: true }]);
     fireEvent.click(await screen.findByText("Resolve…"));
     // A note is offered while an outcome that keeps one is chosen …
     const notes = () => document.querySelectorAll(".rel-resolve textarea, .rel-resolve input:not([type=radio])");
@@ -1247,13 +1110,11 @@ describe("a contradiction is resolved where it is shown (docs/entwurf/vorrang.md
     // … and not for «the edge was wrong»: nothing would keep it.
     expect(notes()).toHaveLength(0);
     fireEvent.click(screen.getByRole("button", { name: "Resolve" }));
-    await waitFor(() =>
-      expect(calls.some((c) => c.name === "resolve_contradiction")).toBe(true),
-    );
+    await waitFor(() => expect(calls.some((c) => c.name === "resolve_contradiction")).toBe(true));
     const args = calls.find((c) => c.name === "resolve_contradiction")!.args;
-    expect(args["outcome"]).toBe("drop");
-    expect(args["winner"]).toBeUndefined();
-    expect(args["note"]).toBeUndefined();
+    expect(args.outcome).toBe("drop");
+    expect(args.winner).toBeUndefined();
+    expect(args.note).toBeUndefined();
   });
 
   it("shows who wins on a decided exception, at both ends", async () => {
@@ -1284,9 +1145,7 @@ describe("a contradiction is resolved where it is shown (docs/entwurf/vorrang.md
     // labelled «ausnahme von» like the outgoing one it would read as «this
     // is an exception to Anreise», backwards.
     await screen.findByText("«Bahn erste Klasse» applies where it is meant to");
-    expect(
-      screen.getByText("«Anreise» applies where it is meant to"),
-    ).toBeTruthy();
+    expect(screen.getByText("«Anreise» applies where it is meant to")).toBeTruthy();
     expect(screen.getByText("ausnahme von")).toBeTruthy();
     expect(screen.getByText("gilt mit Ausnahme von")).toBeTruthy();
     expect(screen.queryByText("Resolve…")).toBeNull();
@@ -1335,17 +1194,57 @@ describe("collapsed, the related block does not ask the index (concept A5)", () 
         onError={() => {}}
       />,
     );
-    await waitFor(() =>
-      expect(made.calls.some((c) => c.name === "list_relations")).toBe(true),
-    );
+    await waitFor(() => expect(made.calls.some((c) => c.name === "list_relations")).toBe(true));
     expect(made.calls.some((c) => c.name === "similar_sections")).toBe(false);
 
     fireEvent.click(screen.getByRole("button", { name: /Related/ }));
     await screen.findByText("Token lifetime");
     const asked = made.calls.filter((c) => c.name === "similar_sections");
     expect(asked).toHaveLength(1);
-    expect(asked[0]!.args["except"]).toEqual({ file: note.file, section_id: "sec-a01f22" });
+    expect(asked[0]!.args.except).toEqual({ file: note.file, section_id: "sec-a01f22" });
     expect(made.calls.some((c) => c.name === "search_knowledge")).toBe(false);
+  });
+});
+
+describe("the neighbours follow the stored text of the section", () => {
+  afterEach(() => cleanup());
+
+  it("asks again when the saved text changed, not when the note only reloaded", async () => {
+    // Both sides in one test: a reload gives every section a new object,
+    // and asking again for each would cost a search per reload; a saved
+    // text that is not asked again leaves neighbours of the old text.
+    const made = fakeAdapter((name) =>
+      name === "list_relations"
+        ? { structuredContent: { relations: [], pending: [] } }
+        : { structuredContent: { hits: [] } },
+    );
+    const panel = (view: NoteView): JSX.Element => (
+      <RelationsPanel
+        adapter={made.adapter}
+        note={view}
+        activeSectionId="sec-a01f22"
+        onJump={() => {}}
+        onMutated={() => {}}
+        onError={() => {}}
+      />
+    );
+    const asked = (): Record<string, unknown>[] =>
+      made.calls.filter((c) => c.name === "similar_sections").map((c) => c.args);
+    const { rerender } = render(panel(note));
+    fireEvent.click(screen.getByRole("button", { name: /Related/ }));
+    await waitFor(() => expect(asked()).toHaveLength(1));
+
+    // Reloaded: new objects, the same text.
+    rerender(panel(structuredClone(note)));
+    await waitFor(() => expect(made.calls.filter((c) => c.name === "list_relations").length).toBeGreaterThan(0));
+    expect(asked()).toHaveLength(1);
+
+    // Saved with another text.
+    const edited = structuredClone(note);
+    edited.sections[0]!.body = "Tokens now live for one hour.";
+    rerender(panel(edited));
+    await waitFor(() => expect(asked()).toHaveLength(2));
+    expect(String(asked()[1]!.query)).toContain("Tokens now live for one hour.");
   });
 });
 
@@ -1399,9 +1298,7 @@ describe("one Confirm button, and it shows what it confirms", () => {
     expect(calls.some((c) => c.name === "confirm_section")).toBe(false);
 
     fireEvent.click(screen.getByText("Confirm"));
-    await waitFor(() =>
-      expect(calls.some((c) => c.name === "confirm_section")).toBe(true),
-    );
+    await waitFor(() => expect(calls.some((c) => c.name === "confirm_section")).toBe(true));
     // `confirm_section` with the level on
     // screen (entwurf E8) and nothing else: the `verified` entry, its time
     // and hash, and `classification_confirmed_at` are the server's to write.
@@ -1464,7 +1361,7 @@ describe("an unknown type asks before it is invented", () => {
   it("shows the near misses and offers all three answers", async () => {
     const { adapter, calls } = fakeAdapter((name, args) => {
       if (name !== "create_section") return { structuredContent: {} };
-      if (!args["type_decision"]) {
+      if (!args.type_decision) {
         return {
           isError: true,
           structuredContent: {
@@ -1472,9 +1369,7 @@ describe("an unknown type asks before it is invented", () => {
             vocabulary_proposal: {
               kind: "type",
               written: "guidelines",
-              near_misses: [
-                { term: "guideline", score: 0.84, method: "string" },
-              ],
+              near_misses: [{ term: "guideline", score: 0.84, method: "string" }],
               question: "?",
               known_terms: ["guideline", "principle"],
             },
@@ -1492,11 +1387,9 @@ describe("an unknown type asks before it is invented", () => {
     expect(screen.getByText(/84% · string/)).toBeTruthy();
 
     fireEvent.click(screen.getByText("Synonym of this"));
-    await waitFor(() =>
-      expect(calls.filter((c) => c.name === "create_section").length).toBe(2),
-    );
+    await waitFor(() => expect(calls.filter((c) => c.name === "create_section").length).toBe(2));
     const creates = calls.filter((c) => c.name === "create_section");
-    expect(creates[1]!.args["type_decision"]).toEqual({
+    expect(creates[1]!.args.type_decision).toEqual({
       kind: "synonym_of",
       term: "guideline",
     });
@@ -1504,7 +1397,7 @@ describe("an unknown type asks before it is invented", () => {
 
   it("can still add a genuinely new term", async () => {
     const { adapter, calls } = fakeAdapter((name, args) => {
-      if (name === "create_section" && !args["type_decision"]) {
+      if (name === "create_section" && !args.type_decision) {
         return {
           isError: true,
           structuredContent: {
@@ -1528,14 +1421,8 @@ describe("an unknown type asks before it is invented", () => {
     await screen.findByText(/Nothing curated looks like it/);
     // English names the kind in brackets like German does.
     fireEvent.click(screen.getByText(/Add .*runbook.* as a new term \(type\)/));
-    await waitFor(() =>
-      expect(calls.filter((c) => c.name === "create_section").length).toBe(2),
-    );
-    expect(
-      calls.filter((c) => c.name === "create_section")[1]!.args[
-        "type_decision"
-      ],
-    ).toEqual({ kind: "create_new" });
+    await waitFor(() => expect(calls.filter((c) => c.name === "create_section").length).toBe(2));
+    expect(calls.filter((c) => c.name === "create_section")[1]!.args.type_decision).toEqual({ kind: "create_new" });
   });
 });
 

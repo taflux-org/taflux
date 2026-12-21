@@ -1,0 +1,122 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+
+  // Biome replaces ESLint and Prettier (ADR 0091).
+  // `pnpm lint` runs `biome ci`.
+  //
+  // Rule policy:
+  // - Biome's `recommended` preset is the baseline.
+  // - Every explicitly disabled rule must have a documented reason.
+  // - Temporary rule exceptions ("not yet") must state the number of
+  //   affected locations. Enable the rule as soon as all locations comply.
+  // - Permanent rule exceptions must explain why the rule is unsuitable
+  //   for this codebase.
+  // - Disabled tools and actions must document their rollout status and
+  //   the reason for keeping them disabled.
+  // - Prefer local `biome-ignore` suppressions over global exceptions
+  //   or broad overrides.
+  // - Every `biome-ignore` must explain why the specific violation
+  //   is intentional.
+
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+
+  "files": {
+    // Only JavaScript and TypeScript files are in scope.
+    // Markdown files serve as knowledge and test data (e.g. fixtures and
+    // demos), not as source code to be formatted or linted. Rewriting them
+    // could change content consumed by tests or the knowledge base.
+    "includes": [
+      "**/*.ts",
+      "**/*.tsx",
+      "**/*.js",
+      "**/*.mjs",
+      "**/*.cjs",
+      "!fixtures",
+      // Written by scripts/gen-i18n-types.mjs; its `--check` compares the
+      // file byte for byte with its own output, so the formatter must not
+      // touch it.
+      "!packages/editor/src/lib/i18n-keys.generated.ts",
+      // Not part of the product (parked/space-export/README.md).
+      "!parked"
+    ]
+  },
+
+  // Biome's defaults, except two settings (ADR 0092):
+  // - `indentStyle: space` (2 spaces): the code and the text embedded in
+  //   template literals (SQL, Markdown, YAML) are indented with spaces;
+  //   tabs would change every line and mix both in one file.
+  // - `lineWidth: 120`: 80 breaks too many lines.
+  // The commit that formatted the code base is listed in
+  // .git-blame-ignore-revs.
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "lineWidth": 120
+  },
+
+  // Biome's recommended assist actions: imports are sorted. `biome ci`
+  // reports an import block that is not sorted. An import that only loads
+  // a file for its effect (`import "./styles.css"`) stays where it is.
+  "assist": {
+    "enabled": true
+  },
+
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "correctness": {
+        // Treat unused variables as errors, matching the previous ESLint
+        // behavior. Unused names usually indicate leftover or mistaken code.
+        // Names prefixed with `_` are intentionally exempt.
+        "noUnusedVariables": "error",
+
+        // Treat missing or unnecessary hook dependencies as errors.
+        // Incorrect dependencies can cause hooks to use stale values or
+        // trigger unnecessary updates.
+        // When a hook intentionally runs only for specific changes
+        // (e.g. a reload counter or once per note), document the exception
+        // with a local `biome-ignore` comment at the affected hook.
+        "useExhaustiveDependencies": "error"
+      }
+    }
+  },
+
+  "overrides": [
+    {
+      // Test code only.
+      // These exceptions allow tests to fail immediately when their
+      // assumptions about required values or component lifecycles are
+      // violated, instead of enforcing production-code conventions.
+      "includes": ["**/test/**", "**/e2e/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            // Allow non-null assertions in tests.
+            // Accessing a missing value (e.g. `x!.y`) throws immediately,
+            // making a violated test precondition fail instead of silently
+            // propagating `undefined` through optional chaining.
+            "noNonNullAssertion": "off"
+          },
+          "correctness": {
+            // Allow unsafe optional chaining in tests.
+            // Expressions such as `(x?.y as T).z` throw when an expected
+            // value is missing, making the test fail at the point of access.
+            "noUnsafeOptionalChaining": "off",
+
+            // Allow components and hooks defined inside test functions.
+            // Test-only components are often created locally to exercise
+            // hooks. Their lifecycle is limited to the individual test,
+            // unlike product-code factories that can create new component
+            // identities across renders.
+            "noComponentHookFactories": "off"
+          }
+        }
+      }
+    }
+  ]
+}

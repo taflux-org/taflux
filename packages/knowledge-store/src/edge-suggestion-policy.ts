@@ -2,8 +2,8 @@ import { stringify } from "yaml";
 
 import { isBundleId, isPersonEntry } from "./bundles.js";
 import { parseDocument } from "./markdown.js";
-import type { Vocabulary } from "./types.js";
 import { isDerivedRelation } from "./relations.js";
+import type { Vocabulary } from "./types.js";
 import { termsOf } from "./vocabulary.js";
 
 /**
@@ -141,7 +141,7 @@ function bundleList(v: unknown, key: string): EdgeSuggestionBundleRef[] {
     for (const k of Object.keys(e)) {
       if (!REF_KEYS.has(k)) throw new EdgeSuggestionPolicyError(`unknown key "${k}" in ${key}`);
     }
-    const id = typeof e["bundle_id"] === "string" ? e["bundle_id"].trim() : "";
+    const id = typeof e.bundle_id === "string" ? e.bundle_id.trim() : "";
     // A path where the id belongs would match no bundle: the entry would
     // exclude nothing, and the bundle would take part (fail-closed: refused).
     if (!isBundleId(id)) {
@@ -149,10 +149,10 @@ function bundleList(v: unknown, key: string): EdgeSuggestionBundleRef[] {
     }
     if (seen.has(id)) throw new EdgeSuggestionPolicyError(`bundle "${id}" named twice in ${key}`);
     seen.add(id);
-    if (e["path"] !== undefined && typeof e["path"] !== "string") {
+    if (e.path !== undefined && typeof e.path !== "string") {
       throw new EdgeSuggestionPolicyError(`the path of "${id}" in ${key} must be text`);
     }
-    const path = typeof e["path"] === "string" ? e["path"].trim() : "";
+    const path = typeof e.path === "string" ? e.path.trim() : "";
     out.push({ bundle_id: id, ...(path ? { path } : {}) });
   }
   return out;
@@ -168,9 +168,7 @@ function bodyOf(markdown: string): string {
  * The policy, or null when there is no file (nothing is suggested).
  * Throws EdgeSuggestionPolicyError for anything it cannot read exactly.
  */
-export function parseEdgeSuggestionPolicy(
-  markdown: string | null | undefined,
-): EdgeSuggestionPolicy | null {
+export function parseEdgeSuggestionPolicy(markdown: string | null | undefined): EdgeSuggestionPolicy | null {
   if (markdown === null || markdown === undefined) return null;
   let front: Record<string, unknown>;
   try {
@@ -178,7 +176,7 @@ export function parseEdgeSuggestionPolicy(
   } catch {
     throw new EdgeSuggestionPolicyError("the front matter cannot be read");
   }
-  const raw = front["edge_suggestions"];
+  const raw = front.edge_suggestions;
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
     throw new EdgeSuggestionPolicyError("the key edge_suggestions is missing");
   }
@@ -186,8 +184,7 @@ export function parseEdgeSuggestionPolicy(
   for (const k of Object.keys(o)) {
     if (OLD_KEYS.has(k)) {
       throw new EdgeSuggestionPolicyError(
-        `the key "${k}" belongs to the old format; rewrite the file with ` +
-          `node ${EDGE_SUGGESTION_MIGRATION_SCRIPT}`,
+        `the key "${k}" belongs to the old format; rewrite the file with ` + `node ${EDGE_SUGGESTION_MIGRATION_SCRIPT}`,
       );
     }
     if (!KEYS.has(k)) throw new EdgeSuggestionPolicyError(`unknown key "${k}"`);
@@ -211,11 +208,11 @@ export function parseEdgeSuggestionPolicy(
   if (across !== undefined) out.across_bundles = across;
   const areas = booleanOf(o, "my_areas");
   if (areas !== undefined) out.my_areas = areas;
-  if (o["visible_to_groups"] !== undefined) {
-    out.visible_to_groups = stringList(o["visible_to_groups"], "visible_to_groups");
+  if (o.visible_to_groups !== undefined) {
+    out.visible_to_groups = stringList(o.visible_to_groups, "visible_to_groups");
   }
-  out.excluded_bundles = bundleList(o["excluded_bundles"], "excluded_bundles");
-  out.within_bundle_only = bundleList(o["within_bundle_only"], "within_bundle_only");
+  out.excluded_bundles = bundleList(o.excluded_bundles, "excluded_bundles");
+  out.within_bundle_only = bundleList(o.within_bundle_only, "within_bundle_only");
   return out;
 }
 
@@ -257,6 +254,7 @@ export interface EdgeSuggestionBundle {
  * The same test as `areaOf` in the server, without the person.
  */
 export function isPersonalArea(bundle: Pick<EdgeSuggestionBundle, "readers">): boolean {
+  // biome-ignore lint/style/noNonNullAssertion: the length is checked to be 1 just before.
   return bundle.readers.length === 1 && isPersonEntry(bundle.readers[0]!);
 }
 
@@ -266,10 +264,7 @@ export function isPersonalArea(bundle: Pick<EdgeSuggestionBundle, "readers">): b
  * off. A file in no bundle takes no part (fail-closed): nobody could have
  * excluded it.
  */
-export function bundleTakesPart(
-  policy: EdgeSuggestionPolicy,
-  bundle: EdgeSuggestionBundle | undefined,
-): boolean {
+export function bundleTakesPart(policy: EdgeSuggestionPolicy, bundle: EdgeSuggestionBundle | undefined): boolean {
   if (!bundle) return false;
   if (policy.excluded_bundles.some((b) => b.bundle_id === bundle.bundle_id)) return false;
   if (isPersonalArea(bundle)) return policy.my_areas;
@@ -296,11 +291,7 @@ export function bundlePairTakesPart(
   if (!a || !b) return false;
   if (!bundleTakesPart(policy, a) || !bundleTakesPart(policy, b)) return false;
   if (a.bundle_id === b.bundle_id) return true;
-  return (
-    policy.across_bundles &&
-    !withinBundleOnly(policy, a.bundle_id) &&
-    !withinBundleOnly(policy, b.bundle_id)
-  );
+  return policy.across_bundles && !withinBundleOnly(policy, a.bundle_id) && !withinBundleOnly(policy, b.bundle_id);
 }
 
 /**

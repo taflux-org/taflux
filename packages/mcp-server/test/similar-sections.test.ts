@@ -1,8 +1,8 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { makeBundle, connectAs, noteText, REPO_MD, type Bundle } from "./helpers.js";
+import { type Bundle, connectAs, makeBundle, noteText, REPO_MD } from "./helpers.js";
 
 /**
  * `similar_sections` (ADR 0075): the list «Ähnlich» of the editor's panel
@@ -86,7 +86,7 @@ describe("similar_sections (ADR 0075)", () => {
       },
     });
     await close();
-    const hits = structured(res)["hits"] as { file: string; section_id: string }[];
+    const hits = structured(res).hits as { file: string; section_id: string }[];
     const ids = hits.map((h) => h.section_id);
     expect(ids).toContain("sec-0c0d02");
     expect(ids).not.toContain("sec-0c0d01");

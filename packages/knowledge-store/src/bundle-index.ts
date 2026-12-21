@@ -1,12 +1,6 @@
 import { Document } from "yaml";
 
-import {
-  BUNDLE_INDEX_FILENAME,
-  OKF_VERSION,
-  isWithinPath,
-  normalizeBundlePath,
-  type BundleInfo,
-} from "./bundles.js";
+import { BUNDLE_INDEX_FILENAME, type BundleInfo, isWithinPath, normalizeBundlePath, OKF_VERSION } from "./bundles.js";
 
 /**
  * The generated `index.md` of a bundle, following OKF §6 (sections of
@@ -44,9 +38,7 @@ export function notesOfBundle(
   allBundles: readonly BundleInfo[],
 ): { file: string; title: string; description?: string }[] {
   const ns = normalizeBundlePath(bundle);
-  const nested = allBundles
-    .map((b) => normalizeBundlePath(b.path))
-    .filter((p) => p !== ns && isWithinPath(ns, p));
+  const nested = allBundles.map((b) => normalizeBundlePath(b.path)).filter((p) => p !== ns && isWithinPath(ns, p));
   return notes
     .filter((n) => {
       if (!isWithinPath(ns, n.file)) return false;
@@ -65,9 +57,7 @@ function relativeLink(bundle: string, file: string): string {
  * Generates one bundle's `index.md`. Deterministic, so regenerating it on
  * every write does not churn the history.
  */
-export function generateBundleIndex(
-  input: BundleIndexInput,
-): GeneratedBundleIndex {
+export function generateBundleIndex(input: BundleIndexInput): GeneratedBundleIndex {
   const ns = normalizeBundlePath(input.bundle.path);
   const own = notesOfBundle(ns, input.notes, input.allBundles);
   const nested = input.allBundles
@@ -80,12 +70,7 @@ export function generateBundleIndex(
       (b) =>
         !input.allBundles.some((other) => {
           const p = normalizeBundlePath(other.path);
-          return (
-            p !== ns &&
-            p !== b.path &&
-            isWithinPath(ns, p) &&
-            isWithinPath(p, b.path)
-          );
+          return p !== ns && p !== b.path && isWithinPath(ns, p) && isWithinPath(p, b.path);
         }),
     )
     .sort((a, b) => a.path.localeCompare(b.path));
@@ -93,9 +78,7 @@ export function generateBundleIndex(
   // OKF §8: a bundle-root index may carry only the `okf_version` key; any
   // other key breaks conformance (§11.3). taflux's own data lives in
   // `.taflux.yaml`.
-  const yamlText = new Document({ okf_version: OKF_VERSION })
-    .toString()
-    .trimEnd();
+  const yamlText = new Document({ okf_version: OKF_VERSION }).toString().trimEnd();
 
   const lines: string[] = [`---`, yamlText, `---`, ``];
 
@@ -117,7 +100,7 @@ export function generateBundleIndex(
   if (nested.length > 0) {
     lines.push(`# Subdirectories`, ``);
     for (const b of nested) {
-      const sub = relativeLink(ns, b.path) + "/";
+      const sub = `${relativeLink(ns, b.path)}/`;
       lines.push(
         `* [${b.path}](${sub}) - its own bundle (\`${b.bundle_id}\`), with its own ` +
           `reader circle and its own index`,

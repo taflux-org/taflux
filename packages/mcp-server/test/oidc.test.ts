@@ -1,25 +1,16 @@
-import { createServer, type Server } from "node:http";
 import { mkdtemp, rm } from "node:fs/promises";
+import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-
-import { makeBundle, noteText, REPO_MD, type Bundle } from "./helpers.js";
+import { freshTestDatabase, type TestDatabase } from "@taflux/retrieval/testing";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createOidc, groupsFromClaims, type OidcRuntime } from "../src/auth/oidc.js";
 import { createHttpApp } from "../src/http.js";
 import { readConfig, readSignIn } from "../src/server.js";
-import {
-  createOidc,
-  groupsFromClaims,
-  type OidcRuntime,
-} from "../src/auth/oidc.js";
-import { startFakeIdp, type FakeIdp } from "./fake-idp.js";
-import {
-  freshTestDatabase,
-  type TestDatabase,
-} from "@taflux/retrieval/testing";
+import { type FakeIdp, startFakeIdp } from "./fake-idp.js";
+import { type Bundle, makeBundle, noteText, REPO_MD } from "./helpers.js";
 
 /**
  * Sign-in at an identity provider (ADR 0011, docs/entwurf/anmeldung.md, Block 5).
@@ -33,8 +24,7 @@ import {
  */
 
 const SECRET = "0123456789abcdef0123456789abcdef-oidc";
-const ROLES =
-  "---\ntype: schema\ngroups:\n  projekt-a: []\n  projekt-b: []\n---\n\n# Roles\n";
+const ROLES = "---\ntype: schema\ngroups:\n  projekt-a: []\n  projekt-b: []\n---\n\n# Roles\n";
 
 const note = (title: string, id: string, text: string): string =>
   noteText({
@@ -83,10 +73,7 @@ beforeEach(async () => {
       // Roles (ADR 0014): every reader also changes and confirms here.
       `bundle_id: ${id}\nreaders:\n  - ${readers}\nmaintainers:\n  - ${readers}\n`,
     );
-    await bundle.write(
-      `${path}/x.md`,
-      note(`Kiwi ${path}`, `sec-${id.slice(4)}`, `Kiwi notes of ${path}.`),
-    );
+    await bundle.write(`${path}/x.md`, note(`Kiwi ${path}`, `sec-${id.slice(4)}`, `Kiwi notes of ${path}.`));
   }
   await bundle.git(["add", "-A"]);
   await bundle.git(["commit", "-q", "-m", "projects"]);
@@ -211,8 +198,7 @@ async function files(client: Client): Promise<string[]> {
 describe("configuration", () => {
   const full = {
     TAFLUX_AUTH: "oidc",
-    TAFLUX_OIDC_DISCOVERY_URL:
-      "https://idp.test/.well-known/openid-configuration",
+    TAFLUX_OIDC_DISCOVERY_URL: "https://idp.test/.well-known/openid-configuration",
     TAFLUX_OIDC_CLIENT_ID: "taflux",
     TAFLUX_PUBLIC_URL: "https://taflux.test/",
     TAFLUX_AUTH_SECRET: SECRET,
@@ -237,15 +223,13 @@ describe("configuration", () => {
   // with a sign-in database nobody configured.
   it("refuses TAFLUX_STATE_DIR without TAFLUX_AUTH_DB_URL, and says why", () => {
     const { TAFLUX_AUTH_DB_URL: _db, ...old } = full;
-    expect(() =>
-      readSignIn({ ...old, TAFLUX_STATE_DIR: "/var/lib/taflux" }),
-    ).toThrow(/TAFLUX_AUTH_DB_URL \(TAFLUX_STATE_DIR no longer holds/);
+    expect(() => readSignIn({ ...old, TAFLUX_STATE_DIR: "/var/lib/taflux" })).toThrow(
+      /TAFLUX_AUTH_DB_URL \(TAFLUX_STATE_DIR no longer holds/,
+    );
   });
 
   it("refuses a short secret and a missing database; an agent endpoint checks tokens instead", () => {
-    expect(() => readSignIn({ ...full, TAFLUX_AUTH_SECRET: "short" })).toThrow(
-      /TAFLUX_AUTH_SECRET/,
-    );
+    expect(() => readSignIn({ ...full, TAFLUX_AUTH_SECRET: "short" })).toThrow(/TAFLUX_AUTH_SECRET/);
     const { TAFLUX_AUTH_DB_URL: _drop, ...noDb } = full;
     expect(() => readSignIn(noDb)).toThrow(/TAFLUX_AUTH_DB_URL/);
     const env = {
@@ -266,22 +250,15 @@ describe("configuration", () => {
   });
 
   it("lets the age of the groups be shortened for trying out, never lengthened", () => {
-    expect(
-      readSignIn({ ...full, TAFLUX_OIDC_GROUPS_MAX_AGE_SECONDS: "30" }),
-    ).toMatchObject({ groupsMaxAgeMs: 30_000 });
+    expect(readSignIn({ ...full, TAFLUX_OIDC_GROUPS_MAX_AGE_SECONDS: "30" })).toMatchObject({ groupsMaxAgeMs: 30_000 });
     expect(readSignIn(full)).not.toHaveProperty("groupsMaxAgeMs");
     for (const bad of ["601", "-1", "abc", "1.5"]) {
-      expect(() =>
-        readSignIn({ ...full, TAFLUX_OIDC_GROUPS_MAX_AGE_SECONDS: bad }),
-      ).toThrow(/0–600/);
+      expect(() => readSignIn({ ...full, TAFLUX_OIDC_GROUPS_MAX_AGE_SECONDS: bad })).toThrow(/0–600/);
     }
   });
 
   it("takes groups as the IdP sends them, without Keycloak's leading slash", () => {
-    expect(groupsFromClaims({ groups: ["/a", "b", 3] }, "groups")).toEqual([
-      "a",
-      "b",
-    ]);
+    expect(groupsFromClaims({ groups: ["/a", "b", 3] }, "groups")).toEqual(["a", "b"]);
     expect(groupsFromClaims({}, "groups")).toEqual([]);
   });
 });
@@ -352,15 +329,10 @@ describe("the editor backend with OIDC", () => {
         name: "read_note",
         arguments: { file: "b/x.md" },
       })) as { structuredContent?: { error?: { reason?: string } } };
-    expect((await read()).structuredContent?.error?.reason).toBe(
-      "bundle_not_readable",
-    );
+    expect((await read()).structuredContent?.error?.reason).toBe("bundle_not_readable");
     idp.setGroups("u-anna", ["projekt-a", "projekt-b"]);
     expect((await read()).structuredContent?.error).toBeUndefined();
-    expect((await me(anna)).body.person?.groups).toEqual([
-      "projekt-a",
-      "projekt-b",
-    ]);
+    expect((await me(anna)).body.person?.groups).toEqual(["projekt-a", "projekt-b"]);
     // Removed at the IdP (refresh refused): signed out at once (fail-closed).
     idp.revokeAll();
     expect((await me(anna)).status).toBe(401);
@@ -420,9 +392,10 @@ describe("sign-out ends the sign-in at the IdP too (RP-Initiated Logout)", () =>
     expect(u.searchParams.get("client_id")).toBe(idp.clientId);
     expect(u.searchParams.get("post_logout_redirect_uri")).toBe(`${base}/`);
     const hint = u.searchParams.get("id_token_hint")!;
-    const claims = JSON.parse(
-      Buffer.from(hint.split(".")[1]!, "base64url").toString("utf8"),
-    ) as { sub: string; aud: string };
+    const claims = JSON.parse(Buffer.from(hint.split(".")[1]!, "base64url").toString("utf8")) as {
+      sub: string;
+      aud: string;
+    };
     expect(claims.sub).toBe("u-anna");
     expect(claims.aud).toBe(idp.clientId);
     // The session is dead on the server, not just the cookie gone.
@@ -459,10 +432,7 @@ describe("sign-out ends the sign-in at the IdP too (RP-Initiated Logout)", () =>
 
 describe("git with OIDC: the person herself in the editor", () => {
   it("git_author: name: Anna is the author with her address from the IdP; actor human, no app", async () => {
-    await bundle.write(
-      "schema/repo.md",
-      REPO_MD.replace("type: schema\n", "type: schema\ngit_author: name\n"),
-    );
+    await bundle.write("schema/repo.md", REPO_MD.replace("type: schema\n", "type: schema\ngit_author: name\n"));
     await bundle.git(["commit", "-qam", "git_author name"]);
     await listen();
     const anna = await signIn("u-anna");
@@ -480,13 +450,7 @@ describe("git with OIDC: the person herself in the editor", () => {
       },
     })) as { structuredContent?: { error?: unknown } };
     expect(res.structuredContent?.error).toBeUndefined();
-    const log = (
-      await bundle.git([
-        "log",
-        "-1",
-        "--format=%an <%ae>|%cn|%(trailers:only,unfold)",
-      ])
-    ).trim();
+    const log = (await bundle.git(["log", "-1", "--format=%an <%ae>|%cn|%(trailers:only,unfold)"])).trim();
     expect(log).toBe("Anna A <anna@x.test>|t|Taflux-Actor: human");
     await a.client.close();
   });

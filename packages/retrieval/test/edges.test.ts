@@ -1,17 +1,7 @@
-import { describe, it, expect } from "vitest";
-import {
-  parseDocument,
-  noteStateOf,
-  type NoteState,
-  type ParsedDocument,
-  type Ref,
-} from "@taflux/knowledge-store";
+import { type NoteState, noteStateOf, type ParsedDocument, parseDocument, type Ref } from "@taflux/knowledge-store";
+import { describe, expect, it } from "vitest";
 
-import {
-  HashingEmbedder,
-  edgesForNote,
-  entriesForNote,
-} from "../src/index.js";
+import { edgesForNote, entriesForNote, HashingEmbedder } from "../src/index.js";
 import type { PostgresVecIndex } from "../src/postgres-index.js";
 import { pgIndex } from "./pg-index.js";
 
@@ -86,10 +76,7 @@ function docs(): {
 
 function allEdges() {
   const { auth, note, ops, opsNote } = docs();
-  return [
-    ...edgesForNote("auth.md", auth, note, locate),
-    ...edgesForNote("ops.md", ops, opsNote, locate),
-  ];
+  return [...edgesForNote("auth.md", auth, note, locate), ...edgesForNote("ops.md", ops, opsNote, locate)];
 }
 
 describe("edgesForNote flattens the edges of a note", () => {
@@ -97,11 +84,7 @@ describe("edgesForNote flattens the edges of a note", () => {
     const { auth, note } = docs();
     const edges = edgesForNote("auth.md", auth, note, locate);
     // child + parent from the headings, see_also from the header.
-    expect(edges.map((e) => e.rel).sort()).toEqual([
-      "child",
-      "parent",
-      "see_also",
-    ]);
+    expect(edges.map((e) => e.rel).sort()).toEqual(["child", "parent", "see_also"]);
     const seeAlso = edges.find((e) => e.rel === "see_also")!;
     expect(seeAlso).toMatchObject({
       src_file: "auth.md",
@@ -142,9 +125,7 @@ describe("the edge table answers both directions", () => {
     // ops.md was never indexed as a document, so that far end is dangling.
     expect(inward.find((e) => e.rel === "see_also")!.dangling).toBe(true);
     // The note stands at the owner (ops.md); the far end learns it here.
-    expect(inward.find((e) => e.rel === "see_also")!.note).toBe(
-      "Der Betrieb braucht die Zeitlimits.",
-    );
+    expect(inward.find((e) => e.rel === "see_also")!.note).toBe("Der Betrieb braucht die Zeitlimits.");
     expect(inward.find((e) => e.rel === "parent")!.note).toBeUndefined();
 
     const outward = await index.outlinks("auth.md", "sec-a01f22");
@@ -169,10 +150,7 @@ describe("the edge table answers both directions", () => {
   it("a rebuild clears the table, so the index can always be thrown away", async () => {
     const index = await makeIndex();
     const { auth, note } = docs();
-    await index.upsertEdges(
-      ["auth.md"],
-      edgesForNote("auth.md", auth, note, locate),
-    );
+    await index.upsertEdges(["auth.md"], edgesForNote("auth.md", auth, note, locate));
     await index.rebuild(entriesForNote("auth.md", auth, note));
     expect(await index.outlinks("auth.md", "sec-a01f22")).toEqual([]);
   });

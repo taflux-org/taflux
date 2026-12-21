@@ -1,23 +1,23 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import {
-  exportBundleToOkf,
   assertActor,
-  parseManifest,
-  parseDocument,
-  serializeDocument,
-  canonicalHeaderMismatch,
-  headerOf,
-  noteStateOf,
-  EVERYONE,
   type BundleInfo,
+  canonicalHeaderMismatch,
+  EVERYONE,
+  exportBundleToOkf,
+  headerOf,
   type NoteState,
-  type SectionState,
-  type TrustSpace,
-  serializeRepoConfig,
+  noteStateOf,
+  parseDocument,
+  parseManifest,
   parseRepoConfig,
+  type SectionState,
+  serializeDocument,
+  serializeRepoConfig,
+  type TrustSpace,
 } from "../src/index.js";
-import { noteDoc, sec, humanOk, processOk } from "./helpers.js";
+import { humanOk, noteDoc, processOk, sec } from "./helpers.js";
 
 const OPERATOR = "human:mmuster";
 
@@ -48,9 +48,7 @@ function note(
     file,
     doc: noteDoc({
       title: "Spesen",
-      body: sections
-        .map((x) => `## ${x.title} {#${x.id}}\n\n${x.body}`)
-        .join("\n\n"),
+      body: sections.map((x) => `## ${x.title} {#${x.id}}\n\n${x.body}`).join("\n\n"),
       note: {
         ...extra,
         sections: sections.map((x) => sec({ id: x.id, ...x.state })),
@@ -78,16 +76,10 @@ describe("the actor convention (OKF §7)", () => {
     // whose name every confirmation was recorded is gone.
     const text = serializeRepoConfig({ company: "Acme Retail AG" });
     expect(parseRepoConfig(text).company).toBe("Acme Retail AG");
-    expect(
-      Object.keys(
-        parseRepoConfig(`---\ntype: schema\noperator: ${OPERATOR}\n---\n`),
-      ),
-    ).not.toContain("operator");
+    expect(Object.keys(parseRepoConfig(`---\ntype: schema\noperator: ${OPERATOR}\n---\n`))).not.toContain("operator");
     // Asserted rather than deleted: a manifest in the field may still carry
     // the key, and re-adding it would look like a small, reasonable feature.
-    const manifest = parseManifest(
-      `bundle_id: bnd_7f3a91\nreaders: [${EVERYONE}]\noperator: ${OPERATOR}\n`,
-    );
+    const manifest = parseManifest(`bundle_id: bnd_7f3a91\nreaders: [${EVERYONE}]\noperator: ${OPERATOR}\n`);
     expect(Object.keys(manifest!)).not.toContain("operator");
   });
 
@@ -208,9 +200,7 @@ describe("export is filtering, not translating (§6)", () => {
       space: CLOUD,
     });
     const h = headerOf(parseDocument(out.files[0]!.markdown));
-    expect(h.verified).toEqual([
-      { by: "human:eva", at: "2026-09-12T10:00:00Z" },
-    ]);
+    expect(h.verified).toEqual([{ by: "human:eva", at: "2026-09-12T10:00:00Z" }]);
     expect(h.status).toBe("stable");
   });
 
@@ -336,7 +326,7 @@ describe("export is filtering, not translating (§6)", () => {
           {
             id: "src-1",
             resource: "imported document d-1",
-            taflux: { doc: "d-1", hash: "sha256:" + "a".repeat(64) },
+            taflux: { doc: "d-1", hash: `sha256:${"a".repeat(64)}` },
           },
         ],
       },
@@ -350,11 +340,7 @@ describe("export is filtering, not translating (§6)", () => {
     expect(md).not.toContain("taflux");
     const h = headerOf(parseDocument(md));
     expect(h.status).toBe("stable");
-    expect(h.verified).toEqual([
-      { by: "human:eva", at: "2026-09-12T10:00:00Z" },
-    ]);
-    expect(h.sources).toEqual([
-      { id: "src-1", resource: "imported document d-1" },
-    ]);
+    expect(h.verified).toEqual([{ by: "human:eva", at: "2026-09-12T10:00:00Z" }]);
+    expect(h.sources).toEqual([{ id: "src-1", resource: "imported document d-1" }]);
   });
 });

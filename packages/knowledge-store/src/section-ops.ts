@@ -1,8 +1,8 @@
-import type { NoteState, ParsedDocument, SectionState } from "./types.js";
-import { ReferenceError_ } from "./ports.js";
+import { findIncomingReferences } from "./guards.js";
 import { removeSection, splitSectionBody } from "./markdown.js";
 import { getSectionState, withSections } from "./note-state.js";
-import { findIncomingReferences } from "./guards.js";
+import { ReferenceError_ } from "./ports.js";
+import type { NoteState, ParsedDocument, SectionState } from "./types.js";
 
 /**
  * Deletes a section from the document and its state line (§2.5). Refused

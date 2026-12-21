@@ -1,6 +1,6 @@
-import { describe, it, expect } from "vitest";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { describe, expect, it } from "vitest";
 
 /**
  * Tripwire: every query that reads sections from the search index keeps to
@@ -170,21 +170,33 @@ interface Finding {
 // consistency check's comparison names its tables so.
 const READS_SECTIONS =
   /\bSELECT\b[\s\S]*?\b(?:FROM|JOIN)\s+(?:docs|fts|vec|(?:catalog|\$\{[^}]+\})\.(?:notes|sections|links|section_terms))\b/i;
-const HAS_FILTER =
-  /bundle_id[^\n]*\b(?:ANY|IN)\b|\$\{\s*bundleCondition\(/i;
+const HAS_FILTER = /bundle_id[^\n]*\b(?:ANY|IN)\b|\$\{\s*bundleCondition\(/i;
 /**
  * String literals: template, double and single quotes, so a query written
  * in single quotes is not missed.
  */
-const LITERAL =
-  /`(?:[^`\\]|\\[\s\S])*`|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/g;
+const LITERAL = /`(?:[^`\\]|\\[\s\S])*`|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/g;
 const NOT_A_METHOD = new Set([
-  "if", "for", "while", "switch", "catch", "return", "function", "await",
-  "map", "filter", "query", "prepare", "all", "get", "run", "push",
+  "if",
+  "for",
+  "while",
+  "switch",
+  "catch",
+  "return",
+  "function",
+  "await",
+  "map",
+  "filter",
+  "query",
+  "prepare",
+  "all",
+  "get",
+  "run",
+  "push",
 ]);
 
 /** The SQL texts that read sections without a filter, by method. */
-export function unfilteredReads(source: string): Finding[] {
+function unfilteredReads(source: string): Finding[] {
   const out: Finding[] = [];
   const literal = LITERAL;
   for (const m of source.matchAll(literal)) {
@@ -242,9 +254,7 @@ describe("queries keep to the readable bundles, in every source file", () => {
   for (const file of INDEX_FILES) {
     it(`${file}: the search itself is filtered (at least one query carries the filter)`, () => {
       const source = readFileSync(join(PACKAGES, file), "utf8");
-      const filtered = [...source.matchAll(LITERAL)].filter(
-        (m) => READS_SECTIONS.test(m[0]) && HAS_FILTER.test(m[0]),
-      );
+      const filtered = [...source.matchAll(LITERAL)].filter((m) => READS_SECTIONS.test(m[0]) && HAS_FILTER.test(m[0]));
       expect(filtered.length).toBeGreaterThan(0);
     });
   }
@@ -264,9 +274,7 @@ describe("the tripwire itself", () => {
       "  }",
       "}",
     ].join("\n");
-    expect(unfilteredReads(sample)).toEqual([
-      expect.objectContaining({ method: "findAll", line: 4 }),
-    ]);
+    expect(unfilteredReads(sample)).toEqual([expect.objectContaining({ method: "findAll", line: 4 })]);
   });
 
   it("lets the same search through once it keeps to the bundles", () => {
@@ -279,9 +287,7 @@ describe("the tripwire itself", () => {
 
   it("finds a query in single quotes", () => {
     const sample = "  async peek() {\n    this.db.prepare('SELECT body FROM docs LIMIT 1');\n  }";
-    expect(unfilteredReads(sample)).toEqual([
-      expect.objectContaining({ method: "peek", line: 2 }),
-    ]);
+    expect(unfilteredReads(sample)).toEqual([expect.objectContaining({ method: "peek", line: 2 })]);
   });
 
   it("does not count writes", () => {

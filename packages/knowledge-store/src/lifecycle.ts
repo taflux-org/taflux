@@ -1,20 +1,12 @@
-import type {
-  Actor,
-  Edge,
-  NoteState,
-  ParsedDocument,
-  ReopenReason,
-  SectionState,
-  Vocabulary,
-} from "./types.js";
-import { WriteRuleError } from "./ports.js";
-import { isoSeconds } from "./runtime.js";
-import { getSectionState, upsertSectionState } from "./note-state.js";
-import { assertStateTransition } from "./transitions.js";
-import { anchorHash, deriveSection, reviewIntervalOf } from "./derive.js";
-import { settleEdgesOnReview, type Ref } from "./relations.js";
-import { headerOf } from "./header.js";
 import { assertActor } from "./bundles.js";
+import { anchorHash, deriveSection, reviewIntervalOf } from "./derive.js";
+import { headerOf } from "./header.js";
+import { getSectionState, upsertSectionState } from "./note-state.js";
+import { WriteRuleError } from "./ports.js";
+import { type Ref, settleEdgesOnReview } from "./relations.js";
+import { isoSeconds } from "./runtime.js";
+import { assertStateTransition } from "./transitions.js";
+import type { Actor, Edge, NoteState, ParsedDocument, ReopenReason, SectionState, Vocabulary } from "./types.js";
 
 /**
  * The writes to trust-bearing fields (ADR 0068, point 16). None of them goes
@@ -76,12 +68,7 @@ export interface ConfirmOptions {
  * `reopened` is left as it is: it stays as history in the field until a new
  * one comes, and the new entry is newer than it, so it no longer counts.
  */
-export function confirmSection(
-  note: NoteState,
-  id: string,
-  actor: Actor,
-  opts: ConfirmOptions,
-): NoteState {
+export function confirmSection(note: NoteState, id: string, actor: Actor, opts: ConfirmOptions): NoteState {
   if (actor !== "human") {
     throw new WriteRuleError(
       "confirm_section is human-only: it records that a PERSON reviewed the " +
@@ -90,10 +77,10 @@ export function confirmSection(
     );
   }
   if (!opts.by.startsWith("human:")) {
-    throw new WriteRuleError(
-      `a confirmation is attributed to a human: actor (got "${opts.by}")`,
-      { reason: "confirm_actor_not_human", params: { actor: opts.by } },
-    );
+    throw new WriteRuleError(`a confirmation is attributed to a human: actor (got "${opts.by}")`, {
+      reason: "confirm_actor_not_human",
+      params: { actor: opts.by },
+    });
   }
   assertActor(opts.by);
   const prev = requireState(note, id);
@@ -112,9 +99,7 @@ export function confirmSection(
     // not undo the review of this text.
     { by: opts.by, at, hash: anchorHash(opts.body) },
   ];
-  const levelSeen =
-    opts.seenClassification !== undefined &&
-    opts.seenClassification === prev.classification;
+  const levelSeen = opts.seenClassification !== undefined && opts.seenClassification === prev.classification;
   if (levelSeen) {
     next.classification_confirmed_at = at;
   }
@@ -152,11 +137,7 @@ export function confirmSection(
  * The "free" exit of quarantine (Befreien ≠ Bestätigen): the section enters
  * the normal review cycle, unconfirmed. Human-only.
  */
-export function leaveQuarantine(
-  note: NoteState,
-  id: string,
-  actor: Actor,
-): NoteState {
+export function leaveQuarantine(note: NoteState, id: string, actor: Actor): NoteState {
   const prev = requireState(note, id);
   if (prev.quarantine === undefined) {
     throw new WriteRuleError(`section "${id}" is not in quarantine`, {
@@ -181,19 +162,16 @@ export function appendProcessVerification(
   args: { by: string; at: string; body: string },
 ): NoteState {
   if (!args.by.startsWith("process:")) {
-    throw new WriteRuleError(
-      `an internal run writes process: entries only (got "${args.by}")`,
-      { reason: "run_actor_process", params: { actor: args.by } },
-    );
+    throw new WriteRuleError(`an internal run writes process: entries only (got "${args.by}")`, {
+      reason: "run_actor_process",
+      params: { actor: args.by },
+    });
   }
   assertActor(args.by);
   const prev = requireState(note, id);
   return upsertSectionState(note, {
     ...prev,
-    verified: [
-      ...(prev.verified ?? []),
-      { by: args.by, at: args.at, hash: anchorHash(args.body) },
-    ],
+    verified: [...(prev.verified ?? []), { by: args.by, at: args.at, hash: anchorHash(args.body) }],
   });
 }
 
@@ -217,6 +195,7 @@ export function reopenSection(
   // silence, so it is stamped at least 1 s after the confirmation.
   let at = args.at;
   const last = (prev.verified ?? []).reduce(
+    // biome-ignore lint/complexity/useMathMinMax: `at` is an ISO timestamp as text; Math.max would turn both into NaN and lose the latest confirmation.
     (m, v) => (v.at > m ? v.at : m),
     "",
   );
@@ -290,11 +269,7 @@ export function selectDue(
     const bodies = new Map(n.doc.sections.map((s) => [s.id, s.body] as const));
     for (const s of n.note.sections) {
       if (s.validity === "retired") continue;
-      const d = deriveSection(
-        s,
-        bodies.get(s.id) ?? "",
-        reviewIntervalOf(s, n.note, vocab, type),
-      );
+      const d = deriveSection(s, bodies.get(s.id) ?? "", reviewIntervalOf(s, n.note, vocab, type));
       if (s.reopened?.reason === "interval" && d.trust !== "confirmed") {
         open.set(bundle, (open.get(bundle) ?? 0) + 1);
         continue;
@@ -306,10 +281,7 @@ export function selectDue(
     }
   }
   due.sort(
-    (a, b) =>
-      a.stale_after.localeCompare(b.stale_after) ||
-      a.file.localeCompare(b.file) ||
-      a.id.localeCompare(b.id),
+    (a, b) => a.stale_after.localeCompare(b.stale_after) || a.file.localeCompare(b.file) || a.id.localeCompare(b.id),
   );
   const room = Math.max(0, cap);
   const taken = new Map<string, number>();

@@ -1,14 +1,7 @@
-import { describe, it, expect, afterEach } from "vitest";
-import {
-  render,
-  screen,
-  fireEvent,
-  waitFor,
-  cleanup,
-} from "@testing-library/react";
-
-import { NewNote, fileNameFor } from "../src/panels/NewNote.js";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 import { BundlePicker } from "../src/panels/BundlePicker.js";
+import { fileNameFor, NewNote } from "../src/panels/NewNote.js";
 import { fakeAdapter } from "./helpers.js";
 
 /**
@@ -86,15 +79,8 @@ const fill = (label: string, value: string): void => {
 describe("a new note in the editor", () => {
   it("offers only bundles the person may read, never the general inbox, and nothing preselected", async () => {
     box();
-    const select = (await screen.findByLabelText(
-      "Destination bundle",
-    )) as HTMLSelectElement;
-    await waitFor(() =>
-      expect([...select.options].map((o) => o.value)).toEqual([
-        "",
-        "bundles/a",
-      ]),
-    );
+    const select = (await screen.findByLabelText("Destination bundle")) as HTMLSelectElement;
+    await waitFor(() => expect([...select.options].map((o) => o.value)).toEqual(["", "bundles/a"]));
     expect(select.value).toBe("");
   });
 
@@ -104,22 +90,16 @@ describe("a new note in the editor", () => {
     fill("Heading of the first section", "Reise");
     fill("Text", "Mit dem Zug.");
     fireEvent.click(screen.getByRole("button", { name: "Create" }));
-    expect(
-      await screen.findByText("First choose which bundle the note is for."),
-    ).toBeTruthy();
+    expect(await screen.findByText("First choose which bundle the note is for.")).toBeTruthy();
     expect(calls.some((c) => c.name === "create_section")).toBe(false);
   });
 
   it("creates the note for the chosen bundle and opens it", async () => {
     const { calls, created, toasts } = box();
     const select = await screen.findByLabelText("Destination bundle");
-    await waitFor(() =>
-      expect((select as HTMLSelectElement).options.length).toBe(2),
-    );
+    await waitFor(() => expect((select as HTMLSelectElement).options.length).toBe(2));
     fireEvent.change(select, { target: { value: "bundles/a" } });
-    expect(
-      screen.getByText(/Readable by projekt-a\. Waits in this bundle's inbox/),
-    ).toBeTruthy();
+    expect(screen.getByText(/Readable by projekt-a\. Waits in this bundle's inbox/)).toBeTruthy();
     fill("Title of the note", "Reise zum Kunden");
     fill("Heading of the first section", "Anreise");
     fill("Text", "Mit dem Zug.");
@@ -140,24 +120,18 @@ describe("a new note in the editor", () => {
   it("says the server's refusal in the window", async () => {
     box({ refuse: true });
     const select = await screen.findByLabelText("Destination bundle");
-    await waitFor(() =>
-      expect((select as HTMLSelectElement).options.length).toBe(2),
-    );
+    await waitFor(() => expect((select as HTMLSelectElement).options.length).toBe(2));
     fireEvent.change(select, { target: { value: "bundles/a" } });
     fill("Heading of the first section", "Anreise");
     fill("Text", "Mit dem Zug.");
     fireEvent.click(screen.getByRole("button", { name: "Create" }));
-    expect((await screen.findByRole("alert")).textContent).toMatch(
-      /is not a bundle and lies in none/,
-    );
+    expect((await screen.findByRole("alert")).textContent).toMatch(/is not a bundle and lies in none/);
   });
 
   it("makes a file name from the title", () => {
     // Umlauts as ae, oe, ue (ADR 0063), not dropped
     // (`grosse-gewicht-ubersicht.md`).
-    expect(fileNameFor("Grösse & Gewicht: Übersicht")).toBe(
-      "groesse-gewicht-uebersicht.md",
-    );
+    expect(fileNameFor("Grösse & Gewicht: Übersicht")).toBe("groesse-gewicht-uebersicht.md");
     expect(fileNameFor("Café crème")).toBe("cafe-creme.md");
     expect(fileNameFor("Straße")).toBe("strasse.md");
     expect(fileNameFor("!!!")).toBe("notiz.md");
@@ -169,25 +143,9 @@ describe("the import still offers the general inbox", () => {
     const made = fakeAdapter(() => ({
       structuredContent: { bundles: BUNDLES },
     }));
-    render(
-      <BundlePicker
-        adapter={made.adapter}
-        value="inbox"
-        onChange={() => undefined}
-        allowGeneral
-      />,
-    );
-    const select = (await screen.findByLabelText(
-      "Destination bundle",
-    )) as HTMLSelectElement;
-    await waitFor(() =>
-      expect([...select.options].map((o) => o.value)).toEqual([
-        "inbox",
-        "bundles/a",
-      ]),
-    );
-    expect(
-      await screen.findByText(/Only a few read it: verwaltung/),
-    ).toBeTruthy();
+    render(<BundlePicker adapter={made.adapter} value="inbox" onChange={() => undefined} allowGeneral />);
+    const select = (await screen.findByLabelText("Destination bundle")) as HTMLSelectElement;
+    await waitFor(() => expect([...select.options].map((o) => o.value)).toEqual(["inbox", "bundles/a"]));
+    expect(await screen.findByText(/Only a few read it: verwaltung/)).toBeTruthy();
   });
 });

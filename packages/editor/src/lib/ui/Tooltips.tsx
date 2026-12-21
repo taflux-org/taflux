@@ -1,4 +1,4 @@
-import { useEffect, useState, type JSX } from "react";
+import { type JSX, useEffect, useState } from "react";
 
 /**
  * Short tooltips for elements marked `data-tip`, shown after a fixed
@@ -31,9 +31,7 @@ function adopt(el: Element): void {
   // Always the latest: React may have set a new title since.
   el.setAttribute("data-tip", title);
   const named =
-    el.hasAttribute("aria-label") ||
-    el.hasAttribute("aria-labelledby") ||
-    (el.textContent ?? "").trim() !== "";
+    el.hasAttribute("aria-label") || el.hasAttribute("aria-labelledby") || (el.textContent ?? "").trim() !== "";
   if (!named) el.setAttribute("aria-label", title);
 }
 
@@ -49,9 +47,8 @@ export function TooltipLayer(): JSX.Element | null {
       setTip(null);
     };
     const over = (e: PointerEvent): void => {
-      const el =
-        (e.target as Element | null)?.closest?.("[data-tip], [title]") ?? null;
-      if (el && el.hasAttribute("title") && !(el instanceof SVGElement)) {
+      const el = (e.target as Element | null)?.closest?.("[data-tip], [title]") ?? null;
+      if (el?.hasAttribute("title") && !(el instanceof SVGElement)) {
         adopt(el);
       }
       if (el === current) return;
@@ -66,10 +63,7 @@ export function TooltipLayer(): JSX.Element | null {
         if (!text) return;
         setTip({
           text,
-          x: Math.min(
-            Math.max(r.left + r.width / 2, 120),
-            window.innerWidth - 120,
-          ),
+          x: Math.min(Math.max(r.left + r.width / 2, 120), window.innerWidth - 120),
           y: r.bottom + 6,
         });
       }, TIP_DELAY_MS);
@@ -89,12 +83,7 @@ export function TooltipLayer(): JSX.Element | null {
 
   if (!tip) return null;
   return (
-    <div
-      className="tip"
-      role="tooltip"
-      aria-hidden="true"
-      style={{ left: tip.x, top: tip.y }}
-    >
+    <div className="tip" role="tooltip" aria-hidden="true" style={{ left: tip.x, top: tip.y }}>
       {tip.text}
     </div>
   );

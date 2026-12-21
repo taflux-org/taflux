@@ -28,10 +28,7 @@ export interface ActingRights {
   mayConfirm(file: string): boolean;
 }
 
-export async function actingRights(
-  fs: FileSystemPort,
-  actor: Actor,
-): Promise<ActingRights> {
+export async function actingRights(fs: FileSystemPort, actor: Actor): Promise<ActingRights> {
   const person = currentAttribution()?.person;
   const view = await readerView(fs, person ?? actor);
   const holds = (file: string, role: "maintainer" | "confirmer"): boolean => {

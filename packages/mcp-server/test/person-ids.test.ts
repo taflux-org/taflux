@@ -1,7 +1,6 @@
-import { describe, it, expect } from "vitest";
-
-import { PersonIdsError, readPersonIds } from "../src/demo/person-ids.js";
+import { describe, expect, it } from "vitest";
 import { GROSS_PEOPLE } from "../src/demo/fixture-gross.js";
+import { PersonIdsError, readPersonIds } from "../src/demo/person-ids.js";
 
 /**
  * `taflux demo init --ids <file>` (docs/entwurf/demo-ausbau.md#tfx-ae346ec):

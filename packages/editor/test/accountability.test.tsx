@@ -1,11 +1,5 @@
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
 
 import { SettingsModal } from "../src/panels/SettingsModal.js";
 import { fakeAdapter } from "./helpers.js";
@@ -53,16 +47,10 @@ describe("the accountability settings", () => {
 
   it("shows the defaults; retention is off while nothing is recorded; nothing to save before a change", async () => {
     open();
-    const git = (await screen.findByLabelText(
-      "Who stands as author in git",
-    )) as HTMLSelectElement;
+    const git = (await screen.findByLabelText("Who stands as author in git")) as HTMLSelectElement;
     expect(git.value).toBe("pseudonym");
-    expect(
-      (screen.getByLabelText("Person in the log") as HTMLSelectElement).value,
-    ).toBe("never");
-    expect(
-      (screen.getByLabelText("Kept for how many months") as HTMLInputElement).disabled,
-    ).toBe(true);
+    expect((screen.getByLabelText("Person in the log") as HTMLSelectElement).value).toBe("never");
+    expect((screen.getByLabelText("Kept for how many months") as HTMLInputElement).disabled).toBe(true);
     // Saved through the bar of the dialog, which appears with a change.
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
@@ -70,17 +58,13 @@ describe("the accountability settings", () => {
 
   it("changes are sent together and confirmed", async () => {
     const { calls, toasts } = open();
-    const audit = (await screen.findByLabelText(
-      "Person in the log",
-    )) as HTMLSelectElement;
+    const audit = (await screen.findByLabelText("Person in the log")) as HTMLSelectElement;
     fireEvent.change(audit, { target: { value: "changes" } });
     const keep = screen.getByLabelText("Kept for how many months") as HTMLInputElement;
     expect(keep.disabled).toBe(false);
     fireEvent.change(keep, { target: { value: "6" } });
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
-    await waitFor(() =>
-      expect(toasts).toEqual(["Saved. Applies from now on."]),
-    );
+    await waitFor(() => expect(toasts).toEqual(["Saved. Applies from now on."]));
     expect(calls.filter((c) => c.name === "set_accountability")).toEqual([
       {
         name: "set_accountability",

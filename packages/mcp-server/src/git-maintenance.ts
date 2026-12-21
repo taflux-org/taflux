@@ -25,27 +25,21 @@ const run = promisify(execFile);
  */
 
 /** `TAFLUX_GIT_MAINTENANCE_AT`, «HH:MM»; undefined when unset. */
-export function gitMaintenanceAt(
-  env: NodeJS.ProcessEnv = process.env,
-): string | undefined {
-  const at = env["TAFLUX_GIT_MAINTENANCE_AT"]?.trim();
+export function gitMaintenanceAt(env: NodeJS.ProcessEnv = process.env): string | undefined {
+  const at = env.TAFLUX_GIT_MAINTENANCE_AT?.trim();
   if (!at) return undefined;
   // A wrong value stops the start: a housekeeping that silently never runs
   // would leave the objects unpacked for good, since the one after commits
   // is switched off as well.
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(at)) {
-    throw new Error(
-      `TAFLUX_GIT_MAINTENANCE_AT must be a time «HH:MM» (00:00 to 23:59), not "${at}"`,
-    );
+    throw new Error(`TAFLUX_GIT_MAINTENANCE_AT must be a time «HH:MM» (00:00 to 23:59), not "${at}"`);
   }
   return at;
 }
 
 /** Whether the housekeeping after a commit is left out (it runs at night). */
-export function nightlyGitMaintenance(
-  env: NodeJS.ProcessEnv = process.env,
-): boolean {
-  return Boolean(env["TAFLUX_GIT_MAINTENANCE_AT"]?.trim());
+export function nightlyGitMaintenance(env: NodeJS.ProcessEnv = process.env): boolean {
+  return Boolean(env.TAFLUX_GIT_MAINTENANCE_AT?.trim());
 }
 
 /**
@@ -55,10 +49,7 @@ export function nightlyGitMaintenance(
  *  2. loose objects into a pack, and small packs into larger ones, a
  *     piece at a time (`incremental-repack`).
  */
-export async function runGitMaintenance(
-  root: string,
-  lock: Pick<WriteLock, "run">,
-): Promise<void> {
+export async function runGitMaintenance(root: string, lock: Pick<WriteLock, "run">): Promise<void> {
   const git = (args: string[]) =>
     run("git", ["-C", root, "-c", "core.hooksPath=/dev/null", ...args], {
       env: { ...process.env, GIT_TERMINAL_PROMPT: "0" },
@@ -94,12 +85,15 @@ export function startGitMaintenance(
   let stopped = false;
   const plan = (): void => {
     if (stopped) return;
-    timer = setTimeout(() => {
-      void runGitMaintenance(root, lock)
-        .then(() => log("git maintenance done"))
-        .catch((err) => log(`git maintenance failed: ${String(err)}`))
-        .finally(plan);
-    }, msUntil(at, clock()));
+    timer = setTimeout(
+      () => {
+        void runGitMaintenance(root, lock)
+          .then(() => log("git maintenance done"))
+          .catch((err) => log(`git maintenance failed: ${String(err)}`))
+          .finally(plan);
+      },
+      msUntil(at, clock()),
+    );
     timer.unref();
   };
   plan();

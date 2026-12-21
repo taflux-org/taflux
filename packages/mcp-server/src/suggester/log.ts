@@ -1,4 +1,4 @@
-import { appendFile, mkdir, readFile, readdir, rename, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { FileAuditLog } from "../audit.js";
@@ -83,8 +83,7 @@ export interface SuggestionLogPort {
   read(since: string): Promise<SuggestionLine[]>;
 }
 
-export const suggestionKey = (from: string, to: string, rel: string): string =>
-  `${from}|${to}|${rel}`;
+export const suggestionKey = (from: string, to: string, rel: string): string => `${from}|${to}|${rel}`;
 
 export class FileSuggestionLog implements SuggestionLogPort {
   constructor(private readonly root: string) {}
@@ -126,10 +125,7 @@ export class FileSuggestionLog implements SuggestionLogPort {
  * type, made at or after `since`, with no `settled` or `withdrawn` line
  * after it.
  */
-export function openSuggestions(
-  lines: readonly SuggestionLine[],
-  since: string,
-): Map<string, SuggestedLine> {
+export function openSuggestions(lines: readonly SuggestionLine[], since: string): Map<string, SuggestedLine> {
   const open = new Map<string, SuggestedLine>();
   for (const l of lines) {
     if (l.kind === "suggested") {
@@ -149,12 +145,7 @@ export function openSuggestions(
  * Whether the newest line for this pair and type withdrew it (ADR 0087):
  * the editor then says «no longer open» rather than «decided already».
  */
-export function wasWithdrawn(
-  lines: readonly SuggestionLine[],
-  from: string,
-  to: string,
-  rel: string,
-): boolean {
+export function wasWithdrawn(lines: readonly SuggestionLine[], from: string, to: string, rel: string): boolean {
   let last: SuggestionLine | undefined;
   for (const l of lines) {
     const k =

@@ -1,27 +1,25 @@
 import {
-  serializeDocument,
-  parseDocument,
-  noteStateOf,
-  getSectionState,
-  sectionFingerprint,
-  parseVocabulary,
-  composeHeader,
-  withHeader,
-  runCommitGate,
-  nowIso,
-  BundleMap,
   type Actor,
+  type BundleMap,
+  composeHeader,
   type FileSystemPort,
-  type GitPort,
   type GitAuthor,
+  type GitPort,
+  getSectionState,
   type NoteState,
-  type Vocabulary,
+  noteStateOf,
+  nowIso,
   type ParsedDocument,
+  parseDocument,
+  parseVocabulary,
+  runCommitGate,
+  sectionFingerprint,
+  serializeDocument,
+  type Vocabulary,
+  withHeader,
 } from "@taflux/knowledge-store";
 import { generatedHumanActor, lastChangeActor, verifierActor } from "../attribution.js";
-import {
-  regenerateDerived,
-} from "../bundle-registry.js";
+import { regenerateDerived } from "../bundle-registry.js";
 import { mark } from "../timing.js";
 
 /**
@@ -58,19 +56,13 @@ export interface ExtraWrite {
  * the file, and the rollback would restore that foreign, possibly empty,
  * text (a note left with 0 bytes on disk).
  */
-export async function snapshotPaths(
-  fs: FileSystemPort,
-  paths: readonly string[],
-): Promise<Map<string, string | null>> {
+export async function snapshotPaths(fs: FileSystemPort, paths: readonly string[]): Promise<Map<string, string | null>> {
   const snap = new Map<string, string | null>();
   for (const p of [...new Set(paths)]) snap.set(p, await fs.readFile(p));
   return snap;
 }
 
-async function restorePaths(
-  fs: FileSystemPort,
-  snap: Map<string, string | null>,
-): Promise<void> {
+async function restorePaths(fs: FileSystemPort, snap: Map<string, string | null>): Promise<void> {
   for (const [p, previous] of snap) {
     if (previous === null) {
       if (fs.deleteFile) await fs.deleteFile(p);
@@ -181,10 +173,7 @@ export async function stampLastChange(
     for (const sec of oldDoc.sections) {
       if (!sec.id) continue;
       const st = getSectionState(oldNote, sec.id);
-      before.set(
-        sec.id,
-        sectionFingerprint(sec.title, sec.body, st?.classification ?? ""),
-      );
+      before.set(sec.id, sectionFingerprint(sec.title, sec.body, st?.classification ?? ""));
     }
   }
   // Titles and bodies as they will be written: an edited AST is reparsed.
@@ -210,7 +199,7 @@ export async function stampLastChange(
 
 /** `generated.by` for a write (OKF §7 actor convention). */
 export async function generatedActorFor(
-  fs: FileSystemPort,
+  _fs: FileSystemPort,
   meta: Pick<WriteMeta, "actor" | "generatedBy">,
 ): Promise<string> {
   if (meta.generatedBy) return meta.generatedBy;
@@ -246,17 +235,8 @@ export async function finalizeWrite(
   meta: WriteMeta,
 ): Promise<{ commit: string; markdown: string; doc: ParsedDocument }> {
   const generated = { by: await generatedActorFor(fs, meta), at: nowIso() };
-  const stamped = await stampLastChange(
-    fs,
-    file,
-    doc,
-    note,
-    meta.savedSection,
-  );
-  const finalDoc = withHeader(
-    doc,
-    composeHeader(doc, stamped, vocab, generated),
-  );
+  const stamped = await stampLastChange(fs, file, doc, note, meta.savedSection);
+  const finalDoc = withHeader(doc, composeHeader(doc, stamped, vocab, generated));
   const markdown = serializeDocument(finalDoc);
   const person = lastChangeActor();
   mark("compose");
@@ -270,8 +250,10 @@ export async function finalizeWrite(
       ...(meta.confirming ? { confirming: true } : {}),
       ...(meta.internalRun ? { internalRun: true } : {}),
       ...(meta.approving ? { approving: true } : {}),
+      // biome-ignore lint/style/noNonNullAssertion: verifierActor() reads the environment; the same call just before returned a value.
       ...(meta.approving && verifierActor() ? { approver: verifierActor()! } : {}),
       ...(meta.settling ? { settling: true } : {}),
+      // biome-ignore lint/style/noNonNullAssertion: verifierActor() reads the environment; the same call just before returned a value.
       ...(meta.settling && verifierActor() ? { settler: verifierActor()! } : {}),
       ...(meta.carried ? { carried: meta.carried } : {}),
       ...(person ? { person } : {}),
@@ -281,26 +263,13 @@ export async function finalizeWrite(
   mark("gate");
   // Far notes, vocabulary changes and generated indexes go into the same
   // commit, so no reader ever sees a half-applied write.
-  const pending = new Map<string, string>([
-    [file, markdown],
-    ...extras.map((e) => [e.path, e.text] as const),
-  ]);
+  const pending = new Map<string, string>([[file, markdown], ...extras.map((e) => [e.path, e.text] as const)]);
   const regenerated = bundles
-    ? await regenerateDerivedFiles(
-        fs,
-        bundles,
-        [file, ...extras.map((e) => e.path)],
-        pending,
-        git,
-      )
+    ? await regenerateDerivedFiles(fs, bundles, [file, ...extras.map((e) => e.path)], pending, git)
     : [];
   mark("derived-files");
 
-  const paths = [
-    file,
-    ...extras.map((e) => e.path),
-    ...regenerated.map((g) => g.path),
-  ];
+  const paths = [file, ...extras.map((e) => e.path), ...regenerated.map((g) => g.path)];
   const snap = await snapshotPaths(fs, paths);
   await fs.writeFile(file, markdown);
   for (const extra of extras) await fs.writeFile(extra.path, extra.text);
@@ -328,10 +297,7 @@ export async function composeExtraNote(
 ): Promise<ExtraWrite> {
   const generated = { by: await generatedActorFor(fs, meta), at: nowIso() };
   const stamped = await stampLastChange(fs, file, doc, note);
-  const finalDoc = withHeader(
-    doc,
-    composeHeader(doc, stamped, vocab, generated),
-  );
+  const finalDoc = withHeader(doc, composeHeader(doc, stamped, vocab, generated));
   const person = lastChangeActor();
   runCommitGate(file, finalDoc, vocab, {
     ...(bundles ? { bundles } : {}),
@@ -340,8 +306,10 @@ export async function composeExtraNote(
       actor: meta.actor,
       ...(meta.internalRun ? { internalRun: true } : {}),
       ...(meta.approving ? { approving: true } : {}),
+      // biome-ignore lint/style/noNonNullAssertion: verifierActor() reads the environment; the same call just before returned a value.
       ...(meta.approving && verifierActor() ? { approver: verifierActor()! } : {}),
       ...(meta.settling ? { settling: true } : {}),
+      // biome-ignore lint/style/noNonNullAssertion: verifierActor() reads the environment; the same call just before returned a value.
       ...(meta.settling && verifierActor() ? { settler: verifierActor()! } : {}),
       ...(person ? { person } : {}),
     },

@@ -1,8 +1,8 @@
-import { useEffect, useState, type JSX } from "react";
+import { type JSX, useEffect, useState } from "react";
 import type { Adapter } from "../lib/adapter.js";
+import { useAreaDisplay } from "../lib/area-display.js";
 import { useI18n } from "../lib/i18n.js";
 import { MyAreaCreate } from "./MyArea.js";
-import { useAreaDisplay } from "../lib/area-display.js";
 
 /**
  * Picks the bundle a new note is meant for.
@@ -58,17 +58,16 @@ export function BundlePicker(props: BundlePickerProps): JSX.Element {
   const [creating, setCreating] = useState(false);
   const { onLoaded } = props;
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `loaded` is the trigger: it counts up after an area was created, and the bundles are read again.
   useEffect(() => {
     let cancelled = false;
     void (async () => {
       try {
         const res = await props.adapter.callTool("list_bundles", {});
         if (res.isError || cancelled) return;
-        const listed =
-          (res.structuredContent?.["bundles"] as BundleOption[] | undefined) ??
-          [];
+        const listed = (res.structuredContent?.bundles as BundleOption[] | undefined) ?? [];
         setBundles(listed);
-        setSignedIn(res.structuredContent?.["signed_in"] === true);
+        setSignedIn(res.structuredContent?.signed_in === true);
         onLoaded?.(offeredOf(listed));
       } catch {
         // Without a bundle list nothing can be chosen; the import still
@@ -86,38 +85,36 @@ export function BundlePicker(props: BundlePickerProps): JSX.Element {
 
   return (
     <>
-    <label className="bundle-picker">
-      <span className="eyebrow">{props.label ?? t("bp.meantFor")}</span>
-      <select
-        className="search-box"
-        value={props.value}
-        onChange={(e) => props.onChange(e.target.value)}
-        aria-label={props.label ?? t("bp.dest")}
-      >
-        {!props.allowGeneral && (
-          <option value="" disabled>
-            {t("bp.choose")}
-          </option>
-        )}
-        {props.allowGeneral && (
-          <option value={GENERAL_INBOX}>{t("bp.inboxOption")}</option>
-        )}
-        {offered.map((b) => (
-          <option key={b.bundle_id} value={b.path}>
-            {b.my_area ? t("ctx.mine") : b.path || t("bp.root")}
-          </option>
-        ))}
-      </select>
-      <span className="meta">
-        {chosen
-          ? t("bp.readBy", { readers: show.readers(chosen.readers) })
-          : props.value === GENERAL_INBOX
-            ? t("bp.waits", {
-                readers: general?.readers.join(", ") || "?",
-              })
-            : t("bp.chooseWhy")}
-      </span>
-    </label>
+      <label className="bundle-picker">
+        <span className="eyebrow">{props.label ?? t("bp.meantFor")}</span>
+        <select
+          className="search-box"
+          value={props.value}
+          onChange={(e) => props.onChange(e.target.value)}
+          aria-label={props.label ?? t("bp.dest")}
+        >
+          {!props.allowGeneral && (
+            <option value="" disabled>
+              {t("bp.choose")}
+            </option>
+          )}
+          {props.allowGeneral && <option value={GENERAL_INBOX}>{t("bp.inboxOption")}</option>}
+          {offered.map((b) => (
+            <option key={b.bundle_id} value={b.path}>
+              {b.my_area ? t("ctx.mine") : b.path || t("bp.root")}
+            </option>
+          ))}
+        </select>
+        <span className="meta">
+          {chosen
+            ? t("bp.readBy", { readers: show.readers(chosen.readers) })
+            : props.value === GENERAL_INBOX
+              ? t("bp.waits", {
+                  readers: general?.readers.join(", ") || "?",
+                })
+              : t("bp.chooseWhy")}
+        </span>
+      </label>
       {props.offerMyArea &&
         signedIn &&
         !bundles.some((b) => b.my_area) &&
@@ -132,11 +129,7 @@ export function BundlePicker(props: BundlePickerProps): JSX.Element {
             }}
           />
         ) : (
-          <button
-            type="button"
-            className="btn-tiny my-area-offer"
-            onClick={() => setCreating(true)}
-          >
+          <button type="button" className="btn-tiny my-area-offer" onClick={() => setCreating(true)}>
             {t("area.offer")}
           </button>
         ))}
@@ -149,7 +142,5 @@ export function BundlePicker(props: BundlePickerProps): JSX.Element {
  * maintainer, ADR 0014), and not the general inbox.
  */
 export function offeredOf(bundles: readonly BundleOption[]): BundleOption[] {
-  return bundles.filter(
-    (b) => b.readable !== false && b.may_change !== false && !b.general_inbox,
-  );
+  return bundles.filter((b) => b.readable !== false && b.may_change !== false && !b.general_inbox);
 }

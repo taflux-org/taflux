@@ -1,10 +1,10 @@
-import { describe, it, expect, beforeEach, afterEach, inject } from "vitest";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { cpSync, mkdtempSync, readFileSync, rmSync, existsSync } from "node:fs";
+import { execSync } from "node:child_process";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { execSync } from "node:child_process";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { afterEach, beforeEach, describe, expect, inject, it } from "vitest";
 
 import { buildServer } from "../src/server.js";
 import { KGI_ALL } from "./helpers.js";
@@ -37,16 +37,12 @@ let SPESEN_SECTION = "";
 
 let root: string;
 const read = (file: string) => readFileSync(join(root, file), "utf8");
-const head = () =>
-  execSync("git rev-parse HEAD", { cwd: root, encoding: "utf8" }).trim();
+const head = () => execSync("git rev-parse HEAD", { cwd: root, encoding: "utf8" }).trim();
 
 beforeEach(async () => {
   root = mkdtempSync(join(tmpdir(), "taflux-move-"));
   cpSync(EXAMPLE, root, { recursive: true });
-  execSync(
-    "git init -q && git add -A && git -c user.name=t -c user.email=t@t commit -qm init",
-    { cwd: root },
-  );
+  execSync("git init -q && git add -A && git -c user.name=t -c user.email=t@t commit -qm init", { cwd: root });
   // The note that moves: in `normen`, with a bundle-relative link to the
   // fire norm, and pointed at from project A.
   const h = await human();
@@ -60,12 +56,12 @@ beforeEach(async () => {
     classification: "internal",
   });
   expect(made.isError).toBeFalsy();
-  SPESEN_SECTION = made.structuredContent!["section_id"] as string;
+  SPESEN_SECTION = made.structuredContent!.section_id as string;
   const filed = await h.call("file_note", {
-    from: made.structuredContent!["file"],
+    from: made.structuredContent!.file,
     to: "normen",
   });
-  expect(filed.structuredContent!["to"]).toBe(SPESEN);
+  expect(filed.structuredContent!.to).toBe(SPESEN);
   const edge = await h.call("set_relation", {
     file: KUNDE,
     section_id: "sec-62ede7",
@@ -109,14 +105,10 @@ async function human() {
   };
 }
 
-const trustOf = async (
-  h: Awaited<ReturnType<typeof human>>,
-  file: string,
-  id: string,
-): Promise<string> => {
+const trustOf = async (h: Awaited<ReturnType<typeof human>>, file: string, id: string): Promise<string> => {
   const note = await h.call("read_note", { file });
   const sec = (
-    note.structuredContent!["sections"] as {
+    note.structuredContent!.sections as {
       id: string;
       derived: { trust: string };
     }[]
@@ -128,17 +120,15 @@ describe("a move takes the references along", () => {
   it("rewrites the edge in another bundle and the note's own bundle-relative link, in one commit", async () => {
     const h = await human();
     expect(read(KUNDE)).toContain(`to: ${NORMEN_ID}:${SPESEN_SECTION}`);
-    const commits = Number(
-      execSync("git rev-list --count HEAD", { cwd: root, encoding: "utf8" }),
-    );
+    const commits = Number(execSync("git rev-list --count HEAD", { cwd: root, encoding: "utf8" }));
 
     const res = await h.call("file_note", {
       from: SPESEN,
       to: "brandschutz",
     });
     expect(res.isError).toBeFalsy();
-    expect(res.structuredContent!["to"]).toBe("brandschutz/querverweis.md");
-    expect(res.structuredContent!["retargeted"]).toBe(1);
+    expect(res.structuredContent!.to).toBe("brandschutz/querverweis.md");
+    expect(res.structuredContent!.retargeted).toBe(1);
 
     // The far edge now names the new bundle; nothing else of it changed.
     expect(read(KUNDE)).toContain(`to: ${BRANDSCHUTZ_ID}:${SPESEN_SECTION}`);
@@ -149,11 +139,7 @@ describe("a move takes the references along", () => {
     expect(moved).toContain(`[Rauchabzug](${NORMEN_ID}:${REISEN_SECTION})`);
     expect(existsSync(join(root, SPESEN))).toBe(false);
     // One commit for all of it.
-    expect(
-      Number(
-        execSync("git rev-list --count HEAD", { cwd: root, encoding: "utf8" }),
-      ),
-    ).toBe(commits + 1);
+    expect(Number(execSync("git rev-list --count HEAD", { cwd: root, encoding: "utf8" }))).toBe(commits + 1);
     const changed = execSync("git show --name-only --format= HEAD", {
       cwd: root,
       encoding: "utf8",
@@ -173,8 +159,7 @@ describe("a move takes the references along", () => {
     expect(res.isError).toBeFalsy();
     expect(await trustOf(h, KUNDE, "sec-62ede7")).toBe(trustBefore);
     // The section holding the rewritten edge was not reopened.
-    const reopened =
-      (res.structuredContent!["reopened"] as string[] | undefined) ?? [];
+    const reopened = (res.structuredContent!.reopened as string[] | undefined) ?? [];
     expect(reopened).toEqual([]);
     await h.close();
   }, 30_000);

@@ -37,10 +37,6 @@ export function areaDisplay(
       return path;
     },
     readers: (list) =>
-      list
-        .map((r) =>
-          area && r === area.entry ? onlyYou : r.startsWith("person:") ? onePerson : r,
-        )
-        .join(", "),
+      list.map((r) => (area && r === area.entry ? onlyYou : r.startsWith("person:") ? onePerson : r)).join(", "),
   };
 }

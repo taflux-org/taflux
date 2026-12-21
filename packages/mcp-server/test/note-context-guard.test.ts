@@ -1,14 +1,13 @@
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { readableBundlesFor } from "@taflux/knowledge-store";
 import { PostgresCatalog } from "@taflux/retrieval";
-
-import { connectAs, copyKgiRepo } from "./helpers.js";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { loadBundleMap } from "../src/bundle-registry.js";
 import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
 import { BundleFileSystem } from "../src/fs-adapter.js";
-import { loadBundleMap } from "../src/bundle-registry.js";
+import { connectAs, copyKgiRepo } from "./helpers.js";
 
 /**
  * `note_context` by section id checks the found file against the reader

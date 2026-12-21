@@ -1,11 +1,5 @@
-import { describe, it, expect, afterEach } from "vitest";
-import {
-  render,
-  screen,
-  cleanup,
-  within,
-  fireEvent,
-} from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 import { Prose } from "../src/panels/Prose.js";
 
 afterEach(() => cleanup());
@@ -39,9 +33,7 @@ describe("GFM in the resting view", () => {
     expect(boxes).toHaveLength(2);
     expect(boxes.map((b) => b.checked)).toEqual([false, true]);
     // Ticking is an edit and happens in the editor, not here.
-    expect(boxes.every((b) => b.getAttribute("aria-readonly") === "true")).toBe(
-      true,
-    );
+    expect(boxes.every((b) => b.getAttribute("aria-readonly") === "true")).toBe(true);
     fireEvent.click(boxes[0]!);
     expect(boxes[0]!.checked).toBe(false);
     // No literal brackets left over.
@@ -57,11 +49,7 @@ describe("GFM in the resting view", () => {
     render(<Prose text={TABLE} />);
     const table = screen.getByRole("table");
     const headers = within(table).getAllByRole("columnheader");
-    expect(headers.map((h) => h.textContent)).toEqual([
-      "Stelle",
-      "Was zusammengelegt wird",
-      "Vorsichtig heisst hier",
-    ]);
+    expect(headers.map((h) => h.textContent)).toEqual(["Stelle", "Was zusammengelegt wird", "Vorsichtig heisst hier"]);
     const rows = within(table).getAllByRole("row");
     expect(rows).toHaveLength(3);
     expect(within(table).getByText("rollUpForExport").tagName).toBe("CODE");
@@ -72,13 +60,7 @@ describe("GFM in the resting view", () => {
   });
 
   it("keeps the old basics: paragraphs, lists, code, emphasis", () => {
-    render(
-      <Prose
-        text={
-          "Absatz *kursiv* und _auch_.\n\n1. eins\n2. zwei\n\n```\nx = 1\n```"
-        }
-      />,
-    );
+    render(<Prose text={"Absatz *kursiv* und _auch_.\n\n1. eins\n2. zwei\n\n```\nx = 1\n```"} />);
     expect(screen.getByText("kursiv").tagName).toBe("EM");
     expect(screen.getByText("auch").tagName).toBe("EM");
     expect(document.querySelectorAll("ol > li")).toHaveLength(2);

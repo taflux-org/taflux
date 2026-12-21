@@ -1,10 +1,7 @@
-import { describe, it, expect, afterEach } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 
-import {
-  MarkdownField,
-  type MarkdownActions,
-} from "../src/panels/MarkdownField.js";
+import { type MarkdownActions, MarkdownField } from "../src/panels/MarkdownField.js";
 import { fakeAdapter, type RecordedCall } from "./helpers.js";
 
 afterEach(() => cleanup());
@@ -22,8 +19,7 @@ afterEach(() => cleanup());
  * is covered by the base rule's two halves below, and in the browser test.
  */
 
-const writes = (calls: RecordedCall[]) =>
-  calls.filter((c) => c.name === "write_section");
+const writes = (calls: RecordedCall[]) => calls.filter((c) => c.name === "write_section");
 
 function field(opts: {
   body: () => string;
@@ -32,9 +28,7 @@ function field(opts: {
     structuredContent?: Record<string, unknown>;
   };
 }) {
-  const fake = fakeAdapter((name, args) =>
-    name === "write_section" ? opts.handler(args) : { structuredContent: {} },
-  );
+  const fake = fakeAdapter((name, args) => (name === "write_section" ? opts.handler(args) : { structuredContent: {} }));
   const errors: string[] = [];
   let stale = 0;
   let actions!: MarkdownActions;
@@ -100,7 +94,7 @@ describe("the base a save sends", () => {
     const f = field({
       body: () => next,
       handler: (args) => ({
-        structuredContent: { commit: "c", body: String(args["body"]) },
+        structuredContent: { commit: "c", body: String(args.body) },
       }),
     });
     await act(async () => {
@@ -110,14 +104,14 @@ describe("the base a save sends", () => {
     await act(async () => {
       await f.actions().save();
     });
-    expect(writes(f.calls)[1]!.args["base_body"]).toBe("Neu.");
+    expect(writes(f.calls)[1]!.args.base_body).toBe("Neu.");
     // The other half: once the host reloads, the stored text is the base.
     f.reload("Neuer.");
     next = "Am neusten.";
     await act(async () => {
       await f.actions().save();
     });
-    expect(writes(f.calls)[2]!.args["base_body"]).toBe("Neuer.");
+    expect(writes(f.calls)[2]!.args.base_body).toBe("Neuer.");
   });
 });
 
@@ -132,9 +126,7 @@ describe("when someone else saved in between", () => {
     expect(f.errors).toEqual([]);
     expect(f.stale()).toBe(1);
     f.reload("Fremd.");
-    expect(
-      screen.getByText("Someone else changed this section in the meantime"),
-    ).toBeTruthy();
+    expect(screen.getByText("Someone else changed this section in the meantime")).toBeTruthy();
     expect(screen.getByTestId("changed-stored").textContent).toBe("Fremd.");
     expect(screen.getByTestId("changed-mine").textContent).toBe("Meins.");
   });
@@ -143,10 +135,7 @@ describe("when someone else saved in between", () => {
     let refuse = true;
     const f = field({
       body: () => "Meins.",
-      handler: () =>
-        refuse
-          ? changedError
-          : { structuredContent: { commit: "c", body: "Meins." } },
+      handler: () => (refuse ? changedError : { structuredContent: { commit: "c", body: "Meins." } }),
     });
     await act(async () => {
       await f.actions().save();
@@ -160,9 +149,7 @@ describe("when someone else saved in between", () => {
       body: "Meins.",
       base_body: "Fremd.",
     });
-    expect(
-      screen.queryByText("Someone else changed this section in the meantime"),
-    ).toBeNull();
+    expect(screen.queryByText("Someone else changed this section in the meantime")).toBeNull();
   });
 
   it("an error other than section_changed is still a plain error", async () => {
@@ -178,17 +165,13 @@ describe("when someone else saved in between", () => {
     });
     expect(f.errors).toHaveLength(1);
     expect(f.stale()).toBe(0);
-    expect(
-      screen.queryByText("Someone else changed this section in the meantime"),
-    ).toBeNull();
+    expect(screen.queryByText("Someone else changed this section in the meantime")).toBeNull();
   });
 });
 
 describe("turning a heading in the text into a section (promote_heading)", () => {
   it("sends the base too, and a refusal shows both versions", async () => {
-    const fake = fakeAdapter((name) =>
-      name === "promote_heading" ? changedError : { structuredContent: {} },
-    );
+    const fake = fakeAdapter((name) => (name === "promote_heading" ? changedError : { structuredContent: {} }));
     let stale = 0;
     let actions!: MarkdownActions;
     render(
@@ -217,10 +200,8 @@ describe("turning a heading in the text into a section (promote_heading)", () =>
       fireEvent.click(screen.getByText("Create as new section"));
     });
     const promote = fake.calls.find((c) => c.name === "promote_heading")!;
-    expect(promote.args["base_body"]).toBe("Text.");
+    expect(promote.args.base_body).toBe("Text.");
     expect(stale).toBe(1);
-    expect(
-      screen.getByText("Someone else changed this section in the meantime"),
-    ).toBeTruthy();
+    expect(screen.getByText("Someone else changed this section in the meantime")).toBeTruthy();
   });
 });

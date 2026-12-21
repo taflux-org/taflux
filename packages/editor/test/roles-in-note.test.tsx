@@ -1,15 +1,8 @@
-import { describe, it, expect, afterEach } from "vitest";
-import {
-  render,
-  screen,
-  fireEvent,
-  waitFor,
-  cleanup,
-  within,
-} from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 import { App } from "../src/App.js";
-import { searchBox } from "./helpers.js";
 import type { Adapter } from "../src/lib/adapter.js";
+import { searchBox } from "./helpers.js";
 import { withFindSections } from "./support/reference-lists.js";
 
 afterEach(() => {
@@ -31,11 +24,7 @@ const FILE = "brandschutz/entrauchung.md";
 const DONE = "sec-a00001";
 const WAIT = "sec-a00002";
 
-function world(rights: {
-  may_change: boolean;
-  may_confirm: boolean;
-  signed_in?: boolean;
-}) {
+function world(rights: { may_change: boolean; may_confirm: boolean; signed_in?: boolean }) {
   const sections = [
     {
       id: DONE,
@@ -141,8 +130,7 @@ async function openNote(adapter: Adapter): Promise<void> {
   await screen.findByText("Entrauchung", { selector: "h1" });
 }
 
-const card = (id: string) =>
-  document.querySelector<HTMLElement>(`#sec-card-${id}`)!;
+const card = (id: string) => document.querySelector<HTMLElement>(`#sec-card-${id}`)!;
 const hint = () => document.querySelector(".nwait")?.textContent ?? "";
 
 describe("a reader without roles gets a reading page", () => {
@@ -175,20 +163,14 @@ describe("a reader without roles gets a reading page", () => {
     fireEvent.click(within(card(WAIT)).getByText("Mit Rauchversuch."));
     expect(document.querySelector(".float-edit")).toBeNull();
     // Nothing was written.
-    expect(
-      w.calls.filter((c) =>
-        ["write_section", "confirm_section", "create_section"].includes(c.name),
-      ),
-    ).toEqual([]);
+    expect(w.calls.filter((c) => ["write_section", "confirm_section", "create_section"].includes(c.name))).toEqual([]);
   });
 
   it("the start page offers no «New note» to someone who may change nowhere", async () => {
     const w = world({ may_change: false, may_confirm: false });
     render(<App adapter={withFindSections(w.adapter)} initialLocale="de-CH" />);
     await screen.findByTestId("inbox-line");
-    await waitFor(() =>
-      expect(screen.queryByTestId("new-note-line")).toBeNull(),
-    );
+    await waitFor(() => expect(screen.queryByTestId("new-note-line")).toBeNull());
   });
 });
 
@@ -196,22 +178,14 @@ describe("a confirmer who may not change", () => {
   it("confirms from the reading page; «Edit» is not offered", async () => {
     const w = world({ may_change: false, may_confirm: true });
     await openNote(w.adapter);
-    await waitFor(() =>
-      expect(hint()).toContain(
-        "Lesen, dann «Bestätigen». Ändern dürfen hier: sicherheit.",
-      ),
-    );
-    expect(
-      within(card(WAIT)).queryByRole("button", { name: "Bearbeiten" }),
-    ).toBeNull();
+    await waitFor(() => expect(hint()).toContain("Lesen, dann «Bestätigen». Ändern dürfen hier: sicherheit."));
+    expect(within(card(WAIT)).queryByRole("button", { name: "Bearbeiten" })).toBeNull();
     const confirm = within(card(WAIT)).getByRole("button", {
       name: "Bestätigen",
     });
     await waitFor(() => expect(confirm).toHaveProperty("disabled", false));
     fireEvent.click(confirm);
-    await waitFor(() =>
-      expect(w.calls.some((c) => c.name === "confirm_section")).toBe(true),
-    );
+    await waitFor(() => expect(w.calls.some((c) => c.name === "confirm_section")).toBe(true));
   });
 });
 
@@ -220,17 +194,13 @@ describe("a maintainer who may not confirm", () => {
     const w = world({ may_change: true, may_confirm: false });
     await openNote(w.adapter);
     await waitFor(() =>
-      expect(hint()).toContain(
-        "Zum Korrigieren «Bearbeiten». Bestätigen dürfen hier: sicherheit, geschaeftsleitung.",
-      ),
+      expect(hint()).toContain("Zum Korrigieren «Bearbeiten». Bestätigen dürfen hier: sicherheit, geschaeftsleitung."),
     );
     expect(screen.getByText("+ Neuer Abschnitt")).toBeTruthy();
     const confirm = within(card(WAIT)).getByRole("button", {
       name: "Bestätigen",
     });
-    await waitFor(() =>
-      expect(confirm.getAttribute("title")).toMatch(/nicht bestätigen/),
-    );
+    await waitFor(() => expect(confirm.getAttribute("title")).toMatch(/nicht bestätigen/));
     expect(confirm).toHaveProperty("disabled", true);
     // The pen takes it into work, as before.
     fireEvent.click(
@@ -238,19 +208,13 @@ describe("a maintainer who may not confirm", () => {
         name: "Diesen Abschnitt in Arbeit nehmen",
       }),
     );
-    await waitFor(() =>
-      expect(document.querySelector(`#sec-card-${WAIT}.focus`)).not.toBeNull(),
-    );
+    await waitFor(() => expect(document.querySelector(`#sec-card-${WAIT}.focus`)).not.toBeNull());
   });
 
   it("without sign-in the hint says confirming needs one", async () => {
     const w = world({ may_change: true, may_confirm: false, signed_in: false });
     await openNote(w.adapter);
-    await waitFor(() =>
-      expect(hint()).toContain(
-        "Zum Korrigieren «Bearbeiten». Bestätigen geht nur angemeldet.",
-      ),
-    );
+    await waitFor(() => expect(hint()).toContain("Zum Korrigieren «Bearbeiten». Bestätigen geht nur angemeldet."));
   });
 });
 
@@ -259,20 +223,12 @@ describe("someone with both roles", () => {
     const w = world({ may_change: true, may_confirm: true });
     render(<App adapter={withFindSections(w.adapter)} initialLocale="de-CH" />);
     await screen.findByTestId("inbox-line");
-    await waitFor(() =>
-      expect(screen.queryByTestId("new-note-line")).not.toBeNull(),
-    );
+    await waitFor(() => expect(screen.queryByTestId("new-note-line")).not.toBeNull());
     fireEvent.click(screen.getByRole("button", { name: /^Alle Notizen/ }));
     fireEvent.keyDown(searchBox(), { key: "Enter" });
     // Opened at the note's top (its first section): the waiting one rests.
     fireEvent.click(await screen.findByText("Entrauchung", { selector: "h4" }));
-    await waitFor(() =>
-      expect(hint()).toContain(
-        "Lesen, dann «Bestätigen»; zum Korrigieren «Bearbeiten».",
-      ),
-    );
-    expect(
-      within(card(WAIT)).getByRole("button", { name: "Bearbeiten" }),
-    ).toBeTruthy();
+    await waitFor(() => expect(hint()).toContain("Lesen, dann «Bestätigen»; zum Korrigieren «Bearbeiten»."));
+    expect(within(card(WAIT)).getByRole("button", { name: "Bearbeiten" })).toBeTruthy();
   });
 });

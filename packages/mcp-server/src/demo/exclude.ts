@@ -39,10 +39,8 @@ function touched(step: Step): string[] {
 
 /** The `{{key}}` references in the text a step writes. */
 function placeholders(step: Step): string[] {
-  const body =
-    step.kind === "note" || step.kind === "section" || step.kind === "write"
-      ? step.body
-      : "";
+  const body = step.kind === "note" || step.kind === "section" || step.kind === "write" ? step.body : "";
+  // biome-ignore lint/style/noNonNullAssertion: group 1 of the pattern is not optional, so a match always has it.
   return [...body.matchAll(/\{\{([^}]+)\}\}/g)].map((m) => m[1]!.trim());
 }
 
@@ -57,17 +55,13 @@ function describe(step: Step): string {
   return `${step.kind}${key}${to}`;
 }
 
-export function excludeBundles(
-  scenario: Scenario,
-  paths: readonly string[],
-): Scenario {
+export function excludeBundles(scenario: Scenario, paths: readonly string[]): Scenario {
   if (paths.length === 0) return scenario;
   const known = Object.values(scenario.bundles).map((b) => b.path);
   const unknown = paths.filter((p) => !known.includes(p));
   if (unknown.length) {
     throw new ExcludeBundlesError(
-      `no bundle ${unknown.map((p) => `"${p}"`).join(", ")} in the demo; ` +
-        `known: ${known.join(", ")}`,
+      `no bundle ${unknown.map((p) => `"${p}"`).join(", ")} in the demo; ` + `known: ${known.join(", ")}`,
     );
   }
   const inExcluded = (file: string) => paths.some((p) => file.startsWith(`${p}/`));
@@ -78,7 +72,9 @@ export function excludeBundles(
     if (step.kind === "note" && inExcluded(step.file)) gone.add(step.key);
     if (step.kind === "import" && inExcluded(step.file)) {
       gone.add(step.key);
-      step.section_keys.forEach((k) => gone.add(k));
+      step.section_keys.forEach((k) => {
+        gone.add(k);
+      });
     }
     if (step.kind === "section" && gone.has(step.note)) gone.add(step.key);
   }
@@ -90,8 +86,7 @@ export function excludeBundles(
       if (!paths.includes(step.bundle)) kept.push(step);
       continue;
     }
-    if ((step.kind === "note" || step.kind === "section" || step.kind === "import")
-      && gone.has(step.key)) {
+    if ((step.kind === "note" || step.kind === "section" || step.kind === "import") && gone.has(step.key)) {
       continue;
     }
     const keys = touched(step);
@@ -118,12 +113,8 @@ export function excludeBundles(
   // Clock steps that no longer precede anything are harmless; keep them.
   return {
     ...scenario,
-    bundles: Object.fromEntries(
-      Object.entries(scenario.bundles).filter(([, b]) => !paths.includes(b.path)),
-    ),
-    scaffold: Object.fromEntries(
-      Object.entries(scenario.scaffold).filter(([file]) => !inExcluded(file)),
-    ),
+    bundles: Object.fromEntries(Object.entries(scenario.bundles).filter(([, b]) => !paths.includes(b.path))),
+    scaffold: Object.fromEntries(Object.entries(scenario.scaffold).filter(([file]) => !inExcluded(file))),
     steps: kept,
   };
 }

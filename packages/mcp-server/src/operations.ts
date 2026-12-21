@@ -3,167 +3,168 @@
  * `operations/`. They orchestrate @taflux/knowledge-store, the filesystem, git
  * and the derived index; the write rules live in the library.
  */
+
 export {
-  type NoteListing,
-  listNotes,
-  type SectionView,
-  type NoteView,
-  type SectionDerived,
-  readNote,
-  readSection,
-  withPreviousBodies,
-  derivedOf,
-} from "./operations/notes.js";
-export { type WriteResult, writeSection } from "./operations/write-section.js";
-export { loadVocabulary, type ExtraWrite } from "./operations/write-path.js";
+  AREAS_DIR,
+  areaFolderOf,
+  areaOf,
+  assertRolesSound,
+  type BundleCheckShown,
+  type BundleNode,
+  type CreateBundleResult,
+  createBundleOp,
+  createMyAreaOp,
+  type ListBundlesResult,
+  listBundlesOp,
+  listUnusedAreasOp,
+  type MyAreaResult,
+  type RebuildDerivedResult,
+  rebuildDerivedOp,
+  type SetBundleRolesResult,
+  setBundleRolesOp,
+  type UnusedArea,
+  type UnusedAreasResult,
+} from "./operations/bundles.js";
 export {
-  UNKNOWN_TYPE,
+  type OpenContradiction,
+  openContradictions,
+  type ResolveOutcome,
+  type ResolveResult,
+  resolveContradictionOp,
+} from "./operations/contradictions.js";
+export {
   type CreateSectionArgs,
-  type TypeDecision,
-  type ReviewFlag,
   type CreateSectionResult,
-  type StalenessProposal,
-  enumerateQuarantined,
   createSectionOp,
+  enumerateQuarantined,
+  type ReviewFlag,
+  type StalenessProposal,
+  type TypeDecision,
+  UNKNOWN_TYPE,
 } from "./operations/create-section.js";
-export {
-  type SetStateArgs,
-  type SetStateResult,
-  confirmingPerson,
-  getAccountabilityOp,
-  setAccountabilityOp,
-  confirmSectionOp,
-  freeSectionOp,
-  requestReviewOp,
-  OUTSIDE_WRITE_PATH,
-  type AdoptResult,
-  adoptUnaddressedSectionsOp,
-  setSectionStateOp,
-} from "./operations/section-state.js";
-export {
-  type FileDefaultsResult,
-  setFileDefaultsOp,
-} from "./operations/file-defaults.js";
-export {
-  setNoteTitleOp,
-  type NoteTitleResult,
-} from "./operations/note-title.js";
 export {
   type DeleteResult,
   deleteSectionOp,
 } from "./operations/delete-section.js";
 export {
-  searchKnowledgeOp,
-  buildEmbedder,
-  configuredVectorTuning,
-  rerankSettingsFor,
-  type VectorTuning,
-  loadTrustSpaces,
-  type ClassifyResult,
-  classifyOp,
-} from "./operations/search-index.js";
-export { VocabularyDecisionRequired } from "./operations/type-decision.js";
+  EDGE_PROPOSALS_MAX,
+  type EdgeProposal,
+  type EdgeProposalsResult,
+  listEdgeProposalsOp,
+} from "./operations/edge-proposals.js";
 export {
-  proposeVocabularyTermOp,
-  type AddVocabularyTermResult,
-  addVocabularyTermOp,
-  type VocabularyTermView,
-  type ListVocabularyResult,
-  listVocabularyOp,
-  type UsageSite,
-  type MergeTermsResult,
-  mergeVocabularyTermsOp,
-  type RemoveTermResult,
-  removeVocabularyTermOp,
-  type RenameTermResult,
-  renameVocabularyTermOp,
-  type DescribeTermResult,
-  describeVocabularyTermOp,
-} from "./operations/vocabulary.js";
+  type FileDefaultsResult,
+  setFileDefaultsOp,
+} from "./operations/file-defaults.js";
+export { type ImportResult, importNoteOp } from "./operations/import-note.js";
+export {
+  type FileNoteResult,
+  fileNoteOp,
+  inboxPathFor,
+  inboxRoot,
+  isInboxFile,
+  resolvePlacement,
+} from "./operations/inbox.js";
+export {
+  type NoteTitleResult,
+  setNoteTitleOp,
+} from "./operations/note-title.js";
+export {
+  derivedOf,
+  listNotes,
+  type NoteListing,
+  type NoteView,
+  readNote,
+  readSection,
+  type SectionDerived,
+  type SectionView,
+  withPreviousBodies,
+} from "./operations/notes.js";
 export {
   type PromoteHeadingResult,
   promoteHeadingsOp,
 } from "./operations/promote-heading.js";
 export {
-  setHeadingOp,
-  type SetHeadingResult,
-  type HeadingParentChange,
-} from "./operations/set-heading.js";
-export {
-  type RelationWriteResult,
-  setRelationOp,
-  setRelationNoteOp,
-  deleteRelationOp,
-  settleRelationOp,
-  type RelationView,
-  type RelationsView,
-  listRelationsOp,
-  pendingRelationsOp,
-} from "./operations/relations.js";
-export {
-  listEdgeProposalsOp,
-  EDGE_PROPOSALS_MAX,
-  type EdgeProposal,
-  type EdgeProposalsResult,
-} from "./operations/edge-proposals.js";
-export {
-  resolveContradictionOp,
-  openContradictions,
-  type ResolveOutcome,
-  type ResolveResult,
-  type OpenContradiction,
-} from "./operations/contradictions.js";
-export { type ImportResult, importNoteOp } from "./operations/import-note.js";
-export {
-  type ResetResult,
-  resetKnowledgeOp,
-} from "./operations/reset-knowledge.js";
-export {
-  type BundleNode,
-  type BundleCheckShown,
-  type ListBundlesResult,
-  listBundlesOp,
-  type CreateBundleResult,
-  createBundleOp,
-  createMyAreaOp,
-  areaOf,
-  areaFolderOf,
-  AREAS_DIR,
-  type MyAreaResult,
-  listUnusedAreasOp,
-  type UnusedArea,
-  type UnusedAreasResult,
-  setBundleRolesOp,
-  assertRolesSound,
-  type SetBundleRolesResult,
-  type RebuildDerivedResult,
-  rebuildDerivedOp,
-} from "./operations/bundles.js";
-export {
-  inboxPathFor,
-  inboxRoot,
-  isInboxFile,
-  resolvePlacement,
-  type FileNoteResult,
-  fileNoteOp,
-} from "./operations/inbox.js";
-export {
-  type SupersedeResult,
-  type SupersedeMode,
-  supersedeNoteOp,
-} from "./operations/supersede-note.js";
-export {
-  type ReviewItem,
-  type ReviewQueueResult,
-  listReviewQueueOp,
-} from "./operations/review-queue.js";
-export {
+  listQuarantineOp,
   type QuarantineItem,
   type QuarantineListResult,
-  listQuarantineOp,
 } from "./operations/quarantine-list.js";
 export {
   type BrokenReference,
   type ResolveReferrersResult,
   resolveReferrersOp,
 } from "./operations/referrers.js";
+export {
+  deleteRelationOp,
+  listRelationsOp,
+  pendingRelationsOp,
+  type RelationsView,
+  type RelationView,
+  type RelationWriteResult,
+  setRelationNoteOp,
+  setRelationOp,
+  settleRelationOp,
+} from "./operations/relations.js";
+export {
+  type ResetResult,
+  resetKnowledgeOp,
+} from "./operations/reset-knowledge.js";
+export {
+  listReviewQueueOp,
+  type ReviewItem,
+  type ReviewQueueResult,
+} from "./operations/review-queue.js";
+export {
+  buildEmbedder,
+  type ClassifyResult,
+  classifyOp,
+  configuredVectorTuning,
+  loadTrustSpaces,
+  rerankSettingsFor,
+  searchKnowledgeOp,
+  type VectorTuning,
+} from "./operations/search-index.js";
+export {
+  type AdoptResult,
+  adoptUnaddressedSectionsOp,
+  confirmingPerson,
+  confirmSectionOp,
+  freeSectionOp,
+  getAccountabilityOp,
+  OUTSIDE_WRITE_PATH,
+  requestReviewOp,
+  type SetStateArgs,
+  type SetStateResult,
+  setAccountabilityOp,
+  setSectionStateOp,
+} from "./operations/section-state.js";
+export {
+  type HeadingParentChange,
+  type SetHeadingResult,
+  setHeadingOp,
+} from "./operations/set-heading.js";
+export {
+  type SupersedeMode,
+  type SupersedeResult,
+  supersedeNoteOp,
+} from "./operations/supersede-note.js";
+export { VocabularyDecisionRequired } from "./operations/type-decision.js";
+export {
+  type AddVocabularyTermResult,
+  addVocabularyTermOp,
+  type DescribeTermResult,
+  describeVocabularyTermOp,
+  type ListVocabularyResult,
+  listVocabularyOp,
+  type MergeTermsResult,
+  mergeVocabularyTermsOp,
+  proposeVocabularyTermOp,
+  type RemoveTermResult,
+  type RenameTermResult,
+  removeVocabularyTermOp,
+  renameVocabularyTermOp,
+  type UsageSite,
+  type VocabularyTermView,
+} from "./operations/vocabulary.js";
+export { type ExtraWrite, loadVocabulary } from "./operations/write-path.js";
+export { type WriteResult, writeSection } from "./operations/write-section.js";

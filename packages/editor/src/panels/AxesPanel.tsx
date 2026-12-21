@@ -1,14 +1,9 @@
-import { useState, useEffect, useRef, type JSX } from "react";
-import {
-  errorReason,
-  errorText,
-  type Adapter,
-  type SectionDerived,
-  type SectionState,
-} from "../lib/adapter.js";
+import { type JSX, useEffect, useRef, useState } from "react";
+import { type Adapter, errorReason, errorText, type SectionDerived, type SectionState } from "../lib/adapter.js";
+import { CLASSIFICATION_ORDER } from "../lib/classification.js";
 import { useI18n } from "../lib/i18n.js";
-import { TermCombobox, findTerm } from "../lib/ui/TermCombobox.js";
 import { CurateTermConfirm } from "../lib/ui/CurateTermConfirm.js";
+import { findTerm, TermCombobox } from "../lib/ui/TermCombobox.js";
 
 /**
  * The governance axes of a section as form controls, instead of raw YAML.
@@ -36,12 +31,6 @@ import { CurateTermConfirm } from "../lib/ui/CurateTermConfirm.js";
  * the stored field: `reopened` is written by internal runs only (§4).
  */
 
-const CLASSIFICATIONS = [
-  "public",
-  "internal",
-  "confidential",
-  "secret",
-] as const;
 const VALIDITIES = ["current", "superseded", "retired"] as const;
 const TIERS = ["binding", "recommended", "informational"] as const;
 const CURATIONS = ["human_only", "human_on_doubt", "ai_curated"] as const;
@@ -74,6 +63,7 @@ export function AxesPanel(props: AxesPanelProps): JSX.Element {
   const typeInput = useRef<HTMLInputElement>(null);
 
   // Follow the stored value after a write or when another section is shown.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `state.id` is the trigger: another section shows its stored value, even when its type is the same.
   useEffect(() => {
     setDraftType(state.type ?? "");
     setUnknownType(null);
@@ -91,8 +81,8 @@ export function AxesPanel(props: AxesPanelProps): JSX.Element {
   const unsaved = useRef<() => boolean>(() => false);
   unsaved.current = () => dirtyType && draft !== written.current;
   const notice = useRef<(() => void) | null>(null);
-  notice.current = () =>
-    props.onNotice?.(t("ax.draftDiscarded", { axis: axisLabel("kind") }));
+  notice.current = () => props.onNotice?.(t("ax.draftDiscarded", { axis: axisLabel("kind") }));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: keyed on the section: the cleanup tells about a discarded draft when another section is shown; the refs hold the latest draft and wording.
   useEffect(() => {
     // Keyed on the section only; the refs carry the latest draft and wording.
     return () => {
@@ -162,7 +152,7 @@ export function AxesPanel(props: AxesPanelProps): JSX.Element {
         if (errorReason(res) === "section_changed") props.onStale?.();
         return false;
       }
-      const next = res.structuredContent?.["state"] as SectionState | undefined;
+      const next = res.structuredContent?.state as SectionState | undefined;
       if (next) props.onChanged(next);
       return true;
     } catch (e) {
@@ -173,9 +163,7 @@ export function AxesPanel(props: AxesPanelProps): JSX.Element {
     }
   }
 
-  async function changeValidity(
-    validity: SectionState["validity"],
-  ): Promise<void> {
+  async function changeValidity(validity: SectionState["validity"]): Promise<void> {
     if (validity !== "superseded") {
       await patch({ validity });
       return;
@@ -212,9 +200,7 @@ export function AxesPanel(props: AxesPanelProps): JSX.Element {
             listHidden={unknownType !== null}
             inputProps={{
               "data-dirty": dirtyType ? "" : undefined,
-              "aria-describedby": uncurated
-                ? `type-hint-${state.id}`
-                : undefined,
+              "aria-describedby": uncurated ? `type-hint-${state.id}` : undefined,
             }}
             onValueChange={(text) => {
               setDraftType(text);
@@ -234,11 +220,7 @@ export function AxesPanel(props: AxesPanelProps): JSX.Element {
             onUnknown={(term) => setUnknownType(term)}
           />
           {dirtyType && (
-            <button
-              className="btn-tiny axis-type-set"
-              disabled={busy}
-              onClick={() => void commitType()}
-            >
+            <button type="button" className="btn-tiny axis-type-set" disabled={busy} onClick={() => void commitType()}>
               {t("ax.set")}
             </button>
           )}
@@ -261,9 +243,7 @@ export function AxesPanel(props: AxesPanelProps): JSX.Element {
       </div>
 
       <div className="axis axis-classification">
-        <label htmlFor={`class-${state.id}`}>
-          {axisLabel("classification")}
-        </label>
+        <label htmlFor={`class-${state.id}`}>{axisLabel("classification")}</label>
         <select
           id={`class-${state.id}`}
           // A value is missing only in a file written by hand; shown as the
@@ -276,7 +256,7 @@ export function AxesPanel(props: AxesPanelProps): JSX.Element {
             })
           }
         >
-          {CLASSIFICATIONS.map((c) => (
+          {CLASSIFICATION_ORDER.map((c) => (
             <option key={c} value={c}>
               {valueLabel("classification", c)}
             </option>
@@ -290,9 +270,7 @@ export function AxesPanel(props: AxesPanelProps): JSX.Element {
           id={`status-${state.id}`}
           value={state.validity}
           disabled={busy}
-          onChange={(e) =>
-            void changeValidity(e.target.value as SectionState["validity"])
-          }
+          onChange={(e) => void changeValidity(e.target.value as SectionState["validity"])}
         >
           {VALIDITIES.map((s) => (
             <option key={s} value={s}>
@@ -308,9 +286,7 @@ export function AxesPanel(props: AxesPanelProps): JSX.Element {
           id={`tier-${state.id}`}
           value={state.tier ?? "informational"}
           disabled={busy}
-          onChange={(e) =>
-            void patch({ tier: e.target.value as SectionState["tier"] })
-          }
+          onChange={(e) => void patch({ tier: e.target.value as SectionState["tier"] })}
         >
           {TIERS.map((v) => (
             <option key={v} value={v}>
@@ -326,9 +302,7 @@ export function AxesPanel(props: AxesPanelProps): JSX.Element {
           id={`cure-${state.id}`}
           value={state.curation}
           disabled={busy}
-          onChange={(e) =>
-            void patch({ curation: e.target.value as SectionState["curation"] })
-          }
+          onChange={(e) => void patch({ curation: e.target.value as SectionState["curation"] })}
         >
           {CURATIONS.map((c) => (
             <option key={c} value={c}>
@@ -342,17 +316,13 @@ export function AxesPanel(props: AxesPanelProps): JSX.Element {
           (ADR 0049, point 2; BundleRoles.tsx). */}
 
       <div className="axis axis-trust">
-        <label>{axisLabel("reviewed")}</label>
-        <span className={`trust-chip trust-${props.derived.trust}`}>
-          {valueLabel("reviewed", props.derived.trust)}
-        </span>
+        <span className="axis-label">{axisLabel("reviewed")}</span>
+        <span className={`trust-chip trust-${props.derived.trust}`}>{valueLabel("reviewed", props.derived.trust)}</span>
       </div>
 
       <div className="axis axis-last">
-        <label>{axisLabel("lastReviewed")}</label>
-        <span className="trust-chip">
-          {formatDate(props.derived.last_reviewed)}
-        </span>
+        <span className="axis-label">{axisLabel("lastReviewed")}</span>
+        <span className="trust-chip">{formatDate(props.derived.last_reviewed)}</span>
       </div>
     </div>
   );

@@ -1,16 +1,16 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
-  assertStateTransition,
   applyStateChange,
+  assertStateTransition,
   confirmSection,
-  leaveQuarantine,
   deriveSection,
   getSectionState,
-  parseDocument,
-  normalizeIds,
-  WriteRuleError,
-  type SectionState,
+  leaveQuarantine,
   type NoteState,
+  normalizeIds,
+  parseDocument,
+  type SectionState,
+  WriteRuleError,
 } from "../src/index.js";
 
 /**
@@ -38,10 +38,7 @@ function state(over: Partial<SectionState> = {}): SectionState {
   };
 }
 
-const DOC = normalizeIds(
-  parseDocument(`---\ntype: guideline\n---\n\n## A {#sec-aaaaaa}\n\nbody a\n`),
-  "x.md",
-).doc;
+const DOC = normalizeIds(parseDocument(`---\ntype: guideline\n---\n\n## A {#sec-aaaaaa}\n\nbody a\n`), "x.md").doc;
 
 const quarantined = () =>
   state({
@@ -56,17 +53,13 @@ describe("entering quarantine", () => {
   it("a section is born quarantined on the write-only path (from undefined)", () => {
     // The only legal way in: no prior state, the flag already set. This is what
     // the write-only write produces, and it must pass.
-    expect(() =>
-      assertStateTransition(undefined, quarantined(), "agent", DOC),
-    ).not.toThrow();
+    expect(() => assertStateTransition(undefined, quarantined(), "agent", DOC)).not.toThrow();
   });
 
   it("an existing section cannot be flipped into quarantine — not by an agent", () => {
     const prev = state(); // ordinary, indexed
     const next = quarantined();
-    expect(() => assertStateTransition(prev, next, "agent", DOC)).toThrow(
-      /cannot be moved INTO quarantine/,
-    );
+    expect(() => assertStateTransition(prev, next, "agent", DOC)).toThrow(/cannot be moved INTO quarantine/);
   });
 
   it("an existing section cannot be flipped into quarantine — not even by a human", () => {
@@ -75,9 +68,7 @@ describe("entering quarantine", () => {
     // actors, not a human-only capability.
     const prev = state();
     const next = quarantined();
-    expect(() => assertStateTransition(prev, next, "human", DOC)).toThrow(
-      /cannot be moved INTO quarantine/,
-    );
+    expect(() => assertStateTransition(prev, next, "human", DOC)).toThrow(/cannot be moved INTO quarantine/);
   });
 });
 
@@ -97,7 +88,7 @@ describe("leaving quarantine is human-only", () => {
         {
           by: "human:eva",
           at: "2026-05-01T00:00:00Z",
-          hash: "sha256:" + "0".repeat(64),
+          hash: `sha256:${"0".repeat(64)}`,
         },
       ],
     });
@@ -112,9 +103,7 @@ describe("leaving quarantine is human-only", () => {
     // it" cannot silently leave poisoned text in quarantine forever.
     const prev = quarantined();
     const next = quarantined(); // still flagged
-    expect(() => assertStateTransition(prev, next, "human", DOC)).toThrow(
-      /must be freed or committed/,
-    );
+    expect(() => assertStateTransition(prev, next, "human", DOC)).toThrow(/must be freed or committed/);
   });
 });
 
@@ -145,9 +134,9 @@ describe("the three exits (human)", () => {
   });
 
   it("an agent can use neither exit", () => {
-    expect(() =>
-      leaveQuarantine(one(quarantined()), "sec-aaaaaa", "agent"),
-    ).toThrow(/only a human may take a section out of quarantine/);
+    expect(() => leaveQuarantine(one(quarantined()), "sec-aaaaaa", "agent")).toThrow(
+      /only a human may take a section out of quarantine/,
+    );
     expect(() =>
       confirmSection(one(quarantined()), "sec-aaaaaa", "agent", {
         by: "human:eva",

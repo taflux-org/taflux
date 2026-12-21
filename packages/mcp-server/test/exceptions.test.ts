@@ -1,14 +1,13 @@
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Person } from "@taflux/knowledge-store";
-
-import { connectAs, copyKgiRepo, KGI_ALL } from "./helpers.js";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
 import { BundleFileSystem } from "../src/fs-adapter.js";
 import { SystemGit } from "../src/git-adapter.js";
 import { resolveContradictionOp } from "../src/operations/contradictions.js";
-import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
+import { connectAs, copyKgiRepo, KGI_ALL } from "./helpers.js";
 
 /**
  * An exception across bundles with request and approval (ADR 0047;
@@ -110,15 +109,15 @@ async function note(bundle: string, name: string, title: string, body?: string):
       classification: "internal",
     }),
   );
-  const filed = okOf(await call("human", KGI_ALL, "file_note", { from: made["file"], to: bundle }));
-  return { file: filed["to"] as string, id: made["section_id"] as string };
+  const filed = okOf(await call("human", KGI_ALL, "file_note", { from: made.file, to: bundle }));
+  return { file: filed.to as string, id: made.section_id as string };
 }
 
 /** The requests of S and S2 only, and how many of these wait. */
 async function requests(person: Person): Promise<{ items: Request[]; waiting: number }> {
   const r = okOf(await call("human", person, "list_exception_requests", {}));
   const ours = new Set([`${PROJEKT_B}:${S.id}`, `${PROJEKT_B}:${S2.id}`]);
-  const items = (r["items"] as Request[]).filter((i) => ours.has(i.exception));
+  const items = (r.items as Request[]).filter((i) => ours.has(i.exception));
   return {
     items,
     waiting: items.filter((i) => i.status === "requested" || i.status === "lapsed").length,
@@ -135,14 +134,14 @@ type Hit = {
 /** The search hit of `id` for `query`, as `person` finds it (E2: the search index). */
 async function hitOf(person: Person, query: string, id: string): Promise<Hit> {
   const r = okOf(await call("human", person, "search_knowledge", { query, limit: 20 }));
-  const hit = (r["hits"] as Hit[]).find((h) => h.section_id === id);
+  const hit = (r.hits as Hit[]).find((h) => h.section_id === id);
   expect(hit, `${id} for «${query}»`).toBeDefined();
   return hit!;
 }
 /** The kinds of line under `id` in the editor's list (E2: the directory). */
 async function linesOf(person: Person, id: string): Promise<string[]> {
   const r = okOf(await call("human", person, "find_sections", { words: [id], view: "all" }));
-  const p = (r["precedence"] as Record<string, { lines: { kind: string }[] }>)[id];
+  const p = (r.precedence as Record<string, { lines: { kind: string }[] }>)[id];
   return (p?.lines ?? []).map((l) => l.kind);
 }
 const Q_S = "UG genügen";
@@ -156,12 +155,12 @@ type Relation = {
 /** E3a: the exception edge of S as `list_relations` gives it at S. */
 async function atS(person: Person, s = S): Promise<Relation | undefined> {
   const r = okOf(await call("human", person, "list_relations", { file: s.file, section_id: s.id }));
-  return (r["relations"] as Relation[]).find((x) => x.rel === "ausnahme_von" && x.section_id === T.id);
+  return (r.relations as Relation[]).find((x) => x.rel === "ausnahme_von" && x.section_id === T.id);
 }
 /** E3a: the incoming exception from S as `list_relations` gives it at T. */
 async function atT(person: Person, s = S): Promise<Relation | undefined> {
   const r = okOf(await call("human", person, "list_relations", { file: T.file, section_id: T.id }));
-  return (r["relations"] as Relation[]).find((x) => x.incoming && x.section_id === s.id);
+  return (r.relations as Relation[]).find((x) => x.incoming && x.section_id === s.id);
 }
 type Lapsed = {
   file: string;
@@ -176,7 +175,7 @@ async function lapsedOf(person: Person): Promise<{ items: Lapsed[]; raw: string 
   const r = await call("human", person, "list_lapsed_exceptions", {});
   const ours = new Set([S.id, S2.id]);
   return {
-    items: (okOf(r)["items"] as Lapsed[]).filter((i) => ours.has(i.section_id)),
+    items: (okOf(r).items as Lapsed[]).filter((i) => ours.has(i.section_id)),
     raw: JSON.stringify(r),
   };
 }
@@ -199,7 +198,7 @@ beforeAll(async () => {
       classification: "internal",
     }),
   );
-  P = { file: S.file, id: p["section_id"] as string };
+  P = { file: S.file, id: p.section_id as string };
   S2 = await note("projekte/projekt-b", "ausnahme-s2", "Ausnahme S2", "Im Technikraum genügen 0,8 m.");
   // N stays in the tree as before; since ADR 0051 no test calls without a
   // person, which is what it was there for.
@@ -217,9 +216,9 @@ describe("request_exception: the project asks, and writes only its own file (ADR
     expect(reason(await call("human", sandra, "request_exception", { ...args, note: "  " }))).toBe(
       "exception_note_required",
     );
-    expect(
-      reason(await call("human", sandra, "request_exception", { ...args, target: `${PROJEKT_B}:${S2.id}` })),
-    ).toBe("exception_same_bundle");
+    expect(reason(await call("human", sandra, "request_exception", { ...args, target: `${PROJEKT_B}:${S2.id}` }))).toBe(
+      "exception_same_bundle",
+    );
     // Thomas reads nothing of Projekt B: refused before the tool runs.
     expect((await call("human", thomas, "request_exception", args)).isError).toBe(true);
     // No endpoint runs without a person (ADR 0051).
@@ -235,7 +234,7 @@ describe("request_exception: the project asks, and writes only its own file (ADR
         note: "Sonderbewilligung Feuerpolizei 2026-10",
       }),
     );
-    expect(r["status"]).toBe("requested");
+    expect(r.status).toBe("requested");
     const line = await exceptionLine(S.file, `${BRANDSCHUTZ}:${T.id}`);
     expect(line).toMatch(
       /state: confirmed, note: Sonderbewilligung Feuerpolizei 2026-10, approval: \{ requested: \{ by: human:sandra\.huber, at: [^,]+, s: "sha256:[0-9a-f]{64}", t: "sha256:[0-9a-f]{64}" \} \}/,
@@ -320,9 +319,7 @@ describe("list_exception_requests: the one section, to whoever may decide (ADR 0
     const dirAudit = join(root, ".taflux", "audit");
     const lines = (
       await Promise.all(
-        (await readdir(dirAudit))
-          .filter((f) => f.endsWith(".jsonl"))
-          .map((f) => readFile(join(dirAudit, f), "utf8")),
+        (await readdir(dirAudit)).filter((f) => f.endsWith(".jsonl")).map((f) => readFile(join(dirAudit, f), "utf8")),
       )
     )
       .join("\n")
@@ -338,9 +335,7 @@ describe("list_exception_requests: the one section, to whoever may decide (ADR 0
       const dirAudit = join(root, ".taflux", "audit");
       return (
         await Promise.all(
-          (await readdir(dirAudit))
-            .filter((f) => f.endsWith(".jsonl"))
-            .map((f) => readFile(join(dirAudit, f), "utf8")),
+          (await readdir(dirAudit)).filter((f) => f.endsWith(".jsonl")).map((f) => readFile(join(dirAudit, f), "utf8")),
         )
       )
         .join("\n")
@@ -349,9 +344,9 @@ describe("list_exception_requests: the one section, to whoever may decide (ADR 0
     };
     const before = await shown();
     const r = okOf(await call("human", thomas, "list_exception_requests", { count_only: true }));
-    expect(r["items"]).toEqual([]);
+    expect(r.items).toEqual([]);
     // The demo's own exception (Projekt D) is approved: only S waits.
-    expect(r["waiting"]).toBe(1);
+    expect(r.waiting).toBe(1);
     expect(JSON.stringify(r)).not.toContain("Ausnahme S");
     expect(await shown()).toBe(before);
   });
@@ -386,14 +381,12 @@ describe("decide_exception: approval for exactly the texts seen (ADR 0047, point
       seen_s: req!.s_hash,
       seen_t: req!.t_hash,
     });
-    expect(okOf(r)["status"]).toBe("approved");
+    expect(okOf(r).status).toBe("approved");
     expect(JSON.stringify(r)).not.toContain(S.file);
     const line = await exceptionLine(S.file, `${BRANDSCHUTZ}:${T.id}`);
     expect(line).toMatch(/approved: \{ by: human:thomas\.wyss, at: [^,]+, s: "sha256:/);
     // Only the edge's line differs (and the file's `generated`).
-    const changed = (await text(S.file))
-      .split("\n")
-      .filter((l, i) => l !== before.split("\n")[i]);
+    const changed = (await text(S.file)).split("\n").filter((l, i) => l !== before.split("\n")[i]);
     expect(changed.every((l) => l.includes("approved:") || l.startsWith("generated:"))).toBe(true);
     expect(await text(T.file)).toBe(tBefore);
     const after = (await requests(thomas)).items[0]!;
@@ -473,7 +466,7 @@ describe("decide_exception: approval for exactly the texts seen (ADR 0047, point
       seen_t: req!.t_hash,
     };
     expect(reason(await call("human", thomas, "decide_exception", base))).toBe("exception_reject_note");
-    expect(okOf(await call("human", thomas, "decide_exception", { ...base, note: "0,8 m reicht nicht" }))["status"]).toBe(
+    expect(okOf(await call("human", thomas, "decide_exception", { ...base, note: "0,8 m reicht nicht" })).status).toBe(
       "rejected",
     );
     expect(await exceptionLine(S.file, `${BRANDSCHUTZ}:${T.id}`)).toMatch(
@@ -538,7 +531,7 @@ describe("four eyes and the way over resolve_contradiction (ADR 0047, points 7 a
     } finally {
       okOf(await call("human", petra, "set_bundle_roles", { bundle: "brandschutz", four_eyes: false }));
     }
-    expect(okOf(await call("human", both, "decide_exception", args))["status"]).toBe("approved");
+    expect(okOf(await call("human", both, "decide_exception", args)).status).toBe("approved");
     // Withdrawn again for the next test.
     okOf(
       await call("human", both, "delete_relation", {
@@ -613,7 +606,7 @@ describe("four eyes and the way over resolve_contradiction (ADR 0047, points 7 a
       // Asked for, not approved: the rule holds.
       expect((await atS(both, S3))?.exception?.status).toBe("requested");
 
-      const item = (okOf(await call("human", thomas, "list_exception_requests", {}))["items"] as Request[]).find(
+      const item = (okOf(await call("human", thomas, "list_exception_requests", {})).items as Request[]).find(
         (i) => i.exception === `${PROJEKT_B}:${S3.id}`,
       );
       expect(item?.status).toBe("requested");
@@ -626,7 +619,7 @@ describe("four eyes and the way over resolve_contradiction (ADR 0047, points 7 a
       };
       expect(reason(await call("human", both, "decide_exception", args))).toBe("exception_four_eyes");
       expect((await atS(both, S3))?.exception?.status).toBe("requested");
-      expect(okOf(await call("human", thomas, "decide_exception", args))["status"]).toBe("approved");
+      expect(okOf(await call("human", thomas, "decide_exception", args)).status).toBe("approved");
       expect((await atS(both, S3))?.exception?.status).toBe("approved");
     } finally {
       okOf(await call("human", petra, "set_bundle_roles", { bundle: "brandschutz", four_eyes: false }));
@@ -683,8 +676,7 @@ describe("four eyes and the way over resolve_contradiction (ADR 0047, points 7 a
         return { isError: true, structuredContent: { error: { reason } } };
       }
     };
-    const exceptionAtU = async () =>
-      (await text(U.file)).split("\n").find((l) => l.includes("type: ausnahme_von"));
+    const exceptionAtU = async () => (await text(U.file)).split("\n").find((l) => l.includes("type: ausnahme_von"));
     const before = await text(U.file);
 
     okOf(await call("human", petra, "set_bundle_roles", { bundle: "brandschutz", four_eyes: true }));
@@ -711,9 +703,7 @@ describe("no input schema carries an approval: the server writes it alone", () =
         for (const t of tools) {
           // Enum values «approve»/«reject» of decide_exception are a
           // decision, not an entry; no field may carry an entry.
-          expect(JSON.stringify(t.inputSchema), t.name).not.toMatch(
-            /"(approval|requested|approved|rejected)"/,
-          );
+          expect(JSON.stringify(t.inputSchema), t.name).not.toMatch(/"(approval|requested|approved|rejected)"/);
         }
       } finally {
         await c.close();

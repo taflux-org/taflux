@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState, type JSX } from "react";
-import { errorText, type Adapter } from "../lib/adapter.js";
-import { useI18n, type Key } from "../lib/i18n.js";
+import { type JSX, useCallback, useEffect, useState } from "react";
+import { type Adapter, errorText } from "../lib/adapter.js";
+import { type Key, useI18n } from "../lib/i18n.js";
 import { refreshOpenOperationalNotices } from "../lib/operational-notices.js";
 
 /**
@@ -47,8 +47,8 @@ export function OperationalNoticesPanel(props: {
         onToast(serverMessage(res, t("ops.failed")), true);
         return;
       }
-      setNotices((res.structuredContent?.["notices"] as OperationalNotice[] | undefined) ?? []);
-      setReport(String(res.structuredContent?.["report"] ?? ""));
+      setNotices((res.structuredContent?.notices as OperationalNotice[] | undefined) ?? []);
+      setReport(String(res.structuredContent?.report ?? ""));
     } catch (e) {
       onToast(errorText(e), true);
     }
@@ -111,7 +111,11 @@ export function OperationalNoticesPanel(props: {
     <div className="opnotices">
       {notices.length === 0 && <p className="hint">{t("ops.none")}</p>}
       {notices.map((n) => (
-        <div key={n.reason} className={`opnotice ${n.severity}${n.open ? "" : " done"}`} data-testid={`opnotice-${n.reason}`}>
+        <div
+          key={n.reason}
+          className={`opnotice ${n.severity}${n.open ? "" : " done"}`}
+          data-testid={`opnotice-${n.reason}`}
+        >
           <div className="opnotice-head">
             <span className={`opnotice-sev ${n.severity}`}>{t(`ops.sev.${n.severity}` as Key)}</span>
             <strong>{noticeText(n)}</strong>
@@ -136,7 +140,7 @@ export function OperationalNoticesPanel(props: {
             </ul>
           )}
           {n.open && (
-            <button className="btn-tiny" disabled={busy} onClick={() => void done(n.reason)}>
+            <button type="button" className="btn-tiny" disabled={busy} onClick={() => void done(n.reason)}>
               {t("ops.markDone")}
             </button>
           )}
@@ -151,10 +155,10 @@ export function OperationalNoticesPanel(props: {
       </label>
       <textarea className="opnotice-report" readOnly value={report} aria-label={t("ops.report")} rows={10} />
       <div className="btn-row">
-        <button className="btn" onClick={() => void copy()}>
+        <button type="button" className="btn" onClick={() => void copy()}>
           {t("ops.copy")}
         </button>
-        <button className="btn" onClick={download}>
+        <button type="button" className="btn" onClick={download}>
           {t("ops.download")}
         </button>
       </div>

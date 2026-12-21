@@ -1,21 +1,13 @@
-import { z } from "zod";
-
-import { loadVocabulary } from "../operations/write-path.js";
-import {
-  FIND_PAGE_SIZE,
-  findSectionsOp,
-  overviewOp,
-} from "../operations/find-sections.js";
-import { listInboxOp } from "../operations/review-queue.js";
-import {
-  EDGE_PROPOSALS_MAX,
-  listEdgeProposalsOp,
-} from "../operations/edge-proposals.js";
-import { loadBundleMap } from "../bundle-registry.js";
-import { editorSearchRerank, meaningLayout } from "../operations/search-index.js";
 import { personEntry, readableBundlesFor } from "@taflux/knowledge-store";
+import { z } from "zod";
+import { loadBundleMap } from "../bundle-registry.js";
+import { EDGE_PROPOSALS_MAX, listEdgeProposalsOp } from "../operations/edge-proposals.js";
+import { FIND_PAGE_SIZE, findSectionsOp, overviewOp } from "../operations/find-sections.js";
+import { listInboxOp } from "../operations/review-queue.js";
+import { editorSearchRerank, meaningLayout } from "../operations/search-index.js";
+import { loadVocabulary } from "../operations/write-path.js";
 import { askerOf, type ToolContext } from "./context.js";
-import { ok, fail, safeIndex, type RegisterTool } from "./result.js";
+import { fail, ok, type RegisterTool, safeIndex } from "./result.js";
 
 const values = z.array(z.string()).optional();
 
@@ -80,8 +72,7 @@ export function registerListTools(reg: RegisterTool, ctx: ToolContext): void {
           .boolean()
           .optional()
           .describe(
-            "Right after your own write: wait (up to five seconds) for the " +
-              "newest commit, which holds it.",
+            "Right after your own write: wait (up to five seconds) for the " + "newest commit, which holds it.",
           ),
         locale: z.string().optional(),
         ranking: z
@@ -177,9 +168,7 @@ export function registerListTools(reg: RegisterTool, ctx: ToolContext): void {
             ...(args.words ? { words: args.words } : {}),
             ...(args.target_words ? { targetWords: args.target_words } : {}),
             ...(args.except ? { except: args.except } : {}),
-            ...(args.filters
-              ? { filters: await withOwnArea(ctx, stripUndefined(args.filters)) }
-              : {}),
+            ...(args.filters ? { filters: await withOwnArea(ctx, stripUndefined(args.filters)) } : {}),
             ...(args.view ? { view: args.view } : {}),
             ...(args.offset !== undefined ? { offset: args.offset } : {}),
             ...(args.limit !== undefined ? { limit: args.limit } : {}),
@@ -216,15 +205,10 @@ export function registerListTools(reg: RegisterTool, ctx: ToolContext): void {
  */
 export const MY_AREA = "@mine";
 
-async function withOwnArea<T extends { folder?: string[] }>(
-  ctx: ToolContext,
-  filters: T,
-): Promise<T> {
+async function withOwnArea<T extends { folder?: string[] }>(ctx: ToolContext, filters: T): Promise<T> {
   if (!filters.folder?.includes(MY_AREA) || !ctx.person) return filters;
   const entry = personEntry(ctx.person);
-  const area = (await loadBundleMap(ctx.fs))
-    .all()
-    .find((b) => b.readers.length === 1 && b.readers[0] === entry);
+  const area = (await loadBundleMap(ctx.fs)).all().find((b) => b.readers.length === 1 && b.readers[0] === entry);
   if (!area) return filters;
   return {
     ...filters,
@@ -251,13 +235,9 @@ export function registerOverviewListTool(reg: RegisterTool, ctx: ToolContext): v
           .boolean()
           .optional()
           .describe(
-            "Right after your own write: wait (up to five seconds) for the " +
-              "newest commit, which holds it.",
+            "Right after your own write: wait (up to five seconds) for the " + "newest commit, which holds it.",
           ),
-        since: z
-          .string()
-          .optional()
-          .describe("ISO date: the review counts as list_review_queue with this since."),
+        since: z.string().optional().describe("ISO date: the review counts as list_review_queue with this since."),
       },
     },
     async (args) => {
@@ -365,10 +345,12 @@ export function registerEdgeProposalsTool(reg: RegisterTool, ctx: ToolContext): 
   );
 }
 
-function stripUndefined<T extends Record<string, unknown>>(o: T): {
+function stripUndefined<T extends Record<string, unknown>>(
+  o: T,
+): {
   [K in keyof T]: Exclude<T[K], undefined>;
 } {
-  return Object.fromEntries(
-    Object.entries(o).filter(([, v]) => v !== undefined),
-  ) as { [K in keyof T]: Exclude<T[K], undefined> };
+  return Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as {
+    [K in keyof T]: Exclude<T[K], undefined>;
+  };
 }

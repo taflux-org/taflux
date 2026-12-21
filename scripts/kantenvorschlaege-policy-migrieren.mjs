@@ -70,9 +70,7 @@ if (!old || typeof old !== "object" || Array.isArray(old)) {
 
 // The bundles of the repository, from their manifests in git.
 const bundles = new Map();
-for (const m of git("ls-files", "--", ks.MANIFEST_FILENAME, `**/${ks.MANIFEST_FILENAME}`)
-  .split("\n")
-  .filter(Boolean)) {
+for (const m of git("ls-files", "--", ks.MANIFEST_FILENAME, `**/${ks.MANIFEST_FILENAME}`).split("\n").filter(Boolean)) {
   const manifest = ks.parseManifest(readFileSync(join(root, m), "utf8"));
   if (!manifest) continue;
   const path = dirname(m) === "." ? "" : dirname(m);
@@ -93,9 +91,7 @@ for (const b of Array.isArray(old.bundles) ? old.bundles : []) {
   if (!found) {
     problems.push(`«${path}» ist ausgenommen, hat aber kein Manifest (${ks.MANIFEST_FILENAME}).`);
   } else if (ks.isPersonalArea(found)) {
-    problems.push(
-      `«${path}» ist ein eigener Bereich: eigene Bereiche nehmen nur gemeinsam teil (my_areas).`,
-    );
+    problems.push(`«${path}» ist ein eigener Bereich: eigene Bereiche nehmen nur gemeinsam teil (my_areas).`);
   } else {
     excluded.push({ bundle_id: found.bundle_id, path });
   }
@@ -132,7 +128,9 @@ const draft = ks.serializeEdgeSuggestionPolicy({
 const policy = ks.parseEdgeSuggestionPolicy(draft);
 
 console.log("Neues Format:");
-console.log(`  across_bundles: ${policy.across_bundles}${old.across_bundles === undefined ? " (neue Voreinstellung)" : ""}`);
+console.log(
+  `  across_bundles: ${policy.across_bundles}${old.across_bundles === undefined ? " (neue Voreinstellung)" : ""}`,
+);
 console.log(`  my_areas: ${policy.my_areas}${old.my_areas === undefined ? " (neue Voreinstellung)" : ""}`);
 console.log(`  ganz ausgenommen: ${excluded.map((e) => `${e.path} (${e.bundle_id})`).join(", ") || "—"}`);
 console.log(`  fällt weg: ${dropped.join("; ") || "—"}`);
@@ -147,5 +145,12 @@ if (git("status", "--porcelain", "--", ks.EDGE_SUGGESTIONS_PATH).trim() !== "") 
 }
 writeFileSync(file, draft, "utf8");
 git("add", "--", ks.EDGE_SUGGESTIONS_PATH);
-git("commit", "-q", "-m", "taflux: migrate schema/edge-suggestions.md to the new format (ADR 0087)", "--", ks.EDGE_SUGGESTIONS_PATH);
+git(
+  "commit",
+  "-q",
+  "-m",
+  "taflux: migrate schema/edge-suggestions.md to the new format (ADR 0087)",
+  "--",
+  ks.EDGE_SUGGESTIONS_PATH,
+);
 console.log(`\nGeschrieben und committet: ${git("rev-parse", "--short", "HEAD").trim()}`);

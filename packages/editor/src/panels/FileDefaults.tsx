@@ -1,5 +1,5 @@
-import { useId, useRef, useState, type JSX } from "react";
-import { errorReason, type Adapter, type NoteDefaults } from "../lib/adapter.js";
+import { type JSX, useId, useRef, useState } from "react";
+import { type Adapter, errorReason, type NoteDefaults } from "../lib/adapter.js";
 import { useI18n } from "../lib/i18n.js";
 import { ActionModal } from "../lib/ui/ActionModal.js";
 import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
@@ -96,7 +96,7 @@ export function FileDefaults(props: FileDefaultsProps): JSX.Element {
           }
           return;
         }
-        dropped = res.structuredContent?.["dropped"] === "same_as_heading";
+        dropped = res.structuredContent?.dropped === "same_as_heading";
       }
       if (Object.keys(defaults).length > 0) {
         const res = await adapter.callTool("set_file_defaults", {
@@ -135,6 +135,7 @@ export function FileDefaults(props: FileDefaultsProps): JSX.Element {
   const opener = (
     <>
       <button
+        type="button"
         ref={openButton}
         className="btn-tiny"
         onClick={() => (props.guard ? props.guard(openBox) : openBox())}
@@ -151,11 +152,8 @@ export function FileDefaults(props: FileDefaultsProps): JSX.Element {
   return (
     <>
       {opener}
-      <ActionModal
-        open={open}
-        onClose={() => setOpen(false)}
-        labelledBy={titleId}
-      >
+      <ActionModal open={open} onClose={() => setOpen(false)} labelledBy={titleId}>
+        {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role (`group`) comes from useInlinePanel through `{...panel}`; Biome does not look into the spread. */}
         <div className="dialog fd-form" aria-labelledby={titleId} {...panel}>
           <div className="dialog-title" id={titleId}>
             {t("fd.title")}
@@ -191,11 +189,7 @@ export function FileDefaults(props: FileDefaultsProps): JSX.Element {
             onChange={(e) => setInterval(e.target.value)}
           />
           <label htmlFor={ids.cap}>{t("fd.cap")}</label>
-          <select
-            id={ids.cap}
-            value={cap}
-            onChange={(e) => setCap(e.target.value)}
-          >
+          <select id={ids.cap} value={cap} onChange={(e) => setCap(e.target.value)}>
             <option value="">{t("fd.capNone")}</option>
             {CAPS.map((c) => (
               <option key={c} value={c}>
@@ -204,18 +198,10 @@ export function FileDefaults(props: FileDefaultsProps): JSX.Element {
             ))}
           </select>
           <div className="dialog-actions">
-            <button
-              className="btn-primary"
-              disabled={busy}
-              onClick={() => void save()}
-            >
+            <button type="button" className="btn-primary" disabled={busy} onClick={() => void save()}>
               {t("fd.save")}
             </button>
-            <button
-              className="btn-tiny"
-              disabled={busy}
-              onClick={() => setOpen(false)}
-            >
+            <button type="button" className="btn-tiny" disabled={busy} onClick={() => setOpen(false)}>
               {t("fd.cancel")}
             </button>
           </div>

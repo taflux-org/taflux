@@ -21,7 +21,7 @@
   "dependencies": {
     "mdast-util-from-markdown": "^2.1.0",
     "mdast-util-to-markdown": "^2.2.6",
-    "remark-frontmatter": "^4.0.1",
+    "remark-frontmatter": "^5.0.0",
     "remark-gfm": "^4.0.1",
     "remark-parse": "^11.0.0",
     "remark-stringify": "^11.0.0",

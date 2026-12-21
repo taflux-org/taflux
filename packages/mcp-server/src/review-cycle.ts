@@ -1,14 +1,9 @@
-import type {
-  FileSystemPort,
-  GitAuthor,
-  GitPort,
-  IndexPort,
-} from "@taflux/knowledge-store";
+import type { FileSystemPort, GitAuthor, GitPort, IndexPort } from "@taflux/knowledge-store";
 
 import type { AuditPort } from "./audit.js";
-import { reviewCycleOp, type ReviewCycleResult } from "./operations/runs.js";
-import type { WriteLock } from "./write-lock.js";
 import { msUntil } from "./clock-time.js";
+import { type ReviewCycleResult, reviewCycleOp } from "./operations/runs.js";
+import type { WriteLock } from "./write-lock.js";
 
 /**
  * The rolling review cycle as a running thing
@@ -42,27 +37,19 @@ export const REVIEW_CYCLE_DEFAULTS: ReviewCycleSettings = {
  * ignored: a cycle that silently does not run looks exactly like one that
  * finds nothing due.
  */
-export function reviewCycleSettings(
-  env: NodeJS.ProcessEnv = process.env,
-): ReviewCycleSettings {
-  const raw = env["TAFLUX_REVIEW_CYCLE"]?.trim().toLowerCase();
+export function reviewCycleSettings(env: NodeJS.ProcessEnv = process.env): ReviewCycleSettings {
+  const raw = env.TAFLUX_REVIEW_CYCLE?.trim().toLowerCase();
   if (raw !== undefined && raw !== "" && raw !== "on" && raw !== "off") {
-    throw new Error(
-      `TAFLUX_REVIEW_CYCLE must be "on" or "off", not "${env["TAFLUX_REVIEW_CYCLE"]}"`,
-    );
+    throw new Error(`TAFLUX_REVIEW_CYCLE must be "on" or "off", not "${env.TAFLUX_REVIEW_CYCLE}"`);
   }
-  const at = env["TAFLUX_REVIEW_CYCLE_AT"]?.trim() || REVIEW_CYCLE_DEFAULTS.at;
+  const at = env.TAFLUX_REVIEW_CYCLE_AT?.trim() || REVIEW_CYCLE_DEFAULTS.at;
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(at)) {
-    throw new Error(
-      `TAFLUX_REVIEW_CYCLE_AT must be a time «HH:MM» (00:00 to 23:59), not "${at}"`,
-    );
+    throw new Error(`TAFLUX_REVIEW_CYCLE_AT must be a time «HH:MM» (00:00 to 23:59), not "${at}"`);
   }
-  const capRaw = env["TAFLUX_REVIEW_CYCLE_CAP"]?.trim();
+  const capRaw = env.TAFLUX_REVIEW_CYCLE_CAP?.trim();
   const cap = capRaw ? Number(capRaw) : REVIEW_CYCLE_DEFAULTS.cap;
   if (!Number.isInteger(cap) || cap < 1) {
-    throw new Error(
-      `TAFLUX_REVIEW_CYCLE_CAP must be a whole number of at least 1, not "${capRaw}"`,
-    );
+    throw new Error(`TAFLUX_REVIEW_CYCLE_CAP must be a whole number of at least 1, not "${capRaw}"`);
   }
   return { enabled: raw === "on", at, cap };
 }
@@ -99,8 +86,7 @@ export async function runReviewCycle(
       cap: opts.cap,
       ...(opts.dryRun ? { dry_run: true } : {}),
     });
-  const result =
-    opts.dryRun || !deps.lock ? await run() : await deps.lock.run(run);
+  const result = opts.dryRun || !deps.lock ? await run() : await deps.lock.run(run);
   await deps.audit.append({
     kind: "review_cycle",
     at: new Date().toISOString(),
@@ -132,11 +118,7 @@ export function startReviewCycle(
     timer = setTimeout(
       () => {
         void runReviewCycle(deps, { cap: settings.cap, trigger: "timer" })
-          .then((r) =>
-            log(
-              `review cycle: ${r.reopened.length} reopened, ${r.due.length} overdue`,
-            ),
-          )
+          .then((r) => log(`review cycle: ${r.reopened.length} reopened, ${r.due.length} overdue`))
           .catch((err) => log(`review cycle failed: ${String(err)}`))
           .finally(plan);
       },

@@ -1,25 +1,25 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import {
   addEdge,
-  setEdgeNote,
-  normalizeEdgeNote,
-  edgesOfSection,
-  parseDocument,
-  noteStateOf,
-  headerOf,
-  serializeHeader,
-  serializeDocument,
   canonicalHeaderMismatch,
+  deriveSection,
+  EDGE_NOTE_MAX,
+  type Edge,
+  edgesOfSection,
+  headerOf,
+  normalizeEdgeNote,
+  noteStateOf,
+  parseDocument,
+  parseVocabulary,
   rawHeaderText,
   runCommitGate,
-  deriveSection,
-  parseVocabulary,
-  EDGE_NOTE_MAX,
+  serializeDocument,
+  serializeHeader,
+  setEdgeNote,
   WriteRuleError,
-  type Edge,
 } from "../src/index.js";
-import { noteDoc, sec, humanOk } from "./helpers.js";
+import { humanOk, noteDoc, sec } from "./helpers.js";
 
 /**
  * A note on a typed edge: one line saying why two sections belong together
@@ -38,10 +38,7 @@ function withEdges(edges: Edge[]) {
   return noteDoc({
     body,
     note: {
-      sections: [
-        sec({ id: "sec-aaaaaa", verified: [humanOk("Text A.")], edges }),
-        sec({ id: "sec-bbbbbb" }),
-      ],
+      sections: [sec({ id: "sec-aaaaaa", verified: [humanOk("Text A.")], edges }), sec({ id: "sec-bbbbbb" })],
     },
   });
 }
@@ -71,20 +68,8 @@ describe("the note is stored with the edge, in the section's one line", () => {
   });
 
   it("quotes what YAML would read as something else: colons, quotes, hashes, numbers", () => {
-    for (const note of [
-      "Siehe Vertrag: §4",
-      'Kunde sagt "ohne Beleg"',
-      "#wichtig",
-      "45",
-      "true",
-      "a, b",
-      "{x}",
-    ]) {
-      const text = serializeDocument(
-        withEdges([
-          { type: "betrifft", to: "sec-bbbbbb", state: "confirmed", note },
-        ]),
-      );
+    for (const note of ["Siehe Vertrag: §4", 'Kunde sagt "ohne Beleg"', "#wichtig", "45", "true", "a, b", "{x}"]) {
+      const text = serializeDocument(withEdges([{ type: "betrifft", to: "sec-bbbbbb", state: "confirmed", note }]));
       expect(canonicalHeaderMismatch(text)).toBeNull();
       const read = noteStateOf(parseDocument(text)).sections[0]!.edges![0]!;
       expect(read.note).toBe(note);
@@ -92,22 +77,14 @@ describe("the note is stored with the edge, in the section's one line", () => {
   });
 
   it("an edge without a note is written as before (no empty field)", () => {
-    const text = serializeDocument(
-      withEdges([{ type: "betrifft", to: "sec-bbbbbb", state: "confirmed" }]),
-    );
-    expect(text).toContain(
-      "edges: [{ type: betrifft, to: sec-bbbbbb, state: confirmed }]",
-    );
+    const text = serializeDocument(withEdges([{ type: "betrifft", to: "sec-bbbbbb", state: "confirmed" }]));
+    expect(text).toContain("edges: [{ type: betrifft, to: sec-bbbbbb, state: confirmed }]");
   });
 
   it("listing a section's edges hands the note on", () => {
-    const doc = withEdges([
-      { type: "betrifft", to: "sec-bbbbbb", state: "proposed", note: "Weil." },
-    ]);
+    const doc = withEdges([{ type: "betrifft", to: "sec-bbbbbb", state: "proposed", note: "Weil." }]);
     const state = noteStateOf(doc).sections[0];
-    const stored = edgesOfSection(doc, state, "k.md", "sec-aaaaaa").filter(
-      (e) => e.origin === "stored",
-    );
+    const stored = edgesOfSection(doc, state, "k.md", "sec-aaaaaa").filter((e) => e.origin === "stored");
     expect(stored[0]!.note).toBe("Weil.");
   });
 });
@@ -116,13 +93,7 @@ describe("the gate refuses a note that is not one short line", () => {
   const gate = (note: string) =>
     runCommitGate(
       "k.md",
-      parseDocument(
-        serializeDocument(
-          withEdges([
-            { type: "betrifft", to: "sec-bbbbbb", state: "confirmed", note },
-          ]),
-        ),
-      ),
+      parseDocument(serializeDocument(withEdges([{ type: "betrifft", to: "sec-bbbbbb", state: "confirmed", note }]))),
       VOCAB,
     );
 
@@ -140,9 +111,7 @@ describe("the gate refuses a note that is not one short line", () => {
 
 describe("writing a note", () => {
   it("a new edge takes a note; empty means none; too long is refused, not cut", () => {
-    expect(
-      addEdge([], "betrifft", "sec-bbbbbb", "confirmed", "  Weil.  "),
-    ).toEqual([
+    expect(addEdge([], "betrifft", "sec-bbbbbb", "confirmed", "  Weil.  ")).toEqual([
       { type: "betrifft", to: "sec-bbbbbb", state: "confirmed", note: "Weil." },
     ]);
     expect(addEdge([], "betrifft", "sec-bbbbbb", "confirmed", "   ")).toEqual([
@@ -158,29 +127,12 @@ describe("writing a note", () => {
   });
 
   it("changing the note keeps the edge's state, and an unchanged note is no change", () => {
-    const proposed: Edge[] = [
-      { type: "betrifft", to: "sec-bbbbbb", state: "proposed", note: "Alt." },
-    ];
-    const human = setEdgeNote(
-      proposed,
-      "betrifft",
-      "sec-bbbbbb",
-      "Neu.",
-      "human",
-    );
+    const proposed: Edge[] = [{ type: "betrifft", to: "sec-bbbbbb", state: "proposed", note: "Alt." }];
+    const human = setEdgeNote(proposed, "betrifft", "sec-bbbbbb", "Neu.", "human");
     expect(human.changed).toBe(true);
     expect(human.edges[0]).toEqual({ ...proposed[0], note: "Neu." });
-    expect(
-      setEdgeNote(proposed, "betrifft", "sec-bbbbbb", " Alt. ", "human")
-        .changed,
-    ).toBe(false);
-    const removed = setEdgeNote(
-      proposed,
-      "betrifft",
-      "sec-bbbbbb",
-      null,
-      "human",
-    );
+    expect(setEdgeNote(proposed, "betrifft", "sec-bbbbbb", " Alt. ", "human").changed).toBe(false);
+    const removed = setEdgeNote(proposed, "betrifft", "sec-bbbbbb", null, "human");
     expect(removed.edges[0]).toEqual({
       type: "betrifft",
       to: "sec-bbbbbb",
@@ -198,9 +150,7 @@ describe("writing a note", () => {
         note: "Mensch.",
       },
     ];
-    expect(
-      setEdgeNote(edges, "betrifft", "sec-bbbbbb", "Grund.", "agent").changed,
-    ).toBe(true);
+    expect(setEdgeNote(edges, "betrifft", "sec-bbbbbb", "Grund.", "agent").changed).toBe(true);
     try {
       setEdgeNote(edges, "ausnahme_von", "sec-bbbbbb", "Anders.", "agent");
       expect.unreachable();
@@ -219,18 +169,10 @@ describe("writing a note", () => {
   });
 
   it("the note is not part of the text hash: changing it leaves a confirmation standing", () => {
-    const before = noteStateOf(
-      withEdges([{ type: "betrifft", to: "sec-bbbbbb", state: "confirmed" }]),
-    ).sections[0]!;
+    const before = noteStateOf(withEdges([{ type: "betrifft", to: "sec-bbbbbb", state: "confirmed" }])).sections[0]!;
     const after = {
       ...before,
-      edges: setEdgeNote(
-        before.edges,
-        "betrifft",
-        "sec-bbbbbb",
-        "Weil.",
-        "human",
-      ).edges,
+      edges: setEdgeNote(before.edges, "betrifft", "sec-bbbbbb", "Weil.", "human").edges,
     };
     expect(deriveSection(after, "Text A.").trust).toBe("confirmed");
     expect(deriveSection(before, "Text A.").trust).toBe("confirmed");

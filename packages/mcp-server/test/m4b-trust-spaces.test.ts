@@ -1,9 +1,8 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-
-import { makeBundle, noteText, confirmedBy, type Bundle, actorAsPerson } from "./helpers.js";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildServer, readConfig } from "../src/server.js";
+import { actorAsPerson, type Bundle, confirmedBy, makeBundle, noteText } from "./helpers.js";
 
 /**
  * The endpoint is the space, and the client does not choose it (Milestone 4b,
@@ -13,12 +12,9 @@ import { buildServer, readConfig } from "../src/server.js";
 
 const SECRET_NOTE = "internal/guidelines/kuendigung.md";
 
-const STANDARD =
-  "Die ordentliche Kündigungsfrist beträgt drei Monate zum Quartalsende.";
-const SPECIAL =
-  "Für diese Person gilt abweichend eine Kündigungsfrist von zwölf Monaten.";
-const DRAFT =
-  "Ein Entwurf zur Kündigungsfrist, den noch niemand eingestuft hat.";
+const STANDARD = "Die ordentliche Kündigungsfrist beträgt drei Monate zum Quartalsende.";
+const SPECIAL = "Für diese Person gilt abweichend eine Kündigungsfrist von zwölf Monaten.";
+const DRAFT = "Ein Entwurf zur Kündigungsfrist, den noch niemand eingestuft hat.";
 const AT = "2026-05-01T09:00:00Z";
 
 // A Markdown file plus a `.meta.yaml` sidecar before taflux-okf/1; the same
@@ -125,10 +121,8 @@ describe("two instances, one knowledge base", () => {
     const cloud = await connectInSpace(bundle.root, "cloud");
     try {
       const q = "Kündigungsfrist Sondervereinbarung zwölf Monaten";
-      const localIds =
-        (await search(local.client, q)).hits?.map((h) => h.section_id) ?? [];
-      const cloudIds =
-        (await search(cloud.client, q)).hits?.map((h) => h.section_id) ?? [];
+      const localIds = (await search(local.client, q)).hits?.map((h) => h.section_id) ?? [];
+      const cloudIds = (await search(cloud.client, q)).hits?.map((h) => h.section_id) ?? [];
 
       expect(localIds).toContain("sec-c10002");
       expect(cloudIds).not.toContain("sec-c10002");
@@ -151,19 +145,12 @@ describe("two instances, one knowledge base", () => {
     // hidden section's id or its first sentence out of the space.
     const cloud = await connectInSpace(bundle.root, "cloud");
     try {
-      for (const q of [
-        "Kündigungsfrist",
-        "Sondervereinbarung",
-        "zwölf Monaten",
-        "Entwurf Neufassung",
-      ]) {
+      for (const q of ["Kündigungsfrist", "Sondervereinbarung", "zwölf Monaten", "Entwurf Neufassung"]) {
         const res = (await cloud.client.callTool({
           name: "search_knowledge",
           arguments: { query: q, limit: 20 },
         })) as { structuredContent?: unknown; content?: { text: string }[] };
-        const blob =
-          JSON.stringify(res.structuredContent ?? {}) +
-          (res.content ?? []).map((c) => c.text).join("\n");
+        const blob = JSON.stringify(res.structuredContent ?? {}) + (res.content ?? []).map((c) => c.text).join("\n");
         expect(blob).not.toContain("sec-c10002");
         expect(blob).not.toContain("sec-c10003");
         expect(blob).not.toContain("zwölf Monaten");
@@ -181,8 +168,7 @@ describe("two instances, one knowledge base", () => {
     const cloud = await connectInSpace(bundle.root, "cloud");
     try {
       for (let i = 0; i < 5; i++) {
-        const hits =
-          (await search(cloud.client, `Kündigung Variante ${i}`)).hits ?? [];
+        const hits = (await search(cloud.client, `Kündigung Variante ${i}`)).hits ?? [];
         expect(hits.map((h) => h.section_id)).not.toContain("sec-c10002");
       }
     } finally {
@@ -195,10 +181,7 @@ describe("the space is server-set and fail-closed", () => {
   it("defaults to the most closed space when TAFLUX_TRUST_SPACE is absent", async () => {
     const conn = await connectInSpace(bundle.root, undefined);
     try {
-      const ids =
-        (
-          await search(conn.client, "Sondervereinbarung zwölf Monaten")
-        ).hits?.map((h) => h.section_id) ?? [];
+      const ids = (await search(conn.client, "Sondervereinbarung zwölf Monaten")).hits?.map((h) => h.section_id) ?? [];
       expect(ids).toContain("sec-c10002");
     } finally {
       await conn.close();
@@ -208,10 +191,7 @@ describe("the space is server-set and fail-closed", () => {
   it("falls to the most closed space on an unknown name, never the most open", async () => {
     const conn = await connectInSpace(bundle.root, "clould");
     try {
-      const ids =
-        (
-          await search(conn.client, "Sondervereinbarung zwölf Monaten")
-        ).hits?.map((h) => h.section_id) ?? [];
+      const ids = (await search(conn.client, "Sondervereinbarung zwölf Monaten")).hits?.map((h) => h.section_id) ?? [];
       expect(ids).toContain("sec-c10002");
     } finally {
       await conn.close();
@@ -223,10 +203,7 @@ describe("the space is server-set and fail-closed", () => {
     try {
       const { tools } = await cloud.client.listTools();
       const search = tools.find((t) => t.name === "search_knowledge");
-      const props = Object.keys(
-        (search?.inputSchema as { properties?: Record<string, unknown> })
-          ?.properties ?? {},
-      );
+      const props = Object.keys((search?.inputSchema as { properties?: Record<string, unknown> })?.properties ?? {});
       expect(props).not.toContain("trust_space");
       expect(props).not.toContain("space");
       // And an argument smuggled in anyway changes nothing.
@@ -234,9 +211,7 @@ describe("the space is server-set and fail-closed", () => {
         name: "search_knowledge",
         arguments: { query: "zwölf Monaten", trust_space: "local", limit: 20 },
       })) as { structuredContent?: SearchOut };
-      expect(
-        (res.structuredContent?.hits ?? []).map((h) => h.section_id),
-      ).not.toContain("sec-c10002");
+      expect((res.structuredContent?.hits ?? []).map((h) => h.section_id)).not.toContain("sec-c10002");
     } finally {
       await cloud.close();
     }
@@ -252,12 +227,8 @@ describe("the space is server-set and fail-closed", () => {
       TAFLUX_SINGLE_PERSON_NAME: "Tester",
       TAFLUX_SINGLE_PERSON_GROUPS: "everyone",
     };
-    expect(
-      readConfig({ ...base, TAFLUX_TRUST_SPACE: "cloud" }).trustSpace,
-    ).toBe("cloud");
-    expect(
-      readConfig({ ...base, TAFLUX_TRUST_SPACE: "  " }).trustSpace,
-    ).toBeUndefined();
+    expect(readConfig({ ...base, TAFLUX_TRUST_SPACE: "cloud" }).trustSpace).toBe("cloud");
+    expect(readConfig({ ...base, TAFLUX_TRUST_SPACE: "  " }).trustSpace).toBeUndefined();
     expect(readConfig(base).trustSpace).toBeUndefined();
     expect(readConfig({ ...base, TAFLUX_ACTOR: "human" }).actor).toBe("human");
     expect(readConfig(base).actor).toBeUndefined();
@@ -281,8 +252,7 @@ describe("rebuild_index across spaces", () => {
       // Two sections of this note are left out of the cloud index: one above
       // the ceiling, one with an unconfirmed classification.
       expect(
-        spaces.find((s) => s.space === "local")!.sections -
-          spaces.find((s) => s.space === "cloud")!.sections,
+        spaces.find((s) => s.space === "local")!.sections - spaces.find((s) => s.space === "cloud")!.sections,
       ).toBeGreaterThanOrEqual(2);
     } finally {
       await conn.close();
@@ -320,9 +290,7 @@ describe("no policy document", () => {
       const conn = await connectInSpace(plain.root, "cloud");
       try {
         const ids =
-          (
-            await search(conn.client, "Sondervereinbarung zwölf Monaten")
-          ).hits?.map((h) => h.section_id) ?? [];
+          (await search(conn.client, "Sondervereinbarung zwölf Monaten")).hits?.map((h) => h.section_id) ?? [];
         expect(ids).toContain("sec-c10002");
       } finally {
         await conn.close();

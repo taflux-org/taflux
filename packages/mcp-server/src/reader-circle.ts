@@ -1,10 +1,10 @@
 import {
-  TafluxError,
-  readableBundlesFor,
   type BundleMap,
   type FileSystemPort,
   type Person,
   type Principal,
+  readableBundlesFor,
+  TafluxError,
 } from "@taflux/knowledge-store";
 
 import { loadBundleMap } from "./bundle-registry.js";

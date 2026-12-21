@@ -1,11 +1,5 @@
-import { describe, it, expect, afterEach } from "vitest";
-import {
-  render,
-  screen,
-  fireEvent,
-  waitFor,
-  cleanup,
-} from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 
 import { BundleActions, suggestPath } from "../src/panels/BundleActions.js";
 import { fakeAdapter } from "./helpers.js";
@@ -19,8 +13,7 @@ function markdownFile(name: string, text: string): File {
   return file;
 }
 
-const SOURCE =
-  "---\ntitle: Onboarding\ntype: guideline\n---\n\n## Day one\n\nText.\n";
+const SOURCE = "---\ntitle: Onboarding\ntype: guideline\n---\n\n## Day one\n\nText.\n";
 
 describe("the import form", () => {
   function renderActions(
@@ -29,21 +22,13 @@ describe("the import form", () => {
     }),
   ): ReturnType<typeof fakeAdapter> {
     const made = fakeAdapter(handler);
-    render(
-      <BundleActions
-        adapter={made.adapter}
-        onChanged={() => {}}
-        onToast={() => {}}
-      />,
-    );
+    render(<BundleActions adapter={made.adapter} onChanged={() => {}} onToast={() => {}} />);
     fireEvent.click(screen.getByText("Import"));
     return made;
   }
 
   it("suggests a bundle path from the filename, which stays editable", async () => {
-    expect(suggestPath("Onboarding Guide.md")).toBe(
-      "internal/imported/onboarding-guide.md",
-    );
+    expect(suggestPath("Onboarding Guide.md")).toBe("internal/imported/onboarding-guide.md");
     // «Ü» as «ue» (ADR 0063), not dropped (`bersicht.md`).
     expect(suggestPath("Übersicht!.md")).toBe("internal/imported/uebersicht.md");
 
@@ -52,9 +37,9 @@ describe("the import form", () => {
       target: { files: [markdownFile("Onboarding Guide.md", SOURCE)] },
     });
     await waitFor(() =>
-      expect(
-        (screen.getByPlaceholderText(/File name/) as HTMLInputElement).value,
-      ).toBe("internal/imported/onboarding-guide.md"),
+      expect((screen.getByPlaceholderText(/File name/) as HTMLInputElement).value).toBe(
+        "internal/imported/onboarding-guide.md",
+      ),
     );
   });
 
@@ -63,19 +48,13 @@ describe("the import form", () => {
     fireEvent.change(screen.getByLabelText("Markdown file"), {
       target: { files: [markdownFile("onboarding.md", SOURCE)] },
     });
-    await waitFor(() =>
-      expect(
-        (screen.getByPlaceholderText(/File name/) as HTMLInputElement).value,
-      ).not.toBe(""),
-    );
+    await waitFor(() => expect((screen.getByPlaceholderText(/File name/) as HTMLInputElement).value).not.toBe(""));
     fireEvent.change(screen.getByLabelText("Classification"), {
       target: { value: "confidential" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Import" }));
 
-    await waitFor(() =>
-      expect(calls.filter((c) => c.name !== "list_bundles")).toHaveLength(1),
-    );
+    await waitFor(() => expect(calls.filter((c) => c.name !== "list_bundles")).toHaveLength(1));
     const imported = calls.find((c) => c.name === "import_note")!;
     expect(imported.args).toMatchObject({
       file: "internal/imported/onboarding.md",
@@ -86,18 +65,16 @@ describe("the import form", () => {
       target_bundle: "inbox",
     });
     // Paths often contain personal names, and the history is never rewritten.
-    expect(imported.args["source_filename"]).toBeUndefined();
-    expect(imported.args["revision"]).toBe("onboarding");
+    expect(imported.args.source_filename).toBeUndefined();
+    expect(imported.args.revision).toBe("onboarding");
     // No type was typed, so none is sent: the file's own frontmatter decides.
-    expect(imported.args["type"]).toBeUndefined();
+    expect(imported.args.type).toBeUndefined();
   });
 
   it("does not call the tool without a file", async () => {
     const { calls } = renderActions();
     fireEvent.click(screen.getByRole("button", { name: "Import" }));
-    await waitFor(() =>
-      expect(calls.filter((c) => c.name !== "list_bundles")).toHaveLength(0),
-    );
+    await waitFor(() => expect(calls.filter((c) => c.name !== "list_bundles")).toHaveLength(0));
   });
 });
 
@@ -106,17 +83,9 @@ describe("rebuilding the index and the help behind it", () => {
     const { adapter, calls } = fakeAdapter(() => ({
       structuredContent: { files: 4, sections: 11, edges: 20 },
     }));
-    render(
-      <BundleActions
-        adapter={adapter}
-        onChanged={() => {}}
-        onToast={() => {}}
-      />,
-    );
+    render(<BundleActions adapter={adapter} onChanged={() => {}} onToast={() => {}} />);
     fireEvent.click(screen.getByText("Rebuild index"));
-    await waitFor(() =>
-      expect(calls.filter((c) => c.name !== "list_bundles")).toHaveLength(1),
-    );
+    await waitFor(() => expect(calls.filter((c) => c.name !== "list_bundles")).toHaveLength(1));
     const call = calls.find((c) => c.name !== "list_bundles")!;
     expect(call.name).toBe("rebuild_index");
     expect(call.args).toEqual({});
@@ -124,22 +93,14 @@ describe("rebuilding the index and the help behind it", () => {
 
   it("shows the revert recipe on demand, and nothing before that", async () => {
     const { adapter, calls } = fakeAdapter(() => ({ structuredContent: {} }));
-    render(
-      <BundleActions
-        adapter={adapter}
-        onChanged={() => {}}
-        onToast={() => {}}
-      />,
-    );
+    render(<BundleActions adapter={adapter} onChanged={() => {}} onToast={() => {}} />);
     expect(screen.queryByText(/git revert/)).toBeNull();
     fireEvent.click(
       screen.getByRole("button", {
         name: "How to go back to an earlier state",
       }),
     );
-    expect(
-      screen.getByText(/git revert --no-commit HEAD~2\.\.HEAD/),
-    ).toBeTruthy();
+    expect(screen.getByText(/git revert --no-commit HEAD~2\.\.HEAD/)).toBeTruthy();
     // Help is help: it explains, it does not act.
     expect(calls.filter((c) => c.name !== "list_bundles")).toHaveLength(0);
   });
@@ -152,13 +113,7 @@ describe("the reset form", () => {
     }),
   ): ReturnType<typeof fakeAdapter> {
     const made = fakeAdapter(handler);
-    render(
-      <BundleActions
-        adapter={made.adapter}
-        onChanged={() => {}}
-        onToast={() => {}}
-      />,
-    );
+    render(<BundleActions adapter={made.adapter} onChanged={() => {}} onToast={() => {}} />);
     fireEvent.click(screen.getByText("Reset"));
     return made;
   }
@@ -183,9 +138,7 @@ describe("the reset form", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Delete everything" }));
 
-    await waitFor(() =>
-      expect(calls.filter((c) => c.name !== "list_bundles")).toHaveLength(1),
-    );
+    await waitFor(() => expect(calls.filter((c) => c.name !== "list_bundles")).toHaveLength(1));
     const call = calls.find((c) => c.name !== "list_bundles")!;
     expect(call.name).toBe("reset_knowledge");
     expect(call.args).toEqual({ confirm: "DELETE ALL KNOWLEDGE" });
@@ -199,12 +152,8 @@ describe("the reset form", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Delete everything" }));
 
-    await waitFor(() =>
-      expect(calls.filter((c) => c.name !== "list_bundles")).toHaveLength(1),
-    );
-    expect(
-      calls.find((c) => c.name === "reset_knowledge")!.args["scope"],
-    ).toBe("everything");
+    await waitFor(() => expect(calls.filter((c) => c.name !== "list_bundles")).toHaveLength(1));
+    expect(calls.find((c) => c.name === "reset_knowledge")!.args.scope).toBe("everything");
   });
 
   it("cancelling deletes nothing", async () => {
@@ -224,9 +173,7 @@ describe("checking consistency (a round over every bundle, ADR 0064)", () => {
     const { adapter, calls } = fakeAdapter(() => ({
       structuredContent: { started: true, bundles: 12 },
     }));
-    render(
-      <BundleActions adapter={adapter} onChanged={() => {}} onToast={(m, e) => toasts.push([m, e])} />,
-    );
+    render(<BundleActions adapter={adapter} onChanged={() => {}} onToast={(m, e) => toasts.push([m, e])} />);
     fireEvent.click(screen.getByText("Check consistency"));
     await waitFor(() => expect(toasts).toHaveLength(1));
     expect(calls.filter((c) => c.name !== "list_bundles").map((c) => c.name)).toEqual(["check_consistency"]);
@@ -241,9 +188,7 @@ describe("checking consistency (a round over every bundle, ADR 0064)", () => {
     const { adapter } = fakeAdapter(() => ({
       structuredContent: { started: false, bundles: 12 },
     }));
-    render(
-      <BundleActions adapter={adapter} onChanged={() => {}} onToast={(m, e) => toasts.push([m, e])} />,
-    );
+    render(<BundleActions adapter={adapter} onChanged={() => {}} onToast={(m, e) => toasts.push([m, e])} />);
     fireEvent.click(screen.getByText("Check consistency"));
     await waitFor(() => expect(toasts).toHaveLength(1));
     expect(toasts[0]![0]).toMatch(/switched off/);

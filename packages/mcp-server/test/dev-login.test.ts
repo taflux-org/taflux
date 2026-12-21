@@ -1,29 +1,16 @@
-import {
-  mkdir,
-  mkdtemp,
-  readFile,
-  readdir,
-  rm,
-  writeFile,
-} from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import type { Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Server } from "node:http";
-
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-
-import { makeBundle, noteText, REPO_MD, type Bundle } from "./helpers.js";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { FilePersonAuditLog, personRetentionCutoff } from "../src/audit.js";
+import { type DevLoginConfig, signDevToken, verifyDevToken } from "../src/auth/dev-login.js";
+import type { ProtectedResource } from "../src/auth/protected-resource.js";
 import { createHttpApp } from "../src/http.js";
 import { readConfig, readSignIn } from "../src/server.js";
-import type { ProtectedResource } from "../src/auth/protected-resource.js";
-import { FilePersonAuditLog, personRetentionCutoff } from "../src/audit.js";
-import {
-  signDevToken,
-  verifyDevToken,
-  type DevLoginConfig,
-} from "../src/auth/dev-login.js";
+import { type Bundle, makeBundle, noteText, REPO_MD } from "./helpers.js";
 
 /**
  * Persons instead of actors: Dev-Login (ADR 0011, docs/entwurf/anmeldung.md,
@@ -40,8 +27,7 @@ const SECRET = "0123456789abcdef0123456789abcdef-test";
 
 // Groups are declared without members: with sign-in the token (here the
 // list of persons) says who is in a group, roles.md only which groups exist.
-const ROLES =
-  "---\ntype: schema\ngroups:\n  projekt-a: []\n  projekt-b: []\n---\n\n# Roles\n";
+const ROLES = "---\ntype: schema\ngroups:\n  projekt-a: []\n  projekt-b: []\n---\n\n# Roles\n";
 
 const note = (title: string, id: string, text: string): string =>
   noteText({
@@ -84,18 +70,9 @@ beforeEach(async () => {
       `bundle_id: ${id}\nreaders:\n  - ${readers}\nmaintainers:\n  - ${readers}\n`,
     );
   }
-  await bundle.write(
-    "a/x.md",
-    note("Kiwi A", "sec-0a0001", "Kiwi notes of project A."),
-  );
-  await bundle.write(
-    "b/x.md",
-    note("Kiwi B", "sec-0b0001", "Kiwi notes of project B."),
-  );
-  await bundle.write(
-    "open/x.md",
-    note("Kiwi open", "sec-0f0001", "Kiwi notes for all."),
-  );
+  await bundle.write("a/x.md", note("Kiwi A", "sec-0a0001", "Kiwi notes of project A."));
+  await bundle.write("b/x.md", note("Kiwi B", "sec-0b0001", "Kiwi notes of project B."));
+  await bundle.write("open/x.md", note("Kiwi open", "sec-0f0001", "Kiwi notes for all."));
   await bundle.git(["add", "-A"]);
   await bundle.git(["commit", "-q", "-m", "projects"]);
 });
@@ -106,10 +83,7 @@ afterEach(async () => {
   await rm(dir, { recursive: true, force: true });
 });
 
-async function listen(
-  actor: "agent" | "human",
-  protectedResource?: ProtectedResource,
-): Promise<void> {
+async function listen(actor: "agent" | "human", protectedResource?: ProtectedResource): Promise<void> {
   const app = createHttpApp({
     bundleRoot: bundle.root,
     author: { name: "t", email: "t@taflux.test" },
@@ -160,20 +134,12 @@ describe("starting with sign-in: the combinations that must not run", () => {
       TAFLUX_DEV_SECRET: SECRET,
       TAFLUX_DEV_PEOPLE: "/x.yaml",
     };
-    expect(() =>
-      readSignIn({ ...env, TAFLUX_DEV_LOGIN: "1", TAFLUX_AUTH: "oidc" }),
-    ).toThrow(/together/);
+    expect(() => readSignIn({ ...env, TAFLUX_DEV_LOGIN: "1", TAFLUX_AUTH: "oidc" })).toThrow(/together/);
     // Until Block 5 this said "not built yet"; now an incomplete OIDC
     // configuration is refused by name, rather than run without sign-in.
-    expect(() => readSignIn({ TAFLUX_AUTH: "oidc" })).toThrow(
-      /TAFLUX_OIDC_DISCOVERY_URL/,
-    );
-    expect(() =>
-      readSignIn({ TAFLUX_DEV_LOGIN: "1", TAFLUX_DEV_PEOPLE: "/x.yaml" }),
-    ).toThrow(/TAFLUX_DEV_SECRET/);
-    expect(() =>
-      readSignIn({ TAFLUX_DEV_LOGIN: "1", TAFLUX_DEV_SECRET: SECRET }),
-    ).toThrow(/TAFLUX_DEV_PEOPLE/);
+    expect(() => readSignIn({ TAFLUX_AUTH: "oidc" })).toThrow(/TAFLUX_OIDC_DISCOVERY_URL/);
+    expect(() => readSignIn({ TAFLUX_DEV_LOGIN: "1", TAFLUX_DEV_PEOPLE: "/x.yaml" })).toThrow(/TAFLUX_DEV_SECRET/);
+    expect(() => readSignIn({ TAFLUX_DEV_LOGIN: "1", TAFLUX_DEV_SECRET: SECRET })).toThrow(/TAFLUX_DEV_PEOPLE/);
     // The useful halves: without anything, no sign-in (the start then
     // refuses, assertKnownPerson, ADR 0051); with both, Dev-Login.
     expect(readSignIn({})).toBeUndefined();
@@ -191,13 +157,9 @@ describe("dev tokens", () => {
     const token = signDevToken(SECRET, "anna", now, 60);
     expect(verifyDevToken(SECRET, token, now)).toBe("anna");
     expect(verifyDevToken(SECRET, token, now + 61_000)).toBeNull();
-    expect(
-      verifyDevToken("another-secret-another-secret-xx", token, now),
-    ).toBeNull();
+    expect(verifyDevToken("another-secret-another-secret-xx", token, now)).toBeNull();
     const [p, payload, sig] = token.split(".");
-    const forged = Buffer.from(
-      JSON.stringify({ sub: "bert", exp: Math.floor(now / 1000) + 60 }),
-    ).toString("base64url");
+    const forged = Buffer.from(JSON.stringify({ sub: "bert", exp: Math.floor(now / 1000) + 60 })).toString("base64url");
     expect(verifyDevToken(SECRET, `${p}.${forged}.${sig}`, now)).toBeNull();
     expect(verifyDevToken(SECRET, `${p}.${payload}`, now)).toBeNull();
   });
@@ -268,17 +230,11 @@ describe("an agent endpoint with sign-in", () => {
         name: "read_note",
         arguments: { file: "b/x.md" },
       })) as { structuredContent?: { error?: { reason?: string } } };
-    expect((await read()).structuredContent?.error?.reason).toBe(
-      "bundle_not_readable",
-    );
-    await writePeople(
-      PEOPLE.replace("gruppen: [projekt-a]", "gruppen: [projekt-a, projekt-b]"),
-    );
+    expect((await read()).structuredContent?.error?.reason).toBe("bundle_not_readable");
+    await writePeople(PEOPLE.replace("gruppen: [projekt-a]", "gruppen: [projekt-a, projekt-b]"));
     expect((await read()).structuredContent?.error).toBeUndefined();
     // And a person taken off the list is signed out at once.
-    await writePeople(
-      PEOPLE.replace(/  - id: anna[\s\S]*?\n(?=  - id: bert)/, ""),
-    );
+    await writePeople(PEOPLE.replace(/ {2}- id: anna[\s\S]*?\n(?= {2}- id: bert)/, ""));
     await expect(read()).rejects.toThrow();
     await anna.client.close().catch(() => undefined);
   });
@@ -305,9 +261,9 @@ describe("the editor backend with Dev-Login", () => {
     expect(cookie).toMatch(/SameSite=Lax/);
     const value = cookie.split(";")[0]!;
 
-    const me = (await (
-      await fetch(`${base}/auth/me`, { headers: { cookie: value } })
-    ).json()) as { person: { id: string } };
+    const me = (await (await fetch(`${base}/auth/me`, { headers: { cookie: value } })).json()) as {
+      person: { id: string };
+    };
     expect(me.person.id).toBe("anna");
 
     const anna = await connect({ cookie: value });
@@ -364,20 +320,11 @@ describe("git: the person as author", () => {
       },
     }) as Promise<{ structuredContent?: { error?: unknown } }>;
   const lastCommit = async (): Promise<string> =>
-    (
-      await bundle.git([
-        "log",
-        "-1",
-        "--format=%an <%ae>|%cn <%ce>|%(trailers:only,unfold)",
-      ])
-    ).trim();
+    (await bundle.git(["log", "-1", "--format=%an <%ae>|%cn <%ce>|%(trailers:only,unfold)"])).trim();
 
   /** `git_author` in schema/repo.md. */
   const setGitAuthor = async (mode: string): Promise<void> => {
-    await bundle.write(
-      "schema/repo.md",
-      REPO_MD.replace("type: schema\n", `type: schema\ngit_author: ${mode}\n`),
-    );
+    await bundle.write("schema/repo.md", REPO_MD.replace("type: schema\n", `type: schema\ngit_author: ${mode}\n`));
     await bundle.git(["commit", "-qam", `git_author ${mode}`]);
   };
 
@@ -386,9 +333,7 @@ describe("git: the person as author", () => {
   it("default (pseudonym): an agent on Anna's behalf; her id as author, endpoint committer, trailers", async () => {
     await listen("agent");
     const anna = await connect(bearer("anna"), "Claude Desktop");
-    expect(
-      (await create(anna.client, "a/neu.md")).structuredContent?.error,
-    ).toBeUndefined();
+    expect((await create(anna.client, "a/neu.md")).structuredContent?.error).toBeUndefined();
     const [author, committer, trailers] = (await lastCommit()).split("|");
     expect(author).toBe("anna <anna@users.taflux.invalid>");
     expect(committer).toBe("t <t@taflux.test>");
@@ -401,9 +346,7 @@ describe("git: the person as author", () => {
     await listen("agent");
     const anna = await connect(bearer("anna"), "Claude Desktop");
     await create(anna.client, "a/neu.md");
-    expect((await lastCommit()).split("|")[0]).toBe(
-      "Anna A <anna@users.taflux.invalid>",
-    );
+    expect((await lastCommit()).split("|")[0]).toBe("Anna A <anna@users.taflux.invalid>");
     await setGitAuthor("role");
     await create(anna.client, "a/neu2.md");
     const [author, , trailers] = (await lastCommit()).split("|");
@@ -417,13 +360,9 @@ describe("git: the person as author", () => {
     const anna = await connect(bearer("anna"), "Evil\nTaflux-Actor: human");
     await create(anna.client, "a/neu.md");
     const trailers = (await lastCommit()).split("|")[2]!;
-    expect(trailers.split("\n")).toEqual([
-      "Taflux-Actor: agent",
-      "Taflux-Client: Evil Taflux-Actor: human",
-    ]);
+    expect(trailers.split("\n")).toEqual(["Taflux-Actor: agent", "Taflux-Client: Evil Taflux-Actor: human"]);
     await anna.client.close();
   });
-
 });
 
 /**
@@ -450,10 +389,7 @@ describe("the 401 names the sign-in server", () => {
       'Bearer realm="taflux", resource_metadata=' +
         '"https://taflux.test:8849/.well-known/oauth-protected-resource/mcp"',
     );
-    for (const path of [
-      "/.well-known/oauth-protected-resource/mcp",
-      "/.well-known/oauth-protected-resource",
-    ]) {
+    for (const path of ["/.well-known/oauth-protected-resource/mcp", "/.well-known/oauth-protected-resource"]) {
       const doc = await (await fetch(`${base}${path}`)).json();
       expect(doc).toEqual({
         resource: "https://taflux.test:8849/mcp",
@@ -466,9 +402,7 @@ describe("the 401 names the sign-in server", () => {
 
   it("without TAFLUX_AUTH_SERVERS: no metadata, the plain challenge as before", async () => {
     await listen("agent");
-    expect(
-      (await fetch(`${base}/.well-known/oauth-protected-resource`)).status,
-    ).toBe(404);
+    expect((await fetch(`${base}/.well-known/oauth-protected-resource`)).status).toBe(404);
   });
 
   it("is read only for an agent endpoint with sign-in and a public address", () => {
@@ -485,18 +419,10 @@ describe("the 401 names the sign-in server", () => {
       TAFLUX_TRANSPORT: "http",
     };
     expect(readConfig(env).protectedResource).toEqual(resource);
-    expect(() => readConfig({ ...env, TAFLUX_PUBLIC_URL: "" })).toThrow(
-      /TAFLUX_PUBLIC_URL/,
-    );
-    expect(() => readConfig({ ...env, TAFLUX_DEV_LOGIN: "" })).toThrow(
-      /needs sign-in/,
-    );
-    expect(() => readConfig({ ...env, TAFLUX_ACTOR: "human" })).toThrow(
-      /agent endpoints/,
-    );
-    expect(() =>
-      readConfig({ ...env, TAFLUX_AUTH_SERVERS: "idp.test" }),
-    ).toThrow(/not an address/);
+    expect(() => readConfig({ ...env, TAFLUX_PUBLIC_URL: "" })).toThrow(/TAFLUX_PUBLIC_URL/);
+    expect(() => readConfig({ ...env, TAFLUX_DEV_LOGIN: "" })).toThrow(/needs sign-in/);
+    expect(() => readConfig({ ...env, TAFLUX_ACTOR: "human" })).toThrow(/agent endpoints/);
+    expect(() => readConfig({ ...env, TAFLUX_AUTH_SERVERS: "idp.test" })).toThrow(/not an address/);
   });
 });
 
@@ -512,17 +438,11 @@ describe("the signed-in person in the note and in the person log", () => {
     cookie: `taflux_dev=${signDevToken(SECRET, id)}`,
   });
   const setRepo = async (lines: string): Promise<void> => {
-    await bundle.write(
-      "schema/repo.md",
-      REPO_MD.replace("type: schema\n", `type: schema\n${lines}`),
-    );
+    await bundle.write("schema/repo.md", REPO_MD.replace("type: schema\n", `type: schema\n${lines}`));
     await bundle.git(["commit", "-qam", "repo settings"]);
   };
   /** The file it landed in (a human's new note waits in the inbox) and the id. */
-  const createIn = async (
-    client: Client,
-    file: string,
-  ): Promise<{ file: string; id: string }> => {
+  const createIn = async (client: Client, file: string): Promise<{ file: string; id: string }> => {
     const res = (await client.callTool({
       name: "create_section",
       arguments: {
@@ -610,9 +530,7 @@ describe("the signed-in person in the note and in the person log", () => {
     await listen("agent");
     const anna = await connect(bearer("anna"));
     await createIn(anna.client, "a/neu.md");
-    await expect(
-      readdir(join(bundle.root, ".taflux", "audit", "person")),
-    ).rejects.toThrow();
+    await expect(readdir(join(bundle.root, ".taflux", "audit", "person"))).rejects.toThrow();
     await anna.client.close();
   });
 });
@@ -635,15 +553,9 @@ describe("the person log forgets after the retention", () => {
       },
       12,
     );
-    expect((await readdir(dir)).sort()).toEqual([
-      "2025-11-17.jsonl",
-      "2026-06-01.jsonl",
-      "2026-11-17.jsonl",
-    ]);
+    expect((await readdir(dir)).sort()).toEqual(["2025-11-17.jsonl", "2026-06-01.jsonl", "2026-11-17.jsonl"]);
     // A month back from 31 March is 28 February, not 3 March.
-    expect(personRetentionCutoff(new Date("2026-03-31T00:00:00Z"), 1)).toBe(
-      "2026-02-28",
-    );
+    expect(personRetentionCutoff(new Date("2026-03-31T00:00:00Z"), 1)).toBe("2026-02-28");
   });
 });
 
@@ -671,9 +583,7 @@ describe("the accountability settings as tools", () => {
     expect(await readFile(join(bundle.root, "schema/repo.md"), "utf8")).toMatch(
       /audit_person: changes\naudit_person_retention_months: 6\n/,
     );
-    expect((await bundle.git(["log", "-1", "--format=%s"])).trim()).toBe(
-      "taflux: set_accountability",
-    );
+    expect((await bundle.git(["log", "-1", "--format=%s"])).trim()).toBe("taflux: set_accountability");
     expect((await call("get_accountability")).structuredContent).toMatchObject({
       audit_person: "changes",
       audit_person_retention_months: 6,

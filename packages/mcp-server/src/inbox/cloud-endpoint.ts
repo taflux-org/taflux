@@ -1,6 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import pg from "pg";
 import type { FileSystemPort, TrustSpace } from "@taflux/knowledge-store";
 import {
   cloudAccessOf,
@@ -11,6 +10,8 @@ import {
   resolveTrustSpace,
   TRUST_SPACES_PATH,
 } from "@taflux/knowledge-store";
+
+import pg from "pg";
 import { MetaFileSystem } from "../indexer/meta-files.js";
 import { isKnowledgeFile, readView } from "../operations/notes.js";
 
@@ -67,9 +68,7 @@ export class DbMetaFileSystem implements FileSystemPort {
         // anew.
         this.pool.on("error", () => undefined);
       }
-      const res = await this.pool.query<{ path: string; content: string }>(
-        "SELECT path, content FROM meta_files",
-      );
+      const res = await this.pool.query<{ path: string; content: string }>("SELECT path, content FROM meta_files");
       const fs = new MetaFileSystem(res.rows);
       this.cached = { at: Date.now(), fs };
       return fs;
@@ -83,9 +82,7 @@ export class DbMetaFileSystem implements FileSystemPort {
     return (await this.current()).readFile(relPath);
   }
   async writeFile(relPath: string, _content?: string): Promise<void> {
-    throw new Error(
-      `${relPath}: this endpoint reads metadata from its database and writes no file there`,
-    );
+    throw new Error(`${relPath}: this endpoint reads metadata from its database and writes no file there`);
   }
   async listFiles(globOrDir: string): Promise<string[]> {
     return (await this.current()).listFiles(globOrDir);
@@ -100,6 +97,7 @@ export class DbMetaFileSystem implements FileSystemPort {
   async termUsage(): Promise<Map<string, number> | undefined> {
     try {
       await this.current();
+      // biome-ignore lint/style/noNonNullAssertion: current() creates the pool before it reads, or throws.
       const res = await this.pool!.query<{ kind: string; term: string; count: number }>(
         "SELECT kind, term, count FROM term_usage",
       );
@@ -152,8 +150,8 @@ export function assertInboxEndpointStart(opts: {
         "it has its inbox (TAFLUX_INBOX_DIR) and its state (TAFLUX_STATE_DIR).",
     );
   }
-  if (!opts.stateDir) refuse("TAFLUX_STATE_DIR is not set.");
-  for (const dir of [opts.inboxDir, opts.stateDir!]) {
+  const stateDir = opts.stateDir || refuse("TAFLUX_STATE_DIR is not set.");
+  for (const dir of [opts.inboxDir, stateDir]) {
     if (looksLikeMainRepo(dir)) {
       refuse(`${dir} holds schema/ or a bundle manifest: the knowledge base.`);
     }
@@ -165,9 +163,7 @@ export function assertInboxEndpointStart(opts: {
     );
   }
   if (!opts.writeOnly && !opts.pgUrl) {
-    refuse(
-      "it reads (cloud_access: read_write) but TAFLUX_PG_URL is not set.",
-    );
+    refuse("it reads (cloud_access: read_write) but TAFLUX_PG_URL is not set.");
   }
   const foreign = foreignNoteIn(opts.inboxDir);
   if (foreign) {
@@ -206,10 +202,7 @@ function foreignNoteIn(inboxDir: string): string | undefined {
         const doc = readView(md);
         const note = noteStateOf(doc);
         const sections = listSections(doc);
-        if (
-          sections.length === 0 ||
-          sections.some((s) => !getSectionState(note, s.id)?.quarantine?.by)
-        ) {
+        if (sections.length === 0 || sections.some((s) => !getSectionState(note, s.id)?.quarantine?.by)) {
           return path;
         }
       }
@@ -223,10 +216,7 @@ function foreignNoteIn(inboxDir: string): string | undefined {
  * read_write only: the database must say `cloud_access: read_write` for
  * this space (§2.10). Read once at start from `meta_files`.
  */
-export async function assertCloudAccessMatches(
-  meta: FileSystemPort,
-  spaceName: string | undefined,
-): Promise<void> {
+export async function assertCloudAccessMatches(meta: FileSystemPort, spaceName: string | undefined): Promise<void> {
   const text = await meta.readFile(TRUST_SPACES_PATH);
   if (text === null) {
     throw new Error(

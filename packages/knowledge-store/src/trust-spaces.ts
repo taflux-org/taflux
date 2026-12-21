@@ -1,5 +1,6 @@
-import type { Classification, SectionState } from "./types.js";
+import { CLASSIFICATION_ORDER, classificationRank, isClassification, TOP_CLASSIFICATION } from "./classification.js";
 import { parseDocument } from "./markdown.js";
+import type { Classification, SectionState } from "./types.js";
 
 /**
  * Trust spaces (§Vertraulichkeits-Routing). A trust space is an index plus the
@@ -14,30 +15,6 @@ import { parseDocument } from "./markdown.js";
  * Protection works by absence: a filtering space's index does not contain the
  * protected sections, so no number of retrieval calls can find them.
  */
-
-/** The scale, most open first. */
-export const CLASSIFICATION_ORDER: readonly Classification[] = [
-  "public",
-  "internal",
-  "confidential",
-  "secret",
-] as const;
-
-/** The top of the scale. A space admitting this one filters nothing. */
-export const TOP_CLASSIFICATION: Classification = "secret";
-
-/**
- * Rank on the scale, or `undefined` for an unknown level, which callers must
- * treat fail-closed (never as 0).
- */
-export function classificationRank(value: unknown): number | undefined {
-  const i = CLASSIFICATION_ORDER.indexOf(value as Classification);
-  return i < 0 ? undefined : i;
-}
-
-export function isClassification(value: unknown): value is Classification {
-  return classificationRank(value) !== undefined;
-}
 
 /**
  * How much a space discloses about confidentiality omissions in the
@@ -185,10 +162,7 @@ export interface AdmissionInput {
  * `secret`), or not yet human-confirmed. The most closed space admits
  * everything, so unsettled sections stay visible to the humans who settle them.
  */
-export function spaceAdmits(
-  space: TrustSpace,
-  section: AdmissionInput,
-): boolean {
+export function spaceAdmits(space: TrustSpace, section: AdmissionInput): boolean {
   const ceiling = classificationRank(space.max_classification);
   // A broken policy row admits nothing.
   if (ceiling === undefined) return false;
@@ -208,9 +182,7 @@ export function spaceAdmits(
  * not ship on an old content confirmation. `classification_confirmed_at` is
  * written only by a human act and never inherited from `defaults`.
  */
-export function isClassificationConfirmed(
-  state: Pick<SectionState, "classification_confirmed_at">,
-): boolean {
+export function isClassificationConfirmed(state: Pick<SectionState, "classification_confirmed_at">): boolean {
   const at = state.classification_confirmed_at;
   return typeof at === "string" && at.trim() !== "";
 }
@@ -239,9 +211,7 @@ export function effectiveClassification(
 }
 
 /** Whether a proposal about the section's level awaits a human answer. */
-export function hasPendingClassificationProposal(
-  state: Pick<SectionState, "proposed_changes">,
-): boolean {
+export function hasPendingClassificationProposal(state: Pick<SectionState, "proposed_changes">): boolean {
   return (state.proposed_changes ?? []).some((p) => p.key === "classification");
 }
 
@@ -253,16 +223,11 @@ export function hasPendingClassificationProposal(
  * person answers in the most closed space.
  */
 export function admissionInputFor(
-  state: Pick<
-    SectionState,
-    "classification" | "classification_confirmed_at" | "proposed_changes"
-  >,
+  state: Pick<SectionState, "classification" | "classification_confirmed_at" | "proposed_changes">,
 ): AdmissionInput {
   return {
     classification: effectiveClassification(state),
-    classification_confirmed:
-      isClassificationConfirmed(state) &&
-      !hasPendingClassificationProposal(state),
+    classification_confirmed: isClassificationConfirmed(state) && !hasPendingClassificationProposal(state),
   };
 }
 
@@ -280,14 +245,9 @@ export function mostOpenSpace(policy: TrustSpacePolicy): TrustSpace {
  * Resolves a space by name. Unknown or missing names yield the most closed
  * space: a typo costs reach, not confidentiality.
  */
-export function resolveTrustSpace(
-  policy: TrustSpacePolicy,
-  name: string | undefined,
-): TrustSpace {
+export function resolveTrustSpace(policy: TrustSpacePolicy, name: string | undefined): TrustSpace {
   if (!name) return mostClosedSpace(policy);
-  return (
-    policy.spaces.find((s) => s.name === name.trim()) ?? mostClosedSpace(policy)
-  );
+  return policy.spaces.find((s) => s.name === name.trim()) ?? mostClosedSpace(policy);
 }
 
 /** True when `name` names a space in the policy. */
@@ -300,18 +260,12 @@ export function hasTrustSpace(policy: TrustSpacePolicy, name: string): boolean {
  * A routing hint, not the boundary itself. Unknown levels yield the most
  * closed space. Confirmation does not matter here, only the level.
  */
-export function spaceForClassification(
-  policy: TrustSpacePolicy,
-  classification: unknown,
-): TrustSpace {
+export function spaceForClassification(policy: TrustSpacePolicy, classification: unknown): TrustSpace {
   if (!isClassification(classification)) return mostClosedSpace(policy);
   for (let i = policy.spaces.length - 1; i >= 0; i--) {
     const space = policy.spaces[i] as TrustSpace;
     const ceiling = classificationRank(space.max_classification);
-    if (
-      ceiling !== undefined &&
-      (classificationRank(classification) as number) <= ceiling
-    ) {
+    if (ceiling !== undefined && (classificationRank(classification) as number) <= ceiling) {
       return space;
     }
   }
@@ -365,14 +319,12 @@ export const TRUST_SPACES_PATH = "schema/trust-spaces.md";
  * A missing file yields the default policy. Unreadable rows are dropped rather
  * than admitted at a guessed level; an empty result yields the default policy.
  */
-export function parseTrustSpaces(
-  markdown: string | null | undefined,
-): TrustSpacePolicy {
+export function parseTrustSpaces(markdown: string | null | undefined): TrustSpacePolicy {
   if (!markdown || markdown.trim() === "") return defaultTrustSpacePolicy();
 
   let raw: unknown;
   try {
-    raw = parseDocument(markdown).frontmatter["trust_spaces"];
+    raw = parseDocument(markdown).frontmatter.trust_spaces;
   } catch {
     // A broken policy document must not open anything up.
     return defaultTrustSpacePolicy();
@@ -384,33 +336,33 @@ export function parseTrustSpaces(
   for (const item of raw) {
     if (!item || typeof item !== "object") continue;
     const row = item as Record<string, unknown>;
-    const name = typeof row["name"] === "string" ? row["name"].trim() : "";
+    const name = typeof row.name === "string" ? row.name.trim() : "";
     if (name === "" || seen.has(name)) continue;
-    const max = row["max_classification"];
+    const max = row.max_classification;
     if (!isClassification(max)) continue;
     const space: TrustSpace = { name, max_classification: max };
-    if (typeof row["description"] === "string") {
-      space.description = row["description"];
+    if (typeof row.description === "string") {
+      space.description = row.description;
     }
     // An unreadable value means L0; only an absent key takes the (more
     // talkative) default.
-    const disclosure = parseDisclosure(row["disclosure"]);
+    const disclosure = parseDisclosure(row.disclosure);
     if (disclosure) {
       space.disclosure = disclosure;
-    } else if (row["disclosure"] !== undefined) {
+    } else if (row.disclosure !== undefined) {
       space.disclosure = "L0";
     }
     // Same separation: unreadable means `local`, never `external`.
-    const reranker = parseRerankerConsent(row["reranker"]);
+    const reranker = parseRerankerConsent(row.reranker);
     if (reranker) {
       space.reranker = reranker;
-    } else if (row["reranker"] !== undefined) {
+    } else if (row.reranker !== undefined) {
       space.reranker = "local";
     }
     // Same direction: unreadable means write_only.
-    if (row["cloud_access"] === "read_write") {
+    if (row.cloud_access === "read_write") {
       space.cloud_access = "read_write";
-    } else if (row["cloud_access"] !== undefined) {
+    } else if (row.cloud_access !== undefined) {
       space.cloud_access = "write_only";
     }
     seen.add(name);
@@ -421,8 +373,7 @@ export function parseTrustSpaces(
   // Most closed first, stable within a level so a curated order survives.
   spaces.sort(
     (a, b) =>
-      (classificationRank(b.max_classification) as number) -
-      (classificationRank(a.max_classification) as number),
+      (classificationRank(b.max_classification) as number) - (classificationRank(a.max_classification) as number),
   );
   return { spaces };
 }
@@ -431,10 +382,7 @@ export function parseTrustSpaces(
 export function serializeTrustSpaces(policy: TrustSpacePolicy): string {
   const rows = policy.spaces
     .map((s) => {
-      const lines = [
-        `    - name: ${s.name}`,
-        `      max_classification: ${s.max_classification}`,
-      ];
+      const lines = [`    - name: ${s.name}`, `      max_classification: ${s.max_classification}`];
       if (s.description) {
         lines.push(`      description: ${JSON.stringify(s.description)}`);
       }

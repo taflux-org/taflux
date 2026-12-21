@@ -1,5 +1,5 @@
-import type { Actor, Curation, NoteDefaults, NoteState } from "./types.js";
 import { WriteRuleError } from "./ports.js";
+import type { Actor, Curation, NoteDefaults, NoteState } from "./types.js";
 
 /**
  * File defaults (`taflux.defaults`): values that apply to every section of
@@ -18,6 +18,7 @@ import { WriteRuleError } from "./ports.js";
  * section and are never inherited (entwurf E11).
  */
 
+/** Curation ordered by autonomy; higher is more autonomous. */
 export const CURATION_RANK: Record<Curation, number> = {
   human_only: 0,
   human_on_doubt: 1,
@@ -51,11 +52,7 @@ export interface FileDefaultsPatch {
  * A ceiling below what a section already has is refused, naming the
  * sections: lowering them is a decision per section, not a side effect.
  */
-export function applyFileDefaults(
-  note: NoteState,
-  patch: FileDefaultsPatch,
-  actor: Actor,
-): NoteState {
+export function applyFileDefaults(note: NoteState, patch: FileDefaultsPatch, actor: Actor): NoteState {
   if (actor !== "human") {
     throw new WriteRuleError(
       "file defaults are set by a person only: they change how often every " +
@@ -71,10 +68,9 @@ export function applyFileDefaults(
     else {
       const owner = patch.owner.trim();
       if (!isOwner(owner)) {
-        throw new WriteRuleError(
-          `owner must be a short name on one line (at most 100 characters)`,
-          { reason: "defaults_owner_invalid" },
-        );
+        throw new WriteRuleError(`owner must be a short name on one line (at most 100 characters)`, {
+          reason: "defaults_owner_invalid",
+        });
       }
       next.owner = owner;
     }
@@ -87,8 +83,7 @@ export function applyFileDefaults(
       const interval = patch.review_interval.trim().toUpperCase();
       if (!isReviewInterval(interval)) {
         throw new WriteRuleError(
-          `review interval "${patch.review_interval}" is not a count and a ` +
-            `unit: 14D, 2W, 3M or 1Y`,
+          `review interval "${patch.review_interval}" is not a count and a unit: 14D, 2W, 3M or 1Y`,
           {
             reason: "defaults_interval_invalid",
             params: { value: String(patch.review_interval) },
@@ -108,13 +103,10 @@ export function applyFileDefaults(
           reason: "defaults_cap_invalid",
         });
       }
-      const above = note.sections
-        .filter((s) => CURATION_RANK[s.curation] > CURATION_RANK[cap])
-        .map((s) => s.id);
+      const above = note.sections.filter((s) => CURATION_RANK[s.curation] > CURATION_RANK[cap]).map((s) => s.id);
       if (above.length > 0) {
         throw new WriteRuleError(
-          `the ceiling ${cap} is below the curation of ${above.join(", ")}; ` +
-            `lower those sections first`,
+          `the ceiling ${cap} is below the curation of ${above.join(", ")}; lower those sections first`,
           {
             reason: "defaults_cap_below_sections",
             params: { capValue: cap, sections: above.join(", ") },

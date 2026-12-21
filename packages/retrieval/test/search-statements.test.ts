@@ -1,12 +1,6 @@
-import { describe, it, expect, vi, afterEach } from "vitest";
+import { BundleMap, type IndexEntry, RoleRegistry, readableBundlesFor } from "@taflux/knowledge-store";
 import pg from "pg";
-
-import {
-  BundleMap,
-  RoleRegistry,
-  readableBundlesFor,
-  type IndexEntry,
-} from "@taflux/knowledge-store";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { HashingEmbedder } from "../src/index.js";
 import type { PostgresVecIndex } from "../src/postgres-index.js";
 import { pgIndex } from "./pg-index.js";
@@ -69,7 +63,12 @@ async function docsStatements(run: () => Promise<unknown>): Promise<string[]> {
   const orig = proto.query;
   const spy = vi.spyOn(proto, "query").mockImplementation(function (this: unknown, ...a: unknown[]) {
     const q = a[0];
-    const text = typeof q === "string" ? q : q && typeof q === "object" && "text" in q ? String((q as { text: unknown }).text) : "";
+    const text =
+      typeof q === "string"
+        ? q
+        : q && typeof q === "object" && "text" in q
+          ? String((q as { text: unknown }).text)
+          : "";
     if (/\bdocs\b/.test(text)) seen.push(text.replace(/\s+/g, " ").trim());
     return orig.apply(this, a);
   });

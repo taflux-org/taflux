@@ -1,11 +1,10 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Person } from "@taflux/knowledge-store";
-
-import { connectAs, copyKgiRepo, KGI_ALL } from "./helpers.js";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
+import { connectAs, copyKgiRepo, KGI_ALL } from "./helpers.js";
 
 /**
  * Who confirms an edge (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-cb5d03b,
@@ -81,11 +80,11 @@ async function note(bundle: string, name: string, title: string): Promise<{ file
   });
   expect(made.isError, JSON.stringify(made.structuredContent)).toBeFalsy();
   const filed = await call("human", KGI_ALL, "file_note", {
-    from: made.structuredContent!["file"],
+    from: made.structuredContent!.file,
     to: bundle,
   });
   expect(filed.isError, JSON.stringify(filed.structuredContent)).toBeFalsy();
-  return { file: filed.structuredContent!["to"] as string, id: made.structuredContent!["section_id"] as string };
+  return { file: filed.structuredContent!.to as string, id: made.structuredContent!.section_id as string };
 }
 
 async function confirm(person: Person, x: { file: string; id: string }): Promise<Result> {
@@ -186,7 +185,7 @@ describe("a person's edge is a proposal, and only settle_relation confirms it (A
     // Martin may maintain and confirm here: setting it again writes nothing.
     const again = await call("human", martin, "set_relation", edge);
     expect(again.isError, JSON.stringify(again.structuredContent)).toBeFalsy();
-    expect(again.structuredContent!["exists"]).toBe(true);
+    expect(again.structuredContent!.exists).toBe(true);
     expect(await edgeState(G.file, `${BRANDSCHUTZ}:${T.id}`)).toBe("proposed");
     // Petra may not decide it; Martin may.
     const refused = await call("human", petra, "settle_relation", { ...edge, decision: "confirm" });

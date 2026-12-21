@@ -1,11 +1,6 @@
-import type { Vocabulary, VocabularyKind } from "./types.js";
 import type { EmbedderPort } from "./index-port.js";
-import {
-  canonicalizeTerm,
-  describeTerm,
-  embeddableText,
-  termsOf,
-} from "./vocabulary.js";
+import type { Vocabulary, VocabularyKind } from "./types.js";
+import { canonicalizeTerm, describeTerm, embeddableText, termsOf } from "./vocabulary.js";
 
 /**
  * Vocabulary near-miss detection (§M3). A new term is never added silently,
@@ -78,17 +73,9 @@ export async function proposeTerm(
 
   const threshold = opts.threshold ?? NEAR_MISS_THRESHOLD;
   const limit = opts.limit ?? 5;
-  const candidateText = [written, opts.description ?? ""]
-    .filter(Boolean)
-    .join(" — ");
+  const candidateText = [written, opts.description ?? ""].filter(Boolean).join(" — ");
 
-  const scored = await scoreCandidates(
-    vocab,
-    kind,
-    known,
-    candidateText,
-    opts.embedder,
-  );
+  const scored = await scoreCandidates(vocab, kind, known, candidateText, opts.embedder);
   const near = scored
     .filter((n) => n.score >= threshold)
     .sort((a, b) => b.score - a.score)
@@ -103,15 +90,10 @@ export async function proposeTerm(
   };
 }
 
-function proposalQuestion(
-  kind: VocabularyKind,
-  written: string,
-  near: TermNeighbour[],
-): string {
+function proposalQuestion(kind: VocabularyKind, written: string, near: TermNeighbour[]): string {
   if (near.length === 0) {
     return (
-      `"${written}" is not in the ${kind} vocabulary and nothing curated looks like it. ` +
-      `Add it as a new ${kind}?`
+      `"${written}" is not in the ${kind} vocabulary and nothing curated looks like it. ` + `Add it as a new ${kind}?`
     );
   }
   const neighbours = near.map((n) => `"${n.term}"`).join(", ");
@@ -148,14 +130,12 @@ async function scoreCandidates(
   const embeddingScores = new Map<string, number>();
   if (embedder) {
     try {
-      const texts = [
-        candidateText,
-        ...known.map((t) => embeddableText(vocab, kind, t)),
-      ];
+      const texts = [candidateText, ...known.map((t) => embeddableText(vocab, kind, t))];
       const vectors = await embedder.embed(texts);
       const head = vectors[0];
       if (head && vectors.length === texts.length) {
         known.forEach((term, i) => {
+          // biome-ignore lint/style/noNonNullAssertion: vectors has one entry per text (checked above): the candidate, then one per known term.
           embeddingScores.set(term, cosineSimilarity(head, vectors[i + 1]!));
         });
       }
@@ -186,7 +166,9 @@ export function cosineSimilarity(a: number[], b: number[]): number {
   let normB = 0;
   const n = Math.min(a.length, b.length);
   for (let i = 0; i < n; i++) {
+    // biome-ignore lint/style/noNonNullAssertion: i < n, the shorter length of a and b; a hot loop, so no copy to iterate.
     const x = a[i]!;
+    // biome-ignore lint/style/noNonNullAssertion: i < n, the shorter length of a and b; a hot loop, so no copy to iterate.
     const y = b[i]!;
     dot += x * y;
     normA += x * x;

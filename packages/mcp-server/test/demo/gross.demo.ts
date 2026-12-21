@@ -1,14 +1,12 @@
-import { mkdtemp, rm, readFile, readdir } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { execFileSync } from "node:child_process";
-
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-
-import { generateDemo, type DemoResult } from "../../src/demo/generate.js";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { GROSS_PEOPLE, grossScenario } from "../../src/demo/fixture-gross.js";
+import { type DemoResult, generateDemo } from "../../src/demo/generate.js";
 import { buildServer } from "../../src/server.js";
 
 /**
@@ -21,9 +19,7 @@ import { buildServer } from "../../src/server.js";
  * demo is shown in; without identifiers the demo keeps the names of the
  * list, which the small demo's tests cover.
  */
-const IDS = Object.fromEntries(
-  Object.keys(GROSS_PEOPLE).map((p) => [p, `idp-${p.replace(".", "-")}`]),
-);
+const IDS = Object.fromEntries(Object.keys(GROSS_PEOPLE).map((p) => [p, `idp-${p.replace(".", "-")}`]));
 
 let dir: string;
 let root: string;
@@ -41,9 +37,7 @@ beforeAll(async () => {
   // Off for this test's copy only.
   execFileSync("git", ["-C", root, "config", "gc.auto", "0"]);
   execFileSync("git", ["-C", root, "config", "maintenance.auto", "false"]);
-  console.log(
-    `large demo: ${built.commits} commits in ${((Date.now() - t0) / 1000).toFixed(0)} s`,
-  );
+  console.log(`large demo: ${built.commits} commits in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
 });
 afterAll(async () => {
   await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
@@ -95,7 +89,7 @@ const reason = (r: Result) => r.structuredContent?.error?.reason;
 async function filesFound(person: string, query: string): Promise<string[]> {
   const r = await callAs(person, "search_knowledge", { query, limit: 50 });
   expect(r.isError, JSON.stringify(r)).toBeFalsy();
-  return ((r.structuredContent?.["hits"] ?? []) as { file: string }[]).map((h) => h.file);
+  return ((r.structuredContent?.hits ?? []) as { file: string }[]).map((h) => h.file);
 }
 
 describe("the large demo", () => {
@@ -134,7 +128,9 @@ describe("scenarios 1–3 and 7: who finds what", () => {
   it("2 – Martin Graf (management, no project) finds Brandschutz, no project", async () => {
     const files = await filesFound("martin.graf", "Entrauchung Tiefgarage");
     expect(files.some((f) => f.startsWith("brandschutz/"))).toBe(true);
-    expect(files.filter((f) => f.startsWith("projekte/") && !f.startsWith("projekte/holzbau-brandschutz/"))).toEqual([]);
+    expect(files.filter((f) => f.startsWith("projekte/") && !f.startsWith("projekte/holzbau-brandschutz/"))).toEqual(
+      [],
+    );
   });
 
   it("3 – Claudia Baumann (West) reads the shared garage in Ost", async () => {
@@ -208,11 +204,9 @@ describe("scenarios 10–15: rules that block, and what resolves them", () => {
 
 describe("scenarios 5, 14 and 16: agent, review, inbox", () => {
   it("5 – an agent's note is marked as such and written in the name of its person", () => {
-    const log = execFileSync(
-      "git",
-      ["-C", root, "log", "--format=%an|%B", "--", at("sh.fluchtwege").file],
-      { encoding: "utf8" },
-    );
+    const log = execFileSync("git", ["-C", root, "log", "--format=%an|%B", "--", at("sh.fluchtwege").file], {
+      encoding: "utf8",
+    });
     expect(log).toContain("Nina Frei|");
     expect(log).toContain("Taflux-Actor: agent");
   });
@@ -296,6 +290,6 @@ describe("resolving: who may, and confirming afterwards", () => {
   it("afterwards no contradiction is open, and the admin's list is empty", async () => {
     const r = await callAs("petra.schmid", "list_open_contradictions", {});
     expect(r.isError, JSON.stringify(r)).toBeFalsy();
-    expect(r.structuredContent?.["total"]).toBe(0);
+    expect(r.structuredContent?.total).toBe(0);
   });
 });
