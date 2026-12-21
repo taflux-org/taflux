@@ -1,12 +1,13 @@
 import { type JSX, useCallback, useEffect, useId, useLayoutEffect, useMemo, useState } from "react";
 import { type Adapter, errorText } from "../lib/adapter.js";
 import { useAreaDisplay } from "../lib/area-display.js";
+import { buildTree, type FolderRow, ownerOf, visibleRows } from "../lib/folder-tree.js";
 import { useI18n } from "../lib/i18n.js";
 import { newFolderNameProblem } from "../lib/names.js";
 import { ActionModal } from "../lib/ui/ActionModal.js";
+import { FolderPicker } from "../lib/ui/FolderPicker.js";
 import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
 import type { BundleNode, InboxEntry } from "./BundleTree.js";
-import { bundleOf } from "./BundleTree.js";
 
 /**
  * «Einordnen» from the start page: the inbox, one note at a time, in a
@@ -74,6 +75,8 @@ export function InboxFiling(props: InboxFilingProps): JSX.Element {
   const [folders, setFolders] = useState<string[]>([]);
   const [at, setAt] = useState(0);
   const [choice, setChoice] = useState<string>("");
+  /** The text in the picker's field (docs/graveyard/entwurf/ordnerbaum.md#tfx-104a988). */
+  const [text, setText] = useState("");
   const [other, setOther] = useState("");
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -113,7 +116,7 @@ export function InboxFiling(props: InboxFilingProps): JSX.Element {
   }, [props.open, load]);
 
   const entry = entries && entries.length > 0 ? entries[at % entries.length] : undefined;
-  const home = entry ? bundleOf(entry.file, bundles) : undefined;
+  const home = entry ? ownerOf(entry.file, bundles) : undefined;
 
   // Every place the note may go, with who reads it there: bundles and the
   // plain folders in them, that the person may read. A note waits in its own
@@ -123,7 +126,7 @@ export function InboxFiling(props: InboxFilingProps): JSX.Element {
   const destinations = useMemo((): Destination[] => {
     if (!entry) return [];
     const away = (path: string): boolean => {
-      const b = bundleOf(path, bundles);
+      const b = ownerOf(path, bundles);
       if (!b || b.general_inbox || b.readable === false) return false;
       const rel = b.path === "" ? path : path.slice(b.path.length + 1);
       return rel !== "inbox" && !rel.startsWith("inbox/");
@@ -139,15 +142,34 @@ export function InboxFiling(props: InboxFilingProps): JSX.Element {
       ...folders
         // Only folders inside a bundle: outside one nothing may be written
         // (the `bundles/` container itself, `schema/`).
-        .filter((f) => bundleOf(f, bundles) !== undefined && away(f))
+        .filter((f) => ownerOf(f, bundles) !== undefined && away(f))
         .map((f) => ({
           path: f,
           kind: "folder" as const,
-          readers: bundleOf(f, bundles)?.readers ?? [],
+          readers: ownerOf(f, bundles)?.readers ?? [],
         })),
     ];
     return list.sort((a, b) => a.path.localeCompare(b.path));
   }, [entry, bundles, folders]);
+
+  // The destinations as a tree for the common picker; the folders above
+  // them stand there only to hold them and are no destination.
+  const destOf = useMemo(() => new Map(destinations.map((d) => [d.path, d])), [destinations]);
+  const rootLabel = t("bt.root");
+  const rows = useMemo((): FolderRow[] => {
+    const nodes = buildTree(
+      destinations.filter((d) => d.kind === "bundle").map((d) => ({ path: d.path })),
+      destinations.filter((d) => d.kind === "folder").map((d) => d.path),
+    );
+    return visibleRows(nodes, { open: new Set(nodes.keys()), filter: "", showEmpty: true }).map((n) => ({
+      path: n.path,
+      depth: n.depth,
+      count: 0,
+      kind: n.kind,
+      label: n.path === "" ? rootLabel : (show.place(n.path).split("/").pop() ?? n.name),
+    }));
+  }, [destinations, show, rootLabel]);
+  const pickable = useCallback((row: FolderRow) => destOf.has(row.path), [destOf]);
 
   // A new note: its proposal preselected, or nothing.
   //
@@ -161,7 +183,9 @@ export function InboxFiling(props: InboxFilingProps): JSX.Element {
     setRefusal(null);
     setOther("");
     const proposed = entry?.proposed_location;
-    setChoice(proposed && destinations.some((d) => d.path === proposed) ? proposed : "");
+    const preselected = proposed && destinations.some((d) => d.path === proposed) ? proposed : "";
+    setChoice(preselected);
+    setText(preselected);
     // Only when another note comes up, not when the lists reload.
   }, [entry?.file]);
 
@@ -285,42 +309,42 @@ export function InboxFiling(props: InboxFilingProps): JSX.Element {
               <legend>{t("if.where")}</legend>
               <p className="meta if-why">{t("if.why")}</p>
               {destinations.length === 0 && <p className="meta">{t("if.noBundles")}</p>}
-              {destinations.map((d) => {
-                const wider = home && !sameReaders(d.readers, home.readers);
-                return (
-                  <label
-                    key={d.path}
-                    className={`if-opt${d.kind === "folder" ? " folder" : ""}${choice === d.path ? " on" : ""}`}
-                  >
-                    <input
-                      type="radio"
-                      name={`if-${titleId}`}
-                      checked={choice === d.path}
-                      onChange={() => setChoice(d.path)}
-                    />
-                    <span className="if-opt-path">
-                      <span className="if-mark" aria-hidden="true">
-                        {d.kind === "bundle" ? "◆" : "▫"}
-                      </span>
-                      {show.place(d.path) || t("bt.root")}
-                    </span>
-                    {d.path === entry.proposed_location && <span className="if-proposed">{t("if.proposed")}</span>}
-                    <span className="if-readers">
-                      {t("if.readers", {
-                        readers: show.readers(d.readers) || "?",
-                      })}
-                      {wider && <span className="if-changes"> · {t("if.otherCircle")}</span>}
-                    </span>
-                  </label>
-                );
-              })}
-              <label className={`if-opt other${choice === OTHER ? " on" : ""}`}>
-                <input
-                  type="radio"
-                  name={`if-${titleId}`}
-                  checked={choice === OTHER}
-                  onChange={() => setChoice(OTHER)}
+              {destinations.length > 0 && (
+                <FolderPicker
+                  label={t("if.where")}
+                  rows={rows}
+                  pickable={pickable}
+                  value={text}
+                  onValueChange={(v) => {
+                    setText(v);
+                    // Typing again: chosen is what the text names exactly, or nothing yet.
+                    setChoice(destOf.has(v.trim()) ? v.trim() : "");
+                  }}
+                  onPick={(path) => {
+                    setText(path);
+                    setChoice(path);
+                  }}
+                  // Each place with who reads it there, and whether that is
+                  // another circle than in the inbox (ADR 0013).
+                  meta={(row) => {
+                    const d = destOf.get(row.path);
+                    if (!d) return null;
+                    const wider = home && !sameReaders(d.readers, home.readers);
+                    return (
+                      <>
+                        {d.path === entry.proposed_location && <span className="if-proposed">{t("if.proposed")}</span>}
+                        <span className="if-readers">
+                          {t("if.readers", {
+                            readers: show.readers(d.readers) || "?",
+                          })}
+                          {wider && <span className="if-changes"> · {t("if.otherCircle")}</span>}
+                        </span>
+                      </>
+                    );
+                  }}
                 />
+              )}
+              <label className={`if-other${choice === OTHER ? " on" : ""}`}>
                 <span className="if-opt-path">{t("if.other")}</span>
                 <input
                   className="search-box if-other-field"

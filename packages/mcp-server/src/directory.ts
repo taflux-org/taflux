@@ -4,7 +4,7 @@ import { isKnowledgeFile } from "./operations/notes.js";
 
 /**
  * The directory as the server's workflows use it (Teil C, Schritt 7;
- * docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-f3ec6f1, #tfx-be51de3).
+ * docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-f3ec6f1, #tfx-be51de3).
  *
  * The directory tells *which* files matter; the server then reads those
  * files, because the file is the truth (§8, Regel 4). To be exact even when

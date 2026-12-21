@@ -9,7 +9,7 @@ import { connectAs, copyKgiRepo, KGI_ALL } from "./helpers.js";
 /**
  * An edge opens no section, writing is not judging, and a person's
  * confirmation holds for exactly the two texts she saw (ADR 0048,
- * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-421d5af).
+ * docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-421d5af).
  *
  * An agent acting for someone who only reads `brandschutz` proposes an
  * edge onto a confirmed company rule: the rule is not reopened and stays

@@ -54,7 +54,7 @@ for (const d of docs) {
 // build (.dockerignore). A new folder at the top that git holds must be
 // added to TOP_DIRS. Left out as well: the graveyard (kept as it was),
 // the handovers (not published), files that are not text, and the
-// articles of Wikipedia for the demo (docs/entwurf/demo-ausbau.md#tfx-18da7e3):
+// articles of Wikipedia for the demo (docs/graveyard/entwurf/demo-ausbau.md#tfx-18da7e3):
 // they are foreign text, not documents of this project, and chemical
 // notation like «[Al(H2O)6]3+(aq)» reads as a Markdown link.
 const TOP_DIRS = [".github", "docker", "docs", "fixtures", "packages"];

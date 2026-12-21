@@ -10,7 +10,7 @@ erlaubt»), abgelöst durch
 (2026-12-14). Ergänzt
 [ADR 0036](0036-widersprueche-ueber-bundle-grenzen.md) (die beiden Punkte
 unter «Out of Scope») und [ADR 0014](0014-rollen-je-bundle.md). Entwurf:
-[`entwurf/kanten-ueber-bundle-grenzen.md`](../entwurf/kanten-ueber-bundle-grenzen.md),
+[`entwurf/kanten-ueber-bundle-grenzen.md`](../graveyard/entwurf/kanten-ueber-bundle-grenzen.md),
 Teile A bis D.
 
 ## Context
@@ -132,7 +132,7 @@ keine Liste aller Personen (ADR 0036, Context).
 
 ## References
 
-- [`entwurf/kanten-ueber-bundle-grenzen.md`](../entwurf/kanten-ueber-bundle-grenzen.md),
+- [`entwurf/kanten-ueber-bundle-grenzen.md`](../graveyard/entwurf/kanten-ueber-bundle-grenzen.md),
   Teile A bis D; ADR 0010, ADR 0014, ADR 0017, ADR 0036, ADR 0044.
 - `packages/mcp-server/src/operations/acting-rights.ts` (`actingRights`,
   `splitByReadable`), `operations/inbox.ts` (`retargetIncoming`,

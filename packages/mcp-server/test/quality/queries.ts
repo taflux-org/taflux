@@ -152,7 +152,7 @@ export const QUERIES: readonly QualityQuery[] = [
   // Must not find «Ferien».
   { kind: "ähnlich, falsch", text: "Ferien in Italien buchen", expected: [] },
   // 26–30, for the bound on the cosine
-  // (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-5d3e8b1): each
+  // (docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md#tfx-5d3e8b1): each
   // sounds like a topic of the demo (working hours, training, invoices,
   // illness, escape routes) but asks something the demo does not answer.
   { kind: "ähnlich, falsch", text: "Ruhezeiten für Berufschauffeure", expected: [] },

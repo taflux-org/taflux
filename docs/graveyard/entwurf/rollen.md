@@ -100,7 +100,7 @@ technisch die Datei (`trust`, `verified`), ist aber kein Schreiben.
   Hintertür.
 - **Alles andere ohne Anmeldung wie bisher.** Wer taflux auf dem eigenen
   Rechner ohne Anmeldung startet, hat die Dateien ohnehin vor sich
-  ([`entwurf/anmeldung.md`](../../entwurf/anmeldung.md) §8, Entscheid 3). Dort gibt es keine Rollen;
+  ([`entwurf/anmeldung.md`](anmeldung.md) §8, Entscheid 3). Dort gibt es keine Rollen;
   es entstehen nur unbestätigte Entwürfe.
 - Tests melden sich wie im Betrieb an: mit Testpersonen über den
   Dev-Login, oder bei Tests einer einzelnen Operation über
@@ -140,7 +140,7 @@ Steht in `INSTALL.md`.
   `pnpm demo:example`. Die 11 Testdateien, die sie als Prüfmaterial
   kopierten, prüfen danach an der Demo «Ingenieurbüro».
 - Die Demo «Ingenieurbüro» bekommt Rollen nach der Spalte «Pflege» in
-  [`entwurf/demo-ingenieurbuero.md`](../../entwurf/demo-ingenieurbuero.md) §5 und `admins: [administration]`.
+  [`entwurf/demo-ingenieurbuero.md`](demo-ingenieurbuero.md) §5 und `admins: [administration]`.
 
 ## 9. Reihenfolge des Baus
 

@@ -13,7 +13,6 @@ import {
   contradictedSectionIds,
   edgeBriefs,
   folderOf,
-  folderTree,
   hasOwnTitle,
   incomingMentions,
   loadCorpus,
@@ -33,6 +32,7 @@ import {
   refinementTypes,
   supersedeTypes,
 } from "../src/lib/edges.js";
+import { overviewRows } from "../src/lib/folder-tree.js";
 import { AXIS_VALUES, applyQuery, type Context, foldText, parseQuery } from "../src/lib/query.js";
 import { CATEGORIES, categoryOf, defaultCutoff } from "../src/lib/review.js";
 
@@ -433,7 +433,7 @@ describe("find_sections gives the rows the browser worked out", () => {
     const kinds = new Set<string>();
     for (const n of corpus.notes) for (const s of n.sections) if (s.state.type) kinds.add(s.state.type);
     for (const k of kinds) queries.push(`kind:${k}`);
-    for (const f of folderTree(corpus.notes)) queries.push(`folder:${f.path}`);
+    for (const f of overviewRows(perNote(corpus), [])) queries.push(`folder:${f.path}`);
     for (const c of CATEGORIES) queries.push(`reason:${c}`);
     queries.push("confirmed:2026-01-01", `confirmed:${cutoff}`, "confirmed:2099-01-01");
     queries.push("classification:internal validity:current", "bindingness:binding reviewed:confirmed");
@@ -496,8 +496,9 @@ describe("find_sections gives the rows the browser worked out", () => {
     };
     expect(o.notes).toBe(corpus.notes.length);
     // The tree from the server's counts per folder, as the editor builds
-    // it now: the same as from every note before.
-    expect(folderTree(o.folders)).toEqual(folderTree(corpus.notes));
+    // it now: the same as from every note before. Without bundles, so no
+    // folder is left out as an inbox and the counts are compared whole.
+    expect(overviewRows(o.folders, [])).toEqual(overviewRows(perNote(corpus), []));
     const kinds = new Set<string>();
     for (const n of corpus.notes) for (const x of n.sections) if (x.state.type) kinds.add(x.state.type);
     expect(o.kinds).toEqual([...kinds].sort());
@@ -694,3 +695,8 @@ describe("find_sections gives the rows the browser worked out", () => {
     }
   });
 });
+
+/** Every note as one entry of `directory_overview`'s `folders`. */
+function perNote(corpus: Corpus): { folder: string; notes: number }[] {
+  return corpus.notes.map((n) => ({ folder: n.folder, notes: 1 }));
+}

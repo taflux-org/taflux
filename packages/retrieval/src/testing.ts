@@ -1,7 +1,7 @@
 import pg from "pg";
 
 /**
- * PostgreSQL for tests (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69, Entscheide 4 and 17).
+ * PostgreSQL for tests (docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69, Entscheide 4 and 17).
  *
  * Why this exists: SQLite is gone. Every test that needs an index runs
  * against the same PostgreSQL the deployment uses (image docker/postgres,

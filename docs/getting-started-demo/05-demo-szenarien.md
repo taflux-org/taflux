@@ -214,7 +214,7 @@ Server geprüft: «11 – the decision of the management blocks the rule of
 Arbeitssicherheit, hidden from Thomas Wyss» und «11 – Thomas Wyss may
 not…; Andrea Keller resolves as an exception…». Andrea Keller darf das,
 weil die Geschäftsleitung auch in Arbeitssicherheit
-ändern darf ([`entwurf/demo-ausbau.md`](../entwurf/demo-ausbau.md#tfx-b86f4b1)).
+ändern darf ([`entwurf/demo-ausbau.md`](../graveyard/entwurf/demo-ausbau.md#tfx-b86f4b1)).
 
 ## 5. Lokal gegen übergreifend (Szenario 11, zweiter Fall)
 
@@ -327,7 +327,7 @@ laufen getrennt (`pnpm --filter @taflux/mcp-server test:search-quality`).
 
 Szenarien 5 (Agent), 7 (Petra Schmid und die Offerten), 17 (Vertraulich
 bleibt im Haus) und 18 (was hat der Agent bekommen): siehe
-[`entwurf/demo-ausbau.md`](../entwurf/demo-ausbau.md#tfx-32cb2c1) und die
+[`entwurf/demo-ausbau.md`](../graveyard/entwurf/demo-ausbau.md#tfx-32cb2c1) und die
 Tests «5 – …» und «7 – …» in `gross.demo.ts`.
 
 **Die Liste «Widersprüche»** (für die Administration): Als Petra Schmid,

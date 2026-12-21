@@ -1,10 +1,10 @@
 /**
  * The story of the large demo beyond the notes
- * (docs/entwurf/demo-ausbau.md#tfx-32cb2c1): edges, contradictions, resolutions, agent, inbox, review cycle. Each
+ * (docs/graveyard/entwurf/demo-ausbau.md#tfx-32cb2c1): edges, contradictions, resolutions, agent, inbox, review cycle. Each
  * step has a day; the generator puts notes, confirmations and these steps in
  * the order of their days (content.ts, `assembleSteps`).
  *
- * Grows with the deliveries of docs/entwurf/demo-ausbau.md#tfx-38f54e2,
+ * Grows with the deliveries of docs/graveyard/entwurf/demo-ausbau.md#tfx-38f54e2,
  * point 4: `brandschutz`
  * first, then the projects, then the rest.
  */

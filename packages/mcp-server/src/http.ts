@@ -138,7 +138,7 @@ export function createHttpApp(config: HttpServerConfig): express.Express {
   } else registerNoSignInRoutes(app);
 
   // Each MCP session gets its own server and transport, keyed by session id.
-  // With sign-in the session also belongs to one person (docs/entwurf/anmeldung.md
+  // With sign-in the session also belongs to one person (docs/graveyard/entwurf/anmeldung.md
   // §2): `holder` carries her, refreshed on every request so changed groups
   // apply at once, and a request of another person on the same session is
   // refused.
@@ -364,7 +364,7 @@ export function startHttpServer(config: HttpServerConfig): Promise<{
 }
 
 /**
- * How an endpoint learns who asks, per request (docs/entwurf/anmeldung.md#tfx-37b2266):
+ * How an endpoint learns who asks, per request (docs/graveyard/entwurf/anmeldung.md#tfx-37b2266):
  * the editor backend (`human`) only from its cookie, an agent endpoint only
  * from a `Bearer` token. The kind of sign-in decides the actor, never a
  * value the client sends (ADR 0011, point 4). Undefined: no sign-in.
@@ -390,7 +390,7 @@ function signInFor(config: HttpServerConfig, actor: Actor): ((req: Request) => P
 /**
  * The OIDC routes: `/auth/me` answers who is signed in; everything else
  * under `/auth` (sign-in, callback from the identity provider, sign-out)
- * is better-auth's (docs/entwurf/anmeldung.md#tfx-1865a61). No JSON parser here: better-auth
+ * is better-auth's (docs/graveyard/entwurf/anmeldung.md#tfx-1865a61). No JSON parser here: better-auth
  * reads the request body itself.
  */
 function registerOidcRoutes(app: express.Express, oidc: OidcRuntime): void {

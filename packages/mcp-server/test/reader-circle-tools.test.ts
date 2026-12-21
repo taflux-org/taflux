@@ -243,6 +243,17 @@ describe("reading by path keeps to the reader circle", () => {
     expect((await call("agent", "directory_overview", {})).isError).toBe(true);
   });
 
+  it("directory_overview names the readable bundles for the tree, and only those (docs/graveyard/entwurf/ordnerbaum.md#tfx-5d6dabb)", async () => {
+    // Both sides in one test: the editor needs the readable ones to mark
+    // them, and a bundle the asker may not read is not named.
+    const res = await call("human", "directory_overview", {});
+    expect(res.isError, JSON.stringify(res.structuredContent)).not.toBe(true);
+    const bundles = res.structuredContent!.bundles as string[];
+    expect(bundles).toContain("personal");
+    expect(bundles).toContain("open");
+    expect(bundles).not.toContain("locked");
+  });
+
   it("note_context: a note named by file or by section id only from a readable bundle (Schritt 10)", async () => {
     // The file input is checked at the boundary; a note named by a section
     // id only inside the tool. Both halves for both ways.

@@ -161,7 +161,7 @@ export interface FindResult {
   /** The rows are ranked by meaning (`ranking: "meaning"` was given). */
   ranked_by_meaning?: true;
   /**
-   * The mixed list (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4):
+   * The mixed list (docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4):
    * `meaning_rows` names the rows of this page that came by meaning only
    * (`file#id`); the others came by words. The first `compact` rows of the
    * whole list are the first view (block 1, then block 2); after them the
@@ -1019,6 +1019,15 @@ export interface OverviewResult {
   notes: number;
   /** Notes per navigation folder; the editor builds its tree from it. */
   folders: { folder: string; notes: number }[];
+  /**
+   * The readable bundles, as navigation folders like `folders`: the editor
+   * marks them in its tree. A list of its own, because a bundle whose
+   * notes all lie in subfolders is not among `folders`
+   * (docs/graveyard/entwurf/ordnerbaum.md#tfx-5d6dabb). Only readable ones: as in
+   * `list_bundles`, someone who may not read a bundle is not told that
+   * its folder is one.
+   */
+  bundles: string[];
   /** The sections' own types, sorted as the editor sorted them. */
   kinds: string[];
   /** Notes with text written past taflux, for the quarantine view. */
@@ -1073,9 +1082,17 @@ export async function overviewOp(
   // A file in no bundle, once the tree has bundles (list_notes,
   // `outside_bundles`): nothing may be written there.
   const outside = bundleMap.size > 0;
+  const mayRead = new Set(readable);
+  const bundles = bundleMap
+    .all()
+    .filter((b) => b.path !== "" && mayRead.has(b.bundle_id))
+    .map((b) => folderOf(`${b.path}/x.md`))
+    .filter((f) => f !== "")
+    .sort();
   return {
     notes: o.notes,
     folders: o.folders,
+    bundles,
     // As the editor sorted them: `[...found].sort()`.
     kinds: [...o.kinds].sort(),
     unaddressed: o.unaddressed.map((u) => ({

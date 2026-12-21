@@ -80,7 +80,7 @@ export function createIndexerService(opts: ServiceOptions): RunningService {
   const { indexer } = opts;
   const log = opts.log ?? ((l: string) => console.error(`[taflux-indexer] ${l}`));
   const debounceMs = opts.debounceMs ?? 0;
-  // Every 10 s (docs/entwurf/cloud-endpunkt-und-verzeichnis.md
+  // Every 10 s (docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md
   // §6, question 8): a check is one question to git for the newest commit
   // (measured 0.00 s at 250 000 files) and one marker read per database.
   // Commits that announce nothing — a commit in a terminal, `git pull`, the
@@ -126,7 +126,7 @@ export function createIndexerService(opts: ServiceOptions): RunningService {
       runPass();
     }, delay);
   };
-  // Absicherung 2, once a night (docs/entwurf/cloud-endpunkt-und-verzeichnis.md
+  // Absicherung 2, once a night (docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md
   // §2.11). A timer for the next occurrence, then again
   // every day; the timers do not keep the process alive.
   let nightly: NodeJS.Timeout | undefined;

@@ -281,7 +281,7 @@ export function removeEdge(edges: readonly Edge[] | undefined, type: string, to:
  * drops it (a removal wish: the edge goes). A confirmed edge is refused
  * (`edge_not_open`): this path is for whoever may confirm, who may not
  * change what already holds
- * (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0).
+ * (docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0).
  */
 export function settleEdge(
   edges: readonly Edge[] | undefined,

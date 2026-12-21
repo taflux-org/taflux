@@ -2,20 +2,25 @@ import { type JSX, useCallback, useEffect, useId, useMemo, useState } from "reac
 import { type Adapter, errorText, type ToolResult } from "../lib/adapter.js";
 import { useAreaDisplay } from "../lib/area-display.js";
 import { forgetBundleRights, useIsAdmin } from "../lib/bundle-rights.js";
+import { folderOf } from "../lib/corpus.js";
 import {
   buildTree,
   dirOf,
+  type FolderRow,
   isInboxFolder,
   type Move,
-  matchOf,
+  matchFolderPath,
   movesInto,
   movesUnder,
   reversed,
   type TreeNode,
   visibleRows,
+  wordRanges,
 } from "../lib/folder-tree.js";
 import { type I18n, useI18n } from "../lib/i18n.js";
 import { newFolderNameProblem } from "../lib/names.js";
+import { FolderPicker } from "../lib/ui/FolderPicker.js";
+import { FolderTreeView, type TreeLeaf } from "../lib/ui/FolderTreeView.js";
 import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
 import { type BundleCheckShown, BundleMaintenance } from "./BundleMaintenance.js";
 import { type MoreItem, MoreMenu } from "./MoreMenu.js";
@@ -23,7 +28,7 @@ import { fileNameFor } from "./NewNote.js";
 
 /**
  * «Settings → Bundles»: managing folders and bundles
- * (docs/entwurf/ordner-verwalten.md, ADR 0088).
+ * (docs/graveyard/entwurf/ordner-verwalten.md, ADR 0088).
  *
  * **Bundles and ordinary folders look different.** A folder with
  * `.taflux.yaml` is a bundle and a permission boundary; a folder without one
@@ -80,20 +85,20 @@ export interface BundleTreeProps {
   reloadKey: number;
 }
 
-/** The bundle a path lies in: the longest bundle path that contains it. */
-export function bundleOf(path: string, bundles: readonly BundleNode[]): BundleNode | undefined {
-  let best: BundleNode | undefined;
-  for (const b of bundles) {
-    const inside = b.path === "" || path === b.path || path.startsWith(`${b.path}/`);
-    if (inside && (!best || b.path.length > best.path.length)) best = b;
-  }
-  return best;
-}
-
 interface NoteEntry {
   file: string;
   title: string;
 }
+
+/** A note below its folder in the tree, or «next page» (`more`). */
+interface NoteLeaf extends TreeLeaf {
+  folder: string;
+  file?: string;
+  more?: boolean;
+}
+
+/** Starts the id of «next page»: no note's path starts so. */
+const MORE = "\u0001more:";
 
 const PAGE = 50;
 
@@ -118,6 +123,16 @@ export function BundleTree(props: BundleTreeProps): JSX.Element {
   const [treeFindings, setTreeFindings] = useState<TreeFinding[] | null>(null);
   const [treeChecked, setTreeChecked] = useState(false);
   const [open, setOpen] = useState<Set<string>>(new Set());
+  /** The rows the person opened while a filter stands; before that, its hits' ways. */
+  const [filterOpen, setFilterOpen] = useState<{ filter: string; open: string[] } | null>(null);
+  /** The row whose «…» menu the context-menu key opened. */
+  const [menuOpen, setMenuOpen] = useState<string | null>(null);
+  /**
+   * Readable notes per folder from `directory_overview`, as the search
+   * panel counts them (docs/graveyard/entwurf/ordnerbaum.md#tfx-5d6dabb). Null until
+   * read, or when the directory is not ready: then no row shows a count.
+   */
+  const [overview, setOverview] = useState<{ folder: string; notes: number }[] | null>(null);
   const [filter, setFilter] = useState("");
   const [showEmpty, setShowEmpty] = useState(true);
   const [notes, setNotes] = useState<Map<string, NoteEntry[]>>(new Map());
@@ -146,13 +161,58 @@ export function BundleTree(props: BundleTreeProps): JSX.Element {
     }
   }, [adapter, onToast]);
 
+  /** The counts; after the person's own write it waits for that commit (`fresh`). */
+  const loadCounts = useCallback(
+    async (fresh: boolean) => {
+      try {
+        const res = await adapter.callTool("directory_overview", fresh ? { fresh: true } : {});
+        const folders = res.isError ? undefined : res.structuredContent?.folders;
+        setOverview(Array.isArray(folders) ? (folders as { folder: string; notes: number }[]) : null);
+      } catch {
+        // Without the directory the tree still works, without counts.
+        setOverview(null);
+      }
+    },
+    [adapter],
+  );
+
   // biome-ignore lint/correctness/useExhaustiveDependencies: `props.reloadKey` is the trigger: the host changes it to have the tree read again.
   useEffect(() => {
     void load();
-  }, [load, props.reloadKey]);
+    void loadCounts(false);
+  }, [load, loadCounts, props.reloadKey]);
 
-  const nodes = useMemo(() => buildTree(bundles, plainFolders), [bundles, plainFolders]);
-  const rows = visibleRows(nodes, { open, filter, showEmpty });
+  const nodes = useMemo(() => {
+    // The directory names folders as the search does (`folderOf`: without
+    // a leading `bundles/`); the tree by their paths.
+    const counts = new Map<string, number>();
+    if (overview) {
+      const byFolder = new Map([...buildTree(bundles, plainFolders).keys()].map((p) => [folderOf(`${p}/x.md`), p]));
+      for (const f of overview) {
+        const path = byFolder.get(f.folder);
+        if (path !== undefined && path !== "") counts.set(path, (counts.get(path) ?? 0) + f.notes);
+      }
+    }
+    return buildTree(bundles, plainFolders, overview ? counts : undefined);
+  }, [bundles, plainFolders, overview]);
+  /** Every row in tree order, empty bundles left out unless asked for. */
+  const allRows = visibleRows(nodes, { open: new Set(nodes.keys()), filter: "", showEmpty });
+  /**
+   * The search rule over the path as shown (docs/graveyard/entwurf/ordnerbaum.md#tfx-6c6ead7):
+   * the hits and the rows above them. Open is the way to the topmost hit
+   * of each branch; a hit below another stays closed under it, so a word
+   * that stands in a whole branch does not open all of it.
+   */
+  const shownPath = (n: TreeNode): string => (n.path === "" ? "" : show.place(n.path));
+  const q = filter.trim();
+  const hits = new Set(q === "" ? [] : allRows.filter((n) => matchFolderPath(shownPath(n), q)).map((n) => n.path));
+  const keep = new Set<string>();
+  for (const h of hits) {
+    for (let p: string | null = h; p !== null; p = nodes.get(p)?.parent ?? null) keep.add(p);
+  }
+  const rows = q === "" ? allRows : allRows.filter((n) => keep.has(n.path));
+  const autoOpen = [...keep].filter((p) => !hits.has(p));
+  const expanded = q === "" ? [...open] : filterOpen?.filter === q ? filterOpen.open : autoOpen;
   const bundleOfNode = (n: TreeNode): BundleNode | undefined =>
     (n.kind === "bundle" ? n.bundle : n.owner) as BundleNode | undefined;
   const mayChange = (n: TreeNode): boolean => bundleOfNode(n)?.may_change === true;
@@ -177,22 +237,22 @@ export function BundleTree(props: BundleTreeProps): JSX.Element {
       onToast(errorText(e), true);
     }
   };
-  const toggle = (n: TreeNode): void => {
-    const next = new Set(open);
-    if (next.has(n.path)) next.delete(n.path);
-    else {
-      next.add(n.path);
-      if (n.kind !== "container" && !notes.has(n.path)) void loadNotes(n.path);
+  /** Opened or closed by the person: a newly opened folder reads its notes. */
+  const onExpandedChange = (paths: string[]): void => {
+    for (const p of paths) {
+      if (!expanded.includes(p) && nodes.get(p)?.kind !== "container" && !notes.has(p)) void loadNotes(p);
     }
-    setOpen(next);
+    if (q === "") setOpen(new Set(paths));
+    else setFilterOpen({ filter: q, open: paths });
   };
 
-  /** After a write: the tree and the open folders read again. */
+  /** After a write: the tree, the counts and the open folders read again. */
   const refresh = async (): Promise<void> => {
     forgetBundleRights(adapter);
     setNotes(new Map());
     props.onMutated();
     await load();
+    void loadCounts(true);
     for (const p of open) if (nodes.get(p)?.kind !== "container") void loadNotes(p);
   };
 
@@ -284,19 +344,150 @@ export function BundleTree(props: BundleTreeProps): JSX.Element {
     return items;
   };
 
-  const nameShown = (n: TreeNode): JSX.Element | string => {
-    // biome-ignore lint/style/noNonNullAssertion: split returns at least one part.
-    const name = n.path === "" ? t("bt.root") : n.kind === "bundle" ? show.place(n.path).split("/").pop()! : n.name;
-    const m = matchOf(name, filter);
-    return m ? (
+  /** The name a row shows: «My area» for the own area, the root by its word. */
+  const labelOf = (n: TreeNode): string =>
+    n.path === "" ? t("bt.root") : n.kind === "bundle" ? (show.place(n.path).split("/").pop() ?? n.name) : n.name;
+  const folderRows: FolderRow[] = rows.map((n) => ({
+    path: n.path,
+    depth: n.depth,
+    count: n.count ?? 0,
+    kind: n.kind,
+    label: labelOf(n),
+  }));
+  /** The name with every word of the filter marked. */
+  const nameShown = (row: FolderRow): JSX.Element | string => {
+    const name = row.label ?? row.path;
+    const ranges = wordRanges(name, q);
+    if (ranges.length === 0) return name;
+    const parts: (JSX.Element | string)[] = [];
+    let at = 0;
+    for (const [from, to] of ranges) {
+      parts.push(name.slice(at, from), <mark key={from}>{name.slice(from, to)}</mark>);
+      at = to;
+    }
+    parts.push(name.slice(at));
+    return <>{parts}</>;
+  };
+  /** Count and readers; no count where the person may not read (an admin sees the bundle, not what is in it). */
+  const meta = (row: FolderRow): JSX.Element | null => {
+    const n = nodes.get(row.path);
+    if (!n) return null;
+    const b = n.kind === "bundle" ? (n.bundle as BundleNode) : undefined;
+    const readable = (b ?? (n.owner as BundleNode | undefined))?.readable !== false;
+    return (
       <>
-        {m[0]}
-        <mark>{m[1]}</mark>
-        {m[2]}
+        {!readable ? (
+          <span className="ns-count none" title={t("bt.notReadable")}>
+            —
+          </span>
+        ) : (
+          overview && <span className="ns-count">{row.count}</span>
+        )}
+        {b && (
+          <span className="ns-readers" title={b.readers_declared ? t("bt.declaredHere") : t("bt.inherited")}>
+            {show.readers(b.readers)}
+            {b.readers_declared ? "" : t("bt.inheritedMark")}
+          </span>
+        )}
       </>
-    ) : (
-      name
     );
+  };
+  const actions = (row: FolderRow): JSX.Element | null => {
+    const n = nodes.get(row.path);
+    const items = n ? menuFor(n) : [];
+    if (items.length === 0) return null;
+    return (
+      <span className="ft-menu">
+        <MoreMenu
+          items={items}
+          title={t("ft.menu", { folder: row.label ?? row.path })}
+          up={false}
+          notTabbable
+          open={menuOpen === row.path}
+          onOpenChange={(o) => setMenuOpen(o ? row.path : null)}
+        />
+      </span>
+    );
+  };
+  /**
+   * The context-menu key (or Shift+F10) on a row opens its «…» menu
+   * (docs/graveyard/entwurf/ordnerbaum.md#tfx-5d6dabb).
+   */
+  const onRowKey = (row: FolderRow, e: React.KeyboardEvent<HTMLElement>): void => {
+    if (e.key !== "ContextMenu" && !(e.shiftKey && e.key === "F10")) return;
+    const n = nodes.get(row.path);
+    if (!n || menuFor(n).length === 0) return;
+    e.preventDefault();
+    setMenuOpen(row.path);
+  };
+
+  /** The notes of the open folders as leaves, a page at a time, and «next» as a leaf of its own. */
+  const leaves = new Map<string, NoteLeaf[]>();
+  for (const [path, list] of notes) {
+    const page = pages.get(path) ?? 1;
+    const own: NoteLeaf[] = list
+      .slice(0, page * PAGE)
+      .map((x) => ({ id: x.file, label: x.title, file: x.file, folder: path }));
+    const rest = list.length - page * PAGE;
+    if (rest > 0) {
+      own.push({
+        id: `${MORE}${path}`,
+        label: t("ft.nextPage", { count: Math.min(PAGE, rest) }),
+        folder: path,
+        more: true,
+      });
+    }
+    leaves.set(path, own);
+  }
+  const nextPage = (folder: string): void => setPages((m) => new Map(m).set(folder, (m.get(folder) ?? 1) + 1));
+  const ownerOfFolder = (folder: string): BundleNode | undefined => {
+    const n = nodes.get(folder);
+    return n ? bundleOfNode(n) : undefined;
+  };
+  const mayTick = (folder: string): boolean => {
+    const n = nodes.get(folder);
+    const owner = ownerOfFolder(folder);
+    return n !== undefined && owner !== undefined && mayChange(n) && !owner.general_inbox;
+  };
+  const renderLeaf = (leaf: NoteLeaf): JSX.Element => {
+    if (leaf.more) {
+      return (
+        <button type="button" className="btn-tiny ft-more" tabIndex={-1} onClick={() => nextPage(leaf.folder)}>
+          {leaf.label}
+        </button>
+      );
+    }
+    const file = leaf.file ?? "";
+    const owner = ownerOfFolder(leaf.folder);
+    return (
+      <span className="ft-note">
+        {owner && mayTick(leaf.folder) && (
+          <input
+            type="checkbox"
+            tabIndex={-1}
+            aria-label={t("ft.selectNote", { title: leaf.label })}
+            checked={selection?.files.has(file) ?? false}
+            onChange={() => tick(file, owner.path)}
+          />
+        )}
+        <button type="button" className="linkish" tabIndex={-1} onClick={() => props.onOpen(file)}>
+          {leaf.label}
+        </button>
+        <span className="meta"> {file.split("/").pop()}</span>
+      </span>
+    );
+  };
+  /** On a note: Space ticks it, Enter opens it; on «next»: either shows the next page. */
+  const onLeafKey = (leaf: NoteLeaf, e: React.KeyboardEvent<HTMLElement>): void => {
+    if (e.key !== " " && e.key !== "Enter") return;
+    e.preventDefault();
+    if (leaf.more) {
+      nextPage(leaf.folder);
+      return;
+    }
+    const owner = ownerOfFolder(leaf.folder);
+    if (e.key === "Enter") props.onOpen(leaf.file ?? "");
+    else if (owner && mayTick(leaf.folder)) tick(leaf.file ?? "", owner.path);
   };
 
   const selected = selection?.files.size ?? 0;
@@ -521,94 +712,25 @@ export function BundleTree(props: BundleTreeProps): JSX.Element {
         />
       )}
 
-      {/* No ARIA tree: a tree promises moving by the arrow keys, and here
-          Tab goes from button to button. The chevron's own name says
-          whether a folder opens or closes. */}
+      {/* An ARIA tree (Ark): ↑/↓ move between rows, →/← open and close,
+          Tab leaves the tree. On a note Space ticks and Enter opens; the
+          context-menu key opens a row's «…» menu
+          (docs/graveyard/entwurf/ordnerbaum.md#tfx-5d6dabb). */}
       <div className="ft-tree">
-        {rows.map((n) => {
-          const isOpen = filter.trim() !== "" || open.has(n.path);
-          const b = n.kind === "bundle" ? (n.bundle as BundleNode) : undefined;
-          const items = menuFor(n);
-          const noteRows = isOpen && n.kind !== "container" ? notes.get(n.path) : undefined;
-          const page = pages.get(n.path) ?? 1;
-          const owner = bundleOfNode(n);
-          return (
-            <div key={n.path || "(root)"}>
-              <div
-                className={`ft-row ns-row${n.kind === "bundle" ? "" : " plain"}`}
-                title={n.path || t("bt.root")}
-                style={{ paddingLeft: `${4 + n.depth * 16}px` }}
-              >
-                <button
-                  type="button"
-                  className="ft-chevron"
-                  aria-label={t(isOpen ? "ft.collapse" : "ft.expand", { folder: n.name || t("bt.root") })}
-                  onClick={() => toggle(n)}
-                >
-                  {isOpen ? "▾" : "▸"}
-                </button>
-                <span
-                  className={`ns-mark${n.kind === "bundle" ? "" : " plain"}`}
-                  title={n.kind === "bundle" ? t("bt.isBundle") : t("bt.plainFolder")}
-                >
-                  {n.kind === "bundle" ? "◆" : "▫"}
-                </span>
-                <span className="ns-path">{nameShown(n)}</span>
-                {b && (
-                  <>
-                    {/* No count where the person may not read: an admin
-                        sees the bundle, not what is in it. */}
-                    {b.notes !== undefined ? (
-                      <span className="ns-count">{b.notes}</span>
-                    ) : (
-                      <span className="ns-count none" title={t("bt.notReadable")}>
-                        —
-                      </span>
-                    )}
-                    <span className="ns-readers" title={b.readers_declared ? t("bt.declaredHere") : t("bt.inherited")}>
-                      {show.readers(b.readers)}
-                      {b.readers_declared ? "" : t("bt.inheritedMark")}
-                    </span>
-                  </>
-                )}
-                {items.length > 0 && (
-                  <span className="ft-menu">
-                    <MoreMenu items={items} title={t("ft.menu", { folder: n.name || t("bt.root") })} up={false} />
-                  </span>
-                )}
-              </div>
-              {noteRows && (
-                <div>
-                  {noteRows.slice(0, page * PAGE).map((x) => (
-                    <div key={x.file} className="ft-note" style={{ paddingLeft: `${24 + (n.depth + 1) * 16}px` }}>
-                      {owner && mayChange(n) && !owner.general_inbox && (
-                        <input
-                          type="checkbox"
-                          aria-label={t("ft.selectNote", { title: x.title })}
-                          checked={selection?.files.has(x.file) ?? false}
-                          onChange={() => tick(x.file, owner.path)}
-                        />
-                      )}
-                      <button type="button" className="linkish" onClick={() => props.onOpen(x.file)}>
-                        {x.title}
-                      </button>
-                      <span className="meta"> {x.file.split("/").pop()}</span>
-                    </div>
-                  ))}
-                  {noteRows.length > page * PAGE && (
-                    <button
-                      type="button"
-                      className="btn-tiny ft-more"
-                      onClick={() => setPages((m) => new Map(m).set(n.path, page + 1))}
-                    >
-                      {t("ft.nextPage", { count: Math.min(PAGE, noteRows.length - page * PAGE) })}
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-          );
-        })}
+        <FolderTreeView<NoteLeaf>
+          rows={folderRows}
+          label={t("bt.bundles")}
+          expanded={expanded}
+          onExpandedChange={onExpandedChange}
+          name={nameShown}
+          meta={meta}
+          actions={actions}
+          onRowKey={onRowKey}
+          withLeaves
+          leaves={leaves}
+          renderLeaf={renderLeaf}
+          onLeafKey={onLeafKey}
+        />
       </div>
       {rows.some((r) => r.kind !== "bundle") && <div className="rel-item meta folder-note">{t("bt.foldersNote")}</div>}
 
@@ -659,7 +781,7 @@ function refusalOf(
  * A new subfolder: by moving notes of this folder into it, or with a first
  * note. «Create» stays greyed out until one of the two is chosen: a folder
  * without a file cannot exist in git
- * (docs/entwurf/ordner-verwalten.md#tfx-d21e197).
+ * (docs/graveyard/entwurf/ordner-verwalten.md#tfx-d21e197).
  */
 function SubfolderForm(props: {
   adapter: Adapter;
@@ -864,15 +986,20 @@ function TargetForm(props: {
   onClose: () => void;
 }): JSX.Element {
   const { t } = useI18n();
-  const [filter, setFilter] = useState("");
+  const [text, setText] = useState("");
   const [chosen, setChosen] = useState<string | null>(null);
   const [fresh, setFresh] = useState("");
   const titleId = useId();
   const panel = useInlinePanel({ open: true, onClose: props.onClose });
-  const q = filter.trim().toLowerCase();
-  const shown = props.folders
-    .filter((n) => q === "" || n.path.toLowerCase().includes(q))
-    .sort((a, b) => a.path.localeCompare(b.path));
+  // The folders of this bundle as a tree, chosen with the common picker
+  // (docs/graveyard/entwurf/ordnerbaum.md#tfx-104a988).
+  const rows = useMemo(
+    (): FolderRow[] =>
+      [...props.folders]
+        .sort((a, b) => a.path.localeCompare(b.path))
+        .map((n) => ({ path: n.path, depth: n.depth, count: n.count ?? 0, kind: n.kind })),
+    [props.folders],
+  );
   const problem = fresh.trim() ? newFolderNameProblem(fresh.trim(), []) : null;
   const target = chosen === null ? null : fresh.trim() ? (chosen ? `${chosen}/${fresh.trim()}` : fresh.trim()) : chosen;
   return (
@@ -881,22 +1008,21 @@ function TargetForm(props: {
       <div className="dialog-title" id={titleId}>
         {props.title}
       </div>
-      <input
-        className="search-box"
-        type="search"
-        aria-label={t("ft.filter")}
+      <FolderPicker
+        label={t("ft.target")}
         placeholder={t("ft.filter")}
-        value={filter}
-        onChange={(e) => setFilter(e.target.value)}
+        rows={rows}
+        value={text}
+        onValueChange={(v) => {
+          setText(v);
+          // Typing again: the folder chosen before is no longer the choice.
+          setChosen(rows.some((r) => r.path === v.trim()) ? v.trim() : null);
+        }}
+        onPick={(path) => {
+          setText(path);
+          setChosen(path);
+        }}
       />
-      <div className="ft-choose" role="radiogroup" aria-label={t("ft.target")}>
-        {shown.map((n) => (
-          <label key={n.path} className="ft-note">
-            <input type="radio" name={titleId} checked={chosen === n.path} onChange={() => setChosen(n.path)} />
-            {n.path}
-          </label>
-        ))}
-      </div>
       <input
         className="search-box"
         aria-label={t("ft.newFolderInChosen")}
@@ -933,7 +1059,7 @@ interface PreviewResult {
 /**
  * Before every move, also of one note: what it would do, in sentences, from
  * the server's preview (`dry_run`). Only «Move» writes; with a problem it
- * stays greyed out (docs/entwurf/ordner-verwalten.md#tfx-840cf4b).
+ * stays greyed out (docs/graveyard/entwurf/ordner-verwalten.md#tfx-840cf4b).
  */
 function MovePreview(props: {
   adapter: Adapter;
@@ -1292,7 +1418,7 @@ function useSuggestionPolicyExists(adapter: Adapter): boolean {
  * Dialog for a new bundle (the admin's). It speaks of who reads and who
  * changes, which a curator can answer, never of a manifest. A folder inside
  * a bundle has its own way: by moving notes into it or with a first note
- * (docs/entwurf/ordner-verwalten.md#tfx-276bf87).
+ * (docs/graveyard/entwurf/ordner-verwalten.md#tfx-276bf87).
  */
 function NewBundleDialog(props: {
   adapter: Adapter;

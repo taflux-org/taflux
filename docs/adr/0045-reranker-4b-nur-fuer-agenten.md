@@ -6,7 +6,7 @@ Accepted, 2026-11-26. Ersetzt in
 [ADR 0041](0041-reranker-kopf-aus-beiden-armen.md) Punkt 6 (Modell
 Qwen3-Reranker-0.6B) und die Vorgabe `on` in Punkt 7 (Schalter für den
 Editor). Messung und Begründung:
-[`entwurf/suche-nach-bedeutung-im-editor.md`](../entwurf/suche-nach-bedeutung-im-editor.md#tfx-5d3e8b1)
+[`entwurf/suche-nach-bedeutung-im-editor.md`](../graveyard/entwurf/suche-nach-bedeutung-im-editor.md#tfx-5d3e8b1)
 (§8.3a).
 
 ## Context

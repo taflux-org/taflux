@@ -19,7 +19,22 @@ import { pgIndex } from "./pg-index.js";
  * all zebras, so with `maxScanTuples: 1` it stops before it reaches the
  * folder. Both sides in each test: what the person is told, and that the
  * sections of the folder come back when they are compared.
+ *
+ * 256 dimensions, not the 16 of the other tests: with 16 the 300 zebras
+ * fall on 33 distinct vectors (numbers are no words for the embedder, and
+ * the words share 16 places). Many equal vectors leave pgvector's HNSW
+ * graph poorly connected; built with random levels, it then sometimes let
+ * the folder's sections into the first pass, which reads about 40
+ * candidates whatever `maxScanTuples` says, and `incomplete` stayed unset.
+ * With 256 the zebras have over 200 distinct vectors. The test that checks
+ * the stage holds both assumptions.
  */
+
+const EMBEDDER = new HashingEmbedder(256);
+/** pgvector's `hnsw.ef_search` default: the candidates of the first pass. */
+const FIRST_PASS = 40;
+const zebraText = (i: number): string => `zebra crossing stripes ${i}`;
+const farText = (i: number): string => `quantum flux reactor ${i}`;
 
 const MAP = new BundleMap([{ path: "big", bundle_id: "bnd_big", readers: ["everyone"] }], new RoleRegistry({}));
 const READER = readableBundlesFor(MAP, "agent");
@@ -50,13 +65,13 @@ const FAR = [0, 1, 2, 3, 4].map((i) => ({
 
 async function staged(opts: { exactLimit: number }): Promise<PostgresVecIndex> {
   const index = await pgIndex({
-    embedder: new HashingEmbedder(16),
+    embedder: EMBEDDER,
     maxScanTuples: 1,
     exactLimit: opts.exactLimit,
   });
   const notes: NoteRows[] = [];
   for (let i = 0; i < 300; i++) {
-    notes.push(note(`big/zebra/z${i}.md`, `sec-zebra-${i}`, `zebra crossing stripes ${i}`));
+    notes.push(note(`big/zebra/z${i}.md`, `sec-zebra-${i}`, zebraText(i)));
   }
   // One mention of «zebra» in a long text: by words far behind the 300
   // zebras of the same partition.
@@ -70,7 +85,7 @@ async function staged(opts: { exactLimit: number }): Promise<PostgresVecIndex> {
   // Starts like the folder, but is not in it: `paths` are folders.
   notes.push(note("big/farm.md", "sec-farm", "quantum flux reactor farm"));
   for (const [i, f] of FAR.entries()) {
-    notes.push(note(f.file, f.section_id, `quantum flux reactor ${i}`));
+    notes.push(note(f.file, f.section_id, farText(i)));
   }
   await index.applyChanges({ notes, removed: [], commit: "c1", replaceAll: true });
   return index;
@@ -83,6 +98,20 @@ const farOf = (hits: { file: string }[]) =>
     .sort();
 
 describe("a search narrowed to a folder (ADR 0072)", () => {
+  it("the stage holds what the tests assume: every zebra nearer the request than the folder, and enough distinct zebras", async () => {
+    // Without these the index may hand back the folder's sections in its
+    // first pass, and the tests below would fail by chance, not by a fault.
+    const [request] = await EMBEDDER.embed(["zebra crossing"]);
+    const zebras = await EMBEDDER.embed(Array.from({ length: 300 }, (_, i) => zebraText(i)));
+    const far = await EMBEDDER.embed(FAR.map((_, i) => farText(i)));
+    // Normalised vectors: the cosine distance is 1 minus the dot product.
+    const distance = (v: number[]): number => 1 - v.reduce((sum, x, k) => sum + x * request![k]!, 0);
+    const farthestZebra = Math.max(...zebras.map(distance));
+    const nearestFar = Math.min(...far.map(distance));
+    expect(farthestZebra).toBeLessThan(nearestFar);
+    expect(new Set(zebras.map((v) => v.join(","))).size).toBeGreaterThan(FIRST_PASS);
+  });
+
   it("more sections let through than exactLimit: says vector_incomplete; with thorough every one is compared", async () => {
     const index = await staged({ exactLimit: 2 });
     for (const narrow of [{ only: FAR }, { paths: ["big/far/"] }]) {

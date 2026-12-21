@@ -101,7 +101,7 @@ describe("find_sections ranked by meaning", () => {
     // What the search by meaning itself got and found, not only the list:
     // the literal hits follow the ranked ones and would hide a miss. The
     // editor's list is the mixed one (both arms apart, `meaningArms`;
-    // docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4).
+    // docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4).
     const original = PostgresVecIndex.prototype.meaningArms;
     const seen: { only?: readonly { section_id: string }[]; hits: string[] }[] = [];
     PostgresVecIndex.prototype.meaningArms = async function (this: PostgresVecIndex, q, opts) {
@@ -289,7 +289,7 @@ describe("the editor's switch for the reranker (TAFLUX_EDITOR_SEARCH_RERANK, ADR
 
   it("off, or unset: the editor's search goes without it, an agent's search does not", async () => {
     // The editor asks the two arms apart for the mixed list, which has no
-    // reranker at all (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4).
+    // reranker at all (docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4).
     for (const env of [undefined, "off"]) {
       const seen = await rerankSeen(env);
       expect("find_sections" in seen, String(env)).toBe(false);

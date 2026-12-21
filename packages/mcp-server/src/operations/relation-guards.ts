@@ -11,7 +11,7 @@ import {
 import { actingRights } from "./acting-rights.js";
 
 /**
- * Which edges may arise at all (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-4062a47,
+ * Which edges may arise at all (docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-4062a47,
  * Teil D). Two guards, each its own step BEFORE the
  * write, so that a test reaches each one alone (arbeitsweise, Umgang mit
  * Tests). `set_relation` calls both; the hint after `create_section`
@@ -170,7 +170,7 @@ export async function assertProposerMayConfirm(fs: FileSystemPort, actor: Actor,
 }
 
 /**
- * ADR 0048, point 7 (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-421d5af):
+ * ADR 0048, point 7 (docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-421d5af):
  * against ticking off. A person who decides a proposal reads a claim, not
  * two texts without a question: an agent says why for an edge that
  * speaks about how two rules hold together.

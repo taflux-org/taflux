@@ -10,7 +10,7 @@ und der Untergrenze als Nächstes, vor den übrigen offenen Punkten.
 
 Die Demo «Ingenieurbüro» (`taflux demo init --scenario ingenieurbuero`,
 [demo-ingenieurbuero.md](demo-ingenieurbuero.md),
-`packages/mcp-server/src/demo/fixture-ingenieurbuero.ts`) hat rund 40
+`../../../packages/mcp-server/src/demo/fixture-ingenieurbuero.ts`) hat rund 40
 Notizen mit zusammen 43 Abschnitten, fast jede Notiz einen Abschnitt mit
 ein bis zwei Sätzen. Der Nutzer: «Mit der heutigen Demo kann
 ich kaum etwas zeigen, 40 Mini-Notizen, da denkt mein Gegenüber, es ist
@@ -164,7 +164,7 @@ Bild, das man zeigt:
     lesen darf.» Andrea Keller (GL) löst auf, als Ausnahme: Der Beschluss
     hat Vorrang, wo er gilt. Dazu der Fall «Länge der Fluchtwege» gegen
     Schulanlage Rietli (lokal gegen übergreifend: blockiert nur die Regel von Rietli, die Brandschutz-Regel lässt sich
-    bestätigen, [ADR 0049](../adr/0049-projektregel-blockiert-keine-firmenregel-geltung-nur-am-bundle.md)). Lukas
+    bestätigen, [ADR 0049](../../adr/0049-projektregel-blockiert-keine-firmenregel-geltung-nur-am-bundle.md)). Lukas
     Meier sieht, dass er nicht auflösen darf und was ihm fehlt; Thomas
     Wyss (Brandschutz-Fachmann im Team Rietli) löst als Ausnahme auf:
     «Fluchtweglänge im 2. UG» hat Vorrang, wo sie gilt ([§13](#tfx-b86f4b1)).
@@ -267,15 +267,15 @@ Entscheidung, Erfahrung. Klassifizierung gemischt (`public`, `internal`,
    schrieb, wann, wer bestätigte). Was über die Notizen hinausgeht —
    Kanten, Widersprüche, Auflösungen, Agent, Eingang, Prüfzyklus —
    steht mit Datum in TypeScript
-   (`packages/mcp-server/src/demo/story-gross.ts`). Der Generator ordnet
+   (`../../../packages/mcp-server/src/demo/story-gross.ts`). Der Generator ordnet
    alles nach Datum und schreibt es über die normalen Schreibwege.
 2. **Gruppen.** Die grosse Demo hat die Gruppen `team-sonnenhalde`,
    `team-rietli`, `team-bahnhofplatz-west`, `team-bahnhofplatz-ost`,
-   `team-shed`. In `docker/dev/personen.yaml` und im Keycloak-Realm trägt
+   `team-shed`. In `../../../docker/dev/personen.yaml` und im Keycloak-Realm trägt
    jede Person beide Namen (etwa Andrea Keller `projekt-a` und
    `team-sonnenhalde`), damit Dev-Login, Rauthy und Keycloak ohne
    Umschalten für beide Grössen gelten. Ein laufendes Rauthy wird einmal
-   neu befüllt (`docker/auth/rauthy/fill-demo.mjs`).
+   neu befüllt (`../../../docker/auth/rauthy/fill-demo.mjs`).
 3. **Spezialprojekt Holzbau-Brandschutz:** Lesen dürfen alle; pflegen die
    neue Gruppe `team-holzbau` (Thomas Wyss, Nina Frei, Fabian Roth).
 4. **Tests.** In `pnpm test` läuft nur eine schnelle Prüfung der
@@ -285,7 +285,7 @@ Entscheidung, Erfahrung. Klassifizierung gemischt (`public`, `internal`,
    einmal und prüft die Meldungen der Szenarien und dass zwei Bauten
    dasselbe ergeben. Er läuft vor dem Zurückschreiben, wenn sich Text oder
    Generator der Demo geändert haben (eingetragen in
-   [`arbeitsweise.md`, «Die fünf Prüfungen»](../arbeitsweise.md#tfx-1635859)).
+   [`arbeitsweise.md`, «Die fünf Prüfungen»](../../arbeitsweise.md#tfx-1635859)).
 5. **Vier Augen nur in der grossen Demo.** `four_eyes: true` steht nur im
    Manifest von `brandschutz` der grossen Grösse. Hat Thomas Wyss
    geschrieben, bestätigt dort Andrea Keller (Geschäftsleitung). Die kleine
@@ -297,7 +297,7 @@ Entscheidung, Erfahrung. Klassifizierung gemischt (`public`, `internal`,
 
 **Anlass:** Beim Ausprobieren von Szenario 15 mit Rauthy konnte Thomas
 Wyss seinen eigenen Abschnitt bestätigen. Der Generator schreibt die
-Personen mit den Kennungen aus `docker/dev/personen.yaml`
+Personen mit den Kennungen aus `../../../docker/dev/personen.yaml`
 (`human:thomas.wyss`). Rauthy gibt jeder Person beim Anlegen eine
 zufällige Kennung (`sub`), und taflux nimmt `sub` als Kennung der
 angemeldeten Person. Für taflux sind das zwei verschiedene Personen; jede
@@ -309,7 +309,7 @@ Dev-Login.
 
 1. **Die Demo wird mit den Kennungen des Identity Providers gebaut;**
    taflux selbst ändert nichts daran, wie es eine Person erkennt.
-   `docker/auth/rauthy/fill-demo.mjs` schreibt eine Datei mit der
+   `../../../docker/auth/rauthy/fill-demo.mjs` schreibt eine Datei mit der
    Kennung jeder Person; `taflux demo init --size gross --ids <datei>`
    übersetzt beim Bau jede Person der Demo in ihre Kennung. Keycloak
    bekommt im Realm feste Kennungen gleich denen in `personen.yaml`;
@@ -324,7 +324,7 @@ Dev-Login.
    Rest), zurückgeschrieben wird am Ende. Zum Schluss führt der Nutzer die
    Szenarien mit Rauthy vor.
 3. **Die Befunde vom Ausprobieren** stehen in der Liste der offenen
-   Punkte; der veraltete Startbefehl in `docker/auth/README.md`
+   Punkte; der veraltete Startbefehl in `../../../docker/auth/README.md`
    wird mit `c31` behoben.
 
 **Beim Bau festgestellt, vom Entwurf abweichend:**
@@ -352,7 +352,7 @@ drei Dateien mit mehr als 7 Abschnitten auf zwei Ebenen. Gebaut: 184
 Dateien, 526 Abschnitte (Mittel 2,86), 46 Dateien (25 %) mit mehr als 4,
 drei mit 8 oder 9 (`brandschutz/fluchtwege.md`,
 `grundlagen/projektablauf.md`, `projekte/rietli/besprechungen.md`).
-Geprüft in `packages/mcp-server/test/demo-content.test.ts`.
+Geprüft in `../../../packages/mcp-server/test/demo-content.test.ts`.
 
 **Bauzeit:** Der Bau dauerte über 20 Minuten, weil jedes Schreiben jede
 Notiz parste. Seit ADR 0042 sind es rund 7 Minuten (1 616 Commits). Der
@@ -368,7 +368,7 @@ in der Notiz sagte Andrea Keller «Lesen, dann „Bestätigen“», und es war
 nicht klar, wo und von wem der Widerspruch aufzulösen ist. Gemessen mit
 einem Wegwerf-Test auf einer Kopie der grossen Demo: Auflösen
 (`resolve_contradiction`) verlangt die Rollen maintainer und confirmer in
-**beiden** Bundles (`packages/mcp-server/src/roles.ts`, ADR 0014). Die
+**beiden** Bundles (`../../../packages/mcp-server/src/roles.ts`, ADR 0014). Die
 Liste «Widersprüche» der Administration nannte für alle drei offenen
 Widersprüche der Demo keine Gruppe, die auflösen kann:
 
@@ -395,7 +395,7 @@ Rietli-Fall unauflösbar lassen (er ist ein Kernstück der Vorführung);
 die Regel lockern, etwa beide Rollen nur dort, wo die Kante steht (eine
 sicherheitskritische Stelle, eigene Entscheidung).
 
-Geprüft in `packages/mcp-server/test/demo/gross.demo.ts`, Abschnitt
+Geprüft in `../../../packages/mcp-server/test/demo/gross.demo.ts`, Abschnitt
 «resolving»: wer darf, löst auf; wer nicht, wird abgelehnt; danach lässt
 sich bestätigen.
 
@@ -403,7 +403,7 @@ sich bestätigen.
 ## 14. Entschieden: Fachwissen aus der Wikipedia
 
 **Anlass:** Für die Messung der Vector Search mit dem echten Modell
-([`leserkreis-partitionen.md`](leserkreis-partitionen.md#tfx-8239069),
+([`../../entwurf/leserkreis-partitionen.md`](../../entwurf/leserkreis-partitionen.md#tfx-8239069),
 `hnsw.ef_search`) braucht es echten Text in grosser Menge. Lorem ipsum
 taugt dafür nicht, und rund 10 000 Abschnitte von Hand zu schreiben dauert
 zu lange.
@@ -418,10 +418,10 @@ zu lange.
 2. **Der Text:** Artikel der deutschsprachigen Wikipedia, gekürzt (ohne
    Formeln, ohne die Listen am Ende eines Artikels, ohne sehr kurze
    Abschnitte), sonst unverändert.
-   Ein Skript (`packages/mcp-server/scripts/fachwissen-holen.mjs`) holt sie
+   Ein Skript (`../../../packages/mcp-server/scripts/fachwissen-holen.mjs`) holt sie
    einmal über die Programmierschnittstelle (API) der Wikipedia; der
    Nutzer lässt es auf seinem Mac laufen und committet den Ordner
-   `packages/mcp-server/demo/fachwissen/`. Beim Bau der Demo wird nichts
+   `../../../packages/mcp-server/demo/fachwissen`. Beim Bau der Demo wird nichts
    heruntergeladen; zwei Bauten ergeben weiterhin dasselbe. Ziel: etwa
    10 000 Abschnitte. **Ordner** folgen den Kategorien der Wikipedia,
    höchstens drei Stufen unter dem Bundle: eine Kategorie der Liste im
@@ -431,7 +431,7 @@ zu lange.
    Ein Artikel liegt in der Kategorie, in der das Skript ihn zuerst
    findet; manche Ordner haben keine Unterordner.
 3. **Die Lizenz:** Die Texte stehen unter CC BY-SA 4.0. Im Projekt liegt
-   `packages/mcp-server/demo/fachwissen/LIZENZ.txt`. In der erzeugten
+   `../../../packages/mcp-server/demo/fachwissen/LIZENZ.txt`. In der erzeugten
    Demo nennt `schema/repo.md` Herkunft und Lizenz, und jede Notiz trägt
    Quelle und Version ihres Artikels im Kopf (`sources`, wie ein Import).
    Das weicht für dieses Bundle von
@@ -471,13 +471,13 @@ zu lange.
 **Vektor-Cache in Portionen (entschieden, Nutzer):** Der Cache gibt neue
 Texte in Portionen von 200 an das Modell und schreibt die Vektoren jeder
 Portion in `cache.embeddings`, bevor er die nächste anfragt
-(`packages/retrieval/src/embedding-cache.ts`, `embed`). Grund: Das erste
+(`../../../packages/retrieval/src/embedding-cache.ts`, `embed`). Grund: Das erste
 Einlesen der rund 10 000 Abschnitte mit dem echten Modell dauert etwa eine
 Stunde. In einem einzigen Aufruf bliebe die Tabelle so lange leer, niemand
 sähe den Fortschritt, und ein Abbruch verlöre alles. So verliert ein
 Abbruch höchstens eine Portion, und `SELECT count(*) FROM
 cache.embeddings` zeigt, wie weit das Einlesen ist. Geprüft in
-`packages/retrieval/test/embedding-cache-portions.test.ts`.
+`../../../packages/retrieval/test/embedding-cache-portions.test.ts`.
 
 **Verworfen:** eine zweite erfundene Person als Autorin, damit das
 Vier-Augen-Prinzip hält (nicht nötig ohne Vier-Augen-Prinzip in

@@ -1,7 +1,7 @@
 import pg from "pg";
 
 /**
- * The directory of the most closed trust space (docs/entwurf/cloud-endpunkt-und-verzeichnis.md Teil C, §3, §9.2, §9.5; Schritt 6).
+ * The directory of the most closed trust space (docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md Teil C, §3, §9.2, §9.5; Schritt 6).
  *
  * Every note and every section of the main repository, also what no search
  * may find (sections in quarantine), for the lists of the server and the
@@ -1151,7 +1151,7 @@ export class PostgresCatalog {
   /**
    * Paths of the notes in these bundles that store an open edge: a
    * proposal or an agent's wish to remove one (`list_edge_proposals`,
-   * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0). Paths only:
+   * docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0). Paths only:
    * the caller reads those files, checks the roles there and resolves the
    * far ends (the file is the truth).
    */

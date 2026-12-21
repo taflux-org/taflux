@@ -106,7 +106,7 @@ export interface SupersedeResult {
    * References that stay with the old note: their readers could not follow
    * the new place, or the person may not change their file (Teil B). Only
    * those the person may read are named here; the others are counted in
-   * `kept_hidden` (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-db682d2,
+   * `kept_hidden` (docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-db682d2,
    * Teil A).
    */
   kept: string[];

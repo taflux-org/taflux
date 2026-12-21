@@ -49,7 +49,7 @@ export interface ToolContext {
   actor: Actor;
   /**
    * The signed-in person, when this endpoint runs with sign-in (ADR 0011,
-   * docs/entwurf/anmeldung.md#tfx-37b2266). Set by the server from a verified cookie or token,
+   * docs/graveyard/entwurf/anmeldung.md#tfx-37b2266). Set by the server from a verified cookie or token,
    * never from a tool argument. Absent without sign-in: then the actor asks,
    * with its groups from `schema/roles.md`.
    */
@@ -186,7 +186,7 @@ export interface SpaceIndexes {
 }
 
 /**
- * The endpoint's view of the index (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69): its own space's database, read-only, and
+ * The endpoint's view of the index (docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69): its own space's database, read-only, and
  * the index service for everything that needs the closed database. No
  * process builds an index of its own: that would be a second way to write
  * an index next to the index service, and the tests would run it, not the

@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import type { Adapter } from "./adapter.js";
 import { useMyAreaRow } from "./bundle-rights.js";
 import { useI18n } from "./i18n.js";
@@ -18,7 +19,11 @@ export interface AreaDisplay {
 export function useAreaDisplay(adapter: Adapter): AreaDisplay {
   const { t } = useI18n();
   const area = useMyAreaRow(adapter);
-  return areaDisplay(area ?? null, t("ctx.mine"), t("area.onlyYou"), t("area.onePerson"));
+  const [mine, onlyYou, onePerson] = [t("ctx.mine"), t("area.onlyYou"), t("area.onePerson")];
+  // The same object while area and language stay: lists built from it
+  // (the folder picker's rows) are not built anew on every render, which
+  // would move the marked hit while one types.
+  return useMemo(() => areaDisplay(area ?? null, mine, onlyYou, onePerson), [area, mine, onlyYou, onePerson]);
 }
 
 export function areaDisplay(

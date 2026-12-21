@@ -20,7 +20,7 @@ import { buildServer } from "../src/server.js";
  *  - Confirming only with a signed-in person; an agent never confirms.
  *  - An admin does not read or write by that alone.
  *
- * The demo's roles (docs/entwurf/demo-ingenieurbuero.md#tfx-4f68078): grundlagen —
+ * The demo's roles (docs/graveyard/entwurf/demo-ingenieurbuero.md#tfx-4f68078): grundlagen —
  * maintainers geschaeftsleitung; normen — geschaeftsleitung, confirmers
  * geschaeftsleitung + sicherheit; brandschutz — sicherheit, confirmers
  * sicherheit + geschaeftsleitung; projects — their own group; inbox and

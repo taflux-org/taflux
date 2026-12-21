@@ -5,7 +5,7 @@ import type { ClassifyResult } from "../operations/search-index.js";
 
 /**
  * What an endpoint needs of the index service, wherever it runs
- * (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69 and Entscheid 20):
+ * (docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69 and Entscheid 20):
  *
  *  - in its own container, reached over HTTP (`IndexerClient`,
  *    `TAFLUX_INDEXER_URL`) — every deployment with a filtering trust space;

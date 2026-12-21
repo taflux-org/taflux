@@ -14,7 +14,7 @@ Schritte 1 bis 13 (§7). Schritt 10 (Editor ohne Laden beim Start) ist in
 §3.8 beschrieben, Entscheide 30 bis 37. *Stand:* Schritt 14
 (Doku ganz nachführen) ist erledigt: ADR 0024 bis 0032; alle Schritte
 von §7 sind gebaut. Ersetzt das Vorhaben «Notizen aus der
-Datenbank lesen» ([`entwurf/datenbank-und-skalierung.md`](datenbank-und-skalierung.md) §5 und
+Datenbank lesen» ([`entwurf/datenbank-und-skalierung.md`](../../entwurf/datenbank-und-skalierung.md) §5 und
 §10c, letzter Punkt).*
 
 *Ausgangspunkt ist die Besprechung. Der Nutzer hat zwei Ziele
@@ -28,7 +28,7 @@ nachführen. SQLite fällt ganz weg (§1.3).*
 
 ## Für den Chat, der das baut
 
-1. Zuerst [`arbeitsweise.md`](../arbeitsweise.md) lesen und sich daran halten.
+1. Zuerst [`arbeitsweise.md`](../../arbeitsweise.md) lesen und sich daran halten.
 2. Dann diesen Entwurf ganz, dann ADR 0003, 0007, 0009, 0010, 0019, 0020,
    0021, 0022, 0023.
 3. **Vor dem Bau** dem Nutzer die Entscheide in §0.2 vorlegen, soweit er
@@ -37,9 +37,9 @@ nachführen. SQLite fällt ganz weg (§1.3).*
    die Tabellen in §9 gelten für jeden Schritt; die Messung in §10 begründet,
    warum das Abschnittsverzeichnis nötig ist.
 4. Gebaut wird in der Reihenfolge von §7, mit allen fünf Prüfungen nach
-   jedem Schritt ([`arbeitsweise.md`, «Ablauf eines Auftrags und die Prüfungen»](../arbeitsweise.md#tfx-dd2025c)) und dem Lasttest, wo Lesen oder
+   jedem Schritt ([`arbeitsweise.md`, «Ablauf eines Auftrags und die Prüfungen»](../../arbeitsweise.md#tfx-dd2025c)) und dem Lasttest, wo Lesen oder
    Schreiben sich ändert.
-5. Sicherheitskritische Stellen ([`arbeitsweise.md`, «Sicherheitskritische Stellen»](../arbeitsweise.md#tfx-4f13e81)) nur nach
+5. Sicherheitskritische Stellen ([`arbeitsweise.md`, «Sicherheitskritische Stellen»](../../arbeitsweise.md#tfx-4f13e81)) nur nach
    ausdrücklicher Bestätigung; sie sind in §7 markiert.
 
 ## 0. Kurz
@@ -65,15 +65,15 @@ nachführen. SQLite fällt ganz weg (§1.3).*
 | 7 | Die offenen Fragen in §6 | Empfehlungen, vom Nutzer angenommen; Frage 7 gebaut in Schritt 7, Frage 6 gilt für Schritt 10 |
 | 8 | git ist die einzige Wahrheit; die Datenbank ist nur Zwischenspeicher und Schicht für die Grösse, mit festen Regeln (§8) | Ziel des Nutzers; Regeln **Empfehlung**, zu bestätigen |
 | 9 | Zwischenspeicher der Vektoren in eigenem Schema `cache`, damit er das Wegwerfen des Index überlebt (§9.3) | Idee des Nutzers; **Empfehlung** |
-| 10 | Text nur einmal in der Datenbank: zurückgestellt, [`further_dev/text-nur-einmal-in-der-datenbank.md`](../further_dev/text-nur-einmal-in-der-datenbank.md) | entschieden |
+| 10 | Text nur einmal in der Datenbank: zurückgestellt, [`further_dev/text-nur-einmal-in-der-datenbank.md`](../../further_dev/text-nur-einmal-in-der-datenbank.md) | entschieden |
 | 11 | Tabellen, Spalten und Fremdschlüssel nach §9; als SQL in §9.5 | **Empfehlung**, Grundlage für die weitere Diskussion |
 | 12 | Zählung der Begriffe: Die Anzeige darf einige Sekunden alt sein und sagt das; ein Entscheid (Begriff entfernen, umbenennen, zusammenlegen) zählt im Moment des Entscheids genau. Ein Klick auf die Zahl zeigt die Stellen. Keine Notiz je Begriff, keine Grössenklassen (§9.4) | Ideen des Nutzers; entschieden |
 | 13 | Zugriff der Cloud einstellbar: `write_only` (nur schreiben, Voreinstellung) oder `read_write` (lesen und schreiben auf gefiltertem Bestand) (§2.10) | entschieden |
 | 14 | Bei `read_write`: Text der zugelassenen Abschnitte in der Datenbank `cloud`, mit Absicherung 1 (zweite Prüfung beim Schreiben) und 2 (Abgleich jede Nacht), beide im Indexdienst (§2.11) | entschieden |
 | 15 | Nur Verbindungen von innen nach aussen; eigener PostgreSQL-Server für die Datenbank `cloud` (§2.12) | entschieden |
 | 16 | Getrennte Docker-Netze («DMZ zum Testen») schon jetzt im Compose (§2.12) | **Empfehlung**; der Nutzer stellt es zur Disposition, Verschieben ist möglich |
-| 17 | Ohne PostgreSQL scheitern die Tests mit klarer Meldung; kein Ausweichen auf SQLite, kein stilles Überspringen. Für die Entwicklung startet `compose.dev.yaml` den PostgreSQL (§1.3) | entschieden |
-| 18 | CI: Abbild `docker/postgres` in der GitHub Container Registry (GHCR); neu gebaut nur, wenn sich `docker/postgres` ändert (§1.3) | entschieden |
+| 17 | Ohne PostgreSQL scheitern die Tests mit klarer Meldung; kein Ausweichen auf SQLite, kein stilles Überspringen. Für die Entwicklung startet `../../../compose.dev.yaml` den PostgreSQL (§1.3) | entschieden |
+| 18 | CI: Abbild `../../../docker/postgres` in der GitHub Container Registry (GHCR); neu gebaut nur, wenn sich `../../../docker/postgres` ändert (§1.3) | entschieden |
 | 19 | Eine Person allein ohne Docker: entfällt. Der Modus «Einzelperson» (ADR 0016, ohne Identity Provider) bleibt (§1.3) | entschieden |
 | 20 | Ohne Compose läuft der Indexdienst im Prozess des Servers (`TAFLUX_INDEXER=inprocess`): nur im geschlossensten Vertrauensraum, nur mit dessen Datenbank; eine Sperre in PostgreSQL lässt einen Durchgang zugleich zu (§1.4) | entschieden |
 | 21 | Die Prüfstufe des Dockerfiles läuft auf dem PostgreSQL-Abbild und startet PostgreSQL selbst; ein Abbild entsteht weiterhin nur nach bestandenen Tests und Leckversuchen (§1.4) | entschieden |
@@ -138,7 +138,7 @@ behalten, aber nur noch der Indexdienst schreibt.*
   PostgreSQL. Die Suche ordnet die Treffer in PostgreSQL mit BM25
   (`pg_search`) und pgvector, in SQLite mit FTS5 und sqlite-vec.
 - Ohne `TAFLUX_TEST_PG_URL` hat ein Testlauf bisher 138 Tests übersprungen
-  (`TEST.md`, Abschnitt «Was ohne PostgreSQL übersprungen wird»), auch den
+  (`../../../TEST.md`, Abschnitt «Was ohne PostgreSQL übersprungen wird»), auch den
   zweiten Durchgang der Leckversuche. Die CI lief ganz ohne PostgreSQL.
 - Teil C müsste sonst zweimal gebaut werden: mit `pg_trgm` in PostgreSQL,
   mit einer FTS5-Tabelle und `ATTACH` in SQLite.
@@ -146,7 +146,7 @@ behalten, aber nur noch der Indexdienst schreibt.*
 **Was danach gilt:**
 
 - Tests, Entwicklung und Betrieb laufen nur mit PostgreSQL aus dem Abbild
-  `docker/postgres`.
+  `../../../docker/postgres`.
 - Fehlt PostgreSQL, scheitert der Test mit einer klaren Meldung. Kein
   Ausweichen auf SQLite, kein stilles Überspringen. Die heutige Vorgabe
   `TAFLUX_INDEX=sqlite` (`operations/search-index.ts`, Zeile 318) fällt weg.
@@ -158,16 +158,16 @@ behalten, aber nur noch der Indexdienst schreibt.*
   keine Datenbank für die Anmeldung (`readSinglePerson`, `server.ts`), aber
   einen PostgreSQL für den Index, also Docker. Einen Weg ohne Docker gibt
   es nicht mehr.
-- Für die Entwicklung startet `compose.dev.yaml` einen PostgreSQL aus dem
+- Für die Entwicklung startet `../../../compose.dev.yaml` einen PostgreSQL aus dem
   Abbild, erreichbar nur unter `127.0.0.1:55432`. Er ersetzt den Befehl
-  `docker run …` in `TEST.md`.
-- In der CI baut ein eigener Lauf das Abbild nur, wenn sich `docker/postgres`
+  `docker run …` in `../../../TEST.md`.
+- In der CI baut ein eigener Lauf das Abbild nur, wenn sich `../../../docker/postgres`
   ändert, und legt es in der GitHub Container Registry (GHCR, Speicher für
   Abbilder bei GitHub) ab. Die Testläufe laden es fertig herunter.
 
 **Was dazu gebaut wird:**
 
-1. **`compose.dev.yaml`**, und `TEST.md` darauf umstellen. Klein.
+1. **`../../../compose.dev.yaml`**, und `../../../TEST.md` darauf umstellen. Klein.
 2. **Jeder Test bekommt seine eigene Datenbank**, als Kopie einer Vorlage
    (`CREATE DATABASE … TEMPLATE`), in der Erweiterungen und Tabellen schon
    angelegt sind. *Empfehlung:* eine Datenbank je Test, nicht ein Schema je
@@ -189,7 +189,7 @@ behalten, aber nur noch der Indexdienst schreibt.*
 5. **CI mit PostgreSQL**, Abbild aus GHCR. Klein bis mittel.
 
 **Gemessen** in der Arbeitsumgebung (2 Kerne, Abbild
-`taflux-pg-test:amd64` aus `docker/postgres`: PostgreSQL 18.7, pgvector
+`taflux-pg-test:amd64` aus `../../../docker/postgres`: PostgreSQL 18.7, pgvector
 0.8.7, `pg_search` 0.26.6, `pg_trgm` 1.6). Vorlage mit drei Erweiterungen,
 zwei Tabellen und einem BM25-Index; je 30 Durchgänge, jeweils mit dem Start
 von `psql`, also eher zu hoch:
@@ -233,11 +233,11 @@ laufenden Container.
 
 **Entscheid 21: Prüfung im Docker-Bau.** Die Stufe `verify` des
 Dockerfiles lässt ein Abbild nur entstehen, wenn alle Tests und die
-Leckversuche bestanden sind ([`arbeitsweise.md`, «Umgang mit Tests»](../arbeitsweise.md#tfx-277dd97)). Ohne SQLite
+Leckversuche bestanden sind ([`arbeitsweise.md`, «Umgang mit Tests»](../../arbeitsweise.md#tfx-277dd97)). Ohne SQLite
 brauchen sie PostgreSQL. Entschieden: Die Stufe baut auf dem Abbild aus
-`docker/postgres` auf (benannter Baukontext `pg`; Compose:
+`../../../docker/postgres` auf (benannter Baukontext `pg`; Compose:
 `additional_contexts: { pg: "service:postgres" }`), und
-`docker/verify-with-pg.sh` startet PostgreSQL im selben Schritt wie die
+`../../../docker/verify-with-pg.sh` startet PostgreSQL im selben Schritt wie die
 Tests. Verworfen: die Tests aus dem Bau nehmen (bricht die Regel).
 
 **Befunde beim Bau, und was jetzt gilt:**
@@ -252,7 +252,7 @@ Tests. Verworfen: die Tests aus dem Bau nehmen (bricht die Regel).
    speicherte) auf den Indexdienst umzog. Was jetzt gilt: Eine Kante wird
    nur gelesen, wenn beide Enden in der Datenbank liegen
    (`postgres-index.ts`, `backlinks`, `outlinks`). Gebaut nach
-   [`arbeitsweise.md`, «Nachfragen statt raten»](../arbeitsweise.md#tfx-937a6aa), Ausnahme «sichere Variante».
+   [`arbeitsweise.md`, «Nachfragen statt raten»](../../arbeitsweise.md#tfx-937a6aa), Ausnahme «sichere Variante».
 2. *«Neu einlesen» am Cloud-Endpunkt nannte die Grösse jedes Vertrauensraums.*
    Was passiert ist: Hinter dem Indexdienst gab
    `rebuild_index` an jedem Endpunkt die Zahl der Abschnitte aller Vertrauensräume zurück, auch des geschlossenen, und die Zahl der Vektoren über
@@ -273,16 +273,16 @@ Tests. Verworfen: die Tests aus dem Bau nehmen (bricht die Regel).
 4. *Der Indexdienst fragte git bei jeder Zählung und jedem `classify`.*
    Jetzt nimmt er die Regeln der Vertrauensräume aus dem letzten Durchgang,
    also vom selben Commit wie die Zeilen in den Datenbanken.
-5. *`compose.portal.yaml` hätte nicht gestartet.* Der Endpunkt, der nur
+5. *`../../../compose.portal.yaml` hätte nicht gestartet.* Der Endpunkt, der nur
    schreibt, hatte `TAFLUX_INDEXER_URL` ohne `TAFLUX_INDEX=postgres`; der
    Server verweigerte damit schon vor diesem Umbau den Start. Jetzt braucht
    ein Endpunkt mit Profil `write-only` hinter dem Indexdienst keine
    Datenbank und bekommt keine Zugangsdaten einer Suchdatenbank.
 6. *Die Anmeldung über OIDC braucht eine eigene Datenbank `taflux_auth`.*
-   `docker/postgres/roles.sh` legt sie an, wenn `TAFLUX_PG_AUTH_PASSWORD`
-   gesetzt ist; `compose.idp.yaml` und die Anleitungen 03 und 04 setzen es.
+   `../../../docker/postgres/roles.sh` legt sie an, wenn `TAFLUX_PG_AUTH_PASSWORD`
+   gesetzt ist; `../../../compose.idp.yaml` und die Anleitungen 03 und 04 setzen es.
    Bestehende Datenbanken: `roles.sh` von Hand laufen lassen
-   ([`betrieb-container.md`](../betrieb-container.md)).
+   ([`betrieb-container.md`](../../betrieb-container.md)).
 
 ## 2. Teil B: Cloud-Endpunkt ohne geschlossenen Bestand
 
@@ -301,7 +301,7 @@ Werkzeuge, die eine Datei über ihren Pfad lesen (`read_note`, `list_notes`,
 (`worktree: true`, `tool-registry.ts`, Zeilen 107–114).
 
 **Was der Cloud-Container auf der Platte hat:** den ganzen Ordner, lesend
-und schreibend (`compose.yaml`, Dienst `taflux-cloud`), mit jeder Notiz,
+und schreibend (`../../../compose.yaml`, Dienst `taflux-cloud`), mit jeder Notiz,
 jedem geheimen Abschnitt, der git-Geschichte in `.git` und dem Audit-Log in
 `.taflux/audit`.
 
@@ -352,7 +352,7 @@ nur die schreibenden Werkzeuge und die eigenen Auslieferungen (§2.10).
 Die Regel kommt an die eine Stelle, die über Werkzeuge entscheidet
 (`offers()` in `tool-registry.ts`): In einem filternden Vertrauensraum keine
 Werkzeuge, die bestehende Dateien ändern, und keine Werkzeuge zur
-Verwaltung. **Sicherheitskritisch** ([`arbeitsweise.md`, «Sicherheitskritische Stellen»](../arbeitsweise.md#tfx-4f13e81)).
+Verwaltung. **Sicherheitskritisch** ([`arbeitsweise.md`, «Sicherheitskritische Stellen»](../../arbeitsweise.md#tfx-4f13e81)).
 
 <a id="tfx-4e06a1b"></a>
 ### 2.4 Metadaten: als Tabelle in der Datenbank des Vertrauensraums
@@ -454,7 +454,7 @@ Inhalte.
   findet der Indexdienst die Kennung im Haupt-Repo und meldet es; der Editor
   holt Schritt 2 nach. Schritt 1 wird nie doppelt gemacht. Das ist die
   kleinste Form des Verschiebens über Repos aus
-  [`entwurf/datenbank-und-skalierung.md`](datenbank-und-skalierung.md) §8.
+  [`entwurf/datenbank-und-skalierung.md`](../../entwurf/datenbank-und-skalierung.md) §8.
 - **Suche:** Inhalt in Quarantäne kommt in keinen Suchindex, wie heute.
 
 ### 2.6 Vorschläge zu bestehenden Abschnitten
@@ -547,7 +547,7 @@ prüft und übernimmt.
 **Grundlage, die es schon gibt:** das Profil `write_only`
 (`knowledge-store/src/policy.ts`, Zeilen 62 und 226–228). Es sperrt jedes
 lesende Werkzeug und jede Änderung an Bestehendem. Heute läuft der
-Cloud-Endpunkt mit `TAFLUX_PROFILE: read-write` (`compose.yaml`,
+Cloud-Endpunkt mit `TAFLUX_PROFILE: read-write` (`../../../compose.yaml`,
 Zeile 168).
 
 **Wo die Einstellung steht** (zwei Stellen, die zusammenpassen müssen):
@@ -563,7 +563,7 @@ Zeile 168).
    Indexdienst und schreibt nichts, was der Container lesen könnte. Die
    Prüfung im Container beschränkt sich auf «keine Datenbank angegeben».
 
-**Sicherheitskritisch** ([`arbeitsweise.md`, «Sicherheitskritische Stellen»](../arbeitsweise.md#tfx-4f13e81)): Zulassung
+**Sicherheitskritisch** ([`arbeitsweise.md`, «Sicherheitskritische Stellen»](../../arbeitsweise.md#tfx-4f13e81)): Zulassung
 (`trust-spaces.md`), Werkzeuge, Startsperre.
 
 <a id="tfx-191c58d"></a>
@@ -615,10 +615,10 @@ geschlossenem Bereich) stellen zu können, ohne Umbau.
 **Heute widerspricht dem zweierlei:**
 
 1. Die Datenbanken `taflux_cloud` und `taflux_closed` liegen auf demselben
-   PostgreSQL-Server (`compose.yaml`, Zeilen 93, 180, 293). Die Leserolle
+   PostgreSQL-Server (`../../../compose.yaml`, Zeilen 93, 180, 293). Die Leserolle
    `taflux_cloud` hat keine Rechte auf `taflux_closed`; ein Fehler in
    PostgreSQL selbst, der mehr Rechte gibt, öffnete aber beides.
-2. Der Cloud-Container ruft den Indexdienst auf (`compose.yaml`, ab
+2. Der Cloud-Container ruft den Indexdienst auf (`../../../compose.yaml`, ab
    Zeile 170, «Weg zum Indexdienst»): Er meldet Commits und fragt nach der
    Zahl der zurückgehaltenen Abschnitte.
 
@@ -673,7 +673,7 @@ Netze statt einem, eine Adresse für den Indexdienst, ein Prüfskript. Das ist
 klein, weil der Indexdienst ohnehin schon von innen in die Datenbank `cloud`
 schreibt. Was nicht dazugehört: Firewall und getrennte Rechner für den
 echten Betrieb; das ist Sache des Betriebs und wird in
-[`betrieb-container.md`](../betrieb-container.md) beschrieben.
+[`betrieb-container.md`](../../betrieb-container.md) beschrieben.
 
 **Empfehlung:** jetzt bauen, als Schritt 13 gleich nach Schritt 11 (§7). Ohne die getrennten
 Netze lässt sich «der Cloud-Container erreicht nichts im Innern» nicht
@@ -851,7 +851,7 @@ siehe §2.5.
   Kennung.
 - *Startsperre:* Mit `TAFLUX_INDEXER_URL` oder `TAFLUX_INDEXER=inprocess`
   startet der Endpunkt eines filternden Vertrauensraums nicht. In
-  `compose.yaml` hat `taflux-cloud` diese Angaben nicht mehr und hängt
+  `../../../compose.yaml` hat `taflux-cloud` diese Angaben nicht mehr und hängt
   nicht mehr vom Indexdienst ab.
 - *Indexdienst* (`CountAnswerer` in `bin/indexer.ts`): liest je Vertrauensraum die Datei aus `TAFLUX_COUNT_REQUESTS_<NAME>` ab der zuletzt
   gelesenen Stelle (höchstens 1 MB je Runde), prüft jede Zeile auf Form
@@ -868,10 +868,10 @@ siehe §2.5.
   die Lieferungen und Leckversuche laufen über den neuen Weg.
 - Seit Schritt 11 liegt die Datei in `/state` des Cloud-Endpunkts.
 
-**Schritt 13 (Netze und eigener PostgreSQL), gebaut in `compose.yaml`.**
+**Schritt 13 (Netze und eigener PostgreSQL), gebaut in `../../../compose.yaml`.**
 
 - *Netze:* Das Netz «inside» heisst weiter `taflux`, damit die
-  Ergänzungsdateien (`compose.idp.yaml`, `compose.portal.yaml`, die IdP)
+  Ergänzungsdateien (`../../../compose.idp.yaml`, `../../../compose.portal.yaml`, die IdP)
   passen. Neu ist `dmz`, ebenfalls ohne Weg nach draussen. Darin:
   `taflux-cloud`, `postgres-cloud`, `gateway-cloud`.
 - *Indexdienst:* an beiden Netzen; hört nur auf einer festen Adresse innen
@@ -887,7 +887,7 @@ siehe §2.5.
   ohne WAL-Archiv. `TAFLUX_PG_DATABASES` sagt `init-spaces.sh` und
   `roles.sh`, welche Datenbanken ein Server hält (Vorgabe beide, wie
   bisher). Rollen gibt es nur für diese.
-- *Prüfskript:* `docker/check-separation.sh` (Aufruf in
+- *Prüfskript:* `../../../docker/check-separation.sh` (Aufruf in
   `betrieb-container.md` §3).
 - *Ausprobiert hier* mit dem PostgreSQL-Abbild statt der taflux-Abbilder:
   Aus `dmz` sind der geschlossene PostgreSQL, der Indexdienst (Name und
@@ -926,7 +926,7 @@ siehe §2.5.
 | Bundles laden, Schreibprüfung | `bundle-registry.ts`, `operations/write-path.ts` | nur Dateinamen, ohne Inhalt (billig) |
 
 Gemessen: `list_notes` 0,5 Sekunden bei 300 Notizen
-([`entwurf/datenbank-und-skalierung.md`](datenbank-und-skalierung.md) §3); bei 250 000 Notizen Minuten.
+([`entwurf/datenbank-und-skalierung.md`](../../entwurf/datenbank-und-skalierung.md) §3); bei 250 000 Notizen Minuten.
 
 **Der Editor lädt beim Start jede Notiz** (`editor/src/lib/corpus.ts`,
 `loadCorpus`: `list_notes`, dann `read_note` je Notiz) und rechnet alles im
@@ -962,7 +962,7 @@ wie der Suchindex (Teil A).
   und aus dem Eingangs-Repo. Die Suche liest `docs`, die Listen lesen das
   Abschnittsverzeichnis. Der Text steht damit zweimal in der geschlossenen Datenbank;
   das ist der Preis für die klare Trennung. Den Text nur einmal abzulegen
-  ist zurückgestellt ([`further_dev/text-nur-einmal-in-der-datenbank.md`](../further_dev/text-nur-einmal-in-der-datenbank.md)).
+  ist zurückgestellt ([`further_dev/text-nur-einmal-in-der-datenbank.md`](../../further_dev/text-nur-einmal-in-der-datenbank.md)).
 - **Leserkreise wie bei der Suche:** Jede Abfrage an das Abschnittsverzeichnis nimmt
   die lesbaren Bundles der Person als Pflichtangabe (ADR 0009). Der
   Stolperdraht-Test (ADR 0022) prüft auch diese Abfragen.
@@ -985,11 +985,11 @@ Tabellen, Spalten und Fremdschlüssel: §9.2. Kurz:
 - je Begriff: wo er verwendet wird.
 
 Nicht gespeichert wird, was von der Uhrzeit abhängt («Prüfung fällig»); das
-rechnet die Abfrage ([`entwurf/datenbank-und-skalierung.md`](datenbank-und-skalierung.md) §5).
+rechnet die Abfrage ([`entwurf/datenbank-und-skalierung.md`](../../entwurf/datenbank-und-skalierung.md) §5).
 
 **Wortsuche im Editor:** Der Editor sucht heute Wörter als Teil des Texts
 («Bahn» findet «Bahnreisen»). Dafür bekommt das Abschnittsverzeichnis einen Index über
-Buchstabenfolgen (trigram) mit der Erweiterung `pg_trgm`. Geprüft: `pg_trgm` 1.6 ist im Abbild `docker/postgres` enthalten und
+Buchstabenfolgen (trigram) mit der Erweiterung `pg_trgm`. Geprüft: `pg_trgm` 1.6 ist im Abbild `../../../docker/postgres` enthalten und
 lässt sich anlegen.
 
 <a id="tfx-f3ec6f1"></a>
@@ -1457,7 +1457,7 @@ Besitzer einer Kante). Dazu `NotePanel.tsx`, `ResultList.tsx`,
 | Mensch im Editor | Prüfliste zeigt Vorschläge aus der Cloud mit «Übernehmen» und «Verwerfen»; Editor startet ohne Wartezeit, auch bei grossem Bestand |
 | admin | keine Verwaltung mehr über den Cloud-Endpunkt, nur im Editor |
 | Betrieb | neues Volume `/state` und ein Eingangs-Repo; Cloud-Container ohne `/bundle`; ohne Docker und PostgreSQL läuft taflux nicht mehr, auch nicht für eine Person allein; der Modus «Einzelperson» bleibt |
-| Entwicklung, Tests | nur PostgreSQL (`compose.dev.yaml`); ohne PostgreSQL scheitern die Tests; Indexdienst läuft im Testprozess; Endpunkte schreiben nie in einen Index |
+| Entwicklung, Tests | nur PostgreSQL (`../../../compose.dev.yaml`); ohne PostgreSQL scheitern die Tests; Indexdienst läuft im Testprozess; Endpunkte schreiben nie in einen Index |
 
 <a id="tfx-30dad5a"></a>
 ## 6. Offene Fragen, mit Empfehlung
@@ -1497,11 +1497,11 @@ Besitzer einer Kante). Dazu `NotePanel.tsx`, `ResultList.tsx`,
 
 Gemeinsam umgesetzt, in Schritten, die je für sich geprüft und
 zurückgeschrieben werden. «Sicherheitskritisch» heisst: nur nach
-ausdrücklicher Bestätigung ([`arbeitsweise.md`, «Sicherheitskritische Stellen»](../arbeitsweise.md#tfx-4f13e81)).
+ausdrücklicher Bestätigung ([`arbeitsweise.md`, «Sicherheitskritische Stellen»](../../arbeitsweise.md#tfx-4f13e81)).
 
 | # | Schritt | Teil | Grösse |
 | --- | --- | --- | --- |
-| 1 | `compose.dev.yaml`; eigene Datenbank je Test aus einer Vorlage; ohne PostgreSQL scheitern die Tests; CI mit PostgreSQL, Abbild aus GHCR; `TEST.md` umstellen (§1.3) | A | klein bis mittel |
+| 1 | `../../../compose.dev.yaml`; eigene Datenbank je Test aus einer Vorlage; ohne PostgreSQL scheitern die Tests; CI mit PostgreSQL, Abbild aus GHCR; `../../../TEST.md` umstellen (§1.3) | A | klein bis mittel |
 | 2 | Zwischenspeicher der Vektoren in eigenes Schema `cache` (§9.3); Test «neu aufgebaut = Stück für Stück eingelesen» (§8, Regel 1) | A | klein |
 | 3 | Indexdienst im Testprozess; Nachschau alle 10 Sekunden | A | mittel |
 | 4 | SQLite entfernen: `sqlite-index.ts`, SQLite-Fälle der Vertragstests, `auth.sqlite`, Pakete; Selbstbau, `reindexNote` in Schreibwegen, Fragen an git und `ownCommit` entfernen; Tests auf PostgreSQL umstellen | A | gross |
@@ -1514,7 +1514,7 @@ ausdrücklicher Bestätigung ([`arbeitsweise.md`, «Sicherheitskritische Stellen
 | 11 | Cloud-Endpunkt beschneiden (§2.3), `write_only` als Voreinstellung, Einstellung in `trust-spaces.md` und am Container, eigene Protokolle in `/state`, Container ohne `/bundle`, Start verweigern (§2.8, §2.10); Eingangs-Repo nur über `git fetch` (§2.5); Leckversuche (**sicherheitskritisch**: Werkzeuge, Zulassung, Grenze) | B | mittel |
 | 12 | `read_write`: Absicherung 1 und 2 im Indexdienst, für Abschnitte und für Kanten (Entscheid 22); Test mit absichtlich falschem Filter und Test, der eine Kante zu einem nicht zugelassenen Abschnitt erzwingt (§2.11, §1.4 Befund 3) (**sicherheitskritisch**: Offenlegung) | B | klein bis mittel |
 | 13 | Nur Verbindungen von innen nach aussen: eigener PostgreSQL-Server `cloud`, kein Aufruf des Cloud-Containers nach innen, Netze `inside` und `dmz`, Prüfskript (§2.12) | B | klein |
-| 14 | Doku ganz nachführen: neuer ADR für Teile A bis C (ersetzt ADR 0023 Punkte 9–11; Status dort nachtragen), ADR 0022 (Anlass zum Neuentscheid), ADR 0016 (Einzelperson braucht jetzt PostgreSQL, also Docker), [`graveyard/entwurf/pruefzyklus-und-indextakt.md`](../graveyard/entwurf/pruefzyklus-und-indextakt.md) (§2.3 «Betrieb mit SQLite» entfällt), Meilenstein-5-Entwurf, Konzept, `betrieb-container.md`, `INSTALL.md`, `TEST.md`, [`entwurf/datenbank-und-skalierung.md`](datenbank-und-skalierung.md) (§5, §10c) | alle | mittel |
+| 14 | Doku ganz nachführen: neuer ADR für Teile A bis C (ersetzt ADR 0023 Punkte 9–11; Status dort nachtragen), ADR 0022 (Anlass zum Neuentscheid), ADR 0016 (Einzelperson braucht jetzt PostgreSQL, also Docker), [`graveyard/entwurf/pruefzyklus-und-indextakt.md`](pruefzyklus-und-indextakt.md) (§2.3 «Betrieb mit SQLite» entfällt), Meilenstein-5-Entwurf, Konzept, `betrieb-container.md`, `../../../INSTALL.md`, `../../../TEST.md`, [`entwurf/datenbank-und-skalierung.md`](../../entwurf/datenbank-und-skalierung.md) (§5, §10c) | alle | mittel |
 
 Bis Schritt 11 gebaut ist, liegt im Cloud-Container weiter der ganze
 Bestand. Das ist ein offenes Risiko.
@@ -1811,7 +1811,7 @@ Aufruf umsonst über alle Dateien gezählt.
 - **Bis das Abschnittsverzeichnis gebaut ist** (Schritte 6 und 7 in §7) zählt
   `list_vocabulary` wie heute. Ein neuer Parameter «ohne Zahl» würde die drei
   unnötigen Zählungen sofort sparen. Er ändert aber das Schema eines
-  Werkzeugs (**sicherheitskritisch**, [`arbeitsweise.md`, «Sicherheitskritische Stellen»](../arbeitsweise.md#tfx-4f13e81)) und ist nach
+  Werkzeugs (**sicherheitskritisch**, [`arbeitsweise.md`, «Sicherheitskritische Stellen»](../../arbeitsweise.md#tfx-4f13e81)) und ist nach
   Schritt 7 überflüssig. *Empfehlung:* nicht bauen; der heutige Bestand ist
   klein genug.
 
@@ -2079,7 +2079,7 @@ pgvector 0.8 und `pg_trgm` in der Arbeitsumgebung (die bestehenden Tabellen
 als Platzhalter). Eine Probe bestätigt das Mitlöschen: Repo gelöscht →
 Notiz und Abschnitt weg.
 
-*Geprüft im Abbild `docker/postgres`* (PostgreSQL 18.7,
+*Geprüft im Abbild `../../../docker/postgres`* (PostgreSQL 18.7,
 pgvector 0.8.7, `pg_trgm` 1.6; bestehende Tabellen wieder als Platzhalter,
 `<reader>` als Rolle `taflux_reader`): Das SQL läuft ohne Fehler. Die
 Wortsuche findet «Bahnreisen» mit «Bahn». Repo gelöscht → Notiz und
@@ -2103,7 +2103,7 @@ Abschnitt weg. Die Leserolle liest `catalog.sections` und `meta_files`; auf
    wenn eine Messung es verlangt.
 2. **Text doppelt** (`docs.body` und `catalog.sections.body`, im
    geschlossenen Vertrauensraum): bewusst, zurückgestellt in
-   [`further_dev/text-nur-einmal-in-der-datenbank.md`](../further_dev/text-nur-einmal-in-der-datenbank.md).
+   [`further_dev/text-nur-einmal-in-der-datenbank.md`](../../further_dev/text-nur-einmal-in-der-datenbank.md).
 3. **Geschichte** (alle Bestätigungen, alle Wiedereröffnungen): nur das
    jeweils letzte Ereignis steht im Abschnittsverzeichnis. *Empfehlung:* so lassen;
    die Geschichte steht in der Datei und in git.

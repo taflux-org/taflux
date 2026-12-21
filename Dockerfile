@@ -14,7 +14,7 @@
 
 # ---- Precondition: the PostgreSQL image -------------------------------------
 # The tests need PostgreSQL
-# (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69). Stage 3 is
+# (docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69). Stage 3 is
 # therefore built on the image from docker/postgres, as the named build
 # context `pg`:
 #   Compose:   build.additional_contexts: { pg: "service:postgres" }

@@ -6,7 +6,7 @@ import { termForRole } from "./vocabulary.js";
 /**
  * An exception across bundles: request in the project, approval by whoever
  * may confirm where the rule lives, both bound to the fingerprints of the
- * two texts (ADR 0047; docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-0c417e1).
+ * two texts (ADR 0047; docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-0c417e1).
  */
 
 /**
@@ -56,7 +56,7 @@ export function exceptionStatus(
 
 /**
  * The block as the search index and the directory store it (ADR 0047;
- * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7, Entscheid 1):
+ * docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7, Entscheid 1):
  * only what `exceptionStatus` needs, times and fingerprints, never who
  * asked or decided. Canonical JSON in a fixed key order, so two passes over
  * the same file give the same text (the consistency check compares it).

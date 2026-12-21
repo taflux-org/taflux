@@ -10,7 +10,7 @@ import { IdpLogin } from "../src/panels/IdpLogin.js";
 import { withFindSections } from "./support/reference-lists.js";
 
 /**
- * Sign-in in the editor (ADR 0011; docs/entwurf/anmeldung.md, Block 3).
+ * Sign-in in the editor (ADR 0011; docs/graveyard/entwurf/anmeldung.md, Block 3).
  *
  * Before: the editor started straight into the app; who used it, the server
  * only knew as the actor `human`. Now it asks `/auth/me` first. Without

@@ -302,7 +302,7 @@ describe("index service (TAFLUX_TEST_PG_URL)", () => {
     }
   });
 
-  // §8, rule 1 of docs/entwurf/cloud-endpunkt-und-verzeichnis.md: only git is
+  // §8, rule 1 of docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md: only git is
   // the truth; every row in a database is derived
   // and may be thrown away at any time. That only holds if reading
   // everything anew gives the same rows as reading commit after commit:
@@ -345,7 +345,7 @@ describe("index service (TAFLUX_TEST_PG_URL)", () => {
     }
   });
 
-  // Step 5 of docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-4e06a1b: the
+  // Step 5 of docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-4e06a1b: the
   // metadata an endpoint without the folder needs, in a
   // table of every database, by a fixed list. Both halves: exactly the
   // list goes in (the useful side), and what is not on it stays out — a

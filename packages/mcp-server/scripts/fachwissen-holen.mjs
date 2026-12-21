@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Fetches articles of the German Wikipedia for the bundle `fachwissen` of
- * the large demo (docs/entwurf/demo-ausbau.md#tfx-18da7e3).
+ * the large demo (docs/graveyard/entwurf/demo-ausbau.md#tfx-18da7e3).
  *
  * WHO runs it: a person, once, on a machine that reaches de.wikipedia.org.
  * The result is committed. The demo build never downloads anything, so two

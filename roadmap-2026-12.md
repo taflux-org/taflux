@@ -30,21 +30,23 @@ soon as it is covered in an ADR or a commit. (only the reference to the ADR is k
 
 ### 1. Partition the search by reader circle
 
-Decided in [ADR 0071](docs/adr/0071-search-table-partitioned-by-reader-circle.md).
+Decided in [ADR 0071](docs/adr/0071-search-table-partitioned-by-reader-circle.md)  and built.
 
 ### 2. Edge lookups without reading every partition
 
-Decided in [ADR 0074](docs/adr/0074-edge-ends-and-section-lookups-read-only-their-partitions.md).
+Decided in [ADR 0074](docs/adr/0074-edge-ends-and-section-lookups-read-only-their-partitions.md) and built.
 
 ### 3. Cloud endpoint on a host of its own
 
 Decided in [ADR 0083](docs/adr/0083-cloud-endpoint-on-a-host-of-its-own-inside-fetches-over-https.md)
 (transfers over HTTPS, no model for a write-only endpoint) and
 [ADR 0084](docs/adr/0084-hosts-set-up-with-compose-cloud-init-and-scripts.md)
-(setting up the hosts). Still to build: the scripts, cloud-init files and
-hardened Compose files of ADR 0084.
+(setting up the hosts). Built: the scripts, cloud-init files and
+hardened Compose files of ADR 0084. Not tested yet.
 
 ### 4. Protection zones: separate knowledge bases, joint queries
+
+**NOT built yet.**
 
 A company runs one to five protection zones (recommended two or three),
 for example «management» and «non-management». Each zone has its own git
@@ -67,27 +69,15 @@ carry notes from one into the other.
 
 ### 5. Personal area
 
-A bundle whose reader circle is one person, shown as «My area» in the
-editor. Only that person sees it, but it is not protected: whoever may
-clone the zone's repository can read it. Sharing means moving a note into a
-bundle with a larger circle. Decided: a person appears in `readers` as
-`person:<id>` with the identity provider's immutable id; the area is
-created only when the person asks for it; an agent acting for the person
-sees it. When nobody has signed in as its only reader for N days (default
-365), the operator sees it in a list and decides. The change to the check
-of who may read is presented on its own before building.
-
-Built: [ADR 0078](docs/adr/0078-my-area-a-bundle-read-by-one-person.md).
+Decided in [ADR 0078](docs/adr/0078-my-area-a-bundle-read-by-one-person.md) and built.
 
 ### 6. Limit the growth of file headers
 
-Decided in [ADR 0082](docs/adr/0082-confirmation-list-keeps-only-entries-a-fixed-rule-selects.md).
+Decided in [ADR 0082](docs/adr/0082-confirmation-list-keeps-only-entries-a-fixed-rule-selects.md) and built.
 
 ### 7. Edge suggestions by a language model
 
-Decided in [ADR 0085](docs/adr/0085-edge-suggestions-by-a-language-model-in-a-process-of-their-own.md);
-draft in German:
-[`docs/entwurf/kantenvorschlaege-durch-ki.md`](docs/entwurf/kantenvorschlaege-durch-ki.md).
+Decided in [ADR 0085](docs/adr/0085-edge-suggestions-by-a-language-model-in-a-process-of-their-own.md) and built.
 
 ## Smaller open items
 

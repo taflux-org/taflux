@@ -13,7 +13,7 @@ import { type FakeIdp, startFakeIdp } from "./fake-idp.js";
 import { type Bundle, makeBundle, noteText, REPO_MD } from "./helpers.js";
 
 /**
- * Sign-in at an identity provider (ADR 0011, docs/entwurf/anmeldung.md, Block 5).
+ * Sign-in at an identity provider (ADR 0011, docs/graveyard/entwurf/anmeldung.md, Block 5).
  *
  * Before: the editor backend knew persons only from the Dev-Login list.
  * Now the identity provider says who signs in and in which groups she is;
@@ -217,7 +217,7 @@ describe("configuration", () => {
   });
 
   // The sign-in data lives in PostgreSQL only
-  // (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69). A
+  // (docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69). A
   // configuration with TAFLUX_STATE_DIR alone refuses to start and names
   // what replaced it, instead of starting
   // with a sign-in database nobody configured.

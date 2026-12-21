@@ -308,7 +308,7 @@ function contract(name: string, make: () => IndexPort | Promise<IndexPort>) {
 }
 
 // The contract is the statement of what the one index promises its
-// callers (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69,
+// callers (docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69,
 // Entscheid 4).
 
 describe("postgres (TAFLUX_TEST_PG_URL)", () => {

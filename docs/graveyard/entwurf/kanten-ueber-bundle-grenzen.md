@@ -2,9 +2,9 @@
 
 **Stand:** Alle Punkte entschieden: Teile A und B
 im Gespräch, die 15 Punkte in §10 nach Empfehlung. Entscheide
-in [ADR 0046](../adr/0046-kanten-ueber-bundle-grenzen-nennen-schreiben-bestaetigen.md)
+in [ADR 0046](../../adr/0046-kanten-ueber-bundle-grenzen-nennen-schreiben-bestaetigen.md)
 (Teile A bis D) und
-[ADR 0047](../adr/0047-ausnahme-ueber-bundle-grenzen-antrag-und-genehmigung.md)
+[ADR 0047](../../adr/0047-ausnahme-ueber-bundle-grenzen-antrag-und-genehmigung.md)
 (Teil E). Gebaut: Teile A, B, C1 bis C4, D1 bis D3. Offen:
 C5 und Teil E (§13). Im Gespräch kam eine
 grössere Frage dazu: Wie entsteht eine Ausnahme von einer Regel, wenn
@@ -13,32 +13,32 @@ niemand beide Seiten lesen darf?
 <a id="tfx-c424b70"></a>
 ## Eingänge aus anderen Entscheiden
 
-- [ADR 0010](../adr/0010-leserkreis-an-der-werkzeuggrenze.md): Der
+- [ADR 0010](../../adr/0010-leserkreis-an-der-werkzeuggrenze.md): Der
   Leserkreis wird an der Werkzeuggrenze geprüft. Teil E schafft die
   einzige gewollte Stelle, an der der Server einer Person Text aus einem
   Bundle zeigt, das sie nicht lesen darf (§8.2).
-- [ADR 0014](../adr/0014-rollen-je-bundle.md): Rollen je Bundle
+- [ADR 0014](../../adr/0014-rollen-je-bundle.md): Rollen je Bundle
   (`readers`, `maintainers`, `confirmers`). Ohne Anmeldung prüft der
   Server keine Rollen (Punkt 7).
-- [ADR 0017](../adr/0017-keine-includes-kanten-ueber-bundle-grenzen.md):
+- [ADR 0017](../../adr/0017-keine-includes-kanten-ueber-bundle-grenzen.md):
   Kanten dürfen in jedes Bundle zeigen; eine unlesbare Seite wird gezählt,
   nicht genannt.
-- [ADR 0018](../adr/0018-kante-verfeinert-ausnahme-nur-aus-widerspruch.md):
+- [ADR 0018](../../adr/0018-kante-verfeinert-ausnahme-nur-aus-widerspruch.md):
   «ausnahme_von» entsteht nur beim Auflösen eines Widerspruchs. Teil E fügt
   einen zweiten Weg hinzu (§8).
-- [ADR 0019](../adr/0019-schreiben-im-team-direkt-auf-main.md), Punkt 6
+- [ADR 0019](../../adr/0019-schreiben-im-team-direkt-auf-main.md), Punkt 6
   (Schalter `four_eyes` je Bundle), und
-  [ADR 0020](../adr/0020-vier-augen-prinzip-zuletzt-geaendert-von.md)
+  [ADR 0020](../../adr/0020-vier-augen-prinzip-zuletzt-geaendert-von.md)
   (`last_change`, `sectionFingerprint`).
-- [ADR 0036](../adr/0036-widersprueche-ueber-bundle-grenzen.md): Eine
+- [ADR 0036](../../adr/0036-widersprueche-ueber-bundle-grenzen.md): Eine
   Verweigerung nennt nichts aus einem unlesbaren Bundle; `scope`
   (`local`, `shared`). Die beiden Punkte unter «Out of Scope» sind die
   Teile A bis C hier.
-- [ADR 0044](../adr/0044-jede-relation-hat-eine-gegenrichtung.md): Die
+- [ADR 0044](../../adr/0044-jede-relation-hat-eine-gegenrichtung.md): Die
   Gegenrichtung einer Kante ist nur ein Name. Gespeichert wird die Kante
   einmal, beim Besitzer.
-- [`vorrang.md`](vorrang.md): §3 (Zustände eines Paares, «Verbindliche
-  Regeln»), [§5](vorrang.md#tfx-b0d34e4) (was der Agent erfährt: wer die
+- [`../../entwurf/vorrang.md`](../../entwurf/vorrang.md): §3 (Zustände eines Paares, «Verbindliche
+  Regeln»), [§5](../../entwurf/vorrang.md#tfx-b0d34e4) (was der Agent erfährt: wer die
   Ausnahme nicht lesen darf, erfährt nichts von ihr, auch nicht ihre
   Existenz).
 
@@ -71,7 +71,7 @@ Drei Probleme, die zusammenhängen:
   anderen Bundle.
 - **Guard**: eine Prüfung vor dem Schreiben, die einen Aufruf ablehnt. Sie
   steht als eigener Schritt vor der Funktion, die schreibt
-  ([`arbeitsweise.md`](../arbeitsweise.md#tfx-277dd97), Umgang mit Tests).
+  ([`arbeitsweise.md`](../../arbeitsweise.md#tfx-277dd97), Umgang mit Tests).
 - **Fail-closed**: im Zweifel ablehnen, oder: im Zweifel gilt die Regel.
 
 <a id="tfx-06efa36"></a>
@@ -101,9 +101,9 @@ gezählt.
 
 - `file_note` lehnt das Verschieben mit `file_referenced` ab und nennt bis
   zu drei verweisende Stellen als `pfad#abschnitts-id`, ohne Prüfung des
-  Leserkreises (`packages/mcp-server/src/operations/inbox.ts`, Zeilen
+  Leserkreises (`../../../packages/mcp-server/src/operations/inbox.ts`, Zeilen
   287–304). Der Editor zeigt die Meldung an
-  (`packages/editor/src/panels/MoveNote.tsx`, Zeile 167).
+  (`../../../packages/editor/src/panels/MoveNote.tsx`, Zeile 167).
 - `supersede_note` gibt `kept` und `reopened` mit vollen Pfaden zurück
   (`operations/supersede-note.ts`, Zeilen 430–433), `file_note` gibt
   `reopened` zurück (`inbox.ts`, Zeile 408). Der Editor zeigt nur die
@@ -116,7 +116,7 @@ gezählt.
   (`operations/contradictions.ts`, Zeile 74).
 - Die Ablehnung bekommt drei Kennungen, je nachdem, was die Person sehen
   darf. Jede hat ihren eigenen Text in allen vier Sprachen, ohne
-  Verzweigung im Text ([`arbeitsweise.md`](../arbeitsweise.md#tfx-ddfffe9)):
+  Verzweigung im Text ([`arbeitsweise.md`](../../arbeitsweise.md#tfx-ddfffe9)):
   - `file_referenced`: alle Stellen lesbar (wie heute);
   - `file_referenced_partly_hidden`: lesbare Stellen genannt, dazu die
     Zahl der übrigen (`hidden`);
@@ -299,7 +299,7 @@ edges:
 - `s` und `t` sind `sectionFingerprint` von S und T: Titel, Text und
   Klassifizierung (`knowledge-store/src/markdown.ts`, Zeile 361). Der
   Block `approval` wird nur vom Server geschrieben und steht in keinem
-  Eingabeschema ([`arbeitsweise.md`](../arbeitsweise.md#tfx-4f13e81),
+  Eingabeschema ([`arbeitsweise.md`](../../arbeitsweise.md#tfx-4f13e81),
   Schnittstelle der Werkzeuge). Der Commit-Gate prüft seine Form.
 
 <a id="tfx-344e733"></a>
@@ -344,7 +344,7 @@ Neues Werkzeug `decide_exception`, nur für Menschen, nur aus dem Editor.
   Block `approval` der Kante, in der Datei von S, ein Commit, mit P als
   Autor. Das ist die Ausnahme von Grundsatz 2. Begründung: Die Datei von T
   zu nehmen, verriete allen Lesern von T, dass es die Ausnahme gibt
-  ([`vorrang.md`](vorrang.md#tfx-b0d34e4)); einen Ort, den nur die
+  ([`../../entwurf/vorrang.md`](../../entwurf/vorrang.md#tfx-b0d34e4)); einen Ort, den nur die
   Beteiligten lesen, gibt es nicht. Geschrieben wird nur dieser eine
   Eintrag, und P hat den Abschnitt dafür gesehen.
 - Eine Genehmigung lässt sich jederzeit mit `reject` zurücknehmen. P im
@@ -372,14 +372,14 @@ die Regel (fail-closed).
 - **T** gilt unverändert und lässt sich weiter bestätigen. Ein Antrag
   zählt nicht als Widerspruch.
 - **S** lässt sich im Projekt bestätigen. Ausgeliefert wird S mit einem
-  Hinweis unter `precedence` ([`vorrang.md`](vorrang.md#tfx-b0d34e4)):
+  Hinweis unter `precedence` ([`../../entwurf/vorrang.md`](../../entwurf/vorrang.md#tfx-b0d34e4)):
   - genehmigt: wie eine Ausnahme heute (`exception_to`, `wins: this`);
   - beantragt, erloschen oder abgelehnt: neue Arten
     `exception_requested`, `exception_lapsed`, `exception_rejected`, je
     mit `wins: other`. Die Regel gilt.
   - Wer S lesen darf, T aber nicht, bekommt T nur gezählt (ADR 0017).
 - **Wer T liest, S aber nicht,** erfährt nichts, in keinem Zustand (wie
-  heute, [`vorrang.md`](vorrang.md#tfx-b0d34e4)).
+  heute, [`../../entwurf/vorrang.md`](../../entwurf/vorrang.md#tfx-b0d34e4)).
 - Die Sperre der maschinellen Pflege an T (ADR 0018, Context) gilt nur für
   eine genehmigte Ausnahme.
 - **Erloschen:** Im Projekt erscheint der Eintrag «Genehmigung erloschen»
@@ -453,7 +453,7 @@ die Regel (fail-closed).
 ## 11. Bauplan
 
 Ein Block auf einmal, nach jedem Block `pnpm typecheck` und die Tests der
-geänderten Pakete ([`arbeitsweise.md`](../arbeitsweise.md#tfx-dd2025c)).
+geänderten Pakete ([`arbeitsweise.md`](../../arbeitsweise.md#tfx-dd2025c)).
 Zuerst je ein Test, der ohne Korrektur rot ist.
 
 | Schritt | Inhalt | Aufwand |
@@ -463,14 +463,14 @@ Zuerst je ein Test, der ohne Korrektur rot ist.
 | 3 | Teil D1 bis D3: Guards vor dem Schreiben, Hinweis nach `create_section` | M |
 | 4 | Teil C4 und C5: Knopf im Editor, Gruppe in der Prüfliste | M |
 | 5 | Teil E: Block `approval` (Typen, Kopf der Datei, Commit-Gate, Berechnung des Zustands), drei Werkzeuge mit Rollen und Schemata, `precedence` und Auslieferung, Prüfliste, `catalog` (neues Format), Editor (Antrag, Ansicht, Genehmigung), vier Sprachen, OKF-Export, Audit-Log | L |
-| 6 | ADRs: einer für A bis D (ergänzt ADR 0036), einer für E (ergänzt ADR 0018 und ADR 0010); `vorrang.md` §3 nachführen | S |
+| 6 | ADRs: einer für A bis D (ergänzt ADR 0036), einer für E (ergänzt ADR 0018 und ADR 0010); `../../entwurf/vorrang.md` §3 nachführen | S |
 
 Schritte 1 bis 4 passen in eine Nacht. Schritt 5 ist mehr als eine Nacht.
 
 <a id="tfx-5b81e2f"></a>
 ## 12. Tests (geplant)
 
-**Leckversuche** (Wirkungstest, `packages/mcp-server/scripts/test-leak.mjs`,
+**Leckversuche** (Wirkungstest, `../../../packages/mcp-server/scripts/test-leak.mjs`,
 Liste `LEAK_FILES`):
 
 - `file_note` und `supersede_note` nennen keinen Pfad aus einem
@@ -483,7 +483,7 @@ Liste `LEAK_FILES`):
   Prüfliste.
 
 **Beide Seiten einer Regel im selben Test**
-([`arbeitsweise.md`](../arbeitsweise.md#tfx-277dd97)):
+([`arbeitsweise.md`](../../arbeitsweise.md#tfx-277dd97)):
 
 - Verschieben: Die fremde Datei bleibt Byte für Byte gleich, **und** die
   Ablehnung nennt die Zahl.
@@ -666,7 +666,7 @@ diese Person bestätigen darf» bleibt.
    wie vor ADR 0047 ohne Block anzulegen; sie gälte ohne Bindung an die
    Texte. Verworfen: `TAFLUX_GIT_AUTHOR_NAME` als Person zu nehmen; die
    Variable nennt den Endpunkt, der committet, auch einen Endpunkt für
-   Agenten (`compose.yaml`, `taflux-local`), und ein Agent dürfte so eine
+   Agenten (`../../../compose.yaml`, `taflux-local`), und ein Agent dürfte so eine
    Genehmigung «eines Menschen» erzeugen.
 
 8. **Was ein Leser der Regel erfährt, der die Ausnahme nicht lesen darf.**
@@ -674,7 +674,7 @@ diese Person bestätigen darf» bleibt.
    (genehmigt, oder alt ohne Block), wie ADR 0017 für jeden Vorrang
    («gezählt, nicht genannt»). Eine beantragte, erloschene oder
    abgelehnte zählt nicht; dort gilt die Regel unverändert. Präzisiert
-   ADR 0047, Punkt 6 und `vorrang.md`, §5: «erfährt nichts ausser, bei
+   ADR 0047, Punkt 6 und `../../entwurf/vorrang.md`, §5: «erfährt nichts ausser, bei
    einer geltenden Ausnahme, der Zahl (ADR 0017)». Verworfen: gar nicht
    zählen; das hätte ADR 0017 für diese eine Art geändert.
 9. **OKF-Export**. Eine Ausnahme mit Block
@@ -863,7 +863,7 @@ Sandra den Vorschlag, bleiben beide Abschnitte trotzdem unbestätigt.
 
 **Entschieden (alle nach Empfehlung):** Entscheid und
 Begründung stehen in
-[ADR 0048](../adr/0048-kante-oeffnet-keinen-abschnitt-vorschlag-urteil-an-texte-gebunden.md).
+[ADR 0048](../../adr/0048-kante-oeffnet-keinen-abschnitt-vorschlag-urteil-an-texte-gebunden.md).
 Kurz:
 
 1. Keine Änderung an einer Kante öffnet einen Abschnitt wieder. Es
@@ -905,7 +905,7 @@ sähen sonst ein Feld für das Urteil eines Menschen. Statt dessen wurden die
 beiden getrennt wie Schreiben und Bestätigen bei Abschnitten.
 
 **Nicht gebaut:** das Vier-Augen-Prinzip für Kanten
-([`further_dev/vier-augen-fuer-kanten.md`](../further_dev/vier-augen-fuer-kanten.md)).
+([`further_dev/vier-augen-fuer-kanten.md`](../../further_dev/vier-augen-fuer-kanten.md)).
 
 **Bekannte Reste, bewusst so gelassen:**
 

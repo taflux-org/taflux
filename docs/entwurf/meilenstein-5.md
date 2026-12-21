@@ -53,7 +53,7 @@ Der Aufwand wird nicht als feste Zahl geführt, sondern laufend nachgeführt.
 - Schreibvorgänge nacheinander, ein Write Lock je Repository (ADR 0006).
 - Kein SQLite (ADR 0030): Alle Tests laufen gegen PostgreSQL und
   scheitern ohne `TAFLUX_TEST_PG_URL` mit klarer Meldung (`TEST.md`,
-  docs/entwurf/cloud-endpunkt-und-verzeichnis.md §1.3).
+  docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md §1.3).
 - Die Listen des Editors kommen aus dem Abschnittsverzeichnis
   (ADR 0024); Abschnittsverzeichnis und Suchindex sind Zwischenspeicher aus git
   (ADR 0025); Schreiben ist alles oder nichts und lässt nicht committete
@@ -97,7 +97,7 @@ und in ADR 0022 beschrieben: was betroffen wäre und was nicht.
 
 ### Schritt 3 — Personen, Gruppen, Entscheidungsstelle
 
-**Gebaut** (Bauplan und Ergebnisse der Versuche: [`entwurf/anmeldung.md`](anmeldung.md)):
+**Gebaut** (Bauplan und Ergebnisse der Versuche: [`entwurf/anmeldung.md`](../graveyard/entwurf/anmeldung.md)):
 
 - Der Editor meldet Personen beim IdP des Kunden an (OpenID Connect, OIDC),
   über better-auth (ADR 0011). Gruppen kommen aus dem Token, mit Prüfung,
@@ -119,13 +119,13 @@ und in ADR 0022 beschrieben: was betroffen wäre und was nicht.
 **Offen:**
 
 - **Entra ID ausprobieren.** Versucht sind Keycloak und Rauthy
-  ([`entwurf/anmeldung.md`](anmeldung.md), Block 4). Bei Entra ID kommen Gruppen als
+  ([`entwurf/anmeldung.md`](../graveyard/entwurf/anmeldung.md), Block 4). Bei Entra ID kommen Gruppen als
   Kennungen statt Namen, und ab etwa 200 Gruppen gar nicht mehr im Token
   (§4, Frage 1). *Klein, sobald ein Testmandant da ist.*
 - **Anmeldeserver für Apps** (Weg B): better-auth als Authorization Server
   für MCP-Apps, falls ein IdP Apps nicht ohne Administrator aufnehmen kann.
   *Mittel, nur bei Bedarf.*
-- **Vorführung** ([`entwurf/anmeldung.md`](anmeldung.md), Block 7): Die Anleitungen mit
+- **Vorführung** ([`entwurf/anmeldung.md`](../graveyard/entwurf/anmeldung.md), Block 7): Die Anleitungen mit
   Rauthy und Keycloak sind geschrieben
   (`docs/getting-started-demo/03-…`, `04-…`), aber nie gelaufen. *Klein:
   einmal durchspielen.*

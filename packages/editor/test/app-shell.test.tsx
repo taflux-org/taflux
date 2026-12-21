@@ -160,7 +160,7 @@ describe("the start page", () => {
   });
 
   it("shows «Edges to confirm» only when the server lists some to decide (C5)", async () => {
-    // docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0: the server
+    // docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0: the server
     // lists only links the person may decide; at 0 (or an older server
     // without the tool) there is no line.
     const made = appAdapter();
@@ -181,7 +181,7 @@ describe("the start page", () => {
   });
 
   it("shows the two lines for exceptions only with something there, and counts without text (E3b)", async () => {
-    // docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7, Entscheide
+    // docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7, Entscheide
     // 2, 3 and 16: the number to decide comes with count_only, so the
     // server sends no text and records nothing in the audit log.
     const made = appAdapter();
@@ -295,6 +295,14 @@ describe("settings offer only what exists", () => {
     const { adapter, calls } = appAdapter();
     render(<App adapter={withFindSections(adapter)} initialLocale="de-CH" />);
     fireEvent.click(await screen.findByRole("button", { name: "Einstellungen" }));
+    // The first page of the settings reads its counts (`directory_overview`,
+    // ADR 0093), which the reference adapter answers by reading notes,
+    // vocabulary and review list. Counting starts once those reads are
+    // done, so it holds what «Rollen je Bundle» does and nothing before.
+    for (let seen = -1; seen !== calls.length; ) {
+      seen = calls.length;
+      await new Promise((r) => setTimeout(r, 50));
+    }
     const before = calls.length;
     fireEvent.click(screen.getByRole("button", { name: "Rollen je Bundle" }));
     await screen.findByText("readers – dürfen lesen");

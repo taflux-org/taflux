@@ -189,9 +189,9 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
     };
   }, [adapter, activeId, activeTitle, activeBody, note.file, open]);
 
-  // Confirming an edge (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-cb5d03b,
+  // Confirming an edge (docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-cb5d03b,
   // C4): a person who may confirm where the edge is stored decides the
-  // proposal with settle_relation (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0).
+  // proposal with settle_relation (docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0).
   // She reads both ends, or
   // the server would not have listed it to her. Offered only where she may
   // confirm: elsewhere the server refuses.

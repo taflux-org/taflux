@@ -76,7 +76,7 @@ export interface FoundRows {
    */
   searching: boolean;
   /**
-   * The mixed list (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4):
+   * The mixed list (docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4):
    * the rows that came by meaning only (`file#id`), and how many rows of
    * the list make its first view. `compact` is absent for any other list.
    */

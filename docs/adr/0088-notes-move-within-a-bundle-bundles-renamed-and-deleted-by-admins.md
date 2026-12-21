@@ -3,7 +3,7 @@
 ## Status
 
 Accepted and decided by the user, 2026-12-14. Design:
-[`entwurf/ordner-verwalten.md`](../entwurf/ordner-verwalten.md).
+[`entwurf/ordner-verwalten.md`](../graveyard/entwurf/ordner-verwalten.md).
 
 ## Context
 

@@ -138,6 +138,9 @@ export type Key =
   | "mv.placeholder"
   | "mv.label"
   | "mv.move"
+  | "mv.backToInbox"
+  | "mv.backToInboxHint"
+  | "mv.backToInboxDone"
   | "mv.cancel"
   | "mv.foot"
   | "mv.sup.title"
@@ -436,6 +439,7 @@ export type Key =
   | "sug.value"
   | "sug.best"
   | "sug.nothing"
+  | "sug.moreFolders"
   | "foot.select"
   | "foot.apply"
   | "foot.cmdk"
@@ -1551,6 +1555,8 @@ export interface ParamMap {
   "voc.notIn": { term: string | number };
   "voc.close": { kind: string | number; term: string | number };
   "voc.addNew": { term: string | number; kind: string | number };
+  "mv.backToInboxHint": { bundle: string | number };
+  "mv.backToInboxDone": { bundle: string | number };
   "mv.sup.mode.superseded": { to: string | number };
   "mv.sup.mode.placeholder": { to: string | number };
   "mv.sup.retarget": { count: number };
@@ -1636,6 +1642,7 @@ export interface ParamMap {
   "panel.inContextN": { n: string | number };
   "panel.inContextFirstN": { n: string | number; total: string | number };
   "sug.nothing": { input: string | number };
+  "sug.moreFolders": { count: number };
   "list.withheld": { count: number };
   "list.loadMore": { count: number };
   "blank.filtered": { view: string | number };

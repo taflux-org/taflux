@@ -117,18 +117,28 @@ describe("the move destination is a combobox", () => {
     return made;
   }
 
-  it("shows where each destination leads, in every browser", async () => {
+  it("shows where each destination leads, in the tree and in the list of hits, in every browser", async () => {
     const { calls } = moveNote();
     await waitFor(() => expect(calls.some((c) => c.name === "list_bundles")).toBe(true));
+    // Nothing typed: the destinations as a tree (docs/graveyard/entwurf/ordnerbaum.md#tfx-104a988).
+    const tree = await screen.findByRole("tree", { name: "Folders" });
+    fireEvent.click(within(tree).getByRole("button", { name: "Open “bundles”" }));
+    const row = (await within(tree).findByText("acme")).closest(".ftv-row") as HTMLElement;
+    expect(row.textContent).toMatch(/team-a, team-b/);
+    // Typed: the hits as a list. «bundles» only holds «bundles/acme» in the
+    // tree; list_bundles does not name it, so it is no destination.
     const user = setupUser();
-    await user.click(screen.getByLabelText("Destination folder"));
+    await user.type(screen.getByLabelText("Destination folder"), "s");
     const list = await screen.findByRole("listbox");
-    const bundle = within(list).getByRole("option", { name: /bundles\/acme/ });
-    expect(bundle.textContent).toMatch(/team-a, team-b/);
-    expect(within(list).getAllByRole("option").length).toBe(3);
+    // Found by its text: the typed «s» is marked in its own element, and the
+    // name the test library works out from that reads «bundle s /acme».
+    const options = within(list).getAllByRole("option");
+    const bundle = options.find((o) => o.textContent?.includes("bundles/acme"));
+    expect(bundle?.textContent).toMatch(/team-a, team-b/);
+    expect(options.length).toBe(3);
   });
 
-  it("filters by what is typed, prefix first, and a pick fills the field", async () => {
+  it("filters by the folder search rule, and a pick fills the field", async () => {
     const { calls } = moveNote();
     await waitFor(() => expect(calls.some((c) => c.name === "list_bundles")).toBe(true));
     const user = setupUser();

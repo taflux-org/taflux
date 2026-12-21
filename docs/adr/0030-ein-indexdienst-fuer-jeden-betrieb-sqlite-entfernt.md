@@ -68,7 +68,7 @@ liest und schreibt, regelt ADR 0028.
 
 ## References
 
-- [`entwurf/cloud-endpunkt-und-verzeichnis.md`](../entwurf/cloud-endpunkt-und-verzeichnis.md) §1.3, §1.4, Entscheide
+- [`entwurf/cloud-endpunkt-und-verzeichnis.md`](../graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md) §1.3, §1.4, Entscheide
   4, 17 bis 21.
 - `packages/mcp-server/src/indexer/` (`in-process.ts`, `client.ts`),
   `compose.dev.yaml`, `TEST.md` §2, `INSTALL.md` «Wo der Suchindex liegt».

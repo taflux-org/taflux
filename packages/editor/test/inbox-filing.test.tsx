@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { InboxFiling } from "../src/panels/InboxFiling.js";
@@ -78,6 +78,26 @@ function box(opts: { refuse?: boolean; inbox?: unknown[] } = {}) {
   return { ...made, toasts, filed, closed, opened };
 }
 
+/**
+ * The destination field of the common picker
+ * (docs/graveyard/entwurf/ordnerbaum.md#tfx-104a988).
+ */
+const where = (): HTMLInputElement => screen.getByRole("combobox", { name: "Where to?" }) as HTMLInputElement;
+/** The row of a destination in the picker's tree. */
+const row = (name: string): HTMLElement =>
+  within(screen.getByRole("tree", { name: "Folders" }))
+    .getByText(name)
+    .closest(".ftv-row") as HTMLElement;
+/** The paths the picker offers for a typed word (its list of hits). */
+async function offered(word: string): Promise<string[]> {
+  where().focus();
+  fireEvent.change(where(), { target: { value: word } });
+  const list = await screen.findByRole("listbox");
+  return within(list)
+    .queryAllByRole("option")
+    .map((o) => o.getAttribute("data-value") ?? "");
+}
+
 describe("filing the inbox in a window", () => {
   it("shows the note and preselects its proposal, every place with its readers", async () => {
     box();
@@ -86,21 +106,21 @@ describe("filing the inbox in a window", () => {
     // Schritt 10, Stufe 4): waited for, not looked at at once.
     expect(await screen.findByText("Ohne Beleg.")).toBeTruthy();
     expect(screen.getByText("1 of 2")).toBeTruthy();
-    const alpha = screen.getByRole("radio", {
-      name: /^bundles\/alpha proposed/,
-    });
-    expect((alpha as HTMLInputElement).checked).toBe(true);
-    expect(screen.getByText("proposed")).toBeTruthy();
+    // Preselected: the field holds the proposal, and its row is chosen and marked.
+    expect(where().value).toBe("bundles/alpha");
+    await waitFor(() => expect(row("alpha").hasAttribute("data-selected")).toBe(true));
+    expect(row("alpha").textContent).toContain("proposed");
     // Who reads it there, and that the circle changes.
-    const foundation = screen.getByRole("radio", { name: /bundles\/foundation/ }).closest("label")!;
-    expect(foundation.textContent).toContain("readable by everyone");
-    expect(foundation.textContent).toContain("different readers");
-    // Not offered: where it waits, and folders outside every bundle.
-    expect(screen.queryByRole("radio", { name: /bundles\/inbox/ })).toBeNull();
-    expect(screen.queryByRole("radio", { name: /schema/ })).toBeNull();
-    // A folder inside a bundle, with that bundle's readers.
-    expect(screen.getByRole("radio", { name: /bundles\/alpha\/projekte/ })).toBeTruthy();
+    expect(row("foundation").textContent).toContain("readable by everyone");
+    expect(row("foundation").textContent).toContain("different readers");
     expect(screen.getByRole("button", { name: "File into bundles/alpha" })).toBeTruthy();
+    // Not offered: where it waits, and folders outside every bundle; a
+    // folder inside a bundle is.
+    const paths = await offered("s");
+    expect(paths).toContain("bundles/alpha/projekte");
+    expect(paths).not.toContain("bundles/inbox");
+    expect(paths).not.toContain("schema");
+    expect(paths).not.toContain("bundles");
   });
 
   it("a note in its bundle's own inbox: that bundle is offered, its inbox folder and unreadable bundles are not", async () => {
@@ -113,13 +133,12 @@ describe("filing the inbox in a window", () => {
         },
       ],
     });
-    const alpha = await screen.findByRole("radio", {
-      name: /^bundles\/alpha proposed/,
-    });
-    expect((alpha as HTMLInputElement).checked).toBe(true);
-    expect(screen.queryByRole("radio", { name: /bundles\/alpha\/inbox/ })).toBeNull();
-    expect(screen.queryByRole("radio", { name: /bundles\/geheim/ })).toBeNull();
-    expect(screen.queryByRole("radio", { name: /bundles\/inbox/ })).toBeNull();
+    await waitFor(() => expect(where().value).toBe("bundles/alpha"));
+    const paths = await offered("bundles");
+    expect(paths).toContain("bundles/alpha");
+    expect(paths).not.toContain("bundles/alpha/inbox");
+    expect(paths).not.toContain("bundles/geheim");
+    expect(paths).not.toContain("bundles/inbox");
   });
 
   it("files in one click, then shows the next note, and closes after the last", async () => {
@@ -135,8 +154,10 @@ describe("filing the inbox in a window", () => {
     // No proposal: nothing chosen, nothing to press.
     const none = screen.getByRole("button", { name: "Choose a destination" });
     expect((none as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.click(screen.getByRole("radio", { name: /bundles\/foundation/ }));
-    fireEvent.click(screen.getByRole("button", { name: "File into bundles/foundation" }));
+    where().focus();
+    fireEvent.change(where(), { target: { value: "foundation" } });
+    fireEvent.click(within(await screen.findByRole("listbox")).getByRole("option"));
+    fireEvent.click(await screen.findByRole("button", { name: "File into bundles/foundation" }));
     await waitFor(() => expect(closed).toHaveLength(1));
   });
 

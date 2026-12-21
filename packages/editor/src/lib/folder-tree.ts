@@ -1,13 +1,18 @@
 /**
- * The tree of «Settings → Bundles» (docs/entwurf/ordner-verwalten.md#tfx-2774268)
- * and the moves its actions make (#tfx-276bf87), without the interface:
- * renaming, merging and dissolving a folder and creating a subfolder by
- * moving are one `move_notes` each, with pairs worked out here.
+ * The one model of a folder tree in the editor
+ * (docs/graveyard/entwurf/ordnerbaum.md#tfx-a53d534): «Settings → Bundles»
+ * (docs/graveyard/entwurf/ordner-verwalten.md#tfx-2774268) and the folders
+ * beside the search build their trees here, each from its own data. Also
+ * the moves the bundle tree's actions make (#tfx-276bf87), without the
+ * interface: renaming, merging and dissolving a folder and creating a
+ * subfolder by moving are one `move_notes` each, with pairs worked out
+ * here.
  */
 
 export interface TreeBundle {
   path: string;
-  bundle_id: string;
+  /** Absent where only the path is known (`directory_overview`). */
+  bundle_id?: string;
   notes?: number;
   notes_in_subtree?: number;
   general_inbox?: boolean;
@@ -25,6 +30,12 @@ export interface TreeNode {
   parent: string | null;
   children: string[];
   depth: number;
+  /**
+   * The notes in this folder and below it, an inbox's left out
+   * (docs/graveyard/entwurf/ordnerbaum.md#tfx-5d6dabb); only where `buildTree` was
+   * given counts.
+   */
+  count?: number;
 }
 
 export const INBOX_FOLDER = "inbox";
@@ -57,9 +68,15 @@ export function isInboxFolder(path: string, bundles: readonly TreeBundle[]): boo
 /**
  * Bundles and folders as one tree. The bundle root of an old repository
  * (path "") stands at the top as a row of its own, not as the parent of
- * every other row.
+ * every other row. With `counts` (notes directly in a folder) each node
+ * gets `count`; the notes of an inbox folder are not counted, because the
+ * inbox folder is no node.
  */
-export function buildTree(bundles: readonly TreeBundle[], plainFolders: readonly string[]): Map<string, TreeNode> {
+export function buildTree(
+  bundles: readonly TreeBundle[],
+  plainFolders: readonly string[],
+  counts?: ReadonlyMap<string, number>,
+): Map<string, TreeNode> {
   const nodes = new Map<string, TreeNode>();
   for (const b of bundles) {
     nodes.set(b.path, {
@@ -118,7 +135,50 @@ export function buildTree(bundles: readonly TreeBundle[], plainFolders: readonly
   // biome-ignore lint/style/noNonNullAssertion: every parent path has a node: the loop above adds the folders on the way.
   const depthOf = (n: TreeNode): number => (n.parent === null ? 0 : depthOf(nodes.get(n.parent)!) + 1);
   for (const n of nodes.values()) n.depth = depthOf(n);
+  if (counts) {
+    for (const n of nodes.values()) n.count = 0;
+    for (const [folder, notes] of counts) {
+      if (folder === "" || !nodes.has(folder)) continue;
+      for (let node = nodes.get(folder); node; node = node.parent === null ? undefined : nodes.get(node.parent)) {
+        node.count = (node.count ?? 0) + notes;
+      }
+    }
+  }
   return nodes;
+}
+
+/** A row of the folder tree beside the search. */
+export interface FolderRow {
+  path: string;
+  depth: number;
+  count: number;
+  kind: TreeNode["kind"];
+  /** The name shown, where it is not the last part of the path («My area»). */
+  label?: string;
+}
+
+/**
+ * The folders beside the search, from `directory_overview`: the readable
+ * notes per folder and the readable bundles. Built as the bundle tree is,
+ * so both show the same folders the same way: an inbox folder is left
+ * out and its notes are not counted (docs/graveyard/entwurf/ordnerbaum.md#tfx-5d6dabb);
+ * the inbox has its way through the start page. A folder without a
+ * readable note is not offered: filtering by it would find nothing.
+ */
+export function overviewRows(
+  folders: readonly { folder: string; notes: number }[],
+  bundlePaths: readonly string[],
+): FolderRow[] {
+  const counts = new Map<string, number>();
+  for (const f of folders) counts.set(f.folder, (counts.get(f.folder) ?? 0) + f.notes);
+  const nodes = buildTree(
+    bundlePaths.map((path) => ({ path })),
+    [...counts.keys()].filter((f) => f !== ""),
+    counts,
+  );
+  return visibleRows(nodes, { open: new Set(nodes.keys()), filter: "", showEmpty: true })
+    .filter((n) => (n.count ?? 0) > 0)
+    .map((n) => ({ path: n.path, depth: n.depth, count: n.count ?? 0, kind: n.kind }));
 }
 
 /** A bundle without any note, in its folders or its inbox. */
@@ -163,13 +223,87 @@ export function visibleRows(
   return out;
 }
 
-/** The part of `name` the filter matched, for highlighting. */
-export function matchOf(name: string, filter: string): [string, string, string] | null {
-  const q = filter.trim().toLowerCase();
-  if (q === "") return null;
-  const at = name.toLowerCase().indexOf(q);
-  if (at < 0) return null;
-  return [name.slice(0, at), name.slice(at, at + q.length), name.slice(at + q.length)];
+/** Where the words of a search stand in a folder's path. */
+export interface PathMatch {
+  /** Start and end (exclusive) of each hit, sorted, overlaps joined. */
+  ranges: [number, number][];
+  /** A word stands at the start of a folder name in the path. */
+  atNameStart: boolean;
+}
+
+/**
+ * The search rule for folders, the same at every place that offers them
+ * (docs/graveyard/entwurf/ordnerbaum.md#tfx-6c6ead7): the query split at spaces,
+ * case left aside; a folder is a hit when every word stands somewhere in
+ * its whole path. So «bau» finds `fachwissen/bauingenieurwesen/geotechnik`
+ * and «bau wasser» `fachwissen/bauingenieurwesen/wasserbau`. An empty
+ * query matches every folder, with nothing to highlight.
+ */
+export function matchFolderPath(path: string, query: string): PathMatch | null {
+  const words = query
+    .toLocaleLowerCase()
+    .split(/\s+/)
+    .filter((w) => w !== "");
+  const hay = path.toLocaleLowerCase();
+  if (!words.every((w) => hay.includes(w))) return null;
+  const ranges = wordRanges(path, query);
+  const atNameStart = ranges.some(([from]) => from === 0 || hay[from - 1] === "/");
+  return { ranges, atNameStart };
+}
+
+/**
+ * How many hits a flat list of folders shows
+ * (docs/graveyard/entwurf/ordnerbaum.md#tfx-5d6dabb).
+ */
+export const FOLDER_HITS_SHOWN = 25;
+
+/**
+ * The hits of a search among folders, in the order a flat list shows
+ * them (docs/graveyard/entwurf/ordnerbaum.md#tfx-6c6ead7): first the paths in which
+ * a word stands at the start of a folder name, then the rest, each group
+ * alphabetical. At most `limit`; `more` says how many were left out, for
+ * «x more — keep typing».
+ */
+export function rankFolderPaths<T>(
+  items: readonly T[],
+  query: string,
+  pathOf: (item: T) => string,
+  limit = FOLDER_HITS_SHOWN,
+): { hits: { item: T; match: PathMatch }[]; more: number } {
+  const front: { item: T; match: PathMatch }[] = [];
+  const rest: { item: T; match: PathMatch }[] = [];
+  for (const item of items) {
+    const match = matchFolderPath(pathOf(item), query);
+    if (match) (match.atNameStart ? front : rest).push({ item, match });
+  }
+  const byPath = (a: { item: T }, b: { item: T }): number => pathOf(a.item).localeCompare(pathOf(b.item));
+  const all = [...front.sort(byPath), ...rest.sort(byPath)];
+  return { hits: all.slice(0, limit), more: Math.max(0, all.length - limit) };
+}
+
+/**
+ * Where any word of a search stands in a text, for highlighting a name
+ * (the hit itself is decided by `matchFolderPath` over the whole path):
+ * start and end of each, sorted, overlaps joined.
+ */
+export function wordRanges(text: string, query: string): [number, number][] {
+  const words = query
+    .toLocaleLowerCase()
+    .split(/\s+/)
+    .filter((w) => w !== "");
+  const hay = text.toLocaleLowerCase();
+  const found: [number, number][] = [];
+  for (const w of words) {
+    for (let at = hay.indexOf(w); at >= 0; at = hay.indexOf(w, at + 1)) found.push([at, at + w.length]);
+  }
+  found.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const ranges: [number, number][] = [];
+  for (const r of found) {
+    const last = ranges.at(-1);
+    if (last && r[0] <= last[1]) last[1] = Math.max(last[1], r[1]);
+    else ranges.push([r[0], r[1]]);
+  }
+  return ranges;
 }
 
 export interface Move {

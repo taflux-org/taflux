@@ -12,7 +12,7 @@ import { type FakeResult, fakeAdapter } from "./helpers.js";
 
 /**
  * Exceptions across bundles in the editor (ADR 0047; E3b,
- * docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7, Entscheide 2,
+ * docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7, Entscheide 2,
  * 3, 5, 10 to 14 and 16 to 19): asking under «Zusammenhang», the status at
  * the edge, and the two windows of the start page.
  */

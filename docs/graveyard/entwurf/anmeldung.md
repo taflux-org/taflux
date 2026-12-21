@@ -32,15 +32,15 @@ die Tokens für Agenten und die Vorführung mit Rauthy.
 | --- | --- | --- |
 | 1 | Personen-Modell | gebaut |
 | 2 | Person in jeder Anfrage, an die MCP-Sitzung gebunden | gebaut |
-| 3 | Dev-Login | gebaut (Anleitung: `INSTALL.md`, «Anmelden mit Dev-Login») |
-| 4 | Versuch mit Tokens von Keycloak und Rauthy (Entra ID später) | Keycloak und Rauthy gelaufen (Ergebnisse unten). Werkzeug: `compose.auth.yaml`, `docker/auth/versuch/versuch.mjs`, Anleitung `docker/auth/README.md` |
-| 5 | Anmeldung im Editor mit better-auth (OIDC) | gebaut (Anleitung: `INSTALL.md`, «Anmelden über einen Identity Provider») |
+| 3 | Dev-Login | gebaut (Anleitung: `../../../INSTALL.md`, «Anmelden mit Dev-Login») |
+| 4 | Versuch mit Tokens von Keycloak und Rauthy (Entra ID später) | Keycloak und Rauthy gelaufen (Ergebnisse unten). Werkzeug: `../../../compose.auth.yaml`, `../../../docker/auth/versuch/versuch.mjs`, Anleitung `../../../docker/auth/README.md` |
+| 5 | Anmeldung im Editor mit better-auth (OIDC) | gebaut (Anleitung: `../../../INSTALL.md`, «Anmelden über einen Identity Provider») |
 | 6 | Tokens für Agenten | Weg A gebaut: taflux prüft die Tokens des IdP selbst. Weg B (better-auth als Anmeldeserver für Apps) später |
 | 7 | Vorführung | offen |
 
 Was beim Bau dazukam:
 
-- **Sicherheitslücke beim Bau gefunden und geschlossen** ([`arbeitsweise.md`, «Nachfragen statt raten»](../arbeitsweise.md#tfx-937a6aa),
+- **Sicherheitslücke beim Bau gefunden und geschlossen** ([`arbeitsweise.md`, «Nachfragen statt raten»](../../arbeitsweise.md#tfx-937a6aa),
   Ausnahme): Mehrere Prüfungen beim Commit (Verweise zwischen Bundles,
   Notiz ablegen, Notiz ablösen, Includes) verglichen die *Mitglieder* der
   Gruppen (`RoleRegistry.covers`). Mit Anmeldung haben die Gruppen in
@@ -88,8 +88,8 @@ Was von Block 6 gebaut ist (gilt für beide Wege):
 
 ### Ergebnis des Versuchs mit Keycloak (Block 4)
 
-Keycloak 26.6.4, Realm aus `docker/auth/keycloak/taflux-realm.json`
-(eingelesen wie geschrieben), Skript `docker/auth/versuch/versuch.mjs`:
+Keycloak 26.6.4, Realm aus `../../../docker/auth/keycloak/taflux-realm.json`
+(eingelesen wie geschrieben), Skript `../../../docker/auth/versuch/versuch.mjs`:
 
 | Frage | Ergebnis |
 | --- | --- |
@@ -172,7 +172,7 @@ kann Apps freigeben (`TAFLUX_OIDC_ACCEPTED_AUDIENCES`), mit der Regel
 
 **Zweiter Versuch mit Rauthy (abends), Ergebnis:** Rauthy
 **kann** taflux als Empfänger eintragen. Rauthy gefüllt mit
-`docker/auth/rauthy/fill-demo.mjs`; am Client `taflux-versuch` ist
+`../../../docker/auth/rauthy/fill-demo.mjs`; am Client `taflux-versuch` ist
 `default_aud` = `http://localhost:8849/mcp` gesetzt. Token für
 `reto.brunner@ingenieurbuero.test` über `versuch.mjs`:
 
@@ -183,7 +183,7 @@ kann Apps freigeben (`TAFLUX_OIDC_ACCEPTED_AUDIENCES`), mit der Regel
   die App, nicht für taflux).
 - Erneuern sofort danach: 401, wie erwartet (Refresh Token `nbf` 540 s
   nach Ausstellung, siehe oben).
-- Selbst-Anmeldung einer App: 201 (Sperre in `compose.auth.yaml` auf
+- Selbst-Anmeldung einer App: 201 (Sperre in `../../../compose.auth.yaml` auf
   10 s gesenkt, `DYN_CLIENT_RATE_LIMIT_REG`).
 
 Folge: Der Regelfall von ADR 0012 (Empfänger = dieser Endpunkt) geht
@@ -289,21 +289,21 @@ Was beim Bau von Block 5 dazukam (Abweichungen vom Plan unten):
 ## 1. Ausgangslage (im Code nachgesehen)
 
 - **Der Akteur ist fest je Endpunkt-Prozess.** Er kommt aus der Umgebung
-  (`TAFLUX_ACTOR`, `packages/mcp-server/src/server.ts`, Zeile 87). Der
+  (`TAFLUX_ACTOR`, `../../../packages/mcp-server/src/server.ts`, Zeile 87). Der
   Editor-Backend-Prozess läuft als `human` (Port 8848), die Agenten-Endpunkte
   als `agent` (8849 lokal, 8850 Cloud). Der Browser kann den Akteur nie
   wählen.
 - **Je MCP-Sitzung baut der Server eine eigene Instanz**
-  (`packages/mcp-server/src/http.ts`, `createHttpApp`): Die erste Anfrage
+  (`../../../packages/mcp-server/src/http.ts`, `createHttpApp`): Die erste Anfrage
   ohne Sitzungskennung legt sie an, weitere Anfragen tragen die Kennung im
   Header `mcp-session-id`.
 - **Der Editor verbindet sich über MCP** mit `/mcp` auf seinem Backend
-  (`packages/editor/src/main.tsx`, `connectEditorClient("/mcp")`), durch den
+  (`../../../packages/editor/src/main.tsx`, `connectEditorClient("/mcp")`), durch den
   Eingang rpxy (ADR 0002).
 - **Lokale Agenten** können taflux auch über stdio starten (ohne HTTP).
 - **Gruppen** stehen in `schema/roles.md`, ihre Mitglieder sind die Akteure
   `agent` und `human`. `everyone` enthält genau diese beiden
-  (`RoleRegistry`, `packages/knowledge-store/src/bundles.ts`).
+  (`RoleRegistry`, `../../../packages/knowledge-store/src/bundles.ts`).
 - **Der Leserkreis** rechnet heute mit einem Namen
   (`readableBundlesFor(map, principal)`), den er in `schema/roles.md`
   nachschlägt.
@@ -325,7 +325,7 @@ Was beim Bau von Block 5 dazukam (Abweichungen vom Plan unten):
    **bei jeder Anfrage**, nicht nur beim Aufbau der Sitzung.
 
 **Eine Person verbindet einen Agenten** (ADR 0011,
-[`graveyard/entwurf/agent-im-auftrag.md`](../graveyard/entwurf/agent-im-auftrag.md)).
+[`graveyard/entwurf/agent-im-auftrag.md`](agent-im-auftrag.md)).
 
 1. Die App (z. B. Claude Desktop) meldet die Person einmal an und bekommt ein
    Access Token (10 Minuten) und ein Refresh Token.
@@ -478,7 +478,7 @@ Sie dient zwei Zwecken: Der Dev-Login liest sie, und das Skript für Rauthy
 legt daraus die Personen an. Sie ist **kein** Benutzerbestand im Betrieb:
 Mit echtem IdP wird sie nicht gelesen.
 
-*Vorschlag:* im Quellcode von taflux (`docker/dev/personen.yaml`), nicht im
+*Vorschlag:* im Quellcode von taflux (`../../../docker/dev/personen.yaml`), nicht im
 Repository mit dem Wissen, damit nie eine Personenliste mit dem Wissen
 exportiert oder verteilt wird (§8, Frage 5).
 
@@ -499,7 +499,7 @@ exportiert oder verteilt wird (§8, Frage 5).
 1. **Bleibt die Betriebsart ohne Anmeldung?** Für den Einzelplatz (taflux
    Core) und für die bestehenden Tests. *Empfehlung:* ja, als Vorgabe;
    mit Anmeldung nur, wenn eingeschaltet.
-   *Abgelöst durch [ADR 0051](../adr/0051-immer-eine-bekannte-person.md):
+   *Abgelöst durch [ADR 0051](../../adr/0051-immer-eine-bekannte-person.md):
    Ohne Anmeldung oder Modus für eine einzelne Person
    startet taflux nicht mehr.*
 2. **Person bei jeder Anfrage prüfen und an die MCP-Sitzung binden** (§2),
@@ -508,14 +508,14 @@ exportiert oder verteilt wird (§8, Frage 5).
    Anmeldung tragen. *Empfehlung:* stdio läuft immer ohne Anmeldung. Wer
    taflux lokal startet, hat ohnehin die Dateien vor sich; der Leserkreis
    schützt dort nichts. Mit Anmeldung sprechen Agenten über HTTP.
-   *Abgelöst durch [ADR 0051](../adr/0051-immer-eine-bekannte-person.md):
+   *Abgelöst durch [ADR 0051](../../adr/0051-immer-eine-bekannte-person.md):
    stdio nimmt den Modus für eine einzelne Person an und
    startet ohne ihn nicht; Dev-Login oder OIDC über stdio verweigern den
    Start.*
 4. **Anmeldedaten in einer eigenen Datenbank `taflux_auth`** (Postgres im
    Compose, sonst SQLite-Datei ausserhalb des Repositorys), von der
    Sicherung erfasst. *Empfehlung:* ja.
-5. **Personenliste** für Dev-Login und Rauthy in `docker/dev/personen.yaml`,
+5. **Personenliste** für Dev-Login und Rauthy in `../../../docker/dev/personen.yaml`,
    nicht im Repository mit dem Wissen. *Empfehlung:* ja.
 6. **Reihenfolge:** Blöcke 1 bis 3 zuerst (ohne echten IdP, vollständig
    testbar), dann der Versuch (Block 4), dann 5 bis 7. *Empfehlung:* ja.

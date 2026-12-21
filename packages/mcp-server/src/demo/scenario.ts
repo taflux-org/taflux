@@ -119,7 +119,7 @@ export type Step =
   | { kind: "scope"; bundle: string; scope: "local" | "shared" }
   /**
    * A person writes and confirms articles into a bundle, all in one commit
-   * (fachwissen.ts; docs/entwurf/demo-ausbau.md#tfx-18da7e3). She must hold
+   * (fachwissen.ts; docs/graveyard/entwurf/demo-ausbau.md#tfx-18da7e3). She must hold
    * both roles there.
    */
   | {
@@ -145,7 +145,7 @@ export type Step =
 /**
  * A scenario for the generator (generate.ts): its bundles, the files written
  * before any knowledge, the story, and who acts. The one demo is
- * «Ingenieurbüro» (fixture-ingenieurbuero.ts, docs/entwurf/demo-ingenieurbuero.md).
+ * «Ingenieurbüro» (fixture-ingenieurbuero.ts, docs/graveyard/entwurf/demo-ingenieurbuero.md).
  */
 export interface Scenario {
   name: string;

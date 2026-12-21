@@ -27,7 +27,7 @@ import { BundleFileSystem } from "../src/fs-adapter.js";
 
 /**
  * The bundle `fachwissen` of the large demo
- * (docs/entwurf/demo-ausbau.md#tfx-18da7e3): articles of the German
+ * (docs/graveyard/entwurf/demo-ausbau.md#tfx-18da7e3): articles of the German
  * Wikipedia, written and confirmed by Max Mustermann in ONE commit, past
  * the tools but through the same building blocks and the commit gate
  * (src/demo/fachwissen.ts).

@@ -57,7 +57,7 @@ export interface ResultListProps {
    */
   more?: { remaining: number; loading: boolean; onMore: () => void };
   /**
-   * The mixed list (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4):
+   * The mixed list (docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4):
    * `rows` are the hits of the word search; these come from the search by
    * meaning only and stand under their own heading («Bedeutungssuche»).
    * Absent for any other list.
@@ -90,7 +90,7 @@ export interface ResultListProps {
    * text is typed and not yet sent, `searching` while the answer to a
    * search sent is on its way. Both blur the list and take it out of reach;
    * `searching` also shows a spinner
-   * (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-341cf45).
+   * (docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md#tfx-341cf45).
    */
   waiting?: "stale" | "searching";
 }

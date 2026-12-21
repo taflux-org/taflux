@@ -10,11 +10,11 @@ import { type DemoResult, generateDemo } from "../../src/demo/generate.js";
 import { buildServer } from "../../src/server.js";
 
 /**
- * The large demo (docs/entwurf/demo-ausbau.md), built through the regular
+ * The large demo (docs/graveyard/entwurf/demo-ausbau.md), built through the regular
  * write paths, then its scenarios checked per person.
  *
  * Built with identifiers as an identity provider gives them
- * (docs/entwurf/demo-ausbau.md#tfx-ae346ec): each person signs in as
+ * (docs/graveyard/entwurf/demo-ausbau.md#tfx-ae346ec): each person signs in as
  * `idp-<name>`, as Rauthy would with its own `sub`. That is the case the
  * demo is shown in; without identifiers the demo keeps the names of the
  * list, which the small demo's tests cover.
@@ -227,7 +227,7 @@ describe("scenarios 5, 14 and 16: agent, review, inbox", () => {
 });
 
 // Who may resolve the open contradictions, and that confirming works after
-// (docs/entwurf/demo-ausbau.md#tfx-b86f4b1). Resolving needs maintainer and
+// (docs/graveyard/entwurf/demo-ausbau.md#tfx-b86f4b1). Resolving needs maintainer and
 // confirmer in BOTH bundles (roles.ts). Runs after the scenarios above,
 // which need the contradictions still open. Each case both halves: whoever
 // may not is refused and nothing changes; whoever may resolves, and the

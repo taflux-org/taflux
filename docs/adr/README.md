@@ -24,9 +24,12 @@ Unterabschnitt von Context), **Considered Options** und **References**.
   ihn ein neuer ADR, und der alte bekommt den Status «Superseded by ADR
   nnnn». Nur Form und Sprache dürfen nachgebessert werden, nicht der
   Inhalt des Entscheids.
-- **Sprache:** einfaches Deutsch, Fachbegriffe englisch, wie in der IT
-  üblich; Begriff zuerst, Abkürzung in Klammern dahinter, und im selben Satz
-  ihren Zweck oder Nutzen ([`arbeitsweise.md`, «Verständlich schreiben»](../arbeitsweise.md#tfx-2c8a278)).
+- **Sprache:** Ein ADR ist auf Englisch geschrieben, einfach und klar, wie
+  die bestehenden ADRs. Sinngemäss gilt
+  [`arbeitsweise.md`, «Verständlich schreiben»](../arbeitsweise.md#tfx-2c8a278):
+  ein Fachbegriff beim ersten Vorkommen mit Abkürzung in Klammern und im
+  selben Satz mit seinem Zweck oder Nutzen, keine Bilder aus dem Code.
+  Dieses README selbst bleibt auf Deutsch.
 
 ## Vorlage
 

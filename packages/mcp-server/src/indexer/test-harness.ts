@@ -25,7 +25,7 @@ import { type IndexWiring, setTestIndexWiring, type WiringInput } from "./wiring
 
 /**
  * The index service in the test process
- * (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69, point 3).
+ * (docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-23ede69, point 3).
  *
  * WHAT it does: for every repository a test builds a server for, one index
  * service with one fresh database per trust space of that repository — the

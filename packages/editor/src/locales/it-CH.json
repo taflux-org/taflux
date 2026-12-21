@@ -136,6 +136,9 @@
   "mv.placeholder": "steuern, oppure internal/archiv, oppure vuoto per la radice del bundle",
   "mv.label": "Cartella di destinazione",
   "mv.move": "Sposta",
+  "mv.backToInbox": "Rimetti nell’entrata",
+  "mv.backToInboxHint": "Qualcun altro la archivia: attende nell’entrata di «{bundle}», leggibile dalle stesse persone.",
+  "mv.backToInboxDone": "Di nuovo nell’entrata di «{bundle}»",
   "mv.cancel": "Annulla",
   "mv.foot": "Entrambi i file si spostano in un unico commit. Archi e link di altre note che puntano qui ricevono il nuovo indirizzo nello stesso commit. Se una nota che rimanda qui non può puntare alla destinazione, lo spostamento viene rifiutato e viene proposta invece la sostituzione.",
   "mv.sup.title": "Sostituire invece",
@@ -515,6 +518,10 @@
   "sug.value": "Valore",
   "sug.best": "Risultati migliori",
   "sug.nothing": "Nessun filtro e nessuna sezione corrisponde a «{input}».",
+  "sug.moreFolders": {
+    "one": "Ancora {count} cartella — continua a scrivere",
+    "other": "Ancora {count} cartelle — continua a scrivere"
+  },
   "foot.select": "↑↓ scegli",
   "foot.apply": "⏎ applica",
   "foot.cmdk": "⌘K apre e chiude",

@@ -135,7 +135,7 @@ dem Bundle um, und die Prüfung der Includes beim Commit fiele weg.
 
 - Entwürfe: [`graveyard/entwurf-meilenstein-5-v1.md`](../graveyard/entwurf-meilenstein-5-v1.md) §4.5, §5 (Schritt 3), §8
   (Fragen 10 bis 16); [`graveyard/entwurf/agent-im-auftrag.md`](../graveyard/entwurf/agent-im-auftrag.md);
-  [`entwurf/demo-ingenieurbuero.md`](../entwurf/demo-ingenieurbuero.md);
+  [`entwurf/demo-ingenieurbuero.md`](../graveyard/entwurf/demo-ingenieurbuero.md);
   [`further_dev/microsoft-graph-gruppen.md`](../further_dev/microsoft-graph-gruppen.md)
 - Code (heutige Akteure): `packages/knowledge-store/src/bundles.ts`
   (`RoleRegistry`, `KNOWN_PRINCIPALS`), `packages/mcp-server/src/tools/context.ts`

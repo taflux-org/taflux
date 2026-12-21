@@ -136,6 +136,9 @@
   "mv.placeholder": "steuern, oder internal/archiv, oder leer für die Bundle-Wurzel",
   "mv.label": "Zielordner",
   "mv.move": "Verschieben",
+  "mv.backToInbox": "Zurück in den Eingang",
+  "mv.backToInboxHint": "Jemand anderes ordnet sie ein: Sie wartet im Eingang von «{bundle}», lesbar für dieselben Personen.",
+  "mv.backToInboxDone": "Wieder im Eingang von «{bundle}»",
   "mv.cancel": "Abbrechen",
   "mv.foot": "Beide Dateien wandern in einem Commit. Kanten und Links anderer Notizen auf diese Notiz erhalten im selben Commit die neue Adresse. Darf eine verweisende Notiz nicht ins Ziel zeigen, wird das Verschieben abgelehnt und stattdessen das Ablösen angeboten.",
   "mv.sup.title": "Stattdessen ablösen",
@@ -515,6 +518,10 @@
   "sug.value": "Wert",
   "sug.best": "Beste Treffer",
   "sug.nothing": "Kein Filter und kein Abschnitt passt auf «{input}».",
+  "sug.moreFolders": {
+    "one": "{count} weiterer Ordner — tippe weiter",
+    "other": "{count} weitere Ordner — tippe weiter"
+  },
   "foot.select": "↑↓ wählen",
   "foot.apply": "⏎ übernehmen",
   "foot.cmdk": "⌘K öffnet und schliesst",

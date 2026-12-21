@@ -248,7 +248,7 @@ export interface QueryExplain {
 }
 
 /**
- * Settings of the word search (docs/entwurf/suche-nach-bedeutung-im-editor.md
+ * Settings of the word search (docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md
  * §8.3c). Stopwords (Füllwörter) are dropped when the text is indexed and
  * when it is searched, for every language listed at once: the texts mix
  * the four languages of the editor, and the request's language is not the
@@ -619,7 +619,7 @@ export class PostgresVecIndex implements IndexPort {
       // the planned 1 000 000.
       await client.query("CREATE INDEX IF NOT EXISTS edges_dst_id ON edges (dst_id)");
       // The metadata an endpoint without the folder needs
-      // (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-4e06a1b): a fixed
+      // (docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-4e06a1b): a fixed
       // list of files, written by the index service in the same transaction
       // as the sections, so both stem from the same commit.
       await client.query(`
@@ -629,7 +629,7 @@ export class PostgresVecIndex implements IndexPort {
           commit text NOT NULL
         )`);
       // How often each term is used, counted ONLY over the sections this
-      // trust space admits (docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-30dad5a,
+      // trust space admits (docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-30dad5a,
       // Frage 7; §9.4). Here and not in the directory: a count over the
       // whole base would tell a filtering space how often a term stands in
       // bundles it may not see. Written by the index service in the same
@@ -1659,7 +1659,7 @@ export class PostgresVecIndex implements IndexPort {
 
   /**
    * The two arms of `query`, each in its own order, for the editor's mixed
-   * list (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4): the
+   * list (docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4): the
    * same conditions as `query` (readable bundles, validity, `strict`,
    * `only`), no fusion, no reranker. Each arm up to `poolSize` sections.
    */
@@ -1699,7 +1699,7 @@ export class PostgresVecIndex implements IndexPort {
 
   /**
    * The measuring aid for the test searches (`pnpm test:search-quality`,
-   * docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-a866f80): the same
+   * docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md#tfx-a866f80): the same
    * search as `query`, with the numbers behind its order. Not on IndexPort
    * on purpose: no tool and no endpoint holds this class, only the index's
    * port, so nothing a caller sends can ask for these numbers. They name
@@ -2774,7 +2774,7 @@ export const EMBEDDING_PREP_VERSION = 1;
  * `taflux_closed`, `taflux_cloud` reads `taflux_cloud`; docker/postgres/
  * roles.sh). WHAT: SELECT on `docs`, `edges`, `taflux_meta`, `meta_files`
  * (the metadata an endpoint without the folder reads,
- * docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-4e06a1b), `term_usage` (counts only, §6 Frage 7), `bundle_circles`
+ * docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-4e06a1b), `term_usage` (counts only, §6 Frage 7), `bundle_circles`
  * (the circles a search reads, ADR 0071) and `doc_files` (the bundle of a
  * file, for the far ends of edges, ADR 0074), nothing else — no
  * partition, not the embedding cache, which only the index service reads.

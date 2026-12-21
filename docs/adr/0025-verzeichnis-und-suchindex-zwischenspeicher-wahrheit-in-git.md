@@ -78,6 +78,6 @@ Schreiben in git regelt ADR 0026. Die Konsistenzprüfung regelt ADR 0027.
 - `packages/retrieval/src/catalog.ts` (`CATALOG_LAYOUT`, `apply`),
   `packages/mcp-server/src/directory.ts` (`since`, `reviewSource`, `lists`),
   `packages/mcp-server/src/indexer/indexer.ts` (`catalogPass`).
-- [`entwurf/cloud-endpunkt-und-verzeichnis.md`](../entwurf/cloud-endpunkt-und-verzeichnis.md) §8, §9.
+- [`entwurf/cloud-endpunkt-und-verzeichnis.md`](../graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md) §8, §9.
 - Tests: `mcp-server/test/review-from-directory.test.ts`,
   `review-facts-layout.test.ts`, `directory.test.ts`.

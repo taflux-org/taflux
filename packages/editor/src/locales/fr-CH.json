@@ -136,6 +136,9 @@
   "mv.placeholder": "steuern, ou internal/archiv, ou vide pour la racine du bundle",
   "mv.label": "Dossier de destination",
   "mv.move": "Déplacer",
+  "mv.backToInbox": "Remettre dans l’entrée",
+  "mv.backToInboxHint": "Quelqu’un d’autre la classe : elle attend dans l’entrée de « {bundle} », lisible par les mêmes personnes.",
+  "mv.backToInboxDone": "De nouveau dans l’entrée de « {bundle} »",
   "mv.cancel": "Annuler",
   "mv.foot": "Les deux fichiers sont déplacés dans un seul commit. Les arêtes et liens d’autres notes qui pointent ici reçoivent la nouvelle adresse dans le même commit. Si une note qui y renvoie ne peut pas pointer vers la destination, le déplacement est refusé et le remplacement proposé à la place.",
   "mv.sup.title": "Remplacer plutôt",
@@ -515,6 +518,10 @@
   "sug.value": "Valeur",
   "sug.best": "Meilleurs résultats",
   "sug.nothing": "Aucun filtre et aucune section ne correspond à « {input} ».",
+  "sug.moreFolders": {
+    "one": "{count} autre dossier — continue à taper",
+    "other": "{count} autres dossiers — continue à taper"
+  },
   "foot.select": "↑↓ choisir",
   "foot.apply": "⏎ appliquer",
   "foot.cmdk": "⌘K ouvre et ferme",

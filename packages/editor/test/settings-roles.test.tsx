@@ -114,7 +114,7 @@ describe("settings for someone who is no admin", () => {
     await waitFor(() => expect(button("+ Neues Bundle").disabled).toBe(true));
     expect(button("+ Neues Bundle").title).toBe(ADMIN_ONLY);
     // The menu «…» shows only what the person may do at that row
-    // (docs/entwurf/ordner-verwalten.md#tfx-5944f4d): here nothing.
+    // (docs/graveyard/entwurf/ordner-verwalten.md#tfx-5944f4d): here nothing.
     expect(screen.queryByRole("button", { name: "Aktionen für «brandschutz»" })).toBeNull();
   });
 
@@ -154,7 +154,8 @@ describe("settings for an admin", () => {
   it("a bundle he may not read is shown without a count of its notes", async () => {
     open("bundles", true);
     await screen.findByText("personal");
-    const row = screen.getByText("personal").closest(".ns-row")!;
+    // The row of the common folder tree (docs/graveyard/entwurf/ordnerbaum.md#tfx-104a988).
+    const row = screen.getByText("personal").closest(".ftv-row")!;
     expect(row.querySelector(".ns-count")!.textContent).toBe("—");
     await waitFor(() => expect(button("+ Neues Bundle").disabled).toBe(false));
     // The admin manages the bundle; a subfolder in it is its maintainers'

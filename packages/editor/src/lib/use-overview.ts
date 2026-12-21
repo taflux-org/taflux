@@ -8,7 +8,7 @@ import type { Row } from "./corpus.js";
  * the server (Teil C, Schritt 10, Stufe 3): `directory_overview`.
  *
  * Until Stufe 3 the editor counted them over every note loaded at start:
- * the folder tree (`folderTree`), how many notes (`totalNotes`), the kinds
+ * the folder tree (now `overviewRows`), how many notes (`totalNotes`), the kinds
  * for the search field, the notes with text written past taflux
  * (`unaddressedNotes`) and the three sections confirmed last. A test holds
  * the server's answer equal to those counts on the demo.
@@ -21,6 +21,11 @@ import type { Row } from "./corpus.js";
 export interface Overview {
   notes: number;
   folders: { folder: string; notes: number }[];
+  /**
+   * The readable bundles, as folders like `folders` (the tree marks them).
+   * Absent from a server without the list: then no folder is marked.
+   */
+  bundles?: string[];
   kinds: string[];
   unaddressed: { file: string; title: string; count: number; outside_bundles?: true }[];
   recent: Row[];

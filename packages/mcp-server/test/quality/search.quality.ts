@@ -29,9 +29,9 @@ import { isExpected, QUERIES, type QualityQuery } from "./queries.js";
 
 /**
  * The test searches (`pnpm --filter @taflux/mcp-server test:search-quality`;
- * docs/entwurf/demo-ausbau.md#tfx-2e9b7f0, point 6). They measure the
+ * docs/graveyard/entwurf/demo-ausbau.md#tfx-2e9b7f0, point 6). They measure the
  * numbers for the lower bound of hits by meaning
- * (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-a866f80): with the
+ * (docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md#tfx-a866f80): with the
  * reranker the bound on its score, without it K and the rule for the
  * largest gap of the cosine values.
  *
@@ -249,7 +249,7 @@ function row(q: QualityQuery, n: number, off: Measured, on: Measured): string[] 
 }
 
 /**
- * The measures adjusted to the request (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-b41c7e2): a
+ * The measures adjusted to the request (docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md#tfx-b41c7e2): a
  * section's cosine minus how near the request is to everything. «alle»: minus the request's mean cosine
  * over all sections (`meanCosine`); «10»: minus the mean of the 10 nearest
  * (the request-side term of CSLS, cross-domain similarity local scaling).
@@ -291,7 +291,7 @@ function adjustedRow(q: QualityQuery, n: number, off: Measured): string[] {
 
 /**
  * The list as the editor would show it
- * (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4, §8.3c), from
+ * (docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4, §8.3c), from
  * the search without reranker. N per arm fetched; block 1: the S best of
  * the word search always, and every section both arms found among their N,
  * ordered by rank in the word search plus rank in the vector search (N + 1

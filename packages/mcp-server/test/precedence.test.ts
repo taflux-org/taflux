@@ -292,7 +292,7 @@ describe("resolve_contradiction", () => {
     const text = await readFile(join(root, INTERN), "utf8");
     // Across bundles (Projekt B → brandschutz) the exception carries its
     // request and approval by the person who resolved, bound to both texts
-    // (ADR 0047, point 8; docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7).
+    // (ADR 0047, point 8; docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7).
     expect(text).toContain(
       `edges: [{ type: ausnahme_von, to: ${BRANDSCHUTZ}:${LANGE}, state: confirmed, note: Entscheid GL vom 12.11.2026, approval: { requested: { by: human:test.alle, `,
     );

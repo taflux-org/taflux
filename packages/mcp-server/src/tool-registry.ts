@@ -380,7 +380,7 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
     { reads: true, writes: true, worktree: true },
   ),
   // A person decides an open edge
-  // (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0): both ends
+  // (docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-88b88e0): both ends
   // checked as for set_relation; human only, like confirm_section.
   cap(
     "settle_relation",

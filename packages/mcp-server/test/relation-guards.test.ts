@@ -15,7 +15,7 @@ import { connectAs, copyKgiRepo, KGI_ALL } from "./helpers.js";
 const run = promisify(execFile);
 
 /**
- * Which edges may arise at all (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-4062a47,
+ * Which edges may arise at all (docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-4062a47,
  * Teil D; ADR 0086). Each guard is reached alone, refused **and**
  * admitted in the same test.
  *

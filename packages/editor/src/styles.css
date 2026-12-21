@@ -515,6 +515,122 @@ code {
   font-size: 11.5px;
   color: var(--ink-mute);
 }
+/* The folder tree (FolderTreeView.tsx, Ark tree view). Rows look like
+   «all folders» above them; Ark sets --depth (1 at the top) on each row or
+   branch, and data-selected / data-state on the rows. */
+.ftv-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 7px 3px calc((var(--depth, 1) - 1) * 14px + 2px);
+  border-radius: 7px;
+  font-size: 13px;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.ftv-row:hover {
+  background: #f0ece0;
+}
+.ftv-row[data-selected] {
+  color: var(--ink);
+  font-weight: 500;
+  background: #ece8db;
+}
+/* The folder of the row marked in the list beside the tree. */
+.ftv-row.shown {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.ftv-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.ftv-chevron {
+  display: inline-flex;
+  flex: none;
+  width: 14px;
+  justify-content: center;
+  color: var(--ink-mute);
+  transition: transform 0.12s;
+}
+.ftv-chevron[data-state="open"] {
+  transform: rotate(90deg);
+}
+.ftv-text {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1;
+  min-width: 0;
+}
+.ftv-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ftv-meta {
+  margin-left: auto;
+}
+.ftv-meta .n {
+  font-size: 11.5px;
+  color: var(--ink-mute);
+}
+/* «Back into the inbox» in the move window (MoveNote.tsx): the button,
+   and beside it where the note then waits. */
+.mv-back {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 10px;
+}
+/* Choosing a folder (FolderPicker.tsx): the field, and below it the tree
+   while nothing is typed; the hits drop down from the field as any
+   combobox list. */
+.folder-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.folder-picker .ftv {
+  max-height: 260px;
+  overflow: auto;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  padding: 4px;
+}
+.fp-hit {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.fp-path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  /* The ellipsis at the front: the line runs right to left, the path in
+     its <bdi> left to right. */
+  direction: rtl;
+  text-align: left;
+}
+.fp-path > bdi {
+  direction: ltr;
+}
+.fp-hit mark,
+.folder-picker mark {
+  background: var(--hl);
+  color: inherit;
+}
+.term-combobox-more {
+  padding: 4px 10px 6px;
+  font-size: 12px;
+  color: var(--ink-mute);
+}
+/* «x more folders — keep typing» under the hits for `ordner:`. */
+.sugmore {
+  padding: 4px 10px 6px;
+  font-size: 12px;
+  color: var(--ink-mute);
+}
 .recent,
 .prev {
   display: block;
@@ -818,7 +934,7 @@ code {
   min-width: 0;
 }
 /* The list does not answer the field yet: other text typed and not sent,
-   or a search on its way (docs/entwurf/suche-nach-bedeutung-im-editor.md
+   or a search on its way (docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md
    #tfx-341cf45). Blurred like the list behind an open search panel. */
 .rlist.waiting > :not(.searching) {
   filter: blur(var(--search-backdrop-blur))
@@ -3199,28 +3315,16 @@ button.rel-item:hover {
   padding: 6px 8px;
   border-radius: 4px;
 }
-.ns-row {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  padding: 3px 0;
-  font-size: 13px;
-}
-.ns-row.plain {
-  opacity: 0.62;
-}
-.ns-mark {
-  color: var(--accent);
-  font-size: 10px;
-}
-.ns-mark.plain {
+/* The mark at the start of a folder row (FolderMark.tsx): the bundle in
+   the accent colour, as its mark was before; folders quieter. */
+.fmark {
+  display: inline-flex;
+  align-self: center;
+  flex: none;
   color: var(--ink-mute);
 }
-.ns-path {
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.fmark.bundle {
+  color: var(--accent);
 }
 .ns-count {
   font-variant-numeric: tabular-nums;
@@ -3238,7 +3342,7 @@ button.rel-item:hover {
   white-space: nowrap;
 }
 /* «Settings → Bundles» as a folder manager
-   (docs/entwurf/ordner-verwalten.md#tfx-2774268). The row under the pointer
+   (docs/graveyard/entwurf/ordner-verwalten.md#tfx-2774268). The row under the pointer
    or with the focus is marked, so it is clear which row the menu «…» acts
    on; the menu shows there, and always where there is no pointer to hover. */
 .ft-bar {
@@ -3253,41 +3357,44 @@ button.rel-item:hover {
   min-width: 200px;
   margin: 0;
 }
-.ft-tree .ft-row {
+/* The bundle tree on the common folder tree (FolderTreeView.tsx): a row
+   and its «…» menu stand side by side in `.ftv-line`, so the menu's clicks
+   and keys do not reach the tree. The menu shows on hover and when the row
+   has the focus, as before. */
+.ft-tree .ftv-line {
+  display: flex;
   align-items: center;
   border-radius: 6px;
-  padding-right: 4px;
 }
-.ft-tree .ft-row.plain {
-  opacity: 1;
+.ft-tree .ftv-line > .ftv-row {
+  flex: 1;
+  min-width: 0;
 }
-.ft-tree .ft-row.plain .ns-path {
-  opacity: 0.75;
-}
-.ft-tree .ft-row:hover,
-.ft-tree .ft-row:focus-within {
+.ft-tree .ftv-line:hover,
+.ft-tree .ftv-line:focus-within {
   background: var(--edge);
 }
-.ft-chevron {
-  border: 0;
+.ft-tree .ftv-row[data-selected] {
+  font-weight: 400;
   background: none;
-  width: 18px;
-  padding: 0;
-  cursor: pointer;
-  color: var(--muted, inherit);
 }
 .ft-menu {
   margin-left: auto;
   opacity: 0;
 }
-.ft-row:hover .ft-menu,
-.ft-row:focus-within .ft-menu {
+.ftv-line:hover .ft-menu,
+.ftv-line:focus-within .ft-menu {
   opacity: 1;
 }
 @media (hover: none) {
   .ft-menu {
     opacity: 1;
   }
+}
+.ft-tree .ftv-meta {
+  display: flex;
+  gap: 6px;
+  align-items: center;
 }
 .ft-tree mark {
   background: var(--accent-soft, #fde68a);
@@ -3301,7 +3408,7 @@ button.rel-item:hover {
   font-size: 13px;
 }
 .ft-more {
-  margin: 4px 0 4px 40px;
+  margin: 2px 0;
 }
 .ft-choose {
   max-height: 260px;
@@ -4217,72 +4324,42 @@ button.rel-item:hover {
 .inbox-filing .if-why {
   margin: 0 0 8px;
 }
-.inbox-filing .if-opt {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-areas:
-    "radio path tag"
-    ". readers readers";
-  column-gap: 10px;
-  align-items: center;
-  padding: 7px 12px;
-  border: 1px solid var(--edge);
-  border-radius: 8px;
-  margin-bottom: 6px;
-  cursor: pointer;
-  background: var(--raised);
+.inbox-filing .folder-picker {
+  margin-bottom: 8px;
 }
-.inbox-filing .if-opt:hover {
-  background: var(--hover);
-}
-.inbox-filing .if-opt.on {
-  border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
-  background: var(--accent-soft);
-}
-.inbox-filing .if-opt.folder {
-  margin-left: 24px;
-}
-.inbox-filing .if-opt > input[type="radio"] {
-  grid-area: radio;
-  accent-color: var(--accent);
-  margin: 0;
-}
-.inbox-filing .if-opt-path {
-  grid-area: path;
-  font-family: var(--mono);
-  font-size: 13px;
-}
-.inbox-filing .if-mark {
-  color: var(--ink-mute);
-  margin-right: 6px;
-  font-family: var(--sans);
-}
+/* Beside each destination in the picker (FolderPicker.tsx): proposed, who
+   reads it there, and whether that is another circle than in the inbox. */
 .inbox-filing .if-proposed {
-  grid-area: tag;
   font-size: 11.5px;
   color: var(--accent);
   border: 1px solid var(--accent);
   border-radius: 999px;
   padding: 0 8px;
+  margin-right: 6px;
 }
 .inbox-filing .if-readers {
-  grid-area: readers;
   font-size: 12.5px;
   color: var(--ink-mute);
 }
 .inbox-filing .if-changes {
   color: var(--warn);
 }
-.inbox-filing .if-opt.other .if-opt-path {
-  font-family: var(--sans);
+.inbox-filing .if-other {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--raised);
 }
-.inbox-filing .if-opt.other {
-  grid-template-areas: "radio path tag";
-  grid-template-columns: auto auto minmax(0, 1fr);
+.inbox-filing .if-other.on {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  background: var(--accent-soft);
 }
 .inbox-filing .if-other-field {
-  grid-area: tag;
+  flex: 1;
   margin: 0;
 }
 .inbox-filing .dialog-actions {

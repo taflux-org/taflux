@@ -1,7 +1,7 @@
 #!/bin/bash
 # Starts a PostgreSQL for the check in the Docker build, runs a command and
 # stops PostgreSQL again afterwards
-# (docs/entwurf/cloud-endpunkt-und-verzeichnis.md §1.3).
+# (docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md §1.3).
 #
 # WHY: the tests need PostgreSQL. The stage `verify` in the Dockerfile lets
 # an image come into being only when all tests and the leak attempts have
