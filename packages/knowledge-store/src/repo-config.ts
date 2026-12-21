@@ -56,6 +56,16 @@ export interface RepoConfig {
   audit_person?: AuditPersonMode;
   /** How long entries with a person are kept, in months. Default 12. */
   audit_person_retention_months?: number;
+  /**
+   * After how many days without a sign-in of its only reader an area
+   * («My area», ADR 0078) appears in the admins' list. Default 365. The
+   * list only shows it; the operator decides.
+   */
+  area_unused_days?: number;
+  // `staleness_list_days` (ADR 0080) is no longer read: the list it set
+  // is gone, and how long a suggestion stays listed is `list_days` in
+  // schema/edge-suggestions.md (ADR 0085). A file that still has the key
+  // loads, and the key is ignored.
 }
 
 export type GitAuthorMode = "name" | "pseudonym" | "role";
@@ -72,6 +82,7 @@ export const AUDIT_PERSON_MODES: readonly AuditPersonMode[] = [
 export const GIT_AUTHOR_DEFAULT: GitAuthorMode = "pseudonym";
 export const AUDIT_PERSON_DEFAULT: AuditPersonMode = "never";
 export const AUDIT_PERSON_RETENTION_MONTHS_DEFAULT = 12;
+export const AREA_UNUSED_DAYS_DEFAULT = 365;
 
 /**
  * Quarantine defaults when `schema/repo.md` sets none: two weeks gives a human
@@ -128,6 +139,10 @@ export function parseRepoConfig(
   ) {
     out.audit_person_retention_months = Math.floor(retention);
   }
+  const unused = front["area_unused_days"];
+  if (typeof unused === "number" && Number.isFinite(unused) && unused > 0) {
+    out.area_unused_days = Math.floor(unused);
+  }
   return out;
 }
 
@@ -153,6 +168,9 @@ export function serializeRepoConfig(
       ? [
           `audit_person_retention_months: ${config.audit_person_retention_months}`,
         ]
+      : []),
+    ...(config.area_unused_days !== undefined
+      ? [`area_unused_days: ${config.area_unused_days}`]
       : []),
     "---",
   ].join("\n");

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { LeaveGuard } from "./leave-guard.js";
-import { CONTEXTS, type Context } from "./query.js";
+import { VIEWS, type Context } from "./query.js";
 import {
   historyMode,
   isSectionIdLike,
@@ -120,7 +120,7 @@ function readFrom(raw: unknown): NavFrom | undefined {
     typeof f["hash"] !== "string" ||
     typeof f["q"] !== "string" ||
     typeof ctx !== "string" ||
-    !(CONTEXTS as readonly string[]).includes(ctx)
+    !(VIEWS as readonly string[]).includes(ctx)
   ) {
     return undefined;
   }
@@ -149,7 +149,7 @@ export function readNavState(raw: unknown): NavState | null {
   const ctx = s["ctx"];
   if (
     typeof ctx !== "string" ||
-    !(CONTEXTS as readonly string[]).includes(ctx)
+    !(VIEWS as readonly string[]).includes(ctx)
   ) {
     return null;
   }

@@ -97,6 +97,8 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
   const [ownView, setOwnView] = useState<RelationsView | null>(null);
   const [neighbours, setNeighbours] = useState<SearchHit[]>([]);
   const [adding, setAdding] = useState(false);
+  // The structural edges stay closed until asked for (ADR 0087).
+  const [showStructure, setShowStructure] = useState(false);
   /** «Ausnahme beantragen…» is open (E3b). */
   const [requesting, setRequesting] = useState(false);
   const [terms, setTerms] = useState<RelationTerm[]>([]);
@@ -177,9 +179,12 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
         return;
       }
       try {
-        const res = await props.adapter.callTool("search_knowledge", {
+        // Not search_knowledge: that is the agents' search, with reranker
+        // and a line in the log of deliveries; a person reading is no
+        // delivery (ADR 0075).
+        const res = await props.adapter.callTool("similar_sections", {
           query: `${active.title} ${active.body}`.slice(0, 500),
-          mode: "permissive",
+          except: { file: note.file, section_id: active.id },
           limit: 6,
         });
         if (res.isError) return;
@@ -655,12 +660,30 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
             ))}
           </div>
 
-          <RelationGroup
-            title={t("rel.structure")}
-            hint={t("rel.structureHint")}
-            items={structure}
-            onJump={props.onJump}
-          />
+          {/* The structure follows from where the sections stand (part of,
+              siblings, …): computed, not set by anyone. Behind a click, so
+              the edges people and agents set come first (ADR 0087,
+              point 11). */}
+          {structure.length > 0 && (
+            <button
+              type="button"
+              className="linkish rel-structure-toggle"
+              aria-expanded={showStructure}
+              onClick={() => setShowStructure((v) => !v)}
+            >
+              {showStructure
+                ? t("rel.structureHide")
+                : t("rel.structureShow", { count: structure.length })}
+            </button>
+          )}
+          {showStructure && (
+            <RelationGroup
+              title={t("rel.structure")}
+              hint={t("rel.structureHint")}
+              items={structure}
+              onJump={props.onJump}
+            />
+          )}
         </div>
       )}
     </div>

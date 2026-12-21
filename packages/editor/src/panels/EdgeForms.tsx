@@ -441,7 +441,7 @@ export function EdgeNoteEditor(props: {
   );
 }
 
-type ResolveChoice =
+export type ResolveChoice =
   | "exception_this"
   | "exception_other"
   | "supersede_this"
@@ -460,6 +460,24 @@ export function ResolveContradiction(props: {
   sectionId: string;
   thisTitle: string;
   edge: RelationView;
+  /**
+   * The choice to start with, where it is known better than the bundle
+   * structure can tell: what a language model advised for its suggestion
+   * (ADR 0087). The person may choose another.
+   */
+  initial?: ResolveChoice;
+  /**
+   * Runs before resolving; false stops it. A suggestion of the model has
+   * no contradiction yet: it is set here, at the moment of resolving, so
+   * a cancelled form leaves none behind.
+   */
+  before?: () => Promise<boolean>;
+  /**
+   * Takes the place of «the edge was wrong» where there is no edge yet, a
+   * suggestion of the model: nothing is set, the suggestion is rejected
+   * (ADR 0087, point 3).
+   */
+  onDrop?: () => void;
   onDone: () => void;
   onCancel: () => void;
   onError: (message: string) => void;
@@ -467,11 +485,12 @@ export function ResolveContradiction(props: {
   const { t, serverMessage } = useI18n();
   const r = props.edge.resolve;
   const suggested: ResolveChoice | null =
-    r?.suggestion.winner === "this"
+    props.initial ??
+    (r?.suggestion.winner === "this"
       ? "exception_this"
       : r?.suggestion.winner === "other"
         ? "exception_other"
-        : null;
+        : null);
   const [choice, setChoice] = useState<ResolveChoice | null>(suggested);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -523,8 +542,13 @@ export function ResolveContradiction(props: {
 
   async function submit(): Promise<void> {
     if (!choice) return;
+    if (choice === "drop" && props.onDrop) {
+      props.onDrop();
+      return;
+    }
     setBusy(true);
     try {
+      if (props.before && !(await props.before())) return;
       const [outcome, winner] =
         choice === "drop"
           ? (["drop", undefined] as const)
@@ -543,7 +567,7 @@ export function ResolveContradiction(props: {
         other: `${props.edge.file}#${props.edge.section_id}`,
         outcome,
         ...(winner ? { winner } : {}),
-        ...(note.trim() ? { note: note.trim() } : {}),
+        ...(note.trim() && choice !== "drop" ? { note: note.trim() } : {}),
       });
       if (res.isError) {
         props.onError(serverMessage(res, t("rel.resolveFailed")));
@@ -588,13 +612,20 @@ export function ResolveContradiction(props: {
         (choice === "exception_this" || choice === "exception_other") && (
           <div className="meta warn">{t("rel.resolveBindingWarn")}</div>
         )}
-      <label htmlFor={noteId}>{t("rel.resolveNote")}</label>
-      <NoteInput
-        id={noteId}
-        value={note}
-        onChange={setNote}
-        placeholder={t("rel.resolveNotePh")}
-      />
+      {/* «The edge was wrong» keeps no note: the server stores none for it
+          (the edge goes; git shows who removed it), and a field nobody
+          reads would claim the reason is recorded. */}
+      {choice !== "drop" && (
+        <>
+          <label htmlFor={noteId}>{t("rel.resolveNote")}</label>
+          <NoteInput
+            id={noteId}
+            value={note}
+            onChange={setNote}
+            placeholder={t("rel.resolveNotePh")}
+          />
+        </>
+      )}
       <div className="btn-row">
         <button
           className="btn btn-primary"

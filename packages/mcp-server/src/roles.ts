@@ -107,6 +107,7 @@ const maintain = (...args: ReturnType<typeof file>[]): RoleRule => ({
 export const ROLE_RULES: Readonly<Record<string, RoleRule>> = {
   // Reading, listing, proposing a term (writes nothing).
   search_knowledge: { need: "none" },
+  similar_sections: { need: "none" },
   list_notes: { need: "none" },
   read_note: { need: "none" },
   read_section: { need: "none" },
@@ -204,6 +205,32 @@ export const ROLE_RULES: Readonly<Record<string, RoleRule>> = {
   // The log of deliveries holds everyone's search queries: admins only.
   list_deliveries: { need: "admin" },
   create_bundle: { need: "admin" },
+  // ADR 0088: renaming a bundle and deleting an empty one are the admin's,
+  // as creating one. Moving notes needs the maintainer role in their one
+  // bundle: move_notes checks every note itself (many files in one input,
+  // which `args` cannot name).
+  rename_bundle_folder: { need: "admin" },
+  delete_bundle: { need: "admin" },
+  move_notes: { need: "none" },
+  // Anyone signed in makes her own area (ADR 0078); the operation itself
+  // refuses without a person.
+  create_my_area: { need: "none" },
+  // Names persons by their id: admins only (ADR 0078).
+  list_unused_areas: { need: "admin" },
+  // Edge suggestions (ADR 0085): the list filters by reader circle, role
+  // and the policy's groups itself; deciding writes only the log, the edge
+  // goes through set_relation and its own rule. The policy is read by
+  // everyone (the settings show it) and changed by admins.
+  list_edge_suggestions: { need: "none" },
+  settle_edge_suggestion: { need: "none" },
+  // ADR 0087: several at once. The list it accepts from is the asker's
+  // own (check 3: confirmer at the owner, reads both ends), and every
+  // edge passes set_relation's checks; so no role is asked here.
+  accept_edge_suggestions: { need: "none" },
+  get_edge_suggestion_policy: { need: "none" },
+  set_edge_suggestion_policy: { need: "admin" },
+  // The vocabulary's meaning for everyone (ADR 0081).
+  set_review_intervals: { need: "admin" },
   set_bundle_roles: { need: "admin" },
   set_accountability: { need: "admin" },
   add_vocabulary_term: { need: "admin" },

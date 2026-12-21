@@ -116,8 +116,28 @@ export function normalizeKey(k: string): string {
   return KEY_ALIAS[lower] ?? lower;
 }
 
+/**
+ * The folder value that names the asker's own area (ADR 0078), resolved by
+ * the server: the area's folder carries the identity provider's id, which
+ * no person should have to read or type. A real folder name starts with a
+ * letter or digit (ADR 0063), so `@` never names one.
+ */
+export const MY_AREA = "@mine";
+
+/** How `@mine` is written in each language; any of them is read as it. */
+export const MY_AREA_ALIASES: readonly string[] = [
+  MY_AREA,
+  "@privat",
+  "@prive",
+  "@privé",
+  "@privato",
+];
+
 /** Normalise a value. Folders and kinds are data and pass through unchanged. */
 export function normalizeValue(key: string, v: string): string {
+  if (key === "folder" && MY_AREA_ALIASES.includes(v.toLowerCase())) {
+    return MY_AREA;
+  }
   if (key === "folder" || key === "kind" || isDateKey(key)) return v;
   const lower = v.toLowerCase();
   return VALUE_ALIAS[lower] ?? lower;
@@ -208,13 +228,19 @@ export function rewriteQuery(q: string, fmt: QueryFormat): string {
   return out ? `${out} ` : "";
 }
 
-export type Context = "all" | "current" | "review" | "quarantine";
+/**
+ * The views. `mine` is the own area (ADR 0078): «All notes» there, offered
+ * only once the person has an area, so not among the four `CONTEXTS`.
+ */
+export type Context = "all" | "current" | "review" | "quarantine" | "mine";
 export const CONTEXTS: readonly Context[] = [
   "all",
   "current",
   "review",
   "quarantine",
 ];
+/** Every view a route or a stored page may name. */
+export const VIEWS: readonly Context[] = [...CONTEXTS, "mine"];
 
 /**
  * Filters implied by a view. They are not written into the query text, so the
@@ -232,6 +258,7 @@ export const CONTEXT_IMPLIES: Record<
   current: { reviewed: "confirmed", validity: "current" },
   review: {},
   quarantine: {},
+  mine: {},
 };
 
 export interface Matchable {
@@ -268,6 +295,8 @@ export function applyQuery<T extends FilterableRow>(
   rows: readonly T[],
   parsed: ParsedQuery,
   ctx: Context,
+  /** The own area's folder, for `@mine` (ADR 0078); unknown: matches none. */
+  myArea?: string,
 ): T[] {
   let out = rows.slice();
   for (const [k, v] of Object.entries(CONTEXT_IMPLIES[ctx]) as [
@@ -284,8 +313,11 @@ export function applyQuery<T extends FilterableRow>(
       const key = k as AxisKey;
       out = out.filter((r) => vals.includes(axisValue(r, key)));
     } else if (k === "folder") {
+      const real = vals
+        .map((v) => (v === MY_AREA ? myArea : v))
+        .filter((v): v is string => v !== undefined);
       out = out.filter((r) =>
-        vals.some((v) => r.folder === v || r.folder.startsWith(`${v}/`)),
+        real.some((v) => r.folder === v || r.folder.startsWith(`${v}/`)),
       );
     } else if (k === "reason") {
       const wanted = vals.filter((v): v is Category =>

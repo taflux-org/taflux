@@ -20,6 +20,7 @@ import {
   type ReopenReason,
   type DueBundle,
   type SourceEntry,
+  type Vocabulary,
 } from "@taflux/knowledge-store";
 import { loadBundleMap } from "../bundle-registry.js";
 import { directoryOf } from "../directory.js";
@@ -180,9 +181,21 @@ export async function reviewCycleOp(
   git: GitPort,
   author: GitAuthor,
   index: IndexPort | undefined,
-  args: { cap: number; by?: string; dry_run?: boolean },
+  args: {
+    cap: number;
+    by?: string;
+    dry_run?: boolean;
+    /**
+     * Another vocabulary than the stored one, for a dry run only: what a
+     * changed review interval would make overdue (ADR 0081).
+     */
+    vocab?: Vocabulary;
+  },
 ): Promise<ReviewCycleResult> {
-  const vocab = await loadVocabulary(fs);
+  if (args.vocab && !args.dry_run) {
+    throw new Error("reviewCycleOp: a vocabulary of its own only in a dry run");
+  }
+  const vocab = args.vocab ?? (await loadVocabulary(fs));
   const bundleMap = await loadBundleMap(fs);
   const notes: { file: string; doc: ParsedDocument; note: NoteState }[] = [];
   // Only the files that can hold an overdue or a cycle-reopened section,

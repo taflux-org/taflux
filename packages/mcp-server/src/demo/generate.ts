@@ -37,6 +37,7 @@ import {
 import { nowIso } from "@taflux/knowledge-store";
 import type { Scenario, Step } from "./scenario.js";
 import { KGI_SCENARIO } from "./fixture-ingenieurbuero.js";
+import { writeArticles } from "./fachwissen.js";
 import { runAttributed } from "../attribution.js";
 import { authorFor } from "../auth/git-author.js";
 import type { Actor, Person } from "@taflux/knowledge-store";
@@ -427,6 +428,35 @@ async function play(root: string, scenario: Scenario): Promise<DemoResult> {
           return 2;
         }
         return 1;
+      }
+
+      case "articles": {
+        // The generator calls no tool, so the role check the tools run
+        // before every call (roles.ts) does not happen by itself. Done here,
+        // fail-closed: without both roles nothing is written.
+        const p = scenario.people[step.by];
+        if (!p) throw new Error(`demo fixture: unknown person "${step.by}"`);
+        const person: Person = {
+          id: scenario.personIds?.[step.by] ?? step.by,
+          name: p.name,
+          groups: p.groups,
+        };
+        const map = await loadBundleMap(fs);
+        for (const role of ["maintainer", "confirmer"] as const) {
+          if (!map.personHasRole(step.bundle, role, person)) {
+            throw new Error(
+              `demo fixture: ${step.by} is no ${role} of ${step.bundle} and may not write its articles`,
+            );
+          }
+        }
+        return as(step.by, "human", (author) =>
+          writeArticles(fs, git, author, {
+            bundle: step.bundle,
+            articles: step.articles,
+            ...(step.textLinks !== undefined ? { textLinks: step.textLinks } : {}),
+            ...(step.edgeArticles !== undefined ? { edgeArticles: step.edgeArticles } : {}),
+          }),
+        );
       }
 
       case "scope": {

@@ -398,3 +398,88 @@ sicherheitskritische Stelle, eigene Entscheidung).
 Geprüft in `packages/mcp-server/test/demo/gross.demo.ts`, Abschnitt
 «resolving»: wer darf, löst auf; wer nicht, wird abgelehnt; danach lässt
 sich bestätigen.
+
+<a id="tfx-18da7e3"></a>
+## 14. Entschieden: Fachwissen aus der Wikipedia
+
+**Anlass:** Für die Messung der Vector Search mit dem echten Modell
+([`leserkreis-partitionen.md`](leserkreis-partitionen.md#tfx-8239069),
+`hnsw.ef_search`) braucht es echten Text in grosser Menge. Lorem ipsum
+taugt dafür nicht, und rund 10 000 Abschnitte von Hand zu schreiben dauert
+zu lange.
+
+**Entschieden (Nutzer):**
+
+1. **Ein neues Bundle `fachwissen`** in der grossen Grösse, `readers:
+   everyone`, `scope: shared`, ohne Vier-Augen-Prinzip. Es pflegt und bestätigt die neue
+   Gruppe `redaktion-fachwissen`. Das Vier-Augen-Prinzip hat in der Demo
+   höchstens ein Bundle (`brandschutz`), und dorthin kommen keine Texte
+   aus der Wikipedia.
+2. **Der Text:** Artikel der deutschsprachigen Wikipedia, gekürzt (ohne
+   Formeln, ohne die Listen am Ende eines Artikels, ohne sehr kurze
+   Abschnitte), sonst unverändert.
+   Ein Skript (`packages/mcp-server/scripts/fachwissen-holen.mjs`) holt sie
+   einmal über die Programmierschnittstelle (API) der Wikipedia; der
+   Nutzer lässt es auf seinem Mac laufen und committet den Ordner
+   `packages/mcp-server/demo/fachwissen/`. Beim Bau der Demo wird nichts
+   heruntergeladen; zwei Bauten ergeben weiterhin dasselbe. Ziel: etwa
+   10 000 Abschnitte. **Ordner** folgen den Kategorien der Wikipedia,
+   höchstens drei Stufen unter dem Bundle: eine Kategorie der Liste im
+   Skript ist ein Ordner direkt im Bundle, ihre Unterkategorie ein Ordner
+   darin, deren Unterkategorie ein weiterer
+   (`fachwissen/brandschutz/<unterkategorie>/<unter-unterkategorie>/`).
+   Ein Artikel liegt in der Kategorie, in der das Skript ihn zuerst
+   findet; manche Ordner haben keine Unterordner.
+3. **Die Lizenz:** Die Texte stehen unter CC BY-SA 4.0. Im Projekt liegt
+   `packages/mcp-server/demo/fachwissen/LIZENZ.txt`. In der erzeugten
+   Demo nennt `schema/repo.md` Herkunft und Lizenz, und jede Notiz trägt
+   Quelle und Version ihres Artikels im Kopf (`sources`, wie ein Import).
+   Das weicht für dieses Bundle von
+   [`demo-ingenieurbuero.md`](demo-ingenieurbuero.md), «8. Entscheide»,
+   Punkt 5 ab (nur eigene Zusammenfassungen, erfundene Beispiele).
+4. **Ein Commit.** Der Generator schreibt alle Notizen von `fachwissen`
+   nach den übrigen Schritten mit einem einzigen Commit. Er ruft dafür
+   nicht die Werkzeuge auf, sondern dieselben Bausteine im Speicher: den
+   Import (`planImport`, mit Quelle und Version), das Bestätigen
+   (`confirmSection`), die Kopfzeile und je Datei zweimal das Commit-Gate,
+   einmal als Import und einmal als Bestätigung. Über die Werkzeuge wäre
+   es je Abschnitt ein Commit, und jedes Bestätigen durchsucht alle
+   Notizen nach Kanten (siehe «Bauzeit» in §12).
+5. **Wer schreibt und bestätigt:** die erfundene Person
+   «demo-user-max-mustermann» (Max Mustermann), nur in der Gruppe
+   `redaktion-fachwissen`. Sie ist eine reguläre Person der Demo, in
+   beiden Grössen, mit Dev-Login, Rauthy und Keycloak (§11 Punkt 2).
+6. **Zur Prüfung kommt nichts dazu:** Alle Abschnitte sind bestätigt, am
+   Tag nach dem letzten Schritt der Geschichte.
+7. **Verweise zwischen den Artikeln**, aus den Links der Wikipedia: Das
+   Skript notiert je Artikel bis zu vier Artikel derselben Sammlung, auf
+   die er verlinkt, zuerst die aus demselben Ordner (`links` oben in der
+   Datei). Den Links der ersten 200 Artikel folgt es und holt fehlende
+   Artikel nach. Der Generator macht daraus, in der Reihenfolge der Pfade:
+   - bei den ersten 100 Artikeln mit einem solchen Link am Ende des
+     ersten Abschnitts eine Zeile «Siehe auch:» mit dem Titel des
+     Zielartikels als Link auf dessen ersten Abschnitt;
+   - bei den nächsten 100 bis zu vier Kanten «betrifft» vom ersten
+     Abschnitt zum ersten Abschnitt der Ziele, mit der Notiz «Für die Demo
+     erzeugt, aus den Links der Wikipedia». Max bestätigt sie mit den
+     Abschnitten. Ein Ziel, dessen Abschnitts-Kennung unter den Artikeln
+     zweimal vorkommt, bekommt keine Kante: Eine Kante nennt nur Bundle und
+     Kennung, und Kennungen sind nur je Datei eindeutig.
+8. **Probelauf:** `fachwissen-holen.mjs --test` holt aus den ersten drei
+   Kategorien höchstens 50 Artikel (dazu die, auf die ihre Links zeigen).
+
+**Vektor-Cache in Portionen (entschieden, Nutzer):** Der Cache gibt neue
+Texte in Portionen von 200 an das Modell und schreibt die Vektoren jeder
+Portion in `cache.embeddings`, bevor er die nächste anfragt
+(`packages/retrieval/src/embedding-cache.ts`, `embed`). Grund: Das erste
+Einlesen der rund 10 000 Abschnitte mit dem echten Modell dauert etwa eine
+Stunde. In einem einzigen Aufruf bliebe die Tabelle so lange leer, niemand
+sähe den Fortschritt, und ein Abbruch verlöre alles. So verliert ein
+Abbruch höchstens eine Portion, und `SELECT count(*) FROM
+cache.embeddings` zeigt, wie weit das Einlesen ist. Geprüft in
+`packages/retrieval/test/embedding-cache-portions.test.ts`.
+
+**Verworfen:** eine zweite erfundene Person als Autorin, damit das
+Vier-Augen-Prinzip hält (nicht nötig ohne Vier-Augen-Prinzip in
+`fachwissen`); Gesetzestexte von fedlex.admin.ch (juristisch formuliert,
+weniger Abschnitte; vorerst nicht).

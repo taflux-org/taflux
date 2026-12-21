@@ -1,22 +1,30 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { BundleMap, type IndexPort, type Person } from "@taflux/knowledge-store";
 
 import { connectAs, copyKgiRepo, KGI_ALL } from "./helpers.js";
 import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
-import { scopeAdmits } from "../src/operations/relation-guards.js";
+import { assertScopeAdmits, scopeAdmits } from "../src/operations/relation-guards.js";
 import { proposeStaleness } from "../src/operations/create-section.js";
 import type { ReadableBundles } from "@taflux/knowledge-store";
+import { operationalNoticesFor, readOperationalNotices } from "../src/operational-notices.js";
+
+const run = promisify(execFile);
 
 /**
  * Which edges may arise at all (docs/entwurf/kanten-ueber-bundle-grenzen.md#tfx-4062a47,
- * Teil D). Each guard is reached alone, refused **and**
+ * Teil D; ADR 0086). Each guard is reached alone, refused **and**
  * admitted in the same test.
  *
- *  - D1: no exception, refinement or replacement between two rules that
- *    each hold only in their own bundle (`scope: local`).
+ *  - D1: between two sections in two bundles that each hold only for
+ *    themselves (`scope: local`), only the type with the role `related`
+ *    (ADR 0086). Before, every type without a role was admitted there
+ *    too; «beruht_auf» or «gilt_nur_mit» across that border claimed the
+ *    other text counted here (ADR 0086, Considered Options).
  *  - D2: an agent proposes only what the person it acts for could confirm
  *    at the edge's owner.
  *  - D3: the hint after `create_section` names only a section the edge
@@ -29,7 +37,7 @@ const personOf = (id: keyof typeof KGI_PEOPLE): Person => ({
   groups: [...KGI_PEOPLE[id]!.groups],
 });
 
-describe("D1: scopeAdmits", () => {
+describe("D1: scopeAdmits (ADR 0086)", () => {
   const map = new BundleMap([
     { path: "a", bundle_id: "bnd_00000a", readers: ["everyone"], scope: "local" },
     { path: "b", bundle_id: "bnd_00000b", readers: ["everyone"], scope: "local" },
@@ -37,18 +45,41 @@ describe("D1: scopeAdmits", () => {
   ]);
   const at = (file: string) => ({ file });
 
-  it("refuses roles about validity between two local bundles, and admits everything else", () => {
-    for (const role of ["exception", "refinement", "supersedes"] as const) {
-      expect(scopeAdmits(map, role, at("a/x.md"), at("b/y.md")), role).toBe(false);
+  it("between two local bundles only `related`; within one bundle and where one side is shared, everything", () => {
+    for (const role of ["exception", "refinement", "supersedes", "contradiction", "parallel", undefined] as const) {
+      expect(scopeAdmits(map, role, at("a/x.md"), at("b/y.md")), String(role)).toBe(false);
       // One of them holds beyond its bundle: the rules meet.
-      expect(scopeAdmits(map, role, at("a/x.md"), at("c/y.md")), role).toBe(true);
+      expect(scopeAdmits(map, role, at("a/x.md"), at("c/y.md")), String(role)).toBe(true);
       // Only the bundle decides (ADR 0049, point 2; tested from outside in
       // scope-parallel.test.ts).
       // Within one bundle the scope says nothing.
-      expect(scopeAdmits(map, role, at("a/x.md"), at("a/y.md")), role).toBe(true);
+      expect(scopeAdmits(map, role, at("a/x.md"), at("a/y.md")), String(role)).toBe(true);
     }
-    // A relation without a role says nothing about validity.
-    expect(scopeAdmits(map, undefined, at("a/x.md"), at("b/y.md"))).toBe(true);
+    // «betrifft»: the two texts deal with the same thing, nothing more.
+    expect(scopeAdmits(map, "related", at("a/x.md"), at("b/y.md"))).toBe(true);
+  });
+
+  it("names the type to use instead; without a term with the role `related` it says what is missing (fail-closed)", () => {
+    const owner = { file: "a/x.md", sectionId: "sec-000001" };
+    const target = { file: "b/y.md", sectionId: "sec-000002" };
+    const reasonOf = (related: string | undefined): unknown => {
+      try {
+        assertScopeAdmits(map, "beruht_auf", undefined, owner, target, related);
+      } catch (err) {
+        return (err as { detail?: { reason?: string; params?: Record<string, string> } }).detail;
+      }
+      return undefined;
+    };
+    expect(reasonOf("betrifft")).toEqual({
+      reason: "relation_between_local",
+      params: { rel: "beruht_auf", other: "b/y.md#sec-000002", related: "betrifft" },
+    });
+    expect(reasonOf(undefined)).toEqual({
+      reason: "relation_related_missing",
+      params: { other: "b/y.md#sec-000002" },
+    });
+    // The useful side: the related term passes, with or without a name for it.
+    expect(() => assertScopeAdmits(map, "betrifft", "related", owner, target, "betrifft")).not.toThrow();
   });
 });
 
@@ -132,7 +163,7 @@ describe("D1 and D2 at set_relation", () => {
     await rm(dir, { recursive: true, force: true });
   });
 
-  it("D1: refuses «verfeinert» between two local projects, and admits it once one holds beyond", async () => {
+  it("D1: between two local projects refuses «verfeinert» and «beruht_auf», admits «betrifft»; admits all once one holds beyond", async () => {
     for (const bundle of ["projekte/projekt-a", "projekte/projekt-b"]) {
       const r = await call("human", KGI_ALL, "set_bundle_roles", { bundle, scope: "local" });
       expect(r.isError, JSON.stringify(r.structuredContent)).toBeFalsy();
@@ -140,17 +171,63 @@ describe("D1 and D2 at set_relation", () => {
     const A = await note("projekte/projekt-a", "regel-a");
     const B = await note("projekte/projekt-b", "regel-b");
     const sandra = personOf("sandra.huber");
-    const args = { file: A.file, section_id: A.id, rel: "verfeinert", target: `bnd_1c00b1:${B.id}` };
-    const refused = await call("human", sandra, "set_relation", args);
-    expect(refused.isError).toBe(true);
-    expect(refused.structuredContent?.error?.reason).toBe("relation_between_local");
+    const args = (rel: string) => ({ file: A.file, section_id: A.id, rel, target: `bnd_1c00b1:${B.id}` });
+    for (const rel of ["verfeinert", "beruht_auf", "gilt_nur_mit"]) {
+      const refused = await call("human", sandra, "set_relation", args(rel));
+      expect(refused.isError, rel).toBe(true);
+      expect(refused.structuredContent?.error?.reason, rel).toBe("relation_between_local");
+      // The refusal names what to use instead (the term with the role).
+      expect(refused.structuredContent?.error?.params?.["related"], rel).toBe("betrifft");
+    }
+    const related = await call("human", sandra, "set_relation", args("betrifft"));
+    expect(related.isError, JSON.stringify(related.structuredContent)).toBeFalsy();
     const shared = await call("human", KGI_ALL, "set_bundle_roles", {
       bundle: "projekte/projekt-b",
       scope: "shared",
     });
     expect(shared.isError, JSON.stringify(shared.structuredContent)).toBeFalsy();
-    const admitted = await call("human", sandra, "set_relation", args);
-    expect(admitted.isError, JSON.stringify(admitted.structuredContent)).toBeFalsy();
+    for (const rel of ["verfeinert", "beruht_auf"]) {
+      const admitted = await call("human", sandra, "set_relation", args(rel));
+      expect(admitted.isError, JSON.stringify(admitted.structuredContent)).toBeFalsy();
+    }
+  });
+
+  it("D1 without a term with the role `related`: no edge between two local projects, and the admins get an operational notice", async () => {
+    for (const bundle of ["projekte/projekt-a", "projekte/projekt-b"]) {
+      const r = await call("human", KGI_ALL, "set_bundle_roles", { bundle, scope: "local" });
+      expect(r.isError, JSON.stringify(r.structuredContent)).toBeFalsy();
+    }
+    const A = await note("projekte/projekt-a", "regel-a");
+    const B = await note("projekte/projekt-b", "regel-b");
+    // The role taken off «betrifft» by hand, as in a vocabulary written
+    // before ADR 0086.
+    const vocabPath = join(root, "schema", "vocabulary.md");
+    const vocab = await readFile(vocabPath, "utf8");
+    expect(vocab).toContain("      role: related\n");
+    await writeFile(vocabPath, vocab.replace("      role: related\n", ""));
+    await run("git", ["-C", root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", "no related"]);
+    const sandra = personOf("sandra.huber");
+    const refused = await call("human", sandra, "set_relation", {
+      file: A.file,
+      section_id: A.id,
+      rel: "betrifft",
+      target: `bnd_1c00b1:${B.id}`,
+    });
+    expect(refused.isError).toBe(true);
+    expect(refused.structuredContent?.error?.reason).toBe("relation_related_missing");
+    await operationalNoticesFor(root).flush();
+    const notices = await readOperationalNotices(root, Date.now());
+    // An error in the knowledge base, not a hint that taflux runs slower.
+    expect(notices.find((n) => n.reason === "ops_related_term_missing")?.severity).toBe("knowledge");
+    // Within one project the same type is still admitted.
+    const A2 = await note("projekte/projekt-a", "regel-a2");
+    const within = await call("human", sandra, "set_relation", {
+      file: A.file,
+      section_id: A.id,
+      rel: "betrifft",
+      target: `bnd_1c00a1:${A2.id}`,
+    });
+    expect(within.isError, JSON.stringify(within.structuredContent)).toBeFalsy();
   });
 
   it("D2: refuses an agent's proposal for a person who may not confirm at the owner, and admits it for one who may", async () => {

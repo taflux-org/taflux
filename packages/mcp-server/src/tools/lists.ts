@@ -13,7 +13,7 @@ import {
 } from "../operations/edge-proposals.js";
 import { loadBundleMap } from "../bundle-registry.js";
 import { editorSearchRerank, meaningLayout } from "../operations/search-index.js";
-import { readableBundlesFor } from "@taflux/knowledge-store";
+import { personEntry, readableBundlesFor } from "@taflux/knowledge-store";
 import { askerOf, type ToolContext } from "./context.js";
 import { ok, fail, safeIndex, type RegisterTool } from "./result.js";
 
@@ -94,6 +94,16 @@ export function registerListTools(reg: RegisterTool, ctx: ToolContext): void {
               "before ranking. Says ranked_by_meaning, or meaning_unavailable " +
               "when it fell back to the literal list. Writes no delivery line.",
           ),
+        thorough: z
+          .boolean()
+          .optional()
+          .describe(
+            "With ranking by meaning and filters: compare the request with " +
+              "every section the filters let through, however many. Ask for " +
+              "it after an answer that said meaning_incomplete (the editor's " +
+              "button «Gründlicher suchen»). Changes no permission: the " +
+              "bundles you may read stay the limit.",
+          ),
         sections: z
           .array(z.object({ file: z.string(), section_id: z.string() }))
           .max(FIND_PAGE_SIZE)
@@ -131,6 +141,7 @@ export function registerListTools(reg: RegisterTool, ctx: ToolContext): void {
                       anyValidity: boolean;
                       strict: boolean;
                       only?: readonly { file: string; section_id: string }[];
+                      thorough?: boolean;
                     },
                   ) => {
                     const index = await ctx.getIndex();
@@ -141,6 +152,7 @@ export function registerListTools(reg: RegisterTool, ctx: ToolContext): void {
                       strict: o.strict,
                       anyValidity: o.anyValidity,
                       ...(o.only ? { only: o.only } : {}),
+                      ...(o.thorough ? { thorough: true } : {}),
                     });
                   },
                 }),
@@ -153,9 +165,11 @@ export function registerListTools(reg: RegisterTool, ctx: ToolContext): void {
                 limit: o.limit,
                 anyValidity: o.anyValidity,
                 ...(o.only ? { only: o.only } : {}),
+                ...(o.thorough ? { thorough: true } : {}),
                 // TAFLUX_EDITOR_SEARCH_RERANK=off: the fused order (ADR 0041).
                 ...(rerankInEditor ? {} : { rerank: false }),
               });
+              if (res.vector_incomplete) o.onIncomplete?.();
               return res.hits.map((h) => ({ file: h.file, section_id: h.section_id }));
             },
           },
@@ -163,7 +177,9 @@ export function registerListTools(reg: RegisterTool, ctx: ToolContext): void {
             ...(args.words ? { words: args.words } : {}),
             ...(args.target_words ? { targetWords: args.target_words } : {}),
             ...(args.except ? { except: args.except } : {}),
-            ...(args.filters ? { filters: stripUndefined(args.filters) } : {}),
+            ...(args.filters
+              ? { filters: await withOwnArea(ctx, stripUndefined(args.filters)) }
+              : {}),
             ...(args.view ? { view: args.view } : {}),
             ...(args.offset !== undefined ? { offset: args.offset } : {}),
             ...(args.limit !== undefined ? { limit: args.limit } : {}),
@@ -173,6 +189,7 @@ export function registerListTools(reg: RegisterTool, ctx: ToolContext): void {
             ...(args.locale ? { locale: args.locale } : {}),
             ...(args.sections ? { sections: args.sections } : {}),
             ...(args.ranking ? { ranking: args.ranking } : {}),
+            ...(args.thorough ? { thorough: true } : {}),
           },
         );
         const text =
@@ -187,6 +204,32 @@ export function registerListTools(reg: RegisterTool, ctx: ToolContext): void {
       }
     },
   );
+}
+
+/**
+ * The folder value that names the asker's own area (ADR 0078). Its folder
+ * carries the identity provider's id, which the editor never shows; the
+ * editor writes `@mine` and this resolves it. A real folder name starts
+ * with a letter or digit (ADR 0063), so `@mine` never names one. Without
+ * an area, or for an agent without a person, it stays `@mine` and finds
+ * nothing.
+ */
+export const MY_AREA = "@mine";
+
+async function withOwnArea<T extends { folder?: string[] }>(
+  ctx: ToolContext,
+  filters: T,
+): Promise<T> {
+  if (!filters.folder?.includes(MY_AREA) || !ctx.person) return filters;
+  const entry = personEntry(ctx.person);
+  const area = (await loadBundleMap(ctx.fs))
+    .all()
+    .find((b) => b.readers.length === 1 && b.readers[0] === entry);
+  if (!area) return filters;
+  return {
+    ...filters,
+    folder: filters.folder.map((f) => (f === MY_AREA ? area.path : f)),
+  };
 }
 
 /** The counts and short lists of the start page and the search field. */

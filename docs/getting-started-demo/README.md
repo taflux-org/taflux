@@ -8,10 +8,13 @@ zum Beispiel bei Infomaniak).
 | Datei | Für wen | Anmeldung | Wissen | Cloud-Agent | Quarantäne |
 | --- | --- | --- | --- | --- | --- |
 | [01-entwicklung.md](01-entwicklung.md) | Entwicklerin, Entwickler | Dev-Login (Person aus einer Liste) | Demo «Ingenieurbüro» | – | – |
-| [02-einzelperson.md](02-einzelperson.md) | eine Person allein | Modus «Einzelperson» (ADR 0016), ohne IdP | leer, dann Beispiel-Markdown importiert und wieder gelöscht | ja | – |
+| [02-einzelperson.md](02-einzelperson.md) | eine Person allein | Modus «Einzelperson» (ADR 0016), ohne IdP | leer, dann Beispiel-Markdown importiert und wieder gelöscht; oder die Demo «Ingenieurbüro» für eine Person (2b) | ja | – |
 | [03-mini-firma-rauthy.md](03-mini-firma-rauthy.md) | Firma mit drei Personen | Rauthy (Identity Provider, IdP) | leer, zwei Bundles | nein | nein |
 | [04-kmu-keycloak.md](04-kmu-keycloak.md) | KMU mit eigener IT | Keycloak (steht für den IdP, den die Firma schon hat) | Demo «Ingenieurbüro», zehn Personen | ja | ja (Kundenportal) |
 | [05-demo-szenarien.md](05-demo-szenarien.md) | wer die grosse Demo vorführt | Rauthy | grosse Demo «Ingenieurbüro», Szenarien Schritt für Schritt | – | – |
+
+**Zwischen Aufbauten wechseln:** [wechsel-mini-einzelperson.md](wechsel-mini-einzelperson.md)
+(Mini-Firma mit Rauthy und Einzelperson, hin und zurück).
 
 **Zuerst immer [00-vorbereitung.md](00-vorbereitung.md):** Schritt 0
 (keine Ports belegt, keine Container laufen), was auf dem Mac installiert

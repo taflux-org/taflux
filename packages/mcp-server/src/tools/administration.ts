@@ -9,6 +9,8 @@ import { loadBundleMap } from "../bundle-registry.js";
 import {
   importNoteOp,
   createBundleOp,
+  createMyAreaOp,
+  listUnusedAreasOp,
   rebuildDerivedOp,
   fileNoteOp,
   supersedeNoteOp,
@@ -22,7 +24,9 @@ import { askerOf, type ToolContext } from "./context.js";
 import { listOpenContradictionsOp } from "../operations/open-contradictions.js";
 import { ok, fail, safeIndex, type RegisterTool } from "./result.js";
 import { NullAuditLog } from "../audit.js";
+import { auditPolicyLists } from "./edge-suggestions.js";
 import { reviewCycleSettings, runReviewCycle } from "../review-cycle.js";
+import { setReviewIntervalsOp } from "../operations/review-intervals.js";
 
 /**
  * Human-only administration: import, index rebuilds, reset, operator, bundles,
@@ -583,6 +587,17 @@ export function registerAdministrationTools(
           .array(z.string())
           .optional()
           .describe("Groups that may confirm here; omitted: the maintainers."),
+        // ADR 0087, point 9: only the safe direction, it can exclude, never
+        // take back in.
+        edge_suggestions: z
+          .boolean()
+          .optional()
+          .describe(
+            "false: the new bundle takes no part in edge suggestions by a " +
+              "language model (its texts never go to the model); written into " +
+              "schema/edge-suggestions.md in the same commit. Omitted or " +
+              "true: it takes part. Without a policy file nothing changes.",
+          ),
       },
     },
     async (args) => {
@@ -597,11 +612,92 @@ export function registerAdministrationTools(
             ...(args.readers ? { readers: args.readers } : {}),
             maintainers: args.maintainers,
             ...(args.confirmers ? { confirmers: args.confirmers } : {}),
+            ...(args.edge_suggestions !== undefined
+              ? { edge_suggestions: args.edge_suggestions }
+              : {}),
           },
         );
+        if (result.edge_suggestions_excluded) {
+          await auditPolicyLists(
+            ctx,
+            [
+              {
+                list: "excluded_bundles",
+                bundle_id: result.bundle_id,
+                bundle: result.path,
+                change: "added",
+              },
+            ],
+            result.commit,
+          );
+        }
         return ok(
           `"${result.path}" is now a bundle (${result.bundle_id}), read by ` +
             `${result.readers.join(", ")}. Commit ${result.commit}.`,
+          { ...result },
+        );
+      } catch (err) {
+        return fail(err);
+      }
+    },
+  );
+
+  reg(
+    "create_my_area",
+    {
+      title: "Make my own area",
+      description:
+        "Makes the asker's personal area (ADR 0078): a bundle under " +
+        "bereiche/ whose only reader, maintainer and confirmer is the " +
+        "asker. Only she sees it in taflux, but it is NOT protected: " +
+        "whoever may clone the zone's repository can read it. Sharing a " +
+        "note means moving it into a bundle with a larger reader circle. " +
+        "Refused when she already has one. Human-only.",
+      inputSchema: {},
+    },
+    async () => {
+      try {
+        const result = await createMyAreaOp(
+          ctx.fs,
+          ctx.git,
+          ctx.author,
+          ctx.actor,
+          ctx.person,
+        );
+        return ok(
+          `Your area is "${result.path}" (${result.bundle_id}). ` +
+            `Commit ${result.commit}.`,
+          { ...result },
+        );
+      } catch (err) {
+        return fail(err);
+      }
+    },
+  );
+
+  reg(
+    "list_unused_areas",
+    {
+      title: "Areas without a sign-in",
+      description:
+        "Lists the personal areas (ADR 0078) whose only reader has not " +
+        "signed in for area_unused_days (schema/repo.md, default 365). " +
+        "Path, the person's id at the IdP and the last sign-in, never " +
+        "what is inside. Only shown: the operator decides. Without an " +
+        "identity provider sign-ins are not known and every area is " +
+        "listed. Admins only, human-only.",
+      inputSchema: {},
+    },
+    async () => {
+      try {
+        const lastSignIns = ctx.signInActivity
+          ? () => ctx.signInActivity!.lastSignIns()
+          : undefined;
+        const result = await listUnusedAreasOp(ctx.fs, lastSignIns);
+        return ok(
+          `${result.areas.length} of ${result.total} area(s) without a ` +
+            `sign-in for ${result.threshold_days} days` +
+            (result.known ? "." : " (sign-ins not known here)."),
           { ...result },
         );
       } catch (err) {
@@ -862,6 +958,44 @@ export function registerAdministrationTools(
           `${verb} ${result.reopened.length} of ${result.due.length} ` +
             `overdue section(s), at most ${cap} open per bundle.`,
           { ...result, cap, dry_run: Boolean(args.dry_run) },
+        );
+      } catch (err) {
+        return fail(err);
+      }
+    },
+  );
+
+  reg(
+    "set_review_intervals",
+    {
+      title: "Change the review interval of types",
+      description:
+        "Sets default_review_interval of curated types in the vocabulary " +
+        "(ADR 0081): a number and D, W, M or Y (9M, 6W, 60D, 1Y), empty " +
+        "for none. With dry_run nothing is written; both say how many " +
+        "sections become overdue at once. One commit for all changes. " +
+        "Admins only, human-only.",
+      inputSchema: {
+        changes: z
+          .array(z.object({ type: z.string(), interval: z.string() }))
+          .min(1),
+        dry_run: z.boolean().optional(),
+      },
+    },
+    async (args) => {
+      try {
+        const result = await setReviewIntervalsOp(
+          ctx.fs,
+          ctx.git,
+          ctx.author,
+          await safeIndex(ctx),
+          ctx.actor,
+          { changes: args.changes, ...(args.dry_run ? { dry_run: true } : {}) },
+        );
+        return ok(
+          `${result.overdue_now} section(s) become overdue at once` +
+            (result.commit ? `; commit ${result.commit}.` : "."),
+          { ...result },
         );
       } catch (err) {
         return fail(err);

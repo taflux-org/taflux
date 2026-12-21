@@ -33,6 +33,7 @@ import {
   type Actor,
   type Curation,
   readableBundlesFor,
+  isPersonEntry,
   type Person,
   type ReadableBundles,
 } from "@taflux/knowledge-store";
@@ -60,6 +61,7 @@ import {
   loadVocabulary,
   type ExtraWrite,
 } from "./write-path.js";
+import { mark } from "../timing.js";
 
 /**
  * `create_section`: adds a section to a note, creating the note if needed.
@@ -131,6 +133,24 @@ export async function proposeStaleness(
       `(${candidate.title}); a human may wish to mark that one superseded_by ${newId}`,
     similar_to: `${file}#${newId}`,
   };
+}
+
+/**
+ * A section in an area (ADR 0078) proposes only sections of the same area
+ * as outdated: «superseded by» a draft nobody else can read would point
+ * into nothing for every other reader. Shared, it is an ordinary section
+ * and proposes like any other. Outside an area: no limit.
+ */
+function withinOwnArea(
+  bundles: Awaited<ReturnType<typeof loadBundleMap>>,
+  newFile: string,
+  candidateFile: string,
+): boolean {
+  const own = bundles.bundleOf(newFile);
+  if (!own || own.readers.length !== 1 || !isPersonEntry(own.readers[0]!)) {
+    return true;
+  }
+  return bundles.bundleOf(candidateFile)?.bundle_id === own.bundle_id;
 }
 
 export interface CreateSectionArgs {
@@ -427,6 +447,7 @@ export async function createSectionOp(
 
   const vocab = await loadVocabulary(fs);
   const bundles = await loadBundleMap(fs);
+  mark("load");
 
   // The folder decides the reader circle, so a new note waits in the inbox
   // of its target bundle. A section added to an existing note stays there.
@@ -437,9 +458,15 @@ export async function createSectionOp(
     args.file,
     args.target_bundle,
     bundles,
-    { allowGeneral: quarantine !== undefined },
+    {
+      allowGeneral: quarantine !== undefined,
+      // Only the person writing herself, never an agent or a blind write:
+      // their new notes wait in the inbox for her (ADR 0078).
+      ...(actor === "human" && person && !quarantine ? { person } : {}),
+    },
   );
   const targetFile = placement.file;
+  mark("placement");
 
   // The type: omitted → placeholder (flagged); curated or synonym → canonical
   // term; unknown → vocabulary protocol (see applyTypeDecision).
@@ -470,6 +497,7 @@ export async function createSectionOp(
     }
   }
 
+  mark("type");
   // A missing file is created as a complete, empty OKF concept (§7.5).
   let md = await fs.readFile(targetFile);
   const isNew = md === null;
@@ -639,7 +667,7 @@ export async function createSectionOp(
     body,
   };
   if (quarantineReceipt) result.quarantine = quarantineReceipt;
-  if (placement.routed && targetFile !== args.file) {
+  if (placement.routed && !placement.in_place && targetFile !== args.file) {
     result.placement = {
       requested: args.file,
       landed_in: targetFile,
@@ -671,21 +699,33 @@ export async function createSectionOp(
   // names an existing section's id and title, and a write-only endpoint
   // reads nothing. Before, a portal that could only deliver learned what
   // was in the knowledge base, by sending text and reading the hint.
-  const mapNow = await loadBundleMap(fs);
-  const proposerMay = await proposerMayConfirm(fs, actor, targetFile);
-  const proposal =
-    quarantine || !proposerMay
-      ? undefined
-      : await proposeStaleness(
-          index,
-          args.file,
-          newId,
-          `${args.title}\n\n${args.body}`,
-          readableBundlesFor(mapNow, person ?? actor),
-          async (file) =>
-            scopeAdmits(mapNow, "supersedes", { file: targetFile }, { file }),
-        );
-  if (proposal) result.staleness_proposal = proposal;
+  const search = async (): Promise<StalenessProposal | undefined> => {
+    const mapNow = await loadBundleMap(fs);
+    const proposerMay = await proposerMayConfirm(fs, actor, targetFile);
+    if (!proposerMay) return undefined;
+    return proposeStaleness(
+      index,
+      // Where the section landed, not the name asked for: a new note may
+      // land in an inbox or, in the own area, in a folder named elsewhere.
+      targetFile,
+      newId,
+      `${args.title}\n\n${args.body}`,
+      readableBundlesFor(mapNow, person ?? actor),
+      async (file) =>
+        scopeAdmits(mapNow, "supersedes", { file: targetFile }, { file }) &&
+        withinOwnArea(mapNow, targetFile, file),
+    );
+  };
+  // The hint «POSSIBLE DUPLICATE» is for an agent, in the answer: it can
+  // correct its section in the same conversation. For a person there is
+  // no search any more (ADR 0085): the suggestion process proposes edges
+  // after the text changed, with their type. A blind write gets none
+  // (fail-closed: it would name an existing section).
+  if (!quarantine && actor !== "human") {
+    const proposal = await search();
+    if (proposal) result.staleness_proposal = proposal;
+  }
+  mark("staleness");
 
   return result;
 }

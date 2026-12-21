@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { errorReason, type Adapter } from "./adapter.js";
 import type { PrecedenceBrief, Row } from "./corpus.js";
-import type { Context, ParsedQuery } from "./query.js";
+import { MY_AREA, type Context, type ParsedQuery } from "./query.js";
 import { loadSearchCacheMinutes } from "./preferences.js";
 import { cachedSearch, clearSearchCache, keepSearch } from "./search-cache.js";
 
@@ -57,6 +57,20 @@ export interface FoundRows {
   /** Ranking by meaning was asked for and could not run: literal rows. */
   meaningUnavailable: boolean;
   /**
+   * Ranked by meaning with filters, and the search by meaning did not
+   * compare every section the filters let through (ADR 0072): the list asks
+   * «Ist das Gesuchte nicht dabei?» and offers `searchThoroughly`.
+   */
+  meaningIncomplete: boolean;
+  /**
+   * Whether the list offers «Gründlicher suchen» (ADR 0072): the search by
+   * meaning may be incomplete, or a search with filters found nothing to
+   * show. Off once the query was searched thoroughly.
+   */
+  offerThorough: boolean;
+  /** The same query again, comparing every section the filters let through. */
+  searchThoroughly: () => void;
+  /**
    * An answer ranked by meaning is on its way: the rows shown are still
    * those of the previous query.
    */
@@ -79,6 +93,7 @@ interface Page {
   behind?: boolean;
   ranked_by_meaning?: boolean;
   meaning_unavailable?: boolean;
+  meaning_incomplete?: boolean;
   meaning_rows?: string[];
   compact?: number;
 }
@@ -117,6 +132,8 @@ export function useFoundRows(
   const [retry, setRetry] = useState(0);
   const [rankedByMeaning, setRankedByMeaning] = useState(false);
   const [meaningUnavailable, setMeaningUnavailable] = useState(false);
+  const [meaningIncomplete, setMeaningIncomplete] = useState(false);
+  const [emptyNarrowed, setEmptyNarrowed] = useState(false);
   const [meaningRows, setMeaningRows] = useState<ReadonlySet<string>>(new Set());
   const [compact, setCompact] = useState<number | undefined>(undefined);
   const [answered, setAnswered] = useState<string | null>(null);
@@ -129,8 +146,9 @@ export function useFoundRows(
   const args = useCallback(
     (offset: number, extra: Record<string, unknown> = {}) => ({
       words: JSON.parse(words) as string[],
-      filters: JSON.parse(filters) as ParsedQuery["filters"],
-      view,
+      filters: ownArea(view, JSON.parse(filters) as ParsedQuery["filters"]),
+      // «My area» is «All notes» in the own area (ADR 0078).
+      view: view === "mine" ? "all" : view,
       offset,
       limit: PAGE_SIZE,
       locale,
@@ -141,8 +159,16 @@ export function useFoundRows(
   );
 
   const byMeaning =
-    rank === "meaning" && words !== "[]" && (view === "all" || view === "current");
-  const queryKey = JSON.stringify([view, words, filters, cutoff, locale, byMeaning]);
+    rank === "meaning" &&
+    words !== "[]" &&
+    (view === "all" || view === "current" || view === "mine");
+  const baseKey = JSON.stringify([view, words, filters, cutoff, locale, byMeaning]);
+  // «Gründlicher suchen» holds for the query it was asked for only: a new
+  // word or filter searches the usual way again. Kept as the query it
+  // belongs to, so no effect has to reset it (which would ask twice).
+  const [thoroughFor, setThoroughFor] = useState<string | null>(null);
+  const thorough = byMeaning && thoroughFor === baseKey;
+  const queryKey = thorough ? `${baseKey}|thorough` : baseKey;
   const ask = useCallback(
     async (a: Record<string, unknown>): Promise<Page | "unavailable" | "failed"> => {
       try {
@@ -177,6 +203,13 @@ export function useFoundRows(
       setUnfilteredTotal(bare);
       setRankedByMeaning(page.ranked_by_meaning === true);
       setMeaningUnavailable(byMeaning && page.meaning_unavailable === true);
+      setMeaningIncomplete(byMeaning && page.meaning_incomplete === true);
+      // A search with filters that shows nothing: the person may still want
+      // the nearest sections in the filter, below the bound for hits by
+      // meaning (ADR 0072).
+      setEmptyNarrowed(
+        byMeaning && filters !== "{}" && page.ranked_by_meaning === true && page.total === 0,
+      );
       setMeaningRows(new Set(page.meaning_rows ?? []));
       setCompact(page.compact);
     };
@@ -192,6 +225,7 @@ export function useFoundRows(
       const extra: Record<string, unknown> = {
         ...(ownWrite ? { fresh: true } : {}),
         ...(byMeaning ? { ranking: "meaning" } : {}),
+        ...(thorough ? { thorough: true } : {}),
       };
       const [page, bare] = await Promise.all([
         ask(args(0, extra)),
@@ -210,6 +244,8 @@ export function useFoundRows(
         setTotal(0);
         setRankedByMeaning(false);
         setMeaningUnavailable(false);
+        setMeaningIncomplete(false);
+        setEmptyNarrowed(false);
         setMeaningRows(new Set());
         setCompact(undefined);
         onError("could not read the list");
@@ -229,14 +265,19 @@ export function useFoundRows(
     // `parsed` is read through `args` (`words` and `filters` stand for it,
     // as text, so a new object with the same content asks nothing new).
     // `ownWrite` and `onError` change with `reload` or not at all.
-  }, [enabled, adapter, args, ask, reload, retry, words, filters, view, locale, cutoff, queryKey, byMeaning]);
+  }, [enabled, adapter, args, ask, reload, retry, words, filters, view, locale, cutoff, queryKey, byMeaning, thorough]);
 
   const loadMore = useCallback(() => {
     if (!rows || rows.length >= total || loadingMore) return;
     const mine = seq.current;
     setLoadingMore(true);
     void (async () => {
-      const page = await ask(args(rows.length, rankedByMeaning ? { ranking: "meaning" } : {}));
+      const page = await ask(
+        args(rows.length, {
+          ...(rankedByMeaning ? { ranking: "meaning" } : {}),
+          ...(thorough ? { thorough: true } : {}),
+        }),
+      );
       if (mine !== seq.current) return;
       setLoadingMore(false);
       if (typeof page !== "object") {
@@ -254,7 +295,9 @@ export function useFoundRows(
         return next;
       });
     })();
-  }, [rows, total, loadingMore, ask, args, onError, rankedByMeaning]);
+  }, [rows, total, loadingMore, ask, args, onError, rankedByMeaning, thorough]);
+
+  const searchThoroughly = useCallback(() => setThoroughFor(baseKey), [baseKey]);
 
   return {
     rows,
@@ -266,10 +309,22 @@ export function useFoundRows(
     unavailable,
     rankedByMeaning,
     meaningUnavailable,
+    meaningIncomplete: meaningIncomplete && !thorough,
+    offerThorough: (meaningIncomplete || emptyNarrowed) && !thorough,
+    searchThoroughly,
     searching: enabled && byMeaning && answered !== queryKey,
     meaningRows,
     ...(compact !== undefined ? { compact } : {}),
     loadingMore,
     loadMore,
   };
+}
+
+/** In «My area», the folder filter `@mine` the server resolves (ADR 0078). */
+function ownArea(
+  view: Context,
+  filters: ParsedQuery["filters"],
+): ParsedQuery["filters"] {
+  if (view !== "mine") return filters;
+  return { ...filters, folder: [MY_AREA] };
 }

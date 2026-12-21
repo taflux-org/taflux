@@ -108,11 +108,42 @@ export function personHasGroupIn(
   groups: readonly string[],
   person: Person,
 ): boolean {
-  return groups.some((g) => g === EVERYONE || person.groups.includes(g));
+  return groups.some((g) => namesPerson(g, person));
 }
 
 /** The implicit group containing every principal. */
 export const EVERYONE = "everyone";
+
+/**
+ * How a single person stands in `readers` and in the roles of a bundle
+ * (ADR 0078, «Mein Bereich»): `person:` and the identity provider's
+ * immutable id, not the e-mail address (it can change, and a new person with
+ * the same address would read the area). No group may have such a name:
+ * a group of the IdP or of `schema/roles.md` called `person:…` counts for
+ * nobody, so it cannot stand in for a person.
+ */
+export const PERSON_PREFIX = "person:";
+
+/** Whether an entry of `readers` or of a role names one person. */
+export function isPersonEntry(entry: string): boolean {
+  return entry.startsWith(PERSON_PREFIX);
+}
+
+/** The entry that names this person in `readers` and the roles. */
+export function personEntry(person: Pick<Person, "id">): string {
+  return `${PERSON_PREFIX}${person.id}`;
+}
+
+/**
+ * Whether an entry of `readers` or of a role takes in this person:
+ * `everyone`, one of her groups, or her own person entry (ADR 0078). A group
+ * of hers that looks like a person entry counts for nothing.
+ */
+function namesPerson(entry: string, person: Person): boolean {
+  if (entry === EVERYONE) return true;
+  if (isPersonEntry(entry)) return entry === personEntry(person);
+  return person.groups.includes(entry);
+}
 
 /**
  * The principals that exist so far: the server-set actors (`agent` for the MCP
@@ -164,15 +195,15 @@ export function personForActor(actor: Principal, roles: RoleRegistry): Person {
 
 /**
  * Whether a person may read a bundle with these readers: one of her groups
- * is among them, or they name `everyone`. With sign-in, `everyone` means
- * every signed-in person (ADR 0011), so it counts without being among her
- * groups.
+ * is among them, they name `everyone`, or they name her (`person:<id>`,
+ * ADR 0078). With sign-in, `everyone` means every signed-in person
+ * (ADR 0011), so it counts without being among her groups.
  */
 export function personMayRead(
   readers: readonly string[],
   person: Person,
 ): boolean {
-  return readers.some((g) => g === EVERYONE || person.groups.includes(g));
+  return readers.some((g) => namesPerson(g, person));
 }
 
 /**
@@ -189,8 +220,9 @@ export class RoleRegistry {
   ) {
     this.groups.set(EVERYONE, new Set(principals));
     for (const [name, members] of Object.entries(groups)) {
-      // `everyone` cannot be redefined.
-      if (name === EVERYONE) continue;
+      // `everyone` cannot be redefined, and no group may look like a person
+      // (ADR 0078): undeclared, it contains nobody.
+      if (name === EVERYONE || isPersonEntry(name)) continue;
       this.groups.set(name, new Set(members));
     }
   }
@@ -557,6 +589,11 @@ export function assertReadersDeclared(
   bundle: string,
   readers: readonly string[],
   roles: RoleRegistry,
+  /**
+   * The asker's own person entry, admitted for «Mein Bereich» (ADR 0078);
+   * any other person entry is refused like an undeclared group.
+   */
+  own?: string,
 ): void {
   if (readers.length === 0) {
     throw new WriteRuleError(
@@ -569,7 +606,7 @@ export function assertReadersDeclared(
     );
   }
   for (const g of readers) {
-    if (!roles.has(g)) {
+    if (!roles.has(g) && g !== own) {
       throw new WriteRuleError(
         `readers: the group "${g}" is not declared, and an undeclared group ` +
           `contains nobody. Declare it first — a typo must lock people out, ` +
@@ -757,6 +794,25 @@ export function readableBundlesFor(
     map
       .all()
       .filter((b) => personMayRead(map.readersOf(b.path), person))
+      .map((b) => b.bundle_id),
+  );
+}
+
+/**
+ * The bundles an internal run reads, chosen by the run's own rule instead
+ * of a person's reader circle (ADR 0085: the suggestion process, which
+ * acts for no person and reads the bundles its policy names). Never for a
+ * request of a person or an agent: those go through `readableBundlesFor`.
+ * Fail-closed: a tree without bundles yields nothing to read.
+ */
+export function bundlesOfInternalRun(
+  map: BundleMap,
+  include: (bundlePath: string) => boolean,
+): ReadableBundles {
+  return sealReadableBundles(
+    map
+      .all()
+      .filter((b) => include(b.path))
       .map((b) => b.bundle_id),
   );
 }

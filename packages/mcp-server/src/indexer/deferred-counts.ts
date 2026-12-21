@@ -14,6 +14,7 @@ import type { PrecedenceTerms } from "../operations/precedence.js";
 import type { ClassifyResult } from "../operations/search-index.js";
 import type { Indexer } from "./indexer.js";
 import type { IndexService } from "./port.js";
+import { COUNTS_TIMEOUT_MS, isRemoteSource } from "../inbox/transfer.js";
 
 /**
  * Counting what a filtering endpoint withheld, without a call inward
@@ -236,19 +237,32 @@ export class DeferredCountService implements IndexService {
  * dropped (`Indexer.hiddenPrecedence`), so the count cannot be used to ask
  * about sections the space does not admit.
  */
+/**
+ * Where the index service reads the count requests of one filtering space:
+ * a file on this machine (Compose on one host), or the cloud endpoint's
+ * `GET /counts/requests` with the token the index service also shows to
+ * remove taken-over files (ADR 0083).
+ */
+export interface CountSource {
+  space: string;
+  /** A path, or an http(s) address of `/counts/requests`. */
+  requestFile: string;
+  /** For an address: TAFLUX_INBOX_TOKEN_<NAME>. */
+  token?: string;
+  index: Pick<PostgresVecIndex, "writeOmissionCount" | "omissionCount">;
+}
+
 export class CountAnswerer {
   private timer: NodeJS.Timeout | undefined;
   private readonly offsets = new Map<string, number>();
+  /** The last failure per source, logged once. */
+  private readonly failed = new Map<string, string>();
   private busy = false;
 
   constructor(
     private readonly indexer: Indexer,
     /** Per filtering space: its request log, and its database. */
-    private readonly sources: {
-      space: string;
-      requestFile: string;
-      index: Pick<PostgresVecIndex, "writeOmissionCount" | "omissionCount">;
-    }[],
+    private readonly sources: CountSource[],
     private readonly log: (line: string) => void = () => undefined,
   ) {}
 
@@ -272,7 +286,7 @@ export class CountAnswerer {
     let answered = 0;
     try {
       for (const src of this.sources) {
-        for (const req of await this.newLines(src.requestFile)) {
+        for (const req of await this.newLines(src)) {
           if (req.space !== src.space) continue;
           // Answered already (a restart reads the log again from the start).
           if (await src.index.omissionCount(req.delivery_id, req.kind)) continue;
@@ -307,43 +321,113 @@ export class CountAnswerer {
     return answered;
   }
 
-  private async newLines(file: string): Promise<CountRequest[]> {
-    let size: number;
+  private async newLines(src: CountSource): Promise<CountRequest[]> {
+    const key = src.requestFile;
+    const from = this.offsets.get(key) ?? 0;
+    let chunk: RequestChunk;
     try {
-      size = (await stat(file)).size;
-    } catch {
+      chunk = isRemoteSource(src.requestFile)
+        ? await fetchRequestChunk(src.requestFile, src.token ?? "", from)
+        : await readRequestChunk(src.requestFile, from);
+      this.failed.delete(key);
+    } catch (err) {
+      // An endpoint that cannot be reached is logged once per kind of
+      // failure, not every 0.5 s; the next round tries again.
+      const msg = String(err);
+      if (this.failed.get(key) !== msg) {
+        this.failed.set(key, msg);
+        this.log(`count requests of ${src.space}: ${msg}`);
+      }
       return [];
     }
-    let from = this.offsets.get(file) ?? 0;
-    // The file was replaced or cut: read it from the start again.
-    if (size < from) from = 0;
-    if (size === from) return [];
-    // At most 1 MB per round, so a flooded log cannot stall the service.
-    const length = Math.min(size - from, 1024 * 1024);
-    const fh = await open(file, "r");
-    let text: string;
-    try {
-      const buf = Buffer.alloc(length);
-      await fh.read(buf, 0, length, from);
-      text = buf.toString("utf8");
-    } finally {
-      await fh.close();
-    }
-    // Only whole lines; the rest is read next round.
-    const end = text.lastIndexOf("\n");
-    if (end < 0) {
-      // A single line longer than the round: skip it.
-      if (length === 1024 * 1024) this.offsets.set(file, from + length);
-      return [];
-    }
-    this.offsets.set(file, from + Buffer.byteLength(text.slice(0, end + 1)));
+    this.offsets.set(key, chunk.next);
     const out: CountRequest[] = [];
-    for (const line of text.slice(0, end).split("\n")) {
+    for (const line of chunk.lines) {
       const req = parseRequest(line);
       if (req) out.push(req);
     }
     return out;
   }
+}
+
+/** The most one read of a request log returns, so a flooded log cannot stall the service. */
+export const COUNT_CHUNK_BYTES = 1024 * 1024;
+
+/**
+ * Whole lines of a request log after byte `after`. `from` is where the read
+ * started: 0 again when the file is shorter than `after` (replaced or cut).
+ * `next` is where the next read starts. Read by the index service from a
+ * file on the same machine, and by the cloud endpoint for
+ * `GET /counts/requests` (ADR 0083): the same rule on both ways.
+ */
+export interface RequestChunk {
+  from: number;
+  next: number;
+  lines: string[];
+}
+
+export async function readRequestChunk(file: string, after: number): Promise<RequestChunk> {
+  let size: number;
+  try {
+    size = (await stat(file)).size;
+  } catch {
+    return { from: after, next: after, lines: [] };
+  }
+  const from = size < after ? 0 : after;
+  if (size === from) return { from, next: from, lines: [] };
+  const length = Math.min(size - from, COUNT_CHUNK_BYTES);
+  const fh = await open(file, "r");
+  let text: string;
+  try {
+    const buf = Buffer.alloc(length);
+    await fh.read(buf, 0, length, from);
+    text = buf.toString("utf8");
+  } finally {
+    await fh.close();
+  }
+  // Only whole lines; the rest is read next round.
+  const end = text.lastIndexOf("\n");
+  if (end < 0) {
+    // A single line longer than one read: skipped.
+    const next = length === COUNT_CHUNK_BYTES ? from + length : from;
+    return { from, next, lines: [] };
+  }
+  return {
+    from,
+    next: from + Buffer.byteLength(text.slice(0, end + 1)),
+    lines: text.slice(0, end).split("\n"),
+  };
+}
+
+/**
+ * The index service's half of `GET /counts/requests` on the cloud endpoint
+ * (ADR 0083). The answer is checked for its shape; a wrong one throws, and
+ * the offset stays where it was.
+ */
+export async function fetchRequestChunk(
+  url: string,
+  token: string,
+  after: number,
+): Promise<RequestChunk> {
+  const u = new URL(url);
+  u.searchParams.set("after", String(after));
+  const res = await fetch(u, {
+    headers: { authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(COUNTS_TIMEOUT_MS),
+  });
+  if (!res.ok) throw new Error(`${u.origin}: status ${res.status}`);
+  const body = (await res.json()) as Partial<RequestChunk>;
+  const int = (x: unknown): x is number => Number.isInteger(x) && (x as number) >= 0;
+  if (
+    !int(body.from) ||
+    !int(body.next) ||
+    body.next < body.from ||
+    !Array.isArray(body.lines) ||
+    !body.lines.every((l) => typeof l === "string")
+  ) {
+    throw new Error(`${u.origin}: not an answer of /counts/requests`);
+  }
+  return { from: body.from, next: body.next, lines: body.lines };
 }
 
 /** A request line, or null when it is not one (shape and size checked). */

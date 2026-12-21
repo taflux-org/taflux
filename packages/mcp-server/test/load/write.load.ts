@@ -73,9 +73,15 @@ const LARGE = Number(process.env["TAFLUX_LOAD_WRITE_NOTES"] ?? 0);
 const SMALL = Number(process.env["TAFLUX_LOAD_WRITE_SMALL"] ?? 20);
 const ROUNDS = Number(process.env["TAFLUX_LOAD_WRITE_ROUNDS"] ?? 6);
 
-const TSX = fileURLToPath(
-  new URL("../../node_modules/.bin/tsx", import.meta.url),
-);
+/**
+ * The server runs in ONE process: node with tsx as loader. The launcher
+ * `node_modules/.bin/tsx` starts the server as a second process; stopping
+ * the launcher left that one running (a server and its database
+ * connections after every load test).
+ */
+const NODE_TSX = [process.execPath, "--import", "tsx"] as const;
+/** The package folder, where `--import tsx` finds tsx. */
+const PACKAGE_DIR = fileURLToPath(new URL("../../", import.meta.url));
 const SERVER_SRC = fileURLToPath(
   new URL("../../src/server.ts", import.meta.url),
 );
@@ -209,7 +215,8 @@ async function startServer(root: string, label: string): Promise<Stock> {
   const db = await freshTestDatabase(`wload_${label}`);
   databases.push(db);
   const port = 9100 + Math.floor(Math.random() * 800);
-  const child = spawn(TSX, [SERVER_SRC], {
+  const child = spawn(NODE_TSX[0], [NODE_TSX[1], NODE_TSX[2], SERVER_SRC], {
+    cwd: PACKAGE_DIR,
     env: {
       ...process.env,
       TAFLUX_TRANSPORT: "http",

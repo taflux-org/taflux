@@ -162,6 +162,13 @@ export {
 } from "./derive.js";
 
 export {
+  compactVerified,
+  compactSectionVerified,
+  compactNoteVerified,
+  NEWEST_HUMAN_KEPT,
+} from "./verified-compaction.js";
+
+export {
   confirmSection,
   leaveQuarantine,
   appendProcessVerification,
@@ -213,10 +220,13 @@ export {
   addTermToVocabularyMarkdown,
   removeTermFromVocabularyMarkdown,
   setTermDescriptionInVocabularyMarkdown,
+  setTermFieldInVocabularyMarkdown,
   vocabularyEntry,
   relationRoleClaims,
   termForRole,
   relationRole,
+  relationNames,
+  type RelationName,
   CONTRADICTION_SYNONYM,
   type AddTermArgs,
   type VocabularyEntryView,
@@ -358,8 +368,12 @@ export {
   repoRootBundleWarning,
   BUNDLES_DIR,
   readableBundlesFor,
+  bundlesOfInternalRun,
   personForActor,
   personMayRead,
+  personEntry,
+  isPersonEntry,
+  PERSON_PREFIX,
   personHasGroupIn,
   type BundleRole,
   type Person,
@@ -400,10 +414,28 @@ export {
   GIT_AUTHOR_DEFAULT,
   AUDIT_PERSON_DEFAULT,
   AUDIT_PERSON_RETENTION_MONTHS_DEFAULT,
+  AREA_UNUSED_DAYS_DEFAULT,
   type RepoConfig,
   type GitAuthorMode,
   type AuditPersonMode,
 } from "./repo-config.js";
+
+export {
+  EDGE_SUGGESTIONS_PATH,
+  EDGE_SUGGESTION_DEFAULTS,
+  EdgeSuggestionPolicyError,
+  parseEdgeSuggestionPolicy,
+  serializeEdgeSuggestionPolicy,
+  EDGE_SUGGESTION_MIGRATION_SCRIPT,
+  bundleTakesPart,
+  bundlePairTakesPart,
+  withinBundleOnly,
+  isPersonalArea,
+  suggestableRelations,
+  type EdgeSuggestionPolicy,
+  type EdgeSuggestionBundleRef,
+  type EdgeSuggestionBundle,
+} from "./edge-suggestion-policy.js";
 
 export { RESET_CONFIRMATION } from "./guards.js";
 

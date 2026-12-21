@@ -14,6 +14,12 @@ export interface IndexEntry {
   section_id: string;
   title: string;
   body: string;
+  /**
+   * The title of the note the section stands in (`title` in its header),
+   * when it has one. Only the word search reads it, at a lower weight than
+   * the section's own title (ADR 0073); it is not part of the vector.
+   */
+  note_title?: string;
   /** The section's curated type. */
   type?: string;
   /** "secret" when unknown (fail-closed, §4.4). */
@@ -24,7 +30,6 @@ export interface IndexEntry {
    */
   classification_confirmed: boolean;
   validity: Validity;
-  /** Derived (§3.2), never stored in the header. */
   trust: Trust;
   /**
    * The trust half of cloud eligibility (`trustAdmitsCloud`): a human saw
@@ -37,6 +42,13 @@ export interface IndexEntry {
   bundle?: string;
   /** The stable id of that bundle, used for addressing. */
   bundle_id?: string;
+  /**
+   * That bundle's `readers` as the manifest names them at the indexed
+   * commit. The search index stores a section in the partition of its
+   * bundle's reader circle (ADR 0071); required whenever `bundle_id` is
+   * set, an entry without it is refused there.
+   */
+  readers?: readonly string[];
   /** One-line summary (~15 tokens) for the staged title lines. */
   summary?: string;
   depth: number;
@@ -78,6 +90,22 @@ export interface QueryOptions {
    */
   only?: readonly { file: string; section_id: string }[];
   /**
+   * Only sections whose file lies in one of these folders: path prefixes
+   * from the repository root, each ending in `/` (`search_knowledge`'s
+   * `folders`, ADR 0072). Applied in both arms before ranking, like `only`.
+   * It narrows what `bundles` allows, never widens it. An empty list
+   * finds nothing.
+   */
+  paths?: readonly string[];
+  /**
+   * With `only` or `paths`: compare the request with every section they let
+   * through when the vector index did not find enough of them, however many
+   * there are (the editor's button «Gründlicher suchen», `thorough` of
+   * `search_knowledge`; ADR 0072). Without it, above the index's
+   * `exactLimit` the result says `vector_incomplete` instead.
+   */
+  thorough?: boolean;
+  /**
    * `false`: no second stage, the fused order stays (the editor's switch
    * `TAFLUX_EDITOR_SEARCH_RERANK=off`). Default: the index's reranker, if
    * it has one.
@@ -111,6 +139,14 @@ export interface QueryResult {
   hits: QueryHit[];
   toc: TocEntry[];
   trust_signal?: "weak_match";
+  /**
+   * With `only` or `paths`: the vector search did not compare the request
+   * with every section they let through, and some that fit may be missing
+   * (ADR 0072). The word search is complete. Asking again
+   * with `thorough` all entries will be considered.
+   * See QueryOptions.thorough.
+   */
+  vector_incomplete?: true;
 }
 
 /**
@@ -181,6 +217,8 @@ export interface MeaningArmsOptions {
   anyValidity?: boolean;
   /** Only these sections (the editor's filters), before ranking. */
   only?: readonly { file: string; section_id: string }[];
+  /** See QueryOptions.thorough. */
+  thorough?: boolean;
 }
 
 /**
@@ -193,6 +231,8 @@ export interface MeaningArms {
   fts: { file: string; section_id: string }[];
   /** The vector search, best first, with the cosine to the request. */
   vec: { file: string; section_id: string; cosine: number }[];
+  /** See QueryResult.vector_incomplete. */
+  incomplete?: true;
 }
 
 export interface IndexPort {
@@ -221,9 +261,11 @@ export interface IndexPort {
 
   /**
    * Where a section id lives now. Without it, the resolver reports references
-   * as dangling rather than guessing.
+   * as dangling rather than guessing. With `bundleId` (an address across
+   * files carries it), only in that bundle, and only its partitions are read
+   * (ADR 0074).
    */
-  lookupSection?(sectionId: string): Promise<SectionLocation | undefined>;
+  lookupSection?(sectionId: string, bundleId?: string): Promise<SectionLocation | undefined>;
 
   /**
    * The highest classification a text or a set of section ids touches.

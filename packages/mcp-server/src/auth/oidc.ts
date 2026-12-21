@@ -92,6 +92,11 @@ export interface OidcRuntime {
   endSession(
     req: IncomingMessage,
   ): Promise<{ url: string | null; setCookies: string[] }>;
+  /**
+   * When each person last signed in or had her groups refreshed, by her id
+   * at the IdP (ADR 0078: areas without a sign-in).
+   */
+  lastSignIns(): Promise<ReadonlyMap<string, Date>>;
   close(): Promise<void>;
 }
 
@@ -285,6 +290,23 @@ export async function createOidc(cfg: OidcConfig): Promise<OidcRuntime> {
         groups,
         ...(session.user.email ? { email: session.user.email } : {}),
       };
+    },
+    async lastSignIns() {
+      // The account row is written at every sign-in and every refresh of
+      // the groups (personFor), so its `updatedAt` is the last time the
+      // person was there. Read through better-auth, which knows its columns.
+      const rows = (await ctx.adapter.findMany({
+        model: "account",
+        where: [{ field: "providerId", value: OIDC_PROVIDER_ID }],
+        limit: 1_000_000,
+      })) as IdpAccount[];
+      const out = new Map<string, Date>();
+      for (const r of rows) {
+        const at = new Date(r.updatedAt);
+        const had = out.get(r.accountId);
+        if (!had || at > had) out.set(r.accountId, at);
+      }
+      return out;
     },
     async close() {
       await pool.end();

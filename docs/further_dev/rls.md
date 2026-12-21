@@ -100,7 +100,7 @@ Und eine Lücke, die RLS allein nicht schliesst:
 4. **Die Leserollen dürfen heute jede Partition direkt lesen.**
    - **Was ist so:** `docker/postgres/roles.sh` gibt ihnen `SELECT` auf
      alle Tabellen, auch auf künftige (`ALTER DEFAULT PRIVILEGES … GRANT
-     SELECT ON TABLES`). Das schliesst jede Partition `docs_b_…` ein und die
+     SELECT ON TABLES`). Das schliesst jede Partition `docs_r_…` ein und die
      Tabelle `embeddings`.
    - **Warum das zählt:** Eine Policy auf `docs` gilt nur für Abfragen über
      `docs`. Wer eine Partition direkt abfragt, umgeht sie. PostgreSQL

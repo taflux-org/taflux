@@ -39,7 +39,6 @@ describe("the accountability settings", () => {
         initial="accountability"
         close={() => {}}
         locale="en-US"
-        onFileInbox={() => {}}
         setLocale={() => {}}
         showCanonical={false}
         setShowCanonical={() => {}}
@@ -52,7 +51,7 @@ describe("the accountability settings", () => {
     return { calls: fake.calls, toasts };
   }
 
-  it("shows the defaults; retention is off while nothing is recorded; save waits for a change", async () => {
+  it("shows the defaults; retention is off while nothing is recorded; nothing to save before a change", async () => {
     open();
     const git = (await screen.findByLabelText(
       "Who stands as author in git",
@@ -64,10 +63,9 @@ describe("the accountability settings", () => {
     expect(
       (screen.getByLabelText("Kept for how many months") as HTMLInputElement).disabled,
     ).toBe(true);
-    expect(
-      (screen.getByRole("button", { name: "Save" }) as HTMLButtonElement)
-        .disabled,
-    ).toBe(true);
+    // Saved through the bar of the dialog, which appears with a change.
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
   });
 
   it("changes are sent together and confirmed", async () => {
@@ -79,7 +77,7 @@ describe("the accountability settings", () => {
     const keep = screen.getByLabelText("Kept for how many months") as HTMLInputElement;
     expect(keep.disabled).toBe(false);
     fireEvent.change(keep, { target: { value: "6" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() =>
       expect(toasts).toEqual(["Saved. Applies from now on."]),
     );

@@ -24,9 +24,16 @@ import {
   type Actor,
   type RoleRegistry,
   type Person,
+  personEntry,
+  isPersonEntry,
+  PERSON_PREFIX,
+  REPO_CONFIG_PATH,
+  parseRepoConfig,
+  AREA_UNUSED_DAYS_DEFAULT,
   parseManifest,
   serializeManifest,
   manifestPathFor,
+  EDGE_SUGGESTIONS_PATH,
 } from "@taflux/knowledge-store";
 import {
   loadBundleMap,
@@ -35,6 +42,7 @@ import {
   newBundleFiles,
 } from "../bundle-registry.js";
 import { isKnowledgeFile } from "./notes.js";
+import { policyExcluding } from "./edge-suggestions.js";
 
 /** The last check of a bundle (ADR 0064), as list_bundles shows it to admins. */
 export interface BundleCheckShown {
@@ -92,6 +100,8 @@ export interface BundleNode {
   may_change: boolean;
   /** The asker may confirm here. Without sign-in nobody confirms: false. */
   may_confirm: boolean;
+  /** It is the asker's own area, read by her alone (ADR 0078). */
+  my_area: boolean;
 }
 
 export interface ListBundlesResult {
@@ -166,6 +176,7 @@ export async function listBundlesOp(
     return owner !== undefined && !readable(owner);
   };
 
+  const mine = person ? personEntry(person) : null;
   const nodes: BundleNode[] = listed.map((b) => {
     const mayRead = readable(b);
     const own = notes.filter((n) => bundles.bundlePathOf(n) === b.path).length;
@@ -192,6 +203,7 @@ export async function listBundlesOp(
         ? mayReadBundle(b.bundle_id) &&
           bundles.personHasRole(b.path, "confirmer", person)
         : false,
+      my_area: mine !== null && b.readers.length === 1 && b.readers[0] === mine,
     };
   });
 
@@ -275,6 +287,8 @@ export interface CreateBundleResult {
   index_file: string;
   /** Reader circles that are tool-deep only; see repoScopeWarnings. */
   warnings: string[];
+  /** Put into «excluded» of the policy of edge suggestions, in the same commit (ADR 0087). */
+  edge_suggestions_excluded?: true;
 }
 
 /**
@@ -293,6 +307,19 @@ export async function createBundleOp(
     readers?: string[];
     maintainers?: string[];
     confirmers?: string[];
+    /** Where its rules hold (ADR 0036); left out: the default, `shared`. */
+    scope?: RuleScope;
+    /**
+     * False: the new bundle goes into «excluded» of the policy of edge
+     * suggestions, in the same commit (ADR 0087). Left out: it takes part,
+     * like any bundle not in the list.
+     */
+    edge_suggestions?: boolean;
+    /**
+     * Only from `createMyAreaOp`, never a tool input: the asker's own person
+     * entry, admitted in readers and roles (ADR 0078).
+     */
+    own?: string;
   },
 ): Promise<CreateBundleResult> {
   if (actor !== "human") {
@@ -370,7 +397,7 @@ export async function createBundleOp(
   assertBundleTreeSound([...existing.bundlePaths()]);
 
   const readers = args.readers?.length ? args.readers : [EVERYONE];
-  assertReadersDeclared(ns, readers, existing.roles);
+  assertReadersDeclared(ns, readers, existing.roles, args.own);
   // Roles (ADR 0014): a new bundle needs someone who may change it, or it
   // would be locked from the start.
   assertRolesSound(
@@ -379,14 +406,26 @@ export async function createBundleOp(
     args.maintainers ?? [],
     args.confirmers,
     existing.roles,
+    args.own,
   );
   // The operator is not copied into the manifest; it lives once in
   // schema/repo.md so the copies cannot drift apart.
   const created = newBundleFiles(ns, existing, readers, {
     maintainers: args.maintainers ?? [],
     ...(args.confirmers ? { confirmers: args.confirmers } : {}),
+    ...(args.scope ? { scope: args.scope } : {}),
   });
+  // Read before anything is written: a policy that cannot be read refuses
+  // the bundle (policyExcluding), and no manifest is left behind.
+  const policyText =
+    args.edge_suggestions === false
+      ? await policyExcluding(fs, { bundle_id: created.bundle.bundle_id, path: ns })
+      : null;
   await fs.writeFile(created.manifestPath, created.manifestText);
+  // ADR 0087: written with the bundle, in its commit. There is no moment
+  // in which the new bundle takes part; a second call afterwards could
+  // fail and leave it taking part.
+  if (policyText !== null) await fs.writeFile(EDGE_SUGGESTIONS_PATH, policyText);
 
   // The new bundle must be in the map before generating its index, otherwise
   // its notes would be attributed to the parent.
@@ -405,6 +444,7 @@ export async function createBundleOp(
       created.manifestPath,
       ...generated.map((g) => g.path),
       ...registers.map((r) => r.path),
+      ...(policyText !== null ? [EDGE_SUGGESTIONS_PATH] : []),
     ],
     `taflux: create_bundle ${ns} (${created.bundle.bundle_id})`,
     author,
@@ -416,11 +456,168 @@ export async function createBundleOp(
     readers: withNew.readersOf(ns),
     commit,
     index_file: bundleIndexPathFor(ns),
+    ...(policyText !== null ? { edge_suggestions_excluded: true } : {}),
     // Readers are enforced by taflux, not by git; warn now if a clone of the
     // repository would expose this bundle more widely.
     warnings: repoScopeWarnings(withNew.all(), withNew.roles).filter((w) =>
       w.startsWith(`"${ns}"`),
     ),
+  };
+}
+
+/** The folder that holds every person's «Mein Bereich» (ADR 0078). */
+export const AREAS_DIR = "bereiche";
+
+/** What `create_my_area` made. */
+export interface MyAreaResult {
+  path: string;
+  bundle_id: string;
+  commit: string;
+}
+
+/**
+ * The folder name of a person's area: her id from the identity provider,
+ * brought to the rule for new names (ADR 0063: a-z, 0-9, - and _, starting
+ * and ending with a letter or digit, at most 60). Two ids that differ only
+ * where the rule cuts would come to one folder; the second is then refused
+ * (`area_folder_taken`), never let into the first.
+ */
+export function areaFolderOf(personId: string): string {
+  return personId
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9_-]+/g, "-")
+    .replace(/^[-_]+|[-_]+$/g, "")
+    .slice(0, 60)
+    .replace(/[-_]+$/g, "");
+}
+
+/** The area of this person, if she has one: the bundle only she reads. */
+export function areaOf(map: BundleMap, person: Pick<Person, "id">) {
+  const entry = personEntry(person);
+  return map
+    .all()
+    .find((b) => b.readers.length === 1 && b.readers[0] === entry);
+}
+
+/**
+ * «Mein Bereich» (ADR 0078): a bundle whose readers, maintainers and
+ * confirmers are only the asker, `person:<id>`, in `bereiche/<id>/`, its
+ * rules holding only there (`scope: local`). Made only when she asks, and
+ * only once: a second call is refused (`area_exists`). An agent acting for
+ * her reads it through the reader circle but does not make it.
+ */
+export async function createMyAreaOp(
+  fs: FileSystemPort,
+  git: GitPort,
+  author: GitAuthor,
+  actor: Actor,
+  person: Person | undefined,
+): Promise<MyAreaResult> {
+  if (actor !== "human" || !person) {
+    throw new WriteRuleError(
+      `«My area» is made by a signed-in person for herself, not by an agent`,
+      { reason: "area_needs_person" },
+    );
+  }
+  const map = await loadBundleMap(fs);
+  const had = areaOf(map, person);
+  if (had) {
+    throw new WriteRuleError(`you already have an area: "${had.path}"`, {
+      reason: "area_exists",
+      params: { path: had.path },
+    });
+  }
+  const folder = areaFolderOf(person.id);
+  const path = `${AREAS_DIR}/${folder || "-"}`;
+  if (!folder || map.byPath(path)) {
+    throw new WriteRuleError(
+      `"${path}" cannot be your area: the name is taken or empty`,
+      { reason: "area_folder_taken", params: { path } },
+    );
+  }
+  const entry = personEntry(person);
+  const made = await createBundleOp(fs, git, author, actor, {
+    path,
+    readers: [entry],
+    maintainers: [entry],
+    confirmers: [entry],
+    scope: "local",
+    own: entry,
+  });
+  return { path: made.path, bundle_id: made.bundle_id, commit: made.commit };
+}
+
+/** One area in the admins' list (ADR 0078). */
+export interface UnusedArea {
+  path: string;
+  bundle_id: string;
+  /** The id at the IdP of the area's only reader. */
+  person_id: string;
+  /** Her last sign-in; null when the sign-in database does not know her. */
+  last_sign_in: string | null;
+  /** Whole days since then; null with `last_sign_in`. */
+  days: number | null;
+}
+
+export interface UnusedAreasResult {
+  /** `area_unused_days` from schema/repo.md, or the default. */
+  threshold_days: number;
+  /** Whether sign-ins are known here at all (only with an IdP). */
+  known: boolean;
+  /** Areas over the threshold, longest unused first. */
+  areas: UnusedArea[];
+  /** How many areas there are in all. */
+  total: number;
+}
+
+/**
+ * The areas whose only reader has not signed in for `area_unused_days`
+ * (ADR 0078). Only shown: the operator decides what happens, nothing here
+ * deletes or moves. Without an IdP (dev sign-in, a single person) sign-ins
+ * are not recorded: `known` is false and every area is listed, with
+ * `last_sign_in` null, so the list never claims something is in use.
+ */
+export async function listUnusedAreasOp(
+  fs: FileSystemPort,
+  lastSignIns: (() => Promise<ReadonlyMap<string, Date>>) | undefined,
+  now: Date = new Date(),
+): Promise<UnusedAreasResult> {
+  const map = await loadBundleMap(fs);
+  const threshold =
+    parseRepoConfig(await fs.readFile(REPO_CONFIG_PATH)).area_unused_days ??
+    AREA_UNUSED_DAYS_DEFAULT;
+  const seen = lastSignIns ? await lastSignIns() : undefined;
+  const areas = map
+    .all()
+    .filter((b) => b.readers.length === 1 && isPersonEntry(b.readers[0]!));
+  const out: UnusedArea[] = [];
+  for (const b of areas) {
+    const personId = b.readers[0]!.slice(PERSON_PREFIX.length);
+    const at = seen?.get(personId);
+    const days = at
+      ? Math.floor((now.getTime() - at.getTime()) / 86_400_000)
+      : null;
+    if (days !== null && days < threshold) continue;
+    out.push({
+      path: b.path,
+      bundle_id: b.bundle_id,
+      person_id: personId,
+      last_sign_in: at ? at.toISOString() : null,
+      days,
+    });
+  }
+  out.sort(
+    (a, b) =>
+      (b.days ?? Number.MAX_SAFE_INTEGER) - (a.days ?? Number.MAX_SAFE_INTEGER) ||
+      a.path.localeCompare(b.path),
+  );
+  return {
+    threshold_days: threshold,
+    known: seen !== undefined,
+    areas: out,
+    total: areas.length,
   };
 }
 
@@ -502,6 +699,8 @@ export function assertRolesSound(
   maintainers: readonly string[],
   confirmers: readonly string[] | undefined,
   roles: RoleRegistry,
+  /** See `assertReadersDeclared`: the asker's own person entry (ADR 0078). */
+  own?: string,
 ): void {
   const path = normalizeBundlePath(bundle);
   if (maintainers.length === 0) {
@@ -517,7 +716,7 @@ export function assertRolesSound(
     ["confirmer", confirmers ?? []],
   ] as const) {
     for (const g of groups) {
-      if (g !== EVERYONE && !roles.has(g)) {
+      if (g !== EVERYONE && !roles.has(g) && g !== own) {
         throw new WriteRuleError(
           `${role}s: the group "${g}" is not declared, and an undeclared ` +
             `group contains nobody. Declare it first.`,

@@ -430,11 +430,11 @@ describe("command mode: «/» in the search field", () => {
     expect(searchBox().value).toBe("");
   });
 
-  // Ten since «Nachvollziehbarkeit» (accountability); twelve
-  // since «Betriebsmeldungen» (operational notices, ADR 0065).
-  it("all twelve settings are found by «/settings»", async () => {
+  // Every category of the settings dialog; «Kantenvorschläge» is one of
+  // its own (ADR 0087, point 11).
+  it("all thirteen settings are found by «/settings»", async () => {
     await slash("/settings");
-    expect(document.querySelectorAll(".actionrow")).toHaveLength(12);
+    expect(document.querySelectorAll(".actionrow")).toHaveLength(13);
   });
 
   it("from a note: ⌘K, «/qu», Enter — to quarantine without the mouse", async () => {

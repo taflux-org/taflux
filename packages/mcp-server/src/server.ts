@@ -24,14 +24,18 @@ import {
 import { BundleFileSystem } from "./fs-adapter.js";
 import { SystemGit } from "./git-adapter.js";
 import { registerTools, makeSpaceIndexes } from "./tools.js";
-import type { ToolContext } from "./tools/context.js";
+import type { SignInActivityPort, ToolContext } from "./tools/context.js";
 import { resolveProfile, type EndpointProfile } from "./tool-registry.js";
 import { DeliveryLog } from "./delivery.js";
 import { FileAuditLog, FilePersonAuditLog } from "./audit.js";
 import { buildEmbedder } from "./operations.js";
 import { writeLockFor } from "./write-lock.js";
 import { openInboxRepo, type InboxRepo } from "./inbox/inbox-repo.js";
-import { InboxTakeover, parseInboxSources } from "./inbox/takeover.js";
+import {
+  InboxTakeover,
+  inboxPollSeconds,
+  inboxSourcesFromEnv,
+} from "./inbox/takeover.js";
 import {
   CatalogDirectory,
   registerDirectory,
@@ -45,6 +49,7 @@ import {
   inboxEndpointSpace,
 } from "./inbox/cloud-endpoint.js";
 import { reviewCycleSettings, startReviewCycle } from "./review-cycle.js";
+import { gitMaintenanceAt, startGitMaintenance } from "./git-maintenance.js";
 import { resolveIndexWiring } from "./indexer/wiring.js";
 import type { DevLoginConfig } from "./auth/dev-login.js";
 import type { OidcConfig } from "./auth/oidc.js";
@@ -57,10 +62,12 @@ import {
 import { currentAttribution } from "./attribution.js";
 import {
   readProtectedResource,
+  withIdpIssuer,
   type ProtectedResource,
 } from "./auth/protected-resource.js";
 
 import { SERVER_VERSION } from "./version.js";
+import { FileSuggestionLog } from "./suggester/log.js";
 
 const SERVER_NAME = "taflux";
 
@@ -88,6 +95,11 @@ export interface Config {
    */
   currentPerson?: () => Person | undefined;
   /**
+   * When each person last signed in (http.ts, from the sign-in database);
+   * for the list of areas without a sign-in (ADR 0078).
+   */
+  signInActivity?: SignInActivityPort;
+  /**
    * The trust space this endpoint serves, by name from
    * `schema/trust-spaces.md`. Like the actor it is fixed at startup, never
    * chosen by the client. Absent or unknown means the most closed space.
@@ -114,8 +126,17 @@ export interface Config {
    * Schritt 8). Set, `create_section` writes there.
    */
   inboxDir?: string;
-  /** The key the index service shows at POST /inbox/remove (TAFLUX_INBOX_TOKEN). */
+  /**
+   * The key the index service shows at POST /inbox/remove and
+   * GET /counts/requests (TAFLUX_INBOX_TOKEN).
+   */
   inboxToken?: string;
+  /**
+   * The key the editor backend shows at GET /inbox/bundle
+   * (TAFLUX_INBOX_FETCH_TOKEN, ADR 0083). Without it the route is off: the
+   * inbox is then read from a shared folder.
+   */
+  inboxFetchToken?: string;
   /**
    * Sign-in by Dev-Login (`TAFLUX_DEV_LOGIN=1`), only over HTTP. Absent: no
    * sign-in, the actor asks (docs/entwurf/anmeldung.md#tfx-1865a61).
@@ -453,6 +474,8 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (inboxMode && stateDir) config.stateDir = stateDir;
   const inboxToken = optional("TAFLUX_INBOX_TOKEN");
   if (inboxToken) config.inboxToken = inboxToken;
+  const inboxFetchToken = optional("TAFLUX_INBOX_FETCH_TOKEN");
+  if (inboxFetchToken) config.inboxFetchToken = inboxFetchToken;
   const actor = env["TAFLUX_ACTOR"];
   if (actor === "human") config.actor = "human";
   const signIn = readSignIn(env, config.actor ?? "agent");
@@ -614,7 +637,10 @@ export function buildServer(config: Config): McpServer {
     // Never chosen by the client (§4.3); only the editor backend uses "human".
     actor: config.actor ?? "agent",
     // Used for vocabulary near-miss detection, with a string-metric fallback.
-    embedder,
+    // Not under write_only (ADR 0083, point 3): a blind writer then calls no
+    // model at all, so its host in the DMZ needs no model server; the
+    // proposal for an unknown type compares letters only.
+    ...(writeOnlyProfile ? {} : { embedder }),
     getIndex: spaces.own,
     spaces,
     profile,
@@ -623,6 +649,8 @@ export function buildServer(config: Config): McpServer {
     deliveries: new DeliveryLog(),
     audit,
     personAudit: new FilePersonAuditLog(root),
+    suggestionLog: new FileSuggestionLog(root),
+    ...(config.signInActivity ? { signInActivity: config.signInActivity } : {}),
     bundleRoot: folderless ? root : config.bundleRoot,
     // Shared by every server of this root in this process (one per HTTP
     // session) and, through its lock file, with the other endpoints.
@@ -738,9 +766,15 @@ async function main(): Promise<void> {
           "(TAFLUX_ACTOR=human) only: two processes must never run the cycle",
       );
     }
+    // git's housekeeping at night (git-maintenance.ts): read before the
+    // port opens, so a wrong time stops the start. Every writing process
+    // then leaves out the housekeeping after commits; only the editor's
+    // server runs the nightly one.
+    const maintenanceAt = gitMaintenanceAt();
     // Taking files over from the inbox repositories of filtering trust
     // spaces (Schritt 8): the editor backend only, like the review cycle.
-    const inboxSources = parseInboxSources(process.env["TAFLUX_INBOX_SOURCES"]);
+    const inboxSources = inboxSourcesFromEnv(process.env);
+    const pollSeconds = inboxPollSeconds(process.env);
     const inboxCopyDir = process.env["TAFLUX_INBOX_COPY_DIR"]?.trim();
     if (inboxSources.length && (actor !== "human" || !inboxCopyDir)) {
       throw new Error(
@@ -755,8 +789,14 @@ async function main(): Promise<void> {
     const tokenVerifier = agentTokens
       ? await createAgentTokenVerifier(agentTokens)
       : undefined;
+    // Apps are told the IdP's issuer as the IdP names it (withIdpIssuer).
+    const protectedResource =
+      rest.protectedResource && agentTokens && tokenVerifier
+        ? withIdpIssuer(rest.protectedResource, issuerOf(agentTokens.discoveryUrl), tokenVerifier.issuer)
+        : rest.protectedResource;
     await startHttpServer({
       ...rest,
+      ...(protectedResource ? { protectedResource } : {}),
       actor,
       port,
       ...(oidcRuntime ? { oidcRuntime } : {}),
@@ -790,12 +830,17 @@ async function main(): Promise<void> {
           new SystemGit(fs.rootPath),
           () => indexer.settled(),
         ),
-      }).start();
+      }).start(pollSeconds * 1000);
       console.error(
         `taflux: taking files over from the inbox of ${inboxSources
           .map((s) => s.name)
-          .join(", ")} every 10 s`,
+          .join(", ")} every ${pollSeconds} s`,
       );
+    }
+    if (maintenanceAt && actor === "human" && config.bundleRoot) {
+      const root = new BundleFileSystem(config.bundleRoot).rootPath;
+      startGitMaintenance(root, writeLockFor(root), maintenanceAt);
+      console.error(`taflux: git maintenance nightly at ${maintenanceAt}`);
     }
     if (cycle.enabled) {
       const fs = new BundleFileSystem(config.bundleRoot);

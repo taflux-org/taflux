@@ -114,7 +114,6 @@ describe("the number of open notices in the settings", () => {
           initial="bundles"
           close={() => {}}
           locale="en-US"
-          onFileInbox={() => {}}
           setLocale={() => {}}
           showCanonical={false}
           setShowCanonical={() => {}}

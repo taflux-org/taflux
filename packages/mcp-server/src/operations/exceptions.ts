@@ -239,6 +239,7 @@ export async function requestExceptionOp(
     relationRole(vocab, exception),
     { file: args.file, sectionId: args.section_id },
     { file: t.file, sectionId: t.id },
+    termForRole(vocab, "related"),
   );
   await assertPairConsistent(fs, bundles, index, vocab, exception, args.file, args.section_id, t.file, t.id);
 

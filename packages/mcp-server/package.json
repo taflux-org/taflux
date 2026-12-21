@@ -8,10 +8,11 @@
     "taflux": "./dist/bin/taflux.js",
     "taflux-export": "./dist/bin/export-okf.js",
     "taflux-expire-quarantine": "./dist/bin/expire-quarantine.js",
-    "taflux-indexer": "./dist/bin/indexer.js"
+    "taflux-indexer": "./dist/bin/indexer.js",
+    "taflux-suggester": "./dist/bin/suggester.js"
   },
   "scripts": {
-    "build": "tsup src/server.ts src/bin/taflux.ts src/bin/export-okf.ts src/bin/expire-quarantine.ts src/bin/indexer.ts src/indexer/note-worker.ts --format esm --clean --sourcemap --no-splitting",
+    "build": "tsup src/server.ts src/bin/taflux.ts src/bin/export-okf.ts src/bin/expire-quarantine.ts src/bin/indexer.ts src/bin/suggester.ts src/indexer/note-worker.ts --format esm --clean --sourcemap --no-splitting",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit -p tsconfig.typecheck.json",
     "test": "vitest run",

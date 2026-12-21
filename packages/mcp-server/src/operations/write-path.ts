@@ -22,6 +22,7 @@ import { generatedHumanActor, lastChangeActor, verifierActor } from "../attribut
 import {
   regenerateDerived,
 } from "../bundle-registry.js";
+import { mark } from "../timing.js";
 
 /**
  * The shared write path: vocabulary loading, the commit gate, one commit per
@@ -258,6 +259,7 @@ export async function finalizeWrite(
   );
   const markdown = serializeDocument(finalDoc);
   const person = lastChangeActor();
+  mark("compose");
 
   runCommitGate(file, finalDoc, vocab, {
     ...(bundles ? { bundles } : {}),
@@ -276,6 +278,7 @@ export async function finalizeWrite(
     },
   });
 
+  mark("gate");
   // Far notes, vocabulary changes and generated indexes go into the same
   // commit, so no reader ever sees a half-applied write.
   const pending = new Map<string, string>([
@@ -291,6 +294,7 @@ export async function finalizeWrite(
         git,
       )
     : [];
+  mark("derived-files");
 
   const paths = [
     file,
@@ -301,8 +305,10 @@ export async function finalizeWrite(
   await fs.writeFile(file, markdown);
   for (const extra of extras) await fs.writeFile(extra.path, extra.text);
   for (const g of regenerated) await fs.writeFile(g.path, g.text);
+  mark("write-files");
 
   const commit = await commitOrRollback(fs, git, paths, message, author, snap);
+  mark("commit");
   return { commit, markdown, doc: finalDoc };
 }
 

@@ -12,6 +12,7 @@ import { newFolderNameProblem } from "../lib/names.js";
 import { TermCombobox } from "../lib/ui/TermCombobox.js";
 import { ActionModal } from "../lib/ui/ActionModal.js";
 import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
+import { useAreaDisplay } from "../lib/area-display.js";
 
 /**
  * Moves a note that is already filed.
@@ -99,6 +100,7 @@ interface Destination {
 export function MoveNote(props: MoveNoteProps): JSX.Element {
   const { adapter, onToast } = props;
   const { t, serverMessage, valueLabel } = useI18n();
+  const show = useAreaDisplay(props.adapter);
   const [open, setOpen] = useState(false);
   const [destination, setDestination] = useState("");
   const [known, setKnown] = useState<Destination[]>([]);
@@ -362,7 +364,7 @@ export function MoveNote(props: MoveNoteProps): JSX.Element {
             renderItem={(d) => (
               <span className="term-combobox-note">
                 {d.kind === "bundle"
-                  ? t("mv.optBundle", { readers: d.readers?.join(", ") ?? "?" })
+                  ? t("mv.optBundle", { readers: d.readers ? show.readers(d.readers) : "?" })
                   : t("mv.optFolder")}
               </span>
             )}

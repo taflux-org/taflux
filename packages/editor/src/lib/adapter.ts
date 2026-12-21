@@ -234,7 +234,7 @@ export interface RelationView {
   /** Typed edges: why the two sections belong together. */
   note?: string;
   /** What the code reads into the edge type (vocabulary `role`). */
-  role?: "contradiction" | "exception" | "supersedes" | "refinement" | "parallel";
+  role?: "contradiction" | "exception" | "supersedes" | "refinement" | "parallel" | "related";
   /** Incoming typed edges: the name read from this end (ADR 0044). */
   reverse?: string;
   /**

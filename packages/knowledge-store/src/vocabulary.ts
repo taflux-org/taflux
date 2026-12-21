@@ -124,6 +124,27 @@ export function parseVocabulary(schemaMarkdown: string): Vocabulary {
     );
   }
 
+  // The role `related` is the one type allowed between two bundles that
+  // each hold only for themselves (ADR 0086). It says only «these two
+  // texts deal with the same thing», which reads the same from both ends;
+  // a different name at the other end would claim a direction that `set_relation`
+  // between two such bundles never checks. Refused like a missing reverse.
+  const relatedOneWay = [...relations.values()].filter(
+    (e) => e.role === "related" && e.reverse !== e.term,
+  );
+  if (relatedOneWay.length) {
+    const e = relatedOneWay[0]!;
+    throw new WriteRuleError(
+      `vocabulary: the relation term "${e.term}" has the role "related" and ` +
+        `must read the same from both ends: set its \`reverse\` to "${e.term}" ` +
+        `in schema/vocabulary.md (ADR 0086)`,
+      {
+        reason: "vocab_related_reverse",
+        params: { term: e.term, reverse: e.reverse ?? "" },
+      },
+    );
+  }
+
   return {
     types,
     tags: new Set(tagEntries.keys()),
@@ -181,7 +202,8 @@ function parseTermList(raw: unknown): Map<string, TermVocabularyEntry> {
         role === "exception" ||
         role === "supersedes" ||
         role === "refinement" ||
-        role === "parallel"
+        role === "parallel" ||
+        role === "related"
       ) {
         entry.role = role;
       }
@@ -346,10 +368,51 @@ export function relationRole(
     "supersedes",
     "refinement",
     "parallel",
+    "related",
   ] as const) {
     if (termForRole(vocab, role) === term) return role;
   }
   return undefined;
+}
+
+/** One name under which an edge type can be read (ADR 0044). */
+export interface RelationName {
+  /** What is read: the term, or its `reverse`. */
+  name: string;
+  /** The stored type. */
+  term: string;
+  /** True: read from the target, the edge goes the other way round. */
+  reversed: boolean;
+}
+
+/**
+ * Every name an edge type is read under, for a reader that names an edge
+ * from either end (the suggester, ADR 0087, point 4).
+ * A type that reads the same both ways appears once. A reverse name that
+ * is also another term, a synonym or another type's reverse is left out
+ * (fail-closed): from that name alone nobody can tell which edge is meant,
+ * nor which way round. Names compare like terms: trimmed, any case.
+ */
+export function relationNames(vocab: Vocabulary): RelationName[] {
+  const key = (s: string): string => s.trim().toLowerCase();
+  const uses = new Map<string, number>();
+  const bump = (s: string): void => {
+    uses.set(key(s), (uses.get(key(s)) ?? 0) + 1);
+  };
+  for (const [term, entry] of vocab.relations) {
+    bump(term);
+    for (const syn of entry.synonyms ?? []) bump(syn);
+    if (entry.reverse && key(entry.reverse) !== key(term)) bump(entry.reverse);
+  }
+  const out: RelationName[] = [];
+  for (const term of termsOf(vocab, "relation")) {
+    out.push({ name: term, term, reversed: false });
+    const reverse = vocab.relations.get(term)?.reverse?.trim();
+    if (!reverse || key(reverse) === key(term)) continue;
+    if ((uses.get(key(reverse)) ?? 0) > 1) continue;
+    out.push({ name: reverse, term, reversed: true });
+  }
+  return out;
 }
 
 export function vocabularyEntry(
@@ -441,6 +504,27 @@ export function setTermDescriptionInVocabularyMarkdown(
   term: string,
   description: string,
 ): string {
+  return setTermFieldInVocabularyMarkdown(
+    markdown,
+    kind,
+    term,
+    "description",
+    description === "" ? null : description,
+  );
+}
+
+/**
+ * Sets or removes (`null`) one field of a curated term in the vocabulary
+ * file, keeping everything else as written: its description, or a type's
+ * `default_review_interval` (ADR 0081).
+ */
+export function setTermFieldInVocabularyMarkdown(
+  markdown: string,
+  kind: VocabularyKind,
+  term: string,
+  field: "description" | "default_review_interval" | "role",
+  value: string | null,
+): string {
   const fmMatch = FRONTMATTER_RE.exec(markdown);
   if (!fmMatch) throw new WriteRuleError(`${term}: no frontmatter to edit`,
       { reason: "vocab_no_frontmatter", params: { term } },
@@ -475,8 +559,8 @@ export function setTermDescriptionInVocabularyMarkdown(
     map = new Document({ [keyName]: term }).contents as YAMLMap;
     items[idx] = map;
   }
-  if (description === "") map.delete("description");
-  else map.set("description", description);
+  if (value === null) map.delete(field);
+  else map.set(field, value);
 
   return `---\n${String(doc).trimEnd()}\n---\n${rest}`;
 }

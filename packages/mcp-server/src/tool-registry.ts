@@ -199,6 +199,15 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
     { args: [], output: "filtered" },
     { reads: true, in_filtering: "read_write" },
   ),
+  // The sections similar to one a person reads, for the editor's panel
+  // «Zusammenhang» (ADR 0075): the same index and readable bundles as
+  // search_knowledge, without reranker and without a delivery line, since
+  // a person reading is no delivery to a model (ADR 0040). People only.
+  cap(
+    "similar_sections",
+    { args: [], output: "filtered" },
+    { reads: true, human_only: true },
+  ),
 
   // Read section text, ids or titles from the working tree.
   cap(
@@ -586,6 +595,55 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
     { reads: true, writes: true, worktree: true, human_only: true },
   ),
   cap(
+    "create_my_area",
+    { args: [], output: "structure" },
+    {
+      reads: true,
+      writes: true,
+      worktree: true,
+      human_only: true,
+    },
+  ),
+  cap(
+    "set_review_intervals",
+    { args: [], output: "structure" },
+    { reads: true, writes: true, worktree: true, human_only: true },
+  ),
+  // Edge suggestions by a language model (ADR 0085): the editor's list,
+  // the decision (writes only the log; the edge goes through set_relation)
+  // and the policy.
+  cap(
+    "list_edge_suggestions",
+    { args: [], output: "structure" },
+    { reads: true, human_only: true },
+  ),
+  cap(
+    "settle_edge_suggestion",
+    { args: [], output: "structure" },
+    { reads: true, human_only: true },
+  ),
+  // ADR 0087: several suggestions, set and confirmed in one commit.
+  cap(
+    "accept_edge_suggestions",
+    { args: [], output: "structure" },
+    { reads: true, writes: true, worktree: true, human_only: true },
+  ),
+  cap(
+    "get_edge_suggestion_policy",
+    { args: [], output: "structure" },
+    { reads: true, human_only: true },
+  ),
+  cap(
+    "set_edge_suggestion_policy",
+    { args: [], output: "structure" },
+    { reads: true, writes: true, worktree: true, human_only: true },
+  ),
+  cap(
+    "list_unused_areas",
+    { args: [], output: "structure" },
+    { reads: true, human_only: true },
+  ),
+  cap(
     "create_bundle",
     { args: [], output: "structure" },
     {
@@ -594,6 +652,22 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
       worktree: true,
       human_only: true,
     },
+  ),
+  // ADR 0088: managing folders and bundles in the settings.
+  cap(
+    "move_notes",
+    { args: [], output: "structure" },
+    { reads: true, writes: true, worktree: true, human_only: true },
+  ),
+  cap(
+    "rename_bundle_folder",
+    { args: [], output: "structure" },
+    { reads: true, writes: true, worktree: true, human_only: true },
+  ),
+  cap(
+    "delete_bundle",
+    { args: [], output: "structure" },
+    { writes: true, worktree: true, human_only: true },
   ),
   cap(
     "file_note",

@@ -21,6 +21,8 @@ export interface VocabularyTerm {
   synonyms: string[];
   /** Relations: the name read from the target's end (ADR 0044). */
   reverse?: string;
+  /** Relations: what the code reads into the term; such a term is protected (ADR 0086). */
+  role?: string;
   default_tier?: string;
   default_review_interval?: string;
   curation_cap?: string;
@@ -473,19 +475,26 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
             (term.default_tier || term.default_review_interval) && (
               <div className="meta">{typeDefaults(term)}</div>
             )}
+          {/* ADR 0086: the code reads a meaning from a term with a role;
+              removed or merged away, nobody could resolve a contradiction
+              any more. The server refuses both; the editor does not offer
+              them and says why. Renaming stays. */}
+          {term.role && <div className="meta">{t("vp.roleProtected")}</div>}
           <div className="vocab-actions">
-            <button
-              className="btn-tiny"
-              disabled={locked}
-              {...lockTitle}
-              onClick={() => {
-                setMergeFrom(term);
-                setMergeInto("");
-                setPreview(null);
-              }}
-            >
-              {t("vp.mergeBtn")}
-            </button>
+            {!term.role && (
+              <button
+                className="btn-tiny"
+                disabled={locked}
+                {...lockTitle}
+                onClick={() => {
+                  setMergeFrom(term);
+                  setMergeInto("");
+                  setPreview(null);
+                }}
+              >
+                {t("vp.mergeBtn")}
+              </button>
+            )}
             <button
               className="btn-tiny"
               disabled={locked}
@@ -509,20 +518,22 @@ export function VocabularyPanel(props: VocabularyPanelProps): JSX.Element {
             >
               {t("vp.describeBtn")}
             </button>
-            <button
-              className="btn-tiny"
-              disabled={locked}
-              onClick={() => void remove(term)}
-              title={
-                !admin
-                  ? t("set.adminOnly")
-                  : term.usage > 0
-                    ? t("vp.removeInUse")
-                    : t("vp.removeFree")
-              }
-            >
-              {t("vp.removeBtn")}
-            </button>
+            {!term.role && (
+              <button
+                className="btn-tiny"
+                disabled={locked}
+                onClick={() => void remove(term)}
+                title={
+                  !admin
+                    ? t("set.adminOnly")
+                    : term.usage > 0
+                      ? t("vp.removeInUse")
+                      : t("vp.removeFree")
+                }
+              >
+                {t("vp.removeBtn")}
+              </button>
+            )}
           </div>
         </div>
       ))}

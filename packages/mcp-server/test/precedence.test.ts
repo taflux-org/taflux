@@ -249,6 +249,8 @@ describe("list_vocabulary passes the roles on", () => {
       verfeinert: "refinement",
       // ADR 0036: «both hold, each for itself».
       anders_geregelt_in: "parallel",
+      // ADR 0086: the one type between two bundles with scope local.
+      betrifft: "related",
     });
   });
 });

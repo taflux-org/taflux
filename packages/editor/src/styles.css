@@ -195,7 +195,7 @@ code {
   align-items: center;
   gap: 12px;
   min-width: 0;
-  padding: 0 16px;
+  padding: 0 12px 0 6px;
 }
 @media (max-width: 760px) {
   /* Narrow: brand and buttons in one row, view and search below. */
@@ -289,6 +289,17 @@ code {
   font-size: 11.5px;
   color: var(--ink-mute);
 }
+/* «My area» below the views (ADR 0078): a place, not a view. */
+.viewmenu-sep {
+  border: none;
+  border-top: 1px solid var(--edge-2);
+  margin: 5px 4px;
+}
+.viewmenu .meta {
+  margin-left: auto;
+  font-size: 11.5px;
+  color: var(--ink-mute);
+}
 .moremenu {
   left: 0;
   bottom: calc(100% + 6px);
@@ -357,6 +368,16 @@ code {
   position: relative;
   min-width: 0;
   max-width: 820px;
+}
+/* The open search panel above a dimmed page. */
+.sw.open {
+  z-index: 58;
+}
+.sw-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 57;
+  background: #23201a1f;
 }
 .sbox {
   display: flex;
@@ -720,6 +741,10 @@ code {
 .ctxopt.on .n {
   color: var(--accent);
 }
+/* «My area» (ADR 0078): a place beside the views, not a view. */
+.ctxopt.ctxarea {
+  margin-left: 10px;
+}
 .homesearch {
   margin: 12px 0 0;
 }
@@ -854,6 +879,27 @@ body:has(.sbox.focus) .rlist.waiting > :not(.searching) {
 .ctx.note {
   border-bottom: 1px solid var(--edge);
 }
+/* «Gründlicher suchen» (ADR 0072): framed and with the main button, so it is
+   seen; a grey line like the notes above went unnoticed. */
+.thorough-box {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 10px 0;
+  padding: 10px 14px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.blank p.thorough-q {
+  margin-top: 14px;
+  color: var(--ink);
+  font-weight: 600;
+}
 .tok {
   display: inline-flex;
   align-items: center;
@@ -892,16 +938,43 @@ body:has(.sbox.focus) .rlist.waiting > :not(.searching) {
 .rrow:hover {
   background: var(--hover);
 }
-/* The mixed list's second block (entwurf suche-nach-bedeutung-im-editor
-   §8.3c): a quiet heading over the rows that came by meaning only. */
-.rsimilar {
-  margin: 14px 13px 4px;
-  padding-top: 10px;
-  border-top: 1px solid var(--edge);
-  font-size: 12px;
+/* The mixed list's two blocks, «Wortsuche» and «Bedeutungssuche»: each
+   heading stays on top while its own rows pass (a sticky element sticks
+   inside its section only), the group heads of the notes below it. A quiet
+   grey heading between the blocks went unnoticed. Its text starts where the
+   group heads' dash starts, and its line runs as far as their lines; the
+   background covers the whole width, so no row shows beside it when it
+   sticks. */
+.rblock-h {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  box-sizing: border-box;
+  height: 40px;
+  display: flex;
+  align-items: flex-end;
+  margin: 26px 0 8px;
+  padding: 0 13px 8px;
+  background:
+    linear-gradient(var(--accent), var(--accent)) 13px 100% / calc(100% - 26px) 2px
+      no-repeat,
+    var(--raised);
+  font-size: 15px;
   font-weight: 600;
+  color: var(--ink);
+}
+.rblock:first-child .rblock-h {
+  margin-top: 6px;
+}
+.rblock-n {
+  margin-left: 4px;
+  font-weight: 400;
+  font-size: 13px;
   color: var(--ink-mute);
-  text-transform: none;
+  white-space: pre;
+}
+.rblock .grp {
+  top: 40px;
 }
 /* «Load more» under the list (Schritt 10): the next 100 rows. */
 .loadmore {
@@ -1093,6 +1166,8 @@ body:has(.sbox.focus) .workbody.results {
 .workbody.results .grp {
   background: var(--raised);
 }
+/* The column starts under the view button («Alle Notizen»), at any width
+   (`--list-x`, set by App.tsx); without it, centred. */
 .workbody.results .rlist > .ctx,
 .workbody.results .rows > * {
   box-sizing: border-box;
@@ -1100,9 +1175,31 @@ body:has(.sbox.focus) .workbody.results {
   margin-left: auto;
   margin-right: auto;
 }
+.workbody.results .rows > * {
+  margin-left: var(--list-x-in, auto);
+}
 .workbody.results .rows {
   padding-left: 16px;
   padding-right: 16px;
+}
+/* Above the list, the column of the rows (inside their 16 px): a flex item
+   with auto margins would shrink to its content and stand in the middle. */
+.workbody.results .rlist > .ctx,
+.workbody.results .rlist > .thorough-box {
+  box-sizing: border-box;
+  max-width: 860px;
+  width: min(860px, calc(100% - var(--list-x, 16px) - 16px));
+  margin-left: var(--list-x, auto);
+  margin-right: auto;
+}
+/* Filters on the left, the way through the list on the right; on a narrow
+   window the right part wraps below, still on the right. */
+.rtools .rnav {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
 }
 .workbody.results > .detail {
   flex: 1;
@@ -2458,9 +2555,11 @@ h1[tabindex="-1"]:focus,
   place-items: center;
   padding: 26px;
 }
+/* As large as the screen allows, within limits: the forms of the
+   settings (the policy of edge suggestions) are long and wide. */
 .modal {
-  width: min(1000px, 96vw);
-  height: min(680px, 90vh);
+  width: min(1400px, 94vw);
+  height: 90vh;
   background: var(--raised);
   border: 1px solid var(--edge-2);
   border-radius: 14px;
@@ -2573,6 +2672,51 @@ h1[tabindex="-1"]:focus,
 .setting .txt {
   flex: 1;
   min-width: 240px;
+}
+/* A large form: the text above it, the form at the full width below. */
+.setting.wide {
+  flex-direction: column;
+  align-items: stretch;
+}
+.setting.wide > * {
+  width: 100%;
+}
+/* Unsaved changes: fixed at the bottom of the right part of the dialog. */
+.msave-bar {
+  position: sticky;
+  bottom: -20px;
+  margin: 16px -24px -20px;
+  padding: 10px 24px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: flex-end;
+  background: var(--raised);
+  border-top: 1px solid var(--edge-2);
+  z-index: 2;
+}
+.msave-bar > span {
+  margin-right: auto;
+}
+/* The two lists of the policy of edge suggestions. */
+.policy-lists {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+.policy-list ul {
+  list-style: none;
+  margin: 6px 0;
+  padding: 0;
+}
+.policy-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+}
+.policy-list li > span {
+  flex: 1;
 }
 .setting .txt b {
   font-weight: 500;
@@ -3091,6 +3235,105 @@ button.rel-item:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* «Settings → Bundles» as a folder manager
+   (docs/entwurf/ordner-verwalten.md#tfx-2774268). The row under the pointer
+   or with the focus is marked, so it is clear which row the menu «…» acts
+   on; the menu shows there, and always where there is no pointer to hover. */
+.ft-bar {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 8px 0;
+}
+.ft-bar .search-box {
+  flex: 1;
+  min-width: 200px;
+  margin: 0;
+}
+.ft-tree .ft-row {
+  align-items: center;
+  border-radius: 6px;
+  padding-right: 4px;
+}
+.ft-tree .ft-row.plain {
+  opacity: 1;
+}
+.ft-tree .ft-row.plain .ns-path {
+  opacity: 0.75;
+}
+.ft-tree .ft-row:hover,
+.ft-tree .ft-row:focus-within {
+  background: var(--edge);
+}
+.ft-chevron {
+  border: 0;
+  background: none;
+  width: 18px;
+  padding: 0;
+  cursor: pointer;
+  color: var(--muted, inherit);
+}
+.ft-menu {
+  margin-left: auto;
+  opacity: 0;
+}
+.ft-row:hover .ft-menu,
+.ft-row:focus-within .ft-menu {
+  opacity: 1;
+}
+@media (hover: none) {
+  .ft-menu {
+    opacity: 1;
+  }
+}
+.ft-tree mark {
+  background: var(--accent-soft, #fde68a);
+  color: inherit;
+}
+.ft-note {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  padding: 2px 0;
+  font-size: 13px;
+}
+.ft-more {
+  margin: 4px 0 4px 40px;
+}
+.ft-choose {
+  max-height: 260px;
+  overflow: auto;
+  margin: 6px 0;
+}
+.ft-preview {
+  margin: 6px 0;
+  padding-left: 18px;
+}
+.ft-preview .warn {
+  color: var(--danger, #b42318);
+}
+.ft-selection,
+.ft-undo,
+.ft-question {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 10px;
+  border: 1px solid var(--edge-2);
+  border-radius: 8px;
+  background: var(--paper, #fff);
+  margin: 8px 0;
+}
+.ft-selection {
+  position: sticky;
+  bottom: 0;
+}
+.ft-selection > span,
+.ft-undo > span,
+.ft-question > span {
+  margin-right: auto;
+}
 .folder-note {
   font-style: italic;
 }
@@ -3482,9 +3725,9 @@ button.rel-item:hover {
    nothing. Same column as the rows. */
 .rcount {
   max-width: 860px;
-  width: calc(100% - 32px);
+  width: min(860px, calc(100% - var(--list-x, 16px) - 16px));
   box-sizing: border-box;
-  margin: 10px auto 0;
+  margin: 10px auto 0 var(--list-x, auto);
   padding: 0 13px;
   font-size: 12.5px;
   color: var(--ink-mute);
@@ -4186,7 +4429,8 @@ button.rel-item:hover {
    the note box of «Einordnen»; the two titles first, the buttons below. */
 .edge-proposals .ep-list,
 .exception-requests .ep-list,
-.lapsed-exceptions .ep-list {
+.lapsed-exceptions .ep-list,
+.suggestions .ep-list {
   list-style: none;
   margin: 8px 0 0;
   padding: 0;
@@ -4195,7 +4439,8 @@ button.rel-item:hover {
 }
 .edge-proposals .ep-item,
 .exception-requests .ep-item,
-.lapsed-exceptions .ep-item {
+.lapsed-exceptions .ep-item,
+.suggestions .ep-item {
   border: 1px solid var(--edge);
   border-left: 3px solid var(--edge-2);
   border-radius: 8px;
@@ -4256,4 +4501,130 @@ button.rel-item:hover {
 .relfoot .exc-secret {
   margin-left: 8px;
   font-size: 12px;
+}
+
+/* «Create my area» in «New note» (ADR 0078). */
+.my-area-offer {
+  display: block;
+  margin: 0 0 8px;
+}
+.my-area-create {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--edge-2);
+  border-radius: 9px;
+  background: var(--paper);
+}
+.my-area-create p {
+  margin: 6px 0;
+}
+
+/* The policy of edge suggestions in the settings (ADR 0085): one row per
+   limit, the edge types as check boxes, one block per bundle. */
+.policy-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 280px;
+  flex: 1;
+}
+.policy-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.policy-row > span {
+  min-width: 220px;
+  font-size: 12.5px;
+}
+.policy-row textarea {
+  flex: 1;
+  min-width: 240px;
+}
+/* A field with its label above it. The numbers stand side by side where
+   the dialog has room, one below the other where not. */
+.policy-numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px 16px;
+}
+.policy-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12.5px;
+}
+/* In a row of the grid every field is as high as the highest; a label that
+   wraps would push its input down. Label and input go to the bottom
+   together: the inputs of a row stand on one line, each label right above
+   its own input. */
+.policy-numbers .policy-field {
+  justify-content: flex-end;
+}
+.policy-field .search-box,
+.policy-field textarea {
+  width: 100%;
+  margin: 0;
+}
+.policy-check {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  margin-right: 10px;
+  font-size: 12.5px;
+}
+.policy-bundle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--edge);
+}
+
+/* Edge suggestions grouped by the bundle that would own the edge (ADR 0087). */
+.es-group {
+  border-top: 1px solid var(--edge);
+  padding: 8px 0;
+}
+.es-group-head {
+  display: block;
+  margin-bottom: 6px;
+}
+.ep-item.failed {
+  border-left: 3px solid var(--warn, #b54708);
+  padding-left: 8px;
+}
+/* The edges that need a decision, in the block «Confirm» of a section:
+   the text on the left, the actions that work at once on the right. */
+.decide-list {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+.decide-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 6px 0;
+  border-top: 1px solid var(--edge);
+}
+.decide-row:first-child {
+  border-top: 0;
+}
+.decide-text {
+  flex: 1;
+  min-width: 0;
+}
+.decide-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.rel-structure-toggle {
+  display: block;
+  margin: 10px 0 4px;
 }

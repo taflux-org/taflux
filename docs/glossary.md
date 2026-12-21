@@ -448,6 +448,18 @@ den ein Aufrufer falsch setzen kann. `confirm_section` setzt allein die Stufe,
 ohne den Inhalt neu zu prüfen; es ist der Weg, einen Anhebungsvorschlag zu
 beantworten.
 
+## Mein Bereich
+
+Ein Bundle, das nur eine Person liest, ändert und bestätigt (ADR 0078). Im
+Leserkreis steht sie als `person:<id>`, mit ihrer unveränderlichen Kennung bei
+der Anmeldestelle; eine Gruppe mit einem solchen Namen zählt für niemanden.
+Angelegt wird es nur auf ihren Wunsch, einmal, mit `create_my_area`, unter
+`bereiche/<id>/`. Nur für sie sichtbar, aber nicht geschützt: Wer das
+Repository klonen darf, liest es. Teilen heisst, die Notiz in ein Bundle mit
+grösserem Leserkreis zu verschieben. Eine neue Notiz, die sie selbst schreibt, liegt sofort an
+ihrem Ort, ohne Eingang; zur Prüfung vorgelegt wird dort nichts. Der Editor
+zeigt den Bereich als «Mein Bereich», nie mit der Kennung.
+
 ## Offenlegungsstufe
 
 Wieviel über eine [Auslassung](#auslassung) gesagt werden darf. Vier Stufen:
@@ -551,6 +563,10 @@ Felder:
   nicht automatisch.
 - Dazu die Einstellungen der Nachvollziehbarkeit (`git_author`,
   `audit_person`, …) und der Quarantäne.
+- **`area_unused_days`** (ADR 0078) — nach wie vielen Tagen ohne Anmeldung
+  ihrer einzigen Leserin ein [Mein Bereich](#mein-bereich) in der Liste der
+  admins erscheint. Vorgabe 365. Die Liste zeigt nur; entscheiden tut der
+  Betrieb.
 
 **`operator` gibt es nicht mehr.** Bis dahin nannte er, wem
 eine Bestätigung zugeschrieben wird, und `set_operator` setzte ihn. Weil jeder

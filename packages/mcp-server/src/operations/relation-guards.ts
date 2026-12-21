@@ -24,16 +24,6 @@ import { actingRights } from "./acting-rights.js";
  */
 
 /**
- * The roles that say something about where a rule holds. A contradiction
- * has its own refusal (ADR 0036, `contradiction_between_local`).
- */
-const SCOPED_ROLES: ReadonlySet<RelationRole> = new Set<RelationRole>([
-  "exception",
-  "refinement",
-  "supersedes",
-]);
-
-/**
  * One end of an edge, for the guards by scope: its file decides, through
  * its bundle (ADR 0049, point 2).
  */
@@ -42,21 +32,13 @@ export interface ScopeEnd {
 }
 
 /**
- * D1: between two sections in different bundles that both hold only in
- * their own bundle (`scope: local`), no edge whose role speaks about
- * validity: an exception to, a refinement of, or a replacement for a rule
- * that does not hold here means nothing. The same test as for a
- * contradiction (`contradictionInForce`, ADR 0036). An edge without a role
- * says nothing about validity and is always admitted.
+ * Whether the two ends lie in two different bundles that each hold only
+ * for themselves (`scope: local`). The same test as for a contradiction
+ * (`contradictionInForce`, ADR 0036), with its fail-closed reading: an
+ * end in no known bundle is not «another bundle».
  */
-export function scopeAdmits(
-  bundles: BundleMap,
-  role: RelationRole | undefined,
-  owner: ScopeEnd,
-  target: ScopeEnd,
-): boolean {
-  if (role === undefined || !SCOPED_ROLES.has(role)) return true;
-  return contradictionInForce(
+export function betweenTwoLocal(bundles: BundleMap, owner: ScopeEnd, target: ScopeEnd): boolean {
+  return !contradictionInForce(
     {
       bundleId: bundles.bundleOf(owner.file)?.bundle_id,
       scope: ruleScopeOf(bundles, owner.file),
@@ -68,22 +50,63 @@ export function scopeAdmits(
   );
 }
 
+/**
+ * D1 (ADR 0086): between two sections in two different bundles that both
+ * hold only for themselves, only the type with the role `related` («these
+ * two texts deal with the same thing»). `scope: local` says that neither
+ * rule does anything outside its own bundle; «rests on», «holds only with»
+ * or «refines» across that border would claim the other text counts here.
+ * Within one bundle, and wherever one side holds beyond its bundle,
+ * every type is admitted, as before.
+ *
+ * The suggester asks the same function before it writes a suggestion to
+ * its log (ADR 0087, point 2),
+ * so it never suggests an edge that «Accept» would see refused.
+ */
+export function scopeAdmits(
+  bundles: BundleMap,
+  role: RelationRole | undefined,
+  owner: ScopeEnd,
+  target: ScopeEnd,
+): boolean {
+  if (!betweenTwoLocal(bundles, owner, target)) return true;
+  return role === "related";
+}
+
+/**
+ * `related` is the vocabulary's term with that role, if any. Without one
+ * no edge at all is possible between two such sections (fail-closed, ADR
+ * 0086): the server does not make the term itself, that would be a
+ * commit nobody asked for. The refusal says what is missing; the tool
+ * adds an operational notice for the admins.
+ */
 export function assertScopeAdmits(
   bundles: BundleMap,
   rel: string,
   role: RelationRole | undefined,
   owner: ScopeEnd & { sectionId: string },
   target: ScopeEnd & { sectionId: string },
+  related: string | undefined,
 ): void {
   if (scopeAdmits(bundles, role, owner, target)) return;
   const other = `${target.file}#${target.sectionId}`;
+  if (related === undefined) {
+    throw new WriteRuleError(
+      `${owner.file}#${owner.sectionId} and ${other} each hold only in their own ` +
+        `bundle (scope local); between such sections only the relation with the ` +
+        `role "related" is allowed, and the vocabulary has none. Nothing was ` +
+        `written. An admin adds the role "related" to a term in ` +
+        `schema/vocabulary.md.`,
+      { reason: "relation_related_missing", params: { other } },
+    );
+  }
   throw new WriteRuleError(
     `${owner.file}#${owner.sectionId} and ${other} each hold only in their own ` +
-      `bundle (scope local), so "${rel}" between them means nothing: neither ` +
-      `rule holds where the other does. Leave them unconnected, or use a ` +
-      `relation without a role. If one is meant to hold beyond its bundle, a ` +
-      `person sets its scope to shared first.`,
-    { reason: "relation_between_local", params: { rel, other } },
+      `bundle (scope local), so "${rel}" between them claims more than holds: ` +
+      `neither rule counts where the other does. Connect them with ` +
+      `"${related}" or leave them unconnected. If one is meant to hold beyond ` +
+      `its bundle, a person sets its scope to shared first.`,
+    { reason: "relation_between_local", params: { rel, other, related } },
   );
 }
 

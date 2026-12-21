@@ -217,26 +217,20 @@ describe("the count is real, not decoration", () => {
   });
 
   it("returns hits and reports nothing withheld, for an unrelated query", async () => {
-    // The counterpart that makes the test above mean something: the checker
-    // distinguishes, rather than warning on everything. Without the relevance
-    // cut this would also report an omission, and a warning that fires always
-    // is one the user learns to ignore.
+    // Counterpart to the test above: proves the checker doesn't warn on every query.
     await seed("L2");
     const c = await connect({ trustSpace: "cloud" });
     try {
-      // Was "auth service client timeout" before taflux-okf/1. That query
-      // touches the unconfirmed timeout section, which the cloud space now
-      // drops (no human saw it) and therefore rightly reports; this query
-      // touches only the confirmed overview.
+      // This query must match only the confirmed overview section. Any query
+      // that also matches the unconfirmed timeout section (including via the
+      // note title "Auth Service") would rightly report an omission.
       const { text, structured } = await search(
-        c,
-        "auth service short-lived tokens",
+          c,
+          "issues short-lived tokens",
       );
 
-      // The half this test was missing. Asserting "no omissions" over an empty
-      // result set proves nothing — an answer with no hits trivially omits
-      // nothing relevant. The claim only has content if the delivery actually
-      // delivered, so that is asserted first.
+      // Check that something came back first: an empty result would pass the
+      // "no omissions" checks below without proving anything.
       const hits = structured["hits"] as { section_id?: string }[] | undefined;
       expect(Array.isArray(hits)).toBe(true);
       expect(hits!.length).toBeGreaterThan(0);
@@ -474,8 +468,9 @@ describe("the L3 detail reaches the log and nowhere else", () => {
     try {
       const { structured } = await search(
         c,
-        // Not "… client timeout" any more: see the unrelated-query test.
-        "auth service short-lived tokens",
+        // Not "… client timeout", nor "auth service …": see the
+        // unrelated-query test.
+        "issues short-lived tokens",
       );
       const lines = (
         await readFile(

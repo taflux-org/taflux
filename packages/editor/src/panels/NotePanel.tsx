@@ -83,6 +83,10 @@ import { Prose } from "./Prose.js";
 import { RelationGroup, RelationsPanel } from "./RelationsPanel.js";
 import { UnaddressedPanel } from "./UnaddressedPanel.js";
 import { QuarantineDetail } from "./QuarantinePanel.js";
+import { useAreaDisplay } from "../lib/area-display.js";
+import { EdgeSuggestionBox } from "./EdgeSuggestions.js";
+import { EdgesToDecide } from "./EdgesToDecide.js";
+import type { EdgeSuggestionItem, EdgeSuggestions } from "../lib/use-edge-suggestions.js";
 
 /**
  * A note: every section rendered as reading text, exactly one of them in work
@@ -136,6 +140,14 @@ export interface NotePanelProps {
    * work, where «Confirm» stood).
    */
   waitingIds?: ReadonlySet<string>;
+  /**
+   * The edge suggestions the person may decide (ADR 0085): the section
+   * that would own the edge carries the hint in its line; the hint opens
+   * the box with the decision.
+   */
+  suggestions?: EdgeSuggestions;
+  /** After a decision there: the list and the start page ask again. */
+  onSuggestionDecided?: () => void;
   /**
    * The queue rows of the waiting sections, by id, in every view: their
    * category gives the label in the line and the counts at the top.
@@ -226,6 +238,7 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
    * is greyed out (ConfirmSection.tsx). The server checks every call.
    */
   const rights = useBundleRights(props.adapter, note.file);
+  const show = useAreaDisplay(props.adapter);
   const inboxEntry = useInboxEntry(
     props.onFileInbox ? props.adapter : null,
     note.file,
@@ -585,7 +598,7 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
   const fileLine = (
     <div className="p note-file">
       <div className="nf-line">
-        <span className="nf-path">{note.file}</span>
+        <span className="nf-path">{show.place(note.file)}</span>
         {props.toc && <span className="tocwrap">{props.toc}</span>}
         {rights.mayChange && (
           <MoveNote
@@ -667,9 +680,9 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
           <div className="banner q" role="note" data-testid="inbox-note">
             {rights.generalInbox
               ? t("nb.inboxGeneral")
-              : t("nb.inboxBundle", { bundle: rights.bundle || "/" })}
+              : t("nb.inboxBundle", { bundle: show.place(rights.bundle || "/") })}
             {inboxEntry.proposed_location && (
-              <> {t("nb.inboxProposed", { path: inboxEntry.proposed_location })}</>
+              <> {t("nb.inboxProposed", { path: show.place(inboxEntry.proposed_location) })}</>
             )}{" "}
             <button
               className="btn btn-small"
@@ -783,6 +796,12 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
                 {...(relationsFor?.sectionId === s.id
                   ? { relationsRequest: relationsFor.at }
                   : {})}
+                suggestionItems={
+                  props.suggestions?.items.filter((i) => i.from.section_id === s.id) ?? []
+                }
+                {...(props.onSuggestionDecided
+                  ? { onSuggestionDecided: props.onSuggestionDecided }
+                  : {})}
                 // The new section is opened once it exists, which closes
                 // this one: unsaved text is settled first.
                 onAddSection={(placement) =>
@@ -796,6 +815,10 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
                 section={s}
                 rights={rights}
                 waiting={windowInput.waiting.has(s.id)}
+                suggestionItems={
+                  props.suggestions?.items.filter((i) => i.from.section_id === s.id) ?? []
+                }
+                onSuggestionDecided={() => props.onSuggestionDecided?.()}
                 {...(props.waitingRows?.[s.id]
                   ? { row: props.waitingRows[s.id] }
                   : {})}
@@ -1072,6 +1095,9 @@ export interface Deviation {
   warn: boolean;
   /** What the value means, as a tooltip. */
   hint?: string;
+  /** A hint that opens something below the line (ADR 0080). */
+  onClick?: () => void;
+  open?: boolean;
 }
 
 /** `useDeviations` without React, for tests. */
@@ -1384,6 +1410,9 @@ function RestingSection(props: {
   onTake: () => void;
   /** Waits for review. */
   waiting: boolean;
+  /** Edges a language model suggests from this section (ADR 0085). */
+  suggestionItems: EdgeSuggestionItem[];
+  onSuggestionDecided: () => void;
   /** Its queue row, for the label (category) and the reason. */
   row?: Row;
   /** Touched by an open contradiction: marked red, «Resolve…» for «Confirm». */
@@ -1433,11 +1462,26 @@ function RestingSection(props: {
   const mayChange = props.rights.mayChange;
   const block = props.waiting || props.contradicted;
   const openBlock = block && props.expanded;
-  const deviations = useDeviations(
+  const listed = useDeviations(
     section,
     props.base,
-    block || props.justConfirmed,
+    // In the own area «not confirmed» asks for nothing (ADR 0078).
+    block || props.justConfirmed || props.rights.ownArea === true,
   );
+  const [suggestOpen, setSuggestOpen] = useState(false);
+  const deviations: Deviation[] =
+    props.suggestionItems.length > 0
+      ? [
+          ...listed,
+          {
+            text: t("es.mark"),
+            warn: true,
+            hint: t("es.markHint"),
+            onClick: () => setSuggestOpen((o) => !o),
+            open: suggestOpen,
+          },
+        ]
+      : listed;
   const card = useRef<HTMLElement>(null);
   const text = useRef<HTMLDivElement>(null);
   const pressed = useRef<{ x: number; y: number } | null>(null);
@@ -1569,7 +1613,19 @@ function RestingSection(props: {
         {deviations.map((d, i) => (
           <span key={d.text} className={d.warn ? "w" : ""}>
             {i || superseded || label || props.justConfirmed ? " · " : ""}
-            <span {...(d.hint ? { title: d.hint } : {})}>{d.text}</span>
+            {d.onClick ? (
+              <button
+                type="button"
+                className="linkish dhint"
+                aria-expanded={d.open === true}
+                {...(d.hint ? { title: d.hint } : {})}
+                onClick={d.onClick}
+              >
+                {d.text} {d.open ? "▾" : "▸"}
+              </button>
+            ) : (
+              <span {...(d.hint ? { title: d.hint } : {})}>{d.text}</span>
+            )}
           </span>
         ))}
         {props.edges.length > 0 && (
@@ -1594,6 +1650,17 @@ function RestingSection(props: {
           {t("rb.details")} {props.expanded ? "▾" : "▸"}
         </button>
       </div>
+      {suggestOpen && props.suggestionItems.length > 0 && (
+        <EdgeSuggestionBox
+          adapter={props.adapter}
+          items={props.suggestionItems}
+          onDecided={() => {
+            setSuggestOpen(false);
+            props.onSuggestionDecided();
+          }}
+          onOpen={(file, id) => props.onJump?.(file, id)}
+        />
+      )}
       {props.expanded && (
         <div className="rdetails" id={detailsId}>
           <MetaLines
@@ -1624,22 +1691,22 @@ function RestingSection(props: {
               {mayChange && <p className="rel-hint">{t("rb.answerInWork")}</p>}
             </div>
           )}
-          {openBlock && pending.length > 0 && (
-            <div className="review-box" role="note">
-              <div className="eyebrow">{t("sec.pendingHead")}</div>
-              <ul className="heading-list">
-                {pending.map((r) => (
-                  <li key={`${r.rel}-${r.target}-${r.state ?? ""}`}>
-                    {r.state === "removed"
-                      ? t("sec.pendingRemove")
-                      : t("sec.pendingAdd")}{" "}
-                    <strong>{r.rel}</strong> → {r.title ?? r.target}
-                    {r.note && <div className="rel-note">{r.note}</div>}
-                  </li>
-                ))}
-              </ul>
-              <p className="rel-hint">{t("sec.pendingHint")}</p>
-            </div>
+          {openBlock && (
+            <EdgesToDecide
+              adapter={props.adapter}
+              file={props.file}
+              sectionId={section.id}
+              sectionTitle={section.title}
+              pending={pending}
+              suggestions={props.suggestionItems}
+              mayConfirm={props.rights.mayConfirm}
+              onChanged={() => {
+                void relations.reload();
+                props.onSuggestionDecided();
+                props.onMutated();
+              }}
+              onOpen={(file, id) => props.onJump?.(file, id)}
+            />
           )}
           {openBlock && section.previous_body !== undefined && (
             <details className="previous-body">
@@ -2170,6 +2237,9 @@ function SectionWork(props: {
   onFinished?: () => void;
   /** Taken from the reading view to its context, or to «Resolve…». */
   relationsRequest?: "open" | "resolve";
+  /** Edges a language model suggests from this section (ADR 0085). */
+  suggestionItems?: EdgeSuggestionItem[];
+  onSuggestionDecided?: () => void;
 }): JSX.Element {
   const { section } = props;
   const { t, serverMessage } = useI18n();
@@ -2420,7 +2490,7 @@ function SectionWork(props: {
           </button>
           {/* Not offered where the four-eyes principle holds (ADR 0019):
               whoever saves is the author, and another person confirms. */}
-          {!confirmed && !rights.fourEyes && (
+          {!confirmed && !rights.fourEyes && !rights.ownArea && (
             <button
               className="btn btn-secondary"
               disabled={busy || blockedHidden}
@@ -2474,6 +2544,8 @@ function SectionWork(props: {
         </>
       );
     }
+    // The own area asks for no confirmation (ADR 0078): only «Close».
+    if (rights.ownArea) return <>{close}</>;
     return (
       <>
         <button
@@ -2635,23 +2707,23 @@ function SectionWork(props: {
         </div>
       </div>
 
-      {/* Pending edge changes are confirmed together with the section. */}
-      {!confirmed && pending.length > 0 && (
-        <div className="review-box" role="note">
-          <div className="eyebrow">{t("sec.pendingHead")}</div>
-          <ul className="heading-list">
-            {pending.map((r) => (
-              <li key={`${r.rel}-${r.target}-${r.state ?? ""}`}>
-                {r.state === "removed"
-                  ? t("sec.pendingRemove")
-                  : t("sec.pendingAdd")}{" "}
-                <strong>{r.rel}</strong> → {r.title ?? r.target}
-              </li>
-            ))}
-          </ul>
-          <p className="rel-hint">{t("sec.pendingHint")}</p>
-        </div>
-      )}
+      {/* The edges that need a decision, each decided at once; those
+          without a role are confirmed with the section (EdgesToDecide.tsx). */}
+      <EdgesToDecide
+        adapter={props.adapter}
+        file={props.file}
+        sectionId={section.id}
+        sectionTitle={section.title}
+        pending={pending}
+        suggestions={props.suggestionItems ?? []}
+        mayConfirm={rights.mayConfirm}
+        onChanged={() => {
+          void loadRelations();
+          props.onSuggestionDecided?.();
+          props.onMutated();
+        }}
+        onOpen={props.onJump}
+      />
 
       <RelationsPanel
         adapter={props.adapter}

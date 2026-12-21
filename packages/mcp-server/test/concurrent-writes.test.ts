@@ -52,7 +52,15 @@ import { KGI_ALL } from "./helpers.js";
  */
 
 const EXAMPLE = inject("kgiTree");
-const TSX = fileURLToPath(new URL("../node_modules/.bin/tsx", import.meta.url));
+/**
+ * The server runs in ONE process: node with tsx as loader. The launcher
+ * `node_modules/.bin/tsx` starts the server as a second process; stopping
+ * the launcher left that one running (a server and its database
+ * connections after every load test).
+ */
+const NODE_TSX = [process.execPath, "--import", "tsx"] as const;
+/** The package folder, where `--import tsx` finds tsx. */
+const PACKAGE_DIR = fileURLToPath(new URL("../", import.meta.url));
 const SERVER_SRC = fileURLToPath(new URL("../src/server.ts", import.meta.url));
 const REISEN = "brandschutz/entrauchung.md";
 const AUTHOR = { name: "t", email: "t@t" };
@@ -154,8 +162,9 @@ async function humanInChildProcess(): Promise<Endpoint> {
   // Since ADR 0051 stdio needs a person: the same one as in-process.
   const person = KGI_ALL;
   const transport = new StdioClientTransport({
-    command: TSX,
-    args: [SERVER_SRC],
+    command: NODE_TSX[0],
+    args: [NODE_TSX[1], NODE_TSX[2], SERVER_SRC],
+    cwd: PACKAGE_DIR,
     env: {
       ...(process.env as Record<string, string>),
       TAFLUX_BUNDLE_ROOT: root,

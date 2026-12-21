@@ -110,7 +110,11 @@ export function NewNote(props: NewNoteProps): JSX.Element {
       }
       const out = res.structuredContent ?? {};
       const file = String(out["file"]);
-      onToast(t("nn.created", { file }));
+      onToast(
+        offered?.find((b) => b.path === target)?.my_area
+          ? t("nn.createdArea")
+          : t("nn.created", { file }),
+      );
       reset();
       props.onCreated(file, String(out["section_id"]));
     } catch (e) {
@@ -134,6 +138,7 @@ export function NewNote(props: NewNoteProps): JSX.Element {
           value={target}
           onChange={setTarget}
           onLoaded={onLoaded}
+          offerMyArea
         />
         {offered !== null && offered.length === 0 && (
           <p className="meta warn">{t("nn.noBundles")}</p>
@@ -178,7 +183,9 @@ export function NewNote(props: NewNoteProps): JSX.Element {
             ))}
           </select>
         </label>
-        <p className="rel-hint">{t("nn.hint")}</p>
+        <p className="rel-hint">
+          {offered?.find((b) => b.path === target)?.my_area ? t("nn.hintArea") : t("nn.hint")}
+        </p>
         {refusal && (
           <p className="meta warn" role="alert">
             {refusal}

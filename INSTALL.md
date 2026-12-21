@@ -162,6 +162,34 @@ Absicht: Es hängt nur am internen Netz und hat keinen Port nach aussen.
 Vorsicht mit `127.0.0.1:5432`: Läuft auf dem Rechner schon ein Postgres für
 etwas anderes, landet die Verbindung dort.
 
+**Suche mit Filter oder in Ordnern** ([ADR 0072](docs/adr/0072-narrowed-search-index-first-exact-up-to-a-limit.md)):
+Ist eine Suche auf einen Teil der Abschnitte eingeschränkt (Filter im
+Editor, `folders` bei `search_knowledge`), fragt die Suche nach Bedeutung
+zuerst den Vektorindex. Zwei Einstellungen bestimmen, wie weit:
+
+- `TAFLUX_VECTOR_MAX_SCAN_TUPLES` (Vorgabe 20 000): wie viele Abschnitte
+  der Vektorindex höchstens liest, bis er genug Abschnitte aus der
+  Einschränkung gefunden hat.
+- `TAFLUX_VECTOR_EXACT_LIMIT` (Vorgabe 20 000): Findet der Index zu wenige,
+  vergleicht der Server die Anfrage mit jedem Abschnitt der Einschränkung,
+  solange es höchstens so viele sind. Sind es mehr, liefert er, was der
+  Index gefunden hat, und der Editor fragt «Ist das Gesuchte nicht dabei?»
+  mit dem Knopf «Gründlicher suchen».
+
+Beide Werte sind Schätzungen. Höher heisst: vollständiger, aber langsamer.
+
+### Wohin die Zeit eines Aufrufs geht
+
+`TAFLUX_TIMING` nennt Werkzeuge, deren Aufrufe der Server mit ihren
+Teilschritten ins Log schreibt, eine Zeile je Aufruf; mehrere durch Kommas
+getrennt, oder `all` für alle. Ohne die Variable schreibt er nichts. Beispiel:
+
+```
+[taflux] timing set_relation 182 ms: lock 4 · authorize 2 · … · derived-files 43 · write-files 11 · commit 51
+```
+
+Jede Zahl ist die Zeit seit der vorigen Marke (ADR 0074).
+
 Die Tests brauchen PostgreSQL und scheitern ohne: [TEST.md](TEST.md).
 Sichern und Wiederherstellen im Compose-Betrieb:
 [docs/betrieb-container.md §5](docs/betrieb-container.md#5-sichern-und-wiederherstellen).

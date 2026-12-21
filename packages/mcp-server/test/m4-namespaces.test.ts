@@ -917,9 +917,29 @@ describe("M4 — the actor filter, not a second protocol", () => {
     expect(agentTools).not.toContain("propose_change");
     // The tools offered to people only: quarantine, review, filing,
     // contradictions and exceptions, accountability, the editor's lists from
-    // the directory, the checks and the operational notices; the
-    // expectations below name the ones an agent must not see.
-    expect(humanTools).toHaveLength(62);
+    // the directory, the checks, the operational notices and the similar
+    // sections of the panel «Zusammenhang» (ADR 0075), the own area and
+    // the areas without a sign-in (ADR 0078), the edge suggestions and
+    // their policy (ADR 0085, in place of the list «maybe outdated» of ADR
+    // 0080); the expectations below name the ones an agent must not see.
+    // accept_edge_suggestions (ADR 0087) is one of them, and move_notes,
+    // rename_bundle_folder and delete_bundle (ADR 0088).
+    expect(humanTools).toHaveLength(74);
+    for (const t of ["move_notes", "rename_bundle_folder", "delete_bundle"]) {
+      expect(humanTools).toContain(t);
+      expect(agentTools).not.toContain(t);
+    }
+    expect(humanTools).toContain("similar_sections");
+    expect(agentTools).not.toContain("similar_sections");
+    expect(humanTools).toContain("create_my_area");
+    expect(agentTools).not.toContain("create_my_area");
+    expect(agentTools).not.toContain("list_unused_areas");
+    expect(agentTools).not.toContain("list_edge_suggestions");
+    expect(agentTools).not.toContain("settle_edge_suggestion");
+    expect(agentTools).not.toContain("accept_edge_suggestions");
+    expect(agentTools).not.toContain("get_edge_suggestion_policy");
+    expect(agentTools).not.toContain("set_edge_suggestion_policy");
+    expect(agentTools).not.toContain("set_review_intervals");
     expect(agentTools).not.toContain("list_operational_notices");
     expect(agentTools).not.toContain("mark_operational_notice_done");
     expect(agentTools).not.toContain("check_bundle");

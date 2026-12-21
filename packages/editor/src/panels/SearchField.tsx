@@ -14,6 +14,7 @@ import {
   AXIS_VALUES,
   CONTEXT_IMPLIES,
   getFilter,
+  MY_AREA,
   normalizeKey,
   setFilter,
   type AxisKey,
@@ -524,7 +525,11 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
         if (document.activeElement === inp.current) e.preventDefault();
       }}
     >
-      <div className={`sw${props.big ? " big" : ""}`} ref={wrap}>
+      {/* While the panel is open the page under it is dimmed, so a card it
+          half covers looks covered, not cut off. A press on it is outside
+          the field and closes the panel, as before. */}
+      {open && <div className="sw-scrim" aria-hidden="true" data-testid="search-scrim" />}
+      <div className={`sw${props.big ? " big" : ""}${open ? " open" : ""}`} ref={wrap}>
         <div className={`sbox${open ? " focus" : ""}`}>
           <Icon name="search" size={15} />
           <input
@@ -601,6 +606,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
             </dl>
             <p className="hintline">{t("help.idEx")}</p>
             <p className="hintline">{t("help.viewNote")}</p>
+            <p className="hintline">{t("help.listNote")}</p>
             <div className="runrow">
               <button className="btn btn-secondary" onClick={closeHelp}>
                 {t("help.close")}
@@ -1094,7 +1100,7 @@ export function FolderTree(props: {
           onClick={() => props.setFolder(f.path)}
         >
           <Icon name="folder" size={13} />
-          {f.path.split("/").pop()}
+          {f.path === MY_AREA ? t("ctx.mine") : f.path.split("/").pop()}
           <span className="n">{f.count}</span>
         </button>
       ))}

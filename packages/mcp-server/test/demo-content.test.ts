@@ -234,6 +234,8 @@ describe("the bundles of the two sizes", () => {
     expect(shared).toEqual([
       "arbeitssicherheit",
       "brandschutz",
+      // Articles of Wikipedia (docs/entwurf/demo-ausbau.md#tfx-18da7e3).
+      "fachwissen",
       "geschaeftsleitung",
       "grundlagen",
       "it",

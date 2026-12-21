@@ -8,6 +8,7 @@ import { promisify } from "node:util";
 
 import { oncePerCall } from "./per-call.js";
 import { operationalNoticesFor } from "./operational-notices.js";
+import { nightlyGitMaintenance } from "./git-maintenance.js";
 
 import type { GitPort, GitAuthor, LastChange } from "@taflux/knowledge-store";
 import { TafluxError, nowIso } from "@taflux/knowledge-store";
@@ -602,10 +603,13 @@ export class SystemGit implements GitPort {
    * (`git maintenance run --auto`; it packs loose objects only when there
    * are many, and works on in the background). Without it, commits without
    * the index would never pack their objects. Not awaited; a failure is
-   * not the write's.
+   * not the write's. Left out when it runs at night instead
+   * (`TAFLUX_GIT_MAINTENANCE_AT`, git-maintenance.ts).
    */
   private maintain(setup: CommitSetup): void {
-    if (!setup.maintenance || maintaining.has(this.root)) return;
+    if (!setup.maintenance || nightlyGitMaintenance() || maintaining.has(this.root)) {
+      return;
+    }
     maintaining.add(this.root);
     this.git(["maintenance", "run", "--auto", "--quiet"])
       .catch(() => undefined)
@@ -677,6 +681,9 @@ export class SystemGit implements GitPort {
         `user.name=${author.name}`,
         "-c",
         `user.email=${author.email}`,
+        // `git commit` starts the housekeeping itself; at night instead
+        // when TAFLUX_GIT_MAINTENANCE_AT is set (git-maintenance.ts).
+        ...(nightlyGitMaintenance() ? ["-c", "maintenance.auto=false"] : []),
         "commit",
         "-m",
         message,

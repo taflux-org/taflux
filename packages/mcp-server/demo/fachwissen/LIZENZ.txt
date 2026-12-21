@@ -1,0 +1,32 @@
+Texte aus der deutschsprachigen Wikipedia
+==========================================
+
+Die 1795 Dateien *.md in diesem Ordner und seinen Unterordnern sind Artikel der
+deutschsprachigen Wikipedia (https://de.wikipedia.org), abgerufen am
+2026-12-06 mit packages/mcp-server/scripts/fachwissen-holen.mjs.
+
+Lizenz: Creative Commons Namensnennung – Weitergabe unter gleichen
+Bedingungen 4.0 International (CC BY-SA 4.0),
+https://creativecommons.org/licenses/by-sa/4.0/deed.de
+
+Was die Lizenz verlangt, und wo es steht:
+
+- Titel, Quelle und Version: oben in jeder Datei (title, source, revision).
+- Die Autorinnen und Autoren: in der Versionsgeschichte des Artikels
+  (history, oben in jeder Datei).
+- Verweise: «links» oben in einer Datei nennt bis zu 4 andere
+  Artikel dieser Sammlung, auf die der Artikel in der Wikipedia verlinkt.
+  Die Demo macht daraus bei einigen Artikeln eine Zeile «Siehe auch» mit
+  einem Link am Ende des ersten Abschnitts, bei anderen eine Kante
+  «betrifft»; das ist die einzige Ergänzung am Text.
+- Änderungen: Die Texte sind gekürzt, sonst unverändert. Weggelassen sind
+  Formeln, die Listen am Ende eines Artikels (Literatur, Weblinks,
+  Einzelnachweise und ähnliche) und Abschnitte mit weniger als
+  150 Zeichen Text. Die Überschriften von
+  Unterabschnitten sind mit der Überschrift darüber zusammengezogen
+  («Geschichte: Mittelalter»).
+
+Diese Texte stehen nicht unter der Lizenz des Projekts (Apache 2.0),
+sondern unter CC BY-SA 4.0. Die Demo «Ingenieurbüro» (grosse Grösse)
+schreibt sie in das Bundle «fachwissen»; dort nennt jede Notiz Quelle und
+Version ihres Artikels, und schema/repo.md der Demo nennt die Lizenz.

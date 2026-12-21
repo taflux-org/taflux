@@ -59,7 +59,6 @@ function open(admin: boolean, wouldReopen: number) {
         initial="review"
         close={() => {}}
         locale="de-CH"
-        onFileInbox={() => {}}
         setLocale={() => {}}
         showCanonical={false}
         setShowCanonical={() => {}}

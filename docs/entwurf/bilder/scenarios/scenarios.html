@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>taflux – deployment scenarios</title>
+<style>
+  :root {
+    --line: #C7D2FE;          /* the track */
+    --line-done: #4338CA;     /* the track up to the selected step */
+    --dot: #FFFFFF;           /* circle background */
+    --dot-ring: #A5B4FC;      /* circle border */
+    --dot-ink: #4338CA;       /* number */
+    --selected: #4338CA;      /* "selected colour": background of the chosen circle */
+    --selected-ink: #FFFFFF;
+    --ink: #1F2937;
+    --muted: #6B7280;
+  }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 2rem auto; max-width: 1240px; padding: 0 1rem; color: var(--ink); }
+
+  /* ---- stepper: a line with four numbered circles ---- */
+  .stepper { position: relative; margin: 0 auto 0.5rem; max-width: 640px; height: 56px; }
+  .track, .track-done { position: absolute; top: 50%; height: 6px; border-radius: 3px; transform: translateY(-50%); }
+  .track { left: 28px; right: 28px; background: var(--line); }
+  .track-done { left: 28px; width: 0; background: var(--line-done); transition: width .35s ease; }
+  .steps { position: relative; display: flex; justify-content: space-between; height: 100%; align-items: center; list-style: none; margin: 0; padding: 0; }
+  .step {
+    width: 44px; height: 44px; border-radius: 50%;
+    border: 3px solid var(--dot-ring); background: var(--dot); color: var(--dot-ink);
+    font: 700 18px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    cursor: pointer; display: grid; place-items: center;
+    transition: background .2s, color .2s, border-color .2s, transform .2s, box-shadow .2s;
+  }
+  .step:hover { border-color: var(--selected); transform: scale(1.06); }
+  .step:focus-visible { outline: 3px solid #F59E0B; outline-offset: 3px; }
+  .step[aria-selected="true"] {
+    background: var(--selected); border-color: var(--selected); color: var(--selected-ink);
+    transform: scale(1.15); box-shadow: 0 4px 14px rgba(67, 56, 202, .35);
+  }
+  .step.done { border-color: var(--line-done); }
+
+  /* ---- label: the title of the chosen scenario ---- */
+  .label { text-align: center; min-height: 2.6em; margin: .6rem 0 1rem; }
+  .label strong { display: block; font-size: 1.1rem; }
+  .label span { color: var(--muted); font-size: .95rem; }
+  .label.fade { animation: fade .3s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+  /* Fixed shape (the tallest image, scenario 4 without title: 1200 x 1050), so switching never moves the page. */
+  .stage { aspect-ratio: 1200 / 1050; display: flex; align-items: flex-start; justify-content: center; }
+  .stage img { max-width: 100%; max-height: 100%; height: auto; display: block; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .track-done, .step { transition: none; }
+    .label.fade { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="stepper" aria-label="Deployment scenarios">
+  <div class="track"></div>
+  <div class="track-done" id="done"></div>
+  <ol class="steps" role="tablist" id="steps"></ol>
+</nav>
+<div class="label" id="label" aria-live="polite"></div>
+<div class="stage" role="tabpanel" id="panel"><img id="scenario" alt=""></div>
+
+<script>
+  // One entry per scenario: file, title (shown as the label), short subtitle.
+  const SCENARIOS = [
+    { file: "scenario-1-notitle.svg", title: "One person, a trustworthy AI and the editor",
+      sub: "One server, one repository, one MCP endpoint" },
+    { file: "scenario-2-notitle.svg", title: "One person, two AIs and the editor",
+      sub: "Claude gets its own endpoint with a filtered database" },
+    { file: "scenario-3-notitle.svg", title: "A team, two AIs and the editor",
+      sub: "Sign-in with an identity provider; reader groups decide what each person gets" },
+    { file: "scenario-4-notitle.svg", title: "Two zones, one joint view for management",
+      sub: "Separate servers per zone, one identity provider for both" },
+  ];
+
+  const steps = document.getElementById("steps");
+  const done  = document.getElementById("done");
+  const label = document.getElementById("label");
+  const img   = document.getElementById("scenario");
+
+  // Build the four circles.
+  const buttons = SCENARIOS.map((s, i) => {
+    const li = document.createElement("li");
+    const b = document.createElement("button");
+    b.className = "step";
+    b.type = "button";
+    b.role = "tab";
+    b.id = `step-${i + 1}`;
+    b.textContent = i + 1;
+    b.setAttribute("aria-label", `Scenario ${i + 1}: ${s.title}`);
+    b.addEventListener("click", () => select(i));
+    li.appendChild(b);
+    steps.appendChild(li);
+    new Image().src = s.file;                 // preload, so switching does not flicker
+    return b;
+  });
+
+  function select(i) {
+    const s = SCENARIOS[i];
+    buttons.forEach((b, j) => {
+      b.setAttribute("aria-selected", j === i);
+      b.tabIndex = j === i ? 0 : -1;
+      b.classList.toggle("done", j < i);
+    });
+    // Colour the line from the first circle up to the chosen one.
+    done.style.width = `calc((100% - 56px) * ${i / (SCENARIOS.length - 1)})`;
+    // Label: the title of the chosen scenario.
+    label.innerHTML = "";
+    const t = document.createElement("strong");
+    t.textContent = `Scenario ${i + 1} — ${s.title}`;
+    const d = document.createElement("span");
+    d.textContent = s.sub;
+    label.append(t, d);
+    label.classList.remove("fade"); void label.offsetWidth; label.classList.add("fade");
+    // Switch the picture.
+    img.src = s.file;
+    img.alt = `Scenario ${i + 1}: ${s.title}`;
+    document.getElementById("panel").setAttribute("aria-labelledby", buttons[i].id);
+    history.replaceState(null, "", `#${i + 1}`);
+  }
+
+  // Arrow keys move between the circles.
+  steps.addEventListener("keydown", e => {
+    const i = buttons.indexOf(document.activeElement);
+    if (i < 0) return;
+    const n = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : null;
+    if (n === null || n < 0 || n >= buttons.length) return;
+    e.preventDefault();
+    select(n);
+    buttons[n].focus();
+  });
+
+  // Start with the scenario named in the address (#1 … #4), otherwise with 1.
+  const start = parseInt(location.hash.slice(1), 10);
+  select(start >= 1 && start <= SCENARIOS.length ? start - 1 : 1);
+</script>
+</body>
+</html>

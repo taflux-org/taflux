@@ -508,7 +508,7 @@ export async function supersedeNoteOp(
  * The old note as a placeholder without content: every heading at its level
  * and id, its title and text replaced, retired with retention `history`, no
  * edges (an edge note is text too), no sources. The confirmations stay as
- * they are (append-only); they no longer match the text, which is right.
+ * they are, never rewritten; they no longer match the text, which is right.
  */
 function placeholderOf(
   doc: ReturnType<typeof parseDocument>,

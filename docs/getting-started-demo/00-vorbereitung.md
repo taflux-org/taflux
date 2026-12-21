@@ -103,7 +103,7 @@ llama-server -m ~/models/qwen3/Qwen3-Embedding-4B-Q8_0.gguf \
   --embedding --pooling last -c 8192 -ub 8192 -ngl 99 \
   --host 127.0.0.1 --port 8081 \
   --api-key-file ~/models/qwen3/api-keys.txt \
-  --cors-origins https://gesperrt.invalid --no-cors-credentials
+  --cors-origins http://models:8080 --no-cors-credentials
 ```
 
 Der Reranker ist Qwen3-Reranker-4B; er liest nur in der
@@ -117,7 +117,7 @@ llama-server -m ~/models/qwen3/Qwen3-Reranker-4B-Q8_0.gguf \
   --reranking --pooling rank -c 8192 -ub 8192 -ngl 99 \
   --host 127.0.0.1 --port 8082 \
   --api-key-file ~/models/qwen3/api-keys.txt \
-  --cors-origins https://gesperrt.invalid --no-cors-credentials
+  --cors-origins http://models:8080 --no-cors-credentials
 ```
 
 Prüfen (Antwort `2560`):
@@ -138,8 +138,8 @@ Der Dienst `backup` im Compose sichert zwei Dinge, beides verschlüsselt:
 
 | Was | Werkzeug | Wann | Wohin |
 | --- | --- | --- | --- |
-| die Suchdatenbank (PostgreSQL) | pgBackRest | stündlich inkrementell, täglich differenziell, sonntags voll | immer in den Sicherungsordner (`TAFLUX_BACKUP_DIR`), Unterordner `pgbackrest` |
-| die Wissensbasis (git-Repository) | restic | bei jedem Lauf | (a) `posix`: in den Sicherungsordner, Unterordner `restic`; (b) `s3`: in den S3-Bucket, zusammen mit einer Kopie der Datenbanksicherung |
+| die Suchdatenbank (PostgreSQL) | pgBackRest | `BACKUP_PROFILE=default`: wöchentlich voll, täglich differenziell, stündlich inkrementell; `sparse` (für Vorführungen auf dem Laptop): alle 30 Tage voll, täglich inkrementell. Verpasstes holt der nächste Lauf nach ([`betrieb-container.md`](../betrieb-container.md#5-sichern-und-wiederherstellen)) | immer in den Sicherungsordner (`TAFLUX_BACKUP_DIR`), Unterordner `pgbackrest` |
+| die Wissensbasis (git-Repository) | restic | stündlich | (a) `posix`: in den Sicherungsordner, Unterordner `restic`; (b) `s3`: in den S3-Bucket, zusammen mit einer Kopie der Datenbanksicherung |
 
 Die Wissensbasis ist die Quelle der Wahrheit: Die Suchdatenbank lässt sich
 jederzeit aus ihr neu bauen.

@@ -2,6 +2,7 @@ import {
   TafluxError,
   exceptionStatusIndexed,
   readableBundlesFor,
+  isPersonEntry,
   type FileSystemPort,
   type Person,
   type Principal,
@@ -27,32 +28,24 @@ import {
 } from "./review-queue.js";
 
 /**
- * `find_sections` (Teil C, Schritt 10; docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-da39d2f, #tfx-7e36fe2, Entscheide 30 to 32): the editor's lists, from
- * the directory, one page at a time.
+ * `find_sections`: the editor's lists, read from the directory one page at a time.
  *
- * Until Schritt 10 the editor read every note at start (`loadCorpus`:
- * `list_notes`, then `read_note` per file) and filtered and searched in the
- * browser (`rowsOf`, `reviewRows`, `applyQuery`). This gives the same rows
- * for the same query, from the directory instead; a test in the editor
- * holds both equal on the demo, query by query.
+ * Only the editor (people, not agents) may call it: it returns titles and text of
+ * every readable section, quarantined ones too, and no agent search returns those.
  *
- * Only for people (the editor): it returns titles and text of every
- * readable section, also in quarantine, which no search serves an agent.
- *
- * Without a usable directory the call is refused (`directory_unavailable`,
- * Entscheid 32). Unlike the server's workflows in Schritt 7 it does not
- * fall back to reading every file: that is exactly the wait at start this
- * step removes, and at 20 000 notes it would not answer in time anyway.
+ * If no usable directory is available, the call is refused (`directory_unavailable`).
+ * It does not fall back to reading every file, because with 20 000 notes that
+ * would not answer in time.
  */
 
-/** Rows per page (Entscheid 31). */
+/** Rows per page */
 export const FIND_PAGE_SIZE = 100;
-/** How long a list waits for a commit of the asker's own (§6 Frage 6). */
+/** How long a list waits for a commit */
 export const OWN_COMMIT_WAIT_MS = 5000;
 
 export type FindView = "all" | "current" | "review" | "quarantine";
 
-/** The editor's filters, by canonical key (`query.ts`, `FilterKey`). */
+/** The editor's filters, by canonical key (`query.ts`, `FilterKey`) */
 export interface FindFilters {
   kind?: string[];
   classification?: string[];
@@ -68,7 +61,7 @@ export interface FindFilters {
 
 export interface FindArgs {
   words?: string[];
-  /** Choosing an edge's target (Stufe 4): see `CatalogFind.targetWords`. */
+  /** Choosing an edge's target: see `CatalogFind.targetWords`. */
   targetWords?: string[];
   except?: { file: string; section_id: string };
   filters?: FindFilters;
@@ -80,26 +73,29 @@ export interface FindArgs {
   /** A commit of the asker's own: wait until the directory has read it. */
   commit?: string;
   /**
-   * Right after one of the asker's own writes, when the write did not name
+   * Just after one of the asker's own writes, when the write did not name
    * its commit: wait for the commit that is newest now (it holds the
    * write), with the same limit. Some write tools answer without the
    * commit; this way the editor need not know which.
    */
   fresh?: boolean;
-  /** The display language, for ordering titles in the review view. */
+  /** The display language, for ordering titles */
   locale?: string;
   /**
    * `meaning`: with words, rank by meaning (full text, vectors and, where
-   * the space allows it, the reranker), the literal hits after them
-   * (docs/entwurf/suche-nach-bedeutung-im-editor.md). Views «all» and
-   * «current» only; the others stay literal. Without: literal, as before.
+   * the space allows it, the reranker). Views «all» and
+   * «current» only; the others stay literal.
    */
   ranking?: "meaning";
   /**
-   * Only these sections (Schritt 10): which entries of a review run still
-   * wait, without the whole list. At most one page of them.
+   * Only these sections: which entries of a review run still
+   * wait, without the whole list
    */
   sections?: { file: string; section_id: string }[];
+  /**
+   * After an answer that said `meaning_incomplete` (see ADR 0072)
+   */
+  thorough?: boolean;
 }
 
 /** One row of a list, in the editor's `Row` shape (corpus.ts). */
@@ -173,14 +169,13 @@ export interface FindResult {
   limit: number;
   /** Per row id: the lines on precedence, as the editor showed them. */
   precedence: Record<string, FoundPrecedence>;
-  /** The commit the directory had read when it answered. */
   indexed_commit: string;
   /**
    * The directory has not read the newest commit yet: the list may lack
    * the latest changes. With `commit` given, also when the wait ran out.
    */
   behind?: true;
-  /** The rows are ranked by meaning (`ranking: "meaning"` was honoured). */
+  /** The rows are ranked by meaning (`ranking: "meaning"` was given). */
   ranked_by_meaning?: true;
   /**
    * The mixed list (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4):
@@ -196,6 +191,14 @@ export interface FindResult {
    * run (no embedding service, no index): the rows are the literal ones.
    */
   meaning_unavailable?: true;
+  /**
+   * Ranked by meaning with filters, and the search by meaning did not
+   * compare the request with every section the filters let through: one
+   * that fits may be missing (ADR 0072). The word search is complete. The
+   * editor asks «Ist das Gesuchte nicht dabei?» and offers to search again
+   * with `thorough`.
+   */
+  meaning_incomplete?: true;
 }
 
 /** The relation names of each role, as the editor took them (edges.ts). */
@@ -315,10 +318,14 @@ export interface FindDeps {
       strict: boolean;
       only?: readonly { file: string; section_id: string }[];
       limit: number;
+      /** See FindArgs.thorough. */
+      thorough?: boolean;
+      /** Called when the search by meaning could not compare every one. */
+      onIncomplete?: () => void;
     },
   ) => Promise<{ file: string; section_id: string }[]>;
   /**
-   * The two arms of the search apart, for the mixed list (§8.3c); used
+   * The two arms (fts anf vec search) of the search apart, for the mixed list; used
    * instead of `meaning` when given. Absent: `meaning` as before.
    */
   meaningArms?: (
@@ -327,6 +334,8 @@ export interface FindDeps {
       anyValidity: boolean;
       strict: boolean;
       only?: readonly { file: string; section_id: string }[];
+      /** See FindArgs.thorough. */
+      thorough?: boolean;
     },
   ) => Promise<MeaningArms>;
   /** How the mixed list is cut (TAFLUX_MEANING_*); defaults when absent. */
@@ -334,11 +343,10 @@ export interface FindDeps {
 }
 
 /**
- * How the mixed list is cut (§8.3c): `fetch` sections
+ * How the mixed list is cut: `fetch` sections
  * per arm count for the first view, `shown` of each block are always in it,
  * and a section found by meaning only needs a cosine of at least
- * `minCosine` (0,35: below it lay only requests nothing answers, «Pizza
- * bestellen», Prüf-Suchen).
+ * `minCosine` (0,35: below it lay only requests nothing answers).
  */
 export interface MeaningLayout {
   fetch: number;
@@ -349,7 +357,7 @@ export interface MeaningLayout {
 export const DEFAULT_MEANING_LAYOUT: MeaningLayout = { fetch: 6, shown: 3, minCosine: 0.35 };
 
 /**
- * The order of the mixed list, from the two arms (§8.3c):
+ * The order of the mixed list, from the two arms (fts anf vec search):
  *  - block 1: the `shown` best of the word search, and every section both
  *    arms found among their `fetch` best; ordered by rank in the word
  *    search plus rank in the vector search (`fetch` + 1 where the vector
@@ -396,6 +404,25 @@ export function mixedOrder(
   return { order, compact: block1.length + block2.length };
 }
 
+/**
+ * The readable bundles a review may draw from: without the areas (ADR
+ * 0078). Their only reader keeps them herself; nothing there is put before
+ * her for review. A note moved out into a team bundle comes up there as
+ * any other.
+ */
+export function reviewable(
+  bundleMap: Awaited<ReturnType<typeof loadBundleMap>>,
+  readable: readonly string[],
+): string[] {
+  const areas = new Set(
+    bundleMap
+      .all()
+      .filter((b) => b.readers.length === 1 && isPersonEntry(b.readers[0]!))
+      .map((b) => b.bundle_id),
+  );
+  return readable.filter((id) => !areas.has(id));
+}
+
 export async function findSectionsOp(
   deps: FindDeps,
   args: FindArgs,
@@ -436,6 +463,7 @@ export async function findSectionsOp(
     args.ranking === "meaning" && words.length > 0 && !deps.meaning && !deps.meaningArms;
   let meaningRows: string[] | undefined;
   let compact: number | undefined;
+  let meaningIncomplete = false;
   if (view === "review") {
     // Up to date (the directory has read the newest commit): order and
     // page in the database, one query (Schritt 10, under 100 ms at 2000
@@ -444,8 +472,8 @@ export async function findSectionsOp(
     const page = { words, offset, limit };
     ({ rows, total } =
       lists.head !== null && marker === lists.head
-        ? await reviewPageInDb(lists.store, bundleMap, readable, roles, args, page)
-        : await reviewPage(deps, lists.store, readable, roles, args, page));
+        ? await reviewPageInDb(lists.store, bundleMap, reviewable(bundleMap, readable), roles, args, page)
+        : await reviewPage(deps, lists.store, reviewable(bundleMap, readable), roles, args, page));
   } else {
     const implied = VIEW_IMPLIES[view];
     const reason = f.reason;
@@ -504,10 +532,12 @@ export async function findSectionsOp(
             strict: implied.trust === "confirmed",
             offset,
             limit,
+            thorough: args.thorough === true,
           });
           res = mixed;
           meaningRows = mixed.meaningRows;
           compact = mixed.compact;
+          meaningIncomplete = mixed.incomplete;
           rankedByMeaningFlag = true;
         } catch {
           meaningUnavailable = true;
@@ -515,7 +545,7 @@ export async function findSectionsOp(
         }
       } else if (byMeaning) {
         try {
-          res = await rankedByMeaning(lists.store, deps.meaning!, {
+          const ranked = await rankedByMeaning(lists.store, deps.meaning!, {
             words: args.words!.join(" "),
             filtersOf,
             narrowed: Object.keys(f).length > 0 || args.except !== undefined,
@@ -523,7 +553,10 @@ export async function findSectionsOp(
             strict: implied.trust === "confirmed",
             offset,
             limit,
+            thorough: args.thorough === true,
           });
+          res = ranked;
+          meaningIncomplete = ranked.incomplete;
           rankedByMeaningFlag = true;
         } catch {
           meaningUnavailable = true;
@@ -557,13 +590,14 @@ export async function findSectionsOp(
     ...(rankedByMeaningFlag ? { ranked_by_meaning: true as const } : {}),
     ...(meaningRows ? { meaning_rows: meaningRows, compact: compact ?? 0 } : {}),
     ...(meaningUnavailable && !rankedByMeaningFlag ? { meaning_unavailable: true as const } : {}),
+    ...(meaningIncomplete && rankedByMeaningFlag ? { meaning_incomplete: true as const } : {}),
   };
 }
 
 /**
- * The mixed list (§8.3c, `mixedOrder`): the two arms of the search over the
- * sections the filters let through (as in `rankedByMeaning`), then the rows
- * of one page from the directory, the filters again as a second line.
+ * The mixed list (fts anf vec search results, `mixedOrder`): the two arms
+ * of the search over the sections the filters let through (as in `rankedByMeaning`),
+ * then the rows of one page from the directory, the filters again as a second line.
  */
 async function mixedByMeaning(
   store: PostgresCatalog,
@@ -577,8 +611,15 @@ async function mixedByMeaning(
     strict: boolean;
     offset: number;
     limit: number;
+    thorough: boolean;
   },
-): Promise<{ rows: CatalogFindRow[]; total: number; meaningRows: string[]; compact: number }> {
+): Promise<{
+  rows: CatalogFindRow[];
+  total: number;
+  meaningRows: string[];
+  compact: number;
+  incomplete: boolean;
+}> {
   const only = q.narrowed
     ? (await store.findSections({ ...q.filtersOf([]), noBody: true })).rows.map((r) => ({
         file: r.path,
@@ -589,10 +630,18 @@ async function mixedByMeaning(
     anyValidity: q.anyValidity,
     strict: q.strict,
     ...(only ? { only } : {}),
+    ...(q.thorough ? { thorough: true } : {}),
   });
-  const { order, compact } = mixedOrder(found, layout);
+  const incomplete = found.incomplete === true;
+  // «Gründlicher suchen» on a list that would show nothing (ADR 0072): the
+  // nearest sections in the filters by meaning, also below the bound for
+  // hits by meaning only. Without it the button would bring the same empty
+  // page again whenever the search had already compared every section.
+  const first = mixedOrder(found, layout);
+  const { order, compact } =
+    q.thorough && first.order.length === 0 ? mixedOrder(found, { ...layout, minCosine: -1 }) : first;
   const page = order.slice(q.offset, q.offset + q.limit);
-  if (page.length === 0) return { rows: [], total: order.length, meaningRows: [], compact };
+  if (page.length === 0) return { rows: [], total: order.length, meaningRows: [], compact, incomplete };
   const got = await store.findSections({
     ...q.filtersOf([]),
     only: page.map((k) => ({ path: k.file, section_id: k.section_id })),
@@ -606,11 +655,11 @@ async function mixedByMeaning(
     rows.push(r);
     if (k.byMeaning) meaningRows.push(`${k.file}#${k.section_id}`);
   }
-  return { rows, total: order.length, meaningRows, compact };
+  return { rows, total: order.length, meaningRows, compact, incomplete };
 }
 
 /**
- * The list ranked by meaning (entwurf suche-nach-bedeutung-im-editor §3.2):
+ * The list ranked by meaning:
  *  1. with filters, the sections they let through, from the directory
  *     (without words, without texts): only these compete, in both arms of
  *     the search, before ranking — a small folder gets its best sections;
@@ -632,9 +681,11 @@ async function rankedByMeaning(
     strict: boolean;
     offset: number;
     limit: number;
+    thorough: boolean;
   },
-): Promise<{ rows: CatalogFindRow[]; total: number }> {
+): Promise<{ rows: CatalogFindRow[]; total: number; incomplete: boolean }> {
   const words = q.words.split(/\s+/).filter(Boolean).map(wordOf);
+  let incomplete = false;
   const only = q.narrowed
     ? (await store.findSections({ ...q.filtersOf([]), noBody: true })).rows.map((r) => ({
         file: r.path,
@@ -646,6 +697,10 @@ async function rankedByMeaning(
     strict: q.strict,
     ...(only ? { only } : {}),
     limit: FIND_PAGE_SIZE,
+    ...(q.thorough ? { thorough: true } : {}),
+    onIncomplete: () => {
+      incomplete = true;
+    },
   });
   const literal = await store.findSections({
     ...q.filtersOf(words),
@@ -665,7 +720,7 @@ async function rankedByMeaning(
     order.push(k);
   }
   const page = order.slice(q.offset, q.offset + q.limit);
-  if (page.length === 0) return { rows: [], total: order.length };
+  if (page.length === 0) return { rows: [], total: order.length, incomplete };
   // The rows, with texts, of exactly these sections; the filters again, so
   // a hit of the search by meaning outside them (a second line behind
   // `only`) is not shown.
@@ -678,7 +733,7 @@ async function rankedByMeaning(
     const r = byKey.get(`${k.file}#${k.section_id}`);
     return r ? [r] : [];
   });
-  return { rows, total: order.length };
+  return { rows, total: order.length, incomplete };
 }
 
 /**
@@ -1079,9 +1134,10 @@ async function reviewCountsOf(
   behind: boolean,
 ): Promise<OverviewResult["review"]> {
   const all = [...bundleMap.all().map((b) => b.bundle_id), ""];
+  const toReview = reviewable(bundleMap, readable);
   if (!behind) {
     const [counts, candidates] = await Promise.all([
-      store.reviewCounts(readable, all, since),
+      store.reviewCounts(toReview, all, since),
       store.inboxCandidates(readable),
     ]);
     return {
@@ -1097,8 +1153,10 @@ async function reviewCountsOf(
   );
   const mayRead = new Set(readable);
   const ok = (f: string) => mayRead.has(bundleMap.bundleOf(f)?.bundle_id ?? "");
+  const mayReview = new Set(toReview);
+  const okReview = (f: string) => mayReview.has(bundleMap.bundleOf(f)?.bundle_id ?? "");
   return {
-    waiting: queue.items.filter((i) => ok(i.file)).length,
+    waiting: queue.items.filter((i) => okReview(i.file)).length,
     withheld_imports: queue.withheld_imports,
     inbox: queue.inbox.filter((i) => ok(i.file)).length,
   };

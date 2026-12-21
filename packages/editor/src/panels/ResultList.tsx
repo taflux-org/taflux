@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 
 import type { QuarantineItem } from "../lib/adapter.js";
 import {
@@ -24,8 +24,16 @@ import type { Context } from "../lib/query.js";
  *   person may not read. Whoever
  *   finds the general rule learns here that it is not the last word.
  */
+/** Rows a block of the mixed list shows, and rows it has in all. */
+export interface BlockCount {
+  shown: number;
+  total: number;
+}
+
 export interface ResultListProps {
   ctx: Context;
+  /** How a folder or file is shown: the own area as «My area» (ADR 0078). */
+  place?: (path: string) => string;
   rows: Row[];
   quarantine: QuarantineItem[];
   /** `file#id` of the open row. */
@@ -55,16 +63,33 @@ export interface ResultListProps {
   more?: { remaining: number; loading: boolean; onMore: () => void };
   /**
    * The mixed list (docs/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4):
-   * `rows` are the hits by words; these come by meaning only and stand
-   * under their own heading. Absent for any other list.
+   * `rows` are the hits of the word search; these come from the search by
+   * meaning only and stand under their own heading («Bedeutungssuche»).
+   * Absent for any other list.
    */
   similar?: Row[];
-  /** The mixed list shows its first view: a button shows the rest. */
-  showAll?: { count: number; onShow: () => void };
+  /**
+   * The mixed list with both blocks: each gets a heading that stays on top
+   * while its rows scroll by, with how many rows it shows of how many there
+   * are («Wortsuche · 3 von 18»). Absent when only one kind came.
+   */
+  blocks?: { words: BlockCount; similar: BlockCount };
+  /**
+   * The mixed list shows its first view: a button shows the rest. It counts
+   * the hidden hits by words and by meaning apart, so it reads as the button
+   * for both blocks, not only for the one it stands under.
+   */
+  showAll?: { words: number; similar: number; onShow: () => void };
   /** The server has not read the newest changes yet (§6 Frage 6). */
   behind?: boolean;
   /** Ranking by meaning could not run: the rows are the literal ones. */
   meaningUnavailable?: boolean;
+  /**
+   * The search by meaning did not compare every section the filters let
+   * through (ADR 0072): asks whether the sought is missing, with a button
+   * that searches again comparing every one.
+   */
+  thorough?: { onSearch: () => void };
   /**
    * The rows do not answer what the field holds now: `stale` while other
    * text is typed and not yet sent, `searching` while the answer to a
@@ -86,6 +111,47 @@ export function quarantineKey(q: QuarantineItem): string {
 export function ResultList(props: ResultListProps): JSX.Element {
   const { t } = useI18n();
   const box = useRef<HTMLDivElement>(null);
+  const rowsBox = useRef<HTMLDivElement>(null);
+  // Where the reader is in the mixed list: the toolbar offers the way to the
+  // other block only («↓ Bedeutungssuche» in the first, «↑ Wortsuche» in the
+  // second); the counts stand in the block headings.
+  const [inSimilar, setInSimilar] = useState(false);
+  const blocks = props.ctx !== "quarantine" ? props.blocks : undefined;
+  const onRowsScroll = (): void => {
+    const rows = rowsBox.current;
+    const similar = rows?.querySelector("#rblock-similar");
+    // In the second block once its heading reaches the top of the list.
+    const top =
+      rows && similar
+        ? similar.getBoundingClientRect().top - rows.getBoundingClientRect().top
+        : Infinity;
+    setInSimilar(top < 40);
+  };
+  useEffect(() => {
+    if (!blocks) setInSimilar(false);
+  }, [blocks]);
+  /** A block the first view leaves out is shown first, then reached. */
+  const jumpTo = (block: "words" | "similar"): void => {
+    const go = (): boolean => {
+      const el = rowsBox.current?.querySelector(`#rblock-${block}`);
+      el?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+      return Boolean(el);
+    };
+    if (!go() && props.showAll) {
+      props.showAll.onShow();
+      window.setTimeout(go, 0);
+    }
+  };
+  const showAllLabel = props.showAll
+    ? t("list.showAll", {
+        parts: [
+          ...(props.showAll.words > 0 ? [t("list.moreWords", { count: props.showAll.words })] : []),
+          ...(props.showAll.similar > 0
+            ? [t("list.moreSimilar", { count: props.showAll.similar })]
+            : []),
+        ].join(" · "),
+      })
+    : "";
   // Blurred rows can be neither clicked nor reached by Tab nor read out:
   // `inert` on every part but the spinner (React 18 knows no `inert` prop).
   useEffect(() => {
@@ -110,8 +176,8 @@ export function ResultList(props: ResultListProps): JSX.Element {
           {t("list.searchingMeaning")}
         </div>
       )}
-      {props.tokens.length > 0 && (
-        <div className="ctx">
+      {(props.tokens.length > 0 || blocks || props.showAll) && (
+        <div className="ctx rtools">
           {props.tokens.map((tk) => (
             <span key={tk} className="tok">
               {tk}
@@ -124,6 +190,26 @@ export function ResultList(props: ResultListProps): JSX.Element {
               </button>
             </span>
           ))}
+          {(blocks || props.showAll) && (
+            <span className="rnav">
+              {blocks && (
+                <button
+                  type="button"
+                  className="linkish"
+                  onClick={() => jumpTo(inSimilar ? "words" : "similar")}
+                >
+                  <span aria-hidden="true">{inSimilar ? "↑ " : "↓ "}</span>
+                  {inSimilar ? t("list.wordsHeading") : t("list.similarHeading")}
+                </button>
+              )}
+              {blocks && props.showAll && <span aria-hidden="true">·</span>}
+              {props.showAll && (
+                <button type="button" className="linkish" onClick={props.showAll.onShow}>
+                  {showAllLabel}
+                </button>
+              )}
+            </span>
+          )}
         </div>
       )}
       {props.ctx === "review" && props.withheld > 0 && (
@@ -149,23 +235,45 @@ export function ResultList(props: ResultListProps): JSX.Element {
           {t("list.meaningUnavailable")}
         </div>
       )}
-      <div className="rows">
+      {props.thorough && (
+        <div className="thorough-box" role="status">
+          <span>{t("list.thoroughAsk")}</span>
+          <button type="button" className="btn btn-primary" onClick={props.thorough.onSearch}>
+            {t("list.thoroughSearch")}
+          </button>
+        </div>
+      )}
+      <div className="rows" ref={rowsBox} onScroll={blocks ? onRowsScroll : undefined}>
         {props.ctx === "quarantine" ? (
           <QuarantineRows {...props} />
         ) : props.similar ? (
           <>
             {/* The mixed list: nothing by words is no empty list as long as
-                something came by meaning. */}
-            {(props.rows.length > 0 || props.similar.length === 0) && <SectionRows {...props} />}
+                something came by meaning. The blocks are sections, so each
+                heading sticks only while its own rows pass. */}
+            {(props.rows.length > 0 || props.similar.length === 0) && (
+              <section className="rblock" id="rblock-words">
+                {blocks && (
+                  <BlockHeading label={t("list.wordsHeading")} count={blocks.words} />
+                )}
+                <SectionRows {...props} />
+              </section>
+            )}
             {props.similar.length > 0 && (
-              <>
-                <h3 className="rsimilar">{t("list.similarHeading")}</h3>
+              <section className="rblock" id="rblock-similar">
+                <BlockHeading
+                  label={t("list.similarHeading")}
+                  count={blocks?.similar ?? {
+                    shown: props.similar.length,
+                    total: props.similar.length,
+                  }}
+                />
                 <SectionRows {...props} rows={props.similar} />
-              </>
+              </section>
             )}
             {props.showAll && (
               <button type="button" className="loadmore" onClick={props.showAll.onShow}>
-                {t("list.showAll", { count: props.showAll.count })}
+                {showAllLabel}
               </button>
             )}
           </>
@@ -245,8 +353,24 @@ function QuarantineRows(props: ResultListProps): JSX.Element {
   );
 }
 
+/** «Wortsuche · 3 von 18»; once every row shows, «Wortsuche · 18». */
+function BlockHeading(props: { label: string; count: BlockCount }): JSX.Element {
+  const { t } = useI18n();
+  const { shown, total } = props.count;
+  return (
+    <h3 className="rblock-h">
+      {props.label}
+      <span className="rblock-n">
+        {" · "}
+        {shown < total ? t("list.blockShown", { shown, total }) : total}
+      </span>
+    </h3>
+  );
+}
+
 function SectionRows(props: ResultListProps): JSX.Element {
   const { t, valueLabel } = useI18n();
+  const place = props.place ?? ((p: string) => p);
 
   if (props.rows.length === 0) {
     return <div className="empty-list">{t("list.empty")}</div>;
@@ -290,7 +414,7 @@ function SectionRows(props: ResultListProps): JSX.Element {
             <button
               className="grp"
               onClick={() => props.onSelect(g.file, g.rows[0]!.id)}
-              title={g.file}
+              title={place(g.file)}
             >
               {/* No title of its own: said, with the file's name beside
                   it to tell the note apart. */}
@@ -298,13 +422,13 @@ function SectionRows(props: ResultListProps): JSX.Element {
                 <>
                   <b className="untitled">{t("note.untitled")}</b>
                   <span className="gp">
-                    {g.folder}/{g.file.split("/").pop()}
+                    {place(`${g.folder}/${g.file.split("/").pop()}`)}
                   </span>
                 </>
               ) : (
                 <>
                   <b>{g.title}</b>
-                  <span className="gp">{g.folder}</span>
+                  <span className="gp">{place(g.folder)}</span>
                 </>
               )}
             </button>

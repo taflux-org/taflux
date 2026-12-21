@@ -150,7 +150,9 @@ export async function makeBundle(): Promise<Bundle> {
       await mkdir(dirname(join(root, rel)), { recursive: true });
       await writeFile(join(root, rel), text, "utf8");
     },
-    cleanup: () => rm(root, { recursive: true, force: true }),
+    cleanup: async () => {
+      await rm(root, { recursive: true, force: true });
+    },
   };
 }
 

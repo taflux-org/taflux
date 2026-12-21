@@ -34,6 +34,7 @@ import { DeliveryLog } from "../delivery.js";
 import type { WriteLock } from "../write-lock.js";
 import type { IndexService } from "../indexer/port.js";
 import type { IndexWiring } from "../indexer/wiring.js";
+import type { SuggestionLogPort } from "../suggester/log.js";
 
 /**
  * Who asks, for the reader circle: the signed-in person, or without sign-in
@@ -43,6 +44,11 @@ export function askerOf(
   ctx: Pick<ToolContext, "person" | "actor">,
 ): Person | Actor {
   return ctx.person ?? ctx.actor;
+}
+
+/** When each person last signed in, by her id at the IdP (ADR 0078). */
+export interface SignInActivityPort {
+  lastSignIns(): Promise<ReadonlyMap<string, Date>>;
 }
 
 export interface ToolContext {
@@ -86,6 +92,16 @@ export interface ToolContext {
    * FilePersonAuditLog); absent means nothing is recorded.
    */
   personAudit?: PersonAuditPort;
+  /**
+   * When each person last signed in (the sign-in database, ADR 0078);
+   * absent without sign-in at an IdP, where it is not known.
+   */
+  signInActivity?: SignInActivityPort;
+  /**
+   * The log of edge suggestions (ADR 0085), read for the editor's list and
+   * written when a person decides; absent where nobody decides (agents).
+   */
+  suggestionLog?: SuggestionLogPort;
   /** Needed to read the log back for the deliveries view. */
   bundleRoot?: string;
   /**

@@ -65,17 +65,23 @@ import {
  *    agent both serve the most closed space). Writes are idempotent
  *    upserts; `rebuild` serialises itself with an advisory lock so two
  *    boots cannot interleave their deletes and inserts.
- *  - The `docs` table is partitioned by bundle
- *    (Postgres partitioning, `PARTITION BY LIST (bundle_id)`): one
- *    partition per bundle, created when the bundle's first section
- *    arrives. The BM25 and HNSW indexes are declared once on the parent
- *    table; Postgres creates them on every partition, also on later ones
- *    (tried with pg_search 0.26.6, community edition). A query
- *    that names bundles (`bundle_id = ANY(…)`) only visits their
- *    partitions (partition pruning).
+ *  - The `docs` table is partitioned by reader circle (ADR 0071;
+ *    Postgres partitioning, `PARTITION BY LIST (readers_key)`): all
+ *    bundles with the same `readers` list share one partition, created
+ *    when the first section of that circle arrives. A person who may read
+ *    1 000 bundles reads only the partitions of her few circles, not 1 000
+ *    (with one partition per bundle a search took about 6 s, ADR 0070).
+ *    The BM25 and HNSW indexes are declared once on the parent table;
+ *    Postgres creates them on every partition, also on later ones (tried
+ *    with pg_search 0.26.6, community edition). A query that names reader
+ *    circles (`readers_key = ANY(…)`) only visits their partitions
+ *    (partition pruning). Which circles a search names: `circlesOf`.
  *
  * EVERY QUERY THAT READS SECTIONS KEEPS TO THE READABLE BUNDLES (ADR 0009,
- * ADR 0022). The database does not check this for us: Row-Level Security,
+ * ADR 0022). The reader circle (`readers_key`) only chooses the partitions
+ * to read; it grants nothing. Rows of a bundle whose `readers` just changed
+ * lie, until the index service has read that bundle anew, beside the
+ * bundles of their old circle. The database does not check this for us: Row-Level Security,
  * which would make PostgreSQL itself refuse rows of other bundles, is
  * deferred (ADR 0022, docs/further_dev/rls.md). So a new query here that
  * reads `docs` without `bundle_id = ANY(…)` would show a person sections
@@ -132,6 +138,7 @@ interface DocRow {
   tier: string | null;
   bundle: string | null;
   bundle_id: string | null;
+  readers_key: string;
   depth: number;
 }
 
@@ -149,6 +156,20 @@ export interface PostgresVecIndexOptions {
   oversample?: number;
   /** Second stage for `query` only; see `rerankHead`. */
   rerank?: RerankSettings;
+  /**
+   * A search narrowed to some sections (`only`, `paths`): how many sections
+   * the vector index reads at most while it looks for enough of them
+   * (pgvector's `hnsw.max_scan_tuples`; TAFLUX_VECTOR_MAX_SCAN_TUPLES).
+   * Default 20 000, pgvector's own (ADR 0072).
+   */
+  maxScanTuples?: number;
+  /**
+   * A narrowed search whose index pass found too few: up to this many
+   * sections let through, the request is compared with each of them;
+   * above it, the result says `vector_incomplete` unless the caller asked
+   * for `thorough` (TAFLUX_VECTOR_EXACT_LIMIT; default 20 000; ADR 0072).
+   */
+  exactLimit?: number;
   /**
    * How the word search (BM25) splits title and body into words. Unset:
    * every word counts. Part of the stored layout: a
@@ -345,6 +366,8 @@ export class PostgresVecIndex implements IndexPort {
   private readonly ready: Promise<void>;
   private readonly readOnly: boolean;
   private readonly hideEdgesToMissing: boolean;
+  private readonly maxScanTuples: number;
+  private readonly exactLimit: number;
   /** Partitions known to exist, so each is created once per process. */
   private readonly partitions = new Set<string>();
 
@@ -361,7 +384,48 @@ export class PostgresVecIndex implements IndexPort {
     this.fts = normalizeFts(opts.fts);
     this.readOnly = opts.readOnly ?? false;
     this.hideEdgesToMissing = opts.hideEdgesToMissing ?? false;
-    this.pool = new pg.Pool({ connectionString: opts.url, max: 4 });
+    this.maxScanTuples = positiveIntOr(opts.maxScanTuples, DEFAULT_MAX_SCAN_TUPLES, "maxScanTuples");
+    this.exactLimit = positiveIntOr(opts.exactLimit, DEFAULT_EXACT_LIMIT, "exactLimit");
+    // pgvector's HNSW index hands a query at most `hnsw.ef_search`
+    // candidates (40 unless set). The vector arm asks the index for
+    // `poolSize` sections (50), or with a shortened search vector for
+    // `oversample` times as many (200), which the full vector then
+    // re-orders (vectorKeys). With 40, a search whose best sections lie in
+    // one partition lost the rest without any error (measured recall 0.80
+    // over 50, 0.99 with 100, 1 to 2 ms more;
+    // docs/entwurf/leserkreis-partitionen.md#tfx-8239069). Twice what the
+    // index is asked for, at least 100, so it searches beyond the bare
+    // count.
+    //
+    // Set on every new connection, because the setting lives in the
+    // session and a pool opens new sessions at any time. It is set in the
+    // pool's `onConnect`, not in its `connect` event: the pool waits for
+    // `onConnect` before it hands the connection out, so the first query
+    // runs after the SET. In the `connect` event nobody waits: the first
+    // query would queue behind the running SET, which pg 8 allows only
+    // with a DeprecationWarning («Calling client.query() when the client
+    // is already executing a query») and pg 9 refuses, so the first search
+    // of every new connection would fail.
+    //
+    // A failed SET costs recall, not safety: logged, and the connection is
+    // handed out all the same. Rethrowing would make the pool close the
+    // connection and fail the query.
+    const efSearch = hnswEfSearchFor(
+      isTwoPass(this.layout) ? this.poolSize * this.layout.oversample : this.poolSize,
+    );
+    this.pool = new pg.Pool({
+      connectionString: opts.url,
+      max: 4,
+      onConnect: async (client) => {
+        try {
+          await client.query(`SET hnsw.ef_search = ${efSearch}`);
+        } catch (err) {
+          console.error(
+            `[taflux] could not set hnsw.ef_search: ${err instanceof Error ? err.message : String(err)}`,
+          );
+        }
+      },
+    });
     // An idle connection that the server closes (restart, failover, a
     // dropped database) is reported on the pool. Without a listener Node
     // treats that as an uncaught error and ends the whole endpoint; with
@@ -384,7 +448,10 @@ export class PostgresVecIndex implements IndexPort {
    * and fail on the first write (same reasoning as the SQLite file).
    */
   // 4 (ADR 0047): `docs.fingerprint`, `edges.approval`.
-  private static readonly SCHEMA_VERSION = 4;
+  // 5 (ADR 0071): `docs` partitioned by `readers_key`, `bundle_circles`.
+  // 6 (ADR 0073): `docs.note_title` in the BM25 index.
+  // 7 (ADR 0074): `doc_files`.
+  private static readonly SCHEMA_VERSION = 7;
 
   /**
    * What the stored vectors depend on beyond their length, and how the word
@@ -455,6 +522,8 @@ export class PostgresVecIndex implements IndexPort {
         // CASCADE takes the partitions with the parent table.
         await client.query("DROP TABLE IF EXISTS docs CASCADE");
         await client.query("DROP TABLE IF EXISTS edges");
+        await client.query("DROP TABLE IF EXISTS bundle_circles");
+        await client.query("DROP TABLE IF EXISTS doc_files");
         await client.query("DROP TABLE IF EXISTS meta_files");
         await client.query("DROP TABLE IF EXISTS term_usage");
         await client.query("DELETE FROM taflux_meta");
@@ -466,9 +535,12 @@ export class PostgresVecIndex implements IndexPort {
                layout = excluded.layout`,
         [PostgresVecIndex.SCHEMA_VERSION, dim, this.layoutKey()],
       );
-      // `bundle_id` is the partition key and therefore part of every unique
-      // key; a section outside any bundle carries '' (its own partition),
-      // because a key column cannot be NULL.
+      // `readers_key` is the partition key (ADR 0071) and therefore part of
+      // every unique key. `bundle_id` stays in the key, right after it: the
+      // queries that read the rows of known hits name circle, bundle, file
+      // and id (`rowsByKeys`, `stage`) and find them by this index. A section outside
+      // any bundle carries '' in both (its own partition), because a key
+      // column cannot be NULL.
       await client.query(`
         CREATE TABLE IF NOT EXISTS docs (
           id bigserial,
@@ -476,6 +548,7 @@ export class PostgresVecIndex implements IndexPort {
           section_id text NOT NULL,
           title text NOT NULL,
           body text NOT NULL,
+          note_title text NOT NULL DEFAULT '',
           summary text NOT NULL,
           type text,
           classification text NOT NULL,
@@ -486,11 +559,38 @@ export class PostgresVecIndex implements IndexPort {
           tier text,
           bundle text,
           bundle_id text NOT NULL DEFAULT '',
+          readers_key text NOT NULL DEFAULT '',
           depth integer NOT NULL,
           fingerprint text NOT NULL DEFAULT '',
           embedding halfvec(${dim}) NOT NULL,
-          PRIMARY KEY (bundle_id, file, section_id)
-        ) PARTITION BY LIST (bundle_id)`);
+          PRIMARY KEY (readers_key, bundle_id, file, section_id)
+        ) PARTITION BY LIST (readers_key)`);
+      // Under which reader circle the rows of each bundle are stored right
+      // now (ADR 0071, point 5). Written in the same transaction as the rows
+      // (`insertRows`, `pruneCircles`), so it never names a circle whose rows
+      // are not committed. A search takes the readable bundles from the
+      // manifests and asks this table for their circles. Worked out from the
+      // manifests instead, a bundle whose `readers` just changed would be
+      // looked for in its new partition while its rows still lie in the old
+      // one, and would be missing from every search until the index service
+      // has run. One bundle may briefly have two rows here: its rows under
+      // the old and the new circle within one pass.
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS bundle_circles (
+          bundle_id text NOT NULL,
+          readers_key text NOT NULL,
+          PRIMARY KEY (bundle_id, readers_key)
+        )`);
+      // The bundle of every file that has sections here (ADR 0074): where a
+      // section of a known file lies, without reading every partition.
+      // Written with the sections (`insertRows`); a file with no section
+      // left loses its row (`dropFiles`, `pruneFiles`). So it holds no path
+      // of a file this space does not hold.
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS doc_files (
+          file text PRIMARY KEY,
+          bundle_id text NOT NULL
+        )`);
       await client.query(
         "CREATE INDEX IF NOT EXISTS docs_section_id ON docs (section_id)",
       );
@@ -505,13 +605,15 @@ export class PostgresVecIndex implements IndexPort {
       // which is correct and at this size not slower.
       // With stopwords or a stemmer (FtsSettings) title and body go in
       // through pg_search's tokenizer; a search on them uses it too.
+      // The note's title too (ADR 0073): a word that stands only in it,
+      // such as a project name, finds the note's sections.
       const tok = ftsTokenizer(this.fts);
       await client.query(
         tok
           ? `CREATE INDEX IF NOT EXISTS docs_bm25 ON docs
-               USING bm25 (id, (title${tok}), section_id, (body${tok}))`
+               USING bm25 (id, (title${tok}), section_id, (body${tok}), (note_title${tok}))`
           : `CREATE INDEX IF NOT EXISTS docs_bm25 ON docs
-               USING bm25 (id, title, section_id, body)`,
+               USING bm25 (id, title, section_id, body, note_title)`,
       );
       // HNSW over the cosine distance of the first `coarse` numbers. The
       // query must repeat this expression exactly (coarseExpr), or Postgres
@@ -636,10 +738,11 @@ export class PostgresVecIndex implements IndexPort {
   }
 
   /**
-   * Creates the partition of each bundle that has none yet. Inside the
-   * caller's transaction. The partition's name is derived from the bundle
-   * id by a hash, so no bundle id ever becomes part of an SQL identifier;
-   * the id itself goes in as a quoted literal (DDL takes no parameters).
+   * Creates the partition of each reader circle that has none yet (ADR
+   * 0071). Inside the caller's transaction. The partition's name is derived
+   * from the circle's key by a hash, so no group name ever becomes part of
+   * an SQL identifier; the key itself goes in as a quoted literal (DDL takes
+   * no parameters).
    */
   /**
    * ROLLBACK, and the partitions this process knows are forgotten: one made
@@ -656,17 +759,17 @@ export class PostgresVecIndex implements IndexPort {
 
   private async ensurePartitions(
     client: pg.PoolClient,
-    bundleIds: Iterable<string>,
+    readersKeys: Iterable<string>,
   ): Promise<void> {
-    for (const id of new Set(bundleIds)) {
-      const name = partitionName(id);
+    for (const key of new Set(readersKeys)) {
+      const name = partitionName(key);
       if (this.partitions.has(name)) continue;
       await client.query(
         "SELECT pg_advisory_xact_lock(hashtext('taflux_index_partitions'))",
       );
       await client.query(
         `CREATE TABLE IF NOT EXISTS ${name} PARTITION OF docs
-           FOR VALUES IN (${client.escapeLiteral(id)})`,
+           FOR VALUES IN (${client.escapeLiteral(key)})`,
       );
       // A partition is read through `docs` only (ADR 0022): an installation
       // whose default privileges still grant on new tables would otherwise
@@ -690,7 +793,25 @@ export class PostgresVecIndex implements IndexPort {
     const client = await this.pool.connect();
     try {
       await client.query("BEGIN");
+      // A section whose bundle changed its circle would otherwise stay in
+      // the old partition as well: the upsert only replaces a row under the
+      // same key, and the key now names another circle. `applyChanges`
+      // deletes by file first and needs none of this.
+      await client.query(
+        `DELETE FROM docs d
+          USING unnest($1::text[], $2::text[], $3::text[], $4::text[])
+                AS w(bundle_id, file, section_id, readers_key)
+          WHERE d.bundle_id = w.bundle_id AND d.file = w.file
+            AND d.section_id = w.section_id AND d.readers_key <> w.readers_key`,
+        [
+          entries.map((e) => e.bundle_id ?? ""),
+          entries.map((e) => e.file),
+          entries.map((e) => e.section_id),
+          entries.map((e) => readersKeyOf(e)),
+        ],
+      );
       await this.insertRows(client, entries, vectors);
+      await this.pruneCircles(client, entries.map((e) => e.bundle_id ?? ""));
       await client.query("COMMIT");
     } catch (err) {
       await this.rollback(client);
@@ -728,17 +849,95 @@ export class PostgresVecIndex implements IndexPort {
     entries: IndexEntry[],
     vectors: number[][],
   ): Promise<void> {
-    await this.ensurePartitions(
-      client,
-      entries.map((e) => e.bundle_id ?? ""),
-    );
+    await this.ensurePartitions(client, entries.map((e) => readersKeyOf(e)));
     await upsertMany(
       client,
       "docs",
       DOC_COLS,
-      ["bundle_id", "file", "section_id"],
+      ["readers_key", "bundle_id", "file", "section_id"],
       entries.map((e, i) => [...docValues(e), toVectorLiteral(normalize(vectors[i]!))]),
     );
+    const pairs = new Map<string, [string, string]>();
+    for (const e of entries) {
+      const pair: [string, string] = [e.bundle_id ?? "", readersKeyOf(e)];
+      pairs.set(JSON.stringify(pair), pair);
+    }
+    if (pairs.size > 0) {
+      await client.query(
+        `INSERT INTO bundle_circles (bundle_id, readers_key)
+           SELECT * FROM unnest($1::text[], $2::text[])
+         ON CONFLICT DO NOTHING`,
+        [[...pairs.values()].map((p) => p[0]), [...pairs.values()].map((p) => p[1])],
+      );
+    }
+    const files = new Map<string, string>();
+    for (const e of entries) files.set(e.file, e.bundle_id ?? "");
+    if (files.size > 0) {
+      await client.query(
+        `INSERT INTO doc_files (file, bundle_id)
+           SELECT * FROM unnest($1::text[], $2::text[])
+         ON CONFLICT (file) DO UPDATE SET bundle_id = excluded.bundle_id`,
+        [[...files.keys()], [...files.values()]],
+      );
+    }
+  }
+
+  /**
+   * Deletes the rows of `doc_files` of these files under which no section is
+   * stored any more (ADR 0074), after single sections were deleted. Before
+   * `pruneCircles`: the circles of the file's bundle say which partitions
+   * to look in, so one statement per file reads only those.
+   */
+  private async pruneFiles(client: pg.PoolClient, files: Iterable<string>): Promise<void> {
+    for (const file of new Set(files)) {
+      const place = await client.query<{ bundle_id: string }>(
+        "SELECT bundle_id FROM doc_files WHERE file = $1",
+        [file],
+      );
+      const bundle = place.rows[0]?.bundle_id;
+      if (bundle === undefined) continue;
+      const keys = await circlesOfBundles(client, [bundle]);
+      const held =
+        keys.length > 0 &&
+        ((
+          await client.query(
+            `SELECT 1 FROM docs
+              WHERE readers_key = ANY($1::text[]) AND bundle_id = $2 AND file = $3 LIMIT 1`,
+            [keys, bundle, file],
+          )
+        ).rowCount ?? 0) > 0;
+      if (!held) await client.query("DELETE FROM doc_files WHERE file = $1", [file]);
+    }
+  }
+
+  /**
+   * Deletes the rows of `bundle_circles` of these bundles under which no
+   * section is stored any more (ADR 0071): the old circle after a bundle's
+   * rows moved, a bundle whose last note went. Inside the caller's write
+   * transaction, after its deletes and inserts. One statement per pair with
+   * the circle as a value, so PostgreSQL plans only that circle's partition;
+   * a statement comparing with `bundle_circles` inside would plan every
+   * partition. A pass touches one or a few bundles, so few statements.
+   */
+  private async pruneCircles(client: pg.PoolClient, bundleIds: Iterable<string>): Promise<void> {
+    const ids = [...new Set(bundleIds)];
+    if (ids.length === 0) return;
+    const pairs = await client.query<{ bundle_id: string; readers_key: string }>(
+      "SELECT bundle_id, readers_key FROM bundle_circles WHERE bundle_id = ANY($1::text[])",
+      [ids],
+    );
+    for (const p of pairs.rows) {
+      const held = await client.query(
+        `SELECT 1 FROM docs
+          WHERE readers_key = $1 AND bundle_id = ANY($2::text[]) LIMIT 1`,
+        [p.readers_key, [p.bundle_id]],
+      );
+      if ((held.rowCount ?? 0) > 0) continue;
+      await client.query(
+        "DELETE FROM bundle_circles WHERE bundle_id = $1 AND readers_key = $2",
+        [p.bundle_id, p.readers_key],
+      );
+    }
   }
 
   async remove(keys: { file: string; section_id: string }[]): Promise<void> {
@@ -747,12 +946,16 @@ export class PostgresVecIndex implements IndexPort {
     const client = await this.pool.connect();
     try {
       await client.query("BEGIN");
+      const gone: string[] = [];
       for (const k of keys) {
-        await client.query(
-          "DELETE FROM docs WHERE file=$1 AND section_id=$2",
+        const r = await client.query<{ bundle_id: string }>(
+          "DELETE FROM docs WHERE file=$1 AND section_id=$2 RETURNING bundle_id",
           [k.file, k.section_id],
         );
+        gone.push(...r.rows.map((x) => x.bundle_id));
       }
+      await this.pruneFiles(client, keys.map((k) => k.file));
+      await this.pruneCircles(client, gone);
       await client.query("COMMIT");
     } catch (err) {
       await this.rollback(client);
@@ -827,13 +1030,27 @@ export class PostgresVecIndex implements IndexPort {
       ];
       // After `replaceAll` the tables are empty: nothing of the touched
       // files is left to delete.
+      // The bundles whose rows were deleted: their circle in
+      // `bundle_circles` may now be empty (`pruneCircles` below).
+      const emptied: string[] = [];
       if (touched.length && !change.replaceAll) {
-        await client.query("DELETE FROM docs WHERE file = ANY($1)", [touched]);
+        const gone = await client.query<{ bundle_id: string }>(
+          `WITH gone AS (DELETE FROM docs WHERE file = ANY($1) RETURNING bundle_id)
+           SELECT DISTINCT bundle_id FROM gone`,
+          [touched],
+        );
+        emptied.push(...gone.rows.map((r) => r.bundle_id));
+        // Every section of these files went; `insertRows` below writes the
+        // rows of those that still have some.
+        await client.query("DELETE FROM doc_files WHERE file = ANY($1)", [touched]);
         await client.query("DELETE FROM edges WHERE src_file = ANY($1)", [
           touched,
         ]);
       }
       await this.insertRows(client, entries, vectors);
+      if (!change.replaceAll) {
+        await this.pruneCircles(client, [...emptied, ...entries.map((e) => e.bundle_id ?? "")]);
+      }
       const edgeOwners = change.notes.map((n) => n.file);
       if (edgeOwners.length && !change.replaceAll) {
         await client.query("DELETE FROM edges WHERE src_file = ANY($1)", [
@@ -960,6 +1177,8 @@ export class PostgresVecIndex implements IndexPort {
     if (replaceAll) {
       await client.query("DELETE FROM docs");
       await client.query("DELETE FROM edges");
+      await client.query("DELETE FROM bundle_circles");
+      await client.query("DELETE FROM doc_files");
     }
     return rebuildIndexes;
   }
@@ -1173,7 +1392,9 @@ export class PostgresVecIndex implements IndexPort {
   /**
    * File and id of the stored sections of these files, in these bundles
    * (`''` for a note outside any bundle): `storedSections` for the notes of
-   * a small pass (ADR 0059). PostgreSQL reads only those bundles' tables.
+   * a small pass (ADR 0059). PostgreSQL reads only the partitions of those
+   * bundles' circles (ADR 0071). A bundle without a row in `bundle_circles`
+   * holds no section: both are written in the same transaction.
    */
   async storedSectionsOf(
     bundleIds: readonly string[],
@@ -1181,12 +1402,25 @@ export class PostgresVecIndex implements IndexPort {
   ): Promise<{ file: string; section_id: string }[]> {
     await this.ready;
     if (files.length === 0) return [];
+    const circles = await this.circlesOf(bundleIds);
+    if (circles.length === 0) return [];
     const res = await this.pool.query<{ file: string; section_id: string }>(
       `SELECT file, section_id FROM docs
-        WHERE bundle_id = ANY($1) AND file = ANY($2)`,
-      [[...bundleIds], [...files]],
+        WHERE bundle_id = ANY($1) AND readers_key = ANY($3::text[]) AND file = ANY($2)`,
+      [[...bundleIds], [...files], circles],
     );
     return res.rows;
+  }
+
+  /**
+   * The reader circles under which the rows of these bundles are stored
+   * (ADR 0071): the partitions a query for them has to read, and only
+   * those. From `bundle_circles`, not from the manifests (see there). The
+   * bundles themselves stay the condition on the rows; this list only
+   * chooses partitions.
+   */
+  private circlesOf(bundleIds: readonly string[]): Promise<string[]> {
+    return circlesOfBundles(this.pool, bundleIds);
   }
 
   /**
@@ -1202,13 +1436,17 @@ export class PostgresVecIndex implements IndexPort {
     try {
       await client.query("BEGIN");
       let sections = 0;
+      const gone: string[] = [];
       for (const k of keys) {
-        const r = await client.query(
-          "DELETE FROM docs WHERE file = $1 AND section_id = $2",
+        const r = await client.query<{ bundle_id: string }>(
+          "DELETE FROM docs WHERE file = $1 AND section_id = $2 RETURNING bundle_id",
           [k.file, k.section_id],
         );
         sections += r.rowCount ?? 0;
+        gone.push(...r.rows.map((x) => x.bundle_id));
       }
+      await this.pruneFiles(client, keys.map((k) => k.file));
+      await this.pruneCircles(client, gone);
       const edges = await pruneEdgesToMissing(client);
       await client.query("COMMIT");
       return { sections, edges };
@@ -1247,13 +1485,31 @@ export class PostgresVecIndex implements IndexPort {
    * Where a section id lives now, used to repair stale path hints. Ids are
    * unique, but should a duplicate appear, the first by path is returned.
    */
-  async lookupSection(sectionId: string): Promise<SectionLocation | undefined> {
+  async lookupSection(
+    sectionId: string,
+    bundleId?: string,
+  ): Promise<SectionLocation | undefined> {
     await this.ready;
-    const res = await this.pool.query(
-      `SELECT section_id, bundle_id, file, title, validity, trust
-         FROM docs WHERE section_id = $1 ORDER BY file LIMIT 1`,
-      [sectionId],
-    );
+    // With the bundle, only the partitions of its circles (ADR 0074).
+    // Without, every partition: an address without a bundle is rare.
+    let res: pg.QueryResult;
+    if (bundleId !== undefined) {
+      const keys = await this.circlesOf([bundleId]);
+      if (keys.length === 0) return undefined;
+      res = await this.pool.query(
+        `SELECT section_id, bundle_id, file, title, validity, trust
+           FROM docs
+          WHERE readers_key = ANY($1::text[]) AND bundle_id = $2 AND section_id = $3
+          ORDER BY file LIMIT 1`,
+        [keys, bundleId, sectionId],
+      );
+    } else {
+      res = await this.pool.query(
+        `SELECT section_id, bundle_id, file, title, validity, trust
+           FROM docs WHERE section_id = $1 ORDER BY file LIMIT 1`,
+        [sectionId],
+      );
+    }
     const row = res.rows[0] as
       | {
           section_id: string;
@@ -1281,33 +1537,61 @@ export class PostgresVecIndex implements IndexPort {
    * quarantined section — which this database does not hold — would list
    * every edge pointing at it, so the stored edge would confirm that the
    * section exists and who refers to it (E5-a §3.1).
+   *
+   * Both checks read only the partitions of the ends' bundles (ADR 0074):
+   * the asked end through `heldHere`, the far ends through `resolveEdges`,
+   * which marks an end it does not find as dangling. Written as `EXISTS`
+   * in the edge query, PostgreSQL asked every partition for each edge.
    */
   async backlinks(file: string, sectionId: string): Promise<EdgeHit[]> {
     await this.ready;
+    if (this.hideEdgesToMissing && !(await this.heldHere(file, sectionId))) return [];
     const res = await this.pool.query(
       `SELECT src_file AS file, src_id AS section_id, rel, origin, state, note, approval
          FROM edges e WHERE dst_file = $1 AND dst_id = $2
-          ${this.hideEdgesToMissing ? HELD_FAR_END("e.src_file", "e.src_id") : ""}
-          ${this.hideEdgesToMissing ? HELD_FAR_END("e.dst_file", "e.dst_id") : ""}
         ORDER BY rel, src_file, src_id`,
       [file, sectionId],
     );
     // The asked section is the target (T) of every edge here.
-    return this.resolveEdges(res.rows as RawEdgeRow[], { file, sectionId, is: "t" });
+    return this.heldEnds(
+      await this.resolveEdges(res.rows as RawEdgeRow[], { file, sectionId, is: "t" }),
+    );
   }
 
   async outlinks(file: string, sectionId: string): Promise<EdgeHit[]> {
     await this.ready;
+    if (this.hideEdgesToMissing && !(await this.heldHere(file, sectionId))) return [];
     const res = await this.pool.query(
       `SELECT dst_file AS file, dst_id AS section_id, rel, origin, state, note, approval
          FROM edges e WHERE src_file = $1 AND src_id = $2
-          ${this.hideEdgesToMissing ? HELD_FAR_END("e.dst_file", "e.dst_id") : ""}
-          ${this.hideEdgesToMissing ? HELD_FAR_END("e.src_file", "e.src_id") : ""}
         ORDER BY rel, dst_file, dst_id`,
       [file, sectionId],
     );
     // The asked section owns every edge here (S).
-    return this.resolveEdges(res.rows as RawEdgeRow[], { file, sectionId, is: "s" });
+    return this.heldEnds(
+      await this.resolveEdges(res.rows as RawEdgeRow[], { file, sectionId, is: "s" }),
+    );
+  }
+
+  /** With `hideEdgesToMissing`, only edges whose far end is held here. */
+  private heldEnds(hits: EdgeHit[]): EdgeHit[] {
+    return this.hideEdgesToMissing ? hits.filter((h) => !h.dangling) : hits;
+  }
+
+  /**
+   * Whether this database holds the section, reading only the partitions
+   * of its file's bundle (ADR 0074).
+   */
+  private async heldHere(file: string, sectionId: string): Promise<boolean> {
+    const place = await placesOfFiles(this.pool, [file]);
+    if (place.keys.length === 0) return false;
+    const res = await this.pool.query(
+      `SELECT 1 FROM docs
+        WHERE readers_key = ANY($1::text[]) AND bundle_id = ANY($2::text[])
+          AND file = $3 AND section_id = $4 LIMIT 1`,
+      [place.keys, place.bundles, file, sectionId],
+    );
+    return (res.rowCount ?? 0) > 0;
   }
 
   /**
@@ -1324,20 +1608,39 @@ export class PostgresVecIndex implements IndexPort {
     const out: EdgeHit[] = [];
     let askedFp: string | null | undefined;
     if (rows.some((r) => r.approval)) {
-      const own = await this.pool.query(
-        "SELECT fingerprint FROM docs WHERE file = $1 AND section_id = $2 LIMIT 1",
-        [asked.file, asked.sectionId],
-      );
+      const place = await placesOfFiles(this.pool, [asked.file]);
+      const own =
+        place.keys.length === 0
+          ? { rows: [] }
+          : await this.pool.query(
+              `SELECT fingerprint FROM docs
+                WHERE readers_key = ANY($1::text[]) AND bundle_id = ANY($2::text[])
+                  AND file = $3 AND section_id = $4 LIMIT 1`,
+              [place.keys, place.bundles, asked.file, asked.sectionId],
+            );
       askedFp = (own.rows[0] as { fingerprint: string | null } | undefined)?.fingerprint ?? null;
     }
-    for (const r of rows) {
+    // Every far end in one statement, not one per edge (ADR 0069), and only
+    // in the partitions of the far files' bundles (ADR 0074): `doc_files`
+    // names the bundles, `bundle_circles` their circles. A far file without
+    // a row there is not held here: its ends are dangling.
+    type Far = { file: string; section_id: string; title: string; validity: string; trust: string; fingerprint: string | null };
+    const far = new Map<string, Far>();
+    const place = rows.length > 0 ? await placesOfFiles(this.pool, rows.map((r) => r.file)) : undefined;
+    if (place && place.keys.length > 0) {
       const res = await this.pool.query(
-        "SELECT title, validity, trust, fingerprint FROM docs WHERE file = $1 AND section_id = $2",
-        [r.file, r.section_id],
+        `SELECT file, section_id, title, validity, trust, fingerprint FROM docs
+          WHERE readers_key = ANY($3::text[]) AND bundle_id = ANY($4::text[])
+            AND (file, section_id) IN (SELECT * FROM unnest($1::text[], $2::text[]))`,
+        [rows.map((r) => r.file), rows.map((r) => r.section_id), place.keys, place.bundles],
       );
-      const row = res.rows[0] as
-        | { title: string; validity: string; trust: string; fingerprint: string | null }
-        | undefined;
+      for (const f of res.rows as Far[]) {
+        const key = keyOf(f.file, f.section_id);
+        if (!far.has(key)) far.set(key, f);
+      }
+    }
+    for (const r of rows) {
+      const row = far.get(keyOf(r.file, r.section_id));
       const hit: EdgeHit = {
         file: r.file,
         section_id: r.section_id,
@@ -1387,6 +1690,8 @@ export class PostgresVecIndex implements IndexPort {
       );
       await client.query("DELETE FROM docs");
       await client.query("DELETE FROM edges");
+      await client.query("DELETE FROM bundle_circles");
+      await client.query("DELETE FROM doc_files");
       await client.query("COMMIT");
     } catch (err) {
       await this.rollback(client);
@@ -1418,11 +1723,18 @@ export class PostgresVecIndex implements IndexPort {
     if (bundles.length === 0 || (opts.only && opts.only.length === 0)) {
       return { fts: [], vec: [] };
     }
+    const scope: Scope = { bundles, circles: await this.circlesOf(bundles) };
+    if (scope.circles.length === 0) return { fts: [], vec: [] };
     const mode = opts.strict ? "strict" : "permissive";
     const validity = opts.anyValidity ? "TRUE" : "validity = 'current'";
-    const fts = await this.ftsRankList(q, mode, bundles, validity, opts.only);
+    const ids = opts.only
+      ? await this.narrowedIds(scope, `${validity} AND ${trustCondition(mode)}`, { only: opts.only })
+      : undefined;
+    if (ids && ids.length === 0) return { fts: [], vec: [] };
+    const fts = await this.ftsRankList(q, mode, scope, validity, ids);
     const dist = new Map<string, number>();
-    const vec = await this.vecRankList(q, mode, bundles, validity, opts.only, {
+    const report: { incomplete?: boolean } = {};
+    const vec = await this.vecRankList(q, mode, scope, validity, ids, opts.thorough === true, report, {
       dist,
       ms: { embed: 0, mean: 0 },
     });
@@ -1435,6 +1747,7 @@ export class PostgresVecIndex implements IndexPort {
       // A key without a distance cannot occur (both come from one row);
       // were it missing, cosine 0 puts it below any bound (fail closed).
       vec: vec.map((k) => ({ ...split(k), cosine: 1 - (dist.get(k) ?? 1) })),
+      ...(report.incomplete ? { incomplete: true as const } : {}),
     };
   }
 
@@ -1481,33 +1794,63 @@ export class PostgresVecIndex implements IndexPort {
       return { result: { hits: [], toc: [], trust_signal: "weak_match" } };
     }
     const bundles = [...readable];
+    // The partitions to read: the circles of the readable bundles (ADR 0071).
+    // None: none of them holds a section yet.
+    const scope: Scope = { bundles, circles: await this.circlesOf(bundles) };
+    if (scope.circles.length === 0) {
+      return { result: { hits: [], toc: [], trust_signal: "weak_match" } };
+    }
 
     // Both arms keep to the readable bundles inside their SQL, before
-    // ranking. `bundle_id` is the partition key, so Postgres only visits the
-    // partitions of these bundles (runtime partition pruning): sections of
-    // other bundles are never candidates, not candidates removed afterwards.
+    // ranking: sections of other bundles are never candidates, not
+    // candidates removed afterwards. `readers_key` is the partition key, so
+    // Postgres only visits the partitions of these circles (partition
+    // pruning); every bundle of such a circle is readable by the same
+    // people, so in a partition read here the bundle condition drops
+    // nothing, except rows that have not yet moved after a change of
+    // `readers` (ADR 0071).
     // The editor's filters (`only`) and its view «All» (`anyValidity`):
     // inside both arms too, before ranking (entwurf
     // suche-nach-bedeutung-im-editor §3.2).
     const only = opts.only;
-    if (only && only.length === 0) {
+    const paths = opts.paths;
+    if ((only && only.length === 0) || (paths && paths.length === 0)) {
       return { result: { hits: [], toc: [], trust_signal: "weak_match" } };
     }
     const onlyKeys = only ? new Set(only.map((o) => keyOf(o.file, o.section_id))) : undefined;
+    // A narrowing is resolved to section ids once, for both arms
+    // (`narrowedIds`).
+    const ids =
+      only || paths
+        ? await this.narrowedIds(scope, `${opts.anyValidity ? "TRUE" : "validity = 'current'"} AND ${trustCondition(mode)}`, {
+            ...(only ? { only } : {}),
+            ...(paths ? { paths } : {}),
+          })
+        : undefined;
+    if (ids && ids.length === 0) {
+      return { result: { hits: [], toc: [], trust_signal: "weak_match" } };
+    }
+    const report: { incomplete?: boolean } = {};
     const validity = opts.anyValidity ? "TRUE" : "validity = 'current'";
     const ex = probe?.explain;
     const tFts = performance.now();
-    const ftsKeys = await this.ftsRankList(q, mode, bundles, validity, only);
+    // The bundle and circle of every key, from the arms' own rows:
+    // `rowsByKeys` reads the candidates in their partitions only.
+    const bundleOf = new Map<string, Place>();
+    const ftsKeys = await this.ftsRankList(q, mode, scope, validity, ids, bundleOf);
     const tVec = performance.now();
     const dist = ex ? new Map<string, number>() : undefined;
     const mean: { cosine?: number } = {};
     const vecKeys = await this.vecRankList(
       q,
       mode,
-      bundles,
+      scope,
       validity,
-      only,
+      ids,
+      opts.thorough === true,
+      report,
       ex ? { dist, ms: ex.ms, mean } : undefined,
+      bundleOf,
     );
     if (ex) {
       ex.ms.fts = tVec - tFts;
@@ -1520,12 +1863,18 @@ export class PostgresVecIndex implements IndexPort {
     }
     const fused = fuseAndRank([{ keys: ftsKeys }, { keys: vecKeys }]);
 
+    // All candidates in one statement, in their circles' partitions only
+    // (ADR 0069, ADR 0071): a statement per candidate without its partition
+    // key searches every partition each time, with 1 000 bundles about 5 s
+    // per search.
+    const rows = await this.rowsByKeys(fused.map((f) => f.key), bundleOf);
     const candidates: { row: DocRow; score: number }[] = [];
     for (const { key, score } of fused) {
-      const row = await this.rowByKey(key);
+      const row = rows.get(key);
       if (!row) continue;
       if (!opts.anyValidity && row.validity !== "current") continue;
       if (onlyKeys && !onlyKeys.has(key)) continue;
+      if (paths && !paths.some((p) => row.file.startsWith(p))) continue;
       if (mode === "strict" && row.trust !== "confirmed") continue;
       // Second line behind the SQL condition (see SQLite twin).
       if (!readable.has(row.bundle_id ?? "")) continue;
@@ -1610,23 +1959,34 @@ export class PostgresVecIndex implements IndexPort {
 
     const { hits, toc } = await this.stage(top);
     if (ex) ex.ms.total = performance.now() - started;
-    return { result: trust_signal ? { hits, toc, trust_signal } : { hits, toc } };
+    return {
+      result: {
+        hits,
+        toc,
+        ...(trust_signal ? { trust_signal } : {}),
+        ...(report.incomplete ? { vector_incomplete: true as const } : {}),
+      },
+    };
   }
 
   /** Text arm: BM25, title and id boosted over body; keys, best first. */
   private async ftsRankList(
     q: string,
     mode: string,
-    bundles: readonly string[],
+    scope: Scope,
     validity = "validity = 'current'",
-    only?: readonly { file: string; section_id: string }[],
+    /** A narrowed search: the ids it is narrowed to (`narrowedIds`). */
+    ids?: readonly string[],
+    /** Filled with each key's bundle and circle, for `rowsByKeys`. */
+    bundleOf?: Map<string, Place>,
   ): Promise<string[]> {
     return this.bm25Keys(
       q,
       `${validity} AND ${trustCondition(mode)}`,
       this.poolSize,
-      bundles,
-      only,
+      scope,
+      ids,
+      bundleOf,
     );
   }
 
@@ -1662,63 +2022,101 @@ export class PostgresVecIndex implements IndexPort {
     condition: string,
     limit: number,
     /**
-     * The readable bundle ids; absent only for the counts that run against
-     * the most closed index (`classify`, `countWithheld`), which count per
-     * trust space, not per person.
+     * The readable bundle ids and their circles; absent only for the counts
+     * that run against the most closed index (`classify`, `countWithheld`),
+     * which count per trust space, not per person.
      */
-    bundles?: readonly string[],
-    /** Only these sections (the editor's filters); see QueryOptions.only. */
-    only?: readonly { file: string; section_id: string }[],
+    scope?: Scope,
+    /**
+     * A narrowed search: the ids it is narrowed to (`narrowedIds`), never
+     * the narrowing itself (see below).
+     */
+    ids?: readonly string[],
+    /** Filled with each key's bundle and circle, for `rowsByKeys`. */
+    bundleOf?: Map<string, Place>,
   ): Promise<string[]> {
     text = await this.searchWords(withoutExtraStopwords(text, this.fts?.extraStopwords));
     if (!hasWord(text)) return [];
-    // Added as its own condition, not as `$n IS NULL OR …`: an OR keeps the
-    // planner from pruning partitions.
-    // `only` (the editor's filters) after the bundles: its two arrays take
-    // the next parameter numbers.
-    const params: unknown[] = bundles ? [text, text, limit, [...bundles]] : [text, text, limit];
-    const onlyAt = params.length + 1;
-    if (only) params.push(only.map((o) => o.file), only.map((o) => o.section_id));
+    // Added as their own conditions, not as `$n IS NULL OR …`: an OR keeps
+    // the planner from pruning partitions.
+    const params: unknown[] = scope
+      ? [text, text, limit, [...scope.bundles], [...scope.circles]]
+      : [text, text, limit];
+    // A narrowing as `id = ANY(…)`, a condition on one column: pg_search
+    // takes it into its own scan and keeps its best `limit` among the
+    // sections let through. A list of (file, id) pairs it could not take
+    // in; PostgreSQL applied it after pg_search had kept the best `limit`
+    // of the whole partition, and a section of a small folder was lost
+    // behind 50 better ones of another bundle in the same reader circle
+    // (ADR 0072).
+    if (ids) params.push([...ids]);
+    const narrowSql = ids ? `AND id = ANY($${params.length}::bigint[])` : "";
+    // Word beginnings (ADR 0076): a word of 5 letters or more also finds
+    // the words that begin with it («absturz» → «Absturzsicherung»),
+    // weighted below an exact hit in the same field. Only in a search for a
+    // person (`scope`); the counts per trust space stay exact.
+    //
+    // As a regular expression per word (`word.*`) on the words of the index:
+    // `fuzzy(0, t)` treats distance 0 as an exact word and found no longer
+    // one. The words hold only letters and digits (`wordBeginnings`), so no
+    // pattern syntax can come in; each is a parameter.
+    let prefixSql = "";
+    if (scope) {
+      for (const word of wordBeginnings(text).split(" ").filter(Boolean).slice(0, MAX_BEGINNINGS)) {
+        params.push(`${word}.*`);
+        const p = `pdb.regex($${params.length}::text)`;
+        prefixSql += `
+               OR title @@@ ${p}::pdb.boost(2)
+               OR note_title @@@ ${p}::pdb.boost(1)
+               OR body @@@ ${p}::pdb.boost(0.5)`;
+      }
+    }
     const res = await this.pool.query(
-      `SELECT file, section_id
+      `SELECT file, section_id, bundle_id, readers_key
          FROM docs
         WHERE (title ||| $1::pdb.boost(5)
                OR section_id ||| $1::pdb.boost(5)
-               OR body ||| $2::text)
+               OR note_title ||| $1::pdb.boost(2)
+               OR body ||| $2::text${prefixSql})
           AND ${condition}
-          ${bundles ? "AND bundle_id = ANY($4::text[])" : ""}
-          ${only ? "AND (file, section_id) IN (SELECT * FROM unnest($" + onlyAt + "::text[], $" + (onlyAt + 1) + "::text[]))" : ""}
+          ${scope ? "AND bundle_id = ANY($4::text[]) AND readers_key = ANY($5::text[])" : ""}
+          ${narrowSql}
         ORDER BY pdb.score(id) DESC, id
         LIMIT $3`,
       params,
     );
-    return (res.rows as { file: string; section_id: string }[]).map((r) =>
-      keyOf(r.file, r.section_id),
-    );
+    return keysOf(res.rows as DistRow[], undefined, bundleOf);
   }
 
   /** Vector arm: cosine KNN with the same pre-filters; keys, best first. */
   private async vecRankList(
     q: string,
     mode: string,
-    bundles: readonly string[],
+    scope: Scope,
     validity = "validity = 'current'",
-    only?: readonly { file: string; section_id: string }[],
+    /** A narrowed search: the ids it is narrowed to (`narrowedIds`). */
+    ids: readonly string[] | undefined,
+    /** See QueryOptions.thorough. */
+    thorough: boolean,
+    /** Set to `incomplete` when the narrowed search could not compare all. */
+    report: { incomplete?: boolean },
     /** The measuring aid only: cosine distances and the embedding time. */
     probe?: {
       dist?: Map<string, number>;
       ms: { embed: number; mean: number };
       mean?: { cosine?: number };
     },
+    /** Filled with each key's bundle and circle, for `rowsByKeys`. */
+    bundleOf?: Map<string, Place>,
   ): Promise<string[]> {
     const t0 = performance.now();
     const [qvec] = await this.embedder.embed([q], "query");
     if (probe) probe.ms.embed = performance.now() - t0;
     if (!qvec) return [];
     const condition = `${validity} AND ${trustCondition(mode)}`;
-    const keys = only
-      ? await this.exactVectorKeys(qvec, condition, this.poolSize, bundles, only, probe?.dist)
-      : await this.vectorKeys(qvec, condition, this.poolSize, bundles, probe?.dist);
+    const keys = ids
+      ? await this.narrowedVectorKeys(qvec, condition, this.poolSize, scope, ids, thorough, report, probe?.dist, bundleOf)
+      : await this.vectorKeys(qvec, condition, this.poolSize, scope, probe?.dist, bundleOf);
     if (probe?.mean) {
       // The measuring aid only: how similar the request is to every
       // section it could find, on average. A full scan, so never on the
@@ -1728,8 +2126,9 @@ export class PostgresVecIndex implements IndexPort {
         `SELECT avg(1 - (embedding <=> $1::halfvec(${this.layout.full})))::float8 AS mean
            FROM docs
           WHERE ${condition}
-            AND bundle_id = ANY($2::text[])`,
-        [toVectorLiteral(normalize(qvec)), [...bundles]],
+            AND bundle_id = ANY($2::text[])
+            AND readers_key = ANY($3::text[])`,
+        [toVectorLiteral(normalize(qvec)), [...scope.bundles], [...scope.circles]],
       );
       const m = (res.rows[0] as { mean: number | null } | undefined)?.mean;
       if (m !== null && m !== undefined) probe.mean.cosine = Number(m);
@@ -1739,41 +2138,137 @@ export class PostgresVecIndex implements IndexPort {
   }
 
   /**
-   * Nearest sections among `only`, by the full vector, without the HNSW
-   * index: the index would first take the nearest sections of all and
-   * filter afterwards, so a small folder could come back empty although it
-   * holds matching sections. MATERIALIZED keeps the planner from using it.
+   * The ids of the sections a narrowing lets through, within the readable
+   * bundles and under the search's conditions (`condition`, a constant from
+   * this file). Read once per search and handed to both arms as
+   * `id = ANY(…)`: the word search needs a condition pg_search can take into
+   * its own scan (see `bm25Keys`), the vector search a list it can count.
+   */
+  private async narrowedIds(scope: Scope, condition: string, narrow: Narrowing): Promise<string[]> {
+    const params: unknown[] = [[...scope.bundles], [...scope.circles]];
+    const sql = narrowingSql(narrow, params);
+    const res = await this.pool.query<{ id: string }>(
+      `SELECT id FROM docs
+        WHERE ${condition}
+          AND bundle_id = ANY($1::text[])
+          AND readers_key = ANY($2::text[])
+          ${sql}`,
+      params,
+    );
+    return res.rows.map((r) => r.id);
+  }
+
+  /**
+   * The vector arm of a search narrowed to some sections or folders (the
+   * editor's filters, `search_knowledge`'s `folders`; ADR 0072):
+   *
+   *  1. The ids of the sections the narrowing and the conditions let
+   *     through (`narrowedIds`, read once for both arms). Their number
+   *     decides how many the index must find: `limit` (or the coarse
+   *     pass's `limit × oversample`), or all of them when there are fewer.
+   *  2. The HNSW index with pgvector's iterative scan: it reads on until
+   *     that many of these ids are found, or until it has read
+   *     `maxScanTuples` sections. Without the iterative scan it would hand
+   *     back its nearest sections of the whole partition and the narrowing
+   *     would drop most of them: a small folder came back nearly empty.
+   *  3. Found too few (a folder that is a small part of its partition, or a
+   *     request about something far from the folder): the request is
+   *     compared with every id of step 1 (exact, complete), when there are
+   *     at most `exactLimit` of them or the caller asked for `thorough`.
+   *     Otherwise the keys found are returned and `report.incomplete` is
+   *     set; the caller tells the person or agent, who may ask again with
+   *     `thorough`. Comparing hundreds of thousands of sections because a
+   *     filter does not fit the request would cost seconds for nothing.
+   *
    * `condition` is a constant from this file.
    */
-  private async exactVectorKeys(
+  private async narrowedVectorKeys(
     qvec: number[],
     condition: string,
     limit: number,
-    bundles: readonly string[],
-    only: readonly { file: string; section_id: string }[],
+    scope: Scope,
+    ids: readonly string[],
+    thorough: boolean,
+    report: { incomplete?: boolean },
     /** Filled with each key's cosine distance (the measuring aid only). */
     dist?: Map<string, number>,
+    /** Filled with each key's bundle and circle, for `rowsByKeys`. */
+    bundleOf?: Map<string, Place>,
   ): Promise<string[]> {
-    const res = await this.pool.query(
+    if (ids.length === 0) return [];
+
+    const c = this.layout.coarse;
+    const twoPass = isTwoPass(this.layout);
+    const wanted = twoPass ? limit * this.layout.oversample : limit;
+    const target = Math.min(wanted, ids.length);
+    const full = toVectorLiteral(normalize(qvec));
+    const distCol = dist
+      ? `, (embedding <=> $3::halfvec(${this.layout.full}))::float8 AS dist`
+      : "";
+    // `got`: how many the index found before the final cut to `limit`.
+    const client = await this.pool.connect();
+    let rows: (DistRow & { got: string })[];
+    try {
+      await client.query("BEGIN");
+      // For this statement only. `relaxed_order`: the index may hand back
+      // its rows slightly out of order; the outer query sorts them again.
+      await client.query("SET LOCAL hnsw.iterative_scan = relaxed_order");
+      await client.query(`SET LOCAL hnsw.max_scan_tuples = ${this.maxScanTuples}`);
+      // The way is chosen here, not by the planner. With a narrowing that
+      // lets few rows through, the planner estimates the index to be slow
+      // and would rather read every row of the partition (a seq scan, or
+      // the primary key) and sort them: on a partition of a million
+      // sections a full read for every search. Switched off, the only plan
+      // without an extra sort is the HNSW index; the outer sort below
+      // stays as it is in every plan.
+      await client.query("SET LOCAL enable_seqscan = off");
+      await client.query("SET LOCAL enable_sort = off");
+      const res = await client.query(
+        `SELECT file, section_id, bundle_id, readers_key${distCol}, count(*) OVER () AS got FROM (
+           SELECT file, section_id, bundle_id, readers_key, embedding, id
+             FROM docs
+            WHERE ${condition}
+              AND bundle_id = ANY($5::text[])
+              AND readers_key = ANY($6::text[])
+              AND id = ANY($7::bigint[])
+            ORDER BY ${coarseExpr(c)} <=> $1::halfvec(${c})
+            LIMIT $2
+         ) candidates
+         ORDER BY embedding <=> $3::halfvec(${this.layout.full}), id
+         LIMIT $4`,
+        [toVectorLiteral(coarseOf(qvec, c)), wanted, full, limit, [...scope.bundles], [...scope.circles], [...ids]],
+      );
+      await client.query("COMMIT");
+      rows = res.rows as (DistRow & { got: string })[];
+    } catch (err) {
+      await client.query("ROLLBACK").catch(() => undefined);
+      throw err;
+    } finally {
+      client.release();
+    }
+    const got = rows.length > 0 ? Number(rows[0]!.got) : 0;
+    if (got >= target) return keysOf(rows, dist, bundleOf);
+    if (!thorough && ids.length > this.exactLimit) {
+      report.incomplete = true;
+      return keysOf(rows, dist, bundleOf);
+    }
+    // Every allowed section compared with the request, by the full vector.
+    // MATERIALIZED keeps the planner from taking the HNSW index here.
+    const exact = await this.pool.query(
       `WITH allowed AS MATERIALIZED (
-         SELECT file, section_id, embedding, id
+         SELECT file, section_id, bundle_id, readers_key, embedding, id
            FROM docs
           WHERE ${condition}
             AND bundle_id = ANY($3::text[])
-            AND (file, section_id) IN (SELECT * FROM unnest($4::text[], $5::text[]))
+            AND readers_key = ANY($4::text[])
+            AND id = ANY($5::bigint[])
        )
-       SELECT file, section_id${dist ? `, (embedding <=> $1::halfvec(${this.layout.full}))::float8 AS dist` : ""} FROM allowed
+       SELECT file, section_id, bundle_id, readers_key${dist ? `, (embedding <=> $1::halfvec(${this.layout.full}))::float8 AS dist` : ""} FROM allowed
         ORDER BY embedding <=> $1::halfvec(${this.layout.full}), id
         LIMIT $2`,
-      [
-        toVectorLiteral(normalize(qvec)),
-        limit,
-        [...bundles],
-        only.map((o) => o.file),
-        only.map((o) => o.section_id),
-      ],
+      [full, limit, [...scope.bundles], [...scope.circles], [...ids]],
     );
-    return keysOf(res.rows as DistRow[], dist);
+    return keysOf(exact.rows as DistRow[], dist, bundleOf);
   }
 
   /**
@@ -1785,22 +2280,25 @@ export class PostgresVecIndex implements IndexPort {
     qvec: number[],
     condition: string,
     limit: number,
-    /** The readable bundle ids; absent only for the counts (see bm25Keys). */
-    bundles?: readonly string[],
+    /** The readable bundles and their circles; absent only for the counts (see bm25Keys). */
+    scope?: Scope,
     /** Filled with each key's cosine distance (the measuring aid only). */
     dist?: Map<string, number>,
+    /** Filled with each key's bundle and circle, for `rowsByKeys`. */
+    bundleOf?: Map<string, Place>,
   ): Promise<string[]> {
     const c = this.layout.coarse;
     const coarseQ = toVectorLiteral(coarseOf(qvec, c));
-    // The bundle list is always the last parameter; its number depends on
-    // the query form. Its own condition, not an OR (see bm25Keys).
+    // The bundle list and then the circle list are always the last two
+    // parameters; their numbers depend on the query form. Their own
+    // conditions, not an OR (see bm25Keys).
     const bundleCondition = (n: number): string =>
-      bundles ? `AND bundle_id = ANY($${n}::text[])` : "";
-    const bundleParam = bundles ? [[...bundles]] : [];
+      scope ? `AND bundle_id = ANY($${n}::text[]) AND readers_key = ANY($${n + 1}::text[])` : "";
+    const bundleParam = scope ? [[...scope.bundles], [...scope.circles]] : [];
     const res = isTwoPass(this.layout)
       ? await this.pool.query(
-          `SELECT file, section_id${dist ? `, (embedding <=> $3::halfvec(${this.layout.full}))::float8 AS dist` : ""} FROM (
-             SELECT file, section_id, embedding, id
+          `SELECT file, section_id, bundle_id, readers_key${dist ? `, (embedding <=> $3::halfvec(${this.layout.full}))::float8 AS dist` : ""} FROM (
+             SELECT file, section_id, bundle_id, readers_key, embedding, id
                FROM docs
               WHERE ${condition}
                 ${bundleCondition(5)}
@@ -1818,7 +2316,7 @@ export class PostgresVecIndex implements IndexPort {
           ],
         )
       : await this.pool.query(
-          `SELECT file, section_id${dist ? `, (${coarseExpr(c)} <=> $1::halfvec(${c}))::float8 AS dist` : ""}
+          `SELECT file, section_id, bundle_id, readers_key${dist ? `, (${coarseExpr(c)} <=> $1::halfvec(${c}))::float8 AS dist` : ""}
              FROM docs
             WHERE ${condition}
               ${bundleCondition(3)}
@@ -1826,16 +2324,47 @@ export class PostgresVecIndex implements IndexPort {
             LIMIT $2`,
           [coarseQ, limit, ...bundleParam],
         );
-    return keysOf(res.rows as DistRow[], dist);
+    return keysOf(res.rows as DistRow[], dist, bundleOf);
   }
 
-  private async rowByKey(key: string): Promise<DocRow | undefined> {
-    const [file, section_id] = key.split(KEY_SEP);
+  /**
+   * The rows of the given keys, read in one statement and only in the
+   * partitions of their circles, within their bundles (`bundleOf`, filled
+   * by the arms; ADR 0069, ADR 0071).
+   * The callers keep their own order (the ranking), not the database's.
+   * `query` checks the bundle of every row a second time.
+   */
+  private async rowsByKeys(
+    keys: readonly string[],
+    bundleOf: ReadonlyMap<string, Place>,
+  ): Promise<Map<string, DocRow>> {
+    const out = new Map<string, DocRow>();
+    // A key whose bundle the arms did not name is not read: a row comes
+    // only from a partition an arm found it in (fail-closed; cannot happen
+    // today, every arm row carries its bundle_id, NOT NULL in docs).
+    const known = keys.filter((k) => bundleOf.has(k));
+    if (known.length === 0) return out;
+    const files: string[] = [];
+    const ids: string[] = [];
+    for (const k of known) {
+      const [file, section_id] = k.split(KEY_SEP);
+      files.push(file!);
+      ids.push(section_id!);
+    }
+    const bundles = [...new Set(known.map((k) => bundleOf.get(k)!.bundle_id))];
+    const circles = [...new Set(known.map((k) => bundleOf.get(k)!.readers_key))];
     const res = await this.pool.query(
-      "SELECT * FROM docs WHERE file=$1 AND section_id=$2",
-      [file, section_id],
+      `SELECT * FROM docs
+        WHERE bundle_id = ANY($1::text[])
+          AND readers_key = ANY($4::text[])
+          AND (file, section_id) IN (SELECT * FROM unnest($2::text[], $3::text[]))`,
+      [bundles, files, ids, circles],
     );
-    return res.rows[0] as DocRow | undefined;
+    for (const row of res.rows as DocRow[]) {
+      const key = keyOf(row.file, row.section_id);
+      if (!out.has(key)) out.set(key, row);
+    }
+    return out;
   }
 
   /**
@@ -1868,22 +2397,30 @@ export class PostgresVecIndex implements IndexPort {
       return hit;
     });
 
+    // One statement for the table of contents of every hit file, in the
+    // hits' bundles and circles only (ADR 0069, ADR 0071): a statement per
+    // file without the partition key searches every partition.
     const files = [...new Set(ranked.map((c) => c.row.file))];
-    const toc: TocEntry[] = [];
-    for (const file of files) {
+    const sectionsOf = new Map<string, { section_id: string; title: string; depth: number }[]>(
+      files.map((f) => [f, []]),
+    );
+    if (files.length > 0) {
       const res = await this.pool.query(
-        "SELECT section_id, title, depth FROM docs WHERE file=$1 ORDER BY id",
-        [file],
+        `SELECT file, section_id, title, depth FROM docs
+          WHERE bundle_id = ANY($1::text[]) AND readers_key = ANY($3::text[])
+            AND file = ANY($2::text[])
+          ORDER BY file, id`,
+        [
+          [...new Set(ranked.map((c) => c.row.bundle_id ?? ""))],
+          files,
+          [...new Set(ranked.map((c) => c.row.readers_key))],
+        ],
       );
-      toc.push({
-        file,
-        sections: res.rows as {
-          section_id: string;
-          title: string;
-          depth: number;
-        }[],
-      });
+      for (const r of res.rows as { file: string; section_id: string; title: string; depth: number }[]) {
+        sectionsOf.get(r.file)?.push({ section_id: r.section_id, title: r.title, depth: r.depth });
+      }
     }
+    const toc: TocEntry[] = files.map((file) => ({ file, sections: sectionsOf.get(file)! }));
     return { hits, toc };
   }
 
@@ -1965,15 +2502,18 @@ export class PostgresVecIndex implements IndexPort {
     text: string,
     limit: number,
   ): Promise<DocRow[] | undefined> {
-    const ftsKeys = await this.classifyFtsKeys(text, limit);
+    const bundleOf = new Map<string, Place>();
+    const ftsKeys = await this.classifyFtsKeys(text, limit, bundleOf);
     const [qvec] = await this.embedder.embed([text], "query");
     if (!qvec) return undefined;
-    const vecKeys = await this.classifyVecKeys(qvec, limit);
-    const fused = fuseAndRank([{ keys: ftsKeys }, { keys: vecKeys }]);
+    const vecKeys = await this.classifyVecKeys(qvec, limit, bundleOf);
+    const fused = fuseAndRank([{ keys: ftsKeys }, { keys: vecKeys }]).filter(
+      ({ score }) => score >= this.weakMatchThreshold,
+    );
+    const rows = await this.rowsByKeys(fused.map((f) => f.key), bundleOf);
     const out: DocRow[] = [];
-    for (const { key, score } of fused) {
-      if (score < this.weakMatchThreshold) continue;
-      const row = await this.rowByKey(key);
+    for (const { key } of fused) {
+      const row = rows.get(key);
       if (row) out.push(row);
     }
     return out;
@@ -2016,8 +2556,12 @@ export class PostgresVecIndex implements IndexPort {
   }
 
   /** Text arm for `classify`, without validity or trust filter. */
-  private async classifyFtsKeys(text: string, limit: number): Promise<string[]> {
-    return this.bm25Keys(text, "true", limit);
+  private async classifyFtsKeys(
+    text: string,
+    limit: number,
+    bundleOf?: Map<string, Place>,
+  ): Promise<string[]> {
+    return this.bm25Keys(text, "true", limit, undefined, undefined, bundleOf);
   }
 
   /**
@@ -2027,8 +2571,9 @@ export class PostgresVecIndex implements IndexPort {
   private async classifyVecKeys(
     qvec: number[],
     limit: number,
+    bundleOf?: Map<string, Place>,
   ): Promise<string[]> {
-    return this.vectorKeys(qvec, "true", limit);
+    return this.vectorKeys(qvec, "true", limit, undefined, undefined, bundleOf);
   }
 
   /**
@@ -2171,16 +2716,94 @@ function hasWord(q: string): boolean {
  * The coarse vector as an SQL expression over the stored one. Index and
  * queries must use exactly this text, or the planner does not match them.
  */
-/** A row of a vector query; `dist` only when the measuring aid asked. */
-type DistRow = { file: string; section_id: string; dist?: number };
+/**
+ * A row of an arm's query; `dist` only when the measuring aid asked;
+ * `bundle_id` and `readers_key` so `rowsByKeys` reads only the candidates'
+ * partitions.
+ */
+type DistRow = { file: string; section_id: string; bundle_id?: string; readers_key?: string; dist?: number };
 
-/** The keys in order; with `dist`, each key's cosine distance noted too. */
-function keysOf(rows: DistRow[], dist?: Map<string, number>): string[] {
+/** Where a candidate's row lies: its bundle and its reader circle (ADR 0071). */
+type Place = { bundle_id: string; readers_key: string };
+
+/**
+ * What a person's search may read: the readable bundles (the condition on
+ * every row, ADR 0009) and the circles they are stored under (which
+ * partitions PostgreSQL reads, ADR 0071; `circlesOf`).
+ */
+type Scope = { bundles: readonly string[]; circles: readonly string[] };
+
+/**
+ * What a search is narrowed to beyond the readable bundles: the sections
+ * the editor's filters let through (`only`) and the folders an agent named
+ * (`paths`, prefixes ending in `/`). Both only narrow.
+ */
+type Narrowing = {
+  only?: readonly { file: string; section_id: string }[];
+  paths?: readonly string[];
+};
+
+/**
+ * The SQL conditions of a narrowing, each its own `AND`, with its arrays
+ * appended to `params` (their numbers follow the ones already there).
+ * Empty for no narrowing.
+ */
+function narrowingSql(narrow: Narrowing | undefined, params: unknown[]): string {
+  if (!narrow) return "";
+  const parts: string[] = [];
+  if (narrow.only) {
+    params.push(narrow.only.map((o) => o.file), narrow.only.map((o) => o.section_id));
+    const a = params.length - 1;
+    parts.push(`AND (file, section_id) IN (SELECT * FROM unnest($${a}::text[], $${a + 1}::text[]))`);
+  }
+  if (narrow.paths) {
+    params.push([...narrow.paths]);
+    parts.push(
+      `AND EXISTS (SELECT 1 FROM unnest($${params.length}::text[]) AS p(prefix) WHERE starts_with(file, p.prefix))`,
+    );
+  }
+  return parts.join("\n          ");
+}
+
+/** pgvector's own default for `hnsw.max_scan_tuples` (ADR 0072). */
+const DEFAULT_MAX_SCAN_TUPLES = 20_000;
+/** As many as the index reads at most: the worst search costs twice that. */
+const DEFAULT_EXACT_LIMIT = 20_000;
+
+/** A whole number above 0, or the default; anything else stops the start. */
+function positiveIntOr(v: number | undefined, fallback: number, name: string): number {
+  if (v === undefined) return fallback;
+  if (!Number.isInteger(v) || v < 1) throw new Error(`${name} must be a whole number above 0, not ${v}`);
+  return v;
+}
+
+/**
+ * The keys in order; with `dist`, each key's cosine distance noted too,
+ * with `bundleOf` each key's bundle and circle.
+ */
+function keysOf(
+  rows: DistRow[],
+  dist?: Map<string, number>,
+  bundleOf?: Map<string, Place>,
+): string[] {
   return rows.map((r) => {
     const key = keyOf(r.file, r.section_id);
     if (dist && r.dist !== undefined) dist.set(key, Number(r.dist));
+    if (bundleOf && r.bundle_id !== undefined && r.readers_key !== undefined) {
+      bundleOf.set(key, { bundle_id: r.bundle_id, readers_key: r.readers_key });
+    }
     return key;
   });
+}
+
+/**
+ * `hnsw.ef_search` for a query that asks the HNSW index for `candidates`
+ * sections: twice that, at least 100, at most 1 000 (pgvector refuses
+ * more). Above 500 candidates the index can therefore no longer search
+ * twice as wide.
+ */
+function hnswEfSearchFor(candidates: number): number {
+  return Math.min(1000, Math.max(100, Math.ceil(2 * candidates)));
 }
 
 function coarseExpr(coarse: number): string {
@@ -2208,7 +2831,6 @@ export function sectionEmbeddingInput(e: { title: string; body: string }): strin
 /** Version of `sectionEmbeddingInput`; see there. */
 export const EMBEDDING_PREP_VERSION = 1;
 
-/** SQL condition: the far end of an edge is a section this database holds. */
 /**
  * The rights of the reading role (ADR 0022).
  *
@@ -2216,7 +2838,9 @@ export const EMBEDDING_PREP_VERSION = 1;
  * `taflux_closed`, `taflux_cloud` reads `taflux_cloud`; docker/postgres/
  * roles.sh). WHAT: SELECT on `docs`, `edges`, `taflux_meta`, `meta_files`
  * (the metadata an endpoint without the folder reads,
- * docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-4e06a1b) and `term_usage` (counts only, §6 Frage 7), nothing else — no
+ * docs/entwurf/cloud-endpunkt-und-verzeichnis.md#tfx-4e06a1b), `term_usage` (counts only, §6 Frage 7), `bundle_circles`
+ * (the circles a search reads, ADR 0071) and `doc_files` (the bundle of a
+ * file, for the far ends of edges, ADR 0074), nothing else — no
  * partition, not the embedding cache, which only the index service reads.
  *
  * Why the parent only: PostgreSQL checks the rights of the table a query
@@ -2235,7 +2859,7 @@ BEGIN
   IF reader <> current_user
      AND EXISTS (SELECT FROM pg_roles WHERE rolname = reader) THEN
     EXECUTE format('REVOKE ALL ON ALL TABLES IN SCHEMA public FROM %I', reader);
-    EXECUTE format('GRANT SELECT ON docs, edges, taflux_meta, meta_files, term_usage, delivery_omissions TO %I', reader);
+    EXECUTE format('GRANT SELECT ON docs, edges, taflux_meta, meta_files, term_usage, delivery_omissions, bundle_circles, doc_files TO %I', reader);
   END IF;
 END
 $taflux$`;
@@ -2284,8 +2908,57 @@ function pgString(v: string): string {
   return `'${v.replace(/'/g, "''")}'`;
 }
 
-function HELD_FAR_END(fileCol: string, idCol: string): string {
-  return `AND EXISTS (SELECT 1 FROM docs d WHERE d.file = ${fileCol} AND d.section_id = ${idCol})`;
+/** At most so many words of a request count as word beginnings (ADR 0076). */
+const MAX_BEGINNINGS = 8;
+
+/**
+ * The words of a request that also count as word beginnings (ADR 0076):
+ * 5 letters or more, so a short word like «bau» does not take in half the
+ * vocabulary. `''` when none.
+ */
+export function wordBeginnings(text: string): string {
+  const words = text
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((w) => [...w].length >= 5);
+  return [...new Set(words.map((w) => w.toLowerCase()))].join(" ");
+}
+
+/** A pool or a client in a transaction. */
+type Queryable = { query(text: string, values?: unknown[]): Promise<pg.QueryResult> };
+
+/**
+ * The reader circles under which the rows of these bundles are stored
+ * (ADR 0071), from `bundle_circles`.
+ */
+async function circlesOfBundles(q: Queryable, bundleIds: readonly string[]): Promise<string[]> {
+  if (bundleIds.length === 0) return [];
+  const res = await q.query(
+    "SELECT DISTINCT readers_key FROM bundle_circles WHERE bundle_id = ANY($1::text[])",
+    [[...bundleIds]],
+  );
+  return (res.rows as { readers_key: string }[]).map((r) => r.readers_key).sort();
+}
+
+/**
+ * Where the sections of these files lie (ADR 0074): their bundles from
+ * `doc_files` and those bundles' circles. A query with both reads only the
+ * partitions it needs. Files this database does not hold add nothing.
+ */
+async function placesOfFiles(
+  q: Queryable,
+  files: readonly string[],
+): Promise<{ bundles: string[]; keys: string[] }> {
+  const res = await q.query(
+    `SELECT DISTINCT f.bundle_id, c.readers_key
+       FROM doc_files f JOIN bundle_circles c ON c.bundle_id = f.bundle_id
+      WHERE f.file = ANY($1::text[])`,
+    [[...new Set(files)]],
+  );
+  const rows = res.rows as { bundle_id: string; readers_key: string }[];
+  return {
+    bundles: [...new Set(rows.map((r) => r.bundle_id))].sort(),
+    keys: [...new Set(rows.map((r) => r.readers_key))].sort(),
+  };
 }
 
 async function insertEdge(client: pg.PoolClient, e: EdgeEntry): Promise<void> {
@@ -2306,6 +2979,7 @@ function docValues(e: IndexEntry): unknown[] {
     e.section_id,
     e.title,
     e.body,
+    e.note_title ?? "",
     e.summary ?? oneLineSummary(e.body),
     e.type ?? null,
     e.classification,
@@ -2316,6 +2990,7 @@ function docValues(e: IndexEntry): unknown[] {
     e.tier ?? null,
     e.bundle ?? null,
     e.bundle_id ?? "",
+    readersKeyOf(e),
     e.depth,
     e.fingerprint ?? "",
   ];
@@ -2337,9 +3012,9 @@ function edgeValues(e: EdgeEntry): unknown[] {
 }
 
 const DOC_COLS = [
-  "file", "section_id", "title", "body", "summary", "type",
+  "file", "section_id", "title", "body", "note_title", "summary", "type",
   "classification", "classification_confirmed", "validity", "trust",
-  "trust_admits_cloud", "tier", "bundle", "bundle_id", "depth", "fingerprint", "embedding",
+  "trust_admits_cloud", "tier", "bundle", "bundle_id", "readers_key", "depth", "fingerprint", "embedding",
 ] as const;
 const EDGE_COLS = [
   "src_file", "src_id", "rel", "dst_file", "dst_id", "origin", "state", "note", "approval",
@@ -2422,12 +3097,37 @@ async function dropBulkIndexes(client: pg.PoolClient): Promise<string[]> {
 }
 
 /**
- * The partition table of a bundle: `docs_b_` and 16 hex digits of a hash
- * of the id. Not the id itself — an identifier built from data would need
- * quoting everywhere and could collide with Postgres' 63-byte limit.
+ * The partition table of a reader circle: `docs_r_` and 16 hex digits of a
+ * hash of its key (ADR 0071). Not the key itself — an identifier built from
+ * data would need quoting everywhere and could collide with Postgres'
+ * 63-byte limit.
  */
-function partitionName(bundleId: string): string {
-  return `docs_b_${createHash("sha256").update(bundleId).digest("hex").slice(0, 16)}`;
+function partitionName(readersKey: string): string {
+  return `docs_r_${createHash("sha256").update(readersKey).digest("hex").slice(0, 16)}`;
+}
+
+/**
+ * The reader circle of an entry's bundle as the partition key (ADR 0071):
+ * its `readers` without duplicates, sorted, as a JSON array, so the same
+ * groups in another order give the same key. Groups, not people: taflux
+ * does not know who else is in a group, and rows would move on every change
+ * of membership. `''` for a section outside every bundle; no circle has it,
+ * a manifest's `readers` is never empty.
+ *
+ * Fail-closed in the loud way: an entry of a bundle without its readers is
+ * refused. Stored under some default key it would be found in a partition
+ * of other bundles, and a forgotten `readers` in a caller would not show.
+ */
+export function readersKeyOf(e: Pick<IndexEntry, "bundle_id" | "readers">): string {
+  const id = e.bundle_id ?? "";
+  if (id === "") return "";
+  if (!e.readers || e.readers.length === 0) {
+    throw new Error(
+      `index entry of bundle ${id} carries no readers; the partition of a ` +
+        "section is its bundle's reader circle (ADR 0071)",
+    );
+  }
+  return JSON.stringify([...new Set(e.readers)].sort());
 }
 
 /**

@@ -36,6 +36,7 @@ import {
   parseQuery,
   rewriteQuery,
   wordHits,
+  MY_AREA,
   type Context,
   type ParsedQuery,
 } from "./lib/query.js";
@@ -88,10 +89,13 @@ import {
 import type { SignedInPerson } from "./lib/sign-in.js";
 import { InboxFiling } from "./panels/InboxFiling.js";
 import { EdgeProposals } from "./panels/EdgeProposals.js";
+import { EdgeSuggestionsWindow } from "./panels/EdgeSuggestions.js";
+import { useEdgeSuggestions } from "./lib/use-edge-suggestions.js";
 import { ExceptionRequests } from "./panels/ExceptionRequests.js";
 import { LapsedExceptions } from "./panels/LapsedExceptions.js";
 import { NewNote } from "./panels/NewNote.js";
-import { useMayChangeAnywhere } from "./lib/bundle-rights.js";
+import { useMayChangeAnywhere, useMyArea } from "./lib/bundle-rights.js";
+import { useAreaDisplay } from "./lib/area-display.js";
 
 /**
  * The editor shell (editor-ux-konzept-18).
@@ -301,12 +305,20 @@ function Shell(props: {
   const [filingStart, setFilingStart] = useState<string | undefined>(undefined);
   /** «Kanten zu bestätigen»: its window (EdgeProposals.tsx, C5). */
   const [deciding, setDeciding] = useState(false);
+  /** «Kantenvorschläge»: its window (EdgeSuggestions.tsx, ADR 0085). */
+  const [suggestOpen, setSuggestOpen] = useState(false);
   /** «Ausnahmen zu genehmigen» and «… gelten nicht mehr»: their windows (E3b). */
   const [approving, setApproving] = useState(false);
   const [lapsedOpen, setLapsedOpen] = useState(false);
   /** «Neue Notiz»: the window that asks for the bundle first (NewNote.tsx). */
   const [newNote, setNewNote] = useState(false);
   const mayChangeAnywhere = useMayChangeAnywhere(props.adapter);
+  /**
+   * «My area» (ADR 0078): its path, null without one yet. Offered beside the
+   * views once it exists; it is made in «New note».
+   */
+  const myArea = useMyArea(props.adapter);
+  const areaShow = useAreaDisplay(props.adapter);
   const openOperationalNotices = useOpenOperationalNotices(props.adapter);
   const [recallOff, setRecallOff] = useState(false);
   const [toast, setToast] = useState<Toast | null>(null);
@@ -515,6 +527,12 @@ function Shell(props: {
     const byMeaning = (r: Row): boolean => found.meaningRows.has(`${r.file}#${r.id}`);
     return { rows: shown.filter((r) => !byMeaning(r)), similarRows: shown.filter(byMeaning) };
   }, [allRows, mixed, showAllMixed, found.compact, found.meaningRows]);
+  /** What «Show all» adds, by words and by meaning (the list comes whole). */
+  const hiddenMixed = useMemo(() => {
+    const hidden = mixed ? allRows.slice(found.compact) : [];
+    const similar = hidden.filter((r) => found.meaningRows.has(`${r.file}#${r.id}`)).length;
+    return { words: hidden.length - similar, similar };
+  }, [allRows, mixed, found.compact, found.meaningRows]);
   // The lines on precedence under each hit, from the server.
   const precedence = found.precedence;
   const quarantineOf = useCallback(
@@ -545,7 +563,21 @@ function Shell(props: {
     since: reviewSince,
     onError: showError,
   });
-  const folders = useMemo(() => folderTree(overview?.folders ?? []), [overview]);
+  // The own area's folder carries the IdP's id (ADR 0078): offered as
+  // `@mine`, the folders inside it not at all.
+  const folders = useMemo(
+    () =>
+      folderTree(overview?.folders ?? []).flatMap((f) =>
+        typeof myArea !== "string"
+          ? [f]
+          : f.path === myArea
+            ? [{ ...f, path: MY_AREA }]
+            : f.path.startsWith(`${myArea}/`)
+              ? []
+              : [f],
+      ),
+    [overview, myArea],
+  );
   const kinds = overview?.kinds ?? [];
 
   // From the server (Schritt 10).
@@ -553,6 +585,8 @@ function Shell(props: {
   const withheldImports = overview?.review.withheld_imports ?? 0;
   const inboxCount = overview?.review.inbox ?? 0;
   const edgeProposals = useEdgeProposalCount(adapter, listReload);
+  const suggestions = useEdgeSuggestions(adapter, listReload);
+
   const exceptionCounts = useExceptionCounts(adapter, listReload);
   // Text written past taflux needs the same human decision as quarantine, so
   // it is counted and listed there.
@@ -578,7 +612,9 @@ function Shell(props: {
       : typedRows.map((r) => ({
           key: `${r.file}#${r.id}`,
           title: r.title,
-          sub: `${r.noteTitle} · ${r.folder}#${r.id}`,
+          // The own area by name, never its id (ADR 0078); an untitled
+          // note's title is its path.
+          sub: `${areaShow.place(r.noteTitle)} · ${areaShow.place(r.folder)}#${r.id}`,
           // A quarantined section is in no index and waits for a person: say
           // so here too, not «open · current».
           right: r.state.quarantine
@@ -719,6 +755,21 @@ function Shell(props: {
       setCtx(c);
       setSel(null);
       setSelQ(null);
+    });
+
+  /**
+   * «My area» (ADR 0078): a view of its own, «All notes» in the own area,
+   * opened with its notes listed at once. Its folder is not written into
+   * the field: it carries the identity provider's id.
+   */
+  const openMine = (): void =>
+    guard(() => {
+      intend("open-results");
+      setCtx("mine");
+      setSel(null);
+      setSelQ(null);
+      setQ("");
+      setStarted(true);
     });
 
   const start = (): void => {
@@ -1024,9 +1075,11 @@ function Shell(props: {
     ctx === "quarantine" ? quarantine.length : found.unfilteredTotal;
   /** The count of the list: all matches on the server, not the rows loaded. */
   const listCount = ctx === "quarantine" ? qrows.length : found.total;
-  // The mixed list counts its two blocks apart: «12 Treffer · 3 ähnliche
-  // nach Bedeutung». The list comes whole (at most 100 rows, one page).
+  // The mixed list counts its two blocks apart, in their headings
+  // («Wortsuche · 3 von 18»). The list comes whole (at most 100 rows, one
+  // page).
   const similarCount = mixed ? found.meaningRows.size : 0;
+  const wordsCount = listCount - similarCount;
 
   const foreignSel =
     ctx === "quarantine" && selQ?.startsWith("unaddr:")
@@ -1172,6 +1225,8 @@ function Shell(props: {
             onStopEditing={() => guard(() => setEditing(false))}
             onFinishEditing={() => setEditing(false)}
             waitingIds={tocReview}
+            suggestions={suggestions}
+            onSuggestionDecided={reloadAll}
             {...(waitingRowsForNote ? { waitingRows: waitingRowsForNote } : {})}
             contradictedIds={contradicted}
             mentions={mentions}
@@ -1627,6 +1682,7 @@ function Shell(props: {
     ) : listReady || ctx === "quarantine" ? (
       <ResultList
         ctx={ctx}
+        place={areaShow.place}
         rows={rows}
         quarantine={qrows}
         selected={null}
@@ -1649,10 +1705,18 @@ function Shell(props: {
         {...(mixed
           ? {
               similar: similarRows,
+              ...(similarCount > 0 && wordsCount > 0
+                ? {
+                    blocks: {
+                      words: { shown: rows.length, total: wordsCount },
+                      similar: { shown: similarRows.length, total: similarCount },
+                    },
+                  }
+                : {}),
               ...(!showAllMixed && allRows.length > found.compact!
                 ? {
                     showAll: {
-                      count: found.total - found.compact!,
+                      ...hiddenMixed,
                       onShow: () => setShowAllMixed(true),
                     },
                   }
@@ -1672,6 +1736,9 @@ function Shell(props: {
           : {})}
         behind={ctx !== "quarantine" && found.behind}
         meaningUnavailable={ctx !== "quarantine" && found.meaningUnavailable}
+        {...(ctx !== "quarantine" && found.offerThorough && !listWaiting
+          ? { thorough: { onSearch: found.searchThoroughly } }
+          : {})}
         {...(listWaiting ? { waiting: listWaiting } : {})}
         onShowAllQuarantine={() => {
           intend("settle");
@@ -1696,6 +1763,7 @@ function Shell(props: {
    */
   const noteHeadInside = page === "note" && note !== null && !unknownSection;
   useHeadHeight(noteHead, noteHeadInside, noteFile);
+  useListColumnUnderView(started && page === "list");
   /**
    * The results page's view and search: in the app bar's own row, between
    * the brand and the buttons. View and search text define the result
@@ -1730,6 +1798,20 @@ function Shell(props: {
                       </button>
                     </Menu.RadioItem>
                   ))}
+                  {(typeof myArea === "string" || ctx === "mine") && (
+                    <>
+                      <Menu.Separator className="viewmenu-sep" />
+                      <Menu.RadioItem value="mine" asChild>
+                        <button
+                          type="button"
+                          data-testid="my-area"
+                          className={ctx === "mine" ? "on" : ""}
+                        >
+                          {t("ctx.mine")}
+                        </button>
+                      </Menu.RadioItem>
+                    </>
+                  )}
                 </Menu.RadioItemGroup>
               </Menu.Content>
             </Menu.Positioner>
@@ -1893,6 +1975,16 @@ function Shell(props: {
                   {n !== undefined && n > 0 && <span className="n">{n}</span>}
                 </button>
               ))}
+              {typeof myArea === "string" && (
+                <button
+                  className={`ctxopt ctxarea${ctx === "mine" ? " on" : ""}`}
+                  aria-pressed={ctx === "mine"}
+                  data-testid="my-area"
+                  onClick={openMine}
+                >
+                  <span className="lbl">{t("ctx.mine")}</span>
+                </button>
+              )}
             </div>
             <div className="homesearch">{searchField}</div>
 
@@ -1998,6 +2090,17 @@ function Shell(props: {
                   {t("home.inboxOpen")}
                 </button>
               </div>
+              {/* ADR 0085: only with something there, for whoever may
+                  decide. */}
+              {suggestions.items.length > 0 && (
+                <div className="stackbar quiet" data-testid="suggestions-line">
+                  <span>
+                    <b>{t("es.home", { count: suggestions.items.length })}</b> —{" "}
+                    {t("es.homeWhy")}
+                  </span>
+                  <button onClick={() => setSuggestOpen(true)}>{t("es.homeOpen")}</button>
+                </div>
+              )}
               {/* Only for whoever may change somewhere (role maintainer,
                   ADR 0014): a reader would find no bundle to choose. */}
               {mayChangeAnywhere && (
@@ -2060,10 +2163,11 @@ function Shell(props: {
               )}
               {/* Above the list, not beside the field: there its width came and
                   went with the text and moved the field. */}
-              {listQ.trim() && !showEmpty && (
+              {/* The mixed list with hits by meaning counts in its block
+                  headings («Wortsuche · 3 von 18»), not here. */}
+              {listQ.trim() && !showEmpty && similarCount === 0 && (
                 <p className="rcount" aria-live="polite">
-                  {t("list.count", { count: listCount - similarCount })}
-                  {similarCount > 0 && <> · {t("list.similar", { count: similarCount })}</>}
+                  {t("list.count", { count: listCount })}
                 </p>
               )}
               <h1 className="sr-only" tabIndex={-1} ref={pageHeading}>
@@ -2076,6 +2180,9 @@ function Shell(props: {
                   total={unfilteredTotal}
                   clear={() => setQ("")}
                   goAll={() => goCtx("all")}
+                  {...(found.offerThorough && !listWaiting
+                    ? { thorough: { onSearch: found.searchThoroughly } }
+                    : {})}
                 />
               ) : (
                 resultList
@@ -2191,6 +2298,21 @@ function Shell(props: {
           })
         }
       />
+      <EdgeSuggestionsWindow
+        adapter={adapter}
+        open={suggestOpen}
+        onClose={() => setSuggestOpen(false)}
+        suggestions={suggestions}
+        onDecided={reloadAll}
+        onOpen={(file, id) =>
+          guard(() => {
+            setSuggestOpen(false);
+            setStarted(true);
+            goCtx("all");
+            jump(file, id, "open-hit");
+          })
+        }
+      />
       <EdgeProposals
         adapter={adapter}
         open={deciding}
@@ -2262,12 +2384,6 @@ function Shell(props: {
           setShowCanonical={props.setShowCanonical}
           onToast={showToast}
           onChanged={reloadAll}
-          onFileInbox={() => {
-            // The filing window lives beside the settings, not inside them:
-            // nested Ark dialogs close with their parent (see N).
-            setSettings(null);
-            setFiling(true);
-          }}
           reloadKey={fullReloadCount}
           onOpenNote={(file, id) =>
             guard(() => {
@@ -2289,4 +2405,35 @@ function Shell(props: {
       )}
     </div>
   );
+}
+
+/**
+ * The results page's column starts where the view («Alle Notizen») starts,
+ * at any width: the bar is set from the left, so a centred column met it at
+ * one width only. The text of the rows lines up with the button's edge
+ * (13 px inside the column, as the rows' own padding). Without it, as in
+ * tests, the column stays centred (styles.css, `--list-x`).
+ */
+function useListColumnUnderView(on: boolean): void {
+  useEffect(() => {
+    if (!on) return;
+    const root = document.documentElement.style;
+    const set = (): void => {
+      const btn = document.querySelector<HTMLElement>(".qbar2 .viewbtn");
+      if (!btn) return;
+      const x = Math.max(16, Math.round(btn.getBoundingClientRect().left) - 13);
+      root.setProperty("--list-x", `${x}px`);
+      // Inside the scrolling list, whose own padding is 16 px.
+      root.setProperty("--list-x-in", `${x - 16}px`);
+    };
+    set();
+    window.addEventListener("resize", set);
+    // The brand's width changes once its font has loaded.
+    if ("fonts" in document) void document.fonts.ready.then(set);
+    return () => {
+      window.removeEventListener("resize", set);
+      root.removeProperty("--list-x");
+      root.removeProperty("--list-x-in");
+    };
+  }, [on]);
 }

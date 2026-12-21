@@ -115,18 +115,20 @@ describe("find_sections ranked by meaning", () => {
     };
     // And inside the search: both arms get the list, before ranking (with
     // the test embedder, which is not semantic, a miss of both arms cannot
-    // be staged reliably, so the way is pinned as well).
+    // be staged reliably, so the way is pinned as well). The vector arm
+    // takes the narrowed way (ADR 0072: the index with the list as a
+    // condition, exact when it finds too few), never the unnarrowed one.
     const arms = PostgresVecIndex.prototype as unknown as Record<string, (...a: unknown[]) => Promise<unknown>>;
     const bm25 = arms["bm25Keys"]!;
-    const exact = arms["exactVectorKeys"]!;
+    const exact = arms["narrowedVectorKeys"]!;
     const approx = arms["vectorKeys"]!;
     const calls: string[] = [];
     arms["bm25Keys"] = function (this: unknown, ...a: unknown[]) {
       calls.push(a[4] ? "bm25 with only" : "bm25 without only");
       return bm25.apply(this, a);
     };
-    arms["exactVectorKeys"] = function (this: unknown, ...a: unknown[]) {
-      calls.push("vector exact over only");
+    arms["narrowedVectorKeys"] = function (this: unknown, ...a: unknown[]) {
+      calls.push("vector narrowed to only");
       return exact.apply(this, a);
     };
     arms["vectorKeys"] = function (this: unknown, ...a: unknown[]) {
@@ -138,9 +140,9 @@ describe("find_sections ranked by meaning", () => {
       r = await find({ words: ["Zahnrad"], ranking: "meaning", filters: { folder: ["klein"] } });
     } finally {
       PostgresVecIndex.prototype.meaningArms = original;
-      Object.assign(arms, { bm25Keys: bm25, exactVectorKeys: exact, vectorKeys: approx });
+      Object.assign(arms, { bm25Keys: bm25, narrowedVectorKeys: exact, vectorKeys: approx });
     }
-    expect(calls.sort()).toEqual(["bm25 with only", "vector exact over only"]);
+    expect(calls.sort()).toEqual(["bm25 with only", "vector narrowed to only"]);
     expect(r.structuredContent?.["ranked_by_meaning"]).toBe(true);
     // The filter reached the search before ranking: only klein's sections.
     expect(seen).toHaveLength(1);
@@ -191,6 +193,26 @@ describe("find_sections ranked by meaning", () => {
     const before = await deliveryLines();
     await find({ words: ["Zahnrad"], ranking: "meaning" });
     expect(await deliveryLines()).toBe(before);
+  });
+
+  it("thorough on a filtered list that shows nothing brings the nearest sections of the filter by meaning (ADR 0072)", async () => {
+    // A word that stands nowhere: nothing by words, and by meaning nothing
+    // above the bound. The list is empty; asked thoroughly, it shows the
+    // sections of klein/ nearest by meaning, and only those.
+    const quick = await find({ words: ["qxzvwk"], ranking: "meaning", filters: { folder: ["klein"] } });
+    expect(quick.structuredContent?.["ranked_by_meaning"]).toBe(true);
+    expect(idsOf(quick)).toEqual([]);
+    const thorough = await find({
+      words: ["qxzvwk"],
+      ranking: "meaning",
+      filters: { folder: ["klein"] },
+      thorough: true,
+    });
+    expect(idsOf(thorough).length).toBeGreaterThan(0);
+    expect(idsOf(thorough).every((id) => id.startsWith("sec-7b"))).toBe(true);
+    expect(thorough.structuredContent?.["meaning_rows"]).toEqual(
+      expect.arrayContaining([expect.stringMatching(/^klein\//)]),
+    );
   });
 
   it("falls back to the literal list when the search by meaning cannot run, and says so", async () => {

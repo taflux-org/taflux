@@ -1,4 +1,4 @@
-import { CONTEXTS, type Context } from "./query.js";
+import { VIEWS, type Context } from "./query.js";
 
 /**
  * Addresses of the editor's pages (entwurf-seitenmodell.md §2, §3).
@@ -39,7 +39,7 @@ export function isSectionIdLike(s: string): boolean {
 }
 
 function isContext(s: string): s is Context {
-  return (CONTEXTS as readonly string[]).includes(s);
+  return (VIEWS as readonly string[]).includes(s);
 }
 
 /**

@@ -5,6 +5,7 @@ import {
   parseRepoConfig,
   termForRole,
   readableBundlesFor,
+  isPersonEntry,
   type Validity,
 } from "@taflux/knowledge-store";
 import { loadBundleMap } from "../bundle-registry.js";
@@ -260,9 +261,16 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
               : false;
         // This note's entries of the review list (Schritt 10: the editor no
         // longer loads the whole list at start and after every save).
-        const ns = (await loadBundleMap(ctx.fs)).bundlePathOf(file);
+        const map = await loadBundleMap(ctx.fs);
+        const ns = map.bundlePathOf(file);
+        // Nothing in an area is put before anyone (ADR 0078, point 11).
+        const holder = map.bundleOf(file);
+        const inArea =
+          holder !== undefined &&
+          holder.readers.length === 1 &&
+          isPersonEntry(holder.readers[0]!);
         const review: ReviewItem[] = [];
-        for (const [id, f] of reviewFactsOfFile(md)) {
+        for (const [id, f] of inArea ? [] : reviewFactsOfFile(md)) {
           const item = reviewItemOf(file, id, f, ns, args.since, new Set());
           if (item && item !== "withheld") review.push(item);
         }
@@ -415,11 +423,37 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
         "refinement (`wins: both`) both apply: the more precise one where it " +
         "is meant to, read together with the general one. " +
         "`precedence_hidden` counts such edges whose other side lies in a " +
-        "bundle you may not read: say that there is more, not what it is.",
+        "bundle you may not read: say that there is more, not what it is. " +
+        "`folders` narrows the search to up to five folders (a bundle or a " +
+        "folder inside one, path from the repository root as list_bundles " +
+        "and list_notes give it); use it when the person names where to " +
+        "look, so the hits are not taken up by other folders. With " +
+        "`folders`, `vector_incomplete` says the search by meaning did not " +
+        "compare every section in them and something fitting may be " +
+        "missing; ask again with `thorough: true` if the hits do not answer " +
+        "the question.",
       inputSchema: {
         query: z.string(),
         mode: z.enum(["permissive", "strict"]).optional(),
         limit: z.number().int().positive().max(50).optional(),
+        folders: z
+          .array(z.string().trim().min(1))
+          .min(1)
+          .max(5)
+          .optional()
+          .describe(
+            "Only sections in these folders (path from the repository root, " +
+              "e.g. `brandschutz` or `projekte/alpha/statik`). Narrows the " +
+              "bundles you may read; never widens them. A folder you may not " +
+              "read finds nothing, like one that does not exist.",
+          ),
+        thorough: z
+          .boolean()
+          .optional()
+          .describe(
+            "With `folders`: compare the request with every section in them, " +
+              "however many. Slower; for a second try after vector_incomplete.",
+          ),
       },
     },
     async (args) => {
@@ -444,6 +478,10 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
           args.mode ?? "permissive",
           args.limit ?? 10,
           readable,
+          {
+            ...(args.folders ? { folders: args.folders } : {}),
+            ...(args.thorough ? { thorough: true } : {}),
+          },
         );
         // Precedence from the own index only: it names nothing this space
         // does not admit (docs/entwurf/vorrang.md#tfx-b0d34e4).
@@ -495,8 +533,66 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
           hits: result.hits,
           toc: result.toc,
           ...(result.trust_signal ? { trust_signal: result.trust_signal } : {}),
+          ...(result.vector_incomplete ? { vector_incomplete: true } : {}),
           ...finding.structured,
         });
+      } catch (err) {
+        return fail(err);
+      }
+    },
+  );
+
+  registerSimilarSections(reg, ctx);
+}
+
+/**
+ * `similar_sections` (ADR 0075): what the editor's panel «Zusammenhang»
+ * lists under «Ähnlich». The hybrid search over the readable bundles,
+ * without reranker, the section itself left out. No delivery line and no
+ * precedence: a person reads the hits, and opens them to see more.
+ */
+function registerSimilarSections(reg: RegisterTool, ctx: ToolContext): void {
+  reg(
+    "similar_sections",
+    {
+      title: "Sections similar to a text",
+      description:
+        "For people in the editor: the sections most similar to `query` " +
+        "(usually the title and text of the section being read), from the " +
+        "bundles the person may read, best first. `except` leaves that " +
+        "section itself out. Without reranker, and not logged as a " +
+        "delivery: nothing goes to a model.",
+      inputSchema: {
+        query: z.string().trim().min(1).max(2000),
+        except: z.object({ file: z.string(), section_id: z.string() }).optional(),
+        limit: z.number().int().positive().max(10).optional(),
+      },
+    },
+    async (args) => {
+      try {
+        const index = await ctx.getIndex();
+        // Resolved from the manifests on every call, as in search_knowledge.
+        const readable = readableBundlesFor(await loadBundleMap(ctx.fs), askerOf(ctx));
+        const limit = args.limit ?? 6;
+        // One more, so leaving the section itself out still gives `limit`.
+        const found = await index.query(args.query, {
+          bundles: readable,
+          mode: "permissive",
+          limit: limit + 1,
+          rerank: false,
+        });
+        const hits = found.hits
+          .filter(
+            (h) =>
+              !args.except ||
+              h.file !== args.except.file ||
+              h.section_id !== args.except.section_id,
+          )
+          .slice(0, limit);
+        const text = hits.length
+          ? hits.map((h) => `- ${h.file}#${h.section_id} — ${h.title}`).join("\n")
+          : "No similar section.";
+        return ok(text, { hits });
       } catch (err) {
         return fail(err);
       }

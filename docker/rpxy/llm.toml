@@ -1,0 +1,25 @@
+# taflux — LLM-Bruecke: der einzige Weg aus dem Netz `taflux` zum
+# Sprachmodell auf dem Mac (ADR 0085).
+#
+# Wer fragt: nur taflux-suggester (TAFLUX_LLM_URL in compose.yaml), der
+# Prozess, der Kanten vorschlaegt.
+#
+# Warum eine eigene Bruecke und kein dritter Pfad in models.toml: Die
+# Modell-Bruecke `models` haengt auch im Netz `dmz`, weil der Cloud-Endpunkt
+# Embeddings braucht. Ein Pfad zum Sprachmodell dort waere auch fuer den
+# Cloud-Endpunkt erreichbar. Diese Bruecke haengt nur am Netz `taflux`
+# (innen) und an `edge` (zum Mac).
+#
+# Das Sprachmodell laeuft direkt auf dem Mac, ein llama-server nur an
+# 127.0.0.1:8083 (docs/betrieb-container.md, Abschnitt «Modelle auf dem
+# Mac»). Weitergereicht wird genau ein Pfad, sonst nichts. Kein Port nach
+# aussen.
+
+listen_port = 8080
+default_app = "llm"
+
+[apps.llm]
+server_name = "llm-bridge"
+reverse_proxy = [
+  { path = "/v1/chat/completions", upstream = [{ location = "host.docker.internal:8083" }] },
+]

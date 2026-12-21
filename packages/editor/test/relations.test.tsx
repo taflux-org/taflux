@@ -338,7 +338,12 @@ describe("the relations panel reads the header and edits through MCP", () => {
 
   it("groups structure, inward mentions and curated edges, and flags what is pending", async () => {
     renderPanel();
-    await screen.findByText("Structure");
+    await screen.findByText("Curated edges");
+    // The structure is computed from where the sections stand: behind a
+    // click, so the edges people set come first (ADR 0087).
+    expect(screen.queryByText("Structure")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^Show structure \(\d+\)$/ }));
+    expect(screen.getByText("Structure")).toBeTruthy();
     expect(screen.getByText("Inward mentions")).toBeTruthy();
     expect(screen.getByText("Curated edges")).toBeTruthy();
     expect(screen.getByText("1 pending")).toBeTruthy();
@@ -403,6 +408,7 @@ describe("the relations panel reads the header and edits through MCP", () => {
   it("orders the groups: curated, inward mentions, mentions, similar, structure", async () => {
     renderPanel();
     await screen.findByText("Curated edges");
+    fireEvent.click(screen.getByRole("button", { name: /^Show structure/ }));
     const heads = [...document.querySelectorAll(".relbody .eyebrow")].map(
       (e) => e.textContent,
     );
@@ -1233,7 +1239,13 @@ describe("a contradiction is resolved where it is shown (docs/entwurf/vorrang.md
       { ...contradiction, origin: "incoming" as const, incoming: true },
     ]);
     fireEvent.click(await screen.findByText("Resolve…"));
+    // A note is offered while an outcome that keeps one is chosen …
+    const notes = () => document.querySelectorAll(".rel-resolve textarea, .rel-resolve input:not([type=radio])");
+    const before = notes().length;
+    expect(before).toBeGreaterThan(0);
     fireEvent.click(screen.getByLabelText(/the edge was wrong/));
+    // … and not for «the edge was wrong»: nothing would keep it.
+    expect(notes()).toHaveLength(0);
     fireEvent.click(screen.getByRole("button", { name: "Resolve" }));
     await waitFor(() =>
       expect(calls.some((c) => c.name === "resolve_contradiction")).toBe(true),
@@ -1241,6 +1253,7 @@ describe("a contradiction is resolved where it is shown (docs/entwurf/vorrang.md
     const args = calls.find((c) => c.name === "resolve_contradiction")!.args;
     expect(args["outcome"]).toBe("drop");
     expect(args["winner"]).toBeUndefined();
+    expect(args["note"]).toBeUndefined();
   });
 
   it("shows who wins on a decided exception, at both ends", async () => {
@@ -1281,9 +1294,10 @@ describe("a contradiction is resolved where it is shown (docs/entwurf/vorrang.md
 });
 
 describe("collapsed, the related block does not ask the index (concept A5)", () => {
-  it("calls search_knowledge only once the block is opened", async () => {
-    // Each search_knowledge call is logged as a delivery: no call while
-    // collapsed, but opening still loads the neighbours.
+  it("asks similar_sections only once the block is opened, never search_knowledge", async () => {
+    // No call while collapsed, but opening still loads the neighbours.
+    // Through similar_sections, without reranker and without a line in the
+    // log of deliveries (ADR 0075); search_knowledge is the agents' search.
     const made = fakeAdapter((name) =>
       name === "list_relations"
         ? { structuredContent: { relations: [], pending: [] } }
@@ -1324,13 +1338,14 @@ describe("collapsed, the related block does not ask the index (concept A5)", () 
     await waitFor(() =>
       expect(made.calls.some((c) => c.name === "list_relations")).toBe(true),
     );
-    expect(made.calls.some((c) => c.name === "search_knowledge")).toBe(false);
+    expect(made.calls.some((c) => c.name === "similar_sections")).toBe(false);
 
     fireEvent.click(screen.getByRole("button", { name: /Related/ }));
     await screen.findByText("Token lifetime");
-    expect(
-      made.calls.filter((c) => c.name === "search_knowledge"),
-    ).toHaveLength(1);
+    const asked = made.calls.filter((c) => c.name === "similar_sections");
+    expect(asked).toHaveLength(1);
+    expect(asked[0]!.args["except"]).toEqual({ file: note.file, section_id: "sec-a01f22" });
+    expect(made.calls.some((c) => c.name === "search_knowledge")).toBe(false);
   });
 });
 
@@ -1376,9 +1391,10 @@ describe("one Confirm button, and it shows what it confirms", () => {
     const button = screen.getByText("Confirm") as HTMLButtonElement;
     expect(button.disabled).toBe(true);
     await waitFor(() => expect(button.disabled).toBe(false));
-    expect(
-      screen.getByText(/Confirming this section settles these edge changes/),
-    ).toBeTruthy();
+    // The edge without a role is listed and goes with the section
+    // (ADR 0048, point 3), without buttons of its own (ADR 0087).
+    expect(screen.getByText("Edges that need a decision")).toBeTruthy();
+    expect(screen.getByText("confirmed with the section")).toBeTruthy();
     expect(screen.getAllByText(/Key rotation/).length).toBeGreaterThan(0);
     expect(calls.some((c) => c.name === "confirm_section")).toBe(false);
 

@@ -10,7 +10,15 @@ import type {
 import { mostClosedSpace } from "@taflux/knowledge-store";
 import { buildServer } from "./server.js";
 import { EmptyFileSystem } from "./inbox/cloud-endpoint.js";
-import { createHash, timingSafeEqual } from "node:crypto";
+import { createReadStream } from "node:fs";
+import { join } from "node:path";
+import {
+  BUNDLE_MAX_BYTES,
+  bearerMatcher,
+  inboxBundle,
+  requireToken,
+} from "./inbox/transfer.js";
+import { COUNT_REQUESTS_FILE, readRequestChunk } from "./indexer/deferred-counts.js";
 import {
   InboxRequestError,
   openInboxRepo,
@@ -20,7 +28,7 @@ import { resolveProfile } from "./tool-registry.js";
 import { BundleFileSystem } from "./fs-adapter.js";
 import { buildEmbedder, loadTrustSpaces } from "./operations.js";
 import { resolveIndexWiring } from "./indexer/wiring.js";
-import { FileAuditLog } from "./audit.js";
+import { AUDIT_DIR, FileAuditLog } from "./audit.js";
 import type { Person } from "@taflux/knowledge-store";
 import {
   DEV_COOKIE,
@@ -53,8 +61,10 @@ export interface HttpServerConfig {
   inboxDir?: string;
   /** Without the folder of the knowledge base (server.ts, Config.stateDir). */
   stateDir?: string;
-  /** Key for POST /inbox/remove (server.ts, Config.inboxToken). */
+  /** Key for POST /inbox/remove and GET /counts/requests (server.ts, Config.inboxToken). */
   inboxToken?: string;
+  /** Key for GET /inbox/bundle (server.ts, Config.inboxFetchToken; ADR 0083). */
+  inboxFetchToken?: string;
   author: GitAuthor;
   /** "agent" (default), or "human" for the editor backend. */
   actor?: Actor;
@@ -228,6 +238,7 @@ export function createHttpApp(config: HttpServerConfig): express.Express {
           ? { editorBaseUrl: config.editorBaseUrl }
           : {}),
         ...(signIn ? { currentPerson: () => holder.person } : {}),
+        ...(config.oidcRuntime ? { signInActivity: config.oidcRuntime } : {}),
       });
       await server.connect(transport);
     }
@@ -619,16 +630,15 @@ export function registerInboxRoute(
         "the index service shows it to remove taken-over files. Refusing to start.",
     );
   }
-  const expected = createHash("sha256").update(token).digest();
+  const indexServiceMay = bearerMatcher(token);
   // Removing touches only the inbox repository itself, never metadata.
   const repo = openInboxRepo(config.inboxDir, new EmptyFileSystem());
+  registerTransferRoutes(app, config, indexServiceMay);
   app.post(
     "/inbox/remove",
     express.json({ limit: "4kb" }),
     async (req: Request, res: Response) => {
-      const given = /^Bearer (.+)$/.exec(req.get("authorization") ?? "")?.[1] ?? "";
-      const digest = createHash("sha256").update(given).digest();
-      if (!timingSafeEqual(digest, expected)) {
+      if (!indexServiceMay(req.get("authorization"))) {
         res.status(401).json({ outcome: "unauthorized" });
         return;
       }
@@ -660,4 +670,77 @@ export function registerInboxRoute(
       }
     },
   );
+}
+
+/**
+ * The two routes through which the inside fetches from a cloud endpoint on
+ * a host of its own (ADR 0083); the firewall allows only connections
+ * opened from inside.
+ *
+ *  - `GET /inbox/bundle?have=<commit>`: the new commits of the inbox as a
+ *    `git bundle`, for the editor backend, with TAFLUX_INBOX_FETCH_TOKEN.
+ *    Off without that token (the inbox is then read from a shared folder).
+ *    A token of its own: whoever holds it reads the inbox but cannot remove
+ *    files from it.
+ *  - `GET /counts/requests?after=<byte>`: whole lines of the request log,
+ *    for the index service, with the token it shows to remove files.
+ *
+ * The answers say nothing beyond what was asked: a status, the bundle, or
+ * the lines.
+ */
+function registerTransferRoutes(
+  app: express.Express,
+  config: HttpServerConfig,
+  indexServiceMay: (authorization: string | undefined) => boolean,
+): void {
+  const inboxDir = config.inboxDir!;
+  if (config.inboxFetchToken !== undefined) {
+    const editorMay = bearerMatcher(
+      requireToken(config.inboxFetchToken, "TAFLUX_INBOX_FETCH_TOKEN", "GET /inbox/bundle"),
+    );
+    app.get("/inbox/bundle", async (req: Request, res: Response) => {
+      if (!editorMay(req.get("authorization"))) {
+        res.status(401).end();
+        return;
+      }
+      const have = typeof req.query["have"] === "string" ? req.query["have"] : undefined;
+      try {
+        const got = await inboxBundle(inboxDir, have);
+        if (got.status !== 200) {
+          if (got.status === 413) {
+            console.error(`taflux: inbox bundle of ${got.bytes} bytes refused (limit ${BUNDLE_MAX_BYTES})`);
+          }
+          res.status(got.status).end();
+          return;
+        }
+        res.status(200).type("application/octet-stream");
+        const stream = createReadStream(got.file);
+        const done = () => void got.cleanup();
+        res.on("close", done);
+        stream.on("error", () => {
+          res.destroy();
+        });
+        stream.pipe(res);
+      } catch {
+        res.status(500).end();
+      }
+    });
+  }
+  const requestFile = join(config.bundleRoot, AUDIT_DIR, COUNT_REQUESTS_FILE);
+  app.get("/counts/requests", async (req: Request, res: Response) => {
+    if (!indexServiceMay(req.get("authorization"))) {
+      res.status(401).end();
+      return;
+    }
+    const after = Number(req.query["after"] ?? "0");
+    if (!Number.isInteger(after) || after < 0) {
+      res.status(400).end();
+      return;
+    }
+    try {
+      res.status(200).json(await readRequestChunk(requestFile, after));
+    } catch {
+      res.status(500).end();
+    }
+  });
 }

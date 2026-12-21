@@ -19,6 +19,8 @@ import {
   type NoteState,
   type Actor,
   type IndexPort,
+  type Person,
+  personEntry,
   noteFingerprint,
   NoteChangedError,
 } from "@taflux/knowledge-store";
@@ -86,19 +88,27 @@ export function isInboxFile(file: string, bundles: BundleMap): boolean {
  * Resolves where a create or import writes. Sections added to an existing file
  * stay there; a new file lands in the inbox of its target, or, where
  * `allowGeneral` (imports, blind writes), without a target in the general
- * inbox.
+ * inbox. In her own area (ADR 0078) a signed-in person's new note lands at
+ * once where she aimed it: she alone reads it, so there is nobody to file
+ * it for.
  */
 export async function resolvePlacement(
   fs: FileSystemPort,
   requestedFile: string,
   targetBundle: string | undefined,
   bundles: BundleMap | undefined,
-  opts: { allowGeneral: boolean },
+  opts: {
+    allowGeneral: boolean;
+    /** The person writing herself, not an agent for her (ADR 0078). */
+    person?: Person;
+  },
 ): Promise<{
   file: string;
   proposed_location?: string;
   routed: boolean;
   ignored_target?: string;
+  /** In the person's own area, where she aimed it: no inbox (ADR 0078). */
+  in_place?: true;
 }> {
   const exists = (await fs.readFile(requestedFile)) !== null;
   if (exists) {
@@ -170,9 +180,18 @@ export async function resolvePlacement(
       { reason: "target_unknown", params: { target: String(target) } },
     );
   }
+  const base = requestedFile.replace(/^.*\//, "");
+  if (
+    opts.person &&
+    holder.readers.length === 1 &&
+    holder.readers[0] === personEntry(opts.person)
+  ) {
+    // Still `routed`: a name already taken there is refused with a free one,
+    // never written into the note that has it.
+    return { file: `${target}/${base}`, routed: true, in_place: true };
+  }
   const folder =
     holder.path === "" ? INBOX_BUNDLE : `${holder.path}/${INBOX_BUNDLE}`;
-  const base = requestedFile.replace(/^.*\//, "");
   const file = `${folder}/${base}`;
   // A bundle nested at <bundle>/inbox would take the note into another
   // reader circle (at the root: the general inbox itself).
@@ -479,6 +498,13 @@ export async function retargetIncoming(
    */
   mayChange: (file: string) => boolean,
   mapId: (id: string) => string = (id) => id,
+  /**
+   * Notes already moved in this same change (`move_notes`), old path → new.
+   * The directory still names a referring note by its old path; without
+   * this, a note moved earlier in the same commit would be skipped and keep
+   * a link to the old place.
+   */
+  moved?: ReadonlyMap<string, string>,
 ): Promise<{
   writes: { path: string; text: string }[];
   blocked: string[];
@@ -501,7 +527,8 @@ export async function retargetIncoming(
     (ref.file === from || (!ref.file && ref.bundleId === own));
 
   // Since Schritt 7: only the notes that point at one of these sections.
-  for (const rel of await filesToRead(fs, (st) => st.pathsLinkingTo([...ids]))) {
+  for (const listed of await filesToRead(fs, (st) => st.pathsLinkingTo([...ids]))) {
+    const rel = moved?.get(listed) ?? listed;
     if (rel === from || rel === destination || !isKnowledgeFile(rel)) continue;
     const text = await fs.readFile(rel);
     if (text === null) continue;

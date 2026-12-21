@@ -82,13 +82,17 @@ describe("stopwords in the word search", () => {
     expect(await wordHits(extra, "wer")).toEqual([]);
   });
 
-  it("a stemmer finds the plural from the singular", async () => {
+  it("a stemmer finds another form of the word, where a word beginning does not", async () => {
+    // «Fluchtweg» finds «Fluchtwege» without a stemmer too, as the beginning
+    // of the longer word (ADR 0076). «Fluchtwegen» is no beginning of
+    // «Fluchtwege»: only the stemmer brings both to «fluchtweg».
     const plain = await pgIndex({ embedder: new HashingEmbedder(16) });
     await plain.rebuild(corpus);
-    expect(await wordHits(plain, "Fluchtweg")).toEqual([]);
+    expect(await wordHits(plain, "Fluchtweg")).toEqual(["sec-e"]);
+    expect(await wordHits(plain, "Fluchtwegen")).toEqual([]);
     const stem = await pgIndex({ embedder: new HashingEmbedder(16), fts: { stemmer: "German" } });
     await stem.rebuild(corpus);
-    expect(await wordHits(stem, "Fluchtweg")).toEqual(["sec-e"]);
+    expect(await wordHits(stem, "Fluchtwegen")).toEqual(["sec-e"]);
   });
 });
 

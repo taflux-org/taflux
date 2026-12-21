@@ -144,8 +144,16 @@ describe("the CI assurances", () => {
     // list_exception_requests and decide_exception (ADR 0047); 59 since
     // list_lapsed_exceptions (E3a); 61 since check_bundle and
     // recompute_vectors (ADR 0064); 63 since
-    // list_operational_notices and mark_operational_notice_done (ADR 0065, same day).
-    expect(names).toHaveLength(63);
+    // list_operational_notices and mark_operational_notice_done (ADR 0065, same day);
+    // 64 since similar_sections (ADR 0075); 66 since create_my_area and
+    // list_unused_areas (ADR 0078); 69 since list_staleness_proposals,
+    // settle_staleness_proposal and set_staleness_list_days (ADR 0080); 70
+    // since set_review_intervals (ADR 0081); 71 since those three gave way
+    // to list_edge_suggestions, settle_edge_suggestion,
+    // get_edge_suggestion_policy and set_edge_suggestion_policy (ADR 0085);
+    // 72 with accept_edge_suggestions (ADR 0087); 75 with move_notes,
+    // rename_bundle_folder and delete_bundle (ADR 0088).
+    expect(names).toHaveLength(75);
   });
 });
 
