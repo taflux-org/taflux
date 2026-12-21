@@ -417,7 +417,7 @@ export function registerSectionTools(
               "produces, and shown to whoever answers it.",
           ),
         base: z
-          .record(z.string().nullable())
+          .record(z.string(), z.string().nullable())
           .optional()
           .describe(
             "The values you read for the keys you change (null: unset). If " +

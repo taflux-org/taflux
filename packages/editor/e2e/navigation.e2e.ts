@@ -818,6 +818,36 @@ test("review run: → moves on without confirming; confirming the last ends at t
   await expect(page.getByTestId("run-end")).toHaveText("1 reviewed, 1 skipped");
 });
 
+test("review run: the pen of another entry puts the cursor into its text, not on its heading", async ({
+  page,
+}) => {
+  // In a run, taking another section with its pen makes it the run's entry
+  // too. The entry's heading takes the focus at each step (NotePanel,
+  // `revealBlock`); the pen asks for the cursor in the text. The pen wins:
+  // the person wants to write. Both halves: the cursor is in the text, and
+  // it stays there once the page has settled (the reveal comes in a timer).
+  await page.goto("/?view=app&wait=many");
+  await page
+    .getByRole("button", { name: /^To review/ })
+    .first()
+    .click();
+  await searchBox(page).press("Enter");
+  await row(page, "Pflichten").click();
+  const run = page.getByRole("region", { name: "Review run" });
+  await expect(run).toContainText(/Review \d+ of \d+/);
+  for (const id of ["sec-e00002", "sec-e00001", "sec-e00003"]) {
+    await card(page, id)
+      .getByRole("button", { name: "Take this section into work" })
+      .click();
+    await expect(page).toHaveURL(new RegExp(`#/note/${id}$`));
+    const text = card(page, id).locator(".ProseMirror");
+    await expect(text).toBeFocused();
+    await settledArea(page);
+    await expect(text).toBeFocused();
+    await expect(card(page, id).locator(".shead h2")).not.toBeFocused();
+  }
+});
+
 test("the search field does not move while one types", async ({
   page,
 }) => {

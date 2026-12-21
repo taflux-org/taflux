@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type JSX } from "react";
 import type { Adapter } from "../lib/adapter.js";
 import { useI18n } from "../lib/i18n.js";
 

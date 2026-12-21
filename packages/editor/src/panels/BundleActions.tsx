@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type JSX } from "react";
 import { errorText, type Adapter } from "../lib/adapter.js";
 import { isAllowedFileName, suggestFileName, suggestName } from "../lib/names.js";
 import { BundlePicker, GENERAL_INBOX } from "./BundlePicker.js";

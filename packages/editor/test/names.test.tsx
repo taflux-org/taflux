@@ -6,14 +6,13 @@ import {
   waitFor,
   cleanup,
 } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import * as store from "@taflux/knowledge-store";
 
 import * as names from "../src/lib/names.js";
 import { NewNote } from "../src/panels/NewNote.js";
 import { MoveNote } from "../src/panels/MoveNote.js";
 import { BundleActions } from "../src/panels/BundleActions.js";
-import { fakeAdapter } from "./helpers.js";
+import { fakeAdapter, setupUser } from "./helpers.js";
 
 /**
  * The rule for new names (ADR 0063) in the editor: the same rule as on the
@@ -234,16 +233,20 @@ describe("the windows check the rule before they send", () => {
     await waitFor(() =>
       expect(calls.some((c) => c.name === "list_bundles")).toBe(true),
     );
-    const user = userEvent.setup();
+    const user = setupUser();
     await user.type(field, "Neue Ablage");
-    fireEvent.click(screen.getByText("Move"));
+    // user.click, not fireEvent.click: fireEvent fires before React has
+    // taken the typed text into its state, and the click then runs `move`
+    // with the empty destination («The note is already there.»). Seen in
+    // full runs with every package testing at once.
+    await user.click(screen.getByText("Move"));
     await waitFor(() => expect(toasts.length).toBe(1));
     expect(toasts[0]).toMatch(/“Neue Ablage” is not allowed.*“neue-ablage”/);
     expect(calls.some((c) => c.name === "file_note")).toBe(false);
 
     await user.clear(field);
     await user.type(field, "Alt Ordner");
-    fireEvent.click(screen.getByText("Move"));
+    await user.click(screen.getByText("Move"));
     await waitFor(() =>
       expect(calls.some((c) => c.name === "file_note")).toBe(true),
     );

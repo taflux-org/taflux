@@ -7,9 +7,8 @@ import {
   cleanup,
   within,
 } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { App } from "../src/App.js";
-import { searchBox } from "./helpers.js";
+import { searchBox, setupUser } from "./helpers.js";
 import { Prose } from "../src/panels/Prose.js";
 import type { Adapter } from "../src/lib/adapter.js";
 import { withFindSections } from "./support/reference-lists.js";
@@ -375,7 +374,7 @@ const nextFrames = (): Promise<void> =>
 describe("menus and dialogs behave like menus and dialogs", () => {
   it("the view menu works with the keyboard and marks the current view", async () => {
     await startSearch("en-US");
-    const user = userEvent.setup();
+    const user = setupUser();
     // Search starts in «To review» when something waits there.
     const trigger = screen.getByRole("button", { name: "To review" });
     expect(trigger.getAttribute("aria-haspopup")).toBe("menu");
@@ -414,7 +413,7 @@ describe("menus and dialogs behave like menus and dialogs", () => {
 
   it("Escape closes the view menu and gives focus back to its button", async () => {
     await startSearch("en-US");
-    const user = userEvent.setup();
+    const user = setupUser();
     const trigger = screen.getByTitle("Switch view");
     await user.click(trigger);
     const menu = await screen.findByRole("menu");
@@ -430,7 +429,7 @@ describe("menus and dialogs behave like menus and dialogs", () => {
   it("settings: focus starts in its search, Escape closes, focus returns", async () => {
     const { adapter } = appAdapter();
     render(<App adapter={withFindSections(adapter)} initialLocale="en-US" />);
-    const user = userEvent.setup();
+    const user = setupUser();
     const opener = await screen.findByRole("button", { name: "Settings" });
     await user.click(opener);
     const dialog = await screen.findByRole("dialog", { name: "Settings" });
@@ -448,7 +447,7 @@ describe("menus and dialogs behave like menus and dialogs", () => {
   it("settings: Tab stays inside the dialog", async () => {
     const { adapter } = appAdapter();
     render(<App adapter={withFindSections(adapter)} initialLocale="en-US" />);
-    const user = userEvent.setup();
+    const user = setupUser();
     await user.click(await screen.findByRole("button", { name: "Settings" }));
     const dialog = await screen.findByRole("dialog", { name: "Settings" });
     await waitFor(() =>
@@ -463,7 +462,7 @@ describe("menus and dialogs behave like menus and dialogs", () => {
   it("settings: a click on the scrim closes, a click inside does not", async () => {
     const { adapter } = appAdapter();
     render(<App adapter={withFindSections(adapter)} initialLocale="en-US" />);
-    const user = userEvent.setup();
+    const user = setupUser();
     await user.click(await screen.findByRole("button", { name: "Settings" }));
     await screen.findByRole("dialog", { name: "Settings" });
     await user.click(screen.getByRole("heading", { level: 2 }));
@@ -480,7 +479,7 @@ describe("menus and dialogs behave like menus and dialogs", () => {
 
   it("search help: the button says what it opens, Escape in the field closes it", async () => {
     await startSearch("en-US");
-    const user = userEvent.setup();
+    const user = setupUser();
     const box = searchBox();
     await user.clear(box);
     await user.type(box, "spesen");
@@ -501,7 +500,7 @@ describe("menus and dialogs behave like menus and dialogs", () => {
 
   it("search help: Escape closes it also while focus is inside it", async () => {
     await startSearch("en-US");
-    const user = userEvent.setup();
+    const user = setupUser();
     const box = searchBox();
     await user.clear(box);
     await user.type(box, "?");
@@ -524,7 +523,7 @@ describe("menus and dialogs behave like menus and dialogs", () => {
 describe("the search field tells assistive tech what is highlighted", () => {
   it("combobox, listbox and options move along with the arrow keys", async () => {
     await startSearch("en-US");
-    const user = userEvent.setup();
+    const user = setupUser();
     const box = searchBox();
     await user.clear(box);
     await user.type(box, "clas");
@@ -559,7 +558,7 @@ describe("the search field tells assistive tech what is highlighted", () => {
 
   it("the groups are named by their headings", async () => {
     await startSearch("en-US");
-    const user = userEvent.setup();
+    const user = setupUser();
     const box = searchBox();
     await user.clear(box);
     await user.type(box, "clas");

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type JSX } from "react";
 
 import type { Key } from "../lib/i18n-keys.generated.js";
 import { idpSignIn } from "../lib/sign-in.js";

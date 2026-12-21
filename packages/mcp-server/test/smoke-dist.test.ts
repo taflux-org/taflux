@@ -12,9 +12,10 @@ import {
 } from "@taflux/retrieval/testing";
 
 /**
- * Regression guard: when tsup code-splits the entry, dist/server.js becomes a
- * re-export barrel, the main guard never matches and the process silently exits
- * 0. Unit tests import from source and miss this, so this test runs the built
+ * Regression guard: if the bundler moves the code of server.ts into a shared
+ * chunk, dist/server.js becomes a re-export barrel, the main guard never
+ * matches and the process silently exits 0. tsdown always splits shared code
+ * into chunks (ADR 0090), so only this test notices. Unit tests import from source and miss this, so this test runs the built
  * artifact.
  *
  * Skipped when dist/ has not been built; CI builds first.

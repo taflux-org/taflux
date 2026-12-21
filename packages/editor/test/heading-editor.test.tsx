@@ -1,8 +1,7 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { render, screen, waitFor, cleanup } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { HeadingEditor } from "../src/panels/HeadingEditor.js";
-import { fakeAdapter } from "./helpers.js";
+import { fakeAdapter, setupUser } from "./helpers.js";
 
 afterEach(() => cleanup());
 
@@ -68,7 +67,7 @@ function setup(
       onError={(m) => errors.push(m)}
     />,
   );
-  return { ...made, changed, errors, user: userEvent.setup() };
+  return { ...made, changed, errors, user: setupUser() };
 }
 
 describe("the heading editor", () => {
@@ -270,7 +269,7 @@ describe("the heading editor", () => {
         onStale={() => (stale += 1)}
       />,
     );
-    const user = userEvent.setup();
+    const user = setupUser();
     await user.click(screen.getByRole("button", { name: "Edit heading" }));
     const field = screen.getByLabelText("Title");
     await user.clear(field);

@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   type ReactNode,
+  type JSX,
 } from "react";
 import { flashSection } from "../lib/ui/flash.js";
 import { ActionModal } from "../lib/ui/ActionModal.js";
@@ -252,6 +253,14 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
    * section card) and the click that put it there. At most one.
    */
   const [floating, setFloating] = useState<FloatingEdit | null>(null);
+  // The section in work as of this render, read by the effect below when its
+  // update is applied. React runs a pending effect of an earlier render
+  // before it renders the next change: with the pen pressed right after the
+  // note opened, the opening's effect would compare the pen's request with
+  // «nothing in work» and drop it, and the cursor would not reach the text.
+  // Set before `caretFor`, so that state's updates see this render's value.
+  const activeNow = useRef(props.activeSectionId);
+  activeNow.current = props.activeSectionId;
   /**
    * Where the cursor goes in the editor of the section just taken into work:
    * at the click for «Edit», at the start for heading and pen. Sections
@@ -271,7 +280,7 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
   // A cursor request belongs to the taking that made it. Once another section
   // is in work it is spent: coming back by the list must not focus.
   useEffect(() => {
-    setCaretFor((c) => (c && c.sectionId !== props.activeSectionId ? null : c));
+    setCaretFor((c) => (c && c.sectionId !== activeNow.current ? null : c));
   }, [props.activeSectionId]);
 
   // The button goes on Escape, on a press anywhere but on it, and when text
@@ -406,14 +415,24 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
   }, [focusNext]);
   // A run's entry: focused and wholly in view, at each step. The app does
   // not scroll there itself for a run (App.tsx `jump`).
+  //
+  // Not when the entry was taken with the pen, its heading or «Edit»: that
+  // taking carries a cursor request, and the person wants to write. With
+  // both, the editor's cursor and this reveal would race: whichever
+  // focused last would win (the text or the heading), and the page would
+  // scroll besides. The heading is for a step without a cursor (‹ ›,
+  // «Confirm and continue»): there a second Enter must not confirm the
+  // next entry.
   const runId = props.runSectionId ?? null;
+  const caretForRun = caretFor?.sectionId === runId;
   useEffect(() => {
-    if (!runId) return;
+    if (!runId || caretForRun) return;
     const timer = window.setTimeout(
       () => revealBlock(runId, { always: true }),
       0,
     );
     return () => window.clearTimeout(timer);
+    // Only a new entry reveals; `caretForRun` is read as it was then.
   }, [runId]);
 
   /**

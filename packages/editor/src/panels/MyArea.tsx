@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type JSX } from "react";
 
 import { errorText, type Adapter } from "../lib/adapter.js";
 import { forgetBundleRights } from "../lib/bundle-rights.js";

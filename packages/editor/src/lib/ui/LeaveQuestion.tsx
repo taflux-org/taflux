@@ -1,6 +1,6 @@
 import { Dialog } from "@ark-ui/react/dialog";
 import { Portal } from "@ark-ui/react/portal";
-import { useId, useRef } from "react";
+import { useId, useRef, type JSX } from "react";
 import { useI18n } from "../i18n.js";
 import type { LeaveGuard } from "../leave-guard.js";
 

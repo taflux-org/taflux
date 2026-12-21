@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type JSX } from "react";
 
 /**
  * Short tooltips for elements marked `data-tip`, shown after a fixed

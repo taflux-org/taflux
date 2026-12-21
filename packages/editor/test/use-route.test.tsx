@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { act, cleanup, render } from "@testing-library/react";
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import type { NavIntent, Route } from "../src/lib/route.js";
 import {
   pageStateOf,
@@ -148,6 +148,38 @@ describe("which moves leave a step for Back", () => {
     act(() => h.go("open-hit", { ...LIST }));
     act(() => h.go(null, { ...LIST, q: "x" }));
     expect(window.history.length).toBe(before);
+  });
+
+  it("an intent made before the previous render's effect ran still adds a step", () => {
+    // A click right after a render, before that render's useEffect ran
+    // (search results arriving, then a hit clicked at once). React runs the
+    // pending effect first; it must not spend the click's intent, or the
+    // note replaces the list's entry and has no way Back. The layout effect
+    // below calls in exactly that window.
+    let bump: (n: number) => void = () => {};
+    function Host(): null {
+      const [p, setP] = useState(LIST);
+      const [n, setN] = useState(0);
+      bump = setN;
+      const { intend } = useRouteSync({
+        snapshot: snapshotOf(p),
+        apply: (route, data) => setP(pageStateOf(route, data, "all")),
+        leave: { hasUnsaved: () => false, guard: (go: () => void) => go() },
+      });
+      useLayoutEffect(() => {
+        if (n !== 1) return;
+        intend("open-hit");
+        setP(noteOf("sec-aaaaaa"));
+      }, [n, intend]);
+      return null;
+    }
+    render(<Host />);
+    const before = window.history.length;
+    act(() => bump(1));
+    // Both halves: a step was added, and it knows where it came from.
+    expect(window.history.length).toBe(before + 1);
+    expect(window.location.hash).toBe("#/note/sec-aaaaaa");
+    expect(window.history.state.from?.hash).toBe("#/list/all");
   });
 
   it("a push gets its own entry key, a replace keeps it", () => {

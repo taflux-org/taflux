@@ -879,7 +879,7 @@ FROM pg AS verify
 COPY --from=build /app /app
 RUN bash docker/verify-with-pg.sh "pnpm typecheck && pnpm lint && pnpm test"
 RUN bash docker/verify-with-pg.sh "pnpm test:leak"
-FROM node:22-bookworm-slim AS runtime
+FROM node:26-bookworm-slim AS runtime
 COPY --from=verify /app/node_modules ./node_modules
 ```
 

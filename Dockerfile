@@ -29,14 +29,19 @@
 # git belongs here too: stage 3 (verify) inherits from this stage, and the
 # integration tests create real repositories (`git init`/`commit`). Without
 # git they fail with `spawnSync git ENOENT`.
-FROM node:22-bookworm-slim AS deps
+FROM node:26-bookworm-slim AS deps
 WORKDIR /app
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends python3 make g++ git ca-certificates \
  && rm -rf /var/lib/apt/lists/*
 
-RUN corepack enable && corepack prepare pnpm@9.15.9 --activate
+# pnpm in exactly the version `packageManager` in package.json names, so
+# the image resolves the lock file as the Mac and the CI do; a different
+# pnpm could resolve it differently. Node 26 no longer ships Corepack,
+# which used to install it from that field.
+COPY package.json ./
+RUN npm install -g "pnpm@$(node -p "require('./package.json').packageManager.split('@')[1].split('+')[0]")"
 
 # First the manifests, then the rest: so the install layer stays in the
 # cache as long as no dependency changes.
@@ -69,13 +74,15 @@ RUN pnpm build
 FROM pg AS verify
 COPY --from=deps /usr/local/bin/node /usr/local/bin/node
 COPY --from=deps /usr/local/lib/node_modules /usr/local/lib/node_modules
-# pnpm as corepack fetched it in stage 1: no second download.
-COPY --from=deps /root/.cache/node /root/.cache/node
+# pnpm came along in node_modules above, as npm installed it in stage 1:
+# no second download, and the same version as in stage 1.
+# libatomic1: the Node binary copied above links against libatomic.so.1;
+# the node image has it, the PostgreSQL image does not. Without it node
+# does not start, and every check below fails with exit code 127.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends git ca-certificates \
+ && apt-get install -y --no-install-recommends git ca-certificates libatomic1 \
  && rm -rf /var/lib/apt/lists/* \
- && ln -s ../lib/node_modules/corepack/dist/corepack.js /usr/local/bin/corepack \
- && corepack enable
+ && ln -s ../lib/node_modules/pnpm/bin/pnpm.cjs /usr/local/bin/pnpm
 WORKDIR /app
 COPY --from=build /app /app
 ENV TAFLUX_EMBEDDER=hashing
@@ -105,7 +112,7 @@ ENV SERVER_ROOT=/public \
     SERVER_PORT=80
 
 # ---- Stage 4: runtime -------------------------------------------------------
-FROM node:22-bookworm-slim AS runtime
+FROM node:26-bookworm-slim AS runtime
 WORKDIR /app
 
 # git is needed at runtime: every change of state is a commit.

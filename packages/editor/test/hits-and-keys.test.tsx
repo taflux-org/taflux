@@ -8,7 +8,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { App } from "../src/App.js";
-import { searchBox } from "./helpers.js";
+import { searchBox, setupUser } from "./helpers.js";
 import type { Adapter } from "../src/lib/adapter.js";
 import { withFindSections } from "./support/reference-lists.js";
 
@@ -278,7 +278,7 @@ describe("the arrow keys reach the preview of the full panel", () => {
     // they moved to command mode («/»).
     await startOn("All notes");
     await send("");
-    const user = userEvent.setup();
+    const user = setupUser();
     const box = searchBox();
     await user.click(box);
     await user.keyboard("{ArrowDown}");
@@ -294,7 +294,7 @@ describe("the arrow keys reach the preview of the full panel", () => {
   it("with text ending in a space", async () => {
     await startOn("All notes");
     await send("");
-    const user = userEvent.setup();
+    const user = setupUser();
     const box = searchBox();
     await user.click(box);
     await user.type(box, "pauschale ");
@@ -349,7 +349,7 @@ describe("command mode: «/» in the search field", () => {
   ): Promise<ReturnType<typeof userEvent.setup>> {
     await startOn("All notes");
     await send("");
-    const user = userEvent.setup();
+    const user = setupUser();
     await user.click(searchBox());
     await user.type(searchBox(), text);
     return user;
@@ -360,7 +360,7 @@ describe("command mode: «/» in the search field", () => {
   it("«/» lists the four views, the one shown marked; the plain panel has none, only the hint", async () => {
     await startOn("All notes");
     await send("");
-    const user = userEvent.setup();
+    const user = setupUser();
     await user.click(searchBox());
     // Both halves: no views without «/», and a hint that says where they are.
     expect(viewNames()).toEqual([]);
@@ -446,7 +446,7 @@ describe("command mode: «/» in the search field", () => {
     await waitFor(() => expect(window.location.hash).toBe("#/note/sec-aa0002"));
     fireEvent.keyDown(document, { key: "k", metaKey: true });
     await waitFor(() => expect(document.activeElement).toBe(searchBox()));
-    const user = userEvent.setup();
+    const user = setupUser();
     await user.clear(searchBox());
     await user.type(searchBox(), "/qu");
     await user.keyboard("{Enter}");
@@ -527,7 +527,7 @@ describe("recent searches in the panel's list", () => {
     );
     await startOn("All notes");
     await send("");
-    const user = userEvent.setup();
+    const user = setupUser();
     await user.click(searchBox());
     const order = [
       ...document.querySelectorAll('[role="listbox"] [role="option"]'),
@@ -543,7 +543,7 @@ describe("recent searches in the panel's list", () => {
   it("one mark only: a real mouse move points at a row, ↓ goes on from it", async () => {
     await startOn("All notes");
     await send("");
-    const user = userEvent.setup();
+    const user = setupUser();
     await user.click(searchBox());
     const rows = [
       ...document.querySelectorAll('[role="listbox"] [role="option"]'),
@@ -566,7 +566,7 @@ describe("recent searches in the panel's list", () => {
   it("a report of the pointer at the same place points at nothing", async () => {
     await startOn("All notes");
     await send("");
-    const user = userEvent.setup();
+    const user = setupUser();
     await user.click(searchBox());
     const rows = [
       ...document.querySelectorAll('[role="listbox"] [role="option"]'),
