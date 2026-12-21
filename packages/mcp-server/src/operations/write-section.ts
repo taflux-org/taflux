@@ -8,6 +8,7 @@ import {
   type GitPort,
   getSection,
   getSectionState,
+  type IndexPort,
   listSections,
   type NoteState,
   normalizeIds,
@@ -19,14 +20,18 @@ import {
   type SectionState,
   sameSectionText,
   upsertSectionState,
+  withoutLinkAddresses,
 } from "@taflux/knowledge-store";
 import { loadBundleMap } from "../bundle-registry.js";
 import { NoteStore } from "../relations-sync.js";
+import { actingRights } from "./acting-rights.js";
 import { assertNoOpenContradiction, mayReadForRefusal, openContradictions } from "./contradictions.js";
 import { assertNotSaveAndConfirm } from "./four-eyes.js";
 import { derivedOf, parseForWrite, type SectionDerived } from "./notes.js";
 import { confirmingPerson } from "./section-state.js";
-import { finalizeWrite, loadVocabulary } from "./write-path.js";
+import { addNewSources, citeInBody, footnotesReport, type SourceInput, withCitedLine } from "./sources.js";
+import { withUniqueIds } from "./unique-ids.js";
+import { finalizeWrite, loadVocabulary, normalizeLinks, type RewrittenLink } from "./write-path.js";
 
 export interface WriteResult {
   /** The section state after the write. */
@@ -38,6 +43,12 @@ export interface WriteResult {
   commit: string;
   body: string;
   assigned_ids: string[];
+  /** Links taflux wrote in the unambiguous form (`normalizeLinks`). */
+  rewritten_links: RewrittenLink[];
+  /** Footnote definitions taflux wrote, replaced or took out (ADR 0100). */
+  footnotes?: { inserted: string[]; replaced: string[]; removed: string[] };
+  /** Ids of `sources` entries this write added. */
+  added_sources?: string[];
 }
 
 /**
@@ -73,6 +84,10 @@ export async function writeSection(
   confirm = false,
   /** The body the writer started from; see the function comment. */
   baseBody?: string,
+  /** Where a link's section lives, by its id (`normalizeLinks`). */
+  index?: IndexPort,
+  /** New `sources` entries the text cites (ADR 0100, point 5). */
+  newSources?: readonly SourceInput[],
 ): Promise<WriteResult> {
   const md = await fs.readFile(file);
   if (md === null) {
@@ -81,7 +96,7 @@ export async function writeSection(
 
   const parsed = parseForWrite(md, file);
   const previous = noteStateOf(parsed);
-  const { doc: normalized, assigned } = normalizeIds(parsed, file);
+  const { doc: normalized, assigned } = await withUniqueIds(fs, (ids) => normalizeIds(parsed, file, ids));
 
   if (!getSection(normalized, sectionId)) {
     throw new SectionNotFoundError(
@@ -94,7 +109,11 @@ export async function writeSection(
   const previousBody = getSection(normalized, sectionId)?.body ?? "";
   // Before any other rule: a refused stale save must not depend on whether
   // the new text would otherwise have passed.
-  if (baseBody !== undefined && !sameSectionText(baseBody, previousBody)) {
+  // Without the addresses of links (docs/graveyard/entwurf/okf-links.md#tfx-0c5e7a3,
+  // E-L4): taflux may have rewritten a link of the stored text
+  // (`normalizeLinks`), and a writer that sends its own text as base_body
+  // would otherwise be told someone else had changed it.
+  if (baseBody !== undefined && !sameSectionText(withoutLinkAddresses(baseBody), withoutLinkAddresses(previousBody))) {
     throw new SectionChangedError(file, sectionId);
   }
 
@@ -102,20 +121,34 @@ export async function writeSection(
   // promote_heading instead.
   assertNoHeadingInBody(file, sectionId, body);
 
-  const edited = replaceSectionBody(normalized, sectionId, body);
-  const newBody = getSection(edited, sectionId)?.body ?? body;
+  // The footnotes before the text goes into the tree: parsed alone, a
+  // reference without its definition would become plain text (ADR 0100).
+  const withSources = addNewSources(file, previous, newSources);
+  const cited = citeInBody(sectionId, body, withSources.note.sources ?? [], withSources.added, withSources.renames);
 
   const vocab = await loadVocabulary(fs);
   const bundles = await loadBundleMap(fs);
+  const linked = await normalizeLinks(
+    fs,
+    index,
+    bundles,
+    file,
+    replaceSectionBody(normalized, sectionId, cited.body),
+    [sectionId],
+    (await actingRights(fs, actor)).mayRead,
+  );
+  const edited = linked.doc;
+  const newBody = getSection(edited, sectionId)?.body ?? body;
+
   // Four-eyes (ADR 0019): the save makes this person the author, so the
   // same step cannot confirm. Refused before anything is written.
   if (confirm && actor === "human") assertNotSaveAndConfirm(bundles, file);
   const state = getSectionState(previous, sectionId);
   assertActorMayWriteBody(file, sectionId, state, actor);
 
-  let note: NoteState = previous;
+  let note: NoteState = withCitedLine(withSources.note, sectionId, cited.references);
   if (state) {
-    const next: SectionState = { ...state };
+    const next: SectionState = { ...(getSectionState(note, sectionId) ?? state) };
     if (actor === "human") {
       delete next.previous;
     } else if (previousBody.trim() !== newBody.trim() && next.previous === undefined && git.head) {
@@ -186,6 +219,9 @@ export async function writeSection(
     commit,
     body: writtenBody,
     assigned_ids: assigned,
+    rewritten_links: linked.rewritten,
+    ...(footnotesReport(cited.changes) ? { footnotes: cited.changes } : {}),
+    ...(withSources.added.length > 0 ? { added_sources: withSources.added } : {}),
     ...(writtenState
       ? {
           state: writtenState,

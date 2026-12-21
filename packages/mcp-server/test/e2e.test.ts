@@ -148,6 +148,8 @@ describe("§9.5 invariants & boundaries", () => {
       // proposal and may revise it.
       "set_relation_note",
       "set_section_state",
+      // ADR 0100: an agent may change a source (it only takes trust away).
+      "set_source",
       "write_section",
     ]);
     for (const n of names) {

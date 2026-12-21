@@ -27,6 +27,13 @@ export interface FileSystemPort {
    * it, `listFiles` is used.
    */
   listDirs?(dir: string): Promise<string[]>;
+  /**
+   * Optional: which of `needles` occur in a file in git, and in which files
+   * (each file once per needle, sorted). For section ids when no database
+   * answers (ADR 0099): one search over every file, without parsing one.
+   * Throws when it cannot search; without it, such a check is refused.
+   */
+  findFixed?(needles: readonly string[]): Promise<Map<string, string[]>>;
 }
 
 export interface GitPort {

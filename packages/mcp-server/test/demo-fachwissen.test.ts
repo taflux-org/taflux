@@ -12,6 +12,7 @@ import {
   runCommitGate,
 } from "@taflux/knowledge-store";
 import { describe, expect, it } from "vitest";
+import { consumerView } from "../../knowledge-store/test/okf-consumer.js";
 import { loadBundleMap } from "../src/bundle-registry.js";
 import {
   FACHWISSEN_EDGE_NOTE,
@@ -212,6 +213,9 @@ describe("bundle fachwissen of the large demo", () => {
         expect(s.last_change?.by).toBe(`human:${FACHWISSEN_EDITOR}`);
         expect(s.classification).toBe("public");
       }
+      // ADR 0095: an OKF v0.3 reader reads the confirmed article as such
+      // (the generator's own write path keeps `generated` on confirming).
+      expect(consumerView(await readFile(join(root, file), "utf8")).tier, file).toBe("human-reviewed");
     }
     const read = async (f: string) => parseDocument(await readFile(join(root, `fachwissen/${f}`), "utf8"));
     // The lead became the first section, under the article's title.
@@ -235,7 +239,7 @@ describe("bundle fachwissen of the large demo", () => {
     expect(noteStateOf(melder).sections[0]!.edges).toEqual([
       {
         type: FACHWISSEN_EDGE_TYPE,
-        to: `${GROSS_BUNDLES.fachwissen.id}:${firstId(abschnitt)}`,
+        to: `taflux://${GROSS_BUNDLES.fachwissen.id}/${firstId(abschnitt)}`,
         state: "confirmed",
         note: FACHWISSEN_EDGE_NOTE,
       },

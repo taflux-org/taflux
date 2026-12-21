@@ -77,7 +77,7 @@ const SERVER_SRC = fileURLToPath(new URL("../../src/server.ts", import.meta.url)
 const BULK = "bestand";
 const BULK_ID = "bnd_10ad01";
 const DEMO_BUNDLE = "brandschutz";
-/** The bundle ids, for the far end of an edge (`bnd_…:sec-…`). */
+/** The bundle ids, for the far end of an edge (`taflux://bnd_…/sec-…`). */
 const BUNDLE_IDS: Record<string, string> = {
   [DEMO_BUNDLE]: "bnd_1c0004",
   [BULK]: BULK_ID,
@@ -428,7 +428,7 @@ async function round(
     file: note.file,
     section_id: sectionId,
     rel: "betrifft",
-    target: `${BUNDLE_IDS[bundle]}:${other.ids[0]!}`,
+    target: `taflux://${BUNDLE_IDS[bundle]}/${other.ids[0]!}`,
   });
 
   await step("5 set_note_title", "set_note_title", {

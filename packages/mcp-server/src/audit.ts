@@ -83,7 +83,7 @@ export type AuditEntry =
       params?: Record<string, string>;
     }
   | {
-      /** An OKF export (`taflux export`): what left the house, for which space. */
+      /** An OKF export (`taflux export`): a copy for in-house use (ADR 0098). */
       kind: "export";
       at: string;
       bundle: string;
@@ -91,6 +91,8 @@ export type AuditEntry =
       files: number;
       omitted_files: number;
       plain: boolean;
+      /** `--links`: what was done with links to sections not exported. */
+      links: "keep" | "remove";
     }
   | {
       /**
@@ -174,9 +176,9 @@ export interface AuditPort {
 export type ExceptionShown = {
   kind: "exception_shown";
   at: string;
-  /** The exception, `bnd_…:sec-…`. */
+  /** The exception, `taflux://bnd_…/sec-…`. */
   exception: string;
-  /** The rule, `bnd_…:sec-…`. */
+  /** The rule, `taflux://bnd_…/sec-…`. */
   target: string;
   profile: string;
   space: string;

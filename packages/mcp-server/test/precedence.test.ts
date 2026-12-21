@@ -32,19 +32,19 @@ import { KGI_ALL } from "./helpers.js";
  */
 
 const INTERN = "projekte/projekt-b/fluchtwege.md";
-const INTERN_ID = "sec-18d2af";
+const INTERN_ID = "sec-18d2";
 const REISEN = "brandschutz/fluchtwege.md";
-const LANGE = "sec-99d274";
+const LANGE = "sec-99d2";
 const ALPHA = "projekte/projekt-a/stand.md";
-const ANREISE = "sec-62ede7";
+const ANREISE = "sec-62ed";
 /** Two sections, readable by everyone: for an agent's proposal. */
 const ENTRAUCHUNG = "brandschutz/entrauchung.md";
 const BRANDSCHUTZ = "bnd_1c0004";
 /** Fall protection (everyone) and project E's roof rule that refines it. */
 const ABSTURZ = "arbeitssicherheit/absturz.md";
-const ABSTURZ_ID = "sec-a46b3e";
+const ABSTURZ_ID = "sec-a46b";
 const DACH = "projekte/projekt-e/dach.md";
-const DACH_ID = "sec-1cd551";
+const DACH_ID = "sec-1cd5";
 const QUERY_DACH = "Absturzsicherung Seitenschutz Auffangsicherung Dach";
 /** In every group but project E: may not read project E. */
 const NOT_E: Person = {
@@ -199,28 +199,28 @@ describe("an agent's suspicion counts too (decision 2)", () => {
   it("a proposed contradiction blocks the confirmation until a person rejects it", async () => {
     const proposed = await call("agent", "set_relation", {
       file: ENTRAUCHUNG,
-      section_id: "sec-bf08bd",
+      section_id: "sec-bf08",
       rel: "widerspricht",
-      target: "sec-78f3a9",
+      target: "sec-78f3",
       note: "Maschinell geplant, aber Prüfung nur mit Rauch: passt das?",
     });
     expect(proposed.isError, JSON.stringify(proposed)).toBeFalsy();
     const blocked = await call("human", "confirm_section", {
       file: ENTRAUCHUNG,
-      section_id: "sec-78f3a9",
+      section_id: "sec-78f3",
       seen_classification: "internal",
     });
     expect(reason(blocked)).toBe("contradiction_open");
     // The person rejects the proposal; nothing stands in the way any more.
     await call("human", "delete_relation", {
       file: ENTRAUCHUNG,
-      section_id: "sec-bf08bd",
+      section_id: "sec-bf08",
       rel: "widerspricht",
-      target: "sec-78f3a9",
+      target: "sec-78f3",
     });
     const ok = await call("human", "confirm_section", {
       file: ENTRAUCHUNG,
-      section_id: "sec-78f3a9",
+      section_id: "sec-78f3",
       seen_classification: "internal",
     });
     expect(ok.isError, JSON.stringify(ok)).toBeFalsy();
@@ -294,7 +294,7 @@ describe("resolve_contradiction", () => {
     // request and approval by the person who resolved, bound to both texts
     // (ADR 0047, point 8; docs/graveyard/entwurf/kanten-ueber-bundle-grenzen.md#tfx-79df9b7).
     expect(text).toContain(
-      `edges: [{ type: ausnahme_von, to: ${BRANDSCHUTZ}:${LANGE}, state: confirmed, note: Entscheid GL vom 12.11.2026, approval: { requested: { by: human:test.alle, `,
+      `edges: [{ type: ausnahme_von, to: taflux://${BRANDSCHUTZ}/${LANGE}, state: confirmed, note: Entscheid GL vom 12.11.2026, approval: { requested: { by: human:test.alle, `,
     );
     expect(text).toMatch(
       /approved: \{ by: human:test\.alle, at: [^,]+, s: "sha256:[0-9a-f]{64}", t: "sha256:[0-9a-f]{64}" \} \} \}\]/,
@@ -324,7 +324,9 @@ describe("resolve_contradiction", () => {
       winner: "other",
     });
     expect(r.isError, JSON.stringify(r)).toBeFalsy();
-    expect(await readFile(join(root, REISEN), "utf8")).toMatch(/type: ausnahme_von, to: bnd_1c00b1:sec-18d2af/);
+    expect(await readFile(join(root, REISEN), "utf8")).toMatch(
+      /type: ausnahme_von, to: taflux:\/\/bnd_1c00b1\/sec-18d2/,
+    );
   });
 
   it("supersede, the general rule wins: project B's rule is archive, nothing open remains", async () => {
@@ -339,12 +341,12 @@ describe("resolve_contradiction", () => {
     const intern = await readFile(join(root, INTERN), "utf8");
     expect(intern).toMatch(
       new RegExp(
-        `id: ${INTERN_ID}, [^\\n]*validity: superseded, superseded_by: ${BRANDSCHUTZ}:${LANGE}, retention: history`,
+        `id: ${INTERN_ID}, [^\\n]*validity: superseded, superseded_by: taflux://${BRANDSCHUTZ}/${LANGE}, retention: history`,
       ),
     );
     // brandschutz may point into project B (ADR 0017): the supersession
     // edge is written there.
-    expect(await readFile(join(root, REISEN), "utf8")).toMatch(/type: ersetzt, to: bnd_1c00b1:sec-18d2af/);
+    expect(await readFile(join(root, REISEN), "utf8")).toMatch(/type: ersetzt, to: taflux:\/\/bnd_1c00b1\/sec-18d2/);
     const c = await call("human", "confirm_section", {
       file: REISEN,
       section_id: LANGE,
@@ -413,11 +415,11 @@ describe("set_relation keeps a pair open or decided, across files", () => {
         winner: "this",
       });
     };
-    const a = await decide(SPESEN, "sec-86ae85", `${ENTRAUCHUNG}#sec-bf08bd`);
+    const a = await decide(SPESEN, "sec-86ae", `${ENTRAUCHUNG}#sec-bf08`);
     expect(a.isError, JSON.stringify(a)).toBeFalsy();
-    const b = await decide(ENTRAUCHUNG, "sec-bf08bd", `${ENTRAUCHUNG}#sec-78f3a9`);
+    const b = await decide(ENTRAUCHUNG, "sec-bf08", `${ENTRAUCHUNG}#sec-78f3`);
     expect(b.isError, JSON.stringify(b)).toBeFalsy();
-    const c = await decide(ENTRAUCHUNG, "sec-78f3a9", `${SPESEN}#sec-86ae85`);
+    const c = await decide(ENTRAUCHUNG, "sec-78f3", `${SPESEN}#sec-86ae`);
     expect(reason(c)).toBe("exception_cycle");
   });
 });
@@ -427,9 +429,9 @@ describe("an exception arises only from resolving a contradiction (ADR 0018)", (
     const before = await readFile(join(root, ENTRAUCHUNG), "utf8");
     const r = await call("human", "set_relation", {
       file: ENTRAUCHUNG,
-      section_id: "sec-78f3a9",
+      section_id: "sec-78f3",
       rel: "ausnahme_von",
-      target: "sec-bf08bd",
+      target: "sec-bf08",
     });
     expect(reason(r)).toBe("exception_by_resolving");
     expect(r.structuredContent!.error!.params).toEqual({
@@ -441,9 +443,9 @@ describe("an exception arises only from resolving a contradiction (ADR 0018)", (
     // The useful half: a refinement between the same two is set.
     const ok = await call("human", "set_relation", {
       file: ENTRAUCHUNG,
-      section_id: "sec-78f3a9",
+      section_id: "sec-78f3",
       rel: "verfeinert",
-      target: "sec-bf08bd",
+      target: "sec-bf08",
     });
     expect(ok.isError, JSON.stringify(ok)).toBeFalsy();
   });
@@ -469,16 +471,16 @@ describe("a refinement says both hold (ADR 0018)", () => {
     const SPESEN = "brandschutz/brandabschnitte.md";
     const r = await call("human", "set_relation", {
       file: SPESEN,
-      section_id: "sec-86ae85",
+      section_id: "sec-86ae",
       rel: "verfeinert",
-      target: `${ENTRAUCHUNG}#sec-bf08bd`,
+      target: `${ENTRAUCHUNG}#sec-bf08`,
     });
     expect(r.isError, JSON.stringify(r)).toBeFalsy();
     const c = await call("human", "set_relation", {
       file: ENTRAUCHUNG,
-      section_id: "sec-bf08bd",
+      section_id: "sec-bf08",
       rel: "widerspricht",
-      target: `${SPESEN}#sec-86ae85`,
+      target: `${SPESEN}#sec-86ae`,
     });
     expect(reason(c)).toBe("refinement_conflict");
   });
@@ -487,16 +489,16 @@ describe("a refinement says both hold (ADR 0018)", () => {
     const SPESEN = "brandschutz/brandabschnitte.md";
     const r = await call("human", "set_relation", {
       file: SPESEN,
-      section_id: "sec-86ae85",
+      section_id: "sec-86ae",
       rel: "verfeinert",
-      target: `${ENTRAUCHUNG}#sec-bf08bd`,
+      target: `${ENTRAUCHUNG}#sec-bf08`,
     });
     expect(r.isError, JSON.stringify(r)).toBeFalsy();
     const back = await call("human", "set_relation", {
       file: ENTRAUCHUNG,
-      section_id: "sec-bf08bd",
+      section_id: "sec-bf08",
       rel: "verfeinert",
-      target: `${SPESEN}#sec-86ae85`,
+      target: `${SPESEN}#sec-86ae`,
     });
     expect(reason(back)).toBe("refinement_cycle");
   });

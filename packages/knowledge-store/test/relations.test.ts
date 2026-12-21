@@ -128,7 +128,7 @@ describe("structural relations are computed from the heading levels", () => {
 describe("mentions follow the body text", () => {
   it("finds markdown links and bare jump-marks, but not heading attributes", () => {
     const refs = extractMentions(
-      "See [x](other.md#sec-112233), [y](bnd_7f3a91:sec-aabbcc) and #sec-445566 but not {#sec-778899}.",
+      "See [x](other.md#sec-112233), [y](taflux://bnd_7f3a91/sec-aabbcc) and #sec-445566 but not {#sec-778899}.",
       "self.md",
     );
     expect(refs.map((r) => `${r.bundleId ?? r.file}#${r.sectionId}`)).toEqual([
@@ -164,7 +164,7 @@ describe("a typed edge is stored once, at its owner", () => {
   it("lists stored edges after the computed ones, with their state", () => {
     const state = sec({
       id: "sec-a01f22",
-      edges: [{ type: "see_also", to: "bnd_7f3a91:sec-999999", state: "proposed" }],
+      edges: [{ type: "see_also", to: "taflux://bnd_7f3a91/sec-999999", state: "proposed" }],
     });
     const all = edgesOfSection(doc(), state, "auth.md", "sec-a01f22");
     const stored = all.filter((e) => e.origin === "stored");
@@ -190,10 +190,10 @@ describe("a typed edge is stored once, at its owner", () => {
 
 describe("edges carry no trust of their own; the section settles them", () => {
   const edges: Edge[] = [
-    { type: "see_also", to: "bnd_aaaaaa:sec-111111", state: "proposed" },
-    { type: "see_also", to: "bnd_bbbbbb:sec-222222", state: "proposed" },
-    { type: "see_also", to: "bnd_cccccc:sec-333333", state: "removed" },
-    { type: "see_also", to: "bnd_dddddd:sec-444444", state: "confirmed" },
+    { type: "see_also", to: "taflux://bnd_aaaaaa/sec-111111", state: "proposed" },
+    { type: "see_also", to: "taflux://bnd_bbbbbb/sec-222222", state: "proposed" },
+    { type: "see_also", to: "taflux://bnd_cccccc/sec-333333", state: "removed" },
+    { type: "see_also", to: "taflux://bnd_dddddd/sec-444444", state: "confirmed" },
   ];
 
   it("settles a proposed edge only when the far section is already confirmed", () => {
@@ -472,27 +472,42 @@ describe("the commit gate guards the header against drift", () => {
   it("rejects an uncurated edge type and a stored derived one", () => {
     expect(() =>
       gate({
-        edges: [{ type: "implies", to: "bnd_aaaaaa:sec-b1e8d4", state: "confirmed" }],
+        edges: [{ type: "implies", to: "taflux://bnd_aaaaaa/sec-b1e8d4", state: "confirmed" }],
       }),
     ).toThrow(/not in the curated relation vocabulary/);
     expect(() =>
       gate({
-        edges: [{ type: "mentions", to: "bnd_aaaaaa:sec-b1e8d4", state: "confirmed" }],
+        edges: [{ type: "mentions", to: "taflux://bnd_aaaaaa/sec-b1e8d4", state: "confirmed" }],
       }),
     ).toThrow(/computed on read/);
     expect(() =>
       gate({
-        edges: [{ type: "see_also", to: "bnd_aaaaaa:sec-999999", state: "confirmed" }],
+        edges: [{ type: "see_also", to: "taflux://bnd_aaaaaa/sec-999999", state: "confirmed" }],
       }),
     ).not.toThrow();
   });
 
-  it("rejects a malformed edge target", () => {
+  // A stored edge names `sec-…` or `taflux://<bundle>/<section>`, nothing
+  // else (docs/graveyard/entwurf/okf-links.md#tfx-0c5e7a3, E-L2, E-L3): not the former
+  // `bnd_…:sec-…`, which is no URI, and not a path, which breaks on a move.
+  it("rejects a malformed edge target, the former bnd_…:sec-… and a path; stores the taflux address", () => {
+    for (const to of ["not-a-reference", "bnd_aaaaaa:sec-999999", "other.md#sec-999999", "/other.md#sec-999999"]) {
+      expect(() => gate({ edges: [{ type: "see_also", to, state: "confirmed" }] }), to).toThrow(
+        /is not sec-… or taflux:\/\/bnd_…\/sec-…/,
+      );
+    }
     expect(() =>
-      gate({
-        edges: [{ type: "see_also", to: "not-a-reference", state: "confirmed" }],
-      }),
-    ).toThrow(/is not sec-… or bnd_…:sec-…/);
+      gate({ edges: [{ type: "see_also", to: "taflux://bnd_aaaaaa/sec-999999", state: "confirmed" }] }),
+    ).not.toThrow();
+    expect(() => gate({ edges: [{ type: "see_also", to: "sec-a01f22", state: "confirmed" }] })).not.toThrow();
+  });
+
+  it("rejects the former bnd_…:sec-… as superseded_by; takes the taflux address", () => {
+    const superseded = { validity: "superseded", retention: "history" } as const;
+    expect(() => gate({ ...superseded, superseded_by: "bnd_aaaaaa:sec-999999" })).toThrow(
+      /superseded_by must be sec-… or taflux:\/\/bnd_…\/sec-…/,
+    );
+    expect(() => gate({ ...superseded, superseded_by: "taflux://bnd_aaaaaa/sec-999999" })).not.toThrow();
   });
 });
 
@@ -575,6 +590,36 @@ describe("import: text arrives, and nothing is invented to let it in", () => {
     expect(plan.droppedTags).toEqual(["kubernetes"]);
     expect(plan.markdown).toContain("security");
     expect(plan.markdown).not.toContain("kubernetes");
+  });
+
+  // ADR 0096, points 3, 7 and 8. Both sides in one test: what describes
+  // the note arrives, what claims trust or lifecycle stays out and is named.
+  // Since ADR 0100, point 8, `sources` arrives too, with its footnotes.
+  it("keeps description, resource, a single tag and sources; names trust, lifecycle and unknown keys as dropped", () => {
+    const plan = planImport({
+      markdown:
+        "---\ntype: guideline\ntags: security\ndescription: Steps to triage an alert.\n" +
+        "resource: https://example.org/runbook\nstatus: stable\n" +
+        'generated: { by: "human:x", at: "2026-06-20T14:00:00Z" }\n' +
+        'verified: { by: "human:x", at: "2026-06-25T09:00:00Z" }\n' +
+        "stale_after: 2026-12-31\nsources: { id: s1, resource: https://example.org }\n" +
+        "x-acme-owner: ops\n---\n\n## A\n\nT.[^s1]\n\n[^s1]: Example\n",
+      vocabulary: vocab,
+    });
+    expect(plan.markdown).toMatch(/^description: Steps to triage an alert\.$/m);
+    expect(plan.markdown).toMatch(/^resource: https:\/\/example\.org\/runbook$/m);
+    expect(plan.markdown).toContain("security");
+    for (const key of ["status", "generated", "verified", "stale_after", "sources", "x-acme-owner"]) {
+      expect(plan.markdown).not.toMatch(new RegExp(`^${key}:`, "m"));
+    }
+    expect(plan.droppedFields).toEqual(["generated", "stale_after", "status", "verified", "x-acme-owner"]);
+    // The entry arrives (a single map read as a list of one); the reference
+    // stays, the definition leaves the text: the write path writes it from
+    // the entry (docs/graveyard/entwurf/fussnoten-je-abschnitt.md#tfx-86b6f58, point 8).
+    expect(plan.sources.map((s) => [s.id, s.resource])).toEqual([["s1", "https://example.org"]]);
+    expect(plan.markdown).toContain("T.[^s1]");
+    expect(plan.markdown).not.toContain("[^s1]: Example");
+    expect(plan.footnotes.replaced).toEqual([{ label: "s1", text: "Example" }]);
   });
 
   it("seeds every note unconfirmed and human_only, pointing at its source", () => {

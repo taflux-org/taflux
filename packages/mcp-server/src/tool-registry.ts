@@ -137,7 +137,7 @@ export interface ToolCapability {
  *  - `file`: a knowledge file path; its bundle must be readable.
  *  - `bundle`: a bundle path (or a list of them); it must be readable.
  *  - `ref`: a section reference (`sec-…`, `path.md#sec-…`,
- *    `bnd_…:sec-…`), resolved against the tool's `file` input; the bundle it
+ *    `taflux://bnd_…/sec-…`), resolved against the tool's `file` input; the bundle it
  *    points into must be readable. A reference that cannot be placed is left
  *    to the tool, which refuses it on its own (dangling).
  */
@@ -234,7 +234,7 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
   // and the rule, both readable. Listing: the one tool that shows text of
   // a bundle the asker may not read (the exception, to whoever may approve
   // it); people only, every showing recorded. Deciding: the rule readable;
-  // the exception is named by `exception` (`bnd_…:sec-…`), on purpose not
+  // the exception is named by `exception` (`taflux://bnd_…/sec-…`), on purpose not
   // in `args`, so the asker needs no read right there, and the result
   // names nothing of it but that address.
   cap(
@@ -352,6 +352,21 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
     "promote_heading",
     { args: [{ name: "file", kind: "file" }], output: "addressed" },
     { reads: true, writes: true, worktree: true },
+  ),
+  // Sources and footnotes (ADR 0100). set_source returns the sections it
+  // changed or reopened, so it reads; both channels: an agent may take
+  // trust away. remove_source is for people only, like confirm_section: an
+  // agent's endpoint does not list it, since what is removed is out of
+  // sight and a model has no need of it.
+  cap(
+    "set_source",
+    { args: [{ name: "file", kind: "file" }], output: "addressed" },
+    { reads: true, writes: true, worktree: true, no_write_only: true },
+  ),
+  cap(
+    "remove_source",
+    { args: [{ name: "file", kind: "file" }], output: "addressed" },
+    { reads: true, writes: true, worktree: true, human_only: true },
   ),
   // Returns stored titles (preview), so it reads; both channels, since
   // «rename this section» is a natural request to the agent too.

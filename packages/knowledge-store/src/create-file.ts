@@ -3,7 +3,7 @@ import { PROFILE, serializeHeader } from "./header.js";
 import { WriteRuleError } from "./ports.js";
 
 /**
- * The text of a new `.md` file: a complete `taflux-okf/1` header with no
+ * The text of a new `.md` file: a complete `taflux-okf/2` header with no
  * sections (§7.5). One file, nothing beside it.
  *
  * The header goes through the canonical serialiser, so values such as

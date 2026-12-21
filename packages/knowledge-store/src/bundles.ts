@@ -32,8 +32,11 @@ export const MANIFEST_FILENAME = ".taflux.yaml";
 /** The generated entry point every bundle carries. */
 export const BUNDLE_INDEX_FILENAME = "index.md";
 
-/** The OKF version a bundle root declares. */
-export const OKF_VERSION = "0.2";
+/**
+ * The OKF version a bundle root declares (ADR 0096; the text is pinned in
+ * docs/okf/okf-v0.3.md).
+ */
+export const OKF_VERSION = "0.3";
 
 /**
  * The name of an inbox. Every bundle has one

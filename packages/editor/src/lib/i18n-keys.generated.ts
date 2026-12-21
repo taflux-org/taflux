@@ -71,6 +71,36 @@ export type Key =
   | "tb.addSibling"
   | "tb.addChild"
   | "tb.table"
+  | "tb.cite"
+  | "src.pickTitle"
+  | "src.search"
+  | "src.none"
+  | "src.noMatch"
+  | "src.cite"
+  | "src.new"
+  | "src.title"
+  | "src.resource"
+  | "src.add"
+  | "src.cancel"
+  | "src.unknown"
+  | "src.footnote"
+  | "src.change"
+  | "src.changeTitle"
+  | "src.changeWarn"
+  | "src.changeWarnNone"
+  | "src.save"
+  | "src.saveFirst"
+  | "src.changed"
+  | "src.changeFailed"
+  | "src.listTitle"
+  | "src.cited"
+  | "src.origin"
+  | "src.remove"
+  | "src.removed"
+  | "src.removeFailed"
+  | "src.importedTitle"
+  | "src.otherTitle"
+  | "src.removeImportedWarn"
   | "tb.tableInsert"
   | "tb.rowAbove"
   | "tb.rowBelow"
@@ -896,6 +926,7 @@ export type Key =
   | "srv.edge_note_human_only"
   | "srv.relation_exists"
   | "srv.reference_invalid"
+  | "srv.section_lookup_unavailable"
   | "srv.section_without_state"
   | "srv.target_note_missing"
   | "srv.target_section_missing"
@@ -992,6 +1023,17 @@ export type Key =
   | "srv.outcome_needs_winner"
   | "srv.facts_not_mapping"
   | "srv.source_exists"
+  | "srv.footnote_rule"
+  | "srv.footnote_source_unknown"
+  | "srv.footnote_label_invalid"
+  | "srv.source_resource_missing"
+  | "srv.source_not_cited"
+  | "srv.source_not_found"
+  | "srv.source_unchanged"
+  | "srv.source_in_use"
+  | "srv.source_cited"
+  | "srv.source_remove_human_only"
+  | "srv.source_note_changed"
   | "srv.move_notes_human_only"
   | "srv.move_notes_empty"
   | "srv.move_notes_not_a_note"
@@ -1534,6 +1576,11 @@ export interface ParamMap {
   "md.discardTitle": { undo: string | number };
   "md.discarded": { undo: string | number };
   "leave.ask": { title: string | number };
+  "src.unknown": { id: string | number };
+  "src.changeTitle": { id: string | number };
+  "src.changeWarn": { count: number };
+  "src.importedTitle": { count: number };
+  "src.otherTitle": { count: number };
   "he.titleChange": { from: string | number; to: string | number };
   "he.levelLine": {
     title: string | number;
@@ -1913,6 +1960,32 @@ export interface ParamMap {
   "srv.outcome_needs_winner": { outcome: string | number };
   "srv.facts_not_mapping": { file: string | number; section: string | number };
   "srv.source_exists": { file: string | number; source: string | number };
+  "srv.footnote_rule": {
+    label: string | number;
+    section: string | number;
+    file: string | number;
+    detail: string | number;
+  };
+  "srv.footnote_source_unknown": {
+    section: string | number;
+    labels: string | number;
+  };
+  "srv.footnote_label_invalid": { label: string | number };
+  "srv.source_resource_missing": { source: string | number };
+  "srv.source_not_cited": { source: string | number };
+  "srv.source_not_found": { file: string | number; source: string | number };
+  "srv.source_unchanged": { source: string | number; file: string | number };
+  "srv.source_in_use": {
+    source: string | number;
+    file: string | number;
+    sections: string | number;
+  };
+  "srv.source_cited": {
+    section: string | number;
+    file: string | number;
+    source: string | number;
+  };
+  "srv.source_note_changed": { file: string | number };
   "srv.move_notes_empty": { max: string | number };
   "srv.move_notes_not_a_note": { file: string | number };
   "srv.move_notes_same_place": { file: string | number };

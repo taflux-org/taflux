@@ -5,22 +5,35 @@ import {
   type FileSystemPort,
   type GitAuthor,
   type GitPort,
+  generatedFor,
   getSectionState,
+  type IndexPort,
+  linkHref,
+  linkTargetPath,
+  listSections,
   type NoteState,
   noteStateOf,
   nowIso,
   type ParsedDocument,
   parseDocument,
+  parseRef,
   parseVocabulary,
+  type Ref,
+  replaceSectionBody,
+  rewriteLinkTargets,
   runCommitGate,
   sectionFingerprint,
+  sectionLinkTargets,
   serializeDocument,
   type Vocabulary,
   withHeader,
 } from "@taflux/knowledge-store";
 import { generatedHumanActor, lastChangeActor, verifierActor } from "../attribution.js";
 import { regenerateDerived } from "../bundle-registry.js";
+import { resolveRef } from "../ref-resolver.js";
 import { mark } from "../timing.js";
+import { readView } from "./notes.js";
+import { filesWithIds } from "./unique-ids.js";
 
 /**
  * The shared write path: vocabulary loading, the commit gate, one commit per
@@ -132,6 +145,33 @@ export interface WriteMeta {
    * fresh `last_change` even when unchanged, if its entry is stale.
    */
   savedSection?: string;
+  /**
+   * The note's text before this write, when it is not at the path being
+   * written (a note filed out of the inbox). `generated` compares with it
+   * (ADR 0095); without it, with the file at the path, and a note new there
+   * would get a new `generated` though its content did not change.
+   */
+  contentBefore?: string;
+}
+
+/**
+ * `generated` for a write of `doc` to `file` (ADR 0095): kept when the
+ * content is as before, else this write's actor and instant. Every path
+ * that composes the header of an existing note goes through it or through
+ * `generatedFor` (also demo/fachwissen.ts, bin/expire-quarantine.ts and the
+ * merge of terms in vocabulary.ts): one that set `generated` anew on a
+ * confirmation would make an OKF v0.3 reader read the confirmed note as
+ * unverified.
+ */
+export async function generatedOfWrite(
+  fs: FileSystemPort,
+  file: string,
+  doc: ParsedDocument,
+  meta: Pick<WriteMeta, "actor" | "generatedBy" | "contentBefore">,
+): Promise<{ by: string; at: string }> {
+  const candidate = { by: await generatedActorFor(fs, meta), at: nowIso() };
+  const old = meta.contentBefore ?? (await fs.readFile(file));
+  return generatedFor(old === null ? null : parseDocument(old), doc, candidate);
 }
 
 /**
@@ -217,7 +257,8 @@ export async function generatedActorFor(
 
 /**
  * Finishes a write: composes the header (derived fields recomputed,
- * `generated` set to this write), runs the commit gate, writes the note,
+ * `generated` set to this write when it changes the content, ADR 0095),
+ * runs the commit gate, writes the note,
  * `extras` and regenerated files, and commits them together — text and
  * header in ONE commit (§4).
  */
@@ -234,7 +275,7 @@ export async function finalizeWrite(
   bundles: BundleMap | undefined,
   meta: WriteMeta,
 ): Promise<{ commit: string; markdown: string; doc: ParsedDocument }> {
-  const generated = { by: await generatedActorFor(fs, meta), at: nowIso() };
+  const generated = await generatedOfWrite(fs, file, doc, meta);
   const stamped = await stampLastChange(fs, file, doc, note, meta.savedSection);
   const finalDoc = withHeader(doc, composeHeader(doc, stamped, vocab, generated));
   const markdown = serializeDocument(finalDoc);
@@ -293,9 +334,9 @@ export async function composeExtraNote(
   note: NoteState,
   previous: NoteState,
   bundles: BundleMap | undefined,
-  meta: Pick<WriteMeta, "actor" | "generatedBy" | "internalRun" | "approving" | "settling">,
+  meta: Pick<WriteMeta, "actor" | "generatedBy" | "internalRun" | "approving" | "settling" | "contentBefore">,
 ): Promise<ExtraWrite> {
-  const generated = { by: await generatedActorFor(fs, meta), at: nowIso() };
+  const generated = await generatedOfWrite(fs, file, doc, meta);
   const stamped = await stampLastChange(fs, file, doc, note);
   const finalDoc = withHeader(doc, composeHeader(doc, stamped, vocab, generated));
   const person = lastChangeActor();
@@ -359,4 +400,116 @@ async function sidecarCandidates(
   const out = new Set<string>();
   for (const f of folders) for (const rel of await fs.listFiles(f)) out.add(rel);
   return [...out];
+}
+
+/** A link `normalizeLinks` rewrote, for the answer (`rewritten_links`). */
+export interface RewrittenLink {
+  section_id: string;
+  from: string;
+  to: string;
+}
+
+/**
+ * Makes the links in the texts of `sectionIds` unambiguous before they are
+ * written (ADR 0098, point 4; docs/graveyard/entwurf/okf-links.md#tfx-3503b19). For
+ * each link whose target ends in a section id:
+ *
+ *  1. the target is read as a tool input (`parseRef`: a path without `/`
+ *     from the repository root), then from the file's folder (OKF v0.3), and
+ *     the first place that holds the section is taken;
+ *  2. not found there: by the id, in the index, or without one in every file;
+ *  3. found: written in the form taflux writes (`linkHref`: `#sec-…`,
+ *     `/path.md#sec-…`, `taflux://…`); not found: left as it is (OKF §6.1).
+ *
+ * Why on write: an agent writes paths as the tools hand them, from the
+ * repository root, and an OKF reader reads them from the file's folder. A
+ * link left that way would point elsewhere for every other reader. Written
+ * in the unambiguous form, both read the same place.
+ *
+ * Only the sections this write writes: a hand-written link elsewhere in the
+ * file is not this writer's, and rewriting it would make them its author
+ * (`last_change`). A confirmation survives (`anchorHash` leaves out the
+ * address of a link).
+ *
+ * Fail-closed: only a place in a file the writer may read is taken
+ * (`mayRead`). Otherwise the rewritten address would tell the writer where
+ * a section lives that they may not see; such a link stays as written.
+ */
+export async function normalizeLinks(
+  fs: FileSystemPort,
+  index: IndexPort | undefined,
+  bundles: BundleMap,
+  file: string,
+  doc: ParsedDocument,
+  sectionIds: readonly string[],
+  mayRead: (file: string) => boolean,
+): Promise<{ doc: ParsedDocument; rewritten: RewrittenLink[] }> {
+  const root = bundles.bundlePathOf(file) ?? "";
+  const own = bundles.bundleOf(file);
+  const here = new Set(doc.sections.flatMap((s) => (s.id ? [s.id] : [])));
+  const holds = async (at: string, sectionId: string): Promise<boolean> => {
+    if (at === file) return here.has(sectionId);
+    if (!at || !mayRead(at)) return false;
+    const text = await fs.readFile(at);
+    return text !== null && listSections(readView(text)).some((s) => s.id === sectionId);
+  };
+  const byId = async (ref: Ref): Promise<string | undefined> => {
+    if (!ref.bundleId && here.has(ref.sectionId)) return file;
+    if (index?.lookupSection) {
+      const found = await resolveRef({ fs, bundles, index }, { ...ref, file: "" });
+      return found.file && mayRead(found.file) ? found.file : undefined;
+    }
+    // Without an index: git, or the write is refused (`filesWithIds`).
+    for (const rel of (await filesWithIds(fs, [ref.sectionId])).get(ref.sectionId) ?? []) {
+      if (ref.bundleId && bundles.bundleOf(rel)?.bundle_id !== ref.bundleId) continue;
+      if (await holds(rel, ref.sectionId)) return rel;
+    }
+    return undefined;
+  };
+
+  let next = doc;
+  const rewritten: RewrittenLink[] = [];
+  for (const sectionId of sectionIds) {
+    const body = next.sections.find((s) => s.id === sectionId)?.body;
+    if (body === undefined) continue;
+    const hrefs = new Map<string, string>();
+    for (const raw of new Set(sectionLinkTargets(body))) {
+      const asInput = parseRef(raw, file, root);
+      if (!asInput) continue;
+      let at: string | undefined;
+      if (!asInput.bundleId) {
+        const places = [asInput.file];
+        const fromFolder = /^[#/]/.test(raw) ? null : linkTargetPath(raw, file, root);
+        if (fromFolder && fromFolder.file !== asInput.file) places.push(fromFolder.file);
+        for (const p of places) {
+          if (await holds(p, asInput.sectionId)) {
+            at = p;
+            break;
+          }
+        }
+      }
+      at ??= await byId(asInput);
+      if (at === undefined) continue;
+      const far = bundles.bundleOf(at);
+      let href: string;
+      try {
+        href = linkHref({ file: at, sectionId: asInput.sectionId }, file, {
+          from: own ? { path: own.path, bundle_id: own.bundle_id } : null,
+          to: far ? { path: far.path, bundle_id: far.bundle_id } : null,
+        });
+      } catch {
+        // A file in no bundle cannot be named from another file: as it is.
+        continue;
+      }
+      if (href !== raw) hrefs.set(raw, href);
+    }
+    if (hrefs.size === 0) continue;
+    for (const [from, to] of hrefs) rewritten.push({ section_id: sectionId, from, to });
+    next = replaceSectionBody(
+      next,
+      sectionId,
+      rewriteLinkTargets(body, (raw) => hrefs.get(raw)),
+    );
+  }
+  return { doc: next, rewritten };
 }

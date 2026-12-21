@@ -156,8 +156,8 @@ body b
     // longer matches (the confirmation stops counting by itself).
     const md = `---
 type: guideline
-taflux:
-  profile: taflux-okf/1
+x-taflux-state:
+  profile: taflux-okf/2
   classification: internal
   sections:
     - { id: sec-b1e8d4, validity: current, tier: binding, classification: internal, curation: human_only }

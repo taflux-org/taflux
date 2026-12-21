@@ -43,14 +43,14 @@ beforeAll(async () => {
     `    - { id: ${id}, validity: ${validity}, tier: binding, classification: internal, curation: human_only${edges} }`;
   await writeFile(
     join(root, "geschaeftsleitung", "verdeckt.md"),
-    `---\ntitle: Verdeckt\ntaflux:\n  sections:\n${st("sec-6e0001", "current")}\n${st("sec-6e0002", "retired")}\n---\n\n## Gilt {#sec-6e0001}\n\nA.\n\n## Archiv {#sec-6e0002}\n\nB.\n`,
+    `---\ntitle: Verdeckt\nx-taflux-state:\n  sections:\n${st("sec-6e0001", "current")}\n${st("sec-6e0002", "retired")}\n---\n\n## Gilt {#sec-6e0001}\n\nA.\n\n## Archiv {#sec-6e0002}\n\nB.\n`,
   );
   // A bare id names a section of the same file (OKF), so the last edge
   // points nowhere and counts in neither.
   const gl = (await loadBundleMap(new BundleFileSystem(root))).byPath("geschaeftsleitung")!.bundle_id;
   await writeFile(
     join(root, "grundlagen", "offen.md"),
-    `---\ntitle: Offen\ntaflux:\n  sections:\n${st("sec-6e0003", "current", `, edges: [{ type: ${exc}, to: "${gl}:sec-6e0001", state: confirmed }, { type: ${exc}, to: "${gl}:sec-6e0002", state: confirmed }, { type: ${contra}, to: "${gl}:sec-6e0002", state: confirmed }, { type: ${contra}, to: sec-6e0001, state: confirmed }]`)}\n---\n\n## Offen {#sec-6e0003}\n\nC.\n`,
+    `---\ntitle: Offen\nx-taflux-state:\n  sections:\n${st("sec-6e0003", "current", `, edges: [{ type: ${exc}, to: "taflux://${gl}/sec-6e0001", state: confirmed }, { type: ${exc}, to: "taflux://${gl}/sec-6e0002", state: confirmed }, { type: ${contra}, to: "taflux://${gl}/sec-6e0002", state: confirmed }, { type: ${contra}, to: sec-6e0001, state: confirmed }]`)}\n---\n\n## Offen {#sec-6e0003}\n\nC.\n`,
   );
   const env = { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" };
   execFileSync("git", ["-C", root, "add", "-A"], { env });

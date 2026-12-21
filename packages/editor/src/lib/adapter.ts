@@ -56,7 +56,7 @@ export interface UnaddressedSection {
 /** A typed edge as the header stores it, once, at its owner (entwurf §2.5). */
 export interface Edge {
   type: string;
-  /** `sec-…` in the same file, or `bnd_…:sec-…`. */
+  /** `sec-…` in the same file, or `taflux://bnd_…/sec-…`. */
   to: string;
   state: "proposed" | "confirmed" | "removed";
   /** Why the two sections belong together (one line, at most 200 chars). */
@@ -89,6 +89,8 @@ export interface SectionState {
   owner?: string;
   review_interval?: string;
   origin?: string;
+  /** Ids of the note's `sources` entries the section rests on (ADR 0100). */
+  sources?: string[];
   reopened?: { at: string; reason: string };
   verified?: VerifiedEntry[];
   edges?: Edge[];

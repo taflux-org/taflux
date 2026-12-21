@@ -97,7 +97,7 @@ const cutoff = defaultCutoff();
 const SPECIAL = (form: "NFC" | "NFD", id: string) =>
   `---
 title: ${"Sonderzeichen Prüfung".normalize(form)}
-taflux:
+x-taflux-state:
   sections:
     - { id: ${id}, validity: current, tier: recommended, classification: internal, curation: human_only }
 ---
@@ -123,7 +123,7 @@ Siehe [genauer](/kantenfaelle.md#sec-5d0006) und [Regel A](/kantenfaelle.md#sec-
 const EDGES = `---
 title: Kantenfälle
 type: guideline
-taflux:
+x-taflux-state:
   sections:
     - { id: sec-5d0001, type: policy, validity: current, tier: binding, classification: internal, curation: human_only, edges: [{ type: widerspricht, to: sec-5d0002, state: confirmed }, { type: widerspricht, to: sec-5d0003, state: proposed }] }
     - { id: sec-5d0002, type: policy, validity: superseded, superseded_by: sec-5d0003, tier: binding, classification: internal, curation: human_only }

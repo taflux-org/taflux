@@ -147,8 +147,8 @@ describe("classification confirmation is not trust", () => {
     const md = [
       "---",
       "type: guideline",
-      "taflux:",
-      "  profile: taflux-okf/1",
+      "x-taflux-state:",
+      "  profile: taflux-okf/2",
       "  classification: internal",
       "  sections:",
       "    - { id: sec-aaaaaa, validity: current, tier: binding, classification: internal, classification_confirmed_at: 2026-05-01T09:00:00Z, curation: human_only }",

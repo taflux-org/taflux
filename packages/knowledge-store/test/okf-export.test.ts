@@ -2,9 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import {
   assertActor,
+  assertExportSpace,
   type BundleInfo,
   canonicalHeaderMismatch,
+  deriveSection,
   EVERYONE,
+  ExportRefusedError,
   exportBundleToOkf,
   headerOf,
   type NoteState,
@@ -150,8 +153,14 @@ describe("export is filtering, not translating (§6)", () => {
     expect(canonicalHeaderMismatch(md)).toBeNull();
   });
 
-  // Pflichtfall 11, second half.
-  it("a filtering space: no secret in the text, the header or the fold; omitted is set", () => {
+  // Pflichtfall 11, second half, turned round (ADR 0098, point 7): a copy
+  // for a restricted space would tell that space, through links, edges and
+  // the count of omissions, what it must not see. The export refuses it, in
+  // the library too, so no future caller can get round the CLI
+  // (docs/graveyard/entwurf/okf-links.md#tfx-0c5e7a3, E-L5). Both sides: the
+  // restricted space is refused, the unrestricted one gets everything, secret
+  // included, and counted.
+  it("refuses a restricted space; the unrestricted copy carries secret and counts it", () => {
     const n = note("bundles/retail/spesen.md", [
       {
         id: "sec-aaa111",
@@ -166,23 +175,24 @@ describe("export is filtering, not translating (§6)", () => {
         state: { ...confirmed("Projekt Nordlicht."), classification: "secret" },
       },
     ]);
-    // The repository file folds to secret.
-    expect(headerOf(n.doc).taflux!.classification).toBe("secret");
-    const out = exportBundleToOkf({
-      bundle: bundle(),
-      notes: [n],
-      space: CLOUD,
-    });
-    const md = out.files[0]!.markdown;
-    expect(md).not.toContain("Nordlicht");
-    expect(md).not.toContain("sec-bbb222");
-    expect(md).not.toContain("secret");
-    const h = headerOf(parseDocument(md));
-    expect(h.taflux!.classification).toBe("internal");
-    expect(h.taflux!.omitted).toEqual({ count: 1, reasons: ["space"] });
-    expect(h.status).toBe("stable");
-  });
+    expect(() => assertExportSpace(CLOUD)).toThrow(ExportRefusedError);
+    expect(() => exportBundleToOkf({ bundle: bundle(), notes: [n], space: CLOUD })).toThrow(
+      /unrestricted trust space only/,
+    );
+    // An unreadable ceiling counts as restricted (fail-closed).
+    expect(() => assertExportSpace({ name: "kaputt", max_classification: "geheim" } as unknown as TrustSpace)).toThrow(
+      ExportRefusedError,
+    );
+    expect(() => assertExportSpace(OPEN)).not.toThrow();
+    expect(() => assertExportSpace(undefined)).not.toThrow();
 
+    const out = exportBundleToOkf({ bundle: bundle(), notes: [n], space: OPEN });
+    expect(out.files[0]!.markdown).toBe(serializeDocument(n.doc));
+    expect(out.files[0]!.markdown).toContain("Nordlicht");
+    expect(out.secretSections).toBe(1);
+    const plain = note("bundles/retail/offen.md", [{ id: "sec-ccc333", title: "O", body: "O." }]);
+    expect(exportBundleToOkf({ bundle: bundle(), notes: [plain], space: OPEN }).secretSections).toBe(0);
+  });
   it("recomputes the fold over what is left: the weak section gone, the file verified", () => {
     const n = note("bundles/retail/spesen.md", [
       {
@@ -191,19 +201,24 @@ describe("export is filtering, not translating (§6)", () => {
         body: "Eins.",
         state: confirmed("Eins."),
       },
-      { id: "sec-bbb222", title: "B", body: "Zwei." }, // unconfirmed → not admitted
+      // Unconfirmed and quarantined: counted by the fold in the repository
+      // (a retired section is not, foldNote), left out by the export.
+      {
+        id: "sec-bbb222",
+        title: "B",
+        body: "Zwei.",
+        state: { quarantine: { by: "acme-blind", at: "2026-09-01T00:00:00Z", token: "qtok-1" } },
+      },
     ]);
     expect(headerOf(n.doc).verified).toBeUndefined();
     const out = exportBundleToOkf({
       bundle: bundle(),
       notes: [n],
-      space: CLOUD,
     });
     const h = headerOf(parseDocument(out.files[0]!.markdown));
     expect(h.verified).toEqual([{ by: "human:eva", at: "2026-09-12T10:00:00Z" }]);
     expect(h.status).toBe("stable");
   });
-
   it("a machine-confirmed section stays machine-confirmed outside: only process entries", () => {
     const n = note("bundles/retail/spesen.md", [
       {
@@ -270,7 +285,7 @@ describe("export is filtering, not translating (§6)", () => {
     expect(out.omitted[0]!.reason).toMatch(/filtered out/);
   });
 
-  it("drops an edge or a successor pointer into a section the receiver does not get", () => {
+  it("drops an edge or a successor pointer into a section the copy does not hold", () => {
     const n = note("bundles/retail/spesen.md", [
       {
         id: "sec-aaa111",
@@ -284,8 +299,8 @@ describe("export is filtering, not translating (§6)", () => {
       {
         id: "sec-bbb222",
         title: "B",
-        body: "Geheim.",
-        state: { ...confirmed("Geheim."), classification: "secret" },
+        body: "Stillgelegt.",
+        state: { validity: "retired", retention: "lesson" },
       },
       {
         id: "sec-ccc333",
@@ -301,15 +316,14 @@ describe("export is filtering, not translating (§6)", () => {
     const out = exportBundleToOkf({
       bundle: bundle(),
       notes: [n],
-      space: CLOUD,
     });
     const md = out.files[0]!.markdown;
     expect(md).not.toContain("sec-bbb222");
     expect(md).not.toContain("Alt.");
     const ids = noteStateOf(parseDocument(md)).sections.map((x) => x.id);
     expect(ids).toEqual(["sec-aaa111"]);
+    expect(headerOf(parseDocument(md)).taflux!.omitted).toEqual({ count: 2, reasons: ["retired", "successor"] });
   });
-
   it("--plain drops the producer block; the native fields stay as computed", () => {
     const n = note(
       "bundles/retail/spesen.md",
@@ -342,5 +356,88 @@ describe("export is filtering, not translating (§6)", () => {
     expect(h.status).toBe("stable");
     expect(h.verified).toEqual([{ by: "human:eva", at: "2026-09-12T10:00:00Z" }]);
     expect(h.sources).toEqual([{ id: "src-1", resource: "imported document d-1" }]);
+  });
+});
+
+describe("links to sections outside the copy (ADR 0098, point 7)", () => {
+  const confirmed = (body: string): Partial<SectionState> => ({
+    ...LEVEL,
+    verified: [humanOk(body)],
+  });
+  // One link per reason, and one into the copy, which is never touched.
+  const BODY =
+    "Siehe [Alt](#sec-bbb222), [Quarantäne](/spesen.md#sec-ccc333), [Inbox](/inbox/neu.md#sec-dddd), " +
+    "[Nachbar](taflux://bnd_000009/sec-eeee), [Weg](/nirgends.md#sec-ffff), [Gilt](/reisen.md#sec-9999) " +
+    "und [Web](https://example.com/#sec-1234).";
+  const notes = () => [
+    note("bundles/retail/spesen.md", [
+      { id: "sec-aaa111", title: "A", body: BODY, state: confirmed(BODY) },
+      { id: "sec-bbb222", title: "B", body: "Alt.", state: { validity: "retired", retention: "lesson" } },
+      {
+        id: "sec-ccc333",
+        title: "C",
+        body: "Fremd.",
+        state: { quarantine: { by: "acme-blind", at: "2026-09-01T00:00:00Z", token: "qtok-1" } },
+      },
+    ]),
+    note("bundles/retail/reisen.md", [{ id: "sec-9999", title: "R", body: "Reisen." }]),
+  ];
+  const placeOf = (file: string) => (file.startsWith("bundles/retail/inbox/") ? ("inbox" as const) : undefined);
+
+  it("keep: every link stays, each one outside the copy is counted by its reason", () => {
+    const out = exportBundleToOkf({ bundle: bundle(), notes: notes(), placeOf });
+    const md = out.files.find((f) => f.file === "spesen.md")!.markdown;
+    expect(md).toContain("[Alt](#sec-bbb222)");
+    expect(md).toContain("[Nachbar](taflux://bnd_000009/sec-eeee)");
+    expect(out.linksOutside).toEqual({
+      retired: 1,
+      quarantine: 1,
+      inbox: 1,
+      other_bundle: 1,
+      invalid_link: 1,
+    });
+    expect(out.linksRemoved).toBe(0);
+    expect(headerOf(parseDocument(md)).taflux!.links_removed).toBeUndefined();
+  });
+
+  it("remove: the link goes, its text stays; the file names the number; the confirmation holds", () => {
+    const out = exportBundleToOkf({ bundle: bundle(), notes: notes(), placeOf, links: "remove" });
+    const md = out.files.find((f) => f.file === "spesen.md")!.markdown;
+    for (const word of ["Alt", "Quarantäne", "Inbox", "Nachbar", "Weg"]) {
+      expect(md).toContain(` ${word}`);
+      expect(md).not.toContain(`[${word}](`);
+    }
+    // A link into the copy, and one of another scheme, are not touched.
+    expect(md).toContain("[Gilt](/reisen.md#sec-9999)");
+    expect(md).toContain("[Web](https://example.com/#sec-1234)");
+    expect(out.linksRemoved).toBe(5);
+    const h = headerOf(parseDocument(md));
+    expect(h.taflux!.links_removed).toBe(5);
+    // The address of a link is not content: the person vouched for the
+    // text, which stays (docs/graveyard/entwurf/okf-links.md#tfx-0c5e7a3, E-L5).
+    expect(h.verified).toEqual([{ by: "human:eva", at: "2026-09-12T10:00:00Z" }]);
+    const state = noteStateOf(parseDocument(md)).sections[0]!;
+    expect(deriveSection(state, BODY).trust).toBe("confirmed");
+  });
+
+  it("without such links nothing is counted, and keep stays byte for byte", () => {
+    const n = note("bundles/retail/reisen.md", [
+      { id: "sec-9999", title: "R", body: "Siehe [A](#sec-8888)." },
+      { id: "sec-8888", title: "S", body: "Gilt." },
+    ]);
+    for (const links of ["keep", "remove"] as const) {
+      const out = exportBundleToOkf({ bundle: bundle(), notes: [n], links });
+      expect(out.linksOutside).toEqual({});
+      expect(out.linksRemoved).toBe(0);
+      expect(out.files[0]!.markdown).toBe(serializeDocument(n.doc));
+    }
+  });
+
+  it("the former bnd_…:sec-… is an invalid link", () => {
+    const n = note("bundles/retail/reisen.md", [
+      { id: "sec-9999", title: "R", body: "Siehe [alt](bnd_7f3a91:sec-8888)." },
+      { id: "sec-8888", title: "S", body: "Gilt." },
+    ]);
+    expect(exportBundleToOkf({ bundle: bundle(), notes: [n] }).linksOutside).toEqual({ invalid_link: 1 });
   });
 });

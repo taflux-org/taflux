@@ -118,7 +118,7 @@ describe("an edge opens no section (ADR 0048, point 1)", () => {
         file: S.file,
         section_id: S.id,
         rel: "betrifft",
-        target: `${BRANDSCHUTZ}:${T.id}`,
+        target: `taflux://${BRANDSCHUTZ}/${T.id}`,
       }),
     );
     expect(await readFile(join(root, T.file), "utf8")).toBe(before);
@@ -129,7 +129,7 @@ describe("an edge opens no section (ADR 0048, point 1)", () => {
         file: S.file,
         section_id: S.id,
         rel: "betrifft",
-        target: `${BRANDSCHUTZ}:${T.id}`,
+        target: `taflux://${BRANDSCHUTZ}/${T.id}`,
         decision: "reject",
       }),
     );
@@ -141,14 +141,14 @@ describe("an edge opens no section (ADR 0048, point 1)", () => {
 
 describe("a rejection stays, and holds for the same two texts (ADR 0048, point 5)", () => {
   it("refuses the agent the same proposal again, lets a person set it, and lets the agent again once a text changed", async () => {
-    const edge = { file: S.file, section_id: S.id, rel: "betrifft", target: `${BRANDSCHUTZ}:${T.id}` };
+    const edge = { file: S.file, section_id: S.id, rel: "betrifft", target: `taflux://${BRANDSCHUTZ}/${T.id}` };
     okOf(await call("agent", sandra, "set_relation", edge));
     okOf(await call("human", sandra, "settle_relation", { ...edge, decision: "reject" }));
     expect(await readFile(join(root, S.file), "utf8")).toContain("rejected_edges:");
 
     const again = await call("agent", sandra, "set_relation", edge);
     expect(reasonOf(again)).toBe("relation_rejected");
-    expect(await edgeState(S.file, `${BRANDSCHUTZ}:${T.id}`)).toBeUndefined();
+    expect(await edgeState(S.file, `taflux://${BRANDSCHUTZ}/${T.id}`)).toBeUndefined();
 
     // A text changes: the rejection no longer matches.
     okOf(
@@ -159,17 +159,17 @@ describe("a rejection stays, and holds for the same two texts (ADR 0048, point 5
       }),
     );
     okOf(await call("agent", sandra, "set_relation", edge));
-    expect(await edgeState(S.file, `${BRANDSCHUTZ}:${T.id}`)).toBe("proposed");
+    expect(await edgeState(S.file, `taflux://${BRANDSCHUTZ}/${T.id}`)).toBe("proposed");
   });
 
   it("a person may set a rejected edge anyway; the rejection goes", async () => {
-    const edge = { file: S.file, section_id: S.id, rel: "betrifft", target: `${BRANDSCHUTZ}:${T.id}` };
+    const edge = { file: S.file, section_id: S.id, rel: "betrifft", target: `taflux://${BRANDSCHUTZ}/${T.id}` };
     okOf(await call("agent", sandra, "set_relation", edge));
     okOf(await call("human", sandra, "settle_relation", { ...edge, decision: "reject" }));
     okOf(await call("human", sandra, "set_relation", edge));
     const text = await readFile(join(root, S.file), "utf8");
     expect(text).not.toContain("rejected_edges:");
-    expect(await edgeState(S.file, `${BRANDSCHUTZ}:${T.id}`)).toBe("proposed");
+    expect(await edgeState(S.file, `taflux://${BRANDSCHUTZ}/${T.id}`)).toBe("proposed");
   });
 });
 
@@ -179,7 +179,7 @@ describe("against ticking off (ADR 0048, point 7)", () => {
       file: S.file,
       section_id: S.id,
       rel: "verfeinert",
-      target: `${BRANDSCHUTZ}:${T.id}`,
+      target: `taflux://${BRANDSCHUTZ}/${T.id}`,
     });
     expect(reasonOf(r)).toBe("relation_note_required");
     okOf(
@@ -187,7 +187,7 @@ describe("against ticking off (ADR 0048, point 7)", () => {
         file: S.file,
         section_id: S.id,
         rel: "verfeinert",
-        target: `${BRANDSCHUTZ}:${T.id}`,
+        target: `taflux://${BRANDSCHUTZ}/${T.id}`,
         note: "Präzisiert die Regel für Projekt B.",
       }),
     );
@@ -196,16 +196,16 @@ describe("against ticking off (ADR 0048, point 7)", () => {
         file: S.file,
         section_id: S.id,
         rel: "betrifft",
-        target: `${BRANDSCHUTZ}:${U.id}`,
+        target: `taflux://${BRANDSCHUTZ}/${U.id}`,
       }),
     );
   });
 
   it("at most 5 proposals wait at one section; a person may still set one", async () => {
     const PROJEKT_B = "bnd_1c00b1";
-    const targets = [`${BRANDSCHUTZ}:${T.id}`, `${BRANDSCHUTZ}:${U.id}`];
+    const targets = [`taflux://${BRANDSCHUTZ}/${T.id}`, `taflux://${BRANDSCHUTZ}/${U.id}`];
     for (let i = 0; i < 4; i++) {
-      targets.push(`${PROJEKT_B}:${(await note("projekte/projekt-b", `ziel-${i}`, `Ziel ${i}`)).id}`);
+      targets.push(`taflux://${PROJEKT_B}/${(await note("projekte/projekt-b", `ziel-${i}`, `Ziel ${i}`)).id}`);
     }
     const proposal = (target: string) => ({ file: S.file, section_id: S.id, rel: "betrifft", target });
     for (const target of targets.slice(0, 5)) {
@@ -219,20 +219,20 @@ describe("against ticking off (ADR 0048, point 7)", () => {
 
 describe("writing is not judging (ADR 0048, point 2)", () => {
   it("a person's delete_relation turns a confirmed edge into a removal wish; settle_relation carries it out", async () => {
-    const edge = { file: T.file, section_id: T.id, rel: "betrifft", target: `${BRANDSCHUTZ}:${U.id}` };
+    const edge = { file: T.file, section_id: T.id, rel: "betrifft", target: `taflux://${BRANDSCHUTZ}/${U.id}` };
     okOf(await call("human", KGI_ALL, "set_relation", edge));
     okOf(await call("human", KGI_ALL, "settle_relation", { ...edge, decision: "confirm" }));
     okOf(await call("human", KGI_ALL, "delete_relation", edge));
-    expect(await edgeState(T.file, `${BRANDSCHUTZ}:${U.id}`)).toBe("removed");
+    expect(await edgeState(T.file, `taflux://${BRANDSCHUTZ}/${U.id}`)).toBe("removed");
     expect(await trustOf(T)).toBe("confirmed");
     okOf(await call("human", KGI_ALL, "settle_relation", { ...edge, decision: "reject" }));
-    expect(await edgeState(T.file, `${BRANDSCHUTZ}:${U.id}`)).toBeUndefined();
+    expect(await edgeState(T.file, `taflux://${BRANDSCHUTZ}/${U.id}`)).toBeUndefined();
   });
 });
 
 describe("a confirmation holds for exactly the two texts (ADR 0048, point 4)", () => {
   it("lapses when a text changes, is listed again, and is renewed by settle_relation", async () => {
-    const edge = { file: T.file, section_id: T.id, rel: "verfeinert", target: `${BRANDSCHUTZ}:${U.id}` };
+    const edge = { file: T.file, section_id: T.id, rel: "verfeinert", target: `taflux://${BRANDSCHUTZ}/${U.id}` };
     okOf(await call("human", KGI_ALL, "set_relation", { ...edge, note: "T sagt es genauer." }));
     okOf(await call("human", KGI_ALL, "settle_relation", { ...edge, decision: "confirm" }));
     expect(await readFile(join(root, T.file), "utf8")).toContain("confirmation: { by: human:");
@@ -266,17 +266,17 @@ describe("a confirmation holds for exactly the two texts (ADR 0048, point 4)", (
     ).filter((i) => i.section_id === T.id && i.target_section_id === U.id);
     expect(listed.map((i) => i.state)).toEqual(["lapsed"]);
     // The edge still works as before: still a refinement, still in the file.
-    expect(await edgeState(T.file, `${BRANDSCHUTZ}:${U.id}`)).toBe("confirmed");
+    expect(await edgeState(T.file, `taflux://${BRANDSCHUTZ}/${U.id}`)).toBe("confirmed");
 
     okOf(await call("human", KGI_ALL, "settle_relation", { ...edge, decision: "confirm" }));
     expect((await view())?.confirmation).toBe("confirmed");
   });
 
   it("the confirmation of a section does not confirm an edge with a role on the way", async () => {
-    const edge = { file: T.file, section_id: T.id, rel: "verfeinert", target: `${BRANDSCHUTZ}:${U.id}` };
+    const edge = { file: T.file, section_id: T.id, rel: "verfeinert", target: `taflux://${BRANDSCHUTZ}/${U.id}` };
     okOf(await call("agent", KGI_ALL, "set_relation", { ...edge, note: "T sagt es genauer." }));
     await confirm(martin, T);
-    expect(await edgeState(T.file, `${BRANDSCHUTZ}:${U.id}`)).toBe("proposed");
+    expect(await edgeState(T.file, `taflux://${BRANDSCHUTZ}/${U.id}`)).toBe("proposed");
   });
 });
 
@@ -289,7 +289,7 @@ describe("a lower section superseding or refining a higher one: its level is ask
         file: P.file,
         section_id: P.id,
         rel: "verfeinert",
-        target: `${BRANDSCHUTZ}:${T.id}`,
+        target: `taflux://${BRANDSCHUTZ}/${T.id}`,
       }),
     );
     const text = await readFile(join(root, P.file), "utf8");
@@ -302,7 +302,7 @@ describe("a lower section superseding or refining a higher one: its level is ask
         file: U.file,
         section_id: U.id,
         rel: "verfeinert",
-        target: `${BRANDSCHUTZ}:${P.id}`,
+        target: `taflux://${BRANDSCHUTZ}/${P.id}`,
       }),
     );
     expect(await readFile(join(root, U.file), "utf8")).not.toContain("key: classification");

@@ -179,7 +179,7 @@ describe("a small pass without the list of every file (ADR 0066)", () => {
       const note = readFileSync(join(root, someNote()), "utf8");
       writeFileSync(
         join(root, "neu", "kopie.md"),
-        note.replace(/sec-[0-9a-f]{6}/g, (m) => `sec-9${m.slice(5)}`),
+        note.replace(/sec-[0-9a-f]{4,}/g, (m) => `sec-9${m.slice(5)}`),
       );
       commit("neues Bundle");
       await indexer.sync();

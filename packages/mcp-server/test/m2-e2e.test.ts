@@ -25,7 +25,7 @@ afterEach(async () => {
 });
 
 describe("E-tools-list, E-dual-return", () => {
-  it("advertises the nineteen agent tools and every tool returns text + structuredContent", async () => {
+  it("advertises the twenty agent tools and every tool returns text + structuredContent", async () => {
     const { client, close } = await connect(bundle.root);
     const { tools } = await client.listTools();
     const names = tools.map((t) => t.name).sort();
@@ -50,6 +50,8 @@ describe("E-tools-list, E-dual-return", () => {
       // proposal and may revise it.
       "set_relation_note",
       "set_section_state",
+      // ADR 0100: an agent may change a source (it only takes trust away).
+      "set_source",
       "write_section",
     ]);
     expect(names).not.toContain("confirm");

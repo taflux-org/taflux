@@ -204,7 +204,7 @@ describe("the demo «Ingenieurbüro»", () => {
     const claudia = await searchAs("claudia.baumann", "Entrauchung gemeinsame Tiefgarage");
     expect(inBundle(claudia.files, "projekte/projekt-d")).toBe(false);
     expect(claudia.unreadable).toBeUndefined();
-    const lueftung = { file: "projekte/projekt-c/lueftung.md", section_id: "sec-6c0354" };
+    const lueftung = { file: "projekte/projekt-c/lueftung.md", section_id: "sec-6c03" };
     const forClaudia = await callAs("claudia.baumann", "list_relations", lueftung);
     expect(forClaudia.structuredContent.not_readable).toEqual([{ rel: "gilt_nur_mit", count: 1 }]);
     expect(JSON.stringify(forClaudia)).not.toContain("projekt-d/entrauchung");

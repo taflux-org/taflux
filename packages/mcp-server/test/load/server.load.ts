@@ -81,7 +81,7 @@ function makeLarge(root: string): void {
       )
       .join("\n");
     const text =
-      `---\ntitle: Notiz ${n}\ntype: guideline\ntaflux:\n  sections:\n${states}\n---\n\n` +
+      `---\ntitle: Notiz ${n}\ntype: guideline\nx-taflux-state:\n  sections:\n${states}\n---\n\n` +
       `# Notiz ${n} {#${ids[0]}}\n\n${para(0)}\n\n` +
       [1, 2, 3, 4].map((k) => `## Teil ${k} {#${ids[k]}}\n\n${para(k)}\n`).join("\n");
     writeFileSync(join(dir, `notiz-${String(n).padStart(3, "0")}.md`), text);

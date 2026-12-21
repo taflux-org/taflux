@@ -19,10 +19,14 @@ import {
   sameSectionText,
   upsertSectionState,
   WriteRuleError,
+  withoutLinkAddresses,
 } from "@taflux/knowledge-store";
 import { loadBundleMap } from "../bundle-registry.js";
+import { actingRights } from "./acting-rights.js";
 import { parseForWrite } from "./notes.js";
-import { finalizeWrite, loadVocabulary } from "./write-path.js";
+import { citeAcrossHeadings, withCitedLine } from "./sources.js";
+import { withUniqueIds } from "./unique-ids.js";
+import { finalizeWrite, loadVocabulary, normalizeLinks, type RewrittenLink } from "./write-path.js";
 
 export interface PromoteHeadingResult {
   file: string;
@@ -30,6 +34,8 @@ export interface PromoteHeadingResult {
   commit: string;
   promoted: { section_id: string; title: string; level: number }[];
   body: string;
+  /** Links taflux wrote in the unambiguous form (`normalizeLinks`). */
+  rewritten_links: RewrittenLink[];
 }
 
 /**
@@ -42,7 +48,7 @@ export async function promoteHeadingsOp(
   fs: FileSystemPort,
   git: GitPort,
   author: GitAuthor,
-  _index: IndexPort | undefined,
+  index: IndexPort | undefined,
   actor: Actor,
   args: {
     file: string;
@@ -58,7 +64,7 @@ export async function promoteHeadingsOp(
   if (md === null) {
     throw new SectionNotFoundError(args.file, args.section_id, []);
   }
-  const { doc } = normalizeIds(parseForWrite(md, args.file), args.file);
+  const { doc } = await withUniqueIds(fs, (ids) => normalizeIds(parseForWrite(md, args.file), args.file, ids));
   if (!getSection(doc, args.section_id)) {
     throw new SectionNotFoundError(
       args.file,
@@ -72,7 +78,7 @@ export async function promoteHeadingsOp(
   if (
     args.base_body !== undefined &&
     // biome-ignore lint/style/noNonNullAssertion: the section was found in doc above.
-    !sameSectionText(args.base_body, getSection(doc, args.section_id)!.body)
+    !sameSectionText(withoutLinkAddresses(args.base_body), withoutLinkAddresses(getSection(doc, args.section_id)!.body))
   ) {
     throw new SectionChangedError(args.file, args.section_id);
   }
@@ -87,10 +93,27 @@ export async function promoteHeadingsOp(
 
   const note = noteStateOf(doc);
   const parentState = getSectionState(note, args.section_id);
-  const { doc: nextDoc, promoted } = promoteHeadings(doc, args.section_id, args.body);
+  // Footnotes per part, before the body is split (ADR 0100).
+  const cited = citeAcrossHeadings(args.section_id, args.body, note.sources ?? []);
+  const { doc: promotedDoc, promoted } = await withUniqueIds(fs, (ids) =>
+    promoteHeadings(doc, args.section_id, cited.body, ids),
+  );
+  // The links of the parent and of every promoted text, unambiguous
+  // (docs/graveyard/entwurf/okf-links.md#tfx-3503b19).
+  const linked = await normalizeLinks(
+    fs,
+    index,
+    bundles,
+    args.file,
+    promotedDoc,
+    [args.section_id, ...promoted.map((p) => p.id)],
+    (await actingRights(fs, actor)).mayRead,
+  );
+  const nextDoc = linked.doc;
 
-  let nextNote = note;
-  for (const p of promoted) {
+  let nextNote = withCitedLine(note, args.section_id, cited.parts[0] ?? []);
+  for (const [i, p] of promoted.entries()) {
+    const refs = cited.parts[i + 1] ?? [];
     const state: SectionState = {
       id: p.id,
       ...(parentState?.type ? { type: parentState.type } : {}),
@@ -99,6 +122,7 @@ export async function promoteHeadingsOp(
       // Fail-closed: without a parent line, the most closed level.
       classification: parentState?.classification ?? "secret",
       curation: "human_only",
+      ...(refs.length > 0 ? { sources: refs } : {}),
     };
     assertCreateInvariants(state);
     nextNote = upsertSectionState(nextNote, state);
@@ -129,5 +153,6 @@ export async function promoteHeadingsOp(
       level: p.depth,
     })),
     body: getSection(parseDocument(markdown), args.section_id)?.body ?? "",
+    rewritten_links: linked.rewritten,
   };
 }

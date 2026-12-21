@@ -110,7 +110,7 @@ beforeAll(async () => {
     "    - { id: sec-9d0001, validity: current, tier: binding, classification: internal, curation: human_only }";
   await writeFile(
     join(root, "grundlagen", "doppelt.md"),
-    `---\ntitle: Doppelt\ntaflux:\n  sections:\n${st}\n---\n\n## Erst {#sec-9d0001}\n\nA.\n\n## Kopie {#sec-9d0001}\n\nB.\n`,
+    `---\ntitle: Doppelt\nx-taflux-state:\n  sections:\n${st}\n---\n\n## Erst {#sec-9d0001}\n\nA.\n\n## Kopie {#sec-9d0001}\n\nB.\n`,
   );
   execFileSync("git", ["-C", root, "add", "-A"], { env });
   execFileSync(
@@ -226,7 +226,7 @@ describe("the consistency check", () => {
 
   it("a small pass resolves edge targets from the directory as reading every note did", async () => {
     // A small pass asks the directory where a section
-    // `bnd_…:sec-…` lives, corrected by the notes changed since. One
+    // `taflux://bnd_…/sec-…` lives, corrected by the notes changed since. One
     // commit by hand: a note gets edges to a section the directory knows
     // (unchanged file) and to one that is new in a changed file; and the
     // check, which works everything out from git, must find no difference.
@@ -246,10 +246,10 @@ describe("the consistency check", () => {
       );
     };
     const ziel = (extra: boolean) =>
-      `---\ntitle: Ziel\ntaflux:\n  sections:\n${st("sec-9e0001")}${extra ? `\n${st("sec-9e0002")}` : ""}\n---\n\n## Alt {#sec-9e0001}\n\nA.\n` +
+      `---\ntitle: Ziel\nx-taflux-state:\n  sections:\n${st("sec-9e0001")}${extra ? `\n${st("sec-9e0002")}` : ""}\n---\n\n## Alt {#sec-9e0001}\n\nA.\n` +
       (extra ? "\n## Neu {#sec-9e0002}\n\nB.\n" : "");
     const quelle = (edges: string) =>
-      `---\ntitle: Quelle\ntaflux:\n  sections:\n${st("sec-9e0003", edges)}\n---\n\n## Quelle {#sec-9e0003}\n\nC.\n`;
+      `---\ntitle: Quelle\nx-taflux-state:\n  sections:\n${st("sec-9e0003", edges)}\n---\n\n## Quelle {#sec-9e0003}\n\nC.\n`;
     await writeFile(join(root, "geschaeftsleitung", "ziel.md"), ziel(false));
     await writeFile(join(root, "grundlagen", "quelle.md"), quelle(""));
     commit("ziel und quelle");
@@ -261,7 +261,7 @@ describe("the consistency check", () => {
     await writeFile(
       join(root, "grundlagen", "quelle.md"),
       quelle(
-        `, edges: [{ type: ${exc}, to: "${gl}:sec-9e0001", state: confirmed }, { type: ${exc}, to: "${gl}:sec-9e0002", state: confirmed }]`,
+        `, edges: [{ type: ${exc}, to: "taflux://${gl}/sec-9e0001", state: confirmed }, { type: ${exc}, to: "taflux://${gl}/sec-9e0002", state: confirmed }]`,
       ),
     );
     commit("zwei kanten");

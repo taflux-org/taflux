@@ -43,7 +43,7 @@ export const ERROR_REASONS = {
   superseded_target_missing: ["target"],
   delete_referenced: ["section", "referrers"],
   server_only_field: ["key"],
-  // The taflux-okf/1 header and the commit gate
+  // The taflux-okf/2 header and the commit gate
   header_schema: ["file", "detail"],
   header_unknown_key: ["keys"],
   header_not_canonical: ["file"],
@@ -140,6 +140,9 @@ export const ERROR_REASONS = {
   edge_note_human_only: [],
   relation_exists: ["rel", "target"],
   reference_invalid: ["target"],
+  // Neither the database nor git can say where a section id is used
+  // (ADR 0099): nothing is written rather than an id unchecked.
+  section_lookup_unavailable: [],
   // `reference_readers` and `reference_not_included` went with the rule
   // that an edge may only point into an included bundle (ADR 0017).
   section_without_state: ["section"],
@@ -334,6 +337,18 @@ export const ERROR_REASONS = {
   outcome_needs_winner: ["outcome"],
   facts_not_mapping: ["file", "section"],
   source_exists: ["file", "source"],
+  // Footnotes and sources per section (ADR 0100).
+  footnote_rule: ["file", "section", "label", "detail"],
+  footnote_source_unknown: ["section", "labels"],
+  footnote_label_invalid: ["label"],
+  source_resource_missing: ["source"],
+  source_not_cited: ["source"],
+  source_not_found: ["file", "source"],
+  source_unchanged: ["file", "source"],
+  source_in_use: ["file", "source", "sections"],
+  source_cited: ["file", "section", "source"],
+  source_remove_human_only: [],
+  source_note_changed: ["file"],
   // Managing folders and bundles (ADR 0088).
   move_notes_human_only: [],
   move_notes_empty: ["max"],

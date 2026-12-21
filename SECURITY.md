@@ -43,7 +43,7 @@ documented on purpose, so nobody mistakes them for guarantees.
 - **Omission figures are estimates.** When a search leaves sections out,
   taflux reports how many it found by a relevance check; there may be more.
   An export reports how many sections it left out and why
-  (`taflux.omitted`), which tells its reader that something was left out.
+  (`x-taflux-state.omitted`), which tells its reader that something was left out.
 - **A delivery that was never checked for omissions shows 0 omissions.**
   The list of deliveries (`list_deliveries`), and after a restart also
   `get_delivery_status`, cannot tell "checked, nothing left out" from

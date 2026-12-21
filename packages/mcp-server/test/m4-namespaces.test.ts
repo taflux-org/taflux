@@ -58,7 +58,7 @@ describe("M4 — bundlePaths: a folder becomes one by carrying a manifest", () =
     // The generated index declares the OKF version — which is what makes
     // the bundle a bundle in its own right.
     const index = await bundle.read(`${BUNDLE_ROOT}/index.md`);
-    expect(index).toContain('okf_version: "0.2"');
+    expect(index).toContain('okf_version: "0.3"');
     expect(index).toContain("never edited by hand");
 
     // And nothing else. OKF §8 scopes its exception to that one key, so a
@@ -170,7 +170,7 @@ describe("M4 — bundlePaths: a folder becomes one by carrying a manifest", () =
     expect(paths).toEqual(["bundles/retail", "bundles/wholesale"]);
     // Each is a bundle root in its own right and declares its own version.
     for (const p of paths) {
-      expect(await bundle.read(`${p}/index.md`)).toContain('okf_version: "0.2"');
+      expect(await bundle.read(`${p}/index.md`)).toContain('okf_version: "0.3"');
     }
     await close();
   });
@@ -582,7 +582,7 @@ describe("M4 — addressing survives a move", () => {
     expect(md).toMatch(
       new RegExp(
         // `proposed` (ADR 0048, point 2), a person's too.
-        `\\{ type: see_also, to: bnd_[0-9a-f]{6}:${other.id}, state: proposed \\}`,
+        `\\{ type: see_also, to: taflux://bnd_[0-9a-f]{6}/${other.id}, state: proposed \\}`,
       ),
     );
     expect(md).not.toContain(other.file);
@@ -730,7 +730,9 @@ describe("M4 — reach, visibility and the referrer register", () => {
         bundle_id: string;
       }[]
     ).find((b) => b.path === "bundles/beta")!;
-    expect(await bundle.read(ids["bundles/alpha"]!.file)).toContain(`to: ${beta.bundle_id}:${ids["bundles/beta"]!.id}`);
+    expect(await bundle.read(ids["bundles/alpha"]!.file)).toContain(
+      `to: taflux://${beta.bundle_id}/${ids["bundles/beta"]!.id}`,
+    );
     await close();
   });
 
@@ -847,7 +849,7 @@ describe("M4 — vocabulary management", () => {
 });
 
 describe("M4 — the actor filter, not a second protocol", () => {
-  it("an agent sees nineteen tools, a human fifty-eight", async () => {
+  it("an agent sees twenty tools, a human seventy-six", async () => {
     const agent = await connectAs(bundle.root, "agent");
     const human = await connectAs(bundle.root, "human");
     const agentTools = (await agent.client.listTools()).tools.map((t) => t.name);
@@ -857,7 +859,8 @@ describe("M4 — the actor filter, not a second protocol", () => {
     // set_relation_note too (an agent gives the reason for its proposal),
     // and set_note_title.
     // propose_change is offered in filtering trust spaces only (Schritt 11).
-    expect(agentTools).toHaveLength(19);
+    // set_source too (ADR 0100: an agent may take trust away).
+    expect(agentTools).toHaveLength(20);
     expect(agentTools).not.toContain("propose_change");
     // The tools offered to people only: quarantine, review, filing,
     // contradictions and exceptions, accountability, the editor's lists from
@@ -867,8 +870,10 @@ describe("M4 — the actor filter, not a second protocol", () => {
     // their policy (ADR 0085, in place of the list «maybe outdated» of ADR
     // 0080); the expectations below name the ones an agent must not see.
     // accept_edge_suggestions (ADR 0087) is one of them, and move_notes,
-    // rename_bundle_folder and delete_bundle (ADR 0088).
-    expect(humanTools).toHaveLength(74);
+    // rename_bundle_folder and delete_bundle (ADR 0088); set_source and
+    // remove_source (ADR 0100), the second for people only.
+    expect(humanTools).toHaveLength(76);
+    expect(agentTools).not.toContain("remove_source");
     for (const t of ["move_notes", "rename_bundle_folder", "delete_bundle"]) {
       expect(humanTools).toContain(t);
       expect(agentTools).not.toContain(t);

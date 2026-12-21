@@ -9,6 +9,7 @@ import {
   type FileSystemPort,
   type GitAuthor,
   type GitPort,
+  generatedFor,
   headerOf,
   isDerivedRelation,
   isKnownTerm,
@@ -40,6 +41,7 @@ import { generatedHumanActor } from "../attribution.js";
 import { loadBundleMap } from "../bundle-registry.js";
 import { type Directory, filesToRead } from "../directory.js";
 import { isKnowledgeFile } from "./notes.js";
+import { withUniqueIds } from "./unique-ids.js";
 import { EMPTY_VOCABULARY, loadVocabulary, SCHEMA_VOCAB_PATH } from "./write-path.js";
 
 /**
@@ -458,14 +460,14 @@ async function mergeTerms(
 
   const paths: string[] = [];
   for (const edit of edits) {
-    const { doc } = normalizeIds(edit.doc, edit.file);
-    const finalDoc = withHeader(
-      doc,
-      composeHeader(doc, edit.note, freshVocab, {
-        by: generatedHumanActor() ?? "human:unnamed",
-        at: nowIso(),
-      }),
-    );
+    const { doc } = await withUniqueIds(fs, (ids) => normalizeIds(edit.doc, edit.file, ids));
+    // ADR 0095: renaming a term in the header is no change of content.
+    const stored = await fs.readFile(edit.file);
+    const generated = generatedFor(stored === null ? null : parseDocument(stored), doc, {
+      by: generatedHumanActor() ?? "human:unnamed",
+      at: nowIso(),
+    });
+    const finalDoc = withHeader(doc, composeHeader(doc, edit.note, freshVocab, generated));
     runCommitGate(edit.file, finalDoc, freshVocab, {
       bundles,
       previous: edit.previous,

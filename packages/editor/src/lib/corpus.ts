@@ -217,9 +217,16 @@ export async function loadCorpus(adapter: Adapter, onError: (message: string) =>
   };
 }
 
-/** The section id an edge target names (`sec-…` or `bnd_…:sec-…`). */
-function targetId(to: string): string {
-  return to.slice(to.lastIndexOf(":") + 1);
+/**
+ * The section id an edge target names: `sec-…`, or the section of
+ * `taflux://bnd_…/sec-…` (ADR 0098). A copy of `parseBundleAddress` from
+ * `@taflux/knowledge-store` (a value import would pull node modules into
+ * the browser bundle); a test keeps both in agreement. Cutting at the last
+ * `:` read `//bnd_…/sec-…` as the id.
+ */
+export function targetId(to: string): string {
+  const [, sectionId] = /^taflux:\/\/[^/?#@:]+\/(sec-[0-9a-f]{4,})$/i.exec(to) ?? [];
+  return sectionId ?? to;
 }
 
 /**
@@ -584,12 +591,12 @@ export interface MentionBrief {
 }
 
 /**
- * Link targets in a text: `](…sec-xxxxxx)` in any address form (`sec-…`,
- * `/pfad.md#sec-…`, `bnd_…:sec-…`). Section ids are unique across the
+ * Link targets in a text: `](…sec-xxxx)` in any address form (`sec-…`,
+ * `/pfad.md#sec-…`, `taflux://bnd_…/sec-…`). Section ids are unique across the
  * base, so the id alone names the target; the form does not matter. Same
  * pattern as the server's `anchorHash` (knowledge-store derive.ts).
  */
-const LINK_TARGET = /\]\(\s*[^)\s]*?(sec-[0-9a-f]{6,})\s*\)/g;
+const LINK_TARGET = /\]\(\s*[^)\s]*?(sec-[0-9a-f]{4,})\s*\)/g;
 
 /**
  * Who links to each section: the inward mentions, from the texts of every

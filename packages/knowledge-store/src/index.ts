@@ -87,9 +87,11 @@ export {
   bodiesOf,
   bodyHash,
   composeHeader,
+  contentFingerprint,
   deriveSection,
   deriveSectionOf,
   foldNote,
+  generatedFor,
   isHumanActor,
   isProcessActor,
   maxClassification,
@@ -98,6 +100,7 @@ export {
   type SectionDerivation,
   sectionAdmittedTo,
   trustAdmitsCloud,
+  withoutLinkAddresses,
 } from "./derive.js";
 export {
   bundlePairTakesPart,
@@ -122,6 +125,19 @@ export {
   isReviewInterval,
 } from "./file-defaults.js";
 export {
+  canonicalDefinition,
+  type DefinitionChanges,
+  definitionsChanged,
+  type FootnoteFinding,
+  type FoundDefinition,
+  footnoteFindings,
+  footnotesOf,
+  isFootnoteLabel,
+  type SectionFootnotes,
+  withCanonicalDefinitions,
+  withRenamedReferences,
+} from "./footnotes.js";
+export {
   type Authorship,
   assertAuthorship,
   assertCanonicalHeader,
@@ -133,6 +149,7 @@ export {
   assertOkfMinimum,
   assertProfileSchema,
   assertRelationVocabulary,
+  assertSectionFootnotes,
   assertSectionStructure,
   assertSectionTypes,
   bundleScopeOf,
@@ -163,11 +180,13 @@ export {
   rawHeaderText,
   readHeader,
   SECTION_KEYS,
+  SOURCE_KEY,
+  STATE_KEY,
   serializeHeader,
   TAFLUX_KEYS,
   withHeader,
 } from "./header.js";
-export { IdMinter } from "./ids.js";
+export { IdMinter, type IdPolicy, idCandidates, minterFor, SECTION_ID_MIN_DIGITS } from "./ids.js";
 export {
   IMPORT_FALLBACK_TYPE,
   type ImportOptions,
@@ -218,6 +237,7 @@ export {
   insertSection,
   isSectionId,
   listSections,
+  markdownProcessor,
   normalizeIds,
   noteFingerprint,
   type PromotedSection,
@@ -249,12 +269,17 @@ export {
   withSections,
 } from "./note-state.js";
 export {
+  assertExportSpace,
   type ExportedFile,
   type ExportInput,
+  type ExportLinks,
+  ExportRefusedError,
   type ExportResult,
   exportBundleToOkf,
   exportNote,
+  type LinkOutsideReason,
   omissionReasonFor,
+  type PlaceOfFile,
   serializeOkfVersion,
 } from "./okf-export.js";
 // The decision point for permissions (ADR 0021).
@@ -316,6 +341,7 @@ export {
 } from "./referrers.js";
 export {
   addEdge,
+  bundleAddress,
   deriveStructuralEdges,
   EDGE_NOTE_MAX,
   edgesOfSection,
@@ -323,22 +349,29 @@ export {
   findEdge,
   formatRef,
   formatTo,
-  isBundleRef,
+  isBundleAddress,
   isDerivedRelation,
   isEdgeNote,
   isStructuralRelation,
   linkHref,
+  linkTargetPath,
   normalizeEdgeNote,
+  parseBundleAddress,
+  parseLinkTarget,
   parseRef,
   pendingEdges,
+  REF_FORMS,
   type Ref,
   type ResolvedEdge,
   refKey,
   refOfEdge,
+  refOfStored,
   removeEdge,
   rewriteLinks,
+  rewriteLinkTargets,
   STRUCTURAL_RELATIONS,
   type StructuralRelation,
+  sectionLinkTargets,
   setEdgeNote,
   settleEdge,
   settleEdgesOnReview,

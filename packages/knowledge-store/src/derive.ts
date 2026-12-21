@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { isHumanActor, isProcessActor } from "./actor-kinds.js";
 import { CLASSIFICATION_ORDER, classificationRank, TOP_CLASSIFICATION } from "./classification.js";
 import { headerOf, type NoteHeader, PROFILE } from "./header.js";
+import { serializeDocument } from "./markdown.js";
 import { isoSeconds } from "./runtime.js";
 import {
   admissionInputFor,
@@ -61,7 +62,17 @@ export function bodyHash(body: string): string {
  * entry has no B goes back to review once when a move rewrites its link.
  */
 export function anchorHash(body: string): string {
-  return bodyHash(body.replace(/\]\(\s*[^)\s]*?(sec-[0-9a-f]{6,})\s*\)/g, "]($1)"));
+  return bodyHash(withoutLinkAddresses(body));
+}
+
+/**
+ * A text with the addresses of its section links left out:
+ * `[text](…sec-b1e8d4)` becomes `[text](sec-b1e8d4)`. What a person reads
+ * is the same wherever the linked section lives; `anchorHash` and the
+ * `base_body` check of write_section compare by it.
+ */
+export function withoutLinkAddresses(body: string): string {
+  return body.replace(/\]\(\s*[^)\s]*?(sec-[0-9a-f]{4,})\s*\)/g, "]($1)");
 }
 
 /** Whether a stored entry's hash is this body's: exact, or by `anchorHash`. */
@@ -257,9 +268,12 @@ export function bodiesOf(doc: ParsedDocument): Map<string, string> {
  *    with only retired sections is `deprecated` (all of it is withdrawn).
  *  - verified: the file tier is its WEAKEST section's tier — the core rule: a
  *    consumer never infers more from the file than its weakest section
- *    carries. human-reviewed: per human actor one entry with the oldest valid
+ *    carries. human-reviewed: per human actor one entry with the LATEST valid
  *    `at`, plus one per process actor. machine-confirmed: only the process
- *    entries. unverified: none.
+ *    entries. unverified: none. The latest, because an OKF v0.3 reader
+ *    counts only entries not older than `generated.at` (ADR 0095): with the
+ *    oldest, a file whose every section a person confirmed read as
+ *    unverified as soon as one section was changed and confirmed again.
  *  - stale_after: the earliest over the sections.
  *
  * `classification` is the maximum over ALL sections, retired included, and
@@ -302,7 +316,7 @@ export function foldNote(doc: ParsedDocument, note: NoteState, vocab?: Vocabular
         if (fileTier === "human-reviewed") entries.push(...d.human);
         entries.push(...d.process);
       }
-      out.verified = oldestPerActor(entries);
+      out.verified = latestPerActor(entries);
     }
   }
 
@@ -311,12 +325,12 @@ export function foldNote(doc: ParsedDocument, note: NoteState, vocab?: Vocabular
   return out;
 }
 
-/** One entry per actor with its oldest instant, sorted by actor. */
-function oldestPerActor(entries: VerifiedEntry[]): FileVerified[] {
+/** One entry per actor with its latest instant, sorted by actor. */
+function latestPerActor(entries: VerifiedEntry[]): FileVerified[] {
   const byActor = new Map<string, string>();
   for (const e of entries) {
     const prev = byActor.get(e.by);
-    if (prev === undefined || instantMs(e.at) < instantMs(prev)) {
+    if (prev === undefined || instantMs(e.at) > instantMs(prev)) {
       byActor.set(e.by, e.at);
     }
   }
@@ -336,6 +350,43 @@ export function maxClassification(sections: readonly SectionState[]): Classifica
   }
   // An empty file heads no text; `public` claims nothing about any.
   return rank < 0 ? "public" : (CLASSIFICATION_ORDER[rank] ?? TOP_CLASSIFICATION);
+}
+
+/**
+ * What counts as the CONTENT of a note for `generated` (ADR 0095, OKF v0.3
+ * §5.2): its title, its description, and the text below the header with
+ * its headings, in their order. The addresses in links to sections are
+ * left out (as in `anchorHash`): a link rewritten because its target moved
+ * is a repair, not a change of content. Classification, validity, edges,
+ * confirmations, tags and type live in the header and are not content.
+ */
+export function contentFingerprint(doc: ParsedDocument): string {
+  const h = headerOf(doc);
+  const source = serializeDocument(doc);
+  const m = /^---\n[\s\S]*?\n?---\n?/.exec(source);
+  const text = (m ? source.slice(m[0].length) : source)
+    .replace(/\r\n/g, "\n")
+    .replace(/\]\(\s*[^)\s]*?(sec-[0-9a-f]{4,})\s*\)/g, "]($1)")
+    .trim();
+  return `sha256:${createHash("sha256")
+    .update(JSON.stringify([h.title ?? "", h.description ?? "", text]))
+    .digest("hex")}`;
+}
+
+/**
+ * `generated` for a write (ADR 0095): the stored value when the content is
+ * the same as before the write (`contentFingerprint`), else `candidate`
+ * (this write's actor and instant). Without a stored note or a stored
+ * `generated`, `candidate`.
+ *
+ * Were every write to set it, a confirmation would move `generated.at`
+ * past itself, and an OKF v0.3 reader, which counts only confirmations not
+ * older than `generated.at`, would read nearly every file as unverified.
+ */
+export function generatedFor(before: ParsedDocument | null, after: ParsedDocument, candidate: Generated): Generated {
+  const kept = before ? headerOf(before).generated : undefined;
+  if (!before || !kept) return candidate;
+  return contentFingerprint(before) === contentFingerprint(after) ? kept : candidate;
 }
 
 /**
@@ -360,6 +411,7 @@ export function composeHeader(
   if (prev.type !== undefined) h.type = prev.type;
   if (prev.title !== undefined) h.title = prev.title;
   if (prev.description !== undefined) h.description = prev.description;
+  if (prev.resource !== undefined) h.resource = prev.resource;
   if (prev.tags !== undefined && prev.tags.length > 0) h.tags = prev.tags;
   h.status = fold.status;
   if (generated) h.generated = generated;

@@ -6,6 +6,7 @@ import {
   type Principal,
   parseDocument,
   readableBundlesFor,
+  refOfStored,
   TafluxError,
   type Vocabulary,
 } from "@taflux/knowledge-store";
@@ -66,10 +67,11 @@ export interface NoteContext {
  * Link targets in a text: `](…sec-xxxxxx)` in any address form. Copy of
  * `LINK_TARGET` (editor corpus.ts); a test holds both equal.
  */
-const LINK_TARGET = /\]\(\s*[^)\s]*?(sec-[0-9a-f]{6,})\s*\)/g;
+const LINK_TARGET = /\]\(\s*[^)\s]*?(sec-[0-9a-f]{4,})\s*\)/g;
 
+/** The section id a stored edge names (`sec-…` or `taflux://bnd_…/sec-…`). */
 function targetId(to: string): string {
-  return to.slice(to.lastIndexOf(":") + 1);
+  return refOfStored(to, "")?.sectionId ?? to;
 }
 
 export interface NoteContextDeps {
@@ -91,7 +93,7 @@ function unavailable(): TafluxError {
 /**
  * The file a section id names, among the bundles the asker may read.
  * For an address or a link that carries only the id (`#/note/sec-…`,
- * `bnd_…:sec-…`): the route keeps file paths out of the browser history on
+ * `taflux://bnd_…/sec-…`): the route keeps file paths out of the browser history on
  * purpose, and OKF writes a link into another bundle without a file.
  */
 export async function fileOfSection(deps: NoteContextDeps, sectionId: string): Promise<string | undefined> {

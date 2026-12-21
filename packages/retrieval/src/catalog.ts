@@ -933,13 +933,20 @@ export class PostgresCatalog {
     return res.rows.map((r) => r.path);
   }
 
-  /** Every section id of the repository, ids only (to keep new ids unique). */
-  async sectionIds(except: string[]): Promise<string[]> {
+  /**
+   * Which of `candidates` are section ids somewhere in the repository,
+   * leaving out the notes at `except` (to keep new ids unique in the whole
+   * base, ADR 0099). Asks for the candidates only, by the index on
+   * `section_id`: reading every id (4 million rows at the planning size)
+   * for each new heading would cost more than the write.
+   */
+  async takenSectionIds(candidates: readonly string[], except: readonly string[]): Promise<string[]> {
+    if (candidates.length === 0) return [];
     const res = await this.pool.query<{ section_id: string }>(
-      `SELECT s.section_id
+      `SELECT DISTINCT s.section_id
          FROM catalog.sections s JOIN catalog.notes n USING (note_id)
-        WHERE NOT (n.path = ANY($1))`,
-      [except],
+        WHERE s.section_id = ANY($1) AND NOT (n.path = ANY($2))`,
+      [[...candidates], [...except]],
     );
     return res.rows.map((r) => r.section_id);
   }
@@ -1337,7 +1344,7 @@ export class PostgresCatalog {
   /**
    * Where each section lives: bundle, id and file of every section in a
    * bundle (Schritt 10). The index service resolves edge
-   * targets written as `bnd_…:sec-…` with it in a small pass, instead of
+   * targets written as `taflux://bnd_…/sec-…` with it in a small pass, instead of
    * reading and parsing every note. Index service only; no person asks.
    */
   /**
@@ -1818,7 +1825,7 @@ export class PostgresCatalog {
           WHERE s.validity = 'current' AND l.kind = 'edge' AND l.origin = 'stored'
             AND l.state IS DISTINCT FROM 'removed' AND l.rel = ANY($4)
             AND t.validity = 'current' AND NOT (t.bundle_id = ANY($3))
-            -- A far end in another bundle is named «bnd_…:sec-…» (OKF);
+            -- A far end in another bundle is named «taflux://bnd_…/sec-…»;
             -- a bare id names a section of the same file, as the search
             -- index resolves it. Without this, a bare id to another
             -- bundle's section would count here and not there.

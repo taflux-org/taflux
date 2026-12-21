@@ -25,8 +25,8 @@ const HASH = `sha256:${createHash("sha256").update(RULE).digest("hex")}`;
 const MD = `---
 title: Spesen
 type: guideline
-taflux:
-  profile: taflux-okf/1
+x-taflux-state:
+  profile: taflux-okf/2
   classification: public
   sections:
     - { id: sec-aaaaaa, validity: current, tier: recommended, classification: public, classification_confirmed_at: 2026-05-01T09:00:00Z, curation: human_only, verified: [{ by: human:eva, at: 2026-05-01T09:00:00Z, hash: "${HASH}" }], edges: [{ type: see_also, to: sec-ffff01, state: confirmed }] }

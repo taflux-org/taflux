@@ -175,7 +175,7 @@ describe("D1 and D2 at set_relation", () => {
     const A = await note("projekte/projekt-a", "regel-a");
     const B = await note("projekte/projekt-b", "regel-b");
     const sandra = personOf("sandra.huber");
-    const args = (rel: string) => ({ file: A.file, section_id: A.id, rel, target: `bnd_1c00b1:${B.id}` });
+    const args = (rel: string) => ({ file: A.file, section_id: A.id, rel, target: `taflux://bnd_1c00b1/${B.id}` });
     for (const rel of ["verfeinert", "beruht_auf", "gilt_nur_mit"]) {
       const refused = await call("human", sandra, "set_relation", args(rel));
       expect(refused.isError, rel).toBe(true);
@@ -215,7 +215,7 @@ describe("D1 and D2 at set_relation", () => {
       file: A.file,
       section_id: A.id,
       rel: "betrifft",
-      target: `bnd_1c00b1:${B.id}`,
+      target: `taflux://bnd_1c00b1/${B.id}`,
     });
     expect(refused.isError).toBe(true);
     expect(refused.structuredContent?.error?.reason).toBe("relation_related_missing");
@@ -229,7 +229,7 @@ describe("D1 and D2 at set_relation", () => {
       file: A.file,
       section_id: A.id,
       rel: "betrifft",
-      target: `bnd_1c00a1:${A2.id}`,
+      target: `taflux://bnd_1c00a1/${A2.id}`,
     });
     expect(within.isError, JSON.stringify(within.structuredContent)).toBeFalsy();
   });
@@ -243,7 +243,7 @@ describe("D1 and D2 at set_relation", () => {
     expect(roles.isError, JSON.stringify(roles.structuredContent)).toBeFalsy();
     const G = await note("grundlagen", "grundsatz-g");
     const T = await note("normen", "norm-t");
-    const args = { file: G.file, section_id: G.id, rel: "betrifft", target: `bnd_1c0002:${T.id}` };
+    const args = { file: G.file, section_id: G.id, rel: "betrifft", target: `taflux://bnd_1c0002/${T.id}` };
     const refused = await call("agent", personOf("petra.schmid"), "set_relation", args);
     expect(refused.isError).toBe(true);
     expect(refused.structuredContent?.error?.reason).toBe("relation_unconfirmable");

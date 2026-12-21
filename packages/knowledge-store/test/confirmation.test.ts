@@ -50,7 +50,7 @@ const S2 = `sha256:${"2".repeat(64)}`;
 const T1 = `sha256:${"a".repeat(64)}`;
 const ANNA = "human:anna";
 const BEAT = "human:beat";
-const TO = "bnd_1c0004:sec-cccccc";
+const TO = "taflux://bnd_1c0004/sec-cccccc";
 
 const stamp = { by: ANNA, at: "2026-11-27T10:00:00Z", s: S1, t: T1 };
 const rejection: RejectedEdge = { type: "betrifft", to: TO, by: BEAT, at: "2026-11-27T11:00:00Z", s: S1, t: T1 };
@@ -204,9 +204,14 @@ describe("only a judging path writes a confirmation or a rejection, in its own p
   it("lets every write keep a stamp, carry it to a new target or a copy, and drop a rejection", () => {
     // A move rewrites the target; the stamp is the same.
     expect(() =>
-      assertEdgeJudgementAuthorship("k.md", state([refines()]), state([refines({ to: "bnd_1c0005:sec-cccccc" })]), {
-        actor: "agent",
-      }),
+      assertEdgeJudgementAuthorship(
+        "k.md",
+        state([refines()]),
+        state([refines({ to: "taflux://bnd_1c0005/sec-cccccc" })]),
+        {
+          actor: "agent",
+        },
+      ),
     ).not.toThrow();
     // A supersession copies the note into a new file: nothing before, the old note carried.
     expect(() =>
@@ -224,7 +229,9 @@ describe("only a judging path writes a confirmation or a rejection, in its own p
     const approval = { requested: stamp, approved: { ...stamp, by: BEAT } };
     const exc = (to: string): Edge => ({ type: "ausnahme_von", to, state: "confirmed", approval });
     expect(() =>
-      assertApprovalAuthorship("k.md", state([exc(TO)]), state([exc("bnd_1c0005:sec-cccccc")]), { actor: "agent" }),
+      assertApprovalAuthorship("k.md", state([exc(TO)]), state([exc("taflux://bnd_1c0005/sec-cccccc")]), {
+        actor: "agent",
+      }),
     ).not.toThrow();
     expect(() =>
       assertApprovalAuthorship("neu.md", null, state([exc(TO)]), { actor: "human", carried: [state([exc(TO)])] }),
@@ -292,7 +299,7 @@ describe("the OKF export keeps no judgement stamps (ADR 0048, point 8)", () => {
 
   it("drops the block and the rejected edges; a confirmation that holds stays confirmed", () => {
     const md = exported(() => true);
-    expect(md).toContain("type: verfeinert, to: bnd_1c0004:sec-cccccc, state: confirmed");
+    expect(md).toContain("type: verfeinert, to: taflux://bnd_1c0004/sec-cccccc, state: confirmed");
     expect(md).not.toContain("confirmation");
     expect(md).not.toContain("rejected_edges");
     // The persons of the stamps; the section's own verification stays.
@@ -302,7 +309,7 @@ describe("the OKF export keeps no judgement stamps (ADR 0048, point 8)", () => {
 
   it("sends an edge as a proposal when its confirmation lapsed or nobody can say (fail-closed)", () => {
     for (const md of [exported(() => false), exported()]) {
-      expect(md).toContain("type: verfeinert, to: bnd_1c0004:sec-cccccc, state: proposed");
+      expect(md).toContain("type: verfeinert, to: taflux://bnd_1c0004/sec-cccccc, state: proposed");
       expect(md).not.toContain(ANNA);
       expect(md).not.toContain(BEAT);
     }

@@ -35,12 +35,12 @@ import { KGI_ALL } from "./helpers.js";
 const EXAMPLE = inject("kgiTree");
 /** The escape-route norm: referenced from A, C and `brandschutz`. */
 const REISEN = "normen/fluchtwege-norm.md";
-const LANGE = "sec-95814e";
+const LANGE = "sec-9581";
 /** Project B's escape route: contradicts the rule in `brandschutz`. */
 // Renamed in beforeEach: `brandschutz` has a `fluchtwege.md` already, and
 // superseding never overwrites a note.
 const INTERN = "projekte/projekt-b/fluchtweg-2ug.md";
-const INTERN_BAHN = "sec-18d2af";
+const INTERN_BAHN = "sec-18d2";
 /** Project A's state: an edge and a link to the norm. */
 const KUNDE = "projekte/projekt-a/stand.md";
 /** Project C's state: an edge to the norm; C does not include brandschutz. */
@@ -129,28 +129,28 @@ beforeEach(async () => {
   ok(
     await h.call("set_relation", {
       file: KUNDE,
-      section_id: "sec-62ede7",
+      section_id: "sec-62ed",
       rel: "betrifft",
-      target: `${NORMEN}:${LANGE}`,
+      target: `taflux://${NORMEN}/${LANGE}`,
     }),
   );
   const stand = await h.call("read_section", {
     file: KUNDE,
-    section_id: "sec-62ede7",
+    section_id: "sec-62ed",
   });
   ok(
     await h.call("write_section", {
       file: KUNDE,
-      section_id: "sec-62ede7",
-      body: `${String(stand.structuredContent!.body).trim()} Siehe [Fluchtwegnorm](${NORMEN}:${LANGE}).`,
+      section_id: "sec-62ed",
+      body: `${String(stand.structuredContent!.body).trim()} Siehe [Fluchtwegnorm](taflux://${NORMEN}/${LANGE}).`,
     }),
   );
   ok(
     await h.call("set_relation", {
       file: PROJ_C,
-      section_id: "sec-9e2c58",
+      section_id: "sec-9e2c",
       rel: "betrifft",
-      target: `${NORMEN}:${LANGE}`,
+      target: `taflux://${NORMEN}/${LANGE}`,
     }),
   );
   // Project B: a second section, and an owner for the file.
@@ -246,8 +246,8 @@ describe("supersede_note: the destination has a narrower reader circle", () => {
     expect(old).not.toContain("superseded_by");
     expect(old).not.toContain("bnd_");
     // References stay with the placeholder, unchanged.
-    expect(read(RULE)).toContain(`to: ${NORMEN}:${LANGE}`);
-    expect(read(KUNDE)).toContain(`to: ${NORMEN}:${LANGE}`);
+    expect(read(RULE)).toContain(`to: taflux://${NORMEN}/${LANGE}`);
+    expect(read(KUNDE)).toContain(`to: taflux://${NORMEN}/${LANGE}`);
     await h.close();
   }, 30_000);
 
@@ -263,7 +263,7 @@ describe("supersede_note: the destination has a narrower reader circle", () => {
     ok(res);
     expect(res.structuredContent!.mode).toBe("placeholder");
     expect(res.structuredContent!.edges_dropped).toEqual([]);
-    expect(read(res.structuredContent!.to as string)).toContain("type: gilt_nur_mit, to: bnd_1c00d1:sec-513b6f");
+    expect(read(res.structuredContent!.to as string)).toContain("type: gilt_nur_mit, to: taflux://bnd_1c00d1/sec-513b");
     await h.close();
   }, 30_000);
 
@@ -285,7 +285,7 @@ describe("supersede_note: the destination has a narrower reader circle", () => {
     expect(res.structuredContent!.mode).toBe("placeholder");
     // Project A's readers may not all read `personal`: its link keeps the
     // old address, which now holds the placeholder.
-    expect(read(KUNDE)).toContain(`](${NORMEN}:${LANGE})`);
+    expect(read(KUNDE)).toContain(`](taflux://${NORMEN}/${LANGE})`);
     await h.close();
   }, 30_000);
 });
@@ -306,19 +306,19 @@ describe("supersede_note: nobody loses access", () => {
     expect(old).toContain("Sprinkler");
     expect(old).toMatch(
       new RegExp(
-        `id: ${INTERN_BAHN}, [^\\n]*validity: superseded, superseded_by: ${BRANDSCHUTZ}:${bahn}, retention: history`,
+        `id: ${INTERN_BAHN}, [^\\n]*validity: superseded, superseded_by: taflux://${BRANDSCHUTZ}/${bahn}, retention: history`,
       ),
     );
     const copy = read(res.structuredContent!.to as string);
     // The contradiction into brandschutz comes along.
     expect(copy).toContain(`id: ${bahn}`);
-    expect(copy).toMatch(new RegExp(`type: widerspricht, to: ${BRANDSCHUTZ}:sec-99d274`));
+    expect(copy).toMatch(new RegExp(`type: widerspricht, to: taflux://${BRANDSCHUTZ}/sec-99d2`));
     // «supersedes» back to the old note in projekt-b, though not every
     // reader of brandschutz may read projekt-b: it leads away from the copy
     // and says nothing about where the note went; whoever may not read
     // projekt-b sees that there is an edge, not where (ADR 0017).
     expect(res.structuredContent!.supersedes_edge).toBe(true);
-    expect(copy).toMatch(new RegExp(`type: ersetzt, to: bnd_1c00b1:${INTERN_BAHN}`));
+    expect(copy).toMatch(new RegExp(`type: ersetzt, to: taflux://bnd_1c00b1/${INTERN_BAHN}`));
     expect(res.structuredContent!.edges_dropped).toEqual([]);
     // The file defaults go with the note.
     expect(copy).toContain("defaults: { owner: bauleitung }");
@@ -341,14 +341,14 @@ describe("supersede_note: nobody loses access", () => {
     expect(old).toContain("Gemessen wird entlang der Gehlinie.");
     expect(old).toMatch(
       new RegExp(
-        `id: ${LANGE}, [^\\n]*validity: superseded, superseded_by: ${BRANDSCHUTZ}:${lange}, retention: history`,
+        `id: ${LANGE}, [^\\n]*validity: superseded, superseded_by: taflux://${BRANDSCHUTZ}/${lange}, retention: history`,
       ),
     );
-    expect(read(KUNDE)).toContain(`to: ${BRANDSCHUTZ}:${lange}`);
-    expect(read(KUNDE)).toContain(`[Fluchtwegnorm](${BRANDSCHUTZ}:${lange})`);
+    expect(read(KUNDE)).toContain(`to: taflux://${BRANDSCHUTZ}/${lange}`);
+    expect(read(KUNDE)).toContain(`[Fluchtwegnorm](taflux://${BRANDSCHUTZ}/${lange})`);
     expect(read(RULE)).toContain(lange);
-    expect(read(RULE)).not.toContain(`${NORMEN}:${LANGE}`);
-    expect(read(PROJ_C)).toContain(`to: ${BRANDSCHUTZ}:${lange}`);
+    expect(read(RULE)).not.toContain(`taflux://${NORMEN}/${LANGE}`);
+    expect(read(PROJ_C)).toContain(`to: taflux://${BRANDSCHUTZ}/${lange}`);
     expect(res.structuredContent!.kept).toEqual([]);
     expect(res.structuredContent!.supersedes_edge).toBe(true);
     await h.close();
@@ -358,7 +358,7 @@ describe("supersede_note: nobody loses access", () => {
     const h = await human();
     const move = await h.call("file_note", { from: REISEN, to: "brandschutz" });
     ok(move);
-    expect(read(PROJ_C)).toContain(`to: ${BRANDSCHUTZ}:${LANGE}`);
+    expect(read(PROJ_C)).toContain(`to: taflux://${BRANDSCHUTZ}/${LANGE}`);
     await h.close();
   }, 30_000);
 });

@@ -13,7 +13,7 @@ import {
   formatRef,
   formatTo,
   generateBundleIndex,
-  isBundleRef,
+  isBundleAddress,
   notesOfBundle,
   PLACEHOLDER_TYPE,
   parseDocument,
@@ -44,7 +44,7 @@ describe("addressing: the id is the identity, no path is stored", () => {
         },
         "bundles/beta/x.md",
       ),
-    ).toBe("bnd_7f3a91:sec-b1e8d4");
+    ).toBe("taflux://bnd_7f3a91/sec-b1e8d4");
     expect(
       formatTo(
         {
@@ -64,7 +64,7 @@ describe("addressing: the id is the identity, no path is stored", () => {
   it("parses a stored edge back into a reference", () => {
     const e: Edge = {
       type: "see_also",
-      to: "bnd_7f3a91:sec-b1e8d4",
+      to: "taflux://bnd_7f3a91/sec-b1e8d4",
       state: "confirmed",
     };
     expect(refOfEdge(e, "internal/x.md")).toEqual({
@@ -78,11 +78,11 @@ describe("addressing: the id is the identity, no path is stored", () => {
     });
   });
 
-  it("still reads the path form as input (tool arguments, body links)", () => {
+  it("still reads the path form as tool input, from the repository root", () => {
     const ref = parseRef("internal/auth.md#sec-b1e8d4", "self.md");
     expect(ref).toEqual({ file: "internal/auth.md", sectionId: "sec-b1e8d4" });
     expect(formatRef(ref!)).toBe("internal/auth.md#sec-b1e8d4");
-    expect(isBundleRef("internal/auth.md#sec-b1e8d4")).toBe(false);
+    expect(isBundleAddress("internal/auth.md#sec-b1e8d4")).toBe(false);
   });
 
   it("resolves a bare #sec against the file it is written in", () => {
@@ -107,24 +107,36 @@ describe("addressing: the id is the identity, no path is stored", () => {
 describe("OKF conformance: index files (§8, §11.3, §12)", () => {
   const map = new BundleMap([ns("", "bnd_000001"), ns("bundles/alpha", "bnd_000004")]);
 
-  it("permits okf_version in a bundle-root index.md, and nothing else", () => {
-    const doc = parseDocument(`---\nokf_version: "0.2"\n---\n\n# Notes\n`);
+  it("permits okf_version in a bundle-root index.md", () => {
+    const doc = parseDocument(`---\nokf_version: "0.3"\n---\n\n# Notes\n`);
     expect(() => assertOkfIndexConformance("index.md", doc, map)).not.toThrow();
     // A bundle root need not be the top of the tree: §3 lists "a subdirectory
     // within a larger repository" as a distribution form.
     expect(() => assertOkfIndexConformance("bundles/alpha/index.md", doc, map)).not.toThrow();
   });
 
-  it("refuses any second key — §8's exception is scoped to okf_version", () => {
+  it("permits the bundle metadata of OKF v0.3 §8.1 and extension keys (ADR 0096)", () => {
+    // A bundle written by another OKF producer describes itself this way;
+    // refusing it would refuse a conformant bundle.
+    const doc = parseDocument(
+      `---\nokf_version: "0.3"\ntitle: Acme finance\ndescription: Revenue and profit.\n` +
+        `license: CC-BY-4.0\nx-acme-owner: team:finance\n---\n\n# Notes\n`,
+    );
+    expect(() => assertOkfIndexConformance("index.md", doc, map)).not.toThrow();
+  });
+
+  it("refuses any other key — §8.1 names the keys a bundle root may carry", () => {
     // `type: index` parses, and the file looks fine. It is simply not
     // conformant any more, which is the kind of breakage nobody notices until
     // a foreign consumer rejects the bundle.
-    const doc = parseDocument(`---\nokf_version: "0.2"\ntype: index\ngenerated_by: taflux\n---\n\n# Notes\n`);
-    expect(() => assertOkfIndexConformance("index.md", doc, map)).toThrow(/may carry `okf_version` and nothing else/);
+    const doc = parseDocument(`---\nokf_version: "0.3"\ntype: index\ngenerated_by: taflux\n---\n\n# Notes\n`);
+    expect(() => assertOkfIndexConformance("index.md", doc, map)).toThrow(
+      /and nothing else; "index.md" also carries `type`, `generated_by`/,
+    );
   });
 
   it("refuses frontmatter in an ordinary subdirectory index.md", () => {
-    const doc = parseDocument(`---\nokf_version: "0.2"\n---\n\n# Something\n`);
+    const doc = parseDocument(`---\nokf_version: "0.3"\n---\n\n# Something\n`);
     expect(() => assertOkfIndexConformance("bundles/alpha/metrics/index.md", doc, map)).toThrow(
       /only do so at a BUNDLE ROOT/,
     );
@@ -169,7 +181,7 @@ describe("the generated index.md", () => {
     });
     expect(out.file).toBe("bundles/alpha/index.md");
     const front = out.markdown.split("---")[1]!;
-    expect(front).toContain('okf_version: "0.2"');
+    expect(front).toContain('okf_version: "0.3"');
     // The bundle id belongs in .taflux.yaml, which is taflux's own file.
     expect(front).not.toContain("bundle_id");
     expect(front).not.toContain("type:");
@@ -233,13 +245,13 @@ describe("the referrer register", () => {
               // leaves the bundle: published
               {
                 type: "see_also",
-                to: "bnd_000009:sec-bbb222",
+                to: "taflux://bnd_000009/sec-bbb222",
                 state: "confirmed",
               },
               // stays inside the bundle: the index answers it
               {
                 type: "see_also",
-                to: "bnd_7f3a91:sec-ccc333",
+                to: "taflux://bnd_7f3a91/sec-ccc333",
                 state: "confirmed",
               },
               // within the file: never leaves it
@@ -259,7 +271,7 @@ describe("the referrer register", () => {
       (id) => map.byId(id),
     );
     expect(entries).toHaveLength(1);
-    expect(entries[0]!.target).toBe("bnd_000009:sec-bbb222");
+    expect(entries[0]!.target).toBe("taflux://bnd_000009/sec-bbb222");
     expect(entries[0]!.from_section).toBe("sec-aaa111");
   });
 
@@ -268,7 +280,7 @@ describe("the referrer register", () => {
       bundle_id: "bnd_7f3a91",
       references: [
         {
-          target: "bnd_000009:sec-bbb222",
+          target: "taflux://bnd_000009/sec-bbb222",
           from_section: "sec-aaa111",
           from_file: "bundles/alpha/styleguide.md",
           rel: "see_also",

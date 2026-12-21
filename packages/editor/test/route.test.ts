@@ -21,6 +21,8 @@ describe("a route names a page and nothing else", () => {
     ...CONTEXTS.map((ctx) => ({ page: "list" as const, ctx })),
     { page: "note", sectionId: "sec-d1a95a" },
     { page: "note", sectionId: "sec-d1a95a0f" },
+    { page: "note", sectionId: "sec-d1a9" },
+    { page: "note", sectionId: "sec-d1a95" },
     { page: "quarantine" },
     { page: "unaddressed" },
   ];
@@ -46,7 +48,8 @@ describe("a route names a page and nothing else", () => {
       "#/note/abc",
       "#/note/sec-XYZ123",
       "#/note/sec-d1a95a/extra",
-      "#/note/sec-d1a95",
+      // Too short: a section id has 4 or more hex digits (ADR 0099).
+      "#/note/sec-d1a",
       "#/note/..%2Fetc",
       "#/quarantine/x",
       "#/settings/profile",
@@ -65,6 +68,8 @@ describe("a route names a page and nothing else", () => {
       "sec-d1a95a0",
       "sec-D1A95A",
       "sec-d1a95",
+      "sec-d1a9",
+      "sec-d1a",
       "sec-",
       "xsec-d1a95a",
       "sec-d1a95a ",

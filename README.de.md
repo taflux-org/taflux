@@ -17,8 +17,10 @@ Browser, ohne git zu kennen.
   Cloud-Agent bekommt nur, was sein Trust Space (Vertrauensraum) zulässt;
   der Rest kommt nie in seinen Index.
 - **Ein offenes Format.** Jede Datei ist ein gültiges Konzept im Open
-  Knowledge Format (OKF) v0.2. Ein Export entfernt, was der Empfänger nicht
-  sehen darf; er übersetzt nichts.
+  Knowledge Format (OKF) v0.3. Ein Export kommt nur aus dem
+  uneingeschränkten Vertrauensraum, der jede Einstufung bis `secret`
+  zulässt. Er lässt weg, was stillgelegt ist, und ändert sonst nichts, auf
+  Wunsch ausser Links auf Abschnitte, die er weglässt.
 
 ---
 taflux entstand durch KI-gestütztes Software Engineering (AISE) – für maximale Geschwindigkeit von der ersten Idee bis zum jetzigen Code sowie der aktuellen Dokumentation.

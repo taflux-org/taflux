@@ -110,6 +110,23 @@ let stored: HarnessSection[] = [
   ),
   ...(long ? [sectionOf("sec-ccc333", "Dritter", "Ganz unten.")] : []),
 ];
+// `?sources=1`: the first section cites a source of the note by a footnote,
+// with the definition taflux writes (ADR 0100).
+const withSources = params.get("sources") === "1";
+const HARNESS_SOURCES = [{ id: "vkf", title: "VKF Richtlinie", resource: "https://vkf.example/r.pdf" }];
+if (withSources) {
+  stored = [
+    {
+      ...sectionOf(
+        "sec-aaa111",
+        "Erster",
+        "Fluchtwege frei halten.[^vkf]\n\n[^vkf]: VKF Richtlinie, <https://vkf.example/r.pdf>",
+      ),
+      state: { ...sectionOf("sec-aaa111", "", "").state, sources: ["vkf"] },
+    },
+    ...stored.slice(1),
+  ];
+}
 // `?levels=1`: one section per heading level 1 to 5, for how levels look.
 if (params.get("levels") === "1") {
   stored = [1, 2, 3, 4, 5].map((depth) => ({
@@ -199,7 +216,7 @@ function NoteHost(): JSX.Element {
   return (
     <NotePanel
       adapter={noteAdapter}
-      note={{ file: "notes/a.md", frontmatter: {}, sections } as never}
+      note={{ file: "notes/a.md", frontmatter: withSources ? { sources: HARNESS_SOURCES } : {}, sections } as never}
       activeSectionId={active}
       onSectionFocus={(id) => setActive(id)}
       onMutated={() => setSections(stored)}
@@ -273,7 +290,7 @@ const appNotes: AppNote[] = [
         depth: 1,
         // A link to a section in another note (followed in the
         // reading view instead of opened as a page).
-        body: "Das Finanzamt erhebt Steuern, auch auf das [Kilometergeld](bnd_a1b2c3:sec-a00002).",
+        body: "Das Finanzamt erhebt Steuern, auch auf das [Kilometergeld](taflux://bnd_a1b2c3/sec-a00002).",
         state: appState("sec-b00001"),
         derived: UNCONFIRMED,
       },
@@ -518,7 +535,7 @@ const appAdapter: Adapter = {
             {
               section: "sec-a00002",
               rel: "references",
-              to: "bnd_x:sec-b00001",
+              to: "taflux://bnd_0000aa/sec-b00001",
             },
           ],
           supersedes_edge: false,

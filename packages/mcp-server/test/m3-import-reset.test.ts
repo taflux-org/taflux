@@ -74,7 +74,7 @@ describe("M3 — import: text arrives, nobody has read it yet", () => {
     expect(sections.map((s) => s.title)).toEqual(["Onboarding", "Day one", "Accounts", "Day two"]);
     expect(result.wrapped_preamble).toBe(true);
     expect(sections.map((s) => s.level)).toEqual([2, 2, 3, 2]);
-    expect(sections.every((s) => /^sec-[0-9a-f]{6}$/.test(s.section_id))).toBe(true);
+    expect(sections.every((s) => /^sec-[0-9a-f]{4,}$/.test(s.section_id))).toBe(true);
     // An id the source already carried is kept: it may already be cited.
     expect(sections.map((s) => s.section_id)).toContain("sec-abc123");
 
@@ -270,10 +270,10 @@ describe("M3 — import: text arrives, nobody has read it yet", () => {
 
     // The pointer is a `sources` entry of the note (OKF §5.1), with the
     // document, its revision and a hash over the extracted text under
-    // `taflux`; every imported section names it.
+    // `x-taflux-source` (ADR 0097); every imported section names it.
     const md = await bundle.read("inbox/onboarding.md");
     expect(md).toMatch(
-      /- \{ id: src-[0-9a-f]{6}, resource: imported document dms-4711 \(v3\), taflux: \{ doc: dms-4711, version: v3, hash: "sha256:[0-9a-f]{64}" \} \}/,
+      /- \{ id: src-[0-9a-f]{6}, resource: imported document dms-4711 \(v3\), x-taflux-source: \{ doc: dms-4711, version: v3, hash: "sha256:[0-9a-f]{64}" \} \}/,
     );
     expect(md).toMatch(/origin: import, sources: \[src-[0-9a-f]{6}\]/);
 

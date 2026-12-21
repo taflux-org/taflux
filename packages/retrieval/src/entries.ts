@@ -119,7 +119,7 @@ export interface UnresolvedEdge {
  * text, and the typed edges it owns. Each edge is emitted once, from its
  * owner; `backlinks` answers the other direction by querying `dst`.
  *
- * `locate` resolves a `bnd_…:sec-…` reference to the file that holds it;
+ * `locate` resolves a `taflux://bnd_…/sec-…` reference to the file that holds it;
  * edges it cannot resolve are left out (they are dangling, and the listing
  * reports them as such).
  *

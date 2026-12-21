@@ -305,7 +305,7 @@ describe("links to sections in a text being read", () => {
     const go = vi.fn();
     render(
       <SectionLinkContext.Provider value={go}>
-        <Prose text="Siehe [Bahnregel](/reisen.md#sec-7eab5e), [alt](bnd_f0a001:sec-85877d) und [Web](https://example.com)." />
+        <Prose text="Siehe [Bahnregel](/reisen.md#sec-7eab5e), [alt](taflux://bnd_f0a001/sec-85877d) und [Web](https://example.com)." />
       </SectionLinkContext.Provider>,
     );
     fireEvent.click(screen.getByText("Bahnregel"));

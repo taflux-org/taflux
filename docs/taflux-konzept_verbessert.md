@@ -28,7 +28,7 @@ Das Managementproblem dahinter ist älter als KI: **Firmenwissen hat Unterhaltsb
 
 **Wissensbasis und KI verstärken sich gegenseitig:** Je aktueller und besser aufbereitet das Wissen ist, desto besser arbeitet die KI; zugleich bereitet die KI das Wissen weiter auf, setzt Metadaten, pflegt semantische Bezüge, stösst nötige Prüfungen an und verbessert so die Wissensbasis. **Aber der Mensch entscheidet**, was gilt, trägt die Verantwortung und verleiht Geltung.
 
-**Neun Eigenschaften tragen das Ganze:**
+**Neun Eigenschaften machen das Ganze aus:**
 
 1. **Git + OKF als Quelle der Wahrheit.** Markdown mit YAML-Frontmatter, stabile Abschnitts-IDs. Der Index ist abgeleitet und wegwerfbar.
 2. **Zustand pro Abschnitt im OKF-Header.** Vertraulichkeit, Gültigkeit, Aufbewahrungszweck, Vertrauensgrad, Verbindlichkeit, Pflegezuständigkeit — sechs getrennte Achsen, je Abschnitt eine Zeile im Header derselben Datei. Die Datei ist zugleich ein gewöhnliches OKF-Konzept, das jeder fremde Consumer liest. Die KI leitet ab, was aus der Quelle folgt, und schlägt vor, was Beurteilung ist — aber eine menschliche Bestätigung kann maschinell nicht entstehen; der Vertrauensgrad wird aus den Bestätigungen abgeleitet, nicht gesetzt. Das ist die schärfste Abgrenzung des Entwurfs: Der nächste Wettbewerber in der Kuration hat die Gegenentscheidung getroffen und lässt den Vertrauenszustand automatisch setzen ([Details](#wer-den-vertrauenszustand-setzt)).
@@ -37,7 +37,7 @@ Das Managementproblem dahinter ist älter als KI: **Firmenwissen hat Unterhaltsb
 5. **Ein dünner Web-Editor**, der über dieselben MCP-Tools schreibt wie der Agent. Damit tragen auch Mitarbeitende ohne Git-Kenntnisse bei.
 6. **Bundles als einzige Berechtigungsgrenze.** Jedes Bundle nennt seinen Leserkreis selbst; Bundles stehen nebeneinander, ohne Beziehung untereinander (ADR 0017). Ein Autorisierungsmodell, keine zweite Autorisierungsschicht.
 7. **Ein Source Watcher, der Änderungen im Fremdsystem in Prüfereignisse verwandelt.** Ändert sich ein Dokument, aus dem Wissen stammt, werden die betroffenen Abschnitte herabgestuft und vorgelegt — ein Vorschlag an den Menschen, keine Synchronisation.
-8. **Typisierte Kanten zwischen Abschnitten.** Wissen hängt zusammen; die Kante trägt, was ein Embedding nicht findet — die Ausnahme zur Regel, das Dokument hinter der Vorgabe. Sie dient dem Retrieval *und* der Aktualität: Ändert sich ein Abschnitt, sagt das Netz, was mitaltert. Die KI schlägt Kanten vor, der Mensch bestätigt — und die Kante altert selbst mit: Wechselt ein Endpunkt seinen Zustand, erbt sie ein Prüfereignis.
+8. **Typisierte Kanten zwischen Abschnitten.** Wissen hängt zusammen; die Kante hält fest, was ein Embedding nicht findet — die Ausnahme zur Regel, das Dokument hinter der Vorgabe. Sie dient dem Retrieval *und* der Aktualität: Ändert sich ein Abschnitt, sagt das Netz, was mitaltert. Die KI schlägt Kanten vor, der Mensch bestätigt — und die Kante altert selbst mit: Wechselt ein Endpunkt seinen Zustand, erbt sie ein Prüfereignis.
 9. **Verantwortung und Pflege sind getrennt.** Wer für einen Abschnitt einsteht, ist eine andere Frage als wer ihn künftig aktuell hält. Die Trennung macht **maschinelle Pflege** möglich, ohne den menschlichen Prüfschritt anzutasten: Erneuert und fortgeschrieben werden darf nur, was ein Mensch ausdrücklich dafür freigegeben hat — das erste Ja bleibt ihm vorbehalten.
 
 **Was bewusst erst spät kommt:** Fakten-Tripel und die deterministische Konflikt-Engine, die Vokabel-Freigabe-Queue, der Team-/PR-Workflow, der Source Watcher — und die Mechanik der maschinellen Pflege. Sie sind die teure Hälfte und liefern erst Wert, wenn genug Wissen da ist. Die *Achse* dagegen steht von Anfang an: Sie wird beim Review gesetzt, und wer sie nachrüstet, muss den ganzen bestätigten Bestand noch einmal ansehen.
@@ -54,7 +54,7 @@ Diese Abgrenzung steht bewusst weit vorn. Sie ist keine Einschränkung, die man 
 
 Das ist eine **Nutzungsbedingung, keine technische Sperre**: Wer einen Namen in einen Fliesstext schreibt, kann das tun. [Meilenstein 8](#meilenstein-8--pii-schutz-und-bestandsübernahme) ergänzt eine PII-Warnung am Schreib-Übergang, die die häufigsten Muster erkennt und meldet. Sie senkt die Häufigkeit, sie verhindert nichts — und ändert an der Abgrenzung nichts.
 
-**Eine bewusste, benannte Ausnahme: die Bearbeiter-Metadaten von Git.** Jeder Commit trägt Name und E-Mail-Adresse seines Autors, und beides steht dauerhaft in der Historie, die ausdrücklich nicht umgeschrieben wird. Das ist kein Versehen, sondern die Voraussetzung des Audit-Trails: «wer hat wann bestätigt» lässt sich ohne Urheber nicht nachweisen, und ein anonymes Freigabeverfahren wäre keines. Die Ausnahme ist auf das beschränkt, was das Verfahren selbst erzeugt — Bearbeiter, Zeitpunkt, Commit-Nachricht — und erstreckt sich nicht auf Inhalte. Sie gehört in die Verarbeitungsdokumentation des Kunden und ausdrücklich in die rechtliche Vorabbewertung, weil sie der einzige Punkt ist, an dem personenbezogene Daten unlöschbar im System stehen.
+**Eine bewusste, benannte Ausnahme: die Bearbeiter-Metadaten von Git.** Jeder Commit enthält Name und E-Mail-Adresse seines Autors, und beides steht dauerhaft in der Historie, die ausdrücklich nicht umgeschrieben wird. Das ist kein Versehen, sondern die Voraussetzung des Audit-Trails: «wer hat wann bestätigt» lässt sich ohne Urheber nicht nachweisen, und ein anonymes Freigabeverfahren wäre keines. Die Ausnahme ist auf das beschränkt, was das Verfahren selbst erzeugt — Bearbeiter, Zeitpunkt, Commit-Nachricht — und erstreckt sich nicht auf Inhalte. Sie gehört in die Verarbeitungsdokumentation des Kunden und ausdrücklich in die rechtliche Vorabbewertung, weil sie der einzige Punkt ist, an dem personenbezogene Daten unlöschbar im System stehen.
 
 Wer personenbezogene Daten verwalten muss, braucht dafür ein anderes System. Die Wissensbasis darf solche Datensätze höchstens *erwähnen*, indem sie auf das führende System verweist, nicht indem sie sie enthält.
 
@@ -76,7 +76,7 @@ Das ist bewusst so und wird nicht durch einen History-Rewrite ergänzt. Die Hist
 
 **Die Konsequenz gehört ins Einrichtungsgespräch, nicht ins Kleingedruckte:** Die Bundle-Zuordnung beim Anlegen ist die Entscheidung, die zählt. Ein späterer Umzug in einen engeren Bundle korrigiert die Zukunft, nicht die Vergangenheit.
 
-### Zwei Invarianten, die diese Löschsemantik tragen
+### Zwei Invarianten, auf denen diese Löschsemantik beruht
 
 Der Wert der obigen Zusage steht und fällt damit, dass die Historie tatsächlich unerreichbar bleibt. Zwei Regeln sichern das ab, und sie sind nicht verhandelbar:
 
@@ -95,7 +95,7 @@ Zusammengenommen: Gelöschtes Wissen kann selbst bei einem Fehler in der Anwendu
 - **Keine Konnektoren-Landschaft.** Das System hält keine 40 Fremdsysteme dauerhaft synchron. Es führt *eine* kuratierte Basis, deren Inhalt bewusst hineingeschrieben wird. Drei Dinge sind davon ausdrücklich **nicht** ausgeschlossen, weil sie das Prinzip nicht verletzen:
   - **Das Nebeneinander mit einem Bestandsarchiv.** Ein Agent darf gleichzeitig diese Wissensbasis und einen zweiten MCP-Server auf das Roharchiv des Kunden ansprechen. Das ist kein Widerspruch, sondern die Arbeitsteilung, für die das System gebaut ist: Das Archiv liefert *was jemand einmal geschrieben hat*, die Wissensbasis liefert *was gilt*. Damit die Unterscheidung nicht verwischt, gilt die [Trennungsregel](#archiv-neben-kuratierter-basis-die-trennungsregel).
   - **Die einmalige Bestandsübernahme.** Ein Import ist ein Schreibvorgang mit vielen Sätzen, kein Konnektor: Er läuft einmal, erzeugt Commits, und was danach passiert, folgt denselben Regeln wie jeder andere Inhalt. Verboten bleibt die *fortlaufende Synchronisation*, weil sie eine Ableitung erzeugt, die niemand verantwortet. Näheres unter [Bestandsübernahme](#bestandsübernahme-import-ohne-prüfstau).
-  - **Der Source Watcher.** Er beobachtet die Dokumente, aus denen importiert wurde, und meldet Änderungen — er überträgt sie nicht. Die Trennlinie ist scharf: Bei einer *Synchronisation* bestimmt das Quelldokument den Zustand der Basis, und niemand entscheidet; bei einem *Melder* erzeugt das Quelldokument ein Prüfereignis, und der Commit trägt den Namen eines Menschen. Näheres unter [Source Watcher](#der-source-watcher-fremdänderungen-als-prüfereignis).
+  - **Der Source Watcher.** Er beobachtet die Dokumente, aus denen importiert wurde, und meldet Änderungen — er überträgt sie nicht. Die Trennlinie ist scharf: Bei einer *Synchronisation* bestimmt das Quelldokument den Zustand der Basis, und niemand entscheidet; bei einem *Melder* erzeugt das Quelldokument ein Prüfereignis, und im Commit steht der Name eines Menschen. Näheres unter [Source Watcher](#der-source-watcher-fremdänderungen-als-prüfereignis).
 - **Kein Schutz gegen vorsätzliche Insider.** Siehe [Die Grenze des Schutzes](#die-grenze-des-schutzes-versehen-vs-vorsatz).
 
 ------
@@ -140,7 +140,7 @@ Der Unterhaltsvergleich bedeutet ausdrücklich **nicht**, dass Wissen verbraucht
 
 ### Mögliche Ressourcenwirkung — kein Architekturversprechen
 
-Kuratiertes, abschnittsgranulares Retrieval kann den Kontext reduzieren, den ein Modell für eine Aufgabe verarbeiten muss. Daraus folgt eine **plausible, aber zu messende** Produktthese: Für bestimmte Aufgaben kann ein kleineres oder günstigeres Modell auf gut kuratiertem Firmenwissen ausreichen, wo sonst ein grösseres Modell auf einem Dokumenthaufen nötig wäre. Das Konzept setzt diese These **nicht** als Voraussetzung voraus. Die Architektur muss auch dann tragen, wenn sie sich empirisch nur teilweise bestätigt.
+Kuratiertes, abschnittsgranulares Retrieval kann den Kontext reduzieren, den ein Modell für eine Aufgabe verarbeiten muss. Daraus folgt eine **plausible, aber zu messende** Produktthese: Für bestimmte Aufgaben kann ein kleineres oder günstigeres Modell auf gut kuratiertem Firmenwissen ausreichen, wo sonst ein grösseres Modell auf einem Dokumenthaufen nötig wäre. Das Konzept setzt diese These **nicht** als Voraussetzung voraus. Die Architektur muss auch dann funktionieren, wenn sie sich empirisch nur teilweise bestätigt.
 
 Deshalb gelten drei Kommunikationsregeln:
 
@@ -181,7 +181,7 @@ Das Feld «Markdown + Git + MCP + Supersession» ist 2026 dicht besetzt. Eine Re
 
 Zwei Konsequenzen, und beide sind gut. Erstens: Was hier commoditisiert wird, ist Souveränität als **Ort**. Unbesetzt bleibt Souveränität als **Eigenschaft des einzelnen Abschnitts** — die Stufe entscheidet über den Vertrauensraum, und dass ein Kunde drei Räume statt zwei führt, ist eine Konfigurationszeile. Zweitens: Wenn Modelle austauschbar und billig werden, wandert der Wert in den Kontext. Das ist genau die These dieses Produkts, und der Markt bestätigt sie, statt sie zu untergraben.
 
-Daraus folgt auch die Antwort auf den Kosteneinwand «lange Kontexte sind lokal zu teuer». Sie stimmt — und trifft das Gegenteil dessen, was dieses System tut: Abschnittsgranulares, kuratiertes Retrieval mit Titelzeilen für die Breite und Volltext für die Tiefe ist die Gegenmassnahme gegen aufgeblähten Input, nicht sein Beispiel. Dazu die Mengenrechnung, die ins Verkaufsgespräch gehört: Läuft der lokale Raum nur für das strengste Material, trägt er einen kleinen Bruchteil der Anfragen. Das ist eine Workstation, kein Rechenzentrum.
+Daraus folgt auch die Antwort auf den Kosteneinwand «lange Kontexte sind lokal zu teuer». Sie stimmt — und trifft das Gegenteil dessen, was dieses System tut: Abschnittsgranulares, kuratiertes Retrieval mit Titelzeilen für die Breite und Volltext für die Tiefe ist die Gegenmassnahme gegen aufgeblähten Input, nicht sein Beispiel. Dazu die Mengenrechnung, die ins Verkaufsgespräch gehört: Läuft der lokale Raum nur für das strengste Material, bearbeitet er einen kleinen Bruchteil der Anfragen. Das ist eine Workstation, kein Rechenzentrum.
 
 **Das Datenmodell ist Commodity — und das ist eine gute Nachricht.** Dass mehrere unabhängige Projekte auf dieselbe Lösung gekommen sind (Markdown im Git, abgeleiteter Index, Supersession statt Überschreiben, Statusfelder pro Einheit), validiert den Entwurf. Es heisst zugleich: «Git ist die Wahrheit», «Aktualitätsstatus», «lokal und quelloffen» taugen nicht als Verkaufsargument. Wer damit verkauft, verkauft gegen ein halbes Dutzend Apache-/MIT-lizenzierter Projekte, die es schon können.
 
@@ -248,7 +248,7 @@ Dazu die Positionsunterschiede: data-olympus richtet sich ausdrücklich an *Codi
 - **Verifikation über verbundene Fremdquellen hinweg.** Nicht nur eigene Karten, sondern auch Dokumente in Google Drive, Confluence oder SharePoint werden im Quellsystem selbst als verifiziert oder unverifiziert geführt.
 - **Maschinell gesetzte Verifikation.** Agenten prüfen täglich, was tatsächlich in Antworten verwendet wurde, und entscheiden nach Nutzungs-, Inhalts- und Engagement-Regeln über den Vertrauenszustand. Auto-Verify ist Vorgabe, Auto-Unverify ist abgeschaltet. Jede Entscheidung landet mit Begründung in einem Quality Log und ist überschreibbar. **Das ist keine Annäherung an diesen Entwurf, sondern seine Umkehrung** — siehe [Wer den Vertrauenszustand setzt](#wer-den-vertrauenszustand-setzt).
 - **Widerspruch zwischen Agenten als Prüfsignal.** Bewerten mehrere Agenten dieselbe Fremdquelle unterschiedlich, wird das sichtbar gemacht — eine Vorstufe der [Prüf-Kaskade](#veraltung-ereignisgesteuert-plus-rollierend).
-- **MCP in beide Richtungen.** Guru betreibt einen eigenen MCP-Server und bindet umgekehrt Fremdwerkzeuge über MCP an. «MCP als Schnittstelle» trägt als Verkaufsargument nicht mehr; was aus [USP 5](#die-fünf-usps) trägt, ist das Datenversprechen, nicht das Protokoll.
+- **MCP in beide Richtungen.** Guru betreibt einen eigenen MCP-Server und bindet umgekehrt Fremdwerkzeuge über MCP an. «MCP als Schnittstelle» taugt nicht mehr als Verkaufsargument; was aus [USP 5](#die-fünf-usps) überzeugt, ist das Datenversprechen, nicht das Protokoll.
 - **Publishing-Workflow** — ein Freigabe-Gate vor der Veröffentlichung, nicht nur Verifikation danach.
 - **Nutzungssignale** als Qualitätsindikator: Was oft abgerufen wird, wird bevorzugt gepflegt. Billig zu bauen und sinnvoll, deshalb als [Meilenstein 7](#meilenstein-7--nachweis-messung-nutzungssignale-und-manipulationssichere-quittungen) eingeplant.
 - **Zitierte Antworten** mit Rückverweis auf die Quellkarte. Ab Meilenstein 2 ebenfalls vorhanden ([Details](#belegte-antworten)) — der Unterbau ist ohnehin da, weil jeder Treffer seine Abschnitts-ID mitführt.
@@ -261,7 +261,7 @@ Drei weitere Guru-Fähigkeiten sind hier **bewusst nicht vorgesehen**, nicht etw
 
 **Wo sie schwach sind.** Nutzerberichte nennen durchgängig dieselben Punkte: Das Karten-Format stösst bei langen, zusammenhängenden Dokumenten an Grenzen; die Suche verrauscht, wenn die Basis wächst; und der Nutzen hängt vollständig an der Pflegedisziplin.
 
-Drei präzisere Unterschiede, die im Gespräch tragen:
+Drei präzisere Unterschiede, die im Gespräch überzeugen:
 
 - **Der Auslöser ist die Nutzung, nicht die Frist.** Die maschinelle Prüfung sieht ausschliesslich Inhalte an, die tatsächlich verwendet wurden. Ein Abschnitt, den ein Jahr lang niemand abgefragt hat, wird nie angefasst — und genau dort wird stille Veraltung teuer. Hier läuft die Frist unabhängig von der Nutzung; die Nutzungssignale aus [Meilenstein 7](#meilenstein-7--nachweis-messung-nutzungssignale-und-manipulationssichere-quittungen) sortieren die Warteschlange, sie öffnen sie nicht. **Diese Zusage muss ehrlich bleiben:** Der rollierende Zyklus hat eine Backlog-Obergrenze und erreicht in einem grossen Bestand auch nicht alles. Die Aussage lautet nicht «wir finden alles», sondern «unsere Auswahl folgt Alter, Verbindlichkeit und Risiko statt Beliebtheit, und der Rückstand ist sichtbar».
 - **Der Ausgang ist ein anderer.** Ungenutztes Unverifiziertes wandert dort in eine Auto-Archiv-Warteschlange. Hier wird herabgestuft, mit Anlass, Datum und Entscheider — beides verschwindet aus den Antworten, aber nur bei einem lässt sich hinterher beantworten, warum.
@@ -271,7 +271,7 @@ Entscheidend für die Abgrenzung ist aber etwas anderes: **Guru ist ein Cloud-Di
 
 > **Der Satz für das Gespräch:** *Guru sichert zu, dass kein vertraulicher Inhalt bei einem Fremdmodell verbleibt. taflux sorgt dafür, dass er dort gar nicht erst ankommen kann, weil er im Index dieses Vertrauensraums nicht existiert.*
 
-**Wissenschaftliche Basis.** Keine publizierte Forschung. Die Grundlage ist ein Jahrzehnt Produktpraxis und ein empirisches Argument, das in der Branche inzwischen Konsens ist: Das eigentliche Problem der Unternehmenssuche ist nicht Auffinden, sondern Vertrauen — veraltete Information ist gefährlicher als fehlende, weil Mitarbeitende danach handeln. Genau diese These trägt auch dieses Produkt; Guru hat sie nur früher besetzt.
+**Wissenschaftliche Basis.** Keine publizierte Forschung. Die Grundlage ist ein Jahrzehnt Produktpraxis und ein empirisches Argument, das in der Branche inzwischen Konsens ist: Das eigentliche Problem der Unternehmenssuche ist nicht Auffinden, sondern Vertrauen — veraltete Information ist gefährlicher als fehlende, weil Mitarbeitende danach handeln. Auf genau dieser These beruht auch dieses Produkt; Guru hat sie nur früher besetzt.
 
 ------
 
@@ -285,7 +285,7 @@ Entscheidend für die Abgrenzung ist aber etwas anderes: **Guru ist ein Cloud-Di
 - **Berechtigungs-Spiegelung aus Fremdsystemen.** Konnektoren lassen sich auf «Auto Sync Permissions» stellen: Onyx führt dann eine Zugriffsliste aus der Quelle mit und schränkt Nutzer auf das ein, was sie dort sehen dürfen. Dokument-Zugriffslisten und externe Gruppenmitgliedschaften werden periodisch nachgezogen. Verfügbar für einen Teil der Konnektoren und nur in der Enterprise Edition.
 - **Skalierung und Betriebsreife**, inklusive luftdicht getrennter (air-gapped) Installationen.
 
-**Identität: gleiche Grundlage, anderer Schnitt.** Onyx authentifiziert über OIDC/SAML/OAuth2 und hat RBAC mit den Rollen Basic, Curator und Admin — dieselbe Grundlage, die auch hier ab [Meilenstein 5](#meilenstein-5--geteilter-betrieb) trägt. Der Unterschied liegt eine Ebene tiefer: Onyx hat *eine* Identitätsverwaltung, aber *zwei* Berechtigungsbestände — den eigenen und die gespiegelte Kopie aus jeder Quelle. Hier gibt es genau einen: den [Bundle](#bundles-berechtigung-zusammenhang-und-vorrang).
+**Identität: gleiche Grundlage, anderer Schnitt.** Onyx authentifiziert über OIDC/SAML/OAuth2 und hat RBAC mit den Rollen Basic, Curator und Admin — dieselbe Grundlage, die auch hier ab [Meilenstein 5](#meilenstein-5--geteilter-betrieb) gilt. Der Unterschied liegt eine Ebene tiefer: Onyx hat *eine* Identitätsverwaltung, aber *zwei* Berechtigungsbestände — den eigenen und die gespiegelte Kopie aus jeder Quelle. Hier gibt es genau einen: den [Bundle](#bundles-berechtigung-zusammenhang-und-vorrang).
 
 **Warum die Spiegelung hier nicht nachgebaut wird.** Sie ist für Onyx richtig, weil dort das indizierte Objekt *identisch mit dem Quelldokument* ist — dann ist die Quell-Zugriffsliste die passende Regel. Ein kuratierter Abschnitt ist das nicht: Er ist von einem Menschen formuliert und speist sich womöglich aus mehreren Dokumenten. Für Vererbung gäbe es nur zwei Regeln, und beide taugen nicht — die Vereinigung wäre eine Rechteausweitung, die Schnittmenge erzeugte Abschnitte, die niemand mehr lesen darf. Dazu kommen zwei strukturelle Punkte: SharePoint und Confluence kennen keine Berechtigung *unterhalb der Datei*, könnten über Abschnitte also gar nichts aussagen; und eine periodisch nachgezogene Kopie ist fail-open — wird ein Zugriff in der Quelle entzogen, gilt bis zum nächsten Lauf der alte Stand. Die Quell-Zugriffsliste wird deshalb nur als *Vertraulichkeitssignal* für das Modell-Routing ausgewertet, nie als Leseregel für Menschen ([Details](#der-source-watcher-fremdänderungen-als-prüfereignis)).
 
@@ -309,7 +309,7 @@ Entscheidend für die Abgrenzung ist aber etwas anderes: **Guru ist ein Cloud-Di
 
 **Was sie haben, was hier fehlt.**
 
-- **Das Mandat als erstklassiges Objekt.** Statt einer Freigabe pro Vorgang gibt es eine benannte, stehende Autorisierung: zweckgebunden, mit harten Obergrenzen für Kosten und Parallelität, **on thy fly widerrufbar**, vollständig auditiert. Der Widerruf ist physisch — er beendet die laufenden Container. Das ist für *ihr* Problem eine saubere Konstruktion — sie brauchen sie, weil autonome worker fortlaufend und unbeaufsichtigt fremden Code verändern. Für eine Wissensbasis trägt das Konzept nicht; siehe [Verworfene Ansätze](#verworfene-ansätze).
+- **Das Mandat als erstklassiges Objekt.** Statt einer Freigabe pro Vorgang gibt es eine benannte, stehende Autorisierung: zweckgebunden, mit harten Obergrenzen für Kosten und Parallelität, **on thy fly widerrufbar**, vollständig auditiert. Der Widerruf ist physisch — er beendet die laufenden Container. Das ist für *ihr* Problem eine saubere Konstruktion — sie brauchen sie, weil autonome worker fortlaufend und unbeaufsichtigt fremden Code verändern. Für eine Wissensbasis passt das Konzept nicht; siehe [Verworfene Ansätze](#verworfene-ansätze).
 - **Zwei strukturelle Gates in einer Zustandsmaschine.** Unzulässige Übergänge werden von der Plattform abgelehnt, nicht von einer Konvention. Hier existiert dasselbe in der Übergangsvalidierung von `set_section_state` — aber als Implementierungsdetail, nicht als benannte Architekturaussage.
 - **Automatischer-Reviewer mit begrenztem Korrekturzyklus** und Eskalation statt Durchwinken.
 - **Betriebsbild statt Warteschlange.** Dashboard mit Infos: Alles in Arbeit, alle Projekte, was auf wen wartet, was es gekostet hat. Die Ansicht *Zur Prüfung* ist dagegen eine Liste ohne Kostenachse.
@@ -360,7 +360,7 @@ Zwei Ideen sind dagegen anschlussfähig und nicht abgedeckt. **Löschzertifikate
 
 *Die Architekturgrenze, die beide Pfeiler stützt:* **wer den Vertrauenszustand setzen darf.** Bei Guru ist die automatische Setzung der Normalfall und der Mensch die Korrektur; hier ist es umgekehrt, und zwar technisch erzwungen. Das ist die Verlagerung der Abgrenzung von einem Funktionsvergleich, der irgendwann eingeholt wird, auf eine Entwurfsentscheidung, die nicht nebenbei nachgerüstet werden kann.
 
-**Und eine Abgrenzung, die dem häufigsten Einwand zuvorkommt.** «Wir haben doch schon SharePoint» ist die Standardreaktion, und sie lässt sich nicht mit einem Argument über Kuration beantworten, sondern nur mit einem Mechanismus: *Die Dokumente bleiben, wo sie sind. Was gilt, steht in der Basis. Ändert sich ein Dokument, das eine geltende Regel trägt, wird die Regel herabgestuft und vorgelegt.* Das ist der Punkt, an dem Kuration aufhört, nach Mehrarbeit zu klingen.
+**Und eine Abgrenzung, die dem häufigsten Einwand zuvorkommt.** «Wir haben doch schon SharePoint» ist die Standardreaktion, und sie lässt sich nicht mit einem Argument über Kuration beantworten, sondern nur mit einem Mechanismus: *Die Dokumente bleiben, wo sie sind. Was gilt, steht in der Basis. Ändert sich ein Dokument, auf dem eine geltende Regel beruht, wird die Regel herabgestuft und vorgelegt.* Das ist der Punkt, an dem Kuration aufhört, nach Mehrarbeit zu klingen.
 
 **Die Wörter sind es allerdings nicht mehr.** «Souverän», «menschliche Freigabe», «Audit-Trail», «reguliertes Europa» werden inzwischen von mehreren Anbietern gleichzeitig belegt, Ratum eingeschlossen und auf Deutsch. Der Unterschied muss deshalb am Mechanismus vorgeführt werden — an der sichtbaren Auslassung, am Datum neben der Antwort — und nicht am Vokabular behauptet werden.
 
@@ -375,7 +375,7 @@ Zwei Ideen sind dagegen anschlussfähig und nicht abgedeckt. **Löschzertifikate
 
 **Ein Vorteil ist bereits durch Dritte belegt und sollte offensiv genutzt werden.** data-olympus arbeitet keyword-basiert ohne dichte Vektoren und beziffert die Folge selbst: Trefferquote 0,036 bei locker formulierten Anfragen. Eine unabhängige Messung auf LongMemEval kommt für BM25+Vektor-Hybrid auf 95,2 % Recall@5 gegenüber 86,2 % bei reinem BM25. Der hier gewählte Hybrid-Ansatz ist damit fremdbelegt im Vorteil — und zwar genau im Alltagsfall des nicht-technischen Firmenwissens, wo jemand «wie war das nochmal mit dem Urlaubsantrag» fragt und die Regel «Abwesenheitsverwaltung» heisst.
 
-**Wo die Identitätsverwaltung steht.** Die Anbindung an den Identitätsanbieter des Kunden (OIDC, wahlweise SAML) gehört zu [Meilenstein 5](#meilenstein-5--geteilter-betrieb) und ist keine spätere Ergänzung: Sobald das Bundle die Berechtigungsgrenze trägt, muss die Zuordnung Mensch → Lesegruppe aus Verzeichnisgruppen kommen. Eine handgepflegte Zuordnungsliste wäre genau die Nebenbuchhaltung, die still veraltet — im Mechanismus gegen Veraltung ein besonders schlechter Ort dafür.
+**Wo die Identitätsverwaltung steht.** Die Anbindung an den Identitätsanbieter des Kunden (OIDC, wahlweise SAML) gehört zu [Meilenstein 5](#meilenstein-5--geteilter-betrieb) und ist keine spätere Ergänzung: Sobald das Bundle die Berechtigungsgrenze bildet, muss die Zuordnung Mensch → Lesegruppe aus Verzeichnisgruppen kommen. Eine handgepflegte Zuordnungsliste wäre genau die Nebenbuchhaltung, die still veraltet — im Mechanismus gegen Veraltung ein besonders schlechter Ort dafür.
 
 ### Wer den Vertrauenszustand setzt
 
@@ -387,15 +387,15 @@ Aus dieser Grenze folgt eine Dreiteilung, die jede automatische Beteiligung an d
 
 ### Ableiten — automatisch gesetzt, und es wirkt vollständig
 
-Was **reproduzierbar aus der Quelle folgt**, darf automatisch gesetzt werden, und der Wert wirkt ohne Einschränkung. Ein solcher Wert trägt keinen eigenen Wahrheitsanspruch und keinen Autor: Wird er gelöscht und der Lauf wiederholt, entsteht derselbe Wert. Ein Fehler darin ist ein Fehler der Ableitung, kein Fehlurteil, und wird durch einen neuen Lauf behoben.
+Was **reproduzierbar aus der Quelle folgt**, darf automatisch gesetzt werden, und der Wert wirkt ohne Einschränkung. Ein solcher Wert hat keinen eigenen Wahrheitsanspruch und keinen Autor: Wird er gelöscht und der Lauf wiederholt, entsteht derselbe Wert. Ein Fehler darin ist ein Fehler der Ableitung, kein Fehlurteil, und wird durch einen neuen Lauf behoben.
 
 Dazu gehören: Abschnittsgrenzen und stabile IDs, `origin`, Herkunftszeiger mit Fassung und Hash, `source_url`, `researched_at`, das Alter aus dem Quellsystem, `tags`, `tier` aus dem Vorgabewert des `type`, und `classification` **ausschliesslich höherstufend**.
 
-`type` liegt auf der Grenze und wird deshalb gesondert behandelt: Formal ist es eine Ableitung, in der Wirkung ein Urteil, weil `review_interval` und `tier` daran hängen. Ein geratenes `type` erzeugt einen falschen Prüfrhythmus für einen Abschnitt, den nie jemand angesehen hat. **`type` wird deshalb nur abgeleitet, wo ein Quellsignal es trägt** — Ordnerlage, Dokumentklasse, Vorlage —, sonst bleibt es leer und geht in den Befund.
+`type` liegt auf der Grenze und wird deshalb gesondert behandelt: Formal ist es eine Ableitung, in der Wirkung ein Urteil, weil `review_interval` und `tier` daran hängen. Ein geratenes `type` erzeugt einen falschen Prüfrhythmus für einen Abschnitt, den nie jemand angesehen hat. **`type` wird deshalb nur abgeleitet, wo ein Quellsignal es stützt** — Ordnerlage, Dokumentklasse, Vorlage —, sonst bleibt es leer und geht in den Befund.
 
 #### Vorschlagen — automatisch gesetzt, aber es wirkt nur additiv
 
-Was **Beurteilung** ist, darf ebenfalls automatisch geschrieben werden. Ein Vorschlag ist nicht wirkungslos: Eine Basis mit maschinell vorgeschlagenen Kanten und aufgedeckten Widersprüchen ist sofort und ohne jeden Klick besser als eine ohne. Ein Vorschlag ist aber nicht reproduzierbar, macht eine Aussage über die Welt, die über die Quelle hinausgeht, und trägt einen Autor. Deshalb gilt die Asymmetrie:
+Was **Beurteilung** ist, darf ebenfalls automatisch geschrieben werden. Ein Vorschlag ist nicht wirkungslos: Eine Basis mit maschinell vorgeschlagenen Kanten und aufgedeckten Widersprüchen ist sofort und ohne jeden Klick besser als eine ohne. Ein Vorschlag ist aber nicht reproduzierbar, macht eine Aussage über die Welt, die über die Quelle hinausgeht, und hat einen Autor. Deshalb gilt die Asymmetrie:
 
 > **Vorschläge dürfen erweitern, nie beschneiden und nie aufwerten.**
 
@@ -418,7 +418,7 @@ Eine Bestätigung ist ausnahmslos menschlich: Ein `human:`-Eintrag in `verified`
 
 Die Dreiteilung bleibt eine Absichtserklärung, solange sie nur im Prompt steht. Sie wird zur **Protokoll-Eigenschaft**, weil die MCP-Apps-Erweiterung Werkzeuge kennt, die dem Modell gar nicht erst angeboten werden.
 
-Ein Werkzeug trägt unter `_meta.ui` ein `visibility`-Array aus `"model"` und `"app"`; fehlt es, gilt beides. Der Host **darf** ein Werkzeug nicht in die Werkzeugliste des Agenten aufnehmen, wenn `"model"` fehlt, und **muss** App-Aufrufe für Werkzeuge ohne `"app"` ablehnen. Server-übergreifende Aufrufe sind für app-only Werkzeuge grundsätzlich blockiert — ein zweiter, kompromittierter MCP-Server erreicht sie also nicht.
+Ein Werkzeug hat unter `_meta.ui` ein `visibility`-Array aus `"model"` und `"app"`; fehlt es, gilt beides. Der Host **darf** ein Werkzeug nicht in die Werkzeugliste des Agenten aufnehmen, wenn `"model"` fehlt, und **muss** App-Aufrufe für Werkzeuge ohne `"app"` ablehnen. Server-übergreifende Aufrufe sind für app-only Werkzeuge grundsätzlich blockiert — ein zweiter, kompromittierter MCP-Server erreicht sie also nicht.
 
 **Die Grenze folgt exakt der Dreiteilung, nicht einer eigenen Liste:**
 
@@ -432,7 +432,7 @@ Ein Werkzeug trägt unter `_meta.ui` ein `visibility`-Array aus `"model"` und `"
 >
 > Sie ist trotzdem in die zweite Zeile gewandert, weil der Direktschreibvorgang den einen Zustand erzeugte, in dem sich die Achsen widersprachen: ein bestätigter Abschnitt (ein Mensch steht für Inhalt **und** Stufe ein) neben leerem `classification_confirmed_at` (für die Stufe steht niemand ein). Der Datensatz sagte zwei Dinge zugleich.
 >
-> Der Vorschlag verliert die Sofortwirkung **nicht**: Ein schwebender Anhebungswunsch wird fail-closed eingefaltet — die Stufe zählt als angehoben und die Bestätigung als entwertet —, der Abschnitt verlässt also im selben Moment jeden filternden Raum. Was er gewinnt, ist die Rücknehmbarkeit. Die Direktanhebung war eine Einbahnstrasse: Eine übervorsichtige Maschine sperrte Wissen endgültig weg, auch wenn nie jemand hinsah, und ein dauerhaft schrumpfender Cloud-Index ist nach [§Pflege](#pflege) ein stilles Versagen von USP 2.
+> Der Vorschlag verliert die Sofortwirkung **nicht**: Ein schwebender Anhebungswunsch wird fail-closed (im Zweifel zur sicheren Seite) eingerechnet — die Stufe zählt als angehoben und die Bestätigung als entwertet —, der Abschnitt verlässt also im selben Moment jeden eingeschränkten Vertrauensraum. Was er gewinnt, ist die Rücknehmbarkeit. Die Direktanhebung war eine Einbahnstrasse: Eine übervorsichtige Maschine sperrte Wissen endgültig weg, auch wenn nie jemand hinsah, und ein dauerhaft schrumpfender Cloud-Index ist nach [§Pflege](#pflege) ein stilles Versagen von USP 2.
 >
 > Für die **Herabstufung** gilt das Gegenteil, und sie bleibt in der dritten Zeile: Falten hilft dort nicht — ein Wunsch, eine Tür zu öffnen, hält nichts geschlossen, solange er in der Warteschlange liegt. Eine Ablehnung ist ein klares Signal, ein still notierter Wunsch nicht.
 
@@ -442,7 +442,7 @@ Die Herabstufung gehört ausdrücklich dazu und ist sogar der wichtigere Fall: S
 
 **Der Ablauf einer Bestätigung:**
 
-1. Das Modell darf schreiben und vorschlagen. `set_section_state` weist `verified`, `classification_confirmed_at`, `reopened` und `frame` über den modellsichtbaren Pfad **grundsätzlich ab** — die Felder, die festhalten, dass ein **Mensch** etwas getan hat oder ein interner Lauf etwas festgestellt hat. Sie werden serverseitig erzeugt und nie von einem Aufrufer entgegengenommen, auch nicht vom Editor: Ein Wert, den ein Client wählen kann, ist ein Wert, den ein Client falsch setzen kann, und alle tragen nach aussen.
+1. Das Modell darf schreiben und vorschlagen. `set_section_state` weist `verified`, `classification_confirmed_at`, `reopened` und `frame` über den modellsichtbaren Pfad **grundsätzlich ab** — die Felder, die festhalten, dass ein **Mensch** etwas getan hat oder ein interner Lauf etwas festgestellt hat. Sie werden serverseitig erzeugt und nie von einem Aufrufer entgegengenommen, auch nicht vom Editor: Ein Wert, den ein Client wählen kann, ist ein Wert, den ein Client falsch setzen kann, und alle gehen mit jedem Export nach aussen.
 2. Will der Nutzer bestätigen, ruft das Modell höchstens `open_review(section_id)` auf — lesend, öffnet die Prüfansicht.
 3. Die Ansicht zeigt Text und Änderung, Klassifizierung, Gültigkeit, Verbindlichkeit und bisherigen Vertrauensgrad. Damit ist die Bedingung erfüllt, dass die Bestätigung erst **nach Sicht der Einstufung** erfolgen kann.
 4. Erst die App ruft `confirm_section(...)` mit `visibility: ["app"]` auf und sendet dabei die Stufe mit, die sie gezeigt hat (`seen_classification`). Der Server hängt `{ by: human:<Kennung der Person>, at, hash }` an und datiert `classification_confirmed_at` nur, wenn die gesehene Stufe die gespeicherte ist. Das Modell kennt weder Namen noch Schema.
@@ -466,7 +466,7 @@ Der naheliegendste Einwand gegen die vorige Grenze lautet: *«Ihr menschliches G
 - **Der Rückstand ist gedeckelt, nicht offen.** Die Backlog-Obergrenze des rollierenden Zyklus regelt die Menge selbst: Wächst der Prüfbestand, drosselt sich die Vorlage. Es entsteht kein Stau, der irgendwann für Resignation sorgt.
 - **Die Reihenfolge folgt Risiko, nicht Zufall.** Verbindlichkeit, `type`, Nest-Härte, Bundle und — als Sortierung innerhalb der Klasse, nie als Tor — die Nutzungshäufigkeit. Was zuerst vorgelegt wird, ist das, wo ein Irrtum am teuersten wäre.
 - **Die Prüfung ist billig, weil die Einheit klein ist.** Ein Abschnitt mit vorgelegtem Diff, vorgeschlagenen Kanten und Ähnlichkeitsliste ist eine Entscheidung von Sekunden, keine Dokumentendurchsicht.
-- **Ungeprüftes ist nicht unsichtbar, sondern markiert.** Nichts verschwindet, weil niemand geklickt hat. Es wird ausgeliefert und trägt seinen Zustand mit — das ist [USP 2](#die-fünf-usps), und es nimmt dem Rückstand die Schärfe.
+- **Ungeprüftes ist nicht unsichtbar, sondern markiert.** Nichts verschwindet, weil niemand geklickt hat. Es wird ausgeliefert, und sein Zustand wird mitgeliefert — das ist [USP 2](#die-fünf-usps), und es nimmt dem Rückstand die Schärfe.
 
 **Was ehrlich benannt bleibt:** Bei einer Bestandsübernahme mit zehntausenden Abschnitten wird ein Grossteil des Bestands auf absehbare Zeit `unconfirmed` bleiben. Das ist gewollt und wird sichtbar ausgeliefert. Die Zusage lautet nicht «alles ist geprüft», sondern «Sie sehen jederzeit, was geprüft ist, was nicht, und warum das Nächste an der Reihe ist».
 
@@ -482,7 +482,7 @@ Daraus folgen drei Modi, und sie sind **Punkte auf einer Achse, die der Kunde se
 | **(b1) Getrennte Räume** | Vertrauliches darf bestimmte Modelle nicht erreichen; dem *Client* wird bezüglich Prompt-Injektion vertraut | Vertraulichkeits-Routing über getrennte Indizes je Raum | eine sichtbare Profilwahl mehr |
 | **(b2) Feindlicher Client** | Auch der schreibende Client könnte kompromittiert sein | Zusätzlich der [Nur-Schreib-Endpunkt mit Quarantäne](#nur-schreib-endpunkt-und-quarantäne) | für den benannten Bedrohungsfall, nicht für alle |
 
-**Modus (a) ist das Produkt und der Volumenmarkt.** Er trägt vollständig auf USP 1, 3, 4 und 5 — keiner davon hängt an der Cloud-Frage. **(b1) und (b2) sind Ausbaustufen für benannte Schutz- und Bedrohungsfälle**, die nur sieht, wer sie ausdrücklich will. Insbesondere gehört die Quarantäne-Mechanik aus (b2) nie in die Standard-Erzählung — sie ist die Antwort auf eine Frage, die die wenigsten stellen («was, wenn der schreibende Client selbst feindlich ist?»), und als *Antwort auf diese Frage* ist sie ein Beweis von Ernsthaftigkeit, nicht ein Vermittlungsproblem.
+**Modus (a) ist das Produkt und der Volumenmarkt.** Er beruht vollständig auf USP 1, 3, 4 und 5 — keiner davon hängt an der Cloud-Frage. **(b1) und (b2) sind Ausbaustufen für benannte Schutz- und Bedrohungsfälle**, die nur sieht, wer sie ausdrücklich will. Insbesondere gehört die Quarantäne-Mechanik aus (b2) nie in die Standard-Erzählung — sie ist die Antwort auf eine Frage, die die wenigsten stellen («was, wenn der schreibende Client selbst feindlich ist?»), und als *Antwort auf diese Frage* ist sie ein Beweis von Ernsthaftigkeit, nicht ein Vermittlungsproblem.
 
 **Was das für die Gewichtung der USPs heisst:** Der Einstieg der Erzählung läuft über **USP 1 — verantwortete Geltung**, weil das das Problem trifft, das jeder Kunde hat, auch der mit vollem Vertrauen in seinen Provider. **USP 2 — Souveränität — bleibt gleichrangig im Zentrum, ist aber nicht die Eröffnung.** Souveränität wird dadurch nicht kleiner: Sie hat mehrere Dimensionen — Daten-Souveränität über offene Formate ([USP 5](#die-fünf-usps)), die Freiheit, selbst zu bestimmen, was mit Vertraulichem geschieht ([USP 2](#die-fünf-usps)), und die Erkenntnis-Souveränität, selbst zu wissen, was gilt ([USP 1](#die-fünf-usps)) — und nur *eine* davon, der Cloud-Schutz, wird von der Provider-Zusicherung berührt. Die anderen wachsen mit ihr: Je mehr Firmen ihrer KI ihr Wissen anvertrauen, desto grösser wird das Problem, dass dieses Wissen veraltet und unverantwortet ist.
 
@@ -525,7 +525,7 @@ Praktisch verwertbar für die Nachweisführung bei **ISO 27001**, **SOC 2**, **T
 
 *Der Mechanismus.* **Physischer Schutz durch getrennte Indizes je Vertrauensraum** — was ein Raum nicht sehen darf, existiert in seinem Index gar nicht. Der Schutz beruht auf der Abwesenheit des Inhalts, nicht auf korrektem Regel-Code, und ist loop-sicher, weil ein Agent nicht nachladen kann, was nicht da ist. Beliebig viele Räume, ohne dass der Bestand angefasst wird; **fail-closed** bei Unsicherheit; zentrales Audit-Trail über jede Modellwahl.
 
-*Die Sichtbarkeit der Lücke.* Der Agent antwortet nie stillschweigend auf beschnittener Faktenlage. Der Unterschied zum reifsten Wettbewerber ist inzwischen fein und muss präzise sitzen: Dort wird **subtraktiv** gearbeitet — Ungeprüftes verschwindet aus der Antwort, und danach kann der Nutzer nicht mehr unterscheiden, ob es nichts gibt oder ob es etwas Ungeprüftes gibt. Hier wird **deklarativ** gearbeitet: Ungeprüftes wird ausgeliefert und trägt seinen Zustand mit.
+*Die Sichtbarkeit der Lücke.* Der Agent antwortet nie stillschweigend auf beschnittener Faktenlage. Der Unterschied zum reifsten Wettbewerber ist inzwischen fein und muss präzise sitzen: Dort wird **subtraktiv** gearbeitet — Ungeprüftes verschwindet aus der Antwort, und danach kann der Nutzer nicht mehr unterscheiden, ob es nichts gibt oder ob es etwas Ungeprüftes gibt. Hier wird **deklarativ** gearbeitet: Ungeprüftes wird ausgeliefert, und sein Zustand wird mitgeliefert.
 
 > *Ein System, das Unsicheres entfernt, macht die Wissenslücke unsichtbar. Ein System, das es markiert ausliefert, macht sie zur Information.*
 
@@ -533,11 +533,11 @@ Die zweite Sorte Auslassung kann nur benennen, wer Routing hat: «Hier gibt es e
 
 > **Der Satz für das Gespräch:** *Nicht das Modell meldet die Lücke. Die Auslieferungsschicht meldet sie — und das Modell erfährt nicht einmal, dass es eine gab.*
 
-**USP 3 — Wissen, das zusammenhängt und mitaltert.** Abschnitte tragen typisierte Kanten — *betrifft*, *ersetzt*, *verfeinert*, *Ausnahme von*, *gilt nur mit*, *beruht auf*.
+**USP 3 — Wissen, das zusammenhängt und mitaltert.** Abschnitte haben typisierte Kanten — *betrifft*, *ersetzt*, *verfeinert*, *Ausnahme von*, *gilt nur mit*, *beruht auf*.
 
 **Was hier ausdrücklich nicht der USP ist:** einen Graphen zu haben. Bitemporale Kanten mit maschineller Ungültigsetzung sind Stand der Technik und in mehreren Projekten mit fünfstelligen Sternzahlen produktiv. Drei Dinge sind es nicht:
 
-- **Die Kante trägt Verantwortung.** Anderswo entscheidet ein Sprachmodell über Kanten-Ungültigsetzung. Hier ist die Kante ein Vorschlag, bis ein Mensch sie bestätigt — und ein unbestätigter Vorschlag darf **erweitern, nie beschneiden und nie aufwerten**.
+- **Für eine Kante steht ein Mensch ein.** Anderswo entscheidet ein Sprachmodell über Kanten-Ungültigsetzung. Hier ist die Kante ein Vorschlag, bis ein Mensch sie bestätigt — und ein unbestätigter Vorschlag darf **erweitern, nie beschneiden und nie aufwerten**.
 - **Die Richtung ist umgekehrt.** Ein temporaler Wissensgraph nutzt Kanten, um über **Wahrheit** zu entscheiden. Hier lenken sie **menschliche Aufmerksamkeit**: Widerspruch erkannt, Prüfvorlage am Nachbarn erzeugt.
 - **Der Gegenstand ist ein anderer.** Anderswo sind Kanten extrahierte Fakten in Subjekt-Prädikat-Objekt-Form. Hier sind sie Governance-Relationen: «Ausnahme von» ist ein Urteil, keine Extraktion.
 
@@ -585,19 +585,19 @@ Dazu der **offene Code.** taflux steht vollständig unter der Apache License 2.0
 
 ### Eine Datei pro Wissenseinheit
 
-Jede Wissenseinheit ist **genau eine Datei**: `<name>.md`, ein vollständiges OKF-v0.2-Konzept. Ihr YAML-Header trägt zweierlei — die OKF-Felder der Datei, nativ und mit OKF-Bedeutung geschrieben, und unter dem einen Schlüssel `taflux:` den Zustand **jedes Abschnitts**, eine Zeile je Überschrift.
+Jede Wissenseinheit ist **genau eine Datei**: `<name>.md`, ein vollständiges OKF-v0.3-Konzept. Ihr YAML-Header enthält zweierlei — die OKF-Felder der Datei, nativ und mit OKF-Bedeutung geschrieben, und unter dem einen Schlüssel `x-taflux-state:` den Zustand **jedes Abschnitts**, eine Zeile je Überschrift.
 
 | Teil der Datei | Inhalt | Wer schreibt |
 | --- | --- | --- |
-| OKF-Felder (`type`, `title`, `description`, `tags`, `status`, `generated`, `verified`, `stale_after`, `sources`) | was jeder OKF-Consumer liest; `status`, `verified` und `stale_after` sind aus den Abschnitten gefaltet | Server bei jedem Schreibvorgang |
-| `taflux:` | Profil, die abgeleitete Höchststufe der Vertraulichkeit, die Datei-Vorgaben und `sections` — je Abschnitt die sechs Achsen, Bestätigungen, Kanten, offene Fragen | KI beim Anlegen (Achsen 0, 1, 4); Mensch über Editor oder verbal im Chat (MCP) |
+| OKF-Felder (`type`, `title`, `description`, `tags`, `status`, `generated`, `verified`, `stale_after`, `sources`) | was jeder OKF-Consumer liest; `status`, `verified` und `stale_after` sind aus den Abschnitten zusammengefasst | Server bei jedem Schreibvorgang |
+| `x-taflux-state:` | Profil, die abgeleitete Höchststufe der Vertraulichkeit, die Datei-Vorgaben und `sections` — je Abschnitt die sechs Achsen, Bestätigungen, Kanten, offene Fragen | KI beim Anlegen (Achsen 0, 1, 4); Mensch über Editor oder verbal im Chat (MCP) |
 | Prosa | Abschnitte entlang der Überschriften, jede mit stabiler ID | Mensch (Editor/Git), Agent über MCP |
 
-Daraus folgen drei Eigenschaften, die das Ganze tragen:
+Daraus folgen drei Eigenschaften, auf denen das Ganze beruht:
 
 - **Kein Übersetzen, nirgends.** Die Datei ist in jedem Moment ein vertrauenskorrektes OKF-Konzept. Ein fremder Consumer liest `verified` und leitet daraus die Stufe ab, die tatsächlich gedeckt ist — nie eine höhere ([Die OKF-Abbildung](#die-okf-abbildung)).
 - **Eine Zeile je Abschnitt.** Der Zustand eines Abschnitts ist eine Zeile im Diff und eine Zeile im `grep`. `grep -rn "classification: secret" --include=*.md` findet jeden geheimen Abschnitt samt ID, weil die Stufe an jedem Abschnitt ausgeschrieben steht und nie vererbt wird.
-- **Jede Wahrheit genau einmal.** Gespeichert wird, was primär ist; Abgeleitetes nur dort, wo ein fremder Consumer es braucht (die OKF-Felder der Datei und `taflux.classification`). Das Commit-Gate rechnet es nach.
+- **Jede Wahrheit genau einmal.** Gespeichert wird, was primär ist; Abgeleitetes nur dort, wo ein fremder Consumer es braucht (die OKF-Felder der Datei und `x-taflux-state.classification`). Das Commit-Gate rechnet es nach.
 
 Der Header wird nie von Hand editiert. Er wird über den Editor gepflegt («Klassifizierung: intern ▾», «Gilt: aktuell ▾») oder verbal im Chat, wo der Agent den entsprechenden MCP-Aufruf absetzt; geschrieben wird er ausschliesslich vom kanonischen Serialisierer der Kern-Bibliothek ([Der Header konkret](#der-header-konkret)).
 
@@ -611,24 +611,24 @@ Die Dateistruktur folgt **Googles Open Knowledge Format (OKF)** — dem im Juni 
 
 **Was OKF verlangt (bewusst minimal):** Ein Bundle ist konform, wenn jede nicht-reservierte `.md`-Datei parsebares YAML-Frontmatter mit nicht-leerem `type` hat und `index.md`/`log.md` — falls vorhanden — ihrer Struktur folgen. Einziges Pflichtfeld ist `type`. Produzenten dürfen Zusatzschlüssel ergänzen, und Consumer dürfen ein Bundle wegen unbekannter Schlüssel, unbekannter `type`-Werte, fehlender optionaler Felder oder gebrochener Querverweise **nicht** ablehnen.
 
-**Eine Index-Datei trägt kein Frontmatter — mit genau einer Ausnahme.** Die `index.md` einer Bundle-Wurzel darf `okf_version: "0.2"` deklarieren, und sonst nichts. Die Ausnahme gilt dem *Schlüssel*, nicht dem Block: Ein zusätzliches `type:` oder ein Produzenten-Schlüssel parst weiterhin anstandslos und macht das Bundle trotzdem unkonform — die Sorte Bruch, die niemand bemerkt, bis ein fremder Consumer ablehnt. Alles, was taflux über ein Bundle festhalten will, steht deshalb in `.taflux.yaml`; das ist tafluxs eigene Datei und für die Konformität unsichtbar, weil sie keine `.md`-Datei ist. Dasselbe gilt für die reservierten `<name>.facts.yaml`.
+**Eine Index-Datei hat kein Frontmatter — mit genau einer Ausnahme.** Die `index.md` einer Bundle-Wurzel darf das Bundle beschreiben: `okf_version: "0.3"`, dazu nach OKF v0.3 `title`, `description`, `license` und Schlüssel mit `x-`, und sonst nichts. taflux schreibt heute nur `okf_version` ([ADR 0096](adr/0096-taflux-writes-okf-v0-3-and-reads-what-others-write-in-it.md)). Die Ausnahme gilt den *Schlüsseln*, nicht dem Block: Ein zusätzliches `type:` parst weiterhin anstandslos und macht das Bundle trotzdem unkonform — die Sorte Bruch, die niemand bemerkt, bis ein fremder Consumer ablehnt. Alles, was taflux über ein Bundle festhalten will, steht deshalb in `.taflux.yaml`; das ist tafluxs eigene Datei und für die Konformität unsichtbar, weil sie keine `.md`-Datei ist. Dasselbe gilt für die reservierten `<name>.facts.yaml`.
 
-**Bundle-Wurzel heisst «Verzeichnis mit Manifest», nicht «oberstes Verzeichnis».** Das Format nennt das Unterverzeichnis eines grösseren Repositoriums ausdrücklich als Verteilungsform. Eine `index.md` in einem gewöhnlichen Navigationsordner *innerhalb* eines Bundles trägt daher kein Frontmatter — und genau deshalb dürfen [Bundles nicht verschachteln](#bundles-verschachteln-nicht).
+**Bundle-Wurzel heisst «Verzeichnis mit Manifest», nicht «oberstes Verzeichnis».** Das Format nennt das Unterverzeichnis eines grösseren Repositoriums ausdrücklich als Verteilungsform. Eine `index.md` in einem gewöhnlichen Navigationsordner *innerhalb* eines Bundles hat daher kein Frontmatter — und genau deshalb dürfen [Bundles nicht verschachteln](#bundles-verschachteln-nicht).
 
-**Ausliefern ist Filtern, nicht Übersetzen.** Das Verzeichnis *ist* bereits ein konformes Bundle, und jede Datei trägt ihren Vertrauenszustand schon in den genormten Feldern: `verified` mit Akteur und Zeitpunkt, `status`, `stale_after` als absoluter Zeitpunkt. `git clone` war immer die Auslieferung — für den Raum, in dem das Repository liegt. Was das Haus verlässt, wird nur **gefiltert**: `taflux export --bundle <pfad> --space <raum> --out <ziel>` entfernt, was der Zielraum nicht sehen darf, und was stillgelegt ist, und rechnet die Faltung über den Rest neu.
+**Ausliefern ist Filtern, nicht Übersetzen.** Das Verzeichnis *ist* bereits ein konformes Bundle, und jede Datei hält ihren Vertrauenszustand schon in den genormten Feldern fest: `verified` mit Akteur und Zeitpunkt, `status`, `stale_after` als absoluter Zeitpunkt. `git clone` war immer die Auslieferung — für den Raum, in dem das Repository liegt. Ein Export kommt nur aus dem uneingeschränkten Vertrauensraum, der jede Einstufung bis `secret` zulässt (in der Regel der lokale): `taflux export --bundle <pfad> --space <raum> --out <ziel>` lehnt einen eingeschränkten Vertrauensraum (etwa den für die Cloud) mit einer Fehlermeldung ab (Begründung unter [Der Bundle-Export ist eine Kopie für den Gebrauch im Haus](#der-bundle-export-ist-eine-kopie-für-den-gebrauch-im-haus)). Er entfernt, was stillgelegt ist, und rechnet die Zusammenfassung im Header über die verbleibenden Abschnitte neu.
 
-1. Abschnitte mit `validity: retired` aus Text **und** `taflux.sections` entfernen.
-2. Abschnitte, die im Zielraum nicht sichtbar sind, ebenso entfernen; eine abgelöste Fassung, deren Nachfolger dabei wegfällt, gleich mit.
-3. Die Faltung über den Rest neu rechnen.
-4. `taflux.omitted: { count, reasons }` ergänzen, wo etwas entfernt wurde.
-5. Optional `--plain`: den `taflux:`-Block und `sources[].taflux` entfernen. Die OKF-Felder bleiben korrekt, weil sie vor dem Entfernen gerechnet wurden.
+1. Abschnitte mit `validity: retired` aus Text **und** `x-taflux-state.sections` entfernen.
+2. Links im Text auf Abschnitte, die nicht mitgehen (stillgelegt, in der Inbox, in einem anderen Bundle), bleiben stehen (`--links keep`, die Vorgabe). Mit `--links remove` wird der Link entfernt, sein Text bleibt. Am Ende meldet der Lauf, ob der Export vollständig ist, mit der Zahl solcher Links je Grund.
+3. Die Zusammenfassung im Header über die verbleibenden Abschnitte neu rechnen.
+4. `x-taflux-state.omitted: { count, reasons }` ergänzen, wo etwas entfernt wurde.
+5. Optional `--plain`: den `x-taflux-state:`-Block und `sources[].x-taflux-source` entfernen. Die OKF-Felder bleiben korrekt, weil sie vor dem Entfernen gerechnet wurden.
 
-Ohne Filter — offener Raum, nichts stillgelegt — ist der Export byte-gleich mit dem Repository. Diese Gleichheit ist der Nachweis, dass das Repository nativ ist, und läuft als Test in der CI.
+Ist nichts stillgelegt und gilt `--links keep`, ist der Export byte-gleich mit dem Repository. Diese Gleichheit ist der Nachweis, dass das Repository nativ ist, und läuft als Test in der CI.
 
-Drei Entscheidungen darin tragen:
+Drei Entscheidungen sind dabei wesentlich:
 
 - **Die Datei nimmt das schwächste Glied.** taflux regiert je Abschnitt, ein OKF-Konzept ist eine Datei. Ein Consumer liest die ganze Datei, also ist sie genau so vertrauenswürdig wie ihr schwächster Abschnitt. Optimistisch zusammenzufassen hiesse, einen bestätigten Absatz für vier ungelesene bürgen zu lassen — und zwar im System eines Dritten.
-- **Der Akteur steht im Eintrag, vom ersten Moment an.** Jede menschliche Bestätigung trägt `human:<Kennung>` der Person, die bestätigt; ohne bekannte Person (angemeldet oder Einzelperson) lehnt der Server ab. Der Export braucht deshalb nichts mehr nachzutragen. Näheres unter [Wem eine Prüfung zugeschrieben wird](#wem-eine-prüfung-zugeschrieben-wird).
+- **Der Akteur steht im Eintrag, vom ersten Moment an.** Jede menschliche Bestätigung enthält `human:<Kennung>` der Person, die bestätigt; ohne bekannte Person (angemeldet oder Einzelperson) lehnt der Server ab. Der Export braucht deshalb nichts mehr nachzutragen. Näheres unter [Wem eine Prüfung zugeschrieben wird](#wem-eine-prüfung-zugeschrieben-wird).
 - **Erzeugung und Bestätigung bleiben getrennt.** `generated` nennt den Akteur und Zeitpunkt des letzten Schreibvorgangs und wird nie aus `verified` abgeleitet — wer etwas geschrieben hat, muss nicht der sein, der es bestätigt hat.
 
 **Es ist ein Bauartefakt, kein gespeicherter Bestand.** Der Export wird gerechnet, wenn geliefert wird, und nie zurückcommittet; das Werkzeug weigert sich, in das Repositorium selbst zu schreiben, und jeder Export ist ein Ereignis im Audit-Protokoll. Damit entsteht keine zweite Historie, die denselben Inhalt für immer an einem zweiten Ort hält, und keine zum Bauzeitpunkt eingefrorene Berechtigung.
@@ -642,7 +642,7 @@ Drei Entscheidungen darin tragen:
 
 **Vom OKF-Minimum bleiben sie jedoch nicht ausgenommen.** Generator- und Schema-Dateien schreiben weiterhin valides Frontmatter mit den reservierten `type`-Werten `view` bzw. `schema`, die dafür im Vokabular stehen. Sonst wäre das Bundle in genau diesen Pfaden nicht mehr konform, und der CI-Lauf aus Meilenstein 2 würde es zu Recht melden — die Ausnahme betrifft die *Strenge*, nicht die *Konformität*.
 
-**`generated.at` bedeutet «letzte sinnvolle Datei-Änderung»** und hat mit fachlicher Gültigkeit nichts zu tun. Gültigkeit lebt ausschliesslich in der Abschnittszeile (`validity`). Diese beiden nie vermischen. (In v0.1 hiess dieses Feld `timestamp`; wer ältere Bundles einliest, muss beide kennen — ebenso, dass Zitatlisten im Fliesstext durch `sources` im Frontmatter abgelöst wurden.)
+**`generated.at` bedeutet «letzte sinnvolle Datei-Änderung»** und hat mit fachlicher Gültigkeit nichts zu tun. taflux setzt `generated` darum nur, wenn sich der Inhalt ändert: Titel, Beschreibung, Text oder Überschriften. Eine Bestätigung, eine Kante, eine Einstufung oder ein umgeschriebener Link auf einen verschobenen Abschnitt ändern es nicht ([ADR 0095](adr/0095-generated-only-on-a-change-of-content-file-verified-with-the-latest-time-per-actor.md)). Gültigkeit lebt ausschliesslich in der Abschnittszeile (`validity`). Diese beiden nie vermischen. (In v0.1 hiess dieses Feld `timestamp`; wer ältere Bundles einliest, muss beide kennen — ebenso, dass Zitatlisten im Fliesstext durch `sources` im Frontmatter abgelöst wurden.)
 
 ### Die OKF-Abbildung
 
@@ -651,12 +651,12 @@ Der Standard führt seine Signale **je Konzept, also je Datei**; dieser Entwurf 
 #### Nativ, ein Namensraum, jede Wahrheit einmal
 
 - **OKF-Felder werden nativ und mit OKF-Bedeutung geschrieben**, nie umgedeutet: `type`, `title`, `description`, `tags`, `status`, `generated`, `verified`, `stale_after`, `sources`. Was dort steht, heisst für taflux dasselbe wie für jeden anderen Consumer.
-- **Alles taflux-Eigene steht unter genau einem Schlüssel `taflux:`.** Keine Präfixe, keine weiteren Schlüssel auf oberster Ebene. Ein OKF-Consumer ignoriert ihn, wie der Standard es vorschreibt; ein taflux-fähiger liest dort den Zustand je Abschnitt.
-- **Jede Wahrheit wird genau einmal gespeichert.** Primär sind die Abschnittszeilen, `sources`, `generated` und die beschreibenden Felder. `status`, `verified`, `stale_after` und `taflux.classification` sind aus den Abschnitten **abgeleitet** und stehen nur deshalb im Header, weil ein fremder Consumer sie dort sucht. Das Commit-Gate rechnet sie bei jedem Commit nach und lehnt jede Abweichung ab.
+- **Alles taflux-Eigene steht unter genau einem Schlüssel `x-taflux-state:`.** Keine weiteren Schlüssel auf oberster Ebene; in einem Eintrag von `sources` heisst der Schlüssel `x-taflux-source`. Die Form `x-<producer>-<name>` empfiehlt OKF v0.3 für eigene Schlüssel; Schlüssel mit `x-` definiert keine künftige OKF-Fassung ([ADR 0097](adr/0097-taflux-keys-x-taflux-state-and-x-taflux-source.md)). Ein OKF-Consumer ignoriert ihn, wie der Standard es vorschreibt; ein taflux-fähiger liest dort den Zustand je Abschnitt.
+- **Jede Wahrheit wird genau einmal gespeichert.** Primär sind die Abschnittszeilen, `sources`, `generated` und die beschreibenden Felder. `status`, `verified`, `stale_after` und `x-taflux-state.classification` sind aus den Abschnitten **abgeleitet** und stehen nur deshalb im Header, weil ein fremder Consumer sie dort sucht. Das Commit-Gate rechnet sie bei jedem Commit nach und lehnt jede Abweichung ab.
 
 #### Vertrauen je Abschnitt: abgeleitet, nicht gespeichert
 
-Ein Abschnitt trägt keine Vertrauens-Angabe, sondern seine Bestätigungen: `verified: [{ by, at, hash }]`. `hash` ist der SHA-256 über den normalisierten Abschnittstext zum Zeitpunkt der Bestätigung. Mit `B` als Hash des aktuellen Texts und `R` als Zeitpunkt einer Wiedereröffnung (`reopened.at`, sonst −∞) gilt:
+Ein Abschnitt enthält keine Vertrauens-Angabe, sondern seine Bestätigungen: `verified: [{ by, at, hash }]`. `hash` ist der SHA-256 über den normalisierten Abschnittstext zum Zeitpunkt der Bestätigung. Mit `B` als Hash des aktuellen Texts und `R` als Zeitpunkt einer Wiedereröffnung (`reopened.at`, sonst −∞) gilt:
 
 | Abgeleitet | Regel |
 | --- | --- |
@@ -669,25 +669,25 @@ Ein Abschnitt trägt keine Vertrauens-Angabe, sondern seine Bestätigungen: `ver
 
 Eine maschinelle Textänderung braucht deshalb niemand herabzustufen: Der Text ändert sich, `B` ändert sich, und die Bestätigung gilt nicht mehr für ihn. Die alte Bestätigung bleibt als Historie im Feld — «bestätigt, nicht diese Fassung» sagt dem Reviewer, dass ein erneutes Lesen genügt.
 
-#### Die Faltung auf die Datei
+#### Von den Abschnitten zur Datei
 
-Gefaltet wird über alle Abschnitte, die nicht stillgelegt sind.
+Der Header der Datei fasst alle Abschnitte zusammen, die nicht stillgelegt sind.
 
 | Feld | Regel | Warum so herum |
 | --- | --- | --- |
 | `status` | `deprecated`, wenn **alle** abgelöst sind; sonst `draft`, wenn **mindestens einer** nicht *human-reviewed* ist; sonst `stable` | Ein Dokument mit einem überholten Abschnitt ist nicht überholt — aber sehr wohl unvollständig geprüft, und genau das heisst `draft` |
 | `verified` | Stufe der Datei = **niedrigste** Stufe ihrer Abschnitte (siehe unten) | Ein Consumer leitet aus der Datei nie eine höhere Stufe ab als die ihres schwächsten Abschnitts |
 | `stale_after` | **frühestes** über die Abschnitte; weglassen, wenn keiner eines hat | Das schwächste Glied bestimmt die Frische |
-| `taflux.classification` | **höchste** Stufe | Für Consumer, die die Datei am Stück lesen |
+| `x-taflux-state.classification` | **höchste** Stufe | Für Consumer, die die Datei am Stück lesen |
 
 **`status` wird immer explizit geschrieben, nie weggelassen.** Fehlt das Feld, gilt im Standard `stable` — die Umkehrung der Vorgabe dieses Entwurfs, nach der Ungeprüftes nicht auslieferungsbereit ist. Ein weggelassenes Feld wäre ein Fail-open im Schreibpfad. Der Schlüssel `status` gehört ausschliesslich OKF; der Lebenszyklus eines Abschnitts ist die eigene Achse `validity` ([Achse 1](#achse-1--gültigkeit-validity)).
 
 #### `verified`: drei Stufen, ehrlich ausgewiesen
 
-Consumer leiten die Stufe aus den Akteuren ab: kein `verified` ⇒ *unverified*, ausschliesslich Nicht-`human:`-Akteure ⇒ *machine-confirmed*, ein `human:<id>` ⇒ *human-reviewed*. Die Datei schreibt deshalb genau die Einträge, die ihre tatsächliche Stufe tragen:
+Consumer leiten die Stufe aus den Akteuren ab: kein `verified` ⇒ *unverified*, ausschliesslich Nicht-`human:`-Akteure ⇒ *machine-confirmed*, ein `human:<id>` ⇒ *human-reviewed*. Die Datei schreibt deshalb genau die Einträge, die ihre tatsächliche Stufe belegen:
 
-- ***human-reviewed*** — jeder Abschnitt ist von einem Menschen bestätigt: je beteiligtem `human:`-Akteur ein Eintrag mit dem **ältesten** gültigen Zeitpunkt, dazu je `process:`-Akteur einer.
-- ***machine-confirmed*** — mindestens ein Abschnitt trägt nur eine maschinelle Prüfung: **nur** die `process:`-Einträge. Ein einziger `human:`-Eintrag in der Liste höbe die ganze Datei auf *human-reviewed* — für einen Abschnitt, den kein Mensch gesehen hat.
+- ***human-reviewed*** — jeder Abschnitt ist von einem Menschen bestätigt: je beteiligtem `human:`-Akteur ein Eintrag mit dem **jüngsten** gültigen Zeitpunkt, dazu je `process:`-Akteur einer. Der jüngste, weil ein Leser nach OKF v0.3 nur Bestätigungen zählt, die nicht älter sind als `generated.at` ([ADR 0095](adr/0095-generated-only-on-a-change-of-content-file-verified-with-the-latest-time-per-actor.md)).
+- ***machine-confirmed*** — mindestens ein Abschnitt hat nur eine maschinelle Prüfung: **nur** die `process:`-Einträge. Ein einziger `human:`-Eintrag in der Liste höbe die ganze Datei auf *human-reviewed* — für einen Abschnitt, den kein Mensch gesehen hat.
 - ***unverified*** — mindestens ein Abschnitt ist ungeprüft: kein `verified`.
 
 Das maschinelle **Erneuern** aus Meilenstein 6 hängt einen `process:taflux-renewal`-Eintrag mit dem aktuellen Hash an. Der menschliche Eintrag bleibt gültig, die Stufe bleibt *human-reviewed*, die Frist läuft weiter — und die Verlängerung ist dem Automaten zugeschrieben. Eine maschinelle Prüfung ohne menschliche Bestätigung (Meilenstein 6, `ai_review: validated`) ergibt ehrlich *machine-confirmed*.
@@ -699,11 +699,11 @@ Das maschinelle **Erneuern** aus Meilenstein 6 hängt einen `process:taflux-rene
 Zwei Fälle, die bewusst so bleiben:
 
 - **Ein Datum in der Vergangenheit ist richtig.** Der rollierende Zyklus hat eine Backlog-Obergrenze; ein Abschnitt kann überfällig sein, ohne wiedereröffnet worden zu sein. Er bleibt bestätigt, und das exportierte Datum sagt «überfällig, noch nicht geprüft». Das ist die Wahrheit und wird nicht weggerechnet.
-- **Ohne Bestätigung entfällt es.** Importierte Abschnitte tragen keine Bestätigung, also ist `stale_after` nicht berechenbar und wird weggelassen; `status: draft` trägt die Warnung. Ein aus dem Importdatum gerechnetes Datum wäre genau die Bestätigungsbehauptung, die der Erschliessungslauf ausschliesst.
+- **Ohne Bestätigung entfällt es.** Importierte Abschnitte haben keine Bestätigung, also ist `stale_after` nicht berechenbar und wird weggelassen; `status: draft` ist die Warnung. Ein aus dem Importdatum gerechnetes Datum wäre genau die Bestätigungsbehauptung, die der Erschliessungslauf ausschliesst.
 
 #### `sources`: Herkunft, Belege und eine Falle
 
-Ein Eintrag verlangt nur `resource` — eine Adresse, ein bundle-relativer Pfad oder ein Mengenausdruck, dem ein Consumer nicht folgen kann. Optional kommen `id`, `title` sowie die Signale `author`, `usage_count` und `last_modified` hinzu. Abschnitte verweisen über `sources: [<id>]` auf die Einträge ihrer Datei. Was taflux selbst über eine Quelle wissen muss, steht im Eintrag unter `taflux:` — der Herkunftszeiger eines Imports (`doc`, `version`, `hash`; nie ein Dateipfad im Klartext) und bei einer Recherche `researched_at` und `query`, mit der URL in `resource`.
+Ein Eintrag verlangt nur `resource` — eine Adresse, ein bundle-relativer Pfad oder ein Mengenausdruck, dem ein Consumer nicht folgen kann. Optional kommen `id`, `title` sowie die Signale `author`, `usage_count` und `last_modified` hinzu. Abschnitte verweisen über `sources: [<id>]` auf die Einträge ihrer Datei. Was taflux selbst über eine Quelle wissen muss, steht im Eintrag unter `x-taflux-state:` — der Herkunftszeiger eines Imports (`doc`, `version`, `hash`; nie ein Dateipfad im Klartext) und bei einer Recherche `researched_at` und `query`, mit der URL in `resource`.
 
 - **`last_modified` ist der Ausgabekanal des [Source Watchers](#der-source-watcher-fremdänderungen-als-prüfereignis).** Was Meilenstein 11 intern über Fassung und Hash feststellt, wird zusätzlich hier geschrieben. Damit sieht auch ein fremder Consumer, dass die Quelle sich bewegt hat — der Mechanismus wird zur portablen Aussage.
 - **Belege je Aussage statt je Abschnitt.** Eine einzelne Behauptung wird über eine Markdown-Fussnote zugeordnet, deren Bezeichner ein `sources[].id` ist; aufgelöst wird über den passenden Eintrag, nicht über den Fussnotentext. Die Bezeichner sind schlüssel- statt positionsbasiert, weil ein Positionsindex beim Umsortieren still falsch zuordnet — und diese Dokumente werden von Agenten laufend umgeschrieben. Das verfeinert den Beleg an der Antwort.
@@ -716,35 +716,37 @@ Der Standard kennt einen eigenen Konzepttyp für sanktionierte Berechnungen — 
 
 Die zugehörige Maschinerie wird nicht gebaut. Der Standard unterscheidet ausdrücklich: `verified` bestätigt, dass die *Definition* noch zur Richtlinie passt — dokumentweit, langsam, im Bundle gespeichert; die Attestierung bestätigt, dass ein einzelner *Lauf* den Wert auf dem vorgesehenen Weg erzeugt hat — pro Aufruf, zur Laufzeit, nicht im Bundle. Das erste ist die Aufgabe dieses Systems, das zweite die des ausführenden Werkzeugs. Hinzu kommt, dass Laufzeitprotokoll, Quittungsformate und Attester-Schnittstelle im Standard auf eine spätere Fassung verschoben sind — darauf jetzt zu bauen hiesse, auf eine offene Stelle zu bauen.
 
-#### Der Bundle-Export ist eine Auslieferung
+#### Der Bundle-Export ist eine Kopie für den Gebrauch im Haus
 
 Zu unterscheiden sind zwei Dinge, die leicht durcheinandergeraten:
 
-- **Ein Bundle im Repository \*ist\* ein OKF-Bundle.** Es liegt vollständig und ungefiltert im Vertrauensraum des Kunden, jede Datei trägt ihre Faltung über alle ihre Abschnitte, und es ist die Wahrheit.
+- **Ein Bundle im Repository \*ist\* ein OKF-Bundle.** Es liegt vollständig beim Kunden; nichts ist weggelassen. Der Header jeder Datei fasst ihre Abschnitte zusammen: Die Datei gilt nur als bestätigt, wenn jeder Abschnitt bestätigt ist, und als so vertraulich wie ihr vertraulichster Abschnitt. Was im Repository steht, gilt; jede andere Fassung, auch ein Export, ist daraus abgeleitet.
 
-> Das Repository ist ein **Behälter**, ein Bundle liegt unter `bundles/<firma>/`. OKF §3 kennt ein Bundle als Unterverzeichnis eines Repositorys, sein Referenzbundle liegt bei `bundles/acme_retail/` unter einem Behälter, der selbst keiner ist — und da Bundles nicht schachteln, kann ein Repo, das selbst Bundle ist, kein zweites enthalten. Behälter dürfen dagegen beliebig tief schachteln. Am Export ändert das nichts: Was das Haus verlässt, war immer ein Bundle und nie «das Repo».
-- **Ein OKF-Bundle-Export** ist eine abgeleitete Kopie, die diesen Raum verlässt — an ein Fremdsystem des Kunden, an einen Partner, an einen Consumer. Das ist eine **Auslieferung** und unterliegt damit demselben [Vertraulichkeits-Routing](#vertraulichkeits-routing) wie jede Antwort.
+> Das Repository ist ein **Behälter**, ein Bundle liegt unter `bundles/<firma>/`. OKF §3 kennt ein Bundle als Unterverzeichnis eines Repositorys, sein Referenzbundle liegt bei `bundles/acme_retail/` unter einem Behälter, der selbst keiner ist — und da Bundles nicht schachteln, kann ein Repo, das selbst Bundle ist, kein zweites enthalten. Behälter dürfen dagegen beliebig tief schachteln. Am Export ändert das nichts: Exportiert wird immer ein Bundle und nie «das Repo».
+- **Ein OKF-Bundle-Export** (`taflux export`) ist eine abgeleitete Kopie **für den Gebrauch im Haus**: für den Wechsel zu einem anderen OKF-System oder für ein Skript, das die Dateien in ein anderes System übernimmt. Wer ihn startet, braucht Zugang zum Repository und sieht damit ohnehin alles. Das Werkzeug kann darum nichts schützen; es kann nur bequemer sein als eine Kopie aus git und warnen. Eine Kopie mit Geschichte, etwa für ein Archiv, entsteht mit git (`git bundle create`), nicht mit dem Export.
 
-Daraus folgt: **Es gibt keinen kanonischen Export, sondern einen je Vertrauensraum.** Die Faltung wird nach dem Filtern über die in diesem Raum *sichtbaren* Abschnitte neu gerechnet, nie über alle. Andernfalls trüge ein Export in einen Cloud-Kontext entweder vertraulichen Inhalt oder verriete über sein Aggregat dessen Existenz — beides genau das, was [USP 2](#die-fünf-usps) ausschliesst.
+Daraus folgt: **Ein OKF-Export ist nur aus dem uneingeschränkten Vertrauensraum möglich**, der jede Einstufung bis `secret` zulässt. Ein Export für einen eingeschränkten Vertrauensraum (etwa den für die Cloud) verriete über Links, Kanten und die Zahl der weggelassenen Abschnitte, was dieser nicht sehen darf, oder trüge vertraulichen Inhalt hinaus — beides genau das, was [USP 2](#die-fünf-usps) ausschliesst. Wissen für einen eingeschränkten Vertrauensraum liefert dessen Index, nicht eine Datei.
+
+Abschnitte mit Einstufung `secret` gehen mit. Die Meldung am Ende jedes Laufs nennt ihre Zahl und warnt, dass die Kopie das Haus nicht verlassen darf. **Eine Lieferung nach aussen** — an einen Partner, einen Kunden, einen Prüfer, eine öffentliche Website oder ein fremdes KI-Werkzeug — gibt es erst, wenn der Export im Server läuft, nach Einstufung filtert und von mindestens zwei Personen freigegeben wird (etwa der Maintainerin des Bundles und einer Person mit Verantwortung für die Sicherheit). Erst dort wirken Regeln für `secret`, weil die beteiligten Personen keinen Zugang zum Repository brauchen.
 
 Zwei Konsequenzen, die zum Mechanismus gehören:
 
-- **Die Auslassung wird mitexportiert.** `taflux.omitted: { count, reasons }` nennt Zahl und Grund der in dieser Sicht ausgelassenen Abschnitte — dieselbe Regel wie bei der [sichtbaren Auslassung](#die-fünf-usps) im Retrieval, nur für den Dateipfad statt für die Antwort.
-- **Der Export läuft durch denselben Audit-Pfad.** Wer wann welches Bundle in welchen Vertrauensraum exportiert hat, ist ein protokolliertes Ereignis wie jede Modellwahl.
+- **Die Auslassung wird mitexportiert.** `x-taflux-state.omitted: { count, reasons }` nennt Zahl und Grund der ausgelassenen Abschnitte (stillgelegt oder in Quarantäne), `x-taflux-state.links_removed` die Zahl der Links, die `--links remove` entfernt hat — dieselbe Regel wie bei der [sichtbaren Auslassung](#die-fünf-usps) im Retrieval, nur für den Dateipfad statt für die Antwort.
+- **Der Export läuft durch denselben Audit-Pfad.** Wer wann welches Bundle mit welchen Optionen exportiert hat, ist ein protokolliertes Ereignis wie jede Modellwahl.
 
-**Anschluss an das entstehende Governance-Profil.** Wo es ohne Schmerzen geht, werden die Feldnamen an das OKF-Profil von data-olympus angeglichen — `id`, `supersedes`/`superseded_by`; ihren Lebenszyklus führt taflux als `validity`, weil der Schlüssel `status` OKF gehört. Dabei ist zu beachten, dass dieses Profil aus der v0.1-Zeit stammt: Wer es einliest, bildet `timestamp` auf `generated.at` ab und Zitatlisten im Fliesstext auf `sources`. Das kostet nichts und erweitert USP 5 um konkrete Anschlussfähigkeit: Bundles sind dann nicht nur OKF-konform, sondern auch für dessen Werkzeuge lesbar, und bei einem Kunden, der bereits so arbeitet, kann dieses System als Aufsatz statt als Ersatz auftreten. Die Abweichung bleibt dort, wo sie inhaltlich begründet ist — sechs Achsen pro *Abschnitt* im `taflux:`-Namensraum statt einiger Felder pro Dokument. Der `tier`-Gedanke stammt ohnehin aus ihrem Profil.
+**Anschluss an das entstehende Governance-Profil.** Wo es ohne Schmerzen geht, werden die Feldnamen an das OKF-Profil von data-olympus angeglichen — `id`, `supersedes`/`superseded_by`; ihren Lebenszyklus führt taflux als `validity`, weil der Schlüssel `status` OKF gehört. Dabei ist zu beachten, dass dieses Profil aus der v0.1-Zeit stammt: Wer es einliest, bildet `timestamp` auf `generated.at` ab und Zitatlisten im Fliesstext auf `sources`. Das kostet nichts und erweitert USP 5 um konkrete Anschlussfähigkeit: Bundles sind dann nicht nur OKF-konform, sondern auch für dessen Werkzeuge lesbar, und bei einem Kunden, der bereits so arbeitet, kann dieses System als Aufsatz statt als Ersatz auftreten. Die Abweichung bleibt dort, wo sie inhaltlich begründet ist — sechs Achsen pro *Abschnitt* im `x-taflux-state:`-Namensraum statt einiger Felder pro Dokument. Der `tier`-Gedanke stammt ohnehin aus ihrem Profil.
 
-*Vorbehalt bewusst akzeptiert:* OKF ist ein Entwurf in Version 0.2 (der Text liegt angepinnt unter [`okf/okf-v0.2.md`](okf/okf-v0.2.md)); künftige Major-Versionen dürfen Pflichtfelder und Reserved-Filenames ändern. Anpassungen am Commit-Gate sind dann nachzuziehen — ein kalkulierter, überschaubarer Wartungsposten.
+*Vorbehalt bewusst akzeptiert:* OKF ist ein Entwurf in Version 0.3 (der Text liegt angepinnt unter [`okf/okf-v0.3.md`](okf/okf-v0.3.md); die abgelöste Fassung unter [`okf/okf-v0.2.md`](okf/okf-v0.2.md)); vor Version 1.0 darf jede Fassung Breaking Changes bringen, künftige Major-Versionen dürfen Pflichtfelder und Reserved-Filenames ändern. Anpassungen am Commit-Gate sind dann nachzuziehen — ein kalkulierter, überschaubarer Wartungsposten.
 
 ### Stabile Abschnitts-IDs
 
-Jede Überschrift trägt eine stabile ID (`{#sec-b1e8d4}`), serverseitig vergeben. Sie sind die Klammer zwischen Prosa und Abschnittszeile im Header, das Ziel aller Referenzen und die Adresse jeder MCP-Operation.
+Jede Überschrift hat eine stabile ID (`{#sec-b1e8d4}`), serverseitig vergeben. Sie sind die Klammer zwischen Prosa und Abschnittszeile im Header, das Ziel aller Referenzen und die Adresse jeder MCP-Operation.
 
 **Sie werden von Anfang an vergeben, nicht später nachgerüstet.** Nachrüsten bräche jede bestehende Referenz. Adressiert wird immer über `(file, section_id)`, nie über Position oder Überschriftentext — beides ist instabil.
 
 ### Die sechs Achsen
 
-Jeder Abschnitt trägt sechs **getrennte** Angaben. Sie werden nie vermischt, weil sie sechs verschiedene Fragen beantworten:
+Jeder Abschnitt hat sechs **getrennte** Angaben. Sie werden nie vermischt, weil sie sechs verschiedene Fragen beantworten:
 
 - **Achse 0 — Vertraulichkeit** (`classification`): *Wer darf das sehen, und darf es in die Cloud?* Steuert die Index-Zugehörigkeit.
 - **Achse 1 — Gültigkeit** (`validity`): *Gilt das noch?* Steuert das Retrieval.
@@ -767,18 +769,18 @@ Höherstufungen der Vertraulichkeit darf die KI dagegen jederzeit auch an Besteh
 
 #### Vorgaben werden übernommen, nicht vererbt
 
-Vorgabewerte gibt es auf drei Ebenen — **Bundle** (etwa `owner`, das Prüfintervall-Regime, der `confidential`-Cloud-Schalter), **Datei** (`taflux.defaults`) und **`type`** im Vokabular. Sie sind Vorschläge beim Anlegen, keine Regeln beim Lesen:
+Vorgabewerte gibt es auf drei Ebenen — **Bundle** (etwa `owner`, das Prüfintervall-Regime, der `confidential`-Cloud-Schalter), **Datei** (`x-taflux-state.defaults`) und **`type`** im Vokabular. Sie sind Vorschläge beim Anlegen, keine Regeln beim Lesen:
 
 - **Vertraulichkeit, Verbindlichkeit und Pflegezuständigkeit stehen an jedem Abschnitt ausgeschrieben.** Beim Anlegen werden sie übernommen — die Stufe vom Abschnitt, neben dem der neue entsteht, sonst von der vertraulichsten Stufe der Datei, sonst `internal`; `tier` aus der `type`-Vorgabe. Danach gilt der Wert am Abschnitt und nichts anderes. Ein Agent darf beim Anlegen höher einstufen, nie niedriger.
-- **`taflux.defaults` enthält nur, was keine Sicherheitsangabe ist:** `owner` (wer für den Inhalt zuständig ist), `review_interval` (wie lange eine Bestätigung gilt, z.B. `3M`) und die Obergrenze `curation_cap` (wie weit Maschinen pflegen dürfen). Sie gelten für jeden Abschnitt der Datei ohne eigenen Wert; gelesen wird in der Reihenfolge Abschnitt → Datei → Typ im Vokabular. Gesetzt werden sie nur von einem Menschen, mit `set_file_defaults` oder im Editor unter «Datei…» neben dem Dateipfad. Ein kürzeres Intervall legt bestätigte Abschnitte früher wieder vor; eine Obergrenze unter der Pflege eines Abschnitts wird abgelehnt, mit Nennung der Abschnitte.
+- **`x-taflux-state.defaults` enthält nur, was keine Sicherheitsangabe ist:** `owner` (wer für den Inhalt zuständig ist), `review_interval` (wie lange eine Bestätigung gilt, z.B. `3M`) und die Obergrenze `curation_cap` (wie weit Maschinen pflegen dürfen). Sie gelten für jeden Abschnitt der Datei ohne eigenen Wert; gelesen wird in der Reihenfolge Abschnitt → Datei → Typ im Vokabular. Gesetzt werden sie nur von einem Menschen, mit `set_file_defaults` oder im Editor unter «Datei…» neben dem Dateipfad. Ein kürzeres Intervall legt bestätigte Abschnitte früher wieder vor; eine Obergrenze unter der Pflege eines Abschnitts wird abgelehnt, mit Nennung der Abschnitte.
 - **Der Titel einer Notiz** (OKF `title` im Kopf) benennt das ganze Dokument, nicht seinen ersten Abschnitt. Übernähme der Server die erste Überschrift als Titel, sagte die Seite es zweimal («Stand» über «Stand»). Legt `create_section` eine neue Datei an, muss `note_title` angegeben sein (leerer Text = kein Titel); fehlt es, lehnt der Server ab (`note_title_required`). Geändert oder entfernt wird der Titel mit `set_note_title` (Mensch und Agent, wie `set_heading`) oder im Editor im Fenster «Datei…». Ein Titel gleich der ersten Überschrift (ohne Gross-/Kleinschreibung und Leerraum) wird auf keinem dieser Wege gespeichert; die Antwort sagt es. Eine Zeile, höchstens 200 Zeichen. Der Titel hat keine eigene Vertraulichkeitsstufe: Er steht überall, wo die Notiz aufgeführt ist, auch für Leser, die nicht jeden Abschnitt sehen; die Werkzeugbeschreibungen warnen davor. Ohne Titel zeigt der Editor «ohne Titel» (im Kopf und in den Gruppenköpfen der Listen, dort mit dem Dateinamen). Offen: `import_note` übernimmt den Titel der Quelle unverändert, auch wenn er der ersten Überschrift gleicht; bestehende Dateien mit übernommenem Titel werden nicht bereinigt.
 - **Eine Bestätigung gilt immer genau einem Abschnitt.** Es gibt weder eine Datei- noch eine Bundle-Bestätigung — eine dateiweite Bestätigung wäre exakt die Sammelbestätigung, die aus gutem Grund ausgeschlossen ist.
 
 Weil nichts vererbt wird, gibt es keine Operation, die mit einem einzigen Wert still viele Abschnitte umstuft: Wer eine Stufe ändert, ändert sie an einem Abschnitt, und `grep` findet jeden Abschnitt einer Stufe ohne Auswertung von Vorgaben.
 
-**Achse 5 kennt Vorgaben, aber nur als Deckel.** Im Vokabular steht je `type`, wie viel Pflegezuständigkeit ein Abschnitt dieser Art höchstens erreichen darf; `taflux.defaults.curation_cap` kann denselben Deckel weiter senken, es gilt der strengere. Der Ist-Wert wird immer am einzelnen Abschnitt gesetzt: Eine dateiweite Freigabe an eine Automatik wäre eine Sammelentscheidung.
+**Achse 5 kennt Vorgaben, aber nur als Deckel.** Im Vokabular steht je `type`, wie viel Pflegezuständigkeit ein Abschnitt dieser Art höchstens erreichen darf; `x-taflux-state.defaults.curation_cap` kann denselben Deckel weiter senken, es gilt der strengere. Der Ist-Wert wird immer am einzelnen Abschnitt gesetzt: Eine dateiweite Freigabe an eine Automatik wäre eine Sammelentscheidung.
 
-**Aggregation nach oben.** Wo ein Konsument eine *ganze Datei* am Stück liest — OKF-Export, Fremdwerkzeug, Dateivorschau —, gilt sie als so vertraulich wie ihr vertraulichster Abschnitt; der Header führt diese Stufe als `taflux.classification`. Der Cloud-Index kennt diesen Fall nicht, weil er abschnittsweise gebaut wird; für alles, was Dateien ungeteilt ausliefert, ist das Maximum die verbindliche Regel.
+**Aggregation nach oben.** Wo ein Konsument eine *ganze Datei* am Stück liest — OKF-Export, Fremdwerkzeug, Dateivorschau —, gilt sie als so vertraulich wie ihr vertraulichster Abschnitt; der Header führt diese Stufe als `x-taflux-state.classification`. Der Cloud-Index kennt diesen Fall nicht, weil er abschnittsweise gebaut wird; für alles, was Dateien ungeteilt ausliefert, ist das Maximum die verbindliche Regel.
 
 #### Achse 0 — Vertraulichkeit (`classification`)
 
@@ -803,7 +805,7 @@ Die beiden Felder hinter Bedingung 2 und 3 sehen ähnlich aus und beantworten ve
 
 Bedingung 2 schützt vor **ungeprüfter Einstufung**: Weil die KI die Klassifizierung setzt, hinge der `secret`-Schutz sonst an einem ungeprüften Modellurteil — ein zu niedrig eingestufter Abschnitt wäre sofort im Cloud-Index, bevor je ein Mensch draufgeschaut hat. Bedingung 3 schützt vor **ungelesenem und veraltetem Inhalt** und hält das Prüfintervall als Drossel wirksam: Ein wiedereröffneter Abschnitt fällt heraus, bis ihn wieder jemand ansieht.
 
-Beide sind nicht optional, und sie tragen zusammen USP 2. Es gilt: **Unbestätigt heisst lokal** — und **ungepflegt heisst lokal**.
+Beide sind nicht optional, und zusammen ergeben sie USP 2. Es gilt: **Unbestätigt heisst lokal** — und **ungepflegt heisst lokal**.
 
 **Was die maschinelle Pflege daran ändert, und was nicht.** Das *Erneuern* hält Bedingung 3 offen: Bei unverändertem Text hängt es einen `process:`-Eintrag an, der menschliche Eintrag zum selben Text bleibt gültig, und das Leck-Risiko ist unverändert. Bedingung 2 lässt sich so nie erfüllen. Und eine maschinelle *Textänderung* ändert den Hash: Der menschliche Eintrag gilt dem alten Text, Bedingung 3 fällt, und **der Abschnitt verlässt den Cloud-Index von selbst, bis ein Mensch ihn wieder gesehen hat.** Eine maschinelle Prüfung ohne menschlichen Eintrag ergibt *machine-confirmed* und bleibt lokal.
 
@@ -827,7 +829,7 @@ Genau ein Wert. Pflichtfeld.
 
 **Abgrenzung:** «Timeout 30s → 60s» ist `superseded` (60s ist der Nachfolger). «Feature X ersatzlos entfernt» ist `retired`.
 
-**Es gibt bewusst keinen `draft`-Status.** «Entwurf, noch nicht in Kraft» wäre eine Verwechslungsquelle zwischen «gilt noch nicht» (Gültigkeit) und «noch nicht geprüft» (Vertrauen). Ungeprüftes ist ein Abschnitt ohne gültige Bestätigung (Achse 3); der Schlüssel `status` gehört ausschliesslich OKF und trägt dort die Faltung. Ein geplanter Zukunftszustand wird über ein `valid_from` in der Zukunft ausgedrückt.
+**Es gibt bewusst keinen `draft`-Status.** «Entwurf, noch nicht in Kraft» wäre eine Verwechslungsquelle zwischen «gilt noch nicht» (Gültigkeit) und «noch nicht geprüft» (Vertrauen). Ungeprüftes ist ein Abschnitt ohne gültige Bestätigung (Achse 3); der Schlüssel `status` gehört ausschliesslich OKF und fasst dort die Abschnitte für die ganze Datei zusammen. Ein geplanter Zukunftszustand wird über ein `valid_from` in der Zukunft ausgedrückt.
 
 **Abgrenzung zur Löschung:** `retired` heisst *aufbewahrt, gilt nicht mehr*. Löschen heisst *aus der aktuellen Version entfernt* (siehe [Abgrenzung](#löschen-heisst-aus-der-aktuellen-version-entfernen)). Nie vermischen.
 
@@ -890,7 +892,7 @@ Genau ein Wert pro Abschnitt. Pflichtfeld, aber mit Vorgabewert.
 
 **Die Werte selbst stehen nicht im Vokabular**, sondern hier im Format. Der Unterschied zu `type` und `tag`: Jene wachsen und brauchen deshalb eine Vorschlags- und Freigabewarteschlange; die drei Verbindlichkeitsstufen sind geschlossen und wachsen nie — wie `validity` und `classification` auch.
 
-**KI-gesetzt, wie die anderen Schreibachsen.** Das ist die risikoärmste der sechs: Eine falsche Klassifizierung kann Vertrauliches in die Cloud tragen, ein falscher Status lässt geltendes Wissen aus dem Retrieval verschwinden, eine falsche Pflegezuständigkeit gibt Wissen aus der Hand — ein falscher `tier` verschiebt lediglich eine Rangfolge und einen Tonfall. Der Schaden ist schlechtere Relevanz, nicht Verlust oder Leck, und der Reviewer korrigiert ihn im normalen Durchgang.
+**KI-gesetzt, wie die anderen Schreibachsen.** Das ist die risikoärmste der sechs: Eine falsche Klassifizierung kann Vertrauliches in die Cloud bringen, ein falscher Status lässt geltendes Wissen aus dem Retrieval verschwinden, eine falsche Pflegezuständigkeit gibt Wissen aus der Hand — ein falscher `tier` verschiebt lediglich eine Rangfolge und einen Tonfall. Der Schaden ist schlechtere Relevanz, nicht Verlust oder Leck, und der Reviewer korrigiert ihn im normalen Durchgang.
 
 **Das bleibt nur richtig, solange `tier` keine Zuständigkeit steuert.** Es liegt nahe, die Verbindlichkeit als Regler für die maschinelle Pflege zu verwenden — «Hintergrundwissen darf automatisch fortgeschrieben werden, Vorgaben nicht». Genau das ist der Grund, warum Achse 5 eigenständig ist: Ein `tier`, der über Zuständigkeit entscheidet, wäre keine risikoarme Angabe mehr, sondern eine Sicherheitsangabe in der Hand desjenigen, der sie selbst setzt. `tier` bedeutet Verbindlichkeit und nichts sonst; es fliesst in die Pflege nur als **Vorsicht** ein, nie als Erlaubnis (siehe [maschinelle Pflege](#maschinelle-pflege-erneuern-und-fortschreiben)).
 
@@ -959,25 +961,25 @@ Ein Kunde ohne besonderen Schutzbedarf führt genau einen Raum und sieht genau e
 
 Der Nutzer wählt ein Profil — ein Klick, kein Neustart, alle Verbindungen laufen bereits. Das ist derselbe sichtbare Akt, der auch das Modell wählt, und damit dieselbe Logik wie bei der sichtbaren Modellwahl: Wer die Strenge des Retrievals verantwortet, muss sie auch sehen.
 
-**Die Endpunkte unterscheiden sich im Werkzeugsatz, nicht nur im Index.** Welche Werkzeuge ein Endpunkt führt, gehört zu seiner Definition — siehe [Werkzeuge nach Modus](#werkzeuge-nach-modus). Die Schreib-Werkzeuge tragen dabei **beide** Seiten: `create_section` schreibt in den Arbeitsbaum, nicht in einen Index, und deshalb ist im Cloud-Profil geschriebenes Wissen sofort im vollen Index vorhanden und der lokalen Sitzung zugänglich. Die Trennung ist eine Lese-Eigenschaft, keine Schreib-Eigenschaft.
+**Die Endpunkte unterscheiden sich im Werkzeugsatz, nicht nur im Index.** Welche Werkzeuge ein Endpunkt führt, gehört zu seiner Definition — siehe [Werkzeuge nach Modus](#werkzeuge-nach-modus). Die Schreib-Werkzeuge bedienen dabei **beide** Seiten: `create_section` schreibt in den Arbeitsbaum, nicht in einen Index, und deshalb ist im Cloud-Profil geschriebenes Wissen sofort im vollen Index vorhanden und der lokalen Sitzung zugänglich. Die Trennung ist eine Lese-Eigenschaft, keine Schreib-Eigenschaft.
 
 Dieser Schalter fällt fast gratis ab, sobald Achse 3 existiert — und ist das «leicht im Alltag, streng im Audit»-Verkaufsargument.
 
 ### Der Header konkret
 
-Profil `taflux-okf/1`, ein Ausschnitt aus dem Demo-Repository (`bundles/foundation/spesen.md`, gekürzt):
+Profil `taflux-okf/2`, ein Ausschnitt aus dem Demo-Repository (`bundles/foundation/spesen.md`, gekürzt):
 
 ```yaml
 ---
 type: policy
 title: Erstattung
 status: stable
-generated: { by: human:demo, at: 2026-06-01T09:00:19Z }
+generated: { by: human:demo, at: 2026-06-01T09:00:05Z }
 verified:
-  - { by: human:demo, at: 2026-06-01T09:00:09Z }
+  - { by: human:demo, at: 2026-06-01T09:00:15Z }
 stale_after: 2026-09-01T09:00:09Z
-taflux:
-  profile: taflux-okf/1
+x-taflux-state:
+  profile: taflux-okf/2
   classification: internal
   sections:
     - { id: sec-27f9fd, type: policy, validity: current, tier: binding, classification: internal, classification_confirmed_at: 2026-06-01T09:00:09Z, curation: human_only, review_interval: 3M, verified: [{ by: human:demo, at: 2026-06-01T09:00:09Z, hash: "sha256:7dcf…" }] }
@@ -986,16 +988,16 @@ taflux:
 ---
 ```
 
-**Dateiebene.** `type`, `title`, `description`, `tags` sind primär (`type` und `tags` aus dem Vokabular). `status`, `verified` und `stale_after` sind die [Faltung](#die-faltung-auf-die-datei). `generated` wird bei jedem Schreibvorgang gesetzt — `by` ist der Akteur des Vorgangs, `at` der Zeitpunkt — und nie aus `verified` abgeleitet. `sources` führt die Quelleinträge der Datei, auf die Abschnitte per `id` verweisen. Unter `taflux:` stehen das Profil, die abgeleitete Höchststufe `classification`, die Vorgaben `defaults` (`owner`, `review_interval`, `curation_cap`), beim Inbox-Eingang `proposed_location` und die Abschnittszeilen.
+**Dateiebene.** `type`, `title`, `description`, `tags` sind primär (`type` und `tags` aus dem Vokabular). `status`, `verified` und `stale_after` fasst der Server [aus den Abschnitten zusammen](#von-den-abschnitten-zur-datei). `generated` wird gesetzt, wenn ein Schreibvorgang den Inhalt ändert (Titel, Beschreibung, Text, Überschriften) — `by` ist der Akteur dieser Änderung, `at` ihr Zeitpunkt — und nie aus `verified` abgeleitet; `verified` nennt je Akteur den jüngsten gültigen Zeitpunkt ([ADR 0095](adr/0095-generated-only-on-a-change-of-content-file-verified-with-the-latest-time-per-actor.md)). `sources` führt die Quelleinträge der Datei, auf die Abschnitte per `id` verweisen. Unter `x-taflux-state:` stehen das Profil, die abgeleitete Höchststufe `classification`, die Vorgaben `defaults` (`owner`, `review_interval`, `curation_cap`), beim Inbox-Eingang `proposed_location` und die Abschnittszeilen.
 
 **Die Abschnittszeile**, eine je Überschrift mit ID, in der Reihenfolge der Überschriften und mit fester Schlüsselreihenfolge. Fehlende optionale Schlüssel werden weggelassen, nie leer geschrieben.
 
 | Schlüssel | Pflicht | Inhalt |
 | --- | --- | --- |
 | `id` | ja | Abschnitts-ID, muss einer Überschrift entsprechen |
-| `type` | nein | der kuratierte Typ des Abschnitts; trägt Prüfintervall und Pflegedeckel |
+| `type` | nein | der kuratierte Typ des Abschnitts; legt Prüfintervall und Pflegedeckel fest |
 | `validity` | ja | Achse 1: `current \| superseded \| retired` |
-| `superseded_by` | bei `superseded` | Abschnitts-ID oder `bnd_…:sec-…`; sonst verboten |
+| `superseded_by` | bei `superseded` | Abschnitts-ID oder `taflux://bnd_…/sec-…`; sonst verboten |
 | `retention` | nein | Achse 2; verboten bei `current` |
 | `tier` | ja | Achse 4 |
 | `classification` | ja | Achse 0 |
@@ -1038,7 +1040,7 @@ taflux:
 | Text ändern | Mensch oder Agent | der Hash ändert sich ⇒ **bestätigt, nicht diese Fassung** bzw. **unbestätigt** |
 | Wiedereröffnen (`reopened`) | interne Läufe: rollierender Zyklus, Source Watcher, Kaskade, Veraltungshinweis | eine ältere Bestätigung zählt nicht mehr ⇒ **unbestätigt**, bis jemand erneut bestätigt |
 | Erneut prüfen lassen (`request_review`, app-only) | nur ein Mensch, namentlich (`by: human:<Kennung der Person>`) | wie Wiedereröffnen; etwa damit eine andere Person bestätigt. Im Editor im «⋯»-Menü eines bestätigten Abschnitts, bewusst unauffällig |
-| Bestätigen bei offenem Widerspruch | — | verweigert, solange eine `widerspricht`-Kante (auch ein Vorschlag) den Abschnitt mit einem gültigen verbindet; aufzulösen mit `resolve_contradiction`. Nicht verweigert für eine Regel, die übergreifend gilt (`shared`), wenn die andere Seite in einem anderen Bundle liegt und nur dort gilt (`local`); sie trägt einen Hinweis ([ADR 0049](adr/0049-projektregel-blockiert-keine-firmenregel-geltung-nur-am-bundle.md)). |
+| Bestätigen bei offenem Widerspruch | — | verweigert, solange eine `widerspricht`-Kante (auch ein Vorschlag) den Abschnitt mit einem gültigen verbindet; aufzulösen mit `resolve_contradiction`. Nicht verweigert für eine Regel, die übergreifend gilt (`shared`), wenn die andere Seite in einem anderen Bundle liegt und nur dort gilt (`local`); sie bekommt einen Hinweis ([ADR 0049](adr/0049-projektregel-blockiert-keine-firmenregel-geltung-nur-am-bundle.md)). |
 | Notiz einer Kante ändern (`set_relation_note`) | Mensch; ein Agent nur bei seinem eigenen Vorschlag | nichts, die Notiz gehört nicht zum geprüften Text. Ist eines der beiden Enden bestätigt, fragt der Editor beim Speichern, ob beide erneut geprüft werden sollen (Vorgabe: nein); ja ⇒ wie Wiedereröffnen, Grund `edge` |
 | Erneuern (Meilenstein 6) | interner Lauf | hängt einen `process:`-Eintrag an; die Frist läuft weiter, die Stufe bleibt |
 
@@ -1046,13 +1048,13 @@ Bestätigen ist die häufige, nachgelagerte, **nicht-blockierende** Kuration. Si
 
 **Vertraulichkeit (Achse 0):** Höherstufung jederzeit; Herabstufung nur durch den Menschen, protokolliert.
 
-**Pflegezuständigkeit (Achse 5):** In Richtung `human_only` jederzeit, auch automatisch — restriktiv und damit unkritisch. In Richtung `human_on_doubt` oder `ai_curated` ausschliesslich durch einen Menschen, nur an einem Abschnitt, den schon einmal ein Mensch bestätigt hat, höchstens bis zum strengeren der Deckel aus `type` und `taflux.defaults.curation_cap`, und protokolliert. Auch als Vorschlag ist dieser Weg automatisch versperrt: Ein Vorschlag, der die eigene Zuständigkeit erweitert, ist der Anfang derselben Kette.
+**Pflegezuständigkeit (Achse 5):** In Richtung `human_only` jederzeit, auch automatisch — restriktiv und damit unkritisch. In Richtung `human_on_doubt` oder `ai_curated` ausschliesslich durch einen Menschen, nur an einem Abschnitt, den schon einmal ein Mensch bestätigt hat, höchstens bis zum strengeren der Deckel aus `type` und `x-taflux-state.defaults.curation_cap`, und protokolliert. Auch als Vorschlag ist dieser Weg automatisch versperrt: Ein Vorschlag, der die eigene Zuständigkeit erweitert, ist der Anfang derselben Kette.
 
 ### Verzeichnisstruktur
 
 Firmenwissen mischt zwei Achsen, die man nicht in *eine* Ordnerhierarchie zwingen sollte: **Geltungsbereich** (firmenweit vs. projektspezifisch) und **Typ** (Styleguide, OKR, Glossar …). OKF löst das elegant, weil es Verzeichnisstruktur, Kategorisierung und Beziehung trennt: Ordner sind für Menschen (Navigation), `type`/`tags` sind für Maschinen (Filter/Retrieval), Links sind für Beziehungen. Die Ordnerfrage muss also nicht perfekt gelöst werden.
 
-**Physische Ablage: nach Geltungsbereich.** Das ist die Struktur, die zum Schreiben und Entfernen am natürlichsten passt — ein Projekt wird als Ganzes angelegt und archiviert. Sie trägt zugleich die Bundle-Grenze, aus der sich der Leserkreis ergibt.
+**Physische Ablage: nach Geltungsbereich.** Das ist die Struktur, die zum Schreiben und Entfernen am natürlichsten passt — ein Projekt wird als Ganzes angelegt und archiviert. Sie bildet zugleich die Bundle-Grenze, aus der sich der Leserkreis ergibt.
 
 Ein Bundle sagt auch (ADR 0036) ausdrücklich, ob seine Regeln nur in ihm gelten (`scope: local` im Manifest, etwa der eigene Styleguide eines Projekts) oder übergreifend (`scope: shared`, die Vorgabe). Die Geltung steht nur am Bundle, nicht an einem einzelnen Abschnitt ([ADR 0049](adr/0049-projektregel-blockiert-keine-firmenregel-geltung-nur-am-bundle.md)). Widersprechen sich zwei Regeln aus verschiedenen Bundles, die beide nur in ihrem Bundle gelten, ist das kein Widerspruch: Beide gelten, jede in ihrem Bereich.
 
@@ -1083,7 +1085,7 @@ knowledge/                         (Behälterverzeichnis — selbst KEIN Bundle)
         └── .taflux.yaml           #   readers: [kuratoren]
 ```
 
-Die Ordner **innerhalb** eines Bundles — `arc42/`, `guidelines/`, `glossary/` — sind gewöhnliche Navigationsordner. Sie tragen kein Manifest, keinen eigenen Leserkreis und keine Bedeutung für die Berechtigung. Nur wo der Leserkreis wechselt, entsteht ein neues Bundle, und dann liegt es **neben** den anderen, nicht in ihnen.
+Die Ordner **innerhalb** eines Bundles — `arc42/`, `guidelines/`, `glossary/` — sind gewöhnliche Navigationsordner. Sie haben kein Manifest, keinen eigenen Leserkreis und keine Bedeutung für die Berechtigung. Nur wo der Leserkreis wechselt, entsteht ein neues Bundle, und dann liegt es **neben** den anderen, nicht in ihnen.
 
 `schema/` liegt ausserhalb aller Bundles. Das kuratierte Vokabular ist Governance der Organisation, nicht Inhalt einer einzelnen Auslieferung; ein Empfänger bekommt es nicht mit, weil das Format Typwerte ohnehin nicht zentral registriert und von Consumern verlangt, unbekannte zu dulden.
 
@@ -1093,7 +1095,7 @@ Jede Wissensdatei ist eine einzelne `.md`; ihr Zustand steht in ihrem Header. Ne
 
 Hier schliesst sich der Kreis zum Vokabular: Erst das kuratierte `type`/`tag`-Vokabular macht zuverlässige Filter möglich.
 
-Und es trägt zwei weitere Nutzen, die leicht übersehen werden. **Am `type` hängt der Prüfrhythmus.** Weil die KI beim Schreiben den `type` setzt und der Reviewer ihn bestätigt, erbt jeder Abschnitt sein `review_interval`, ohne dass irgendwer eine Frist pflegen müsste — die Typisierung erledigt die Veraltungsvorsorge nebenbei. (Randfall: Ändert ein Reviewer den `type`, ändert sich das Intervall mit, und ein Abschnitt kann dadurch sofort überfällig werden. Unschädlich, aber es sollte niemanden überraschen.)
+Und es bringt zwei weitere Nutzen, die leicht übersehen werden. **Am `type` hängt der Prüfrhythmus.** Weil die KI beim Schreiben den `type` setzt und der Reviewer ihn bestätigt, erbt jeder Abschnitt sein `review_interval`, ohne dass irgendwer eine Frist pflegen müsste — die Typisierung erledigt die Veraltungsvorsorge nebenbei. (Randfall: Ändert ein Reviewer den `type`, ändert sich das Intervall mit, und ein Abschnitt kann dadurch sofort überfällig werden. Unschädlich, aber es sollte niemanden überraschen.)
 
 Und **am `type` hängt die Verbindlichkeits-Vorgabe** — `guideline` verbindlich, `faq` informativ. Beides zusammen macht die Typisierung zum zentralen Stellhebel des Systems: Ein einziger, ohnehin nötiger Wert bestimmt Filter, Prüfrhythmus und Verbindlichkeit. Hiesse `type` mal `styleguide`, mal `style-guide`, zerfiele die Gruppierung. Die Filter sind ein *direkter Nutzen* der Vokabular-Disziplin.
 
@@ -1114,7 +1116,7 @@ Das Bundle ist **die** Berechtigungsgrenze des Systems — es gibt keine zweite.
 
 #### Bundles verschachteln nicht
 
-Ein Ordner wird zum Bundle, indem er eine `.taflux.yaml` trägt. Ordner ohne Manifest sind Navigation für Menschen und sonst nichts. Und es gilt eine harte Regel:
+Ein Ordner wird zum Bundle, indem er eine `.taflux.yaml` enthält. Ordner ohne Manifest sind Navigation für Menschen und sonst nichts. Und es gilt eine harte Regel:
 
 > **Ein Verzeichnis ist entweder ein Bundle oder ein Behälter für Bundles, nie beides.**
 
@@ -1173,11 +1175,11 @@ Firmenweit gilt «Blau», Projekt Alpha schreibt «Grün». Das entscheidet kein
 - **[`tier`](#achse-4--verbindlichkeit-tier) bestimmt, wie schwer die Entscheidung wiegt.** Ist eine der beiden Regeln `verbindlich`, ist eine Ausnahme dazu nur als bestätigte Entscheidung eines Menschen zulässig; der Editor sagt das beim Auflösen.
 - **Eine genauere Regel ist keine Ausnahme.** Schreibt Alpha «Blau, im Kundenbereich dunkelblau», widerspricht das der Firmenregel nicht; es ist eine **Verfeinerung** (Kante «verfeinert», ADR 0018). Beide gelten, beide werden ausgeliefert, keine gewinnt.
 
-**Vorrang gilt zwischen zwei Abschnitten, nicht zwischen Bundles allgemein** ([`entwurf/vorrang.md`](entwurf/vorrang.md)). Zwei Treffer aus verschiedenen Bundles handeln meist von verschiedenen Dingen; die Bundle-Regel über alle Treffer gelegt, würde eine Hotelregel «überstimmen», nur weil daneben eine Bahnregel steht. Dass zwei Abschnitte dieselbe Frage verschieden beantworten, erfährt das System erst über eine Kante: `widerspricht` (offen) oder `ausnahme_von` (entschieden, die Ausnahme hat Vorrang, wo sie gilt; *wann* sie gilt, steht in ihrem Text). Entscheiden tut ein Mensch (`resolve_contradiction`: Ausnahme, Ablösung oder «die Kante war falsch»); die Struktur sagt dabei nur, ob eine verbindliche Regel beteiligt ist. **Eine Ausnahme entsteht nur so**, beim Auflösen eines Widerspruchs (ADR 0018): Direkt lässt sich «ausnahme_von» nicht setzen, weil eine Ausnahme Vorrang trägt und automatische Pflege sperrt; wer nur genauer sagt, was gilt, setzt «verfeinert». Die Kante selbst sagt, welche Regel die Ausnahme ist; sie darf in beide Richtungen zeigen. Solange ein Widerspruch zwischen zwei gültigen Abschnitten offen ist, lässt sich keiner der beiden bestätigen. Ausnahme ([ADR 0049](adr/0049-projektregel-blockiert-keine-firmenregel-geltung-nur-am-bundle.md)): Gilt die eine Regel nur in ihrem Bundle und die andere übergreifend, und liegen sie in verschiedenen Bundles, blockiert der Widerspruch nur die Regel, die nur in ihrem Bundle gilt. Die übergreifende lässt sich bestätigen und trägt einen Hinweis. Suchtreffer sagen dem Agenten, wer gilt: bei einer Ausnahme die andere Seite und wer Vorrang hat, bei einem offenen Widerspruch «nicht entschieden, beide nennen». Welcher Kantentyp was bedeutet, steht im Vokabular als `role`.
+**Vorrang gilt zwischen zwei Abschnitten, nicht zwischen Bundles allgemein** ([`entwurf/vorrang.md`](entwurf/vorrang.md)). Zwei Treffer aus verschiedenen Bundles handeln meist von verschiedenen Dingen; die Bundle-Regel über alle Treffer gelegt, würde eine Hotelregel «überstimmen», nur weil daneben eine Bahnregel steht. Dass zwei Abschnitte dieselbe Frage verschieden beantworten, erfährt das System erst über eine Kante: `widerspricht` (offen) oder `ausnahme_von` (entschieden, die Ausnahme hat Vorrang, wo sie gilt; *wann* sie gilt, steht in ihrem Text). Entscheiden tut ein Mensch (`resolve_contradiction`: Ausnahme, Ablösung oder «die Kante war falsch»); die Struktur sagt dabei nur, ob eine verbindliche Regel beteiligt ist. **Eine Ausnahme entsteht nur so**, beim Auflösen eines Widerspruchs (ADR 0018): Direkt lässt sich «ausnahme_von» nicht setzen, weil eine Ausnahme Vorrang hat und automatische Pflege sperrt; wer nur genauer sagt, was gilt, setzt «verfeinert». Die Kante selbst sagt, welche Regel die Ausnahme ist; sie darf in beide Richtungen zeigen. Solange ein Widerspruch zwischen zwei gültigen Abschnitten offen ist, lässt sich keiner der beiden bestätigen. Ausnahme ([ADR 0049](adr/0049-projektregel-blockiert-keine-firmenregel-geltung-nur-am-bundle.md)): Gilt die eine Regel nur in ihrem Bundle und die andere übergreifend, und liegen sie in verschiedenen Bundles, blockiert der Widerspruch nur die Regel, die nur in ihrem Bundle gilt. Die übergreifende lässt sich bestätigen und bekommt einen Hinweis. Suchtreffer sagen dem Agenten, wer gilt: bei einer Ausnahme die andere Seite und wer Vorrang hat, bei einem offenen Widerspruch «nicht entschieden, beide nennen». Welcher Kantentyp was bedeutet, steht im Vokabular als `role`.
 
 #### Kennung, Verweise und das Referrer-Register
 
-**Die Adresse eines Abschnitts enthält die stabile Bundle-Kennung, nicht den Pfad.** Ein Verweis über Dateigrenzen lautet `bnd_7f3a91:sec-b1e8d4`, einer in derselben Datei schlicht `sec-b1e8d4`. Ein Pfad wird nicht gespeichert: Er wäre nicht die Identität, und wäre er es, zerlegte die erste Umstrukturierung die Basis.
+**Die Adresse eines Abschnitts enthält die stabile Bundle-Kennung, nicht den Pfad.** Ein Verweis über Dateigrenzen lautet `taflux://bnd_7f3a91/sec-b1e8d4`, einer in derselben Datei schlicht `sec-b1e8d4` ([ADR 0098](adr/0098-links-follow-okf-v0-3-taflux-uri-unique-section-ids-export-for-in-house-use.md)). Ein Pfad wird nicht gespeichert: Er wäre nicht die Identität, und wäre er es, zerlegte die erste Umstrukturierung die Basis.
 
 Aufgelöst wird das Billigste zuerst: dieselbe Datei, dann der Kennungs-Index (Abschnitts-ID → Datei), dann die Bundle-Kennung, sonst `dangling`. Weil kein Pfad gespeichert ist, hinterlässt ein Verschieben nichts zu reparieren: kein Commit, keine geänderte Datei — und keine entwertete Bestätigung. Ein einziges Verschieben darf nicht reihenweise Bestätigungen entwerten, die inhaltlich weiter gelten.
 
@@ -1185,7 +1187,7 @@ Aufgelöst wird das Billigste zuerst: dieselbe Datei, dann der Kennungs-Index (A
 
 > Wer einen Verweis setzt, muss beide Enden lesen dürfen. Wer ein Ende nicht lesen darf, sieht den Verweis nicht, wohl aber, dass es ihn gibt: Zahl und Typ, nie Adresse, Titel oder Notiz.
 
-Eine Kante verbindet nur zwei Kennungen und trägt eine Notiz; die Notiz ist Inhalt und bleibt verborgen. Dass es am anderen Ende etwas gibt, ist im Bedrohungsmodell «sensibel, nicht hochsensibel» kein Leck. Still weglassen würde USP 2 verletzen, alles zeigen den Inhalt verraten; Zahl und Typ sind der Weg dazwischen. Gezählt wird nur, was der Leserkreis weglässt. Was ein Vertrauensraum einem Modell nicht zeigt, liegt gar nicht in dessen Index und geht weiterhin nur ins Protokoll ([Auslieferungsbefund](#der-auslieferungsbefund)).
+Eine Kante verbindet nur zwei Kennungen und hat eine Notiz; die Notiz ist Inhalt und bleibt verborgen. Dass es am anderen Ende etwas gibt, ist im Bedrohungsmodell «sensibel, nicht hochsensibel» kein Leck. Still weglassen würde USP 2 verletzen, alles zeigen den Inhalt verraten; Zahl und Typ sind der Weg dazwischen. Gezählt wird nur, was der Leserkreis weglässt. Was ein Vertrauensraum einem Modell nicht zeigt, liegt gar nicht in dessen Index und geht weiterhin nur ins Protokoll ([Auslieferungsbefund](#der-auslieferungsbefund)).
 
 **Verweise, die taflux selbst umschreibt, sind strenger:** Beim Verschieben und Ablösen schreibt taflux Verweise anderer Notizen auf den neuen Ort um. Das geschieht nur, wo jeder Leser des Bundles, in dem der Verweis steht, dem Ziel folgen kann. Sonst würde ein Verweis im grösseren Bundle verraten, wohin Inhalt in ein kleineres ging — genau das, was der Platzhalter unten verhindert. Kanten, die von der Kopie wegführen (ihre eigenen, «ersetzt» zurück), kommen immer mit; sie verraten darüber nichts.
 
@@ -1199,7 +1201,7 @@ Eine Kante verbindet nur zwei Kennungen und trägt eine Notiz; die Notiz ist Inh
 
 **Ein Umzug ist ein gewöhnlicher Schreibvorgang, kein Sonderwerkzeug.** Eine Restrukturierung ist fast nie ein Umbenennen, sondern ein Neuschnitt — also: Abschnitt im Ziel-Bundle anlegen, Original auf `superseded` setzen und über `superseded_by` auf den neuen zeigen lassen. Damit folgen bestehende Verweise dem Zeiger, statt zu brechen; mehrere Dateien gehören in **einen** Commit, damit die Historie den Vorgang als einen Akt zeigt.
 
-**Die eine Ausnahme in die andere Richtung:** Eine Notiz, auf die **nichts** zeigt, darf echt umziehen. Es kann nichts brechen, und ein Supersessions-Zeiger wäre reine Zeremonie — ein Grabstein, der den Inhalt weiterhin genau dort trägt, wo er weg sollte. Das ist der Ablege-Pfad aus der [Inbox](#die-inbox-warteraum-für-eine-bestätigung).
+**Die eine Ausnahme in die andere Richtung:** Eine Notiz, auf die **nichts** zeigt, darf echt umziehen. Es kann nichts brechen, und ein Supersessions-Zeiger wäre reine Zeremonie — ein Grabstein, der den Inhalt weiterhin genau dort festhält, wo er weg sollte. Das ist der Ablege-Pfad aus der [Inbox](#die-inbox-warteraum-für-eine-bestätigung).
 
 **Die Ausnahme in die erste Richtung:** Soll der Umzug den Leserkreis *verengen*, ist Supersession falsch — der zurückbleibende Zeiger trüge den Inhalt weiterhin im breiten Bundle. Dann wird echt gelöscht, und die Verweise brechen bewusst. Auch das wirkt nur nach vorn; die Grenzen dieser Korrektur stehen unter [Löschsemantik](#löschen-heisst-aus-der-aktuellen-version-entfernen).
 
@@ -1213,7 +1215,7 @@ Eine ganze OKF-Datei zu embedden ist zu grob — eine `styleguide.md` mit zehn A
 
 Das ist zugleich die Granularität der Abschnitts-IDs, des Zustands und (im Team-Betrieb) des Merges — **eine Einheit durch das ganze System.**
 
-Jeder Chunk trägt seine **Herkunft** (Datei + Abschnitts-ID), damit Treffer rückverfolgbar sind und das Entfernen deterministisch bleibt. Zusätzlich lohnt es, die **Überschriften-Struktur separat zu indizieren** — das gibt dem Retrieval eine grobe «worum geht es in dieser Datei»-Ebene für navigationsartige Anfragen.
+Jeder Chunk enthält seine **Herkunft** (Datei + Abschnitts-ID), damit Treffer rückverfolgbar sind und das Entfernen deterministisch bleibt. Zusätzlich lohnt es, die **Überschriften-Struktur separat zu indizieren** — das gibt dem Retrieval eine grobe «worum geht es in dieser Datei»-Ebene für navigationsartige Anfragen.
 
 ### Gewichtung: RRF statt fester Score-Formel
 
@@ -1255,7 +1257,7 @@ Ein Ähnlichkeits-Retrieval liefert **immer** eine Rangliste. Es gibt kein «kei
 
 > **Frage:** «Wie hoch ist unser Kilometersatz für Bahnfahrten?» **Bester Treffer:** «Kilometerpauschale PKW: 0,70 CHF/km»
 
-Ein starkes Modell erkennt, dass dieser Fakt die Frage nicht trägt. Drei Fälle bleiben trotzdem heikel:
+Ein starkes Modell erkennt, dass dieser Fakt die Frage nicht beantwortet. Drei Fälle bleiben trotzdem heikel:
 
 - **Das lokale Modell.** Kleine Modelle weisen einen thematisch nahen, sachlich unpassenden Fakt deutlich schlechter zurück als Frontier-Modelle — und der souveräne Betrieb ist genau der Fall, für den dieses System gebaut ist.
 - **Der Beinahe-Treffer.** Gäbe es einen Abschnitt «Spesenreglement, Verkehrsmittel», der Bahnfahrten *erwähnt*, aber `superseded` ist und dessen Nachfolger noch fehlt, wäre er einschlägig und trotzdem keine geltende Antwort. Das ist eine Zustandsfrage, keine Frage der Modellklugheit.
@@ -1288,7 +1290,7 @@ Das ist etwas anderes als das Ladeprotokoll: Dieses ist ein nachgelagerter Audit
 
 **Der Aufbau ist praktisch schon vorhanden.** Das Retrieval liefert ohnehin `(Datei, Abschnitts-ID)` als Herkunft, die IDs sind stabil, und der Editor kann sie adressieren. Es fehlen nur drei Kleinigkeiten: die Herkunft im Rückgabeformat sichtbar durchreichen, eine Anweisung im Agenten-Skill («nenne zu jeder Aussage die Abschnitts-ID»), und ein Link-Schema, das aus einer ID eine Sprungmarke macht.
 
-**Was bewusst nicht versprochen wird: dass ein Beleg die Aussage auch trägt.** Modelle zitieren nachweislich gelegentlich daneben — richtige Quelle, falsche Aussage. Das automatisiert zu prüfen hiesse, jede Aussage in einem zweiten Durchlauf gegen den zitierten Abschnitt nachzuverifizieren, mit demselben Zuverlässigkeitsproblem eine Ebene höher. Die ehrliche Zusage lautet deshalb **«in einem Klick nachprüfbar»**, nicht «garantiert belegt». Für dieses System genügt das, weil am Ende ohnehin ein Mensch prüft und nicht ein Zertifikat.
+**Was bewusst nicht versprochen wird: dass ein Beleg die Aussage auch stützt.** Modelle zitieren nachweislich gelegentlich daneben — richtige Quelle, falsche Aussage. Das automatisiert zu prüfen hiesse, jede Aussage in einem zweiten Durchlauf gegen den zitierten Abschnitt nachzuverifizieren, mit demselben Zuverlässigkeitsproblem eine Ebene höher. Die ehrliche Zusage lautet deshalb **«in einem Klick nachprüfbar»**, nicht «garantiert belegt». Für dieses System genügt das, weil am Ende ohnehin ein Mensch prüft und nicht ein Zertifikat.
 
 ### Archiv neben kuratierter Basis: die Trennungsregel
 
@@ -1311,10 +1313,10 @@ Damit die Regel greift, muss klar sein, worauf sie sich bezieht. Es gibt **einen
 
 **Das sind nicht zwei Sammlungen, sondern zwei Zustände derselben.** Der Weg von (a) nach (b) ist die [Bestandsübernahme](#bestandsübernahme-import-ohne-prüfstau) — ein Mensch bestätigt, und aus ungeprüftem Import wird verantwortetes Wissen.
 
-**Es gibt ausdrücklich keinen dritten Ort für fremdes Material.** Normen, Herstellerhandbücher, Gesetzestexte und Regelwerke gehen denselben Weg wie alles andere: Import. Der Gedanke, sie als eigene Ablage in der Dokumentschicht der Agenten-Oberfläche zu führen, ist verworfen — Begründung unter [Verworfene Ansätze](#verworfene-ansätze). Die drei Gründe, die dagegen sprachen, tragen bei näherer Betrachtung nicht, und einer spricht sogar dafür:
+**Es gibt ausdrücklich keinen dritten Ort für fremdes Material.** Normen, Herstellerhandbücher, Gesetzestexte und Regelwerke gehen denselben Weg wie alles andere: Import. Der Gedanke, sie als eigene Ablage in der Dokumentschicht der Agenten-Oberfläche zu führen, ist verworfen — Begründung unter [Verworfene Ansätze](#verworfene-ansätze). Die drei Gründe, die dagegen sprachen, halten bei näherer Betrachtung nicht stand, und einer spricht sogar dafür:
 
 - **Verantwortung.** Bestätigt wird nie der *Inhalt* einer Norm, sondern ihre Einstufung: Gilt diese Fassung noch? Ist sie für uns verbindlich oder informativ? Welche Stelle im Haus hat angeordnet, dass wir uns daran halten? Das sind echte Firmenentscheidungen mit internem Verantwortlichen — und eine Dokumentschicht kann sie nicht ausdrücken.
-- **Kanten.** Eine Norm verweist auf eine Norm, ein Handbuch auf eine interne Regelung. Ausserhalb des Repos wären das tote Enden, und fremdes Material nähme an [USP 3](#die-fünf-usps) nicht teil — genau an der Fähigkeit, die den Bestand trägt.
+- **Kanten.** Eine Norm verweist auf eine Norm, ein Handbuch auf eine interne Regelung. Ausserhalb des Repos wären das tote Enden, und fremdes Material nähme an [USP 3](#die-fünf-usps) nicht teil — genau an der Fähigkeit, die den Wert des Bestands ausmacht.
 - **Aktualität.** Nur was drin ist, kann herabgestuft werden. Erscheint eine Norm in neuer Fassung, wird daraus ein Prüfereignis mit Wirkungsradius: *Neue Fassung vorhanden — hier sind die vierzehn internen Regelungen, die darauf verweisen.* Ausserhalb des Repos merkt das niemand.
 
 **Zwei Dinge bleiben trotzdem richtig und ändern sich nicht.** Erstens der Grenzfall, der weiterhin der wertvollste Inhalt ist: **die Schlussfolgerung aus fremdem Material** — «Norm X verlangt Y, deshalb machen wir Z.» Das ist eigene Verantwortung, ein gewöhnlicher Abschnitt mit Verweis auf die Quelle, und für die Wissensbasis oft mehr wert als der übernommene Volltext. Zweitens die **Lizenzverantwortung**: Sie liegt bei dem, der übernimmt, nicht beim System. Näheres unter [Bestandsübernahme](#bestandsübernahme-import-ohne-prüfstau).
@@ -1333,7 +1335,7 @@ Ein *kleiner* begleitender Skill bringt dem Agenten bei, *wann* er das Retrieval
 
 ### Konsultation sicherstellen
 
-Eine Wissensbasis nützt nichts, wenn der Agent sie nicht fragt. Die Erwartung «er wird schon nachschlagen» trägt nicht: Modelle beantworten Wissensfragen bereitwillig aus dem Gedächtnis, wenn niemand sie zum Nachschlagen anhält.
+Eine Wissensbasis nützt nichts, wenn der Agent sie nicht fragt. Die Erwartung «er wird schon nachschlagen» geht nicht auf: Modelle beantworten Wissensfragen bereitwillig aus dem Gedächtnis, wenn niemand sie zum Nachschlagen anhält.
 
 **Eine harte Erzwingung ist nicht agent-unabhängig möglich.** MCP kennt keinen Mechanismus, ein Modell zu einem Werkzeugaufruf zu zwingen — die Entscheidung fällt in der Agentenschleife, und die gehört zum jeweiligen Agenten, nicht zu diesem System. Wer sie generell verspricht, verspricht etwas, das er nicht halten kann. Deshalb drei Stufen mit ehrlich verschiedener Verbindlichkeit:
 
@@ -1345,7 +1347,7 @@ Eine Wissensbasis nützt nichts, wenn der Agent sie nicht fragt. Die Erwartung �
 
 **Zwei Nebenwirkungen, die das Systemdesign bestätigen.** Erzwungene Konsultation erzeugt viele Abfragen *ohne* guten Treffer — womit das [Vertrauenssignal](#wenn-nichts-wirklich-passt-das-vertrauenssignal) von einer Ergänzung zur Voraussetzung wird: Ohne es liefert jede beiläufige Frage den nächstbesten Abschnitt als vermeintliche Firmenregel. Und sie erhöht die Zahl der Retrieval-Aufrufe innerhalb einer einzigen Antwort, was die Entscheidung nachträglich stützt, die Vertraulichkeitsgrenze am Retrieval statt am Anfang der Anfrage zu ziehen.
 
-**Sicherheits-Hinweis:** Lesende MCP-Server mit read-only-Rechten und auf das Wissensverzeichnis begrenzt betreiben; Tool-Allowlist für alles, was schreibt. Und: kein Tool, das die Git-Historie liest (siehe [Invarianten](#zwei-invarianten-die-diese-löschsemantik-tragen)).
+**Sicherheits-Hinweis:** Lesende MCP-Server mit read-only-Rechten und auf das Wissensverzeichnis begrenzt betreiben; Tool-Allowlist für alles, was schreibt. Und: kein Tool, das die Git-Historie liest (siehe [Invarianten](#zwei-invarianten-auf-denen-diese-löschsemantik-beruht)).
 
 ------
 
@@ -1390,7 +1392,7 @@ Für die Zuschreibung reicht das nicht: Das Format liest seine Vertrauensstufe a
 
 Deshalb bestätigt nur eine Person, die der Server kennt: angemeldet über den Identity Provider (ADR 0011, ADR 0014) oder, wer taflux allein betreibt, die Einzelperson aus der Konfiguration des Servers (ADR 0016). Ohne Person lehnt der Server ab.
 
-- Es ist zugleich der Moment, in dem die *Behauptung* entsteht: Der Eintrag `{ by: human:<Kennung der Person>, at, hash }` wird in diesem Commit geschrieben und trägt die Zuschreibung von da an selbst. Der Export braucht nichts mehr nachzutragen.
+- Es ist zugleich der Moment, in dem die *Behauptung* entsteht: Der Eintrag `{ by: human:<Kennung der Person>, at, hash }` wird in diesem Commit geschrieben und enthält die Zuschreibung von da an selbst. Der Export braucht nichts mehr nachzutragen.
 - Die Regel sitzt in der Schreiboperation, nicht in der Oberfläche. Läge sie nur im Editor, wäre sie auf einem Weg durchgesetzt und auf dem anderen nicht — und eine Regel, die nur einen von zwei Wegen kennt, ist keine.
 
 
@@ -1400,7 +1402,7 @@ Der Normalfall des Systems ist, dass Wissen einzeln entsteht. Es gibt aber einen
 
 **Erstens: Importiertes geht nicht in den proaktiven Prüfbestand.** Der rollierende Prüfzyklus regelt seine eigene Herabstufungsrate über eine Backlog-Obergrenze — er regelt nicht, wie viel Unbestätigtes von aussen hereinkommt. Ein Import von 5'000 Abschnitten geht daran vollständig vorbei: Der Kunde öffnet die Ansicht *Zur Prüfung*, sieht 5'000 Einträge und öffnet sie nie wieder. Das ist wörtlich der Ausfall, vor dem dieses Dokument warnt — ein überfüllter Backlog wird ignoriert, und das Verfahren wird zur Fassade.
 
-Die Regel lautet deshalb: **Importierte Abschnitte tragen eine Herkunftsmarkierung (`origin: import`) und erscheinen nicht in der Prüfansicht, bis das Retrieval sie trifft.** Sie liegen im Index, sind über das lokale Modell voll nutzbar, sind als importiert und ungeprüft markiert — und werden erst dann zur Bestätigung vorgelegt, wenn jemand tatsächlich eine Antwort auf sie stützt. Wer nach der Spesenregelung fragt, prüft die Spesenregelung; die 4'800 Abschnitte, nach denen nie jemand fragt, kosten niemanden eine Minute.
+Die Regel lautet deshalb: **Importierte Abschnitte haben eine Herkunftsmarkierung (`origin: import`) und erscheinen nicht in der Prüfansicht, bis das Retrieval sie trifft.** Sie liegen im Index, sind über das lokale Modell voll nutzbar, sind als importiert und ungeprüft markiert — und werden erst dann zur Bestätigung vorgelegt, wenn jemand tatsächlich eine Antwort auf sie stützt. Wer nach der Spesenregelung fragt, prüft die Spesenregelung; die 4'800 Abschnitte, nach denen nie jemand fragt, kosten niemanden eine Minute.
 
 Das ist keine Ausnahme vom Prinzip, sondern seine konsequenteste Anwendung: Die Prüfung ist bedarfsgetrieben, und **Gebrauch entscheidet, was Prüfung verdient.** Die Herkunftsmarkierung fällt weg, sobald ein Mensch den Abschnitt bestätigt — ab dann ist er gewöhnliches kuratiertes Wissen und unterliegt dem normalen Prüfzyklus.
 
@@ -1425,14 +1427,14 @@ Der Import-Pfad braucht deshalb **Quarantäne statt Warnung**: Was ein PII-Muste
 **Die Konvertierung: fremdes Format wird Markdown, taflux schneidet die Abschnitte.** Übernommene Dokumente liegen als PDF, Word, Präsentation oder Scan vor, nicht als Markdown. Die Umwandlung übernimmt ein fertiges Dokumentenverstehen-Werkzeug (**Docling**, MIT-lizenziert, vollständig lokal lauffähig — die harte Bedingung für den geschlossensten Raum, an der die gehosteten Alternativen ausscheiden). Drei Festlegungen dazu:
 
 - **Konvertiert wird mit dem bildverstehenden Modell, nicht mit der schnellen Layout-Pipeline.** Sie ist bei ungewöhnlichen Layouts deutlich robuster, und Laufzeit ist bei einem einmaligen Lauf kein Kriterium. Der zweite Weg existiert nicht als «schneller Modus», sondern als **Reproduzierbarkeit**: dieselbe Quelle nach einem Modellwechsel erneut konvertieren und alt gegen neu stellen.
-- **Die Seitenreferenz ist Pflicht.** Ein bildverstehendes Modell erfindet plausibel, wo eine Layout-Pipeline sichtbar bricht: Statt einer erkennbar kaputten Tabelle entsteht eine saubere Tabelle mit einem falschen Wert. Deshalb trägt jeder übernommene Abschnitt den Rückweg auf Seite und Stelle des Quelldokuments. Ohne ihn kann ein Reviewer nicht prüfen, was er bestätigt — und die Bestätigung wäre wertlos.
+- **Die Seitenreferenz ist Pflicht.** Ein bildverstehendes Modell erfindet plausibel, wo eine Layout-Pipeline sichtbar bricht: Statt einer erkennbar kaputten Tabelle entsteht eine saubere Tabelle mit einem falschen Wert. Deshalb enthält jeder übernommene Abschnitt den Rückweg auf Seite und Stelle des Quelldokuments. Ohne ihn kann ein Reviewer nicht prüfen, was er bestätigt — und die Bestätigung wäre wertlos.
 - **Das Werkzeug konvertiert, taflux chunkt.** Die eingebauten Chunker der Konvertierungswerkzeuge werden bewusst nicht genutzt: Ihre Grenzen sind nicht stabil, und stabile Abschnitts-IDs sind die Voraussetzung für Referenzen, Abschnittszeilen und Löschsemantik. Gebraucht wird von der Konvertierung die **Überschriftenhierarchie**; das Zerlegen entlang der Überschriften bleibt Sache der Kern-Bibliothek.
 
 Damit ist eine Konvertierung Modellausgabe, die anschliessend als Quelle committet wird — was nur deshalb vertretbar ist, weil der Importpfad ohnehin `origin: import`, keine Bestätigung und die bedarfsgetriebene Vorlage erzwingt. Diese Kopplung ist kein Zufall und darf nicht gelockert werden.
 
 **Lizenzen sind Sache des Übernehmenden.** Wer ein fremdes Werk übernimmt — eine Norm, ein Herstellerhandbuch, ein Regelwerk —, verantwortet, ob er das darf. Das ist dieselbe Verantwortung wie beim Ablegen in einem Dokumentenmanagement, und das System übernimmt sie ausdrücklich nicht: keine Vorgabewert-Regel, keine Prüfung, keine Zusicherung. Was es tut, ist ein Hinweis am Übernahme-Übergang — *hochgeladene Dokumente werden mit KI verarbeitet und dauerhaft in einer Historie abgelegt; Lizenzbestimmungen beachten* — und derselbe Hinweis im rechtlichen Vorbehalt. Wer ein Werk nicht halten darf, hält stattdessen fest, was daraus für die Firma folgt; das ist ohnehin der bessere Inhalt einer kuratierten Basis.
 
-**Jeder importierte Abschnitt trägt einen Herkunftszeiger** auf das Quelldokument — einen `sources`-Eintrag der Datei mit Dokumentkennung des Quellsystems, Fassung und einem Hash über den extrahierten Text unter `taflux:` (`doc`, `version`, `hash`), nie den Dateipfad im Klartext, weil Pfadnamen in Projektarchiven regelmässig Personennamen enthalten. Der Zeiger ist die Voraussetzung für alles Weitere.
+**Jeder importierte Abschnitt hat einen Herkunftszeiger** auf das Quelldokument — einen `sources`-Eintrag der Datei mit Dokumentkennung des Quellsystems, Fassung und einem Hash über den extrahierten Text unter `x-taflux-state:` (`doc`, `version`, `hash`), nie den Dateipfad im Klartext, weil Pfadnamen in Projektarchiven regelmässig Personennamen enthalten. Der Zeiger ist die Voraussetzung für alles Weitere.
 
 ### Recherche als Schreibvorgang
 
@@ -1448,7 +1450,7 @@ Ein `sources`-Eintrag der Datei hält die Herkunft fest — die URL in `resource
 
 ### Der Source Watcher: Fremdänderungen als Prüfereignis
 
-Wissen, das aus einem Bestandsdokument stammt, veraltet dort, wo es herkommt — und der Import ist einmalig. Der Source Watcher beobachtet die importierten Dokumente und führt Änderungen in das Prüfverfahren über. Er ist ausdrücklich **kein Konnektor**: Er überträgt nichts, er meldet. Bei einer Synchronisation bestimmt das Quelldokument den Zustand der Basis, und niemand entscheidet; hier erzeugt es ein Ereignis, und der Commit trägt den Namen eines Menschen. Auch das Leitprinzip bleibt gewahrt — der Vorschlag ist flüchtig und kein abgeleitetes Artefakt; abgeleitet und wegwerfbar bleiben nur Index, `index.md` und Verweisliste.
+Wissen, das aus einem Bestandsdokument stammt, veraltet dort, wo es herkommt — und der Import ist einmalig. Der Source Watcher beobachtet die importierten Dokumente und führt Änderungen in das Prüfverfahren über. Er ist ausdrücklich **kein Konnektor**: Er überträgt nichts, er meldet. Bei einer Synchronisation bestimmt das Quelldokument den Zustand der Basis, und niemand entscheidet; hier erzeugt es ein Ereignis, und im Commit steht der Name eines Menschen. Auch das Leitprinzip bleibt gewahrt — der Vorschlag ist flüchtig und kein abgeleitetes Artefakt; abgeleitet und wegwerfbar bleiben nur Index, `index.md` und Verweisliste.
 
 **Zwei Stufen, weil Beobachten und Verstehen völlig verschieden teuer sind.**
 
@@ -1489,7 +1491,7 @@ Die Extraktion folgt einer festen Rangfolge, und wer sie umdreht, kauft sich War
 2. **Textanker** — der Wert hinter einer Beschriftung. Beschriftungen überleben Neugestaltungen besser als Dokumentstrukturen.
 3. **Struktur-Selektor** — funktioniert immer, hält am kürzesten.
 
-**Gebaut wird das nicht selbst.** Für Einrichtung, Zeitplan, Abruf und Benachrichtigung gibt es ausgereifte quelloffene Werkzeuge mit visueller Selektor-Auswahl, selbst betreibbar. taflux konsumiert deren Benachrichtigung als Prüfereignis: Der Payload trägt `section_id`, Quelle sowie alten und neuen Wert; der Abschnitt wird auf `unconfirmed` gesetzt, committet und mit beiden Werten vorgelegt. In taflux entsteht dafür ein Webhook-Empfänger und das Feld `monitor` — keine Abruflogik, kein Zeitplaner, keine Browser-Automatisierung.
+**Gebaut wird das nicht selbst.** Für Einrichtung, Zeitplan, Abruf und Benachrichtigung gibt es ausgereifte quelloffene Werkzeuge mit visueller Selektor-Auswahl, selbst betreibbar. taflux konsumiert deren Benachrichtigung als Prüfereignis: Der Payload enthält `section_id`, Quelle sowie alten und neuen Wert; der Abschnitt wird auf `unconfirmed` gesetzt, committet und mit beiden Werten vorgelegt. In taflux entsteht dafür ein Webhook-Empfänger und das Feld `monitor` — keine Abruflogik, kein Zeitplaner, keine Browser-Automatisierung.
 
 **Die Reihenfolge ist fest:** erst recherchieren, schreiben und prüfen — dann entscheidet ein Mensch, ob ein Wert darin überwacht gehört. Vorher existiert die `section_id` nicht, auf die sich der Monitor bezieht. Das ist kein Mangel, sondern die richtige Reihenfolge: Überwacht wird, was sich als bewahrenswert erwiesen hat.
 
@@ -1530,18 +1532,18 @@ Das ist der Hauptmechanismus, und er ist stärker als das, was der Wettbewerb bi
 - Die abgegebene Zuständigkeit. Niemand dokumentiert Abwesenheit.
 - Die Rechtslage, die sich ausserhalb des Systems geändert hat.
 
-Das Muster ist immer dasselbe: **Veraltung durch Abwesenheit eines Ereignisses** — und sie trifft ausgerechnet die Abschnitte, die niemand mehr anfasst, also jene, denen am wenigsten zu trauen ist, während sie das Gütesiegel `confirmed` tragen.
+Das Muster ist immer dasselbe: **Veraltung durch Abwesenheit eines Ereignisses** — und sie trifft ausgerechnet die Abschnitte, die niemand mehr anfasst, also jene, denen am wenigsten zu trauen ist, während sie das Gütesiegel `confirmed` haben.
 
 **Ein grosser Teil dieser Fälle hinterlässt trotzdem eine Spur — nur nicht in der Basis.** Der auslaufende Vertrag, die geänderte Zuständigkeit, die neue Fassung einer Richtlinie: In den Quelldokumenten des Kunden bewegt sich etwas. Der [Source Watcher](#der-source-watcher-fremdänderungen-als-prüfereignis) verwandelt genau das zurück in ein Ereignis und ist damit der zweite Mechanismus — **quellgesteuert**, mit demselben Ablauf wie der ereignisgesteuerte Fall, nur mit einem Auslöser von aussen.
 
 **Recherchiertes Wissen ist ein eigener Fall — und zerfällt in zwei.** Wissen aus einer [Recherche](#recherche-als-schreibvorgang) altert anders als Firmenwissen, weil seine Quelle ausserhalb liegt und niemandem gehört:
 
-- **Schlussfolgerungen (der Regelfall).** «Anbieter X unterstützt seit Version 4 kein LDAP mehr, deshalb migrieren wir auf Y» bleibt richtig, auch wenn die Herstellerseite einen Tippfehler korrigiert. Hier ist die URL ein **Beleg, kein Herkunftszeiger**: Es wird nicht abgefragt, und es trägt allein der rollierende Zyklus — mit verkürztem Vorgabeintervall für alles mit `source_url`. Das Verkürzen darf die KI setzen, weil es restriktiv ist; Verlängern bleibt menschlich. In der Prüfansicht sieht der Reviewer Recherchedatum und Fragestellung und wiederholt die Recherche.
+- **Schlussfolgerungen (der Regelfall).** «Anbieter X unterstützt seit Version 4 kein LDAP mehr, deshalb migrieren wir auf Y» bleibt richtig, auch wenn die Herstellerseite einen Tippfehler korrigiert. Hier ist die URL ein **Beleg, kein Herkunftszeiger**: Es wird nicht abgefragt, und es bleibt allein beim rollierenden Zyklus — mit verkürztem Vorgabeintervall für alles mit `source_url`. Das Verkürzen darf die KI setzen, weil es restriktiv ist; Verlängern bleibt menschlich. In der Prüfansicht sieht der Reviewer Recherchedatum und Fragestellung und wiederholt die Recherche.
 - **Überwachte Werte (die Ausnahme).** Enthält ein Abschnitt einen Wert mit stabiler Form — Versionsstand, Preis, Ablaufdatum, Support-Status —, lohnt eine Überwachung. Sie ist ein eigener, bewusster Akt und läuft über den [Source Watcher](#überwachte-webquellen-wert-statt-diff).
 
 Der Unterschied ist wichtig genug für eine Schreibregel: **Befund und Schlussfolgerung dürfen in einem Abschnitt stehen, aber der Abschnitt gilt dann als Schlussfolgerung** und altert nach deren Rhythmus. Wer den Befund gesondert überwachen will, trennt ihn ab.
 
-**Für den Rest bleibt ein rollierender Prüfzyklus mit Rückkopplung.** Er ist der blinde Mechanismus für alles, was weder ein Schreibvorgang noch eine Quelländerung erwischt. Jeder Abschnitt trägt seine Bestätigungen und ein Prüfintervall, daraus ergibt sich `stale_after`. Ein periodischer Lauf nimmt die **ältesten abgelaufenen** Abschnitte, setzt `reopened: { at, reason: interval }`, committet das und legt sie damit dem Review vor. Bis ein Lauf ihn auswählt, bleibt ein überfälliger Abschnitt bestätigt und exportiert ein `stale_after` in der Vergangenheit. Ein Mensch bestätigt sie erneut — oder stellt fest, dass sie nicht mehr gelten.
+**Für den Rest bleibt ein rollierender Prüfzyklus mit Rückkopplung.** Er ist der blinde Mechanismus für alles, was weder ein Schreibvorgang noch eine Quelländerung erwischt. Jeder Abschnitt hat seine Bestätigungen und ein Prüfintervall, daraus ergibt sich `stale_after`. Ein periodischer Lauf nimmt die **ältesten abgelaufenen** Abschnitte, setzt `reopened: { at, reason: interval }`, committet das und legt sie damit dem Review vor. Bis ein Lauf ihn auswählt, bleibt ein überfälliger Abschnitt bestätigt und exportiert ein `stale_after` in der Vergangenheit. Ein Mensch bestätigt sie erneut — oder stellt fest, dass sie nicht mehr gelten.
 
 Das ist bewusst eine echte Zustandsänderung und keine blosse Anzeige. Drei Gründe:
 
@@ -1555,13 +1557,13 @@ Mit der Kopplung reguliert sich der Zyklus selbst: Wird fleissig geprüft, läuf
 
 Die Obergrenze (ADR 0023) gilt **je Bundle**, weil jedes Bundle eigene Bestätigende hat; ein Team, das nicht prüft, hält nur seinen eigenen Umlauf an. Gezählt wird, was der Zyklus selbst geöffnet hat und noch niemand bestätigt hat. Den Lauf startet der Server des Editors einmal täglich; von Hand mit `run_review_cycle` (admin).
 
-**Das Prüfintervall gehört an den `type`, nicht an das System.** Ein Konfigurationswert oder ein Dienstleisterkontakt gehört quartalsweise angeschaut; Unternehmenswerte und arc42-Architekturentscheidungen stehen jahrelang richtig. Ein einziges globales Intervall erzeugt deshalb entweder unnötige Prüflast oder ist für das Volatile zu lang. Die Vorgabewerte stehen darum pro `type` im Vokabular (etwa: `service` und `guideline` drei Monate, `arc42-section` und `concept` zwölf, `value` und `vision` vierundzwanzig) und pro Datei (`taflux.defaults`) und pro Abschnitt überschreibbar.
+**Das Prüfintervall gehört an den `type`, nicht an das System.** Ein Konfigurationswert oder ein Dienstleisterkontakt gehört quartalsweise angeschaut; Unternehmenswerte und arc42-Architekturentscheidungen stehen jahrelang richtig. Ein einziges globales Intervall erzeugt deshalb entweder unnötige Prüflast oder ist für das Volatile zu lang. Die Vorgabewerte stehen darum pro `type` im Vokabular (etwa: `service` und `guideline` drei Monate, `arc42-section` und `concept` zwölf, `value` und `vision` vierundzwanzig) und pro Datei (`x-taflux-state.defaults`) und pro Abschnitt überschreibbar.
 
-**Mit dem [maschinelle Pflege](#maschinelle-pflege-erneuern-und-fortschreiben) trägt derselbe Eintrag zwei weitere Vorgaben:** den Autonomie-Deckel — wie viel Pflegezuständigkeit ein Abschnitt dieser Art höchstens erreichen darf, etwa `policy` keine, `guideline` begrenzt, `faq` und `concept` weitgehend — und den Grenzwert der Erneuerungskette. Beide sind Vorgaben wie das Intervall; der Deckel kann je Datei weiter gesenkt werden, es gilt der strengere. Weil `type` und `tag` die [Freigabe-Warteschlange](#der-fluss) durchlaufen, ist damit auch der Deckel menschlich freigegeben.
+**Mit dem [maschinelle Pflege](#maschinelle-pflege-erneuern-und-fortschreiben) enthält derselbe Eintrag zwei weitere Vorgaben:** den Autonomie-Deckel — wie viel Pflegezuständigkeit ein Abschnitt dieser Art höchstens erreichen darf, etwa `policy` keine, `guideline` begrenzt, `faq` und `concept` weitgehend — und den Grenzwert der Erneuerungskette. Beide sind Vorgaben wie das Intervall; der Deckel kann je Datei weiter gesenkt werden, es gilt der strengere. Weil `type` und `tag` die [Freigabe-Warteschlange](#der-fluss) durchlaufen, ist damit auch der Deckel menschlich freigegeben.
 
 **Was der Reviewer sieht.** Eine eigene Ansicht *Zur Prüfung*, sortiert nach Alter, filterbar nach fachlichem Eigentümer, mit einer Bestätigen-Aktion **pro Abschnitt**. Sie unterscheidet zwei Arten von Arbeit, weil sie unterschiedlich viel kosten:
 
-- **Eine Maschine fragt etwas** (`proposed_changes` nicht leer) — sie will eine Achse ändern, die ihr nicht gehört, und der Wunsch wirkt bereits fail-closed. Steht **vor** allem anderen, weil dies der einzige Posten ist, der etwas *kostet*, solange er liegt: Der Abschnitt bleibt aus jedem filternden Raum draussen, bis jemand antwortet. Ein ignorierter Vorschlag ist kein wachsender Rückstau, sondern ein leiser Verlust an Reichweite.
+- **Eine Maschine fragt etwas** (`proposed_changes` nicht leer) — sie will eine Achse ändern, die ihr nicht gehört, und der Wunsch wirkt bereits fail-closed. Steht **vor** allem anderen, weil dies der einzige Posten ist, der etwas *kostet*, solange er liegt: Der Abschnitt bleibt aus jedem eingeschränkten Vertrauensraum draussen, bis jemand antwortet. Ein ignorierter Vorschlag ist kein wachsender Rückstau, sondern ein leiser Verlust an Reichweite.
 - **Noch nie geprüft** (kein `human:`-Eintrag) — neu erfasstes Wissen, das inhaltlich durchgesehen werden muss.
 - **Bestätigt, aber nicht für diese Fassung** (der Hash der Bestätigung passt nicht mehr zum Text) — jemand hat den Abschnitt nach der Bestätigung geändert. Das kostet ein Lesen, kein neues Urteil, und wer das nicht unterscheiden kann, prüft Inhalt neu, den schon jemand geprüft hat.
 - **Wiedereröffnet** (`reopened` jünger als die letzte Bestätigung) — durch den Zyklus, eine Quelländerung oder einen Nachbarn; meist ein kurzer Blick mit der Frage «gilt das noch?».
@@ -1638,9 +1640,9 @@ Die naheliegende Steuerung — «`informational` darf automatisch gepflegt werde
 
 Die Schliessung ist deshalb keine weitere Wertregel, sondern eine Zeitregel:
 
-> **Ein Abschnitt wird maschinell verwaltbar erst, nachdem ein Mensch ihn mindestens einmal gesehen hat — er trägt mindestens einen `human:`-Eintrag.**
+> **Ein Abschnitt wird maschinell verwaltbar erst, nachdem ein Mensch ihn mindestens einmal gesehen hat — er hat mindestens einen `human:`-Eintrag.**
 
-Damit ist gleichgültig, welchen `type` und welchen `tier` die KI beim Anlegen wählt: Sie kauft sich damit nichts. Neu Angelegtes geht in jedem Fall einmal durch die menschliche Hand — genau die Erstbestätigung, die das Verfahren trägt. Die Mechanik entlastet die *Pflege des Bestands*, nicht die *Aufnahme*; Neuzugänge landen ohnehin im Prüfbestand, die Regel kostet also nichts. Und sie ist dasselbe Feld, das die Cloud-Eignung steuert: eine Bedingung, zwei Wirkungen.
+Damit ist gleichgültig, welchen `type` und welchen `tier` die KI beim Anlegen wählt: Sie kauft sich damit nichts. Neu Angelegtes geht in jedem Fall einmal durch die menschliche Hand — genau die Erstbestätigung, auf der das Verfahren beruht. Die Mechanik entlastet die *Pflege des Bestands*, nicht die *Aufnahme*; Neuzugänge landen ohnehin im Prüfbestand, die Regel kostet also nichts. Und sie ist dasselbe Feld, das die Cloud-Eignung steuert: eine Bedingung, zwei Wirkungen.
 
 **Bei dieser Erstprüfung setzt der Mensch den Autonomie-Rahmen** — [Achse 5](#achse-5--pflegezuständigkeit-curation) zusammen mit der Liste der erlaubten Änderungsmerkmale (siehe unten). Er gilt in eine Richtung:
 
@@ -1673,7 +1675,7 @@ Das ist mehr als «Mensch im Loop»: Der Mensch sitzt nicht überall im Ablauf, 
 | `H ausnahme_von A` | Tiefe 1           | **Veto, unabhängig vom `tier`**                 |
 | `ersetzt`          | eigener Lifecycle | siehe autonome Ablösung unten                   |
 
-**Warum die Typisierung nötig ist.** Liefe die Hülle unbegrenzt über alle Kanten, läge nach einigen Monaten fast jeder Abschnitt im Wirkungsradius irgendeines geschützten — der Modus stellte still seine Arbeit ein, ohne Fehler, mit korrekt arbeitender Logik. Dasselbe Muster wie ein Regelkreis ohne Rückführung. Deshalb: `beruht_auf` und `gilt_nur_mit` tragen Wahrheit und propagieren transitiv; `betrifft` trägt nur Aufmerksamkeit und darf Verantwortung nicht über beliebige Distanz übertragen. `ausnahme_von` ist die härteste Kante überhaupt — eine Regel zu ändern, zu der bestätigte Ausnahmen bestehen, ist der Fall, in dem menschliches Urteil am dichtesten und am wenigsten aufgeschrieben ist.
+**Warum die Typisierung nötig ist.** Liefe die Hülle unbegrenzt über alle Kanten, läge nach einigen Monaten fast jeder Abschnitt im Wirkungsradius irgendeines geschützten — der Modus stellte still seine Arbeit ein, ohne Fehler, mit korrekt arbeitender Logik. Dasselbe Muster wie ein Regelkreis ohne Rückführung. Deshalb: `beruht_auf` und `gilt_nur_mit` geben Wahrheit weiter und propagieren transitiv; `betrifft` lenkt nur Aufmerksamkeit und darf Verantwortung nicht über beliebige Distanz übertragen. `ausnahme_von` ist die härteste Kante überhaupt — eine Regel zu ändern, zu der bestätigte Ausnahmen bestehen, ist der Fall, in dem menschliches Urteil am dichtesten und am wenigsten aufgeschrieben ist.
 
 **Unbestätigte Kanten sperren mit.** Eine zusätzliche Kante ist restriktiv und damit unkritisch; die gefährliche Richtung ist die fehlende, gegen die allein Weg 1 hilft.
 
@@ -1697,7 +1699,7 @@ Stattdessen **unabhängige Merkmale, jedes einzeln am Diff ablesbar**. Der Rahme
 | `fügt_verweis_hinzu`     | Kante oder Markdown-Verweis ergänzt                       | still erlaubt, protokolliert   |
 | `entfernt_verweis`       | Kante oder Markdown-Verweis entfernt                      | **immer menschlich**           |
 
-**Warum die Merkmale trotz unvollständiger Detektoren tragen.** Jeder Detektor darf nur mitwirken, wenn seine Fehler einseitig ungefährlich sind:
+**Warum die Merkmale trotz unvollständiger Detektoren genügen.** Jeder Detektor darf nur mitwirken, wenn seine Fehler einseitig ungefährlich sind:
 
 - `löscht_bestand` ist rein mechanisch und praktisch fehlerfrei.
 - `ändert_werte` hat Falsch-Negative — «drei Monate» → «sechs Monate» findet kein Token-Vergleich. Sie sind harmlos, weil jede verfehlte Wertänderung zwangsläufig `löscht_bestand` setzt: Einen Wert zu ändern heisst, den alten zu entfernen. Das Merkmal ist damit **kein Sicherheitsmechanismus, sondern eine Verfeinerung** — es erlaubt, enge Wertnachführung freizugeben, ohne allgemeines Umschreiben freizugeben.
@@ -1710,7 +1712,7 @@ Stattdessen **unabhängige Merkmale, jedes einzeln am Diff ablesbar**. Der Rahme
 
 #### Kappungen
 
-- **Erneuerungskette.** Ein Zähler pro Abschnitt hält fest, wie oft genau dieser Text maschinell weitergereicht wurde, seit ihn zuletzt ein Mensch gesehen hat. Der Grenzwert ist eine Vorgabe je `type`, wie das Prüfintervall. **Für einen bestätigten Abschnitt gilt ein fester Deckel, der nicht überschrieben werden kann:** Ein bestätigter Abschnitt, der zehnmal maschinell erneuert wurde, trägt ein Gütesiegel, für das seit Jahren niemand geradesteht.
+- **Erneuerungskette.** Ein Zähler pro Abschnitt hält fest, wie oft genau dieser Text maschinell weitergereicht wurde, seit ihn zuletzt ein Mensch gesehen hat. Der Grenzwert ist eine Vorgabe je `type`, wie das Prüfintervall. **Für einen bestätigten Abschnitt gilt ein fester Deckel, der nicht überschrieben werden kann:** Ein bestätigter Abschnitt, der zehnmal maschinell erneuert wurde, hat ein Gütesiegel, für das seit Jahren niemand geradesteht.
 - **Kumulierte Drift.** Gemessen wird die Abweichung vom Text der letzten menschlichen Bestätigung, nicht vom letzten Schritt. Über der Schwelle wird vorgelegt, egal wie harmlos der Einzelschritt war — sonst ergeben zehn einzeln unbedenkliche Ergänzungen einen Abschnitt, der mit dem bestätigten Text nichts mehr zu tun hat.
 
 #### Der autonome Vollzug
@@ -1755,7 +1757,7 @@ Ausgeliefert wird daraus: **«KI-aktualisiert und validiert; menschlich zuletzt 
 
 Autonome Kuration heisst notwendig, dass Bestehendes automatisch ausser Kraft gesetzt werden darf — heute ausdrücklich verboten. Die Aufweichung ist vertretbar, braucht aber ein Netz:
 
-- **Ein maschinelles `superseded` trägt zwingend `superseded_by` und `retention`.** Damit ist der Vorgang eine Ablösung mit benanntem Nachfolger und benanntem Aufbewahrungszweck, kein stilles Verschwinden.
+- **Ein maschinelles `superseded` hat zwingend `superseded_by` und `retention`.** Damit ist der Vorgang eine Ablösung mit benanntem Nachfolger und benanntem Aufbewahrungszweck, kein stilles Verschwinden.
 - **Ein autonomes `retired` gibt es nicht.** Ersatzloses Wegfallen ist eine Aussage über die Welt, nicht über zwei Texte.
 - **Rücknahmeansicht.** Git kann zurückrollen, das ist nicht das Problem. Was fehlt, ist eine Liste: *«Maschinelle Änderungen der letzten 30 Tage»*, nach Wirkungsradius sortiert, mit Einzelrücknahme ohne Git-Kenntnisse. Ihr Wert liegt nicht in der technischen Umkehrbarkeit, sondern darin, dass ein Kunde sich traut, die maschinelle Pflege überhaupt zuzulassen.
 
@@ -1833,7 +1835,7 @@ write_section / create_section / set_section_state / confirm_section über MCP
     1. OKF-Minimum: parsebares Frontmatter, nicht-leeres type
     2. keine *.meta.yaml im Baum
     3. Vokabular: type, tags, Kantentypen freigegeben?
-    4. Schema taflux-okf/1: genau eine Zeile je Überschrift mit ID, keine
+    4. Schema taflux-okf/2: genau eine Zeile je Überschrift mit ID, keine
        Zeile ohne Überschrift, IDs eindeutig, Pflichtfelder, superseded_by
        und retention passend, sources-Verweise auflösbar
     5. kanonische Form: Parsen und erneut Serialisieren ergibt den Header
@@ -1859,9 +1861,9 @@ Das ist bewusst die billige Variante. Sie hält das Versprechen «meldet, wenn e
 
 ### Typisierte Kanten: das Netz ab Meilenstein 2
 
-Kanten sind nicht Teil der teuren Governance-Hälfte, sondern ihr billiger Vorläufer — und sie tragen [USP 3](#die-fünf-usps). Der Unterbau ist ohnehin vorhanden: Der Referenzgraph existiert (`superseded_by`, Links), und die Vektorähnlichkeit liefert die Kandidaten.
+Kanten sind nicht Teil der teuren Governance-Hälfte, sondern ihr billiger Vorläufer — und auf ihnen beruht [USP 3](#die-fünf-usps). Der Unterbau ist ohnehin vorhanden: Der Referenzgraph existiert (`superseded_by`, Links), und die Vektorähnlichkeit liefert die Kandidaten.
 
-Eine Kante steht **einmal**, in der Abschnittszeile ihres Ausgangs (`edges: [{ type, to, state, note? }]`): Typ, Ziel (`sec-…` in derselben Datei, `bnd_…:sec-…` über Dateigrenzen), Zustand (`proposed | confirmed | removed`) und, wenn jemand sie begründet hat, eine Notiz. Das Ziel speichert nichts; wer auf einen Abschnitt zeigt, beantwortet der Index, samt Notiz. Struktur (Eltern, Geschwister, vorher/nachher) und Erwähnungen im Text werden aus der Datei berechnet und nicht gespeichert. Das Typvokabular ist klein und geschlossen:
+Eine Kante steht **einmal**, in der Abschnittszeile ihres Ausgangs (`edges: [{ type, to, state, note? }]`): Typ, Ziel (`sec-…` in derselben Datei, `taflux://bnd_…/sec-…` über Dateigrenzen), Zustand (`proposed | confirmed | removed`) und, wenn jemand sie begründet hat, eine Notiz. Das Ziel speichert nichts; wer auf einen Abschnitt zeigt, beantwortet der Index, samt Notiz. Struktur (Eltern, Geschwister, vorher/nachher) und Erwähnungen im Text werden aus der Datei berechnet und nicht gespeichert. Das Typvokabular ist klein und geschlossen:
 
 | Kante          | Bedeutung                                                   |
 | -------------- | ----------------------------------------------------------- |
@@ -1873,7 +1875,7 @@ Eine Kante steht **einmal**, in der Abschnittszeile ihres Ausgangs (`edges: [{ t
 | `beruht_auf`   | Leitet sich aus einem übernommenen oder fremden Dokument ab |
 | `widerspricht` | Beide sagen zur selben Frage Verschiedenes; zu klären       |
 
-Welcher Typ einen Widerspruch, eine Ausnahme, eine Ablösung oder eine Verfeinerung meint, steht im Vokabular als `role` (`contradiction`, `exception`, `supersedes`, `refinement`), höchstens ein Typ je Rolle. Eine Ausnahme entsteht nur beim Auflösen eines Widerspruchs, weil sie Vorrang trägt und die maschinelle Pflege sperrt; wer nur genauer fasst, was gilt, setzt «verfeinert» (ADR 0018). Die Namen bleiben frei. Ein Vokabular ohne Rolle wird weiter über das Synonym `contradicts` gelesen.
+Welcher Typ einen Widerspruch, eine Ausnahme, eine Ablösung oder eine Verfeinerung meint, steht im Vokabular als `role` (`contradiction`, `exception`, `supersedes`, `refinement`), höchstens ein Typ je Rolle. Eine Ausnahme entsteht nur beim Auflösen eines Widerspruchs, weil sie Vorrang hat und die maschinelle Pflege sperrt; wer nur genauer fasst, was gilt, setzt «verfeinert» (ADR 0018). Die Namen bleiben frei. Ein Vokabular ohne Rolle wird weiter über das Synonym `contradicts` gelesen.
 
 Vier Regeln, und alle folgen dem Muster des übrigen Systems:
 
@@ -1896,7 +1898,7 @@ Die Tripel leben in der reservierten `<name>.facts.yaml` neben der Datei, gebund
 
 Die deterministische Konfliktprüfung funktioniert nur, wenn «gleiche Relation» *zeichengleich* ist. Ein LLM formuliert aber variabel (heute `hat_timeout`, morgen `timeout_beträgt`). Lösung: ein **geschlossenes, aber wachsendes Vokabular** in `schema/relations.md`. Der Lernschritt darf nur aus freigegebenen Relationen wählen — findet er keine, *schlägt er eine neue vor*, die der Mensch freigibt.
 
-Jede Relation trägt eine **Funktionalität**: `funktional = ja` heisst «max. ein Objekt pro Subjekt» (ein zweiter Wert ist ein Konflikt); `funktional = nein` heisst «mehrere Objekte legitim». Nur bei funktionalen Relationen ist «anderes Objekt» überhaupt konfliktfähig.
+Jede Relation hat eine **Funktionalität**: `funktional = ja` heisst «max. ein Objekt pro Subjekt» (ein zweiter Wert ist ein Konflikt); `funktional = nein` heisst «mehrere Objekte legitim». Nur bei funktionalen Relationen ist «anderes Objekt» überhaupt konfliktfähig.
 
 | Relation        | funktional? | Bedeutung                      |
 | --------------- | ----------- | ------------------------------ |
@@ -1941,7 +1943,7 @@ Der Editor löst vier verschiedene Probleme auf einmal — und ist deshalb keine
 
 1. **Bedienoberfläche für die Abschnitts-Metadaten.** Die sechs Achsen über Dropdowns statt rohem YAML. Ohne diese Oberfläche wären Vertraulichkeit und Gültigkeit nur für Menschen pflegbar, die eine YAML-Datei ohne Angst öffnen — also für niemanden, der Firmenwissen beisteuern soll.
 2. **Markdown-Bearbeitung.** Fett, kursiv, Listen, Links, Code — ohne Syntax lernen zu müssen.
-3. **Commit ohne Git.** Speichern löst den Commit aus. Damit tragen auch Mitarbeitende bei, die nie `git commit` tippen werden — und genau die tragen oft das wertvollste implizite Wissen (USP 4).
+3. **Commit ohne Git.** Speichern löst den Commit aus. Damit tragen auch Mitarbeitende bei, die nie `git commit` tippen werden — und genau die haben oft das wertvollste implizite Wissen (USP 4).
 4. **Der Arbeitsplatz des Reviewers.** Anzeige verbundener und ähnlicher Abschnitte, die Vorlage der durch neues Wissen betroffenen Abschnitte, und die Ansicht *Zur Prüfung* für das rollierende Prüfen.
 
 Zur vierten im Detail: **Anzeige verbundener und ähnlicher Abschnitte.** Zu jedem geöffneten Abschnitt zeigt der Editor, was mit ihm zusammenhängt: die Referenzen (`superseded_by`, Links) und die semantisch nächsten Abschnitte aus dem Retrieval-Index.
@@ -2070,7 +2072,7 @@ Die eingebaute Wissensfunktion einer Chat-Oberfläche ist die gefährlichste Kom
 2. **Dienst-Substitution.** taflux bedient die Retrieval-Schnittstelle der Oberfläche. Der Retrieval-Dienst selbst ist klein und klar abgegrenzt; ihn als Grundlage zu übernehmen und intern umzubiegen ist eine überschaubare Oberfläche.
 3. **Fork der Oberfläche** — nur für vorher benannte Einzelfälle, und erst nachdem geprüft ist, ob [MCP Apps](#mcp-apps-panels-in-jedem-host) sie erledigen. Kandidaten sind die prominente Auslassungs-Markierung und das Unterbinden eines Profilwechsels mitten im Gespräch. Ein Fork des ganzen Clients macht aus taflux einen Chat-Client-Anbieter und beschädigt USP 5.
 
-**Was ein Upload dann ist: Sitzungsmaterial.** Er wird über die taflux-Schicht indiziert, trägt die Vertraulichkeitsvorgabe seines Profils, ist nur in dieser Sitzung auffindbar und [läuft ab](#zwei-instanzen-kein-dauerhafter-nebenbestand). Er ist ausdrücklich **kein dritter Zustand** neben übernommenem und kuratiertem Wissen, sondern eine Werkbank. Die Regel, die daraus folgt, ist dieselbe wie überall im System und lässt sich in einem Satz erklären:
+**Was ein Upload dann ist: Sitzungsmaterial.** Er wird über die taflux-Schicht indiziert, erhält die Vertraulichkeitsvorgabe seines Profils, ist nur in dieser Sitzung auffindbar und [läuft ab](#zwei-instanzen-kein-dauerhafter-nebenbestand). Er ist ausdrücklich **kein dritter Zustand** neben übernommenem und kuratiertem Wissen, sondern eine Werkbank. Die Regel, die daraus folgt, ist dieselbe wie überall im System und lässt sich in einem Satz erklären:
 
 > **Was bleiben soll, wird als Abschnitt geschrieben.**
 
@@ -2083,7 +2085,7 @@ Die Profile aus dem [Vertraulichkeits-Routing](#der-retrieval-modus-schalter) la
 |                                     | **secret**                           | **public**                       |
 | ----------------------------------- | ------------------------------------ | -------------------------------- |
 | Netz nach draussen                  | keins ausser taflux und Ablagesystem | Websuche, Cloud-Modell           |
-| Index                               | voll                                 | gefiltert                        |
+| Index                               | uneingeschränkt                      | eingeschränkt                    |
 | Sitzungsdaten, Transkripte, Uploads | laufen ab                            | laufen ab                        |
 | Hochgeladene Sitzungsdateien        | über taflux indiziert, laufen ab     | über taflux indiziert, laufen ab |
 | Gedächtnis über Profilgrenzen       | aus                                  | aus                              |
@@ -2091,9 +2093,9 @@ Die Profile aus dem [Vertraulichkeits-Routing](#der-retrieval-modus-schalter) la
 
 Die Trennung wird damit eine **Erreichbarkeitsfrage** statt einer Konfigurationsfrage: Keine Instanz kann das Modell oder den Endpunkt der anderen ansprechen, unabhängig davon, was jemand in der Oberfläche klickt.
 
-**Der Ablauf von Sitzungsdaten trägt dabei mehr als jede Aufräumroutine.** Ein Nebenbestand ist deshalb gefährlich, weil er wächst, bleibt und irgendwann wie eine Wissensbasis benutzt wird — was regelmässig verschwindet, kann das nicht werden. Es ist eine Werkbank, kein Lager, und es erzwingt genau die Disziplin, die das Produkt verlangt: **Was bleiben soll, muss vorher als Abschnitt geschrieben werden.** Zugleich erledigt dieselbe Massnahme die Frage des [Transkriptspeichers](#der-transkriptspeicher-als-zweiter-ort).
+**Der Ablauf von Sitzungsdaten leistet dabei mehr als jede Aufräumroutine.** Ein Nebenbestand ist deshalb gefährlich, weil er wächst, bleibt und irgendwann wie eine Wissensbasis benutzt wird — was regelmässig verschwindet, kann das nicht werden. Es ist eine Werkbank, kein Lager, und es erzwingt genau die Disziplin, die das Produkt verlangt: **Was bleiben soll, muss vorher als Abschnitt geschrieben werden.** Zugleich erledigt dieselbe Massnahme die Frage des [Transkriptspeichers](#der-transkriptspeicher-als-zweiter-ort).
 
-Zwei Bedingungen, ohne die es nicht trägt. **Der Ablauf schützt nicht vor Exfiltration** — er räumt auf, was liegt, und verhindert nichts, was tagsüber hinausgeht; die Netzisolation bleibt die tragende Massnahme. Und **Sicherungen müssen ausgenommen sein**, sonst macht die nächtliche Sicherung den Ablauf rückgängig. Beides gehört in die Betriebsanleitung, weil es die Sorte Vorgabe ist, die ein Administrator aus guter Absicht verletzt.
+Zwei Bedingungen, ohne die es nicht funktioniert. **Der Ablauf schützt nicht vor Exfiltration** — er räumt auf, was liegt, und verhindert nichts, was tagsüber hinausgeht; die Netzisolation bleibt die entscheidende Massnahme. Und **Sicherungen müssen ausgenommen sein**, sonst macht die nächtliche Sicherung den Ablauf rückgängig. Beides gehört in die Betriebsanleitung, weil es die Sorte Vorgabe ist, die ein Administrator aus guter Absicht verletzt.
 
 **Der Zeitpunkt ist Inaktivität, nicht die Wanduhr.** Ein harter globaler Schnitt trifft die laufende Analyse um 19 Uhr und erzeugt genau das Verhalten, das man nicht will — Leute, die ihre Ergebnisse vorsichtshalber woandershin kopieren. Ablauf nach N Stunden ohne Aktivität, mit Vorwarnung.
 
@@ -2112,7 +2114,7 @@ Die drei heiklen Operationen — Löschen, Neu-Erstellen, Teilen — dürfen **n
 - **Referenz-Integrität:** Vor jedem Löschen oder Ersetzen prüft der Server, welche anderen Abschnitte per `superseded_by` (und ab Meilenstein 9: welche Tripel) auf die betroffene ID zeigen. Sind es welche, wird die Operation **nicht still** ausgeführt, sondern meldet die hängenden Referenzen zurück.
 - **Atomarität:** Jede Operation ist ein einzelner Commit. Entweder alle Teilschritte gelingen, oder nichts wird geschrieben. Text und Header stehen in derselben Datei und werden im selben Commit geschrieben: Prosa und Zustand geraten nie auseinander.
 - **Rückgabe:** betroffene `section_id`s und Commit-Referenz, damit der Client seine Ansicht aktualisieren kann.
-- **Rückgabe zweigleisig: Text \*und\* `structuredContent`.** Jedes Werkzeug liefert neben dem Text, den das Modell liest, dieselbe Information strukturiert. Der Textteil ist die Rückfallebene, der strukturierte Teil die Grundlage jedes [Panels](#mcp-apps-panels-in-jedem-host) — und der Unterschied zwischen einer Anzeige, die das Modell wiedergeben *kann*, und einer, die gerendert *wird*. Das betrifft alle Werkzeuge, nicht nur die panel-tragenden, und ist früh billig und später ein Umbau.
+- **Rückgabe zweigleisig: Text \*und\* `structuredContent`.** Jedes Werkzeug liefert neben dem Text, den das Modell liest, dieselbe Information strukturiert. Der Textteil ist die Rückfallebene, der strukturierte Teil die Grundlage jedes [Panels](#mcp-apps-panels-in-jedem-host) — und der Unterschied zwischen einer Anzeige, die das Modell wiedergeben *kann*, und einer, die gerendert *wird*. Das betrifft alle Werkzeuge, nicht nur die mit Panel, und ist früh billig und später ein Umbau.
 - **Zustand übernehmen:** Bei Teilungen übernehmen neue Abschnitte Klassifizierung, Gültigkeit und Verbindlichkeit des Ursprungs; eine Bestätigung übernehmen sie nicht, weil den neuen Abschnitt noch niemand geprüft hat.
 - **Keine Historien-Tools.** Der Server exponiert grundsätzlich kein Werkzeug, das vergangene Commits liest.
 - **Kein Schreiben über die Sichtgrenze.** Jede Operation wird gegen den aufgelösten Suchraum der Sitzung geprüft; ein Agent kann nicht in einen Bundle schreiben, den sein Mensch nicht lesen darf.
@@ -2182,6 +2184,8 @@ Eine Erlaubnisliste je Abschnitt («darf zu Anbieter A, nicht zu B») ist ausdr�
 
 Im weiteren Text stehen «lokal» und «Cloud» als der häufigste Fall zweier Räume. Alles Gesagte gilt unverändert für drei oder mehr.
 
+Ein **uneingeschränkter Vertrauensraum** lässt jede Stufe zu, bis `secret`; sein Index enthält jeden Abschnitt. Im häufigsten Fall ist es der lokale. Ein **eingeschränkter Vertrauensraum** lässt nur Abschnitte bis zu einer Höchststufe zu, etwa `internal`, und nur bestätigte; die übrigen kommen nie in seinen Index. Im häufigsten Fall ist es der für die Cloud.
+
 **Zwei Achsen, zwei Werkzeuge, in fester Reihenfolge:** zuerst die *physische* Vertraulichkeitsgrenze (getrennte Indizes), dann — nur im cloud-erlaubten Raum — die *policy-basierte* Kostenoptimierung. Vertraulichkeit und nötige Modellstärke sind verschiedene Fragen und werden nicht in ein Werkzeug gepresst.
 
 **Was dieser Mechanismus ausdrücklich nicht regelt: den Leserkreis.** Die Klassifizierung beantwortet «welches Modell darf das verarbeiten», nicht «welcher Mensch darf das lesen». `secret` heisst «verlässt das Haus nie», nicht «nur für die Geschäftsleitung» — jeder mit Zugang zum [Bundle](#bundles-berechtigung-zusammenhang-und-vorrang) sieht den Abschnitt im Editor. Die beiden Regler liegen auf demselben Inhalt und dürfen nie verschmelzen: Wer sie zusammenzieht, hat entweder eine Vertraulichkeitsstufe, die Menschen aussperrt und dabei unvollständig ist, oder eine Berechtigung, die über die Modellwahl entscheidet und dabei fehlerhaft wird.
@@ -2213,14 +2217,14 @@ Der Schutz ist damit eine **Abwesenheit**, keine prüfende Regel. Ein Cloud-Loop
 
 ### Zwei Ebenen: harte Grenze plus proaktive Führung
 
-- **Ebene 2 (tragend, hart) — getrennte Indizes.** Verhindert das *Entweichen*. Physisch, loop-sicher, unabhängig von Nutzer- oder Modellverhalten. **Die Sicherheit ruht allein hierauf.**
+- **Ebene 2 (entscheidend, hart) — getrennte Indizes.** Verhindert das *Entweichen*. Physisch, loop-sicher, unabhängig von Nutzer- oder Modellverhalten. **Die Sicherheit ruht allein hierauf.**
 - **Ebene 1 (ergänzend, weich) — proaktive Anfangs-Klassifizierung.** Berührt die Anfrage schon am Anfang erkennbar `secret`, wird der Nutzer **automatisch ins lokale Modell geführt**, *bevor* er im Cloud-Modus zu arbeiten beginnt. Fängt den häufigen *versehentlichen* Fall ab, ohne dass der Nutzer merken muss, dass Geheimes im Spiel ist.
 
 **Warum beide, und warum sie sich nicht widersprechen:** Ebene 1 ist *unzuverlässig* als Sicherheit, weil sie den Loop-Verlauf nicht vorhersehen kann. Deshalb darf die Sicherheit nie auf ihr beruhen — das tut sie auch nicht. Ebene 1 ist reine Unfallvermeidung: Sie reduziert, wie oft ein Nutzer überhaupt in die Situation gerät, in der Ebene 2 eingreifen muss. Zusammen decken sie *Entweichen* (Ebene 2) und *Unachtsamkeit* (Ebene 1) ab — keine allein tut das.
 
 ### Sichtbare Modellwahl, sichtbare Auslassung
 
-Über Ebene 1 hinaus **wählt der Nutzer sichtbar** Cloud oder lokal — kein heimliches Umschalten (USP 1). Konkret wählt er ein [Profil](#der-retrieval-modus-schalter), und weil Modell und Endpunkt darin gebündelt sind, ist die Modellwahl zugleich die Indexwahl: Cloud → gefilterter Index, lokal → voller Index. Es gibt keinen Zwischenzustand, in dem das eine gewechselt wäre und das andere nicht.
+Über Ebene 1 hinaus **wählt der Nutzer sichtbar** Cloud oder lokal — kein heimliches Umschalten (USP 1). Konkret wählt er ein [Profil](#der-retrieval-modus-schalter), und weil Modell und Endpunkt darin gebündelt sind, ist die Modellwahl zugleich die Indexwahl: Cloud → Index des eingeschränkten Vertrauensraums, lokal → Index des uneingeschränkten. Es gibt keinen Zwischenzustand, in dem das eine gewechselt wäre und das andere nicht.
 
 **Sichtbare Markierung der Auslassung — nie stilles Beschneiden.** Lässt eine Auslieferung relevante Abschnitte aus, erfährt der Nutzer das: «N relevante Abschnitte ausgelassen (vertraulich) — für die vollständige Antwort ins lokale Profil wechseln.» Der Nutzer *sieht*, dass etwas fehlt, und entscheidet.
 
@@ -2251,12 +2255,12 @@ Deshalb ist der Befund ein eigenes, adressierbares Objekt mit einer **abgestufte
 | ---------------------------------------------- | ---------------------- | ---------------------------------- | ------------- |
 | Vertrauensgrad (ungeprüft)                     | L3                     | L3                                 | L3            |
 | Gültigkeit (abgelöst)                          | L3                     | L3                                 | L3            |
-| Vertraulichkeit — Raum **ohne** Filter (lokal) | L3                     | L3                                 | L3            |
-| Vertraulichkeit — Raum **mit** Filter (Cloud)  | **L0–L2, Richtlinie**  | L2                                 | L3            |
+| Vertraulichkeit — **uneingeschränkter** Vertrauensraum (lokal) | L3                     | L3                                 | L3            |
+| Vertraulichkeit — **eingeschränkter** Vertrauensraum (Cloud)  | **L0–L2, Richtlinie**  | L2                                 | L3            |
 | Widerspruch mit verborgener Seite              | **L0–L2, Richtlinie**  | L2                                 | L3            |
 | Berechtigung (Bundle)                       | L0                     | **L0**                             | L3            |
 
-Zwei Eigenschaften tragen die Tabelle. Die **modellsichtbare Spalte ist eine Funktion des Vertrauensraums**, die **menschliche Spalte eine Funktion der Berechtigung** — beide also abgeleitet, nicht eingestellt. Und nur **zwei Zeilen** sind überhaupt Richtlinie; alles Übrige ist nicht falsch konfigurierbar, weil es gar keinen Konfigurationspunkt hat.
+Zwei Eigenschaften bestimmen die Tabelle. Die **modellsichtbare Spalte ist eine Funktion des Vertrauensraums**, die **menschliche Spalte eine Funktion der Berechtigung** — beide also abgeleitet, nicht eingestellt. Und nur **zwei Zeilen** sind überhaupt Richtlinie; alles Übrige ist nicht falsch konfigurierbar, weil es gar keinen Konfigurationspunkt hat.
 
 > **Zur Richtlinienzelle.** Die beiden Richtlinienzeilen lassen `{L0, L1, L2}` zu, damit ein Betreiber Anzahl und Grund freigeben kann — Herleitung, Preis und Gegenargumente in [Betriebshandbuch §5.6](betriebshandbuch.md#56-offenlegung-von-auslassungen-an-das-modell). Die Vorgabe ist **L2** ([Betriebshandbuch, «Warum L2 die Vorgabe ist»](betriebshandbuch.md#warum-l2-die-vorgabe-ist)): Erst der *Grund* sagt dem Nutzer, dass die vollständige Antwort im lokalen Profil liegt; ein Hinweis, aus dem keine Handlung folgt, wird nach dem dritten Mal überlesen. Manchmal verrät schon der Hinweis «hier wurde etwas zurückgehalten» zu viel. In einer Kanzlei etwa ist «1 Abschnitt zu diesem Namen zurückgehalten» bereits die Auskunft, die geschützt werden soll. Dann schaltet der Betreiber diesen Hinweis für den betreffenden Raum ab. Dazu trägt er in der Wissensbasis, in der Datei `schema/trust-spaces.md`, beim Eintrag dieses Raums die Zeile `disclosure: L0` ein. Danach bekommt das Modell in diesem Raum nach jeder Suche denselben festen Satz, Zeichen für Zeichen gleich, ob etwas zurückgehalten wurde oder nicht. Das Modell kann daraus also nichts ablesen. Der Mensch sieht im Editor weiterhin, was zurückgehalten wurde. Ein unlesbarer Wert gilt als L0, nie als die gesprächigere Vorgabe: Ein Tippfehler darf einen Endpunkt nicht mehr verraten lassen, als der Betreiber geschrieben hat. Die Zelle bleibt die *einzige*, an der überhaupt geschraubt werden kann.
 >
@@ -2268,7 +2272,7 @@ Die letzte Zeile ist die einzige ohne jede Offenlegung, auch gegenüber dem Mens
 
 **Spesenpauschale, Cloud-Profil, ungeprüfter Nachbar.** Gefunden werden eine bestätigte Regel (`internal`) und ein `unconfirmed` Vorschlag für einen neuen Satz. Grund: Vertrauensgrad → **L3 überall.** Der Abschnitt liegt ohnehin im Cloud-Index und wird markiert ausgeliefert; es gibt nichts zu verbergen. Das Modell erfährt: *«Ein weiterer Abschnitt zu diesem Thema ist unbestätigt: [ID], vorgeschlagen am …»* — die deklarative Auslieferung aus [USP 2](#die-fünf-usps) in Reinform.
 
-**Kündigungsfristen, Cloud-Profil, `secret` Zusatzvereinbarung.** Die Standardregel ist `internal` und wird geliefert; eine `secret` Sondervereinbarung für eine einzelne Person existiert im Cloud-Index physisch nicht. Grund: Vertraulichkeit im gefilterten Raum. → **Mensch L2:** «1 Abschnitt, den Sie sehen dürfen, dieses Modell aber nicht — Grund: vertraulich. Im lokalen Profil vollständig beantworten.» → **Modell L0** in der Vorgabe; **L1** bei erlaubter Richtlinie: «Möglicher Widerspruch — lokal prüfen.» → **Protokoll L3**, mit Abschnitts-ID, für den Auditor.
+**Kündigungsfristen, Cloud-Profil, `secret` Zusatzvereinbarung.** Die Standardregel ist `internal` und wird geliefert; eine `secret` Sondervereinbarung für eine einzelne Person existiert im Cloud-Index physisch nicht. Grund: Vertraulichkeit im eingeschränkten Vertrauensraum. → **Mensch L2:** «1 Abschnitt, den Sie sehen dürfen, dieses Modell aber nicht — Grund: vertraulich. Im lokalen Profil vollständig beantworten.» → **Modell L0** in der Vorgabe; **L1** bei erlaubter Richtlinie: «Möglicher Widerspruch — lokal prüfen.» → **Protokoll L3**, mit Abschnitts-ID, für den Auditor.
 
 **Aufbewahrungsfrist, deterministischer Widerspruch mit verborgener Seite.** `internal` sagt «Projektdokumente werden zehn Jahre aufbewahrt», `secret` sagt «Mandatsakten Kanzlei Z: Löschung nach Mandatsende». Die Konflikt-Engine aus Meilenstein 9 erkennt das Paar, aber eine Seite ist im Cloud-Raum nicht vorhanden. Die verborgene Seite selbst ist nie nennbar — **L1 aber schon:** *«Zu dieser Regel besteht möglicherweise eine abweichende Festlegung, die dieses Modell nicht sehen darf.»* Der Nutzer weiss genug, um lokal nachzusehen; der Anbieter erfährt ein Bit. Ist die Richtlinie strikt, bleibt es **L0 im Modellkanal** und wandert in den **Sitzungszähler** (siehe unten).
 
@@ -2286,17 +2290,17 @@ Was bleibt: Ein Bit pro frei wählbarer Anfrage ist effizientes Abtasten, und f�
 
 ###### Drei Lesepfade
 
-1. **App-only Panel.** `get_delivery_status(delivery_id)` trägt `visibility: ["app"]`. Das Panel zeigt die menschliche Spalte der Matrix neben der Modellantwort; das Modell bekommt das Werkzeug nicht einmal angeboten.
+1. **App-only Panel.** `get_delivery_status(delivery_id)` hat `visibility: ["app"]`. Das Panel zeigt die menschliche Spalte der Matrix neben der Modellantwort; das Modell bekommt das Werkzeug nicht einmal angeboten.
 2. **Ansicht «Auslieferungen» im Web-Editor.** Derselbe Befund erscheint in einer Live-Liste. Der Kanal ist als Mensch authentifiziert, nicht als Modell, und funktioniert in jedem Host.
-3. **Ladeprotokoll und Nachweis-Export.** Der Befund wird protokolliert, unabhängig davon, ob jemand hingesehen hat — L3 in allen Zeilen. Damit trägt [USP 1](#die-fünf-usps) die Zusage auch im schlechtesten Degradationsfall.
+3. **Ladeprotokoll und Nachweis-Export.** Der Befund wird protokolliert, unabhängig davon, ob jemand hingesehen hat — L3 in allen Zeilen. Damit hält [USP 1](#die-fünf-usps) die Zusage auch im schlechtesten Degradationsfall ein.
 
-**Was der modellsichtbare Teil in den L0-Zeilen enthält.** Einen **konstanten** Satz plus die `delivery_id`. Die `delivery_id` wird bei **jeder** Auslieferung ausgegeben, auch wenn nichts ausgelassen wurde: Würde sie nur im Auslassungsfall erscheinen, wäre schon ihr Vorhandensein ein Bit. Ein konstanter Satz trägt null Bit. Jede zählende oder begründende Variante in einer L0-Zeile öffnet das Orakel wieder — auch als Freitext, auch als `structuredContent`, das nichts anderes ist als ein regulärer, maschinenverwertbarer Teil des Werkzeug-Ergebnisses.
+**Was der modellsichtbare Teil in den L0-Zeilen enthält.** Einen **konstanten** Satz plus die `delivery_id`. Die `delivery_id` wird bei **jeder** Auslieferung ausgegeben, auch wenn nichts ausgelassen wurde: Würde sie nur im Auslassungsfall erscheinen, wäre schon ihr Vorhandensein ein Bit. Ein konstanter Satz enthält null Bit. Jede zählende oder begründende Variante in einer L0-Zeile öffnet das Orakel wieder — auch als Freitext, auch als `structuredContent`, das nichts anderes ist als ein regulärer, maschinenverwertbarer Teil des Werkzeug-Ergebnisses.
 
 ##### Endpunkt-Profile
 
 Nicht jeder KI-Client unterstützt MCP Apps. Der naheliegende Ausweg — ein zweiter, textueller MCP-Server — wäre ein Verstoss gegen [«Ein Endpunkt darf nur beschränken, nie erweitern»](#leitprinzip): Ein Server ist eine Konfigurationsentscheidung, kein Sicherheitsperimeter, und wer den schwächeren erreicht, umgeht den stärkeren. Ein modellsichtbares `confirm_section` an einem zweiten Endpunkt macht den Satz «kein Agent verfügt über ein Werkzeug dafür» schlicht falsch — und öffnet Prompt-Injektionen die Tür.
 
-**Die Lösung ist kein zweiter Server, sondern dieselbe Instanz unter einem Fähigkeitsprofil.** Eine Codebasis, eine Werkzeug-Registry. Jedes Werkzeug trägt dort drei Angaben: seine `visibility`, ob es **schreibt**, und welche **Offenlegungsstufe je Auslassungsgrund** es liefern darf. Ein Endpunkt wird mit einem Profil instanziiert, das die Registry filtert.
+**Die Lösung ist kein zweiter Server, sondern dieselbe Instanz unter einem Fähigkeitsprofil.** Eine Codebasis, eine Werkzeug-Registry. Jedes Werkzeug hat dort drei Angaben: seine `visibility`, ob es **schreibt**, und welche **Offenlegungsstufe je Auslassungsgrund** es liefern darf. Ein Endpunkt wird mit einem Profil instanziiert, das die Registry filtert.
 
 Das **lesende Profil** ist damit exakt beschreibbar: keine schreibenden Werkzeuge, ein Vertrauensraum, Offenlegung nach der Matrix — und statt einer Bestätigung eine token-gebundene Editor-URL zum Lösen des Konflikts. Es kann anzeigen und hinweisen, mehr nicht.
 
@@ -2322,7 +2326,7 @@ Das ist die eine nicht verhandelbare Ergänzung zur reinen Modellwahl — ohne s
 
 Dies ist die Ausbaustufe für **Modus (b2)** aus der [Wertleiter](#drei-umsetzungsmodi--eine-wertleiter-kein-baukasten) — der Fall, in dem nicht nur ein Modell, sondern der **schreibende Client selbst** als nicht vertrauenswürdig gilt. Sie gehört nicht in die Standard-Erzählung; wer die zugrunde liegende Frage nicht stellt, braucht sie nie. Aber sie folgt zwingend aus demselben Prinzip wie der Rest des Systems, und deshalb steht sie hier.
 
-**Das Problem, das RBAC nicht löst.** Gängige KI-Clients lassen sich nicht so einrichten, dass ein lokaler Betrieb erzwungen bleibt — ein Client kann jederzeit vom lokalen auf ein Cloud-Modell wechseln, und die Fähigkeit hängt am Nutzer, nicht am Zugang. Solange der Client die Modellwahl kontrolliert, ist «der Nutzer wählt sichtbar lokal» keine Garantie mehr. Daraus folgt die einzige tragfähige Antwort: **Wenn der Abfluss nicht am Modell verhindert werden kann, wird er an der Quelle verhindert — beim Lesen.** Was ein Client nie lesen konnte, kann er nicht hinaustragen, gleich welches Modell er wählt. Dasselbe Prinzip wie beim gefilterten Index, eine Ebene höher: nicht «das Geheimnis ist nicht im Index dieses Modells», sondern «dieser Endpunkt hat gar kein Lesewerkzeug».
+**Das Problem, das RBAC nicht löst.** Gängige KI-Clients lassen sich nicht so einrichten, dass ein lokaler Betrieb erzwungen bleibt — ein Client kann jederzeit vom lokalen auf ein Cloud-Modell wechseln, und die Fähigkeit hängt am Nutzer, nicht am Zugang. Solange der Client die Modellwahl kontrolliert, ist «der Nutzer wählt sichtbar lokal» keine Garantie mehr. Daraus folgt die einzige tragfähige Antwort: **Wenn der Abfluss nicht am Modell verhindert werden kann, wird er an der Quelle verhindert — beim Lesen.** Was ein Client nie lesen konnte, kann er nicht hinaustragen, gleich welches Modell er wählt. Dasselbe Prinzip wie beim Index des eingeschränkten Vertrauensraums, eine Ebene höher: nicht «das Geheimnis ist nicht im Index dieses Modells», sondern «dieser Endpunkt hat gar kein Lesewerkzeug».
 
 **Kein zweiter Server — ein Profil aus derselben Instanz.** Wie bei den [Endpunkt-Profilen](#endpunkt-profile) ist die Lösung kein separater Prozess (ein Server ist eine Konfiguration, kein Perimeter), sondern dieselbe Werkzeug-Registry unter einem Fähigkeitsprofil, per Start-Parameter instanziiert. Im Nur-Schreib-Profil ist das Retrieval-Werkzeug gar nicht registriert. Die gespiegelte [CI-Zusicherung](#endpunkt-profile) prüft maschinell: *Die Menge der lesenden Werkzeuge unter dem Nur-Schreib-Profil ist leer.*
 
@@ -2350,7 +2354,7 @@ Die vierte denkbare Bedingung — «wenn dem Client vertraut wird, darf er lesen
 
 **Befreien ist nicht Bestätigen.** Ein befreiter Abschnitt ist wieder ganz normal `unconfirmed` und durchläuft später den echten Review mit Dublettenwarnung und Wirkungsradius. Die Quarantäne-Freigabe filtert nur Angriffe und Müll; sie ersetzt nicht die inhaltliche Prüfung. «Kein Angriff» und «gilt» dürfen nicht vermischt werden — sonst entstünde genau das reflexhaft vergebene Gütesiegel, das der Entwurf überall ausschliesst.
 
-**Warum das trägt, und was es kostet.** Der Injektionsweg ist durch Abwesenheit geschlossen, nicht durch eine Prüfregel: Der vergiftete Text erreicht kein Modell, nur ein Zähler und ein Editor-Link erreichen den lesenden Client — und die sind app-generiert. Der Mensch sieht den Inhalt zuerst, im Editor, wo kein Agent im Loop Werkzeuge aufruft. USP 2 bleibt, weil nichts *still* beschnitten wird — die Lücke erscheint laut, als Aufgabe («1 Abschnitt in Quarantäne → Editor»). Ehrlich zu benennen bleibt: Für diesen Kanal ist die sonst tragende **Entkopplung von Schreiben und Prüfen bewusst aufgehoben** — blind schreiben erzeugt keinen Bestand, sondern eine Aufgabe. Deshalb braucht die Quarantäne eine **Verfallsfrist**: Schreibt ein Fremd-Client autonom im Loop, wartet kein Mensch am Editor, und ohne Frist würde die Quarantäne zur Halde statt zur Schleuse. Zusätzlich empfiehlt sich eine **Kontingentgrenze je Client**, damit «schreiben dürfen» nicht «den Prüfbestand fluten dürfen» wird.
+**Warum das funktioniert, und was es kostet.** Der Injektionsweg ist durch Abwesenheit geschlossen, nicht durch eine Prüfregel: Der vergiftete Text erreicht kein Modell, nur ein Zähler und ein Editor-Link erreichen den lesenden Client — und die sind app-generiert. Der Mensch sieht den Inhalt zuerst, im Editor, wo kein Agent im Loop Werkzeuge aufruft. USP 2 bleibt, weil nichts *still* beschnitten wird — die Lücke erscheint laut, als Aufgabe («1 Abschnitt in Quarantäne → Editor»). Ehrlich zu benennen bleibt: Für diesen Kanal ist die sonst entscheidende **Entkopplung von Schreiben und Prüfen bewusst aufgehoben** — blind schreiben erzeugt keinen Bestand, sondern eine Aufgabe. Deshalb braucht die Quarantäne eine **Verfallsfrist**: Schreibt ein Fremd-Client autonom im Loop, wartet kein Mensch am Editor, und ohne Frist würde die Quarantäne zur Halde statt zur Schleuse. Zusätzlich empfiehlt sich eine **Kontingentgrenze je Client**, damit «schreiben dürfen» nicht «den Prüfbestand fluten dürfen» wird.
 
 > **Der Satz dazu:** *Ein nicht vertrauenswürdiger Client kann schreiben, aber sein Geschriebenes existiert für das System nicht, bis ein Mensch es im Editor aus der Quarantäne holt.*
 
@@ -2374,12 +2378,12 @@ Der Fall «geheimes Firmenwissen mit öffentlichem Kontext zusammenbringen» bra
 
 Wählt der Nutzer das Cloud-Modell und werden Abschnitte ausgelassen, hat er zwei Wege:
 
-- **(a) ins lokale Modell wechseln** — voller Index, vollständige Antwort.
+- **(a) ins lokale Modell wechseln** — Index des uneingeschränkten Vertrauensraums, vollständige Antwort.
 - **(b) die Frage geheimnisfrei umformulieren** — so allgemein, dass die geheimen Abschnitte nicht nötig sind.
 
 Die stille «entferne Vertrauliches und antworte trotzdem»-Variante ist **bewusst verworfen** — sie unterschöbe dem Modell eine unvollständige Faktenlage und erzeugte eine plausibel-falsche Antwort.
 
-**Optionaler Umformulierungs-Assistent.** Ein **lokales** LLM kann einen konkreten, geheimnisfreien Vorschlag machen. Zwei Regeln sind zwingend: Es läuft lokal (es sieht ggf. Geheimes) und sein Vorschlag geht nie direkt an die Cloud; und der Vorschlag ist eine **neue Anfrage** gegen den gefilterten Index. Die Prüfung «paraphrasiert dieser Text geheime Fakten?» ist **nicht deterministisch** — sie braucht eine lokale LLM-Prüfung mit Ähnlichkeitssuche gegen `secret`-Abschnitte (später: `secret`-Fakten). Ehrlich: eine **Komfort-Hilfe mit Restrisiko**, kein garantierter Filter.
+**Optionaler Umformulierungs-Assistent.** Ein **lokales** LLM kann einen konkreten, geheimnisfreien Vorschlag machen. Zwei Regeln sind zwingend: Es läuft lokal (es sieht ggf. Geheimes) und sein Vorschlag geht nie direkt an die Cloud; und der Vorschlag ist eine **neue Anfrage** gegen den Index des eingeschränkten Vertrauensraums. Die Prüfung «paraphrasiert dieser Text geheime Fakten?» ist **nicht deterministisch** — sie braucht eine lokale LLM-Prüfung mit Ähnlichkeitssuche gegen `secret`-Abschnitte (später: `secret`-Fakten). Ehrlich: eine **Komfort-Hilfe mit Restrisiko**, kein garantierter Filter.
 
 ### Kostenoptimierung im Cloud-Raum
 
@@ -2389,7 +2393,7 @@ Innerhalb des cloud-erlaubten Verkehrs übernimmt **CascadeFlow** die Modellstä
 
 **Achse 2 — nötige Modellstärke (policy-basiert).** «Braucht diese Aufgabe ein starkes Modell?» Eine öffentliche, aber schwierige Analyse gehört ans starke Modell; eine triviale Umformulierung ans billige.
 
-**Wichtig — CascadeFlows Compliance-Gating ist Netz, nicht tragende Grenze.** CascadeFlow bewirbt Modell-Allowlists und Compliance-Features. Das ist eine In-Process-Policy-Prüfung im selben Prozess wie die Credentials — nützlich als zusätzliches Netz, aber **nicht** die tragende `secret`-Grenze. Die Versuchung, «CascadeFlow macht das secret-Gating gleich mit», ist die Falle: Sie ersetzte die physische Grenze durch eine Policy-Grenze.
+**Wichtig — CascadeFlows Compliance-Gating ist Netz, nicht entscheidende Grenze.** CascadeFlow bewirbt Modell-Allowlists und Compliance-Features. Das ist eine In-Process-Policy-Prüfung im selben Prozess wie die Credentials — nützlich als zusätzliches Netz, aber **nicht** die entscheidende `secret`-Grenze. Die Versuchung, «CascadeFlow macht das secret-Gating gleich mit», ist die Falle: Sie ersetzte die physische Grenze durch eine Policy-Grenze.
 
 ### Der `classify`-Endpunkt
 
@@ -2405,8 +2409,8 @@ Die Vertraulichkeitsgrenze bestimmt nicht nur, *welches Wissen* ein Profil sieht
 
 | Profil    | taflux-Index | Web-Zugriff  | Code-Ausführung          | Dokumente, Orchestrierung |
 | --------- | ------------ | ------------ | ------------------------ | ------------------------- |
-| **lokal** | voll         | **gesperrt** | erlaubt, **netzwerklos** | erlaubt, profilintern     |
-| **Cloud** | gefiltert    | erlaubt      | erlaubt                  | erlaubt, profilintern     |
+| **lokal** | uneingeschränkt | **gesperrt** | erlaubt, **netzwerklos** | erlaubt, profilintern     |
+| **Cloud** | eingeschränkt | erlaubt      | erlaubt                  | erlaubt, profilintern     |
 
 **Die Grenze ist der ausgehende Netzverkehr, nicht der Funktionsumfang.** Das ist eine wichtige Präzisierung, weil sich zwei verschiedene Sorgen leicht vermengen: *Exfiltration* — Inhalt verlässt das Haus — und *Governance* — neben der kuratierten Basis wächst ein ungeregelter Zweitbestand. Nur die erste rechtfertigt eine Sperre im lokalen Profil. Ein lokaler Orchestrator, der lokale Subagenten ruft, von denen keiner Netzzugang hat, ist ein geschlossenes System; ein vertrauliches Dokument in einer Sitzung des lokalen Profils zu analysieren, ist kein Leck, weil nichts das Haus verlässt. Die Governance-Frage wird nicht durch Verbote gelöst, sondern durch [ablaufende Sitzungsdaten](#zwei-instanzen-kein-dauerhafter-nebenbestand).
 
@@ -2447,7 +2451,7 @@ Alle fünf sind serverseitig; ein einzelner Nutzer kann keine davon umlegen. Abe
 
 **Aufdeckend — das Ladeprotokoll.** Mit Endpunkt und Modell je Sitzung liefert es die Aussage, die ein Prüfer braucht und die kein Konfigurationsvergleich hergibt: *In keiner Sitzung mit einem Cloud-Modell wurde je ein `secret`-Abschnitt ausgeliefert.* Belegmaterial statt Argumentation.
 
-**Für Kunden, die die Grenze nicht konfigurierbar haben wollen: zwei getrennte Instanzen** der Agenten-Oberfläche — eine erreicht nur das lokale Modell und den vollen Endpunkt, die andere nur den Cloud-Anbieter und den gefilterten. Dann ist die Trennung eine Erreichbarkeitsfrage. Das ist eine Option, keine Voraussetzung, und sie kostet Ergonomie: zwei gleich aussehende Anwendungen, ein falsches Lesezeichen, und der Nutzer wundert sich im Betrieb.
+**Für Kunden, die die Grenze nicht konfigurierbar haben wollen: zwei getrennte Instanzen** der Agenten-Oberfläche — eine erreicht nur das lokale Modell und den Endpunkt des uneingeschränkten Vertrauensraums, die andere nur den Cloud-Anbieter und den Endpunkt des eingeschränkten. Dann ist die Trennung eine Erreichbarkeitsfrage. Das ist eine Option, keine Voraussetzung, und sie kostet Ergonomie: zwei gleich aussehende Anwendungen, ein falsches Lesezeichen, und der Nutzer wundert sich im Betrieb.
 
 ### Die Grenze des Schutzes: Versehen vs. Vorsatz
 
@@ -2477,7 +2481,7 @@ Das gilt für **jede** Agenten-Oberfläche, nicht für eine bestimmte — Verlä
 - **Gutes lokales Modell nötig.** Weil `secret`-Antworten nur mit dem vollen lokalen Index möglich sind, braucht es ein brauchbares lokales Modell. Es muss nicht Frontier-Qualität haben, weil es auf einer geprüften Wissensbasis arbeitet (USP 2).
 - **Index-Synchronität.** Beide Indizes werden aus derselben klassifizierten Quelle gebaut und müssen bei jeder Änderung konsistent nachgezogen werden. Der Cloud-Index darf nie *vor* der Klassifizierung gebaut werden (fail-closed). Zu beachten: Auch eine **Bestätigung** (`unconfirmed` → `confirmed`) verändert die Cloud-Index-Zugehörigkeit und muss eine Reindexierung auslösen — nicht nur inhaltliche Änderungen. Dasselbe gilt für eine Änderung an `defaults`.
 - **Haftung.** «Auf eigene Gefahr» entlastet gegenüber dem zustimmenden Kunden, **nicht** gegenüber Dritten, und bei grober Fahrlässigkeit nur beschränkt. Als «informierte, protokollierte Nutzerentscheidung» formulieren.
-- **Offene Verifikationen vor der Zusage:** (1) Kann das Retrieval-/MCP-Setup so aufgesetzt werden, dass Cloud- und lokaler Index über *getrennte Endpunkte mit getrennten Rechten* laufen? (2) Bindet die gewählte Chat-UI die Modellwahl so an den Index, dass ein Cloud-Modell zwingend den gefilterten Index spricht? (3) Läuft die CascadeFlow-Integration im Cloud-Pfad — kleiner Machbarkeitstest, kein Vertrauensvorschuss.
+- **Offene Verifikationen vor der Zusage:** (1) Kann das Retrieval-/MCP-Setup so aufgesetzt werden, dass Cloud- und lokaler Index über *getrennte Endpunkte mit getrennten Rechten* laufen? (2) Bindet die gewählte Chat-UI die Modellwahl so an den Index, dass ein Cloud-Modell zwingend den Index des eingeschränkten Vertrauensraums spricht? (3) Läuft die CascadeFlow-Integration im Cloud-Pfad — kleiner Machbarkeitstest, kein Vertrauensvorschuss.
 - **Zusatzabhängigkeit CascadeFlow.** MIT-lizenziert und quelloffen (passt zu USP 5), aber eine weitere Abhängigkeit im Kosten-Routing-Kern. «Einkaufen statt bauen» ist für ein kleines Team meist richtig; die Sicherheits-Entscheidung bleibt bewusst ausserhalb.
 
 ------
@@ -2516,7 +2520,7 @@ Darüber liegen Rollen je Bundle, jede als Liste von Gruppen aus dem Identitäts
 
 Eine **Kuration** — wenige Personen, die über Bundle-Grenzen lesen dürfen, protokolliert, allein für Widersprüche über Bundle-Grenzen — ist zurückgestellt: [`further_dev/kuration.md`](further_dev/kuration.md).
 
-**Die Bundle-Grenze ist fein genug zu schneiden.** Ein Bundle pro Vertraulichkeitskreis — firmenweit, intern, Bereich, Projekt —, nicht ein Bundle pro Firma. Das ist keine Organisationsfrage, sondern die Bedingung dafür, dass die Berechtigung überhaupt trägt.
+**Die Bundle-Grenze ist fein genug zu schneiden.** Ein Bundle pro Vertraulichkeitskreis — firmenweit, intern, Bereich, Projekt —, nicht ein Bundle pro Firma. Das ist keine Organisationsfrage, sondern die Bedingung dafür, dass die Berechtigung überhaupt wirkt.
 
 **Das zugrunde gelegte Bedrohungsmodell bleibt «sensibel, nicht hochsensibel»:** Metadaten wie Datei- oder Ordnernamen und die blosse *Existenz* gesperrter Informationen gelten nicht als Leak; feingranulares Filtern *innerhalb* eines Bundle ist nicht nötig. Für hochsensible Kontexte (Need-to-know auf Existenzebene) wäre ein anderes Modell nötig.
 
@@ -2660,7 +2664,7 @@ Faustregel: Je mehr eine Aufgabe «Standard-Glue-Code» ist, desto stärker der 
 - **Der geteilte Betrieb steht früh**, weil ein Kunde mit mehreren Menschen ihn zuerst braucht: Postgres mit Bundle-Vorfilterung, Schreiben direkt auf `main` mit Rollen je Bundle (ADR 0014, ADR 0019) und zentraler Gateway.
 - **Die Bundle-Mechanik steht vollständig und früh**, weil die Berechtigungsgrenze in der Auflösung des Suchraums sitzt, an der jede Vertraulichkeitsdurchsetzung hängt. Diese Stelle einmal richtig zu bauen ist erheblich billiger, als sie später umzubauen.
 - **Der Drei-Spalten-Prosa-Merge** ist die Ansicht für Konflikte bei einem Pull Request von aussen; ein Merge bestätigt nichts (ADR 0019). Für eine Zielgruppe, die ausdrücklich kein Git können muss, wäre ein Konfliktmarker im Texteditor keine Unbequemlichkeit, sondern eine Sperre.
-- **Die Governance-Tiefe steht spät.** Sie ist die teure Hälfte und liegt nicht auf dem Umsatzpfad; bis dahin trägt der LLM-gemeldete Veraltungsverdacht aus Meilenstein 2. Die Meilensteine 9 und 11 setzen sie voraus und folgen deshalb danach.
+- **Die Governance-Tiefe steht spät.** Sie ist die teure Hälfte und liegt nicht auf dem Umsatzpfad; bis dahin genügt der LLM-gemeldete Veraltungsverdacht aus Meilenstein 2. Die Meilensteine 9 und 11 setzen sie voraus und folgen deshalb danach.
 - **Die maschinelle Pflege folgt auf den geteilten Betrieb.** Fachlich wartet sie auf nichts mehr: Sie braucht den rollierenden Prüfzyklus aus Meilenstein 3 und die beiden Veto-Wege — semantische Prüf-Kaskade und typisierte Kanten —, die beide aus Meilenstein 2 stammen. Die deterministische Konflikt-Engine aus Meilenstein 9 verschärft sie später, ermöglicht sie aber nicht. Hinter Meilenstein 5 steht sie, weil sie Commits schreibt: im geteilten Betrieb durch taflux direkt auf `main`, als unbestätigte Änderung (ADR 0019). Nicht verhandelbar ist, dass Rücknahmeansicht und Kennzahlen **mit** ihr kommen: Ohne sie läuft die Pflege ohne Sichtbarkeit, und das wäre der falsche Handel.
 - **Meilenstein 8 wird nicht von der Technik terminiert, sondern vom Verkauf.** Ohne PII-Sperre darf keine Bestandsübernahme stattfinden; steht ein Übernahmeprojekt an, wird er sofort vorgezogen. Dasselbe gilt für die Meilensteine 10 und 11, die auf ihm aufsetzen. Das Vorziehen ist dabei billiger geworden, seit importierte Abschnitte einer eigenen Prioritätsklasse im rollierenden Zyklus beitreten statt rein trefferbasiert vorgelegt zu werden: Meilenstein 8 braucht die Nutzungssignale aus Meilenstein 7 nur noch für die Feinsortierung innerhalb der Klasse und funktioniert ohne sie vollständig.
 
@@ -2679,12 +2683,12 @@ Faustregel: Je mehr eine Aufgabe «Standard-Glue-Code» ist, desto stärker der 
 
 *Ziel: der vollständige Einzelplatz-Stand.*
 
-- Alle sechs Achsen im OKF-Header (Profil `taflux-okf/1`), eine Zeile je Abschnitt; Vertrauen abgeleitet aus `verified` je Abschnitt; `tier` mit Vorgabewerten je `type`; Vorgaben werden beim Anlegen übernommen, nicht vererbt; `review_interval` und `owner` im Schema (die Zyklus-Logik darauf folgt in Meilenstein 3).
+- Alle sechs Achsen im OKF-Header (Profil `taflux-okf/2`), eine Zeile je Abschnitt; Vertrauen abgeleitet aus `verified` je Abschnitt; `tier` mit Vorgabewerten je `type`; Vorgaben werden beim Anlegen übernommen, nicht vererbt; `review_interval` und `owner` im Schema (die Zyklus-Logik darauf folgt in Meilenstein 3).
 - **`taflux demo`:** erzeugt aus einer Fixture-Beschreibung über die regulären Schreibpfade ein vollständiges Demo-Repository; dieselbe Ausgabe ist das Golden-Fixture der CI.
 - MCP-Tools `set_section_state` (mit Übergangsvalidierung), `delete_section`, `create_section`, `split_section`.
 - Retrieval: lokaler Embedder (Ollama) + `sqlite-vec` + FTS5 + RRF; Gültigkeitsfilter; Strict-/Permissiv-Schalter, an die menschliche Sitzungseinstellung gebunden; gestaffelter Auslieferungsumfang (Titelzeilen ab etwa fünf Kandidaten, Volltext für die besten); Wertgewichtung nach `type` und `tier`.
 - **Belegte Antworten:** Herkunft im Rückgabeformat, Zitieranweisung im Agenten-Skill, Sprungmarke in den Editor.
-- **Commit-Gate mit CI-geprüfter OKF-Interoperabilität:** OKF-Validator plus Vokabular-Prüfung (mit Ausnahme der Pfade `_views/` und `schema/`), und ein CI-Lauf, der einen Beispiel-Bundle lintet, indiziert und abfragt und ihn durch einen unabhängigen OKF-Consumer prüft, geschrieben gegen den angepinnten Spezifikationstext ([`okf/okf-v0.2.md`](okf/okf-v0.2.md)). Dazu die Prüfung, dass die abgeleiteten Felder im Header der Faltung aus [Die OKF-Abbildung](#die-okf-abbildung) entsprechen — sie werden bei jedem Schreibvorgang im selben Commit neu gerechnet und dürfen nie davon abweichen. Bewusst früh, weil ein später entdeckter Konformitätsbruch jedes bereits geschriebene Bundle beträfe.
+- **Commit-Gate mit CI-geprüfter OKF-Interoperabilität:** OKF-Validator plus Vokabular-Prüfung (mit Ausnahme der Pfade `_views/` und `schema/`), und ein CI-Lauf, der einen Beispiel-Bundle lintet, indiziert und abfragt und ihn durch einen unabhängigen OKF-Consumer prüft, geschrieben gegen den angepinnten Spezifikationstext ([`okf/okf-v0.3.md`](okf/okf-v0.3.md)). Dazu die Prüfung, dass die abgeleiteten Felder im Header der Zusammenfassung der Abschnitte entsprechen, wie sie [Die OKF-Abbildung](#die-okf-abbildung) beschreibt — sie werden bei jedem Schreibvorgang im selben Commit neu gerechnet und dürfen nie davon abweichen. Bewusst früh, weil ein später entdeckter Konformitätsbruch jedes bereits geschriebene Bundle beträfe.
 - **Konsultation sicherstellen:** Skill-Anweisung für beliebige Agenten, feste Konsultation in der Referenz-Integration, Hook-Rezepte als Dokumentation.
 - **Trennungsregel** für das Nebeneinander mit einem Bestandsarchiv im Agenten-Skill.
 - LLM-gemeldeter Veraltungsverdacht (kein Determinismus): Vorschlag, nie stilles Setzen.
@@ -2715,7 +2719,7 @@ Faustregel: Je mehr eine Aufgabe «Standard-Glue-Code» ist, desto stärker der 
 Beides liegt unter allem: Eine Adresse, die den ersten Umzug nicht überlebt, zerlegt den Graphen, und eine Berechtigungsgrenze, die später eingezogen wird, muss durch jede Operation nachgezogen werden.
 
 - **Bundles** mit `.taflux.yaml`: opake Kennung, verpflichtender Leserkreis, Rollen je Bundle (ADR 0014). Bundles verschachteln nicht; ein Verzeichnis ist entweder Bundle oder Behälter.
-- **Generierte `index.md`** je Bundle, die die Formatversion deklariert — und sonst nichts im Frontmatter trägt.
+- **Generierte `index.md`** je Bundle, die die Formatversion deklariert — und sonst nichts im Frontmatter enthält.
 - **Adressierung über `bundle_id:section_id`**, ohne gespeicherten Pfad; Auflösung über dieselbe Datei, den Kennungs-Index und die Bundle-Kennung, sodass ein Verschieben nichts zu reparieren hinterlässt.
 - **Eingang je Bundle** (`<Bundle>/inbox/`): Ziel beim Anlegen mitgegeben, Ablegen in einem Klick, echter Umzug nur ohne eingehende Verweise.
 - **Referrer-Register** je Bundle samt Auflösungslauf; Verweise dürfen in jedes Bundle zeigen (ADR 0017).
@@ -2743,7 +2747,7 @@ Der Mechanismus baut nur auf der Klassifizierung aus Meilenstein 2 auf, nicht au
 - CascadeFlow-Integration für die Kostenachse.
 - Audit-Log.
 - Optional: Umformulierungs-Assistent (lokales LLM + Ähnlichkeitsprüfung).
-- **Vertrauensraum-Filter im Bundle-Export.** Der [OKF-Export](#die-okf-abbildung) steht seit Meilenstein 4, kennt aber die Vertrauensräume noch nicht. Ein Bundle, das einen Vertrauensraum verlässt, ist eine Auslieferung wie jede Antwort: Die konservative Faltung läuft über die in dieser Sicht sichtbaren Abschnitte, ein Zusatzschlüssel nennt Zahl und Grund der Auslassungen, und der Export erzeugt einen Audit-Eintrag wie jede Modellwahl. Ohne diese Regel hätte der sauberste Mechanismus des Entwurfs eine Hintertür über den Dateipfad.
+- **Vertrauensraum im Bundle-Export.** Ein Export für einen eingeschränkten Vertrauensraum wird abgelehnt; der Export kommt nur aus dem uneingeschränkten, ist eine Kopie für den Gebrauch im Haus und erzeugt einen Audit-Eintrag wie jede Modellwahl. Ohne diese Regel hätte der sauberste Mechanismus des Entwurfs eine Hintertür über den Dateipfad.
 
 ***Aufwand: ~3–4,5 PW.*** Der Aufbau der zwei getrennten Indizes plus Endpunkt-Auswahl ~1–1,5 PW — der eigentliche Sicherheitskern; die Endpunkt-Bindung ist dabei billiger als eine Durchreichung durch die Oberfläche, weil kein Erweiterungspunkt gebaut wird. Profil-Einrichtung und Wirkungstest ~0,25–0,5 PW. `classify`-Logik ~0,5 PW. Auslassungs-Markierung und Modellwahl-UI ~0,5 PW. CascadeFlow wird grossenteils *eingekauft* statt gebaut: Integration plus Observe-Modus zum Kalibrieren ~0,5–1 PW. Das lesende [Endpunkt-Profil](#endpunkt-profile) samt CI-Zusicherung ~0,25–0,5 PW — als zweiter Server wären es eher 1,5–2 PW plus dauerhafte Doppelpflege zweier Sicherheitssemantiken.
 
@@ -2778,7 +2782,7 @@ Der Mechanismus baut nur auf der Klassifizierung aus Meilenstein 2 auf, nicht au
 
 ***Aufwand: laufend nachgeführt, keine feste Zahl.*** Die Schätzung wird im Entwurf ([`entwurf/meilenstein-5.md`](entwurf/meilenstein-5.md), §0) laufend nachgeführt.
 
-**Bewusst ohne Faktenkonflikte.** Die deterministische Visualisierung widersprüchlicher Fakten im Merge steht in Meilenstein 10, weil sie die Tripel aus Meilenstein 9 voraussetzt. Bis dahin trägt der Prosa-Merge den Kollisionsfall und die Prüf-Kaskade den stillen Fall — zwei unabhängig geänderte Abschnitte, die sich inhaltlich widersprechen, ohne dass Git etwas bemerkt. Das ist die gefährlichere der beiden Konfliktarten, und sie wird von keiner Merge-Ansicht erfasst, sondern von der Kaskade.
+**Bewusst ohne Faktenkonflikte.** Die deterministische Visualisierung widersprüchlicher Fakten im Merge steht in Meilenstein 10, weil sie die Tripel aus Meilenstein 9 voraussetzt. Bis dahin deckt der Prosa-Merge den Kollisionsfall ab und die Prüf-Kaskade den stillen Fall — zwei unabhängig geänderte Abschnitte, die sich inhaltlich widersprechen, ohne dass Git etwas bemerkt. Das ist die gefährlichere der beiden Konfliktarten, und sie wird von keiner Merge-Ansicht erfasst, sondern von der Kaskade.
 
 ### Meilenstein 6 — Maschinelle Pflege
 
@@ -2839,7 +2843,7 @@ Beides sollte **vor dem breiten Markteintritt** liegen: Gegen ein Wettbewerbspro
 
 Der Gegenentwurf zur Verifikation eines Fremddokuments an Ort und Stelle. Statt eine Datei als Ganzes für gültig zu erklären, wird sie zerlegt und jeder Abschnitt einzeln beurteilbar gemacht; die Quelle bleibt danach ausschliesslich Auslöser. Der Lauf folgt strikt der Dreiteilung aus [Wer den Vertrauenszustand setzt](#wer-den-vertrauenszustand-setzt):
 
-- **Abgeleitet und voll wirksam:** Abschnittsgrenzen und IDs, `origin`, Herkunftszeiger mit Fassung und Hash, `tags`, `tier` aus dem `type`-Vorgabewert, `classification` nur höherstufend, Alter aus dem Quellsystem. **Es entsteht keine Bestätigung** — eine auf das Importdatum behauptete eine Prüfung, die nie stattgefunden hat, und der rollierende Zyklus rechnete ab da mit einer Falschangabe. `type` wird nur gesetzt, wo Ordnerlage, Dokumentklasse oder Vorlage es tragen.
+- **Abgeleitet und voll wirksam:** Abschnittsgrenzen und IDs, `origin`, Herkunftszeiger mit Fassung und Hash, `tags`, `tier` aus dem `type`-Vorgabewert, `classification` nur höherstufend, Alter aus dem Quellsystem. **Es entsteht keine Bestätigung** — eine auf das Importdatum behauptete eine Prüfung, die nie stattgefunden hat, und der rollierende Zyklus rechnete ab da mit einer Falschangabe. `type` wird nur gesetzt, wo Ordnerlage, Dokumentklasse oder Vorlage es stützen.
 - **Vorgeschlagen und additiv wirksam:** typisierte Kanten, Nestzugehörigkeit, Ablösekandidaten, Widerspruchspaare. Sie erweitern den Kandidatenkreis und füllen die Konsolidierungsansicht, verschmelzen aber nichts und setzen keinen Status.
 - **Maschinell entschieden nur bei Byte-Identität.** Deduplikation identischer Fassungen ist kein Urteil. Alles darüber — auch «nahezu gleich» — ist ein Vorschlag mit Basiswahl.
 - **Es entsteht ausnahmslos keine Bestätigung.**
@@ -2854,7 +2858,7 @@ Der Gegenentwurf zur Verifikation eines Fremddokuments an Ort und Stelle. Statt 
 
 **Was dieser Befund leistet — und was nicht.** Die Nester entstehen über Ähnlichkeit. Das findet die drei Fassungen desselben Reglements zuverlässig, aber nicht den Widerspruch, der sich nicht ähnlich liest: «Aufbewahrung 10 Jahre» gegen «Löschung nach 90 Tagen». Die Zusage lautet hier deshalb **Ähnlichkeitsbefund**; der **Widerspruchsbefund** folgt in [Meilenstein 12](#meilenstein-12--bestandsbefund), sobald die Tripel stehen. Diese beiden im Angebot zu vermischen hiesse, bei der Übernahme etwas zu versprechen, das erst später gehalten wird.
 
-***Aufwand: ~2,5–4 PW.*** Teil A ~0,5–1 PW (Regex trivial, Namenserkenner ist Integration). Teil B ~0,25 PW, wenn A steht. Teil C ~1–1,75 PW — die Dokumentkonvertierung wird eingekauft, die Nest-Ansicht steht aus Meilenstein 5, die Arbeit steckt in Abschnittsbildung, Herkunftsführung und dem Clustering-Lauf. Teil D ~0,5–1 PW, weil Ähnlichkeitssuche, Kantenvorschlag und Prüfzyklus bereits stehen — neu sind die Vorbelegungsregeln, die Prioritätsklasse und die Disziplin, `type` und jede Bestätigung leer zu lassen, wo kein Signal sie trägt.
+***Aufwand: ~2,5–4 PW.*** Teil A ~0,5–1 PW (Regex trivial, Namenserkenner ist Integration). Teil B ~0,25 PW, wenn A steht. Teil C ~1–1,75 PW — die Dokumentkonvertierung wird eingekauft, die Nest-Ansicht steht aus Meilenstein 5, die Arbeit steckt in Abschnittsbildung, Herkunftsführung und dem Clustering-Lauf. Teil D ~0,5–1 PW, weil Ähnlichkeitssuche, Kantenvorschlag und Prüfzyklus bereits stehen — neu sind die Vorbelegungsregeln, die Prioritätsklasse und die Disziplin, `type` und jede Bestätigung leer zu lassen, wo kein Signal sie stützt.
 
 ### Meilenstein 9 — Governance-Tiefe
 
@@ -2871,7 +2875,7 @@ Der Gegenentwurf zur Verifikation eines Fremddokuments an Ort und Stelle. Statt 
 
 ***Aufwand: ~6–10 PW.*** Die teure Hälfte. Tripel-Extraktion (LLM-gestützt, aber deterministisch reproduzierbar zu halten) und die Konflikt-Engine sind konzeptionell anspruchsvoll — der KI-Hebel ist auf die Implementierung beschränkt, das Design ist menschliche Kopfarbeit. Breite Spanne, weil viel vom Extraktions-Ansatz und der Vokabular-Disziplin abhängt.
 
-**Spät, aber nicht optional.** Bis hierher trägt der LLM-gemeldete Veraltungsverdacht aus Meilenstein 2 — er hält das Versprechen «meldet, wenn etwas dem alten Stand widerspricht», nur eben nicht-deterministisch. Das genügt für den Alltag und nicht für die Zusage gründlicher Konsistenz.
+**Spät, aber nicht optional.** Bis hierher genügt der LLM-gemeldete Veraltungsverdacht aus Meilenstein 2 — er hält das Versprechen «meldet, wenn etwas dem alten Stand widerspricht», nur eben nicht-deterministisch. Das genügt für den Alltag und nicht für die Zusage gründlicher Konsistenz.
 
 ### Meilenstein 10 — Faktenkonflikte im Merge
 
@@ -2944,9 +2948,9 @@ Die Aufwände sind Planungsgrössen, keine Zusagen. Die realistische Bandbreite 
 
 **Retrieval komplett selbst bauen.** Unnötiges Neuerfinden; Embedder plus `sqlite-vec` sind erprobt. Eigenbau nur für die Governance-Schicht darüber.
 
-**Hierarchische, verschachtelte Bundles.** Ein Bundle als Pfad: Der Leserkreis würde abwärts vererbt (`read(projekte/alpha) ⟹ read(projekte) ⟹ read(/)`), und der Vorrang fiel aus der Verzeichnistiefe. Verworfen zugunsten flacher Bundles, aus drei Gründen. **Erstens Konformität:** Ein Bundle im Bundle heisst, dass die `index.md` des inneren aus Sicht des äusseren eine gewöhnliche Unterverzeichnis-Index-Datei ist — der das Format kein Frontmatter erlaubt, während die Bundle-Wurzel dort ihre Formatversion deklarieren muss. Beides zugleich ist unmöglich; das Format selbst legt Bundles deshalb nebeneinander unter einen Behälterordner. **Zweitens war die Vererbung nur eine Abkürzung:** Die tragende Bedingung war immer «jeder Leser des einschliessenden Bundles muss das eingeschlossene ohnehin lesen dürfen», und bei Vorfahren war sie durch die Vererbung automatisch erfüllt. Flach bleibt genau diese Bedingung übrig — dieselbe Regel, nur ausgesprochen. **Drittens die abwärts gerichtete Verengung:** Sie schützte davor, dass ein eng berechtigter Teilbaum über einen weiten Klon gelesen wird. Ohne Verschachtelung gibt es diesen Durchgriff nicht; die Regel schützte den Baum, und ohne Baum braucht es sie nicht. Was verloren geht, ist die Spezifität aus der Verzeichnistiefe — ersetzt durch die Inklusionskante, die dieselbe Beziehung ausdrückt und dabei im Manifest sichtbar und im Gate prüfbar ist.
+**Hierarchische, verschachtelte Bundles.** Ein Bundle als Pfad: Der Leserkreis würde abwärts vererbt (`read(projekte/alpha) ⟹ read(projekte) ⟹ read(/)`), und der Vorrang fiel aus der Verzeichnistiefe. Verworfen zugunsten flacher Bundles, aus drei Gründen. **Erstens Konformität:** Ein Bundle im Bundle heisst, dass die `index.md` des inneren aus Sicht des äusseren eine gewöhnliche Unterverzeichnis-Index-Datei ist — der das Format kein Frontmatter erlaubt, während die Bundle-Wurzel dort ihre Formatversion deklarieren muss. Beides zugleich ist unmöglich; das Format selbst legt Bundles deshalb nebeneinander unter einen Behälterordner. **Zweitens war die Vererbung nur eine Abkürzung:** Die entscheidende Bedingung war immer «jeder Leser des einschliessenden Bundles muss das eingeschlossene ohnehin lesen dürfen», und bei Vorfahren war sie durch die Vererbung automatisch erfüllt. Flach bleibt genau diese Bedingung übrig — dieselbe Regel, nur ausgesprochen. **Drittens die abwärts gerichtete Verengung:** Sie schützte davor, dass ein eng berechtigter Teilbaum über einen weiten Klon gelesen wird. Ohne Verschachtelung gibt es diesen Durchgriff nicht; die Regel schützte den Baum, und ohne Baum braucht es sie nicht. Was verloren geht, ist die Spezifität aus der Verzeichnistiefe — ersetzt durch die Inklusionskante, die dieselbe Beziehung ausdrückt und dabei im Manifest sichtbar und im Gate prüfbar ist.
 
-**Bundles über generierte Sicht-Bundles kombinieren.** Erwogen als Ersatz für die Inklusion: Ein Bauartefakt fasst mehrere Bundles zusammen und trägt ein Manifest, das Herkunft und Leserkreis der Lieferung festhält. Verworfen, weil es das Problem verschiebt statt es zu lösen — ein gespeichertes Sicht-Bundle schafft eine zweite, nie umgeschriebene Historie mit fremdem Inhalt, und es friert die Berechtigung zum Bauzeitpunkt ein, während der Suchraum bei jeder Anfrage frisch aufgelöst werden muss. Dasselbe leistet die Suche über alle lesbaren Bundles zur Laufzeit, ohne beides (ADR 0017).
+**Bundles über generierte Sicht-Bundles kombinieren.** Erwogen als Ersatz für die Inklusion: Ein Bauartefakt fasst mehrere Bundles zusammen und enthält ein Manifest, das Herkunft und Leserkreis der Lieferung festhält. Verworfen, weil es das Problem verschiebt statt es zu lösen — ein gespeichertes Sicht-Bundle schafft eine zweite, nie umgeschriebene Historie mit fremdem Inhalt, und es friert die Berechtigung zum Bauzeitpunkt ein, während der Suchraum bei jeder Anfrage frisch aufgelöst werden muss. Dasselbe leistet die Suche über alle lesbaren Bundles zur Laufzeit, ohne beides (ADR 0017).
 
 **Externer Proxy als `secret`-Gate.** Policy-basiert statt physisch, sieht jeden Prompt im Klartext, nicht loop-sicher. Ersetzt durch getrennte Indizes.
 
@@ -2972,15 +2976,15 @@ Die Aufwände sind Planungsgrössen, keine Zusagen. Die realistische Bandbreite 
 
 **Blosse Altersmarkierung statt Herabstufung.** Erwogen als sanftere Alternative zum Prüfzyklus: Abschnitte oberhalb der Altersschwelle nur als «länger nicht geprüft» kennzeichnen, den Zustand aber unangetastet lassen. Verworfen, weil folgenlose Hinweise ignoriert werden, weil eine Markierung keine Audit-Spur hinterlässt und weil ein jahrealtes `confirmed` etwas behauptet, wofür niemand mehr geradesteht. Die Herabstufung mit Backlog-Rückkopplung ist ehrlicher und selbstregulierend.
 
-**Mandate als Autorisierungsobjekt** (Idee von Ratum). Eine benannte, stehende Vollmacht mit Erteiler, Obergrenze, Verbrauchszähler und Widerruf mit Sofortwirkung. Bei Ratum trägt sie, weil dort autonome Arbeiter fortlaufend und unbeaufsichtigt fremden Code verändern. Hier fehlt das zugrunde liegende Problem, und zwar dreifach: **Erteiler und Zweck** sind bereits vorhanden — jede Bestätigung *ist* ein Commit mit Autor, und was ein Kunde an Übernahme beauftragt, steht im Vertrag; ein Objekt, das den Vertrag noch einmal abbildet, ist Bürokratie statt Nachweis. Ein **Verbrauchszähler** beisst nur, wo etwas unbeaufsichtigt weglaufen kann: Die Cloud-Kosten regelt der Gateway (LiteLLM) bereits über Budgets und Rate-Limits, und eine Bestandsübernahme ist ein einmaliger, begleiteter Lauf, den jemand startet und notfalls abbricht — dafür genügt ein Skriptparameter. Und ein **Widerruf mit Sofortwirkung** setzt voraus, dass es etwas zu beenden gibt; hier laufen ein Indexierungs- und ein Importskript, kein Container, der fremde Systeme verändert. Was an Mengenbegrenzung für einen entlaufenen Agenten nötig ist, gehört in dessen Ausführungsschicht, nicht in die Wissensbasis. Und ein Mandat auf Bestätigung — die naheliegende Übertragung — wäre ohnehin ausgeschlossen: Bestätigen ist ein Urteil, kein Kontingent, und ein delegiertes Gütesiegel ist keines.
+**Mandate als Autorisierungsobjekt** (Idee von Ratum). Eine benannte, stehende Vollmacht mit Erteiler, Obergrenze, Verbrauchszähler und Widerruf mit Sofortwirkung. Bei Ratum passt sie, weil dort autonome Arbeiter fortlaufend und unbeaufsichtigt fremden Code verändern. Hier fehlt das zugrunde liegende Problem, und zwar dreifach: **Erteiler und Zweck** sind bereits vorhanden — jede Bestätigung *ist* ein Commit mit Autor, und was ein Kunde an Übernahme beauftragt, steht im Vertrag; ein Objekt, das den Vertrag noch einmal abbildet, ist Bürokratie statt Nachweis. Ein **Verbrauchszähler** beisst nur, wo etwas unbeaufsichtigt weglaufen kann: Die Cloud-Kosten regelt der Gateway (LiteLLM) bereits über Budgets und Rate-Limits, und eine Bestandsübernahme ist ein einmaliger, begleiteter Lauf, den jemand startet und notfalls abbricht — dafür genügt ein Skriptparameter. Und ein **Widerruf mit Sofortwirkung** setzt voraus, dass es etwas zu beenden gibt; hier laufen ein Indexierungs- und ein Importskript, kein Container, der fremde Systeme verändert. Was an Mengenbegrenzung für einen entlaufenen Agenten nötig ist, gehört in dessen Ausführungsschicht, nicht in die Wissensbasis. Und ein Mandat auf Bestätigung — die naheliegende Übertragung — wäre ohnehin ausgeschlossen: Bestätigen ist ein Urteil, kein Kontingent, und ein delegiertes Gütesiegel ist keines.
 
 **Anbieter-Erlaubnislisten je Abschnitt.** Naheliegend, sobald ein Kunde mehrere Cloud-Anbieter einsetzt: an jedem Abschnitt vermerken, welcher Anbieter ihn sehen darf. Verworfen aus zwei Gründen, und beide sind hart. **Kombinatorik:** Aus einer geordneten Stufenskala würde eine Menge von Erlaubnissen, und die Zahl der nötigen Indizes wüchse mit der Zahl der Kombinationen statt mit der Zahl der Stufen. **Lock-in:** Beim Anbieterwechsel müsste der gesamte Bestand neu eingestuft werden — genau die Abhängigkeit, die USP 5 ausschliesst. Ersetzt durch die Trennung von Stufenskala (am Wissen) und Zuordnungstabelle (Kundenrichtlinie): Ein Anbieterwechsel baut einen Index neu und fasst keinen Abschnitt an.
 
-**Externes Material als eigene Ablage in der Dokumentschicht der Oberfläche.** Geprüft und verworfen — es war der Versuch, Normen, Handbücher und Gesetzestexte ausserhalb des Repos zu führen, mit versioniertem Manifest und aus dem Ablagesystem aufgebautem Bestand. Drei Gründe sprechen dagegen. **Die Einstufung fehlt:** Bestätigt wird nie der Inhalt einer Norm, sondern ihr Fassungsstand, ihre Verbindlichkeit im Haus und die Stelle, die sie angeordnet hat — Aussagen, die eine Dokumentschicht nicht führen kann. **Die Kanten fehlen:** Fremdes Material verweist auf anderes Material und auf interne Regelungen; ausserhalb des Repos nimmt es an [USP 3](#die-fünf-usps) nicht teil. **Die Aktualität fehlt:** Nur was drin ist, kann bei einer neuen Fassung herabgestuft und mitsamt Wirkungsradius vorgelegt werden. Das ursprüngliche Gegenargument — «eine Norm verantwortet ihr Herausgeber» — trägt nicht: Dass ein Unternehmen sich an sie halten muss, hat jemand im Haus angeordnet, und genau diese Anordnung ist die interne Verantwortung. Ersetzt durch: ein Importpfad für alles.
+**Externes Material als eigene Ablage in der Dokumentschicht der Oberfläche.** Geprüft und verworfen — es war der Versuch, Normen, Handbücher und Gesetzestexte ausserhalb des Repos zu führen, mit versioniertem Manifest und aus dem Ablagesystem aufgebautem Bestand. Drei Gründe sprechen dagegen. **Die Einstufung fehlt:** Bestätigt wird nie der Inhalt einer Norm, sondern ihr Fassungsstand, ihre Verbindlichkeit im Haus und die Stelle, die sie angeordnet hat — Aussagen, die eine Dokumentschicht nicht führen kann. **Die Kanten fehlen:** Fremdes Material verweist auf anderes Material und auf interne Regelungen; ausserhalb des Repos nimmt es an [USP 3](#die-fünf-usps) nicht teil. **Die Aktualität fehlt:** Nur was drin ist, kann bei einer neuen Fassung herabgestuft und mitsamt Wirkungsradius vorgelegt werden. Das ursprüngliche Gegenargument — «eine Norm verantwortet ihr Herausgeber» — hält nicht stand: Dass ein Unternehmen sich an sie halten muss, hat jemand im Haus angeordnet, und genau diese Anordnung ist die interne Verantwortung. Ersetzt durch: ein Importpfad für alles.
 
 **Ein zweiter Importpfad für Material, dessen Volltext nicht gehalten werden darf.** Erwogen als «Verweis-Import»: ein Abschnitt ohne Körper, nur Fassung, Status, Verbindlichkeit, Kanten und Fundstelle. Verworfen als eigenes Konzept, weil es keines braucht — wer den Volltext nicht halten darf, schreibt in eigenen Worten, was aus dem Werk für die Firma folgt, und das ist ein gewöhnlicher Abschnitt mit Herkunftszeiger. Ein zweiter Pfad hätte eine Sonderform erzeugt, um etwas zu ermöglichen, das der Normalfall bereits kann und besser macht.
 
-**Der eingebaute Chunker des Konvertierungswerkzeugs.** Bequem und trotzdem verworfen: Seine Grenzen sind nicht stabil, und stabile Abschnitts-IDs tragen Referenzen, Abschnittszeilen und Löschsemantik. Genutzt wird von der Konvertierung die Überschriftenhierarchie; geschnitten wird von der Kern-Bibliothek.
+**Der eingebaute Chunker des Konvertierungswerkzeugs.** Bequem und trotzdem verworfen: Seine Grenzen sind nicht stabil, und auf stabilen Abschnitts-IDs beruhen Referenzen, Abschnittszeilen und Löschsemantik. Genutzt wird von der Konvertierung die Überschriftenhierarchie; geschnitten wird von der Kern-Bibliothek.
 
 **Fork einer Chat-Oberfläche als Referenz-Integration.** Geprüft, weil die eingebaute Wissensschicht ein echtes Integritätsproblem ist — und verworfen, weil es billiger gelöst ist: Die Retrieval-Schicht brauchbarer Oberflächen ist ein eigenständiger Dienst hinter einer HTTP-Schnittstelle und lässt sich ersetzen, ohne die Oberfläche anzufassen. Ein Fork erzeugte dagegen eine dauerhafte Nachziehlast gegen einen schnell laufenden Upstream, machte aus taflux einen Chat-Client-Anbieter in einem hart umkämpften Feld und beschädigte USP 5, weil die empfohlene Oberfläche dann proprietär wäre. Bleibt als Werkzeug für benannte Einzelfälle, nie als Strategie.
 
@@ -3032,7 +3036,7 @@ Die Aufwände sind Planungsgrössen, keine Zusagen. Die realistische Bandbreite 
 - **Stellgrössen des Import-Clusterings** — ab welcher Ähnlichkeit zwei importierte Abschnitte ein Nest bilden, und wie gross ein Nest werden darf, bevor es aufgeteilt wird. Nur am realen Kundenarchiv kalibrierbar.
 - **Abschnittsbildung beim Import.** Gewachsene Dokumente haben oft keine brauchbare Überschriftenstruktur; ohne sie greift die Chunk-Grenze des Systems nicht. Ob die Abschnittsbildung regelbasiert, LLM-gestützt oder halbautomatisch mit menschlicher Nachkontrolle laufen soll, ist offen — und es ist der Punkt, an dem die Importqualität steht oder fällt.
 - **Verhältnis von Importmenge zu Prüfkapazität.** Vertraglich zu koppeln, aber die Faustregel dafür fehlt. Erst nach dem ersten Importprojekt bezifferbar.
-- **Kantendichte und Vorschlagsschwelle.** Wie viele Kanten je Abschnitt vorgeschlagen werden und ab welcher Ähnlichkeit, entscheidet darüber, ob das Netz trägt oder zur Pflegelast wird. Nur am realen Korpus kalibrierbar — und der Punkt, an dem [USP 3](#die-fünf-usps) im Feld steht oder fällt.
+- **Kantendichte und Vorschlagsschwelle.** Wie viele Kanten je Abschnitt vorgeschlagen werden und ab welcher Ähnlichkeit, entscheidet darüber, ob das Netz nützt oder zur Pflegelast wird. Nur am realen Korpus kalibrierbar — und der Punkt, an dem [USP 3](#die-fünf-usps) im Feld steht oder fällt.
 - **Wirkung der Kanten auf das Kontextbudget.** Die Erweiterung um Kantennachbarn ist als Titelzeilen gedacht und damit billig; ob sie bei dichten Netzen begrenzt werden muss, ist offen.
 - **Stabilität der Schnittstelle, die für die Dienst-Substitution bedient wird.** Sie ist nicht als öffentliche Vertragsschnittstelle gedacht und kann sich mit dem Upstream ändern. Vor der Umsetzung am aktuellen Stand prüfen, ebenso die Unterstützung für MCP Apps.
 - **Fehlerquote der bildverstehenden Konvertierung** an realen Kundendokumenten, insbesondere bei Tabellen. Sie bestimmt, wie viel Nachkontrolle eine Übernahme braucht, und gehört in die Aufwandsschätzung eines Übernahmeprojekts.
@@ -3040,7 +3044,7 @@ Die Aufwände sind Planungsgrössen, keine Zusagen. Die realistische Bandbreite 
 **Im Einrichtungsgespräch zu klären, nicht im Code:**
 
 - **Die Offenlegungsstufe je Vertrauensraum.** Ob eine Vertraulichkeits-Auslassung im Cloud-Raum dem Modell als L1 gemeldet wird, sofort im Sitzungszähler erscheint oder ganz unterbleibt, ist eine Abwägung zwischen einem Bit beim Modellanbieter und einer unbemerkten Wissenslücke beim Nutzer. Für Berufsgeheimnisträger ist der Sitzungszähler der richtige Vorgabewert, weil dort schon die Existenz eines Mandats geschützt sein kann; für ein gewöhnliches KMU der Sofort-Hinweis. Vorgabe ist fail-closed.
-- **Der Bundle-Schnitt des Kunden.** Ein Bundle pro Vertraulichkeitskreis, nicht eines pro Firma — davon hängt ab, ob die Berechtigungsgrenze trägt. Dabei ist das breitest sichtbare Bundle der gefährlichste Ort, und die Versuchung, «das geht ja alle an» grosszügig auszulegen, ist der wahrscheinlichste Weg, wie dieses Modell im Betrieb aufweicht.
+- **Der Bundle-Schnitt des Kunden.** Ein Bundle pro Vertraulichkeitskreis, nicht eines pro Firma — davon hängt ab, ob die Berechtigungsgrenze hält. Dabei ist das breitest sichtbare Bundle der gefährlichste Ort, und die Versuchung, «das geht ja alle an» grosszügig auszulegen, ist der wahrscheinlichste Weg, wie dieses Modell im Betrieb aufweicht.
 - **Dass eine Fehlablage nicht rückwirkend heilbar ist.** Die Zuordnung beim Anlegen ist die Entscheidung, die zählt; ein späterer Umzug wirkt nach vorn.
 - **Dass das Prüfintervall die Cloud-Verfügbarkeit drosselt** — wer prüft, arbeitet mit dem starken Modell auf breiter Basis; wer nicht prüft, arbeitet zunehmend lokal.
 - **Welche Quellen der Source Watcher beobachtet** und mit welchem Dienstkonto — beides begrenzt zugleich den Leserkreis dessen, was in den Bundle gelangen kann.
@@ -3110,7 +3114,7 @@ Die Aufwände sind Planungsgrössen, keine Zusagen. Die realistische Bandbreite 
 **Den Source Watcher testen:**
 
 - Löst eine blosse Berührung des Quelldokuments (Verschieben, Umbenennen, Berechtigungswechsel) *keine* Herabstufung aus?
-- Verlässt ein herabgestufter Abschnitt tatsächlich den Cloud-Index, und trägt seine Auslieferung den sichtbaren Vermerk zur geänderten Quelle?
+- Verlässt ein herabgestufter Abschnitt tatsächlich den Cloud-Index, und enthält seine Auslieferung den sichtbaren Vermerk zur geänderten Quelle?
 - Hält der Lauf bei Überschreiten der Obergrenze an und meldet, statt still weiter herabzustufen?
 - Führt eine gelöschte Quelle zu einem Vorschlag auf `retired` — und nie zu einem automatischen Statuswechsel?
 - Verweigert der Source Watcher den Start, wenn sein Dienstkonto mehr sieht als der Leserkreis seines Ziel-Bundle?
@@ -3146,9 +3150,9 @@ Die Aufwände sind Planungsgrössen, keine Zusagen. Die realistische Bandbreite 
 - Bleibt die Prüf-Kaskade unter der Mengenbegrenzung, auch wenn ein neuer Abschnitt zu sehr vielen bestehenden ähnlich ist?
 - Pausiert der Prüfzyklus tatsächlich, wenn die Obergrenze des offenen Prüfbestands erreicht ist — auch über mehrere Läufe hinweg?
 - Löst eine Wiedereröffnung dieselbe Reindexierung aus wie eine manuelle Änderung, sodass der Abschnitt den Cloud-Index wirklich verlässt?
-- Werden `_views/` und `schema/` vom Domänen-Schema ausgenommen, tragen aber weiterhin valides OKF-Frontmatter — und meldet der OKF-CI-Lauf es, wenn nicht?
+- Werden `_views/` und `schema/` vom Domänen-Schema ausgenommen, haben aber weiterhin valides OKF-Frontmatter — und meldet der OKF-CI-Lauf es, wenn nicht?
 
-**Das Profil `taflux-okf/1` testen:**
+**Das Profil `taflux-okf/2` testen:**
 
 - Ergibt jede Datei geparst und neu serialisiert byte-gleich sich selbst?
 - Lehnt das Gate ab: einen Abschnittseintrag über mehrere Zeilen, eine Überschrift ohne Zeile, eine Zeile ohne Überschrift, jede `*.meta.yaml`, `status: current` (falscher Wertebereich), ein abweichendes `verified` auf Dateiebene, einen von Hand ergänzten `human:`-Eintrag?
@@ -3159,7 +3163,7 @@ Die Aufwände sind Planungsgrössen, keine Zusagen. Die realistische Bandbreite 
 - Ist ein vom Zyklus wiedereröffneter Abschnitt unbestätigt trotz gültigem Hash, und wird nur wiedereröffnet, was die Obergrenze zulässt?
 - Bleibt nach einem Erneuern durch `process:taflux-renewal` die Stufe *human-reviewed*, und rückt `stale_after` vor?
 - Wird ein Agent über MCP abgewiesen, wenn er `verified`, `classification_confirmed_at`, eine niedrigere `classification` oder eine `curation` Richtung Autonomie setzen will?
-- Ist der Export im offenen Raum ohne Stillgelegtes byte-gleich mit dem Repository — und enthält ein Export in einen gefilterten Raum kein `secret`, weder im Text noch im Header noch in der Faltung, dafür `taflux.omitted`?
+- Ist der Export aus dem uneingeschränkten Vertrauensraum ohne Stillgelegtes byte-gleich mit dem Repository — und wird ein Export für einen eingeschränkten Vertrauensraum abgelehnt, ohne dass eine Datei entsteht?
 - Ergibt `taflux demo init` zweimal byte-gleiche Bäume, besteht jedes Demo-Bundle das Gate, und ist jede Demo-Datei für einen unabhängigen OKF-Consumer konform?
 - Entfernt das Löschen eines Abschnitts Text, Zeile und seine Einträge in `<name>.facts.yaml`?
 

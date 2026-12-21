@@ -15,15 +15,19 @@ import {
   normalizeIds,
   parseDocument,
   planImport,
+  replaceSectionBody,
   termsOf,
   upsertSectionState,
   WriteRuleError,
 } from "@taflux/knowledge-store";
 import { loadBundleMap } from "../bundle-registry.js";
+import { actingRights } from "./acting-rights.js";
 import type { ReviewFlag } from "./create-section.js";
 import { resolvePlacement } from "./inbox.js";
 import { assertNewFileName, numberedName } from "./names.js";
-import { finalizeWrite, loadVocabulary } from "./write-path.js";
+import { citeInBody } from "./sources.js";
+import { withUniqueIds } from "./unique-ids.js";
+import { finalizeWrite, loadVocabulary, normalizeLinks, type RewrittenLink } from "./write-path.js";
 
 export interface ImportResult {
   file: string;
@@ -31,10 +35,22 @@ export interface ImportResult {
   type: string;
   commit: string;
   sections: { section_id: string; title: string; level: number }[];
+  /** Links taflux wrote in the unambiguous form (`normalizeLinks`). */
+  rewritten_links?: RewrittenLink[];
   /** Present when the source's type was not curated and the placeholder ran. */
   review_flag?: ReviewFlag;
   /** Source tags that are not curated; not written, shown for a decision. */
   dropped_tags?: string[];
+  /** Keys of the source's header not taken over (ADR 0096, point 8). */
+  dropped_fields?: string[];
+  /** Foreign `sources` entries without id or resource, not taken over. */
+  dropped_sources?: string[];
+  /**
+   * Footnotes (ADR 0100, point 8): foreign definition texts replaced by the
+   * one taflux writes from the entry, entries created for footnotes without
+   * one, and footnotes kept as plain text because no entry could carry them.
+   */
+  footnotes?: { replaced?: { label: string; text: string }[]; created?: string[]; as_text?: string[] };
   /** True when loose text before the first heading was given a note. */
   wrapped_preamble?: boolean;
   /** Set when the requested path was taken and a free one was chosen. */
@@ -72,7 +88,7 @@ export async function importNoteOp(
   fs: FileSystemPort,
   git: GitPort,
   author: GitAuthor,
-  _index: IndexPort | undefined,
+  index: IndexPort | undefined,
   actor: Actor,
   args: {
     file: string;
@@ -137,10 +153,33 @@ export async function importNoteOp(
 
   // Import deliberately assigns ids to foreign text (hence no parseForWrite);
   // it arrives as `origin: import`, unconfirmed.
-  const { doc } = normalizeIds(parseDocument(plan.markdown), file);
+  const { doc: ided } = await withUniqueIds(fs, (ids) => normalizeIds(parseDocument(plan.markdown), file, ids));
+  // Each section gets the definitions of the footnotes it cites
+  // (ADR 0100, point 8); the plan took them out of the text.
+  const allSources = [plan.provenance, ...plan.sources];
+  const citedBy = new Map<string, string[]>();
+  let fresh = ided;
+  for (const section of listSections(ided)) {
+    const cited = citeInBody(section.id, section.body, allSources, [], new Map());
+    if (cited.references.length === 0) continue;
+    citedBy.set(section.id, cited.references);
+    fresh = replaceSectionBody(fresh, section.id, cited.body);
+  }
+  // The links of the imported text, unambiguous where they name a section
+  // the importing person may read (docs/graveyard/entwurf/okf-links.md#tfx-3503b19).
+  const linked = await normalizeLinks(
+    fs,
+    index,
+    bundles,
+    file,
+    fresh,
+    listSections(fresh).map((s) => s.id),
+    (await actingRights(fs, actor)).mayRead,
+  );
+  const doc = linked.doc;
   let note: NoteState = {
     sections: [],
-    sources: [plan.provenance],
+    sources: allSources,
     ...(placement.proposed_location ? { proposed_location: placement.proposed_location } : {}),
   };
   for (const section of listSections(doc)) {
@@ -150,6 +189,7 @@ export async function importNoteOp(
       classification: args.classification,
       tier: plan.tier ?? "informational",
       sourceId: plan.provenance.id,
+      cited: citedBy.get(section.id) ?? [],
     });
     assertCreateInvariants(state);
     note = upsertSectionState(note, state);
@@ -180,6 +220,7 @@ export async function importNoteOp(
       level: s.depth,
     })),
   };
+  if (linked.rewritten.length > 0) result.rewritten_links = linked.rewritten;
   if (plan.usedFallbackType) {
     result.review_flag = {
       reason: "unknown_type",
@@ -191,6 +232,16 @@ export async function importNoteOp(
     };
   }
   if (plan.droppedTags.length) result.dropped_tags = plan.droppedTags;
+  if (plan.droppedFields.length) result.dropped_fields = plan.droppedFields;
+  if (plan.droppedSources.length) result.dropped_sources = plan.droppedSources;
+  const f = plan.footnotes;
+  if (f.replaced.length + f.created.length + f.asText.length > 0) {
+    result.footnotes = {
+      ...(f.replaced.length ? { replaced: f.replaced } : {}),
+      ...(f.created.length ? { created: f.created } : {}),
+      ...(f.asText.length ? { as_text: f.asText } : {}),
+    };
+  }
   if (plan.wrappedPreamble) result.wrapped_preamble = true;
   // Against the placed path, not the requested one: an import into a
   // bundle always lands in its inbox, and that alone is no clash.

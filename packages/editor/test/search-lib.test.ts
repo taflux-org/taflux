@@ -432,7 +432,7 @@ describe("a contradiction marks both ends, though only one end stores it", () =>
           section("sec-aaaaaa", [
             {
               type: "contradicts",
-              to: "bnd_a1b2c3:sec-bbbbbb",
+              to: "taflux://bnd_a1b2c3/sec-bbbbbb",
               state: edgeState,
             },
           ]),

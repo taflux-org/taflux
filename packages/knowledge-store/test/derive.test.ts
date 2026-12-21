@@ -7,9 +7,11 @@ import {
   confirmSection,
   deriveSection,
   foldNote,
+  generatedFor,
   type NoteState,
   noteStateOf,
   parseVocabulary,
+  removeSection,
   reopenSection,
   replaceSectionBody,
   type SectionState,
@@ -137,11 +139,18 @@ describe("§3.3 the fold", () => {
     });
     const doc = noteDoc({ body, note: { sections } });
     const fold = foldNote(doc, noteStateOf(doc));
-    expect(fold.verified).toEqual([{ by: "process:nightly", at: "2026-09-13T02:00:00Z" }]);
+    // Only the process entry, though section 3 also carries a human one. Its
+    // time is the actor's LATEST valid one (ADR 0095; was the oldest,
+    // 2026-09-13).
+    expect(fold.verified).toEqual([{ by: "process:nightly", at: "2026-09-14T02:00:00Z" }]);
     expect(fold.status).toBe("draft");
   });
 
-  it("human-reviewed file: one entry per human actor with the OLDEST valid at, plus process actors", () => {
+  // ADR 0095: was «with the OLDEST valid at». An OKF v0.3 reader counts
+  // only entries not older than `generated.at`; with the oldest, a file
+  // whose every section a person confirmed read as unverified as soon as
+  // one section was changed and confirmed again.
+  it("human-reviewed file: one entry per human actor with the LATEST valid at, plus process actors", () => {
     const sections = confirmedAll(5, "2026-09-12T10:00:00Z");
     sections[0] = sec({
       id: ids[0]!,
@@ -153,7 +162,7 @@ describe("§3.3 the fold", () => {
     });
     const doc = noteDoc({ body, note: { sections } });
     expect(foldNote(doc, noteStateOf(doc)).verified).toEqual([
-      { by: "human:eva", at: "2026-08-01T00:00:00Z" },
+      { by: "human:eva", at: "2026-09-12T10:00:00Z" },
       { by: "human:max", at: "2026-09-20T00:00:00Z" },
       { by: "process:nightly", at: "2026-09-13T02:00:00Z" },
     ]);
@@ -453,5 +462,40 @@ describe("intervals become absolute instants", () => {
   it("returns null for something it cannot read, rather than guessing", () => {
     expect(addInterval("2026-01-01T00:00:00Z", "soon")).toBeNull();
     expect(addInterval("not a date", "3M")).toBeNull();
+  });
+});
+
+// ADR 0095. Both sides of the rule in one place: what is content moves
+// `generated`, what is not keeps it.
+describe("generated changes only with the content (ADR 0095)", () => {
+  const G0 = { by: "human:eva", at: "2026-09-01T00:00:00Z" };
+  const NOW = { by: "taflux-agent/mcp", at: "2026-10-01T00:00:00Z" };
+  const linked = `${body}\n\nSiehe [Drei](/a.md#${ids[2]}).`;
+  const before = noteDoc({ body: linked, note: { sections: confirmedAll() }, generated: G0 });
+
+  it("keeps it for a write that changes no text: a confirmation, a classification", () => {
+    const sections = confirmedAll().map((s, i) => (i === 0 ? { ...s, classification: "confidential" as const } : s));
+    const after = noteDoc({ body: linked, note: { sections }, generated: G0 });
+    expect(generatedFor(before, after, NOW)).toEqual(G0);
+  });
+
+  it("keeps it when only the address of a link to a section changed (a repair, OKF v0.3 §5.2)", () => {
+    const after = noteDoc({
+      body: linked.replace(`/a.md#${ids[2]}`, `/b/a.md#${ids[2]}`),
+      note: { sections: confirmedAll() },
+      generated: G0,
+    });
+    expect(generatedFor(before, after, NOW)).toEqual(G0);
+  });
+
+  it("moves it for a changed text, a removed section, a new title (E2)", () => {
+    expect(generatedFor(before, replaceSectionBody(before, ids[1]!, "Zwei, geändert."), NOW)).toEqual(NOW);
+    expect(generatedFor(before, removeSection(before, ids[4]!), NOW)).toEqual(NOW);
+    const titled = noteDoc({ title: "Neu", body: linked, note: { sections: confirmedAll() }, generated: G0 });
+    expect(generatedFor(before, titled, NOW)).toEqual(NOW);
+  });
+
+  it("a new file gets the write's own", () => {
+    expect(generatedFor(null, before, NOW)).toEqual(NOW);
   });
 });

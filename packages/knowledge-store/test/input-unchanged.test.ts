@@ -10,12 +10,10 @@ import {
   parseDocument,
   removeSection,
   replaceSectionBody,
-  type SectionState,
   serializeDocument,
   setHeading,
-  type TrustSpace,
 } from "../src/index.js";
-import { humanOk, noteDoc, sec } from "./helpers.js";
+import { noteDoc, sec } from "./helpers.js";
 
 /**
  * The editing functions never change the document they are given. Each
@@ -82,38 +80,30 @@ describe("the editing functions leave their input as it was", () => {
   });
 });
 
-describe("one read note exported for two spaces", () => {
+describe("one read note exported twice", () => {
   // What the trap cost (Wegwerf-Test): the export for cloud
   // removed the secret section from the caller's document, and the export
-  // for local that followed lacked it too, without saying so. Both sides:
-  // cloud still gets no secret, local gets it.
+  // for local that followed lacked it too, without saying so. The export
+  // runs for the unrestricted space only now (ADR 0098), so the trap is
+  // checked with what the export still removes: a link (`links: remove`).
+  // Both sides: the first copy has no link, the second still has it.
   it("the first export does not change what the second one sees", () => {
-    const LEVEL = { classification_confirmed_at: "2026-09-12T10:00:00Z" };
-    const confirmed = (body: string): Partial<SectionState> => ({
-      ...LEVEL,
-      verified: [humanOk(body)],
-    });
     const doc = noteDoc({
       title: "Spesen",
-      body: "## Offen {#sec-aaa111}\n\nOffen.\n\n## Geheim {#sec-bbb222}\n\nProjekt Nordlicht.",
+      body: "## Offen {#sec-aaa111}\n\nSiehe [Alt](#sec-bbb222).\n\n## Alt {#sec-bbb222}\n\nDie alte Regel.",
       note: {
-        sections: [
-          sec({ id: "sec-aaa111", ...confirmed("Offen.") }),
-          sec({ id: "sec-bbb222", ...confirmed("Projekt Nordlicht."), classification: "secret" }),
-        ],
+        sections: [sec({ id: "sec-aaa111" }), sec({ id: "sec-bbb222", validity: "retired", retention: "lesson" })],
       },
     });
     const notes = [{ file: "bundles/retail/spesen.md", doc }];
     const bundle = { path: "bundles/retail", bundle_id: "bnd_7f3a91", readers: [EVERYONE] };
-    const CLOUD: TrustSpace = { name: "cloud", max_classification: "internal" };
-    const LOCAL: TrustSpace = { name: "local", max_classification: "secret" };
     const text = serializeDocument(doc);
 
-    const cloud = exportBundleToOkf({ bundle, notes, space: CLOUD });
-    expect(cloud.files[0]!.markdown).not.toContain("Nordlicht");
+    const removed = exportBundleToOkf({ bundle, notes, links: "remove" });
+    expect(removed.files[0]!.markdown).not.toContain("](#sec-bbb222)");
     expect(serializeDocument(doc)).toBe(text);
 
-    const local = exportBundleToOkf({ bundle, notes, space: LOCAL });
-    expect(local.files[0]!.markdown).toContain("Nordlicht");
+    const kept = exportBundleToOkf({ bundle, notes });
+    expect(kept.files[0]!.markdown).toContain("[Alt](#sec-bbb222)");
   });
 });

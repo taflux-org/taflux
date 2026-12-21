@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join, relative, sep } from "node:path";
 import { deriveSection, foldNote, noteStateOf, parseDocument, resetRuntime, setClock } from "@taflux/knowledge-store";
 import { afterEach, beforeEach, describe, expect, inject, it, vi } from "vitest";
+import { consumerView } from "../../knowledge-store/test/okf-consumer.js";
 import { main as exportMain } from "../src/bin/export-okf.js";
 import { generateDemo } from "../src/demo/generate.js";
 import { BundleFileSystem } from "../src/fs-adapter.js";
@@ -332,32 +333,139 @@ describe("Pflichtfall 11 — taflux export through the CLI", () => {
     expect(files.filter((f) => f.startsWith("inbox/"))).toEqual([]);
   });
 
-  it("a filtered space carries no secret: not in text, header or fold; omitted is set", async () => {
-    expect(await exportMain(["--root", bundle.root, "--bundle", "internal", "--space", "cloud", "--out", out])).toBe(0);
-    const all = await Promise.all((await walk(out)).map((f) => readFile(join(out, f), "utf8")));
-    const blob = all.join("\n");
-    expect(blob).not.toContain(SECRET_BODY);
-    expect(blob).not.toContain("sec-5ec001");
-    expect(blob).not.toMatch(/classification: secret/);
-    // The secret note had nothing else: it is left out whole, and the
-    // auth note, which lost nothing, carries no omission note.
-    expect(await walk(out)).not.toContain("hr/fristen.md");
-    expect(await readFile(join(out, "guidelines/auth-service.md"), "utf8")).not.toContain("omitted");
-  });
+  // A copy for a restricted space would tell it through links, edges and
+  // the count of omissions what it must not see (ADR 0098, point 7;
+  // docs/graveyard/entwurf/okf-links.md#tfx-0c5e7a3, E-L5). Both sides: the cloud space
+  // is refused with a message and nothing is written; the copy for the
+  // unrestricted space carries secret, and the report says how many.
+  it("refuses a restricted space and writes nothing; the copy for local carries secret and warns", async () => {
+    const err = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+    const lines: string[] = [];
+    vi.spyOn(process.stdout, "write").mockImplementation((c) => {
+      lines.push(String(c));
+      return true;
+    });
+    try {
+      expect(await exportMain(["--root", bundle.root, "--bundle", "internal", "--space", "cloud", "--out", out])).toBe(
+        2,
+      );
+      expect(err.mock.calls.map((c) => String(c[0])).join("")).toMatch(/unrestricted trust space only/);
+      expect(await walk(out)).toEqual([]);
 
+      expect(await exportMain(["--root", bundle.root, "--bundle", "internal", "--space", "local", "--out", out])).toBe(
+        0,
+      );
+      expect(await readFile(join(out, "hr/fristen.md"), "utf8")).toContain(SECRET_BODY);
+      const report = lines.join("");
+      expect(report).toMatch(/This copy contains 1 section\(s\) classified secret\. .*must not leave the house/);
+      expect(report).toMatch(/No links to sections outside the export found\./);
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
   it("states the omission in a file that lost a section", async () => {
-    // Put a secret section next to an internal one in the same file.
+    // Retire one of the two sections of the file.
     const r = await call("human", "set_section_state", {
       file: AUTH,
       section_id: "sec-b1e8d4",
-      patch: { classification: "secret" },
+      patch: { validity: "retired", retention: "lesson" },
     });
-    expect(r.isError).toBeFalsy();
-    expect(await exportMain(["--root", bundle.root, "--bundle", "internal", "--space", "cloud", "--out", out])).toBe(0);
+    expect(r.isError, JSON.stringify(r)).toBeFalsy();
+    expect(await exportMain(["--root", bundle.root, "--bundle", "internal", "--space", "local", "--out", out])).toBe(0);
     const md = await readFile(join(out, "guidelines/auth-service.md"), "utf8");
     expect(md).not.toContain(AUTH_TIMEOUT);
     expect(md).not.toContain("sec-b1e8d4");
-    expect(md).toMatch(/omitted: \{ count: 1, reasons: \[/);
+    expect(md).toMatch(/omitted: \{ count: 1, reasons: \[retired\] \}/);
+  });
+
+  // --links (E-L5): keep leaves a link to a section not in the copy, remove
+  // drops the link and keeps its text; the report counts it by reason, the
+  // file names the number, and the audit line names the option.
+  it("--links keep and remove a link to a retired section; the report and the audit name them", async () => {
+    const w = await call("human", "write_section", {
+      file: AUTH,
+      section_id: "sec-a01f22",
+      body: `${AUTH_OVERVIEW} Siehe [Zeitlimit](#sec-b1e8d4).`,
+    });
+    expect(w.isError, JSON.stringify(w)).toBeFalsy();
+    const r = await call("human", "set_section_state", {
+      file: AUTH,
+      section_id: "sec-b1e8d4",
+      patch: { validity: "retired", retention: "lesson" },
+    });
+    expect(r.isError, JSON.stringify(r)).toBeFalsy();
+    const lines: string[] = [];
+    vi.spyOn(process.stdout, "write").mockImplementation((c) => {
+      lines.push(String(c));
+      return true;
+    });
+    try {
+      const run = async (links: string) => {
+        lines.length = 0;
+        expect(
+          await exportMain([
+            "--root",
+            bundle.root,
+            "--bundle",
+            "internal",
+            "--space",
+            "local",
+            "--out",
+            out,
+            "--links",
+            links,
+          ]),
+        ).toBe(0);
+        return readFile(join(out, "guidelines/auth-service.md"), "utf8");
+      };
+      const kept = await run("keep");
+      expect(kept).toContain("[Zeitlimit](#sec-b1e8d4)");
+      expect(kept).not.toContain("links_removed");
+      expect(lines.join("")).toMatch(/The export is not complete: 1 link\(s\) .*\(retired: 1\); they were kept/);
+
+      const removed = await run("remove");
+      expect(removed).toContain("Siehe Zeitlimit.");
+      expect(removed).not.toContain("](#sec-b1e8d4)");
+      expect(removed).toMatch(/links_removed: 1/);
+      expect(lines.join("")).toMatch(/\(retired: 1\); they were removed, their text kept/);
+    } finally {
+      vi.restoreAllMocks();
+    }
+    const audit = await readdir(join(bundle.root, ".taflux/audit"));
+    const entries = (
+      await Promise.all(
+        audit.filter((f) => f.endsWith(".jsonl")).map((f) => readFile(join(bundle.root, ".taflux/audit", f), "utf8")),
+      )
+    )
+      .join("")
+      .split("\n")
+      .filter((l) => l.includes('"kind":"export"'))
+      .map((l) => JSON.parse(l) as { links: string });
+    expect(entries.map((e) => e.links)).toEqual(["keep", "remove"]);
+  });
+
+  it("refuses a value of --links other than keep or remove, and writes nothing", async () => {
+    const err = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+    try {
+      expect(
+        await exportMain([
+          "--root",
+          bundle.root,
+          "--bundle",
+          "internal",
+          "--space",
+          "local",
+          "--out",
+          out,
+          "--links",
+          "drop",
+        ]),
+      ).toBe(2);
+      expect(err.mock.calls.map((c) => String(c[0])).join("")).toMatch(/--links must be keep or remove/);
+      expect(await walk(out)).toEqual([]);
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
 });
 
@@ -398,8 +506,8 @@ describe("taflux export without inclusions (ADR 0017)", () => {
   });
 
   // The warning names the bundles the exported notes' edges point into:
-  // their links break in
-  // the delivery, which OKF §6.1 allows, and the omission stays deliberate.
+  // they break in the copy, which OKF §6.1 allows, and the omission stays
+  // deliberate.
   it("names the bundles that edges of the exported notes point into", async () => {
     const lines: string[] = [];
     vi.spyOn(process.stdout, "write").mockImplementation((c) => {
@@ -409,7 +517,7 @@ describe("taflux export without inclusions (ADR 0017)", () => {
     expect(await exportMain(["--root", tree, "--bundle", "projekte/projekt-e", "--space", "local", "--out", out])).toBe(
       0,
     );
-    expect(lines.join("")).toMatch(/links into arbeitssicherheit will not resolve in this delivery/);
+    expect(lines.join("")).toMatch(/edges into arbeitssicherheit will not resolve in this copy/);
   });
 });
 
@@ -536,5 +644,37 @@ describe("file defaults (set_file_defaults)", () => {
     });
     expect(agent.isError).toBe(true);
     expect(await bundle.git(["rev-parse", "HEAD"])).toBe(head);
+  });
+});
+
+// ADR 0095, the tripwire through the real write paths: an OKF v0.3 reader
+// counts only confirmations not older than `generated.at`. Both sides in one
+// test: a change of text moves `generated`, a confirmation does not, and the
+// reader then sees what taflux sees.
+describe("an OKF v0.3 reader reads a confirmed note as human-reviewed (ADR 0095)", () => {
+  const generatedLine = async (): Promise<string> =>
+    (await bundle.read(AUTH)).split("\n").find((l) => l.startsWith("generated:")) ?? "";
+
+  it("a new text moves generated, the confirmation keeps it, and the reader agrees with the fold", async () => {
+    const seeded = await generatedLine();
+    const w = await call("agent", "write_section", {
+      file: AUTH,
+      section_id: "sec-b1e8d4",
+      body: "The client timeout is 45 seconds.",
+    });
+    expect(w.isError).toBeFalsy();
+    const written = await generatedLine();
+    expect(written).not.toBe(seeded);
+    expect(consumerView(await bundle.read(AUTH)).tier).toBe("unverified");
+
+    const c = await call("human", "confirm_section", {
+      file: AUTH,
+      section_id: "sec-b1e8d4",
+      seen_classification: "internal",
+    });
+    expect(c.isError).toBeFalsy();
+    expect(await generatedLine()).toBe(written);
+    expect((await auth()).fold.status).toBe("stable");
+    expect(consumerView(await bundle.read(AUTH)).tier).toBe("human-reviewed");
   });
 });

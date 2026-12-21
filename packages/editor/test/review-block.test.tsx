@@ -86,7 +86,7 @@ describe("inward mentions from the loaded notes", () => {
           title: "Y",
           folder: "b",
           frontmatter: {},
-          sections: [sec("sec-bbbb01", "Fremd", "[dort](bnd_a1b2c3:sec-aaaa01)")],
+          sections: [sec("sec-bbbb01", "Fremd", "[dort](taflux://bnd_a1b2c3/sec-aaaa01)")],
         },
       ],
     } as unknown as Corpus;

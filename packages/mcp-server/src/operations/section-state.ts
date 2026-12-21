@@ -8,11 +8,13 @@ import {
   applyStateChange,
   assertFileInBundle,
   assertStateTransition,
+  bundleAddress,
   canonicalizeTerm,
   confirmSection,
   curationCapForType,
   edgeClass,
   type FileSystemPort,
+  formatTo,
   GIT_AUTHOR_DEFAULT,
   GIT_AUTHOR_MODES,
   type GitAuthor,
@@ -31,6 +33,7 @@ import {
   proposeTerm,
   REPO_CONFIG_PATH,
   randomSalt,
+  refOfEdge,
   reopenSection,
   SectionChangedError,
   SectionNotFoundError,
@@ -51,7 +54,8 @@ import { assertNoOpenContradiction, mayReadForRefusal, openContradictions } from
 import { assertFourEyes } from "./four-eyes.js";
 import { derivedOf, isKnowledgeFile, parseForWrite, type SectionDerived } from "./notes.js";
 import { VocabularyDecisionRequired } from "./type-decision.js";
-import { finalizeWrite, loadVocabulary } from "./write-path.js";
+import { withUniqueIds } from "./unique-ids.js";
+import { finalizeWrite, loadVocabulary, normalizeLinks, type RewrittenLink } from "./write-path.js";
 
 /**
  * State changes of a section: `set_section_state`, `confirm_section`, the
@@ -79,6 +83,8 @@ export interface SetStateResult {
   state: SectionState;
   /** Trust and the other §3.2 values, derived after the write. */
   derived: SectionDerived;
+  /** free_section: links taflux wrote in the unambiguous form (`normalizeLinks`). */
+  rewritten_links?: RewrittenLink[];
 }
 
 /**
@@ -172,7 +178,7 @@ export async function setAccountabilityOp(
 async function loadForStateWrite(fs: FileSystemPort, file: string, sectionId: string) {
   const md = await fs.readFile(file);
   if (md === null) throw new SectionNotFoundError(file, sectionId, []);
-  const { doc } = normalizeIds(parseForWrite(md, file), file);
+  const { doc } = await withUniqueIds(fs, (ids) => normalizeIds(parseForWrite(md, file), file, ids));
   if (!getSection(doc, sectionId)) {
     throw new SectionNotFoundError(
       file,
@@ -254,18 +260,9 @@ export async function confirmSectionOp(
   const rights = await actingRights(fs, actor);
   const farConfirmed = new Map<string, boolean>();
   for (const e of before?.edges ?? []) {
-    const ref = e.to.includes(":")
-      ? (
-          await resolveRef(
-            { fs, bundles, index },
-            {
-              bundleId: e.to.slice(0, e.to.indexOf(":")),
-              file: "",
-              sectionId: e.to.slice(e.to.indexOf(":") + 1),
-            },
-          )
-        ).ref
-      : { file: args.file, sectionId: e.to };
+    const stored = refOfEdge(e, args.file);
+    if (!stored) continue;
+    const ref = stored.bundleId ? (await resolveRef({ fs, bundles, index }, stored)).ref : stored;
     farConfirmed.set(
       e.to,
       ref.file && rights.mayRead(ref.file) ? await isConfirmedIn(store, ref.file, ref.sectionId) : false,
@@ -279,7 +276,7 @@ export async function confirmSectionOp(
     body: getSection(doc, args.section_id)!.body,
     ...(args.seen_classification !== undefined ? { seenClassification: args.seen_classification } : {}),
     selfFile: args.file,
-    isConfirmed: (ref) => farConfirmed.get(ref.bundleId ? `${ref.bundleId}:${ref.sectionId}` : ref.sectionId) ?? false,
+    isConfirmed: (ref) => farConfirmed.get(formatTo(ref, args.file)) ?? false,
     // ADR 0048, point 3: only edges without a role are settled on the
     // way; one with a role is decided on purpose (settle_relation).
     settlesEdge: (e) => edgeClass(vocab, e.type) === 0,
@@ -376,8 +373,8 @@ async function settleIncomingProposals(
     for (const s of note.sections) {
       const points = (to: string): boolean =>
         rel === file
-          ? to === sectionId || to === `${bundleId}:${sectionId}`
-          : bundleId !== undefined && to === `${bundleId}:${sectionId}`;
+          ? to === sectionId || (bundleId !== undefined && to === bundleAddress(bundleId, sectionId))
+          : bundleId !== undefined && to === bundleAddress(bundleId, sectionId);
       const settling = (e: { state?: string; to: string; type: string }): boolean =>
         e.state === "proposed" && points(e.to) && settles(e.type);
       if (!(s.edges ?? []).some(settling)) {
@@ -406,7 +403,7 @@ export async function freeSectionOp(
   fs: FileSystemPort,
   git: GitPort,
   author: GitAuthor,
-  _index: IndexPort | undefined,
+  index: IndexPort | undefined,
   actor: Actor,
   args: { file: string; section_id: string },
 ): Promise<SetStateResult> {
@@ -432,20 +429,35 @@ export async function freeSectionOp(
     );
   }
   const freed = leaveQuarantine(note, args.section_id, actor);
+  // Taken over from quarantine, the text's links are made unambiguous now,
+  // by the person who read it (docs/graveyard/entwurf/okf-links.md#tfx-3503b19); the
+  // blind client that wrote it could not be told where a section lives.
+  const linked = await normalizeLinks(
+    fs,
+    index,
+    bundles,
+    args.file,
+    doc,
+    [args.section_id],
+    (await actingRights(fs, actor)).mayRead,
+  );
   const { commit, markdown } = await finalizeWrite(
     fs,
     git,
     author,
     vocab,
     args.file,
-    doc,
+    linked.doc,
     freed,
     `taflux: free_section ${args.file}#${args.section_id}`,
     [],
     bundles,
     { actor, previous: note },
   );
-  return stateResult(args.file, args.section_id, commit, markdown, vocab);
+  return {
+    ...stateResult(args.file, args.section_id, commit, markdown, vocab),
+    ...(linked.rewritten.length > 0 ? { rewritten_links: linked.rewritten } : {}),
+  };
 }
 
 /**
@@ -593,7 +605,7 @@ export async function adoptUnaddressedSectionsOp(
     });
   }
   const previous = noteStateOf(parsed);
-  const { doc, assigned } = normalizeIds(parsed, args.file);
+  const { doc, assigned } = await withUniqueIds(fs, (ids) => normalizeIds(parsed, args.file, ids));
 
   const vocab = await loadVocabulary(fs);
   let note: NoteState = previous;

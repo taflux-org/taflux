@@ -1,5 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { type IndexPort, TafluxError } from "@taflux/knowledge-store";
+import { z } from "zod";
 import {
   type PrecedenceEntry,
   type PrecedenceHidden,
@@ -54,7 +55,58 @@ export const WRITE_RULES_NOTE =
   "unconfirmed until a person confirms it again. The agent can never confirm, " +
   "never lower a section's classification (raising is allowed), and never " +
   "reinterpret a current section as superseded or retired. New sections are " +
-  "always unconfirmed and curation: human_only.";
+  "always unconfirmed and curation: human_only. " +
+  "A link to a section in a text is stored as #sec-… (same note), " +
+  "/path/note.md#sec-… (same bundle, from the bundle root) or " +
+  "taflux://bnd_…/sec-… (another bundle). A link you write with a path from " +
+  "the repository root, from the note's folder or by its id alone is " +
+  "rewritten to that form; the answer lists it in rewritten_links. " +
+  "To cite a source, put the footnote [^id] after the claim, where id is a " +
+  "source of the note (read_note shows them under sources). For a new source " +
+  "give it in `sources` with id, title and resource (a URL or a " +
+  "description). taflux writes the footnote definition itself; do not write " +
+  "one. Change a source with set_source.";
+
+/**
+ * New `sources` entries a write brings along (ADR 0100, point 5). A schema
+ * of its own, shared by write_section and create_section, so both promise
+ * the same.
+ */
+export const SOURCES_INPUT = z
+  .array(
+    z.object({
+      id: z.string().describe("The footnote label: [^id] in the text. 1–64 characters, no spaces or brackets."),
+      title: z.string().optional().describe("A short name of the source, one line."),
+      resource: z.string().describe("A URL (http/https) or a description where to find it, one line."),
+    }),
+  )
+  .max(20)
+  .optional()
+  .describe(
+    "New sources the text cites with [^id]. Only for ids the note does not " +
+      "have yet; an existing source is cited as it is. A source given here " +
+      "must be cited in the text.",
+  );
+
+/** The rewritten links of a write, as a sentence for the answer text. */
+export function rewrittenLinksLine(links: readonly { from: string; to: string }[]): string {
+  return links.length === 0
+    ? ""
+    : ` Rewrote ${links.length} link(s): ${links.map((l) => `${l.from} → ${l.to}`).join(", ")}.`;
+}
+
+/** One sentence on the footnote definitions a write wrote (ADR 0100), or "". */
+export function footnotesLine(
+  f: { inserted: string[]; replaced: string[]; removed: string[] } | undefined,
+  added?: readonly string[],
+): string {
+  const parts: string[] = [];
+  if (added && added.length > 0) parts.push(`added source(s) ${added.join(", ")}`);
+  if (f?.inserted.length) parts.push(`wrote the footnote definition of ${f.inserted.join(", ")}`);
+  if (f?.replaced.length) parts.push(`replaced the definition of ${f.replaced.join(", ")} by the one from its source`);
+  if (f?.removed.length) parts.push(`removed definition(s) without a footnote: ${f.removed.join(", ")}`);
+  return parts.length === 0 ? "" : ` Footnotes: ${parts.join("; ")}.`;
+}
 
 /**
  * The index for a write, or undefined if it cannot be built (e.g. embedder

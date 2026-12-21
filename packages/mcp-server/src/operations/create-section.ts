@@ -37,16 +37,28 @@ import {
   upsertSectionState,
   type Validity,
   WriteRuleError,
+  withCanonicalDefinitions,
+  withRenamedReferences,
 } from "@taflux/knowledge-store";
 import { loadBundleMap } from "../bundle-registry.js";
 import type { Directory } from "../directory.js";
 import { mark } from "../timing.js";
+import { actingRights } from "./acting-rights.js";
 import { resolvePlacement } from "./inbox.js";
 import { freeNameBeside } from "./names.js";
 import { derivedOf, isKnowledgeFile, parseForWrite, readView, type SectionDerived } from "./notes.js";
 import { proposerMayConfirm, scopeAdmits } from "./relation-guards.js";
+import { addNewSources, citeInBody, footnotesReport, type SourceInput } from "./sources.js";
 import { applyTypeDecision } from "./type-decision.js";
-import { type ExtraWrite, finalizeWrite, generatedActorFor, loadVocabulary } from "./write-path.js";
+import { withUniqueIds } from "./unique-ids.js";
+import {
+  type ExtraWrite,
+  finalizeWrite,
+  generatedActorFor,
+  loadVocabulary,
+  normalizeLinks,
+  type RewrittenLink,
+} from "./write-path.js";
 
 /**
  * `create_section`: adds a section to a note, creating the note if needed.
@@ -180,6 +192,8 @@ export interface CreateSectionArgs {
    * inbox.
    */
   target_bundle?: string;
+  /** New `sources` entries the text cites (ADR 0100, point 5). */
+  sources?: SourceInput[];
 }
 
 /** Where a new section goes relative to its anchor. */
@@ -261,6 +275,12 @@ export interface CreateSectionResult {
   /** Trust and the other §3.2 values, derived after the write. */
   derived: SectionDerived;
   body: string;
+  /** Links taflux wrote in the unambiguous form (`normalizeLinks`). */
+  rewritten_links: RewrittenLink[];
+  /** Footnote definitions taflux wrote, replaced or took out (ADR 0100). */
+  footnotes?: { inserted: string[]; replaced: string[]; removed: string[] };
+  /** Ids of `sources` entries this write added. */
+  added_sources?: string[];
   /** §8 suspected staleness: a proposal to a human, never applied. */
   staleness_proposal?: StalenessProposal;
   /** Set when the section was created with a fallback/placeholder type. */
@@ -515,18 +535,28 @@ export async function createSectionOp(
 
   const parsedForWrite = parseForWrite(md, targetFile);
   const previous: NoteState | null = isNew ? null : noteStateOf(parsedForWrite);
-  const { doc: normalized } = normalizeIds(parsedForWrite, targetFile);
-  const inserted = insertSection(normalized, {
-    title: args.title,
-    body: args.body,
-    afterId: args.after_section_id,
-    depth: depthForPlacement(normalized.sections, targetFile, args.after_section_id, args.placement),
-  });
+  const { doc: normalized } = await withUniqueIds(fs, (ids) => normalizeIds(parsedForWrite, targetFile, ids));
+  const depth = depthForPlacement(normalized.sections, targetFile, args.after_section_id, args.placement);
+  // The footnotes before the text goes into the tree (ADR 0100). A blind
+  // write cites only what it brings along and learns nothing about the
+  // file's sources (docs/graveyard/entwurf/fussnoten-je-abschnitt.md#tfx-86b6f58, point 11).
+  const withSources = addNewSources(targetFile, noteStateOf(normalized), args.sources, quarantine !== undefined);
+  const cited = citeInBody(
+    "(new)",
+    args.body,
+    withSources.note.sources ?? [],
+    withSources.added,
+    withSources.renames,
+    quarantine ? new Set(withSources.added) : undefined,
+  );
+  const inserted = await withUniqueIds(fs, (ids) =>
+    insertSection(normalized, { title: args.title, body: cited.body, afterId: args.after_section_id, depth }, ids),
+  );
   const newId = inserted.id;
 
   // ADR 0068, point 11: the axes are written out on the new line, taken over from what is
   // there — never inherited at read time.
-  const note = noteStateOf(normalized);
+  const note = withSources.note;
   const anchor = args.after_section_id ? getSectionState(note, args.after_section_id) : undefined;
   const fileLevel = note.sections.length > 0 ? headerOf(normalized).taflux?.classification : undefined;
   const takenOver: Classification = anchor?.classification ?? fileLevel ?? "internal";
@@ -553,6 +583,7 @@ export async function createSectionOp(
     tier,
     classification,
     curation: "human_only",
+    ...(cited.references.length > 0 ? { sources: cited.references } : {}),
   };
 
   // Blind writes are born quarantined (no index entry anywhere until a human
@@ -571,6 +602,21 @@ export async function createSectionOp(
     : note;
   const withNew = upsertSectionState(withProposal, newState);
 
+  // The links of the new text, unambiguous (docs/graveyard/entwurf/okf-links.md#tfx-3503b19).
+  // Not for a blind write: its client may learn nothing but its receipt,
+  // and where a linked section lives is more than that.
+  const linked = quarantine
+    ? { doc: inserted.doc, rewritten: [] }
+    : await normalizeLinks(
+        fs,
+        index,
+        bundles,
+        targetFile,
+        inserted.doc,
+        [newId],
+        (await actingRights(fs, actor)).mayRead,
+      );
+
   const { commit, markdown } = await finalizeWrite(
     fs,
     git,
@@ -578,7 +624,7 @@ export async function createSectionOp(
     // Includes a term added by this call.
     effectiveVocab,
     targetFile,
-    inserted.doc,
+    linked.doc,
     withNew,
     `taflux: create_section ${targetFile}#${newId}`,
     extras,
@@ -590,7 +636,7 @@ export async function createSectionOp(
     },
   );
 
-  const body = getSection(inserted.doc, newId)?.body ?? args.body;
+  const body = getSection(linked.doc, newId)?.body ?? args.body;
   const writtenDoc = parseDocument(markdown);
   const writtenNote = noteStateOf(writtenDoc);
   const result: CreateSectionResult = {
@@ -600,7 +646,27 @@ export async function createSectionOp(
     state: newState,
     derived: derivedOf(newState, body, writtenNote, writtenDoc.frontmatter.type as string | undefined, effectiveVocab),
     body,
+    rewritten_links: linked.rewritten,
   };
+  // Not for a blind write: its receipt is all it learns (§3.3).
+  if (!quarantine) {
+    if (footnotesReport(cited.changes)) result.footnotes = cited.changes;
+    if (withSources.added.length > 0) result.added_sources = withSources.added;
+  }
+  // A blind writer sees its section with the ids it gave: a renamed id
+  // (`vkf` → `vkf-2`) would tell it that the note has a source `vkf`.
+  if (quarantine && withSources.renames.size > 0) {
+    const back = new Map([...withSources.renames].map(([from, to]) => [to, from] as const));
+    const asGiven = (args.sources ?? []).map((g) => ({
+      id: g.id,
+      resource: g.resource.replace(/\s+/g, " ").trim(),
+      ...(g.title?.trim() ? { title: g.title.replace(/\s+/g, " ").trim() } : {}),
+    }));
+    result.body = withCanonicalDefinitions(withRenamedReferences(result.body, back), asGiven).body;
+    if (result.state.sources) {
+      result.state = { ...result.state, sources: result.state.sources.map((id) => back.get(id) ?? id) };
+    }
+  }
   if (quarantineReceipt) result.quarantine = quarantineReceipt;
   if (placement.routed && !placement.in_place && targetFile !== args.file) {
     result.placement = {

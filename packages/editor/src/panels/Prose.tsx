@@ -22,13 +22,19 @@ import { unified } from "unified";
  * Quarantined text does not use this renderer (see `QuarantinePanel`).
  */
 /**
- * What a link to a section does (`…#sec-…`, `bnd_…:sec-…`, `/path.md#sec-…`).
+ * What a link to a section does (`…#sec-…`, `/path.md#sec-…`,
+ * `taflux://bnd_…/sec-…`; ADR 0098).
  * Such a target is an address in the knowledge base, not a page: opened in
  * a new tab it led nowhere. The host shows the section.
  */
 export const SectionLinkContext = createContext<((sectionId: string) => void) | null>(null);
 
-const SECTION_TARGET = /(?:^|[#:])(sec-[0-9a-f]{6,})$/;
+/**
+ * A link target that names a section: after `#`, or as the last path segment
+ * of `taflux://bnd_…/sec-…`. The former `bnd_…:sec-…` is no address any more
+ * and stays an ordinary (broken) link.
+ */
+export const SECTION_TARGET = /(?:^|[#/])(sec-[0-9a-f]{4,})$/;
 
 function SectionLink(props: { sectionId: string; children: ReactNode }): JSX.Element {
   const go = useContext(SectionLinkContext);

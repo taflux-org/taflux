@@ -54,7 +54,7 @@ afterEach(async () => {
 });
 
 describe("Streamable HTTP transport (E-editor-writes-through-mcp foundation)", () => {
-  it("serves the same nineteen agent tools over HTTP", async () => {
+  it("serves the same twenty agent tools over HTTP", async () => {
     await listen("agent");
     const { client, close } = await connectHttp();
     const { tools } = await client.listTools();
@@ -64,7 +64,8 @@ describe("Streamable HTTP transport (E-editor-writes-through-mcp foundation)", (
     // 17 before set_relation_note.
     // 18 before set_note_title.
     // propose_change only in a filtering space (Schritt 11).
-    expect(names).toHaveLength(19);
+    // 19 before set_source (ADR 0100).
+    expect(names).toHaveLength(20);
     await close();
   });
 

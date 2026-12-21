@@ -36,7 +36,7 @@ const EXAMPLE = inject("kgiTree");
 // A confirmed note readable by everyone, its one section, and another note
 // of the same bundle (the generator is deterministic, so the ids are too).
 const SPESEN = "grundlagen/qualitaet.md";
-const SPESEN_SECTION = "sec-ccf431";
+const SPESEN_SECTION = "sec-ccf4";
 const WERTE = "grundlagen/leitbild.md";
 const NOTIZ = "grundlagen/notiz.md";
 // The demo tree has no README; the test lays one down at the root, outside

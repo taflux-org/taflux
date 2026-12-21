@@ -138,6 +138,41 @@ export class BundleFileSystem implements FileSystemPort {
    * an error (an unreadable folder, say), `walk` runs instead, which
    * throws as before: fail closed, no partial list.
    */
+  /**
+   * `git grep` for fixed strings over the files in git, on disk (ADR 0099).
+   * In C, on every core, no file parsed: the cost grows with the size of
+   * all files together, milliseconds for thousands of notes. git keeps no
+   * index of the content; its index only names the files to read. A file
+   * not in git yet is not part of the base and is not searched. Exit 1 is
+   * "no match"; anything else throws, so the caller refuses instead of
+   * guessing.
+   */
+  async findFixed(needles: readonly string[]): Promise<Map<string, string[]>> {
+    const found = new Map<string, string[]>();
+    if (needles.length === 0) return found;
+    const args = ["-C", this.root, "grep", "--no-color", "-I", "-F", "-o", "-z"];
+    for (const n of needles) args.push("-e", n);
+    let stdout: string;
+    try {
+      ({ stdout } = await execFileP("git", args, { maxBuffer: 64 * 1024 * 1024 }));
+    } catch (err) {
+      if ((err as { code?: unknown }).code === 1) return found;
+      throw err;
+    }
+    // `-z -o`: each line is `path NUL match`.
+    for (const line of stdout.split("\n")) {
+      const nul = line.indexOf("\u0000");
+      if (nul < 0) continue;
+      const path = line.slice(0, nul);
+      const match = line.slice(nul + 1);
+      const files = found.get(match) ?? [];
+      if (!files.includes(path)) files.push(path);
+      found.set(match, files);
+    }
+    for (const files of found.values()) files.sort();
+    return found;
+  }
+
   async listNamed(name: string): Promise<string[]> {
     const root = this.confine(".");
     let found: string[] | undefined;

@@ -249,7 +249,7 @@ describe("the relations panel reads the header and edits through MCP", () => {
     },
     {
       rel: "see_also",
-      target: "bnd_a1b2c3:sec-888888",
+      target: "taflux://bnd_a1b2c3/sec-888888",
       file: "ops.md",
       section_id: "sec-888888",
       origin: "stored" as const,
@@ -347,7 +347,7 @@ describe("the relations panel reads the header and edits through MCP", () => {
       file: "auth.md",
       section_id: "sec-a01f22",
       rel: "see_also",
-      target: "bnd_a1b2c3:sec-888888",
+      target: "taflux://bnd_a1b2c3/sec-888888",
       decision: "confirm",
     });
     expect(calls.some((c) => c.name === "set_relation")).toBe(false);
@@ -363,7 +363,7 @@ describe("the relations panel reads the header and edits through MCP", () => {
       file: "auth.md",
       section_id: "sec-a01f22",
       rel: "see_also",
-      target: "bnd_a1b2c3:sec-888888",
+      target: "taflux://bnd_a1b2c3/sec-888888",
     });
   });
 
@@ -707,7 +707,7 @@ describe("a person sets an edge: type from the vocabulary, target by title, a no
 
   const contradiction = {
     rel: "widerspricht",
-    target: "bnd_f0a001:sec-85877d",
+    target: "taflux://bnd_f0a001/sec-85877d",
     file: "bundles/foundation/reisen.md",
     section_id: "sec-85877d",
     origin: "stored" as const,
@@ -754,7 +754,7 @@ describe("a person sets an edge: type from the vocabulary, target by title, a no
       file: "bundles/internal/reisen-intern.md",
       section_id: "sec-c13b0a",
       rel: "widerspricht",
-      target: "bnd_f0a001:sec-85877d",
+      target: "taflux://bnd_f0a001/sec-85877d",
       note: "Geklärt: gilt intern.",
       reopen: false,
     });
@@ -817,7 +817,7 @@ describe("a contradiction is resolved where it is shown (docs/entwurf/vorrang.md
   const contradiction = {
     rel: "widerspricht",
     role: "contradiction" as const,
-    target: "bnd_f0a001:sec-85877d",
+    target: "taflux://bnd_f0a001/sec-85877d",
     file: "bundles/foundation/reisen.md",
     section_id: "sec-85877d",
     origin: "stored" as const,

@@ -69,30 +69,34 @@ describe("the href taflux writes", () => {
       }),
     ).toBe("/reisen.md#sec-7eab5e");
   });
-  it("another bundle: the bundle id, which OKF has no form for", () => {
-    expect(linkHref(to, "bundles/alpha/kunde.md", { from: ALPHA, to: FOUNDATION })).toBe("bnd_f0a001:sec-7eab5e");
+  it("another bundle: the taflux address, a valid URI without a target for other readers (ADR 0098)", () => {
+    expect(linkHref(to, "bundles/alpha/kunde.md", { from: ALPHA, to: FOUNDATION })).toBe(
+      "taflux://bnd_f0a001/sec-7eab5e",
+    );
   });
 });
 
 describe("rewriting links", () => {
   it("changes only the targets the map answers, and keeps the texts", () => {
-    const body = "A [eins](bnd_f0a001:sec-7eab5e), B [zwei](/x.md#sec-111111), C [web](https://example.com).";
+    const body = "A [eins](taflux://bnd_f0a001/sec-7eab5e), B [zwei](/x.md#sec-111111), C [web](https://example.com).";
     const out = rewriteLinks(body, "bundles/alpha/k.md", "bundles/alpha", (ref) =>
-      ref.sectionId === "sec-7eab5e" ? "bnd_f0a002:sec-7eab5e" : undefined,
+      ref.sectionId === "sec-7eab5e" ? "taflux://bnd_f0a002/sec-7eab5e" : undefined,
     );
-    expect(out).toBe("A [eins](bnd_f0a002:sec-7eab5e), B [zwei](/x.md#sec-111111), C [web](https://example.com).");
+    expect(out).toBe(
+      "A [eins](taflux://bnd_f0a002/sec-7eab5e), B [zwei](/x.md#sec-111111), C [web](https://example.com).",
+    );
   });
 });
 
 describe("a confirmation covers the text, not the address of its links", () => {
-  const before = "Abweichend von der [Bahnregel](bnd_f0a001:sec-85877d).";
-  const after = "Abweichend von der [Bahnregel](bnd_f0a002:sec-85877d).";
+  const before = "Abweichend von der [Bahnregel](taflux://bnd_f0a001/sec-85877d).";
+  const after = "Abweichend von der [Bahnregel](taflux://bnd_f0a002/sec-85877d).";
 
   it("the anchor hash is the same for both addresses, the exact one is not", () => {
     expect(anchorHash(before)).toBe(anchorHash(after));
     expect(bodyHash(before)).not.toBe(bodyHash(after));
     // Another target section is another text.
-    expect(anchorHash(before)).not.toBe(anchorHash("Abweichend von der [Bahnregel](bnd_f0a001:sec-999999)."));
+    expect(anchorHash(before)).not.toBe(anchorHash("Abweichend von der [Bahnregel](taflux://bnd_f0a001/sec-999999)."));
   });
 
   it("a new confirmation writes the anchor hash and survives a moved target", () => {

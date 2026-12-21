@@ -32,7 +32,7 @@ export function processOk(body: string, at = "2026-09-13T02:00:00Z", by = "proce
 }
 
 /**
- * A note with a complete, canonical `taflux-okf/1` header, composed exactly
+ * A note with a complete, canonical `taflux-okf/2` header, composed exactly
  * as the write path does: authored fields from `front`, primary state from
  * `note`, derived fields recomputed.
  */

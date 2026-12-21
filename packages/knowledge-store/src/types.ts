@@ -1,10 +1,11 @@
 /**
  * Public types of the knowledge-store library.
  *
- * Profile `taflux-okf/1`: every `.md` file IS an OKF v0.2 concept. Its YAML
- * header carries the native OKF fields (type, title, description, tags, status,
- * generated, verified, stale_after, sources) with OKF semantics, and exactly
- * one producer key, `taflux:`, with one flow-style line per section.
+ * Profile `taflux-okf/2`: every `.md` file IS an OKF v0.3 concept. Its YAML
+ * header carries the native OKF fields (type, title, description, resource,
+ * tags, status, generated, verified, stale_after, sources) with OKF
+ * semantics, and exactly one producer key, `x-taflux-state:` (ADR 0097),
+ * with one flow-style line per section. In the code the block is `taflux`.
  *
  * There is no second file. The former `*.meta.yaml` sidecar is gone: a second
  * file was a second truth that an OKF consumer never saw, and every export had
@@ -136,7 +137,7 @@ export interface Quarantine {
 export type EdgeState = "proposed" | "confirmed" | "removed";
 export interface Edge {
   type: string;
-  /** `sec-…` in the same file, or `bnd_…:sec-…`. */
+  /** `sec-…` in the same file, or `taflux://bnd_…/sec-…` (ADR 0098). */
   to: string;
   state: EdgeState;
   /**
@@ -264,7 +265,7 @@ export interface SectionState {
    */
   type?: string;
   validity: Validity;
-  /** Required iff `validity` is `superseded`: `sec-…` or `bnd_…:sec-…`. */
+  /** Required iff `validity` is `superseded`: `sec-…` or `taflux://bnd_…/sec-…`. */
   superseded_by?: string;
   /** Forbidden on `current`. */
   retention?: Retention;
@@ -323,7 +324,10 @@ export interface NoteDefaults {
   curation_cap?: Curation;
 }
 
-/** Provenance pointer of an import or research data, under `sources[].taflux`. */
+/**
+ * Provenance pointer of an import or research data, `taflux` in the model,
+ * `sources[].x-taflux-source` in the file (ADR 0097).
+ */
 export interface SourceTaflux {
   /** Opaque id of the source document. Never a file path. */
   doc?: string;
@@ -333,6 +337,12 @@ export interface SourceTaflux {
   /** Research: when the web was read; `resource` is then the URL. */
   researched_at?: string;
   query?: string;
+  /**
+   * Import: the id of the import's own entry, on every foreign entry taken
+   * over with it, meaning «came with this imported document» (ADR 0100,
+   * point 8).
+   */
+  imported_with?: string;
 }
 
 /** One OKF `sources` entry (§5.1) with taflux's pointer under `taflux`. */

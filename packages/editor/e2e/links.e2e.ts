@@ -19,14 +19,14 @@ async function savedBody(page: Page): Promise<string> {
   return page.evaluate(() => String(window.__calls.at(-1)!.args.body));
 }
 
-const BODY = "Siehe [Bahnregel](bnd_f0a001:sec-85877d) heute.";
+const BODY = "Siehe [Bahnregel](taflux://bnd_f0a001/sec-85877d) heute.";
 const bar = (page: Page) => page.getByRole("group", { name: "Link" });
 
 test("the bar shows where a link points, only while the cursor is in it", async ({ page }) => {
   await open(page, BODY);
   await expect(bar(page)).toHaveCount(0);
   await page.locator(".ProseMirror a", { hasText: "Bahnregel" }).click();
-  await expect(bar(page)).toContainText("bnd_f0a001:sec-85877d");
+  await expect(bar(page)).toContainText("taflux://bnd_f0a001/sec-85877d");
   // When the editor gets the focus (here: the click), ProseMirror checks the
   // page's selection 20 ms later and writes its own back if they differ
   // (prosemirror-view, handlers.focus). End pressed before that timer ran

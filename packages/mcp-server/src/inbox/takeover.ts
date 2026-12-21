@@ -31,6 +31,7 @@ import type { Directory } from "../directory.js";
 import { enumerateQuarantined, UNKNOWN_TYPE } from "../operations/create-section.js";
 import { isInboxFile } from "../operations/inbox.js";
 import { parseForWrite } from "../operations/notes.js";
+import { withUniqueIds } from "../operations/unique-ids.js";
 import { finalizeWrite, loadVocabulary } from "../operations/write-path.js";
 import type { WriteLock } from "../write-lock.js";
 import { isRemovablePath } from "./inbox-repo.js";
@@ -427,7 +428,7 @@ export class InboxTakeover {
       }).markdown,
       file,
     );
-    doc = normalizeIds(doc, file).doc;
+    doc = (await withUniqueIds(fs, (ids) => normalizeIds(doc, file, ids))).doc;
     let note: NoteState = { sections: [] };
     if (proposed) note.proposed_location = proposed;
     // A proposal to an existing section (propose_change): the three header
@@ -442,12 +443,11 @@ export class InboxTakeover {
     for (const s of sections) {
       // biome-ignore lint/style/noNonNullAssertion: the loop above threw for a section without a state in quarantine.
       const theirState = getSectionState(theirNote, s.id)!;
-      const inserted = insertSection(doc, {
-        title: s.title,
-        body: s.body,
-        ...(after ? { afterId: after } : {}),
-        depth: s.depth,
-      });
+      const into = doc;
+      const afterId = after;
+      const inserted = await withUniqueIds(fs, (ids) =>
+        insertSection(into, { title: s.title, body: s.body, ...(afterId ? { afterId } : {}), depth: s.depth }, ids),
+      );
       doc = inserted.doc;
       after = inserted.id;
       const t = type(theirState.type);

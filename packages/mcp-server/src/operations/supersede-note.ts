@@ -6,10 +6,11 @@ import {
   formatTo,
   type GitAuthor,
   type GitPort,
-  IdMinter,
   type IndexPort,
+  isSectionId,
   linkHref,
   listSections,
+  minterFor,
   NoteChangedError,
   type NoteState,
   normalizeBundlePath,
@@ -26,12 +27,12 @@ import {
   withSections,
 } from "@taflux/knowledge-store";
 import { loadBundleMap } from "../bundle-registry.js";
-import { directoryOf } from "../directory.js";
 import { actingRights, splitByReadable } from "./acting-rights.js";
 import { retargetIncoming } from "./inbox.js";
 import { assertNewFolderNames } from "./names.js";
-import { isKnowledgeFile, parseForWrite, readView } from "./notes.js";
+import { parseForWrite } from "./notes.js";
 import { confirmingPerson, confirmSectionOp } from "./section-state.js";
+import { withUniqueIds } from "./unique-ids.js";
 import { composeExtraNote, finalizeWrite, loadVocabulary } from "./write-path.js";
 
 /**
@@ -235,27 +236,19 @@ export async function supersedeNoteOp(
   const mode: SupersedeMode = narrows ? "placeholder" : "superseded";
 
   // New ids, unique in the whole base: section ids name a section wherever
-  // it is referenced from, not only within its file.
-  const idsOf = async (rel: string): Promise<string[]> => {
-    const text = await fs.readFile(rel);
-    return text === null ? [] : listSections(readView(text)).flatMap((s) => (s.id ? [s.id] : []));
-  };
-  // Since Schritt 7: the directory's ids, plus those of files changed since.
-  const taken = (await directoryOf(fs)?.sectionIds?.(idsOf)) ?? new Set<string>();
-  if (taken.size === 0) {
-    for (const rel of await fs.listFiles(".")) {
-      if (!isKnowledgeFile(rel)) continue;
-      for (const id of await idsOf(rel)) taken.add(id);
+  // it is referenced from, not only within its file (ADR 0099).
+  const idMap = await withUniqueIds(fs, (ids) => {
+    const minter = minterFor(destination, ids);
+    const taken = new Set<string>(ids.reserved);
+    const map = new Map<string, string>();
+    for (const s of listSections(oldDoc)) {
+      if (!s.id) continue;
+      const id = minter.mint(taken);
+      taken.add(id);
+      map.set(s.id, id);
     }
-  }
-  const minter = new IdMinter(destination);
-  const idMap = new Map<string, string>();
-  for (const s of listSections(oldDoc)) {
-    if (!s.id) continue;
-    const id = minter.mint(taken);
-    taken.add(id);
-    idMap.set(s.id, id);
-  }
+    return map;
+  });
   const newId = (id: string): string => idMap.get(id) ?? id;
 
   // ---- the new note ----------------------------------------------------
@@ -272,7 +265,7 @@ export async function supersedeNoteOp(
     // Links to the note's own sections follow them; bundle-relative links
     // (`/path.md#…`) into the old bundle get the form that is right from
     // the new place.
-    let next = rewriteLinks(body, args.from, fromRoot, (ref, raw) => {
+    let next = rewriteLinks(body, args.from, fromRoot ?? "", (ref, raw) => {
       if (idMap.has(ref.sectionId) && (ref.file === args.from || !ref.file)) {
         return linkHref({ file: destination, sectionId: newId(ref.sectionId) }, destination, { from: null, to: null });
       }
@@ -312,7 +305,7 @@ export async function supersedeNoteOp(
       validity: s.validity,
       ...(s.superseded_by
         ? {
-            superseded_by: s.superseded_by.includes(":") ? s.superseded_by : newId(s.superseded_by),
+            superseded_by: isSectionId(s.superseded_by) ? newId(s.superseded_by) : s.superseded_by,
           }
         : {}),
       ...(s.retention ? { retention: s.retention } : {}),

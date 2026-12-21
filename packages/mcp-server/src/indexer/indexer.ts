@@ -638,7 +638,7 @@ export class Indexer {
       else moved = found;
     }
     if (structural && opts.portioned) return NEEDS_FULL;
-    // Edge targets are written as `bnd_…:sec-…`: in which file is that
+    // Edge targets are written as `taflux://bnd_…/sec-…`: in which file is that
     // section at `head`? A full pass reads every note anyway and finds
     // out from them (all at once, one git call). A small pass asks the
     // directory where each section was at the commit it has read, and
@@ -745,7 +745,7 @@ export class Indexer {
       }
     }
     // The edges of other notes whose far end may now be elsewhere (ADR 0054).
-    // The far end of `bnd_…:sec-…` is found by the
+    // The far end of `taflux://bnd_…/sec-…` is found by the
     // section id, so only edges pointing at an id whose place changed can
     // change: an id of a note added, removed or renamed, an id that came
     // into or went out of a note, and in a filtering space an id it admits
@@ -1412,7 +1412,7 @@ export class Indexer {
    * modified note, and in a filtering space the ids it admits for the first
    * time. An id that stays in the same note keeps its place: edges to it
    * are not touched, unless the note's bundle changed (`whole`, ADR 0055):
-   * its address `bnd_…:sec-…` names the bundle, so a new `bundle_id` moves
+   * its address `taflux://bnd_…/sec-…` names the bundle, so a new `bundle_id` moves
    * every id of the note without moving it in the file. Reads the changed
    * notes as they were at `marker`, with one git process.
    */

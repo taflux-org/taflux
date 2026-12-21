@@ -28,8 +28,8 @@ import { connectAs, copyKgiRepo } from "./helpers.js";
  * so the test names one, in sicherheit and projekt-b.
  */
 const FILE = "brandschutz/fluchtwege.md";
-const SECTION = "sec-99d274";
-const SECRETS = ["Fluchtweglänge", "projekte/projekt-b", "sec-18d2af", "Sprinkler im 2. UG"];
+const SECTION = "sec-99d2";
+const SECRETS = ["Fluchtweglänge", "projekte/projekt-b", "sec-18d2", "Sprinkler im 2. UG"];
 
 const personOf = (id: keyof typeof KGI_PEOPLE): Person => ({
   id,

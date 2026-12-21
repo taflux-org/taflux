@@ -183,7 +183,7 @@ describe("scenarios 10–15: rules that block, and what resolves them", () => {
 
   it("12 – the older contradiction of the plan standards is resolved as «both hold»", async () => {
     const text = await readFile(join(root, at("so.planstandard").file), "utf8");
-    expect(text).toMatch(/anders_geregelt_in, to: bnd_1c00b1:/);
+    expect(text).toMatch(/anders_geregelt_in, to: taflux:\/\/bnd_1c00b1\//);
   });
 
   it("13 – the 2015 summary is replaced by the 2024 one", async () => {

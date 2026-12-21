@@ -207,7 +207,7 @@ describe("an edge may point into a bundle with a narrower reader circle (ADR 001
                 edges: [
                   {
                     type: "betrifft",
-                    to: "bnd_00aa02:sec-cccccc",
+                    to: "taflux://bnd_00aa02/sec-cccccc",
                     state: "confirmed",
                   } as Edge,
                 ],

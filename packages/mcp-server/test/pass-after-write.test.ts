@@ -206,7 +206,7 @@ describe("git processes of a small pass (the demo)", () => {
       };
       const r = (await client.callTool({
         name: "set_section_state",
-        arguments: { file: "brandschutz/fluchtwege.md", section_id: "sec-99d274", patch: { tier: "recommended" } },
+        arguments: { file: "brandschutz/fluchtwege.md", section_id: "sec-99d2", patch: { tier: "recommended" } },
       })) as { isError?: boolean };
       expect(r.isError, JSON.stringify(r)).toBeFalsy();
       await testIndexHarness()!.settled(root);

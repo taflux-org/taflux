@@ -21,6 +21,7 @@ import {
   addEdge,
   assertCreateInvariants,
   type BundleMap,
+  bundleAddress,
   composeHeader,
   confirmSection,
   edgeClass,
@@ -38,6 +39,7 @@ import {
   type ParsedDocument,
   parseDocument,
   planImport,
+  randomSalt,
   replaceSectionBody,
   runCommitGate,
   serializeDocument,
@@ -49,13 +51,9 @@ import { parse as parseYaml } from "yaml";
 
 import { lastChangeActor } from "../attribution.js";
 import { loadBundleMap } from "../bundle-registry.js";
+import { isKnowledgeFile, readView } from "../operations/notes.js";
 import { confirmingPerson } from "../operations/section-state.js";
-import {
-  generatedActorFor,
-  loadVocabulary,
-  regenerateDerivedFiles,
-  stampLastChange,
-} from "../operations/write-path.js";
+import { generatedOfWrite, loadVocabulary, regenerateDerivedFiles, stampLastChange } from "../operations/write-path.js";
 import { DemoContentError } from "./content.js";
 
 /** One article as `fachwissen-holen.mjs` wrote it. */
@@ -194,10 +192,9 @@ async function composeChecked(
   note: NoteState,
   meta: { previous: NoteState | null; confirming?: boolean },
 ): Promise<{ doc: ParsedDocument; markdown: string }> {
-  const generated = {
-    by: await generatedActorFor(fs, { actor: "human" }),
-    at: nowIso(),
-  };
+  // As finalizeWrite (ADR 0095): kept when the text on disk is the same,
+  // so the confirmation in step 3 does not move it past itself.
+  const generated = await generatedOfWrite(fs, file, doc, { actor: "human" });
   const stamped = await stampLastChange(fs, file, doc, note);
   const finalDoc = withHeader(doc, composeHeader(doc, stamped, vocab, generated));
   const person = lastChangeActor();
@@ -278,6 +275,15 @@ export async function writeArticles(
   >();
   const firstOf = new Map<string, { file: string; id: string }>();
   const idCount = new Map<string, number>();
+  // Ids unique in the whole base (ADR 0099). This writes past the tools,
+  // so it keeps out of the way itself: the ids already there, and those it
+  // mints for the articles before.
+  const reserved = new Set<string>();
+  for (const rel of await fs.listFiles(".")) {
+    if (!isKnowledgeFile(rel)) continue;
+    const text = await fs.readFile(rel);
+    if (text !== null) for (const s of listSections(readView(text))) if (s.id) reserved.add(s.id);
+  }
   for (const a of articles) {
     const file = `${info.path}/${a.file}`;
     if ((await fs.readFile(file)) !== null) {
@@ -295,7 +301,14 @@ export async function writeArticles(
     if (plan.usedFallbackType) {
       throw new Error(`demo: the vocabulary has no type "concept"`);
     }
-    const { doc } = normalizeIds(parseDocument(plan.markdown), file);
+    const { doc } = normalizeIds(parseDocument(plan.markdown), file, {
+      // One draw per article, as before: the demo's ids come from one
+      // deterministic stream, and a draw fewer would change every id after.
+      salt: randomSalt(16),
+      reserved,
+      drawn: [],
+    });
+    for (const s of listSections(doc)) reserved.add(s.id);
     let note: NoteState = { sections: [], sources: [plan.provenance] };
     for (const s of listSections(doc)) {
       const state = importedSectionState({
@@ -316,10 +329,9 @@ export async function writeArticles(
   }
 
   // Step 2: the references. An edge names its target by bundle and
-  // section id only (`bnd_…:sec-…`); section ids are unique per file, not
-  // per bundle, so a target whose id occurs twice among these articles is
-  // left out, or the edge could point at the wrong one. A link in the text
-  // names the file and needs no such care.
+  // section id only (`taflux://bnd_…/sec-…`). The ids are unique (above);
+  // a target whose id occurs twice among these articles would still be left
+  // out, or the edge could point at the wrong one.
   const targetsOf = (a: FachwissenArticle) =>
     a.links
       .map((t) => firstOf.get(t))
@@ -346,7 +358,13 @@ export async function writeArticles(
       const state = p.note.sections.find((x) => x.id === p.firstId)!;
       let edges = state.edges;
       for (const t of unique) {
-        edges = addEdge(edges, FACHWISSEN_EDGE_TYPE, `${info.bundle_id}:${t.id}`, "proposed", FACHWISSEN_EDGE_NOTE);
+        edges = addEdge(
+          edges,
+          FACHWISSEN_EDGE_TYPE,
+          bundleAddress(info.bundle_id, t.id),
+          "proposed",
+          FACHWISSEN_EDGE_NOTE,
+        );
       }
       p.note = upsertSectionState(p.note, { ...state, edges });
       edgeArticles++;

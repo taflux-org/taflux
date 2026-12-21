@@ -30,7 +30,6 @@ import {
   nowIso,
   type ParsedDocument,
   type PrecedenceHint,
-  parseRef,
   pendingEdges,
   proposeClassificationRaise,
   type Ref,
@@ -56,7 +55,7 @@ import {
 } from "@taflux/knowledge-store";
 import { verifierActor } from "../attribution.js";
 import { loadBundleMap } from "../bundle-registry.js";
-import { type ResolutionStage, resolveRef } from "../ref-resolver.js";
+import { parseTargetRef, type ResolutionStage, resolveRef } from "../ref-resolver.js";
 import { NoteStore, reopenForEdge } from "../relations-sync.js";
 import { mark } from "../timing.js";
 import { assertPairConsistent } from "./contradictions.js";
@@ -70,6 +69,7 @@ import {
   assertProposerMayConfirm,
   assertScopeAdmits,
 } from "./relation-guards.js";
+import { withUniqueIds } from "./unique-ids.js";
 import { finalizeWrite, loadVocabulary } from "./write-path.js";
 
 /**
@@ -107,7 +107,7 @@ async function loadForRelationWrite(
 ): Promise<{ doc: ParsedDocument; note: NoteState }> {
   const md = await fs.readFile(file);
   if (md === null) throw new SectionNotFoundError(file, sectionId, []);
-  const { doc } = normalizeIds(parseForWrite(md, file), file);
+  const { doc } = await withUniqueIds(fs, (ids) => normalizeIds(parseForWrite(md, file), file, ids));
   if (!getSection(doc, sectionId)) {
     throw new SectionNotFoundError(
       file,
@@ -260,14 +260,7 @@ export async function planSetRelation(
     );
   }
 
-  const parsed = parseRef(args.target, args.file, bundles.bundlePathOf(args.file) ?? undefined);
-  if (!parsed) {
-    throw new WriteRuleError(
-      `"${args.target}" is not a valid reference (expected bnd_xxxxxx:sec-xxxxxx, ` +
-        `sec-xxxxxx or note.md#sec-xxxxxx)`,
-      { reason: "reference_invalid", params: { target: String(args.target) } },
-    );
-  }
+  const parsed = parseTargetRef(args.target, args.file, bundles);
   mark("parse-target");
   // Resolve where the far end lives; the stored form is the bundle id.
   const resolved = await resolveRef({ fs, bundles, index }, parsed);
@@ -829,8 +822,9 @@ export async function settleRelationOp(
 
 /**
  * The stored form of a target as a caller may spell it (`sec-…`,
- * `bnd_…:sec-…`, `note.md#sec-…`), so an edge is found however it is named.
- * Falls back to the input when it cannot be resolved.
+ * `taflux://bnd_…/sec-…`, `note.md#sec-…`), so an edge is found however it
+ * is named. Refuses a target that is no reference (`reference_invalid`);
+ * falls back to the input when it cannot be resolved.
  */
 async function storedTarget(
   fs: FileSystemPort,
@@ -839,8 +833,7 @@ async function storedTarget(
   file: string,
   target: string,
 ): Promise<string> {
-  const parsed = parseRef(target, file, bundles.bundlePathOf(file) ?? undefined);
-  if (!parsed) return target;
+  const parsed = parseTargetRef(target, file, bundles);
   const resolved = await resolveRef({ fs, bundles, index }, parsed);
   const far = resolved.file ?? parsed.file;
   const bundle = parsed.bundleId ? bundles.byId(parsed.bundleId) : far ? bundles.bundleOf(far) : undefined;
@@ -1026,6 +1019,7 @@ export async function listRelationsOp(
     throw new SectionNotFoundError(args.file, args.section_id, []);
   }
   const note = await readNote(fs, args.file);
+  // Read only: ids given here are never written, so no index is asked.
   const doc = normalizeIds(parseForWrite(md, args.file), args.file).doc;
   const state = getSectionState(noteStateOf(doc), args.section_id);
   const edges = edgesOfSection(

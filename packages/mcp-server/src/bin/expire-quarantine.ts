@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import {
   composeHeader,
   deleteSection,
+  generatedFor,
   getSectionState,
   listSections,
   type NoteState,
@@ -247,7 +248,10 @@ async function expire(args: NonNullable<ReturnType<typeof parseArgs>>, root: str
   // before it rewritten on disk and uncommitted.
   const rewrites: { path: string; text: string }[] = [];
   for (const [rel, edit] of edits) {
-    const finalDoc = withHeader(edit.doc, composeHeader(edit.doc, edit.note, vocab, { by, at: nowIso() }));
+    // ADR 0095: a new `generated` only where the run changes the text.
+    const stored = await fs.readFile(rel);
+    const generated = generatedFor(stored === null ? null : parseDocument(stored), edit.doc, { by, at: nowIso() });
+    const finalDoc = withHeader(edit.doc, composeHeader(edit.doc, edit.note, vocab, generated));
     // Every file the run rewrites passes the gate, like every other write.
     runCommitGate(rel, finalDoc, vocab, {
       bundles,
