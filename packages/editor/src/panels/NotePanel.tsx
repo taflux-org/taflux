@@ -145,8 +145,8 @@ export interface NotePanelProps {
   /**
    * The host's sticky head, placed at the top of the note's scrolling area
    * (variant E: app bar, link back, run and contents in
-   * one group). The host gets the panel's file line (path, title, outline,
-   * «Move…», «Defaults…») and puts it inside the group, so it stays in view
+   * one group). The host gets the panel's file line (title, its buttons,
+   * path, readers) and puts it inside the group, so it stays in view
    * with the rest, and the outline is in reach. The panel only lays it out;
    * it knows nothing of what else is in the group (§6). Without it (the
    * harness, MCP Apps) the head is title large, path below, sticky itself.
@@ -522,8 +522,8 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
   const lastTopLevel = lastTopLevelSection(note.sections);
 
   /**
-   * The file's own title (frontmatter `title`), small, below the path, with
-   * «File…» where it is changed. Without one it says so —
+   * The file's own title (frontmatter `title`), with the pen beside it
+   * where it is changed. Without one it says so —
    * «untitled», quiet — rather than leaving a gap or falling back on the
    * file name: the user decided a missing title is shown, so one can see it
    * is missing and set it.
@@ -539,19 +539,19 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
       onToast={props.onToast}
     />
   );
-  // Two lines: the path with «Move…» (where the file lies, and moving it),
-  // then the title with «File…» (what the file is, and its settings).
+  // One line: what the file is (its title, with the pen for title and
+  // defaults, and moving it), then where it lies and who may read it.
   const fileLine = (
-    <div className="p note-file">
-      <div className="nf-line">
-        <div className="nf-path">
-          <NotePath file={note.file} bundle={rights.bundle} place={show.place} onShow={props.onShowFolder} withFile />
-        </div>
-        {/* In the head, which stays while one scrolls and edits: so reading
-            and editing show who can see the text. */}
-        <AccessButton rights={rights} groups={show.groups} place={show.place} onOpenRoles={props.onOpenRoles} />
-        {props.toc && <span className="tocwrap">{props.toc}</span>}
-        {rights.mayChange && (
+    <div className="note-file">
+      {props.stickyHead &&
+        (ownTitle ? (
+          <h1 className="nf-title">{ownTitle}</h1>
+        ) : (
+          <h1 className="nf-title untitled">{t("note.untitled")}</h1>
+        ))}
+      {rights.mayChange && (
+        <div className="nf-acts">
+          {defaultsButton}
           <MoveNote
             adapter={props.adapter}
             file={note.file}
@@ -573,17 +573,15 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
               props.onMutated();
             }}
           />
-        )}
+        </div>
+      )}
+      <div className="nf-path">
+        <NotePath file={note.file} bundle={rights.bundle} place={show.place} onShow={props.onShowFolder} withFile />
       </div>
-      <div className="nf-line">
-        {props.stickyHead &&
-          (ownTitle ? (
-            <h1 className="nf-title">{ownTitle}</h1>
-          ) : (
-            <h1 className="nf-title untitled">{t("note.untitled")}</h1>
-          ))}
-        {rights.mayChange && defaultsButton}
-      </div>
+      {/* In the head, which stays while one scrolls and edits: so reading
+          and editing show who can see the text. */}
+      <AccessButton rights={rights} groups={show.groups} place={show.place} onOpenRoles={props.onOpenRoles} />
+      {props.toc && <span className="tocwrap">{props.toc}</span>}
     </div>
   );
 

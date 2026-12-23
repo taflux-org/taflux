@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { App } from "../src/App.js";
 import type { Adapter } from "../src/lib/adapter.js";
@@ -156,13 +156,17 @@ describe("the note page is the note alone (§4.6)", () => {
     expect(document.querySelector(".rlist")).toBeNull();
     expect(document.querySelector('.sbox input[role="combobox"]')).toBeNull();
     expect(document.querySelector(".viewbtn")).toBeNull();
+    // Nor the explorer's button: the path above the note leads there.
+    expect(document.querySelector(".explorer-btn")).toBeNull();
+    expect(document.querySelector(".notehead .npath")).not.toBeNull();
   });
 });
 
 describe("§4.1: the link back", () => {
-  it("from a search: names the search and its count", async () => {
+  it("from a search: says «Results»; the search and its count are its tooltip", async () => {
     await searchOpensNote("All notes", "kilo");
-    expect(backLink().textContent).toBe("← Results for “kilo” (1 match)");
+    expect(backLink().textContent).toBe("← Results");
+    expect(backLink().title).toBe("Results for “kilo” (1 match)");
   });
 
   it("from a list without search text: names the view", async () => {
@@ -233,7 +237,7 @@ describe("a note without a title of its own", () => {
     render(<App adapter={withFindSections(untitledAdapter)} initialLocale="en-US" />);
     const h1 = await screen.findByText("untitled", { selector: "h1" });
     expect(h1.className).toMatch(/untitled/);
-    expect(h1.parentElement!.textContent).toContain("File settings…");
+    expect(within(h1.parentElement!).getByRole("button", { name: "File settings…" })).toBeTruthy();
   });
 
   it("the list's group head names the file instead, once, with its folder beside it (ADR 0101)", async () => {

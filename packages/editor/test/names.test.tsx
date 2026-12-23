@@ -201,7 +201,7 @@ describe("the windows check the rule before they send", () => {
       return { structuredContent: {} };
     });
     render(<MoveNote adapter={adapter} file="finanzamt.md" onMoved={() => {}} onToast={(m) => toasts.push(m)} />);
-    fireEvent.click(screen.getByText("Move…"));
+    fireEvent.click(screen.getByRole("button", { name: "Move…" }));
     const field = await screen.findByLabelText("Destination folder");
     await waitFor(() => expect(calls.some((c) => c.name === "list_bundles")).toBe(true));
     const user = setupUser();

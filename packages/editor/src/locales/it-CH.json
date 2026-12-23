@@ -1224,10 +1224,8 @@
   "title.page": "{page} — taflux",
   "hit.region": "Risultati in questa nota",
   "hit.position": "Risultato {n} di {total} in questa nota",
-  "hit.for": "per «{q}»",
   "hit.prev": "Risultato precedente",
   "hit.next": "Risultato successivo",
-  "hit.close": "Chiudi la barra dei risultati",
   "panel.views": "Viste",
   "panel.viewShown": "visualizzata ora",
   "session.region": "Giro di verifica",
@@ -1291,7 +1289,7 @@
   "srv.authorship_process": "Una voce di processo per «{section}» in {file} nasce solo in un'esecuzione interna.",
   "srv.authorship_removed": "Le conferme di «{section}» in {file} non corrispondono a quelle che la regola fissa conserva. Le conferme più vecchie si tolgono solo secondo questa regola.",
   "srv.authorship_last_change": "«{section}» in {file}: l’indicazione di chi ha modificato per ultimo può nominare solo la persona di questa modifica.",
-  "fd.open": "File…",
+  "fd.open": "Titolo e impostazioni predefinite del file…",
   "fd.title": "Questo file: titolo e impostazioni predefinite",
   "fd.noteTitle": "Titolo della nota",
   "fd.noteTitlePh": "senza titolo",
@@ -1884,5 +1882,6 @@
   "scope.title": "Cerca in",
   "scope.pick": "Scegli un bundle o una cartella",
   "scope.everywhere": "Cerca ovunque",
-  "nn.placeNone": "nessuna – si sceglie al momento di archiviare"
+  "nn.placeNone": "nessuna – si sceglie al momento di archiviare",
+  "back.resultsShort": "Risultati"
 }

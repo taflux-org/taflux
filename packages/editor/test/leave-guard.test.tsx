@@ -251,7 +251,7 @@ describe("every way out of the section asks first", () => {
     fireEvent.click(screen.getByText("+ New section"));
     await asked();
     fireEvent.click(screen.getByText("Keep editing"));
-    fireEvent.click(screen.getByText("Move…"));
+    fireEvent.click(screen.getByLabelText("Move…"));
     await asked();
     expect(screen.queryByRole("group", { name: "Move this note" })).toBeNull();
   });

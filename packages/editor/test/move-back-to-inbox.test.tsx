@@ -29,7 +29,7 @@ function moveNote(file: string, waiting: string[] = []) {
   render(
     <MoveNote adapter={made.adapter} file={file} onMoved={(to) => moved.push(to)} onToast={(m) => toasts.push(m)} />,
   );
-  fireEvent.click(screen.getByText("Move…"));
+  fireEvent.click(screen.getByRole("button", { name: "Move…" }));
   return { ...made, toasts, moved };
 }
 

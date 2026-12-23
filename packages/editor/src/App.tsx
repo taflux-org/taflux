@@ -42,7 +42,7 @@ import { quarantineKey, unaddressedKey } from "./panels/ResultList.js";
 import { SearchField } from "./panels/SearchField.js";
 import { SessionBar } from "./panels/SessionBar.js";
 import { AppBar, BarActions, BrandButton, ExplorerButton, ListSearch } from "./shell/AppBar.js";
-import { backLabel } from "./shell/back-link.js";
+import { backLabel, backTitle } from "./shell/back-link.js";
 import { commandActions } from "./shell/command-actions.js";
 import { ForeignFileDetail, NoteDetail, PageBack, PendingDetail, UnknownSectionDetail } from "./shell/DetailPage.js";
 import type { Jump, Selection } from "./shell/nav.js";
@@ -513,7 +513,8 @@ function Shell(props: {
    * start page instead of leaving the app.
    */
   const back = backLinkOf(from);
-  const backText = backLabel(back, { q: listQ, ctx, count: listCount }, (f) => seenTitles.current.get(f), t);
+  const backText = backLabel(back, t);
+  const backWhere = backTitle(back, { q: listQ, ctx, count: listCount }, (f) => seenTitles.current.get(f), t);
   const goHome = (): void =>
     guard(() => {
       intend("home");
@@ -660,11 +661,8 @@ function Shell(props: {
         compact={noteHeadInside}
         position={hitIndex + 1}
         total={hits.length}
-        query={listQ.trim()}
         onPrev={() => goHit(hitIndex - 1)}
         onNext={() => goHit(hitIndex + 1)}
-        // Closing changes the entry, it adds no step (replace).
-        onClose={() => setHits(null)}
       />
     ) : null;
 
@@ -712,8 +710,7 @@ function Shell(props: {
       suggestions={counts.suggestions}
       noteHead={noteHead}
       head={{
-        ...(back.kind !== "start" ? { back: { label: backText, onBack: goBack } } : {}),
-        lead: explorerButton,
+        ...(back.kind !== "start" ? { back: { label: backText, title: backWhere, onBack: goBack } } : {}),
         home: brandButton,
         run: sessionBar ?? hitBar ?? undefined,
         actions: barActions,
@@ -758,7 +755,9 @@ function Shell(props: {
       <TooltipLayer />
       {!noteHeadInside && (
         <AppBar
-          explorer={explorerButton}
+          // Not above a single note or entry, nor while it loads: its path
+          // leads into the explorer, and the key does (NoteBar).
+          explorer={started && page !== "list" ? null : explorerButton}
           brand={started ? brandButton : null}
           search={
             started && page === "list" ? (
@@ -841,6 +840,7 @@ function Shell(props: {
         <div className="workbody page">
           {!noteHeadInside && (
             <PageBack
+              title={backWhere}
               label={backText}
               onBack={goBack}
               {...(token && page === "quarantine"

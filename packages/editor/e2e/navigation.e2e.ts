@@ -9,9 +9,9 @@ import { expect, type Page, test } from "@playwright/test";
  * «Spesenreglement» (Kilometerpauschale relates to «Finanzamt»), «Finanzamt»,
  * and 40 filler notes. Two sections wait for review, in different notes.
  *
- * A note page's title and its contents button sit in the one line that
- * stays (`.notebar`, variant E), not in the note's own head (`.dhead`, only
- * path and «Move…»); the tests look for them there.
+ * A note page's title, its path and its buttons sit in the two rows that
+ * stay (`.notebar`), not in the note's own head (`.dhead`); the tests look
+ * for them there.
  *
  * A note opens for reading: nothing is in work until the pen, the heading
  * or «Edit» takes a section (`take`). The outline button («Outline») sits
@@ -234,8 +234,9 @@ test("a reload restores the note page, and Back still leads to the results", asy
   await expect(card(page, "sec-a00002")).toBeVisible();
   await expect(page.locator(".nsec.focus")).toHaveCount(0);
   // The search survives the reload. The note page has no search field
-  // (§4.6); the link back names the search.
-  await expect(backLink(page)).toHaveText("← Results for “pauschale” (2 matches)");
+  // (§4.6); the link back leads to the results.
+  await expect(backLink(page)).toHaveText("← Results");
+  await expect(backLink(page)).toHaveAttribute("title", "Results for “pauschale” (2 matches)");
   await page.goBack();
   await expect(page).toHaveURL(/#\/list\/all$/);
   await expect(searchBox(page)).toHaveValue("pauschale");
@@ -407,13 +408,14 @@ test("the window title names the view, not the search", async ({ page }) => {
 
 // ---- step 3: the note page -------------------------------------------------------
 
-test("the note page is the note alone; the link back names the search", async ({ page }) => {
+test("the note page is the note alone; the link back leads to the results", async ({ page }) => {
   await search(page, "pauschale");
   await row(page, "Kilometerpauschale").click();
   await expect(page.locator(".workbody.page .detail")).toBeVisible();
   await expect(page.locator(".rlist")).toHaveCount(0);
   await expect(searchBox(page)).toHaveCount(0);
-  await expect(backLink(page)).toHaveText("← Results for “pauschale” (2 matches)");
+  await expect(backLink(page)).toHaveText("← Results");
+  await expect(backLink(page)).toHaveAttribute("title", "Results for “pauschale” (2 matches)");
   // §7: the note's heading has the focus, and the title does not name it.
   await expect(page.locator(".notehead h1")).toBeFocused();
   await expect(page).toHaveTitle("Note — taflux");
@@ -429,14 +431,14 @@ test("the link back is the Back button: same step, same leave question", async (
   await expect(page).toHaveURL(/#\/list\/all$/);
 });
 
-test("after a relation, the link back names the previous note", async ({ page }) => {
+test("after a relation, the link back leads to the previous note", async ({ page }) => {
   await search(page, "");
   await row(page, "Kilometerpauschale").click();
   await take(page, "sec-a00002");
   await card(page, "sec-a00002").getByRole("button", { name: "Related" }).click();
   await card(page, "sec-a00002").locator(".relrow", { hasText: "Finanzamt" }).click();
   await expect(page).toHaveURL(/#\/note\/sec-b00001$/);
-  await expect(backLink(page)).toHaveText("← Previous note “Spesenreglement”");
+  await expect(backLink(page)).toHaveText("← Previous note");
   await backLink(page).click();
   await expect(page).toHaveURL(/#\/note\/sec-a00002$/);
   await expect(backLink(page)).toHaveText("← All notes");
@@ -765,7 +767,8 @@ test("outline: the button sits at the right end of the head, and covers nothing"
   await expect(page.locator(".note-file").getByRole("button", { name: /^Outline/ })).toHaveCount(0);
   const own = await button.boundingBox();
   const move = await page.locator(".note-file").getByRole("button", { name: /^Move/ }).boundingBox();
-  expect(own!.x).toBeGreaterThan(move!.x + move!.width);
+  // In the row above the title and its buttons.
+  expect(own!.y + own!.height).toBeLessThanOrEqual(move!.y);
   // The review reminder bottom right and the button do not overlap.
   const reminder = await page.locator(".recall").boundingBox();
   if (reminder && own) {
@@ -853,7 +856,9 @@ async function shown(page: Page): Promise<{ bar: number; top: number }> {
 // depend on how one got there. Asserted the other way round.
 // B2: no app bar above a note; its buttons stand at the end
 // of the head's one row, and the head stays.
-test("E: on a note page the head stays while scrolling: one row, the app's buttons at its end", async ({ page }) => {
+test("E: on a note page the head stays while scrolling: two rows, the app's buttons at the end of the first", async ({
+  page,
+}) => {
   await page.goto(`/?view=app${LONG}`);
   await expect(page.locator(".notehead h1")).toBeAttached();
   await expect(page.locator(".notehead .qbar")).toHaveCount(0);
@@ -870,29 +875,66 @@ test("E: on a note page the head stays while scrolling: one row, the app's butto
   expect(Math.abs(headH - head!.height)).toBeLessThan(2);
 });
 
-// The note's title stands small after the path, in the file line that
-// stays with the group, and wraps rather than being cut.
-test("E: the file's title stands small below the path, in the row of the link back", async ({ page }) => {
-  await search(page, "");
+// Two rows above one line: the ways on, then what one reads.
+test("E: below the link back stands the title, large, then its two buttons, the path and the readers", async ({
+  page,
+}) => {
+  await page.goto("/?view=app&bundles=1");
+  await page.getByRole("button", { name: "All notes" }).click();
+  await searchBox(page).fill("pauschale");
+  await searchBox(page).press("Enter");
   await row(page, "Kilometerpauschale").click();
-  // In the file's lines, the only heading of the head.
-  await expect(page.locator(".notehead h1")).toHaveCount(1);
-  const title = page.locator(".notehead .nb-file .note-file h1.nf-title");
+  const head = page.locator(".notehead");
+  await expect(head.locator("h1")).toHaveCount(1);
+  const title = head.locator("h1.nf-title");
   await expect(title).toHaveText("Spesenreglement");
-  await expect(title).toBeVisible();
-  // Below the path, in the file's second line (it stood after
-  // the path in one line before), beside «File settings…».
-  const path = await page.locator(".notehead .nf-path").boundingBox();
-  const box = await title.boundingBox();
-  expect(box!.y).toBeGreaterThan(path!.y + path!.height - 1);
-  expect(Math.abs(box!.x - path!.x)).toBeLessThan(2);
-  // In the row of the link back, not a line of its own.
-  const back = await backLink(page).boundingBox();
-  expect(back!.y).toBeLessThan(box!.y + box!.height);
-  expect(back!.y + back!.height).toBeGreaterThan(path!.y);
-  // Small: below every section heading.
-  const size = await title.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-  expect(size).toBeLessThan(16.5);
+  const box = async (l: ReturnType<Page["locator"]>) => (await l.boundingBox())!;
+  const back = await box(backLink(page));
+  const h1 = await box(title);
+  expect(h1.y).toBeGreaterThanOrEqual(back.y + back.height);
+  expect(Math.abs(h1.x - back.x)).toBeLessThan(3);
+  // From left to right, in one row.
+  const parts = [
+    title,
+    head.getByRole("button", { name: "File settings…" }),
+    head.getByRole("button", { name: "Move…" }),
+    head.locator(".npath"),
+    head.getByRole("button", { name: /^Read:/ }),
+  ];
+  const boxes = [];
+  for (const p of parts) boxes.push(await box(p));
+  for (let i = 1; i < boxes.length; i++) {
+    expect(boxes[i]!.x).toBeGreaterThan(boxes[i - 1]!.x + boxes[i - 1]!.width);
+    expect(boxes[i]!.y).toBeLessThan(h1.y + h1.height);
+  }
+  // One line only, below both rows.
+  const lines = await head.evaluate((el) =>
+    [...el.querySelectorAll("*")]
+      .filter((x) => x.clientWidth > 600 && parseFloat(getComputedStyle(x).borderBottomWidth) > 0)
+      .map((x) => x.getBoundingClientRect().bottom),
+  );
+  expect(lines).toHaveLength(1);
+  expect(lines[0]).toBeGreaterThan(h1.y + h1.height);
+  // Larger than every section heading.
+  const size = (l: ReturnType<Page["locator"]>) => l.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  expect(await size(title)).toBeGreaterThanOrEqual(await size(page.locator(".nsec h2").first()));
+});
+
+test("E: no explorer button above a note, from the results or by its address; its key and the path open it", async ({
+  page,
+}) => {
+  await search(page, "pauschale");
+  await row(page, "Kilometerpauschale").click();
+  await expect(page.locator(".notehead h1")).toBeVisible();
+  await expect(page.locator(".explorer-btn")).toHaveCount(0);
+  await page.goto(`/?view=app&bundles=1${LONG}`);
+  await expect(page.locator(".notehead h1")).toBeVisible();
+  await expect(page.locator(".explorer-btn")).toHaveCount(0);
+  await page.keyboard.press("ControlOrMeta+e");
+  await expect(page.getByTestId("explorer")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.locator(".notehead .npath button").first().click();
+  await expect(page.getByTestId("explorer")).toBeVisible();
 });
 
 test("E: a long title wraps on a narrow screen, whole; opened from the start, no way back but the brand", async ({
@@ -1089,13 +1131,13 @@ test("outline: on a wide screen it is a column beside the note; a click scrolls 
   const text = await card(page, "sec-e00001").boundingBox();
   expect(column!.x + column!.width).toBeLessThanOrEqual(text!.x);
   // It starts level with the note's first line (it began lower
-  // before, at a fixed distance from the top), and the head's file lines
-  // start where the text starts.
+  // before, at a fixed distance from the top). The head spans both columns
+  // and starts at the outline's edge.
   const label = await side.locator(".psec").boundingBox();
   const first = await page.locator(".dwrap > :not(.toc-side)").first().boundingBox();
   expect(Math.abs(label!.y - first!.y)).toBeLessThan(4);
-  const file = await page.locator(".notehead .nb-file").boundingBox();
-  expect(Math.abs(file!.x - text!.x)).toBeLessThan(2);
+  const file = await page.locator(".notehead h1").boundingBox();
+  expect(Math.abs(file!.x - label!.x)).toBeLessThan(14);
   await side.locator(".tocrow", { hasText: "Pflicht 6" }).click();
   await expect(card(page, "sec-e00007")).toBeInViewport();
   // It stays in view while the note scrolls.

@@ -144,7 +144,7 @@ mit Stand je Eintrag).
 | Deutsch | Alternative (deutsch) | Englisch | Englisch (Alternative) | Beschreibung / Verweise / ADR |
 | --- | --- | --- | --- | --- |
 | Eingang | Eingangs-Repo | Inbox | `inbox`, `list_inbox` | `bt.inbox`; ADR 0013, 0063; `.env` `TAFLUX_INBOX_TOKEN` |
-| Einordnen | | File | `file_note`, `inbox-filing` | `if.title` «File the inbox»; daneben `fd.open` «File settings…» / «Datei…» (I-18) |
+| Einordnen | | File | `file_note`, `inbox-filing` | `if.title` «File the inbox»; daneben `fd.open` «File settings…» / «Titel und Vorgaben der Datei…» (I-18) |
 | Ziel | Ziel-Bundle, Zielordner | Destination | `target_bundle` | `bp.dest`, `if.chooseFirst` |
 | Quarantäne | | Quarantine | `quarantine`, `list_quarantine` | `ctx.quarantine` |
 | Freigeben | Befreien (nur in Kommentaren) | Release | `free_section` | `quar.release`, `home.startQuar`; die Kommentare bei `free_section` und in `QuarantinePanel.tsx` nennen das Wort der Oberfläche (I-25) |

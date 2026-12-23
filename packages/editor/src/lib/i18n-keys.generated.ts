@@ -1062,10 +1062,8 @@ export type Key =
   | "title.page"
   | "hit.region"
   | "hit.position"
-  | "hit.for"
   | "hit.prev"
   | "hit.next"
-  | "hit.close"
   | "panel.views"
   | "panel.viewShown"
   | "session.region"
@@ -1620,7 +1618,8 @@ export type Key =
   | "scope.title"
   | "scope.pick"
   | "scope.everywhere"
-  | "nn.placeNone";
+  | "nn.placeNone"
+  | "back.resultsShort";
 
 export interface ParamMap {
   "ax.curateNone": { term: string | number };
@@ -2069,7 +2068,6 @@ export interface ParamMap {
   "back.note": { title: string | number };
   "title.page": { page: string | number };
   "hit.position": { n: string | number; total: string | number };
-  "hit.for": { q: string | number };
   "session.reviewPos": { n: string | number; total: string | number };
   "session.quarantinePos": { n: string | number; total: string | number };
   "session.reviewAll": { count: number };

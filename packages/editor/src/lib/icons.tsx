@@ -27,6 +27,13 @@ const PATHS: Record<string, ReactNode> = {
   ),
   // A folder outside every bundle: dashed, it holds bundles but no reader circle of its own.
   folderNav: <path d="M3 7h6l2 2h10v10H3z" strokeDasharray="2.2 2.4" />,
+  // A note goes into another folder.
+  folderMove: (
+    <>
+      <path d="M3 11V7h6l2 2h10v10H3v-3" />
+      <path d="M3 13.5h9M9.5 11l2.5 2.5L9.5 16" />
+    </>
+  ),
   // A note as a leaf of the tree.
   note: (
     <>

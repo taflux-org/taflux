@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { App } from "../src/App.js";
@@ -187,13 +187,19 @@ describe("§4.3: the match bar", () => {
     await waitFor(() => expect(window.location.hash).toBe("#/note/sec-aa0002"));
   }
 
-  it("shows where one stands among the note's hits, with the search", async () => {
+  it("shows only the two arrows; a screen reader is told where one stands", async () => {
     await openKilometer();
     const bar = await screen.findByRole("region", {
       name: "Matches in this note",
     });
-    expect(bar.textContent).toContain("Match 1 of 2 in this note");
-    expect(bar.textContent).toContain("for “pauschale”");
+    // Nothing to see but the arrows: the note's head names the note.
+    expect(bar.textContent).toBe("Match 1 of 2 in this note");
+    expect(within(bar).getByText("Match 1 of 2 in this note").className).toBe("sr-only");
+    expect(
+      within(bar)
+        .getAllByRole("button")
+        .map((b) => b.getAttribute("aria-label")),
+    ).toEqual(["Previous match", "Next match"]);
     expect(screen.getByRole("button", { name: "Previous match" })).toHaveProperty("disabled", true);
   });
 
@@ -219,16 +225,6 @@ describe("§4.3: the match bar", () => {
     await waitFor(() => expect(window.location.hash).toBe("#/note/sec-aa0004"));
     expect(hitBar()).not.toBeNull();
     expect(hitBar()!.textContent).toContain("Match 2 of 2");
-  });
-
-  it("× closes it, without a step for Back", async () => {
-    await openKilometer();
-    await screen.findByRole("region", { name: "Matches in this note" });
-    const length = window.history.length;
-    fireEvent.click(screen.getByRole("button", { name: "Close the match bar" }));
-    expect(hitBar()).toBeNull();
-    await waitFor(() => expect(window.history.state.hits).toBeUndefined());
-    expect(window.history.length).toBe(length);
   });
 
   it("not without a search: every section would be a «hit»", async () => {

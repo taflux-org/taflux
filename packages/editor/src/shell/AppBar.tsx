@@ -32,7 +32,8 @@ export function AppBar(props: {
   );
 }
 
-/** Opens the explorer: at the very left of every page's head. */
+/** Opens the explorer: at the very left of a page's head. Not above a note:
+ *  there its path leads into the explorer. */
 export function ExplorerButton(props: { onOpen: () => void }): JSX.Element {
   const { t } = useI18n();
   const key = useShortcuts().explorer;

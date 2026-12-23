@@ -3,7 +3,9 @@ import { useI18n } from "../lib/i18n.js";
 import { Icon } from "../lib/icons.js";
 
 /**
- * «Match 2 of 5 in this note ↑↓» (entwurf-seitenmodell.md §4.3).
+ * ↑ ↓ between a note's hits (entwurf-seitenmodell.md §4.3). Only the two
+ * buttons: which hit it is, one sees in the note, where it lights up; a
+ * screen reader is told «Match 2 of 5 in this note».
  *
  * Shown on a note page reached from the results page when the note holds more
  * than one hit. ↑ / ↓ go to the previous / next hit section of this note: the
@@ -18,17 +20,10 @@ export interface HitBarProps {
   /** 1-based position of the current hit. */
   position: number;
   total: number;
-  /** The search text the hits were found with. */
-  query: string;
   onPrev: () => void;
   onNext: () => void;
-  /**
-   * Inside the note's one line (variant E): the position also as a short
-   * «2 / 5», which narrow screens show instead of the full text. The full
-   * text stays for screen readers.
-   */
+  /** Inside the note's head: no box of its own. */
   compact?: boolean;
-  onClose: () => void;
 }
 
 /** Alt on Windows and Linux, ⌥ on a Mac — for the tooltip only. */
@@ -42,15 +37,9 @@ export function HitBar(props: HitBarProps): JSX.Element {
   const alt = altKey();
   return (
     <section className={`hitbar${props.compact ? " inbar" : ""}`} aria-label={t("hit.region")}>
-      <span className="hitpos" aria-live="polite">
-        <span className="pos-full">{t("hit.position", { n: props.position, total: props.total })}</span>
-        {props.compact && (
-          <span className="pos-short" aria-hidden="true">
-            {props.position} / {props.total}
-          </span>
-        )}
+      <span className="sr-only" aria-live="polite">
+        {t("hit.position", { n: props.position, total: props.total })}
       </span>
-      <span className="hitq">{t("hit.for", { q: props.query })}</span>
       <span className="hitnav">
         <button
           type="button"
@@ -75,15 +64,6 @@ export function HitBar(props: HitBarProps): JSX.Element {
           <Icon name="chevDown" size={14} />
         </button>
       </span>
-      <button
-        type="button"
-        className="iconbtn hitclose"
-        aria-label={t("hit.close")}
-        title={t("hit.close")}
-        onClick={props.onClose}
-      >
-        <Icon name="x" size={13} />
-      </button>
     </section>
   );
 }

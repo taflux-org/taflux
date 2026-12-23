@@ -1222,10 +1222,8 @@
   "title.page": "{page} — taflux",
   "hit.region": "Matches in this note",
   "hit.position": "Match {n} of {total} in this note",
-  "hit.for": "for “{q}”",
   "hit.prev": "Previous match",
   "hit.next": "Next match",
-  "hit.close": "Close the match bar",
   "panel.views": "Views",
   "panel.viewShown": "shown now",
   "session.region": "Review run",
@@ -1873,5 +1871,6 @@
   "scope.title": "Search in",
   "scope.pick": "Choose a bundle or folder",
   "scope.everywhere": "Search everywhere",
-  "nn.placeNone": "none – chosen when the note is filed"
+  "nn.placeNone": "none – chosen when the note is filed",
+  "back.resultsShort": "Results"
 }

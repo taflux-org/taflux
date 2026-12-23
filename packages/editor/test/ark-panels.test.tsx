@@ -113,7 +113,7 @@ describe("the move destination is a combobox", () => {
       name === "list_bundles" ? { structuredContent: TREE } : { structuredContent: { to: "x" } },
     );
     render(<MoveNote adapter={made.adapter} file="finanzamt.md" onMoved={() => {}} onToast={() => {}} />);
-    fireEvent.click(screen.getByText("Move…"));
+    fireEvent.click(screen.getByRole("button", { name: "Move…" }));
     return made;
   }
 

@@ -1553,12 +1553,6 @@ body:has(.sbox.focus) .workbody.results {
   font: 400 10.5px var(--mono);
   color: var(--ink-mute);
 }
-.note-file {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
 /* The move was refused for references: why, and superseding instead. */
 .mv-refused .warn {
   color: var(--warn);
@@ -3908,15 +3902,9 @@ button.rel-item:hover {
   background: var(--raised);
   font-size: 13px;
 }
-.hitbar .hitq {
-  color: var(--ink-mute);
-}
 .hitbar .hitnav {
   display: inline-flex;
   gap: 2px;
-}
-.hitbar .hitclose {
-  margin-left: auto;
 }
 /* A section the page moved to (flash.ts): a stripe at its left edge in the
    accent colour lights up and fades — for every way there (2026-11-13).
@@ -4182,78 +4170,69 @@ button.rel-item:hover {
   z-index: 6;
   background: var(--raised);
 }
-/* The file's lines in the row of the link back (2026-11-13): path with
-   «Move…» above, title with «Defaults…» below. */
-.nb-file {
-  grid-area: file;
-  min-width: 0;
-}
-.nb-file .note-file {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 3px;
-  font: 400 10.5px var(--mono);
-  color: var(--ink-mute);
-}
-.note-file .nf-line {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  min-width: 0;
-}
-/* The file's own title, small after the path (2026-11-13): it names the
-   document without competing with the section headings below. */
-/* No title of its own: said, quietly (2026-11-13). */
-.note-file .nf-title.untitled {
-  font-style: italic;
-  color: var(--ink-mute);
-}
-.note-file .nf-title {
-  margin: 0;
-  font: 400 15px/1.3 var(--serif);
-  color: var(--ink-soft);
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-/* One row: back · file · run · outline. Its inner box is as wide as the
-   note below, with the same side padding, so the file's lines start where
-   the text starts when the outline stands beside it (`has-side`). */
+/* Two rows, one line below both (NoteBar.tsx). As wide as the note below,
+   with the same side padding. */
 .notebar {
   container-type: inline-size;
-  padding: 8px 0;
+  padding: 8px 0 12px;
   background: var(--raised);
   border-bottom: 1px solid var(--edge);
 }
-.nb-in {
-  display: grid;
-  align-items: center;
-  column-gap: 28px;
-  row-gap: 6px;
-  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
-  grid-template-areas: "back file run toc act";
-  min-height: 40px;
+.nb-in,
+.nb-file {
   max-width: 1280px;
   margin: 0 auto;
   padding: 0 34px;
   box-sizing: border-box;
 }
-.notebar.has-side .nb-in {
-  grid-template-columns: 230px minmax(0, 1fr) auto auto auto;
+.notebar.has-side > * {
   max-width: 1560px;
 }
-/* Neither a way back nor the brand (the harness): without the outline
-   column the file's lines start where the text starts. */
-.notebar:not(.has-side) .nb-in.no-back {
-  grid-template-columns: minmax(0, 1fr) auto auto auto;
-  grid-template-areas: "file run toc act";
+.nb-in {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 40px;
 }
-/* B2 (2026-11-13): the app's buttons at the row's end, the brand where the
-   way back would be. No app bar above a note any more. */
-.nb-act {
-  grid-area: act;
+.nb-file {
+  margin-top: 6px;
 }
+/* What one reads: the title, its two buttons, the path, the readers. */
+.note-file {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  min-width: 0;
+}
+.note-file .nf-title {
+  margin: 0;
+  font: 650 25px/1.25 var(--sans);
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* No title of its own: said, quietly. */
+.note-file .nf-title.untitled {
+  font-weight: 400;
+  font-style: italic;
+  color: var(--ink-mute);
+}
+.nf-acts {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+.nf-path {
+  min-width: 0;
+}
+.iconbtn.framed {
+  border: 1px solid var(--edge-2);
+  color: var(--ink-soft);
+}
+/* The app's buttons at the row's end, the brand where the way back would
+   be. No app bar above a note. */
 .nb-act .qact {
   margin-left: 0;
 }
@@ -4267,14 +4246,8 @@ button.rel-item:hover {
   padding-left: 14px;
   border-left: 1px solid var(--edge);
 }
-/* Buttons in the file's lines in the interface's face, not the path's
-   monospace (2026-11-13). */
-.note-file button {
-  font-family: var(--sans);
-  font-size: 12px;
-}
 .nb-back {
-  grid-area: back;
+  flex: 1;
   min-width: 0;
 }
 .nb-back .backlink {
@@ -4285,7 +4258,7 @@ button.rel-item:hover {
   text-overflow: ellipsis;
 }
 .nb-run {
-  grid-area: run;
+  flex: none;
 }
 /* The outline button at the right end of the head's row (2026-11-13): as
    tall as the run's buttons beside it, so it reads as one of them. */
@@ -4308,7 +4281,6 @@ button.rel-item:hover {
   white-space: nowrap;
 }
 .nb-toc {
-  grid-area: toc;
   position: relative;
 }
 /* The run and match bars as part of the line: no box of their own. */
@@ -4337,9 +4309,6 @@ button.rel-item:hover {
   .hitbar.inbar .pos-short {
     display: inline;
   }
-  .hitbar.inbar .hitq {
-    display: none;
-  }
   .nb-back .backlink {
     display: inline-grid;
     place-items: center;
@@ -4357,19 +4326,15 @@ button.rel-item:hover {
   }
 }
 @media (max-width: 600px) {
-  .nb-in {
-    padding: 0 12px;
-    column-gap: 10px;
-  }
-}
-/* Narrow: the file's lines move below the link back and the run. */
-@container (max-width: 720px) {
   .nb-in,
-  .notebar:not(.has-side) .nb-in.no-back {
-    grid-template-columns: minmax(0, 1fr) auto auto auto;
-    grid-template-areas:
-      "back run toc act"
-      "file file file file";
+  .nb-file {
+    padding: 0 12px;
+  }
+  .nb-in {
+    gap: 10px;
+  }
+  .note-file .nf-title {
+    font-size: 19px;
   }
 }
 
@@ -4983,15 +4948,6 @@ button.rel-item:hover {
 }
 .explorer-btn {
   flex: none;
-}
-.nb-back {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.nb-back > nav {
-  display: flex;
-  min-width: 0;
 }
 .ex-scrim {
   position: fixed;

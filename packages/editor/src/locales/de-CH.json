@@ -1222,10 +1222,8 @@
   "title.page": "{page} — taflux",
   "hit.region": "Treffer in dieser Notiz",
   "hit.position": "Treffer {n} von {total} in dieser Notiz",
-  "hit.for": "für «{q}»",
   "hit.prev": "Voriger Treffer",
   "hit.next": "Nächster Treffer",
-  "hit.close": "Trefferleiste schliessen",
   "panel.views": "Ansichten",
   "panel.viewShown": "wird angezeigt",
   "session.region": "Prüfdurchgang",
@@ -1289,7 +1287,7 @@
   "srv.authorship_process": "Ein Prozess-Eintrag für «{section}» in {file} entsteht nur in einem internen Lauf.",
   "srv.authorship_removed": "Die Bestätigungen von «{section}» in {file} weichen von dem ab, was die feste Regel behält. Ältere Bestätigungen fallen nur nach dieser Regel weg.",
   "srv.authorship_last_change": "«{section}» in {file}: Die Angabe, wer zuletzt geändert hat, darf nur die Person dieser Änderung nennen.",
-  "fd.open": "Datei…",
+  "fd.open": "Titel und Vorgaben der Datei…",
   "fd.title": "Diese Datei: Titel und Vorgaben",
   "fd.noteTitle": "Titel der Notiz",
   "fd.noteTitlePh": "ohne Titel",
@@ -1873,5 +1871,6 @@
   "scope.title": "Suchen in",
   "scope.pick": "Bundle oder Ordner wählen",
   "scope.everywhere": "Überall suchen",
-  "nn.placeNone": "keiner – wird beim Einordnen gewählt"
+  "nn.placeNone": "keiner – wird beim Einordnen gewählt",
+  "back.resultsShort": "Ergebnisse"
 }

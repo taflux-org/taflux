@@ -630,7 +630,7 @@ describe("moving a note is not an inbox privilege", () => {
       structuredContent: { to: "steuern/finanzamt.md" },
     });
     render(<MoveNote adapter={adapter} file="finanzamt.md" onMoved={() => {}} onToast={() => {}} />);
-    fireEvent.click(screen.getByText("Move…"));
+    fireEvent.click(screen.getByRole("button", { name: "Move…" }));
     await waitFor(() => screen.getByLabelText("Destination folder"));
 
     // Free text, not a picker: an ordinary folder does not exist until a note
@@ -674,7 +674,7 @@ describe("moving a note is not an inbox privilege", () => {
         }}
       />,
     );
-    fireEvent.click(screen.getByText("Move…"));
+    fireEvent.click(screen.getByRole("button", { name: "Move…" }));
     await setupUser().type(await screen.findByLabelText("Destination folder"), "steuern");
     fireEvent.click(screen.getByText("Move"));
     await waitFor(() => expect(stale).toBe(1));
@@ -707,7 +707,7 @@ describe("moving a note is not an inbox privilege", () => {
         }}
       />,
     );
-    fireEvent.click(screen.getByText("Move…"));
+    fireEvent.click(screen.getByRole("button", { name: "Move…" }));
     await setupUser().type(await screen.findByLabelText("Destination folder"), "steuern");
     fireEvent.click(screen.getByText("Move"));
     await waitFor(() => expect(messages.length).toBe(1));
@@ -727,7 +727,7 @@ describe("moving a note is not an inbox privilege", () => {
         }}
       />,
     );
-    fireEvent.click(screen.getByText("Move…"));
+    fireEvent.click(screen.getByRole("button", { name: "Move…" }));
     await setupUser().type(await screen.findByLabelText("Destination folder"), "steuern");
     fireEvent.click(screen.getByText("Move"));
     await waitFor(() => expect(messages.length).toBe(1));

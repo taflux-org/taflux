@@ -270,12 +270,14 @@ describe("the demo's quarantined note, in the editor against the real server", (
     // Freeing is not vouching: no confirmation was written.
     expect(header()).not.toMatch(/verified:/);
     // One commit says what happened (the file is written before it).
-    await waitFor(() =>
-      expect(
-        execFileSync("git", ["-C", root, "log", "-1", "--format=%s"], {
-          encoding: "utf8",
-        }),
-      ).toContain("free_section"),
+    await waitFor(
+      () =>
+        expect(
+          execFileSync("git", ["-C", root, "log", "-1", "--format=%s"], {
+            encoding: "utf8",
+          }),
+        ).toContain("free_section"),
+      { timeout: 10_000 },
     );
     // Out of the quarantine list, and into the review queue as never read.
     const q = await adapter!.callTool("list_quarantine", {});
@@ -387,12 +389,12 @@ describe("file defaults («Vorgaben…»), in the editor against the real server
     await waitFor(() => expect(window.location.hash).toContain("sec-62ed"), {
       timeout: 10_000,
     });
-    await screen.findByRole("button", { name: "Datei…" }, { timeout: 10_000 });
+    await screen.findByRole("button", { name: "Titel und Vorgaben der Datei…" }, { timeout: 10_000 });
   }
   const field = (label: string) => screen.getByLabelText(label) as HTMLInputElement;
   // A modal window: it is there one render after the click.
   const opened = async (): Promise<void> => {
-    fireEvent.click(await screen.findByRole("button", { name: "Datei…" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Titel und Vorgaben der Datei…" }));
     await screen.findByLabelText("Zuständig");
   };
 

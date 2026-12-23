@@ -292,6 +292,8 @@ for (const size of ["small", "large"] as const) {
       stock = await startStock(size);
     });
     afterAll(() => {
+      // Nothing to clear when the start failed: that error should stand alone.
+      if (!stock) return;
       stock.child.kill("SIGKILL");
       rmSync(stock.root, { recursive: true, force: true });
     });
