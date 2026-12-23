@@ -6,6 +6,8 @@ Accepted and decided by the user, 2026-12-22. Design:
 [`graveyard/entwurf/ordnung-sichtbar-machen.md`](../graveyard/entwurf/ordnung-sichtbar-machen.md).
 Extends points 1 and 6 of
 [ADR 0101](0101-explorer-shows-bundles-folders-and-notes-in-a-navigation-drawer.md).
+Point 5 replaced by
+[ADR 0103](0103-the-search-field-shows-the-place-as-a-symbol-and-the-list-names-it.md).
 
 ## Context
 

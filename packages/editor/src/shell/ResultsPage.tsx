@@ -1,10 +1,12 @@
 import type { JSX, RefObject } from "react";
 import type { Rights } from "../lib/bundle-rights.js";
+import type { FolderRow } from "../lib/folder-tree.js";
 import { useI18n } from "../lib/i18n.js";
 import { Icon } from "../lib/icons.js";
 import type { Context } from "../lib/query.js";
 import { Blank } from "../panels/Blank.js";
 import { ResultList } from "../panels/ResultList.js";
+import { ResultPlace } from "./ResultPlace.js";
 import type { ResultLists } from "./use-result-lists.js";
 
 /** The list does not answer the field: see `listWaitingOf`. */
@@ -46,7 +48,12 @@ export function ResultsPage(props: {
   onOpenRoles: () => void;
   /** The text sent has words, not only filters. */
   hasTerms: boolean;
-  /** The filters in the field (`key:value`), each removable. */
+  /** The folder the list was searched in, "" for everywhere; undefined: not said. */
+  folder: string | undefined;
+  folders: readonly FolderRow[];
+  onFolder: (path: string) => void;
+  onChooseFolder: () => void;
+  /** The filters in the field (`key:value`), each removable, but the folder said above. */
   tokens: string[];
   onRemoveToken: (token: string) => void;
   withheldImports: number;
@@ -155,10 +162,16 @@ export function ResultsPage(props: {
       {/* Above the list, not beside the field: there its width came and went
           with the text and moved the field. The mixed list with hits by
           meaning counts in its block headings, not here. */}
-      {listQ.trim() && !props.showEmpty && similarCount === 0 && (
-        <p className="rcount" aria-live="polite">
-          {t("list.count", { count: props.listCount })}
-        </p>
+      {listQ.trim() && (
+        <ResultPlace
+          count={!props.showEmpty && similarCount === 0 ? props.listCount : undefined}
+          // Nothing found everywhere: there is no wider place to offer.
+          folder={props.showEmpty && props.folder === "" ? undefined : props.folder}
+          folders={props.folders}
+          place={props.place}
+          onFolder={props.onFolder}
+          onChoose={props.onChooseFolder}
+        />
       )}
       <h1 className="sr-only" tabIndex={-1} ref={props.pageHeading}>
         {t("results.heading", { view: t(`ctx.${ctx}` as "ctx.all") })}

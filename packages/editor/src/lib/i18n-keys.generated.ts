@@ -437,6 +437,7 @@ export type Key =
   | "ctx.quarantine"
   | "ctx.mine"
   | "search.placeholder"
+  | "search.placeholderFolder"
   | "search.clear"
   | "search.listLabel"
   | "mode.toAdvanced"
@@ -447,7 +448,6 @@ export type Key =
   | "panel.axes"
   | "panel.any"
   | "panel.folders"
-  | "panel.allFolders"
   | "panel.folderHint"
   | "panel.recent"
   | "panel.narrow"
@@ -1615,9 +1615,11 @@ export type Key =
   | "bt.noHit"
   | "scope.all"
   | "scope.label"
+  | "scope.unlisted"
   | "scope.title"
   | "scope.pick"
   | "scope.everywhere"
+  | "place.in"
   | "nn.placeNone"
   | "back.resultsShort";
 
@@ -1742,6 +1744,10 @@ export interface ParamMap {
   "signin.who": { name: string | number; groups: string | number };
   "boot.start": { command: string | number };
   "search.placeholder": { view: string | number };
+  "search.placeholderFolder": {
+    view: string | number;
+    folder: string | number;
+  };
   "panel.impliedNote": { view: string | number };
   "panel.inContextN": { n: string | number };
   "panel.inContextFirstN": { n: string | number; total: string | number };
@@ -2293,6 +2299,7 @@ export interface ParamMap {
   "ex.favFull": { count: string | number };
   "bt.noHit": { query: string | number };
   "scope.label": { folder: string | number };
+  "scope.unlisted": { folder: string | number };
 }
 
 export type Params<K extends Key> = K extends keyof ParamMap

@@ -179,22 +179,59 @@ test("the list view by keyboard alone: into a folder, up again, open a note", as
   await expect(page).toHaveURL(/#\/note\//);
 });
 
-test("«Search in» limits the list at once; the filter can be taken out there too", async ({ page }) => {
+test("the symbol opens the tree; the choice waits for Enter; the list says where it searched", async ({ page }) => {
   await openApp(page);
   await page.getByRole("button", { name: "All notes" }).click();
-  await page.locator(".sbox input").fill("hallen");
-  await page.locator(".sbox input").press("Enter");
+  const input = page.locator(".sbox input");
+  await input.fill("hallen");
+  await input.press("Enter");
   await expect(page.locator(".grp")).toHaveCount(2);
+  await expect(page.locator(".rplace")).toContainText("everywhere");
   await page.getByRole("button", { name: "Search in: everywhere" }).click();
-  const pick = page.getByRole("combobox", { name: "Choose a bundle or folder" });
-  await expect(pick).toBeFocused();
-  await pick.fill("nord");
-  await page.getByRole("option").first().click();
+  // The focus is in the tree: its first letters find the bundle.
+  const tree = page.locator(".ptree").getByRole("tree", { name: "Folders" });
+  await expect(tree.locator(":focus")).toHaveCount(1);
+  await tree.getByRole("button", { name: "Open “kunden”", exact: true }).click();
+  await tree.getByText("nordwind").click();
+  await expect(input).toHaveValue(/folder:kunden\/nordwind/);
+  await expect(input).toBeFocused();
+  // Not searched yet: a further filter can be set first.
+  await expect(page.locator(".grp")).toHaveCount(2);
+  await page.keyboard.press("Enter");
   await expect(page.locator(".grp")).toHaveCount(1);
-  await expect(page.locator(".sbox input")).toHaveValue(/folder:kunden\/nordwind/);
-  await page.getByRole("button", { name: "Search in: kunden/nordwind" }).click();
+  await expect(page.locator(".rplace")).toContainText("nordwind");
+  // The place stands above the list once, not as a filter to remove as well.
+  await expect(page.locator(".tok")).toHaveCount(0);
   await page.getByRole("button", { name: "Search everywhere" }).click();
   await expect(page.locator(".grp")).toHaveCount(2);
+  await expect(input).toHaveValue(/^hallen\s*$/);
+});
+
+test("the text in the search field stays where it is, whatever is typed", async ({ page }) => {
+  await openApp(page);
+  await page.getByRole("button", { name: "All notes" }).click();
+  const input = page.locator(".sbox input");
+  const left = async (): Promise<number> => (await input.boundingBox())?.x ?? -1;
+  await input.fill("");
+  const start = await left();
+  for (const text of ["folder:", "folder:nord", "folder:kunden/nordwind", "folder:kunden/nordwind hallen", "/", "?"]) {
+    await input.fill(text);
+    expect(await left(), text).toBe(start);
+  }
+});
+
+test("long folder paths stay inside the panel", async ({ page }) => {
+  await page.setViewportSize({ width: 560, height: 800 });
+  await openApp(page);
+  await page.getByRole("button", { name: "All notes" }).click();
+  await page.locator(".sbox input").fill("folder:n");
+  await expect(page.getByRole("option").first()).toBeVisible();
+  const over = await page.evaluate(() => {
+    const pop = document.querySelector(".pop") as HTMLElement;
+    const edge = pop.getBoundingClientRect().right;
+    return [...pop.querySelectorAll("*")].filter((el) => el.getBoundingClientRect().right > edge + 0.5).length;
+  });
+  expect(over).toBe(0);
 });
 
 test("settings: the roles of a bundle open below its row; Escape closes the form, not the settings", async ({

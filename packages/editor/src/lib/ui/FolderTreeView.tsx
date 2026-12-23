@@ -64,13 +64,8 @@ export interface FolderTreeViewProps<L extends TreeLeaf = TreeLeaf> {
   /** Without it no folder is chosen, and a click on the name opens or closes. */
   onSelect?: (path: string) => void;
   /**
-   * A folder to show, not to choose: its path is opened and its row
-   * marked. Beside the search it follows the row marked in the list.
-   */
-  reveal?: string;
-  /**
-   * The row one is at (a click or the arrow keys), marked like `reveal` but
-   * without opening its way: closing a folder above it must stay possible.
+   * The row one is at (a click or the arrow keys), marked without opening
+   * its way: closing a folder above it must stay possible.
    */
   marked?: string;
   onMark?: (path: string) => void;
@@ -166,7 +161,7 @@ export function FolderTreeView<L extends TreeLeaf = TreeLeaf>(props: FolderTreeV
     return { collection, parentOf };
   }, [props.rows, withLeaves, props.leaves]);
 
-  // Closed but for the way to the chosen folder and to the one to show
+  // Closed but for the way to the chosen folder
   // (docs/graveyard/entwurf/ordnerbaum.md#tfx-5d6dabb). What the person opened stays
   // open; a new choice only adds its way.
   const [own, setOwn] = useState<string[]>([]);
@@ -177,14 +172,11 @@ export function FolderTreeView<L extends TreeLeaf = TreeLeaf>(props: FolderTreeV
   const latest = useRef(expanded);
   latest.current = expanded;
   useEffect(() => {
-    const way = [
-      ...(props.selected !== undefined ? ancestorsIn(toId(props.selected), parentOf) : []),
-      ...(props.reveal !== undefined ? ancestorsIn(toId(props.reveal), parentOf) : []),
-    ];
+    const way = props.selected !== undefined ? ancestorsIn(toId(props.selected), parentOf) : [];
     const open = latest.current;
     if (way.every((p) => open.includes(p))) return;
     report([...new Set([...open, ...way])].map(toPath));
-  }, [props.selected, props.reveal, parentOf, report]);
+  }, [props.selected, parentOf, report]);
 
   const line = (el: JSX.Element, actions: ReactNode): JSX.Element =>
     actions ? (
@@ -212,7 +204,7 @@ export function FolderTreeView<L extends TreeLeaf = TreeLeaf>(props: FolderTreeV
     }
     const row = node.row;
     if (!row) return null;
-    const shown = [props.reveal, props.marked].some((p) => p !== undefined && toId(p) === node.id);
+    const shown = props.marked !== undefined && toId(props.marked) === node.id;
     const mark = props.onMark
       ? { onClick: () => props.onMark?.(row.path), onFocus: () => props.onMark?.(row.path) }
       : {};

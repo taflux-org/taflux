@@ -516,6 +516,7 @@
   "ctx.quarantine": "Quarantäne",
   "ctx.mine": "Mein Bereich",
   "search.placeholder": "In «{view}» suchen — Wort, Abschnitts-ID oder Filter",
+  "search.placeholderFolder": "In «{view}» suchen — Wort, Abschnitts-ID oder Filter wie {folder}:",
   "search.clear": "Leeren",
   "search.listLabel": "Vorschläge",
   "mode.toAdvanced": "Auf Ausdruck umschalten",
@@ -526,7 +527,6 @@
   "panel.axes": "Achsen",
   "panel.any": "alle",
   "panel.folders": "Ordner",
-  "panel.allFolders": "alle Ordner",
   "panel.folderHint": "Ordner sind nur ein Weg zum Text. Wer etwas sehen darf, entscheidet das Bundle.",
   "panel.recent": "Zuletzt gesucht",
   "panel.narrow": "Eingrenzen",
@@ -1868,9 +1868,11 @@
   "bt.noHit": "Kein Bundle passt auf «{query}».",
   "scope.all": "überall",
   "scope.label": "Suchen in: {folder}",
+  "scope.unlisted": "Suchen in: {folder} (nicht in der Ordnerliste)",
   "scope.title": "Suchen in",
   "scope.pick": "Bundle oder Ordner wählen",
   "scope.everywhere": "Überall suchen",
+  "place.in": "in",
   "nn.placeNone": "keiner – wird beim Einordnen gewählt",
   "back.resultsShort": "Ergebnisse"
 }

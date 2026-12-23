@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/App.js";
 import type { Adapter } from "../src/lib/adapter.js";
@@ -200,7 +201,7 @@ describe("folders offered in the search field", () => {
   });
 });
 
-describe("«Search in»: a bundle or folder beside the search field (ADR 0102)", () => {
+describe("where the search looks: the symbol in the search field (ADR 0103)", () => {
   const folders = overviewRows(
     [
       { folder: "alpha/plan", notes: 1 },
@@ -208,47 +209,101 @@ describe("«Search in»: a bundle or folder beside the search field (ADR 0102)",
     ],
     ["alpha", "beta"],
   );
-  function field(q: string, ctx: "all" | "quarantine" = "all") {
-    const scoped = vi.fn();
-    render(
-      <SearchField
-        q={q}
-        setQ={() => {}}
-        onScope={scoped}
-        ctx={ctx}
-        mode="simple"
-        setMode={() => {}}
-        big={false}
-        onStart={() => {}}
-        preview={[]}
-        onPick={() => {}}
-        folders={folders}
-        kinds={[]}
-        recent={[]}
-      />,
-    );
-    return scoped;
+  function field(start: string, ctx: "all" | "quarantine" = "all") {
+    const search = vi.fn();
+    function Host() {
+      const [q, setQ] = useState(start);
+      const [mode, setMode] = useState<"simple" | "advanced">("advanced");
+      return (
+        <SearchField
+          q={q}
+          setQ={setQ}
+          ctx={ctx}
+          mode={mode}
+          setMode={setMode}
+          big={false}
+          onStart={() => search(q)}
+          preview={[]}
+          onPick={() => {}}
+          folders={folders}
+          kinds={[]}
+          recent={[]}
+        />
+      );
+    }
+    render(<Host />);
+    return search;
   }
+  const input = () => document.querySelector(".sbox input") as HTMLInputElement;
+  const symbol = () => screen.getByRole("button", { name: /^Search in/ });
+  const icon = () => symbol().getAttribute("data-scope-icon");
 
-  it("is the filter «folder:»: shows the one in the field, replaces it, and takes it out", async () => {
-    const scoped = field("frist folder:beta");
-    fireEvent.click(screen.getByRole("button", { name: "Search in: beta" }));
-    const pick = await screen.findByRole("combobox", { name: "Choose a bundle or folder" });
-    await setupUser().type(pick, "plan");
-    const hit = await screen.findByRole("option");
-    expect(hit.textContent).toContain("alpha/plan");
-    await setupUser().click(hit);
-    expect(scoped.mock.calls[0]![0].trim()).toBe("frist folder:alpha/plan");
-    fireEvent.click(screen.getByRole("button", { name: "Search in: beta" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Search everywhere" }));
-    expect(scoped.mock.calls[1]![0].trim()).toBe("frist");
+  it("shows everywhere, a bundle, a folder and a name half typed, and never the name itself", () => {
+    for (const [text, shown, name] of [
+      ["frist", "folders", "Search in: everywhere"],
+      ["folder:beta", "bundle", "Search in: beta"],
+      ["folder:alpha/plan", "folder", "Search in: alpha/plan"],
+      ["folder:bet", "folderPart", "Search in: bet (not in the folder list)"],
+      // Both apply, so both are named.
+      ["folder:beta folder:alpha", "folders", "Search in: beta, alpha"],
+    ] as const) {
+      field(text);
+      expect(icon()).toBe(shown);
+      expect(symbol().getAttribute("aria-label")).toBe(name);
+      expect(symbol().textContent).toBe("");
+      cleanup();
+    }
   });
 
-  it("says «everywhere» without a filter; the quarantine has no folders to limit it to", () => {
-    field("frist");
-    expect(screen.getByRole("button", { name: "Search in: everywhere" })).toBeTruthy();
-    cleanup();
-    field("frist", "quarantine");
-    expect(screen.queryByRole("button", { name: /^Search in/ })).toBeNull();
+  it("opens the panel at the tree; a folder chosen there is written, and only Enter searches", async () => {
+    const search = field("frist folder:be");
+    fireEvent.click(symbol());
+    // The text stands as it was, half typed, and the pickers are shown.
+    expect(input().value).toBe("frist folder:be");
+    expect(symbol().getAttribute("aria-expanded")).toBe("true");
+    const tree = await screen.findByRole("tree", { name: "Folders" });
+    expect(screen.getByLabelText("bindingness")).toBeTruthy();
+    await waitFor(() => expect(tree.contains(document.activeElement)).toBe(true));
+    await setupUser().click(within(tree).getByText("beta"));
+    await waitFor(() => expect(input().value).toBe("frist folder:beta "));
+    expect(search).not.toHaveBeenCalled();
+    // The panel stays, for a further filter; the focus is back in the field.
+    expect(screen.getByRole("tree", { name: "Folders" })).toBeTruthy();
+    expect(document.activeElement).toBe(input());
+    fireEvent.keyDown(input(), { key: "Enter" });
+    expect(search).toHaveBeenCalledWith("frist folder:beta ");
+    expect(screen.queryByRole("tree")).toBeNull();
+  });
+
+  it("«everywhere» in the tree takes the filter out; a second click on the symbol closes the panel", async () => {
+    field("frist folder:beta ");
+    fireEvent.click(symbol());
+    fireEvent.click(await screen.findByRole("button", { name: /^everywhere/ }));
+    expect(input().value.trim()).toBe("frist");
+    fireEvent.click(symbol());
+    expect(screen.queryByRole("tree")).toBeNull();
+  });
+
+  it("Escape in the tree closes the panel and keeps the text", async () => {
+    field("folder:beta ");
+    fireEvent.click(symbol());
+    const tree = await screen.findByRole("tree", { name: "Folders" });
+    await waitFor(() => expect(tree.contains(document.activeElement)).toBe(true));
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("tree")).toBeNull());
+    expect(input().value).toBe("folder:beta ");
+    expect(document.activeElement).toBe(input());
+  });
+
+  it("the quarantine and a command have no folder to choose, and keep the symbol's place", () => {
+    for (const [text, ctx] of [
+      ["frist", "quarantine"],
+      ["/rev", "all"],
+    ] as const) {
+      field(text, ctx);
+      expect(screen.queryByRole("button", { name: /^Search in/ })).toBeNull();
+      expect(document.querySelector(".scopeslot")).not.toBeNull();
+      cleanup();
+    }
   });
 });

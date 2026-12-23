@@ -25,6 +25,13 @@ const PATHS: Record<string, ReactNode> = {
       <path d="M4.5 7.5 12 11.5l7.5-4M12 11.5v9M8.2 5.5l7.5 4" />
     </>
   ),
+  // A folder whose name is still being typed.
+  folderPart: (
+    <>
+      <path d="M3 7h6l2 2h10v10H3z" />
+      <path d="M8 14h.01M12 14h.01M16 14h.01" strokeWidth={2.4} />
+    </>
+  ),
   // A folder outside every bundle: dashed, it holds bundles but no reader circle of its own.
   folderNav: <path d="M3 7h6l2 2h10v10H3z" strokeDasharray="2.2 2.4" />,
   // A note goes into another folder.

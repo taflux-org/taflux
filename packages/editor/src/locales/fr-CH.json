@@ -516,6 +516,7 @@
   "ctx.quarantine": "Quarantaine",
   "ctx.mine": "Mon espace",
   "search.placeholder": "Chercher dans « {view} » — mot, ID de section ou filtre",
+  "search.placeholderFolder": "Chercher dans « {view} » — mot, ID de section ou filtre comme {folder}:",
   "search.clear": "Vider",
   "search.listLabel": "Suggestions",
   "mode.toAdvanced": "Passer aux expressions",
@@ -526,7 +527,6 @@
   "panel.axes": "Axes",
   "panel.any": "tous",
   "panel.folders": "Dossiers",
-  "panel.allFolders": "tous les dossiers",
   "panel.folderHint": "Les dossiers ne sont qu’un chemin vers le texte. Qui peut le voir, c’est le bundle qui en décide.",
   "panel.recent": "Recherches récentes",
   "panel.narrow": "Restreindre",
@@ -1879,9 +1879,11 @@
   "bt.noHit": "Aucun bundle ne correspond à « {query} ».",
   "scope.all": "partout",
   "scope.label": "Rechercher dans : {folder}",
+  "scope.unlisted": "Rechercher dans : {folder} (pas dans la liste des dossiers)",
   "scope.title": "Rechercher dans",
   "scope.pick": "Choisir un bundle ou un dossier",
   "scope.everywhere": "Rechercher partout",
+  "place.in": "dans",
   "nn.placeNone": "aucun – choisi au moment du classement",
   "back.resultsShort": "Résultats"
 }

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { overviewRows } from "../src/lib/folder-tree.js";
 import { FolderTreeView } from "../src/lib/ui/FolderTreeView.js";
@@ -56,18 +56,11 @@ describe("the folder tree (FolderTreeView)", () => {
     expect(onSelect).toHaveBeenCalledTimes(1);
   });
 
-  it("shows a folder without choosing it: its way opens and its row is marked", async () => {
+  it("marks the row one is at without choosing it and without opening its way", () => {
     const onSelect = vi.fn();
-    render(
-      <FolderTreeView
-        rows={ROWS}
-        label="Folders"
-        reveal="fachwissen/bauingenieurwesen/geotechnik"
-        onSelect={onSelect}
-      />,
-    );
-    await waitFor(() => expect(visible("geotechnik")).toBe(true));
-    expect(screen.getByText("geotechnik").closest(".ftv-row")?.classList.contains("shown")).toBe(true);
+    render(<FolderTreeView rows={ROWS} label="Folders" marked="fachwissen" onSelect={onSelect} />);
+    expect(screen.getByText("fachwissen").closest(".ftv-row")?.classList.contains("shown")).toBe(true);
+    expect(visible("arbeitsschutz")).toBe(false);
     expect(onSelect).not.toHaveBeenCalled();
   });
 });
@@ -82,11 +75,11 @@ describe("folders in the search panel (docs/graveyard/entwurf/ordnerbaum.md#tfx-
     [],
   );
 
-  function renderField(q: string) {
+  function renderField(q: string, setQ: (q: string) => void = () => {}) {
     const view = render(
       <SearchField
         q={q}
-        setQ={() => {}}
+        setQ={setQ}
         ctx="all"
         mode="simple"
         setMode={() => {}}
@@ -100,7 +93,7 @@ describe("folders in the search panel (docs/graveyard/entwurf/ordnerbaum.md#tfx-
       />,
     );
     const input = view.container.querySelector("input") as HTMLInputElement;
-    fireEvent.focus(input);
+    act(() => input.focus());
     return input;
   }
 
@@ -114,16 +107,25 @@ describe("folders in the search panel (docs/graveyard/entwurf/ordnerbaum.md#tfx-
     expect(screen.getByText("6 more folders — keep typing")).toBeTruthy();
   });
 
-  it("the tree beside the list shows where the marked hit lies, and chooses nothing", async () => {
-    const input = renderField("folder:bau");
+  it("with something typed the hits stand alone: the name last and marked, no tree beside them (ADR 0103)", () => {
+    renderField("folder:bau");
+    expect(screen.queryByRole("tree")).toBeNull();
+    const first = screen.getAllByRole("option")[0]!;
+    expect(first.querySelector(".mp-way")?.textContent).toBe("projekte/");
+    expect(first.querySelector(".mp-name mark")?.textContent).toBe("bau");
+    // The key is the same on every row and is left out.
+    expect(first.textContent).not.toContain("folder:");
+  });
+
+  it("«folder:» alone shows the tree and no list; ↓ goes into it, a letter goes on typing", async () => {
+    const typed: string[] = [];
+    const input = renderField("folder:", (q) => typed.push(q));
     const tree = screen.getByRole("tree", { name: "Folders" });
-    const before = within(tree).queryByText("bau-00");
-    expect(before === null || before.closest("[hidden]") !== null).toBe(true);
+    expect(screen.queryAllByRole("option")).toHaveLength(0);
     fireEvent.keyDown(input, { key: "ArrowDown" });
-    await waitFor(() => expect(within(tree).getByText("bau-00").closest("[hidden]")).toBeNull());
-    const row = within(tree).getByText("bau-00");
-    expect(row.closest(".ftv-row")?.classList.contains("shown")).toBe(true);
-    // The tree only shows it: the field is unchanged, nothing chosen.
-    expect(input.value).toBe("folder:bau");
+    await waitFor(() => expect(tree.contains(document.activeElement)).toBe(true));
+    fireEvent.keyDown(document.activeElement!, { key: "b" });
+    expect(typed).toEqual(["folder:b"]);
+    expect(document.activeElement).toBe(input);
   });
 });

@@ -416,48 +416,30 @@ code {
 .sw.big input {
   font-size: 16px;
 }
-/* «Search in» at the start of the field. */
-.scopebtn {
+/* Where the search looks, a symbol at the start of the field. Its width is
+   fixed: whatever the field holds, the text begins at the same place. */
+.scopebtn,
+.scopeslot {
   display: flex;
   align-items: center;
-  gap: 5px;
+  justify-content: center;
+  gap: 1px;
   flex: none;
-  max-width: 40%;
-  padding: 3px 8px;
-  border: 1px solid var(--edge);
-  border-radius: 7px;
-  background: var(--paper);
-  font: 400 12.5px var(--sans);
-  color: var(--ink-soft);
-  cursor: pointer;
+  width: 40px;
+  height: 28px;
+  margin-left: -5px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink-mute);
+}
+.scopebtn:hover {
+  background: var(--hover);
 }
 .scopebtn.on {
-  border-color: var(--accent);
+  background: var(--accent-soft);
   color: var(--accent);
-}
-.scopebtn > span:not(.fmark) {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.scopepos {
-  z-index: 30;
-}
-.scopepop {
-  width: min(400px, calc(100vw - 32px));
-  max-height: 60vh;
-  overflow: auto;
-  padding: 12px 14px 14px;
-  background: var(--raised);
-  border: 1px solid var(--edge-2);
-  border-radius: 12px;
-  box-shadow: 0 12px 40px #23201a26;
-}
-.scopepop .term-combobox input {
-  width: 100%;
-}
-.scopepop .linkish {
-  margin-top: 10px;
 }
 .smode {
   display: flex;
@@ -496,8 +478,13 @@ code {
 }
 .pcols {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 220px;
-  gap: 18px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+@media (max-width: 620px) {
+  .pcols {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .pcols > div {
   min-width: 0;
@@ -579,7 +566,7 @@ code {
   font-weight: 500;
   background: #ece8db;
 }
-/* The folder of the row marked in the list beside the tree. */
+/* The row one is at (the explorer). */
 .ftv-row.shown {
   box-shadow: inset 0 0 0 1px var(--accent);
 }
@@ -759,14 +746,6 @@ code {
   border-top: 1px solid var(--edge);
   margin: 14px 0 4px;
 }
-.sugcols {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 230px;
-}
-.sugcols > .treecol {
-  border-left: 1px solid var(--edge);
-  padding: 8px 12px 10px;
-}
 .sug {
   width: 100%;
   text-align: left;
@@ -784,6 +763,33 @@ code {
 .sug .k {
   font-family: var(--mono);
   font-size: 12.5px;
+}
+/* A folder: its mark, then the path, which may break anywhere when long. */
+.sug .k.path {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+  font-family: var(--sans);
+  font-size: 13.5px;
+  overflow-wrap: anywhere;
+}
+.sug .k.path > span:last-child {
+  min-width: 0;
+}
+.sug .k.path .fmark {
+  align-self: flex-start;
+  margin-top: 3px;
+}
+.mp-way {
+  color: var(--ink-mute);
+}
+.mp-name {
+  font-weight: 500;
+}
+.sug mark {
+  background: var(--hl);
+  color: inherit;
+  border-radius: 2px;
 }
 .sug .colon {
   opacity: 0.5;
@@ -4008,9 +4014,13 @@ button.rel-item:hover {
   margin-left: auto;
 }
 
-/* The match count above the list (2026-10-03), where its width moves
-   nothing. Same column as the rows. */
-.rcount {
+/* The match count and the place searched, above the list, where their width
+   moves nothing. Same column as the rows. */
+.rplace {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 5px;
   max-width: 860px;
   width: min(860px, calc(100% - var(--list-x, 16px) - 16px));
   box-sizing: border-box;
@@ -4018,6 +4028,48 @@ button.rel-item:hover {
   padding: 0 13px;
   font-size: 12.5px;
   color: var(--ink-mute);
+}
+.rcount {
+  margin: 0;
+}
+.rplace-path ol {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rplace-path li {
+  display: flex;
+  align-items: center;
+}
+.rplace-path li + li::before {
+  content: "›";
+  padding: 0 2px;
+}
+.rplace-part {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 5px;
+  border: none;
+  border-radius: 5px;
+  background: none;
+  font: 400 12.5px var(--sans);
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+.rplace-part.here {
+  font-weight: 500;
+  color: var(--ink);
+}
+button.rplace-part:hover {
+  background: var(--accent-soft);
+}
+.rplace .iconbtn {
+  width: 22px;
+  height: 22px;
 }
 
 /* Command mode: air between the groups (views, tasks, settings), as in the

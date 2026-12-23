@@ -1,86 +1,62 @@
-import { Popover } from "@ark-ui/react/popover";
-import { type JSX, useState } from "react";
-import { createPortal } from "react-dom";
+import type { JSX } from "react";
 import type { FolderRow } from "../lib/folder-tree.js";
 import { useI18n } from "../lib/i18n.js";
 import { Icon } from "../lib/icons.js";
-import { MY_AREA } from "../lib/query.js";
-import { FolderMark } from "../lib/ui/FolderMark.js";
-import { FolderPicker } from "../lib/ui/FolderPicker.js";
 
 /**
- * «Search in»: the bundle or folder a search is limited to, at the start of
- * the search field (ADR 0102). It is the filter `folder:` and nothing else:
- * the button shows what stands in the field, and choosing writes it there.
- * So there is one truth, and whoever types the filter sees it here too.
+ * Where the search looks, as a symbol at the start of the search field
+ * (ADR 0103). It names no folder: the name stands in the text right beside
+ * it, and a second one took the room a long path needs. Its width never
+ * changes, so the text does not move while one types.
  *
- * «My area» is not offered: it has a view of its own (ADR 0078).
+ * A click opens the search panel at its folder tree.
  */
 export function SearchScope(props: {
   folders: readonly FolderRow[];
-  /** The folder in the search text, "" for none. */
-  folder: string;
-  /** How the folder is named. */
+  /** The folders in the search text; more than one apply together. */
+  chosen: readonly string[];
+  /** How a folder is named. */
   label: (path: string) => string;
-  onChange: (path: string) => void;
-  /** Opened: the search panel below the field gives way. */
+  /** The panel shows the tree. */
+  expanded: boolean;
   onOpen: () => void;
 }): JSX.Element {
   const { t } = useI18n();
-  const [open, setOpen] = useState(false);
-  const [text, setText] = useState("");
-  const { folder } = props;
-  const rows = props.folders.filter((f) => f.path !== MY_AREA);
-  const name = folder ? props.label(folder) : t("scope.all");
-  const kind = props.folders.find((f) => f.path === folder)?.kind ?? "folder";
-  const choose = (path: string): void => {
-    setOpen(false);
-    props.onChange(path);
-  };
+  const { chosen, folders } = props;
+  const kinds = chosen.map((path) => folders.find((f) => f.path === path)?.kind);
+  // Text like `ordner:schu` is still being typed. It says so instead of
+  // passing for a folder. It does not say that there is none: an inbox is in
+  // no tree (ADR 0093), and the search does find its notes.
+  const unknown = kinds.some((k) => k === undefined);
+  const names = chosen.map(props.label).join(", ");
+  const text =
+    chosen.length === 0
+      ? t("scope.label", { folder: t("scope.all") })
+      : t(unknown ? "scope.unlisted" : "scope.label", { folder: names });
+  const icon =
+    chosen.length === 0
+      ? "folders"
+      : unknown
+        ? "folderPart"
+        : chosen.length > 1
+          ? "folders"
+          : kinds[0] === "bundle"
+            ? "bundle"
+            : kinds[0] === "container"
+              ? "folderNav"
+              : "folder";
   return (
-    <Popover.Root
-      open={open}
-      onOpenChange={(d) => {
-        setOpen(d.open);
-        if (!d.open) return;
-        setText("");
-        props.onOpen();
-      }}
-      lazyMount
-      unmountOnExit
-      positioning={{ placement: "bottom-start", gutter: 8 }}
+    <button
+      type="button"
+      className={`scopebtn${chosen.length > 0 && !unknown ? " on" : ""}`}
+      aria-label={text}
+      title={text}
+      aria-expanded={props.expanded}
+      data-scope-icon={icon}
+      onClick={props.onOpen}
     >
-      <Popover.Trigger
-        className={`scopebtn${folder ? " on" : ""}`}
-        aria-label={t("scope.label", { folder: name })}
-        title={t("scope.label", { folder: name })}
-      >
-        {folder ? <FolderMark kind={kind} size={14} /> : <Icon name="folders" size={14} />}
-        <span>{folder ? name.slice(name.lastIndexOf("/") + 1) : name}</span>
-        <Icon name="chevDown" size={11} />
-      </Popover.Trigger>
-      {/* Outside the search field, whose own input has no frame. */}
-      {createPortal(
-        <Popover.Positioner className="scopepos">
-          <Popover.Content className="scopepop" aria-label={t("scope.title")}>
-            <div className="psec">{t("scope.title")}</div>
-            <FolderPicker
-              label={t("scope.pick")}
-              placeholder={t("scope.pick")}
-              rows={rows}
-              value={text}
-              onValueChange={setText}
-              onPick={choose}
-            />
-            {folder && (
-              <button type="button" className="linkish" onClick={() => choose("")}>
-                {t("scope.everywhere")}
-              </button>
-            )}
-          </Popover.Content>
-        </Popover.Positioner>,
-        document.body,
-      )}
-    </Popover.Root>
+      <Icon name={icon} size={16} />
+      <Icon name="chevDown" size={10} />
+    </button>
   );
 }

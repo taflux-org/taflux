@@ -485,6 +485,13 @@ function Shell(props: {
   /** The count of the list: all matches on the server, not the rows loaded. */
   const listCount = ctx === "quarantine" ? qrows.length : found.total;
   const listWaiting = listWaitingOf(ctx, found.searching, q, listQ);
+  /**
+   * The place said above the list. Two folders apply together and stay two
+   * removable filters; the quarantine and «My area» have no place to choose.
+   */
+  const listFolders = listParsed.filters.folder ?? [];
+  const listFolder =
+    ctx === "quarantine" || ctx === "mine" || listFolders.length > 1 ? undefined : (listFolders[0] ?? "");
   const listEmpty =
     ctx === "quarantine"
       ? qrows.length === 0 && foreignRows.length === 0
@@ -533,6 +540,8 @@ function Shell(props: {
   const [tocOpen, setTocOpen] = useToc(page, noteFile);
   /** The sticky group of a note page (variant E). */
   const noteHead = useRef<HTMLDivElement>(null);
+  /** Each new number opens the search panel at its folder tree. */
+  const [folderRequest, setFolderRequest] = useState(0);
   const searchRequest = useSearchShortcut(page, (requestSearch) =>
     guard(() => {
       intend("open-results");
@@ -575,7 +584,7 @@ function Shell(props: {
       onStart={start}
       preview={previewItems(ctx, typedQrows, typedRows, { t, valueLabel }, areaShow.place)}
       onPick={pick}
-      onScope={setQ}
+      folderRequest={folderRequest}
       folders={counts.folders}
       kinds={counts.kinds}
       recent={recent}
@@ -813,7 +822,14 @@ function Shell(props: {
           onShowFolder={showFolder}
           onOpenRoles={openRoles}
           hasTerms={listParsed.terms.length > 0}
-          tokens={listQ.split(/\s+/).filter((word) => word.indexOf(":") > 0)}
+          tokens={listQ
+            .split(/\s+/)
+            .filter((word) => word.indexOf(":") > 0 && !(listFolder && getFilter(word, "folder") === listFolder))}
+          folder={listFolder}
+          folders={counts.folders}
+          // From the text the list answers, not from what stands half typed.
+          onFolder={(path) => setQ(setFilter(listQ, "folder", path, { key: keyLabel, value: valueLabel }))}
+          onChooseFolder={() => setFolderRequest((n) => n + 1)}
           onRemoveToken={removeToken}
           withheldImports={counts.withheldImports}
           receipt={Boolean(token)}

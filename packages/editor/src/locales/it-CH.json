@@ -516,6 +516,7 @@
   "ctx.quarantine": "Quarantena",
   "ctx.mine": "Il mio spazio",
   "search.placeholder": "Cerca in «{view}» — parola, ID di sezione o filtro",
+  "search.placeholderFolder": "Cerca in «{view}» — parola, ID di sezione o filtro come {folder}:",
   "search.clear": "Svuota",
   "search.listLabel": "Suggerimenti",
   "mode.toAdvanced": "Passa alle espressioni",
@@ -526,7 +527,6 @@
   "panel.axes": "Assi",
   "panel.any": "tutti",
   "panel.folders": "Cartelle",
-  "panel.allFolders": "tutte le cartelle",
   "panel.folderHint": "Le cartelle sono solo una via verso il testo. Chi può vederlo lo decide il bundle.",
   "panel.recent": "Ricerche recenti",
   "panel.narrow": "Restringi",
@@ -1879,9 +1879,11 @@
   "bt.noHit": "Nessun bundle corrisponde a «{query}».",
   "scope.all": "ovunque",
   "scope.label": "Cerca in: {folder}",
+  "scope.unlisted": "Cerca in: {folder} (non nell’elenco delle cartelle)",
   "scope.title": "Cerca in",
   "scope.pick": "Scegli un bundle o una cartella",
   "scope.everywhere": "Cerca ovunque",
+  "place.in": "in",
   "nn.placeNone": "nessuna – si sceglie al momento di archiviare",
   "back.resultsShort": "Risultati"
 }

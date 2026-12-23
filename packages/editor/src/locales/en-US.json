@@ -516,6 +516,7 @@
   "ctx.quarantine": "Quarantine",
   "ctx.mine": "My area",
   "search.placeholder": "Search in “{view}” — a word, a section id, or a filter",
+  "search.placeholderFolder": "Search in “{view}” — a word, a section id, or a filter such as {folder}:",
   "search.clear": "Clear",
   "search.listLabel": "Suggestions",
   "mode.toAdvanced": "Switch to expressions",
@@ -526,7 +527,6 @@
   "panel.axes": "Axes",
   "panel.any": "any",
   "panel.folders": "Folders",
-  "panel.allFolders": "all folders",
   "panel.folderHint": "Folders are just a way to the text. Who may see it is decided by the bundle.",
   "panel.recent": "Recent searches",
   "panel.narrow": "Narrow down",
@@ -1868,9 +1868,11 @@
   "bt.noHit": "No bundle matches “{query}”.",
   "scope.all": "everywhere",
   "scope.label": "Search in: {folder}",
+  "scope.unlisted": "Search in: {folder} (not in the folder list)",
   "scope.title": "Search in",
   "scope.pick": "Choose a bundle or folder",
   "scope.everywhere": "Search everywhere",
+  "place.in": "in",
   "nn.placeNone": "none – chosen when the note is filed",
   "back.resultsShort": "Results"
 }
