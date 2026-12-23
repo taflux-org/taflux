@@ -32,7 +32,7 @@ import {
   refinementTypes,
   supersedeTypes,
 } from "../src/lib/edges.js";
-import { overviewRows } from "../src/lib/folder-tree.js";
+import { foldName, overviewRows } from "../src/lib/folder-tree.js";
 import { AXIS_VALUES, applyQuery, type Context, foldText, parseQuery } from "../src/lib/query.js";
 import { CATEGORIES, categoryOf, defaultCutoff } from "../src/lib/review.js";
 
@@ -693,6 +693,26 @@ describe("find_sections gives the rows the browser worked out", () => {
     for (const w of [...SPECIAL_WORDS, "İstanbul", "ΣΊΣΥΦΟΣ", "ǅ", "ﬀ"]) {
       expect(foldText(w), w).toBe(foldWord(w));
     }
+  });
+});
+
+describe("names are compared the same in the browser and on the server (ADR 0101)", () => {
+  it("foldName: umlauts as German writes them without, accents away", async () => {
+    const { foldName: onServer } = (await import(/* @vite-ignore */ CATALOG_MODULE)) as {
+      foldName: (w: string) => string;
+    };
+    for (const w of [
+      ...SPECIAL_WORDS,
+      "Lüftung",
+      "Lu\u0308ftung",
+      "GRÖSSE",
+      "Straße",
+      "Café Crème",
+      "baugruben_2.md",
+    ]) {
+      expect(foldName(w.normalize("NFC")).text, w).toBe(onServer(w));
+    }
+    expect(onServer("Lüftung")).toBe("lueftung");
   });
 });
 

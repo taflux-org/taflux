@@ -396,7 +396,7 @@ test("a hit far down → note → Back: the list is back at the same scroll posi
 
 test("the note title in the list opens the note at its first hit", async ({ page }) => {
   await search(page, "pauschale");
-  await page.locator(".grp", { hasText: "Spesenreglement" }).click();
+  await page.locator(".grp-t", { hasText: "Spesenreglement" }).click();
   await expect(page).toHaveURL(/#\/note\/sec-a00002$/);
 });
 

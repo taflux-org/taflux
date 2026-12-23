@@ -41,6 +41,11 @@ const PATHS: Record<string, ReactNode> = {
       <path d="M6 9.5V6.5h5l2 2h8v8h-3" />
     </>
   ),
+  // A favourite.
+  star: <path d="M12 4l2.4 5 5.4.7-4 3.8 1 5.5-4.8-2.7L7.2 19l1-5.5-4-3.8 5.4-.7z" />,
+  // The explorer's two views.
+  tree: <path d="M5 4v14h5M5 9h5M13 9h6M13 18h6M8 4h8" />,
+  list: <path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" />,
   chev: <path d="M9 6l6 6-6 6" />,
   chevDown: <path d="M6 9l6 6 6-6" />,
   chevUp: <path d="M6 15l6-6 6 6" />,

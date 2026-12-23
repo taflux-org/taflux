@@ -85,7 +85,7 @@ describe("the admin's list «Widersprüche»", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Länge der Fluchtwege" }));
     expect(s.opened).toEqual([{ file: "brandschutz/fluchtwege.md", id: "sec-99d274" }]);
-    fireEvent.click(screen.getByRole("button", { name: "Zu «Rollen je Bundle»" }));
+    fireEvent.click(screen.getByRole("button", { name: "Zu «Bundles und Rollen»" }));
     expect(s.roles()).toBe(1);
   });
 

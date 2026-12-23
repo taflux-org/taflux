@@ -21,6 +21,7 @@ const STORAGE_KEYS = {
   showCanonical: "taflux.canon",
   recentSearches: "taflux.recent",
   searchCacheMinutes: "taflux.searchCacheMinutes",
+  explorerView: "taflux.explorerView",
 } as const;
 
 const MAX_RECENT_SEARCHES = 8;
@@ -71,6 +72,17 @@ export function loadLocale(): Locale | null {
 
 export function saveLocale(locale: Locale): void {
   write(STORAGE_KEYS.locale, locale);
+}
+
+/** How the explorer shows folders: all as a tree, or one at a time as a list. */
+export type ExplorerView = "tree" | "list";
+
+export function loadExplorerView(): ExplorerView {
+  return read(STORAGE_KEYS.explorerView) === "list" ? "list" : "tree";
+}
+
+export function saveExplorerView(view: ExplorerView): void {
+  write(STORAGE_KEYS.explorerView, view);
 }
 
 export function loadShowCanonical(): boolean {

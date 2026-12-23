@@ -28,6 +28,8 @@ export interface NoteBarProps {
    * brand in the bar above does that already, «← Start» said it twice.
    */
   backLabel?: string;
+  /** The explorer's button, before the way back or the brand. */
+  lead?: ReactNode;
   /** Name of the navigation landmark around the link back. */
   backNavLabel: string;
   onBack?: () => void;
@@ -52,14 +54,22 @@ export function NoteBar(props: NoteBarProps): JSX.Element {
   return (
     <div className={props.side ? "notebar has-side" : "notebar"}>
       <div className={props.backLabel || props.home ? "nb-in" : "nb-in no-back"}>
-        {!(props.backLabel && props.onBack) && props.home && <div className="nb-back nb-home">{props.home}</div>}
+        {!(props.backLabel && props.onBack) && props.home && (
+          <div className="nb-back nb-home">
+            {props.lead}
+            {props.home}
+          </div>
+        )}
         {props.backLabel && props.onBack && (
-          <nav className="nb-back" aria-label={props.backNavLabel}>
-            <button type="button" className="linkish backlink" onClick={props.onBack} title={props.backLabel}>
-              <span aria-hidden="true">← </span>
-              <span className="nb-label">{props.backLabel}</span>
-            </button>
-          </nav>
+          <div className="nb-back">
+            {props.lead}
+            <nav aria-label={props.backNavLabel}>
+              <button type="button" className="linkish backlink" onClick={props.onBack} title={props.backLabel}>
+                <span aria-hidden="true">← </span>
+                <span className="nb-label">{props.backLabel}</span>
+              </button>
+            </nav>
+          </div>
         )}
         {props.file && <div className="nb-file">{props.file}</div>}
         {props.run && <div className="nb-run">{props.run}</div>}

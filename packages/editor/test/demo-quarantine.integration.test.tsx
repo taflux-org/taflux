@@ -11,7 +11,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { App } from "../src/App.js";
 import type { Adapter } from "../src/lib/adapter.js";
 import { I18nProvider } from "../src/lib/i18n.js";
-import { BundleTree } from "../src/panels/BundleTree.js";
+import { BundleTable } from "../src/panels/BundleTable.js";
 import { searchBox, setupUser } from "./helpers.js";
 
 /**
@@ -697,7 +697,10 @@ describe("superseding into a narrower reader circle, in the demo", () => {
       timeout: 15_000,
     });
     await waitFor(() => expect(readFileSync(join(root, COPY), "utf8")).toMatch(/by: human:demo/), { timeout: 15_000 });
-    await waitFor(() => expect(document.querySelector(".note-file")?.textContent).toContain(COPY), { timeout: 15_000 });
+    // The head shows the path part by part, and whole as the file's title.
+    await waitFor(() => expect(document.querySelector(".note-file .npath-file")?.getAttribute("title")).toBe(COPY), {
+      timeout: 15_000,
+    });
   }, 40_000);
 });
 
@@ -709,13 +712,7 @@ describe("creating a bundle in the settings, against the real server", () => {
     const adapter = await humanAdapter();
     render(
       <I18nProvider locale="de-CH">
-        <BundleTree
-          adapter={adapter}
-          onOpen={() => {}}
-          onMutated={() => {}}
-          onToast={(m) => toasts.push(m)}
-          reloadKey={0}
-        />
+        <BundleTable adapter={adapter} onMutated={() => {}} onToast={(m) => toasts.push(m)} reloadKey={0} />
       </I18nProvider>,
     );
     // At the top level: a bundle inside a bundle is refused (bundles do

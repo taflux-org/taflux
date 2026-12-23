@@ -386,7 +386,7 @@ describe("command mode: «/» in the search field", () => {
   });
 
   // Every category of the settings dialog; «Kantenvorschläge» is one of
-  // its own (ADR 0087, point 11).
+  // its own (ADR 0087, point 11), so are the shortcuts (ADR 0101).
   it("all thirteen settings are found by «/settings»", async () => {
     await slash("/settings");
     expect(document.querySelectorAll(".actionrow")).toHaveLength(13);

@@ -1,7 +1,7 @@
 import { type JSX, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Adapter } from "./lib/adapter.js";
 import { useAreaDisplay } from "./lib/area-display.js";
-import { useMayChangeAnywhere, useMyArea } from "./lib/bundle-rights.js";
+import { useMayChangeAnywhere, useMyArea, useRightsLookup } from "./lib/bundle-rights.js";
 import type { Row } from "./lib/corpus.js";
 import { I18nProvider, type Locale, makeI18n, useI18n } from "./lib/i18n.js";
 import { LeaveGuardProvider, useLeaveGuardState } from "./lib/leave-guard.js";
@@ -14,7 +14,7 @@ import {
   saveLocale,
   saveShowCanonical,
 } from "./lib/preferences.js";
-import { CONTEXTS, type Context, getFilter, parseQuery, rewriteQuery } from "./lib/query.js";
+import { CONTEXTS, type Context, getFilter, parseQuery, rewriteQuery, setFilter } from "./lib/query.js";
 import { defaultCutoff } from "./lib/review.js";
 import type { Route } from "./lib/route.js";
 import { splitEntryKey } from "./lib/run.js";
@@ -35,12 +35,13 @@ import {
   snapshotOf,
   useRouteSync,
 } from "./lib/use-route.js";
+import { Explorer } from "./panels/Explorer.js";
 import { HitBar } from "./panels/HitBar.js";
 import { QuarantineDetail } from "./panels/QuarantinePanel.js";
 import { quarantineKey, unaddressedKey } from "./panels/ResultList.js";
 import { SearchField } from "./panels/SearchField.js";
 import { SessionBar } from "./panels/SessionBar.js";
-import { AppBar, BarActions, BrandButton, ListSearch } from "./shell/AppBar.js";
+import { AppBar, BarActions, BrandButton, ExplorerButton, ListSearch } from "./shell/AppBar.js";
 import { backLabel } from "./shell/back-link.js";
 import { commandActions } from "./shell/command-actions.js";
 import { ForeignFileDetail, NoteDetail, PageBack, PendingDetail, UnknownSectionDetail } from "./shell/DetailPage.js";
@@ -56,7 +57,7 @@ import { useOverviewData } from "./shell/use-overview-data.js";
 import { useDocumentTitle, usePageFocus } from "./shell/use-page-focus.js";
 import { useResultLists } from "./shell/use-result-lists.js";
 import { useRun } from "./shell/use-run.js";
-import { useSearchShortcut, useToc } from "./shell/use-shortcuts.js";
+import { useExplorer, useSearchShortcut, useToc } from "./shell/use-shortcuts.js";
 import { useToast } from "./shell/use-toast.js";
 import { useWindows } from "./shell/use-windows.js";
 import { type OpenFromWindow, ShellWindows } from "./shell/Windows.js";
@@ -127,7 +128,7 @@ function Shell(props: {
   setShowCanonical: (value: boolean) => void;
 }): JSX.Element {
   const { adapter } = props;
-  const { t, valueLabel } = useI18n();
+  const { t, keyLabel, valueLabel } = useI18n();
 
   // A receipt URL skips the start page and opens quarantine on its one
   // section. Read once at mount, like the address of the page: a hash and
@@ -184,6 +185,7 @@ function Shell(props: {
   /** The run (review or quarantine) the open entry belongs to. */
   const [session, setSession] = useState<NavSession | null>(initial.page.session);
   const w = useWindows();
+  const explorer = useExplorer();
   const mayChangeAnywhere = useMayChangeAnywhere(props.adapter);
   /**
    * «My area» (ADR 0078): its path, null without one yet. Offered beside the
@@ -191,6 +193,8 @@ function Shell(props: {
    */
   const myArea = useMyArea(props.adapter);
   const areaShow = useAreaDisplay(props.adapter);
+  /** Bundle and roles of a file, for the head of each note in the list. */
+  const rightsLookup = useRightsLookup(props.adapter);
   const openOperationalNotices = useOpenOperationalNotices(props.adapter);
   const [recallOff, setRecallOff] = useState(false);
   const { toast, showToast, showError } = useToast();
@@ -552,6 +556,7 @@ function Shell(props: {
         startReviewRun: run.startReviewRun,
         startQuarantineRun: run.startQuarantineRun,
         openSettings: w.setSettings,
+        openExplorer: () => explorer.show(),
         t,
       })}
       openRequest={searchRequest}
@@ -569,6 +574,7 @@ function Shell(props: {
       onStart={start}
       preview={previewItems(ctx, typedQrows, typedRows, { t, valueLabel }, areaShow.place)}
       onPick={pick}
+      onScope={setQ}
       folders={counts.folders}
       kinds={counts.kinds}
       recent={recent}
@@ -610,7 +616,21 @@ function Shell(props: {
       });
     });
 
+  const showFolder = (path: string): void => explorer.show(path);
+  /** From the explorer: the search in a folder, listed at once. */
+  const searchIn = (folder: string): void =>
+    guard(() => {
+      intend("open-results");
+      setCtx("all");
+      setSel(null);
+      setSelQ(null);
+      setQ(setFilter("", "folder", folder, { key: keyLabel, value: valueLabel }));
+      setStarted(true);
+    });
+  const openRoles = (): void => w.setSettings("bundles");
+
   const brandButton = <BrandButton onHome={goHome} />;
+  const explorerButton = <ExplorerButton onOpen={() => explorer.show()} />;
   const barActions = (
     <BarActions
       locale={props.locale}
@@ -693,6 +713,7 @@ function Shell(props: {
       noteHead={noteHead}
       head={{
         ...(back.kind !== "start" ? { back: { label: backText, onBack: goBack } } : {}),
+        lead: explorerButton,
         home: brandButton,
         run: sessionBar ?? hitBar ?? undefined,
         actions: barActions,
@@ -704,6 +725,8 @@ function Shell(props: {
       afterMutation={afterMutation}
       onToast={showToast}
       onConfirmed={(id) => run.onConfirmed(shownOpen.note.file, id)}
+      onShowFolder={showFolder}
+      onOpenRoles={openRoles}
       onFileInbox={() => {
         w.setFilingStart(shownOpen.note.file);
         w.setFiling(true);
@@ -735,6 +758,7 @@ function Shell(props: {
       <TooltipLayer />
       {!noteHeadInside && (
         <AppBar
+          explorer={explorerButton}
           brand={started ? brandButton : null}
           search={
             started && page === "list" ? (
@@ -752,6 +776,7 @@ function Shell(props: {
           myArea={myArea}
           searchField={searchField}
           counts={counts}
+          place={areaShow.place}
           quarantineCount={quarantine.length}
           mayChangeAnywhere={mayChangeAnywhere}
           onPickView={goCtx}
@@ -761,6 +786,7 @@ function Shell(props: {
             setStarted(true);
           }}
           onOpenRecent={(x) => openFromWindow(x.file, x.id)}
+          onShowFolder={explorer.show}
           open={{
             edgeProposals: () => w.setDeciding(true),
             exceptionRequests: () => w.setApproving(true),
@@ -783,6 +809,10 @@ function Shell(props: {
           endNote={run.endNote}
           dismissEndNote={run.dismissEndNote}
           place={areaShow.place}
+          groups={areaShow.groups}
+          rightsOf={rightsLookup}
+          onShowFolder={showFolder}
+          onOpenRoles={openRoles}
           hasTerms={listParsed.terms.length > 0}
           tokens={listQ.split(/\s+/).filter((word) => word.indexOf(":") > 0)}
           onRemoveToken={removeToken}
@@ -848,6 +878,38 @@ function Shell(props: {
         </div>
       )}
 
+      {explorer.open && (
+        <Explorer
+          key={explorer.at ?? ""}
+          adapter={adapter}
+          person={props.person?.id}
+          at={explorer.at}
+          openNote={
+            page === "note" && note !== null && noteFile
+              ? {
+                  file: noteFile,
+                  sections: note.sections.map((x) => ({ id: x.id, title: x.title, depth: x.depth })),
+                }
+              : undefined
+          }
+          counts={counts.overview?.folders}
+          onClose={explorer.close}
+          onOpen={(file, id) => {
+            // A section of the note shown: a way within the page.
+            if (id && page === "note" && file === noteFile) jump(file, id, "open-hit", hits, session);
+            else openFromWindow(file, id);
+          }}
+          onSearchIn={searchIn}
+          onNewNote={(folder) => {
+            w.setNewNoteAt(folder);
+            w.setNewNote(true);
+          }}
+          onOpenInbox={() => w.setFiling(true)}
+          onOpenRoles={openRoles}
+          onMutated={reloadAll}
+          onToast={showToast}
+        />
+      )}
       <ShellWindows
         adapter={adapter}
         w={w}

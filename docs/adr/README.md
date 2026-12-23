@@ -178,11 +178,21 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0085](0085-edge-suggestions-by-a-language-model-in-a-process-of-their-own.md) | Edges are suggested by a language model, in a process of their own, into a log; people accept or reject them | Accepted |
 | [0086](0086-between-two-local-bundles-only-related-and-terms-with-a-role-are-protected.md) | Between two bundles with scope local only the type with the role `related`; a term with a role is protected | Accepted |
 | [0087](0087-edge-suggestions-every-type-either-direction-what-set-relation-takes-best-five.md) | Edge suggestions: every type, either direction, only what `set_relation` takes, the best five per section | Accepted |
-| [0088](0088-notes-move-within-a-bundle-bundles-renamed-and-deleted-by-admins.md) | Notes move within their bundle in one commit, with a preview; bundles are renamed and deleted by admins | Accepted |
+| [0088](0088-notes-move-within-a-bundle-bundles-renamed-and-deleted-by-admins.md) | Notes move within their bundle in one commit, with a preview; bundles are renamed and deleted by admins | Accepted; point 9 changed by 0101 |
 | [0089](0089-node-26-pnpm-installed-by-npm-on-debian-bookworm.md) | taflux runs on Node 26; the image installs pnpm with npm in the version `packageManager` names, on Debian bookworm | Accepted |
 | [0090](0090-tsdown-builds-the-packages-instead-of-tsup.md) | tsdown builds knowledge-store, retrieval and mcp-server instead of tsup | Accepted |
 | [0091](0091-biome-lints-instead-of-eslint-no-formatter-yet-typescript-7-only.md) | Biome lints instead of ESLint; no formatter yet; TypeScript 7 is the only TypeScript | Accepted; point 6 superseded by 0092 |
 | [0092](0092-biome-formats-the-code-two-spaces-width-120-imports-sorted.md) | Biome formats the code: Biome's defaults with 2 spaces and width 120, imports sorted | Accepted |
+| [0093](0093-one-folder-tree-for-every-place-ark-tree-view-inbox-left-out.md) | Every place that shows folders uses one model and one Ark tree view; the inbox is in none of them | Accepted; points 4 and 6 changed by 0101 |
+| [0094](0094-app-shell-split-into-src-shell-without-a-change-of-behaviour.md) | The editor's shell is split into files under `src/shell/`, without a change of behaviour | Accepted |
+| [0095](0095-generated-only-on-a-change-of-content-file-verified-with-the-latest-time-per-actor.md) | `generated` changes only with the content; the file's `verified` names each actor's latest valid confirmation | Accepted |
+| [0096](0096-taflux-writes-okf-v0-3-and-reads-what-others-write-in-it.md) | taflux writes OKF v0.3 and reads what others write in it: single values as lists, bundle metadata admitted, import keeps description and resource | Proposed; links decided by 0098 |
+| [0097](0097-taflux-keys-x-taflux-state-and-x-taflux-source.md) | taflux's own data in a header lives under `x-taflux-state`, and in a source under `x-taflux-source`; the profile is `taflux-okf/2` | Accepted |
+| [0098](0098-links-follow-okf-v0-3-taflux-uri-unique-section-ids-export-for-in-house-use.md) | Links follow OKF v0.3, a section in another bundle is addressed as `taflux://<bundle>/<section>`, section ids are unique in the whole base, and the export is a copy for in-house use | Accepted; point 6 amended by 0099 |
+| [0099](0099-section-ids-start-with-four-hex-digits-and-are-checked-against-the-whole-base.md) | Section ids start with four hex digits and are checked against the whole base, by the database or else by `git grep` | Accepted |
+| [0100](0100-a-footnote-cites-a-source-entry-and-taflux-writes-its-definition-in-the-section.md) | A footnote cites a `sources` entry, and taflux writes its definition into the section from that entry | Accepted |
+| [0101](0101-explorer-shows-bundles-folders-and-notes-in-a-navigation-drawer.md) | The explorer shows bundles, folders and notes in a navigation drawer; every note says where it lies and who may read it | Accepted; points 1 and 6 extended by 0102 |
+| [0102](0102-explorer-with-favourites-and-a-list-view-bundles-and-roles-in-one-table.md) | The explorer has favourites and a list view, the search field says where it searches, and bundles and roles stand in one table | Accepted |
 
 ## Quellen zur Form
 

@@ -68,6 +68,12 @@ export interface FolderTreeViewProps<L extends TreeLeaf = TreeLeaf> {
    * marked. Beside the search it follows the row marked in the list.
    */
   reveal?: string;
+  /**
+   * The row one is at (a click or the arrow keys), marked like `reveal` but
+   * without opening its way: closing a folder above it must stay possible.
+   */
+  marked?: string;
+  onMark?: (path: string) => void;
   /** The open folders, when the place decides them; else the tree keeps them. */
   expanded?: readonly string[];
   onExpandedChange?: (paths: string[]) => void;
@@ -88,6 +94,8 @@ export interface FolderTreeViewProps<L extends TreeLeaf = TreeLeaf> {
   /** The leaves loaded below each folder, shown before its subfolders. */
   leaves?: ReadonlyMap<string, readonly L[]>;
   renderLeaf?: (leaf: L) => ReactNode;
+  /** Controls at the end of a leaf, beside it for the same reason as `actions`. */
+  leafActions?: (leaf: L) => ReactNode;
   /** A key on a leaf, before the tree acts on it. */
   onLeafKey?: (leaf: L, e: KeyboardEvent<HTMLElement>) => void;
   /**
@@ -178,21 +186,37 @@ export function FolderTreeView<L extends TreeLeaf = TreeLeaf>(props: FolderTreeV
     report([...new Set([...open, ...way])].map(toPath));
   }, [props.selected, props.reveal, parentOf, report]);
 
+  const line = (el: JSX.Element, actions: ReactNode): JSX.Element =>
+    actions ? (
+      <div className="ftv-line">
+        {el}
+        <span className="ftv-actions">{actions}</span>
+      </div>
+    ) : (
+      el
+    );
   const renderNode = (node: Node<L>, indexPath: number[]): JSX.Element | null => {
     if (node.leaf) {
       const leaf = node.leaf;
       return (
         <TreeView.NodeProvider key={node.id} node={node} indexPath={indexPath}>
-          <TreeView.Item className="ftv-row ftv-leaf" onKeyDown={(e) => props.onLeafKey?.(leaf, e)}>
-            <span className="ftv-chevron" aria-hidden="true" />
-            {props.renderLeaf ? props.renderLeaf(leaf) : <TreeView.ItemText>{leaf.label}</TreeView.ItemText>}
-          </TreeView.Item>
+          {line(
+            <TreeView.Item className="ftv-row ftv-leaf" onKeyDown={(e) => props.onLeafKey?.(leaf, e)}>
+              <span className="ftv-chevron" aria-hidden="true" />
+              {props.renderLeaf ? props.renderLeaf(leaf) : <TreeView.ItemText>{leaf.label}</TreeView.ItemText>}
+            </TreeView.Item>,
+            props.leafActions?.(leaf),
+          )}
         </TreeView.NodeProvider>
       );
     }
     const row = node.row;
     if (!row) return null;
-    const shown = props.reveal !== undefined && toId(props.reveal) === node.id;
+    const shown = [props.reveal, props.marked].some((p) => p !== undefined && toId(p) === node.id);
+    const mark = props.onMark
+      ? { onClick: () => props.onMark?.(row.path), onFocus: () => props.onMark?.(row.path) }
+      : {};
+    const title = row.title ?? row.path;
     const body = (
       <>
         <FolderMark kind={row.kind} size={13} />
@@ -201,15 +225,6 @@ export function FolderTreeView<L extends TreeLeaf = TreeLeaf>(props: FolderTreeV
       </>
     );
     const actions = props.actions?.(row);
-    const line = (el: JSX.Element): JSX.Element =>
-      actions ? (
-        <div className="ftv-line">
-          {el}
-          <span className="ftv-actions">{actions}</span>
-        </div>
-      ) : (
-        el
-      );
     const onKeyDown = (e: KeyboardEvent<HTMLElement>): void => props.onRowKey?.(row, e);
     return (
       <TreeView.NodeProvider key={node.id} node={node} indexPath={indexPath}>
@@ -218,7 +233,8 @@ export function FolderTreeView<L extends TreeLeaf = TreeLeaf>(props: FolderTreeV
             {line(
               <TreeView.BranchControl
                 className={`ftv-row${shown ? " shown" : ""}`}
-                title={row.path}
+                title={title}
+                {...mark}
                 onKeyDown={onKeyDown}
               >
                 <TreeView.BranchTrigger
@@ -229,6 +245,7 @@ export function FolderTreeView<L extends TreeLeaf = TreeLeaf>(props: FolderTreeV
                 </TreeView.BranchTrigger>
                 <TreeView.BranchText className="ftv-text">{body}</TreeView.BranchText>
               </TreeView.BranchControl>,
+              actions,
             )}
             <TreeView.BranchContent>
               {node.children.map((child, i) => renderNode(child, [...indexPath, i]))}
@@ -236,10 +253,11 @@ export function FolderTreeView<L extends TreeLeaf = TreeLeaf>(props: FolderTreeV
           </TreeView.Branch>
         ) : (
           line(
-            <TreeView.Item className={`ftv-row${shown ? " shown" : ""}`} title={row.path} onKeyDown={onKeyDown}>
+            <TreeView.Item className={`ftv-row${shown ? " shown" : ""}`} title={title} {...mark} onKeyDown={onKeyDown}>
               <span className="ftv-chevron" aria-hidden="true" />
               <TreeView.ItemText className="ftv-text">{body}</TreeView.ItemText>
             </TreeView.Item>,
+            actions,
           )
         )}
       </TreeView.NodeProvider>

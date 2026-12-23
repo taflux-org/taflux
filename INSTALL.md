@@ -282,7 +282,7 @@ Bestaetigen geht nur mit einer angemeldeten Person; ein Agent bestaetigt
 nie, auch nicht im Auftrag einer Person. Ohne Anmeldung startet taflux
 nicht (ADR 0051); einzige Ausnahme ist der Endpunkt «nur schreiben»
 (Profil `write-only`), der nichts liest und nur in Quarantaene ablegt. Rollen
-setzt ein admin im Editor unter Einstellungen → «Rollen je Bundle» oder
+setzt ein admin im Editor unter Einstellungen → «Bundles und Rollen» oder
 mit dem Werkzeug `set_bundle_roles`.
 
 **Betriebsregel: Nur der taflux-Server hat Schreibzugriff auf das

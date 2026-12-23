@@ -190,6 +190,9 @@ describe(`the editor's first display (${N} notes)`, () => {
             });
           },
         ],
+        ["browse_notes, a folder of every generated note", () => call("browse_notes", { folder: "grundlagen/gen" })],
+        ["browse_notes, a name", () => call("browse_notes", { words: ["notiz-001"], limit: 25 })],
+        ["browse_notes, a word no name holds", () => call("browse_notes", { words: ["gibtesnicht"], limit: 25 })],
         ["note_context of one note", () => call("note_context", { file: "brandschutz/fluchtwege.md", since })],
         ["list_review_queue (inbox window, agents)", () => call("list_review_queue", { since })],
       ];

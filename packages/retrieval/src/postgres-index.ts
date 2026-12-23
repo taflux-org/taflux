@@ -354,6 +354,27 @@ export interface FullWrite {
   abort(): Promise<void>;
 }
 
+/**
+ * Version of the tables and of what the index service writes into a row. A
+ * database written by an older version or for another embedder dimension is
+ * dropped and rebuilt — the index is derived and `CREATE TABLE IF NOT EXISTS`
+ * alone would keep old columns and fail on the first write (same reasoning
+ * as the SQLite file).
+ *
+ * Raise it also when only the reading of a note changes (header keys, the
+ * form of an id): the marker then names the same commit, so without a new
+ * version nothing is read again, and a search silently misses every section
+ * the older code could not read (ADR 0025, point 3).
+ * `mcp-server/test/index-format.test.ts` holds the rows of a fixed note.
+ *
+ * 4 (ADR 0047): `docs.fingerprint`, `edges.approval`.
+ * 5 (ADR 0071): `docs` partitioned by `readers_key`, `bundle_circles`.
+ * 6 (ADR 0073): `docs.note_title` in the BM25 index.
+ * 7 (ADR 0074): `doc_files`.
+ * 8 (ADR 0097, ADR 0099): the header under `x-taflux-state`, ids from 4 digits.
+ */
+export const INDEX_SCHEMA_VERSION = 8;
+
 export class PostgresVecIndex implements IndexPort {
   private readonly pool: pg.Pool;
   private readonly embedder: EmbedderPort;
@@ -433,18 +454,6 @@ export class PostgresVecIndex implements IndexPort {
   }
 
   /**
-   * Schema version of the tables. A database written by an older version or
-   * for another embedder dimension is dropped and rebuilt — the index is
-   * derived and `CREATE TABLE IF NOT EXISTS` alone would keep old columns
-   * and fail on the first write (same reasoning as the SQLite file).
-   */
-  // 4 (ADR 0047): `docs.fingerprint`, `edges.approval`.
-  // 5 (ADR 0071): `docs` partitioned by `readers_key`, `bundle_circles`.
-  // 6 (ADR 0073): `docs.note_title` in the BM25 index.
-  // 7 (ADR 0074): `doc_files`.
-  private static readonly SCHEMA_VERSION = 7;
-
-  /**
    * What the stored vectors depend on beyond their length, and how the word
    * search splits words. The word search is named only when set, so a
    * database built without settings keeps its key and is not rebuilt.
@@ -495,10 +504,7 @@ export class PostgresVecIndex implements IndexPort {
       await client.query("ALTER TABLE taflux_meta ADD COLUMN IF NOT EXISTS indexed_commit text");
       const meta = await client.query("SELECT version, dimension, layout FROM taflux_meta");
       const row = meta.rows[0] as { version: number; dimension: number; layout: string | null } | undefined;
-      if (
-        row &&
-        (row.version !== PostgresVecIndex.SCHEMA_VERSION || row.dimension !== dim || row.layout !== this.layoutKey())
-      ) {
+      if (row && (row.version !== INDEX_SCHEMA_VERSION || row.dimension !== dim || row.layout !== this.layoutKey())) {
         // CASCADE takes the partitions with the parent table.
         await client.query("DROP TABLE IF EXISTS docs CASCADE");
         await client.query("DROP TABLE IF EXISTS edges");
@@ -513,7 +519,7 @@ export class PostgresVecIndex implements IndexPort {
          ON CONFLICT (only_row) DO UPDATE
            SET version = excluded.version, dimension = excluded.dimension,
                layout = excluded.layout`,
-        [PostgresVecIndex.SCHEMA_VERSION, dim, this.layoutKey()],
+        [INDEX_SCHEMA_VERSION, dim, this.layoutKey()],
       );
       // `readers_key` is the partition key (ADR 0071) and therefore part of
       // every unique key. `bundle_id` stays in the key, right after it: the
@@ -691,8 +697,8 @@ export class PostgresVecIndex implements IndexPort {
       throw new IndexNotReadyError("no taflux_meta table");
     }
     if (!row) throw new IndexNotReadyError("empty taflux_meta");
-    if (row.version !== PostgresVecIndex.SCHEMA_VERSION) {
-      throw new IndexNotReadyError(`schema ${row.version}, this code reads ${PostgresVecIndex.SCHEMA_VERSION}`);
+    if (row.version !== INDEX_SCHEMA_VERSION) {
+      throw new IndexNotReadyError(`schema ${row.version}, this code reads ${INDEX_SCHEMA_VERSION}`);
     }
     if (row.dimension !== this.layout.full || row.layout !== this.layoutKey()) {
       throw new IndexNotReadyError("built for another embedder or vector layout than this endpoint uses");

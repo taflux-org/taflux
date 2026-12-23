@@ -131,7 +131,7 @@ describe("list_open_contradictions, the admin's list", () => {
     ]);
     expect(pair.scope_local_possible).toBe(true);
     // Petra (administration) reads brandschutz, not Projekt B: of that end
-    // only the bundle's path, which she sees in «Roles per bundle» anyway.
+    // only the bundle's path, which she sees in «Bundles and roles» anyway.
     const said = JSON.stringify(pair.items);
     expect(said).toContain(SECTION);
     for (const s of ["Fluchtweglänge im 2. UG", "sec-18d2", "Sprinkler im 2. UG"]) {

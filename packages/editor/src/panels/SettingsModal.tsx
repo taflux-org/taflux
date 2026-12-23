@@ -20,11 +20,11 @@ import { loadSearchCacheMinutes, MAX_SEARCH_CACHE_MINUTES, saveSearchCacheMinute
 import { clearSearchCache, searchCacheSize } from "../lib/search-cache.js";
 import { type SignedInPerson, signInMode, signOut } from "../lib/sign-in.js";
 import { BundleActions } from "./BundleActions.js";
-import { BundleRoles } from "./BundleRoles.js";
-import { BundleTree } from "./BundleTree.js";
+import { BundleTable } from "./BundleTable.js";
 import { DeliveriesPanel } from "./DeliveriesPanel.js";
 import { UnusedAreas } from "./MyArea.js";
 import { OperationalNoticesPanel } from "./OperationalNoticesPanel.js";
+import { ShortcutSettings } from "./ShortcutSettings.js";
 import { VocabularyPanel, type VocabularyTerm } from "./VocabularyPanel.js";
 
 /**
@@ -37,8 +37,8 @@ import { VocabularyPanel, type VocabularyTerm } from "./VocabularyPanel.js";
  * switch) and «Semantische Suche: immer an» (the search by meaning runs on
  * Enter, without a switch: ADR 0041).
  *
- * «Rollen je Bundle» shows who may read, change and confirm in each bundle;
- * an admin changes it there (ADR 0014).
+ * «Bundles und Rollen» shows every bundle with who may read, change and
+ * confirm in it; an admin changes it there (ADR 0014, ADR 0102).
  */
 
 export type SettingsCategory =
@@ -47,13 +47,13 @@ export type SettingsCategory =
   | "delivery"
   | "kinds"
   | "relations"
-  | "people"
   | "review"
   | "edge_suggestions"
   | "accountability"
   | "operational_notices"
   | "language"
   | "find"
+  | "shortcuts"
   | "profile";
 
 const GROUPS: { group: Key; items: { id: SettingsCategory; kw: string }[] }[] = [
@@ -62,7 +62,7 @@ const GROUPS: { group: Key; items: { id: SettingsCategory; kw: string }[] }[] = 
     items: [
       {
         id: "bundles",
-        kw: "bundle anlegen leserkreis eingang inbox einordnen create readers file",
+        kw: "bundle anlegen umbenennen löschen prüfen leserkreis nutzer benutzer rolle rollen gruppe people role create readers maintainer confirmer admin vier augen four eyes ruoli rôles",
       },
       {
         id: "index",
@@ -91,10 +91,6 @@ const GROUPS: { group: Key; items: { id: SettingsCategory; kw: string }[] }[] = 
     group: "set.g.ops",
     items: [
       {
-        id: "people",
-        kw: "nutzer benutzer rolle rollen gruppe people role maintainer confirmer reader admin vier augen four eyes",
-      },
-      {
         id: "review",
         kw: "intervall frist review monate cadence prüfrhythmus prüfzyklus zyklus vorschau review cycle",
       },
@@ -122,6 +118,10 @@ const GROUPS: { group: Key; items: { id: SettingsCategory; kw: string }[] }[] = 
       {
         id: "find",
         kw: "suche zwischenspeicher cache leeren löschen dauer ablauf bedeutung search clear recherche ricerca",
+      },
+      {
+        id: "shortcuts",
+        kw: "tastenkürzel tastatur kürzel taste explorer suche keyboard shortcut key scorciatoie tasti raccourcis clavier",
       },
       {
         id: "profile",
@@ -365,10 +365,8 @@ export function SettingsModal(props: SettingsModalProps): JSX.Element {
               </div>
 
               {cat === "bundles" && (
-                <BundleTree
+                <BundleTable
                   adapter={props.adapter}
-                  onOpen={(file) => props.onOpenNote(file)}
-                  onOpenRoles={() => pick("people")}
                   onMutated={props.onChanged}
                   onToast={props.onToast}
                   reloadKey={props.reloadKey}
@@ -380,7 +378,7 @@ export function SettingsModal(props: SettingsModalProps): JSX.Element {
                   onChanged={props.onChanged}
                   onToast={props.onToast}
                   onOpenNote={props.onOpenNote}
-                  onOpenRoles={() => pick("people")}
+                  onOpenRoles={() => pick("bundles")}
                 />
               )}
               {cat === "operational_notices" &&
@@ -424,10 +422,7 @@ export function SettingsModal(props: SettingsModalProps): JSX.Element {
                   onOpenNote={props.onOpenNote}
                 />
               )}
-              {cat === "people" && (
-                <BundleRoles adapter={props.adapter} onToast={props.onToast} onChanged={props.onChanged} />
-              )}
-              {cat === "people" && admin === true && <UnusedAreas adapter={props.adapter} />}
+              {cat === "bundles" && admin === true && <UnusedAreas adapter={props.adapter} />}
               {cat === "review" && (
                 <>
                   <ReviewCadence adapter={props.adapter} admin={admin} onToast={props.onToast} />
@@ -472,6 +467,7 @@ export function SettingsModal(props: SettingsModalProps): JSX.Element {
                 </>
               )}
               {cat === "find" && <SearchCacheSetting adapter={props.adapter} onToast={props.onToast} />}
+              {cat === "shortcuts" && <ShortcutSettings />}
               {cat === "profile" &&
                 (props.person ? (
                   <SignedInSetting person={props.person} />

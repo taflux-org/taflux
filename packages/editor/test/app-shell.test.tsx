@@ -290,28 +290,23 @@ describe("settings offer only what exists", () => {
     expect(dialog.textContent).not.toMatch(/Semantische Suche/);
   });
 
-  it("«Rollen je Bundle» shows the roles and writes nothing by looking (bundle-roles.test.tsx has the rest)", async () => {
+  it("«Bundles und Rollen» shows the roles and writes nothing by looking (bundle-roles.test.tsx has the rest)", async () => {
     // ADR 0014.
     const { adapter, calls } = appAdapter();
     render(<App adapter={withFindSections(adapter)} initialLocale="de-CH" />);
     fireEvent.click(await screen.findByRole("button", { name: "Einstellungen" }));
-    // The first page of the settings reads its counts (`directory_overview`,
-    // ADR 0093), which the reference adapter answers by reading notes,
-    // vocabulary and review list. Counting starts once those reads are
-    // done, so it holds what «Rollen je Bundle» does and nothing before.
+    // It is the first page of the settings.
+    await screen.findByText(/admins in schema\/repo\.md/);
+    // Its counts come from `directory_overview` (ADR 0093), which the
+    // reference adapter answers by reading several lists: wait for them.
     for (let seen = -1; seen !== calls.length; ) {
       seen = calls.length;
       await new Promise((r) => setTimeout(r, 50));
     }
-    const before = calls.length;
-    fireEvent.click(screen.getByRole("button", { name: "Rollen je Bundle" }));
-    await screen.findByText("readers – dürfen lesen");
-    // Read only: nothing written by looking. An admin also sees the areas
-    // without a sign-in (ADR 0078), which is a read as well.
-    await new Promise((r) => setTimeout(r, 20));
-    expect(
-      calls.slice(before).filter((c) => !["list_bundles", "list_inbox", "list_unused_areas"].includes(c.name)),
-    ).toEqual([]);
+    // Read only: nothing written by looking.
+    expect([...new Set(calls.map((c) => c.name))].filter((n) => !/^(list|get|read|find)_|^directory_/.test(n))).toEqual(
+      [],
+    );
   });
 });
 

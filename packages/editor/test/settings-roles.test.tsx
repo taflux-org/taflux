@@ -154,16 +154,15 @@ describe("settings for an admin", () => {
   it("a bundle he may not read is shown without a count of its notes", async () => {
     open("bundles", true);
     await screen.findByText("personal");
-    // The row of the common folder tree (docs/graveyard/entwurf/ordnerbaum.md#tfx-104a988).
-    const row = screen.getByText("personal").closest(".ftv-row")!;
-    expect(row.querySelector(".ns-count")!.textContent).toBe("—");
+    const row = screen.getByText("personal").closest("tr")!;
+    expect(row.querySelector(".bt-count")!.textContent).toBe("—");
     await waitFor(() => expect(button("+ Neues Bundle").disabled).toBe(false));
     // The admin manages the bundle; a subfolder in it is its maintainers'
     // — and he may not even read it.
     fireEvent.click(button("Aktionen für «personal»"));
     await screen.findAllByRole("menuitem");
     const entries = screen.getAllByRole("menuitem").map((m) => m.textContent);
-    expect(entries).toEqual(["Umbenennen…", "Löschen", "Prüfen…", "Rollen…"]);
+    expect(entries).toEqual(["Umbenennen…", "Prüfen…", "Löschen"]);
   });
 
   it("deliveries are shown", async () => {

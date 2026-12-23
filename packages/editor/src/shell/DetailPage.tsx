@@ -24,6 +24,8 @@ import type { Jump } from "./nav.js";
 export interface NoteHeadParts {
   /** The link back; absent when there is none (a direct link). */
   back?: { label: string; onBack: () => void };
+  /** The explorer's button. */
+  lead: ReactNode;
   /** The brand, as the way home when there is no way back. */
   home: ReactNode;
   /** The run's bar or the match bar. */
@@ -58,6 +60,8 @@ export function NoteDetail(props: {
   onToast: (message: string, isError?: boolean) => void;
   onConfirmed: (sectionId: string) => void;
   onFileInbox: () => void;
+  onShowFolder: (path: string) => void;
+  onOpenRoles: () => void;
   onMoved: (to: string, ids?: Record<string, string>) => void;
 }): JSX.Element {
   const { adapter, open, sectionId, editing, wide, hits, jump, head } = props;
@@ -184,6 +188,7 @@ export function NoteDetail(props: {
           <div className="notehead" ref={props.noteHead}>
             <NoteBar
               {...(head.back ? { backLabel: head.back.label, onBack: head.back.onBack } : { home: head.home })}
+              lead={head.lead}
               backNavLabel={t("back.nav")}
               run={head.run}
               file={fileLine}
@@ -203,6 +208,8 @@ export function NoteDetail(props: {
         {...(props.reviewing ? { reviewRows: noteRows } : {})}
         onConfirmed={props.onConfirmed}
         onFileInbox={props.onFileInbox}
+        onShowFolder={props.onShowFolder}
+        onOpenRoles={props.onOpenRoles}
         onMoved={props.onMoved}
       />
     </SectionLinkContext.Provider>

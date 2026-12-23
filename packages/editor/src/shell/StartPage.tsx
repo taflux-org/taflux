@@ -1,7 +1,10 @@
 import type { JSX, ReactNode } from "react";
-import type { Row } from "../lib/corpus.js";
+import { noteName, type Row } from "../lib/corpus.js";
+import type { FolderRow } from "../lib/folder-tree.js";
 import { useI18n } from "../lib/i18n.js";
-import type { Context } from "../lib/query.js";
+import { type Context, MY_AREA } from "../lib/query.js";
+import { shortcutLabel, useShortcuts } from "../lib/shortcuts.js";
+import { FolderMark } from "../lib/ui/FolderMark.js";
 import type { OverviewData } from "./use-overview-data.js";
 
 /** A view with what waits in it, for the view buttons and the view menu. */
@@ -21,6 +24,8 @@ export function StartPage(props: {
   myArea: string | null | undefined;
   searchField: ReactNode;
   counts: OverviewData;
+  /** How a folder is shown: the own area as «My area» (ADR 0078). */
+  place: (path: string) => string;
   quarantineCount: number;
   mayChangeAnywhere: boolean;
   onPickView: (c: Context) => void;
@@ -28,6 +33,8 @@ export function StartPage(props: {
   /** Opens a view's results: review or quarantine. */
   onOpenStack: (c: Context) => void;
   onOpenRecent: (row: Row) => void;
+  /** The explorer, at a bundle or folder or as it was. */
+  onShowFolder: (path?: string) => void;
   open: {
     edgeProposals: () => void;
     exceptionRequests: () => void;
@@ -174,6 +181,8 @@ export function StartPage(props: {
           )}
         </div>
 
+        <BundleOverview folders={counts.folders} onShow={props.onShowFolder} />
+
         {counts.recentReviewed.length > 0 && (
           <>
             <div className="dsec">{t("dash.recent")}</div>
@@ -181,7 +190,7 @@ export function StartPage(props: {
               <button type="button" key={`${x.file}#${x.id}`} className="prev" onClick={() => props.onOpenRecent(x)}>
                 <span className="t">{x.title}</span>
                 <span className="p">
-                  {x.noteTitle} · {x.folder} · {formatDate(x.derived.last_reviewed)}
+                  {noteName(x)} · {props.place(x.folder)} · {formatDate(x.derived.last_reviewed)}
                 </span>
               </button>
             ))}
@@ -190,6 +199,42 @@ export function StartPage(props: {
         {counts.overview === null && <p className="hintline">{t("app.loading")}</p>}
       </div>
     </main>
+  );
+}
+
+/** Bundles shown on the start page; the rest is one click away. */
+const HOME_BUNDLES = 12;
+
+/**
+ * What there is: the bundles with a readable note, by their path, each a way
+ * into the explorer.
+ * Whoever is here for the first time sees the subjects without a search.
+ */
+function BundleOverview(props: { folders: readonly FolderRow[]; onShow: (path?: string) => void }): JSX.Element | null {
+  const { t } = useI18n();
+  const key = useShortcuts().explorer;
+  const bundles = props.folders.filter((f) => f.kind === "bundle");
+  if (bundles.length === 0) return null;
+  return (
+    <section className="homebundles" aria-label={t("ex.home")} data-testid="home-bundles">
+      <div className="dsec">
+        {t("ex.home")}
+        <button type="button" className="linkish" onClick={() => props.onShow()}>
+          {t("ex.homeAll")} ({shortcutLabel(key)})
+        </button>
+      </div>
+      <ul>
+        {bundles.slice(0, HOME_BUNDLES).map((f) => (
+          <li key={f.path}>
+            <button type="button" onClick={() => props.onShow(f.path)}>
+              <FolderMark kind={f.kind} size={15} />
+              <span className="t">{f.path === MY_AREA ? t("ctx.mine") : f.path}</span>
+              <span className="n">{f.count}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

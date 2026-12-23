@@ -1,4 +1,4 @@
-import { type JSX, type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
+import { Fragment, type JSX, type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   type Adapter,
   errorReason,
@@ -32,9 +32,11 @@ import { CATEGORIES, type Category } from "../lib/review.js";
 import { afterConfirm, initialOpen, isBlock, nextOpenAfter, type WindowInput } from "../lib/review-window.js";
 import { ActionModal } from "../lib/ui/ActionModal.js";
 import { flashSection } from "../lib/ui/flash.js";
+import { NotePath } from "../lib/ui/NotePath.js";
 import { jumpIntoView } from "../lib/ui/use-quick-return.js";
 import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
 import type { EdgeSuggestionItem, EdgeSuggestions } from "../lib/use-edge-suggestions.js";
+import { AccessButton } from "./AccessButton.js";
 import { AxesPanel } from "./AxesPanel.js";
 import { useConfirmSection, useSectionRelations } from "./ConfirmSection.js";
 import { CreateSection, type SectionAnchor } from "./CreateSection.js";
@@ -97,6 +99,10 @@ export interface NotePanelProps {
   onToast: (message: string, isError?: boolean) => void;
   /** Title from the corpus (frontmatter title, else the listing). */
   noteTitle?: string;
+  /** Shows a bundle or folder in the explorer. */
+  onShowFolder?: ((path: string) => void) | undefined;
+  /** To «Bundles and roles» in the settings. */
+  onOpenRoles?: (() => void) | undefined;
   /** In the review view: the queue rows of this note, by section id. */
   reviewRows?: Record<string, Row>;
   /**
@@ -538,7 +544,12 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
   const fileLine = (
     <div className="p note-file">
       <div className="nf-line">
-        <span className="nf-path">{show.place(note.file)}</span>
+        <div className="nf-path">
+          <NotePath file={note.file} bundle={rights.bundle} place={show.place} onShow={props.onShowFolder} withFile />
+        </div>
+        {/* In the head, which stays while one scrolls and edits: so reading
+            and editing show who can see the text. */}
+        <AccessButton rights={rights} groups={show.groups} place={show.place} onOpenRoles={props.onOpenRoles} />
         {props.toc && <span className="tocwrap">{props.toc}</span>}
         {rights.mayChange && (
           <MoveNote
@@ -1147,9 +1158,9 @@ function NoteSummary(props: {
   // Blocked sections named once; the hint by role only for the others
   // (lib/contradiction-hint.ts, blockedSummary).
   const { line: blockedLine, othersWait } = blockedSummary(props.sections, props.waiting, props.contradicted, t);
-  const baseParts = BASE_AXES.filter((a) => props.base[a] !== undefined).map((a) => valueLabel(a, props.base[a]));
+  const baseAxes = BASE_AXES.filter((a) => props.base[a] !== undefined);
   // One section: its own line says it all.
-  const showBase = props.sections.length > 1 && baseParts.length > 0;
+  const showBase = props.sections.length > 1 && baseAxes.length > 0;
   if (!showBase && present.length === 0) return null;
   const understand = (): void => {
     setSeen(true);
@@ -1163,7 +1174,18 @@ function NoteSummary(props: {
     <div className="nsummary">
       {showBase && (
         <div className="nbase">
-          {t("rb.base")}: {baseParts.join(" · ")}
+          {t("rb.base")}:{" "}
+          {baseAxes.map((a, i) => (
+            <Fragment key={a}>
+              {i > 0 && " · "}
+              {/* «internal» alone reads like a statement on who may read. */}
+              {a === "classification" ? (
+                <span title={t("cl.what")}>{valueLabel(a, props.base[a])}</span>
+              ) : (
+                valueLabel(a, props.base[a])
+              )}
+            </Fragment>
+          ))}
         </div>
       )}
       {present.length > 0 && (
@@ -1848,7 +1870,7 @@ function MetaLines(props: { section: SectionView; base: BaseValues; showLevel: b
           return (
             <span key={axis} className={same ? "same" : ""} data-axis={axis}>
               {i ? " · " : ""}
-              {axisLabel(axis)}:{" "}
+              {axis === "classification" ? <span title={i18n.t("cl.what")}>{axisLabel(axis)}</span> : axisLabel(axis)}:{" "}
               {v === undefined ? "—" : <span {...hintTitle(valueHint(i18n, axis, v))}>{valueLabel(axis, v)}</span>}
             </span>
           );

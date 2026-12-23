@@ -493,6 +493,14 @@ export function indentLevels(rows: readonly { depth: number }[]): number[] {
   });
 }
 
+/**
+ * What lists call a note: its title, or without one the file's name. Not the
+ * first heading, which stands right below it in the list, and not the whole
+ * path, which stands beside it.
+ */
+export const noteName = (n: { file: string; noteTitle: string; noteUntitled?: boolean }): string =>
+  n.noteUntitled || n.noteTitle === n.file ? (n.file.split("/").pop() ?? n.file) : n.noteTitle;
+
 /** One curated edge at a section, as the reading view names it. */
 export interface EdgeBrief {
   /** `out`: this section holds the edge; `in`: another one points here. */

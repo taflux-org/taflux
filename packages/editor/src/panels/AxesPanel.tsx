@@ -243,7 +243,9 @@ export function AxesPanel(props: AxesPanelProps): JSX.Element {
       </div>
 
       <div className="axis axis-classification">
-        <label htmlFor={`class-${state.id}`}>{axisLabel("classification")}</label>
+        <label htmlFor={`class-${state.id}`} title={t("cl.what")}>
+          {axisLabel("classification")}
+        </label>
         <select
           id={`class-${state.id}`}
           // A value is missing only in a file written by hand; shown as the

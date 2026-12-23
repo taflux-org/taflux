@@ -134,7 +134,10 @@ async function searchOpensNote(view: string, q: string): Promise<void> {
   fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${view}`) }));
   fireEvent.change(searchBox(), { target: { value: q } });
   fireEvent.keyDown(searchBox(), { key: "Enter" });
-  await waitFor(() => expect(document.querySelectorAll(".rlist .rrow h4")).toHaveLength(1));
+  // Not while the search is on its way: the rows of the view before still
+  // stand there then, out of reach for a person (`inert`), which jsdom does
+  // not know.
+  await waitFor(() => expect(document.querySelectorAll(".rlist:not(.waiting) .rrow h4")).toHaveLength(1));
   fireEvent.click(document.querySelector(".rlist .rrow h4")!);
   await waitFor(() => expect(window.location.hash).toMatch(/^#\/note\//));
   // The note page comes with the note (note_context), a moment after the
@@ -233,16 +236,18 @@ describe("a note without a title of its own", () => {
     expect(h1.parentElement!.textContent).toContain("File settings…");
   });
 
-  it("the list's group head says «untitled» and names the file", async () => {
+  it("the list's group head names the file instead, once, with its folder beside it (ADR 0101)", async () => {
     window.history.replaceState(null, "", "/#/");
     render(<App adapter={withFindSections(untitledAdapter)} initialLocale="en-US" />);
     await screen.findByTestId("inbox-line");
     fireEvent.click(screen.getByRole("button", { name: /^All notes/ }));
     fireEvent.change(searchBox(), { target: { value: "" } });
     fireEvent.keyDown(searchBox(), { key: "Enter" });
-    const head = await screen.findByText("untitled", { selector: ".grp b" });
-    expect(head.parentElement!.textContent).toContain("finanzen/spesen.md");
-    expect(head.parentElement!.textContent).not.toContain("Spesenreglement");
+    const name = await screen.findByText("spesen.md", { selector: ".grp b" });
+    const head = name.closest(".grp")!;
+    expect(head.querySelector(".npath")!.textContent).toContain("finanzen");
+    expect(head.textContent).not.toContain("Spesenreglement");
+    expect(head.textContent).not.toContain("untitled");
   });
 });
 

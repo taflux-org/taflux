@@ -302,6 +302,55 @@ describe("index service (TAFLUX_TEST_PG_URL)", () => {
     }
   });
 
+  // An older index service reads notes in a format it does not know: no
+  // section, but the commit noted as read. The newer one must read
+  // everything again though the commit is the same (ADR 0025, point 3);
+  // else the search finds nothing and no error says why.
+  it("databases an older version left at the same commit without sections are read anew", async () => {
+    const first = newIndexer();
+    try {
+      await first.sync();
+    } finally {
+      await first.close();
+    }
+    const counts = async () => ({
+      local: (await query(dbs.local, "SELECT 1 FROM docs")).length,
+      cloud: (await query(dbs.cloud, "SELECT 1 FROM docs")).length,
+      directory: (await query(dbs.local, "SELECT 1 FROM catalog.sections")).length,
+    });
+    const full = await counts();
+    expect(Math.min(full.local, full.cloud, full.directory)).toBeGreaterThan(0);
+    const empty = async () => {
+      for (const url of [dbs.local, dbs.cloud]) await query(url, "DELETE FROM docs");
+      await query(dbs.local, "DELETE FROM catalog.sections");
+    };
+
+    // The other half: at the current numbers the same commit is not read
+    // again, so the numbers alone carry the repair.
+    await empty();
+    const same = newIndexer();
+    try {
+      const report = await same.sync();
+      expect(report.spaces.map((s) => s.mode)).toEqual(["unchanged", "unchanged"]);
+      expect(await counts()).toEqual({ local: 0, cloud: 0, directory: 0 });
+    } finally {
+      await same.close();
+    }
+
+    // The numbers before ADR 0097 and ADR 0099.
+    for (const url of [dbs.local, dbs.cloud]) await query(url, "UPDATE taflux_meta SET version = 7");
+    await query(dbs.local, "UPDATE catalog.repos SET layout = 9");
+    const newer = newIndexer();
+    try {
+      const report = await newer.sync();
+      expect(report.commit).toBe(git("rev-parse HEAD"));
+      expect(report.spaces.map((s) => s.mode)).toEqual(["full", "full"]);
+      expect(await counts()).toEqual(full);
+    } finally {
+      await newer.close();
+    }
+  });
+
   // §8, rule 1 of docs/graveyard/entwurf/cloud-endpunkt-und-verzeichnis.md: only git is
   // the truth; every row in a database is derived
   // and may be thrown away at any time. That only holds if reading

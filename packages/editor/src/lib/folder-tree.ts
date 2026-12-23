@@ -155,6 +155,8 @@ export interface FolderRow {
   kind: TreeNode["kind"];
   /** The name shown, where it is not the last part of the path («My area»). */
   label?: string;
+  /** The whole path as shown, where it is not the path itself (the own area, ADR 0078). */
+  title?: string;
 }
 
 /**
@@ -223,6 +225,39 @@ export function visibleRows(
   return out;
 }
 
+/**
+ * A name made comparable: lower case, without accents, and German umlauts
+ * as German writes them without (`ae`, `oe`, `ue`, `ss`), because that is how
+ * folder and file names are written (ADR 0063, `suggestName`). So «lüftung»
+ * finds `lueftungstechnik`, and «lueftung» a title with «Lüftung». `at` says
+ * for each character which one of the text it came from, for highlighting.
+ * The server compares the same way (`foldName`, retrieval catalog.ts).
+ */
+export function foldName(text: string): { text: string; at: number[] } {
+  let out = "";
+  const at: number[] = [];
+  let i = 0;
+  for (const ch of text) {
+    const folded = foldChar(ch);
+    out += folded;
+    for (let k = 0; k < folded.length; k++) at.push(i);
+    i += ch.length;
+  }
+  return { text: out, at };
+}
+
+const UMLAUTS: Record<string, string> = { ä: "ae", ö: "oe", ü: "ue", ß: "ss" };
+const foldChar = (ch: string): string => {
+  const lower = ch.toLowerCase();
+  return UMLAUTS[lower] ?? lower.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+};
+
+/** The words of a search among names, folded; a `*` typed by habit says nothing. */
+export const nameWords = (query: string): string[] =>
+  foldName(query.normalize("NFC").replace(/\*/g, " "))
+    .text.split(/\s+/)
+    .filter((w) => w !== "");
+
 /** Where the words of a search stand in a folder's path. */
 export interface PathMatch {
   /** Start and end (exclusive) of each hit, sorted, overlaps joined. */
@@ -234,20 +269,17 @@ export interface PathMatch {
 /**
  * The search rule for folders, the same at every place that offers them
  * (docs/graveyard/entwurf/ordnerbaum.md#tfx-6c6ead7): the query split at spaces,
- * case left aside; a folder is a hit when every word stands somewhere in
+ * case and umlauts left aside (`foldName`); a folder is a hit when every word stands somewhere in
  * its whole path. So «bau» finds `fachwissen/bauingenieurwesen/geotechnik`
  * and «bau wasser» `fachwissen/bauingenieurwesen/wasserbau`. An empty
  * query matches every folder, with nothing to highlight.
  */
 export function matchFolderPath(path: string, query: string): PathMatch | null {
-  const words = query
-    .toLocaleLowerCase()
-    .split(/\s+/)
-    .filter((w) => w !== "");
-  const hay = path.toLocaleLowerCase();
+  const words = nameWords(query);
+  const hay = foldName(path).text;
   if (!words.every((w) => hay.includes(w))) return null;
   const ranges = wordRanges(path, query);
-  const atNameStart = ranges.some(([from]) => from === 0 || hay[from - 1] === "/");
+  const atNameStart = ranges.some(([from]) => from === 0 || path[from - 1] === "/");
   return { ranges, atNameStart };
 }
 
@@ -269,6 +301,8 @@ export function rankFolderPaths<T>(
   query: string,
   pathOf: (item: T) => string,
   limit = FOLDER_HITS_SHOWN,
+  /** Shown before the others, whatever the match: bundles before folders. */
+  first: (item: T) => boolean = () => false,
 ): { hits: { item: T; match: PathMatch }[]; more: number } {
   const front: { item: T; match: PathMatch }[] = [];
   const rest: { item: T; match: PathMatch }[] = [];
@@ -277,7 +311,8 @@ export function rankFolderPaths<T>(
     if (match) (match.atNameStart ? front : rest).push({ item, match });
   }
   const byPath = (a: { item: T }, b: { item: T }): number => pathOf(a.item).localeCompare(pathOf(b.item));
-  const all = [...front.sort(byPath), ...rest.sort(byPath)];
+  const ranked = [...front.sort(byPath), ...rest.sort(byPath)];
+  const all = [...ranked.filter((h) => first(h.item)), ...ranked.filter((h) => !first(h.item))];
   return { hits: all.slice(0, limit), more: Math.max(0, all.length - limit) };
 }
 
@@ -287,14 +322,17 @@ export function rankFolderPaths<T>(
  * start and end of each, sorted, overlaps joined.
  */
 export function wordRanges(text: string, query: string): [number, number][] {
-  const words = query
-    .toLocaleLowerCase()
-    .split(/\s+/)
-    .filter((w) => w !== "");
-  const hay = text.toLocaleLowerCase();
+  const words = nameWords(query);
+  const { text: hay, at: origin } = foldName(text);
   const found: [number, number][] = [];
   for (const w of words) {
-    for (let at = hay.indexOf(w); at >= 0; at = hay.indexOf(w, at + 1)) found.push([at, at + w.length]);
+    for (let at = hay.indexOf(w); at >= 0; at = hay.indexOf(w, at + 1)) {
+      // Back to the text's own characters: «ü» is two of the folded ones.
+      const last = origin[at + w.length - 1];
+      let end = at + w.length;
+      while (end < origin.length && origin[end] === last) end++;
+      found.push([origin[at] ?? 0, origin[end] ?? text.length]);
+    }
   }
   found.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   const ranges: [number, number][] = [];

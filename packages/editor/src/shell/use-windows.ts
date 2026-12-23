@@ -21,6 +21,8 @@ export function useWindows() {
   const [lapsedOpen, setLapsedOpen] = useState(false);
   /** «Neue Notiz»: the window that asks for the bundle first (NewNote.tsx). */
   const [newNote, setNewNote] = useState(false);
+  /** The folder «New note here…» was chosen at, in the explorer. */
+  const [newNoteAt, setNewNoteAt] = useState<string | undefined>(undefined);
   return {
     settings,
     setSettings,
@@ -38,6 +40,8 @@ export function useWindows() {
     setLapsedOpen,
     newNote,
     setNewNote,
+    newNoteAt,
+    setNewNoteAt,
   };
 }
 

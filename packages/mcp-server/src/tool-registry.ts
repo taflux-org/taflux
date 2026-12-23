@@ -217,6 +217,10 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
     { reads: true, worktree: true, human_only: true },
   ),
   cap("directory_overview", { args: [], output: "filtered" }, { reads: true, worktree: true, human_only: true }),
+  // The explorer's notes, from the same directory: names and titles of
+  // readable bundles, so `filtered`. `worktree`, as the lists beside it: a
+  // filtering space must not offer names of notes it holds back.
+  cap("browse_notes", { args: [], output: "filtered" }, { reads: true, worktree: true, human_only: true }),
   // The notes in an inbox (Aufgabe C): titles and proposed
   // places of the readable bundles' inbox notes, so `filtered`. People
   // only, as the editor's other lists; agents have list_review_queue.

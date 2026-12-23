@@ -12,8 +12,10 @@ import { Icon } from "../icons.js";
 export function FolderMark(props: { kind: "bundle" | "folder" | "container"; size?: number }): JSX.Element {
   const { t } = useI18n();
   const name = props.kind === "bundle" ? "bundle" : props.kind === "folder" ? "folder" : "folderNav";
+  const what =
+    props.kind === "bundle" ? t("bt.isBundle") : props.kind === "folder" ? t("bt.plainFolder") : t("bt.outerFolder");
   return (
-    <span className={`fmark ${props.kind}`} title={props.kind === "bundle" ? t("bt.isBundle") : t("bt.plainFolder")}>
+    <span className={`fmark ${props.kind}`} title={what}>
       <Icon name={name} size={props.size ?? 14} />
     </span>
   );

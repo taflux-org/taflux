@@ -18,6 +18,7 @@ export {
   type CatalogSection,
   type CatalogSectionRow,
   type CatalogTerm,
+  foldName,
   foldWord,
   PostgresCatalog,
 } from "./catalog.js";
@@ -42,6 +43,7 @@ export {
   FTS_LANGUAGES,
   type FtsSettings,
   type FullWrite,
+  INDEX_SCHEMA_VERSION,
   IndexNotReadyError,
   type NoteRows,
   normalizeFts,

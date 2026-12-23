@@ -40,8 +40,8 @@ export interface BundlePickerProps {
   label?: string;
   /** Offer the general inbox (only the import may go without a target). */
   allowGeneral?: boolean;
-  /** Called with the bundles offered, once they are loaded. */
-  onLoaded?: (offered: BundleOption[]) => void;
+  /** Called with the bundles offered and every folder, once they are loaded. */
+  onLoaded?: (offered: BundleOption[], folders: string[]) => void;
   /**
    * Offer «Create my area» when a signed-in person has none (ADR 0078):
    * in «New note», where one wants to write something only for oneself.
@@ -68,7 +68,7 @@ export function BundlePicker(props: BundlePickerProps): JSX.Element {
         const listed = (res.structuredContent?.bundles as BundleOption[] | undefined) ?? [];
         setBundles(listed);
         setSignedIn(res.structuredContent?.signed_in === true);
-        onLoaded?.(offeredOf(listed));
+        onLoaded?.(offeredOf(listed), (res.structuredContent?.plain_folders as string[] | undefined) ?? []);
       } catch {
         // Without a bundle list nothing can be chosen; the import still
         // offers the general inbox.

@@ -1,4 +1,5 @@
 import type { JSX, RefObject } from "react";
+import type { Rights } from "../lib/bundle-rights.js";
 import { useI18n } from "../lib/i18n.js";
 import { Icon } from "../lib/icons.js";
 import type { Context } from "../lib/query.js";
@@ -39,6 +40,10 @@ export function ResultsPage(props: {
   endNote: string | null;
   dismissEndNote: () => void;
   place: (path: string) => string;
+  groups: (list: readonly string[]) => string;
+  rightsOf: ((file: string) => Rights) | null;
+  onShowFolder: (path: string) => void;
+  onOpenRoles: () => void;
   /** The text sent has words, not only filters. */
   hasTerms: boolean;
   /** The filters in the field (`key:value`), each removable. */
@@ -78,6 +83,10 @@ export function ResultsPage(props: {
       <ResultList
         ctx={ctx}
         place={props.place}
+        groups={props.groups}
+        rightsOf={props.rightsOf}
+        onShowFolder={props.onShowFolder}
+        onOpenRoles={props.onOpenRoles}
         rows={rows}
         quarantine={lists.qrows}
         selected={null}

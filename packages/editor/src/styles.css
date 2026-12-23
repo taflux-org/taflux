@@ -416,6 +416,49 @@ code {
 .sw.big input {
   font-size: 16px;
 }
+/* «Search in» at the start of the field. */
+.scopebtn {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  max-width: 40%;
+  padding: 3px 8px;
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  background: var(--paper);
+  font: 400 12.5px var(--sans);
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.scopebtn.on {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.scopebtn > span:not(.fmark) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.scopepos {
+  z-index: 30;
+}
+.scopepop {
+  width: min(400px, calc(100vw - 32px));
+  max-height: 60vh;
+  overflow: auto;
+  padding: 12px 14px 14px;
+  background: var(--raised);
+  border: 1px solid var(--edge-2);
+  border-radius: 12px;
+  box-shadow: 0 12px 40px #23201a26;
+}
+.scopepop .term-combobox input {
+  width: 100%;
+}
+.scopepop .linkish {
+  margin-top: 10px;
+}
 .smode {
   display: flex;
   gap: 2px;
@@ -1195,22 +1238,19 @@ body:has(.sbox.focus) .rlist.waiting > :not(.searching) {
 .prec .linkish:hover {
   color: var(--accent);
 }
-/* The group head is a rubric, not an entry. */
+/* The group head is a rubric, not an entry: the note, where it lies, who
+   reads it. */
 .grp {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   width: 100%;
-  text-align: left;
-  border: none;
   background: var(--paper);
   padding: 5px 13px 7px;
   position: sticky;
   top: 0;
   z-index: 1;
   font-size: 11px;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
   color: var(--ink-mute);
 }
 .grp::before,
@@ -1225,8 +1265,26 @@ body:has(.sbox.focus) .rlist.waiting > :not(.searching) {
   flex: none;
   width: 14px;
 }
-.grp:hover {
-  color: var(--ink-soft);
+.grp-t {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 60px;
+  flex: 0 1 auto;
+  padding: 0;
+  border: none;
+  background: none;
+  text-align: left;
+  font-size: 11px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink-mute);
+}
+.grp-t > svg {
+  flex: none;
+}
+.grp-t:hover b {
+  color: var(--accent);
 }
 .grp b {
   font-weight: 600;
@@ -1235,20 +1293,148 @@ body:has(.sbox.focus) .rlist.waiting > :not(.searching) {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* No title of its own (2026-11-13): said, quieter. */
-.grp b.untitled {
-  font-weight: 500;
-  font-style: italic;
-  color: var(--ink-mute);
-}
-.grp .gp {
-  font: 400 10.5px var(--mono);
+/* A file name stands as it is written. */
+.grp b.file {
+  font: 500 12px var(--mono);
   letter-spacing: 0;
   text-transform: none;
+}
+/* Where a note lies, part by part (NotePath.tsx). */
+.npath {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.npath ol {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* The parts in the middle give way first, down to their mark and «…»; the
+   bundle and the last folder keep their names longest. */
+.npath li {
+  display: flex;
+  align-items: center;
+  flex: 0 1000 auto;
+  min-width: 34px;
+}
+.npath li.keeps {
+  flex-shrink: 1;
+  min-width: 48px;
+}
+.npath li + li::before {
+  content: "›";
+  flex: none;
+  padding: 0 3px;
+  color: var(--ink-mute);
+}
+.npath button,
+.npath .npath-part {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 1px 3px;
+  border: none;
+  border-radius: 5px;
+  background: none;
+  font: 400 12px var(--sans);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink-mute);
+}
+.npath button:hover {
+  background: var(--hover);
+  color: var(--accent);
+}
+.npath .fmark {
+  flex: none;
+}
+.npath-name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  max-width: 45%;
+}
+.npath-file {
+  font: 400 12px var(--sans);
+  color: var(--ink-soft);
+}
+/* Who may read (AccessButton.tsx). */
+.access {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  max-width: 260px;
+  padding: 1px 7px;
+  border: 1px solid var(--edge-2);
+  border-radius: 999px;
+  background: none;
+  font: 400 11.5px var(--sans);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink-soft);
+}
+.access:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.access-t {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.access-pop {
+  z-index: 60;
+  width: 320px;
+  max-width: calc(100vw - 24px);
+  padding: 12px 14px;
+  border: 1px solid var(--edge-2);
+  border-radius: 10px;
+  background: var(--raised);
+  box-shadow: 0 10px 30px #0000001f;
+  font: 400 13px/1.5 var(--sans);
+  color: var(--ink);
+}
+.access-pop:focus-visible {
+  outline: none;
+}
+.access-h {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+}
+.access-pop dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 3px 14px;
+  margin: 8px 0;
+}
+.access-pop dt {
+  color: var(--ink-mute);
+}
+.access-pop dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.access-pop p {
+  margin: 4px 0;
+}
+@media (max-width: 640px) {
+  /* The note's name and who reads it matter most where there is no room. */
+  /* The path on a line of its own: the bundle must stay visible. */
+  .grp {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .grp .npath {
+    order: 3;
+    flex: 1 0 100%;
+    padding-left: 24px;
+  }
 }
 .empty-list {
   padding: 22px 16px;
@@ -3333,10 +3519,13 @@ button.rel-item:hover {
   border-radius: 8px;
   background: #0000000f;
 }
+/* The readers whole, in a column of their own: they are what a bundle is
+   for. Cut only when the names of the groups need more than half the row. */
 .ns-readers {
   font-size: 11px;
   color: var(--ink-mute);
-  max-width: 40%;
+  min-width: 110px;
+  max-width: 300px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3383,7 +3572,8 @@ button.rel-item:hover {
   opacity: 0;
 }
 .ftv-line:hover .ft-menu,
-.ftv-line:focus-within .ft-menu {
+.ftv-line:focus-within .ft-menu,
+.ftv-line:has(> .ftv-row.shown) .ft-menu {
   opacity: 1;
 }
 @media (hover: none) {
@@ -4440,13 +4630,44 @@ button.rel-item:hover {
   font-size: 12.5px;
 }
 
-/* Roles per bundle in the settings (ADR 0014). */
-.bundle-roles table {
+/* «Bundles and roles» in the settings (ADR 0014, ADR 0102). */
+.bundle-table table {
   width: 100%;
+  margin-top: 10px;
 }
-.bundle-roles td,
-.bundle-roles th {
+.bundle-table td,
+.bundle-table th {
   vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.bundle-table thead th {
+  white-space: nowrap;
+}
+.bundle-table tbody th {
+  min-width: 210px;
+  background: none;
+  font: 500 13.5px var(--sans);
+  color: var(--ink);
+  text-align: left;
+}
+.bundle-table .bt-outer th {
+  font-weight: 400;
+  color: var(--ink-mute);
+}
+.bundle-table td .meta,
+.bundle-table th .meta {
+  display: block;
+  font-weight: 400;
+}
+.bundle-table .bt-form .meta {
+  display: revert;
+}
+.bundle-table .bt-count {
+  font-variant-numeric: tabular-nums;
+}
+.bundle-table .bt-menu {
+  width: 34px;
+  padding: 2px;
 }
 .roles-edit {
   margin-top: 12px;
@@ -4749,4 +4970,396 @@ button.rel-item:hover {
 .milkdown-host sup[data-type="footnote_reference"] {
   cursor: pointer;
   color: var(--accent, inherit);
+}
+
+/* ---- the explorer (Explorer.tsx, ADR 0101) ------------------------------ */
+.qlead {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.qbar.with-search .qlead {
+  justify-self: end;
+}
+.explorer-btn {
+  flex: none;
+}
+.nb-back {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.nb-back > nav {
+  display: flex;
+  min-width: 0;
+}
+.ex-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: #23201a33;
+}
+.ex-pos {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 61;
+  display: flex;
+  width: min(420px, calc(100vw - 32px));
+}
+.explorer {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  background: var(--raised);
+  border-right: 1px solid var(--edge-2);
+  box-shadow: 8px 0 30px #0000001f;
+  animation: ex-in 0.14s ease-out;
+}
+.explorer:focus-visible {
+  outline: none;
+}
+@keyframes ex-in {
+  from {
+    transform: translateX(-24px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .explorer {
+    animation: none;
+  }
+}
+.ex-box {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+.ex-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 12px 6px 18px;
+}
+.ex-head h2 {
+  margin: 0;
+  font: 400 20px var(--serif);
+}
+.ex-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 14px 10px;
+  padding: 0 10px;
+  border: 1px solid var(--edge-2);
+  border-radius: 9px;
+  color: var(--ink-mute);
+}
+.ex-search:focus-within {
+  border-color: var(--accent);
+}
+.ex-search input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 0;
+  border: none;
+  outline: none;
+  background: none;
+  font: 400 14px var(--sans);
+  color: var(--ink);
+}
+.ex-tree,
+.ex-hits {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 8px 12px;
+}
+.ex-tree[hidden] {
+  display: none;
+}
+.ex-tree .ftv-line {
+  display: flex;
+  align-items: center;
+  border-radius: 7px;
+}
+.ex-tree .ftv-line > .ftv-row {
+  flex: 1;
+  min-width: 0;
+}
+.ex-tree .ftv-row {
+  font-size: 13.5px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+.ex-leaf {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+.ex-leaf button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--ink-soft);
+}
+.ex-leaf button > svg {
+  flex: none;
+  color: var(--ink-mute);
+}
+.ex-leaf button > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ex-leaf button:disabled {
+  opacity: 0.45;
+}
+.ex-leaf.ex-current button {
+  font-weight: 600;
+  color: var(--accent);
+}
+.ex-leaf.section button {
+  font-size: 12.5px;
+  color: var(--ink-mute);
+}
+.ex-leaf.more button,
+.ex-leaf.inbox button {
+  color: var(--accent);
+  font-size: 12.5px;
+}
+.ex-hit {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: 7px;
+  font-size: 13.5px;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.ex-hit > svg,
+.ex-hit > .fmark {
+  flex: none;
+  position: relative;
+  top: 2px;
+}
+.ex-hit:hover {
+  background: var(--hover);
+}
+.ex-hit.cur {
+  background: #ece8db;
+  color: var(--ink);
+}
+.ex-hit-t {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ex-hit mark {
+  background: var(--hl);
+  color: inherit;
+}
+.ex-hits .psec {
+  padding: 8px 10px 4px;
+}
+.ex-foot {
+  flex: none;
+  padding: 10px 16px 12px;
+  border-top: 1px solid var(--edge);
+  background: var(--paper);
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+.ex-foot.ft-selection {
+  margin: 0;
+  border-width: 1px 0 0;
+  border-radius: 0;
+}
+.ex-foot p {
+  margin: 4px 0;
+}
+.ex-foot dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 1px 12px;
+  margin: 4px 0 0;
+}
+.ex-foot dt {
+  color: var(--ink-mute);
+}
+.ex-foot dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ex-foot.ft-selection {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.ex-box .ft-undo {
+  margin: 0 14px 8px;
+}
+.ex-head h2 {
+  flex: 1;
+}
+.ex-head {
+  gap: 2px;
+}
+.ex-favs {
+  flex: none;
+  max-height: 32%;
+  overflow: auto;
+  padding: 0 8px 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--edge);
+}
+.ex-favs .psec {
+  padding: 2px 10px 4px;
+}
+.ex-favs ul,
+.ex-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ex-favs li {
+  display: flex;
+  align-items: center;
+  border-radius: 7px;
+}
+.ex-favs li:hover {
+  background: var(--hover);
+}
+.ex-favs .iconbtn svg {
+  fill: currentColor;
+}
+.ex-fav {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1;
+  min-width: 0;
+  padding: 4px 10px;
+  border: none;
+  background: none;
+  font: 400 13.5px var(--sans);
+  color: var(--ink-soft);
+  text-align: left;
+  cursor: pointer;
+}
+.ex-fav > svg {
+  flex: none;
+  color: var(--ink-mute);
+}
+.ex-fav .t {
+  flex: none;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ex-fav .p {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--ink-mute);
+}
+.ex-list button.ftv-row {
+  border: none;
+  background: none;
+  font: 400 13.5px var(--sans);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ex-list .ex-up {
+  color: var(--ink-mute);
+}
+.ex-list .ex-here {
+  gap: 6px;
+  padding: 4px 8px 6px;
+  font-weight: 600;
+  font-size: 13.5px;
+}
+.ex-list .ex-leaf {
+  padding: 4px 8px;
+}
+/* The bundles on the start page. */
+.homebundles {
+  margin-top: 26px;
+}
+.homebundles .dsec {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.homebundles .dsec .linkish {
+  letter-spacing: 0;
+  text-transform: none;
+}
+.homebundles ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 2px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.homebundles li button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 7px;
+  background: none;
+  text-align: left;
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+.homebundles li button:hover {
+  background: var(--hover);
+}
+.homebundles .t {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.homebundles .n {
+  font-size: 12px;
+  color: var(--ink-mute);
+}
+/* Settings: keyboard shortcuts. */
+.shortcut-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 130px auto;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 12px 0;
+  max-width: 560px;
+}
+.shortcut-row .search-box {
+  margin: 0;
+  text-align: center;
+}
+.shortcut-row .warn {
+  grid-column: 1 / -1;
+  margin: 0;
 }

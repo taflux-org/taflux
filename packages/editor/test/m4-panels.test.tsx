@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, describe, expect, it } from "vitest";
 import { AxesPanel } from "../src/panels/AxesPanel.js";
 import { BundleActions } from "../src/panels/BundleActions.js";
-import { BundleTree } from "../src/panels/BundleTree.js";
+import { BundleTable } from "../src/panels/BundleTable.js";
 import { buildBlocks, MergeView } from "../src/panels/MergeView.js";
 import { MoveNote } from "../src/panels/MoveNote.js";
 import { NotePanel } from "../src/panels/NotePanel.js";
@@ -20,6 +20,7 @@ async function clickConfirm(): Promise<void> {
 }
 
 const TREE = {
+  admin: true,
   bundles: [
     {
       path: "",
@@ -70,50 +71,47 @@ function treeAdapter(overrides: Record<string, unknown> = {}) {
         }
       );
     if (name === "create_bundle") return { structuredContent: { path: "x", bundle_id: "bnd_aaaaaa" } };
+    if (name === "rename_bundle_folder") return { structuredContent: { bundles: [], inbox_notes: [] } };
     return { structuredContent: {} };
   });
 }
 
-describe("the bundle tree tells bundlePaths from ordinary folders", () => {
-  it("shows both, distinguishably, with note counts and reader circles", async () => {
-    const { adapter } = treeAdapter();
-    render(<BundleTree adapter={adapter} onOpen={() => {}} onMutated={() => {}} onToast={() => {}} reloadKey={0} />);
-    // A tree: the top rows first, each row only with its own name
-    // (docs/graveyard/entwurf/ordner-verwalten.md#tfx-5745077); below a closed row
-    // nothing.
-    await waitFor(() => screen.getByText("(bundle root)"));
-    expect(screen.getByText("internal")).toBeTruthy();
-    expect(screen.queryByText("guidelines")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Open “internal”" }));
-    // Ark opens a branch a moment after the click (common folder tree,
-    // docs/graveyard/entwurf/ordnerbaum.md#tfx-104a988).
-    expect(await screen.findByText("guidelines")).toBeTruthy();
+describe("the bundles in the settings, one row each (ADR 0102)", () => {
+  const bundleRows = () => [...document.querySelectorAll("tr[data-bundle]")].map((r) => r.getAttribute("data-bundle"));
 
-    // A bundle carries its readers and its own note count.
-    expect(screen.getAllByText("everyone").length).toBeGreaterThan(0);
+  it("shows every bundle by its path with its readers; the folders above them only to an admin", async () => {
+    const { adapter } = treeAdapter();
+    render(<BundleTable adapter={adapter} onMutated={() => {}} onToast={() => {}} reloadKey={0} />);
+    // At once, without opening anything.
+    expect(await screen.findByText("internal/guidelines")).toBeTruthy();
+    expect(bundleRows()).toEqual(["", "internal/guidelines"]);
+    expect(screen.getByText("(bundle root)")).toBeTruthy();
     // An inherited circle says so, so nobody reads it as a local decision.
     expect(screen.getByText(/everyone \(inherited\)/)).toBeTruthy();
+    // A folder outside every bundle says what it is by its mark's title.
+    const styleguides = screen.getByText("styleguides").closest("tr")!;
+    expect(styleguides.querySelector(".fmark")!.getAttribute("title")).toBe("Folder: holds only bundles, no notes");
+    cleanup();
 
-    // Ordinary folders are marked as navigation only.
-    expect(screen.getByText("styleguides")).toBeTruthy();
-    expect(screen.getByText(/Navigation only/)).toBeTruthy();
+    const reader = fakeAdapter((name) =>
+      name === "list_bundles" ? { structuredContent: { ...TREE, admin: false } } : { structuredContent: {} },
+    );
+    render(<BundleTable adapter={reader.adapter} onMutated={() => {}} onToast={() => {}} reloadKey={0} />);
+    expect(await screen.findByText("internal/guidelines")).toBeTruthy();
+    expect(screen.queryByText("styleguides")).toBeNull();
   });
 
-  it("the filter finds a folder below closed ones and shows the rows above it", async () => {
+  it("the filter looks at the path, marks what matched, and says when nothing does", async () => {
     const { adapter } = treeAdapter();
-    render(<BundleTree adapter={adapter} onOpen={() => {}} onMutated={() => {}} onToast={() => {}} reloadKey={0} />);
-    await waitFor(() => screen.getByText("(bundle root)"));
-    fireEvent.change(screen.getByLabelText("Filter folders"), { target: { value: "guide" } });
-    // «guidelines» below the closed «internal», and «styleguides»; the
-    // matched part is marked; the root, which does not match, is gone.
-    await waitFor(() =>
-      expect(screen.getAllByText("guide", { selector: "mark" }).map((m) => m.parentElement!.textContent)).toEqual([
-        "guidelines",
-        "styleguides",
-      ]),
-    );
-    expect(screen.getByText("internal")).toBeTruthy();
-    expect(screen.queryByText("(bundle root)")).toBeNull();
+    render(<BundleTable adapter={adapter} onMutated={() => {}} onToast={() => {}} reloadKey={0} />);
+    await screen.findByText("internal/guidelines");
+    fireEvent.change(screen.getByLabelText("Filter bundles"), { target: { value: "guide" } });
+    await waitFor(() => expect(bundleRows()).toEqual(["internal/guidelines"]));
+    expect(screen.getAllByText("guide", { selector: "mark" })).toHaveLength(1);
+    // A folder with no hit below it is gone too.
+    expect(screen.queryByText("styleguides")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Filter bundles"), { target: { value: "xyz" } });
+    expect(await screen.findByText("No bundle matches “xyz”.")).toBeTruthy();
   });
 
   it("surfaces a tree-shape warning from the response on screen", async () => {
@@ -129,7 +127,7 @@ describe("the bundle tree tells bundlePaths from ordinary folders", () => {
       if (name === "list_inbox") return { structuredContent: INBOX };
       return { structuredContent: {} };
     });
-    render(<BundleTree adapter={adapter} onOpen={() => {}} onMutated={() => {}} onToast={() => {}} reloadKey={0} />);
+    render(<BundleTable adapter={adapter} onMutated={() => {}} onToast={() => {}} reloadKey={0} />);
     await waitFor(() => screen.getByText(/the repository root carries a manifest/));
     expect(screen.getByText(/1 tree-shape warning/)).toBeTruthy();
   });
@@ -138,13 +136,13 @@ describe("the bundle tree tells bundlePaths from ordinary folders", () => {
     // "no warnings" and "never checked" must not look identical: the operator
     // repairing a tree by hand needs to see the list is empty, not absent.
     const { adapter } = treeAdapter(); // `TREE` has no `warnings` key ⇒ clean
-    render(<BundleTree adapter={adapter} onOpen={() => {}} onMutated={() => {}} onToast={() => {}} reloadKey={0} />);
+    render(<BundleTable adapter={adapter} onMutated={() => {}} onToast={() => {}} reloadKey={0} />);
     await waitFor(() => screen.getByText(/Tree shape checked — no problems/));
   });
 
   it("the dialog for a new bundle asks about readers, not about manifests", async () => {
     const { adapter } = treeAdapter();
-    render(<BundleTree adapter={adapter} onOpen={() => {}} onMutated={() => {}} onToast={() => {}} reloadKey={0} />);
+    render(<BundleTable adapter={adapter} onMutated={() => {}} onToast={() => {}} reloadKey={0} />);
     fireEvent.click(await screen.findByRole("button", { name: "+ New bundle" }));
 
     // It asks who reads and who changes, what a curator can answer.
@@ -155,73 +153,65 @@ describe("the bundle tree tells bundlePaths from ordinary folders", () => {
     expect(screen.queryByText(/\.taflux\.yaml/)).toBeNull();
   });
 
-  // A folder exists in git only with a file in it
-  // (docs/graveyard/entwurf/ordner-verwalten.md#tfx-d21e197): a subfolder comes about
-  // by moving notes into it or with a first note, never on its own.
-  it("a subfolder comes about only with a note: «Create» stays off until there is one, and nothing is written before", async () => {
-    // A maintainer of «guidelines»: the one who may create a subfolder.
-    const { adapter, calls } = fakeAdapter((name) =>
+  it("the menu is the admin's; what it opens stands below its row; a maintainer has none here", async () => {
+    const { adapter } = treeAdapter();
+    render(<BundleTable adapter={adapter} onMutated={() => {}} onToast={() => {}} reloadKey={0} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Actions for “internal/guidelines”" }));
+    const items = await screen.findAllByRole("menuitem");
+    expect(items.map((m) => m.textContent)).toEqual(["Roles…", "Rename…", "Check…", "Delete"]);
+    // It still holds notes: shown, with the reason, but not chosen.
+    expect((items[3] as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(items[1]!);
+    const field = (await screen.findByLabelText("New path")) as HTMLInputElement;
+    expect(field.value).toBe("internal/guidelines");
+    const row = document.querySelector('tr[data-bundle="internal/guidelines"]')!;
+    expect(row.nextElementSibling!.contains(field)).toBe(true);
+    cleanup();
+
+    const maintainer = fakeAdapter((name) =>
       name === "list_bundles"
         ? {
             structuredContent: {
               ...TREE,
-              bundles: [TREE.bundles[0], { ...TREE.bundles[1]!, may_change: true }],
+              admin: false,
+              bundles: TREE.bundles.map((b) => ({ ...b, may_change: true })),
             },
           }
         : { structuredContent: {} },
     );
-    render(<BundleTree adapter={adapter} onOpen={() => {}} onMutated={() => {}} onToast={() => {}} reloadKey={0} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Open “internal”" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Actions for “guidelines”" }));
-    fireEvent.click(await screen.findByRole("menuitem", { name: "New subfolder…" }));
-    fireEvent.change(screen.getByLabelText("Folder name"), { target: { value: "notes" } });
-    // By moving: no note chosen, no preview.
-    expect((screen.getByRole("button", { name: "Preview" }) as HTMLButtonElement).disabled).toBe(true);
-    // With a first note: not without its title and text.
-    fireEvent.click(screen.getByLabelText("Create a first note in it"));
-    const create = screen.getByRole("button", { name: "Create" }) as HTMLButtonElement;
-    expect(create.disabled).toBe(true);
-    fireEvent.change(screen.getByLabelText("Title of the note"), { target: { value: "Erste" } });
-    expect(create.disabled).toBe(true);
-    fireEvent.change(screen.getByLabelText("First text"), { target: { value: "Text." } });
-    expect(create.disabled).toBe(false);
-    const writes = ["create_section", "file_note", "move_notes", "create_bundle"];
-    expect(calls.some((c) => writes.includes(c.name))).toBe(false);
+    render(<BundleTable adapter={maintainer.adapter} onMutated={() => {}} onToast={() => {}} reloadKey={0} />);
+    await screen.findByText("internal/guidelines");
+    expect(screen.queryByRole("button", { name: /^Actions for/ })).toBeNull();
   });
 
-  it("the menu shows what the person may do there: the maintainer the folders, the admin the bundle", async () => {
-    const entries = async (tree: Record<string, unknown>): Promise<string[]> => {
-      const { adapter } = fakeAdapter((name) =>
-        name === "list_bundles" ? { structuredContent: tree } : { structuredContent: {} },
-      );
-      render(<BundleTree adapter={adapter} onOpen={() => {}} onMutated={() => {}} onToast={() => {}} reloadKey={0} />);
-      fireEvent.click(await screen.findByRole("button", { name: "Open “internal”" }));
-      fireEvent.click(await screen.findByRole("button", { name: "Actions for “guidelines”" }));
-      await screen.findAllByRole("menuitem");
-      const names = screen.getAllByRole("menuitem").map((m) => m.textContent ?? "");
-      cleanup();
-      return names;
+  it("a folder above bundles: an admin renames it, and makes a bundle in it", async () => {
+    const { adapter, calls } = treeAdapter();
+    render(<BundleTable adapter={adapter} onMutated={() => {}} onToast={() => {}} reloadKey={0} />);
+    const menu = async (item: string): Promise<void> => {
+      fireEvent.click(await screen.findByRole("button", { name: "Actions for “styleguides”" }));
+      fireEvent.click(await screen.findByRole("menuitem", { name: item }));
     };
-    const guidelines = TREE.bundles[1]!;
-    // A maintainer who is no admin: folders and notes, not the bundle.
-    const maintainer = await entries({
-      ...TREE,
-      admin: false,
-      bundles: [TREE.bundles[0], { ...guidelines, may_change: true }],
-    });
-    expect(maintainer).toEqual(["New subfolder…", "Select all notes"]);
-    // An admin who may not change the notes: the bundle, not its folders.
-    const admin = await entries({
-      ...TREE,
-      admin: true,
-      bundles: [TREE.bundles[0], { ...guidelines, may_change: false }],
-    });
-    expect(admin).toEqual(["Rename…", "Delete", "Check…"]);
+    await menu("New bundle here…");
+    fireEvent.change(await screen.findByLabelText("Folder name"), { target: { value: "print" } });
+    fireEvent.change(screen.getByLabelText("maintainers – may change"), { target: { value: "design" } });
+    fireEvent.click(screen.getByText("Create"));
+    await waitFor(() => expect(calls.find((c) => c.name === "create_bundle")?.args.path).toBe("styleguides/print"));
+    await waitFor(() => expect(screen.queryByLabelText("Folder name")).toBeNull());
+    await menu("Rename…");
+    fireEvent.change(await screen.findByLabelText("New path"), { target: { value: "style" } });
+    fireEvent.click(screen.getByRole("button", { name: "Preview" }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.name === "rename_bundle_folder")?.args).toEqual({
+        from: "styleguides",
+        to: "style",
+        dry_run: true,
+      }),
+    );
   });
 
   it("creating a bundle goes through create_bundle with its readers", async () => {
     const { adapter, calls } = treeAdapter();
-    render(<BundleTree adapter={adapter} onOpen={() => {}} onMutated={() => {}} onToast={() => {}} reloadKey={0} />);
+    render(<BundleTable adapter={adapter} onMutated={() => {}} onToast={() => {}} reloadKey={0} />);
     fireEvent.click(await screen.findByRole("button", { name: "+ New bundle" }));
     fireEvent.change(screen.getByLabelText("Folder name"), {
       target: { value: "legal" },
@@ -251,7 +241,7 @@ describe("the bundle tree tells bundlePaths from ordinary folders", () => {
   it("with a policy: the switch is on by default; off, the bundle is created excluded in the same call (ADR 0087)", async () => {
     for (const off of [false, true]) {
       const { adapter, calls } = treeAdapter({ policy: true });
-      render(<BundleTree adapter={adapter} onOpen={() => {}} onMutated={() => {}} onToast={() => {}} reloadKey={0} />);
+      render(<BundleTable adapter={adapter} onMutated={() => {}} onToast={() => {}} reloadKey={0} />);
       fireEvent.click(await screen.findByRole("button", { name: "+ New bundle" }));
       fireEvent.change(screen.getByLabelText("Folder name"), { target: { value: "legal" } });
       fireEvent.change(screen.getByLabelText("maintainers – may change"), { target: { value: "legal" } });
@@ -269,7 +259,7 @@ describe("the bundle tree tells bundlePaths from ordinary folders", () => {
 });
 
 describe("an empty tree offers the one act that can start it", () => {
-  const EMPTY = { bundles: [], plain_folders: ["inbox"], groups: ["everyone"] };
+  const EMPTY = { admin: true, bundles: [], plain_folders: ["inbox"], groups: ["everyone"] };
 
   function emptyAdapter() {
     return fakeAdapter((name) => {
@@ -286,7 +276,7 @@ describe("an empty tree offers the one act that can start it", () => {
   it("does not leave the user in a dead end", async () => {
     // The bar with «+ New bundle» belongs to a tree with bundles.
     const { adapter, calls } = emptyAdapter();
-    render(<BundleTree adapter={adapter} onOpen={() => {}} onMutated={() => {}} onToast={() => {}} reloadKey={0} />);
+    render(<BundleTable adapter={adapter} onMutated={() => {}} onToast={() => {}} reloadKey={0} />);
     // An empty tree needs a way to create the first bundle.
     await waitFor(() => screen.getByText("Create the first bundle"));
     expect(screen.getByText(/No bundles yet/)).toBeTruthy();
@@ -306,13 +296,13 @@ describe("an empty tree offers the one act that can start it", () => {
 
   it("says nothing about bundlePaths — that was a rename artefact", async () => {
     const { adapter } = emptyAdapter();
-    render(<BundleTree adapter={adapter} onOpen={() => {}} onMutated={() => {}} onToast={() => {}} reloadKey={0} />);
+    render(<BundleTable adapter={adapter} onMutated={() => {}} onToast={() => {}} reloadKey={0} />);
     await waitFor(() => screen.getByText(/No bundles yet/));
     expect(screen.queryByText(/bundlePaths/)).toBeNull();
   });
 });
 
-describe("the inbox is not in «Settings → Bundles»", () => {
+describe("the inbox is not in «Settings → Bundles and roles»", () => {
   // The inbox shows its fill level and hands filing to the window on the
   // start page (inbox-hint.test.tsx, inbox-filing.test.tsx). Here it took
   // room from the folders and was a second way to the same window
@@ -326,12 +316,8 @@ describe("the inbox is not in «Settings → Bundles»", () => {
           ? { structuredContent: INBOX }
           : { structuredContent: {} },
     );
-    render(<BundleTree adapter={adapter} onOpen={() => {}} onMutated={() => {}} onToast={() => {}} reloadKey={0} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Open “internal”" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Open “guidelines”" }));
-    // Wait until «guidelines» is open and has read its notes, so the checks
-    // below see the open folder and not the moment before.
-    await waitFor(() => expect(calls.some((c) => c.name === "list_notes")).toBe(true));
+    render(<BundleTable adapter={adapter} onMutated={() => {}} onToast={() => {}} reloadKey={0} />);
+    await screen.findByText("internal/guidelines");
     expect(calls.some((c) => c.name === "list_inbox")).toBe(false);
     expect(screen.queryByText("Retention")).toBeNull();
     expect(screen.queryByText("inbox")).toBeNull();
@@ -626,6 +612,7 @@ describe("the reset dialog says why it is locked", () => {
 
 describe("moving a note is not an inbox privilege", () => {
   const TREE = {
+    admin: true,
     bundles: [{ path: "", bundle_id: "bnd_1", readers: ["everyone"] }],
     plain_folders: ["inbox"],
   };

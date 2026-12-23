@@ -3,6 +3,7 @@ import type { JSX, ReactNode } from "react";
 import { LOCALE_NAMES, type Locale, SWITCH_ORDER, useI18n } from "../lib/i18n.js";
 import { Icon } from "../lib/icons.js";
 import type { Context } from "../lib/query.js";
+import { ariaShortcut, shortcutLabel, useShortcuts } from "../lib/shortcuts.js";
 import type { SignedInPerson } from "../lib/sign-in.js";
 import type { SettingsCategory } from "../panels/SettingsModal.js";
 import type { ViewButton } from "./StartPage.js";
@@ -13,13 +14,39 @@ import type { ViewButton } from "./StartPage.js";
  * note page has no app bar: it puts brand and buttons into its one head row
  * (NoteBar), where the brand stands only if there is no way back.
  */
-export function AppBar(props: { brand: ReactNode; search: ReactNode; actions: ReactNode }): JSX.Element {
+export function AppBar(props: {
+  explorer: ReactNode;
+  brand: ReactNode;
+  search: ReactNode;
+  actions: ReactNode;
+}): JSX.Element {
   return (
     <header className={props.search ? "qbar with-search" : "qbar"}>
-      {props.brand}
+      <div className="qlead">
+        {props.explorer}
+        {props.brand}
+      </div>
       {props.search}
       {props.actions}
     </header>
+  );
+}
+
+/** Opens the explorer: at the very left of every page's head. */
+export function ExplorerButton(props: { onOpen: () => void }): JSX.Element {
+  const { t } = useI18n();
+  const key = useShortcuts().explorer;
+  return (
+    <button
+      type="button"
+      className="iconbtn explorer-btn"
+      aria-label={t("ex.open")}
+      aria-keyshortcuts={ariaShortcut(key)}
+      title={`${t("ex.open")} (${shortcutLabel(key)})`}
+      onClick={props.onOpen}
+    >
+      <Icon name="folders" size={18} />
+    </button>
   );
 }
 

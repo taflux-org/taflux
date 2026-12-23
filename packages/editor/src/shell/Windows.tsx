@@ -44,11 +44,16 @@ export function ShellWindows(props: {
       <NewNote
         adapter={adapter}
         open={w.newNote}
-        onClose={() => w.setNewNote(false)}
+        at={w.newNoteAt}
+        onClose={() => {
+          w.setNewNote(false);
+          w.setNewNoteAt(undefined);
+        }}
         onToast={onToast}
         onCreated={(file, id) =>
           openFromWindow(file, id, () => {
             w.setNewNote(false);
+            w.setNewNoteAt(undefined);
             reloadAll();
           })
         }

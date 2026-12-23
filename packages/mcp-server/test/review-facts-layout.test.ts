@@ -24,6 +24,9 @@ import { confirmedBy, noteText } from "./helpers.js";
  * Layout 9 (ADR 0049): `scope` is the bundle's only, a
  * section's own no longer counts; the facts did not change with it (8
  * before).
+ * Layout 10 (ADR 0097, ADR 0099): another header key and shorter ids. This
+ * test cannot see such a change, because its note is written by the current
+ * code; `index-format.test.ts` holds a note as fixed text for that.
  */
 
 const NOTE = noteText({
@@ -143,7 +146,7 @@ describe("the review facts the directory stores", () => {
             "validity": "current",
           },
         },
-        "layout": 9,
+        "layout": 10,
       }
     `);
   });

@@ -20,7 +20,7 @@ export interface BundleActionsProps {
   onToast: (message: string, isError?: boolean) => void;
   /** The admin's list «Contradictions» (ADR 0037): opens a section. */
   onOpenNote?: (file: string, sectionId?: string) => void;
-  /** …and «Roles per bundle», where its suggestions are carried out. */
+  /** …and «Bundles and roles», where its suggestions are carried out. */
   onOpenRoles?: () => void;
 }
 

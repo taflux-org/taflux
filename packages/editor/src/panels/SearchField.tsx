@@ -16,7 +16,10 @@ import {
   setFilter,
 } from "../lib/query.js";
 import { CATEGORIES, defaultCutoff } from "../lib/review.js";
+import { pressed, shortcutLabel, shortcuts, useShortcuts } from "../lib/shortcuts.js";
+import { FolderMark } from "../lib/ui/FolderMark.js";
 import { FolderTreeView } from "../lib/ui/FolderTreeView.js";
+import { SearchScope } from "./SearchScope.js";
 
 /**
  * The search field and its panel.
@@ -62,6 +65,11 @@ export interface SearchFieldProps {
    * Absent: no views offered.
    */
   views?: ViewChoice[];
+  /**
+   * The search text with another folder, from «Search in». The host takes
+   * it over at once, as it does a removed filter. Absent: not offered.
+   */
+  onScope?: (q: string) => void;
   /** Further commands for «/»: runs and settings. */
   actions?: CommandAction[];
   onPickView?: (ctx: Context) => void;
@@ -145,6 +153,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
   trackPointer();
   const { q, setQ, ctx } = props;
   const { t, keyLabel, valueLabel } = useI18n();
+  const keys = useShortcuts();
   const fmt = useMemo(() => ({ key: keyLabel, value: valueLabel }), [keyLabel, valueLabel]);
   const [open, setOpen] = useState(false);
   /**
@@ -170,6 +179,10 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
     return AXIS_VALUES[k as Exclude<AxisKey, "kind">];
   };
 
+  /** A folder's kind, for its mark and its word in the suggestions. */
+  const kindOf = (path: string): FolderRow["kind"] => props.folders.find((f) => f.path === path)?.kind ?? "folder";
+  const isBundle = (path: string): boolean => kindOf(path) === "bundle";
+
   const updateFilter = (key: FilterKey, value: string): void => setQ(setFilter(q, key, value, fmt));
 
   useEffect(() => {
@@ -187,7 +200,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
       }
     };
     const onKeyDown = (e: KeyboardEvent): void => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+      if (pressed(e, shortcuts().search)) {
         e.preventDefault();
         setOpen((wasOpen) => {
           if (!wasOpen) window.setTimeout(() => inp.current?.focus(), 0);
@@ -262,7 +275,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
       if (keys.includes(k) && k === "folder") {
         // Every word anywhere in the path, a word at the start of a folder
         // name first, at most 25 (docs/graveyard/entwurf/ordnerbaum.md#tfx-6c6ead7).
-        const ranked = rankFolderPaths(valuesOf(k), frag, (v) => valueLabel(k, v));
+        const ranked = rankFolderPaths(valuesOf(k), frag, (v) => valueLabel(k, v), FOLDER_HITS_SHOWN, isBundle);
         for (const h of ranked.hits) out.push({ type: "pair", key: k, val: h.item, frag });
         moreFolders = ranked.more;
       } else if (keys.includes(k)) {
@@ -516,6 +529,19 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
       {open && <div className="sw-scrim" aria-hidden="true" data-testid="search-scrim" />}
       <div className={`sw${props.big ? " big" : ""}${open ? " open" : ""}`} ref={wrap}>
         <div className={`sbox${open ? " focus" : ""}`}>
+          {props.onScope && ctx !== "quarantine" && ctx !== "mine" && !command && !help && (
+            <SearchScope
+              folders={props.folders}
+              folder={getFilter(q, "folder")}
+              label={(path) => valueLabel("folder", path)}
+              onChange={(path) => {
+                props.onScope?.(setFilter(q, "folder", path, fmt));
+                focus();
+                setOpen(false);
+              }}
+              onOpen={() => setOpen(false)}
+            />
+          )}
           <Icon name="search" size={15} />
           <input
             ref={inp}
@@ -633,6 +659,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
                                   </>
                                 ) : (
                                   <>
+                                    {it.s.key === "folder" && <FolderMark kind={kindOf(it.s.val ?? "")} size={13} />}
                                     {keyLabel(it.s.key)}:
                                     {mark(
                                       // biome-ignore lint/style/noNonNullAssertion: a suggestion of type "value" carries its val.
@@ -642,7 +669,15 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
                                   </>
                                 )}
                               </span>
-                              <span className="r">{it.s.type === "key" ? t("sug.key") : t("sug.value")}</span>
+                              <span className="r">
+                                {it.s.type === "key"
+                                  ? t("sug.key")
+                                  : it.s.key !== "folder"
+                                    ? t("sug.value")
+                                    : isBundle(it.s.val ?? "")
+                                      ? t("sug.bundle")
+                                      : t("sug.folder")}
+                              </span>
                             </button>
                           ),
                         )}
@@ -700,7 +735,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
             <div className="pfoot">
               <span>{t("foot.select")}</span>
               <span>{t("foot.apply")}</span>
-              <span>{t("foot.cmdk")}</span>
+              <span>{t("foot.cmdk", { key: shortcutLabel(keys.search) })}</span>
               <span>{t("foot.hit")}</span>
             </div>
           </div>

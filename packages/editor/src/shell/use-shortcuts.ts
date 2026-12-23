@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { Route } from "../lib/route.js";
+import { belongsToEditor, pressed, shortcuts } from "../lib/shortcuts.js";
 import { isTyping, useDocumentKeydown } from "../lib/ui/keys.js";
 
 type Page = Route["page"];
@@ -24,7 +25,7 @@ export function useToc(page: Page, noteFile: string | undefined): [boolean, (ope
 }
 
 /**
- * ⌘K / Ctrl+K on a page without a search field (a note, a quarantine
+ * The search's key (⌘K / Ctrl+K by default) on a page without a search field (a note, a quarantine
  * entry, an unaddressed file): to the results page of the same view, with
  * the search open. The search field handles ⌘K itself where it exists, so
  * this listens only where it does not; one key, one meaning: «search».
@@ -36,7 +37,7 @@ export function useToc(page: Page, noteFile: string | undefined): [boolean, (ope
 export function useSearchShortcut(page: Page, goToResults: (requestSearch: () => void) => void): number {
   const [searchRequest, setSearchRequest] = useState(0);
   useDocumentKeydown(page !== "list" && page !== "start", (e) => {
-    if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "k") return;
+    if (!pressed(e, shortcuts().search)) return;
     e.preventDefault();
     goToResults(() => setSearchRequest((n) => n + 1));
   });
@@ -49,4 +50,31 @@ export function useSearchShortcut(page: Page, goToResults: (requestSearch: () =>
     }
   }, [page, searchRequest]);
   return searchRequest;
+}
+
+/**
+ * The explorer's drawer: open or not, and at which folder. Its key (⌘E /
+ * Ctrl+E by default) opens and closes it on every page, except with the
+ * cursor in a section's text while the key is the text editor's «code».
+ * Under another window it does nothing: two would stand over each other.
+ */
+export function useExplorer(): {
+  open: boolean;
+  at: string | undefined;
+  show: (at?: string) => void;
+  close: () => void;
+} {
+  const [state, setState] = useState<{ at?: string } | null>(null);
+  const show = useCallback((at?: string) => setState(at === undefined ? {} : { at }), []);
+  const close = useCallback(() => setState(null), []);
+  useDocumentKeydown(true, (e) => {
+    const key = shortcuts().explorer;
+    if (!pressed(e, key) || belongsToEditor(e, key)) return;
+    e.preventDefault();
+    const windows = document.querySelectorAll('[role="dialog"], [role="alertdialog"]').length;
+    if (state) {
+      if (windows <= 1) close();
+    } else if (windows === 0) show();
+  });
+  return { open: state !== null, at: state?.at, show, close };
 }

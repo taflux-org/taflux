@@ -1,15 +1,20 @@
 import { Fragment, type JSX, useEffect, useRef, useState } from "react";
 
 import type { QuarantineItem } from "../lib/adapter.js";
-import { groupByNote, indentLevels, type PrecedenceBrief, type Row } from "../lib/corpus.js";
+import type { Rights } from "../lib/bundle-rights.js";
+import { groupByNote, indentLevels, noteName, type PrecedenceBrief, type Row } from "../lib/corpus.js";
 import { useI18n } from "../lib/i18n.js";
+import { Icon } from "../lib/icons.js";
 import type { Context } from "../lib/query.js";
+import { NotePath } from "../lib/ui/NotePath.js";
+import { AccessButton } from "./AccessButton.js";
 
 /**
  * The result list: sections grouped by document, indented by visible
  * ancestors (`indentLevels`).
  *
- * - The group head names the document (title and folder) once.
+ * - The group head names the document once: its title (or file name), where
+ *   it lies, and who may read it.
  * - Each row has a title, one subline and at most one marker. The marker only
  *   appears when something is off: a contradiction, not current, or not
  *   confirmed, in that order.
@@ -29,6 +34,13 @@ export interface ResultListProps {
   ctx: Context;
   /** How a folder or file is shown: the own area as «My area» (ADR 0078). */
   place?: (path: string) => string;
+  /** How groups are named (`useAreaDisplay`). */
+  groups?: (list: readonly string[]) => string;
+  /** Bundle and roles of a file; null until the list of bundles is here. */
+  rightsOf?: ((file: string) => Rights) | null;
+  /** Shows a bundle or folder in the explorer. */
+  onShowFolder?: (path: string) => void;
+  onOpenRoles?: () => void;
   rows: Row[];
   quarantine: QuarantineItem[];
   /** `file#id` of the open row. */
@@ -384,29 +396,33 @@ function SectionRows(props: ResultListProps): JSX.Element {
     <>
       {groupByNote(props.rows).map((g) => {
         const levels = indentLevels(g.rows);
+        const rights = props.rightsOf?.(g.file) ?? null;
+        const name = noteName({ file: g.file, noteTitle: g.title, ...(g.untitled ? { noteUntitled: true } : {}) });
         return (
           <div key={g.file} className="grpwrap">
-            <button
-              type="button"
-              className="grp"
-              // biome-ignore lint/style/noNonNullAssertion: a group is made for a file with at least one row.
-              onClick={() => props.onSelect(g.file, g.rows[0]!.id)}
-              title={place(g.file)}
-            >
-              {/* No title of its own: said, with the file's name beside
-                  it to tell the note apart. */}
-              {g.untitled ? (
-                <>
-                  <b className="untitled">{t("note.untitled")}</b>
-                  <span className="gp">{place(`${g.folder}/${g.file.split("/").pop()}`)}</span>
-                </>
-              ) : (
-                <>
-                  <b>{g.title}</b>
-                  <span className="gp">{place(g.folder)}</span>
-                </>
-              )}
-            </button>
+            {/* Buttons side by side, not one around the line: a button may not
+                hold another, and the parts of the path are ways of their own. */}
+            <div className="grp">
+              <button
+                type="button"
+                className="grp-t"
+                // biome-ignore lint/style/noNonNullAssertion: a group is made for a file with at least one row.
+                onClick={() => props.onSelect(g.file, g.rows[0]!.id)}
+                title={place(g.file)}
+              >
+                <Icon name="note" size={13} />
+                {/* Without a title of its own the file's name, as in a file
+                    manager: it claims no title and tells the notes apart. */}
+                <b className={g.untitled ? "file" : undefined}>{name}</b>
+              </button>
+              <NotePath file={g.file} bundle={rights?.bundle} place={place} onShow={props.onShowFolder} />
+              <AccessButton
+                rights={rights}
+                groups={props.groups ?? ((list) => list.join(", "))}
+                place={place}
+                onOpenRoles={props.onOpenRoles}
+              />
+            </div>
             {g.rows.map((row, i) => {
               const marker = markerOf(row);
               const subline = sublineOf(row);
