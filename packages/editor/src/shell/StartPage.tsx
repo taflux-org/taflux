@@ -6,6 +6,7 @@ import { type Context, MY_AREA } from "../lib/query.js";
 import { shortcutLabel, useShortcuts } from "../lib/shortcuts.js";
 import { FolderMark } from "../lib/ui/FolderMark.js";
 import type { OverviewData } from "./use-overview-data.js";
+import { ViewLinks } from "./ViewLinks.js";
 
 /** A view with what waits in it, for the view buttons and the view menu. */
 export interface ViewButton {
@@ -14,7 +15,7 @@ export interface ViewButton {
 }
 
 /**
- * The start page: the views, one large search field and a line per waiting
+ * The start page: one large search field, the views and a line per waiting
  * stack.
  */
 export function StartPage(props: {
@@ -52,33 +53,15 @@ export function StartPage(props: {
         <div className="homebrand">
           taflux<i>.</i>
         </div>
-        {/* biome-ignore lint/a11y/useSemanticElements: a named group of related content, not of form fields; a fieldset would add the browser's form frame and says nothing more to a screen reader. */}
-        <div className="ctxpick" role="group" aria-label={t("home.lead")}>
-          {props.views.map(({ c, n }) => (
-            <button
-              type="button"
-              key={c}
-              className={`ctxopt${ctx === c ? " on" : ""}`}
-              aria-pressed={ctx === c}
-              onClick={() => props.onPickView(c)}
-            >
-              <span className="lbl">{t(`ctx.${c}` as "ctx.all")}</span>
-              {n !== undefined && n > 0 && <span className="n">{n}</span>}
-            </button>
-          ))}
-          {typeof props.myArea === "string" && (
-            <button
-              type="button"
-              className={`ctxopt ctxarea${ctx === "mine" ? " on" : ""}`}
-              aria-pressed={ctx === "mine"}
-              data-testid="my-area"
-              onClick={props.onOpenMine}
-            >
-              <span className="lbl">{t("ctx.mine")}</span>
-            </button>
-          )}
-        </div>
         <div className="homesearch">{props.searchField}</div>
+        <ViewLinks
+          label={t("home.lead")}
+          ctx={ctx}
+          views={props.views}
+          myArea={props.myArea}
+          // «My area» opens its notes at once; a view waits for a search.
+          onPick={(c) => (c === "mine" ? props.onOpenMine() : props.onPickView(c))}
+        />
 
         {/* One line per waiting stack: what waits, why, and a way in. */}
         <div className="stacks">

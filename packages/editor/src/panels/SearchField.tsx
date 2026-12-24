@@ -30,10 +30,11 @@ import { SearchScope } from "./SearchScope.js";
  * writes `ordner:…`, a picker writes `achse:wert`, and typed filters are
  * reflected in the tree and the pickers.
  *
- * Two modes: pickers (axis selects and folder tree) and expressions (typing
- * `achse:wert`). Typing suggests keys and values and, once a word is typed,
- * the best matches from the same set as the result list. `?` alone shows the
- * help.
+ * The focus in the field opens a short panel: recent searches and what is in
+ * the view. The symbol at the start and the filter button add the pickers,
+ * folder tree and axis selects (ADR 0105). Typing `achse:wert` suggests keys
+ * and values and, once a word is typed, the best matches from the same set as
+ * the result list. `?` alone shows the help.
  *
  * Escape clears the text first, then closes the panel, so no invisible text
  * keeps filtering.
@@ -50,8 +51,6 @@ export interface SearchFieldProps {
   q: string;
   setQ: (q: string) => void;
   ctx: Context;
-  mode: "simple" | "advanced";
-  setMode: (m: "simple" | "advanced") => void;
   big: boolean;
   /** Enter without a highlighted suggestion, or «Search now». */
   onStart: () => void;
@@ -156,8 +155,8 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
   const fmt = useMemo(() => ({ key: keyLabel, value: valueLabel }), [keyLabel, valueLabel]);
   const [open, setOpen] = useState(false);
   /**
-   * The pickers with the folder tree, asked for by the symbol at the start
-   * of the field: shown whatever word stands last in the text, until one
+   * The pickers, asked for by the symbol at the start of the field or by the
+   * filter button: shown whatever word stands last in the text, until one
    * types again. The text itself stays as it is.
    */
   const [browsing, setBrowsing] = useState(false);
@@ -202,14 +201,22 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
   }, [open]);
 
   /**
-   * Opens the pickers and puts the focus on the tree: the arrow keys and the
-   * first letters of a name work at once.
+   * Opens the pickers and puts the focus where one asked to go: on the tree,
+   * where the arrow keys and the first letters of a name work at once, or on
+   * the first filter one can set.
    */
-  function browse(): void {
-    props.setMode("simple");
+  function browse(to: "tree" | "filters"): void {
     setBrowsing(true);
     setOpen(true);
-    window.setTimeout(focusTree, 0);
+    window.setTimeout(to === "tree" ? focusTree : focusFilters, 0);
+  }
+  function focusFilters(): void {
+    wrap.current?.querySelector<HTMLElement>(".metagrid :is(select, input):not(:disabled)")?.focus();
+  }
+  /** The symbol and the filter button: a second press closes the panel. */
+  function toggleBrowse(to: "tree" | "filters"): void {
+    if (open && browsing) setOpen(false);
+    else browse(to);
   }
   function focusTree(): boolean {
     const row = wrap.current?.querySelector<HTMLElement>('.ptree [role="tree"] [tabindex="0"]');
@@ -222,7 +229,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
   useEffect(() => {
     if (seenFolderRequest.current === props.folderRequest) return;
     seenFolderRequest.current = props.folderRequest;
-    browse();
+    browse("tree");
   });
 
   // Close on outside click; toggle with ⌘K / Ctrl+K.
@@ -261,8 +268,11 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
     if (cur !== -1) setCur(-1);
   }
 
+  /** The next focus leaves the panel closed. */
+  const quietFocus = useRef(false);
   // On a view change the query applies to the new view: on the start page the
-  // cursor moves to the end and the panel reopens. Compared with the previous
+  // cursor moves to the end, ready to type. The panel stays closed there: it
+  // would cover the views, which one may want to compare. Compared with the previous
   // view rather than a "first run" flag, because StrictMode runs effects twice
   // on mount.
   const prevCtx = useRef(ctx);
@@ -272,12 +282,12 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
     prevCtx.current = ctx;
     const el = inp.current;
     if (!el) return;
-    if (props.big) {
+    if (document.activeElement === el) {
+      setOpen(true);
+    } else if (props.big) {
+      quietFocus.current = true;
       el.focus();
       el.setSelectionRange(el.value.length, el.value.length);
-      setOpen(true);
-    } else if (document.activeElement === el) {
-      setOpen(true);
     }
   }, [ctx]);
 
@@ -538,17 +548,15 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
     updateFilter("folder", path);
     focus();
   };
-  /** Escape in the tree closes the panel; the text stays. */
-  const onTreeKey = (e: React.KeyboardEvent): void => {
+  /** Escape in the pickers closes the panel; the text stays. */
+  const onPickerKey = (e: React.KeyboardEvent): void => {
     if (e.key !== "Escape") return;
     e.preventDefault();
     focus();
     setOpen(false);
   };
   const placed = ctx !== "quarantine" && ctx !== "mine";
-  const pickersOpen = open && !help && !suggesting && !command && props.mode === "simple";
-  const advanced = props.mode === "advanced";
-  const modeLabel = advanced ? t("mode.toSimple") : t("mode.toAdvanced");
+  const pickersOpen = open && browsing && !help && !command;
 
   return (
     // The help (`?`) is an Ark popover: its button says it opens a dialog,
@@ -583,10 +591,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
               chosen={parseQuery(q).filters.folder ?? []}
               label={(path) => valueLabel("folder", path)}
               expanded={pickersOpen}
-              onOpen={() => {
-                if (open && browsing) setOpen(false);
-                else browse();
-              }}
+              onOpen={() => toggleBrowse("tree")}
             />
           ) : (
             <span className="scopeslot">
@@ -603,16 +608,20 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
             aria-activedescendant={listOpen && marked >= 0 && navItems[marked] ? optionId(marked) : undefined}
             aria-label={t("search.placeholder", { view: ctxLabel })}
             placeholder={
-              placed
-                ? t("search.placeholderFolder", { view: ctxLabel, folder: keyLabel("folder") })
-                : t("search.placeholder", { view: ctxLabel })
+              // The view stands right below the field and is not named twice.
+              placed ? t("search.hintFolder", { folder: keyLabel("folder") }) : t("search.hint")
             }
             onChange={(e) => {
               setQ(e.target.value);
               setBrowsing(false);
               setOpen(true);
             }}
-            onFocus={() => setOpen(true)}
+            onFocus={() => {
+              if (quietFocus.current) quietFocus.current = false;
+              else setOpen(true);
+            }}
+            // A click opens it too: the field may have the focus already.
+            onClick={() => setOpen(true)}
             onKeyDown={onKey}
           />
           {q && (
@@ -629,16 +638,18 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
           <span className="smode">
             <button
               type="button"
-              className={`iconbtn${advanced ? " on" : ""}`}
-              title={modeLabel}
-              aria-label={modeLabel}
+              className={`iconbtn${pickersOpen ? " on" : ""}`}
+              title={t(ctx === "quarantine" ? "panel.narrow" : "panel.filters")}
+              aria-label={t(ctx === "quarantine" ? "panel.narrow" : "panel.filters")}
+              aria-expanded={pickersOpen}
               onClick={() => {
-                props.setMode(advanced ? "simple" : "advanced");
-                setOpen(true);
-                focus();
+                // A command or the help in the field has no filters.
+                if (help) closeHelp();
+                else if (command) setQ("");
+                toggleBrowse("filters");
               }}
             >
-              <Icon name={advanced ? "term" : "sliders"} size={15} />
+              <Icon name="sliders" size={15} />
             </button>
             <Popover.Trigger
               className={`iconbtn${help ? " on" : ""}`}
@@ -690,7 +701,7 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
                   folders={props.folders}
                   folder={folder}
                   setFolder={chooseFolder}
-                  onKey={onTreeKey}
+                  onKey={onPickerKey}
                   // A letter goes on typing the name in the field.
                   onTypeKey={(key) => {
                     setQ(`${q}${key}`);
@@ -884,35 +895,32 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
         {open && !help && !suggesting && !command && (
           <div className="pop">
             <div className="pbody">
-              {props.mode === "advanced" && (
+              {!browsing && (
                 <div className="advnote">
-                  <span>{t("mode.advNote")}</span>
+                  <span>{t("panel.filterHint")}</span>
                   <button type="button" className="helprow" onClick={openHelp}>
                     <Icon name="help" size={13} />
                     {t("panel.help")}
                   </button>
                 </div>
               )}
-              <div className={props.mode === "simple" && ctx !== "quarantine" ? "pcols" : ""}>
-                {props.mode === "simple" && ctx !== "quarantine" && (
+              <div className={browsing && ctx !== "quarantine" ? "pcols" : ""}>
+                {browsing && ctx !== "quarantine" && (
                   <div>
                     <div className="psec">{t("panel.folders")}</div>
-                    <FolderTree folders={props.folders} folder={folder} setFolder={chooseFolder} onKey={onTreeKey} />
+                    <FolderTree folders={props.folders} folder={folder} setFolder={chooseFolder} onKey={onPickerKey} />
                     <p className="hintline">{t("panel.folderHint")}</p>
                   </div>
                 )}
                 <div>
-                  {props.mode === "simple" && ctx === "quarantine" && (
-                    <QuarantinePickers q={q} updateFilter={updateFilter} />
-                  )}
-                  {props.mode === "simple" && ctx !== "quarantine" && (
+                  {browsing && ctx === "quarantine" && <QuarantinePickers q={q} updateFilter={updateFilter} />}
+                  {browsing && ctx !== "quarantine" && (
                     <AxisPickers q={q} ctx={ctx} valuesOf={valuesOf} updateFilter={updateFilter} />
                   )}
                 </div>
               </div>
-              {/* Picker mode needs a visible way out of the panel; in expression
-                mode Enter does it. */}
-              {props.mode === "simple" && (
+              {/* From the pickers a visible way out; in the field Enter does it. */}
+              {browsing && (
                 <div className="runrow">
                   <button
                     type="button"

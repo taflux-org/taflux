@@ -104,10 +104,11 @@ describe("the mixed list", () => {
       (r) => heading.compareDocumentPosition(r) & Node.DOCUMENT_POSITION_FOLLOWING,
     );
     expect(rowsAfter.map((r) => r.querySelector("h4")?.textContent)).toEqual(["Bedeutung eins"]);
-    // Counted in the headings only; above the list the way to the other
-    // block, and «Show all» there as under the list.
+    // Counted in the headings only. Each heading has the way to the other
+    // block; «Show all» stands above and under the rows.
     expect(document.querySelector(".rcount")).toBeNull();
-    expect(screen.getByRole("button", { name: "Search by meaning" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Search by meaning" }).closest(".rblock")?.id).toBe("rblock-words");
+    expect(screen.getByRole("button", { name: "Word search" }).closest(".rblock")?.id).toBe("rblock-similar");
     const showAll = screen.getAllByRole("button", {
       name: "Show all (+1 word search · +1 search by meaning)",
     });

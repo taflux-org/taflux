@@ -2,11 +2,9 @@ import { Menu } from "@ark-ui/react/menu";
 import type { JSX, ReactNode } from "react";
 import { LOCALE_NAMES, type Locale, SWITCH_ORDER, useI18n } from "../lib/i18n.js";
 import { Icon } from "../lib/icons.js";
-import type { Context } from "../lib/query.js";
 import { ariaShortcut, shortcutLabel, useShortcuts } from "../lib/shortcuts.js";
 import type { SignedInPerson } from "../lib/sign-in.js";
 import type { SettingsCategory } from "../panels/SettingsModal.js";
-import type { ViewButton } from "./StartPage.js";
 
 /**
  * The app bar: the brand (the way home) at its start, the buttons at its
@@ -57,61 +55,6 @@ export function BrandButton(props: { onHome: () => void }): JSX.Element {
     <button type="button" className="brand" title={t("app.home")} onClick={props.onHome}>
       taflux<i>.</i>
     </button>
-  );
-}
-
-/**
- * The results page's view and search, in the app bar's own row. View and
- * search text define the result together, so they sit side by side.
- */
-export function ListSearch(props: {
-  ctx: Context;
-  views: ViewButton[];
-  /** «My area» (ADR 0078): its path, offered once it exists. */
-  myArea: string | null | undefined;
-  onPickView: (c: Context) => void;
-  searchField: ReactNode;
-}): JSX.Element {
-  const { t } = useI18n();
-  const { ctx } = props;
-  return (
-    <div className="qbar2">
-      <div className="viewcell">
-        {/* Ark menu: keyboard-operable, closes on Escape or a click outside,
-            not on the pointer merely leaving it. */}
-        <Menu.Root lazyMount unmountOnExit positioning={{ placement: "bottom-start", gutter: 4 }}>
-          <Menu.Trigger className="viewbtn" title={t("app.viewPick")}>
-            {t(`ctx.${ctx}` as "ctx.all")}
-            <Icon name="chevDown" size={12} />
-          </Menu.Trigger>
-          <Menu.Positioner>
-            <Menu.Content className="viewmenu">
-              <Menu.RadioItemGroup value={ctx} onValueChange={(d) => props.onPickView(d.value as Context)}>
-                {props.views.map(({ c, n }) => (
-                  <Menu.RadioItem key={c} value={c} asChild>
-                    <button type="button" className={ctx === c ? "on" : ""}>
-                      {t(`ctx.${c}` as "ctx.all")}
-                      {n !== undefined && <span className="n">{n}</span>}
-                    </button>
-                  </Menu.RadioItem>
-                ))}
-                {(typeof props.myArea === "string" || ctx === "mine") && (
-                  <>
-                    <Menu.Separator className="viewmenu-sep" />
-                    <Menu.RadioItem value="mine" asChild>
-                      <button type="button" data-testid="my-area" className={ctx === "mine" ? "on" : ""}>
-                        {t("ctx.mine")}
-                      </button>
-                    </Menu.RadioItem>
-                  </>
-                )}
-              </Menu.RadioItemGroup>
-            </Menu.Content>
-          </Menu.Positioner>
-        </Menu.Root>
-      </div>
-      <div className="searchcell">{props.searchField}</div>
-    </div>
   );
 }
 

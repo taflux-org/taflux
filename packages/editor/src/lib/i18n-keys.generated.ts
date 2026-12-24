@@ -437,12 +437,12 @@ export type Key =
   | "ctx.quarantine"
   | "ctx.mine"
   | "search.placeholder"
-  | "search.placeholderFolder"
+  | "search.hint"
+  | "search.hintFolder"
   | "search.clear"
   | "search.listLabel"
-  | "mode.toAdvanced"
-  | "mode.toSimple"
-  | "mode.advNote"
+  | "panel.filters"
+  | "panel.filterHint"
   | "panel.run"
   | "panel.help"
   | "panel.axes"
@@ -483,6 +483,10 @@ export type Key =
   | "list.withheld"
   | "list.receipt"
   | "list.receiptAll"
+  | "detail.title"
+  | "detail.s"
+  | "detail.m"
+  | "detail.l"
   | "list.removeFilter"
   | "list.loadMore"
   | "list.loadingMore"
@@ -1744,10 +1748,7 @@ export interface ParamMap {
   "signin.who": { name: string | number; groups: string | number };
   "boot.start": { command: string | number };
   "search.placeholder": { view: string | number };
-  "search.placeholderFolder": {
-    view: string | number;
-    folder: string | number;
-  };
+  "search.hintFolder": { folder: string | number };
   "panel.impliedNote": { view: string | number };
   "panel.inContextN": { n: string | number };
   "panel.inContextFirstN": { n: string | number; total: string | number };

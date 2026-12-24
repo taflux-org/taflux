@@ -11,6 +11,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { App } from "../src/App.js";
 import type { Adapter } from "../src/lib/adapter.js";
 import { I18nProvider } from "../src/lib/i18n.js";
+import { saveListDetail } from "../src/lib/preferences.js";
 import { BundleTable } from "../src/panels/BundleTable.js";
 import { searchBox, setupUser } from "./helpers.js";
 
@@ -308,6 +309,9 @@ describe("the demo's open contradiction, in the review list against the real ser
   // shows «Nie geprüft» for both sides of the demo's contradiction. A fake
   // adapter would hide that.
   it("puts both sides first, under «Widerspruch klären»", async () => {
+    // The reason stands as a line of its own in L; in S and M the other side
+    // is named behind the title instead (ADR 0105).
+    saveListDetail("l");
     render(<App adapter={await humanAdapter()} initialLocale="de-CH" />);
     fireEvent.click(await screen.findByRole("button", { name: /^Zur Prüfung/ }, { timeout: 15_000 }));
     fireEvent.keyDown(searchBox(), { key: "Enter" });
@@ -322,6 +326,7 @@ describe("the demo's open contradiction, in the review list against the real ser
         .map((r) => r.querySelector("h4")?.textContent),
     );
     expect(first.sort()).toEqual(["Fluchtweglänge im 2. UG", "Länge der Fluchtwege"]);
+    saveListDetail("m");
   }, 30_000);
 });
 

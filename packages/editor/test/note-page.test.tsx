@@ -155,7 +155,7 @@ describe("the note page is the note alone (§4.6)", () => {
     expect(document.querySelector(".workbody.page .detail")).not.toBeNull();
     expect(document.querySelector(".rlist")).toBeNull();
     expect(document.querySelector('.sbox input[role="combobox"]')).toBeNull();
-    expect(document.querySelector(".viewbtn")).toBeNull();
+    expect(document.querySelector(".viewlinks")).toBeNull();
     // Nor the explorer's button: the path above the note leads there.
     expect(document.querySelector(".explorer-btn")).toBeNull();
     expect(document.querySelector(".notehead .npath")).not.toBeNull();

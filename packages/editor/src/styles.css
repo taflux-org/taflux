@@ -212,40 +212,9 @@ code {
     padding: 0;
   }
 }
-.viewcell {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  flex: none;
-}
-.searchcell {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  flex: 1;
-}
-.searchcell .sw {
+.qbar2 .sw {
   max-width: none;
   flex: 1;
-}
-.viewbtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  border: 1px solid var(--edge-2);
-  background: var(--paper);
-  padding: 5px 10px 5px 12px;
-  border-radius: 8px;
-  font: 500 14.5px var(--sans);
-  color: var(--accent);
-}
-.viewbtn:hover {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-.viewbtn svg {
-  color: var(--ink-mute);
 }
 .viewmenu,
 .moremenu {
@@ -288,12 +257,6 @@ code {
   margin-left: auto;
   font-size: 11.5px;
   color: var(--ink-mute);
-}
-/* «My area» below the views (ADR 0078): a place, not a view. */
-.viewmenu-sep {
-  border: none;
-  border-top: 1px solid var(--edge-2);
-  margin: 5px 4px;
 }
 .viewmenu .meta {
   margin-left: auto;
@@ -874,44 +837,85 @@ code {
   letter-spacing: -0.01em;
   margin: 0 0 42px;
 }
-.ctxpick {
+/* The views below the search field, on the start page and above the list
+   (ADR 0105): words, not buttons with a frame. On a narrow screen the row
+   scrolls sideways. */
+.viewlinks {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  gap: 2px 6px;
+  min-width: 0;
+  margin-left: -8px;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
-.ctxopt {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  border: 1px solid var(--edge-2);
-  background: var(--paper);
-  border-radius: 9px;
-  padding: 7px 13px;
-  font-size: 13.5px;
+.viewlink {
+  flex: none;
+  padding: 4px 8px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  font: 400 13.5px var(--sans);
   color: var(--ink-soft);
+  white-space: nowrap;
 }
-.ctxopt:hover {
-  border-color: var(--ink-mute);
-}
-.ctxopt.on {
-  border-color: var(--accent);
-  background: var(--accent-soft);
+.viewlink:hover {
   color: var(--accent);
-  font-weight: 500;
+  background: var(--accent-soft);
 }
-.ctxopt .n {
+.viewlink:focus-visible {
+  outline-offset: -2px;
+}
+.viewlink[aria-current] {
+  font-weight: 600;
+  color: var(--ink);
+  background: none;
+  cursor: default;
+}
+.viewlink .n {
+  margin-left: 6px;
   font-size: 11.5px;
+  font-weight: 400;
   color: var(--ink-mute);
 }
-.ctxopt.on .n {
+/* How much the list shows, at the end of the row of views. */
+.detailswitch {
+  display: flex;
+  flex: none;
+  margin-left: auto;
+  border: 1px solid var(--edge-2);
+  border-radius: 7px;
+  overflow: hidden;
+}
+.detailswitch-i {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 24px;
+  font: 500 11.5px var(--sans);
+  color: var(--ink-mute);
+  cursor: pointer;
+}
+.detailswitch-i + .detailswitch-i {
+  border-left: 1px solid var(--edge);
+}
+.detailswitch-i:hover {
   color: var(--accent);
 }
-/* «My area» (ADR 0078): a place beside the views, not a view. */
-.ctxopt.ctxarea {
-  margin-left: 10px;
+.detailswitch-i[data-state="checked"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.detailswitch-i[data-focus-visible] {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.home .viewlinks {
+  margin: 10px 0 0 6px;
 }
 .homesearch {
-  margin: 12px 0 0;
+  margin: 0;
 }
 .homesearch .sw {
   max-width: none;
@@ -985,7 +989,8 @@ code {
 /* The list does not answer the field yet: other text typed and not sent,
    or a search on its way (docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md
    #tfx-341cf45). Blurred like the list behind an open search panel. */
-.rlist.waiting > :not(.searching) {
+.rlist.waiting > .rows > :not(.rhead),
+.rlist.waiting .rhead > :not(.rplace) {
   filter: blur(var(--search-backdrop-blur))
     brightness(var(--search-backdrop-dim));
   pointer-events: none;
@@ -993,7 +998,8 @@ code {
   transition: filter 0.15s ease;
 }
 /* Behind an open search panel the whole page is blurred already. */
-body:has(.sbox.focus) .rlist.waiting > :not(.searching) {
+body:has(.sbox.focus) .rlist.waiting > .rows > :not(.rhead),
+body:has(.sbox.focus) .rlist.waiting .rhead > :not(.rplace) {
   filter: none;
 }
 .rlist > .searching {
@@ -1027,7 +1033,8 @@ body:has(.sbox.focus) .rlist.waiting > :not(.searching) {
     animation: none;
     border-top-color: var(--edge);
   }
-  .rlist.waiting > :not(.searching) {
+  .rlist.waiting > .rows > :not(.rhead),
+  .rlist.waiting .rhead > :not(.rplace) {
     filter: opacity(0.45);
     transition: none;
   }
@@ -1105,11 +1112,11 @@ body:has(.sbox.focus) .rlist.waiting > :not(.searching) {
 }
 /* The mixed list's two blocks, «Wortsuche» and «Bedeutungssuche»: each
    heading stays on top while its own rows pass (a sticky element sticks
-   inside its section only), the group heads of the notes below it. A quiet
+   inside its section only), and with it the way to the other block. A quiet
    grey heading between the blocks went unnoticed. Its text starts where the
-   group heads' dash starts, and its line runs as far as their lines; the
-   background covers the whole width, so no row shows beside it when it
-   sticks. */
+   names of the notes start, and its line runs as far as their lines; the
+   background covers the whole width and the mark of a note 3 px beside it,
+   so nothing shows next to it when it sticks. */
 .rblock-h {
   position: sticky;
   top: 0;
@@ -1118,15 +1125,24 @@ body:has(.sbox.focus) .rlist.waiting > :not(.searching) {
   height: 40px;
   display: flex;
   align-items: flex-end;
-  margin: 26px 0 8px;
-  padding: 0 13px 8px;
+  margin: 26px 0 8px -3px;
+  padding: 0 13px 8px 16px;
   background:
-    linear-gradient(var(--accent), var(--accent)) 13px 100% / calc(100% - 26px) 2px
+    linear-gradient(var(--accent), var(--accent)) 16px 100% / calc(100% - 29px) 2px
       no-repeat,
     var(--raised);
   font-size: 15px;
   font-weight: 600;
   color: var(--ink);
+}
+.rblock-h h3 {
+  margin: 0;
+  font: inherit;
+}
+.rblock-h .linkish {
+  margin-left: auto;
+  font-size: 12.5px;
+  font-weight: 400;
 }
 .rblock:first-child .rblock-h {
   margin-top: 6px;
@@ -1137,9 +1153,6 @@ body:has(.sbox.focus) .rlist.waiting > :not(.searching) {
   font-size: 13px;
   color: var(--ink-mute);
   white-space: pre;
-}
-.rblock .grp {
-  top: 40px;
 }
 /* «Load more» under the list (Schritt 10): the next 100 rows. */
 .loadmore {
@@ -1181,7 +1194,7 @@ body:has(.sbox.focus) .rlist.waiting > :not(.searching) {
   white-space: nowrap;
   display: block;
 }
-/* Indented by the number of visible ancestors, not by heading level. */
+/* Indented by the number of ancestors, where a list holds whole notes. */
 .rrow.lv1 {
   padding-left: 29px;
 }
@@ -1202,18 +1215,35 @@ body:has(.sbox.focus) .rlist.waiting > :not(.searching) {
 .marker.flag {
   color: var(--warn);
 }
+/* A section: its title and what is said below or behind it. The title's
+   button reaches over all of it; only the links lie above. */
+.rsec {
+  position: relative;
+}
+.rsec:hover {
+  background: var(--hover);
+}
+.rsec > .rrow::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.rsec .prec .linkish {
+  position: relative;
+  z-index: 1;
+}
 .grpwrap {
   margin-top: 22px;
 }
 .grpwrap:first-child {
   margin-top: 6px;
 }
-.grpwrap .rrow:last-child {
+.grpwrap > .rsec:last-child .rrow {
   border-bottom: none;
 }
 /* The lines on precedence under a row (2026-11-19): part of the row, so
    the row's line moves below them. */
-.rrow:has(+ .prec) {
+.rsec.told .rrow {
   border-bottom: none;
   padding-bottom: 2px;
 }
@@ -1229,7 +1259,7 @@ body:has(.sbox.focus) .rlist.waiting > :not(.searching) {
 .prec.lv2 {
   padding-left: 45px;
 }
-.grpwrap .prec:last-child {
+.grpwrap > .rsec:last-child .prec {
   border-bottom: none;
 }
 .prec .pl {
@@ -1251,30 +1281,20 @@ body:has(.sbox.focus) .rlist.waiting > :not(.searching) {
   align-items: center;
   gap: 10px;
   width: 100%;
-  background: var(--paper);
-  padding: 5px 13px 7px;
-  position: sticky;
-  top: 0;
-  z-index: 1;
+  padding: 5px 13px 2px 0;
   font-size: 11px;
   color: var(--ink-mute);
 }
-.grp::before,
 .grp::after {
   content: "";
   height: 1px;
   background: var(--edge-2);
   flex: 1;
 }
-.grp::before {
-  max-width: 14px;
-  flex: none;
-  width: 14px;
-}
 .grp-t {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 3px;
   min-width: 60px;
   flex: 0 1 auto;
   padding: 0;
@@ -1286,8 +1306,10 @@ body:has(.sbox.focus) .rlist.waiting > :not(.searching) {
   text-transform: uppercase;
   color: var(--ink-mute);
 }
+/* The mark of a note, in the margin: it says where one begins. */
 .grp-t > svg {
   flex: none;
+  opacity: 0.75;
 }
 .grp-t:hover b {
   color: var(--accent);
@@ -1439,7 +1461,111 @@ body:has(.sbox.focus) .rlist.waiting > :not(.searching) {
   .grp .npath {
     order: 3;
     flex: 1 0 100%;
-    padding-left: 24px;
+    padding-left: 13px;
+  }
+}
+/* Who reads the note stands at the right edge, the line before it: one quiet
+   column whatever the length of name and path (ADR 0105). */
+.grp::after {
+  order: 1;
+}
+.grp .access {
+  order: 2;
+}
+/* S and M (ADR 0105): the same rows set close, without lines and without the
+   beginning of the text; the notes are told apart by the space between them. */
+.dense .grpwrap {
+  margin-top: 12px;
+}
+.dense .grpwrap:first-child {
+  margin-top: 6px;
+}
+.dense .grp {
+  padding-top: 3px;
+  padding-bottom: 1px;
+}
+.dense .grp::after {
+  background: none;
+}
+.dense .grp-t {
+  font-size: 12.5px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.dense .rrow,
+.dense .prec {
+  border-bottom: none;
+}
+.dense .rrow {
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+/* What is said of a section goes on behind its title, in the same line, so it
+   cannot be taken for the next one's. Too long, it wraps, set in. */
+.dense .rsec.told {
+  padding: 1px 13px 1px 29px;
+  text-indent: -16px;
+  font-size: 12.5px;
+}
+.dense .rsec.told.lv1 {
+  padding-left: 45px;
+}
+.dense .rsec.told.lv2 {
+  padding-left: 61px;
+}
+.dense .rsec.told > .rrow {
+  display: inline-block;
+  width: auto;
+  max-width: 100%;
+  padding: 0;
+  text-indent: 0;
+}
+.dense .rsec.told > .prec,
+.dense .prec .pl {
+  display: inline;
+  padding: 0;
+  white-space: normal;
+}
+.dense .prec .pl {
+  margin-left: 10px;
+}
+.dense .prec .linkish {
+  text-indent: 0;
+}
+.dense .prec .pl.flag {
+  color: var(--warn);
+}
+/* Without lines the eye does not find the way across: what is to be said of
+   a section stands right behind its title. */
+.dense .rowhead h4 {
+  flex: 0 1 auto;
+}
+.dense .rblock-h {
+  margin-top: 14px;
+  margin-bottom: 4px;
+}
+/* S: path and readers keep their place, so nothing moves when they appear.
+   They do so for the line of the note only: over a section one reads that
+   section, and something lighting up further up distracts. */
+.bare .grp-t {
+  flex-shrink: 0;
+  max-width: 70%;
+}
+.bare .npath,
+.bare .access {
+  opacity: 0;
+}
+.bare .grp:hover :is(.npath, .access),
+.bare .grp:focus-within :is(.npath, .access),
+.bare .access[data-state="open"] {
+  opacity: 1;
+}
+/* Without a pointer nothing can appear, and a button one does not see must
+   not be hit: there S leaves both out, M shows them. */
+@media (hover: none) {
+  .bare .npath,
+  .bare .access {
+    display: none;
   }
 }
 .empty-list {
@@ -1470,16 +1596,18 @@ body:has(.sbox.focus) .workbody.results {
 .workbody.results {
   background: var(--raised);
 }
-/* The sticky group heads take the page's colour, or they stand out as bands. */
+/* The column is as wide as the search field, or starts under the brand where
+   the window is smaller (`--list-x`, `--list-w`, use-list-column.ts); without
+   them, centred. The mark before a note's name stands in the margin of the
+   rows: its drawing starts 3 px inside its box, so the box goes 3 px out and
+   the drawing lines up with the search field and the lines between the rows. */
 .workbody.results .grp {
-  background: var(--raised);
+  width: auto;
+  margin-left: -3px;
 }
-/* The column starts under the view button («Alle Notizen»), at any width
-   (`--list-x`, set by App.tsx); without it, centred. */
-.workbody.results .rlist > .ctx,
 .workbody.results .rows > * {
   box-sizing: border-box;
-  max-width: 860px;
+  max-width: var(--list-w, 860px);
   margin-left: auto;
   margin-right: auto;
 }
@@ -1490,24 +1618,9 @@ body:has(.sbox.focus) .workbody.results {
   padding-left: 16px;
   padding-right: 16px;
 }
-/* Above the list, the column of the rows (inside their 16 px): a flex item
-   with auto margins would shrink to its content and stand in the middle. */
-.workbody.results .rlist > .ctx,
-.workbody.results .rlist > .thorough-box {
-  box-sizing: border-box;
-  max-width: 860px;
-  width: min(860px, calc(100% - var(--list-x, 16px) - 16px));
-  margin-left: var(--list-x, auto);
-  margin-right: auto;
-}
-/* Filters on the left, the way through the list on the right; on a narrow
-   window the right part wraps below, still on the right. */
-.rtools .rnav {
+/* On the right; in a narrow window it wraps below, still on the right. */
+.rhead .rnav {
   margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  white-space: nowrap;
 }
 .workbody.results > .detail {
   flex: 1;
@@ -4014,20 +4127,106 @@ button.rel-item:hover {
   margin-left: auto;
 }
 
-/* The match count and the place searched, above the list, where their width
-   moves nothing. Same column as the rows. */
+/* The second row of the bar: the views and how much the list shows. Same
+   ground as the bar and the only edge above the list; its text on the line of
+   the column. */
+.viewbar {
+  flex: none;
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--edge);
+  background: var(--paper);
+}
+.qbar.with-search {
+  border-bottom: none;
+  padding-bottom: 6px;
+}
+.viewbar .detailswitch {
+  background: var(--raised);
+}
+/* The count, the place searched and the filters, while there are no rows. */
+.viewbar-in,
+.workbody.results > .rhead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: var(--list-w, 860px);
+  width: min(var(--list-w, 860px), calc(100% - var(--list-x, 16px) - 16px));
+  box-sizing: border-box;
+  margin-right: auto;
+  margin-left: var(--list-x, auto);
+  padding: 0 13px;
+}
+.workbody.results > .rhead {
+  flex: none;
+  margin-top: 14px;
+}
+/* Three distances: small inside a note, three times that between two notes
+   and after the line about the whole list. */
+.rows > .rhead {
+  padding: 14px 13px 0;
+}
+.rows > .grpwrap:first-child {
+  margin-top: 14px;
+}
+.rlist:not(.dense) .grpwrap {
+  margin-top: 36px;
+}
+.rlist:not(.dense) .rows > .grpwrap:first-child {
+  margin-top: 16px;
+}
+.rlist:not(.dense) .rblock > .grpwrap:first-child,
+.rlist:not(.dense) .rhead + .grpwrap {
+  margin-top: 24px;
+}
+.rlist:not(.dense) .rblock-h + .grpwrap {
+  margin-top: 14px;
+}
+.dense .rhead + .grpwrap,
+.dense .rblock > .grpwrap:first-child {
+  margin-top: 18px;
+}
+.dense .rblock-h + .grpwrap {
+  margin-top: 8px;
+}
+/* Above the heading of a search the line stays, and the heading below it: at
+   rest they stand where they stop, so nothing moves up before it stays. The
+   shadow covers what rounding leaves between the two. A small screen has no
+   room for both, there only the heading stays. */
+.rhead + .rblock > .rblock-h:first-child {
+  margin-top: 0;
+}
+@media (min-width: 761px) {
+  .rows > .rhead.stays {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    margin-left: calc(var(--list-x-in, 16px) - 3px);
+    max-width: calc(var(--list-w, 860px) + 3px);
+    padding-left: 16px;
+    background: var(--raised);
+    box-shadow: 0 1px 0 var(--raised);
+  }
+  .rows:has(> .rhead.stays) {
+    scroll-padding-top: var(--head-h, 34px);
+  }
+  .rhead.stays ~ .rblock > .rblock-h {
+    top: var(--head-h, 34px);
+  }
+}
+.rhead {
+  font-size: 12.5px;
+  color: var(--ink-mute);
+}
 .rplace {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 2px 5px;
-  max-width: 860px;
-  width: min(860px, calc(100% - var(--list-x, 16px) - 16px));
-  box-sizing: border-box;
-  margin: 10px auto 0 var(--list-x, auto);
-  padding: 0 13px;
-  font-size: 12.5px;
-  color: var(--ink-mute);
+  min-width: 0;
+}
+/* Without a count before it the symbol stands on the line of the text. */
+.rplace > .rplace-part:first-child {
+  margin-left: -5px;
 }
 .rcount {
   margin: 0;

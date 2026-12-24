@@ -8,13 +8,23 @@ import { LeaveGuardProvider, useLeaveGuardState } from "./lib/leave-guard.js";
 import { useOpenOperationalNotices } from "./lib/operational-notices.js";
 import {
   addRecentSearch,
+  loadListDetail,
   loadLocale,
   loadRecentSearches,
   loadShowCanonical,
+  saveListDetail,
   saveLocale,
   saveShowCanonical,
 } from "./lib/preferences.js";
-import { CONTEXTS, type Context, getFilter, parseQuery, rewriteQuery, setFilter } from "./lib/query.js";
+import {
+  CONTEXTS,
+  type Context,
+  getFilter,
+  listsWholeNotes,
+  parseQuery,
+  rewriteQuery,
+  setFilter,
+} from "./lib/query.js";
 import { defaultCutoff } from "./lib/review.js";
 import type { Route } from "./lib/route.js";
 import { splitEntryKey } from "./lib/run.js";
@@ -22,7 +32,7 @@ import type { SignedInPerson } from "./lib/sign-in.js";
 import { scrollToSection } from "./lib/ui/scroll-to-section.js";
 import { TooltipLayer } from "./lib/ui/Tooltips.js";
 import { useHeadHeight } from "./lib/ui/use-head-height.js";
-import { useListColumnUnderView } from "./lib/ui/use-list-column.js";
+import { useListColumn } from "./lib/ui/use-list-column.js";
 import { useWide } from "./lib/ui/use-wide.js";
 import { useEditorData } from "./lib/use-editor-data.js";
 import { fetchNote, useOpenNote } from "./lib/use-open-note.js";
@@ -41,7 +51,7 @@ import { QuarantineDetail } from "./panels/QuarantinePanel.js";
 import { quarantineKey, unaddressedKey } from "./panels/ResultList.js";
 import { SearchField } from "./panels/SearchField.js";
 import { SessionBar } from "./panels/SessionBar.js";
-import { AppBar, BarActions, BrandButton, ExplorerButton, ListSearch } from "./shell/AppBar.js";
+import { AppBar, BarActions, BrandButton, ExplorerButton } from "./shell/AppBar.js";
 import { backLabel, backTitle } from "./shell/back-link.js";
 import { commandActions } from "./shell/command-actions.js";
 import { ForeignFileDetail, NoteDetail, PageBack, PendingDetail, UnknownSectionDetail } from "./shell/DetailPage.js";
@@ -60,6 +70,7 @@ import { useRun } from "./shell/use-run.js";
 import { useExplorer, useSearchShortcut, useToc } from "./shell/use-shortcuts.js";
 import { useToast } from "./shell/use-toast.js";
 import { useWindows } from "./shell/use-windows.js";
+import { ViewBar } from "./shell/ViewBar.js";
 import { type OpenFromWindow, ShellWindows } from "./shell/Windows.js";
 
 /**
@@ -160,7 +171,6 @@ function Shell(props: {
     setTyped(text);
     setListQ(text);
   }, []);
-  const [mode, setMode] = useState<"simple" | "advanced">(initial.page.mode);
   const [sel, setSel] = useState<Selection>(initial.page.sel);
   /** For `jump`, which is stable and must not ask about where it already is. */
   const selRef = useRef(sel);
@@ -254,7 +264,6 @@ function Shell(props: {
       setStarted(next.started);
       setCtx(next.ctx);
       setQ(next.q);
-      setMode(next.mode);
       setSel(next.sel);
       setSelQ(next.selQ);
       setHits(next.hits);
@@ -263,7 +272,7 @@ function Shell(props: {
     },
     [setQ],
   );
-  const snapshot = snapshotOf({ started, ctx, q, mode, sel, selQ, hits, session }, noteFile);
+  const snapshot = snapshotOf({ started, ctx, q, sel, selQ, hits, session }, noteFile);
   /** Which page is shown; the layout follows it. */
   const page = snapshot.route.page;
   const { intend, entryKey, from } = useRouteSync({
@@ -540,6 +549,7 @@ function Shell(props: {
   const [tocOpen, setTocOpen] = useToc(page, noteFile);
   /** The sticky group of a note page (variant E). */
   const noteHead = useRef<HTMLDivElement>(null);
+  const [listDetail, setListDetail] = useState(loadListDetail);
   /** Each new number opens the search panel at its folder tree. */
   const [folderRequest, setFolderRequest] = useState(0);
   const searchRequest = useSearchShortcut(page, (requestSearch) =>
@@ -578,8 +588,6 @@ function Shell(props: {
       q={q}
       setQ={setTyped}
       ctx={ctx}
-      mode={mode}
-      setMode={setMode}
       big={!started}
       onStart={start}
       preview={previewItems(ctx, typedQrows, typedRows, { t, valueLabel }, areaShow.place)}
@@ -608,7 +616,7 @@ function Shell(props: {
    */
   const noteHeadInside = page === "note" && note !== null && !unknownSection;
   useHeadHeight(noteHead, noteHeadInside, noteFile);
-  useListColumnUnderView(started && page === "list");
+  useListColumn(started && page === "list");
 
   const openFromWindow: OpenFromWindow = (file, id, close) =>
     guard(() => {
@@ -768,12 +776,21 @@ function Shell(props: {
           // leads into the explorer, and the key does (NoteBar).
           explorer={started && page !== "list" ? null : explorerButton}
           brand={started ? brandButton : null}
-          search={
-            started && page === "list" ? (
-              <ListSearch ctx={ctx} views={views} myArea={myArea} onPickView={goCtx} searchField={searchField} />
-            ) : null
-          }
+          search={started && page === "list" ? <div className="qbar2">{searchField}</div> : null}
           actions={barActions}
+        />
+      )}
+      {started && page === "list" && (
+        <ViewBar
+          ctx={ctx}
+          views={views}
+          myArea={myArea}
+          onPickView={goCtx}
+          detail={listDetail}
+          onDetail={(d) => {
+            setListDetail(d);
+            saveListDetail(d);
+          }}
         />
       )}
 
@@ -807,6 +824,7 @@ function Shell(props: {
       ) : page === "list" ? (
         <ResultsPage
           ctx={ctx}
+          detail={listDetail}
           listQ={listQ}
           lists={lists}
           listWaiting={listWaiting}
@@ -822,6 +840,7 @@ function Shell(props: {
           onShowFolder={showFolder}
           onOpenRoles={openRoles}
           hasTerms={listParsed.terms.length > 0}
+          wholeNotes={listsWholeNotes(listParsed, ctx)}
           tokens={listQ
             .split(/\s+/)
             .filter((word) => word.indexOf(":") > 0 && !(listFolder && getFilter(word, "folder") === listFolder))}

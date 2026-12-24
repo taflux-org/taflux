@@ -19,7 +19,6 @@ const LIST: PageState = {
   started: true,
   ctx: "all",
   q: "spesen",
-  mode: "simple",
   sel: null,
   selQ: null,
   hits: null,

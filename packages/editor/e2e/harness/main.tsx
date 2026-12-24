@@ -669,6 +669,31 @@ function slowMeaning(a: Adapter): Adapter {
   };
 }
 
+/**
+ * `&ranked=1`: ranked by meaning, as with an embedding model, and nothing came by meaning only.
+ * `&ranked=mixed`: every second row came by meaning only, and the first view leaves out four rows.
+ */
+function rankedByMeaning(a: Adapter): Adapter {
+  const ranked = params.get("ranked");
+  if (ranked !== "1" && ranked !== "mixed") return a;
+  return {
+    ...a,
+    callTool: async (name, args) => {
+      const res = await a.callTool(name, args);
+      if (name !== "find_sections" || args?.ranking !== "meaning" || !res.structuredContent) return res;
+      const rows = (res.structuredContent as { rows: { file: string; id: string }[] }).rows;
+      const mixed =
+        ranked === "mixed"
+          ? {
+              meaning_rows: rows.filter((_, i) => i % 2 === 1).map((r) => `${r.file}#${r.id}`),
+              compact: Math.max(2, rows.length - 4),
+            }
+          : { meaning_rows: [], compact: 10 };
+      return { ...res, structuredContent: { ...res.structuredContent, ranked_by_meaning: true, ...mixed } };
+    },
+  };
+}
+
 /** `&bundles=1`: the overview names the readable bundles, as the server's does. */
 function namedBundles(a: Adapter): Adapter {
   if (params.get("bundles") !== "1") return a;
@@ -693,7 +718,7 @@ if (view === "app") {
 
 createRoot(document.getElementById("root")!).render(
   view === "app" ? (
-    <App adapter={slowMeaning(namedBundles(withFindSections(appAdapter)))} initialLocale="en-US" />
+    <App adapter={slowMeaning(rankedByMeaning(namedBundles(withFindSections(appAdapter))))} initialLocale="en-US" />
   ) : (
     <I18nProvider locale="en-US">
       {view === "note" ? (

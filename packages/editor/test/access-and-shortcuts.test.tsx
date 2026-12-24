@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/App.js";
@@ -173,8 +173,6 @@ describe("folders offered in the search field", () => {
         q={q}
         setQ={() => {}}
         ctx="all"
-        mode="simple"
-        setMode={() => {}}
         big={false}
         onStart={() => {}}
         preview={[]}
@@ -213,14 +211,11 @@ describe("where the search looks: the symbol in the search field (ADR 0103)", ()
     const search = vi.fn();
     function Host() {
       const [q, setQ] = useState(start);
-      const [mode, setMode] = useState<"simple" | "advanced">("advanced");
       return (
         <SearchField
           q={q}
           setQ={setQ}
           ctx={ctx}
-          mode={mode}
-          setMode={setMode}
           big={false}
           onStart={() => search(q)}
           preview={[]}
@@ -282,6 +277,28 @@ describe("where the search looks: the symbol in the search field (ADR 0103)", ()
     expect(input().value.trim()).toBe("frist");
     fireEvent.click(symbol());
     expect(screen.queryByRole("tree")).toBeNull();
+  });
+
+  it("the field alone opens a short panel; the filter button adds the pickers, on the first filter", async () => {
+    field("frist ");
+    act(() => input().focus());
+    expect(document.querySelector(".pop")).not.toBeNull();
+    expect(screen.queryByRole("tree")).toBeNull();
+    expect(screen.queryByLabelText("bindingness")).toBeNull();
+    const filters = screen.getByRole("button", { name: "Filters: folders and axes" });
+    fireEvent.click(filters);
+    expect(filters.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("tree", { name: "Folders" })).toBeTruthy();
+    await waitFor(() => expect(document.activeElement?.tagName).toBe("SELECT"));
+    fireEvent.change(screen.getByLabelText("bindingness"), { target: { value: "binding" } });
+    expect(input().value).toBe("frist bindingness:binding ");
+    // Still there for the next filter; typing goes back to the short panel.
+    expect(screen.getByLabelText("bindingness")).toBeTruthy();
+    fireEvent.change(input(), { target: { value: "frist " } });
+    expect(screen.queryByLabelText("bindingness")).toBeNull();
+    fireEvent.click(filters);
+    fireEvent.click(filters);
+    expect(document.querySelector(".pop")).toBeNull();
   });
 
   it("Escape in the tree closes the panel and keeps the text", async () => {

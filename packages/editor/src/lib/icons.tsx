@@ -80,12 +80,6 @@ const PATHS: Record<string, ReactNode> = {
       <circle cx="10" cy="17" r="2" />
     </>
   ),
-  term: (
-    <>
-      <path d="M4 5h16v14H4z" />
-      <path d="M8 10l2.5 2L8 14M13 15h4" />
-    </>
-  ),
   help: (
     <>
       <circle cx="12" cy="12" r="9" />

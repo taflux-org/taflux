@@ -1,17 +1,20 @@
-import { Fragment, type JSX, useEffect, useRef, useState } from "react";
+import { type JSX, type ReactNode, useEffect, useRef } from "react";
 
 import type { QuarantineItem } from "../lib/adapter.js";
 import type { Rights } from "../lib/bundle-rights.js";
 import { groupByNote, indentLevels, noteName, type PrecedenceBrief, type Row } from "../lib/corpus.js";
 import { useI18n } from "../lib/i18n.js";
 import { Icon } from "../lib/icons.js";
+import type { ListDetail } from "../lib/preferences.js";
 import type { Context } from "../lib/query.js";
 import { NotePath } from "../lib/ui/NotePath.js";
+import { useHeadHeight } from "../lib/ui/use-head-height.js";
 import { AccessButton } from "./AccessButton.js";
 
 /**
- * The result list: sections grouped by document, indented by visible
- * ancestors (`indentLevels`).
+ * The result list: sections grouped by document. They are indented below
+ * their parent (`indentLevels`) only where every section of a note is listed:
+ * with a parent left out, one would seem to belong to the row above it.
  *
  * - The group head names the document once: its title (or file name), where
  *   it lies, and who may read it.
@@ -49,6 +52,8 @@ export interface ResultListProps {
   onSelectQuarantine: (key: string) => void;
   /** Words typed: the subline then shows a text excerpt. */
   hasTerms: boolean;
+  /** Every section of each note is listed, in the note's order (`listsWholeNotes`). */
+  wholeNotes: boolean;
   /** Active `key:value` tokens, each removable. */
   tokens: string[];
   onRemoveToken: (token: string) => void;
@@ -105,6 +110,10 @@ export interface ResultListProps {
    * (docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md#tfx-341cf45).
    */
   waiting?: "stale" | "searching";
+  /** How much each row shows (ADR 0105); M if absent. */
+  detail?: ListDetail;
+  /** Stands first in the row at the top of the list, and stays legible while the list waits. */
+  head?: ReactNode;
 }
 
 export function unaddressedKey(file: string): string {
@@ -119,21 +128,17 @@ export function ResultList(props: ResultListProps): JSX.Element {
   const { t } = useI18n();
   const box = useRef<HTMLDivElement>(null);
   const rowsBox = useRef<HTMLDivElement>(null);
-  // Where the reader is in the mixed list: the toolbar offers the way to the
-  // other block only («↓ Bedeutungssuche» in the first, «↑ Wortsuche» in the
-  // second); the counts stand in the block headings.
-  const [inSimilar, setInSimilar] = useState(false);
+  const headLine = useRef<HTMLDivElement>(null);
   const blocks = props.ctx !== "quarantine" ? props.blocks : undefined;
-  const onRowsScroll = (): void => {
-    const rows = rowsBox.current;
-    const similar = rows?.querySelector("#rblock-similar");
-    // In the second block once its heading reaches the top of the list.
-    const top = rows && similar ? similar.getBoundingClientRect().top - rows.getBoundingClientRect().top : Infinity;
-    setInSimilar(top < 40);
-  };
-  useEffect(() => {
-    if (!blocks) setInSimilar(false);
-  }, [blocks]);
+  const detail = props.ctx === "quarantine" ? "l" : (props.detail ?? "m");
+  const hasHead = Boolean(props.head || props.tokens.length > 0 || props.showAll);
+  /**
+   * Above the heading of a search the line stays in view with it: were it to
+   * scroll, the heading would first move up and then stop. Its height varies
+   * (a long path wraps), so the heading is told where to stop.
+   */
+  const headStays = hasHead && props.ctx !== "quarantine" && Boolean(blocks || props.similar?.length);
+  useHeadHeight(headLine, headStays);
   /** A block the first view leaves out is shown first, then reached. */
   const jumpTo = (block: "words" | "similar"): void => {
     const go = (): boolean => {
@@ -159,8 +164,8 @@ export function ResultList(props: ResultListProps): JSX.Element {
   useEffect(() => {
     const el = box.current;
     if (!el) return;
-    for (const child of Array.from(el.children)) {
-      if (child.classList.contains("searching")) continue;
+    // Of the row at the top of the list only the place searched stays in reach.
+    for (const child of el.querySelectorAll(".rows > :not(.rhead), .rhead > :not(.rplace)")) {
       if (props.waiting) child.setAttribute("inert", "");
       else child.removeAttribute("inert");
     }
@@ -169,7 +174,7 @@ export function ResultList(props: ResultListProps): JSX.Element {
   return (
     <div
       ref={box}
-      className={`rlist${props.waiting ? " waiting" : ""}`}
+      className={`rlist${detail === "l" ? "" : " dense"}${detail === "s" ? " bare" : ""}${props.waiting ? " waiting" : ""}`}
       aria-busy={props.waiting === "searching" ? true : undefined}
     >
       {props.waiting === "searching" && (
@@ -178,69 +183,61 @@ export function ResultList(props: ResultListProps): JSX.Element {
           {t("list.searchingMeaning")}
         </div>
       )}
-      {(props.tokens.length > 0 || blocks || props.showAll) && (
-        <div className="ctx rtools">
-          {props.tokens.map((tk) => (
-            <span key={tk} className="tok">
-              {tk}
-              <button
-                type="button"
-                aria-label={t("list.removeFilter")}
-                title={t("list.removeFilter")}
-                onClick={() => props.onRemoveToken(tk)}
-              >
-                ×
+      <div className="rows" ref={rowsBox}>
+        {/* What is said of the list as a whole is part of it and scrolls
+            along, except this line above the headings of the two searches. */}
+        {hasHead && (
+          <div className={`ctx rhead${headStays ? " stays" : ""}`} ref={headLine}>
+            {props.head}
+            {props.tokens.map((tk) => (
+              <span key={tk} className="tok">
+                {tk}
+                <button
+                  type="button"
+                  aria-label={t("list.removeFilter")}
+                  title={t("list.removeFilter")}
+                  onClick={() => props.onRemoveToken(tk)}
+                >
+                  ×
+                </button>
+              </span>
+            ))}
+            {props.showAll && (
+              <button type="button" className="linkish rnav" onClick={props.showAll.onShow}>
+                {showAllLabel}
               </button>
-            </span>
-          ))}
-          {(blocks || props.showAll) && (
-            <span className="rnav">
-              {blocks && (
-                <button type="button" className="linkish" onClick={() => jumpTo(inSimilar ? "words" : "similar")}>
-                  <span aria-hidden="true">{inSimilar ? "↑ " : "↓ "}</span>
-                  {inSimilar ? t("list.wordsHeading") : t("list.similarHeading")}
-                </button>
-              )}
-              {blocks && props.showAll && <span aria-hidden="true">·</span>}
-              {props.showAll && (
-                <button type="button" className="linkish" onClick={props.showAll.onShow}>
-                  {showAllLabel}
-                </button>
-              )}
-            </span>
-          )}
-        </div>
-      )}
-      {props.ctx === "review" && props.withheld > 0 && (
-        <div className="ctx note">{t("list.withheld", { count: props.withheld })}</div>
-      )}
-      {props.ctx === "quarantine" && props.receipt && (
-        <div className="ctx note">
-          {t("list.receipt")}{" "}
-          <button type="button" className="linkish" onClick={props.onShowAllQuarantine}>
-            {t("list.receiptAll")}
-          </button>
-        </div>
-      )}
-      {props.behind && (
-        <div className="ctx note" role="status">
-          {t("list.behind")}
-        </div>
-      )}
-      {props.meaningUnavailable && (
-        <div className="ctx note" role="status">
-          {t("list.meaningUnavailable")}
-        </div>
-      )}
-      {props.thorough && (
-        <div className="thorough-box" role="status">
-          <span>{t("list.thoroughAsk")}</span>
-          <button type="button" className="btn btn-primary" onClick={props.thorough.onSearch}>
-            {t("list.thoroughSearch")}
-          </button>
-        </div>
-      )}
-      <div className="rows" ref={rowsBox} onScroll={blocks ? onRowsScroll : undefined}>
+            )}
+          </div>
+        )}
+        {props.ctx === "review" && props.withheld > 0 && (
+          <div className="ctx note">{t("list.withheld", { count: props.withheld })}</div>
+        )}
+        {props.ctx === "quarantine" && props.receipt && (
+          <div className="ctx note">
+            {t("list.receipt")}{" "}
+            <button type="button" className="linkish" onClick={props.onShowAllQuarantine}>
+              {t("list.receiptAll")}
+            </button>
+          </div>
+        )}
+        {props.behind && (
+          <div className="ctx note" role="status">
+            {t("list.behind")}
+          </div>
+        )}
+        {props.meaningUnavailable && (
+          <div className="ctx note" role="status">
+            {t("list.meaningUnavailable")}
+          </div>
+        )}
+        {props.thorough && (
+          <div className="thorough-box" role="status">
+            <span>{t("list.thoroughAsk")}</span>
+            <button type="button" className="btn btn-primary" onClick={props.thorough.onSearch}>
+              {t("list.thoroughSearch")}
+            </button>
+          </div>
+        )}
         {props.ctx === "quarantine" ? (
           <QuarantineRows {...props} />
         ) : props.similar ? (
@@ -250,7 +247,13 @@ export function ResultList(props: ResultListProps): JSX.Element {
                 heading sticks only while its own rows pass. */}
             {(props.rows.length > 0 || props.similar.length === 0) && (
               <section className="rblock" id="rblock-words">
-                {blocks && <BlockHeading label={t("list.wordsHeading")} count={blocks.words} />}
+                {blocks && (
+                  <BlockHeading
+                    label={t("list.wordsHeading")}
+                    count={blocks.words}
+                    jump={{ label: t("list.similarHeading"), arrow: "↓", onJump: () => jumpTo("similar") }}
+                  />
+                )}
                 <SectionRows {...props} />
               </section>
             )}
@@ -264,6 +267,9 @@ export function ResultList(props: ResultListProps): JSX.Element {
                       total: props.similar.length,
                     }
                   }
+                  {...(blocks
+                    ? { jump: { label: t("list.wordsHeading"), arrow: "↑", onJump: () => jumpTo("words") } }
+                    : {})}
                 />
                 <SectionRows {...props} rows={props.similar} />
               </section>
@@ -340,18 +346,34 @@ function QuarantineRows(props: ResultListProps): JSX.Element {
   );
 }
 
-/** «Wortsuche · 3 von 18»; once every row shows, «Wortsuche · 18». */
-function BlockHeading(props: { label: string; count: BlockCount }): JSX.Element {
+/**
+ * «Wortsuche · 3 von 18»; once every row shows, «Wortsuche · 18». It stays in
+ * view while its rows pass, and with it the way to the other block.
+ */
+function BlockHeading(props: {
+  label: string;
+  count: BlockCount;
+  jump?: { label: string; arrow: string; onJump: () => void };
+}): JSX.Element {
   const { t } = useI18n();
+  const { jump } = props;
   const { shown, total } = props.count;
   return (
-    <h3 className="rblock-h">
-      {props.label}
-      <span className="rblock-n">
-        {" · "}
-        {shown < total ? t("list.blockShown", { shown, total }) : total}
-      </span>
-    </h3>
+    <div className="rblock-h">
+      <h3>
+        {props.label}
+        <span className="rblock-n">
+          {" · "}
+          {shown < total ? t("list.blockShown", { shown, total }) : total}
+        </span>
+      </h3>
+      {jump && (
+        <button type="button" className="linkish" onClick={jump.onJump}>
+          <span aria-hidden="true">{jump.arrow} </span>
+          {jump.label}
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -365,15 +387,16 @@ function SectionRows(props: ResultListProps): JSX.Element {
 
   /**
    * At most one marker, in order of importance: quarantine, contradiction,
-   * validity, trust, exception.
+   * validity, trust, exception. In S and M a contradiction is left to the
+   * words behind the title, which name the other side (`contradictionSaid`).
    */
-  const markerOf = (row: Row): { warn: boolean; text: string } | null => {
+  const markerOf = (row: Row, contradictionSaid: boolean): { warn: boolean; text: string } | null => {
     // Blind-written and in no index: before anything else, it waits for a
     // person (it showed as «open» like any other text).
     if (row.state.quarantine) return { warn: true, text: t("ctx.quarantine") };
     // Worked out over the whole corpus (`rowsOf`): the edge is stored only
     // at its owner, and either end is contradicted.
-    if (row.contradicted) return { warn: true, text: t("mark.contra") };
+    if (row.contradicted && !contradictionSaid) return { warn: true, text: t("mark.contra") };
     if (row.state.validity !== "current") {
       return { warn: false, text: valueLabel("validity", row.state.validity) };
     }
@@ -385,17 +408,18 @@ function SectionRows(props: ResultListProps): JSX.Element {
     return null;
   };
 
-  const sublineOf = (row: Row): string => {
-    if (props.ctx === "review" && row.category) {
-      return t(`cat.${row.category}` as "cat.never");
-    }
-    return props.hasTerms ? excerpt(row.body) : "";
-  };
+  const dense = (props.detail ?? "m") !== "l";
+  /** Why a section is up for review: never left out, the view is about it. */
+  const reasonOf = (row: Row, contradictionSaid = false): string =>
+    props.ctx === "review" && row.category && !(contradictionSaid && row.category === "contradiction")
+      ? t(`cat.${row.category}` as "cat.never")
+      : "";
+  const sublineOf = (row: Row): string => (dense ? "" : reasonOf(row) || (props.hasTerms ? excerpt(row.body) : ""));
 
   return (
     <>
       {groupByNote(props.rows).map((g) => {
-        const levels = indentLevels(g.rows);
+        const levels = props.wholeNotes ? indentLevels(g.rows) : [];
         const rights = props.rightsOf?.(g.file) ?? null;
         const name = noteName({ file: g.file, noteTitle: g.title, ...(g.untitled ? { noteUntitled: true } : {}) });
         return (
@@ -424,14 +448,20 @@ function SectionRows(props: ResultListProps): JSX.Element {
               />
             </div>
             {g.rows.map((row, i) => {
-              const marker = markerOf(row);
               const subline = sublineOf(row);
               const key = `${row.file}#${row.id}`;
               const levelClass = levels[i] ? ` lv${levels[i]}` : "";
               const selectedClass = props.selected === key ? " on" : "";
               const brief = props.precedence?.get(row.id);
+              // One contradiction, said once: with the other side named, not
+              // as reason, marker and line side by side.
+              const said = dense && Boolean(brief?.lines.some((l) => l.kind === "contradicts"));
+              const marker = markerOf(row, said);
+              const reason = dense ? reasonOf(row, said) : "";
               return (
-                <Fragment key={key}>
+                // Title and lines are one section: one background when pointed
+                // at, and a click beside the words opens it.
+                <div key={key} className={`rsec${levelClass}${brief ? " told" : ""}`}>
                   <button
                     type="button"
                     id={`row-${row.id}`}
@@ -440,6 +470,7 @@ function SectionRows(props: ResultListProps): JSX.Element {
                   >
                     <span className="rowhead">
                       <h4>{row.title}</h4>
+                      {reason && <span className="marker">{reason}</span>}
                       {marker && <span className={`marker${marker.warn ? " flag" : ""}`}>{marker.text}</span>}
                     </span>
                     {subline && <span className="s">{subline}</span>}
@@ -449,7 +480,7 @@ function SectionRows(props: ResultListProps): JSX.Element {
                     // of their own, and a button may not hold another.
                     <PrecedenceNote brief={brief} levelClass={levelClass} onSelect={props.onSelect} />
                   )}
-                </Fragment>
+                </div>
               );
             })}
           </div>
@@ -490,7 +521,7 @@ function PrecedenceNote(props: {
         const first = line.others[0]!;
         const more = line.others.length - 1;
         return (
-          <div key={line.kind} className="pl">
+          <div key={line.kind} className={`pl${line.kind === "contradicts" ? " flag" : ""}`}>
             {t(PRECEDENCE_LABEL[line.kind])}{" "}
             <button type="button" className="linkish" onClick={() => props.onSelect(first.file, first.id)}>
               {first.title}

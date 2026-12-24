@@ -17,6 +17,7 @@ import {
   applyQuery,
   axisValue,
   getFilter,
+  listsWholeNotes,
   parseQuery,
   type QueryFormat,
   rewriteQuery,
@@ -200,11 +201,27 @@ describe("a view brings its own condition, not a token", () => {
 
 describe("the list keeps every row, and indents only under what is visible", () => {
   it("indentation counts visible ancestors, not heading depth", () => {
-    // h1, h2, h3, h2 → 0, 1, 2, 1. A lone h3 whose h2 was filtered away
-    // stands flush left: an indent must point at something on screen.
+    // h1, h2, h3, h2 → 0, 1, 2, 1. A lone h3 stands flush left: an indent
+    // must point at something on screen.
     expect(indentLevels([{ depth: 1 }, { depth: 2 }, { depth: 3 }, { depth: 2 }])).toEqual([0, 1, 2, 1]);
     expect(indentLevels([{ depth: 3 }])).toEqual([0]);
     expect(indentLevels([{ depth: 1 }, { depth: 3 }])).toEqual([0, 1]);
+  });
+
+  it("a list holds whole notes only when nothing but folders narrows it", () => {
+    const whole = (q: string, ctx: Parameters<typeof listsWholeNotes>[1] = "all") =>
+      listsWholeNotes(parseQuery(q), ctx);
+    expect(whole("")).toBe(true);
+    expect(whole("ordner:acme")).toBe(true);
+    expect(whole("ordner:acme ordner:beta")).toBe(true);
+    expect(whole("", "mine")).toBe(true);
+    // A word, an axis, a date: each can leave the parent section out.
+    expect(whole("ordner:acme türen")).toBe(false);
+    expect(whole("ordner:acme reviewed:open")).toBe(false);
+    expect(whole("confirmed:2026-01-01")).toBe(false);
+    // These views have a condition of their own.
+    expect(whole("", "current")).toBe(false);
+    expect(whole("ordner:acme", "review")).toBe(false);
   });
 
   it("groups by document in order of first appearance", () => {

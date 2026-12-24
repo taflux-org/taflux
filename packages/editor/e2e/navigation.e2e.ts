@@ -107,12 +107,11 @@ test("Back from the results leads to the start page, not through each keystroke"
 
 test("another context on the results page is a step Back returns from", async ({ page }) => {
   await search(page, "");
-  await page.locator(".viewbtn").click();
-  await page.getByRole("menuitemradio", { name: /To review/ }).click();
+  await page.locator(".viewlink", { hasText: "To review" }).click();
   await expect(page).toHaveURL(/#\/list\/review$/);
   await page.goBack();
   await expect(page).toHaveURL(/#\/list\/all$/);
-  await expect(page.locator(".viewbtn")).toContainText("All notes");
+  await expect(page.locator(".viewlink[aria-current]")).toContainText("All notes");
 });
 
 test("taking another section of the note adds no step", async ({ page }) => {
@@ -215,7 +214,7 @@ test("a reload restores the results page: context, text and scroll position", as
   await page.reload();
   await expect(page).toHaveURL(/#\/list\/all$/);
   await expect(searchBox(page)).toHaveValue("notiz");
-  await expect(page.locator(".viewbtn")).toContainText("All notes");
+  await expect(page.locator(".viewlink[aria-current]")).toContainText("All notes");
   await expect.poll(() => rows.evaluate((el) => el.scrollTop)).toBe(300);
   // In the session store of the tab, not in a lasting one.
   const stores = await page.evaluate(() => ({

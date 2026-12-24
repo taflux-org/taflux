@@ -365,7 +365,7 @@ export async function loadQuarantine(adapter: Adapter, token?: string): Promise<
  * from the queue's own fields, so nothing fetched is dropped.
  *
  * Order: documents by their most urgent category (`categoryRank`), then by
- * title; within a document, document order, which the indentation relies on.
+ * title; within a document, document order.
  */
 export function reviewRows(
   items: readonly ReviewItem[],
@@ -448,8 +448,7 @@ export interface Group<T> {
 
 /**
  * Groups rows by document, in order of first appearance. The group head names
- * the file even when only a subsection passed the filter, which gives the
- * indentation inside the group its meaning.
+ * the file even when only a subsection passed the filter.
  */
 export function groupByNote<
   T extends {
@@ -480,8 +479,10 @@ export function groupByNote<
 /**
  * Indentation levels (0–2) for the rows of one group.
  *
- * Counted from the ancestors visible in the list, not from the heading level:
- * a lone h3 whose h2 was filtered out stands flush left.
+ * Counted from the ancestors in the list, not from the heading level: a note
+ * that starts with an h3 stands flush left. Only for rows that are every
+ * section of the note, in its order (`listsWholeNotes`): with an h2 left out,
+ * its h3 would be counted below the h2 before it.
  */
 export function indentLevels(rows: readonly { depth: number }[]): number[] {
   const stack: number[] = [];

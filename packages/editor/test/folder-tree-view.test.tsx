@@ -81,8 +81,6 @@ describe("folders in the search panel (docs/graveyard/entwurf/ordnerbaum.md#tfx-
         q={q}
         setQ={setQ}
         ctx="all"
-        mode="simple"
-        setMode={() => {}}
         big={false}
         onStart={() => {}}
         preview={[]}

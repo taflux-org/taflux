@@ -233,6 +233,19 @@ export const CONTEXT_IMPLIES: Record<Context, Partial<Record<AxisKey, string>>> 
   mine: {},
 };
 
+/**
+ * Whether a list holds every section of the notes it names, in the order of
+ * the note: nothing narrows it but folders. A word, another filter or a view
+ * with a condition of its own can leave a parent section out.
+ */
+export function listsWholeNotes(parsed: ParsedQuery, ctx: Context): boolean {
+  return (
+    (ctx === "all" || ctx === "mine") &&
+    parsed.terms.length === 0 &&
+    Object.keys(parsed.filters).every((key) => key === "folder")
+  );
+}
+
 export interface Matchable {
   id: string;
   title: string;

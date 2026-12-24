@@ -22,6 +22,7 @@ const STORAGE_KEYS = {
   recentSearches: "taflux.recent",
   searchCacheMinutes: "taflux.searchCacheMinutes",
   explorerView: "taflux.explorerView",
+  listDetail: "taflux.listDetail",
 } as const;
 
 const MAX_RECENT_SEARCHES = 8;
@@ -83,6 +84,22 @@ export function loadExplorerView(): ExplorerView {
 
 export function saveExplorerView(view: ExplorerView): void {
   write(STORAGE_KEYS.explorerView, view);
+}
+
+/**
+ * How much the list of results shows (ADR 0105): S the titles and warnings,
+ * M also where a note lies and who reads it, L also the beginning of the text.
+ */
+export const LIST_DETAILS = ["s", "m", "l"] as const;
+export type ListDetail = (typeof LIST_DETAILS)[number];
+
+export function loadListDetail(): ListDetail {
+  const stored = read(STORAGE_KEYS.listDetail);
+  return LIST_DETAILS.find((d) => d === stored) ?? "m";
+}
+
+export function saveListDetail(detail: ListDetail): void {
+  write(STORAGE_KEYS.listDetail, detail);
 }
 
 export function loadShowCanonical(): boolean {
