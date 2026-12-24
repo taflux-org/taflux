@@ -1724,7 +1724,6 @@
   "ft.renameTitle": "Rename “{folder}”",
   "ft.newName": "New name",
   "ft.selectNote": "Select “{title}”",
-  "ft.nextPage": "Next {count}",
   "ft.selectionLabel": "Selected notes",
   "ft.selected": {
     "one": "{count} note selected",
@@ -1839,9 +1838,10 @@
     "other": "{count} sections"
   },
   "ex.info": "About the chosen folder",
-  "ex.searchHere": "Search here",
   "ex.newNote": "New note here…",
   "ex.select": "Select notes",
+  "ex.offRole": "You do not have permission for this. Who may change here: {groups}.",
+  "ex.offInbox": "Not possible here: the general inbox only takes imports and notes in quarantine.",
   "ex.selectAllIn": "All in “{folder}”",
   "ex.selectCancel": "Cancel",
   "ex.home": "Bundles",
@@ -1858,11 +1858,13 @@
   "sc.taken": "{key} already does something else in taflux.",
   "sc.browser": "The browser keeps {key} for itself.",
   "ex.favs": "Favourites",
-  "ex.favAdd": "Add to favourites",
-  "ex.favRemove": "Remove from favourites",
+  "ex.favAddNamed": "Add “{name}” to favourites",
   "ex.favRemoveNamed": "Remove “{name}” from favourites",
   "ex.favFull": "No more than {count} favourites. Remove one first.",
   "ex.favFailed": "This note cannot be a favourite: it has no section with an id yet.",
+  "ex.rest": "Show {count} more",
+  "ex.pin": "Dock the explorer beside the matches",
+  "ex.unpin": "Undock the explorer",
   "ex.viewTree": "Show as a tree",
   "ex.viewList": "Show as a list, one folder at a time",
   "ex.listTop": "All bundles",
@@ -1878,6 +1880,7 @@
   "scope.pick": "Choose a bundle or folder",
   "scope.everywhere": "Search everywhere",
   "place.in": "in",
+  "place.up": "Remove “{name}” and search in “{parent}”",
   "nn.placeNone": "none – chosen when the note is filed",
   "back.resultsShort": "Results"
 }

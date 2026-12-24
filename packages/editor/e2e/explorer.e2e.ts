@@ -9,6 +9,14 @@ import { expect, type Page, test } from "@playwright/test";
 const drawer = (page: Page) => page.getByTestId("explorer");
 const field = (page: Page) => page.getByRole("combobox", { name: "Find a bundle, folder or file" });
 
+/** Opens the «…» of a row; it is there once one points at the row. */
+async function actionsOf(page: Page, name: string): Promise<void> {
+  await drawer(page).locator(".ftv-name").getByText(name, { exact: true }).hover();
+  await drawer(page)
+    .getByRole("button", { name: `Actions for “${name}”` })
+    .click();
+}
+
 async function openApp(page: Page): Promise<void> {
   await page.goto("/?view=app&bundles=1");
   await expect(page.getByTestId("home-bundles")).toBeVisible();
@@ -39,18 +47,17 @@ test("Escape empties the search first, then closes; the focus goes back to where
   await expect(button).toBeFocused();
 });
 
-test("Escape closes an open menu, not the drawer below it; «Search here» puts the folder into the search", async ({
+test("Escape closes an open menu, not the drawer below it; the magnifier puts the folder into the search", async ({
   page,
 }) => {
   await openApp(page);
   await page.keyboard.press("Control+e");
-  await page.getByRole("button", { name: "Actions for “acme”" }).click();
-  await expect(page.getByRole("menuitem", { name: "Search here" })).toBeVisible();
+  await actionsOf(page, "acme");
+  await expect(page.getByRole("menuitem", { name: "Select notes" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menuitem")).toHaveCount(0);
   await expect(drawer(page)).toBeVisible();
-  await page.getByRole("button", { name: "Actions for “acme”" }).click();
-  await page.getByRole("menuitem", { name: "Search here" }).click();
+  await page.getByRole("button", { name: "Search in: acme" }).click();
   await expect(drawer(page)).toHaveCount(0);
   await expect(page.locator(".sbox input")).toHaveValue(/^folder:acme\s*$/);
 });
@@ -123,7 +130,7 @@ test("on a narrow page the list still names bundle and folder, and nothing stick
 test("selecting notes: a tick shows at once, a click on the name ticks instead of opening", async ({ page }) => {
   await openApp(page);
   await page.keyboard.press("Control+e");
-  await page.getByRole("button", { name: "Actions for “acme”" }).click();
+  await actionsOf(page, "acme");
   await page.getByRole("menuitem", { name: "Select notes" }).click();
   await page.getByRole("button", { name: "Open “steuern”", exact: true }).click();
   const box = page.getByRole("checkbox", { name: /Finanzamt”?$/ });
@@ -135,16 +142,27 @@ test("selecting notes: a tick shows at once, a click on the name ticks instead o
   await expect(drawer(page)).toBeVisible();
 });
 
-test("favourites: added from a note's menu, still there after a reload, lead to the note", async ({ page }) => {
+test("favourites: added at a note, still there after a reload, lead to the note", async ({ page }) => {
   await openApp(page);
   await page.keyboard.press("Control+e");
   await page.getByRole("button", { name: "Open “acme”", exact: true }).click();
   await page.getByRole("button", { name: "Open “steuern”", exact: true }).click();
-  await page.getByRole("button", { name: "Actions for “Finanzamt”" }).click();
-  await page.getByRole("menuitem", { name: "Add to favourites" }).click();
-  // The menu's click opened no note.
+  await page.getByRole("button", { name: "Finanzamt", exact: true }).hover();
+  await page.getByRole("button", { name: "Add “Finanzamt” to favourites" }).click();
+  // The click opened no note.
   await expect(drawer(page)).toBeVisible();
-  await expect(page.getByRole("region", { name: "Favourites" })).toContainText("Finanzamt");
+  const favs = page.getByRole("region", { name: "Favourites" });
+  await expect(favs).toContainText("Finanzamt");
+  // The menu of a favourite is seen whole, though the favourites scroll in themselves.
+  await drawer(page).locator(".ftv-name").getByText("acme", { exact: true }).hover();
+  await page.getByRole("button", { name: "Add “acme” to favourites" }).click();
+  await favs.getByText("acme", { exact: true }).hover();
+  await favs.getByRole("button", { name: "Actions for “acme”" }).click();
+  for (const entry of await page.getByRole("menuitem").all()) await entry.click({ trial: true });
+  await page.keyboard.press("Escape");
+  await favs.getByText("acme", { exact: true }).hover();
+  await favs.getByRole("button", { name: "Remove “acme” from favourites" }).click();
+  await expect(favs.locator(".ex-fav")).toHaveCount(1);
   await page.reload();
   await expect(page.getByTestId("home-bundles")).toBeVisible();
   await page.keyboard.press("Control+e");
@@ -165,11 +183,11 @@ test("the list view by keyboard alone: into a folder, up again, open a note", as
   await expect(page.locator(".ex-up")).toBeFocused();
   await page.keyboard.press("ArrowLeft");
   await expect(page.locator('.ex-list [title="acme"]')).toBeFocused();
-  // The «…» of a row opens and closes without moving in the list.
+  // To the symbols of the row and back, without moving in the list.
   await page.keyboard.press("Shift+F10");
-  await expect(page.getByRole("menuitem", { name: "Search here" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Search in: acme" })).toBeFocused();
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("menuitem")).toHaveCount(0);
+  await expect(page.locator('.ex-list [title="acme"]')).toBeFocused();
   await expect(drawer(page)).toBeVisible();
   await page.locator('.ex-list [title="acme"]').click();
   await page.locator('.ex-list [title="acme/steuern"]').click();
@@ -202,6 +220,9 @@ test("the symbol opens the tree; the choice waits for Enter; the list says where
   await expect(page.locator(".rplace")).toContainText("nordwind");
   // The place stands above the list once, not as a filter to remove as well.
   await expect(page.locator(".tok")).toHaveCount(0);
+  // × goes up one folder at a time: from the bundle to the folder it lies in.
+  await page.getByRole("button", { name: "Remove “nordwind” and search in “kunden”" }).click();
+  await expect(input).toHaveValue(/folder:kunden(\s|$)/);
   await page.getByRole("button", { name: "Search everywhere" }).click();
   await expect(page.locator(".grp")).toHaveCount(2);
   await expect(input).toHaveValue(/^hallen\s*$/);
@@ -248,4 +269,86 @@ test("settings: the roles of a bundle open below its row; Escape closes the form
   await page.keyboard.press("Escape");
   await expect(form).toHaveCount(0);
   await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
+});
+
+test("a folder of the line above the list is shown in the explorer, with rows below it in view (ADR 0107)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/?view=app&bundles=1&folders=many");
+  await page.getByRole("button", { name: "All notes" }).click();
+  await page.locator(".sbox input").fill("folder:acme/ordner-22");
+  await page.locator(".sbox input").press("Enter");
+  await expect(page.locator(".rplace")).toContainText("8 matches");
+  await page.locator(".rplace-part.here").click();
+  const row = drawer(page).locator(".ftv-row.shown");
+  await expect(row).toContainText("ordner-22");
+  // Its five notes and the link are the six rows below it.
+  await expect(drawer(page).getByRole("button", { name: "Show 3 more" })).toBeInViewport();
+  const seen = async (): Promise<boolean> => {
+    const area = (await drawer(page).locator(".ex-tree").boundingBox())!;
+    const [top, last] = [
+      (await row.boundingBox())!,
+      (await drawer(page).getByRole("button", { name: "Show 3 more" }).boundingBox())!,
+    ];
+    return top.y >= area.y && last.y + last.height <= area.y + area.height;
+  };
+  await expect.poll(seen).toBe(true);
+});
+
+test("docked beside the list in S and M where the window is wide; the page stands next to it (ADR 0107)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await openApp(page);
+  await page.getByRole("button", { name: "All notes" }).click();
+  await page.locator(".sbox input").fill("hallen");
+  await page.locator(".sbox input").press("Enter");
+  await expect(page.locator(".grp")).toHaveCount(2);
+  await page.keyboard.press("Control+e");
+  await page.getByRole("button", { name: "Dock the explorer beside the matches" }).click();
+  await expect(page.locator(".ex-scrim")).toHaveCount(0);
+  await expect(drawer(page)).toBeVisible();
+  // The field keeps its full width, the list still lines up with it.
+  const edge = (await drawer(page).boundingBox())!;
+  // The button of the explorer is at the very left of the page.
+  const button = (await page.locator(".explorer-btn").boundingBox())!;
+  expect(button.x - edge.width).toBeLessThan(20);
+  const field = (await page.locator(".sbox").boundingBox())!;
+  expect(field.x).toBeGreaterThan(edge.x + edge.width);
+  await expect.poll(async () => Math.round((await page.locator(".rrow").first().boundingBox())!.x - field.x)).toBe(0);
+  expect(field.width).toBeGreaterThan(800);
+  // Searching from it leaves it there.
+  await drawer(page).getByRole("button", { name: "Open “kunden”", exact: true }).click();
+  await actionsOf(page, "nordwind");
+  // One may only read here: the entries are there and say why they do nothing.
+  const entry = page.getByRole("menuitem", { name: "New note here…" });
+  await expect(entry).toBeDisabled();
+  await entry.hover({ force: true });
+  await expect(page.locator(".tip")).toContainText("You do not have permission for this.");
+  await page.keyboard.press("Escape");
+  await drawer(page).locator(".ftv-name").getByText("nordwind", { exact: true }).hover();
+  await drawer(page).getByRole("button", { name: "Search in: nordwind" }).click();
+  await expect(page.locator(".rplace")).toContainText("nordwind");
+  await expect(drawer(page)).toBeVisible();
+  // Not in L, not on a note, not in a smaller window; back where there is room.
+  const step = (name: RegExp) => page.locator(".detailswitch-i").filter({ hasText: name });
+  await step(/Detailed/).click();
+  await expect(drawer(page)).toHaveCount(0);
+  await step(/Focused/).click();
+  await expect(drawer(page)).toBeVisible();
+  await page.setViewportSize({ width: 1500, height: 900 });
+  await expect(drawer(page)).toHaveCount(0);
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await expect(drawer(page)).toBeVisible();
+  await page.locator(".rrow").first().click();
+  await expect(page).toHaveURL(/#\/note\//);
+  await expect(drawer(page)).toHaveCount(0);
+  await page.goBack();
+  await expect(drawer(page)).toBeVisible();
+  // Taken off it is a drawer again; closed, it stays closed.
+  await page.getByRole("button", { name: "Undock the explorer" }).click();
+  await expect(page.locator(".ex-scrim")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(drawer(page)).toHaveCount(0);
 });

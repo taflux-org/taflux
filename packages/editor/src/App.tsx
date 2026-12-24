@@ -2,16 +2,18 @@ import { type JSX, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import type { Adapter } from "./lib/adapter.js";
 import { useAreaDisplay } from "./lib/area-display.js";
 import { useMayChangeAnywhere, useMyArea, useRightsLookup } from "./lib/bundle-rights.js";
-import type { Row } from "./lib/corpus.js";
+import { noteName, type Row } from "./lib/corpus.js";
 import { I18nProvider, type Locale, makeI18n, useI18n } from "./lib/i18n.js";
 import { LeaveGuardProvider, useLeaveGuardState } from "./lib/leave-guard.js";
 import { useOpenOperationalNotices } from "./lib/operational-notices.js";
 import {
   addRecentSearch,
+  loadExplorerPinned,
   loadListDetail,
   loadLocale,
   loadRecentSearches,
   loadShowCanonical,
+  saveExplorerPinned,
   saveListDetail,
   saveLocale,
   saveShowCanonical,
@@ -33,7 +35,7 @@ import { scrollToSection } from "./lib/ui/scroll-to-section.js";
 import { TooltipLayer } from "./lib/ui/Tooltips.js";
 import { useHeadHeight } from "./lib/ui/use-head-height.js";
 import { useListColumn } from "./lib/ui/use-list-column.js";
-import { useWide } from "./lib/ui/use-wide.js";
+import { useDockWidth, useWide } from "./lib/ui/use-wide.js";
 import { useEditorData } from "./lib/use-editor-data.js";
 import { fetchNote, useOpenNote } from "./lib/use-open-note.js";
 import {
@@ -195,7 +197,6 @@ function Shell(props: {
   /** The run (review or quarantine) the open entry belongs to. */
   const [session, setSession] = useState<NavSession | null>(initial.page.session);
   const w = useWindows();
-  const explorer = useExplorer();
   const mayChangeAnywhere = useMayChangeAnywhere(props.adapter);
   /**
    * «My area» (ADR 0078): its path, null without one yet. Offered beside the
@@ -275,6 +276,17 @@ function Shell(props: {
   const snapshot = snapshotOf({ started, ctx, q, sel, selQ, hits, session }, noteFile);
   /** Which page is shown; the layout follows it. */
   const page = snapshot.route.page;
+  const [listDetail, setListDetail] = useState(loadListDetail);
+  // Beside the list of S and M, where the rows leave room (ADR 0107). In L
+  // the text needs the width, and a note has its own page.
+  const [explorerPinned, setExplorerPinned] = useState(loadExplorerPinned);
+  const mayDock = useDockWidth() && started && page === "list" && listDetail !== "l";
+  const docked = mayDock && explorerPinned;
+  const explorer = useExplorer(docked);
+  const pinExplorer = (pinned: boolean): void => {
+    setExplorerPinned(pinned);
+    saveExplorerPinned(pinned);
+  };
   const { intend, entryKey, from } = useRouteSync({
     snapshot,
     apply: applyEntry,
@@ -549,7 +561,6 @@ function Shell(props: {
   const [tocOpen, setTocOpen] = useToc(page, noteFile);
   /** The sticky group of a note page (variant E). */
   const noteHead = useRef<HTMLDivElement>(null);
-  const [listDetail, setListDetail] = useState(loadListDetail);
   /** Each new number opens the search panel at its folder tree. */
   const [folderRequest, setFolderRequest] = useState(0);
   const searchRequest = useSearchShortcut(page, (requestSearch) =>
@@ -768,7 +779,7 @@ function Shell(props: {
   );
 
   return (
-    <div className="app">
+    <div className={`app${docked ? " with-explorer" : ""}`}>
       <TooltipLayer />
       {!noteHeadInside && (
         <AppBar
@@ -915,20 +926,38 @@ function Shell(props: {
 
       {explorer.open && (
         <Explorer
-          key={explorer.at ?? ""}
           adapter={adapter}
           person={props.person?.id}
           at={explorer.at}
+          request={explorer.request}
+          docked={docked}
+          {...(mayDock
+            ? {
+                onPin: (pinned: boolean, at?: string) => {
+                  pinExplorer(pinned);
+                  explorer.show(at);
+                },
+              }
+            : {})}
           openNote={
             page === "note" && note !== null && noteFile
               ? {
                   file: noteFile,
+                  name: noteName({
+                    file: noteFile,
+                    noteTitle: note.title,
+                    noteUntitled: !note.frontmatter.title,
+                  }),
                   sections: note.sections.map((x) => ({ id: x.id, title: x.title, depth: x.depth })),
                 }
               : undefined
           }
           counts={counts.overview?.folders}
-          onClose={explorer.close}
+          onClose={() => {
+            // Closed beside the list it would be back at once.
+            if (docked) pinExplorer(false);
+            explorer.close();
+          }}
           onOpen={(file, id) => {
             // A section of the note shown: a way within the page.
             if (id && page === "note" && file === noteFile) jump(file, id, "open-hit", hits, session);

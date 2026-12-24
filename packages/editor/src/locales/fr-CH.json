@@ -1728,7 +1728,6 @@
   "ft.renameTitle": "Renommer « {folder} »",
   "ft.newName": "Nouveau nom",
   "ft.selectNote": "Sélectionner « {title} »",
-  "ft.nextPage": "{count} de plus",
   "ft.selectionLabel": "Notes sélectionnées",
   "ft.selected": {
     "one": "{count} note sélectionnée",
@@ -1850,9 +1849,10 @@
     "other": "{count} sections"
   },
   "ex.info": "À propos du dossier choisi",
-  "ex.searchHere": "Chercher ici",
   "ex.newNote": "Nouvelle note ici…",
   "ex.select": "Sélectionner des notes",
+  "ex.offRole": "Tu n’as pas l’autorisation nécessaire. Peuvent modifier ici : {groups}.",
+  "ex.offInbox": "Impossible ici : la boîte d’entrée générale ne reçoit que des importations et des notes en quarantaine.",
   "ex.selectAllIn": "Toutes dans « {folder} »",
   "ex.selectCancel": "Annuler",
   "ex.home": "Bundles",
@@ -1869,11 +1869,13 @@
   "sc.taken": "{key} sert déjà à autre chose dans taflux.",
   "sc.browser": "{key} est réservé au navigateur.",
   "ex.favs": "Favoris",
-  "ex.favAdd": "Ajouter aux favoris",
-  "ex.favRemove": "Retirer des favoris",
+  "ex.favAddNamed": "Ajouter « {name} » aux favoris",
   "ex.favRemoveNamed": "Retirer « {name} » des favoris",
   "ex.favFull": "Pas plus de {count} favoris. Retires-en d’abord un.",
   "ex.favFailed": "Cette note ne peut pas être un favori : elle n’a pas encore de section avec un identifiant.",
+  "ex.rest": "Afficher {count} de plus",
+  "ex.pin": "Ancrer l’explorateur à côté des résultats",
+  "ex.unpin": "Détacher l’explorateur",
   "ex.viewTree": "Afficher en arborescence",
   "ex.viewList": "Afficher en liste, un dossier à la fois",
   "ex.listTop": "Tous les bundles",
@@ -1889,6 +1891,7 @@
   "scope.pick": "Choisir un bundle ou un dossier",
   "scope.everywhere": "Rechercher partout",
   "place.in": "dans",
+  "place.up": "Retirer « {name} » et rechercher dans « {parent} »",
   "nn.placeNone": "aucun – choisi au moment du classement",
   "back.resultsShort": "Résultats"
 }

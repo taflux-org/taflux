@@ -22,6 +22,7 @@ const STORAGE_KEYS = {
   recentSearches: "taflux.recent",
   searchCacheMinutes: "taflux.searchCacheMinutes",
   explorerView: "taflux.explorerView",
+  explorerPinned: "taflux.explorerPinned",
   listDetail: "taflux.listDetail",
 } as const;
 
@@ -84,6 +85,15 @@ export function loadExplorerView(): ExplorerView {
 
 export function saveExplorerView(view: ExplorerView): void {
   write(STORAGE_KEYS.explorerView, view);
+}
+
+/** Whether the explorer stands beside the list where there is room (ADR 0107). */
+export function loadExplorerPinned(): boolean {
+  return read(STORAGE_KEYS.explorerPinned) === "1";
+}
+
+export function saveExplorerPinned(pinned: boolean): void {
+  write(STORAGE_KEYS.explorerPinned, pinned ? "1" : "0");
 }
 
 /**

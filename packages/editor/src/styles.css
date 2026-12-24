@@ -3694,20 +3694,6 @@ button.rel-item:hover {
   font-weight: 400;
   background: none;
 }
-.ft-menu {
-  margin-left: auto;
-  opacity: 0;
-}
-.ftv-line:hover .ft-menu,
-.ftv-line:focus-within .ft-menu,
-.ftv-line:has(> .ftv-row.shown) .ft-menu {
-  opacity: 1;
-}
-@media (hover: none) {
-  .ft-menu {
-    opacity: 1;
-  }
-}
 .ft-tree .ftv-meta {
   display: flex;
   gap: 6px;
@@ -5208,8 +5194,10 @@ button.rplace-part:hover {
   align-items: center;
   gap: 4px;
 }
+/* The explorer at the very left, as on the start page; the brand stands just
+   left of the field. */
 .qbar.with-search .qlead {
-  justify-self: end;
+  justify-content: space-between;
 }
 .explorer-btn {
   flex: none;
@@ -5300,6 +5288,75 @@ button.rplace-part:hover {
 .ex-tree[hidden] {
   display: none;
 }
+/* Beside the list instead of over the page (ADR 0107). The page keeps its own
+   edges and layout, only further to the right. */
+.explorer.docked {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: 420px;
+  box-sizing: border-box;
+  box-shadow: none;
+  animation: none;
+}
+.app.with-explorer {
+  box-sizing: border-box;
+  padding-left: 420px;
+}
+/* What one can do at a row lies over its right end and takes no room from the
+   name. It fades in from the left, so the text below does not end abruptly. */
+.ex-box .ftv-line {
+  position: relative;
+}
+.ex-tree .ftv-line:hover > .ftv-row {
+  background: #f0ece0;
+}
+.ex-acts {
+  position: absolute;
+  inset: 1px 1px 1px auto;
+  display: flex;
+  align-items: center;
+  border-radius: 0 6px 6px 0;
+  --acts-ground: var(--raised);
+  background: linear-gradient(90deg, transparent, var(--acts-ground) 16px);
+  padding: 0 3px 0 22px;
+}
+.ftv-line:hover .ex-acts {
+  --acts-ground: #f0ece0;
+}
+.ex-acts {
+  opacity: 0;
+  pointer-events: none;
+}
+.ftv-line:hover .ex-acts,
+.ftv-line:focus-within .ex-acts,
+.ftv-line:has(> .ftv-row.shown) .ex-acts {
+  opacity: 1;
+  pointer-events: auto;
+}
+.ex-acts .iconbtn {
+  width: 26px;
+  height: 24px;
+}
+.ex-acts .iconbtn.fav {
+  color: var(--accent);
+}
+.ex-acts .iconbtn.fav svg {
+  fill: currentColor;
+}
+.ex-acts .more {
+  min-width: 28px;
+  padding: 0 5px;
+}
+/* Without a pointer a note is opened by the first touch, so its heart is
+   always there; a folder shows its symbols once it is chosen. */
+@media (hover: none) {
+  .ftv-line:has(> .ftv-leaf) .ex-acts,
+  .ftv-line:has(> .ex-leaf) .ex-acts,
+  .ex-favs .ex-acts {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
 .ex-tree .ftv-line {
   display: flex;
   align-items: center;
@@ -5354,7 +5411,11 @@ button.rplace-part:hover {
   font-size: 12.5px;
   color: var(--ink-mute);
 }
-.ex-leaf.more button,
+.ex-leaf.rest button {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.ex-leaf.rest button,
 .ex-leaf.inbox button {
   color: var(--accent);
   font-size: 12.5px;
@@ -5461,10 +5522,7 @@ button.rplace-part:hover {
   border-radius: 7px;
 }
 .ex-favs li:hover {
-  background: var(--hover);
-}
-.ex-favs .iconbtn svg {
-  fill: currentColor;
+  background: #f0ece0;
 }
 .ex-fav {
   display: flex;

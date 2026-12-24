@@ -1724,7 +1724,6 @@
   "ft.renameTitle": "«{folder}» umbenennen",
   "ft.newName": "Neuer Name",
   "ft.selectNote": "«{title}» auswählen",
-  "ft.nextPage": "Weitere {count}",
   "ft.selectionLabel": "Ausgewählte Notizen",
   "ft.selected": {
     "one": "{count} Notiz ausgewählt",
@@ -1839,9 +1838,10 @@
     "other": "{count} Abschnitte"
   },
   "ex.info": "Angaben zum gewählten Ordner",
-  "ex.searchHere": "Hier suchen",
   "ex.newNote": "Neue Notiz hier…",
   "ex.select": "Notizen auswählen",
+  "ex.offRole": "Dafür fehlt dir die Berechtigung. Ändern dürfen hier: {groups}.",
+  "ex.offInbox": "Hier nicht möglich: Im allgemeinen Eingang landen nur Importe und Notizen in Quarantäne.",
   "ex.selectAllIn": "Alle in «{folder}»",
   "ex.selectCancel": "Abbrechen",
   "ex.home": "Bundles",
@@ -1858,11 +1858,13 @@
   "sc.taken": "{key} öffnet schon etwas anderes in taflux.",
   "sc.browser": "{key} behält der Browser für sich.",
   "ex.favs": "Favoriten",
-  "ex.favAdd": "Zu den Favoriten",
-  "ex.favRemove": "Aus den Favoriten entfernen",
+  "ex.favAddNamed": "«{name}» zu den Favoriten hinzufügen",
   "ex.favRemoveNamed": "«{name}» aus den Favoriten entfernen",
   "ex.favFull": "Mehr als {count} Favoriten gehen nicht. Entferne zuerst einen.",
   "ex.favFailed": "Diese Notiz kann kein Favorit sein: Sie hat noch keinen Abschnitt mit einer Kennung.",
+  "ex.rest": "Weitere {count} anzeigen",
+  "ex.pin": "Explorer neben den Treffern andocken",
+  "ex.unpin": "Andocken aufheben",
   "ex.viewTree": "Als Baum zeigen",
   "ex.viewList": "Als Liste zeigen, ein Ordner aufs Mal",
   "ex.listTop": "Alle Bundles",
@@ -1878,6 +1880,7 @@
   "scope.pick": "Bundle oder Ordner wählen",
   "scope.everywhere": "Überall suchen",
   "place.in": "in",
+  "place.up": "«{name}» entfernen und in «{parent}» suchen",
   "nn.placeNone": "keiner – wird beim Einordnen gewählt",
   "back.resultsShort": "Ergebnisse"
 }

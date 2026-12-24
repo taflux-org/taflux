@@ -3,7 +3,9 @@
 ## Status
 
 Accepted and decided by the user, 2026-12-22; points 1 and 6 extended by
-[ADR 0102](0102-explorer-with-favourites-and-a-list-view-bundles-and-roles-in-one-table.md). Design:
+[ADR 0102](0102-explorer-with-favourites-and-a-list-view-bundles-and-roles-in-one-table.md);
+the rejected option «a sidebar that stays open» changed by
+[ADR 0107](0107-explorer-docks-beside-the-list-and-shows-folders-before-notes.md). Design:
 [`graveyard/entwurf/ordnung-sichtbar-machen.md`](../graveyard/entwurf/ordnung-sichtbar-machen.md).
 Changes point 9 of [ADR 0088](0088-notes-move-within-a-bundle-bundles-renamed-and-deleted-by-admins.md)
 (where folders are managed) and points 4 and 6 of

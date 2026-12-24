@@ -6,6 +6,8 @@ Accepted and decided by the user, 2026-12-23. Replaces point 5 of
 [ADR 0102](0102-explorer-with-favourites-and-a-list-view-bundles-and-roles-in-one-table.md)
 and the last sentence of point 3 of
 [ADR 0093](0093-one-folder-tree-for-every-place-ark-tree-view-inbox-left-out.md).
+What the path and × above the list do is changed by
+[ADR 0107](0107-explorer-docks-beside-the-list-and-shows-folders-before-notes.md).
 
 ## Context
 

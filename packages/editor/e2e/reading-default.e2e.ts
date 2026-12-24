@@ -47,6 +47,16 @@ async function editViaDetails(page: Page, id: string): Promise<void> {
   await expect(c.getByRole("button", { name: "Cancel and close" })).toBeVisible();
 }
 
+/**
+ * Switches how much the list shows, and waits until it has settled: a frame
+ * after the switch the list scrolls so that its top row stays where it was.
+ * A test that scrolls before that frame is moved by it.
+ */
+async function pickDetail(page: Page, step: RegExp): Promise<void> {
+  await page.locator(".detailswitch-i").filter({ hasText: step }).click();
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+}
+
 test("«Save» stores the text and goes back to reading, details closed", async ({ page }) => {
   await openBahn(page);
   await editViaDetails(page, "sec-a00003");
@@ -303,7 +313,7 @@ test("a search without the two headings: the head of a note does not cover the t
   await expect(page.locator(".rblock")).toHaveCount(1);
   await expect(page.locator(".rblock-h")).toHaveCount(0);
   for (const step of [/Focused/, /Normal/, /Detailed/]) {
-    await page.locator(".detailswitch-i").filter({ hasText: step }).click();
+    await pickDetail(page, step);
     const head = (await page.locator(".grp").first().boundingBox())!;
     const title = (await page.locator(".rrow h4").first().boundingBox())!;
     expect(title.y, String(step)).toBeGreaterThanOrEqual(head.y + head.height - 1);
@@ -326,7 +336,7 @@ test("scrolling: views and switch stay on the bar's ground, everything found goe
   await expect(page.locator(".viewbar")).toHaveCSS("border-bottom-style", "solid");
   const top = async (sel: string) => (await page.locator(sel).first().boundingBox())!.y;
   for (const step of [/Focused/, /Normal/, /Detailed/]) {
-    await page.locator(".detailswitch-i").filter({ hasText: step }).click();
+    await pickDetail(page, step);
     await rows.evaluate((el) => (el.scrollTop = 0));
     const before = { views: await top(".viewlinks"), count: await top(".rcount"), name: await top(".grp") };
     await rows.evaluate((el) => (el.scrollTop = 12));
@@ -350,7 +360,7 @@ test("above the heading of a search the line on the list stays with it, and noth
   const top = async (l: Locator) => (await l.boundingBox())!.y;
   await expect(page.getByRole("button", { name: /^Show all/ }).first()).toBeVisible();
   for (const step of [/Focused/, /Normal/, /Detailed/]) {
-    await page.locator(".detailswitch-i").filter({ hasText: step }).click();
+    await pickDetail(page, step);
     await rows.evaluate((el) => (el.scrollTop = 0));
     const before = { place: await top(place), heading: await top(words) };
     for (const by of [5, 60]) {

@@ -28,29 +28,23 @@ export function MoreMenu(props: {
   /** Opens upwards (default), because the menu sits at the foot of a card. */
   up?: boolean;
   /**
-   * Open from outside, such as by the context-menu key on a tree row
-   * (docs/graveyard/entwurf/ordnerbaum.md#tfx-5d6dabb); with `onOpenChange`.
-   */
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
-  /**
    * Not reached by Tab: in a tree the arrow keys move between rows, and Tab
-   * leaves the tree (Ark's tree view). The menu opens by click or by the
-   * row's context-menu key then.
+   * leaves the tree (Ark's tree view). The row's context-menu key leads to
+   * it then.
    */
   notTabbable?: boolean;
 }): JSX.Element {
   const up = props.up !== false;
-  const { onOpenChange } = props;
   return (
     <span className="more-wrap">
       <Menu.Root
         lazyMount
         unmountOnExit
-        {...(props.open !== undefined ? { open: props.open } : {})}
-        {...(onOpenChange ? { onOpenChange: (d: { open: boolean }) => onOpenChange(d.open) } : {})}
         positioning={{
-          placement: up ? "top-start" : "bottom-start",
+          // Against the window: an area that scrolls, such as the explorer's
+          // favourites, would cut it off.
+          strategy: "fixed",
+          placement: up ? "top-start" : "bottom-end",
           gutter: 6,
         }}
       >

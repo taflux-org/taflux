@@ -139,7 +139,7 @@ describe("the tree", () => {
 
   it("opens at the note on the page, with its sections; one of them leads there", async () => {
     const x = explorer({
-      openNote: { file: "wissen/a/zwei.md", sections: [{ id: "sec-aa0001", title: "Ablauf", depth: 2 }] },
+      openNote: { file: "wissen/a/zwei.md", name: "Zwei", sections: [{ id: "sec-aa0001", title: "Ablauf", depth: 2 }] },
     });
     const here = await screen.findByRole("button", { name: "Zwei" });
     expect(here.getAttribute("aria-current")).toBe("page");
@@ -165,18 +165,40 @@ describe("the tree", () => {
     await waitFor(() => expect(info.textContent).not.toContain("team-alpha"));
   });
 
-  it("asks for the next page of a large folder", async () => {
-    const many = Array.from({ length: 53 }, (_, i) => note(`wissen/n${i}.md`, `N${i}`));
-    const x = explorer({}, (name, args) => {
+  it("folders first, then five notes, then ten more at a time; the open note is there from the start (ADR 0107)", async () => {
+    const many = Array.from({ length: 18 }, (_, i) => note(`wissen/n${i}.md`, `N${i}`));
+    const x = explorer({ openNote: { file: "wissen/n16.md", name: "N16", sections: [] } }, (name, args) => {
       if (name !== "browse_notes" || args.folder !== "wissen") return undefined;
       const from = Number(args.offset ?? 0);
-      return { structuredContent: { notes: many.slice(from, from + Number(args.limit)), total: 53 } };
+      return { structuredContent: { notes: many.slice(from, from + Number(args.limit)), total: 18 } };
     });
-    await openRow("wissen");
-    fireEvent.click(await screen.findByRole("button", { name: "Next 3" }));
-    expect(await screen.findByRole("button", { name: "N52" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "N0" })).toBeTruthy();
-    expect(x.calls.filter((c) => c.name === "browse_notes" && c.args.offset === 50)).toHaveLength(1);
+    const rows = (): string[] =>
+      [...document.querySelectorAll(".ftv-row .ftv-name, .ftv-row .ex-leaf")].map((e) => e.textContent ?? "");
+    const more = await screen.findByRole("button", { name: "Show 10 more" });
+    expect(rows()).toEqual([
+      "projekte",
+      "wissen",
+      "a",
+      "2 notes in the inbox",
+      "N0",
+      "N1",
+      "N2",
+      "N3",
+      "N4",
+      "N16",
+      "Show 10 more",
+    ]);
+    fireEvent.click(more);
+    fireEvent.click(await screen.findByRole("button", { name: "Show 2 more" }));
+    expect(await screen.findByRole("button", { name: "N17" })).toBeTruthy();
+    // Come in its turn, it is there once.
+    expect(screen.getAllByRole("button", { name: "N16" })).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: /^Show \d+ more$/ })).toBeNull();
+    expect(x.calls.filter((c) => c.name === "browse_notes").map((c) => [c.args.offset, c.args.limit])).toEqual([
+      [undefined, 5],
+      [5, 10],
+      [15, 10],
+    ]);
   });
 });
 
@@ -230,20 +252,12 @@ describe("the search by name", () => {
 describe("what one may do at a row", () => {
   it("a maintainer changes folders; who only reads searches and sees the roles", async () => {
     explorer();
-    expect(await menu("wissen")).toEqual([
-      "Search here",
-      "Add to favourites",
-      "New note here…",
-      "New subfolder…",
-      "Select notes",
-      "Bundles and roles…",
-    ]);
+    expect(await menu("wissen")).toEqual(["New note here…", "New subfolder…", "Select notes", "Bundles and roles…"]);
     cleanup();
     explorer();
     await openRow("wissen");
+    // The menu is for changing a folder.
     expect(await menu("a")).toEqual([
-      "Search here",
-      "Add to favourites",
       "New note here…",
       "New subfolder…",
       "Select notes",
@@ -252,9 +266,53 @@ describe("what one may do at a row", () => {
       "Dissolve",
     ]);
     cleanup();
-    explorer();
+    const x = explorer();
     await openRow("projekte");
-    expect(await menu("alpha")).toEqual(["Search here", "Add to favourites", "Bundles and roles…"]);
+    expect(await menu("alpha")).toEqual(["New note here…", "New subfolder…", "Select notes", "Bundles and roles…"]);
+    // What a reader may not do is there and says why.
+    const off = screen.getAllByRole<HTMLButtonElement>("menuitem").filter((m) => m.disabled);
+    expect(off.map((m) => m.textContent)).toEqual(["New note here…", "New subfolder…", "Select notes"]);
+    expect(off[0]!.title).toBe("You do not have permission for this. Who may change here: redaktion.");
+    fireEvent.click(off[0]!);
+    expect(x.onNewNote).not.toHaveBeenCalled();
+    // Searching and the favourite are symbols beside the menu, at a bundle too.
+    expect(screen.getByRole("button", { name: "Search in: alpha" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Add “alpha” to favourites" })).toBeTruthy();
+  });
+
+  it("at a folder one may only read there are the two symbols and no menu; the key leads to them, Escape back", async () => {
+    explorer({}, (name) =>
+      name === "list_bundles"
+        ? { structuredContent: { ...LISTING, bundles: [bundle("wissen", 1, { may_change: false })] } }
+        : undefined,
+    );
+    await openRow("wissen");
+    const search = await screen.findByRole("button", { name: "Search in: a" });
+    const heart = screen.getByRole("button", { name: "Add “a” to favourites" });
+    expect(screen.queryByRole("button", { name: "Actions for “a”" })).toBeNull();
+    const row = search.closest(".ftv-line")!.querySelector<HTMLElement>(".ftv-row")!;
+    row.focus();
+    fireEvent.keyDown(row, { key: "F10", shiftKey: true });
+    expect(document.activeElement).toBe(search);
+    fireEvent.keyDown(search, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(heart);
+    fireEvent.keyDown(heart, { key: "Escape" });
+    expect(document.activeElement).toBe(row);
+  });
+
+  it("docked, opening a note and searching leave it there; × and the pin are said to the page (ADR 0107)", async () => {
+    const onPin = vi.fn();
+    const x = explorer({ docked: true, onPin, at: "wissen/a" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: "Eins" }));
+    fireEvent.click(screen.getByRole("button", { name: "Search in: a" }));
+    expect(x.onOpen).toHaveBeenCalled();
+    expect(x.onSearchIn).toHaveBeenCalledWith("wissen/a");
+    expect(x.onClose).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Undock the explorer" }));
+    expect(onPin).toHaveBeenCalledWith(false, "wissen/a");
+    fireEvent.click(screen.getByRole("button", { name: "Close the explorer" }));
+    expect(x.onClose).toHaveBeenCalledOnce();
   });
 
   it("a bundle's row leads to its roles in the settings, for an admin too: one place (ADR 0102)", async () => {
@@ -266,14 +324,13 @@ describe("what one may do at a row", () => {
     await waitFor(() => expect(x.onOpenRoles).toHaveBeenCalled());
   });
 
-  it("«New note here…» and «Search here» name the folder", async () => {
+  it("«New note here…» and the magnifier name the folder", async () => {
     const x = explorer();
     await openRow("wissen");
     await menu("a");
     fireEvent.click(screen.getByRole("menuitem", { name: "New note here…" }));
     await waitFor(() => expect(x.onNewNote).toHaveBeenCalledWith("wissen/a"));
-    await menu("a");
-    fireEvent.click(screen.getByRole("menuitem", { name: "Search here" }));
+    fireEvent.click(screen.getByRole("button", { name: "Search in: a" }));
     await waitFor(() => expect(x.onSearchIn).toHaveBeenCalledWith("wissen/a"));
   });
 

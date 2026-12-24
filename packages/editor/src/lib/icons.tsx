@@ -56,7 +56,11 @@ const PATHS: Record<string, ReactNode> = {
     </>
   ),
   // A favourite.
-  star: <path d="M12 4l2.4 5 5.4.7-4 3.8 1 5.5-4.8-2.7L7.2 19l1-5.5-4-3.8 5.4-.7z" />,
+  heart: (
+    <path d="M12 19.5S4 14.8 4 9.3A4.3 4.3 0 0 1 8.3 5c1.6 0 3 .9 3.7 2.2C12.7 5.9 14.1 5 15.7 5A4.3 4.3 0 0 1 20 9.3c0 5.5-8 10.2-8 10.2z" />
+  ),
+  // The explorer stands beside the list.
+  pin: <path d="M9 4h6M10 4v5.5L7 13v1.5h10V13l-3-3.5V4M12 14.5V20" />,
   // The explorer's two views.
   tree: <path d="M5 4v14h5M5 9h5M13 9h6M13 18h6M8 4h8" />,
   list: <path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" />,

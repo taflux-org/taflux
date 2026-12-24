@@ -20,6 +20,9 @@ const ROW_PADDING = 13;
  *   starts where the text of the brand starts.
  * - On a narrow screen it starts at the edge of the page.
  *
+ * Everything is counted from the edge of the page, which is not that of the
+ * window while the explorer stands beside it (ADR 0107).
+ *
  * Without the hook, as in tests, the column is centred.
  */
 export function useListColumn(on: boolean): void {
@@ -30,13 +33,16 @@ export function useListColumn(on: boolean): void {
       const brand = document.querySelector<HTMLElement>(".qbar .brand");
       const field = document.querySelector<HTMLElement>(".qbar2 .sbox");
       if (!brand || !field) return;
-      const page = document.documentElement.clientWidth;
+      const bar = brand.closest(".qbar")?.getBoundingClientRect();
+      if (!bar) return;
+      const page = bar.width;
       const frame = field.getBoundingClientRect();
       const full = page > NARROW && (field.closest(".qbar2")?.getBoundingClientRect().width ?? 0) >= FULL - 0.5;
-      let x = Math.round(frame.left);
-      let end = Math.round(frame.right);
+      let x = Math.round(frame.left - bar.left);
+      let end = Math.round(frame.right - bar.left);
       if (!full) {
-        const text = brand.getBoundingClientRect().left + Number.parseFloat(getComputedStyle(brand).paddingLeft);
+        const text =
+          brand.getBoundingClientRect().left - bar.left + Number.parseFloat(getComputedStyle(brand).paddingLeft);
         x = page <= NARROW ? 16 : Math.max(16, Math.round(text) - ROW_PADDING);
         end = Math.min(page - 16, end + ROW_PADDING);
       }
@@ -46,11 +52,14 @@ export function useListColumn(on: boolean): void {
       root.setProperty("--list-w", `${end - x}px`);
     };
     set();
-    window.addEventListener("resize", set);
+    // The bar's width changes with the window and with the explorer beside it.
+    const bar = document.querySelector(".qbar");
+    const seen = bar && typeof ResizeObserver === "function" ? new ResizeObserver(set) : null;
+    if (bar) seen?.observe(bar);
     // The brand's width changes once its font has loaded.
     if ("fonts" in document) void document.fonts.ready.then(set);
     return () => {
-      window.removeEventListener("resize", set);
+      seen?.disconnect();
       for (const name of ["--list-x", "--list-x-in", "--list-w"]) root.removeProperty(name);
     };
   }, [on]);

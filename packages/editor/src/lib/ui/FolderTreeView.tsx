@@ -86,7 +86,7 @@ export interface FolderTreeViewProps<L extends TreeLeaf = TreeLeaf> {
   onRowKey?: (row: FolderRow, e: KeyboardEvent<HTMLElement>) => void;
   /** Every folder but one outside all bundles may hold leaves. */
   withLeaves?: boolean;
-  /** The leaves loaded below each folder, shown before its subfolders. */
+  /** The leaves loaded below each folder, shown after its subfolders. */
   leaves?: ReadonlyMap<string, readonly L[]>;
   renderLeaf?: (leaf: L) => ReactNode;
   /** Controls at the end of a leaf, beside it for the same reason as `actions`. */
@@ -105,8 +105,9 @@ const nameOf = (row: FolderRow): string => row.label ?? row.path.slice(row.path.
 
 /**
  * The rows as Ark's nodes: each row under the nearest row before it with a
- * smaller depth, its leaves first. With each row's parent, read from the
- * tree and not from the path: «My area» stands as `@mine` under its folder.
+ * smaller depth, its leaves last: a long list of notes would push the
+ * folders out of sight. With each row's parent, read from the tree and not
+ * from the path: «My area» stands as `@mine` under its folder.
  */
 function toNodes<L extends TreeLeaf>(
   rows: readonly FolderRow[],
@@ -116,24 +117,28 @@ function toNodes<L extends TreeLeaf>(
   const root: Node<L> = { id: ROOT, name: "", row: null, leaf: null, branch: true, children: [] };
   const parentOf = new Map<string, string>();
   const stack: { depth: number; node: Node<L> }[] = [{ depth: -1, node: root }];
+  const folders: Node<L>[] = [];
   for (const row of rows) {
     while (stack.length > 1 && (stack.at(-1)?.depth ?? -1) >= row.depth) stack.pop();
     const parent = stack.at(-1)?.node ?? root;
-    const own = (leaves?.get(row.path) ?? []).map(
-      (leaf): Node<L> => ({ id: leaf.id, name: leaf.label, row: null, leaf, branch: false, children: [] }),
-    );
     const node: Node<L> = {
       id: toId(row.path),
       name: nameOf(row),
       row,
       leaf: null,
       branch: withLeaves && row.kind !== "container",
-      children: own,
+      children: [],
     };
     parent.children.push(node);
     parent.branch = true;
     if (parent !== root) parentOf.set(node.id, parent.id);
     stack.push({ depth: row.depth, node });
+    folders.push(node);
+  }
+  for (const node of folders) {
+    for (const leaf of leaves?.get(node.row?.path ?? "") ?? []) {
+      node.children.push({ id: leaf.id, name: leaf.label, row: null, leaf, branch: false, children: [] });
+    }
   }
   return { root, parentOf };
 }

@@ -53,28 +53,40 @@ export function useSearchShortcut(page: Page, goToResults: (requestSearch: () =>
 }
 
 /**
- * The explorer's drawer: open or not, and at which folder. Its key (⌘E /
- * Ctrl+E by default) opens and closes it on every page, except with the
- * cursor in a section's text while the key is the text editor's «code».
- * Under another window it does nothing: two would stand over each other.
+ * The explorer: open or not, and at which folder. Its key (⌘E / Ctrl+E by
+ * default) opens and closes the drawer on every page, except with the cursor
+ * in a section's text while the key is the text editor's «code». Under
+ * another window it does nothing: two would stand over each other.
+ *
+ * `docked`: it stands beside the list and is always open (ADR 0107). The key
+ * then leads into its search, and so does the button.
  */
-export function useExplorer(): {
+export function useExplorer(docked: boolean): {
   open: boolean;
   at: string | undefined;
+  /** Counts the calls of `show`, so the same folder can be asked for again. */
+  request: number;
   show: (at?: string) => void;
   close: () => void;
 } {
-  const [state, setState] = useState<{ at?: string } | null>(null);
-  const show = useCallback((at?: string) => setState(at === undefined ? {} : { at }), []);
-  const close = useCallback(() => setState(null), []);
+  const [state, setState] = useState<{ open: boolean; at?: string; request: number }>({ open: false, request: 0 });
+  const show = useCallback(
+    (at?: string) => setState((s) => ({ open: true, request: s.request + 1, ...(at === undefined ? {} : { at }) })),
+    [],
+  );
+  const close = useCallback(() => setState((s) => ({ open: false, request: s.request })), []);
+  // Beside the list there is no drawer to come back once the room is gone.
+  useEffect(() => {
+    if (docked && state.open) setState((s) => ({ ...s, open: false }));
+  }, [docked, state.open]);
   useDocumentKeydown(true, (e) => {
     const key = shortcuts().explorer;
     if (!pressed(e, key) || belongsToEditor(e, key)) return;
     e.preventDefault();
     const windows = document.querySelectorAll('[role="dialog"], [role="alertdialog"]').length;
-    if (state) {
+    if (state.open && !docked) {
       if (windows <= 1) close();
     } else if (windows === 0) show();
   });
-  return { open: state !== null, at: state?.at, show, close };
+  return { open: docked || state.open, at: state.at, request: state.request, show, close };
 }

@@ -7,7 +7,9 @@ Accepted and decided by the user, 2026-12-22. Design:
 Extends points 1 and 6 of
 [ADR 0101](0101-explorer-shows-bundles-folders-and-notes-in-a-navigation-drawer.md).
 Point 5 replaced by
-[ADR 0103](0103-the-search-field-shows-the-place-as-a-symbol-and-the-list-names-it.md).
+[ADR 0103](0103-the-search-field-shows-the-place-as-a-symbol-and-the-list-names-it.md),
+point 1 changed by
+[ADR 0107](0107-explorer-docks-beside-the-list-and-shows-folders-before-notes.md).
 
 ## Context
 

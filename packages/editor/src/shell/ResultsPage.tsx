@@ -95,6 +95,7 @@ export function ResultsPage(props: {
         folders={props.folders}
         place={props.place}
         onFolder={props.onFolder}
+        onShow={props.onShowFolder}
         onChoose={props.onChooseFolder}
       />
     ) : null;

@@ -355,6 +355,22 @@ if (params.get("bundles") === "1") {
   }
 }
 
+// `&folders=many`: thirty folders of eight notes in one bundle, for what needs a tree longer than the window.
+if (params.get("folders") === "many") {
+  const like = appNotes[0]!;
+  for (let f = 1; f <= 30; f++) {
+    for (let i = 1; i <= 8; i++) {
+      const nr = `${String(f).padStart(2, "0")}${i}`;
+      appNotes.push({
+        ...like,
+        file: `bundles/acme/ordner-${nr.slice(0, 2)}/notiz-${i}.md`,
+        frontmatter: { ...like.frontmatter, title: `Notiz ${nr}` },
+        sections: [{ ...like.sections[0]!, id: `sec-e00${nr}`, title: `Notiz ${nr}` }],
+      });
+    }
+  }
+}
+
 const appReview = [
   {
     file: appNotes[0]!.file,

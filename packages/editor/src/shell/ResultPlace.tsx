@@ -32,8 +32,8 @@ export function folderParts(
 /**
  * Where the list below was searched (ADR 0103): «17 matches in akquise». It
  * answers the text sent, as the list does, while the field may already hold
- * other text. A part of the path searches there at once; × searches
- * everywhere, as removing the filter did.
+ * other text. A part of the path shows that folder in the explorer; × takes
+ * the last part away and searches one folder further up (ADR 0107).
  */
 export function ResultPlace(props: {
   /** Absent where the list counts in its own headings (the mixed list). */
@@ -44,6 +44,8 @@ export function ResultPlace(props: {
   place: (path: string) => string;
   /** Search in this folder, "" for everywhere. */
   onFolder: (path: string) => void;
+  /** Show this folder in the explorer. */
+  onShow: (path: string) => void;
   /** Opens the search panel at its folder tree. */
   onChoose: () => void;
 }): JSX.Element | null {
@@ -51,6 +53,9 @@ export function ResultPlace(props: {
   const { count, folder } = props;
   if (count === undefined && folder === undefined) return null;
   const parts = folder ? folderParts(folder, props.folders, props.place, t("ctx.mine")) : [];
+  const last = parts.at(-1);
+  const above = parts.at(-2);
+  const up = last && above ? t("place.up", { name: last.name, parent: above.name }) : t("scope.everywhere");
   return (
     <div className="rplace">
       {count !== undefined && (
@@ -69,40 +74,28 @@ export function ResultPlace(props: {
           <span>{t(count === undefined ? "scope.title" : "place.in")}</span>
           <nav className="rplace-path" aria-label={t("scope.title")}>
             <ol>
-              {parts.map((p, i) => {
-                const inner = (
-                  <>
+              {parts.map((p) => (
+                <li key={p.path}>
+                  <button
+                    type="button"
+                    className={`rplace-part${p === last ? " here" : ""}`}
+                    title={t("bc.show", { folder: p.name })}
+                    {...(p === last ? { "aria-current": "location" as const } : {})}
+                    onClick={() => props.onShow(p.path)}
+                  >
                     <FolderMark kind={p.kind} size={13} />
                     {p.name}
-                  </>
-                );
-                return (
-                  <li key={p.path}>
-                    {i === parts.length - 1 ? (
-                      <span className="rplace-part here" aria-current="location">
-                        {inner}
-                      </span>
-                    ) : (
-                      <button
-                        type="button"
-                        className="rplace-part"
-                        title={t("scope.label", { folder: props.place(p.path) })}
-                        onClick={() => props.onFolder(p.path)}
-                      >
-                        {inner}
-                      </button>
-                    )}
-                  </li>
-                );
-              })}
+                  </button>
+                </li>
+              ))}
             </ol>
           </nav>
           <button
             type="button"
             className="iconbtn"
-            aria-label={t("scope.everywhere")}
-            title={t("scope.everywhere")}
-            onClick={() => props.onFolder("")}
+            aria-label={up}
+            title={up}
+            onClick={() => props.onFolder(above?.path ?? "")}
           >
             <Icon name="x" size={12} />
           </button>

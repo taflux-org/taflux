@@ -10,6 +10,7 @@ const folders = overviewRows([{ folder: "bundles/wissen/schutz/strahlen", notes:
 function place(folder: string | undefined, count: number | undefined = 17) {
   const onFolder = vi.fn();
   const onChoose = vi.fn();
+  const onShow = vi.fn();
   const { container } = render(
     <ResultPlace
       count={count}
@@ -17,24 +18,30 @@ function place(folder: string | undefined, count: number | undefined = 17) {
       folders={folders}
       place={(p) => p}
       onFolder={onFolder}
+      onShow={onShow}
       onChoose={onChoose}
     />,
   );
-  return { onFolder, onChoose, container };
+  return { onFolder, onShow, onChoose, container };
 }
 
 describe("the place above the list (ADR 0103)", () => {
-  it("names the way to the folder; a part searches there, × searches everywhere", () => {
-    const { onFolder, container } = place("bundles/wissen/schutz/strahlen");
+  it("names the way to the folder; a part shows it in the explorer, × searches one folder further up (ADR 0107)", () => {
+    const { onFolder, onShow, container } = place("bundles/wissen/schutz/strahlen");
     expect(container.textContent).toBe("17 matchesinwissenschutzstrahlen");
     const way = within(screen.getByRole("navigation", { name: "Search in" }));
-    // The folder one is in is no button: it would change nothing.
-    expect(way.getAllByRole("button").map((b) => b.textContent)).toEqual(["wissen", "schutz"]);
+    expect(way.getAllByRole("button").map((b) => b.textContent)).toEqual(["wissen", "schutz", "strahlen"]);
     expect(way.getByText("strahlen").getAttribute("aria-current")).toBe("location");
     fireEvent.click(way.getByRole("button", { name: "schutz" }));
+    expect(onShow).toHaveBeenLastCalledWith("bundles/wissen/schutz");
+    expect(onFolder).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Remove “strahlen” and search in “schutz”" }));
     expect(onFolder).toHaveBeenLastCalledWith("bundles/wissen/schutz");
+    cleanup();
+    // Above the bundle there is only everywhere.
+    const top = place("bundles/wissen");
     fireEvent.click(screen.getByRole("button", { name: "Search everywhere" }));
-    expect(onFolder).toHaveBeenLastCalledWith("");
+    expect(top.onFolder).toHaveBeenLastCalledWith("");
   });
 
   it("without a folder it says «everywhere», which opens the choice", () => {
@@ -54,6 +61,7 @@ describe("the place above the list (ADR 0103)", () => {
         folders={folders}
         place={(p) => p}
         onFolder={() => {}}
+        onShow={() => {}}
         onChoose={() => {}}
       />,
     );

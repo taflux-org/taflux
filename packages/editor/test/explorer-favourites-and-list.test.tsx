@@ -77,18 +77,21 @@ const choose = async (row: string, item: string): Promise<void> => {
   fireEvent.click(await screen.findByRole("button", { name: `Actions for “${row}”` }));
   fireEvent.click(await screen.findByRole("menuitem", { name: item }));
 };
+const like = async (name: string): Promise<void> => {
+  fireEvent.click(await screen.findByRole("button", { name: `Add “${name}” to favourites` }));
+};
 const openRow = async (name: string): Promise<void> => {
   fireEvent.click(await screen.findByRole("button", { name: `Open “${name}”` }));
 };
 const favourites = (): Promise<HTMLElement> => screen.findByRole("region", { name: "Favourites" });
 
 describe("favourites", () => {
-  it("a bundle, a folder and a note are added from their menus, are there next time, and lead to their place", async () => {
+  it("a bundle, a folder and a note are added at their rows, are there next time, and lead to their place", async () => {
     explorer();
-    await choose("wissen", "Add to favourites");
+    await like("wissen");
     await openRow("wissen");
-    await choose("a", "Add to favourites");
-    await choose("Eins", "Add to favourites");
+    await like("a");
+    await like("Eins");
     await waitFor(async () => expect(within(await favourites()).getAllByRole("listitem")).toHaveLength(3));
     cleanup();
     window.sessionStorage.clear();
@@ -112,9 +115,9 @@ describe("favourites", () => {
 
   it("what is kept names no title and no file; a bundle renamed and a note moved are still found", async () => {
     explorer();
-    await choose("wissen", "Add to favourites");
+    await like("wissen");
     await openRow("wissen");
-    await choose("Eins", "Add to favourites");
+    await like("Eins");
     await waitFor(() => expect(loadFavourites(undefined)).toHaveLength(2));
     const kept = JSON.stringify({ ...window.localStorage });
     expect(kept).toContain("bnd_000001");
@@ -147,9 +150,29 @@ describe("favourites", () => {
     expect(loadFavourites(undefined)).toHaveLength(3);
   });
 
+  it("has the same symbols as in the tree, a note the heart alone; reached by Tab, as it is no tree", async () => {
+    saveFavourites(undefined, [{ kind: "bundle", bundle: "bnd_000001" }]);
+    const x = explorer();
+    await openRow("wissen");
+    await like("Eins");
+    const box = await favourites();
+    await waitFor(() => expect(within(box).getAllByRole("listitem")).toHaveLength(2));
+    const symbols = (at: Element | null | undefined): (string | null)[] =>
+      [...(at?.querySelectorAll(".ex-acts button") ?? [])].map((b) => b.getAttribute("aria-label"));
+    const [first, second] = within(box).getAllByRole("listitem");
+    const inTree = screen.getByRole("tree").querySelector('.ftv-row[title="wissen"]')?.closest(".ftv-line");
+    expect(symbols(first)).toEqual(["Search in: wissen", "Remove “wissen” from favourites", "Actions for “wissen”"]);
+    expect(symbols(first)).toEqual(symbols(inTree));
+    expect(symbols(second)).toEqual(["Remove “Eins” from favourites"]);
+    const search = within(box).getByRole("button", { name: "Search in: wissen" });
+    expect(search.tabIndex).toBe(0);
+    fireEvent.click(search);
+    expect(x.onSearchIn).toHaveBeenCalledWith("wissen");
+  });
+
   it("each person has their own on one browser", async () => {
     explorer({ person: "p1" });
-    await choose("wissen", "Add to favourites");
+    await like("wissen");
     await favourites();
     cleanup();
     explorer({ person: "p2" });
@@ -157,10 +180,14 @@ describe("favourites", () => {
     expect(screen.queryByRole("region", { name: "Favourites" })).toBeNull();
   });
 
-  it("the menu takes one out again; a full list refuses another and says so", async () => {
+  it("the heart takes one out again; a full list refuses another and says so", async () => {
     explorer();
-    await choose("wissen", "Add to favourites");
-    await choose("wissen", "Remove from favourites");
+    await like("wissen");
+    fireEvent.click(
+      within(document.querySelector<HTMLElement>(".ex-tree")!).getByRole("button", {
+        name: "Remove “wissen” from favourites",
+      }),
+    );
     await waitFor(() => expect(loadFavourites(undefined)).toEqual([]));
     cleanup();
     saveFavourites(
@@ -168,7 +195,7 @@ describe("favourites", () => {
       Array.from({ length: MAX_FAVOURITES }, (_, i) => ({ kind: "bundle" as const, bundle: `b${i}` })),
     );
     const x = explorer();
-    await choose("wissen", "Add to favourites");
+    await like("wissen");
     expect(x.onToast).toHaveBeenCalledWith(expect.stringContaining(String(MAX_FAVOURITES)), true);
     expect(loadFavourites(undefined)).toHaveLength(MAX_FAVOURITES);
   });
@@ -228,7 +255,7 @@ describe("the list view: one folder at a time", () => {
     press("ArrowLeft");
     await waitFor(() => expect(document.activeElement!.getAttribute("title")).toBe("wissen"));
     press("ContextMenu");
-    expect(await screen.findByRole("menuitem", { name: "Search here" })).toBeTruthy();
+    expect(document.activeElement!.getAttribute("aria-label")).toBe("Search in: wissen");
   });
 
   it("notes are ticked here too", async () => {

@@ -1507,7 +1507,6 @@ export type Key =
   | "ft.renameTitle"
   | "ft.newName"
   | "ft.selectNote"
-  | "ft.nextPage"
   | "ft.selectionLabel"
   | "ft.selected"
   | "ft.moveTitle"
@@ -1586,9 +1585,10 @@ export type Key =
   | "ex.countNotes"
   | "ex.countSections"
   | "ex.info"
-  | "ex.searchHere"
   | "ex.newNote"
   | "ex.select"
+  | "ex.offRole"
+  | "ex.offInbox"
   | "ex.selectAllIn"
   | "ex.selectCancel"
   | "ex.home"
@@ -1605,11 +1605,13 @@ export type Key =
   | "sc.taken"
   | "sc.browser"
   | "ex.favs"
-  | "ex.favAdd"
-  | "ex.favRemove"
+  | "ex.favAddNamed"
   | "ex.favRemoveNamed"
   | "ex.favFull"
   | "ex.favFailed"
+  | "ex.rest"
+  | "ex.pin"
+  | "ex.unpin"
   | "ex.viewTree"
   | "ex.viewList"
   | "ex.listTop"
@@ -1625,6 +1627,7 @@ export type Key =
   | "scope.pick"
   | "scope.everywhere"
   | "place.in"
+  | "place.up"
   | "nn.placeNone"
   | "back.resultsShort";
 
@@ -2258,7 +2261,6 @@ export interface ParamMap {
   "ft.moved": { count: number };
   "ft.renameTitle": { folder: string | number };
   "ft.selectNote": { title: string | number };
-  "ft.nextPage": { count: string | number };
   "ft.selected": { count: number };
   "ft.moveTitle": { count: number };
   "ft.subfolderIn": { folder: string | number };
@@ -2293,16 +2295,20 @@ export interface ParamMap {
   "ex.inboxLine": { count: number };
   "ex.countNotes": { count: number };
   "ex.countSections": { count: number };
+  "ex.offRole": { groups: string | number };
   "ex.selectAllIn": { folder: string | number };
   "sc.editor": { key: string | number };
   "sc.needsModifier": { mod: string | number };
   "sc.taken": { key: string | number };
   "sc.browser": { key: string | number };
+  "ex.favAddNamed": { name: string | number };
   "ex.favRemoveNamed": { name: string | number };
   "ex.favFull": { count: string | number };
+  "ex.rest": { count: string | number };
   "bt.noHit": { query: string | number };
   "scope.label": { folder: string | number };
   "scope.unlisted": { folder: string | number };
+  "place.up": { name: string | number; parent: string | number };
 }
 
 export type Params<K extends Key> = K extends keyof ParamMap

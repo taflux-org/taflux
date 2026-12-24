@@ -1728,7 +1728,6 @@
   "ft.renameTitle": "Rinomina «{folder}»",
   "ft.newName": "Nuovo nome",
   "ft.selectNote": "Seleziona «{title}»",
-  "ft.nextPage": "Altre {count}",
   "ft.selectionLabel": "Note selezionate",
   "ft.selected": {
     "one": "{count} nota selezionata",
@@ -1850,9 +1849,10 @@
     "other": "{count} sezioni"
   },
   "ex.info": "Informazioni sulla cartella scelta",
-  "ex.searchHere": "Cerca qui",
   "ex.newNote": "Nuova nota qui…",
   "ex.select": "Seleziona note",
+  "ex.offRole": "Non hai l’autorizzazione. Qui possono modificare: {groups}.",
+  "ex.offInbox": "Qui non è possibile: nella casella di entrata generale arrivano solo importazioni e note in quarantena.",
   "ex.selectAllIn": "Tutte in «{folder}»",
   "ex.selectCancel": "Annulla",
   "ex.home": "Bundle",
@@ -1869,11 +1869,13 @@
   "sc.taken": "{key} fa già altro in taflux.",
   "sc.browser": "{key} è riservato al browser.",
   "ex.favs": "Preferiti",
-  "ex.favAdd": "Aggiungi ai preferiti",
-  "ex.favRemove": "Rimuovi dai preferiti",
+  "ex.favAddNamed": "Aggiungi «{name}» ai preferiti",
   "ex.favRemoveNamed": "Rimuovi «{name}» dai preferiti",
   "ex.favFull": "Non più di {count} preferiti. Rimuovine prima uno.",
   "ex.favFailed": "Questa nota non può essere un preferito: non ha ancora una sezione con un identificatore.",
+  "ex.rest": "Mostra altre {count}",
+  "ex.pin": "Ancora l’explorer accanto ai risultati",
+  "ex.unpin": "Sgancia l’explorer",
   "ex.viewTree": "Mostra come albero",
   "ex.viewList": "Mostra come elenco, una cartella alla volta",
   "ex.listTop": "Tutti i bundle",
@@ -1889,6 +1891,7 @@
   "scope.pick": "Scegli un bundle o una cartella",
   "scope.everywhere": "Cerca ovunque",
   "place.in": "in",
+  "place.up": "Togli «{name}» e cerca in «{parent}»",
   "nn.placeNone": "nessuna – si sceglie al momento di archiviare",
   "back.resultsShort": "Risultati"
 }

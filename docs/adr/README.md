@@ -191,8 +191,13 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0098](0098-links-follow-okf-v0-3-taflux-uri-unique-section-ids-export-for-in-house-use.md) | Links follow OKF v0.3, a section in another bundle is addressed as `taflux://<bundle>/<section>`, section ids are unique in the whole base, and the export is a copy for in-house use | Accepted; point 6 amended by 0099 |
 | [0099](0099-section-ids-start-with-four-hex-digits-and-are-checked-against-the-whole-base.md) | Section ids start with four hex digits and are checked against the whole base, by the database or else by `git grep` | Accepted |
 | [0100](0100-a-footnote-cites-a-source-entry-and-taflux-writes-its-definition-in-the-section.md) | A footnote cites a `sources` entry, and taflux writes its definition into the section from that entry | Accepted |
-| [0101](0101-explorer-shows-bundles-folders-and-notes-in-a-navigation-drawer.md) | The explorer shows bundles, folders and notes in a navigation drawer; every note says where it lies and who may read it | Accepted; points 1 and 6 extended by 0102 |
-| [0102](0102-explorer-with-favourites-and-a-list-view-bundles-and-roles-in-one-table.md) | The explorer has favourites and a list view, the search field says where it searches, and bundles and roles stand in one table | Accepted |
+| [0101](0101-explorer-shows-bundles-folders-and-notes-in-a-navigation-drawer.md) | The explorer shows bundles, folders and notes in a navigation drawer; every note says where it lies and who may read it | Accepted; points 1 and 6 extended by 0102, a rejected option changed by 0107 |
+| [0102](0102-explorer-with-favourites-and-a-list-view-bundles-and-roles-in-one-table.md) | The explorer has favourites and a list view, the search field says where it searches, and bundles and roles stand in one table | Accepted; point 5 replaced by 0103, point 1 changed by 0107 |
+| [0103](0103-the-search-field-shows-the-place-as-a-symbol-and-the-list-names-it.md) | The search field shows where it searches as a symbol of fixed width, one panel holds the only folder tree, and the list names its place | Accepted; path and × above the list changed by 0107 |
+| [0104](0104-the-view-stands-in-the-search-field-and-the-list-is-as-wide-as-the-field.md) | The view stands in the search field, and the list of results is as wide as the field | Accepted; points 1 and 2 replaced by 0105 |
+| [0105](0105-views-below-the-field-one-search-panel-and-a-list-in-three-steps.md) | The views stand below the search field, the search panel has one mode, and the list shows more or less in three steps | Accepted; extended by 0106 |
+| [0106](0106-in-l-a-match-names-the-section-it-stands-below.md) | In L a match names the section it stands below | Accepted |
+| [0107](0107-explorer-docks-beside-the-list-and-shows-folders-before-notes.md) | The explorer docks beside the list, shows folders before notes, and the path above the list leads into it | Accepted |
 
 ## Quellen zur Form
 
