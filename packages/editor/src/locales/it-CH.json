@@ -1265,6 +1265,7 @@
   "list.wordsHeading": "Ricerca per parole",
   "list.similarHeading": "Ricerca per significato",
   "list.blockShown": "{shown} di {total}",
+  "list.below": "in {title}",
   "list.showAll": "Mostra tutti ({parts})",
   "list.moreWords": {
     "one": "+{count} ricerca per parole",

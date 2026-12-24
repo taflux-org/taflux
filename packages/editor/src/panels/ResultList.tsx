@@ -458,6 +458,9 @@ function SectionRows(props: ResultListProps): JSX.Element {
               const said = dense && Boolean(brief?.lines.some((l) => l.kind === "contradicts"));
               const marker = markerOf(row, said);
               const reason = dense ? reasonOf(row, said) : "";
+              // Where the list is not indented, L names the section above
+              // it, unless the head of the note says the same.
+              const parent = dense || props.wholeNotes || row.parent === name ? undefined : row.parent;
               return (
                 // Title and lines are one section: one background when pointed
                 // at, and a click beside the words opens it.
@@ -470,6 +473,11 @@ function SectionRows(props: ResultListProps): JSX.Element {
                   >
                     <span className="rowhead">
                       <h4>{row.title}</h4>
+                      {parent && (
+                        <span className="rparent" title={parent}>
+                          {t("list.below", { title: parent })}
+                        </span>
+                      )}
                       {reason && <span className="marker">{reason}</span>}
                       {marker && <span className={`marker${marker.warn ? " flag" : ""}`}>{marker.text}</span>}
                     </span>

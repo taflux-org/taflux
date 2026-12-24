@@ -288,6 +288,7 @@ function shown(r: Row) {
     folder: r.folder,
     title: r.title,
     depth: r.depth,
+    parent: r.parent ?? null,
     body: r.body,
     type: r.state.type ?? "",
     validity: r.state.validity,

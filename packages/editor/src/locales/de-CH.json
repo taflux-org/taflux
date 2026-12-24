@@ -1263,6 +1263,7 @@
   "list.wordsHeading": "Wortsuche",
   "list.similarHeading": "Bedeutungssuche",
   "list.blockShown": "{shown} von {total}",
+  "list.below": "in {title}",
   "list.showAll": "Alle anzeigen ({parts})",
   "list.moreWords": {
     "one": "+{count} Wortsuche",

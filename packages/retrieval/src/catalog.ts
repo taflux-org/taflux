@@ -2077,6 +2077,33 @@ export class PostgresCatalog {
     return res.rows;
   }
 
+  /**
+   * The title of the section each of these stands below in its note: the
+   * nearest one before it with a higher heading. A section at the top of
+   * its note has none and gives no row (ADR 0106).
+   */
+  async parentTitles(
+    sections: readonly { path: string; section_id: string }[],
+    readable: readonly string[],
+  ): Promise<{ path: string; section_id: string; title: string }[]> {
+    if (sections.length === 0 || readable.length === 0) return [];
+    const res = await this.pool.query<{ path: string; section_id: string; title: string }>(
+      `SELECT n.path, s.section_id, p.title
+         FROM unnest($1::text[], $2::text[]) AS w(path, section_id)
+         JOIN catalog.notes n ON n.path = w.path
+         JOIN catalog.sections s ON s.note_id = n.note_id AND s.section_id = w.section_id
+         JOIN LATERAL (
+           SELECT a.title FROM catalog.sections a
+            WHERE a.note_id = s.note_id AND a.position < s.position AND a.depth < s.depth
+            ORDER BY a.position DESC
+            LIMIT 1
+         ) p ON true
+        WHERE s.bundle_id = ANY($3)`,
+      [sections.map((x) => x.path), sections.map((x) => x.section_id), readable],
+    );
+    return res.rows;
+  }
+
   async liveEdges(sectionIds: readonly string[], readable: readonly string[]): Promise<CatalogEdgeRow[]> {
     if (sectionIds.length === 0 || readable.length === 0) return [];
     const res = await this.pool.query<CatalogEdgeRow>(

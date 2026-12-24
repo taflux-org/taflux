@@ -159,6 +159,28 @@ describe("the directory (catalog)", () => {
     expect(await reader.sectionsMatching("%", ["bnd_b"])).toEqual([]);
   });
 
+  it("names the section one stands below, only within the bundles it is given", async () => {
+    // h2, h4, h3, h2: the h3 stands below the first h2, not below the h4
+    // before it; the second h2 stands below nothing.
+    const at = (id: string, position: number, depth: number) => section(id, { position, depth });
+    const note: CatalogNote = {
+      ...NOTES[0]!,
+      path: "a/levels.md",
+      sections: [at("sec-c00001", 0, 2), at("sec-c00002", 1, 4), at("sec-c00003", 2, 3), at("sec-c00004", 3, 2)],
+      links: [],
+      terms: [],
+    };
+    await writer.apply({ commit: "c".repeat(40), removed: [], notes: [note] });
+    const asked = note.sections.map((s) => ({ path: note.path, section_id: s.section_id }));
+    const found = await reader.parentTitles(asked, ["bnd_a"]);
+    expect(Object.fromEntries(found.map((x) => [x.section_id, x.title]))).toEqual({
+      "sec-c00002": "Titel sec-c00001",
+      "sec-c00003": "Titel sec-c00001",
+    });
+    expect(await reader.parentTitles(asked, ["bnd_b"])).toEqual([]);
+    await writer.apply({ commit: "c".repeat(40), removed: [note.path], notes: [] });
+  });
+
   it("the reading role cannot write, and a note goes with its rows", async () => {
     const c = new pg.Client({ connectionString: urlFor(READER, READER) });
     await c.connect();

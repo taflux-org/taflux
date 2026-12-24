@@ -1186,6 +1186,20 @@ body:has(.sbox.focus) .rlist.waiting .rhead > :not(.rplace) {
   font: 400 15.5px var(--serif);
   margin: 0 0 1px;
 }
+/* The section it stands below, behind the title: the title takes the room it
+   needs, this what is left. */
+.rowhead h4:has(+ .rparent) {
+  flex: 0 1 auto;
+}
+.rparent {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
+  color: var(--ink-mute);
+}
 .rrow .s {
   font-size: 12.5px;
   color: var(--ink-mute);

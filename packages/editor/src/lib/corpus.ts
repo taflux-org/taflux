@@ -99,6 +99,8 @@ export interface Row {
   id: string;
   title: string;
   depth: number;
+  /** The title of the section it stands below in its note; absent at the top. */
+  parent?: string;
   body: string;
   state: SectionState;
   /** Trust and the last confirmation are derived by the server (§3.2). */
@@ -314,11 +316,18 @@ function touchedBy(
   return out;
 }
 
+/** The section at `i` stands below the nearest one before it with a higher heading. */
+function parentOf(sections: readonly { title: string; depth: number }[], i: number): { parent?: string } {
+  const at = sections[i];
+  const parent = at && sections.slice(0, i).findLast((s) => s.depth < at.depth);
+  return parent ? { parent: parent.title } : {};
+}
+
 export function rowsOf(corpus: Corpus): Row[] {
   const contradicted = contradictedIds(corpus);
   const exceptions = exceptionIds(corpus);
   return corpus.notes.flatMap((n) =>
-    n.sections.map((s) => ({
+    n.sections.map((s, i) => ({
       file: n.file,
       noteTitle: n.title,
       ...(hasOwnTitle(n.frontmatter) ? {} : { noteUntitled: true }),
@@ -326,6 +335,7 @@ export function rowsOf(corpus: Corpus): Row[] {
       id: s.id,
       title: s.title,
       depth: s.depth,
+      ...parentOf(n.sections, i),
       body: s.body,
       state: s.state,
       derived: s.derived,
@@ -382,7 +392,8 @@ export function reviewRows(
   const exceptions = exceptionIds(corpus);
   const rows: Row[] = items.map((item) => {
     const note = byFile.get(item.file);
-    const sec = note?.sections.find((s) => s.id === item.section_id);
+    const at = note?.sections.findIndex((s) => s.id === item.section_id) ?? -1;
+    const sec = note?.sections[at];
     const fileName = item.file.split("/").pop()?.replace(/\.md$/, "");
     return {
       file: item.file,
@@ -391,6 +402,7 @@ export function reviewRows(
       id: item.section_id,
       title: sec?.title ?? item.title,
       depth: sec?.depth ?? 1,
+      ...parentOf(note?.sections ?? [], at),
       body: sec?.body ?? "",
       state: sec?.state ?? stateFromQueueItem(item),
       derived: sec?.derived ?? {
