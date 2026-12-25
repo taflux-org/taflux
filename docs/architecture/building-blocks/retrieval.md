@@ -65,21 +65,12 @@ sections again with the full vectors.
 
 ## Models
 
-`retrieval` calls the models over HTTP. It does not contain a model. The models can run
-in-house or at a provider. A provider for the embedding model must offer an interface in
-the format of OpenAI, one for the reranker in the format of Cohere. A reranker at a
-provider also needs the setting `reranker: external` in the trust space. The provider sees
-the texts it works on.
+`retrieval` contains no model. It calls two over HTTP: the embedding model for the vectors
+and the reranker for the order of the best hits. Without the embedding model, a search by
+an agent fails; without the reranker, it only loses this last step.
 
-| Model | Default in `compose.yaml` | If the model cannot be reached |
-| --- | --- | --- |
-| Embedding | Qwen3-Embedding-4B | The index service tries again in the next pass. A search by an agent fails. The editor shows the results of the word search. |
-| Reranker | Qwen3-Reranker-4B | The search continues with the order it had before. |
-
-The index service and the endpoints must use the same embedding model. Otherwise,
-the endpoint refuses to use the database, because the vectors would not be
-comparable. After a change of the model, the index service builds the search index
-again.
+[Models](../crosscutting/models.md) describes where they may run, what they read and what
+happens when they change.
 
 ## Decisions
 

@@ -85,31 +85,16 @@ the existence of a document is a secret, for example in a law firm, `L0` is the 
 
 ## Who sees text apart from the agent
 
-| Recipient | Which text | Setting |
-| --- | --- | --- |
-| Embedding model | **all sections** and every search query | in-house, or at a provider trusted with `secret` |
-| Reranker | queries and hits | a provider needs `reranker: external` |
-| Language model for edge suggestions | sections of every level, except in excluded bundles | a provider needs `llm: external` |
-| Backup storage | everything, encrypted | `BACKUP_TARGET` |
+| Recipient | Which text |
+| --- | --- |
+| Embedding model | **every section** and every search query |
+| Reranker | queries and hits |
+| Language model for edge suggestions | sections of every level, except in quarantine and in excluded bundles |
+| Backup storage | everything, encrypted |
 
-### The embedding model reads everything
-
-This is easily forgotten: the embedding model gets the complete knowledge base, also `secret`.
-It must therefore be as trustworthy as the most closed trust space. The company has two
-choices:
-
-- **In-house:** no text leaves the company. This is the default in Docker Compose.
-- **At a provider the company trusts with all its knowledge.** What counts is the contract and
-  the operation, for example the location, whether texts are stored, and whether they are used
-  for training. The provider must offer an interface compatible with OpenAI
-  (`TAFLUX_EMBED_URL`).
-
-For a provider, there is no ready configuration yet, and it has not been tested. taflux also
-does not ask for consent here, unlike for the reranker and the language model: whoever sets the
-address decides for the whole knowledge base.
-
-All services must use the same embedding model. After a change, the index service computes all
-vectors again.
+**The embedding model is easily forgotten.** It reads the complete knowledge base and must
+therefore be as trustworthy as the most closed trust space. [Models](models.md) describes how
+to run a model in-house or at a provider.
 
 ## Where the protection ends
 
@@ -134,3 +119,4 @@ vectors again.
 - [Permissions](permissions.md): which people may read a section
 - [Index service](../building-blocks/index-service.md): fills the databases
 - [Quarantine](../runtime/quarantine.md)
+- [Risks and open points](../quality/risks.md)

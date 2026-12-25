@@ -61,6 +61,7 @@ license: Apache-2.0
 
 * [Permissions](crosscutting/permissions.md) - Who may read, change, confirm and manage what, and where taflux decides about it.
 * [Confidentiality](crosscutting/confidentiality.md) - How taflux keeps closed knowledge away from models that must not see it, and where this protection ends.
+* [Models](crosscutting/models.md) - Which AI models taflux uses, where they may run, what each one reads, and what happens if one does not answer.
 * [Audit log](crosscutting/audit-log.md) - What taflux records about deliveries, changes and refusals, and which personal data it contains.
 
 # Deployment
@@ -68,6 +69,12 @@ license: Apache-2.0
 * [One server or several](deployment/one-or-several-servers.md) - Which parts of taflux can run on different servers, and which must stay together.
 * [Backup and restore](deployment/backup-and-restore.md) - What is backed up, what is not, and in which order taflux is restored.
 * [Settings of the services (.env)](deployment/settings.md) - Which passwords and settings the services need, and what happens when one is lost or changed.
+
+# Decisions, quality and risks
+
+* [Decisions](decisions/decisions.md) - All architecture decision records by topic, and important decisions that have none.
+* [Quality](quality/quality.md) - How the quality goals are checked, what has been measured, and what has not.
+* [Risks and open points](quality/risks.md) - What could go wrong with taflux today, what is missing for production, and what is planned.
 
 # Glossary
 

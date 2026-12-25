@@ -1,0 +1,66 @@
+---
+type: Risks
+title: "Risks and open points"
+description: "What could go wrong with taflux today, what is missing for production, and what is planned."
+tags: [risks, open-points, roadmap]
+status: draft
+generated: { by: "claude/opus-5.6", at: "2026-12-26T06:30:00Z" }
+x-doc-code:
+  - SECURITY.md
+  - roadmap-2026-12.md
+---
+
+# Risks and open points
+
+taflux is in an early state and is not yet used in production. This page helps to decide what has
+to be done first.
+
+## Before real use
+
+| Risk | Consequence | What helps |
+| --- | --- | --- |
+| No HTTPS configuration is included | With access from other computers, texts and tokens can be read on the way. | [Set up HTTPS](../interfaces/http.md) before opening a port |
+| A restore was practiced only once, not from S3 | In an emergency, it takes longer or fails. | [Practice it](../deployment/backup-and-restore.md) with your own setup |
+| The model servers do not start by themselves | After a restart of the computer, the agents find nothing. | Set up an automatic start |
+| Many people at the same time have not been tested | Writes run one after the other and may have to wait. | Start with a small team and measure |
+| The setup with two servers has not been tested | Unknown errors when setting it up | Plan time for it |
+
+## Confidentiality and privacy
+
+| Risk | Consequence | What helps |
+| --- | --- | --- |
+| Someone connects a cloud model to `taflux-local` | Closed knowledge reaches the provider. taflux does not notice. | Limit who may set up agent apps |
+| An agent with closed knowledge has access to the internet | It can pass on what it reads. | [No way out](../crosscutting/confidentiality.md) for such agents |
+| The embedding model can be at a provider without consent | All knowledge reaches a provider without a decision in Git. | Check `TAFLUX_EMBED_URL` |
+| The audit log is never deleted | Search queries are kept without limit. | Delete old files regularly |
+| Deleted text stays in the Git history | Personal data cannot be removed completely. | Do not store personal data in taflux |
+
+## Dependencies
+
+| Dependency | Risk |
+| --- | --- |
+| `pg_search` | It is under the AGPL 3.0: whoever passes on the database image must provide its source code. The search depends on how it works with divided tables, so every update needs a test. |
+| OKF v0.3 | The format is young and can change. A new version could require changing all notes. |
+| Few people know the code | Most of the older decisions are only documented in German. |
+
+## Planned
+
+**Zones** are not built yet. A company could then run several separate installations, for example
+for the management and for everyone else. A stolen password in one of them would not open the
+others. See [Zone](../glossary/zone.md) and
+[Several divisions, several zones](../ux/usage-contexts/corporate-divisions-several-zones.md).
+
+[`roadmap-2026-12.md`](../../../roadmap-2026-12.md) names the next steps. Ideas without a decision
+are in [`docs/further_dev/`](../../further_dev) (in German).
+
+## Decisions
+
+- [ADR 0070](../../adr/0070-planungsgroesse-1-000-000-notizen-gemessen.md): what was measured with a large knowledge base
+- [ADR 0083](../../adr/0083-cloud-endpoint-on-a-host-of-its-own-inside-fetches-over-https.md): the cloud endpoint on a server of its own
+
+## See also
+
+- [Quality](quality.md)
+- [Constraints](../introduction/constraints.md): what is fixed
+- [Confidentiality](../crosscutting/confidentiality.md): where the protection ends
+- [Decisions](../decisions/decisions.md)

@@ -1,0 +1,91 @@
+---
+type: Quality
+title: "Quality"
+description: "How the quality goals are checked, what has been measured, and what has not."
+tags: [quality, tests, performance]
+status: draft
+generated: { by: "claude/opus-5.6", at: "2026-12-26T06:30:00Z" }
+x-doc-code:
+  - package.json
+  - scripts/pruefungen.sh
+  - TEST.md
+  - packages/mcp-server/scripts/test-leak.mjs
+  - packages/mcp-server/test/load/editor-start.load.ts
+  - .github/workflows/ci.yml
+---
+
+# Quality
+
+The [goals](../introduction/goals.md) say what matters for taflux. This page says how each goal is
+checked and what is known about it today.
+
+## Five checks
+
+Every change must pass all five. `scripts/pruefungen.sh` runs them one after the other:
+
+| Check | Command | Finds |
+| --- | --- | --- |
+| Types | `pnpm typecheck` | code that does not fit together; missing translations |
+| Rules for code | `pnpm lint` | known mistakes and wrong formatting |
+| Tests | `pnpm test` | wrong behaviour of all packages |
+| Leak tests | `pnpm test:leak` | ways to get at closed knowledge |
+| Browser tests | `test:e2e` in the editor | steps that no longer work in a real browser |
+
+The tests use a real PostgreSQL, but no real model: vectors are calculated in a simple way, so
+that every run gives the same result. [`TEST.md`](../../../TEST.md) contains the commands (in
+German).
+
+**The leak tests are special.** They do not check that something works, but try to get at
+sections that must stay closed: through the search, through proposals, through edges into closed
+bundles or through the language model. If one of them succeeds, no Docker image is built.
+
+## Goals and how they are checked
+
+| Goal | Checked by | Known gap |
+| --- | --- | --- |
+| Responsibility | tests of the rules before every commit | – |
+| Confidentiality | leak tests | which model an app uses cannot be checked |
+| Up-to-date knowledge | tests of the review cycle | whether people really review |
+| Recoverability | tests that build the databases again from Git | a restore from a backup was practiced once, not from S3 |
+| Independence | tests that read the notes like another OKF program | – |
+| Speed | measurements, see below | many people at the same time |
+
+## Measured speed
+
+The target for the editor: every step takes less than 100 ms with 2,000 notes. With more than
+1,000 sections waiting for a review, the review list may take up to 1 second.
+
+With large knowledge bases on a developer's Mac, these times were measured:
+
+| Notes | Bundles | Step | Time |
+| --- | --- | --- | --- |
+| 100,000 | 100 | search by someone who may read everything | about 0.3 s |
+| 100,000 | 100 | create a section | about 0.5 s |
+| 1,000,000 | 1,000 | search by someone who may read everything | about 9 s |
+| 1,000,000 | 1,000 | build the databases completely again | 37 minutes |
+
+The slow search with 1,000 bundles affected only people who may read nearly all of them. After this
+measurement, the search table was divided by reader groups instead of bundles, to solve this. The
+large measurement has not been repeated since then.
+
+The measurements used simple vectors, not a real embedding model. With a real model, the first
+build takes much longer, because every section needs a vector.
+
+## Not measured or tested
+
+- many people working at the same time,
+- models at a provider,
+- access through HTTPS,
+- the setup with two servers.
+
+## Decisions
+
+- [ADR 0029](../../adr/0029-leistungsziel-jeder-schritt-unter-100-ms.md): the target of 100 ms
+- [ADR 0035](../../adr/0035-leistung-bei-grossem-bestand.md): limits for a large knowledge base
+- [ADR 0070](../../adr/0070-planungsgroesse-1-000-000-notizen-gemessen.md): the measurement with 1,000,000 notes
+- [ADR 0071](../../adr/0071-search-table-partitioned-by-reader-groups.md): the search table by reader groups
+
+## See also
+
+- [Goals](../introduction/goals.md)
+- [Risks and open points](risks.md)

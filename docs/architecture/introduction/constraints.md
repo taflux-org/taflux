@@ -90,3 +90,4 @@ concern security.
 - [System context](system-context.md)
 - [One server or several](../deployment/one-or-several-servers.md)
 - [Goals](goals.md)
+- [Risks and open points](../quality/risks.md)

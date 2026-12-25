@@ -81,23 +81,16 @@ confirmer for the section the edge would belong to.
 
 ## The language model
 
-By default, the model runs in the company's own network. A model at a provider is also
-possible, but only one the company trusts with everything: it automatically gets texts of
-every classification, also `secret`, and unconfirmed texts. It never gets sections in
-quarantine or from bundles that are left out.
+The suggester automatically sends texts of every classification to the language model, also
+`secret` and unconfirmed ones. It never sends sections in quarantine or from excluded bundles.
 
-For this, two settings must agree. Otherwise, the suggester does not start:
+By default, the model runs in-house. For a model at a provider, the service and the trust space
+must both allow it; otherwise, the suggester does not start. In Docker Compose, a proxy then
+passes the texts to one address only, and the suggester itself still has no way to the
+internet.
 
-| Setting | Where |
-| --- | --- |
-| `TAFLUX_LLM=external` | the settings of the service |
-| `llm: external` at the trust space that admits `secret` | `schema/trust-spaces.md`, so the permission is recorded in Git |
-
-In Docker Compose, the additional file `compose.llm-external.yaml` starts a proxy,
-`llm-egress`. It passes the texts to one address only. The suggester itself still has no
-way to the internet.
-
-If the model does not answer, the suggester tries a section up to 5 times.
+[Models](../crosscutting/models.md) describes the settings and what a provider must be trusted
+with.
 
 ## Decisions
 

@@ -154,3 +154,4 @@ measured with up to 1,000,000 notes, but not yet with many people at the same ti
 - [Storage, index and endpoints](../building-blocks/storage-index-endpoints.md)
 - [Trust space](../glossary/trust-space.md)
 - [Zone](../glossary/zone.md)
+- [Decisions](../decisions/decisions.md)
