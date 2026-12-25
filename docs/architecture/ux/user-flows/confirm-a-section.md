@@ -72,3 +72,4 @@ There is no button that confirms several sections at once.
 - [One person, several models](../usage-contexts/one-person-several-models.md)
 - [Release a text from quarantine](release-from-quarantine.md)
 - [Resolve a contradiction](resolve-a-contradiction.md)
+- [Review cycle](../../runtime/review-cycle.md): why a confirmed section comes back

@@ -53,10 +53,14 @@ license: Apache-2.0
 * [One search, step by step](runtime/search.md) - What happens between the question of an agent and the hits it gets back.
 * [Ways to write a note](runtime/ways-to-write-a-note.md) - Every way text gets into taflux, where it waits, and who may confirm it.
 * [The write path](runtime/write-path.md) - What happens between a writing tool call and the moment the search finds the new text.
+* [Sign-in](runtime/sign-in.md) - How taflux finds out who is asking, for people and for agents, and how quickly a change of groups takes effect.
+* [Quarantine](runtime/quarantine.md) - How text from outside gets into the main repository without anyone having to trust its source.
+* [Review cycle](runtime/review-cycle.md) - How confirmed knowledge is reviewed again regularly, without too much work at once.
 
 # Deployment
 
 * [One server or several](deployment/one-or-several-servers.md) - Which parts of taflux can run on different servers, and which must stay together.
+* [Backup and restore](deployment/backup-and-restore.md) - What is backed up, what is not, and in which order taflux is restored.
 
 # Glossary
 

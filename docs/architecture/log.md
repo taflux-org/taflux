@@ -11,3 +11,4 @@
 * **Update**: The language model for edge suggestions can now also run at a provider.
 * **Update**: New pages describe the interfaces: MCP tools, HTTP, note format, settings, database tables and export.
 * **Update**: The links under «See also» now lead in both directions on every page. `taflux export` refuses a target folder that is not empty.
+* **Update**: New pages describe sign-in, quarantine, the review cycle, and backup and restore.

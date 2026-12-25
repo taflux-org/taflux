@@ -158,3 +158,4 @@ The package `packages/mcp-server` also contains programs that are not endpoints:
 - [HTTP](../interfaces/http.md): addresses, sign-in and encryption
 - [Editor](editor.md)
 - [System context](../introduction/system-context.md)
+- [Sign-in](../runtime/sign-in.md)

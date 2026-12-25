@@ -81,3 +81,4 @@ built from Git.
 - [One search, step by step](../runtime/search.md)
 - [Database tables](../interfaces/database.md)
 - [retrieval](retrieval.md)
+- [Backup and restore](../deployment/backup-and-restore.md)

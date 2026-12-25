@@ -85,3 +85,4 @@ days; `schema/repo.md` can set another period.
 - [mcp-server](../building-blocks/mcp-server.md)
 - [Release a text from quarantine](../ux/user-flows/release-from-quarantine.md)
 - [Write and file a note](../ux/user-flows/write-and-file-a-note.md)
+- [Quarantine](quarantine.md): how text from outside is taken over

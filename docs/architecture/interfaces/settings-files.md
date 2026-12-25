@@ -127,3 +127,4 @@ the main word.
 
 - [Note format](note-format.md)
 - [Trust space](../glossary/trust-space.md)
+- [Review cycle](../runtime/review-cycle.md)

@@ -58,3 +58,4 @@ Releasing does not move a note. It stays in the inbox until someone
 
 - [Ways to write a note](../../runtime/ways-to-write-a-note.md)
 - [Confirm a section](confirm-a-section.md)
+- [Quarantine](../../runtime/quarantine.md): what happens technically
