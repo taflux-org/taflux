@@ -302,4 +302,4 @@ rm -rf daten/kmu .env.kmu
   Modell-Dienst im eigenen Netz für die Suche.
 - **Sicherung nach S3 und auf ein zweites System** (zum Beispiel das NAS
   der Firma), Wiederherstellen einmal im Jahr üben
-  ([`betrieb-container.md`](../betrieb-container.md) §5).
+  ([Restore a backup](../technical/guides/restore-a-backup.md), englisch).

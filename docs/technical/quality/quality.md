@@ -8,7 +8,7 @@ generated: { by: "claude/opus-5.6", at: "2026-12-26T06:30:00Z" }
 x-doc-code:
   - package.json
   - scripts/pruefungen.sh
-  - TEST.md
+  - Dockerfile
   - packages/mcp-server/scripts/test-leak.mjs
   - packages/mcp-server/test/load/editor-start.load.ts
   - .github/workflows/ci.yml
@@ -32,12 +32,20 @@ Every change must pass all five. `scripts/pruefungen.sh` runs them one after the
 | Browser tests | `test:e2e` in the editor | steps that no longer work in a real browser |
 
 The tests use a real PostgreSQL, but no real model: vectors are calculated in a simple way, so
-that every run gives the same result. [`TEST.md`](../../../TEST.md) contains the commands (in
-German).
+that every run gives the same result. [Run the tests](../guides/run-tests.md) contains the commands.
 
 **The leak tests are special.** They do not check that something works, but try to get at
 sections that must stay closed: through the search, through proposals, through edges into closed
 bundles or through the language model. If one of them succeeds, no Docker image is built.
+
+### When they run
+
+| When | What | Finds in addition |
+| --- | --- | --- |
+| after every change of the code, by hand | all five | – |
+| at every push, on GitHub | all except the browser tests | what works only on one computer |
+| every night, on GitHub | the same | an update of a dependency that changes the behaviour without a commit |
+| at every build of the Docker image | the same | – |
 
 ## Goals and how they are checked
 
@@ -75,7 +83,7 @@ same reader groups share one part, so a search is expected to look into 5 to 20 
 1,000. This removes the cause.
 
 **The large measurement was deliberately not repeated**, because it takes many hours and about
-46 GB of disk space. The time of about 9 seconds therefore no longer describes the current state,
+46 GB of disk space. [Measure with 1,000,000 notes](large-measurement.md) describes how it was done. The time of about 9 seconds therefore no longer describes the current state,
 but there is no new number yet. It should be measured again before someone runs taflux with a very
 large knowledge base, or if many people have more than 20 to 50 combinations of reader groups.
 
@@ -84,7 +92,7 @@ build takes much longer, because every section needs a vector.
 
 ## Not measured or tested
 
-- many people working at the same time,
+- many people working at the same time, and many connections to PostgreSQL at once,
 - models at a provider,
 - access through HTTPS,
 - the setup with two servers.
@@ -101,3 +109,4 @@ build takes much longer, because every section needs a vector.
 - [Goals](../introduction/goals.md)
 - [Risks and open points](risks.md)
 - [Run the tests](../guides/run-tests.md)
+- [Measure with 1,000,000 notes](large-measurement.md)

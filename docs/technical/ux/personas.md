@@ -70,8 +70,8 @@ them are assumptions; nobody has checked them with real users yet.
 
 - **Wants:** a system that runs, a backup, and no secret in the wrong place.
 - **Needs:** few services, clear settings, and messages that say what is wrong.
-- **Works** mostly outside the editor, with the
-  [operations guide](../../betrieb-container.md) (in German).
+- **Works** mostly outside the editor, with
+  [Docker Compose](../guides/run-with-docker-compose.md).
 
 An administrator in taflux (setting `admins`) manages bundles and roles. This does not
 include the right to read every bundle.

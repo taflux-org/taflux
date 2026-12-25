@@ -25,7 +25,7 @@
 | --- | --- |
 | **try out** taflux or show it to someone | [`docs/getting-started-demo/`](docs/getting-started-demo/README.md) (German) |
 | **develop** taflux: build it, start the servers by hand | [Set up taflux for development](docs/technical/guides/development-setup.md) |
-| **run** taflux with Docker Compose | [`docs/betrieb-container.md`](docs/betrieb-container.md) (German) |
+| **run** taflux with Docker Compose | [Run taflux with Docker Compose](docs/technical/guides/run-with-docker-compose.md) |
 | let people **sign in** with their company account | [Connect an identity provider](docs/technical/guides/connect-an-identity-provider.md) |
 | **test** a change | [Run the tests](docs/technical/guides/run-tests.md) |
 

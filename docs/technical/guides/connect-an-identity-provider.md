@@ -130,3 +130,4 @@ Expected: `401` and a line `WWW-Authenticate`.
 - [Permissions](../crosscutting/permissions.md)
 - [Settings of the services](../deployment/settings.md)
 - [Set up taflux for development](development-setup.md)
+- [Run taflux with Docker Compose](run-with-docker-compose.md)

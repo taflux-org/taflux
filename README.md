@@ -78,9 +78,9 @@ Development by hand: [`INSTALL.md`](INSTALL.md). All tests:
 | --- | --- |
 | [`docs/technical/`](docs/technical/index.md) | How it **works**: architecture, user flows, interfaces, permissions, guides and glossary |
 | [`INSTALL.md`](INSTALL.md) | **Install** it: which way suits you, and the shortest way to a running editor |
-| [`TEST.md`](TEST.md) | **Test** it completely: the five checks, and the tests against PostgreSQL in a container of their own (German) |
+| [`TEST.md`](TEST.md) | **Test** it completely: the five checks, and the test database, in short |
 | [`docs/getting-started-demo/`](docs/getting-started-demo/README.md) | **Demonstrate** it: four Docker setups from one developer to an SME with Keycloak, each with backup to a folder and to S3 (German) |
-| [`docs/betrieb-container.md`](docs/betrieb-container.md) | Run it in **production** with Docker Compose: layout (rpxy gateways), first start, checks, backup and restore (German) |
+| [`docs/betrieb-container.md`](docs/betrieb-container.md) | **Run** it with Docker Compose: leads to the guides for setup, models, backup and restore |
 | [`docs/betriebshandbuch.md`](docs/betriebshandbuch.md) | What the **operator** must decide, and what the code does not guarantee (German) |
 | [`docs/adr/`](docs/adr/) | Architecture decisions, e.g. [ADR 0002](docs/adr/0002-eingang-rpxy.md): rpxy as the gateway (German) |
 | [`docs/taflux-konzept_verbessert.md`](docs/taflux-konzept_verbessert.md) | Why it is built this way (German) |

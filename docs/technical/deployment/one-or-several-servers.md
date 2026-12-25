@@ -57,8 +57,28 @@ server.
 ## Current state
 
 The code for the two-server setup exists. Ready-made Compose files for it do not
-exist yet. ADR 0084 describes how the servers are to be set up. The settings are
-in [`betrieb-container.md`](../../betrieb-container.md) (in German).
+exist yet. ADR 0084 describes how the servers are to be set up.
+
+### Settings for two servers
+
+On one server, the services exchange new notes and requests through shared folders. With two servers, an
+`https://` address takes the place of the folder:
+
+| Setting | Service | Value |
+| --- | --- | --- |
+| `TAFLUX_INBOX_SOURCES` | `taflux-editor` | `cloud=https://<endpoint server>/inbox/bundle` |
+| `TAFLUX_INBOX_FETCH_TOKEN_CLOUD` | `taflux-editor` | token 1 |
+| `TAFLUX_INBOX_FETCH_TOKEN` | `taflux-cloud` | token 1 |
+| `TAFLUX_COUNT_REQUESTS_CLOUD` | index service | `https://<endpoint server>/counts/requests` |
+| `TAFLUX_INBOX_REMOVE_CLOUD` | index service | `https://<endpoint server>/inbox/remove` |
+| `TAFLUX_INBOX_TOKEN_CLOUD` | index service | token 2 |
+| `TAFLUX_INBOX_TOKEN` | `taflux-cloud` | token 2 |
+
+- **The two tokens must be different.** Whoever has token 1 can read the inbox repository, but not delete
+  anything in it. `openssl rand -hex 32` creates one.
+- `TAFLUX_INBOX_POLL_SECONDS` changes how often `taflux-editor` looks for new notes.
+- For the first two addresses, taflux refuses `http://` to another computer. **For
+  `TAFLUX_INBOX_REMOVE_CLOUD`, it does not check this.** Make sure that it begins with `https://`.
 
 ## Decisions
 
@@ -74,3 +94,4 @@ in [`betrieb-container.md`](../../betrieb-container.md) (in German).
 - [Constraints](../introduction/constraints.md)
 - [Backup and restore](backup-and-restore.md)
 - [Settings of the services (.env)](settings.md)
+- [Services and networks](services-and-networks.md)

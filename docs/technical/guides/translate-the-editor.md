@@ -35,7 +35,8 @@ The editor speaks Swiss German, US English, Swiss Italian and Swiss French (`de-
 ```
 
 - **Placeholders** are in braces. Their name must be the same in all languages.
-- **Singular and plural** depend on `count`. `one` and `other` are always required.
+- **Singular and plural** depend on `count`. `one` and `other` are always required. Italian and French can
+  also have `many`, for a million and more.
 - **A text contains no logic.** If a sentence has two variants, write two texts and let the code
   choose.
 
@@ -60,6 +61,15 @@ The editor speaks Swiss German, US English, Swiss Italian and Swiss French (`de-
    ```
 
    The compiler reports a key that does not exist and a value that is missing.
+
+   If a value should be highlighted, use `tx` and name the element (`strong`, `em`, `code`, `kbd` or `mark`):
+
+   ```tsx
+   const { tx } = useI18n();
+   tx("bt.noBundlesWhere", { path: { code: "bundles/" } });
+   ```
+
+A test that checks a visible text gets the English one, unless it sets another language.
 
 Commit the created file `i18n-keys.generated.ts` as well.
 
@@ -88,6 +98,12 @@ this name.
 3. Add the text `srv.term_locked` in all four languages.
 4. Run `pnpm i18n:gen`, then `pnpm build`, then `pnpm test`.
 
+The editor also translates two kinds of values: those whose name ends with `Value`, for example
+`fromValue`, and `kind`. All others appear as the server sends them.
+
+Findings about the knowledge base (`TREE_FINDING_REASONS`) and the reasons in the review list
+(`REVIEW_REASONS`, texts under `rq.…`) work in the same way.
+
 Code that reacts to a message must check the name with `errorReason(res)`, **never the text**.
 
 ## Add a value of taflux
@@ -95,6 +111,15 @@ Code that reacts to a message must check the name with `errorReason(res)`, **nev
 The names of values such as «binding» are not in the language files but in `i18n.tsx`, because people also
 type them into the search field. They must therefore be short, without spaces, and should never change
 once they exist. An old name stays valid as an additional one.
+
+| Table | Contains |
+| --- | --- |
+| `VALUE_LABEL` | names of values |
+| `KEY_LABEL` | names of the search keys, such as «folder» |
+| `AXIS_LABEL` | labels of the properties |
+| `KEY_EXTRA_ALIASES`, `VALUE_EXTRA_ALIASES` | additional names, for example former ones |
+
+A test fails if the same name means different things in two languages.
 
 ## What is never translated
 
@@ -112,6 +137,8 @@ once they exist. An old name stays valid as an additional one.
 | `de-CH: vp.x has placeholders {a}, en-US has {b}` | Use the names from `en-US.json`. |
 | `vp.x must be a plural object` or `must not be` | Use the same form as in English. |
 | `vp.x: plural needs "other"` | Add the missing form. |
+| `plural category "few" does not exist` | Use only the forms that the message lists. |
+| `invalid JSON` | Often, a comma or a quotation mark is missing. |
 | `vp.x: stray brace` | Correct or remove the brace. |
 | `i18n-keys.generated.ts is out of date` | Run `pnpm i18n:gen`. |
 

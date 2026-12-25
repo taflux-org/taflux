@@ -97,3 +97,5 @@ to the internet and reach the models only through a proxy that passes on two pat
 - [retrieval](../building-blocks/retrieval.md): how the search uses the models
 - [Suggester](../building-blocks/suggester.md)
 - [Settings of the services](../deployment/settings.md)
+- [Run the models on a Mac](../guides/run-the-models-on-a-mac.md)
+- [Suggest edges with a language model](../guides/suggest-edges-with-a-language-model.md)

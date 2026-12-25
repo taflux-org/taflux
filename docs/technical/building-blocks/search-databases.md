@@ -82,3 +82,4 @@ built from Git.
 - [Database tables](../interfaces/database.md)
 - [retrieval](retrieval.md)
 - [Backup and restore](../deployment/backup-and-restore.md)
+- [Save the vectors](../guides/save-the-vectors.md)

@@ -54,8 +54,8 @@ documented on purpose, so nobody mistakes them for guarantees.
   as sensitive as the knowledge base.
 - **Blind-written text in quarantine expires only when the expiry runs.**
   With Docker Compose the service `quarantine-expiry` runs it once a day
-  (`TAFLUX_QUARANTINE_EXPIRY_AT`; [`betrieb-container.md`](docs/betrieb-container.md),
-  «Laufender Betrieb», «Verfall der Quarantäne»). Without Docker Compose,
+  (`TAFLUX_QUARANTINE_EXPIRY_AT`; see
+  [Quarantine](docs/technical/runtime/quarantine.md#limits)). Without Docker Compose,
   schedule `taflux-expire-quarantine --root <knowledge base> --commit`
   yourself, for example daily with cron.
 - **The development and demo setups have no TLS, and some sign in only by
@@ -65,5 +65,5 @@ documented on purpose, so nobody mistakes them for guarantees.
   an internal network.
 - **Restoring from backup has been rehearsed only once,** with a small demo
   setup and a backup in a folder, not from S3. The procedures for restic and
-  pgBackRest are described in [`betrieb-container.md`](docs/betrieb-container.md); test a
+  pgBackRest are described in [Restore a backup](docs/technical/guides/restore-a-backup.md); test a
   restore with your own setup before you rely on it.

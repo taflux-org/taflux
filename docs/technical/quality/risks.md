@@ -21,7 +21,7 @@ to be done first.
 | --- | --- | --- |
 | No HTTPS configuration is included | With access from other computers, texts and tokens can be read on the way. | [Set up HTTPS](../interfaces/http.md) before opening a port |
 | A restore was practiced only once, not from S3 | In an emergency, it takes longer or fails. | [Practice it](../deployment/backup-and-restore.md) with your own setup |
-| The model servers do not start by themselves | After a restart of the computer, the agents find nothing. | Set up an automatic start |
+| The model servers do not start by themselves | After a restart of the computer, the agents find nothing. | Set up an automatic start, or [start them by hand](../guides/run-the-models-on-a-mac.md) |
 | Many people at the same time have not been tested | Writes run one after the other and may have to wait. | Start with a small team and measure |
 | The setup with two servers has not been tested | Unknown errors when setting it up | Plan time for it |
 
@@ -39,8 +39,9 @@ to be done first.
 
 | Dependency | Risk |
 | --- | --- |
-| `pg_search` | It is under the AGPL 3.0: whoever passes on the database image must provide its source code. The search depends on how it works with divided tables, so every update needs a test. |
+| `pg_search` | It is under the AGPL 3.0: whoever passes on the database image must provide its source code and enter its address as `PG_SEARCH_SOURCE_MIRROR` in `.env`. The search depends on how it works with divided tables, so every update needs a test. |
 | OKF v0.3 | The format is young and can change. A new version could require changing all notes. |
+| Images of other projects | Most have a fixed version, but none a checksum. The one of PostgreSQL follows the latest 18. A build next month can therefore differ from today's. |
 | Few people know the code | Most of the older decisions are only documented in German. |
 
 ## Planned

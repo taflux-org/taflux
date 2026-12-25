@@ -83,13 +83,21 @@ identity provider.
 For knowledge in another language, set `TAFLUX_FTS_*` before the first start. A later change
 of the language builds the search index again.
 
+`TAFLUX_FTS_EXTRA_STOPWORDS` names words that the word search ignores. A word that is in almost every
+section makes the search slower and hardly helps to find anything. But taflux then finds this word only by
+meaning, so add one only if it really slows down the search.
+
+Higher values for the memory of the databases can make the search faster. Docker must give the container
+more memory than this value. The defaults have not been measured.
+
 The three values for a model at a provider only work together with `compose.llm-external.yaml`
 and a [setting of the trust space](../interfaces/settings-files.md). Texts of every
 classification then go to the provider, also `secret`.
 
 ## Values without Docker Compose
 
-These values are not in `.env.example`. A server started by hand reads them from its environment:
+`compose.yaml` does not pass these values on, so writing them into `.env` has no effect. A server started
+by hand reads them from its environment. For Docker Compose, add them to the services in a file of your own:
 
 | Value | Effect | Default |
 | --- | --- | --- |
@@ -97,6 +105,8 @@ These values are not in `.env.example`. A server started by hand reads them from
 | `TAFLUX_VECTOR_EXACT_LIMIT` | up to how many sections it then compares one by one if it has found too few | 20,000 |
 | `TAFLUX_TIMING` | writes the duration of each step into the log, for the named tools or for `all` | off |
 | `TAFLUX_GIT_FSMONITOR` | makes Git faster with very many files; only on macOS | off |
+| `TAFLUX_GIT_MAINTENANCE_AT` | time at which Git tidies up at night, for example `02:30`; set it for [every service that writes](../runtime/write-path.md#git-settings-in-the-knowledge-base) | after commits |
+| `TAFLUX_INDEXER_CHECK_CYCLE_DAYS` | in how many days the index service compares every bundle with Git once; `0` switches it off | 7 |
 
 Higher values for the search make it more complete, but slower.
 
@@ -127,4 +137,5 @@ Compose starts the affected services again. Some values need more:
 - [Sign-in](../runtime/sign-in.md)
 - [Models](../crosscutting/models.md)
 - [Connect an identity provider](../guides/connect-an-identity-provider.md)
+- [Run taflux with Docker Compose](../guides/run-with-docker-compose.md)
 - [Set up taflux for development](../guides/development-setup.md)

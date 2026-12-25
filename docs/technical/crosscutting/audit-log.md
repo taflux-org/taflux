@@ -74,6 +74,12 @@ refused. Searches are never recorded with a person, whatever the setting.
 These entries are in a folder of their own, `.taflux/audit/person/`, and are deleted after 12
 months. `audit_person_retention_months` changes this period.
 
+## Operational notices
+
+Problems of taflux itself are not in the audit log but in `.taflux/meldungen/`, for example a section ID that
+exists twice. They are kept for 90 days. Administrators see them
+[in the editor](../guides/run-with-docker-compose.md#operational-notices).
+
 ## Handling the logs
 
 - **Protect them like the knowledge itself.** Queries can contain secrets.
@@ -86,6 +92,7 @@ months. `audit_person_retention_months` changes this period.
 
 ## Decisions
 
+- [ADR 0065](../../adr/0065-betriebsmeldungen-mit-bericht.md): notices for administrators
 - [ADR 0011](../../adr/0011-anmeldung-beim-idp-agent-im-auftrag.md): sign-in, and who is recorded
 - [ADR 0021](../../adr/0021-eine-entscheidungsstelle-authorize.md): every refusal is recorded
 

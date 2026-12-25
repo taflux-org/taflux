@@ -22,7 +22,7 @@ x-doc-code:
 once. Only PostgreSQL runs in Docker.
 
 To run taflux in production, use Docker Compose instead:
-[`betrieb-container.md`](../../betrieb-container.md) (in German).
+[Run taflux with Docker Compose](run-with-docker-compose.md).
 
 > [!CAUTION]
 > This setup has no encryption, and everybody can choose any person at the sign-in. Never make
@@ -160,8 +160,8 @@ The agent app calls `http://127.0.0.1:8849/mcp` and sends the token in the heade
 ### Use real models
 
 For a useful search by meaning, replace `TAFLUX_EMBEDDER=hashing` in the file with these lines.
-Both models must be running; [`betrieb-container.md`](../../betrieb-container.md), section 2a,
-describes how to start them:
+Both models must be running; [Run the models on a Mac](run-the-models-on-a-mac.md) describes how to start
+them:
 
 ```bash
 export TAFLUX_EMBEDDER=llama
@@ -233,3 +233,4 @@ tool into the log, `TAFLUX_TIMING=all` does so for all tools.
 - [Connect an identity provider](connect-an-identity-provider.md)
 - [Packages](../building-blocks/packages.md)
 - [Settings of the services](../deployment/settings.md)
+- [Run the models on a Mac](run-the-models-on-a-mac.md)

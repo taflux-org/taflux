@@ -27,7 +27,7 @@ bleiben), oder hier andere Ports nehmen.
 
 [00-vorbereitung.md](00-vorbereitung.md), Abschnitt «Schritt 0». Danach
 einmal `pnpm install` und `pnpm build` (ebenda). Dann PostgreSQL starten,
-einmal zu Beginn der Arbeit (das Abbild laden: [TEST.md](../../TEST.md) §3):
+einmal zu Beginn der Arbeit (der erste Start baut das Abbild, 10 bis 30 Minuten):
 
 ```bash
 cd /Volumes/priv/taflux

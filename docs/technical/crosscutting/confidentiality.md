@@ -121,3 +121,4 @@ to run a model in-house or at a provider.
 - [Quarantine](../runtime/quarantine.md)
 - [Risks and open points](../quality/risks.md)
 - [Classification](../glossary/classification.md)
+- [Services and networks](../deployment/services-and-networks.md)

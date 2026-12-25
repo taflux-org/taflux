@@ -67,11 +67,17 @@ license: Apache-2.0
 # Deployment
 
 * [One server or several](deployment/one-or-several-servers.md) - Which parts of taflux can run on different servers, and which must stay together.
+* [Services and networks](deployment/services-and-networks.md) - Which services Docker Compose starts, which networks separate them, and what this separation does not do.
 * [Backup and restore](deployment/backup-and-restore.md) - What is backed up, what is not, and in which order taflux is restored.
 * [Settings of the services (.env)](deployment/settings.md) - Which passwords and settings the services need, and what happens when one is lost or changed.
 
 # Guides
 
+* [Run taflux with Docker Compose](guides/run-with-docker-compose.md) - How to set up, check, update and look after an installation with Docker Compose.
+* [Run the models on a Mac](guides/run-the-models-on-a-mac.md) - How to download, start and check the models for the search, so that only taflux can use them.
+* [Suggest edges with a language model](guides/suggest-edges-with-a-language-model.md) - How to give the suggester a language model, on your own computer or at a provider.
+* [Restore a backup](guides/restore-a-backup.md) - How to bring back the knowledge base, and if needed the database, from the backup.
+* [Save the vectors](guides/save-the-vectors.md) - How to save the computed vectors and load them into another or a new database, so that the model does not have to compute them again.
 * [Set up taflux for development](guides/development-setup.md) - Build taflux and start the servers and the editor by hand, without Docker Compose for the services.
 * [Run the tests](guides/run-tests.md) - How to run the five checks, single tests and the measurements.
 * [Connect an identity provider](guides/connect-an-identity-provider.md) - What to set up at the identity provider and in taflux, so that people and agents can sign in.
@@ -81,6 +87,7 @@ license: Apache-2.0
 
 * [Decisions](decisions/decisions.md) - All architecture decision records by topic, and important decisions that have none.
 * [Quality](quality/quality.md) - How the quality goals are checked, what has been measured, and what has not.
+* [Measure with 1,000,000 notes](quality/large-measurement.md) - How the large measurement was done, so that it can be repeated.
 * [Risks and open points](quality/risks.md) - What could go wrong with taflux today, what is missing for production, and what is planned.
 
 # Glossary

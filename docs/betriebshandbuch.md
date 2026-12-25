@@ -901,8 +901,8 @@ Vorgabe: Es braucht mehr Speicher, als ein lokaler Rechner nebenbei hat.
 
 **Stand:** Bau, Tests und Start sind geprüft, ebenso die Eingänge
 und dass die taflux-Dienste kein Internet haben. Die
-Wiederherstellung ist erst einmal geübt; siehe den Kasten in
-betrieb-container.md.
+Wiederherstellung ist erst einmal geübt; siehe
+[Restore a backup](technical/guides/restore-a-backup.md).
 
 ---
 

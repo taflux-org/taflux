@@ -59,7 +59,7 @@ to let a confidential section through.
 | Task | When |
 | --- | --- |
 | Compare `taflux_cloud` with Git and delete rows that must not be there | every night, 03:30 by default |
-| Compare each bundle in the databases with Git and repair differences | one bundle after another, all of them within 7 days by default |
+| Compare each bundle in the databases with Git. It corrects the directory by itself; for the search index, it only [reports a difference](../guides/run-with-docker-compose.md#operational-notices) | one bundle after another, all of them within 7 days by default |
 | Count how many matching sections `taflux-cloud` had to leave out, and write only the number into `taflux_cloud` | after a search at `taflux-cloud` |
 | Ask `taflux-cloud` to remove notes from the inbox repository that have been taken over | after `taflux-editor` has taken them over |
 

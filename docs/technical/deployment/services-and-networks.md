@@ -1,0 +1,98 @@
+---
+type: Deployment View
+title: "Services and networks"
+description: "Which services Docker Compose starts, which networks separate them, and what this separation does not do."
+tags: [deployment, docker, network, security]
+status: draft
+generated: { by: "claude/opus-5.6", at: "2026-12-25T23:00:00Z" }
+x-doc-code:
+  - compose.yaml
+  - compose.llm-external.yaml
+  - Dockerfile
+  - docker/check-separation.sh
+  - docker/rpxy/editor.toml
+  - docker/rpxy/models.toml
+  - docker/rpxy/llm.toml
+---
+
+# Services and networks
+
+Part of the security of taflux does not come from a rule but from how the services are connected: **what a
+service cannot reach, nobody has to forbid.**
+
+![People and agents reach only the gateways; behind them, one internal network holds taflux-cloud and its database, the other one the remaining endpoints and taflux_closed; only the index service is in both](../diagrams/svg/services-and-networks.svg)
+
+The picture leaves out the proxies for the models, the suggester and the backup.
+
+## The networks
+
+| Network | Way to the internet | Who is in it |
+| --- | --- | --- |
+| `taflux` (inside) | no | everything that may know all sections |
+| `dmz` | no | `taflux-cloud` with its database |
+| `edge` | yes | the gateways and the proxies for the models |
+| `backup-egress` | yes | only `backup`, for copies to S3 |
+
+Three services are in both internal networks:
+
+- **the index service:** it writes into `taflux_cloud`. It listens only on its address on the inside, so
+  `taflux-cloud` cannot call it.
+- **`models`:** it passes on exactly two paths, to the embedding model and to the reranker.
+- **the identity provider** from the demo files, if it is used: the endpoints check the sign-in there.
+
+## The services
+
+| Service | Task | Network |
+| --- | --- | --- |
+| `gateway-editor`, `gateway-local`, `gateway-cloud` | the only ones with a port, and only on `127.0.0.1` | `edge` and the network of their endpoint |
+| `editor-ui` | delivers the files of the editor; does not know the knowledge base | `taflux` |
+| `taflux-editor`, `taflux-local` | endpoints with access to the knowledge base | `taflux` |
+| `taflux-cloud` | endpoint for cloud models, without the folder of the knowledge base | `dmz` |
+| `taflux-indexer` | [index service](../building-blocks/index-service.md) | `taflux`, `dmz` |
+| `taflux-suggester` | [suggests edges](../building-blocks/suggester.md) | `taflux` |
+| `postgres`, `postgres-cloud` | databases `taflux_closed` and `taflux_cloud` | `taflux`; `dmz` |
+| `models` | proxy to the embedding model and the reranker | `taflux`, `dmz`, `edge` |
+| `llm-bridge` | proxy to the language model, not reachable for `taflux-cloud` | `taflux`, `edge` |
+| `backup` | [backs up](backup-and-restore.md) the knowledge base and the database | `taflux`, `backup-egress` |
+| `quarantine-expiry` | deletes expired texts from quarantine | none |
+
+With `compose.llm-external.yaml`, there is also `llm-egress`. It passes on one path to one provider.
+
+## Why it is built this way
+
+- **No way out for the taflux services.** They need none, because taflux has no tool that opens web pages.
+  This also stops a library that would secretly send data.
+- **The agent app is not part of the setup.** It may need the internet for its model. It connects from
+  outside through a gateway.
+- **One gateway per endpoint.** An internal network has no ports to the outside. rpxy listens on one port
+  per container.
+- **The databases have no port.** For development, there is a separate one in `compose.dev.yaml`.
+- **No `curl` in the image of the taflux services,** and they do not run as `root`. Whoever breaks in finds
+  fewer tools.
+- **An image exists only if the tests have passed.** The leak tests run as a step of the build. The image is
+  made from the tested files, so this step cannot be skipped.
+
+## What the separation does not do
+
+- `taflux-editor`, `taflux-local`, the index service and the suggester have the complete files of the
+  knowledge base. Whoever breaks into one of them can read everything.
+- A break-in at `taflux-cloud` shows what cloud agents have written. With `read_write`, it also shows the
+  sections its [trust space](../glossary/trust-space.md) admits.
+- No service has a limit for memory or processor time. Suitable values depend on the size of the knowledge
+  base.
+
+[Run taflux with Docker Compose](../guides/run-with-docker-compose.md#4-check) shows how to check the
+separation.
+
+## Decisions
+
+- [ADR 0002](../../adr/0002-eingang-rpxy.md): rpxy as the gateway
+- [ADR 0031](../../adr/0031-cloud-endpunkt-ohne-geschlossenen-bestand.md): the cloud endpoint has no access to the closed knowledge base
+- [ADR 0085](../../adr/0085-edge-suggestions-by-a-language-model-in-a-process-of-their-own.md): a proxy of its own for the language model
+
+## See also
+
+- [One server or several](one-or-several-servers.md)
+- [Run taflux with Docker Compose](../guides/run-with-docker-compose.md)
+- [Confidentiality](../crosscutting/confidentiality.md)
+- [HTTP](../interfaces/http.md): addresses and encryption

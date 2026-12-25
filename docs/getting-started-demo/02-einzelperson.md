@@ -419,4 +419,4 @@ in jedem neuen Terminal neu setzen, Abschnitt 3).
   wirklich genutzt wird. Sonst: `tc up -d --scale taflux-cloud=0
   --scale gateway-cloud=0`.
 - **Wiederherstellen einmal üben**, bevor es gebraucht wird:
-  [`betrieb-container.md`](../betrieb-container.md) §5.
+  [Restore a backup](../technical/guides/restore-a-backup.md) (englisch).

@@ -9,6 +9,7 @@ x-doc-code:
   - compose.yaml
   - docker/backup/backup.sh
   - docker/backup/entrypoint.sh
+  - docker/postgres/write-pgbackrest-conf.sh
 ---
 
 # Backup and restore
@@ -34,13 +35,35 @@ example in a password manager.
 
 ## Where and how often
 
-The service `backup` starts every hour and decides itself what is due. If the computer was
-asleep, the next run makes up for it.
+The service `backup` starts every hour at 17 minutes past and decides itself what is due. If the
+computer was asleep, the next run makes up for it.
 
-- **Target:** a folder (`TAFLUX_BACKUP_DIR`), and in addition S3 storage with
-  `BACKUP_TARGET=s3`. A folder on the same disk does not help if the disk fails.
-- **Profile:** `default` makes a full backup of the database every week and a smaller one every
-  hour. `sparse` is for a laptop: a full backup every 30 days and a smaller one every day.
+### Target
+
+| `BACKUP_TARGET` | Knowledge base | Database |
+| --- | --- | --- |
+| `posix` (default) | in the folder | in the folder |
+| `s3` | **only** in S3 | in the folder and in S3 |
+
+The folder is `TAFLUX_BACKUP_DIR`, by default `./backups`. A folder on the same disk does not help if the
+disk fails.
+
+### Profile
+
+`BACKUP_PROFILE` decides how often the database is backed up and how long everything is kept:
+
+| | `default` | `sparse`, for a laptop |
+| --- | --- | --- |
+| full backup | every 7 days | every 30 days |
+| smaller backup | every hour | every day |
+| kept | the last 4 full backups | the last 30 days, at least; usually two full backups |
+| any point in time can be restored | since the oldest full backup | since the latest backup |
+| kept snapshots of the knowledge base | 48 hourly, 14 daily, 8 weekly | 48 hourly, 62 daily |
+
+The knowledge base is backed up every hour with both profiles.
+
+After a change of the profile, run `docker compose up -d postgres backup`. When changing to `sparse`, the
+existing full backups stay for 30 days.
 
 ## Restoring
 
@@ -53,8 +76,7 @@ asleep, the next run makes up for it.
 4. **Start** the services and look for a known change in the editor.
 5. **Back up immediately** if the database was restored.
 
-The complete commands are in
-[betrieb-container.md, section 5](../../betrieb-container.md) (in German).
+[Restore a backup](../guides/restore-a-backup.md) contains the complete commands.
 
 ## Limits
 
@@ -70,3 +92,5 @@ The complete commands are in
 - [One server or several](one-or-several-servers.md)
 - [Search databases](../building-blocks/search-databases.md)
 - [Audit log](../crosscutting/audit-log.md)
+- [Restore a backup](../guides/restore-a-backup.md)
+- [Save the vectors](../guides/save-the-vectors.md)
