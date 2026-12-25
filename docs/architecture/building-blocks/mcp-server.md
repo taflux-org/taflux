@@ -116,7 +116,8 @@ Hits come from the database, not from the file. See
 
 A write does not start from hits. The endpoint reads the current file from the
 repository, so that it never changes an outdated copy. The new version must pass
-the commit gate, a fixed set of rules in the package `knowledge-store`. Then the
+the commit gate, a fixed set of rules in the package
+[knowledge-store](knowledge-store.md). Then the
 endpoint commits it.
 
 The endpoint never writes to the search index. It tells the index service that
@@ -137,7 +138,7 @@ The package `packages/mcp-server` also contains programs that are not endpoints:
 | Program | Task |
 | --- | --- |
 | `taflux-indexer` | The [index service](index-service.md) |
-| `taflux-suggester` | Suggests edges (typed connections between sections) with a language model and writes the suggestions to a log |
+| `taflux-suggester` | The [suggester](suggester.md): suggests edges between sections with a language model |
 | `taflux-expire-quarantine` | Deletes sections that stayed in quarantine too long (default: 14 days) |
 | `taflux` | Command-line tools: export a bundle, create a demo |
 

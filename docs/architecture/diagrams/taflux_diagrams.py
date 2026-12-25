@@ -408,6 +408,12 @@ class Graph:
         self._route()
         labels = [self._label(l) for l in self.links if l.label]
         self._check(labels)
+        for l in self.links:
+            if l.label and l.line != "use":
+                name_, x, y, w, h = self._label(l)
+                ex, ey = l.points[-1]
+                if x - 8 < ex < x + w + 8 and y - 8 < ey < y + h + 8:
+                    raise LayoutError(f"the label {name_!r} covers the arrow {l.a} -> {l.b}: make the gap larger or leave the label out")
         for name_, x, y, _, _ in labels:
             if x < 8 or y < 8:
                 raise LayoutError(f"the label {name_!r} is cut off at the edge: make the margin larger")

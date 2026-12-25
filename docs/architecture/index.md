@@ -17,9 +17,14 @@ license: Apache-2.0
 # Building blocks
 
 * [Storage, index and endpoints](building-blocks/storage-index-endpoints.md) - The two parts of taflux: Git and the index service hold and process the knowledge; databases and endpoints make it available.
+* [The four packages](building-blocks/packages.md) - How the source code is divided, and which package may use which.
 * [mcp-server](building-blocks/mcp-server.md) - The program behind every endpoint: which endpoints there are, what a tool call passes, and which source each operation reads or writes.
 * [Index service](building-blocks/index-service.md) - Reads the commits of the main repository and is the only program that writes the search databases.
 * [Search databases](building-blocks/search-databases.md) - What the PostgreSQL databases contain, who writes and reads them, and what can be built again from Git.
+* [knowledge-store](building-blocks/knowledge-store.md) - The package with the rules: how a note is stored, what is checked before each commit, and who may do what.
+* [retrieval](building-blocks/retrieval.md) - The package for search: it writes the search databases, finds sections by words and by meaning, and puts the results in order.
+* [Editor](building-blocks/editor.md) - The user interface for people: how it reaches the server, what it keeps in the browser, and how the code is divided.
+* [Suggester](building-blocks/suggester.md) - Suggests edges between sections with a language model; people accept or reject them.
 
 # Runtime
 
