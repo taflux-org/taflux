@@ -77,6 +77,8 @@ identity provider.
 | [Review cycle](../runtime/review-cycle.md) | `TAFLUX_REVIEW_CYCLE*` | daily at 03:00 |
 | Language of the word search | `TAFLUX_FTS_*` | German |
 | Agents with a person of their own | `TAFLUX_AGENT_PERSON_*` | the agents act for the single person; only without an identity provider |
+| [Git tidies up at night](../runtime/write-path.md#git-settings-in-the-knowledge-base) | `TAFLUX_GIT_MAINTENANCE_AT` | after commits |
+| [Comparison of every bundle with Git](../building-blocks/index-service.md#other-tasks) | `TAFLUX_INDEXER_CHECK_CYCLE_DAYS` | every 7 days; `0` switches it off |
 | Memory of the databases | `TAFLUX_PG_SHARED_BUFFERS`, `TAFLUX_PG_CLOUD_SHARED_BUFFERS` | 1 GB and 256 MB |
 | [Suggester](../building-blocks/suggester.md) with a model at a provider | `TAFLUX_LLM_EGRESS_TOML`, `TAFLUX_LLM_EXTERNAL_MODEL`, `TAFLUX_LLM_EXTERNAL_API_KEY` | not used |
 
@@ -105,8 +107,6 @@ by hand reads them from its environment. For Docker Compose, add them to the ser
 | `TAFLUX_VECTOR_EXACT_LIMIT` | up to how many sections it then compares one by one if it has found too few | 20,000 |
 | `TAFLUX_TIMING` | writes the duration of each step into the log, for the named tools or for `all` | off |
 | `TAFLUX_GIT_FSMONITOR` | makes Git faster with very many files; only on macOS | off |
-| `TAFLUX_GIT_MAINTENANCE_AT` | time at which Git tidies up at night, for example `02:30`; set it for [every service that writes](../runtime/write-path.md#git-settings-in-the-knowledge-base) | after commits |
-| `TAFLUX_INDEXER_CHECK_CYCLE_DAYS` | in how many days the index service compares every bundle with Git once; `0` switches it off | 7 |
 
 Higher values for the search make it more complete, but slower.
 

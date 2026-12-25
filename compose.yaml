@@ -3,23 +3,23 @@
 #   docker compose up --build
 #   podman-compose up --build          (or: podman compose up --build)
 #
-# All services share **the same knowledge base**. That is the setup the code
-# is built for: one `TAFLUX_BUNDLE_ROOT`, and from it one index per trust
-# space. They differ only in `TAFLUX_TRUST_SPACE` and `TAFLUX_ACTOR`.
+# All services inside share **the same knowledge base**: one
+# `TAFLUX_BUNDLE_ROOT`, and from it one index per trust space. The cloud
+# endpoint does not have this folder.
 #
 # WHAT THIS MEANS, AND WHAT IT DOES NOT
 #
 # The cloud endpoint is WRITABLE, and that is the point of the exercise: a
 # public AI researches, summarizes and files the result as a section. The
 # local endpoint and the editor see it unfiltered. Conversely, the cloud
-# endpoint sees only what its space allows.
+# endpoint sees only what its space allows, and by default it only writes.
 #
-# It has the full files on disk: the separation works through the index and
-# through the tool list, not through the file system. That is a known
-# limit, accepted on purpose: see docs/betrieb-container.md,
-# §7 «Kein Weg nach draussen».
+# It writes into an inbox repository of its own; the editor takes the notes
+# over from there. The other taflux services have the full files on disk:
+# whoever breaks into one of them can read everything. That is a known
+# limit: docs/technical/deployment/services-and-networks.md.
 #
-# Guide (setup, operation, backups): docs/betrieb-container.md.
+# Guide (setup, operation): docs/technical/guides/run-with-docker-compose.md.
 
 # Search: Qwen3-Embedding-4B for the vectors, of which the first 256
 # dimensions go into the search index (MRL) and the full 2560 are used for
@@ -147,6 +147,10 @@ services:
       # onward into quarantine. The inbox repo is mounted read only.
       TAFLUX_INBOX_SOURCES: cloud=/inbox-cloud
       TAFLUX_INBOX_COPY_DIR: /inbox-copy
+      # git tidies up at night instead of after commits (git-maintenance.ts).
+      # Every service that writes into the knowledge base gets the same
+      # value; only this one runs it. Empty: git tidies up after commits.
+      TAFLUX_GIT_MAINTENANCE_AT: ${TAFLUX_GIT_MAINTENANCE_AT:-}
     volumes:
       - "${TAFLUX_BUNDLE_DIR:-./bundle}:/bundle"
       - inbox-cloud:/inbox-cloud:ro
@@ -193,6 +197,8 @@ services:
       <<: [*search-env, *indexer-client, *agent-person]
       TAFLUX_INDEX: postgres
       TAFLUX_PG_URL: postgres://taflux_closed:${TAFLUX_PG_CLOSED_PASSWORD:?set it in .env}@postgres:5432/taflux_closed
+      # As at taflux-editor.
+      TAFLUX_GIT_MAINTENANCE_AT: ${TAFLUX_GIT_MAINTENANCE_AT:-}
     volumes: ["${TAFLUX_BUNDLE_DIR:-./bundle}:/bundle"]
     networks: [taflux]
     depends_on:
@@ -302,6 +308,9 @@ services:
       # endpoint checks (see taflux-cloud); one value in .env for both.
       TAFLUX_INBOX_REMOVE_CLOUD: http://taflux-cloud:8848/inbox/remove
       TAFLUX_INBOX_TOKEN_CLOUD: ${TAFLUX_INBOX_TOKEN:?set it in .env}
+      # In how many days every bundle is compared with git once (ADR 0064);
+      # 0 switches it off. Empty: 7.
+      TAFLUX_INDEXER_CHECK_CYCLE_DAYS: ${TAFLUX_INDEXER_CHECK_CYCLE_DAYS:-}
     # Mounted writable, but only for the operations log (.taflux/audit):
     # the IDs of held-back sections are now written there by the index
     # service, in the closed area. It never writes a note; it reads them
@@ -596,6 +605,8 @@ services:
       TAFLUX_GIT_AUTHOR_NAME: ${TAFLUX_EXPIRY_AUTHOR_NAME:-taflux-quarantine-expiry}
       TAFLUX_GIT_AUTHOR_EMAIL: ${TAFLUX_EXPIRY_AUTHOR_EMAIL:-quarantine-expiry@taflux.invalid}
       TAFLUX_QUARANTINE_EXPIRY_AT: ${TAFLUX_QUARANTINE_EXPIRY_AT:-04:43}
+      # As at taflux-editor.
+      TAFLUX_GIT_MAINTENANCE_AT: ${TAFLUX_GIT_MAINTENANCE_AT:-}
     # Waits until the next time TAFLUX_QUARANTINE_EXPIRY_AT, runs, waits
     # again. If a run fails (for example because the lock stayed taken for
     # 30 s), the log says so, and the next day tries again. $$ is a $ for

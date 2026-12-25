@@ -73,8 +73,9 @@ moment therefore fails and succeeds at the next attempt.
   of its own. On macOS, `TAFLUX_GIT_FSMONITOR=true` makes Git faster with very many files. This setting
   does not exist on Linux.
 - **Tidying up:** by default, Git packs its files after some commits, while people are working. With
-  `TAFLUX_GIT_MAINTENANCE_AT=02:30`, `taflux-editor` does this at night instead. Every service that writes to
-  the repository needs the value: `taflux-editor`, `taflux-local` and `quarantine-expiry`.
+  `TAFLUX_GIT_MAINTENANCE_AT=02:30`, `taflux-editor` does this at night instead. In Docker Compose, the value
+  in `.env` reaches every service that writes to the knowledge base. Without Docker Compose, set it for each
+  of them.
 
 [Set up taflux for development](../guides/development-setup.md) describes how to remove a lock that was
 left behind.
