@@ -67,3 +67,8 @@ There is no button that confirms several sections at once.
 ## See also
 
 - [Ways to write a note](../../runtime/ways-to-write-a-note.md)
+- [Editor](../../building-blocks/editor.md)
+- [Goals](../../introduction/goals.md)
+- [One person, several models](../usage-contexts/one-person-several-models.md)
+- [Release a text from quarantine](release-from-quarantine.md)
+- [Resolve a contradiction](resolve-a-contradiction.md)

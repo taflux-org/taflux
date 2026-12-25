@@ -19,9 +19,6 @@ meant for customers or partners.
 
 ## Command
 
-The command first deletes the target folder with everything in it. Always name a new or an
-empty folder.
-
 ```bash
 taflux export --root ./bundle --bundle brandschutz --space local --out /tmp/brandschutz
 ```
@@ -30,7 +27,7 @@ taflux export --root ./bundle --bundle brandschutz --space local --out /tmp/bran
 | --- | --- |
 | `--bundle` | path of the bundle |
 | `--space` | name of the trust space that admits everything; required, so that nobody expects a filtered copy |
-| `--out` | target folder, outside the repository; **everything already in it is deleted** |
+| `--out` | target folder, outside the repository; it must be new or empty, because the command deletes nothing |
 | `--root` | folder of the knowledge base; default: the current folder |
 | `--links remove` | removes links to sections that are not in the copy, but keeps their text |
 | `--plain` | leaves out everything that only taflux needs |
@@ -62,3 +59,4 @@ There is no export for partners or customers that leaves out sections above a ce
 ## See also
 
 - [Note format](note-format.md)
+- [knowledge-store](../building-blocks/knowledge-store.md)

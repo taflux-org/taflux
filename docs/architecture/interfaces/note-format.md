@@ -136,3 +136,4 @@ can take it into quarantine.
 
 - [Settings in the knowledge base](settings-files.md)
 - [Export](export.md)
+- [MCP tools](mcp-tools.md)

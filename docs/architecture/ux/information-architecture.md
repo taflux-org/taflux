@@ -90,3 +90,5 @@ Every person can change the keys for search and explorer.
 
 - [Editor](../building-blocks/editor.md): how it is built
 - [Find knowledge](user-flows/find-knowledge.md)
+- [Design system](design-system.md)
+- [Personas](personas.md)

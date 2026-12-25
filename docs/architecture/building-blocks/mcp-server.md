@@ -156,3 +156,5 @@ The package `packages/mcp-server` also contains programs that are not endpoints:
 - [Ways to write a note](../runtime/ways-to-write-a-note.md)
 - [MCP tools](../interfaces/mcp-tools.md): which endpoint offers which tools
 - [HTTP](../interfaces/http.md): addresses, sign-in and encryption
+- [Editor](editor.md)
+- [System context](../introduction/system-context.md)

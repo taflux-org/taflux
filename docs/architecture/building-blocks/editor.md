@@ -90,3 +90,5 @@ Panels do not know how the connection to the server works. They receive a functi
 
 - [Confirm a section](../ux/user-flows/confirm-a-section.md)
 - [mcp-server](mcp-server.md)
+- [Design system](../ux/design-system.md)
+- [Information architecture](../ux/information-architecture.md)

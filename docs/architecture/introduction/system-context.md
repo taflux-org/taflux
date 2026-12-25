@@ -91,3 +91,4 @@ and explains the difference.
 - [mcp-server](../building-blocks/mcp-server.md): the program behind every endpoint
 - [One person, several models](../ux/usage-contexts/one-person-several-models.md)
 - [Zone](../glossary/zone.md)
+- [Constraints](constraints.md)

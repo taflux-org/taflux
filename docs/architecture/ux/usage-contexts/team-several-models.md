@@ -80,3 +80,5 @@ customer portal can be connected in different ways:
 - [Trust space](../../glossary/trust-space.md)
 - [A team, one model](team-one-model.md)
 - [Company divisions with several zones](corporate-divisions-several-zones.md)
+- [Personas](../personas.md)
+- [One person, several models](one-person-several-models.md)

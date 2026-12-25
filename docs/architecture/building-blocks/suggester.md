@@ -109,3 +109,4 @@ If the model does not answer, the suggester tries a section up to 5 times.
 
 - [mcp-server](mcp-server.md)
 - [retrieval](retrieval.md)
+- [Resolve a contradiction](../ux/user-flows/resolve-a-contradiction.md)

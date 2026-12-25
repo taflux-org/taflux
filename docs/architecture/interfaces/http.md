@@ -130,3 +130,4 @@ about a new commit (`/changed`), ask it to read a bundle again (`/reindex`) or t
 
 - [MCP tools](mcp-tools.md)
 - [One server or several](../deployment/one-or-several-servers.md)
+- [mcp-server](../building-blocks/mcp-server.md)

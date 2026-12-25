@@ -82,3 +82,6 @@ days; `schema/repo.md` can set another period.
 
 - [The write path](write-path.md): what happens technically in each case
 - [Confirm a section](../ux/user-flows/confirm-a-section.md)
+- [mcp-server](../building-blocks/mcp-server.md)
+- [Release a text from quarantine](../ux/user-flows/release-from-quarantine.md)
+- [Write and file a note](../ux/user-flows/write-and-file-a-note.md)

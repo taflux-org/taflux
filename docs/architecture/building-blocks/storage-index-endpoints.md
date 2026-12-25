@@ -77,3 +77,5 @@ the main repository nor the index service. See
 
 - [One search, step by step](../runtime/search.md)
 - [The write path](../runtime/write-path.md)
+- [The four packages](packages.md)
+- [Solution strategy](../introduction/solution-strategy.md)

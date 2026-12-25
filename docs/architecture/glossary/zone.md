@@ -68,3 +68,5 @@ There is no ADR about zones yet. The decisions are in the design.
 - [Trust space](trust-space.md)
 - [Solution strategy](../introduction/solution-strategy.md)
 - [One server or several](../deployment/one-or-several-servers.md)
+- [System context](../introduction/system-context.md)
+- [Company divisions with several zones](../ux/usage-contexts/corporate-divisions-several-zones.md)

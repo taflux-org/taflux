@@ -73,3 +73,6 @@ In all these cases, the knowledge base stays as it was.
 
 - [Ways to write a note](ways-to-write-a-note.md)
 - [mcp-server](../building-blocks/mcp-server.md)
+- [knowledge-store](../building-blocks/knowledge-store.md)
+- [Storage, index and endpoints](../building-blocks/storage-index-endpoints.md)
+- [Write and file a note](../ux/user-flows/write-and-file-a-note.md)

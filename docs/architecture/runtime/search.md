@@ -78,3 +78,5 @@ reads the file in Git, not the database. `taflux-cloud` does not offer it.
 
 - [Search databases](../building-blocks/search-databases.md)
 - [mcp-server](../building-blocks/mcp-server.md)
+- [Storage, index and endpoints](../building-blocks/storage-index-endpoints.md)
+- [Find knowledge](../ux/user-flows/find-knowledge.md)

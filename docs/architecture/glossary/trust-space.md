@@ -63,3 +63,7 @@ space contains the section and its person is in the reader groups of the bundle.
 
 - [One person, several models](../ux/usage-contexts/one-person-several-models.md)
 - [Settings in the knowledge base](../interfaces/settings-files.md): how a trust space is defined
+- [knowledge-store](../building-blocks/knowledge-store.md)
+- [One server or several](../deployment/one-or-several-servers.md)
+- [Solution strategy](../introduction/solution-strategy.md)
+- [A team, several models](../ux/usage-contexts/team-several-models.md)
