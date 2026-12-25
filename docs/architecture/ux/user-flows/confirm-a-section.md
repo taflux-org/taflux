@@ -1,0 +1,69 @@
+---
+type: User Flow
+title: "Confirm a section"
+description: "How a person checks a waiting section in the editor and takes responsibility for it."
+tags: [ux, review, confirmation]
+status: draft
+generated: { by: "claude/opus-5.6", at: "2026-12-25T12:30:00Z" }
+x-doc-code:
+  - packages/editor/src/panels/NotePanel.tsx
+  - packages/editor/src/panels/ConfirmSection.tsx
+  - packages/editor/src/shell/use-run.ts
+  - packages/mcp-server/src/operations/section-state.ts
+  - packages/mcp-server/src/operations/four-eyes.ts
+  - packages/knowledge-store/src/lifecycle.ts
+---
+
+# Confirm a section
+
+**Goal:** A person has read a section and vouches for it, so that others can
+rely on it.
+
+**Requirement:** The person has the role confirmer in the bundle. To correct the
+text, she also needs the role maintainer.
+
+![Read the section; resolve an open contradiction; correct the text if needed; with the four-eyes principle another person confirms](../../diagrams/svg/confirm-a-section.svg)
+
+## Steps
+
+1. **Open the review queue.** On the start page, the person chooses «Review» and
+   opens a section.
+2. **Read.** The section is shown within its note, together with its
+   classification and its edges to other sections.
+3. **Resolve a contradiction, if there is one.** Two sections that contradict
+   each other cannot be confirmed. Instead of «Confirm», the editor shows
+   «Resolve…».
+4. **Correct the text, if needed.** The person chooses «Edit» and then «Save»
+   or «Save and confirm».
+5. **Confirm.** The person chooses «Confirm and continue», and the next waiting
+   section opens. Outside a review run, the button is called «Confirm».
+
+## What the confirmation records
+
+- **Who and when:** the signed-in person and the time. The server
+  sets both.
+- **Which text:** a hash (a short checksum) of the text. If the text changes
+  later, the confirmation no longer counts.
+- **Which classification:** the level the person saw. The section can now
+  appear in the cloud, if its [trust space](../../glossary/trust-space.md)
+  admits this level.
+
+## When confirming is not possible
+
+| Situation | What the person sees |
+| --- | --- |
+| She lacks the role confirmer. | The button is disabled, with the reason. |
+| The four-eyes principle applies, and she changed the section last. | The server refuses; another person must confirm. |
+| The section contradicts a section she may not read. | A note says so and names the groups of the administrators. It does not reveal the other section. |
+
+There is no button that confirms several sections at once.
+
+## Decisions
+
+- [ADR 0014](../../../adr/0014-rollen-je-bundle.md): reading, changing and confirming are separate rights
+- [ADR 0020](../../../adr/0020-vier-augen-prinzip-zuletzt-geaendert-von.md): four-eyes principle
+- [ADR 0037](../../../adr/0037-verborgene-widersprueche-sichtbar-machen.md): contradictions with sections a person may not read
+
+## See also
+
+- [Ways to write a note](../../runtime/ways-to-write-a-note.md)
