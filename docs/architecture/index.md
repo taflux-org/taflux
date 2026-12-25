@@ -39,6 +39,15 @@ license: Apache-2.0
 * [Editor](building-blocks/editor.md) - The user interface for people: how it reaches the server, what it keeps in the browser, and how the code is divided.
 * [Suggester](building-blocks/suggester.md) - Suggests edges between sections with a language model; people accept or reject them.
 
+# Interfaces
+
+* [MCP tools](interfaces/mcp-tools.md) - Which tools an endpoint offers to agents, what a call looks like, and how taflux answers and refuses.
+* [HTTP](interfaces/http.md) - The addresses an endpoint and the index service answer, who may call them, and how sign-in works at this level.
+* [Note format](interfaces/note-format.md) - How a note looks as a file: names, header, sections, links and sources. For everyone who reads or creates notes without taflux.
+* [Settings in the knowledge base](interfaces/settings-files.md) - The files in the repository that define bundles, roles, trust spaces and vocabulary.
+* [Database tables](interfaces/database.md) - The tables of the search databases, for people who look into them or change the index service.
+* [Export](interfaces/export.md) - How to copy a bundle as plain OKF files, and what the copy contains.
+
 # Runtime
 
 * [One search, step by step](runtime/search.md) - What happens between the question of an agent and the hits it gets back.

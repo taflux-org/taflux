@@ -85,3 +85,4 @@ database and the model server.
 
 - [Search databases](search-databases.md)
 - [Storage, index and endpoints](storage-index-endpoints.md)
+- [Database tables](../interfaces/database.md)

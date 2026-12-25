@@ -1,0 +1,146 @@
+---
+type: Interface
+title: "MCP tools"
+description: "Which tools an endpoint offers to agents, what a call looks like, and how taflux answers and refuses."
+tags: [interface, mcp, tools]
+status: draft
+generated: { by: "claude/opus-5.6", at: "2026-12-26T00:30:00Z" }
+x-doc-code:
+  - packages/mcp-server/src/tool-registry.ts
+  - packages/mcp-server/src/tools.ts
+  - packages/mcp-server/src/tools/notes.ts
+  - packages/mcp-server/src/tools/sections.ts
+  - packages/mcp-server/src/tools/result.ts
+  - packages/knowledge-store/src/policy.ts
+  - packages/knowledge-store/src/reasons.ts
+---
+
+# MCP tools
+
+Agents and the editor use taflux only through tools. A tool is a function that an
+endpoint offers over the Model Context Protocol (MCP). The app asks the endpoint for the
+list of tools. The list contains the exact description of every input.
+
+This page explains which tools there are. It does not repeat every input, because the
+endpoint itself names them.
+
+## Which endpoint offers what
+
+There are 78 tools. The [profile and the trust space](../building-blocks/mcp-server.md) of
+the endpoint decide which of them it offers:
+
+| Endpoint for agents | Number | Tools |
+| --- | --- | --- |
+| most closed trust space, `read-write` | 20 | all tools in the next section, except `propose_change` |
+| most closed trust space, `read-only` | 9 | only those that change nothing |
+| filtering trust space, `read-write` | 6 | search, vocabulary, bundles, new notes, proposals |
+| filtering trust space, `read-only` | 4 | search, vocabulary, bundles |
+| filtering trust space, `write-only` | 2 | `create_section`, `propose_change` |
+| most closed trust space, `write-only` | 2 | `create_section`, `propose_vocabulary_term` |
+
+A tool that is not offered does not exist for the agent: it is not in the list and cannot
+be called. The editor uses 77 tools, for example to confirm, to resolve contradictions and to
+manage bundles.
+
+## Tools for agents
+
+| Tool | Task |
+| --- | --- |
+| **Find and read** | |
+| `search_knowledge` | searches by words and by meaning |
+| `list_notes` | lists notes with file and title |
+| `read_note`, `read_section` | read one note or one section |
+| `list_relations` | shows the edges of a section |
+| `list_review_queue` | shows what waits for a person |
+| `list_bundles`, `list_vocabulary` | show the bundles, and the allowed types, tags and kinds of edges |
+| **Write** | |
+| `create_section` | creates a section and, if needed, a new note |
+| `write_section` | replaces the text of a section |
+| `promote_heading`, `set_heading`, `set_note_title` | change headings and titles |
+| `set_section_state` | sets the state of a section, or proposes it |
+| `set_source` | changes a source |
+| `delete_section` | deletes a section |
+| **Connect** | |
+| `set_relation`, `delete_relation`, `set_relation_note` | propose an edge, ask to remove one, change its remark |
+| **Propose** | |
+| `propose_change` | proposes a new text for a section; only at a filtering endpoint |
+| `propose_vocabulary_term` | checks a word against the vocabulary before the agent uses it |
+
+An offered tool can still be refused. For example, `write_section` changes a section only if
+its maintenance allows an agent to do so.
+
+## What a call looks like
+
+An agent searches in one folder:
+
+```json
+{
+  "name": "search_knowledge",
+  "arguments": { "query": "How long may an escape route be?", "folders": ["brandschutz"], "limit": 5 }
+}
+```
+
+An agent writes down a result as a new note:
+
+```json
+{
+  "name": "create_section",
+  "arguments": {
+    "file": "escape-routes-basement.md",
+    "target_bundle": "brandschutz",
+    "note_title": "Escape routes in the basement",
+    "title": "Maximum length",
+    "body": "In the basement, an escape route is at most 35 metres long.",
+    "type": "guideline"
+  }
+}
+```
+
+The agent does not say who it is. The endpoint knows this from the sign-in. An agent cannot
+set that a text is confirmed: there is no input for it.
+
+## What comes back
+
+Every answer has two parts:
+
+- `content`: a text for the model.
+- `structuredContent`: the same result as data, for programs.
+
+The answer of a search contains the hits (`hits`), the table of contents of their files
+(`toc`), a warning if no hit fits well (`trust_signal`) and a number for this delivery
+(`delivery_id`). [One search, step by step](../runtime/search.md) explains a hit.
+
+## Errors
+
+If a call fails, `isError` is `true`, and `structuredContent.error` contains:
+
+| Field | Content |
+| --- | --- |
+| `code` | the kind of error, for example `write_rule_violation` or `not_found` |
+| `message` | an explanation in English, written for the model |
+| `reason` | a fixed name for exactly this case, for example `role_missing_maintainer` |
+| `params` | the values for the message, for example the bundle |
+
+A program should react to `reason`, never to the text of `message`. The editor uses `reason`
+to show the message in the language of the person.
+
+Often it helps to react to these:
+
+| `reason` | What to do |
+| --- | --- |
+| `section_changed` | Someone else has saved the section. Read it again and repeat the change. |
+| `file_name_invalid` | Use the name in `params.suggestion`. |
+| `quarantine_quota` | Too many texts of this program are waiting. A person has to decide first. |
+| `write_busy` | Another write takes too long. Try again later. |
+
+## Decisions
+
+- [ADR 0010](../../adr/0010-leserkreis-an-der-werkzeuggrenze.md): every tool names the inputs that lead to knowledge
+- [ADR 0014](../../adr/0014-rollen-je-bundle.md): which role a tool needs
+- [ADR 0063](../../adr/0063-regel-fuer-neue-namen.md): names of new files and folders
+
+## See also
+
+- [mcp-server](../building-blocks/mcp-server.md): the checks before every tool
+- [Note format](note-format.md)
+- [HTTP](http.md): connection and sign-in

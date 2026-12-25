@@ -92,3 +92,4 @@ again.
 
 - [Index service](index-service.md)
 - [Search databases](search-databases.md)
+- [Database tables](../interfaces/database.md)

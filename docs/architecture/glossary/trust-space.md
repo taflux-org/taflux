@@ -62,3 +62,4 @@ space contains the section and its person is in the reader groups of the bundle.
 ## See also
 
 - [One person, several models](../ux/usage-contexts/one-person-several-models.md)
+- [Settings in the knowledge base](../interfaces/settings-files.md): how a trust space is defined

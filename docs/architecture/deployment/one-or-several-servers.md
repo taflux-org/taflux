@@ -69,3 +69,4 @@ in [`betrieb-container.md`](../../betrieb-container.md) (in German).
 
 - [Storage, index and endpoints](../building-blocks/storage-index-endpoints.md)
 - [Trust space](../glossary/trust-space.md)
+- [HTTP](../interfaces/http.md): addresses and encryption

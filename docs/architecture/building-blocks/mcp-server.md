@@ -154,3 +154,5 @@ The package `packages/mcp-server` also contains programs that are not endpoints:
 
 - [Storage, index and endpoints](storage-index-endpoints.md)
 - [Ways to write a note](../runtime/ways-to-write-a-note.md)
+- [MCP tools](../interfaces/mcp-tools.md): which endpoint offers which tools
+- [HTTP](../interfaces/http.md): addresses, sign-in and encryption

@@ -9,3 +9,4 @@
 * **Update**: Three new pages describe how a team and a company with several zones use taflux.
 * **Update**: New pages describe the personas, the information architecture, the design system and four more user flows.
 * **Update**: The language model for edge suggestions can now also run at a provider.
+* **Update**: New pages describe the interfaces: MCP tools, HTTP, note format, settings, database tables and export.

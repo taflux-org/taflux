@@ -117,3 +117,5 @@ roles of the bundle. It answers with «allowed» or with the reason for the refu
 
 - [The write path](../runtime/write-path.md)
 - [Trust space](../glossary/trust-space.md)
+- [Note format](../interfaces/note-format.md): how a note looks as a file
+- [Export](../interfaces/export.md)
