@@ -31,7 +31,7 @@ the endpoint decide which of them it offers:
 
 | Endpoint for agents | Number | Tools |
 | --- | --- | --- |
-| most closed trust space, `read-write` | 20 | all tools in the next section, except `propose_change` |
+| most closed [trust space](../glossary/trust-space.md), `read-write` | 20 | all tools in the next section, except `propose_change` |
 | most closed trust space, `read-only` | 9 | only those that change nothing |
 | filtering trust space, `read-write` | 6 | search, vocabulary, bundles, new notes, proposals |
 | filtering trust space, `read-only` | 4 | search, vocabulary, bundles |

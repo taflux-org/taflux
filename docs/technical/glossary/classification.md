@@ -13,7 +13,7 @@ x-doc-code:
 
 # Classification
 
-The classification says how confidential a section is. It decides which models may see it.
+The classification says how confidential a [section](section.md) is. It decides which models may see it.
 
 | | |
 | --- | --- |

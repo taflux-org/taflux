@@ -26,7 +26,7 @@ taflux export --root ./bundle --bundle brandschutz --space local --out /tmp/bran
 | Option | Meaning |
 | --- | --- |
 | `--bundle` | path of the bundle |
-| `--space` | name of the trust space that admits everything; required, so that nobody expects a filtered copy |
+| `--space` | name of the [trust space](../glossary/trust-space.md) that admits everything; required, so that nobody expects a filtered copy |
 | `--out` | target folder, outside the repository; it must be new or empty, because the command deletes nothing |
 | `--root` | folder of the knowledge base; default: the current folder |
 | `--links remove` | removes links to sections that are not in the copy, but keeps their text |

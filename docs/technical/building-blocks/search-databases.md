@@ -18,7 +18,7 @@ x-doc-code:
 
 # Search databases
 
-Each trust space has a PostgreSQL database of its own. `compose.yaml` starts two
+Each [trust space](../glossary/trust-space.md) has a PostgreSQL database of its own. `compose.yaml` starts two
 PostgreSQL servers, so that `taflux_cloud` is separate from `taflux_closed`.
 
 ## Contents
@@ -27,7 +27,7 @@ PostgreSQL servers, so that `taflux_cloud` is separate from `taflux_closed`.
 | --- | --- | --- | --- |
 | **Search index** (table `docs`) | every section that is not in quarantine | admitted sections only | search |
 | **Edges** (table `edges`) | yes | only between admitted sections | exceptions and contradictions of a hit |
-| **Copy of the settings** (table `meta_files`) | yes | yes | `taflux-cloud` reads the vocabulary, the trust spaces and the reader groups here, because it has no access to the repository |
+| **Copy of the settings** (table `meta_files`) | yes | yes | `taflux-cloud` reads the vocabulary, the trust spaces and the [reader groups](../glossary/reader-groups.md) here, because it has no access to the repository |
 | **Directory** (schema `catalog`) | every note and section, also in quarantine | no | lists, review queue and overview in the editor |
 | **Cache** (schema `cache`) | vectors and edges computed before | no | saves the index service work |
 

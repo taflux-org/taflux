@@ -36,10 +36,10 @@ What the databases contain is described in
 ## From a note to a row
 
 For each section of a note, `retrieval` creates one row. It contains the text, the
-title, the state of the section, its bundle and the reader groups. It leaves out:
+title, the state of the section, its bundle and the [reader groups](../glossary/reader-groups.md). It leaves out:
 
 - sections in quarantine,
-- sections that the trust space does not admit.
+- sections that the [trust space](../glossary/trust-space.md) does not admit.
 
 If a section has no state in the header, it counts as `secret` and unconfirmed.
 

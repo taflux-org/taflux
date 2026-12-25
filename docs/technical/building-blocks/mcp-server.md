@@ -79,7 +79,7 @@ the address of `taflux_cloud` (`TAFLUX_CLOUD_PG_URL`).
 2. **Offer.** The endpoint must offer the tool. The table in `tool-registry.ts`
    lists every tool with its properties. A tool that is missing there is not
    offered.
-3. **Reader groups.** The person must be in the reader groups of every bundle
+3. **[Reader groups](../glossary/reader-groups.md).** The person must be in the reader groups of every bundle
    the call names. A bundle is a folder of notes with its own rights.
 4. **Role.** The person must hold the role the tool needs in that bundle, for
    example maintainer to write.

@@ -26,11 +26,11 @@ its own.
 | Person | Works in | Finds |
 | --- | --- | --- |
 | Managing director | management zone | the notes of her zone; planned: also the notes of the other zone |
-| Developer, office staff | zone for everyone else | the notes of their zone, as far as their reader groups allow |
+| Developer, office staff | zone for everyone else | the notes of their zone, as far as their [reader groups](../../glossary/reader-groups.md) allow |
 
 Each person has an account in one zone only. Inside a zone, everything works as
 described in [A team, several models](team-several-models.md): each zone has its own
-trust spaces and reader groups. The zones can share one model server or have one each. A shared one
+[trust spaces](../../glossary/trust-space.md) and reader groups. The zones can share one model server or have one each. A shared one
 sees the texts of both.
 
 ## What is possible today

@@ -29,7 +29,7 @@ JSON object per line. taflux makes sure that they do not get into Git.
 
 | Entry (`kind`) | Records |
 | --- | --- |
-| `delivery` | one search for an answer: the **text of the query**, trust space, commit |
+| `delivery` | one search for an answer: the **text of the query**, [trust space](../glossary/trust-space.md), commit |
 | `omission` | which sections were left out of a delivery |
 | `quarantine` | a section was delivered into quarantine, released, confirmed or deleted |
 | `refusal` | a refused tool call: tool and reason, without text |

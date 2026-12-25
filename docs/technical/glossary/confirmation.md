@@ -16,7 +16,7 @@ x-doc-code:
 With a confirmation, a person says: this text is correct, and I vouch for it. Only people can
 confirm, never agents.
 
-**Example:** Laura confirms the section «Maximum length». On the next day, an agent changes a word.
+**Example:** Laura confirms the [section](section.md) «Maximum length». On the next day, an agent changes a word.
 The section is unconfirmed again, because Laura vouched for the old text.
 
 | | |

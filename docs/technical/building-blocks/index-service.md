@@ -41,7 +41,7 @@ never gets into a database.
 
 1. It asks Git which files have changed since the last commit it read.
 2. It splits the changed notes into sections.
-3. For each section and each trust space, it decides whether the space admits the
+3. For each section and each [trust space](../glossary/trust-space.md), it decides whether the space admits the
    section.
 4. It gets a vector for each new text from the model server. A vector is a list of
    numbers that represents the meaning of a text. Vectors that were computed

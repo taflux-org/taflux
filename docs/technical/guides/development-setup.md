@@ -199,7 +199,7 @@ An agent app can then start it itself. This only works in the mode for one singl
 
 ### A trust space with a filter
 
-`taflux-cloud` cannot run this way: with `TAFLUX_INDEXER=inprocess`, a filtering trust space refuses
+`taflux-cloud` cannot run this way: with `TAFLUX_INDEXER=inprocess`, a filtering [trust space](../glossary/trust-space.md) refuses
 to start. Use Docker Compose for it.
 
 ## If something does not work

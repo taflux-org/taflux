@@ -27,7 +27,7 @@ first one is confirmed. The second one was changed yesterday and waits for a rev
 
 ## What a section has of its own
 
-Classification, confirmation, bindingness, maintenance, edges and sources belong to the section
+[Classification](classification.md), [confirmation](confirmation.md), [bindingness](bindingness.md), [maintenance](maintenance.md), [edges](edge.md) and sources belong to the section
 and not to the file. If someone changes one section, the others stay confirmed.
 
 The ID stays the same when the heading changes or the note moves. It is unique in the whole

@@ -84,7 +84,7 @@ confirmer for the section the edge would belong to.
 The suggester automatically sends texts of every classification to the language model, also
 `secret` and unconfirmed ones. It never sends sections in quarantine or from excluded bundles.
 
-By default, the model runs in-house. For a model at a provider, the service and the trust space
+By default, the model runs in-house. For a model at a provider, the service and the [trust space](../glossary/trust-space.md)
 must both allow it; otherwise, the suggester does not start. In Docker Compose, a proxy then
 passes the texts to one address only, and the suggester itself still has no way to the
 internet.

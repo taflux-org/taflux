@@ -13,8 +13,8 @@ x-doc-code:
 
 # Trust space
 
-A trust space is a search database together with the endpoints that use it. It
-answers the question: **Which model may see this section?**
+A trust space is a search database together with the [endpoints](endpoint.md) that use it. It
+answers the question: **Which model may see this [section](section.md)?**
 
 | | |
 | --- | --- |
@@ -25,7 +25,7 @@ answers the question: **Which model may see this section?**
 
 ## How it works
 
-Each trust space has a highest classification it admits. The levels, from open
+Each trust space has a highest [classification](classification.md) it admits. The levels, from open
 to closed, are `public`, `internal`, `confidential` and `secret`. The company decides
 how many trust spaces there are, from one for everything to several steps.
 
@@ -50,8 +50,8 @@ not exist, it uses the most closed one.
 A **[protection zone](protection-zone.md)** is an installation of taflux of its own. Every zone has its own
 trust spaces.
 
-**Reader groups** answer a different question: Which people may read this
-bundle? Both apply at the same time. An agent finds a section only if its trust
+**[Reader groups](reader-groups.md)** answer a different question: Which people may read this
+[bundle](bundle.md)? Both apply at the same time. An agent finds a section only if its trust
 space contains the section and its person is in the reader groups of the bundle.
 
 ## Decisions

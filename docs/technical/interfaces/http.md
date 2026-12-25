@@ -68,7 +68,7 @@ addresses. With `http://` to another computer, they refuse to start.
 | `POST /mcp` | tool calls (MCP, Streamable HTTP) | signed-in people and agents |
 | `GET /mcp`, `DELETE /mcp` | open the channel for messages, end the session | as above, with a session ID |
 | `GET /health` | answers `{"status":"ok"}` | everyone |
-| `POST /classify` | says which trust space a request needs | everyone who reaches the endpoint |
+| `POST /classify` | says which [trust space](../glossary/trust-space.md) a request needs | everyone who reaches the endpoint |
 | `GET /auth/me` | says who is signed in | everyone; if nobody is signed in, the answer is 401 |
 | other addresses under `/auth/` | sign-in and sign-out in the editor | the browser |
 | `GET /.well-known/oauth-protected-resource` | tells an agent app where to sign in | everyone |

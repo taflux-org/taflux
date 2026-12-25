@@ -18,3 +18,4 @@
 * **Update**: The glossary now explains ten more terms, one per page.
 * **Update**: The folder is now called `docs/technical/`, because guides will be added to the description of the architecture.
 * **Update**: Four guides describe how to set up taflux for development, run the tests, connect an identity provider and translate the editor. «Zone» is now called «Protection zone».
+* **Update**: Every page now links the first mention of trust space and reader groups to the glossary. The glossary pages also link each other's terms.

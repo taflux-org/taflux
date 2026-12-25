@@ -12,7 +12,7 @@ x-doc-code:
 
 # Reader groups
 
-The reader groups of a bundle say which **people** may read it, themselves or through their
+The reader groups of a [bundle](bundle.md) say which **people** may read it, themselves or through their
 agents. They answer the question: who may know this?
 
 **Example:** The bundle `personal` has the reader group `hr`. Someone outside this group does not
@@ -26,7 +26,7 @@ find anything from it and does not even see that the bundle exists.
 
 ## Not to be confused with
 
-A **[trust space](trust-space.md)** decides which *model* may see a section. Both apply at the same
+A **[trust space](trust-space.md)** decides which *model* may see a [section](section.md). Both apply at the same
 time: an agent finds a section only if its person is in the reader groups and its trust space
 admits the section.
 

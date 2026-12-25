@@ -63,7 +63,7 @@ taflux always knows who is asking.
 | [0051](../../adr/0051-immer-eine-bekannte-person.md) | taflux runs only with a known person. |
 | [0014](../../adr/0014-rollen-je-bundle.md) | Roles per bundle. |
 | [0021](../../adr/0021-eine-entscheidungsstelle-authorize.md) | One function decides about permissions. |
-| [0010](../../adr/0010-leserkreis-an-der-werkzeuggrenze.md) | Reader groups are checked before every tool. |
+| [0010](../../adr/0010-leserkreis-an-der-werkzeuggrenze.md) | [Reader groups](../glossary/reader-groups.md) are checked before every tool. |
 | [0015](../../adr/0015-gesperrte-bundles-unsichtbar.md) | Closed bundles are invisible. |
 | [0020](../../adr/0020-vier-augen-prinzip-zuletzt-geaendert-von.md) | Four-eyes principle. |
 | [0078](../../adr/0078-my-area-a-bundle-read-by-one-person.md) | «My area» for one person. |
@@ -77,7 +77,7 @@ What a model must not see is not in its database.
 
 | ADR | Decision |
 | --- | --- |
-| [0003](../../adr/0003-suchindex-in-postgres-je-raum-eine-datenbank.md) | PostgreSQL, one database per trust space. |
+| [0003](../../adr/0003-suchindex-in-postgres-je-raum-eine-datenbank.md) | PostgreSQL, one database per [trust space](../glossary/trust-space.md). |
 | [0031](../../adr/0031-cloud-endpunkt-ohne-geschlossenen-bestand.md) | The cloud endpoint has no closed knowledge. |
 | [0083](../../adr/0083-cloud-endpoint-on-a-host-of-its-own-inside-fetches-over-https.md) | The cloud endpoint can run on a server of its own. |
 | [0111](../../adr/0111-edge-suggestions-by-a-model-at-a-provider-only-for-the-whole-closed-trust-space.md) | A language model at a provider only if it may see everything. |

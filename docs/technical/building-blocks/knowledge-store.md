@@ -99,8 +99,8 @@ roles of the bundle. It answers with «allowed» or with the reason for the refu
 | --- | --- |
 | Which changes of state a person or an agent may make | `transitions.ts` |
 | Confirm, release from quarantine, reopen | `lifecycle.ts` |
-| Bundles, reader groups and roles | `bundles.ts` |
-| Trust spaces | `trust-spaces.ts` |
+| Bundles, [reader groups](../glossary/reader-groups.md) and roles | `bundles.ts` |
+| [Trust spaces](../glossary/trust-space.md) | `trust-spaces.ts` |
 | Vocabulary | `vocabulary.ts` |
 | Edges between sections | `relations.ts` |
 | Import and export | `import.ts`, `okf-export.ts` |

@@ -39,7 +39,7 @@ must be as trustworthy as the most closed text it reads.**
 | Model | Reads | At a provider, it must be trusted with | Interface |
 | --- | --- | --- | --- |
 | Embedding | **every** section and every query | everything, also `secret` | embeddings in the format of OpenAI, or Ollama |
-| Reranker | queries and the hits of one trust space | the highest level of this trust space | rerank in the format of Cohere |
+| Reranker | queries and the hits of one [trust space](../glossary/trust-space.md) | the highest level of this trust space | rerank in the format of Cohere |
 | Language model | sections of every level, also unconfirmed ones; not those in quarantine or in excluded bundles | everything, also `secret` | chat in the format of OpenAI |
 
 What counts for a provider is the contract and the operation, for example the location,

@@ -43,7 +43,7 @@ The endpoints for agents do not offer the tool `confirm_section` at all.
 
 ## 3. Confidential sections are absent, not hidden
 
-Each trust space has a database of its own. The index service leaves out every
+Each [trust space](../glossary/trust-space.md) has a database of its own. The index service leaves out every
 section the trust space does not admit. In the usual setup, `taflux-cloud` also has no access to the main
 repository.
 
@@ -122,7 +122,7 @@ servers change:
 | --- | --- | --- |
 | One person, one model | one server, one trust space | built |
 | [One person, several models](../ux/usage-contexts/one-person-several-models.md) | a second endpoint with a filtered database | built |
-| [A team, one model](../ux/usage-contexts/team-one-model.md) or [several models](../ux/usage-contexts/team-several-models.md) | sign-in at an identity provider, reader groups | built |
+| [A team, one model](../ux/usage-contexts/team-one-model.md) or [several models](../ux/usage-contexts/team-several-models.md) | sign-in at an identity provider, [reader groups](../glossary/reader-groups.md) | built |
 | [Company divisions with several zones](../ux/usage-contexts/corporate-divisions-several-zones.md) | a taflux of its own per [protection zone](../glossary/protection-zone.md), separated by network rules | separate zones: possible; shared knowledge: planned |
 
 taflux is designed for hundreds of people. The search and the index service were

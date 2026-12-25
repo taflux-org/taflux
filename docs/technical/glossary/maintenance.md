@@ -13,7 +13,7 @@ x-doc-code:
 
 # Maintenance
 
-The maintenance says who keeps the text of a section up to date. In the beginning, this is always
+The maintenance says who keeps the text of a [section](section.md) up to date. In the beginning, this is always
 a person.
 
 **Example:** A person sets a list of software versions to «AI curated». From then on, an agent may
@@ -51,7 +51,7 @@ the values will differ:
 rules decide, for example:
 
 - Does the change delete text, or does it change a number or a word such as «must»?
-- Is there a similar section or an edge to a section that only people maintain?
+- Is there a similar section or an [edge](edge.md) to a section that only people maintain?
 - How far is the text from the version a person last confirmed?
 
 Even with «AI curated», a change is not made if a section that only people maintain depends on it.

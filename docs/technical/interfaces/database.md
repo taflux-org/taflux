@@ -30,10 +30,10 @@ Both databases contain these tables, in the schema `public`:
 
 | Table | One row for | Important columns |
 | --- | --- | --- |
-| `docs` | each section the trust space admits | `file`, `section_id`, `title`, `body`, `classification`, `validity`, `trust`, `tier`, `bundle_id`, `embedding` |
+| `docs` | each section the [trust space](../glossary/trust-space.md) admits | `file`, `section_id`, `title`, `body`, `classification`, `validity`, `trust`, `tier`, `bundle_id`, `embedding` |
 | `edges` | each edge between two sections | `src_id`, `rel`, `dst_id`, `state`, `note` |
 | `meta_files` | each file with settings | `path`, `content`, `commit` |
-| `bundle_reader_groups` | each bundle and its set of reader groups | `bundle_id`, `readers_key` |
+| `bundle_reader_groups` | each bundle and its set of [reader groups](../glossary/reader-groups.md) | `bundle_id`, `readers_key` |
 | `doc_files` | each file with at least one section in `docs` | `file`, `bundle_id` |
 | `term_usage` | each word of the vocabulary in use | `kind`, `term`, `count` |
 | `delivery_omissions` | each delivery whose left-out sections were counted | `delivery_id`, `withheld` |

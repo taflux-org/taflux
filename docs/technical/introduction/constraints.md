@@ -70,7 +70,7 @@ These points are not fixed:
 - taflux does not encrypt the notes. Whoever can read the files on the server can
   read all the knowledge.
 - taflux cannot check which model an agent app uses. The person who sets up the
-  agent app must connect a model only to an endpoint whose trust space fits it.
+  agent app must connect a model only to an endpoint whose [trust space](../glossary/trust-space.md) fits it.
 - Restoring a backup has been practiced once, with a demo setup. See
   [Backup and restore](../deployment/backup-and-restore.md).
 

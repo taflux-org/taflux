@@ -25,9 +25,9 @@ also wants to connect other programs, such as a customer portal.
 
 ![A section passes the check of the trust space and then the check of the reader groups before a model finds it](../../diagrams/svg/team-several-models.svg)
 
-- The **trust space** answers: May this model see the section? The index service checks
+- The **[trust space](../../glossary/trust-space.md)** answers: May this model see the section? The index service checks
   this when it fills the databases.
-- The **reader groups** answer: May this person read the bundle? The endpoint checks
+- The **[reader groups](../../glossary/reader-groups.md)** answer: May this person read the bundle? The endpoint checks
   this at every call.
 
 An example with a confirmed section of the class `internal` in the project Rietli, which

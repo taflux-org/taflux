@@ -25,7 +25,7 @@ explanation and its default. This page only explains what the template does not 
 | Where | What belongs there |
 | --- | --- |
 | `.env` | how the services run: passwords, addresses, models, backup |
-| [files in the knowledge base](../interfaces/settings-files.md) | what applies to the knowledge: roles, trust spaces, vocabulary |
+| [files in the knowledge base](../interfaces/settings-files.md) | what applies to the knowledge: roles, [trust spaces](../glossary/trust-space.md), vocabulary |
 
 ## Protecting the file
 

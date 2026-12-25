@@ -13,7 +13,7 @@ x-doc-code:
 
 # Bindingness
 
-The bindingness says how strictly people have to follow a section.
+The bindingness says how strictly people have to follow a [section](section.md).
 
 | | |
 | --- | --- |

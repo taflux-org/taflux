@@ -14,7 +14,7 @@ x-doc-code:
 # Protection zone
 
 A protection zone, or «zone» for short, is an installation of taflux of its own: its own Git repository, index service,
-databases, endpoints and passwords. It answers the question: **What must stay protected
+databases, [endpoints](endpoint.md) and passwords. It answers the question: **What must stay protected
 even if a check in taflux contains an error?**
 
 Example: the notes of the management are in one zone, all other notes in a second one.
@@ -35,8 +35,8 @@ All three limit who sees what. They do it in different places:
 | | Question | Separated by | How many |
 | --- | --- | --- | --- |
 | **Protection zone** | What must stay protected even if a check fails? | servers and passwords | few: 1 to 5 |
-| **[Trust space](trust-space.md)** | Which model may see this section? | a database per trust space | often 1 to 3 per zone |
-| **[Reader groups](reader-groups.md)** | Which people may read this bundle? | a check in the endpoint at every call | as many as needed |
+| **[Trust space](trust-space.md)** | Which model may see this [section](section.md)? | a database per trust space | often 1 to 3 per zone |
+| **[Reader groups](reader-groups.md)** | Which people may read this [bundle](bundle.md)? | a check in the endpoint at every call | as many as needed |
 
 Every zone has trust spaces and reader groups of its own. In the example, a cloud model
 of the management finds only a filtered part of the management notes.
@@ -52,7 +52,7 @@ of the management finds only a filtered part of the management notes.
 These rules are decided for the planned part:
 
 - The copy can only be read. An endpoint writes only into its own zone.
-- There are no edges between two zones.
+- There are no [edges](edge.md) between two zones.
 - Several zones can share one model server outside of them, or each has its own. A shared one
   sees every text and must be as trustworthy as the most closed zone.
 - The editor shows only the notes of its own zone.

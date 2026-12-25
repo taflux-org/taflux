@@ -23,7 +23,7 @@ not read.
 
 ## Who reads what
 
-The company has two bundles. Each bundle names its reader groups:
+The company has two bundles. Each bundle names its [reader groups](../../glossary/reader-groups.md):
 
 | Person | Groups | Bundle `leitung` (management) | Bundle `team` |
 | --- | --- | --- | --- |
@@ -41,7 +41,7 @@ endpoint.
 | --- | --- |
 | People and their groups | identity provider, for example Rauthy |
 | Who reads, changes and confirms | roles of each bundle, in the settings of the editor |
-| Trust spaces | nothing: without `schema/trust-spaces.md` there is one trust space that admits everything |
+| [Trust spaces](../../glossary/trust-space.md) | nothing: without `schema/trust-spaces.md` there is one trust space that admits everything |
 
 The endpoint for cloud models is not needed.
 

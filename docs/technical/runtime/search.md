@@ -27,7 +27,7 @@ the notes nor the search index.
 ## Steps
 
 - **Steps 1 and 2:** The endpoint works out which bundles the person may read. It
-  uses the reader groups of the bundles. The agent cannot influence this.
+  uses the [reader groups](../glossary/reader-groups.md) of the bundles. The agent cannot influence this.
 - **Steps 3 and 4:** The model server turns the query into a vector.
 - **Steps 5 to 8:** PostgreSQL searches by words and by meaning. Both searches look
   only at the readable bundles and only at sections that are currently valid. Each
@@ -61,7 +61,7 @@ reads the file in Git, not the database. `taflux-cloud` does not offer it.
 - With `mode: strict`, the search returns only sections whose current text a person
   confirmed.
 - If no hit fits well, the answer says so (`weak_match`).
-- At `taflux-cloud`, the search leaves out all sections that the trust space does
+- At `taflux-cloud`, the search leaves out all sections that the [trust space](../glossary/trust-space.md) does
   not admit. The index service counts them afterwards. The settings of the trust
   space decide what the agent learns about this.
 - A text that was just saved is found only after the index service has read the

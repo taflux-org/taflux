@@ -13,7 +13,7 @@ x-doc-code:
 
 # Edge
 
-An edge connects two sections and says **how** they belong together. An ordinary link in a text
+An edge connects two [sections](section.md) and says **how** they belong together. An ordinary link in a text
 only says *that* they do.
 
 **Example:** «In the basement» *refines* «Maximum length». Whoever finds the general rule also learns
@@ -31,7 +31,7 @@ that there is a more precise one.
 | `exception` | The exception applies instead of the rule. It only arises when a contradiction is resolved. |
 | `refinement` | Both apply; one is more precise. |
 | `supersedes` | The other section is replaced. |
-| `parallel` | Two bundles have different rules on purpose. |
+| `parallel` | Two [bundles](bundle.md) have different rules on purpose. |
 | `related` | Only a hint, without an effect. |
 
 An edge that an agent or the [suggester](../building-blocks/suggester.md) sets is a proposal until

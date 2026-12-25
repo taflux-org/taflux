@@ -43,7 +43,7 @@ model search, Reto needs all three settings:
 
 | Where | Setting |
 | --- | --- |
-| `schema/trust-spaces.md`, trust space `cloud` | `cloud_access: read_write` |
+| `schema/trust-spaces.md`, [trust space](../../glossary/trust-space.md) `cloud` | `cloud_access: read_write` |
 | `.env` | `TAFLUX_CLOUD_PROFILE=read-write` |
 | `.env` | `TAFLUX_CLOUD_PG_URL`, the address of the filtered database |
 

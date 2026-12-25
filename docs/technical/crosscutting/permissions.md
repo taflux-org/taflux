@@ -64,7 +64,7 @@ group.
 One function decides: `authorize()` in `policy.ts`. It answers three questions:
 
 1. Does this endpoint offer this tool?
-2. May this person call this tool in these bundles? First the reader groups are checked, then
+2. May this person call this tool in these bundles? First the [reader groups](../glossary/reader-groups.md) are checked, then
    the role.
 3. May this person confirm this section, if the bundle uses the four-eyes principle?
 

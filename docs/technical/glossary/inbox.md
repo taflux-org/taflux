@@ -12,7 +12,7 @@ x-doc-code:
 
 # Inbox
 
-New notes first go into the inbox of their bundle. They wait there until a person moves them to the
+New notes first go into the inbox of their [bundle](bundle.md). They wait there until a person moves them to the
 right folder. This is called **filing**.
 
 **Example:** An agent writes down the result of a conversation. The note is in

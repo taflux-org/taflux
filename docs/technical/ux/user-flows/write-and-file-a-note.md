@@ -43,7 +43,7 @@ In «My area», the note is stored at once. There is no inbox.
    destination it says who can read the note there.
 3. She accepts the proposal, chooses another folder, or skips the note.
 
-Filing decides who can read the note. If the destination has other reader groups than the
+Filing decides who can read the note. If the destination has other [reader groups](../../glossary/reader-groups.md) than the
 inbox, the window says so.
 
 ## Afterwards
