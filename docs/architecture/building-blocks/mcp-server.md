@@ -159,3 +159,4 @@ The package `packages/mcp-server` also contains programs that are not endpoints:
 - [Editor](editor.md)
 - [System context](../introduction/system-context.md)
 - [Sign-in](../runtime/sign-in.md)
+- [Permissions](../crosscutting/permissions.md)

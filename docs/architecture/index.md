@@ -57,6 +57,12 @@ license: Apache-2.0
 * [Quarantine](runtime/quarantine.md) - How text from outside gets into the main repository without anyone having to trust its source.
 * [Review cycle](runtime/review-cycle.md) - How confirmed knowledge is reviewed again regularly, without too much work at once.
 
+# Crosscutting concepts
+
+* [Permissions](crosscutting/permissions.md) - Who may read, change, confirm and manage what, and where taflux decides about it.
+* [Confidentiality](crosscutting/confidentiality.md) - How taflux keeps closed knowledge away from models that must not see it, and where this protection ends.
+* [Audit log](crosscutting/audit-log.md) - What taflux records about deliveries, changes and refusals, and which personal data it contains.
+
 # Deployment
 
 * [One server or several](deployment/one-or-several-servers.md) - Which parts of taflux can run on different servers, and which must stay together.

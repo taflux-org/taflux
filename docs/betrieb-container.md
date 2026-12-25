@@ -22,7 +22,9 @@ Ohne diese Angaben und ohne `compose.idp.yaml` startet taflux nicht
 eines eigenen System-Users (`TAFLUX_AGENT_PERSON_*` in `.env`;
 [`INSTALL.md`](../INSTALL.md), «Ein System-User fuer den Agenten»).
 
-> **Nicht geübt:** die Wiederherstellung der Datenbank (§5).
+> **Erst einmal geübt:** die Wiederherstellung von Wissensbasis und Datenbank,
+> mit einem kleinen Aufbau und einer Sicherung in einem Ordner, nicht aus S3
+> (§5).
 
 ---
 
@@ -1134,7 +1136,8 @@ faul noch nicht gebauten Index als «krank».
 - **Eingänge ohne TLS.** Post-Quanten-Schlüsseltausch und HTTP/3 (QUIC)
   wirken erst mit TLS; heute hören die Eingänge nur am Loopback und sprechen
   unverschlüsseltes HTTP (ADR 0002).
-- **Die Wiederherstellung der Datenbank ist nicht geübt** (§5).
+- **Die Wiederherstellung ist erst einmal geübt,** mit einem kleinen Aufbau
+  und nicht aus S3 (§5).
 - **Ein gemeinsames Volume, drei Dienste.** Wer parallel schreibt, verlässt sich
   darauf, dass Git-Commits sich nicht überholen. Für zwei Agenten und einen
   Menschen ist das in Ordnung; für mehr wäre es zu prüfen.

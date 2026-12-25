@@ -129,3 +129,5 @@ the main word.
 - [Trust space](../glossary/trust-space.md)
 - [Review cycle](../runtime/review-cycle.md)
 - [Settings of the services (.env)](../deployment/settings.md)
+- [Audit log](../crosscutting/audit-log.md)
+- [Permissions](../crosscutting/permissions.md)

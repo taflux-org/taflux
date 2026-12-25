@@ -900,8 +900,9 @@ gleichzeitig (`llama-server --parallel`) ist beschrieben, aber nicht die
 Vorgabe: Es braucht mehr Speicher, als ein lokaler Rechner nebenbei hat.
 
 **Stand:** Bau, Tests und Start sind geprüft, ebenso die Eingänge
-und dass die taflux-Dienste kein Internet haben. Nicht geübt ist die
-Wiederherstellung der Datenbank; siehe den Kasten in betrieb-container.md.
+und dass die taflux-Dienste kein Internet haben. Die
+Wiederherstellung ist erst einmal geübt; siehe den Kasten in
+betrieb-container.md.
 
 ---
 

@@ -69,3 +69,4 @@ The complete commands are in
 
 - [One server or several](one-or-several-servers.md)
 - [Search databases](../building-blocks/search-databases.md)
+- [Audit log](../crosscutting/audit-log.md)

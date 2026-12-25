@@ -67,3 +67,4 @@ space contains the section and its person is in the reader groups of the bundle.
 - [One server or several](../deployment/one-or-several-servers.md)
 - [Solution strategy](../introduction/solution-strategy.md)
 - [A team, several models](../ux/usage-contexts/team-several-models.md)
+- [Confidentiality](../crosscutting/confidentiality.md)

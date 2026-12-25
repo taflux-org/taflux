@@ -240,8 +240,7 @@ wiederholen.
 
 Den Ernstfall (Wissensbasis ersetzen, Datenbank zurückspielen) beschreibt
 [`betrieb-container.md`](../betrieb-container.md), Abschnitt «5. Sichern und Wiederherstellen».
-Die Wiederherstellung der Datenbank mit pgBackRest ist dort als **noch nie
-geübt** markiert.
+Die Wiederherstellung ist erst einmal geübt, mit dem Aufbau der Mini-Firma.
 
 **Die Passphrasen** `BACKUP_CIPHER_PASS` und `RESTIC_PASSWORD` getrennt von
 den Sicherungen aufbewahren (zum Beispiel im Passwort-Manager). Ohne sie

@@ -63,6 +63,7 @@ documented on purpose, so nobody mistakes them for guarantees.
   only. The index service uses one shared
   token for all endpoints. Do not expose these setups beyond the machine or
   an internal network.
-- **Restoring from backup has not been rehearsed.** The procedures for
-  restic and pgBackRest are described in [`betrieb-container.md`](docs/betrieb-container.md); test a
-  restore before you rely on it.
+- **Restoring from backup has been rehearsed only once,** with a small demo
+  setup and a backup in a folder, not from S3. The procedures for restic and
+  pgBackRest are described in [`betrieb-container.md`](docs/betrieb-container.md); test a
+  restore with your own setup before you rely on it.

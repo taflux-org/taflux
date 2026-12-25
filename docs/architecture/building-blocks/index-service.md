@@ -87,3 +87,4 @@ database and the model server.
 - [Storage, index and endpoints](storage-index-endpoints.md)
 - [Database tables](../interfaces/database.md)
 - [retrieval](retrieval.md)
+- [Confidentiality](../crosscutting/confidentiality.md)
