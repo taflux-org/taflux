@@ -84,11 +84,12 @@ exists twice. They are kept for 90 days. Administrators see them
 
 - **Protect them like the knowledge itself.** Queries can contain secrets.
 - **The audit log is never deleted automatically.** Only the person log has a period. Whoever
-  needs one for the audit log has to delete old files.
+  needs one for the audit log has to delete old files. A period of 10 years is planned.
 - **The log is no complete proof.** If writing fails, for example because the disk is full, the
   delivery still takes place.
-- An administrator sees the deliveries in the editor. All other entries can only be read in
-  the files.
+- An administrator sees deliveries in the editor. All other entries can only be read in the files.
+- **Known gap:** searches at `taflux-cloud` appear there only if something was left out, and without the query.
+  A search that could not be checked does not appear at all. The complete list is in the log of `taflux-cloud`.
 
 ## Decisions
 

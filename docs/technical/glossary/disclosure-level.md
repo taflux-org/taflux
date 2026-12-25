@@ -50,7 +50,8 @@ Choose `L0` where even the existence of something is secret, for example the nam
 - The level cannot be set for a single [bundle](bundle.md). An answer comes from many bundles, and the hint is
   about what is *not* in it. For a part of the knowledge, use a trust space of its own.
 - Bundles the person may not read are never mentioned, whatever the level.
-- People see all numbers in the editor («Delivery» in the settings), if they are administrators.
+- Administrators see the numbers in the editor («Delivery» in the settings), whatever the level.
+  [What is missing there](../crosscutting/audit-log.md#handling-the-logs).
 
 ## See also
 

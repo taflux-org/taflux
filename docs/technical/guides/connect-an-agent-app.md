@@ -105,7 +105,7 @@ Which of the fields for confidential sections appear depends on the
 **Never add the last two numbers.** Someone could repeat the search without `strict` and work out the
 confidential number from the difference.
 
-In the editor, administrators see all deliveries, whatever the app shows.
+In the editor, administrators see which searches left something out, whatever the app shows.
 
 ## Check
 

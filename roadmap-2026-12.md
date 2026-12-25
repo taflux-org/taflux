@@ -61,13 +61,15 @@ The details are in the [design](docs/entwurf/separate-repositories-joint-queries
 
 ## Smaller open items
 
-Each of the first four has a note in German with the effort and the best time:
+The items with a link have a note in German with the effort and the best time:
 
 | Item | Best time |
 | --- | --- |
 | [Contrast of the light grey text](docs/further_dev/kontrast-der-hellgrauen-schrift.md) | now |
 | [Hints about maintenance promise too much](docs/further_dev/hinweistexte-zur-pflege.md) | now, at the latest before the first real users |
-| [Retention period for the audit log](docs/further_dev/audit-log-aufbewahrungsfrist.md) | before real people use taflux |
+| [Retention period for the audit log](docs/further_dev/audit-log-aufbewahrungsfrist.md): 10 years | before real people use taflux |
+| [Show all deliveries of the cloud endpoint](docs/further_dev/auslieferungen-vollstaendig-anzeigen.md) | before the cloud endpoint may search, together with the retention period |
+| [Confirm only the text the person has seen](docs/further_dev/bestaetigen-was-man-gesehen-hat.md) | before several people or writing agents use taflux |
 | [Consent for an embedding model at a provider](docs/further_dev/zustimmung-fuer-externes-embedding.md) | before such a model is used for the first time |
 | Measure again: 100 bundles × 10 000 notes, next to the measurement with 1 000 000 notes (about 46 GB of disk) | before a very large knowledge base goes live |
 | `/dev/shm` of the database container is 64 MB: building an HNSW index in parallel needs more. Check `shm_size` for full passes. | together with the measurement |

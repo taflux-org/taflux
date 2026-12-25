@@ -47,11 +47,13 @@ not exist, it uses the most closed one.
 
 ## Changing from one to several
 
-Without `schema/trust-spaces.md`, there is one trust space that admits everything. After adding a filtering one,
-its database is **empty or almost empty at first**: it admits only sections whose level and text a person has
-confirmed. Confirm the most important sections first.
+Without `schema/trust-spaces.md`, there is one trust space that admits everything. A filtering one that is added
+later contains only what a person has already confirmed and what its level allows. Sections confirmed in the
+editor are there at once. **Imported notes and notes written by agents are missing until someone confirms them.**
 
-taflux has no function to confirm many sections at once. It is planned in the concept, but not built.
+There is deliberately no way to confirm many sections at once: a [confirmation](confirmation.md) says that a person has read exactly
+this text. Begin with the sections the cloud model really needs. The editor and agents with a trusted model find
+the others anyway, marked as unconfirmed.
 
 ## Not to be confused with
 

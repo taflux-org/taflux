@@ -32,7 +32,9 @@ to be done first.
 | Someone connects a cloud model to `taflux-local` | Closed knowledge reaches the provider. taflux does not notice. | [Set up the agent apps](../guides/connect-an-agent-app.md) so that nobody can do this |
 | An agent with closed knowledge has access to the internet | It can pass on what it reads. | [No way out](../crosscutting/confidentiality.md) for such agents |
 | The embedding model can be at a provider without consent | All knowledge reaches a provider without a decision in Git. | Check `TAFLUX_EMBED_URL` |
-| The audit log is never deleted | Search queries are kept without limit. | Delete old files regularly |
+| The audit log is never deleted | Search queries are kept without limit. A period of 10 years is planned. | Delete old files regularly |
+| The editor does not show every search at the cloud endpoint | An administrator cannot tell «nothing missing» from «not checked». | Look into the [log of `taflux-cloud`](../crosscutting/audit-log.md#handling-the-logs) |
+| A text can change between reading and confirming | A person vouches for a text she has not seen. | Look at the section again before confirming |
 | Deleted text stays in the Git history | Personal data cannot be removed completely. | Do not store personal data in taflux |
 
 ## Dependencies
