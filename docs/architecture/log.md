@@ -15,3 +15,4 @@
 * **Update**: A new page describes the settings of the services in `.env`.
 * **Update**: New pages describe permissions, confidentiality and the audit log.
 * **Update**: A new page describes all models in one place. New pages give an overview of the decisions, the quality and the risks.
+* **Update**: The glossary now explains ten more terms, one per page.

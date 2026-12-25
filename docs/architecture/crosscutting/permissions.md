@@ -111,3 +111,5 @@ she could not decide. Every showing is recorded in the [audit log](audit-log.md)
 - [Sign-in](../runtime/sign-in.md): where the groups come from
 - [mcp-server](../building-blocks/mcp-server.md): the checks before every tool
 - [Settings in the knowledge base](../interfaces/settings-files.md)
+- [Bundle](../glossary/bundle.md)
+- [Reader groups](../glossary/reader-groups.md)

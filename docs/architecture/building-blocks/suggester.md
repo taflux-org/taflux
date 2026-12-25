@@ -103,3 +103,4 @@ with.
 - [mcp-server](mcp-server.md)
 - [retrieval](retrieval.md)
 - [Resolve a contradiction](../ux/user-flows/resolve-a-contradiction.md)
+- [Edge](../glossary/edge.md)

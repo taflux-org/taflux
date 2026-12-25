@@ -144,3 +144,4 @@ Often it helps to react to these:
 - [mcp-server](../building-blocks/mcp-server.md): the checks before every tool
 - [Note format](note-format.md)
 - [HTTP](http.md): connection and sign-in
+- [Endpoint](../glossary/endpoint.md)

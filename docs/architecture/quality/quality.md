@@ -61,12 +61,23 @@ With large knowledge bases on a developer's Mac, these times were measured:
 | --- | --- | --- | --- |
 | 100,000 | 100 | search by someone who may read everything | about 0.3 s |
 | 100,000 | 100 | create a section | about 0.5 s |
-| 1,000,000 | 1,000 | search by someone who may read everything | about 9 s |
+| 1,000,000 | 1,000 | search by someone who may read everything | about 9 s, before the change described below |
 | 1,000,000 | 1,000 | build the databases completely again | 37 minutes |
 
-The slow search with 1,000 bundles affected only people who may read nearly all of them. After this
-measurement, the search table was divided by reader groups instead of bundles, to solve this. The
-large measurement has not been repeated since then.
+### What has changed since the large measurement
+
+The slow search affected only people who may read very many bundles. The reason was not the number
+of notes: the table was divided by bundle, and a search had to look into the part of every readable
+bundle, up to 1,000 of them.
+
+Today, the table is divided by [reader groups](../glossary/reader-groups.md). All bundles with the
+same reader groups share one part, so a search is expected to look into 5 to 20 parts instead of
+1,000. This removes the cause.
+
+**The large measurement was deliberately not repeated**, because it takes many hours and about
+46 GB of disk space. The time of about 9 seconds therefore no longer describes the current state,
+but there is no new number yet. It should be measured again before someone runs taflux with a very
+large knowledge base, or if many people have more than 20 to 50 combinations of reader groups.
 
 The measurements used simple vectors, not a real embedding model. With a real model, the first
 build takes much longer, because every section needs a vector.

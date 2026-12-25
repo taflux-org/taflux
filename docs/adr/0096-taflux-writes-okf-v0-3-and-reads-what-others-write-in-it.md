@@ -2,8 +2,10 @@
 
 ## Status
 
-Proposed, 2026-12-18; E6 decided by the user, E5 put back until a concept
-for footnotes exists. Design:
+Accepted, 2026-12-18; E6 decided by the user. E5 (footnotes and foreign
+sources) is decided by
+[ADR 0100](0100-a-footnote-cites-a-source-entry-and-taflux-writes-its-definition-in-the-section.md).
+Design:
 [`entwurf/okf-v0.3.md`](../entwurf/okf-v0.3.md#tfx-773bb6e) (packages B, C
 and D, decisions E5 and E6). Supersedes in ADR 0068 the sentence «Jede
 `.md` ist jederzeit ein vollständiges OKF-v0.2-Konzept» (Consequences):

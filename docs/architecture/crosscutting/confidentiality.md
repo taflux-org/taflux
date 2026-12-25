@@ -120,3 +120,4 @@ to run a model in-house or at a provider.
 - [Index service](../building-blocks/index-service.md): fills the databases
 - [Quarantine](../runtime/quarantine.md)
 - [Risks and open points](../quality/risks.md)
+- [Classification](../glossary/classification.md)

@@ -68,3 +68,4 @@ space contains the section and its person is in the reader groups of the bundle.
 - [Solution strategy](../introduction/solution-strategy.md)
 - [A team, several models](../ux/usage-contexts/team-several-models.md)
 - [Confidentiality](../crosscutting/confidentiality.md)
+- [Classification](classification.md)

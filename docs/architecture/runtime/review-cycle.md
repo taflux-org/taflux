@@ -74,3 +74,4 @@ new interval, the editor shows how many sections would become overdue at once.
 
 - [Confirm a section](../ux/user-flows/confirm-a-section.md)
 - [Settings in the knowledge base](../interfaces/settings-files.md)
+- [Confirmation](../glossary/confirmation.md)

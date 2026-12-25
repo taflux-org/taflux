@@ -78,6 +78,16 @@ license: Apache-2.0
 
 # Glossary
 
+* [Bindingness](glossary/bindingness.md) - How strictly a section applies: binding, recommended or informational.
+* [Bundle](glossary/bundle.md) - A folder of notes with its own rights and rules.
+* [Classification](glossary/classification.md) - How confidential a section is, in four levels.
+* [Confirmation](glossary/confirmation.md) - A person vouches for exactly the current text of a section.
+* [Edge](glossary/edge.md) - A connection between two sections that says how they relate to each other.
+* [Endpoint](glossary/endpoint.md) - A running taflux server that offers tools to people or agents.
+* [Inbox](glossary/inbox.md) - A folder in which new notes wait until a person files them.
+* [Maintenance](glossary/maintenance.md) - Whether an agent may change a section, or only people.
+* [Reader groups](glossary/reader-groups.md) - The groups whose members may find and read everything in a bundle.
+* [Section](glossary/section.md) - The smallest unit of knowledge in taflux: a heading with its text, reviewed on its own.
 * [Trust space](glossary/trust-space.md) - Decides which sections an endpoint can find, and so which model can see them.
 * [Zone](glossary/zone.md) - An installation of taflux of its own, separated from others by servers and passwords; sharing knowledge between zones is planned.
 

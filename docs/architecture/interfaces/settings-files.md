@@ -131,3 +131,6 @@ the main word.
 - [Settings of the services (.env)](../deployment/settings.md)
 - [Audit log](../crosscutting/audit-log.md)
 - [Permissions](../crosscutting/permissions.md)
+- [Bindingness](../glossary/bindingness.md)
+- [Bundle](../glossary/bundle.md)
+- [Edge](../glossary/edge.md)

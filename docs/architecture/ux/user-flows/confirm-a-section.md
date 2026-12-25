@@ -73,3 +73,4 @@ There is no button that confirms several sections at once.
 - [Release a text from quarantine](release-from-quarantine.md)
 - [Resolve a contradiction](resolve-a-contradiction.md)
 - [Review cycle](../../runtime/review-cycle.md): why a confirmed section comes back
+- [Confirmation](../../glossary/confirmation.md)

@@ -78,3 +78,4 @@ A service deletes expired sections once a day. Git still contains the deleted te
 - [Release a text from quarantine](../ux/user-flows/release-from-quarantine.md): what the person sees
 - [Ways to write a note](ways-to-write-a-note.md)
 - [Confidentiality](../crosscutting/confidentiality.md)
+- [Inbox](../glossary/inbox.md)
