@@ -42,6 +42,7 @@ TAFLUX_PG_CLOUD_PASSWORD=$(openssl rand -hex 24)
 TAFLUX_PG_INDEXER_PASSWORD=$(openssl rand -hex 24)
 TAFLUX_PG_AUTH_PASSWORD=$(openssl rand -hex 24)
 TAFLUX_INDEXER_TOKEN=$(openssl rand -hex 32)
+TAFLUX_INBOX_TOKEN=$(openssl rand -hex 32)
 BACKUP_CIPHER_PASS=$(openssl rand -hex 32)
 RESTIC_PASSWORD=$(openssl rand -hex 32)
 TAFLUX_MODEL_API_KEY=$(cat ~/models/qwen3/api-keys.txt)
@@ -66,7 +67,7 @@ EOF
 grep -c '^[A-Z]' .env.kmu
 ```
 
-Erwartet: `20` (Zeilen mit einem Wert). Das Client-Geheimnis
+Erwartet: `21` (Zeilen mit einem Wert). Das Client-Geheimnis
 `taflux-editor-dev-secret` steht fest im Realm der Demo. In echtem Betrieb
 kommt es von der IT der Firma.
 

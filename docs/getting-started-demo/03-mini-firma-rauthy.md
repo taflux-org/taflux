@@ -51,7 +51,7 @@ BACKUP_CIPHER_PASS=$(openssl rand -hex 32)
 RESTIC_PASSWORD=$(openssl rand -hex 32)
 TAFLUX_MODEL_API_KEY=$(cat ~/models/qwen3/api-keys.txt)
 
-TAFLUX_INBOX_TOKEN=af490b3169b3c6d80cb16e1ef8f35ae2aa897ba81ce2be13cb45b5aeddaccde6
+TAFLUX_INBOX_TOKEN=$(openssl rand -hex 32)
 
 # Git author of the editor when the sign-in names no person
 TAFLUX_GIT_AUTHOR_NAME=taflux Editor
