@@ -1,7 +1,7 @@
 # taflux — Begriffe Deutsch ↔ Englisch
 
 Nachschlagewerk für die Begriffe der Oberfläche (`packages/editor/src/locales/{de-CH,en-US}.json`),
-der Fachschicht (`packages/editor/src/lib/i18n.tsx`: `VALUE_LABEL`, `KEY_LABEL`, `AXIS_LABEL`, `KIND_LABEL`),
+der taflux-Begriffe im Editor (`packages/editor/src/lib/i18n.tsx`: `VALUE_LABEL`, `KEY_LABEL`, `AXIS_LABEL`, `KIND_LABEL`),
 des Codes (`knowledge-store/src/types.ts`, `reasons.ts`, `mcp-server/src/tool-registry.ts`, Dateinamen, Tests),
 von `.env.example` und der ADRs (`docs/adr/`). Ausführliche Definitionen: [`glossary.md`](glossary.md).
 

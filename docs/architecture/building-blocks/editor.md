@@ -70,7 +70,7 @@ contains neither search text nor file names.
 | `src/panels/` | One file per area, for example the note, the search field or the settings |
 | `src/lib/` | Connection to the server, addresses, search expressions, permissions for the display |
 | `src/lib/editor/` | The text editor for Markdown, based on Milkdown |
-| `src/locales/` | All texts in German, English, Italian and French |
+| `src/locales/` | All texts, one file per language: `de-CH`, `en-US`, `it-CH`, `fr-CH` |
 
 The user interface is built with React. No visible text is written directly in the
 code. The type check and the tests fail if a text is missing in

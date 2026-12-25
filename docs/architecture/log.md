@@ -4,3 +4,6 @@
 * **Creation**: First sample with seven pages, the [diagram guideline](diagrams/guideline.md), the diagram generator and the checks.
 * **Update**: The page about mcp-server is rewritten. New pages describe storage, index and endpoints, the index service, the search databases, one search, and one server or several.
 * **Update**: New pages describe the four packages, knowledge-store, retrieval, the editor and the suggester.
+* **Update**: New pages describe the goals, the constraints and the solution strategy.
+* **Update**: A new page explains zones. System context, constraints and solution strategy now say which parts are settings.
+* **Update**: Three new pages describe how a team and a company with several zones use taflux.

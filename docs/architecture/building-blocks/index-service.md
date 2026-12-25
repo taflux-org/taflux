@@ -1,7 +1,7 @@
 ---
 type: Building Block
 title: "Index service"
-description: "Reads the commits of the main repository and is the only program that writes the search databases."
+description: "Reads the commits of the main repository and is the only program that writes the search databases of its installation."
 tags: [building-block, index, git]
 status: draft
 generated: { by: "claude/opus-5.6", at: "2026-12-25T16:00:00Z" }

@@ -26,7 +26,8 @@ answers the question: **Which model may see this section?**
 ## How it works
 
 Each trust space has a highest classification it admits. The levels, from open
-to closed, are `public`, `internal`, `confidential` and `secret`.
+to closed, are `public`, `internal`, `confidential` and `secret`. The company decides
+how many trust spaces there are, from one for everything to several steps.
 
 - The **most closed trust space** admits `secret`. It contains every section,
   except those in quarantine.
@@ -45,6 +46,9 @@ If an endpoint with access to the knowledge base names a trust space that does
 not exist, it uses the most closed one.
 
 ## Not to be confused with
+
+A **[zone](zone.md)** is an installation of taflux of its own. Every zone has its own
+trust spaces.
 
 **Reader groups** answer a different question: Which people may read this
 bundle? Both apply at the same time. An agent finds a section only if its trust

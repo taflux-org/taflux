@@ -65,7 +65,11 @@ sections again with the full vectors.
 
 ## Models
 
-`retrieval` calls the models over HTTP. It does not contain a model.
+`retrieval` calls the models over HTTP. It does not contain a model. The models can run
+in-house or at a provider. A provider for the embedding model must offer an interface in
+the format of OpenAI, one for the reranker in the format of Cohere. A reranker at a
+provider also needs the setting `reranker: external` in the trust space. The provider sees
+the texts it works on.
 
 | Model | Default in `compose.yaml` | If the model cannot be reached |
 | --- | --- | --- |

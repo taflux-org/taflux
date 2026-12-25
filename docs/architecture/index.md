@@ -7,11 +7,17 @@ license: Apache-2.0
 
 # Introduction
 
+* [Goals](introduction/goals.md) - What taflux is for, which qualities matter most, who relies on it, and what it is not for.
+* [Constraints](introduction/constraints.md) - What is fixed for taflux: technology, operation, language and license, what is free to choose, and the known limits.
 * [System context](introduction/system-context.md) - Who and what taflux is connected to, and who opens each connection.
+* [Solution strategy](introduction/solution-strategy.md) - The basic ideas taflux is built on, why they were chosen, and what they cost.
 
 # User experience
 
 * [One person, several models](ux/usage-contexts/one-person-several-models.md) - One person uses a trusted model and a cloud model at the same time, each with its own level of access.
+* [A team, one model](ux/usage-contexts/team-one-model.md) - A small team signs in and uses one trusted model; reader groups decide who reads what.
+* [A team, several models](ux/usage-contexts/team-several-models.md) - A company with several teams uses trusted models and cloud models; trust spaces and reader groups apply together.
+* [Company divisions with several zones](ux/usage-contexts/corporate-divisions-several-zones.md) - Divisions of a company each run a taflux of their own; reading the notes of another zone is planned.
 * [Confirm a section](ux/user-flows/confirm-a-section.md) - How a person checks a waiting section in the editor and takes responsibility for it.
 
 # Building blocks
@@ -19,7 +25,7 @@ license: Apache-2.0
 * [Storage, index and endpoints](building-blocks/storage-index-endpoints.md) - The two parts of taflux: Git and the index service hold and process the knowledge; databases and endpoints make it available.
 * [The four packages](building-blocks/packages.md) - How the source code is divided, and which package may use which.
 * [mcp-server](building-blocks/mcp-server.md) - The program behind every endpoint: which endpoints there are, what a tool call passes, and which source each operation reads or writes.
-* [Index service](building-blocks/index-service.md) - Reads the commits of the main repository and is the only program that writes the search databases.
+* [Index service](building-blocks/index-service.md) - Reads the commits of the main repository and is the only program that writes the search databases of its installation.
 * [Search databases](building-blocks/search-databases.md) - What the PostgreSQL databases contain, who writes and reads them, and what can be built again from Git.
 * [knowledge-store](building-blocks/knowledge-store.md) - The package with the rules: how a note is stored, what is checked before each commit, and who may do what.
 * [retrieval](building-blocks/retrieval.md) - The package for search: it writes the search databases, finds sections by words and by meaning, and puts the results in order.
@@ -39,6 +45,7 @@ license: Apache-2.0
 # Glossary
 
 * [Trust space](glossary/trust-space.md) - Decides which sections an endpoint can find, and so which model can see them.
+* [Zone](glossary/zone.md) - An installation of taflux of its own, separated from others by servers and passwords; sharing knowledge between zones is planned.
 
 # About this documentation
 
