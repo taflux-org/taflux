@@ -117,7 +117,10 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
         if (!read) {
           return fail(new TafluxError("not_found", `note not found: ${args.file}`));
         }
-        const note = await withPreviousBodies(read, ctx.git);
+        // The replaced text comes out of git's history, so only a person gets
+        // it (ADR 0110): an agent could otherwise read what was taken out of
+        // the section. Fail closed: any other actor gets the current text.
+        const note = ctx.actor === "human" ? await withPreviousBodies(read, ctx.git) : read;
         // «Zuletzt geändert von» from git, instead of a list of changes in
         // the file. Only on request: the editor reads
         // every note at start and asks for this only for the open one.

@@ -139,7 +139,8 @@ export interface SectionView {
 /**
  * Fills `previous_body` from git for sections that carry `previous`. Without
  * a git that can read history it stays absent: the comparison view then has
- * nothing to show, which is visible, not wrong.
+ * nothing to show, which is visible, not wrong. For people only: the callers
+ * leave it out for an agent (ADR 0110).
  */
 export async function withPreviousBodies(
   view: NoteView,

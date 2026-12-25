@@ -70,7 +70,7 @@ Das ist bewusst so und wird nicht durch einen History-Rewrite ergänzt. Die Hist
 
 **Was daraus für eine Fehlablage folgt.** Landet ein Inhalt im falschen Bundle — also für einen breiteren Leserkreis als vorgesehen —, wirkt seine Entfernung nur nach vorn. Wer das Repo klonen darf, erreicht ihn weiterhin über gewöhnliche Git-Werkzeuge. Drei Dinge begrenzen den Schaden, und sie sind die ehrliche Antwort auf diesen Fall:
 
-- **Der Weg ist eng.** Weder der Indexer noch der MCP-Server berühren die Historie; ein Agent erreicht sie nie. Es braucht einen Menschen mit Repo-Zugriff und der Absicht, im Log zu suchen — dieselbe Grenze zwischen Versehen und Vorsatz, die auch das [Vertraulichkeits-Routing](#die-grenze-des-schutzes-versehen-vs-vorsatz) zieht. Das Ziel ist nicht, Wissen berechtigungsdicht zu machen, sondern seine Verbreitung einzudämmen.
+- **Der Weg ist eng.** Kein Text aus der Historie gelangt in den Index oder zu einem Agenten; die eine Ausnahme im Editor steht unter den [Invarianten](#zwei-invarianten-auf-denen-diese-löschsemantik-beruht). Es braucht einen Menschen mit Repo-Zugriff und der Absicht, im Log zu suchen — dieselbe Grenze zwischen Versehen und Vorsatz, die auch das [Vertraulichkeits-Routing](#die-grenze-des-schutzes-versehen-vs-vorsatz) zieht. Das Ziel ist nicht, Wissen berechtigungsdicht zu machen, sondern seine Verbreitung einzudämmen.
 - **Der Vorfall wird protokolliert.** Eine erkannte Fehlablage gehört als Ereignis in das Datenschutz-Protokoll: was betroffen war, seit wann, welcher Leserkreis Zugriff hatte, wann korrigiert wurde. Das ist die Meldung, die ein Kunde im Ernstfall braucht — und sie ist mehr, als ein System liefert, das den Inhalt still überschreibt.
 - **Der History-Rewrite bleibt die Notfallmassnahme.** Er ist kein Löschmechanismus des Systems und darf nie zu einem werden; als einmalige, begründete und dokumentierte Ausnahme bei einem schwerwiegenden Vorfall steht er dem Betreiber offen. Er kostet die Unversehrtheit des Audit-Trails ab diesem Punkt, und genau deshalb ist er die letzte und nicht die erste Option.
 
@@ -80,8 +80,10 @@ Das ist bewusst so und wird nicht durch einen History-Rewrite ergänzt. Die Hist
 
 Der Wert der obigen Zusage steht und fällt damit, dass die Historie tatsächlich unerreichbar bleibt. Zwei Regeln sichern das ab, und sie sind nicht verhandelbar:
 
-- **Der Indexer liest ausschliesslich den Arbeitsbaum, niemals die Git-Historie.** Weder Volltext-, noch Vektor-, noch Fakten-Index werden je aus vergangenen Commits gespeist. Ein gelöschter Inhalt kann damit nicht als Retrieval-Treffer auftauchen — auch nicht durch einen Programmierfehler an anderer Stelle, weil der Pfad schlicht nicht existiert.
-- **Der MCP-Server exponiert kein historienlesendes Tool.** Kein `git_log`, kein `git_show`, kein „Stand von letzter Woche". Ein Agent kann in seinem Loop beliebig viele Aufrufe absetzen und erreicht die Historie nie. Wer sie einsehen will, tut das mit Git-Werkzeugen ausserhalb des Agenten — als bewusster menschlicher Akt.
+- **Der Indexdienst übernimmt nur den Stand des neuesten Commits in den Index, nie den Text älterer Commits.** Weder Volltext-, noch Vektor-, noch Fakten-Index werden je aus vergangenen Commits gespeist. Ein gelöschter Inhalt kann damit nicht als Retrieval-Treffer auftauchen — auch nicht durch einen Programmierfehler an anderer Stelle, weil der Pfad schlicht nicht existiert.
+- **Der MCP-Server gibt keinem Agenten Text aus der Historie.** Kein `git_log`, kein `git_show`, kein „Stand von letzter Woche". Ein Agent kann in seinem Loop beliebig viele Aufrufe absetzen und erreicht die Historie nie. Wer sie einsehen will, tut das mit Git-Werkzeugen ausserhalb des Agenten — als bewusster menschlicher Akt.
+
+**Eine benannte Ausnahme, nur für Menschen:** Hat ein Agent einen Abschnitt neu geschrieben, zeigt der Editor einer Person den ersetzten Text zum Vergleich, bis sie speichert oder bestätigt; ein Agent erhält ihn nie ([ADR 0110](adr/0110-the-text-an-agent-replaced-is-shown-to-people-only.md)). Wer eine Datei zuletzt geändert hat und wann, darf auch ein Agent abfragen: Das ist eine Angabe zu Person und Zeit, kein Text.
 
 Zusammengenommen: Gelöschtes Wissen kann selbst bei einem Fehler in der Anwendungslogik nicht zu einem Cloud-Modell wandern, weil kein Codepfad es je in den Kontext holen kann.
 
@@ -1347,7 +1349,7 @@ Eine Wissensbasis nützt nichts, wenn der Agent sie nicht fragt. Die Erwartung �
 
 **Zwei Nebenwirkungen, die das Systemdesign bestätigen.** Erzwungene Konsultation erzeugt viele Abfragen *ohne* guten Treffer — womit das [Vertrauenssignal](#wenn-nichts-wirklich-passt-das-vertrauenssignal) von einer Ergänzung zur Voraussetzung wird: Ohne es liefert jede beiläufige Frage den nächstbesten Abschnitt als vermeintliche Firmenregel. Und sie erhöht die Zahl der Retrieval-Aufrufe innerhalb einer einzigen Antwort, was die Entscheidung nachträglich stützt, die Vertraulichkeitsgrenze am Retrieval statt am Anfang der Anfrage zu ziehen.
 
-**Sicherheits-Hinweis:** Lesende MCP-Server mit read-only-Rechten und auf das Wissensverzeichnis begrenzt betreiben; Tool-Allowlist für alles, was schreibt. Und: kein Tool, das die Git-Historie liest (siehe [Invarianten](#zwei-invarianten-auf-denen-diese-löschsemantik-beruht)).
+**Sicherheits-Hinweis:** Lesende MCP-Server mit read-only-Rechten und auf das Wissensverzeichnis begrenzt betreiben; Tool-Allowlist für alles, was schreibt. Und: kein Tool, das einem Agenten Text aus der Git-Historie liefert (siehe [Invarianten](#zwei-invarianten-auf-denen-diese-löschsemantik-beruht)).
 
 ------
 
@@ -2118,7 +2120,7 @@ Die drei heiklen Operationen — Löschen, Neu-Erstellen, Teilen — dürfen **n
 - **Rückgabe:** betroffene `section_id`s und Commit-Referenz, damit der Client seine Ansicht aktualisieren kann.
 - **Rückgabe zweigleisig: Text \*und\* `structuredContent`.** Jedes Werkzeug liefert neben dem Text, den das Modell liest, dieselbe Information strukturiert. Der Textteil ist die Rückfallebene, der strukturierte Teil die Grundlage jedes [Panels](#mcp-apps-panels-in-jedem-host) — und der Unterschied zwischen einer Anzeige, die das Modell wiedergeben *kann*, und einer, die gerendert *wird*. Das betrifft alle Werkzeuge, nicht nur die mit Panel, und ist früh billig und später ein Umbau.
 - **Zustand übernehmen:** Bei Teilungen übernehmen neue Abschnitte Klassifizierung, Gültigkeit und Verbindlichkeit des Ursprungs; eine Bestätigung übernehmen sie nicht, weil den neuen Abschnitt noch niemand geprüft hat.
-- **Keine Historien-Tools.** Der Server exponiert grundsätzlich kein Werkzeug, das vergangene Commits liest.
+- **Keine Historien-Tools.** Der Server bietet kein Werkzeug an, das einem Agenten Text aus vergangenen Commits liefert. Die Ausnahme für den Editor steht unter den [Invarianten](#zwei-invarianten-auf-denen-diese-löschsemantik-beruht).
 - **Kein Schreiben über die Sichtgrenze.** Jede Operation wird gegen den aufgelösten Suchraum der Sitzung geprüft; ein Agent kann nicht in einen Bundle schreiben, den sein Mensch nicht lesen darf.
 
 ### Lese-Tools
@@ -3064,7 +3066,7 @@ Die Aufwände sind Planungsgrössen, keine Zusagen. Die realistische Bandbreite 
 
 - Entfernt das Löschen eines Abschnitts wirklich alles aus dem Arbeitsstand? Prosa, Abschnittszeile, Einträge in `<name>.facts.yaml`, *alle* zugehörigen Vektoren, Volltext-Einträge, Zeilen in `index.md` — bleibt kein Cache zurück?
 - Ist der Neuaufbau deterministisch? Nach dem Löschen re-indizieren und prüfen, dass das Ergebnis exakt dem entspricht, was aus den verbliebenen Quellen folgt.
-- Greift der Historien-Ausschluss? Nachweisen, dass kein Indexer-Codepfad und kein MCP-Tool auf vergangene Commits zugreift.
+- Greift der Historien-Ausschluss? Nachweisen, dass kein Text aus vergangenen Commits in einen Index gelangt und kein MCP-Tool einem Agenten solchen Text liefert.
 
 **Die Vertraulichkeitsgrenze testen:**
 
