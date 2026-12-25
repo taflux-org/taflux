@@ -16,3 +16,4 @@
 * **Update**: New pages describe permissions, confidentiality and the audit log.
 * **Update**: A new page describes all models in one place. New pages give an overview of the decisions, the quality and the risks.
 * **Update**: The glossary now explains ten more terms, one per page.
+* **Update**: The folder is now called `docs/technical/`, because guides will be added to the description of the architecture.

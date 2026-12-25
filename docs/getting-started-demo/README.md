@@ -16,7 +16,7 @@ zum Beispiel bei Infomaniak).
 >
 > Sobald andere Rechner zugreifen, ist HTTPS Pflicht. Dafür ist
 > verantwortlich, wer taflux betreibt. Was es braucht:
-> [HTTP, «Encryption»](../architecture/interfaces/http.md#encryption).
+> [HTTP, «Encryption»](../technical/interfaces/http.md#encryption).
 
 | Datei | Für wen | Anmeldung | Wissen | Cloud-Agent | Quarantäne |
 | --- | --- | --- | --- | --- | --- |

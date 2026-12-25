@@ -279,7 +279,7 @@ rm -rf daten/kmu .env.kmu
 > **ACHTUNG: Ohne HTTPS nie im Netz freigeben.** Dieser Aufbau ist
 > unverschlüsselt. Greifen andere Rechner zu, ist HTTPS Pflicht, und dafür
 > ist verantwortlich, wer taflux betreibt. Was es braucht:
-> [HTTP, «Encryption»](../architecture/interfaces/http.md#encryption).
+> [HTTP, «Encryption»](../technical/interfaces/http.md#encryption).
 
 - **Der IdP der Firma statt des Demo-Keycloak.** Die IT legt zwei Clients
   an: einen vertraulichen für den Editor (Redirect URI

@@ -6,9 +6,9 @@ tags: [diagrams, documentation]
 status: draft
 generated: { by: "claude/opus-5.6", at: "2026-12-25T12:30:00Z" }
 x-doc-code:
-  - docs/architecture/diagrams/taflux_diagrams.py
-  - docs/architecture/diagrams/generate.py
-  - docs/architecture/tools/check.py
+  - docs/technical/diagrams/taflux_diagrams.py
+  - docs/technical/diagrams/generate.py
+  - docs/technical/tools/check.py
 ---
 
 # Diagram guideline
@@ -25,7 +25,7 @@ pictures look alike.
 2. Draw all diagrams. Python 3.9 or newer is enough:
 
    ```bash
-   python3 docs/architecture/diagrams/generate.py
+   python3 docs/technical/diagrams/generate.py
    ```
 
 3. Look at the picture and link it on the page, with a text that says what it
@@ -103,7 +103,7 @@ This command changes nothing and reports SVG files that no longer match their
 description:
 
 ```bash
-python3 docs/architecture/diagrams/generate.py --check
+python3 docs/technical/diagrams/generate.py --check
 ```
 
 For a presentation, `--png <folder>` also writes PNG files. This needs the

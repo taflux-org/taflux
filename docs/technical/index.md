@@ -1,6 +1,6 @@
 ---
 okf_version: "0.3"
-title: "taflux architecture"
+title: "taflux technical documentation"
 description: "How taflux is built and how people use it, as it is today. Use it for questions about components, processes, roles and terms."
 license: Apache-2.0
 ---

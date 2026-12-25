@@ -1,6 +1,6 @@
 """Check the taflux architecture documentation.
 
-    python3 docs/architecture/tools/check.py
+    python3 docs/technical/tools/check.py
 
 Runs, in this order:
   1. the official OKF v0.3 validator (okf_validate.py), with --strict

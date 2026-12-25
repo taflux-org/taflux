@@ -25,7 +25,7 @@ Architekturentscheide stehen in [docs/adr/](docs/adr/), Begriffe im
 > unverschlüsselt übers Netz.
 >
 > Was es für HTTPS braucht:
-> [HTTP, «Encryption»](docs/architecture/interfaces/http.md#encryption).
+> [HTTP, «Encryption»](docs/technical/interfaces/http.md#encryption).
 
 ## Zwei Verzeichnisse, die nie dasselbe sind
 

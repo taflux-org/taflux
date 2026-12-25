@@ -399,7 +399,7 @@ in jedem neuen Terminal neu setzen, Abschnitt 3).
 > **ACHTUNG: Ohne HTTPS nie im Netz freigeben.** Dieser Aufbau ist
 > unverschlüsselt. Greifen andere Rechner zu, ist HTTPS Pflicht, und dafür
 > ist verantwortlich, wer taflux betreibt. Was es braucht:
-> [HTTP, «Encryption»](../architecture/interfaces/http.md#encryption).
+> [HTTP, «Encryption»](../technical/interfaces/http.md#encryption).
 
 - **Ein eigener Rechner oder ein kleiner Server**, der läuft, auch wenn
   der Laptop zu ist. Die Ports bleiben an `127.0.0.1`; von aussen nur über

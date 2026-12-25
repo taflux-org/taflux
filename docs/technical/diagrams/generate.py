@@ -1,8 +1,8 @@
 """Draw every diagram of the taflux documentation.
 
-    python3 docs/architecture/diagrams/generate.py            write the SVG files
-    python3 docs/architecture/diagrams/generate.py --check    write nothing; fail if a file is out of date
-    python3 docs/architecture/diagrams/generate.py --png DIR  also write PNG files into DIR (needs cairosvg)
+    python3 docs/technical/diagrams/generate.py            write the SVG files
+    python3 docs/technical/diagrams/generate.py --check    write nothing; fail if a file is out of date
+    python3 docs/technical/diagrams/generate.py --png DIR  also write PNG files into DIR (needs cairosvg)
 
 Each file in src/ describes one diagram: a function `diagram()` that returns
 a Graph or a Sequence. src/system_context.py becomes svg/system-context.svg.

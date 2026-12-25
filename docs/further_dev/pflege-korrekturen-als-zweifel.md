@@ -1,7 +1,7 @@
 # Pflege: häufige Korrekturen als Grund für «im Zweifel»
 
 Stand: Idee, nicht gebaut, nicht entschieden. Aufgefallen beim Schreiben
-des Glossars ([`maintenance.md`](../architecture/glossary/maintenance.md)).
+des Glossars ([`maintenance.md`](../technical/glossary/maintenance.md)).
 Gehört zur maschinellen Pflege
 ([Konzept, «Maschinelle Pflege»](../taflux-konzept_verbessert.md#maschinelle-pflege-erneuern-und-fortschreiben),
 Meilenstein 6), die noch nicht gebaut ist.
