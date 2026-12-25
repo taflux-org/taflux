@@ -100,7 +100,9 @@ describe("§3.1: Back leads to where one decided to go", () => {
   const table: [string, NavIntent, Route, Route, boolean, "push" | "replace"][] = [
     ["start → results (search sent)", "open-results", start, all, false, "push"],
     ["start → results (context chosen)", "switch-context", start, review, false, "push"],
-    ["search text or filter changed", "refine", all, all, false, "replace"],
+    // Another search is a step Back returns from (ADR 0109).
+    ["another search on the results page", "refine", all, all, false, "push"],
+    ["a folder found in the explorer", "find-folder", all, all, false, "push"],
     // Not in §3.1 as written.
     ["another context on the results page", "switch-context", all, review, false, "push"],
     ["choosing the context already shown", "switch-context", all, all, false, "replace"],

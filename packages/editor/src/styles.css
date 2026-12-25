@@ -23,6 +23,8 @@
   --ink-mute: #8b8271;
   --accent: #2f6f6a;
   --accent-soft: #2f6f6a14;
+  /* The same on `--raised`, but opaque: what lies over a row needs its ground. */
+  --row-shown: #eff3ee;
   --warn: #a6452f;
   --hl: #f3e2b9;
   --hover: #f1eee3;
@@ -529,11 +531,17 @@ code {
   font-weight: 500;
   background: #ece8db;
 }
-/* The row one is at (the explorer). */
-.ftv-row.shown {
-  box-shadow: inset 0 0 0 1px var(--accent);
+/* The row one is at (the explorer): a ground, no frame. A frame is the focus,
+   and there is only one of it. */
+.ftv-row.shown,
+.ex-tree .ftv-line:hover > .ftv-row.shown {
+  background: var(--row-shown);
 }
-.ftv-row:focus-visible {
+/* In the explorer always, not only where the browser sees a keyboard at work:
+   after a click, and for ⌘E, it would draw none. */
+.ftv-row:focus-visible,
+.explorer .ftv-row:focus,
+.explorer .ex-list [data-row]:focus {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
@@ -5312,16 +5320,27 @@ button.rplace-part:hover {
 }
 .ex-acts {
   position: absolute;
-  inset: 1px 1px 1px auto;
+  /* Inside the frame of the focus, which is 2 px wide. */
+  inset: 2px 2px 2px auto;
   display: flex;
   align-items: center;
-  border-radius: 0 6px 6px 0;
+  border-radius: 0 5px 5px 0;
   --acts-ground: var(--raised);
   background: linear-gradient(90deg, transparent, var(--acts-ground) 16px);
-  padding: 0 3px 0 22px;
+  padding: 0 2px 0 22px;
 }
 .ftv-line:hover .ex-acts {
   --acts-ground: #f0ece0;
+}
+.ftv-line:has(> .ftv-row.shown) .ex-acts {
+  --acts-ground: var(--row-shown);
+}
+/* The frame of a symbol, a note or a favourite inside its own edge: outside
+   it would lie half under what stands beside it. */
+.ex-acts button:focus-visible,
+.ex-list .ex-leaf button:focus-visible,
+.ex-fav:focus-visible {
+  outline-offset: -2px;
 }
 .ex-acts {
   opacity: 0;
@@ -5345,7 +5364,31 @@ button.rplace-part:hover {
 }
 .ex-acts .more {
   min-width: 28px;
+  height: 24px;
   padding: 0 5px;
+}
+/* Every row is as tall, in the tree, the list and the favourites: the
+   symbols (24 px), the frame of the focus and some air between. In the list
+   a note's button is the row, so its frame goes around all of it. */
+.ex-tree .ftv-row,
+.ex-list .ex-leaf button,
+.ex-fav {
+  box-sizing: border-box;
+  min-height: 30px;
+}
+.ex-list .ftv-row,
+.ex-list .ex-leaf button {
+  padding: 3px 8px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+/* What is in the open folder stands one column further in: a folder has its
+   arrow there, a note nothing. On the start level there is no folder above. */
+.ex-list .ex-here ~ .ftv-line .ex-leaf button {
+  padding-left: calc(27px + var(--indent, 0px));
+}
+.ex-list .ftv-line:hover .ex-leaf button {
+  background: #f0ece0;
 }
 /* Without a pointer a note is opened by the first touch, so its heart is
    always there; a folder shows its symbols once it is chosen. */
@@ -5406,6 +5449,10 @@ button.rplace-part:hover {
 .ex-leaf.ex-current button {
   font-weight: 600;
   color: var(--accent);
+}
+/* In the list the button is the row, and its frame as wide as the others. */
+.ftv-leaf .ex-leaf.section {
+  padding-left: var(--indent);
 }
 .ex-leaf.section button {
   font-size: 12.5px;
@@ -5530,8 +5577,9 @@ button.rplace-part:hover {
   gap: 7px;
   flex: 1;
   min-width: 0;
-  padding: 4px 10px;
+  padding: 4px 8px;
   border: none;
+  border-radius: 7px;
   background: none;
   font: 400 13.5px var(--sans);
   color: var(--ink-soft);
@@ -5568,14 +5616,9 @@ button.rplace-part:hover {
 .ex-list .ex-up {
   color: var(--ink-mute);
 }
-.ex-list .ex-here {
-  gap: 6px;
-  padding: 4px 8px 6px;
+.ex-list .ex-here .ftv-row {
   font-weight: 600;
-  font-size: 13.5px;
-}
-.ex-list .ex-leaf {
-  padding: 4px 8px;
+  cursor: default;
 }
 /* The bundles on the start page. */
 .homebundles {

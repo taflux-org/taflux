@@ -242,9 +242,13 @@ export function SearchField(props: SearchFieldProps): JSX.Element {
     const onKeyDown = (e: KeyboardEvent): void => {
       if (pressed(e, shortcuts().search)) {
         e.preventDefault();
+        // Still open while the focus is elsewhere, in the docked explorer say:
+        // then the key brings it back instead of closing.
+        const inside = wrap.current?.contains(document.activeElement) === true;
         setOpen((wasOpen) => {
-          if (!wasOpen) window.setTimeout(() => inp.current?.focus(), 0);
-          return !wasOpen;
+          const open = !(wasOpen && inside);
+          if (open) window.setTimeout(() => inp.current?.focus(), 0);
+          return open;
         });
       }
     };

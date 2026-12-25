@@ -1,5 +1,16 @@
 import { Dialog } from "@ark-ui/react/dialog";
-import { type JSX, type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  type JSX,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { type Adapter, errorText } from "../lib/adapter.js";
 import { useAreaDisplay } from "../lib/area-display.js";
@@ -65,13 +76,20 @@ export interface ExplorerProps {
   at?: string | undefined;
   /** Another number asks for `at` again, or for the search where it is absent. */
   request?: number;
+  /** A bundle or folder was found by name or chosen among the favourites. */
+  onFound?: (path: string) => void;
   /** Beside the page instead of over it: opening something leaves it there. */
   docked?: boolean;
   /** Docks it or makes it a drawer again, at the folder it shows; absent where there is no room. */
   onPin?: (pinned: boolean, at?: string) => void;
-  /** The note open on the page: shown, marked, with its sections. */
+  /** The note open on the page: shown, marked, with its sections; `section` is the one it is open at. */
   openNote?:
-    | { file: string; name: string; sections: readonly { id: string; title: string; depth: number }[] }
+    | {
+        file: string;
+        name: string;
+        section?: string;
+        sections: readonly { id: string; title: string; depth: number }[];
+      }
     | undefined;
   /** Readable notes per folder (`directory_overview`); undefined until read. */
   counts: readonly { folder: string; notes: number }[] | undefined;
@@ -98,7 +116,9 @@ interface Browsed {
   inbox?: true;
 }
 interface FolderNotes {
+  /** Those shown, then up to `SPARE` in reserve. */
   notes: Browsed[];
+  shown: number;
   total: number;
   below: { notes: number; sections: number };
 }
@@ -110,12 +130,18 @@ interface Leaf extends TreeLeaf {
   file?: string;
   section?: string;
   depth?: number;
+  /** On the link: how many it brings. */
+  brings?: number;
 }
 
 /** Notes shown per folder at first: enough to see what lies there, few enough to keep the folders together. */
 const FIRST = 5;
 /** Notes added by «Show 10 more». */
 const MORE = 10;
+/** So few are shown at once instead of a link, which would take as much room. */
+const FEW = 2;
+/** Asked for beyond those shown, so the few are at hand: they and the open note, which is shown already. */
+const SPARE = FEW + 1;
 /** Rows one sees below the row one is led to: what is in a folder, not only its name. */
 const ROWS_BELOW = 6;
 /** Hits shown per group of the search, as in every flat list of folders. */
@@ -133,6 +159,8 @@ type Panel =
 
 const nameOf = (n: Browsed): string => noteName({ file: n.file, noteTitle: n.title, noteUntitled: !n.own_title });
 const navOf = (path: string): string => folderOf(`${path}/x.md`);
+/** The folder one is at, in the tree and in the list. */
+const MARKED_ROW = ".ftv-row.shown, .ex-here [data-row]";
 /** The common folder of all bundles, left out as in every folder tree. */
 const COMMON = "bundles";
 
@@ -163,7 +191,13 @@ export function Explorer(props: ExplorerProps): JSX.Element {
           backToRow(at);
         }
       }}
-      initialFocusEl={() => content.current?.querySelector<HTMLElement>(".ex-search input") ?? null}
+      // Opened at a folder the row gets the focus, so ↑ and ↓ go on from
+      // there. The rows come a moment later: until then the drawer itself.
+      initialFocusEl={() =>
+        props.at === undefined
+          ? (content.current?.querySelector<HTMLElement>(".ex-search input") ?? null)
+          : (content.current?.querySelector<HTMLElement>(MARKED_ROW) ?? content.current)
+      }
     >
       {createPortal(
         <>
@@ -274,12 +308,14 @@ function ExplorerContent(props: ExplorerProps): JSX.Element {
   const latest = useRef(folders);
   latest.current = folders;
   const loadFolder = useCallback(
-    async (path: string, how: { more?: boolean; fresh?: boolean } = {}): Promise<void> => {
-      const have = how.more ? (latest.current.get(path)?.notes ?? []) : [];
+    async (path: string, how: { more?: number; fresh?: boolean } = {}): Promise<void> => {
+      const held = how.more === undefined ? undefined : latest.current.get(path);
+      const have = held?.notes.slice(0, held.shown) ?? [];
+      const step = how.more ?? FIRST;
       try {
         const res = await adapter.callTool("browse_notes", {
           folder: navOf(path),
-          limit: how.more ? MORE : FIRST,
+          limit: step + SPARE,
           ...(have.length > 0 ? { offset: have.length } : {}),
           ...(how.fresh ? { fresh: true } : {}),
         });
@@ -288,6 +324,7 @@ function ExplorerContent(props: ExplorerProps): JSX.Element {
         setFolders((m) =>
           new Map(m).set(path, {
             notes: [...have, ...(sc?.notes ?? [])],
+            shown: have.length + step,
             total: sc?.total ?? 0,
             below: sc?.below ?? { notes: 0, sections: 0 },
           }),
@@ -405,7 +442,7 @@ function ExplorerContent(props: ExplorerProps): JSX.Element {
         kind: node.kind,
         label: labelOf(node),
         path: show.place(path),
-        open: () => reveal(path),
+        open: () => find(path),
       },
     ];
   });
@@ -418,6 +455,8 @@ function ExplorerContent(props: ExplorerProps): JSX.Element {
   };
   /** What to bring into view, until everything that moves it is loaded. */
   const goal = useRef<"folder" | "note" | null>(null);
+  /** Whether the row gets the focus too, so the keyboard goes on from there. */
+  const toFocus = useRef(false);
   const [, setAsked] = useState(0);
   const reveal = (path: string, to: "folder" | "note" = "folder"): void => {
     setOpen((o) => [...new Set([...o, ...wayTo(path)])]);
@@ -426,6 +465,16 @@ function ExplorerContent(props: ExplorerProps): JSX.Element {
     // Also where nothing else changes: the row may be scrolled away.
     setAsked((n) => n + 1);
   };
+  /** The same, and the keyboard goes on from the row (ADR 0108). */
+  const goTo = (path: string): void => {
+    toFocus.current = true;
+    reveal(path);
+  };
+  /** Found by name or among the favourites: Back returns to it (ADR 0109). */
+  const find = (path: string): void => {
+    goTo(path);
+    props.onFound?.(path);
+  };
   // After every render: the notes of the open folders come one by one, and
   // each moves the rows below. Whoever scrolls or types is left alone.
   useEffect(() => {
@@ -433,8 +482,12 @@ function ExplorerContent(props: ExplorerProps): JSX.Element {
     if (to === null) return;
     const settled = [...open, ...(marked !== null ? [marked] : [])].every((p) => !nodes.has(p) || folders.has(p));
     const frame = window.requestAnimationFrame(() => {
+      if (tree.current && toFocus.current) toFocus.current = !(to === "note" ? focusOpen : focusMarked)(tree.current);
       if (tree.current && goal.current !== null) bringIntoView(tree.current, to);
-      if (settled) goal.current = null;
+      if (settled) {
+        goal.current = null;
+        toFocus.current = false;
+      }
     });
     return () => window.cancelAnimationFrame(frame);
   });
@@ -442,6 +495,7 @@ function ExplorerContent(props: ExplorerProps): JSX.Element {
     const el = box.current;
     const stop = (): void => {
       goal.current = null;
+      toFocus.current = false;
     };
     const signs = ["wheel", "touchmove", "keydown", "pointerdown"] as const;
     // Before the row's own click, which may ask for another place.
@@ -472,8 +526,12 @@ function ExplorerContent(props: ExplorerProps): JSX.Element {
           ? wanted
           : [...nodes.keys()].find((p) => p !== "" && navOf(p) === wanted);
     const here = openNote ? dirOf(openNote.file) : undefined;
-    if (at !== undefined) reveal(at);
-    else if (here !== undefined && nodes.has(here)) reveal(here, "note");
+    if (at !== undefined) goTo(at);
+    else if (here !== undefined && nodes.has(here)) {
+      // Once its row is drawn; what is typed until then stays in the search.
+      toFocus.current = true;
+      reveal(here, "note");
+    }
   }, [nodes, props.request]);
 
   // ---- the tree ---
@@ -502,11 +560,15 @@ function ExplorerContent(props: ExplorerProps): JSX.Element {
       });
     }
     // The note open on the page is there even before its turn comes.
-    const extra =
-      openNote && dirOf(openNote.file) === folder && !held.notes.some((n) => n.file === openNote.file)
+    const inTurn = held.notes.slice(0, held.shown);
+    const ahead =
+      openNote && dirOf(openNote.file) === folder && !inTurn.some((n) => n.file === openNote.file)
         ? [{ file: openNote.file, label: openNote.name }]
         : [];
-    for (const n of [...held.notes.map((x) => ({ file: x.file, label: nameOf(x) })), ...extra]) {
+    const rest = held.total - inTurn.length - ahead.length;
+    const all = rest <= FEW;
+    const extra = all && held.notes.some((n) => n.file === openNote?.file) ? [] : ahead;
+    for (const n of [...(all ? held.notes : inTurn).map((x) => ({ file: x.file, label: nameOf(x) })), ...extra]) {
       list.push({ id: n.file, label: n.label, folder, kind: "note", file: n.file });
       if (n.file !== openNote?.file) continue;
       // The open note's sections are at hand: the one place that shows
@@ -523,13 +585,14 @@ function ExplorerContent(props: ExplorerProps): JSX.Element {
         });
       }
     }
-    const rest = held.total - held.notes.length - extra.length;
-    if (rest > 0) {
+    if (!all) {
+      const last = rest <= MORE + FEW;
       list.push({
         id: `${NOT_A_FILE}more:${folder}`,
-        label: t("ex.rest", { count: Math.min(MORE, rest) }),
+        label: t("ex.rest", { count: last ? rest : MORE }),
         folder,
         kind: "more",
+        brings: last ? held.total - inTurn.length : MORE,
       });
     }
     leaves.set(folder, list);
@@ -549,8 +612,10 @@ function ExplorerContent(props: ExplorerProps): JSX.Element {
   const mayTick = (leaf: Leaf): boolean =>
     selecting !== null && leaf.kind === "note" && bundleOf(leaf.folder)?.path === selecting.bundle;
   const takeLeaf = (leaf: Leaf): void => {
-    if (leaf.kind === "more") void loadFolder(leaf.folder, { more: true });
-    else if (leaf.kind === "inbox") {
+    if (leaf.kind === "more") {
+      grown.current = { folder: leaf.folder, had: folders.get(leaf.folder)?.shown ?? 0 };
+      void loadFolder(leaf.folder, { more: leaf.brings ?? MORE });
+    } else if (leaf.kind === "inbox") {
       leave();
       props.onOpenInbox();
     } else if (leaf.file === undefined) return;
@@ -558,14 +623,28 @@ function ExplorerContent(props: ExplorerProps): JSX.Element {
       if (mayTick(leaf)) tick(leaf.file);
     } else openFile(leaf.file, leaf.section);
   };
+  /** The folder «Show 10 more» was pressed in, and how many notes it had. */
+  const grown = useRef<{ folder: string; had: number } | null>(null);
+  // With the last notes the link itself is gone, and the focus with it. It
+  // goes to the end of what came: the link again, or the last note. Before
+  // anything else sees the link gone: the dialog would lead to the search.
+  useLayoutEffect(() => {
+    const at = grown.current;
+    if (at === null || (folders.get(at.folder)?.shown ?? 0) <= at.had) return;
+    grown.current = null;
+    const last = leaves.get(at.folder)?.findLast((l) => l.kind === "more" || l.kind === "note");
+    if (last && tree.current) focusLeaf(tree.current, last.id);
+  });
   /** `onKeyDown`: in the list the button itself is the row; in the tree the row has the focus. */
   const renderLeaf = (leaf: Leaf, onKeyDown?: (e: React.KeyboardEvent<HTMLElement>) => void): JSX.Element => {
     const current = leaf.kind === "note" && leaf.file === openNote?.file;
-    const indent = leaf.kind === "section" ? { paddingLeft: `${14 + Math.max(0, (leaf.depth ?? 1) - 1) * 10}px` } : {};
+    const at = leaf.kind === "section" && leaf.section === openNote?.section;
+    const indent = leaf.kind === "section" ? { "--indent": `${14 + Math.max(0, (leaf.depth ?? 1) - 1) * 10}px` } : {};
     return (
       <span
-        className={`ex-leaf ${leaf.kind === "more" ? "rest" : leaf.kind}${current ? " ex-current" : ""}`}
-        style={indent}
+        className={`ex-leaf ${leaf.kind === "more" ? "rest" : leaf.kind}${current ? " ex-current" : ""}${at ? " ex-at" : ""}`}
+        style={indent as CSSProperties}
+        data-leaf={leaf.id}
       >
         {mayTick(leaf) && (
           <input
@@ -743,7 +822,13 @@ function ExplorerContent(props: ExplorerProps): JSX.Element {
           <FavouriteAction name={name} on={isFavourite(favourite)} tabbable={tabbable} run={() => toggle(favourite)} />
         )}
         {items.length > 0 && (
-          <MoreMenu items={items} title={t("ft.menu", { folder: name })} up={false} notTabbable={!tabbable} />
+          <MoreMenu
+            items={items}
+            title={t("ft.menu", { folder: name })}
+            up={false}
+            notTabbable={!tabbable}
+            onTriggerKey={symbolKey}
+          />
         )}
       </span>
     );
@@ -761,20 +846,28 @@ function ExplorerContent(props: ExplorerProps): JSX.Element {
   const actions = (row: FolderRow): ReactNode => actionsAt(row.path);
   const leafActions = (leaf: Leaf): ReactNode =>
     leaf.kind !== "note" || leaf.file === undefined || selecting ? null : noteActions(leaf.file, leaf.label);
-  /** The context-menu key, or Shift+F10: leads to the symbols of the row in focus. */
+  /** Tab, the context-menu key or Shift+F10: leads to the symbols of the row in focus. */
   const menuKey = (e: React.KeyboardEvent<HTMLElement>): boolean => {
-    if (e.key !== "ContextMenu" && !(e.shiftKey && e.key === "F10")) return false;
+    const tab = e.key === "Tab" && !e.shiftKey;
+    if (!tab && e.key !== "ContextMenu" && !(e.shiftKey && e.key === "F10")) return false;
     const first = e.currentTarget.closest(".ftv-line")?.querySelector<HTMLElement>(".ex-acts button");
     if (!first) return false;
     first.focus();
     e.preventDefault();
     return true;
   };
+  /** A letter typed at a row goes into the search, as in the other folder trees. */
+  const typeKey = (key: string): void => {
+    setQuery(key);
+    box.current?.querySelector<HTMLElement>(".ex-search input")?.focus();
+  };
   const choose = (v: ExplorerView): void => {
     setView(v);
     saveExplorerView(v);
-    // Back in the tree one sees where one was in the list.
-    if (v === "tree" && marked !== null && nodes.has(marked)) reveal(marked);
+    // One goes on where one was: at the open section, else at the folder.
+    if (marked === null || !nodes.has(marked)) return;
+    toFocus.current = true;
+    reveal(marked, openNote && dirOf(openNote.file) === marked ? "note" : "folder");
   };
 
   const markedNode = marked === null ? undefined : nodes.get(marked);
@@ -826,7 +919,7 @@ function ExplorerContent(props: ExplorerProps): JSX.Element {
         setQuery={setQuery}
         onFolder={(path) => {
           setQuery("");
-          reveal(path);
+          find(path);
         }}
         onNote={(file) => openFile(file)}
       />
@@ -879,6 +972,7 @@ function ExplorerContent(props: ExplorerProps): JSX.Element {
             renderLeaf={renderLeaf}
             leafActions={leafActions}
             onRowKey={(_, e) => menuKey(e)}
+            onTypeKey={typeKey}
           />
         ) : (
           <FolderTreeView<Leaf>
@@ -891,6 +985,7 @@ function ExplorerContent(props: ExplorerProps): JSX.Element {
             meta={(r) => (props.counts ? <span className="n">{r.count}</span> : null)}
             actions={actions}
             onRowKey={(_, e) => void menuKey(e)}
+            onTypeKey={typeKey}
             withLeaves
             leaves={leaves}
             renderLeaf={(leaf) => renderLeaf(leaf)}
@@ -1044,10 +1139,66 @@ function backToRow(from: Element): void {
 }
 
 /**
- * A symbol over the right end of a row. In the tree not reached by Tab, as
- * the «…»: the context-menu key leads to the first one, ←/→ go on, Escape
- * goes back.
+ * The keys at the symbols of a row: Tab or → goes on, Shift+Tab or ← goes
+ * back, from the first one and with Escape to the row. After the last one
+ * Tab leaves the tree as usual. Tab stops by hand, since only the row in
+ * focus may take part: with every symbol a stop of its own, Tab would go
+ * through the whole tree.
  */
+function symbolKey(e: React.KeyboardEvent<HTMLElement>): void {
+  const all = [...(e.currentTarget.closest(".ex-acts")?.querySelectorAll<HTMLElement>("button") ?? [])];
+  const i = all.indexOf(e.currentTarget);
+  const forth = e.key === "ArrowRight" || (e.key === "Tab" && !e.shiftKey);
+  const back = e.key === "ArrowLeft" || (e.key === "Tab" && e.shiftKey);
+  if (forth && i < all.length - 1) all[i + 1]?.focus();
+  else if (back && i > 0) all[i - 1]?.focus();
+  else if (back || e.key === "Escape") backToRow(e.currentTarget);
+  else return;
+  e.preventDefault();
+  e.stopPropagation();
+}
+
+/** The section the page is at, else its note. */
+const openLeaf = (area: HTMLElement): HTMLElement | null =>
+  area.querySelector<HTMLElement>(".ex-leaf.ex-at") ?? area.querySelector<HTMLElement>(".ex-leaf.ex-current");
+
+/** The row of a note or section: in the tree around it, in the list its button. */
+const rowOfLeaf = (leaf: HTMLElement | null | undefined): HTMLElement | null =>
+  leaf?.closest<HTMLElement>(".ftv-row") ?? leaf?.querySelector<HTMLElement>("[data-row]") ?? null;
+
+/** Puts the focus on the section or note the page shows; false while it is not drawn yet. */
+function focusOpen(area: HTMLElement): boolean {
+  const row = rowOfLeaf(openLeaf(area));
+  if (!row) return false;
+  focusRow(area, row);
+  return true;
+}
+
+/** Puts the focus on the marked folder; false while it is not drawn yet. */
+function focusMarked(area: HTMLElement): boolean {
+  const row = area.querySelector<HTMLElement>(MARKED_ROW);
+  if (!row) return false;
+  focusRow(area, row);
+  return true;
+}
+
+function focusRow(area: HTMLElement, row: HTMLElement): void {
+  // In the list one row at a time can be reached by Tab.
+  if (row.dataset.row !== undefined) for (const x of area.querySelectorAll<HTMLElement>("[data-row]")) x.tabIndex = -1;
+  row.tabIndex = 0;
+  row.focus({ preventScroll: true });
+}
+
+/** Puts the focus on a note or on «Show 10 more», and brings it into view. */
+function focusLeaf(area: HTMLElement, id: string): void {
+  const leaf = [...area.querySelectorAll<HTMLElement>("[data-leaf]")].find((x) => x.dataset.leaf === id);
+  const row = rowOfLeaf(leaf);
+  if (!row) return;
+  focusRow(area, row);
+  row.scrollIntoView?.({ block: "nearest" });
+}
+
+/** A symbol over the right end of a row, reached from the row (`symbolKey`). */
 function RowAction(props: {
   icon: IconName;
   label: string;
@@ -1063,16 +1214,7 @@ function RowAction(props: {
       aria-label={props.label}
       title={props.label}
       onClick={props.run}
-      onKeyDown={(e) => {
-        const all = [...(e.currentTarget.closest(".ex-acts")?.querySelectorAll<HTMLElement>("button") ?? [])];
-        const i = all.indexOf(e.currentTarget);
-        if (e.key === "ArrowRight") all[i + 1]?.focus();
-        else if (e.key === "ArrowLeft") (all[i - 1] ?? e.currentTarget).focus();
-        else if (e.key === "Escape") backToRow(e.currentTarget);
-        else return;
-        e.preventDefault();
-        e.stopPropagation();
-      }}
+      onKeyDown={symbolKey}
     >
       <Icon name={props.icon} size={15} />
     </button>
@@ -1086,15 +1228,16 @@ function FavouriteAction(props: { name: string; on: boolean; tabbable: boolean; 
 }
 
 /**
- * Scrolls the tree or list so far that the marked folder (or the open note)
+ * Scrolls the tree or list so far that the marked folder (or what is open)
  * is seen with some rows below it, and not at all where it is already.
  */
 function bringIntoView(area: HTMLElement, to: "folder" | "note"): void {
   const list = area.querySelector(".ex-list") !== null;
   const rows = [...area.querySelectorAll<HTMLElement>(list ? ".ftv-line" : ".ftv-row")];
   const wanted = (sel: string): number => rows.findIndex((r) => r.matches(sel) || r.querySelector(sel) !== null);
-  const note = to === "note" ? wanted(".ex-current") : -1;
-  const at = note >= 0 ? note : wanted(list ? ".ex-up" : ".shown");
+  const leaf = to === "note" ? openLeaf(area) : null;
+  const open = leaf === null ? -1 : rows.findIndex((r) => r.contains(leaf));
+  const at = open >= 0 ? open : wanted(list ? ".ex-up" : ".shown");
   const row = rows[at]?.getBoundingClientRect();
   const last = rows[Math.min(at + ROWS_BELOW, rows.length - 1)]?.getBoundingClientRect();
   if (!row || !last) return;
@@ -1314,9 +1457,12 @@ function ExplorerSearch(props: {
               e.preventDefault();
               props.setQuery("");
             } else if (e.key === "ArrowDown" && q === "") {
-              const row = e.currentTarget
-                .closest(".ex-box")
-                ?.querySelector<HTMLElement>('.ex-tree [role="tree"] [tabindex="0"], .ex-tree .ex-list [tabindex="0"]');
+              // From the folder one is at, else from the top.
+              const area = e.currentTarget.closest(".ex-box")?.querySelector<HTMLElement>(".ex-tree");
+              const row =
+                (area ? rowOfLeaf(openLeaf(area)) : null) ??
+                area?.querySelector<HTMLElement>(MARKED_ROW) ??
+                area?.querySelector<HTMLElement>('[role="tree"] [tabindex="0"], .ex-list [tabindex="0"]');
               if (!row) return;
               e.preventDefault();
               row.focus();

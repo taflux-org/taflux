@@ -1,5 +1,5 @@
 import { Menu } from "@ark-ui/react/menu";
-import type { JSX } from "react";
+import type { JSX, KeyboardEvent } from "react";
 import { Icon } from "../lib/icons.js";
 
 /**
@@ -29,10 +29,12 @@ export function MoreMenu(props: {
   up?: boolean;
   /**
    * Not reached by Tab: in a tree the arrow keys move between rows, and Tab
-   * leaves the tree (Ark's tree view). The row's context-menu key leads to
-   * it then.
+   * leaves the tree (Ark's tree view). The row itself leads to it
+   * then.
    */
   notTabbable?: boolean;
+  /** Keys at the «…» itself, before the menu's own. */
+  onTriggerKey?: (e: KeyboardEvent<HTMLElement>) => void;
 }): JSX.Element {
   const up = props.up !== false;
   return (
@@ -53,6 +55,7 @@ export function MoreMenu(props: {
           title={props.title}
           aria-label={props.title}
           {...(props.notTabbable ? { tabIndex: -1 } : {})}
+          {...(props.onTriggerKey ? { onKeyDown: props.onTriggerKey } : {})}
         >
           <Icon name="dots" size={18} />
         </Menu.Trigger>

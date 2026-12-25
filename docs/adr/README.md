@@ -197,7 +197,9 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0104](0104-the-view-stands-in-the-search-field-and-the-list-is-as-wide-as-the-field.md) | The view stands in the search field, and the list of results is as wide as the field | Accepted; points 1 and 2 replaced by 0105 |
 | [0105](0105-views-below-the-field-one-search-panel-and-a-list-in-three-steps.md) | The views stand below the search field, the search panel has one mode, and the list shows more or less in three steps | Accepted; extended by 0106 |
 | [0106](0106-in-l-a-match-names-the-section-it-stands-below.md) | In L a match names the section it stands below | Accepted |
-| [0107](0107-explorer-docks-beside-the-list-and-shows-folders-before-notes.md) | The explorer docks beside the list, shows folders before notes, and the path above the list leads into it | Accepted |
+| [0107](0107-explorer-docks-beside-the-list-and-shows-folders-before-notes.md) | The explorer docks beside the list, shows folders before notes, and the path above the list leads into it | Accepted; point 4 extended by 0108 |
+| [0108](0108-in-the-explorer-tab-leads-from-a-row-to-its-symbols.md) | In the explorer Tab leads from a row to its symbols | Accepted |
+| [0109](0109-each-search-and-each-folder-found-is-a-step-in-the-browser-history.md) | Each search and each folder found is a step in the browser history | Accepted |
 
 ## Quellen zur Form
 

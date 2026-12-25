@@ -24,7 +24,7 @@ async function openApp(page: Page): Promise<void> {
 
 test("Ctrl+E opens the drawer with the focus in its search; typing and Enter opens the note", async ({ page }) => {
   await openApp(page);
-  await page.keyboard.press("Control+e");
+  await page.keyboard.press("ControlOrMeta+e");
   await expect(field(page)).toBeFocused();
   await page.keyboard.type("lager");
   await expect(page.getByRole("option")).toHaveCount(1);
@@ -51,9 +51,11 @@ test("Escape closes an open menu, not the drawer below it; the magnifier puts th
   page,
 }) => {
   await openApp(page);
-  await page.keyboard.press("Control+e");
+  await page.keyboard.press("ControlOrMeta+e");
   await actionsOf(page, "acme");
   await expect(page.getByRole("menuitem", { name: "Select notes" })).toBeVisible();
+  // It takes the focus a frame after it is drawn.
+  await expect(page.getByRole("menu")).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menuitem")).toHaveCount(0);
   await expect(drawer(page)).toBeVisible();
@@ -120,7 +122,7 @@ test("on a narrow page the list still names bundle and folder, and nothing stick
   await page.locator(".sbox input").fill("hallen");
   await page.locator(".sbox input").press("Enter");
   await expect(page.getByRole("button", { name: "Show “nordwind” in the explorer" })).toBeVisible();
-  await page.keyboard.press("Control+e");
+  await page.keyboard.press("ControlOrMeta+e");
   await expect(drawer(page)).toBeVisible();
   // It slides in: where it comes to rest counts.
   await expect.poll(async () => (await drawer(page).boundingBox())?.x).toBe(0);
@@ -129,7 +131,7 @@ test("on a narrow page the list still names bundle and folder, and nothing stick
 
 test("selecting notes: a tick shows at once, a click on the name ticks instead of opening", async ({ page }) => {
   await openApp(page);
-  await page.keyboard.press("Control+e");
+  await page.keyboard.press("ControlOrMeta+e");
   await actionsOf(page, "acme");
   await page.getByRole("menuitem", { name: "Select notes" }).click();
   await page.getByRole("button", { name: "Open “steuern”", exact: true }).click();
@@ -144,7 +146,7 @@ test("selecting notes: a tick shows at once, a click on the name ticks instead o
 
 test("favourites: added at a note, still there after a reload, lead to the note", async ({ page }) => {
   await openApp(page);
-  await page.keyboard.press("Control+e");
+  await page.keyboard.press("ControlOrMeta+e");
   await page.getByRole("button", { name: "Open “acme”", exact: true }).click();
   await page.getByRole("button", { name: "Open “steuern”", exact: true }).click();
   await page.getByRole("button", { name: "Finanzamt", exact: true }).hover();
@@ -165,7 +167,7 @@ test("favourites: added at a note, still there after a reload, lead to the note"
   await expect(favs.locator(".ex-fav")).toHaveCount(1);
   await page.reload();
   await expect(page.getByTestId("home-bundles")).toBeVisible();
-  await page.keyboard.press("Control+e");
+  await page.keyboard.press("ControlOrMeta+e");
   await page.getByRole("region", { name: "Favourites" }).locator(".ex-fav").click();
   await expect(drawer(page)).toHaveCount(0);
   await expect(page).toHaveURL(/#\/note\//);
@@ -173,14 +175,14 @@ test("favourites: added at a note, still there after a reload, lead to the note"
 
 test("the list view by keyboard alone: into a folder, up again, open a note", async ({ page }) => {
   await openApp(page);
-  await page.keyboard.press("Control+e");
+  await page.keyboard.press("ControlOrMeta+e");
   await page.getByRole("button", { name: "Show as a list, one folder at a time" }).click();
   await field(page).focus();
   await page.keyboard.press("ArrowDown");
   await expect(page.locator(".ex-list [data-row]").first()).toBeFocused();
   await page.keyboard.press("Enter");
-  // Inside «acme» the focus stands on the way up.
-  await expect(page.locator(".ex-up")).toBeFocused();
+  // Inside «acme» the focus stands on the folder itself.
+  await expect(page.locator(".ex-here [data-row]")).toBeFocused();
   await page.keyboard.press("ArrowLeft");
   await expect(page.locator('.ex-list [title="acme"]')).toBeFocused();
   // To the symbols of the row and back, without moving in the list.
@@ -305,7 +307,7 @@ test("docked beside the list in S and M where the window is wide; the page stand
   await page.locator(".sbox input").fill("hallen");
   await page.locator(".sbox input").press("Enter");
   await expect(page.locator(".grp")).toHaveCount(2);
-  await page.keyboard.press("Control+e");
+  await page.keyboard.press("ControlOrMeta+e");
   await page.getByRole("button", { name: "Dock the explorer beside the matches" }).click();
   await expect(page.locator(".ex-scrim")).toHaveCount(0);
   await expect(drawer(page)).toBeVisible();
@@ -324,6 +326,8 @@ test("docked beside the list in S and M where the window is wide; the page stand
   // One may only read here: the entries are there and say why they do nothing.
   const entry = page.getByRole("menuitem", { name: "New note here…" });
   await expect(entry).toBeDisabled();
+  // Drawn first, put in its place a frame later.
+  await expect(entry).toBeInViewport({ ratio: 1 });
   await entry.hover({ force: true });
   await expect(page.locator(".tip")).toContainText("You do not have permission for this.");
   await page.keyboard.press("Escape");
@@ -351,4 +355,318 @@ test("docked beside the list in S and M where the window is wide; the page stand
   await expect(page.locator(".ex-scrim")).toHaveCount(1);
   await page.keyboard.press("Escape");
   await expect(drawer(page)).toHaveCount(0);
+});
+
+test("by keyboard alone: find a bundle by name, open its menu, search in it, in the tree and in the list (ADR 0108)", async ({
+  page,
+}) => {
+  await openApp(page);
+  await page.keyboard.press("ControlOrMeta+e");
+  await expect(drawer(page).locator(".ftv-row").first()).toBeVisible();
+  for (const view of ["tree", "list"]) {
+    if (view === "list") {
+      await page.getByRole("button", { name: "Show as a list, one folder at a time" }).click();
+      await field(page).click();
+    }
+    await page.keyboard.type("acme");
+    await expect(page.getByRole("option").first()).toBeVisible();
+    await page.keyboard.press("Enter");
+    const row = drawer(page).locator(view === "tree" ? ".ftv-row.shown" : ".ex-here [data-row]");
+    await expect(row).toBeFocused();
+    for (let i = 0; i < 3; i++) await page.keyboard.press("Tab");
+    await expect(page.getByRole("button", { name: "Actions for “acme”" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("menuitem", { name: "New subfolder…" })).toBeVisible();
+    // It takes the focus a frame after it is drawn.
+    await expect(page.getByRole("menu")).toBeFocused();
+    // Back step by step: the menu, the row; the explorer stays open.
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("menuitem")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Actions for “acme”" })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(row).toBeFocused();
+    await expect(drawer(page)).toBeVisible();
+  }
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await expect(drawer(page)).toHaveCount(0);
+  await expect(page.locator(".rplace")).toContainText("acme");
+});
+
+test("Back goes through the folders found in the explorer, and closes it before the first (ADR 0109)", async ({
+  page,
+}) => {
+  await page.goto("/?view=app&bundles=1&folders=many");
+  await page.getByRole("button", { name: "All notes" }).click();
+  await page.keyboard.press("ControlOrMeta+e");
+  await expect(drawer(page).locator(".ftv-row").first()).toBeVisible();
+  const marked = drawer(page).locator(".ftv-row.shown");
+  for (const name of ["ordner-05", "ordner-22"]) {
+    await field(page).fill(name);
+    await expect(page.getByRole("option").first()).toContainText(name);
+    await field(page).press("Enter");
+    await expect(marked).toContainText(name);
+  }
+  await page.goBack();
+  await expect(marked).toContainText("ordner-05");
+  await expect(marked).toBeFocused();
+  await page.goForward();
+  await expect(marked).toContainText("ordner-22");
+  // Searching from it closes it; Back opens it where one was.
+  await drawer(page).getByRole("button", { name: "Search in: ordner-22" }).click();
+  await expect(drawer(page)).toHaveCount(0);
+  await expect(page.locator(".rplace")).toContainText("ordner-22");
+  await page.goBack();
+  await expect(marked).toContainText("ordner-22");
+  await page.goBack();
+  await page.goBack();
+  await expect(drawer(page)).toHaveCount(0);
+  // Opened on the start page, which is where Back ends.
+  await expect(page).toHaveURL(/#\/$/);
+});
+
+test("opened at a bundle ↑ and ↓ go on from there; one frame at a time, whole at every side (ADR 0108)", async ({
+  page,
+}) => {
+  await page.goto("/?view=app&bundles=1&folders=many");
+  await page.getByRole("button", { name: "All notes" }).click();
+  await page.locator(".sbox input").fill("folder:acme/ordner-22");
+  await page.locator(".sbox input").press("Enter");
+  await page.locator(".rplace-part.here").click();
+  const marked = drawer(page).locator(".ftv-row.shown");
+  await expect(marked).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  const now = drawer(page).locator(".ftv-row:focus");
+  await expect(now).toContainText("Notiz 221");
+  // The folder keeps its ground, but no frame.
+  expect(await marked.evaluate((el) => [getComputedStyle(el).boxShadow, getComputedStyle(el).outlineStyle])).toEqual([
+    "none",
+    "none",
+  ]);
+  // The drawer slides in: measured once it stands.
+  await drawer(page).evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
+  // The symbols stay inside the 2 px of the frame.
+  const [row, acts] = [
+    (await now.boundingBox())!,
+    (await drawer(page).locator(".ftv-line:focus-within .ex-acts").boundingBox())!,
+  ];
+  expect(acts.y - row.y).toBeGreaterThanOrEqual(2);
+  expect(row.y + row.height - acts.y - acts.height).toBeGreaterThanOrEqual(2);
+  expect(row.x + row.width - acts.x - acts.width).toBeGreaterThanOrEqual(2);
+  // «Show 3 more» by keyboard: the focus goes to the last note, ↓ goes on.
+  for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowDown");
+  await expect(now).toContainText("Show 3 more");
+  await page.keyboard.press("Enter");
+  await expect(now).toContainText("Notiz 228");
+  await page.keyboard.press("ArrowDown");
+  await expect(now).toContainText("ordner-23");
+});
+
+test("in the list too: the focus where one is, one whole frame, and rows as tall as their symbols need (ADR 0108)", async ({
+  page,
+}) => {
+  await page.goto("/?view=app&bundles=1&folders=many");
+  await page.getByRole("button", { name: "All notes" }).click();
+  await page.keyboard.press("ControlOrMeta+e");
+  await page.getByRole("button", { name: "Show as a list, one folder at a time" }).click();
+  await page.keyboard.press("Escape");
+  await page.locator(".sbox input").fill("folder:acme/ordner-22");
+  await page.locator(".sbox input").press("Enter");
+  await page.locator(".rplace-part.here").click();
+  const now = drawer(page).locator(".ex-list [data-row]:focus");
+  const air = async (): Promise<number> => {
+    const row = (await now.boundingBox())!;
+    const line = page.locator(".ex-list .ftv-line:focus-within");
+    const sides: number[] = [row.width - (await line.boundingBox())!.width];
+    for (const b of await line.locator(".ex-acts button").all()) {
+      const at = (await b.boundingBox())!;
+      sides.push(at.y - row.y - 2, row.y + row.height - at.y - at.height - 2, row.x + row.width - at.x - at.width - 2);
+    }
+    return Math.min(...sides);
+  };
+  // Opened at the folder: on the folder, with the magnifier, heart and menu inside its frame.
+  await expect(now).toContainText("ordner-22");
+  await expect.poll(air).toBeGreaterThanOrEqual(0);
+  // It is open: → and Enter lead to the first entry in it.
+  await page.keyboard.press("Enter");
+  await expect(now).toContainText("Notiz 221");
+  await page.keyboard.press("ArrowUp");
+  await expect(now).toContainText("ordner-22");
+  await page.keyboard.press("ArrowRight");
+  await expect(now).toContainText("Notiz 221");
+  await expect.poll(air).toBeGreaterThanOrEqual(0);
+  // To the heart of a note and back.
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Add “Notiz 221” to favourites" })).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(now).toContainText("Notiz 221");
+  // More notes: on the last one, and ↑ goes on from there.
+  for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowDown");
+  await expect(now).toContainText("Show 3 more");
+  await page.keyboard.press("Enter");
+  await expect(now).toContainText("Notiz 228");
+  await page.keyboard.press("ArrowUp");
+  await expect(now).toContainText("Notiz 227");
+  // Out of the folder: on its row in the folder above.
+  await page.keyboard.press("ArrowLeft");
+  await expect(now).toContainText("ordner-22");
+  await page.keyboard.press("ArrowDown");
+  await expect(now).toContainText("ordner-23");
+  // Found by name twice: Back leads to the first, and the focus is there.
+  for (const name of ["ordner-05", "ordner-09"]) {
+    await field(page).fill(name);
+    await expect(page.getByRole("option").first()).toContainText(name);
+    await field(page).press("Enter");
+    await expect(now).toContainText(name);
+  }
+  await page.goBack();
+  await expect(now).toContainText("ordner-05");
+  await page.keyboard.press("ArrowDown");
+  await expect(now).toContainText("Notiz 051");
+  // From the tree, scrolled far down, to the list: it starts at its top.
+  await page.getByRole("button", { name: /^Show as a tree/ }).click();
+  await field(page).fill("ordner-22");
+  await expect(page.getByRole("option").first()).toContainText("ordner-22");
+  await field(page).press("Enter");
+  await expect(drawer(page).locator(".ftv-row.shown")).toBeFocused();
+  expect(
+    await drawer(page)
+      .locator(".ex-tree")
+      .evaluate((el) => el.scrollTop),
+  ).toBeGreaterThan(100);
+  await page.getByRole("button", { name: "Show as a list, one folder at a time" }).click();
+  await expect(drawer(page).locator(".ex-up")).toBeInViewport();
+});
+
+for (const view of ["tree", "list"] as const) {
+  test(`opened at a note page the focus is on its section, in the ${view}; a letter goes into the search (ADR 0108)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 520 });
+    await page.goto("/?view=app&bundles=1&noteDelay=100#/note/sec-e00005");
+    await expect(page.locator("#sec-card-sec-e00005")).toBeVisible();
+    await page.keyboard.press("ControlOrMeta+e");
+    if (view === "list") {
+      await page.getByRole("button", { name: "Show as a list, one folder at a time" }).click();
+      await page.keyboard.press("Escape");
+      await expect(drawer(page)).toHaveCount(0);
+      await page.keyboard.press("ControlOrMeta+e");
+    }
+    const now = drawer(page).locator(".ex-tree :focus");
+    await expect(now).toContainText("Pflicht 4");
+    await expect(now).toBeInViewport({ ratio: 1 });
+    // Its frame is as wide as the row, however far in the text stands.
+    if (view === "list") {
+      const line = (await drawer(page).locator(".ex-list .ftv-line:focus-within").boundingBox())!;
+      expect((await now.boundingBox())!.width).toBeCloseTo(line.width, 0);
+    }
+    await page.keyboard.press("ArrowDown");
+    await expect(now).toContainText("Pflicht 5");
+    // Enter leads there, and the next time the focus is on that one.
+    await page.keyboard.press("Enter");
+    await expect(drawer(page)).toHaveCount(0);
+    await expect(page).toHaveURL(/#\/note\/sec-e00006$/);
+    await page.keyboard.press("ControlOrMeta+e");
+    await expect(now).toContainText("Pflicht 5");
+    await page.keyboard.type("steu");
+    await expect(field(page)).toBeFocused();
+    await expect(field(page)).toHaveValue("steu");
+  });
+}
+
+test("the key of the search leads into the explorer's search while the drawer is open, also on a note page (ADR 0108)", async ({
+  page,
+}) => {
+  await page.goto("/?view=app&bundles=1#/note/sec-e00005");
+  await expect(page.locator("#sec-card-sec-e00005")).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+e");
+  await expect(drawer(page).locator(".ex-tree :focus")).toContainText("Pflicht 4");
+  await page.keyboard.press("ControlOrMeta+k");
+  await expect(field(page)).toBeFocused();
+  await page.keyboard.type("steu");
+  // What stands there is marked, so the next word replaces it.
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.keyboard.type("fin");
+  await expect(field(page)).toHaveValue("fin");
+  await expect(page).toHaveURL(/#\/note\/sec-e00005$/);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await expect(drawer(page)).toHaveCount(0);
+  // Closed, it is the page's again.
+  await page.keyboard.press("ControlOrMeta+k");
+  await expect(page.locator(".sbox input")).toBeFocused();
+});
+
+test("docked, the key of the search belongs to the side the focus is on; once more, and it is the page's (ADR 0108)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await openApp(page);
+  await page.getByRole("button", { name: "All notes" }).click();
+  await page.locator(".sbox input").fill("hallen");
+  await page.locator(".sbox input").press("Enter");
+  await expect(page.locator(".grp")).toHaveCount(2);
+  await page.keyboard.press("ControlOrMeta+e");
+  await page.getByRole("button", { name: "Dock the explorer beside the matches" }).click();
+  await expect(page.locator(".ex-scrim")).toHaveCount(0);
+  const search = page.locator(".sbox input");
+  await page.locator("body").click({ position: { x: 1590, y: 890 } });
+  await page.keyboard.press("ControlOrMeta+k");
+  await expect(search).toBeFocused();
+  // From the open search over to the explorer, onto a row, and back.
+  await page.keyboard.press("ControlOrMeta+e");
+  await expect(field(page)).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(drawer(page).locator(".ex-tree :focus")).toHaveCount(1);
+  await page.keyboard.press("ControlOrMeta+k");
+  await expect(field(page)).toBeFocused();
+  await page.keyboard.press("ControlOrMeta+k");
+  await expect(search).toBeFocused();
+});
+
+test("the frame is drawn also after a click on the hit, and changing the view keeps the section (ADR 0108)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 420 });
+  await openApp(page);
+  await page.getByRole("button", { name: "All notes" }).click();
+  await page.locator(".sbox input").fill("Pflicht 6");
+  await page.locator(".sbox input").press("Enter");
+  await page.locator(".rrow", { hasText: "Pflicht 6" }).first().click();
+  await expect(page.locator("#sec-card-sec-e00007")).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+e");
+  const now = drawer(page).locator(".ex-tree :focus");
+  const framed = async (): Promise<void> => {
+    await expect(now).toContainText("Pflicht 6");
+    await expect(now).toBeInViewport({ ratio: 1 });
+    await expect(now).toHaveCSS("outline-style", "solid");
+    await expect(now).toHaveCSS("outline-width", "2px");
+  };
+  await framed();
+  await page.getByRole("button", { name: "Show as a list, one folder at a time" }).click();
+  await expect(drawer(page).locator(".ex-list")).toBeVisible();
+  await framed();
+  // Opened in the list, after a click on the page.
+  await page.keyboard.press("Escape");
+  await expect(drawer(page)).toHaveCount(0);
+  await page.locator("#sec-card-sec-e00007").click({ position: { x: 300, y: 5 } });
+  await page.keyboard.press("ControlOrMeta+e");
+  await framed();
+  await page.getByRole("button", { name: /^Show as a tree/ }).click();
+  await expect(drawer(page).locator(".ex-list")).toHaveCount(0);
+  await framed();
+  // Into a folder of the list by mouse: the frame is on it, and only there.
+  await page.getByRole("button", { name: "Show as a list, one folder at a time" }).click();
+  await framed();
+  await drawer(page).locator(".ex-up").click();
+  await expect(now).toContainText("steuern");
+  await expect(now).toHaveCSS("outline-style", "solid");
+  await now.click();
+  await expect(drawer(page).locator(".ex-here")).toContainText("steuern");
+  await expect(now).toContainText("steuern");
+  await expect(now).toHaveCSS("outline-style", "solid");
+  const frames = await drawer(page)
+    .locator(".ftv-row, [data-row]")
+    .evaluateAll((all) => all.filter((el) => getComputedStyle(el).outlineStyle !== "none").length);
+  expect(frames).toBe(1);
 });

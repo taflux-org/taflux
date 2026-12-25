@@ -95,8 +95,10 @@ export function routeHash(route: Route): string {
 export type NavIntent =
   /** Start → results: a search sent, a context chosen on the start page. */
   | "open-results"
-  /** Search text or filter changed on the results page. */
+  /** Another search sent on the results page, or a filter taken away (ADR 0109). Typing alone names no intent. */
   | "refine"
+  /** A bundle or folder found in the explorer (ADR 0109). */
+  | "find-folder"
   /**
    * Another context on the results page. Not in §3.1 as written: push. Another
    * context is another list one chose to go to,
@@ -133,7 +135,11 @@ export type HistoryMode = "push" | "replace";
  */
 export function historyMode(intent: NavIntent, from: Route, to: Route, sameNote = false): HistoryMode {
   switch (intent) {
+    // The page is the same, what it shows is not: the caller names these
+    // only when the text or the folder is another one.
     case "refine":
+    case "find-folder":
+      return "push";
     case "focus-section":
     case "review-step":
     case "create-section":

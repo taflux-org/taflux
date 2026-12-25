@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { saveExplorerFolders } from "../src/lib/nav-store.js";
 import { Explorer, type ExplorerProps } from "../src/panels/Explorer.js";
 import { type FakeResult, fakeAdapter, type RecordedCall } from "./helpers.js";
 
@@ -165,12 +166,12 @@ describe("the tree", () => {
     await waitFor(() => expect(info.textContent).not.toContain("team-alpha"));
   });
 
-  it("folders first, then five notes, then ten more at a time; the open note is there from the start (ADR 0107)", async () => {
-    const many = Array.from({ length: 18 }, (_, i) => note(`wissen/n${i}.md`, `N${i}`));
+  it("folders first, then five notes, then ten more at a time; the open note is there from the start (ADR 0107, 0108)", async () => {
+    const many = Array.from({ length: 21 }, (_, i) => note(`wissen/n${i}.md`, `N${i}`));
     const x = explorer({ openNote: { file: "wissen/n16.md", name: "N16", sections: [] } }, (name, args) => {
       if (name !== "browse_notes" || args.folder !== "wissen") return undefined;
       const from = Number(args.offset ?? 0);
-      return { structuredContent: { notes: many.slice(from, from + Number(args.limit)), total: 18 } };
+      return { structuredContent: { notes: many.slice(from, from + Number(args.limit)), total: 21 } };
     });
     const rows = (): string[] =>
       [...document.querySelectorAll(".ftv-row .ftv-name, .ftv-row .ex-leaf")].map((e) => e.textContent ?? "");
@@ -189,17 +190,50 @@ describe("the tree", () => {
       "Show 10 more",
     ]);
     fireEvent.click(more);
-    fireEvent.click(await screen.findByRole("button", { name: "Show 2 more" }));
-    expect(await screen.findByRole("button", { name: "N17" })).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: "Show 5 more" }));
+    expect(await screen.findByRole("button", { name: "N20" })).toBeTruthy();
     // Come in its turn, it is there once.
     expect(screen.getAllByRole("button", { name: "N16" })).toHaveLength(1);
     expect(screen.queryByRole("button", { name: /^Show \d+ more$/ })).toBeNull();
+    // The link is gone, the focus on the last note that came.
+    expect(document.activeElement!.textContent).toContain("N20");
     expect(x.calls.filter((c) => c.name === "browse_notes").map((c) => [c.args.offset, c.args.limit])).toEqual([
-      [undefined, 5],
-      [5, 10],
-      [15, 10],
+      [undefined, 8],
+      [5, 13],
+      [15, 9],
     ]);
   });
+
+  it.each([
+    // total, the open note, the links pressed one after the other
+    [5, null, []],
+    [7, null, []],
+    [8, null, ["Show 3 more"]],
+    [8, 7, []],
+    [8, 5, []],
+    [9, 8, ["Show 3 more"]],
+    [17, null, ["Show 12 more"]],
+    [18, null, ["Show 10 more", "Show 3 more"]],
+    [18, 9, ["Show 12 more"]],
+  ])(
+    "no link for one or two notes: they are shown at once; of %i, note %s open (ADR 0108)",
+    async (total, open, links) => {
+      const many = Array.from({ length: total }, (_, i) => note(`wissen/n${i}.md`, `N${i}`));
+      const at = open === null ? {} : { openNote: { file: `wissen/n${open}.md`, name: `N${open}`, sections: [] } };
+      saveExplorerFolders(["wissen"]);
+      explorer(at, (name, args) => {
+        if (name !== "browse_notes" || args.folder !== "wissen") return undefined;
+        const from = Number(args.offset ?? 0);
+        return { structuredContent: { notes: many.slice(from, from + Number(args.limit)), total } };
+      });
+      const link = (): HTMLElement | null => screen.queryByRole("button", { name: /^Show \d+ more$/ });
+      await screen.findByRole("button", { name: "N4" });
+      for (const text of links) fireEvent.click(await screen.findByRole("button", { name: text }));
+      await waitFor(() => expect(link()).toBeNull());
+      const names = [...document.querySelectorAll(".ex-leaf.note")].map((e) => e.textContent);
+      expect(names).toEqual(many.map((_, i) => `N${i}`));
+    },
+  );
 });
 
 describe("the search by name", () => {
@@ -228,6 +262,36 @@ describe("the search by name", () => {
     expect(field().value).toBe("");
     expect(await screen.findByRole("button", { name: "Plan" })).toBeTruthy();
     expect(x.onOpen).not.toHaveBeenCalled();
+  });
+
+  it("Enter leads to the row; Tab goes through its symbols, Shift+Tab and Escape back to it (ADR 0108)", async () => {
+    const x = explorer();
+    await screen.findByText("projekte");
+    fireEvent.change(field(), { target: { value: "wissen" } });
+    await screen.findByRole("option", { name: /baustellenkontrollen/ });
+    fireEvent.keyDown(field(), { key: "Enter" });
+    const now = (): string | null => document.activeElement!.getAttribute("aria-label");
+    const press = (key: string, shiftKey = false): boolean =>
+      fireEvent.keyDown(document.activeElement!, { key, shiftKey });
+    await waitFor(() => expect(document.activeElement!.getAttribute("title")).toBe("wissen"));
+    const row = document.activeElement;
+    press("Tab");
+    expect(now()).toBe("Search in: wissen");
+    press("Tab");
+    expect(now()).toBe("Add “wissen” to favourites");
+    press("Tab");
+    expect(now()).toBe("Actions for “wissen”");
+    // After the last one Tab is the browser's again and leaves the tree.
+    expect(press("Tab")).toBe(true);
+    press("Tab", true);
+    press("Tab", true);
+    expect(now()).toBe("Search in: wissen");
+    press("Tab", true);
+    expect(document.activeElement).toBe(row);
+    press("Tab");
+    press("Escape");
+    expect(document.activeElement).toBe(row);
+    expect(x.onClose).not.toHaveBeenCalled();
   });
 
   it("↓ moves the mark; Escape empties the field and leaves the drawer open", async () => {

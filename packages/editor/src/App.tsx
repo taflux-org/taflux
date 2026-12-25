@@ -1,4 +1,5 @@
 import { type JSX, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type { Adapter } from "./lib/adapter.js";
 import { useAreaDisplay } from "./lib/area-display.js";
 import { useMayChangeAnywhere, useMyArea, useRightsLookup } from "./lib/bundle-rights.js";
@@ -31,7 +32,7 @@ import { defaultCutoff } from "./lib/review.js";
 import type { Route } from "./lib/route.js";
 import { splitEntryKey } from "./lib/run.js";
 import type { SignedInPerson } from "./lib/sign-in.js";
-import { scrollToSection } from "./lib/ui/scroll-to-section.js";
+import { cancelScrollToSection, scrollToSection } from "./lib/ui/scroll-to-section.js";
 import { TooltipLayer } from "./lib/ui/Tooltips.js";
 import { useHeadHeight } from "./lib/ui/use-head-height.js";
 import { useListColumn } from "./lib/ui/use-list-column.js";
@@ -155,13 +156,13 @@ function Shell(props: {
       ? pageStateOf({ page: "list", ctx: "quarantine" }, nav.state, "quarantine")
       : // A malformed hash opens the start page, not a guess at what it meant.
         pageStateOf(nav.route ?? { page: "start" }, nav.state, "review");
-    return { receipt, page };
+    return { receipt, page, typed: nav.state?.typed };
   });
   const [token, setToken] = useState(initial.receipt);
   const [started, setStarted] = useState(initial.page.started);
   const [ctx, setCtx] = useState<Context>(initial.page.ctx);
   /** What the search field holds, as typed. */
-  const [q, setTyped] = useState(initial.page.q);
+  const [q, setTyped] = useState(initial.typed ?? initial.page.q);
   /**
    * The text the result list answers: set by Enter («Search now»), and by
    * every change of the text that is not typing (Back, a removed filter, a
@@ -259,6 +260,9 @@ function Shell(props: {
   ctxRef.current = ctx;
   // Back, Forward or a typed address: take over what the entry holds. The
   // leave question has already been asked, by the hook, before this runs.
+  /** The bundle or folder last found in the explorer, as long as it is open (ADR 0109). */
+  const [foundFolder, setFoundFolder] = useState<string | undefined>(undefined);
+  const showEntryFolder = useRef<(at: string | undefined) => void>(() => {});
   const applyEntry = useCallback(
     (route: Route, data: NavData | null) => {
       const next = pageStateOf(route, data, ctxRef.current);
@@ -269,11 +273,16 @@ function Shell(props: {
       setSelQ(next.selQ);
       setHits(next.hits);
       setSession(next.session);
+      showEntryFolder.current(data?.found);
       if (next.sel) scrollToSection(next.sel.id);
+      else cancelScrollToSection();
     },
     [setQ],
   );
-  const snapshot = snapshotOf({ started, ctx, q, sel, selQ, hits, session }, noteFile);
+  // On the start page the text as typed. After that the text the list
+  // answers: typing the next search must not change the search of this entry.
+  const snapshot = snapshotOf({ started, ctx, q: started ? listQ : q, sel, selQ, hits, session }, noteFile);
+  if (started && q !== listQ) snapshot.data.typed = q;
   /** Which page is shown; the layout follows it. */
   const page = snapshot.route.page;
   const [listDetail, setListDetail] = useState(loadListDetail);
@@ -283,6 +292,17 @@ function Shell(props: {
   const mayDock = useDockWidth() && started && page === "list" && listDetail !== "l";
   const docked = mayDock && explorerPinned;
   const explorer = useExplorer(docked);
+  if (foundFolder !== undefined && explorer.open) snapshot.data.found = foundFolder;
+  // Closed, it has no place any more.
+  useEffect(() => {
+    if (!explorer.open) setFoundFolder(undefined);
+  }, [explorer.open]);
+  showEntryFolder.current = (at) => {
+    if (at !== undefined) explorer.show(at);
+    // Opened after this entry by finding a folder: before that it was closed.
+    else if (foundFolder !== undefined && !docked) explorer.close();
+    setFoundFolder(at);
+  };
   const pinExplorer = (pinned: boolean): void => {
     setExplorerPinned(pinned);
     saveExplorerPinned(pinned);
@@ -292,6 +312,12 @@ function Shell(props: {
     apply: applyEntry,
     leave,
   });
+  // Opened at the address of a section (a link, a reload): there too. A run
+  // brings its entry into view itself (see `jump`).
+  useEffect(() => {
+    const { sel: at, session: run } = initial.page;
+    if (at && run?.kind !== "review") scrollToSection(at.id);
+  }, [initial]);
   const pageHeading = usePageFocus(page, page === "note" ? `note:${noteFile ?? ""}` : page, ctx);
   useDocumentTitle(page, ctx);
 
@@ -372,7 +398,8 @@ function Shell(props: {
           ) {
             setSession(null);
           }
-          if (!runStep) scrollToSection(id);
+          if (runStep) cancelScrollToSection();
+          else scrollToSection(id);
         });
     },
     [guard, intend],
@@ -410,7 +437,14 @@ function Shell(props: {
    * the list takes that text over: Back from the note leads to its list.
    */
   const pick = (key: string): void => {
-    setListQ(q);
+    // On the results page the text is another search, and so a step of its
+    // own before the note: written at once, or both would become one.
+    if (page === "list" && q.trim() !== listQ.trim()) {
+      flushSync(() => {
+        intend("refine");
+        setListQ(q);
+      });
+    } else setListQ(q);
     if (ctx === "quarantine") {
       intend("open-entry");
       setStarted(true);
@@ -448,13 +482,22 @@ function Shell(props: {
       setStarted(true);
     });
 
+  /** Another search on the results page: a step Back returns from (ADR 0109). */
+  const searchAgain = (text: string): void => {
+    if (text.trim() !== listQ.trim()) intend("refine");
+    setQ(text);
+  };
+
   // Enter always searches, even with one hit; a hit opens by choosing it in
   // the search panel (↓ then Enter) or in the list
   // (docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md#tfx-341cf45).
   const start = (): void => {
-    intend("open-results");
-    setStarted(true);
-    setListQ(q);
+    if (page === "list") searchAgain(q);
+    else {
+      intend("open-results");
+      setStarted(true);
+      setListQ(q);
+    }
     const search = q.trim();
     if (search && search !== "?" && !search.startsWith("/")) {
       setRecent(addRecentSearch(recent, search));
@@ -615,7 +658,7 @@ function Shell(props: {
       .split(/\s+/)
       .filter((word) => word && word !== tokenToRemove)
       .join(" ");
-    setQ(`${remaining} `.trimStart());
+    searchAgain(`${remaining} `.trimStart());
   };
 
   /**
@@ -649,7 +692,7 @@ function Shell(props: {
   /** From the explorer: the search in a folder, listed at once. */
   const searchIn = (folder: string): void =>
     guard(() => {
-      intend("open-results");
+      intend(page === "list" && ctx === "all" ? "refine" : "open-results");
       setCtx("all");
       setSel(null);
       setSelQ(null);
@@ -858,7 +901,7 @@ function Shell(props: {
           folder={listFolder}
           folders={counts.folders}
           // From the text the list answers, not from what stands half typed.
-          onFolder={(path) => setQ(setFilter(listQ, "folder", path, { key: keyLabel, value: valueLabel }))}
+          onFolder={(path) => searchAgain(setFilter(listQ, "folder", path, { key: keyLabel, value: valueLabel }))}
           onChooseFolder={() => setFolderRequest((n) => n + 1)}
           onRemoveToken={removeToken}
           withheldImports={counts.withheldImports}
@@ -876,7 +919,7 @@ function Shell(props: {
             setToken(undefined);
             setSelQ(null);
           }}
-          onClear={() => setQ("")}
+          onClear={() => searchAgain("")}
           onGoAll={() => goCtx("all")}
         />
       ) : (
@@ -948,6 +991,7 @@ function Shell(props: {
                     noteTitle: note.title,
                     noteUntitled: !note.frontmatter.title,
                   }),
+                  ...(sel ? { section: sel.id } : {}),
                   sections: note.sections.map((x) => ({ id: x.id, title: x.title, depth: x.depth })),
                 }
               : undefined
@@ -964,6 +1008,10 @@ function Shell(props: {
             else openFromWindow(file, id);
           }}
           onSearchIn={searchIn}
+          onFound={(path) => {
+            if (path !== foundFolder) intend("find-folder");
+            setFoundFolder(path);
+          }}
           onNewNote={(folder) => {
             w.setNewNoteAt(folder);
             w.setNewNote(true);

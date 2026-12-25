@@ -225,7 +225,9 @@ describe("the list view: one folder at a time", () => {
     await list();
     await waitFor(() => expect(shown().map((s) => s.replace(/\d+$/, ""))).toEqual(["projekte", "wissen"]));
     fireEvent.click(screen.getByTitle("wissen"));
-    await waitFor(() => expect(shown().map((s) => s.replace(/\d+$/, ""))).toEqual(["All bundles", "a", "Eins"]));
+    await waitFor(() =>
+      expect(shown().map((s) => s.replace(/\d+$/, ""))).toEqual(["All bundles", "wissen", "a", "Eins"]),
+    );
     fireEvent.click(screen.getByTitle("wissen/a"));
     await screen.findByRole("button", { name: "Zwei" });
     fireEvent.click(screen.getByRole("button", { name: "wissen" }));
@@ -247,7 +249,12 @@ describe("the list view: one folder at a time", () => {
     press("ArrowDown");
     expect(document.activeElement!.getAttribute("title")).toBe("wissen");
     press("ArrowRight");
-    await waitFor(() => expect(document.activeElement!.textContent).toBe("All bundles"));
+    // On the folder itself, whose symbols Tab reaches; the way up is above it.
+    await waitFor(() => expect(document.activeElement!.getAttribute("aria-current")).toBe("location"));
+    press("Tab");
+    expect(document.activeElement!.getAttribute("aria-label")).toBe("Search in: wissen");
+    press("Escape");
+    expect(document.activeElement!.textContent).toBe("wissen");
     await screen.findByRole("button", { name: "Eins" });
     press("End");
     expect(document.activeElement!.textContent).toBe("Eins");

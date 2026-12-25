@@ -685,6 +685,19 @@ function slowMeaning(a: Adapter): Adapter {
   };
 }
 
+/** `&noteDelay=ms`: a note comes that much later, as from a server far away. */
+const noteDelay = Number(params.get("noteDelay") ?? "0");
+function slowNotes(a: Adapter): Adapter {
+  if (!(noteDelay > 0)) return a;
+  return {
+    ...a,
+    callTool: async (name, args) => {
+      if (name === "note_context") await new Promise((r) => setTimeout(r, noteDelay));
+      return a.callTool(name, args);
+    },
+  };
+}
+
 /**
  * `&ranked=1`: ranked by meaning, as with an embedding model, and nothing came by meaning only.
  * `&ranked=mixed`: every second row came by meaning only, and the first view leaves out four rows.
@@ -734,7 +747,10 @@ if (view === "app") {
 
 createRoot(document.getElementById("root")!).render(
   view === "app" ? (
-    <App adapter={slowMeaning(rankedByMeaning(namedBundles(withFindSections(appAdapter))))} initialLocale="en-US" />
+    <App
+      adapter={slowNotes(slowMeaning(rankedByMeaning(namedBundles(withFindSections(appAdapter)))))}
+      initialLocale="en-US"
+    />
   ) : (
     <I18nProvider locale="en-US">
       {view === "note" ? (

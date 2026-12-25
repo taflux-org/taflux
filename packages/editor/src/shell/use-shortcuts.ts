@@ -60,6 +60,11 @@ export function useSearchShortcut(page: Page, goToResults: (requestSearch: () =>
  *
  * `docked`: it stands beside the list and is always open (ADR 0107). The key
  * then leads into its search, and so does the button.
+ *
+ * The search's key leads into the explorer's search while the drawer is open:
+ * the page's lies behind it. Beside the list both are in sight, and the key
+ * belongs to the side the focus is on; pressed once more it leads to the page's
+ * (ADR 0108).
  */
 export function useExplorer(docked: boolean): {
   open: boolean;
@@ -88,5 +93,26 @@ export function useExplorer(docked: boolean): {
       if (windows <= 1) close();
     } else if (windows === 0) show();
   });
-  return { open: docked || state.open, at: state.at, request: state.request, show, close };
+  const isOpen = docked || state.open;
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent): void => {
+      if (!pressed(e, shortcuts().search)) return;
+      const explorer = document.querySelector<HTMLElement>(".explorer");
+      const field = explorer?.querySelector<HTMLInputElement>(".ex-search input");
+      if (!explorer || !field) return;
+      const at = document.activeElement;
+      if (docked && (at === field || !explorer.contains(at))) return;
+      // A window over the drawer keeps its keys.
+      if (!docked && document.querySelectorAll('[role="dialog"], [role="alertdialog"]').length > 1) return;
+      e.preventDefault();
+      e.stopPropagation();
+      field.focus();
+      field.select();
+    };
+    // Before the page's own search hears it.
+    window.addEventListener("keydown", onKeyDown, { capture: true });
+    return () => window.removeEventListener("keydown", onKeyDown, { capture: true });
+  }, [isOpen, docked]);
+  return { open: isOpen, at: state.at, request: state.request, show, close };
 }

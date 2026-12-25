@@ -1,21 +1,52 @@
 import { flashSection } from "./flash.js";
 import { jumpIntoView } from "./use-quick-return.js";
 
+/** The rendering and its effects have run: the place measured is the one that stays. */
+const SETTLE_MS = 80;
+/** A note that takes longer is not coming, or the person has gone on. */
+const GIVE_UP_MS = 30_000;
+
+let stopWaiting: () => void = () => {};
+
+/** Forgets a jump whose section has not come yet: the page now shows something else. */
+export function cancelScrollToSection(): void {
+  stopWaiting();
+  stopWaiting = () => {};
+}
+
 /**
  * Brings a section card and its list row into view, after rendering, and
  * marks the card briefly (flash.ts) — the same mark as the outline and the
  * match bar, so a hit opened from the results is found the same way.
+ *
+ * A note opened for the first time comes from the server: the jump waits for
+ * the card, however long that takes. Only the last jump asked for counts.
  */
 export function scrollToSection(id: string): void {
-  window.setTimeout(() => {
+  cancelScrollToSection();
+  const cardId = `sec-card-${id}`;
+  const jump = (): void => {
     // A jump: it does not bring a hidden app bar back (variant E).
-    jumpIntoView(document.getElementById(`sec-card-${id}`), {
-      behavior: "smooth",
-      block: "center",
-    });
+    jumpIntoView(document.getElementById(cardId), { behavior: "smooth", block: "center" });
     flashSection(id);
+  };
+  let timer = window.setTimeout(() => {
     document.getElementById(`row-${id}`)?.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
-  }, 80);
+    if (document.getElementById(cardId)) return jump();
+    const seen = new MutationObserver(() => {
+      if (!document.getElementById(cardId)) return;
+      seen.disconnect();
+      window.clearTimeout(timer);
+      timer = window.setTimeout(jump, SETTLE_MS);
+    });
+    seen.observe(document.body, { childList: true, subtree: true });
+    timer = window.setTimeout(() => seen.disconnect(), GIVE_UP_MS);
+    stopWaiting = () => {
+      seen.disconnect();
+      window.clearTimeout(timer);
+    };
+  }, SETTLE_MS);
+  stopWaiting = () => window.clearTimeout(timer);
 }
 
 /**

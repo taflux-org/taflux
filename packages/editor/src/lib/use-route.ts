@@ -39,6 +39,17 @@ export interface NavData {
    * (not yet in the loaded corpus) in its note.
    */
   file?: string;
+  /**
+   * The bundle or folder found in the explorer (ADR 0109): Back shows it
+   * there again. A folder's name may be confidential, so not in the URL.
+   */
+  found?: string;
+  /**
+   * The text standing in the search field, where it is not the search the
+   * page shows (`q`): for a reload of the tab. Back leaves it out, since what
+   * was typed last is the search that followed.
+   */
+  typed?: string;
 }
 
 /**
@@ -151,6 +162,8 @@ export function readNavState(raw: unknown): NavState | null {
     q: s.q,
     ...(typeof s.selQ === "string" ? { selQ: s.selQ } : {}),
     ...(typeof s.file === "string" ? { file: s.file } : {}),
+    ...(typeof s.found === "string" ? { found: s.found } : {}),
+    ...(typeof s.typed === "string" ? { typed: s.typed } : {}),
     ...(hits ? { hits } : {}),
     ...(session ? { session } : {}),
     ...(from ? { from } : {}),
@@ -176,6 +189,8 @@ function sameData(a: NavData, b: NavData): boolean {
     a.q === b.q &&
     a.selQ === b.selQ &&
     a.file === b.file &&
+    a.found === b.found &&
+    a.typed === b.typed &&
     (a.hits ?? []).join() === (b.hits ?? []).join() &&
     JSON.stringify(a.session ?? null) === JSON.stringify(b.session ?? null)
   );

@@ -105,6 +105,33 @@ test("Back from the results leads to the start page, not through each keystroke"
   await expect(page.locator(".home")).toBeVisible();
 });
 
+test("each search on the results page is a step Back returns from, a removed filter too (ADR 0109)", async ({
+  page,
+}) => {
+  await search(page, "pauschale");
+  await expect(row(page, "Kilometerpauschale")).toBeVisible();
+  const before = await historyLength(page);
+  await searchBox(page).fill("");
+  await searchBox(page).pressSequentially("folder:diverses ");
+  // Typing is no step, and it does not change the entry of the search shown.
+  expect(await historyLength(page)).toBe(before);
+  await searchBox(page).press("Enter");
+  await expect(row(page, "Kilometerpauschale")).toHaveCount(0);
+  expect(await historyLength(page)).toBe(before + 1);
+  // The same search again is no step.
+  await searchBox(page).press("Enter");
+  expect(await historyLength(page)).toBe(before + 1);
+  await page.locator(".rplace .iconbtn").click();
+  expect(await historyLength(page)).toBe(before + 2);
+  await page.goBack();
+  await expect(searchBox(page)).toHaveValue(/^folder:diverses/);
+  await page.goBack();
+  await expect(searchBox(page)).toHaveValue("pauschale");
+  await expect(row(page, "Kilometerpauschale")).toBeVisible();
+  await page.goForward();
+  await expect(searchBox(page)).toHaveValue(/^folder:diverses/);
+});
+
 test("another context on the results page is a step Back returns from", async ({ page }) => {
   await search(page, "");
   await page.locator(".viewlink", { hasText: "To review" }).click();
@@ -392,6 +419,39 @@ test("a hit far down → note → Back: the list is back at the same scroll posi
   await expect(page).toHaveURL(/#\/list\/all$/);
   await expect.poll(() => rows.evaluate((el) => el.scrollTop)).toBe(at);
   await expect(row(page, "Notiz 30")).toBeInViewport();
+});
+
+test("a hit far down in a note is scrolled to at the first click, however long the note takes to come", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 520 });
+  await page.goto("/?view=app&noteDelay=600");
+  await page.getByRole("button", { name: "All notes" }).click();
+  await searchBox(page).fill("Pflicht 4");
+  await searchBox(page).press("Enter");
+  const landed: number[] = [];
+  for (const _ of ["comes from the server", "is at hand"]) {
+    await row(page, "Pflicht 4").click();
+    await expect(card(page, "sec-e00005")).toHaveClass(/hitflash/);
+    await settledArea(page);
+    await expect(card(page, "sec-e00005")).toBeInViewport({ ratio: 1 });
+    landed.push(await page.locator(".workbody.page .detail").evaluate((el) => el.scrollTop));
+    await page.goBack();
+    await expect(row(page, "Pflicht 4")).toBeVisible();
+  }
+  expect(landed[0]).toBeGreaterThan(300);
+  expect(landed[0]).toBe(landed[1]);
+});
+
+test("the address of a section leads to it, opened directly and after a reload", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 520 });
+  await page.goto("/?view=app&noteDelay=600#/note/sec-e00005");
+  for (const again of [true, false]) {
+    await expect(card(page, "sec-e00005")).toHaveClass(/hitflash/);
+    await settledArea(page);
+    await expect(card(page, "sec-e00005")).toBeInViewport({ ratio: 1 });
+    if (again) await page.reload();
+  }
 });
 
 test("the note title in the list opens the note at its first hit", async ({ page }) => {
