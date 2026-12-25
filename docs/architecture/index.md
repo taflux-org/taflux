@@ -61,6 +61,7 @@ license: Apache-2.0
 
 * [One server or several](deployment/one-or-several-servers.md) - Which parts of taflux can run on different servers, and which must stay together.
 * [Backup and restore](deployment/backup-and-restore.md) - What is backed up, what is not, and in which order taflux is restored.
+* [Settings of the services (.env)](deployment/settings.md) - Which passwords and settings the services need, and what happens when one is lost or changed.
 
 # Glossary
 

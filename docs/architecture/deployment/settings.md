@@ -1,0 +1,111 @@
+---
+type: Deployment View
+title: "Settings of the services (.env)"
+description: "Which passwords and settings the services need, and what happens when one is lost or changed."
+tags: [deployment, settings, passwords]
+status: draft
+generated: { by: "claude/opus-5.6", at: "2026-12-26T03:30:00Z" }
+x-doc-code:
+  - .env.example
+  - compose.yaml
+  - compose.idp.yaml
+  - compose.llm-external.yaml
+  - docker/postgres/roles.sh
+  - docker/postgres/init-spaces.sh
+---
+
+# Settings of the services (.env)
+
+Passwords, keys and addresses are in the file `.env`, in the same folder as `compose.yaml`.
+Docker Compose reads it at the start and gives each service only the values it needs.
+
+The template is [`.env.example`](../../../.env.example). It names every setting with an
+explanation and its default. This page only explains what the template does not say.
+
+| Where | What belongs there |
+| --- | --- |
+| `.env` | how the services run: passwords, addresses, models, backup |
+| [files in the knowledge base](../interfaces/settings-files.md) | what applies to the knowledge: roles, trust spaces, vocabulary |
+
+## Protecting the file
+
+`.env` contains passwords in plain text. It does not belong in Git, and the project already
+excludes it. Only the person who runs taflux should be able to read it.
+
+The backup does not contain `.env`. Keep these values in a password manager:
+
+- `BACKUP_CIPHER_PASS` and `RESTIC_PASSWORD`: without them, the backups cannot be read.
+- `RAUTHY_ENC_KEY`, if Rauthy is used: without it, a restored Rauthy cannot read its secrets.
+
+All other passwords and keys can be created again.
+
+### Files of the demos
+
+Each demo setup has a file of its own, for example `.env.mini`. This file is in Git. Its
+values are examples and are therefore public. The guide creates new values in its first step.
+
+**Never use the values from Git for real data, and never commit the file after filling it in.**
+It then contains real passwords and, with a backup to S3, also the keys for the storage.
+
+## Required values
+
+If one of them is missing, Docker Compose stops with a message that names it.
+
+| Value | Purpose |
+| --- | --- |
+| `POSTGRES_SUPER_PASSWORD` | administrator of the databases; no taflux service uses it |
+| `TAFLUX_PG_CLOSED_PASSWORD`, `TAFLUX_PG_CLOUD_PASSWORD` | the endpoints read their database |
+| `TAFLUX_PG_INDEXER_PASSWORD` | the index service writes the databases |
+| `TAFLUX_INDEXER_TOKEN` | the endpoints call the index service |
+| `TAFLUX_INBOX_TOKEN` | the index service calls `taflux-cloud` |
+| `TAFLUX_MODEL_API_KEY` | access to the model server |
+| `BACKUP_CIPHER_PASS`, `RESTIC_PASSWORD` | encryption of the backups |
+| `TAFLUX_GIT_AUTHOR_NAME`, `TAFLUX_GIT_AUTHOR_EMAIL` | author of commits if the sign-in names no person |
+
+`openssl rand -hex 32` creates a suitable password. In addition, taflux needs a
+[sign-in](../runtime/sign-in.md): either the values for one single person or those for an
+identity provider.
+
+## Optional values
+
+| Topic | Values | Default |
+| --- | --- | --- |
+| Folders | `TAFLUX_BUNDLE_DIR`, `TAFLUX_BACKUP_DIR` | `./bundle`, `./backups` |
+| [Cloud endpoint](../ux/usage-contexts/one-person-several-models.md) | `TAFLUX_CLOUD_PROFILE`, `TAFLUX_CLOUD_PG_URL` | writes only, does not search |
+| [Backup](backup-and-restore.md) | `BACKUP_TARGET`, `BACKUP_PROFILE`, `RESTIC_REPOSITORY`, `AWS_*` | to a folder |
+| [Review cycle](../runtime/review-cycle.md) | `TAFLUX_REVIEW_CYCLE*` | daily at 03:00 |
+| Language of the word search | `TAFLUX_FTS_*` | German |
+| Memory of the databases | `TAFLUX_PG_SHARED_BUFFERS`, `TAFLUX_PG_CLOUD_SHARED_BUFFERS` | 1 GB and 256 MB |
+| [Suggester](../building-blocks/suggester.md) with a model at a provider | `TAFLUX_LLM_EGRESS_TOML`, `TAFLUX_LLM_EXTERNAL_MODEL`, `TAFLUX_LLM_EXTERNAL_API_KEY` | not used |
+
+For knowledge in another language, set `TAFLUX_FTS_*` before the first start. A later change
+of the language builds the search index again.
+
+The three values for a model at a provider only work together with `compose.llm-external.yaml`
+and a [setting of the trust space](../interfaces/settings-files.md). Texts of every
+classification then go to the provider, also `secret`.
+
+## Changing a value
+
+Change `.env` and run `docker compose up -d` with the same files as at the first start. Docker
+Compose starts the affected services again. Some values need more:
+
+| Value | What to consider |
+| --- | --- |
+| `TAFLUX_PG_…_PASSWORD` | PostgreSQL stores the password at the first start. After a change, `taflux-roles.sh` must run in `postgres` and in `postgres-cloud`. It deletes the search index, which the index service then builds again. |
+| `POSTGRES_SUPER_PASSWORD` | It only has an effect at the first start. After that, it must be changed in PostgreSQL. |
+| `BACKUP_CIPHER_PASS`, `RESTIC_PASSWORD` | Do not simply change them: existing backups can only be read with the old value. |
+| `TAFLUX_AUTH_SECRET` | Everyone has to sign in to the editor again. |
+| `TAFLUX_MODEL_API_KEY` | The model server needs the same value. |
+
+## Decisions
+
+- [ADR 0051](../../adr/0051-immer-eine-bekannte-person.md): always a known person
+- [ADR 0111](../../adr/0111-edge-suggestions-by-a-model-at-a-provider-only-for-the-whole-closed-trust-space.md): a language model at a provider
+
+## See also
+
+- [Settings in the knowledge base](../interfaces/settings-files.md)
+- [Backup and restore](backup-and-restore.md)
+- [One server or several](one-or-several-servers.md)
+- [Sign-in](../runtime/sign-in.md)

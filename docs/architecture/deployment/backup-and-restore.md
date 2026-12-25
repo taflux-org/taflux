@@ -29,7 +29,7 @@ do not have to be computed again.
 | `.env` with passwords and keys | – | **no** |
 
 All backups are encrypted. **Without the passwords `RESTIC_PASSWORD` and `BACKUP_CIPHER_PASS`
-from `.env`, they are worthless.** Both must therefore also be kept somewhere else, for
+from [`.env`](settings.md), they are worthless.** Both must therefore also be kept somewhere else, for
 example in a password manager.
 
 ## Where and how often
