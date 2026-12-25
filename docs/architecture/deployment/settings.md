@@ -41,11 +41,12 @@ All other passwords and keys can be created again.
 
 ### Files of the demos
 
-Each demo setup has a file of its own, for example `.env.mini`. This file is in Git. Its
-values are examples and are therefore public. The guide creates new values in its first step.
+Each demo setup has a file of its own, for example `.env.mini`. The guide creates it with new
+values in its first step. It then contains real passwords and, with a backup to S3, also the
+keys for the storage. Like `.env`, it does not belong in Git.
 
-**Never use the values from Git for real data, and never commit the file after filling it in.**
-It then contains real passwords and, with a backup to S3, also the keys for the storage.
+An early version of `.env.mini` with example values can still be found in the Git history.
+**These values are public. Never use them for real data.**
 
 ## Required values
 
