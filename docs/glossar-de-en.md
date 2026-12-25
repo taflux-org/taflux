@@ -3,7 +3,8 @@
 Nachschlagewerk für die Begriffe der Oberfläche (`packages/editor/src/locales/{de-CH,en-US}.json`),
 der taflux-Begriffe im Editor (`packages/editor/src/lib/i18n.tsx`: `VALUE_LABEL`, `KEY_LABEL`, `AXIS_LABEL`, `KIND_LABEL`),
 des Codes (`knowledge-store/src/types.ts`, `reasons.ts`, `mcp-server/src/tool-registry.ts`, Dateinamen, Tests),
-von `.env.example` und der ADRs (`docs/adr/`). Ausführliche Definitionen: [`glossary.md`](glossary.md).
+von `.env.example` und der ADRs (`docs/adr/`). Ausführliche Definitionen (englisch): [Glossar der technischen Dokumentation](technical/index.md#glossary);
+wo die früheren deutschen Einträge stehen: [`glossary.md`](glossary.md).
 
 Spalten: **Deutsch** = Wort in `de-CH.json` bzw. in den ADRs; **Englisch** = Wort in `en-US.json`;
 **Englisch (Alternative)** = Bezeichner im Code / Werkzeugname, wenn er abweicht.
@@ -202,6 +203,7 @@ mit Stand je Eintrag).
 | Rollierende Konsistenzprüfung | Prüfung je Bundle             | Rolling check | `check_bundle`, `rolling-check`, `bundle_checks` | ein Bundle nach dem anderen; `bm.*`, `.env` `TAFLUX_INDEXER_CHECK_CYCLE_DAYS`; ADR 0064 |
 | Reranker |                                | Reranker | `reranker` | ADR 0005, 0041, 0045; `.env` `TAFLUX_RERANK*` |
 | Vertrauensraum | Raum | Trust space | `TrustSpace`, `trust-spaces.md` | ADRs und `glossary.md` «Vertrauensraum»; UI `del.space` «Raum» (E-4) |
+| Schutzzone | Zone | Protection zone | – | eigene Installation mit eigenen Servern und Passwörtern; kein Name im Code; [Protection zone](technical/glossary/protection-zone.md) |
 | Geschlossenster Raum |                                | most closed space | `local`, most closed database | `glossary.md`; Code-Kommentare «most closed» |
 | Filternder Raum |                                | filtering space | `isFilteringSpace` | |
 | Cloud-Endpunkt |                                | Cloud endpoint | `cloud-endpoint` | ADR 0031; `.env` `TAFLUX_CLOUD_PROFILE` |

@@ -11,7 +11,7 @@
 # (innen) und an `edge` (zum Mac).
 #
 # Das Sprachmodell laeuft direkt auf dem Mac, ein llama-server nur an
-# 127.0.0.1:8083 (docs/betrieb-container.md, Abschnitt «Modelle auf dem
+# 127.0.0.1:8083 (docs/run-in-containers.md, Abschnitt «Modelle auf dem
 # Mac»). Weitergereicht wird genau ein Pfad, sonst nichts. Kein Port nach
 # aussen.
 

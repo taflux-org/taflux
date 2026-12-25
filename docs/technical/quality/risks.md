@@ -29,7 +29,7 @@ to be done first.
 
 | Risk | Consequence | What helps |
 | --- | --- | --- |
-| Someone connects a cloud model to `taflux-local` | Closed knowledge reaches the provider. taflux does not notice. | Limit who may set up agent apps |
+| Someone connects a cloud model to `taflux-local` | Closed knowledge reaches the provider. taflux does not notice. | [Set up the agent apps](../guides/connect-an-agent-app.md) so that nobody can do this |
 | An agent with closed knowledge has access to the internet | It can pass on what it reads. | [No way out](../crosscutting/confidentiality.md) for such agents |
 | The embedding model can be at a provider without consent | All knowledge reaches a provider without a decision in Git. | Check `TAFLUX_EMBED_URL` |
 | The audit log is never deleted | Search queries are kept without limit. | Delete old files regularly |
@@ -42,6 +42,7 @@ to be done first.
 | `pg_search` | It is under the AGPL 3.0: whoever passes on the database image must provide its source code and enter its address as `PG_SEARCH_SOURCE_MIRROR` in `.env`. The search depends on how it works with divided tables, so every update needs a test. |
 | OKF v0.3 | The format is young and can change. A new version could require changing all notes. |
 | Images of other projects | Most have a fixed version, but none a checksum. The one of PostgreSQL follows the latest 18. A build next month can therefore differ from today's. |
+| The limit for a match | It is a number in the code that confidentiality depends on. A change can go unnoticed. [Why](../building-blocks/retrieval.md#when-a-section-counts-as-matching) |
 | Few people know the code | Most of the older decisions are only documented in German. |
 
 ## Planned

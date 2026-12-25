@@ -72,7 +72,7 @@ trust_spaces:
 | --- | --- | --- |
 | `max_classification` | highest level the trust space admits | the entry is ignored |
 | `cloud_access` | `read_write`: the endpoint of a filtering trust space may also search | `write_only` |
-| `disclosure` | what an agent learns about left-out sections: `L0` nothing, `L1` that there are some, `L2` also how many and why | `L2` |
+| `disclosure` | what an agent learns about left-out sections ([disclosure level](../glossary/disclosure-level.md)): `L0` nothing, `L1` that there are some, `L2` also how many and why | `L2` |
 | `reranker` | `external`: a reranker at a provider may read the texts | `local` |
 | `llm` | `external`: a model at a provider may suggest edges; only in a trust space that admits `secret` | `local` |
 
@@ -115,6 +115,9 @@ the main word.
 | `audit_person` | whether the audit log names people: `never` or `changes` | `never` |
 | `quarantine_expiry_days` | after how many days texts in quarantine are deleted | 14 days |
 | `quarantine_quota_per_client` | how many texts of one program may wait at the same time | 50 |
+| `audit_person_retention_months` | how long the log with people is kept | 12 months |
+| `area_unused_days` | after how many days without a sign-in administrators see a «[My area](../glossary/my-area.md)» in a list | 365 days |
+| `company` | name of the company | – |
 
 ## Decisions
 
@@ -134,3 +137,4 @@ the main word.
 - [Bindingness](../glossary/bindingness.md)
 - [Bundle](../glossary/bundle.md)
 - [Edge](../glossary/edge.md)
+- [Disclosure level](../glossary/disclosure-level.md)

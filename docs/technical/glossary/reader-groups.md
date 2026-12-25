@@ -46,3 +46,4 @@ search faster.
 - [Bundle](bundle.md)
 - [Protection zone](protection-zone.md)
 - [Permissions](../crosscutting/permissions.md)
+- [My area](my-area.md)

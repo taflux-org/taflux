@@ -20,7 +20,7 @@ This page only leads to the right place. The content is in the
 
 ## Where the former sections are
 
-This file used to contain everything in German. Older documents and comments in the code still refer to these
+This file used to be called `betrieb-container.md` and contained everything in German. Older documents and comments in the code still refer to these
 sections:
 
 <a id="tfx-6a395bb"></a>

@@ -361,7 +361,7 @@ describe("the disclosure matrix", () => {
 
   it("never yields L3 to the model in a filtering space", () => {
     // L2 (a count and a reason) is allowed in the cloud space and is the
-    // default (docs/betriebshandbuch.md §5.6). L3 (ids and pointers, i.e.
+    // default (docs/technical/glossary/disclosure-level.md). L3 (ids and pointers, i.e.
     // content) must never be.
     for (const space of [FILTERED, FILTERED_L1, { ...FILTERED, disclosure: "L0" as const }, undefined]) {
       for (const reason of ["confidentiality", "contradiction"] as const) {

@@ -496,7 +496,7 @@ services:
       # Only the closed database (step 13); taflux_cloud lives in
       # postgres-cloud. An existing installation may still have an old
       # taflux_cloud here: it is not written and can be deleted
-      # (docs/betrieb-container.md).
+      # (docs/run-in-containers.md).
       TAFLUX_PG_DATABASES: taflux_closed
       BACKUP_CIPHER_PASS: ${BACKUP_CIPHER_PASS:?set it in .env}
       # The same pgBackRest configuration as in the service backup
@@ -640,8 +640,8 @@ services:
   # Target ./backups (file system; another folder, e.g. an external disk:
   # TAFLUX_BACKUP_DIR in .env) or S3; with S3 the bundle AND the pgBackRest
   # repo go offsite with restic. Settings in .env (BACKUP_TARGET,
-  # RESTIC_REPOSITORY, AWS_*). Restore: docs/betrieb-container.md, section
-  # «Sichern und Wiederherstellen».
+  # RESTIC_REPOSITORY, AWS_*). Restore:
+  # docs/technical/guides/restore-a-backup.md.
   backup:
     build:
       context: ./docker

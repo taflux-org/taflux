@@ -49,7 +49,7 @@ note is still in the inbox.
 | **An agent writes at the cloud endpoint** | The note is stored in a separate inbox repository. Every 10 seconds (default), the editor endpoint copies new notes from there into quarantine. |
 | **An agent proposes a change at the cloud endpoint** | The section itself stays as it is. In the editor, a person takes the proposal over or discards it. After taking it over, the section is unconfirmed. |
 | **A program delivers a note** | A write-only endpoint puts it into quarantine directly. The program learns nothing about existing notes. |
-| **Text is written outside taflux** | Someone added a section to the file directly, by hand or by a Git merge. The section has no id, so taflux does not deliver it. In the editor, a person can take it into quarantine. |
+| **Text is written outside taflux** | Someone added a section to the file directly, by hand or by a Git merge. The section has no id, so taflux does not deliver it. **Until this is resolved, nobody can change the note through taflux.** In the editor, a person can take the text into quarantine. |
 
 Text in **quarantine** is in no index, so no agent finds it. A person has three
 choices:
@@ -66,7 +66,7 @@ days; `schema/repo.md` can set another period.
 
 ## Two exceptions
 
-- **«My area».** This bundle is read by one person only. Her new notes are
+- **«[My area](../glossary/my-area.md)».** This bundle is read by one person only. Her new notes are
   stored in their folder at once, without the inbox.
 - **Four-eyes principle.** If a bundle uses it, the person who last changed a
   section cannot confirm it. «Save and confirm» is then not available.
@@ -87,3 +87,4 @@ days; `schema/repo.md` can set another period.
 - [Write and file a note](../ux/user-flows/write-and-file-a-note.md)
 - [Quarantine](quarantine.md): how text from outside is taken over
 - [Maintenance](../glossary/maintenance.md)
+- [My area](../glossary/my-area.md)

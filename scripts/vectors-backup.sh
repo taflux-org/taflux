@@ -2,7 +2,7 @@
 # Backs up the vector cache of a Docker Compose deployment (the table
 # cache.embeddings in the database taflux_closed), compressed and encrypted
 # with age, to S3 or to the local file system. Restore with
-# scripts/vectors-restore.sh. Why and how: docs/betrieb-container.md#tfx-6a395bb.
+# scripts/vectors-restore.sh. Why and how: docs/technical/guides/save-the-vectors.md.
 #
 #   AGE_RECIPIENT=age1… bash scripts/vectors-backup.sh                         # -> <repo>/backups/
 #   AGE_RECIPIENT=age1… bash scripts/vectors-backup.sh /path/to/dir            # -> local directory
@@ -61,7 +61,7 @@ else
   TARGET="${TARGET%/}"
 fi
 
-: "${AGE_RECIPIENT:?AGE_RECIPIENT is missing: the public key (age1…), see docs/betrieb-container.md}"
+: "${AGE_RECIPIENT:?AGE_RECIPIENT is missing: the public key (age1…), see docs/technical/guides/save-the-vectors.md}"
 REQUIRED_CMDS="docker age gzip"
 [ "$TARGET_KIND" = "s3" ] && REQUIRED_CMDS="$REQUIRED_CMDS aws"
 for cmd in $REQUIRED_CMDS; do

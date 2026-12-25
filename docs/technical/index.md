@@ -81,6 +81,7 @@ license: Apache-2.0
 * [Set up taflux for development](guides/development-setup.md) - Build taflux and start the servers and the editor by hand, without Docker Compose for the services.
 * [Run the tests](guides/run-tests.md) - How to run the five checks, single tests and the measurements.
 * [Connect an identity provider](guides/connect-an-identity-provider.md) - What to set up at the identity provider and in taflux, so that people and agents can sign in.
+* [Connect an agent app safely](guides/connect-an-agent-app.md) - What to set up in the app of an agent, so that closed knowledge does not leave the company through it.
 * [Translate the editor](guides/translate-the-editor.md) - How to add or change a text of the user interface in all four languages.
 
 # Decisions, quality and risks
@@ -96,10 +97,12 @@ license: Apache-2.0
 * [Bundle](glossary/bundle.md) - A folder of notes with its own rights and rules.
 * [Classification](glossary/classification.md) - How confidential a section is, in four levels.
 * [Confirmation](glossary/confirmation.md) - A person vouches for exactly the current text of a section.
+* [Disclosure level](glossary/disclosure-level.md) - How much an agent learns about sections that were left out of an answer.
 * [Edge](glossary/edge.md) - A connection between two sections that says how they relate to each other.
 * [Endpoint](glossary/endpoint.md) - A running taflux server that offers tools to people or agents.
 * [Inbox](glossary/inbox.md) - A folder in which new notes wait until a person files them.
 * [Maintenance](glossary/maintenance.md) - Whether an agent may change a section, or only people.
+* [My area](glossary/my-area.md) - A bundle that only one person reads, changes and confirms.
 * [Protection zone](glossary/protection-zone.md) - An installation of taflux of its own, separated from others by servers and passwords; sharing knowledge between zones is planned.
 * [Reader groups](glossary/reader-groups.md) - The groups whose members may find and read everything in a bundle.
 * [Section](glossary/section.md) - The smallest unit of knowledge in taflux: a heading with its text, reviewed on its own.

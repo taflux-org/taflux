@@ -417,7 +417,7 @@ beforeAll(async () => {
   } catch (err) {
     throw new Error(
       `The embedding model does not answer at ${env.TAFLUX_EMBED_URL}: ${(err as Error).message}. ` +
-        "Start it as in docs/betrieb-container.md, «Modelle auf dem Mac».",
+        "Start it as in docs/technical/guides/run-the-models-on-a-mac.md.",
     );
   }
   const rerank = rerankSettingsFor(undefined, env)!;
@@ -426,7 +426,7 @@ beforeAll(async () => {
   } catch (err) {
     throw new Error(
       `The reranker does not answer at ${env.TAFLUX_RERANK_URL}: ${(err as Error).message}. ` +
-        "Start it as in docs/betrieb-container.md, «Modelle auf dem Mac».",
+        "Start it as in docs/technical/guides/run-the-models-on-a-mac.md.",
     );
   }
 

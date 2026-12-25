@@ -145,3 +145,4 @@ Often it helps to react to these:
 - [Note format](note-format.md)
 - [HTTP](http.md): connection and sign-in
 - [Endpoint](../glossary/endpoint.md)
+- [Connect an agent app safely](../guides/connect-an-agent-app.md)

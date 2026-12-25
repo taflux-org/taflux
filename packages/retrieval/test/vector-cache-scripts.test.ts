@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
  * Tripwire: scripts/vectors-restore.sh creates the table
  * cache.embeddings exactly as the vector cache does (CachingEmbedder.init),
  * when it loads saved vectors into a database that has none yet
- * (docs/betrieb-container.md#tfx-6a395bb).
+ * (docs/technical/guides/save-the-vectors.md).
  *
  * Why: the index service creates the table only if it is missing
  * (`CREATE TABLE IF NOT EXISTS`). A table the script made with other

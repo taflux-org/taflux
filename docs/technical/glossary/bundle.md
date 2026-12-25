@@ -44,3 +44,4 @@ team changes it.
 - [Reader groups](reader-groups.md)
 - [Settings in the knowledge base](../interfaces/settings-files.md)
 - [Permissions](../crosscutting/permissions.md)
+- [My area](my-area.md)

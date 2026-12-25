@@ -20,7 +20,7 @@ import type { Classification, SectionState } from "./types.js";
  * How much a space discloses about confidentiality omissions in the
  * model-visible channel: L0 nothing, L1 existence, L2 existence with reason.
  *
- * L2 is allowed on purpose (Betriebshandbuch §5.6): requests that touch a
+ * L2 is allowed on purpose (docs/technical/glossary/disclosure-level.md): requests that touch a
  * protected section without sharing a word with it end up in the open space,
  * and without a hint the user acts on an answer that looks complete. A small,
  * probeable count is the accepted price. L3 (ids) is not representable here.

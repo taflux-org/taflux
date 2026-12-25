@@ -126,6 +126,7 @@ Expected: `401` and a line `WWW-Authenticate`.
 
 ## See also
 
+- [Connect an agent app safely](connect-an-agent-app.md)
 - [Sign-in](../runtime/sign-in.md)
 - [Permissions](../crosscutting/permissions.md)
 - [Settings of the services](../deployment/settings.md)

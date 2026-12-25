@@ -63,7 +63,7 @@ Nutzers: mindestens zehnmal schneller.
 8. **`TAFLUX_RERANK_TOP_N` fällt weg** und wird nicht mehr gelesen. Es gibt
    noch keine Systeme im Betrieb; ein gesetzter Wert wirkt nicht.
 9. **Mehrere Texte gleichzeitig** (`llama-server --parallel`) ist im
-   Betrieb beschrieben ([betrieb-container.md](../betrieb-container.md)
+   Betrieb beschrieben ([run-in-containers.md](../run-in-containers.md)
    §2a), aber nicht die Vorgabe: zu viel Speicher für lokale Rechner.
 
 ## Consequences

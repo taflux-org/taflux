@@ -68,7 +68,7 @@ der dritte Punkt mit einem Wegwerf-Test belegt):
 
 ## Sicherung: das Audit-Log ja, die Zahlen nicht
 
-Nach [`betrieb-container.md`](../betrieb-container.md), «Was gesichert
+Nach [`run-in-containers.md`](../run-in-containers.md), «Was gesichert
 wird»:
 
 - **pgBackRest** sichert im Compose nur den Server `postgres` mit der
@@ -79,9 +79,9 @@ wird»:
   `postgres-cloud`: «kein archive_mode»). Ist diese
   Datenbank verloren, sind die Zahlen weg; weder pgBackRest noch ein
   **Neuaufbau aus `./bundle`** bringt sie zurück. Den Neuaufbau empfiehlt
-  `betrieb-container.md` als den üblichen Weg («Meist unnötig: Fehlt der
+  `run-in-containers.md` als den üblichen Weg («Meist unnötig: Fehlt der
   Index oder ist er beschädigt, genügt ein Neuaufbau»). Die
-  Wiederherstellung mit pgBackRest ist noch nie geübt worden.
+  Wiederherstellung mit pgBackRest ist erst einmal geübt worden.
 - **restic** sichert `./bundle`. Nach `mcp-server/src/audit.ts` liegt das
   Audit-Log unter `.taflux/audit/` im Bundle-Ordner und ist damit in der
   Sicherung, obwohl es nicht in git ist. Dort stehen die Kennungen der
@@ -94,13 +94,13 @@ wird»:
 
 Was nach einem Verlust der Datenbank gelten soll, war zu entscheiden:
    - die Zahlen sind verloren, und das steht in
-     `betrieb-container.md`; oder
+     `run-in-containers.md`; oder
    - der Indexdienst zählt sie beim Neuaufbau aus dem Audit-Log nach; oder
    - vor einem Neuaufbau wird `delivery_omissions` mit `pg_dump -t`
      gesichert und danach zurückgespielt.
 
    **Entschieden: die erste Variante.** Sie steht in
-   `betrieb-container.md`, «Sichern und Wiederherstellen». ADR 0025 bleibt
+   `run-in-containers.md`, «Sichern und Wiederherstellen». ADR 0025 bleibt
    unverändert, weil ein ADR inhaltlich nicht nachgeführt wird. Die Zahlen
    sind ein Nachweis für Menschen, kein Wissen, und das Audit-Log hält das
    Wichtigere fest.
@@ -122,7 +122,7 @@ Frau Muster krankgeschrieben?»). Dasselbe gilt für das Audit-Log
 ob sie hier greifen, klärt eine Fachperson) beträfe darum diese Dateien,
 nicht die Tabelle.
 
-**Was nicht gesichert wird** (`betrieb-container.md`, «Was gesichert
+**Was nicht gesichert wird** (`run-in-containers.md`, «Was gesichert
 wird»): Das Volume `cloud-state` des Cloud-Endpunkts
 hängt der Dienst `backup` nicht ein. Darin liegen sein Audit-Log mit den
 Zeilen `delivery` (mit Anfragetext) und `count-requests.jsonl`. Sie

@@ -44,7 +44,7 @@ rejected:
 
 The services of taflux in Docker Compose have no way out of the internal
 network; they reach models only through the model bridge
-([`betrieb-container.md`](../betrieb-container.md), «7. Kein Weg nach
+([`run-in-containers.md`](../run-in-containers.md), «7. Kein Weg nach
 draussen, für keinen der Dienste»).
 
 ### Out of Scope

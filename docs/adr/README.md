@@ -19,7 +19,7 @@ Unterabschnitt von Context), **Considered Options** und **References**.
   - zu einem Meilenstein → in dessen Entwurf, Abschnitt «Eingänge aus
     anderen Entscheiden» (z. B. [`entwurf/meilenstein-5.md`](../entwurf/meilenstein-5.md));
   - zu keinem Meilenstein → in die Liste der offenen Punkte;
-  - zum Betrieb → in [`betrieb-container.md`](../betrieb-container.md) bzw. `INSTALL.md`.
+  - zum Betrieb → in [`run-in-containers.md`](../run-in-containers.md) bzw. `INSTALL.md`.
 - **Ein ADR wird nicht umgeschrieben.** Ändert sich der Entscheid, ersetzt
   ihn ein neuer ADR, und der alte bekommt den Status «Superseded by ADR
   nnnn». Nur Form und Sprache dürfen nachgebessert werden, nicht der

@@ -208,7 +208,7 @@ ihres eigenen Vertrauensraums, die sie nicht lesen darf, wie oben im Beispiel.
   oben). Das passt zum Bedrohungsmodell im Konzept: «sensibel, nicht
   hochsensibel».
 - **Bestehende Installationen** führen `roles.sh` einmal neu aus
-  ([`betrieb-container.md`](../betrieb-container.md), §4 «Laufender Betrieb»).
+  ([`run-in-containers.md`](../run-in-containers.md), §4 «Laufender Betrieb»).
 - **Neu entscheiden, wenn:**
   - ein Endpunkt Notizen aus der Datenbank liest statt aus Dateien
     (Voraussetzung für das Cloud-Gateway in Schritt 7). Dann

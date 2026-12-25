@@ -45,6 +45,14 @@ them.
 If an endpoint with access to the knowledge base names a trust space that does
 not exist, it uses the most closed one.
 
+## Changing from one to several
+
+Without `schema/trust-spaces.md`, there is one trust space that admits everything. After adding a filtering one,
+its database is **empty or almost empty at first**: it admits only sections whose level and text a person has
+confirmed. Confirm the most important sections first.
+
+taflux has no function to confirm many sections at once. It is planned in the concept, but not built.
+
 ## Not to be confused with
 
 A **[protection zone](protection-zone.md)** is an installation of taflux of its own. Every zone has its own
@@ -69,3 +77,4 @@ space contains the section and its person is in the reader groups of the bundle.
 - [A team, several models](../ux/usage-contexts/team-several-models.md)
 - [Confidentiality](../crosscutting/confidentiality.md)
 - [Classification](classification.md)
+- [Disclosure level](disclosure-level.md)

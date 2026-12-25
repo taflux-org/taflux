@@ -42,7 +42,8 @@ of a file is the highest level of its sections.
 | lower | yes (maintainer) | **never**, not even as a proposal |
 | confirm the level | yes: whoever sets a new level, or confirms the section | never |
 
-The rule behind this: a mistake may make knowledge less visible, but never more visible.
+The rule behind this: a mistake may make knowledge less visible, but never more visible. A person
+is the exception: **if she lowers a level by mistake, a confirmed section can reach the cloud model at once.**
 
 ## When a section reaches a filtering database
 
@@ -82,6 +83,7 @@ something. The company decides how much, with `disclosure`:
 
 The content, the title and the place are never named. The number is an estimate. Where even
 the existence of a document is a secret, for example in a law firm, `L0` is the right value.
+[Disclosure level](../glossary/disclosure-level.md) explains what each level costs.
 
 ## Who sees text apart from the agent
 
@@ -99,7 +101,8 @@ to run a model in-house or at a provider.
 ## Where the protection ends
 
 - **taflux does not know which model an app uses.** Whoever connects a cloud model to
-  `taflux-local` has bypassed the protection. This must be prevented when setting up the app.
+  `taflux-local` has bypassed the protection. This must be prevented
+  [when setting up the app](../guides/connect-an-agent-app.md).
 - **An agent can pass on text.** If it reads something at `taflux-local` and also has access
   to the internet, it can send it there. An agent with access to closed knowledge should have no
   way out.
@@ -122,3 +125,5 @@ to run a model in-house or at a provider.
 - [Risks and open points](../quality/risks.md)
 - [Classification](../glossary/classification.md)
 - [Services and networks](../deployment/services-and-networks.md)
+- [Connect an agent app safely](../guides/connect-an-agent-app.md)
+- [Disclosure level](../glossary/disclosure-level.md)

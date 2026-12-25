@@ -82,3 +82,4 @@ customer portal can be connected in different ways:
 - [Company divisions with several zones](corporate-divisions-several-zones.md)
 - [Personas](../personas.md)
 - [One person, several models](one-person-several-models.md)
+- [Connect an agent app safely](../../guides/connect-an-agent-app.md)

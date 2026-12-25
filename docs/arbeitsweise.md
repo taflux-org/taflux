@@ -270,7 +270,7 @@ Der Bericht enthält:
 - Fortschritt, offene Arbeiten und Meilensteine gehören nicht in ADRs:
   - Meilensteinbezogenes: in den Entwurf `docs/entwurf/meilenstein-<n>.md`, Abschnitt «Eingänge aus anderen Entscheiden», mit ADR-Verweis.
   - Nicht einem Meilenstein zugeordnet: `docs/uebergabe/todo.md`.
-  - Betrieb: `betrieb-container.md` für Docker Compose, `INSTALL.md` für manuelle Installation und Entwicklung.
+  - Betrieb: `run-in-containers.md` für Docker Compose, `INSTALL.md` für manuelle Installation und Entwicklung.
 - Vor Entwurf oder Umsetzung eines Meilensteins dessen Abschnitt «Eingänge aus anderen Entscheiden» und alle dort verlinkten ADRs lesen.
 
 <a id="tfx-59db44f"></a>

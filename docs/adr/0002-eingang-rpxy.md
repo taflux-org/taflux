@@ -131,7 +131,7 @@ Wissensbasis liest, bekäme eine zweite Aufgabe.
 - Code und Konfiguration: `compose.yaml` (Dienste `gateway-editor`,
   `gateway-local`, `gateway-cloud`, `editor-ui`), `docker/rpxy/`, Stufe
   `editor-ui` im `Dockerfile`
-- Betrieb: [`betrieb-container.md`](../betrieb-container.md)
+- Betrieb: [`run-in-containers.md`](../run-in-containers.md)
 - rpxy: <https://github.com/junkurihara/rust-rpxy> (Funktionen,
   Konfiguration, Docker-Abbild: `docker/README.md`)
 - static-web-server: <https://static-web-server.net>

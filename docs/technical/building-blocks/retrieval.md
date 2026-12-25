@@ -63,6 +63,21 @@ The embedding model in `compose.yaml` returns vectors with 2560 numbers. To save
 memory, the index uses only the first 256. PostgreSQL then compares the best 200
 sections again with the full vectors.
 
+## When a section counts as matching
+
+A search by meaning always returns the nearest sections, even if none of them fits. taflux therefore needs a
+limit. A section counts as a real match if **both** searches find it, by words and by meaning.
+
+This follows from the numbers in the code: a section found by one search gets at most 0.0167, one found by both
+gets up to 0.0333, and the limit `weakMatchThreshold` is 0.02 between them.
+
+> [!CAUTION]
+> **Confidentiality depends on this limit.** taflux also uses it to count left-out sections and to answer
+> `/classify`. If it is higher, secret sections are overlooked there. If it is lower, almost every request
+> counts as secret. The same applies to a change of the formula.
+
+In an ordinary search, the limit removes nothing. The answer only says that no hit fits well.
+
 ## Models
 
 `retrieval` contains no model. It calls two over HTTP: the embedding model for the vectors

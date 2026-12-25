@@ -80,11 +80,11 @@ Development by hand: [`INSTALL.md`](INSTALL.md). All tests:
 | [`INSTALL.md`](INSTALL.md) | **Install** it: which way suits you, and the shortest way to a running editor |
 | [`TEST.md`](TEST.md) | **Test** it completely: the five checks, and the test database, in short |
 | [`docs/getting-started-demo/`](docs/getting-started-demo/README.md) | **Demonstrate** it: four Docker setups from one developer to an SME with Keycloak, each with backup to a folder and to S3 (German) |
-| [`docs/betrieb-container.md`](docs/betrieb-container.md) | **Run** it with Docker Compose: leads to the guides for setup, models, backup and restore |
-| [`docs/betriebshandbuch.md`](docs/betriebshandbuch.md) | What the **operator** must decide, and what the code does not guarantee (German) |
+| [`docs/run-in-containers.md`](docs/run-in-containers.md) | **Run** it with Docker Compose: leads to the guides for setup, models, backup and restore |
+| [`docs/operations-handbook.md`](docs/operations-handbook.md) | What you must **decide** before you run taflux, and what the code does not guarantee |
 | [`docs/adr/`](docs/adr/) | Architecture decisions, e.g. [ADR 0002](docs/adr/0002-eingang-rpxy.md): rpxy as the gateway (German) |
 | [`docs/taflux-konzept_verbessert.md`](docs/taflux-konzept_verbessert.md) | Why it is built this way (German) |
-| [`docs/glossary.md`](docs/glossary.md) | Terms (German); in English: [glossary](docs/technical/index.md#glossary) |
+| [`docs/glossary.md`](docs/glossary.md) | Where each term is explained; the terms: [glossary](docs/technical/index.md#glossary) |
 | [`SECURITY.md`](SECURITY.md) | How to report a vulnerability, and the **known limitations** |
 | [`docs/entwurf/`](docs/entwurf/) | Designs and build plans, one per undertaking (German) |
 

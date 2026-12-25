@@ -20,3 +20,4 @@
 * **Update**: Four guides describe how to set up taflux for development, run the tests, connect an identity provider and translate the editor. «Zone» is now called «Protection zone».
 * **Update**: Every page now links the first mention of trust space and reader groups to the glossary. The glossary pages also link each other's terms.
 * **Update**: Five guides describe how to run taflux with Docker Compose, run the models, suggest edges, restore a backup and save the vectors. New pages describe the services and networks and the large measurement. Their content comes from `betrieb-container.md` and `TEST.md`, which are now short.
+* **Update**: A new guide describes how to connect an agent app safely. The glossary explains «Disclosure level» and «My area». Their content comes from the former operations handbook and the former German glossary.

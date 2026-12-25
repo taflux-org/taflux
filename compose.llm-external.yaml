@@ -18,7 +18,7 @@
 #     docker/rpxy/llm-external.example.toml with the provider's address),
 #     TAFLUX_LLM_EXTERNAL_MODEL, TAFLUX_LLM_EXTERNAL_API_KEY.
 #
-# Guide: docs/betrieb-container.md, «Kantenvorschläge durch ein Sprachmodell».
+# Guide: docs/technical/guides/suggest-edges-with-a-language-model.md.
 
 services:
   taflux-suggester:

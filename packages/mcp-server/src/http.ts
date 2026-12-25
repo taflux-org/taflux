@@ -257,7 +257,7 @@ export function registerClassifyRoute(app: express.Express, config: HttpServerCo
     // Without the folder (Schritt 11): no policy, no closed index, not
     // even the name of the most closed space. Not answered here; a gate
     // asks the local endpoint, and a failed call means the most closed
-    // space (betriebshandbuch §4a).
+    // space (docs/technical/guides/connect-an-agent-app.md).
     app.post("/classify", (_req: Request, res: Response) => {
       res.status(503).json({
         error: "classify is answered at the endpoint of the most closed trust space",

@@ -89,11 +89,11 @@ Entwicklung von Hand: [`INSTALL.md`](INSTALL.md). Alle Tests:
 | [`INSTALL.md`](INSTALL.md) | **Installieren**: welcher Weg passt, und der kürzeste Weg zu einem laufenden Editor (Englisch) |
 | [`TEST.md`](TEST.md) | **Testen**: die fünf Prüfungen und die Test-Datenbank, kurz (englisch) |
 | [`docs/getting-started-demo/`](docs/getting-started-demo/README.md) | **Vorführen**: vier Aufbauten mit Docker, von einer Entwicklerin bis zum KMU mit Keycloak, je mit Sicherung in einen Ordner und nach S3 |
-| [`docs/betrieb-container.md`](docs/betrieb-container.md) | **Betrieb** mit Docker Compose: führt zu den Anleitungen für Einrichtung, Modelle, Sichern und Wiederherstellen (englisch) |
-| [`docs/betriebshandbuch.md`](docs/betriebshandbuch.md) | Was der **Betreiber** entscheiden muss und was der Code nicht zusichert |
+| [`docs/run-in-containers.md`](docs/run-in-containers.md) | **Betrieb** mit Docker Compose: führt zu den Anleitungen für Einrichtung, Modelle, Sichern und Wiederherstellen (englisch) |
+| [`docs/operations-handbook.md`](docs/operations-handbook.md) | Was der **Betreiber** entscheiden muss und was der Code nicht zusichert (englisch) |
 | [`docs/adr/`](docs/adr/) | Architekturentscheide, z. B. [ADR 0002](docs/adr/0002-eingang-rpxy.md): rpxy als Eingang |
 | [`docs/taflux-konzept_verbessert.md`](docs/taflux-konzept_verbessert.md) | Warum es so gebaut ist |
-| [`docs/glossary.md`](docs/glossary.md) | Begriffe |
+| [`docs/glossary.md`](docs/glossary.md) | Begriffe: wo jeder erklärt ist (englisch); deutsch ↔ englisch: [`docs/glossar-de-en.md`](docs/glossar-de-en.md) |
 | [`SECURITY.md`](SECURITY.md) | Wie man eine Schwachstelle meldet, und die **bekannten Grenzen** (Englisch) |
 | [`docs/entwurf/`](docs/entwurf/) | Entwürfe und Bauvorlagen, eine Datei je Vorhaben |
 
