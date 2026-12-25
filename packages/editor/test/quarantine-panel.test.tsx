@@ -174,7 +174,7 @@ describe("the receipt URL lands on its one section", () => {
   });
 });
 
-describe("text written past taflux (no stored id)", () => {
+describe("text written outside taflux (no stored id)", () => {
   // The server shows it to a human only and never with an id; the one way in
   // is adopt_unaddressed_sections, which puts it into quarantine.
   const FOREIGN = [

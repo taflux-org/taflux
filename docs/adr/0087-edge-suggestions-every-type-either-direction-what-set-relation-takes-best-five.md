@@ -114,7 +114,7 @@ the code showed (design, «Ausgangslage»):
 - **A second edge in the other direction:** two confirmations that can
   drift apart, and a write into the other bundle's file, where the person
   usually has no role `maintainer` (ADR 0046). Rejected.
-- **Choose the owner of an edge across bundles by the reader circle:**
+- **Choose the owner of an edge across bundles by the reader groups:**
   replaced by the direction the model names (point 4). Rejected.
 - **Check the limit at both ends of a new suggestion:** a section with many
   suggestions would block those of all its neighbours without any

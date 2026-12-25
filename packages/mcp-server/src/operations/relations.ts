@@ -283,7 +283,7 @@ export async function planSetRelation(
   }
 
   // An edge may point into any bundle (ADR 0017). Whoever sets it must read
-  // both ends, which the reader circle checks before this runs (ADR 0010).
+  // both ends, checked against the reader groups before this runs (ADR 0010).
   await assertTargetExists(fs, resolved, ref);
   mark("target-exists");
   if (targetFile) {

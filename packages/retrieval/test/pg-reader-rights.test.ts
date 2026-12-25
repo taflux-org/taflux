@@ -100,7 +100,7 @@ describe("reading role: parent tables only (PostgreSQL)", () => {
       await c.query("CREATE TABLE delivery_omissions (delivery_id text)");
       await c.query("CREATE TABLE term_usage (kind text)");
       // The stages a search goes through (ADR 0071).
-      await c.query("CREATE TABLE bundle_circles (bundle_id text, readers_key text)");
+      await c.query("CREATE TABLE bundle_reader_groups (bundle_id text, readers_key text)");
       // Where the far ends of edges lie (ADR 0074).
       await c.query("CREATE TABLE doc_files (file text, bundle_id text)");
       await c.query("CREATE TABLE embeddings (h text)");
@@ -131,7 +131,7 @@ describe("reading role: parent tables only (PostgreSQL)", () => {
     expect(await canRead(READER, "delivery_omissions")).toBe(true);
     expect(await canRead(READER, "term_usage")).toBe(true);
     // A search asks it which partitions to read (ADR 0071).
-    expect(await canRead(READER, "bundle_circles")).toBe(true);
+    expect(await canRead(READER, "bundle_reader_groups")).toBe(true);
     // The bundle of a file, for the far ends of edges (ADR 0074).
     expect(await canRead(READER, "doc_files")).toBe(true);
     expect(await canRead(READER, "docs_b_one")).toBe(false);

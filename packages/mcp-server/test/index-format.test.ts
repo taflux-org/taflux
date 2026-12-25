@@ -53,7 +53,7 @@ Kontrollgänge nur zu zweit.
  * code would keep its old rows.
  */
 const ENTRIES_OF_VERSION: Record<number, string> = {
-  8: "dbf1f83ec7c02eae3582c2ebdb12b1129b0ab7939411ce0c8a9b9f92eee446f6",
+  9: "dbf1f83ec7c02eae3582c2ebdb12b1129b0ab7939411ce0c8a9b9f92eee446f6",
 };
 const ROWS_OF_LAYOUT: Record<number, string> = {
   10: "6ade094ef404d7200b660647ea9bfa76af9cb1d23843b90c18df9fd9da250797",

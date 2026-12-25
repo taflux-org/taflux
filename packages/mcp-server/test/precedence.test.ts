@@ -587,7 +587,7 @@ describe("search hits say who wins", () => {
     const seen = JSON.stringify(r);
     expect(seen).not.toContain(INTERN_ID);
     expect(seen).not.toContain("projekt-b/fluchtwege");
-    // Not even counted (ADR 0017 counts only what the reader circle leaves
+    // Not even counted (ADR 0017 counts only what the reader groups leave
     // out; what the trust space does not admit is in no index here).
     expect(lange.precedence_hidden).toBeUndefined();
     const log = (await readFile(auditPathFor(root, new Date().toISOString()), "utf8"))
@@ -599,7 +599,7 @@ describe("search hits say who wins", () => {
   });
 });
 
-describe("a far side the asker may not read is left out (reader circle)", () => {
+describe("a far side the asker may not read is left out (reader groups)", () => {
   it("an agent for a person who may not read project B sees no contradiction from there; one who may, does", async () => {
     // The hint must not name the far side's address, title and note to
     // everyone, whatever the far bundle's `readers` say.

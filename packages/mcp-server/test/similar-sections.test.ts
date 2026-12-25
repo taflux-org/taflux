@@ -6,7 +6,7 @@ import { type Bundle, connectAs, makeBundle, noteText, REPO_MD } from "./helpers
 
 /**
  * `similar_sections` (ADR 0075): the list «Ähnlich» of the editor's panel
- * «Zusammenhang». It keeps to the reader circle as search_knowledge does,
+ * «Zusammenhang». It keeps to the reader groups as search_knowledge does,
  * leaves the section itself out, writes no line into the log of deliveries
  * (a person reading is no delivery, ADR 0040), and an agent is not offered
  * it.

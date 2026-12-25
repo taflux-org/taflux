@@ -77,7 +77,7 @@ async function lines(dir: string): Promise<Record<string, unknown>[]> {
 const refusals = async () => (await lines(AUDIT_DIR)).filter((l) => l.kind === "refusal");
 
 describe("refusals of the decision point are logged", () => {
-  it("reader circle: tool, reason and path; no text, no person", async () => {
+  it("reader groups: tool, reason and path; no text, no person", async () => {
     const r = await call(PETRA, "read_note", { file: "personal/loehne.md" });
     expect(r.isError).toBe(true);
     const log = await refusals();

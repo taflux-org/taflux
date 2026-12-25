@@ -10,7 +10,7 @@ import { useOverview } from "../lib/use-overview.js";
 /**
  * What the start page counts and the search field offers, from the server:
  * the folder tree, the kinds, the waiting stacks, the notes with text
- * written past taflux and the sections confirmed last.
+ * written outside taflux and the sections confirmed last.
  */
 export function useOverviewData(
   adapter: Adapter,
@@ -48,7 +48,7 @@ export function useOverviewData(
   const edgeProposals = useEdgeProposalCount(adapter, listReload);
   const suggestions = useEdgeSuggestions(adapter, listReload);
   const exceptionCounts = useExceptionCounts(adapter, listReload);
-  // Text written past taflux needs the same human decision as quarantine, so
+  // Text written outside taflux needs the same human decision as quarantine, so
   // it is counted and listed there.
   const foreignFiles = overview?.unaddressed ?? [];
   return {

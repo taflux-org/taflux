@@ -189,7 +189,7 @@ beforeAll(async () => {
   writeFileSync(join(root, firstBundle, "Zürich-sonderzeichen.md"), SPECIAL("NFC", "sec-5c0001"));
   writeFileSync(join(root, firstBundle, "äpfel-sonderzeichen.md"), SPECIAL("NFD", "sec-5c0002"));
   writeFileSync(join(root, firstBundle, "kantenfaelle.md"), EDGES);
-  // Text written past taflux (no stored id), in a bundle and in no bundle
+  // Text written outside taflux (no stored id), in a bundle and in no bundle
   // at all: listed in the quarantine view (Stufe 3).
   writeFileSync(
     join(root, firstBundle, "fremd.md"),

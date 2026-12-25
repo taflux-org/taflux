@@ -278,7 +278,7 @@ export function registerOverviewListTool(reg: RegisterTool, ctx: ToolContext): v
       description:
         "For the editor only. Over the bundles you may read: the number of " +
         "notes, notes per folder, the sections' own types, the notes with " +
-        "text written past taflux, the three sections confirmed last, and " +
+        "text written outside taflux, the three sections confirmed last, and " +
         "how many sections wait for review, imports are held back and " +
         "notes lie in an inbox. " +
         "Read from the directory; refused (directory_unavailable) before the " +

@@ -18,7 +18,7 @@ import { type Bundle, makeBundle, noteText } from "./helpers.js";
  * anyone. The useful half: she confirms, under her own name.
  *
  * Since ADR 0051 (docs/adr/0051-immer-eine-bekannte-person.md) an agent
- * endpoint in this mode acts on her behalf: her reader circle, at most her
+ * endpoint in this mode acts on her behalf: her reader groups, at most her
  * roles, never a confirmation.
  */
 

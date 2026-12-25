@@ -16,7 +16,7 @@ documented on purpose, so nobody mistakes them for guarantees.
 - **Only the taflux server may write to the git repository.** Roles per
   bundle, the four-eyes rule and the record of who last changed a section
   (`last_change`) are enforced by the server. Anyone who commits to the
-  repository directly, past taflux, bypasses them. Restrict write access to
+  repository directly, outside taflux, bypasses them. Restrict write access to
   the repository to the server's account.
 - **The four-eyes rule (`four_eyes`) covers confirming a section and
   approving an exception.** It does not cover confirming an edge between

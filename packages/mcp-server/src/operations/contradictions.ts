@@ -29,7 +29,7 @@ import {
 import { currentAttribution, verifierActor } from "../attribution.js";
 import { loadBundleMap } from "../bundle-registry.js";
 import { filesToRead } from "../directory.js";
-import { readerView } from "../reader-circle.js";
+import { readerView } from "../reader-groups.js";
 import { parseTargetRef, resolveRef } from "../ref-resolver.js";
 import { NoteStore } from "../relations-sync.js";
 import { approvalByResolving, exceptionPerson } from "./exceptions.js";

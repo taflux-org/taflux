@@ -11,7 +11,7 @@ import { type Bundle, connectAs, makeBundle, noteText, REPO_MD } from "./helpers
  * `ranking: "meaning"`.
  *
  * The tests run with the `hashing` embedder, which is not semantic: they
- * pin the way (filters before ranking, reader circle, views, no delivery
+ * pin the way (filters before ranking, reader groups, views, no delivery
  * line, fallback), not the quality of the ranking.
  *
  * Tripwires: the first case is the user's main condition: a

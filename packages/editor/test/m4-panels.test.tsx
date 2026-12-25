@@ -86,7 +86,7 @@ describe("the bundles in the settings, one row each (ADR 0102)", () => {
     expect(await screen.findByText("internal/guidelines")).toBeTruthy();
     expect(bundleRows()).toEqual(["", "internal/guidelines"]);
     expect(screen.getByText("(bundle root)")).toBeTruthy();
-    // An inherited circle says so, so nobody reads it as a local decision.
+    // Inherited reader groups say so, so nobody reads them as a local decision.
     expect(screen.getByText(/everyone \(inherited\)/)).toBeTruthy();
     // A folder outside every bundle says what it is by its mark's title.
     const styleguides = screen.getByText("styleguides").closest("tr")!;

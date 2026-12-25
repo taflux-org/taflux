@@ -129,7 +129,7 @@ Suchraums für ihn fehlt.
   `packages/mcp-server/src/tools/notes.ts` (`search_knowledge`)
 - Tests: `packages/knowledge-store/test/readable-bundles.test.ts`,
   `packages/retrieval/test/index-contract.test.ts` («only readable bundles
-  are searched»), `packages/mcp-server/test/reader-circle-search.test.ts`
+  are searched»), `packages/mcp-server/test/reader-groups-search.test.ts`
 - Entwürfe: [`graveyard/entwurf-meilenstein-5-v1.md`](../graveyard/entwurf-meilenstein-5-v1.md) §4.4, §7;
   [`entwurf/datenbank-und-skalierung.md`](../entwurf/datenbank-und-skalierung.md) §7;
   [`entwurf/demo-ingenieurbuero.md`](../graveyard/entwurf/demo-ingenieurbuero.md) (Szenario 4)

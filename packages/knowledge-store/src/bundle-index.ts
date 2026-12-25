@@ -104,7 +104,7 @@ export function generateBundleIndex(input: BundleIndexInput): GeneratedBundleInd
       const sub = `${relativeLink(ns, b.path)}/`;
       lines.push(
         `* [${b.path}](${sub}) - its own bundle (\`${b.bundle_id}\`), with its own ` +
-          `reader circle and its own index`,
+          `reader groups and its own index`,
       );
     }
     lines.push(``);

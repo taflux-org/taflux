@@ -775,7 +775,7 @@ export class SystemGit implements GitPort {
   /**
    * `git status --porcelain` for one file: empty means the file on disk is
    * the committed one. Every write through taflux commits, so anything else
-   * is a change past taflux (ADR 0019, four-eyes check). Read-only, but git
+   * is a change outside taflux (ADR 0019, four-eyes check). Read-only, but git
    * may refresh its index; that takes git's own lock, as every git call.
    */
   async isCommitted(path: string): Promise<boolean> {

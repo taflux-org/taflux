@@ -98,7 +98,7 @@ function contract(name: string, make: () => IndexPort | Promise<IndexPort>) {
       expect(tocA?.sections.map((s) => s.section_id)).toEqual(["sec-trains", "sec-flights", "sec-old-rule"]);
     });
 
-    // Reader circles (Meilenstein 5). Two bundles: "open" readable by everyone,
+    // Reader groups (Meilenstein 5). Two bundles: "open" readable by everyone,
     // "curated" only by the group `curators` (= the editor's `human`).
     describe("only readable bundles are searched", () => {
       const map = new BundleMap(

@@ -41,7 +41,7 @@ Worauf es dabei ankommt:
 ## Decision
 
 1. **Jedes Werkzeug gibt in der Liste der Werkzeuge an, wie es dem
-   Leserkreis begegnet** (Feld `readerCircle`). Die Angabe ist Pflicht:
+   Leserkreis begegnet** (Feld `readerGroups`). Die Angabe ist Pflicht:
    Ohne sie lässt sich ein Werkzeug nicht eintragen, der Bau scheitert.
 2. **Die Eingaben, die Wissen bezeichnen, werden ausdrücklich genannt**, je
    mit ihrer Art:
@@ -112,11 +112,11 @@ ausdrückliche Angabe ist lesbarer und prüfbar.
 
 ## References
 
-- Code: `packages/mcp-server/src/tool-registry.ts` (`ReaderCircle`,
-  `TOOL_CAPABILITIES`), `packages/mcp-server/src/reader-circle.ts`,
+- Code: `packages/mcp-server/src/tool-registry.ts` (`ReaderGroups`,
+  `TOOL_CAPABILITIES`), `packages/mcp-server/src/reader-groups.ts`,
   `packages/mcp-server/src/tools.ts` (`registerTools`),
   `packages/knowledge-store/src/reasons.ts` (`bundle_not_readable`),
   `packages/editor/src/locales/*.json` (`srv.bundle_not_readable`)
-- Tests: `packages/mcp-server/test/reader-circle-tools.test.ts`
+- Tests: `packages/mcp-server/test/reader-groups-tools.test.ts`
 - Entwurf: [`graveyard/entwurf-meilenstein-5-v1.md`](../graveyard/entwurf-meilenstein-5-v1.md) §5 (Schritt 3), §7
 - ADR 0006, ADR 0009

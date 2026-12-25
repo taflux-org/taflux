@@ -4,7 +4,7 @@
  * Why a sealed type and not a plain `string[]`: the index takes this list as a
  * required option, so a call that forgets it does not compile. A plain array
  * would compile with anything — `[]` typed in a hurry, or every bundle id
- * collected "for now" — and the reader circle (`readers` in the manifest)
+ * collected "for now" — and the reader groups (`readers` in the manifest)
  * would be bypassed without anyone noticing. The only producer is
  * `readableBundlesFor` in `bundles.ts`, which derives the list from the
  * manifests and the asking principal on every request.

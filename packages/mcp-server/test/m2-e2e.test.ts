@@ -208,7 +208,7 @@ describe("O-create-invariants, O-one-commit", () => {
   it("create_section bootstraps a non-existent file (one complete .md, one commit)", async () => {
     const { client, close } = await connectAs(bundle.root, "agent");
     // A new file lands in the inbox: choosing the folder chooses the
-    // reader circle, and that is a human's call, so the machine states the
+    // reader groups, and that is a human's call, so the machine states the
     // destination and a human confirms it.
     const NEW_FILE = "inbox/chat_summary_2026-08-19.md";
     const headBefore = (await bundle.git(["rev-parse", "HEAD"])).trim();

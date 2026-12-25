@@ -270,7 +270,7 @@ export interface CreateBundleResult {
   readers: string[];
   commit: string;
   index_file: string;
-  /** Reader circles that are tool-deep only; see repoScopeWarnings. */
+  /** Reader groups that are tool-deep only; see repoScopeWarnings. */
   warnings: string[];
   /** Put into «excluded» of the policy of edge suggestions, in the same commit (ADR 0087). */
   edge_suggestions_excluded?: true;
@@ -476,7 +476,7 @@ export function areaOf(map: BundleMap, person: Pick<Person, "id">) {
  * confirmers are only the asker, `person:<id>`, in `bereiche/<id>/`, its
  * rules holding only there (`scope: local`). Made only when she asks, and
  * only once: a second call is refused (`area_exists`). An agent acting for
- * her reads it through the reader circle but does not make it.
+ * her reads it through the reader groups but does not make it.
  */
 export async function createMyAreaOp(
   fs: FileSystemPort,
@@ -628,7 +628,7 @@ export async function rebuildDerivedOp(
   // Both generators skip files that are already up to date.
   const writes = [
     // From the files on disk, not the last commit: a repair after a change
-    // past taflux (docs/adr/0042-abgeleitete-dateien-aus-auszuegen.md).
+    // outside taflux (docs/adr/0042-abgeleitete-dateien-aus-auszuegen.md).
     // Each content is parsed once per process (the summary store).
     ...(await regenerateBundleIndexes(fs, bundles, allPaths)),
     ...(await regenerateReferrerRegisters(fs, bundles, allPaths)),
@@ -655,7 +655,7 @@ export async function rebuildDerivedOp(
  *  - every group declared in schema/roles.md (a typo must lock out, never
  *    let in; as for readers);
  *  - every maintainer and confirmer group may read the bundle, since the
- *    reader circle is checked first and a role without reading does
+ *    reader groups are checked first and a role without reading does
  *    nothing. `everyone` among the readers covers every group.
  */
 export function assertRolesSound(
@@ -690,7 +690,7 @@ export function assertRolesSound(
       if (!everyone && !readers.includes(g)) {
         throw new WriteRuleError(
           `"${g}" is to be ${role} of "${path}" but may not read it. The ` +
-            `reader circle is checked first, so the role would do nothing. ` +
+            `reader groups are checked first, so the role would do nothing. ` +
             `Add "${g}" to the readers too.`,
           {
             reason: `role_not_reader_${role}`,
@@ -776,7 +776,7 @@ export async function setBundleRolesOp(
 
   assertReadersDeclared(path, readers, map.roles);
   assertRolesSound(path, readers, maintainers, confirmers, map.roles);
-  // Narrowing the reader circle is always allowed (ADR 0017): an edge into
+  // Narrowing the reader groups is always allowed (ADR 0017): an edge into
   // this bundle is then hidden from whoever lost sight, who sees only that
   // it is there.
 

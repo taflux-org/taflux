@@ -10,11 +10,11 @@ import {
 import { loadBundleMap } from "./bundle-registry.js";
 
 /**
- * The reader circle at the tool boundary (variant A of
+ * The reader groups at the tool boundary (variant A of
  * docs/graveyard/entwurf-meilenstein-5-v1.md §5, Schritt 3).
  *
  * Every tool declares in the capability table which of its inputs address
- * knowledge (`ReaderCircle.args`). Before the tool runs, each of them must
+ * knowledge (`ReaderGroups.args`). Before the tool runs, each of them must
  * lie in a bundle the asker may read; otherwise the call is refused with
  * `bundle_not_readable` and the tool never sees it — nothing is read,
  * nothing is written.
@@ -32,7 +32,7 @@ import { loadBundleMap } from "./bundle-registry.js";
  * names and existence as a leak (docs/entwurf/meilenstein-5.md#tfx-f2b74b4), and "not found"
  * would send a person or an agent looking for a file that is there.
  *
- * A file outside every bundle has no reader circle, so the tools check
+ * A file outside every bundle has no reader groups, so the tools check
  * none for it and leave it to their own rules. Such a file is a finding of
  * the tree check (`tree_no_bundle`); a person has to see it to file it into
  * a bundle (list_notes names it, file_note moves it). The search does not
@@ -44,7 +44,7 @@ import { loadBundleMap } from "./bundle-registry.js";
 export interface ReaderView {
   map: BundleMap;
   /**
-   * The file's bundle is readable. A file in no bundle has no reader circle
+   * The file's bundle is readable. A file in no bundle has no reader groups
    * and counts as readable here (see above).
    */
   mayReadFile(file: string): boolean;
@@ -72,8 +72,8 @@ export async function readerView(
 export function notReadableError(path: string): TafluxError {
   return new TafluxError(
     "bundle_not_readable",
-    `You may not read "${path}": it lies in no bundle whose reader circle ` +
-      `includes you. Nothing was read or changed.`,
+    `You may not read "${path}": it lies in no bundle whose reader groups ` +
+      `include you. Nothing was read or changed.`,
     { reason: "bundle_not_readable", params: { path } },
   );
 }

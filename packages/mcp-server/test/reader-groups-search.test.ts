@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { type Bundle, connectAs, makeBundle, noteText, REPO_MD } from "./helpers.js";
 
 /**
- * The reader circle reaches the search (Meilenstein 5).
+ * The reader groups reach the search (Meilenstein 5).
  *
  * `search_knowledge` returns sections only from bundles the asker may
  * read: an agent must not find what a bundle declared readable by people
@@ -70,7 +70,7 @@ async function search(actor: "agent" | "human"): Promise<string[]> {
   return hits.map((h) => h.file);
 }
 
-describe("search_knowledge keeps to the reader circle", () => {
+describe("search_knowledge keeps to the reader groups", () => {
   it("an agent does not find a bundle readable by people only, but finds the open one", async () => {
     const files = await search("agent");
     // The safe half.
@@ -85,7 +85,7 @@ describe("search_knowledge keeps to the reader circle", () => {
     expect(files).toContain("open/zebra.md");
   });
 
-  it("a changed reader circle applies to the next search, without rebuilding", async () => {
+  it("changed reader groups apply to the next search, without rebuilding", async () => {
     // One connection throughout, so the agent's index is built once and
     // reused. Widen `personal` to everyone by editing the manifest, as the
     // settings page will; the next search sees it, because the list of

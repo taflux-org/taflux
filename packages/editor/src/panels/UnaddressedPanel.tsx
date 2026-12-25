@@ -3,7 +3,7 @@ import { type Adapter, errorText, type UnaddressedSection } from "../lib/adapter
 import { useI18n } from "../lib/i18n.js";
 
 /**
- * Text written past taflux: sections without a stored id, added by hand or by
+ * Text written outside taflux: sections without a stored id, added by hand or by
  * a merge, so no write rule has checked them. They are shown to humans only
  * and are in no index.
  *

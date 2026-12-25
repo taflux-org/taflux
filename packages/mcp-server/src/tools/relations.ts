@@ -9,7 +9,7 @@ import {
   setRelationOp,
   settleRelationOp,
 } from "../operations.js";
-import { readerView } from "../reader-circle.js";
+import { readerView } from "../reader-groups.js";
 import { askerOf, type ToolContext } from "./context.js";
 import { fail, ok, type RegisterTool, safeIndex, WRITE_RULES_NOTE } from "./result.js";
 
@@ -54,7 +54,7 @@ export function registerRelationTools(reg: RegisterTool, ctx: ToolContext): void
         // The far end of an edge carries its title and, for an incoming
         // edge, the note its owner wrote: text of another bundle. An edge
         // whose far end lies in a bundle the asker may not read is left out
-        // (reader circle); a dangling edge has no far end and
+        // (reader groups); a dangling edge has no far end and
         // stays. An edge may point into any bundle (ADR 0017),
         // so such edges are common: the asker learns how many of
         // which type were left out (`not_readable`), never their far end,

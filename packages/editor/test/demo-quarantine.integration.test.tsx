@@ -638,7 +638,7 @@ describe("a move between two bundles everyone reads, against the real server (AD
   }, 40_000);
 });
 
-describe("superseding into a narrower reader circle, in the demo", () => {
+describe("superseding into narrower reader groups, in the demo", () => {
   // «Entrauchung von Einstellhallen» (brandschutz) into `personal`, which
   // only the management reads: project D's exception points at it and not
   // all of D's readers may read `personal`, so the move is refused; everyone

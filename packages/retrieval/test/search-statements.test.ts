@@ -114,7 +114,7 @@ describe("a search reads its candidates with a fixed number of statements", () =
     expect(fewHits!.hits.length).toBe(4);
     expect(manySql.length).toBe(fewSql.length);
     // Every statement on docs names bundles (the condition on the rows,
-    // ADR 0009) and reader circles (the partitions to read, ADR 0071): no
+    // ADR 0009) and reader groups (the partitions to read, ADR 0071): no
     // statement per candidate searching every partition.
     for (const sql of manySql) expect(sql).toMatch(/bundle_id = ANY/);
     for (const sql of manySql) expect(sql).toMatch(/readers_key = ANY/);

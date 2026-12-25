@@ -251,7 +251,7 @@ CREATE INDEX IF NOT EXISTS sections_order ON catalog.sections (note_id, position
 -- the lists say «untitled» otherwise (editor: hasOwnTitle).
 ALTER TABLE catalog.notes ADD COLUMN IF NOT EXISTS own_title boolean NOT NULL DEFAULT false;
 -- Since Schritt 10: how many sections of the note have no stored id (text
--- written past taflux); the quarantine view lists such notes for a person.
+-- written outside taflux); the quarantine view lists such notes for a person.
 ALTER TABLE catalog.notes ADD COLUMN IF NOT EXISTS unaddressed integer NOT NULL DEFAULT 0;
 -- Since Schritt 10: the latest human confirmation exactly as derive.ts
 -- gives it (last_reviewed), as text, so the editor shows the same
@@ -432,7 +432,7 @@ export interface CatalogNote {
   title: string;
   /** The header carries a non-blank title of its own. */
   own_title: boolean;
-  /** Sections without a stored id (text written past taflux). */
+  /** Sections without a stored id (text written outside taflux). */
   unaddressed: number;
   type: string | null;
   proposal_for: string | null;
@@ -558,7 +558,7 @@ export interface CatalogOverview {
   folders: { folder: string; notes: number }[];
   /** The sections' own types, unordered. */
   kinds: string[];
-  /** Notes with text written past taflux. */
+  /** Notes with text written outside taflux. */
   unaddressed: { path: string; title: string; unaddressed: number; bundle_id: string }[];
 }
 
@@ -1298,7 +1298,7 @@ export class PostgresCatalog {
   /**
    * Paths of the notes that hold a section in quarantine, optionally only
    * from one sender. Paths only: the caller reads those files (the file is
-   * the truth, §8 Regel 4) and checks the reader circle on them. For the
+   * the truth, §8 Regel 4) and checks the reader groups on them. For the
    * quota per client and the quarantine list (Schritt 7).
    */
   async quarantinePaths(by?: string): Promise<string[]> {
@@ -1749,7 +1749,7 @@ export class PostgresCatalog {
    * What the editor's start page and search field show about the whole
    * readable base (Schritt 10, Stufe 3): how many notes, how many per
    * folder (the editor builds the tree from it, `folderTree`), the
-   * sections' own types (`kinds`), and the notes holding text written past
+   * sections' own types (`kinds`), and the notes holding text written outside
    * taflux.
    */
   async overview(readable: readonly string[]): Promise<CatalogOverview> {

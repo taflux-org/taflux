@@ -339,7 +339,7 @@ describe("M4 — the inbox: the target is stated at creation, the human confirms
     // human act.
     expect(structured(res).file).toBe(AUTH);
     // But the discarded request is reported, not dropped in silence — the
-    // caller asked for one reader circle and got another.
+    // caller asked for certain reader groups and got others.
     const placement = structured(res).placement as {
       ignored_target?: string;
     };

@@ -26,7 +26,7 @@ import { catalogNoteFor, termsOfNote } from "./catalog-rows.js";
 export interface NoteBundle {
   path: string;
   bundle_id: string;
-  /** Its reader circle: the partition of its rows (ADR 0071). */
+  /** Its reader groups: the partition of its rows (ADR 0071). */
   readers: readonly string[];
   scope: "local" | "shared";
 }

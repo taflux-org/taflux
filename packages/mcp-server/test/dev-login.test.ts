@@ -17,9 +17,9 @@ import { type Bundle, makeBundle, noteText, REPO_MD } from "./helpers.js";
  * Blocks 1 to 3).
  *
  * Before: an endpoint knew only its fixed actor (`human` or `agent`), and
- * the reader circle counted the actor's groups from `schema/roles.md`. Now,
+ * the reader groups counted the actor's groups from `schema/roles.md`. Now,
  * with sign-in on, every request names a person — the editor backend by its
- * cookie, an agent endpoint by a Bearer token — and the reader circle counts
+ * cookie, an agent endpoint by a Bearer token — and the reader groups count
  * her groups. Without sign-in nothing changes (the last case below).
  */
 

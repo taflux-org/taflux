@@ -17,14 +17,14 @@ import { TOOL_CAPABILITIES } from "./tool-registry.js";
 /**
  * Roles at the tool boundary (ADR 0014).
  *
- * The reader circle (reader-circle.ts) says who may SEE a bundle. This file
+ * The reader groups (reader-groups.ts) say who may SEE a bundle. This file
  * says who may DO what in it:
  *  - maintainer (manifest `maintainers`): write, change, delete,
  *    restructure, file, import;
  *  - confirmer (manifest `confirmers`, default the maintainers): confirm;
  *  - admin (`admins` in schema/repo.md): administer the repository.
  *
- * WHEN: before the tool runs, after the reader circle, inside the write
+ * WHEN: before the tool runs, after the reader groups, inside the write
  * lock for a writer (tools.ts), so a manifest changed by another writer
  * cannot slip between the check and the write.
  * FOR WHOM: every endpoint has a known person (ADR 0051,
@@ -179,7 +179,7 @@ export const ROLE_RULES: Readonly<Record<string, RoleRule>> = {
   decide_exception: { need: "bundle", role: "confirmer", args: [ref("target")] },
   free_section: maintain(),
   // Schritt 9. A proposal changes nothing; reading the
-  // section is checked by its reader circle. Taking one over changes the
+  // section is checked by its reader groups. Taking one over changes the
   // section: maintainer of both notes.
   propose_change: { need: "none" },
   apply_proposal: maintain(file(), file("target_file")),
@@ -223,7 +223,7 @@ export const ROLE_RULES: Readonly<Record<string, RoleRule>> = {
   create_my_area: { need: "none" },
   // Names persons by their id: admins only (ADR 0078).
   list_unused_areas: { need: "admin" },
-  // Edge suggestions (ADR 0085): the list filters by reader circle, role
+  // Edge suggestions (ADR 0085): the list filters by reader groups, role
   // and the policy's groups itself; deciding writes only the log, the edge
   // goes through set_relation and its own rule. The policy is read by
   // everyone (the settings show it) and changed by admins.
@@ -248,7 +248,7 @@ export const ROLE_RULES: Readonly<Record<string, RoleRule>> = {
   // Walks the referrer register of EVERY bundle and reports broken
   // references with file and section, also in bundles the person may not
   // read (docs/entwurf/meilenstein-5.md#tfx-cd7de77 question 4). Until
-  // then "none": it only reads, but it reads across every reader circle.
+  // then "none": it only reads, but it reads across every set of reader groups.
   resolve_referrers: { need: "admin" },
   // Reopens overdue sections in every bundle; with
   // dry_run only says what it would reopen.

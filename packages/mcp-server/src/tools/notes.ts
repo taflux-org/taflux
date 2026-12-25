@@ -22,7 +22,7 @@ import {
   withPreviousBodies,
   writeSection,
 } from "../operations.js";
-import { notReadableError, readerView } from "../reader-circle.js";
+import { notReadableError, readerView } from "../reader-groups.js";
 import { askerOf, type ToolContext } from "./context.js";
 import { deliveryFinding } from "./delivery-finding.js";
 import {
@@ -59,7 +59,7 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
         const listed = await listNotes(ctx.fs, args.prefix, {
           human: ctx.actor === "human",
         });
-        // And only from bundles the asker may read (reader circle): the list
+        // And only from bundles the asker may read (reader groups): the list
         // carries titles.
         const reader = await readerView(ctx.fs, askerOf(ctx));
         const notes = listed.filter((n) => reader.mayReadFile(n.file));
@@ -82,7 +82,7 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
         "frontmatter and an ordered list of sections, each with its stable id, " +
         "title, depth, body, its stored governance state and the derived values " +
         "(trust, OKF tier, last_reviewed, stale_after). Read-only, and it " +
-        "never invents an id: a section without a stored id (text written past " +
+        "never invents an id: a section without a stored id (text written outside " +
         "taflux) is not returned. With last_change: true also who last changed " +
         "the file and when, as git recorded it. With precedence_hidden: true " +
         "also, per section, the count of precedence edges whose other side " +
@@ -231,7 +231,7 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
           candidates,
           (f) => reader.mayReadFile(f),
         );
-        // Changed past taflux and not committed: the
+        // Changed outside taflux and not committed: the
         // editor says so; every write to the file is refused until then
         // (fs-adapter.ts, `withWriteScope`). Unknown without the git check.
         // The directory first (no git process when it can
@@ -445,8 +445,8 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
     async (args) => {
       try {
         const index = await ctx.getIndex();
-        // Resolved from the manifests on every call, never cached: a changed
-        // reader circle applies to the next search. The principal is the
+        // Resolved from the manifests on every call, never cached: changed
+        // reader groups apply to the next search. The principal is the
         // server-set actor until people sign in (Meilenstein 5, Schritt 3);
         // it never comes from the tool arguments.
         const bundleMap = await loadBundleMap(ctx.fs);

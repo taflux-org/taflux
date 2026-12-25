@@ -7,13 +7,13 @@ import { type NoteRows, type PostgresVecIndex, readersKeyOf } from "../src/postg
 import { pgIndex } from "./pg-index.js";
 
 /**
- * ADR 0071: the search table `docs` is partitioned by the reader circle of
- * a section's bundle (`readers_key`), and `bundle_circles` says under which
- * circle each bundle's rows lie. A search takes the readable bundles from
- * the manifests and the partitions from `bundle_circles`.
+ * ADR 0071: the search table `docs` is partitioned by the reader groups of
+ * a section's bundle (`readers_key`), and `bundle_reader_groups` says under which
+ * reader groups each bundle's rows lie. A search takes the readable bundles from
+ * the manifests and the partitions from `bundle_reader_groups`.
  *
  * Both sides in each test: what a person may read is found, and what she
- * may not read is not, also while rows still lie under an old circle.
+ * may not read is not, also while rows still lie under the old reader groups.
  */
 
 const ROLES = new RoleRegistry({ planung: [], statik: [] });
@@ -31,7 +31,7 @@ function mapWith(readers: { a: string[]; b: string[]; c: string[] }): BundleMap 
   );
 }
 const BEFORE = mapWith({ a: ["planung"], b: ["planung"], c: ["statik"] });
-/** Bundle b moved to the circle of c. */
+/** Bundle b now has the reader groups of c. */
 const AFTER = mapWith({ a: ["planung"], b: ["statik"], c: ["statik"] });
 
 function note(map: BundleMap, bundle: "a" | "b" | "c", n: number): NoteRows {
@@ -66,9 +66,9 @@ async function partitions(index: PostgresVecIndex): Promise<number> {
   return r.rows[0]!.n;
 }
 
-async function circles(index: PostgresVecIndex): Promise<string[]> {
+async function storedKeys(index: PostgresVecIndex): Promise<string[]> {
   const r = await poolOf(index).query<{ bundle_id: string; readers_key: string }>(
-    "SELECT bundle_id, readers_key FROM bundle_circles",
+    "SELECT bundle_id, readers_key FROM bundle_reader_groups",
   );
   return r.rows.map((x) => `${x.bundle_id} ${x.readers_key}`).sort();
 }
@@ -92,7 +92,7 @@ async function written(map: BundleMap): Promise<PostgresVecIndex> {
   return index;
 }
 
-describe("the key of a reader circle", () => {
+describe("the key of a set of reader groups", () => {
   it("is the same for the same groups in any order and with doubles; '' outside every bundle", () => {
     const key = readersKeyOf({ bundle_id: "bnd_x", readers: ["statik", "planung", "statik"] });
     expect(key).toBe('["planung","statik"]');
@@ -107,22 +107,22 @@ describe("the key of a reader circle", () => {
   });
 });
 
-describe("partitions by reader circle (ADR 0071)", () => {
-  it("bundles of one circle share a partition; each person finds exactly her bundles", async () => {
+describe("partitions by reader groups (ADR 0071)", () => {
+  it("bundles with the same reader groups share a partition; each person finds exactly her bundles", async () => {
     const index = await written(BEFORE);
-    // a and b share the circle [planung], c has its own.
+    // a and b share the reader groups [planung], c has its own.
     expect(await partitions(index)).toBe(2);
-    expect(await circles(index)).toEqual(['bnd_a ["planung"]', 'bnd_b ["planung"]', 'bnd_c ["statik"]']);
+    expect(await storedKeys(index)).toEqual(['bnd_a ["planung"]', 'bnd_b ["planung"]', 'bnd_c ["statik"]']);
     expect(await found(index, BEFORE, PLANER)).toEqual(["a", "b"]);
     expect(await found(index, BEFORE, STATIKER)).toEqual(["c"]);
   });
 
-  it("a bundle whose circle changed is rewritten into the new partition, and the old circle leaves bundle_circles", async () => {
+  it("a bundle whose reader groups changed is rewritten into the new partition, and the old key leaves bundle_reader_groups", async () => {
     const index = await written(BEFORE);
     // What the index service does after a manifest change (ADR 0055): the
     // bundle's notes anew, with the new readers.
     await index.applyChanges({ notes: [note(AFTER, "b", 1), note(AFTER, "b", 2)], removed: [], commit: "c2" });
-    expect(await circles(index)).toEqual(['bnd_a ["planung"]', 'bnd_b ["statik"]', 'bnd_c ["statik"]']);
+    expect(await storedKeys(index)).toEqual(['bnd_a ["planung"]', 'bnd_b ["statik"]', 'bnd_c ["statik"]']);
     const old = await poolOf(index).query(
       `SELECT 1 FROM docs WHERE readers_key = '["planung"]' AND bundle_id = ANY($1::text[])`,
       [["bnd_b"]],
@@ -132,25 +132,25 @@ describe("partitions by reader circle (ADR 0071)", () => {
     expect(await found(index, AFTER, PLANER)).toEqual(["a"]);
   });
 
-  it("before the index service has run, a changed bundle is found under its old circle, and nothing else of that circle", async () => {
+  it("before the index service has run, a changed bundle is found under its old reader groups, and nothing else of that partition", async () => {
     // The manifest says b is read by `statik`; the rows of b still lie in
     // the partition of [planung], beside a. The statiker reads b (from the
-    // manifest) and finds it through `bundle_circles`; a, in the same
+    // manifest) and finds it through `bundle_reader_groups`; a, in the same
     // partition, stays hidden from him by the bundle condition.
     const index = await written(BEFORE);
     expect(await found(index, AFTER, STATIKER)).toEqual(["b", "c"]);
     // And the planer, who no longer reads b, does not find it although its
-    // rows lie in her circle's partition.
+    // rows lie in her reader groups' partition.
     expect(await found(index, AFTER, PLANER)).toEqual(["a"]);
   });
 
-  it("a bundle whose last note is removed leaves bundle_circles; the others stay", async () => {
+  it("a bundle whose last note is removed leaves bundle_reader_groups; the others stay", async () => {
     const index = await written(BEFORE);
     await index.applyChanges({ notes: [], removed: ["bundles/c/n1.md", "bundles/c/n2.md"], commit: "c2" });
-    expect(await circles(index)).toEqual(['bnd_a ["planung"]', 'bnd_b ["planung"]']);
+    expect(await storedKeys(index)).toEqual(['bnd_a ["planung"]', 'bnd_b ["planung"]']);
     await index.remove([{ file: "bundles/b/n1.md", section_id: "sec-b-1" }]);
-    expect(await circles(index)).toEqual(['bnd_a ["planung"]', 'bnd_b ["planung"]']);
+    expect(await storedKeys(index)).toEqual(['bnd_a ["planung"]', 'bnd_b ["planung"]']);
     await index.remove([{ file: "bundles/b/n2.md", section_id: "sec-b-2" }]);
-    expect(await circles(index)).toEqual(['bnd_a ["planung"]']);
+    expect(await storedKeys(index)).toEqual(['bnd_a ["planung"]']);
   });
 });

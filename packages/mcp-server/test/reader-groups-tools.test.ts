@@ -6,7 +6,7 @@ import { TOOL_CAPABILITIES } from "../src/tool-registry.js";
 import { type Bundle, connectAs, makeBundle, noteText, REPO_MD } from "./helpers.js";
 
 /**
- * The reader circle at the tool boundary (variant A of
+ * The reader groups at the tool boundary (variant A of
  * docs/graveyard/entwurf-meilenstein-5-v1.md §5, Schritt 3).
  *
  * Before: only `search_knowledge` kept to `readers`. Every tool that opens a
@@ -97,7 +97,7 @@ afterEach(async () => {
   await bundle.cleanup();
 });
 
-describe("the table: every tool says how it meets the reader circle", () => {
+describe("the table: every tool says how it meets the reader groups", () => {
   it("each declared input exists in the tool's input schema", async () => {
     // A typo in `args` would switch the check off for that input without
     // anyone noticing. The schema of every offered tool is compared with
@@ -110,7 +110,7 @@ describe("the table: every tool says how it meets the reader circle", () => {
         const cap = TOOL_CAPABILITIES.find((c) => c.name === t.name);
         expect(cap, t.name).toBeDefined();
         const props = Object.keys((t.inputSchema as { properties?: Record<string, unknown> }).properties ?? {});
-        for (const a of cap!.readerCircle.args) {
+        for (const a of cap!.readerGroups.args) {
           expect(props, `${t.name}.${a.name}`).toContain(a.name);
         }
       }
@@ -119,24 +119,24 @@ describe("the table: every tool says how it meets the reader circle", () => {
 
   it("curation over every file is for people only", () => {
     // `repo_wide` tools act across all bundles by design (vocabulary,
-    // derived files, references, reset) and check no reader circle; that
+    // derived files, references, reset) and check no reader groups; that
     // is only acceptable where no agent can call them.
-    const wide = TOOL_CAPABILITIES.filter((t) => t.readerCircle.output === "repo_wide");
+    const wide = TOOL_CAPABILITIES.filter((t) => t.readerGroups.output === "repo_wide");
     expect(wide.length).toBeGreaterThan(0);
     for (const t of wide) expect(t.human_only, t.name).toBe(true);
   });
 
-  it("text beyond the reader circle: only the requests for an exception, for people only (ADR 0047)", () => {
+  it("text beyond the reader groups: only the requests for an exception, for people only (ADR 0047)", () => {
     // The one place where the server shows a section of a bundle the asker
     // may not read: the request, to whoever may approve it. A second tool
     // here is a new decision, not an extension.
-    const beyond = TOOL_CAPABILITIES.filter((t) => t.readerCircle.output === "beyond_reader_circle");
+    const beyond = TOOL_CAPABILITIES.filter((t) => t.readerGroups.output === "beyond_reader_groups");
     expect(beyond.map((t) => t.name)).toEqual(["list_exception_requests"]);
     for (const t of beyond) expect(t.human_only, t.name).toBe(true);
   });
 });
 
-describe("reading by path keeps to the reader circle", () => {
+describe("reading by path keeps to the reader groups", () => {
   it("read_note: the agent is refused a people-only note, and reads the open one", async () => {
     const refused = await call("agent", "read_note", {
       file: "personal/zebra.md",
@@ -163,7 +163,7 @@ describe("reading by path keeps to the reader circle", () => {
     expect(JSON.stringify(human)).toContain("for people only");
   });
 
-  it("the human is refused too, where a bundle's circle leaves him out", async () => {
+  it("the human is refused too, where a bundle's reader groups leave him out", async () => {
     const refused = await call("human", "read_note", {
       file: "locked/zebra.md",
     });
@@ -281,7 +281,7 @@ describe("writing into a bundle the asker may not read is refused, and nothing c
     expect(await bundle.read("personal/zebra.md")).toBe(before);
     expect((await bundle.git(["rev-parse", "HEAD"])).trim()).toBe(head);
     // The useful half: in the open bundle the same call passes the reader
-    // circle and reaches the tool, which applies its own rule (here: a body
+    // groups and reaches the tool, which applies its own rule (here: a body
     // maintained by humans is not rewritten by an agent).
     const open = await call("agent", "write_section", {
       file: "open/zebra.md",

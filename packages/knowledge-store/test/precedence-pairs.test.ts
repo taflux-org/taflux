@@ -184,9 +184,9 @@ describe("a refinement says both hold (ADR 0018)", () => {
   });
 });
 
-describe("an edge may point into a bundle with a narrower reader circle (ADR 0017)", () => {
+describe("an edge may point into a bundle with narrower reader groups (ADR 0017)", () => {
   // The gate lets this edge pass (ADR 0017); whoever may not read the far end
-  // does not see the edge (asserted in the server's reader-circle tests).
+  // does not see the edge (asserted in the server's reader-groups tests).
   it("passes an edge from a bundle everyone reads into one only a project reads", () => {
     const roles = new RoleRegistry({ "projekt-a": [] });
     const bundles = new BundleMap(

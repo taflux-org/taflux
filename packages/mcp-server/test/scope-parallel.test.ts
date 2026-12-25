@@ -61,7 +61,7 @@ async function call(
   args: Record<string, unknown>,
   person: Person = KGI_ALL,
 ): Promise<Result> {
-  // An agent works on behalf of the person (ADR 0011), with her reader circle.
+  // An agent works on behalf of the person (ADR 0011), with her reader groups.
   const c = await connectAs(root, actor, { person });
   try {
     return (await c.client.callTool({ name, arguments: args })) as Result;

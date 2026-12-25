@@ -24,7 +24,7 @@ import { pseudonymOf } from "../attribution.js";
  *  - its fingerprint matches the current title, text and classification,
  *  - and the file on disk is the committed one (`git status`).
  *
- * Otherwise someone changed the section past taflux, nobody is known as the
+ * Otherwise someone changed the section outside taflux, nobody is known as the
  * author, and the confirmation is refused (fail-closed) until someone saves
  * the section through taflux and so becomes its author. A missing entry is
  * refused the same way: there is no "older than the rule".
@@ -62,7 +62,7 @@ export async function assertFourEyes(
 /**
  * Who changed the section last, when known for sure: the record is there,
  * its fingerprint matches the content, and the file is the committed one.
- * Otherwise why not — then someone changed it past taflux.
+ * Otherwise why not — then someone changed it outside taflux.
  */
 async function authorOf(
   git: GitPort,

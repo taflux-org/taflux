@@ -44,7 +44,7 @@ export interface CorpusNote {
   frontmatter: Record<string, unknown>;
   sections: NoteView["sections"];
   /**
-   * Text written past taflux (no stored id). Shown to humans only, as plain
+   * Text written outside taflux (no stored id). Shown to humans only, as plain
    * text, with `adopt_unaddressed_sections` (→ quarantine) as the way in.
    */
   unaddressed?: NoteView["unaddressed"];
@@ -170,7 +170,7 @@ export function corpusNoteOf(view: NoteView & { title?: string }): CorpusNote {
   return toCorpusNote(view, view.title ? { file: view.file, title: view.title } : undefined);
 }
 
-/** Files holding text written past taflux, for the quarantine view. */
+/** Files holding text written outside taflux, for the quarantine view. */
 export function unaddressedNotes(corpus: Corpus): CorpusNote[] {
   return corpus.notes.filter((n) => (n.unaddressed?.length ?? 0) > 0);
 }

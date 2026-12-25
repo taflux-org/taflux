@@ -37,7 +37,7 @@ const SECRET = "sec-b20002";
  */
 const OTHER_FILE = "richtlinien/verweis.md";
 const OTHER = "sec-c30003";
-// A link written past taflux, read by OKF v0.3: a path without `/` from
+// A link written outside taflux, read by OKF v0.3: a path without `/` from
 // the note's folder (ADR 0098, point 4).
 const OTHER_TEXT = `Siehe auch [die Pauschale](spesen.md#${SECRET}).`;
 const OTHER_NOTE = noteText({

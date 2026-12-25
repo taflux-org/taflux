@@ -45,7 +45,7 @@ read it, in the text of the answer.
 6. The proposals are for a later list «recently created and maybe
    outdated» and a hint at the older section in the editor (roadmap). A
    proposal names a section's id and title: that list must filter by the
-   reader's circle.
+   reader groups.
 
 ## Considered Options
 

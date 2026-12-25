@@ -16,7 +16,7 @@ import { humanOk, noteDoc, sec } from "./helpers.js";
 
 /**
  * Reading never invents section ids. A section without a stored id was written
- * past taflux and only becomes knowledge when a human adopts it (into
+ * outside taflux and only becomes knowledge when a human adopts it (into
  * quarantine). Based on a real case: a hand-added heading was served to an
  * agent under a non-existent id.
  */
@@ -91,7 +91,7 @@ describe("a file with id-less text does not leave the house", () => {
     includes: [],
     readers: [EVERYONE],
   };
-  // A confirmed file, then the hand-added heading appended past taflux.
+  // A confirmed file, then the hand-added heading appended outside taflux.
   const spesen = parseDocument(
     `${serializeDocument(
       noteDoc({

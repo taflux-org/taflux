@@ -10,16 +10,16 @@ folder `bereiche/<id>/` and the list of unused areas in the same step.
 ## Context
 
 People want a place for drafts and thoughts that are not meant for others
-yet. Until now every reader circle was made of groups from the identity
-provider or from `schema/roles.md`; a circle of one person needed a group
+yet. Until now reader groups were only groups from the identity
+provider or from `schema/roles.md`; a bundle for one person needed a group
 of one, declared by an admin for each person.
 
-Since ADR 0071 the search table is partitioned by reader circle, so a
-circle of one costs one small partition and no extra filter in the query.
+Since ADR 0071 the search table is partitioned by reader groups, so a
+bundle for one person costs one small partition and no extra filter in the query.
 
 ## Decision
 
-1. **A person stands in a reader circle as `person:<id>`**, with the
+1. **A person stands among the reader groups as `person:<id>`**, with the
    identity provider's immutable id (`sub`), not the e-mail address: an
    address can change, and a new person with an old address would read
    the area. `personMayRead` and `personHasGroupIn` (and through them
@@ -32,7 +32,7 @@ circle of one costs one small partition and no extra filter in the query.
    group.
 3. **`covers` stays strict.** A `person:` entry has no members, so only the
    same entry or `everyone` covers it. A note moved from the area into a
-   team bundle is a move into a circle that does not cover the area's;
+   team bundle is a move into reader groups that do not cover the area's;
    references inside the area are not rewritten for the team.
 4. **The area is made only when the person asks**, with the new tool
    `create_my_area` (no inputs, human-only, not offered to agents): a
@@ -50,7 +50,7 @@ circle of one costs one small partition and no extra filter in the query.
    the first click: whoever may clone the zone's repository reads the area,
    history included (the tool-deep boundary of the concept, «Zwei
    Grenzen»). Sharing means moving a note into a bundle with a larger
-   circle; there is no other way.
+   reader groups; there is no other way.
 7. **Areas without a sign-in.** The sign-in database already notes when a
    person signed in or had her groups refreshed (the account row's
    `updatedAt`). The admin tool `list_unused_areas` lists the areas whose
@@ -67,7 +67,7 @@ circle of one costs one small partition and no extra filter in the query.
    the own area, its notes listed at once, nothing written into the search
    field. The admins see the list of unused areas under «Roles per
    bundle».
-9. **No ids in the editor.** The folder and the reader circle carry the
+9. **No ids in the editor.** The folder and the reader groups carry the
    IdP's id; the editor shows the own area as «My area» (also as the start
    of a path, «My area/x.md») and her entry as «only you», another
    person's entry (an admin's view) as «one person». The id stays in the
@@ -94,7 +94,7 @@ circle of one costs one small partition and no extra filter in the query.
 
 - **A group of one per person in `schema/roles.md`:** works today, but an
   admin must declare one for every person, and a group can gain members
-  later — the circle would widen without anyone touching the area.
+  later — the reader groups would widen without anyone touching the area.
 - **The e-mail address as the key:** readable, but it changes and can be
   given to someone else.
 - **A `covers` that knows the person is in the team:** would let moves out
@@ -105,7 +105,7 @@ circle of one costs one small partition and no extra filter in the query.
 
 ## Consequences
 
-- Every area is a reader circle of its own and therefore its own partition
+- Every area has reader groups of its own and therefore its own partition
   of the search table (ADR 0071): many small partitions in a company with
   many areas.
 - The admin sees that an area exists (path and id), as with every bundle
@@ -121,7 +121,7 @@ circle of one costs one small partition and no extra filter in the query.
 - Roadmap 2026-12, step 5
 - [ADR 0011](0011-anmeldung-beim-idp-agent-im-auftrag.md), [ADR 0014](0014-rollen-je-bundle.md),
   [ADR 0036](0036-widersprueche-ueber-bundle-grenzen.md), [ADR 0063](0063-regel-fuer-neue-namen.md),
-  [ADR 0071](0071-search-table-partitioned-by-reader-circle.md)
+  [ADR 0071](0071-search-table-partitioned-by-reader-groups.md)
 - `packages/knowledge-store/src/bundles.ts` (`personEntry`,
   `personMayRead`), `packages/mcp-server/src/operations/bundles.ts`
   (`createMyAreaOp`, `listUnusedAreasOp`), `packages/mcp-server/src/auth/oidc.ts`

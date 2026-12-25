@@ -147,7 +147,7 @@ Drei weitere Prüfungen im selben Test halten ihn ehrlich:
   ohne Bedingung findet und eine mit Bedingung durchlässt. Beim Bau wurde
   zudem im echten `postgres-index.ts` die Bedingung der Volltextsuche
   entfernt; der Test meldete `bm25Keys`. Und in
-  `mcp-server/src/reader-circle.ts` wurde zur Probe eine Abfrage ohne
+  `mcp-server/src/reader-groups.ts` wurde zur Probe eine Abfrage ohne
   Bedingung angehängt; der Test meldete sie mit Datei und Zeile.
 
 *Bis zum zweiten Schritt am 2026-11-19 las der Test nur die zwei
@@ -162,7 +162,7 @@ Datei wäre durchgegangen; das stand als Lücke in der Tabelle unten.*
 | Die Abfrage steht **ausserhalb der Pakete**, etwa in einem Skript unter `docker/`. Heute liest dort keine Datei Abschnitte aus der Datenbank (nachgesehen 2026-11-19). | Die Endpunkte enthalten nur Code aus den Paketen. Die Skripte unter `docker/` laufen beim Einrichten, nicht bei Anfragen von Personen. |
 | Die Abfrage ist so **zusammengesetzt**, dass `SELECT` und `FROM docs` nicht in derselben Zeichenkette stehen. | Die Kommentare im Kopf beider Index-Dateien; die Durchsicht der Änderung. |
 | Die Abfrage liest eine **Partition direkt** (`docs_…` statt `docs`). | Die engeren Rechte (Punkt 4): Die Leserollen dürfen keine Partition lesen; die Datenbank lehnt ab. |
-| Die Bedingung steht da, aber mit einer **falschen Liste**. | Die Liste entsteht nur in `readableBundlesFor`, und die Suche verlangt sie als Pflichtangabe (ADR 0009). Tests mit Personen prüfen, dass die Suche nur Lesbares findet (`index-contract.test.ts`, `reader-circle-search.test.ts`, `test:leak`). |
+| Die Bedingung steht da, aber mit einer **falschen Liste**. | Die Liste entsteht nur in `readableBundlesFor`, und die Suche verlangt sie als Pflichtangabe (ADR 0009). Tests mit Personen prüfen, dass die Suche nur Lesbares findet (`index-contract.test.ts`, `reader-groups-search.test.ts`, `test:leak`). |
 
 Das Restrisiko ist darum: Jemand schreibt eine neue Abfrage ohne
 Bedingung, setzt sie mit einer falschen Begründung auf die Liste, und bei

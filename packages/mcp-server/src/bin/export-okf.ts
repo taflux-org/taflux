@@ -237,7 +237,7 @@ export async function main(argv: string[]): Promise<number> {
   await rm(out, { recursive: true, force: true });
 
   // The inbox is never exported: its content is unconfirmed and its reader
-  // circle the narrowest.
+  // groups the narrowest.
   const isInbox = bundle.path === inbox;
   if (isInbox) warnings.push(`skipped "${bundle.path}": the inbox is never exported`);
   const allFiles = new Set((await fs.listFiles(".")).filter(isKnowledgePath));

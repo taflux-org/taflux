@@ -9,7 +9,7 @@ import type { Row } from "./corpus.js";
  *
  * Until Stufe 3 the editor counted them over every note loaded at start:
  * the folder tree (now `overviewRows`), how many notes (`totalNotes`), the kinds
- * for the search field, the notes with text written past taflux
+ * for the search field, the notes with text written outside taflux
  * (`unaddressedNotes`) and the three sections confirmed last. A test holds
  * the server's answer equal to those counts on the demo.
  *

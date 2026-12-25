@@ -60,7 +60,7 @@ import { composeExtraNote, finalizeWrite, loadVocabulary } from "./write-path.js
  *                   one: each current section becomes `superseded`, with
  *                   the new one as successor. References left behind
  *                   follow it.
- *      placeholder  the destination has a narrower reader circle (point 3):
+ *      placeholder  the destination has narrower reader groups (point 3):
  * leaving the text, or a pointer to
  *                   where it went, in the wider bundle would keep showing
  *                   what was meant to leave it. Every section keeps its id
@@ -132,7 +132,7 @@ export interface SupersedeResult {
 /** What the old note's text becomes in `placeholder` mode. */
 export const DEFAULT_PLACEHOLDER = {
   title: "Moved to a protected area",
-  text: "This content was moved to a bundle with a narrower reader circle.",
+  text: "This content was moved to a bundle with narrower reader groups.",
 };
 
 /** One line, 1–200 characters, nothing that would make Markdown structure. */
@@ -168,7 +168,7 @@ export async function supersedeNoteOp(
 ): Promise<SupersedeResult> {
   if (actor !== "human") {
     throw new WriteRuleError(
-      `superseding a note chooses its reader circle and retires the old ` +
+      `superseding a note chooses its reader groups and retires the old ` +
         `one: a governance decision that belongs to a human`,
       { reason: "supersede_human_only" },
     );

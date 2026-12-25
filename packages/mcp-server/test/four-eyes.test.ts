@@ -164,7 +164,7 @@ describe("in a bundle with the four-eyes principle", () => {
     expect(await file()).not.toContain("Neu und gleich bestätigt.");
   });
 
-  it("a change past taflux, committed: nobody may confirm until someone saves through taflux", async () => {
+  it("a change outside taflux, committed: nobody may confirm until someone saves through taflux", async () => {
     ok(await write(THOMAS, "Text von Thomas."));
     const text = (await file()).replace("Text von Thomas.", "Von Hand geändert.");
     await writeFile(join(root, FILE), text);
@@ -180,7 +180,7 @@ describe("in a bundle with the four-eyes principle", () => {
     ok(await confirm(MARTIN));
   });
 
-  it("a change past taflux, not committed: refused even when the record still matches", async () => {
+  it("a change outside taflux, not committed: refused even when the record still matches", async () => {
     ok(await write(THOMAS, "Text von Thomas."));
     // Only the name in the record changed by hand; the fingerprint still
     // matches the content. The working copy gives it away.

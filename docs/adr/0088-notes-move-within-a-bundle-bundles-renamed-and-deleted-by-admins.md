@@ -81,7 +81,7 @@ the bundle's id (`bnd_…:sec-…`); links within a bundle start at its root
   and the clash named.
 - **Drag and drop:** easily dropped in the wrong place, hard with the
   keyboard. Rejected.
-- **Moving between bundles in the same tool:** the reader circle changes;
+- **Moving between bundles in the same tool:** the reader groups change;
   that needs the warnings of `supersede_note`. Rejected.
 
 ## Consequences

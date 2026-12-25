@@ -9,7 +9,7 @@ import {
   setFileDefaultsOp,
   setNoteTitleOp,
 } from "../operations.js";
-import { readerView } from "../reader-circle.js";
+import { readerView } from "../reader-groups.js";
 import { askerOf, type ToolContext } from "./context.js";
 import { fail, ok, type RegisterTool, safeIndex } from "./result.js";
 
@@ -274,9 +274,9 @@ export function registerConfirmationTools(reg: RegisterTool, ctx: ToolContext): 
   reg(
     "adopt_unaddressed_sections",
     {
-      title: "Take text written past taflux into quarantine",
+      title: "Take text written outside taflux into quarantine",
       description:
-        "A section without a stored id was written past taflux (by hand, by " +
+        "A section without a stored id was written outside taflux (by hand, by " +
         "a merge) and is invisible to every read and refused by every write. " +
         "This assigns ids to all such sections of ONE file and puts each into " +
         "quarantine, unconfirmed — it does not vouch for anything. A human then " +
@@ -349,7 +349,7 @@ export function registerConfirmationTools(reg: RegisterTool, ctx: ToolContext): 
           },
           ctx.directory,
         );
-        // Only what the asker may read (reader circle).
+        // Only what the asker may read (reader groups).
         const reader = await readerView(ctx.fs, askerOf(ctx));
         const result = {
           ...listed,

@@ -37,7 +37,7 @@ export function catalogNoteFor(
   parsedAlready?: ParsedDocument,
 ): CatalogNote {
   // Parsed once (Schritt 10: four times before, 2.4 ms a
-  // note): the addressable view, the text past taflux and the review
+  // note): the addressable view, the text outside taflux and the review
   // facts all come from this.
   const parsed = parsedAlready ?? parseDocument(md);
   const doc = addressableView(parsed);

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { BundleMap, type Person, personEntry, personMayRead, RoleRegistry, readableBundlesFor } from "../src/index.js";
 
 /**
- * A single person in a reader circle, for «My area» (ADR 0078): the entry
+ * A single person among the reader groups, for «My area» (ADR 0078): the entry
  * `person:<id>` takes in exactly the person with that id from the identity
  * provider. A group that only looks like such an entry takes in nobody, so
  * neither the IdP nor `schema/roles.md` can make someone a stand-in.

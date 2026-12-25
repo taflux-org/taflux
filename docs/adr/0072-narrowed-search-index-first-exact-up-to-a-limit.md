@@ -3,7 +3,7 @@
 ## Status
 
 Accepted, 2026-12-11, decided by the user in the discussion of
-[ADR 0071](0071-search-table-partitioned-by-reader-circle.md), point 9.
+[ADR 0071](0071-search-table-partitioned-by-reader-groups.md), point 9.
 Replaces Entscheid 4 of the draft
 [`entwurf/leserkreis-partitionen.md`](../entwurf/leserkreis-partitionen.md#tfx-a72eecf)
 (a search inside one bundle through the HNSW index, with the question
@@ -40,7 +40,7 @@ nearly every section, at the planned size hundreds of thousands, and each
 was compared.
 
 Since ADR 0071 a folder is a part of its partition, which also holds the
-other bundles of the same reader circle. Two things follow:
+other bundles of the same reader groups. Two things follow:
 
 - **The HNSW index alone loses sections.** It hands back the sections of the
   whole partition nearest to the request, and the narrowing removes those

@@ -27,7 +27,7 @@ import type { EndpointProfile } from "../tool-registry.js";
 import type { WriteLock } from "../write-lock.js";
 
 /**
- * Who asks, for the reader circle: the signed-in person, or without sign-in
+ * Who asks, for the reader groups: the signed-in person, or without sign-in
  * the actor (`readableBundlesFor` takes either).
  */
 export function askerOf(ctx: Pick<ToolContext, "person" | "actor">): Person | Actor {

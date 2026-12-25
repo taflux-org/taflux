@@ -161,7 +161,7 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0068](0068-okf-header-einzige-wahrheit.md) | Der OKF-Header ist die einzige Wahrheit: eine Datei je Notiz, eine Zeile je Abschnitt, Vertrauen abgeleitet | Accepted |
 | [0069](0069-treffer-einer-suche-mit-einer-abfrage-lesen.md) | Eine Suche liest ihre Treffer, deren Inhaltsverzeichnis und die anderen Enden ihrer Kanten mit je einer Abfrage | Accepted |
 | [0070](0070-planungsgroesse-1-000-000-notizen-gemessen.md) | Planungsgrösse 1 000 000 Notizen, gemessen: der heutige Aufbau trägt sie, mit drei Befunden bei Personen, die sehr viele Bundles lesen dürfen | Accepted |
-| [0071](0071-search-table-partitioned-by-reader-circle.md) | The search table is partitioned by reader circle, not by bundle | Accepted |
+| [0071](0071-search-table-partitioned-by-reader-groups.md) | The search table is partitioned by reader groups, not by bundle | Accepted |
 | [0072](0072-narrowed-search-index-first-exact-up-to-a-limit.md) | A search narrowed to folders asks the vector index first, compares one by one up to a limit, and says when it did not; agents may name up to five folders | Accepted |
 | [0073](0073-word-search-reads-the-note-title.md) | The word search reads the title of the note too, at a lower weight than the section's own title | Accepted |
 | [0074](0074-edge-ends-and-section-lookups-read-only-their-partitions.md) | Edge ends and section lookups read only their partitions | Accepted |

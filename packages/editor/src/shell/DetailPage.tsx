@@ -15,7 +15,7 @@ import type { Jump } from "./nav.js";
 
 /**
  * The pages that show one thing alone: a note, a file with text written
- * past taflux, a section no readable note holds. A quarantine entry is
+ * outside taflux, a section no readable note holds. A quarantine entry is
  * `QuarantineDetail` (panels/QuarantinePanel.tsx). No list beside them and
  * no search above them; the way back is the link, or the browser's Back.
  */
@@ -214,13 +214,13 @@ export function NoteDetail(props: {
 }
 
 /**
- * A file with text written past taflux: shown, to be adopted. Keyed by its
+ * A file with text written outside taflux: shown, to be adopted. Keyed by its
  * file where it is used, so another file starts afresh.
  */
 export function ForeignFileDetail(props: {
   adapter: Adapter;
   item: { file: string; title: string; outside_bundles?: true };
-  /** Its text written past taflux, read when it is opened. */
+  /** Its text written outside taflux, read when it is opened. */
   sections: UnaddressedSection[];
   onToast: (message: string, isError?: boolean) => void;
   onAdopted: () => void;

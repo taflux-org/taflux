@@ -1,4 +1,4 @@
-# ADR 0071 — The search table is partitioned by reader circle, not by bundle
+# ADR 0071 — The search table is partitioned by reader groups, not by bundle
 
 ## Status
 
@@ -41,13 +41,13 @@ A bundle carries two things today:
 
 Because of the second, every project gets its own bundle, even when the
 same people read it. So a company quickly has hundreds of bundles but only
-a few different reader circles. A reader circle is the set of groups named
-in `readers`. The demo «Ingenieurbüro» has 18 bundles and 8 reader circles
+a few different reader groups. A set of reader groups is the set of groups named
+in `readers`. The demo «Ingenieurbüro» has 18 bundles and 8 reader groups
 (`packages/mcp-server/src/demo/fixture-ingenieurbuero.ts`). The user
-estimates 150 to 300 reader circles for a company with 100 people, and 5
-to 20 reader circles per person.
+estimates 150 to 300 reader groups for a company with 100 people, and 5
+to 20 reader groups per person.
 
-Two bundles with the same reader circle are readable by exactly the same
+Two bundles with the same reader groups are readable by exactly the same
 people: whether a person may read a bundle depends only on its `readers`
 list and on the person's groups (`personMayRead`,
 `packages/knowledge-store/src/bundles.ts`).
@@ -57,10 +57,10 @@ list and on the person's groups (`personMayRead`,
 - This decision does not change who may read what. The bundle stays the
   only boundary of permission; the readable bundles are still worked out
   from the manifests on every request (ADR 0009).
-- It does not regulate named reader circles (a circle named once and
+- It does not regulate named reader groups (a set of reader groups named once and
   assigned to bundles).
-- It does not regulate a personal area (a bundle whose reader circle is one
-  person) or how a person is written in `readers`.
+- It does not regulate a personal area (a bundle that only one
+  person may read) or how a person is written in `readers`.
 - It does not regulate how the other ends of edges are looked up
   (ADR 0070, findings 2 and 3).
 - It does not regulate archived bundles or their place in the search.
@@ -70,10 +70,10 @@ list and on the person's groups (`personMayRead`,
 
 ## Decision
 
-1. **The table `docs` is partitioned by reader circle.** A new column
-   `readers_key` holds the reader circle of the section's bundle and is the
+1. **The table `docs` is partitioned by reader groups.** A new column
+   `readers_key` holds the reader groups of the section's bundle and is the
    partition key (`PARTITION BY LIST (readers_key)`). All bundles with the
-   same reader circle share one partition. The BM25 index and the HNSW
+   same reader groups share one partition. The BM25 index and the HNSW
    index stay declared once on the parent table; PostgreSQL creates them on
    every partition, as before (tried with pg_search 0.26.6 in ADR 0008).
 
@@ -90,7 +90,7 @@ list and on the person's groups (`personMayRead`,
 
 3. **Files outside every bundle get the key `''`.** They exist only in a
    tree without any bundle (`readableBundlesFor`). A manifest's `readers`
-   list is never empty, so no reader circle has the key `''`.
+   list is never empty, so no set of reader groups has the key `''`.
 
 4. **The bundle stays in every query as a second condition.** Every query
    that reads sections keeps the condition `bundle_id = ANY(…)` with the
@@ -104,7 +104,7 @@ list and on the person's groups (`personMayRead`,
 
 5. **Which partitions a search reads.**
    The index service writes, in the same transaction as the sections, a
-   small table `bundle_circles (bundle_id, readers_key)`: the key under
+   small table `bundle_reader_groups (bundle_id, readers_key)`: the key under
    which the rows of each bundle are stored right now. A search takes the
    readable bundles (from the manifests, as today), reads their keys from
    this table, and passes these keys as a list to the query. Reason: the
@@ -114,13 +114,13 @@ list and on the person's groups (`personMayRead`,
    which the bundle's rows are not yet. The bundle would then be missing
    from every search of every reader until the index service has run.
 
-6. **When the reader circle of a bundle changes,** the index service reads
+6. **When the reader groups of a bundle change,** the index service reads
    this bundle again (ADR 0055). It deletes the bundle's rows and writes
    them with the new key; PostgreSQL puts them into the other partition. A
    partition that becomes empty stays until the next full rebuild; it does
    not disturb.
 
-7. **Partitions are created when the first section of a reader circle
+7. **Partitions are created when the first section of a set of reader groups
    arrives.** Their name is `docs_r_` followed by 16 hex digits of a hash
    of the key. Neither a group name nor a bundle id ever becomes part of an
    SQL identifier.
@@ -133,7 +133,7 @@ list and on the person's groups (`personMayRead`,
    [ADR 0072](0072-narrowed-search-index-first-exact-up-to-a-limit.md).**
    A bundle is a folder with a manifest; a folder may also lie inside a
    bundle, so a folder is a part of a partition. Every search that is not
-   narrowed reads whole reader circles: all bundles of a partition are
+   narrowed reads whole partitions: all bundles of a partition are
    readable by the same people, and the condition on the bundle removes no
    row, except in the time between a change of `readers` and the index
    service's next run (point 5).
@@ -144,15 +144,15 @@ list and on the person's groups (`personMayRead`,
 6 s and more per search for a person who may read 1 000 bundles. Rejected.
 
 **Hash partitions with a fixed number** (`PARTITION BY HASH (bundle_id)`,
-32 or 64 partitions). They mix bundles of different reader circles at
+32 or 64 partitions). They mix bundles of different reader groups at
 random. A search then has to drop rows of unreadable bundles after the
 HNSW index has chosen its candidates, and loses hits without any error.
 Rejected.
 
 **Keep `bundle_id` as the key and give each partition the list of bundles
-of one reader circle** (`FOR VALUES IN ('b1', 'b2', …)`). The micro-benchmark
+of one set of reader groups** (`FOR VALUES IN ('b1', 'b2', …)`). The micro-benchmark
 measured this way, and the queries would stay as they are. But every new
-bundle and every change of a reader circle needs the partition's bounds set
+bundle and every change of a set of reader groups needs the partition's bounds set
 anew: the partition is detached and attached again with all its rows.
 Rejected for the new column, by the user's decision.
 
@@ -168,7 +168,7 @@ trust space. Rejected already in ADR 0008.
 draft's wording). Needs no table and no extra query. But in the time
 between a change of `readers` and the index service's next run, the
 bundle's rows lie under the old key and are not found (point 5). Rejected
-by the user in favour of the table `bundle_circles`.
+by the user in favour of the table `bundle_reader_groups`.
 
 **An exact vector search for small bundles** (without HNSW, over a B-tree
 index on `bundle_id`). Rejected by the user for a new search inside one
@@ -181,24 +181,24 @@ A search narrowed to folders: ADR 0072.
 - **A person reads 5 to 20 partitions instead of one per readable bundle**
   (the user's estimate; the actual number depends on the customer's
   manifests). The time of a search then depends on the number of reader
-  circles of the person, no longer on the number of bundles.
+  groups of the person, no longer on the number of bundles.
 - **Subsets cost extra partitions.** If `gruppe_2` is part of `gruppe_1`,
   `[gruppe_1, gruppe_2]` and `[gruppe_1]` are read by the same people but
   are two keys and two partitions. Nothing becomes wrong; each extra
   partition costs about 0.3 to 0.5 ms of planning plus a little execution.
   It becomes expensive when a person reaches clearly more than 20 to 50
   partitions this way.
-- **BM25 weighs words per reader circle.** How rare a word is (Inverse
-  Document Frequency, IDF) is computed per partition, now per reader circle
+- **BM25 weighs words per set of reader groups.** How rare a word is (Inverse
+  Document Frequency, IDF) is computed per partition, now per set of reader groups
   instead of per bundle. Reciprocal Rank Fusion (RRF) uses only the ranks,
   so the effect is small; single orders can shift.
-- **Queries that do not know the reader circle read every partition:** the
+- **Queries that do not know the reader groups read every partition:** the
   lookup of a section by its id, the other ends of edges, the counts of the
   most closed database. There are fewer partitions than today, so none of
   them gets slower.
 - **The second condition on the bundle stays necessary.** Rows of a bundle
-  whose reader circle has just changed lie, until the index service has
-  run, in a partition together with bundles of their old circle.
+  whose reader groups have just changed lie, until the index service has
+  run, in a partition together with bundles of their old reader groups.
 - **Upgrading rebuilds the search databases** (point 8). The old tables
   are dropped when the index service starts with the new version, so the
   search finds nothing until the full pass has committed. With 1 000 000
@@ -207,7 +207,7 @@ A search narrowed to folders: ADR 0072.
   declared on a partitioned table. An update of pg_search must be tested
   with this case.
 - **Revisit** when the counter shows that many people read clearly more
-  than 20 to 50 partitions (then named reader circles).
+  than 20 to 50 partitions (then named reader groups).
 
 ## References
 

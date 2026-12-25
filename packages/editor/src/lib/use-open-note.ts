@@ -32,7 +32,7 @@ export interface OpenNote {
    * (Schritt 10: before, the editor had the whole list from the start).
    */
   review: ReviewItem[];
-  /** The file differs from the last commit (changed past taflux). */
+  /** The file differs from the last commit (changed outside taflux). */
   uncommitted: boolean;
 }
 

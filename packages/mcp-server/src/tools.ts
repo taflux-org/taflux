@@ -3,7 +3,7 @@ import { authorize, type Decision, type ErrorDetail, POLICY_REASONS, TafluxError
 import { withBundleMapOnce } from "./bundle-registry.js";
 import { withWriteScope } from "./fs-adapter.js";
 import { callInputFor } from "./policy-input.js";
-import { notReadableError } from "./reader-circle.js";
+import { notReadableError } from "./reader-groups.js";
 import { type RoleName, roleMissingError } from "./roles.js";
 import {
   assertProfileInvariants,
@@ -81,7 +81,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
 
   // The decision point (ADR 0021): before every
   // tool, one call to `authorize()` decides, in this order: offered at
-  // all, the reader circle (may she see it?
+  // all, the reader groups (may she see it?
   // ADR 0010), then the role (may she do this here? ADR 0014). This file
   // only gathers the facts (policy-input.ts) and turns a refusal into the
   // tool result it always was. Inside the write lock for a writer, so a
@@ -200,9 +200,9 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     // conforming hosts enforce it as well.
     const ui = uiMetaFor(name);
     const withMeta = ui ? { ...(spec as Record<string, unknown>), _meta: { ui } } : spec;
-    // The reader circle is checked first, and inside the write lock for a
+    // The reader groups are checked first, and inside the write lock for a
     // writer, so a manifest changed by another writer cannot slip between
-    // the check and the write (reader-circle.ts says why it sits here).
+    // the check and the write (reader-groups.ts says why it sits here).
     const writes = capabilityOf(name)?.writes === true;
     const checked = logged(name, attributed(name, writes, authorized(name, handler)));
     // A read-only tool reads the bundle map once per call

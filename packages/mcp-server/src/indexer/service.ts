@@ -51,7 +51,7 @@ export interface ServiceOptions {
    * after it (ADR 0077).
    */
   debounceMs?: number;
-  /** Own check for commits past taflux; 0 switches it off (tests). */
+  /** Own check for commits outside taflux; 0 switches it off (tests). */
   pollMs?: number;
   /**
    * When the nightly comparison runs (Absicherung 2), "HH:MM" in the

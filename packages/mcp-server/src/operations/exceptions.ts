@@ -37,7 +37,7 @@ import {
 import { verifierActor } from "../attribution.js";
 import { loadBundleMap } from "../bundle-registry.js";
 import type { Directory } from "../directory.js";
-import { readerView } from "../reader-circle.js";
+import { readerView } from "../reader-groups.js";
 import { parseTargetRef, resolveRef } from "../ref-resolver.js";
 import { actingRights } from "./acting-rights.js";
 import { assertPairConsistent } from "./contradictions.js";

@@ -643,7 +643,7 @@
   "if.noBundles": "Noch kein Bundle, in das sie gehen könnte. Unter Einstellungen › Bundles eines anlegen.",
   "if.proposed": "vorgeschlagen",
   "if.readers": "lesbar für {readers}",
-  "if.otherCircle": "anderer Leserkreis",
+  "if.otherReaders": "anderer Leserkreis",
   "if.other": "Anderer Ordner",
   "if.otherLabel": "Anderer Zielordner",
   "if.otherPh": "z. B. bundles/internal/archiv",

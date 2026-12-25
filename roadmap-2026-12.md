@@ -8,7 +8,7 @@ soon as it is covered in an ADR or a commit. (only the reference to the ADR is k
 - Notes live in git. One indexer reads the committed notes and writes one
   search database per trust space; the endpoints (editor, local agent,
   cloud agent) only read.
-- The search table has one partition per reader circle (ADR 0071). A search combines
+- The search table has one partition per set of reader groups (ADR 0071). A search combines
   full-text search (BM25) and vector search; agents' searches are reranked.
 - Writes to a repository run one after the other and commit without git's
   index.
@@ -20,17 +20,17 @@ soon as it is covered in an ADR or a commit. (only the reference to the ADR is k
 
 | # | Step | Why at this position |
 | --- | --- | --- |
-| 1 | Partition the search by reader circle | The largest measured problem. Steps 2, 4 and 5 build on the new search table; done first, nothing in them is built twice. |
-| 2 | Edge lookups without reading every partition | Same cause as step 1. Built before step 1, its fix (a bundle column) would be replaced by the reader circle. |
+| 1 | Partition the search by reader groups | The largest measured problem. Steps 2, 4 and 5 build on the new search table; done first, nothing in them is built twice. |
+| 2 | Edge lookups without reading every partition | Same cause as step 1. Built before step 1, its fix (a bundle column) would be replaced by the reader groups. |
 | 3 | Cloud endpoint on a host of its own | Decided, small, independent of step 1. Needed for any deployment with a DMZ. It replaces two shared files by HTTPS transfers. |
 | 4 | Protection zones: separate knowledge bases, joint queries | Decided in large part. It changes the indexer and the endpoints that steps 1 to 3 change first, and reuses the HTTPS transfers of step 3. Medium. |
 | 5 | Personal area | A feature on top of step 1, with no gain in security; therefore after the deployment steps. |
 | 6 | Limit the growth of file headers | Becomes a problem only after years of confirmations. It changes the check before each commit, a safety-critical place. |
 | 7 | Edge suggestions by a language model | Replaces the staleness proposals of ADR 0079 and 0080; suggestions with their type, accepted or rejected by people. |
 
-### 1. Partition the search by reader circle
+### 1. Partition the search by reader groups
 
-Decided in [ADR 0071](docs/adr/0071-search-table-partitioned-by-reader-circle.md)  and built.
+Decided in [ADR 0071](docs/adr/0071-search-table-partitioned-by-reader-groups.md)  and built.
 
 ### 2. Edge lookups without reading every partition
 
@@ -52,7 +52,7 @@ A company runs one to five protection zones (recommended two or three),
 for example «management» and «non-management». Each zone has its own git
 repository, indexer, editor and PostgreSQL server, so that a programming
 error or a stolen password in one zone cannot reach another. Inside a zone,
-reader circles separate the people; they are filtered, not protected. The
+reader groups separate the people; they are filtered, not protected. The
 indexer of a zone may fetch the git repository of another zone (the
 fetching zone opens the connection) and writes those notes into its own
 filtered databases; the management's AI endpoints then search both zones.
@@ -89,7 +89,7 @@ Decided in [ADR 0085](docs/adr/0085-edge-suggestions-by-a-language-model-in-a-pr
 
 ## Ideas, not planned
 
-- **Named reader circles:** a circle is named once and assigned to
+- **Named reader groups:** a set of groups is named once and assigned to
   bundles, instead of listing groups. Only if the count from step 1 shows
   that subsets of groups create many partitions.
 - **Archived bundles:** a flag that takes a bundle out of the search over

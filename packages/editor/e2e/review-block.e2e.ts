@@ -192,6 +192,6 @@ test("a move refused for references offers superseding, with the text, inside th
   expect(sent[0]!.args.confirm).toBeUndefined();
   expect(sent[0]!.args.placeholder).toEqual({
     title: "Moved to a protected area",
-    text: "This content was moved to a bundle with a narrower reader circle.",
+    text: "This content was moved to a bundle with narrower reader groups.",
   });
 });

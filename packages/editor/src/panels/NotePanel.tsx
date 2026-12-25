@@ -163,7 +163,7 @@ export interface NotePanelProps {
   /** The file lies outside every bundle (from the human listing). */
   outsideBundles?: boolean;
   /**
-   * The file differs from the last commit: changed past taflux and not
+   * The file differs from the last commit: changed outside taflux and not
    * committed. The server refuses every write to it until then.
    */
   uncommitted?: boolean;
@@ -662,7 +662,7 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
             {t("note.idMissing", { id: props.activeSectionId })}
           </div>
         )}
-        {/* Text written past taflux, shown so a person can adopt it. */}
+        {/* Text written outside taflux, shown so a person can adopt it. */}
         {unaddressed.length > 0 && (
           <details className="unaddressed-note" open={note.sections.length === 0}>
             <summary>{t("un.summary", { count: unaddressed.length })}</summary>

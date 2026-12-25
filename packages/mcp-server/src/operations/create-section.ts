@@ -425,7 +425,7 @@ export async function createSectionOp(
     newFileOnly?: boolean;
   },
   /**
-   * The signed-in person, for the reader circle of the staleness proposal.
+   * The signed-in person, for the reader groups of the staleness proposal.
    * Absent without sign-in: then the actor asks.
    */
   person?: Person,
@@ -448,7 +448,7 @@ export async function createSectionOp(
   const bundles = await loadBundleMap(fs);
   mark("load");
 
-  // The folder decides the reader circle, so a new note waits in the inbox
+  // The folder decides the reader groups, so a new note waits in the inbox
   // of its target bundle. A section added to an existing note stays there.
   // Without a target only a quarantined (blind) note may land, in the
   // general inbox (ADR 0013, point 3).

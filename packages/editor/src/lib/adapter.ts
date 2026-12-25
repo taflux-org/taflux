@@ -40,13 +40,13 @@ export interface Adapter {
 export interface NoteListing {
   file: string;
   title: string;
-  /** Human listings only: sections without a stored id (written past taflux). */
+  /** Human listings only: sections without a stored id (written outside taflux). */
   unaddressed?: number;
   /** Human listings only: the file lies outside every bundle. */
   outside_bundles?: true;
 }
 
-/** A section written past taflux: no id, no state, never rendered. */
+/** A section written outside taflux: no id, no state, never rendered. */
 export interface UnaddressedSection {
   title: string;
   depth: number;

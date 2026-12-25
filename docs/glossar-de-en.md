@@ -152,7 +152,7 @@ mit Stand je Eintrag).
 | Übernehmen | | Take over | `apply_proposal`, takeover | `quar.proposalApply` |
 | eingegangen | | arrived | `arrived` | Suchschlüssel `eingegangen` |
 | blind geschrieben | | blind write | `blindwrite` | `quar.noFile`, `mark.blindBy` |
-| an taflux vorbei | | past taflux | unaddressed | `un.mark`; `adopt_unaddressed_sections`, ADR 0026 |
+| an taflux vorbei | | outside taflux | unaddressed | `un.mark`; `adopt_unaddressed_sections`, ADR 0026 |
 | Herkunft (Client) | | Source | `SourceTaflux`, `SectionOrigin` | `quar.unknownSource` «unbekannter Client» |
 
 ## 7. Rollen, Anmeldung, Nachvollziehbarkeit
@@ -160,7 +160,7 @@ mit Stand je Eintrag).
 | Deutsch | Alternative (deutsch) | Englisch | Englisch (Alternative) | Beschreibung / Verweise / ADR |
 | --- | --- | --- | --- | --- |
 | Rollen je Bundle | | Roles per bundle | `set_bundle_roles` | `set.bundles` «Bundles und Rollen»; ADR 0014, ADR 0102 |
-| Lesergruppen | Leserkreis, lesend | Reader groups | `readers`, reader circle | `bt.readersLabel`, `oc.role.reader`; ADR 0010 (Leserkreis) |
+| Lesergruppen | Leserkreis, lesend | Reader groups | `readers`, `readerGroups` | `bt.readersLabel`, `oc.role.reader`; ADR 0010 (Leserkreis) |
 | ändern dürfen | ändernd | maintainers | `maintainers` | `roles.th.maintainers` «maintainers – dürfen ändern»: der englische Name ist der Schlüssel in `.taflux.yaml`, der getippt wird (I-19) |
 | bestätigen dürfen | bestätigend | confirmers | `confirmers` | `roles.th.confirmers` |
 | admin | Admin | admin | `admins` | `schema/repo.md`; ADR 0015, 0065 schreibt «Admin»/«admins» gemischt |

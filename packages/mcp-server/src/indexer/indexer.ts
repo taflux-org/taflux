@@ -66,7 +66,7 @@ import { entriesAndRefs, type NoteJob, type NoteResult, termsOfParsed } from "./
  * never reaches a database.
  *
  * WHEN: after a writer announces a commit (collected for 2 s), every 10
- * seconds on its own (changes past taflux: `git pull`, a commit in a
+ * seconds on its own (changes outside taflux: `git pull`, a commit in a
  * terminal, an announcement lost while the indexer was down), on start,
  * and when a person presses
  * «neu einlesen».

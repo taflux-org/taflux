@@ -11,7 +11,7 @@ import { MyAreaCreate } from "./MyArea.js";
  * files it. Offered are only the bundles the signed-in person may read: a
  * note in another would be hidden from its own author. And only those where the person may change (role maintainer, ADR 0014).
  *
- * The general inbox, with its narrow reader circle, is offered only where
+ * The general inbox, with its narrow reader groups, is offered only where
  * the server takes a note without a target (`allowGeneral`: the import). A
  * new note always names its bundle. The wording names readers rather than
  * folders, because the bundle is the permission boundary.

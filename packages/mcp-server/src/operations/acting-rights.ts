@@ -1,7 +1,7 @@
 import type { Actor, FileSystemPort, Person } from "@taflux/knowledge-store";
 
 import { currentAttribution } from "../attribution.js";
-import { readerView } from "../reader-circle.js";
+import { readerView } from "../reader-groups.js";
 
 /**
  * What the person of this call may do with a file that a tool reaches
@@ -16,7 +16,7 @@ import { readerView } from "../reader-circle.js";
  *
  * Without sign-in there are no roles (ADR 0014, point 7): then changing and
  * confirming follow reading. A file in no bundle, or a tree without
- * bundles, has no reader circle and no roles (reader-circle.ts).
+ * bundles, has no reader groups and no roles (reader-groups.ts).
  */
 export interface ActingRights {
   /** The signed-in person, if any. */

@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { type Bundle, connectAs, copyKgiRepo, KGI_ALL, makeBundle, noteText } from "./helpers.js";
 
 /**
- * A file changed past taflux and not committed. taflux must not commit
+ * A file changed outside taflux and not committed. taflux must not commit
  * such a change with its own write, under the asker's name, without anyone
  * having seen it. So:
  *  - `note_context` says `uncommitted` (the editor shows a note);
@@ -24,7 +24,7 @@ const FILE = "internal/guidelines/auth-service.md";
 
 type Res = { isError?: boolean; structuredContent?: Record<string, unknown> };
 
-describe("a file changed past taflux, not committed", () => {
+describe("a file changed outside taflux, not committed", () => {
   it("is named in note_context, and no write touches it until it is committed", async () => {
     bundle = await makeBundle();
     const abs = join(bundle.root, FILE);

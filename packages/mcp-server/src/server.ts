@@ -292,7 +292,7 @@ export function readSignIn(env: NodeJS.ProcessEnv, actor: Actor = "human"): Sign
  * server's configuration; no tool reads or changes it.
  *
  * At an agent endpoint (and over stdio) the agent acts on her behalf,
- * with her reader circle and at most her roles, and never confirms
+ * with her reader groups and at most her roles, and never confirms
  * (ADR 0051, docs/adr/0051-immer-eine-bekannte-person.md; why a fixed
  * person at an endpoint any local program can reach is acceptable is
  * there too).

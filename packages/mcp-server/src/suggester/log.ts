@@ -16,7 +16,7 @@ import { FileAuditLog } from "../audit.js";
  *    or rejects one.
  * Both read it: the process to know what is open or was rejected, the
  * editor's server to list what a person may decide. A suggestion names a
- * section's id and title: whoever shows it filters by the reader's circle.
+ * section's id and title: whoever shows it filters by the reader groups.
  */
 
 export const SUGGESTION_DIR = ".taflux/edge-suggestions";

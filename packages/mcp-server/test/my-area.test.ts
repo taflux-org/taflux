@@ -220,7 +220,7 @@ describe("who reads the area", () => {
   it("someone sharing all her groups does not, nor the admin", async () => {
     const twin: Person = { ...THOMAS, id: "thomas.zwilling", name: "Zwilling" };
     for (const who of [twin, MARTIN, PETRA]) {
-      // Refused for the reader circle, not because the note is missing.
+      // Refused for the reader groups, not because the note is missing.
       expect(reason(await call(who, "read_note", { file: NOTE }))).toBe("bundle_not_readable");
     }
   });

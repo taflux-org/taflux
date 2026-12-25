@@ -549,7 +549,7 @@ export type Key =
   | "if.noBundles"
   | "if.proposed"
   | "if.readers"
-  | "if.otherCircle"
+  | "if.otherReaders"
   | "if.other"
   | "if.otherLabel"
   | "if.otherPh"

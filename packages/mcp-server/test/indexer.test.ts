@@ -184,7 +184,7 @@ describe("index service (TAFLUX_TEST_PG_URL)", () => {
     expect(Number(above[0]!.n)).toBeGreaterThan(0);
   });
 
-  it("one partition per reader circle, the same groups in any order share it, and a search reads only its circles' partitions", async () => {
+  it("one partition per set of reader groups, the same groups in any order share it, and a search reads only the partitions of its sets", async () => {
     const indexer = newIndexer();
     try {
       await indexer.sync();
@@ -196,36 +196,36 @@ describe("index service (TAFLUX_TEST_PG_URL)", () => {
       `SELECT c.relname FROM pg_inherits i JOIN pg_class c ON c.oid = i.inhrelid
          JOIN pg_class p ON p.oid = i.inhparent WHERE p.relname = 'docs'`,
     );
-    const circles = await query<{ readers_key: string; bundles: string[] }>(
+    const sets = await query<{ readers_key: string; bundles: string[] }>(
       dbs.local,
       "SELECT readers_key, array_agg(DISTINCT bundle_id ORDER BY bundle_id) AS bundles FROM docs GROUP BY readers_key",
     );
-    expect(parts.length).toBe(circles.length);
+    expect(parts.length).toBe(sets.length);
     expect(parts.every((p) => /^docs_r_[0-9a-f]{16}$/.test(p.relname))).toBe(true);
-    // The demo has more bundles than circles (bundles share a partition).
-    const bundleCount = circles.reduce((n, c) => n + c.bundles.length, 0);
-    expect(circles.length).toBeLessThan(bundleCount);
+    // The demo has more bundles than sets of reader groups (bundles share a partition).
+    const bundleCount = sets.reduce((n, c) => n + c.bundles.length, 0);
+    expect(sets.length).toBeLessThan(bundleCount);
     // The key is the sorted list of groups: the demo writes
     // `[administration, geschaeftsleitung]` in some manifests and
     // `[geschaeftsleitung, administration]` in others, and all of them lie
     // in one partition.
-    for (const c of circles) {
+    for (const c of sets) {
       if (c.readers_key === "") continue;
       const groups = JSON.parse(c.readers_key) as string[];
       expect(groups).toEqual([...new Set(groups)].sort());
     }
-    const office = circles.find((c) => c.readers_key === '["administration","geschaeftsleitung"]');
+    const office = sets.find((c) => c.readers_key === '["administration","geschaeftsleitung"]');
     expect(office?.bundles.length).toBeGreaterThanOrEqual(2);
-    expect(circles.find((c) => c.readers_key === '["geschaeftsleitung","administration"]')).toBeUndefined();
-    // `bundle_circles` names exactly where each bundle's rows lie.
+    expect(sets.find((c) => c.readers_key === '["geschaeftsleitung","administration"]')).toBeUndefined();
+    // `bundle_reader_groups` names exactly where each bundle's rows lie.
     const listed = await query<{ bundle_id: string; readers_key: string }>(
       dbs.local,
-      "SELECT bundle_id, readers_key FROM bundle_circles",
+      "SELECT bundle_id, readers_key FROM bundle_reader_groups",
     );
     const pairs = (rows: { bundle_id: string; readers_key: string }[]): string[] =>
       rows.map((r) => JSON.stringify([r.bundle_id, r.readers_key])).sort();
     expect(pairs(listed)).toEqual(
-      pairs(circles.flatMap((c) => c.bundles.map((b) => ({ bundle_id: b, readers_key: c.readers_key })))),
+      pairs(sets.flatMap((c) => c.bundles.map((b) => ({ bundle_id: b, readers_key: c.readers_key })))),
     );
     const plan = await query<{ "QUERY PLAN": string }>(
       dbs.local,

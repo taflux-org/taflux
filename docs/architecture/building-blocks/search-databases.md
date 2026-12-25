@@ -73,7 +73,7 @@ built from Git.
 - [ADR 0003](../../adr/0003-suchindex-in-postgres-je-raum-eine-datenbank.md): one database per trust space
 - [ADR 0004](../../adr/0004-hybride-suche-pg-search-und-pgvector.md): word search and search by meaning in PostgreSQL
 - [ADR 0025](../../adr/0025-verzeichnis-und-suchindex-zwischenspeicher-wahrheit-in-git.md): directory and search index are copies
-- [ADR 0071](../../adr/0071-search-table-partitioned-by-reader-circle.md): partitions by reader groups
+- [ADR 0071](../../adr/0071-search-table-partitioned-by-reader-groups.md): partitions by reader groups
 
 ## See also
 

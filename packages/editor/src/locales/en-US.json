@@ -206,9 +206,9 @@
     "other": "{count} sections could not be confirmed and wait for review."
   },
   "mv.sup.phTitle": "Moved to a protected area",
-  "mv.sup.phText": "This content was moved to a bundle with a narrower reader circle.",
+  "mv.sup.phText": "This content was moved to a bundle with narrower reader groups.",
   "mv.empty": "No known destination matches. Just type the folder — a new one is created by the move.",
-  "un.banner": "Written past taflux — by hand or by a merge. No write rule has seen this text; it has no id, is in no index and reaches no agent. Taking it in puts it into quarantine: that is not vouching for it.",
+  "un.banner": "Written outside taflux — by hand or by a merge. No write rule has seen this text; it has no id, is in no index and reaches no agent. Taking it in puts it into quarantine: that is not vouching for it.",
   "un.adopt": "Take into quarantine",
   "un.adoptTitle": "Assigns ids and puts these sections into quarantine, unconfirmed. Release, confirm or discard them there.",
   "un.adopted": {
@@ -217,21 +217,21 @@
   },
   "un.outside": "This file lies outside every bundle, so nothing may be written to it — not even this. Move it into a bundle by hand first.",
   "un.summary": {
-    "one": "{count} section written past taflux",
-    "other": "{count} sections written past taflux"
+    "one": "{count} section written outside taflux",
+    "other": "{count} sections written outside taflux"
   },
   "un.row": {
     "one": "{count} section without an id",
     "other": "{count} sections without an id"
   },
-  "un.mark": "past taflux",
+  "un.mark": "outside taflux",
   "un.home": {
-    "one": "{count} section written past taflux",
-    "other": "{count} sections written past taflux"
+    "one": "{count} section written outside taflux",
+    "other": "{count} sections written outside taflux"
   },
   "un.homeWhy": "By hand or by a merge. Seen by no rule, in no index.",
   "un.homeOpen": "View",
-  "quar.outsideBy": "written past taflux (by hand or by a merge)",
+  "quar.outsideBy": "written outside taflux (by hand or by a merge)",
   "bp.meantFor": "Meant for",
   "bp.dest": "Destination bundle",
   "bp.inboxOption": "General inbox — decide later",
@@ -365,7 +365,7 @@
     "one": "{count} tree-shape warning",
     "other": "{count} tree-shape warnings"
   },
-  "bt.noBundles": "No bundles yet. A note needs one before it can be filed: the bundle carries the reader circle, and there is no second place that could.",
+  "bt.noBundles": "No bundles yet. A note needs one before it can be filed: the bundle carries the reader groups, and there is no second place that could.",
   "bt.noBundlesWhere": "Put it under {path} — the repository itself is a container and never a bundle.",
   "bt.firstBundle": "Create the first bundle",
   "bt.isBundle": "Bundle: sets who may read, change and confirm the notes in it",
@@ -643,7 +643,7 @@
   "if.noBundles": "No bundle yet that it could go to. Create one under Settings › Bundles.",
   "if.proposed": "proposed",
   "if.readers": "readable by {readers}",
-  "if.otherCircle": "different readers",
+  "if.otherReaders": "different readers",
   "if.other": "Other folder",
   "if.otherLabel": "Other destination folder",
   "if.otherPh": "e.g. bundles/internal/archive",
@@ -740,7 +740,7 @@
   "sec.confirmed": "Confirmed",
   "sec.requestReview": "Ask for a fresh review",
   "sec.reviewRequested": "Waiting for a review again",
-  "note.uncommitted": "This note was changed past taflux and is not committed. The lists show the last commit; this is the file on disk. Nothing is saved here until the change is committed or discarded.",
+  "note.uncommitted": "This note was changed outside taflux and is not committed. The lists show the last commit; this is the file on disk. Nothing is saved here until the change is committed or discarded.",
   "nb.inboxBundle": "This note waits in the inbox of “{bundle}” to be filed.",
   "nb.inboxGeneral": "This note waits in the general inbox to be filed.",
   "nb.inboxProposed": "Proposed: {path}.",
@@ -1002,8 +1002,8 @@
   "srv.section_not_found": "Section \"{section}\" was not found in {file}. The file has changed since it was loaded; reload and try again.",
   "srv.note_not_found": "The note {file} does not exist (any more).",
   "srv.unaddressed_sections": {
-    "one": "{file} contains {count} section without a stored id: text written past taflux. Nothing was written. Take it into quarantine, or remove it from the file.",
-    "other": "{file} contains {count} sections without a stored id: text written past taflux. Nothing was written. Take them into quarantine, or remove them from the file."
+    "one": "{file} contains {count} section without a stored id: text written outside taflux. Nothing was written. Take it into quarantine, or remove it from the file.",
+    "other": "{file} contains {count} sections without a stored id: text written outside taflux. Nothing was written. Take them into quarantine, or remove them from the file."
   },
   "srv.heading_in_body": {
     "one": "The body of \"{section}\" in {file} contains a heading ({headings}). Each heading starts a section of its own: create it as a new section, or remove the heading.",
@@ -1034,8 +1034,8 @@
   "srv.note_title_changed": "Someone else changed the title of {file} after you opened it. Nothing was saved, so their change is not lost.",
   "srv.note_changed": "Someone else changed {file} after you opened it, so it was not moved. Look at it again and decide from the new content.",
   "srv.four_eyes_self": "You changed “{section}” in {file} last. The four-eyes principle holds in this bundle: another person confirms it.",
-  "srv.uncommitted_change": "{file} was changed past taflux and is not committed. Nothing was written. Commit or discard that change first, then try again.",
-  "srv.four_eyes_unknown": "taflux cannot tell for sure who changed “{section}” in {file} last: it was changed past taflux. Save the section in taflux; then another person confirms it.",
+  "srv.uncommitted_change": "{file} was changed outside taflux and is not committed. Nothing was written. Commit or discard that change first, then try again.",
+  "srv.four_eyes_unknown": "taflux cannot tell for sure who changed “{section}” in {file} last: it was changed outside taflux. Save the section in taflux; then another person confirms it.",
   "srv.four_eyes_same_step": "The four-eyes principle holds in this bundle: saving and confirming in one step is not possible. Nothing was saved. Save first; another person confirms.",
   "srv.tool_not_offered": "This endpoint does not offer the tool “{tool}”.",
   "srv.policy_unknown_action": "taflux does not know this kind of action and refuses it.",
@@ -1083,7 +1083,7 @@
   "srv.area_exists": "You already have an area: \"{path}\".",
   "srv.area_needs_person": "Only a signed-in person makes her own area, not an agent.",
   "srv.area_folder_taken": "\"{path}\" cannot become your area: the name is taken or empty. Ask the person who runs taflux.",
-  "srv.bundle_not_readable": "You may not read \"{path}\": it lies in no bundle whose reader circle includes you.",
+  "srv.bundle_not_readable": "You may not read \"{path}\": it lies in no bundle whose reader groups include you.",
   "srv.bundle_unknown": "“{path}” is not a bundle.",
   "srv.directory_unavailable": "The list is not ready yet: the server has not yet read the knowledge base into its directory. The editor will ask again shortly.",
   "srv.file_outside_bundles": "\"{folder}\" is not inside any bundle — create one first.",
@@ -1139,8 +1139,8 @@
   "srv.adopt_human_only": "Letting text that bypassed every write rule into the system is a human decision, made after reading it in the editor.",
   "srv.resolve_human_only": "Deciding which of two rules is in force is a person’s call, never an agent’s.",
   "srv.import_human_only": "Importing is done by a person only: an import seeds the governance state of text nobody here has reviewed yet.",
-  "srv.supersede_human_only": "Superseding a note chooses its reader circle and retires the old one: a decision that belongs to a person.",
-  "srv.file_note_human_only": "Filing a note chooses its reader circle, which is a decision that belongs to a person. An agent proposes the target at creation time.",
+  "srv.supersede_human_only": "Superseding a note chooses its reader groups and retires the old one: a decision that belongs to a person.",
+  "srv.file_note_human_only": "Filing a note chooses its reader groups, which is a decision that belongs to a person. An agent proposes the target at creation time.",
   "srv.reset_human_only": "Only a person may reset the knowledge base.",
   "srv.bundle_create_human_only": "Creating a bundle decides who may read what lands in it, which is a decision that belongs to a person. An agent may propose one.",
   "srv.bundle_root_migration": "The bundle root is created by migration, not by this tool.",
@@ -1599,7 +1599,7 @@
   "area.offer": "Create my area…",
   "area.lead": "A folder for notes that only you see in taflux: drafts, thoughts, what is not meant for others yet. It is created once and stays yours.",
   "area.notProtected": "Visible only to you, but not protected: whoever may clone the repository can read it, history included.",
-  "area.share": "Sharing means moving the note into a bundle with a larger reader circle.",
+  "area.share": "Sharing means moving the note into a bundle with wider reader groups.",
   "area.cancel": "Cancel",
   "area.create": "Create",
   "area.failed": "Your area could not be created.",

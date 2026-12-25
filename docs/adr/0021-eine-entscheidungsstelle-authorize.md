@@ -14,7 +14,7 @@ verteilt:
 - ob ein Endpunkt ein Werkzeug anbietet (`offersCapability`,
   `tool-registry.ts`);
 - ob die Person die genannten Dateien lesen darf (`unreadableInput`,
-  `reader-circle.ts`, ADR 0010);
+  `reader-groups.ts`, ADR 0010);
 - ob sie die nötige Rolle hat (`missingRole`, `roles.ts`, ADR 0014);
 - das Vier-Augen-Prinzip beim Bestätigen (`four-eyes.ts`, ADR 0020).
 

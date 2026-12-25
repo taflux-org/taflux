@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { Adapter, UnaddressedSection } from "../lib/adapter.js";
 
 /**
- * The text written past taflux of the file opened from quarantine, read
+ * The text written outside taflux of the file opened from quarantine, read
  * when it is opened (`read_note` gives it to a person) and again with every
  * reload of the list. The caller shows it only for the file it belongs
  * to.

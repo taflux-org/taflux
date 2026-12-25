@@ -185,7 +185,7 @@ export async function generatedOfWrite(
  *    removed. Nobody is known as the author, and an old name must not stay
  *    on content that person did not write.
  *  - Unchanged: the entry stays as it is, also when it no longer matches
- *    (changed past taflux). A write elsewhere in the file must not make its
+ *    (changed outside taflux). A write elsewhere in the file must not make its
  *    writer the author of someone else's hand edit; the mismatch is what
  *    blocks a confirmation in a four-eyes bundle.
  *  - Unchanged, but this write saves exactly this section's text

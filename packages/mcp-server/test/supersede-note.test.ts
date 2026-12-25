@@ -16,7 +16,7 @@ import { KGI_ALL } from "./helpers.js";
  * where a move is refused because readers of notes pointing at it could not
  * follow into the destination, the note is created anew there and the old
  * one kept, in one commit — with a successor pointer, or as a placeholder
- * without content when the destination has a narrower reader circle.
+ * without content when the destination has narrower reader groups.
  *
  * Against the demo tree «Ingenieurbüro» (built once per run,
  * kgi-tree.global-setup.ts):
@@ -184,7 +184,7 @@ type Map_ = { from: string; to: string }[];
 const newIdOf = (res: { structuredContent?: Record<string, unknown> }, old: string) =>
   (res.structuredContent!.sections as Map_).find((x) => x.from === old)!.to;
 
-describe("supersede_note: the destination has a narrower reader circle", () => {
+describe("supersede_note: the destination has narrower reader groups", () => {
   it("dry run: says «placeholder», what moves and what stays — and writes nothing", async () => {
     const h = await human();
     const was = head();
@@ -411,7 +411,7 @@ describe("supersede_note refuses", () => {
     await h.close();
   }, 30_000);
 
-  it("an agent: choosing a reader circle is a person's decision (and the tool is not offered)", async () => {
+  it("an agent: choosing reader groups is a person's decision (and the tool is not offered)", async () => {
     await expect(
       supersedeNoteOp(
         new BundleFileSystem(root),

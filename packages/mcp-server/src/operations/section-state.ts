@@ -560,7 +560,7 @@ export interface AdoptResult {
 }
 
 /**
- * `adopt_unaddressed_sections`: the only way in for text written past taflux
+ * `adopt_unaddressed_sections`: the only way in for text written outside taflux
  * (sections without a stored id). In one commit, their ids are assigned and
  * they are quarantined like a blind write; the usual exits apply from there.
  *
@@ -636,7 +636,7 @@ export async function adoptUnaddressedSectionsOp(
     args.file,
     doc,
     note,
-    `taflux: adopt ${assigned.length} section(s) written past taflux in ` + `${args.file} into quarantine`,
+    `taflux: adopt ${assigned.length} section(s) written outside taflux in ` + `${args.file} into quarantine`,
     [],
     bundles,
     { actor, previous },

@@ -8,8 +8,8 @@ B), after the gap described there came up.
 
 ## Context
 
-Since ADR 0071 the search table `docs` is partitioned by reader circle. A
-statement that names the circles (`readers_key = ANY(…)`) reads only their
+Since ADR 0071 the search table `docs` is partitioned by reader groups. A
+statement that names the reader groups (`readers_key = ANY(…)`) reads only their
 partitions; one that does not reads every partition, one index probe each.
 
 Three places did not name them, because they do not know where the section
@@ -28,9 +28,9 @@ they look for lies:
 ADR 0070 also left about 1 s of `set_relation` at 1 000 bundles unexplained.
 A timing log per stage (`TAFLUX_TIMING`, `packages/mcp-server/src/timing.ts`)
 was built for it and run in the demo «Ingenieurbüro» (about 10 000 sections,
-8 reader circles): `set_relation` took 81 to 182 ms there, the largest stages
+8 reader groups): `set_relation` took 81 to 182 ms there, the largest stages
 being the commit (27 to 51 ms) and the derived files (12 to 43 ms). With 8
-circles the demo cannot show what grows with 1 000 bundles; the log makes a
+reader groups the demo cannot show what grows with 1 000 bundles; the log makes a
 later measurement at that size attributable.
 
 ### Out of Scope
@@ -48,23 +48,23 @@ later measurement at that size attributable.
    row per file that has sections in `docs`, with its bundle. The index
    service writes it in the same transaction as the sections (`insertRows`),
    and deletes the row of a file with no section left (`applyChanges`,
-   `remove`, `purgeSections`, a full pass). Like `bundle_circles`, it never
+   `remove`, `purgeSections`, a full pass). Like `bundle_reader_groups`, it never
    names a file whose rows are not committed, and a space holds only paths of
    files whose sections it holds.
 2. **The far ends of edges** (`resolveEdges`): first the bundles of the far
-   files from `doc_files` and their circles from `bundle_circles`, one small
+   files from `doc_files` and their reader groups from `bundle_reader_groups`, one small
    statement; then `docs` with `readers_key = ANY(…) AND bundle_id = ANY(…)`
    and the pairs as before. A file without a row there is not held: its ends
    are dangling, as before. The fingerprint of the asked section is read the
    same way.
 3. **`lookupSection(sectionId, bundleId?)`**: with the bundle (an address
-   across files carries it, ADR 0017), the circles of that bundle from
-   `bundle_circles`, then only their partitions. Without it, as before.
+   across files carries it, ADR 0017), the reader groups of that bundle from
+   `bundle_reader_groups`, then only their partitions. Without it, as before.
 4. **«Both ends held» in a filtering space** is no longer an `EXISTS` in the
    edge query (`HELD_FAR_END`, gone). The asked section is checked first, in
    the partitions of its bundle; the far ends are those `resolveEdges` finds
    (point 2), and an end it does not find is left out instead of shown as
-   dangling. Written as `EXISTS` through `doc_files` and `bundle_circles`,
+   dangling. Written as `EXISTS` through `doc_files` and `bundle_reader_groups`,
    PostgreSQL still asked every partition: it joined the subquery as a whole
    instead of per edge, so no partition could be left out while the plan
    ran. A test runs the statements again with `EXPLAIN ANALYZE` and asserts
@@ -84,7 +84,7 @@ later measurement at that size attributable.
   pass.
 - **B — `doc_files` (chosen):** always as current as the sections; one small
   extra statement per search; the edges and their cache stay as they are.
-- **C — `readers_key` in `edges`:** saves `bundle_circles`, but a changed
+- **C — `readers_key` in `edges`:** saves `bundle_reader_groups`, but a changed
   `readers` would rewrite every edge of the bundle, and it has the gap of A.
 - **D — the section directory (`catalog.sections`)** for `lookupSection`:
   exists only in the most closed database; the cloud endpoint has none.
@@ -107,6 +107,6 @@ later measurement at that size attributable.
 
 - [ADR 0069](0069-treffer-einer-suche-mit-einer-abfrage-lesen.md) (the far
   ends in one statement), [ADR 0070](0070-planungsgroesse-1-000-000-notizen-gemessen.md)
-  (findings 2 and 3), [ADR 0071](0071-search-table-partitioned-by-reader-circle.md)
-  (partitions by reader circle, `bundle_circles`)
+  (findings 2 and 3), [ADR 0071](0071-search-table-partitioned-by-reader-groups.md)
+  (partitions by reader groups, `bundle_reader_groups`)
 - [roadmap-2026-12.md](../../roadmap-2026-12.md), step 2

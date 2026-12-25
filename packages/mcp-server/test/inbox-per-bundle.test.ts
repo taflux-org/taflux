@@ -17,7 +17,7 @@ import { type Bundle, makeBundle, noteText, REPO_MD } from "./helpers.js";
  * author. Now a new note names its target and waits in that bundle's
  * `inbox/` folder, read by that bundle's readers. Only imports (and
  * quarantined notes) may go without a target, into the general inbox with
- * its narrow reader circle.
+ * its narrow reader groups.
  */
 
 const SECRET = "0123456789abcdef0123456789abcdef-test";
@@ -205,7 +205,7 @@ describe("a new note waits in the inbox of its target bundle", () => {
     await bundle.git(["commit", "-q", "-m", "nested"]);
     const anna = await as("agent", "anna");
     // a/inbox is a bundle of its own, so a/ has no inbox of its own: the
-    // note would land in another reader circle.
+    // note would land in other reader groups.
     expect(reason(await anna.call("create_section", newNote("n.md", "a")))).toBe("target_inbox_taken");
     await anna.close();
   });

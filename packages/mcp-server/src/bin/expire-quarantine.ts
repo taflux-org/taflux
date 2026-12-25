@@ -199,7 +199,7 @@ async function expire(args: NonNullable<ReturnType<typeof parseArgs>>, root: str
   if (blocked.length > 0) {
     process.stdout.write(
       `\n  ${blocked.length} expired section(s) sit in a file that also holds ` +
-        `text without a stored id (written past taflux). Rewriting the file would ` +
+        `text without a stored id (written outside taflux). Rewriting the file would ` +
         `give that text an id on the side, so it is left untouched — take the text ` +
         `in with adopt_unaddressed_sections or remove it, then run again:\n`,
     );

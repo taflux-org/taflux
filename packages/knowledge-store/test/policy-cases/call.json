@@ -70,7 +70,7 @@
     }
   },
   {
-    "name": "reading a bundle outside the circle",
+    "name": "reading a bundle outside the reader groups",
     "input": {
       "action": {
         "kind": "call",
@@ -1132,7 +1132,7 @@
     }
   },
   {
-    "name": "reader circle before role",
+    "name": "reader groups before role",
     "input": {
       "action": {
         "kind": "call",

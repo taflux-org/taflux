@@ -5,7 +5,7 @@ import { useI18n } from "./i18n.js";
 
 /**
  * How «My area» (ADR 0078) is shown: never by the identity provider's id
- * the folder and the reader circle carry, which mean nothing to a person.
+ * the folder and the reader groups carry, which mean nothing to a person.
  * `place` names a bundle, folder or file in her own area as «My area»
  * (`bereiche/<id>/x.md` → «My area/x.md»); `readers` shows her own entry
  * as «only you» and another person's (an admin sees that areas exist) as
