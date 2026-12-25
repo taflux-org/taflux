@@ -8,6 +8,25 @@ entscheiden muss, steht im [Betriebshandbuch](docs/betriebshandbuch.md);
 Architekturentscheide stehen in [docs/adr/](docs/adr/), Begriffe im
 [Glossar](docs/glossary.md).
 
+> [!CAUTION]
+> **ACHTUNG: taflux verschlüsselt seine Verbindungen nicht selbst.**
+>
+> Ausgeliefert spricht taflux HTTP ohne Verschlüsselung. Das ist nur sicher,
+> solange alle Ports an `127.0.0.1` hängen, also nur vom selben Rechner aus
+> erreichbar sind.
+>
+> **Sobald andere Rechner zugreifen, ist HTTPS Pflicht**, auch im
+> Firmennetz. Sonst kann jemand im Netz geheime Texte und Tokens mitlesen
+> und sich damit als andere Person anmelden.
+>
+> **Dafür ist verantwortlich, wer taflux betreibt.** taflux prüft es nicht
+> überall: Steht zum Beispiel in `TAFLUX_INBOX_REMOVE_…` eine Adresse mit
+> `http://` zu einem anderen Rechner, geht das Token ohne Warnung
+> unverschlüsselt übers Netz.
+>
+> Was es für HTTPS braucht:
+> [HTTP, «Encryption»](docs/architecture/interfaces/http.md#encryption).
+
 ## Zwei Verzeichnisse, die nie dasselbe sind
 
     ~/code/taflux/              ← DIESES Projekt. Quellcode. Hier wird gebaut.

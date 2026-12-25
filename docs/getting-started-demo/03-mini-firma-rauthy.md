@@ -367,6 +367,12 @@ rm -rf daten/mini .env.mini
 
 ## Was im echten Betrieb anders ist
 
+> [!CAUTION]
+> **ACHTUNG: Ohne HTTPS nie im Netz freigeben.** Dieser Aufbau ist
+> unverschlüsselt. Greifen andere Rechner zu, ist HTTPS Pflicht, und dafür
+> ist verantwortlich, wer taflux betreibt. Was es braucht:
+> [HTTP, «Encryption»](../architecture/interfaces/http.md#encryption).
+
 - **Eigene Personen statt Demo-Personen.** Rauthy leer starten (ohne
   `fill-demo.mjs`), den Client `taflux-editor` von Hand anlegen
   (`docker/auth/README.md`, «Den Editor gegen Rauthy anmelden»; als

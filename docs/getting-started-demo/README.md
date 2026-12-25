@@ -5,6 +5,19 @@ Docker und zeigt einen Einsatz von taflux, inklusive Sicherung in einen
 Ordner (zum Beispiel eine externe Festplatte) und in S3 (verschlüsselt,
 zum Beispiel bei Infomaniak).
 
+> [!CAUTION]
+> **ACHTUNG: Diese Aufbauten sind unverschlüsselt und nur für einen einzigen
+> Rechner gedacht.**
+>
+> Alle Adressen sprechen HTTP ohne Verschlüsselung. Die Ports hängen darum
+> nur an `127.0.0.1`. **Diese Ports nie im Netz freigeben**, auch nicht «nur
+> kurz» im Firmennetz: Wer mitliest, sieht geheime Texte, Passwörter und
+> Tokens.
+>
+> Sobald andere Rechner zugreifen, ist HTTPS Pflicht. Dafür ist
+> verantwortlich, wer taflux betreibt. Was es braucht:
+> [HTTP, «Encryption»](../architecture/interfaces/http.md#encryption).
+
 | Datei | Für wen | Anmeldung | Wissen | Cloud-Agent | Quarantäne |
 | --- | --- | --- | --- | --- | --- |
 | [01-entwicklung.md](01-entwicklung.md) | Entwicklerin, Entwickler | Dev-Login (Person aus einer Liste) | Demo «Ingenieurbüro» | – | – |

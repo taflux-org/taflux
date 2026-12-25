@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 
 import {
@@ -107,12 +107,30 @@ function usage(): void {
     `taflux export — copy a bundle as OKF v0.3, for in-house use\n\n` +
       `  --bundle <path>    bundle to export ("" for the repo root)\n` +
       `  --space <name>     the unrestricted trust space (required; see schema/trust-spaces.md)\n` +
-      `  --out <dir>        destination directory (created; must not be inside the repo)\n` +
+      `  --out <dir>        destination directory (new or empty; must not be inside the repo)\n` +
       `  --root <dir>       repository root (default: cwd)\n` +
       `  --links keep|remove  links to sections not in the copy: keep them (default),\n` +
       `                     or remove the link and keep its text\n` +
       `  --plain            drop the x-taflux-state: block and sources[].x-taflux-source\n`,
   );
+}
+
+/**
+ * Why the destination cannot be used, or null. It must be new or empty: the
+ * export never deletes anything. Emptying it would cost the whole folder if
+ * `--out` names the wrong one, and writing among older files would leave
+ * notes in the copy that the bundle no longer has.
+ */
+async function destinationProblem(dir: string): Promise<string | null> {
+  try {
+    const entries = await readdir(dir);
+    return entries.length === 0 ? null : `${dir} is not empty`;
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException).code;
+    if (code === "ENOENT") return null;
+    if (code === "ENOTDIR") return `${dir} is not a directory`;
+    throw err;
+  }
 }
 
 async function writeFiles(dir: string, files: ExportedFile[]): Promise<void> {
@@ -194,6 +212,11 @@ export async function main(argv: string[]): Promise<number> {
     );
     return 2;
   }
+  const problem = await destinationProblem(out);
+  if (problem) {
+    process.stderr.write(`${problem}. The export deletes nothing: name a new directory, or empty this one yourself.\n`);
+    return 2;
+  }
 
   const fs = new BundleFileSystem(root);
   const policy = await loadTrustSpaces(fs);
@@ -233,8 +256,6 @@ export async function main(argv: string[]): Promise<number> {
   // Bundles that edges of the exported notes point into: their edges break.
   const linkedOut = new Set<string>();
   const warnings: string[] = [];
-
-  await rm(out, { recursive: true, force: true });
 
   // The inbox is never exported: its content is unconfirmed and its reader
   // groups the narrowest.

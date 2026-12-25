@@ -1,4 +1,4 @@
-import { cp, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { cp, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, relative, sep } from "node:path";
 import { deriveSection, foldNote, noteStateOf, parseDocument, resetRuntime, setClock } from "@taflux/knowledge-store";
@@ -411,12 +411,12 @@ describe("Pflichtfall 11 — taflux export through the CLI", () => {
             "--space",
             "local",
             "--out",
-            out,
+            join(out, links),
             "--links",
             links,
           ]),
         ).toBe(0);
-        return readFile(join(out, "guidelines/auth-service.md"), "utf8");
+        return readFile(join(out, links, "guidelines/auth-service.md"), "utf8");
       };
       const kept = await run("keep");
       expect(kept).toContain("[Zeitlimit](#sec-b1e8d4)");
@@ -442,6 +442,30 @@ describe("Pflichtfall 11 — taflux export through the CLI", () => {
       .filter((l) => l.includes('"kind":"export"'))
       .map((l) => JSON.parse(l) as { links: string });
     expect(entries.map((e) => e.links)).toEqual(["keep", "remove"]);
+  });
+
+  // The export used to empty the destination first: `--out ~/Documents` would
+  // have cost the whole folder. Both sides: a folder with a file in it is
+  // refused and the file stays; a folder that does not exist yet is created.
+  it("refuses a destination that is not empty and deletes nothing; a new one is created", async () => {
+    const err = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+    const run = (dir: string) =>
+      exportMain(["--root", bundle.root, "--bundle", "internal", "--space", "local", "--out", dir]);
+    try {
+      await writeFile(join(out, "brief.txt"), "wichtig");
+      expect(await run(out)).toBe(2);
+      expect(err.mock.calls.map((c) => String(c[0])).join("")).toMatch(/is not empty\. The export deletes nothing/);
+      expect(await walk(out)).toEqual(["brief.txt"]);
+      expect(await readFile(join(out, "brief.txt"), "utf8")).toBe("wichtig");
+
+      expect(await run(join(out, "brief.txt"))).toBe(2);
+      expect(err.mock.calls.map((c) => String(c[0])).join("")).toMatch(/is not a directory/);
+
+      expect(await run(join(out, "neu/kopie"))).toBe(0);
+      expect(await walk(join(out, "neu/kopie"))).toContain("guidelines/auth-service.md");
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
 
   it("refuses a value of --links other than keep or remove, and writes nothing", async () => {
