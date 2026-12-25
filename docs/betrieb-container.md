@@ -806,8 +806,14 @@ weiter (`host.docker.internal:8081` und `:8082`, `docker/rpxy/models.toml`);
 eine andere Anfrage aus dem internen Netz findet über sie keinen Weg.
 Ein externer Reranker (Cohere u. a.) ginge NICHT über diese Brücke, sondern
 bräuchte einen eigenen Container wie `backup-egress` — und die ausdrückliche
-Freigabe `reranker: external` beim Raum in `schema/trust-spaces.md`. Beides
-gibt es heute nicht.
+Freigabe `reranker: external` beim Raum in `schema/trust-spaces.md`. Den
+Container gibt es heute nicht.
+
+**Ein zweiter Weg nach draussen ist möglich, aber nicht Vorgabe:** Mit
+`compose.llm-external.yaml` reicht der Dienst `llm-egress` die Texte für die
+Kantenvorschläge an einen Anbieter weiter, genau einen Pfad an genau eine
+Adresse (§9, «Ein Sprachmodell bei einem Anbieter»). `taflux-suggester`
+selbst hat auch dann keinen Weg ins Internet.
 
 Der Nutzen ist derselbe wie überall in diesem Entwurf — er greift für Dinge, die
 taflux gar nicht kennt:
@@ -1015,9 +1021,57 @@ läuft auf dem Mac (§2a, «Sprachmodell für die Kantenvorschläge»).
   an die Reihe. Nach 5 Fehlschlägen gibt der Dienst ihn auf und meldet das
   im Protokoll des Containers (`gave up after 5 attempts: …`). Die Zeile
   jeder Runde zählt solche Fehlschläge unter `failed`.
-- `TAFLUX_LLM=external` verweigert den Start: Ein Sprachmodell ausserhalb
-  ist nicht gebaut
-  ([`further_dev/kantenvorschlaege-llm-ausserhalb.md`](further_dev/kantenvorschlaege-llm-ausserhalb.md)).
+
+**Ein Sprachmodell bei einem Anbieter**
+([ADR 0111](adr/0111-edge-suggestions-by-a-model-at-a-provider-only-for-the-whole-closed-trust-space.md)):
+Nur für einen Anbieter, dem die Firma die ganze Wissensbasis anvertraut. Er
+erhält nach jeder Textänderung automatisch den geänderten Abschnitt und
+ähnliche Abschnitte, **auch der Stufe `secret` und auch unbestätigte**. Nicht
+hinaus gehen Abschnitte in Quarantäne und die Bundles unter
+`excluded_bundles` in `schema/edge-suggestions.md`.
+
+1. In `schema/trust-spaces.md` beim Vertrauensraum, der `secret` zulässt, die
+   Erlaubnis eintragen und committen:
+
+   ```yaml
+   trust_spaces:
+     - name: local
+       max_classification: secret
+       llm: external
+   ```
+
+2. Die Vorlage kopieren und darin `llm.example.com` durch die Adresse des
+   Anbieters ersetzen. Nutzt er einen anderen Pfad als
+   `/v1/chat/completions`, auch `replace_path` setzen:
+
+   ```bash
+   cp docker/rpxy/llm-external.example.toml docker/rpxy/llm-external.toml
+   ```
+
+3. In `.env` ergänzen:
+
+   ```bash
+   TAFLUX_LLM_EGRESS_TOML=./docker/rpxy/llm-external.toml
+   TAFLUX_LLM_EXTERNAL_MODEL=<Name des Modells beim Anbieter>
+   TAFLUX_LLM_EXTERNAL_API_KEY=<Schlüssel des Anbieters>
+   ```
+
+4. Starten, mit denselben weiteren Dateien wie sonst (z. B. für die
+   Anmeldung):
+
+   ```bash
+   docker compose -f compose.yaml -f compose.llm-external.yaml up -d
+   docker compose -f compose.yaml -f compose.llm-external.yaml logs taflux-suggester
+   ```
+
+   Erwartet im Protokoll: `the language model runs at a provider: section
+   texts leave the own network`. Fehlt die Erlaubnis aus Schritt 1, startet
+   der Dienst nicht und nennt den Grund.
+
+Die Erlaubnis gilt bis auf Widerruf: Wird `llm: external` entfernt, schickt
+der Dienst ab der nächsten Runde nichts mehr. Der Anbieter muss die
+OpenAI-Schnittstelle mit festem JSON-Format (`response_format` mit
+`json_schema`) anbieten. Noch nie mit einem Anbieter gelaufen.
 
 ## 10. Weitere Entscheidungen im Aufbau
 

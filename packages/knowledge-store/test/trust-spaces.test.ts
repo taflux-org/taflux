@@ -15,6 +15,7 @@ import {
   resolveTrustSpace,
   serializeTrustSpaces,
   spaceAdmits,
+  spaceAllowsExternalLlm,
   spaceAllowsExternalReranker,
   spaceForClassification,
   type TrustSpace,
@@ -311,6 +312,35 @@ describe("disclosure is derived from the space, never configured alone", () => {
       disclosure: "L0",
     };
     expect(modelDisclosureFor(odd)).toBe("L1");
+  });
+});
+
+describe("consent for the language model of the edge suggestions (ADR 0111)", () => {
+  const withLlm = (value: string) =>
+    parseTrustSpaces(POLICY_DOC.replace("max_classification: secret", `max_classification: secret\n    llm: ${value}`));
+
+  it("is local by default; `llm: external` opens the closed space, and survives a round trip", () => {
+    expect(spaceAllowsExternalLlm(mostClosedSpace(parseTrustSpaces(POLICY_DOC)))).toBe(false);
+    expect(spaceAllowsExternalLlm(mostClosedSpace(parseTrustSpaces(null)))).toBe(false);
+    expect(spaceAllowsExternalLlm(undefined)).toBe(false);
+    const policy = withLlm("external");
+    expect(spaceAllowsExternalLlm(mostClosedSpace(policy))).toBe(true);
+    expect(spaceAllowsExternalLlm(mostClosedSpace(parseTrustSpaces(serializeTrustSpaces(policy))))).toBe(true);
+  });
+
+  it("reads an unreadable value as local, and the reranker's consent does not count for it", () => {
+    for (const typo of ["extern", "yes", "true", "External"]) {
+      expect(mostClosedSpace(withLlm(typo)).llm).toBe("local");
+      expect(spaceAllowsExternalLlm(mostClosedSpace(withLlm(typo)))).toBe(false);
+    }
+    expect(spaceAllowsExternalLlm({ ...LOCAL, reranker: "external" })).toBe(false);
+  });
+
+  it("opens nothing in a filtering space, which would promise a limit nobody checks", () => {
+    expect(spaceAllowsExternalLlm({ ...CLOUD, llm: "external" })).toBe(false);
+    expect(spaceAllowsExternalLlm({ name: "partner", max_classification: "confidential", llm: "external" })).toBe(
+      false,
+    );
   });
 });
 

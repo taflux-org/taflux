@@ -71,8 +71,6 @@ These points are not fixed:
   read all the knowledge.
 - taflux cannot check which model an agent app uses. The person who sets up the
   agent app must connect a model only to an endpoint whose trust space fits it.
-- The language model for edge suggestions must run in the company's own network. A
-  model at a provider is not built yet.
 - Restoring a backup has not been practiced yet.
 
 [`SECURITY.md`](../../../SECURITY.md) contains the complete list of the limits that

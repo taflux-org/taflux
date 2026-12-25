@@ -342,8 +342,8 @@ services:
       <<: *search-env
       TAFLUX_BUNDLE_ROOT: /bundle
       TAFLUX_PG_URL: postgres://taflux_closed:${TAFLUX_PG_CLOSED_PASSWORD:?set it in .env}@postgres:5432/taflux_closed
-      # Only a model reached through the LLM bridge (variant A); external
-      # refuses the start (docs/further_dev/kantenvorschlaege-llm-ausserhalb.md).
+      # A model in the own network, reached through the LLM bridge. A model
+      # at a provider: compose.llm-external.yaml (ADR 0111).
       TAFLUX_LLM: local
       TAFLUX_LLM_URL: http://llm-bridge:8080/v1/chat/completions
       # llama-server answers with the one model it loaded and ignores the

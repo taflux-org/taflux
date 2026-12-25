@@ -10,6 +10,7 @@ x-doc-code:
   - packages/mcp-server/src/suggester/run.ts
   - packages/mcp-server/src/suggester/log.ts
   - packages/mcp-server/src/suggester/llm.ts
+  - compose.llm-external.yaml
   - packages/mcp-server/src/operations/edge-suggestions.ts
   - packages/mcp-server/src/tools/edge-suggestions.ts
   - packages/knowledge-store/src/edge-suggestion-policy.ts
@@ -80,13 +81,28 @@ confirmer for the section the edge would belong to.
 
 ## The language model
 
-The model must run in the company's own network. The suggester refuses to start if a
-model outside is configured (`TAFLUX_LLM=external`). If the model does not answer, the
-suggester tries a section up to 5 times.
+By default, the model runs in the company's own network. A model at a provider is also
+possible, but only one the company trusts with everything: it automatically gets texts of
+every classification, also `secret`, and unconfirmed texts. It never gets sections in
+quarantine or from bundles that are left out.
+
+For this, two settings must agree. Otherwise, the suggester does not start:
+
+| Setting | Where |
+| --- | --- |
+| `TAFLUX_LLM=external` | the settings of the service |
+| `llm: external` at the trust space that admits `secret` | `schema/trust-spaces.md`, so the permission is recorded in Git |
+
+In Docker Compose, the additional file `compose.llm-external.yaml` starts a proxy,
+`llm-egress`. It passes the texts to one address only. The suggester itself still has no
+way to the internet.
+
+If the model does not answer, the suggester tries a section up to 5 times.
 
 ## Decisions
 
 - [ADR 0085](../../adr/0085-edge-suggestions-by-a-language-model-in-a-process-of-their-own.md): a program of its own, a log, and people decide
+- [ADR 0111](../../adr/0111-edge-suggestions-by-a-model-at-a-provider-only-for-the-whole-closed-trust-space.md): a model at a provider, only for the whole closed trust space
 - [ADR 0087](../../adr/0087-edge-suggestions-every-type-either-direction-what-set-relation-takes-best-five.md): all kinds of edges, in both directions, the best five
 
 ## See also

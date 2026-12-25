@@ -33,7 +33,7 @@ import type { ChangedPath } from "../git-adapter.js";
 import { isKnowledgeFile } from "../operations/notes.js";
 import { scopeAdmits } from "../operations/relation-guards.js";
 import { loadVocabulary } from "../operations/write-path.js";
-import type { LlmPort } from "./llm.js";
+import { externalLlmRefusal, type LlmLocation, type LlmPort } from "./llm.js";
 import {
   openSuggestions,
   type SuggestedLine,
@@ -82,6 +82,8 @@ export interface SuggesterDeps {
   /** The closed database, read only. */
   index: Pick<IndexPort, "query">;
   llm: LlmPort;
+  /** Where the model runs; absent means `local` (ADR 0111). */
+  llmLocation?: LlmLocation;
   log: SuggestionLogPort;
   state: SuggesterStatePort;
   clock?: () => Date;
@@ -529,6 +531,13 @@ export class Suggester {
       await store.save(state);
       return;
     }
+    // Asked in every round, not only at the start: taking the consent back
+    // in schema/trust-spaces.md stops the next round. The queue stays.
+    const refusal = await externalLlmRefusal(fs, this.deps.llmLocation ?? "local");
+    if (refusal) {
+      this.say(refusal);
+      return;
+    }
     const quietMs = policy.quiet_minutes * 60_000;
     const due = ids.filter(
       // biome-ignore lint/style/noNonNullAssertion: ids are the keys of state.pending.
@@ -633,9 +642,18 @@ export class Suggester {
     // a new suggestion: a section with many would otherwise block the
     // suggestions of all its neighbours, without any ranking (ADR 0087,
     // point 5).
-    const open = [...openSuggestions(lines, since).values()].filter(
-      (l) => l.from.section_id === id || l.to.section_id === id,
-    );
+    const open: SuggestedLine[] = [];
+    for (const l of openSuggestions(lines, since).values()) {
+      if (l.from.section_id !== id && l.to.section_id !== id) continue;
+      // The ranking sends the text of the far end. Check 1 holds for it as
+      // for a candidate: its bundle may have been excluded, or its section
+      // put into quarantine, after the suggestion was made. Such a
+      // suggestion is shown to nobody, so it does not count either.
+      const far = l.from.section_id === id ? l.to : l.from;
+      const s = await sectionAt(fs, far.file, far.section_id);
+      if (s && !admitCandidate(policy, fromBundle, map.bundleOf(far.file), s)) continue;
+      open.push(l);
+    }
     let keepNew = admitted.lines;
     const withdraw: WithdrawnLine[] = [];
     if (open.length + admitted.lines.length > policy.max_open_per_section) {

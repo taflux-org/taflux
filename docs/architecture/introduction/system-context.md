@@ -57,7 +57,7 @@ in another. `compose.yaml` sets up `taflux-cloud` so that it only writes.
 | Neighbor | Purpose |
 | --- | --- |
 | Identity provider (IdP) | Signs people in with OpenID Connect (OIDC) and names their groups. For one person alone, taflux also runs without it. |
-| Model servers | Run in-house or at a provider. The embedding model turns texts and queries into vectors for the search by meaning. The reranker sorts the hits again; by default only for agents. A language model suggests edges (typed connections between sections); this one must run in-house so far. |
+| Model servers | Run in-house or at a provider. The embedding model turns texts and queries into vectors for the search by meaning. The reranker sorts the hits again; by default only for agents. A language model suggests edges (typed connections between sections); at a provider, it must be allowed to see everything. |
 | Backup storage | Receives encrypted backups: a folder, and optionally S3 storage. |
 | Other OKF readers | Read an export in the Open Knowledge Format (OKF). An export is a copy for in-house use. |
 

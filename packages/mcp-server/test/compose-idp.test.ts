@@ -286,4 +286,27 @@ describe("compose.yaml: the suggestion process and its LLM bridge (ADR 0085)", (
     expect(toml.match(/path = "/g)).toHaveLength(1);
     expect(toml).toContain('path = "/v1/chat/completions"');
   });
+
+  it("compose.llm-external.yaml: a model at a provider only with this file; the process itself still has no way out (ADR 0111)", async () => {
+    const add = await yamlMerged("compose.llm-external.yaml");
+    expect(Object.keys(add.services).sort()).toEqual(["llm-egress", "taflux-suggester"]);
+    const s = serviceOf(add, "taflux-suggester");
+    // Only the settings change: no network of its own, so it stays inside.
+    expect(s.networks).toBeUndefined();
+    expect(s.environment.TAFLUX_LLM).toBe("external");
+    expect(new URL(s.environment.TAFLUX_LLM_URL!).hostname).toBe("llm-egress");
+    // The key of the own models must not go to the provider.
+    expect(s.environment.TAFLUX_LLM_API_KEY).toMatch(/^\$\{TAFLUX_LLM_EXTERNAL_API_KEY:\?/);
+    const egress = serviceOf(add, "llm-egress");
+    expect(egress.networks).toEqual(["taflux", "llm-egress"]);
+    expect(egress.ports).toBeUndefined();
+    expect(egress.cap_drop).toEqual(["ALL"]);
+    // The provider is named by whoever runs taflux; there is no default.
+    expect(egress.volumes).toEqual(["${TAFLUX_LLM_EGRESS_TOML:?set it in .env}:/etc/rpxy.toml:ro"]);
+    const toml = await readFile(root("docker/rpxy/llm-external.example.toml"), "utf8");
+    // One path to one host, over TLS.
+    expect(toml.match(/^\s*path = "/gm)).toHaveLength(1);
+    expect(toml.match(/location = "/g)).toHaveLength(1);
+    expect(toml).toContain("tls = true");
+  });
 });

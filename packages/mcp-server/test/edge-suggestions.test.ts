@@ -773,11 +773,15 @@ async function auditLines(): Promise<Record<string, unknown>[]> {
   return out;
 }
 
-describe("the language model (ADR 0085, variant A)", () => {
-  it("only a model through the model bridge: external refuses the start, local needs address and model", () => {
+describe("the language model (ADR 0085, ADR 0111)", () => {
+  it("local or external, nothing else; both need address and model", () => {
     expect(() =>
-      llmSettingsFromEnv({ TAFLUX_LLM: "external", TAFLUX_LLM_URL: "https://x", TAFLUX_LLM_MODEL: "m" }),
-    ).toThrow(/not built/);
+      llmSettingsFromEnv({ TAFLUX_LLM: "extern", TAFLUX_LLM_URL: "https://x", TAFLUX_LLM_MODEL: "m" }),
+    ).toThrow(/"external"/);
+    expect(() => llmSettingsFromEnv({ TAFLUX_LLM: "external", TAFLUX_LLM_MODEL: "m" })).toThrow(/TAFLUX_LLM_URL/);
+    expect(
+      llmSettingsFromEnv({ TAFLUX_LLM: "external", TAFLUX_LLM_URL: "https://x", TAFLUX_LLM_MODEL: "m" }).location,
+    ).toBe("external");
     expect(() => llmSettingsFromEnv({ TAFLUX_LLM: "local", TAFLUX_LLM_MODEL: "m" })).toThrow(/TAFLUX_LLM_URL/);
     expect(() => llmSettingsFromEnv({})).toThrow(/"local"/);
     expect(
@@ -787,6 +791,7 @@ describe("the language model (ADR 0085, variant A)", () => {
         TAFLUX_LLM_MODEL: "m",
       }),
     ).toEqual({
+      location: "local",
       url: "http://models:8083/v1/chat/completions",
       model: "m",
     });
@@ -806,6 +811,7 @@ describe("the language model (ADR 0085, variant A)", () => {
     await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
     try {
       const llm = new OpenAiCompatibleLlm({
+        location: "local",
         url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1/chat/completions`,
         model: "m",
       });
