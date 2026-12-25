@@ -212,7 +212,7 @@ not find the reasons in one place:
 | Knowledge is stored as files in Git, and not in a database | assumed by many ADRs |
 | Four levels of classification, and a person must confirm the level | concept, source code |
 | Only a person may confirm | concept, several ADRs |
-| [Zones](../glossary/zone.md) as separate installations | planned, only in the roadmap |
+| [Protection zones](../glossary/protection-zone.md) as separate installations | [design](../../entwurf/separate-repositories-joint-queries.md) and roadmap |
 | The embedding model needs [no consent](../crosscutting/models.md) for a provider | nowhere |
 | The [audit log](../crosscutting/audit-log.md) has no period after which it is deleted | `SECURITY.md` names it as a limit |
 

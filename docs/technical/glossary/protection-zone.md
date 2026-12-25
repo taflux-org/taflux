@@ -1,6 +1,6 @@
 ---
 type: Term
-title: "Zone"
+title: "Protection zone"
 description: "An installation of taflux of its own, separated from others by servers and passwords; sharing knowledge between zones is planned."
 tags: [glossary, zone, deployment, confidentiality]
 status: draft
@@ -11,9 +11,9 @@ x-doc-code:
   - packages/knowledge-store/src/bundles.ts
 ---
 
-# Zone
+# Protection zone
 
-A zone is an installation of taflux of its own: its own Git repository, index service,
+A protection zone, or «zone» for short, is an installation of taflux of its own: its own Git repository, index service,
 databases, endpoints and passwords. It answers the question: **What must stay protected
 even if a check in taflux contains an error?**
 
@@ -24,19 +24,19 @@ If a password from the second zone is stolen, it opens nothing in the management
 
 | | |
 | --- | --- |
-| German | Zone, Schutzzone |
+| German | Schutzzone, short «Zone» |
 | In the code | no name, because each zone is an installation of its own |
 | Separated by | servers, passwords and network rules, for example network policies in Kubernetes |
 
-## Zone, trust space, reader groups
+## Protection zone, trust space, reader groups
 
 All three limit who sees what. They do it in different places:
 
 | | Question | Separated by | How many |
 | --- | --- | --- | --- |
-| **Zone** | What must stay protected even if a check fails? | servers and passwords | few: 1 to 5 |
+| **Protection zone** | What must stay protected even if a check fails? | servers and passwords | few: 1 to 5 |
 | **[Trust space](trust-space.md)** | Which model may see this section? | a database per trust space | often 1 to 3 per zone |
-| **Reader groups** | Which people may read this bundle? | a check in the endpoint at every call | as many as needed |
+| **[Reader groups](reader-groups.md)** | Which people may read this bundle? | a check in the endpoint at every call | as many as needed |
 
 Every zone has trust spaces and reader groups of its own. In the example, a cloud model
 of the management finds only a filtered part of the management notes.
@@ -53,6 +53,8 @@ These rules are decided for the planned part:
 
 - The copy can only be read. An endpoint writes only into its own zone.
 - There are no edges between two zones.
+- Several zones can share one model server outside of them, or each has its own. A shared one
+  sees every text and must be as trustworthy as the most closed zone.
 - The editor shows only the notes of its own zone.
 - An agent app is connected to the endpoints of one zone only. Otherwise it could carry
   text from one zone into another.
@@ -61,11 +63,12 @@ The [design](../../entwurf/separate-repositories-joint-queries.md) contains the 
 
 ## Decisions
 
-There is no ADR about zones yet. The decisions are in the design.
+There is no ADR about protection zones yet. The decisions are in the design.
 
 ## See also
 
 - [Trust space](trust-space.md)
+- [Reader groups](reader-groups.md)
 - [Solution strategy](../introduction/solution-strategy.md)
 - [One server or several](../deployment/one-or-several-servers.md)
 - [System context](../introduction/system-context.md)

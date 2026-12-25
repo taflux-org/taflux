@@ -49,3 +49,4 @@ are written in TypeScript.
 ## See also
 
 - [Storage, index and endpoints](storage-index-endpoints.md): how the programs work together
+- [Set up taflux for development](../guides/development-setup.md)

@@ -53,7 +53,12 @@ base.
 | `pseudonym` (default) | the ID from the sign-in; only the identity provider knows who it is |
 | `role` | only «taflux human» or «taflux agent» |
 
-A commit also says whether the person herself or an agent on her behalf made the change.
+A commit also says whether the person herself or an agent on her behalf made the change
+(`Taflux-Actor`), and with which app (`Taflux-Client`). This command shows it:
+
+```bash
+git log --format='%an <%ae> / %cn%n%(trailers)'
+```
 
 The note itself also names people: every confirmation contains the ID of the person, whatever
 the setting. A confirmation without a name would confirm nothing.

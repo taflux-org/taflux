@@ -44,6 +44,7 @@ Without any sign-in, only a `write-only` endpoint may run.
    tokens and reads the ID, the name and the groups of the person.
 3. It stores the session in a separate database, `taflux_auth`, and sets a cookie. This
    database contains no knowledge. The roles of the search databases have no access to it.
+   The session lasts 12 hours.
 4. Every 10 minutes, `taflux-editor` asks the identity provider for the groups again. If this
    fails, the person counts as signed out.
 
@@ -88,3 +89,4 @@ is a commit in the knowledge base.
 - [mcp-server](../building-blocks/mcp-server.md): the checks after the sign-in
 - [Settings of the services (.env)](../deployment/settings.md)
 - [Permissions](../crosscutting/permissions.md)
+- [Connect an identity provider](../guides/connect-an-identity-provider.md)

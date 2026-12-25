@@ -100,3 +100,4 @@ build takes much longer, because every section needs a vector.
 
 - [Goals](../introduction/goals.md)
 - [Risks and open points](risks.md)
+- [Run the tests](../guides/run-tests.md)

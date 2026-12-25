@@ -70,6 +70,13 @@ license: Apache-2.0
 * [Backup and restore](deployment/backup-and-restore.md) - What is backed up, what is not, and in which order taflux is restored.
 * [Settings of the services (.env)](deployment/settings.md) - Which passwords and settings the services need, and what happens when one is lost or changed.
 
+# Guides
+
+* [Set up taflux for development](guides/development-setup.md) - Build taflux and start the servers and the editor by hand, without Docker Compose for the services.
+* [Run the tests](guides/run-tests.md) - How to run the five checks, single tests and the measurements.
+* [Connect an identity provider](guides/connect-an-identity-provider.md) - What to set up at the identity provider and in taflux, so that people and agents can sign in.
+* [Translate the editor](guides/translate-the-editor.md) - How to add or change a text of the user interface in all four languages.
+
 # Decisions, quality and risks
 
 * [Decisions](decisions/decisions.md) - All architecture decision records by topic, and important decisions that have none.
@@ -86,10 +93,10 @@ license: Apache-2.0
 * [Endpoint](glossary/endpoint.md) - A running taflux server that offers tools to people or agents.
 * [Inbox](glossary/inbox.md) - A folder in which new notes wait until a person files them.
 * [Maintenance](glossary/maintenance.md) - Whether an agent may change a section, or only people.
+* [Protection zone](glossary/protection-zone.md) - An installation of taflux of its own, separated from others by servers and passwords; sharing knowledge between zones is planned.
 * [Reader groups](glossary/reader-groups.md) - The groups whose members may find and read everything in a bundle.
 * [Section](glossary/section.md) - The smallest unit of knowledge in taflux: a heading with its text, reviewed on its own.
 * [Trust space](glossary/trust-space.md) - Decides which sections an endpoint can find, and so which model can see them.
-* [Zone](glossary/zone.md) - An installation of taflux of its own, separated from others by servers and passwords; sharing knowledge between zones is planned.
 
 # About this documentation
 

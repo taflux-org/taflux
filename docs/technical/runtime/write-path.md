@@ -61,6 +61,21 @@ repository and does not contact the index service.
 
 In all these cases, the knowledge base stays as it was.
 
+## Git settings in the knowledge base
+
+taflux creates its commits without the staging area of Git, because this is faster with many files. While
+doing so, it holds the file `.git/index.lock`, like `git commit`. A commit by hand at exactly this
+moment therefore fails and succeeds at the next attempt.
+
+- **Hooks and signatures:** if the repository has a hook for commits, or `commit.gpgSign` is set, taflux
+  uses the ordinary `git commit`. This is slower, and the log says so once.
+- **Many files:** at the start, taflux switches on `feature.manyFiles`, unless the repository has a value
+  of its own. On macOS, `TAFLUX_GIT_FSMONITOR=true` makes Git faster with very many files. This setting
+  does not exist on Linux.
+
+[Set up taflux for development](../guides/development-setup.md) describes how to remove a lock that was
+left behind.
+
 ## Decisions
 
 - [ADR 0006](../../adr/0006-schreiben-nacheinander-sperre-je-repository.md): one write lock per repository

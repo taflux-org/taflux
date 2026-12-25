@@ -66,11 +66,11 @@ in another. `compose.yaml` sets up `taflux-cloud` so that it only writes.
 A trust space and a zone are two different things:
 
 - **Trust spaces** lie within one taflux. They decide which model finds which section.
-- **Zones** are several installations of taflux, for example one for the management and
+- **Protection zones** are several installations of taflux, for example one for the management and
   one for everyone else. Each has its own Git repository, its own databases and its own
   passwords.
 
-This page shows one taflux, so one zone. The page [Zone](../glossary/zone.md) shows two
+This page shows one taflux, so one zone. The page [Protection zone](../glossary/protection-zone.md) shows two
 and explains the difference.
 
 ## What taflux does not do
@@ -90,5 +90,5 @@ and explains the difference.
 - [Goals](goals.md): what taflux is for, and what it is not for
 - [mcp-server](../building-blocks/mcp-server.md): the program behind every endpoint
 - [One person, several models](../ux/usage-contexts/one-person-several-models.md)
-- [Zone](../glossary/zone.md)
+- [Protection zone](../glossary/protection-zone.md)
 - [Constraints](constraints.md)

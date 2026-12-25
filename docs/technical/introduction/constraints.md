@@ -37,7 +37,7 @@ These points are fixed. Whoever changes taflux has to work within them.
 | --- | --- |
 | Only the taflux server may write to the main repository. | Whoever commits outside taflux bypasses the roles and the four-eyes principle. Write access must therefore be limited. |
 | The programs that write to the main repository share its folder. | `taflux-editor`, `taflux-local` and the index service need the same folder. The other parts can run elsewhere. |
-| Each search database has exactly one index service that writes it. | Several installations can run side by side, each with an index service and databases of its own. [Zones](../glossary/zone.md) build on this. |
+| Each search database has exactly one index service that writes it. | Several installations can run side by side, each with an index service and databases of its own. [Protection zones](../glossary/protection-zone.md) build on this. |
 | Every endpoint needs a known person. | In a team, people sign in at an identity provider. Without sign-in, taflux runs for one person only, for a demo or a test. An endpoint that only writes is the exception. |
 | Models run outside taflux. | taflux calls them over HTTP. They can run in-house or at a provider the company trusts. The provider then sees the texts taflux sends. |
 

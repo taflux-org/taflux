@@ -123,7 +123,7 @@ servers change:
 | One person, one model | one server, one trust space | built |
 | [One person, several models](../ux/usage-contexts/one-person-several-models.md) | a second endpoint with a filtered database | built |
 | [A team, one model](../ux/usage-contexts/team-one-model.md) or [several models](../ux/usage-contexts/team-several-models.md) | sign-in at an identity provider, reader groups | built |
-| [Company divisions with several zones](../ux/usage-contexts/corporate-divisions-several-zones.md) | a taflux of its own per [zone](../glossary/zone.md), separated by network rules | separate zones: possible; shared knowledge: planned |
+| [Company divisions with several zones](../ux/usage-contexts/corporate-divisions-several-zones.md) | a taflux of its own per [protection zone](../glossary/protection-zone.md), separated by network rules | separate zones: possible; shared knowledge: planned |
 
 taflux is designed for hundreds of people. The search and the index service were
 measured with up to 1,000,000 notes, but not yet with many people at the same time.
@@ -153,5 +153,5 @@ measured with up to 1,000,000 notes, but not yet with many people at the same ti
 
 - [Storage, index and endpoints](../building-blocks/storage-index-endpoints.md)
 - [Trust space](../glossary/trust-space.md)
-- [Zone](../glossary/zone.md)
+- [Protection zone](../glossary/protection-zone.md)
 - [Decisions](../decisions/decisions.md)

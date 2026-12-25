@@ -3,6 +3,9 @@
 What comes next, and in which order. A step is removed from this file as
 soon as it is covered in an ADR or a commit. (only the reference to the ADR is kept)
 
+How taflux works today is described in the [technical documentation](docs/technical/index.md); what is
+missing before real use, in [Risks and open points](docs/technical/quality/risks.md).
+
 ## Where taflux stands
 
 - Notes live in git. One indexer reads the committed notes and writes one
@@ -13,8 +16,9 @@ soon as it is covered in an ADR or a commit. (only the reference to the ADR is k
 - Writes to a repository run one after the other and commit without git's
   index.
 - Measured with 1 000 000 notes: the design holds, except for a person who
-  may read very many bundles. A search over 1 000 readable bundles takes
-  about 6 seconds.
+  may read very many bundles. A search over 1 000 readable bundles took
+  about 6 seconds. ADR 0071 removed the cause; it has not been measured again
+  ([Quality](docs/technical/quality/quality.md#what-has-changed-since-the-large-measurement)).
 
 ## Next steps
 
@@ -42,11 +46,17 @@ Decided in [ADR 0083](docs/adr/0083-cloud-endpoint-on-a-host-of-its-own-inside-f
 (transfers over HTTPS, no model for a write-only endpoint) and
 [ADR 0084](docs/adr/0084-hosts-set-up-with-compose-cloud-init-and-scripts.md)
 (setting up the hosts). Built: the scripts, cloud-init files and
-hardened Compose files of ADR 0084. Not tested yet.
+hardened Compose files of ADR 0084. Not tested yet. Described in
+[One server or several](docs/technical/deployment/one-or-several-servers.md).
 
 ### 4. Protection zones: separate knowledge bases, joint queries
 
-**NOT built yet.**
+**The joint search is NOT built yet.** Separate zones that know nothing of each
+other are possible today. Described in
+[Protection zone](docs/technical/glossary/protection-zone.md) and, from the point of view
+of a company, in
+[Company divisions with several zones](docs/technical/ux/usage-contexts/corporate-divisions-several-zones.md).
+The details are in the [design](docs/entwurf/separate-repositories-joint-queries.md).
 
 A company runs one to five protection zones (recommended two or three),
 for example «management» and «non-management». Each zone has its own git
@@ -77,7 +87,8 @@ Decided in [ADR 0082](docs/adr/0082-confirmation-list-keeps-only-entries-a-fixed
 
 ### 7. Edge suggestions by a language model
 
-Decided in [ADR 0085](docs/adr/0085-edge-suggestions-by-a-language-model-in-a-process-of-their-own.md) and built.
+Decided in [ADR 0085](docs/adr/0085-edge-suggestions-by-a-language-model-in-a-process-of-their-own.md) and built. Described in
+[Suggester](docs/technical/building-blocks/suggester.md).
 
 ## Smaller open items
 

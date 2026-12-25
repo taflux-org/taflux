@@ -47,7 +47,7 @@ not exist, it uses the most closed one.
 
 ## Not to be confused with
 
-A **[zone](zone.md)** is an installation of taflux of its own. Every zone has its own
+A **[protection zone](protection-zone.md)** is an installation of taflux of its own. Every zone has its own
 trust spaces.
 
 **Reader groups** answer a different question: Which people may read this

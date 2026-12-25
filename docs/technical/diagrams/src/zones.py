@@ -2,7 +2,7 @@ from taflux_diagrams import Graph
 
 
 def diagram():
-    g = Graph("Two zones, each with a taflux of its own",
+    g = Graph("Two protection zones, each with a taflux of its own",
               "Each zone has its own Git, index service, databases and endpoints. Planned: the index service of the "
               "management zone also fetches the Git repository of the other zone.",
               gap_x=70, gap_y=110)

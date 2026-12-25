@@ -92,3 +92,4 @@ Panels do not know how the connection to the server works. They receive a functi
 - [mcp-server](mcp-server.md)
 - [Design system](../ux/design-system.md)
 - [Information architecture](../ux/information-architecture.md)
+- [Translate the editor](../guides/translate-the-editor.md)

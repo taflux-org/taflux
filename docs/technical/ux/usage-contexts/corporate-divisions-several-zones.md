@@ -16,7 +16,7 @@ A larger company wants to protect the notes of its management especially well. E
 error in taflux or a stolen password must not reveal them. At the same time, the
 management wants to search the knowledge of the whole company.
 
-The company therefore sets up two [zones](../../glossary/zone.md), each with a taflux of
+The company therefore sets up two [protection zones](../../glossary/protection-zone.md), each with a taflux of
 its own.
 
 ![Two zones, each with endpoints, databases, index service and Git; planned: the index service of the management zone fetches the Git repository of the other zone](../../diagrams/svg/zones.svg)
@@ -30,7 +30,8 @@ its own.
 
 Each person has an account in one zone only. Inside a zone, everything works as
 described in [A team, several models](team-several-models.md): each zone has its own
-trust spaces, reader groups and models.
+trust spaces and reader groups. The zones can share one model server or have one each. A shared one
+sees the texts of both.
 
 ## What is possible today
 
@@ -59,9 +60,9 @@ great harm, reader groups are enough.
 
 ## Decisions
 
-There is no ADR about zones yet. The decisions are in the design.
+There is no ADR about protection zones yet. The decisions are in the design.
 
 ## See also
 
-- [Zone](../../glossary/zone.md)
+- [Protection zone](../../glossary/protection-zone.md)
 - [Solution strategy](../../introduction/solution-strategy.md)

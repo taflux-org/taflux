@@ -17,3 +17,4 @@
 * **Update**: A new page describes all models in one place. New pages give an overview of the decisions, the quality and the risks.
 * **Update**: The glossary now explains ten more terms, one per page.
 * **Update**: The folder is now called `docs/technical/`, because guides will be added to the description of the architecture.
+* **Update**: Four guides describe how to set up taflux for development, run the tests, connect an identity provider and translate the editor. «Zone» is now called «Protection zone».

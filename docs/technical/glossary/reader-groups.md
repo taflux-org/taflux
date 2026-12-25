@@ -44,4 +44,5 @@ search faster.
 ## See also
 
 - [Bundle](bundle.md)
+- [Protection zone](protection-zone.md)
 - [Permissions](../crosscutting/permissions.md)

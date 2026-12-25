@@ -85,7 +85,8 @@ Entwicklung von Hand: [`INSTALL.md`](INSTALL.md). Alle Tests:
 
 | Dokument | Beantwortet |
 | --- | --- |
-| [`INSTALL.md`](INSTALL.md) | Für die **Entwicklung** einrichten: bauen, Server von Hand starten, Editor über Vite |
+| [`docs/technical/`](docs/technical/index.md) | Wie es **funktioniert**: Architektur, Abläufe, Schnittstellen, Berechtigungen, Anleitungen und Glossar (Englisch) |
+| [`INSTALL.md`](INSTALL.md) | **Installieren**: welcher Weg passt, und der kürzeste Weg zu einem laufenden Editor (Englisch) |
 | [`TEST.md`](TEST.md) | Vollständig **testen**: die fünf Prüfungen und die Tests gegen PostgreSQL in einem eigenen Container |
 | [`docs/getting-started-demo/`](docs/getting-started-demo/README.md) | **Vorführen**: vier Aufbauten mit Docker, von einer Entwicklerin bis zum KMU mit Keycloak, je mit Sicherung in einen Ordner und nach S3 |
 | [`docs/betrieb-container.md`](docs/betrieb-container.md) | **Betrieb** mit Docker Compose: Aufbau (Eingänge über rpxy), erster Start, Prüfungen, Sichern und Wiederherstellen |

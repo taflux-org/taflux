@@ -76,6 +76,7 @@ identity provider.
 | [Backup](backup-and-restore.md) | `BACKUP_TARGET`, `BACKUP_PROFILE`, `RESTIC_REPOSITORY`, `AWS_*` | to a folder |
 | [Review cycle](../runtime/review-cycle.md) | `TAFLUX_REVIEW_CYCLE*` | daily at 03:00 |
 | Language of the word search | `TAFLUX_FTS_*` | German |
+| Agents with a person of their own | `TAFLUX_AGENT_PERSON_*` | the agents act for the single person; only without an identity provider |
 | Memory of the databases | `TAFLUX_PG_SHARED_BUFFERS`, `TAFLUX_PG_CLOUD_SHARED_BUFFERS` | 1 GB and 256 MB |
 | [Suggester](../building-blocks/suggester.md) with a model at a provider | `TAFLUX_LLM_EGRESS_TOML`, `TAFLUX_LLM_EXTERNAL_MODEL`, `TAFLUX_LLM_EXTERNAL_API_KEY` | not used |
 
@@ -85,6 +86,19 @@ of the language builds the search index again.
 The three values for a model at a provider only work together with `compose.llm-external.yaml`
 and a [setting of the trust space](../interfaces/settings-files.md). Texts of every
 classification then go to the provider, also `secret`.
+
+## Values without Docker Compose
+
+These values are not in `.env.example`. A server started by hand reads them from its environment:
+
+| Value | Effect | Default |
+| --- | --- | --- |
+| `TAFLUX_VECTOR_MAX_SCAN_TUPLES` | how many sections the search by meaning reads at most when it is limited to a folder or a filter | 20,000 |
+| `TAFLUX_VECTOR_EXACT_LIMIT` | up to how many sections it then compares one by one if it has found too few | 20,000 |
+| `TAFLUX_TIMING` | writes the duration of each step into the log, for the named tools or for `all` | off |
+| `TAFLUX_GIT_FSMONITOR` | makes Git faster with very many files; only on macOS | off |
+
+Higher values for the search make it more complete, but slower.
 
 ## Changing a value
 
@@ -102,6 +116,7 @@ Compose starts the affected services again. Some values need more:
 ## Decisions
 
 - [ADR 0051](../../adr/0051-immer-eine-bekannte-person.md): always a known person
+- [ADR 0072](../../adr/0072-narrowed-search-index-first-exact-up-to-a-limit.md): the search in a folder or with a filter
 - [ADR 0111](../../adr/0111-edge-suggestions-by-a-model-at-a-provider-only-for-the-whole-closed-trust-space.md): a language model at a provider
 
 ## See also
@@ -111,3 +126,5 @@ Compose starts the affected services again. Some values need more:
 - [One server or several](one-or-several-servers.md)
 - [Sign-in](../runtime/sign-in.md)
 - [Models](../crosscutting/models.md)
+- [Connect an identity provider](../guides/connect-an-identity-provider.md)
+- [Set up taflux for development](../guides/development-setup.md)

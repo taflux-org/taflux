@@ -45,10 +45,11 @@ to be done first.
 
 ## Planned
 
-**Zones** are not built yet. A company could then run several separate installations, for example
-for the management and for everyone else. A stolen password in one of them would not open the
-others. See [Zone](../glossary/zone.md) and
-[Several divisions, several zones](../ux/usage-contexts/corporate-divisions-several-zones.md).
+**A joint search over several [protection zones](../glossary/protection-zone.md).** Several separate
+installations, for example for the management and for everyone else, are possible today: a stolen
+password in one of them does not open the others. But they know nothing of each other. It is planned
+that the management can search both. See
+[Company divisions with several zones](../ux/usage-contexts/corporate-divisions-several-zones.md).
 
 [`roadmap-2026-12.md`](../../../roadmap-2026-12.md) names the next steps. Ideas without a decision
 are in [`docs/further_dev/`](../../further_dev) (in German).

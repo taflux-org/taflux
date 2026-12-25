@@ -86,3 +86,4 @@ similar one.
 
 - [Information architecture](information-architecture.md)
 - [Editor](../building-blocks/editor.md)
+- [Translate the editor](../guides/translate-the-editor.md)

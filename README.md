@@ -45,7 +45,8 @@ taflux was developed using AI-supported software engineering (AISE)—to ensure 
 | **Strengths**                      | fast, plugins, offline      | polished, easy for everyone          | mature, many apps, close to Jira    | open source, real-time editing, diagrams built in           | trust and confidentiality per section                        |
 | **Weaknesses**                     | no review, no roles         | your data is in someone else's cloud | heavy; costs per user               | young project; some features only in the enterprise edition | status pre-alpha; simple editor; self-hosted only            |
 
-**Status:** pre-alpha; not yet used in production. Most documentation is in
+**Status:** pre-alpha; not yet used in production. The [technical
+documentation](docs/technical/index.md) is in English; many other documents are in
 [German](README.de.md).
 
 ## Try it
@@ -75,14 +76,15 @@ Development by hand: [`INSTALL.md`](INSTALL.md). All tests:
 
 | Document | Answers |
 | --- | --- |
-| [`INSTALL.md`](INSTALL.md) | Set it up for **development**: build, start servers by hand, editor via Vite (German) |
+| [`docs/technical/`](docs/technical/index.md) | How it **works**: architecture, user flows, interfaces, permissions, guides and glossary |
+| [`INSTALL.md`](INSTALL.md) | **Install** it: which way suits you, and the shortest way to a running editor |
 | [`TEST.md`](TEST.md) | **Test** it completely: the five checks, and the tests against PostgreSQL in a container of their own (German) |
 | [`docs/getting-started-demo/`](docs/getting-started-demo/README.md) | **Demonstrate** it: four Docker setups from one developer to an SME with Keycloak, each with backup to a folder and to S3 (German) |
 | [`docs/betrieb-container.md`](docs/betrieb-container.md) | Run it in **production** with Docker Compose: layout (rpxy gateways), first start, checks, backup and restore (German) |
 | [`docs/betriebshandbuch.md`](docs/betriebshandbuch.md) | What the **operator** must decide, and what the code does not guarantee (German) |
 | [`docs/adr/`](docs/adr/) | Architecture decisions, e.g. [ADR 0002](docs/adr/0002-eingang-rpxy.md): rpxy as the gateway (German) |
 | [`docs/taflux-konzept_verbessert.md`](docs/taflux-konzept_verbessert.md) | Why it is built this way (German) |
-| [`docs/glossary.md`](docs/glossary.md) | Terms (German) |
+| [`docs/glossary.md`](docs/glossary.md) | Terms (German); in English: [glossary](docs/technical/index.md#glossary) |
 | [`SECURITY.md`](SECURITY.md) | How to report a vulnerability, and the **known limitations** |
 | [`docs/entwurf/`](docs/entwurf/) | Designs and build plans, one per undertaking (German) |
 

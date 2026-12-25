@@ -17,7 +17,7 @@ x-doc-code:
 # Settings in the knowledge base
 
 Settings about the knowledge are files in the main repository. Every change is a commit, so
-it is visible who changed what. Settings about the servers, such as addresses and passwords,
+it is visible who changed what. A file changed by hand takes effect only once it is committed. Settings about the servers, such as addresses and passwords,
 are not here but in the environment variables of the services.
 
 | File | Defines | Changed by |
