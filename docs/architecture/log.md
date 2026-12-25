@@ -7,3 +7,5 @@
 * **Update**: New pages describe the goals, the constraints and the solution strategy.
 * **Update**: A new page explains zones. System context, constraints and solution strategy now say which parts are settings.
 * **Update**: Three new pages describe how a team and a company with several zones use taflux.
+* **Update**: New pages describe the personas, the information architecture, the design system and four more user flows.
+* **Update**: The language model for edge suggestions can now also run at a provider.

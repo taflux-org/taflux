@@ -14,11 +14,18 @@ license: Apache-2.0
 
 # User experience
 
+* [Personas](ux/personas.md) - Six people who use or run taflux: what they do, what they need, and what makes their work harder.
 * [One person, several models](ux/usage-contexts/one-person-several-models.md) - One person uses a trusted model and a cloud model at the same time, each with its own level of access.
 * [A team, one model](ux/usage-contexts/team-one-model.md) - A small team signs in and uses one trusted model; reader groups decide who reads what.
 * [A team, several models](ux/usage-contexts/team-several-models.md) - A company with several teams uses trusted models and cloud models; trust spaces and reader groups apply together.
 * [Company divisions with several zones](ux/usage-contexts/corporate-divisions-several-zones.md) - Divisions of a company each run a taflux of their own; reading the notes of another zone is planned.
+* [Find knowledge](ux/user-flows/find-knowledge.md) - How a person finds a section in the editor and sees whether she can rely on it.
+* [Write and file a note](ux/user-flows/write-and-file-a-note.md) - How a new note is written, waits in the inbox and gets its place.
 * [Confirm a section](ux/user-flows/confirm-a-section.md) - How a person checks a waiting section in the editor and takes responsibility for it.
+* [Resolve a contradiction](ux/user-flows/resolve-a-contradiction.md) - How a person decides which of two sections applies when they contradict each other.
+* [Release a text from quarantine](ux/user-flows/release-from-quarantine.md) - How a person decides about a text that came from outside and that no agent can find yet.
+* [Information architecture](ux/information-architecture.md) - The pages of the editor, the views on the knowledge, and how a person moves between them.
+* [Design system](ux/design-system.md) - Colors, type, icons and wording of the editor, and the rules behind them.
 
 # Building blocks
 
