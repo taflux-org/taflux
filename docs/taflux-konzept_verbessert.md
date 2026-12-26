@@ -499,7 +499,7 @@ Der nächstgelegene kommerzielle Wettbewerber hat die Gegenentscheidung getroffe
 
 > **Der Satz für das Gespräch:** *Kein Agent verfügt über ein Werkzeug, mit dem er Wissen bestätigen könnte.*
 
-*Der Nachweis.* Was andere Systeme als Protokoll nachrüsten, ist hier Architektur-Eigenschaft. Nachweisbar sind **jede Änderung** (Commit mit Autor, Zeitpunkt, Diff, unveränderliche Historie), **jede Freigabe**, **jede Informationsklassifizierung** samt protokollierter Herabstufung, **jede Wissensauslieferung** (für den Nutzer als Beleg an der Antwort, für den Prüfer als Ladeprotokoll), **jede Modellwahl und jede Auslassung** sowie **jeder Anlass einer Prüfung** — abgelaufenes Intervall, widersprechendes neues Wissen oder eine Quellenänderung. Das beantwortet die Auditorenfrage «woher wissen Sie, dass das noch gilt» mit einem Ereignis statt mit einer Zusicherung.
+*Der Nachweis.* Was andere Systeme als Protokoll nachrüsten, ist hier Architektur-Eigenschaft. Nachweisbar sind **jede Änderung** (Commit mit Autor, Zeitpunkt, Diff, unveränderliche Historie), **jede Freigabe**, **jede Informationsklassifizierung** samt protokollierter Herabstufung, **jeder Export** und **jede Ablehnung** (im Audit-Log) sowie **jeder Anlass einer Prüfung** — abgelaufenes Intervall, widersprechendes neues Wissen oder eine Quellenänderung. Das beantwortet die Auditorenfrage «woher wissen Sie, dass das noch gilt» mit einem Ereignis statt mit einer Zusicherung. **Suchen werden nicht aufgezeichnet**, weil sie etwas über Menschen verraten ([ADR 0112](adr/0112-the-audit-log-records-no-searches-and-nothing-git-already-holds.md)). Was ein Agent bekommen hat, sieht der Nutzer als Beleg an der Antwort; für den Vorfall hält es das verschlüsselte [Ladeprotokoll](#das-ladeprotokoll-verschlüsselt-was-ein-agent-bekommen-hat) fest (**noch nicht gebaut, baldigst umzusetzen**).
 
 Die Audit-Ereignisse werden **hash-verkettet** und der Kettenkopf periodisch an ein Ziel geschrieben, **das der Kunde bestimmt**. Verkettet wird über Ereignis-Metadaten und einen Inhalts-Hash, nie über den Inhalt selbst, damit gelöschte Inhalte die Kette nicht brechen. Ohne externen Anker beweist eine Kette nichts gegen den Betreiber — genau das ist die Lücke bei den geprüften Nachbarn, die Ketten bereits haben.
 
@@ -531,9 +531,9 @@ Praktisch verwertbar für die Nachweisführung bei **ISO 27001**, **SOC 2**, **T
 
 > *Ein System, das Unsicheres entfernt, macht die Wissenslücke unsichtbar. Ein System, das es markiert ausliefert, macht sie zur Information.*
 
-Die zweite Sorte Auslassung kann nur benennen, wer Routing hat: «Hier gibt es etwas, das dieses Modell nicht sehen darf.» Gemeldet wird sie **nicht vom Sprachmodell**, sondern von der Auslieferungsschicht direkt an den Menschen — über den [Auslieferungsbefund](#der-auslieferungsbefund) und einen app-only Kanal. Gerechnet wird gegen die **Berechtigungssicht des Nutzers**, nie gegen den Bestand, damit aus der Meldung kein Orakel auf Fremdes wird.
+Die zweite Sorte Auslassung kann nur benennen, wer Routing hat: «Hier gibt es etwas, das dieses Modell nicht sehen darf.» Gemeldet wird sie **nicht vom Sprachmodell**, sondern von der Auslieferungsschicht — als [Auslieferungsbefund](#der-auslieferungsbefund) in eigenen Feldern der Antwort, die die Agenten-Oberfläche dem Menschen zeigen kann, auch wenn das Modell sie im Text verschweigt. Gerechnet wird gegen die **Berechtigungssicht des Nutzers**, nie gegen den Bestand, damit aus der Meldung kein Orakel auf Fremdes wird.
 
-> **Der Satz für das Gespräch:** *Nicht das Modell meldet die Lücke. Die Auslieferungsschicht meldet sie — und das Modell erfährt nicht einmal, dass es eine gab.*
+> **Der Satz für das Gespräch:** *Nicht das Modell meldet die Lücke. Die Auslieferungsschicht meldet sie — auch dann, wenn das Modell sie verschweigt.*
 
 **USP 3 — Wissen, das zusammenhängt und mitaltert.** Abschnitte haben typisierte Kanten — *betrifft*, *ersetzt*, *verfeinert*, *Ausnahme von*, *gilt nur mit*, *beruht auf*.
 
@@ -734,7 +734,7 @@ Abschnitte mit Einstufung `secret` gehen mit. Die Meldung am Ende jedes Laufs ne
 Zwei Konsequenzen, die zum Mechanismus gehören:
 
 - **Die Auslassung wird mitexportiert.** `x-taflux-state.omitted: { count, reasons }` nennt Zahl und Grund der ausgelassenen Abschnitte (stillgelegt oder in Quarantäne), `x-taflux-state.links_removed` die Zahl der Links, die `--links remove` entfernt hat — dieselbe Regel wie bei der [sichtbaren Auslassung](#die-fünf-usps) im Retrieval, nur für den Dateipfad statt für die Antwort.
-- **Der Export läuft durch denselben Audit-Pfad.** Wer wann welches Bundle mit welchen Optionen exportiert hat, ist ein protokolliertes Ereignis wie jede Modellwahl.
+- **Der Export steht im Audit-Log:** wann welches Bundle mit welchen Optionen exportiert wurde.
 
 **Anschluss an das entstehende Governance-Profil.** Wo es ohne Schmerzen geht, werden die Feldnamen an das OKF-Profil von data-olympus angeglichen — `id`, `supersedes`/`superseded_by`; ihren Lebenszyklus führt taflux als `validity`, weil der Schlüssel `status` OKF gehört. Dabei ist zu beachten, dass dieses Profil aus der v0.1-Zeit stammt: Wer es einliest, bildet `timestamp` auf `generated.at` ab und Zitatlisten im Fliesstext auf `sources`. Das kostet nichts und erweitert USP 5 um konkrete Anschlussfähigkeit: Bundles sind dann nicht nur OKF-konform, sondern auch für dessen Werkzeuge lesbar, und bei einem Kunden, der bereits so arbeitet, kann dieses System als Aufsatz statt als Ersatz auftreten. Die Abweichung bleibt dort, wo sie inhaltlich begründet ist — sechs Achsen pro *Abschnitt* im `x-taflux-state:`-Namensraum statt einiger Felder pro Dokument. Der `tier`-Gedanke stammt ohnehin aus ihrem Profil.
 
@@ -1189,7 +1189,7 @@ Aufgelöst wird das Billigste zuerst: dieselbe Datei, dann der Kennungs-Index (A
 
 > Wer einen Verweis setzt, muss beide Enden lesen dürfen. Wer ein Ende nicht lesen darf, sieht den Verweis nicht, wohl aber, dass es ihn gibt: Zahl und Typ, nie Adresse, Titel oder Notiz.
 
-Eine Kante verbindet nur zwei Kennungen und hat eine Notiz; die Notiz ist Inhalt und bleibt verborgen. Dass es am anderen Ende etwas gibt, ist im Bedrohungsmodell «sensibel, nicht hochsensibel» kein Leck. Still weglassen würde USP 2 verletzen, alles zeigen den Inhalt verraten; Zahl und Typ sind der Weg dazwischen. Gezählt wird nur, was der Leserkreis weglässt. Was ein Vertrauensraum einem Modell nicht zeigt, liegt gar nicht in dessen Index und geht weiterhin nur ins Protokoll ([Auslieferungsbefund](#der-auslieferungsbefund)).
+Eine Kante verbindet nur zwei Kennungen und hat eine Notiz; die Notiz ist Inhalt und bleibt verborgen. Dass es am anderen Ende etwas gibt, ist im Bedrohungsmodell «sensibel, nicht hochsensibel» kein Leck. Still weglassen würde USP 2 verletzen, alles zeigen den Inhalt verraten; Zahl und Typ sind der Weg dazwischen. Gezählt wird nur, was der Leserkreis weglässt. Was ein Vertrauensraum einem Modell nicht zeigt, liegt gar nicht in dessen Index. Aufgezeichnet wird es nicht ([Auslieferungsbefund](#der-auslieferungsbefund)).
 
 **Verweise, die taflux selbst umschreibt, sind strenger:** Beim Verschieben und Ablösen schreibt taflux Verweise anderer Notizen auf den neuen Ort um. Das geschieht nur, wo jeder Leser des Bundles, in dem der Verweis steht, dem Ziel folgen kann. Sonst würde ein Verweis im grösseren Bundle verraten, wohin Inhalt in ein kleineres ging — genau das, was der Platzhalter unten verhindert. Kanten, die von der Kopie wegführen (ihre eigenen, «ersetzt» zurück), kommen immer mit; sie verraten darüber nichts.
 
@@ -1283,7 +1283,7 @@ Das ist erprobte Infrastruktur; Eigenbau ist nur die Governance-Schicht darüber
 
 Jede Antwort führt die Abschnitte mit, aus denen sie stammt — als Titel plus Sprungmarke in den Editor. Der Nutzer sieht nicht nur *was* das System sagt, sondern *worauf* es sich stützt, und liest im Zweifel in einem Klick nach.
 
-Das ist etwas anderes als das Ladeprotokoll: Dieses ist ein nachgelagerter Audit-Eintrag für den Prüfer, der Beleg ein Angebot an den Nutzer im Moment der Antwort. Beide gehören zu USP 1, bedienen aber verschiedene Personen zu verschiedenen Zeitpunkten.
+Das ist etwas anderes als das [Ladeprotokoll](#das-ladeprotokoll-verschlüsselt-was-ein-agent-bekommen-hat): Dieses ist verschlüsselt und wird nur nach einem Vorfall geöffnet, der Beleg ist ein Angebot an den Nutzer im Moment der Antwort. Beide gehören zu USP 1, bedienen aber verschiedene Personen zu verschiedenen Zeitpunkten.
 
 **Zwei andere Mechanismen bleiben ohne Belege halb wirkungslos**, weshalb dies weniger ein eigenständiges Merkmal ist als die Anzeigeschicht für USP 2:
 
@@ -1816,7 +1816,7 @@ Die Rolle kann eine Person sein oder ein Team; in grösseren Organisationen biet
 **Ein Sonderfall: Widersprüche über Bundle-Grenzen.** Die Prüf-Kaskade läuft über den ganzen für sie sichtbaren Bestand — sonst entdeckte niemand den Widerspruch zwischen einer Projektregel und einer firmenweiten, also genau den Fall, für den das System gebaut ist. Die *Erkennung* braucht dafür keinen Menschen mit Vollzugriff: Der Indexer sieht ohnehin alles, weil er die Indizes baut. Nur der *Entscheid* braucht den Querblick, und er wird geteilt:
 
 - **Die Sachfrage bleibt beim jeweiligen Eigentümer.** «Gilt mein Abschnitt noch?» lässt sich ohne Einblick in die Gegenseite beantworten, und das ist der Grossteil der Arbeit.
-- **Die Auflösung des Widerspruchs geht an eine benannte Kurationsrolle** — wenige Personen mit bereichsübergreifender Leseberechtigung, deren Zugriffe über das ohnehin vorhandene Ladeprotokoll sichtbar sind. Ein protokollierter Sonderzugriff statt eines stillen Vollzugriffs; in ISO-27001-Umgebungen ein vertrauter Zuschnitt.
+- **Die Auflösung des Widerspruchs geht an eine benannte Kurationsrolle** — wenige Personen mit bereichsübergreifender Leseberechtigung, deren Zugriffe im Audit-Log stehen, wie heute das Zeigen einer Ausnahme (ADR 0047). Ein protokollierter Sonderzugriff statt eines stillen Vollzugriffs; in ISO-27001-Umgebungen ein vertrauter Zuschnitt.
 - **Priorisiert wird nach Härte:** harte Widersprüche auf `verbindlich` zuerst, blosse Ähnlichkeit über Grenzen hinweg zurückstellbar. Das sind die bestehenden Kappungsregeln mit einem zusätzlichen Kriterium.
 
 ### Der Fluss
@@ -2240,51 +2240,53 @@ Die ebenso naheliegende Gegenmassnahme — im Zweifel nichts melden — ist aber
 
 Deshalb ist der Befund ein eigenes, adressierbares Objekt mit einer **abgestuften Offenlegung**.
 
-**Wie er entsteht.** Jede Auslieferung erhält eine opake `delivery_id`. Ein **strikt getrennter Auslassungsprüfer** beantwortet parallel genau eine Frage und gibt niemals Inhalt zurück, sondern ausschliesslich `{ausgelassen: true, grund: "classification", anzahl: 2}`. Das Ergebnis wird serverseitig an der `delivery_id` abgelegt.
+**Wie er entsteht.** Ein **strikt getrennter Auslassungsprüfer** beantwortet parallel genau eine Frage und gibt niemals Inhalt zurück, sondern ausschliesslich `{ausgelassen: true, grund: "classification", anzahl: 2}`. Das Ergebnis steht in der Antwort, soweit es die Offenlegungsstufe erlaubt, und **wird nicht aufgezeichnet** ([ADR 0112](adr/0112-the-audit-log-records-no-searches-and-nothing-git-already-holds.md)).
 
 **Gegen welchen Bestand gerechnet wird.** Der Prüfer läuft gegen die **Berechtigungssicht des Nutzers**, nie gegen den ganzen Bestand. Die Meldung lautet also: «2 Abschnitte, die *Sie* sehen dürfen, dieses Modell aber nicht.» Was ausserhalb der Berechtigung des Nutzers liegt, bleibt still abwesend. Ohne diese Einschränkung würde aus einem Modell-Orakel ein Autorisierungs-Orakel, und das wäre erheblich schlimmer. *Mit einer eng gefassten Ausnahme für Kanten* ([Verweise](#kennung-verweise-und-das-referrer-register), ADR 0017): An einem Abschnitt, den der Nutzer lesen darf, wird gezählt, wie viele Kanten welchen Typs in Bundles führen, die er nicht lesen darf. Das ist kein freies Orakel: Gefragt werden kann nur nach Abschnitten, die man ohnehin sieht, und die Antwort nennt weder Ort noch Inhalt. Bis dahin hiess es hier «dieselbe Regel wie bei Verweisen über Bundle-Grenzen».
 
 ###### Die Offenlegungsmatrix
 
-«Auslassung» ist nicht eine Sache, sondern vier mit sehr unterschiedlichem Geheimhaltungsbedarf. Wie viel gemeldet wird, ist deshalb eine Funktion aus **Grund** und **Kanal**, nicht eine Pauschalregel. Vier Stufen:
+«Auslassung» ist nicht eine Sache, sondern vier mit sehr unterschiedlichem Geheimhaltungsbedarf. Wie viel gemeldet wird, ist deshalb eine Funktion aus **Grund** und **Vertrauensraum**, nicht eine Pauschalregel. Vier Stufen:
 
 | Stufe  | Bedeutung                                                    |
 | ------ | ------------------------------------------------------------ |
-| **L0** | nichts — nur der konstante Satz und die `delivery_id`        |
+| **L0** | nichts — nur der konstante Satz                              |
 | **L1** | nur Existenz («möglicherweise unvollständig — lokal prüfen») |
 | **L2** | Existenz, Anzahl und Grund                                   |
 | **L3** | zusätzlich Kennung und Zeiger auf den Abschnitt              |
 
-| Auslassungsgrund                               | Modellsichtbarer Kanal | Menschlicher Kanal (Panel, Editor) | Ladeprotokoll |
-| ---------------------------------------------- | ---------------------- | ---------------------------------- | ------------- |
-| Vertrauensgrad (ungeprüft)                     | L3                     | L3                                 | L3            |
-| Gültigkeit (abgelöst)                          | L3                     | L3                                 | L3            |
-| Vertraulichkeit — **uneingeschränkter** Vertrauensraum (lokal) | L3                     | L3                                 | L3            |
-| Vertraulichkeit — **eingeschränkter** Vertrauensraum (Cloud)  | **L0–L2, Richtlinie**  | L2                                 | L3            |
-| Widerspruch mit verborgener Seite              | **L0–L2, Richtlinie**  | L2                                 | L3            |
-| Berechtigung (Bundle)                       | L0                     | **L0**                             | L3            |
+| Auslassungsgrund                               | In der Antwort        |
+| ---------------------------------------------- | --------------------- |
+| Vertrauensgrad (ungeprüft)                     | L3                    |
+| Gültigkeit (abgelöst)                          | L3                    |
+| Vertraulichkeit — **uneingeschränkter** Vertrauensraum (lokal) | L3                    |
+| Vertraulichkeit — **eingeschränkter** Vertrauensraum (Cloud)  | **L0–L2, Richtlinie** |
+| Widerspruch oder Ausnahme mit verborgener Seite | **L0–L2, Richtlinie** (noch nicht gebaut) |
+| Berechtigung (Bundle)                       | L0                    |
 
-Zwei Eigenschaften bestimmen die Tabelle. Die **modellsichtbare Spalte ist eine Funktion des Vertrauensraums**, die **menschliche Spalte eine Funktion der Berechtigung** — beide also abgeleitet, nicht eingestellt. Und nur **zwei Zeilen** sind überhaupt Richtlinie; alles Übrige ist nicht falsch konfigurierbar, weil es gar keinen Konfigurationspunkt hat.
+Zwei Eigenschaften bestimmen die Tabelle. **Modell und Mensch bekommen dieselbe Antwort**; einen zweiten Kanal, der dem Menschen mehr sagt, gibt es nicht. Und die Stufe ist aus dem Vertrauensraum **abgeleitet**, nicht eingestellt. Nur **zwei Zeilen** sind überhaupt Richtlinie; alles Übrige ist nicht falsch konfigurierbar, weil es gar keinen Konfigurationspunkt hat.
 
-> **Zur Richtlinienzelle.** Die beiden Richtlinienzeilen lassen `{L0, L1, L2}` zu, damit ein Betreiber Anzahl und Grund freigeben kann — Herleitung, Preis und Gegenargumente in [Disclosure level](technical/glossary/disclosure-level.md). Die Vorgabe ist **L2** ([«Why the default is L2»](technical/glossary/disclosure-level.md#why-the-default-is-l2)): Erst der *Grund* sagt dem Nutzer, dass die vollständige Antwort im lokalen Profil liegt; ein Hinweis, aus dem keine Handlung folgt, wird nach dem dritten Mal überlesen. Manchmal verrät schon der Hinweis «hier wurde etwas zurückgehalten» zu viel. In einer Kanzlei etwa ist «1 Abschnitt zu diesem Namen zurückgehalten» bereits die Auskunft, die geschützt werden soll. Dann schaltet der Betreiber diesen Hinweis für den betreffenden Raum ab. Dazu trägt er in der Wissensbasis, in der Datei `schema/trust-spaces.md`, beim Eintrag dieses Raums die Zeile `disclosure: L0` ein. Danach bekommt das Modell in diesem Raum nach jeder Suche denselben festen Satz, Zeichen für Zeichen gleich, ob etwas zurückgehalten wurde oder nicht. Das Modell kann daraus also nichts ablesen. Der Mensch sieht im Editor weiterhin, was zurückgehalten wurde. Ein unlesbarer Wert gilt als L0, nie als die gesprächigere Vorgabe: Ein Tippfehler darf einen Endpunkt nicht mehr verraten lassen, als der Betreiber geschrieben hat. Die Zelle bleibt die *einzige*, an der überhaupt geschraubt werden kann.
+> **Zur Richtlinienzelle.** Die beiden Richtlinienzeilen lassen `{L0, L1, L2}` zu, damit ein Betreiber Anzahl und Grund freigeben kann — Herleitung, Preis und Gegenargumente in [Disclosure level](technical/glossary/disclosure-level.md). Die Vorgabe ist **L2** ([«Why the default is L2»](technical/glossary/disclosure-level.md#why-the-default-is-l2)): Erst der *Grund* sagt dem Nutzer, dass die vollständige Antwort im lokalen Profil liegt; ein Hinweis, aus dem keine Handlung folgt, wird nach dem dritten Mal überlesen. Manchmal verrät schon der Hinweis «hier wurde etwas zurückgehalten» zu viel. In einer Kanzlei etwa ist «1 Abschnitt zu diesem Namen zurückgehalten» bereits die Auskunft, die geschützt werden soll. Dann schaltet der Betreiber diesen Hinweis für den betreffenden Raum ab. Dazu trägt er in der Wissensbasis, in der Datei `schema/trust-spaces.md`, beim Eintrag dieses Raums die Zeile `disclosure: L0` ein. Danach bekommt das Modell in diesem Raum nach jeder Suche denselben festen Satz, Zeichen für Zeichen gleich, ob etwas zurückgehalten wurde oder nicht. Das Modell kann daraus also nichts ablesen. **Der Preis:** Auch der Mensch erfährt dann nicht, dass etwas fehlt. Er muss wissen, dass dieser Raum nichts sagt. Ein unlesbarer Wert gilt als L0, nie als die gesprächigere Vorgabe: Ein Tippfehler darf einen Endpunkt nicht mehr verraten lassen, als der Betreiber geschrieben hat. Die Zelle bleibt die *einzige*, an der überhaupt geschraubt werden kann.
 >
 > Der Satz «abgeleitet, nicht eingestellt» gilt weiterhin für die Ableitung selbst: Die Stufe hängt am Vertrauensraum, und die Richtlinie steht an genau einem Ort, `schema/trust-spaces.md`. Je Bundle ist sie nicht einstellbar: Die Meldung gilt der *Antwort*, und eine Antwort lässt sich den Bundles nicht zurechnen, aus denen sie schöpft.
 
-Die letzte Zeile ist die einzige ohne jede Offenlegung, auch gegenüber dem Menschen. Sie folgt der Bundle-Regel, nach der ein Verweis auf Unsichtbares gar nicht erst entstehen darf: Melden verriete Existenz und Kennung an jemanden, der beides nicht wissen darf.
+Die letzte Zeile bleibt in jedem Vertrauensraum ohne Offenlegung. Sie folgt der Bundle-Regel, nach der ein Verweis auf Unsichtbares gar nicht erst entstehen darf: Melden verriete Existenz und Kennung an jemanden, der beides nicht wissen darf.
 
 ###### Drei Beispiele
 
 **Spesenpauschale, Cloud-Profil, ungeprüfter Nachbar.** Gefunden werden eine bestätigte Regel (`internal`) und ein `unconfirmed` Vorschlag für einen neuen Satz. Grund: Vertrauensgrad → **L3 überall.** Der Abschnitt liegt ohnehin im Cloud-Index und wird markiert ausgeliefert; es gibt nichts zu verbergen. Das Modell erfährt: *«Ein weiterer Abschnitt zu diesem Thema ist unbestätigt: [ID], vorgeschlagen am …»* — die deklarative Auslieferung aus [USP 2](#die-fünf-usps) in Reinform.
 
-**Kündigungsfristen, Cloud-Profil, `secret` Zusatzvereinbarung.** Die Standardregel ist `internal` und wird geliefert; eine `secret` Sondervereinbarung für eine einzelne Person existiert im Cloud-Index physisch nicht. Grund: Vertraulichkeit im eingeschränkten Vertrauensraum. → **Mensch L2:** «1 Abschnitt, den Sie sehen dürfen, dieses Modell aber nicht — Grund: vertraulich. Im lokalen Profil vollständig beantworten.» → **Modell L0** in der Vorgabe; **L1** bei erlaubter Richtlinie: «Möglicher Widerspruch — lokal prüfen.» → **Protokoll L3**, mit Abschnitts-ID, für den Auditor.
+**Kündigungsfristen, Cloud-Profil, `secret` Zusatzvereinbarung.** Die Standardregel ist `internal` und wird geliefert; eine `secret` Sondervereinbarung für eine einzelne Person existiert im Cloud-Index physisch nicht. Grund: Vertraulichkeit im eingeschränkten Vertrauensraum. → **L2** in der Vorgabe: «1 Abschnitt, den Sie sehen dürfen, dieses Modell aber nicht — Grund: vertraulich. Im lokalen Profil vollständig beantworten.» → **L1**, falls so eingestellt: «Möglicherweise unvollständig — lokal prüfen.» → **L0**: nur der konstante Satz.
 
-**Aufbewahrungsfrist, deterministischer Widerspruch mit verborgener Seite.** `internal` sagt «Projektdokumente werden zehn Jahre aufbewahrt», `secret` sagt «Mandatsakten Kanzlei Z: Löschung nach Mandatsende». Die Konflikt-Engine aus Meilenstein 9 erkennt das Paar, aber eine Seite ist im Cloud-Raum nicht vorhanden. Die verborgene Seite selbst ist nie nennbar — **L1 aber schon:** *«Zu dieser Regel besteht möglicherweise eine abweichende Festlegung, die dieses Modell nicht sehen darf.»* Der Nutzer weiss genug, um lokal nachzusehen; der Anbieter erfährt ein Bit. Ist die Richtlinie strikt, bleibt es **L0 im Modellkanal** und wandert in den **Sitzungszähler** (siehe unten).
+**Aufbewahrungsfrist, deterministischer Widerspruch mit verborgener Seite.** `internal` sagt «Projektdokumente werden zehn Jahre aufbewahrt», `secret` sagt «Mandatsakten Kanzlei Z: Löschung nach Mandatsende». Die Konflikt-Engine aus Meilenstein 9 erkennt das Paar, aber eine Seite ist im Cloud-Raum nicht vorhanden. Die verborgene Seite selbst ist nie nennbar — **L1 aber schon:** *«Zu dieser Regel besteht möglicherweise eine abweichende Festlegung, die dieses Modell nicht sehen darf.»* Der Nutzer weiss genug, um lokal nachzusehen; der Anbieter erfährt ein Bit. Ist die Richtlinie strikt, bleibt es **L0 im Modellkanal** und wandert in den **Sitzungszähler** (siehe unten). **Noch nicht gebaut:** Heute erfährt der Agent davon nichts. Nur wenn der verborgene Abschnitt selbst zur Suche passt, zählt ihn der allgemeine Hinweis auf Auslassungen mit.
 
-**Zum Kontrast:** Sitzt ein Abschnitt in `geschaeftsleitung` und der Nutzer in `vertrieb`, ist die Antwort in **beiden** Kanälen L0 — auch der Mensch erfährt nichts.
+**Zum Kontrast:** Sitzt ein Abschnitt in `geschaeftsleitung` und der Nutzer in `vertrieb`, ist es ebenfalls L0 — auch im lokalen Profil erfährt der Mensch nichts.
 
 ###### Wie viel das Orakel wirklich wert ist
 
-Drei Gründe, warum L1 in vielen Häusern vertretbar ist. Der Befund wird gegen die Berechtigungssicht gerechnet, also erfährt ein **Mensch** nur von Material, das er ohnehin sehen dürfte — für ihn ist das Orakel leer. Der einzige echte Empfänger ist das Cloud-Modell und über es der Anbieter, der die Anfrage bereits hat; der Zugewinn ist genau ein Bit. Und **Abtasten ist sichtbar**: Jede Auslieferung mit Auslassung wird protokolliert, zweihundert Sondierungsanfragen stehen im Nachweis-Export. Ein Orakel, dessen Benutzung im Audit auftaucht, ist ein schwaches Orakel.
+Zwei Gründe, warum L1 oder L2 in vielen Häusern vertretbar ist. Der Befund wird gegen die Berechtigungssicht gerechnet, also erfährt ein **Mensch** nur von Material, das er ohnehin sehen dürfte — für ihn ist das Orakel leer. Der einzige echte Empfänger ist das Cloud-Modell und über es der Anbieter, der die Anfrage bereits hat; der Zugewinn ist bei L1 genau ein Bit, bei L2 eine Zahl.
+
+**taflux erkennt Abtasten nicht.** Wer langsam und unauffällig fragt, bliebe unter jeder Schwelle, und eine Warnung, die nur plumpe Versuche findet, täuscht Sicherheit vor. Der Schutz liegt darin, dass der Inhalt am Cloud-Endpunkt nicht vorhanden ist; wer auch die Existenz schützen muss, stellt `L0` ein.
 
 Was bleibt: Ein Bit pro frei wählbarer Anfrage ist effizientes Abtasten, und für Berufsgeheimnisträger kann schon die *Existenz* eines Mandats geschützt sein — Art. 321 StGB schützt nicht nur den Inhalt. Deshalb ist die Offenlegung eine **Kundenentscheidung je Vertrauensraum mit benannten Folgen**.
 
@@ -2292,13 +2294,14 @@ Was bleibt: Ein Bit pro frei wählbarer Anfrage ist effizientes Abtasten, und f�
 
 **Der Sitzungszähler als Mittelweg.** Statt zu unterdrücken lässt sich **entkoppeln**: Der Hinweis geht nicht in die Antwort, sondern als Zähler in die Sitzung — «diese Sitzung enthielt 3 Auslieferungen mit möglichen Auslassungen». Die Abtastbandbreite sinkt damit von einem Bit *pro gewählter Anfrage* auf eine Zahl *pro Sitzung*, während der Nutzer die Information rechtzeitig bekommt. Für eine Kanzlei ist das der richtige Vorgabewert, für ein gewöhnliches KMU der Sofort-Hinweis.
 
-###### Drei Lesepfade
+###### Wie der Befund den Menschen erreicht
 
-1. **App-only Panel.** `get_delivery_status(delivery_id)` hat `visibility: ["app"]`. Das Panel zeigt die menschliche Spalte der Matrix neben der Modellantwort; das Modell bekommt das Werkzeug nicht einmal angeboten.
-2. **Ansicht «Auslieferungen» im Web-Editor.** Derselbe Befund erscheint in einer Live-Liste. Der Kanal ist als Mensch authentifiziert, nicht als Modell, und funktioniert in jedem Host.
-3. **Ladeprotokoll und Nachweis-Export.** Der Befund wird protokolliert, unabhängig davon, ob jemand hingesehen hat — L3 in allen Zeilen. Damit hält [USP 1](#die-fünf-usps) die Zusage auch im schlechtesten Degradationsfall ein.
+1. **Im Text der Antwort.** Das Modell liest den Hinweis und kann ihn weitergeben. Verlassen darf man sich darauf nicht.
+2. **In den Feldern von `structuredContent`.** Die Agenten-Oberfläche kann sie neben der Antwort anzeigen, unabhängig davon, was das Modell schreibt ([wie](technical/guides/connect-an-agent-app.md#show-what-is-missing)).
 
-**Was der modellsichtbare Teil in den L0-Zeilen enthält.** Einen **konstanten** Satz plus die `delivery_id`. Die `delivery_id` wird bei **jeder** Auslieferung ausgegeben, auch wenn nichts ausgelassen wurde: Würde sie nur im Auslassungsfall erscheinen, wäre schon ihr Vorhandensein ein Bit. Ein konstanter Satz enthält null Bit. Jede zählende oder begründende Variante in einer L0-Zeile öffnet das Orakel wieder — auch als Freitext, auch als `structuredContent`, das nichts anderes ist als ein regulärer, maschinenverwertbarer Teil des Werkzeug-Ergebnisses.
+Eine Ansicht im Editor und ein Protokoll der Auslassungen gibt es nicht: Beides müsste jede Suche aufzeichnen ([ADR 0112](adr/0112-the-audit-log-records-no-searches-and-nothing-git-already-holds.md)).
+
+**Was die Antwort in den L0-Zeilen enthält.** Einen **konstanten** Satz, bei **jeder** Auslieferung derselbe, auch wenn nichts ausgelassen wurde. Ein konstanter Satz enthält null Bit. Jede zählende oder begründende Variante in einer L0-Zeile öffnet das Orakel wieder — auch als Freitext, auch als `structuredContent`, das nichts anderes ist als ein regulärer, maschinenverwertbarer Teil des Werkzeug-Ergebnisses.
 
 ##### Endpunkt-Profile
 
@@ -2405,7 +2408,23 @@ Die Klassifizierung lebt pro Abschnitt an der Quelle. Der `classify`-Schritt lie
 
 Konsequenz für den MCP-Server: Der `classify`-Pfad ist ein **schneller, Git-freier Index-Lookup** und wird als **HTTP-Endpunkt** gebaut, nicht als sprachspezifischer Import — so kann derselbe Dienst vom Agenten-Setup, von CascadeFlow und bei einem späteren Plattformwechsel von einem anderen Gate identisch aufgerufen werden. Diese eine Entscheidung sichert den Grossteil der Wiederverwendung bei einem etwaigen Wechsel.
 
-**Audit-Log:** Jede ausgelassene Auslieferung und jede Modellwahl wird protokolliert.
+### Audit-Log und Ladeprotokoll
+
+#### Das Audit-Log: nur, was Git nicht weiss
+
+Ins Audit-Log kommt nur, was nicht schon in Git steht **und** eine konkrete Frage beantwortet: abgelehnte Zugriffe, Exporte, das Zeigen einer Ausnahme über Bundle-Grenzen und die Läufe des Prüfzyklus. **Suchen und Auslassungen kommen nicht hinein.** Begründung und verworfene Wege: [ADR 0112](adr/0112-the-audit-log-records-no-searches-and-nothing-git-already-holds.md).
+
+#### Das Ladeprotokoll: verschlüsselt, was ein Agent bekommen hat
+
+> **Stand: noch nicht gebaut, baldigst umzusetzen.** Es ist der nächste Schritt der [Roadmap](../roadmap-2026-12.md). Offene Fragen und Aufwand: [`further_dev/audit-verschluesselt-protokollieren.md`](further_dev/audit-verschluesselt-protokollieren.md).
+
+Ein Agent am lokalen Endpunkt darf auch Geheimes lesen. Bringt ihn ein versteckter Befehl in einem Text (Prompt-Injektion) dazu, es zu sammeln und weiterzugeben, fragt die Firma: **Was ist wann hinausgegangen?** Ohne Ladeprotokoll gibt es darauf keine Antwort.
+
+- **Aufgezeichnet wird je Antwort an einen Agenten:** Zeit, Endpunkt, Programm, Kennung der Person und die Kennungen der Abschnitte, die er bekommen hat — beim Suchen und beim direkten Lesen. **Nicht aufgezeichnet wird, wonach gesucht wurde.**
+- **taflux kann schreiben, aber nicht lesen.** Es kennt nur einen öffentlichen Schlüssel. Der private liegt ausserhalb von taflux; wer ihn verwahrt und wer öffnen darf, regelt die Firma.
+- **Voreinstellung aus.** Ohne Schlüssel wird nichts aufgezeichnet. Wer es einschaltet, informiert seine Leute: Verschlüsselt heisst nicht anonym.
+- **Kurze Frist**, zum Beispiel 90 Tage, und eine eigene Sicherung mit derselben Frist.
+- **Es erkennt keinen Angriff.** Es hilft erst, wenn jemand einen Verdacht hat.
 
 ### Werkzeuge nach Modus
 
@@ -2453,7 +2472,7 @@ Alle fünf sind serverseitig; ein einzelner Nutzer kann keine davon umlegen. Abe
 
 **Prüfend — der Wirkungstest.** Deshalb wird nicht die Konfiguration verglichen, sondern ihre Wirkung: ein Dutzend Aufrufe, die alle fehlschlagen müssen. Cloud-Modell gegen den vollen Endpunkt; Modellüberschreibung bei aktivem Profil; taflux-Server im Chat-Menü sichtbar; Profilanlage als gewöhnlicher Nutzer. Läuft bei jedem Deployment und nächtlich. Ein Konfigurationsvergleich fängt nur den absichtlichen Eingriff, dieser Test auch Umbenennung, Tippfehler und nicht durchgesetzte Oberflächeneinstellung. Es ist dasselbe Muster wie das [Commit-Gate](#meilenstein-2--mvp), das die OKF-Konformität nicht durch Lesen der Schemadatei prüft, sondern indem ein Bundle tatsächlich importiert, indiziert und abgefragt wird.
 
-**Aufdeckend — das Ladeprotokoll.** Mit Endpunkt und Modell je Sitzung liefert es die Aussage, die ein Prüfer braucht und die kein Konfigurationsvergleich hergibt: *In keiner Sitzung mit einem Cloud-Modell wurde je ein `secret`-Abschnitt ausgeliefert.* Belegmaterial statt Argumentation.
+**Aufdeckend — das [Ladeprotokoll](#das-ladeprotokoll-verschlüsselt-was-ein-agent-bekommen-hat)** (noch nicht gebaut). Es zeigt nach einem Vorfall, über welchen Endpunkt welche Abschnitte hinausgingen. Zwei Grenzen: Es reicht nur so weit zurück wie seine Frist, und ein Cloud-Modell am falschen Endpunkt verrät es nicht, denn taflux erfährt das Programm, aber nicht das Modell dahinter.
 
 **Für Kunden, die die Grenze nicht konfigurierbar haben wollen: zwei getrennte Instanzen** der Agenten-Oberfläche — eine erreicht nur das lokale Modell und den Endpunkt des uneingeschränkten Vertrauensraums, die andere nur den Cloud-Anbieter und den Endpunkt des eingeschränkten. Dann ist die Trennung eine Erreichbarkeitsfrage. Das ist eine Option, keine Voraussetzung, und sie kostet Ergonomie: zwei gleich aussehende Anwendungen, ein falsches Lesezeichen, und der Nutzer wundert sich im Betrieb.
 
@@ -2461,7 +2480,7 @@ Alle fünf sind serverseitig; ein einzelner Nutzer kann keine davon umlegen. Abe
 
 Kein technisches Gate hindert einen *bewussten* Insider: Er wählt das lokale Modell, liest den geheimen Klartext und schickt ihn selbst mit eigenem Cloud-Key raus. Das ist prinzipiell so — wie kein DLP-System das Abfotografieren eines Dokuments verhindert.
 
-Das Entscheidende und ehrlich Verkaufbare: **Das System zieht die Grenze zwischen Versehen und Vorsatz.** Das *versehentliche* Leck wird auf zwei Ebenen verhindert. Das *vorsätzliche* Leck wird nicht unmöglich gemacht, aber durch das Audit-Trail **sichtbar und nachweisbar**. Bei Berufsgeheimnisträgern zählt oft genau das: nicht die technische Unmöglichkeit, sondern die klare, protokollierte Grenze zwischen «das System hat es zugelassen» und «der Mensch hat sie bewusst überschritten».
+Das Entscheidende und ehrlich Verkaufbare: **Das System zieht die Grenze zwischen Versehen und Vorsatz.** Das *versehentliche* Leck wird auf zwei Ebenen verhindert. Das *vorsätzliche* Leck wird nicht unmöglich gemacht, lässt sich aber mit dem [Ladeprotokoll](#das-ladeprotokoll-verschlüsselt-was-ein-agent-bekommen-hat) (noch nicht gebaut) **nachträglich nachvollziehen**, soweit ein Agent beteiligt war. Bei Berufsgeheimnisträgern zählt oft genau das: nicht die technische Unmöglichkeit, sondern die klare, protokollierte Grenze zwischen «das System hat es zugelassen» und «der Mensch hat sie bewusst überschritten».
 
 #### Der Transkriptspeicher als zweiter Ort
 
@@ -2469,13 +2488,13 @@ Liest das lokale Modell einen `secret`-Abschnitt und antwortet darüber, steht g
 
 Das ist keine Verletzung von «verlässt das Haus nie» — beides läuft selbst gehostet. Es ist etwas anderes: **Der Inhalt verlässt den regierten Raum.** Mit zwei Folgen. Die [Löschzertifikate](#meilenstein-7--nachweis-messung-nutzungssignale-und-manipulationssichere-quittungen) werden unvollständig, wenn ein Abschnitt aus dem Repo entfernt wird und derselbe Inhalt in Transkripten weiterlebt. Und der Leserkreis endet an der Unterhaltung: Wer ein Transkript einsehen kann, sieht, was der Fragende sehen durfte.
 
-Das gilt für **jede** Agenten-Oberfläche, nicht für eine bestimmte — Verläufe zu speichern ist ihre Normalfunktion. Begrenzt wird es durch [ablaufende Sitzungsdaten](#zwei-instanzen-kein-dauerhafter-nebenbestand), womit das Restrisiko auf ein benennbares Zeitfenster schrumpft statt offen zu bleiben. Zwei Betriebsdetails entscheiden über die Wirksamkeit: Gelöscht wird über die Anwendung, nicht über die Datenbank — sonst bleiben verwaiste Sucheinträge stehen, die den zu löschenden Inhalt enthalten und wie gelöscht aussehen. Und das [Ladeprotokoll](#meilenstein-3--betriebsreife) hält fest, welche Abschnitte in welcher Sitzung geladen wurden, sodass sich beim Löschen gezielt nachfassen lässt.
+Das gilt für **jede** Agenten-Oberfläche, nicht für eine bestimmte — Verläufe zu speichern ist ihre Normalfunktion. Begrenzt wird es durch [ablaufende Sitzungsdaten](#zwei-instanzen-kein-dauerhafter-nebenbestand), womit das Restrisiko auf ein benennbares Zeitfenster schrumpft statt offen zu bleiben. Zwei Betriebsdetails entscheiden über die Wirksamkeit: Gelöscht wird über die Anwendung, nicht über die Datenbank — sonst bleiben verwaiste Sucheinträge stehen, die den zu löschenden Inhalt enthalten und wie gelöscht aussehen. Nach einem Vorfall zeigt das [Ladeprotokoll](#das-ladeprotokoll-verschlüsselt-was-ein-agent-bekommen-hat) (noch nicht gebaut), welche Abschnitte wann an wen gingen, sodass sich gezielt nachfassen lässt.
 
 **Die ehrliche Sprachregelung:** Die Zusagen dieses Systems gelten für die Wissensbasis. Was ein Mensch in einer Unterhaltung erfahren hat, ist danach in dieser Unterhaltung — wie in einer E-Mail oder einem Notizbuch.
 
 #### Der Administrator
 
-**In dieselbe Kategorie fällt der Administrator**, der die Profil-Bindung aus dem vorigen Abschnitt absichtlich aufhebt. Er ist kein neuer Schwachpunkt, sondern derselbe: ein Mensch mit Berechtigung und Absicht. Der Unterschied zum Anwender ist, dass sein Eingriff im Wirkungstest auffällt und im Ladeprotokoll steht.
+**In dieselbe Kategorie fällt der Administrator**, der die Profil-Bindung aus dem vorigen Abschnitt absichtlich aufhebt. Er ist kein neuer Schwachpunkt, sondern derselbe: ein Mensch mit Berechtigung und Absicht. Der Unterschied zum Anwender ist, dass sein Eingriff im Wirkungstest auffällt.
 
 ### Risiken und offene Machbarkeitsfragen
 
@@ -2661,7 +2680,7 @@ Faustregel: Je mehr eine Aufgabe «Standard-Glue-Code» ist, desto stärker der 
 | 12  | Bestandsbefund: Widersprüche im übernommenen Bestand         | ~1–1,5         |
 | **Summe** |                                                        | **~45,5–69**   |
 
-> **Stand der Umsetzung.** Gebaut sind Meilenstein 1 bis 4, 4b und 4d. Meilenstein 4 enthält die Bundle-Mechanik (Bundles mit Manifest und Leserkreis, Adressierung über die Bundle-Kennung samt automatischer Reparatur, Inbox, Referrer-Register, Vokabular-Verwaltung, Drei-Spalten-Merge, OKF-Export), weil Adressierung und Berechtigungsgrenze unter allem liegen. Meilenstein 5 ist zum grossen Teil gebaut; was je Schritt offen ist, steht in [`entwurf/meilenstein-5.md`](entwurf/meilenstein-5.md). Wie taflux Geld verdient, regelt die Lizenz nicht: Der ganze Code steht unter der Apache License 2.0 ([ADR 0052](adr/0052-apache-2-0-fuer-das-ganze-repository.md)).
+> **Stand der Umsetzung.** Gebaut sind Meilenstein 1 bis 4, 4b und 4d. Meilenstein 4 enthält die Bundle-Mechanik (Bundles mit Manifest und Leserkreis, Adressierung über die Bundle-Kennung samt automatischer Reparatur, Inbox, Referrer-Register, Vokabular-Verwaltung, Drei-Spalten-Merge, OKF-Export), weil Adressierung und Berechtigungsgrenze unter allem liegen. **Nicht gebaut ist aus Meilenstein 3 das [Ladeprotokoll](#das-ladeprotokoll-verschlüsselt-was-ein-agent-bekommen-hat); es ist baldigst umzusetzen.** Meilenstein 5 ist zum grossen Teil gebaut; was je Schritt offen ist, steht in [`entwurf/meilenstein-5.md`](entwurf/meilenstein-5.md). Wie taflux Geld verdient, regelt die Lizenz nicht: Der ganze Code steht unter der Apache License 2.0 ([ADR 0052](adr/0052-apache-2-0-fuer-das-ganze-repository.md)).
 
 **Diese Entscheidungen bestimmen die Reihenfolge:**
 
@@ -2707,7 +2726,7 @@ Faustregel: Je mehr eine Aufgabe «Standard-Glue-Code» ist, desto stärker der 
 *Ziel: der Einzelplatz-Stand ist veröffentlichungsreif.*
 
 - Fehler- und Konfliktbehandlung beim Commit (zwei Schreiber gleichzeitig).
-- Ladeprotokoll und Transparenz (welches Wissen wann geladen) — die Rohaufzeichnung; die Exporte darauf folgen in Meilenstein 7. **Je Sitzung werden Endpunkt und Modell mitgeschrieben**; ohne diese beiden Felder ist die aufdeckende Kontrolle aus dem [Vertraulichkeits-Routing](#durchsetzung-in-der-agenten-oberfläche-drei-ebenen) nicht möglich.
+- **[Ladeprotokoll](#das-ladeprotokoll-verschlüsselt-was-ein-agent-bekommen-hat)** (welche Abschnitte ein Agent wann bekommen hat), verschlüsselt und ohne Suchtext. **Noch nicht gebaut, baldigst umzusetzen.** Endpunkt und Programm gehören in jede Zeile; ohne sie ist die aufdeckende Kontrolle aus dem [Vertraulichkeits-Routing](#durchsetzung-in-der-agenten-oberfläche-drei-ebenen) nicht möglich.
 - Erste Kundeninstallation, Feedback zu Editor-Ergonomie, Statusfluss und Prüfaufwand.
 - **Vertrauenssignal im Retrieval:** «bestes Ergebnis nur schwach passend» statt stillschweigend den nächstbesten Treffer als Antwort zu liefern.
 - **Dublettenwarnung beim Schreiben:** dieselbe Ähnlichkeitsliste wie in der Prüf-Kaskade, nur bereits dem Autor gezeigt («das steht so ähnlich schon in X»), damit die Dublette gar nicht erst entsteht.
@@ -2751,7 +2770,7 @@ Der Mechanismus baut nur auf der Klassifizierung aus Meilenstein 2 auf, nicht au
 - CascadeFlow-Integration für die Kostenachse.
 - Audit-Log.
 - Optional: Umformulierungs-Assistent (lokales LLM + Ähnlichkeitsprüfung).
-- **Vertrauensraum im Bundle-Export.** Ein Export für einen eingeschränkten Vertrauensraum wird abgelehnt; der Export kommt nur aus dem uneingeschränkten, ist eine Kopie für den Gebrauch im Haus und erzeugt einen Audit-Eintrag wie jede Modellwahl. Ohne diese Regel hätte der sauberste Mechanismus des Entwurfs eine Hintertür über den Dateipfad.
+- **Vertrauensraum im Bundle-Export.** Ein Export für einen eingeschränkten Vertrauensraum wird abgelehnt; der Export kommt nur aus dem uneingeschränkten, ist eine Kopie für den Gebrauch im Haus und erzeugt einen Eintrag im Audit-Log. Ohne diese Regel hätte der sauberste Mechanismus des Entwurfs eine Hintertür über den Dateipfad.
 
 ***Aufwand: ~3–4,5 PW.*** Der Aufbau der zwei getrennten Indizes plus Endpunkt-Auswahl ~1–1,5 PW — der eigentliche Sicherheitskern; die Endpunkt-Bindung ist dabei billiger als eine Durchreichung durch die Oberfläche, weil kein Erweiterungspunkt gebaut wird. Profil-Einrichtung und Wirkungstest ~0,25–0,5 PW. `classify`-Logik ~0,5 PW. Auslassungs-Markierung und Modellwahl-UI ~0,5 PW. CascadeFlow wird grossenteils *eingekauft* statt gebaut: Integration plus Observe-Modus zum Kalibrieren ~0,5–1 PW. Das lesende [Endpunkt-Profil](#endpunkt-profile) samt CI-Zusicherung ~0,25–0,5 PW — als zweiter Server wären es eher 1,5–2 PW plus dauerhafte Doppelpflege zweier Sicherheitssemantiken.
 
@@ -2808,14 +2827,14 @@ Vollständig beschrieben unter [Maschinelle Pflege](#maschinelle-pflege-erneuern
 
 Beides sollte **vor dem breiten Markteintritt** liegen: Gegen ein Wettbewerbsprodukt mit veröffentlichten Zahlen hilft kein Argument, und ohne Nachweis-Exporte fehlt regulierten Kunden genau das, wofür sie zahlen.
 
-- **Nachweis-Exporte** auf Basis des Ladeprotokolls aus Meilenstein 3: Audit-Berichte über Freigaben, Klassifizierungswechsel, Modellwahl und ausgelassene Auslieferungen — darunter der Nachweis, dass in keiner Sitzung mit einem Cloud-Modell je ein `secret`-Abschnitt ausgeliefert wurde. Löschzertifikate. Berichte auf Rollen- und Teamebene — **nie auf Personenebene**; die Git-Bearbeiterdaten sind allein für den Audit-Trail zugelassen, nicht für Beitragsauswertung.
+- **Nachweis-Exporte** aus Git und dem Audit-Log: Audit-Berichte über Freigaben, Klassifizierungswechsel, Änderungen am Leserkreis und Exporte. Löschzertifikate. Das Ladeprotokoll gehört nicht dazu: taflux kann es nicht lesen, und es ist für den Vorfall da, nicht für Berichte. Berichte auf Rollen- und Teamebene — **nie auf Personenebene**; die Git-Bearbeiterdaten sind allein für den Audit-Trail zugelassen, nicht für Beitragsauswertung.
 - **Reproduzierbarer Retrieval-Benchmark**, gemessen werden Trefferquote, Staleness und Tokens pro Anfrage. Bewusst **gegen einen etablierten Benchmark** statt gegen einen selbstgebauten Korpus: Ein selbst entworfener Test überzeugt niemanden, der ihn nicht selbst entworfen hat. **Die Wahl ist offen** — `LongMemEval` (500 kuratierte Fragen, fünf getrennte Fähigkeitsdimensionen inklusive Abstention), `LoCoMo` (1.540 Fragen, mehrsitzungs-Recall) oder `BEAM` (1 bis 10 Millionen Tokens, produktionsnahe Grössenordnungen). Erste Einschätzung: LongMemEval passt am besten, weil es Wissensaktualisierung und Abstention getrennt bewertet — beides Kernfähigkeiten dieses Systems.
 - **Ein Anteil locker formulierter Anfragen** gehört in jedem Fall dazu: Dort liegt der belegbare Vorsprung des Hybrid-Retrievals gegenüber keyword-basierten Wettbewerbern, und ohne diesen Anteil bleibt er unsichtbar.
 - **Nutzungssignale:** Zählung, welche Abschnitte wie oft ausgeliefert werden. Zwei unmittelbare Anwendungen — die Prüfansicht priorisiert häufig genutzte Abschnitte vor selten genutzten, und selten oder nie ausgelieferte Abschnitte werden als Kandidaten für Bereinigung sichtbar. Bewusst nur Zählung pro Abschnitt, ohne Bezug zu Personen oder Anfragen.
 
 **Manipulationssichere Quittungen.** Die Audit-Ereignisse werden hash-verkettet — jedes Ereignis über das vorhergehende und den eigenen Datensatz, verkettet über Metadaten und Inhalts-Hash, **nie über den Inhalt selbst**, damit gelöschte Inhalte die Kette nicht brechen. Dazu ein **externer Anker**: Der Kettenkopf wird periodisch an ein Ziel geschrieben, das der Kunde bestimmt. Ohne Anker beweist die Kette nichts gegen den Betreiber — genau das ist die Lücke bei den geprüften Nachbarn, die Hash-Ketten bereits haben. Die Ereignisse existieren aus den Meilensteinen 2, 3 und 4; neu sind Verkettung, Anker und das Prüfwerkzeug.
 
-***Aufwand: ~2,5–3,5 PW.*** Nachweis-Exporte ~0,5–1 PW (das Ladeprotokoll steht seit Meilenstein 3, es ist Aggregation und Ausgabe). Nutzungssignale ~0,5 PW (ein Zähler im Retrieval, eine Sortierung in der Prüfansicht). Der Benchmark ~1–1,5 PW, je nach gewähltem Datensatz und dem Aufwand, ihn auf die eigene Bundle-Struktur abzubilden — die eigentliche Arbeit steckt in dieser Abbildung, nicht in der Messung.
+***Aufwand: ~2,5–3,5 PW.*** Nachweis-Exporte ~0,5–1 PW (die Quellen Git und Audit-Log stehen, es ist Aggregation und Ausgabe). Nutzungssignale ~0,5 PW (ein Zähler im Retrieval, eine Sortierung in der Prüfansicht). Der Benchmark ~1–1,5 PW, je nach gewähltem Datensatz und dem Aufwand, ihn auf die eigene Bundle-Struktur abzubilden — die eigentliche Arbeit steckt in dieser Abbildung, nicht in der Messung.
 
 ### Meilenstein 8 — PII-Schutz und Bestandsübernahme
 
@@ -2875,7 +2894,7 @@ Der Gegenentwurf zur Verifikation eines Fremddokuments an Ort und Stelle. Statt 
 - Ausbau des Umformulierungs-Assistenten: Die Ähnlichkeitsprüfung stützt sich nun auf `secret`-Fakten statt nur auf Abschnitte.
 - Die Prüf-Kaskade wird schärfer: Statt Ähnlichkeit meldet nun der deterministische Abgleich, welche Abschnitte ein neues Wissen betrifft.
 
-**Die Konfliktmeldung unterliegt der [Offenlegungsmatrix](#die-offenlegungsmatrix).** Ein Widerspruchspaar, bei dem eine Seite im aktiven Vertrauensraum nicht existiert, wird dem Modell nicht mit Inhalt gemeldet, aber je Richtlinie als L1 — «zu dieser Regel besteht möglicherweise eine abweichende Festlegung, die dieses Modell nicht sehen darf». Unterdrücken wäre die schlechtere Wahl: Der Nutzer handelte dann auf einer Faktenlage, die er für vollständig hält.
+**Die Konfliktmeldung unterliegt der [Offenlegungsmatrix](#die-offenlegungsmatrix).** Ein Widerspruchspaar, bei dem eine Seite im aktiven Vertrauensraum nicht existiert, wird dem Modell nicht mit Inhalt gemeldet, aber je Richtlinie als L1 — «zu dieser Regel besteht möglicherweise eine abweichende Festlegung, die dieses Modell nicht sehen darf». Unterdrücken wäre die schlechtere Wahl: Der Nutzer handelte dann auf einer Faktenlage, die er für vollständig hält. **Noch nicht gebaut:** Heute erfährt der Agent davon nichts. Nur wenn der verborgene Abschnitt selbst zur Suche passt, zählt ihn der allgemeine Hinweis auf Auslassungen mit.
 
 ***Aufwand: ~6–10 PW.*** Die teure Hälfte. Tripel-Extraktion (LLM-gestützt, aber deterministisch reproduzierbar zu halten) und die Konflikt-Engine sind konzeptionell anspruchsvoll — der KI-Hebel ist auf die Implementierung beschränkt, das Design ist menschliche Kopfarbeit. Breite Spanne, weil viel vom Extraktions-Ansatz und der Vokabular-Disziplin abhängt.
 
@@ -3139,7 +3158,7 @@ Die Aufwände sind Planungsgrössen, keine Zusagen. Die realistische Bandbreite 
 - Kann ein Agent den Retrieval-Modus lockern, wenn der Mensch ein strict-Profil gewählt hat?
 - Lässt sich ein Cloud-Modell mit dem vollen Endpunkt verbinden — über freie Modellwahl, über Presets, über Query-Parameter in der URL oder über das Server-Menü des Chat-Bereichs?
 - Kann ein gewöhnlicher Nutzer ein eigenes Profil anlegen und dabei Modell und Endpunkt frei kombinieren?
-- Steht in jedem Ladeprotokoll-Eintrag, über welchen Endpunkt und mit welchem Modell geladen wurde?
+- Steht in jedem Eintrag des Ladeprotokolls, über welchen Endpunkt und mit welchem Programm geladen wurde, und nirgends der Suchtext? Lässt er sich ohne den privaten Schlüssel nicht lesen?
 - Erscheint die Auslassungs-Markierung auch dann, wenn das Modell sie im Text unterschlägt?
 - Taucht ein Inhalt aus einer Sitzung im geschlossenen Raum je im Kontext eines offeneren Raums auf — über Gedächtnis, Subagenten oder eine hochgeladene Datei?
 - Kann ein Agent des einen Profils einen Subagenten des anderen aufrufen?

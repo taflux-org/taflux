@@ -70,6 +70,7 @@ taflux always knows who is asking.
 | [0022](../../adr/0022-row-level-security-zurueckgestellt.md) | No row-level security in the database. |
 | [0032](../../adr/0032-row-level-security-weiter-zurueckgestellt.md) | This stays so, although the editor reads from the database. |
 | [0110](../../adr/0110-the-text-an-agent-replaced-is-shown-to-people-only.md) | No agent reads text from the Git history. |
+| [0112](../../adr/0112-the-audit-log-records-no-searches-and-nothing-git-already-holds.md) | The audit log records no searches, and nothing that Git already holds. |
 
 ## Confidentiality and trust spaces
 
@@ -214,7 +215,6 @@ not find the reasons in one place:
 | Only a person may confirm | concept, several ADRs |
 | [Protection zones](../glossary/protection-zone.md) as separate installations | [design](../../entwurf/separate-repositories-joint-queries.md) and roadmap |
 | The embedding model needs [no consent](../crosscutting/models.md) for a provider | nowhere |
-| The [audit log](../crosscutting/audit-log.md) has no period after which it is deleted | `SECURITY.md` names it as a limit |
 
 ## See also
 

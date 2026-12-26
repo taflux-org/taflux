@@ -1,32 +1,14 @@
-import { randomBytes } from "node:crypto";
-
 import type { ModelDisclosure, WithheldCount } from "@taflux/knowledge-store";
 
 /**
- * Delivery findings (§Der Auslieferungsbefund): every delivery gets an id and
- * possibly a finding about what was left out. The finding helps humans but can
- * leak information to models, and both read the same tool result.
+ * Delivery findings (§Der Auslieferungsbefund): the answer to a search says
+ * what may have been left out. The finding helps humans but can leak
+ * information to models, and both read the same tool result. It is part of
+ * the answer only and is recorded nowhere (ADR 0112).
  */
 
-/** Why a section was left out. Mirrors `OmissionReason` in the registry. */
-export type DeliveryReason = "confidentiality" | "contradiction";
-
-/**
- * The id every delivery carries, including those that omitted nothing;
- * otherwise its presence alone would reveal an omission.
- */
-export function newDeliveryId(): string {
-  return `dlv-${randomBytes(6).toString("hex")}`;
-}
-
-/** What the server knows about one delivery; never sent out in full. */
+/** What the server counted for one search; never sent out in full. */
 export interface DeliveryRecord {
-  delivery_id: string;
-  /** The trust space the endpoint served. */
-  space: string;
-  /** `EndpointProfile.name`. */
-  profile: string;
-  reason: DeliveryReason;
   /** Confidentiality omissions, governed by the disclosure level. */
   count: WithheldCount;
   /**
@@ -35,7 +17,6 @@ export interface DeliveryRecord {
    * the sum would reveal the confidentiality count. Absent in permissive mode.
    */
   trust?: WithheldCount;
-  at: string;
 }
 
 /**
@@ -49,7 +30,7 @@ export interface ModelFinding {
 }
 
 /** The sentence a model sees at L0, identical for every delivery. */
-const CONSTANT_NOTE = "Delivery recorded. Ask a human-authenticated client for its status.";
+const CONSTANT_NOTE = "Searched in what this endpoint may read.";
 
 /**
  * Added wherever a count is given. Counts come from a relevance estimate (the
@@ -81,7 +62,7 @@ function trustFields(count: WithheldCount | undefined): Record<string, unknown> 
  * Renders the model-visible finding at a disclosure level
  * (concept, «Die Offenlegungsmatrix»):
  *
- * - L0: the constant sentence and the id. Also what an endpoint gets when no
+ * - L0: the constant sentence. Also what an endpoint gets when no
  *   filtering space is resolved (`resolveDisclosure`). Not the default of a
  *   filtering space: that is L2 (`modelDisclosureFor`, trust-spaces.ts).
  * - L1: additionally, that something may have been left out.
@@ -90,7 +71,6 @@ function trustFields(count: WithheldCount | undefined): Record<string, unknown> 
  * The wording is hedged because counts are estimates.
  */
 export function modelFinding(record: DeliveryRecord, disclosure: ModelDisclosure): ModelFinding {
-  const base = { delivery_id: record.delivery_id };
   // The trust part does not depend on the level: the caller can reveal these
   // sections itself.
   const tLine = trustLine(record.trust);
@@ -101,7 +81,7 @@ export function modelFinding(record: DeliveryRecord, disclosure: ModelDisclosure
     // Only the trust part varies, and it says nothing about the closed space.
     return {
       text: `${CONSTANT_NOTE}${tLine}${tail}`,
-      structured: { ...base, ...tFields },
+      structured: { ...tFields },
     };
   }
 
@@ -113,18 +93,17 @@ export function modelFinding(record: DeliveryRecord, disclosure: ModelDisclosure
         `${CONSTANT_NOTE} Whether anything relevant was left out could not be ` +
         `determined for this delivery — please treat the answer as possibly ` +
         `incomplete.${tLine}`,
-      structured: { ...base, omissions_checked: false, ...tFields },
+      structured: { omissions_checked: false, ...tFields },
     };
   }
 
   if (record.count.withheld === 0) {
     return {
       text: `${CONSTANT_NOTE}${tLine}${tail}`,
-      structured: { ...base, omissions_checked: true, ...tFields },
+      structured: { omissions_checked: true, ...tFields },
     };
   }
 
-  const noun = record.reason === "contradiction" ? "contradiction" : "omission";
   const plural = record.count.withheld === 1 ? "" : "s";
 
   if (disclosure === "L1") {
@@ -135,7 +114,6 @@ export function modelFinding(record: DeliveryRecord, disclosure: ModelDisclosure
         `reach. Please check, and consider asking again under the local ` +
         `profile for the full picture.${tLine} ${VAGUENESS}`,
       structured: {
-        ...base,
         omissions_checked: true,
         possible_omissions: true,
         ...tFields,
@@ -145,49 +123,16 @@ export function modelFinding(record: DeliveryRecord, disclosure: ModelDisclosure
 
   return {
     text:
-      `${CONSTANT_NOTE} ${record.count.withheld} potential ${noun}${plural} ` +
-      `(${record.reason}). This answer may be incomplete — please check, and ` +
+      `${CONSTANT_NOTE} ${record.count.withheld} potential omission${plural} ` +
+      `(confidentiality). This answer may be incomplete — please check, and ` +
       `consider asking again under the local profile for the full picture.` +
       `${tLine} ${VAGUENESS}`,
     structured: {
-      ...base,
       omissions_checked: true,
       possible_omissions: true,
       potential_omissions: record.count.withheld,
-      omission_reason: record.reason,
+      omission_reason: "confidentiality",
       ...tFields,
     },
   };
-}
-
-/**
- * Bounded in-memory deliveries for `get_delivery_status`, newest last. Lost on
- * restart; older deliveries are looked up in the audit log.
- */
-export class DeliveryLog {
-  private readonly records: DeliveryRecord[] = [];
-
-  constructor(private readonly limit = 200) {}
-
-  record(entry: DeliveryRecord): void {
-    this.records.push(entry);
-    if (this.records.length > this.limit) this.records.shift();
-  }
-
-  get(id: string): DeliveryRecord | undefined {
-    return this.records.find((r) => r.delivery_id === id);
-  }
-
-  /** Newest first. */
-  recent(n = 20): DeliveryRecord[] {
-    return this.records.slice(-n).reverse();
-  }
-
-  /**
-   * How many deliveries in this session may have omitted something. For the
-   * human channel only: it aggregates what L0 withholds from the model.
-   */
-  countWithOmissions(): number {
-    return this.records.filter((r) => r.count.checked && r.count.withheld > 0).length;
-  }
 }

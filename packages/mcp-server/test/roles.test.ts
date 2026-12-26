@@ -417,15 +417,6 @@ describe("list_bundles names nothing the person may not read", () => {
   });
 });
 
-describe("the log of deliveries is for admins", () => {
-  it("holds everyone's search queries: refused to someone who is no admin", async () => {
-    const thomas = await call(THOMAS, "list_deliveries", {});
-    expect(reason(thomas)).toBe("role_missing_admin");
-    const petra = await call(PETRA, "list_deliveries", {});
-    expect(petra.isError, JSON.stringify(petra)).toBeFalsy();
-  });
-});
-
 describe("resolving the references of every bundle is for admins", () => {
   // It only reads, but it reads the referrer register of every bundle and
   // names broken

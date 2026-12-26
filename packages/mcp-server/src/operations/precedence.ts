@@ -151,8 +151,7 @@ export async function precedenceFor(
    * side's title and the edge note (text of the far bundle), so an entry
    * whose far side lies in a bundle the asker cannot read is left out — the
    * same as for a far side the trust space does not admit (docs/entwurf/vorrang.md
-   * §5). Absent: every side counts as readable, as for the comparisons in
-   * `hiddenPrecedenceFor`, which only count and go to the audit log.
+   * §5). Absent: every side counts as readable.
    */
   mayRead: (file: string) => boolean = () => true,
   /** Filled with the edges left out because of `mayRead`, per hit. */

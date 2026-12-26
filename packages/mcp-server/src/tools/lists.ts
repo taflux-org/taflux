@@ -85,7 +85,7 @@ export function registerListTools(reg: RegisterTool, ctx: ToolContext): void {
               "(full text, vectors, the reranker where the space allows it), " +
               "the literal hits after them; one page. Every filter applies " +
               "before ranking. Says ranked_by_meaning, or meaning_unavailable " +
-              "when it fell back to the literal list. Writes no delivery line.",
+              "when it fell back to the literal list.",
           ),
         thorough: z
           .boolean()
@@ -118,8 +118,6 @@ export function registerListTools(reg: RegisterTool, ctx: ToolContext): void {
             ...(vocab ? { vocab } : {}),
             // The search by meaning of this endpoint's own space, for the
             // editor's search field (entwurf suche-nach-bedeutung-im-editor).
-            // No delivery line: a person reading in the editor is not a
-            // delivery to a model (§3.3).
             // The mixed list (docs/graveyard/entwurf/suche-nach-bedeutung-im-editor.md#tfx-96b59f4)
             // when the editor's search runs without reranker, the default
             // (ADR 0045); with TAFLUX_EDITOR_SEARCH_RERANK=on the ranked list

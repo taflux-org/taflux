@@ -7,7 +7,6 @@ import { EDGE_CACHE_FORMAT, HashingEmbedder } from "@taflux/retrieval";
 import { testPgUrl } from "@taflux/retrieval/testing";
 import pg from "pg";
 import { afterEach, beforeEach, describe, expect, inject, it } from "vitest";
-import { NullAuditLog } from "../src/audit.js";
 import { SystemGit } from "../src/git-adapter.js";
 import { Indexer } from "../src/indexer/indexer.js";
 import { isKnowledgeFile } from "../src/operations/notes.js";
@@ -127,7 +126,6 @@ function newIndexer(g: SystemGit): Indexer {
       { name: "local", url: dbs.local },
       { name: "cloud", url: dbs.cloud },
     ],
-    audit: new NullAuditLog(),
     log: () => undefined,
   });
 }

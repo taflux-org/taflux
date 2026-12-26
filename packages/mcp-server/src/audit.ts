@@ -5,13 +5,14 @@ import { join } from "node:path";
  * The audit log (§Punkt 9): `.taflux/audit/<date>.jsonl` under the bundle
  * root, append-only, one JSON object per line.
  *
- * Every line is recorded at L3; disclosure levels only limit what a model is
- * told.
+ * What goes in: only what Git does not already hold and somebody has a
+ * concrete question about (ADR 0112): refusals, exports, exceptions shown,
+ * runs of the review cycle. No search and nothing about its answer.
  *
  * - Not in Git: it is operational data, never indexed, and added to
  *   `.gitignore` on first write.
  * - Never fatal: write failures are kept in `lastError` instead of failing
- *   the delivery, so the log is best-effort and not sole proof of a delivery.
+ *   the call, so the log is best-effort and no complete proof.
  * - Roles, not persons: only profile and space are recorded, never who asked.
  *   Who changed what goes, only when `schema/repo.md` asks for it, into a
  *   log of its own with a retention (FilePersonAuditLog below).
@@ -20,53 +21,6 @@ import { join } from "node:path";
 /** One log line, discriminated by `kind`. */
 export type AuditEntry =
   | ExceptionShown
-  | {
-      kind: "delivery";
-      delivery_id: string;
-      at: string;
-      profile: string;
-      space: string;
-      /**
-       * The request text, needed to replay an omission finding. It may be
-       * derived from secrets (§Exfiltration), which makes the log directory as
-       * sensitive as the queries.
-       */
-      query: string;
-      /** The commit the delivery was served from, for deterministic replay. */
-      commit?: string;
-      mode: string;
-    }
-  | {
-      kind: "omission";
-      delivery_id: string;
-      at: string;
-      space: string;
-      reason: "confidentiality" | "trust" | "contradiction";
-      checked: boolean;
-      withheld: number;
-      /**
-       * The withheld sections (L3). They reach the log directly from the side
-       * holding the closed index and are never returned to the caller.
-       */
-      section_ids: string[];
-    }
-  | {
-      /**
-       * A quarantine transition (E5-a §3.6): `enter` on a blind write, then
-       * exactly one exit: `free` (to unconfirmed), `commit` (to confirmed) or
-       * `expire` (deleted by the expiry run). Together they account for every
-       * quarantined section.
-       */
-      kind: "quarantine";
-      at: string;
-      transition: "enter" | "free" | "commit" | "expire";
-      file: string;
-      section_id: string;
-      /** The write-only client that produced the section (its configured id). */
-      client?: string;
-      /** The actor of the exit: "human" or "process:quarantine-expiry-<date>". */
-      by?: string;
-    }
   | {
       /**
        * A refusal of the decision point (`authorize()`, ADR 0021): which
@@ -112,53 +66,6 @@ export type AuditEntry =
         due: number;
         selected: number;
       }[];
-    }
-  | {
-      /**
-       * One bundle added to or removed from a list of the policy of edge
-       * suggestions (ADR 0087): «excluded» (its texts never go to the
-       * model) or «only within its own bundle». Both directions, so the
-       * log shows since when a bundle was excluded; removing from
-       * «excluded» is the one after which texts go to the model. From
-       * the settings and from `create_bundle`. Who did it goes, as for
-       * every change, into the person log when schema/repo.md asks for it.
-       */
-      kind: "suggestion_policy_list";
-      at: string;
-      list: "excluded_bundles" | "within_bundle_only";
-      bundle_id: string;
-      /** The bundle's path when it changed, for a person reading the log. */
-      bundle: string;
-      change: "added" | "removed";
-      commit: string;
-    }
-  | {
-      /**
-       * Notes moved within one bundle (ADR 0088): which bundle and how
-       * many, no paths: they can tell content, and git holds them.
-       */
-      kind: "notes_moved";
-      at: string;
-      bundle_id: string;
-      count: number;
-      commit: string;
-    }
-  | {
-      /** A bundle given a new path (ADR 0088); its id stays. */
-      kind: "bundle_renamed";
-      at: string;
-      bundle_id: string;
-      from: string;
-      to: string;
-      commit: string;
-    }
-  | {
-      /** An empty bundle deleted (ADR 0088). */
-      kind: "bundle_deleted";
-      at: string;
-      bundle_id: string;
-      bundle: string;
-      commit: string;
     };
 
 export interface AuditPort {
@@ -206,7 +113,7 @@ export class FileAuditLog implements AuditPort {
       await mkdir(join(this.root, AUDIT_DIR), { recursive: true });
       await this.ensureIgnored();
       // One O_APPEND write per line is atomic enough for concurrent
-      // endpoints on one host, and avoids locks that could block a delivery.
+      // endpoints on one host, and avoids locks that could block a call.
       await appendFile(path, `${JSON.stringify(entry)}\n`, "utf8");
     } catch (err) {
       this.lastError = err instanceof Error ? err : new Error(String(err));
@@ -219,8 +126,8 @@ export class FileAuditLog implements AuditPort {
   }
 
   /**
-   * Adds `.taflux/` to `.gitignore` once per process, so delivery queries are
-   * not committed by accident.
+   * Adds `.taflux/` to `.gitignore` once per process, so the log is not
+   * committed by accident.
    */
   private async ensureIgnored(): Promise<void> {
     if (this.ignored) return;
@@ -246,11 +153,10 @@ export class FileAuditLog implements AuditPort {
  * Who changed what: only when `schema/repo.md` says
  * `audit_person: changes`, only for writes, never for searches.
  *
- * Kept apart from the log above, in `.taflux/audit/person/<date>.jsonl`, for
- * two reasons: these lines name a person and are deleted after
+ * Kept apart from the log above, in `.taflux/audit/person/<date>.jsonl`:
+ * these lines name a person and are deleted after
  * `audit_person_retention_months` (default 12), while the lines above have
- * no such limit; and the readers of the log above (`readDeliveries`) never
- * see them.
+ * no such limit.
  */
 export interface PersonChange {
   kind: "change";
@@ -348,81 +254,4 @@ export class NullAuditLog implements AuditPort {
   async append(): Promise<void> {
     // Intentionally empty.
   }
-}
-
-/**
- * A delivery line joined with its omission lines. Section ids are dropped
- * because the human channel only gets L2 (existence, count and reason).
- */
-export interface DeliverySummary {
-  delivery_id: string;
-  at: string;
-  space: string;
-  profile: string;
-  query: string;
-  mode: string;
-  /** Confidentiality omissions, or 0 when no such line exists. */
-  withheld: number;
-  /** Trust omissions; never summed with `withheld`. */
-  trust_withheld: number;
-}
-
-/**
- * Recent deliveries, newest first, read from the last `days` daily files.
- * Truncated lines (e.g. from a crash mid-append) are skipped.
- */
-export async function readDeliveries(
-  root: string,
-  limit = 50,
-  days = 7,
-  now: Date = new Date(),
-): Promise<DeliverySummary[]> {
-  const deliveries = new Map<string, DeliverySummary>();
-  for (let i = 0; i < days; i++) {
-    const day = new Date(now.getTime() - i * 86_400_000).toISOString();
-    let text: string;
-    try {
-      text = await readFile(auditPathFor(root, day), "utf8");
-    } catch {
-      continue;
-    }
-    for (const raw of text.split("\n")) {
-      if (raw.trim() === "") continue;
-      let entry: AuditEntry;
-      try {
-        entry = JSON.parse(raw) as AuditEntry;
-      } catch {
-        continue;
-      }
-      if (entry.kind === "delivery") {
-        const existing = deliveries.get(entry.delivery_id);
-        deliveries.set(entry.delivery_id, {
-          delivery_id: entry.delivery_id,
-          at: entry.at,
-          space: entry.space,
-          profile: entry.profile,
-          query: entry.query,
-          mode: entry.mode,
-          withheld: existing?.withheld ?? 0,
-          trust_withheld: existing?.trust_withheld ?? 0,
-        });
-      } else if (entry.kind === "omission") {
-        // The delivery line may be in an older file not read yet.
-        const row = deliveries.get(entry.delivery_id) ?? {
-          delivery_id: entry.delivery_id,
-          at: entry.at,
-          space: entry.space,
-          profile: "(unknown)",
-          query: "",
-          mode: "",
-          withheld: 0,
-          trust_withheld: 0,
-        };
-        if (entry.reason === "trust") row.trust_withheld += entry.withheld;
-        else row.withheld += entry.withheld;
-        deliveries.set(entry.delivery_id, row);
-      }
-    }
-  }
-  return [...deliveries.values()].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0)).slice(0, limit);
 }

@@ -360,30 +360,6 @@ export async function getPolicyOp(fs: FileSystemPort): Promise<PolicyView> {
   }
 }
 
-/** One change of a list, for the audit log. */
-export interface PolicyListChange {
-  list: "excluded_bundles" | "within_bundle_only";
-  bundle_id: string;
-  bundle: string;
-  change: "added" | "removed";
-}
-
-function listChanges(
-  before: EdgeSuggestionPolicy | null,
-  after: EdgeSuggestionPolicy,
-  map: BundleMap,
-): PolicyListChange[] {
-  const out: PolicyListChange[] = [];
-  for (const list of ["excluded_bundles", "within_bundle_only"] as const) {
-    const was = new Set((before?.[list] ?? []).map((b) => b.bundle_id));
-    const is = new Set(after[list].map((b) => b.bundle_id));
-    const path = (id: string) => map.byId(id)?.path ?? "";
-    for (const id of is) if (!was.has(id)) out.push({ list, bundle_id: id, bundle: path(id), change: "added" });
-    for (const id of was) if (!is.has(id)) out.push({ list, bundle_id: id, bundle: path(id), change: "removed" });
-  }
-  return out;
-}
-
 function invalid(detail: string): WriteRuleError {
   return new WriteRuleError(detail, { reason: "suggestion_policy_invalid", params: { detail } });
 }
@@ -415,8 +391,7 @@ function checkedLists(policy: EdgeSuggestionPolicy, map: BundleMap): EdgeSuggest
  * Writes schema/edge-suggestions.md as a commit. Admins (checked at the
  * tool boundary), people only. What is written is read back with the same
  * parser before it is committed: a value the process would refuse is
- * refused here, not discovered later in its log. Returns the changes of
- * the two lists, for the audit log.
+ * refused here, not discovered later in its log.
  */
 export async function setPolicyOp(
   fs: FileSystemPort,
@@ -424,7 +399,7 @@ export async function setPolicyOp(
   author: GitAuthor,
   actor: Actor,
   policy: EdgeSuggestionPolicy,
-): Promise<{ commit: string | null; changes: PolicyListChange[] }> {
+): Promise<{ commit: string | null }> {
   if (actor !== "human") {
     throw new WriteRuleError("only a person changes the policy of edge suggestions", {
       reason: "suggestion_policy_invalid",
@@ -433,24 +408,16 @@ export async function setPolicyOp(
   }
   const map = await loadBundleMap(fs);
   const text = serializeEdgeSuggestionPolicy(checkedLists(policy, map));
-  let written: EdgeSuggestionPolicy;
   try {
-    // biome-ignore lint/style/noNonNullAssertion: text is a string, and only a missing text gives null.
-    written = parseEdgeSuggestionPolicy(text)!;
+    parseEdgeSuggestionPolicy(text);
   } catch (err) {
     throw invalid(String((err as Error).message));
   }
   const previous = await fs.readFile(EDGE_SUGGESTIONS_PATH);
-  if (previous === text) return { commit: null, changes: [] };
-  let before: EdgeSuggestionPolicy | null = null;
-  try {
-    before = parseEdgeSuggestionPolicy(previous);
-  } catch {
-    // An unreadable file before: every entry now counts as added.
-  }
+  if (previous === text) return { commit: null };
   await fs.writeFile(EDGE_SUGGESTIONS_PATH, text);
   const commit = await git.commit([EDGE_SUGGESTIONS_PATH], "taflux: set_edge_suggestion_policy", author);
-  return { commit, changes: listChanges(before, written, map) };
+  return { commit };
 }
 
 /**

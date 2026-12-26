@@ -149,10 +149,6 @@ const ALLOWED: Record<string, Record<string, string>> = {
       "writes remove and purgeSections (ADR 0074, 2026-12-11): a yes or no " +
       "that decides whether the file's row in doc_files goes; never a row, " +
       "and no tool calls it",
-    holdsSection:
-      "whether one section is held, for the index service checking a hit a " +
-      "filtering endpoint sent (Entscheid 24, 2026-11-20); returns a yes " +
-      "or no, never a row, and only to the service",
     differingFiles:
       "the consistency check (decided 2026-11-21): every row compared with " +
       "what a pass over git would write, in the index service; it returns " +

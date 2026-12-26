@@ -29,7 +29,6 @@ dist/
 /.env.*
 !/.env.example
 /docs/uebergabe/
-/HISTORY.md
 /.gitignore_KOPIE
 /Claude outputs/
 /.pg_search-source.tar.gz

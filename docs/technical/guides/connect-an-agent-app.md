@@ -93,7 +93,6 @@ returns these fields in `structuredContent`:
 
 | Field | Meaning |
 | --- | --- |
-| `delivery_id` | number of the delivery; always there |
 | `omissions_checked` | whether taflux could count at all; `false` does **not** mean that nothing is missing |
 | `possible_omissions` | something confidential may be missing |
 | `potential_omissions` | how many confidential sections, as an estimate |
@@ -104,8 +103,6 @@ Which of the fields for confidential sections appear depends on the
 
 **Never add the last two numbers.** Someone could repeat the search without `strict` and work out the
 confidential number from the difference.
-
-In the editor, administrators see which searches left something out, whatever the app shows.
 
 ## Check
 

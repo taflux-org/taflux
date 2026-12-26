@@ -44,14 +44,9 @@ documented on purpose, so nobody mistakes them for guarantees.
   taflux reports how many it found by a relevance check; there may be more.
   An export reports how many sections it left out and why
   (`x-taflux-state.omitted`), which tells its reader that something was left out.
-- **A delivery that was never checked for omissions shows 0 omissions.**
-  The list of deliveries (`list_deliveries`), and after a restart also
-  `get_delivery_status`, cannot tell "checked, nothing left out" from
-  "never checked". Do not read 0 as "nothing was left out".
-- **The audit log keeps request texts and has no retention period.** Lines
-  about deliveries are kept indefinitely; writing them is best effort (a
-  failed write does not stop a delivery). Treat the log directory as being
-  as sensitive as the knowledge base.
+- **Searches are not recorded.** After an incident, taflux cannot say what an
+  agent searched for or read. An encrypted log of what it received is planned
+  ([ADR 0112](docs/adr/0112-the-audit-log-records-no-searches-and-nothing-git-already-holds.md)).
 - **Blind-written text in quarantine expires only when the expiry runs.**
   With Docker Compose the service `quarantine-expiry` runs it once a day
   (`TAFLUX_QUARANTINE_EXPIRY_AT`; see

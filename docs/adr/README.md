@@ -97,7 +97,7 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0004](0004-hybride-suche-pg-search-und-pgvector.md) | Hybrid Search: Full-Text Search mit pg_search (BM25), Vector Search mit pgvector | Accepted |
 | [0005](0005-vektoren-qwen3-mrl-halfvec-reranker.md) | Embeddings mit Qwen3-Embedding-4B, Two-Pass Retrieval (MRL, halfvec), Reranking mit Qwen3-Reranker-4B | Accepted |
 | [0006](0006-schreiben-nacheinander-sperre-je-repository.md) | Schreibvorgänge nacheinander: ein Write Lock je Repository, Dateien atomar ersetzen | Accepted |
-| [0007](0007-indexdienst-ein-schreiber-endpunkte-lesen.md) | Ein Indexdienst schreibt die Suchdatenbanken, die Endpunkte lesen nur | Accepted |
+| [0007](0007-indexdienst-ein-schreiber-endpunkte-lesen.md) | Ein Indexdienst schreibt die Suchdatenbanken, die Endpunkte lesen nur | Accepted; Zeilen im Protokoll superseded by 0112 |
 | [0008](0008-partitionierung-nach-bundle.md) | Suchtabelle partitioniert nach Bundle | Superseded by 0071 |
 | [0009](0009-suche-nur-in-lesbaren-bundles.md) | Die Suche bekommt die lesbaren Bundles als Pflichtangabe und filtert vor dem Ranking | Accepted; Punkt 5 superseded by 0017, Punkt 6 by 0022, SQLite by 0030 |
 | [0010](0010-leserkreis-an-der-werkzeuggrenze.md) | Leserkreis an der Werkzeuggrenze: Eingaben, die Wissen bezeichnen, werden vor dem Werkzeug geprüft | Accepted |
@@ -105,7 +105,7 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0012](0012-agenten-tokens-des-idp-direkt-pruefen.md) | Agenten: taflux prüft die Tokens des IdP selbst; welche Empfänger gelten | Accepted |
 | [0013](0013-eingang-je-bundle.md) | Eingang je Bundle: eine neue Notiz nennt ihr Ziel und wartet im Eingang dieses Bundles | Accepted |
 | [0014](0014-rollen-je-bundle.md) | Rollen je Bundle: reader, maintainer, confirmer, admin | Accepted; Punkt 7 teils abgelöst durch 0051 |
-| [0015](0015-gesperrte-bundles-unsichtbar.md) | Übersichten verraten nichts Gesperrtes: gesperrte Bundles unsichtbar, Protokoll der Auslieferungen nur für admins | Accepted; Includes superseded by 0017 |
+| [0015](0015-gesperrte-bundles-unsichtbar.md) | Übersichten verraten nichts Gesperrtes: gesperrte Bundles unsichtbar, Protokoll der Auslieferungen nur für admins | Accepted; Includes superseded by 0017, Protokoll der Auslieferungen by 0112 |
 | [0016](0016-einzelperson-ohne-idp.md) | Einzelperson: eine Person allein arbeitet ohne Identity Provider, festgelegt in der Konfiguration des Servers | Accepted; mit PostgreSQL seit 0030; in Teilen abgelöst durch 0051 |
 | [0017](0017-keine-includes-kanten-ueber-bundle-grenzen.md) | Keine Includes mehr: Bundles stehen nebeneinander, Kanten dürfen in jedes Bundle zeigen | Accepted |
 | [0018](0018-kante-verfeinert-ausnahme-nur-aus-widerspruch.md) | Kante «verfeinert» für Präzisierungen; «ausnahme_von» entsteht nur beim Auflösen eines Widerspruchs | Accepted |
@@ -177,8 +177,8 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0084](0084-hosts-set-up-with-compose-cloud-init-and-scripts.md) | The hosts are set up with Docker Compose, cloud-init and scripts; the DMZ host is replaced, not changed, and has no SSH | Accepted |
 | [0085](0085-edge-suggestions-by-a-language-model-in-a-process-of-their-own.md) | Edges are suggested by a language model, in a process of their own, into a log; people accept or reject them | Accepted |
 | [0086](0086-between-two-local-bundles-only-related-and-terms-with-a-role-are-protected.md) | Between two bundles with scope local only the type with the role `related`; a term with a role is protected | Accepted |
-| [0087](0087-edge-suggestions-every-type-either-direction-what-set-relation-takes-best-five.md) | Edge suggestions: every type, either direction, only what `set_relation` takes, the best five per section | Accepted |
-| [0088](0088-notes-move-within-a-bundle-bundles-renamed-and-deleted-by-admins.md) | Notes move within their bundle in one commit, with a preview; bundles are renamed and deleted by admins | Accepted; point 9 changed by 0101 |
+| [0087](0087-edge-suggestions-every-type-either-direction-what-set-relation-takes-best-five.md) | Edge suggestions: every type, either direction, only what `set_relation` takes, the best five per section | Accepted; point 8 superseded by 0112 |
+| [0088](0088-notes-move-within-a-bundle-bundles-renamed-and-deleted-by-admins.md) | Notes move within their bundle in one commit, with a preview; bundles are renamed and deleted by admins | Accepted; point 9 changed by 0101, point 8 superseded by 0112 |
 | [0089](0089-node-26-pnpm-installed-by-npm-on-debian-bookworm.md) | taflux runs on Node 26; the image installs pnpm with npm in the version `packageManager` names, on Debian bookworm | Accepted |
 | [0090](0090-tsdown-builds-the-packages-instead-of-tsup.md) | tsdown builds knowledge-store, retrieval and mcp-server instead of tsup | Accepted |
 | [0091](0091-biome-lints-instead-of-eslint-no-formatter-yet-typescript-7-only.md) | Biome lints instead of ESLint; no formatter yet; TypeScript 7 is the only TypeScript | Accepted; point 6 superseded by 0092 |
@@ -200,6 +200,9 @@ Betroffener Code, ausführliche Entwürfe, Tests, externe Quellen.
 | [0107](0107-explorer-docks-beside-the-list-and-shows-folders-before-notes.md) | The explorer docks beside the list, shows folders before notes, and the path above the list leads into it | Accepted; point 4 extended by 0108 |
 | [0108](0108-in-the-explorer-tab-leads-from-a-row-to-its-symbols.md) | In the explorer Tab leads from a row to its symbols | Accepted |
 | [0109](0109-each-search-and-each-folder-found-is-a-step-in-the-browser-history.md) | Each search and each folder found is a step in the browser history | Accepted |
+| [0110](0110-the-text-an-agent-replaced-is-shown-to-people-only.md) | The text an agent replaced is shown to people only; no agent reads text from the Git history | Accepted |
+| [0111](0111-edge-suggestions-by-a-model-at-a-provider-only-for-the-whole-closed-trust-space.md) | The edge suggestions may ask a language model at a provider, but only one that may see the whole closed trust space | Accepted |
+| [0112](0112-the-audit-log-records-no-searches-and-nothing-git-already-holds.md) | The audit log records no searches, and nothing that Git already holds | Accepted |
 
 ## Quellen zur Form
 

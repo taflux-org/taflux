@@ -62,7 +62,7 @@ license: Apache-2.0
 * [Permissions](crosscutting/permissions.md) - Who may read, change, confirm and manage what, and where taflux decides about it.
 * [Confidentiality](crosscutting/confidentiality.md) - How taflux keeps closed knowledge away from models that must not see it, and where this protection ends.
 * [Models](crosscutting/models.md) - Which AI models taflux uses, where they may run, what each one reads, and what happens if one does not answer.
-* [Audit log](crosscutting/audit-log.md) - What taflux records about deliveries, changes and refusals, and which personal data it contains.
+* [Audit log](crosscutting/audit-log.md) - What taflux records about changes, refusals and exports, what it does not record, and which personal data this contains.
 
 # Deployment
 

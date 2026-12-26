@@ -15,7 +15,6 @@ import { HashingEmbedder } from "@taflux/retrieval";
 import { testPgUrl } from "@taflux/retrieval/testing";
 import pg from "pg";
 import { afterEach, beforeEach, describe, expect, inject, it } from "vitest";
-import { type AuditPort, NullAuditLog } from "../src/audit.js";
 import { loadBundleMap } from "../src/bundle-registry.js";
 import { BundleFileSystem } from "../src/fs-adapter.js";
 import { SystemGit } from "../src/git-adapter.js";
@@ -69,14 +68,7 @@ async function query<T = Record<string, unknown>>(url: string, sql: string, para
   }
 }
 
-class MemoryAudit implements AuditPort {
-  lines: Record<string, unknown>[] = [];
-  async append(entry: Record<string, unknown>): Promise<void> {
-    this.lines.push(entry);
-  }
-}
-
-function newIndexer(audit: AuditPort = new NullAuditLog(), log: (line: string) => void = () => undefined): Indexer {
+function newIndexer(log: (line: string) => void = () => undefined): Indexer {
   return new Indexer({
     git: new SystemGit(root),
     embedder: new HashingEmbedder(256),
@@ -84,7 +76,6 @@ function newIndexer(audit: AuditPort = new NullAuditLog(), log: (line: string) =
       { name: "local", url: dbs.local },
       { name: "cloud", url: dbs.cloud },
     ],
-    audit,
     log,
   });
 }
@@ -531,7 +522,7 @@ describe("index service (TAFLUX_TEST_PG_URL)", () => {
   // (otherwise «quiet» could be reached by writing no line at all).
   it("a pass with nothing to do writes no log line; a pass that reads a commit writes one", async () => {
     const lines: string[] = [];
-    const indexer = newIndexer(new NullAuditLog(), (l) => lines.push(l));
+    const indexer = newIndexer((l) => lines.push(l));
     try {
       const first = await indexer.sync();
       expect(first.idle).toBe(false);
@@ -554,31 +545,22 @@ describe("index service (TAFLUX_TEST_PG_URL)", () => {
     }
   });
 
-  // No endpoint builds an index: the endpoint passes the service's count
-  // on unchanged, and the ids of the
-  // withheld sections stay in the service's log, never in the endpoint's.
-  it("the withheld count comes from the service, reaches the endpoint unchanged; the ids stay in the service's log", async () => {
-    const audit = new MemoryAudit();
-    const indexer = newIndexer(audit);
+  // No endpoint builds an index: the endpoint passes the service's count on
+  // unchanged. Which sections were withheld, and the search, are recorded
+  // nowhere (ADR 0112).
+  it("the withheld count comes from the service and reaches the endpoint unchanged; no log says which", async () => {
+    const indexer = newIndexer();
     try {
       await indexer.sync();
       const query = "Entrauchung Tiefgarage Projekt";
-      const viaService = await indexer.withheld("cloud", query, 20, "d-1");
+      const viaService = await indexer.withheld("cloud", query, 20);
       expect(viaService.checked).toBe(true);
-      const endpointAudit = new MemoryAudit();
-      const endpoint = makeSpaceIndexes(new BundleFileSystem(root), new HashingEmbedder(256), "cloud", endpointAudit, {
+      const endpoint = makeSpaceIndexes(new BundleFileSystem(root), new HashingEmbedder(256), "cloud", {
         service: new InProcessIndexService(indexer),
         ownUrl: dbs.cloud,
       });
-      expect(await endpoint.withheldFor(query, 20, "d-2")).toEqual(viaService);
-      expect(endpointAudit.lines).toEqual([]);
-      if (viaService.withheld > 0) {
-        expect(audit.lines[0]).toMatchObject({
-          kind: "omission",
-          delivery_id: "d-1",
-          space: "cloud",
-        });
-      }
+      expect(await endpoint.withheldFor(query, 20)).toEqual(viaService);
+      expect(existsSync(join(root, ".taflux", "audit"))).toBe(false);
     } finally {
       await indexer.close();
     }
@@ -608,7 +590,6 @@ describe("index service (TAFLUX_TEST_PG_URL)", () => {
         body: JSON.stringify({
           space: "cloud",
           query: "Entrauchung",
-          delivery_id: "d",
         }),
       });
       const body = (await yes.json()) as Record<string, unknown>;

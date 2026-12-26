@@ -3,7 +3,8 @@
 ## Status
 
 Accepted and decided by the user, 2026-12-14; point 9 changed by
-[ADR 0101](0101-explorer-shows-bundles-folders-and-notes-in-a-navigation-drawer.md). Design:
+[ADR 0101](0101-explorer-shows-bundles-folders-and-notes-in-a-navigation-drawer.md),
+point 8 superseded by [ADR 0112](0112-the-audit-log-records-no-searches-and-nothing-git-already-holds.md). Design:
 [`entwurf/ordner-verwalten.md`](../graveyard/entwurf/ordner-verwalten.md).
 
 ## Context

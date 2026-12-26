@@ -2481,14 +2481,10 @@ export class PostgresVecIndex implements IndexPort {
 
   /**
    * The omission checker: how many sections the request touches that the
-   * space does not admit. Same contract as the SQLite twin — only a count,
-   * ids go to the sink and never into the result.
+   * space does not admit. Only a count,
+   * never which ones.
    */
-  async countWithheld(
-    input: ClassifyInput,
-    admits: (section: OmissionSubject) => boolean,
-    onWithheld?: (sectionIds: string[]) => void,
-  ): Promise<WithheldCount> {
+  async countWithheld(input: ClassifyInput, admits: (section: OmissionSubject) => boolean): Promise<WithheldCount> {
     // "Could not tell" is not zero: zero would claim completeness.
     const unknown: WithheldCount = { withheld: 0, checked: false };
     const text = (input.text ?? "").trim();
@@ -2497,7 +2493,7 @@ export class PostgresVecIndex implements IndexPort {
       await this.ready;
       const rows = await this.touchedRows(text, input.limit ?? 20);
       if (rows === undefined) return unknown;
-      const ids: string[] = [];
+      let withheld = 0;
       for (const row of rows) {
         const admitted = admits({
           classification: row.classification,
@@ -2506,10 +2502,9 @@ export class PostgresVecIndex implements IndexPort {
           trust_admits_cloud: row.trust_admits_cloud === true,
           validity: row.validity,
         });
-        if (!admitted) ids.push(row.section_id);
+        if (!admitted) withheld += 1;
       }
-      if (ids.length && onWithheld) onWithheld(ids);
-      return { withheld: ids.length, checked: true };
+      return { withheld, checked: true };
     } catch {
       return unknown;
     }
@@ -2598,21 +2593,6 @@ export class PostgresVecIndex implements IndexPort {
       [deliveryId, kind],
     );
     return res.rows[0] as { withheld: number; checked: boolean } | undefined;
-  }
-
-  /**
-   * Whether this database holds a section. For the index service: a hit a
-   * filtering endpoint sends for the hidden-precedence count must be one
-   * its space holds; any other would make the count an oracle
-   * on sections the space does not admit.
-   */
-  async holdsSection(file: string, sectionId: string): Promise<boolean> {
-    await this.ready;
-    const res = await this.pool.query("SELECT 1 FROM docs WHERE file = $1 AND section_id = $2 LIMIT 1", [
-      file,
-      sectionId,
-    ]);
-    return (res.rowCount ?? 0) > 0;
   }
 
   /** Idempotent: a second call does nothing (pg throws on a second end). */

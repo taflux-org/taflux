@@ -158,7 +158,10 @@ beteiligt ist, bekommt eine kurze Angabe dazu:
   nichts von der internen Ausnahme, auch nicht ihre Existenz. Dasselbe gilt
   für den Vertrauensraum: Im Demo ist die interne Regel vertraulich. Das
   Cloud-Modell darf nur bis «intern» sehen und bekommt daher bei der
-  Grundregel keinen Hinweis darauf. Dafür ist in der Offenlegungstabelle der
+  Grundregel keinen Hinweis darauf. Das ist der heutige Stand; das Ziel
+  steht im Konzept: Je nach Offenlegungsstufe des Vertrauensraums soll das
+  Modell erfahren, dass es etwas gibt
+  ([Offenlegungsmatrix](../taflux-konzept_verbessert.md#die-offenlegungsmatrix)). Dafür ist in der Offenlegungstabelle der
   Grund `contradiction` schon vorgesehen. Er wird hier verwendet, nicht neu
   erfunden.
 - **Die Werkzeugbeschreibung sagt dem Agenten, was zu tun ist:** Bei
@@ -272,11 +275,11 @@ Name am Ziel hängt am Begriff, nicht an der Rolle
 
 - **Verborgene andere Seite:** Liegt die andere Seite einer Ausnahme oder
   eines Widerspruchs ausserhalb des Vertrauensraums, erfährt das Modell
-  nichts, auch nicht, dass es sie gibt. Der Fall steht nur im Audit-Log
-  (Grund `contradiction`, mit den Kennungen). Die Offenlegungstabelle würde
-  für das Modell je nach Raum mehr erlauben; ich habe die vorsichtigste
-  Stufe gewählt, weil schon «es gibt eine Ausnahme» eine vertrauliche Regel
-  verrät.
+  nichts, auch nicht, dass es sie gibt. Aufgezeichnet wird der Fall nicht
+  ([ADR 0112](../adr/0112-the-audit-log-records-no-searches-and-nothing-git-already-holds.md)).
+  Die Offenlegungstabelle erlaubt je nach Raum mehr. Der Hinweis soll noch
+  gebaut werden, bevor der Cloud-Endpunkt suchen darf: Bei `L2` verrät
+  taflux ohnehin, dass etwas fehlt, und bei `L0` bliebe er weg.
 - **Übersicht** über offene Widersprüche: kein neuer Filter, sondern der
   bestehende Prüfgrund: `prüfgrund:widerspruch` findet sie in jeder Ansicht.
 - **Zusätzlich:** Auch `set_relation` prüft das Paar über Dateigrenzen. Eine

@@ -598,7 +598,7 @@ describe("«accept all» and the switch when a bundle is made (ADR 0087)", () =>
     expect(list.structuredContent?.items).toHaveLength(3);
   });
 
-  it("a bundle made with the switch off is excluded in the same commit, with a line in the audit log; without a policy nothing changes", async () => {
+  it("a bundle made with the switch off is excluded in the same commit; without a policy nothing changes", async () => {
     const petra = await client(PETRA);
     const none = await petra.call("create_bundle", {
       path: "ohne-policy",
@@ -625,14 +625,6 @@ describe("«accept all» and the switch when a bundle is made (ADR 0087)", () =>
       bundle_id: id,
       path: "vertraulich",
     });
-    expect((await auditLines()).filter((l) => l.kind === "suggestion_policy_list")).toEqual([
-      expect.objectContaining({
-        list: "excluded_bundles",
-        bundle_id: id,
-        change: "added",
-        commit: made.structuredContent?.commit,
-      }),
-    ]);
   });
 });
 
@@ -672,7 +664,7 @@ describe("the editor's list and the policy (ADR 0085)", () => {
     expect(existsSync(join(root, SUGGESTION_DIR))).toBe(true);
   });
 
-  it("the policy: read by everyone, changed by an admin as a commit, a value out of range refused; each list change in the audit log", async () => {
+  it("the policy: read by everyone, changed by an admin as a commit, a value out of range refused; Git shows each change of a list", async () => {
     const thomas = await client(THOMAS);
     const view = await thomas.call("get_edge_suggestion_policy");
     expect(view.structuredContent?.configured).toBe(false);
@@ -718,29 +710,11 @@ describe("the editor's list and the policy (ADR 0085)", () => {
     // Taking «personal» out of «excluded»: from now on its texts go to the model.
     const again = await petra.call("set_edge_suggestion_policy", { ...policy, excluded_bundles: [] });
     await petra.close();
-    const lines = await auditLines();
-    expect(lines.filter((l) => l.kind === "suggestion_policy_list")).toEqual([
-      expect.objectContaining({
-        list: "excluded_bundles",
-        bundle_id: PERSONAL_ID,
-        bundle: "personal",
-        change: "added",
-        commit,
-      }),
-      expect.objectContaining({
-        list: "within_bundle_only",
-        bundle_id: "bnd_1c0003",
-        bundle: "vorlagen",
-        change: "added",
-        commit,
-      }),
-      expect.objectContaining({
-        list: "excluded_bundles",
-        bundle_id: PERSONAL_ID,
-        change: "removed",
-        commit: again.structuredContent?.commit,
-      }),
-    ]);
+    // Git is the only record of it (ADR 0112): what, when, and by whom.
+    const diff = (c: string) => git("show", "--format=", c, "--", "schema/edge-suggestions.md");
+    expect(diff(commit)).toMatch(new RegExp(`^\\+.*${PERSONAL_ID}`, "m"));
+    expect(diff(commit)).toMatch(/^\+.*bnd_1c0003/m);
+    expect(diff(again.structuredContent?.commit as string)).toMatch(new RegExp(`^-.*${PERSONAL_ID}`, "m"));
   });
 
   it("a policy of the old format is refused as a whole and names the migration script", async () => {
@@ -759,19 +733,6 @@ describe("the editor's list and the policy (ADR 0085)", () => {
     expect(list.isError).toBe(true);
   });
 });
-
-/** Every line of the audit log of the repository. */
-async function auditLines(): Promise<Record<string, unknown>[]> {
-  const { readdir } = await import("node:fs/promises");
-  const dir = join(root, ".taflux", "audit");
-  const out: Record<string, unknown>[] = [];
-  for (const name of (await readdir(dir)).filter((n) => n.endsWith(".jsonl")).sort()) {
-    for (const line of (await readFile(join(dir, name), "utf8")).split("\n")) {
-      if (line.trim()) out.push(JSON.parse(line) as Record<string, unknown>);
-    }
-  }
-  return out;
-}
 
 describe("the language model (ADR 0085, ADR 0111)", () => {
   it("local or external, nothing else; both need address and model", () => {

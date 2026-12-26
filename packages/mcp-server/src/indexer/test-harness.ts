@@ -7,15 +7,13 @@ import {
   isFilteringSpace,
   mostClosedSpace,
   parseTrustSpaces,
-  type QueryHit,
   resolveTrustSpace,
   TRUST_SPACES_PATH,
   type WithheldCount,
 } from "@taflux/knowledge-store";
 import { freshTestDatabase, type TestDatabase } from "@taflux/retrieval/testing";
-import { AUDIT_DIR, FileAuditLog } from "../audit.js";
+import { AUDIT_DIR } from "../audit.js";
 import { SystemGit } from "../git-adapter.js";
-import type { PrecedenceTerms } from "../operations/precedence.js";
 import { type ClassifyResult, configuredVectorTuning } from "../operations/search-index.js";
 import { COUNT_REQUESTS_FILE, CountAnswerer, DeferredCountService } from "./deferred-counts.js";
 import { Indexer } from "./indexer.js";
@@ -110,7 +108,6 @@ class HarnessService implements IndexService {
           git: new SystemGit(this.root),
           embedder: this.embedder,
           spaces,
-          audit: new FileAuditLog(this.root),
           log: () => undefined,
           // The same settings as the endpoint, which reads them from the
           // environment, and as the deployment's index service
@@ -202,21 +199,10 @@ class HarnessService implements IndexService {
     return { checks: this.indexer ? await this.indexer.bundleChecks() : [] };
   }
 
-  async withheld(space: string, query: string, limit: number | undefined, deliveryId: string): Promise<WithheldCount> {
+  async withheld(space: string, query: string, limit: number | undefined): Promise<WithheldCount> {
     await this.ready();
     await this.settled();
-    return this.started.withheld(space, query, limit, deliveryId);
-  }
-
-  async hiddenPrecedence(
-    space: string,
-    hits: readonly QueryHit[],
-    terms: PrecedenceTerms,
-    deliveryId: string,
-  ): Promise<WithheldCount> {
-    await this.ready();
-    await this.settled();
-    return this.started.hiddenPrecedence(space, hits, terms, deliveryId);
+    return this.started.withheld(space, query, limit);
   }
 
   async classify(input: ClassifyInput): Promise<ClassifyResult | undefined> {

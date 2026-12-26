@@ -39,8 +39,7 @@ the reason. `L2` tells them what to do.
 ## What it costs
 
 Whoever asks very many questions can conclude from the numbers which topics exist in the closed knowledge.
-The content, the title and the place always stay hidden. Such a series of queries is visible in the
-[audit log](../crosscutting/audit-log.md), but only if someone looks at it.
+The content, the title and the place always stay hidden. taflux does not notice such a series of queries.
 
 Choose `L0` where even the existence of something is secret, for example the name of a client in a law firm.
 
@@ -50,8 +49,9 @@ Choose `L0` where even the existence of something is secret, for example the nam
 - The level cannot be set for a single [bundle](bundle.md). An answer comes from many bundles, and the hint is
   about what is *not* in it. For a part of the knowledge, use a trust space of its own.
 - Bundles the person may not read are never mentioned, whatever the level.
-- Administrators see the numbers in the editor («Delivery» in the settings), whatever the level.
-  [What is missing there](../crosscutting/audit-log.md#handling-the-logs).
+- The hint is only in the answer to the agent. taflux [does not record it](../crosscutting/audit-log.md).
+- **The reason can be wrong.** taflux says «confidentiality» also for a section that only nobody has confirmed
+  yet. It is then not secret; someone has to [confirm](confirmation.md) it.
 
 ## See also
 

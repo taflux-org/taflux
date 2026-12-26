@@ -185,8 +185,7 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
   cap("search_knowledge", { args: [], output: "filtered" }, { reads: true, in_filtering: "read_write" }),
   // The sections similar to one a person reads, for the editor's panel
   // «Zusammenhang» (ADR 0075): the same index and readable bundles as
-  // search_knowledge, without reranker and without a delivery line, since
-  // a person reading is no delivery to a model (ADR 0040). People only.
+  // search_knowledge, without reranker. People only.
   cap("similar_sections", { args: [], output: "filtered" }, { reads: true, human_only: true }),
 
   // Read section text, ids or titles from the working tree.
@@ -289,15 +288,6 @@ export const TOOL_CAPABILITIES: readonly ToolCapability[] = [
       human_only: true,
     },
   ),
-
-  // App-only: these report omissions at L2, while the model channel may only
-  // learn them at L0.
-  cap(
-    "get_delivery_status",
-    { args: [], output: "structure" },
-    { reads: true, visibility: "app", in_filtering: "both" },
-  ),
-  cap("list_deliveries", { args: [], output: "structure" }, { reads: true, visibility: "app", in_filtering: "both" }),
 
   // Writers that only echo the caller's input, never the replaced text, so
   // they count as non-reading.

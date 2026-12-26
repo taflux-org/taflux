@@ -304,18 +304,6 @@ export function registerSectionTools(reg: RegisterTool, ctx: ToolContext): void 
                   `change. The link stays valid.`
                 : "")
             : "");
-        if (result.quarantine) {
-          // §3.6: log the section entering quarantine with its producing
-          // client; the matching exit line comes from free, commit or expire.
-          await ctx.audit?.append({
-            kind: "quarantine",
-            at: new Date().toISOString(),
-            transition: "enter",
-            file: result.file,
-            section_id: result.section_id,
-            client: result.quarantine.client_id,
-          });
-        }
         return ok(text, {
           file: result.file,
           section_id: result.section_id,

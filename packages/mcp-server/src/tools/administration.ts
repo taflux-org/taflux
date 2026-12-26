@@ -20,7 +20,6 @@ import {
 } from "../operations.js";
 import { reviewCycleSettings, runReviewCycle } from "../review-cycle.js";
 import { askerOf, type ToolContext } from "./context.js";
-import { auditPolicyLists } from "./edge-suggestions.js";
 import { fail, ok, type RegisterTool, rewrittenLinksLine, safeIndex } from "./result.js";
 
 /**
@@ -538,20 +537,6 @@ export function registerAdministrationTools(reg: RegisterTool, ctx: ToolContext)
           ...(args.confirmers ? { confirmers: args.confirmers } : {}),
           ...(args.edge_suggestions !== undefined ? { edge_suggestions: args.edge_suggestions } : {}),
         });
-        if (result.edge_suggestions_excluded) {
-          await auditPolicyLists(
-            ctx,
-            [
-              {
-                list: "excluded_bundles",
-                bundle_id: result.bundle_id,
-                bundle: result.path,
-                change: "added",
-              },
-            ],
-            result.commit,
-          );
-        }
         return ok(
           `"${result.path}" is now a bundle (${result.bundle_id}), read by ` +
             `${result.readers.join(", ")}. Commit ${result.commit}.`,

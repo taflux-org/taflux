@@ -15,7 +15,6 @@ import type { DevLoginConfig } from "./auth/dev-login.js";
 import { authorFor } from "./auth/git-author.js";
 import type { OidcConfig } from "./auth/oidc.js";
 import { type ProtectedResource, readProtectedResource, withIdpIssuer } from "./auth/protected-resource.js";
-import { DeliveryLog } from "./delivery.js";
 import { CatalogDirectory, type Directory, registerDirectory } from "./directory.js";
 import { BundleFileSystem } from "./fs-adapter.js";
 import { SystemGit } from "./git-adapter.js";
@@ -480,9 +479,6 @@ export function buildServer(config: Config): McpServer {
     ? folderlessMeta(writeOnlyProfile ? undefined : process.env.TAFLUX_PG_URL?.trim())
     : new BundleFileSystem(config.bundleRoot);
   const embedder = buildEmbedder();
-  // One audit log per process, shared by the space indexes (omission lines)
-  // and the tool context (delivery lines).
-  const audit = new FileAuditLog(root);
   // The one index service this endpoint uses (indexer/wiring.ts): in its own
   // container, in this process (most closed space only), or in a test.
   // Refuses to start without one: no endpoint builds an index of its own.
@@ -490,7 +486,6 @@ export function buildServer(config: Config): McpServer {
     rootPath: root,
     spaceName: config.trustSpace,
     embedder,
-    audit,
     writeOnly: writeOnlyProfile,
     ...(folderless ? { forceFiltering: true } : {}),
   });
@@ -508,7 +503,7 @@ export function buildServer(config: Config): McpServer {
     : new SystemGit(root, {
         onCommit: (sha) => indexer.changed(sha),
       });
-  const spaces = makeSpaceIndexes(fs, embedder, config.trustSpace, audit, wiring);
+  const spaces = makeSpaceIndexes(fs, embedder, config.trustSpace, wiring);
   const baseProfile = resolveProfile(config.profile);
   // The per-client expiry quota (§3.5) and the editor's quarantine filter
   // depend on the client id, so an anonymous blind writer must not start.
@@ -582,9 +577,7 @@ export function buildServer(config: Config): McpServer {
     spaces,
     profile,
     trustSpace,
-    // Per endpoint, so one endpoint cannot read another's deliveries.
-    deliveries: new DeliveryLog(),
-    audit,
+    audit: new FileAuditLog(root),
     personAudit: new FilePersonAuditLog(root),
     suggestionLog: new FileSuggestionLog(root),
     ...(config.signInActivity ? { signInActivity: config.signInActivity } : {}),
@@ -741,7 +734,6 @@ async function main(): Promise<void> {
         rootPath: fs.rootPath,
         spaceName: config.trustSpace,
         embedder: buildEmbedder(),
-        audit: new FileAuditLog(config.bundleRoot),
       }).service;
       new InboxTakeover({
         sources: inboxSources,
@@ -778,7 +770,6 @@ async function main(): Promise<void> {
         rootPath: fs.rootPath,
         spaceName: config.trustSpace,
         embedder: buildEmbedder(),
-        audit: new FileAuditLog(config.bundleRoot),
         writeOnly: resolveProfile(config.profile).mode === "write_only",
       }).service;
       startReviewCycle(

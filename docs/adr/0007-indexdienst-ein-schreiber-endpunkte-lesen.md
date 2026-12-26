@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted, 2026-11-16 (Grundsatz am 2026-11-14 vorentschieden).
+Accepted, 2026-11-16 (Grundsatz am 2026-11-14 vorentschieden). Die Zeilen im
+Betriebsprotokoll sind superseded by [ADR 0112](0112-the-audit-log-records-no-searches-and-nothing-git-already-holds.md).
 
 ## Context
 

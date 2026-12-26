@@ -9,7 +9,6 @@ import {
   resolveTrustSpace,
   TRUST_SPACES_PATH,
 } from "@taflux/knowledge-store";
-import type { AuditPort } from "../audit.js";
 import { AUDIT_DIR } from "../audit.js";
 import { SystemGit } from "../git-adapter.js";
 import { indexerClientFromEnv } from "./client.js";
@@ -62,7 +61,6 @@ export interface WiringInput {
   /** TAFLUX_TRUST_SPACE; absent or unknown means the most closed. */
   spaceName: string | undefined;
   embedder: EmbedderPort;
-  audit: AuditPort;
   /** The endpoint reads no index (profile `write-only`). */
   writeOnly?: boolean;
   /**
@@ -221,7 +219,6 @@ function buildWiring(input: WiringInput): IndexWiring {
     embedder: input.embedder,
     // One database, the own one. Not the filtering spaces' (see above).
     spaces: [{ name: closed.name, url }],
-    audit: input.audit,
   });
   const service = new InProcessIndexService(indexer);
   service.startPolling(POLL_EVERY_MS);

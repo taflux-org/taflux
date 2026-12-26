@@ -21,7 +21,6 @@ import { clearSearchCache, searchCacheSize } from "../lib/search-cache.js";
 import { type SignedInPerson, signInMode, signOut } from "../lib/sign-in.js";
 import { BundleActions } from "./BundleActions.js";
 import { BundleTable } from "./BundleTable.js";
-import { DeliveriesPanel } from "./DeliveriesPanel.js";
 import { UnusedAreas } from "./MyArea.js";
 import { OperationalNoticesPanel } from "./OperationalNoticesPanel.js";
 import { ShortcutSettings } from "./ShortcutSettings.js";
@@ -44,7 +43,6 @@ import { VocabularyPanel, type VocabularyTerm } from "./VocabularyPanel.js";
 export type SettingsCategory =
   | "bundles"
   | "index"
-  | "delivery"
   | "kinds"
   | "relations"
   | "review"
@@ -67,10 +65,6 @@ const GROUPS: { group: Key; items: { id: SettingsCategory; kw: string }[] }[] = 
       {
         id: "index",
         kw: "import rebuild index neu bauen zurücksetzen reset widerspruch widersprüche contradiction contradictions contraddizione",
-      },
-      {
-        id: "delivery",
-        kw: "auslieferung auslassung export okf faltung audit delivery withheld",
       },
     ],
   },
@@ -184,7 +178,7 @@ export function useSettingsDraft(id: string, dirty: boolean, draft: SettingsDraf
 
 export function SettingsModal(props: SettingsModalProps): JSX.Element {
   const { t } = useI18n();
-  // Undefined while asked: the log of deliveries is not even asked for
+  // Undefined while asked: what only an admin may see is not even asked for
   // before the answer is in.
   const admin = useIsAdmin(props.adapter);
   const openOperationalNotices = useOpenOperationalNotices(props.adapter);
@@ -389,18 +383,6 @@ export function SettingsModal(props: SettingsModalProps): JSX.Element {
                   // About the operation, not about content: admins only
                   // (ADR 0065); the server refuses it too.
                   <p className="hint">{t("set.adminOnly")}</p>
-                ))}
-              {cat === "delivery" &&
-                admin !== undefined &&
-                (admin ? (
-                  <>
-                    <p className="hint">{t("set.deliveryFold")}</p>
-                    <DeliveriesPanel adapter={props.adapter} onToast={props.onToast} />
-                  </>
-                ) : (
-                  // The log holds everyone's search queries: admins only;
-                  // the server refuses it too.
-                  <p className="hint">{t("set.deliveryAdminOnly")}</p>
                 ))}
               {cat === "kinds" && (
                 <VocabularyPanel

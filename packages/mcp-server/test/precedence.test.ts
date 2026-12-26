@@ -560,7 +560,7 @@ describe("search hits say who wins", () => {
     expect(text).toContain("OPEN, not decided");
   });
 
-  it("in the cloud: nothing about a confidential exception, not even that it exists; the log has it", async () => {
+  it("in the cloud: nothing about a confidential exception, not even that it exists; no log names it either", async () => {
     // Decide project B's rule as an exception and confirm both, so the
     // brandschutz rule is served in the cloud and its (confidential)
     // exception is not.
@@ -590,12 +590,10 @@ describe("search hits say who wins", () => {
     // Not even counted (ADR 0017 counts only what the reader groups leave
     // out; what the trust space does not admit is in no index here).
     expect(lange.precedence_hidden).toBeUndefined();
-    const log = (await readFile(auditPathFor(root, new Date().toISOString()), "utf8"))
-      .trim()
-      .split("\n")
-      .map((l) => JSON.parse(l) as Record<string, unknown>);
-    const omission = log.find((l) => l.kind === "omission" && l.reason === "contradiction");
-    expect(omission?.section_ids).toContain(INTERN_ID);
+    // Nothing about a search is recorded (ADR 0112).
+    const log = await readFile(auditPathFor(root, new Date().toISOString()), "utf8").catch(() => "");
+    expect(log).not.toContain(INTERN_ID);
+    expect(log).not.toContain(QUERY);
   });
 });
 

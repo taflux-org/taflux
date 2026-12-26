@@ -15,7 +15,7 @@ import { SystemGit } from "../src/git-adapter.js";
 import { createHttpApp } from "../src/http.js";
 import { InboxTakeover, inboxSourcesFromEnv } from "../src/inbox/takeover.js";
 import { countSourceSettings, inboxBundle } from "../src/inbox/transfer.js";
-import { COUNT_REQUESTS_FILE, fetchRequestChunk } from "../src/indexer/deferred-counts.js";
+import { COUNT_REQUESTS_FILE, fetchRequests } from "../src/indexer/deferred-counts.js";
 import { buildServer } from "../src/server.js";
 import { type Bundle, connect, makeBundle } from "./helpers.js";
 
@@ -220,7 +220,7 @@ describe("the inbox reaches the inside as a git bundle over HTTPS (ADR 0083)", (
 });
 
 describe("the count requests reach the index service over HTTPS (ADR 0083)", () => {
-  it("only with the index service's token, whole lines, from the offset on", async () => {
+  it("only with the index service's token, whole lines", async () => {
     await mkdir(join(stateDir, AUDIT_DIR), { recursive: true });
     const log = join(stateDir, AUDIT_DIR, COUNT_REQUESTS_FILE);
     await writeFile(log, '{"a":1}\n{"b":2}\n{"c":', "utf8");
@@ -231,14 +231,11 @@ describe("the count requests reach the index service over HTTPS (ADR 0083)", () 
     expect((await fetch(url)).status).toBe(401);
     expect((await fetch(url, { headers: { authorization: `Bearer ${FETCH}` } })).status).toBe(401);
     // Useful side: whole lines only; the half line waits for the next read.
-    const first = await fetchRequestChunk(url, TOKEN, 0);
-    expect(first.lines).toEqual(['{"a":1}', '{"b":2}']);
-    expect(first.from).toBe(0);
-    const empty = await fetchRequestChunk(url, TOKEN, first.next);
-    expect(empty.lines).toEqual([]);
-    await writeFile(log, '{"a":1}\n{"b":2}\n{"c":3}\n', "utf8");
-    expect((await fetchRequestChunk(url, TOKEN, first.next)).lines).toEqual(['{"c":3}']);
-    await expect(fetchRequestChunk(url, FETCH, 0)).rejects.toThrow(/401/);
+    expect(await fetchRequests(url, TOKEN)).toEqual(['{"a":1}', '{"b":2}']);
+    // No file: nobody waits for a number.
+    await rm(log);
+    expect(await fetchRequests(url, TOKEN)).toEqual([]);
+    await expect(fetchRequests(url, FETCH)).rejects.toThrow(/401/);
   });
 });
 

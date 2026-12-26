@@ -3,7 +3,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { HashingEmbedder } from "@taflux/retrieval";
 import { afterEach, describe, expect, it } from "vitest";
-import { NullAuditLog } from "../src/audit.js";
 import { IndexerClient } from "../src/indexer/client.js";
 import { DeferredCountService } from "../src/indexer/deferred-counts.js";
 import { InProcessIndexService } from "../src/indexer/in-process.js";
@@ -44,7 +43,6 @@ function input(env: NodeJS.ProcessEnv, opts: { spaceName?: string; cloud?: boole
     rootPath: root,
     spaceName: opts.spaceName,
     embedder: new HashingEmbedder(8),
-    audit: new NullAuditLog(),
     env,
   };
 }

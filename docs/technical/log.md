@@ -22,3 +22,4 @@
 * **Update**: Five guides describe how to run taflux with Docker Compose, run the models, suggest edges, restore a backup and save the vectors. New pages describe the services and networks and the large measurement. Their content comes from `betrieb-container.md` and `TEST.md`, which are now short.
 * **Update**: A new guide describes how to connect an agent app safely. The glossary explains «Disclosure level» and «My area». Their content comes from the former operations handbook and the former German glossary.
 * **Update**: Corrected: which deliveries the editor shows, and what a new trust space contains. Confirming many sections at once is deliberately not possible.
+* **Update**: taflux records no searches any more. The page about the audit log says what is still recorded and why. The list of deliveries in the editor and two tools are gone.

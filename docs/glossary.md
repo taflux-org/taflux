@@ -21,7 +21,7 @@ refer to these entries:
 | Audit-Log | [Audit log](technical/crosscutting/audit-log.md) |
 | Ausgehender Kanal · Exfiltration · Prompt-Injektion | [Connect an agent app safely](technical/guides/connect-an-agent-app.md#3-close-the-ways-out) |
 | Auslassung · Auslassungsprüfer · Existenz-Orakel · Offenlegungsstufe | [Disclosure level](technical/glossary/disclosure-level.md) |
-| Auslieferung · `delivery_id` | [MCP tools](technical/interfaces/mcp-tools.md#what-comes-back) |
+| Auslieferung | [MCP tools](technical/interfaces/mcp-tools.md#what-comes-back) |
 | Bestätigungsanker | [Confirmation](technical/glossary/confirmation.md) |
 | Bundle · Bundle-Manifest | [Bundle](technical/glossary/bundle.md), [`.taflux.yaml`](technical/interfaces/settings-files.md#a-bundle-tafluxyaml) |
 | Faltung | [Confidentiality](technical/crosscutting/confidentiality.md#levels) |

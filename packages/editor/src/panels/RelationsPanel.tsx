@@ -34,9 +34,7 @@ import { RequestException } from "./ExceptionForms.js";
  *                    shown under it at both ends and changed at the owner.
  *   Similar          index neighbours, not edges.
  *
- * The similarity lookup only runs while the block is open (concept A5), since
- * each `search_knowledge` call is logged as a delivery. Whether editor reads
- * should count as deliveries is open.
+ * The similarity lookup only runs while the block is open (concept A5).
  */
 export interface RelationsPanelProps {
   adapter: Adapter;
@@ -106,8 +104,7 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
   }, []);
 
   // The relation terms: for the type list, and to know which type means a
-  // contradiction (also while collapsed, for the count in the head). Not a
-  // delivery, unlike search_knowledge.
+  // contradiction (also while collapsed, for the count in the head).
   useEffect(() => {
     let cancelled = false;
     void loadRelationTerms(props.adapter).then((x) => {
@@ -168,8 +165,7 @@ export function RelationsPanel(props: RelationsPanelProps): JSX.Element {
       }
       try {
         // Not search_knowledge: that is the agents' search, with reranker
-        // and a line in the log of deliveries; a person reading is no
-        // delivery (ADR 0075).
+        // (ADR 0075).
         const res = await adapter.callTool("similar_sections", {
           query: `${activeTitle} ${activeBody}`.slice(0, 500),
           except: { file: note.file, section_id: activeId },

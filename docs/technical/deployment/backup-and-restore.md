@@ -25,7 +25,7 @@ do not have to be computed again.
 | knowledge base with its Git history and the audit log | restic | yes, every hour |
 | the PostgreSQL server with `taflux_closed`; also `taflux_auth`, if it exists | pgBackRest | yes |
 | `taflux_cloud` | – | **no**; the index service builds it again |
-| folder of `taflux-cloud`: its audit log and requests | – | **no**; lost if the volume is lost |
+| folder of `taflux-cloud`: its audit log | – | **no**; lost if the volume is lost |
 | data of the identity provider | – | **no**; it needs a backup of its own |
 | `.env` with passwords and keys | – | **no** |
 

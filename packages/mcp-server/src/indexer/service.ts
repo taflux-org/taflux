@@ -1,5 +1,4 @@
 import { timingSafeEqual } from "node:crypto";
-import type { QueryHit } from "@taflux/knowledge-store";
 import express, { type NextFunction, type Request, type Response } from "express";
 
 import { type Indexer, TafluxBundleUnknown } from "./indexer.js";
@@ -26,8 +25,7 @@ function bundleIdOf(body: unknown): string | undefined {
  *                     now and answers at once (ADR 0064)
  *   POST /check-bundle { bundle_id } the check of one bundle; numbers only
  *   GET  /checks      when each bundle was last checked, with numbers
- *   POST /withheld    { space, query, limit?, delivery_id } → a count
- *   POST /precedence  { space, hits, terms, delivery_id } → a count
+ *   POST /withheld    { space, query, limit? } → a count
  *   POST /classify    { text?, section_ids? } → level and space
  *   GET  /status      marker per space
  *
@@ -251,25 +249,12 @@ export function createIndexerService(opts: ServiceOptions): RunningService {
 
   app.post("/withheld", async (req, res) => {
     const b = req.body as Record<string, unknown>;
-    if (typeof b?.space !== "string" || typeof b.query !== "string" || typeof b.delivery_id !== "string") {
+    if (typeof b?.space !== "string" || typeof b.query !== "string") {
       res.json({ withheld: 0, checked: false });
       return;
     }
     const limit = typeof b.limit === "number" ? b.limit : undefined;
-    res.json(await indexer.withheld(b.space, b.query, limit, b.delivery_id));
-  });
-
-  app.post("/precedence", async (req, res) => {
-    const b = req.body as Record<string, unknown>;
-    if (typeof b?.space !== "string" || !Array.isArray(b.hits) || typeof b.delivery_id !== "string") {
-      res.json({ withheld: 0, checked: false });
-      return;
-    }
-    const terms = (b.terms ?? {}) as {
-      contradiction?: string;
-      exception?: string;
-    };
-    res.json(await indexer.hiddenPrecedence(b.space, b.hits as QueryHit[], terms, b.delivery_id));
+    res.json(await indexer.withheld(b.space, b.query, limit));
   });
 
   app.post("/classify", async (req, res) => {

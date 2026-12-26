@@ -8,12 +8,8 @@ import { buildServer } from "../src/server.js";
 import { type Bundle, CONFIRMER, makeBundle, REPO_MD } from "./helpers.js";
 
 /**
- * E5-a §3.6 — every quarantine transition leaves an audit line.
- *
- * A quarantined section's whole life is four moments: it enters on the
- * write-only endpoint, and leaves by free, commit, or expire. The log must
- * account for each, at L3, with a role-level client id and an actor — never a
- * person. These tests read the raw JSONL and assert the lines appear.
+ * Every way into and out of quarantine is a commit. Git is the only record of
+ * it: the audit log does not repeat what Git holds (ADR 0112).
  */
 
 let bundle: Bundle;
@@ -27,22 +23,14 @@ afterEach(async () => {
   await bundle.cleanup();
 });
 
-async function readTodayLog(): Promise<Record<string, unknown>[]> {
-  const path = auditPathFor(bundle.root, new Date().toISOString());
-  try {
-    const text = await readFile(path, "utf8");
-    return text
-      .trim()
-      .split("\n")
-      .filter(Boolean)
-      .map((l) => JSON.parse(l) as Record<string, unknown>);
-  } catch {
-    return [];
-  }
+/** The newest commit that touched `file`: subject, trailers and diff. */
+async function lastCommit(file: string): Promise<string> {
+  return bundle.git(["log", "-1", "-p", "--format=%H%n%an%n%B", "--", file]);
 }
 
-function quarantineLines(log: Record<string, unknown>[]) {
-  return log.filter((l) => l.kind === "quarantine");
+/** The log of today, or "" when none was written. */
+async function log(): Promise<string> {
+  return readFile(auditPathFor(bundle.root, new Date().toISOString()), "utf8").catch(() => "");
 }
 
 async function writeEndpoint() {
@@ -108,87 +96,31 @@ async function blindWrite(n = 1): Promise<{ file: string; section_id: string }> 
   }
 }
 
-describe("§3.6 quarantine audit", () => {
-  it("a blind write logs an enter line naming the client", async () => {
+describe("quarantine in the history", () => {
+  it("a blind write is a commit that names the client", async () => {
     const w = await blindWrite();
-    const lines = quarantineLines(await readTodayLog());
-    const enter = lines.find((l) => l.transition === "enter" && l.section_id === w.section_id);
-    expect(enter).toBeDefined();
-    expect(enter!.client).toBe("acme-blindwriter");
-    expect(enter!.file).toBe(w.file);
+    const c = await lastCommit(w.file);
+    expect(c).toMatch(/^\+.*quarantine: .*acme-blindwriter/m);
+    expect(await log()).toBe("");
   });
 
-  it("freeing logs a free line with a human actor", async () => {
+  it.each(["free_section", "confirm_section"])("%s is a commit that takes the mark away", async (tool) => {
     const w = await blindWrite();
+    const before = await lastCommit(w.file);
     const human = await humanEndpoint();
     try {
-      await human.client.callTool({
-        name: "free_section",
-        arguments: { file: w.file, section_id: w.section_id },
-      });
+      await human.client.callTool({ name: tool, arguments: { file: w.file, section_id: w.section_id } });
     } finally {
       await human.close();
     }
-    const free = quarantineLines(await readTodayLog()).find(
-      (l) => l.transition === "free" && l.section_id === w.section_id,
-    );
-    expect(free).toBeDefined();
-    expect(free!.by).toBe("human");
+    const c = await lastCommit(w.file);
+    expect(c.split("\n")[0]).not.toBe(before.split("\n")[0]);
+    expect(c).toMatch(/^-.*quarantine: /m);
+    expect(c).not.toMatch(/^\+.*quarantine: /m);
+    expect(await log()).toBe("");
   });
 
-  it("confirming out of quarantine logs a commit line", async () => {
-    const w = await blindWrite();
-    const human = await humanEndpoint();
-    try {
-      await human.client.callTool({
-        name: "confirm_section",
-        arguments: { file: w.file, section_id: w.section_id },
-      });
-    } finally {
-      await human.close();
-    }
-    const commit = quarantineLines(await readTodayLog()).find(
-      (l) => l.transition === "commit" && l.section_id === w.section_id,
-    );
-    expect(commit).toBeDefined();
-    expect(commit!.by).toBe("human");
-  });
-
-  it("confirming a non-quarantined section logs no commit line", async () => {
-    // A read-write human creates and confirms an ordinary section: confirm is
-    // then the plain level-confirmer, not a quarantine exit, so no line.
-    const human = await humanEndpoint();
-    let file: string;
-    let section: string;
-    try {
-      const res = await human.client.callTool({
-        name: "create_section",
-        arguments: {
-          note_title: "",
-          file: "internal/guidelines/plain.md",
-          title: "Plain",
-          body: "Ordinary.",
-          type: "guideline",
-          classification: "internal",
-        },
-      });
-      const sc = (res as { structuredContent?: Record<string, unknown> }).structuredContent!;
-      file = sc.file as string;
-      section = sc.section_id as string;
-      await human.client.callTool({
-        name: "confirm_section",
-        arguments: { file, section_id: section },
-      });
-    } finally {
-      await human.close();
-    }
-    const commit = quarantineLines(await readTodayLog()).find(
-      (l) => l.transition === "commit" && l.section_id === section,
-    );
-    expect(commit).toBeUndefined();
-  });
-
-  it("the expiry run logs an expire line per deleted section", async () => {
+  it("the expiry run is a commit that names itself and deletes the section", async () => {
     process.env.TAFLUX_GIT_AUTHOR_NAME = "Expiry";
     process.env.TAFLUX_GIT_AUTHOR_EMAIL = "expiry@taflux.test";
     const w = await blindWrite();
@@ -199,14 +131,11 @@ describe("§3.6 quarantine audit", () => {
     await bundle.git(["add", "-A"]);
     await bundle.git(["commit", "-q", "-m", "age"]);
 
-    const code = await expireMain(["--root", bundle.root, "--commit"]);
-    expect(code).toBe(0);
+    expect(await expireMain(["--root", bundle.root, "--commit"])).toBe(0);
 
-    const expire = quarantineLines(await readTodayLog()).find(
-      (l) => l.transition === "expire" && l.section_id === w.section_id,
-    );
-    expect(expire).toBeDefined();
-    expect(expire!.client).toBe("acme-blindwriter");
-    expect(String(expire!.by)).toMatch(/^process:quarantine-expiry-/);
+    const c = await lastCommit(w.file);
+    expect(c).toMatch(/process:quarantine-expiry-/);
+    expect(c).toMatch(new RegExp(`^-.*${w.section_id}`, "m"));
+    expect(await log()).toBe("");
   });
 });

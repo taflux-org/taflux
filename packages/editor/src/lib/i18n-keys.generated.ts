@@ -210,20 +210,6 @@ export type Key =
   | "bp.root"
   | "bp.waits"
   | "bp.readBy"
-  | "del.title"
-  | "del.noLog"
-  | "del.loading"
-  | "del.refresh"
-  | "del.failed"
-  | "del.estimate"
-  | "del.onlyOmissions"
-  | "del.none"
-  | "del.when"
-  | "del.space"
-  | "del.query"
-  | "del.confidential"
-  | "del.unconfirmed"
-  | "del.unknownQuery"
   | "mg.label"
   | "mg.hint"
   | "mg.original"
@@ -761,7 +747,6 @@ export type Key =
   | "set.g.account"
   | "set.bundles"
   | "set.index"
-  | "set.delivery"
   | "set.kinds"
   | "set.relations"
   | "set.accountability"
@@ -816,7 +801,6 @@ export type Key =
   | "set.profile"
   | "set.lead.bundles"
   | "set.lead.index"
-  | "set.lead.delivery"
   | "set.lead.kinds"
   | "set.lead.relations"
   | "set.lead.review"
@@ -844,7 +828,6 @@ export type Key =
   | "set.find.ttlP"
   | "set.lead.profile"
   | "set.close"
-  | "set.deliveryFold"
   | "set.th.kind"
   | "set.th.interval"
   | "set.th.usage"
@@ -1223,7 +1206,6 @@ export type Key =
   | "quar.othersDecide"
   | "set.adminOnly"
   | "set.maintainerOnly"
-  | "set.deliveryAdminOnly"
   | "bt.notReadable"
   | "signin.single"
   | "bt.maintainersPh"
@@ -1686,7 +1668,6 @@ export interface ParamMap {
   "un.home": { count: number };
   "bp.waits": { readers: string | number };
   "bp.readBy": { readers: string | number };
-  "del.onlyOmissions": { n: string | number; total: string | number };
   "ba.checkStarted": { count: number };
   "bm.title": { path: string | number };
   "bm.lastOk": { date: string | number };

@@ -3,7 +3,6 @@ import { entriesForNote, HashingEmbedder, PostgresVecIndex } from "@taflux/retri
 import { freshTestDatabase, type TestDatabase } from "@taflux/retrieval/testing";
 import pg from "pg";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { NullAuditLog } from "../src/audit.js";
 import { SystemGit } from "../src/git-adapter.js";
 import { Indexer } from "../src/indexer/indexer.js";
 import { readView } from "../src/operations/notes.js";
@@ -102,7 +101,6 @@ function newIndexer(opts: { breakFirstFilterForTest?: boolean; git?: SystemGit }
       { name: "local", url: local.url },
       { name: "cloud", url: cloud.url },
     ],
-    audit: new NullAuditLog(),
     log: (l) => lines.push(l),
     ...opts,
   });

@@ -5,8 +5,8 @@ import { AUDIT_DIR, type AuditEntry, auditPathFor, FileAuditLog } from "../src/a
 import { type Bundle, makeBundle } from "./helpers.js";
 
 /**
- * The audit log (Milestone 4b, point 9): recorded at L3 whatever the model was
- * told, never versioned, and never able to fail a delivery.
+ * The audit log (Milestone 4b, point 9): never versioned, and never able to
+ * fail a call. What goes in: ADR 0112.
  */
 
 let bundle: Bundle;
@@ -16,13 +16,13 @@ afterEach(async () => {
 
 const line = (over: Partial<AuditEntry> = {}): AuditEntry =>
   ({
-    kind: "delivery",
-    delivery_id: "dlv-000000000000",
+    kind: "refusal",
     at: "2026-05-01T09:00:00Z",
+    tool: "write_section",
+    actor: "agent",
     profile: "read-write",
     space: "cloud",
-    query: "Kündigungsfrist",
-    mode: "permissive",
+    reason: "role_missing",
     ...over,
   }) as AuditEntry;
 
@@ -39,36 +39,16 @@ describe("the log is append-only JSONL, one file per day", () => {
     bundle = await makeBundle();
     const log = new FileAuditLog(bundle.root);
     await log.append(line());
-    await log.append(line({ delivery_id: "dlv-111111111111" }));
+    await log.append(line({ tool: "create_section" }));
     // A second day goes to a second file, so rotation needs no separate job.
     await log.append(line({ at: "2026-05-02T09:00:00Z" }));
 
     const day1 = await readLog(bundle.root);
     expect(day1).toHaveLength(2);
-    expect(day1[0]!.delivery_id).toBe("dlv-000000000000");
-    expect(day1[1]!.delivery_id).toBe("dlv-111111111111");
+    expect(day1[0]!.tool).toBe("write_section");
+    expect(day1[1]!.tool).toBe("create_section");
     expect(await readLog(bundle.root, "2026-05-02T00:00:00Z")).toHaveLength(1);
     expect(log.lastError).toBeUndefined();
-  });
-
-  it("records the omission detail at L3, whatever the model was told", async () => {
-    // The disclosure level governs the model channel. A log that recorded only
-    // what was disclosed would be empty exactly where it matters.
-    bundle = await makeBundle();
-    const log = new FileAuditLog(bundle.root);
-    await log.append({
-      kind: "omission",
-      delivery_id: "dlv-000000000000",
-      at: "2026-05-01T09:00:00Z",
-      space: "cloud",
-      reason: "confidentiality",
-      checked: true,
-      withheld: 2,
-      section_ids: ["sec-c10002", "sec-c10003"],
-    });
-    const [entry] = await readLog(bundle.root);
-    expect(entry!.section_ids).toEqual(["sec-c10002", "sec-c10003"]);
-    expect(entry!.reason).toBe("confidentiality");
   });
 
   it("records roles and spaces, never a person", async () => {
@@ -79,7 +59,7 @@ describe("the log is append-only JSONL, one file per day", () => {
     await log.append(line());
     const [entry] = await readLog(bundle.root);
     const keys = Object.keys(entry!);
-    for (const forbidden of ["user", "actor", "person", "email", "author"]) {
+    for (const forbidden of ["user", "person", "email", "author", "query"]) {
       expect(keys).not.toContain(forbidden);
     }
     expect(keys).toContain("profile");
@@ -112,7 +92,7 @@ describe("the log is operations, not knowledge", () => {
   });
 });
 
-describe("a failing log never fails a delivery", () => {
+describe("a failing log never fails a call", () => {
   it("swallows the error and reports it out of band", async () => {
     // A failing log must not stop the endpoint; the log is best-effort. The
     // path's parent is a file, so mkdir fails portably.

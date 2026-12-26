@@ -127,7 +127,6 @@ export const ROLE_RULES: Readonly<Record<string, RoleRule>> = {
   list_vocabulary: { need: "none" },
   list_bundles: { need: "none" },
   propose_vocabulary_term: { need: "none" },
-  get_delivery_status: { need: "none" },
 
   list_quarantine: { need: "none" },
   get_accountability: { need: "none" },
@@ -208,8 +207,6 @@ export const ROLE_RULES: Readonly<Record<string, RoleRule>> = {
   },
 
   // The repository.
-  // The log of deliveries holds everyone's search queries: admins only.
-  list_deliveries: { need: "admin" },
   create_bundle: { need: "admin" },
   // ADR 0088: renaming a bundle and deleting an empty one are the admin's,
   // as creating one. Moving notes needs the maintainer role in their one

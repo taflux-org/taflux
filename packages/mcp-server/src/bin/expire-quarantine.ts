@@ -20,7 +20,6 @@ import {
   unaddressedSections,
   withHeader,
 } from "@taflux/knowledge-store";
-import { FileAuditLog } from "../audit.js";
 import { isKnowledgePath, loadBundleMap } from "../bundle-registry.js";
 import { BundleFileSystem } from "../fs-adapter.js";
 import { SystemGit } from "../git-adapter.js";
@@ -284,21 +283,6 @@ async function expire(args: NonNullable<ReturnType<typeof parseArgs>>, root: str
     { name, email },
     snap,
   );
-
-  // §3.6: one "expire" line per deleted section. Best-effort: a log failure
-  // must not fail a run that already committed.
-  const audit = new FileAuditLog(root);
-  for (const d of doomed) {
-    await audit.append({
-      kind: "quarantine",
-      at: new Date().toISOString(),
-      transition: "expire",
-      file: d.file,
-      section_id: d.section,
-      ...(d.quarantined_by ? { client: d.quarantined_by } : {}),
-      by,
-    });
-  }
 
   process.stdout.write(`\nCommitted ${commit}.\n`);
   return 0;

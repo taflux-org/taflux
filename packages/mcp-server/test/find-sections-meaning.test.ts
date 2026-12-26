@@ -1,5 +1,3 @@
-import { readdir, readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { PostgresVecIndex } from "@taflux/retrieval";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -11,8 +9,8 @@ import { type Bundle, connectAs, makeBundle, noteText, REPO_MD } from "./helpers
  * `ranking: "meaning"`.
  *
  * The tests run with the `hashing` embedder, which is not semantic: they
- * pin the way (filters before ranking, reader groups, views, no delivery
- * line, fallback), not the quality of the ranking.
+ * pin the way (filters before ranking, reader groups, views,
+ * fallback), not the quality of the ranking.
  *
  * Tripwires: the first case is the user's main condition: a
  * filter on a folder still finds that folder's sections when more than a
@@ -182,12 +180,6 @@ describe("find_sections ranked by meaning", () => {
     expect(current).not.toContain("sec-7b0002");
   });
 
-  it("writes no delivery line", async () => {
-    const before = await deliveryLines();
-    await find({ words: ["Zahnrad"], ranking: "meaning" });
-    expect(await deliveryLines()).toBe(before);
-  });
-
   it("thorough on a filtered list that shows nothing brings the nearest sections of the filter by meaning (ADR 0072)", async () => {
     // A word that stands nowhere: nothing by words, and by meaning nothing
     // above the bound. The list is empty; asked thoroughly, it shows the
@@ -308,13 +300,3 @@ describe("the editor's switch for the reranker (TAFLUX_EDITOR_SEARCH_RERANK, ADR
     }
   });
 });
-
-async function deliveryLines(): Promise<number> {
-  const dir = join(bundle.root, ".taflux", "audit");
-  let n = 0;
-  for (const f of await readdir(dir).catch(() => [] as string[])) {
-    const text = await readFile(join(dir, f), "utf8").catch(() => "");
-    n += text.split("\n").filter((l) => l.includes('"kind":"delivery"')).length;
-  }
-  return n;
-}

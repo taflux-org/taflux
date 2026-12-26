@@ -26,7 +26,7 @@ endpoint itself names them.
 
 ## Which endpoint offers what
 
-There are 78 tools. The [profile and the trust space](../building-blocks/mcp-server.md) of
+There are 76 tools. The [profile and the trust space](../building-blocks/mcp-server.md) of
 the endpoint decide which of them it offers:
 
 | Endpoint for agents | Number | Tools |
@@ -39,7 +39,7 @@ the endpoint decide which of them it offers:
 | most closed trust space, `write-only` | 2 | `create_section`, `propose_vocabulary_term` |
 
 A tool that is not offered does not exist for the agent: it is not in the list and cannot
-be called. The editor uses 77 tools, for example to confirm, to resolve contradictions and to
+be called. The editor uses 75 tools, for example to confirm, to resolve contradictions and to
 manage bundles.
 
 ## Tools for agents
@@ -107,8 +107,8 @@ Every answer has two parts:
 - `structuredContent`: the same result as data, for programs.
 
 The answer of a search contains the hits (`hits`), the table of contents of their files
-(`toc`), a warning if no hit fits well (`trust_signal`) and a number for this delivery
-(`delivery_id`). [One search, step by step](../runtime/search.md) explains a hit.
+(`toc`) and a warning if no hit fits well (`trust_signal`). Other fields say that
+[something may be missing](../guides/connect-an-agent-app.md#show-what-is-missing). [One search, step by step](../runtime/search.md) explains a hit.
 
 ## Errors
 

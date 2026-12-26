@@ -24,7 +24,7 @@ lists them. The content is in the [technical documentation](technical/index.md).
 | May the cloud endpoint **search**, or only write? | By default, it only writes. | [One person, several models](technical/ux/usage-contexts/one-person-several-models.md) |
 | Who **confirms**, and how often? | An unconfirmed section never reaches a cloud model. | [Confirm a section](technical/ux/user-flows/confirm-a-section.md), [Review cycle](technical/runtime/review-cycle.md) |
 | Who appears as the **author** in Git? | It cannot be changed later. | [Audit log](technical/crosscutting/audit-log.md#people-in-git) |
-| How long are the **logs** kept, and who reads them? | They contain search queries, and nobody deletes them automatically. | [Audit log](technical/crosscutting/audit-log.md#handling-the-logs) |
+| Should the log name **who changed what**? | It is switched off by default, because it is about people. | [Audit log](technical/crosscutting/audit-log.md#person-log) |
 | Where does the **backup** go, and who practices restoring it? | It has been practiced only once. | [Backup and restore](technical/deployment/backup-and-restore.md) |
 | Is **HTTPS** needed? | Yes, as soon as other computers have access. | [HTTP](technical/interfaces/http.md#encryption) |
 

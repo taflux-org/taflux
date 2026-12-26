@@ -7,7 +7,6 @@ import { HashingEmbedder, PostgresVecIndex } from "@taflux/retrieval";
 import { freshTestDatabase, type TestDatabase } from "@taflux/retrieval/testing";
 import pg from "pg";
 import { afterEach, describe, expect, it } from "vitest";
-import { NullAuditLog } from "../src/audit.js";
 import { SystemGit } from "../src/git-adapter.js";
 import { Indexer } from "../src/indexer/indexer.js";
 import { confirmedBy, noteText } from "./helpers.js";
@@ -84,7 +83,6 @@ describe("the most closed index never shows an edge pointing at a quarantined se
       embedder: new HashingEmbedder(256),
       // No trust-spaces.md: the single default space, the most closed.
       spaces: [{ name: DEFAULT_SPACE_NAME, url: db.url }],
-      audit: new NullAuditLog(),
       log: () => undefined,
     });
     let sections: number;

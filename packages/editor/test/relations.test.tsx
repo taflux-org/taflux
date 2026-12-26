@@ -1155,8 +1155,8 @@ describe("a contradiction is resolved where it is shown (docs/entwurf/vorrang.md
 describe("collapsed, the related block does not ask the index (concept A5)", () => {
   it("asks similar_sections only once the block is opened, never search_knowledge", async () => {
     // No call while collapsed, but opening still loads the neighbours.
-    // Through similar_sections, without reranker and without a line in the
-    // log of deliveries (ADR 0075); search_knowledge is the agents' search.
+    // Through similar_sections, without reranker (ADR 0075);
+    // search_knowledge is the agents' search.
     const made = fakeAdapter((name) =>
       name === "list_relations"
         ? { structuredContent: { relations: [], pending: [] } }

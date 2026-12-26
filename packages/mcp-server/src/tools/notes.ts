@@ -502,12 +502,9 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
             };
           }),
         };
-        // Computed for every delivery, not only when it would be shown, so
-        // timing reveals nothing and the audit log has no gaps.
+        // Counted for every search, not only when it would be shown, so
+        // timing reveals nothing.
         const finding = await deliveryFinding(ctx, args.query, args.limit, args.mode ?? "permissive");
-        // An exception or contradiction whose other side this space does not
-        // admit goes to the log only (L3), never to the model.
-        await ctx.spaces?.hiddenPrecedenceFor(found.hits, terms, String(finding.structured.delivery_id ?? ""));
         return ok(`${renderSearch(result)}\n\n${finding.text}`, {
           hits: result.hits,
           toc: result.toc,
@@ -527,8 +524,8 @@ export function registerNoteTools(reg: RegisterTool, ctx: ToolContext): void {
 /**
  * `similar_sections` (ADR 0075): what the editor's panel «Zusammenhang»
  * lists under «Ähnlich». The hybrid search over the readable bundles,
- * without reranker, the section itself left out. No delivery line and no
- * precedence: a person reads the hits, and opens them to see more.
+ * without reranker, the section itself left out. No finding about left-out
+ * sections and no precedence: a person reads the hits, and opens them to see more.
  */
 function registerSimilarSections(reg: RegisterTool, ctx: ToolContext): void {
   reg(
@@ -539,8 +536,7 @@ function registerSimilarSections(reg: RegisterTool, ctx: ToolContext): void {
         "For people in the editor: the sections most similar to `query` " +
         "(usually the title and text of the section being read), from the " +
         "bundles the person may read, best first. `except` leaves that " +
-        "section itself out. Without reranker, and not logged as a " +
-        "delivery: nothing goes to a model.",
+        "section itself out. Without reranker: nothing goes to a model.",
       inputSchema: {
         query: z.string().trim().min(1).max(2000),
         except: z.object({ file: z.string(), section_id: z.string() }).optional(),

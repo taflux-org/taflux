@@ -65,7 +65,7 @@ mit Stand je Eintrag).
 | Vertrauen / Bestätigungsstand | Vertrauensgrad | Trust | `trust`, `Trust` | Abgeleitet, nicht gespeichert (`types.ts` Achse 3) |
 | bestätigt | | confirmed | `confirmed` | |
 | bestätigt, andere Fassung | `bestätigt_andere_fassung` | confirmed, other text | `confirmed_other_text` | Bestätigungsanker passt nicht mehr zum Text |
-| nicht bestätigt | offen (alt) | unconfirmed | `unconfirmed` | `del.unconfirmed` (I-4); alte Form «offen» findet weiter (`VALUE_EXTRA_ALIASES`) |
+| nicht bestätigt | offen (alt) | unconfirmed | `unconfirmed` | I-4; alte Form «offen» findet weiter (`VALUE_EXTRA_ALIASES`) |
 | Geltung | Geltung der Regeln | Rules hold | `scope`, `RuleScope` | `roles.th.scope`; ADR 0036, 0049 |
 | gilt nur in diesem Bundle | lokal | only in this bundle | `local` | `roles.scopeLocal` |
 | gilt übergreifend | | beyond this bundle | `shared` | `roles.scopeShared` |
@@ -202,15 +202,15 @@ mit Stand je Eintrag).
 | Konsistenzprüfung |                                | Consistency check | `check_consistency` | ganze Wissensbasis, von Hand; ADR 0027 (I-22) |
 | Rollierende Konsistenzprüfung | Prüfung je Bundle             | Rolling check | `check_bundle`, `rolling-check`, `bundle_checks` | ein Bundle nach dem anderen; `bm.*`, `.env` `TAFLUX_INDEXER_CHECK_CYCLE_DAYS`; ADR 0064 |
 | Reranker |                                | Reranker | `reranker` | ADR 0005, 0041, 0045; `.env` `TAFLUX_RERANK*` |
-| Vertrauensraum | Raum | Trust space | `TrustSpace`, `trust-spaces.md` | ADRs und `glossary.md` «Vertrauensraum»; UI `del.space` «Raum» (E-4) |
+| Vertrauensraum | Raum | Trust space | `TrustSpace`, `trust-spaces.md` | ADRs und `glossary.md` «Vertrauensraum»; in der Oberfläche «Raum» (E-4) |
 | Schutzzone | Zone | Protection zone | – | eigene Installation mit eigenen Servern und Passwörtern; kein Name im Code; [Protection zone](technical/glossary/protection-zone.md) |
 | Geschlossenster Raum |                                | most closed space | `local`, most closed database | `glossary.md`; Code-Kommentare «most closed» |
 | Filternder Raum |                                | filtering space | `isFilteringSpace` | |
 | Cloud-Endpunkt |                                | Cloud endpoint | `cloud-endpoint` | ADR 0031; `.env` `TAFLUX_CLOUD_PROFILE` |
 | Profil |                                | Profile | `write-only`/`read-write` | `.env` `TAFLUX_CLOUD_PROFILE` mit Bindestrich; passt zu `cloud_access: write_only`/`read_write` beim Vertrauensraum (`CloudAccess`, Unterstrich). `.env.example` erklärt beide nebeneinander (I-24) |
-| Auslieferung |                                | Delivery | `delivery_id`, `list_deliveries` | `set.delivery`, `del.title` |
-| Auslassung |                                | Omission | `OmissionSubject`, withheld | `glossary.md`; `further_dev/delivery-omissions…` |
-| Frage | Anfrage                        | Query | `query` | `del.query` |
+| Auslieferung |                                | Delivery | `delivery-finding.ts` | Antwort auf die Suche eines Agenten; wird nicht aufgezeichnet (ADR 0112) |
+| Auslassung |                                | Omission | `OmissionSubject`, withheld | `glossary.md` |
+| Frage | Anfrage                        | Query | `query` | |
 | Werkzeug |                                | Tool | `tool-registry` | ADR 0010 |
 
 ## 9. Vokabular

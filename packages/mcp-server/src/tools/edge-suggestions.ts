@@ -4,7 +4,6 @@ import {
   acceptSuggestionsOp,
   getPolicyOp,
   listSuggestionsOp,
-  type PolicyListChange,
   type SuggestionDeps,
   setPolicyOp,
   settleSuggestionOp,
@@ -13,21 +12,6 @@ import { AcceptRefused } from "../operations/relations.js";
 import { askerOf, type ToolContext } from "./context.js";
 import { noteRelatedMissing } from "./relations.js";
 import { fail, ok, type RegisterTool, safeIndex } from "./result.js";
-
-/**
- * One audit line per bundle added to or removed from a list of the
- * policy (ADR 0087), after the commit. Never fatal, like the log itself.
- */
-export async function auditPolicyLists(
-  ctx: Pick<ToolContext, "audit">,
-  changes: readonly PolicyListChange[],
-  commit: string,
-): Promise<void> {
-  const at = new Date().toISOString();
-  for (const c of changes) {
-    await ctx.audit?.append({ kind: "suggestion_policy_list", at, ...c, commit });
-  }
-}
 
 /** Edge suggestions by a language model (ADR 0085, ADR 0087): the editor's tools. */
 export function registerEdgeSuggestionTools(reg: RegisterTool, ctx: ToolContext): void {
@@ -226,7 +210,6 @@ export function registerEdgeSuggestionTools(reg: RegisterTool, ctx: ToolContext)
           excluded_bundles: args.excluded_bundles.map(ref),
           within_bundle_only: args.within_bundle_only.map(ref),
         });
-        if (result.commit) await auditPolicyLists(ctx, result.changes, result.commit);
         return ok(result.commit ? `Policy saved, commit ${result.commit}.` : "Nothing changed.", {
           commit: result.commit,
         });

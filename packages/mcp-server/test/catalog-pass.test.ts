@@ -2,7 +2,6 @@ import { HashingEmbedder } from "@taflux/retrieval";
 import { freshTestDatabase, type TestDatabase } from "@taflux/retrieval/testing";
 import pg from "pg";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { NullAuditLog } from "../src/audit.js";
 import { SystemGit } from "../src/git-adapter.js";
 import { Indexer } from "../src/indexer/indexer.js";
 import { type Bundle, confirmedBy, makeBundle, noteText } from "./helpers.js";
@@ -67,7 +66,6 @@ function indexer(localUrl = local.url): Indexer {
       { name: "local", url: localUrl },
       { name: "cloud", url: cloud.url },
     ],
-    audit: new NullAuditLog(),
     log: (l) => lines.push(l),
   });
 }

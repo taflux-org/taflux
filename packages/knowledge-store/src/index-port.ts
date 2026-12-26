@@ -282,16 +282,7 @@ export interface IndexPort {
    * `classify`, and returns only a count: no ids, titles, ranks or scores.
    * The predicate keeps this layer unaware of trust spaces.
    */
-  countWithheld?(
-    input: ClassifyInput,
-    admits: (section: OmissionSubject) => boolean,
-    /**
-     * Receives the ids of withheld sections (L3 detail). A callback rather
-     * than a return value, so the ids can go to the audit log without ever
-     * reaching the caller.
-     */
-    onWithheld?: (sectionIds: string[]) => void,
-  ): Promise<WithheldCount>;
+  countWithheld?(input: ClassifyInput, admits: (section: OmissionSubject) => boolean): Promise<WithheldCount>;
 }
 
 /**

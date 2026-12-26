@@ -16,7 +16,6 @@ import {
 import { registerAdministrationTools } from "./tools/administration.js";
 import { registerConfirmationTools } from "./tools/confirmation.js";
 import type { ToolContext } from "./tools/context.js";
-import { registerDeliveryTools } from "./tools/deliveries.js";
 import { registerEdgeSuggestionTools } from "./tools/edge-suggestions.js";
 import { registerExceptionTools } from "./tools/exceptions.js";
 import { registerFolderTools } from "./tools/folders.js";
@@ -219,7 +218,6 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
   registerNoteTools(reg, ctx);
   registerListTools(reg, ctx);
   registerConfirmationTools(reg, ctx);
-  registerDeliveryTools(reg, ctx);
   registerSectionTools(reg, ctx);
   registerRelationTools(reg, ctx);
   registerExceptionTools(reg, ctx);

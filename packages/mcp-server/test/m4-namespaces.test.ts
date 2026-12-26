@@ -849,7 +849,7 @@ describe("M4 — vocabulary management", () => {
 });
 
 describe("M4 — the actor filter, not a second protocol", () => {
-  it("an agent sees twenty tools, a human seventy-six", async () => {
+  it("an agent sees twenty tools, a human seventy-five", async () => {
     const agent = await connectAs(bundle.root, "agent");
     const human = await connectAs(bundle.root, "human");
     const agentTools = (await agent.client.listTools()).tools.map((t) => t.name);
@@ -873,7 +873,7 @@ describe("M4 — the actor filter, not a second protocol", () => {
     // rename_bundle_folder and delete_bundle (ADR 0088); set_source and
     // remove_source (ADR 0100), the second for people only; browse_notes
     // (ADR 0101).
-    expect(humanTools).toHaveLength(77);
+    expect(humanTools).toHaveLength(75);
     expect(humanTools).toContain("browse_notes");
     expect(agentTools).not.toContain("browse_notes");
     expect(agentTools).not.toContain("remove_source");
@@ -919,13 +919,6 @@ describe("M4 — the actor filter, not a second protocol", () => {
     // One rule set, one code path: everything an agent may do, a human may
     // do. The difference is only what is withheld.
     for (const t of agentTools) expect(humanTools).toContain(t);
-
-    // App-only tools are available to the human channel only; the model side
-    // loses nothing.
-    for (const appOnly of ["get_delivery_status", "list_deliveries"]) {
-      expect(humanTools).toContain(appOnly);
-      expect(agentTools).not.toContain(appOnly);
-    }
 
     // Governance acts are the withheld ones, and they are not merely
     // refused on call — an agent cannot see that they exist.

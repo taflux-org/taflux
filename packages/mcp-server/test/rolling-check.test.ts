@@ -6,7 +6,6 @@ import { HashingEmbedder } from "@taflux/retrieval";
 import { testPgUrl } from "@taflux/retrieval/testing";
 import pg from "pg";
 import { afterEach, beforeEach, describe, expect, inject, it } from "vitest";
-import { NullAuditLog } from "../src/audit.js";
 import { loadBundleMap } from "../src/bundle-registry.js";
 import { BundleFileSystem } from "../src/fs-adapter.js";
 import { SystemGit } from "../src/git-adapter.js";
@@ -74,7 +73,6 @@ function newIndexer(): Indexer {
       { name: "local", url: dbs.local },
       { name: "cloud", url: dbs.cloud },
     ],
-    audit: new NullAuditLog(),
     log: () => undefined,
   });
 }

@@ -26,7 +26,7 @@ Which group may do what is a [setting in each bundle](../interfaces/settings-fil
 | Reader | bundle (`readers`) | find and read |
 | Maintainer | bundle (`maintainers`) | write, change, file, delete, connect; release and discard text in quarantine |
 | Confirmer | bundle (`confirmers`) | confirm sections, accept edges, approve exceptions |
-| Administrator | whole knowledge base (`admins`) | manage bundles and the vocabulary, build the index again, see the list of deliveries |
+| Administrator | whole knowledge base (`admins`) | manage bundles and the vocabulary, build the index again |
 
 - The roles are independent of each other. A confirmer may not change text, and an
   administrator may not automatically read anything.

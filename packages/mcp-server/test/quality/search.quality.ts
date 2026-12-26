@@ -12,7 +12,6 @@ import { PostgresVecIndex, type QueryExplain, type QueryExplainCandidate } from 
 import { TEST_TEMPLATE_DB, testPgUrl, testPgUrlFor } from "@taflux/retrieval/testing";
 import pg from "pg";
 import { afterAll, beforeAll, describe, it } from "vitest";
-import { NullAuditLog } from "../../src/audit.js";
 import { loadBundleMap } from "../../src/bundle-registry.js";
 import { grossScenario } from "../../src/demo/fixture-gross.js";
 import { generateDemo } from "../../src/demo/generate.js";
@@ -446,7 +445,6 @@ beforeAll(async () => {
     git: new SystemGit(root),
     embedder,
     spaces: [{ name: closed, url }],
-    audit: new NullAuditLog(),
     ...tuning,
     log: (l) => console.log(`[Einlesen] ${l}`),
   });

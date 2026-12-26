@@ -311,10 +311,10 @@ services:
       # In how many days every bundle is compared with git once (ADR 0064);
       # 0 switches it off. Empty: 7.
       TAFLUX_INDEXER_CHECK_CYCLE_DAYS: ${TAFLUX_INDEXER_CHECK_CYCLE_DAYS:-}
-    # Mounted writable, but only for the operations log (.taflux/audit):
-    # the IDs of held-back sections are now written there by the index
-    # service, in the closed area. It never writes a note; it reads them
-    # through git.
+    # Mounted writable, but only for the operational notices
+    # (.taflux/meldungen): the index service reports problems there, for
+    # example a section ID that exists twice. It never writes a note; it
+    # reads them through git.
     volumes:
       - "${TAFLUX_BUNDLE_DIR:-./bundle}:/bundle"
       # The cloud endpoint's folder, read only: its count requests are

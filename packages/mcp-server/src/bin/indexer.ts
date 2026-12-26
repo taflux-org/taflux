@@ -1,6 +1,5 @@
 #!/usr/bin/env node
 import { resolve } from "node:path";
-import { FileAuditLog } from "../audit.js";
 import { SystemGit } from "../git-adapter.js";
 import { InboxRemover, removerTargetsFromEnv } from "../inbox/remover.js";
 import { countSourceSettings } from "../inbox/transfer.js";
@@ -80,7 +79,6 @@ export async function main(): Promise<void> {
     git: new SystemGit(root),
     embedder: buildEmbedder(),
     spaces: spacesFromEnv(),
-    audit: new FileAuditLog(root),
     ...tuning,
   });
   const reconcileAt = process.env.TAFLUX_INDEXER_RECONCILE_AT?.trim();

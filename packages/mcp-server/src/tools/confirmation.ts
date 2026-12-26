@@ -4,7 +4,6 @@ import {
   confirmSectionOp,
   freeSectionOp,
   listQuarantineOp,
-  OUTSIDE_WRITE_PATH,
   requestReviewOp,
   setFileDefaultsOp,
   setNoteTitleOp,
@@ -47,18 +46,6 @@ export function registerConfirmationTools(reg: RegisterTool, ctx: ToolContext): 
           ctx.actor, // server-set; the client can never choose its actor
           args,
         );
-        if (result.left_quarantine) {
-          // §3.6: the "commit" exit, a full confirmation that releases the
-          // section from quarantine.
-          await ctx.audit?.append({
-            kind: "quarantine",
-            at: new Date().toISOString(),
-            transition: "commit",
-            file: result.file,
-            section_id: result.section_id,
-            by: ctx.actor,
-          });
-        }
         return ok(
           `Confirmed ${result.section_id} in ${result.file} as it is now` +
             (result.classification_confirmed_at
@@ -104,16 +91,6 @@ export function registerConfirmationTools(reg: RegisterTool, ctx: ToolContext): 
           ctx.actor, // server-set; the client can never choose its actor
           args,
         );
-        // §3.6: the "free" exit line, matching the "enter" line written when
-        // the section was created.
-        await ctx.audit?.append({
-          kind: "quarantine",
-          at: new Date().toISOString(),
-          transition: "free",
-          file: result.file,
-          section_id: result.section_id,
-          by: ctx.actor,
-        });
         return ok(
           `Freed ${result.section_id} in ${result.file} from quarantine. ` +
             `It is now an ordinary unconfirmed section in the review cycle — ` +
@@ -294,19 +271,6 @@ export function registerConfirmationTools(reg: RegisterTool, ctx: ToolContext): 
           ctx.actor, // server-set; the client can never choose its actor
           args,
         );
-        // One "enter" line per section, as for a blind write, without a
-        // producing client.
-        for (const id of result.section_ids) {
-          await ctx.audit?.append({
-            kind: "quarantine",
-            at: new Date().toISOString(),
-            transition: "enter",
-            file: result.file,
-            section_id: id,
-            client: OUTSIDE_WRITE_PATH,
-            by: ctx.actor,
-          });
-        }
         return ok(
           `Took ${result.section_ids.length} section(s) of ${result.file} into ` +
             `quarantine: ${result.section_ids.join(", ")}. They are in no index; ` +

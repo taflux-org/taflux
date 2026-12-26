@@ -3198,8 +3198,7 @@ h1[tabindex="-1"]:focus,
 .toggle.on span {
   left: 21px;
 }
-.mbody table,
-table.deliveries {
+.mbody table {
   width: 100%;
   border-collapse: collapse;
   font-size: 13.5px;
@@ -3223,15 +3222,6 @@ table.deliveries {
 }
 .mock .banner {
   border-style: dashed;
-}
-table.deliveries td.query {
-  max-width: 14rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-table.deliveries tr.flagged td {
-  font-weight: 600;
 }
 
 /* ---- retained panels (bundles, vocabulary, merge, dialogs) ------------ */
