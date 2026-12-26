@@ -51,7 +51,7 @@ sections:
 | Zwei Verzeichnisse · Projekt auspacken und bauen · Starten · Editor | [Set up taflux for development](docs/technical/guides/development-setup.md) |
 | Wissensbasis vorbereiten (Git, hooks, `index.lock`) | [The write path](docs/technical/runtime/write-path.md#git-settings-in-the-knowledge-base) and [the guide](docs/technical/guides/development-setup.md#if-something-does-not-work) |
 | Wo der Suchindex liegt | [Index service](docs/technical/building-blocks/index-service.md); values: [Settings](docs/technical/deployment/settings.md#values-without-docker-compose) |
-| Wohin die Zeit eines Aufrufs geht | [Settings](docs/technical/deployment/settings.md#values-without-docker-compose) |
+| Wohin die Zeit eines Aufrufs geht | [Settings](docs/technical/deployment/settings.md#optional-values) |
 | Wer darf was · Rollen je Bundle · Betriebsregel | [Permissions](docs/technical/crosscutting/permissions.md) |
 | Eine Person allein · Ein System-User für den Agenten · Dev-Login | [Set up taflux for development](docs/technical/guides/development-setup.md#variations) |
 | Anmelden über einen Identity Provider · Agenten-Endpunkt mit Tokens des IdP | [Connect an identity provider](docs/technical/guides/connect-an-identity-provider.md) |
