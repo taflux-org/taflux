@@ -393,7 +393,7 @@ services:
   # the Mac, for taflux-suggester only. Not in the network dmz, unlike the
   # model bridge `models`: the cloud endpoint does not reach the model.
   llm-bridge:
-    image: ghcr.io/junkurihara/rust-rpxy:0.14.0
+    image: ghcr.io/junkurihara/rust-rpxy:0.14.1@sha256:9370d23eeedbe43c9b637e7ab883c60dee732bee85e1d9476f5c6067dd977a03
     environment: { LOG_LEVEL: info }
     volumes: ["./docker/rpxy/llm.toml:/etc/rpxy.toml:ro"]
     networks: [taflux, edge]
@@ -420,7 +420,7 @@ services:
   # Loopback only: a service that hands out secrets does not belong in the
   # LAN because someone copied a ports line.
   gateway-editor:
-    image: &rpxy ghcr.io/junkurihara/rust-rpxy:0.14.0
+    image: &rpxy ghcr.io/junkurihara/rust-rpxy:0.14.1@sha256:9370d23eeedbe43c9b637e7ab883c60dee732bee85e1d9476f5c6067dd977a03
     environment: &rpxy-env { LOG_LEVEL: info }
     volumes: ["./docker/rpxy/editor.toml:/etc/rpxy.toml:ro"]
     networks: [taflux, edge]
@@ -497,7 +497,6 @@ services:
     build:
       context: ./docker/postgres
       args:
-        PG_TAG: "18-trixie"
         PG_MAJOR: "18"
         PG_SEARCH_SOURCE_MIRROR: ${PG_SEARCH_SOURCE_MIRROR:-PLEASE-SET (PG_SEARCH_SOURCE_MIRROR in .env)}
     environment:
@@ -565,7 +564,6 @@ services:
     build:
       context: ./docker/postgres
       args:
-        PG_TAG: "18-trixie"
         PG_MAJOR: "18"
         PG_SEARCH_SOURCE_MIRROR: ${PG_SEARCH_SOURCE_MIRROR:-PLEASE-SET (PG_SEARCH_SOURCE_MIRROR in .env)}
     environment:
@@ -657,7 +655,6 @@ services:
     build:
       context: ./docker
       dockerfile: backup/Dockerfile
-      args: { PG_TAG: "18-trixie" }
     # A fixed host name: restic files every snapshot under it and looks for
     # the previous one (the parent) by it. Docker would give every new
     # container a random one.

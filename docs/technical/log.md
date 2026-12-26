@@ -10,6 +10,7 @@
 * **Update**: A person can only confirm the title and text that were on her screen.
 * **Update**: The index service refuses to start if it would send the token for removing notes to another computer without HTTPS.
 * **Update**: `scripts/models.sh` starts the models after every restart; `stop` frees their memory in between. A new guide describes the models on Linux; it has not been tested yet.
+* **Update**: Every image of another project has a fixed version and a checksum. `scripts/images.sh` names newer ones, and a new guide describes how to [update the dependencies](guides/update-the-dependencies.md).
 * **Update**: The page about the risks says for seven of them what already limits them.
 
 ## 2026-12-25

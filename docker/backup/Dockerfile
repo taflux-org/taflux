@@ -8,8 +8,12 @@
 #
 # Build with the context `./docker` (see compose.yaml), so that the script
 # from postgres/ can be copied in here.
-ARG PG_TAG=18-trixie
-FROM postgres:${PG_TAG}
+
+# With its checksum, so that every build starts from the same image;
+# `bash scripts/images.sh` names a newer one. The same line is in
+# docker/postgres/Dockerfile, and a test compares the two.
+ARG PG_IMAGE=postgres:18.7-trixie@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
+FROM ${PG_IMAGE}
 RUN apt-get update && apt-get install -y --no-install-recommends \
       pgbackrest restic cron jq \
     && rm -rf /var/lib/apt/lists/* \

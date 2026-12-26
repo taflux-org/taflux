@@ -26,7 +26,6 @@ services:
     build:
       context: ./docker/postgres
       args:
-        PG_TAG: "18-trixie"
         PG_MAJOR: "18"
     # Derselbe Name wie in TEST.md: ein Abbild, das schon mit
     # `docker build -t taflux-pg-test docker/postgres` gebaut wurde, wird

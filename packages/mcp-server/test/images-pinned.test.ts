@@ -1,0 +1,129 @@
+import { spawnSync } from "node:child_process";
+import { chmodSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { parse } from "yaml";
+
+/**
+ * Tripwire: every image of another project is named with its checksum, and
+ * with the same one everywhere. `node:26` alone means «the newest 26 on the
+ * day of the build»: two builds of the same commit could differ, and nobody
+ * would notice why.
+ */
+
+const ROOT = join(import.meta.dirname, "..", "..", "..");
+const read = (f: string) => readFileSync(join(ROOT, f), "utf8");
+const DOCKERFILES = ["Dockerfile", "docker/postgres/Dockerfile", "docker/backup/Dockerfile"];
+const COMPOSE = readdirSync(ROOT).filter((f) => /^compose.*\.yaml$/.test(f));
+
+/** What a Dockerfile starts from, without its own stages and `pg` (built here, compose.yaml). */
+function basesOf(file: string): string[] {
+  const text = read(file);
+  const args = new Map([...text.matchAll(/^ARG (\w+)=(\S+)$/gm)].map((m) => [m[1]!, m[2]!]));
+  const stages = new Set(["pg", ...[...text.matchAll(/^FROM \S+ AS (\S+)$/gm)].map((m) => m[1]!)]);
+  return [...text.matchAll(/^FROM (\S+)/gm)]
+    .map((m) => m[1]!.replace(/\$\{(\w+)\}/g, (_, name: string) => args.get(name) ?? `missing ARG ${name}`))
+    .filter((image) => !stages.has(image));
+}
+
+/** The images a Compose file fetches; one with `build` only gets its name there. */
+function imagesOf(file: string): string[] {
+  const { services } = parse(read(file)) as { services: Record<string, { image?: string; build?: unknown }> };
+  return Object.values(services).flatMap((s) => (s.image && !s.build ? [s.image] : []));
+}
+
+describe("the images of other projects", () => {
+  const all = [...DOCKERFILES.flatMap(basesOf), ...COMPOSE.flatMap(imagesOf)];
+
+  it("each has a version and a checksum", () => {
+    expect(new Set(all.map((i) => i.split(":")[0])).size).toBe(6);
+    for (const image of all) expect(image).toMatch(/^[a-z0-9./-]+:\d+\.\d+[\w.-]*@sha256:[0-9a-f]{64}$/);
+  });
+
+  it("each is the same one everywhere", () => {
+    const names = new Set(all.map((i) => i.split(":")[0]));
+    expect(new Set(all).size, [...new Set(all)].join("\n")).toBe(names.size);
+  });
+});
+
+describe("scripts/images.sh", () => {
+  let dir: string;
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), "taflux-images-"));
+    mkdirSync(join(dir, "bin"));
+  });
+  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+  /** Runs it with stand-ins for `docker` and `curl` that know only these answers. */
+  function run(answers: Record<string, string>) {
+    const cases = Object.entries(answers).map(([call, answer]) => `*"${call}"*) echo '${answer}' ;;`);
+    for (const program of ["docker", "curl"]) {
+      const file = join(dir, "bin", program);
+      writeFileSync(file, `#!/bin/bash\ncase "$*" in\n${cases.join("\n")}\n*) exit 1 ;;\nesac\n`);
+      chmodSync(file, 0o755);
+    }
+    const r = spawnSync("/bin/bash", [join(ROOT, "scripts/images.sh")], {
+      encoding: "utf8",
+      env: { PATH: `${join(dir, "bin")}:/usr/bin:/bin` },
+    });
+    return { code: r.status, out: r.stdout + r.stderr };
+  }
+  const OTHER = `sha256:${"0".repeat(64)}`;
+  const releaseOf = (path: string) => `repos/${path.slice(path.indexOf("/") + 1)}/releases/latest`;
+  /** The answers if everything is as in the files. */
+  function current(): Record<string, string> {
+    const out: Record<string, string> = {};
+    for (const image of [...DOCKERFILES.flatMap(basesOf), ...COMPOSE.flatMap(imagesOf)]) {
+      const [name, digest] = image.split("@") as [string, string];
+      if (name.startsWith("node:")) out["node:26-bookworm-slim --format {{.Manifest"] = digest;
+      else if (name.startsWith("postgres:")) out["postgres:18-trixie --format {{.Manifest"] = digest;
+      else {
+        out[`${name} --format`] = digest;
+        const [path, version] = name.split(":") as [string, string];
+        out[releaseOf(path)] = `{"tag_name": "v${version}"}`;
+      }
+    }
+    return out;
+  }
+
+  it("nothing newer: says so for all six", () => {
+    const r = run(current());
+    expect(r.code, r.out).toBe(0);
+    expect(r.out.match(/^ok /gm)).toHaveLength(6);
+  });
+
+  it("a newer Node.js: names the line to put into the Dockerfile", () => {
+    const r = run({
+      ...current(),
+      "node:26-bookworm-slim --format {{.Manifest": OTHER,
+      "node:26-bookworm-slim --format {{json": '{"Env":["PATH=/bin","NODE_VERSION=26.99.1"]}',
+    });
+    expect(r.code).toBe(1);
+    expect(r.out).toContain(`node:26.99.1-bookworm-slim@${OTHER}`);
+  });
+
+  it("tells a later release from the same version built again", () => {
+    const name = imagesOf("compose.rauthy.yaml")[0]!.split("@")[0]!;
+    const path = name.split(":")[0]!;
+    expect(run({ ...current(), [`${name} --format`]: OTHER }).out).toContain(`${name}@${OTHER}  (the same version`);
+    const later = { ...current(), [releaseOf(path)]: '{"tag_name": "v99.0.1"}', [`${path}:99.0.1 --format`]: OTHER };
+    expect(run(later)).toMatchObject({ code: 1, out: expect.stringContaining(`${path}:99.0.1@${OTHER}`) });
+  });
+
+  it("an update of an older line is nothing newer", () => {
+    const path = imagesOf("compose.keycloak.yaml")[0]!.split(":")[0]!;
+    expect(run({ ...current(), [releaseOf(path)]: '{"tag_name": "1.2.3"}' }).code).toBe(0);
+  });
+
+  it("a registry or GitHub that does not answer is no «nothing newer»", () => {
+    const answers = current();
+    delete answers["postgres:18-trixie --format {{.Manifest"];
+    const r = run(answers);
+    expect(r.code).toBe(2);
+    expect(r.out).toContain("no answer for postgres:18-trixie");
+    const silent = current();
+    delete silent[releaseOf("ghcr.io/sebadob/rauthy")];
+    expect(run(silent)).toMatchObject({ code: 2, out: expect.stringContaining("releases of sebadob/rauthy") });
+  });
+});

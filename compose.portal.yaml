@@ -54,7 +54,7 @@ services:
     restart: unless-stopped
 
   gateway-portal:
-    image: ghcr.io/junkurihara/rust-rpxy:0.14.0
+    image: ghcr.io/junkurihara/rust-rpxy:0.14.1@sha256:9370d23eeedbe43c9b637e7ab883c60dee732bee85e1d9476f5c6067dd977a03
     environment: { LOG_LEVEL: info }
     volumes: ["./docker/rpxy/portal.toml:/etc/rpxy.toml:ro"]
     networks: [taflux, edge]

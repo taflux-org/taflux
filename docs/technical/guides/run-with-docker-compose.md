@@ -170,6 +170,12 @@ differs from Git in the search index. Administrators see these notices in the ed
 
 If a bundle differs, choose «Check…» at the bundle and then «Read again».
 
+### Updates of other projects
+
+taflux uses images of other projects, for example of Node.js and PostgreSQL. Their versions are fixed, so **security
+updates do not arrive by themselves**. Once a month, look for newer ones with `bash scripts/images.sh`.
+[Update the dependencies](update-the-dependencies.md) describes how to install them.
+
 ## If something does not work
 
 | Message or problem | Cause and solution |
@@ -191,4 +197,5 @@ If a bundle differs, choose «Check…» at the bundle and then «Read again».
 - [Run the models on a Mac](run-the-models-on-a-mac.md)
 - [Run the models on Linux](run-the-models-on-linux.md)
 - [Restore a backup](restore-a-backup.md)
+- [Update the dependencies](update-the-dependencies.md)
 - [Connect an identity provider](connect-an-identity-provider.md)

@@ -57,6 +57,7 @@ The numbers are not used again.
 | --- | --- | --- | --- |
 | S3 | The index service asks the cloud endpoint to delete notes that were taken over. For this address (`TAFLUX_INBOX_REMOVE_<NAME>`), taflux did not insist on HTTPS. With two servers, the secret token could cross the network in readable form. | With `http://` to another computer, the index service does not start, and says so before it reads the knowledge base; the address for the count requests is now checked that early too. `http://` stays allowed to the same computer and to a name without a dot ([One server or several](docs/technical/deployment/one-or-several-servers.md#settings-for-two-servers)). | `compose.yaml` calls the service `taflux-cloud` with `http://` in the same Docker network |
 | O1 | The model servers were started by hand in a terminal. After a restart of the computer, agents found nothing until somebody did that. A guide for Linux was missing. | `scripts/models.sh install` starts all three models now and after every restart, with `launchd` on macOS and `systemd` on Linux; `stop` frees their memory in between ([Mac](docs/technical/guides/run-the-models-on-a-mac.md#automatically), [Linux](docs/technical/guides/run-the-models-on-linux.md)). **The part for Linux has not been tested.** | A container on a Mac cannot use the graphics processor, so the models run outside Docker |
+| O3 | `node:26` and `postgres:18` meant «the latest 26» and «the latest 18». The same build could give a different result next month, and nobody would have noticed why. | Every image of another project has its full version and a checksum, and a test checks it. `scripts/images.sh` names newer images ([Update the dependencies](docs/technical/guides/update-the-dependencies.md)). At the same time, rpxy, static-web-server, Keycloak and Rauthy were updated. | A script instead of a tool such as Renovate: that one needs access to the repository, and taflux is not in use yet. Packages of Debian and the Rust compiler are still not fixed |
 
 ### Documentation written
 
@@ -73,7 +74,6 @@ One page is still missing, because taflux cannot do this yet: HTTPS (S4).
 
 | # | Step | Why at this position |
 | --- | --- | --- |
-| 0 | Fix the small things | One gap. It needs no big decision and helps at once. |
 | 1 | Encrypted log of what an agent has received | Without it, nobody can say after an incident what went out and when. As soon as possible, in any case before real use. |
 | 2 | Make the cloud endpoint ready: honest answers, HTTPS, hosts of its own | Before a cloud agent may search, its answers must say correctly what is missing. The transfers are built, but nobody has run them on two hosts yet. |
 | 3 | Protection zones: joint queries over separate knowledge bases | Decided in large part. It reuses the HTTPS transfers of ADR 0083. Medium. |
@@ -81,12 +81,6 @@ One page is still missing, because taflux cannot do this yet: HTTPS (S4).
 
 The letters and numbers in brackets, for example (B3), refer to the tables in
 [Known bugs and gaps](#known-bugs-and-gaps).
-
-### 0. Fix the small things
-
-A commit of its own:
-
-- fix the versions of the images (O3)
 
 ### 1. Encrypted log of what an agent has received
 
@@ -176,7 +170,6 @@ What these gaps mean for someone who runs taflux today is in
 | # | What is missing | What happens | How to fix it | Step |
 | --- | --- | --- | --- | --- |
 | O2 | **Limits for memory and processor.** No service in `compose.yaml` has one. | One service, for example the database while it builds an index, can take all the memory. The others become slow or are stopped. | Measure with `docker stats` while a full knowledge base is read. Then set `mem_limit` and `cpus` for each service, with values that can be changed in `.env`. | [4](#4-only-when-needed) |
-| O3 | **Fixed versions of the images.** `node:26` and `postgres:18` mean «the latest 26» and «the latest 18». | The same build can give a different result next month, and nobody notices why. | Write the full version and the checksum behind every image name (`postgres:18.x@sha256:…`). A tool such as Renovate suggests updates. | [0](#0-fix-the-small-things) |
 | O4 | **Shared memory for PostgreSQL.** Docker gives the container 64 MB in `/dev/shm`. Building the search index with several processes needs more; taflux allows it 1 GB. | Reading a very large knowledge base for the first time could fail or be slow. Not tried. | Set `shm_size: 2gb` for the two PostgreSQL services in `compose.yaml` and check it with the next large measurement. | [4](#4-only-when-needed) |
 
 ### Never tried

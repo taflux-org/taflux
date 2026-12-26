@@ -15,7 +15,7 @@ services:
   # compose.auth.yaml. Die BOOTSTRAP_-Werte wirken nur beim allerersten
   # Start (leere Datenbank).
   rauthy:
-    image: ghcr.io/sebadob/rauthy:0.37.2
+    image: ghcr.io/sebadob/rauthy:0.38.5@sha256:21d2ecaa95c5dc47f40182d427ae3c3fb8645e0241cbf9833f904e5cd529f423
     environment:
       LISTEN_SCHEME: http
       PUB_URL: rauthy.localhost:8080

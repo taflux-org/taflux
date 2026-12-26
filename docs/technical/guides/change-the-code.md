@@ -179,6 +179,7 @@ A test that fails often protects a decision. Find out which one before you chang
 
 - [Set up taflux for development](development-setup.md)
 - [Run the tests](run-tests.md)
+- [Update the dependencies](update-the-dependencies.md)
 - [Translate the editor](translate-the-editor.md)
 - [The four packages](../building-blocks/packages.md)
 - [mcp-server](../building-blocks/mcp-server.md)

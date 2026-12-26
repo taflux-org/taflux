@@ -43,7 +43,7 @@ to be done first.
 | --- | --- |
 | `pg_search` | It is under the AGPL 3.0: whoever passes on the database image must provide its source code and enter its address as `PG_SEARCH_SOURCE_MIRROR` in `.env`. The search depends on how it works with divided tables, so every update needs a test. The tests run at every build of the image and every night on GitHub. |
 | OKF v0.3 | The format is young and can change. A new version could require changing all notes. |
-| Images of other projects | Most have a fixed version, but none a checksum. Those of PostgreSQL and Node.js follow the latest 18 and 26. A build next month can therefore differ from today's. Fixing this is the [next small step](../../../roadmap-2026-12.md#0-fix-the-small-things). |
+| Images of other projects | Each one has a fixed version and a checksum. Security updates therefore only arrive if somebody [asks for them](../guides/update-the-dependencies.md). The packages of Debian and the Rust compiler are not fixed, so a build next month can still differ a little from today's. |
 | The limit for a match | It is a number in the code that confidentiality depends on. A test fails if somebody changes it, or if it no longer fits the formula. [Why it matters](../building-blocks/retrieval.md#when-a-section-counts-as-matching) |
 | Few people know the code | This documentation and the newer decisions are in English. Most of the decisions up to ADR 0070 are only in German. |
 
@@ -70,3 +70,4 @@ are in [`docs/further_dev/`](../../further_dev) (in German).
 - [Constraints](../introduction/constraints.md): what is fixed
 - [Confidentiality](../crosscutting/confidentiality.md): where the protection ends
 - [Decisions](../decisions/decisions.md)
+- [Update the dependencies](../guides/update-the-dependencies.md)
