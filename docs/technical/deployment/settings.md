@@ -10,6 +10,13 @@ x-doc-code:
   - compose.yaml
   - compose.idp.yaml
   - compose.llm-external.yaml
+  - packages/mcp-server/src/server.ts
+  - packages/mcp-server/src/auth/protected-resource.ts
+  - packages/mcp-server/src/operations/search-index.ts
+  - packages/mcp-server/src/bin/indexer.ts
+  - packages/mcp-server/src/bin/suggester.ts
+  - packages/mcp-server/src/indexer/note-pool.ts
+  - packages/mcp-server/src/inbox/takeover.ts
   - docker/postgres/roles.sh
   - docker/postgres/init-spaces.sh
 ---
@@ -19,8 +26,9 @@ x-doc-code:
 Passwords, keys and addresses are in the file `.env`, in the same folder as `compose.yaml`.
 Docker Compose reads it at the start and gives each service only the values it needs.
 
-The template is [`.env.example`](../../../.env.example). It names every setting with an
-explanation and its default. This page only explains what the template does not say.
+The template is [`.env.example`](../../../.env.example). It names every value that Docker Compose reads from
+`.env`, with an explanation and its default. This page explains what the template does not say. taflux knows a
+few more values; they are [below](#values-without-docker-compose).
 
 | Where | What belongs there |
 | --- | --- |
@@ -79,6 +87,9 @@ identity provider.
 | Agents with a person of their own | `TAFLUX_AGENT_PERSON_*` | the agents act for the single person; only without an identity provider |
 | [Git tidies up at night](../runtime/write-path.md#git-settings-in-the-knowledge-base) | `TAFLUX_GIT_MAINTENANCE_AT` | after commits |
 | [Comparison of every bundle with Git](../building-blocks/index-service.md#other-tasks) | `TAFLUX_INDEXER_CHECK_CYCLE_DAYS` | every 7 days; `0` switches it off |
+| Nightly comparison of the database of the cloud with Git | `TAFLUX_INDEXER_RECONCILE_AT` | `03:30` |
+| Search by meaning in a folder or with a filter | `TAFLUX_VECTOR_MAX_SCAN_TUPLES`, `TAFLUX_VECTOR_EXACT_LIMIT` | 20,000 each |
+| Duration of each step of a tool call in the log | `TAFLUX_TIMING` | off |
 | Memory of the databases | `TAFLUX_PG_SHARED_BUFFERS`, `TAFLUX_PG_CLOUD_SHARED_BUFFERS` | 1 GB and 256 MB |
 | [Suggester](../building-blocks/suggester.md) with a model at a provider | `TAFLUX_LLM_EGRESS_TOML`, `TAFLUX_LLM_EXTERNAL_MODEL`, `TAFLUX_LLM_EXTERNAL_API_KEY` | not used |
 
@@ -88,6 +99,16 @@ of the language builds the search index again.
 `TAFLUX_FTS_EXTRA_STOPWORDS` names words that the word search ignores. A word that is in almost every
 section makes the search slower and hardly helps to find anything. But taflux then finds this word only by
 meaning, so add one only if it really slows down the search.
+
+`TAFLUX_VECTOR_MAX_SCAN_TUPLES` says how many sections the search by meaning reads at most when it is
+limited to a folder or a filter. If it has found too few, and the folder or filter
+contains at most `TAFLUX_VECTOR_EXACT_LIMIT` sections, it compares all of them one by one. Higher values make the search more complete, but slower.
+
+`TAFLUX_TIMING` helps to find out why a call is slow. It contains names of tools, separated by commas, or `all`.
+
+> [!CAUTION]
+> The nightly comparison removes sections from the database of the cloud that must not be there. Do not switch
+> it off with `off`. If the time is not written as `HH:MM`, it does not run either, and only the log says so.
 
 Higher values for the memory of the databases can make the search faster. Docker must give the container
 more memory than this value. The defaults have not been measured.
@@ -99,16 +120,44 @@ classification then go to the provider, also `secret`.
 ## Values without Docker Compose
 
 `compose.yaml` does not pass these values on, so writing them into `.env` has no effect. A server started
-by hand reads them from its environment. For Docker Compose, add them to the services in a file of your own:
+by hand reads them from its environment. For Docker Compose, add them to the services in a file of your own.
+Nobody needs them for normal operation.
+
+**Search and index**
 
 | Value | Effect | Default |
 | --- | --- | --- |
-| `TAFLUX_VECTOR_MAX_SCAN_TUPLES` | how many sections the search by meaning reads at most when it is limited to a folder or a filter | 20,000 |
-| `TAFLUX_VECTOR_EXACT_LIMIT` | up to how many sections it then compares one by one if it has found too few | 20,000 |
-| `TAFLUX_TIMING` | writes the duration of each step into the log, for the named tools or for `all` | off |
+| `TAFLUX_VECTOR_OVERSAMPLE` | how many times more sections the search by meaning collects with the short vectors before it compares them with the full ones | 4 |
+| `TAFLUX_RERANK_MAX_CHARS` | how many characters of a text the reranker reads at most | 4,000 |
+| `TAFLUX_EMBED_QUERY_INSTRUCTION` | the sentence in front of every query that tells the embedding model its task; empty: none | a sentence for the search in a knowledge base |
+| `TAFLUX_INDEX_WORKERS` | how many notes the index service prepares at the same time when 500 or more have changed; `0`: one after the other | processor cores minus one, at most 8 |
+
+A higher `TAFLUX_VECTOR_OVERSAMPLE` makes the search more accurate, but slower.
+
+**How often**
+
+| Value | Effect | Default |
+| --- | --- | --- |
+| `TAFLUX_INBOX_POLL_SECONDS` | how often `taflux-editor` looks for new notes from the cloud endpoint, 1 to 3600 | 10 |
+| `TAFLUX_SUGGESTER_POLL_SECONDS` | how often the suggester asks Git for new commits, 5 to 3600 | 30 |
+
+**Sign-in with an identity provider**
+
+| Value | Effect | Default |
+| --- | --- | --- |
+| `TAFLUX_OIDC_GROUPS_MAX_AGE_SECONDS` | after how many seconds the editor asks again for the groups of a person, 0 to 600; only useful for testing | 600 |
+| `TAFLUX_TRUSTED_ORIGINS` | further addresses, separated by spaces or commas, from which a browser may sign in to the editor | only the address of the editor |
+| `TAFLUX_AUTH_SERVERS` | the addresses an agent endpoint names as the place to sign in | the identity provider |
+
+**Git**
+
+| Value | Effect | Default |
+| --- | --- | --- |
 | `TAFLUX_GIT_FSMONITOR` | makes Git faster with very many files; only on macOS | off |
 
-Higher values for the search make it more complete, but slower.
+`compose.yaml` sets the addresses, names and sizes of the models itself (`TAFLUX_EMBED_*`, `TAFLUX_RERANK_*`,
+`TAFLUX_LLM_URL`). Another model needs a change there; what each one must be able to do is in
+[Models](../crosscutting/models.md).
 
 ## Changing a value
 

@@ -74,7 +74,7 @@ license: Apache-2.0
 # Guides
 
 * [Run taflux with Docker Compose](guides/run-with-docker-compose.md) - How to set up, check, update and look after an installation with Docker Compose.
-* [Run the models on a Mac](guides/run-the-models-on-a-mac.md) - How to download, start and check the models for the search, so that only taflux can use them.
+* [Run the models on a Mac](guides/run-the-models-on-a-mac.md) - How to download, start and check the models, so that only taflux can use them.
 * [Suggest edges with a language model](guides/suggest-edges-with-a-language-model.md) - How to give the suggester a language model, on your own computer or at a provider.
 * [Restore a backup](guides/restore-a-backup.md) - How to bring back the knowledge base, and if needed the database, from the backup.
 * [Save the vectors](guides/save-the-vectors.md) - How to save the computed vectors and load them into another or a new database, so that the model does not have to compute them again.

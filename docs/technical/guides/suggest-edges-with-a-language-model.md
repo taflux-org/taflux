@@ -25,29 +25,8 @@ The guide needs a running installation with
 
 ## Way 1: a model on your Mac
 
-The texts do not leave your computer. The server uses the key from
-[Run the models on a Mac](run-the-models-on-a-mac.md#the-key). At the first start, it downloads the model,
-which has several GB:
-
-```bash
-brew upgrade llama.cpp
-llama-server -hf lmstudio-community/gemma-4-26B-A4B-it-QAT-GGUF:Q4_0 \
-  --jinja -c 16384 -ngl 99 \
-  --host 127.0.0.1 --port 8083 \
-  --api-key-file ~/models/qwen3/api-keys.txt \
-  --cors-origins http://llm-bridge:8080 --no-cors-credentials
-```
-
-Check it in another terminal:
-
-```bash
-KEY=$(cat ~/models/qwen3/api-keys.txt)
-curl -s http://127.0.0.1:8083/v1/chat/completions -H "Authorization: Bearer $KEY" \
-  -H 'Content-Type: application/json' \
-  -d '{"messages":[{"role":"user","content":"Just say: ok"}]}' | head -c 300; echo
-```
-
-Expected: an answer with `choices`.
+The texts do not leave your computer. Start and check the model as described in
+[Run the models on a Mac](run-the-models-on-a-mac.md#optional-the-model-for-edge-suggestions).
 
 For another server, such as Ollama, `TAFLUX_LLM_MODEL` in `.env` must name the model.
 

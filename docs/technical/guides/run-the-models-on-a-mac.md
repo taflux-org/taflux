@@ -1,18 +1,20 @@
 ---
 type: Guide
 title: "Run the models on a Mac"
-description: "How to download, start and check the models for the search, so that only taflux can use them."
+description: "How to download, start and check the models, so that only taflux can use them."
 tags: [guide, models, deployment]
 status: draft
 generated: { by: "claude/opus-5.6", at: "2026-12-25T23:00:00Z" }
 x-doc-code:
   - docker/rpxy/models.toml
+  - docker/rpxy/llm.toml
   - compose.yaml
 ---
 
 # Run the models on a Mac
 
-**Goal:** The two models for the search run on the Mac, and only taflux can use them.
+**Goal:** The models run on the Mac, and only taflux can use them. The first two are for the search. The third
+one is optional and suggests edges.
 
 They do not run in Docker, because a container on a Mac cannot use the graphics processor. Each model has
 a server of its own, `llama-server` from llama.cpp:
@@ -21,9 +23,10 @@ a server of its own, `llama-server` from llama.cpp:
 | --- | --- | --- |
 | 8081 | Qwen3-Embedding-4B | turns every section and every query into a vector |
 | 8082 | Qwen3-Reranker-4B | sorts the best hits again, only for agents |
+| 8083 | gemma-4-26B | optional: suggests edges after a text was written, for example a contradiction |
 
-Together, they need about 10 GB of memory (estimated). [Models](../crosscutting/models.md) explains what
-they do and what happens if one is missing.
+The first two need about 10 GB of memory together (estimated). The third one is larger and needs much more on top.
+[Models](../crosscutting/models.md) explains what they do and what happens if one is missing.
 
 ## 1. Prepare once
 
@@ -94,7 +97,26 @@ llama-server -m ~/models/qwen3/Qwen3-Reranker-4B-Q8_0.gguf \
 - **`--cors-origins`** keeps web pages in the browser out. `http://models:8080` is the name under which
   taflux calls. If it is missing, taflux itself is refused too.
 
-After a restart of the Mac, both must be started again. An automatic start does not exist yet.
+### Optional: the model for edge suggestions
+
+After a section was written or changed, the [suggester](../building-blocks/suggester.md) asks this model whether
+the section belongs to similar ones, for example because it contradicts or refines them. A person decides about
+every suggestion. At the first start, the command downloads the model:
+
+```bash
+brew upgrade llama.cpp
+llama-server -hf lmstudio-community/gemma-4-26B-A4B-it-QAT-GGUF:Q4_0 \
+  --jinja -c 16384 -ngl 99 \
+  --host 127.0.0.1 --port 8083 \
+  --api-key-file ~/models/qwen3/api-keys.txt \
+  --cors-origins http://llm-bridge:8080 --no-cors-credentials
+```
+
+Here, taflux calls under another name, `http://llm-bridge:8080`. Without this model, taflux works as usual,
+only without suggestions. They must also be
+[switched on in the editor](suggest-edges-with-a-language-model.md#switch-the-suggestions-on).
+
+After a restart of the Mac, all of them must be started again. An automatic start does not exist yet.
 
 ## 3. Check
 
@@ -125,6 +147,14 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8081/v1/embeddings \
   -H 'Content-Type: application/json' -d '{"input":["x"]}'
 ```
 
+The model for edge suggestions answers with `choices`:
+
+```bash
+curl -s http://127.0.0.1:8083/v1/chat/completions -H "Authorization: Bearer $KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{"messages":[{"role":"user","content":"Just say: ok"}]}' | head -c 300; echo
+```
+
 As soon as taflux is running, check the way from a container to the model:
 
 ```bash
@@ -139,7 +169,7 @@ Expected: `2560`.
 | Message or problem | Cause and solution |
 | --- | --- |
 | `401` | The key in `.env` and the one in `api-keys.txt` are different. |
-| `403 Cross-origin request not allowed` | `--cors-origins http://models:8080` is missing. |
+| `403 Cross-origin request not allowed` | `--cors-origins` is missing or names the wrong address: `http://models:8080` for the first two models, `http://llm-bridge:8080` for the third one. |
 | `503 Loading model` | The server is still loading. Wait a moment. |
 | `string length … exceeds remaining file size` | The download was not complete. Run the `curl` command again. |
 
