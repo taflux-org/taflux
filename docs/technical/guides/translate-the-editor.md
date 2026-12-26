@@ -150,3 +150,4 @@ A test fails if the same name means different things in two languages.
 
 - [Editor](../building-blocks/editor.md)
 - [Design system](../ux/design-system.md): wording and style
+- [Change the code](change-the-code.md)

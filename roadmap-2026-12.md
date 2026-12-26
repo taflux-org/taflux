@@ -37,7 +37,7 @@ missing before real use, in [Risks and open points](docs/technical/quality/risks
 
 | # | Step | Why at this position |
 | --- | --- | --- |
-| 0 | Fix the small things | Ten bugs and gaps, independent of each other. None needs a big decision, and all help at once. |
+| 0 | Fix the small things | Twelve bugs and gaps, independent of each other. None needs a big decision, and all help at once. |
 | 1 | Encrypted log of what an agent has received | Without it, nobody can say after an incident what went out and when. As soon as possible, in any case before real use. |
 | 2 | Make the cloud endpoint ready: honest answers, HTTPS, hosts of its own | Before a cloud agent may search, its answers must say correctly what is missing. The transfers are built, but nobody has run them on two hosts yet. |
 | 3 | Protection zones: joint queries over separate knowledge bases | Decided in large part. It reuses the HTTPS transfers of ADR 0083. Medium. |
@@ -60,6 +60,8 @@ In any order; each one is a commit of its own:
 - refuse `log.md` at the import (B6)
 - say after an import what was left out (B7)
 - leave code blocks alone at the import (B8)
+- ask for the newer section when one is superseded (B9)
+- do not offer a kind of edge that is always refused (B10)
 
 ### 1. Encrypted log of what an agent has received
 
@@ -140,6 +142,8 @@ What these gaps mean for someone who runs taflux today is in
 | B6 | **An imported `log.md` disappears.** The name is reserved, but the import accepts it and reports success. | The note is in the inbox folder, but in no list and no search. Nobody notices. | Refuse `log.md` with a clear message, and `index.md` with the same one. Today, `index.md` is refused with a message about its header. | [0](#0-fix-the-small-things) |
 | B7 | **The editor does not say everything after an import.** It names only the tags that were left out. The server also reports an unknown type and the keys of the header that were left out. | Laura believes that the type and all keys have arrived. | Show both in the message after the import (`BundleActions.tsx`), in four languages. | [0](#0-fix-the-small-things) |
 | B8 | **The import takes a line of code for a heading.** This happens if a code block before the first heading contains a line that starts with `#`. | An empty line is added inside the code block. The text is no longer exactly the one in the file. | Find the first heading in the parsed document instead of searching for `#` in the text (`import.ts`). | [0](#0-fix-the-small-things) |
+| B9 | **The editor chooses the newer section by itself.** If somebody sets a section to «superseded», the editor takes the first other section of the same note as the newer one, without asking. | A note has «Purpose», «Length 2019» and «Length 2026». Laura sets «Length 2019» to superseded. It now points to «Purpose», and nobody notices. | A window asks which section applies now, also in other notes. The server checks that it exists and is current ([note](docs/further_dev/nachfolger-beim-abloesen-waehlen.md)). | [0](#0-fix-the-small-things) |
+| B10 | **The editor offers a kind of edge that is always refused.** «Both apply, each in its own area» can only come from resolving a contradiction, but the form for a new edge offers it. In the demo, it is even preselected. | Laura fills in the form, and the server refuses the edge. | Leave this kind out of the form, as the exception already is ([note](docs/further_dev/kantenart-beide-gelten.md)). | [0](#0-fix-the-small-things) |
 
 ### Gaps in security and privacy
 

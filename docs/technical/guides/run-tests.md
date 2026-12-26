@@ -175,3 +175,4 @@ unset TAFLUX_TEST_PG_URL
 - [Quality](../quality/quality.md)
 - [Set up taflux for development](development-setup.md)
 - [Measure with 1,000,000 notes](../quality/large-measurement.md)
+- [Change the code](change-the-code.md)

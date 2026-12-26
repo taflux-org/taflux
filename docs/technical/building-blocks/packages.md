@@ -50,3 +50,4 @@ are written in TypeScript.
 
 - [Storage, index and endpoints](storage-index-endpoints.md): how the programs work together
 - [Set up taflux for development](../guides/development-setup.md)
+- [Change the code](../guides/change-the-code.md)

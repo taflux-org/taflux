@@ -190,3 +190,4 @@ Compose starts the affected services again. Some values need more:
 - [Connect an identity provider](../guides/connect-an-identity-provider.md)
 - [Run taflux with Docker Compose](../guides/run-with-docker-compose.md)
 - [Set up taflux for development](../guides/development-setup.md)
+- [Change the code](../guides/change-the-code.md)

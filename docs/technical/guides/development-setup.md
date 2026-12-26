@@ -234,3 +234,4 @@ tool into the log, `TAFLUX_TIMING=all` does so for all tools.
 - [Packages](../building-blocks/packages.md)
 - [Settings of the services](../deployment/settings.md)
 - [Run the models on a Mac](run-the-models-on-a-mac.md)
+- [Change the code](change-the-code.md)

@@ -119,3 +119,4 @@ roles of the bundle. It answers with «allowed» or with the reason for the refu
 - [Trust space](../glossary/trust-space.md)
 - [Note format](../interfaces/note-format.md): how a note looks as a file
 - [Export](../interfaces/export.md)
+- [Change the code](../guides/change-the-code.md)

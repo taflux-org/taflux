@@ -28,7 +28,7 @@ that there is a more precise one.
 | Role of the edge | Effect |
 | --- | --- |
 | `contradiction` | Both sections cannot be confirmed until a person resolves it. |
-| `exception` | The exception applies instead of the rule. It only arises when a contradiction is resolved. |
+| `exception` | The exception applies instead of the rule. It only arises when a contradiction is resolved, or when a [request](../ux/user-flows/request-an-exception.md) is approved. |
 | `refinement` | Both apply; one is more precise. |
 | `supersedes` | The other section is replaced. |
 | `parallel` | Two [bundles](bundle.md) have different rules on purpose. |
