@@ -158,13 +158,19 @@ describe("the Kind field commits only on purpose", () => {
     await user.type(field, text);
   }
 
+  // React opens the list in two steps, each put off to the next free moment.
+  // The pause Testing Library makes after typing can end before them on a
+  // busy computer, so a test waits for the list. A browser always takes its
+  // turn between two keys.
+  const list = () => screen.findByRole("listbox");
+
   const written = (calls: RecordedCall[]) => calls.filter((c) => c.name === "set_section_state");
   const confirmBox = () => screen.queryByRole("group", { name: "Unknown type" });
 
   it("picking a curated entry writes it", async () => {
     const { user, field, calls } = setup();
     await typeInto(user, field, "guid");
-    await user.click(screen.getByRole("option", { name: "guideline" }));
+    await user.click(await screen.findByRole("option", { name: "guideline" }));
     await waitFor(() => expect(written(calls).length).toBe(1));
     expect(written(calls)[0]!.args).toMatchObject({
       patch: { type: "guideline" },
@@ -217,7 +223,7 @@ describe("the Kind field commits only on purpose", () => {
   it("keeps longer terms that start with the typed text in view", async () => {
     const { user, field } = setup();
     await typeInto(user, field, "test");
-    const names = within(screen.getByRole("listbox"))
+    const names = within(await list())
       .getAllByRole("option")
       .map((o) => o.textContent);
     expect(names).toEqual(["test", "testcase"]);
@@ -226,7 +232,7 @@ describe("the Kind field commits only on purpose", () => {
   it("the hint entry only opens the confirmation", async () => {
     const { user, field, calls } = setup();
     await typeInto(user, field, "aaa");
-    await user.click(screen.getByRole("option", { name: /"aaa" is not a curated type/ }));
+    await user.click(await screen.findByRole("option", { name: /"aaa" is not a curated type/ }));
     expect(confirmBox()).toBeTruthy();
     expect(field.value).toBe("aaa");
     expect(calls.length).toBe(0);
@@ -279,7 +285,7 @@ describe("the Kind field commits only on purpose", () => {
   it("Escape closes the list first and resets the draft second", async () => {
     const { user, field } = setup();
     await typeInto(user, field, "gui");
-    expect(field.getAttribute("aria-expanded")).toBe("true");
+    await waitFor(() => expect(field.getAttribute("aria-expanded")).toBe("true"));
     await user.keyboard("{Escape}");
     // The list closes after the key event, not within it, and setupUser
     // waits for no timer after a key: wait for it here.
@@ -293,13 +299,14 @@ describe("the Kind field commits only on purpose", () => {
   it("arrow keys move the highlight, announced via aria-activedescendant", async () => {
     const { user, field, calls } = setup();
     await typeInto(user, field, "t");
+    await list();
     await user.keyboard("{ArrowDown}");
     const first = screen.getByRole("option", { name: "test" });
-    expect(field.getAttribute("aria-activedescendant")).toBe(first.id);
+    await waitFor(() => expect(field.getAttribute("aria-activedescendant")).toBe(first.id));
     expect(first.hasAttribute("data-highlighted")).toBe(true);
     await user.keyboard("{ArrowDown}");
     const second = screen.getByRole("option", { name: "testcase" });
-    expect(field.getAttribute("aria-activedescendant")).toBe(second.id);
+    await waitFor(() => expect(field.getAttribute("aria-activedescendant")).toBe(second.id));
     await user.keyboard("{Enter}");
     await waitFor(() => expect(written(calls).length).toBe(1));
     expect(written(calls)[0]!.args).toMatchObject({
@@ -310,7 +317,7 @@ describe("the Kind field commits only on purpose", () => {
   it("the list is named by the field label", async () => {
     const { user, field } = setup();
     await typeInto(user, field, "g");
-    expect(screen.getByRole("listbox", { name: "Kind" })).toBeTruthy();
+    expect(await screen.findByRole("listbox", { name: "Kind" })).toBeTruthy();
   });
 
   it("an unsaved draft is dropped on switching section, with a notice", async () => {
