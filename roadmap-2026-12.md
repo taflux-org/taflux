@@ -1,7 +1,7 @@
 # Roadmap to the end of 2026
 
-What comes next, and in which order. A step is removed from this file as
-soon as it is covered in an ADR or a commit. (only the reference to the ADR is kept)
+What comes next, and in which order. As soon as a step is built, it moves to
+[Built](#built), with a link to the ADR, the note or the page that describes it.
 
 How taflux works today is described in the [technical documentation](docs/technical/index.md); what is
 missing before real use, in [Risks and open points](docs/technical/quality/risks.md). Known errors are
@@ -33,11 +33,31 @@ missing before real use, in [Risks and open points](docs/technical/quality/risks
 | Cloud endpoint on a host of its own: transfers over HTTPS | [ADR 0083](docs/adr/0083-cloud-endpoint-on-a-host-of-its-own-inside-fetches-over-https.md) | 3 |
 | Edge suggestions by a language model | [ADR 0085](docs/adr/0085-edge-suggestions-by-a-language-model-in-a-process-of-their-own.md) | 7 |
 
+### Bugs fixed
+
+The numbers are not used again.
+
+| # | What was wrong | How it is now | Why so |
+| --- | --- | --- | --- |
+| B9 | If somebody set a section to «superseded», the editor took the first other section of the note as the newer one, without asking and without showing it. The server did not check a newer section in another note. | A window asks which section applies now, also in other notes. The person chooses whether to set an edge as well; without the role maintainer at the new section, only without. The old section names the new one. The server refuses a section that does not exist, cannot be read or does not apply itself ([Validity](docs/technical/glossary/validity.md)). | [note](docs/further_dev/nachfolger-beim-abloesen-waehlen.md) |
+| B10 | The form for a new edge offered «both apply, each in its own area», which the server always refuses. In the demo, it was even preselected. | The form no longer offers it. It only comes from resolving a contradiction ([Connect sections](docs/technical/ux/user-flows/connect-sections.md)). | [note](docs/further_dev/kantenart-beide-gelten.md) |
+
+### Documentation written
+
+| What | Pages |
+| --- | --- |
+| Guides | [Import existing documents](docs/technical/guides/import-existing-documents.md), [Change the code](docs/technical/guides/change-the-code.md) |
+| User flows | [Manage bundles](docs/technical/ux/user-flows/manage-bundles.md), [Manage the vocabulary](docs/technical/ux/user-flows/manage-the-vocabulary.md), [Request an exception](docs/technical/ux/user-flows/request-an-exception.md), [Connect sections](docs/technical/ux/user-flows/connect-sections.md), [Move a note](docs/technical/ux/user-flows/move-a-note.md) |
+| Glossary | [Contradiction](docs/technical/glossary/contradiction.md), [Exception](docs/technical/glossary/exception.md), [Quarantine](docs/technical/glossary/quarantine.md), [Validity](docs/technical/glossary/validity.md), [Vocabulary](docs/technical/glossary/vocabulary.md) |
+| Corrected | which groups a bundle may name ([Settings in the knowledge base](docs/technical/interfaces/settings-files.md)); how an exception arises ([Edge](docs/technical/glossary/edge.md)); 18 links under «See also» that led in one direction only |
+
+Two pages are still missing, because taflux cannot do these things yet: HTTPS (S4) and the models on Linux (O1).
+
 ## Next steps
 
 | # | Step | Why at this position |
 | --- | --- | --- |
-| 0 | Fix the small things | Eleven bugs and gaps, independent of each other. None needs a big decision, and all help at once. |
+| 0 | Fix the small things | Ten bugs and gaps, independent of each other. None needs a big decision, and all help at once. |
 | 1 | Encrypted log of what an agent has received | Without it, nobody can say after an incident what went out and when. As soon as possible, in any case before real use. |
 | 2 | Make the cloud endpoint ready: honest answers, HTTPS, hosts of its own | Before a cloud agent may search, its answers must say correctly what is missing. The transfers are built, but nobody has run them on two hosts yet. |
 | 3 | Protection zones: joint queries over separate knowledge bases | Decided in large part. It reuses the HTTPS transfers of ADR 0083. Medium. |
@@ -60,7 +80,6 @@ In any order; each one is a commit of its own:
 - refuse `log.md` at the import (B6)
 - say after an import what was left out (B7)
 - leave code blocks alone at the import (B8)
-- do not offer a kind of edge that is always refused (B10)
 
 ### 1. Encrypted log of what an agent has received
 
@@ -123,7 +142,7 @@ Before the technical documentation is imported into taflux as a trial, these poi
 
 ## Known bugs and gaps
 
-An entry is removed as soon as it is fixed. «How to fix it» is a proposal, not a decision. «Step» says
+As soon as an entry is fixed, it moves to [Bugs fixed](#bugs-fixed). «How to fix it» is a proposal, not a decision. «Step» says
 where it belongs in [Next steps](#next-steps). The linked notes
 (in German) contain the details and the effort.
 What these gaps mean for someone who runs taflux today is in
@@ -141,7 +160,6 @@ What these gaps mean for someone who runs taflux today is in
 | B6 | **An imported `log.md` disappears.** The name is reserved, but the import accepts it and reports success. | The note is in the inbox folder, but in no list and no search. Nobody notices. | Refuse `log.md` with a clear message, and `index.md` with the same one. Today, `index.md` is refused with a message about its header. | [0](#0-fix-the-small-things) |
 | B7 | **The editor does not say everything after an import.** It names only the tags that were left out. The server also reports an unknown type and the keys of the header that were left out. | Laura believes that the type and all keys have arrived. | Show both in the message after the import (`BundleActions.tsx`), in four languages. | [0](#0-fix-the-small-things) |
 | B8 | **The import takes a line of code for a heading.** This happens if a code block before the first heading contains a line that starts with `#`. | An empty line is added inside the code block. The text is no longer exactly the one in the file. | Find the first heading in the parsed document instead of searching for `#` in the text (`import.ts`). | [0](#0-fix-the-small-things) |
-| B10 | **The editor offers a kind of edge that is always refused.** «Both apply, each in its own area» can only come from resolving a contradiction, but the form for a new edge offers it. In the demo, it is even preselected. | Laura fills in the form, and the server refuses the edge. | Leave this kind out of the form, as the exception already is ([note](docs/further_dev/kantenart-beide-gelten.md)). | [0](#0-fix-the-small-things) |
 
 ### Gaps in security and privacy
 

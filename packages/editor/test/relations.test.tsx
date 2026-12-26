@@ -836,9 +836,9 @@ describe("a contradiction is resolved where it is shown (docs/entwurf/vorrang.md
     },
   };
 
-  function renderWith(relations: unknown[]): ReturnType<typeof fakeAdapter> {
+  function renderWith(relations: unknown[], vocabulary: unknown[] = terms): ReturnType<typeof fakeAdapter> {
     const made = fakeAdapter((name) => {
-      if (name === "list_vocabulary") return { structuredContent: { terms } };
+      if (name === "list_vocabulary") return { structuredContent: { terms: vocabulary } };
       if (name === "list_relations") return { structuredContent: { relations, pending: [] } };
       return { structuredContent: { hits: [], commit: "abc" } };
     });
@@ -894,6 +894,16 @@ describe("a contradiction is resolved where it is shown (docs/entwurf/vorrang.md
     fireEvent.click(await screen.findByText("+ Add relation"));
     const select = (await screen.findByLabelText("Kind of edge")) as HTMLSelectElement;
     await waitFor(() => expect(select.options.length).toBe(1));
+    expect([...select.options].map((o) => o.value)).toEqual(["widerspricht"]);
+  });
+
+  // The server refuses it when set directly (`parallel_by_resolving`). First
+  // in the list, as the server sorts the terms: it must not be preselected.
+  it("does not offer «both hold» when adding an edge either (ADR 0036)", async () => {
+    renderWith([], [{ kind: "relation", term: "anders_geregelt_in", synonyms: [], role: "parallel" }, ...terms]);
+    fireEvent.click(await screen.findByText("+ Add relation"));
+    const select = (await screen.findByLabelText("Kind of edge")) as HTMLSelectElement;
+    await waitFor(() => expect(select.value).toBe("widerspricht"));
     expect([...select.options].map((o) => o.value)).toEqual(["widerspricht"]);
   });
 

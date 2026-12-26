@@ -46,10 +46,9 @@ confirm there.
 
 - **A [contradiction](../../glossary/contradiction.md) has consequences.** The sections cannot be confirmed until it is resolved.
 - **An exception cannot be set directly.** It comes from [resolving a contradiction](resolve-a-contradiction.md) or from a
-  [request](request-an-exception.md). The same applies to «both hold, each in its own area», which only comes from
-  resolving.
+  [request](request-an-exception.md). «Both hold, each in its own area» only comes from resolving. The form offers neither.
 - **A `supersedes` edge does not retire the other section.** To take it out of force, the person resolves the contradiction with
-  «… stands, … is superseded».
+  «… stands, … is superseded», or changes the [validity](../../glossary/validity.md) of the old section.
 - **Between two bundles whose rules hold only there,** only `related` is possible.
 
 ## Decide about edges

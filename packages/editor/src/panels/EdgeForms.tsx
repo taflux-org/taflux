@@ -60,7 +60,10 @@ export function AddRelation(props: {
   // An exception arises only from resolving a contradiction (ADR 0018): its
   // type is not offered here, the server refuses it too.
   // A more precise rule that does not contradict is a refinement.
-  const terms = props.terms.filter((x) => x.role !== "exception");
+  // «Both hold, each for itself» (ADR 0036) arises only so too: offered, it
+  // could be filled in and was then always refused, and as the first term
+  // of the vocabulary it was even preselected.
+  const terms = props.terms.filter((x) => x.role !== "exception" && x.role !== "parallel");
   const [rel, setRel] = useState(terms[0]?.term ?? "");
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState<TargetCandidate | null>(null);
