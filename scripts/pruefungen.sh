@@ -6,6 +6,8 @@
 # Logs: /tmp/taflux-pruef/<date-time>/<name>.log, one folder per run;
 # /tmp/taflux-pruef/letzter points to the newest. On a failure the script
 # names the path to the log and shows its lines with FAIL / Error.
+# How long each test file and test took: laufzeiten.log in the same folder
+# (scripts/laufzeiten.mjs).
 # Exit 0 only when the build and all five checks exit 0.
 #
 # ❯ grep -h -E "[0-9]+ (passed|failed)" /tmp/taflux-pruef/letzter/*.log | grep -v "Test Files"
@@ -82,7 +84,12 @@ fi
 
 lauf typecheck typecheck
 lauf lint      lint
-lauf test      test
+# Every package runs, also after a red one (--no-bail): one run then shows all
+# failures. The report of each package holds the time of every test.
+rm -f packages/*/.vitest/laufzeiten.json
+lauf test      -r --no-bail run test \
+  --reporter=default --reporter=json --outputFile.json=.vitest/laufzeiten.json
+node scripts/laufzeiten.mjs "$LOGS" || echo "   Laufzeiten nicht ausgewertet; das ändert nichts am Ergebnis."
 lauf leak      test:leak
 lauf e2e       --filter @taflux/editor test:e2e
 

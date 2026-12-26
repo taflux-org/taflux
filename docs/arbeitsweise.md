@@ -124,6 +124,8 @@ Das Skript:
 - baut mit `pnpm build` und führt alle fünf Prüfungen nacheinander aus, auch wenn eine fehlschlägt;
 - schreibt Logs nach `/tmp/taflux-pruef/<Datum-Zeit>/<name>.log`; `/tmp/taflux-pruef/letzter` verweist auf den neuesten Lauf;
 - zeigt je Prüfung Exit Code, Dauer und Testzahl;
+- lässt bei `test` immer alle Pakete laufen, auch nach einem roten;
+- zeigt die langsamsten Testdateien und schreibt die Dauer jeder Datei und jedes Tests nach `laufzeiten.log`;
 - nennt bei Fehlern den Logpfad und Zeilen mit `FAIL` oder `error`;
 - endet nur bei fünf erfolgreichen Prüfungen mit Exit Code 0.
 

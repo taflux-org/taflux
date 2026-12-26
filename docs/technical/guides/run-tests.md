@@ -35,7 +35,8 @@ bash scripts/pruefungen.sh
 
 Expected at the end: `ALLE FÜNF GRÜN` (all five passed). The script starts the database for the
 tests, builds taflux and runs the checks one after the other. If one fails, the others still run, and
-the script names the log file.
+the script names the log file. At the end of the tests, it shows the ten slowest test files; `laufzeiten.log` in the
+same folder lists the time of every file and every test.
 
 On a Mac, put `caffeinate -i` in front, so that it does not go to sleep.
 
