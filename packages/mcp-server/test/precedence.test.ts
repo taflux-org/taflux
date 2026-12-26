@@ -5,10 +5,10 @@ import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { type Person, resetRuntime } from "@taflux/knowledge-store";
-import { afterEach, beforeEach, describe, expect, inject, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, inject, it } from "vitest";
 import { auditPathFor } from "../src/audit.js";
 import { buildServer } from "../src/server.js";
-import { KGI_ALL, seenNow } from "./helpers.js";
+import { copyPreparedRepo, KGI_ALL, seenNow } from "./helpers.js";
 
 /**
  * Precedence between two rules (docs/entwurf/vorrang.md), on
@@ -24,7 +24,8 @@ import { KGI_ALL, seenNow } from "./helpers.js";
  *    (ADR 0017).
  *
  * The demo's open case: project B's escape route (40 m with sprinklers)
- * contradicts the rule in `brandschutz` (35 m). Set up in beforeEach:
+ * contradicts the rule in `brandschutz` (35 m). Set up once in beforeAll; every
+ * test gets a copy of its own:
  * project B's note is confidential, the rule is a recommendation, and
  * project A decided an exception to the rule («Entscheid Projektleitung A»)
  * by naming the contradiction and resolving it, the only way to an
@@ -73,9 +74,11 @@ type Result = {
 };
 
 let root: string;
+let prepared: string;
 
-beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), "taflux-precedence-run-"));
+beforeAll(async () => {
+  prepared = await mkdtemp(join(tmpdir(), "taflux-precedence-prepared-"));
+  root = prepared;
   await cp(inject("kgiTree"), root, { recursive: true });
   execFileSync("git", ["init", "-q"], { cwd: root });
   execFileSync("git", ["add", "-A"], { cwd: root });
@@ -115,6 +118,13 @@ beforeEach(async () => {
     const r = await call("human", name, args as Record<string, unknown>);
     expect(r.isError, JSON.stringify(r)).toBeFalsy();
   }
+}, 180_000);
+afterAll(async () => {
+  await rm(prepared, { recursive: true, force: true });
+});
+beforeEach(async () => {
+  root = await mkdtemp(join(tmpdir(), "taflux-precedence-run-"));
+  await copyPreparedRepo(prepared, root);
 });
 afterEach(async () => {
   resetRuntime();

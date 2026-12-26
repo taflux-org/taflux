@@ -20,6 +20,7 @@ import { runAttributed } from "../src/attribution.js";
 import { loadRoleRegistry } from "../src/bundle-registry.js";
 import { KGI_GROUPS } from "../src/demo/fixture-ingenieurbuero.js";
 import { BundleFileSystem } from "../src/fs-adapter.js";
+import { testIndexHarness } from "../src/indexer/test-harness.js";
 import { buildServer } from "../src/server.js";
 import { confirmedBy, noteText } from "./seed-bundle.js";
 
@@ -241,6 +242,18 @@ export const KGI_ALL: Person = {
  */
 export async function copyKgiRepo(root: string): Promise<void> {
   await cp(inject("kgiRepo"), root, { recursive: true });
+}
+
+/**
+ * Copies a repository a test file prepared once in `beforeAll`, for one test:
+ * for files whose tests all start after the same calls to the server. The copy
+ * is a repository of its own; its index is built anew from what is committed.
+ * Waits first for the passes the preparing calls started: one still running
+ * could write below `.taflux/` while the folder is read.
+ */
+export async function copyPreparedRepo(from: string, to: string): Promise<void> {
+  await testIndexHarness()?.settled(from);
+  await cp(from, to, { recursive: true });
 }
 
 /**
