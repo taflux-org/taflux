@@ -276,7 +276,12 @@ export type Key =
   | "ba.importFailed"
   | "ba.imported"
   | "ba.importedRenamed"
-  | "ba.importedDropped"
+  | "ba.leftHead"
+  | "ba.leftType"
+  | "ba.leftTags"
+  | "ba.leftFields"
+  | "ba.leftSources"
+  | "ba.leftClose"
   | "ba.resetHead"
   | "ba.resetLead"
   | "ba.phrasePh"
@@ -1151,6 +1156,7 @@ export type Key =
   | "srv.target_required"
   | "srv.target_unknown"
   | "srv.file_name_invalid"
+  | "srv.file_name_reserved"
   | "srv.folder_name_invalid"
   | "srv.inbox_name_taken"
   | "srv.target_inbox_taken"
@@ -1705,7 +1711,11 @@ export interface ParamMap {
   };
   "ba.imported": { count: number; file: string | number };
   "ba.importedRenamed": { renamed: string | number };
-  "ba.importedDropped": { dropped: string | number };
+  "ba.leftHead": { file: string | number };
+  "ba.leftType": { type: string | number };
+  "ba.leftTags": { list: string | number };
+  "ba.leftFields": { list: string | number };
+  "ba.leftSources": { list: string | number };
   "ba.resetLead": { phrase: string | number };
   "ba.phraseEmpty": { phrase: string | number };
   "ba.phraseWrong": { phrase: string | number };
@@ -2116,6 +2126,10 @@ export interface ParamMap {
   "nn.created": { file: string | number };
   "srv.target_unknown": { target: string | number };
   "srv.file_name_invalid": {
+    name: string | number;
+    suggestion: string | number;
+  };
+  "srv.file_name_reserved": {
     name: string | number;
     suggestion: string | number;
   };

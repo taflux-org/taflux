@@ -71,6 +71,48 @@ describe("the import form", () => {
     expect(imported.args.type).toBeUndefined();
   });
 
+  async function importFile(result: Record<string, unknown>, name = "onboarding.md", path?: string) {
+    const made = renderActions((tool) => ({ structuredContent: tool === "import_note" ? result : {} }));
+    fireEvent.change(screen.getByLabelText("Markdown file"), { target: { files: [markdownFile(name, SOURCE)] } });
+    const field = screen.getByPlaceholderText(/File name/) as HTMLInputElement;
+    await waitFor(() => expect(field.value).not.toBe(""));
+    if (path) fireEvent.change(field, { target: { value: path } });
+    fireEvent.click(screen.getByRole("button", { name: "Import" }));
+    return made;
+  }
+  const DONE = { file: "internal/inbox/onboarding.md", type: "guideline", sections: [{}] };
+
+  it("says what was left out, and keeps it on the screen until it is closed", async () => {
+    await importFile({
+      ...DONE,
+      type: "unknown_type",
+      review_flag: { reason: "unknown_type" },
+      dropped_tags: ["foo", "bar"],
+      dropped_fields: ["status", "x-doc-code"],
+      dropped_sources: ["#2"],
+    });
+    const report = await screen.findByText(/^Not everything from the file was taken over/);
+    const text = report.parentElement!.textContent!;
+    for (const part of ["unknown_type", "foo, bar", "status, x-doc-code", "#2", DONE.file]) {
+      expect(text).toContain(part);
+    }
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByText(/^Not everything/)).toBeNull();
+  });
+
+  it("shows no such list when everything arrived", async () => {
+    await importFile(DONE);
+    await screen.findByText("Rebuild index");
+    expect(screen.queryByText(/^Not everything/)).toBeNull();
+  });
+
+  it("a reserved name gets another suggestion, and typed anyway it is not sent", async () => {
+    expect(suggestPath("log.md")).toBe("internal/imported/log-note.md");
+    const { calls } = await importFile(DONE, "log.md", "log.md");
+    await waitFor(() => expect(calls.some((c) => c.name === "list_bundles")).toBe(true));
+    expect(calls.some((c) => c.name === "import_note")).toBe(false);
+  });
+
   it("does not call the tool without a file", async () => {
     const { calls } = renderActions();
     fireEvent.click(screen.getByRole("button", { name: "Import" }));

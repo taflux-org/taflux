@@ -257,6 +257,7 @@ export {
 export {
   isAllowedFileName,
   isAllowedName,
+  isReservedFileName,
   NAME_MAX,
   suggestFileName,
   suggestName,

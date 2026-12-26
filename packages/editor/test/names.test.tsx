@@ -21,6 +21,9 @@ const SAMPLES = [
   "",
   "a",
   "notiz",
+  "index",
+  "log",
+  "Log",
   "chat_summary-2026-08-19",
   "_views",
   "-dash",
@@ -51,6 +54,7 @@ describe("the editor's copy of the rule", () => {
       for (const v of [s, `${s}.md`, `${s}.MD`]) {
         expect(names.isAllowedName(v), v).toBe(store.isAllowedName(v));
         expect(names.isAllowedFileName(v), v).toBe(store.isAllowedFileName(v));
+        expect(names.isReservedFileName(v), v).toBe(store.isReservedFileName(v));
         expect(names.suggestName(v), v).toBe(store.suggestName(v));
         expect(names.suggestFileName(v), v).toBe(store.suggestFileName(v));
       }

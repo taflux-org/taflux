@@ -61,7 +61,7 @@ New files and folders use only `a-z`, `0-9`, `-` and `_`, with at most 60 charac
 ends in `.md`. Existing files keep their names.
 
 Some names are reserved: `index.md` and `log.md`, and the folders `schema/`, `_views/` and
-`inbox/`.
+`inbox/`. taflux refuses a new note that would be called `index.md` or `log.md`.
 
 ## Header
 

@@ -34,8 +34,8 @@ The editor imports one file at a time. There is no import for a whole folder.
    `unknown_type`, and you have to correct each section by itself.
 2. **Check the file name.** It is stored as the origin of the note and stays in the Git history. Rename the
    file if its name contains the name of a person.
-3. **Rename `index.md` and `log.md`.** These names are reserved. taflux refuses `index.md`. It accepts
-   `log.md`, but the note then appears in no list and no search.
+3. **Choose another name for `index.md` and `log.md`.** These names are reserved, and taflux refuses them. The editor
+   suggests `index-note.md` and `log-note.md`.
 4. **Remove section IDs of taflux** such as `{#sec-b1e8}` if the original is still in the knowledge base.
    taflux keeps the IDs it finds in a file. The same ID would then exist twice.
 
@@ -52,8 +52,8 @@ The editor imports one file at a time. There is no import for a whole folder.
    it needs. You can change single sections later.
 7. Choose «Import».
 
-The message names the file and the number of sections, and the tags that were left out. It does **not** say
-that the type was unknown or that keys of the header were left out. Check the type on the page of the note.
+The message names the file and the number of sections. If something was left out, a list stays on the screen until you
+close it: an unknown type, tags, keys of the header, and sources.
 
 An import never overwrites a note. If the name is taken, the new note gets a number, for example
 `onboarding-2.md`.
@@ -99,7 +99,7 @@ Once a person has confirmed an imported section, it is like any other: if its te
 | `title` | taken over if it says something else than the first heading |
 | `description`, `resource` | taken over |
 | `tags` | only those in the vocabulary |
-| `sources` | entries with `id` and `resource` |
+| `sources` | entries with `id` and `resource`; the same `id` only once |
 | `status`, `generated`, `verified`, `stale_after` | left out: nobody here has checked the text yet |
 | all other keys | left out |
 
@@ -131,6 +131,7 @@ taflux also stores where the note comes from: the file name without its ending, 
 | «Import» is disabled | You are not maintainer in any bundle. |
 | The bundle is not in the list | You may not read or not change it. |
 | The name is refused | It contains other characters or is longer than 60. The message suggests a name. |
+| «… is a reserved name» | A note cannot be called `index.md` or `log.md`. The message suggests another name. |
 | «… nine variants of it already exist» | The same name was imported ten times. Choose another one. |
 | A very large file fails | One import can hold at most 8 MB. Divide the file. |
 | The type is `unknown_type` | It was not in the vocabulary. Add it, then set it on each section. |

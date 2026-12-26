@@ -2,6 +2,7 @@ import {
   type FileSystemPort,
   isAllowedFileName,
   isAllowedName,
+  isReservedFileName,
   NAME_MAX,
   normalizeBundlePath,
   suggestFileName,
@@ -17,10 +18,27 @@ import {
  */
 
 /**
+ * Refuses `index.md` and `log.md` for a note, also where such a file exists:
+ * no list and no search shows it, so text written there would be lost to
+ * everyone although the write reports success.
+ */
+export function assertNoReservedFileName(file: string): void {
+  const name = file.replace(/^.*\//, "");
+  if (isReservedFileName(name)) {
+    throw new WriteRuleError(
+      `"${name}" is a reserved name: a note under it would be in no list and no ` +
+        `search. Use another one, for example "${suggestFileName(name)}".`,
+      { reason: "file_name_reserved", params: { name, suggestion: suggestFileName(name) } },
+    );
+  }
+}
+
+/**
  * Refuses a new file name outside the rule. Only for a file that does not
  * exist yet: an existing note keeps its name, whatever it looks like.
  */
 export function assertNewFileName(file: string): void {
+  assertNoReservedFileName(file);
   const name = file.replace(/^.*\//, "");
   if (isAllowedFileName(name)) return;
   const suggestion = suggestFileName(name);

@@ -30,7 +30,7 @@ import { everyReaderCanFollow, loadBundleMap } from "../bundle-registry.js";
 import { filesToRead } from "../directory.js";
 import { resolveRef } from "../ref-resolver.js";
 import { actingRights, splitByReadable } from "./acting-rights.js";
-import { assertNewFileName, assertNewFolderNames } from "./names.js";
+import { assertNewFileName, assertNewFolderNames, assertNoReservedFileName } from "./names.js";
 import { isKnowledgeFile, parseForWrite, readView } from "./notes.js";
 import { composeExtraNote, loadVocabulary, regenerateDerivedFiles } from "./write-path.js";
 
@@ -105,6 +105,8 @@ export async function resolvePlacement(
   /** In the person's own area, where she aimed it: no inbox (ADR 0078). */
   in_place?: true;
 }> {
+  // Before the file is looked for: an existing `index.md` is no note either.
+  assertNoReservedFileName(requestedFile);
   const exists = (await fs.readFile(requestedFile)) !== null;
   if (exists) {
     // The target is not honoured for an existing file, but a contradicting

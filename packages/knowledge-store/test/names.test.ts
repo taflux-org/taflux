@@ -4,6 +4,7 @@ import {
   ERROR_REASONS,
   isAllowedFileName,
   isAllowedName,
+  isReservedFileName,
   NAME_MAX,
   suggestFileName,
   suggestName,
@@ -57,6 +58,13 @@ describe("the rule for new names", () => {
     expect(suggestName(`${"x".repeat(59)}_yy`)).toBe("x".repeat(59));
     expect(suggestFileName("README.md")).toBe("readme.md");
     expect(suggestFileName("Notiz.MD")).toBe("notiz.md");
+  });
+
+  it("index.md and log.md are reserved, and never suggested", () => {
+    for (const name of ["index.md", "log.md"]) expect(isReservedFileName(name), name).toBe(true);
+    for (const name of ["log-2.md", "changelog.md", "index"]) expect(isReservedFileName(name), name).toBe(false);
+    expect(suggestFileName("Log")).toBe("log-note.md");
+    expect(suggestFileName("INDEX.md")).toBe("index-note.md");
     for (const s of ["Ä Ö Ü", "日本", "..", "a/b", "x".repeat(200)]) {
       expect(isAllowedName(suggestName(s)), s).toBe(true);
     }

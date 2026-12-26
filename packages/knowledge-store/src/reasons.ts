@@ -328,6 +328,7 @@ export const ERROR_REASONS = {
   role_not_reader_confirmer: ["group", "path"],
   // Names of new files and folders (ADR 0063).
   file_name_invalid: ["name", "suggestion"],
+  file_name_reserved: ["name", "suggestion"],
   folder_name_invalid: ["name", "suggestion"],
   inbox_name_taken: ["file", "suggestion"],
   // Writing

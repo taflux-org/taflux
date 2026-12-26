@@ -33,6 +33,15 @@ export function isAllowedFileName(name: string): boolean {
 }
 
 /**
+ * Whether a file name is reserved by OKF (`index.md`, `log.md`): taflux
+ * generates the one and lists neither as a note (`isKnowledgeFile`), so a
+ * note under such a name would be in no list and no search.
+ */
+export function isReservedFileName(name: string): boolean {
+  return name === "index.md" || name === "log.md";
+}
+
+/**
  * A name that follows the rule, made from any text (a title, a name that
  * does not follow it): `ä ö ü` as `ae oe ue`, other accents dropped, `ß` as `ss`, everything else
  * outside the rule becomes `-`. «notiz» when nothing is left.
@@ -56,7 +65,11 @@ export function suggestName(text: string): string {
   return base || "notiz";
 }
 
-/** A file name that follows the rule; a trailing `.md` (any case) is kept as `.md`. */
+/**
+ * A file name that follows the rule and is not reserved; a trailing `.md`
+ * (any case) is kept as `.md`.
+ */
 export function suggestFileName(text: string): string {
-  return `${suggestName(text.replace(/\.md$/i, ""))}.md`;
+  const name = `${suggestName(text.replace(/\.md$/i, ""))}.md`;
+  return isReservedFileName(name) ? name.replace(/\.md$/, "-note.md") : name;
 }

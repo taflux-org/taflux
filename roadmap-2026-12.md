@@ -39,6 +39,9 @@ The numbers are not used again.
 
 | # | What was wrong | How it is now | Why so |
 | --- | --- | --- | --- |
+| B6 | The import accepted `log.md` and reported success, but the note was in no list and no search. A new note with the title «Log» or «Index» disappeared in the same way. | taflux refuses `log.md` and `index.md` for every new note and suggests another name ([Import existing documents](docs/technical/guides/import-existing-documents.md)). | such a note could never be found |
+| B7 | After an import, the editor named only the tags that were left out, for three seconds. | A list names an unknown type, tags, keys of the header and sources that were left out. It stays until the person closes it. | whoever misses the message believes that everything has arrived |
+| B8 | The import took a line of code that starts with `#` for a heading and added an empty line inside the code block. | The first heading comes from the parsed document. Code arrives exactly as in the file. | the text must not change |
 | B9 | If somebody set a section to «superseded», the editor took the first other section of the note as the newer one, without asking and without showing it. The server did not check a newer section in another note. | A window asks which section applies now, also in other notes. The person chooses whether to set an edge as well; without the role maintainer at the new section, only without. The old section names the new one. The server refuses a section that does not exist, cannot be read or does not apply itself ([Validity](docs/technical/glossary/validity.md)). | [note](docs/further_dev/nachfolger-beim-abloesen-waehlen.md) |
 | B10 | The form for a new edge offered «both apply, each in its own area», which the server always refuses. In the demo, it was even preselected. | The form no longer offers it. It only comes from resolving a contradiction ([Connect sections](docs/technical/ux/user-flows/connect-sections.md)). | [note](docs/further_dev/kantenart-beide-gelten.md) |
 
@@ -57,7 +60,7 @@ Two pages are still missing, because taflux cannot do these things yet: HTTPS (S
 
 | # | Step | Why at this position |
 | --- | --- | --- |
-| 0 | Fix the small things | Ten bugs and gaps, independent of each other. None needs a big decision, and all help at once. |
+| 0 | Fix the small things | Seven bugs and gaps, independent of each other. None needs a big decision, and all help at once. |
 | 1 | Encrypted log of what an agent has received | Without it, nobody can say after an incident what went out and when. As soon as possible, in any case before real use. |
 | 2 | Make the cloud endpoint ready: honest answers, HTTPS, hosts of its own | Before a cloud agent may search, its answers must say correctly what is missing. The transfers are built, but nobody has run them on two hosts yet. |
 | 3 | Protection zones: joint queries over separate knowledge bases | Decided in large part. It reuses the HTTPS transfers of ADR 0083. Medium. |
@@ -77,9 +80,6 @@ In any order; each one is a commit of its own:
 - start the model servers automatically, and write the guide for Linux (O1)
 - fix the versions of the images (O3)
 - correct the text about imported sections that are held back (B5)
-- refuse `log.md` at the import (B6)
-- say after an import what was left out (B7)
-- leave code blocks alone at the import (B8)
 
 ### 1. Encrypted log of what an agent has received
 
@@ -137,7 +137,7 @@ Before the technical documentation is imported into taflux as a trial, these poi
   of a section, and it only exists after the import.
 - **The editor imports only one file at a time,** and images are not taken over. A command for a whole folder is only
   an [idea](docs/further_dev/okf-weitere-moeglichkeiten.md) (in German).
-- **Leave out or rename `index.md` and `log.md`.** taflux refuses `index.md`; `log.md` disappears (B6).
+- **`index.md` and `log.md` need another name.** taflux refuses both.
 - **Imported sections do not appear under «To review»** (B5). They are confirmed on the page of the note.
 
 ## Known bugs and gaps
@@ -157,9 +157,6 @@ What these gaps mean for someone who runs taflux today is in
 | B3 | **Two hints promise too much.** The editor says about `ai_curated` that machines maintain the section by themselves. Nothing does that yet. | Laura relies on it, and the section becomes outdated. | Change the two texts in four languages so that they say what is true today ([note](docs/further_dev/hinweistexte-zur-pflege.md)). | [0](#0-fix-the-small-things) |
 | B4 | **Light grey text is hard to read.** Its contrast is 3.3 to 3.8; the accessibility guideline WCAG asks for 4.5. | People with weaker eyes, or in front of a projector, miss details. | Change one colour in `styles.css` from `#8b8271` to `#726a59`, then look at all views ([note](docs/further_dev/kontrast-der-hellgrauen-schrift.md)). | [0](#0-fix-the-small-things) |
 | B5 | **Imported sections never appear under «To review».** The editor says they are held back until the search finds them. But it never tells the server what the search has found. | Laura imports 40 documents and waits for the sections to appear. They stay unconfirmed, and agents with a cloud model do not find them. | First correct the text in four languages. Then give imported sections a list of their own under «To review» ([note](docs/further_dev/importierte-abschnitte-pruefen.md)). | text: [0](#0-fix-the-small-things); list: [4](#4-only-when-needed) |
-| B6 | **An imported `log.md` disappears.** The name is reserved, but the import accepts it and reports success. | The note is in the inbox folder, but in no list and no search. Nobody notices. | Refuse `log.md` with a clear message, and `index.md` with the same one. Today, `index.md` is refused with a message about its header. | [0](#0-fix-the-small-things) |
-| B7 | **The editor does not say everything after an import.** It names only the tags that were left out. The server also reports an unknown type and the keys of the header that were left out. | Laura believes that the type and all keys have arrived. | Show both in the message after the import (`BundleActions.tsx`), in four languages. | [0](#0-fix-the-small-things) |
-| B8 | **The import takes a line of code for a heading.** This happens if a code block before the first heading contains a line that starts with `#`. | An empty line is added inside the code block. The text is no longer exactly the one in the file. | Find the first heading in the parsed document instead of searching for `#` in the text (`import.ts`). | [0](#0-fix-the-small-things) |
 
 ### Gaps in security and privacy
 
