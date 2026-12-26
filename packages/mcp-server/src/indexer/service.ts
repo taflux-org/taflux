@@ -1,8 +1,28 @@
 import { timingSafeEqual } from "node:crypto";
 import express, { type NextFunction, type Request, type Response } from "express";
 
+import { msUntil } from "../clock-time.js";
 import { type Indexer, TafluxBundleUnknown } from "./indexer.js";
 import { DEFAULT_CHECK_CYCLE_DAYS, startRollingCheck } from "./rolling-check.js";
+
+/** When the nightly comparison runs, half an hour after the review cycle. */
+const DEFAULT_RECONCILE_AT = "03:30";
+
+/**
+ * `TAFLUX_INDEXER_RECONCILE_AT`: «HH:MM», or "off"; 03:30 when unset.
+ *
+ * A wrong value stops the start: the comparison deletes from the cloud's
+ * database what must not be there, and one that silently never runs would
+ * be noticed by nobody.
+ */
+export function reconcileAtFromEnv(env: NodeJS.ProcessEnv = process.env): string {
+  const at = env.TAFLUX_INDEXER_RECONCILE_AT?.trim();
+  if (!at) return DEFAULT_RECONCILE_AT;
+  if (at !== "off" && !/^([01]\d|2[0-3]):[0-5]\d$/.test(at)) {
+    throw new Error(`TAFLUX_INDEXER_RECONCILE_AT must be a time «HH:MM» (00:00 to 23:59) or "off", not "${at}"`);
+  }
+  return at;
+}
 
 /** `{ bundle_id }` of a request body: a bundle id or `''`; else undefined. */
 function bundleIdOf(body: unknown): string | undefined {
@@ -53,8 +73,8 @@ export interface ServiceOptions {
   pollMs?: number;
   /**
    * When the nightly comparison runs (Absicherung 2), "HH:MM" in the
-   * container's time zone; "off" switches it off (tests). Default 03:30,
-   * half an hour after the daily review cycle (03:00).
+   * container's time zone; "off" switches it off (tests). Default 03:30.
+   * The caller checks the form (`reconcileAtFromEnv`).
    */
   reconcileAt?: string;
   /**
@@ -128,13 +148,10 @@ export function createIndexerService(opts: ServiceOptions): RunningService {
   // §2.11). A timer for the next occurrence, then again
   // every day; the timers do not keep the process alive.
   let nightly: NodeJS.Timeout | undefined;
-  const at = /^(\d{1,2}):(\d{2})$/.exec(opts.reconcileAt ?? "03:30");
-  if (opts.reconcileAt !== "off" && at) {
+  const at = opts.reconcileAt ?? DEFAULT_RECONCILE_AT;
+  if (at !== "off") {
     const scheduleNight = (): void => {
-      const now = new Date();
-      const next = new Date(now);
-      next.setHours(Number(at[1]), Number(at[2]), 0, 0);
-      if (next <= now) next.setDate(next.getDate() + 1);
+      const wait = msUntil(at, new Date());
       nightly = setTimeout(() => {
         // No monthly consistency check over every note (ADR 0064): the
         // rolling check below checks every bundle once per cycle.
@@ -149,12 +166,10 @@ export function createIndexerService(opts: ServiceOptions): RunningService {
           )
           .catch((err) => log(`nightly comparison failed: ${String(err)}`))
           .finally(scheduleNight);
-      }, next.getTime() - now.getTime());
+      }, wait);
       nightly.unref();
     };
     scheduleNight();
-  } else if (opts.reconcileAt !== "off") {
-    log(`reconcileAt "${opts.reconcileAt}" unreadable: use HH:MM or off`);
   }
 
   // The rolling check (ADR 0064, rolling-check.ts).

@@ -6,7 +6,7 @@ import { countSourceSettings } from "../inbox/transfer.js";
 import { CountAnswerer } from "../indexer/deferred-counts.js";
 import { Indexer, type IndexerSpaceConfig } from "../indexer/indexer.js";
 import { checkCycleDaysFromEnv } from "../indexer/rolling-check.js";
-import { createIndexerService } from "../indexer/service.js";
+import { createIndexerService, reconcileAtFromEnv } from "../indexer/service.js";
 import { buildEmbedder, configuredVectorTuning } from "../operations.js";
 
 /**
@@ -29,7 +29,8 @@ import { buildEmbedder, configuredVectorTuning } from "../operations.js";
  *                              with TAFLUX_INBOX_TOKEN_<NAME>
  *   TAFLUX_INDEXER_RECONCILE_AT nightly comparison of the filtering spaces'
  *                              databases with git (Absicherung 2), HH:MM,
- *                              default 03:30; "off" switches it off
+ *                              default 03:30; "off" switches it off; any
+ *                              other value stops the start
  *   TAFLUX_INDEXER_HOST        default 127.0.0.1; in Compose the fixed
  *                              address in the inside network (taflux)
  *   TAFLUX_EMBEDDER …          as for every endpoint (same model, or the
@@ -81,13 +82,14 @@ export async function main(): Promise<void> {
     spaces: spacesFromEnv(),
     ...tuning,
   });
-  const reconcileAt = process.env.TAFLUX_INDEXER_RECONCILE_AT?.trim();
+  // Read before the first pass: a wrong value stops the start.
+  const reconcileAt = reconcileAtFromEnv();
   // The rolling check (ADR 0064): days per round over every bundle; 0 off.
   const checkCycleDays = checkCycleDaysFromEnv();
   const service = createIndexerService({
     indexer,
     token,
-    ...(reconcileAt ? { reconcileAt } : {}),
+    reconcileAt,
     checkCycleDays,
   });
   // The first pass before listening: an endpoint that asks earlier would

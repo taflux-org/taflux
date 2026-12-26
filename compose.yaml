@@ -319,7 +319,8 @@ services:
       # 0 switches it off. Empty: 7.
       TAFLUX_INDEXER_CHECK_CYCLE_DAYS: ${TAFLUX_INDEXER_CHECK_CYCLE_DAYS:-}
       # When the database of the cloud is compared with git each night
-      # (HH:MM, time zone of the container). Empty: 03:30.
+      # (HH:MM, time zone of the container). Empty: 03:30. A value in
+      # another form stops the start.
       TAFLUX_INDEXER_RECONCILE_AT: ${TAFLUX_INDEXER_RECONCILE_AT:-}
     # Mounted writable, but only for the operational notices
     # (.taflux/meldungen): the index service reports problems there, for

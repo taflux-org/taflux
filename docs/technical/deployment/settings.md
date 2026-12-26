@@ -101,14 +101,16 @@ section makes the search slower and hardly helps to find anything. But taflux th
 meaning, so add one only if it really slows down the search.
 
 `TAFLUX_VECTOR_MAX_SCAN_TUPLES` says how many sections the search by meaning reads at most when it is
-limited to a folder or a filter. If it has found too few, and the folder or filter
-contains at most `TAFLUX_VECTOR_EXACT_LIMIT` sections, it compares all of them one by one. Higher values make the search more complete, but slower.
+limited to a folder or a filter. If it has found too few, and the folder or filter contains at most
+`TAFLUX_VECTOR_EXACT_LIMIT` sections, it compares all of them one by one. Higher values make the search more
+complete, but slower.
 
 `TAFLUX_TIMING` helps to find out why a call is slow. It contains names of tools, separated by commas, or `all`.
 
 > [!CAUTION]
 > The nightly comparison removes sections from the database of the cloud that must not be there. Do not switch
-> it off with `off`. If the time is not written as `HH:MM`, it does not run either, and only the log says so.
+> it off with `off`. The time must be written as `HH:MM`, for example `03:30`. With any other value, the index
+> service does not start.
 
 Higher values for the memory of the databases can make the search faster. Docker must give the container
 more memory than this value. The defaults have not been measured.
