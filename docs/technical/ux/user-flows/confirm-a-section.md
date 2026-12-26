@@ -43,7 +43,7 @@ text, she also needs the role maintainer.
 - **Who and when:** the signed-in person and the time. The server
   sets both.
 - **Which text:** a hash (a short checksum) of the text. If the text changes
-  later, the confirmation no longer counts.
+  later, the confirmation no longer counts. Only the title and the text that were on her screen are confirmed.
 - **Which classification:** the level the person saw. The section can now
   appear in the cloud, if its [trust space](../../glossary/trust-space.md)
   admits this level.
@@ -53,6 +53,7 @@ text, she also needs the role maintainer.
 | Situation | What the person sees |
 | --- | --- |
 | She lacks the role confirmer. | The button is disabled, with the reason. |
+| Somebody changed the title or the text after she opened the note. | The server refuses. The editor shows the new version, and she reads it first. |
 | The four-eyes principle applies, and she changed the section last. | The server refuses; another person must confirm. |
 | The section contradicts a section she may not read. | A note says so and names the groups of the administrators. It does not reveal the other section. |
 

@@ -31,6 +31,9 @@ taflux stores no word such as «confirmed». It stores who confirmed when, and a
 With every reading, it compares this hash with the current text. So a confirmation can never
 stand next to a text it does not belong to.
 
+The person also confirms only what she has seen. When she opens a note, the server sends a checksum of the title and the text
+of each section. The editor sends it back with the confirmation. If the section is different by then, nothing is confirmed.
+
 | State | Meaning |
 | --- | --- |
 | confirmed | a person confirmed exactly this text |

@@ -39,6 +39,7 @@ The numbers are not used again.
 
 | # | What was wrong | How it is now | Why so |
 | --- | --- | --- | --- |
+| B2 | «Confirm» did not say which text was on the screen. If an agent changed a number while somebody was reading, she vouched for a number she had never seen. | The server sends a checksum of title and text with every section, and the editor returns it. If the section is different by then, nothing is confirmed, and the editor shows the new version ([Confirm a section](docs/technical/ux/user-flows/confirm-a-section.md)). | [note](docs/further_dev/bestaetigen-was-man-gesehen-hat.md) |
 | B3 | The editor said about «AI curated» that machines maintain the section by themselves, and about «human on doubt» that a person decides in doubt. Nothing does either. | Both hints say what is true today: agents may change the text, then a person confirms it again ([Maintenance](docs/technical/glossary/maintenance.md)). | [note](docs/further_dev/hinweistexte-zur-pflege.md) |
 | B4 | Light grey text had a contrast of 3.3 to 3.8; the guideline WCAG asks for 4.5. | The grey is darker and reaches 4.6 to 5.3 on the main backgrounds. A test checks it ([Design system](docs/technical/ux/design-system.md#accessibility)). | [note](docs/further_dev/kontrast-der-hellgrauen-schrift.md) |
 | B5, text | The editor said that imported sections are held back until the search finds them. That never happens. | The text says that they are not listed and can be confirmed at the note. The list of their own is [still missing](#bugs). | [note](docs/further_dev/importierte-abschnitte-pruefen.md) |
@@ -63,7 +64,7 @@ Two pages are still missing, because taflux cannot do these things yet: HTTPS (S
 
 | # | Step | Why at this position |
 | --- | --- | --- |
-| 0 | Fix the small things | Four bugs and gaps, independent of each other. None needs a big decision, and all help at once. |
+| 0 | Fix the small things | Three gaps, independent of each other. None needs a big decision, and all help at once. |
 | 1 | Encrypted log of what an agent has received | Without it, nobody can say after an incident what went out and when. As soon as possible, in any case before real use. |
 | 2 | Make the cloud endpoint ready: honest answers, HTTPS, hosts of its own | Before a cloud agent may search, its answers must say correctly what is missing. The transfers are built, but nobody has run them on two hosts yet. |
 | 3 | Protection zones: joint queries over separate knowledge bases | Decided in large part. It reuses the HTTPS transfers of ADR 0083. Medium. |
@@ -76,7 +77,6 @@ The letters and numbers in brackets, for example (B3), refer to the tables in
 
 In any order; each one is a commit of its own:
 
-- confirm only the text that was on the screen (B2)
 - insist on HTTPS for the last address between two servers (S3)
 - start the model servers automatically, and write the guide for Linux (O1)
 - fix the versions of the images (O3)
@@ -153,7 +153,6 @@ What these gaps mean for someone who runs taflux today is in
 | # | What is wrong | What happens | How to fix it | Step |
 | --- | --- | --- | --- | --- |
 | B1 | **Wrong reason for a left-out section.** If the cloud endpoint leaves out a section, the answer always says «confidentiality». Often the section is not secret; nobody has confirmed it yet. | Laura thinks the section is secret and gives up. In fact, somebody would only have to confirm it. | Count two numbers instead of one: «level too high» and «only unconfirmed». For the second one, the answer says that somebody has to confirm the section. | [2](#2-make-the-cloud-endpoint-ready) |
-| B2 | **Confirming a text nobody has seen.** «Confirm» does not say which text was on the screen. | An agent changes a number while Laura reads. She confirms, and now vouches for a number she has never seen. | The editor sends the checksum of the text it shows. If the stored text differs, the server refuses, and the editor shows the new text ([note](docs/further_dev/bestaetigen-was-man-gesehen-hat.md)). | [0](#0-fix-the-small-things) |
 | B5 | **Imported sections have no list of their own.** «To review» only says how many there are. | Laura imports 40 documents and has to open every note to confirm it. What she misses stays unconfirmed, and agents with a cloud model do not find it. | Give imported sections a list of their own under «To review» ([note](docs/further_dev/importierte-abschnitte-pruefen.md)). | [4](#4-only-when-needed) |
 
 ### Gaps in security and privacy

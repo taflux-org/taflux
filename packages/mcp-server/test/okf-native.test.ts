@@ -20,6 +20,7 @@ import {
   makeBundle,
   noteText,
   REPO_MD,
+  seenNow,
 } from "./helpers.js";
 
 /**
@@ -590,6 +591,7 @@ describe("a person asks for a fresh review (request_review)", () => {
     const again = await call("human", "confirm_section", {
       file: AUTH,
       section_id: "sec-b1e8d4",
+      seen_hash: await seenNow(bundle.root, AUTH, "sec-b1e8d4"),
       seen_classification: "internal",
     });
     expect(again.structuredContent!.derived.trust).toBe("confirmed");
@@ -694,6 +696,7 @@ describe("an OKF v0.3 reader reads a confirmed note as human-reviewed (ADR 0095)
     const c = await call("human", "confirm_section", {
       file: AUTH,
       section_id: "sec-b1e8d4",
+      seen_hash: await seenNow(bundle.root, AUTH, "sec-b1e8d4"),
       seen_classification: "internal",
     });
     expect(c.isError).toBeFalsy();

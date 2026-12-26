@@ -965,6 +965,7 @@ export type Key =
   | "srv.header_scalar"
   | "srv.header_map_order"
   | "srv.confirm_human_only"
+  | "srv.confirm_not_as_seen"
   | "srv.confirm_actor_not_human"
   | "srv.run_actor_process"
   | "srv.actor_invalid"

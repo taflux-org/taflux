@@ -1116,6 +1116,7 @@
   "srv.header_scalar": "The header cannot store a {valueType} as a single value ({key}).",
   "srv.header_map_order": "The header has no canonical key order for a map under \"{key}\", so it cannot write one there.",
   "srv.confirm_human_only": "Confirming is done by a person only: it records that a PERSON reviewed the text, and a machine writing it would make the record mean nothing.",
+  "srv.confirm_not_as_seen": "The section was changed after you opened it. Nothing was confirmed. Read the new version, which is shown now.",
   "srv.confirm_actor_not_human": "A confirmation is attributed to a human: actor (got \"{actor}\").",
   "srv.run_actor_process": "An internal run writes process: entries only (got \"{actor}\").",
   "srv.actor_invalid": "\"{actor}\" is not a valid actor. Use human:<id> for a person, process:<id> for an automated process, or <producer>/<version> for a tool.",

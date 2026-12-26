@@ -1,13 +1,8 @@
 # Bestätigen: nur den Text, den man gesehen hat
 
-Stand: nicht gebaut. Aufgefallen bei der Frage, ob sich viele Abschnitte auf
-einmal bestätigen lassen sollen.
-
-| | |
-| --- | --- |
-| **Aufwand** | klein bis mittel: ein Feld am Werkzeug, eine Prüfung, der Editor schickt es mit; Tests |
-| **Bester Zeitpunkt** | vor dem ersten Betrieb mit mehreren Personen oder mit schreibenden Agenten |
-| **Zu entscheiden** | nichts Grundsätzliches |
+Stand: gebaut. Wie es heute funktioniert, steht in
+[`confirm-a-section.md`](../technical/ux/user-flows/confirm-a-section.md). Diese
+Notiz hält fest, warum.
 
 ## Sammelbestätigung: bewusst nicht
 
@@ -18,17 +13,17 @@ Abschnitt einzeln. Der Editor macht es schnell: «Bestätigen und weiter»
 
 Das alte Betriebshandbuch beschrieb einen «Migrationsmodus», der einen ganzen
 Bestand als bestätigt ansieht. Er widerspricht dem Konzept und wurde nie
-gebaut. **Empfehlung: dabei bleiben.**
+gebaut. **Dabei bleibt es.**
 
 **Wen das trifft:** nur Agenten mit einem Cloud-Modell. Der Editor und der
 lokale Agent finden unbestätigte Abschnitte sofort. Wer importiert, bestätigt
 darum zuerst, was das Cloud-Modell wirklich braucht.
 
-## Die Lücke
+## Die frühere Lücke
 
-`confirm_section` bekommt Datei, Abschnitt und die gesehene Stufe, aber
-**nicht, welchen Text die Person gelesen hat**. Der Server bestätigt den
-Text, der gerade gespeichert ist.
+`confirm_section` bekam Datei, Abschnitt und die gesehene Stufe, aber
+**nicht, welchen Text die Person gelesen hat**. Der Server bestätigte
+den Text, der gerade gespeichert war.
 
 **Beispiel:** Laura liest einen Abschnitt. Während sie liest, ändert ein Agent
 eine Zahl darin. Laura klickt auf «Bestätigen». Jetzt steht sie für eine Zahl
@@ -40,18 +35,35 @@ Abschnitt gilt als geprüft.
 Bei der Stufe ist es schon gelöst: Weicht die gesehene von der gespeicherten
 ab, wird sie nicht bestätigt.
 
-## Vorschlag
+## Entscheid
 
-Der Editor schickt die Prüfsumme des angezeigten Texts mit (`seen_hash`).
-Stimmt sie nicht mit dem gespeicherten Text überein, lehnt der Server mit
-`section_changed` ab, und der Editor zeigt die neue Fassung. Beim Speichern
-gibt es diese Prüfung schon.
+1. **Beim Öffnen** schickt der Server zu jedem Abschnitt eine Prüfsumme mit
+   (`seen_hash`), nur an Menschen. Die Quarantäne-Liste enthält sie auch.
+2. **Beim Bestätigen** schickt der Editor sie unverändert zurück. Sie ist
+   Pflicht.
+3. **Der Server** berechnet sie aus dem gespeicherten Stand neu. Weicht sie ab
+   oder fehlt sie, wird nichts bestätigt (`assertConfirmedAsSeen` in
+   `section-state.ts`). Der Editor zeigt die neue Fassung.
 
-## Was zu tun wäre
+**Was zählt:** Titel und Text. Aus «Höchstlänge» kann «Mindestlänge» werden,
+ohne dass sich der Text ändert. Die Adressen von Links und die Schreibweise des
+Markdown zählen nicht, wie beim Speichern. Bei der Stufe bleibt es wie bisher:
+Weicht die gesehene ab, wird nur sie nicht bestätigt.
 
-1. Vorher prüfen: Lädt der Editor den Abschnitt vor dem Bestätigen neu? Dann
-   ist das Zeitfenster klein, aber nicht weg.
-2. `confirm_section` um `seen_hash` erweitern, im Editor mitschicken.
-3. Test auf beiden Seiten: gleicher Text wird bestätigt, ein inzwischen
-   geänderter nicht.
-4. Dasselbe für «Freigeben und bestätigen» in der Quarantäne ansehen.
+## Verworfen
+
+- **Titel und Text statt der Prüfsumme schicken:** Der Schutz ist derselbe. Mit
+  der Prüfsumme steht aber nur im Server, was als Änderung gilt.
+- **Die vorhandene Prüfsumme des Texts verwenden (`derived.hash`):** Sie
+  enthält den Titel nicht, und eine geänderte Link-Adresse zählt mit.
+- **Der Editor berechnet die Prüfsumme:** Die Funktion dafür gibt es im Browser
+  nur über HTTPS und auf `localhost`.
+- **Die Angabe freiwillig machen:** Eine vergessene Stelle im Editor würde
+  weiterhin ungeprüft bestätigen, und niemand merkte es.
+
+## Nicht betroffen
+
+- «Speichern und bestätigen» prüfte den gelesenen Text schon (`base_body`).
+- Eine Notiz verschieben und gleich bestätigen prüft die ganze Notiz
+  (`base_fingerprint`).
+- «Freigeben» in der Quarantäne bestätigt nichts und prüft darum nichts.

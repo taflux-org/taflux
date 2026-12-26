@@ -8,7 +8,7 @@ import { type Person, resetRuntime } from "@taflux/knowledge-store";
 import { afterEach, beforeEach, describe, expect, inject, it } from "vitest";
 import { auditPathFor } from "../src/audit.js";
 import { buildServer } from "../src/server.js";
-import { KGI_ALL } from "./helpers.js";
+import { KGI_ALL, seenNow } from "./helpers.js";
 
 /**
  * Precedence between two rules (docs/entwurf/vorrang.md), on
@@ -169,6 +169,7 @@ describe("no confirmation while a contradiction is open", () => {
       const r = await call("human", "confirm_section", {
         file,
         section_id: id,
+        seen_hash: await seenNow(root, file, id),
         seen_classification: "internal",
       });
       expect(r.isError, `${file}#${id}`).toBe(true);
@@ -208,6 +209,7 @@ describe("an agent's suspicion counts too (decision 2)", () => {
     const blocked = await call("human", "confirm_section", {
       file: ENTRAUCHUNG,
       section_id: "sec-78f3",
+      seen_hash: await seenNow(root, ENTRAUCHUNG, "sec-78f3"),
       seen_classification: "internal",
     });
     expect(reason(blocked)).toBe("contradiction_open");
@@ -221,6 +223,7 @@ describe("an agent's suspicion counts too (decision 2)", () => {
     const ok = await call("human", "confirm_section", {
       file: ENTRAUCHUNG,
       section_id: "sec-78f3",
+      seen_hash: await seenNow(root, ENTRAUCHUNG, "sec-78f3"),
       seen_classification: "internal",
     });
     expect(ok.isError, JSON.stringify(ok)).toBeFalsy();
@@ -307,6 +310,7 @@ describe("resolve_contradiction", () => {
       const c = await call("human", "confirm_section", {
         file,
         section_id: id,
+        seen_hash: await seenNow(root, file, id),
         seen_classification: level,
       });
       expect(c.isError, JSON.stringify(c)).toBeFalsy();
@@ -350,6 +354,7 @@ describe("resolve_contradiction", () => {
     const c = await call("human", "confirm_section", {
       file: REISEN,
       section_id: LANGE,
+      seen_hash: await seenNow(root, REISEN, LANGE),
       seen_classification: "internal",
     });
     expect(c.isError, JSON.stringify(c)).toBeFalsy();
@@ -574,11 +579,13 @@ describe("search hits say who wins", () => {
     await call("human", "confirm_section", {
       file: INTERN,
       section_id: INTERN_ID,
+      seen_hash: await seenNow(root, INTERN, INTERN_ID),
       seen_classification: "confidential",
     });
     await call("human", "confirm_section", {
       file: REISEN,
       section_id: LANGE,
+      seen_hash: await seenNow(root, REISEN, LANGE),
       seen_classification: "internal",
     });
     const r = await call("agent", "search_knowledge", { query: QUERY, limit: 20 }, "cloud");

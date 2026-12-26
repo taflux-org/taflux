@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { type Bundle, CONFIRMER, connect, connectAs, makeBundle, REPO_MD, sectionOf } from "./helpers.js";
+import { type Bundle, CONFIRMER, connect, connectAs, makeBundle, REPO_MD, sectionOf, seenNow } from "./helpers.js";
 
 const AUTH = "internal/guidelines/auth-service.md";
 
@@ -28,7 +28,7 @@ afterEach(async () => {
 async function confirm(client: Awaited<ReturnType<typeof connectAs>>["client"], section_id: string): Promise<void> {
   const res = await client.callTool({
     name: "confirm_section",
-    arguments: { file: AUTH, section_id },
+    arguments: { file: AUTH, section_id, seen_hash: await seenNow(bundle.root, AUTH, section_id) },
   });
   expect(isError(res)).toBe(false);
 }

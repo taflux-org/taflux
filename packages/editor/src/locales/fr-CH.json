@@ -1116,6 +1116,7 @@
   "srv.header_scalar": "L’en-tête ne peut pas enregistrer une valeur de type {valueType} comme valeur simple ({key}).",
   "srv.header_map_order": "L’en-tête ne connaît pas d’ordre canonique des clés pour une table sous « {key} » et ne peut donc pas en écrire une là.",
   "srv.confirm_human_only": "Seule une personne confirme : cela consigne qu’une PERSONNE a vérifié le texte, et si une machine l’écrivait, l’entrée ne dirait plus rien.",
+  "srv.confirm_not_as_seen": "La section a été modifiée depuis que tu l’as ouverte. Rien n’a été confirmé. Lis d’abord la nouvelle version, qui est maintenant affichée.",
   "srv.confirm_actor_not_human": "Une confirmation est attribuée à un acteur human : (ici : « {actor} »).",
   "srv.run_actor_process": "Une exécution interne n’écrit que des entrées process : (ici : « {actor} »).",
   "srv.actor_invalid": "« {actor} » n’est pas un acteur valable. human:<id> pour une personne, process:<id> pour un processus automatique, ou <producteur>/<version> pour un outil.",

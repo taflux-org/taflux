@@ -22,6 +22,7 @@ import {
   type Section,
   SectionNotFoundError,
   type SectionState,
+  seenHash,
   type Trust,
   unaddressedSections,
   type Vocabulary,
@@ -129,6 +130,11 @@ export interface SectionView {
   body: string;
   state: SectionState;
   derived: SectionDerived;
+  /**
+   * For people only: the checksum of this title and text, sent back with
+   * `confirm_section` (`seenHash`). An agent confirms nothing.
+   */
+  seen_hash?: string;
   /**
    * The text an agent rewrite replaced, read from the commit in
    * `state.previous` (git keeps it; the header keeps only the pointer).
@@ -277,6 +283,7 @@ export async function readNote(
         ...derivedOf(state, s.body, note, fileType, opts.vocab),
         scope: ruleScopeOf(bundles, file),
       },
+      ...(opts.human ? { seen_hash: seenHash(s.title, s.body) } : {}),
     };
   });
 

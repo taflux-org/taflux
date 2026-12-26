@@ -9,12 +9,14 @@ import {
   bodyHash,
   composeHeader,
   deriveSection,
+  getSection,
   type NoteState,
   noteStateOf,
   type Person,
   parseDocument,
   personForActor,
   type SectionState,
+  seenHash,
   serializeDocument,
   withHeader,
 } from "@taflux/knowledge-store";
@@ -388,4 +390,14 @@ export async function copyKgiRepo(root: string): Promise<void> {
   // the copy only, as in test/demo/gross.demo.ts.
   await run("git", ["-C", root, "config", "gc.auto", "0"]);
   await run("git", ["-C", root, "config", "maintenance.auto", "false"]);
+}
+
+/**
+ * The `seen_hash` of a section as it is on disk now: what the editor holds
+ * after opening the note, for a person who confirms right away.
+ */
+export async function seenNow(root: string, file: string, sectionId: string): Promise<string> {
+  const section = getSection(parseDocument(await readFile(join(root, file), "utf8")), sectionId);
+  if (!section) throw new Error(`no section ${sectionId} in ${file}`);
+  return seenHash(section.title, section.body);
 }

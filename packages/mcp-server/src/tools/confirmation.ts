@@ -23,7 +23,7 @@ export function registerConfirmationTools(reg: RegisterTool, ctx: ToolContext): 
     {
       title: "Confirm a section",
       description:
-        "Record that a person has reviewed this section as it is now: the " +
+        "Record that a person has reviewed this section as she saw it: the " +
         "text (a verified entry with the text's hash) and, when " +
         "`seen_classification` equals the stored level, the level too. A " +
         "later change of the text or the level makes the respective " +
@@ -31,6 +31,13 @@ export function registerConfirmationTools(reg: RegisterTool, ctx: ToolContext): 
       inputSchema: {
         file: z.string(),
         section_id: z.string(),
+        seen_hash: z
+          .string()
+          .describe(
+            "The section's seen_hash as read_note or list_quarantine gave it: " +
+              "which title and text the person saw. If they changed since, " +
+              "nothing is confirmed; error confirm_not_as_seen.",
+          ),
         // The level the person saw. Not a value to write: a mismatch with the
         // stored level just leaves the level unconfirmed.
         seen_classification: z.enum(["public", "internal", "confidential", "secret"]).optional(),

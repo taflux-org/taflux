@@ -7,6 +7,7 @@
 * **Update**: Whoever sets a section to superseded now chooses the section that applies instead, and whether to set an edge.
 * **Update**: The import refuses `log.md` and `index.md`, and says what it left out.
 * **Update**: The light grey text of the editor is darker. The hints about maintenance and about imported sections say what is true today.
+* **Update**: A person can only confirm the title and text that were on her screen.
 
 ## 2026-12-25
 * **Creation**: First sample with seven pages, the [diagram guideline](diagrams/guideline.md), the diagram generator and the checks.

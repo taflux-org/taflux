@@ -1116,6 +1116,7 @@
   "srv.header_scalar": "Der Kopf kann einen Wert vom Typ {valueType} nicht als Einzelwert speichern ({key}).",
   "srv.header_map_order": "Der Kopf kennt für eine Zuordnung unter «{key}» keine kanonische Schlüsselreihenfolge und kann dort darum keine schreiben.",
   "srv.confirm_human_only": "Bestätigen tut nur ein Mensch: Es hält fest, dass eine PERSON den Text geprüft hat, und schriebe es eine Maschine, sagte der Eintrag nichts mehr.",
+  "srv.confirm_not_as_seen": "Der Abschnitt wurde geändert, seit du ihn geöffnet hast. Bestätigt wurde nichts. Lies zuerst die neue Fassung, die jetzt angezeigt wird.",
   "srv.confirm_actor_not_human": "Eine Bestätigung wird einem human:-Akteur zugeschrieben (hier: «{actor}»).",
   "srv.run_actor_process": "Ein interner Lauf schreibt nur process:-Einträge (hier: «{actor}»).",
   "srv.actor_invalid": "«{actor}» ist kein gültiger Akteur. human:<id> für eine Person, process:<id> für einen automatischen Prozess oder <hersteller>/<version> für ein Werkzeug.",

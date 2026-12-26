@@ -34,7 +34,6 @@ to be done first.
 | The embedding model can be at a provider without consent | All knowledge reaches a provider without a decision in Git. | Check `TAFLUX_EMBED_URL` |
 | taflux does not report an agent that probes for closed knowledge | The attempt stays unnoticed. The agent gets no text, but learns from the numbers that something exists. | `L0` as the [disclosure level](../glossary/disclosure-level.md) |
 | taflux does not record what an agent searched for or read. This was [decided](../../adr/0112-the-audit-log-records-no-searches-and-nothing-git-already-holds.md), to protect the people who ask. | A leak through an agent cannot be reconstructed. | [No way out](../crosscutting/confidentiality.md) for such agents. An encrypted log of what they received is the [next step](../../../roadmap-2026-12.md#1-encrypted-log-of-what-an-agent-has-received). |
-| A text can change between reading and confirming | A person vouches for a text she has not seen. | Look at the section again before confirming |
 | Deleted text stays in the Git history | Personal data cannot be removed completely. | Do not store personal data in taflux |
 
 ## Dependencies

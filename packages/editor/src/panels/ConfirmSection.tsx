@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { type Adapter, errorText, type RelationsView, type SectionView } from "../lib/adapter.js";
+import { type Adapter, errorReason, errorText, type RelationsView, type SectionView } from "../lib/adapter.js";
 import { useBundleRights } from "../lib/bundle-rights.js";
 import { useI18n } from "../lib/i18n.js";
 
@@ -73,8 +73,9 @@ export interface Confirmer {
 }
 
 /**
- * `confirm_section` with the level on screen (`seen_classification`,
- * entwurf E8): the server writes the `verified` entry (who, when, which text)
+ * `confirm_section` with what is on screen: the title and text (`seen_hash`,
+ * the checksum the server gave with them) and the level
+ * (`seen_classification`, entwurf E8): the server writes the `verified` entry (who, when, which text)
  * and, because the level was seen, `classification_confirmed_at`, so a
  * client cannot get them wrong. The server attributes it to the signed-in
  * person; without sign-in, or without the role confirmer, it refuses and
@@ -100,10 +101,13 @@ export function useConfirmSection(opts: {
       const res = await opts.adapter.callTool("confirm_section", {
         file: opts.file,
         section_id: opts.section.id,
+        seen_hash: opts.section.seen_hash,
         ...(opts.section.state.classification ? { seen_classification: opts.section.state.classification } : {}),
       });
       if (res.isError) {
         opts.onToast(serverMessage(res, t("sec.writeFailed")), true);
+        // Someone changed it since: show the new text, to be read first.
+        if (errorReason(res) === "confirm_not_as_seen") opts.onMutated();
         return false;
       }
       opts.onToast(t("sec.confirmed"));

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import type { Person } from "@taflux/knowledge-store";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
-import { connectAs, copyKgiRepo, KGI_ALL } from "./helpers.js";
+import { connectAs, copyKgiRepo, KGI_ALL, seenNow } from "./helpers.js";
 
 /**
  * An edge opens no section, writing is not judging, and a person's
@@ -83,7 +83,14 @@ async function note(
   return { file: filed.to as string, id: made.section_id as string };
 }
 async function confirm(person: Person, x: { file: string; id: string }, level = "internal"): Promise<void> {
-  okOf(await call("human", person, "confirm_section", { file: x.file, section_id: x.id, seen_classification: level }));
+  okOf(
+    await call("human", person, "confirm_section", {
+      file: x.file,
+      section_id: x.id,
+      seen_hash: await seenNow(root, x.file, x.id),
+      seen_classification: level,
+    }),
+  );
 }
 async function trustOf(x: { file: string; id: string }): Promise<string> {
   const r = okOf(await call("human", KGI_ALL, "read_section", { file: x.file, section_id: x.id }));

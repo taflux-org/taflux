@@ -1116,6 +1116,7 @@
   "srv.header_scalar": "L’intestazione non può salvare un valore di tipo {valueType} come valore singolo ({key}).",
   "srv.header_map_order": "L’intestazione non conosce un ordine canonico delle chiavi per una mappa sotto «{key}» e quindi non può scriverne una lì.",
   "srv.confirm_human_only": "Confermare lo fa solo una persona: registra che una PERSONA ha verificato il testo, e se lo scrivesse una macchina la registrazione non direbbe più nulla.",
+  "srv.confirm_not_as_seen": "La sezione è stata modificata dopo che l’hai aperta. Non è stato confermato nulla. Leggi prima la nuova versione, che ora viene mostrata.",
   "srv.confirm_actor_not_human": "Una conferma è attribuita a un attore human: (qui: «{actor}»).",
   "srv.run_actor_process": "Un’esecuzione interna scrive solo voci process: (qui: «{actor}»).",
   "srv.actor_invalid": "«{actor}» non è un attore valido. Usa human:<id> per una persona, process:<id> per un processo automatico o <produttore>/<versione> per uno strumento.",

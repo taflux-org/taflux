@@ -5,7 +5,7 @@ import type { Person } from "@taflux/knowledge-store";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createHttpApp } from "../src/http.js";
 import { assertKnownPerson, readConfig, readSignIn } from "../src/server.js";
-import { type Bundle, makeBundle, noteText } from "./helpers.js";
+import { type Bundle, makeBundle, noteText, seenNow } from "./helpers.js";
 
 /**
  * Single-person mode (ADR 0016): one person runs taflux
@@ -213,13 +213,21 @@ describe("working in single-person mode", () => {
     try {
       const ok = (await client.callTool({
         name: "confirm_section",
-        arguments: { file: "wissen/regel.md", section_id: "sec-0c0001" },
+        arguments: {
+          file: "wissen/regel.md",
+          section_id: "sec-0c0001",
+          seen_hash: await seenNow(bundle.root, "wissen/regel.md", "sec-0c0001"),
+        },
       })) as { isError?: boolean };
       expect(ok.isError, JSON.stringify(ok)).toBeFalsy();
       expect(await bundle.read("wissen/regel.md")).toMatch(/id: sec-0c0001, [^\n]*verified: \[\{ by: human:reto,/);
       const refused = (await client.callTool({
         name: "confirm_section",
-        arguments: { file: "fremd/regel.md", section_id: "sec-0c0002" },
+        arguments: {
+          file: "fremd/regel.md",
+          section_id: "sec-0c0002",
+          seen_hash: await seenNow(bundle.root, "fremd/regel.md", "sec-0c0002"),
+        },
       })) as {
         isError?: boolean;
         structuredContent?: { error?: { reason?: string } };
@@ -280,7 +288,11 @@ describe("an agent endpoint in single-person mode acts on her behalf (ADR 0051)"
 
       const confirm = (await client.callTool({
         name: "confirm_section",
-        arguments: { file: "wissen/regel.md", section_id: "sec-0c0001" },
+        arguments: {
+          file: "wissen/regel.md",
+          section_id: "sec-0c0001",
+          seen_hash: await seenNow(bundle.root, "wissen/regel.md", "sec-0c0001"),
+        },
       })) as { isError?: boolean };
       expect(confirm.isError).toBe(true);
       expect(await bundle.read("wissen/regel.md")).not.toMatch(/human:reto/);

@@ -10,7 +10,7 @@ import { type DevLoginConfig, signDevToken, verifyDevToken } from "../src/auth/d
 import type { ProtectedResource } from "../src/auth/protected-resource.js";
 import { createHttpApp } from "../src/http.js";
 import { readConfig, readSignIn } from "../src/server.js";
-import { type Bundle, makeBundle, noteText, REPO_MD } from "./helpers.js";
+import { type Bundle, makeBundle, noteText, REPO_MD, seenNow } from "./helpers.js";
 
 /**
  * Persons instead of actors: Dev-Login (ADR 0011, docs/graveyard/entwurf/anmeldung.md,
@@ -463,7 +463,7 @@ describe("the signed-in person in the note and in the person log", () => {
   const confirm = async (client: Client, file: string, id: string) => {
     const res = (await client.callTool({
       name: "confirm_section",
-      arguments: { file, section_id: id },
+      arguments: { file, section_id: id, seen_hash: await seenNow(bundle.root, file, id) },
     })) as { isError?: boolean; content: { text: string }[] };
     expect(res.isError, res.content[0]?.text).toBeFalsy();
   };

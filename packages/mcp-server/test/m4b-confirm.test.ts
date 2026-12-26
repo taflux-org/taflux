@@ -11,6 +11,7 @@ import {
   noteText,
   REPO_MD,
   sectionOf,
+  seenNow,
 } from "./helpers.js";
 
 /**
@@ -141,6 +142,7 @@ describe("without a confirmation, new knowledge never reaches a filtering space"
       const r = await call(editor, "confirm_section", {
         file: NOTE,
         section_id: "sec-f00001",
+        seen_hash: await seenNow(bundle.root, NOTE, "sec-f00001"),
         seen_classification: "internal",
       });
       expect(r.isError).toBe(false);
@@ -158,6 +160,7 @@ describe("without a confirmation, new knowledge never reaches a filtering space"
       await call(editor, "confirm_section", {
         file: NOTE,
         section_id: "sec-f00001",
+        seen_hash: await seenNow(bundle.root, NOTE, "sec-f00001"),
         seen_classification: "internal",
       });
     } finally {
@@ -198,7 +201,7 @@ describe("the confirmation is never a machine statement", () => {
         { name: "t", email: "t@taflux.test" },
         undefined,
         "agent",
-        { file: NOTE, section_id: "sec-f00001" },
+        { file: NOTE, section_id: "sec-f00001", seen_hash: await seenNow(bundle.root, NOTE, "sec-f00001") },
       ),
     ).rejects.toThrow(/human-only/);
   });
@@ -238,6 +241,7 @@ describe("a confirmation attests to one level, not to the section forever", () =
       await call(editor, "confirm_section", {
         file: NOTE,
         section_id: "sec-f00001",
+        seen_hash: await seenNow(bundle.root, NOTE, "sec-f00001"),
         seen_classification: "internal",
       });
     } finally {
@@ -301,6 +305,7 @@ describe("a confirmation attests to one level, not to the section forever", () =
       await call(editor, "confirm_section", {
         file: NOTE,
         section_id: "sec-f00001",
+        seen_hash: await seenNow(bundle.root, NOTE, "sec-f00001"),
         seen_classification: "internal",
       });
       const after = (await call(editor, "list_review_queue", {})).structured.items as { section_id: string }[];
@@ -320,6 +325,7 @@ describe("a confirmation attests to one level, not to the section forever", () =
       await call(editor, "confirm_section", {
         file: NOTE,
         section_id: "sec-f00001",
+        seen_hash: await seenNow(bundle.root, NOTE, "sec-f00001"),
         seen_classification: "internal",
       });
       const r = await call(editor, "set_section_state", {
@@ -366,6 +372,7 @@ describe("a confirmation attests to one level, not to the section forever", () =
       await call(editor, "confirm_section", {
         file: NOTE,
         section_id: "sec-f00001",
+        seen_hash: await seenNow(bundle.root, NOTE, "sec-f00001"),
         seen_classification: "internal",
       });
       await call(editor, "set_section_state", {
@@ -394,6 +401,7 @@ describe("one confirmation attests to the text and the level it saw — §E1", (
       const r = await call(editor, "confirm_section", {
         file: NOTE,
         section_id: "sec-f00001",
+        seen_hash: await seenNow(bundle.root, NOTE, "sec-f00001"),
         seen_classification: "internal",
       });
       expect(r.isError).toBe(false);
@@ -414,6 +422,7 @@ describe("one confirmation attests to the text and the level it saw — §E1", (
       await call(editor, "confirm_section", {
         file: NOTE,
         section_id: "sec-f00001",
+        seen_hash: await seenNow(bundle.root, NOTE, "sec-f00001"),
         seen_classification: "public",
       });
     } finally {
@@ -453,6 +462,7 @@ describe("one confirmation attests to the text and the level it saw — §E1", (
       await call(editor, "confirm_section", {
         file: NOTE,
         section_id: "sec-f00001",
+        seen_hash: await seenNow(bundle.root, NOTE, "sec-f00001"),
         seen_classification: "internal",
       });
 
@@ -529,6 +539,7 @@ describe("the confirmation entry is the server's to write, never the caller's", 
       const r = await call(editor, "confirm_section", {
         file: NOTE,
         section_id: "sec-f00001",
+        seen_hash: await seenNow(bundle.root, NOTE, "sec-f00001"),
         at: "2099-01-01T00:00:00Z",
       });
       expect(r.isError).toBe(false);
@@ -566,6 +577,7 @@ describe("the queue can tell 'never looked at' from 'looked at a while ago'", ()
       await call(editor, "confirm_section", {
         file: NOTE,
         section_id: "sec-f00001",
+        seen_hash: await seenNow(bundle.root, NOTE, "sec-f00001"),
         seen_classification: "internal",
         at: "2099-01-01T00:00:00Z",
       });
@@ -613,6 +625,7 @@ describe("refusing a proposal is a write, not an omission", () => {
       await call(editor, "confirm_section", {
         file: NOTE,
         section_id: "sec-f00001",
+        seen_hash: await seenNow(bundle.root, NOTE, "sec-f00001"),
         seen_classification: "internal",
       });
       const agent2 = await connect({ actor: "agent" });

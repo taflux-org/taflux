@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { JSX } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { NoteView } from "../src/lib/adapter.js";
 import { targetSearchOver } from "../src/lib/edges.js";
 import { demoteHeadings, findHeadings, placementOf } from "../src/lib/headings.js";
@@ -1289,7 +1289,7 @@ describe("one Confirm button, and it shows what it confirms", () => {
     render(
       <NotePanel
         adapter={adapter}
-        note={note}
+        note={{ ...note, sections: note.sections.map((s) => ({ ...s, seen_hash: `seen ${s.id}` })) }}
         activeSectionId="sec-a01f22"
         onSectionFocus={() => {}}
         onMutated={() => {}}
@@ -1309,15 +1309,42 @@ describe("one Confirm button, and it shows what it confirms", () => {
 
     fireEvent.click(screen.getByText("Confirm"));
     await waitFor(() => expect(calls.some((c) => c.name === "confirm_section")).toBe(true));
-    // `confirm_section` with the level on
+    // `confirm_section` with the text and the level on
     // screen (entwurf E8) and nothing else: the `verified` entry, its time
     // and hash, and `classification_confirmed_at` are the server's to write.
     const args = calls.find((c) => c.name === "confirm_section")!.args;
     expect(args).toEqual({
       file: "auth.md",
       section_id: "sec-a01f22",
+      seen_hash: "seen sec-a01f22",
       seen_classification: "internal",
     });
+  });
+
+  it("changed meanwhile: says so, loads the note again and does not call it confirmed", async () => {
+    const { adapter } = fakeAdapter((name) =>
+      name === "confirm_section"
+        ? { isError: true, structuredContent: { error: { reason: "confirm_not_as_seen", message: "changed" } } }
+        : { structuredContent: { pending: [], relations: [] } },
+    );
+    const [onMutated, onConfirmed, onToast] = [vi.fn(), vi.fn(), vi.fn()];
+    render(
+      <NotePanel
+        adapter={adapter}
+        note={note}
+        activeSectionId="sec-a01f22"
+        onSectionFocus={() => {}}
+        onMutated={onMutated}
+        onConfirmed={onConfirmed}
+        onToast={onToast}
+      />,
+    );
+    const button = screen.getByText("Confirm") as HTMLButtonElement;
+    await waitFor(() => expect(button.disabled).toBe(false));
+    fireEvent.click(button);
+    await waitFor(() => expect(onMutated).toHaveBeenCalledTimes(1));
+    expect(onToast).toHaveBeenCalledWith(expect.stringMatching(/Nothing was confirmed/), true);
+    expect(onConfirmed).not.toHaveBeenCalled();
   });
 
   it("has no Split button any more: splitting is what promoting a heading does", () => {

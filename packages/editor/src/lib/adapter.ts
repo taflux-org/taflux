@@ -134,6 +134,11 @@ export interface SectionView {
   body: string;
   state: SectionState;
   derived: SectionDerived;
+  /**
+   * The server's checksum of this title and text; «Confirm» sends it back,
+   * so that only what is on the screen is confirmed.
+   */
+  seen_hash?: string;
   /** The text an agent rewrite replaced, read by the server from git. */
   previous_body?: string;
 }
@@ -349,6 +354,8 @@ export interface QuarantineItem {
   title: string;
   /** The blind-written text, shown so a person reads it before acting. */
   body: string;
+  /** As `SectionView.seen_hash`, for «Release and confirm». */
+  seen_hash?: string;
   /** Which write-only client produced it. */
   quarantined_by?: string;
   /** The token the receipt URL carries; binds the receipt to this section. */

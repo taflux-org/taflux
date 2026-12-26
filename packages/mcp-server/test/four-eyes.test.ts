@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, inject, it } from "vitest";
 import { pseudonymOf } from "../src/attribution.js";
 import { KGI_PEOPLE } from "../src/demo/fixture-ingenieurbuero.js";
 import { buildServer } from "../src/server.js";
+import { seenNow } from "./helpers.js";
 
 /**
  * The four-eyes principle per bundle (ADR 0019), on the
@@ -99,7 +100,8 @@ async function fourEyes(on: boolean): Promise<void> {
 }
 const write = (who: Person, body: string, actor: "human" | "agent" = "human") =>
   call(who, "write_section", { file: FILE, section_id: ID, body }, actor);
-const confirm = (who: Person) => call(who, "confirm_section", { file: FILE, section_id: ID });
+const confirm = async (who: Person) =>
+  call(who, "confirm_section", { file: FILE, section_id: ID, seen_hash: await seenNow(root, FILE, ID) });
 
 describe("who changed a section last is recorded", () => {
   it("a save records the person and a fingerprint", async () => {

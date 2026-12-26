@@ -422,7 +422,7 @@ export function noteFingerprint(markdown: string): string {
   );
 }
 
-function canonicalBody(body: string): string {
+export function canonicalBody(body: string): string {
   const p = processor();
   return p.stringify(p.parse(body.replace(/\r\n/g, "\n"))).trim();
 }

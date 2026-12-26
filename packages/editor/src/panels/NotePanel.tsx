@@ -720,6 +720,7 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
                     section_id: s.id,
                     title: s.title,
                     body: s.body,
+                    ...(s.seen_hash ? { seen_hash: s.seen_hash } : {}),
                     quarantined_by: s.state.quarantine.by,
                     quarantined_at: s.state.quarantine.at,
                   }}

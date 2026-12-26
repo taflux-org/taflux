@@ -99,6 +99,7 @@ export {
   reviewIntervalOf,
   type SectionDerivation,
   sectionAdmittedTo,
+  seenHash,
   trustAdmitsCloud,
   withoutLinkAddresses,
 } from "./derive.js";

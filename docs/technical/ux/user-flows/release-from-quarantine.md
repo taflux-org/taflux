@@ -33,6 +33,8 @@ confirm it.
    | «Release and confirm» | She has checked the content and vouches for it. |
    | «Discard» | The section is deleted. The editor asks once more. |
 
+If the text has changed since the list was loaded, «Release and confirm» is refused, and the editor loads it again.
+
 «Release» is the highlighted button. Whoever clicks without thinking does not vouch for
 anything.
 

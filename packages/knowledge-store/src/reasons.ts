@@ -273,6 +273,7 @@ export const ERROR_REASONS = {
   header_map_order: ["key"],
   // Human-only acts and actor form
   confirm_human_only: [],
+  confirm_not_as_seen: [],
   confirm_actor_not_human: ["actor"],
   run_actor_process: ["actor"],
   actor_invalid: ["actor"],

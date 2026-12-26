@@ -6,6 +6,7 @@ import {
   formatTo,
   type GitAuthor,
   type GitPort,
+  getSection,
   type IndexPort,
   isSectionId,
   linkHref,
@@ -21,6 +22,7 @@ import {
   replaceSectionBody,
   rewriteLinks,
   type SectionState,
+  seenHash,
   TafluxError,
   termForRole,
   WriteRuleError,
@@ -417,10 +419,14 @@ export async function supersedeNoteOp(
     if (s.validity !== "current") continue;
     const oldIdOf = [...idMap].find(([, n]) => n === s.id)?.[0];
     const seen = oldIdOf ? args.seen?.[oldIdOf] : undefined;
+    const copied = getSection(newDoc, s.id);
     try {
       await confirmSectionOp(fs, git, author, index, actor, {
         file: destination,
         section_id: s.id,
+        // Her text, copied in this very call under the write lock;
+        // `base_fingerprint` above checked that it is the one she saw.
+        seen_hash: copied ? seenHash(copied.title, copied.body) : "",
         ...(seen ? { seen_classification: seen } : {}),
       });
       confirmed.push(s.id);

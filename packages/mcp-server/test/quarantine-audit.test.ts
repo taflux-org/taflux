@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { auditPathFor } from "../src/audit.js";
 import { main as expireMain } from "../src/bin/expire-quarantine.js";
 import { buildServer } from "../src/server.js";
-import { type Bundle, CONFIRMER, makeBundle, REPO_MD } from "./helpers.js";
+import { type Bundle, CONFIRMER, makeBundle, REPO_MD, seenNow } from "./helpers.js";
 
 /**
  * Every way into and out of quarantine is a commit. Git is the only record of
@@ -109,7 +109,8 @@ describe("quarantine in the history", () => {
     const before = await lastCommit(w.file);
     const human = await humanEndpoint();
     try {
-      await human.client.callTool({ name: tool, arguments: { file: w.file, section_id: w.section_id } });
+      const seen = tool === "confirm_section" ? { seen_hash: await seenNow(bundle.root, w.file, w.section_id) } : {};
+      await human.client.callTool({ name: tool, arguments: { file: w.file, section_id: w.section_id, ...seen } });
     } finally {
       await human.close();
     }
