@@ -24,6 +24,8 @@ license: Apache-2.0
 * [Confirm a section](ux/user-flows/confirm-a-section.md) - How a person checks a waiting section in the editor and takes responsibility for it.
 * [Resolve a contradiction](ux/user-flows/resolve-a-contradiction.md) - How a person decides which of two sections applies when they contradict each other.
 * [Release a text from quarantine](ux/user-flows/release-from-quarantine.md) - How a person decides about a text that came from outside and that no agent can find yet.
+* [Manage bundles](ux/user-flows/manage-bundles.md) - How an administrator creates, renames and deletes a bundle, and decides who may do what in it.
+* [Manage the vocabulary](ux/user-flows/manage-the-vocabulary.md) - How types, tags and kinds of edges are proposed, added, renamed, merged and removed.
 * [Information architecture](ux/information-architecture.md) - The pages of the editor, the views on the knowledge, and how a person moves between them.
 * [Design system](ux/design-system.md) - Colors, type, icons and wording of the editor, and the rules behind them.
 
@@ -76,6 +78,7 @@ license: Apache-2.0
 * [Run taflux with Docker Compose](guides/run-with-docker-compose.md) - How to set up, check, update and look after an installation with Docker Compose.
 * [Run the models on a Mac](guides/run-the-models-on-a-mac.md) - How to download, start and check the models, so that only taflux can use them.
 * [Suggest edges with a language model](guides/suggest-edges-with-a-language-model.md) - How to give the suggester a language model, on your own computer or at a provider.
+* [Import existing documents](guides/import-existing-documents.md) - How to bring Markdown files into taflux, what is taken over from them, and what is not.
 * [Restore a backup](guides/restore-a-backup.md) - How to bring back the knowledge base, and if needed the database, from the backup.
 * [Save the vectors](guides/save-the-vectors.md) - How to save the computed vectors and load them into another or a new database, so that the model does not have to compute them again.
 * [Set up taflux for development](guides/development-setup.md) - Build taflux and start the servers and the editor by hand, without Docker Compose for the services.
@@ -107,6 +110,7 @@ license: Apache-2.0
 * [Reader groups](glossary/reader-groups.md) - The groups whose members may find and read everything in a bundle.
 * [Section](glossary/section.md) - The smallest unit of knowledge in taflux: a heading with its text, reviewed on its own.
 * [Trust space](glossary/trust-space.md) - Decides which sections an endpoint can find, and so which model can see them.
+* [Vocabulary](glossary/vocabulary.md) - The list of words a company uses for types, tags and kinds of edges.
 
 # About this documentation
 

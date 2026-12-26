@@ -138,3 +138,6 @@ the main word.
 - [Bundle](../glossary/bundle.md)
 - [Edge](../glossary/edge.md)
 - [Disclosure level](../glossary/disclosure-level.md)
+- [Vocabulary](../glossary/vocabulary.md)
+- [Manage bundles](../ux/user-flows/manage-bundles.md)
+- [Manage the vocabulary](../ux/user-flows/manage-the-vocabulary.md)

@@ -45,3 +45,4 @@ team changes it.
 - [Settings in the knowledge base](../interfaces/settings-files.md)
 - [Permissions](../crosscutting/permissions.md)
 - [My area](my-area.md)
+- [Manage bundles](../ux/user-flows/manage-bundles.md)

@@ -63,3 +63,4 @@ unconfirmed.
 - [Ways to write a note](../../runtime/ways-to-write-a-note.md)
 - [The write path](../../runtime/write-path.md)
 - [Inbox](../../glossary/inbox.md)
+- [Import existing documents](../../guides/import-existing-documents.md)

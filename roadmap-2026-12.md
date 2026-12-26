@@ -37,7 +37,7 @@ missing before real use, in [Risks and open points](docs/technical/quality/risks
 
 | # | Step | Why at this position |
 | --- | --- | --- |
-| 0 | Fix the small things | Six bugs and gaps, independent of each other. None needs a big decision, and all help at once. |
+| 0 | Fix the small things | Eleven bugs and gaps, independent of each other. None needs a big decision, and all help at once. |
 | 1 | Encrypted log of what an agent has received | Without it, nobody can say after an incident what went out and when. As soon as possible, in any case before real use. |
 | 2 | Make the cloud endpoint ready: honest answers, HTTPS, hosts of its own | Before a cloud agent may search, its answers must say correctly what is missing. The transfers are built, but nobody has run them on two hosts yet. |
 | 3 | Protection zones: joint queries over separate knowledge bases | Decided in large part. It reuses the HTTPS transfers of ADR 0083. Medium. |
@@ -56,6 +56,11 @@ In any order; each one is a commit of its own:
 - insist on HTTPS for the last address between two servers (S3)
 - start the model servers automatically, and write the guide for Linux (O1)
 - fix the versions of the images (O3)
+- correct the text about imported sections that are held back (B5)
+- refuse `log.md` at the import (B6)
+- say after an import what was left out (B7)
+- leave code blocks alone at the import (B8)
+- correct what the documentation says about `schema/roles.md` (B9)
 
 ### 1. Encrypted log of what an agent has received
 
@@ -97,9 +102,24 @@ The details are in the [design](docs/entwurf/separate-repositories-joint-queries
 | Occasion | What is due then |
 | --- | --- |
 | An embedding model at a provider is planned | consent in the knowledge base (S2) |
+| A larger import is planned | a list of its own for imported sections (B5) |
 | A team wants the four-eyes principle for edges and retiring | decide and build it (S5) |
 | The size of the knowledge base is known | limits for memory and processor (O2) |
 | A very large knowledge base goes live | shared memory for PostgreSQL (O4), together with a large measurement |
+
+## Before the trial import
+
+Before the technical documentation is imported into taflux as a trial, these points matter. The steps are in
+[Import existing documents](docs/technical/guides/import-existing-documents.md).
+
+- **Add types and tags to the vocabulary first.** Otherwise every section gets the type `unknown_type`, and each one
+  has to be corrected by itself. Unknown tags are left out.
+- **Links between the files lead nowhere afterwards.** They stay in the text, but a link inside taflux needs the ID
+  of a section, and it only exists after the import.
+- **The editor imports only one file at a time,** and images are not taken over. A command for a whole folder is only
+  an [idea](docs/further_dev/okf-weitere-moeglichkeiten.md) (in German).
+- **Leave out or rename `index.md` and `log.md`.** taflux refuses `index.md`; `log.md` disappears (B6).
+- **Imported sections do not appear under «To review»** (B5). They are confirmed on the page of the note.
 
 ## Known bugs and gaps
 
@@ -117,6 +137,11 @@ What these gaps mean for someone who runs taflux today is in
 | B2 | **Confirming a text nobody has seen.** «Confirm» does not say which text was on the screen. | An agent changes a number while Laura reads. She confirms, and now vouches for a number she has never seen. | The editor sends the checksum of the text it shows. If the stored text differs, the server refuses, and the editor shows the new text ([note](docs/further_dev/bestaetigen-was-man-gesehen-hat.md)). | [0](#0-fix-the-small-things) |
 | B3 | **Two hints promise too much.** The editor says about `ai_curated` that machines maintain the section by themselves. Nothing does that yet. | Laura relies on it, and the section becomes outdated. | Change the two texts in four languages so that they say what is true today ([note](docs/further_dev/hinweistexte-zur-pflege.md)). | [0](#0-fix-the-small-things) |
 | B4 | **Light grey text is hard to read.** Its contrast is 3.3 to 3.8; the accessibility guideline WCAG asks for 4.5. | People with weaker eyes, or in front of a projector, miss details. | Change one colour in `styles.css` from `#8b8271` to `#726a59`, then look at all views ([note](docs/further_dev/kontrast-der-hellgrauen-schrift.md)). | [0](#0-fix-the-small-things) |
+| B5 | **Imported sections never appear under «To review».** The editor says they are held back until the search finds them. But it never tells the server what the search has found. | Laura imports 40 documents and waits for the sections to appear. They stay unconfirmed, and agents with a cloud model do not find them. | First correct the text in four languages. Then give imported sections a list of their own under «To review» ([note](docs/further_dev/importierte-abschnitte-pruefen.md)). | text: [0](#0-fix-the-small-things); list: [4](#4-only-when-needed) |
+| B6 | **An imported `log.md` disappears.** The name is reserved, but the import accepts it and reports success. | The note is in the inbox folder, but in no list and no search. Nobody notices. | Refuse `log.md` with a clear message, and `index.md` with the same one. Today, `index.md` is refused with a message about its header. | [0](#0-fix-the-small-things) |
+| B7 | **The editor does not say everything after an import.** It names only the tags that were left out. The server also reports an unknown type and the keys of the header that were left out. | Laura believes that the type and all keys have arrived. | Show both in the message after the import (`BundleActions.tsx`), in four languages. | [0](#0-fix-the-small-things) |
+| B8 | **The import takes a line of code for a heading.** This happens if a code block before the first heading contains a line that starts with `#`. | An empty line is added inside the code block. The text is no longer exactly the one in the file. | Find the first heading in the parsed document instead of searching for `#` in the text (`import.ts`). | [0](#0-fix-the-small-things) |
+| B9 | **The documentation calls `schema/roles.md` optional.** In fact, taflux refuses every group that is not listed there, except `everyone`. | An administrator leaves the file out and cannot give a group any role. | Correct the line in [Settings in the knowledge base](docs/technical/interfaces/settings-files.md). | [0](#0-fix-the-small-things) |
 
 ### Gaps in security and privacy
 

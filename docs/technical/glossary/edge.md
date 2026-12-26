@@ -49,3 +49,4 @@ explain it in one line.
 - [Suggester](../building-blocks/suggester.md)
 - [Settings in the knowledge base](../interfaces/settings-files.md)
 - [Bindingness](bindingness.md)
+- [Vocabulary](vocabulary.md)

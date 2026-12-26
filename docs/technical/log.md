@@ -1,5 +1,8 @@
 # Change log
 
+## 2026-12-26
+* **Update**: A new guide describes how to import existing documents. Two new user flows describe how to manage bundles and the vocabulary. The glossary explains «Vocabulary».
+
 ## 2026-12-25
 * **Creation**: First sample with seven pages, the [diagram guideline](diagrams/guideline.md), the diagram generator and the checks.
 * **Update**: The page about mcp-server is rewritten. New pages describe storage, index and endpoints, the index service, the search databases, one search, and one server or several.

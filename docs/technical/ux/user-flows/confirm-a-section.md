@@ -74,3 +74,4 @@ There is no button that confirms several sections at once.
 - [Resolve a contradiction](resolve-a-contradiction.md)
 - [Review cycle](../../runtime/review-cycle.md): why a confirmed section comes back
 - [Confirmation](../../glossary/confirmation.md)
+- [Import existing documents](../../guides/import-existing-documents.md): imported sections are not in the review queue

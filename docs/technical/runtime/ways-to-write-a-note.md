@@ -88,3 +88,4 @@ days; `schema/repo.md` can set another period.
 - [Quarantine](quarantine.md): how text from outside is taken over
 - [Maintenance](../glossary/maintenance.md)
 - [My area](../glossary/my-area.md)
+- [Import existing documents](../guides/import-existing-documents.md)

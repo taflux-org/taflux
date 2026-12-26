@@ -47,3 +47,4 @@ search faster.
 - [Protection zone](protection-zone.md)
 - [Permissions](../crosscutting/permissions.md)
 - [My area](my-area.md)
+- [Manage bundles](../ux/user-flows/manage-bundles.md)

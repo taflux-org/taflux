@@ -40,3 +40,4 @@ editor points this out, and a person decides.
 
 - [Edge](edge.md)
 - [Settings in the knowledge base](../interfaces/settings-files.md)
+- [Vocabulary](vocabulary.md)

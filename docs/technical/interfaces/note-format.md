@@ -138,3 +138,4 @@ can take it into quarantine.
 - [Export](export.md)
 - [MCP tools](mcp-tools.md)
 - [Section](../glossary/section.md)
+- [Import existing documents](../guides/import-existing-documents.md)
