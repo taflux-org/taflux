@@ -41,6 +41,10 @@ export const ERROR_REASONS = {
   retention_while_current: ["retentionValue"],
   superseded_needs_target: [],
   superseded_target_missing: ["target"],
+  successor_missing: ["target"],
+  successor_self: [],
+  successor_not_current: ["target"],
+  successor_between_local: ["target"],
   delete_referenced: ["section", "referrers"],
   server_only_field: ["key"],
   // The taflux-okf/2 header and the commit gate

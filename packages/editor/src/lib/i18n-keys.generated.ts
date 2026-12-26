@@ -5,7 +5,6 @@ export type Key =
   | "ax.kindPh"
   | "ax.cancel"
   | "ax.termFailed"
-  | "ax.noSupersede"
   | "ax.curateNone"
   | "ax.curateUnknown"
   | "ax.curateTail"
@@ -1611,7 +1610,25 @@ export type Key =
   | "place.in"
   | "place.up"
   | "nn.placeNone"
-  | "back.resultsShort";
+  | "back.resultsShort"
+  | "sup.title"
+  | "sup.context"
+  | "sup.here"
+  | "sup.find"
+  | "sup.findNone"
+  | "sup.edge"
+  | "sup.withEdge"
+  | "sup.withoutEdge"
+  | "sup.noEdgeRight"
+  | "sup.noEdgeTerm"
+  | "sup.needPick"
+  | "sup.noBundle"
+  | "sup.edgeFailed"
+  | "sup.submit"
+  | "srv.successor_missing"
+  | "srv.successor_self"
+  | "srv.successor_not_current"
+  | "srv.successor_between_local";
 
 export interface ParamMap {
   "ax.curateNone": { term: string | number };
@@ -2290,6 +2307,13 @@ export interface ParamMap {
   "scope.label": { folder: string | number };
   "scope.unlisted": { folder: string | number };
   "place.up": { name: string | number; parent: string | number };
+  "sup.context": { title: string | number };
+  "sup.noEdgeRight": { bundle: string | number };
+  "sup.noBundle": { title: string | number };
+  "sup.edgeFailed": { reason: string | number };
+  "srv.successor_missing": { target: string | number };
+  "srv.successor_not_current": { target: string | number };
+  "srv.successor_between_local": { target: string | number };
 }
 
 export type Params<K extends Key> = K extends keyof ParamMap

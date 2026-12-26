@@ -44,6 +44,9 @@ const LEAK_FILES = [
   // approve it and nothing else of its bundle; only the approval paths
   // write the approval (ADR 0047, E1).
   "exceptions",
+  // Naming the successor of a superseded section: one she may not read is
+  // refused like one that does not exist, and the open note never names it.
+  "superseded-by",
   // The language model of the edge suggestions at a provider (ADR 0111):
   // no text leaves without the consent of the closed trust space, and never
   // one in quarantine or from an excluded bundle.

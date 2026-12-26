@@ -36,6 +36,7 @@ import { NotePath } from "../lib/ui/NotePath.js";
 import { jumpIntoView } from "../lib/ui/use-quick-return.js";
 import { useInlinePanel } from "../lib/ui/useInlinePanel.js";
 import type { EdgeSuggestionItem, EdgeSuggestions } from "../lib/use-edge-suggestions.js";
+import type { Successor } from "../lib/use-open-note.js";
 import { AccessButton } from "./AccessButton.js";
 import { AxesPanel } from "./AxesPanel.js";
 import { useConfirmSection, useSectionRelations } from "./ConfirmSection.js";
@@ -128,6 +129,8 @@ export interface NotePanelProps {
   contradictedIds?: ReadonlySet<string>;
   /** Curated edges per section, for the one line in the reading view. */
   edgeBriefs?: ReadonlyMap<string, EdgeBrief[]>;
+  /** Per superseded section, the one that takes its place. */
+  successors?: ReadonlyMap<string, Successor>;
   /** Who links to each section, for «Details ▸». */
   mentions?: ReadonlyMap<string, MentionBrief[]>;
   /** In the review view the primary button reads «Confirm and continue». */
@@ -472,7 +475,10 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
     onSectionFocus(openWhenLoaded);
   }, [note.sections, openWhenLoaded, onSectionFocus]);
 
-  const siblingIds = note.sections.map((s) => ({ id: s.id, title: s.title }));
+  // Offered as the successor of a superseded section: only what applies.
+  const siblingIds = note.sections
+    .filter((s) => s.state.validity === "current" && !s.state.quarantine)
+    .map((s) => ({ id: s.id, title: s.title }));
 
   const anchorIndex = creating?.anchorId ? note.sections.findIndex((s) => s.id === creating.anchorId) : -1;
   const anchorSection = anchorIndex >= 0 ? note.sections[anchorIndex] : undefined;
@@ -777,6 +783,7 @@ function NotePanelBody(props: NotePanelProps): JSX.Element {
                 reviewing={props.reviewing ?? false}
                 base={base}
                 edges={props.edgeBriefs?.get(s.id) ?? []}
+                successor={props.successors?.get(s.id)}
                 mentions={props.mentions?.get(s.id) ?? []}
                 onConfirmed={() => confirmedInBlock(s.id)}
                 onMutated={props.onMutated}
@@ -1344,6 +1351,8 @@ function RestingSection(props: {
   base: BaseValues;
   /** Curated edges of this section, both directions. */
   edges: EdgeBrief[];
+  /** What takes its place, when it is superseded and may be read. */
+  successor?: Successor | undefined;
   /** Sections whose text links here. */
   mentions: MentionBrief[];
   onJump?: (file: string, sectionId: string) => void;
@@ -1447,8 +1456,10 @@ function RestingSection(props: {
    * to compare, and must stay readable.
    */
   const superseded = section.state.validity === "superseded";
+  // As stored with the state. The edge says the same where there is one;
+  // superseding by hand can go without it.
   const successor = superseded
-    ? props.edges.find((e) => e.dir === "in" && e.role === "supersedes" && e.title)
+    ? (props.successor ?? props.edges.find((e) => e.dir === "in" && e.role === "supersedes" && e.title))
     : undefined;
   const label = props.justConfirmed
     ? null
@@ -2520,7 +2531,9 @@ function SectionWork(props: {
             file={props.file}
             state={section.state}
             derived={section.derived}
+            title={section.title}
             siblingIds={props.siblingIds}
+            {...(props.searchTargets ? { searchTargets: props.searchTargets } : {})}
             onChanged={() => props.onMutated()}
             onStale={() => props.onMutated()}
             onError={(m) => props.onToast(m, true)}

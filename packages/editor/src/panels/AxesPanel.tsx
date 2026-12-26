@@ -1,9 +1,12 @@
 import { type JSX, useEffect, useRef, useState } from "react";
 import { type Adapter, errorReason, errorText, type SectionDerived, type SectionState } from "../lib/adapter.js";
 import { CLASSIFICATION_ORDER } from "../lib/classification.js";
+import type { TargetSearch } from "../lib/edges.js";
 import { useI18n } from "../lib/i18n.js";
+import { ActionModal } from "../lib/ui/ActionModal.js";
 import { CurateTermConfirm } from "../lib/ui/CurateTermConfirm.js";
 import { findTerm, TermCombobox } from "../lib/ui/TermCombobox.js";
+import { SupersedeForm } from "./SupersedeForm.js";
 
 /**
  * The governance axes of a section as form controls, instead of raw YAML.
@@ -41,8 +44,12 @@ export interface AxesPanelProps {
   state: SectionState;
   /** Trust and the last confirmation, as the server derived them. */
   derived: Pick<SectionDerived, "trust" | "last_reviewed">;
-  /** Sibling ids in the same file, offered as superseded_by targets. */
+  /** This section's title, named where its successor is asked for. */
+  title?: string;
+  /** The current sections of the note, offered as successors. */
   siblingIds: { id: string; title: string }[];
+  /** Finds a successor in other notes. */
+  searchTargets?: TargetSearch;
   /** Curated types, so the fallback can be corrected without leaving the note. */
   knownTypes?: string[];
   onChanged: (next: SectionState) => void;
@@ -58,6 +65,9 @@ export function AxesPanel(props: AxesPanelProps): JSX.Element {
   const knownTypes = props.knownTypes ?? [];
   const { t, valueLabel, axisLabel, formatDate, serverMessage } = useI18n();
   const [busy, setBusy] = useState(false);
+  const [superseding, setSuperseding] = useState(false);
+  /** Written, but not told yet: the edge of the same click still follows. */
+  const supersededAs = useRef<SectionState | null>(null);
   const [draftType, setDraftType] = useState(state.type ?? "");
   const [unknownType, setUnknownType] = useState<string | null>(null);
   const typeInput = useRef<HTMLInputElement>(null);
@@ -131,6 +141,13 @@ export function AxesPanel(props: AxesPanelProps): JSX.Element {
   }
 
   async function patch(p: Partial<SectionState>): Promise<boolean> {
+    const next = await write(p);
+    if (next) props.onChanged(next);
+    return next !== null;
+  }
+
+  /** The new state, or null when it was refused; the caller tells the parent. */
+  async function write(p: Partial<SectionState>): Promise<SectionState | null> {
     setBusy(true);
     try {
       // What the person saw for each key she changes (ADR 0019): if one
@@ -150,34 +167,24 @@ export function AxesPanel(props: AxesPanelProps): JSX.Element {
       if (res.isError) {
         props.onError(serverMessage(res, t("ax.changeFailed")));
         if (errorReason(res) === "section_changed") props.onStale?.();
-        return false;
+        return null;
       }
-      const next = res.structuredContent?.state as SectionState | undefined;
-      if (next) props.onChanged(next);
-      return true;
+      return (res.structuredContent?.state as SectionState | undefined) ?? { ...state, ...p };
     } catch (e) {
       props.onError(errorText(e));
-      return false;
+      return null;
     } finally {
       setBusy(false);
     }
   }
 
+  /** «Superseded» writes nothing yet: which section applies now is asked first. */
   async function changeValidity(validity: SectionState["validity"]): Promise<void> {
-    if (validity !== "superseded") {
-      await patch({ validity });
+    if (validity === "superseded") {
+      setSuperseding(true);
       return;
     }
-    const successor = props.siblingIds.find((s) => s.id !== state.id);
-    if (!successor) {
-      props.onError(t("ax.noSupersede"));
-      return;
-    }
-    await patch({
-      validity: "superseded",
-      superseded_by: successor.id,
-      retention: "history",
-    });
+    await patch({ validity });
   }
 
   return (
@@ -280,6 +287,30 @@ export function AxesPanel(props: AxesPanelProps): JSX.Element {
             </option>
           ))}
         </select>
+        {superseding && (
+          <ActionModal open onClose={() => setSuperseding(false)} label={t("sup.title")} wide>
+            <SupersedeForm
+              adapter={adapter}
+              file={file}
+              sectionId={state.id}
+              sectionTitle={props.title ?? state.id}
+              siblings={props.siblingIds.filter((s) => s.id !== state.id)}
+              {...(props.searchTargets ? { targets: props.searchTargets } : {})}
+              onSupersede={async (p) => {
+                supersededAs.current = await write(p);
+                return supersededAs.current !== null;
+              }}
+              onDone={() => {
+                setSuperseding(false);
+                // Only now: the parent reads the note again, with the edge.
+                if (supersededAs.current) props.onChanged(supersededAs.current);
+              }}
+              onCancel={() => setSuperseding(false)}
+              onError={props.onError}
+              {...(props.onNotice ? { onNotice: props.onNotice } : {})}
+            />
+          </ActionModal>
+        )}
       </div>
 
       <div className="axis axis-tier">

@@ -53,6 +53,7 @@ import { actingRights } from "./acting-rights.js";
 import { assertNoOpenContradiction, mayReadForRefusal, openContradictions } from "./contradictions.js";
 import { assertFourEyes } from "./four-eyes.js";
 import { derivedOf, isKnowledgeFile, parseForWrite, type SectionDerived } from "./notes.js";
+import { assertSuccessorHolds } from "./successor-guard.js";
 import { VocabularyDecisionRequired } from "./type-decision.js";
 import { withUniqueIds } from "./unique-ids.js";
 import { finalizeWrite, loadVocabulary, normalizeLinks, type RewrittenLink } from "./write-path.js";
@@ -655,7 +656,7 @@ export async function setSectionStateOp(
   fs: FileSystemPort,
   git: GitPort,
   author: GitAuthor,
-  _index: IndexPort | undefined,
+  index: IndexPort | undefined,
   actor: Actor,
   args: SetStateArgs,
   embedder?: EmbedderPort,
@@ -703,6 +704,18 @@ export async function setSectionStateOp(
     ...(curationCap ? { curationCap } : {}),
     ...(args.reason === undefined ? {} : { reason: args.reason }),
   });
+  // After the rules of the library, so that an agent is still told first
+  // that it may not supersede at all; before anything is written.
+  if (patch.superseded_by !== undefined) {
+    await assertSuccessorHolds(
+      fs,
+      bundles,
+      index,
+      actor,
+      { file: args.file, sectionId: args.section_id },
+      patch.superseded_by,
+    );
+  }
 
   const { commit, markdown } = await finalizeWrite(
     fs,

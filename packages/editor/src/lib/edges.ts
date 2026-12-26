@@ -147,7 +147,12 @@ export function parallelTypes(terms: readonly RelationTerm[]): string[] {
  * person types (Schritt 10, Stufe 4): the app asks the server
  * (`find_sections`, `target_words`).
  */
-export type TargetSearch = (query: string, self: { file: string; id: string }) => Promise<TargetCandidate[]>;
+export type TargetSearch = (
+  query: string,
+  self: { file: string; id: string },
+  /** `current`: only sections that still apply (a successor). */
+  only?: { current?: boolean },
+) => Promise<TargetCandidate[]>;
 
 /** A search over a list in hand, by `findTargets` (tests, small lists). */
 export function targetSearchOver(list: readonly TargetCandidate[]): TargetSearch {

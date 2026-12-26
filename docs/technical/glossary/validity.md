@@ -10,6 +10,8 @@ x-doc-code:
   - packages/knowledge-store/src/guards.ts
   - packages/knowledge-store/src/transitions.ts
   - packages/editor/src/panels/AxesPanel.tsx
+  - packages/editor/src/panels/SupersedeForm.tsx
+  - packages/mcp-server/src/operations/successor-guard.ts
 ---
 
 # Validity
@@ -32,9 +34,17 @@ Whoever opens it sees that it no longer applies.
 | retired | no longer applies, and nothing takes its place |
 
 A section becomes superseded when a contradiction is resolved in this way, or when a note is copied to another place. A person
-can also change the value at the section. If she chooses «superseded» there, the editor takes the first other section
-of the same note as the newer one and does not ask. To name another section, she
-[resolves a contradiction](../ux/user-flows/resolve-a-contradiction.md) between the two.
+can also change the value at the section. If she chooses «superseded» there, the editor asks which section applies now. She
+can choose any current section that she may read, also in another note. The old section then says «Superseded by …».
+
+She also chooses whether to set an [edge](edge.md), so that the new section says what it replaces:
+
+- **With edge:** the default if she has the role maintainer in the [bundle](bundle.md) of the new section. If she lacks the
+  role confirmer there, the edge stays a proposal.
+- **Without edge:** always possible. Only the old section names the new one. Without the role maintainer there, it is the only
+  choice.
+
+Whoever may not read the new section only sees «Superseded», without its name.
 
 ## Not to be confused with
 
