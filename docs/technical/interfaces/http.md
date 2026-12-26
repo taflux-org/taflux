@@ -58,8 +58,9 @@ yet. The following is needed:
 A company that already has a reverse proxy with HTTPS can place it in front of the gateways.
 If it runs on another computer, the connection from there to the gateway needs HTTPS too.
 
-Between two servers, `taflux-editor` and the index service fetch data only from `https://`
-addresses. With `http://` to another computer, they refuse to start.
+Between two servers, `taflux-editor` and the index service call the cloud endpoint only at
+`https://` addresses. With `http://` to another computer, they refuse to start
+([the exception for service names](../deployment/one-or-several-servers.md#settings-for-two-servers)).
 
 ## Addresses of an endpoint
 

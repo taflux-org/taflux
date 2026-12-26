@@ -161,6 +161,10 @@ A higher `TAFLUX_VECTOR_OVERSAMPLE` makes the search more accurate, but slower.
 `TAFLUX_LLM_URL`). Another model needs a change there; what each one must be able to do is in
 [Models](../crosscutting/models.md).
 
+`compose.yaml` also sets the addresses between the index service, `taflux-editor` and the cloud endpoint
+(for example `TAFLUX_INBOX_REMOVE_CLOUD`). They only change with
+[two servers](one-or-several-servers.md#settings-for-two-servers).
+
 ## Changing a value
 
 Change `.env` and run `docker compose up -d` with the same files as at the first start. Docker

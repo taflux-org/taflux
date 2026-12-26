@@ -77,8 +77,10 @@ On one server, the services exchange new notes and requests through shared folde
 - **The two tokens must be different.** Whoever has token 1 can read the inbox repository, but not delete
   anything in it. `openssl rand -hex 32` creates one.
 - `TAFLUX_INBOX_POLL_SECONDS` changes how often `taflux-editor` looks for new notes.
-- For the first two addresses, taflux refuses `http://` to another computer. **For
-  `TAFLUX_INBOX_REMOVE_CLOUD`, it does not check this.** Make sure that it begins with `https://`.
+- For all three addresses, taflux refuses `http://` to another computer and does not start.
+- `TAFLUX_INBOX_REMOVE_CLOUD` may also be `http://` with a name without a dot, for example
+  `http://taflux-cloud:8848/inbox/remove`. This is the name of a service in the same Docker network, as
+  `compose.yaml` uses it. **Do not use a short name for another computer:** taflux cannot tell the two apart.
 
 ## Decisions
 

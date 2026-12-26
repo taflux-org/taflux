@@ -12,8 +12,8 @@
 > texts and tokens, and use them to sign in as another person.
 >
 > **Whoever runs taflux is responsible for this.** taflux does not check it
-> everywhere: if, for example, `TAFLUX_INBOX_REMOVE_…` contains an `http://`
-> address of another computer, the token is sent without encryption and
+> everywhere: if, for example, `TAFLUX_EMBED_URL` contains an `http://`
+> address of another computer, the texts are sent without encryption and
 > without a warning.
 >
 > What HTTPS needs:

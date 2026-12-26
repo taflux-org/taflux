@@ -13,6 +13,7 @@ import { AUDIT_DIR } from "../src/audit.js";
 import { BundleFileSystem } from "../src/fs-adapter.js";
 import { SystemGit } from "../src/git-adapter.js";
 import { createHttpApp } from "../src/http.js";
+import { removerTargetsFromEnv } from "../src/inbox/remover.js";
 import { InboxTakeover, inboxSourcesFromEnv } from "../src/inbox/takeover.js";
 import { countSourceSettings, inboxBundle } from "../src/inbox/transfer.js";
 import { COUNT_REQUESTS_FILE, fetchRequests } from "../src/indexer/deferred-counts.js";
@@ -282,6 +283,40 @@ describe("an address the inside fetches from is refused without TLS to another h
     expect(() =>
       countSourceSettings(["cloud"], { TAFLUX_COUNT_REQUESTS_CLOUD: "https://dmz.example/counts/requests" }),
     ).toThrow(/TAFLUX_INBOX_TOKEN_CLOUD/);
+  });
+
+  const target = (url: string) =>
+    removerTargetsFromEnv({ TAFLUX_INBOX_REMOVE_CLOUD: url, TAFLUX_INBOX_TOKEN_CLOUD: TOKEN });
+
+  it.each([
+    "https://dmz.example/inbox/remove",
+    // The address compose.yaml sets: a service in the same Docker network.
+    "http://taflux-cloud:8848/inbox/remove",
+    "http://127.0.0.1:8848/inbox/remove",
+    "http://[::1]:8848/inbox/remove",
+  ])("asks for removal at %s", (url) => {
+    expect(target(url)).toEqual([{ name: "cloud", url, token: TOKEN }]);
+  });
+
+  it.each([
+    "http://dmz.example/inbox/remove",
+    "http://192.168.1.20:8848/inbox/remove",
+    // The same address as one number, and an IPv6 address: no dot in either.
+    "http://3232235796:8848/inbox/remove",
+    "http://[fd00::20]:8848/inbox/remove",
+    "ftp://taflux-cloud/inbox/remove",
+    "taflux-cloud/inbox/remove",
+  ])("refuses to send the removal token to %s", (url) => {
+    expect(() => target(url)).toThrow(/TAFLUX_INBOX_REMOVE_CLOUD.*Refusing to start/);
+  });
+
+  it("a service name is no way around https for the addresses the inside fetches from", () => {
+    expect(() =>
+      countSourceSettings(["cloud"], {
+        TAFLUX_COUNT_REQUESTS_CLOUD: "http://taflux-cloud:8848/counts/requests",
+        TAFLUX_INBOX_TOKEN_CLOUD: TOKEN,
+      }),
+    ).toThrow(/https/);
   });
 });
 

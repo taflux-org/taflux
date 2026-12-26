@@ -26,7 +26,8 @@ import { buildEmbedder, configuredVectorTuning } from "../operations.js";
  *   TAFLUX_INBOX_REMOVE_<NAME> the endpoint of a filtering space that removes
  *                              files taken over from its inbox (Schritt 8),
  *                              e.g. http://taflux-cloud:8848/inbox/remove,
- *                              with TAFLUX_INBOX_TOKEN_<NAME>
+ *                              with TAFLUX_INBOX_TOKEN_<NAME>; to another
+ *                              computer only https://
  *   TAFLUX_INDEXER_RECONCILE_AT nightly comparison of the filtering spaces'
  *                              databases with git (Absicherung 2), HH:MM,
  *                              default 03:30; "off" switches it off; any
@@ -86,6 +87,8 @@ export async function main(): Promise<void> {
   const reconcileAt = reconcileAtFromEnv();
   // The rolling check (ADR 0064): days per round over every bundle; 0 off.
   const checkCycleDays = checkCycleDaysFromEnv();
+  const counts = countSourcesFromEnv(indexer);
+  const removers = removerTargetsFromEnv(process.env);
   const service = createIndexerService({
     indexer,
     token,
@@ -99,13 +102,11 @@ export async function main(): Promise<void> {
   });
   // The count requests of the filtering spaces (Entscheid 24): read from
   // inside, answered with numbers into each space's database.
-  const counts = countSourcesFromEnv(indexer);
   if (counts.length) {
     new CountAnswerer(indexer, counts, (l) => console.error(`[taflux-indexer] ${l}`)).start();
   }
   // Files the editor backend took over from an inbox repository: the
   // endpoint of that space is asked to remove them (Schritt 8).
-  const removers = removerTargetsFromEnv(process.env);
   if (removers.length) {
     new InboxRemover(root, removers, (l) => console.error(`[taflux-indexer] ${l}`)).start();
   }

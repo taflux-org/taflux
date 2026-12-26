@@ -42,8 +42,12 @@ export function isRemoteSource(source: string): boolean {
  * any host; `http://` only to this machine (tests, a proxy on the same
  * host). Plain HTTP across hosts would carry tokens and inbox commits
  * unencrypted (ADR 0083, point 7).
+ *
+ * `serviceNames` also allows `http://` to a name without a dot: that is how
+ * Compose names a service, and the call then stays on this machine. An IPv6
+ * address has no dot either, so colons are excluded.
  */
-export function assertRemoteSource(source: string, setting: string): URL {
+export function assertRemoteSource(source: string, setting: string, opts: { serviceNames?: boolean } = {}): URL {
   let url: URL;
   try {
     url = new URL(source);
@@ -52,8 +56,10 @@ export function assertRemoteSource(source: string, setting: string): URL {
   }
   if (url.protocol === "https:") return url;
   const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
-  if (url.protocol === "http:" && loopback) return url;
-  throw new Error(`${setting}: "${source}" must use https:// (http:// only to this machine). Refusing to start.`);
+  const service = opts.serviceNames === true && !/[.:]/.test(url.hostname);
+  if (url.protocol === "http:" && (loopback || service)) return url;
+  const exception = opts.serviceNames ? "to this machine or to a service name without a dot" : "to this machine";
+  throw new Error(`${setting}: "${source}" must use https:// (http:// only ${exception}). Refusing to start.`);
 }
 
 /** A token of at least 16 characters, or the start is refused. */

@@ -49,6 +49,14 @@ The numbers are not used again.
 | B9 | If somebody set a section to «superseded», the editor took the first other section of the note as the newer one, without asking and without showing it. The server did not check a newer section in another note. | A window asks which section applies now, also in other notes. The person chooses whether to set an edge as well; without the role maintainer at the new section, only without. The old section names the new one. The server refuses a section that does not exist, cannot be read or does not apply itself ([Validity](docs/technical/glossary/validity.md)). | [note](docs/further_dev/nachfolger-beim-abloesen-waehlen.md) |
 | B10 | The form for a new edge offered «both apply, each in its own area», which the server always refuses. In the demo, it was even preselected. | The form no longer offers it. It only comes from resolving a contradiction ([Connect sections](docs/technical/ux/user-flows/connect-sections.md)). | [note](docs/further_dev/kantenart-beide-gelten.md) |
 
+### Gaps closed
+
+The numbers are not used again.
+
+| # | What was missing | How it is now | Why so |
+| --- | --- | --- | --- |
+| S3 | The index service asks the cloud endpoint to delete notes that were taken over. For this address (`TAFLUX_INBOX_REMOVE_<NAME>`), taflux did not insist on HTTPS. With two servers, the secret token could cross the network in readable form. | With `http://` to another computer, the index service does not start, and says so before it reads the knowledge base; the address for the count requests is now checked that early too. `http://` stays allowed to the same computer and to a name without a dot ([One server or several](docs/technical/deployment/one-or-several-servers.md#settings-for-two-servers)). | `compose.yaml` calls the service `taflux-cloud` with `http://` in the same Docker network |
+
 ### Documentation written
 
 | What | Pages |
@@ -64,7 +72,7 @@ Two pages are still missing, because taflux cannot do these things yet: HTTPS (S
 
 | # | Step | Why at this position |
 | --- | --- | --- |
-| 0 | Fix the small things | Three gaps, independent of each other. None needs a big decision, and all help at once. |
+| 0 | Fix the small things | Two gaps, independent of each other. None needs a big decision, and all help at once. |
 | 1 | Encrypted log of what an agent has received | Without it, nobody can say after an incident what went out and when. As soon as possible, in any case before real use. |
 | 2 | Make the cloud endpoint ready: honest answers, HTTPS, hosts of its own | Before a cloud agent may search, its answers must say correctly what is missing. The transfers are built, but nobody has run them on two hosts yet. |
 | 3 | Protection zones: joint queries over separate knowledge bases | Decided in large part. It reuses the HTTPS transfers of ADR 0083. Medium. |
@@ -77,7 +85,6 @@ The letters and numbers in brackets, for example (B3), refer to the tables in
 
 In any order; each one is a commit of its own:
 
-- insist on HTTPS for the last address between two servers (S3)
 - start the model servers automatically, and write the guide for Linux (O1)
 - fix the versions of the images (O3)
 
@@ -161,7 +168,6 @@ What these gaps mean for someone who runs taflux today is in
 | --- | --- | --- | --- | --- |
 | S1 | **A hint about a hidden exception.** Example: the rule «keep documents for ten years» is internal, its exception for one client is secret. | The cloud agent finds the rule and answers «ten years». Neither the agent nor the person learns that an exception exists. | While reading the notes, the index service sees both. It writes a number next to the rule in the cloud database: «1 hidden exception», without title or place. The answer then says: «There is an exception you cannot see here. Ask with the local profile.» With `L0`, nothing is written ([note](docs/further_dev/hinweis-auf-verborgene-ausnahmen.md)). | [2](#2-make-the-cloud-endpoint-ready) |
 | S2 | **Consent for an embedding model at a provider.** This model reads every section, also secret ones. For the other two models, the knowledge base must allow a provider; for this one, a changed address is enough. | Somebody enters the address of a provider, and all knowledge leaves the house. Git does not show who decided it. In Docker Compose, the services have no way to the internet, which prevents it. | As for the other two: whoever starts taflux says whether the model is in the house or at a provider (`TAFLUX_EMBED_LOCATION`). For a provider, `schema/trust-spaces.md` must contain `embedder: external`, otherwise taflux refuses to start ([note](docs/further_dev/zustimmung-fuer-externes-embedding.md)). | [4](#4-only-when-needed) |
-| S3 | **A check for one address.** The index service asks the cloud endpoint to delete notes that were taken over. For this address (`TAFLUX_INBOX_REMOVE_<NAME>`), taflux does not insist on HTTPS, as it does for the others. | With two servers and `http://`, the secret token crosses the network in readable form. | Use the same check as for the other addresses. `http://` stays allowed for a service name in the same Docker network (a name without a dot), because `compose.yaml` uses one. | [0](#0-fix-the-small-things) |
 | S4 | **A ready configuration for HTTPS.** The gateway rpxy is included, but only set up for `http://` on the same computer. | Everybody has to work it out alone. A mistake makes texts and tokens readable on the way. | Add a second set of files for rpxy with a host name and certificate files, a `compose.https.yaml` that uses them, and a guide: get a certificate, start, check. | [2](#2-make-the-cloud-endpoint-ready) |
 | S5 | **Four-eyes principle for edges and retiring.** With `four_eyes: true`, nobody can confirm her own text. She can still accept her own edge or retire a section alone. | One person alone can take a rule out of force. | Edges: store who proposed the edge; the same person cannot accept it ([note](docs/further_dev/vier-augen-fuer-kanten.md)). Retiring: one person asks, another one agrees, as with exceptions today. Needs a decision first. | [4](#4-only-when-needed) |
 
