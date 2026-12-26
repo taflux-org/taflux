@@ -553,8 +553,8 @@
   "list.emptyQuar": "Nulla in quarantena corrisponde a questa restrizione.",
   "list.searchAll": "Cerca in tutte le note",
   "list.withheld": {
-    "one": "{count} sezione importata trattenuta finché il retrieval non la propone",
-    "other": "{count} sezioni importate trattenute finché il retrieval non le propone"
+    "one": "{count} sezione importata non è elencata qui. Puoi confermarla nella nota.",
+    "other": "{count} sezioni importate non sono elencate qui. Puoi confermarle nella nota."
   },
   "list.receipt": "Una sezione da una ricevuta di scrittura.",
   "list.receiptAll": "Mostra tutto ciò che è in quarantena",
@@ -656,8 +656,8 @@
   "vh.recommended": "Raccomandato: un consiglio. Chi se ne discosta dovrebbe motivarlo.",
   "vh.informational": "Informativo: descrive, non prescrive nulla (contesto, termini).",
   "vh.human_only": "Curato solo da persone: nessuna macchina modifica questa sezione.",
-  "vh.human_on_doubt": "Le macchine possono modificare entro i limiti fissati; nel dubbio decide una persona.",
-  "vh.ai_curated": "Le macchine curano la sezione in autonomia; si segnalano solo i conflitti.",
+  "vh.human_on_doubt": "Gli agenti possono modificare il testo. Dopo, una persona deve confermarlo di nuovo.",
+  "vh.ai_curated": "Oggi come «umano se dubbio». La cura autonoma da parte delle macchine è prevista, ma non ancora realizzata.",
   "vh.confirmed": "Confermato: una persona ha confermato esattamente questa versione del testo.",
   "vh.confirmed_other_text": "È stata confermata una versione precedente; da allora il testo è cambiato.",
   "vh.unconfirmed": "Non confermato: nessuna persona ha confermato questa versione del testo.",

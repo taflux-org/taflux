@@ -6,6 +6,7 @@
 * **Update**: A new guide describes how to add a tool, a write rule or a setting. Corrected: an exception also arises when a request is approved.
 * **Update**: Whoever sets a section to superseded now chooses the section that applies instead, and whether to set an edge.
 * **Update**: The import refuses `log.md` and `index.md`, and says what it left out.
+* **Update**: The light grey text of the editor is darker. The hints about maintenance and about imported sections say what is true today.
 
 ## 2026-12-25
 * **Creation**: First sample with seven pages, the [diagram guideline](diagrams/guideline.md), the diagram generator and the checks.

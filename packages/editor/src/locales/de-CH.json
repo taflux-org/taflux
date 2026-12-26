@@ -553,8 +553,8 @@
   "list.emptyQuar": "Nichts in Quarantäne, das auf diese Eingrenzung passt.",
   "list.searchAll": "In allen Notizen suchen",
   "list.withheld": {
-    "one": "{count} importierter Abschnitt zurückgehalten, bis das Retrieval ihn vorlegt",
-    "other": "{count} importierte Abschnitte zurückgehalten, bis das Retrieval sie vorlegt"
+    "one": "{count} importierter Abschnitt ist hier nicht aufgeführt. Bestätigen kannst du ihn an der Notiz.",
+    "other": "{count} importierte Abschnitte sind hier nicht aufgeführt. Bestätigen kannst du sie an der Notiz."
   },
   "list.receipt": "Ein Abschnitt aus einer Schreibquittung.",
   "list.receiptAll": "Alle in Quarantäne zeigen",
@@ -656,8 +656,8 @@
   "vh.recommended": "Empfohlen: ein Rat. Wer davon abweicht, sollte es begründen.",
   "vh.informational": "Informativ: beschreibt, schreibt nichts vor (Hintergrund, Begriffe).",
   "vh.human_only": "Pflege nur durch Menschen: keine Maschine ändert diesen Abschnitt.",
-  "vh.human_on_doubt": "Maschinen dürfen im gesetzten Rahmen ändern; im Zweifel entscheidet ein Mensch.",
-  "vh.ai_curated": "Maschinen pflegen den Abschnitt selbständig; gemeldet werden nur Konflikte.",
+  "vh.human_on_doubt": "Agenten dürfen den Text ändern. Danach muss ihn ein Mensch neu bestätigen.",
+  "vh.ai_curated": "Heute gleich wie «mensch im zweifel». Selbständige Pflege durch Maschinen ist geplant, aber noch nicht gebaut.",
   "vh.confirmed": "Bestätigt: Ein Mensch hat genau diese Fassung des Textes bestätigt.",
   "vh.confirmed_other_text": "Bestätigt wurde eine frühere Fassung; seither hat sich der Text geändert.",
   "vh.unconfirmed": "Nicht bestätigt: Kein Mensch hat diese Fassung des Textes bestätigt.",

@@ -553,8 +553,8 @@
   "list.emptyQuar": "Rien en quarantaine ne correspond à cette restriction.",
   "list.searchAll": "Chercher dans toutes les notes",
   "list.withheld": {
-    "one": "{count} section importée retenue jusqu’à ce que le retrieval la propose",
-    "other": "{count} sections importées retenues jusqu’à ce que le retrieval les propose"
+    "one": "{count} section importée n’est pas affichée ici. Tu peux la confirmer dans la note.",
+    "other": "{count} sections importées ne sont pas affichées ici. Tu peux les confirmer dans la note."
   },
   "list.receipt": "Une section d’un accusé d’écriture.",
   "list.receiptAll": "Montrer tout ce qui est en quarantaine",
@@ -656,8 +656,8 @@
   "vh.recommended": "Recommandé : un conseil. Qui s’en écarte devrait le justifier.",
   "vh.informational": "Informatif : décrit, ne prescrit rien (contexte, termes).",
   "vh.human_only": "Entretenu uniquement par des personnes : aucune machine ne modifie cette section.",
-  "vh.human_on_doubt": "Les machines peuvent modifier dans le cadre fixé ; en cas de doute, une personne décide.",
-  "vh.ai_curated": "Les machines entretiennent la section de façon autonome ; seuls les conflits sont signalés.",
+  "vh.human_on_doubt": "Les agents peuvent modifier le texte. Ensuite, une personne doit le confirmer à nouveau.",
+  "vh.ai_curated": "Aujourd’hui comme « humain si doute ». L’entretien autonome par des machines est prévu, mais pas encore réalisé.",
   "vh.confirmed": "Confirmé : une personne a confirmé exactement cette version du texte.",
   "vh.confirmed_other_text": "Une version antérieure a été confirmée ; le texte a changé depuis.",
   "vh.unconfirmed": "Non confirmé : aucune personne n’a confirmé cette version du texte.",

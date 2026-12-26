@@ -32,7 +32,7 @@ warnings.
 | `--warn` | `#a6452f`, red | contradictions and errors |
 | `--ink` | `#23201a` | text |
 | `--ink-soft` | `#57503f` | less important text |
-| `--ink-mute` | `#8b8271` | additional information |
+| `--ink-mute` | `#726a59` | additional information |
 | `--paper` | `#f6f4ee` | background, and what one operates |
 | `--raised` | `#fffefa` | background of what was found |
 | `--hl` | `#f3e2b9` | marked search words |
@@ -73,8 +73,9 @@ similar one.
 
 - Everything important can be done with the keyboard. The focus is visible.
 - Animations are switched off if the person has asked the operating system for less motion.
-- **Known gap:** `--ink-mute` on `--paper` has a contrast of 3.5 to 1. The guideline WCAG
-  (level AA) requires 4.5 to 1 for small text. The other text colors are above 5 to 1.
+- All text colors have a contrast of at least 4.5 to 1 on the main backgrounds, as the guideline WCAG (level AA)
+  requires for small text. A test checks this. **Known gap:** on the selected row where one
+  chooses a folder, `--ink-mute` only reaches 4.4.
 - The editor has not been tested as a whole with a screen reader.
 
 ## Decisions

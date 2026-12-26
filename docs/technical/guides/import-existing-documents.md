@@ -81,10 +81,8 @@ unconfirmed. Agents with a cloud model do not find them until someone confirms t
 ### Why imported sections are not under «To review»
 
 A large import would bury the few notes that people have just written. The list therefore only says how many
-imported sections are held back. The intention is that such a section appears there as soon as somebody
-uses it. **This does not work yet:** the text in the editor promises it, but the editor never tells the server
-which sections were found. How it could work is described in a
-[proposal](../../further_dev/importierte-abschnitte-pruefen.md) (in German).
+imported sections are not listed, and that they can be confirmed at the note. How they could get a list of their own
+is described in a [proposal](../../further_dev/importierte-abschnitte-pruefen.md) (in German).
 
 Once a person has confirmed an imported section, it is like any other: if its text changes, it appears under
 «To review».

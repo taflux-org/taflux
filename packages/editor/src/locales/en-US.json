@@ -553,8 +553,8 @@
   "list.emptyQuar": "Nothing in quarantine matches this narrowing.",
   "list.searchAll": "Search all notes",
   "list.withheld": {
-    "one": "{count} imported section held back until retrieval surfaces it",
-    "other": "{count} imported sections held back until retrieval surfaces them"
+    "one": "{count} imported section is not listed here. You can confirm it at the note.",
+    "other": "{count} imported sections are not listed here. You can confirm them at the note."
   },
   "list.receipt": "One section from a write receipt.",
   "list.receiptAll": "Show everything in quarantine",
@@ -656,8 +656,8 @@
   "vh.recommended": "Recommended: advice. Whoever departs from it should say why.",
   "vh.informational": "Informational: describes, prescribes nothing (background, terms).",
   "vh.human_only": "Maintained by people only: no machine changes this section.",
-  "vh.human_on_doubt": "Machines may change it within the set limits; in doubt a person decides.",
-  "vh.ai_curated": "Machines maintain the section on their own; only conflicts are reported.",
+  "vh.human_on_doubt": "Agents may change the text. After that, a person has to confirm it again.",
+  "vh.ai_curated": "Today the same as “human on doubt”. Maintenance by machines on their own is planned but not built yet.",
   "vh.confirmed": "Confirmed: a person confirmed exactly this version of the text.",
   "vh.confirmed_other_text": "An earlier version was confirmed; the text has changed since.",
   "vh.unconfirmed": "Unconfirmed: no person has confirmed this version of the text.",

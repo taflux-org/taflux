@@ -1,12 +1,13 @@
 # Importierte Abschnitte erscheinen nie unter «Zur Prüfung»
 
-Stand: nicht gebaut. Aufgefallen beim Schreiben von
+Stand: Der Text ist richtiggestellt, die eigene Liste (Variante A) nicht
+gebaut. Aufgefallen beim Schreiben von
 [`import-existing-documents.md`](../technical/guides/import-existing-documents.md).
 
 | | |
 | --- | --- |
-| **Aufwand** | Text richtigstellen: klein. Variante A: klein bis mittel. Variante B: mittel, braucht einen Entscheid |
-| **Bester Zeitpunkt** | Text sofort; Variante A vor dem ersten grösseren Import |
+| **Aufwand** | Variante A: klein bis mittel. Variante B: mittel, braucht einen Entscheid |
+| **Bester Zeitpunkt** | Variante A vor dem ersten grösseren Import |
 | **Zu entscheiden** | welche Variante; für B auch, ob [ADR 0112](../adr/0112-the-audit-log-records-no-searches-and-nothing-git-already-holds.md) geändert wird |
 
 ## Was heute gilt
@@ -26,11 +27,12 @@ niemand sonst merkt sich die Treffer.
 Bestätigt eine Person den Abschnitt an der Notiz selbst, fällt die Markierung
 weg. Ab dann verhält er sich wie jeder andere.
 
-**Wer es merkt:** Laura importiert 40 Dokumente. Unter «Zur Prüfung» steht
-«zurückgehalten, bis das Retrieval sie vorlegt» (`list.withheld`; Retrieval
-heisst hier die Suche). Sie sucht, findet einen davon und wartet darauf,
-dass er in der Liste erscheint. Das geschieht nie. Die Abschnitte bleiben unbestätigt,
-und Agenten mit einem Cloud-Modell finden sie nicht.
+Unter «Zur Prüfung» steht (`list.withheld`): «40 importierte Abschnitte sind
+hier nicht aufgeführt. Bestätigen kannst du sie an der Notiz.»
+
+**Wer es merkt:** Laura importiert 40 Dokumente. Um sie zu bestätigen, muss sie
+jede Notiz einzeln öffnen; eine Liste davon gibt es nicht. Was sie auslässt,
+bleibt unbestätigt, und Agenten mit einem Cloud-Modell finden es nicht.
 
 ## Wie es sein sollte
 
@@ -66,15 +68,13 @@ Zeit. Der Abschnitt erscheint danach unter «Zur Prüfung».
 das Feld `surfaced` gibt es schon. Der Editor vergisst die Treffer aber beim
 Schliessen, und was Agenten finden, fehlt ganz.
 
-**Empfehlung: A, und den Text sofort richtigstellen.** B erst, wenn sich
+**Empfehlung: A.** B erst, wenn sich
 zeigt, dass Teams mit dem Stapel nicht zurechtkommen.
 
 ## Was zu tun wäre
 
-1. Den Text `list.withheld` in `de-CH`, `en-US`, `it-CH` und `fr-CH` ändern,
-   zum Beispiel: «{count} importierte Abschnitte sind hier nicht aufgeführt.
-   Bestätigen kannst du sie an der Notiz.» Italienisch und Französisch
-   gegenlesen lassen. Danach `pnpm i18n:gen`.
+1. Den Text `list.withheld` um den Weg zur neuen Liste ergänzen, in vier
+   Sprachen. Danach `pnpm i18n:gen`.
 2. Für A: `list_review_queue` und die Ansicht «Zur Prüfung» um die Auswahl
    «nur importierte» erweitern, sowohl beim Lesen aus der Datenbank als auch
    aus den Dateien.
