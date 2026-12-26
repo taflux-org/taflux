@@ -48,3 +48,4 @@ vocabulary.
 - [Settings in the knowledge base](../interfaces/settings-files.md)
 - [Edge](edge.md)
 - [Bindingness](bindingness.md)
+- [Connect sections](../ux/user-flows/connect-sections.md)

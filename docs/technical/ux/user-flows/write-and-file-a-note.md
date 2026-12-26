@@ -64,3 +64,4 @@ unconfirmed.
 - [The write path](../../runtime/write-path.md)
 - [Inbox](../../glossary/inbox.md)
 - [Import existing documents](../../guides/import-existing-documents.md)
+- [Move a note](move-a-note.md)

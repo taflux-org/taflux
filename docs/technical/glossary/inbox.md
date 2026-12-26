@@ -43,3 +43,4 @@ In «My area», new notes do not go into an inbox.
 - [Write and file a note](../ux/user-flows/write-and-file-a-note.md)
 - [Quarantine](../runtime/quarantine.md)
 - [Import existing documents](../guides/import-existing-documents.md)
+- [Quarantine](quarantine.md) in the glossary

@@ -43,3 +43,4 @@ knowledge base.
 - [Note format](../interfaces/note-format.md)
 - [Confirmation](confirmation.md)
 - [Maintenance](maintenance.md)
+- [Validity](validity.md)

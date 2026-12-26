@@ -67,3 +67,6 @@ the rule applies again.
 - [Confirm a section](confirm-a-section.md)
 - [Suggester](../../building-blocks/suggester.md): a model can point out contradictions
 - [Edge](../../glossary/edge.md)
+- [Request an exception](request-an-exception.md)
+- [Connect sections](connect-sections.md)
+- [Contradiction](../../glossary/contradiction.md)

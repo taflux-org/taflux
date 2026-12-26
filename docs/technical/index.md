@@ -21,8 +21,11 @@ license: Apache-2.0
 * [Company divisions with several zones](ux/usage-contexts/corporate-divisions-several-zones.md) - Divisions of a company each run a taflux of their own; reading the notes of another zone is planned.
 * [Find knowledge](ux/user-flows/find-knowledge.md) - How a person finds a section in the editor and sees whether she can rely on it.
 * [Write and file a note](ux/user-flows/write-and-file-a-note.md) - How a new note is written, waits in the inbox and gets its place.
+* [Move a note](ux/user-flows/move-a-note.md) - How a note gets into another folder or another bundle, and what happens to the references to it.
 * [Confirm a section](ux/user-flows/confirm-a-section.md) - How a person checks a waiting section in the editor and takes responsibility for it.
 * [Resolve a contradiction](ux/user-flows/resolve-a-contradiction.md) - How a person decides which of two sections applies when they contradict each other.
+* [Request an exception](ux/user-flows/request-an-exception.md) - How a team asks to depart from a rule of another bundle, and how those responsible for the rule decide.
+* [Connect sections](ux/user-flows/connect-sections.md) - How a person sets an edge between two sections, and accepts or rejects a proposed one.
 * [Release a text from quarantine](ux/user-flows/release-from-quarantine.md) - How a person decides about a text that came from outside and that no agent can find yet.
 * [Manage bundles](ux/user-flows/manage-bundles.md) - How an administrator creates, renames and deletes a bundle, and decides who may do what in it.
 * [Manage the vocabulary](ux/user-flows/manage-the-vocabulary.md) - How types, tags and kinds of edges are proposed, added, renamed, merged and removed.
@@ -100,16 +103,20 @@ license: Apache-2.0
 * [Bundle](glossary/bundle.md) - A folder of notes with its own rights and rules.
 * [Classification](glossary/classification.md) - How confidential a section is, in four levels.
 * [Confirmation](glossary/confirmation.md) - A person vouches for exactly the current text of a section.
+* [Contradiction](glossary/contradiction.md) - Two sections that say different things, so that only a person can decide which one applies.
 * [Disclosure level](glossary/disclosure-level.md) - How much an agent learns about sections that were left out of an answer.
 * [Edge](glossary/edge.md) - A connection between two sections that says how they relate to each other.
 * [Endpoint](glossary/endpoint.md) - A running taflux server that offers tools to people or agents.
+* [Exception](glossary/exception.md) - A section that applies instead of a rule in one certain case, approved by those responsible for the rule.
 * [Inbox](glossary/inbox.md) - A folder in which new notes wait until a person files them.
 * [Maintenance](glossary/maintenance.md) - Whether an agent may change a section, or only people.
 * [My area](glossary/my-area.md) - A bundle that only one person reads, changes and confirms.
 * [Protection zone](glossary/protection-zone.md) - An installation of taflux of its own, separated from others by servers and passwords; sharing knowledge between zones is planned.
+* [Quarantine](glossary/quarantine.md) - Text from outside that no agent can find until a person has decided about it.
 * [Reader groups](glossary/reader-groups.md) - The groups whose members may find and read everything in a bundle.
 * [Section](glossary/section.md) - The smallest unit of knowledge in taflux: a heading with its text, reviewed on its own.
 * [Trust space](glossary/trust-space.md) - Decides which sections an endpoint can find, and so which model can see them.
+* [Validity](glossary/validity.md) - Whether a section still applies: current, superseded or retired.
 * [Vocabulary](glossary/vocabulary.md) - The list of words a company uses for types, tags and kinds of edges.
 
 # About this documentation

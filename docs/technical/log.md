@@ -2,6 +2,7 @@
 
 ## 2026-12-26
 * **Update**: A new guide describes how to import existing documents. Two new user flows describe how to manage bundles and the vocabulary. The glossary explains «Vocabulary».
+* **Update**: Three new user flows describe how to request an exception, connect sections and move a note. The glossary explains «Contradiction», «Exception», «Quarantine» and «Validity». Corrected: bundles may only name groups listed in `schema/roles.md`.
 
 ## 2026-12-25
 * **Creation**: First sample with seven pages, the [diagram guideline](diagrams/guideline.md), the diagram generator and the checks.

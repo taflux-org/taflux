@@ -105,3 +105,4 @@ with.
 - [Resolve a contradiction](../ux/user-flows/resolve-a-contradiction.md)
 - [Edge](../glossary/edge.md)
 - [Suggest edges with a language model](../guides/suggest-edges-with-a-language-model.md)
+- [Connect sections](../ux/user-flows/connect-sections.md)

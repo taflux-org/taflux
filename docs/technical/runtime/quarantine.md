@@ -79,3 +79,4 @@ A service deletes expired sections once a day. Git still contains the deleted te
 - [Ways to write a note](ways-to-write-a-note.md)
 - [Confidentiality](../crosscutting/confidentiality.md)
 - [Inbox](../glossary/inbox.md)
+- [Quarantine](../glossary/quarantine.md) in the glossary

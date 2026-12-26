@@ -50,3 +50,6 @@ explain it in one line.
 - [Settings in the knowledge base](../interfaces/settings-files.md)
 - [Bindingness](bindingness.md)
 - [Vocabulary](vocabulary.md)
+- [Connect sections](../ux/user-flows/connect-sections.md)
+- [Exception](exception.md)
+- [Contradiction](contradiction.md)

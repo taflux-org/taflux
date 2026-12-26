@@ -26,7 +26,7 @@ are not here but in the environment variables of the services.
 | `schema/repo.md` | administrators and settings for the whole knowledge base | by hand; some values in the editor |
 | `schema/trust-spaces.md` | [trust spaces](../glossary/trust-space.md) | by hand |
 | `schema/vocabulary.md` | types, tags and kinds of edges | administrators, in the editor |
-| `schema/roles.md` | other names for groups of the identity provider; optional | by hand |
+| `schema/roles.md` | the groups that bundles may name; taflux refuses every other group, except `everyone` | by hand |
 | `schema/edge-suggestions.md` | what the [suggester](../building-blocks/suggester.md) may do; optional | administrators, in the editor |
 
 ## A bundle: `.taflux.yaml`

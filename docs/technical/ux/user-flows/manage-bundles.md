@@ -108,3 +108,4 @@ The history stays in Git. The general inbox cannot be deleted.
 - [Settings in the knowledge base](../../interfaces/settings-files.md)
 - [Connect an identity provider](../../guides/connect-an-identity-provider.md): where the groups come from
 - [Manage the vocabulary](manage-the-vocabulary.md)
+- [Move a note](move-a-note.md)

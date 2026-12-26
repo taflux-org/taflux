@@ -48,3 +48,4 @@ search faster.
 - [Permissions](../crosscutting/permissions.md)
 - [My area](my-area.md)
 - [Manage bundles](../ux/user-flows/manage-bundles.md)
+- [Move a note](../ux/user-flows/move-a-note.md)
