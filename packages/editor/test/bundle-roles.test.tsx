@@ -80,8 +80,12 @@ function open(admin: boolean) {
 
 /** Opens the roles of a bundle from the menu of its row. */
 async function editRoles(path: string): Promise<HTMLElement> {
-  fireEvent.click(await screen.findByRole("button", { name: `Aktionen für «${path}»` }));
-  fireEvent.click(await screen.findByRole("menuitem", { name: "Rollen…" }));
+  const name = `Aktionen für «${path}»`;
+  fireEvent.click(await screen.findByRole("button", { name }));
+  // Only in this row's menu: the menu of another row, just closed, stays on
+  // the page until the next frame, and its entry has the same name.
+  const menu = await screen.findByRole("menu", { name });
+  fireEvent.click(within(menu).getByRole("menuitem", { name: "Rollen…" }));
   return screen.findByRole("group", { name: `Rollen von ${path}` });
 }
 
