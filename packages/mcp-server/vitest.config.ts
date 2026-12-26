@@ -4,10 +4,11 @@ export default defineConfig({
   test: {
     include: ["test/**/*.test.ts"],
     environment: "node",
-    // The demo «Ingenieurbüro», built once as test material.
+    // The demo «Ingenieurbüro» and the repository of `makeBundle`, each
+    // built once as test material.
     // PostgreSQL is required, never skipped (Entscheid 17):
     // without it the run stops here, with the start instructions.
-    globalSetup: ["test/pg.global-setup.ts", "test/kgi-tree.global-setup.ts"],
+    globalSetup: ["test/pg.global-setup.ts", "test/kgi-tree.global-setup.ts", "test/bundle-repo.global-setup.ts"],
     // One index service per repository, in the test process.
     setupFiles: ["test/index-harness.setup.ts"],
     // The «after» hooks in the order they were registered, the setup file's

@@ -6,19 +6,14 @@ import { promisify } from "node:util";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import {
-  bodyHash,
-  composeHeader,
   deriveSection,
   getSection,
-  type NoteState,
   noteStateOf,
   type Person,
   parseDocument,
   personForActor,
   type SectionState,
   seenHash,
-  serializeDocument,
-  withHeader,
 } from "@taflux/knowledge-store";
 import { inject } from "vitest";
 import { runAttributed } from "../src/attribution.js";
@@ -26,56 +21,9 @@ import { loadRoleRegistry } from "../src/bundle-registry.js";
 import { KGI_GROUPS } from "../src/demo/fixture-ingenieurbuero.js";
 import { BundleFileSystem } from "../src/fs-adapter.js";
 import { buildServer } from "../src/server.js";
+import { confirmedBy, noteText } from "./seed-bundle.js";
 
-/**
- * A note in the taflux-okf/1 format, composed exactly as the write path does
- * (canonical header, derived fields recomputed). Tests that seed a repository
- * by hand use it, so their fixtures pass the gate like written ones.
- */
-export function noteText(args: {
-  type?: string;
-  title?: string;
-  /** Markdown with `{#sec-…}` headings. */
-  body: string;
-  sections: (Partial<SectionState> & { id: string })[];
-  defaults?: NoteState["defaults"];
-  sources?: NoteState["sources"];
-  proposed_location?: string;
-  generated?: { by: string; at: string };
-}): string {
-  const front = [
-    `type: ${args.type ?? "guideline"}`,
-    ...(args.title ? [`title: ${JSON.stringify(args.title)}`] : []),
-  ].join("\n");
-  const base = parseDocument(`---\n${front}\n---\n\n${args.body.trim()}\n`);
-  const note: NoteState = {
-    sections: args.sections.map((s) => ({
-      validity: "current",
-      tier: "recommended",
-      classification: "internal",
-      curation: "human_only",
-      ...s,
-    })) as SectionState[],
-    ...(args.defaults ? { defaults: args.defaults } : {}),
-    ...(args.sources ? { sources: args.sources } : {}),
-    ...(args.proposed_location ? { proposed_location: args.proposed_location } : {}),
-  };
-  return serializeDocument(
-    withHeader(
-      base,
-      composeHeader(base, note, undefined, args.generated ?? { by: "human:seed", at: "2026-07-01T00:00:00Z" }),
-    ),
-  );
-}
-
-/** A human confirmation entry for `body` (a seeded, already-made review). */
-export function confirmedBy(
-  body: string,
-  at = "2026-07-13T00:00:00Z",
-  by = "human:mmuster",
-): { by: string; at: string; hash: string } {
-  return { by, at, hash: bodyHash(body) };
-}
+export { AUTH_MD, AUTH_OVERVIEW, AUTH_TIMEOUT, confirmedBy, noteText, REPO_MD, VOCAB_MD } from "./seed-bundle.js";
 
 const run = promisify(execFile);
 
@@ -87,7 +35,7 @@ export interface Bundle {
   cleanup: () => Promise<void>;
 }
 
-/** Create a temp directory initialized as a git repo with a couple of notes. */
+/** A temp directory with a git repository of its own: the notes of `seedBundle`, committed. */
 export async function makeBundle(): Promise<Bundle> {
   const root = await mkdtemp(join(tmpdir(), "taflux-"));
   const git = async (args: string[]): Promise<string> => {
@@ -97,38 +45,9 @@ export async function makeBundle(): Promise<Bundle> {
     return stdout;
   };
 
-  await git(["init", "-q"]);
-  // Local (repo-scoped) identity for the initial commit only; the server
-  // supplies its own author via -c and must not depend on this.
-  await git(["config", "user.name", "Seed"]);
-  await git(["config", "user.email", "seed@example.test"]);
-  // git's housekeeping in the background (`git maintenance run --auto`,
-  // started after a commit since ADR 0062, not awaited) may still write
-  // into .git/objects while the test deletes the folder: «ENOTEMPTY» in
-  // the cleanup (m4-namespaces.test.ts). Off, as in
-  // `copyKgiRepo` below.
-  await git(["config", "gc.auto", "0"]);
-  await git(["config", "maintenance.auto", "false"]);
-
-  await mkdir(join(root, "internal", "guidelines"), { recursive: true });
-  await writeFile(join(root, "internal", "guidelines", "auth-service.md"), AUTH_MD, "utf8");
-  // A reserved file that list_notes must skip. Without frontmatter, since OKF
-  // §8 only allows `okf_version` in a bundle-root index.md.
-  await writeFile(join(root, "index.md"), "# Bundle\n", "utf8");
-  await mkdir(join(root, "schema"), { recursive: true });
-  await writeFile(join(root, "schema", "vocabulary.md"), VOCAB_MD, "utf8");
-  // Every known person is admin here. A test about the admin role writes its
-  // own repo.md.
-  // Not REPO_MD itself: several tests write REPO_MD and commit it, which
-  // needs a change to commit.
-  await writeFile(
-    join(root, "schema", "repo.md"),
-    `${REPO_MD}\nSeeded by makeBundle: every known person is admin (ADR 0051).\n`,
-    "utf8",
-  );
-
-  await git(["add", "-A"]);
-  await git(["commit", "-q", "-m", "seed"]);
+  // The repository `seedBundle` made once for this test run
+  // (bundle-repo.global-setup.ts), instead of seven git processes per test.
+  await cp(inject("bundleRepo"), root, { recursive: true });
 
   return {
     root,
@@ -185,54 +104,6 @@ export async function connect(root: string): Promise<{
 }
 
 /**
- * The seeded note. The overview is confirmed by a human (an entry for its
- * exact text); the timeout is unconfirmed and loosened to human_on_doubt, so
- * the agent may maintain it — sec-a01f22 stays human_only and untouchable.
- *
- * One file, no sidecar.
- */
-export const AUTH_OVERVIEW = "The auth service issues short-lived tokens.";
-export const AUTH_TIMEOUT = "The client timeout is 30 seconds.";
-export const AUTH_MD = noteText({
-  type: "guideline",
-  title: "Auth Service",
-  body:
-    `## Overview {#sec-a01f22}\n\n${AUTH_OVERVIEW}\n\n` + `## Timeout configuration {#sec-b1e8d4}\n\n${AUTH_TIMEOUT}`,
-  defaults: { owner: "team-platform", review_interval: "3M" },
-  sections: [
-    {
-      id: "sec-a01f22",
-      tier: "informational",
-      verified: [confirmedBy(AUTH_OVERVIEW)],
-    },
-    { id: "sec-b1e8d4", tier: "binding", curation: "human_on_doubt" },
-  ],
-});
-
-export const VOCAB_MD = `---
-type: schema
-vocabulary:
-  types:
-    - type: guideline
-      default_tier: recommended
-      default_review_interval: 3M
-      curation_cap: human_on_doubt
-    - type: principle
-      default_tier: binding
-      description: A binding rule everything else follows from.
-      synonyms: [grundsatz]
-  tags: [security, onboarding]
-  relations:
-    - term: see_also
-      reverse: see also
-      description: Worth reading alongside this one.
-      synonyms: [related]
----
-
-## Terms
-`;
-
-/**
  * Connects a client to a server built with an explicit actor (default "agent").
  * "human" simulates the editor path (§4.3).
  */
@@ -267,19 +138,6 @@ export async function connectAs(
     },
   };
 }
-
-/**
- * `schema/repo.md` for tests.
- * Confirming tests sign in as CONFIRMER instead.
- */
-export const REPO_MD = `---
-type: schema
-company: Test AG
-admins: [everyone]
----
-
-## Repository
-`;
 
 /**
  * The stored state line of one section and its derived trust, read from the
@@ -383,12 +241,6 @@ export const KGI_ALL: Person = {
  */
 export async function copyKgiRepo(root: string): Promise<void> {
   await cp(inject("kgiRepo"), root, { recursive: true });
-  // The tests commit into this copy through the server; git may then start
-  // `gc --auto` in the background, which still writes into .git/objects
-  // while the test deletes the folder: «ENOTEMPTY» in the cleanup. Off for
-  // the copy only, as in test/demo/gross.demo.ts.
-  await run("git", ["-C", root, "config", "gc.auto", "0"]);
-  await run("git", ["-C", root, "config", "maintenance.auto", "false"]);
 }
 
 /**
