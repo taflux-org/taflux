@@ -550,24 +550,25 @@ describe("taflux demo init is deterministic", () => {
   // The demo «Ingenieurbüro» is built in tests and must come out the same
   // every time.
   it("builds byte-identical trees (and commits) twice", async () => {
-    const a = await mkdtemp(join(tmpdir(), "taflux-demo-a-"));
+    // The first build is the one of this test run (kgi-tree.global-setup.ts),
+    // made in another process; the second one is made here.
+    const a = inject("kgiRepo");
     const b = await mkdtemp(join(tmpdir(), "taflux-demo-b-"));
     try {
-      const ra = await generateDemo(join(a, "repo"));
-      const rb = await generateDemo(join(b, "repo"));
-      const ta = await walk(join(a, "repo"));
+      await generateDemo(join(b, "repo"));
+      const ta = await walk(a);
+      expect(ta.length).toBeGreaterThan(0);
       expect(await walk(join(b, "repo"))).toEqual(ta);
       for (const f of ta) {
-        expect(await readFile(join(b, "repo", f), "utf8"), f).toBe(await readFile(join(a, "repo", f), "utf8"));
+        expect(await readFile(join(b, "repo", f), "utf8"), f).toBe(await readFile(join(a, f), "utf8"));
       }
       // Commit dates come from the fixed clock and git config is isolated,
-      // so even the history is the same.
-      expect(rb.commits).toBe(ra.commits);
-      const headA = await new SystemGit(join(a, "repo")).head!();
+      // so even the history is the same: the last commit names all before it.
+      const headA = await new SystemGit(a).head!();
+      expect(headA).toMatch(/^[0-9a-f]{40}$/);
       const headB = await new SystemGit(join(b, "repo")).head!();
       expect(headB).toBe(headA);
     } finally {
-      await rm(a, { recursive: true, force: true });
       await rm(b, { recursive: true, force: true });
     }
   }, 120_000);

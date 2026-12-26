@@ -20,7 +20,7 @@ export default async function setup(project: TestProject): Promise<() => Promise
   });
   project.provide("kgiTree", join(dir, "tree"));
   // The same demo with its history, built once instead of about 15 s per
-  // test file (the demo is deterministic, demo-ingenieurbuero.test.ts
+  // test file (the demo is deterministic, okf-native.test.ts
   // holds that). The tests copy it (`copyKgiRepo`, helpers.ts).
   project.provide("kgiRepo", join(dir, "repo"));
   return async () => {

@@ -90,7 +90,9 @@ rm -f packages/*/.vitest/laufzeiten.json
 lauf test      -r --no-bail run test \
   --reporter=default --reporter=json --outputFile.json=.vitest/laufzeiten.json
 node scripts/laufzeiten.mjs "$LOGS" || echo "   Laufzeiten nicht ausgewertet; das ändert nichts am Ergebnis."
-lauf leak      test:leak
+# The leak tests have just run in `test`: their result is read from its report,
+# instead of running them again. A file that is missing there counts as failed.
+lauf leak      test:leak --report "$LOGS/laufzeiten-mcp-server.json"
 lauf e2e       --filter @taflux/editor test:e2e
 
 echo

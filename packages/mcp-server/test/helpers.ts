@@ -378,9 +378,8 @@ export const KGI_ALL: Person = {
  * The demo «Ingenieurbüro» with its whole history, as `generateDemo(root,
  * KGI_SCENARIO)` makes it, copied from the one the test run built once
  * (kgi-tree.global-setup.ts), instead of about 15 s per test file to build
- * it. A test that checks the
- * generator itself still runs it (demo-ingenieurbuero.test.ts,
- * okf-native.test.ts).
+ * it. A test that checks the generator itself still runs it
+ * (okf-native.test.ts).
  */
 export async function copyKgiRepo(root: string): Promise<void> {
   await cp(inject("kgiRepo"), root, { recursive: true });

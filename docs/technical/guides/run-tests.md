@@ -38,6 +38,9 @@ tests, builds taflux and runs the checks one after the other. If one fails, the 
 the script names the log file. At the end of the tests, it shows the ten slowest test files; `laufzeiten.log` in the
 same folder lists the time of every file and every test.
 
+The leak tests are part of `pnpm test`. The script does not run them a second time: it reads from the report how they
+ended, and shows them as a check of their own. A leak test that did not run counts as failed.
+
 On a Mac, put `caffeinate -i` in front, so that it does not go to sleep.
 
 **Passed means exit code 0.** A run that reports passed tests but ends with exit code 1 has failed.
