@@ -96,7 +96,12 @@ mkdir -p ~/models/qwen3
 Fehlt der Ordner `~/models/qwen3`, sind auch die Modelle noch nicht da:
 zuerst [Run the models on a Mac](../technical/guides/run-the-models-on-a-mac.md).
 
-Danach bei jeder Vorführung, je in einem eigenen Terminal:
+Am einfachsten starten die Modelle von selbst, auch nach jedem Neustart des
+Mac: `bash scripts/models.sh install`. Das richtet alle drei Modelle ein,
+auch das für die Kantenvorschläge.
+
+Wer sie lieber von Hand startet, tut das bei jeder Vorführung, je in einem
+eigenen Terminal:
 
 ```bash
 llama-server -m ~/models/qwen3/Qwen3-Embedding-4B-Q8_0.gguf \

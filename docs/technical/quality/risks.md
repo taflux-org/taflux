@@ -8,6 +8,7 @@ generated: { by: "claude/opus-5.6", at: "2026-12-26T06:30:00Z" }
 x-doc-code:
   - SECURITY.md
   - roadmap-2026-12.md
+  - packages/retrieval/test/semantic-recall.test.ts
 ---
 
 # Risks and open points
@@ -19,11 +20,11 @@ to be done first.
 
 | Risk | Consequence | What helps |
 | --- | --- | --- |
-| No HTTPS configuration is included | With access from other computers, texts and tokens can be read on the way. | [Set up HTTPS](../interfaces/http.md) before opening a port |
+| No HTTPS configuration is included | With access from other computers, texts and tokens can be read on the way. As delivered, other computers have no access: all ports are bound to `127.0.0.1`. | [Set up HTTPS](../interfaces/http.md#encryption) before opening a port |
 | A restore was practiced only once, not from S3 | In an emergency, it takes longer or fails. | [Practice it](../deployment/backup-and-restore.md) with your own setup |
-| The model servers do not start by themselves | After a restart of the computer, the agents find nothing. | Set up an automatic start, or [start them by hand](../guides/run-the-models-on-a-mac.md) |
-| Many people at the same time have not been tested | Writes run one after the other and may have to wait. | Start with a small team and measure |
-| The setup with two servers has not been tested | Unknown errors when setting it up | Plan time for it |
+| Running the models on Linux has not been tested | Unknown errors when setting it up | [Follow the guide](../guides/run-the-models-on-linux.md) and check every step |
+| Many people at the same time have not been tested, only up to 32 calls at once in a load test | Writes run one after the other and may have to wait. Tests check that none gets lost. | Start with a small team and measure |
+| The setup with two servers has not been tested on two servers, only the transfers between them, on one computer | Unknown errors when setting it up. A forgotten `https://` is not one of them: taflux then [does not start](../deployment/one-or-several-servers.md#settings-for-two-servers). | Plan time for it |
 
 ## Confidentiality and privacy
 
@@ -31,7 +32,7 @@ to be done first.
 | --- | --- | --- |
 | Someone connects a cloud model to `taflux-local` | Closed knowledge reaches the provider. taflux does not notice. | [Set up the agent apps](../guides/connect-an-agent-app.md) so that nobody can do this |
 | An agent with closed knowledge has access to the internet | It can pass on what it reads. | [No way out](../crosscutting/confidentiality.md) for such agents |
-| The embedding model can be at a provider without consent | All knowledge reaches a provider without a decision in Git. | Check `TAFLUX_EMBED_URL` |
+| The embedding model can be at a provider without consent | All knowledge reaches a provider without a decision in Git. With Docker Compose, a changed address is not enough: the services have no way to the internet. | Without Docker Compose, check `TAFLUX_EMBED_URL` |
 | taflux does not report an agent that probes for closed knowledge | The attempt stays unnoticed. The agent gets no text, but learns from the numbers that something exists. | `L0` as the [disclosure level](../glossary/disclosure-level.md) |
 | taflux does not record what an agent searched for or read. This was [decided](../../adr/0112-the-audit-log-records-no-searches-and-nothing-git-already-holds.md), to protect the people who ask. | A leak through an agent cannot be reconstructed. | [No way out](../crosscutting/confidentiality.md) for such agents. An encrypted log of what they received is the [next step](../../../roadmap-2026-12.md#1-encrypted-log-of-what-an-agent-has-received). |
 | Deleted text stays in the Git history | Personal data cannot be removed completely. | Do not store personal data in taflux |
@@ -40,11 +41,11 @@ to be done first.
 
 | Dependency | Risk |
 | --- | --- |
-| `pg_search` | It is under the AGPL 3.0: whoever passes on the database image must provide its source code and enter its address as `PG_SEARCH_SOURCE_MIRROR` in `.env`. The search depends on how it works with divided tables, so every update needs a test. |
+| `pg_search` | It is under the AGPL 3.0: whoever passes on the database image must provide its source code and enter its address as `PG_SEARCH_SOURCE_MIRROR` in `.env`. The search depends on how it works with divided tables, so every update needs a test. The tests run at every build of the image and every night on GitHub. |
 | OKF v0.3 | The format is young and can change. A new version could require changing all notes. |
-| Images of other projects | Most have a fixed version, but none a checksum. The one of PostgreSQL follows the latest 18. A build next month can therefore differ from today's. |
-| The limit for a match | It is a number in the code that confidentiality depends on. A change can go unnoticed. [Why](../building-blocks/retrieval.md#when-a-section-counts-as-matching) |
-| Few people know the code | Most of the older decisions are only documented in German. |
+| Images of other projects | Most have a fixed version, but none a checksum. Those of PostgreSQL and Node.js follow the latest 18 and 26. A build next month can therefore differ from today's. Fixing this is the [next small step](../../../roadmap-2026-12.md#0-fix-the-small-things). |
+| The limit for a match | It is a number in the code that confidentiality depends on. A test fails if somebody changes it, or if it no longer fits the formula. [Why it matters](../building-blocks/retrieval.md#when-a-section-counts-as-matching) |
+| Few people know the code | This documentation and the newer decisions are in English. Most of the decisions up to ADR 0070 are only in German. |
 
 ## Planned
 

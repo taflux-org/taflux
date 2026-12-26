@@ -31,7 +31,8 @@ To try out a complete example with invented data, use the
 
 - **Docker** with a current version of Docker Compose, for example Docker Desktop or OrbStack,
 - **the two models** for the search. On a Mac, they run outside Docker:
-  [Run the models on a Mac](run-the-models-on-a-mac.md),
+  [Run the models on a Mac](run-the-models-on-a-mac.md). On Linux, this has not been tested:
+  [Run the models on Linux](run-the-models-on-linux.md),
 - **a sign-in:** an [identity provider](connect-an-identity-provider.md), or the values for one single
   person, only for a demo or a test.
 
@@ -188,5 +189,6 @@ If a bundle differs, choose «Check…» at the bundle and then «Read again».
 - [Services and networks](../deployment/services-and-networks.md)
 - [Settings of the services (.env)](../deployment/settings.md)
 - [Run the models on a Mac](run-the-models-on-a-mac.md)
+- [Run the models on Linux](run-the-models-on-linux.md)
 - [Restore a backup](restore-a-backup.md)
 - [Connect an identity provider](connect-an-identity-provider.md)

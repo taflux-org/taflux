@@ -56,6 +56,7 @@ The numbers are not used again.
 | # | What was missing | How it is now | Why so |
 | --- | --- | --- | --- |
 | S3 | The index service asks the cloud endpoint to delete notes that were taken over. For this address (`TAFLUX_INBOX_REMOVE_<NAME>`), taflux did not insist on HTTPS. With two servers, the secret token could cross the network in readable form. | With `http://` to another computer, the index service does not start, and says so before it reads the knowledge base; the address for the count requests is now checked that early too. `http://` stays allowed to the same computer and to a name without a dot ([One server or several](docs/technical/deployment/one-or-several-servers.md#settings-for-two-servers)). | `compose.yaml` calls the service `taflux-cloud` with `http://` in the same Docker network |
+| O1 | The model servers were started by hand in a terminal. After a restart of the computer, agents found nothing until somebody did that. A guide for Linux was missing. | `scripts/models.sh install` starts all three models now and after every restart, with `launchd` on macOS and `systemd` on Linux; `stop` frees their memory in between ([Mac](docs/technical/guides/run-the-models-on-a-mac.md#automatically), [Linux](docs/technical/guides/run-the-models-on-linux.md)). **The part for Linux has not been tested.** | A container on a Mac cannot use the graphics processor, so the models run outside Docker |
 
 ### Documentation written
 
@@ -64,15 +65,15 @@ The numbers are not used again.
 | Guides | [Import existing documents](docs/technical/guides/import-existing-documents.md), [Change the code](docs/technical/guides/change-the-code.md) |
 | User flows | [Manage bundles](docs/technical/ux/user-flows/manage-bundles.md), [Manage the vocabulary](docs/technical/ux/user-flows/manage-the-vocabulary.md), [Request an exception](docs/technical/ux/user-flows/request-an-exception.md), [Connect sections](docs/technical/ux/user-flows/connect-sections.md), [Move a note](docs/technical/ux/user-flows/move-a-note.md) |
 | Glossary | [Contradiction](docs/technical/glossary/contradiction.md), [Exception](docs/technical/glossary/exception.md), [Quarantine](docs/technical/glossary/quarantine.md), [Validity](docs/technical/glossary/validity.md), [Vocabulary](docs/technical/glossary/vocabulary.md) |
-| Corrected | which groups a bundle may name ([Settings in the knowledge base](docs/technical/interfaces/settings-files.md)); how an exception arises ([Edge](docs/technical/glossary/edge.md)); 18 links under «See also» that led in one direction only |
+| Corrected | which groups a bundle may name ([Settings in the knowledge base](docs/technical/interfaces/settings-files.md)); how an exception arises ([Edge](docs/technical/glossary/edge.md)); 18 links under «See also» that led in one direction only; seven of the [risks](docs/technical/quality/risks.md), which sounded worse than they are: for example, a test has long been checking the limit for a match, on which confidentiality depends |
 
-Two pages are still missing, because taflux cannot do these things yet: HTTPS (S4) and the models on Linux (O1).
+One page is still missing, because taflux cannot do this yet: HTTPS (S4).
 
 ## Next steps
 
 | # | Step | Why at this position |
 | --- | --- | --- |
-| 0 | Fix the small things | Two gaps, independent of each other. None needs a big decision, and all help at once. |
+| 0 | Fix the small things | One gap. It needs no big decision and helps at once. |
 | 1 | Encrypted log of what an agent has received | Without it, nobody can say after an incident what went out and when. As soon as possible, in any case before real use. |
 | 2 | Make the cloud endpoint ready: honest answers, HTTPS, hosts of its own | Before a cloud agent may search, its answers must say correctly what is missing. The transfers are built, but nobody has run them on two hosts yet. |
 | 3 | Protection zones: joint queries over separate knowledge bases | Decided in large part. It reuses the HTTPS transfers of ADR 0083. Medium. |
@@ -83,9 +84,8 @@ The letters and numbers in brackets, for example (B3), refer to the tables in
 
 ### 0. Fix the small things
 
-In any order; each one is a commit of its own:
+A commit of its own:
 
-- start the model servers automatically, and write the guide for Linux (O1)
 - fix the versions of the images (O3)
 
 ### 1. Encrypted log of what an agent has received
@@ -175,7 +175,6 @@ What these gaps mean for someone who runs taflux today is in
 
 | # | What is missing | What happens | How to fix it | Step |
 | --- | --- | --- | --- | --- |
-| O1 | **Automatic start of the model servers.** The two models run outside Docker and are started by hand in a terminal. | After a restart of the computer, agents find nothing until somebody starts the models. | Add a script that starts both servers, and extend the guide: start it at login with `launchd` on macOS, or as a `systemd` service on Linux. A guide for the models on Linux is missing completely. | [0](#0-fix-the-small-things) |
 | O2 | **Limits for memory and processor.** No service in `compose.yaml` has one. | One service, for example the database while it builds an index, can take all the memory. The others become slow or are stopped. | Measure with `docker stats` while a full knowledge base is read. Then set `mem_limit` and `cpus` for each service, with values that can be changed in `.env`. | [4](#4-only-when-needed) |
 | O3 | **Fixed versions of the images.** `node:26` and `postgres:18` mean «the latest 26» and «the latest 18». | The same build can give a different result next month, and nobody notices why. | Write the full version and the checksum behind every image name (`postgres:18.x@sha256:…`). A tool such as Renovate suggests updates. | [0](#0-fix-the-small-things) |
 | O4 | **Shared memory for PostgreSQL.** Docker gives the container 64 MB in `/dev/shm`. Building the search index with several processes needs more; taflux allows it 1 GB. | Reading a very large knowledge base for the first time could fail or be slow. Not tried. | Set `shm_size: 2gb` for the two PostgreSQL services in `compose.yaml` and check it with the next large measurement. | [4](#4-only-when-needed) |
@@ -186,6 +185,7 @@ What these gaps mean for someone who runs taflux today is in
 | --- | --- |
 | HTTPS | [2](#2-make-the-cloud-endpoint-ready) |
 | Two servers | [2](#2-make-the-cloud-endpoint-ready) |
+| The models on Linux ([guide](docs/technical/guides/run-the-models-on-linux.md), `compose.linux.yaml`) | when taflux moves to the private cloud |
 | Restoring from S3; from a folder, it was practiced once | [4](#4-only-when-needed): before real use with a backup on S3 |
 | Many people at the same time, many connections to PostgreSQL | [4](#4-only-when-needed): before a larger team |
 | A model at a provider, for all three kinds of models | [4](#4-only-when-needed): before using one |

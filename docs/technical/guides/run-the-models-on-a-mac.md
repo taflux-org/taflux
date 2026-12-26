@@ -9,12 +9,13 @@ x-doc-code:
   - docker/rpxy/models.toml
   - docker/rpxy/llm.toml
   - compose.yaml
+  - scripts/models.sh
 ---
 
 # Run the models on a Mac
 
-**Goal:** The models run on the Mac, and only taflux can use them. The first two are for the search. The third
-one is optional and suggests edges.
+**Goal:** The models run on the Mac, start by themselves after a restart, and only taflux can use them. The first
+two are for the search. The third one is optional and suggests edges.
 
 They do not run in Docker, because a container on a Mac cannot use the graphics processor. Each model has
 a server of its own, `llama-server` from llama.cpp:
@@ -27,6 +28,11 @@ a server of its own, `llama-server` from llama.cpp:
 
 The first two need about 10 GB of memory together (estimated). The third one is larger and needs much more on top.
 [Models](../crosscutting/models.md) explains what they do and what happens if one is missing.
+
+**Not enough memory?** A model can also run at a provider in the cloud that your company trusts, for example
+Infomaniak or Cohere. The provider then reads your texts, so read
+[In-house or at a provider](../crosscutting/models.md#in-house-or-at-a-provider) first. This page does not describe
+how to set it up.
 
 ## 1. Prepare once
 
@@ -75,7 +81,41 @@ The content of this file must also be in `.env`, at `TAFLUX_MODEL_API_KEY`.
 
 ## 2. Start
 
-Each one in a terminal of its own:
+### Automatically
+
+This starts all three models now, and again every time you sign in to the Mac:
+
+```bash
+brew upgrade llama.cpp
+bash scripts/models.sh install
+```
+
+- End servers that you have started by hand first. Otherwise, the script stops with a message.
+- The first start downloads the third model. This can take a long time.
+- If a model crashes, macOS starts it again.
+- If a model is not needed, for example because it runs at a provider, name the others:
+  `bash scripts/models.sh install embedding reranker`.
+- For the smaller reranker, put `TAFLUX_RERANKER_FILE=Qwen3-Reranker-0.6B-Q8_0.gguf` in front of the command.
+- macOS may report that a new program runs in the background. That is this one.
+
+| Command | What it does |
+| --- | --- |
+| `bash scripts/models.sh status` | shows which models are ready |
+| `bash scripts/models.sh install` | again after a change; it replaces the old setting |
+| `bash scripts/models.sh stop` | stops the models and frees their memory; they start again when you sign in the next time |
+| `bash scripts/models.sh start` | starts them again after `stop` |
+| `bash scripts/models.sh uninstall` | stops the models and ends the automatic start; the files and the key stay |
+
+Each command also takes single models. `stop suggestions` frees the most memory, and the search continues to
+work. Without the embedding model, a search by an agent fails
+([what happens without a model](../crosscutting/models.md#if-a-model-does-not-answer)). Ending `llama-server` in
+the Activity Monitor does not help, because macOS starts it again.
+
+If a model does not start, the reason is in `~/Library/Logs/taflux/`. Only warnings and errors are written there.
+
+### By hand
+
+To try something out, start each one in a terminal of its own:
 
 ```bash
 llama-server -m ~/models/qwen3/Qwen3-Embedding-4B-Q8_0.gguf \
@@ -97,7 +137,7 @@ llama-server -m ~/models/qwen3/Qwen3-Reranker-4B-Q8_0.gguf \
 - **`--cors-origins`** keeps web pages in the browser out. `http://models:8080` is the name under which
   taflux calls. If it is missing, taflux itself is refused too.
 
-### Optional: the model for edge suggestions
+#### Optional: the model for edge suggestions
 
 After a section was written or changed, the [suggester](../building-blocks/suggester.md) asks this model whether
 the section belongs to similar ones, for example because it contradicts or refines them. A person decides about
@@ -116,7 +156,7 @@ Here, taflux calls under another name, `http://llm-bridge:8080`. Without this mo
 only without suggestions. They must also be
 [switched on in the editor](suggest-edges-with-a-language-model.md#switch-the-suggestions-on).
 
-After a restart of the Mac, all of them must be started again. An automatic start does not exist yet.
+After a restart of the Mac, servers started by hand must be started again.
 
 ## 3. Check
 
@@ -170,6 +210,7 @@ Expected: `2560`.
 | --- | --- |
 | `401` | The key in `.env` and the one in `api-keys.txt` are different. |
 | `403 Cross-origin request not allowed` | `--cors-origins` is missing or names the wrong address: `http://models:8080` for the first two models, `http://llm-bridge:8080` for the third one. |
+| `port … is in use` from `models.sh` | A server started by hand is still running. End it with `Ctrl+C` in its terminal. |
 | `503 Loading model` | The server is still loading. Wait a moment. |
 | `string length … exceeds remaining file size` | The download was not complete. Run the `curl` command again. |
 
@@ -190,6 +231,7 @@ memory and is therefore not the default. taflux needs no change for it.
 ## See also
 
 - [Models](../crosscutting/models.md)
+- [Run the models on Linux](run-the-models-on-linux.md)
 - [Run taflux with Docker Compose](run-with-docker-compose.md)
 - [Set up taflux for development](development-setup.md)
 - [Suggest edges with a language model](suggest-edges-with-a-language-model.md)

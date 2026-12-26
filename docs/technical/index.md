@@ -80,6 +80,7 @@ license: Apache-2.0
 
 * [Run taflux with Docker Compose](guides/run-with-docker-compose.md) - How to set up, check, update and look after an installation with Docker Compose.
 * [Run the models on a Mac](guides/run-the-models-on-a-mac.md) - How to download, start and check the models, so that only taflux can use them.
+* [Run the models on Linux](guides/run-the-models-on-linux.md) - How to run the models on a Linux computer, start them automatically and let the containers reach them. Not tested yet.
 * [Suggest edges with a language model](guides/suggest-edges-with-a-language-model.md) - How to give the suggester a language model, on your own computer or at a provider.
 * [Import existing documents](guides/import-existing-documents.md) - How to bring Markdown files into taflux, what is taken over from them, and what is not.
 * [Restore a backup](guides/restore-a-backup.md) - How to bring back the knowledge base, and if needed the database, from the backup.

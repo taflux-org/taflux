@@ -34,7 +34,8 @@ does, and it connects to taflux itself. See [Confidentiality](confidentiality.md
 ## In-house or at a provider
 
 Each model can run in-house or at a provider. The rule is the same for all three: **a model
-must be as trustworthy as the most closed text it reads.**
+must be as trustworthy as the most closed text it reads.** Examples of providers are Infomaniak and Cohere; which
+one a company trusts is its own decision.
 
 | Model | Reads | At a provider, it must be trusted with | Interface |
 | --- | --- | --- | --- |
@@ -98,4 +99,5 @@ to the internet and reach the models only through a proxy that passes on two pat
 - [Suggester](../building-blocks/suggester.md)
 - [Settings of the services](../deployment/settings.md)
 - [Run the models on a Mac](../guides/run-the-models-on-a-mac.md)
+- [Run the models on Linux](../guides/run-the-models-on-linux.md)
 - [Suggest edges with a language model](../guides/suggest-edges-with-a-language-model.md)

@@ -9,6 +9,8 @@
 * **Update**: The light grey text of the editor is darker. The hints about maintenance and about imported sections say what is true today.
 * **Update**: A person can only confirm the title and text that were on her screen.
 * **Update**: The index service refuses to start if it would send the token for removing notes to another computer without HTTPS.
+* **Update**: `scripts/models.sh` starts the models after every restart; `stop` frees their memory in between. A new guide describes the models on Linux; it has not been tested yet.
+* **Update**: The page about the risks says for seven of them what already limits them.
 
 ## 2026-12-25
 * **Creation**: First sample with seven pages, the [diagram guideline](diagrams/guideline.md), the diagram generator and the checks.
