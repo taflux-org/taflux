@@ -30,6 +30,8 @@ export interface FakeIdp {
   /** Who the next authorization request signs in. */
   signInAs(sub: string): void;
   setGroups(sub: string, groups: string[]): void;
+  /** Every request is answered with 503, as while the IdP is still starting. */
+  setDown(down: boolean): void;
   /** Refresh tokens stop working, as when a person is removed at the IdP. */
   revokeAll(): void;
   /**
@@ -64,6 +66,11 @@ export async function startFakeIdp(users: FakeUser[]): Promise<FakeIdp> {
 
   const app = express();
   app.use(express.urlencoded({ extended: false }));
+  let isDown = false;
+  app.use((_req, res, next) => {
+    if (isDown) res.status(503).end();
+    else next();
+  });
   let issuer = "";
 
   const idToken = async (sub: string, nonce?: string): Promise<string> => {
@@ -189,6 +196,9 @@ export async function startFakeIdp(users: FakeUser[]): Promise<FakeIdp> {
     setGroups: (sub, groups) => {
       const u = byId.get(sub);
       if (u) u.groups = groups;
+    },
+    setDown: (down) => {
+      isDown = down;
     },
     revokeAll: () => {
       refresh.clear();

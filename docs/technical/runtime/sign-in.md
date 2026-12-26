@@ -46,7 +46,8 @@ Without any sign-in, only a `write-only` endpoint may run.
    database contains no knowledge. The roles of the search databases have no access to it.
    The session lasts 12 hours.
 4. Every 10 minutes, `taflux-editor` asks the identity provider for the groups again. If this
-   fails, the person counts as signed out.
+   fails, the person counts as signed out. taflux asks again with the next request, so a short
+   failure of the identity provider signs nobody out for long.
 
 ## Agents
 
