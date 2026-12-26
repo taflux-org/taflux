@@ -155,3 +155,5 @@ measured with up to 1,000,000 notes, but not yet with many people at the same ti
 - [Trust space](../glossary/trust-space.md)
 - [Protection zone](../glossary/protection-zone.md)
 - [Decisions](../decisions/decisions.md)
+- [Goals](goals.md)
+- [Company divisions with several zones](../ux/usage-contexts/corporate-divisions-several-zones.md)

@@ -94,3 +94,4 @@ existing full backups stay for 30 days.
 - [Audit log](../crosscutting/audit-log.md)
 - [Restore a backup](../guides/restore-a-backup.md)
 - [Save the vectors](../guides/save-the-vectors.md)
+- [Settings of the services (.env)](settings.md)

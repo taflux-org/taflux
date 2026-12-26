@@ -139,3 +139,4 @@ can take it into quarantine.
 - [MCP tools](mcp-tools.md)
 - [Section](../glossary/section.md)
 - [Import existing documents](../guides/import-existing-documents.md)
+- [knowledge-store](../building-blocks/knowledge-store.md)

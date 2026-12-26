@@ -162,3 +162,6 @@ The package `packages/mcp-server` also contains programs that are not endpoints:
 - [Permissions](../crosscutting/permissions.md)
 - [Endpoint](../glossary/endpoint.md)
 - [Change the code](../guides/change-the-code.md)
+- [Suggester](suggester.md)
+- [One search, step by step](../runtime/search.md)
+- [The write path](../runtime/write-path.md)

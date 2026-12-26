@@ -79,3 +79,6 @@ the main repository nor the index service. See
 - [The write path](../runtime/write-path.md)
 - [The four packages](packages.md)
 - [Solution strategy](../introduction/solution-strategy.md)
+- [Index service](index-service.md)
+- [mcp-server](mcp-server.md)
+- [One server or several](../deployment/one-or-several-servers.md)

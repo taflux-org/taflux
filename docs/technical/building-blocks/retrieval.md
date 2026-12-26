@@ -99,3 +99,5 @@ happens when they change.
 - [Index service](index-service.md)
 - [Search databases](search-databases.md)
 - [Database tables](../interfaces/database.md)
+- [Suggester](suggester.md)
+- [Models](../crosscutting/models.md)

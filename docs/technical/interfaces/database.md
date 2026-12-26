@@ -98,3 +98,4 @@ not have to be computed again.
 
 - [Index service](../building-blocks/index-service.md)
 - [retrieval](../building-blocks/retrieval.md)
+- [Search databases](../building-blocks/search-databases.md)

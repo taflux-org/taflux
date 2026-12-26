@@ -127,3 +127,4 @@ to run a model in-house or at a provider.
 - [Services and networks](../deployment/services-and-networks.md)
 - [Connect an agent app safely](../guides/connect-an-agent-app.md)
 - [Disclosure level](../glossary/disclosure-level.md)
+- [Models](models.md)

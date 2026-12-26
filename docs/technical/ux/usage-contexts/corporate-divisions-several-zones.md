@@ -66,3 +66,4 @@ There is no ADR about protection zones yet. The decisions are in the design.
 
 - [Protection zone](../../glossary/protection-zone.md)
 - [Solution strategy](../../introduction/solution-strategy.md)
+- [A team, several models](team-several-models.md)

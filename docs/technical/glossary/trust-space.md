@@ -80,3 +80,4 @@ space contains the section and its person is in the reader groups of the bundle.
 - [Confidentiality](../crosscutting/confidentiality.md)
 - [Classification](classification.md)
 - [Disclosure level](disclosure-level.md)
+- [Protection zone](protection-zone.md)
