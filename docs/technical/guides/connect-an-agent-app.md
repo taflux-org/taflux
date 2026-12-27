@@ -4,7 +4,7 @@ title: "Connect an agent app safely"
 description: "What to set up in the app of an agent, so that closed knowledge does not leave the company through it."
 tags: [guide, agents, confidentiality, security]
 status: draft
-generated: { by: "claude/opus-5.6", at: "2026-12-25T23:30:00Z" }
+generated: { by: "claude/opus-5.6", at: "2026-12-27T08:00:00Z" }
 x-doc-code:
   - packages/mcp-server/src/http.ts
   - packages/mcp-server/src/delivery.ts
@@ -113,9 +113,13 @@ Test these points with a harmless section that is classified `secret`:
 3. A normal user cannot connect the cloud model to `taflux-local`.
 4. The agent with the trusted model cannot open a web page.
 
+**Prepare for the case that something still goes wrong:** taflux can [record encrypted](record-what-agents-receive.md)
+which sections agents received. Without it, nobody can say after an incident what went out.
+
 ## See also
 
 - [Confidentiality](../crosscutting/confidentiality.md): where the protection of taflux ends
+- [Record what agents receive](record-what-agents-receive.md)
 - [Connect an identity provider](connect-an-identity-provider.md)
 - [MCP tools](../interfaces/mcp-tools.md)
 - [Disclosure level](../glossary/disclosure-level.md)

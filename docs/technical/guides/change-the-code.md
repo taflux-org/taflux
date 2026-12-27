@@ -4,9 +4,10 @@ title: "Change the code"
 description: "How to add a tool, a write rule or a setting, and which tests and documents belong to it."
 tags: [guide, development]
 status: draft
-generated: { by: "claude/opus-5.6", at: "2026-12-26T06:53:00Z" }
+generated: { by: "claude/opus-5.6", at: "2026-12-27T08:00:00Z" }
 x-doc-code:
   - packages/mcp-server/src/tool-registry.ts
+  - packages/mcp-server/src/delivered-sections.ts
   - packages/mcp-server/src/roles.ts
   - packages/mcp-server/src/tools.ts
   - packages/mcp-server/src/tools/result.ts
@@ -17,6 +18,7 @@ x-doc-code:
   - packages/mcp-server/scripts/test-leak.mjs
   - packages/mcp-server/test/m4b-profiles.test.ts
   - packages/mcp-server/test/roles.test.ts
+  - packages/mcp-server/test/delivery-log.test.ts
   - packages/mcp-server/test/reader-groups-tools.test.ts
   - packages/knowledge-store/src/gate.ts
   - packages/knowledge-store/src/reasons.ts
@@ -77,6 +79,7 @@ role](../building-blocks/mcp-server.md#checks-before-every-tool) are checked for
 | `worktree` | Does it read files instead of the search index? It is then not offered in a filtering [trust space](../glossary/trust-space.md). |
 | `network` | Does it send something outside? It is then not offered where secret sections are. |
 | `human_only` | Is it only for people? |
+| `delivers` | Which sections does the answer contain? Needed for every tool an agent may call, for the [encrypted log](record-what-agents-receive.md). If there are none, write `noSections`; otherwise name a function from `delivered-sections.ts`. Without the entry, the code does not compile. |
 | `in_filtering` | May a filtering trust space offer it? The default is no. |
 
 An input that the server must decide itself, such as who is asking or whether a person confirmed something, never belongs in the
@@ -88,10 +91,12 @@ inputs of the tool.
 | --- | --- |
 | always | the result, and a person or agent who must not do it |
 | `output: "filtered"` | a person who may not read a bundle sees nothing of it; see `reader-groups-tools.test.ts` |
+| an agent may call it | a call in `delivery-log.test.ts`, which compares the answer with what is recorded |
 | it could show closed knowledge | also add the file to the list in `scripts/test-leak.mjs`, so that `pnpm test:leak` runs it |
 
 These tests fail by themselves if you forget something: a missing role (`roles.test.ts`), an input in the table that the tool
-does not have (`reader-groups-tools.test.ts`), and a wrong number of tools (`m4b-profiles.test.ts`).
+does not have (`reader-groups-tools.test.ts`), a tool for agents that `delivery-log.test.ts` does not call, and a wrong number
+of tools (`m4b-profiles.test.ts`).
 
 ## Add a write rule
 

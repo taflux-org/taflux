@@ -4,7 +4,7 @@ title: "Connect an identity provider"
 description: "What to set up at the identity provider and in taflux, so that people and agents can sign in."
 tags: [guide, sign-in, oidc, keycloak, rauthy]
 status: draft
-generated: { by: "claude/opus-5.6", at: "2026-12-26T10:30:00Z" }
+generated: { by: "claude/opus-5.6", at: "2026-12-27T08:00:00Z" }
 x-doc-code:
   - packages/mcp-server/src/server.ts
   - packages/mcp-server/src/auth/oidc.ts
@@ -104,7 +104,8 @@ TAFLUX_PUBLIC_URL=<address of the endpoint>
 curl -si -X POST <address of the endpoint>/mcp | head -5
 ```
 
-Expected: `401` and a line `WWW-Authenticate`.
+Expected: `401` and a line `WWW-Authenticate`. [Try out sign-in and the encrypted log](../quality/try-out-an-agent.md)
+contains a small program that signs in and reads, for the demo with Rauthy.
 
 ## If something does not work
 
@@ -126,6 +127,7 @@ Expected: `401` and a line `WWW-Authenticate`.
 
 ## See also
 
+- [Try out sign-in and the encrypted log](../quality/try-out-an-agent.md)
 - [Connect an agent app safely](connect-an-agent-app.md)
 - [Sign-in](../runtime/sign-in.md)
 - [Permissions](../crosscutting/permissions.md)

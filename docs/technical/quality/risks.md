@@ -4,7 +4,7 @@ title: "Risks and open points"
 description: "What could go wrong with taflux today, what is missing for production, and what is planned."
 tags: [risks, open-points, roadmap]
 status: draft
-generated: { by: "claude/opus-5.6", at: "2026-12-26T06:30:00Z" }
+generated: { by: "claude/opus-5.6", at: "2026-12-27T08:00:00Z" }
 x-doc-code:
   - SECURITY.md
   - roadmap-2026-12.md
@@ -21,7 +21,7 @@ to be done first.
 | Risk | Consequence | What helps |
 | --- | --- | --- |
 | No HTTPS configuration is included | With access from other computers, texts and tokens can be read on the way. As delivered, other computers have no access: all ports are bound to `127.0.0.1`. | [Set up HTTPS](../interfaces/http.md#encryption) before opening a port |
-| A restore was practiced only once, not from S3 | In an emergency, it takes longer or fails. | [Practice it](../deployment/backup-and-restore.md) with your own setup |
+| A restore was practiced only once, not from S3. The backup of the encrypted log has not been tried on S3 either | In an emergency, it takes longer or fails. | [Practice it](../deployment/backup-and-restore.md) with your own setup |
 | Running the models on Linux has not been tested | Unknown errors when setting it up | [Follow the guide](../guides/run-the-models-on-linux.md) and check every step |
 | Many people at the same time have not been tested, only up to 32 calls at once in a load test | Writes run one after the other and may have to wait. Tests check that none gets lost. | Start with a small team and measure |
 | The setup with two servers has not been tested on two servers, only the transfers between them, on one computer | Unknown errors when setting it up. A forgotten `https://` is not one of them: taflux then [does not start](../deployment/one-or-several-servers.md#settings-for-two-servers). | Plan time for it |
@@ -34,7 +34,7 @@ to be done first.
 | An agent with closed knowledge has access to the internet | It can pass on what it reads. | [No way out](../crosscutting/confidentiality.md) for such agents |
 | The embedding model can be at a provider without consent | All knowledge reaches a provider without a decision in Git. With Docker Compose, a changed address is not enough: the services have no way to the internet. | Without Docker Compose, check `TAFLUX_EMBED_URL` |
 | taflux does not report an agent that probes for closed knowledge | The attempt stays unnoticed. The agent gets no text, but learns from the numbers that something exists. | `L0` as the [disclosure level](../glossary/disclosure-level.md) |
-| taflux does not record what an agent searched for or read. This was [decided](../../adr/0112-the-audit-log-records-no-searches-and-nothing-git-already-holds.md), to protect the people who ask. | A leak through an agent cannot be reconstructed. | [No way out](../crosscutting/confidentiality.md) for such agents. An encrypted log of what they received is the [next step](../../../roadmap-2026-12.md#1-encrypted-log-of-what-an-agent-has-received). |
+| The encrypted log of what agents received is switched off by default. | Without it, a leak through an agent cannot be reconstructed. | [Switch it on](../guides/record-what-agents-receive.md) before real use, after informing the staff. What somebody searched for is [never recorded](../../adr/0112-the-audit-log-records-no-searches-and-nothing-git-already-holds.md). |
 | Deleted text stays in the Git history | Personal data cannot be removed completely. | Do not store personal data in taflux |
 
 ## Dependencies

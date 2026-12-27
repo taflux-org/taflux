@@ -4,11 +4,12 @@ title: "Backup and restore"
 description: "What is backed up, what is not, and in which order taflux is restored."
 tags: [deployment, backup, restore]
 status: draft
-generated: { by: "claude/opus-5.6", at: "2026-12-26T02:00:00Z" }
+generated: { by: "claude/opus-5.6", at: "2026-12-27T08:00:00Z" }
 x-doc-code:
   - compose.yaml
   - docker/backup/backup.sh
   - docker/backup/entrypoint.sh
+  - docker/backup/delivery-log.sh
   - docker/postgres/write-pgbackrest-conf.sh
 ---
 
@@ -24,6 +25,7 @@ do not have to be computed again.
 | --- | --- | --- |
 | knowledge base with its Git history and the audit log | restic | yes, every hour |
 | the PostgreSQL server with `taflux_closed`; also `taflux_auth`, if it exists | pgBackRest | yes |
+| [encrypted log](../guides/record-what-agents-receive.md) of what agents received | restic, in a repository of its own | yes, every hour, if it is switched on; for as long as the log itself |
 | `taflux_cloud` | – | **no**; the index service builds it again |
 | folder of `taflux-cloud`: its audit log | – | **no**; lost if the volume is lost |
 | data of the identity provider | – | **no**; it needs a backup of its own |
@@ -65,6 +67,16 @@ The knowledge base is backed up every hour with both profiles.
 After a change of the profile, run `docker compose up -d postgres backup`. When changing to `sparse`, the
 existing full backups stay for 30 days.
 
+### The encrypted log
+
+It is backed up into a repository of its own, because the normal backup would keep it longer than its period:
+`restic-delivery-log` beside the one of the knowledge base, or `delivery-log` below its address in S3. The password is the
+same `RESTIC_PASSWORD`; without the private key of the log, the content still cannot be read.
+
+Every day file has snapshots of its own, and all of them are deleted when the period of that day is over. Until then, the
+older ones stay, so that lines somebody deletes on the server are not lost. If this backup fails, the others still run, and
+the run ends with an error in the log of the service `backup`.
+
 ## Restoring
 
 1. **Stop** all services.
@@ -92,6 +104,7 @@ existing full backups stay for 30 days.
 - [One server or several](one-or-several-servers.md)
 - [Search databases](../building-blocks/search-databases.md)
 - [Audit log](../crosscutting/audit-log.md)
+- [Record what agents receive](../guides/record-what-agents-receive.md)
 - [Restore a backup](../guides/restore-a-backup.md)
 - [Save the vectors](../guides/save-the-vectors.md)
 - [Settings of the services (.env)](settings.md)

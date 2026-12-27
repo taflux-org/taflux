@@ -4,7 +4,7 @@ title: "Run taflux with Docker Compose"
 description: "How to set up, check, update and look after an installation with Docker Compose."
 tags: [guide, deployment, docker]
 status: draft
-generated: { by: "claude/opus-5.6", at: "2026-12-25T23:00:00Z" }
+generated: { by: "claude/opus-5.6", at: "2026-12-27T08:00:00Z" }
 x-doc-code:
   - compose.yaml
   - Dockerfile
@@ -144,7 +144,7 @@ Now open `http://localhost:8848` in the browser.
 > [!CAUTION]
 > `docker compose down -v` also deletes the volumes. The index service builds the search index again,
 > but the audit log of `taflux-cloud` and notes that have not been taken over from its inbox repository
-> are lost. With Rauthy or Keycloak, the accounts are lost too.
+> are lost, and so is the [encrypted log](record-what-agents-receive.md), except for its backup. With Rauthy or Keycloak, the accounts are lost too.
 
 ### What taflux does by itself
 

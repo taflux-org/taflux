@@ -67,7 +67,7 @@ license: Apache-2.0
 * [Permissions](crosscutting/permissions.md) - Who may read, change, confirm and manage what, and where taflux decides about it.
 * [Confidentiality](crosscutting/confidentiality.md) - How taflux keeps closed knowledge away from models that must not see it, and where this protection ends.
 * [Models](crosscutting/models.md) - Which AI models taflux uses, where they may run, what each one reads, and what happens if one does not answer.
-* [Audit log](crosscutting/audit-log.md) - What taflux records about changes, refusals and exports, what it does not record, and which personal data this contains.
+* [Audit log](crosscutting/audit-log.md) - What taflux records about changes, refusals, exports and answers to agents, what it does not record, and which personal data this contains.
 
 # Deployment
 
@@ -91,6 +91,7 @@ license: Apache-2.0
 * [Change the code](guides/change-the-code.md) - How to add a tool, a write rule or a setting, and which tests and documents belong to it.
 * [Connect an identity provider](guides/connect-an-identity-provider.md) - What to set up at the identity provider and in taflux, so that people and agents can sign in.
 * [Connect an agent app safely](guides/connect-an-agent-app.md) - What to set up in the app of an agent, so that closed knowledge does not leave the company through it.
+* [Record what agents receive](guides/record-what-agents-receive.md) - How to switch on the encrypted log of the sections agents received, keep its key safe, and open it after an incident.
 * [Translate the editor](guides/translate-the-editor.md) - How to add or change a text of the user interface in all four languages.
 
 # Decisions, quality and risks
@@ -98,6 +99,7 @@ license: Apache-2.0
 * [Decisions](decisions/decisions.md) - All architecture decision records by topic, and important decisions that have none.
 * [Quality](quality/quality.md) - How the quality goals are checked, what has been measured, and what has not.
 * [Measure with 1,000,000 notes](quality/large-measurement.md) - How the large measurement was done, so that it can be repeated.
+* [Try out sign-in and the encrypted log](quality/try-out-an-agent.md) - How an agent signs in at a running installation and reads, and how to check that the encrypted log contains exactly that.
 * [Risks and open points](quality/risks.md) - What could go wrong with taflux today, what is missing for production, and what is planned.
 
 # Glossary

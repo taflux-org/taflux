@@ -1,5 +1,8 @@
 # Change log
 
+## 2026-12-27
+* **Update**: taflux can record encrypted which sections an agent received. A new guide describes how to [switch it on and open it](guides/record-what-agents-receive.md), and a new page how to [try it out](quality/try-out-an-agent.md) with an agent that signs in.
+
 ## 2026-12-26
 * **Update**: A new guide describes how to import existing documents. Two new user flows describe how to manage bundles and the vocabulary. The glossary explains «Vocabulary».
 * **Update**: Three new user flows describe how to request an exception, connect sections and move a note. The glossary explains «Contradiction», «Exception», «Quarantine» and «Validity». Corrected: bundles may only name groups listed in `schema/roles.md`.

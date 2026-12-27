@@ -4,11 +4,12 @@ title: "Restore a backup"
 description: "How to bring back the knowledge base, and if needed the database, from the backup."
 tags: [guide, backup, restore]
 status: draft
-generated: { by: "claude/opus-5.6", at: "2026-12-25T23:00:00Z" }
+generated: { by: "claude/opus-5.6", at: "2026-12-27T08:00:00Z" }
 x-doc-code:
   - compose.yaml
   - docker/backup/backup.sh
   - docker/backup/entrypoint.sh
+  - docker/backup/delivery-log.sh
   - docker/postgres/write-pgbackrest-conf.sh
 ---
 
@@ -132,8 +133,34 @@ Expected: `done (incr)`. A warning about a `timeline switch` is normal.
 
 Delete `bundle.before` and `backups/restored` only when everything is right.
 
+## The encrypted log
+
+The [encrypted log](record-what-agents-receive.md) of what agents received is not put back into taflux. After an incident,
+you take single files out of its backup and open them elsewhere. Show the snapshots:
+
+```bash
+docker compose exec backup bash -c 'set -a; . /etc/taflux-backup-env
+  export RESTIC_REPOSITORY="$RESTIC_REPOSITORY-delivery-log" RESTIC_CACHE_DIR=/tmp/c
+  restic snapshots'
+```
+
+Every snapshot holds one day file; the tag says which. Take out the newest one of a day:
+
+```bash
+docker compose exec -T backup bash -c 'set -a; . /etc/taflux-backup-env
+  export RESTIC_REPOSITORY="$RESTIC_REPOSITORY-delivery-log" RESTIC_CACHE_DIR=/tmp/c
+  restic dump --tag day:2026-12-27 latest /delivery-log/2026-12-27.log' > 2026-12-27.log
+```
+
+**If somebody may have deleted lines on the server,** compare the sizes in the list, and take an older snapshot of the day:
+write its ID instead of `--tag day:2026-12-27 latest`.
+
+With `BACKUP_TARGET=s3`, write `$RESTIC_REPOSITORY/delivery-log` instead of `$RESTIC_REPOSITORY-delivery-log`. This has not
+been tried.
+
 ## See also
 
 - [Backup and restore](../deployment/backup-and-restore.md): what is backed up, and how often
+- [Record what agents receive](record-what-agents-receive.md)
 - [Save the vectors](save-the-vectors.md)
 - [Run taflux with Docker Compose](run-with-docker-compose.md)

@@ -4,13 +4,14 @@ title: "Settings of the services (.env)"
 description: "Which passwords and settings the services need, and what happens when one is lost or changed."
 tags: [deployment, settings, passwords]
 status: draft
-generated: { by: "claude/opus-5.6", at: "2026-12-26T03:30:00Z" }
+generated: { by: "claude/opus-5.6", at: "2026-12-27T08:00:00Z" }
 x-doc-code:
   - .env.example
   - compose.yaml
   - compose.idp.yaml
   - compose.llm-external.yaml
   - packages/mcp-server/src/server.ts
+  - packages/mcp-server/src/delivery-log.ts
   - packages/mcp-server/src/auth/protected-resource.ts
   - packages/mcp-server/src/operations/search-index.ts
   - packages/mcp-server/src/bin/indexer.ts
@@ -89,6 +90,7 @@ identity provider.
 | [Comparison of every bundle with Git](../building-blocks/index-service.md#other-tasks) | `TAFLUX_INDEXER_CHECK_CYCLE_DAYS` | every 7 days; `0` switches it off |
 | Nightly comparison of the database of the cloud with Git | `TAFLUX_INDEXER_RECONCILE_AT` | `03:30` |
 | Search by meaning in a folder or with a filter | `TAFLUX_VECTOR_MAX_SCAN_TUPLES`, `TAFLUX_VECTOR_EXACT_LIMIT` | 20,000 each |
+| [Encrypted log of what agents received](../guides/record-what-agents-receive.md) | `TAFLUX_DELIVERY_LOG_KEYS`, `TAFLUX_DELIVERY_LOG_DAYS` | off; 90 days |
 | Duration of each step of a tool call in the log | `TAFLUX_TIMING` | off |
 | Memory of the databases | `TAFLUX_PG_SHARED_BUFFERS`, `TAFLUX_PG_CLOUD_SHARED_BUFFERS` | 1 GB and 256 MB |
 | [Suggester](../building-blocks/suggester.md) with a model at a provider | `TAFLUX_LLM_EGRESS_TOML`, `TAFLUX_LLM_EXTERNAL_MODEL`, `TAFLUX_LLM_EXTERNAL_API_KEY` | not used |
@@ -143,6 +145,12 @@ A higher `TAFLUX_VECTOR_OVERSAMPLE` makes the search more accurate, but slower.
 | `TAFLUX_INBOX_POLL_SECONDS` | how often `taflux-editor` looks for new notes from the cloud endpoint, 1 to 3600 | 10 |
 | `TAFLUX_SUGGESTER_POLL_SECONDS` | how often the suggester asks Git for new commits, 5 to 3600 | 30 |
 
+**Encrypted log**
+
+| Value | Effect | Default |
+| --- | --- | --- |
+| `TAFLUX_DELIVERY_LOG_DIR` | the folder for the [encrypted log](../guides/record-what-agents-receive.md); it must exist and lie outside the knowledge base | none; `compose.yaml` sets a volume of its own |
+
 **Sign-in with an identity provider**
 
 | Value | Effect | Default |
@@ -175,6 +183,7 @@ Compose starts the affected services again. Some values need more:
 | `TAFLUX_PG_…_PASSWORD` | PostgreSQL stores the password at the first start. After a change, `taflux-roles.sh` must run in `postgres` and in `postgres-cloud`. It deletes the search index, which the index service then builds again. |
 | `POSTGRES_SUPER_PASSWORD` | It only has an effect at the first start. After that, it must be changed in PostgreSQL. |
 | `BACKUP_CIPHER_PASS`, `RESTIC_PASSWORD` | Do not simply change them: existing backups can only be read with the old value. |
+| `TAFLUX_DELIVERY_LOG_KEYS` | Lines that already exist still need the old private key. Keep it until their period is over. |
 | `TAFLUX_AUTH_SECRET` | Everyone has to sign in to the editor again. |
 | `TAFLUX_MODEL_API_KEY` | The model server needs the same value. |
 
@@ -188,6 +197,7 @@ Compose starts the affected services again. Some values need more:
 
 - [Settings in the knowledge base](../interfaces/settings-files.md)
 - [Backup and restore](backup-and-restore.md)
+- [Record what agents receive](../guides/record-what-agents-receive.md)
 - [One server or several](one-or-several-servers.md)
 - [Sign-in](../runtime/sign-in.md)
 - [Models](../crosscutting/models.md)
