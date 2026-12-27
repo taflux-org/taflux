@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -97,11 +98,16 @@ describe("showMany", () => {
   // generous so a slow machine does not turn it red.
   it("reads 12 000 files of one folder in a few seconds, not in a time that grows with the square of the folder", async () => {
     bundle = await makeBundle();
-    await mkdir(join(bundle.root, "gross"), { recursive: true });
     const paths = Array.from({ length: 12_000 }, (_, i) => `gross/notiz-${String(i).padStart(5, "0")}.md`);
-    for (const [i, p] of paths.entries()) await writeFile(join(bundle.root, p), `Notiz ${i}.\n`, "utf8");
-    await bundle.git(["add", "-A"]);
-    await bundle.git(["commit", "-q", "-m", "gross"]);
+    // The commit alone, by one git process, without 12 000 files on the
+    // disk: writing them took most of this test and slowed the tests that
+    // run beside it. Only the commit is read here.
+    const branch = (await bundle.git(["symbolic-ref", "HEAD"])).trim();
+    const stream = [
+      `commit ${branch}\ncommitter t <t@taflux.test> 1700000000 +0000\ndata 5\ngross\nfrom ${branch}^0\n`,
+      ...paths.map((p, i) => `M 100644 inline ${p}\ndata <<END\nNotiz ${i}.\nEND\n`),
+    ].join("");
+    execFileSync("git", ["-C", bundle.root, "fast-import", "--quiet"], { input: stream });
     const git = new SystemGit(bundle.root);
     const sha = (await git.head())!;
     const t0 = performance.now();

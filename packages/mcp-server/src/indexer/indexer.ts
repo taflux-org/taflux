@@ -47,9 +47,9 @@ import { loadBundleMap } from "../bundle-registry.js";
 import type { ChangedPath, SystemGit } from "../git-adapter.js";
 import { operationalNoticesFor } from "../operational-notices.js";
 import { isKnowledgeFile, readView } from "../operations/notes.js";
-import { rulesWithoutTheirException } from "../operations/precedence.js";
+import { type PrecedenceTerms, rulesWithoutTheirException } from "../operations/precedence.js";
 import { classifyOp, sectionLocator, structureEffect } from "../operations/search-index.js";
-import { loadVocabulary } from "../operations/write-path.js";
+import { loadVocabulary, SCHEMA_VOCAB_PATH } from "../operations/write-path.js";
 import { catalogNoteFor } from "./catalog-rows.js";
 import { cloudRowRefusal, guardFilters } from "./cloud-guard.js";
 import { GitTreeFileSystem } from "./git-tree-fs.js";
@@ -492,6 +492,33 @@ export class Indexer {
   }
 
   /**
+   * The terms for exception and contradiction at the commit of `tree`, read
+   * again only when the vocabulary changed, as `bundlesAt` does. Reading it
+   * is a git process of its own: most of the time `notHerePass` took.
+   */
+  private keptTerms: { commit: string; terms: PrecedenceTerms } | undefined;
+  private async ruleTermsAt(tree: GitTreeFileSystem): Promise<PrecedenceTerms> {
+    const kept = this.keptTerms;
+    // A commit git does not know (history rewritten): read it.
+    const changed =
+      !kept ||
+      (kept.commit !== tree.sha &&
+        (await this.diffSince(kept.commit, tree.sha).then(
+          (changes) => changes.some((c) => c.path === SCHEMA_VOCAB_PATH || c.from === SCHEMA_VOCAB_PATH),
+          () => true,
+        )));
+    let terms = kept?.terms;
+    if (changed || !terms) {
+      const vocab = await loadVocabulary(tree);
+      const exception = termForRole(vocab, "exception");
+      const contradiction = termForRole(vocab, "contradiction");
+      terms = { ...(exception ? { exception } : {}), ...(contradiction ? { contradiction } : {}) };
+    }
+    this.keptTerms = { commit: tree.sha, terms };
+    return terms;
+  }
+
+  /**
    * At which rules a filtering space lacks the exception or contradiction
    * that belongs to them (ADR 0114): the whole list anew for every commit,
    * from the directory. There are few such edges, and working out which
@@ -517,8 +544,7 @@ export class Indexer {
       const store = this.directoryStore(this.closedUrl);
       // The directory failed in this pass (logged there): next time.
       if ((await store.indexedCommit()) !== head) return;
-      const vocab = await loadVocabulary(tree);
-      const terms = { exception: termForRole(vocab, "exception"), contradiction: termForRole(vocab, "contradiction") };
+      const terms = await this.ruleTermsAt(tree);
       const edges = await store.precedenceEdges(
         [terms.exception, terms.contradiction].filter((r): r is string => r !== undefined),
       );

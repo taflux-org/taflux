@@ -4,7 +4,7 @@ import type { Person } from "@taflux/knowledge-store";
 import { HashingEmbedder } from "@taflux/retrieval";
 import { freshTestDatabase, type TestDatabase } from "@taflux/retrieval/testing";
 import pg from "pg";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SystemGit } from "../src/git-adapter.js";
 import { Indexer } from "../src/indexer/indexer.js";
 import { renderNotHere, rulesWithoutTheirException } from "../src/operations/precedence.js";
@@ -253,6 +253,38 @@ describe("the list in the cloud's database", () => {
     await indexer.sync();
     expect(await list()).toEqual(EXCEPTION);
     expect(lines.filter((l) => l.includes("hidden exceptions"))).toEqual([]);
+  });
+
+  it("reads the vocabulary from git again only when it changed", async () => {
+    let reads = 0;
+    const show = SystemGit.prototype.show;
+    const counted = vi.spyOn(SystemGit.prototype, "show").mockImplementation(function (this: SystemGit, sha, path) {
+      if (path === "schema/vocabulary.md") reads += 1;
+      return show.call(this, sha, path);
+    });
+    try {
+      await commit();
+      await indexer.sync();
+      reads = 0;
+      // Another commit: the list is worked out again, without that read.
+      await commit({ level: "internal" });
+      await indexer.sync();
+      expect(await list()).toEqual([]);
+      expect(reads).toBe(0);
+      // And a change of the vocabulary counts at once.
+      await commit();
+      await bundle.write("schema/vocabulary.md", VOCAB.replace("role: exception\n", "role: refinement\n"));
+      await commit();
+      await indexer.sync();
+      expect(await list()).toEqual([]);
+      expect(reads).toBeGreaterThan(0);
+      await bundle.write("schema/vocabulary.md", VOCAB);
+      await commit();
+      await indexer.sync();
+      expect(await list()).toEqual(EXCEPTION);
+    } finally {
+      counted.mockRestore();
+    }
   });
 
   it("a rule that leaves the cloud takes its entry with it", async () => {
